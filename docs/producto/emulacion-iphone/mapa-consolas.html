@@ -1,0 +1,276 @@
+<title>Mapa de juegos por consola</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Plan de una columna; tabla por consola, dos decisiones con maquetas lado a lado, pasos en orden */
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --fg:#14202b; --muted:#5b6b78; --line:#dde3e8;
+  --accent:#0f9488; --accent-soft:#d9f2ef; --warn:#b4690e; --warn-soft:#fbeed9; --bad:#b42318; --bad-soft:#fbe4e2;
+  --phone:#0d1418; --phone-fg:#e8eef2; --phone-muted:#8a9aa6; --phone-row:#18232a;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0b1115; --card:#121b21; --fg:#e6edf1; --muted:#93a3ae; --line:#24323b;
+  --accent:#2cc4b4; --accent-soft:#0f2f2c; --warn:#e6a04a; --warn-soft:#33240f; --bad:#f07167; --bad-soft:#3a1714;
+  --phone:#05090b; --phone-fg:#e8eef2; --phone-muted:#8a9aa6; --phone-row:#121c22; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1115; --card:#121b21; --fg:#e6edf1; --muted:#93a3ae; --line:#24323b;
+  --accent:#2cc4b4; --accent-soft:#0f2f2c; --warn:#e6a04a; --warn-soft:#33240f; --bad:#f07167; --bad-soft:#3a1714;
+  --phone:#05090b; --phone-fg:#e8eef2; --phone-muted:#8a9aa6; --phone-row:#121c22; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:2rem;line-height:1.15}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem}
+p{margin:0;max-width:68ch}
+.lede{color:var(--muted);font-size:1.05rem}
+section{display:flex;flex-direction:column;gap:14px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.step b{font-family:var(--display);font-weight:600}
+.step span{color:var(--muted);font-size:.9rem}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.92rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem;letter-spacing:.03em}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.hi{background:var(--accent-soft);color:var(--accent)}
+.mid{background:var(--warn-soft);color:var(--warn)}
+.lo{background:var(--bad-soft);color:var(--bad)}
+.decision{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.opt{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.opt.rec{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.code{font-family:var(--display);font-weight:600;font-size:1.1rem}
+.rec .code::after{content:" · recomendada";font-family:var(--body);font-size:.8rem;font-weight:500;color:var(--accent)}
+.opt ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.gain{color:var(--accent)} .loss{color:var(--bad)}
+.why{font-size:.95rem;border-left:3px solid var(--accent);padding-left:12px}
+/* maqueta de iPhone */
+.phone{background:var(--phone);color:var(--phone-fg);border-radius:22px;padding:14px 12px;width:100%;max-width:250px;align-self:center;display:flex;flex-direction:column;gap:8px;font-size:.8rem}
+.phone .t{font-family:var(--display);font-weight:600;font-size:.95rem}
+.phone .s{color:var(--phone-muted);font-size:.72rem}
+.row{background:var(--phone-row);border-radius:8px;padding:7px 9px;display:flex;justify-content:space-between;gap:8px}
+.row small{color:var(--phone-muted)}
+.ok{color:#2cc4b4} .wait{color:#e6a04a} .off{color:#8a9aa6}
+.btn{background:#2cc4b4;color:#05211e;border-radius:8px;text-align:center;padding:7px;font-weight:600}
+ol.plan{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:12px}
+ol.plan li{padding-left:4px}
+ol.plan b{font-family:var(--display)}
+ol.plan .d{color:var(--muted);font-size:.92rem;display:block}
+.tv{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.95rem}
+.small{font-size:.85rem;color:var(--muted)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.flowrow{display:flex;flex-direction:column;gap:6px}
+.arrow{color:var(--phone-muted);text-align:center;font-size:.75rem}
+.tvscr{background:var(--phone);color:var(--phone-fg);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;font-size:.8rem;width:100%;max-width:420px;align-self:center}
+.tvscr .t{font-family:var(--display);font-weight:600;font-size:1rem}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
+.need li{margin-bottom:6px}
+/* turquesa solo para el porqué (.why) */
+.gain{color:var(--fg)} .loss{color:var(--muted)} .ok,.wait,.off{color:var(--phone-muted)}
+.btn{background:var(--phone-fg);color:var(--phone)}
+.opt.rec{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg) inset}
+.rec .code::after{content:"  ★ recomendada";color:var(--muted)}
+.st{white-space:nowrap}
+.tech{display:block;color:var(--muted);font-size:.78rem}
+.fail td:first-child{font-weight:600}
+</style>
+<div class="wrap">
+
+<section>
+  <h1>Mapa de juegos por consola</h1>
+  <p class="lede">Qué se juega en tu iPhone, con qué app, qué hay que preparar una vez y cómo llega: de la TV si estás en casa, de OneDrive si estás fuera. Después, qué pasa cuando algo falla, las cinco decisiones, el plan para que todo se sienta como una sola Orbital y lo que necesito de ti.</p>
+</section>
+
+<section>
+  <h2>El mapa</h2>
+  <p class="small">«Preparado» es la copia del juego tal como la abre la app del iPhone. En unas consolas es el mismo archivo de la TV; en otras hay que convertirlo una vez en la Mac. «Modo rápido» es un permiso que los juegos grandes necesitan para no ir lentos; lo da StikDebug cada vez que abres uno. Tamaños aproximados. ✓ corre · ◐ corre con detalles · — todavía no.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Consola</th><th>Tus juegos</th><th>En el iPhone</th><th>Qué se prepara</th><th>Partida con la TV</th><th>Hoy</th></tr></thead>
+    <tbody>
+      <tr><td><b>Switch</b></td><td>Mario Party Superstars · Mario Kart 8 · Luigi's Mansion 3</td><td>Una app de Orbital por juego<span class="tech">nxnative; en la TV, Ryujinx</span>Si un juego no se puede convertir: la app de Orbital para Switch, con modo rápido<span class="tech">MeloNX</span></td><td>Se convierte en la Mac, una vez por juego y por versión. Pide la actualización exacta: Mario Kart la 4.0.x, Luigi's Mansion la 1.4.0; no están en la Lenovo. Con MeloNX también hay que dejarle su copia preparada</td><td>Mario Party sí; los otros dos todavía no</td><td class="st">✓ Mario Party<br>— los otros dos</td></tr>
+      <tr><td><b>Switch 2</b></td><td>—</td><td>Todavía no. La herramienta que convierte juegos solo funciona en Mac por ahora; lo reviso cada mes y te aviso cuando haya un juego probado en iPhone</td><td>—</td><td>—</td><td class="st">— solo en la TV</td></tr>
+      <tr><td><b>GameCube</b></td><td>Pikmin</td><td>App de Orbital para GameCube, con modo rápido<span class="tech">iCube (Dolphin); en la TV, Dolphin</span></td><td>Nada: el mismo archivo de la TV (1–1.5 GB)</td><td>Sí (hoy solo Pikmin; falta la tarjeta completa)</td><td class="st">✓ corre bien</td></tr>
+      <tr><td><b>Xbox</b></td><td>Battlefront II</td><td>App de Orbital para Xbox, con modo rápido<span class="tech">DukeX; en la TV, xemu</span></td><td>Nada: el mismo disco de la TV (3.7 GB)</td><td>Sí (el disco duro de la Xbox entero)</td><td class="st">◐ arreglado, falta ver que arranque</td></tr>
+      <tr><td><b>Xbox 360</b></td><td>Black Ops II · Dante's Inferno</td><td>XeniOS (no es nuestra: no tenemos su código)<span class="tech">en la TV, Xenia</span></td><td>Nada: el mismo archivo de la TV (7–8 GB). Falta comprobar que XeniOS lo abra tal cual</td><td>Todavía no; ya está definido dónde vive (perfiles de Xbox 360)</td><td class="st">◐ corre con tirones</td></tr>
+      <tr><td><b>Game Boy Advance</b></td><td>Pokémon Esmeralda</td><td>Delta, armada por nosotros desde su código abierto<span class="tech">en la TV, mGBA</span></td><td>Nada: el mismo archivo (16 MB)</td><td>Todavía no</td><td class="st">✓ corre</td></tr>
+      <tr><td><b>God of War III</b><br><span class="small">el único de PS4</span></td><td>God of War III Remastered</td><td>App de Orbital hecha solo para este juego, con modo rápido<span class="tech">Olympus; en la TV, la versión para PC</span></td><td>Se prepara en la Mac (51 GB). Hoy la copia preparada vive solo en tu iPhone; hay que traerla una vez a la Lenovo</td><td>Sí</td><td class="st">◐ corre con tirones</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">«App de Orbital» quiere decir que la armamos con el nombre y los botones de Orbital: puede bajar el juego sola y regresarte a Orbital. Con XeniOS, Orbital baja el juego y se lo pasa con «Abrir con XeniOS»; esa copia ocupa el doble un momento y Orbital borra la suya al terminar.</p>
+</section>
+
+<section>
+  <h2>Cómo llega un juego a tu iPhone</h2>
+  <div class="flow">
+    <div class="step"><b>1 · Se prepara una vez</b><span>La TV usa el mismo archivo para lo que se abre tal cual. Lo que pide la Mac lo convierto yo y lo dejo en la Lenovo.</span></div>
+    <div class="step"><b>2 · Revisión semanal</b><span>Cada domingo en la madrugada; si la TV estaba apagada, en cuanto prende. Nunca con un juego abierto.</span></div>
+    <div class="step"><b>3 · Copia en OneDrive</b><span>La TV sube a OneDrive solo lo que cambió, en una carpeta solo de Orbital, y comprueba que llegó igual.</span></div>
+    <div class="step"><b>4 · Bajar</b><span>En casa, de la TV (por tu red privada con la TV). Fuera, de OneDrive; con datos te dice cuánto pesa.</span></div>
+    <div class="step"><b>5 · Jugar y volver</b><span>Al salir, la partida regresa a la TV sola en GameCube, Xbox, God of War III y Mario Party. Los otros cuatro, cuando llegue su paso del plan. Quitar un juego nunca borra su partida.</span></div>
+  </div>
+  <p class="small">Ya funciona, comprobado con una TV de prueba: bajar de la TV por partes, con pausa, reanudar y quitar. Falta todo lo demás de esta página.</p>
+</section>
+
+<section>
+  <h2>Cómo se ve</h2>
+  <div class="cols">
+    <div class="flowrow">
+      <h3>En la TV · «Juegos en tu iPhone»</h3>
+      <div class="tvscr">
+        <div class="t">Juegos en tu iPhone</div>
+        <div class="s">Revisado el domingo 29 a las 4:00 · 2 te necesitan</div>
+        <div class="row"><span>God of War III</span><small class="ok">✓ En OneDrive · en tu iPhone</small></div>
+        <div class="row"><span>Pikmin</span><small class="ok">✓ En OneDrive</small></div>
+        <div class="row"><span>Mario Kart 8</span><small class="wait">Falta la actualización 4.0.x · Cómo conseguirla ›</small></div>
+        <div class="row"><span>Black Ops II</span><small class="wait">Subiendo a OneDrive · 60 %</small></div>
+        <div class="row"><span>Metroid Prime</span><small class="off">Nuevo · Preparar para iPhone ›</small></div>
+        <div class="btn">Revisar ahora</div>
+      </div>
+      <p class="small">Cada fila con un problema trae su botón. Un juego nuevo de una consola del mapa aparece solo, con «Preparar para iPhone». En la ficha de cada juego de la TV, un renglón «En tu iPhone» dice lo mismo.</p>
+    </div>
+    <div class="flowrow">
+      <h3>En el iPhone · la ficha</h3>
+      <div class="phone">
+        <div class="t">Pikmin</div>
+        <div class="s">GameCube · 1.4 GB · con la app de GameCube</div>
+        <div class="btn">Bajar de la TV</div>
+      </div>
+      <div class="arrow">fuera de casa, con datos</div>
+      <div class="phone">
+        <div class="t">Pikmin</div>
+        <div class="btn">Bajar de OneDrive</div>
+        <div class="s">Vas con datos: 1.4 GB. ¿Bajar ahora o al llegar a un wifi?</div>
+      </div>
+      <div class="arrow">bajando</div>
+      <div class="phone">
+        <div class="row"><span>0.6 de 1.4 GB</span><small>Pausar</small></div>
+        <div class="s">Sigue aunque cierres Orbital</div>
+      </div>
+      <div class="arrow">ya en tu iPhone</div>
+      <div class="phone">
+        <div class="row"><span>Te quedaste en la cueva del día 12</span><small>foto</small></div>
+        <div class="btn">Seguir jugando</div>
+        <div class="s">Modo rápido listo · partida al día con la TV</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Cuando algo falla</h2>
+  <div class="tbl"><table class="fail">
+    <thead><tr><th>Pasa</th><th>Qué ves</th><th>Qué hace Orbital</th></tr></thead>
+    <tbody>
+      <tr><td>No cabe en tu iPhone</td><td>«Faltan 3 GB. Quita Black Ops II (no lo juegas desde octubre)»</td><td>Propone el que llevas más sin jugar (JM4). La partida queda en la TV</td></tr>
+      <tr><td>La TV no contesta estando en casa</td><td>«Tu TV no responde · Bajar de OneDrive»</td><td>Ofrece OneDrive si el juego está ahí; si no, avisa en cuanto la TV vuelva</td></tr>
+      <tr><td>Se cortó la red</td><td>«En pausa · sigue sola al volver la red»</td><td>Sigue donde iba, sin empezar de cero</td></tr>
+      <tr><td>El juego cambió en la TV (una actualización)</td><td>«Hay versión nueva · Actualizar (2 GB)»</td><td>Tu copia sigue jugándose hasta que actualices</td></tr>
+      <tr><td>La partida del iPhone es más nueva que la de la TV</td><td>Nada: se manda sola al salir</td><td>Si cambiaron las dos, te pregunta con cuál te quedas (ya funciona)</td></tr>
+      <tr><td>OneDrive lleno o desconectado</td><td>En la TV: «OneDrive lleno · faltan 12 GB»; en el iPhone, «solo de la TV»</td><td>Deja de subir; en casa todo sigue igual</td></tr>
+      <tr><td>Modo rápido sin preparar</td><td>Antes de abrir: «Abre StikDebug y prende la VPN» con el botón</td><td>No abre el juego lento sin avisarte</td></tr>
+      <tr><td>La app de una consola venció (cada año)</td><td>«La app de GameCube venció · conecta tu iPhone a la Mac»</td><td>Me avisa a mí también en la siguiente sesión</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">La revisión semanal te manda un aviso al iPhone solo cuando algo te necesita (por ejemplo, la actualización de Mario Kart). Si todo está al día, no dice nada.</p>
+</section>
+
+<section class="decision">
+  <h2>JM1 · ¿Qué va a OneDrive?</h2>
+  <div class="opts">
+    <div class="opt"><div class="code">JM1-A</div><p>Todos los juegos del mapa (unos 95 GB hoy).</p>
+      <ul><li class="gain">Fuera bajas cualquiera sin pensarlo antes.</li><li class="loss">Casi 100 GB de tu OneDrive; la primera subida tarda horas.</li></ul></div>
+    <div class="opt rec"><div class="code">JM1-B</div><p>Todos, salvo los de más de 20 GB (hoy solo God of War III), que suben si los marcas con «Llevar conmigo».</p>
+      <ul><li class="gain">Unos 45 GB: todos los chicos y medianos siempre a la mano.</li><li class="gain">God of War III de todas formas no se baja por datos.</li><li class="loss">Para llevar God of War III fuera, hay que marcarlo antes.</li></ul></div>
+    <div class="opt"><div class="code">JM1-C</div><p>Solo los que marques.</p>
+      <ul><li class="gain">Ocupa lo mínimo.</li><li class="loss">Si no lo marcaste antes de salir, fuera no lo puedes bajar.</li></ul></div>
+  </div>
+  <p class="why">Recomiendo <b>JM1-B</b>: casi todo listo para bajar fuera sin ocupar 100 GB, y el único gigante no lo bajarías por datos de todos modos. Si me dices que tu OneDrive tiene más de 200 GB libres, JM1-A.</p>
+</section>
+
+<section class="decision">
+  <h2>JM2 · ¿Cómo sube la TV a OneDrive?</h2>
+  <div class="opts">
+    <div class="opt rec"><div class="code">JM2-A</div><p>Orbital sube a su propia carpeta. Le das un permiso nuevo, una vez, que solo deja escribir ahí.</p>
+      <ul><li class="gain">Orbital sabe qué subió y lo comprueba; la pantalla dice la verdad.</li><li class="gain">No ve ni toca el resto de tu OneDrive; no ocupa espacio extra en la Lenovo.</li><li class="loss">Hay que volver a conectar OneDrive en la TV una vez.</li></ul></div>
+    <div class="opt"><div class="code">JM2-B</div><p>La app de OneDrive de Windows sincroniza una carpeta de la Lenovo.</p>
+      <ul><li class="gain">Sin permiso nuevo.</li><li class="loss">Orbital no sabe si ya subió.</li><li class="loss">Puede ocupar otros 45–95 GB en el disco de la Lenovo.</li></ul></div>
+  </div>
+  <p class="why">Recomiendo <b>JM2-A</b>: es la única donde la TV te puede decir qué está arriba de verdad, y no gasta disco de la Lenovo.</p>
+</section>
+
+<section class="decision">
+  <h2>JM3 · Fuera de casa, con datos</h2>
+  <div class="opts">
+    <div class="opt rec"><div class="code">JM3-A</div><p>Te dice cuánto pesa y eliges: ahora o al llegar a un wifi.</p>
+      <ul><li class="gain">Esmeralda o Pikmin los bajas en el momento.</li><li class="loss">Una pregunta más cada vez.</li></ul></div>
+    <div class="opt"><div class="code">JM3-B</div><p>Solo con wifi, siempre.</p>
+      <ul><li class="gain">Nunca gasta datos.</li><li class="loss">Hasta un juego de 16 MB espera al wifi.</li></ul></div>
+  </div>
+  <p class="why">Recomiendo <b>JM3-A</b>: un juego chico no debería esperar a un wifi, y con el tamaño a la vista decides tú.</p>
+</section>
+
+<section class="decision">
+  <h2>JM4 · Cuando no cabe en tu iPhone</h2>
+  <div class="opts">
+    <div class="opt rec"><div class="code">JM4-A</div><p>Orbital propone quitar el que llevas más tiempo sin jugar, con un toque.</p>
+      <div class="phone"><div class="s">Faltan 3 GB para Pikmin</div><div class="btn">Quitar Black Ops II · 8 GB</div><div class="s">Sin jugar desde octubre · tu partida queda en la TV</div></div>
+      <ul><li class="gain">Un toque y sigue la bajada.</li><li class="loss">A veces propone uno que sí querías; tocas «Elegir otro».</li></ul></div>
+    <div class="opt"><div class="code">JM4-B</div><p>Te enseña la lista y eliges tú siempre.</p>
+      <div class="phone"><div class="s">Faltan 3 GB para Pikmin</div><div class="row"><span>Black Ops II</span><small>8 GB</small></div><div class="row"><span>Battlefront II</span><small>3.7 GB</small></div></div>
+      <ul><li class="gain">Nunca adivina.</li><li class="loss">Siempre un paso más.</li></ul></div>
+  </div>
+  <p class="why">Recomiendo <b>JM4-A</b>: casi siempre acierta, la partida no se pierde y «Elegir otro» está a un toque.</p>
+</section>
+
+<section class="decision">
+  <h2>JM5 · ¿Una sola app con las consolas dentro?</h2>
+  <div class="opts">
+    <div class="opt rec"><div class="code">JM5-A</div><p>Después. Primero que Orbital se sienta como una sola app con las apps de cada consola por detrás (pasos de abajo); luego te presento «Orbital Juegos» en su propio Canvas.</p>
+      <ul><li class="gain">Ganas casi toda la sensación de una sola app en semanas.</li><li class="loss">Sigues pasando por StikDebug en cada juego.</li></ul></div>
+    <div class="opt"><div class="code">JM5-B</div><p>Ya: empezar a meter las consolas en una sola app.</p>
+      <ul><li class="gain">Un solo paso por StikDebug.</li><li class="loss">Meses, y si un juego se traba se cae todo.</li></ul></div>
+  </div>
+  <p class="why">Recomiendo <b>JM5-A</b>: lo que más se nota (bajar, abrir y volver sin ver otra app) se logra antes y sin riesgo.</p>
+</section>
+
+<section>
+  <h2>Una sola Orbital</h2>
+  <p>Hoy ya entras por Orbital: la pestaña Juegos, «Jugar» abre la app de la consola directo en el juego y la partida regresa sola en cuatro. Lo que falta, en orden:</p>
+  <ol class="plan">
+    <li><b>Todo se baja desde Orbital.</b><span class="d">Bajar, pausar, quitar y actualizar en la ficha. La app de cada consola baja por detrás sin que la veas.</span></li>
+    <li><b>El modo rápido no te sorprende.</b><span class="d">Antes de abrir, Orbital revisa que StikDebug y su VPN estén listos y, si no, te da el paso exacto.</span></li>
+    <li><b>Cada app de consola se ve como Orbital.</b><span class="d">Arranca con el arte del juego, la misma letra y «Volver a Orbital». Sus íconos se van a la Biblioteca de apps.</span></li>
+    <li><b>Dónde te quedaste.</b><span class="d">Al salir, una foto del momento; la ficha la enseña con «Seguir jugando» (arriba).</span></li>
+  </ol>
+</section>
+
+<section>
+  <h2>El plan</h2>
+  <ol class="plan">
+    <li><b>Pantallas de sincronizar en la TV y en el iPhone.</b><span class="d">«Juegos en tu iPhone» en la TV, la ficha con sus estados y «Cuando algo falla». OneDrive simulado al principio. Lo pruebo de punta a punta con la TV de prueba y el simulador.</span></li>
+    <li><b>Que cada app de consola baje sola.</b><span class="d">GameCube, Xbox, God of War III, Mario Party y Delta. Se reinstalan desde la Mac con tu iPhone conectado.</span></li>
+    <li><b>Preparar todo.</b><span class="d">God of War III de regreso de tu iPhone a la Lenovo, y Switch en cuanto tengas las actualizaciones. La Mac los deja en la Lenovo por tu red privada.</span></li>
+    <li><b>OneDrive y la revisión semanal.</b><span class="d">Con JM1 y JM2: el permiso nuevo, una subida que sigue donde iba si se corta, y la comprobación de que cada archivo llegó igual.</span></li>
+    <li><b>Las partidas que faltan.</b><span class="d">Black Ops II, Esmeralda, Mario Kart y Luigi's Mansion.</span></li>
+    <li><b>La prueba en tu iPhone.</b><span class="d">Bajar uno chico y uno grande, cortar el wifi a la mitad, salir de casa y bajar de OneDrive. Con tiempos medidos; hasta entonces no te prometo minutos.</span></li>
+  </ol>
+</section>
+
+<section>
+  <h2>Lo que necesito de ti</h2>
+  <ul class="need">
+    <li><b>Tus códigos:</b> JM1 a JM5.</li>
+    <li><b>Cuánto espacio libre tiene tu OneDrive</b> (cambia JM1).</li>
+    <li><b>Unos 60 GB libres en la Lenovo</b> para lo convertido (God of War III 51 GB y Switch). Lo que se abre tal cual usa el mismo archivo y no ocupa más.</li>
+    <li><b>Las actualizaciones de Switch:</b> Mario Kart 8 4.0.x y Luigi's Mansion 3 1.4.0.</li>
+    <li><b>Tu iPhone conectado a la Mac</b> un rato, para el paso 2 del plan.</li>
+    <li><b>Qué juegos agregar:</b> los de las consolas del mapa aparecen solos en la TV con «Preparar para iPhone».</li>
+  </ul>
+</section>
+
+</div>

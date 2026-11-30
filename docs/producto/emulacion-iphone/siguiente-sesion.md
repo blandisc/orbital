@@ -27,6 +27,15 @@ Solo en **Orbital Ultra** (la suya). Nunca en la versión de la App Store; iPad 
   God of War III (Olympus, 51 GB), Black Ops II (XeniOS), Battlefront II (DukeX). Copiados a mano desde la Mac; el iPhone se
   llenó. Esperan espacio: Dante's Inferno (`/var/tmp/orbital-motores/juegos/dante.iso`).
 
+## Mapa por consola y plan (30 nov, noche)
+
+Canvas `mapa-consolas.html` (https://claude.ai/artifact/69Sqy4zr8KiFzJ4GG1vu5T), revisado por dos agentes (UX y técnica).
+Espera los códigos JM1–JM5 de Fer (recomendado JM1-B, JM2-A, JM3-A, JM4-A, JM5-A). Hallazgos de la revisión que hay que
+arreglar en el código: `GameEngines.swift` dice que Delta es cerrada, pero la del iPhone es nuestro fork
+(`mx.iracheta.orbital.portatiles`); MeloNX también necesita su copia en `juegos-iphone/`; la huella usa la fecha y una copia
+o un antivirus la cambian (usar quickXorHash o hash por trozos antes de OneDrive); `MAX_FILES` recorta sin avisar; la
+revisión de espacio no cuenta el doble de «Abrir con»; OneDrive pide `Files.ReadWrite.AppFolder` y subidas reanudables.
+
 ## Lo siguiente: NB4, la nube de juegos (decidido por Fernando el 30 nov)
 
 Los juegos pesan (GoW3 51 GB, MK8D 13 GB): en el iPhone solo lo que estás jugando; lo demás en la TV y, lo que marques, en
