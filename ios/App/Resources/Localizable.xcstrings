@@ -260,6 +260,28 @@
         }
       }
     },
+    "%@ no contestaron a tiempo: no sé si hay versiones. Intenta de nuevo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ didn't answer in time: I don't know if there are versions. Try again."
+          }
+        }
+      }
+    },
+    "%@ no contestó a tiempo: no sé si hay versiones. Intenta de nuevo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ didn't answer in time: I don't know if there are versions. Try again."
+          }
+        }
+      }
+    },
     "%@ no contestó. Tu clave sigue guardada.": {
       "extractionState": "manual",
       "localizations": {
@@ -835,6 +857,28 @@
         }
       }
     },
+    "%@. El servicio no contesta ahora; intenta en un rato.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. The service isn't answering right now; try again in a while."
+          }
+        }
+      }
+    },
+    "%@. Intenta de nuevo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Try again."
+          }
+        }
+      }
+    },
     "%@. Puedes intentarlo igual; tu partida de la TV no se toca.": {
       "extractionState": "manual",
       "localizations": {
@@ -842,6 +886,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@. You can try anyway; your TV save isn't touched."
+          }
+        }
+      }
+    },
+    "%@. Revisa tu conexión e intenta de nuevo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "%@. Tu sesión se cerró: vuelve a conectar la cuenta en Ajustes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. You were signed out: reconnect the account in Settings."
           }
         }
       }
@@ -962,28 +1028,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld episodes"
-          }
-        }
-      }
-    },
-    "%lld capítulos · %lld h": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld episodes · %lld h"
-          }
-        }
-      }
-    },
-    "%lld capítulos, %lld h": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld episodes, %lld h"
           }
         }
       }
@@ -1695,6 +1739,17 @@
         }
       }
     },
+    "1 día": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 day"
+          }
+        }
+      }
+    },
     "1 episodio": {
       "extractionState": "manual",
       "localizations": {
@@ -1706,6 +1761,17 @@
         }
       }
     },
+    "1 filtro": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 filter"
+          }
+        }
+      }
+    },
     "1 h": {
       "extractionState": "manual",
       "localizations": {
@@ -1713,6 +1779,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 h"
+          }
+        }
+      }
+    },
+    "1 juego": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 game"
           }
         }
       }
@@ -1901,6 +1978,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "50 min or more"
+          }
+        }
+      }
+    },
+    "51 min": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "51 min"
           }
         }
       }
@@ -3040,6 +3128,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Something in your account"
+          }
+        }
+      }
+    },
+    "Algo falló de nuestro lado. Intenta de nuevo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong on our side. Try again."
           }
         }
       }
@@ -6685,6 +6784,28 @@
         }
       }
     },
+    "Con 1 estrella": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With 1 star"
+          }
+        }
+      }
+    },
+    "Con 1 estrella · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With 1 star · %lld"
+          }
+        }
+      }
+    },
     "Con Real-Debrid se ven y se descargan las películas y series. Agrega tu cuenta en Ajustes.": {
       "extractionState": "manual",
       "localizations": {
@@ -7324,6 +7445,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connected to your Orbital"
+          }
+        }
+      }
+    },
+    "Conectado con tu Orbital: %@ ya está aquí.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected to your Orbital: %@ is here now."
           }
         }
       }
@@ -17427,6 +17559,17 @@
         }
       }
     },
+    "La única fuente no dio el archivo (Torrentio o Real-Debrid mandaron un aviso en vez del video).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The only source didn't give the file (Torrentio or Real-Debrid sent a notice instead of the video)."
+          }
+        }
+      }
+    },
     "Las 100 mejores películas del siglo": {
       "extractionState": "manual",
       "localizations": {
@@ -21497,6 +21640,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing with %@ stars in your history"
+          }
+        }
+      }
+    },
+    "Nada con 1 estrella en tu historial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing with 1 star in your history"
           }
         }
       }
@@ -26131,6 +26285,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trying %lld sources…"
+          }
+        }
+      }
+    },
+    "Probando 1 fuente…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trying 1 source…"
           }
         }
       }
@@ -30954,6 +31119,17 @@
         }
       }
     },
+    "Sin conexión: el canal de «%@» sale cuando vuelva la red.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection: the “%@” channel shows up when you’re back online."
+          }
+        }
+      }
+    },
     "Sin conexión: no hay subtítulos en %@ en esta descarga": {
       "extractionState": "manual",
       "localizations": {
@@ -30983,6 +31159,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Offline: I couldn't look for where to watch it."
+          }
+        }
+      }
+    },
+    "Sin conexión: no pude buscar dónde verlo. Revisa tu internet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection: I couldn't look for where to watch it. Check your internet."
           }
         }
       }
@@ -33007,6 +33194,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "We suggest, you choose"
+          }
+        }
+      }
+    },
+    "Te queda 1 día": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 day left"
+          }
+        }
+      }
+    },
+    "Te queda 1 día · vence el %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 day left · expires on %@"
           }
         }
       }
@@ -38357,6 +38566,17 @@
         }
       }
     },
+    "Tus complementos no contestaron a tiempo: no sé si hay versiones. Intenta de nuevo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your add-ons didn't answer in time: I don't know if there are versions. Try again."
+          }
+        }
+      }
+    },
     "Tus consolas": {
       "extractionState": "manual",
       "localizations": {
@@ -39537,6 +39757,17 @@
         }
       }
     },
+    "Venció ayer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expired yesterday"
+          }
+        }
+      }
+    },
     "Venció el %@": {
       "extractionState": "manual",
       "localizations": {
@@ -39932,6 +40163,17 @@
         }
       }
     },
+    "Ver la anterior": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous story"
+          }
+        }
+      }
+    },
     "Ver la ficha": {
       "extractionState": "manual",
       "localizations": {
@@ -39972,6 +40214,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "View series"
+          }
+        }
+      }
+    },
+    "Ver la siguiente": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next story"
           }
         }
       }
@@ -42312,6 +42565,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exactly!"
+          }
+        }
+      }
+    },
+    "«%@» aún no tiene episodios: su canal sale cuando estrene.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” has no episodes yet: its channel shows up when it premieres."
           }
         }
       }

@@ -74,7 +74,8 @@ struct FilterEditor: View {
                 ForEach(Tmdb.filterGenres, id: \.slug) { g in
                     let on = excluding ? filter.excluded.contains(g.slug) : filter.genres.contains(g.slug)
                     let other = excluding ? filter.genres.contains(g.slug) : filter.excluded.contains(g.slug)
-                    DecideTile(title: excluding && on ? Text("Sin \(g.title)") : Text(verbatim: g.title), image: FilterCatalog.genreImage(g.slug),   // no-es-título: un género
+                    let name = FilterCatalog.genreTitle(g.title, language: context.language)
+                    DecideTile(title: excluding && on ? Text("Sin \(name)") : Text(verbatim: name), image: FilterCatalog.genreImage(g.slug),   // no-es-título: un género
                                selected: on, dimmed: other, height: DS.Filter.genreTile) {
                         // Un género está en «quiero» o en «no quiero», nunca en los dos.
                         edit { f in
@@ -99,7 +100,7 @@ struct FilterEditor: View {
     private var era: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             VStack(alignment: .leading, spacing: 0) {
-                (FilterText.years(filter) ?? Text("Cualquier año")).recipe(.title).monospacedDigit()
+                (FilterText.years(filter, language: context.language) ?? Text("Cualquier año")).recipe(.title).monospacedDigit()
                 eraDetail.recipe(.caption, color: DS.textMuted)
             }
             YearRuler(years: Binding(get: { filter.years }, set: { y in edit { $0.years = y } }), first: AdvancedFilter.firstYear, last: filter.currentYear)
@@ -190,7 +191,7 @@ struct FilterEditor: View {
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2), count: 4), spacing: DS.Space.s2) {
                 ForEach(FilterCatalog.countries, id: \.code) { c in
-                    FilterLogoChoice(title: Text(verbatim: c.name), selected: filter.countries.contains(c.code)) {
+                    FilterLogoChoice(title: Text(verbatim: FilterCatalog.countryName(c.code, language: context.language)), selected: filter.countries.contains(c.code)) {
                         edit { $0.countries.formSymmetricDifference([c.code]) }
                     } logo: { Text(verbatim: FilterCatalog.flag(c.code)).font(DS.TextRecipe.title.font) }
                     .accessibilityIdentifier("filter-country-\(c.code)")

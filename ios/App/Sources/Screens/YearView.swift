@@ -30,14 +30,14 @@ struct YearView: View {
                 if let r = review {
                     HStack(spacing: DS.Space.s2) {
                         stat(Text(verbatim: "\(r.hours) h"), Text("vistas"))
-                        stat(Text("\(r.longestStreak) días"), Text("racha más larga"))
+                        stat(r.longestStreak == 1 ? Text("1 día") : Text("\(r.longestStreak) días"), Text("racha más larga"))
                         stat(Text(verbatim: genreName(r.topGenre)), Text("tu género"))
                     }
                     VStack(alignment: .leading, spacing: DS.Space.s2) {
                         // La cuenta bajo el título, no a su lado: a la derecha se cortaba («272 episodi…», revisión 2 del 11 nov).
                         VStack(alignment: .leading, spacing: DS.Space.s1) {
                             DSSectionHead(title: Text("Día por día"), level: .section, symbol: "calendar")
-                            Text("\(r.movies) películas · \(r.episodes) episodios").recipe(.footnote, color: DS.textMuted)
+                            Text("\(r.movies == 1 ? Text("1 película") : Text("\(r.movies) películas")) · \(r.episodes == 1 ? Text("1 episodio") : Text("\(r.episodes) episodios"))").recipe(.footnote, color: DS.textMuted)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         heatMap(r)   // abre en lo de hoy, con semanas enteras (`DSWeekStrip`)
@@ -55,7 +55,7 @@ struct YearView: View {
                                 LazyHStack(alignment: .top, spacing: DS.Space.s2) {
                                     ForEach(r.top) { t in
                                         TitleLink(route: TitleRoute(kind: t.kind, metaID: t.imdb, title: t.title, poster: String(format: ForYou.metahubPoster, t.imdb)),
-                                                  detail: t.kind == "movie" ? Text("Película") : Text("\(t.plays) episodios"))
+                                                  detail: t.kind == "movie" ? Text("Película") : t.plays == 1 ? Text("1 episodio") : Text("\(t.plays) episodios"))
                                     }
                                 }
                             }
@@ -153,7 +153,7 @@ struct YearView: View {
                 if plays.isEmpty {
                     Text("Ese día no viste nada.").recipe(.footnote)
                 } else {
-                    ForEach(WatchingDay.groups(plays), id: \.imdb) { g in
+                    ForEach(WatchingDay.groups(plays, language: env.services.appSettings.uiLanguage), id: \.imdb) { g in
                         TitleNavigationLink(route: TitleRoute(kind: g.kind, metaID: g.imdb, title: g.title, poster: String(format: ForYou.metahubPoster, g.imdb))) {
                             HStack(spacing: DS.Space.s2) {
                                 PosterView(url: String(format: ForYou.metahubPoster, g.imdb), title: titleName(g.title, id: g.imdb, kind: g.kind)).frame(width: DS.YearMap.dayPoster)

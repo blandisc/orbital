@@ -62,6 +62,15 @@ struct EpisodeRowView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            // Lo mismo que el renglón del iPhone, fuera del botón que reproduce: las estrellas del que viste y el «⋯» con el
+            // avance de la descarga (antes la tarjeta del iPad y la Mac no tenía ni el uno ni el otro; revisión del 30 nov 2026).
+            HStack(spacing: DS.Space.s2) {
+                if row.watched, let rate {
+                    RatingStars(value: rating, size: DS.Rating.starEpisode, onChange: rate).accessibilityIdentifier("episode-rating")
+                }
+                Spacer(minLength: 0)
+                stateIcon.frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget, alignment: .trailing)
+            }
         }
         .frame(width: DS.EpisodeRow.cardWidth, alignment: .leading)
         .opacity(row.airs == nil ? 1 : DS.Opacity.dimmed)

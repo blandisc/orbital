@@ -80,7 +80,7 @@ public enum TrackChooser {
     /// Con el audio en tu idioma (`home`), los subtítulos completos sobran: solo los forzados (carteles y lo que se dice en
     /// otro idioma). En la TV (`player/tracks.py`, `_audio_needs_no_subtitles`) también en el de los subtítulos: pendiente.
     public static func modeFor(_ mode: SubtitleMode, audioLanguage: String, home: String) -> SubtitleMode {
-        guard case .language(let wanted) = mode else { return mode }
+        guard case .language = mode else { return mode }
         func base(_ code: String) -> String {
             let raw = code.lowercased().replacingOccurrences(of: "_", with: "-")
             if let known = ["es", "en"].first(where: { codes($0).contains(raw) }) { return known }

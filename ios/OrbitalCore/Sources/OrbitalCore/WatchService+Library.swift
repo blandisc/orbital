@@ -24,9 +24,14 @@ extension WatchService {
                     guard let videoID = w.videoID, let info = try? await cinemeta.meta(kind: "series", id: w.id) else { return (w.id, nil) }
                     // lo quitaste a medias de Seguir viendo: no se terminó, no vuelve
                     let seen = w.seen ?? LibraryRules.parseWatched(w.watched, videoIDs: CinemetaParsing.seasonVideoIDs(info))
-                    guard seen.contains(videoID), let new = CinemetaParsing.newEpisode(info, after: videoID, since: w.lastWatched ?? now, now: now)
-                    else { return (w.id, nil) }
-                    return (w.id, w.returning(videoID: new.id, released: new.released))
+                    guard seen.contains(videoID) else { return (w.id, nil) }
+                    if let new = CinemetaParsing.newEpisode(info, after: videoID, since: w.lastWatched ?? now, now: now) {
+                        return (w.id, w.returning(videoID: new.id, released: new.released))
+                    }
+                    // El siguiente ya había salido cuando lo terminaste: no ibas al día, lo terminaste sin red (no se supo cuál
+                    // seguía). Vuelve como «Sigue», sin «Nuevo» (revisión del 30 nov 2026: la serie salía de Seguir viendo).
+                    guard let next = CinemetaParsing.nextEpisode(info, after: videoID, now: now) else { return (w.id, nil) }
+                    return (w.id, w.continuing(videoID: next))
                 }
             }
             var out: [String: Watchable] = [:]

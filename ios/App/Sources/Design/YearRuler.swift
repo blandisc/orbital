@@ -8,6 +8,7 @@ import OrbitalModels
 /// la ventana de año en año. La ventana es ámbar, el color de Época (31 oct 2026; el arcoíris, 2 nov). Qué años quedan elegidos lo decide
 /// `YearRulerLogic` (OrbitalModels, con pruebas); aquí solo se dibuja y se mide.
 struct YearRuler: View {
+    @Environment(\.locale) private var locale
     @Binding var years: ClosedRange<Int>?
     let first: Int
     let last: Int
@@ -83,7 +84,7 @@ struct YearRuler: View {
                 }
                 .buttonStyle(.plain)
                 .position(x: (x(range.lowerBound, width) + x(range.upperBound, width)) / 2, y: DS.Size.touchTarget / 2)
-                .accessibilityLabel(Text(verbatim: Canon.decadeName(d)))
+                .accessibilityLabel(Text(verbatim: FilterCatalog.decadeName(d, language: locale.language.languageCode?.identifier ?? "es")))
                 .accessibilityAddTraits(on ? .isSelected : [])
                 .accessibilityIdentifier("filter-decade-\(d)")
             }

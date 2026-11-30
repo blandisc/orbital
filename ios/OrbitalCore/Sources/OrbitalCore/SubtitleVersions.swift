@@ -339,7 +339,9 @@ public final class SubtitleOffsets: @unchecked Sendable {
         lock.withLock {
             let key = "\(metaID)|\(versionID)"
             if value == 0 { all[key] = nil } else { all[key] = value }
-            if all.count > Self.limit { for k in all.keys.prefix(all.count - Self.limit) { all[k] = nil } }
+            // Sobre el tope se quitan otras, nunca la que acabas de corregir (el orden de un diccionario es al azar: a veces se
+            // iba justo esa; 30 nov 2026).
+            if all.count > Self.limit { for k in all.keys.filter({ $0 != key }).prefix(all.count - Self.limit) { all[k] = nil } }
             kv.set(Self.key, data: try? JSONEncoder().encode(all))
         }
     }

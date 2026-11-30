@@ -15,6 +15,7 @@ struct MiMediaView<Top: View>: View {
     @ViewBuilder var top: () -> Top
     @Environment(AppEnvironment.self) private var env
     @State private var fixing: OneDriveFile?
+    @TabHidden private var tabHidden
 
     var body: some View {
         let model = observer.model
@@ -78,7 +79,7 @@ struct MiMediaView<Top: View>: View {
         .scrollBounceBehavior(.basedOnSize)
         .task { await model.load(); await model.localizeNames() }
         .onChange(of: model.all.map(\.imdb)) { Task { await model.localizeNames() } }
-        .task { await model.followDownloads() }
+        .task(id: tabHidden) { if !tabHidden { await model.followDownloads() } }   // escondida en la baraja de la Mac: quieta (antes revisaba cada segundo)
         .appSheet(item: $fixing) { file in FixMatchSheet(info: file.info, fileName: file.name, model: model) }
     }
 
@@ -170,6 +171,7 @@ struct MiMediaTitleView: View {
     let id: String
     @Environment(AppEnvironment.self) private var env
     @Environment(\.dismiss) private var dismiss
+    @TabHidden private var tabHidden
     @State private var tint = ArtTint()
     @State private var seasons: [(season: Int, rows: [MiMediaModel.EpisodeRow])] = []
     @State private var season = 0
@@ -225,7 +227,7 @@ struct MiMediaTitleView: View {
                 DSEmptyState(symbol: "film", title: Text("Ya no está en tu carpeta"))
             }
         }
-        .task { await model.followDownloads() }
+        .task(id: tabHidden) { if !tabHidden { await model.followDownloads() } }   // escondida en la baraja de la Mac: quieta (antes revisaba cada segundo)
         .scrollContentBackground(.hidden).background(Backdrop(tint: tint.colors))
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -35,7 +35,7 @@ struct QRScanner: View {
         .background(Backdrop())
         .safeAreaInset(edge: .top) {
             HStack {
-                Button("Cancelar") { dismiss() }.dsGlassButton()
+                Button("Cancelar") { dismiss() }.dsGlassButton().shownKeyboardShortcut(.cancelAction)
                 Spacer()
             }
             .padding(.horizontal, DS.Space.s4)

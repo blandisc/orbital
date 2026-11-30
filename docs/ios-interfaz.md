@@ -672,7 +672,10 @@ TMDB o Letterboxd creaba un detalle vacío y la calificación de IMDb ya no se p
 - **Un número dice todo y en singular cuando es uno** (30 nov 2026): «1 h 59 min», no «1 h» (`WatchingStats.hoursAndMinutes`,
   `WatchingTimeWordsTests`); «1 estrella», «Te queda 1 día», «Venció ayer»; una colección cargada cuenta lo que trae, no un
   número fijo, para poder llegar a completa (`RepisaModelTests`); los estrenos de un día van por temporada y dos episodios
-  sueltos dicen «E1, E3», no «E1–E3» (`AiringLabelTests`).
+  sueltos dicen «E1, E3», no «E1–E3» (`AiringLabelTests`). Con la app en inglés vale igual: cada conteo con su forma de
+  uno («1 day», «1 movie», «Trying 1 source…»), los géneros, países y décadas en el idioma de la app y los errores que
+  arma `humanize` traducidos (`HumanizedInEnglishTests`; el escáner de `scripts/ios_strings.py` ya ve los textos que empiezan
+  con número).
 - **Un número que aún no se sabe no se enseña**: nunca un «0» que luego resulta 12 (`Tally.shown` es nil mientras falta
   saber) y la baldosa no se apaga. Arriba dice «Buscando opciones…».
 - **Los números se calculan en el `body` de la hoja**, no dentro de una celda perezosa: una lista de opciones con números
@@ -951,7 +954,13 @@ con red. Un ranking de plataforma que no llega deja de decir «cargando» (`Plat
 Explorar que Letterboxd no contestó ofrece «Reintentar» en vez de perderse (`AdvancedFilterModelTests`). Buscar con Cinemeta
 caído no dice «Revisa cómo se escribe» (`ScreenModelsTests.testSearchWithCinemetaDownIsAFailureNotNothing`), y «Agregar a…»
 sin red no dice «Sin resultados». Lo que no llegó tampoco se cuenta como hecho: Siri no dice «En pausa» ni «Listo» si la TV
-no contestó (`VoiceRouterTests`), y el widget no ofrece «En la TV» donde no hay TV a qué mandarlo (`WidgetTVOfferTests`).
+no contestó (`VoiceRouterTests`), y el widget no ofrece «En la TV» donde no hay TV a qué mandarlo (`WidgetTVOfferTests`). Terminar
+un episodio sin red no saca la serie de Seguir viendo: al volver la red regresa con el que sigue, sin «Nuevo»
+(`SigueOfflineFinishTests`). Un tropiezo de Cinemeta al revisar tu carpeta no manda los archivos nuevos a «Sin ficha»: la
+revisión falla y se queda la de antes (`OneDriveTests.testACinemetaBlipDoesNotMarkFilesUnmatched`), y un canal que agregas
+sin red, o que aún no estrena, dice por qué no sale (`ChannelsModelTests`). Tampoco se toma por otra cuenta lo que no sabe quién eres: tu
+biblioteca y lo pendiente de Trakt solo se borran si cambia la cuenta (`ids.slug`), no tu nombre visible ni una respuesta
+rara de un portal de Wi‑Fi (`TraktAccountChangeTests.testChangingYourDisplayNameKeepsYourLibrary`).
 
 ### Un vacío enseña qué hacer (13 nov 2026)
 

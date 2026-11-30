@@ -368,7 +368,7 @@ struct RepisaCollectionView: View {
         let group = c.groups().first { g in g.items.contains { $0.imdb == item.imdb } }
         let missing = group.map { g in g.items.filter { !model.watched.contains($0.imdb) }.count } ?? 0
         // Solo el logro («Completaste Los 2010»); lo que falta ya no se dice (Fernando, 31 oct 2026).
-        let next: Text? = group.flatMap { g in missing == 0 ? Text("Completaste \(g.title)") : nil }   // no-es-título: un grupo de la colección
+        let next: Text? = group.flatMap { g in missing == 0 ? Text("Completaste \(Self.groupTitle(g.title, language: env.services.appSettings.uiLanguage))") : nil }   // no-es-título: un grupo de la colección
         return ShelfMoment(poster: item.poster, backdrop: String(format: ForYou.metahubBackground, item.imdb), title: name(item), emblem: c.id,
                            seen: c.seen(model.watched), total: max(c.total, c.items.count), next: next, completed: group != nil && missing == 0) {
             if placed?.id == item.id { placed = nil }

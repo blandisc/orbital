@@ -30,6 +30,10 @@ enum DownloadFailureNotifier {
         let failed = items.filter { $0.state == .failed }
         // Se recuerdan solo las que siguen fallidas: si la reintentas y vuelve a fallar, se avisa otra vez.
         defaults.set(failed.map(\.id), forKey: notifiedKey)
+        // La reintentaste o la borraste: su «Se detuvo…» ya no aplica y se quita (antes se quedaba, y su «Reintentar» no hacía
+        // nada; revisión del 30 nov 2026).
+        let recovered = notified.subtracting(failed.map(\.id))
+        if !recovered.isEmpty { UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: recovered.map { "download-failed.\($0)" }) }
         guard UIApplication.shared.applicationState != .active else { return }
         for item in failed where !notified.contains(item.id) { post(item, language: language) }
     }

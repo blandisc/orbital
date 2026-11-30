@@ -87,6 +87,24 @@ final class MiMediaModelTests: XCTestCase {
         XCTAssertTrue(rig.services.oneDrive.linked, "un corte de red no desconecta")
     }
 
+    /// Revisión del 30 nov 2026: el aviso de un fallo se quita al regresar si mientras tanto la carpeta se revisó bien (desde
+    /// Ajustes de OneDrive, tras volver a conectar); antes se quedaba sobre una lista ya bien.
+    func testUnaRevisionBuenaDesdeAjustesQuitaElAvisoDeAntes() async throws {
+        let rig = try ServicesRig()
+        connect(rig)
+        stockFolder(rig)
+        let model = MiMediaModel(rig.services)
+        await model.load()
+        rig.http.offline = true
+        await model.rescan()
+        XCTAssertNotNil(model.error)
+        rig.http.offline = false
+        rig.clock.now = rig.clock.now.addingTimeInterval(60)
+        _ = try await rig.services.oneDriveLibrary.scan()   // la de Ajustes
+        await model.load()
+        XCTAssertNil(model.error)
+    }
+
     func testCorregirUnoSinFichaLoPasaALaBibliotecaYSeRecuerda() async throws {
         let rig = try ServicesRig()
         connect(rig)

@@ -76,3 +76,25 @@ final class UserTextTests: XCTestCase {
         "No pude guardar el archivo: %@",
     ]
 }
+
+/// Lo que devuelve `UserMessages.humanize` (sin red, servicio caído, sesión cerrada, error del código) también sale en inglés:
+/// cada salida, fija o con lo que se intentaba adelante («%@. Revisa tu conexión…»), tiene su traducción en el catálogo
+/// (30 nov 2026: «No pude cambiar tu lista. Revisa tu conexión e intenta de nuevo.» salía en español con la app en inglés).
+final class HumanizedInEnglishTests: XCTestCase {
+    func testEveryHumanizedOutputHasItsTranslation() throws {
+        let strings = try UserTextTests().catalog
+        let lead = "No pude cambiar tu lista"
+        let samples = ["HTTP 503", "HTTP 401", "The Internet connection appears to be offline.", "Optional(x) DecodingError",
+                       "no space left on device"]
+        var missing: [String] = []
+        for sample in samples {
+            for raw in [sample, "\(lead): \(sample)"] {
+                let out = UserMessages.humanize(raw)
+                let key = out.hasPrefix(lead + ". ") ? "%@." + out.dropFirst(lead.count + 1) : out
+                let byDevice = ((strings[key] as? [String: Any])?["localizations"] as? [String: Any])?["en"] as? [String: Any]
+                if UserTextTests().english(key, in: strings) == nil, byDevice?["variations"] == nil { missing.append(key) }
+            }
+        }
+        XCTAssertEqual(Set(missing), [], "una salida de humanize sin traducción (agrégala a RUNTIME_KEYS en scripts/ios_strings.py)")
+    }
+}

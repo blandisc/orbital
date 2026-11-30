@@ -29,6 +29,17 @@ struct WrappedView: View {
         return out
     }
 
+    /// Los atajos sin botón visible (el mismo patrón que `escapeCloses`): tocar a los lados sigue siendo el camino a la vista.
+    private func keys(_ story: Story) -> some View {
+        Group {
+            Button("Ver la siguiente") { if story != .quiz || answer != nil { step(1) } }.shownKeyboardShortcut(.rightArrow, modifiers: [])
+            Button("Ver la anterior") { step(-1) }.shownKeyboardShortcut(.leftArrow, modifiers: [])
+            Button("Pausa") { paused.toggle() }.shownKeyboardShortcut(.space, modifiers: [])
+            Button("Cerrar", action: close).shownKeyboardShortcut(.cancelAction)
+        }
+        .opacity(0).accessibilityHidden(true).allowsHitTesting(false)   // ds-exception: atajos de teclado sin botón visible (como las lecciones)
+    }
+
     var body: some View {
         let story = stories[min(index, stories.count - 1)]
         ZStack {
@@ -48,6 +59,8 @@ struct WrappedView: View {
         }
         // El fondo va detrás sin medir nada: el póster desenfocado no ensancha las historias.
         .background { background }
+        // Con teclado (iPad, Mac): → y ← pasan, espacio pausa y Esc cierra, como las lecciones (30 nov 2026).
+        .background { keys(story) }
         .foregroundStyle(DS.paper)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .contentShape(Rectangle())
@@ -126,7 +139,7 @@ struct WrappedView: View {
                 Text("en películas y series").recipe(.title, color: DS.onArtSecondary)
             }
         case .hours:
-            big(Text(verbatim: "\(stats.hours)"), Text("horas frente a la pantalla"), Text("\(stats.movies) películas y \(stats.episodes) capítulos"))
+            big(Text(verbatim: "\(stats.hours)"), Text("horas frente a la pantalla"), Text("\(stats.movies == 1 ? Text("1 película") : Text("\(stats.movies) películas")) y \(stats.episodes == 1 ? Text("1 capítulo") : Text("\(stats.episodes) capítulos"))"))
         case .top:
             if let t = stats.top.first {
                 VStack(alignment: .leading, spacing: DS.Space.s2) {

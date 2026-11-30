@@ -135,3 +135,15 @@ final class SubtitleVersionsTests: XCTestCase {
         XCTAssertEqual(playing.map(\.id), ["track-3"], "la puesta sí; la forzada no")
     }
 }
+
+/// 30 nov 2026: con el tope lleno, el ajuste que acabas de corregir a veces se borraba al guardarlo.
+final class SubtitleOffsetsLimitTests: XCTestCase {
+    func testTheOneYouJustFixedStaysPastTheLimit() {
+        let offsets = SubtitleOffsets(InMemoryKeyValueStore())
+        for i in 0..<SubtitleOffsets.limit { offsets.remember(metaID: "tt\(i)", versionID: "v", 1) }
+        for i in 0..<200 {
+            offsets.remember(metaID: "new\(i)", versionID: "v", 1.5)
+            XCTAssertEqual(offsets.offset(metaID: "new\(i)", versionID: "v"), 1.5)
+        }
+    }
+}

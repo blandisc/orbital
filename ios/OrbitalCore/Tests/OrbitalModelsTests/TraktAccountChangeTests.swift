@@ -5,6 +5,26 @@ import XCTest
 /// Revisión del 28 nov 2026: conectar otra cuenta de Trakt no mezcla lo de la anterior.
 @MainActor
 final class TraktAccountChangeTests: XCTestCase {
+    /// 30 nov 2026: cambiar tu nombre visible en trakt.tv (o un portal de Wi‑Fi que contesta otra cosa) no es otra cuenta:
+    /// tu biblioteca y lo pendiente se quedan. Y al actualizar, la llave vieja (con el nombre visible) se adopta sin borrar.
+    func testChangingYourDisplayNameKeepsYourLibrary() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        rig.services.kv.set("trakt-account", data: Data("Fernando Iracheta".utf8))   // lo que guardaba la versión anterior
+        rig.http.json["https://api.trakt.tv/users/settings"] = ["user": ["username": "fer", "name": "Fernando Iracheta", "ids": ["slug": "fer"]]]
+        let model = SettingsModel(rig.services)
+        _ = rig.services.library.update("tt1160419", make: { LibraryMerge.make("tt1160419", kind: "movie", name: "Dune") }) { $0.seen.insert("tt1160419") }
+        rig.services.traktOutbox.enqueue(.rating(imdb: "tt1", series: false, 8))
+        await model.loadTraktName()
+        rig.http.json["https://api.trakt.tv/users/settings"] = ["user": ["username": "fer", "name": "Fer", "ids": ["slug": "fer"]]]
+        await model.loadTraktName()
+        rig.http.json["https://api.trakt.tv/users/settings"] = ["user": ["vip": false]]   // sin saber quién eres
+        await model.loadTraktName()
+        rig.http.json["https://api.trakt.tv/users/settings"] = ["user": ["username": "fer", "name": "Fer", "ids": ["slug": "fer"]]]
+        await model.loadTraktName()
+        XCTAssertNotNil(rig.services.library.entry("tt1160419"))
+        XCTAssertEqual(rig.services.traktOutbox.pending.count, 1)
+    }
+
     func testAnotherAccountDropsWhatWaitedForTheOldOne() async throws {
         let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
         let model = SettingsModel(rig.services)

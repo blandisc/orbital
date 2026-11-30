@@ -230,11 +230,6 @@ public actor Trakt {
     }
 
     // MARK: listas (lectura)
-    public func username() async throws -> String {
-        let user = try await get("/users/settings")?["user"]
-        return user?["name"]?.nonEmptyString ?? user?["username"]?.nonEmptyString ?? ""
-    }
-
     public func recommendations(kind: String, limit: Int = 30) async throws -> [TraktEntry] {
         let rows = try await get("/recommendations/\(TraktParsing.kinds[kind]!)", [("limit", String(limit)), ("ignore_collected", "true"), ("ignore_watchlisted", "true"), ("extended", "full")])
         return (rows?.array ?? []).compactMap { TraktParsing.entry($0, kind: kind) }

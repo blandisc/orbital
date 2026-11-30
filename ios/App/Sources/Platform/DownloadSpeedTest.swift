@@ -68,7 +68,7 @@ final class DownloadSpeedTest {
         let sources = await Self.within(Self.searchLimit) { (try? await finder.find(kind: "movie", videoID: Self.testTitle, prefs: prefs, purpose: .download)) ?? [] } ?? []
         // Las primeras fuentes se prueban a la vez (una por una, con su espera cada una, parecía trabado); gana la mejor que sirva.
         let tries = Array(sources.prefix(Self.maxTries))
-        if !tries.isEmpty { status = String(format: Strings.tr("Probando %lld fuentes…", language: ui), tries.count) }
+        if !tries.isEmpty { status = tries.count == 1 ? Strings.tr("Probando 1 fuente…", language: ui) : String(format: Strings.tr("Probando %lld fuentes…", language: ui), tries.count) }
         let resolved = await withTaskGroup(of: (Int, (url: URL, total: Int64)?).self) { group in
             for (i, source) in tries.enumerated() {
                 group.addTask { (i, await source.playbackURL.asyncMap { await Self.resolve($0) } ?? nil) }
@@ -82,6 +82,7 @@ final class DownloadSpeedTest {
         let picked = resolved.keys.min().flatMap { i in resolved[i].map { (tries[i], $0) } }
         guard let (source, target) = picked else {
             problem = sources.isEmpty ? "No encontré fuentes para probar."
+                : min(sources.count, Self.maxTries) == 1 ? Strings.tr("La única fuente no dio el archivo (Torrentio o Real-Debrid mandaron un aviso en vez del video).", language: ui)
                 : String(format: Strings.tr("Ninguna de %lld fuentes dio el archivo (Torrentio o Real-Debrid mandaron un aviso en vez del video).", language: ui), min(sources.count, Self.maxTries))
             for kind in [Row.Kind.single, .eight, .background] { set(kind) { $0.failed = "Sin enlace" } }
             return

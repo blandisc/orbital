@@ -73,6 +73,15 @@ enum FilterCatalog {
                            "documental": "documentary", "drama": "drama", "familia": "family", "fantasia": "fantasy", "terror": "horror",
                            "misterio": "mystery", "romance": "romance", "ciencia-ficcion": "scifi", "suspenso": "thriller",
                            "historia": "history", "belica": "war", "western": "western", "musical": "musical"]
+    /// Un género, un país o una década en el idioma de la app (30 nov 2026: en inglés salían «Acción», «Suecia», «Los 90»).
+    static func genreTitle(_ title: String, language: String) -> String { Strings.tr(title, language: language) }
+    static func countryName(_ code: String, language: String) -> String {
+        let spanish = countries.first { $0.code == code }?.name ?? code
+        return language.hasPrefix("es") ? spanish : Locale(identifier: language).localizedString(forRegionCode: code) ?? spanish
+    }
+    static func decadeName(_ d: Int, language: String) -> String {
+        language.hasPrefix("es") ? Canon.decadeName(d) : "\(d >= 2000 ? String(d) : String(format: "%02d", d % 100))s"   // como la repisa: «90s», «2010s»
+    }
     static func genreImage(_ slug: String) -> String { "genre-\(genreArt[slug] ?? "drama")" }
     /// Los premios que trae la app, en el orden de Colecciones (su id es también el nombre de su estatuilla).
     static var awards: [String] { Canon.awardOrder.filter { id in Awards.all.contains { $0.id == id } } }
@@ -94,21 +103,21 @@ enum FilterText {
         case (.series, .any): return Text("Series")
         }
     }
-    static func genres(_ f: AdvancedFilter) -> Text? {
-        let yes = Tmdb.filterGenres.filter { f.genres.contains($0.slug) }.map(\.title)
-        let no = Tmdb.filterGenres.filter { f.excluded.contains($0.slug) }.map(\.title)
+    static func genres(_ f: AdvancedFilter, language: String) -> Text? {
+        let yes = Tmdb.filterGenres.filter { f.genres.contains($0.slug) }.map { FilterCatalog.genreTitle($0.title, language: language) }
+        let no = Tmdb.filterGenres.filter { f.excluded.contains($0.slug) }.map { FilterCatalog.genreTitle($0.title, language: language) }
         if yes.isEmpty && no.isEmpty { return nil }
         if yes.isEmpty { return Text("Sin \(no.joined(separator: ", "))") }
         // «Fantasía o Romance»: basta con uno de ellos (con una coma parecía que debía tener todos).
         guard yes.count > 1, let last = yes.last else { return Text(verbatim: yes.joined(separator: ", ")) }
         return Text("\(yes.dropLast().joined(separator: ", ")) o \(last)")
     }
-    static func years(_ f: AdvancedFilter) -> Text? {
+    static func years(_ f: AdvancedFilter, language: String) -> Text? {
         guard let y = f.years else { return f.spread ? Text("Repartido por décadas") : nil }
         let name: Text
         if y == AdvancedFilter.classics { name = Text("Clásicos") }
         else if y == f.releases { name = Text("Estrenos") }
-        else if y.lowerBound % 10 == 0, y.upperBound == min(y.lowerBound + 9, f.currentYear) { name = Text(verbatim: Canon.decadeName(y.lowerBound)) }
+        else if y.lowerBound % 10 == 0, y.upperBound == min(y.lowerBound + 9, f.currentYear) { name = Text(verbatim: FilterCatalog.decadeName(y.lowerBound, language: language)) }
         else if y.lowerBound == y.upperBound { name = Text(verbatim: String(y.lowerBound)) }
         else { name = Text(verbatim: "\(y.lowerBound)–\(y.upperBound)") }
         return f.spread ? Text("\(name), repartido") : name
@@ -129,8 +138,9 @@ enum FilterText {
         let names = platforms.filter { f.providers.contains($0.id) }.map(\.name)
         return names.isEmpty ? Text("Tus plataformas") : Text(verbatim: names.joined(separator: ", "))
     }
-    static func countries(_ f: AdvancedFilter) -> Text? {
-        f.countries.isEmpty ? nil : Text(verbatim: FilterCatalog.countries.filter { f.countries.contains($0.code) }.map(\.name).joined(separator: ", "))
+    static func countries(_ f: AdvancedFilter, language: String) -> Text? {
+        f.countries.isEmpty ? nil : Text(verbatim: FilterCatalog.countries.filter { f.countries.contains($0.code) }
+            .map { FilterCatalog.countryName($0.code, language: language) }.joined(separator: ", "))
     }
     static func awards(_ f: AdvancedFilter) -> Text? {
         let picked = FilterCatalog.awards.filter { f.awards.contains($0) }
@@ -143,9 +153,9 @@ enum FilterText {
 
     static func value(_ page: FilterPage, _ c: FilterContext) -> Text? {
         switch page {
-        case .genre: genres(c.filter); case .era: years(c.filter); case .length: length(c.filter, language: c.language)
+        case .genre: genres(c.filter, language: c.language); case .era: years(c.filter, language: c.language); case .length: length(c.filter, language: c.language)
         case .rating: rating(c.filter); case .fame: fame(c.filter); case .place: places(c.filter, platforms: c.platforms)
-        case .origin: countries(c.filter); case .awards: awards(c.filter); case .studio: studios(c.filter)
+        case .origin: countries(c.filter, language: c.language); case .awards: awards(c.filter); case .studio: studios(c.filter)
         }
     }
 

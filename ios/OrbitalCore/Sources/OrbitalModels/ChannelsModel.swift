@@ -58,6 +58,10 @@ public final class ChannelsModel: ObservableModel {
     public private(set) var results: [Pick] = [] { didSet { if results != oldValue { changed() } } }
     /// La búsqueda no llegó (sin red): se dice eso, no «No encontré» (revisión del 28 nov 2026).
     public private(set) var searchFailed = false { didSet { if searchFailed != oldValue { changed() } } }
+    /// Canales que agregaste y no salen en Inicio, y por qué (30 nov 2026: agregar una serie sin estrenar, o sin red, no
+    /// hacía nada visible). Se vuelve a intentar al cargar otra vez.
+    public enum Missing: Equatable, Sendable { case notAired, offline }
+    public private(set) var missing: [String: Missing] = [:] { didSet { if missing != oldValue { changed() } } }
     private var loaded: [String: Channel] = [:]
     private var loading = false
     /// Se pidió cargar mientras otra carga seguía (cerraste la hoja con una serie nueva): al terminar, otra vuelta.
@@ -89,23 +93,27 @@ public final class ChannelsModel: ObservableModel {
     }
 
     private func loadMissing() async {
-        let missing = picks.filter { loaded[$0.id] == nil }
+        let pending = picks.filter { loaded[$0.id] == nil }
         let cinemeta = services.cinemeta
         let localizer = services.localizer
         let now = Date()
-        await withTaskGroup(of: Channel?.self) { group in
-            for pick in missing {
+        await withTaskGroup(of: (String, Channel?, Missing?).self) { group in
+            for pick in pending {
                 group.addTask {
                     // En disco: la ficha de una serie larga pesa y no se vuelve a bajar en cada arranque.
-                    guard let meta = try? await cinemeta.meta(kind: "series", id: pick.id, persist: true) else { return nil }
+                    guard let meta = try? await cinemeta.meta(kind: "series", id: pick.id, persist: true) else { return (pick.id, nil, .offline) }
                     // Los nombres de los episodios en tu idioma primero (TMDB, con su respaldo); lo que no, con su idioma
                     // marcado (R4: «Saddlesore Galactica» salía sin decir que es inglés). El nombre original de la serie se
                     // queda: con él se buscan las fuentes.
                     let local = await localizer.meta(kind: "series", meta: meta)
-                    return Self.channel(pick, meta: local, now: now, originalTitle: meta["name"]?.nonEmptyString)
+                    let channel = Self.channel(pick, meta: local, now: now, originalTitle: meta["name"]?.nonEmptyString)
+                    return (pick.id, channel, channel == nil ? .notAired : nil)
                 }
             }
-            for await channel in group { if let channel { loaded[channel.id] = channel } }
+            for await (id, channel, why) in group {
+                if let channel { loaded[channel.id] = channel }
+                missing[id] = why
+            }
         }
         publish()
     }

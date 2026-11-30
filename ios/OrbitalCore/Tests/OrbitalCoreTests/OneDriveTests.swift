@@ -159,6 +159,18 @@ final class OneDriveTests: XCTestCase {
         XCTAssertEqual(again.entries.map(\.imdb), ["tt0085995"])
     }
 
+    /// 30 nov 2026: Cinemeta sin contestar mandaba los archivos nuevos a «Sin ficha»; ahora la revisión falla y se queda la
+    /// de antes (con «Reintentar»).
+    func testACinemetaBlipDoesNotMarkFilesUnmatched() async throws {
+        let http = FakeHTTP(), clock = Clock(), kv = InMemoryKeyValueStore()
+        let drive = linkedDrive(http, clock: clock)
+        http.json[children("Pelis")] = ["value": [["id": "a4", "name": "Vacaciones 2019.mp4", "size": 100, "file": [:]]]]
+        http.failing.insert("https://v3-cinemeta.strem.io/catalog/movie/top/search=Vacaciones.json")
+        let library = OneDriveLibrary(drive: drive, cinemeta: Cinemeta(http: http), kv: kv, folder: { "Pelis" }, clock: { clock.now })
+        do { _ = try await library.scan(); XCTFail("sin Cinemeta la revisión no se da por buena") } catch {}
+        XCTAssertNil(library.saved, "no se guarda una revisión con todo «Sin ficha»")
+    }
+
     func testWithoutAFolderNothingIsAsked() async {
         let http = FakeHTTP()
         let library = OneDriveLibrary(drive: linkedDrive(http), cinemeta: Cinemeta(http: http), kv: InMemoryKeyValueStore(), folder: { "" })

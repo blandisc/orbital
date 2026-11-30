@@ -70,5 +70,14 @@ final class ChannelsModelTests: XCTestCase {
         await model.search("m")
         XCTAssertFalse(model.searchFailed, "otra búsqueda lo apaga")
     }
-}
 
+    /// 30 nov 2026: agregar un canal sin red no hacía nada visible; ahora queda dicho por qué falta (y se reintenta).
+    func testUnCanalQueNoCargaDicePorQue() async throws {
+        let rig = try ServicesRig()
+        let model = ChannelsModel(rig.services)
+        rig.http.offline = true
+        await model.load()
+        XCTAssertEqual(model.missing[ChannelsModel.starters[0].id], .offline)
+        XCTAssertTrue(model.channels.isEmpty)
+    }
+}

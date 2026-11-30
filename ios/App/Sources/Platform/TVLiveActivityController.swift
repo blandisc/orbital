@@ -56,11 +56,18 @@ final class TVLiveActivityController {
         var state = TVActivityAttributes.ContentState(title: now.episodeTitle.isEmpty ? AppEnvironment.shared.services.titleNames.name(now.title, id: now.metaID, kind: now.kind) : now.episodeTitle, detail: detail, poster: last?.poster, position: now.position,
                                                       duration: now.duration, measuredAt: tv.fetchedAt, paused: now.paused, live: now.live,
                                                       language: language())
-        // Sin póster todavía (no cargó): se vuelve a intentar en el siguiente sondeo en vez de quedarse sin él.
-        if let last, last.poster != nil, last.title == state.title, last.detail == state.detail, last.paused == state.paused, last.live == state.live,
+        // Sin póster todavía (no cargó): se vuelve a intentar una vez en el siguiente sondeo, no en todos. Antes un título sin arte
+        // (o un canal sin logo) pedía la imagen y actualizaba la actividad en cada sondeo: batería, datos y el cupo de iOS
+        // (revisión del 30 nov 2026).
+        let posterSettled = last?.poster != nil || posterTries[state.title, default: 0] >= Self.posterTries
+        if let last, posterSettled, last.title == state.title, last.detail == state.detail, last.paused == state.paused, last.live == state.live,
            last.language == state.language, abs(last.end.timeIntervalSince(state.end)) < DesignTokens.Widget.tvDrift,
            state.paused == false || abs(last.position - state.position) < DesignTokens.Widget.tvDrift { return }
-        if last?.title != state.title || state.poster == nil { state.poster = await posterFile(now) }
+        if last?.title != state.title || (state.poster == nil && !posterSettled) {
+            if last?.title != state.title { posterTries = [:] }
+            posterTries[state.title, default: 0] += 1
+            state.poster = await posterFile(now)
+        }
         last = state
         let content = ActivityContent(state: state, staleDate: state.paused || state.live ? nil : state.end)
         if let current = activity {
@@ -80,6 +87,9 @@ final class TVLiveActivityController {
     }
 
     private weak var tv: TVNowModel?
+    /// Cuántas veces se pidió el póster de este título (hasta `posterTries`).
+    private var posterTries: [String: Int] = [:]
+    private static let posterTries = 2
     private var tokenTask: Task<Void, Never>?
 
     /// LA-B: cada buzón que iOS le da a la actividad se lo pasa a la TV (cambia de vez en cuando).

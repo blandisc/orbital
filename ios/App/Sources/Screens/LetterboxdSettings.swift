@@ -20,7 +20,7 @@ struct LetterboxdSettings: View {
             Section {
                 if let user = model.user {
                     LabeledContent {
-                        Text("\(model.entries.count) películas").foregroundStyle(DS.textMuted)
+                        (model.entries.count == 1 ? Text("1 película") : Text("\(model.entries.count) películas")).foregroundStyle(DS.textMuted)
                     } label: {
                         HStack(spacing: DS.Space.s2) { LetterboxdMark(); Text(verbatim: "@\(user)").foregroundStyle(DS.text) }
                     }

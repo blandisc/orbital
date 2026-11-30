@@ -626,6 +626,15 @@ final class ScreenModelsTests: XCTestCase {
 
     /// Cambiar el idioma rearma los servicios (TMDB, Trakt, Para ti…) y la app se vuelve a pintar una sola vez (B7: antes,
     /// cada pieza rearmada avisaba por su lado, hasta siete pasadas seguidas).
+    /// 30 nov 2026: las temporadas de la dona se guardan desde su propia página; el renglón de Ajustes las muestra al volver.
+    @MainActor func testUnAjusteGuardadoEnOtraPaginaSeVeEnAjustes() throws {
+        let rig = try ServicesRig()
+        let model = SettingsModel(rig.services)
+        rig.services.settings.update { $0.simpsonsSeasons = [3, 4] }
+        rig.services.settingsDidChange()
+        XCTAssertEqual(model.settings.simpsonsSeasons, [3, 4])
+    }
+
     @MainActor func testCambiarElIdiomaAvisaUnaSolaVez() throws {
         let rig = try ServicesRig()
         let model = SettingsModel(rig.services)

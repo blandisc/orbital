@@ -1220,7 +1220,7 @@ TRANSLATIONS = {
     "Sale el %@": "Out %@", "Sale mañana": "Out tomorrow", "Tu %@": "Your %@", "Tu año": "Your year",
     "Una sola, de tus sugerencias, que no hayas visto.": "Just one, from your suggestions, that you haven't seen.", 
     "Tengo": "I have", "30 min": "30 min", "1 h": "1 h", "2 h o más": "2 h or more", "Ligero": "Light", "Intenso": "Intense",
-    "vistas": "watched", "racha más larga": "longest streak", "tu género": "your genre", "%lld días": "%lld days",
+    "vistas": "watched", "racha más larga": "longest streak", "tu género": "your genre", "%lld días": "%lld days", "1 día": "1 day", "Ver la siguiente": "Next story", "Ver la anterior": "Previous story", "«%@» aún no tiene episodios: su canal sale cuando estrene.": "“%@” has no episodes yet: its channel shows up when it premieres.", "Sin conexión: el canal de «%@» sale cuando vuelva la red.": "No connection: the “%@” channel shows up when you’re back online.", "1 filtro": "1 filter", "1 juego": "1 game", "51 min": "51 min",
     "%lld películas · %lld episodios": "%lld movies · %lld episodes", "%lld días con algo visto": "%lld days with something watched",
     "Tendencia": "Trending", "Top 10": "Top 10",
     "Hola": "Hi", "Hola, %@": "Hi, %@", "Cómo te llamamos": "What we call you", "Tu nombre": "Your name",
@@ -1296,7 +1296,7 @@ TRANSLATIONS = {
     "Aparece un código. Apúntale con la cámara del iPhone y toca «Abrir en Orbital»: queda conectada, sin escribir nada.": "A code appears. Point the iPhone camera at it and tap “Open in Orbital”: it connects, no typing.",
     "Cambiar a mano": "Change manually", "Conectar a mano": "Connect manually",
     "Conecta tu Orbital (arriba) y Trakt queda listo. Si usas tu propia aplicación de Trakt, pega su Client ID en Avanzado.": "Connect your Orbital (above) and Trakt is ready. If you use your own Trakt app, paste its Client ID in Advanced.",
-    "Conectado con tu Orbital.": "Connected to your Orbital.", "Conectado con tu Orbital: %@ ya están aquí.": "Connected to your Orbital: %@ are here now.",
+    "Conectado con tu Orbital.": "Connected to your Orbital.", "Conectado con tu Orbital: %@ ya están aquí.": "Connected to your Orbital: %@ are here now.", "Conectado con tu Orbital: %@ ya está aquí.": "Connected to your Orbital: %@ is here now.",
     "Traje de tu Orbital: %@. No hay que escribirlo aquí.": "Brought from your Orbital: %@. No need to type it here.", "Velocidad": "Speed", "Tamaño de subtítulos": "Subtitle size", "Chico": "Small", "Mediano": "Medium", "Grande": "Large", "Fuentes": "Sources", "Descargado": "Downloaded", "Ya está descargado. Lo encuentras en Descargas.": "Already downloaded. You'll find it in Downloads.", "Película": "Movie", "Serie": "Series",
     "Crea una aplicación en developer.trakt.tv y pega aquí su Client ID (las nuevas ya no dan secreto).": "Create an app at developer.trakt.tv and paste its Client ID here (new ones no longer have a secret).",
     "Client ID de tu aplicación de Trakt": "Your Trakt app's Client ID", "Imagen dentro de imagen": "Picture in Picture",
@@ -1780,7 +1780,9 @@ def used_literals() -> dict[str, str]:
                 # Cualquier frase dentro de un Text(…), también tras un `\\(…)` con paréntesis adentro o con números («en 1 mes»,
                 # «de 10», «\\(sample) daría 0 versiones»): T2, 25 nov 2026, se quedaban en español con la app en inglés.
                 bare = re.sub(r"\\\((?:[^()]|\([^()]*(?:\([^()]*\))*[^()]*\))*\)", "X", text)
-                sentence = re.search(r"(^|\s)[a-záéíóúñ]{2,} [a-záéíóúñ0-9★]", bare) is not None and "Text(" in line
+                # También «1 día», «1 estrella» (un número y una palabra: 30 nov 2026, «1 día» salía en español en inglés).
+                sentence = (re.search(r"(^|\s)[a-záéíóúñ]{2,} [a-záéíóúñ0-9★]", bare) is not None
+                            or re.match(r"^\d+ [a-záéíóúñ]{3,}", bare) is not None) and "Text(" in line
                 if len(text) < 3 or (not re.match(r"^[A-ZÁÉÍÓÚÑ¿¡]", text) and not sentence) or text in IGNORE:
                     continue
                 if re.fullmatch(r"[A-Z0-9_ ]+", text) and len(text) < 6:
@@ -1871,6 +1873,20 @@ RUNTIME_KEYS = {
     "Real-Debrid no reconoce esa clave. Revisa que sea la de real-debrid.com/apitoken.": "Real-Debrid doesn't recognize that key. Make sure it's the one from real-debrid.com/apitoken.",
     "No pude hablar con Real-Debrid. Revisa tu conexión.": "I couldn't reach Real-Debrid. Check your connection.",
     "Real-Debrid contestó algo raro. Intenta otra vez.": "Real-Debrid sent an odd answer. Try again.",
+    # Las formas que arma `UserMessages.humanize` con lo que se intentaba adelante (30 nov 2026: en inglés salían en español).
+    "%@. El servicio no contesta ahora; intenta en un rato.": "%@. The service isn't answering right now; try again in a while.",
+    "%@. Tu sesión se cerró: vuelve a conectar la cuenta en Ajustes.": "%@. You were signed out: reconnect the account in Settings.",
+    "%@. Revisa tu conexión e intenta de nuevo.": "%@. Check your connection and try again.",
+    "%@. Intenta de nuevo.": "%@. Try again.",
+    "Algo falló de nuestro lado. Intenta de nuevo.": "Something went wrong on our side. Try again.",
+    # La prueba de velocidad de descargas (Platform, fuera del escaneo).
+    "Probando 1 fuente…": "Trying 1 source…",
+    "La única fuente no dio el archivo (Torrentio o Real-Debrid mandaron un aviso en vez del video).": "The only source didn't give the file (Torrentio or Real-Debrid sent a notice instead of the video).",
+    # StreamFinder (OrbitalCore, fuera del escaneo).
+    "Sin conexión: no pude buscar dónde verlo. Revisa tu internet.": "No connection: I couldn't look for where to watch it. Check your internet.",
+    "Tus complementos no contestaron a tiempo: no sé si hay versiones. Intenta de nuevo.": "Your add-ons didn't answer in time: I don't know if there are versions. Try again.",
+    "%@ no contestó a tiempo: no sé si hay versiones. Intenta de nuevo.": "%@ didn't answer in time: I don't know if there are versions. Try again.",
+    "%@ no contestaron a tiempo: no sé si hay versiones. Intenta de nuevo.": "%@ didn't answer in time: I don't know if there are versions. Try again.",
 }
 TRANSLATIONS.update(RUNTIME_KEYS)
 

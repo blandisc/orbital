@@ -27,6 +27,9 @@ public final class LetterboxdModel: ObservableModel {
         user = services.kv.data(ForYou.letterboxdUserKey).map { String(decoding: $0, as: UTF8.self) }.flatMap { $0.isEmpty ? nil : $0 }
         if let data = services.caches.data(Self.cacheKey), let saved = try? JSONDecoder().decode([LetterboxdEntry].self, from: data) { entries = saved }
         importedAt = services.kv.data(Self.importedKey).flatMap { try? JSONDecoder().decode(Date.self, from: $0) }
+        // Lo importado vive en los cachés, que iOS puede vaciar si falta espacio: sin ello ya no dice «importado» (y Ajustes
+        // ofrece importarlo otra vez) en vez de enseñar «Tus reseñas» vacío como si no hubiera nada (30 nov 2026).
+        if importedAt != nil, entries.isEmpty { importedAt = nil; services.kv.set(Self.importedKey, data: nil) }
     }
 
     public var connected: Bool { user != nil || importedAt != nil }
@@ -102,8 +105,8 @@ public final class LetterboxdModel: ObservableModel {
         services.kv.set(ForYou.letterboxdArchiveListsKey, data: try? JSONEncoder().encode(lists))
         let now = services.now()
         importedAt = now
-        services.kv.set(Self.importedKey, data: try? JSONEncoder().encode(now))
         await absorb(archive.entries)
+        services.kv.set(Self.importedKey, data: try? JSONEncoder().encode(now))   // después de guardarlo: cerrar la app a medias no lo da por importado
         await services.forYou.clearCache(["letterboxd:"])
         return nil
     }
@@ -126,6 +129,7 @@ public final class LetterboxdModel: ObservableModel {
         merged.sort { ($0.watched ?? .distantPast) > ($1.watched ?? .distantPast) }
         let mine = generation
         entries = merged
+        save()   // ya, antes de buscar su película (con miles tarda minutos); al terminar se vuelve a guardar con ella
         // Aparte de quien lo pidió: la pantalla vuelve a empezar su tarea al cambiar cuántas hay y eso cancelaba la búsqueda,
         // y las nuevas se guardaban sin su película (revisión del 30 nov 2026).
         await Task { await self.matchIMDb() }.value

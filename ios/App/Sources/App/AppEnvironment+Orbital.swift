@@ -10,7 +10,7 @@ extension AppEnvironment {
         do {
             let got = try await services.pair(link)
             let brought = got.joined(separator: services.appSettings.uiLanguage == "en" ? " and " : " y ")
-            if got.isEmpty { notify("Conectado con tu Orbital", tone: .success) } else { notify(format: "Conectado con tu Orbital: %@ ya están aquí.", brought, tone: .success) }
+            if got.isEmpty { notify("Conectado con tu Orbital", tone: .success) } else { notify(format: got.count == 1 ? "Conectado con tu Orbital: %@ ya está aquí." : "Conectado con tu Orbital: %@ ya están aquí.", brought, tone: .success) }
         } catch { notifyOrbital(error) }
     }
 

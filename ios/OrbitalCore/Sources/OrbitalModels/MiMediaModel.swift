@@ -111,10 +111,17 @@ public final class MiMediaModel: ObservableModel {
 
     public func reload() {
         let library = services.oneDriveLibrary
+        let before = scannedAt
         all = library.titles()
         unmatched = library.saved?.unmatchedFiles ?? []
         scannedAt = library.saved?.scannedAt
+        // Una revisión nueva (la de Ajustes de OneDrive, tras volver a conectar u otra carpeta): el aviso de antes ya no aplica
+        // y las sagas se rehacen. Antes el aviso se quedaba sobre una lista ya bien y las sagas enseñaban lo de la carpeta
+        // anterior (revisión del 30 nov 2026).
+        if let scannedAt, scannedAt != before { error = nil; sagasStale = true }
     }
+    /// Las sagas son de una revisión anterior.
+    private var sagasStale = false
 
     private var loadedAt: Date?
     /// Cuándo se intentó por última vez revisar en silencio una biblioteca vieja.
@@ -137,7 +144,7 @@ public final class MiMediaModel: ObservableModel {
         // Con lo de antes a la vista, una revisión vieja que ya se intentó hace poco no se repite en cada regreso (sin
         // internet pedía y fallaba cada vez, con «Revisando…» parpadeando).
         let triedLately = !all.isEmpty && (quietScanAt.map { services.now().timeIntervalSince($0) < Self.reloadEvery } ?? false)
-        if fresh && (!stale || triedLately) { return }
+        if fresh && (!stale || triedLately) { if sagasStale { await loadSagas() }; return }
         if !fresh { loadedAt = services.now() }
         // Sin nada que enseñar, el error se ve (con «Reintentar»); con lo de antes a la vista, una revisión vieja que falla no avisa.
         if stale && !triedLately {
@@ -198,6 +205,7 @@ public final class MiMediaModel: ObservableModel {
 
     /// Sagas (TMDB): cada película se pregunta una vez y se recuerda; solo salen las que tienen dos o más tuyas.
     func loadSagas() async {
+        sagasStale = false
         let tmdb = services.tmdb
         guard tmdb.configured else { return }
         var known = services.kv.data(Self.sagasKey).flatMap { try? JSONDecoder().decode([String: SagaRef].self, from: $0) } ?? [:]

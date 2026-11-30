@@ -484,8 +484,12 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
             try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
             var next = (context.assembled ?? -1) + 1
             if next == 0 {
-                try? FileManager.default.removeItem(at: destination)
-                try FileManager.default.moveItem(at: partFile(id, 0), to: destination)
+                // El primer pedazo ya se movió y la app se cerró antes de anotarlo: el video ya lo tiene (antes se borraba).
+                let moved = !FileManager.default.fileExists(atPath: partFile(id, 0).path) && FileManager.default.fileExists(atPath: destination.path)
+                if !moved {
+                    try? FileManager.default.removeItem(at: destination)
+                    try FileManager.default.moveItem(at: partFile(id, 0), to: destination)
+                }
                 lock.withLock { contexts[id]?.assembled = 0; saveContexts() }
                 next = 1
             }
@@ -494,8 +498,9 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
                 try handle.truncate(atOffset: UInt64(parts[i].start))
                 try handle.close()
                 try append(partFile(id, i), to: destination)
-                try? FileManager.default.removeItem(at: partFile(id, i))
+                // Se anota antes de borrar el pedazo: cerrar la app entre las dos cosas dejaba la descarga «falló» al 100 %.
                 lock.withLock { contexts[id]?.assembled = i; saveContexts() }
+                try? FileManager.default.removeItem(at: partFile(id, i))
             }
             try? FileManager.default.removeItem(at: partFolder(id))
             excludeFromBackup(destination)

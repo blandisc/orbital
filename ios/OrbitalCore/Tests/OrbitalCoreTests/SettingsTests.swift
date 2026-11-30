@@ -105,3 +105,11 @@ final class TitleLanguageTests: XCTestCase {
         XCTAssertEqual(again.metadataLanguage, "es")
     }
 }
+
+/// «País» en Ajustes siempre muestra el tuyo: si tu país no está en la lista corta, entra al final (antes el renglón salía vacío).
+final class RegionChoicesTests: XCTestCase {
+    func testYourCountryIsAlwaysAChoice() {
+        XCTAssertTrue(AppSettings.regionChoices(including: "GT").contains("GT"))
+        XCTAssertEqual(AppSettings.regionChoices(including: "MX").filter { $0 == "MX" }.count, 1)
+    }
+}

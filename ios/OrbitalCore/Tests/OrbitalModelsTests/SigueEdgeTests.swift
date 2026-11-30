@@ -76,3 +76,26 @@ final class SigueEdgeTests: XCTestCase {
                        "sin uno nuevo todavía, el último que viste")
     }
 }
+
+/// Terminar un episodio sin red (en el avión, con lo descargado): no se sabe cuál sigue. Al volver la red, la serie regresa a
+/// Seguir viendo con el siguiente, sin «Nuevo» (revisión del 30 nov 2026: salía para siempre).
+@MainActor
+final class SigueOfflineFinishTests: XCTestCase {
+    func testFinishingOfflineComesBackAsSigueOnceOnline() async throws {
+        let show = "tt0000078"
+        let rig = try ServicesRig()
+        let videos: [JSON] = (1...3).map { e in ["id": .string("\(show):1:\(e)"), "season": 1, "episode": .int(e), "name": .string("E\(e)"), "released": .string("2020-01-0\(e)T00:00:00.000Z")] }
+        rig.http.json["https://v3-cinemeta.strem.io/meta/series/\(show).json"] = ["meta": ["id": .string(show), "name": "Serie", "type": "series", "videos": .array(videos)]]
+        rig.http.offline = true
+        let at = rig.clock.now.timeIntervalSince1970
+        await rig.services.watch.saveLocally(ProgressEvent(kind: "series", metaID: show, videoID: "\(show):1:1", originalTitle: "Serie",
+                                                           position: 1_200, duration: 1_200, watched: 1_200, at: at, finished: true))
+        XCTAssertEqual(rig.services.library.entry(show)?.nextUp, false, "sin red no se sabe cuál sigue")
+        rig.http.offline = false
+        let back = await rig.services.watch.withReturning(rig.services.watch.library())
+        let w = try XCTUnwrap(back.first { $0.id == show })
+        XCTAssertEqual(w.videoID, "\(show):1:2")
+        XCTAssertEqual(w.timeOffset, 1)
+        XCTAssertFalse(w.isNew)
+    }
+}

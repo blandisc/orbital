@@ -41,6 +41,9 @@ public final class SettingsModel: ObservableModel {
     }
 
     private func servicesChanged() {
+        // Un ajuste guardado desde otra página (las temporadas de la dona, los idiomas de Torrentio) se ve al volver: antes el
+        // renglón de Ajustes seguía con el valor viejo hasta cerrar y abrir (30 nov 2026).
+        if settings != services.appSettings { settings = services.appSettings }
         guard services.generation != seenGeneration else { return }
         seenGeneration = services.generation
         settings = services.appSettings
@@ -126,8 +129,8 @@ public final class SettingsModel: ObservableModel {
 
     public func loadTraktName() async {
         guard let t = services.trakt, t.linked else { return }
-        if let name = try? await t.username() {
-            await forgetIfAnotherAccount(name)
+        if let (name, id) = try? await t.account() {
+            if !id.isEmpty { await forgetIfAnotherAccount(id) }   // sin saber quién eres (un portal de Wi‑Fi), no se compara
             trakt = .linked(name)
             // Sin nombre propio todavía: el primero de tu Trakt («Fernando Iracheta» → «Fernando»); se cambia en tu perfil.
             if settings.displayName.isEmpty, let first = name.split(separator: " ").first, !first.isEmpty { update { $0.displayName = String(first) } }
@@ -185,11 +188,16 @@ public final class SettingsModel: ObservableModel {
     /// La cuenta de Trakt de la última vez. Si conectas otra, lo de la anterior no se mezcla: se vuelve a leer todo tu historial
     /// (las marcas de sincronización eran de la otra y solo llegaba lo más nuevo) y lo que esperaba subirse a la anterior no se
     /// manda a esta (revisión del 28 nov 2026).
-    static let accountKey = "trakt-account"
-    func forgetIfAnotherAccount(_ name: String) async {
+    /// Se guarda quién eres (`Trakt.account().id`), no tu nombre visible. La llave vieja («trakt-account», con el nombre visible)
+    /// no se compara: al actualizar se adopta la cuenta sin borrar nada.
+    static let accountKey = "trakt-account-id"
+    static let legacyAccountKey = "trakt-account"
+    func forgetIfAnotherAccount(_ id: String) async {
+        guard !id.isEmpty else { return }
         let previous = services.kv.data(Self.accountKey).flatMap { String(data: $0, encoding: .utf8) }
-        services.kv.set(Self.accountKey, data: Data(name.utf8))
-        guard let previous, previous != name else { return }
+        services.kv.set(Self.accountKey, data: Data(id.utf8))
+        services.kv.set(Self.legacyAccountKey, data: nil)
+        guard let previous, previous != id else { return }
         NotificationCenter.default.post(name: RatingsModel.traktAccountChanged, object: nil)
         await services.sync.forget()
         services.traktOutbox.queue.store.update { $0 = PendingWork() }

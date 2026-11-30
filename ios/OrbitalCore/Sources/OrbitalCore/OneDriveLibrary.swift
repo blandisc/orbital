@@ -104,7 +104,7 @@ public actor OneDriveLibrary {
             for file in files {
                 let key = Self.key(file.info)
                 // Lo que corregiste manda sobre lo reconocido antes.
-                if let fixed = fixes[key] { found[key] = .some(fixed) } else if found[key] == nil { found[key] = .some(await match(file.info)) }
+                if let fixed = fixes[key] { found[key] = .some(fixed) } else if found[key] == nil { found[key] = .some(try await match(file.info)) }
                 if let fix = found[key] ?? nil { entries.append(Entry(file: file, imdb: fix.imdb, kind: file.info.kind, name: fix.name, poster: fix.poster, year: fix.year)) }
                 else { unmatched.append(file) }
             }
@@ -135,8 +135,15 @@ public actor OneDriveLibrary {
 
     /// La ficha de un nombre (como la TV): en Cinemeta, del tipo que dice el nombre. Con año, solo una de ese año (±1: los
     /// estrenos cambian de año según el país); si no hay, sin ficha. Sin año, la primera.
-    func match(_ info: OneDriveName) async -> Fix? {
-        guard let metas = try? await cinemeta.search(info.kind, query: info.title) else { return nil }
+    /// Si Cinemeta no contesta (dos veces), la revisión falla y se queda la de antes: un tropiezo de la red no manda los
+    /// archivos nuevos a «Sin ficha» (30 nov 2026).
+    func match(_ info: OneDriveName) async throws -> Fix? {
+        func search() async throws -> [JSON]? {
+            do { return try await cinemeta.search(info.kind, query: info.title) } catch CinemetaError.network(let why) { throw CinemetaError.network(why) } catch { return nil }
+        }
+        let found: [JSON]?
+        do { found = try await search() } catch { found = try await search() }
+        guard let metas = found else { return nil }
         let candidates = metas.filter { ($0["id"]?.string ?? "").hasPrefix("tt") }
         let pick: JSON?
         if let year = info.year {

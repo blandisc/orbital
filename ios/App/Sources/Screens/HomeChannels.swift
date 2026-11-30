@@ -227,7 +227,8 @@ struct ChannelsSheet: View {
             DSSectionHead(title: title, level: .section)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2), count: DS.HomeChannels.gridColumns), spacing: DS.Space.s2) {
                 ForEach(picks) { pick in
-                    Button { model.toggle(pick) } label: {
+                    // Se carga al momento: si no puede ser canal (sin estrenar, sin red), lo dice aquí mismo.
+                    Button { model.toggle(pick); Task { await model.load() } } label: {
                         PosterView(url: pick.poster, title: titleName(pick.title, id: pick.id, kind: "series"))
                             .overlay(alignment: .topTrailing) {
                                 Image(systemName: model.isChannel(pick.id) ? "checkmark.circle.fill" : "plus.circle.fill")
@@ -240,6 +241,12 @@ struct ChannelsSheet: View {
                     .accessibilityLabel(Text(verbatim: name(pick)))
                     .accessibilityValue(model.isChannel(pick.id) ? Text("Es canal") : Text("No es canal"))
                     .accessibilityIdentifier("channel-pick-\(pick.id)")
+                }
+            }
+            ForEach(picks.filter { model.isChannel($0.id) && model.missing[$0.id] != nil }) { pick in
+                switch model.missing[pick.id] {
+                case .notAired: Text("«\(name(pick))» aún no tiene episodios: su canal sale cuando estrene.").recipe(.footnote, color: DS.textMuted)
+                default: Text("Sin conexión: el canal de «\(name(pick))» sale cuando vuelva la red.").recipe(.footnote, color: DS.textMuted)
                 }
             }
             if note {

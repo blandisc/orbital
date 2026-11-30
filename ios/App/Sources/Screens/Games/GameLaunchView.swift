@@ -23,7 +23,7 @@ struct GameLaunchView: View {
             }
             .background(DS.backdropDeep)
             .overlay(alignment: .topLeading) {
-                DSIconButton(symbol: "xmark", label: "Cerrar", size: .regular) { close(nil) }.padding(DS.Space.gutter)
+                DSIconButton(symbol: "xmark", label: "Cerrar", size: .regular) { close(nil) }.shownKeyboardShortcut(.cancelAction).padding(DS.Space.gutter)
             }
             .task {
                 guard !Demo.has("-demo-game-hold") else { return }

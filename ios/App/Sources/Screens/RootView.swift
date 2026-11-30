@@ -476,15 +476,15 @@ struct MainTabs: View {
         .onChange(of: ui.openTab, initial: true) { _, new in   // también si llegó antes de aparecer (notificación con la app cerrada)
             guard let new else { return }
             env.openTab = nil
-            afterCovers { setTab(new); paths[new] = NavigationPath() }
+            afterCovers { titleHost.hide(); setTab(new); paths[new] = NavigationPath() }
         }
         .onChange(of: ui.goBack) { _, back in
             guard back else { return }
             ui.goBack = false
-            if !paths[currentTab].isEmpty { paths[currentTab].removeLast() }
+            if titleHost.isOpen { titleHost.hide() } else if !paths[currentTab].isEmpty { paths[currentTab].removeLast() }   // ⌘[ quita lo de encima
         }
         // Desde una hoja (la «?» de «Versión») primero se cierra: antes Ajustes quedaba detrás de ella (revisión del 30 nov 2026).
-        .onChange(of: ui.openSettings) { _, open in if open { ui.openSettings = false; afterCovers { paths[currentTab].append(SettingsRoute()) } } }
+        .onChange(of: ui.openSettings) { _, open in if open { ui.openSettings = false; afterCovers { titleHost.hide(); paths[currentTab].append(SettingsRoute()) } } }
         // Ajustes › Tus idiomas (N4-A): Ajustes encima y ella abre su página (y apaga la bandera).
         .onChange(of: ui.openLanguages) { _, open in if open { afterCovers { paths[currentTab].append(SettingsRoute()) } } }
         // «Un Simpson al azar» del Centro de control: a Inicio, que abre la ruleta (y apaga la bandera).

@@ -187,7 +187,7 @@ struct WatchingZoomMap: View {
             if plays.isEmpty {
                 Text("Ese día no viste nada.").recipe(.footnote)
             } else {
-                ForEach(WatchingDay.groups(plays), id: \.imdb) { g in
+                ForEach(WatchingDay.groups(plays, language: locale.language.languageCode?.identifier ?? "es"), id: \.imdb) { g in
                     TitleNavigationLink(route: TitleRoute(kind: g.kind, metaID: g.imdb, title: g.title, poster: String(format: ForYou.metahubPoster, g.imdb))) {
                         HStack(spacing: DS.Space.s2) {
                             PosterView(url: String(format: ForYou.metahubPoster, g.imdb), title: titleName(g.title, id: g.imdb, kind: g.kind)).frame(width: DS.YearMap.dayPoster)
@@ -219,7 +219,7 @@ struct WatchingZoomMap: View {
 
 /// Lo que viste en un día, cada título una vez: «2 h 20 min» o «T1 E3 «Nombre», T1 E4» (lo usan «Tu año» y el mapa).
 enum WatchingDay {
-    static func groups(_ plays: [TraktPlay]) -> [(imdb: String, kind: String, title: String, detail: String)] {
+    static func groups(_ plays: [TraktPlay], language: String) -> [(imdb: String, kind: String, title: String, detail: String)] {
         var order: [String] = [], byTitle: [String: [TraktPlay]] = [:]
         for p in plays { if byTitle[p.imdb] == nil { order.append(p.imdb) }; byTitle[p.imdb, default: []].append(p) }
         return order.compactMap { id in
@@ -227,11 +227,14 @@ enum WatchingDay {
             let detail: String
             if first.kind == "movie" {
                 let m = first.minutes
-                detail = m > 0 ? (m >= 60 ? "\(m / 60) h \(m % 60) min" : "\(m) min") : ""
+                // «2 h», no «2 h 0 min» (30 nov 2026).
+                detail = m > 0 ? (m >= 60 ? (m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60) min") : "\(m) min") : ""
             } else {
                 detail = list.map { p in
                     guard let s = p.season, let e = p.episode else { return p.episodeTitle ?? "" }
-                    return "T\(s) E\(e)" + (p.episodeTitle.map { " «\($0)»" } ?? "")
+                    // «T1 E2» / «S1 E2» según el idioma de la app (en inglés decía «T1 E2»).
+                    let name = p.episodeTitle.map { language.hasPrefix("es") ? " «\($0)»" : " “\($0)”" } ?? ""
+                    return Strings.episode(season: s, episode: e, language: language) + name
                 }.joined(separator: ", ")
             }
             return (id, first.kind, first.title, detail)

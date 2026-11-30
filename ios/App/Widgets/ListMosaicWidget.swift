@@ -116,7 +116,7 @@ struct ListMosaicView: View {
                         .allowsHitTesting(false)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(verbatim: list.title).font(DS.font(family == .systemLarge ? .lg : .md, weight: .bold)).lineLimit(1)
-                        Text("\(list.posters.count) títulos").font(DS.font(.sm, weight: .medium)).foregroundStyle(DS.onArtSecondary)
+                        (list.posters.count == 1 ? Text("1 título") : Text("\(list.posters.count) títulos")).font(DS.font(.sm, weight: .medium)).foregroundStyle(DS.onArtSecondary)
                     }
                     .foregroundStyle(DS.paper)
                     .shadow(color: DS.scrimStrong, radius: DS.Widget.textShadowRadius)

@@ -126,6 +126,13 @@ public struct Watchable: Sendable, Equatable, Identifiable {
         return now - lastWatched < LibraryRules.returnDays * 86400
     }
 
+    /// La serie en Seguir viendo con el episodio que sigue, como si lo hubieras terminado con red (sin «Nuevo», en su lugar).
+    public func continuing(videoID: String) -> Watchable {
+        var w = self
+        w.videoID = videoID; w.timeOffset = 1; w.duration = 0; w.inContinue = true
+        return w
+    }
+
     /// La serie de vuelta en Seguir viendo con su episodio nuevo, en su lugar según cuándo salió. En Stremio no se escribe nada.
     public func returning(videoID: String, released: Double) -> Watchable {
         var w = self

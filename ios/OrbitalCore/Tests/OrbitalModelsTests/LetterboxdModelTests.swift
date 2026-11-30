@@ -6,6 +6,15 @@ import XCTest
 /// se dice, lo que solo está en Letterboxd se ofrece pasar a Trakt (con el día y tus estrellas) y desconectar lo olvida todo.
 @MainActor
 final class LetterboxdModelTests: XCTestCase {
+    /// 30 nov 2026: lo importado vive en los cachés; si iOS los vació, ya no dice «importado» con «Tus reseñas» vacío.
+    func testIfIOSEmptiedTheCachesItNoLongerSaysImported() throws {
+        let rig = try ServicesRig()
+        rig.services.kv.set(LetterboxdModel.importedKey, data: try JSONEncoder().encode(Date()))
+        let model = LetterboxdModel(rig.services)
+        XCTAssertFalse(model.connected, "sin lo importado, Ajustes ofrece importarlo otra vez")
+        XCTAssertNil(rig.services.kv.data(LetterboxdModel.importedKey))
+    }
+
     let rss = """
     <rss><channel><item> <title>The Invite, 2026 - ★★★★</title> <link>https://letterboxd.com/fer/film/the-invite-2026/</link>
     <guid isPermaLink="false">letterboxd-review-1</guid> <letterboxd:watchedDate>2026-11-01</letterboxd:watchedDate>

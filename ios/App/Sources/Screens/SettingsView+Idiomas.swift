@@ -58,7 +58,7 @@ extension SettingsView {
         Section {
             SettingsMenuRow(title: "País", symbol: "mappin.and.ellipse", tint: DS.ListTint.trend,
                             selection: Binding(get: { s.region }, set: { v in model.update { $0.region = v; $0.regionChosen = true } })) {
-                ForEach(["MX", "US", "ES", "AR", "CO", "CL", "PE"], id: \.self) { Text(verbatim: env.uiLocale.localizedString(forRegionCode: $0) ?? $0).tag($0) }
+                ForEach(AppSettings.regionChoices(including: s.region), id: \.self) { Text(verbatim: env.uiLocale.localizedString(forRegionCode: $0) ?? $0).tag($0) }
             }
             .accessibilityIdentifier("languages-region")
         } footer: { Text("Para lo popular en Netflix, Disney+ y HBO Max de tu país.") }   // sin encabezado: el renglón ya dice «País»
