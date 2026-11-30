@@ -1,0 +1,131 @@
+<title>Orbital en el Duo: decisiones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: una columna de decisiones; en cada una, las opciones lado a lado como pantallas del Duo con su pliegue marcado. */
+:root{--bg:#f3f5f6;--card:#ffffff;--fg:#14191c;--muted:#5b666c;--line:#d8dee1;--accent:#1f9e92;--fold:#e0a23a;--screen:#0e1418;--tile:#3a4a52;--tile2:#56707b;
+--display:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1114;--card:#161c20;--fg:#e8eef0;--muted:#97a4aa;--line:#2a3439;--accent:#4fd1c2;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1114;--card:#161c20;--fg:#e8eef0;--muted:#97a4aa;--line:#2a3439;--accent:#4fd1c2;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.5}
+main{max-width:1080px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:40px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:2rem}h2{font-size:1.4rem}
+p{margin:0;max-width:68ch}
+.lead{color:var(--muted)}
+section{display:grid;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.opt{display:grid;gap:10px;align-content:start;min-width:0}
+.code{font-family:var(--display);font-weight:600;font-size:1.1rem}
+.rec{color:var(--accent);font-weight:600;font-size:.85rem}
+.opt ul{margin:0;padding-left:18px;color:var(--muted);font-size:.92rem}
+.opt img{border-radius:10px;border:1px solid var(--line);width:100%}
+.duo{position:relative;aspect-ratio:951/669;background:var(--screen);border-radius:12px;overflow:hidden;max-width:100%}
+.duo.tall{aspect-ratio:669/951}
+.duo .fold{position:absolute;top:0;bottom:0;left:47.8%;width:4.2%;background:repeating-linear-gradient(0deg,transparent 0 6px,rgba(224,162,58,.35) 6px 12px);border-left:1px dashed var(--fold);border-right:1px dashed var(--fold)}
+.duo.tall .fold{left:0;right:0;width:auto;top:47.8%;bottom:auto;height:4.2%;border:0;border-top:1px dashed var(--fold);border-bottom:1px dashed var(--fold)}
+.blk{position:absolute;background:var(--tile);border-radius:4px}
+.blk.b{background:var(--tile2)}
+.lbl{position:absolute;color:#e8eef0;font-size:10px;font-family:var(--body)}
+.why{border-left:3px solid var(--accent);padding-left:12px}
+.say{font-size:.9rem;color:var(--muted)}
+.say b{color:var(--fg)}
+</style>
+<main>
+<header style="display:grid;gap:8px">
+  <h1>Orbital en el Duo: lo que te toca decidir</h1>
+  <p class="lead">Fer, son tres preguntas (FD1, SV1 y DX; las tres son independientes y se pueden combinar). Cada opción tiene un código para dictar. La franja punteada ámbar es el pliegue, donde dobla la pantalla. Mientras decides, sigo con lo que no depende de ti.</p>
+</header>
+
+<section>
+  <h2>FD1 · La franja del pliegue</h2>
+  <p>Con el teléfono abierto, hoy dejo libre una franja libre al centro, como de un dedo de ancho: el doblez más un poco de aire de cada lado. Pasa igual abierto del todo que a medio abrir. Nada que se lee o se toca cae ahí. El arte (la portada, el muro de Explorar) sí pasa por encima. Lo que se nota es el hueco entre tarjetas.</p>
+  <div class="opts">
+    <div class="opt">
+      <div class="code">FD1-A · Como hoy</div>
+      <img src="canales-hoy.jpg" alt="Canales hoy: dos tarjetas por mitad y un hueco ancho en medio">
+      <ul><li>Ganas: nada queda sobre la arruga, abierto ni a medio abrir.</li><li>Pierdes: el hueco de en medio se ve ancho y parece espacio desperdiciado.</li></ul>
+    </div>
+    <div class="opt">
+      <div class="code">FD1-B · Sin franja</div>
+      <div class="duo"><div class="fold"></div>
+        <div class="blk" style="left:5%;top:30%;width:21%;height:28%"></div><div class="blk b" style="left:27.5%;top:30%;width:21%;height:28%"></div>
+        <div class="blk" style="left:50%;top:30%;width:21%;height:28%"></div><div class="blk b" style="left:72.5%;top:30%;width:21%;height:28%"></div>
+        <div class="lbl" style="left:28%;top:61%">un título puede caer en el doblez</div></div>
+      <ul><li>Ganas: las filas se ven como en el iPad, sin hueco.</li><li>Pierdes: al deslizar, una tarjeta y su título quedan sobre la arruga; a medio abrir se leen doblados.</li></ul>
+    </div>
+    <div class="opt">
+      <div class="code">FD1-C · Franja angosta</div>
+      <div class="duo"><div class="fold"></div>
+        <div class="blk" style="left:5%;top:30%;width:20.6%;height:28%"></div><div class="blk b" style="left:26.4%;top:30%;width:20.6%;height:28%"></div>
+        <div class="blk" style="left:52.8%;top:30%;width:20.6%;height:28%"></div><div class="blk b" style="left:74.2%;top:30%;width:20.6%;height:28%"></div></div>
+      <ul><li>Ganas: el hueco baja como un tercio y las tarjetas crecen un poco. Nada sigue sobre la arruga.</li><li>Pierdes: menos aire junto al doblez; se nota más que el corte es un doblez.</li></ul>
+    </div>
+  </div>
+  <p class="why"><b>Recomiendo FD1-C.</b> Quita casi la mitad del hueco que te molesta y sigue sin poner texto ni botones sobre la arruga, para que ningún título ni botón se doble. El cambio llega a todas las pantallas a la vez. Si lo que molesta es que se ve vacío, dímelo y te traigo una opción D que lo llena con la portada.</p>
+  <p class="say">Para dictar: <b>FD1-A</b>, <b>FD1-B</b> o <b>FD1-C</b>.</p>
+</section>
+
+<section>
+  <h2>SV1 · Cuántas tarjetas de «Seguir viendo» se ven</h2>
+  <p>Con el teléfono abierto y acostado caben 2 tarjetas por mitad: 4 a la vista. El resto está a un deslizar. En el simulador solo salen 3 porque la biblioteca de prueba trae 3 cosas a medias; no sé cuántas tienes tú a medias: si son 4 o menos, esta decisión casi no cambia nada.</p>
+  <div class="opts">
+    <div class="opt">
+      <div class="code">SV1-A · Dos por mitad (hoy)</div>
+      <img src="seguir-hoy.jpg" alt="Seguir viendo hoy: dos tarjetas grandes por mitad">
+      <ul><li>Ganas: la imagen grande y el «T2 E5 · quedan 20 min» completo.</li><li>Pierdes: solo 4 a la vista.</li></ul>
+    </div>
+    <div class="opt">
+      <div class="code">SV1-B · Tres por mitad</div>
+      <div class="duo"><div class="fold"></div>
+        <div class="blk" style="left:5%;top:34%;width:13.6%;height:19%"></div><div class="blk b" style="left:19.6%;top:34%;width:13.6%;height:19%"></div><div class="blk" style="left:34.2%;top:34%;width:13.6%;height:19%"></div>
+        <div class="blk b" style="left:52.6%;top:34%;width:13.6%;height:19%"></div><div class="blk" style="left:67.2%;top:34%;width:13.6%;height:19%"></div><div class="blk b" style="left:81.8%;top:34%;width:13.6%;height:19%"></div>
+        <div class="lbl" style="left:5%;top:56%">La Oficina<br>T2 E5 · 20 min</div></div>
+      <ul><li>Ganas: 6 a la vista.</li><li>Pierdes: imágenes más chicas y el dato en corto («20 min» en vez de «quedan 20 min»).</li></ul>
+    </div>
+  </div>
+  <p class="why"><b>Recomiendo SV1-B.</b> Es lo que más usas y la idea de abrir el Duo es ver más de un vistazo. Canales y el Top 10 se quedan en dos por mitad: ahí la imagen cuenta más.</p>
+  <p class="say">Para dictar: <b>SV1-A</b> o <b>SV1-B</b>.</p>
+</section>
+
+<section>
+  <h2>DX · Tres funciones que solo tienen sentido en el Duo</h2>
+  <p>Ya hay tres hechas: el control de la TV en la mitad derecha, el cine y el control de mesa a medio abrir, y cerrar sin cortar el video. Estas son nuevas. Elige las que quieras; recomiendo DX1, DX2 y DX3.</p>
+  <div class="opts">
+    <div class="opt">
+      <div class="code">DX1 · La ficha al lado</div>
+      <div class="duo"><div class="fold"></div>
+        <div class="blk" style="left:4%;top:12%;width:13%;height:30%"></div><div class="blk b" style="left:19%;top:12%;width:13%;height:30%"></div><div class="blk" style="left:34%;top:12%;width:13%;height:30%"></div>
+        <div class="blk" style="left:4%;top:50%;width:13%;height:30%"></div><div class="blk" style="left:19%;top:50%;width:13%;height:30%"></div>
+        <div class="blk b" style="left:53%;top:8%;width:43%;height:34%"></div><div class="lbl" style="left:54%;top:46%">Duna · 2021<br>▶ Ver</div>
+        <div class="lbl" style="left:4%;top:84%">Buscar o Explorar</div></div>
+      <ul><li>Acostado, en Buscar y Explorar: tocas un póster y su ficha abre en la mitad derecha. La lista se queda donde ibas.</li><li>Ganas: comparar sin ir y volver. Se entiende sin explicación.</li><li>Tarda: una o dos sesiones; hay que decidir qué pasa con el control si ya está abierto.</li></ul>
+    </div>
+    <div class="opt">
+      <div class="code">DX2 · Arrastrar a la TV</div>
+      <div class="duo"><div class="fold"></div>
+        <div class="blk" style="left:4%;top:20%;width:13%;height:30%"></div><div class="blk b" style="left:19%;top:20%;width:13%;height:30%"></div>
+        <div class="blk" style="left:53%;top:8%;width:43%;height:84%;background:#22343b"></div>
+        <div class="lbl" style="left:56%;top:12%">Control de la TV</div><div class="lbl" style="left:22%;top:54%">↗ suéltalo en el control</div></div>
+      <ul><li>Con el control abierto a la derecha, arrastras un póster de la izquierda y empieza en la TV.</li><li>Ganas: mandar algo a la tele en un gesto.</li><li>Tarda: dos sesiones o más; es nuevo en la app. Siempre queda el botón «Ver en la TV», para quien no arrastra.</li></ul>
+    </div>
+    <div class="opt">
+      <div class="code">DX3 · Elegir en la mesa</div>
+      <div class="duo tall" style="max-width:200px"><div class="fold"></div>
+        <div class="blk b" style="left:8%;top:6%;width:84%;height:38%"></div><div class="lbl" style="left:10%;top:8%">tres opciones, grandes</div>
+        <div class="blk" style="left:8%;top:58%;width:26%;height:10%"></div><div class="blk" style="left:37%;top:58%;width:26%;height:10%"></div><div class="blk" style="left:66%;top:58%;width:26%;height:10%"></div>
+        <div class="lbl" style="left:10%;top:72%">filtros y «Ver» abajo</div></div>
+      <ul><li>A medio abrir, «Decide por mí» enseña las opciones arriba, para verlas los dos, y los botones abajo, junto al pulgar.</li><li>Ganas: elegir con alguien con el teléfono parado en la mesa.</li><li>Tarda: una o dos sesiones; hay que rehacer cómo se acomoda «Decide por mí».</li></ul>
+    </div>
+    <div class="opt">
+      <div class="code">DX4 · Vistazo afuera</div>
+      <div class="duo tall" style="max-width:200px;aspect-ratio:466/678"><div class="blk b" style="left:8%;top:8%;width:84%;height:22%"></div><div class="lbl" style="left:10%;top:10%">Lo que sigue: La Oficina T2 E6</div>
+        <div class="blk" style="left:8%;top:36%;width:84%;height:20%"></div><div class="lbl" style="left:10%;top:38%">Pausa · Vol · en la TV</div>
+        <div class="blk" style="left:8%;top:62%;width:84%;height:14%"></div><div class="lbl" style="left:10%;top:64%">Bajando: 2 · 64 %</div></div>
+      <ul><li>Cerrado, un tablero corto: qué sigue, el control rápido de la TV y lo que se está descargando.</li><li>Ganas: lo frecuente sin abrir.</li><li>Tarda: una o dos sesiones. Es una pantalla más, y se parece a Inicio con el teléfono cerrado.</li></ul>
+    </div>
+  </div>
+  <p class="why"><b>Recomiendo DX1, DX2 y DX3.</b> Las tres aprovechan las dos mitades o la mesa, se entienden solas y no cambian nada de lo que ya usas. DX4 lo dejaría para después, porque Inicio con el teléfono cerrado ya hace casi lo mismo.</p>
+  <p class="say">Para dictar: por ejemplo <b>«DX1, DX2 y DX3»</b>.</p>
+</section>
+</main>

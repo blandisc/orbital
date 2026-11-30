@@ -65,4 +65,5 @@ Capturas de 22 pantallas × C, A, P y M en `capturas/barrido/<postura>/` (guion 
 - **Esperando a Fer: FD1** · ¿la franja libre del pliegue se queda (hoy) o el arte fluye por encima y solo se esquivan texto y
   botones? Preguntó por qué se deja el espacio (30 nov). Canvas pendiente.
 - **Esperando a Fer: SV1** · «Seguir viendo» en el Duo abierto: 2 por mitad (hoy, 4 a la vista) o 3 por mitad, más chicas.
+- **Esperando a Fer: DX1–DX4** · funciones nuevas solo del Duo (ficha al lado, arrastrar a la TV, decidir en la mesa, vistazo cerrado). Canvas: https://claude.ai/artifact/5739w4GuGBwbofyeNAAXgd (también FD1 y SV1).
 - Nota: `DesignRulesTests+Speed` falla por `GamesCatalog.swift` (de la sesión de juegos): anotado, no es mío.
