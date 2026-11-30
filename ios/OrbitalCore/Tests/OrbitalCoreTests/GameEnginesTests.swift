@@ -61,4 +61,19 @@ final class LibraryGamesTests: XCTestCase {
         XCTAssertNil(lm.logo)
         XCTAssertEqual(lm.hero?.absoluteString, "https://legion.ts.net:8711/api/art/emu:switch%2FLuigi's%20Mansion%203.nsp?kind=hero")
     }
+
+    /// NB4 paso 1: lo que pesa un juego, si se puede bajar, y la lista de sus archivos (como la manda la TV:
+    /// tests/test_phone_games.py).
+    func testReadsTheSizeAndTheFilesToDownload() throws {
+        let json = JSON.parse(Data(#"{"games":[{"id":"emu:gba:1","title":"Pokemon - Esmeralda","system":"Game Boy Advance","phone":"emerald","size":16777216,"file":true},{"id":"emu:gba:2","title":"Otro","system":"Game Boy Advance"}]}"#.utf8))
+        let games = OrbitalRemote.parseGames(json, base: nil)
+        XCTAssertEqual(games.map(\.bytes), [16_777_216, 0])
+        XCTAssertEqual(games.map(\.file), [true, false], "una TV de antes no dice nada: no se baja")
+        let files = try XCTUnwrap(OrbitalRemote.parseGameFiles(JSON.parse(Data(#"{"id":"emu:gba:1","phone":"emerald","size":16777216,"version":"3f2a","files":[{"path":"GOW3/PS3_GAME/EBOOT.BIN","size":16777216,"mtime":1}]}"#.utf8))))
+        XCTAssertEqual(files.files, [.init(path: "GOW3/PS3_GAME/EBOOT.BIN", bytes: 16_777_216)])
+        XCTAssertEqual(files.version, "3f2a")
+        XCTAssertNil(OrbitalRemote.parseGameFiles(JSON.parse(Data(#"{"id":"x","version":"v","files":[]}"#.utf8))), "sin archivos no hay nada que bajar")
+        let url = try XCTUnwrap(OrbitalRemote.gameFileURL(base: URL(string: "https://legion.ts.net:8711")!, id: "emu:gba:1", path: "GOW3/PS3 GAME/a&b.bin"))
+        XCTAssertEqual(url.absoluteString, "https://legion.ts.net:8711/api/companion/games/file?id=emu:gba:1&path=GOW3/PS3%20GAME/a%26b.bin")
+    }
 }

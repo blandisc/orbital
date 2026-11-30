@@ -12,7 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
-from .. import __version__, companion, devices
+from .. import __version__, companion, devices, phone_games
 from ..api import (
     addons,
     foryou,
@@ -550,10 +550,56 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
             if item.category != "emulators":
                 continue
             history = catalog.state.history(item.id)
+            # NB4: los que tienen app en el iPhone dicen cuánto pesan y si hay archivo que bajar.
+            phone = phone_games.phone_id(item.title)
+            files = game_files_cached(item) if phone else []
             games.append({"id": item.id, "title": item.title, "system": item.system or item.subtitle,
                           "last_played": catalog.last_played(item), "playtime": history.get("playtime", 0),
-                          "favorite": catalog.is_favorite(item), "hero": bool(item.hero_path), "logo": bool(item.logo_path)})
+                          "favorite": catalog.is_favorite(item), "hero": bool(item.hero_path), "logo": bool(item.logo_path),
+                          "phone": phone, "size": sum(f.size for f in files), "file": bool(files)})
         return {"games": games}
+
+    files_seen: dict[str, tuple[float, list[phone_games.GameFile]]] = {}
+
+    def game_files_cached(item) -> list[phone_games.GameFile]:
+        """Recorrer la carpeta de un juego de PS3 cuesta: se recuerda un minuto."""
+        now = time.monotonic()
+        hit = files_seen.get(item.id)
+        if hit is None or now - hit[0] > 60:
+            hit = files_seen[item.id] = (now, phone_games.game_files(item))
+        return hit[1]
+
+    def phone_item(game_id: str):
+        item = next((i for i in main_app.state.catalog.items() if i.id == game_id and i.category == "emulators"), None)
+        if item is None or phone_games.phone_id(item.title) is None:  # solo los de PhoneGame.known, no la biblioteca
+            raise HTTPException(404, "Ese juego no se juega en el iPhone")
+        return item
+
+    @public.get("/api/companion/games/files", dependencies=[Depends(save_key)])
+    def companion_game_files(id: str) -> JSONResponse:
+        """NB4: lo que hay que bajar de un juego (rutas relativas, tamaños) y su huella para saber si cambió."""
+        item = phone_item(id[:200])
+        files = phone_games.game_files(item)
+        files_seen[item.id] = (time.monotonic(), files)
+        if not files:
+            raise HTTPException(404, "Este juego no tiene un archivo que el iPhone pueda bajar")
+        return JSONResponse({"id": item.id, "phone": phone_games.phone_id(item.title), "size": sum(f.size for f in files),
+                             "version": phone_games.version(files),
+                             "files": [{"path": f.path, "size": f.size, "mtime": f.mtime} for f in files]},
+                            headers={"Cache-Control": "no-store"})
+
+    @public.get("/api/companion/games/file", dependencies=[Depends(save_key)])
+    def companion_game_file(id: str, path: str) -> FileResponse:
+        """NB4: un archivo del juego, por partes (Range) para seguir donde se cortó. Sin comprimir: los bytes tal cual."""
+        item = phone_item(id[:200])
+        found = phone_games.find(game_files_cached(item), path)
+        if found is None:
+            found = phone_games.find(phone_games.game_files(item), path)
+        if found is None:
+            raise HTTPException(404, "Ese archivo no es de este juego")
+        return FileResponse(found.source, media_type="application/octet-stream",
+                            headers={"Content-Encoding": "identity", "Cache-Control": "no-store",
+                                     "X-Game-Version": phone_games.version(game_files_cached(item))})
 
     @public.get("/api/companion/console")
     def companion_console() -> dict:

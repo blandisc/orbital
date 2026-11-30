@@ -197,7 +197,7 @@ extension GamesCatalog {
             case let partida?: states[partida].map { !$0.aqui.isEmpty && $0.aqui == $0.acordada ? .synced : .pending } ?? .synced
             }
             // no-es-título: un juego de la TV, con el nombre que tiene allá
-            return GameItem(id: g.id, title: g.title, console: GameConsole.of(system: g.system), year: 0, gigabytes: 0,   // no-es-título: un juego
+            return GameItem(id: g.id, title: g.title, console: GameConsole.of(system: g.system), year: 0, gigabytes: Double(g.bytes) / 1_000_000_000,   // no-es-título: un juego
                             place: phone == nil ? .tv : .phone, minutesPlayed: Int(g.playtimeSeconds / 60),
                             runs: phone == nil ? .notYet : .good, needsFastMode: phone?.engine.ours ?? false, save: save,
                             favorite: g.favorite,

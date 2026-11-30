@@ -1,0 +1,120 @@
+"""Los juegos que el iPhone puede bajar de la TV (NB4 paso 1, 30 nov 2026).
+
+Solo los que ya tienen app en el iPhone (`PhoneGame.known` en `ios/OrbitalCore/.../GameEngines.swift`; esta tabla es su
+espejo y `tests/test_phone_games.py` cuida que digan lo mismo). Un juego es uno o varios archivos: el iPhone baja cada uno
+por partes (HTTP Range) y sabe si cambió por la huella de la lista (nombre, tamaño y fecha de cada archivo; el sha256 de
+51 GB tardaría minutos). Nunca se manda la ruta de la TV: solo la ruta relativa dentro del juego.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass
+from pathlib import Path
+
+from .library.models import LibraryItem
+
+# id del iPhone → cómo se llama en la TV (pedazos, sin mayúsculas ni acentos). Igual que `PhoneGame.known`.
+PHONE_GAMES: dict[str, tuple[str, ...]] = {
+    "bf2": ("battlefront ii", "battlefront 2"),
+    "pikmin": ("pikmin",),
+    "gow3": ("god of war iii", "god of war 3"),
+    "mps": ("mario party superstars",),
+    "mk8": ("mario kart 8",),
+    "lm3": ("luigi's mansion 3", "luigis mansion 3"),
+    "bo2": ("black ops ii", "black ops 2"),
+    "emerald": ("esmeralda", "emerald"),
+}
+
+MAX_FILES = 20_000  # una carpeta de Xbox 360 trae cientos; más que esto no es un juego
+
+
+def _plain(text: str) -> str:
+    import unicodedata
+
+    folded = unicodedata.normalize("NFKD", text.replace("’", "'")).encode("ascii", "ignore").decode()
+    return folded.lower()
+
+
+def phone_id(title: str) -> str | None:
+    """El juego del iPhone que corresponde a este nombre de la TV («Pikmin (USA)» → pikmin)."""
+    plain = _plain(title)
+    return next((gid for gid, names in PHONE_GAMES.items() if any(n in plain for n in names)), None)
+
+
+@dataclass(frozen=True)
+class GameFile:
+    path: str  # relativa al juego, con «/»
+    size: int
+    mtime: int
+    source: Path
+
+
+def _rom(item: LibraryItem) -> Path | None:
+    """El archivo o carpeta del juego: el último argumento del emulador que existe en disco (no el programa)."""
+    runner = item.runner()
+    if runner is None or runner.id == "pc":  # un port de PC no es un archivo que el iPhone pueda abrir
+        return None
+    for arg in reversed(runner.argv[1:]):
+        if not arg or arg.startswith("-"):
+            continue
+        path = Path(arg)
+        try:
+            if path.exists():
+                return path
+        except OSError:
+            continue
+    return None
+
+
+def _walk(folder: Path, prefix: str) -> list[tuple[str, Path]]:
+    out: list[tuple[str, Path]] = []
+    for path in sorted(folder.rglob("*")):
+        if len(out) > MAX_FILES:
+            break
+        if path.is_file():
+            out.append((f"{prefix}{path.relative_to(folder).as_posix()}", path))
+    return out
+
+
+def game_files(item: LibraryItem) -> list[GameFile]:
+    """Lo que hay que bajar. Un archivo suelto (ISO, NSP, GBA); una carpeta entera (PS3, Switch con actualización
+    juntos); un paquete de Xbox 360 (el archivo más su carpeta «.data» de al lado)."""
+    rom = _rom(item)
+    if rom is None:
+        return []
+    found: list[tuple[str, Path]]
+    if rom.is_dir():
+        found = _walk(rom, f"{rom.name}/")
+    else:
+        found = [(rom.name, rom)]
+        data = rom.with_name(f"{rom.name}.data")
+        if data.is_dir():
+            found += _walk(data, f"{data.name}/")
+    files: list[GameFile] = []
+    for rel, path in found[:MAX_FILES]:
+        try:
+            st = path.stat()
+        except OSError:
+            continue
+        files.append(GameFile(rel, st.st_size, int(st.st_mtime), path))
+    return files
+
+
+def version(files: list[GameFile]) -> str:
+    """La huella del juego: cambia si se agrega, quita, crece o se reescribe un archivo."""
+    digest = hashlib.sha256()
+    for f in files:
+        digest.update(f"{f.path}\0{f.size}\0{f.mtime}\n".encode())
+    return digest.hexdigest()[:32]
+
+
+def manifest(item: LibraryItem) -> dict:
+    files = game_files(item)
+    return {"id": item.id, "phone": phone_id(item.title), "size": sum(f.size for f in files), "version": version(files),
+            "files": [{"path": f.path, "size": f.size, "mtime": f.mtime} for f in files]}
+
+
+def find(files: list[GameFile], path: str) -> GameFile | None:
+    """Solo un archivo de la lista: nada de «../» ni rutas de la TV."""
+    return next((f for f in files if f.path == path), None)

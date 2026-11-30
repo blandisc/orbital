@@ -34,6 +34,22 @@ OneDrive. **El juego y la partida van separados**: quitar un juego nunca borra s
 
 ### Paso 1 · Bajar de la TV en casa (construir primero)
 
+**Hecho (30 nov, tarde):** la parte de la TV y la lectura en Orbital.
+- TV: `orbital/phone_games.py` (la tabla espejo de `PhoneGame.known`; `tests/test_phone_games.py` falla si no dicen lo
+  mismo). `/api/companion/games` manda `phone`, `size` (bytes) y `file`. Rutas nuevas, solo con la llave del aparato y solo
+  para esos juegos: `GET /api/companion/games/files?id=` (lista de archivos con ruta relativa, tamaño y fecha, más `version`,
+  la huella de la lista) y `GET /api/companion/games/file?id=&path=` (el archivo por partes con Range, sin comprimir, con
+  `X-Game-Version`). Nunca sale la ruta de la TV ni un archivo fuera de la lista.
+- Varios archivos: **lista de archivos**, no zip (un zip de 51 GB no se puede bajar por partes ni seguir donde se cortó).
+  Carpeta entera para PS3; paquete de Xbox 360 = el archivo más su carpeta `.data`. Un port de PC no tiene archivo.
+  Falta: la actualización de Switch, que vive en la carpeta de Ryujinx/Eden y no junto al juego.
+- iPhone: `OrbitalRemote.LibraryGame.bytes/file`, `gameFiles(id:)`, `gameFileURL(...)` (pruebas en `GameEnginesTests`);
+  la caja ya muestra el tamaño real. `downloadable` sigue en false hasta que la app de cada consola sepa bajar (punto 3):
+  si se prende antes, «Bajar» no haría nada de verdad.
+- Pendiente de contrato: el ejemplo `companion_game_files` en `tests/fixtures/contract/` no se agregó porque otra sesión
+  tenía a medias `ContractFixturesTests.swift` (subtítulos); súmalo con `test_contract_fixtures.py` cuando esa entre.
+- Siguen: puntos 2 (la ficha con Bajar / Pausa / Quitar), 3, 4 y 5.
+
 1. **TV** (`orbital/server/public.py`, junto a `/api/companion/games` y `/api/saves`):
    - `/api/companion/games` manda por juego `size` (bytes) y `file` (si hay un archivo que el iPhone puede bajar).
    - Ruta nueva para el archivo del juego **por partes (HTTP Range)**, con su huella (sha256 o tamaño + fecha) para saber si

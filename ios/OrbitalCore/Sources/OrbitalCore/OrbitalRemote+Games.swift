@@ -9,6 +9,16 @@ extension OrbitalRemote {
         public var playtimeSeconds: Double
         public var favorite: Bool
         public var cover: URL?, hero: URL?, logo: URL?
+        /// NB4: lo que pesa en la TV (bytes) y si hay archivo que el iPhone pueda bajar. Solo los que tienen app aquí.
+        public var bytes: Int64 = 0
+        public var file = false
+    }
+
+    /// NB4 paso 1: lo que hay que bajar de un juego. `version` cambia si en la TV se agrega, quita o reescribe un archivo.
+    public struct GameFiles: Sendable, Equatable {
+        public struct File: Sendable, Equatable { public var path: String, bytes: Int64 }
+        public var id: String, phone: String?, bytes: Int64, version: String
+        public var files: [File]
     }
 
     /// nil: tu Orbital es de antes (no tiene la lista).
@@ -29,7 +39,32 @@ extension OrbitalRemote {
                                lastPlayed: g["last_played"]?.doubleValue.map { Date(timeIntervalSince1970: $0) },
                                playtimeSeconds: g["playtime"]?.doubleValue ?? 0, favorite: g["favorite"]?.bool ?? false,
                                cover: art(id, "cover"), hero: g["hero"]?.bool == true ? art(id, "hero") : nil,
-                               logo: g["logo"]?.bool == true ? art(id, "logo") : nil)
+                               logo: g["logo"]?.bool == true ? art(id, "logo") : nil,
+                               bytes: Int64(g["size"]?.doubleValue ?? 0), file: g["file"]?.bool ?? false)
         }
+    }
+
+    /// nil: tu Orbital es de antes o ese juego no tiene archivo que bajar.
+    public func gameFiles(id: String) async throws -> GameFiles? {
+        do { return Self.parseGameFiles(try await send("api/companion/games/files", method: "GET", query: [URLQueryItem(name: "id", value: id)], body: nil)) }
+        catch Failure.refused { return nil }
+    }
+
+    static func parseGameFiles(_ json: JSON?) -> GameFiles? {
+        guard let json, let id = json["id"]?.nonEmptyString, let version = json["version"]?.nonEmptyString else { return nil }
+        let files = (json["files"]?.array ?? []).compactMap { f -> GameFiles.File? in
+            guard let path = f["path"]?.nonEmptyString else { return nil }
+            return GameFiles.File(path: path, bytes: Int64(f["size"]?.doubleValue ?? 0))
+        }
+        guard !files.isEmpty else { return nil }
+        return GameFiles(id: id, phone: json["phone"]?.nonEmptyString, bytes: Int64(json["size"]?.doubleValue ?? 0),
+                         version: version, files: files)
+    }
+
+    /// La dirección de un archivo del juego (se pide por partes con Range y la llave del aparato).
+    public static func gameFileURL(base: URL, id: String, path: String) -> URL? {
+        var parts = URLComponents(url: base.appendingPathComponent("api/companion/games/file"), resolvingAgainstBaseURL: false)
+        parts?.queryItems = [URLQueryItem(name: "id", value: id), URLQueryItem(name: "path", value: path)]
+        return parts?.url
     }
 }
