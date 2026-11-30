@@ -185,6 +185,11 @@ class _Tracks(_UpNext):
         codes = {c.lower() for c in build_lang_list(lang)}
         if has_language(self.mpv.get("track-list") or [], "sub", codes):
             return  # el video ya trae subtítulos en tu idioma (mpv los eligió por --slang)
+        if self.subtitle_search is not None and self._meta_now().get("video_id"):
+            # Fase 3 (28 nov 2026): el mejor de internet (tu copia exacta, tu versión, los más bajados) y 3 de respaldo,
+            # en su hilo; si no hay en tu idioma, la TV y el iPhone lo dicen («No hay en español; hay en inglés»).
+            self.background(lambda: self.auto_pick_subtitles(lang))
+            return
         try:
             urls = fallback_subs()
         except Exception:  # noqa: BLE001

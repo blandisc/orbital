@@ -30,7 +30,13 @@ class PlayerScreen(_Live):
         if not self._is_live() and (self._fallback_subs or any(t.get("type") == "sub" for t in tracks)):
             # Primera fila de Subtítulos, y dice el atajo (regla de las cuatro superficies): mantener X, la tecla S.
             how = "Tecla S" if player_ui.KEYBOARD else "Uno por uno" if player_ui.TOUCH else "Mantén X"
-            extra.append({"label": "Probar otros", "hint": how, "action": ("try", None), "current": False, "first": True})
+            # «Buscar más subtítulos»: el mismo nombre que el iPhone (antes «Probar otros»); abre la franja para probarlos.
+            extra.append({"label": "Buscar más subtítulos", "hint": how, "action": ("try", None), "current": False, "first": True})
+            if any(t.get("type") == "sub" and t.get("selected") for t in tracks):
+                extra.append({"label": "Este no quedó", "hint": "Pone el siguiente", "action": ("reject", None), "current": False})
+            notice = self.subtitle_notice()
+            if notice:  # «No hay en español; hay en inglés»: elegirlo abre la franja para probar los que hay
+                extra.append({"label": notice, "action": ("try", None), "current": False})
         if self._fallback_subs and self._subs_lang:
             extra.append({"label": f"Buscar en {player_ui.language(self._subs_lang).lower()}…",
                           "action": ("fetch", self._subs_lang), "current": False})

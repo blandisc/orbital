@@ -1,7 +1,7 @@
 """«Probar otros» subtítulos en la TV: cambiar de uno a otro hasta dar con el bueno, igual que el iPhone.
 
 Se entra manteniendo X (un toque de X sigue abriendo Audio y subtítulos), con la tecla S, con el botón «Probar subtítulos»
-(mouse y touch) o desde X › Subtítulos › «Probar otros» (la primera fila). Arriba sale una franja
+(mouse y touch) o desde X › Subtítulos › «Buscar más subtítulos» (la primera fila). Arriba sale una franja
 (player_ui.sub_trial_ass): la bandera y «Español · Subtítulo 2 de 5», por qué está ahí («Hecho para tu copia»), la copia
 para la que se hizo, sus descargas y la sincronía. El video sigue:
 
@@ -128,8 +128,9 @@ class SubtitleTrial:
             candidates.append({"track": t["id"], "origin": "addon" if external else "video", "lang": t.get("lang") or lang,
                                "url": self._sub_url(t) if external else "", "release": None, "downloads": None, "match": 0})
         known = {c["url"] for c in candidates if c["url"]}
+        bad = self._bad_keys() if hasattr(self, "_bad_keys") else set()  # «Este no quedó» (player_subs_more.py)
         for option in subtitle_lib.ranked(trial["options"] or [], lang, self._release_wanted()):
-            if option["url"] not in known:
+            if option["url"] not in known and option["url"] not in bad:
                 known.add(option["url"])
                 candidates.append({"track": None, "origin": "addon", "url": option["url"], "lang": option["lang"],
                                    "release": option.get("release"), "downloads": option.get("downloads"),

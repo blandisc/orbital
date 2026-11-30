@@ -8,11 +8,11 @@ import time
 
 from .. import player_ui
 from ..playback import UPNEXT_COUNTDOWN
-from ..player_subs import SubtitleTrial
+from ..player_subs_more import SubtitleChoices
 from .base import log, still_bgra
 
 
-class _Cards(SubtitleTrial):
+class _Cards(SubtitleChoices):
     """Las tarjetas encima del video y su imagen de fondo."""
 
     # --- tarjetas encima del video -------------------------------------------------------------

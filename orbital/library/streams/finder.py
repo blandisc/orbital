@@ -99,7 +99,8 @@ class StreamFinder:
             ask.append(None)
         for addon in ask:
             urls += [s["url"] for s in get(addon) if isinstance(s, dict) and isinstance(s.get("url"), str)
-                     and s["url"].startswith(("http://", "https://")) and s.get("lang") in codes]
+                     and s["url"].startswith(("http://", "https://"))
+                     and (s.get("lang") in codes or subtitle_lib.same_language(s.get("lang"), lang))]
         return urls
 
     def subtitle_options(self, kind: str, video_id: str, fingerprint: tuple[str, int] | None = None) -> list[dict] | None:

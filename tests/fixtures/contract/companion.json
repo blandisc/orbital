@@ -25,6 +25,7 @@
       "remote_input",
       "remote_text",
       "resume_sync",
+      "subtitle_choices",
       "versions",
       "voice",
       "voice_hints"

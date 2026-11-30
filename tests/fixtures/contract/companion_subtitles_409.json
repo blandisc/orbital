@@ -1,0 +1,10 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/companion/subtitles"
+  },
+  "response": {
+    "detail": "No hay nada en la TV ahora mismo"
+  },
+  "status": 409
+}

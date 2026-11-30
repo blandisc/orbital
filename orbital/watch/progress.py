@@ -43,6 +43,20 @@ class _Progress(_Sources):
         if meta.get("meta_id") and release:
             self.state.set_pref(f"stremio:{meta['meta_id']}", "sub_release", release)
 
+    BAD_SUBS_KEPT = 50  # «Este no quedó» de un título: los últimos (una serie junta los de todos sus episodios)
+
+    def _bad_subtitles(self, meta: dict) -> list[str]:
+        """Los subtítulos que dijiste «Este no quedó» en este título (su dirección, o «t:idioma:nombre» del video)."""
+        if not meta.get("meta_id"):
+            return []
+        saved = self.state.prefs(f"stremio:{meta['meta_id']}").get("sub_bad")
+        return [k for k in saved if isinstance(k, str)] if isinstance(saved, list) else []
+
+    def _remember_bad_subtitle(self, meta: dict, key: str) -> None:
+        if meta.get("meta_id") and key:
+            kept = [k for k in self._bad_subtitles(meta) if k != key] + [key]
+            self.state.set_pref(f"stremio:{meta['meta_id']}", "sub_bad", kept[-self.BAD_SUBS_KEPT:])
+
     def _safe_remember(self, meta: dict) -> None:
         try:
             self._remember_choice(meta)

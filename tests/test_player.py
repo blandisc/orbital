@@ -166,8 +166,8 @@ def test_subtitle_menu_has_off_and_addon_search():
     p.press("x")
     p.press("right")  # columna Subtítulos
     labels = [o["label"] for o in p.menu.options]
-    assert labels[:2] == ["Probar otros", "Sin subtítulos"] and "Español · Forzados" in labels and labels[-1].startswith("Buscar en español")
-    assert p.menu.index == 2  # en la que está puesta («Probar otros» va primero)
+    assert labels[:2] == ["Buscar más subtítulos", "Sin subtítulos"] and "Español · Forzados" in labels and labels[-1].startswith("Buscar en español")
+    assert p.menu.index == 2  # en la que está puesta («Buscar más subtítulos» va primero)
     p.press("up")
     p.press("a")
     assert ("set_property", "sid", "no") in mpv.sent

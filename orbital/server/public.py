@@ -38,6 +38,7 @@ from .phone import (
     CompanionGame,
     CompanionInput,
     CompanionPlayerAction,
+    CompanionSubtitles,
     CompanionText,
     KeyRequired,
     ResumeSync,
@@ -574,6 +575,26 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         except ValueError as exc:
             raise HTTPException(409, str(exc))
         return {"playing": now}
+
+    @public.get("/api/companion/subtitles")
+    def companion_subtitles() -> dict:
+        """Buscar más subtítulos: los del video y los de internet para lo que se ve (buscar no gasta cuota)."""
+        try:
+            return companion.subtitle_choices(main_app.state.catalog)
+        except companion.NothingPlaying as exc:
+            raise HTTPException(409, str(exc))
+        except ValueError as exc:
+            raise HTTPException(409, str(exc))
+
+    @public.post("/api/companion/subtitles")
+    def companion_subtitles_do(body: CompanionSubtitles) -> dict:
+        """Poner uno (ahí se baja), «Este no quedó», «Ajustar tiempo» o buscar otra vez."""
+        try:
+            return companion.subtitle_action(main_app.state.catalog, body.action, body.id, body.delta)
+        except companion.NothingPlaying as exc:
+            raise HTTPException(409, str(exc))
+        except ValueError as exc:
+            raise HTTPException(409, str(exc))
 
     # El iPhone llega por el túnel (a veces con datos móviles): Para ti y las listas viajan comprimidas (~5 veces menos).
     # Las conexiones en vivo (SSE) quedan fuera solas; la tele no lo necesita (todo es local).
