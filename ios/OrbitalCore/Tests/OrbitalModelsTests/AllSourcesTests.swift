@@ -110,4 +110,17 @@ final class AllSourcesTests: XCTestCase {
         s.release = ""
         XCTAssertEqual(AllSources.copyName(s), "Movie.2024.2160p.DV.HDR.mkv")
     }
+
+    /// «Ver» y «Continuar» no escogen solos una versión que no menciona la película si hay otra que sí: «Porrada 2026 DUAL»
+    /// (otra película, «español tal vez») le ganó a «You Can See Everything» (28 nov 2026). Si solo hay de esas, se usan.
+    @MainActor func testAutomaticPicksSkipAReleaseThatNamesAnotherTitle() {
+        var right = Source(index: 1, addon: "Torrentio", stream: .null, transportURL: "")
+        right.release = "You Can See Everything 2026 1080p WEB-DL"; right.cached = true
+        var other = Source(index: 2, addon: "Torrentio", stream: .null, transportURL: "")
+        other.release = "Porrada 2026 WEB-DL 1080p x264 DUAL 5.1"; other.cached = true; other.otherTitle = true; other.requested = true
+        XCTAssertEqual(SourcesModel.toPlay([other, right], resume: nil, family: nil)?.index, 1, "ni pedida ni primera: la que nombra la película")
+        XCTAssertEqual(SourcesModel.toPlay([other, right], resume: other.key, family: nil)?.index, 1)
+        XCTAssertEqual(SourcesModel.toPlay([other], resume: nil, family: nil)?.index, 2, "si solo hay esa, esa (en otro país se llama distinto)")
+    }
 }
+

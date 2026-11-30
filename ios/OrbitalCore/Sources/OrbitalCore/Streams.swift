@@ -427,6 +427,13 @@ public enum Streams {
 
     /// ¿El nombre de la fuente menciona alguno de los títulos (en cualquier idioma)? Como `mentions_title` de la TV. Lo que está
     /// en otra escritura (cirílico, japonés…) se da por bueno: no hay cómo compararlo.
+    /// Para lo que se elige solo («Ver», «Continuar», lo pedido): si alguna menciona el título, las que no lo mencionan
+    /// quedan fuera. Pesaban solo −500 y tu idioma más: «Porrada 2026 DUAL» (otra película, «español tal vez») salió en vez
+    /// de «You Can See Everything» (Fernando, 28 nov 2026). A mano, en «Versión», se siguen pudiendo elegir.
+    public static func namingTheTitle(_ found: [Source]) -> [Source] {
+        found.contains { !$0.otherTitle } ? found.filter { !$0.otherTitle } : found
+    }
+
     public static func mentionsTitle(_ titles: [String], _ text: String) -> Bool {
         if titles.isEmpty || matches(scriptFree, text) { return true }
         // Basta la palabra más distintiva (la más larga) de algún título: «Dune - Parte due» (italiano) es Dune.
