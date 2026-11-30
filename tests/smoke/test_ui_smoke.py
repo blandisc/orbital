@@ -210,7 +210,8 @@ def test_live_tv_categories_and_tuning_a_channel(page, server):
     assert page.locator(".tv__tile").count() == 47 and page.locator(".tv__tile.is-focused").count() == 1  # 42 de la lista y los 5 de «Tus canales» (las de arranque)
     # Los canales de Orbital (una serie al aire todo el día) van primero, sin número ni «24/7» encima (TV-2).
     first = page.locator(".tv__tile").first
-    assert "Los Simpson 24/7" in first.inner_text() and first.locator(".tv__number").count() == 0
+    # Con logo, la casilla no repite el nombre debajo (30 nov 2026): lo lleva su aria-label.
+    assert "Los Simpson 24/7" in first.get_attribute("aria-label") and first.locator(".tv__number").count() == 0
     # Un canal que ya falló una vez sale atenuado y con su aviso; los que nadie ha revisado, normales.
     assert page.locator(".tv__tile.tile--dimmed").count() >= 1
     assert page.locator(".tv__flag", has_text="Sin señal reciente").count() >= 1

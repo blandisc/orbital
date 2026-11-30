@@ -72,21 +72,26 @@
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: clip; overflow-clip-margin: var(--clip-tail); min-width: 0; min-height: 0; }
 
 /* Un renglón: qué es (Película · clasificación · año · géneros · duración) y, a su lado, las calificaciones. */
-.title__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-6); font-size: var(--type-body); font-weight: var(--type-body-weight); font-variant-numeric: tabular-nums; }
-.title__facts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-2); color: var(--color-text); }
+/* FP-B · FS-B (Fernando, 30 nov 2026): los datos y las calificaciones, una sola línea discreta (si no cabe, dos),
+   y cada nota con su logotipo (él la separa de los datos: un punto delante quedaba suelto al empezar el segundo renglón). */
+.title__meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); max-width: 44rem; color: var(--color-on-art-secondary);
+  font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); font-variant-numeric: tabular-nums;
+}
+.title__facts { display: contents; }
 .title__fact { display: inline-flex; gap: var(--space-2); min-width: 0; }
 .title__sep { opacity: var(--opacity-faint); }
 .title__fact--start .title__sep { display: none; } /* empieza renglón: sin punto delante */
 /* PT1: la clasificación al final (T10: tras un «·», sin la cajita del iPhone). */
 .title__cert { color: var(--color-on-art-secondary); } /* T10: sin cajita (parecía el botón B del mando); un dato más. FI-6: la tinta de un rótulo sobre arte, no la gris de lo que va sobre fondo liso */
 /* Calificaciones (RatingsRow del iPhone): cada servicio con su logotipo en sus colores de marca y su número. */
-.title__ratings { display: flex; align-items: center; gap: var(--space-4); min-height: 1.5rem; }
+.title__ratings { display: flex; align-items: center; gap: var(--space-2) var(--space-4); min-height: 1.5rem; }
 /* Vacío se quita, salvo mientras llegan (title.js · title__ratings--waiting): su lugar ya está y nada salta al llegar. */
 .title__ratings:empty:not(.title__ratings--waiting) { display: none; }
 .title__rating { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-semibold); /* la nota resalta por su logo y su color, no por negrita (TB-06, B5) */ font-variant-numeric: tabular-nums; /* el número rueda sin bailar */ }
-.title__rating-mark { display: block; height: 1.3rem; width: auto; }
-.title__rating-mark--trakt { height: 1.4rem; } /* el círculo se ve más chico que las cajas a la misma altura */
-.title__rating-mark--letterboxd { height: 1.1rem; } /* sus tres puntos, a lo ancho */
+.title__rating-mark { display: block; height: 1.1rem; width: auto; }
+.title__rating-mark--trakt { height: 1.2rem; } /* el círculo se ve más chico que las cajas a la misma altura */
+.title__rating-mark--letterboxd { height: 0.95rem; } /* sus tres puntos, a lo ancho */
 
 /* Serie, con el foco en la fila: cuál episodio es («T2 · E3 · Su nombre»). Guarda su renglón aunque esté vacío. FI-5 (24 nov):
    en dos renglones si hace falta (antes uno: «Episodio 1: El Regreso del…» no se leía entero en ningún lado); crece hacia
@@ -95,12 +100,15 @@
   min-height: 1lh; font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking); line-height: var(--leading-title);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance;
 }
+/* FS-B (30 nov 2026): vacío (el foco en los botones) no guarda su renglón: entre la sinopsis y los botones quedaba un hueco.
+   Al bajar a los episodios aparece arriba de la sinopsis y la ficha crece hacia arriba; los botones no se mueven. */
+.title__episode:empty { min-height: 0; }
 .title__description {
   max-width: 38rem; color: var(--color-text); opacity: var(--opacity-text); font-size: var(--type-body); font-weight: var(--type-body-weight); line-height: var(--leading-relaxed);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; /* dos renglones: entera, en «Detalles» */
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; /* FP-B (30 nov 2026): un renglón; entera, en «Detalles» */
 }
 /* En una serie, la sinopsis cambia con el episodio enfocado: siempre mide dos renglones (nada brinca, sin hueco de más). */
-.title--series .title__description { min-height: 2lh; -webkit-line-clamp: 2; }
+.title--series .title__description { min-height: 1lh; -webkit-line-clamp: 1; }
 /* «Ver más»: la sinopsis completa, ahí mismo (la ficha crece hacia arriba; los botones no se mueven). */
 .title .title__description.title__description--open { display: block; }
 .title__read {

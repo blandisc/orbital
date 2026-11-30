@@ -79,12 +79,15 @@ export function createTv({ onFocus, onPick, onRefresh }) {
   }
   const channelsOf = (id) => (id === RECENT ? recent() : channelsIn(data, id));
 
-  /** Una casilla: su número, el logo (o las letras del nombre si no hay o no carga) y el nombre. */
+  /** Una casilla: su número y el logo (o las letras del nombre y el nombre, si no hay logo o no carga). */
   function tile(channel, i) {
     const id = `channel:${i}`;
     const fallback = h("span", { class: "tv__initials" }, initials(channel.name));
     const logo = channel.logo && h("img", { class: "tv__logo", src: channel.logo, alt: "", loading: "lazy", decoding: "async" });
-    logo?.addEventListener("error", () => logo.replaceWith(fallback), { once: true });
+    // Con logo, sin el nombre debajo (Fernando, 30 nov 2026): el logo ya lo dice, el lector de pantalla lo lee en aria-label y
+    // el enfocado lo pone grande arriba. Sin logo (o si no carga), las letras y su nombre.
+    const name = h("span", { class: "tv__name", hidden: !!logo }, channel.name);
+    logo?.addEventListener("error", () => { logo.replaceWith(fallback); name.hidden = false; }, { once: true });
     return h("button", {
       class: ["tile", "tv__tile", "needs-internet", isShaky(channel) && "tile--dimmed"], type: "button", tabindex: "-1", "data-focus-id": id,
       "aria-label": channelLabel(channel), onClick: () => onPick?.(targets.get(id), id),
@@ -92,7 +95,7 @@ export function createTv({ onFocus, onPick, onRefresh }) {
     channel.id === playing ? Badge("Al aire", { plate: true, className: "tv__flag" })
       : isShaky(channel) && Chip("Sin señal reciente", { tone: "warn", plate: true, className: "tv__flag" }),
     h("span", { class: "tv__media" }, logo || fallback),
-    h("span", { class: "tv__name" }, channel.name));
+    name);
   }
 
   function renderCats() {
