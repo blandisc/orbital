@@ -5,8 +5,12 @@ Fer pidió un mecanismo que no necesite a nadie. Así queda:
 - **La TV** (`orbital/saves.py`, `orbital/api/saves.py`) guarda cada partida como un lugar de `config.yaml › saves`. Da la
   huella, la partida entera (zip sin comprimir) y recibe la del iPhone. Si cambiaron las dos contesta 409 y no pisa nada;
   con un juego abierto en la TV contesta 423. Antes de escribir guarda la suya (las últimas 10) en `%APPDATA%\orbital\partidas`.
-- **Orbital en el iPhone** (Ultra) deja la dirección de la TV y la llave de este aparato en la carpeta compartida
-  (`group.mx.iracheta.orbital/OrbitalPartidas/tv.json`, `EngineLink`).
+  Las rutas están en los dos puertos: el de la consola (8710) y el público (el del iPhone, por Tailscale), donde piden la
+  llave del aparato (el token de Alexa no basta) y aceptan hasta 64 MB solo al subir una partida.
+- **Orbital en el iPhone** (Ultra) deja la dirección de la TV y la llave de este aparato en el llavero que comparte con las
+  apps de cada consola (`B7KRCF776Z.mx.iracheta.orbital.partidas`, `EngineLink` → `TVLink`). Un App Group no sirvió: el
+  perfil de cada app de consola tendría que pedirlo a Apple uno por uno; el grupo de llavero del equipo no. Cada app lleva
+  `keychain-access-groups` con su grupo de siempre primero y este después.
 - **Cada app de consola** incluye `ios/Engines/OrbitalPartidas` y dice dónde guarda. Al abrir trae la de la TV (o manda lo
   pendiente); al salir manda la suya. Si cambiaron las dos pregunta cuál seguir; la otra se guarda (en la TV o en
   `Library/OrbitalPartidas` de la app). Sin TV no pasa nada: se intenta la siguiente vez.

@@ -1,0 +1,143 @@
+<title>Partidas: lo que ya va solo y lo que falta</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Plan de una columna; tabla por consola, dos decisiones con maquetas lado a lado, pasos en orden */
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --fg:#14202b; --muted:#5b6b78; --line:#dde3e8;
+  --accent:#0f9488; --accent-soft:#d9f2ef; --warn:#b4690e; --warn-soft:#fbeed9; --bad:#b42318; --bad-soft:#fbe4e2;
+  --phone:#0d1418; --phone-fg:#e8eef2; --phone-muted:#8a9aa6; --phone-row:#18232a;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0b1115; --card:#121b21; --fg:#e6edf1; --muted:#93a3ae; --line:#24323b;
+  --accent:#2cc4b4; --accent-soft:#0f2f2c; --warn:#e6a04a; --warn-soft:#33240f; --bad:#f07167; --bad-soft:#3a1714;
+  --phone:#05090b; --phone-fg:#e8eef2; --phone-muted:#8a9aa6; --phone-row:#121c22; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1115; --card:#121b21; --fg:#e6edf1; --muted:#93a3ae; --line:#24323b;
+  --accent:#2cc4b4; --accent-soft:#0f2f2c; --warn:#e6a04a; --warn-soft:#33240f; --bad:#f07167; --bad-soft:#3a1714;
+  --phone:#05090b; --phone-fg:#e8eef2; --phone-muted:#8a9aa6; --phone-row:#121c22; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:2rem;line-height:1.15}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem}
+p{margin:0;max-width:68ch}
+.lede{color:var(--muted);font-size:1.05rem}
+section{display:flex;flex-direction:column;gap:14px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.step b{font-family:var(--display);font-weight:600}
+.step span{color:var(--muted);font-size:.9rem}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.92rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem;letter-spacing:.03em}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.hi{background:var(--accent-soft);color:var(--accent)}
+.mid{background:var(--warn-soft);color:var(--warn)}
+.lo{background:var(--bad-soft);color:var(--bad)}
+.decision{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.opt{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.opt.rec{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.code{font-family:var(--display);font-weight:600;font-size:1.1rem}
+.rec .code::after{content:" · recomendada";font-family:var(--body);font-size:.8rem;font-weight:500;color:var(--accent)}
+.opt ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.gain{color:var(--accent)} .loss{color:var(--bad)}
+.why{font-size:.95rem;border-left:3px solid var(--accent);padding-left:12px}
+/* maqueta de iPhone */
+.phone{background:var(--phone);color:var(--phone-fg);border-radius:22px;padding:14px 12px;width:100%;max-width:250px;align-self:center;display:flex;flex-direction:column;gap:8px;font-size:.8rem}
+.phone .t{font-family:var(--display);font-weight:600;font-size:.95rem}
+.phone .s{color:var(--phone-muted);font-size:.72rem}
+.row{background:var(--phone-row);border-radius:8px;padding:7px 9px;display:flex;justify-content:space-between;gap:8px}
+.row small{color:var(--phone-muted)}
+.ok{color:#2cc4b4} .wait{color:#e6a04a} .off{color:#8a9aa6}
+.btn{background:#2cc4b4;color:#05211e;border-radius:8px;text-align:center;padding:7px;font-weight:600}
+ol.plan{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:12px}
+ol.plan li{padding-left:4px}
+ol.plan b{font-family:var(--display)}
+ol.plan .d{color:var(--muted);font-size:.92rem;display:block}
+.tv{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.95rem}
+.small{font-size:.85rem;color:var(--muted)}
+</style>
+
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <h1>Partidas: lo que ya va solo y lo que falta</h1>
+  <p class="lede">Pediste que tus partidas viajen entre la TV y el iPhone sin depender de mí. La mitad ya quedó lista. Para la otra mitad hay que decidir un camino (PS1).</p>
+</header>
+
+<section>
+  <h2>Cómo queda hoy</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Juego</th><th>App en el iPhone</th><th>¿Se junta sola?</th><th>Por qué</th></tr></thead>
+    <tbody>
+      <tr><td>Battlefront II (Xbox)</td><td>DukeX</td><td><span class="pill hi">Sí, en cuanto instale</span></td><td>Tenemos su código: al abrir trae la de la TV, al salir manda la tuya.</td></tr>
+      <tr><td>Pikmin (GameCube)</td><td>iCube</td><td><span class="pill mid">Falta</span></td><td>Hay que volver a bajar su código y compilarla con esto adentro.</td></tr>
+      <tr><td>God of War III</td><td>Olympus</td><td><span class="pill mid">Falta</span></td><td>Igual: volver a compilarla.</td></tr>
+      <tr><td>Mario Party Superstars</td><td>MPS (nxnative)</td><td><span class="pill mid">Falta</span></td><td>Igual: volver a compilarla.</td></tr>
+      <tr><td>Black Ops II (Xbox 360)</td><td>XeniOS</td><td><span class="pill lo">No se puede por dentro</span></td><td>Solo existe ya armada; no hay código para meterle nada.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tv"><b>La TV ya está lista:</b> guarda cada partida, no pisa nada si cambiaron las dos, guarda la anterior por si te arrepientes y no deja escribir mientras juegas en ella.</div>
+</section>
+
+<section class="decision">
+  <h2>PS1 · ¿Cómo se juntan las que faltan?</h2>
+  <div class="opts">
+    <div class="opt rec">
+      <span class="code">PS1-A</span>
+      <p><b>Dentro de cada app.</b> Vuelvo a compilar iCube, Olympus y MPS con lo mismo que DukeX. Black Ops II se queda a mano: me lo pides cuando cambies de aparato.</p>
+      <div class="phone">
+        <div class="t">Abres Pikmin en el iPhone</div>
+        <div class="row"><span>Trayendo tu partida de la TV</span><small class="ok">listo</small></div>
+        <div class="s">En el trabajo, en la calle o en casa: donde la TV se alcance.</div>
+      </div>
+      <ul>
+        <li class="gain">Funciona en cualquier lugar, sin la Mac prendida.</li>
+        <li class="gain">No cambia ninguna regla de seguridad de Orbital.</li>
+        <li class="loss">Black Ops II no se junta solo.</li>
+        <li class="loss">Unas horas de compilar (mías, no tuyas).</li>
+      </ul>
+    </div>
+    <div class="opt">
+      <span class="code">PS1-B</span>
+      <p><b>La Mac de ayudante.</b> Un programa en la Mac junta las cinco cuando el iPhone está en casa. La TV le da a la Mac una llave que solo sirve para partidas.</p>
+      <div class="phone">
+        <div class="t">Llegas a casa</div>
+        <div class="row"><span>Black Ops II</span><small class="ok">juntada</small></div>
+        <div class="row"><span>Pikmin</span><small class="wait">app abierta, después</small></div>
+        <div class="s">Solo con la Mac prendida y el iPhone en la red de casa.</div>
+      </div>
+      <ul>
+        <li class="gain">Cubre las cinco, Black Ops II incluido, desde hoy.</li>
+        <li class="loss">Fuera de casa no junta nada.</li>
+        <li class="loss">La Mac pasa a tener llave de la TV (hoy a propósito no la tiene); un código en la TV una vez.</li>
+      </ul>
+    </div>
+    <div class="opt">
+      <span class="code">PS1-C</span>
+      <p><b>Las dos.</b> A para las que tienen código y B solo para Black Ops II.</p>
+      <ul>
+        <li class="gain">Todo se junta solo.</li>
+        <li class="loss">Lo más trabajo y las dos desventajas de B, aunque solo para un juego.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="why"><b>Recomiendo PS1-A.</b> Lo que pediste es que no dependa de nadie, y la Mac prendida en casa es depender de algo. Black Ops II es el único que queda fuera; si ves que lo juegas en los dos lados seguido, después sumamos B solo para él (eso es C).</p>
+</section>
+
+<section>
+  <h2>Lo que sigue, pase lo que pase</h2>
+  <ol class="plan">
+    <li><b>Instalar Orbital y DukeX nuevos</b><span class="d">Espero a que cierres DukeX para no cortarte la partida. Después abres Orbital una vez (así le dice a DukeX dónde está tu TV) y luego Battlefront.</span></li>
+    <li><b>Comprobarlo con Battlefront</b><span class="d">Juegas, guardas y sales; la TV debe tener tu avance. Te digo qué ver.</span></li>
+  </ol>
+</section>
+
+</div>
