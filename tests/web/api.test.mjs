@@ -134,3 +134,13 @@ test("Guardado, tus listas y el historial esperan más que lo normal (17c)", asy
     assert.equal(asked[3], DEFAULT_TIMEOUT);
   } finally { AbortSignal.timeout = realTimeout; f.restore(); }
 });
+
+test("un error con código del servidor ({ code, message }) llega con su código y su frase", async () => {
+  const saved = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ detail: { code: "no_window", message: "No encuentro la ventana de Hades" } }), { status: 409 });
+  try {
+    await assert.rejects(api.launch("steam:1"), (err) => err.code === "no_window" && err.status === 409 && err.message === "No encuentro la ventana de Hades");
+  } finally {
+    globalThis.fetch = saved;
+  }
+});

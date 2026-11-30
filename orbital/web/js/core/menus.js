@@ -212,6 +212,22 @@ export function stopMenu({ title, runner }) {
 }
 
 /**
+ * Sigue abierto pero su ventana no aparece (escondida o perdida): un solo aviso con sus dos salidas, que se eligen con el
+ * mando, el teclado, el mouse o el dedo como cualquier hoja. B lo cierra sin hacer nada (el juego sigue como estaba).
+ */
+export function lostWindowMenu({ id, title }) {
+  return {
+    title: `No encuentro la ventana de ${title}`,
+    subtitle: "Sigue abierto, pero su ventana no aparece. Puedes cerrarlo o abrirlo otra vez.",
+    options: [
+      { icon: "stop", label: `Cerrar ${title}`, danger: true, command: { type: "stop" } },
+      { icon: "play", label: "Abrir otra vez", command: { type: "launch", id, confirmed: true, again: true } },
+    ],
+    cancel: { type: "close" },
+  };
+}
+
+/**
  * Abrir otra cosa con un juego abierto: se cierra el anterior (no se queda congelado para siempre).
  * Como se pierde lo no guardado, se pregunta; "Volver a…" va primero (A sin querer = nada se pierde).
  */

@@ -44,10 +44,13 @@ async function request(path, { timeout = DEFAULT_TIMEOUT, signal, ...options } =
     }
   }
   if (!res.ok) {
-    const detail = typeof data.detail === "string" ? data.detail : "";
+    // El detalle es un texto o, si el servidor dice qué pasó con un código («no_window»), { code, message, … }.
+    const known = data.detail && typeof data.detail === "object" ? data.detail : null;
+    const detail = typeof data.detail === "string" ? data.detail : typeof known?.message === "string" ? known.message : "";
     const fallback = res.status === 404 ? "No lo encontré." : `Orbital no pudo hacerlo (error ${res.status}). Intenta de nuevo.`;
     const error = new Error(detail || fallback);
     error.status = res.status;
+    if (known?.code) error.code = known.code;
     throw error;
   }
   return data;
@@ -88,7 +91,8 @@ let decideTodayAt = 0;
 export const api = {
   library: () => request("/api/library"),
   refresh: () => post("/api/library/refresh", {}, SLOW),
-  launch: (id, runner = null, keep = false) => post("/api/launch", { id, runner, keep }, SLOW),
+  // `again`: «Abrir otra vez» lo que sigue abierto sin ventana (se cierra esa copia y se abre una nueva).
+  launch: (id, runner = null, keep = false, again = false) => post("/api/launch", { id, runner, keep, again }, SLOW),
   beforePlay: (id) => request(`/api/before-play/${encodeURIComponent(id)}`, SLOW),
   reveal: () => post("/api/launch/reveal"),
   launchArt: (shown) => post("/api/launch/art", { shown }),
