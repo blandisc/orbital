@@ -38,7 +38,7 @@ extension DesignRulesTests {
         XCTAssertTrue(try body(of: "LessonFingerDot").contains("scheme == .dark ? DS.paper : DS.text"), "el dedo cambia de tinta con el modo")
 
         let view = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Screens/LessonView.swift"), encoding: .utf8)
-        XCTAssertTrue(view.contains("maxHeight: sceneRoom"), "La escena se achica para que el texto quepa sobre los botones")
+        XCTAssertTrue(view.contains("maxHeight: split ? room : sceneRoom"), "La escena se achica para que el texto quepa sobre los botones")
         XCTAssertTrue(view.contains("textHeight = $0"), "Se mide el texto más alto de la lección (la escena no salta entre pasos)")
         XCTAssertTrue(view.contains("ForEach(lesson.steps.indices"), "El alto se toma de todos los pasos")
         XCTAssertTrue(view.contains("onScrollGeometryChange"), "Se mide lo que se ve entre la barra de arriba y los botones")
