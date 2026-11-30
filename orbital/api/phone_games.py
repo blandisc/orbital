@@ -17,16 +17,23 @@ def router(d: Deps) -> APIRouter:
     lock = threading.Lock()
     last: dict = {"at": 0.0, "games": []}
 
-    def prepared_dir():
+    def config_dir():
         from ..config import default_config_path
 
-        return (d.config.source or default_config_path()).parent / phone_games.PREPARED_DIR
+        return (d.config.source or default_config_path()).parent
+
+    def prepared_dir():
+        return config_dir() / phone_games.PREPARED_DIR
 
     def check(force: bool) -> dict:
         with lock:
-            if force or not last["at"] or time.time() - last["at"] > 300:
+            computing = any(g["state"] == "huella" for g in last["games"])
+            if force or computing or not last["at"] or time.time() - last["at"] > 300:
                 items = [i for i in d.catalog.items() if i.category == "emulators"]
-                last["games"] = phone_games.summary(items, prepared_dir())
+                prints = phone_games.fingerprints(config_dir())
+                if force:
+                    prints.retry_failed()  # «Revisar ahora»: lo que no se pudo leer se intenta otra vez
+                last["games"] = phone_games.summary(items, prepared_dir(), prints)
                 last["at"] = time.time()
             return {"games": last["games"], "checked": last["at"]}
 

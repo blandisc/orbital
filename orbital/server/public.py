@@ -550,59 +550,102 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
             if item.category != "emulators":
                 continue
             history = catalog.state.history(item.id)
-            # NB4: los que tienen app en el iPhone dicen cuánto pesan y si hay archivo que bajar.
-            phone = phone_games.phone_id(item.title)
-            files = game_files_cached(item) if phone else []
-            games.append({"id": item.id, "title": item.title, "system": item.system or item.subtitle,
-                          "last_played": catalog.last_played(item), "playtime": history.get("playtime", 0),
-                          "favorite": catalog.is_favorite(item), "hero": bool(item.hero_path), "logo": bool(item.logo_path),
-                          "phone": phone, "size": sum(f.size for f in files), "file": bool(files)})
+            # NB4: los que se juegan en el iPhone (por su consola o por ser conocidos) dicen con qué app, cuánto pesan,
+            # si hay archivo que bajar y, si no, por qué (fase 3: cada problema con su nombre).
+            m = phone_games.match(item)
+            row = {"id": item.id, "title": item.title, "system": item.system or item.subtitle,
+                   "last_played": catalog.last_played(item), "playtime": history.get("playtime", 0),
+                   "favorite": catalog.is_favorite(item), "hero": bool(item.hero_path), "logo": bool(item.logo_path),
+                   "phone": m.phone if m else None, "size": 0, "file": False}
+            if m is not None:
+                listing = game_listing(item)
+                row.update({"engine": m.engine, "size": listing["size"], "file": bool(listing["files"]),
+                            "launch": phone_games.launch_hint(item, m), "problem": listing["problem"] or None})
+            games.append(row)
         return {"games": games}
 
-    files_seen: dict[str, tuple[float, list[phone_games.GameFile]]] = {}
-    # NB4: las versiones para iPhone ya preparadas viven junto a config.yaml (como las partidas).
+    # NB4: las versiones para iPhone ya preparadas viven junto a config.yaml (como las partidas), y la huella de cada
+    # archivo (sha256, una vez) también.
     from ..config import default_config_path
-    prepared_dir = (config.source or default_config_path()).parent / phone_games.PREPARED_DIR
+    config_dir = (config.source or default_config_path()).parent
+    prepared_dir = config_dir / phone_games.PREPARED_DIR
+    prints = phone_games.fingerprints(config_dir)
+    listings: dict[str, tuple[float, dict]] = {}
 
-    def game_files_cached(item) -> list[phone_games.GameFile]:
-        """Recorrer la carpeta de un juego de PS3 cuesta: se recuerda un minuto."""
+    def game_listing(item, fresh: bool = False) -> dict:
+        """Los archivos de un juego y su problema si lo hay. Recorrer la carpeta de un juego de PS3 cuesta: un minuto."""
         now = time.monotonic()
-        hit = files_seen.get(item.id)
-        if hit is None or now - hit[0] > 60:
-            hit = files_seen[item.id] = (now, phone_games.game_files(item, prepared_dir))
+        hit = listings.get(item.id)
+        if fresh or hit is None or now - hit[0] > 60:
+            problem, files = "", []
+            try:
+                files = phone_games.game_files(item, prepared_dir)
+            except phone_games.TooManyFiles:
+                problem = "demasiados"
+            m = phone_games.match(item)
+            if not files and not problem and m is not None:
+                problem = "mac" if m.phone in phone_games.FROM_MAC else "preparar"
+            hit = listings[item.id] = (now, {"files": files, "problem": problem, "size": sum(f.size for f in files)})
         return hit[1]
 
     def phone_item(game_id: str):
         item = next((i for i in main_app.state.catalog.items() if i.id == game_id and i.category == "emulators"), None)
-        if item is None or phone_games.phone_id(item.title) is None:  # solo los de PhoneGame.known, no la biblioteca
+        if item is None or phone_games.match(item) is None:  # solo lo que se juega en el iPhone, no la biblioteca
             raise HTTPException(404, "Ese juego no se juega en el iPhone")
         return item
 
+    problems = {"demasiados": f"Este juego tiene más de {phone_games.MAX_FILES} archivos: la TV no lo manda a medias",
+                "mac": "Este juego va dentro de su app: se instala desde la Mac",
+                "preparar": "Este juego no tiene un archivo que el iPhone pueda bajar"}
+
     @public.get("/api/companion/games/files", dependencies=[Depends(save_key)])
     def companion_game_files(id: str) -> JSONResponse:
-        """NB4: lo que hay que bajar de un juego (rutas relativas, tamaños) y su huella para saber si cambió."""
+        """NB4: lo que hay que bajar de un juego (rutas relativas, tamaños, sha256) y su huella para saber si cambió.
+        Mientras la TV calcula la huella de un juego grande contesta 202 con cuánto lleva (el iPhone espera y vuelve)."""
         item = phone_item(id[:200])
-        files = phone_games.game_files(item, prepared_dir)
-        files_seen[item.id] = (time.monotonic(), files)
+        listing = game_listing(item, fresh=True)
+        files = listing["files"]
         if not files:
-            raise HTTPException(404, "Este juego no tiene un archivo que el iPhone pueda bajar")
-        return JSONResponse({"id": item.id, "phone": phone_games.phone_id(item.title), "size": sum(f.size for f in files),
-                             "version": phone_games.version(files),
-                             "files": [{"path": f.path, "size": f.size, "mtime": f.mtime} for f in files]},
+            code = listing["problem"] or "preparar"
+            return JSONResponse({"detail": problems[code], "code": code}, status_code=409 if code == "demasiados" else 404)
+        ready, total = prints.ensure(files)
+        if prints.unreadable(files):
+            return JSONResponse({"detail": "La TV no pudo leer un archivo de este juego", "code": "ilegible"}, status_code=409)
+        version = prints.version(files)
+        if version is None:
+            return JSONResponse({"code": "huella", "detail": "La TV está preparando el juego", "done": ready,
+                                 "total": total}, status_code=202, headers={"Retry-After": "5", "Cache-Control": "no-store"})
+        return JSONResponse({"id": item.id, "phone": phone_games.phone_id(item.title), "size": total, "version": version,
+                             "files": [{"path": f.path, "size": f.size, "mtime": f.mtime // 1_000_000_000,
+                                        "sha256": prints.sha(f)} for f in files]},
                             headers={"Cache-Control": "no-store"})
 
     @public.get("/api/companion/games/file", dependencies=[Depends(save_key)])
     def companion_game_file(id: str, path: str) -> FileResponse:
-        """NB4: un archivo del juego, por partes (Range) para seguir donde se cortó. Sin comprimir: los bytes tal cual."""
+        """NB4: un archivo del juego, por partes (Range) para seguir donde se cortó. Sin comprimir: los bytes tal cual.
+        `X-Game-Version` es la huella del juego: si no es la que el iPhone pidió, el juego cambió en la TV a media bajada."""
         item = phone_item(id[:200])
-        found = phone_games.find(game_files_cached(item), path)
-        if found is None:
-            found = phone_games.find(phone_games.game_files(item, prepared_dir), path)
+        files = game_listing(item)["files"]
+        found = phone_games.find(files, path)
+        stale = False
+        if found is not None:
+            # La lista se guarda un minuto: si el archivo cambió en ese rato, la huella vieja no debe salir con bytes nuevos.
+            try:
+                st = found.source.stat()
+                stale = st.st_size != found.size or st.st_mtime_ns != found.mtime
+            except OSError:
+                stale = True
+        if found is None or stale:
+            files = game_listing(item, fresh=True)["files"]
+            found = phone_games.find(files, path)
         if found is None:
             raise HTTPException(404, "Ese archivo no es de este juego")
+        version = prints.version(files)
+        if version is None:
+            raise HTTPException(503, "La TV está preparando el juego", headers={"Retry-After": "5"})
         return FileResponse(found.source, media_type="application/octet-stream",
                             headers={"Content-Encoding": "identity", "Cache-Control": "no-store",
-                                     "X-Game-Version": phone_games.version(game_files_cached(item))})
+                                     "X-Game-Version": version, "X-Game-File-Size": str(found.size)})
 
     @public.get("/api/companion/console")
     def companion_console() -> dict:

@@ -2,7 +2,7 @@ import XCTest
 @testable import OrbitalCore
 @testable import OrbitalAddons
 
-/// F1 · las 44 respuestas reales de la TV (`tests/fixtures/contract`, las escribe `tests/test_contract_fixtures.py`) pasan por
+/// F1 · las 45 respuestas reales de la TV (`tests/fixtures/contract`, las escribe `tests/test_contract_fixtures.py`) pasan por
 /// las mismas funciones que usa la app. Si la TV cambia o quita un campo que el iPhone lee, una de estas falla.
 final class ContractFixturesTests: XCTestCase {
     /// Una TV de mentira que contesta lo que dice un ejemplo (estado y cuerpo), solo a esa ruta y con ese método.
@@ -51,7 +51,7 @@ final class ContractFixturesTests: XCTestCase {
         let folder = Fixtures.root.appendingPathComponent("contract")
         let names = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".json") }.map { String($0.dropLast(5)) })
         let covered: Set<String> = [
-            "addons", "art", "art_missing", "companion", "companion_choices", "companion_console", "companion_game_409", "companion_inbox_ack", "companion_input",
+            "addons", "art", "art_missing", "companion", "companion_choices", "companion_console", "companion_game_409", "companion_game_files", "companion_inbox_ack", "companion_input",
             "companion_now", "companion_now_episode", "companion_now_movie", "companion_player_409", "companion_player_toggle",
             "companion_resume", "companion_subtitles", "companion_subtitles_409", "companion_subtitles_apply",
             "companion_subtitles_apply_video", "companion_subtitles_delay", "companion_subtitles_notice", "companion_subtitles_offline",
@@ -60,7 +60,7 @@ final class ContractFixturesTests: XCTestCase {
             "foryou_details", "foryou_dismiss", "foryou_list", "foryou_list_continue", "ping", "realdebrid", "realdebrid_requests",
             "stremio_play", "voice", "voice_hints",
         ]
-        XCTAssertEqual(names.count, 44)
+        XCTAssertEqual(names.count, 45)
         XCTAssertEqual(names, covered, "ejemplo nuevo o quitado en tests/fixtures/contract: súmale (o quítale) su prueba")
     }
 
@@ -191,6 +191,18 @@ final class ContractFixturesTests: XCTestCase {
     func testGameWithNothingOpen() async throws {
         do { _ = try await remote(try FixtureTV("companion_game_409")).game(action: "resume"); XCTFail() }
         catch { XCTAssertEqual((error as? OrbitalRemote.Failure)?.description, "No hay ningún juego abierto") }
+    }
+
+    /// Fase 1: la lista de archivos de un juego, con el sha256 de cada uno (la huella no cambia si solo cambió la fecha).
+    func testGameFilesWithTheirFingerprint() async throws {
+        let tv = try FixtureTV("companion_game_files")
+        let got = try await remote(tv).gameFiles(id: "emu:gba:<id>")
+        let files = try XCTUnwrap(got)
+        XCTAssertEqual(files.phone, "emerald")
+        XCTAssertEqual(files.bytes, 900)
+        XCTAssertFalse(files.version.isEmpty)
+        XCTAssertEqual(files.files.map(\.path), ["Pokemon - Esmeralda (USA).gba"])
+        XCTAssertEqual(files.files.first?.sha256?.count, 64)
     }
 
     func testConsoleState() async throws {

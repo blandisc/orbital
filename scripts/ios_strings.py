@@ -1739,7 +1739,7 @@ TRANSLATIONS = {
     "Elegir por mí": "Pick for me", "Juegas sin la TV": "Play without the TV", "Los que marcaste": "The ones you marked",
     "Todo lo que vive en la TV": "Everything that lives on the TV", "Ocupan %@ · te quedan %lld GB libres": "Using %@ · %lld GB free", "Ocupan %@ · te quedan %@ GB libres": "Using %@ · %@ GB free", "Hace %@ días": "%@ days ago",
     "Para bajar": "To download", "Viven en la TV": "They live on the TV", "Se baja: %@": "Download: %@", "%@ · %@ %lld": "%@ · %@ %lld",
-    "%@ · con %@": "%@ · with %@", "%lld min jugados": "%lld min played", "%lld h jugadas": "%lld h played",
+    "%@ · con %@": "%@ · with %@", "%lld h jugadas": "%lld h played",
     "%lld h %lld min jugadas": "%lld h %lld min played",
     "Abre el juego": "Opens the game", "Seguir jugando": "Keep playing", "Por ahora se juega en la TV": "For now, play it on the TV",
     "Falta %@ en tu iPhone": "%@ isn't on your iPhone", "Falta StikDebug en tu iPhone": "StikDebug isn't on your iPhone",
@@ -1922,6 +1922,30 @@ RUNTIME_KEYS = {
     "%@ no contestó a tiempo: no sé si hay versiones. Intenta de nuevo.": "%@ didn't answer in time: I don't know if there are versions. Try again.",
     "%@ no contestaron a tiempo: no sé si hay versiones. Intenta de nuevo.": "%@ didn't answer in time: I don't know if there are versions. Try again.",
 }
+# Plan de juegos integrados, fases 1 y 3 (30 nov 2026): por qué un juego se juega en la TV y qué detuvo una bajada.
+TRANSLATIONS.update({
+    '%@ de %@ · sin red, sigue al volver': '%@ of %@ · no network, resumes when it’s back',
+    'Bajar la versión nueva': 'Download the new version',
+    'El juego cambió en la TV': 'The game changed on the TV',
+    'En la TV, «Juegos en tu iPhone» dice cómo juntarlos.': 'On the TV, “Games on your iPhone” says how to bundle them.',
+    'En la TV, «Juegos en tu iPhone» dice cómo.': 'On the TV, “Games on your iPhone” says how.',
+    'Se instala desde la Mac, con el iPhone cerca. Tu partida se queda en la TV.': 'Installed from the Mac, with the iPhone nearby. Your save stays on the TV.',
+    'Falta prepararlo en la TV': 'It still needs to be prepared on the TV',
+    'La TV está preparando el juego; empieza solo en un momento': 'The TV is preparing the game; it starts on its own in a moment',
+    'Lo que ya bajó se queda. Sigue donde iba.': 'What already downloaded stays. It picks up where it left off.',
+    'Lo que ya bajó se queda. Vuelve a intentarlo.': 'What already downloaded stays. Try again.',
+    'No se pudo bajar': 'Couldn’t download',
+    'Prende Orbital en la TV. Lo que ya bajó se queda.': 'Turn on Orbital on the TV. What already downloaded stays.',
+    'Quita juegos que ya no juegas y sigue donde iba. Tus partidas se quedan en la TV.': 'Remove games you no longer play and it picks up where it left off. Your saves stay on the TV.',
+    'Se baja de nuevo solo lo que cambió.': 'Only what changed downloads again.',
+    'Se cortó la red': 'The network dropped',
+    'Se instala desde la Mac': 'Installed from the Mac',
+    'Se llenó el iPhone': 'Your iPhone is full',
+    'Se vuelve a bajar ese archivo; lo demás se queda.': 'That file downloads again; the rest stays.',
+    'Tiene demasiados archivos para bajarlo': 'It has too many files to download',
+    'Un archivo llegó incompleto': 'A file arrived incomplete',
+    'Va dentro de su propia app; no se baja de la TV.': 'It ships inside its own app; it doesn’t download from the TV.',
+})
 TRANSLATIONS.update(RUNTIME_KEYS)
 
 

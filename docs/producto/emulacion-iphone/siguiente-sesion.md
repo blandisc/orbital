@@ -36,6 +36,35 @@ arreglar en el código: `GameEngines.swift` dice que Delta es cerrada, pero la d
 o un antivirus la cambian (usar quickXorHash o hash por trozos antes de OneDrive); `MAX_FILES` recorta sin avisar; la
 revisión de espacio no cuenta el doble de «Abrir con»; OneDrive pide `Files.ReadWrite.AppFolder` y subidas reanudables.
 
+## Plan de integración (`plan-integracion.html`, IN1–IN5 = A): dónde va
+
+**Hecho (30 nov, fases 1 y 3, sin el iPhone):**
+- **Por consola, no por juego**: `orbital/phone_games.py` `CONSOLES` (sistema → app + extensiones), espejo de
+  `GameEngine.consoles` (`tests/test_phone_games.py` y `GameEnginesTests` fallan si no dicen lo mismo). Todo GBA va a Delta,
+  GameCube a iCube, Xbox a DukeX, Xbox 360 a XeniOS, Switch a MeloNX. Los de `PHONE_GAMES` / `PhoneGame.known` mandan
+  primero. Un juego que llega por consola tiene id `tv-<id de la TV>` (`PhoneGame.forTV`).
+- **Huella**: sha256 de cada archivo, una vez, guardado en `<carpeta de config>/huellas-juegos.json` (se reusa si no
+  cambian tamaño ni fecha; si solo cambia la fecha, se recalcula y la versión es la misma). Hasta 256 MB se calcula en la
+  petición; lo grande en un hilo y mientras `/files` contesta 202 «preparando» (el iPhone reintenta cada 5 s, hasta 20 min).
+- **Demasiados archivos** (`MAX_FILES` = 20 000): 409 con código; la TV lo dice en «Juegos en tu iPhone».
+- **iPhone**: `JuegoBajada` revisa `X-Game-Version` («cambió») y el tamaño de cada archivo («incompleto»), reusa los archivos
+  con el mismo sha si cambió la versión, y revisa espacio contando la copia doble de «Abrir con…» (`copias`).
+- **Abrir directo**: `dukex://launch?titleid=` (Title ID del XBE), `melonx://game?id=` (Title ID del nombre `[01…]`) o
+  `?name=`, `dolphinios://play?id=` (id del disco). StikDebug por `needsJIT` de cada app y sus dos esquemas (`stikdebug`,
+  legado `stikjit`).
+- **Mario Party Superstars** (nxnative) ya no se ofrece para bajar: «Se instala desde la Mac» (`GameEngine.fromMac`).
+- **Fase 3**: cada problema con mensaje, botón y regreso: sin red, TV apagada, cambió, incompleto, sin espacio, preparando,
+  demasiados, desde la Mac, falta StikDebug. Regla y prueba: `testEveryStopHasANamedProblem` (sistema-de-diseno.md,
+  «Un problema siempre trae su arreglo»). UI tests `GameProblemsUITests` con `-demo-game-issue` y `-demo-game-tvproblem`.
+- Contrato: `tests/fixtures/contract/companion_game_files.json` (ya está; `ContractFixturesTests` lo lee).
+
+**Sigue (necesita el iPhone de Fer conectado y libre):** prueba 0 (App Group en iCube con firma automática; 1 GB por
+Funnel contra red de casa), fase 4 (IN5-A: Orbital baja todo a la carpeta compartida), fase 2 (esquemas `orbital-*`,
+buzón, «Volver a Orbital»), fase 5 y luego 6–9 en orden (7 espera las actualizaciones de MK8 y LM3; 8, OneDrive, solo con
+servidor falso y su permiso de escritura).
+- Ojo de la revisión: Delta del iPhone es nuestro fork (`mx.iracheta.orbital.portatiles`), pero `GameEngine` la trata como
+  ajena (`opensWith`, copia doble). Con IN5-A (carpeta compartida) se resuelve en la fase 4.
+
 ## Lo siguiente: NB4, la nube de juegos (decidido por Fernando el 30 nov)
 
 Los juegos pesan (GoW3 51 GB, MK8D 13 GB): en el iPhone solo lo que estás jugando; lo demás en la TV y, lo que marques, en
@@ -55,8 +84,7 @@ OneDrive. **El juego y la partida van separados**: quitar un juego nunca borra s
 - iPhone: `OrbitalRemote.LibraryGame.bytes/file`, `gameFiles(id:)`, `gameFileURL(...)` (pruebas en `GameEnginesTests`);
   la caja ya muestra el tamaño real. `downloadable` sigue en false hasta que la app de cada consola sepa bajar (punto 3):
   si se prende antes, «Bajar» no haría nada de verdad.
-- Pendiente de contrato: el ejemplo `companion_game_files` en `tests/fixtures/contract/` no se agregó porque otra sesión
-  tenía a medias `ContractFixturesTests.swift` (subtítulos); súmalo con `test_contract_fixtures.py` cuando esa entre.
+- Contrato: `companion_game_files` ya está en `tests/fixtures/contract/` (fase 1, 30 nov).
 - Siguen: puntos 2 (la ficha con Bajar / Pausa / Quitar), 3, 4 y 5.
 
 **Hecho (30 nov, noche): puntos 2 y 4, y el motor del 3.**

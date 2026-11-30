@@ -20,3 +20,19 @@ test("Vacío: dice qué va aquí y deja revisar", () => {
   assert.deepEqual(menu.options[0].command, { type: "phone-games", force: true });
   assert.ok(menu.options[0].hint);
 });
+
+test("Fase 3: cada problema con su nombre y qué hacer; lo que se prepara se puede volver a revisar", () => {
+  const menu = phoneGamesMenu({ games: [
+    { title: "Kirby", state: "huella", size: 10 },
+    { title: "God of War III", state: "demasiados", how: "Tiene más de 20 000 archivos" },
+    { title: "Mario Party Superstars", state: "mac", how: "Va dentro de su app: se instala desde la Mac" },
+  ] });
+  const labels = menu.options.map((o) => o.label);
+  assert.deepEqual(labels, ["Preparando", "Kirby", "Falta preparar", "God of War III", "Se instalan desde la Mac",
+    "Mario Party Superstars", "Revisar ahora"]);
+  assert.equal(menu.options[1].value, "Preparando");
+  assert.deepEqual(menu.options[1].command, { type: "phone-games", force: true });
+  assert.equal(menu.options[3].value, "Demasiados archivos");
+  assert.equal(menu.options[3].icon, "warning");
+  assert.equal(menu.options[5].value, "Desde la Mac");
+});

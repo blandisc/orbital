@@ -14,7 +14,13 @@ import Security
 public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
     /// Un juego pedido: qué archivos, cuál sigue y lo bajado del que va.
     public struct Pedido: Codable, Equatable, Sendable {
-        public struct Archivo: Codable, Equatable, Sendable { public var path: String, size: Int64 }
+        public struct Archivo: Codable, Equatable, Sendable {
+            public var path: String, size: Int64
+            /// El sha256 que calculó la TV (las TVs de antes no lo mandan): si el juego cambia, lo que tenga el mismo
+            /// sha256 no se vuelve a bajar.
+            public var sha256: String?
+            public init(path: String, size: Int64, sha256: String? = nil) { self.path = path; self.size = size; self.sha256 = sha256 }
+        }
         public var juego: String          // id del iPhone (PhoneGame.id): «emerald», «gow3»…
         public var tv: String             // id del juego en la TV
         public var version: String
@@ -26,7 +32,26 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         public var listos: Int64 { archivos.prefix(siguiente).reduce(0) { $0 + $1.size } }
     }
 
-    public enum Falla: Error, Equatable { case sinTV, sinEspacio(falta: Int64), sinArchivo, red(Int) }
+    /// Lo que puede salir mal, con nombre (fase 3): cada una tiene su mensaje y su botón en la ficha.
+    /// `preparando`: la TV calcula la huella del juego la primera vez (se vuelve a pedir en unos segundos).
+    /// `demasiados`: el juego trae más archivos de los que la TV manda; `instalaDesdeMac`: va dentro de su app.
+    public enum Falla: Error, Equatable {
+        case sinTV, sinRed, sinEspacio(falta: Int64), sinArchivo, red(Int), preparando(listo: Int64, total: Int64), demasiados, instalaDesdeMac
+
+        /// La nota que deja en el llavero, para que la ficha diga qué pasó y ofrezca su botón (nunca un toque mudo).
+        var nota: String {
+            switch self {
+            case .sinTV: "sin TV"
+            case .sinRed: "sin conexión"
+            case .sinEspacio: "sin espacio"
+            case .preparando: "preparando"
+            case .red(let status): "falló \(status)"
+            case .sinArchivo: "falló sin archivo"
+            case .demasiados: "falló demasiados"
+            case .instalaDesdeMac: "falló mac"
+            }
+        }
+    }
 
     /// Dónde queda cada juego: `<carpeta>/<juego>/<ruta de la TV>`. La app de la consola dice cuál (la que lee su motor).
     public let carpeta: URL
@@ -43,6 +68,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     var informa = true
     lazy var sesion: URLSession = {
         let config = identificador.isEmpty ? URLSessionConfiguration.default : URLSessionConfiguration.background(withIdentifier: identificador)
+        if identificador.isEmpty { config.protocolClasses = Self.protocolosDePrueba + (config.protocolClasses ?? []) }
         config.sessionSendsLaunchEvents = true
         config.isDiscretionary = false
         config.timeoutIntervalForRequest = 60
@@ -61,6 +87,8 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     }
 
     static let llave = "OrbitalJuegos.pedidos"
+    /// En las pruebas: una TV de mentira dentro del proceso (solo con la sesión normal, `identificador` vacío).
+    static var protocolosDePrueba: [AnyClass] = []
 
     public func pedido(_ juego: String) -> Pedido? { lock.withLock { pedidos[juego] } }
 
@@ -72,8 +100,19 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         guard let url = parts.url else { throw Falla.sinTV }
         var req = URLRequest(url: url, timeoutInterval: 30)
         req.setValue("Bearer \(link.key)", forHTTPHeaderField: "Authorization")
-        let (data, response) = try await session.data(for: req)
+        let data: Data, response: URLResponse
+        do { (data, response) = try await session.data(for: req) } catch {
+            // El iPhone sin red no es la TV apagada: cada uno con su mensaje.
+            let sinRed: [URLError.Code] = [.notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff, .networkConnectionLost]
+            if let error = error as? URLError, sinRed.contains(error.code) { throw Falla.sinRed }
+            throw Falla.sinTV
+        }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        struct Problema: Decodable { let code: String?; let done: Int64?; let total: Int64? }
+        let problema = try? JSONDecoder().decode(Problema.self, from: data)
+        if status == 202 { throw Falla.preparando(listo: problema?.done ?? 0, total: problema?.total ?? 0) }
+        if status == 409, problema?.code == "demasiados" { throw Falla.demasiados }
+        if status == 404, problema?.code == "mac" { throw Falla.instalaDesdeMac }
         if status == 404 { throw Falla.sinArchivo }
         guard status == 200 else { throw Falla.red(status) }
         struct Lista: Decodable { let version: String; let files: [Pedido.Archivo] }
@@ -93,21 +132,73 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         return values?.volumeAvailableCapacityForImportantUsage ?? Int64.max
     }
 
-    /// «Bajar»: pide la lista a la TV, revisa el espacio y empieza. Si ya iba, sigue donde iba (si el juego no cambió).
-    public func bajar(juego: String, tv: String, link: TVLink? = TVLink.load(), session: URLSession = .shared) async throws {
-        guard let link else { throw Falla.sinTV }
-        let (version, archivos) = try await Self.lista(tv, link: link, session: session)
+    /// «Bajar»: pide la lista a la TV, revisa el espacio y empieza. Si ya iba, sigue donde iba (si el juego no cambió). Si el
+    /// juego cambió en la TV, se queda con los archivos que ya tenía y siguen iguales (mismo sha256) y baja solo el resto.
+    /// `copias`: cuántas veces cabe el juego (2 con «Abrir con…», que lo copia a la otra app).
+    public func bajar(juego: String, tv: String, link: TVLink? = TVLink.load(), session: URLSession = .shared, copias: Int64 = 1) async throws {
+        guard let link else { avisar(juego, nota: "sin TV", forzar: true); throw Falla.sinTV }
+        let version: String, archivos: [Pedido.Archivo]
+        do {
+            (version, archivos) = try await Self.lista(tv, link: link, session: session)
+        } catch Falla.preparando(let listo, let total) {
+            avisarPreparando(juego, listo: listo, total: total)
+            throw Falla.preparando(listo: listo, total: total)
+        } catch let falla as Falla {
+            avisar(juego, nota: falla.nota, forzar: true)
+            throw falla
+        } catch {
+            avisar(juego, nota: "falló lista", forzar: true)
+            throw error
+        }
         var pedido = Pedido(juego: juego, tv: tv, version: version, archivos: archivos)
         if let antes = self.pedido(juego), antes.version == version, antes.tv == tv {
             pedido = antes; pedido.pausado = false
         } else {
-            try? FileManager.default.removeItem(at: carpeta.appendingPathComponent(juego))   // el juego cambió en la TV
+            pedido = reusar(pedido, antes: self.pedido(juego))
         }
-        let falta = pedido.total - pedido.listos
+        let falta = (pedido.total - pedido.listos) + pedido.total * max(0, copias - 1)
         let libre = Self.libre(en: carpeta.deletingLastPathComponent())
-        if falta > libre { throw Falla.sinEspacio(falta: falta - libre) }
+        if falta > libre {
+            avisar(juego, nota: "sin espacio", forzar: true)
+            throw Falla.sinEspacio(falta: falta - libre)
+        }
         guardar(pedido)
         await arrancar(juego, link: link)
+    }
+
+    /// El juego cambió en la TV: los archivos que ya estaban completos y tienen el mismo sha256 se quedan (van primero en la
+    /// lista y cuentan como bajados); lo demás de la carpeta se borra.
+    func reusar(_ nuevo: Pedido, antes: Pedido?) -> Pedido {
+        let raiz = carpeta.appendingPathComponent(nuevo.juego)
+        let completos = antes.map { Array($0.archivos.prefix($0.siguiente)) } ?? []
+        let iguales = nuevo.archivos.filter { archivo in
+            guard let sha = archivo.sha256 else { return false }
+            return completos.contains { $0.path == archivo.path && $0.size == archivo.size && $0.sha256 == sha }
+                && FileManager.default.fileExists(atPath: raiz.appendingPathComponent(archivo.path).path)
+        }
+        let quedan = Set(iguales.map(\.path))
+        // Rutas relativas del enumerador: sin recortar letras de una ruta absoluta (/var contra /private/var).
+        if let todos = FileManager.default.enumerator(atPath: raiz.path) {
+            for case let relativa as String in todos where todos.fileAttributes?[.type] as? FileAttributeType == .typeRegular {
+                if !quedan.contains(relativa) { try? FileManager.default.removeItem(at: raiz.appendingPathComponent(relativa)) }
+            }
+        }
+        var pedido = nuevo
+        pedido.archivos = iguales + nuevo.archivos.filter { !quedan.contains($0.path) }
+        pedido.siguiente = iguales.count
+        return pedido
+    }
+
+    /// La TV calcula la huella la primera vez (un juego de 51 GB tarda unos minutos): Orbital lo dice y vuelve a pedirlo.
+    func avisarPreparando(_ juego: String, listo: Int64, total: Int64) {
+        let estado = BajadaEstado(version: "", bajado: listo, total: total, nota: "preparando", fecha: Date().timeIntervalSince1970)
+        if informa { estado.save(juego) }
+        cambio?(estado, juego)
+    }
+
+    /// La TV no terminó de preparar a tiempo (o Orbital dejó de esperar): queda como problema con «Reintentar».
+    public func dejarDeEsperar(_ juego: String) {
+        avisar(juego, nota: "falló preparando", forzar: true)
     }
 
     public func pausar(_ juego: String) async {
@@ -198,8 +289,22 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
 
     public func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         guard let juego = downloadTask.taskDescription, var pedido = pedido(juego), pedido.siguiente < pedido.archivos.count,
-              let status = (downloadTask.response as? HTTPURLResponse)?.statusCode, status == 200 || status == 206 else { return }
+              let http = downloadTask.response as? HTTPURLResponse, http.statusCode == 200 || http.statusCode == 206 else { return }
         let archivo = pedido.archivos[pedido.siguiente]
+        // Fase 1: el juego no cambió en la TV a media bajada y el archivo llegó entero. Si no, no se guarda a medias.
+        if let version = http.value(forHTTPHeaderField: "X-Game-Version"), version != pedido.version {
+            lock.withLock { pedidos[juego]?.pausado = true; pedidos[juego]?.reanudar = nil }
+            persistir()
+            avisar(juego, nota: "cambió", forzar: true)
+            return
+        }
+        let llegado = (try? location.resourceValues(forKeys: [.fileSizeKey]))?.fileSize.map(Int64.init) ?? -1
+        if llegado != archivo.size {
+            lock.withLock { pedidos[juego]?.pausado = true; pedidos[juego]?.reanudar = nil }
+            persistir()
+            avisar(juego, nota: "incompleto", forzar: true)
+            return
+        }
         let destino = carpeta.appendingPathComponent(juego).appendingPathComponent(archivo.path)
         do {
             try FileManager.default.createDirectory(at: destino.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -224,7 +329,15 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             return
         }
         let status = (task.response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 503 {
+            // La TV ya no tiene la huella de ese archivo: cambió en la TV. «Bajar la versión nueva» pide la lista otra vez.
+            lock.withLock { pedidos[juego]?.pausado = true; pedidos[juego]?.reanudar = nil }
+            persistir()
+            avisar(juego, nota: "cambió", forzar: true)
+            return
+        }
         guard status == 200 || status == 206 else { avisar(juego, nota: "falló \(status)", forzar: true); return }
+        guard let ahora = self.pedido(juego), !ahora.pausado else { return }   // «cambió» o «incompleto»: lo dice la ficha
         Task { await arrancar(juego) }
     }
 

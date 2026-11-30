@@ -342,3 +342,36 @@ def test_art_shapes(apps):
 
     record("art", "/api/art/steam:367520", {"kind": "cover"})
     record("art_missing", "/api/art/steam:367520", {"kind": "logo"})
+
+
+def test_game_files_shapes(tmp_path, monkeypatch):
+    """NB4 / fase 1: la lista de archivos de un juego que baja el iPhone, con el sha256 de cada uno y la huella del juego.
+    Con su propia TV de prueba (la biblioteca común no trae juegos de GBA)."""
+    from orbital.catalog import Catalog
+    from orbital.config import parse_config
+    from tests.conftest import FakeLauncher
+
+    monkeypatch.setenv("ORBITAL_CONFIG", str(tmp_path / "config.yaml"))  # la libreta de huellas, aquí y no en la tuya
+    roms = tmp_path / "gba"
+    roms.mkdir()
+    (roms / "Pokemon - Esmeralda (USA).gba").write_bytes(b"esmeralda" * 100)
+    cfg = parse_config({"server": {"token": "secreto"}, "esde": {"enabled": False}, "detect": {"enabled": False},
+                        "steam": {"path": str(tmp_path / "nada")},
+                        "emulators": [{"id": "gba", "name": "Game Boy Advance", "executable": "mgba", "system": "gba",
+                                       "args": ["-f", "{rom}"], "rom_dirs": [str(roms)], "extensions": ["gba"]}]})
+    library = Catalog(cfg, FakeLauncher())
+    library.refresh()
+    monkeypatch.setattr(companion.alexa_setup, "tailscale_url", lambda: "https://legion.ts.net")
+    main = create_app(cfg, library)
+    local = TestClient(main, base_url="http://127.0.0.1:8710", client=("127.0.0.1", 1))
+    public = TestClient(create_public_app(cfg, main), base_url="https://legion.ts.net", client=("127.0.0.1", 2))
+    with local:
+        key = {"Authorization": f"Bearer {pair(local, public, main)['key']}"}
+        game_id = next(i.id for i in library.items() if i.category == "emulators")
+        response = public.get("/api/companion/games/files", headers=key, params={"id": game_id})
+        body = json.loads(json.dumps(response.json()).replace(game_id, "emu:gba:<id>"))
+        for f in body["files"]:
+            f["mtime"] = 1_700_000_000  # la fecha del archivo cambia en cada corrida; la huella no la usa
+        record = {"request": {"method": "GET", "path": "/api/companion/games/files", "query": {"id": "emu:gba:<id>"}},
+                  "status": response.status_code, "response": normalize(body, str(tmp_path))}
+        check("companion_game_files", record, str(tmp_path))

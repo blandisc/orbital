@@ -18,6 +18,8 @@ struct GameDetailView: View {
     /// Te fuiste a jugar a la app de la consola a esta hora (UX1-B): al volver, Orbital dice cómo quedó tu avance.
     @State private var playedSince: Date?
     @State private var news: GameSaveNews?
+    /// «Ver qué quitar» (no cabe): la lista de lo que tienes en el iPhone, y de regreso a esta ficha.
+    @State private var showOnPhone = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -67,7 +69,10 @@ struct GameDetailView: View {
                 }
                 .environment(env).duoBars()
             }
-            .appSheet(item: $problem) { GameProblemPrompt(problem: $0, game: game, free: catalog.freeGigabytes) { problem = nil } }
+            .appSheet(item: $problem) { found in
+                GameProblemPrompt(problem: found, game: game, free: catalog.freeGigabytes, act: { solve(found, game) }) { problem = nil }
+            }
+            .navigationDestination(isPresented: $showOnPhone) { GamesPhoneView() }
             .appSheet(isPresented: $crashed) { GameCrashPrompt(game: game) { again in crashed = false; if again { launching = true } } }
             .appSheet(isPresented: $firstTime) { GameFirstTimeGuide { firstTime = false; firstTimeDone = true; launching = true } }
             .overlay(alignment: .bottom) {
@@ -83,6 +88,10 @@ struct GameDetailView: View {
                 if let raw = Demo.value(after: "-demo-game-toast") { finished(.saved(GameItem.Save(rawValue: raw) ?? .synced)) }
                 if let raw = Demo.value(after: "-demo-game-sheet") { problem = GameProblem(rawValue: raw) }
                 if Demo.has("-demo-game-downloading") { catalog.downloadSample(game.id) }
+                // Fase 3 en el simulador: `-demo-game-issue «sin red»|cambió|…` (lo que dejaría quien baja) y
+                // `-demo-game-tvproblem mac|demasiados|preparar` (lo que diría la TV).
+                if let nota = Demo.value(after: "-demo-game-issue") { catalog.demoDownload(game.id, nota: nota) }
+                if let why = Demo.value(after: "-demo-game-tvproblem") { catalog.demoTVProblem(game.id, why) }
                 if Demo.has("-demo-game-launch") { launching = true }   // con -demo-game-hold o -demo-game-play
             }
         } else {
@@ -164,7 +173,11 @@ struct GameDetailView: View {
         HStack(spacing: DS.Space.s2) {
             switch game.place {
             case .phone:
-                if game.playable {
+                if catalog.live, let file = GameDownloads.file(of: game), let engine = game.phoneGame?.engine {
+                    // IN2-A: con Delta o XeniOS el juego se pasa con «Abrir con…» (un paso más, pero funciona hoy).
+                    ShareLink(item: file) { Label("Abrir con \(engine.name)", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity) }   // no-es-título: el nombre de una app
+                        .dsPrimaryButton().dsControlSize(.large)
+                } else if game.playable {
                     Button(action: play) { Label("Jugar", systemImage: "play.fill").frame(maxWidth: .infinity) }
                         .dsPrimaryButton().dsControlSize(.large)
                 } else {
@@ -172,10 +185,21 @@ struct GameDetailView: View {
                         .dsGlassButton().dsControlSize(.large)
                 }
             case .tv where !game.downloadable:
-                // Sin app de consola en este iPhone: se juega en la TV (IJ1-A); lo que sí sirve aquí es saberlo.
-                GameStatusLine(symbol: "tv", text: Text("Por ahora se juega en la TV")).frame(maxWidth: .infinity, alignment: .leading)
+                // Sin app de consola en este iPhone o sin archivo que bajar: se juega en la TV (IJ1-A) y se dice por qué.
+                VStack(alignment: .leading, spacing: DS.Space.s1) {
+                    GameStatusLine(symbol: game.whyOnTV.symbol, text: game.whyOnTV.title)
+                    if let detail = game.whyOnTV.detail { detail.recipe(.footnote, color: DS.textMuted) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             case .tv:
-                if game.playable {
+                if let issue = game.downloadIssue {
+                    // Fase 3: la bajada se detuvo por algo con nombre; el botón la retoma donde iba.
+                    VStack(alignment: .leading, spacing: DS.Space.s2) {
+                        GameIssueNote(issue: issue)
+                        Button { retry(issue, game) } label: { Label(issue.action, systemImage: issue == .noSpace ? "trash" : "arrow.clockwise").frame(maxWidth: .infinity) }
+                            .dsPrimaryButton().dsControlSize(.large)
+                    }
+                } else if game.playable {
                     Button { download(game) } label: { Label("Bajar de la TV", systemImage: "arrow.down").frame(maxWidth: .infinity) }
                         .dsPrimaryButton().dsControlSize(.large)
                 } else {
@@ -186,7 +210,11 @@ struct GameDetailView: View {
             case .downloading(let done):
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
                     ProgressView(value: done).tint(game.downloadStopped ? DS.textMuted : DS.text)
-                    if game.downloadStopped {
+                    if game.downloadNote == "preparando" {
+                        Text("La TV está preparando el juego; empieza solo en un momento").recipe(.data, color: DS.textMuted)
+                    } else if game.downloadNote == "sin red" {
+                        Text("\(GameItem.sizeText(game.gigabytes * done)) de \(game.sizeText) · sin red, sigue al volver").recipe(.data, color: DS.textMuted)
+                    } else if game.downloadStopped {
                         Text("\(GameItem.sizeText(game.gigabytes * done)) de \(game.sizeText) · en pausa").recipe(.data, color: DS.textMuted)
                     } else if catalog.live {
                         Text("\(GameItem.sizeText(game.gigabytes * done)) de \(game.sizeText)").recipe(.data, color: DS.textMuted)
@@ -208,7 +236,7 @@ struct GameDetailView: View {
                 .task(id: game.downloadStopped) {   // cómo va lo lee del llavero que escribe quien baja
                     while !Task.isCancelled, catalog.live {
                         catalog.applyDownloads()
-                        try? await Task.sleep(for: .seconds(1))
+                        try? await Task.sleep(for: DS.Games.downloadPoll)
                     }
                 }
             }
@@ -217,8 +245,8 @@ struct GameDetailView: View {
                     catalog.toggleFavorite(game.id)
                 }
                 DSMoreMenu {
-                    if game.place == .phone, let file = GameDownloads.file(of: game), let engine = game.phoneGame?.engine {
-                        ShareLink(item: file) { Label("Abrir con \(engine.name)", systemImage: "square.and.arrow.up") }   // no-es-título: el nombre de una app
+                    if game.place == .phone, GameDownloads.file(of: game) != nil, game.playable {
+                        Button("Jugar", systemImage: "play.fill", action: play)   // ya lo pasaste a su app: ábrelo directo
                     }
                     if game.place == .phone, !catalog.live || game.tvFile {
                         Button("Quitar del iPhone", systemImage: "trash", role: .destructive) { catalog.perform(.quitar, game.id) }
@@ -235,7 +263,7 @@ struct GameDetailView: View {
         VStack(spacing: 0) {
             GameFact(label: "Dónde", value: game.place == .phone ? Text("En tu iPhone") : Text("En la TV"))
             if game.place == .tv, game.downloadable {
-                GameFact(label: "Necesita", value: Text("\(Int(game.gigabytes.rounded(.up))) GB · tienes \(Int(catalog.freeGigabytes)) libres"))
+                GameFact(label: "Necesita", value: Text("\(Int(game.neededGigabytes.rounded(.up))) GB · tienes \(Int(catalog.freeGigabytes)) libres"))
             }
             if game.minutesPlayed > 0 {
                 GameFact(label: "Jugado", value: game.place == .phone ? game.playedText : Text("\(game.playedText) en la TV"))
@@ -252,12 +280,45 @@ struct GameDetailView: View {
     }
 
     private func download(_ game: GameItem) {
-        if game.gigabytes > Double(catalog.freeGigabytes) { problem = .noSpace; return }
+        if game.neededGigabytes > Double(catalog.freeGigabytes) { problem = .noSpace; return }
         catalog.perform(.bajar, game.id)
+    }
+
+    /// El botón de cada problema hace lo que dice (fase 3) y te deja en esta ficha.
+    private func solve(_ found: GameProblem, _ game: GameItem) {
+        problem = nil
+        switch found {
+        case .tvDown: Task { if catalog.live { await catalog.load(from: env.services.orbital) }; download(game) }
+        case .noSpace: showOnPhone = true
+        case .offline, .tvPlaying: play()
+        }
+    }
+
+    private func retry(_ issue: EngineLink.DownloadState.Issue, _ game: GameItem) {
+        switch issue {
+        case .noSpace: if game.neededGigabytes > Double(catalog.freeGigabytes) { problem = .noSpace } else { catalog.perform(.bajar, game.id) }
+        case .tvDown: Task { if catalog.live { await catalog.load(from: env.services.orbital) }; catalog.perform(.bajar, game.id) }
+        case .noNetwork, .changed, .incomplete, .failed: catalog.perform(.bajar, game.id)
+        }
     }
 }
 
 extension GameItem {
+    /// Por qué se juega en la TV (fase 3): sin app para su consola, va dentro de su app y se instala desde la Mac, tiene
+    /// demasiados archivos o falta prepararlo en la TV.
+    var whyOnTV: (symbol: String, title: Text, detail: Text?) {
+        if phoneGame?.engine.fromMac == true || tvProblem == "mac" {
+            return ("laptopcomputer", Text("Se instala desde la Mac"), Text("Va dentro de su propia app; no se baja de la TV."))
+        }
+        switch tvProblem {
+        case "demasiados": return ("exclamationmark.triangle", Text("Tiene demasiados archivos para bajarlo"),
+                                   Text("En la TV, «Juegos en tu iPhone» dice cómo juntarlos."))
+        case "preparar": return ("wrench.and.screwdriver", Text("Falta prepararlo en la TV"),
+                                 Text("En la TV, «Juegos en tu iPhone» dice cómo."))
+        default: return ("tv", Text("Por ahora se juega en la TV"), nil)
+        }
+    }
+
     /// «Switch · 2019 · 7.1 GB»: lo que se sabe (de la TV llegan sin año ni tamaño).
     var subtitle: Text {
         var parts = [Text(console.name)]
@@ -326,3 +387,46 @@ struct GameSaveLine: View {
     private var ring: Color { save == .failed ? DS.warning : DS.textMuted }
 }
 
+
+/// Qué detuvo la bajada (fase 3), en dos líneas: qué pasó y qué hace el botón.
+private struct GameIssueNote: View {
+    let issue: EngineLink.DownloadState.Issue
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s1) {
+            Label { title.recipe(.labelLarge) } icon: { Image(systemName: "exclamationmark.circle").foregroundStyle(DS.warning) }
+            detail.recipe(.secondary, color: DS.textMuted)
+        }
+    }
+
+    private var title: Text {
+        switch issue {
+        case .noNetwork: Text("Se cortó la red")
+        case .tvDown: Text("La TV no responde")
+        case .changed: Text("El juego cambió en la TV")
+        case .incomplete: Text("Un archivo llegó incompleto")
+        case .noSpace: Text("Se llenó el iPhone")
+        case .failed: Text("No se pudo bajar")
+        }
+    }
+    private var detail: Text {
+        switch issue {
+        case .noNetwork: Text("Lo que ya bajó se queda. Sigue donde iba.")
+        case .tvDown: Text("Prende Orbital en la TV. Lo que ya bajó se queda.")
+        case .changed: Text("Se baja de nuevo solo lo que cambió.")
+        case .incomplete: Text("Se vuelve a bajar ese archivo; lo demás se queda.")
+        case .noSpace: Text("Quita juegos que ya no juegas y sigue donde iba. Tus partidas se quedan en la TV.")
+        case .failed: Text("Lo que ya bajó se queda. Vuelve a intentarlo.")
+        }
+    }
+}
+
+extension EngineLink.DownloadState.Issue {
+    var action: LocalizedStringKey {
+        switch self {
+        case .noNetwork, .tvDown, .incomplete, .failed: "Reintentar"
+        case .changed: "Bajar la versión nueva"
+        case .noSpace: "Ver qué quitar"
+        }
+    }
+}

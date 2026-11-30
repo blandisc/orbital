@@ -1,18 +1,54 @@
-"""Los juegos que el iPhone puede bajar de la TV (NB4 paso 1, 30 nov 2026).
+"""Los juegos que el iPhone puede bajar de la TV (NB4, plan de juegos integrados fase 1, 30 nov 2026).
 
-Solo los que ya tienen app en el iPhone (`PhoneGame.known` en `ios/OrbitalCore/.../GameEngines.swift`; esta tabla es su
-espejo y `tests/test_phone_games.py` cuida que digan lo mismo). Un juego es uno o varios archivos: el iPhone baja cada uno
-por partes (HTTP Range) y sabe si cambió por la huella de la lista (nombre, tamaño y fecha de cada archivo; el sha256 de
-51 GB tardaría minutos). Nunca se manda la ruta de la TV: solo la ruta relativa dentro del juego.
+**Por consola, no por juego** (IN3-A): todo lo de Game Boy Advance va a Delta, todo lo de GameCube a iCube, lo de Xbox a
+DukeX, lo de Xbox 360 a XeniOS y lo de Switch a MeloNX. Así cada juego que copias a la TV aparece solo en el iPhone, con
+su tamaño, y se baja solo el que tocas. Unos pocos juegos tienen además su propia app o sus reglas (`PHONE_GAMES`: God of
+War III con Olympus, Mario Party Superstars con su app convertida). Las dos tablas son el espejo de `GameEngine.consoles` y
+`PhoneGame.known` en `ios/OrbitalCore/.../GameEngines.swift`; `tests/test_phone_games.py` falla si no dicen lo mismo.
+
+Un juego es uno o varios archivos: el iPhone baja cada uno por partes (HTTP Range) y sabe si cambió por la **huella**: el
+sha256 de cada archivo, calculado una vez y guardado (`Fingerprints`). Copiar el juego a otro disco o que un antivirus lo
+toque cambia la fecha, no la huella: el iPhone no vuelve a bajar 51 GB por eso. Nunca se manda la ruta de la TV: solo la
+ruta relativa dentro del juego.
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
+import logging
+import re
+import struct
+import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
 from .library.models import LibraryItem
+
+log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Console:
+    """Una consola con app en el iPhone: qué app la abre y qué archivos de la TV lee esa app tal cual."""
+
+    engine: str
+    extensions: frozenset[str]
+
+
+# sistema de la TV (`config.yaml › emulators › system`, como ES-DE) → la app del iPhone. Espejo de `GameEngine.consoles`.
+CONSOLES: dict[str, Console] = {
+    "gba": Console("delta", frozenset({".gba"})),
+    "gb": Console("delta", frozenset({".gb"})),
+    "gbc": Console("delta", frozenset({".gbc"})),
+    "nds": Console("delta", frozenset({".nds"})),
+    "gc": Console("icube", frozenset({".iso", ".gcm", ".rvz", ".ciso", ".gcz"})),
+    "wii": Console("icube", frozenset({".iso", ".rvz", ".wbfs", ".ciso", ".gcz"})),
+    "xbox": Console("dukex", frozenset({".iso", ".xiso"})),
+    "xbox360": Console("xenios", frozenset({".iso", ".xex", ""})),  # "" = un paquete GOD (archivo sin extensión + .data)
+    "switch": Console("melonx", frozenset({".nsp", ".xci"})),
+}
 
 # id del iPhone → cómo se llama en la TV (pedazos, sin mayúsculas ni acentos). Igual que `PhoneGame.known`.
 PHONE_GAMES: dict[str, tuple[str, ...]] = {
@@ -26,13 +62,22 @@ PHONE_GAMES: dict[str, tuple[str, ...]] = {
     "emerald": ("esmeralda", "emerald"),
 }
 
-# Los que la app del iPhone lee tal como los tiene la TV (GBA, GameCube, Xbox, Xbox 360). Los demás necesitan su «versión
-# para iPhone» ya preparada (God of War III con la herramienta de Olympus, Mario Party Superstars convertido para nxnative):
-# se deja una vez en `<carpeta de config>/juegos-iphone/<id>/` y la TV manda esa. Si está, se manda esa en todos los casos.
-RAW_OK = frozenset({"emerald", "pikmin", "bf2", "bo2"})
+# La app de cada juego conocido (espejo del `engine:` de `PhoneGame.known`).
+GAME_ENGINES: dict[str, str] = {"bf2": "dukex", "pikmin": "icube", "gow3": "olympus", "mps": "mps", "mk8": "melonx",
+                                "lm3": "melonx", "bo2": "xenios", "emerald": "delta"}
+
+# Los que necesitan su «versión para iPhone» ya preparada en `<carpeta de config>/juegos-iphone/<id>/` (God of War III
+# con la herramienta de Olympus). Si está, se manda esa. Si no, la TV dice cómo prepararlo.
+NEEDS_PREP = {"gow3": "Se prepara con Olympus"}
+# Los que van dentro de su propia app y se instalan desde la Mac (Mario Party convertido para nxnative): nunca «Bajar».
+FROM_MAC = {"mps": "Va dentro de su app: se instala desde la Mac"}
 PREPARED_DIR = "juegos-iphone"
 
-MAX_FILES = 20_000  # una carpeta de Xbox 360 trae cientos; más que esto no es un juego
+MAX_FILES = 20_000  # God of War III trae ~7 800; más que esto no es un juego
+
+
+class TooManyFiles(Exception):
+    """El juego trae más archivos de los que el iPhone baja uno por uno: se dice, no se manda a medias."""
 
 
 def _plain(text: str) -> str:
@@ -43,9 +88,40 @@ def _plain(text: str) -> str:
 
 
 def phone_id(title: str) -> str | None:
-    """El juego del iPhone que corresponde a este nombre de la TV («Pikmin (USA)» → pikmin)."""
+    """El juego conocido del iPhone que corresponde a este nombre de la TV («Pikmin (USA)» → pikmin)."""
     plain = _plain(title)
     return next((gid for gid, names in PHONE_GAMES.items() if any(n in plain for n in names)), None)
+
+
+_SOURCE_SYSTEM = {"gamecube": "gc", "switch-eden": "switch", "switch-citron": "switch", "switch-sudachi": "switch"}
+
+
+def system(item: LibraryItem) -> str:
+    """El sistema del juego (gba, gc, switch…): el de su emulador; si no lo dice, el id del emulador («esde-gc» → gc)."""
+    raw = (item.system or item.source or "").lower()
+    raw = raw.removeprefix("esde-")
+    return _SOURCE_SYSTEM.get(raw, raw)
+
+
+@dataclass(frozen=True)
+class Match:
+    """Cómo se juega un juego de la TV en el iPhone. `phone`: el id conocido (con partida propia) o None."""
+
+    phone: str | None
+    engine: str
+    console: str
+
+
+def match(item: LibraryItem) -> Match | None:
+    """El juego conocido manda (su app y su partida); si no, la regla de su consola. None: no se juega en el iPhone."""
+    if item.category != "emulators":
+        return None
+    sys = system(item)
+    known = phone_id(item.title)
+    if known is not None:
+        return Match(known, GAME_ENGINES[known], sys)
+    console = CONSOLES.get(sys)
+    return Match(None, console.engine, sys) if console else None
 
 
 @dataclass(frozen=True)
@@ -76,23 +152,38 @@ def _rom(item: LibraryItem) -> Path | None:
 def _walk(folder: Path, prefix: str) -> list[tuple[str, Path]]:
     out: list[tuple[str, Path]] = []
     for path in sorted(folder.rglob("*")):
-        if len(out) > MAX_FILES:
-            break
         if path.is_file():
             out.append((f"{prefix}{path.relative_to(folder).as_posix()}", path))
+            if len(out) > MAX_FILES:
+                raise TooManyFiles(f"Tiene más de {MAX_FILES:,} archivos".replace(",", " "))
     return out
+
+
+def _raw_ok(m: Match, rom: Path) -> bool:
+    """La app del iPhone lee este archivo de la TV tal cual (por su consola y su extensión)."""
+    if m.phone in NEEDS_PREP or m.phone in FROM_MAC:
+        return False
+    extensions = set().union(*(c.extensions for c in CONSOLES.values() if c.engine == m.engine))
+    if not extensions:
+        return False
+    if rom.is_dir():
+        return m.engine in {"xenios", "icube"}  # una carpeta de Xbox 360 o un juego extraído de GameCube
+    return rom.suffix.lower() in extensions
 
 
 def game_files(item: LibraryItem, prepared: Path | None = None) -> list[GameFile]:
     """Lo que hay que bajar. Primero la versión para iPhone ya preparada (`prepared/<id>/`, entera); si no hay y la app
-    del iPhone lee el archivo de la TV tal cual (`RAW_OK`): un archivo suelto (ISO, GBA), una carpeta entera o un paquete
-    de Xbox 360 (el archivo más su carpeta «.data» de al lado). Si no, nada: no se manda algo que el iPhone no puede abrir."""
-    phone = phone_id(item.title)
-    ready = prepared / phone if prepared and phone else None
+    del iPhone lee el archivo de la TV tal cual: un archivo suelto (ISO, GBA), una carpeta entera o un paquete de Xbox 360
+    (el archivo más su carpeta «.data» de al lado). Si no, nada: no se manda algo que el iPhone no puede abrir.
+    `TooManyFiles` si el juego trae más de `MAX_FILES`."""
+    m = match(item)
+    if m is None or m.phone in FROM_MAC:
+        return []
+    ready = prepared / m.phone if prepared and m.phone else None
     if ready is not None and ready.is_dir():
         return _stat(_walk(ready, ""))
-    rom = _rom(item) if phone in RAW_OK else None
-    if rom is None:
+    rom = _rom(item)
+    if rom is None or not _raw_ok(m, rom):
         return []
     found: list[tuple[str, Path]]
     if rom.is_dir():
@@ -107,21 +198,13 @@ def game_files(item: LibraryItem, prepared: Path | None = None) -> list[GameFile
 
 def _stat(found: list[tuple[str, Path]]) -> list[GameFile]:
     files: list[GameFile] = []
-    for rel, path in found[:MAX_FILES]:
+    for rel, path in found:
         try:
             st = path.stat()
         except OSError:
             continue
-        files.append(GameFile(rel, st.st_size, int(st.st_mtime), path))
+        files.append(GameFile(rel, st.st_size, st.st_mtime_ns, path))
     return files
-
-
-def version(files: list[GameFile]) -> str:
-    """La huella del juego: cambia si se agrega, quita, crece o se reescribe un archivo."""
-    digest = hashlib.sha256()
-    for f in files:
-        digest.update(f"{f.path}\0{f.size}\0{f.mtime}\n".encode())
-    return digest.hexdigest()[:32]
 
 
 def find(files: list[GameFile], path: str) -> GameFile | None:
@@ -129,26 +212,300 @@ def find(files: list[GameFile], path: str) -> GameFile | None:
     return next((f for f in files if f.path == path), None)
 
 
-# Qué app del iPhone abre cada juego y si hace falta prepararlo (Ajustes › Jugar › Juegos en tu iPhone).
-NEEDS_PREP = {"gow3": "Se prepara con Olympus", "mps": "Se convierte para nxnative", "mk8": "Se prepara para MeloNX",
-              "lm3": "Se prepara para MeloNX"}
+# --- La huella: sha256 por archivo, una vez ----------------------------------------------------------------------------
+
+_CHUNK = 4 * 1024 * 1024
+INLINE_BYTES = 256 * 1024 * 1024  # menos que esto se calcula en el momento (por petición, sumando juegos); más, en segundo plano
+SAVE_EVERY = 10.0  # segundos entre guardados de la libreta mientras el hilo de fondo calcula
 
 
-def summary(items: list[LibraryItem], prepared: Path | None) -> list[dict]:
-    """Un renglón por juego del iPhone que hay en la TV: si está listo para bajar, cuánto pesa y su huella. Los que la
-    TV no tiene no salen. Lo que falta preparar dice cómo (no se esconde)."""
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        while chunk := fh.read(_CHUNK):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+class Fingerprints:
+    """El sha256 de cada archivo de juego, guardado en un JSON junto a config.yaml (`huellas-juegos.json`).
+
+    Se reusa mientras el archivo tenga el mismo tamaño y fecha. Si la fecha cambió (una copia, un antivirus) se vuelve a
+    calcular, pero la huella del juego solo cambia si cambió el contenido. Los juegos grandes se calculan en un hilo
+    aparte: mientras, la TV contesta «preparando» con cuánto lleva."""
+
+    def __init__(self, path: Path | None = None):
+        self.path = path
+        self.lock = threading.Lock()
+        self.save_lock = threading.Lock()  # la petición y el hilo de fondo no escriben el archivo a la vez
+        self.saved_at = 0.0
+        self.known: dict[str, dict] = {}
+        self.failed: dict[str, tuple[int, int]] = {}  # lo que no se pudo leer (tamaño, fecha): no se reintenta igual
+        self.pending: dict[str, GameFile] = {}
+        self.done_bytes = 0
+        self.worker: threading.Thread | None = None
+        if path is not None:
+            try:
+                self.known = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                self.known = {}
+
+    @staticmethod
+    def _key(f: GameFile) -> str:
+        return str(f.source)
+
+    def sha(self, f: GameFile) -> str | None:
+        with self.lock:
+            hit = self.known.get(self._key(f))
+        if hit and hit.get("size") == f.size and hit.get("mtime") == f.mtime:
+            return hit.get("sha256")
+        return None
+
+    def _store(self, f: GameFile, sha: str) -> None:
+        with self.lock:
+            self.known[self._key(f)] = {"size": f.size, "mtime": f.mtime, "sha256": sha}
+
+    def save(self) -> None:
+        if self.path is None:
+            return
+        with self.save_lock:
+            with self.lock:
+                snapshot = dict(self.known)
+            text = json.dumps(snapshot, ensure_ascii=False)
+            try:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                tmp = self.path.with_suffix(".tmp")
+                tmp.write_text(text, encoding="utf-8")
+                tmp.replace(self.path)
+                self.saved_at = time.monotonic()
+            except OSError as exc:
+                log.warning("No se pudo guardar la huella de los juegos: %s", exc)
+
+    def _failed(self, f: GameFile) -> bool:
+        with self.lock:
+            return self.failed.get(self._key(f)) == (f.size, f.mtime)
+
+    def _fail(self, f: GameFile, exc: OSError) -> None:
+        log.warning("Huella de %s: %s", f.path, exc)
+        with self.lock:
+            self.failed[self._key(f)] = (f.size, f.mtime)
+
+    def unreadable(self, files: list[GameFile]) -> bool:
+        """Algún archivo no se pudo leer (disco desconectado, sin permiso): se dice, no se queda «preparando»."""
+        return any(self._failed(f) for f in files)
+
+    def retry_failed(self) -> None:
+        with self.lock:
+            self.failed.clear()
+
+    def missing_bytes(self, files: list[GameFile]) -> int:
+        return sum(f.size for f in files if self.sha(f) is None and not self._failed(f))
+
+    def ensure(self, files: list[GameFile], inline_limit: int = INLINE_BYTES) -> tuple[int, int]:
+        """Que cada archivo tenga su sha256. Lo chico (hasta `inline_limit`), ya; lo grande, en segundo plano. Devuelve
+        (bytes listos, total)."""
+        missing = [f for f in files if self.sha(f) is None and not self._failed(f)]
+        total = sum(f.size for f in files)
+        if not missing:
+            return sum(f.size for f in files if self.sha(f) is not None), total
+        if sum(f.size for f in missing) <= inline_limit:
+            for f in missing:
+                try:
+                    self._store(f, sha256_file(f.source))
+                except OSError as exc:
+                    self._fail(f, exc)
+            self.save()
+            return sum(f.size for f in files if self.sha(f) is not None), total
+        with self.lock:
+            for f in missing:
+                self.pending.setdefault(self._key(f), f)
+            if self.worker is None or not self.worker.is_alive():
+                self.worker = threading.Thread(target=self._work, name="huellas-juegos", daemon=True)
+                self.worker.start()
+        ready = sum(f.size for f in files if self.sha(f) is not None)
+        return ready, total
+
+    def _work(self) -> None:
+        while True:
+            with self.lock:
+                if not self.pending:
+                    self.worker = None
+                    return
+                key, f = next(iter(self.pending.items()))
+            try:
+                if self.sha(f) is None:
+                    self._store(f, sha256_file(f.source))
+            except OSError as exc:
+                self._fail(f, exc)
+            with self.lock:
+                self.pending.pop(key, None)
+                last = not self.pending
+            # Guardar cada 10 s y al final: con miles de archivos (God of War III, 7 800) no se reescribe el JSON por cada uno.
+            if last or time.monotonic() - self.saved_at > SAVE_EVERY:
+                self.save()
+
+    def version(self, files: list[GameFile]) -> str | None:
+        """La huella del juego: cambia si se agrega, quita, renombra o cambia el contenido de un archivo. Solo la fecha,
+        no. None mientras falte calcular algún archivo."""
+        digest = hashlib.sha256()
+        for f in files:
+            sha = self.sha(f)
+            if sha is None:
+                return None
+            digest.update(f"{f.path}\0{f.size}\0{sha}\n".encode())
+        return digest.hexdigest()[:32]
+
+
+_shared: dict[Path, Fingerprints] = {}
+_shared_lock = threading.Lock()
+
+
+def fingerprints(config_dir: Path) -> Fingerprints:
+    """Una sola libreta de huellas por carpeta de config: la usan el puerto del iPhone y Ajustes de la TV."""
+    path = config_dir / "huellas-juegos.json"
+    with _shared_lock:
+        if path not in _shared:
+            _shared[path] = Fingerprints(path)
+        return _shared[path]
+
+
+# --- Abrir directo en el juego ------------------------------------------------------------------------------------------
+
+_SWITCH_ID = re.compile(r"\[(01[0-9a-fA-F]{14})\]")
+_XISO_MAGIC = b"MICROSOFT*XBOX*MEDIA"
+_XISO_OFFSETS = (0, 0x18300000, 0x0FD90000, 0x02080000)  # una imagen limpia y las de redump (XGD1, XGD2, XGD3)
+
+
+def _gamecube_id(rom: Path) -> str | None:
+    """Las 6 letras al principio de un disco de GameCube o Wii (GPIE01 = Pikmin): iCube abre directo con ellas."""
+    if rom.suffix.lower() not in {".iso", ".gcm"}:
+        return None
+    try:
+        with rom.open("rb") as fh:
+            head = fh.read(0x20)
+    except OSError:
+        return None
+    if len(head) < 0x20:
+        return None
+    magic_gc, magic_wii = head[0x1C:0x20], head[0x18:0x1C]
+    if magic_gc != b"\xc2\x33\x9f\x3d" and magic_wii != b"\x5d\x1c\x9e\xa3":
+        return None
+    gid = head[:6].decode("ascii", "ignore")
+    return gid if re.fullmatch(r"[A-Z0-9]{6}", gid) else None
+
+
+def _xiso_title_id(rom: Path) -> str | None:
+    """El Title ID de un juego de Xbox (el que DukeX usa en `dukex://launch?titleid=`), leído de `default.xbe`."""
+    try:
+        with rom.open("rb") as fh:
+            for base in _XISO_OFFSETS:
+                fh.seek(base + 0x10000)
+                head = fh.read(0x20)
+                if head[:20] != _XISO_MAGIC:
+                    continue
+                root_sector, root_size = struct.unpack_from("<II", head, 0x14)
+                if not 0 < root_size <= 1 << 20:
+                    return None
+                fh.seek(base + root_sector * 2048)
+                table = fh.read(root_size)
+                entry = _xiso_find(table, b"default.xbe")
+                if entry is None:
+                    return None
+                fh.seek(base + entry * 2048)
+                xbe = fh.read(0x1000)
+                if xbe[:4] != b"XBEH":
+                    return None
+                image_base, = struct.unpack_from("<I", xbe, 0x104)
+                cert_addr, = struct.unpack_from("<I", xbe, 0x118)
+                offset = cert_addr - image_base
+                if offset < 0:
+                    return None
+                if offset + 12 > len(xbe):
+                    fh.seek(base + entry * 2048 + offset)
+                    cert = fh.read(12)
+                    offset, xbe = 0, cert
+                title_id, = struct.unpack_from("<I", xbe, offset + 8)
+                return f"{title_id:08X}"
+    except (OSError, struct.error):
+        return None
+    return None
+
+
+def _xiso_find(table: bytes, name: bytes) -> int | None:
+    """Busca un archivo en la raíz de un disco de Xbox (un árbol binario de entradas): su primer sector."""
+    seen: set[int] = set()
+    stack = [0]
+    while stack:
+        at = stack.pop()
+        if at in seen or at + 14 > len(table):
+            continue
+        seen.add(at)
+        left, right, sector, _size, _attr, length = struct.unpack_from("<HHIIBB", table, at)
+        if left == 0xFFFF:
+            continue
+        if table[at + 14:at + 14 + length].lower() == name:
+            return sector
+        stack += [o * 4 for o in (left, right) if o]
+    return None
+
+
+def launch_hint(item: LibraryItem, m: Match) -> str | None:
+    """Lo que la app del iPhone necesita para abrir directo en este juego: el id del disco (iCube), el Title ID (DukeX,
+    MeloNX). None: la app abre en su lista."""
+    rom = _rom(item)
+    if rom is None or rom.is_dir():
+        return None
+    if m.engine == "icube":
+        return _gamecube_id(rom)
+    if m.engine == "dukex":
+        return _xiso_title_id(rom)
+    if m.engine == "melonx":
+        found = _SWITCH_ID.search(rom.name)
+        return found.group(1).lower() if found else None
+    return None
+
+
+# --- Ajustes › Jugar › Juegos en tu iPhone ------------------------------------------------------------------------------
+
+
+def summary(items: list[LibraryItem], prepared: Path | None, prints: Fingerprints | None = None) -> list[dict]:
+    """Un renglón por juego de la TV que se juega en el iPhone: si está listo para bajar, cuánto pesa y su huella. Lo que
+    falta preparar dice cómo; lo que no se puede, por qué (no se esconde)."""
+    prints = prints or Fingerprints()
     rows: list[dict] = []
     seen: set[str] = set()
+    budget = INLINE_BYTES
     for item in items:
-        phone = phone_id(item.title)
-        if phone is None or phone in seen:
+        m = match(item)
+        if m is None:
             continue
-        seen.add(phone)
-        files = game_files(item, prepared)
-        ready_dir = prepared is not None and (prepared / phone).is_dir()
-        state = "listo" if files else "preparar"
-        rows.append({"id": item.id, "phone": phone, "title": item.title, "state": state,
-                     "prepared": ready_dir, "size": sum(f.size for f in files), "files": len(files),
-                     "version": version(files) if files else "", "how": "" if files else NEEDS_PREP.get(phone, "")})
-    rows.sort(key=lambda r: (r["state"] != "listo", r["title"].lower()))
+        key = m.phone or item.id
+        if key in seen:
+            continue
+        seen.add(key)
+        problem, how = "", ""
+        try:
+            files = game_files(item, prepared)
+        except TooManyFiles as exc:
+            files, problem, how = [], "demasiados", f"{exc}: júntalos en un paquete o prepáralo en «juegos-iphone»"
+        if not files and not problem:
+            problem = "mac" if m.phone in FROM_MAC else "preparar"
+            how = FROM_MAC.get(m.phone or "") or NEEDS_PREP.get(m.phone or "") or "La app del iPhone no lee este archivo"
+        if files:
+            # Lo que se calcula en el momento suma por llamada: la primera vez, cientos de juegos chicos no detienen la TV.
+            missing = prints.missing_bytes(files)
+            inline = budget if missing <= budget else 0
+            ready, total = prints.ensure(files, inline_limit=inline)
+            budget -= missing if inline else 0
+        else:
+            ready, total = 0, 0
+        if files and prints.unreadable(files):
+            problem, how = "preparar", "No pude leer un archivo en la TV: revisa el disco y toca «Revisar ahora»"
+        state = problem or ("listo" if ready >= total else "huella")
+        rows.append({"id": item.id, "phone": m.phone, "engine": m.engine, "title": item.title, "state": state,
+                     "prepared": bool(prepared and m.phone and (prepared / m.phone).is_dir()),
+                     "size": total, "files": len(files), "version": prints.version(files) or "" if files else "",
+                     "how": how})
+    order = {"listo": 0, "huella": 1}
+    rows.sort(key=lambda r: (order.get(r["state"], 2), r["title"].lower()))
     return rows

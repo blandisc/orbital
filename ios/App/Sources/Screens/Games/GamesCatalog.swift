@@ -88,14 +88,25 @@ struct GameItem: Identifiable, Hashable {
     var downloadStopped = false
     /// La TV tiene un archivo de este juego que el iPhone puede bajar (`/api/companion/games` › file).
     var tvFile = false
+    /// El juego del iPhone cuando llegó por la regla de su consola (fase 1, IN3-A): ya trae su app y cómo abrirlo directo.
+    var engineGame: PhoneGame?
+    /// Por qué la TV no lo deja bajar: «preparar», «demasiados» o «mac» (fase 3).
+    var tvProblem: String?
+    /// Lo que dejó quien baja (fase 3): «sin red», «preparando», «cambió»… y, si algo salió mal, qué.
+    var downloadNote = ""
+    var downloadIssue: EngineLink.DownloadState.Issue?
 
     static func == (a: GameItem, b: GameItem) -> Bool { a.id == b.id && a.place == b.place && a.favorite == b.favorite && a.save == b.save
-        && a.downloadable == b.downloadable && a.downloadStopped == b.downloadStopped }
+        && a.downloadable == b.downloadable && a.downloadStopped == b.downloadStopped && a.downloadNote == b.downloadNote
+        && a.downloadIssue == b.downloadIssue }
     func hash(into h: inout Hasher) { h.combine(id) }
 
     var playable: Bool { runs != .notYet }
     /// La app de consola que lo abre en este iPhone (IJ1-A), si la hay.
-    var phoneGame: PhoneGame? { PhoneGame.of(phone ?? id) }
+    var phoneGame: PhoneGame? { engineGame ?? PhoneGame.of(phone ?? id) }
+    /// Lo que necesita libre para bajarlo: con «Abrir con…» (Delta, XeniOS) el juego se copia a la otra app y un momento
+    /// hay dos copias.
+    var neededGigabytes: Double { gigabytes * (phoneGame?.engine.opensWith == true ? 2 : 1) }
 
     /// Cómo se juega: las consolas de TV de lado; las portátiles parado, como una Game Boy.
     enum Layout { case tv, portable, dualScreen }
@@ -134,8 +145,7 @@ final class GamesCatalog {
     /// Lo que cabe de verdad (lo que iOS puede liberar cuenta); en la muestra, el número de la muestra.
     var freeGigabytes: Int {
         guard live else { return demoFreeGigabytes }
-        let free = (try? URL.documentsDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
-            .volumeAvailableCapacityForImportantUsage ?? 0
+        let free = DiskSpace.freeBytes()   // lo último que se supo: no se le pregunta al disco al pintar
         return Int(free / 1_000_000_000)
     }
 
@@ -167,7 +177,8 @@ final class GamesCatalog {
         guard live else { return }
         for i in games.indices {
             guard let phone = games[i].phoneGame else { continue }
-            games[i] = games[i].placed(PhoneGame.placement(file: games[i].tvFile, state: downloads[phone.id]))
+            let state = downloads[phone.id]
+            games[i] = games[i].placed(PhoneGame.placement(file: games[i].tvFile, state: state, byHand: phone.known), state: state)
         }
     }
 
@@ -178,7 +189,7 @@ final class GamesCatalog {
             return
         }
         Task { @MainActor in
-            await GameDownloads.perform(step, game)
+            await GameDownloads.perform(step, game) { [weak self] in self?.applyDownloads() }
             applyDownloads()
         }
     }
@@ -186,6 +197,7 @@ final class GamesCatalog {
     func download(_ id: String) {
         guard let i = games.firstIndex(where: { $0.id == id }) else { return }
         games[i].place = .downloading(0)
+        games[i].downloadIssue = nil; games[i].downloadNote = ""
         Task { @MainActor [weak self] in
             for step in 1...20 {
                 try? await Task.sleep(for: DS.Games.demoDownloadStep)
@@ -193,6 +205,21 @@ final class GamesCatalog {
                 self.games[j].place = step == 20 ? .phone : .downloading(Double(step) / 20)
             }
         }
+    }
+
+    /// Fase 3 en el simulador: el juego como lo dejaría quien baja con esa nota («cambió», «sin red», «preparando»…).
+    func demoDownload(_ id: String, nota: String) {
+        guard let i = games.firstIndex(where: { $0.id == id }) else { return }
+        let state = EngineLink.DownloadState(bajado: 1, total: 4, nota: nota)
+        games[i] = games[i].placed(PhoneGame.placement(file: true, state: state, byHand: false), state: state)
+    }
+
+    /// Fase 3 en el simulador: lo que diría la TV de un juego que no se puede bajar.
+    func demoTVProblem(_ id: String, _ why: String) {
+        guard let i = games.firstIndex(where: { $0.id == id }) else { return }
+        games[i].tvProblem = why
+        games[i].place = .tv
+        games[i].downloadable = false
     }
 
     /// Para la captura: a la mitad y quieta.
@@ -210,6 +237,7 @@ final class GamesCatalog {
     func cancelDownload(_ id: String) {
         guard let i = games.firstIndex(where: { $0.id == id }) else { return }
         games[i].place = .tv
+        games[i].downloadIssue = nil; games[i].downloadNote = ""
     }
 }
 
@@ -229,7 +257,8 @@ extension GamesCatalog {
     static func items(_ library: [OrbitalRemote.LibraryGame], states: [String: EngineLink.SaveState],
                       downloads: [String: EngineLink.DownloadState] = [:], now: Date = .now) -> [GameItem] {
         library.enumerated().map { index, g in
-            let phone = PhoneGame.matching(tvTitle: g.title)
+            // Fase 1: por consola, no por juego. Los conocidos traen su partida; los demás, la app de su consola.
+            let phone = PhoneGame.forTV(id: g.id, title: g.title, system: g.system, engine: g.engine, hint: g.launch)   // no-es-título: se busca su app, no se pinta
             let save: GameItem.Save = switch phone?.partida {
             case nil: .notShared
             case let partida?: states[partida].map { !$0.aqui.isEmpty && $0.aqui == $0.acordada ? .synced : .pending } ?? .synced
@@ -237,12 +266,13 @@ extension GamesCatalog {
             // no-es-título: un juego de la TV, con el nombre que tiene allá
             return GameItem(id: g.id, title: g.title, console: GameConsole.of(system: g.system), year: 0, gigabytes: Double(g.bytes) / 1_000_000_000,   // no-es-título: un juego
                             place: phone == nil ? .tv : .phone, minutesPlayed: Int(g.playtimeSeconds / 60),
-                            runs: phone == nil ? .notYet : .good, needsFastMode: phone?.engine.ours ?? false, save: save,
+                            runs: phone == nil ? .notYet : .good, needsFastMode: phone?.engine.needsJIT ?? false, save: save,
                             favorite: g.favorite,
                             lastPlayedDays: g.lastPlayed.map { max(0, Calendar.current.dateComponents([.day], from: $0, to: now).day ?? 0) },
                             addedDays: index, art: GameArtwork(cover: g.cover, hero: g.hero, logo: g.logo), phone: phone?.id,
-                            downloadable: false, tvFile: g.file && phone?.canDownload == true)
-                .placed(phone.map { PhoneGame.placement(file: g.file && $0.canDownload, state: downloads[$0.id]) })
+                            downloadable: false, tvFile: g.file && phone?.canDownload == true, engineGame: phone, tvProblem: g.problem)
+                .placed(phone.map { PhoneGame.placement(file: g.file && $0.canDownload, state: downloads[$0.id], byHand: $0.known) },
+                        state: phone.flatMap { downloads[$0.id] })
         }
     }
 
@@ -288,9 +318,11 @@ extension GamesCatalog {
 
 extension GameItem {
     /// Dónde queda según la bajada (NB4); nil: no tiene app de consola, se queda como venía.
-    func placed(_ placement: PhoneGame.Placement?) -> GameItem {
+    func placed(_ placement: PhoneGame.Placement?, state: EngineLink.DownloadState? = nil) -> GameItem {
         guard let placement else { return self }
         var g = self
+        g.downloadNote = state?.nota ?? ""
+        g.downloadIssue = state?.issue
         switch placement {
         case .phone: g.place = .phone; g.downloadable = false; g.downloadStopped = false
         case .tv(let downloadable): g.place = .tv; g.downloadable = downloadable; g.downloadStopped = false

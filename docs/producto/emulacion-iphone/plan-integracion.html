@@ -26,6 +26,8 @@ p{margin:0;max-width:64ch}
 .body{min-width:0;display:flex;flex-direction:column;gap:8px}
 .body ul{margin:0;padding-left:18px;color:var(--muted)}
 .tag{display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--muted)}
+.tag.done{color:var(--rec);align-items:flex-start}
+.tag.done .ico{margin-top:3px}
 .ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dec{display:flex;flex-direction:column;gap:14px;padding-top:24px;border-top:1px solid var(--line)}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
@@ -64,7 +66,7 @@ code{font-size:.85em;color:var(--muted)}
         <h3>Dos pruebas antes de construir (una hora)</h3>
         <ul><li>¿Puede Orbital compartir una carpeta con iCube? Si sí, Orbital baja todo y cada app solo lee (IN5).</li>
           <li>¿Qué tan rápido llega un juego de la TV al iPhone? Hoy todo sale a internet y regresa, incluso en casa: 51 GB tardarían horas. Medir por internet y por la red de la casa.</li></ul>
-        <div class="tag"><svg class="ico" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/></svg>Necesita tu iPhone, sin tocar tus juegos</div>
+        <div class="tag"><svg class="ico" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/></svg>Necesita tu iPhone, sin tocar tus juegos. Esperando a que se vea desde la Mac (30 nov)</div>
       </div></div>
       <div class="phase"><div class="num">1</div><div class="body">
         <h3>Ordenar la base</h3>
@@ -72,7 +74,7 @@ code{font-size:.85em;color:var(--muted)}
         <ul><li>Una forma de saber si un juego cambió que no se confunda al copiarlo (hoy, copiar 51 GB haría creer que hay versión nueva).</li>
           <li>Si un juego trae demasiados archivos, decirlo en vez de mandarlo a medias.</li>
           <li>Antes de bajar, contar el espacio real: el juego más su conversión si la lleva.</li></ul>
-<div class="tag"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>No necesita tu iPhone</div>
+<div class="tag done"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Hecha el 30 nov: tus juegos de GBA, GameCube, Xbox, Xbox 360 y Switch aparecen solos; copiar un juego ya no lo vuelve «nuevo»; la TV avisa si trae demasiados archivos; el espacio cuenta la copia de «Abrir con…»; Mario Party dice «Se instala desde la Mac»</div>
       </div></div>
       <div class="phase"><div class="num">2</div><div class="body">
         <h3>«Jugar» en un toque</h3>
@@ -85,7 +87,7 @@ code{font-size:.85em;color:var(--muted)}
       <div class="phase"><div class="num">3</div><div class="body">
         <h3>Cuando algo sale mal</h3>
         <p>Antes de bajar nada, cada problema tiene su mensaje, su botón y su camino de regreso: sin espacio, sin red, TV apagada, fuera de casa sin conexión a la TV, la app de la consola no abrió.</p>
-<div class="tag"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>No necesita tu iPhone</div>
+<div class="tag done"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Hecha el 30 nov, en el iPhone y en la TV: sin red, TV apagada, el juego cambió, llegó incompleto, no cabe, la TV lo prepara, demasiados archivos, se instala desde la Mac y falta StikDebug, cada uno con su botón</div>
       </div></div>
       <div class="phase"><div class="num">4</div><div class="body">
         <h3>Orbital baja todo</h3>

@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/companion/games/files",
+    "query": {
+      "id": "emu:gba:<id>"
+    }
+  },
+  "response": {
+    "files": [
+      {
+        "mtime": 1700000000,
+        "path": "Pokemon - Esmeralda (USA).gba",
+        "sha256": "ca09f1dc27114c6838654a0ec2d4bec445bf36a5a4038695dd397e332245a7d0",
+        "size": 900
+      }
+    ],
+    "id": "emu:gba:<id>",
+    "phone": "emerald",
+    "size": 900,
+    "version": "<version>"
+  },
+  "status": 200
+}

@@ -69,8 +69,12 @@ final class LibraryGamesTests: XCTestCase {
         let games = OrbitalRemote.parseGames(json, base: nil)
         XCTAssertEqual(games.map(\.bytes), [16_777_216, 0])
         XCTAssertEqual(games.map(\.file), [true, false], "una TV de antes no dice nada: no se baja")
-        let files = try XCTUnwrap(OrbitalRemote.parseGameFiles(JSON.parse(Data(#"{"id":"emu:gba:1","phone":"emerald","size":16777216,"version":"3f2a","files":[{"path":"GOW3/PS3_GAME/EBOOT.BIN","size":16777216,"mtime":1}]}"#.utf8))))
-        XCTAssertEqual(files.files, [.init(path: "GOW3/PS3_GAME/EBOOT.BIN", bytes: 16_777_216)])
+        let withEngine = OrbitalRemote.parseGames(JSON.parse(Data(#"{"games":[{"id":"a","title":"Pikmin","system":"gc","engine":"icube","launch":"GPIE01","problem":"demasiados"}]}"#.utf8)), base: nil)
+        XCTAssertEqual(withEngine.first?.engine, "icube")
+        XCTAssertEqual(withEngine.first?.launch, "GPIE01")
+        XCTAssertEqual(withEngine.first?.problem, "demasiados")
+        let files = try XCTUnwrap(OrbitalRemote.parseGameFiles(JSON.parse(Data(#"{"id":"emu:gba:1","phone":"emerald","size":16777216,"version":"3f2a","files":[{"path":"GOW3/PS3_GAME/EBOOT.BIN","size":16777216,"mtime":1,"sha256":"ab12"}]}"#.utf8))))
+        XCTAssertEqual(files.files, [.init(path: "GOW3/PS3_GAME/EBOOT.BIN", bytes: 16_777_216, sha256: "ab12")])
         XCTAssertEqual(files.version, "3f2a")
         XCTAssertNil(OrbitalRemote.parseGameFiles(JSON.parse(Data(#"{"id":"x","version":"v","files":[]}"#.utf8))), "sin archivos no hay nada que bajar")
         let url = try XCTUnwrap(OrbitalRemote.gameFileURL(base: URL(string: "https://legion.ts.net:8711")!, id: "emu:gba:1", path: "GOW3/PS3 GAME/a&b.bin"))
@@ -101,5 +105,85 @@ final class LibraryGamesTests: XCTestCase {
         XCTAssertNil(PhoneGame.of("bo2")?.downloadURL(.bajar, tvID: "x"))
         XCTAssertTrue(PhoneGame.of("emerald")?.canDownload ?? false)
         XCTAssertFalse(gow.canDownload, "Olympus todavía no sabe bajar: sin botón que no haga nada")
+        XCTAssertFalse(PhoneGame.of("mps")?.canDownload ?? true, "Mario Party va dentro de su app: se instala desde la Mac")
+    }
+
+    /// Fase 1 (IN3-A): por consola, no por juego. Un GBA que nadie anotó se juega en Delta; uno de PS2, en la TV.
+    func testEveryGameOfAConsoleWithAppAppearsByItself() throws {
+        let kirby = try XCTUnwrap(PhoneGame.forTV(id: "emu:gba:Kirby (USA).gba", title: "Kirby", system: "gba"))
+        XCTAssertEqual(kirby.engine, .delta)
+        XCTAssertEqual(kirby.id, "tv-emu-gba-Kirby--USA--gba")
+        XCTAssertFalse(kirby.known)
+        XCTAssertNil(kirby.partida)
+        XCTAssertEqual(PhoneGame.forTV(id: "x", title: "Kirby", system: "Game Boy Advance")?.engine, .delta, "TV de antes: por el nombre")
+        XCTAssertEqual(PhoneGame.forTV(id: "x", title: "Ico", system: "ps2", engine: nil), nil)
+        XCTAssertEqual(PhoneGame.forTV(id: "x", title: "Halo", system: "", engine: "dukex")?.engine, .dukex, "manda lo que diga la TV")
+        // Los conocidos siguen con su partida, y lo que la TV sabe abre directo en el juego.
+        let bf2 = try XCTUnwrap(PhoneGame.forTV(id: "x", title: "Star Wars Battlefront II", system: "xbox", hint: "4C410015"))
+        XCTAssertEqual(bf2.partida, "xbox-disco")
+        XCTAssertEqual(bf2.launch.absoluteString, "dukex://launch?titleid=4C410015&title=Star%20Wars%20Battlefront%20II")
+        let halo = try XCTUnwrap(PhoneGame.forTV(id: "x", title: "Halo", system: "xbox", hint: nil))
+        XCTAssertEqual(halo.launch.absoluteString, "dukex://", "sin Title ID, DukeX abre en su lista")
+        XCTAssertEqual(PhoneGame.forTV(id: "x", title: "Wind Waker", system: "gc", hint: "GZLE01")?.launch.absoluteString,
+                       "dolphinios://play?id=GZLE01")
+        XCTAssertEqual(PhoneGame.forTV(id: "x", title: "Smash Bros", system: "switch")?.launch.absoluteString, "melonx://game?name=Smash%20Bros")
+        XCTAssertEqual(PhoneGame.of("mk8")?.launch.absoluteString, "melonx://game?id=0100152000022000")
+        XCTAssertEqual(PhoneGame.placement(file: true, state: nil, byHand: false), .tv(downloadable: true),
+                       "uno que llegó por su consola está en la TV hasta que lo bajes")
+    }
+
+    /// El modo rápido solo lo piden las apps que lo necesitan, y StikDebug se reconoce por su esquema de hoy y el viejo.
+    func testOnlyJITEnginesAskForStikDebug() {
+        XCTAssertEqual(GameEngine.all.filter(\.needsJIT).map(\.id), ["dukex", "icube", "olympus", "melonx", "xenios"])
+        XCTAssertEqual(GameEngine.stikDebugSchemes, ["stikdebug", "stikjit"])
+        XCTAssertTrue(GameEngine.queriedSchemes.contains("stikdebug"))
+    }
+
+    /// «Abrir con…» copia el juego a la otra app: un momento hay dos copias, y el aviso de espacio lo cuenta.
+    func testOpenWithNeedsRoomForTwoCopies() {
+        XCTAssertTrue(GameEngine.delta.opensWith)
+        XCTAssertTrue(GameEngine.xenios.opensWith)
+        XCTAssertFalse(GameEngine.icube.opensWith)
+    }
+
+    /// Fase 3: lo que detuvo una bajada tiene nombre (la ficha dice qué pasó y qué hace el botón).
+    func testDownloadIssuesHaveNames() {
+        func issue(_ nota: String) -> EngineLink.DownloadState.Issue? { EngineLink.DownloadState(bajado: 0, total: 1, nota: nota).issue }
+        XCTAssertEqual(issue("sin red"), .noNetwork)
+        XCTAssertEqual(issue("sin TV"), .tvDown)
+        XCTAssertEqual(issue("cambió"), .changed)
+        XCTAssertEqual(issue("incompleto"), .incomplete)
+        XCTAssertEqual(issue("sin espacio"), .noSpace)
+        XCTAssertEqual(issue("falló 500"), .failed)
+        XCTAssertNil(issue("bajando"))
+        XCTAssertTrue(EngineLink.DownloadState(bajado: 0, total: 1, nota: "preparando").inProgress, "la TV calcula la huella: sigue «bajando»")
+        let now = Date().timeIntervalSince1970
+        XCTAssertTrue(EngineLink.DownloadState(bajado: 0, total: 1, nota: "preparando", fecha: now).inProgress)
+        let left = EngineLink.DownloadState(bajado: 0, total: 1, nota: "preparando", fecha: now - 600)
+        XCTAssertFalse(left.inProgress, "nadie la renueva: se cerró la app")
+        XCTAssertEqual(left.issue, .failed, "con «Reintentar», no «Bajando» para siempre")
+        XCTAssertEqual(issue("sin conexión"), .noNetwork)
+    }
+}
+
+/// «Un problema siempre trae su arreglo», en las bajadas de juegos (fase 3, 30 nov 2026): toda nota con la que se detiene
+/// una bajada (`JuegoBajada`) tiene su problema con nombre (`DownloadState.Issue`), y con eso su mensaje y su botón en la
+/// ficha. Si alguien agrega una nota nueva sin nombrarla, la ficha se quedaría muda: esta prueba falla.
+final class GameDownloadProblemsTests: XCTestCase {
+    func testEveryStopHasANamedProblem() throws {
+        var url = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { url.deleteLastPathComponent() }
+        let file = url.appendingPathComponent("ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas/JuegoBajada.swift")
+        let text = try String(contentsOf: file, encoding: .utf8)
+        // Las notas escritas a mano (`nota: "…"`) y las de cada falla (`case .sinRed: "…"` en `Falla.nota`).
+        let regex = try NSRegularExpression(pattern: #"(?:nota: |case \.\w+(?:\([^)]*\))?: )"([^"\\]+)"#)
+        let notes = Set(regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
+            Range($0.range(at: 1), in: text).map { String(text[$0]).replacingOccurrences(of: "\\(status)", with: "500") }
+        })
+        XCTAssertFalse(notes.isEmpty, "no encontré las notas de JuegoBajada")
+        // Lo que no es un problema: avanza, se pausó a mano, terminó, se quitó o la TV prepara (la ficha lo dice sin botón).
+        let fine: Set<String> = ["bajando", "pausa", "listo", "quitado", "preparando"]
+        let mute = notes.subtracting(fine).filter { EngineLink.DownloadState(bajado: 0, total: 1, nota: $0).issue == nil }
+        XCTAssertEqual(mute.sorted(), [], "notas sin problema con nombre (dales un caso en DownloadState.Issue y su botón)")
     }
 }

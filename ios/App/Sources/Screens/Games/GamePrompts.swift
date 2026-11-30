@@ -11,15 +11,15 @@ struct GameProblemPrompt: View {
     let problem: GameProblem
     let game: GameItem
     var free = 61
+    /// Lo que hace el botón principal (fase 3): reintentar, ver qué quitar o jugar aquí. «Ahora no» siempre regresa a la ficha.
+    var act: () -> Void = {}
     let close: () -> Void
 
     var body: some View {
         DSSheet(title: title) {
             message.recipe(.body, color: DS.textMuted)
-            Button(action: close) { Text(action).frame(maxWidth: .infinity) }.dsPrimaryButton().dsControlSize(.large)
-            if problem == .offline || problem == .tvPlaying {
-                Button(action: close) { Text("Ahora no").frame(maxWidth: .infinity) }.dsSecondaryButton().dsControlSize(.large)
-            }
+            Button(action: act) { Text(action).frame(maxWidth: .infinity) }.dsPrimaryButton().dsControlSize(.large)
+            Button(action: close) { Text("Ahora no").frame(maxWidth: .infinity) }.dsSecondaryButton().dsControlSize(.large)
         }
         .dsSheetContent()
         .fittedSheet()
@@ -36,7 +36,7 @@ struct GameProblemPrompt: View {
     private var message: Text {
         switch problem {
         case .tvDown: Text("Lo que ya bajó se queda. Prende Orbital en la TV y sigue donde iba.")
-        case .noSpace: Text("\(game.title) necesita \(Int(game.gigabytes.rounded(.up))) GB y tienes \(Int(free)) libres. Quita juegos que ya no juegas; tus partidas se quedan en la TV.")
+        case .noSpace: Text("\(game.title) necesita \(Int(game.neededGigabytes.rounded(.up))) GB y tienes \(Int(free)) libres. Quita juegos que ya no juegas; tus partidas se quedan en la TV.")
         case .offline: Text("Juegas con tu última partida de este iPhone. Si avanzaste en la TV desde entonces, eso no está aquí todavía.")
         case .tvPlaying: Text("Alguien juega \(game.title) en la TV. Si sigues aquí, al final te preguntamos con cuál partida te quedas.")
         }

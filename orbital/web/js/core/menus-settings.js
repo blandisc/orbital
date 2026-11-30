@@ -441,19 +441,28 @@ export function emulatorsMenu({ mode = "avisar", items = [], installing = false,
  * El iPhone los baja desde Juegos; aquí solo se ve y se revisa.
  */
 export function phoneGamesMenu({ games = [] } = {}) {
+  // Plan de juegos integrados, fase 3: cada problema con su nombre, qué hacer y cómo volver a revisar.
+  const VALUE = { huella: "Preparando", demasiados: "Demasiados archivos", mac: "Desde la Mac", preparar: "Falta preparar" };
+  const HINT = { huella: "La TV revisa el juego una vez; en un momento queda listo" };
   const ready = games.filter((g) => g.state === "listo");
-  const todo = games.filter((g) => g.state !== "listo");
+  const working = games.filter((g) => g.state === "huella");
+  const mac = games.filter((g) => g.state === "mac");
+  const todo = games.filter((g) => !["listo", "huella", "mac"].includes(g.state));
+  const refresh = { type: "phone-games", force: true };
   const row = (g) => g.state === "listo"
     ? { icon: "check", label: g.title, value: bytes(g.size), hint: g.prepared ? "Versión para iPhone" : "Se baja tal cual", command: { type: "stay" } }
-    : { icon: "info", label: g.title, value: "Falta preparar", hint: g.how || "Aún no se puede bajar", command: { type: "stay" } };
+    : { icon: g.state === "demasiados" ? "warning" : "info", label: g.title, value: VALUE[g.state] || VALUE.preparar,
+        hint: HINT[g.state] || g.how || "Aún no se puede bajar", command: g.state === "huella" ? refresh : { type: "stay" } };
   return {
     title: "Juegos en tu iPhone", crumb: "Juegos en tu iPhone",
     subtitle: games.length ? "Se bajan desde Juegos en el iPhone, en casa o fuera." : "",
     options: [
       ...(ready.length ? [{ heading: true, label: "Listos para bajar" }, ...ready.map(row)] : []),
+      ...(working.length ? [{ heading: true, label: "Preparando" }, ...working.map(row)] : []),
       ...(todo.length ? [{ heading: true, label: "Falta preparar" }, ...todo.map(row)] : []),
+      ...(mac.length ? [{ heading: true, label: "Se instalan desde la Mac" }, ...mac.map(row)] : []),
       { icon: "refresh", label: "Revisar ahora", hint: games.length ? undefined : "Aquí salen tus juegos que tienen app en el iPhone",
-        command: { type: "phone-games", force: true } },
+        command: refresh },
     ],
   };
 }

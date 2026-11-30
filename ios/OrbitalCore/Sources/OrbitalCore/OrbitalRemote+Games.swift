@@ -12,11 +12,20 @@ extension OrbitalRemote {
         /// NB4: lo que pesa en la TV (bytes) y si hay archivo que el iPhone pueda bajar. Solo los que tienen app aquí.
         public var bytes: Int64 = 0
         public var file = false
+        /// Fase 1: la app del iPhone que lo abre (por su consola o por ser conocido), lo que necesita para abrir directo en
+        /// el juego (id del disco o Title ID) y, si no se puede bajar, por qué: «preparar», «demasiados» o «mac».
+        public var engine: String?
+        public var launch: String?
+        public var problem: String?
     }
 
     /// NB4 paso 1: lo que hay que bajar de un juego. `version` cambia si en la TV se agrega, quita o reescribe un archivo.
     public struct GameFiles: Sendable, Equatable {
-        public struct File: Sendable, Equatable { public var path: String, bytes: Int64 }
+        public struct File: Sendable, Equatable {
+            public var path: String, bytes: Int64
+            /// El sha256 del archivo (la TV lo calcula una vez): la huella no cambia si solo cambió la fecha.
+            public var sha256: String? = nil
+        }
         public var id: String, phone: String?, bytes: Int64, version: String
         public var files: [File]
     }
@@ -40,7 +49,9 @@ extension OrbitalRemote {
                                playtimeSeconds: g["playtime"]?.doubleValue ?? 0, favorite: g["favorite"]?.bool ?? false,
                                cover: art(id, "cover"), hero: g["hero"]?.bool == true ? art(id, "hero") : nil,
                                logo: g["logo"]?.bool == true ? art(id, "logo") : nil,
-                               bytes: Int64(g["size"]?.doubleValue ?? 0), file: g["file"]?.bool ?? false)
+                               bytes: Int64(g["size"]?.doubleValue ?? 0), file: g["file"]?.bool ?? false,
+                               engine: g["engine"]?.nonEmptyString, launch: g["launch"]?.nonEmptyString,
+                               problem: g["problem"]?.nonEmptyString)
         }
     }
 
@@ -54,7 +65,7 @@ extension OrbitalRemote {
         guard let json, let id = json["id"]?.nonEmptyString, let version = json["version"]?.nonEmptyString else { return nil }
         let files = (json["files"]?.array ?? []).compactMap { f -> GameFiles.File? in
             guard let path = f["path"]?.nonEmptyString else { return nil }
-            return GameFiles.File(path: path, bytes: Int64(f["size"]?.doubleValue ?? 0))
+            return GameFiles.File(path: path, bytes: Int64(f["size"]?.doubleValue ?? 0), sha256: f["sha256"]?.nonEmptyString)
         }
         guard !files.isEmpty else { return nil }
         return GameFiles(id: id, phone: json["phone"]?.nonEmptyString, bytes: Int64(json["size"]?.doubleValue ?? 0),

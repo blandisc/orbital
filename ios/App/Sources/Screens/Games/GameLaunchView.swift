@@ -32,6 +32,11 @@ struct GameLaunchView: View {
                 Text(game.title).recipe(.title, color: DS.paper)
                 if let missing {
                     GameMissingNote(missing: missing)
+                    // Fase 3: el camino de regreso. Instalaste la app o prendiste StikDebug: se vuelve a revisar aquí mismo.
+                    Button { self.missing = nil; Task { await open(phone) } } label: {
+                        Label("Reintentar", systemImage: "arrow.clockwise")
+                    }
+                    .dsGlassButton().dsControlSize(.large).padding(.top, DS.Space.s2)
                 } else {
                     GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
                                  shares: phone.partida != nil)
@@ -94,7 +99,8 @@ enum GameMissing: Equatable {
         if let raw = Demo.value(after: "-demo-game-missing") { return raw == "stik" ? .stikDebug : .engine(phone.engine) }
         if Demo.has("-demo-engines") { return nil }
         guard UIApplication.shared.canOpenURL(phone.launch) else { return .engine(phone.engine) }
-        if phone.engine.ours, let stik = URL(string: "\(GameEngine.stikDebugScheme)://"), !UIApplication.shared.canOpenURL(stik) {
+        // Solo las apps que necesitan el modo rápido (iCube, DukeX, Olympus, MeloNX, XeniOS): Mario Party es nativo y Delta no lo necesita.
+        if phone.engine.needsJIT, !GameEngine.stikDebugSchemes.contains(where: { URL(string: "\($0)://").map(UIApplication.shared.canOpenURL) ?? false }) {
             return .stikDebug
         }
         return nil
@@ -119,7 +125,7 @@ private struct GameMissingNote: View {
     }
     private var detail: Text {
         switch missing {
-        case .engine: Text("Se instala desde la Mac, con el iPhone cerca. Tu partida de la TV no se toca.")
+        case .engine: Text("Se instala desde la Mac, con el iPhone cerca. Tu partida se queda en la TV.")
         case .stikDebug: Text("Es la app que hace que los juegos corran rápido; sin ella, este no abre.")
         }
     }

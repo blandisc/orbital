@@ -59,6 +59,8 @@ extension DS {
         static let curtain: Duration = .milliseconds(1400)
         /// Al volver de jugar: cada cuánto se revisa si tu avance ya llegó a la TV y hasta cuándo.
         static let returnCheckEvery: Duration = .seconds(2), returnCheckFor: Duration = .seconds(90)
+        /// Cada cuánto la ficha relee cómo va una bajada (lo escribe quien baja en el llavero).
+        static let downloadPoll: Duration = .seconds(1)
         static let demoLaunch: Duration = .milliseconds(1500), demoDownloadStep: Duration = .milliseconds(150)
     }
 }
