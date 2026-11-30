@@ -62,7 +62,7 @@ struct OnboardingView: View {
             let subs = AppEnvironment.shared.openSubtitles
             await subs.refresh()
             guide.model.offersSubtitles = subs.available && !subs.connected
-            if let resume = guide.model.resumeStep { step = resume }
+            if let resume = guide.model.resumeStep { history = guide.model.steps(before: resume); step = resume }
             // `-demo-open guide-<paso>` (por ejemplo `guide-trakt`): la guía abre en ese paso, para probarlo y capturarlo.
             #if DEBUG
             if Demo.isOn, let open = Demo.open, open.hasPrefix("guide-"), let start = Step(rawValue: String(open.dropFirst(6))) { step = start }

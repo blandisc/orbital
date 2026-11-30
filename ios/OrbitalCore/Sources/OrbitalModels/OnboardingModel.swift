@@ -125,6 +125,9 @@ public final class OnboardingModel: ObservableModel {
         return i + 1 < plan.count ? plan[i + 1] : nil
     }
 
+    /// Los pasos de tu plan antes de este: al retomar la guía a medias, «Atrás» regresa por ellos (antes no salía, 30 nov 2026).
+    public func steps(before step: Step) -> [Step] { plan.filter { $0.order < step.order } }
+
     /// En qué paso vas y cuántos son (la luna en el arco).
     public func position(_ step: Step) -> (current: Int, total: Int) {
         let plan = dotPlan

@@ -73,6 +73,12 @@ extension DesignRulesTests {
         XCTAssertTrue(trakt.contains("WindowMetrics.shortPhone ? min(Self.size.height, DS.Guide.artMaxShort)"), "el de Trakt topa igual")
     }
 
+    /// Al retomar la guía a medias, «Atrás» sale y regresa por tus pasos de antes (30 nov 2026: el historial empezaba vacío).
+    func testResumedGuideCanGoBack() throws {
+        let view = try text("OnboardingView.swift", in: try sources(["Screens"]))
+        XCTAssertTrue(view.contains("history = guide.model.steps(before: resume)"), "al retomar se arma el camino de «Atrás»")
+    }
+
     /// Una hoja cuya raíz se desplaza (`ScrollView`, `List`) usa `fittedScrollSheet`: con `fittedSheet` su alto salía de un
     /// `fixedSize` y, si no cabía, lo de abajo quedaba fuera sin poder llegar («Guardar en…», 29 nov 2026).
     func testScrollingSheetsUseTheScrollRecipe() throws {
