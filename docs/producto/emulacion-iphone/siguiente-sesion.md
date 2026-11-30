@@ -30,7 +30,7 @@ Solo en **Orbital Ultra** (la suya). Nunca en la versión de la App Store; iPad 
 ## Mapa por consola y plan (30 nov, noche)
 
 Canvas `mapa-consolas.html` (https://claude.ai/artifact/69Sqy4zr8KiFzJ4GG1vu5T), revisado por dos agentes (UX y técnica).
-Espera los códigos JM1–JM5 de Fer (recomendado JM1-B, JM2-A, JM3-A, JM4-A, JM5-A). Hallazgos de la revisión que hay que
+Fer decidió (30 nov): JM2-A, JM3-A, JM4-A, JM5-A; JM1 espera (se le explicó otra vez). Switch: lo que convierte nxnative va como app; lo demás con MeloNX (motor ya armado en `/var/tmp/orbital-motores/melonx`). Fer busca esa tarde las actualizaciones de Mario Kart 8 y Luigi's Mansion 3. Hallazgos de la revisión que hay que
 arreglar en el código: `GameEngines.swift` dice que Delta es cerrada, pero la del iPhone es nuestro fork
 (`mx.iracheta.orbital.portatiles`); MeloNX también necesita su copia en `juegos-iphone/`; la huella usa la fecha y una copia
 o un antivirus la cambian (usar quickXorHash o hash por trozos antes de OneDrive); `MAX_FILES` recorta sin avisar; la
