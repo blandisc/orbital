@@ -153,4 +153,23 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(DebridModel.summary(status(3), now: now).state, .expiringSoon(daysLeft: 3))
         XCTAssertEqual(DebridModel.summary(status(-2), now: now).state, .expired(daysAgo: 2))
     }
+
+    /// Seguir rápido tras conectar Trakt no se brinca «Trajimos lo tuyo»: mientras se trae, el paso ya está en el plan, y la
+    /// página espera la misma sincronización, no pide otra (30 nov 2026).
+    func testWhileBringingTheWinStepIsThere() async throws {
+        let rig = try ServicesRig(signedIn: false, traktLinked: true, traktClientID: "CID", edition: .plus)
+        let watched = "https://api.trakt.tv/sync/last_activities"   // lo primero que pide al traer lo tuyo
+        rig.http.json[watched] = []
+        rig.http.delays[watched] = 400
+        let guide = OnboardingModel(rig.services)
+        let first = Task { await guide.traktLinked() }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertTrue(guide.bringing)
+        XCTAssertEqual(guide.next(after: .trakt), .win, "se trae lo tuyo: lo que sigue es «Trajimos lo tuyo»")
+        await guide.traktLinked()   // la página de «Trajimos lo tuyo» espera la misma
+        await first.value
+        XCTAssertFalse(guide.bringing)
+        XCTAssertNotNil(guide.brought)
+        XCTAssertEqual(rig.http.calls.filter { $0 == watched }.count, 1, "una sola sincronización")
+    }
 }

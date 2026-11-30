@@ -58,4 +58,32 @@ final class SavedListsTests: XCTestCase {
         do { try await model.renameList("list:42", to: "Otro"); XCTFail("debió fallar") } catch {}
         XCTAssertEqual(model.name(of: "list:42"), "Terror")
     }
+
+    /// Si Trakt no guarda el orden nuevo, se regresa el de antes: el iPhone no se queda con uno y Trakt con otro (30 nov 2026).
+    func testOrdenQueTraktNoGuardoSeRegresa() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        rig.http.json["\(api)/users/me/lists/42/items"] = [["id": 7, "movie": ["ids": ["imdb": "tt1"]]], ["id": 8, "movie": ["ids": ["imdb": "tt2"]]]]
+        rig.http.json["\(api)/users/me/lists/42/items/reorder"] = [:]
+        rig.http.statuses["\(api)/users/me/lists/42/items/reorder"] = 500
+        let model = SavedModel(rig.services)
+        do { try await model.reorder("list:42", imdbs: ["tt2", "tt1"]); XCTFail("debió fallar") } catch {}
+        XCTAssertNil(rig.services.kv.data(SavedModel.orderKey("list:42")), "el orden que no llegó a Trakt no se queda")
+    }
+
+    /// «Duplicar» que no alcanza a poner los títulos no deja una copia vacía en Trakt (30 nov 2026).
+    func testDuplicarQueFallaNoDejaCopiaVacia() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        rig.http.json["\(api)/users/me/lists"] = ["name": "Copia de Terror", "ids": ["trakt": 55]]
+        rig.http.json["\(api)/users/me/lists/55/items"] = [:]
+        rig.http.statuses["\(api)/users/me/lists/55/items"] = 500
+        rig.http.json["\(api)/users/me/lists/55"] = [:]
+        rig.http.statuses["\(api)/users/me/lists/55"] = 204
+        let model = SavedModel(rig.services)
+        model.appendList(SavedModel.SavedList(id: "list:42", name: "Terror"))
+        rig.http.prefix["\(api)/users/me/lists/42/items"] = .array([["listed_at": "2026-11-01T10:00:00.000Z", "type": "movie",
+                                                                    "movie": ["title": "Uno", "year": 2020, "ids": ["imdb": "tt1", "trakt": 1]]]])
+        do { _ = try await model.duplicateList("list:42", name: "Copia de Terror"); XCTFail("debió fallar") } catch {}
+        XCTAssertTrue(rig.http.calls.contains("\(api)/users/me/lists/55"), "la copia vacía se borra")
+        XCTAssertFalse(model.lists.contains { $0.id == "list:55" })
+    }
 }

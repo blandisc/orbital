@@ -127,4 +127,23 @@ final class OneDriveModelTests: XCTestCase {
         await model.rescan()
         XCTAssertEqual(rig.http.calls.count, asked)
     }
+
+    /// Dos toques en «Conectar OneDrive» piden un solo código: el que ya se ve no cambia (30 nov 2026).
+    func testDosToquesPidenUnSoloCodigo() async throws {
+        let rig = try ServicesRig()
+        configured(rig)
+        code(rig)
+        rig.http.delays[devicecode] = 200
+        rig.http.json[token] = ["error": "authorization_pending"]
+        rig.http.statuses[token] = 400
+        let model = OneDriveModel(rig.services)
+        let first = Task { await model.link() }
+        let second = Task { await model.link() }
+        await second.value
+        let deadline = Date().addingTimeInterval(3)
+        while Date() < deadline { if case .linking = model.state { break }; try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertEqual(rig.http.calls.filter { $0 == devicecode }.count, 1, "un solo código")
+        model.cancelLinking()
+        await first.value
+    }
 }

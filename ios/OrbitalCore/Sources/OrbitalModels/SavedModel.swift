@@ -69,14 +69,18 @@ public final class SavedModel: ObservableModel {
         guard traktLinked, let trakt = services.trakt else { items = []; lists = [SavedList(id: Self.watchlist, name: "")]; loadedOnce = true; return }
         refreshProgress()
         let forYou = services.forYou
-        async let own = forYou.ownTraktLists()
+        async let own = forYou.ownTraktListsIfAnswered()
         async let seen = try? trakt.watchedState()
         async let mine = try? forYou.items(listID: Self.watchlist)
         async let owned = try? trakt.ownLists()
         await loadItems()
         if let found = await mine { watchlist = await localized(found) }
-        lists = [SavedList(id: Self.watchlist, name: "")] + (await own).map { SavedList(id: "list:\($0.id)", name: $0.name) }
-        if selected != Self.favorites, !lists.contains(where: { $0.id == selected }) {   // la borraste en Trakt: de vuelta a Mi lista
+        // Sin respuesta de Trakt (sin internet) se quedan las de la última vez: antes desaparecían y la abierta saltaba a Mi lista.
+        let answered = await own
+        let mineLists = answered ?? services.traktOutbox.cachedLists
+        if let answered { services.traktOutbox.remember(lists: answered) }
+        lists = [SavedList(id: Self.watchlist, name: "")] + mineLists.map { SavedList(id: "list:\($0.id)", name: $0.name) }
+        if answered != nil, selected != Self.favorites, !lists.contains(where: { $0.id == selected }) {   // la borraste en Trakt: de vuelta a Mi lista
             select(Self.watchlist)
             await loadItems()
         }

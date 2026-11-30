@@ -131,6 +131,11 @@ public actor ForYou {
 
     /// Tus listas de Trakt (las mismas de Para ti, recordadas un rato): Biblioteca › Guardado las ofrece junto a Mi lista.
     public func ownTraktLists() async -> [(id: String, name: String)] { await traktListsRemembered(trakt?.linked == true) }
+    /// Igual, pero `nil` si Trakt no contestó (distinto de «no tienes listas»): Guardado no las borra sin internet.
+    public func ownTraktListsIfAnswered() async -> [(id: String, name: String)]? {
+        guard trakt?.linked == true, let trakt else { return [] }
+        return try? await remember("trakt:lists", ttl: Self.mineTTL) { try await trakt.lists() }
+    }
 
     /// Los estantes posibles. `includeOwn: false` deja fuera tus listas de Trakt (una petición más, que tarda): Para ti
     /// arma primero lo general con eso y agrega tus listas cuando llegan (van al final, en «Tuyo»).

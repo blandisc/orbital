@@ -576,11 +576,17 @@ public final class TitleModel: ObservableModel {
         lists = ordered
     }
 
+    private var togglingLists: Set<String> = []
+
     /// Cuántas listas esperar en «Guardar en…» antes de que lleguen (las de la última vez): sus esqueletos apartan su lugar.
     public var expectedListCount: Int { lists?.count ?? services.traktOutbox.cachedLists.count }
 
     public func toggleList(_ listID: String) async {
+        // Un segundo toque mientras va el primero no manda «quitar» en paralelo con «agregar» (Trakt quedaba al revés de lo visto).
+        guard !togglingLists.contains(listID) else { return }
         guard let trakt = services.trakt, var all = lists, let i = all.firstIndex(where: { $0.id == listID }) else { return }
+        togglingLists.insert(listID)
+        defer { togglingLists.remove(listID) }
         let want = !all[i].contains
         all[i].contains = want
         lists = all
@@ -601,6 +607,9 @@ public final class TitleModel: ObservableModel {
         guard let trakt = services.trakt, trakt.linked else { return }
         do {
             let made = try await trakt.createList(name: name)
+            // Que Guardado › Listas y «Mover a…» la vean ya, no hasta 15 min después (como `SavedModel.createList`).
+            services.traktOutbox.remember(lists: services.traktOutbox.cachedLists + [(made.id, made.name)])
+            await services.forYou.clearCache(["trakt:lists"])
             // Recién hecha: va arriba de tus listas (las fijas, abajo, no se mueven).
             lists = SaveSheetPlan.order((lists ?? []) + [SavedList(id: made.id, name: made.name, contains: false, updatedAt: Date())])
             await toggleList(made.id)

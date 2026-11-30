@@ -876,6 +876,12 @@ había que tocar para ver algo, y cada una abría una pantalla distinta. La regl
   cielo** (30 nov 2026): con título, en una pestaña o abierta encima, pone `Backdrop` detrás; solo las de dentro de una hoja usan el
   vidrio de la hoja. Juegos salía liso y en claro sus tarjetas no se distinguían (`DesignRulesTests+Sky.swift`).
 
+### Un segundo toque no manda otra vez (30 nov 2026)
+
+Mientras va «Conectar», «Guardar en…» o un código, otro toque (o la tecla «Ir») no manda otra petición ni da por hecho lo
+que aún no llega; y si Trakt no guardó algo, se regresa a como estaba, sin quedarse a medias en el iPhone. Lo cuidan
+`OpenSubtitlesModelTests`, `OneDriveModelTests`, `SavedListsTests` y `OnboardingModelTests`.
+
 ### La pista de un campo se lee (30 nov 2026)
 
 Un campo sobre una tarjeta de Orbital lleva su pista («Tu usuario», «Pega tu clave») en el gris de los textos secundarios, no

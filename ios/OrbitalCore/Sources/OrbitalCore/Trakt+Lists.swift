@@ -63,7 +63,9 @@ extension Trakt {
     public func duplicateList(_ id: String, name: String, items: [(imdb: String, series: Bool)]) async throws -> (id: String, name: String) {
         let made = try await createList(name: name)
         if !items.isEmpty {
-            try await setItems(target: made.id, items, add: true)
+            // Si no se pudieron poner los títulos, la copia vacía no se queda en Trakt (cada reintento dejaba otra).
+            do { try await setItems(target: made.id, items, add: true) }
+            catch { try? await deleteList(made.id); throw error }
             try? await reorder(made.id, imdbs: items.map(\.imdb))
         }
         return made

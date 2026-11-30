@@ -66,10 +66,14 @@ public final class OneDriveModel: ObservableModel {
 
     /// Conecta con el código de dispositivo: se muestra un código y se espera a que lo escribas en microsoft.com/link.
     public func link() async {
+        // Dos toques seguidos: el segundo no pide otro código (cambiaba el que ya se veía y Microsoft rechazaba el copiado).
+        guard !requestingCode else { return }
+        requestingCode = true
         linking?.cancel()
         let drive = services.oneDrive
         do {
             let code = try await drive.deviceCode()
+            requestingCode = false
             // Dos toques seguidos piden dos códigos: el que llegó antes se olvida (si no, al vencer, su espera pisaba la
             // conexión hecha con el código que sí se ve).
             linking?.cancel()
@@ -92,8 +96,9 @@ public final class OneDriveModel: ObservableModel {
             }
             linking = task
             await task.value
-        } catch { state = .failed("\(error)") }
+        } catch { requestingCode = false; state = .failed("\(error)") }
     }
+    private var requestingCode = false
 
     public func cancelLinking() { linking?.cancel(); state = computed() }
 

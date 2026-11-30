@@ -27,6 +27,8 @@ public final class OnboardingModel: ObservableModel {
     /// Lo que se trajo de Trakt al conectarlo (TK-L2, 18 nov 2026): vistas, en Mi lista y series que sigues. Todo en cero es
     /// una cuenta nueva: la pantalla no enseña ceros.
     public private(set) var brought: Brought? { didSet { changed() } }
+    /// Se está trayendo lo tuyo de Trakt (`traktLinked`).
+    public private(set) var bringing = false { didSet { changed() } }
     public struct Brought: Equatable, Sendable {
         public let watched: Int, listed: Int, shows: Int
         public init(watched: Int, listed: Int, shows: Int) { self.watched = watched; self.listed = listed; self.shows = shows }
@@ -95,7 +97,8 @@ public final class OnboardingModel: ObservableModel {
         var out: [Step] = [.welcome]
         if offersTV, visited.contains(.tv) || !isConnected(.tv) { out.append(.tv) }
         if offersTrakt, visited.contains(.trakt) || !isConnected(.trakt) { out.append(.trakt) }
-        if visited.contains(.win) || brought.map({ !$0.isEmpty }) == true { out.append(.win) }
+        // Mientras se trae lo tuyo, también: seguir rápido tras conectar Trakt se brincaba «Trajimos lo tuyo» (la página lo espera).
+        if visited.contains(.win) || bringing || brought.map({ !$0.isEmpty }) == true { out.append(.win) }
         if offersDebrid {
             if visited.contains(.debrid) || !isConnected(.debrid) { out.append(.debrid) }
         } else {
@@ -185,11 +188,15 @@ public final class OnboardingModel: ObservableModel {
     // MARK: Trakt
 
     /// Trakt quedó conectado: se trae lo tuyo y se cuenta para decirlo.
+    /// Si ya va una (la de la página de Trakt), la página de «Trajimos lo tuyo» espera esa misma, no pide otra.
     public func traktLinked() async {
-        await services.syncLibrary(force: true)
-        let all = services.library.all
-        brought = Self.count(all)
+        if let running = bringTask { await running.value; return }
+        let task = Task { await services.syncLibrary(force: true); brought = Self.count(services.library.all) }
+        bringTask = task; bringing = true
+        await task.value
+        bringTask = nil; bringing = false
     }
+    private var bringTask: Task<Void, Never>?
 
     // MARK: Trajimos lo tuyo (K4-B)
 

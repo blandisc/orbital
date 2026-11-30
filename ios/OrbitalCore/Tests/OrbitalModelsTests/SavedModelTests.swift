@@ -150,4 +150,18 @@ final class SavedModelTests: XCTestCase {
             XCTAssertFalse(TitleActions.isEditable(listID: readOnly), readOnly)
         }
     }
+
+    /// Sin internet tus listas no desaparecen ni la abierta salta a Mi lista: se quedan las de la última vez (30 nov 2026).
+    func testSinRedTusListasSeQuedan() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        trakt(rig)
+        let model = SavedModel(rig.services)
+        await model.load(list: "list:103")
+        XCTAssertEqual(model.lists.map(\.id), [SavedModel.watchlist, "list:103", "list:104"])
+        rig.http.offline = true
+        await rig.services.forYou.clearCache(["trakt:lists"])
+        await model.load()
+        XCTAssertEqual(model.lists.map(\.id), [SavedModel.watchlist, "list:103", "list:104"], "sin respuesta, las de la última vez")
+        XCTAssertEqual(model.selected, "list:103", "la abierta no salta a Mi lista")
+    }
 }

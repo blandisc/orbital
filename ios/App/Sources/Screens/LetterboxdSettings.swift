@@ -9,6 +9,7 @@ struct LetterboxdSettings: View {
     @Environment(AppEnvironment.self) private var env
     @State private var typed = ""
     @State private var problem: String?
+    @State private var connecting = false
     @State private var importing = false
     @State private var confirmDisconnect = false
 
@@ -81,8 +82,12 @@ struct LetterboxdSettings: View {
     }
 
     private func connect(_ model: LetterboxdModel) {
+        // La tecla «Ir» dos veces (o «Ir» y el botón) mandaba dos conexiones y dos avisos: una sola a la vez.
+        guard !connecting, !model.loading else { return }
+        connecting = true
         let user = typed
         Task {
+            defer { connecting = false }
             problem = await model.connect(user)
             if problem == nil { env.notify("Letterboxd conectado", detail: String(format: Strings.tr("%lld películas de tu diario", language: env.services.appSettings.uiLanguage), model.entries.count), tone: .success) }
         }

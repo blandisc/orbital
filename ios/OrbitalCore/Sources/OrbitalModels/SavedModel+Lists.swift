@@ -77,9 +77,16 @@ extension SavedModel {
     public func reorder(_ listID: String, imdbs: [String]) async throws {
         let traktID = listID == Self.watchlist ? "watchlist" : Self.traktListID(listID)
         guard let traktID else { return }
+        let (oldOrder, oldItems) = (services.kv.data(Self.orderKey(listID)), items)
         services.kv.set(Self.orderKey(listID), data: try? JSONEncoder().encode(imdbs))
         if selected == listID { items = Self.manualOrder(items, imdbs) }
-        try await requireTrakt().reorder(traktID, imdbs: imdbs)
+        // Si Trakt no lo guardó, se regresa el orden de antes: si no, este iPhone se quedaba con uno y Trakt y la TV con otro.
+        do { try await requireTrakt().reorder(traktID, imdbs: imdbs) }
+        catch {
+            services.kv.set(Self.orderKey(listID), data: oldOrder)
+            if selected == listID { items = oldItems }
+            throw error
+        }
         await refreshLists(listID == Self.watchlist ? nil : traktID)
     }
 }

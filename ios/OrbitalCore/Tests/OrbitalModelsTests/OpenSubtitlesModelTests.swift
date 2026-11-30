@@ -43,6 +43,9 @@ final class OpenSubtitlesModelTests: XCTestCase {
         XCTAssertNotNil(model.error)
         model.clearError()
         XCTAssertNil(model.error)
+        await model.connect(username: "fer", password: "mala")
+        await model.refresh()
+        XCTAssertNil(model.error, "al volver a abrir, el error de otra vez no sigue en rojo")
     }
 
     func testWithoutPasswordItIsNotDone() async {

@@ -35,7 +35,8 @@ public final class OpenSubtitlesModel: ObservableModel {
     public var available: Bool { api?.available ?? false }
     public var connected: Bool { account != nil }
 
-    public func refresh() async { account = await api?.account() }
+    /// Al abrir (Ajustes o la guía): un error de otra vez no se queda en rojo bajo campos vacíos.
+    public func refresh() async { clearError(); account = await api?.account() }
 
     /// Devuelve el motivo si no se pudo (en español, para enseñarlo tal cual).
     @discardableResult
