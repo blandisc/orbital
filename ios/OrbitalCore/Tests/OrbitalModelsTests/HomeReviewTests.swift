@@ -76,3 +76,30 @@ final class HomeReviewTests: XCTestCase {
         XCTAssertEqual(told, 1, "dos seguidos: un solo aviso")
     }
 }
+
+/// El temporizador del juego se quita solo cuando la TV dice que el juego se cerró o cambió, no cuando deja de contestar un rato
+/// (revisión del 30 nov 2026: un tropiezo del Wi‑Fi borraba el temporizador y «Se cumplió tu tiempo» nunca llegaba).
+@MainActor
+final class GameEndedTests: XCTestCase {
+    func testOnlyTheTVSayingTheGameClosedEndsIt() async throws {
+        let rig = try ServicesRig()
+        rig.services.settings.update { $0.orbitalAddress = "tv.example"; $0.orbitalEnabled = true }
+        rig.secrets.set(SecretKey.orbitalToken, "secreto")
+        let now = "https://tv.example/api/companion/now"
+        rig.http.json[now] = .object(["playing": .null, "game": .object(["id": .string("g1"), "title": .string("Hades"), "system": .string("steam")])])
+        let model = TVNowModel(rig.services, intervalSeconds: 60)
+        await model.retryNow()
+        XCTAssertEqual(model.game?.id, "g1")
+        rig.http.statuses[now] = 401   // la TV no reconoce el token un momento: el juego se esconde
+        await model.retryNow()
+        XCTAssertNil(model.game)
+        XCTAssertEqual(model.gameEnded, 0, "que no conteste no es que se cerró")
+        rig.http.statuses[now] = nil
+        await model.retryNow()
+        XCTAssertEqual(model.game?.id, "g1")
+        XCTAssertEqual(model.gameEnded, 0)
+        rig.http.json[now] = .object(["playing": .null, "game": .null])
+        await model.retryNow()
+        XCTAssertEqual(model.gameEnded, 1, "la TV dice que ya no hay juego")
+    }
+}

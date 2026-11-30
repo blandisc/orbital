@@ -30,6 +30,14 @@ public final class TVNowModel: ObservableModel {
     public private(set) var answered = false { didSet { if oldValue != answered { changed() } } }
     /// La TV no contesta (apagada, otra red): el control lo dice en vez de quedarse en «Conectando…» para siempre.
     public private(set) var unreachable = false { didSet { if oldValue != unreachable { changed() } } }
+    /// Sube cada vez que la TV dice que el juego se cerró o cambió por otro (para quitar su temporizador). Que la TV no conteste
+    /// un rato no cuenta: antes un tropiezo del Wi‑Fi borraba el temporizador (revisión del 30 nov 2026).
+    public private(set) var gameEnded = 0 { didSet { changed() } }
+    private var answeredGame: String?
+    private func answered(game new: OrbitalRemote.Game?) {
+        if let last = answeredGame, last != new?.id { gameEnded += 1 }
+        answeredGame = new?.id
+    }
 
     /// «Intentar de nuevo» del control: pregunta ya, sin esperar el siguiente sondeo.
     public func retryNow() async {
@@ -154,7 +162,7 @@ public final class TVNowModel: ObservableModel {
         // Al volver de segundo plano se pregunta ya (el primer sondeo va sin espera); lo último que se supo se queda mientras
         // tanto: antes se borraba y el accesorio parpadeaba («de repente desaparece»).
         // Sin tu Orbital, nada de la tele se queda: el juego dejaba su barra abajo para siempre (revisión del 27 nov 2026).
-        guard services.orbital.isConfigured else { now = nil; game = nil; console = nil; focus = nil; legend = [:]; return }
+        guard services.orbital.isConfigured else { answered(game: nil); now = nil; game = nil; console = nil; focus = nil; legend = [:]; return }
         pollTask = Task { [weak self] in
             while let self, !Task.isCancelled {
                 await self.tick()
@@ -232,6 +240,7 @@ public final class TVNowModel: ObservableModel {
             guard accept(ticket) else { return }
             setNow(snapshot.playing, immediately: immediately)
             game = snapshot.game
+            answered(game: snapshot.game)
             textField = snapshot.textField
             legend = snapshot.legend
             section = snapshot.section
@@ -521,6 +530,7 @@ public final class TVNowModel: ObservableModel {
             guard accept(ticket) else { return }
             applied = issued   // como `control`: un sondeo de antes que llegue después no regresa la fila del juego
             game = state
+            answered(game: state)
             tokenProblem = false
         } catch let failure as OrbitalRemote.Failure where failure.lostPairing { tokenProblem = true } catch { missed(error) }
     }

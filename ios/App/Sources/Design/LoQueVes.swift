@@ -39,11 +39,17 @@ struct WatchingCard: View {
     private var detail: Text {
         guard let s = stats else { return Text("Lo que viste") }
         if s.isEmpty { return lastTitle.map { Text("Lo último: \($0)") } ?? Text("Aún no hay nada") }
-        let h = s.minutes / 60, m = s.minutes % 60
-        let amount = h == 0 ? Text("\(m) min") : Text("\(h) h")
-        let time = Text("\(amount) \(WatchingCard.phrase(period))")
+        let time = Text("\(Self.amount(minutes: s.minutes)) \(WatchingCard.phrase(period))")
         guard let genre = genres.first else { return time }
         return Text("\(time) · sobre todo \(genre.lowercased())")
+    }
+
+    /// «45 min», «1 h 59 min», «12 h»: hasta 10 horas con sus minutos; desde ahí, redondeado a la hora. Antes se cortaba:
+    /// 119 minutos decían «1 h» (revisión del 30 nov 2026). Lo usan la tarjeta, «Lo que ves» y «Lo que más viste».
+    static func amount(minutes: Int) -> Text {
+        let parts = WatchingStats.hoursAndMinutes(minutes)
+        if parts.hours == 0 { return Text("\(parts.minutes) min") }
+        return parts.minutes == 0 ? Text("\(parts.hours) h") : Text("\(parts.hours) h \(parts.minutes) min")
     }
 
     static func phrase(_ p: WatchingStats.Period) -> Text {

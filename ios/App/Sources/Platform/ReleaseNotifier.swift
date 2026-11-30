@@ -185,6 +185,14 @@ enum ReleaseNotifier {
         if !waiting.isEmpty { center.removePendingNotificationRequests(withIdentifiers: waiting) }
     }
 
+    /// Cualquier camino que deja de seguir una serie quita sus avisos (`FollowModel.stoppedFollowing`). Una vez, al arrancar.
+    static func connect() {
+        NotificationCenter.default.addObserver(forName: FollowModel.stoppedFollowing, object: nil, queue: .main) { note in
+            let ids = note.userInfo?["ids"] as? [String] ?? []
+            Task { @MainActor in for id in ids { await forget(id) } }
+        }
+    }
+
     @MainActor static func forget(_ metaID: String) async {
         let center = UNUserNotificationCenter.current()
         let delivered = await center.deliveredNotifications().filter { $0.request.content.threadIdentifier == thread(metaID) }.map(\.request.identifier)

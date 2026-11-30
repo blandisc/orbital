@@ -208,7 +208,9 @@ public final class RepisaModel: ObservableModel {
     private func replace(_ id: String, _ items: [CanonCollection.Item]) {
         guard let i = collections.firstIndex(where: { $0.id == id }) else { return }
         collections[i].items = items
-        collections[i].total = max(collections[i].total, items.count)
+        // Ya cargada, cuenta lo que trae: con el número fijo (Criterion 1000, NYT 100) y menos títulos usables (sin IMDb,
+        // repetidos, tu lista con 98), la barra se quedaba en «98/100» con todo visto (revisión del 30 nov 2026).
+        collections[i].total = items.count
     }
 
     private func cached(_ id: String, fresh: Bool, ttl: TimeInterval = RepisaModel.listTTL) -> [CanonCollection.Item]? {

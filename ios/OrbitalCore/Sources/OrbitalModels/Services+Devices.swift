@@ -103,15 +103,23 @@ extension Services {
 
     /// Lo que leyó la cámara o el enlace que abrió la app, v1 o v2. Devuelve lo que se trajo de tu Orbital («TMDB», «Trakt»).
     @discardableResult
+    /// Si falla, la conexión queda como estaba (o apagada si no había): antes, un enlace v1 abierto con la TV dormida borraba
+    /// la que funcionaba; lo hacía solo la pantalla de conectar, no el enlace de la cámara (revisión del 30 nov 2026).
     public func pair(_ link: OrbitalPairing, name: String? = nil) async throws -> [String] {
-        switch link {
-        case .token(let address, let token):
-            secrets.set(SecretKey.orbitalDeviceKey, nil)   // un código v1: la TV es de antes de las llaves
-            orbitalAuth.clear()
-            return try await connectOrbital(address: address, token: token)
-        case .code(let address, let code):
-            try await pairOrbital(address: address, code: code, name: name)
-            return []
+        let before = orbital.isConfigured ? orbitalConnection() : nil
+        do {
+            switch link {
+            case .token(let address, let token):
+                secrets.set(SecretKey.orbitalDeviceKey, nil)   // un código v1: la TV es de antes de las llaves
+                orbitalAuth.clear()
+                return try await connectOrbital(address: address, token: token)
+            case .code(let address, let code):
+                try await pairOrbital(address: address, code: code, name: name)
+                return []
+            }
+        } catch {
+            if let before { restoreOrbital(before) } else { turnOffOrbital() }
+            throw error
         }
     }
 

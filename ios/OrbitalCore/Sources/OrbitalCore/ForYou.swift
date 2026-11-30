@@ -481,7 +481,8 @@ public actor ForYou {
         for row in rows {
             let day = calendar.startOfDay(for: row.aired)
             guard day >= today, day < end else { continue }
-            let key = "\(row.show.imdb)|\(day.timeIntervalSince1970)"
+            // Por temporada también: un especial (T0) y un episodio de la T3 el mismo día decían «T0 E2–E5» (30 nov 2026).
+            let key = "\(row.show.imdb)|\(row.season)|\(day.timeIntervalSince1970)"
             if let i = index[key] {
                 groups[i].first = min(groups[i].first, row.episode)
                 groups[i].last = max(groups[i].last, row.episode)

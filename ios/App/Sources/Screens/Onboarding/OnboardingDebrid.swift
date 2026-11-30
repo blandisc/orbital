@@ -271,9 +271,10 @@ enum DebridWords {
         case .active, .expiringSoon:
             if days == 0 { return Text("Vence hoy") }
             if days == .max { return Text(verbatim: "Premium") }
+            if days == 1 { return date.map { Text("Te queda 1 día · vence el \($0)") } ?? Text("Te queda 1 día") }
             if let date { return Text("Te quedan \(String(days)) días · vence el \(date)") }
             return Text("Te quedan \(String(days)) días")
-        case .expired: return days == 0 ? Text("Venció hoy") : Text("Venció hace \(String(days)) días")
+        case .expired: return days == 0 ? Text("Venció hoy") : days == 1 ? Text("Venció ayer") : Text("Venció hace \(String(days)) días")
         case .free: return Text("Cuenta gratuita")
         }
     }
@@ -282,7 +283,7 @@ enum DebridWords {
     static func short(_ status: DebridStatus, now: Date = Date()) -> Text {
         let (state, days) = DebridModel.summary(status, now: now)
         switch state {
-        case .active, .expiringSoon: return days == 0 ? Text("Vence hoy") : days == .max ? Text(verbatim: "Premium") : Text("\(String(days)) días")
+        case .active, .expiringSoon: return days == 0 ? Text("Vence hoy") : days == .max ? Text(verbatim: "Premium") : days == 1 ? Text("1 día") : Text("\(String(days)) días")
         case .expired: return Text("Venció")
         case .free: return Text("Cuenta gratuita")
         }

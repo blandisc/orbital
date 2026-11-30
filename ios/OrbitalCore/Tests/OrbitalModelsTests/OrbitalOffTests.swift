@@ -110,6 +110,19 @@ final class OrbitalSetupModelTests: XCTestCase {
         XCTAssertEqual(rig.services.secrets.get(SecretKey.orbitalToken), "secreto", "con lo de antes")
     }
 
+    /// Revisión del 30 nov: lo mismo con el enlace que abre la cámara del iPhone (no la pantalla de conectar): antes borraba
+    /// la conexión que funcionaba.
+    func testAFailedPairingLinkKeepsTheConnectionYouHad() async throws {
+        let rig = try ServicesRig()
+        rig.http.json["https://tv.example/api/ping"] = .object(["ok": .bool(true)])
+        rig.http.json["https://tv.example/api/companion"] = .object([:])
+        try await rig.services.pair(.token(address: "https://tv.example", token: "secreto"))
+        rig.http.json["https://tv.example/api/ping"] = nil   // la TV ya no contesta
+        do { try await rig.services.pair(.token(address: "https://tv.example", token: "otro")); XCTFail("no contestó") } catch {}
+        XCTAssertTrue(rig.services.orbitalOn, "sigue conectada")
+        XCTAssertEqual(rig.services.secrets.get(SecretKey.orbitalToken), "secreto", "con lo de antes")
+    }
+
     func testAConsoleThatDoesNotAnswerLeavesItOff() async throws {
         let rig = try ServicesRig()   // sin respuesta en /api/ping
         let setup = OrbitalSetupModel(rig.services)

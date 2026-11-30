@@ -24,7 +24,7 @@ enum AppearNotifier {
         content.threadIdentifier = DebridRequestNotifier.thread
         content.sound = .default
         content.userInfo = ["kind": entry.kind, "id": entry.metaID, "title": entry.title, "open": "title"]
-        let id = DebridRequestNotifier.prefix + "appear." + entry.id
+        let id = DebridNoticeID.appear(entry.id)
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))
     }
 }

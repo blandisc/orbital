@@ -19,9 +19,10 @@ public final class WatchingModel: ObservableModel {
     /// Cuántos días atrás se vuelven a pedir al forzar.
     public nonisolated static let refreshDays = 90
     static let cacheKey = "watching-history"
-    /// Lo guardado en el iPhone: desde cuándo cubre y las vistas (así no se vuelve a bajar todo en cada arranque).
+    /// Lo guardado en el iPhone: desde cuándo cubre y las vistas (así no se vuelve a bajar todo en cada arranque). Con el
+    /// nombre del episodio: antes, al volver a abrir la app, «Día por día» se quedaba sin nombres (revisión del 30 nov 2026).
     private struct Saved: Codable {
-        struct P: Codable { var at: Date; var kind, imdb, title: String; var minutes: Int; var genres: [String]; var season, episode: Int? }
+        struct P: Codable { var at: Date; var kind, imdb, title: String; var minutes: Int; var genres: [String]; var season, episode: Int?; var episodeTitle: String? }
         var since: Date
         var plays: [P]
     }
@@ -34,7 +35,7 @@ public final class WatchingModel: ObservableModel {
         self.services = services; self.clock = clock; self.calendar = calendar
         super.init()
         if let data = services.caches.data(Self.cacheKey), let saved = try? JSONDecoder().decode(Saved.self, from: data) {
-            plays = saved.plays.map { TraktPlay(at: $0.at, kind: $0.kind, imdb: $0.imdb, title: $0.title, minutes: $0.minutes, genres: $0.genres, season: $0.season, episode: $0.episode) }
+            plays = saved.plays.map { TraktPlay(at: $0.at, kind: $0.kind, imdb: $0.imdb, title: $0.title, minutes: $0.minutes, genres: $0.genres, season: $0.season, episode: $0.episode, episodeTitle: $0.episodeTitle) }
             since = saved.since
             loaded = true
         }
@@ -122,7 +123,7 @@ public final class WatchingModel: ObservableModel {
 
     private func save() {
         guard let since else { return }
-        let saved = Saved(since: since, plays: plays.map { .init(at: $0.at, kind: $0.kind, imdb: $0.imdb, title: $0.title, minutes: $0.minutes, genres: $0.genres, season: $0.season, episode: $0.episode) })
+        let saved = Saved(since: since, plays: plays.map { .init(at: $0.at, kind: $0.kind, imdb: $0.imdb, title: $0.title, minutes: $0.minutes, genres: $0.genres, season: $0.season, episode: $0.episode, episodeTitle: $0.episodeTitle) })
         services.caches.set(Self.cacheKey) { try? JSONEncoder().encode(saved) }   // se codifica fuera del hilo principal
     }
 }

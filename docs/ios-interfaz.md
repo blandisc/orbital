@@ -669,6 +669,10 @@ TMDB o Letterboxd creaba un detalle vacío y la calificación de IMDb ya no se p
 - **Qué dice cada número** (`DecideModel.tally`): arriba y «Ver N», cuántas quedan con lo puesto; cada baldosa, cuántas
   quedarían **si eliges esa**, con todo lo demás puesto (en los grupos de varias —géneros, épocas, premios— con esa sola en
   su grupo). La baldosa elegida dice lo mismo que arriba. En «Una por una» todo cuenta como el mazo (sin tiempo ni ánimo).
+- **Un número dice todo y en singular cuando es uno** (30 nov 2026): «1 h 59 min», no «1 h» (`WatchingStats.hoursAndMinutes`,
+  `WatchingTimeWordsTests`); «1 estrella», «Te queda 1 día», «Venció ayer»; una colección cargada cuenta lo que trae, no un
+  número fijo, para poder llegar a completa (`RepisaModelTests`); los estrenos de un día van por temporada y dos episodios
+  sueltos dicen «E1, E3», no «E1–E3» (`AiringLabelTests`).
 - **Un número que aún no se sabe no se enseña**: nunca un «0» que luego resulta 12 (`Tally.shown` es nil mientras falta
   saber) y la baldosa no se apaga. Arriba dice «Buscando opciones…».
 - **Los números se calculan en el `body` de la hoja**, no dentro de una celda perezosa: una lista de opciones con números
@@ -919,6 +923,18 @@ ser Premium o desconectar tu nube quita los de «Tu Real-Debrid vence». Los de 
 Descargas (verla los borraba). Cerrar el juego (o cambiar a otro) quita su temporizador. Cancelar o borrar un pedido a la
 nube quita su «Ya está…» que esperaba la mañana (`DebridRequestsModelTests`). Lo cuidan `DesignRulesTests+Quitar.swift` (`testNotificationsThatNoLongerApplyAreRemoved`) y
 `RealDebridTests.testRemindersThatNoLongerApplyAreRemoved`.
+
+Revisión del 30 nov 2026: **dejar de seguir una serie por cualquier camino** (la campana de su ficha, «Series que sigues»,
+esconderla, «La dejé») quita sus avisos; lo avisa el modelo (`FollowModel.stoppedFollowing`), no cada pantalla
+(`StoppedFollowingTests`). Un pedido que se va se lleva **todos** sus avisos, también «Volví a pedir» y los ya entregados, y
+tocar el aviso de un pedido que ya no está abre la ficha, nunca una hoja vacía (`DebridNoticeIDTests`). El temporizador del
+juego se quita solo cuando **la TV dice** que el juego se cerró o cambió; que no conteste un rato no cuenta
+(`GameEndedTests`).
+
+**Lo que abre algo desde fuera cierra primero lo que estorba.** Un aviso, un widget, el Centro de control o un enlace que
+abre el reproductor, el control, Ajustes, la ruleta o una pestaña cierra antes la hoja que hubiera encima (`afterCovers` en
+`MainTabs`, `LinkCovers` en `AppEnvironment.open`): con una hoja abierta no salía nada. La guía y el reproductor se quedan.
+Un enlace de conexión con la TV que falla deja la conexión como estaba (`OrbitalSetupModelTests.testAFailedPairingLinkKeepsTheConnectionYouHad`).
 
 ### La pista de un campo se lee (30 nov 2026)
 
@@ -1535,6 +1551,9 @@ Nunca un `ISO8601DateFormatter()` nuevo por llamada: se usa `ISODates.parse`, `I
 (`OrbitalAddons/ISODates.swift`), creados una sola vez. *Por qué:* crear uno arranca ICU y gasta mucha pila; la ficha de una
 serie armaba dos en cada dibujo y, al girar el iPhone (también con el reproductor encima), la 2436 se cerró por pila agotada.
 `ISODatesRuleTests` falla si vuelve a aparecer fuera de `ISODates.swift` y de la demostración.
+Una fecha con solo el día (Cinemeta) cuenta desde que empieza ese día **en tu calendario**, en todas partes: «ya salió» y
+«salió después de que terminaste» usan la misma cuenta (`CinemetaParsing.airsAt`). Antes, terminar un episodio la noche
+antes del estreno dejaba la serie fuera de Seguir viendo para siempre (`ContinueReturnTests.testFinishingTheNightBeforeTheReleaseStillBringsItBack`).
 
 **Cada renglón de Ajustes lleva su ícono (23 nov 2026).** También los interruptores y selectores de las subpáginas
 (Subtítulos, Letra, Reproducción, Descargas, Avisos, País): `DSToggleRow`, `SettingsMenuRow` (menú), `SettingsChoiceRow` (dos o

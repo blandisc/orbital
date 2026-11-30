@@ -5,7 +5,19 @@ import OrbitalCore
 /// tuyo») ni te manda avisos. Se marca al momento en el iPhone y se guarda en Trakt (oculta de tu calendario y tu progreso).
 @MainActor
 public final class FollowModel: ObservableModel {
-    public private(set) var unfollowed: Set<String> { didSet { if oldValue != unfollowed { changed() } } }
+    /// Al dejar de seguir una serie (la campana, «Series que sigues», esconderla o «La dejé»), el iPhone quita sus avisos
+    /// que ya llegaron o esperaban las 8 (`stoppedFollowing`). Antes solo lo hacían algunos caminos: apagar la campana
+    /// dejaba el «Episodio nuevo» de la mañana (revisión del 30 nov 2026).
+    public private(set) var unfollowed: Set<String> {
+        didSet {
+            guard oldValue != unfollowed else { return }
+            changed()
+            let stopped = unfollowed.subtracting(oldValue)
+            if !stopped.isEmpty { NotificationCenter.default.post(name: Self.stoppedFollowing, object: nil, userInfo: ["ids": Array(stopped)]) }
+        }
+    }
+    /// Las que dejaste de seguir (`userInfo["ids"]`).
+    public nonisolated static let stoppedFollowing = Notification.Name("orbital.follow.stopped")
     /// Las series que has visto en Trakt (la más reciente primero): las que puedes seguir o dejar de seguir en Ajustes ›
     /// Avisos › Series que sigues.
     public private(set) var series: [TraktWatchedTitle] = [] { didSet { if oldValue != series { changed() } } }

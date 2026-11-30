@@ -34,3 +34,21 @@ final class CacheMigrationTests: XCTestCase {
         XCTAssertEqual(reopened.plays.map(\.imdb), ["tt1160419"])
     }
 }
+
+/// «Día por día» guarda el nombre del episodio: al volver a abrir la app no se pierde (revisión del 30 nov 2026).
+@MainActor
+final class WatchingSavedEpisodeTitleTests: XCTestCase {
+    func testTheEpisodeNameSurvivesAReopen() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        let clock = rig.clock
+        rig.http.prefix["https://api.trakt.tv/sync/history"] = [["type": "episode", "watched_at": "2025-10-08T20:00:00.000Z",
+            "episode": ["season": 1, "number": 3, "title": "Pilot", "runtime": 45],
+            "show": ["title": "Lost", "genres": ["drama"], "ids": ["imdb": "tt0411008"]]]]
+        let first = WatchingModel(rig.services, clock: { clock.now })
+        await first.load()
+        XCTAssertEqual(first.plays.first?.episodeTitle, "Pilot")
+        await rig.services.caches.flush()
+        let reopened = WatchingModel(rig.services, clock: { clock.now })
+        XCTAssertEqual(reopened.plays.first?.episodeTitle, "Pilot")
+    }
+}

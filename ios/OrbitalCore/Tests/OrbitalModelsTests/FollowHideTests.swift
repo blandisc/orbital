@@ -210,3 +210,22 @@ final class FollowHideTests: XCTestCase {
         XCTAssertEqual(published.last?.upcoming?.map(\.metaID), ["a"])
     }
 }
+
+/// Apagar la campana (en la ficha o en «Series que sigues») avisa igual que esconderla: el iPhone quita el «Episodio nuevo»
+/// que esperaba las 8 (revisión del 30 nov 2026: solo esconder y «La dejé» lo quitaban).
+@MainActor
+final class StoppedFollowingTests: XCTestCase {
+    func testTurningTheBellOffOrHidingSaysWhichSeriesStopped() async throws {
+        let rig = try ServicesRig()
+        let follow = FollowModel(rig.services)
+        var stopped: [String] = []
+        let token = NotificationCenter.default.addObserver(forName: FollowModel.stoppedFollowing, object: nil, queue: nil) { note in
+            stopped += note.userInfo?["ids"] as? [String] ?? []
+        }
+        defer { NotificationCenter.default.removeObserver(token) }
+        _ = await follow.setFollowing("tt0000001", false)
+        _ = await follow.hide("tt0000002")
+        _ = await follow.setFollowing("tt0000001", true)   // seguirla otra vez no quita nada
+        XCTAssertEqual(stopped, ["tt0000001", "tt0000002"])
+    }
+}

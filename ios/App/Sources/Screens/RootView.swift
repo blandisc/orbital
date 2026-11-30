@@ -436,7 +436,7 @@ struct MainTabs: View {
             }
         }
         .onChange(of: tvNow.model.game == nil) { _, ended in if ended { showGame = false } }
-        .onChange(of: tvNow.model.game?.id) { _, _ in CompanionAlerts.endTimers(env, keeping: tvNow.model.game) }
+        .onChange(of: tvNow.model.gameEnded) { _, _ in CompanionAlerts.endTimers(env, keeping: tvNow.model.game) }
         // Los avisos del juego, con la hoja abierta o no.
         .onChange(of: tvNow.model.game?.closesAt) { _, _ in CompanionAlerts.scheduleCloseWarning(env, game: tvNow.model.game) }
         .onChange(of: tvNow.model.console?.batteryPercent) { _, percent in
@@ -488,15 +488,15 @@ struct MainTabs: View {
         // Ajustes › Tus idiomas (N4-A): Ajustes encima y ella abre su página (y apaga la bandera).
         .onChange(of: ui.openLanguages) { _, open in if open { afterCovers { paths[currentTab].append(SettingsRoute()) } } }
         // «Un Simpson al azar» del Centro de control: a Inicio, que abre la ruleta (y apaga la bandera).
-        .onChange(of: ui.openSimpsons, initial: true) { _, wants in if wants { setTab(0) } }
+        .onChange(of: ui.openSimpsons, initial: true) { _, wants in if wants { afterCovers { setTab(0) } } }
         .onChange(of: ui.openRemote, initial: true) { _, wants in
             guard wants else { return }
             ui.openRemote = false
             guard env.services.capabilities.console else { return }   // la Mac no tiene control de la TV (ni manda a Ajustes a conectarla)
             // Sin tu Orbital conectada (el control del Centro de control abre la app igual): a Ajustes, donde se conecta.
             // Como panel, ⌘R (y el control del Centro de control) lo abre y lo cierra.
-            if tvNow.model.isConfigured { if remoteAsPanel && showRemote { showRemote = false } else { titleHost.hide(); remoteLarge = true; showRemote = true } }
-            else { paths[currentTab].append(SettingsRoute()) }
+            if tvNow.model.isConfigured { if remoteAsPanel && showRemote { showRemote = false } else if !showRemote { afterCovers { titleHost.hide(); remoteLarge = true; showRemote = true } } }
+            else { afterCovers { paths[currentTab].append(SettingsRoute()) } }   // con una hoja encima no salía nada (30 nov 2026)
         }
         .task {
             forceDemoTab()   // una segunda vez: gana aunque la restauración de escena llegue después de aparecer

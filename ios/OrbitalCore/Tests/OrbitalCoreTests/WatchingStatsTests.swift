@@ -49,3 +49,14 @@ final class WatchingStatsTests: XCTestCase {
         XCTAssertEqual(s.titles, 2)
     }
 }
+
+/// Cómo se dice un tiempo en «Lo que ves» (revisión del 30 nov 2026: 119 minutos decían «1 h»).
+final class WatchingTimeWordsTests: XCTestCase {
+    func testMinutesAreKeptUnderTenHoursAndRoundedAbove() {
+        XCTAssertTrue(WatchingStats.hoursAndMinutes(45) == (0, 45))
+        XCTAssertTrue(WatchingStats.hoursAndMinutes(119) == (1, 59))
+        XCTAssertTrue(WatchingStats.hoursAndMinutes(120) == (2, 0))
+        XCTAssertTrue(WatchingStats.hoursAndMinutes(12 * 60 + 50) == (13, 0))
+        XCTAssertTrue(WatchingStats.hoursAndMinutes(-5) == (0, 0))
+    }
+}

@@ -292,10 +292,11 @@ public enum CinemetaParsing {
 
     /// El episodio que sigue a `videoID` (pasa de temporada; los especiales no cuentan). Uno que aún no se emite no cuenta
     /// (como en la consola): al terminar el último que salió, la serie no se queda en Seguir viendo con uno que no existe.
-    public static func nextEpisode(_ meta: JSON, after videoID: String, now: Double = Date().timeIntervalSince1970) -> String? {
+    public static func nextEpisode(_ meta: JSON, after videoID: String, now: Double = Date().timeIntervalSince1970,
+                                   calendar: Calendar = .current) -> String? {
         let episodes = seasons(meta).filter { $0.season != 0 }.flatMap(\.episodes)
         guard let i = episodes.firstIndex(where: { $0.id == videoID }), i + 1 < episodes.count,
-              aired(episodes[i + 1].released, now: now) else { return nil }
+              aired(episodes[i + 1].released, now: now, calendar: calendar) else { return nil }
         return episodes[i + 1].id
     }
 
@@ -303,21 +304,27 @@ public enum CinemetaParsing {
     /// que empieza ese día en tu calendario. Con hora de verdad, desde esa hora. Antes había medio día de margen y «Nuevo» salía
     /// en Seguir viendo hasta 12 horas antes del estreno, con un episodio sin fuentes (revisión del 28 nov 2026).
     public static func aired(_ released: String?, now: Double = Date().timeIntervalSince1970, calendar: Calendar = .current) -> Bool {
-        guard let released, let when = LibraryRules.epoch(JSON.string(released)) else { return true }
-        let dayOnly = released.count <= 10 || released.dropFirst(11).hasPrefix("00:00:00")
-        if dayOnly, let day = ISODates.localDay(released, calendar: calendar) {
-            return calendar.startOfDay(for: day).timeIntervalSince1970 <= now
-        }
+        guard let released, let when = airsAt(released, calendar: calendar) else { return true }
         return when <= now
     }
 
+    /// Desde cuándo cuenta como salido: con solo el día, desde que empieza ese día en tu calendario; con hora, esa hora.
+    static func airsAt(_ released: String, calendar: Calendar = .current) -> Double? {
+        guard let when = LibraryRules.epoch(JSON.string(released)) else { return nil }
+        let dayOnly = released.count <= 10 || released.dropFirst(11).hasPrefix("00:00:00")
+        if dayOnly, let day = ISODates.localDay(released, calendar: calendar) { return calendar.startOfDay(for: day).timeIntervalSince1970 }
+        return when
+    }
+
     /// Ibas al día: terminaste `videoID` y el siguiente aún no salía. Si ya salió (después de `since`, cuando lo terminaste),
-    /// su id y su fecha; si no, nil. Así la serie vuelve sola a Seguir viendo con su episodio nuevo.
+    /// su id y su fecha; si no, nil. Así la serie vuelve sola a Seguir viendo con su episodio nuevo. La fecha cuenta igual que
+    /// en `aired`: antes, terminar uno la noche antes del estreno (después de las 18 h en México, ya otro día en UTC) dejaba la
+    /// serie fuera para siempre (revisión del 30 nov 2026).
     public static func newEpisode(_ meta: JSON, after videoID: String, since: Double,
-                                  now: Double = Date().timeIntervalSince1970) -> (id: String, released: Double)? {
-        guard let next = nextEpisode(meta, after: videoID, now: now),
+                                  now: Double = Date().timeIntervalSince1970, calendar: Calendar = .current) -> (id: String, released: Double)? {
+        guard let next = nextEpisode(meta, after: videoID, now: now, calendar: calendar),
               let episode = seasons(meta).flatMap(\.episodes).first(where: { $0.id == next }),
-              let when = LibraryRules.epoch(episode.released.map(JSON.string)), when > since else { return nil }
+              let when = episode.released.flatMap({ airsAt($0, calendar: calendar) }), when > since else { return nil }
         return (next, when)
     }
 

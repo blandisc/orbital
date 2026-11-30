@@ -31,6 +31,13 @@ public struct WatchingStats: Sendable, Equatable {
     public var minutesByDay: [Date: Int] = [:]
 
     public var hours: Int { minutes / 60 }
+    /// Cómo se dice un tiempo: con sus minutos hasta 10 horas («1 h 59 min»); desde ahí, redondeado a la hora («13 h», no
+    /// «12 h» con 12 h 50 min).
+    public static func hoursAndMinutes(_ minutes: Int) -> (hours: Int, minutes: Int) {
+        let minutes = max(0, minutes)
+        if minutes < 10 * 60 { return (minutes / 60, minutes % 60) }
+        return ((minutes + 30) / 60, 0)
+    }
     public var isEmpty: Bool { movies + episodes == 0 }
 
     public static func == (a: WatchingStats, b: WatchingStats) -> Bool {

@@ -17,7 +17,7 @@ import UIKit
 /// quedaría quieta; se agrega junto con R14-A (la TV manda el avance por Apple), si se decide.
 enum DebridRequestNotifier {
     static let category = "orbital.debrid-ready"
-    static let prefix = "debrid."
+    static let prefix = DebridNoticeID.prefix
     static let thread = "real-debrid-pedidos"
     enum Action { static let watch = "debrid.watch", tv = "debrid.tv" }
 
@@ -60,8 +60,11 @@ enum DebridRequestNotifier {
         let requests = env.services.debridRequests
         requests.onReady = { request in Task { await post(ready: request, language: env.services.appSettings.uiLanguage) } }
         requests.onStalled = { request in Task { await post(stalled: request, language: env.services.appSettings.uiLanguage) } }
+        // El pedido se fue (cancelado, borrado): sus avisos también, los que esperaban y los que ya llegaron.
         requests.onGone = { hashes in
-            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: hashes.flatMap { [prefix + $0, prefix + "stalled." + $0] })
+            let ids = hashes.flatMap(DebridNoticeID.all)
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ids)
         }
         requests.onRetried = { request in Task { await post(retried: request, language: env.services.appSettings.uiLanguage) } }
     }
@@ -76,7 +79,7 @@ enum DebridRequestNotifier {
         content.body = request.cloud.spoken(Strings.tr("Ya se liberó un lugar en tu Real-Debrid", language: language))
         content.threadIdentifier = thread
         content.userInfo = ["kind": request.kind, "id": request.metaID, "title": request.title, "open": "title"]
-        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: prefix + "retried." + request.hash, content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: DebridNoticeID.retried(request.hash), content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))
     }
 
     /// Con la app cerrada (iOS la despierta un momento): una sola consulta a Real-Debrid por todos los pedidos en camino.
@@ -102,7 +105,7 @@ enum DebridRequestNotifier {
         content.sound = .default
         content.userInfo = ["kind": request.kind, "id": request.metaID, "video": request.videoIDs.first ?? request.metaID, "title": request.title]
         if let image = await attachment(request) { content.attachments = [image] }
-        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: prefix + request.hash, content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: DebridNoticeID.ready(request.hash), content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))
     }
 
     /// «Sigue sin bajar · ¿probar otra versión?» (R13): una vez, a las 24 h sin avance. Tocarlo abre la ficha.
@@ -113,7 +116,7 @@ enum DebridRequestNotifier {
         content.body = Strings.tr("Sigue sin bajar · ¿probar otra versión?", language: language)
         content.threadIdentifier = thread
         content.userInfo = ["kind": request.kind, "id": request.metaID, "title": request.title, "open": "title"]
-        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: prefix + "stalled." + request.hash, content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: DebridNoticeID.stalled(request.hash), content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))
     }
 
     /// Tocar el aviso o uno de sus botones. false si no es de los pedidos.
@@ -124,7 +127,9 @@ enum DebridRequestNotifier {
         let video = info["video"] as? String
         let title = info["title"] as? String ?? ""
         let env = AppEnvironment.shared
-        if response.actionIdentifier == UNNotificationDefaultActionIdentifier, let hash = requestHash(identifier) {
+        // Un pedido que ya no está (lo cancelaste o borraste) abre la ficha: su hoja saldría vacía.
+        let hash = requestHash(identifier).flatMap { hash in env.services.debridRequests.requests.contains { $0.hash == hash } ? hash : nil }
+        if response.actionIdentifier == UNNotificationDefaultActionIdentifier, let hash {
             // Tocar el aviso (no un botón): Biblioteca › Descargas con la hoja de ese pedido, donde está «Ver ahora» y lo demás.
             // Antes abría el reproductor y, si el enlace aún no estaba, no pasaba nada (Fernando, 4 nov 2026, la 1774: «tocar
             // el aviso no funciona»).
@@ -133,7 +138,7 @@ enum DebridRequestNotifier {
         } else if response.actionIdentifier == Action.tv {
             // La TV busca su propio enlace: solo el título y el episodio.
             await env.playOnTV(kind: kind, metaID: id, videoID: video, title: title)
-        } else if info["open"] as? String == "title" || video == nil {
+        } else if info["open"] as? String == "title" || video == nil || (requestHash(identifier) != nil && hash == nil) {
             if let link = WidgetLink.title(kind: kind, id: id) as URL? { await env.handle(url: link) }
         } else if let link = WidgetLink.play(kind: kind, id: id, video: video) as URL? {
             await env.handle(url: link)
@@ -142,13 +147,7 @@ enum DebridRequestNotifier {
     }
 
     /// La huella del pedido de un aviso «Ya está…» o «Sigue sin bajar» (nil en «Ya apareció», que es de una ficha).
-    static func requestHash(_ identifier: String) -> String? {
-        guard identifier.hasPrefix(prefix) else { return nil }
-        let rest = identifier.dropFirst(prefix.count)
-        if rest.hasPrefix("appear.") { return nil }
-        let hash = rest.hasPrefix("stalled.") ? rest.dropFirst("stalled.".count) : rest
-        return hash.isEmpty ? nil : String(hash)
-    }
+    static func requestHash(_ identifier: String) -> String? { DebridNoticeID.requestHash(identifier) }
 
     /// Ya estás viendo Biblioteca › Descargas: los avisos de pedidos que siguen en el Centro de notificaciones se quitan (lo
     /// que decían ya está a la vista).

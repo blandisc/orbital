@@ -1593,6 +1593,8 @@ TRANSLATIONS = {
     "Sin complementos: agrega uno para tener fuentes.": "No add-ons: add one to get sources.", "TMDB, país": "TMDB, country",
     "Te avisamos 14 días antes, 3 días antes y el día que vence. No se renueva solo.": "We'll remind you 14 days before, 3 days before and the day it expires. It doesn't renew itself.",
     "Te quedan %@ días · vence el %@": "%@ days left · expires on %@", "Te quedan %@ días": "%@ days left",
+    "Te queda 1 día · vence el %@": "1 day left · expires on %@", "Te queda 1 día": "1 day left", "Venció ayer": "Expired yesterday",
+    "Con 1 estrella": "With 1 star", "Con 1 estrella · %lld": "With 1 star · %lld", "Nada con 1 estrella en tu historial": "Nothing with 1 star in your history",
     "Toca el aviso de Orbital que aparece": "Tap the Orbital prompt that appears", "Todo listo": "All set",
     "Trajimos %@ vistos y %@ en tu lista.": "We brought %@ watched and %@ in your list.", "Trakt · principal": "Trakt · main",
     "Trayendo lo tuyo…": "Bringing your stuff…", "Tu Orbital en la TV": "Your Orbital on the TV", "Tu Orbital está conectada": "Your Orbital is connected",

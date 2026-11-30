@@ -30,6 +30,23 @@ final class ContinueReturnTests: XCTestCase {
         XCTAssertEqual(CinemetaParsing.nextEpisode(show(e5: now - 86400), after: "tt1:38:4", now: now), "tt1:38:5")
     }
 
+    /// Terminaste E5 el 29 de noviembre a las 20 h en México (ya el 30 en UTC) y E6 sale el 30 (solo el día): al llegar el 30
+    /// la serie vuelve con E6. Antes se comparaba la medianoche UTC con la hora en que terminaste y no volvía nunca
+    /// (revisión del 30 nov 2026).
+    func testFinishingTheNightBeforeTheReleaseStillBringsItBack() throws {
+        var mexico = Calendar(identifier: .gregorian)
+        mexico.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Mexico_City"))
+        let finished = try XCTUnwrap(LibraryRules.epoch("2026-11-30T02:00:00.000Z"))   // 29 nov, 20:00 en México
+        let videos: [JSON] = [5, 6].map { n in
+            .object(["id": .string("tt2:1:\(n)"), "season": .int(1), "episode": .int(n), "name": .string("E\(n)"),
+                     "released": .string(n == 5 ? "2026-11-23T00:00:00.000Z" : "2026-11-30T00:00:00.000Z")])
+        }
+        let meta: JSON = .object(["id": "tt2", "name": "Show", "videos": .array(videos)])
+        XCTAssertNil(CinemetaParsing.nextEpisode(meta, after: "tt2:1:5", now: finished, calendar: mexico), "al terminar aún no salía")
+        let morning = try XCTUnwrap(LibraryRules.epoch("2026-11-30T15:00:00.000Z"))   // 30 nov, 9:00 en México
+        XCTAssertEqual(CinemetaParsing.newEpisode(meta, after: "tt2:1:5", since: finished, now: morning, calendar: mexico)?.id, "tt2:1:6")
+    }
+
     func testACaughtUpSeriesComesBackWhenTheNewEpisodeAirs() throws {
         let finishedAt = now - 3 * 86400
         let new = try XCTUnwrap(CinemetaParsing.newEpisode(show(e5: now - 86400), after: "tt1:38:4", since: finishedAt, now: now))

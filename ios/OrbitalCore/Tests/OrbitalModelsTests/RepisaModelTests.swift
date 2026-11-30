@@ -48,6 +48,8 @@ final class RepisaModelSavedTests: XCTestCase {
         for list in mdblist {
             XCTAssertEqual(model.collection(list.id)?.items.map(\.rank), [1, 2, 3], "en su orden: \(list.id)")
             XCTAssertEqual(model.collection(list.id)?.items[1].kind, "series")
+            // Ya cargada cuenta lo que trae, no el número fijo: si no, «3/1000» nunca llega a completa (30 nov 2026).
+            XCTAssertEqual(model.collection(list.id)?.total, 3, "el total: \(list.id)")
         }
         XCTAssertTrue(model.failedLists.isDisjoint(with: Set(mdblist.map(\.id))))
         let asked = mdblistCalls(rig)
@@ -55,7 +57,7 @@ final class RepisaModelSavedTests: XCTestCase {
         rig.http.offline = true
         clock.now = clock.now.addingTimeInterval(3 * 86400)
         let again = RepisaModel(rig.services, watched: { [] }, clock: { clock.now })
-        for list in mdblist { XCTAssertEqual(again.collection(list.id)?.items.count, 3, "al instante: \(list.id)") }
+        for list in mdblist { XCTAssertEqual(again.collection(list.id)?.items.count, 3, "al instante: \(list.id)"); XCTAssertEqual(again.collection(list.id)?.total, 3) }
         rig.http.offline = false
         await again.load()
         XCTAssertEqual(mdblistCalls(rig), asked, "aún no caduca")

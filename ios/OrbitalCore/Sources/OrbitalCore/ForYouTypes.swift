@@ -109,7 +109,11 @@ public struct Airing: Sendable, Equatable, Identifiable {
     public static let spanishEpisode: @Sendable (Int, Int) -> String = { "T\($0) E\($1)" }
     public var episodeLabel: String { episodeLabel(Self.spanishEpisode) }
     /// «T2 E4–E6» / «S2 E4–E6»: con cómo se escribe un episodio en el idioma de la app (`Services.episodeLabel`).
-    public func episodeLabel(_ episode: (Int, Int) -> String) -> String { count > 1 ? "\(episode(season, first))–E\(last)" : episode(season, first) }
+    /// «T1 E2», «T1 E2–E4» o, con dos que no van seguidos, «T1 E1, E3» (antes «E1–E3», como si fueran tres).
+    public func episodeLabel(_ episode: (Int, Int) -> String) -> String {
+        guard count > 1 else { return episode(season, first) }
+        return count == 2 && last - first > 1 ? "\(episode(season, first)), E\(last)" : "\(episode(season, first))–E\(last)"
+    }
 }
 
 public struct ForYouList: Sendable, Equatable, Identifiable, Codable {

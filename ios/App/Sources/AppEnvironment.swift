@@ -484,6 +484,9 @@ final class AppEnvironment {
         case .title(let kind, let id):
             pendingTitle = TitleRoute(kind: kind, metaID: id, title: "", poster: nil)
         case .play(let kind, let id, let video):
+            // Primero se cierra la hoja que hubiera encima (el control, versiones, una lección): con ella abierta el reproductor
+            // no podía salir y «Ver» del aviso o «Aquí» del widget no hacía nada (revisión del 30 nov 2026).
+            if LinkCovers.clear(keep: ui.showingGuide || playing != nil) { try? await Task.sleep(for: DS.Motion.tabSettle) }
             // Si ese video ya está bajado, se ve lo bajado (sin red llegaba a una ficha que no cargaba).
             if let video, let item = await services.downloads.item(DownloadItem.makeID(metaID: id, videoID: video)), item.state == .done {
                 return await playDownloaded(metaID: id, videoID: video)

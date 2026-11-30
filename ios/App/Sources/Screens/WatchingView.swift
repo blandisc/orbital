@@ -50,7 +50,7 @@ struct WatchingView: View {
     /// Cuánto viste de un título: «1 capítulo · 45 min», «3 capítulos · 2 h», «2 h». Antes «1 capítulos · 0 h» (horas
     /// enteras y sin singular); sin duración conocida, solo los capítulos (revisión del 30 nov 2026).
     static func watched(kind: String, plays: Int, minutes: Int, separator: String) -> Text {
-        let time: Text? = minutes >= 60 ? Text("\(minutes / 60) h") : minutes > 0 ? Text("\(minutes) min") : nil
+        let time: Text? = minutes > 0 ? WatchingCard.amount(minutes: minutes) : nil
         guard kind != "movie" else { return time ?? Text(verbatim: "") }
         let episodes = plays == 1 ? Text("1 capítulo") : Text("\(plays) capítulos")
         guard let time else { return episodes }
@@ -137,7 +137,7 @@ struct WatchingView: View {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 // Solo tus horas en azul (Fernando, 31 oct 2026); el periodo, en el gris del arte.
                 periodPhrase(s.period).recipe(.label, color: DS.onArtSecondary).lineLimit(1)
-                Text(s.minutes >= 60 ? "\(s.hours) h" : "\(s.minutes) min").font(DS.TextRecipe.stat.font).foregroundStyle(DS.text)
+                WatchingCard.amount(minutes: s.minutes).font(DS.TextRecipe.stat.font).foregroundStyle(DS.text)
                     .lineLimit(1).minimumScaleFactor(DS.Size.statScale).contentTransition(.numericText())
                 heroFacts(s).recipe(.footnote, color: DS.onArtSecondary).lineLimit(2)
             }
@@ -214,7 +214,8 @@ struct WatchingView: View {
             }
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 DSSectionHead(title: Text("Cómo calificas"), action: { rated = RatedRoute(stars: 0) }, chevron: true, level: .section, symbol: "star")
-                (items.isEmpty ? Text("Nada con \(star) estrellas en tu historial") : Text("Con \(star) estrellas · \(items.count)"))
+                (items.isEmpty ? (star == 1 ? Text("Nada con 1 estrella en tu historial") : Text("Nada con \(star) estrellas en tu historial"))
+                                : (star == 1 ? Text("Con 1 estrella · \(items.count)") : Text("Con \(star) estrellas · \(items.count)")))
                     .recipe(.footnote, color: DS.textMuted).contentTransition(.numericText())
                 if !items.isEmpty {
                     WatchingFiveStars(items: items) { onOpenTitle(TitleRoute(kind: $0.kind, metaID: $0.id, title: $0.title, poster: $0.poster)) }
@@ -378,7 +379,7 @@ struct WatchingRatedView: View {
             .padding(.horizontal, DS.Space.gutter).padding(.bottom, DS.Layout.screenBottom)
         }
         .background(Backdrop())
-        .navigationTitle(stars == 0 ? Text("Lo que calificaste") : Text("Con \(stars) estrellas"))
+        .navigationTitle(stars == 0 ? Text("Lo que calificaste") : stars == 1 ? Text("Con 1 estrella") : Text("Con \(stars) estrellas"))
     }
 }
 
