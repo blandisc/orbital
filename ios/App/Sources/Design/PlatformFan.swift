@@ -26,7 +26,7 @@ struct FanCard<Emblem: View>: View {
     /// Los pósters del 1, 2 y 3 (en ese orden).
     let posters: [String?]
     let tint: Color
-    @ViewBuilder var emblem: () -> Emblem
+    @ViewBuilder var emblem: Emblem
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -34,7 +34,7 @@ struct FanCard<Emblem: View>: View {
                            endRadius: DS.PlatformFan.height)
             if let eyebrow { eyebrow.recipe(.eyebrow, color: tint).padding(DS.Space.s2) }
             fan.frame(maxWidth: .infinity)
-            VStack { Spacer(); emblem().padding(.bottom, DS.Space.s2) }.frame(maxWidth: .infinity)
+            VStack { Spacer(); emblem.padding(.bottom, DS.Space.s2) }.frame(maxWidth: .infinity)
         }
         .frame(width: DS.PlatformFan.width, height: DS.PlatformFan.height)
         .background(DS.surface)

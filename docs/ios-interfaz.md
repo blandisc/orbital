@@ -767,7 +767,9 @@ Una vista que recibe un modelo suelto (`let model: SavedModel`) lo sigue con `le
 recibe su `ModelObserver`; si no, no se vuelve a pintar cuando el modelo cambia (el «···» de tus listas nunca salía). Los
 modelos que se siguen por propiedad (Inicio, la ficha) no lo necesitan. Y lo que hiciste no se pierde al repintarse: el modelo
 de una pantalla se arma dentro de su `State(wrappedValue:)`, no antes (28 nov 2026: «¿Qué vemos?» y la guía lo tiraban en cada
-repintado). Lo cuida `DesignRulesTests+Repaint`.
+repintado). Y una pieza que envuelve contenido (una hoja, una tarjeta, una fila) lo recibe ya armado, no como función que llama
+después: así SwiftUI no la volvía a pintar y «Cómo lo ves» se quedaba con la palomita de antes al cambiar el idioma (30 nov
+2026). Solo lo que se abre después (el destino de un enlace, una hoja) sigue como función. Lo cuida `DesignRulesTests+Repaint`.
 
 ### Ninguna tarea sobrevive a su vista (13 nov 2026)
 

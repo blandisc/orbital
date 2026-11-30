@@ -98,15 +98,15 @@ extension View {
 struct DSMoreMenu<Content: View>: View {
     /// TC-B: en una fila de teclas del control, «Más» es otra tecla (la misma `ActionTileLabel` de las teclas), no un círculo.
     var key = false
-    @ViewBuilder var content: () -> Content
+    @ViewBuilder var content: Content
 
     var body: some View {
         if key {
-            Menu { content() } label: { ActionTileLabel(style: .key, title: Text("Más"), symbol: "ellipsis") }
+            Menu { content } label: { ActionTileLabel(style: .key, title: Text("Más"), symbol: "ellipsis") }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Más"))
         } else {
-            Menu { content() } label: { Image(systemName: "ellipsis") }
+            Menu { content } label: { Image(systemName: "ellipsis") }
                 .dsIconButtonLook().buttonBorderShape(.circle).dsControlSize(.large)
                 .accessibilityLabel(Text("Más"))
         }

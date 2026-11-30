@@ -109,10 +109,10 @@ private struct IMDbEmblem: View {
 
 /// La repisa: lo que va encima y, abajo, una línea fina que se desvanece en las orillas con su sombra.
 struct ShelfLedge<Content: View>: View {
-    @ViewBuilder let content: () -> Content
+    @ViewBuilder let content: Content
 
     var body: some View {
-        content()
+        content
             .padding(.bottom, DS.Space.s2)
             .overlay(alignment: .bottom) {
                 LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: DS.Repisa.line, location: DS.Repisa.lineFade),

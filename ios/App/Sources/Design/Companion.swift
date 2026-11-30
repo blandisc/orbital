@@ -44,13 +44,13 @@ struct GameNowCard: View {
 /// Una tarjeta del carrusel del acompañante: su título con glifo y su contenido, todas del mismo alto.
 struct CompanionPanel<Content: View>: View {
     let title: LocalizedStringKey
-    @ViewBuilder var content: () -> Content
+    @ViewBuilder var content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             // Sin ícono: las secciones de la app no llevan (la regla de `DSSectionHead`).
             Text(title).recipe(.cardTitle)
-            content()
+            content
             Spacer(minLength: 0)
         }
         .padding(DS.Space.s4)

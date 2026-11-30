@@ -25,8 +25,12 @@ extension DesignRulesTests {
                 if let decl = line.firstMatch(of: /^\s*(?:private |fileprivate )?(?:struct|final class|class|enum|extension) [^{]*/) {
                     inView = decl.0.contains("View")
                 }
-                guard inView, let match = line.firstMatch(of: /^\s*(?:let|var) model: (\w+)\s*(?:\/\/.*)?$/), loose.contains(String(match.1)) else { continue }
-                if !text.contains("model.track()") && !text.contains("model.trackAll()") { offenders.append(source.name) }
+                // `solo-pasa:` marca el que solo se pasa a otra vista o se usa al tocar (no se pinta aquí).
+                // Con cualquier nombre (`model`, `subs`…): «Poniendo…» no salía en «Cómo lo ves» porque el renglón recibía `subs` sin
+                // seguirlo (30 nov 2026).
+                guard inView, let match = line.firstMatch(of: /^\s*(?:let|var) (\w+): (\w+)\s*(?:\/\/.*)?$/), loose.contains(String(match.2)), !line.contains("solo-pasa:") else { continue }
+                let name = String(match.1)
+                if !text.contains("\(name).track()") && !text.contains("\(name).trackAll()") { offenders.append("\(source.name): \(name)") }
             }
         }
         XCTAssertEqual(offenders, [], "con el modelo suelto, `let _ = model.track()` al empezar `body` (o pásale su ModelObserver)")
@@ -44,5 +48,20 @@ extension DesignRulesTests {
             }
         }
         XCTAssertEqual(offenders, [], "arma el modelo dentro de State(wrappedValue: ModelObserver(Self.makeModel(…)))")
+    }
+
+    /// Una pieza que envuelve contenido lo guarda ya armado (`@ViewBuilder var content: Content`), no como función
+    /// (`() -> Content`) que llama en su `body`: SwiftUI no la volvía a pintar y «Cómo lo ves» se quedaba con la palomita de antes
+    /// al cambiar el idioma (30 nov 2026). Lo que se abre después (el destino de un enlace, una hoja) sí va como función.
+    func testWrappedContentIsBuiltRightAway() throws {
+        let later: Set<String> = ["destination", "sheet", "make", "page"]
+        var offenders: [String] = []
+        for source in try sources() {
+            for (i, line) in source.lines.enumerated() {
+                guard let match = line.firstMatch(of: /@ViewBuilder (?:var|let) (\w+): \(\) ->/), !later.contains(String(match.1)) else { continue }
+                offenders.append("\(source.name):\(i + 1)")
+            }
+        }
+        XCTAssertEqual(offenders, [], "guarda el contenido ya armado: `@ViewBuilder var content: Content`, y en `body` usa `content`")
     }
 }

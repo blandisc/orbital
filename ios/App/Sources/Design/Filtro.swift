@@ -298,10 +298,10 @@ struct StudioLogo: View {
 /// a la derecha; 0.25 y 0.75 son las dos columnas).
 struct FilterPanel<Content: View>: View {
     var notch: CGFloat = 0.25
-    @ViewBuilder let content: () -> Content
+    @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) { content() }
+        VStack(alignment: .leading, spacing: DS.Space.s2) { content }
             .padding(DS.Space.s2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(DS.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))   // ds-exception: el panel y su flechita van en la superficie elevada (dsCard no tiene ese nivel)
@@ -444,13 +444,13 @@ struct FilterLogoChoice<Logo: View>: View {
     let title: Text
     let selected: Bool
     let action: () -> Void
-    @ViewBuilder let logo: () -> Logo
+    @ViewBuilder let logo: Logo
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: DSCardLevel.row.radius, style: .continuous)
         Button(action: action) {
             VStack(spacing: DS.Space.s1) {
-                logo().frame(height: DS.Filter.awardIcon)
+                logo.frame(height: DS.Filter.awardIcon)
                 title.recipe(.badge, color: selected ? DS.text : DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.statScale)
             }
             .padding(.horizontal, DS.Space.s2)

@@ -2,7 +2,7 @@ import XCTest
 @testable import OrbitalCore
 @testable import OrbitalAddons
 
-/// F1 · las 36 respuestas reales de la TV (`tests/fixtures/contract`, las escribe `tests/test_contract_fixtures.py`) pasan por
+/// F1 · las 44 respuestas reales de la TV (`tests/fixtures/contract`, las escribe `tests/test_contract_fixtures.py`) pasan por
 /// las mismas funciones que usa la app. Si la TV cambia o quita un campo que el iPhone lee, una de estas falla.
 final class ContractFixturesTests: XCTestCase {
     /// Una TV de mentira que contesta lo que dice un ejemplo (estado y cuerpo), solo a esa ruta y con ese método.
@@ -53,12 +53,14 @@ final class ContractFixturesTests: XCTestCase {
         let covered: Set<String> = [
             "addons", "art", "art_missing", "companion", "companion_choices", "companion_console", "companion_game_409", "companion_inbox_ack", "companion_input",
             "companion_now", "companion_now_episode", "companion_now_movie", "companion_player_409", "companion_player_toggle",
-            "companion_resume", "companion_text", "devices", "devices_key_required", "devices_pair", "devices_upgrade",
+            "companion_resume", "companion_subtitles", "companion_subtitles_409", "companion_subtitles_apply",
+            "companion_subtitles_apply_video", "companion_subtitles_delay", "companion_subtitles_notice", "companion_subtitles_offline",
+            "companion_subtitles_reject", "companion_subtitles_reject_no_more", "companion_text", "devices", "devices_key_required", "devices_pair", "devices_upgrade",
             "devices_upgrade_denied", "devices_upgrade_gone", "devices_upgrade_ok", "devices_upgrade_waiting", "foryou",
             "foryou_details", "foryou_dismiss", "foryou_list", "foryou_list_continue", "ping", "realdebrid", "realdebrid_requests",
             "stremio_play", "voice", "voice_hints",
         ]
-        XCTAssertEqual(names.count, 35)
+        XCTAssertEqual(names.count, 44)
         XCTAssertEqual(names, covered, "ejemplo nuevo o quitado en tests/fixtures/contract: súmale (o quítale) su prueba")
     }
 
@@ -73,7 +75,7 @@ final class ContractFixturesTests: XCTestCase {
         // Cada ruta del iPhone apunta a una capacidad que la TV anuncia con ese mismo nombre.
         let paths = ["api/stremio/play", "api/voice", "api/voice/hints", "api/companion/now", "api/companion/input", "api/companion/text",
                      "api/companion/player", "api/companion/game", "api/companion/console", "api/companion/choices", "api/companion/resume",
-                     "api/companion/inbox/ack", "api/devices", "api/devices/abc", "api/devices/upgrade",
+                     "api/companion/inbox/ack", "api/companion/subtitles", "api/devices", "api/devices/abc", "api/devices/upgrade",
                      "api/devices/upgrade/x", "api/realdebrid", "api/realdebrid/requests", "api/opensubtitles", "api/addons", "api/foryou",
                      "api/foryou/list", "api/foryou/details", "api/foryou/dismiss", "api/art/tt1"]
         for path in paths {

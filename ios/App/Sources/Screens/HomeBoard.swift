@@ -50,8 +50,8 @@ enum HomeBoard {
 /// 2026: «le doy clic a inicio, explorar y se tarda muchísimo»).
 struct HomeBoardPanel<Rows: View, News: View, Decide: View>: View {
     @ViewBuilder let rows: (_ limit: Int) -> Rows
-    @ViewBuilder let news: () -> News
-    @ViewBuilder let decide: () -> Decide
+    @ViewBuilder let news: News
+    @ViewBuilder let decide: Decide
 
     @State private var free: CGFloat = 0
     @State private var block: CGFloat = 0
@@ -66,7 +66,7 @@ struct HomeBoardPanel<Rows: View, News: View, Decide: View>: View {
                     .environment(\.boardRowCompact, fit.compact)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { block = $0; shown = fit }
                 if fit.news {
-                    news().onGeometryChange(for: CGFloat.self) { $0.size.height } action: { newsHeight = $0 }
+                    news.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { newsHeight = $0 }
                 }
             }
             // `minHeight: 0`: lo de arriba cede su alto a «Decide por mí»; sin él, los renglones empujaban la tarjeta fuera del
@@ -74,7 +74,7 @@ struct HomeBoardPanel<Rows: View, News: View, Decide: View>: View {
             .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)   // ds-exception: 0 no es una medida, es «puede encogerse»
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { free = $0 }
             .clipped()
-            decide().layoutPriority(1)
+            decide.layoutPriority(1)
         }
         .padding(DS.Space.s6)   // B2: la orilla, al menos el hueco entre sus bloques (24); con 16 se veía apretado
         .frame(width: HomeBoard.panelWidth, height: HomeBoard.height, alignment: .topLeading)

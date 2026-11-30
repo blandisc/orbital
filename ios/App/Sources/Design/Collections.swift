@@ -11,12 +11,12 @@ struct CollectionCard<Emblem: View>: View {
     let tint: Color
     /// Con su nombre y dato debajo (Premios); sin ellos cuando el emblema ya lo dice (Estudios).
     var captioned = true
-    @ViewBuilder var emblem: () -> Emblem
+    @ViewBuilder var emblem: Emblem
 
     var body: some View { bodyContent.pointerHover(.lift) }
     @ViewBuilder private var bodyContent: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            FanCard(name: name, posters: posters, tint: tint, emblem: emblem).cardWeight(tint)
+            FanCard(name: name, posters: posters, tint: tint) { emblem }.cardWeight(tint)
             if captioned {
                 VStack(alignment: .leading, spacing: 0) {
                     title.recipe(.cardTitle).lineLimit(1)
@@ -218,7 +218,7 @@ struct BecauseCard<Related: View>: View {
     var artBackdrop = false
     /// «No recomendar por esta» (mantener el dedo sobre el mazo): el título de arriba ya no sirve de base. Sin ella, sin menú.
     var stopSeeding: ((String) -> Void)? = nil
-    @ViewBuilder var related: () -> Related
+    @ViewBuilder var related: Related
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var index: Int { seeds.firstIndex { $0.id == selected } ?? 0 }
@@ -238,7 +238,7 @@ struct BecauseCard<Related: View>: View {
                 switch state {
                 case .ready:
                     ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(spacing: DS.Space.s2) { related() }
+                        LazyHStack(spacing: DS.Space.s2) { related }
                             .environment(\.posterCaptions, false)
                     }
                     .pagingArrows()   // C4: ‹ › con el puntero

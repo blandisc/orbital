@@ -6,10 +6,10 @@ import OrbitalModels
 struct ShelfStack<Content: View>: View {
     let lazy: Bool
     let spacing: CGFloat
-    @ViewBuilder let content: () -> Content
+    @ViewBuilder let content: Content
     var body: some View {
-        if lazy { LazyVStack(alignment: .leading, spacing: spacing, content: content) }
-        else { VStack(alignment: .leading, spacing: spacing, content: content) }
+        if lazy { LazyVStack(alignment: .leading, spacing: spacing) { content } }
+        else { VStack(alignment: .leading, spacing: spacing) { content } }
     }
 }
 

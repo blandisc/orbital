@@ -54,10 +54,10 @@ struct DSGlow: View {
 struct DSCard<Content: View>: View {
     var level: DSCardLevel = .row
     var translucent = false
-    @ViewBuilder var content: () -> Content
+    @ViewBuilder var content: Content
 
     var body: some View {
-        content().padding(DS.Space.s4).frame(maxWidth: .infinity, alignment: .leading).dsCard(level, translucent: translucent)
+        content.padding(DS.Space.s4).frame(maxWidth: .infinity, alignment: .leading).dsCard(level, translucent: translucent)
     }
 }
 
@@ -68,7 +68,7 @@ struct DSCard<Content: View>: View {
 struct DSSheetHeader<Trailing: View>: View {
     let title: Text
     var subtitle: Text?
-    @ViewBuilder var trailing: () -> Trailing
+    @ViewBuilder var trailing: Trailing
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: DS.Space.s2) {
@@ -77,7 +77,7 @@ struct DSSheetHeader<Trailing: View>: View {
                 if let subtitle { subtitle.recipe(.secondary) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            trailing()
+            trailing
         }
     }
 }
@@ -86,24 +86,34 @@ struct DSSheetHeader<Trailing: View>: View {
 /// derecha) y, siempre a la misma distancia (`DS.Space.sheetHeaderGap`), el contenido con su ritmo (`spacing`). Antes cada
 /// hoja ponía su propio aire entre el título y lo de abajo (s1, s2, s4 o el de las pantallas). `DesignTests` cuida que las
 /// hojas usen esta y no un `DSSheetHeader` suelto.
+///
+/// El contenido se arma al crear la hoja (no se guarda como función): así, cuando cambia lo que lee la vista de afuera (la
+/// palomita del idioma en «Cómo lo ves»), la hoja se vuelve a pintar. Guardado como función, SwiftUI no la volvía a llamar
+/// y la hoja se quedaba con lo de antes (30 nov 2026).
 struct DSSheet<Trailing: View, Content: View>: View {
     let title: Text
     var subtitle: Text?
     var spacing: CGFloat = DS.Space.s4
-    @ViewBuilder var trailing: () -> Trailing
-    @ViewBuilder var content: () -> Content
+    let trailing: Trailing
+    let content: Content
+
+    init(title: Text, subtitle: Text? = nil, spacing: CGFloat = DS.Space.s4, @ViewBuilder trailing: () -> Trailing,
+         @ViewBuilder content: () -> Content) {
+        self.title = title; self.subtitle = subtitle; self.spacing = spacing
+        self.trailing = trailing(); self.content = content()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DSSheetHeader(title: title, subtitle: subtitle, trailing: trailing)
-            VStack(alignment: .leading, spacing: spacing, content: content)
+            DSSheetHeader(title: title, subtitle: subtitle) { trailing }
+            VStack(alignment: .leading, spacing: spacing) { content }
                 .padding(.top, DS.Space.sheetHeaderGap)
         }
     }
 }
 
 extension DSSheet where Trailing == EmptyView {
-    init(title: Text, subtitle: Text? = nil, spacing: CGFloat = DS.Space.s4, @ViewBuilder content: @escaping () -> Content) {
+    init(title: Text, subtitle: Text? = nil, spacing: CGFloat = DS.Space.s4, @ViewBuilder content: () -> Content) {
         self.init(title: title, subtitle: subtitle, spacing: spacing, trailing: { EmptyView() }, content: content)
     }
 }

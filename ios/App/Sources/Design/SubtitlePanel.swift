@@ -20,18 +20,21 @@ struct SubtitleVersionRow: View {
     /// Para sordos o forzados: su ícono y su palabra (S1, 10).
     var kind: (symbol: String, word: String)?
     var language = "es"
+    /// La etiqueta que manda la TV («Hecho para tu copia», «Misma versión»), ya en palabras; manda sobre `matchesCopy`.
+    var badge: String?
+    var identifier: String?
     let action: () -> Void
 
     var body: some View {
         DSListRow(lead: .symbol(kind?.symbol ?? DS.Symbol.subtitleVersion), title: Text.flagged(title), detail: detailText,
-                    mark: loading ? .loading : selected ? .check : .none, action: action, selected: selected)
+                    mark: loading ? .loading : selected ? .check : .none, identifier: identifier, action: action, selected: selected)
             .pointerHover(.highlight)
     }
 
     private var detailText: Text? {
         var parts: [String] = []
         if let kind { parts.append(kind.word) }
-        if matchesCopy { parts.append(Strings.tr("Coincide con tu copia", language: language)) }
+        if let badge { parts.append(badge) } else if matchesCopy { parts.append(Strings.tr("Coincide con tu copia", language: language)) }
         if let downloads, downloads > 0 {
             parts.append(String(format: Strings.tr("%@ descargas", language: language), downloads.formatted(.number.notation(.compactName).locale(Locale(identifier: language)))))
         }

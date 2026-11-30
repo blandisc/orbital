@@ -24,7 +24,7 @@ extension EnvironmentValues {
 /// El enlace a una ficha del catálogo: con panel (iPad, Mac), la abre a la derecha; sin él (iPhone), navega como siempre.
 struct TitleNavigationLink<Label: View>: View {
     let route: TitleRoute
-    @ViewBuilder var label: () -> Label
+    @ViewBuilder var label: Label
     @Environment(\.titlePanel) private var panel
     @Environment(\.titleZoom) private var zoom
     /// El nombre de este enlace en el zoom (`TitleZoomID`): viaja en la navegación, así la ficha sale de este póster aunque el
@@ -38,11 +38,11 @@ struct TitleNavigationLink<Label: View>: View {
                 // Sin seguir su marco en la ventana (26 nov 2026): cada póster lo anotaba en cada cuadro al deslizar (decenas a
                 // 120 por segundo) y la ficha no lo usa (sale de su propia capa, `MacTitleHost`). Medido en la Mac: Explorar
                 // bajaba con 273–286 ms atrasados por segundo; sin esto, 175–218.
-                Button { panel(route) } label: { label() }
+                Button { panel(route) } label: { label }
             } else if zoom != nil {
-                NavigationLink(value: TitleZoomID(route: route, slot: slot)) { label() }
+                NavigationLink(value: TitleZoomID(route: route, slot: slot)) { label }
             } else {
-                NavigationLink(value: route) { label() }
+                NavigationLink(value: route) { label }
             }
         }
         .environment(\.titleZoomSlot, slot)

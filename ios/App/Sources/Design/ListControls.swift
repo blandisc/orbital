@@ -491,6 +491,7 @@ struct FilteredRanking<Content: View>: View {
     }
 
     var body: some View {
+        let _ = collections.track()
         let shown = filter.apply(Self.ranked(items), sort: .added, watched: seen, imdb: imdb)
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             if filter.isActive { ListFilterChips(filter: $filter) }

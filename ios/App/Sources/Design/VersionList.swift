@@ -106,7 +106,7 @@ struct VersionListRow<Menu: View>: View {
     /// Tu nube («TorBox no lo dejó bajar»).
     var service: DebridService = .realDebrid
     let action: () -> Void
-    @ViewBuilder let menu: () -> Menu
+    @ViewBuilder let menu: Menu
     @Environment(\.locale) private var locale
 
     private func tr(_ key: String) -> String { Strings.tr(key, language: uiLanguage) }
@@ -143,7 +143,7 @@ struct VersionListRow<Menu: View>: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .contextMenu { menu() } preview: { VersionPreview(option: option, code: code, uiLanguage: uiLanguage, marks: marks) }
+        .contextMenu { menu } preview: { VersionPreview(option: option, code: code, uiLanguage: uiLanguage, marks: marks) }
         .accessibilityLabel(Text(verbatim: ([language, option.quality, size] + marks.map(\.words) + [option.recommended ? tr("Recomendada") : nil]).compactMap { $0 }.joined(separator: ", ")))
         .accessibilityHint(Text(option.speed == .cloudMustDownload && !option.refused ? "Toca para pedirla. Mantén presionado para más." : "Toca para verla. Mantén presionado para más."))
         .accessibilityIdentifier("version-\(code)-\(option.quality)")

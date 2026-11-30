@@ -5,7 +5,8 @@ import OrbitalModels
 // El control del iPhone se acomoda a lo que ves (Fernando, 26 nov 2026: IV-A, IV-B y CT-A de docs/producto/control-iphone/):
 // - IV-A «Cómo lo ves»: idioma, subtítulos y versión en una hoja del iPhone, en palabras normales y sin el pad. La versión se
 //   pone en la TV en el mismo minuto.
-// - IV-B: un toque en Idioma o Subtítulos cambia a lo siguiente más probable (`TrackCycle`); mantenerlas abre la hoja.
+// - IV-B (quitada el 30 nov 2026, SB1-A): el toque que cambiaba de pista; ahora una tecla «Audio y subtítulos» abre la hoja.
+// - SB2-B y SB3-A (30 nov 2026): los subtítulos de la TV con «Buscar más subtítulos», «Este no quedó» y «Ajustar tiempo».
 // - CT-A (quitada el 29 nov 2026): la tarjeta de lo enfocado repetía lo que ya se ve en la TV; el control no la enseña.
 
 /// IV-A: la hoja «Cómo lo ves», con el pulido de los ajustes de Apple: arriba lo que suena y cómo lo estás viendo en una línea
@@ -14,54 +15,77 @@ import OrbitalModels
 struct RemoteWatchSheet: View {
     let model: TVNowModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppEnvironment.self) private var env
+    /// La lista de subtítulos de la TV (SB2-B); se arma al abrir la hoja.
+    @State private var subs: RemoteSubtitlesModel?
+    @State private var page: RemoteWatchPage = .main
 
     var body: some View {
         let _ = model.track()
+        let _ = subs?.track()
         ScrollView {
-            DSSheet(title: Text("Cómo lo ves"), spacing: DS.Space.s4) {
-                if let now = model.now {
-                    hero(now)
-                    if !now.audioTracks.isEmpty {
-                        section("Idioma", symbol: "waveform")
-                        VersionGroup(inset: DSListRow.textInset) {
-                            ForEach(now.audioTracks) { t in
-                                let p = Self.split(t.label)
-                                DSListRow(lead: .symbol(t.selected ? "speaker.wave.2.fill" : "speaker.wave.2"), title: Text(verbatim: p.name),
-                                            detail: p.rest.map { Text(verbatim: $0) }, mark: t.selected ? .check : .none,
-                                            identifier: "watch-audio-\(t.id)", action: { Task { await model.control("audio", track: t.id) } }, selected: t.selected)
-                            }
-                        }
-                    }
-                    if !now.subtitleTracks.isEmpty {
-                        section("Subtítulos", symbol: "captions.bubble")
-                        VersionGroup(inset: DSListRow.textInset) {
-                            let none = !now.subtitleTracks.contains(where: \.selected)
-                            DSListRow(lead: .symbol("nosign"), title: Text("Sin subtítulos"), mark: none ? .check : .none,
-                                        identifier: "watch-subs-no", action: { Task { await model.control("subtitles", track: "no") } }, selected: none)
-                            ForEach(now.subtitleTracks) { t in
-                                let p = Self.split(t.label)
-                                DSListRow(lead: .symbol(t.selected ? "captions.bubble.fill" : "captions.bubble"), title: Text(verbatim: p.name),
-                                            detail: p.rest.map { Text(verbatim: $0) }, mark: t.selected ? .check : .none,
-                                            identifier: "watch-subs-\(t.id)", action: { Task { await model.control("subtitles", track: t.id) } }, selected: t.selected)
-                            }
-                        }
-                    }
-                    // En vivo o sin ficha (un juego, un archivo propio) no hay otras versiones: sin sección vacía.
-                    if !now.live, now.metaID != nil { versions }
-                }
+            if page != .main, let subs {
+                RemoteSubtitlesPage(subs: subs, tv: model, page: $page)
+                    .dsSheetContent()
+            } else {
+                main.dsSheetContent()
             }
-            .dsSheetContent()
         }
         // A la medida de lo que trae: sin pistas ni versiones, la hoja no ocupa toda la pantalla con un hueco abajo.
         .fittedScrollSheet()
         // Por capítulo: si la TV pasa al siguiente con la hoja abierta, se piden las suyas (no se pone una del anterior).
-        .task(id: model.now.map { $0.videoID ?? $0.metaID ?? $0.title }) { await model.loadVersions() }
+        .task(id: model.now.map { $0.videoID ?? $0.metaID ?? $0.title }) {
+                if subs == nil { subs = RemoteSubtitlesModel(env.services) } else { subs?.forget(); page = .main }
+            let list = subs
+            async let versions: Void = model.loadVersions()
+            await list?.load()
+            await versions
+        }
         // Si en la TV se acaba lo que suena, la hoja ya no tiene de qué hablar.
         .onChange(of: model.now == nil) { _, gone in if gone { dismiss() } }
         .accessibilityIdentifier("remote-watch-sheet")
     }
 
-    /// Lo que suena: el póster, el nombre y, en turquesa, cómo lo ves ahora.
+    private var main: some View {
+        DSSheet(title: Text("Cómo lo ves"), spacing: DS.Space.s4) {
+            if let now = model.now {
+                hero(now)
+                if !now.audioTracks.isEmpty {
+                    section("Idioma", symbol: "waveform")
+                    VersionGroup(inset: DSListRow.textInset) {
+                        ForEach(now.audioTracks) { t in
+                            let p = Self.split(t.label)
+                            DSListRow(lead: .symbol(t.selected ? "speaker.wave.2.fill" : "speaker.wave.2"), title: Text(verbatim: p.name),
+                                        detail: p.rest.map { Text(verbatim: $0) }, mark: t.selected ? .check : .none,
+                                        identifier: "watch-audio-\(t.id)", action: { Task { await model.control("audio", track: t.id) } }, selected: t.selected)
+                        }
+                    }
+                }
+                if let subs, subs.list != nil || subs.loading {
+                    section("Subtítulos", symbol: "captions.bubble")
+                    RemoteSubtitlesSection(subs: subs, tv: model, page: $page)
+                } else if !now.subtitleTracks.isEmpty {
+                    // Una TV de antes (sin la lista) o en vivo: las pistas que trae el video, como siempre.
+                    section("Subtítulos", symbol: "captions.bubble")
+                    VersionGroup(inset: DSListRow.textInset) {
+                        let none = !now.subtitleTracks.contains(where: \.selected)
+                        DSListRow(lead: .symbol("nosign"), title: Text("Sin subtítulos"), mark: none ? .check : .none,
+                                    identifier: "watch-subs-no", action: { Task { await model.control("subtitles", track: "no") } }, selected: none)
+                        ForEach(now.subtitleTracks) { t in
+                            let p = Self.split(t.label)
+                            DSListRow(lead: .symbol(t.selected ? "captions.bubble.fill" : "captions.bubble"), title: Text(verbatim: p.name),
+                                        detail: p.rest.map { Text(verbatim: $0) }, mark: t.selected ? .check : .none,
+                                        identifier: "watch-subs-\(t.id)", action: { Task { await model.control("subtitles", track: t.id) } }, selected: t.selected)
+                        }
+                    }
+                }
+                // En vivo o sin ficha (un juego, un archivo propio) no hay otras versiones: sin sección vacía.
+                if !now.live, now.metaID != nil { versions }
+            }
+        }
+    }
+
+    /// Lo que suena: el póster y el nombre (sin el resumen en turquesa: las palomitas de abajo ya lo dicen, 30 nov 2026).
     private func hero(_ now: OrbitalRemote.NowPlaying) -> some View {
         HStack(spacing: DS.Space.s4) {
             PosterView(url: now.art, title: now.title, fallback: now.artFallback)
@@ -70,7 +94,6 @@ struct RemoteWatchSheet: View {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 Text(verbatim: now.title).recipe(.sectionQuiet, color: DS.text).lineLimit(2)
                 if !now.episodeLabel.isEmpty { Text(verbatim: now.episodeLabel).recipe(.footnote, color: DS.textMuted).lineLimit(1) }
-                Self.summary(now).recipe(.label, color: DS.accent).lineLimit(2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -120,15 +143,6 @@ struct RemoteWatchSheet: View {
         return (head.joined(separator: " "), extra.isEmpty ? nil : extra.joined(separator: " · "))
     }
 
-    /// Cómo lo ves ahora, cada cosa con su ícono para no confundir el audio con los subtítulos: «🔊 Inglés · 💬 Español».
-    static func summary(_ now: OrbitalRemote.NowPlaying) -> Text {
-        let audio = now.audioTracks.first(where: \.selected).map { split($0.label).name }
-        let sub = now.subtitleTracks.first(where: \.selected).map { split($0.label).name }
-        let subs = sub.map { Text("\(Image(systemName: "captions.bubble.fill")) \($0)") } ?? Text("\(Image(systemName: "nosign")) \(Text("Sin subtítulos"))")
-        guard let audio else { return subs }
-        return Text("\(Image(systemName: "speaker.wave.2.fill")) \(audio)\(Text(verbatim: "   "))\(subs)")
-    }
-
     /// La calidad en palabras: «Ultra HD 4K», «Full HD», «HD».
     static func quality(_ v: OrbitalRemote.Version) -> Text {
         switch v.resolution.lowercased() {
@@ -154,40 +168,20 @@ struct RemoteWatchSheet: View {
     }
 }
 
-/// IV-B: Idioma, Subtítulos y Versión en la fila del reproductor. Un toque cambia; mantener (o Versión) abre la hoja.
+/// SB1-A (Fernando, 30 nov 2026): una sola tecla «Audio y subtítulos», como la pausa de la TV, y «Versión»; las dos abren «Cómo lo
+/// ves». Ya no cambian de pista con un toque ni dicen el idioma (lo dice la TV). Una TV de antes que no manda sus pistas: la tecla
+/// abre «Audio y subtítulos» allá, como siempre.
 struct RemoteWatchKeys: View {
     let model: TVNowModel
     let now: OrbitalRemote.NowPlaying
     let open: () -> Void
-    @Environment(AppEnvironment.self) private var env
 
     var body: some View {
-        let audio = now.audioTracks.first(where: \.selected)
-        let subs = now.subtitleTracks.first(where: \.selected)
-        RemoteKey(symbol: "waveform", title: audio.map { Text(verbatim: RemoteWatchKeys.short($0.label)) } ?? Text("Idioma"), longPress: open) {
-            // Una TV de antes no manda sus pistas: la tecla de la TV las cambia allá, como siempre.
-            if now.audioTracks.isEmpty { Task { await model.press(.alt) } }
-            else if let next = TrackCycle.nextAudio(now.audioTracks) { Task { await model.control("audio", track: next) } } else { open() }
+        RemoteKey(symbol: "captions.bubble", title: Text("Audio y subtítulos")) {
+            if now.audioTracks.isEmpty && now.subtitleTracks.isEmpty { Task { await model.press(.alt) } } else { open() }
         }
-        .accessibilityLabel(Text("Idioma"))
-        .accessibilityValue(audio.map { Text(verbatim: $0.label) } ?? Text("Sin elegir"))
-        .accessibilityHint(Text("Toca para cambiar; mantén para ver todo"))
-        .accessibilityIdentifier("remote-audio")
-        RemoteKey(symbol: subs == nil ? "captions.bubble" : "captions.bubble.fill",
-                  title: subs.map { Text(verbatim: RemoteWatchKeys.short($0.label)) } ?? Text("Sin subtítulos"), longPress: open) {
-            if now.subtitleTracks.isEmpty { Task { await model.press(.alt) } }
-            else if let next = TrackCycle.toggleSubtitles(now.subtitleTracks, language: env.services.appSettings.uiLanguage) {
-                Task { await model.control("subtitles", track: next) }
-            } else { open() }
-        }
-        .accessibilityLabel(Text("Subtítulos"))
-        .accessibilityValue(subs.map { Text(verbatim: $0.label) } ?? Text("Sin subtítulos"))
-        .accessibilityHint(Text("Toca para ponerlos o quitarlos; mantén para ver todo"))
         .accessibilityIdentifier("remote-subtitles")
         RemoteKey(symbol: "square.stack", title: Text("Versión"), action: open)
             .accessibilityIdentifier("remote-version")
     }
-
-    /// Solo lo primero de la pista («Inglés», no «Inglés · Subtítulos · de…» cortado); el nombre completo va en la hoja.
-    static func short(_ label: String) -> String { TrackCycle.short(label) }
 }

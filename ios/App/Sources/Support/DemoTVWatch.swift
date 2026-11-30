@@ -37,6 +37,7 @@ final class DemoTVWatch: @unchecked Sendable {
     }
 
     func respond(_ path: String, query: String?, body: JSON?) -> HTTPResponse? {
+        if path == "/api/companion/subtitles" { return DemoTVSubtitles.shared.respond(body) }
         if path == "/api/stremio/sources" {
             let rows: [JSON] = Self.versions.enumerated().map { i, v in
                 ["id": .int(i), "key": .string(v.key), "resolution": .string(v.res), "hdr": .bool(v.hdr), "size": .string(v.size),

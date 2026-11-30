@@ -22,14 +22,14 @@ struct Shelf<Content: View>: View {
     var trailing: Text?
     /// A dónde lleva el encabezado cuando no es una lista de Para ti (`ShelfRoute`): la pantalla completa de lo tuyo.
     var destination: (any Hashable)?
-    @ViewBuilder var content: () -> Content
+    @ViewBuilder var content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             header.padding(.horizontal, DS.Space.gutter)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: DS.Space.s2) {
-                    if loading { ShelfSkeleton() } else { content() }
+                    if loading { ShelfSkeleton() } else { content }
                 }
                 .scrollTargetLayout()
                 .environment(\.posterCaptions, false)

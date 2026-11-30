@@ -161,18 +161,18 @@ extension EnvironmentValues {
 struct PaneLink<Destination: View, Label: View>: View {
     let title: Text
     @ViewBuilder let destination: () -> Destination
-    @ViewBuilder let label: () -> Label
+    @ViewBuilder let label: Label
     @Environment(\.settingsSubPane) private var pane
 
     init(_ title: Text, @ViewBuilder destination: @escaping () -> Destination, @ViewBuilder label: @escaping () -> Label) {
-        self.title = title; self.destination = destination; self.label = label
+        self.title = title; self.destination = destination; self.label = label()
     }
 
     var body: some View {
         if let pane {
             Button { pane.push(title) { AnyView(destination()) } } label: {
                 HStack(spacing: DS.Space.s2) {
-                    label()
+                    label
                     Spacer(minLength: DS.Space.s2)
                     Image(systemName: "chevron.right").font(DS.TextRecipe.label.font).foregroundStyle(DS.textFaint)
                 }
@@ -180,7 +180,7 @@ struct PaneLink<Destination: View, Label: View>: View {
             }
             .buttonStyle(.plain)
         } else {
-            NavigationLink(destination: destination, label: label)
+            NavigationLink(destination: destination) { label }
         }
     }
 }
@@ -218,11 +218,11 @@ struct SettingsPaneHeader: View {
 struct SettingsLink<Destination: View, Label: View>: View {
     let page: SettingsPage
     @ViewBuilder let destination: () -> Destination
-    @ViewBuilder let label: () -> Label
+    @ViewBuilder let label: Label
     @Environment(\.settingsPane) private var pane
 
     init(_ page: SettingsPage, @ViewBuilder destination: @escaping () -> Destination, @ViewBuilder label: @escaping () -> Label) {
-        self.page = page; self.destination = destination; self.label = label
+        self.page = page; self.destination = destination; self.label = label()
     }
 
     var body: some View {
@@ -231,14 +231,14 @@ struct SettingsLink<Destination: View, Label: View>: View {
             // El renglón abierto, marcado hasta las orillas de su grupo (el fondo de la sección gana a `listRowBackground`).
             Button { pane.open(page) } label: {
                 // PU3-A (26 nov 2026): la sección abierta se nota de un vistazo, con el relleno de lo elegido de toda la app.
-                label().contentShape(Rectangle())
+                label.contentShape(Rectangle())
                     .fontWeight(on ? .semibold : nil)
                     .background { if on { DS.text.opacity(DS.Opacity.selectedFill).padding(.horizontal, -DS.Space.s6).padding(.vertical, -DS.Space.s2) } }
             }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
         } else {
-            NavigationLink(destination: destination, label: label)
+            NavigationLink(destination: destination) { label }
         }
     }
 }
@@ -255,10 +255,10 @@ struct SettingsMenuRow<ID: Hashable, Options: View>: View {
     let symbol: String
     let tint: Color
     @Binding var selection: ID
-    @ViewBuilder let options: () -> Options
+    @ViewBuilder let options: Options
 
     var body: some View {
-        Picker(selection: $selection, content: options) {
+        Picker(selection: $selection, content: { options }) {
             DSRowLabel(title: Text(title), symbol: symbol, tint: tint)
         }
     }

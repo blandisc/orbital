@@ -20,6 +20,12 @@ OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
     "Ya se está conectando.": "Already connecting.",
+    # Subtítulos desde el control del iPhone (SB1-A · SB2-B · SB3-A, 30 nov 2026).
+    "Antes −0,5 s": "Earlier −0.5 s", "Después +0,5 s": "Later +0.5 s", "Buscando subtítulos en tu TV…": "Finding subtitles on your TV…",
+    "Buscar más subtítulos": "Find more subtitles", "Buscar otra vez": "Search again", "Este no quedó": "This one doesn't fit",
+    "No quedó": "Didn't fit", "Para sordos, forzados y otros idiomas · %lld": "For the deaf, forced and other languages · %lld",
+    "Pone el siguiente y no vuelve a salir primero": "Puts the next one and won't show it first again", "Poniendo…": "Putting it on…",
+    "Tocar uno lo pone en la TV.": "Tap one to put it on your TV.",
     "Escribe tu usuario y tu contraseña.": "Enter your username and password.",
     "Tu TV no cambió de versión. Revisa que esté prendida e intenta otra vez.": "Your TV didn't switch versions. Check that it's on and try again.",
     "Sí, avísame": "Yes, let me know", "La búsqueda de versiones no contesta": "The version search isn't answering",
@@ -42,6 +48,8 @@ TRANSLATIONS = {
     "La dona de Inicio elige un episodio al azar de las temporadas que marques.": "The Home donut picks a random episode from the seasons you select.",
     "Por género, época, calificación y más": "By genre, era, rating and more",
     # Juegos en el iPhone (Ultra, P1–P32, 27 nov 2026; en diseño detrás de -demo-games).
+    # Bajar juegos de la TV (NB4 paso 1, 30 nov 2026).
+    'Abrir con %@': 'Open with %@', '%@ de %@ · en pausa': '%@ of %@ · paused',
     '%@ en la TV': '%@ on the TV', '%@ se cerró': '%@ closed', '%@ · en pausa': '%@ · paused', '%lld en tu iPhone': '%lld on your iPhone',
     '%lld h %lld min jugados': '%lld h %lld min played', '%lld min jugados': '%lld min played', 'A veces hay que abrirlo varias veces': 'Sometimes it takes a few tries to open', 'Abre tus partidas': 'Opens your saves',
     'Abre, pero se cierra en el primer combate': 'Opens, but closes at the first fight', 'Abriendo el juego…': 'Opening the game…',

@@ -5,8 +5,11 @@ import XCTest
 extension DesignRulesTests {
     /// «Audio y subtítulos» elige con renglones: nada de cápsulas, acordeones ni `Capsule()`.
     func testSubtitlePanelChoosesWithRows() throws {
-        let panel = try sources(["Design", "Screens"]).filter { $0.name.hasPrefix("SubtitlePanel") || $0.name == "PlayerScreen+DockData.swift" }
-        XCTAssertGreaterThanOrEqual(panel.count, 3, "se leyeron las piezas del panel")
+        // También «Cómo lo ves» del control (SB2-B, 30 nov 2026): los subtítulos de la TV se eligen con los mismos renglones.
+        let panel = try sources(["Design", "Screens"]).filter {
+            $0.name.hasPrefix("SubtitlePanel") || $0.name == "PlayerScreen+DockData.swift" || $0.name.hasPrefix("RemoteWatch")
+        }
+        XCTAssertGreaterThanOrEqual(panel.count, 5, "se leyeron las piezas del panel y de «Cómo lo ves»")
         check(hits(#"FlowChips\(|PanelChip\(|DisclosureGroup|Capsule\(|\.capsule\b"#, in: panel),
               "«Audio y subtítulos» elige con renglones con palomita (DSListRow), no con cápsulas ni acordeones")
         // La bandera de un renglón: una sola forma, en la columna del ícono.

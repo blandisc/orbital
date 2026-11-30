@@ -12,7 +12,7 @@ struct MiMediaFolderRoute: Hashable { let path: String }
 struct MiMediaView<Top: View>: View {
     var observer: ModelObserver<MiMediaModel>
     /// Lo que va arriba de todo, deslizándose con lo demás («En el iPhone | Mi media»).
-    @ViewBuilder var top: () -> Top
+    @ViewBuilder var top: Top
     @Environment(AppEnvironment.self) private var env
     @State private var fixing: OneDriveFile?
     @TabHidden private var tabHidden
@@ -21,7 +21,7 @@ struct MiMediaView<Top: View>: View {
         let model = observer.model
         ScrollView {
             LazyVStack(alignment: .leading, spacing: DS.Layout.betweenSections) {
-                top()
+                top
                 if model.needsFolder {
                     DSEmptyState(symbol: "folder", title: Text("Elige la carpeta de tus películas"),
                                  message: Text("Solo se mira esa carpeta y sus subcarpetas.")) {

@@ -21,7 +21,7 @@ struct Rail<Content: View>: View {
     var source: ListSource?
     /// Una fila de descubrir junto a lo tuyo (Inicio): el título un paso más chico (`DSSectionHead(quiet:)`).
     var quiet = false
-    @ViewBuilder var content: () -> Content
+    @ViewBuilder var content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
@@ -35,7 +35,7 @@ struct Rail<Content: View>: View {
             }
             .padding(.horizontal, DS.Space.gutter)
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: DS.Space.s2) { content() }.scrollTargetLayout().environment(\.posterCaptions, false)
+                LazyHStack(alignment: .top, spacing: DS.Space.s2) { content }.scrollTargetLayout().environment(\.posterCaptions, false)
             }
             .rowEdge(.bleeds)   // lo que crece al picarlo (o al dejarlo apretado) no se corta en la orilla del listón
             .contentMargins(.horizontal, DS.Space.gutter, for: .scrollContent)

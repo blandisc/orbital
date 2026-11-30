@@ -54,36 +54,3 @@ extension OrbitalRemote {
         try await play(kind: now.kind, metaID: meta, videoID: now.videoID, title: now.title, position: position, choice: choice)
     }
 }
-
-/// IV-B (Fernando, 26 nov 2026): un toque en las teclas de idioma y subtítulos del control cambia a lo siguiente más
-/// probable, sin abrir nada. Mantener abre la hoja «Cómo lo ves» con todo.
-public enum TrackCycle {
-    /// El audio que sigue al puesto (vuelve al primero al final). nil: no hay otro.
-    public static func nextAudio(_ tracks: [OrbitalRemote.NowPlaying.Track]) -> String? {
-        guard tracks.count > 1 else { return nil }
-        let i = tracks.firstIndex(where: \.selected) ?? -1
-        return tracks[(i + 1) % tracks.count].id
-    }
-    /// Con subtítulos puestos, «no»; sin ellos, los de tu idioma (español primero) o, si no hay, los primeros. nil: no hay.
-    public static func toggleSubtitles(_ tracks: [OrbitalRemote.NowPlaying.Track], language: String = "es") -> String? {
-        if tracks.contains(where: \.selected) { return "no" }
-        let words = language == "en" ? ["english", "inglés", "eng", "en"] : ["español", "spanish", "spa", "es", "latino"]
-        // Palabras completas: «Estonio» no es «es», ni «Endonesio» «en».
-        let mine = tracks.first { t in
-            let l = t.label.lowercased().components(separatedBy: CharacterSet.letters.inverted).filter { !$0.isEmpty }
-            return l.contains { words.contains($0) }
-        }
-        return (mine ?? tracks.first)?.id
-    }
-
-    /// El nombre de una pista en una palabra, para la tecla del control: así no se parte en dos renglones y los íconos de la
-    /// fila quedan a la misma altura (26 nov 2026). «Español latino» → «Latino», «Español (España)» → «Castellano»,
-    /// «Inglés 5.1 · SDH» → «Inglés». El nombre completo va en «Cómo lo ves».
-    public static func short(_ label: String) -> String {
-        let lower = label.lowercased()
-        if lower.contains("latino") || lower.contains("latin") { return "Latino" }
-        if lower.contains("españa") || lower.contains("castellano") || lower.contains("spain") { return "Castellano" }
-        let first = label.split(whereSeparator: { "·(,[-".contains($0) }).first.map(String.init) ?? label
-        return (first.split(separator: " ").first.map(String.init) ?? first).trimmingCharacters(in: .whitespaces)
-    }
-}

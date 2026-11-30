@@ -44,7 +44,7 @@ struct BleedArt<Content: View>: View {
     /// Un fondo ancho en un marco alto va completo arriba, sin recortarse hacia una orilla (`ArtFit.wholeTop`): el panel de la
     /// ficha en la Mac.
     var keepsWide = false
-    @ViewBuilder var content: () -> Content
+    @ViewBuilder var content: Content
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -81,7 +81,7 @@ struct BleedArt<Content: View>: View {
             }
             .background { if let zoom { Color.clear.playerZoomSource(zoom) } }   // ds-exception: el marco quieto del zoom, no se ve
             // El logo y la frase se van con el contenido y antes que el arte: no se quedan detrás de los datos.
-            content().onArt().padding(.horizontal, DS.Space.gutter).padding(.bottom, isCard ? DS.Space.s6 : DS.Space.s2)
+            content.onArt().padding(.horizontal, DS.Space.gutter).padding(.bottom, isCard ? DS.Space.s6 : DS.Space.s2)
                 .visualEffect { [on = collapses, still = quiet, card = isCard, raised] view, proxy in
                     let s = BleedCollapse.state(proxy, on: on, still: still, card: card, raised: raised)
                     return view.scaleEffect(s.contentScale, anchor: .bottom).opacity(s.contentOpacity)
@@ -132,11 +132,11 @@ struct BleedArt<Content: View>: View {
 /// al terminar ya no hay nada corriendo. Sin `from`, quieto. El acercamiento va en el render (`visualEffect`), no en el acomodo.
 struct Breathing<Content: View>: View {
     let from: Date?
-    @ViewBuilder let content: () -> Content
+    @ViewBuilder let content: Content
     @State private var scale: CGFloat = 1
 
     var body: some View {
-        content()
+        content
             .visualEffect { [scale] view, _ in view.scaleEffect(scale) }
             .task(id: from) {
                 scale = 1
@@ -244,7 +244,7 @@ struct HeroCard<Actions: View>: View {
     var progress: Double?
     /// Abrir la ficha: la tarjeta lo hace con su toque y VoiceOver con la acción «Ver ficha» sobre el nombre.
     var open: (() -> Void)?
-    @ViewBuilder var actions: () -> Actions
+    @ViewBuilder var actions: Actions
 
     var body: some View {
         BleedArt(url: background, title: title, minHeight: DS.Poster.heroHeight) {
@@ -256,7 +256,7 @@ struct HeroCard<Actions: View>: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityAction(named: Text("Ver ficha")) { open?() }
-                actions().padding(.top, DS.Space.s1)
+                actions.padding(.top, DS.Space.s1)
                 if let progress { DSProgress(fraction: progress) }
             }
         }

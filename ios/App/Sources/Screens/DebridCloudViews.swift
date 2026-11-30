@@ -122,7 +122,7 @@ struct DebridCloudsExplainer: View {
 
 /// La hoja «Tu nube» de la guía: la misma página de Ajustes › Cuentas (elegir, conectar), con «Listo» para cerrar.
 struct DebridCloudSheet: View {
-    let debrid: DebridModel
+    let debrid: DebridModel   // solo-pasa: lo sigue DebridAccountView
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {

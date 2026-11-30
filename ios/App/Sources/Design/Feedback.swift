@@ -49,7 +49,7 @@ struct DSProblem<Fixes: View>: View {
     let title: Text
     var detail: Text?
     var symbol = "exclamationmark.triangle"
-    @ViewBuilder let fixes: () -> Fixes
+    @ViewBuilder let fixes: Fixes
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
@@ -57,7 +57,7 @@ struct DSProblem<Fixes: View>: View {
                 title.recipe(.labelLarge, color: DS.text)
                 if let detail { detail.recipe(.footnote, color: DS.textMuted).fixedSize(horizontal: false, vertical: true) }
             }
-            VStack(spacing: DS.Space.s2) { fixes() }
+            VStack(spacing: DS.Space.s2) { fixes }
         }
         .padding(.vertical, DS.Space.s2)
         .accessibilityElement(children: .contain)
@@ -131,7 +131,7 @@ struct DSEmptyState<Actions: View>: View {
     /// pantalla (las dos de Descargas): ahí, estirado dentro de su renglón, el ícono se cortaba y el botón no se veía
     /// (revisión de la Mac, 22 nov 2026).
     var fills = true
-    @ViewBuilder var actions: () -> Actions
+    @ViewBuilder var actions: Actions
 
     var body: some View {
         ContentUnavailableView {
@@ -139,7 +139,7 @@ struct DSEmptyState<Actions: View>: View {
         } description: {
             if let message { message }
         } actions: {
-            actions().dsGlassButton().dsControlSize(.large)
+            actions.dsGlassButton().dsControlSize(.large)
         }
         // Arriba, donde empezaría la lista (regla de bordes, §4): sin esto el vacío del sistema se estira y queda al centro
         // aunque lo pongan arriba (revisión del 11 nov: Descargas vacía seguía al centro).

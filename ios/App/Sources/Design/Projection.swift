@@ -341,7 +341,7 @@ struct MosaicCaption<More: View>: View {
     var open: (() -> Void)?
     let watch: () -> Void
     @Environment(\.colorScheme) private var scheme
-    @ViewBuilder var more: () -> More
+    @ViewBuilder var more: More
     @State private var opened = 0
 
     var body: some View {
@@ -362,7 +362,7 @@ struct MosaicCaption<More: View>: View {
             DSMoreMenu {
                 // La ficha también a la vista en «Más» (tocar el nombre la abre, pero no se adivinaba).
                 if let open { Button("Ver la ficha", systemImage: "info.circle", action: open) }
-                more()
+                more
             }
             Button(action: watch) { Image(systemName: "play.fill") }   // como en toda la app (antes, una flecha en las series)
                 .dsArtButton(accent).buttonBorderShape(.circle).dsControlSize(.large)   // ds-exception: el ▶ toma el color del arte; DSIconButton no tiene versión de arte
@@ -385,12 +385,12 @@ struct WithArtColors<Content: View>: View {
 /// Las acciones de un destacado (el botón principal y los secundarios): en un renglón; si no caben (letra grande, iPhone
 /// chico), una debajo de la otra, sin cortar «Continuar» a media palabra.
 struct HeroActions<Content: View>: View {
-    @ViewBuilder var content: () -> Content
+    @ViewBuilder var content: Content
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: DS.Space.s2) { content() }
-            VStack(alignment: .leading, spacing: DS.Space.s2) { content() }
+            HStack(spacing: DS.Space.s2) { content }
+            VStack(alignment: .leading, spacing: DS.Space.s2) { content }
         }
         .macHeroButtons()
     }
