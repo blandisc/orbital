@@ -269,7 +269,7 @@ class SubtitleChoices(SubtitleTrial):
         if best is None:
             notice = missing_notice([c for c in (subtitle_lib.language(o.get("lang")) for o in options) if c], lang, offline)
             self._sub_auto = {"playback": playback, "fallbacks": [], "notice": notice}
-            if options or offline:
+            if options:  # sin nada configurado (ni complementos ni OpenSubtitles) no se avisa a cada video
                 self.toast(notice, 5)
             return
         self._sub_auto = {"playback": playback, "fallbacks": [o["url"] for o in fallbacks], "notice": None}
