@@ -175,6 +175,25 @@ def test_player_without_anything_open_is_409_in_words(apps):
     assert "detail" in got
 
 
+def test_subtitle_choices_shapes(apps):
+    """Buscar más subtítulos (28 nov 2026): la lista, poner uno, «Ajustar tiempo» y «Este no quedó»."""
+    from test_subtitles_more import OPTIONS, TRACKS
+
+    _, public, _, library, tmp = apps
+    call(public, "companion_subtitles_409", "GET", "/api/companion/subtitles", tmp)
+    p, mpv = _play_movie(library)
+    mpv.props["track-list"] = [dict(t) for t in TRACKS]
+    p._subs_lang = "es"
+    p.subtitle_search = lambda meta, url: [dict(o) for o in OPTIONS]
+    p.fetch_subtitle = lambda url: f"C:/tmp/{url.rsplit('/', 1)[1]}.srt"
+    p.auto_sync = lambda path: None
+    listing = call(public, "companion_subtitles", "GET", "/api/companion/subtitles", tmp)
+    chosen = listing["candidates"][0]["id"]
+    call(public, "companion_subtitles_apply", "POST", "/api/companion/subtitles", tmp, body={"action": "apply", "id": chosen})
+    call(public, "companion_subtitles_delay", "POST", "/api/companion/subtitles", tmp, body={"action": "delay", "delta": 0.5})
+    call(public, "companion_subtitles_reject", "POST", "/api/companion/subtitles", tmp, body={"action": "reject"})
+
+
 def test_remote_and_console_shapes(apps):
     _, public, _, _, tmp = apps
     call(public, "companion_input", "POST", "/api/companion/input", tmp, body={"action": "select"})

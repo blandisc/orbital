@@ -88,7 +88,7 @@ class Panel:
         return next((c for c in self.columns if c.key == key), None)
 
 
-TAB_NAMES = {"audio": "Audio", "sub": "Subtítulos", "size": "Tamaño de los subtítulos", "sync": "Sincronía", "episodes": "Episodios",
+TAB_NAMES = {"audio": "Audio", "sub": "Subtítulos", "size": "Tamaño de los subtítulos", "sync": "Ajustar tiempo", "episodes": "Episodios",
              "source": "Versión", "playback": "Reproducción", "category": "Categoría", "channels": "Canales",
              "seek": "Adelantar", "volume": "Volumen", "episode": "Episodio"}
 
@@ -123,9 +123,11 @@ def panel_ass(panel: Panel, *, playing: bool = True, muted: bool = False) -> str
                   _shape(f"m {MARGIN + 24} 77 l {MARGIN + 38} 87 l {MARGIN + 24} 97", TEXT),
                   text(MARGIN + 50, 87, label, TYPE_SM, weight="semi", align=4)]
     n = len(panel.columns)
+    # Subtítulos más ancha y Tamaño más angosta (sus opciones son cortas): «Buscar más subtítulos · Mantén X» entero.
     # Fuentes y Episodios más anchas (el detalle de cada fuente, el nombre de cada episodio); Reproducción, la de siempre. La
     # cuadrícula de versiones, la que más: hasta cuatro calidades por idioma.
-    weights = [2.0 if column.grid else {"source": 1.4, "episodes": 1.35, "playback": 1.0, "channels": 1.5, "category": .7}.get(column.key, 1.0)
+    weights = [2.0 if column.grid else {"source": 1.4, "episodes": 1.35, "playback": 1.0, "channels": 1.5, "category": .7,
+                                       "sub": 1.35, "size": .65, "sync": 1.0}.get(column.key, 1.0)
                for column in panel.columns]
     unit = min(520, (canvas.W - 2 * MARGIN - 64 * (n - 1)) / max(1.0, sum(weights)))
     x, legend_below = MARGIN, []

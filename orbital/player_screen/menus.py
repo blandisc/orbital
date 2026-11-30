@@ -128,6 +128,8 @@ class _Menus(_Hud):
         meta = getattr(self.current, "meta", None) or {}
         if prop == "try":
             self.try_subtitles()
+        elif prop == "reject":  # «Este no quedó» (igual que el iPhone): puede bajar el siguiente, en su hilo
+            self.background(self.reject_from_panel)
         elif prop == "fetch":
             self.toast("Buscando subtítulos…", 3)
             threading.Thread(target=self._fetch_subs, args=(value,), daemon=True).start()

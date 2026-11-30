@@ -75,6 +75,8 @@ class _Playback(_Progress):
         p.subtitle_search = self._subtitle_search  # «Probar otros»: los de internet con su copia y descargas
         p.good_release = lambda meta: self.state.prefs(f"stremio:{meta.get('meta_id')}").get("sub_release") if meta.get("meta_id") else None
         p.on_good_release = self._remember_sub_release
+        p.bad_subtitles = self._bad_subtitles  # «Este no quedó» (TV e iPhone): no vuelve a salir primero en este título
+        p.on_bad_subtitle = self._remember_bad_subtitle
         p.on_sub_kept = self._safe_remember  # «Probar otros» › «Este va bien»: esos subtítulos (y su sincronía), ya
         p.spanish_provider = self._spanish_for
         p.pip_on_home = self.setting("video_home", "pip") == "pip"  # la barra dice «Home · Ver en pequeño»

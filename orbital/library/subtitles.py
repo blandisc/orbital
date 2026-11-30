@@ -80,7 +80,7 @@ def ranked(options: list[dict], lang: str, release: str | None) -> list[dict]:
     """Los de ese idioma, sin sordos ni forzados, en el orden del iPhone: tu copia primero, luego los más bajados (y,
     empatados, como los dio el complemento: con la huella, los de tu archivo exacto van primero)."""
     mine = ReleaseTraits.parse(release)
-    picked = [(i, o) for i, o in enumerate(options) if language(o.get("lang")) == lang and not hides(o)]
+    picked = [(i, o) for i, o in enumerate(options) if same_language(o.get("lang"), lang) and not hides(o)]
     for _, o in picked:
         o["match"] = mine.match(ReleaseTraits.parse(o.get("release")))
     # «exact»: OpenSubtitles (su API) dice que se hizo para tu archivo exacto: va antes que todo.
@@ -88,9 +88,54 @@ def ranked(options: list[dict], lang: str, release: str | None) -> list[dict]:
     return [o for _, o in picked]
 
 
+# Los mismos de HIDDEN, separados: para sordos (con [música], [risas]) y forzados (solo los carteles).
+SDH = re.compile(r"\b(sdh|cc|hi|hoh)\b|sordos|closed caption", re.I)
+
+
+def kinds(option: dict) -> tuple[bool, bool]:
+    """(para sordos, forzado) de una opción de internet."""
+    release = option.get("release") or ""
+    sdh = bool(option.get("hearing_impaired") or SDH.search(release))
+    forced = bool(option.get("forced")) or (HIDDEN.search(release) is not None and not SDH.search(release))
+    return sdh, forced
+
+
+def same_language(raw: str | None, lang: str | None) -> bool:
+    """¿Es el mismo idioma? Tolera las variantes: «es», «spa», «es-419», «es-MX», «Spanish», «latino» son español."""
+    mine = language(lang)
+    return mine is not None and language(raw) == mine
+
+
+def ranked_all(options: list[dict], lang: str, release: str | None, bad: set[str] | frozenset[str] = frozenset()) -> list[dict]:
+    """Todos, sin esconder ninguno (Buscar más subtítulos, del iPhone): primero los de tu idioma como `ranked`; después,
+    con `more` (bajo «Más opciones»), los de sordos y forzados de tu idioma, los que dijiste «Este no quedó» y los
+    demás idiomas (inglés primero). Copias: las opciones de la búsqueda no cambian."""
+    mine = ReleaseTraits.parse(release)
+    out = []
+    for i, o in enumerate(options):
+        code = language(o.get("lang"))
+        item = {**o, "match": mine.match(ReleaseTraits.parse(o.get("release")))}
+        item["more"] = code != language(lang) or hides(o) or o.get("url") in bad
+        out.append((i, code, item))
+    out.sort(key=lambda p: (p[2]["more"], p[1] != language(lang), p[2].get("url") in bad, p[1] != "en", p[1] or "~",
+                            not p[2].get("exact"), -p[2]["match"], -(p[2].get("downloads") or -1), p[0]))
+    return [item for _, _, item in out]
+
+
+def auto_pick(options: list[dict], lang: str, release: str | None, bad: set[str] | frozenset[str] = frozenset(),
+              fallbacks: int = 3) -> tuple[dict | None, list[dict]]:
+    """Al empezar (fase 3): el mejor de tu idioma (tu copia exacta, luego tu misma versión, luego los más bajados) y los
+    siguientes `fallbacks` de respaldo, sin los que dijiste «Este no quedó»."""
+    good = [o for o in ranked(options, lang, release) if o.get("url") not in bad]
+    return (good[0], good[1:1 + fallbacks]) if good else (None, [])
+
+
 def badge(match: int) -> str:
     """Lo que dice la franja: por qué está ahí, sin prometer de más (lo mismo que el iPhone)."""
     return "Hecho para tu copia" if match >= 2 else "Misma versión" if match == 1 else ""
+
+
+EXACT = "Coincide con tu copia"  # la huella del archivo (moviehash de OpenSubtitles): va a tiempo con lo que ves
 
 
 # --- la huella de OpenSubtitles ---------------------------------------------------------------------------------------

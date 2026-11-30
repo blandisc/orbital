@@ -26,6 +26,12 @@ class CompanionPlayerAction(BaseModel):
     track: int | str | None = None  # "subtitles" / "audio": el id de playing.tracks ("no": sin subtítulos)
 
 
+class CompanionSubtitles(BaseModel):
+    action: str  # "apply" (con `id`) | "reject" («Este no quedó») | "delay" (con `delta`: ±0.5; 0 vuelve a tiempo) | "search"
+    id: str | None = Field(default=None, max_length=64)  # "apply": el id de un candidato, o "no" (sin subtítulos)
+    delta: float | None = None
+
+
 class CompanionGame(BaseModel):
     action: str  # "resume" | "home" | "close"
 

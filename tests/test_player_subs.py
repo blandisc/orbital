@@ -45,7 +45,7 @@ def test_choosing_a_subtitle_keeps_the_panel_open_and_lifts_the_subtitles():
     p.press("right")  # Subtítulos
     assert p.menu.column.key == "sub" and ("set_property", "sub-pos", 46) in mpv.sent
     labels = [o["label"] for o in p.menu.options]
-    assert "Probar otros" in labels and labels[-1].startswith("Buscar en español")
+    assert "Buscar más subtítulos" in labels and labels[-1].startswith("Buscar en español")
     p.press("down")  # de «Español · Latino» a «Español · Para sordos»
     p.press("a")
     assert sids(mpv) == [4] and p.menu is not None and mpv.overlays[2]  # sigue abierto: pruebas el siguiente
@@ -61,7 +61,7 @@ def test_try_others_steps_through_same_language_skipping_sdh_and_forced():
     p, mpv, _ = trial_player()
     p.press("x")
     p.press("right")
-    p.menu.column.index = next(i for i, o in enumerate(p.menu.options) if o["label"] == "Probar otros")
+    p.menu.column.index = next(i for i, o in enumerate(p.menu.options) if o["label"] == "Buscar más subtítulos")
     p.press("a")
     assert p.menu is None and p._try is not None
     strip = mpv.overlays[p.TRY]

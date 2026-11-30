@@ -36,6 +36,8 @@ CAPABILITIES: dict[str, tuple[tuple[str, str], ...]] = {
     "remote_input": (("POST", "/api/companion/input"),),
     "remote_text": (("POST", "/api/companion/text"),),
     "player_control": (("POST", "/api/companion/player"),),
+    # Buscar más subtítulos (28 nov 2026): la lista completa, poner uno, «Este no quedó» y «Ajustar tiempo».
+    "subtitle_choices": (("GET", "/api/companion/subtitles"), ("POST", "/api/companion/subtitles")),
     "game_control": (("POST", "/api/companion/game"),),
     "console_state": (("GET", "/api/companion/console"), ("POST", "/api/companion/console")),
     "choices_sync": (("POST", "/api/companion/choices"),),
@@ -348,6 +350,40 @@ def control_player(catalog, action: str, delta: float | None = None, level: int 
     else:
         raise ValueError("Esto no tiene episodios")
     return now_playing(catalog)
+
+
+SUBTITLE_ACTIONS = {"apply", "reject", "delay", "search"}
+
+
+def subtitle_choices(catalog, refresh: bool = False) -> dict:
+    """Buscar más subtítulos: {language, language_name, offline, notice, selected, delay, delay_label, fallbacks,
+    candidates: [{id, origin, lang, language, label, release, exact, badge, downloads, source, sdh, forced, selected,
+    bad, more}]}. Lanza `NothingPlaying` sin video y `ValueError` con la TV en vivo."""
+    if now_playing(catalog) is None:
+        raise NothingPlaying("No hay nada en la TV ahora mismo")
+    return catalog.watch.player.subtitle_choices(refresh)
+
+
+def subtitle_action(catalog, action: str, ident: str | None = None, delta: float | None = None) -> dict:
+    """«apply» (id), «reject» («Este no quedó»), «delay» (±0,5 s; 0 a tiempo) o «search» (buscar otra vez). Contesta la
+    lista como queda (con «delay», además)."""
+    if action not in SUBTITLE_ACTIONS:
+        raise ValueError("Esa acción no existe")
+    if now_playing(catalog) is None:
+        raise NothingPlaying("No hay nada en la TV ahora mismo")
+    player = catalog.watch.player
+    if action == "apply":
+        if not ident:
+            raise ValueError("Falta cuál subtítulo")
+        return player.apply_subtitle_choice(ident)
+    if action == "reject":
+        return player.reject_subtitle()
+    if action == "delay":
+        if not isinstance(delta, (int, float)) or abs(delta) > 30:
+            raise ValueError("Falta cuánto mover los subtítulos")
+        player.nudge_subtitle_delay(float(delta))
+        return player.subtitle_choices()
+    return player.subtitle_choices(refresh=True)
 
 
 def _zap_channel(catalog, meta: dict, step: int) -> None:
