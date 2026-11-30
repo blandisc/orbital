@@ -67,3 +67,8 @@ Capturas de 22 pantallas × C, A, P y M en `capturas/barrido/<postura>/` (guion 
 - **Esperando a Fer: SV1** · «Seguir viendo» en el Duo abierto: 2 por mitad (hoy, 4 a la vista) o 3 por mitad, más chicas.
 - **Esperando a Fer: DX1–DX4** · funciones nuevas solo del Duo (ficha al lado, arrastrar a la TV, decidir en la mesa, vistazo cerrado). Canvas: https://claude.ai/artifact/5739w4GuGBwbofyeNAAXgd (también FD1 y SV1).
 - Nota: `DesignRulesTests+Speed` falla por `GamesCatalog.swift` (de la sesión de juegos): anotado, no es mío.
+
+### Vuelta 4 (30 nov)
+- Juegos · ficha de pie (P, M): título y subtítulo después del pliegue con `startsAfterFold()` — **toques** (captura medida: título en y≈528, pliegue 455–495). Prueba `testStandingDetailsStartAfterTheFold`.
+- Canvas FD1/SV1/DX publicado y corregido con las dos revisiones (costos reales: DX1–DX3 «medio»).
+- Sigue: filas deslizables de Explorar, ficha y Juegos; Buscar de pie (Canvas); hueco de la ficha de serie acostada; reloj y círculo en cerrado.
