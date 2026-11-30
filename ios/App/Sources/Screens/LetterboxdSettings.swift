@@ -89,7 +89,7 @@ struct LetterboxdSettings: View {
         Task {
             defer { connecting = false }
             problem = await model.connect(user)
-            if problem == nil { env.notify("Letterboxd conectado", detail: String(format: Strings.tr("%lld películas de tu diario", language: env.services.appSettings.uiLanguage), model.entries.count), tone: .success) }
+            if problem == nil { env.notify("Letterboxd conectado", detail: String(format: Strings.tr(model.entries.count == 1 ? "%lld película de tu diario" : "%lld películas de tu diario", language: env.services.appSettings.uiLanguage), model.entries.count), tone: .success) }
         }
     }
 }

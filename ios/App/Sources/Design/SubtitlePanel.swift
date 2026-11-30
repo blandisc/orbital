@@ -31,13 +31,19 @@ struct SubtitleVersionRow: View {
             .pointerHover(.highlight)
     }
 
+    /// «1 descarga», «900 descargas», «5 mil descargas» (nil si no hay). El renglón y el reproductor dicen lo mismo.
+    static func downloads(_ count: Int, language: String) -> String? {
+        guard count > 0 else { return nil }
+        if count == 1 { return Strings.tr("1 descarga", language: language) }
+        return String(format: Strings.tr("%@ descargas", language: language),
+                      count.formatted(.number.notation(.compactName).locale(Locale(identifier: language))))
+    }
+
     private var detailText: Text? {
         var parts: [String] = []
         if let kind { parts.append(kind.word) }
         if let badge { parts.append(badge) } else if matchesCopy { parts.append(Strings.tr("Coincide con tu copia", language: language)) }
-        if let downloads, downloads > 0 {
-            parts.append(String(format: Strings.tr("%@ descargas", language: language), downloads.formatted(.number.notation(.compactName).locale(Locale(identifier: language)))))
-        }
+        if let downloads, let words = Self.downloads(downloads, language: language) { parts.append(words) }
         if let detail, !detail.isEmpty { parts.append(detail) }
         return parts.isEmpty ? nil : Text.withFlagImages(parts.joined(separator: " · "))
     }

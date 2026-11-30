@@ -256,7 +256,7 @@ struct AllSourcesList: View {
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
             if !source.release.isEmpty { technical(source.release) }
             if let file = AllSources.fileName(source) { technical(file) }
-            let extra = [source.seeders > 0 ? String(format: Strings.tr("%lld semillas", language: uiLanguage), source.seeders) : nil, origin.isEmpty ? nil : origin].compactMap { $0 }
+            let extra = [source.seeders > 0 ? String(format: Strings.tr(source.seeders == 1 ? "%lld semilla" : "%lld semillas", language: uiLanguage), source.seeders) : nil, origin.isEmpty ? nil : origin].compactMap { $0 }
             if !extra.isEmpty { Text(verbatim: extra.joined(separator: " · ")).recipe(.data) }
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 ForEach(Array(AllSources.languageEvidence(source).enumerated()), id: \.offset) { _, item in

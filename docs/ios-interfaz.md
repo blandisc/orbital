@@ -706,7 +706,8 @@ TMDB o Letterboxd creaba un detalle vacío y la calificación de IMDb ya no se p
   arma `humanize` traducidos (`HumanizedInEnglishTests`; el escáner de `scripts/ios_strings.py` ya ve los textos que empiezan
   con número).
   VoiceOver también: «1 puesto», «1 susto por delante», «1 opción», «1 día con algo visto», y el conteo que se lee es el que
-  se ve (`DesignRulesTests.testSpokenCountsSaySingularForOne`).
+  se ve (`DesignRulesTests.testSpokenCountsSaySingularForOne`). Y lo escrito igual: «1 descarga», «1 semilla», «1 temporada»
+  (`testWrittenCountsSaySingularForOne`; en «Más opciones» del control decía «1 descargas», 30 nov 2026).
 - **Un número que aún no se sabe no se enseña**: nunca un «0» que luego resulta 12 (`Tally.shown` es nil mientras falta
   saber) y la baldosa no se apaga. Arriba dice «Buscando opciones…».
 - **Los números se calculan en el `body` de la hoja**, no dentro de una celda perezosa: una lista de opciones con números

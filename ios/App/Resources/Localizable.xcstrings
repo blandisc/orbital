@@ -129,6 +129,17 @@
         }
       }
     },
+    "%@ de %@ · en pausa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@ · paused"
+          }
+        }
+      }
+    },
     "%@ de 5": {
       "extractionState": "manual",
       "localizations": {
@@ -600,6 +611,17 @@
         }
       }
     },
+    "%@ · %@ %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ %lld"
+          }
+        }
+      }
+    },
     "%@ · %@ la última vez": {
       "extractionState": "manual",
       "localizations": {
@@ -746,6 +768,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · matches your copy"
+          }
+        }
+      }
+    },
+    "%@ · con %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · with %@"
           }
         }
       }
@@ -1339,6 +1372,17 @@
         }
       }
     },
+    "%lld h %lld min jugadas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min played"
+          }
+        }
+      }
+    },
     "%lld h %lld min jugados": {
       "extractionState": "manual",
       "localizations": {
@@ -1346,6 +1390,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld h %lld min played"
+          }
+        }
+      }
+    },
+    "%lld h jugadas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h played"
           }
         }
       }
@@ -1459,6 +1514,17 @@
         }
       }
     },
+    "%lld película de tu diario": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld film from your diary"
+          }
+        }
+      }
+    },
     "%lld películas": {
       "localizations": {
         "en": {
@@ -1555,6 +1621,17 @@
         }
       }
     },
+    "%lld semilla": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld seeder"
+          }
+        }
+      }
+    },
     "%lld semillas": {
       "extractionState": "manual",
       "localizations": {
@@ -1583,6 +1660,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld scares ahead"
+          }
+        }
+      }
+    },
+    "%lld temporada": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld season"
           }
         }
       }
@@ -1779,6 +1867,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 thing to check"
+          }
+        }
+      }
+    },
+    "1 descarga": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 download"
           }
         }
       }
@@ -2525,6 +2624,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Orbital"
+          }
+        }
+      }
+    },
+    "Abrir con %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open with %@"
           }
         }
       }
@@ -3860,17 +3970,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Here you decide which ones it shows you"
-          }
-        }
-      }
-    },
-    "Aquí o en la TV": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Here or on the TV"
           }
         }
       }
@@ -11474,6 +11573,17 @@
         }
       }
     },
+    "Elegir por mí": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick for me"
+          }
+        }
+      }
+    },
     "Elegir todas": {
       "extractionState": "manual",
       "localizations": {
@@ -15689,6 +15799,17 @@
         }
       }
     },
+    "Hace %@ días": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ days ago"
+          }
+        }
+      }
+    },
     "Hace %lld días": {
       "extractionState": "manual",
       "localizations": {
@@ -16581,6 +16702,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "You play the same; your save is sent when you get back on home Wi-Fi."
+          }
+        }
+      }
+    },
+    "Juegas sin la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play without the TV"
           }
         }
       }
@@ -19849,6 +19981,17 @@
         }
       }
     },
+    "Lo último que jugaste": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last played"
+          }
+        }
+      }
+    },
     "Lo último que le contaste a Trakt": {
       "extractionState": "manual",
       "localizations": {
@@ -20087,6 +20230,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The posters of the list you pick, like the Explore wall."
+          }
+        }
+      }
+    },
+    "Los que marcaste": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ones you marked"
           }
         }
       }
@@ -24124,6 +24278,39 @@
         }
       }
     },
+    "Ocupan %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ used"
+          }
+        }
+      }
+    },
+    "Ocupan %@ · te quedan %@ GB libres": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Using %@ · %@ GB free"
+          }
+        }
+      }
+    },
+    "Ocupan %@ · te quedan %lld GB libres": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Using %@ · %lld GB free"
+          }
+        }
+      }
+    },
     "Olvidar": {
       "extractionState": "manual",
       "localizations": {
@@ -24877,6 +25064,17 @@
         }
       }
     },
+    "Para bajar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To download"
+          }
+        }
+      }
+    },
     "Para compartirla, quien tenga el enlace podrá verla. Puedes regresarla a «Solo tú» cuando quieras.": {
       "localizations": {
         "en": {
@@ -24937,7 +25135,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Getting started"
+            "value": "To get started"
           }
         }
       }
@@ -28108,6 +28306,17 @@
         }
       }
     },
+    "Reanudar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume"
+          }
+        }
+      }
+    },
     "Rechazaste la conexión en Microsoft.": {
       "extractionState": "manual",
       "localizations": {
@@ -29344,6 +29553,17 @@
         }
       }
     },
+    "Se baja: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download: %@"
+          }
+        }
+      }
+    },
     "Se borra de este iPhone lo que se trajo de Letterboxd. Tu cuenta de Letterboxd no cambia.": {
       "extractionState": "manual",
       "localizations": {
@@ -29612,6 +29832,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Se juega en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plays on the TV"
           }
         }
       }
@@ -36246,6 +36477,17 @@
         }
       }
     },
+    "Todo lo que vive en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything that lives on the TV"
+          }
+        }
+      }
+    },
     "Todo lo sugerido": {
       "extractionState": "manual",
       "localizations": {
@@ -41138,6 +41380,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Watched"
+          }
+        }
+      }
+    },
+    "Viven en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They live on the TV"
           }
         }
       }

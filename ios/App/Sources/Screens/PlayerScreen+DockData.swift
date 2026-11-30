@@ -36,7 +36,7 @@ extension PlayerScreen {
         let version: SubtitleDock.Version? = off ? nil : at.map { i in
             let v = versions[i]
             let reason: String? = v.match >= 2 ? tr("Hecho para tu copia") : v.match == 1 ? tr("Misma versión") : v.fromVideo ? nil
-                : v.downloads.flatMap { $0 > 0 ? String(format: tr("%@ descargas"), $0.formatted(.number.notation(.compactName).locale(locale))) : nil }
+                : v.downloads.flatMap { SubtitleVersionRow.downloads($0, language: ui) }
             return SubtitleDock.Version(title: dockVersionTitle(v, index: i), reason: reason, index: i, count: versions.count)
         }
         func step(_ d: Int) {

@@ -400,7 +400,7 @@ struct DownloadsView: View {
     }
 
     private func seasonsText(_ count: Int) -> String {
-        String(format: Strings.tr("%lld temporadas", language: env.services.appSettings.uiLanguage), count)
+        String(format: Strings.tr(count == 1 ? "%lld temporada" : "%lld temporadas", language: env.services.appSettings.uiLanguage), count)
     }
 
     private func seasonText(_ number: Int?) -> String? {

@@ -37,4 +37,18 @@ extension DesignRulesTests {
         }
         check(problems, "Un conteo que dice VoiceOver lleva su rama de uno («1 susto por delante»)")
     }
+
+    /// Y lo que se lee, igual: un conteo armado con `String(format:)` lleva su rama de uno («1 descarga», «1 semilla», «1
+    /// temporada»; en «Más opciones» decía «1 descargas», 30 nov 2026).
+    func testWrittenCountsSaySingularForOne() throws {
+        let plural = #"String\(format: [^"]*"%(?:@|lld|d) [a-záéíóúñ]+s\b"#
+        var problems: [String] = []
+        for file in try sources() {
+            for (i, line) in file.lines.enumerated() where line.range(of: plural, options: .regularExpression) != nil {
+                let near = file.lines[max(0, i - 3)...i].joined(separator: "\n")
+                if !near.contains("== 1") && !near.contains("ds-exception") { problems.append("\(file.name):\(i + 1)") }
+            }
+        }
+        check(problems, "Un conteo escrito lleva su rama de uno («1 descarga», no «1 descargas»)")
+    }
 }
