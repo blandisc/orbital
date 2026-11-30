@@ -1,0 +1,205 @@
+<title>Plan de juegos integrados</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Plan por fases (lista ordenada de verdad) y, al final, las decisiones con dibujos lado a lado. */
+:root{
+  --bg:#0b0d12; --panel:#151923; --line:#262c3a; --fg:#eef1f6; --muted:#98a1b3; --why:#3fd0c9; --rec:#6fd38a;
+  --f-display:"Space Grotesk",system-ui,sans-serif; --f-body:"Inter",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 64px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:48px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
+h1{font-size:2.1rem} h2{font-size:1.4rem} h3{font-size:1.05rem}
+p{margin:0;max-width:64ch}
+.lead{color:var(--muted);margin-top:8px}
+.why{color:var(--why)}
+.muted{color:var(--muted)}
+.idea{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:720px){.idea{grid-template-columns:1fr}}
+.idea div{border-top:2px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:4px}
+.phases{display:flex;flex-direction:column;gap:0;counter-reset:f}
+.phase{display:grid;grid-template-columns:56px 1fr;gap:16px;padding:22px 0;border-top:1px solid var(--line)}
+.num{font-family:var(--f-display);font-size:1.6rem;color:var(--muted)}
+.body{min-width:0;display:flex;flex-direction:column;gap:8px}
+.body ul{margin:0;padding-left:18px;color:var(--muted)}
+.tag{display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--muted)}
+.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dec{display:flex;flex-direction:column;gap:14px;padding-top:24px;border-top:1px solid var(--line)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.opt{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--panel)}
+.opt.rec{border-color:var(--rec)}
+.opt h3 small{font-family:var(--f-body);font-weight:500;font-size:.8rem;color:var(--rec);margin-left:6px}
+.opt p{font-size:.88rem}
+.mock{height:150px;border-radius:18px;background:var(--bg);border:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:6px;font-size:.72rem;position:relative;overflow:hidden}
+.game{flex:1;border-radius:10px;background:linear-gradient(135deg,#1f8a4c,#0d4a2a)}
+.g2{background:linear-gradient(135deg,#c23b3b,#5a1414)}
+.chip{position:absolute;left:10px;top:10px;font-size:.68rem;color:var(--fg);display:flex;gap:4px;align-items:center}
+.menu{position:absolute;right:16px;top:30px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.btnm{border-radius:8px;padding:6px 8px;background:var(--fg);color:var(--bg);font-weight:600;text-align:center}
+.row{display:flex;gap:6px;align-items:center;padding:4px 6px;border-radius:8px;background:var(--panel)}
+.dot{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#7a5cff,#2c1d73);flex:none}
+.summary{border-top:1px solid var(--line);padding-top:24px;display:flex;flex-direction:column;gap:8px}
+code{font-size:.85em;color:var(--muted)}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Plan de juegos integrados</h1>
+    <p class="lead">Cómo llegamos a que jugar en el iPhone se sienta como una sola Orbital: tocas «Jugar», juegas, regresas, y tu partida ya está en la TV. Una prueba previa y nueve fases en orden, qué notas tú al terminar cada una, y cinco decisiones al final.</p>
+  </header>
+
+  <section class="idea">
+    <div><h3>Orbital es la casa</h3><p class="muted">Ahí ves, bajas y abres todo. Nunca buscas un emulador en la pantalla de inicio.</p></div>
+    <div><h3>El emulador es invisible</h3><p class="muted">Abre directo en el juego, con el arte de Orbital, y te regresa a Orbital al salir.</p></div>
+    <div><h3>Lo difícil pasa solo</h3><p class="muted">Bajar, preparar, revisar y juntar partidas los hace la TV o el iPhone sin que se los pidas.</p></div>
+  </section>
+
+  <section>
+    <h2>Las fases</h2>
+    <div class="phases">
+      <div class="phase"><div class="num">0</div><div class="body">
+        <h3>Dos pruebas antes de construir (una hora)</h3>
+        <ul><li>¿Puede Orbital compartir una carpeta con iCube? Si sí, Orbital baja todo y cada app solo lee (IN5).</li>
+          <li>¿Qué tan rápido llega un juego de la TV al iPhone? Hoy todo sale a internet y regresa, incluso en casa: 51 GB tardarían horas. Medir por internet y por la red de la casa.</li></ul>
+        <div class="tag"><svg class="ico" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/></svg>Necesita tu iPhone, sin tocar tus juegos</div>
+      </div></div>
+      <div class="phase"><div class="num">1</div><div class="body">
+        <h3>Ordenar la base</h3>
+        <p>Por consola, no por juego: todo lo de GBA va a Delta, todo lo de GameCube a iCube. Tus 18 de GBA aparecen solos.</p>
+        <ul><li>Una forma de saber si un juego cambió que no se confunda al copiarlo (hoy, copiar 51 GB haría creer que hay versión nueva).</li>
+          <li>Si un juego trae demasiados archivos, decirlo en vez de mandarlo a medias.</li>
+          <li>Antes de bajar, contar el espacio real: el juego más su conversión si la lleva.</li></ul>
+<div class="tag"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>No necesita tu iPhone</div>
+      </div></div>
+      <div class="phase"><div class="num">2</div><div class="body">
+        <h3>«Jugar» en un toque</h3>
+        <p>Cada app nuestra aprende «abre este juego» y «regresa a Orbital», con una dirección solo nuestra para que no la confunda con la app original si la tienes instalada. DukeX y MeloNX ya saben abrir un juego; solo hay que usarlo.</p>
+        <ul><li>Antes de arrancar el juego, la app espera a traer tu partida de la TV (hasta 5 s). Si no, podría pisar la partida buena con una vieja.</li>
+          <li>Orbital deja el pedido en un buzón compartido y solo «despierta» a la app: ninguna página web puede pedir «borra este juego».</li>
+          <li>Cada app dice su versión y cuándo vence su permiso de Apple: Orbital avisa días antes.</li></ul>
+<div class="tag"><svg class="ico" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/></svg>Necesita tu iPhone</div>
+      </div></div>
+      <div class="phase"><div class="num">3</div><div class="body">
+        <h3>Cuando algo sale mal</h3>
+        <p>Antes de bajar nada, cada problema tiene su mensaje, su botón y su camino de regreso: sin espacio, sin red, TV apagada, fuera de casa sin conexión a la TV, la app de la consola no abrió.</p>
+<div class="tag"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>No necesita tu iPhone</div>
+      </div></div>
+      <div class="phase"><div class="num">4</div><div class="body">
+        <h3>Orbital baja todo</h3>
+        <p>Tocas «Bajar» y Orbital baja el juego a la carpeta que comparte con las apps de consola; ninguna otra app aparece. Ves el avance en vivo y «Quitar» siempre borra de verdad.</p>
+        <p class="why">Si cada app bajara lo suyo, el avance se congela al volver a Orbital y cerrar la app a la fuerza la deja «bajando» para siempre.</p>
+        <ul><li>Los miles de archivos chicos (God of War III tiene 7,800) viajan en pocos paquetes; los grandes, sueltos.</li>
+          <li>En casa baja por la red de la casa (rápido); fuera, por internet. Con datos pregunta antes.</li>
+          <li>Cada error con su nombre: lleno, sin red, la TV se durmió.</li></ul>
+<div class="tag"><svg class="ico" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/></svg>Necesita tu iPhone</div>
+      </div></div>
+      <div class="phase"><div class="num">5</div><div class="body">
+        <h3>Que los juegos pesados corran rápido</h3>
+        <p>iCube, MeloNX y DukeX ya se lo piden solos a StikDebug. Falta que le cuenten a Orbital si lo lograron, para avisarte antes en vez de abrir un juego lentísimo. Probaremos que Orbital abra la app ya con el permiso, en un solo salto.</p>
+        <p class="muted">StikDebug tiene que estar encendido; la primera vez hay pasos fuera de Orbital y una guía para ellos.</p>
+<div class="tag"><svg class="ico" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/></svg>Necesita tu iPhone</div>
+      </div></div>
+      <div class="phase"><div class="num">6</div><div class="body">
+        <h3>Tu partida te sigue</h3>
+        <p>Primero la foto de dónde te quedaste (cada app la toma al salir). Luego, juntar con la TV las partidas de Esmeralda (Delta) y de Mario Kart y Luigi's Mansion (MeloNX), que hoy no se juntan. Si jugaste en los dos sin conexión, ves las dos con su foto y eliges; la otra se guarda aparte.</p>
+        <p class="muted">Black Ops II no puede juntarse sola mientras XeniOS no sea nuestra (IN2).</p>
+      </div></div>
+      <div class="phase"><div class="num">7</div><div class="body">
+        <h3>Dejar listos los juegos pesados</h3>
+        <ul><li>God of War III se convierte directo en la Lenovo, sobre lo que ya tiene (no cabe pasarlo por la Mac).</li>
+          <li>Mario Party y los juegos de Switch convertidos van dentro de su propia app: se instalan desde la Mac, no se bajan. La ficha lo dice.</li>
+          <li>Mario Kart y Luigi's Mansion con sus actualizaciones: la TV hoy no las encuentra porque viven en otra carpeta; hay que enseñarle.</li>
+          <li>Lo que MeloNX necesita de la consola (llaves y sistema) llega aparte, nunca por la bajada ni al repo.</li></ul>
+<div class="tag"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5l3 2"/></svg>Espera las actualizaciones que vas a buscar</div>
+      </div></div>
+      <div class="phase"><div class="num">8</div><div class="body">
+        <h3>Fuera de casa con OneDrive</h3>
+        <p>La TV sube cada juego a su propia carpeta de OneDrive, por partes para que un corte no la haga empezar de cero. Fuera de casa Orbital lo baja de ahí con enlaces que renueva solo si la bajada tarda horas. Cada semana la TV revisa todo (se puede apagar) y solo te avisa si algo necesita que hagas algo.</p>
+<div class="tag"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5l3 2"/></svg>Necesita que dejes a Orbital guardar copias en tu OneDrive, una vez</div>
+      </div></div>
+      <div class="phase"><div class="num">9</div><div class="body">
+        <h3>Probar de verdad y medir</h3>
+        <p>En tu iPhone, con metas claras: de tocar «Jugar» a estar jugando en menos de 5 segundos (sin contar el permiso de velocidad). Los casos: un juego chico y uno grande, iPhone lleno a media bajada, cambiar de wifi a datos, cerrar la app a la fuerza, el iPhone y el Duo bajando lo mismo, TV apagada. OneDrive se prueba con un servidor de mentira, nunca con tu cuenta.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="dec">
+    <h2>IN1 · Cómo regresas a Orbital</h2>
+    <div class="opts">
+      <div class="opt rec"><h3>IN1-A <small>Recomendada</small></h3>
+        <div class="mock"><div class="game"></div><div class="menu"><span>En pausa</span><div class="btnm">Volver a Orbital</div><span class="muted">Seguir</span></div></div>
+        <p>Botón en el menú de pausa de cada app de consola. Guarda, toma la foto de dónde vas, junta la partida y abre Orbital. Al regresar, a veces el juego tiene que volver a abrir.</p>
+        <p class="why">Siempre está en el mismo lugar y funciona siempre. Que guarde antes de salir se comprueba en cada app.</p></div>
+      <div class="opt"><h3>IN1-B</h3>
+        <div class="mock"><div class="chip">◀ Orbital</div><div class="game"></div></div>
+        <p>Solo la flechita «◀ Orbital» que a veces pone el iPhone arriba. Menos trabajo, pero no siempre sale, se va a los segundos y no guarda antes.</p></div>
+    </div>
+  </section>
+
+  <section class="dec">
+    <h2>IN2 · Black Ops II (XeniOS, que no es nuestra)</h2>
+    <div class="opts">
+      <div class="opt rec"><h3>IN2-A <small>Recomendada</small></h3>
+        <div class="mock"><div class="game g2"></div><div class="btnm">Abrir con XeniOS</div></div>
+        <p>Por ahora, «Abrir con XeniOS»: un paso más, pero funciona hoy.</p>
+        <p class="muted">Sus partidas no se juntan solas con la TV mientras sea así. Su código parece abierto: lo confirmo, y si sí, B deja de ser riesgosa.</p></div>
+      <div class="opt"><h3>IN2-B</h3>
+        <div class="mock"><div class="game g2"></div><div class="btnm">Jugar</div></div>
+        <p>Hacerla nuestra ya. Un toque y partidas que se juntan, pero detiene el plan si su código no lo permite.</p></div>
+      <div class="opt"><h3>IN2-C</h3>
+        <div class="mock"><div class="game g2"></div><div class="muted">Se juega en la TV</div></div>
+        <p>Black Ops II se queda solo en la TV por ahora. Todo lo del iPhone se siente igual, pero pierdes ese juego fuera de casa.</p></div>
+      <div class="opt"><h3>IN2-D</h3>
+        <div class="mock"><div class="game g2"></div><div class="btnm">Abrir con XeniOS</div><div class="muted">partidas juntas</div></div>
+        <p>Dejar XeniOS como es pero agregarle por fuera la pieza que junta partidas. Partidas con la TV sin rehacer la app; es lo más experimental.</p></div>
+    </div>
+  </section>
+
+  <section class="dec">
+    <h2>IN3 · Qué juegos aparecen para bajar</h2>
+    <div class="opts">
+      <div class="opt rec"><h3>IN3-A <small>Recomendada</small></h3>
+        <div class="mock"><div class="row"><div class="dot"></div>Kirby</div><div class="row"><div class="dot"></div>Pokémon Rojo Fuego</div><div class="row"><div class="dot"></div>WarioWare</div><div class="row"><div class="dot"></div>… los 18</div></div>
+        <p>Aparecen todos los de una consola con app, con su tamaño; solo se baja el que tocas.</p>
+        <p class="why">Copias un juego a la TV y ya está a un toque en el iPhone, sin llenarlo.</p></div>
+      <div class="opt"><h3>IN3-B</h3>
+        <div class="mock"><div class="row"><div class="dot"></div>Pokémon Esmeralda</div><div class="muted">Marca otros desde la TV</div></div>
+        <p>Solo los que marques. Lista corta, pero cada juego nuevo es un paso tuyo.</p></div>
+    </div>
+  </section>
+
+  <section class="dec">
+    <h2>IN4 · Lo que ves al tocar «Jugar»</h2>
+    <div class="opts">
+      <div class="opt rec"><h3>IN4-A <small>Recomendada</small></h3>
+        <div class="mock"><div class="game"></div><div class="muted">Pokémon Esmeralda · sigues en Ruta 119</div></div>
+        <p>Pantalla de entrada con el arte del juego y dónde te quedaste, y cada app de consola arranca con ese mismo fondo, así no se nota el cambio.</p>
+        <p class="why">Tapa el salto entre apps: se siente como una sola.</p></div>
+      <div class="opt"><h3>IN4-B</h3>
+        <div class="mock"><div class="muted">(se ve el logo del emulador)</div></div>
+        <p>Directo al emulador. Un segundo más rápido, pero se nota que es otra app.</p></div>
+    </div>
+  </section>
+
+  <section class="dec">
+    <h2>IN5 · Quién baja los juegos</h2>
+    <div class="opts">
+      <div class="opt rec"><h3>IN5-A <small>Recomendada</small></h3>
+        <div class="mock"><div class="row"><div class="dot"></div>Mario Kart 8 · 3.2 de 8 GB</div><div class="muted">Avance en vivo, sin saltar de app</div></div>
+        <p>Orbital baja todo a una carpeta compartida. Depende de la prueba 0.</p>
+        <p class="why">Avance en vivo, sin apps que aparecen, «Quitar» fiable y OneDrive más sencillo.</p></div>
+      <div class="opt"><h3>IN5-B</h3>
+        <div class="mock"><div class="game"></div><div class="muted">La app de la consola aparece un instante</div></div>
+        <p>Cada app baja lo suyo. Funciona sin la prueba, pero el avance se congela y algunas bajadas quedan colgadas.</p></div>
+    </div>
+  </section>
+
+  <section class="summary">
+    <h2>Para dictar</h2>
+    <p>Mi recomendación: <b>IN1-A, IN2-A, IN3-A, IN4-A, IN5-A</b>. Las fases 1 y 3 no esperan nada: las empiezo ya. La prueba 0 y la fase 2 esperan tu iPhone conectado; la 2 también IN1 e IN4, y la 4, IN5. Revisado por dos agentes (UX y técnica) y atacado a fondo por un tercero contra el código.</p>
+  </section>
+</div>
