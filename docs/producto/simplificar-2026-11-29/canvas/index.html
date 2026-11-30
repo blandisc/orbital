@@ -67,260 +67,75 @@ section{display:grid;gap:18px}
 
 <div class="wrap">
 <header style="display:grid;gap:14px">
-  <h1>Orbital en la TV, más simple</h1>
-  <p class="lede">13 pantallas de la TV, cada una como está hoy y cómo se vería más simple. Los «después» son la misma pantalla con la propuesta aplicada, no dibujos.</p>
-  <p class="decide">Lo que hay que decidir: 7 decisiones con opción A o B (SM1–SM3, SM5–SM8) y tu visto bueno a la limpieza directa (OK-L). Varias cambian algo que ya decidiste antes: lo digo en cada una. Todo está al final, en «Lo que te pido».</p>
+  <h1>Orbital en la TV: qué sobra de verdad</h1>
+  <p class="lede">Lo volví a revisar desde cero, con una regla: solo se quita lo que está dicho dos veces en la misma pantalla y no le quita claridad a nadie, use mando, teclado, mouse, el dedo o el iPhone. Revisé todas las pantallas de la TV en la biblioteca de demostración con mando y con teclado, y medí textos cortados y encimados. El mouse y el dedo los revisé en el código y en una pantalla en modo táctil, no tocando.</p>
+  <p class="decide">La respuesta corta: casi nada sobra. Salió 1 cambio pequeño, 1 error real y 1 duda para ti. Lo demás que parecía repetido es lo que enseña a moverse o lo que avisa, y se queda.</p>
 </header>
 
 <section>
-  <h2>Lo que ya se hizo hoy</h2>
+  <h2>El cambio</h2>
   <div class="group">
-    <header><h3>La pausa</h3><span>Ya en la tele · 29 nov</span></header>
-    <ul class="fixes">
-      <li><span class="cut">Fuera</span>: la sinopsis, «En pausa», la línea de año y géneros, la línea de idioma y 3 de las 5 ayudas de abajo.</li>
-      <li><span class="ok">Queda</span>: logo, episodio, «★ 8.6» chiquito, Seguir viendo · Audio y subtítulos · Episodios, la barra con «Quedan 13 min» y el reloj tenue.</li>
-    </ul>
+    <header><h3>TV en vivo: el aviso tapaba «Tu canal»</h3></header>
+    <div class="ab">
+      <figure><figcaption>Antes</figcaption><img src="v3/01-tv-en-vivo-aviso-antes.jpg" alt="TV en vivo: el aviso tapaba «Tu canal», hoy" loading="lazy"></figure>
+      <figure class="after"><figcaption>Después</figcaption><img src="v3/01-tv-en-vivo-aviso-despues.jpg" alt="TV en vivo: el aviso tapaba «Tu canal», propuesta" loading="lazy"></figure>
+    </div>
+    <p class="what">El aviso de arriba («No pude sintonizar…») tapaba la parte de arriba de «Tu canal». El texto del canal baja un poco y el aviso ya no lo toca.</p>
+    <p class="foot"><b>Mando, teclado, mouse, dedo e iPhone:</b> no se quita nada ni cambia ningún camino; es solo posición. El iPhone no tiene esta pantalla.</p>
+  </div>
+
+</section>
+
+<section>
+  <h2>El error real</h2>
+  <div class="asks">
+    <div class="ask"><span class="code">E1</span><p><b>El juego dice «cerrado» y «abierto» a la vez.</b> Si se pierde la ventana de un juego, el aviso dice «Se cerró por su cuenta», pero la imagen grande («Volver al juego»), la tarjeta («Abierto»), la barra de arriba y el menú siguen diciendo que está abierto. Lo vi solo en la demo, y el código lo confirma: Orbital no olvida el juego hasta que eliges «Abrir otra vez». Falta verlo en la tele.</p></div>
   </div>
 </section>
 
 <section>
-  <h2>Las 10 que más rinden</h2>
-  <ol class="top">
-    <li><div>La ficha de serie con un botón principal «Ver T1 E1»<small>Hoy, sin nada a medias, lo primero es «¿Cómo vas?» y los episodios (G1-A). Cambiarlo es decisión, también en el iPhone.</small></div><span class="t">Mucho · medio</span></li>
-    <li><div>No repetir el mismo título entre filas<small>Stranger Things sale en Destacados y como n.º 1 del Top 10. Que la imagen grande de arriba siga al foco es a propósito (estilo Apple TV).</small></div><span class="t">Mucho · medio</span></li>
-    <li><div>Películas y series: de 7 herramientas a 5<small>Todo · Películas · Series · Decide por mí se quedan; Guardado, Colecciones y Búsqueda avanzada, en «Más».</small></div><span class="t">Mucho · medio</span></li>
-    <li><div>Elegir versión con menos datos por fila<small>Cada versión solo con resolución y peso; el pie con dos atajos.</small></div><span class="t">Mucho · poco</span></li>
-    <li><div>El pie con 3 atajos como máximo<small>Lo que sale del pie queda en ☰ u opciones (Y), con su tecla escrita.</small></div><span class="t">Mucho · medio</span></li>
-    <li><div>El tiempo jugado, una sola vez<small>Hoy sale en la imagen grande de arriba, en la tarjeta, en la consola y en la ficha del juego.</small></div><span class="t">Medio · poco</span></li>
-    <li><div>Ajustes sin textos de relleno<small>Sin «Ya está bien», sin la frase fija de abajo ni la entrada bajo cada categoría.</small></div><span class="t">Medio · poco</span></li>
-    <li><div>Una sola calificación en la ficha<small>Hoy IMDb, TMDB y Trakt con sus logos; las otras van a Detalles.</small></div><span class="t">Medio · poco</span></li>
-    <li><div>TV en vivo sin explicaciones fijas<small>Y sin el nombre debajo de un logo que ya lo dice.</small></div><span class="t">Medio · poco</span></li>
-    <li><div>Menú ☰ sin subtítulos, con una sola «Ayuda»<small>«Cómo se usa» y «Lo que puedes decir» juntas (cambia D5-A).</small></div><span class="t">Medio · medio</span></li>
-  </ol>
-  <p class="foot">Impacto · esfuerzo. Ninguna agrega animaciones: todo es quitar.</p>
+  <h2>Lo que pensé y descarté</h2>
+  <p class="foot">Parecía repetido, pero quitarlo le quita a alguien el camino o la explicación.</p>
+  <ul class="fixes">
+      <li><b>La lista de idiomas en la tarjeta y otra vez en la línea de abajo (Elegir versión).</b> Esa línea es la que avisa el cambio a quien usa lector de pantalla, y con el dedo es el único lugar que dice «X: ver todas». Se queda.</li>
+      <li><b>Las letras Q, E y S de arriba.</b> Enseñan cómo cambiar de sección y buscar. Se quedan.</li>
+      <li><b>Las calificaciones con su logo (IMDb, TMDB, Trakt).</b> Se quedan todas.</li>
+      <li><b>Los botones de la ficha (Mi lista, descargar, mandar al teléfono).</b> Se quedan. Con el mouse o el dedo son el camino a cada acción.</li>
+      <li><b>«Mi lista» bajo el ícono y otra vez en el pie («Enter Mi lista»).</b> El pie dice la tecla; el rótulo le dice al mouse y al dedo qué es el ícono.</li>
+      <li><b>«Volver al juego» en Inicio y «Ctrl Inicio» en el pie.</b> El pie es el único lugar que enseña el atajo Ctrl + Inicio.</li>
+      <li><b>El juego abierto en la barra de arriba, en la imagen grande y en la tarjeta.</b> La barra lo muestra en todas las secciones: es el camino de regreso con el mouse.</li>
+      <li><b>El nombre bajo el póster enfocado en Juegos.</b> No todos los juegos tienen logo, y con el mouse la imagen grande queda lejos.</li>
+      <li><b>«1337x · X: ver las 10 en 1080p» en el renglón y en el pie.</b> Con el dedo no hay pie: el renglón es su camino; el pie es el de la tecla.</li>
+      <li><b>«Buscar AvPág» y «Dictar F2» en la tecla y en el pie.</b> Con teclado físico son el único camino visible a esas teclas.</li>
+      <li><b>Textos de Ajustes y del menú ☰.</b> Se quedan: la columna dice el estado y la página explica; no son copias.</li>
+      <li><b>«Faltan 2 cosas» y «2 cosas por hacer» en Ajustes.</b> Uno es el título de la página y el otro la barra; sin el título la página queda sin estado.</li>
+      <li><b>«Apagar» en ☰ y en Ajustes › Sistema.</b> Dos caminos a propósito, y la página ya lo dice.</li>
+      <li><b>El aviso de Colecciones «Con Trakt, cuánto llevas de cada una».</b> Es el único lugar que explica por qué no hay avance.</li>
+      <li><b>La imagen grande que repite la tarjeta enfocada.</b> Es el estilo Apple TV que decidiste; igual en el iPhone.</li>
+  </ul>
 </section>
 
 <section>
-  <h2>Antes y después</h2>
-  <p class="foot">Cada par es la misma pantalla de la biblioteca de demostración, en el mismo momento: a la izquierda (o arriba) como está hoy; a la derecha (o abajo) con la propuesta aplicada en el navegador. Toca una imagen para verla grande.</p>
-
-  <div class="group">
-    <header><h3>Inicio</h3></header>
-    <div class="ab">
-      <figure><figcaption>Antes</figcaption><img src="capturas/01-inicio-antes.jpg" alt="Inicio, hoy" loading="lazy"></figure>
-      <figure class="after"><figcaption>Después</figcaption><img src="capturas/01-inicio-despues.jpg" alt="Inicio, propuesta" loading="lazy"></figure>
-    </div>
-    <p class="what">«Steam · Jugaste hace 31 min · 48 h en total» pasa a «Hace 31 min». Fuera las letras Q, E y S de la barra; el reloj, un paso más chico. La M de ☰ se queda.</p>
-  </div>
-
-  <div class="group">
-    <header><h3>Inicio · Tus consolas</h3></header>
-    <div class="ab">
-      <figure><figcaption>Antes</figcaption><img src="capturas/01b-inicio-consolas-antes.jpg" alt="Inicio · Tus consolas, hoy" loading="lazy"></figure>
-      <figure class="after"><figcaption>Después</figcaption><img src="capturas/01b-inicio-consolas-despues.jpg" alt="Inicio · Tus consolas, propuesta" loading="lazy"></figure>
-    </div>
-    <p class="what">Fuera «9 juegos · Jugaste Hades hace 31 min», el botón «Seguir Hades» de cada consola y «21 juegos»: son otro camino al juego de arriba.</p>
-  </div>
-
-  <div class="group">
-    <header><h3>Películas y series</h3></header>
-    <div class="ab">
-      <figure><figcaption>Antes</figcaption><img src="capturas/02-peliculas-series-antes.jpg" alt="Películas y series, hoy" loading="lazy"></figure>
-      <figure class="after"><figcaption>Después</figcaption><img src="capturas/02-peliculas-series-despues.jpg" alt="Películas y series, propuesta" loading="lazy"></figure>
-    </div>
-    <p class="what">Herramientas: Todo · Películas · Series · Decide por mí · Más ▾ (SM3-A). Fuera la etiqueta «¿No sabes qué ver? ▾» y el contador «1 / 3».</p>
-  </div>
-
-  <div class="group">
-    <header><h3>Ficha de serie</h3></header>
-    <div class="ab">
-      <figure><figcaption>Antes</figcaption><img src="capturas/03-ficha-serie-antes.jpg" alt="Ficha de serie, hoy" loading="lazy"></figure>
-      <figure class="after"><figcaption>Después</figcaption><img src="capturas/03-ficha-serie-despues.jpg" alt="Ficha de serie, propuesta" loading="lazy"></figure>
-    </div>
-    <p class="what">«Ver T1 E1» primero y «…» (Y) con ¿Cómo vas?, Mi lista e iPhone (SM1-A). Una calificación, «★ 8.1» (SM6-A). Pie de 3 atajos.</p>
-  </div>
-
-  <div class="group">
-    <header><h3>Elegir versión</h3></header>
-    <div class="ab">
-      <figure><figcaption>Antes</figcaption><img src="capturas/04-elegir-version-antes.jpg" alt="Elegir versión, hoy" loading="lazy"></figure>
-      <figure class="after"><figcaption>Después</figcaption><img src="capturas/04-elegir-version-despues.jpg" alt="Elegir versión, propuesta" loading="lazy"></figure>
-    </div>
-    <p class="what">Fuera «Tu idioma» y la línea «1337x · X: ver las 10 en 1080p», que repite el atajo del pie. Pie con 3 atajos. «Así funciona» se queda como está: ya sale una sola vez.</p>
-  </div>
-
-  <div class="group">
-    <header><h3>Ficha de película</h3></header>
-    <div class="ab">
-      <figure><figcaption>Antes</figcaption><img src="capturas/05-ficha-pelicula-antes.jpg" alt="Ficha de película, hoy" loading="lazy"></figure>
-      <figure class="after"><figcaption>Después</figcaption><img src="capturas/05-ficha-pelicula-despues.jpg" alt="Ficha de película, propuesta" loading="lazy"></figure>
-    </div>
-    <p class="what">Solo «Ver» y la versión; los cuatro íconos sin nombre pasan a las opciones. Datos de cinco partes a tres y una calificación.</p>
-  </div>
-
-  <div class="group">
-    <header><h3>Juegos</h3></header>
-    <div class="ab">
-      <figure><figcaption>Antes</figcaption><img src="capturas/06-juegos-antes.jpg" alt="Juegos, hoy" loading="lazy"></figure>
-      <figure class="after"><figcaption>Después</figcaption><img src="capturas/06-juegos-despues.jpg" alt="Juegos, propuesta" loading="lazy"></figure>
-    </div>
-    <p class="what">Las consolas siguen a la vista; los siete filtros pasan a «Ordenar: Recientes ▾» (SM7-A). Fuera «Lo jugaste hace…» y el nombre bajo la portada.</p>
-  </div>
-
-  <div class="group">
-    <header><h3>Ficha de juego</h3></header>
-    <div class="ab">
-      <figure><figcaption>Antes</figcaption><img src="capturas/07-ficha-juego-antes.jpg" alt="Ficha de juego, hoy" loading="lazy"></figure>
-      <figure class="after"><figcaption>Después</figcaption><img src="capturas/07-ficha-juego-despues.jpg" alt="Ficha de juego, propuesta" loading="lazy"></figure>
-    </div>
-    <p class="what">Fuera «Lo jugaste hace…» de arriba (queda en el panel de al lado) y la sinopsis. Hades ya no sale en su propio «Más de Steam».</p>
-  </div>
-
-  <div class="group">
-    <header><h3>TV en vivo</h3></header>
-    <div class="ab">
-      <figure><figcaption>Antes</figcaption><img src="capturas/08-tv-en-vivo-antes.jpg" alt="TV en vivo, hoy" loading="lazy"></figure>
-      <figure class="after"><figcaption>Después</figcaption><img src="capturas/08-tv-en-vivo-despues.jpg" alt="TV en vivo, propuesta" loading="lazy"></figure>
-    </div>
-    <p class="what">Fuera la explicación fija, los contadores de la barra lateral, el nombre bajo los logos que ya se leen y «X Actualizar» del pie.</p>
-  </div>
-
-  <div class="group">
-    <header><h3>Buscar sin resultados</h3></header>
-    <div class="ab">
-      <figure><figcaption>Antes</figcaption><img src="capturas/09-buscar-vacio-antes.jpg" alt="Buscar sin resultados, hoy" loading="lazy"></figure>
-      <figure class="after"><figcaption>Después</figcaption><img src="capturas/09-buscar-vacio-despues.jpg" alt="Buscar sin resultados, propuesta" loading="lazy"></figure>
-    </div>
-    <p class="what">Fuera la lupa grande, el consejo y el «Borrar todo» grande (queda el del teclado), y las teclas F2 y AvPág dentro de los botones.</p>
-  </div>
-
-  <div class="group">
-    <header><h3>Menú ☰</h3></header>
-    <div class="ab">
-      <figure><figcaption>Antes</figcaption><img src="capturas/10-menu-antes.jpg" alt="Menú ☰, hoy" loading="lazy"></figure>
-      <figure class="after"><figcaption>Después</figcaption><img src="capturas/10-menu-despues.jpg" alt="Menú ☰, propuesta" loading="lazy"></figure>
-    </div>
-    <p class="what">Sin subtítulos. «Cómo se usa» y «Lo que puedes decir» juntas en «Ayuda» (SM8-A): Panel rápido · Jugadores · Ayuda · Ajustes · Apagar.</p>
-  </div>
-
-  <div class="group">
-    <header><h3>Ajustes</h3></header>
-    <div class="ab">
-      <figure><figcaption>Antes</figcaption><img src="capturas/11-ajustes-resumen-antes.jpg" alt="Ajustes, hoy" loading="lazy"></figure>
-      <figure class="after"><figcaption>Después</figcaption><img src="capturas/11-ajustes-resumen-despues.jpg" alt="Ajustes, propuesta" loading="lazy"></figure>
-    </div>
-    <p class="what">Fuera «Faltan 2 cosas. Lo demás ya está bien.», la lista «Ya está bien» y la frase fija de abajo. Lo pendiente se dice una vez.</p>
-  </div>
-
-  <div class="group">
-    <header><h3>Decide por mí</h3></header>
-    <div class="ab">
-      <figure><figcaption>Antes</figcaption><img src="capturas/12-decide-por-mi-antes.jpg" alt="Decide por mí, hoy" loading="lazy"></figure>
-      <figure class="after"><figcaption>Después</figcaption><img src="capturas/12-decide-por-mi-despues.jpg" alt="Decide por mí, propuesta" loading="lazy"></figure>
-    </div>
-    <p class="what">Pestañas sin subtítulo. «Otras tres» queda como tarjeta y sale del pie.</p>
-  </div>
-
-  <p class="foot">No se ve en una captura: SM2 (el mismo título en Destacados y el Top 10) y SM5 en las demás pantallas. Por confirmar con datos reales: el protector y los textos cortados de «Tele y voz».</p>
-</section>
-
-<section>
-  <h2>Las decisiones</h2>
-  <p class="foot">SM4 («Así funciona») salió de la lista: ya sale una sola vez desde antes.</p>
-
-  <div class="group"><header><h3><span class="code">SM1</span> La ficha de serie: qué es lo primero</h3></header>
-  <p class="foot">Hoy (G1-A, como el iPhone): sin nada a medias, lo primero es «¿Cómo vas?» y se ve desde la lista de episodios; con algo a medias sí sale «Continuar T1 E3».</p>
+  <h2>La duda</h2>
+  <div class="group"><header><h3><span class="code">V3-1</span> En Ajustes, la opción elegida a veces queda fuera de la vista previa</h3></header>
+  <p class="foot">Cuando estás en la columna de la izquierda, los valores de la derecha se salen de la pantalla. En Reproducción se alcanza a ver «720p» y la elegida, «1080p», queda fuera: parece que la calidad es 720p. Hoy está así a propósito (lo que sale de la pantalla se desvanece). El arreglo es pequeño.</p>
   <div class="cards">
-    <div class="card rec"><header><span class="code">SM1-A</span><b>«Ver T1 E1» siempre primero</b><span class="pick">Recomendado</span></header>
-      <p class="gain"><b>Gana:</b> Enter siempre hace lo obvio: ver. Igual que la pausa, un botón con nombre.</p>
-      <p class="lose"><b>Pierde:</b> deshace G1-A; «¿Cómo vas?», Mi lista e iPhone pasan a las opciones (Y).</p></div>
-    <div class="card"><header><span class="code">SM1-B</span><b>Como hoy, con nombre en los íconos</b></header>
-      <p class="gain"><b>Gana:</b> nada cambia de lugar; «Mi lista» e «iPhone» se leen.</p>
-      <p class="lose"><b>Pierde:</b> sigue sin un «Ver» para empezar una serie nueva.</p></div>
-  </div>
-  <p class="foot"><b>En el iPhone:</b> lo mismo, para que se llamen y funcionen igual (entra al registro de paridad).</p></div>
-
-  <div class="group"><header><h3><span class="code">SM2</span> El mismo título en varias filas</h3></header>
-  <p class="foot">La imagen grande de arriba sigue al foco a propósito (estilo Apple TV, 31 oct): eso no cambia. Esto es solo entre filas.</p>
-  <div class="cards">
-    <div class="card rec"><header><span class="code">SM2-A</span><b>Cada título en una sola fila</b><span class="pick">Recomendado</span></header>
-      <p class="gain"><b>Gana:</b> cada fila trae algo nuevo; Destacados no repite al Top 10.</p>
-      <p class="lose"><b>Pierde:</b> el que está en Destacados no sale en su lugar del Top 10.</p></div>
-    <div class="card"><header><span class="code">SM2-B</span><b>El Top 10 completo; las demás no repiten</b></header>
-      <p class="gain"><b>Gana:</b> el ranking sigue entero.</p>
-      <p class="lose"><b>Pierde:</b> el n.º 1 puede salir dos veces.</p></div>
-  </div>
-  <p class="foot"><b>En el iPhone:</b> Inicio del iPhone tiene filas parecidas: misma regla.</p></div>
-
-  <div class="group"><header><h3><span class="code">SM3</span> Las 7 herramientas de Películas y series</h3></header>
-  <p class="foot">NQ-2 pidió «Decide por mí» con nombre arriba: las dos opciones lo respetan.</p>
-  <div class="cards">
-    <div class="card rec"><header><span class="code">SM3-A</span><b>Todo · Películas · Series · Decide por mí · Más ▾</b><span class="pick">Recomendado</span></header>
-      <p class="gain"><b>Gana:</b> 5 en vez de 7; «Más» abre Guardado, Colecciones y Búsqueda avanzada.</p>
-      <p class="lose"><b>Pierde:</b> Guardado queda a dos pasos.</p></div>
-    <div class="card"><header><span class="code">SM3-B</span><b>… · Decide por mí · Guardado · Más ▾</b></header>
-      <p class="gain"><b>Gana:</b> Guardado, que es lo tuyo, sigue a la vista.</p>
-      <p class="lose"><b>Pierde:</b> 6 en vez de 7: poca ganancia.</p></div>
-  </div>
-  <p class="foot"><b>En el iPhone:</b> sin cambios: allá son pestañas aparte.</p></div>
-
-  <div class="group"><header><h3><span class="code">SM5</span> El pie de atajos</h3></header>
-  <p class="foot">Regla: todo atajo del mando tiene camino a la vista. Lo que sale del pie queda en ☰ u opciones (Y) con su tecla escrita, y «Cómo se usa» lo lista.</p>
-  <div class="cards">
-    <div class="card rec"><header><span class="code">SM5-A</span><b>Máximo 3, los de esa pantalla</b><span class="pick">Recomendado</span></header>
-      <p class="gain"><b>Gana:</b> se lee de un vistazo.</p>
-      <p class="lose"><b>Pierde:</b> algunos atajos ya no se descubren solos; hay que actualizar «Cómo se usa» y las pruebas de humo.</p></div>
-    <div class="card"><header><span class="code">SM5-B</span><b>Pie con mando y teclado; se oculta con mouse o dedo</b></header>
-      <p class="gain"><b>Gana:</b> con mouse o dedo los botones ya se ven.</p>
-      <p class="lose"><b>Pierde:</b> con mando sigue largo, y en algunas pantallas táctiles el pie es lo único que nombra una acción.</p></div>
-  </div>
-  <p class="foot"><b>En el iPhone:</b> no aplica (no tiene pie de atajos).</p></div>
-
-  <div class="group"><header><h3><span class="code">SM6</span> Las calificaciones de la ficha</h3></header>
-  <p class="foot">Hoy: IMDb, TMDB y Trakt, cada una con su logo.</p>
-  <div class="cards">
-    <div class="card rec"><header><span class="code">SM6-A</span><b>Una sola, como en la pausa</b><span class="pick">Recomendado</span></header>
-      <p class="gain"><b>Gana:</b> «★ 8.1» y listo; las tres en Detalles.</p>
-      <p class="lose"><b>Pierde:</b> la comparación entre fuentes queda abajo.</p></div>
-    <div class="card"><header><span class="code">SM6-B</span><b>Las tres, sin logos</b></header>
-      <p class="gain"><b>Gana:</b> todo a la vista, menos ruido.</p>
-      <p class="lose"><b>Pierde:</b> sin logo no se sabe cuál es cuál.</p></div>
-  </div>
-  <p class="foot"><b>En el iPhone:</b> la ficha del iPhone, igual.</p></div>
-
-  <div class="group"><header><h3><span class="code">SM7</span> Juegos: secciones, consolas y filtros</h3></header>
-  <p class="foot">Hoy hay tres niveles a la vez: secciones, siete consolas y siete filtros.</p>
-  <div class="cards">
-    <div class="card rec"><header><span class="code">SM7-A</span><b>Consolas a la vista; filtros en «Ordenar ▾»</b><span class="pick">Recomendado</span></header>
-      <p class="gain"><b>Gana:</b> dos niveles en vez de tres.</p>
-      <p class="lose"><b>Pierde:</b> un filtro a dos pasos.</p></div>
-    <div class="card"><header><span class="code">SM7-B</span><b>Filtros a la vista; consolas en «Consola ▾»</b></header>
-      <p class="gain"><b>Gana:</b> filtrar es un paso.</p>
-      <p class="lose"><b>Pierde:</b> las consolas, lo que más se usa, se esconden.</p></div>
-  </div>
-  <p class="foot"><b>En el iPhone:</b> Juegos del iPhone se está armando: tomará la misma regla.</p></div>
-
-  <div class="group"><header><h3><span class="code">SM8</span> La ayuda del menú ☰</h3></header>
-  <p class="foot">Cambia D5-A, que fijó «Cómo se usa» y «Lo que puedes decir» por separado. «Cómo se usa» es el camino a la vista de los atajos: se conserva dentro.</p>
-  <div class="cards">
-    <div class="card rec"><header><span class="code">SM8-A</span><b>Una «Ayuda» con dos partes: Botones y Voz</b><span class="pick">Recomendado</span></header>
-      <p class="gain"><b>Gana:</b> el menú queda en Panel rápido · Jugadores · Ayuda · Ajustes · Apagar.</p>
-      <p class="lose"><b>Pierde:</b> la voz a un paso más; reescribir textos y pruebas.</p></div>
-    <div class="card"><header><span class="code">SM8-B</span><b>Separadas, solo sin subtítulo</b></header>
-      <p class="gain"><b>Gana:</b> nada cambia de lugar; poco esfuerzo.</p>
-      <p class="lose"><b>Pierde:</b> el menú sigue con dos ayudas.</p></div>
-  </div>
-  <p class="foot"><b>En el iPhone:</b> Ajustes › Ayuda del iPhone, igual.</p></div>
-
+    <div class="card rec"><header><span class="code">V3-1-A</span><b>La elegida siempre a la vista</b><span class="pick">Recomendado</span></header>
+      <p class="gain"><b>Gana:</b> lo que se ve es lo que está puesto: la fila se corre para que siempre veas la elegida.</p>
+      <p class="lose"><b>Pierde:</b> las demás opciones pueden quedar desvanecidas a la izquierda en vez de a la derecha.</p></div>
+    <div class="card"><header><span class="code">V3-1-B</span><b>Como hoy</b></header>
+      <p class="gain"><b>Gana:</b> nada cambia; al entrar a la categoría todo se ve completo.</p>
+      <p class="lose"><b>Pierde:</b> en la vista previa puede parecer que está puesta otra opción.</p></div>
+  </div></div>
 </section>
 
 <section>
   <h2>Lo que te pido</h2>
   <div class="asks">
-    <div class="ask"><span class="code">SM1–SM8</span><p><b>Una letra por decisión</b>, por ejemplo «SM1-A, SM2-A, SM3-B…». Las que no digas van con la recomendada. Cada una entra al registro de paridad con lo que pasa en el iPhone.</p></div>
-    <div class="ask"><span class="code">OK-L</span><p><b>Visto bueno a la limpieza directa</b>: lo marcado «Fuera» o «Mover» en las pantallas que no cambia ninguna decisión anterior (textos fijos, contadores, repetidos, subtítulos del menú, títulos chicos).</p></div>
-    <div class="ask"><span class="code">Orden</span><p><b>Cómo lo construyo</b>: primero la limpieza directa, SM6 y SM2; luego SM1, SM3, SM5, SM7 y SM8, que mueven caminos del mando. Cada pantalla con su antes y después, y las pruebas de humo antes de subir.</p></div>
+    <div class="ask"><span class="code">OK-1</span><p><b>Visto bueno al cambio</b> de TV en vivo.</p></div>
+    <div class="ask"><span class="code">E1</span><p><b>Permiso para confirmar E1 en la tele</b>: abro un juego con el candado puesto, cierro su ventana y veo qué dice Orbital. Luego lo arreglo.</p></div>
+    <div class="ask"><span class="code">V3-1</span><p><b>A o B</b> para la vista previa de Ajustes.</p></div>
   </div>
-  <p class="foot">Capturas de la biblioteca de demostración (sin internet: sin arte de episodios ni búsqueda en línea), 1920×1080. No se vio el reproductor (la pausa ya se hizo) ni la bienvenida. Revisado por dos agentes independientes, de producto y técnico; sus correcciones ya están aplicadas.</p>
+  <p class="foot">Capturas de la biblioteca de demostración a 1920×1080; los «después» son la misma pantalla con el cambio aplicado en el navegador. En Elegir versión, la fila de arriba («Español») se ve cortada bajo las pestañas al bajar en la lista; lo reviso aparte. Tus reglas del 29 nov, respetadas: no se tocan las letras Q, E y S, ni las calificaciones, ni los botones de la ficha, ni los textos de Ajustes y del menú.</p>
 </section>
 </div>
