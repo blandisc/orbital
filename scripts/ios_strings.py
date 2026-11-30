@@ -50,8 +50,6 @@ TRANSLATIONS = {
     # Juegos en el iPhone (Ultra, P1–P32, 27 nov 2026; en diseño detrás de -demo-games).
     # Bajar juegos de la TV (NB4 paso 1, 30 nov 2026).
     'Abrir con %@': 'Open with %@', '%@ de %@ · en pausa': '%@ of %@ · paused',
-    # Bajar juegos de la TV (NB4 paso 1, 30 nov 2026).
-    'Abrir con %@': 'Open with %@', '%@ de %@ · en pausa': '%@ of %@ · paused',
     '%@ en la TV': '%@ on the TV', '%@ se cerró': '%@ closed', '%@ · en pausa': '%@ · paused', '%lld en tu iPhone': '%lld on your iPhone',
     '%lld h %lld min jugados': '%lld h %lld min played', '%lld min jugados': '%lld min played', 'A veces hay que abrirlo varias veces': 'Sometimes it takes a few tries to open', 'Abre tus partidas': 'Opens your saves',
     'Abre, pero se cierra en el primer combate': 'Opens, but closes at the first fight', 'Abriendo el juego…': 'Opening the game…',
