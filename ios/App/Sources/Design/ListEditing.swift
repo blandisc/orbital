@@ -112,13 +112,17 @@ struct ListEditToolbar: ToolbarContent {
 struct AddToListSheet: View {
     @Environment(\.titleName) var titleName
     let listName: Text
-    let search: (String) async -> [SearchResult]
+    let search: (String) async -> [SearchResult]?
     let contains: (String) -> Bool
+    /// Si hay internet (lo pasa la pantalla: la pieza no lee el estado de la app), para decir «Sin conexión» o «No pude».
+    var online: () -> Bool = { true }
     let toggle: (SearchResult) async -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var results: [SearchResult] = []
     @State private var searching = false
+    /// La búsqueda no contestó (sin internet): «Reintentar», no «Sin resultados».
+    @State private var failed = false
     /// Se vuelve a pintar al agregar (la palomita sale al instante).
     @State private var version = 0
 
@@ -134,6 +138,7 @@ struct AddToListSheet: View {
                 .listRowBackground(DS.surface)
                 Section {
                     if searching { DSLoadingState() }
+                    else if failed { DSErrorState(offline: !online(), fills: false) { Task { await run() } } }
                     else if results.isEmpty && !query.isEmpty { Text("Sin resultados: prueba con el título en inglés.").recipe(.footnote) }
                     ForEach(results) { r in row(r) }
                 }
@@ -177,11 +182,13 @@ struct AddToListSheet: View {
 
     private func run() async {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { results = []; return }
+        // Borrar el texto mientras buscaba ya no deja la ruedita para siempre (revisión del 30 nov 2026).
+        guard !text.isEmpty else { results = []; searching = false; failed = false; return }
         searching = results.isEmpty
         let found = await search(text)
         guard text == query.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
-        results = found
+        results = found ?? []
+        failed = found == nil
         searching = false
     }
 }

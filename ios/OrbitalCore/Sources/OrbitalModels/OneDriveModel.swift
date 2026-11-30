@@ -127,14 +127,22 @@ public final class OneDriveModel: ObservableModel {
     }
 
     /// Vuelve a revisar la carpeta (lo nuevo que subiste sale como fuente).
+    /// Solo la última revisión manda: elegir otra carpeta a media revisión ya no deja «No pude conectar con OneDrive» (la
+    /// anterior, cancelada) ni apaga la ruedita antes de tiempo (revisión del 30 nov 2026).
     public func rescan() async {
         guard !folder.isEmpty, services.oneDrive.linked else { return }
+        scanTurn += 1
+        let mine = scanTurn
         scanning = true; scanError = nil
-        defer { scanning = false }
-        do { index = try await services.oneDriveLibrary.scan() }
-        catch let error as OneDriveError {
+        defer { if mine == scanTurn { scanning = false } }
+        do {
+            let found = try await services.oneDriveLibrary.scan()
+            if mine == scanTurn { index = found }
+        } catch let error as OneDriveError {
+            guard mine == scanTurn else { return }
             scanError = error.description
             if case .auth = error { state = computed() }
-        } catch { scanError = "\(error)" }
+        } catch { if mine == scanTurn { scanError = "\(error)" } }
     }
+    private var scanTurn = 0
 }

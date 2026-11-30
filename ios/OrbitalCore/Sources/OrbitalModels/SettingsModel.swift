@@ -199,6 +199,13 @@ public final class SettingsModel: ObservableModel {
         for key in [ForYou.hiddenKey, ForYou.unfollowedKey, DecideModel.watchedKey, MatchDeckModel.savedKey, NotesModel.vipKey] {
             services.kv.set(key, data: nil)
         }
+        // Y lo de Guardado: el orden a mano de sus listas, la que tenías abierta, la foto del tablero (si no, lo que las dos
+        // cuentas tienen salía como «cambió solo») y sus listas sin conexión (guardar en ellas llegaba a listas ajenas).
+        let saved = [SavedModel.watchlist, SavedModel.favorites] + services.traktOutbox.cachedLists.map { "list:\($0.id)" }
+        for id in saved { services.kv.set(SavedModel.orderKey(id), data: nil) }
+        services.kv.set(SavedModel.selectedKey, data: nil)
+        services.kv.set(SavedModel.snapshotKey, data: nil)
+        services.traktOutbox.remember(lists: [])
         await services.resetAccountCaches()
     }
 

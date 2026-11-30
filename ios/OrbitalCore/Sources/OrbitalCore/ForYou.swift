@@ -194,7 +194,20 @@ public actor ForYou {
     public func items(listID: String, kind: String? = nil) async throws -> [Suggestion] {
         let kind = kind == "movie" ? "movie" : "series"
         let hidden = listID == "mine" ? Self.hidden(kv) : []   // «Las que estás viendo», sin las que escondiste (SS1-A)
+        // «No me interesa» aparta sugerencias, no lo que tú guardaste: Mi lista, favoritas y tus listas lo enseñan todo. Antes
+        // un título descartado y luego guardado no salía nunca en la lista (ni en su cuenta ni al duplicarla).
+        if Self.isYours(listID) { return try await raw(listID: listID, kind: kind).filter { !hidden.contains($0.imdb) } }
         return try await raw(listID: listID, kind: kind).filter { !dismissed.contains($0.imdb) && !hidden.contains($0.imdb) }
+    }
+
+    /// Una lista como sugerencia (el mosaico): sin lo que marcaste «No me interesa», aunque sea de Mi lista.
+    func suggestions(listID: String, kind: String) async throws -> [Suggestion] {
+        try await items(listID: listID, kind: kind).filter { !dismissed.contains($0.imdb) }
+    }
+
+    /// Mi lista, favoritas o una de tus listas (lo que guardaste tú, no una sugerencia).
+    public static func isYours(_ listID: String) -> Bool {
+        listID == "watchlist" || listID == favoritesList || listID.hasPrefix("list:")
     }
 
     /// «Porque viste X»: lo último que viste (película o serie) y lo que Trakt relaciona con él, sin lo que ya descartaste.
@@ -504,7 +517,7 @@ public actor ForYou {
         }
         let batches = await withTaskGroup(of: (Int, [Suggestion]).self) { group in
             for (i, source) in sources.enumerated() {
-                group.addTask { (i, Array(((try? await self.items(listID: source.0, kind: source.1)) ?? []).prefix(Self.mosaicPerSource))) }
+                group.addTask { (i, Array(((try? await self.suggestions(listID: source.0, kind: source.1)) ?? []).prefix(Self.mosaicPerSource))) }
             }
             var out = [[Suggestion]](repeating: [], count: sources.count)
             for await (i, b) in group { out[i] = b }

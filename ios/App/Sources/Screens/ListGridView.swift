@@ -30,7 +30,7 @@ struct ListGridView: View {
     private func addSheet(_ plan: ShelfPlan) -> some View {
         let model = model, env = env
         return AddToListSheet(listName: shelfTitle(plan), search: { await env.titles.searchTitles($0) },
-                              contains: { id in model.items(for: plan).contains { $0.imdb == id } }) { r in
+                              contains: { id in model.items(for: plan).contains { $0.imdb == id } }, online: { env.isOnline }) { r in
             let s = TitleActions.suggestion(r, listID: plan.id)
             let add = !model.items(for: plan).contains { $0.imdb == s.imdb }
             await env.edit(s, list: plan.id, name: plan.title, add: add) { shown in model.setShown(s, inList: plan.id, shown: shown) }

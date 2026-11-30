@@ -64,6 +64,7 @@ public final class SavedModel: ObservableModel {
     /// lista aunque la última vez vieras otra).
     public func load(list: String? = nil) async {
         lastLoad = services.now()
+        let turn = edits
         if let list, list != selected { select(list); items = cached[list] ?? [] }
         defer { boardReady = true }
         guard traktLinked, let trakt = services.trakt else { items = []; lists = [SavedList(id: Self.watchlist, name: "")]; loadedOnce = true; return }
@@ -74,13 +75,14 @@ public final class SavedModel: ObservableModel {
         async let mine = try? forYou.items(listID: Self.watchlist)
         async let owned = try? trakt.ownLists()
         await loadItems()
-        if let found = await mine { watchlist = await localized(found) }
+        // Lo que quitaste o agregaste mientras llegaba manda: la respuesta se pidió antes (revisión del 30 nov 2026).
+        if let found = await mine { let named = await localized(found); if edits == turn { watchlist = named } }
         // Sin respuesta de Trakt (sin internet) se quedan las de la última vez: antes desaparecían y la abierta saltaba a Mi lista.
         let answered = await own
         let mineLists = answered ?? services.traktOutbox.cachedLists
-        if let answered { services.traktOutbox.remember(lists: answered) }
-        lists = [SavedList(id: Self.watchlist, name: "")] + mineLists.map { SavedList(id: "list:\($0.id)", name: $0.name) }
-        if answered != nil, selected != Self.favorites, !lists.contains(where: { $0.id == selected }) {   // la borraste en Trakt: de vuelta a Mi lista
+        if let answered, edits == turn { services.traktOutbox.remember(lists: answered) }
+        if edits == turn { lists = [SavedList(id: Self.watchlist, name: "")] + mineLists.map { SavedList(id: "list:\($0.id)", name: $0.name) } }
+        if answered != nil, edits == turn, selected != Self.favorites, !lists.contains(where: { $0.id == selected }) {   // la borraste en Trakt: de vuelta a Mi lista
             select(Self.watchlist)
             await loadItems()
         }
@@ -134,12 +136,13 @@ public final class SavedModel: ObservableModel {
     }
 
     private func loadItems() async {
-        let id = selected
+        let id = selected, turn = edits
         loading = true
         defer { if id == selected { loading = false; loadedOnce = true } }
         do {
             let raw = try await services.forYou.items(listID: id)
             guard id == selected, !Task.isCancelled else { return }   // cambiaste de lista mientras llegaba
+            guard edits == turn else { failed = false; return }   // quitaste o agregaste algo mientras llegaba: lo tuyo manda
             let found = Self.manualOrder(raw, services.kv.data(Self.orderKey(id)).flatMap { try? JSONDecoder().decode([String].self, from: $0) })
             items = found
             failed = false
@@ -177,10 +180,10 @@ public final class SavedModel: ObservableModel {
         watched.info[s.imdb] = TraktWatchedInfo(kind: s.kind, title: s.title, year: s.year, lastWatchedAt: date)
     }
     func forgetWatched(_ imdb: String) { watched.movies.remove(imdb) }
-    func replaceList(_ id: String, with list: SavedList) { if let i = lists.firstIndex(where: { $0.id == id }) { lists[i] = list } }
-    func removeList(_ id: String) { lists.removeAll { $0.id == id }; listCounts[id] = nil; listPosters[id] = nil; privacies[id] = nil }
+    func replaceList(_ id: String, with list: SavedList) { edits += 1; if let i = lists.firstIndex(where: { $0.id == id }) { lists[i] = list } }
+    func removeList(_ id: String) { edits += 1; lists.removeAll { $0.id == id }; listCounts[id] = nil; listPosters[id] = nil; privacies[id] = nil }
     /// Una lista recién hecha, al final de las tuyas (Trakt la pone ahí).
-    func appendList(_ list: SavedList) { if !lists.contains(where: { $0.id == list.id }) { lists.append(list); listCounts[list.id] = 0 } }
+    func appendList(_ list: SavedList) { edits += 1; if !lists.contains(where: { $0.id == list.id }) { lists.append(list); listCounts[list.id] = 0 } }
 
     /// Ya llegó lo que viste en Trakt (sin eso, el tablero no sabe qué cambió solo).
     public private(set) var watchedReady = false
@@ -249,6 +252,7 @@ public final class SavedModel: ObservableModel {
     /// La cifra de la pestaña y del mosaico de la lista, al día con lo que quitaste o agregaste (antes solo al recargar;
     /// revisión del 28 nov 2026).
     private func reflect(_ s: Suggestion, in list: String, add: Bool) {
+        edits += 1
         if list == Self.watchlist {
             if add { if !watchlist.contains(where: { $0.imdb == s.imdb }) { watchlist.insert(s, at: 0) } }
             else { watchlist.removeAll { $0.imdb == s.imdb } }
@@ -259,9 +263,13 @@ public final class SavedModel: ObservableModel {
 
     /// Lo que se quitó y dónde estaba (para regresarlo a su lugar con «Deshacer»).
     private var removed: [String: (Int, Suggestion)] = [:]
+    /// Cuántas veces cambiaste algo aquí (quitar, agregar, mover, crear o borrar una lista): una recarga que salió antes no
+    /// lo pisa.
+    var edits = 0
     lazy var actions = TitleActions(services)
 
     func setShown(_ s: Suggestion, shown: Bool) {
+        edits += 1
         if !shown {
             guard let i = items.firstIndex(where: { $0.imdb == s.imdb }) else { return }
             removed[s.imdb] = (i, items.remove(at: i))

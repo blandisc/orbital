@@ -10,6 +10,8 @@ struct LearnView: View {
     @State private var learn: ModelObserver<LearnModel>
     @State private var confirmReset = false
     @Environment(AppEnvironment.self) private var env
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.settingsPane) private var pane
 
     init(tvTutorial: (() -> Void)? = nil) {
         self.tvTutorial = tvTutorial
@@ -21,7 +23,7 @@ struct LearnView: View {
         List {
             Section {
                 ForEach(model.lessons.compactMap(LessonCatalog.lesson)) { lesson in
-                    Button { env.ui.openLesson = LessonRoute(id: lesson.id) } label: { LessonRowLabel(lesson: lesson, seen: model.seen("lesson.\(lesson.id)")) }
+                    Button { env.ui.openLesson = LessonRoute(id: lesson.id, inSettings: true) } label: { LessonRowLabel(lesson: lesson, seen: model.seen("lesson.\(lesson.id)")) }
                         .accessibilityIdentifier("learn-\(lesson.id)")
                 }
             } header: { Text("Lecciones") } footer: {   // no-es-título: el grupo de las lecciones
@@ -54,6 +56,15 @@ struct LearnView: View {
         .readableListWidth()
         .appSheet(isPresented: $confirmReset) {
             ResetTipsCard(reset: { model.reset(); confirmReset = false }, cancel: { confirmReset = false })
+        }
+        // El botón final de una lección que abriste aquí: de vuelta a este Ajustes (antes se ponía otro encima de Aprende).
+        .onChange(of: env.ui.backToSettings) { _, destination in
+            guard let destination else { return }
+            env.ui.backToSettings = nil
+            if let pane { if destination == .languages { pane.open(.languages) }; return }
+            dismiss()
+            guard destination == .languages else { return }
+            Task { try? await Task.sleep(for: DS.Motion.tabSettle); env.ui.languagesHere = true }
         }
     }
 }
@@ -114,9 +125,16 @@ struct ResetTipsCard: View {
 /// «Aprende» viven en el encabezado (`HomeHeader`).
 struct HomeLearnTop: View {
     @Environment(AppEnvironment.self) private var env
+    /// Se vuelve a preguntar al terminar la guía: antes la tarjeta se quedaba y «Seguir» la corría otra vez desde la bienvenida.
+    @State private var unfinished = OnboardingModel.unfinished(AppEnvironment.shared.services)
 
     var body: some View {
-        if OnboardingModel.unfinished(env.services) {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: LearnModel.seenChanged)) { _ in unfinished = OnboardingModel.unfinished(env.services) }
+    }
+
+    @ViewBuilder private var content: some View {
+        if unfinished {
             HStack(spacing: DS.Space.s2) {
                 DSIconTile(symbol: DS.Symbol.learn, tint: DS.ListTint.spark)
                 VStack(alignment: .leading, spacing: DS.Space.s1) {

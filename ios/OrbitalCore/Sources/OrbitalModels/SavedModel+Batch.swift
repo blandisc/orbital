@@ -30,6 +30,7 @@ extension SavedModel {
         guard !items.isEmpty else { return }
         let outbox = services.traktOutbox
         if listID == Self.watchlist {
+            edits += 1
             for s in items {
                 if add { if !watchlist.contains(where: { $0.imdb == s.imdb }) { watchlist.insert(s, at: 0) } }
                 else { watchlist.removeAll { $0.imdb == s.imdb } }

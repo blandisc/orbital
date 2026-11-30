@@ -76,3 +76,22 @@ final class WidgetSnapshotModelTests: XCTestCase {
         XCTAssertEqual(line.first?.link, WidgetLink.title(kind: "series", id: "r3"))
     }
 }
+
+/// El widget solo ofrece «En la TV» si hay a qué TV mandarlo (revisión del 30 nov 2026: antes siempre, y fallaba).
+@MainActor
+final class WidgetTVOfferTests: XCTestCase {
+    func testTheWidgetOffersTheTVOnlyWithOneConnected() throws {
+        let rig = try ServicesRig()
+        var published: [WidgetSnapshot] = []
+        rig.services.onWidgetSnapshot = { published.append($0) }
+        rig.services.publishWidget(continueWatching: [])
+        XCTAssertEqual(published.last?.tv, false, "sin tu Orbital, no")
+        rig.services.settings.update { $0.orbitalAddress = "tv.example"; $0.orbitalEnabled = true }
+        rig.secrets.set(SecretKey.orbitalToken, "tok")
+        rig.services.reconfigure()
+        rig.services.publishWidget(continueWatching: [])
+        XCTAssertEqual(published.last?.tv, rig.services.capabilities.console, "con ella, donde esta versión habla con la TV")
+        let old = try XCTUnwrap(WidgetSnapshot.decode(Data(#"{"generatedAt":"2026-11-01T00:00:00Z","language":"es","items":[]}"#.utf8)))
+        XCTAssertNil(old.tv, "un snapshot viejo se sigue leyendo (y ofrece la TV)")
+    }
+}

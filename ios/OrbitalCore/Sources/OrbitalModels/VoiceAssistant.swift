@@ -52,7 +52,8 @@ public final class VoiceAssistant {
         case .nothing:
             return Outcome(ok: false, speech: "No te escuché.")
         case .key(let action):
-            await tvNow.press(action)
+            // Si no llegó, se dice (antes Siri contestaba «Listo» igual).
+            guard await tvNow.press(action) else { return Outcome(ok: false, speech: "La TV no contesta") }
             return Outcome(ok: true, speech: "")
         case .continueHere:
             await tvNow.refreshNow()

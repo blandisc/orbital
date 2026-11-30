@@ -79,11 +79,15 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public var language: String
     public var items: [Item]
     public var upcoming: [UpcomingEpisode]?
+    /// Hay a qué TV mandarlo (esta versión habla con tu Orbital y está conectada): sin eso, el widget no ofrece «En la TV»,
+    /// que siempre terminaba en «La TV no contesta» (revisión del 30 nov 2026). nil en un snapshot viejo: se ofrece.
+    public var tv: Bool?
 
     public static let maxItems = 3
 
-    public init(generatedAt: Date = Date(), language: String = "es", items: [Item] = [], upcoming: [UpcomingEpisode]? = nil) {
+    public init(generatedAt: Date = Date(), language: String = "es", items: [Item] = [], upcoming: [UpcomingEpisode]? = nil, tv: Bool? = nil) {
         self.generatedAt = generatedAt; self.language = language; self.items = Array(items.prefix(Self.maxItems)); self.upcoming = upcoming
+        self.tv = tv
     }
 
     public static let empty = WidgetSnapshot()

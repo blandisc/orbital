@@ -19,6 +19,7 @@ extension SavedModel {
 
     /// Pone o quita un título de Mi lista y el tablero lo refleja ya.
     public func setInWatchlist(_ s: Suggestion, _ add: Bool) async {
+        edits += 1
         if add { if !watchlist.contains(where: { $0.imdb == s.imdb }) { watchlist.insert(s, at: 0) } }
         else { watchlist.removeAll { $0.imdb == s.imdb } }
         if selected == Self.watchlist { setShown(s, shown: add) }

@@ -94,7 +94,19 @@ jobs:
 
       - name: Pruebas del paquete y del sistema de diseño del iPhone
         working-directory: ios/OrbitalCore
-        run: swift test
+        # Si algo se cuelga, se ve cuál: la salida va línea por línea (antes salía en bloques y el registro se cortaba
+        # lejos de la prueba atorada) y, a los 22 minutos, se imprime la pila de cada hilo antes de pararla (30 nov 2026).
+        run: |
+          export NSUnbufferedIO=YES
+          swift test 2>&1 &
+          tests=$!
+          for _ in $(seq 1320); do
+            if ! kill -0 "$tests" 2>/dev/null; then wait "$tests"; exit $?; fi
+            sleep 1
+          done
+          echo "::error::Las pruebas se colgaron. Pila de cada hilo:"
+          for p in $(pgrep -x xctest); do sample "$p" 3 2>&1 | grep -E "Thread_|Tests|OrbitalModels|OrbitalCore" | head -150; done
+          kill "$tests"; exit 1
 
   # Si todo lo demás pasó en `main`, la etiqueta `tv-estable` se mueve a este commit. La TV se actualiza desde esa
   # etiqueta, así que nunca recibe un commit que la CI no aprobó. Los commits que fallan no la tocan.

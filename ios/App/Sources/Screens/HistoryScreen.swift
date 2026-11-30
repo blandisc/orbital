@@ -96,7 +96,7 @@ struct HistoryScreen: View {
             ViewingDatePicker(title: Text("¿Cuándo la viste?"), initial: e.at) { date in move(e, to: date) }
         }
         .appSheet(isPresented: $adding, onDismiss: { pickedReady = picked; picked = nil }) {
-            AddToListSheet(listName: Text("Historial"), search: { await env.titles.searchTitles($0) }, contains: { _ in false }) { r in
+            AddToListSheet(listName: Text("Historial"), search: { await env.titles.searchTitles($0) }, contains: { _ in false }, online: { env.isOnline }) { r in
                 picked = r
                 adding = false
             }

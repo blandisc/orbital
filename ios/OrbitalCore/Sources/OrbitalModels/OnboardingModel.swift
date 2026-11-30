@@ -52,8 +52,12 @@ public final class OnboardingModel: ObservableModel {
 
     /// ¿Se enseña la guía al abrir? La primera vez. Quien ya usaba la app (Real-Debrid o Trakt conectados) no la ve, y la que
     /// quedó a medias hace más de 24 h tampoco: la invita Inicio (`unfinished`); antes salía entera en cada arranque.
+    /// La que dejaste a medias hace menos de 24 h sí sigue, aunque Trakt o tu nube ya estén conectados: los conectaste en
+    /// ella (iOS cierra la app mientras activas Trakt en el navegador) y antes se saltaba el resto de los pasos.
     public static func shouldShow(_ services: Services) -> Bool {
-        services.kv.data(seenKey) == nil && !services.debrid.hasToken && services.trakt?.linked != true && !unfinished(services)
+        guard services.kv.data(seenKey) == nil else { return false }
+        if resumeStep(services) != nil { return true }
+        return !services.debrid.hasToken && services.trakt?.linked != true && !unfinished(services)
     }
 
     // MARK: los pasos

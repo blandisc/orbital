@@ -23,6 +23,24 @@ final class SavedModelTests: XCTestCase {
                                                                        "seasons": [["number": 1, "episodes": [["number": 1], ["number": 2], ["number": 3], ["number": 4]]]]]]
     }
 
+    /// Una recarga que salió antes de quitar un título no lo regresa (revisión del 30 nov 2026).
+    func testUnaRecargaViejaNoRegresaLoQueQuitaste() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        trakt(rig)
+        rig.http.json["https://api.trakt.tv/sync/watchlist/remove"] = ["deleted": ["movies": 1]]
+        let model = SavedModel(rig.services)
+        await model.load()
+        let gone = try XCTUnwrap(model.items.first { $0.imdb == "tt0000001" })
+        await rig.services.forYou.clearCache()   // jalar para recargar: se vuelve a pedir
+        rig.http.delays["https://api.trakt.tv/sync/watchlist?extended=full&sort_by=added&sort_how=desc"] = 300
+        let reload = Task { await model.load() }
+        try await Task.sleep(nanoseconds: 60_000_000)
+        await model.remove(gone)
+        await reload.value
+        XCTAssertFalse(model.items.contains { $0.imdb == "tt0000001" }, "lo que quitaste no regresa")
+        XCTAssertFalse(model.watchlist.contains { $0.imdb == "tt0000001" })
+    }
+
     func testSinTraktNoPideNadaYQuedaVacia() async throws {
         let rig = try ServicesRig()
         let model = SavedModel(rig.services)

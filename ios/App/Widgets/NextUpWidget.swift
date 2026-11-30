@@ -47,6 +47,7 @@ struct NextUpWidget: Widget {
         StaticConfiguration(kind: WidgetStore.kind, provider: NextUpProvider()) { entry in
             NextUpView(entry: entry)
                 .environment(\.locale, Locale(identifier: entry.snapshot.language))
+                .environment(\.widgetHasTV, entry.snapshot.tv != false)
         }
         .configurationDisplayName("Lo siguiente para ti")
         .description("Sigue viendo donde ibas, aquí o en la TV.")
@@ -229,6 +230,7 @@ struct WatchActions: View {
     enum Style { case labeled, icons }
     var item: WidgetSnapshot.Item
     var style: Style
+    @Environment(\.widgetHasTV) private var hasTV
 
     var body: some View {
         HStack(spacing: DS.Space.s2) {
@@ -238,10 +240,12 @@ struct WatchActions: View {
                 }
                 .accessibilityLabel(Text("Ver aquí"))
             }
-            Button(intent: PlayOnTVIntent(kind: item.kind, metaID: item.metaID, videoID: item.videoID, name: item.title)) {
-                tvPill
+            if hasTV {
+                Button(intent: PlayOnTVIntent(kind: item.kind, metaID: item.metaID, videoID: item.videoID, name: item.title)) {
+                    tvPill
+                }
+                .accessibilityLabel(Text("Ver en la TV"))
             }
-            .accessibilityLabel(Text("Ver en la TV"))
         }
         .buttonStyle(.plain)
         .environment(\.colorScheme, .dark)
@@ -369,4 +373,9 @@ private struct LockView: View {
             .containerBackground(for: .widget) { AccessoryWidgetBackground() }
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Hay a qué TV mandar lo que ves (`WidgetSnapshot.tv`): sin ella, el widget no ofrece «En la TV».
+    @Entry var widgetHasTV = true
 }

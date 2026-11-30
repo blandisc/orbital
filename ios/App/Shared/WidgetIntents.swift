@@ -46,6 +46,8 @@ struct PlayOnTVIntent: LiveActivityIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        // Otro toque mientras va el primero no lo manda otra vez (la TV lo volvía a cargar; revisión del 30 nov 2026).
+        guard WidgetTVStatus.current(for: metaID) != .sending else { return .result() }
         WidgetTVStatus.save(.init(metaID: metaID, state: .sending, at: Date()))
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.kind)
         let sent = await Self.send?(kind, metaID, videoID, name) ?? false

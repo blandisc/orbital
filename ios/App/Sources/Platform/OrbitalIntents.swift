@@ -276,7 +276,7 @@ struct PauseTVIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard ThisDevice.capabilities.console else { return .result(dialog: IntentDialog(stringLiteral: macNoTV)) }
-        await AppEnvironment.shared.tvNow.control("pause")
+        guard await AppEnvironment.shared.tvNow.control("pause") else { return .result(dialog: "La TV no contesta") }
         return .result(dialog: "En pausa.")
     }
 }
@@ -288,7 +288,7 @@ struct ResumeTVIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard ThisDevice.capabilities.console else { return .result(dialog: IntentDialog(stringLiteral: macNoTV)) }
-        await AppEnvironment.shared.tvNow.control("play")
+        guard await AppEnvironment.shared.tvNow.control("play") else { return .result(dialog: "La TV no contesta") }
         return .result(dialog: "Sigue.")
     }
 }

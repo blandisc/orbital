@@ -67,12 +67,16 @@ extension WatchService {
     public func markWatched(kind: String, metaID: String, videoID: String, name: String = "", at date: Date? = nil) async {
         let at = (date ?? clock()).timeIntervalSince1970
         let info = try? await cinemeta.meta(kind: kind, id: metaID)
-        let next = kind == "series" ? info.flatMap { CinemetaParsing.nextEpisode($0, after: videoID, now: at) } : nil
+        // ¿Ya salió el siguiente? Se pregunta por hoy, no por la fecha que elegiste: con «El día que salió» o «No sé cuándo»
+        // el siguiente aún no existía ese día y la serie se quedaba en el que ya viste (revisión del 30 nov 2026).
+        let next = kind == "series" ? info.flatMap { CinemetaParsing.nextEpisode($0, after: videoID, now: clock().timeIntervalSince1970) } : nil
         let title = info?["name"]?.nonEmptyString ?? name
         var before: LibraryEntry?
         store.update(metaID, make: { LibraryMerge.make(metaID, kind: kind, name: title) }) { e in
             if e.name.isEmpty { e.name = title }
-            if e.videoID == nil || e.videoID == videoID || kind == "movie" {
+            // Un especial (temporada 0) no es dónde vas: queda visto sin mover tu orden.
+            let special = kind == "series" && LibraryRules.isSpecial(videoID) && e.videoID != videoID
+            if !special, e.videoID == nil || e.videoID == videoID || kind == "movie" {
                 if e.detour == nil { before = e }
                 e.finish(videoID: videoID, next: next, at: at)
             } else { e.seen.insert(videoID) }
@@ -93,8 +97,7 @@ extension WatchService {
         if videos.count == 1 { return await markWatched(kind: kind, metaID: metaID, videoID: latest.id, name: name, at: latest.at) }
         let info = try? await cinemeta.meta(kind: kind, id: metaID)
         // En orden de temporada y episodio («tt…:2:5»): el último marca dónde vas.
-        let rank = { (id: String) -> Int in let p = id.split(separator: ":").compactMap { Int($0) }; return p.count >= 2 ? p[p.count - 2] * 10_000 + p[p.count - 1] : 0 }
-        let order = videos.map(\.id).sorted { rank($0) < rank($1) }
+        let order = videos.map(\.id).filter { !LibraryRules.isSpecial($0) }.sorted { Self.rank($0) < Self.rank($1) }
         let last = order.last ?? latest.id
         let now = clock().timeIntervalSince1970
         let next = info.flatMap { CinemetaParsing.nextEpisode($0, after: last, now: now) }
@@ -102,7 +105,7 @@ extension WatchService {
         store.update(metaID, make: { LibraryMerge.make(metaID, kind: kind, name: title) }) { e in
             if e.name.isEmpty { e.name = title }
             e.seen.formUnion(videos.map(\.id))
-            if e.videoID == nil || order.contains(e.videoID ?? "") { e.finish(videoID: last, next: next, at: max(latest.at.timeIntervalSince1970, 1)) }
+            if !order.isEmpty, e.videoID == nil || order.contains(e.videoID ?? "") { e.finish(videoID: last, next: next, at: max(latest.at.timeIntervalSince1970, 1)) }
         }
         announceChange()
         let targets = videos.compactMap { v in TraktTarget(videoID: v.id, kind: kind).map { ($0, v.at) } }
@@ -111,9 +114,37 @@ extension WatchService {
         await flushPending()
     }
 
-    /// Varios fuera de lo visto a la vez (quitar una temporada o la serie).
+    /// En orden de temporada y episodio («tt…:2:5»).
+    static func rank(_ id: String) -> Int {
+        let p = id.split(separator: ":").compactMap { Int($0) }
+        return p.count >= 2 ? p[p.count - 2] * 10_000 + p[p.count - 1] : 0
+    }
+
+    /// Varios fuera de lo visto a la vez (quitar una temporada o la serie). «Sigue» regresa al primero que quitaste si iba
+    /// después; sin nada visto, la serie vuelve al principio y sale de Seguir viendo. Antes las palomitas se iban pero seguía
+    /// «Sigue T5 E3» y «Viendo» (revisión del 30 nov 2026).
     public func unmarkWatched(kind: String, metaID: String, videoIDs: [String]) async {
-        for id in videoIDs { await unmarkWatched(kind: kind, metaID: metaID, videoID: id) }
+        guard videoIDs.count > 1 else {
+            if let id = videoIDs.first { await unmarkWatched(kind: kind, metaID: metaID, videoID: id) }
+            return
+        }
+        beforeMark[metaID] = nil
+        let removed = Set(videoIDs)
+        let first = videoIDs.filter { !LibraryRules.isSpecial($0) }.min { Self.rank($0) < Self.rank($1) }
+        store.update(metaID, make: { LibraryMerge.make(metaID, kind: kind, name: "") }) { e in
+            e.seen.subtract(removed)
+            guard kind == "series", let first, let here = e.videoID, removed.contains(here) || Self.rank(first) <= Self.rank(here) else { return }
+            if e.seen.contains(where: { !LibraryRules.isSpecial($0) }) { e.videoID = first; e.nextUp = true } else { e.videoID = nil; e.nextUp = false }
+            e.position = 0; e.duration = 0; e.fraction = nil; e.detour = nil
+        }
+        announceChange()
+        let targets = videoIDs.compactMap { TraktTarget(videoID: $0, kind: kind) }
+        pending.update { work in
+            work.traktWatched.removeAll { w in targets.contains(w.target) }
+            work.traktRewatched.removeAll { w in targets.contains(w.target) }
+            for t in targets where !work.traktUnwatched.contains(t) { work.traktUnwatched.append(t) }
+        }
+        await flushPending()
     }
 
     /// «Marcar como no visto»: sale de lo visto aquí y viaja a Trakt (`/sync/history/remove`). Una sincronización no lo regresa

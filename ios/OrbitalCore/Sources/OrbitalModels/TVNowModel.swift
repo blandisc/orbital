@@ -309,23 +309,27 @@ public final class TVNowModel: ObservableModel {
     static let emptyGrace: TimeInterval = 3
 
     /// Una tecla del mando desde el control completo (sin esperar ni bloquear: el pad manda varias seguidas).
-    public func press(_ action: OrbitalRemote.InputAction) async {
+    /// Devuelve si llegó (lo que va en fila detrás de otra cuenta como enviado).
+    @discardableResult
+    public func press(_ action: OrbitalRemote.InputAction) async -> Bool {
         // En fila, una tras otra: «abajo, abajo, derecha» llega en ese orden (cada una en su propia petición podía llegar
         // revuelta por el túnel y el foco caía en otro lado).
         pendingKeys.append((action, Date()))
-        guard !sendingKeys else { return }
+        guard !sendingKeys else { return true }
         sendingKeys = true
         defer { sendingKeys = false }
+        var sent = true
         while !pendingKeys.isEmpty {
             let next = pendingKeys.removeFirst()
             // Una tecla que esperó demasiado (la red se atoró) ya no se manda: llegaría tarde y haría otra cosa.
-            guard Date().timeIntervalSince(next.at) < Self.keyFreshness else { continue }
+            guard Date().timeIntervalSince(next.at) < Self.keyFreshness else { sent = false; continue }
             do { try await services.orbital.input(next.action); remoteOutdated = false }
-            catch OrbitalRemote.Failure.outdated { remoteOutdated = true; pendingKeys.removeAll() }
-            catch let failure as OrbitalRemote.Failure where failure.lostPairing { tokenProblem = true; pendingKeys.removeAll() }
-            catch { pendingKeys.removeAll(); missed(error) }   // sin red: las que esperaban se tiran (no llegan 50 s después)
+            catch OrbitalRemote.Failure.outdated { remoteOutdated = true; pendingKeys.removeAll(); sent = false }
+            catch let failure as OrbitalRemote.Failure where failure.lostPairing { tokenProblem = true; pendingKeys.removeAll(); sent = false }
+            catch { pendingKeys.removeAll(); missed(error); sent = false }   // sin red: las que esperaban se tiran (no llegan 50 s después)
         }
         refreshSoon()
+        return sent
     }
     private var pendingKeys: [(action: OrbitalRemote.InputAction, at: Date)] = []
     static let keyFreshness: TimeInterval = 1.5
@@ -401,9 +405,11 @@ public final class TVNowModel: ObservableModel {
         try? await services.orbital.registerActivityPush(token: token, language: language, sandbox: sandbox)
     }
 
-    /// Un botón de la tarjeta: `toggle · pause · play · skip (delta en segundos) · next · previous · stop · mute`.
-    public func control(_ action: String, delta: Double? = nil, track: String? = nil) async {
-        guard !busy else { return }
+    /// Un botón de la tarjeta: `toggle · pause · play · skip (delta en segundos) · next · previous · stop · mute`. Devuelve
+    /// si la TV lo recibió: Siri ya no dice «En pausa» cuando no llegó (revisión del 30 nov 2026).
+    @discardableResult
+    public func control(_ action: String, delta: Double? = nil, track: String? = nil) async -> Bool {
+        guard !busy else { return false }
         busy = true
         defer { busy = false }
         let ticket = nextTicket()
@@ -414,17 +420,19 @@ public final class TVNowModel: ObservableModel {
                 // Una consola de antes no conoce «channel_up/down»: con «next/previous» cambiaba de canal igual.
                 playing = try await services.orbital.control(action: action == "channel_up" ? "next" : "previous", delta: delta, track: track)
             }
-            guard accept(ticket) else { return }
+            guard accept(ticket) else { return true }
             applied = issued   // la respuesta de una acción es la verdad: un sondeo de antes que llegue después no la deshace
             setNow(playing, immediately: action == "stop")   // «Salir» se ve al momento
             fetchedAt = Date()
             tokenProblem = false
+            return true
         } catch let failure as OrbitalRemote.Failure where failure.lostPairing {
             tokenProblem = true
         } catch {
             // No se pudo: se deja como estaba (el siguiente sondeo lo corrige) y se dice que no llegó.
             missed(error)
         }
+        return false
     }
 
     /// Sube o baja el volumen de la TV (de 5 en 5): la barra se mueve al momento y la TV lo recibe sin hacer fila. Si tocas

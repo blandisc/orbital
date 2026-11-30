@@ -36,6 +36,19 @@ final class TraktAccountChangeTests: XCTestCase {
         }
     }
 
+    /// Ni lo de Guardado: el orden a mano, la lista abierta, la foto del tablero ni sus listas sin conexión (revisión del 30 nov).
+    func testAnotherAccountDoesNotInheritYourSavedLists() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        let model = SettingsModel(rig.services)
+        await model.forgetIfAnotherAccount("ana")
+        rig.services.traktOutbox.remember(lists: [("103", "Para ver con Ana")])
+        let keys = [SavedModel.orderKey(SavedModel.watchlist), SavedModel.orderKey("list:103"), SavedModel.selectedKey, SavedModel.snapshotKey]
+        for key in keys { rig.services.kv.set(key, data: Data("x".utf8)) }
+        await model.forgetIfAnotherAccount("beto")
+        for key in keys { XCTAssertNil(rig.services.kv.data(key), key) }
+        XCTAssertTrue(rig.services.traktOutbox.cachedLists.isEmpty, "las listas de la otra cuenta no se ofrecen sin conexión")
+    }
+
     /// Desconectar Trakt: tu historial del iPhone se queda; las notas de Trakt ya no se enseñan y lo nuevo va al iPhone.
     func testUnlinkingKeepsTheLibraryButNotTraktNotes() async throws {
         let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")

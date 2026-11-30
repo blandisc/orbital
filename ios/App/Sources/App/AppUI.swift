@@ -61,6 +61,11 @@ final class AppUI {
     var openSettings = false
     /// Abrir Ajustes › Tus idiomas (N4-A; la historia «Tus idiomas» de la guía termina aquí). Se apaga sola al abrirla.
     var openLanguages = false
+    /// Una lección abierta desde Ajustes › Aprende terminó con un botón de Ajustes: Aprende se cierra (queda el Ajustes de
+    /// abajo) y, si era «Ordenar mis idiomas», ese Ajustes abre Tus idiomas.
+    var backToSettings: LearnStory.Destination?
+    /// El Ajustes que ya está abierto abre Tus idiomas (sin poner otro Ajustes encima, como `openLanguages`).
+    var languagesHere = false
     /// La guía de la primera vez a la vista (al abrir la primera vez, o desde Ajustes › Aprende Orbital).
     var showingGuide = false
     /// La guía de práctica (Aprende › «Ver la guía otra vez»): la misma guía, sin tocar tus cuentas ni tus ajustes.
@@ -91,6 +96,9 @@ struct RedateRequest: Identifiable, Equatable {
 struct LessonRoute: Identifiable, Equatable {
     let id: String
     var step = 0
+    /// Se abrió desde Ajustes › Aprende: su botón final («Conectar Trakt», «Ordenar mis idiomas»…) regresa a ese Ajustes en
+    /// vez de poner otro encima (revisión del 30 nov 2026).
+    var inSettings = false
 }
 
 extension AppUI {

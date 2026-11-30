@@ -111,6 +111,26 @@ final class OneDriveModelTests: XCTestCase {
         XCTAssertNil(rig.services.oneDriveLibrary.saved, "lo reconocido se olvida")
     }
 
+    /// Elegir otra carpeta a media revisión: la de antes no deja su error ni apaga la ruedita (revisión del 30 nov 2026).
+    func testOtraCarpetaAMediaRevisionNoDejaElErrorDeLaAnterior() async throws {
+        let rig = try ServicesRig()
+        configured(rig, linked: true)
+        rig.http.json[children("Viejas")] = ["value": []]
+        rig.http.statuses[children("Viejas")] = 503
+        rig.http.delays[children("Viejas")] = 300
+        rig.http.json[children("Pelis")] = ["value": [["id": "a1", "name": "Dune Part Two (2024) 1080p.mkv", "size": 8_000_000_000, "file": [:]]]]
+        rig.http.json["https://v3-cinemeta.strem.io/catalog/movie/top/search=Dune%20Part%20Two.json"] = ["metas": [
+            ["id": "tt15239678", "type": "movie", "name": "Dune: Part Two", "releaseInfo": "2024"]]]
+        let model = OneDriveModel(rig.services)
+        let first = Task { await model.choose("Viejas") }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        await model.choose("Pelis")
+        await first.value
+        XCTAssertNil(model.scanError, "sin el error de la carpeta de antes")
+        XCTAssertFalse(model.scanning)
+        XCTAssertEqual(model.movies, 1)
+    }
+
     func testSiLaSesionCaducaAlRevisarRegresaAConectar() async throws {
         let rig = try ServicesRig()
         configured(rig, linked: true, refresh: false)

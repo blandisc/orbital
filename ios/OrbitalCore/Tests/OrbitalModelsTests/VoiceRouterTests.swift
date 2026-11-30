@@ -92,6 +92,19 @@ final class VoiceAssistantTests: XCTestCase {
         XCTAssertEqual(rig.http.bodies("https://tv.example/api/companion/input").first.flatMap { JSON.parse($0)?["action"]?.string }, "back")
     }
 
+    /// «Atrás» o «Pausar la TV» sin que la TV conteste: se dice, no «Listo» ni «En pausa» (revisión del 30 nov 2026).
+    func testAKeyOrControlTheTVNeverGotSaysSo() async throws {
+        let rig = try connected()
+        rig.http.statuses["https://tv.example/api/companion/input"] = 503
+        let tvNow = TVNowModel(rig.services)
+        let back = await VoiceAssistant(services: rig.services, tvNow: tvNow).handle("Atrás")
+        XCTAssertFalse(back.ok)
+        XCTAssertEqual(back.speech, "La TV no contesta")
+        rig.http.offline = true
+        let paused = await tvNow.control("pause")
+        XCTAssertFalse(paused, "Siri ya no dice «En pausa»")
+    }
+
     func testPhoneOnlyCommandsWithNothingOnTheTVSaySo() async throws {
         let rig = try connected()
         let assistant = VoiceAssistant(services: rig.services, tvNow: TVNowModel(rig.services))

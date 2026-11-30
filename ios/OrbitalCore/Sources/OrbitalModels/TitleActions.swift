@@ -69,9 +69,11 @@ public final class TitleActions {
         await services.forYou.clearCache(["trakt:list:\(id)", "trakt:listkeys"])
     }
 
-    /// «Agregar a …»: buscar películas y series por nombre (solo las que tienen id de IMDb: las que Trakt acepta).
-    public func searchTitles(_ query: String) async -> [SearchResult] {
-        ((try? await services.cinemeta.searchAll(query, limit: 20)) ?? []).filter { $0.metaID.hasPrefix("tt") }
+    /// «Agregar a …»: buscar películas y series por nombre (solo las que tienen id de IMDb: las que Trakt acepta). nil: no
+    /// contestó (sin internet); antes decía «Sin resultados: prueba con el título en inglés» (revisión del 30 nov 2026).
+    public func searchTitles(_ query: String) async -> [SearchResult]? {
+        guard let found = try? await services.cinemeta.searchAll(query, limit: 20) else { return nil }
+        return found.filter { $0.metaID.hasPrefix("tt") }
     }
 
     /// Un resultado de búsqueda como título de una lista (con el póster de metahub si no trae).

@@ -458,13 +458,20 @@ public final class TitleModel: ObservableModel {
 
     // MARK: ver
     /// El video con el que sigue el botón principal: donde ibas, o el primer episodio.
-    public var continueVideoID: String? { Self.continueVideoID(kind: kind, metaID: metaID, entry: entry, seasons: seasons) }
+    public var continueVideoID: String? { Self.continueVideoID(kind: kind, metaID: metaID, entry: entry, seasons: seasons, now: services.now().timeIntervalSince1970) }
 
     /// La misma cuenta sin abrir la ficha (lo usa «¿Qué vemos?» para que «Ver» ponga el capítulo en que vas): con lo tuyo en
     /// el teléfono (`entry`) y las temporadas de Cinemeta.
-    nonisolated public static func continueVideoID(kind: String, metaID: String, entry: LibraryEntry?, seasons: [Season]) -> String? {
-        if let video = entry?.videoID, !video.isEmpty, (entry?.position ?? 0) > 0 || kind == "series" {
-            // Ibas al día y terminaste el último que había: «Ver» pone ese (no hay siguiente todavía).
+    nonisolated public static func continueVideoID(kind: String, metaID: String, entry: LibraryEntry?, seasons: [Season],
+                                                   now: Double = Date().timeIntervalSince1970) -> String? {
+        if let entry, let video = entry.videoID, !video.isEmpty, entry.position > 0 || kind == "series" {
+            // Ibas al día y terminaste el último que había: «Ver» pone el que salió después, si ya salió. Antes se quedaba en
+            // el que ya viste y lo ponía otra vez desde el principio, mientras Inicio decía «Nuevo» (revisión del 30 nov 2026).
+            if kind == "series", !entry.nextUp, entry.position == 0, entry.seen.contains(video) {
+                let episodes = seasons.filter { !$0.isSpecials }.flatMap(\.episodes)
+                if let i = episodes.firstIndex(where: { $0.id == video }), i + 1 < episodes.count,
+                   CinemetaParsing.aired(episodes[i + 1].released, now: now) { return episodes[i + 1].id }
+            }
             return video
         }
         if kind == "movie" { return metaID }

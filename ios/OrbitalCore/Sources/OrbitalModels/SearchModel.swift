@@ -178,7 +178,9 @@ public final class SearchModel: ObservableModel {
             }
         }
         if Task.isCancelled { throw CancellationError() }
-        if shown.isEmpty && fromTrakt == nil && parts.isEmpty { throw SearchFailure() }
+        // Sin nada y sin que contestaran todos: no se pudo, no «Revisa cómo se escribe». Antes, con Cinemeta caído y Trakt sin
+        // nada, culpaba a lo que escribiste (revisión del 30 nov 2026).
+        if shown.isEmpty && (parts.isEmpty || !failed.isEmpty || (trakt != nil && fromTrakt == nil)) { throw SearchFailure() }
         return (shown, failed.isEmpty && (trakt == nil || fromTrakt != nil))
     }
 

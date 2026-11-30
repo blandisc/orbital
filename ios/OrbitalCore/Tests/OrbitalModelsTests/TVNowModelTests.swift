@@ -155,7 +155,7 @@ final class TVNowModelTests: XCTestCase {
         rig.http.json["https://tv.example/api/companion/player"] = .object(["playing": playing])
         rig.http.delays["https://tv.example/api/companion/player"] = 30
         let model = TVNowModel(rig.services)
-        async let first: Void = model.control("toggle")
+        async let first: Bool = model.control("toggle")
         try await Task.sleep(nanoseconds: 5_000_000)
         XCTAssertTrue(model.busy)
         await model.control("toggle")  // llega mientras la primera sigue en vuelo: se ignora

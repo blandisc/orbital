@@ -237,6 +237,10 @@ struct MainTabs: View {
     @State private var cloudWatch: ObservableModel.Subscription?
     @State private var finishedDownloads = 0
     @State private var paths: [NavigationPath] = Array(repeating: NavigationPath(), count: 4)
+    /// Primero se cierran las hojas encima (no la guía ni el reproductor) y luego se va (`openTab`, Ajustes).
+    private func afterCovers(_ go: @escaping () -> Void) {
+        if LinkCovers.clear(keep: ui.showingGuide || env.playing != nil) { Task { try? await Task.sleep(for: DS.Motion.tabSettle); go() } } else { go() }
+    }
     /// Ventana ancha (iPad, Mac): las hojas son tarjetas sin alturas que estirar, así que el control abre completo.
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// La ficha de la Mac a la derecha, en su propia capa (`MacTitleHost`): tocar una serie o película la abre ahí, sobre lo
@@ -472,21 +476,17 @@ struct MainTabs: View {
         .onChange(of: ui.openTab, initial: true) { _, new in   // también si llegó antes de aparecer (notificación con la app cerrada)
             guard let new else { return }
             env.openTab = nil
-            let open = { setTab(new); paths[new] = NavigationPath() }
-            if LinkCovers.clear(keep: ui.showingGuide || env.playing != nil) { Task { try? await Task.sleep(for: DS.Motion.tabSettle); open() } } else { open() }
+            afterCovers { setTab(new); paths[new] = NavigationPath() }
         }
         .onChange(of: ui.goBack) { _, back in
             guard back else { return }
             ui.goBack = false
             if !paths[currentTab].isEmpty { paths[currentTab].removeLast() }
         }
-        .onChange(of: ui.openSettings) { _, open in
-            guard open else { return }
-            ui.openSettings = false
-            paths[currentTab].append(SettingsRoute())
-        }
+        // Desde una hoja (la «?» de «Versión») primero se cierra: antes Ajustes quedaba detrás de ella (revisión del 30 nov 2026).
+        .onChange(of: ui.openSettings) { _, open in if open { ui.openSettings = false; afterCovers { paths[currentTab].append(SettingsRoute()) } } }
         // Ajustes › Tus idiomas (N4-A): Ajustes encima y ella abre su página (y apaga la bandera).
-        .onChange(of: ui.openLanguages) { _, open in if open { paths[currentTab].append(SettingsRoute()) } }
+        .onChange(of: ui.openLanguages) { _, open in if open { afterCovers { paths[currentTab].append(SettingsRoute()) } } }
         // «Un Simpson al azar» del Centro de control: a Inicio, que abre la ruleta (y apaga la bandera).
         .onChange(of: ui.openSimpsons, initial: true) { _, wants in if wants { setTab(0) } }
         .onChange(of: ui.openRemote, initial: true) { _, wants in

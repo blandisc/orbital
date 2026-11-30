@@ -86,4 +86,23 @@ final class SavedListsTests: XCTestCase {
         XCTAssertTrue(rig.http.calls.contains("\(api)/users/me/lists/55"), "la copia vacía se borra")
         XCTAssertFalse(model.lists.contains { $0.id == "list:55" })
     }
+
+    /// «Duplicar» justo al abrir la lista (aún cargando) copia sus títulos, no una lista vacía (revisión del 30 nov 2026).
+    func testDuplicarMientrasCargaCopiaLosTitulos() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        rig.http.json["\(api)/users/me/lists"] = ["name": "Copia de Terror", "ids": ["trakt": 55]]
+        rig.http.json["\(api)/users/me/lists/55/items"] = ["added": ["movies": 1]]
+        let model = SavedModel(rig.services)
+        model.appendList(SavedModel.SavedList(id: "list:42", name: "Terror"))
+        rig.http.prefix["\(api)/users/me/lists/42/items"] = .array([["listed_at": "2026-11-01T10:00:00.000Z", "type": "movie",
+                                                                    "movie": ["title": "Uno", "year": 2020, "ids": ["imdb": "tt1", "trakt": 1]]]])
+        rig.http.delays["\(api)/users/me/lists/42/items?extended=full"] = 300
+        let opening = Task { await model.choose("list:42") }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertTrue(model.loading)
+        _ = try await model.duplicateList("list:42", name: "Copia de Terror")
+        await opening.value
+        let body = try XCTUnwrap(rig.http.bodies("\(api)/users/me/lists/55/items").first.flatMap { String(data: $0, encoding: .utf8) })
+        XCTAssertTrue(body.contains("tt1"), "la copia lleva sus títulos")
+    }
 }

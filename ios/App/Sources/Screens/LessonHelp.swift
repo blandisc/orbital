@@ -5,6 +5,8 @@ import OrbitalModels
 /// Una lección abierta (desde Aprende, un aviso o un «?»): marca vista al terminarla y el botón del final lleva a la función
 /// de verdad. `close` la quita de la pantalla.
 struct LessonScreen: View {
+    /// Los botones finales que llevan a Ajustes.
+    static let settingsDestinations: Set<LearnStory.Destination> = [.connectDebrid, .connectTrakt, .tv, .languages]
     let route: LessonRoute
     let close: () -> Void
     @Environment(AppEnvironment.self) private var env
@@ -16,7 +18,13 @@ struct LessonScreen: View {
                            if seen { LearnModel(env.services).markSeen("lesson.\(lesson.id)") }
                            close()
                        },
-                       act: { destination in Task { try? await Task.sleep(for: DS.Motion.tabSettle); env.open(destination) } })
+                       act: { destination in
+                           Task {
+                               try? await Task.sleep(for: DS.Motion.tabSettle)
+                               if route.inSettings, Self.settingsDestinations.contains(destination) { env.ui.backToSettings = destination }
+                               else { env.open(destination) }
+                           }
+                       })
         }
     }
 }

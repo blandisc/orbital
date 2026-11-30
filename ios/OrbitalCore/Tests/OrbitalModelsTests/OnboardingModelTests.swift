@@ -102,6 +102,18 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertFalse(OnboardingModel.unfinished(rig.services))
     }
 
+    /// Conectaste tu nube (o Trakt) en la guía y iOS cerró la app: antes de 24 h la guía sigue donde ibas; antes ya no salía
+    /// y se saltaban los demás pasos (revisión del 30 nov 2026).
+    func testConnectingInTheGuideStillResumesIt() throws {
+        let rig = try ServicesRig(signedIn: false)
+        OnboardingModel(rig.services).reached(.trakt)
+        rig.secrets.set(AddonKeys.realDebridToken, "clave")
+        XCTAssertTrue(rig.services.debrid.hasToken)
+        XCTAssertTrue(OnboardingModel.shouldShow(rig.services), "lo conectaste en la guía: sigue")
+        rig.clock.now = rig.clock.now.addingTimeInterval(25 * 3600)
+        XCTAssertFalse(OnboardingModel.shouldShow(rig.services), "pasadas 24 h ya no sale entera")
+    }
+
     /// Tus plataformas (A1-B) solo se guardan en Orbital y filtran «Nuevo en tus plataformas»; nada se marca visto.
     func testPlatformsAreSavedAndNothingIsMarkedWatched() throws {
         let rig = try ServicesRig(signedIn: false)
@@ -174,5 +186,22 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertFalse(guide.bringing)
         XCTAssertNotNil(guide.brought)
         XCTAssertEqual(rig.http.calls.filter { $0 == watched }.count, 1, "una sola sincronización")
+    }
+}
+
+/// Terminar una lección o la guía avisa a las pantallas de Aprende abiertas (revisión del 30 nov 2026: antes el punto
+/// «Sin ver» y la tarjeta «Termina de preparar Orbital» se quedaban).
+@MainActor
+final class LearnSeenRefreshTests: XCTestCase {
+    func testMarkingSeenRepaintsTheOpenAprende() throws {
+        let rig = try ServicesRig(signedIn: false)
+        let shown = LearnModel(rig.services)
+        var repaints = 0
+        let subscription = shown.onChange { repaints += 1 }
+        defer { subscription.cancel() }
+        LearnModel(rig.services).markSeen("lesson.nube")   // la lección marca en su propio modelo
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertTrue(shown.seen("lesson.nube"))
+        XCTAssertGreaterThan(repaints, 0, "Ajustes › Aprende se repinta")
     }
 }

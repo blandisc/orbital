@@ -584,7 +584,8 @@ solo «Guardar» tenía «Deshacer».
 
 - **Todo lo que aparta algo de lo que te proponen avisa con «Deshacer»**: «No me interesa» («Ya no te la sugiero · Deshacer») y
   «Hoy no» en Decide; «Paso» y «Para hoy» («Para hoy · Ver ya · ↩︎») en el mazo, como «Guardar». Deshacer lo regresa a su
-  lugar y vuelve a sugerirse.
+  lugar y vuelve a sugerirse. «No me interesa» aparta **sugerencias**, nunca lo que guardaste: un título descartado y luego
+  guardado sale en Mi lista, tus listas y favoritas (`ForYou.isYours`, `ForYouTests.testDismissedStillShowsInYourOwnLists`).
 - **Lo que sale del aparato espera a que ya no se pueda deshacer**: a la TV se le avisa «No me interesa» al quitar otra o al
   cerrar la hoja (`DecideModel.commitDismissals`), nunca en el momento.
 - Los avisos de una hoja o pantalla completa van dentro de ella (`BannerView` con `coverShowsNotices`), no detrás.
@@ -605,7 +606,9 @@ solo «Guardar» tenía «Deshacer».
   `ScreenModelsTests.testDeletingADownloadCanBeUndoneUntilTheNoticeIsGone`.
 - **«Deshacer» regresa todo lo que el toque cambió** (30 nov 2026): «Marcar como vista» desde un póster de Mi lista y luego
   «Deshacer» regresa la película a su lugar en la fila y a «Seguir viendo» donde ibas; «Quitar de vistas» de un episodio
-  marcado por error regresa «Sigue» a ese episodio, no al siguiente (`WatchService.beforeMark`). Lo cuidan
+  marcado por error regresa «Sigue» a ese episodio, no al siguiente (`WatchService.beforeMark`). «Quitar de vistas» de una
+  temporada o de toda la serie regresa «Sigue» al primero que quitaste (sin nada visto, al principio y fuera de Seguir
+  viendo); marcar con una fecha pasada pasa al siguiente igual, y un especial no mueve dónde vas (`SigueEdgeTests`). Lo cuidan
   `ViewingsTests` (`testDeshacerRegresaDondeIbas`, `testQuitarDeVistasRegresaElEpisodio`) y `DesignRulesTests+Quitar.swift`.
 - **Lo que haces con varios elegidos toca solo lo que ves** (28 nov 2026): si un filtro esconde algo que habías elegido, deja
   de estar elegido y la cuenta lo dice; la barra de abajo nunca actúa sobre lo que no tienes enfrente (`ListSelection.keepOnly`
@@ -891,7 +894,8 @@ que aún no llega; y si Trakt no guardó algo, se regresa a como estaba, sin que
 directo a Trakt borra lo pendiente de lo mismo: un «agregar» de cuando no había red no regresa lo que luego quitaste. Lo
 cuidan `OpenSubtitlesModelTests`, `OneDriveModelTests`, `SavedListsTests`, `OnboardingModelTests` y `FavoritesModelTests`.
 El corazón de favoritos tampoco: dos toques seguidos no mandan «agregar» y «quitar» a la vez. Lo que se guardó en el iPhone
-para después no se pinta en rojo (no es un error) y el aviso de antes se quita al volver a tocar.
+para después no se pinta en rojo (no es un error) y el aviso de antes se quita al volver a tocar. «En la TV» del widget,
+mientras dice «Mandando…», no lo manda otra vez.
 
 ### Lo que llega tarde no pisa lo que ves (30 nov 2026)
 
@@ -900,12 +904,13 @@ Si cambias de mes, la TV pasa al siguiente capítulo o marcas algo mientras otra
 «Ver» en el control, «Cerrar el juego», el modo de energía de la consola, «Seguir viendo» de Inicio, tus calificaciones al
 terminar algo, la oferta de «Pedirlo» del capítulo anterior, el Simpson que se preparaba con otras temporadas y tu diario de
 Letterboxd después de desconectarlo, un pedido a la nube que cancelaste mientras se revisaba, lo que estaba en la TV hace
-horas cuando Siri pregunta y los pedidos de la nube anterior al cambiar de cuenta). Lo que pides mientras otra carga (Deshacer en el Historial) se hace al terminar, no se
+horas cuando Siri pregunta, los pedidos de la nube anterior al cambiar de cuenta, una recarga de Guardado que salió antes de
+quitar o agregar un título y la revisión de OneDrive de la carpeta que ya cambiaste). Lo que pides mientras otra carga (Deshacer en el Historial) se hace al terminar, no se
 pierde. Un pedido cancelado
 tampoco deja la pantalla en error. Lo mismo al escribir: «Deshacer» justo después de «Guardar» espera a que el guardado
 llegue antes de quitarlo, para que no se quede guardado. Lo cuidan `ReleaseCalendarModelTests.testUnMesViejoNoPisaElQueVes`,
 `TVVersionsTests`, `MatchDeckUndoTests`, `RatingsModelTests`, `SimpsonsModelTests`, `HistoryModelTests`,
-`LetterboxdModelTests`, `DebridRequestsTests` y `DebridRequestsModelTests`.
+`LetterboxdModelTests`, `DebridRequestsTests`, `DebridRequestsModelTests`, `SavedModelTests` y `OneDriveModelTests`.
 
 ### Un aviso que ya no aplica no suena (30 nov 2026)
 
@@ -927,7 +932,10 @@ Sin internet (o con Trakt sin contestar) una pantalla no dice «no tienes nada»
 distinto de «llegó vacío». Lo que ya se tenía se sigue viendo; el aviso sale solo cuando no hay nada que enseñar. «Tu año»
 sin internet no dice «Conecta Trakt» (`YearReviewModelTests`), y «Guardar en…» abierto sin red se vuelve a pedir al abrirlo
 con red. Un ranking de plataforma que no llega deja de decir «cargando» (`PlatformRankingFailTests`), y una página de
-Explorar que Letterboxd no contestó ofrece «Reintentar» en vez de perderse (`AdvancedFilterModelTests`).
+Explorar que Letterboxd no contestó ofrece «Reintentar» en vez de perderse (`AdvancedFilterModelTests`). Buscar con Cinemeta
+caído no dice «Revisa cómo se escribe» (`ScreenModelsTests.testSearchWithCinemetaDownIsAFailureNotNothing`), y «Agregar a…»
+sin red no dice «Sin resultados». Lo que no llegó tampoco se cuenta como hecho: Siri no dice «En pausa» ni «Listo» si la TV
+no contestó (`VoiceRouterTests`), y el widget no ofrece «En la TV» donde no hay TV a qué mandarlo (`WidgetTVOfferTests`).
 
 ### Un vacío enseña qué hacer (13 nov 2026)
 

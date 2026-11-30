@@ -61,7 +61,9 @@ extension SavedModel {
     @discardableResult
     public func duplicateList(_ listID: String, name: String) async throws -> String {
         guard let id = Self.traktListID(listID) else { throw TraktError.invalid("Lista inválida") }
-        let source = selected == listID ? items : ((try? await services.forYou.items(listID: listID)) ?? [])
+        // La que ves, si ya llegó; si aún carga (o no llegó), se pide: antes salía una copia vacía (revisión del 30 nov 2026).
+        let shown = selected == listID && loadedOnce && !loading && !failed
+        let source = shown ? items : try await services.forYou.items(listID: listID)
         let made = try await requireTrakt().duplicateList(id, name: name, items: source.map { ($0.imdb, $0.kind == "series") })
         let newID = "list:\(made.id)"
         appendList(SavedList(id: newID, name: made.name))

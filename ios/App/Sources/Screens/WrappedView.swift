@@ -133,7 +133,7 @@ struct WrappedView: View {
                     Text("Lo que más viste").recipe(.eyebrow, color: DS.warning)   // ds-exception: rótulo de historia del Wrapped (ámbar), no un porqué
                     PosterView(url: t.poster, title: titleName(t.title, id: t.imdb, kind: t.kind)).frame(width: DS.Watching.storyPoster)
                     Text(verbatim: titleName(t.title, id: t.imdb, kind: t.kind)).font(DS.TextRecipe.title.font)
-                    Text(t.kind == "movie" ? "\(t.minutes / 60) h" : "\(t.plays) capítulos, \(t.minutes / 60) h").recipe(.body, color: DS.onArtSecondary)
+                    WatchingView.watched(kind: t.kind, plays: t.plays, minutes: t.minutes, separator: ", ").recipe(.body, color: DS.onArtSecondary)
                 }
             }
         case .genre:

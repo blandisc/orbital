@@ -188,7 +188,7 @@ struct SavedListContent: View {
     private var addSheet: some View {
         let model = model, env = env
         return AddToListSheet(listName: listName, search: { await env.titles.searchTitles($0) },
-                              contains: { id in model.items.contains { $0.imdb == id } }) { r in
+                              contains: { id in model.items.contains { $0.imdb == id } }, online: { env.isOnline }) { r in
             let s = TitleActions.suggestion(r, listID: model.selected)
             let list = model.selected, name = model.selectedName
             let wasIn = model.items.contains { $0.imdb == s.imdb }

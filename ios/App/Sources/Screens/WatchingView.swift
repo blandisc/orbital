@@ -47,6 +47,16 @@ enum WatchingText {
 /// «Lo que ves»: tus números del periodo (semana, mes, año o siempre), el mapa día por día, las barras, tus géneros, cómo
 /// calificas y lo que más viste. (El Wrapped, apagado por ahora.)
 struct WatchingView: View {
+    /// Cuánto viste de un título: «1 capítulo · 45 min», «3 capítulos · 2 h», «2 h». Antes «1 capítulos · 0 h» (horas
+    /// enteras y sin singular); sin duración conocida, solo los capítulos (revisión del 30 nov 2026).
+    static func watched(kind: String, plays: Int, minutes: Int, separator: String) -> Text {
+        let time: Text? = minutes >= 60 ? Text("\(minutes / 60) h") : minutes > 0 ? Text("\(minutes) min") : nil
+        guard kind != "movie" else { return time ?? Text(verbatim: "") }
+        let episodes = plays == 1 ? Text("1 capítulo") : Text("\(plays) capítulos")
+        guard let time else { return episodes }
+        return Text("\(episodes)\(Text(verbatim: separator))\(time)")
+    }
+
     @Environment(\.titleName) var titleName
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// El ancho de la pantalla: en el iPad la portada crece con él (si no, el arte quedaba en una franja con bordes).
@@ -164,7 +174,7 @@ struct WatchingView: View {
                         Button { onOpenTitle(TitleRoute(kind: t.kind, metaID: t.imdb, title: t.title, poster: t.poster)) } label: {
                             VStack(alignment: .leading, spacing: DS.Space.s1) {
                                 RankedPosterCard(rank: i + 1, title: titleName(t.title, id: t.imdb, kind: t.kind), poster: t.poster)
-                                Text(t.kind == "movie" ? "\(t.minutes / 60) h" : "\(t.plays) capítulos · \(t.minutes / 60) h").recipe(.caption, color: DS.textMuted).lineLimit(1)
+                                Self.watched(kind: t.kind, plays: t.plays, minutes: t.minutes, separator: " · ").recipe(.caption, color: DS.textMuted).lineLimit(1)
                             }
                         }
                         .buttonStyle(.plain)

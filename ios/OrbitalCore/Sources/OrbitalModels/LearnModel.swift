@@ -21,10 +21,15 @@ public final class LearnModel: ObservableModel {
     static var coachShownThisLaunch = false
 
     private let services: Services
+    /// Algo de Aprende quedó visto (una lección, la guía): cada pantalla abierta se repinta. Antes una lección terminada desde su
+    /// «?» seguía con «Sin ver» en Ajustes › Aprende hasta salir y volver (revisión del 30 nov 2026).
+    public static let seenChanged = Notification.Name("orbital.learn-seen")
+    let notifications = NotificationTokens()
 
     public init(_ services: Services) {
         self.services = services
         super.init()
+        notifications.observe(Self.seenChanged) { [weak self] _ in MainActor.assumeIsolated { self?.changed() } }
     }
 
     // MARK: historias
@@ -65,7 +70,7 @@ public final class LearnModel: ObservableModel {
     public func markSeen(_ id: String) {
         guard !seen(id) else { return }
         services.kv.set("learn.seen.\(id)", data: Data("1".utf8))
-        changed()
+        NotificationCenter.default.post(name: Self.seenChanged, object: nil)
     }
 
     /// Lo que te falta, primero (revisión del director, 4 nov 2026): sin Real-Debrid, ver al instante; con Real-Debrid y sin
@@ -110,6 +115,7 @@ public final class LearnModel: ObservableModel {
     public func guideFinished() {
         services.kv.set(Self.guideDoneKey, data: Data("1".utf8))
         Self.coachShownThisLaunch = true
+        NotificationCenter.default.post(name: Self.seenChanged, object: nil)
     }
 
     // MARK: avisos sobre la pantalla

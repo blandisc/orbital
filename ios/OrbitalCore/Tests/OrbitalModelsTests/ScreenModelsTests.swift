@@ -156,6 +156,18 @@ final class ScreenModelsTests: XCTestCase {
         XCTAssertEqual(SearchModel(rig.services).recent, ["DUNE", "Severance"], "se guarda")
     }
 
+    /// Cinemeta caído y Trakt sin nada: «No pude buscar» con «Reintentar», no «Revisa cómo se escribe» (revisión del 30 nov).
+    func testSearchWithCinemetaDownIsAFailureNotNothing() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        rig.http.statuses["https://v3-cinemeta.strem.io/catalog/movie/top/search=dune.json"] = 503
+        rig.http.statuses["https://v3-cinemeta.strem.io/catalog/series/top/search=dune.json"] = 503
+        rig.http.prefix["https://api.trakt.tv/search"] = .array([])
+        let search = SearchModel(rig.services)
+        await search.search("dune")
+        XCTAssertTrue(search.results.isEmpty)
+        XCTAssertNotNil(search.error, "no se pudo, no «sin resultados»")
+    }
+
     func testSearchCountsAreTheRealOnesNotNineAndNine() async throws {
         let rig = try ServicesRig()
         func metas(_ prefix: String, _ n: Int) -> JSON {

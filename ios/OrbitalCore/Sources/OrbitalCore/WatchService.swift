@@ -99,7 +99,10 @@ public actor WatchService {
         let position = LibraryRules.finite(event.position), duration = LibraryRules.finite(event.duration)
         let done = event.finished || LibraryRules.finished(position: position, duration: duration, kind: event.kind)
         let existing = store.entry(event.metaID)
-        let channel = event.channel && event.kind == "series" && !(existing?.isYourTurn(event.videoID) ?? false)
+        // Un especial (temporada 0) de una serie que ya llevas es un desvío, como el canal: verlo no mueve dónde vas. Antes
+        // tu «Sigue T2 E5» pasaba al especial y, terminado, la serie salía de Seguir viendo (revisión del 30 nov 2026).
+        let special = event.kind == "series" && LibraryRules.isSpecial(event.videoID) && existing?.videoID != nil
+        let channel = (event.channel || special) && event.kind == "series" && !(existing?.isYourTurn(event.videoID) ?? false)
         if channel { channelSeconds[event.videoID, default: 0] += event.watched }
         let channelWatched = channelSeconds[event.videoID] ?? 0
         // Zapear un canal de una serie que no tienes no la mete en tu biblioteca.

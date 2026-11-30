@@ -50,6 +50,18 @@ final class ForYouTests: XCTestCase {
         XCTAssertFalse(after.contains { $0.imdb == fresh[0].imdb })
     }
 
+    /// «No me interesa» aparta sugerencias, no lo que guardaste: el título sale en Mi lista y no en el mosaico (revisión del
+    /// 30 nov 2026; antes no salía nunca en tus listas).
+    func testDismissedStillShowsInYourOwnLists() async throws {
+        let http = FakeHTTP(); stubTrakt(http)
+        let forYou = makeForYou(http)
+        await forYou.dismiss("tt11280740")
+        let mine = try await forYou.items(listID: "watchlist")
+        XCTAssertTrue(mine.contains { $0.imdb == "tt11280740" }, "en Mi lista sí")
+        let mosaic = await forYou.mosaic()
+        XCTAssertFalse(mosaic.contains { $0.imdb == "tt11280740" }, "en las sugerencias no")
+    }
+
     /// Dos pedidos iguales al mismo tiempo (las listas y el mosaico piden tus listas de Trakt) comparten una sola petición.
     func testTwoCallersAtOnceShareOneRequest() async {
         let http = FakeHTTP(); stubTrakt(http)

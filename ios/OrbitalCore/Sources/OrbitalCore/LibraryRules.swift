@@ -7,6 +7,12 @@ import OrbitalAddons
 /// siguen vivas para el teléfono (`LocalLibrary`, `LibraryMerge`) y los mensajes de la consola. Se portan de `stremio_api.py`
 /// y se prueban con sus mismos casos.
 public enum LibraryRules {
+    /// ¿Es un especial (temporada 0, «tt…:0:3»)? No cuenta como dónde vas de la serie.
+    public static func isSpecial(_ videoID: String) -> Bool {
+        let parts = videoID.split(separator: ":")
+        return parts.count >= 3 && parts[parts.count - 2] == "0"
+    }
+
     /// Películas: mismo umbral que Stremio para dar algo por visto.
     public static let watchedAt = 0.9
     /// Episodios: visto solo en el último tramo (el 5 %, entre 45 s y 90 s). El 90 % de un episodio de Los Simpson (22 min)

@@ -179,6 +179,11 @@ struct SettingsView: View {
             env.ui.openLanguages = false
             showsLanguages = true
         }
+        .onChange(of: env.ui.languagesHere) { _, open in
+            guard open else { return }
+            env.ui.languagesHere = false
+            showsLanguages = true
+        }
     }
 
     /// Las hojas y preguntas de Ajustes: conectar tu Orbital, apagarla, los avisos, desconectar Trakt y tu perfil.
