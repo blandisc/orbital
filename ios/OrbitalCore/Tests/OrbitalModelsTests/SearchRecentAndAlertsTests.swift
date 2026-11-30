@@ -20,6 +20,8 @@ final class SearchRecentAndAlertsTests: XCTestCase {
         // Escribiste una letra más y abriste un resultado antes de que contestara: se recuerda lo que sí contestó.
         model.rememberAnswered(stillTyped: "Dunex")
         XCTAssertEqual(model.recent, ["Dune"])
+        model.remember("Amélie"); model.remember("amelie")
+        XCTAssertEqual(model.recent, ["amelie", "Dune"], "con y sin acento es la misma búsqueda")
     }
 
     func testDesconectarTraktApagaLosAvisosDeEstrenos() async throws {

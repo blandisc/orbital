@@ -216,7 +216,7 @@ public actor DebridAccount {
     /// El estado: el guardado si es de hoy; si no (o con `force`), se le pregunta al servicio. Sin respuesta, el guardado.
     public func status(force: Bool = false) async -> DebridStatus? {
         guard let token = vault.debridToken() else { return nil }
-        if !force, let saved, clock().timeIntervalSince(saved.checkedAt) < Self.statusTTL { return saved }
+        if !force, let saved, (0..<Self.statusTTL).contains(clock().timeIntervalSince(saved.checkedAt)) { return saved }
         guard let fresh = try? await provider.status(token: token) else { return saved }
         remember(fresh)
         return fresh
@@ -233,7 +233,7 @@ public actor DebridAccount {
     /// día y decir «Premium» el día que vence. Se le pregunta ya, a lo más una vez cada `troubleEvery` (varios intentos
     /// seguidos no son varias consultas).
     public func refreshAfterTrouble() async -> DebridHealth {
-        if hasToken, let last = lastTrouble, clock().timeIntervalSince(last.at) < Self.troubleEvery { return last.health }
+        if hasToken, let last = lastTrouble, (0..<Self.troubleEvery).contains(clock().timeIntervalSince(last.at)) { return last.health }
         let health = await checkNow()
         if hasToken { lastTrouble = (clock(), health) }
         return health

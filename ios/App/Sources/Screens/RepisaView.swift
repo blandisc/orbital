@@ -60,7 +60,6 @@ struct CollectionsCardLoader: View {
 /// Colecciones: la repisa con las estatuillas completas (premios) y los objetos de las listas famosas, cada uno con cuántas
 /// llevas. Tocar uno abre su repisa de películas.
 struct RepisaView: View {
-    @Environment(\.horizontalSizeClass) private var sizeClass
     let onOpenTitle: (TitleRoute) -> Void
     @Environment(AppEnvironment.self) private var env
 
@@ -88,8 +87,10 @@ struct RepisaView: View {
     private func shelf(_ title: Text, symbol: String, _ items: [CanonCollection], _ model: RepisaModel) -> some View {
         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: title, level: .section, symbol: symbol)
-            // Tres por repisa en el iPhone y seis en el iPad y la Mac (con tres quedaban muy separados); si son menos, centrados.
-            let perRow = min(sizeClass == .regular ? DS.Repisa.shelfWide : DS.Repisa.shelf, max(1, items.count))
+            // De tres (iPhone) a seis (iPad, Mac) por repisa según el ancho de verdad (con tres quedaban muy separados); si son
+            // menos, centrados. Antes era por clase de tamaño: una Mac a 560 pt o el Split View del iPad cortaban los nombres con seis.
+            let fits = Int(WindowMetrics.column.width / DS.Repisa.shelfSlot)
+            let perRow = min(max(DS.Repisa.shelf, min(DS.Repisa.shelfWide, fits)), max(1, items.count))
             ForEach(Array(stride(from: 0, to: items.count, by: perRow)), id: \.self) { i in
                 ShelfLedge {
                     HStack(alignment: .bottom, spacing: DS.Space.s2) {

@@ -121,11 +121,11 @@ enum CompanionAlerts {
         guard let game else { return }
         let id = "game-closing.\(game.id)"
         center.removePendingNotificationRequests(withIdentifiers: [id])
-        guard let at = game.closesAt else { return }
+        guard let at = game.closeWarning(lead: DS.Companion.closeWarning) else { return }
         let language = env.services.appSettings.uiLanguage
         notify(id: id, title: Strings.tr("El juego se va a cerrar", language: language),
                body: String(format: Strings.tr("%@ lleva rato en pausa: se cierra solo en 10 minutos.", language: language), game.title),
-               at: at.addingTimeInterval(-DS.Companion.closeWarning))
+               at: at)
     }
 
     static func notify(id: String, title: String, body: String, at: Date?) {

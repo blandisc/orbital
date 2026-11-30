@@ -241,7 +241,8 @@ enum SiriTitles {
     /// Si cambiaron, se guardan y Siri vuelve a leerlos (aprende a reconocer los nombres nuevos).
     static func save(_ titles: [[String]]) {
         var seen = Set<String>()
-        let clean = (titles + always).compactMap { names -> [String]? in
+        // Los de siempre primero: con 60 de tu lista, el tope los cortaba (30 nov 2026).
+        let clean = (always + titles).compactMap { names -> [String]? in
             let n = names.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
             guard let first = n.first, seen.insert(first.lowercased()).inserted else { return nil }
             return [first] + n.dropFirst().filter { $0.lowercased() != first.lowercased() }

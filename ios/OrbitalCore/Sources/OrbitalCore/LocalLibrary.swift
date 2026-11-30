@@ -37,8 +37,12 @@ public struct LibraryEntry: Sendable, Equatable, Codable {
     public var hidden: Bool { hiddenAt != nil }
 
     /// Hasta cuándo lo de aquí manda: lo que llegue de Trakt con una fecha anterior es viejo (o el eco de lo que mandó este teléfono).
-    public var localStamp: Double {
-        max(updatedAt, hiddenAt ?? 0, (pushedAt ?? 0) + LibraryMerge.echoMargin, channelAt.map { $0 + LibraryMerge.echoMargin } ?? 0)
+    /// Nunca más allá de ahora: con el reloj adelantado un rato (y luego corregido), lo de aquí quedaba «en el futuro» y lo de
+    /// la TV u otro aparato no entraba hasta alcanzar esa fecha (30 nov 2026).
+    public var localStamp: Double { localStamp(now: Date().timeIntervalSince1970) }
+    public func localStamp(now: Double) -> Double {
+        min(max(updatedAt, hiddenAt ?? 0, (pushedAt ?? 0) + LibraryMerge.echoMargin, channelAt.map { $0 + LibraryMerge.echoMargin } ?? 0),
+            now + LibraryMerge.echoMargin)
     }
 
     public init(metaID: String, kind: String, name: String, poster: String? = nil) {

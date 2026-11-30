@@ -68,6 +68,9 @@ final class ReleaseAlertsCheckTests: XCTestCase {
         alerts.markSent(due.map(\.id))
         let again = await alerts.due()
         XCTAssertTrue(again.isEmpty, "una sola vez")
+        alerts.unmarkSent(["tt0000002:2:1"])   // esperaba la mañana y cambiaste el idioma: se vuelve a poner
+        let relanguaged = await alerts.due()
+        XCTAssertEqual(relanguaged.map(\.id), ["tt0000002:2:1"])
     }
 
     /// Dos episodios el mismo día: cada uno con su aviso, su nombre y su imagen (Trakt trae un solo nombre por estreno y
@@ -109,6 +112,7 @@ final class ReleaseAlertsCheckTests: XCTestCase {
         XCTAssertEqual(alert(1, 1).kind, .seriesPremiere)
         XCTAssertEqual(alert(3, 1).kind, .seasonPremiere)
         XCTAssertEqual(alert(3, 4).kind, .episode)
+        XCTAssertEqual(alert(0, 1).kind, .episode, "un especial no es el estreno de la serie")
     }
 
     /// Regla (26 nov 2026): lo que ya está para ver se dice «Disponible» o «Episodio nuevo», nunca «Ya salió» (coloquial),

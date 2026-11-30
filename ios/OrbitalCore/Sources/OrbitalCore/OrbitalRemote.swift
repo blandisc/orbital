@@ -344,6 +344,14 @@ public struct OrbitalRemote: Sendable {
             self.started = started; self.paused = paused; self.closesAt = closesAt
         }
 
+        /// Cuándo avisar «se cierra solo en `lead`»: nil si ya no da tiempo (30 nov 2026: abrir la app con 3 minutos por delante
+        /// mandaba al segundo «se cierra en 10 minutos»).
+        public func closeWarning(lead: TimeInterval, now: Date = Date()) -> Date? {
+            guard let closesAt else { return nil }
+            let at = closesAt.addingTimeInterval(-lead)
+            return at > now ? at : nil
+        }
+
         static func parse(_ json: JSON?) -> Game? {
             guard let json, !json.isNull, let id = json["id"]?.nonEmptyString, let title = json["title"]?.nonEmptyString else { return nil }
             func date(_ key: String) -> Date? { json[key]?.doubleValue.map { Date(timeIntervalSince1970: $0) } }

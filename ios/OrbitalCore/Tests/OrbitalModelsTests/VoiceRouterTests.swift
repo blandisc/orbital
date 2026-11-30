@@ -114,6 +114,32 @@ final class VoiceAssistantTests: XCTestCase {
         XCTAssertEqual(download, .init(ok: false, speech: "No hay nada en la TV para descargar.", heard: "Descárgalo en el iPhone"))
     }
 
+    /// «Descarga X» baja X o nada: sin red lo dice, otro título no se baja en su lugar, la película gana a la serie que se llama
+    /// igual y «esto» es lo de la TV (revisión del 30 nov 2026).
+    func testDownloadingByNameNeverTakesAnotherTitle() async throws {
+        let rig = try connected()
+        let assistant = VoiceAssistant(services: rig.services, tvNow: TVNowModel(rig.services))
+        XCTAssertEqual(VoiceRouter.route("Descarga esto"), .download(title: nil))
+        XCTAssertEqual(VoiceRouter.route("Bájame lo que estoy viendo"), .download(title: nil))
+        let base = "https://v3-cinemeta.strem.io/catalog"
+        func meta(_ id: String, _ name: String) -> JSON { ["id": .string(id), "name": .string(name), "poster": ""] }
+        rig.http.json["\(base)/movie/top/search=Dune%20parte%20dos.json"] = ["metas": [meta("tt1", "Dune")]]
+        rig.http.json["\(base)/series/top/search=Dune%20parte%20dos.json"] = ["metas": []]
+        let other = await assistant.handle("Descarga Dune parte dos")
+        XCTAssertFalse(other.ok); XCTAssertFalse(other.speech.hasPrefix("Descargando"), "no baja otra película")
+        rig.http.json["\(base)/movie/top/search=Fargo.json"] = ["metas": [meta("tt0116282", "Fargo")]]
+        rig.http.json["\(base)/series/top/search=Fargo.json"] = ["metas": [meta("tt2802850", "Fargo")]]
+        let fargo = await assistant.handle("Descarga Fargo")
+        XCTAssertFalse(fargo.speech.contains("es una serie"), "la película que se llama igual")
+        rig.http.offline = true
+        let offline = await assistant.handle("Descarga Amélie")
+        XCTAssertFalse(offline.speech.hasPrefix("No encontré"), "sin red no es culpa del nombre: \(offline.speech)")
+        rig.http.offline = false
+        rig.http.prefix["\(base)/movie/top/search="] = ["metas": []]; rig.http.prefix["\(base)/series/top/search="] = ["metas": []]
+        let missing = await assistant.handle("Descarga Amélie")
+        XCTAssertEqual(missing.speech, "No encontré Amélie.", "como se dijo, no «amelie»")
+    }
+
     /// Desde Siri la app está en segundo plano y no sondea: «síguela aquí» pregunta qué se ve en vez de decir que nada.
     func testPhoneCommandsAskWhatIsOnTheTVWhenNotPolling() async throws {
         let rig = try connected()

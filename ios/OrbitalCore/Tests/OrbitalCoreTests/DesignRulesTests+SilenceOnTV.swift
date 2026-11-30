@@ -12,6 +12,13 @@ extension DesignRulesTests {
         XCTAssertTrue(orbital.contains("await engine.stop()"), "`silenceThisDevice` detiene el motor, no solo la pantalla")
         let player = try XCTUnwrap(files.first { $0.name == "PlayerScreen.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(player.contains("env.lastLocalEngine = holder.engine"), "el reproductor deja su motor a la mano")
+        // También el botón «En la TV» del widget (30 nov 2026: mandaba directo y el iPhone seguía sonando en imagen en imagen).
+        for file in files where file.name != "AppEnvironment+Orbital.swift" {
+            let text = file.lines.joined(separator: "\n")
+            guard let call = text.range(of: "services.orbital.play(") else { continue }
+            XCTAssertTrue(text[..<call.lowerBound].suffix(300).contains("silenceThisDevice()"),
+                          "\(file.name): manda a la TV sin callar el iPhone (usa `playOnTV` o `silenceThisDevice()` antes)")
+        }
     }
 
     /// Saliste mientras cargaba: la carga a medias no cae a «directo» ni se pone a sonar sin pantalla (26 nov: Thunderbolts*

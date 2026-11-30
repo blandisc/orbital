@@ -85,7 +85,7 @@ public actor Charts {
     private func cached(_ key: String, ttl: TimeInterval, _ load: () async throws -> [ChartEntry]) async throws -> [ChartEntry] {
         let storeKey = "charts:" + key
         let stored = kv.data(storeKey).flatMap { try? JSONDecoder().decode(Stored.self, from: $0) }
-        if let stored, clock().timeIntervalSince(stored.savedAt) < ttl { return stored.entries }
+        if let stored, (0..<ttl).contains(clock().timeIntervalSince(stored.savedAt)) { return stored.entries }
         do {
             let fresh = try await load()
             if !fresh.isEmpty { kv.set(storeKey, data: try? JSONEncoder().encode(Stored(savedAt: clock(), entries: fresh))) }

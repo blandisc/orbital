@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         OpenWidgetLinkIntent.open = { url in Task { await AppEnvironment.shared.handle(url: url) } }
         PlayOnTVIntent.send = { kind, metaID, videoID, name in
             guard ThisDevice.capabilities.console else { return false }
+            await AppEnvironment.shared.silenceThisDevice()   // lo que va a la TV no suena también aquí (imagen en imagen)
             do { try await AppEnvironment.shared.services.orbital.play(kind: kind, metaID: metaID, videoID: videoID, title: name); return true }
             catch { return false }
         }

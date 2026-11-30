@@ -185,6 +185,16 @@ enum ReleaseNotifier {
         if !waiting.isEmpty { center.removePendingNotificationRequests(withIdentifiers: waiting) }
     }
 
+    /// Cambiaste el idioma de la app: lo que esperaba la mañana se vuelve a poner en el idioma nuevo.
+    @MainActor static func relanguage() async {
+        let center = UNUserNotificationCenter.current()
+        let waiting = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("release.") }
+        guard !waiting.isEmpty else { return }
+        center.removePendingNotificationRequests(withIdentifiers: waiting)
+        ReleaseAlerts(AppEnvironment.shared.services).unmarkSent(waiting.map { String($0.dropFirst("release.".count)) })
+        await check(origin: "idioma")
+    }
+
     /// Cualquier camino que deja de seguir una serie quita sus avisos (`FollowModel.stoppedFollowing`). Una vez, al arrancar.
     static func connect() {
         NotificationCenter.default.addObserver(forName: FollowModel.stoppedFollowing, object: nil, queue: .main) { note in

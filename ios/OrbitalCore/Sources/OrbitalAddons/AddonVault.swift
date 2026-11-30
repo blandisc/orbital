@@ -50,6 +50,7 @@ public enum AddonKeys {
     /// De dónde salió tu clave de Real-Debrid (si se tomó de tu Torrentio importado).
     static let debridKeySource = "debrid-key-source"
     static let reminders = "debrid-reminders"
+    static let remindersLanguage = "debrid-reminders-language"
 }
 
 /// En memoria (pruebas y modo demostración).

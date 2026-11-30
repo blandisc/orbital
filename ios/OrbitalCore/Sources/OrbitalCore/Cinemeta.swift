@@ -105,7 +105,7 @@ public actor Cinemeta {
         let now = clock()
         if let hit = cache[url], now < hit.expires { return hit.json }
         if persist, let saved = readDisk(url) {
-            let fresh = now.timeIntervalSince(saved.date) < Self.cacheSeconds
+            let fresh = (0..<Self.cacheSeconds).contains(now.timeIntervalSince(saved.date))
             // Viejo: se enseña igual y se revalida aparte (un minuto en memoria para no relanzarlo en cada llamada).
             remember(url, saved.json, expires: fresh ? saved.date.addingTimeInterval(Self.cacheSeconds) : now.addingTimeInterval(60))
             if !fresh { Task { _ = try? await self.fetch(url, timeout: timeout, persist: true) } }
@@ -177,9 +177,15 @@ public actor Cinemeta {
 
     /// Películas y series juntas, alternando tipos.
     public func searchAll(_ query: String, limit: Int = 18) async throws -> [SearchResult] {
-        async let movies = search("movie", query: query)
-        async let series = search("series", query: query)
-        return CinemetaParsing.searchResults(query: query, movies: try await movies, series: try await series, limit: limit)
+        // Si falla solo un tipo, lo del otro se ve (30 nov 2026: «Agregar a…» decía «Sin conexión» con las películas a la mano).
+        func attempt(_ kind: String) async -> Result<[JSON], Error> {
+            do { return .success(try await search(kind, query: query)) } catch { return .failure(error) }
+        }
+        async let movies = attempt("movie")
+        async let series = attempt("series")
+        let (m, s) = await (movies, series)
+        if case .failure(let error) = m, case .failure = s { throw error }
+        return CinemetaParsing.searchResults(query: query, movies: (try? m.get()) ?? [], series: (try? s.get()) ?? [], limit: limit)
     }
 
     /// De dónde pedir la ficha, en orden (nil = Cinemeta). Un id de IMDb, primero Cinemeta; otro (kitsu:…),
@@ -335,12 +341,20 @@ public enum CinemetaParsing {
         return name
     }
 
+    /// Para comparar nombres: sin acentos, mayúsculas ni signos, y sin el artículo («Amélie» = «amelie», «WALL·E» = «wall-e»;
+    /// 30 nov 2026: «amelie» dejaba Amélie como cualquier otra). Igual que `_plain` de la consola.
+    public static func plain(_ text: String) -> String {
+        let folded = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased()
+        let spaced = String(folded.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) ? Character($0) : " " })
+        return withoutArticle(spaced.split(separator: " ").joined(separator: " "))
+    }
+
     /// Las coincidencias exactas de tipos distintos («matrix»: la película The Matrix y la serie Matrix de 1993), como
     /// `(tipo, id)`. Con dos o más, la búsqueda pide su ficha para saber cuál es la más conocida (S1-A, 16 nov 2026).
     public static func exactTies(query: String, movies: [JSON], series: [JSON]) -> [(kind: String, id: String)] {
-        let q = withoutArticle(query.trimmingCharacters(in: .whitespaces).lowercased())
+        let q = plain(query)
         let exact: (String, [JSON]) -> [(kind: String, id: String)] = { kind, metas in
-            metas.filter { withoutArticle($0["name"]?.string?.trimmingCharacters(in: .whitespaces).lowercased() ?? "") == q }
+            metas.filter { plain($0["name"]?.string ?? "") == q }
                 .compactMap { meta in meta["id"]?.string.map { (kind, $0) } }
         }
         let movie = exact("movie", movies), show = exact("series", series)
@@ -377,8 +391,7 @@ public enum CinemetaParsing {
 
     /// Qué tanto se parece el nombre a lo escrito: igual (sin «The») 3, empieza igual 2, trae todas las palabras 1.5, otra 1.
     public static func relevance(query: String, name: String?) -> Double {
-        let q = withoutArticle(query.trimmingCharacters(in: .whitespaces).lowercased())
-        let n = withoutArticle((name ?? "").trimmingCharacters(in: .whitespaces).lowercased())
+        let q = plain(query), n = plain(name ?? "")
         if n == q { return 3 }
         if n.hasPrefix(q) { return 2 }
         let words = q.split(separator: " ")
@@ -397,7 +410,7 @@ public enum CinemetaParsing {
         let longer = series.count > movies.count ? series : movies
         let kindLeft = series.count > movies.count ? "series" : "movie"
         merged += longer.dropFirst(min(series.count, movies.count)).map { (kindLeft, $0) }
-        let isExact: ((String, JSON)) -> Bool = { withoutArticle($0.1["name"]?.string?.trimmingCharacters(in: .whitespaces).lowercased() ?? "") == withoutArticle(q) }
+        let isExact: ((String, JSON)) -> Bool = { plain($0.1["name"]?.string ?? "") == plain(q) }
         var exact = merged.filter(isExact)
         if !popularity.isEmpty {
             // Estable: las que no tienen dato conservan su lugar entre ellas, después de las que sí.

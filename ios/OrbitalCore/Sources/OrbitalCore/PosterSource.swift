@@ -41,7 +41,7 @@ public final class PosterSource: @unchecked Sendable {
     /// El tope de verdad (revisión del 11 nov 2026): antes, al pasar de `maxEntries` solo se quitaba lo vencido, y con más de
     /// 4000 títulos vistos en 30 días la memoria crecía sin fin. Ahora se quita lo vencido y, si aún sobra, lo más viejo.
     static func capped<V>(_ map: [String: V], at: (V) -> Date, now: Date, max: Int = maxEntries) -> [String: V] {
-        let fresh = map.filter { now.timeIntervalSince(at($0.value)) < ttl }
+        let fresh = map.filter { (0..<ttl).contains(now.timeIntervalSince(at($0.value))) }
         guard fresh.count > max else { return fresh }
         return Dictionary(uniqueKeysWithValues: fresh.sorted { at($0.value) > at($1.value) }.prefix(max).map { ($0.key, $0.value) })
     }
@@ -115,7 +115,7 @@ public final class PosterSource: @unchecked Sendable {
     /// Lo ya sabido, sin preguntar: la URL de TMDB, o nil (no es de metahub, TMDB no lo tiene o aún no se sabe).
     public func known(_ url: String) -> URL? {
         guard let (imdb, size) = Self.metahub(url), let entry = lock.withLock({ map[key(imdb)] }),
-              clock().timeIntervalSince(entry.at) < Self.ttl, !entry.path.isEmpty else { return nil }
+              (0..<Self.ttl).contains(clock().timeIntervalSince(entry.at)), !entry.path.isEmpty else { return nil }
         return URL(string: "\(Tmdb.images)/\(Self.tmdbSize(size))\(entry.path)")
     }
 
@@ -124,7 +124,7 @@ public final class PosterSource: @unchecked Sendable {
         guard let (imdb, size) = Self.metahub(url) else { return nil }
         let now = clock(), k = key(imdb)
         let (cached, task): (Entry?, Task<String??, Never>?) = lock.withLock {
-            if let entry = map[k], now.timeIntervalSince(entry.at) < Self.ttl { return (entry, nil) }
+            if let entry = map[k], (0..<Self.ttl).contains(now.timeIntervalSince(entry.at)) { return (entry, nil) }
             if let running = inflight[k] { return (nil, running) }
             let task = Task<String??, Never> { [self] in
                 let answer = await gate.run { await self.lookup(imdb) }

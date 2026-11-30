@@ -144,7 +144,7 @@ public final class Services: ObservableModel {
             var episode = episode; episode.title = names.name(episode.title, id: episode.metaID, kind: "series"); return episode
         }
         publish(WidgetSnapshot.make(continueWatching: shown, labels: widgetLabels, language: appSettings.uiLanguage,
-                                    upcoming: named.isEmpty ? nil : named, tv: capabilities.console && orbital.isConfigured))
+                                    upcoming: named.isEmpty ? nil : named, tv: orbitalOn && orbital.isConfigured))
     }
     /// Cambia cuando se reconfiguran claves (para que las pantallas se actualicen).
     public private(set) var generation = 0 { didSet { notify() } }

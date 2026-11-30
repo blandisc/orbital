@@ -248,6 +248,8 @@ extension DS {
         static let emblem: CGFloat = 84, header: CGFloat = 64, columns = 5, listEmblem: CGFloat = 64
         /// Cuántas colecciones por repisa en la portada de Colecciones: en el iPhone y en el iPad y la Mac.
         static let shelf = 3, shelfWide = 6
+        /// Lo que necesita cada colección de la repisa para que su nombre de una línea no se corte.
+        static let shelfSlot: CGFloat = 120
         static let discRatio: CGFloat = 0.92, plaqueWidth: CGFloat = 0.62, plaqueHeight: CGFloat = 0.8
         /// Los objetos dibujados (Criterion, IMDb, el periódico del NYT): el estuche y su disco, el sello y el número de la placa,
         /// su marco, el brillo y el periódico (ancho, alto, renglones, el doblez y su inclinación).

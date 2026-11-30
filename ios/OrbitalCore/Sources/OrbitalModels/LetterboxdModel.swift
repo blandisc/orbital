@@ -187,7 +187,7 @@ public final class LetterboxdModel: ObservableModel {
            let imdb = try? await tmdb.details(kind: "movie", tmdbID: id).imdb {
             found = LetterboxdMatch(imdb: imdb, kind: "movie", tmdbID: id)
         }
-        if let found { kv.set(key, data: try? JSONEncoder().encode(found)) }
+        if let found, let data = try? JSONEncoder().encode(found) { BoundedKeys(store: kv, prefix: "lb-match", limit: Letterboxd.savedLimit * 4).set(key, data: data) }
         return found
     }
 

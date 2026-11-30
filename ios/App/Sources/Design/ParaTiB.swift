@@ -267,7 +267,7 @@ struct MosaicCover: View {
     }
     /// MT4-A: en el iPhone parado, cada columna del muro mide lo que una del mosaico (así al enderezarse ya es el mosaico).
     private var matchedWidth: CGFloat? {
-        guard isDoor, ThisDevice.platform == "iphone", horizontalSizeClass != .regular else { return nil }
+        guard isDoor, horizontalSizeClass != .regular else { return nil }   // por el ancho, no el aparato: también el iPad angosto (Split View)
         let width = WindowMetrics.column.width
         let count = CGFloat(Mosaic.columnCount(width: width, horizontalSizeClass: horizontalSizeClass))
         return (width - 2 * DS.Space.s2 - DS.Space.s2 * (count - 1)) / count

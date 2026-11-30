@@ -41,7 +41,7 @@ enum WidgetPublisher {
             }
             guard !Task.isCancelled else { return }
             // Nada que escribir ni recargar si lo que se ve es lo mismo.
-            if !rebuilt, let previous, previous.items == result.items, previous.language == result.language, previous.upcoming == result.upcoming { return }
+            if !rebuilt, let previous, previous.items == result.items, previous.language == result.language, previous.upcoming == result.upcoming, previous.tv == result.tv { return }
             let kept = (result.items.flatMap { [$0.imageFile, $0.wideFile, $0.logoFile] } + (result.upcoming ?? []).map(\.imageFile)).compactMap { $0 }
             clean(keeping: Set(kept))
             if WidgetStore.save(result) {

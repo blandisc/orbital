@@ -912,6 +912,39 @@
         }
       }
     },
+    "%@En pausa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@Paused"
+          }
+        }
+      }
+    },
+    "%@En vivo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@Live"
+          }
+        }
+      }
+    },
+    "%@termina a las %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ends at %@"
+          }
+        }
+      }
+    },
     "%d en Las dejé": {
       "extractionState": "manual",
       "localizations": {
@@ -1083,6 +1116,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld of %lld add-ons"
+          }
+        }
+      }
+    },
+    "%lld de %lld listas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld ready"
           }
         }
       }
@@ -24130,13 +24174,13 @@
         }
       }
     },
-    "Orbital · %@ de %@ listas": {
+    "Orbital · %lld de %lld listas": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Orbital · %@ of %@ ready"
+            "value": "Orbital · %lld of %lld ready"
           }
         }
       }

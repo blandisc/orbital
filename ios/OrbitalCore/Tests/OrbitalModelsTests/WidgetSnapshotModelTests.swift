@@ -93,5 +93,9 @@ final class WidgetTVOfferTests: XCTestCase {
         XCTAssertEqual(published.last?.tv, rig.services.capabilities.console, "con ella, donde esta versión habla con la TV")
         let old = try XCTUnwrap(WidgetSnapshot.decode(Data(#"{"generatedAt":"2026-11-01T00:00:00Z","language":"es","items":[]}"#.utf8)))
         XCTAssertNil(old.tv, "un snapshot viejo se sigue leyendo (y ofrece la TV)")
+        guard rig.services.capabilities.console else { return }
+        rig.services.settings.update { $0.orbitalEnabled = false }   // apagas «Usar con tu Orbital»: el widget deja de ofrecerla
+        rig.services.publishWidget(continueWatching: [])
+        XCTAssertEqual(published.last?.tv, false, "con «Usar con tu Orbital» apagado, no ofrece la TV (antes seguía)")
     }
 }

@@ -117,6 +117,10 @@ public struct Letterboxd: Sendable {
         return out
     }
 
+    /// Cuántas páginas de película se recuerdan de cada tipo (con tope, como IntroDB: sin él, cada colección o búsqueda dejaba una
+    /// llave por película en UserDefaults y la app tardaba cada vez más en abrir; 30 nov 2026).
+    public static let savedLimit = 500
+
     // MARK: de película a IMDb
 
     /// El IMDb (y si es película o serie) de una película de Letterboxd, de su página; se recuerda para siempre.
@@ -124,7 +128,7 @@ public struct Letterboxd: Sendable {
         let key = "lb-film.\(slug)"
         if let saved = kv.data(key), let match = try? JSONDecoder().decode(LetterboxdMatch.self, from: saved) { return match }
         guard let html = try? await page("/film/\(slug)/"), let match = Self.parseFilmPage(html) else { return nil }
-        kv.set(key, data: try? JSONEncoder().encode(match))
+        if let data = try? JSONEncoder().encode(match) { BoundedKeys(store: kv, prefix: "lb-film", limit: Self.savedLimit).set(key, data: data) }
         return match
     }
 
@@ -145,7 +149,7 @@ public struct Letterboxd: Sendable {
     public func info(imdb: String, now: Date = Date()) async -> LetterboxdFilmInfo? {
         guard imdb.range(of: #"^tt\d+$"#, options: .regularExpression) != nil else { return nil }
         let key = "lb-info.\(imdb)"
-        if let saved = kv.data(key), let info = try? JSONDecoder().decode(LetterboxdFilmInfo.self, from: saved), now.timeIntervalSince(info.fetchedAt) < Self.infoTTL {
+        if let saved = kv.data(key), let info = try? JSONDecoder().decode(LetterboxdFilmInfo.self, from: saved), (0..<Self.infoTTL).contains(now.timeIntervalSince(info.fetchedAt)) {
             return info.missing ? nil : info
         }
         do {
@@ -155,10 +159,10 @@ public struct Letterboxd: Sendable {
             // filtros y de sus reseñas por tres días.
             guard var info = Self.parseFilmInfo(html) ?? (Self.saysNotFound(html) ? LetterboxdFilmInfo(missing: true) : nil) else { return nil }
             info.fetchedAt = now
-            kv.set(key, data: try? JSONEncoder().encode(info))
+            if let data = try? JSONEncoder().encode(info) { BoundedKeys(store: kv, prefix: "lb-info", limit: Self.savedLimit).set(key, data: data) }
             return info.missing ? nil : info
         } catch LetterboxdError.notFound {
-            kv.set(key, data: try? JSONEncoder().encode(LetterboxdFilmInfo(missing: true, fetchedAt: now)))   // que no la tiene, también se recuerda
+            if let data = try? JSONEncoder().encode(LetterboxdFilmInfo(missing: true, fetchedAt: now)) { BoundedKeys(store: kv, prefix: "lb-info", limit: Self.savedLimit).set(key, data: data) }   // que no la tiene, también se recuerda
             return nil
         } catch { return nil }
     }

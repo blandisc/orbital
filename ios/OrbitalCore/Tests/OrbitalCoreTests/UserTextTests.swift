@@ -98,3 +98,15 @@ final class HumanizedInEnglishTests: XCTestCase {
         XCTAssertEqual(Set(missing), [], "una salida de humanize sin traducción (agrégala a RUNTIME_KEYS en scripts/ios_strings.py)")
     }
 }
+
+/// La actividad en vivo y la de descargas arman su frase pegando un Text detrás de otro (`Text("\(parts)En pausa")`) o con
+/// enteros: SwiftUI busca «%@En pausa» o «Orbital · %lld de %lld listas», no las piezas. Sin esas claves salían en español con
+/// la app en inglés (30 nov 2026).
+final class LiveActivityWordsTests: XCTestCase {
+    func testTheJoinedPhrasesHaveTheirEnglish() throws {
+        let t = UserTextTests(), strings = try t.catalog
+        let keys = ["%@En pausa", "%@En vivo", "%@termina a las %@", "Orbital · %lld de %lld listas", "%lld de %lld listas"]
+        XCTAssertEqual(keys.filter { t.english($0, in: strings) == nil }, [])
+        XCTAssertNil(strings["Orbital · %@ de %@ listas"], "con enteros la clave lleva %lld; la de %@ nunca coincide")
+    }
+}

@@ -203,6 +203,16 @@ def test_leading_article_still_counts_as_exact():
     for query in ("office", "the office"):
         assert cinemeta.search_results(query, movies, series)[0]["meta_id"] == "tt0386676"  # el orden de Cinemeta manda
 
+
+def test_accents_and_signs_still_count_as_exact():
+    """«amelie» es Amélie y «wall-e» es WALL·E (30 nov 2026, igual que en el iPhone)."""
+    from orbital.library import cinemeta
+
+    assert cinemeta.relevance("amelie", "Amélie") == 3
+    assert cinemeta.relevance("wall-e", "WALL·E") == 3
+    movies = [{"id": "tt1", "name": "Amelie rennt"}, {"id": "tt0211915", "name": "Amélie"}]
+    assert cinemeta.search_results("amelie", movies, [])[0]["meta_id"] == "tt0211915"
+
 def test_seasons_put_specials_last_and_play_links():
     from orbital.library import cinemeta
 

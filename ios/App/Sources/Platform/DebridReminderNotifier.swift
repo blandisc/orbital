@@ -23,7 +23,7 @@ enum DebridReminderNotifier {
         let settings = await center.notificationSettings()
         guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
         let language = services.appSettings.uiLanguage, cloud = services.debrid.service
-        let plan = services.debridReminders.plan(status, now: Date())
+        let plan = services.debridReminders.plan(status, now: Date(), language: language)
         if !plan.remove.isEmpty { center.removePendingNotificationRequests(withIdentifiers: plan.remove) }
         for reminder in plan.add {
             let content = UNMutableNotificationContent()

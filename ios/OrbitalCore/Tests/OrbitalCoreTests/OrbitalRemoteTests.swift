@@ -265,3 +265,16 @@ final class OrbitalRemoteTests: XCTestCase {
         XCTAssertNil(OrbitalRemote.NowPlaying(kind: "movie", live: true, metaID: "tt1160419", title: "Canal").artFallback)
     }
 }
+
+/// «Se cierra solo en 10 minutos» solo si faltan más de 10: abrir la app con 3 por delante lo mandaba al segundo (30 nov 2026).
+final class GameCloseWarningTests: XCTestCase {
+    func testTheWarningOnlyComesIfThereIsStillTime() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        func game(closingIn s: TimeInterval?) -> OrbitalRemote.Game {
+            .init(id: "g", title: "Juego", system: "switch", paused: true, closesAt: s.map { now.addingTimeInterval($0) })
+        }
+        XCTAssertEqual(game(closingIn: 1800).closeWarning(lead: 600, now: now), now.addingTimeInterval(1200))
+        XCTAssertNil(game(closingIn: 180).closeWarning(lead: 600, now: now), "faltan 3 minutos: ya no se avisa «en 10»")
+        XCTAssertNil(game(closingIn: nil).closeWarning(lead: 600, now: now))
+    }
+}

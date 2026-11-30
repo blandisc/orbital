@@ -918,6 +918,9 @@ tampoco deja la pantalla en error. Lo mismo al escribir: «Deshacer» justo desp
 llegue antes de quitarlo, para que no se quede guardado. Lo cuidan `ReleaseCalendarModelTests.testUnMesViejoNoPisaElQueVes`,
 `TVVersionsTests`, `MatchDeckUndoTests`, `RatingsModelTests`, `SimpsonsModelTests`, `HistoryModelTests`,
 `LetterboxdModelTests`, `DebridRequestsTests`, `DebridRequestsModelTests`, `SavedModelTests` y `OneDriveModelTests`.
+Lo mismo con el reloj: una fecha guardada nunca queda «en el futuro». Con el reloj del aparato adelantado (y luego
+corregido), lo de la TV u otro aparato no entraba a Seguir viendo y los cachés con vencimiento no vencían; lo de aquí manda
+hasta ahora como mucho y una fecha futura cuenta como vencida (`ClockAheadMergeTests`, `FutureStampCacheTests`).
 
 ### Un aviso que ya no aplica no suena (30 nov 2026)
 
@@ -938,6 +941,12 @@ juego se quita solo cuando **la TV dice** que el juego se cerró o cambió; que 
 abre el reproductor, el control, Ajustes, la ruleta o una pestaña cierra antes la hoja que hubiera encima (`afterCovers` en
 `MainTabs`, `LinkCovers` en `AppEnvironment.open`): con una hoja abierta no salía nada. La guía y el reproductor se quedan.
 Un enlace de conexión con la TV que falla deja la conexión como estaba (`OrbitalSetupModelTests.testAFailedPairingLinkKeepsTheConnectionYouHad`).
+
+**Un aviso dice lo de ahora** (revisión del 30 nov 2026): cambiar el idioma de la app vuelve a poner en el idioma nuevo lo que
+esperaba (`testChangingTheLanguageReschedulesTheReminders`, `ReleaseAlerts.unmarkSent`); «se cierra solo en 10 minutos» no
+sale si ya faltan menos (`GameCloseWarningTests`); un especial (temporada 0) es «Episodio nuevo», no «Estreno de la serie». Los
+widgets se vuelven a publicar cuando cambia lo que muestran, no solo cuántos: el idioma, los títulos de la lista y si hay
+una TV a qué mandar (`DesignRulesTests+WidgetFresh.swift`).
 
 ### La pista de un campo se lee (30 nov 2026)
 
@@ -961,6 +970,9 @@ revisión falla y se queda la de antes (`OneDriveTests.testACinemetaBlipDoesNotM
 sin red, o que aún no estrena, dice por qué no sale (`ChannelsModelTests`). Tampoco se toma por otra cuenta lo que no sabe quién eres: tu
 biblioteca y lo pendiente de Trakt solo se borran si cambia la cuenta (`ids.slug`), no tu nombre visible ni una respuesta
 rara de un portal de Wi‑Fi (`TraktAccountChangeTests.testChangingYourDisplayNameKeepsYourLibrary`).
+Siri tampoco: «descarga Dune» sin red dice que no hay conexión, no «No encontré dune», y nunca baja otro título en su lugar
+(`VoiceRouterTests.testDownloadingByNameNeverTakesAnotherTitle`). Si de dos búsquedas (películas y series) falla una, lo de la
+otra se ve.
 
 ### Un vacío enseña qué hacer (13 nov 2026)
 
@@ -1007,6 +1019,8 @@ para el iPhone»). Cuando hay coincidencias exactas de los dos tipos, la búsque
 la más vista va primero; si tarda más de `SearchModel.tieLimit`, se queda el orden de antes. Con una sola exacta («office»)
 no se pregunta nada. Pruebas: `CinemetaTests.testTheBestKnownExactMatchWinsTheTopSpot` y
 `ScreenModelsTests.testSearchPutsTheBestKnownOfTwoExactMatchesFirst`.
+Exacta es sin acentos, mayúsculas ni signos: «amelie» es Amélie y «wall-e» es WALL·E, en el iPhone (`CinemetaParsing.plain`)
+y en la TV (`_plain`), y «Buscaste hace poco» no repite «Amélie» y «amelie» (30 nov 2026).
 
 ### Un buscador que flota tapa lo que pasa por debajo (13 nov 2026)
 
@@ -1090,6 +1104,11 @@ nuevos tamaños»):
     en la Mac pasa por `DS.Mac.control` (chico → normal → grande → extragrande). Los que no piden ninguno toman
     `DS.Mac.controlDefault`.
   - Lo vigila `DesignRulesTests+MacScale`. Un tamaño nuevo de la Mac se agrega en `DS.Mac`, no en la pantalla.
+- **El acomodo lo decide el ancho, no el aparato** (30 nov 2026): un iPad angosto (Split View, Slide Over) se ve como el
+  iPhone y una Mac a 560 pt no mete seis colecciones por repisa. Se pregunta por `horizontalSizeClass`,
+  `TopRow.tabsInLogoRow` o `WindowMetrics.column`, nunca `ThisDevice.platform == "iphone"` (`DesignRulesTests+ByWidth`).
+- **Esc cierra cualquier pantalla completa**, como las hojas (`escapeCloses`): el Wrapped, la ruleta, el lector de QR, el
+  lanzador de juegos y las lecciones (`DesignRulesTests+Escape`).
 - **Una sola barra:** en la Mac no hay barra de pestañas del sistema ni barra lateral (la lateral salía vacía, tapaba el
   contenido y ahí tronaba). Inicio · Explorar · Biblioteca · Buscar van en el renglón del logo (`MacTabStrip`). En Inicio
   van en su encabezado; en las otras, por `.macTopBar()`, sin título del sistema (con título, las pestañas se iban a «More»).
@@ -1612,7 +1631,7 @@ clave de una nube. Copiar (escribir en el portapapeles) sí se vale. `DesignRule
 
 Fernando: «la puse en la tele y estaba reproduciendo el audio del iPhone». **Al mandar algo a la TV, el iPhone se queda en
 silencio**: el reproductor de aquí se cierra y su motor se detiene, aunque ya no esté en pantalla (en segundo plano o en
-imagen en imagen). Lo cuida `DesignRulesTests.testSendingToTheTVSilencesThePhone`. Lo mismo si sales **mientras carga**: la carga a medias se suelta y nunca se pone a sonar sin pantalla (`testALoadYouLeftNeverStartsPlaying`).
+imagen en imagen), también desde el botón «En la TV» del widget. Lo cuida `DesignRulesTests.testSendingToTheTVSilencesThePhone`. Lo mismo si sales **mientras carga**: la carga a medias se suelta y nunca se pone a sonar sin pantalla (`testALoadYouLeftNeverStartsPlaying`).
 
 ### El control de la TV: el teclado y los juegos (26 nov 2026)
 

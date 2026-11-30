@@ -364,6 +364,20 @@ final class RealDebridTests: XCTestCase {
         XCTAssertTrue(DebridReminders.upcoming(free, now: now).isEmpty)
     }
 
+    /// Cambias la app a inglés: los avisos ya programados se vuelven a programar en inglés (antes llegaban en español).
+    func testChangingTheLanguageReschedulesTheReminders() {
+        var calendar = Calendar(identifier: .gregorian); calendar.timeZone = TimeZone(identifier: "UTC")!
+        let expires = calendar.date(from: DateComponents(year: 2026, month: 11, day: 20, hour: 15))!
+        let status = DebridStatus(service: "Real-Debrid", username: "x", isPremium: true, expires: expires, checkedAt: now)
+        let book = DebridReminderBook(vault: InMemoryAddonVault())
+        XCTAssertEqual(book.plan(status, now: now, calendar: calendar, language: "es").add.count, 3)
+        XCTAssertTrue(book.plan(status, now: now, calendar: calendar, language: "es").add.isEmpty, "mismo idioma: una sola vez")
+        let english = book.plan(status, now: now, calendar: calendar, language: "en")
+        XCTAssertEqual(english.add.count, 3, "otro idioma: se vuelven a programar")
+        XCTAssertTrue(english.remove.isEmpty, "con el mismo id: iOS reemplaza el pendiente")
+        XCTAssertTrue(book.plan(status, now: now, calendar: calendar, language: "en").add.isEmpty)
+    }
+
     /// Renuevas, dejas de ser Premium o desconectas: lo que ya estaba programado se quita de iOS (sonaba después de pagar).
     func testRemindersThatNoLongerApplyAreRemoved() {
         var calendar = Calendar(identifier: .gregorian); calendar.timeZone = TimeZone(identifier: "UTC")!

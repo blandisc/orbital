@@ -169,7 +169,7 @@ struct RootView: View {
             await env.catalog.load()
             if env.catalog.popular.first?.poster != before { await warm() }
         }
-        .onChange(of: env.services.orbitalOn) { _, on in NotificationButtons.register(language: env.services.appSettings.uiLanguage, tv: on) }
+        .onChange(of: env.services.orbitalOn) { _, on in NotificationButtons.register(language: env.services.appSettings.uiLanguage, tv: on); env.services.publishWidget() }
         .onChange(of: scenePhase) { _, phase in
             // «Viendo en la TV» y lo que la TV dejó para el iPhone se sondean mientras la app está activa; al irse a segundo
             // plano se le pide a iOS despertarla luego (mejor esfuerzo).

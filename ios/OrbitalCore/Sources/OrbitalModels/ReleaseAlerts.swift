@@ -29,7 +29,8 @@ public final class ReleaseAlerts {
 
         /// Qué tipo de estreno es, para la primera línea del aviso (26 nov 2026: «Ya salió» sonaba coloquial).
         public enum Kind: Sendable, Equatable { case seriesPremiere, seasonPremiere, episode }
-        public var kind: Kind { episode != 1 ? .episode : season <= 1 ? .seriesPremiere : .seasonPremiere }
+        /// Un especial (temporada 0) es un episodio más, aunque sea el primero (30 nov 2026: decía «Estreno de la serie»).
+        public var kind: Kind { season == 0 || episode != 1 ? .episode : season == 1 ? .seriesPremiere : .seasonPremiere }
 
         /// Lo mismo con el nombre y la imagen del episodio que dice Cinemeta (lo que no traiga se queda como estaba).
         func with(_ episode: Episode?) -> Alert {
@@ -140,6 +141,14 @@ public final class ReleaseAlerts {
         guard !ids.isEmpty else { return }
         let all = (sentList() + ids).suffix(Self.memory)
         services.kv.set(Self.sentKey, data: try? JSONEncoder().encode(Array(all)))
+    }
+
+    /// Lo que se puso pero todavía no sale (espera las 8): se vuelve a avisar en la siguiente revisión, con el idioma de ahora
+    /// (30 nov 2026: cambiar la app a inglés dejaba «Episodio nuevo» en español esperando la mañana).
+    public func unmarkSent(_ ids: [String]) {
+        guard !ids.isEmpty else { return }
+        let drop = Set(ids)
+        services.kv.set(Self.sentKey, data: try? JSONEncoder().encode(sentList().filter { !drop.contains($0) }))
     }
 
     private func sentList() -> [String] { services.kv.data(Self.sentKey).flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? [] }

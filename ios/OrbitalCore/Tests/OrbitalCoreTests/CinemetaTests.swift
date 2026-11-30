@@ -100,6 +100,8 @@ final class CinemetaTests: XCTestCase {
         let forever = CinemetaParsing.fame(["imdbRating": "6.4", "popularities": ["moviedb": .double(12.4), "trakt": .double(225)]])!
         XCTAssertGreaterThan(shrek, forever)
         XCTAssertEqual(CinemetaParsing.relevance(query: "dune", name: "Dune: Part Two"), 2)
+        XCTAssertEqual(CinemetaParsing.relevance(query: "amelie", name: "Amélie"), 3, "sin acento es la misma")
+        XCTAssertEqual(CinemetaParsing.relevance(query: "wall-e", name: "WALL·E"), 3, "ni los signos")
         XCTAssertEqual(CinemetaParsing.fameCandidates(movies: movies, series: series).count, 5)
         // Sin dato de fama: lo que se parece antes que lo que no trae ninguna palabra («Thunderbolts*» sale por el reparto).
         let more = movies + [["id": "tt1", "name": "Thunderbolts*"], ["id": "tt2", "name": "Avengers"]]

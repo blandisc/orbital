@@ -32,6 +32,11 @@ public enum VoiceRouter {
         if matches(folded, #"^(?:descargalo|descargala|descargalos|bajalo|bajala)(?:\s+(?:al|(?:en|a)\s+(?:el|mi))\s+(?:iphone|telefono|celular))?$"#) {
             return .download(title: nil)
         }
+        // «descarga esto», «descarga esta película», «baja lo que estoy viendo»: lo de la TV, no una película que se llame «esto»
+        // (30 nov 2026: bajaba el primer resultado de buscar «esto»).
+        if matches(folded, #"^(?:descarga|descargame|descargar|baja|bajame)\s+(?:esto|eso|esta\s+pelicula|esta\s+serie|este\s+capitulo|este\s+episodio|lo\s+que\s+(?:estoy\s+viendo|veo|esta\s+en\s+la\s+(?:tv|tele)))(?:\s+(?:al|(?:en|a)\s+(?:el|mi))\s+(?:iphone|telefono|celular))?$"#) {
+            return .download(title: nil)
+        }
         // «descarga Dune», «descarga la película de Dune», «manda Dune a mi iPhone», «baja Dune al teléfono». «baja» solo con el
         // teléfono dicho: «baja el volumen» es de la TV.
         if let title = capture(folded, #"^(?:descarga|descargame|descargar)\s+(?:la\s+pelicula\s+(?:de\s+)?|la\s+serie\s+)?(?<t>.+?)(?:\s+(?:al|(?:en|a)\s+(?:el|mi))\s+(?:iphone|telefono|celular))?$"#)
@@ -104,6 +109,17 @@ public enum VoiceRouter {
     ]
 
     /// Minúsculas, sin acentos ni signos (para comparar; a la consola va el texto limpio, ella hace lo suyo).
+    /// El título como se dijo («Amélie», no «amelie»): las palabras seguidas de `text` que doblan a `title`.
+    static func spoken(_ title: String, in text: String) -> String {
+        let words = text.split(separator: " ").map(String.init)
+        for start in words.indices {
+            for end in start..<words.count where fold(words[start...end].joined(separator: " ")) == title {
+                return words[start...end].joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: ".,;:!¡?¿…\"«»“”"))
+            }
+        }
+        return title
+    }
+
     static func fold(_ text: String) -> String {
         let plain = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es")).lowercased()
         let kept = plain.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == " " || $0 == "'" ? Character($0) : " " }

@@ -286,7 +286,8 @@ TRANSLATIONS = {
     "El siguiente, sin preguntar": "Next one, no questions",
     # Live Activities TV3 y D3 (Fernando, 8 nov).
     "%lld listas para ver": "%lld ready to watch", "En tu TV, en pausa": "On your TV, paused",
-    "Orbital · %@ de %@ listas": "Orbital · %@ of %@ ready",
+    "Orbital · %lld de %lld listas": "Orbital · %lld of %lld ready", "%lld de %lld listas": "%lld of %lld ready",
+    "%@En pausa": "%@Paused", "%@En vivo": "%@Live", "%@termina a las %@": "%@ends at %@",
     "ahora: %@ · %@": "now: %@ · %@", "Otro complemento": "Another add-on",
     # Biblioteca (Fernando, 3 nov: «BI1A… BI2A… el mismo filtro…»): Descargas · Mi media · Guardado, y «Estado» en las listas.
     "Biblioteca": "Library", "Descargas · %@": "Downloads · %@", "Descargas · %lld": "Downloads · %lld",
@@ -1732,7 +1733,7 @@ IGNORE = {")) Aquí, al instante", ")) Listas al instante", ")) se queda en este
 # Textos que se arman en código (modelos) y llegan a la pantalla: se traducen si coinciden con una clave.
 CODE_KEYS = {k for k in TRANSLATIONS}
 
-INT_HINT = re.compile(r"^(Int\(|count\b|card\.secondsLeft|row\.number|season\.season|\bs\b|\be\b|\bh\b|\bm\b|\bn\b|episode\b|fraction|state\.remaining)")
+INT_HINT = re.compile(r"^(Int\(|count\b|card\.secondsLeft|row\.number|season\.season|\bs\b|\be\b|\bh\b|\bm\b|\bn\b|episode\b|fraction|state\.remaining|state\.finished|state\.total)")
 # Enteros que pueden ir en cualquier parte de la expresión («model.results.filter {…}.count», «nextCount», «session.captures»):
 # SwiftUI arma la clave con %lld y, si aquí saliera %@, el inglés no se encontraría nunca.
 INT_ANYWHERE = re.compile(r"(\.count\b|Count\b|\bminutes\b|\bpercent\b|\.captures\b|\badded\b)")
@@ -1782,7 +1783,9 @@ def used_literals() -> dict[str, str]:
                 bare = re.sub(r"\\\((?:[^()]|\([^()]*(?:\([^()]*\))*[^()]*\))*\)", "X", text)
                 # También «1 día», «1 estrella» (un número y una palabra: 30 nov 2026, «1 día» salía en español en inglés).
                 sentence = (re.search(r"(^|\s)[a-záéíóúñ]{2,} [a-záéíóúñ0-9★]", bare) is not None
-                            or re.match(r"^\d+ [a-záéíóúñ]{3,}", bare) is not None) and "Text(" in line
+                            or re.match(r"^\d+ [a-záéíóúñ]{3,}", bare) is not None
+                            # Un Text pegado detrás de otro («\(parts)En pausa»): 30 nov 2026, la actividad en vivo salía en español.
+                            or re.match(r"^X[A-ZÁÉÍÓÚÑa-záéíóúñ]{2,}", bare) is not None) and "Text(" in line
                 if len(text) < 3 or (not re.match(r"^[A-ZÁÉÍÓÚÑ¿¡]", text) and not sentence) or text in IGNORE:
                     continue
                 if re.fullmatch(r"[A-Z0-9_ ]+", text) and len(text) < 6:

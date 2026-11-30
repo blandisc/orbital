@@ -55,10 +55,17 @@ public final class DebridReminderBook: @unchecked Sendable {
 
     /// Los que faltan por programar y los ya programados que dejaron de tocar (renovaste, dejó de ser Premium): esos se
     /// quitan de iOS, o «Tu Real-Debrid vence hoy» sonaba después de pagar (30 nov 2026).
-    public func plan(_ status: DebridStatus, now: Date, calendar: Calendar = .current) -> (add: [DebridReminder], remove: [String]) {
+    /// `language`: el idioma de la app; si cambió desde que se programaron, se vuelven a programar todos con el mismo id (iOS
+    /// reemplaza el pendiente) para que no llegue «Tu Real-Debrid vence en 3 días» en español con la app en inglés (30 nov 2026).
+    public func plan(_ status: DebridStatus, now: Date, calendar: Calendar = .current, language: String? = nil) -> (add: [DebridReminder], remove: [String]) {
         lock.withLock {
             let upcoming = DebridReminders.upcoming(status, now: now, calendar: calendar)
-            let done = scheduled
+            var done = scheduled
+            if let language {
+                let before = vault.data(AddonKeys.remindersLanguage).flatMap { String(data: $0, encoding: .utf8) }
+                if before != language { done = done.subtracting(upcoming.map(\.id)) }
+                vault.setData(AddonKeys.remindersLanguage, Data(language.utf8))
+            }
             let fresh = upcoming.filter { !done.contains($0.id) }
             let ids = Set(upcoming.map(\.id))
             // Se guardan solo los de la fecha de ahora: los de un vencimiento anterior ya no sirven.

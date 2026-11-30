@@ -18,6 +18,7 @@ import logging
 import math
 import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -331,8 +332,15 @@ def _without_article(name: str) -> str:
     return name
 
 
+def _plain(text: str) -> str:
+    """Para comparar nombres: sin acentos, mayúsculas ni signos, y sin el artículo («Amélie» = «amelie», «WALL·E» = «wall-e»;
+    30 nov 2026, igual que `CinemetaParsing.plain` del iPhone)."""
+    folded = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c)).lower()
+    return _without_article(" ".join("".join(c if c.isalnum() else " " for c in folded).split()))
+
+
 def _exact(query: str, name: object) -> bool:
-    return isinstance(name, str) and _without_article(name.strip().lower()) == _without_article(query.strip().lower())
+    return isinstance(name, str) and _plain(name) == _plain(query)
 
 
 def exact_ties(query: str, movies: list[dict], series: list[dict]) -> list[tuple[str, str]]:
@@ -411,8 +419,8 @@ def fame_candidates(movies: list[dict], series: list[dict]) -> list[tuple[str, s
 
 def relevance(query: str, name: object) -> float:
     """Qué tanto se parece el nombre a lo escrito: igual (sin «The») 3, empieza igual 2, trae todas las palabras 1.5, otra 1."""
-    q = _without_article(query.strip().lower())
-    n = _without_article(name.strip().lower()) if isinstance(name, str) else ""
+    q = _plain(query)
+    n = _plain(name) if isinstance(name, str) else ""
     if n == q:
         return 3.0
     if n.startswith(q):

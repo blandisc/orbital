@@ -60,7 +60,7 @@ public final class VoiceAssistant {
             guard tvNow.now != nil else { return Outcome(ok: false, speech: "No hay nada en la TV para seguir aquí.") }
             return Outcome(ok: true, speech: "Sigue aquí.", continueHere: true)
         case .download(let title):
-            return await download(title)
+            return await download(title.map { VoiceRouter.spoken($0, in: VoiceRouter.clean(said)) })   // «No encontré Amélie», no «amelie»
         case .console(let text):
             let reply = await tvNow.say(text)
             return Outcome(ok: reply.ok, speech: reply.speech, heard: reply.heard, choices: reply.choices, picked: reply.picked,
@@ -110,13 +110,16 @@ public final class VoiceAssistant {
     /// su ficha).
     private func download(_ title: String?) async -> Outcome {
         if let title {
-            guard let found = try? await services.cinemeta.searchAll(title), !found.isEmpty else {
-                return Outcome(ok: false, speech: "No encontré \(title).")
+            // Sin red no es «No encontré» (la culpa no es del nombre); sin un título que se llame así no se baja otro cualquiera,
+            // y entre una película y una serie que se llaman igual se baja la película (30 nov 2026).
+            let found: [SearchResult]
+            do { found = try await services.cinemeta.searchAll(title) } catch {
+                return Outcome(ok: false, speech: OrbitalRemote.Failure.unreachable.description, heard: title)
             }
-            let target = VoiceRouter.fold(title)
-            let pick = found.first { VoiceRouter.fold($0.title) == target } ?? found[0]
-            guard pick.kind == "movie" else {
-                return Outcome(ok: false, speech: "\(pick.title) es una serie: elige los episodios en su ficha para descargarlos.")
+            let named = found.filter { Self.sameTitle($0.title, title) }
+            guard let pick = named.first(where: { $0.kind == "movie" }) else {
+                if let series = named.first { return Outcome(ok: false, speech: "\(series.title) es una serie: elige los episodios en su ficha para descargarlos.") }
+                return Outcome(ok: false, speech: "No encontré \(title).")
             }
             let outcome = await services.queueDownload(kind: "movie", metaID: pick.metaID, videoID: pick.metaID, title: pick.title,
                                                        originalTitle: pick.title, subtitle: "", poster: pick.poster)
@@ -131,6 +134,9 @@ public final class VoiceAssistant {
                                                    originalTitle: now.title, subtitle: episode, poster: now.poster)
         return Self.outcome(outcome, name: episode.isEmpty ? now.title : "\(now.title) \(episode)")
     }
+
+    /// «matrix» y «The Matrix», «amelie» y «Amélie», «dune parte dos» no es «Dune: Part Two».
+    static func sameTitle(_ name: String, _ said: String) -> Bool { CinemetaParsing.plain(name) == CinemetaParsing.plain(said) }
 
     static func outcome(_ outcome: TitleModel.DownloadOutcome, name: String) -> Outcome {
         switch outcome {

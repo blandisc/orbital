@@ -112,7 +112,7 @@ struct ParaTiView: View {
         .toolbar {
             // En el mosaico, regresar a las listas a la izquierda (antes solo el botón de la derecha, que no se entendía);
             // en las listas, el logo.
-            if m.mode == .mosaic, ThisDevice.platform == "iphone" {
+            if m.mode == .mosaic, !TopRow.tabsInLogoRow {
                 ToolbarItem(placement: .topBarLeading) { mosaicBack(m) }
             }
             // «Decide por mí» ya no está en la barra: tiene una sola puerta, en Listas y en Inicio (DE2, 13 nov 2026).
@@ -129,7 +129,7 @@ struct ParaTiView: View {
             // En Listas, `ListsView` pone el índice de secciones y luego el perfil: así el perfil es siempre el último botón.
             // F1: en el iPad y la Mac el perfil no va en el mosaico (está en Explorar, Inicio y Buscar): con él no cabía la flecha
             // de regresar y la barra la escondía en «⋯».
-            if m.mode == .mosaic, ThisDevice.platform == "iphone" { ToolbarItem(placement: .topBarTrailing) { ProfileButton() } }
+            if m.mode == .mosaic, !TopRow.tabsInLogoRow { ToolbarItem(placement: .topBarTrailing) { ProfileButton() } }
             else if m.mode == .mosaic { ToolbarItem(placement: .topBarTrailing) { mosaicBack(m) } }
         }
         .titleDestinations()
@@ -157,7 +157,8 @@ struct ParaTiView: View {
         // MP3 (25 nov 2026, «el mosaico se sigue tardando mucho»): sus pósters se piden en cuanto llega la lista, todos a la vez,
         // no columna por columna mientras se arma el muro (`coverColumnStep`). Misma imagen y mismo tamaño que pinta el mosaico.
         .task(id: m.mosaic.count) { ImagePipeline.shared.prefetchPosters(m.mosaic.map(\.poster), maxPoints: DS.Image.mosaic) }
-        .task(id: m.visibleShelves.map { "\($0.id):\(m.items(for: $0).count)" }) {
+        // La clave lleva el idioma y los títulos (no solo cuántos): uno que entra y otro que sale, o la app en inglés, se publican.
+        .task(id: [env.services.appSettings.uiLanguage] + m.visibleShelves.map { "\($0.id):" + m.items(for: $0).map(\.imdb).joined(separator: ",") }) {
             let lists = WidgetListsPublisher.lists(from: m)
             if lists.contains(where: { !$0.posters.isEmpty }) { WidgetListsPublisher.publish(lists) }
         }
@@ -170,7 +171,7 @@ struct ParaTiView: View {
     /// la barra de pestañas va en ese renglón y mandaba lo de la izquierda a «⋯» (no había salida visible, solo deslizar de
     /// lado): ahí es «Cerrar» (✕) al final de la derecha, en el lugar del perfil.
     private func mosaicBack(_ m: ParaTiModel) -> some View {
-        Button { m.mode = .lists } label: { Image(systemName: ThisDevice.platform == "iphone" ? "chevron.backward" : DS.Symbol.close) }   // ds-exception: va en la barra de arriba, donde el sistema le da los 44 pt
+        Button { m.mode = .lists } label: { Image(systemName: !TopRow.tabsInLogoRow ? "chevron.backward" : DS.Symbol.close) }   // ds-exception: va en la barra de arriba, donde el sistema le da los 44 pt
             .accessibilityLabel(Text("Regresar a Explorar"))
             .accessibilityIdentifier("paraTi-back")
     }

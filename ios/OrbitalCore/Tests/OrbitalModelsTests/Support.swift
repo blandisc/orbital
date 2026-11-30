@@ -61,11 +61,23 @@ final class FakeEngine: PlayerEngine, @unchecked Sendable {
     var subs: [URL] { lock.withLock { _subs } }
     var snapshots: AsyncStream<EngineSnapshot> { AsyncStream { _ in } }
     func load(url: URL, startAt: Double) async throws {
-        lock.withLock { _loads.append((url, startAt)) }
+        let stopsAtStart = lock.withLock { _loads.append((url, startAt)); return stops }
         if failing.contains(url.absoluteString) { throw NetworkError("no abre") }
         if lock.withLock({ cancelOnce.remove(url.absoluteString) }) != nil { throw CancellationError() }
-        // Como el motor del iPhone el 29 oct: se queda abriendo el archivo y no vuelve hasta que lo detienen.
-        if hangLoads { try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in lock.withLock { hung.append(c) } } }
+        // Como el motor del iPhone el 29 oct: se queda abriendo el archivo y no vuelve hasta que lo detienen. Si `stop()`
+        // llegó entre que empezó y que se quedó esperando, termina ya (antes se quedaba colgada para siempre y la CI de la
+        // Mac se paraba a los 30 min en InstantSwitchingTests, 30 nov 2026).
+        if hangLoads { try await hang(since: stopsAtStart) }
+    }
+    private var stops = 0
+    private func hang(since stopsAtStart: Int) async throws {
+        try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+            let late = lock.withLock { () -> Bool in
+                if stops != stopsAtStart { return true }
+                hung.append(c); return false
+            }
+            if late { c.resume(throwing: CancellationError()) }
+        }
     }
     var hangLoads = false
     private var hung: [CheckedContinuation<Void, Error>] = []
@@ -77,14 +89,14 @@ final class FakeEngine: PlayerEngine, @unchecked Sendable {
     var restores = true
     var hangRestore = false
     func restoreAfterBackground(resume: Bool) async -> Bool {
-        note("restore \(resume)")
-        if hangRestore { _ = try? await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in lock.withLock { hung.append(c) } } }
+        let stopsAtStart = lock.withLock { _calls.append("restore \(resume)"); return stops }
+        if hangRestore { try? await hang(since: stopsAtStart) }
         return restores
     }
     func seek(to seconds: Double) async { note("seek \(Int(seconds))") }
     func stop() async {
         note("stop")
-        let pending = lock.withLock { let all = hung; hung = []; return all }
+        let pending = lock.withLock { stops += 1; let all = hung; hung = []; return all }
         for c in pending { c.resume(throwing: CancellationError()) }
     }
     func selectAudio(_ id: Int?) async { note("audio \(id.map(String.init) ?? "none")") }

@@ -282,7 +282,9 @@ public final class SearchModel: ObservableModel {
     public func remember(_ text: String) {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return }
-        recent = Array(([query] + recent.filter { $0.lowercased() != query.lowercased() }).prefix(8))
+        // «Amélie» y «amelie» son la misma búsqueda (30 nov 2026: salían las dos cápsulas juntas).
+        func same(_ a: String) -> Bool { a.compare(query, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
+        recent = Array(([query] + recent.filter { !same($0) }).prefix(8))
         services.kv.set("recent-searches", data: try? JSONEncoder().encode(recent))
     }
 

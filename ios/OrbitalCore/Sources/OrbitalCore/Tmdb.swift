@@ -383,13 +383,13 @@ public actor TmdbDetailsMemo {
         if let entries { return entries }
         let read = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([String: Entry].self, from: $0) } ?? [:]
         let now = Date()
-        let alive = read.filter { now.timeIntervalSince($0.value.at) < ttl }
+        let alive = read.filter { (0..<ttl).contains(now.timeIntervalSince($0.value.at)) }
         entries = alive
         return alive
     }
 
     public func get(_ key: String) -> TmdbDetails? {
-        guard let e = load()[key], Date().timeIntervalSince(e.at) < ttl else { return nil }
+        guard let e = load()[key], (0..<ttl).contains(Date().timeIntervalSince(e.at)) else { return nil }
         return e.value
     }
 
