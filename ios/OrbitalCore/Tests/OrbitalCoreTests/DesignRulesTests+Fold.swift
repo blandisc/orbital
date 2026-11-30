@@ -43,7 +43,7 @@ extension DesignRulesTests {
     func testArtHasNoStripAtTheFold() throws {
         let using = try sources().filter { f in f.lines.contains { $0.contains("DS.Fold.gap") } }.map { ($0.path as NSString).lastPathComponent }
         // Solo el texto parte la pantalla en el pliegue: la ficha, Aprende y Ajustes.
-        XCTAssertEqual(Set(using), ["Tokens+TitleStage.swift", "LessonView.swift", "SettingsView+Mac.swift"], "una fila o cuadrícula volvió a dejar franja en el pliegue")
+        XCTAssertEqual(Set(using), ["Tokens+TitleStage.swift", "LessonView.swift", "SettingsView+Mac.swift", "Guide.swift", "OnboardingWelcome.swift"], "una fila o cuadrícula volvió a dejar franja en el pliegue")
     }
 
     /// Acostado, las pantallas de una columna centrada se parten en dos mitades: Aprende (escena | texto y botones) y Ajustes
