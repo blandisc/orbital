@@ -131,11 +131,17 @@ extension DesignRulesTests {
             let text = file.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
             XCTAssertFalse(text.contains("NavigationLink {"), "\(name): en Ajustes, `PaneLink` (en la Mac abre a la derecha), no `NavigationLink`")
         }
+        // El código de Real-Debrid va en una fila: una fila «desaparece» al desplazarte, así que lo cancela la página al salir.
+        let code = try XCTUnwrap(files.first { $0.name == "OnboardingDebrid.swift" }).lines.joined(separator: "\n")
+        let row = code.components(separatedBy: "struct DebridCodeConnect").last ?? ""
+        XCTAssertFalse(row.contains(".onDisappear {"), "la fila del código no se cancela al desplazarte")
+        let account = try XCTUnwrap(files.first { $0.name == "DebridAccountView.swift" }).lines.joined(separator: "\n")
+        XCTAssertEqual(account.components(separatedBy: "model.cancelCode()").count - 1, 2, "las dos páginas que lo muestran lo cancelan al salir")
         for file in files where file.name != "Guide.swift" {
             let text = file.lines.joined(separator: "\n")
             XCTAssertFalse(text.contains("Escribe este código en \\("), "\(file.name): el código para conectar una cuenta va en `DeviceCodeCard`")
             // Cancelar (o cerrar la hoja) deja de esperar el código: en la hoja de Trakt solo se cerraba (30 nov 2026).
-            if text.contains("DeviceCodeCard(") {
+            if text.contains("DeviceCodeCard("), file.name != "OnboardingDebrid.swift" {   // `DebridCodeConnect`: lo cancela su página
                 XCTAssertTrue(text.contains("cancelLinking()") || text.contains("cancelCode()"), "\(file.name): el código se deja de esperar al cancelar")
             }
         }

@@ -189,7 +189,8 @@ struct DebridCodeConnect: View {
                 Button("Pedir otro código", systemImage: "arrow.clockwise") { model.connectWithCode() }.dsGlassButton()
             }
         }
-        .onDisappear { if case .waiting = model.codeFlow { model.cancelCode() } }
+        // Sin `.onDisappear` aquí: va en una fila de una lista, y una fila «desaparece» con solo desplazarte (cancelaba el código
+        // mientras bajabas a leer). Lo cancela la página al salir (`DebridAccountView`, 30 nov 2026).
     }
 }
 

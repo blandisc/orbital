@@ -74,7 +74,7 @@ struct DebridAccountView: View {
         .onAppear { model.forgetRedeem() }
         .task { guard !checked else { return }; checked = true; await model.recheck() }
         .onChange(of: model.service) { _, _ in Task { await model.recheck() } }   // cambiaste de nube: se le pregunta a la nueva
-        .onDisappear { if model.hasToken { model.target = nil } }
+        .onDisappear { if model.hasToken { model.target = nil }; if case .waiting = model.codeFlow { model.cancelCode() } }
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await model.checkShared() } } }   // TEC-6
         #if DEBUG
         .task { if Demo.isOn, Demo.cx == "remove-choice" { try? await Task.sleep(for: .seconds(1)); confirmRemove = true } }
