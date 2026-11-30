@@ -23,7 +23,9 @@ enum HomeBoard {
     /// Lo que cabe en una mitad del Duo, de la orilla al aire del pliegue: el texto de la portada y cada par de «Seguir viendo».
     static var duoHalfContent: CGFloat { DS.Fold.half }
     /// Una tarjeta de «Seguir viendo» en el Duo: dos por mitad.
-    static var duoCardWidth: CGFloat { ((duoHalfContent - DS.Space.s2) / 2).rounded(.down) }
+    static var duoCardWidth: CGFloat { ((duoPairWidth - DS.Space.s2) / 2).rounded(.down) }
+    /// Un par de «Seguir viendo» (FD1-B): media fila, hasta la costura del pliegue.
+    static var duoPairWidth: CGFloat { DS.Fold.cardHalf }
     /// La portada del Duo: una parte del alto (deja ver «Seguir viendo» al abrir).
     static var duoHeroAspect: CGFloat { WindowMetrics.column.width / max(1, (WindowMetrics.column.height * DS.HomeBoard.duoHeroShare).rounded()) }
     static var gap: CGFloat { DS.HomeBoard.gap }

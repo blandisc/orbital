@@ -429,7 +429,7 @@ struct DSPosterGrid<Data: RandomAccessCollection, Cell: View>: View where Data.E
     private var cellWidth: CGFloat {
         if let fold {
             let perHalf = CGFloat(fold.count / 2)
-            return max(0, ((DS.Fold.half - DS.Space.s2 * (perHalf - 1)) / perHalf).rounded(.down))
+            return max(0, ((DS.Fold.cardHalf - DS.Space.s2 * (perHalf - 1)) / perHalf).rounded(.down))
         }
         let inner = width - DS.Space.gutter * 2 - DS.Space.s2 * CGFloat(columns - 1)
         return max(0, (inner / CGFloat(columns)).rounded(.down))

@@ -291,8 +291,8 @@ extension DS {
         static let play: CGFloat = 28
         /// La tarjeta de un episodio en la fila del iPad y la Mac (como la TV). En el iPhone Duo abierto, una por mitad, con el
         /// pliegue entre una y otra (`gap`): ninguna lo cruza (30 nov 2026).
-        static var cardWidth: CGFloat { DS.Fold.splits ? DS.Fold.half : 280 }
-        static var gap: CGFloat { DS.Fold.splits ? DS.Fold.gap : DS.Space.s4 }
+        static var cardWidth: CGFloat { DS.Fold.splits ? DS.Fold.cardHalf : 280 }
+        static var gap: CGFloat { DS.Fold.splits ? DS.Fold.seam : DS.Space.s4 }
     }
 
     enum Rich {

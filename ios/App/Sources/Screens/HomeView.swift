@@ -442,7 +442,7 @@ struct HomeView: View {
             .accessibilityIdentifier("home-all-continue")
             ScrollView(.horizontal, showsIndicators: false) {
                 // IA1-A: en el Duo abierto van en pares, uno por mitad, con el pliegue entre par y par (ninguna tarjeta lo cruza).
-                LazyHStack(alignment: .top, spacing: HomeBoard.duo ? DS.TitleAction.duoFoldGap : DS.Space.s2) {
+                LazyHStack(alignment: .top, spacing: HomeBoard.duo ? DS.Fold.seam : DS.Space.s2) {
                     ForEach(HomeBoard.duo ? stride(from: 0, to: items.count, by: 2).map { Array(items[$0..<min($0 + 2, items.count)]) } : items.map { [$0] }, id: \.[0].id) { group in
                       HStack(alignment: .top, spacing: DS.Space.s2) {
                       ForEach(group) { item in
@@ -464,7 +464,7 @@ struct HomeView: View {
                                                                           removal: .scale(scale: DS.Motion.leaveScale).combined(with: .opacity)))
                       }
                       }
-                      .frame(width: HomeBoard.duo ? HomeBoard.duoHalfContent : nil, alignment: .leading)   // un par guarda su mitad
+                      .frame(width: HomeBoard.duo ? HomeBoard.duoPairWidth : nil, alignment: .leading)   // un par guarda su mitad
                     }
                     if WindowMetrics.roomy, !HomeBoard.duo { DecideHomeRow(compact: true) { openTitle = $0 }.frame(width: DS.HomeBoard.decideWidth) }   // C6 (en el Duo va en su renglón, debajo)
                 }

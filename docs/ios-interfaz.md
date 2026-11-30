@@ -136,7 +136,8 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   (29 nov 2026: «Versión» subía 40 pt de más; «Guardar en…» con muchas listas se cortaba). En una pantalla así de bajita
   el dibujo de cada página de la guía se achica (`guideArt`): el título y lo que se lee no quedan bajo los botones.
   Lo cuidan `DuoHomeBarUITests` y `DesignRulesTests+DuoHome`.
-- En el Duo abierto, nada que se toca o se lee cruza el pliegue (≈ 40 pt en medio; `WindowMetrics.foldWidth`, `duoHalf`).
+- En el Duo abierto, ningún texto ni botón cruza el pliegue (≈ 40 pt en medio; `WindowMetrics.foldWidth`, `duoHalf`); el arte
+  sí, sin franja vacía (FD1-B, Fernando, 30 nov 2026: las filas y cuadrículas corren como en el iPad, `DS.Fold.seam`).
   Acostado, la ficha se parte en dos columnas: lo que se hace termina antes del pliegue y la sinopsis empieza después
   (DU2-B); el control de la TV ocupa la mitad derecha y lo de la izquierda se sigue usando (DU4-A, `duoHalfPanel`; el
   inspector del sistema ahí oscurece la otra mitad). A medio abrir, el video sube a la mitad de arriba (DU5-A,
@@ -145,7 +146,7 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   (`duoStand`, `duoFoldTop`). Acostado, Inicio es la portada de siempre a todo lo ancho, con su texto y «Ver» en la mitad
   izquierda y los puntos al centro, y «Seguir viendo» en pares, uno por mitad (IA1-A, `HomeBoard.duo`; ya no es tablero).
   Toda cuadrícula a lo ancho (Buscar, Biblioteca, tus listas, los canales, los resultados) va en columnas pares, la mitad en
-  cada pantalla y el pliegue entre las dos de en medio (`DS.Fold`); dos tarjetas lado a lado, una por pantalla. Las filas que
+  cada pantalla y el pliegue en el espacio normal entre las dos de en medio (`DS.Fold`, sin hueco de más); dos tarjetas lado a lado, una por pantalla. Las filas que
   se deslizan también: en reposo, el pliegue cae entre dos tarjetas (dos por mitad, `DS.Fold.cardWidth` y `DS.Fold.pause`), y
   una tarjeta a lo ancho deja lo suyo en una mitad y lo que acompaña en la otra («Decide por mí»: el abanico y el nombre a la
   izquierda, la tira después del pliegue; nunca una mitad vacía). De pie, la mitad de arriba nunca queda vacía: el control de

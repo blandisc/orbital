@@ -51,7 +51,7 @@ struct DecideDoor: View {
         HStack(spacing: 0) {
             HStack(spacing: DS.Space.s4) { fan; name }
                 .frame(width: DS.Fold.half - DS.Space.s4, alignment: .leading)
-            Color.clear.frame(width: DS.Fold.gap)
+            Color.clear.frame(width: DS.Fold.seam)   // FD1-B: el texto esquiva el pliegue; la tira (arte) lo cruza
             HStack(spacing: DS.Space.s4) { DecideStrip(posters: more, from: .leading); chevron }   // la tira arranca en la columna de la derecha
         }
         .doorCard()

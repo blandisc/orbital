@@ -296,7 +296,7 @@ struct BrowseView: View {
         let fold = DS.Fold.columns(minimum: DS.Poster.railWidth, spacing: gap, alignment: nil)
         let columns = fold?.count ?? max(1, Int((room + gap) / (DS.Poster.railWidth + gap)))
         // Los que caben y crecen lo justo para llegar a la orilla (con el ancho fijo quedaba un hueco a la derecha).
-        let width = fold == nil ? (room - CGFloat(columns - 1) * gap) / CGFloat(columns) : (DS.Fold.half - CGFloat(columns / 2 - 1) * gap) / CGFloat(columns / 2)
+        let width = fold == nil ? (room - CGFloat(columns - 1) * gap) / CGFloat(columns) : (DS.Fold.cardHalf - CGFloat(columns / 2 - 1) * gap) / CGFloat(columns / 2)
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
             DSSectionHead(title: Text("Lo más popular hoy"), eyebrow: Text("Para empezar")).padding(.horizontal, DS.Space.gutter)
             LazyVGrid(columns: fold ?? Array(repeating: GridItem(.fixed(width), spacing: gap), count: columns), alignment: .leading, spacing: DS.Space.s4) {

@@ -99,21 +99,27 @@ extension DS {
         /// El aire a cada lado del pliegue (el mismo que `DS.TitleAction.duoFoldAir`).
         static let air = DS.Space.s4
         static var gap: CGFloat { air * 2 + WindowMetrics.foldWidth }
-        /// Lo que cabe en una mitad, de la orilla al aire del pliegue.
+        /// Lo que cabe en una mitad, de la orilla al aire del pliegue: el texto y los botones (portada, ficha), que nunca lo cruzan.
         static var half: CGFloat { WindowMetrics.duoHalf - DS.Space.gutter - air }
+        /// FD1-B (Fernando, 30 nov 2026: «vamos con la B»): sin franja para el arte. Filas y cuadrículas corren de orilla a orilla
+        /// como en el iPad, y en reposo el pliegue cae en el espacio normal entre dos tarjetas (`seam`). Solo el texto y los
+        /// botones esquivan el pliegue (`gap`, `half`, `DS.TitleAction.duoFoldGap`).
+        static let seam = DS.Space.s2
+        /// Lo que mide una mitad de tarjetas: de la orilla a la costura del pliegue.
+        static var cardHalf: CGFloat { (WindowMetrics.column.width - 2 * DS.Space.gutter - seam) / 2 }
         /// Una fila que se desliza en el Duo (nil fuera de él): el ancho de cada tarjeta para que quepan `perHalf` en una mitad.
         /// Con `pause(after:)`, en reposo el pliegue cae entre dos tarjetas, como «Seguir viendo» (Fernando, 30 nov 2026).
         static func cardWidth(perHalf: Int, spacing: CGFloat = DS.Space.s2) -> CGFloat? {
             guard splits else { return nil }
-            return (half - CGFloat(perHalf - 1) * spacing) / CGFloat(perHalf)   // sin redondear: si no, la orilla derecha queda corta
+            return (cardHalf - CGFloat(perHalf - 1) * spacing) / CGFloat(perHalf)   // sin redondear: si no, la orilla derecha queda corta
         }
         /// El aire de más después de la última tarjeta de cada mitad (de `spacing` a `gap`); 0 fuera del Duo.
         static func pause(after index: Int, perHalf: Int, spacing: CGFloat = DS.Space.s2) -> CGFloat {
-            splits && (index + 1) % perHalf == 0 ? gap - spacing : 0
+            splits && (index + 1) % perHalf == 0 ? max(0, seam - spacing) : 0
         }
         /// Las columnas de una cuadrícula en el Duo (nil fuera de él): tantas por mitad como quepan de al menos `minimum`.
         static func columns(minimum: CGFloat, spacing: CGFloat, alignment: Alignment? = .top) -> [GridItem]? {
-            columns(perHalf: max(1, Int((half + spacing) / (minimum + spacing))), spacing: spacing, alignment: alignment)
+            columns(perHalf: max(1, Int((cardHalf + spacing) / (minimum + spacing))), spacing: spacing, alignment: alignment)
         }
         /// `count` columnas iguales; en el Duo, la mitad (al menos una) en cada pantalla.
         static func grid(_ count: Int, spacing: CGFloat, alignment: Alignment? = .top) -> [GridItem] {
@@ -122,7 +128,7 @@ extension DS {
         /// Lo mismo con un número fijo por mitad (los seis mosaicos de la búsqueda avanzada: tres y tres).
         static func columns(perHalf: Int, spacing: CGFloat, alignment: Alignment? = .top) -> [GridItem]? {
             guard splits else { return nil }
-            return (0..<perHalf * 2).map { GridItem(.flexible(), spacing: $0 == perHalf - 1 ? gap : spacing, alignment: alignment) }
+            return (0..<perHalf * 2).map { GridItem(.flexible(), spacing: $0 == perHalf - 1 ? seam : spacing, alignment: alignment) }
         }
     }
 }

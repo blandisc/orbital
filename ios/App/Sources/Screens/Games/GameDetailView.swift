@@ -30,7 +30,7 @@ struct GameDetailView: View {
                             if game.art.logo == nil { Text(game.title).recipe(.title) }
                             game.subtitle.recipe(.secondary, color: DS.textMuted)
                         }
-                        actions(game)
+                        actions(game).frame(maxWidth: DS.Fold.splits ? DS.Fold.half : nil, alignment: .leading)   // los botones no cruzan el pliegue
                         if let phone = game.phoneGame, !game.downloadable {
                             // Lo que dejó su app de consola (UX1-B), la misma línea del telón.
                             GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
@@ -141,7 +141,8 @@ struct GameDetailView: View {
     /// El fondo ancho de la TV con su logo encima, como la ficha de una película (UX1-B); sin fondo, la portada.
     private func hero(_ game: GameItem) -> some View {
         GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false)
-            .frame(height: min(WindowMetrics.column.width * DS.Games.heroShare, DS.Games.heroMax))
+            .frame(height: HomeBoard.duo ? WindowMetrics.column.width / HomeBoard.duoHeroAspect   // el Duo abierto: la portada baja de Juegos; si no, «Jugar» quedaba bajo la barra
+                                     : min(WindowMetrics.column.width * DS.Games.heroShare, DS.Games.heroMax))
             .clipped()
             .overlay { LinearGradient(colors: [.clear, DS.bg], startPoint: .center, endPoint: .bottom) }
             .overlay(alignment: .bottomLeading) {
