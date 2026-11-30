@@ -31,7 +31,8 @@ extension AppEnvironment {
         let language = services.appSettings.uiLanguage
         notices.show(Notice(text: Strings.message("Mandando a tu Orbital…", language: language), tone: .info, detail: title, symbol: "tv.and.mediabox"))
         do {
-            let choice = source.map { ResumeChoice(videoID: videoID ?? metaID, source: $0.key) }
+            // Con el idioma del renglón donde la elegiste: la TV pone esa pista (`_same_track` compara por idioma).
+            let choice = source.map { ResumeChoice(videoID: videoID ?? metaID, source: $0.key, audio: $0.pickedLanguage.map { .init(language: $0) }) }
             try await services.orbital.play(kind: kind, metaID: metaID, videoID: videoID, title: title, choice: choice)
             notify("Ya está en tu Orbital", detail: title, tone: .success, actionTitle: "Control", actionSymbol: "appletvremote.gen4.fill") { [weak self] in
                 self?.ui.openRemote = true
