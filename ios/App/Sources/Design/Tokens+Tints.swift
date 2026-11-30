@@ -42,9 +42,16 @@ extension DS {
         static let keyPress: CGFloat = 0.94, arrowFlash: CGFloat = 1.3
         /// Desde qué ancho de ventana el control va en un panel fijo a la derecha (iPad horizontal, Mac) en vez de una
         /// tarjeta: el iPad de pie (de 820 a 1024 pt) se queda con la tarjeta, que no aprieta el contenido.
+        /// El iPhone Duo abierto y acostado (951 pt) también lleva panel, aunque mida menos (DU4-A, 26 nov 2026: `duoBook`
+        /// en `RootView.remoteAsPanel`): ocupa la mitad derecha, del pliegue a la orilla (`panelWidth`).
         static let panelWindowWidth: CGFloat = 1000
         /// El ancho del panel: el de un iPhone, para el que está hecho el control.
         static let panelMin: CGFloat = 360, panelIdeal: CGFloat = 390, panelMax: CGFloat = 440
+        /// El ancho del panel: en el Duo abierto, justo la mitad de la derecha (así nada del contenido queda en el pliegue);
+        /// en el iPad y la Mac, el de un iPhone.
+        static var panelWidth: (min: CGFloat, ideal: CGFloat, max: CGFloat) {
+            WindowMetrics.duoBook ? (WindowMetrics.duoHalf, WindowMetrics.duoHalf, WindowMetrics.duoHalf) : (panelMin, panelIdeal, panelMax)
+        }
         /// De qué tamaño parte lo que se despliega en el control (los sustos): crece desde arriba a su tamaño.
         static let revealScale: CGFloat = 0.96
         /// Cuánto espera la hoja del control a que su contenido deje de cambiar antes de tomar su nuevo alto (en una sola

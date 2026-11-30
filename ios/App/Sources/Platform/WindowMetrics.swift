@@ -46,6 +46,23 @@ final class WindowMetrics {
     nonisolated static func isLarge(_ size: CGSize) -> Bool { min(size.width, size.height) >= largeSide }
     nonisolated static var large: Bool { isLarge(size) }
 
+    /// La pantalla de adentro del Duo (951 × 669 acostado, 669 × 951 de pie): el único iPhone grande (`isLarge`). Su pliegue
+    /// (≈ `foldWidth` pt) cruza la pantalla por en medio: vertical acostado, horizontal de pie. iOS 27.2 no dice dónde está;
+    /// el aparato lo pone siempre al centro.
+    nonisolated static var duoInner: Bool {
+        #if os(iOS) && !WIDGET_EXTENSION
+        return !ProcessInfo.onMac && isLarge(size) && MainActor.assumeIsolated { UIDevice.current.userInterfaceIdiom == .phone }
+        #else
+        return false
+        #endif
+    }
+    /// El Duo abierto y acostado, como un libro: el pliegue es vertical y parte la pantalla en dos mitades.
+    nonisolated static var duoBook: Bool { duoInner && size.width > size.height }
+    /// El ancho del pliegue de adentro (medido en el simulador: x ≈ 455–495 de 951).
+    nonisolated static let foldWidth: CGFloat = 40
+    /// Una mitad del Duo abierto, sin el pliegue: lo que cabe de un lado.
+    nonisolated static var duoHalf: CGFloat { ((size.width - foldWidth) / 2).rounded(.down) }
+
     /// iPhone de pie más ancho que lo común (la pantalla de afuera del Duo, 466 × 678, proporción 0,69; los demás iPhone
     /// andan en 0,46): ahí falta alto, así que Inicio junta su encabezado con la hora en un solo renglón (LD2-B, 27 nov
     /// 2026). En el 17 Pro y el resto de iPhone no cambia nada.
@@ -79,6 +96,12 @@ final class WindowMetrics {
     nonisolated static let sideBarInset: CGFloat = 70
 
     func updateSideBars(_ now: Bool) { if now != sideBars { sideBars = now } }
+
+    /// El Duo a medio abrir (la bisagra, `tracksDuoHalfOpen` en la raíz): el reproductor pone el video en la mitad que queda de
+    /// pie (DU5-A, «cine de mesa»). En los demás aparatos siempre es falso.
+    private(set) var halfOpen = false
+    nonisolated static var halfOpen: Bool { MainActor.assumeIsolated { shared.halfOpen } }
+    func updateHalfOpen(_ now: Bool) { if now != halfOpen { halfOpen = now } }
 
     func update(_ new: CGSize) {
         guard new.width > 0, new.height > 0, new != size else { return }

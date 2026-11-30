@@ -145,6 +145,8 @@ extension DS {
         /// En vertical: dónde va el centro del video (parte de la altura; se mueve arrastrando; < 0 es arriba, bajo el área segura).
         /// En el iPad de pie (ancho regular) el video abre a media pantalla: arriba dejaba ~600 pt de negro abajo.
         static let regularCenter = 0.5
+        /// DU5-A: a medio abrir, el centro de la mitad de arriba (sin el pliegue): (1 − pliegue/alto) / 4 ≈ 0,24 en 951 pt.
+        static var duoTableCenter: Double { Double((1 - WindowMetrics.foldWidth / max(WindowMetrics.size.height, 1)) / 4) }   // ds-exception: depende del alto de la pantalla
         static let portraitCenter: CGFloat = -1
         /// El botón de reproducir, más grande que ±10 (lo que más se toca).
         /// En la Mac y el iPad crecen (`big`): con el tamaño del iPhone se veían chicos (revisión del reproductor, 16 nov 2026).

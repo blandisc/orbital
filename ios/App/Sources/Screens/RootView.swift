@@ -274,7 +274,7 @@ struct MainTabs: View {
 
     /// Ventana ancha (iPad horizontal, Mac): el control va en un panel fijo a la derecha y se navega a la vez. Angosta (iPad
     /// de pie, dos apps en pantalla): la tarjeta. En el iPhone el ancho nunca es regular: la hoja de siempre.
-    private var remoteAsPanel: Bool { sizeClass == .regular && WindowMetrics.size.width >= DS.Remote.panelWindowWidth }   // ds-exception: decide si hay panel: mide la ventana
+    private var remoteAsPanel: Bool { sizeClass == .regular && (WindowMetrics.size.width >= DS.Remote.panelWindowWidth || WindowMetrics.duoBook) }   // ds-exception: decide si hay panel: mide la ventana
 
     /// La ficha como panel a la derecha: con ancho regular (iPad de pie o acostado, Mac). En el iPhone, a pantalla completa.
     /// Desde FE1 (4 nov 2026) la ficha del iPad se abre a pantalla completa, como en el iPhone. En la Mac con ventana ancha, a
@@ -284,7 +284,7 @@ struct MainTabs: View {
 
     /// ¿Hay algo en el panel de la derecha? (El control en ventana ancha o una ficha.)
     private var sidePanelShown: Binding<Bool> {
-        Binding(get: { showRemote && remoteAsPanel },
+        Binding(get: { showRemote && remoteAsPanel && !WindowMetrics.duoBook },
                 set: { if !$0 { showRemote = false; titleHost.hide() } })
     }
 
@@ -292,7 +292,7 @@ struct MainTabs: View {
     @ViewBuilder private var sidePanel: some View {
         RemoteSheet(tvNow: tvNow, large: .constant(true), onContinueHere: { now in showRemote = false; openNowPlaying(now) },
                     close: { showRemote = false })
-        .inspectorColumnWidth(min: DS.Remote.panelMin, ideal: DS.Remote.panelIdeal, max: DS.Remote.panelMax)
+        .inspectorColumnWidth(min: DS.Remote.panelWidth.min, ideal: DS.Remote.panelWidth.ideal, max: DS.Remote.panelWidth.max)
     }
 
     /// Abrir fichas en el panel (iPad, Mac); en el iPhone no existe y navegan a pantalla completa.
@@ -361,9 +361,9 @@ struct MainTabs: View {
         // el panel abierto, pasa solo a la tarjeta (`remoteAsPanel`).
         // y la ficha (iPad, Mac): tocar una serie o película la abre ahí, con el diseño del iPhone. Un solo panel: abrir uno
         // cierra el otro.
-        // Lo de adentro se arma solo con el panel abierto: el inspector lo armaba al abrir la app (y lo volvía a pintar con
-        // cada sondeo de la TV) aunque nadie lo viera.
+        // Lo de adentro se arma solo con el panel abierto (el inspector lo armaba al abrir la app aunque nadie lo viera).
         .inspector(isPresented: sidePanelShown) { if sidePanelShown.wrappedValue { sidePanel.environment(env) } }   // como las hojas: la app a mano (Screens/AppSheet.swift)
+        .duoHalfPanel(showRemote && remoteAsPanel && WindowMetrics.duoBook) { sidePanel.environment(env) }   // DU4-A
         .modifier(SideTitle(host: titleHost, enabled: titleAsPanel))
         .environment(\.titlePanel, titleOpener)
         // Al bajar, la barra se encoge a un botón con la sección en la que estás; al tocarlo se abre y al arrastrar dice cada

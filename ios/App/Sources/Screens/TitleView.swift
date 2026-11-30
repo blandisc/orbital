@@ -55,7 +55,7 @@ struct TitleView: View {
     /// En la Mac las tres medidas (pantalla, margen de arriba, lo de bajo el arte) llegan juntas: cada una por su lado volvía
     /// a pintar y acomodar la ficha entera, tres veces seguidas al abrirla (~90 ms; 24 nov 2026). Ver `TitleMeasure`.
     @State private var measureBox = TitleMeasure.Box()
-    private var viewport: CGSize { measure.viewport }
+    var viewport: CGSize { measure.viewport }
     private var belowHero: CGFloat { measure.belowHero }
     /// Lo de abajo de la ficha (episodios, reparto, detalles) se arma cuando la ficha ya llegó, no en el mismo cuadro del
     /// toque: así el toque responde al momento (en la Mac armar todo junto congelaba 250–400 ms al abrir; 24 nov 2026).
@@ -267,16 +267,16 @@ struct TitleView: View {
                     if wideBand {
                         // M2: la banda de cine a dos columnas. A la izquierda lo que se hace; a la derecha lo que se lee.
                         // La sinopsis arranca a la altura de «Ver» (`.bandAnchor`), no flota por la base.
-                        HStack(alignment: .bandAnchor, spacing: DS.TitleAction.bandGap) {
+                        HStack(alignment: .bandAnchor, spacing: duoBand ? DS.TitleAction.duoFoldGap : DS.TitleAction.bandGap) {
                             VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
                                 TitleLogo(url: model.logo(shown: name), title: name, size: .hero, grow: stage.grow)
                                     .frame(maxWidth: DS.TitleAction.wideLogoWidth * stage.grow, alignment: .leading)
                                 facts(model, leading: true)
                                 TitleLayoutHost { AnyView(actions(model)) }.alignmentGuide(.bandAnchor) { $0[.top] }
                             }
-                            .frame(width: column, alignment: .leading)
+                            .frame(width: duoBand ? WindowMetrics.duoHalf - side - DS.TitleAction.duoFoldAir : column, alignment: .leading)
                             synopsis(model, lines: DS.TitleAction.bandSynopsisLines)
-                                .frame(minWidth: DS.TitleAction.bandSynopsisMin, maxWidth: DS.TitleAction.bandReading, alignment: .leading)
+                                .frame(minWidth: duoBand ? 0 : DS.TitleAction.bandSynopsisMin, maxWidth: DS.TitleAction.bandReading, alignment: .leading)
                                 .alignmentGuide(.bandAnchor) { $0[.top] }
                         }
                         .padding(.horizontal, side).padding(.bottom, DS.Layout.betweenSections)
@@ -431,12 +431,12 @@ struct TitleView: View {
     /// cortados): si no, la columna de siempre.
     var wideBand: Bool {
         let room = viewport.width * (1 - 2 * DS.TitleAction.stageMarginShare) - DS.TitleAction.wideColumn - DS.TitleAction.bandGap
-        return viewport.width >= DS.TitleAction.bandFrom && room >= DS.TitleAction.bandSynopsisMin
+        return duoBand || viewport.width >= DS.TitleAction.bandFrom && room >= DS.TitleAction.bandSynopsisMin
             && viewport.width >= viewport.height * DS.TitleAction.portraitBelow && !typeSize.isAccessibilitySize
     }
 
-    /// Lo alto del arte: más bajo con la banda, para que la primera fila se asome sin desplazar.
-    var wideHeroShare: CGFloat { wideBand ? DS.TitleAction.bandHeroShare : DS.TitleAction.wideHeroShare }
+    /// Lo alto del arte: más bajo con la banda, para que la primera fila se asome sin desplazar (en el Duo, más: es bajito).
+    var wideHeroShare: CGFloat { duoBand ? DS.TitleAction.duoHeroShare : wideBand ? DS.TitleAction.bandHeroShare : DS.TitleAction.wideHeroShare }
     var contentWidth: CGFloat { min(viewport.width, DS.TitleAction.readableWidth) }
 
     /// En la TV y Compartir: botones de ícono en la barra de arriba (con su nombre para VoiceOver). El corazón ya no va aquí

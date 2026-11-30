@@ -38,3 +38,11 @@ extension VerticalAlignment {
     /// M2: la sinopsis de la banda se alinea con la orilla de arriba de «Ver».
     static let bandAnchor = VerticalAlignment(BandAnchor.self)
 }
+
+extension TitleView {
+    /// DU2-B: el iPhone Duo abierto y acostado (951 pt, más angosto que `bandFrom`) también lleva la banda, partida por el
+    /// pliegue: lo que se hace a la izquierda (hasta antes del pliegue), la sinopsis a la derecha (desde después). Con letra
+    /// de accesibilidad, la columna de siempre. Solo si la ficha ocupa todo el ancho: con el control de la TV en la mitad
+    /// derecha (DU4-A), la ficha vive en la izquierda y lleva la columna de siempre.
+    var duoBand: Bool { WindowMetrics.duoBook && !typeSize.isAccessibilitySize && viewport.width > WindowMetrics.duoHalf * 1.5 }
+}

@@ -19,4 +19,9 @@ extension DS.TitleAction {
     static var bandGap: CGFloat { DS.Mac.sized(DS.Space.s16) }
     /// La sinopsis de la banda: de 360 a 640 pt (~75 letras por renglón; en 2580 pt llegaba a 1000 y se leía mal).
     static let bandReading: CGFloat = 640, bandSynopsisMin: CGFloat = 360
+    /// DU2-B, la banda del Duo abierto: el aire entre lo de cada lado y el pliegue, el hueco completo entre las dos columnas
+    /// (aire, pliegue, aire) y lo alto del arte, para que las pestañas y la primera fila se asomen en 669 pt de alto.
+    static let duoFoldAir = DS.Space.s4
+    static var duoFoldGap: CGFloat { duoFoldAir * 2 + WindowMetrics.foldWidth }
+    static let duoHeroShare: CGFloat = 0.7
 }

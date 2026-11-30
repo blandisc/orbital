@@ -61,7 +61,16 @@ Capturas: `xcrun simctl io <udid> screenshot --display=1 <archivo>` (el Duo tien
   - Antes de subirlos, pregúntale a Fernando y revisa que nadie más los esté tocando. `FileBudgetTests` pide
     `PlayerScreen.swift` en 600 renglones o menos.
 
-## Lo que falta, en orden
+## Avance del 30 nov (segunda sesión)
+
+- Medido abierto, de pie y a medio abrir, pantalla por pantalla: `medidas-abierto.md` y `capturas/`.
+- Hechos: DU2-B, DU4-A y DU6-A (comprobados con toques: `DuoOpenUITests`), y DU5-A del reproductor (con captura).
+- Siguen, en este orden: DU5-A «control de mesa» (partir antes `RemoteSheet.swift`, que está en su tope), Inicio acostado
+  con la portada más baja, «Continuar» de pie en el pliegue y el título de Juegos que no alinea. Detalle al final de
+  `medidas-abierto.md`.
+- El id de la pantalla de adentro para las capturas cambia al reiniciar el simulador: `simctl io <udid> enumerate`.
+
+## Lo que falta, en orden (nota original)
 
 1. **Medir abierto, medio abierto y abierto de pie** con capturas reales. Por cada pantalla anota qué cae en el pliegue,
    qué queda tapado por la barra y qué sobra.

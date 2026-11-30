@@ -44,3 +44,36 @@ extension WindowMetrics {
         #endif
     }
 }
+
+extension View {
+    /// DU4-A: el control de la TV en la mitad derecha del Duo abierto y acostado, del pliegue a la orilla. El inspector del
+    /// sistema ahí no sirve: sale como capa que oscurece lo de la izquierda, empieza antes del pliegue y aparta una franja para
+    /// la hora (medido el 30 nov 2026). Lo de la izquierda se acomoda en su mitad y se sigue usando a la vez.
+    func duoHalfPanel<Panel: View>(_ shown: Bool, @ViewBuilder panel: @escaping () -> Panel) -> some View {
+        modifier(DuoHalfPanel(shown: shown, panel: panel))
+    }
+}
+
+private struct DuoHalfPanel<Panel: View>: ViewModifier {
+    let shown: Bool
+    let panel: () -> Panel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            // La ventana de la izquierda se angosta de verdad (con un margen seguro la barra de pestañas seguía centrada en
+            // toda la pantalla, bajo el panel): termina antes del pliegue.
+            .frame(width: shown ? WindowMetrics.duoHalf : nil)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .trailing) {
+                if shown {
+                    panel()
+                        .frame(width: WindowMetrics.duoHalf)
+                        .frame(maxHeight: .infinity)
+                        .background(DS.surface.ignoresSafeArea())
+                        .transition(.move(edge: .trailing))
+                }
+            }
+            .animation(DS.Motion.smooth(reduceMotion), value: shown)
+    }
+}

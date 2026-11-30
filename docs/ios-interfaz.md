@@ -133,6 +133,12 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   (29 nov 2026: «Versión» subía 40 pt de más; «Guardar en…» con muchas listas se cortaba). En una pantalla así de bajita
   el dibujo de cada página de la guía se achica (`guideArt`): el título y lo que se lee no quedan bajo los botones.
   Lo cuidan `DuoHomeBarUITests` y `DesignRulesTests+DuoHome`.
+- En el Duo abierto, nada que se toca o se lee cruza el pliegue (≈ 40 pt en medio; `WindowMetrics.foldWidth`, `duoHalf`).
+  Acostado, la ficha se parte en dos columnas: lo que se hace termina antes del pliegue y la sinopsis empieza después
+  (DU2-B); el control de la TV ocupa la mitad derecha y lo de la izquierda se sigue usando (DU4-A, `duoHalfPanel`; el
+  inspector del sistema ahí oscurece la otra mitad). A medio abrir, el video sube a la mitad de arriba (DU5-A,
+  `duoTableCenter`). Solo con `WindowMetrics.duoBook` o `halfOpen`: el 17 Pro y el iPad no cambian. Lo cuida
+  `DuoOpenUITests` (30 nov 2026).
 
 ### Lo que se desplaza a lo ancho (13 nov 2026)
 

@@ -134,8 +134,11 @@ extension PlayerScreen {
     /// Dónde va el video en vertical si no lo has movido: en el iPhone, arriba (`portraitCenter` < 0); en el iPad de pie, a
     /// media pantalla (`DS.PlayerPanel.regularCenter`). Con «Audio y subtítulos» o «Episodios» abiertos sube a donde abre en el
     /// iPhone, para que el panel quepa entero debajo.
+    /// DU5-A, «cine de mesa»: el Duo a medio abrir sobre la mesa, de pie. El video va al centro de la mitad de arriba (la que
+    /// queda parada, sobre el pliegue) y lo que se toca queda abajo, en la que está acostada. Arrastrarlo lo sigue moviendo.
     var openingCenter: Double {
-        portraitCenter < 0 && horizontalSize == .regular && !dockState.subtitleDock ? DS.PlayerPanel.regularCenter : portraitCenter
+        if portraitCenter < 0, WindowMetrics.halfOpen, WindowMetrics.duoInner, !landscape { return DS.PlayerPanel.duoTableCenter }
+        return portraitCenter < 0 && horizontalSize == .regular && !dockState.subtitleDock ? DS.PlayerPanel.regularCenter : portraitCenter
     }
 
     /// VoiceOver: subir o bajar el video un tramo.
