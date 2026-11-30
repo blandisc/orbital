@@ -54,4 +54,12 @@ extension DesignRulesTests {
             XCTAssertTrue(f.lines.contains { $0.contains("DS.Fold.splits") }, "\(name): una columna centrada cruza el pliegue")
         }
     }
+
+    /// DX3: con el Duo de pie o sobre la mesa, «Decide por mí» enseña los carteles arriba del pliegue y decide abajo.
+    func testDecideSplitsOnTheTable() throws {
+        let f = try XCTUnwrap(sources().first { $0.path.hasSuffix("/DecideView.swift") })
+        let text = f.lines.joined(separator: "\n")
+        XCTAssertTrue(text.contains("WindowMetrics.duoFoldTop") && text.contains("if duoTable { Color.clear.frame(height: WindowMetrics.foldWidth"),
+                      "«Decide por mí» de pie: carteles arriba del pliegue, datos y botones abajo")
+    }
 }
