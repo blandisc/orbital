@@ -608,6 +608,10 @@ solo «Guardar» tenía «Deshacer».
   que bajan al mismo tiempo y, en una grande que baja en partes, el lugar para juntarlas al final (`Downloads.reserve`). Antes
   dos descargas cabían cada una por su lado y la segunda se quedaba sin lugar a medio camino.
   `DownloadsTests.testResumingCountsWhatTheOthersStillNeedAndTheAssemblyFits`.
+- **Lo descargado funciona igual sin red** (30 nov 2026): la ficha de la serie se guarda al descargar, así sin conexión el
+  reproductor sabe el nombre del episodio y cuál sigue (`ScreenModelsTests.testAnOfflineSeriesStillKnowsItsNextEpisode`);
+  y si terminas uno sin red con «Bajar el siguiente» prendido, el siguiente queda apartado y se pide al volver a la app con
+  conexión (`DownloadsModel.retryPendingNext`, `testTheNextEpisodeWaitsForTheNetworkInsteadOfBeingLost`).
 - **«Deshacer» regresa todo lo que el toque cambió** (30 nov 2026): «Marcar como vista» desde un póster de Mi lista y luego
   «Deshacer» regresa la película a su lugar en la fila y a «Seguir viendo» donde ibas; «Quitar de vistas» de un episodio
   marcado por error regresa «Sigue» a ese episodio, no al siguiente (`WatchService.beforeMark`). «Quitar de vistas» de una

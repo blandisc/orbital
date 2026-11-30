@@ -1,0 +1,106 @@
+# iPhone Duo: traspaso a una sesión nueva (30 nov 2026)
+
+Fernando pidió (30 nov 2026): «dejes todo listo para que una sesión nueva, fresca, empiece a trabajar en iPhone Duo».
+Esta nota es todo lo que la sesión nueva necesita para empezar sin buscar.
+
+## Lo primero
+
+1. Lee `CLAUDE.md`, `docs/ios-entrega.md`, `docs/ios-interfaz.md` (busca «Duo») y `docs/producto/paridad-registro.md`
+   (renglón del 26 nov: el Duo).
+2. Lee la propuesta y las decisiones: `docs/producto/iphone-duo-2026-11-26/propuesta.html` (Canvas
+   https://claude.ai/artifact/5mLzFLSgbPYryL3zyFqmqy).
+3. Simulador: **«Orbital QA Duo» (iOS 27.2), `BE0421AA-CB71-48D3-9AF5-B2503DA0A086`**. Fernando **ya dio el permiso**
+   del panel del simulador (30 nov 2026). Con la herramienta del simulador de Claude:
+   - `attach` primero, antes de compilar;
+   - `posture` y `set_posture` (`closed`, `half_open` con ángulo, `open`) mueven la bisagra;
+   - `rotate` lo gira.
+   Al terminar: `xcrun simctl shutdown BE0421AA-…` (solo ese, nunca `shutdown all`).
+
+## Compilar y abrir
+
+```bash
+cd ios/App && xcodebuild build -project Orbital.xcodeproj -scheme Orbital -destination "id=BE0421AA-CB71-48D3-9AF5-B2503DA0A086" -derivedDataPath /tmp/dd-orbital -quiet
+```
+
+- Antes de compilar: `pgrep -x xcodebuild` (máximo 2 a la vez en la Mac).
+- La app queda en `/tmp/dd-orbital/Build/Products/Debug-iphonesimulator/Orbital.app`. Se instala con `launch` de la herramienta.
+- Para abrirla con la biblioteca de demostración:
+
+```bash
+xcrun simctl launch --terminate-running-process BE0421AA-CB71-48D3-9AF5-B2503DA0A086 mx.iracheta.orbital -demo -demo-no-idle -demo-mute
+```
+
+Banderas útiles:
+- `-demo-tab N` y `-demo-games`.
+- `-demo-duo-half` finge la bisagra a medio abrir.
+- `-demo-duo-bars-side` pone las barras al costado, para comparar con LD1-B.
+
+Capturas: `xcrun simctl io <udid> screenshot --display=1 <archivo>` (el Duo tiene dos pantallas).
+
+## Dónde quedó
+
+- **Cerrado (pantalla de afuera, 466 × 678): terminado.**
+  - Decisiones aplicadas: LD1-B, DK-B, LD2-B, HB1-B y TD1.
+  - Pasada final de 67 pantallas (claro y oscuro, sin internet, sin TV, vacíos, Juegos): sin defectos.
+  - Detalle en la memoria del proyecto (`iphone-duo`) y en `revision-cerrado/`.
+- **Cerrado y acostado:** la app pide girar el reproductor, pero el simulador no gira la pantalla de afuera. Es del
+  simulador, no de la app (bitácora: `simctl spawn <udid> log stream --predicate 'process == "Orbital" AND eventMessage CONTAINS[c] "orientation"'`).
+- **Abierto (951 × 669, acostado): nunca se había medido.** Lo único hecho fue una captura de Inicio el 30 nov
+  (`capturas/abierto-inicio-2026-11-30.jpg`). Primeras observaciones, sin comprobar con toques:
+  - Inicio sale como el iPad: logo arriba a la izquierda, control y foto a la derecha, barra de pestañas flotante abajo
+    al centro.
+  - La portada es muy alta. «Seguir viendo» apenas se asoma y la barra de pestañas tapa el principio de esa fila.
+  - El pliegue (≈ 40 pt en medio, x ≈ 455–495) cae sobre la portada. El texto («Duna», «Ver») va a la izquierda y no lo
+    cruza, pero hay que revisar cada pantalla.
+- **Medio abierto y abierto de pie: sin medir.**
+- **Reproductor de orilla a orilla en el Duo** (`stageEdges` en `PlayerScreen*`, prueba `DesignRulesTests+SideBars`):
+  - Hecho y comprobado el 27 nov, pero **sin subir**: vive en archivos `PlayerScreen*.swift` que otra sesión estaba
+    editando.
+  - Esos cambios siguen sin commit en la copia de trabajo de `main`, junto con
+    `ios/OrbitalCore/Tests/OrbitalCoreTests/DesignRulesTests+SideBars.swift` (sin seguimiento).
+  - Antes de subirlos, pregúntale a Fernando y revisa que nadie más los esté tocando. `FileBudgetTests` pide
+    `PlayerScreen.swift` en 600 renglones o menos.
+
+## Lo que falta, en orden
+
+1. **Medir abierto, medio abierto y abierto de pie** con capturas reales. Por cada pantalla anota qué cae en el pliegue,
+   qué queda tapado por la barra y qué sobra.
+   Pantallas: Inicio, Explorar, Biblioteca, Buscar, la ficha de una película y de una serie, el reproductor, el control
+   de la TV, Ajustes, las hojas (Versión, Decide por mí) y Juegos.
+2. **DU2-B** (decidido): la ficha acostada en una banda angosta a dos columnas. Lo que se hace va a la izquierda del
+   pliegue y la sinopsis a la derecha; los episodios se asoman sin desplazar. No es la del iPad tal cual. Al terminar,
+   revisa en el registro de paridad si al iPad le aplica.
+3. **DU4-A** (decidido): el control de la TV en la mitad derecha con el teléfono abierto. Es el panel del iPad (CT2),
+   que hoy sale desde 1,000 pt; se baja el umbral `DS.Remote.panelWindowWidth`. Con las barras abajo (LD1-B) ya hay más
+   ancho que el que calculaba la propuesta (≈ 372 contra un mínimo de 360).
+4. **DU5-A** (decidido): a medio abrir, sobre la mesa, el reproductor va arriba y el control de la TV abajo («cine de
+   mesa» y «control de mesa»). La bisagra ya se lee para los juegos en `ios/App/Sources/Platform/DuoHinge.swift`
+   (`tracksDuoHalfOpen`). Reutilízala, no hagas otra.
+5. **DU6-A** (decidido): si cierras el teléfono mientras ves algo, sigue en la pantalla de afuera, como al apagar la
+   pantalla del iPhone. Hay que comprobar que el reproductor aguante el cambio de pantalla (`set_posture` closed con un
+   video sonando, con `-demo-mute`).
+6. DU3-A (decidido: todavía no): Biblioteca, Ajustes y Tu nube crecen como en el iPad, sin lista y detalle juntos.
+7. Pendientes del cerrado que esperan a Fernando (decisiones visibles, no se tocan sin preguntar):
+   - C02, contraste de «Explorar»;
+   - C42, estilo de «Conectar»;
+   - el filtro «Todo ▾», que no está en el Duo;
+   - el título del mazo «Match», que se corta en nombres largos;
+   - la escena de la bienvenida, muy chica en pantallas bajas.
+
+## Cómo trabajar (lo que Fernando pidió para el Duo)
+
+- «Muy delicado con la implementación»: un agente hipercrítico (Sonnet) revisa cada implementación y cada pantalla
+  antes de darla por buena.
+- Las mismas piezas en todos los aparatos: una diferencia del Duo va como opción o token (`WindowMetrics`, `DS.*`),
+  nunca como copia de una pantalla.
+- Toda decisión visible va en un Canvas con códigos, cómo se vería cada opción y la recomendación (regla 12).
+- Antes de decir «listo» se cumple `docs/ios-entrega.md`: medir, tocar, el 17 Pro con iOS 27, el registro y el informe
+  en tres estados. Lo que se arregla del Duo no debe romper el 17 Pro: compáralo ahí también.
+- Lo que se corrige se vuelve regla con prueba en `docs/ios-interfaz.md` (regla 16).
+- Commits en `main`, solo con tus propios archivos. El mensaje en español termina con «En la TV: …».
+
+## Otra cosa que quedó apartada (no es del Duo)
+
+La sesión de pulido general se detuvo el 30 nov para enfocarse en el Duo. Un agente dejó hallazgos sin arreglar en
+Decidir, Colecciones y la guía: están en `docs/producto/revision-2026-11-30/pendientes-decidir-colecciones.md`. No son
+de esta sesión; Fernando decide cuándo seguir.

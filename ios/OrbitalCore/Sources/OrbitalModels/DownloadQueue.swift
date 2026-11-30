@@ -10,6 +10,8 @@ extension Services {
                               keepBoth: Bool = false) async -> TitleModel.DownloadOutcome {
         let langs = titlePrefs.languages(for: metaID, settings: appSettings)
         introDB.warm(videoID: videoID)   // «Saltar intro» también sin conexión: las marcas se guardan con la descarga
+        // La ficha también se guarda: sin red, el reproductor sabe el nombre del episodio y cuál sigue (30 nov 2026).
+        if kind == "series" { let cinemeta = cinemeta; Task { _ = try? await cinemeta.meta(kind: kind, id: metaID, persist: true) } }
         do {
             // La que elegiste en «Elegir la fuente» (si tiene enlace); si no, la que mejor sirve para guardar.
             // Una lista de reproducción (HLS/DASH) no es un archivo: esa no se baja aunque la elijas.

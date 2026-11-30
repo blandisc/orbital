@@ -190,6 +190,7 @@ struct RootView: View {
                 if decision != .skip { Task { await env.ratings.refresh() } }
                 Task(priority: .utility) {
                     await env.services.refreshSharedDebrid()   // CX2-A, TEC-6: lo de iCloud puede llegar en cualquier momento
+                    await DownloadsModel(env.services, freeSpace: { DiskSpace.freeBytes() }).retryPendingNext()   // lo que no bajó sin red
                     guard decision != .skip else { return }
                     await env.syncChoices()
                     await env.services.addonSync.refresh()   // S6: tu lista y la de tu TV (solo Ultra con TV)

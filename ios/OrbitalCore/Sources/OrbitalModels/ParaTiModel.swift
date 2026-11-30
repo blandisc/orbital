@@ -58,15 +58,7 @@ public final class ParaTiModel: ObservableModel {
             guard let change = FavoriteChange.read(note) else { return }
             MainActor.assumeIsolated { self?.setFavorite(change.suggestion, shown: change.add) }
         }
-        // Mi lista cambió en otra pantalla (la ficha, Inicio, Guardado): su estante y el widget del mosaico lo reflejan ya.
-        notifications.observe(WatchService.myListChanged) { [weak self] note in
-            guard let info = note.userInfo, let id = info["metaID"] as? String, let add = info["add"] as? Bool else { return }
-            let kind = info["kind"] as? String ?? "movie", poster = info["poster"] as? String ?? ""
-            let s = Suggestion(kind: kind, imdb: id, title: info["title"] as? String ?? "",
-                               poster: poster.isEmpty ? String(format: ForYou.metahubPoster, id) : poster,
-                               wide: String(format: ForYou.metahubBackground, id), reason: .inWatchlist)
-            MainActor.assumeIsolated { self?.setShown(s, inList: "watchlist", shown: add) }
-        }
+        listenToMyList()
     }
     /// Se dejan de escuchar al irse el modelo.
     let notifications = NotificationTokens()

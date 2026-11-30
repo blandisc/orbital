@@ -29,7 +29,7 @@ final class NotificationTokensTests: XCTestCase {
             let h = HomeModel(rig.services), p = ParaTiModel(rig.services)
             home = h; paraTi = p
             XCTAssertEqual(h.notifications.count, 2, "favoritos y biblioteca")
-            XCTAssertEqual(p.notifications.count, 1, "favoritos")
+            XCTAssertEqual(p.notifications.count, 2, "favoritos y Mi lista")
         }
         XCTAssertNil(home, "Inicio se suelta (sus observadores con él)")
         XCTAssertNil(paraTi, "Para ti también")

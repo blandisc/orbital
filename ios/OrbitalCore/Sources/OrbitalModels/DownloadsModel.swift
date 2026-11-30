@@ -224,7 +224,7 @@ public final class DownloadsModel: ObservableModel {
         // no se espera más de unos segundos para ver lo que ya está en el teléfono.
         let cinemeta = services.cinemeta, kind = item.kind, id = item.metaID
         let meta = await withTaskGroup(of: JSON?.self) { group -> JSON? in
-            group.addTask { try? await cinemeta.meta(kind: kind, id: id) }
+            group.addTask { try? await cinemeta.meta(kind: kind, id: id, persist: true) }   // la guardada al descargar: sin red, al instante
             group.addTask { try? await Task.sleep(nanoseconds: UInt64(Self.offlineMetaWait * 1_000_000_000)); return nil }
             let first = await group.next() ?? nil
             group.cancelAll()
@@ -248,24 +248,65 @@ public final class DownloadsModel: ObservableModel {
     }
 
     /// Al terminar de ver un episodio descargado: se baja el siguiente si lo pediste, y se borra lo visto si lo pediste.
+    /// Sin red (el avión) el siguiente queda apartado y se pide al volver a la app con conexión (`retryPendingNext`, 30 nov
+    /// 2026: antes se perdía y al aterrizar no había nada bajando).
     public func afterWatching(_ item: DownloadItem) async {
         let settings = services.appSettings
-        if settings.autoNextDownload, item.kind == "series", let meta = try? await services.cinemeta.meta(kind: item.kind, id: item.metaID) {
+        if settings.autoNextDownload, item.kind == "series", let meta = try? await services.cinemeta.meta(kind: item.kind, id: item.metaID, persist: true) {
             for next in await services.downloads.nextToDownload(metaID: item.metaID, meta: meta) {
-                let langs = services.titlePrefs.languages(for: item.metaID, settings: settings)
-                // De Mi media: el siguiente también de tu OneDrive (si lo tienes); si no, de Real-Debrid.
-                let own = item.addon == OneDriveLibrary.addonName ? await services.oneDriveLibrary.source(next, purpose: .download) : nil
-                var found = own
-                if found == nil { found = try? await services.finder.best(kind: item.kind, videoID: next, prefs: langs.prefs, purpose: .download) }
-                guard let source = found, let url = source.playbackURL else { continue }
-                let download = DownloadItem(id: DownloadItem.makeID(metaID: item.metaID, videoID: next), kind: item.kind, metaID: item.metaID, videoID: next, title: item.title,
-                                            originalTitle: item.originalTitle, subtitle: Self.episodeLabel(next, meta: meta, services: services), poster: item.poster, addon: source.addon, release: source.release, sourceIndex: source.index,
-                                            expectedBytes: source.size > 0 ? Int64(source.size) : nil,
-                                            relativePath: DownloadFiles.relativePath(metaID: item.metaID, videoID: next, ext: DownloadFiles.fileExtension(for: url)),
-                                            createdAt: Date().timeIntervalSince1970)
-                try? await services.downloads.enqueue(download, url: url)
+                if await queueNext(after: item, next: next, meta: meta) { continue }
+                Self.savePending(Self.loadPending(services.kv).filter { $0.next != next } + [PendingNext(item: item, next: next, at: services.now().timeIntervalSince1970)], services.kv)
             }
         }
         if settings.deleteWhenWatched { await services.downloads.remove(item.id) }
+    }
+
+    /// Un siguiente episodio que no se pudo pedir (sin red): el episodio visto y cuál sigue.
+    struct PendingNext: Codable, Equatable { var item: DownloadItem; var next: String; var at: Double }
+    static let pendingKey = "downloads-pending-next"
+    /// Lo apartado se intenta unos días; después ya no es «lo que sigue» de lo que veías.
+    static let pendingDays = 3.0
+    static func loadPending(_ kv: KeyValueStore) -> [PendingNext] {
+        kv.data(pendingKey).flatMap { try? JSONDecoder().decode([PendingNext].self, from: $0) } ?? []
+    }
+    static func savePending(_ list: [PendingNext], _ kv: KeyValueStore) {
+        kv.set(pendingKey, data: list.isEmpty ? nil : try? JSONEncoder().encode(list))
+    }
+
+    /// Pide lo apartado por `afterWatching` (al volver a la app). Sin nada apartado no hace nada.
+    public func retryPendingNext() async {
+        let pending = Self.loadPending(services.kv)
+        guard !pending.isEmpty else { return }
+        let now = services.now().timeIntervalSince1970
+        var left: [PendingNext] = []
+        for entry in pending where now - entry.at < Self.pendingDays * 86_400 {
+            let id = DownloadItem.makeID(metaID: entry.item.metaID, videoID: entry.next)
+            if await services.downloads.item(id) != nil { continue }   // ya lo pediste tú
+            guard services.appSettings.autoNextDownload, let meta = try? await services.cinemeta.meta(kind: entry.item.kind, id: entry.item.metaID, persist: true) else {
+                left.append(entry); continue
+            }
+            if !(await queueNext(after: entry.item, next: entry.next, meta: meta)) { left.append(entry) }
+        }
+        // Lo que se apartó mientras tanto (otro episodio terminado) se queda.
+        let added = Self.loadPending(services.kv).filter { new in !pending.contains(new) }
+        Self.savePending(services.appSettings.autoNextDownload ? left + added : [], services.kv)
+    }
+
+    /// Pone en la cola el episodio `next` con la fuente que mejor sirve (la misma que la del visto si era de tu OneDrive).
+    /// false si no hubo fuente (sin red o nadie lo tiene todavía).
+    private func queueNext(after item: DownloadItem, next: String, meta: JSON) async -> Bool {
+        let langs = services.titlePrefs.languages(for: item.metaID, settings: services.appSettings)
+        // De Mi media: el siguiente también de tu OneDrive (si lo tienes); si no, de Real-Debrid.
+        let own = item.addon == OneDriveLibrary.addonName ? await services.oneDriveLibrary.source(next, purpose: .download) : nil
+        var found = own
+        if found == nil { found = try? await services.finder.best(kind: item.kind, videoID: next, prefs: langs.prefs, purpose: .download) }
+        guard let source = found, let url = source.playbackURL else { return false }
+        let download = DownloadItem(id: DownloadItem.makeID(metaID: item.metaID, videoID: next), kind: item.kind, metaID: item.metaID, videoID: next, title: item.title,
+                                    originalTitle: item.originalTitle, subtitle: Self.episodeLabel(next, meta: meta, services: services), poster: item.poster, addon: source.addon, release: source.release, sourceIndex: source.index,
+                                    expectedBytes: source.size > 0 ? Int64(source.size) : nil,
+                                    relativePath: DownloadFiles.relativePath(metaID: item.metaID, videoID: next, ext: DownloadFiles.fileExtension(for: url)),
+                                    createdAt: Date().timeIntervalSince1970)
+        do { try await services.downloads.enqueue(download, url: url) } catch DownloadError.alreadyDownloaded { return true } catch { return false }
+        return true
     }
 }

@@ -847,6 +847,55 @@ final class ScreenModelsTests: XCTestCase {
         XCTAssertNotNil(request.meta)
     }
 
+    /// Sin red, una serie descargada sabe cuál episodio sigue y su nombre: la ficha se guarda al descargar (30 nov 2026;
+    /// antes el reproductor se quedaba sin «Siguiente» en el avión).
+    func testAnOfflineSeriesStillKnowsItsNextEpisode() async throws {
+        let cache = FileManager.default.temporaryDirectory.appendingPathComponent("orbital-cache-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: cache) }
+        let rig = try ServicesRig(cacheRoot: cache)
+        rig.http.json["https://a.example/stream/series/tt0386676%3A1%3A1.json"] = ["streams": [
+            ["name": "T\n1080p [RD+]", "title": "The.Office.S01E01.1080p.WEB-DL\n💾 1 GB", "url": "https://rd.example/1.mkv"]]]
+        _ = await rig.services.queueDownload(kind: "series", metaID: "tt0386676", videoID: "tt0386676:1:1", title: "La Oficina",
+                                             originalTitle: "The Office", subtitle: "T1 · E1", poster: nil)
+        let saved = cache.appendingPathComponent("cinemeta")
+        for _ in 0..<100 where ((try? FileManager.default.contentsOfDirectory(atPath: saved.path)) ?? []).isEmpty {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        // Otro arranque de la app (sin lo de memoria) y sin red.
+        let offline = try ServicesRig(cacheRoot: cache)
+        offline.http.offline = true
+        let queued = await rig.services.downloads.item("tt0386676|tt0386676:1:1")
+        let item = try XCTUnwrap(queued)
+        let request = await DownloadsModel(offline.services, freeSpace: { 1 }).playRequest(item)
+        let meta = try XCTUnwrap(request.meta, "sin la ficha no hay «Siguiente»")
+        XCTAssertEqual(CinemetaParsing.nextEpisode(meta, after: "tt0386676:1:1"), "tt0386676:1:2")
+    }
+
+    /// Terminar un episodio sin red con «Bajar el siguiente» prendido: el siguiente queda apartado y se pide al volver con
+    /// conexión, aunque el visto ya se haya borrado (30 nov 2026; antes se perdía).
+    func testTheNextEpisodeWaitsForTheNetworkInsteadOfBeingLost() async throws {
+        let rig = try ServicesRig()
+        rig.services.settings.update { $0.autoNextDownload = true; $0.deleteWhenWatched = true }
+        rig.http.json["https://a.example/stream/series/tt0386676%3A1%3A2.json"] = ["streams": [
+            ["name": "T\n1080p [RD+]", "title": "The.Office.S01E02.1080p.WEB-DL\n💾 1 GB", "url": "https://rd.example/2.mkv"]]]
+        let model = DownloadsModel(rig.services, freeSpace: { 50_000_000_000 })
+        _ = try await rig.services.cinemeta.meta(kind: "series", id: "tt0386676")   // la ficha ya estaba (se guarda al descargar)
+        let watched = DownloadItem(id: "tt0386676|tt0386676:1:1", kind: "series", metaID: "tt0386676", videoID: "tt0386676:1:1", title: "La Oficina",
+                                   originalTitle: "The Office", subtitle: "T1 · E1", poster: nil, addon: "Torrentio", sourceIndex: 1, expectedBytes: 1000,
+                                   relativePath: "tt0386676/tt0386676_1_1/video.mkv", createdAt: 1)
+        try await rig.services.downloads.enqueue(watched, url: URL(string: "https://rd.example/1.mkv")!)
+        rig.http.offline = true
+        await model.afterWatching(watched)
+        let lost = await rig.services.downloads.item("tt0386676|tt0386676:1:2")
+        XCTAssertNil(lost)
+        await model.retryPendingNext()   // todavía sin red: sigue apartado
+        rig.http.offline = false
+        await model.retryPendingNext()
+        let next = await rig.services.downloads.item("tt0386676|tt0386676:1:2")
+        XCTAssertNotNil(next, "al volver la red, se pide el siguiente")
+        XCTAssertNil(rig.kv.data(DownloadsModel.pendingKey), "y ya no queda apartado")
+    }
+
     /// Borrar desde la lista quita el renglón en el acto y no regresa con el siguiente aviso de la cola (la lista truena si
     /// el renglón que el deslizar ya quitó vuelve a aparecer).
     func testDeleteHidesTheRowRightAwayAndForGood() async throws {
