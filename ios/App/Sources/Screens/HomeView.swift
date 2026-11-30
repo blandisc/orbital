@@ -4,7 +4,7 @@ import OrbitalModels
 
 struct HomeView: View {
     @Environment(\.titleName) var titleName
-    @Environment(AppEnvironment.self) private var env
+    @Environment(AppEnvironment.self) var env
     @State var home: ModelObserver<HomeModel>
     @State var tvNow: ModelObserver<TVNowModel>
     @State var heroKindOpen = false   // HB1-B: la pastilla del tipo en la portada (Duo)
@@ -22,7 +22,7 @@ struct HomeView: View {
     /// El Top 10 de Netflix: series (por omisión) o películas.
     @State private var topMovies = false
     /// La ruleta de «Un Simpson al azar».
-    @State private var rollingSimpsons = false
+    @State var rollingSimpsons = false
     /// Sale hoy › el mes completo.
     @State private var showingCalendar = false
     /// El filtro avanzado (el cajón de la sesión de componentes), desde la franja de arriba.
@@ -39,6 +39,7 @@ struct HomeView: View {
 
     /// Bajaste: el encabezado se encoge (las historias se achican en su lugar).
     @State private var collapsed = false
+    @State var homeTop: CGFloat = 0   // lo alto de la barra de arriba (el Duo de pie parte la portada en el pliegue)
     /// Ya se vio una vez: al volver, la recarga espera a que termine el cambio de pestaña.
     @State private var appeared = false
 
@@ -157,7 +158,7 @@ struct HomeView: View {
                 continueRail(model, items: continuing).perfTag("home.rail")
                     // En oscuro, encimado en el borde de abajo de la portada (que se funde con el fondo): lo que tienes a
                     // medias se ve sin bajar. En claro la portada es una tarjeta y su título no se leería encima.
-                    .padding(.top, model.spotlight.isEmpty ? 0 : (scheme == .dark ? -heroLift : DS.Layout.betweenSubsections - DS.Layout.betweenSections))   // en claro, 24 de la tarjeta (antes 0: se tocaban)
+                    .padding(.top, model.spotlight.isEmpty ? 0 : duoStandHome ? duoStandRailTop : (scheme == .dark ? -heroLift : DS.Layout.betweenSubsections - DS.Layout.betweenSections))   // en claro, 24 de la tarjeta (antes 0: se tocaban)
             } else if WindowMetrics.roomy, spotlightItems(model).count > 1 {
                 // RI2: en la Mac, sin nada a medias, lo que sigue en la portada va en esa misma fila encimada (como la tele).
                 upNextRail(model).padding(.top, scheme == .dark ? -heroLift : DS.Layout.betweenSubsections - DS.Layout.betweenSections)
@@ -172,7 +173,7 @@ struct HomeView: View {
 
     /// MI2 · II1 (`HomeBoard`): la portada en dos tercios y, a su derecha, lo tuyo: lo que tienes a medias, lo nuevo de tus series y «Decide por mí».
     private func boardTop(_ model: HomeModel, continuing: [HomeItem], kind: String?) -> some View {
-        HStack(alignment: .top, spacing: DS.HomeBoard.gap) {
+        HStack(alignment: .top, spacing: HomeBoard.gap) {
             // Solo el ancho: el alto lo pone la portada (el del panel, `HomeBoard.heroAspect`) y los puntos van debajo. Con el
             // alto fijo, los puntos cabían adentro, el arte se encogía y quedaba con ~30 pt de hueco a cada lado: corrido de las
             // filas de abajo y más bajito que el panel (Fernando, 24 nov 2026: «los pósters están como descentrados»).
@@ -253,23 +254,11 @@ struct HomeView: View {
             ReleaseCalendarView { route in showingCalendar = false; openTitle = route }
                 .presentationDetents([.large]).presentationDragIndicator(.visible)
         }
-        .task(priority: .utility) {
-            #if DEBUG
-            if Demo.isOn, Demo.open?.hasPrefix("simpsons") == true {   // `-demo-open simpsons`: la ruleta sola
-                await env.simpsons.prefetch(); rollingSimpsons = true; return
-            }
-            if Demo.isOn, Demo.widget != nil {   // la galería de widgets: también «Un Simpson del día»
-                await SimpsonsWidgetPublisher.publishIfNeeded(env.simpsons, seasons: env.services.appSettings.simpsonsSeasons)
-            }
-            #endif
-            // La ficha de Los Simpson (~650 KB) fuera del arranque: primero Inicio y sus imágenes; si tocas la dona antes, la pide ella.
-            try? await Task.sleep(for: .seconds(DS.Simpsons.prefetchDelay))
-            await env.simpsons.prefetch()
-            await SimpsonsWidgetPublisher.publishIfNeeded(env.simpsons, seasons: env.services.appSettings.simpsonsSeasons)   // el widget «Un Simpson del día»
-        }
+        .task(priority: .utility) { await prefetchSimpsons() }   // HomeView+Simpsons.swift
         // El encabezado propio de Inicio (HE1-B): el logo, la cápsula y los tipos (sin historias desde el 18 nov).
         .toolbar(Self.headerInBar ? .visible : .hidden, for: .navigationBar)
         .toolbar { if Self.headerInBar { barHeader } }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { homeTop = $0 }
         .macTopShade()   // en la Mac, lo que sube no pasa crudo detrás del logo y las pestañas
         .safeAreaBar(edge: .top) { if !Self.headerInBar {
             HomeHeader(kind: Binding(get: { model.spotlightKind ?? "" }, set: { model.spotlightKind = $0.isEmpty ? nil : $0 }),
@@ -332,7 +321,7 @@ struct HomeView: View {
     }
 
     /// Cuánto se encima «Seguir viendo» sobre la portada: solo en oscuro (en claro la portada es una tarjeta y no se leería).
-    private var heroOverlap: CGFloat { scheme == .dark && !board ? DS.HomeHero.overlap : 0 }
+    private var heroOverlap: CGFloat { scheme == .dark && !board && !duoStandHome ? DS.HomeHero.overlap : 0 }
     /// Cuánto sube la fila de abajo sobre la portada (en oscuro). Con puntero (Mac, iPad ancho) los puntos van en su renglón bajo
     /// la portada: subir lo mismo los tapaba con «Lo que tienes a medias» (27 nov 2026); ahí sube solo hasta quedar bajo ellos.
     private var heroLift: CGFloat { WindowMetrics.roomy ? DS.Layout.betweenSections - DS.Space.s2 : DS.Layout.betweenSections + heroOverlap }
@@ -381,7 +370,7 @@ struct HomeView: View {
     }
 
     /// Ancho entre alto de la portada: casi un póster en el iPhone, más baja en pantallas cortas y apaisada en ventana ancha.
-    private var heroAspect: CGFloat { board ? HomeBoard.heroAspect : DS.HomeHero.current }
+    private var heroAspect: CGFloat { board ? HomeBoard.heroAspect : duoStandHome ? duoStandAspect : DS.HomeHero.current }
 
     /// La portada (docs/producto/inicio-benchmark/): el arte de borde a borde, detrás de la barra, que se desliza entre lo
     /// que todos están viendo. Cada título con su porqué en turquesa, su logo, sus datos y «Ver». Abajo, los puntos; encima de

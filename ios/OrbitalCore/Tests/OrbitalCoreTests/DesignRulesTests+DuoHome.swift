@@ -12,7 +12,8 @@ extension DesignRulesTests {
     func testDuoHomeSharesTheClockRow() throws {
         let files = try sources(["Screens"])
         let bar = try text("HomeView+BarHeader.swift", in: files)
-        XCTAssertTrue(bar.contains("static var headerInBar: Bool { WindowMetrics.shortPhone }"), "solo en el iPhone ancho y bajo (el Duo cerrado)")
+        XCTAssertTrue(bar.contains("static var headerInBar: Bool { WindowMetrics.shortPhone || WindowMetrics.duoInner }"),
+                      "solo en el Duo: cerrado y, desde el 30 nov 2026, también abierto (el 17 Pro no cambia)")
         XCTAssertTrue(bar.contains("AppMark(small: true)"), "con el logo completo, no solo el ícono")
         XCTAssertFalse(bar.contains(".topBarTrailing"), "nada del lado de la hora: iOS lo mete en «…»")
         XCTAssertTrue(bar.contains("static var kindOnHero: Bool { headerInBar || ThisDevice.isPhone }")

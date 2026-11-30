@@ -41,7 +41,7 @@ extension DS {
         /// hacia la izquierda en su copia difuminada (`PosterView`): esta parte de su ancho, desde la izquierda, se funde.
         static let sideFade: CGFloat = 0.45
         /// Cuánto se enciman «Seguir viendo» sobre el borde de abajo de la portada (se ve sin bajar).
-        static let overlap: CGFloat = 44
+        static let overlap: CGFloat = DS.Space.s12
     }
 
     /// «Lo nuevo de lo tuyo»: el ancho de cada pieza, el renglón del día, la marca de hoy y lo apagado de lo que viene.

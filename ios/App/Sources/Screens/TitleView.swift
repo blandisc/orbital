@@ -90,7 +90,7 @@ struct TitleView: View {
             // Cada forma en su propia vista y con su tipo borrado (`TitleLayoutHost`): al girar el iPhone con el reproductor
             // abierto, la ficha de abajo se volvía a armar dentro de la pila del giro y se acababa la pila (EXC_BAD_ACCESS,
             // Fernando, 23 nov 2026; el mismo cierre que el del 11 nov). Su propia vista se arma aparte, con su pila.
-            if sizeClass == .regular { TitleLayoutHost { AnyView(wideLayout(model)) } } else { TitleLayoutHost { AnyView(oneColumnLayout(model)) } }
+            if sizeClass == .regular, !duoStand { TitleLayoutHost { AnyView(wideLayout(model)) } } else { TitleLayoutHost { AnyView(oneColumnLayout(model)) } }
         }
         #if DEBUG
         .modifier(DemoScroll())   // `-demo-scroll N`: abre ya desplazada (capturas del arte a medio recoger)
@@ -234,7 +234,7 @@ struct TitleView: View {
                 }
                 .modifier(TitleEntrance())   // el arte llega con el zoom; lo de abajo entra detrás de él
                 .padding(.horizontal, side).padding(.bottom, DS.Layout.screenBottom)
-                .padding(.top, scheme == .dark ? 0 : DS.Space.s4)   // en claro el arte es una tarjeta: los datos no se le pegan
+                .padding(.top, (scheme == .dark ? 0 : DS.Space.s4) + (duoStand ? DS.TitleAction.duoFoldGap : 0))   // en claro el arte es una tarjeta; en el Duo de pie, el pliegue
                 // Siempre se puede recoger el arte hasta que el nombre suba a la barra, aunque haya poco abajo (una película sin
                 // reparto ni saga): si no, en unas fichas se recogía y en otras no.
                 .frame(minHeight: viewport.height, alignment: .top)
@@ -412,7 +412,7 @@ struct TitleView: View {
         let width = contentWidth - (scheme == .dark ? 0 : side * 2)
         let cap = typeSize.isAccessibilitySize ? DS.TitleAction.heroAspectMaxLarge
             : WindowMetrics.shortPhone ? DS.TitleAction.heroAspectMaxShortPhone : DS.TitleAction.heroAspectMax
-        guard room > 0 else { return cap }
+        guard room > 0, !duoStand else { return duoStand ? width / max(1, duoStandHero) : cap }   // el Duo de pie: hasta el pliegue
         return min(cap, max(DS.TitleAction.heroAspect, width / room))
     }
 

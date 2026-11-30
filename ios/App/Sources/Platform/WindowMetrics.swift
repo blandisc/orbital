@@ -62,6 +62,8 @@ final class WindowMetrics {
     nonisolated static let foldWidth: CGFloat = 40
     /// Una mitad del Duo abierto, sin el pliegue: lo que cabe de un lado.
     nonisolated static var duoHalf: CGFloat { ((size.width - foldWidth) / 2).rounded(.down) }
+    /// De pie (o a medio abrir sobre la mesa), donde empieza el pliegue, desde arriba: la mitad de arriba sin el pliegue.
+    nonisolated static var duoFoldTop: CGFloat { ((size.height - foldWidth) / 2).rounded(.down) }
 
     /// iPhone de pie más ancho que lo común (la pantalla de afuera del Duo, 466 × 678, proporción 0,69; los demás iPhone
     /// andan en 0,46): ahí falta alto, así que Inicio junta su encabezado con la hora en un solo renglón (LD2-B, 27 nov

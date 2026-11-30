@@ -5,14 +5,21 @@ import XCTest
 ///   pestañas cambian con el control abierto) y el control se cierra y se vuelve a abrir.
 /// - DU2-B: en la ficha, lo que se hace termina antes del pliegue y la sinopsis empieza después.
 final class DuoOpenUITests: XCTestCase {
-    private func launch(_ extra: [String]) throws -> XCUIApplication {
+    private func launch(_ extra: [String], standing: Bool = false) throws -> XCUIApplication {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "solo en iPhone")
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-free-tabs", "-demo-appearance", "dark"] + extra
         app.launch()
         let f = app.windows.firstMatch.frame
-        try XCTSkipUnless(min(f.width, f.height) >= 600 && f.width > f.height, "solo el Duo abierto y acostado")
+        try XCTSkipUnless(min(f.width, f.height) >= 600 && (f.width > f.height) != standing, "solo el Duo abierto")
         return app
+    }
+
+    /// XCUITest no gira el Duo: las de pie corren con el simulador ya de pie (`rotate` de la herramienta); acostado, se saltan.
+    /// De pie, el pliegue cruza a lo ancho: de la mitad menos 20 a la mitad más 20.
+    private func foldY(_ app: XCUIApplication) -> ClosedRange<CGFloat> {
+        let mid = app.windows.firstMatch.frame.midY
+        return (mid - 20)...(mid + 20)
     }
 
     /// Lo que cae en el pliegue: de la mitad menos 20 a la mitad más 20.
@@ -51,6 +58,37 @@ final class DuoOpenUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(synopsis.frame.minX, fold(app).upperBound, "la sinopsis empieza después")
         XCTAssertTrue(app.buttons["Episodios"].firstMatch.exists)
         XCTAssertLessThan(app.buttons["Episodios"].firstMatch.frame.minY, app.windows.firstMatch.frame.maxY, "los episodios se asoman")
+    }
+}
+
+extension DuoOpenUITests {
+    /// Acostado, Inicio es el tablero partido en el pliegue: la portada a la izquierda, «Seguir viendo» a la derecha.
+    func testHomeBoardSplitsAtTheFold() throws {
+        let app = try launch([])
+        let watch = app.buttons.matching(NSPredicate(format: "label == 'Ver'")).firstMatch
+        XCTAssertTrue(watch.waitForExistence(timeout: 30))
+        XCTAssertLessThanOrEqual(watch.frame.maxX, fold(app).lowerBound, "la portada queda antes del pliegue")
+        let head = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Seguir viendo'")).firstMatch
+        XCTAssertTrue(head.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(head.frame.minX, fold(app).upperBound, "«Seguir viendo» empieza después")
+        XCTAssertTrue(app.otherElements["home-remote"].exists || app.buttons["home-remote"].exists, "el control va en el renglón de la hora")
+    }
+
+    /// De pie, la portada (con «Ver») termina antes del pliegue y «Seguir viendo» empieza después; en la ficha, el arte arriba
+    /// y «Continuar» abajo, nunca en el pliegue.
+    func testStandingSplitsAtTheFold() throws {
+        let app = try launch([], standing: true)
+        let watch = app.buttons.matching(NSPredicate(format: "label == 'Ver'")).firstMatch
+        XCTAssertTrue(watch.waitForExistence(timeout: 30))
+        XCTAssertLessThanOrEqual(watch.frame.maxY, foldY(app).lowerBound, "«Ver» queda en la mitad de arriba")
+        let head = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Seguir viendo'")).firstMatch
+        XCTAssertTrue(head.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(head.frame.minY, foldY(app).upperBound, "«Seguir viendo» empieza en la de abajo")
+
+        let title = try launch(["-demo-tmdb", "-demo-title", "series:tt0386676"], standing: true)
+        let play = title.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Continuar'")).firstMatch
+        XCTAssertTrue(play.waitForExistence(timeout: 30))
+        XCTAssertGreaterThanOrEqual(play.frame.minY, foldY(title).upperBound, "«Continuar» empieza después del pliegue")
     }
 }
 

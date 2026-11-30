@@ -69,7 +69,15 @@ struct HomeTopTen: View {
                 LazyHStack(alignment: .bottom, spacing: DS.Space.s2) {
                     if items.isEmpty {
                         if model.loadingTop { ShelfSkeleton() }
-                        else { Text("Hoy no hay ranking de este servicio.").recipe(.footnote).frame(width: DS.Size.cardMax, alignment: .leading) }
+                        else {
+                            // P2 (sin callejones): dice qué pasó y ofrece el siguiente paso.
+                            VStack(alignment: .leading, spacing: DS.Space.s2) {
+                                Text("Hoy no hay ranking de este servicio.").recipe(.footnote)
+                                Button { Task { await model.reloadTop() } } label: { Text("Reintentar").font(DS.TextRecipe.label.font) }
+                                    .dsSecondaryButton().dsControlSize(.large).accessibilityIdentifier("top-retry")
+                            }
+                            .frame(width: DS.Size.cardMax, alignment: .leading)
+                        }
                     }
                     // El puesto dentro de lo que ves (Series 1, 2, 3…): con el del ranking mezclado, al quitar las películas brincaba
                     // del 4 al 6 (Fernando, 16 nov 2026: «pasa del 4 al 6, se come un par»).

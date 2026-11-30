@@ -81,6 +81,8 @@ public final class HomeModel: ObservableModel {
         await loadTop(brand)
         if topBrand == brand { saveLists() }
     }
+    /// Vuelve a pedir el Top 10 del servicio elegido (el aviso «Hoy no hay ranking…» ofrece «Reintentar»: P2, sin callejones).
+    public func reloadTop() async { await loadTop(topBrand) }
     static let spotlightLimit = 16, rowLimit = 20
     @Tracked public private(set) var isLoading = false
     /// Lo que sale de tus series en los próximos días (Trakt): «Sale hoy» (portada) y «Sale pronto» en Inicio.

@@ -12,16 +12,24 @@ enum HomeBoard {
     /// la columna se angosta y vuelve el cine (se anima). Con letra de accesibilidad, siempre cine: el panel no cabría.
     static func isOn(_ typeSize: DynamicTypeSize) -> Bool {
         let column = WindowMetrics.column
-        return column.width >= DS.HomeBoard.from && column.width >= column.height * DS.TitleAction.portraitBelow && !typeSize.isAccessibilitySize
+        guard !typeSize.isAccessibilitySize else { return false }
+        return duo || column.width >= DS.HomeBoard.from && column.width >= column.height * DS.TitleAction.portraitBelow
     }
+    /// El iPhone Duo abierto y acostado (951 pt, menos que `from`): el tablero partido en el pliegue, la portada en la mitad de la
+    /// izquierda y lo tuyo en la de la derecha (30 nov 2026). Con el control de la TV en la mitad derecha, la portada de siempre.
+    static var duo: Bool { WindowMetrics.duoBook && WindowMetrics.column.width > WindowMetrics.duoHalf * 1.5 }
+    /// El hueco entre la portada y el panel; en el Duo, el pliegue con aire a cada lado.
+    static var gap: CGFloat { duo ? DS.TitleAction.duoFoldGap : DS.HomeBoard.gap }
 
     /// El ancho del panel (una tercera parte, entre `panelMin` y `panelMax`) y el de la portada (lo demás).
     static var panelWidth: CGFloat {
-        min(DS.HomeBoard.panelMax, max(DS.HomeBoard.panelMin, room * DS.HomeBoard.panelShare))
+        if duo { return WindowMetrics.duoHalf - DS.Space.gutter - DS.TitleAction.duoFoldAir }
+        return min(DS.HomeBoard.panelMax, max(DS.HomeBoard.panelMin, room * DS.HomeBoard.panelShare))
     }
-    static var heroWidth: CGFloat { room - DS.HomeBoard.gap - panelWidth }
-    /// Lo alto de la portada y el panel: una parte del alto de la ventana (así se asoma la primera fila de abajo).
-    static var height: CGFloat { (WindowMetrics.column.height * DS.HomeBoard.heightShare).rounded() }
+    static var heroWidth: CGFloat { room - gap - panelWidth }
+    /// Lo alto de la portada y el panel: una parte del alto de la ventana (así se asoma la primera fila de abajo), y no más de
+    /// lo que mide la portada en su proporción más alta (en el Duo, la portada es angosta: el panel no queda más alto que ella).
+    static var height: CGFloat { min((WindowMetrics.column.height * DS.HomeBoard.heightShare).rounded(), (heroWidth / DS.HomeBoard.heroAspectMin).rounded()) }
     /// La proporción de la portada en el tablero (su ancho entre su alto), sin pasar de lo que el arte 16:9 llena.
     static var heroAspect: CGFloat { min(DS.HomeHero.aspectWideMax, max(DS.HomeBoard.heroAspectMin, heroWidth / height)) }
     private static var room: CGFloat { WindowMetrics.column.width - 2 * DS.Space.gutter }
@@ -64,7 +72,7 @@ struct HomeBoardPanel<Rows: View, News: View, Decide: View>: View {
             .clipped()
             decide().layoutPriority(1)
         }
-        .padding(DS.Space.s4)
+        .padding(DS.Space.s6)   // B2: la orilla, al menos el hueco entre sus bloques (24); con 16 se veía apretado
         .frame(width: HomeBoard.panelWidth, height: HomeBoard.height, alignment: .topLeading)
         .dsCard(translucent: true)
         .accessibilityElement(children: .contain)

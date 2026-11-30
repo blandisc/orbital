@@ -65,7 +65,7 @@ struct HomeHeroSlide: View {
         case .trending: Text("En tendencia esta semana")
         case .popular: Text("Lo más popular")
         case .recommended: Text("Para ti")
-        default: Text("Destacado")
+        default: Text(badgeKey(reason))   // el motivo de verdad («Sigues viéndola», «En Mi lista», «En Netflix»), no «Destacado» (V2, 30 nov 2026)
         }
     }
 

@@ -15,21 +15,24 @@ hace: **ver en el teléfono** (reproductor propio, descargas sin conexión).
 
 ## 2. Navegación
 
-Cuatro pestañas abajo, las secciones multimedia de la TV:
+Cuatro pestañas abajo (cinco con Juegos), las secciones multimedia de la TV (al día el 30 nov 2026):
 
 | Pestaña | Contenido | De dónde sale |
 |---|---|---|
-| Inicio | Seguir viendo (destacado), Mi lista, pendientes de Trakt | Stremio y Trakt |
-| Para ti | Mosaico (solo series y películas), listas de plataformas y Trakt | TMDB y Trakt |
-| Ver | Buscar y lo más popular de Stremio, ficha | Stremio, Cinemeta, TMDB |
-| Descargas | Cola, espacio, lo disponible sin conexión | Local |
+| Inicio | La portada, «Seguir viendo», «Decide por mí», lo que sale de tus series, sugerencias, Top 10 y Mi lista | Trakt, TMDB y tu Orbital |
+| Explorar | Lo que se ve hoy, plataformas, listas y colecciones | TMDB y Trakt |
+| Buscar | Buscar y la búsqueda avanzada; sin escribir, lo más popular | Cinemeta, TMDB |
+| Biblioteca | Descargas, Mi media y tus listas | Local y Trakt |
 
-Ajustes en el icono de la esquina de Inicio (cuenta de Stremio, complementos, Trakt, idiomas, calidad, descargas, reproductor).
-Un estado discreto dice «Stremio al día» o «N cambios por subir» (si no hubo internet).
+Ajustes en tu foto, en la esquina de Inicio; el control de la TV, junto a ella.
 
 ## 3. Pantallas (ver la maqueta)
 
-1. **Inicio**: destacado «Continuar T2 E5» con barra de avance y botones Continuar · Descargar · Más.
+1. **Inicio** (trabajo: descubrir algo y retomar lo tuyo sin bajar): la portada con su porqué en turquesa («En tendencia
+   esta semana», «Sigues viéndola», «En Mi lista»…), su logo y «Ver»; en oscuro, «Seguir viendo» encimado en su borde
+   (`DS.HomeHero.overlap`); debajo, tus juegos recientes, «Decide por mí» y las filas. En el iPad y la Mac, el tablero: la
+   portada con un panel a la derecha. Un vacío o un error siempre trae su siguiente paso (Top 10 sin ranking:
+   «Reintentar»).
 2. **Para ti**, con selector Mosaico · Listas:
    - **Mosaico**: igual al de Orbital (columnas de imágenes, la enfocada crece y enseña etiqueta, título y dato; ícono de serie o película en la esquina). **Sin juegos.**
    - **Listas**: lo más popular en Netflix, Disney+ y HBO Max en tu país (TMDB), y la **zona de Trakt** (watchlist, tus listas, viendo, recomendadas, tendencia, popular), leída a través de tu Orbital.
@@ -137,8 +140,11 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   Acostado, la ficha se parte en dos columnas: lo que se hace termina antes del pliegue y la sinopsis empieza después
   (DU2-B); el control de la TV ocupa la mitad derecha y lo de la izquierda se sigue usando (DU4-A, `duoHalfPanel`; el
   inspector del sistema ahí oscurece la otra mitad). A medio abrir, el video sube a la mitad de arriba (DU5-A,
-  `duoTableCenter`). Solo con `WindowMetrics.duoBook` o `halfOpen`: el 17 Pro y el iPad no cambian. Lo cuida
-  `DuoOpenUITests` (30 nov 2026).
+  `duoTableCenter`). De pie, la mitad de arriba es para ver y la de abajo para hacer: en Inicio la portada termina antes del
+  pliegue y «Seguir viendo» empieza después; en la ficha (la de una columna), el arte arriba y los datos y «Continuar» abajo
+  (`duoStand`, `duoFoldTop`). Acostado, Inicio es el tablero partido en el pliegue (`HomeBoard.duo`). Abierto, el logo, el
+  control y tu foto van en el renglón de la hora, como cerrado (Fernando, 30 nov 2026: «si no siento que se desperdicia
+  espacio»). Solo en el Duo: el 17 Pro y el iPad no cambian. Lo cuida `DuoOpenUITests` (30 nov 2026).
 
 ### Lo que se desplaza a lo ancho (13 nov 2026)
 

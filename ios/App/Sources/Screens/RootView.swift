@@ -178,8 +178,7 @@ struct RootView: View {
             if phase == .background, env.tvNow.now != nil { TVKeepFresh.start(env.tvNow) }
             else if phase != .inactive { TVKeepFresh.stop(); env.tvNow.setActive(phase == .active) }
             if phase == .background { foreground.wentToBackground() }
-            if phase == .active { GamePlayingActivity.end() }   // de vuelta en Orbital ya no estás jugando (UX1-B)
-            if phase == .active {
+            if phase == .active { GamePlayingActivity.end()   // de vuelta en Orbital ya no estás jugando (UX1-B)
                 let decision = foreground.becameActive(at: Date())
                 // V8 (10 nov 2026): antes salían 8 tareas a la vez al volver a la app, todas peleando con la pantalla que se
                 // pinta. Ahora va primero lo que se ve (tu biblioteca y tus estrellas) y lo demás después, una cosa tras otra

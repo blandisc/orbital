@@ -4,8 +4,10 @@ import SwiftUI
 /// Buscar, Biblioteca y la ficha): iOS acomoda el logo, el control y tu foto alrededor de la hora y Inicio gana ~55 puntos de
 /// alto. Solo ahí: en el iPhone normal no cambia nada («del 17 Pro no debería cambiar nada»).
 extension HomeView {
-    /// La pantalla baja y ancha del Duo cerrado (466 × 678): ningún iPhone normal de pie llega a esa proporción.
-    static var headerInBar: Bool { WindowMetrics.shortPhone }
+    /// La pantalla baja y ancha del Duo cerrado (466 × 678): ningún iPhone normal de pie llega a esa proporción. Y la de adentro
+    /// del Duo, abierto, de pie o a medio abrir (Fernando, 30 nov 2026: «que estuvieran en el mismo nivel los controles… y hasta
+    /// arriba donde está… la señal… y horas, porque si no siento que se desperdicia espacio»).
+    static var headerInBar: Bool { WindowMetrics.shortPhone || WindowMetrics.duoInner }
 
     /// Todo del lado izquierdo, en un solo elemento: el logo completo, el control y tu foto. Del lado derecho iOS pone la hora
     /// y la señal pegadas a la cámara (el círculo de la esquina de arriba a la derecha), así que no se les estorba. Si el
@@ -41,6 +43,18 @@ extension HomeView {
     /// izquierda con los tres. Primero en el Duo (no cabía en el renglón de la hora); desde la misma noche en todo iPhone
     /// (Fernando: «que sea lo más posible la misma aplicación… para reducir mantenimiento»). En el iPad y la Mac sigue arriba.
     static var kindOnHero: Bool { headerInBar || ThisDevice.isPhone }
+
+    /// El Duo abierto de pie (o a medio abrir, sobre la mesa): la portada llena la mitad de arriba y termina antes del pliegue;
+    /// «Seguir viendo» empieza en la de abajo, después del pliegue, sin encimarse (30 nov 2026). Antes la portada llenaba casi
+    /// toda la pantalla, «Ver» quedaba junto a las pestañas y los puntos debajo de ellas.
+    var duoStandHome: Bool { WindowMetrics.duoInner && !WindowMetrics.duoBook && homeTop > 0 }
+    /// La proporción de la portada para que termine antes del pliegue: de la barra de arriba (`homeTop`, más el aire de la página)
+    /// al aire antes del pliegue.
+    var duoStandAspect: CGFloat {
+        WindowMetrics.column.width / max(1, WindowMetrics.duoFoldTop - DS.TitleAction.duoFoldAir - homeTop - DS.Space.s2)
+    }
+    /// Lo que baja «Seguir viendo» para empezar después del pliegue (el aire de las secciones ya está).
+    var duoStandRailTop: CGFloat { DS.TitleAction.duoFoldGap - DS.Layout.betweenSections }
 
     @ViewBuilder var heroKind: some View {
         if Self.kindOnHero {

@@ -44,5 +44,11 @@ extension TitleView {
     /// pliegue: lo que se hace a la izquierda (hasta antes del pliegue), la sinopsis a la derecha (desde después). Con letra
     /// de accesibilidad, la columna de siempre. Solo si la ficha ocupa todo el ancho: con el control de la TV en la mitad
     /// derecha (DU4-A), la ficha vive en la izquierda y lleva la columna de siempre.
+    /// El Duo abierto de pie (y a medio abrir, sobre la mesa) lleva la ficha de una columna del iPhone, no la ancha del iPad (en la
+    /// ancha, todo va encima del arte y «Continuar» caía en el pliegue): el arte llena la mitad de arriba y termina antes del pliegue; los
+    /// datos, «Ver» y lo demás empiezan en la de abajo, después del pliegue (`duoFoldGap`). Antes «Continuar» caía en el pliegue.
+    var duoStand: Bool { WindowMetrics.duoInner && !WindowMetrics.duoBook && !typeSize.isAccessibilitySize }
+    /// Lo alto del arte en el Duo de pie: de donde empieza la ficha (`topInset`) hasta el aire antes del pliegue.
+    var duoStandHero: CGFloat { WindowMetrics.duoFoldTop - DS.TitleAction.duoFoldAir - topInset }
     var duoBand: Bool { WindowMetrics.duoBook && !typeSize.isAccessibilitySize && viewport.width > WindowMetrics.duoHalf * 1.5 }
 }
