@@ -107,3 +107,37 @@ def test_config_section():
     assert cfg.saves[0].name == "Pikmin"
     with pytest.raises(ValueError):
         parse_config({"saves": [{"id": "Pikmin"}, {"id": "Pikmin"}]})
+
+
+def test_the_iphone_reaches_saves_by_the_public_port_only_with_its_key(library, tmp_path, monkeypatch):
+    """Los emuladores del iPhone hablan con el puerto público: con la llave del aparato bajan y suben partidas (también
+    las grandes, como el disco de Xbox); con el token de Alexa o sin nada, no."""
+    from fastapi.testclient import TestClient
+
+    from orbital import companion
+    from orbital.server import create_app, create_public_app
+
+    monkeypatch.setattr(companion.alexa_setup, "tailscale_url", lambda: "https://legion.ts.net")
+    root = tmp_path / "xemu"
+    root.mkdir()
+    (root / "xbox_hdd.qcow2").write_bytes(b"disco de la tv")
+    library.config.saves = [SaveConfig(id="xbox-disco", root=str(root), include=["xbox_hdd.qcow2"])]
+    library.config.server.token, library.config.server.token_is_ephemeral = "secreto", False
+    main = create_app(library.config, library)
+    local = TestClient(main, base_url="http://127.0.0.1:8710", client=("127.0.0.1", 1))
+    public = TestClient(create_public_app(library.config, main), base_url="https://legion.ts.net", client=("127.0.0.1", 2))
+    with local:
+        got = main.state.devices.pair(main.state.devices.code(), "iPhone", "iphone")
+        key = {"Authorization": f"Bearer {got['key']}"}
+        assert public.get("/api/saves").status_code == 401
+        assert public.get("/api/saves", headers={"Authorization": "Bearer secreto"}).status_code == 401
+        info = public.get("/api/saves/xbox-disco", headers=key).json()
+        bundle = public.get("/api/saves/xbox-disco/bundle", headers=key)
+        assert bundle.headers["x-save-hash"] == info["hash"]
+        big = b"x" * (6 * 1024 * 1024)
+        sent = public.put(f"/api/saves/xbox-disco/bundle?base={info['hash']}", content=zipped({"xbox_hdd.qcow2": big}),
+                          headers=key)
+        assert sent.status_code == 200, sent.text
+        assert (root / "xbox_hdd.qcow2").read_bytes() == big
+        # Lo grande solo se acepta en partidas: el resto del puerto sigue con su tope.
+        assert public.post("/api/voice", content=b"x" * (1024 * 1024), headers=key).status_code == 413
