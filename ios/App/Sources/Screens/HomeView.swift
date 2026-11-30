@@ -5,8 +5,9 @@ import OrbitalModels
 struct HomeView: View {
     @Environment(\.titleName) var titleName
     @Environment(AppEnvironment.self) private var env
-    @State private var home: ModelObserver<HomeModel>
-    @State private var tvNow: ModelObserver<TVNowModel>
+    @State var home: ModelObserver<HomeModel>
+    @State var tvNow: ModelObserver<TVNowModel>
+    @State var heroKindOpen = false   // HB1-B: la pastilla del tipo en la portada (Duo)
     @State private var inbox: ModelObserver<InboxModel>
     /// «Por lo que viste»: el mazo de lo último que viste y sus relacionadas.
     @State private var because = ModelObserver(BecauseModel(AppEnvironment.shared.services))
@@ -31,9 +32,9 @@ struct HomeView: View {
     /// El alto de cada renglón de «Tu watchlist», que crece con el tamaño de letra.
     @ScaledMetric(relativeTo: .body) private var watchRow = DS.Editorial.watchlistRow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorScheme) var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.openRemote) private var openRemote
+    @Environment(\.openRemote) var openRemote
     @Environment(\.scenePhase) private var scenePhase
 
     /// Bajaste: el encabezado se encoge (las historias se achican en su lugar).
@@ -215,7 +216,7 @@ struct HomeView: View {
     var body: some View {
         let _ = BodyCount.tick("home", why: Self._printChanges)   // V9: cuántas veces se pinta y por qué (`-perf-bodies`, `-perf-why`)
         let model = home.model
-        ScrollView { page(model, kind: model.spotlightKind) }   // el tipo de la barra (Todo · Películas · Series) filtra toda la página
+        ScrollView { page(model, kind: model.spotlightKind) }.onChange(of: model.spotlightKind) { continueKind = $1 ?? "" }   // el tipo filtra toda la página y su «Ver todo»
         // Un Bool (Equatable): el encabezado solo se vuelve a pintar al cruzar la línea, no en cada cuadro del desplazamiento.
         .scrollEdgeEffectStyle(.hard, for: .top)   // el encabezado propio (HE1-B) tapa lo que pasa por debajo, como la barra de antes
         // Con margen (se encoge pasando `collapseAt` y crece hasta volver bajo `expandAt`): al encogerse, el encabezado cambia de
@@ -266,16 +267,16 @@ struct HomeView: View {
             await SimpsonsWidgetPublisher.publishIfNeeded(env.simpsons, seasons: env.services.appSettings.simpsonsSeasons)   // el widget «Un Simpson del día»
         }
         // El encabezado propio de Inicio (HE1-B): el logo, la cápsula y los tipos (sin historias desde el 18 nov).
-        .toolbar(.hidden, for: .navigationBar)
+        .toolbar(Self.headerInBar ? .visible : .hidden, for: .navigationBar)
+        .toolbar { if Self.headerInBar { barHeader } }
         .macTopShade()   // en la Mac, lo que sube no pasa crudo detrás del logo y las pestañas
-        .safeAreaBar(edge: .top) {
+        .safeAreaBar(edge: .top) { if !Self.headerInBar {
             HomeHeader(kind: Binding(get: { model.spotlightKind ?? "" }, set: { model.spotlightKind = $0.isEmpty ? nil : $0 }),
                        collapsed: collapsed,
-                       // Sin nada en la TV, el control de tu Orbital vive aquí (con algo reproduciéndose, en el accesorio de abajo).
-                       showsRemote: openRemote != nil && (tvNow.model.now == nil || !Self.hasTabAccessory),
+                       showsRemote: showsRemote,
                        remote: { openRemote?() },
                        avatar: look.avatar)
-        }
+        } }
         .titleDestinations()
         .navigationDestination(for: SettingsRoute.self) { _ in SettingsView() }
         .navigationDestination(for: HomeListRoute.self) { route in homeList(route) }
@@ -301,9 +302,9 @@ struct HomeView: View {
 
     /// Con orden y filtros (películas o series, género, ocultar lo visto), como toda lista abierta desde «Ver todo».
     private func titleGrid(_ route: HomeListRoute) -> some View {
-        let items: [Suggestion] = route.id == "watchlist" ? home.model.traktPending : home.model.forYouPicks
-        return ScrollView {
-            SortableGrid(listID: "home:\(route.id)", items: items, collections: env.collections) { s, width in
+        let items: [Suggestion] = route.id == "watchlist" ? home.model.traktPending : home.model.forYouPicks.filter { !dismissedPicks.contains($0.imdb) }
+        return ScrollView {   // abre con el tipo de Inicio: «Mi lista · 4» de películas ya no enseña también las series
+            SortableGrid(listID: "home:\(route.id)", items: items, collections: env.collections, kind: home.model.spotlightKind) { s, width in
                 if let list = route.list {
                     TitleLink(route: s.route, width: width).contextMenu { listActions(s, in: list) }
                 } else {
@@ -313,8 +314,7 @@ struct HomeView: View {
                 .padding(.bottom, DS.Layout.screenBottom)
         }
         .background(Backdrop(tint: tint.colors))
-        .dsNavigationTitle(route.id == "watchlist" ? "Mi lista" : "Sugerencias para ti")
-        .navigationBarTitleDisplayMode(.inline)
+        .dsInlineTitle(route.id == "watchlist" ? "Mi lista" : "Sugerencias para ti")
     }
 
     /// Lo tuyo y el tono del fondo (al abrir, al deslizar hacia abajo y al volver de ver algo). Lo pendiente por subir
@@ -357,7 +357,7 @@ struct HomeView: View {
     private func route(_ item: HomeItem) -> TitleRoute { TitleRoute(kind: item.kind, metaID: item.metaID, title: item.title, poster: item.poster) }
 
     /// Cómo se ve Inicio (carrusel, avatar), en vivo: al cambiarlo en Ajustes, Inicio se vuelve a pintar.
-    private var look: AppSettings {
+    var look: AppSettings {
         var settings = env.services.appSettings
         #if DEBUG
         if Demo.isOn {   // `-demo-avatar comet`: para ver cada avatar en las capturas
@@ -412,6 +412,7 @@ struct HomeView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $heroSlot)
         .clipShape(RoundedRectangle(cornerRadius: board ? DS.Radius.xxl : 0, style: .continuous))   // el tablero: la tarjeta al pasar de una a otra
+        .overlay(alignment: .topTrailing) { heroKind }
         .overlay(alignment: .bottom) {
             if !WindowMetrics.roomy {
                 PageDots(count: items.count, index: index)
@@ -589,7 +590,7 @@ struct HomeView: View {
             .padding(.horizontal, DS.Space.gutter).padding(.bottom, DS.Layout.screenBottom)
         }
         .background(Backdrop(tint: tint.colors))
-        .dsNavigationTitle("Seguir viendo").navigationBarTitleDisplayMode(.inline)
+        .dsInlineTitle("Seguir viendo")
         // Ordenar y filtrar, como toda lista abierta desde «Ver todo».
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { ContinueSortMenu(sort: $continueSort, kind: $continueKind) }

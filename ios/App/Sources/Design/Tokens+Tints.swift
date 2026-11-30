@@ -34,10 +34,8 @@ extension DS {
 
     /// El control completo de la TV (`TouchPad`, `RemoteKey`).
     enum Remote {
-        /// «Cómo lo ves» (IV-A): cuántas versiones enseña; la tarjeta de lo enfocado (CT-A): el ancho de su póster.
-        static let versionsShown = 8, focusPoster: CGFloat = 76
-        /// La tarjeta de lo enfocado: la sombra del póster, el desenfoque del arte de fondo y el ancho mínimo de su botón.
-        static let focusBlur: CGFloat = 30, focusButton: CGFloat = 96
+        /// «Cómo lo ves» (IV-A): cuántas versiones enseña.
+        static let versionsShown = 8
         /// «Cómo lo ves»: el póster de lo que suena, arriba.
         static let watchPoster: CGFloat = 60
         /// Al tocar: la tecla se hunde a esta escala y la flecha del pad que se mandó crece a esta.
@@ -98,7 +96,7 @@ extension DS {
         /// Qué parte del alto de la pantalla toma el pad (en un iPhone grande crece).
         static let padShare: CGFloat = 0.2
         /// Lo más que crece la hoja estirada (la de toda hoja alta).
-        static let maxShare = DS.Sheet.maxShare
+        static var maxShare: CGFloat { DS.Sheet.maxShare }
         /// Cuánto hay que deslizar para una flecha (y cada cuánto se repite al seguir deslizando).
         static let swipeStep: CGFloat = 56
         /// Inercia del pad: desde qué velocidad al soltar (pt/s) sigue solo, cuántos pt/s vale cada flecha más, cuántas

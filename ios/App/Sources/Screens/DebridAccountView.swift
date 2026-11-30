@@ -60,7 +60,7 @@ struct DebridAccountView: View {
         }
         .tint(DS.accent)
         .scrollContentBackground(.hidden).background(Backdrop())
-        .navigationTitle(title(model)).navigationBarTitleDisplayMode(.inline)
+        .dsInlineTitle(title(model))
         .readableListWidth()
         .appSheet(isPresented: $explaining) { DebridExplainer(topic: .realDebrid, service: model.service) }
         .appSheet(isPresented: $confirmRedeem) {   // D4: en su hoja, no en una pregunta del sistema (3 nov, la 1729)
@@ -71,6 +71,7 @@ struct DebridAccountView: View {
         .navigationDestination(isPresented: $changingKey) { DebridChangeKeyPage(debrid: model) }
         .dsFeedback(.success, trigger: model.redeem) { _, new in new == .done }
         .task { await model.checkShared() }   // CX2-A: la copia de tus aparatos Apple, cada vez que se abre
+        .onAppear { model.forgetRedeem() }
         .task { guard !checked else { return }; checked = true; await model.recheck() }
         .onChange(of: model.service) { _, _ in Task { await model.recheck() } }   // cambiaste de nube: se le pregunta a la nueva
         .onDisappear { if model.hasToken { model.target = nil } }
@@ -150,6 +151,7 @@ struct DebridAccountView: View {
     private func redeemButton(_ points: Int) -> some View {
         Button { confirmRedeem = true } label: { Label("Canjear puntos", systemImage: "gift").frame(maxWidth: .infinity) }
             .dsProblemFix(primary: false)
+            .disabled(debrid.model.redeem == .working)
             .accessibilityIdentifier("debrid-redeem")
     }
 
@@ -370,7 +372,7 @@ private struct DebridChangeKeyPage: View {
         }
         .tint(DS.accent)
         .scrollContentBackground(.hidden).background(Backdrop())
-        .dsNavigationTitle("Cambiar la clave").navigationBarTitleDisplayMode(.inline)
+        .dsInlineTitle("Cambiar la clave")
         .readableListWidth()
         .onAppear { model.token = "" }
         .dsFeedback(.success, trigger: model.check) { _, new in if case .ok = new { true } else { false } }

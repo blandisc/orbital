@@ -58,6 +58,7 @@ public final class DebridModel: ObservableModel {
     }
 
     public var hasToken: Bool { services.debrid.hasToken }
+    private var rechecks = 0
     /// DN1 · la nube que usas (Ajustes › Cuentas › Tu nube).
     public var service: DebridService { services.debrid.service }
     /// La nube que se está conectando en la hoja (la que tocaste en «Tu nube»; si no, la que usas). La clave pegada es de esta.
@@ -83,7 +84,9 @@ public final class DebridModel: ObservableModel {
     /// La clave se tomó de tu Torrentio importado de Stremio (no la pegaste): se dice en Ajustes.
     public var keyCameFromImport: Bool { services.debrid.keyCameFromImport }
     public var tokenURL: URL { connecting.keyURL }
-    public var renewURL: URL { service.renewURL }
+    /// Renovar tu nube; con una clave gratuita recién pegada, la Premium de la nube que estás conectando (pegar una de TorBox
+    /// estando en Real-Debrid abría la página de Real-Debrid).
+    public var renewURL: URL { if case .free = check { return connecting.renewURL }; return service.renewURL }
     /// «Continuar» de la guía: la clave guardada sirve (Premium).
     public var ready: Bool { if case .ok = check { return true }; return hasToken && status?.isPremium == true }
 
@@ -94,7 +97,14 @@ public final class DebridModel: ObservableModel {
     /// sin respuesta: «No pude ver tu cuenta»; confirmada: «Conectada ✓».
     public func recheck() async {
         keyCheck = .checking
-        switch await services.debrid.checkNow() {
+        rechecks += 1
+        let ticket = rechecks, asked = service
+        let answer = await services.debrid.checkNow()
+        // Una comprobación vieja no pisa la nueva: cambiaste de nube o quitaste la clave mientras tanto (salía «TorBox» con el
+        // usuario de Real-Debrid, o «N días» con la clave ya quitada; revisión del 28 nov 2026).
+        guard ticket == rechecks, asked == service else { return }
+        guard hasToken else { status = nil; keyCheck = .checking; return }
+        switch answer {
         case .status(let fresh): status = fresh; keyCheck = .confirmed
         case .invalidToken: keyCheck = .rejected
         case .unreachable: keyCheck = .unreachable
@@ -137,12 +147,17 @@ public final class DebridModel: ObservableModel {
             while !Task.isCancelled, services.now() < deadline {
                 try await Task.sleep(for: .milliseconds(Int(code.interval * 1000)))
                 guard !Task.isCancelled else { return }
-                guard let pair = try await rd.deviceCredentials(code) else { continue }
+                // Un corte de red mientras apruebas en Safari (la app en segundo plano) no tira el código: se vuelve a preguntar
+                // hasta que venza (revisión del 28 nov 2026).
+                let pair: (clientID: String, clientSecret: String)?
+                do { pair = try await rd.deviceCredentials(code) } catch DebridError.network { continue }
+                guard let pair else { continue }
                 codeFlow = .connecting
                 let found = try await services.debrid.connect(code: code, clientID: pair.clientID, clientSecret: pair.clientSecret)
                 guard found.isPremium else { check = .free(found); codeFlow = .idle; return }
                 services.addonList.startWithRecommended()
                 await services.resetAccountCaches()
+                target = nil   // como al pegar la clave: de la página de conectar a tu cuenta
                 status = found; keyCheck = .confirmed; check = .ok(found); codeFlow = .idle
                 announceAccountChange()
                 return
@@ -180,7 +195,11 @@ public final class DebridModel: ObservableModel {
     public private(set) var redeem: Redeem = .idle { didSet { changed() } }
 
     /// D4: canjea tus puntos por días de Premium (la pantalla pregunta antes: no se puede deshacer).
+    /// Al volver a abrir tu nube, el aviso del canje anterior ya no se enseña (se quedaba toda la sesión).
+    public func forgetRedeem() { if redeem != .working { redeem = .idle } }
+
     public func redeemPoints() async {
+        guard redeem != .working else { return }   // dos toques: el segundo pisaba «Listo» con un error
         redeem = .working
         do {
             if let fresh = try await services.debrid.redeemPoints() { status = fresh }
@@ -232,7 +251,7 @@ public final class AddonsModel: ObservableModel {
     }
 
     /// Lo que se enseña: todo menos OpenSubtitles, que ya no es complemento (vive en Ajustes › Idioma y subtítulos).
-    static func visible(_ all: [InstalledAddon]) -> [InstalledAddon] { all.filter { !$0.isOpenSubtitles } }
+    public static func visible(_ all: [InstalledAddon]) -> [InstalledAddon] { all.filter { !$0.isOpenSubtitles } }
 
     /// Qué dice cada uno debajo de su nombre: «Usa tu Real-Debrid», «Subtítulos»…, y si vino de Stremio.
     public static func summary(_ addon: InstalledAddon) -> (usesDebrid: Bool, subtitles: Bool, imported: Bool) {

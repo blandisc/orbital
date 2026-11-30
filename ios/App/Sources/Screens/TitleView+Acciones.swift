@@ -5,6 +5,14 @@ import OrbitalAddons
 
 /// Lo que hace la ficha al tocar: ver, guardar, descargar, en la TV y los avisos que dejan.
 extension TitleView {
+    /// Lo de «Ver» (la versión, si hay, la nube): al abrir y otra vez al cambiar el episodio que sigue (terminaste uno); antes
+    /// se quedaba lo del episodio anterior (revisión del 27 nov 2026). Las fuentes tardan: no detienen el color del fondo.
+    func loadVersions(_ model: TitleModel) async {
+        guard model.continueVideoID != nil else { return }
+        await model.loadBestSource(onCellular: env.connectivity.isCellular)
+        if model.bestSource != nil { Perf.mark("title.sources") }
+    }
+
     // MARK: acciones
     /// «Ver»: si ya se sabe que no hay fuentes (o no hay red), lo dice aquí en vez de abrir un reproductor que va a fallar.
     func play(_ model: TitleModel) {
@@ -92,7 +100,7 @@ extension TitleView {
         let size = item.expectedBytes.map { ByteSize.text($0, locale: env.uiLocale) } ?? ""
         let tail = item.addon.isEmpty ? "" : " · \(item.addon)"
         if item.state != .done, let expected = item.expectedBytes, expected > 0 {
-            let percent = "\(Int(Double(item.writtenBytes) / Double(expected) * 100)) %"
+            let percent = "\(Int(Double(item.writtenBytes) / Double(expected) * 100))\u{00A0}%"
             return (item.quality ?? item.addon, Text("\(Text("Bajando \(percent)"))\(Text(verbatim: tail))"))
         }
         return (item.quality ?? item.addon, Text(verbatim: size + tail))
@@ -157,12 +165,21 @@ extension TitleView {
     func continueAction(_ model: TitleModel) -> ContinueAction {
         let label = model.continueLabel
         let go = { play(model) }
+        // La ficha no llegó: «Reintentar» también en una película o una serie que ya empezaste (antes decía «Ver» y llevaba
+        // a «Sin internet», sin otra forma de volver a cargar que salir; revisión del 28 nov 2026).
+        if model.loadFailed && !model.isLoading {
+            return ContinueAction(title: Text("Reintentar"), symbol: "arrow.clockwise", play: {
+                Task { await model.load(); await model.loadBestSource(onCellular: env.connectivity.isCellular) }
+            })
+        }
         if model.continueVideoID == nil && !model.isLoading {
             // Ya cargó y no hay qué ver: sin red, o una serie que aún no tiene episodios.
             // No cargó (sin red, Cinemeta caído, un id raro): el botón mismo reintenta (OI-3, 20 nov 2026: un error trae su
             // arreglo). El aviso de abajo dice qué pasó.
             if model.error != nil {
-                return ContinueAction(title: Text("Reintentar"), symbol: "arrow.clockwise", play: { Task { await model.load() } })
+                return ContinueAction(title: Text("Reintentar"), symbol: "arrow.clockwise", play: {
+                    Task { await model.load(); await model.loadBestSource(onCellular: env.connectivity.isCellular) }
+                })
             }
             return ContinueAction(title: Text("Aún sin episodios"), symbol: nil, enabled: false, play: go)
         }
@@ -190,7 +207,7 @@ extension TitleView {
         let left = label.isResume ? Vocabulary.runtimeText(minutes: model.minutesToFinish).map { Text("quedan \($0)") } : nil
         return ContinueAction(title: primaryLabel(label, model), progress: model.resumeFraction, left: left, note: note,
                               version: playVersion(model, languageName: languageName, pending: pending),
-                              play: go, restart: label.isResume ? { start(model, videoID: nil, fromStart: true) } : nil, aside: wantedAside(model),
+                              play: go, restart: label.isResume ? { [.none, .offline].contains(model.sourceCheck) ? play(model) : start(model, videoID: nil, fromStart: true) } : nil, aside: wantedAside(model),
                               why: model.poorFit.map(poorFitReason), tint: artAccent)
     }
 

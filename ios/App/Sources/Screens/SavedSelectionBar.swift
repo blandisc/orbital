@@ -19,10 +19,13 @@ struct SavedSelectionBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var naming = false
     @State private var newName = ""
+    /// Una acción en marcha: la barra no acepta otra (un doble toque marcaba dos veces, revisión del 27 nov 2026).
+    @State private var busy = false
 
     private var chosen: [Suggestion] { items.filter { selection.chosen.contains($0.imdb) } }
 
     var body: some View {
+        let _ = model.track()   // el modelo llega suelto: así se vuelve a pintar cuando cambia
         let actions = SavedModel.batchActions(listID: listID, pile: pile)
         let none = chosen.isEmpty
         DSSelectionBar {
@@ -51,11 +54,14 @@ struct SavedSelectionBar: View {
             }
             .buttonStyle(.plain).menuStyle(.button)
         }
+        .disabled(busy)
         .alert("Lista nueva", isPresented: $naming) {   // ds-exception: pide un nombre: el campo de texto del sistema
             TextField("Nombre", text: $newName)
             Button("Ahora no", role: .cancel) { newName = "" }
-            Button("Crear") { let name = newName; newName = ""; run { await createAndMove(name) } }
+            Button("Crear") { let name = newName.trimmingCharacters(in: .whitespaces); newName = ""; run { await createAndMove(name) } }
+                .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
         } message: { Text("Nace «Solo tú» y lo que elegiste entra ahí.") }
+        .holdsBottomBar()
     }
 
     /// Tus otras listas (y Mi lista, si estás en una tuya) y «Lista nueva…».
@@ -73,8 +79,10 @@ struct SavedSelectionBar: View {
 
     /// Hace la acción con lo elegido y sale de elegir.
     private func run(_ work: @escaping () async -> Void) {
+        guard !busy else { return }
+        busy = true
         let motion = DS.Motion.base(reduceMotion)
-        Task { await work(); withAnimation(motion) { selection.editing = false } }
+        Task { await work(); busy = false; withAnimation(motion) { selection.editing = false } }
     }
 
     private func count(_ n: Int, _ one: String, _ many: String) -> String {
@@ -89,18 +97,20 @@ struct SavedSelectionBar: View {
     private func watched() async {
         let picked = chosen, model = model
         let listed = picked.filter { s in model.watchlist.contains { $0.imdb == s.imdb } }
+        let already = Set(picked.filter { model.state(of: $0) == .watched }.map(\.imdb))   // ya vistas: «Deshacer» no borra sus vistas
         let movies = await model.markMoviesWatched(picked)
         let series = picked.count - movies.count
         notify(count(movies.count, "%d marcada como vista", "%d marcadas como vistas"),
                detail: series > 0 ? Strings.tr("Las series se marcan por capítulo en su ficha", language: env.services.appSettings.uiLanguage) : nil) {
-            await model.unmarkMoviesWatched(movies)
+            await model.unmarkMoviesWatched(movies.filter { !already.contains($0.imdb) })
             await model.setMany(listed.filter { s in movies.contains { $0.imdb == s.imdb } }, in: SavedModel.watchlist, add: true)
         }
     }
 
     private func drop() async {
-        let picked = chosen, model = model, follow = env.follow
-        let series = picked.filter { $0.kind == "series" }.map(\.imdb)
+        let picked = chosen, model = model, follow = env.follow, watch = env.services.watch
+        // Las que ya habías dejado no se tocan: «Deshacer» no las regresa a Viendo.
+        let series = picked.filter { $0.kind == "series" && !follow.hidden.contains($0.imdb) }.map(\.imdb)
         if let problem = await follow.hide(series) { env.notify(problem, tone: .error); return }
         for id in series { await ReleaseNotifier.forget(id) }
         let fromList = listID ?? SavedModel.watchlist
@@ -110,17 +120,25 @@ struct SavedSelectionBar: View {
         notify(count(picked.count, "%d en Las dejé", "%d en Las dejé")) {
             _ = await follow.unhide(series)
             await model.setMany(listed, in: fromList, add: true)
+            for s in picked where s.kind == "movie" { await watch.restoreContinue(metaID: s.imdb) }
         }
     }
 
     private func moveTo(_ target: String) async {
         let picked = chosen, model = model, from = listID
-        await model.setMany(picked, in: target, add: true)
+        // Los que ya estaban en el destino se quedan ahí al «Deshacer» (antes se quitaban también) y no suman a su cuenta. Sin
+        // red no se sabe qué tiene: lo que está en alguna de tus listas (lo último que se supo) se queda al deshacer.
+        let already: Set<String>
+        if target == SavedModel.watchlist { already = Set(model.watchlist.map(\.imdb)) }
+        else if let items = try? await env.services.forYou.items(listID: target) { already = Set(items.map(\.imdb)) }
+        else { already = await env.services.forYou.listKeys() }
+        let added = picked.filter { !already.contains($0.imdb) }
+        await model.setMany(added, in: target, add: true)
         if let from { await model.setMany(picked, in: from, add: false) }
         let name = env.listName(target, name: model.lists.first { $0.id == target }?.name ?? "")
         notify(String(format: Strings.tr(from == nil ? "Agregadas a «%@»" : "Movidas a «%@»", language: env.services.appSettings.uiLanguage), name),
                detail: count(picked.count, "%d título", "%d títulos")) {
-            await model.setMany(picked, in: target, add: false)
+            await model.setMany(added, in: target, add: false)
             if let from { await model.setMany(picked, in: from, add: true) }
         }
     }
@@ -136,9 +154,10 @@ struct SavedSelectionBar: View {
         let picked = chosen, model = model, follow = env.follow
         let dropped = picked.map(\.imdb).filter { follow.hidden.contains($0) }
         if !dropped.isEmpty { _ = await follow.unhide(dropped) }
+        let added = picked.filter { s in !model.watchlist.contains { $0.imdb == s.imdb } }   // los que ya estaban se quedan
         await model.setMany(picked, in: SavedModel.watchlist, add: true)
         notify(count(picked.count, "%d guardada en Mi lista", "%d guardadas en Mi lista")) {
-            await model.setMany(picked, in: SavedModel.watchlist, add: false)
+            await model.setMany(added, in: SavedModel.watchlist, add: false)
             if !dropped.isEmpty { _ = await follow.hide(dropped) }
         }
     }

@@ -54,7 +54,9 @@ extension DesignRulesTests {
 extension DesignRulesTests {
     func testDeletingADownloadOffersUndo() throws {
         let code = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Screens/DownloadsView.swift"), encoding: .utf8)
-        let lines = code.components(separatedBy: "\n")
+        // La serie y su temporada viven aparte (DownloadSeriesViews.swift): sus «Borrar» cuentan igual.
+        let series = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Screens/DownloadSeriesViews.swift"), encoding: .utf8)
+        let lines = (code + "\n" + series).components(separatedBy: "\n")
         let deletes = lines.filter { $0.contains("Button(\"Borrar\"") }
         XCTAssertGreaterThanOrEqual(deletes.count, 6, "se leyeron los «Borrar» de Descargas")
         for line in deletes { XCTAssertTrue(line.contains("deleteWithUndo("), "«Borrar» sin «Deshacer»: \(line)") }
@@ -62,5 +64,25 @@ extension DesignRulesTests {
         let body = code[helper.upperBound...].prefix(700)
         XCTAssertTrue(body.contains("actionTitle: \"Deshacer\""), "avisa con «Deshacer»")
         XCTAssertTrue(body.contains("undoWindow: DS.Timing.undoCommit"), "el archivo espera a que el aviso se vaya")
+    }
+}
+
+/// «Lo que haces con varios elegidos toca solo lo que ves» (`docs/ios-interfaz.md`, 28 nov 2026): en Guardado, elegir varios,
+/// cambiar a «Películas» y tocar «Vista» marcaba también las series elegidas que ya no se veían.
+extension DesignRulesTests {
+    func testTheSelectionBarOnlyActsOnWhatYouSee() throws {
+        let root = repo.appendingPathComponent("ios/App/Sources")
+        let code = try String(contentsOf: root.appendingPathComponent("Design/ListSelection.swift"), encoding: .utf8)
+        let header = try XCTUnwrap(code.range(of: "struct SelectionHeader"), "la cuenta de lo elegido vive en SelectionHeader")
+        XCTAssertTrue(code[header.upperBound...].prefix(2000).contains("selection.keepOnly("), "al cambiar lo que se ve, se suelta lo escondido")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).allObjects
+        var bars = 0
+        for case let file as URL in files where file.pathExtension == "swift" {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            guard text.contains("SavedSelectionBar(model:") else { continue }
+            bars += 1
+            XCTAssertTrue(text.contains("SelectionHeader(selection:"), "\(file.lastPathComponent): la barra va con la cuenta que suelta lo escondido")
+        }
+        XCTAssertGreaterThanOrEqual(bars, 2, "Guardado y sus listas")
     }
 }

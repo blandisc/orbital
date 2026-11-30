@@ -30,6 +30,11 @@ extension PlayerModel {
     /// «Saltar intro» / «Saltar resumen»: primero los capítulos del archivo; si no los trae, las marcas de la comunidad.
     func updateSkipIntro(_ s: EngineSnapshot) {
         if demoPinned { return }
+        // Un salto atrás que no pediste es el motor rearmándose (al sumar un subtítulo de internet pasa un momento por 0:00), no
+        // donde vas: como al volver a la app, hasta que la posición regresa a donde ibas no hay botón (Fernando, 29 nov 2026:
+        // «Saltar resumen» a la mitad de un episodio de Los Anillos de Poder, cuyo resumen va del 0:00 al 2:27).
+        if skipAnchor == nil, let last = skipLastPosition, s.position < last - Self.skipAnchorTolerance { skipAnchor = last }
+        skipLastPosition = s.position
         // Cargando o rearmando al volver de segundo plano, la posición pasa un momento por 0 (o por el inicio): ahí no
         // aplica (salía «Saltar intro» a media película al regresar a la app).
         // Y hasta que el video corre de verdad (`playbackSettled`, lo mismo que quita la carga del botón grande): el motor dice

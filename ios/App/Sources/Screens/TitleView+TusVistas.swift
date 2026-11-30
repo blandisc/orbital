@@ -17,7 +17,7 @@ extension TitleView {
     /// «La viste 2 veces · la última, el 14 mar 2025 ›» bajo tu calificación (películas vistas, con Trakt).
     @ViewBuilder func yourViewings(_ model: TitleModel) -> some View {
         if model.canFavorite, model.kind == "movie", model.isWatched(.movie) {
-            ViewingsLine(kind: model.kind, metaID: model.metaID, version: viewingsFor == nil ? 0 : 1) {
+            ViewingsLine(kind: model.kind, metaID: model.metaID, version: model.stateVersion * 2 + (viewingsFor == nil ? 0 : 1)) {
                 viewingsFor = ViewingsTarget(kind: model.kind, metaID: model.metaID, videoID: model.metaID, title: model.title)
             }
         }
@@ -191,7 +191,7 @@ struct ViewingsSheet: View {
             }
             .contentMargins(.top, DS.Space.s2, for: .scrollContent)   // sin el hueco de sección entre la barra y la tarjeta
             .readableListWidth()   // iPad y Mac: en su columna, como toda lista
-            .dsNavigationTitle("Tus vistas").navigationBarTitleDisplayMode(.inline)
+            .dsInlineTitle("Tus vistas")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }
             .appSheet(item: $editing) { v in
                 ViewingDatePicker(title: Text("¿Cuándo la viste?"), initial: v.at) { date in move(v, to: date) }

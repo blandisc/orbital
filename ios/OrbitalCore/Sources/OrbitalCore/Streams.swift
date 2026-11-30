@@ -27,6 +27,9 @@ public struct Source: Sendable, Equatable, Identifiable {
     public var dub = ""
     /// El nombre no menciona el título (TMDB y Cinemeta): Torrentio a veces trae otro («La casa de la pradera»). Baja, no se esconde.
     public var otherTitle = false
+    /// Ni una palabra del título en el nombre («Porrada 2026 DUAL» para «You Can See Everything»); «Dexter Resurreccion» sí
+    /// comparte «Dexter» aunque la más larga no coincida. Lo que se elige solo no la toma (`Streams.namingTheTitle`).
+    public var unrelatedName = false
     /// De otro título u otro episodio (por el año, el nombre o una serie de casi el mismo nombre): nunca se elige sola.
     public var isOtherTitle: Bool { otherTitle || tags.contains(Streams.otherTitleTag) || tags.contains(Streams.otherEpisodeTag) }
     /// El idioma original del título («ja», «es-ES»…), si se sabe: el renglón «original» de tu orden de idiomas.

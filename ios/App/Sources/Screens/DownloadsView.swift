@@ -87,7 +87,7 @@ struct DownloadsView: View {
             .navigationDestination(for: SavedListRoute.self) { SavedListScreen(observer: saved, listID: $0.id) }
             .navigationDestination(for: LibrarySavedRoute.self) { route in
                 LibrarySavedView(observer: saved, tab: route.tab).scrollContentBackground(.hidden).background(Backdrop(tint: tint.colors))
-                    .dsNavigationTitle("Guardado").navigationBarTitleDisplayMode(.inline)
+                    .dsInlineTitle("Guardado")
             }
             .navigationDestination(item: $macPart) { part in
                 Group {
@@ -95,12 +95,12 @@ struct DownloadsView: View {
                     else { phoneList(observer.model).readableListWidth() }
                 }
                 .scrollContentBackground(.hidden).background(Backdrop(tint: tint.colors))
-                .dsNavigationTitle(part == .media ? "Mi media" : "Descargas").navigationBarTitleDisplayMode(.inline)
+                .dsInlineTitle(part == .media ? "Mi media" : "Descargas")
                 .onAppear { seeing(part == .phone) }
                 .onDisappear { seeing(false) }
             }
             .navigationDestination(for: DiaryRoute.self) { _ in
-                HistoryScreen().background(Backdrop()).dsNavigationTitle("Historial").navigationBarTitleDisplayMode(.inline)   // como toda pantalla de adentro
+                HistoryScreen().background(Backdrop()).dsInlineTitle("Historial")   // como toda pantalla de adentro
             }
     }
 
@@ -220,9 +220,11 @@ struct DownloadsView: View {
             if !model.readyMovies.isEmpty {
                 Section {
                     DSSectionHead(title: Text("Películas"), trailing: Text(verbatim: bytes(model.readyMovies.reduce(0) { $0 + $1.bytes })), level: level, symbol: symbol("film")).listHeadRow()
-                    // Un renglón por cada película, siempre (un `if` que a veces no pinta nada descuadra la lista al borrar).
-                    ForEach(model.readyMovies.compactMap { g in g.items.first.map { (g, $0) } }, id: \.0.id) { g, item in
-                        readyRow(title: titleName(g.title, id: g.metaID, kind: g.kind), poster: g.poster, data: [fromMedia(item), item.quality, bytes(g.bytes)].compactMap { $0 }, item: item, model: model)
+                    // Un renglón por cada copia, siempre (un `if` que a veces no pinta nada descuadra la lista al borrar). Con «Bajar
+                    // también esta», cada versión tiene el suyo: antes la segunda no se podía ver ni borrar y su tamaño sumaba en el de
+                    // la primera (revisión del 27 nov 2026).
+                    ForEach(model.readyMovies.flatMap { g in g.items.map { (g, $0) } }, id: \.1.id) { g, item in
+                        readyRow(title: titleName(g.title, id: g.metaID, kind: g.kind), poster: g.poster, data: [fromMedia(item), item.quality, bytes(item.writtenBytes)].compactMap { $0 }, item: item, model: model)
                     }
                 }
                 .downloadCard()
@@ -275,7 +277,13 @@ struct DownloadsView: View {
 
     /// Un ajuste de Descargas como interruptor (se guarda al momento, igual que en Ajustes).
     private func setting(_ key: WritableKeyPath<AppSettings, Bool>) -> Binding<Bool> {
-        Binding(get: { env.services.appSettings[keyPath: key] }, set: { value in env.services.settings.update { $0[keyPath: key] = value }; observer.invalidate() })
+        Binding(get: { env.services.appSettings[keyPath: key] }, set: { value in
+            env.services.settings.update { $0[keyPath: key] = value }
+            // «Solo con Wi‑Fi» decide al pedir cada pieza: lo que ya bajaba se vuelve a conectar con el ajuste nuevo, como en Ajustes
+            // (antes seguía gastando datos, o seguía «Esperando Wi‑Fi» al apagarlo; revisión del 28 nov 2026).
+            if key == \AppSettings.wifiOnlyDownloads { Task { [services = env.services] in await services.downloads.reconnect() } }
+            observer.invalidate()
+        })
     }
 
     /// Lo que se está bajando: póster, nombre, datos en SF Mono, el avance y pausar o seguir.
@@ -341,7 +349,7 @@ struct DownloadsView: View {
             return parts.isEmpty ? progress : progress + "\n" + parts.joined(separator: " · ")
         case .paused:
             let paused = Strings.tr("En pausa", language: language)
-            return item.progress.map { "\(paused) · \(Int(($0 * 100).rounded())) %" } ?? paused
+            return item.progress.map { "\(paused) · \(Int(($0 * 100).rounded()))\u{00A0}%" } ?? paused
         case .failed: return item.lastError.map { Strings.message($0, language: language) } ?? Strings.tr("No se pudo descargar", language: language)   // los errores fijos de la descarga, también traducidos
         case .done: return nil
         }
@@ -408,91 +416,6 @@ struct DownloadsView: View {
 struct DownloadSeriesRoute: Hashable { var metaID: String }
 struct DownloadSeasonRoute: Hashable { var metaID: String; var season: Int }
 
-/// Una serie descargada: con varias temporadas, una fila por temporada; con una sola, directo sus episodios.
-struct DownloadSeriesView: View {
-    @Environment(\.titleName) var titleName
-    var observer: ModelObserver<DownloadsModel>
-    @Environment(AppEnvironment.self) private var env
-    let metaID: String
-
-    var body: some View {
-        let group = observer.model.readySeries.first { $0.metaID == metaID }
-        Group {
-            if let group, group.seasons.count > 1 {
-                List {
-                    Section {
-                        ForEach(group.seasons) { season in
-                            NavigationLink(value: DownloadSeasonRoute(metaID: metaID, season: season.number)) {
-                                LabeledContent {
-                                    Text(verbatim: ByteSize.text(season.bytes, locale: env.uiLocale))
-                                } label: {
-                                    Text("Temporada \(season.number)").recipe(.cardTitle)
-                                    Text(verbatim: String(format: Strings.tr(season.items.count == 1 ? "%lld episodio" : "%lld episodios", language: env.services.appSettings.uiLanguage), season.items.count)).recipe(.footnote)
-                                }
-                            }
-                            .swipeActions { Button("Borrar", systemImage: "trash", role: .destructive) { observer.model.deleteWithUndo(season.items) }.tint(DS.danger) }
-                        }
-                    }
-                    .downloadCard()
-                }
-                .readableListWidth()   // iPad y Mac: al centro, no estirada a todo lo ancho
-            } else if let season = group?.seasons.first {
-                DownloadSeasonView(observer: observer, metaID: metaID, season: season.number)
-            }
-        }
-        .listRowSpacing(DS.Space.s2)
-        .scrollContentBackground(.hidden).background(Backdrop())
-        .navigationTitle(Text(verbatim: group.map { titleName($0.title, id: $0.metaID, kind: $0.kind) } ?? "")).navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-/// Los episodios descargados de una temporada: tocar uno lo reproduce; deslizar lo borra.
-struct DownloadSeasonView: View {
-    @Environment(\.titleName) var titleName
-    var observer: ModelObserver<DownloadsModel>
-    @Environment(AppEnvironment.self) private var env
-    @State private var subtitlesFor: DownloadItem?
-    let metaID: String
-    let season: Int
-
-    var body: some View {
-        let model = observer.model
-        let group = model.readySeries.first { $0.metaID == metaID }
-        let items = group?.seasons.first { $0.number == season }?.items ?? []
-        List {
-            Section {
-                ForEach(items) { item in
-                    Button { Task { env.play(await model.playRequest(item)) } } label: {
-                        HStack(spacing: DS.Space.s2) {
-                            VStack(alignment: .leading, spacing: DS.Space.s1) {
-                                Text(verbatim: item.subtitle.isEmpty ? titleName(item.title, id: item.metaID, kind: item.kind) : item.subtitle).recipe(.cardTitle).lineLimit(2)
-                                DataLine(parts: [item.quality, ByteSize.text(item.writtenBytes, locale: env.uiLocale)].compactMap { $0 })
-                            }
-                            Spacer(minLength: DS.Space.s2)
-                            Image(systemName: "play.circle.fill").font(DS.TextRecipe.section.font).foregroundStyle(DS.text).accessibilityHidden(true)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .swipeActions { Button("Borrar", systemImage: "trash", role: .destructive) { model.deleteWithUndo([item]) }.tint(DS.danger) }
-                    .contextMenu {
-                        Button("Buscar subtítulos", systemImage: "captions.bubble") { subtitlesFor = item }
-                        ShareLink(item: DownloadedFile(item: item, model: model), preview: SharePreview(Text(verbatim: item.subtitle.isEmpty ? titleName(item.title, id: item.metaID, kind: item.kind) : item.subtitle))) {
-                            Label("Compartir el archivo", systemImage: "square.and.arrow.up")
-                        }
-                    }
-                }
-            } header: { if season > 0 { Text("Temporada \(season)") } }
-            .downloadCard()
-        }
-        .readableListWidth()   // iPad y Mac: al centro, no estirada a todo lo ancho
-        .listRowSpacing(DS.Space.s2)
-        .scrollContentBackground(.hidden).background(Backdrop())
-        .navigationTitle(Text(verbatim: group.map { titleName($0.title, id: $0.metaID, kind: $0.kind) } ?? "")).navigationBarTitleDisplayMode(.inline)
-        .appSheet(item: $subtitlesFor) { item in DownloadSubtitlesSheet(item: item, model: model).fittedSheet().presentationDragIndicator(.visible) }
-    }
-}
-
 /// «Buscar subtítulos» de una descarga: los idiomas que hay (el tuyo primero) y, al tocar uno, se baja y se guarda con el video
 /// (sale sin conexión). Cada toque suma otro de ese idioma, por si el primero no va a tiempo.
 struct DownloadSubtitlesSheet: View {
@@ -506,6 +429,7 @@ struct DownloadSubtitlesSheet: View {
     @State private var saving: String?
 
     var body: some View {
+        let _ = model.track()   // el modelo llega suelto: así se vuelve a pintar cuando cambia
         DSSheet(title: Text("Subtítulos"), subtitle: Text(verbatim: item.subtitle.isEmpty ? titleName(item.title, id: item.metaID, kind: item.kind) : "\(titleName(item.title, id: item.metaID, kind: item.kind)) · \(item.subtitle)"), spacing: DS.Space.s2) {
             if let found {
                 if found.isEmpty {

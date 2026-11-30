@@ -59,7 +59,7 @@ extension TitleView {
             Button { Task { await toggleList(model, status, follow) } } label: {
                 Label { Text("En Mi lista") } icon: { Image(systemName: status == .inList ? "checkmark" : "bookmark") }
             }
-            if series, status == .watching || status == .dropped && model.seasonProgress.watched > 0 {
+            if series, status == .watching || status == .dropped && model.watchedAnyEpisode {
                 Button { Task { await showAgain(model, follow) } } label: {
                     Label { Text("Viendo") } icon: { Image(systemName: status == .watching ? "checkmark" : "play.circle") }
                 }
@@ -115,14 +115,14 @@ extension TitleView {
             if wasInList { await model.toggleLibrary() }
             env.notify("La dejaste", detail: model.title, tone: .info, actionTitle: "Deshacer", actionSymbol: "arrow.uturn.backward") {
                 Task {
-                    if let problem = await follow.undoHide() { env.notify(problem, tone: .error) }
+                    if let problem = await follow.undoHide(model.metaID) { env.notify(problem, tone: .error) }
                     if wasInList, !model.inLibrary { await model.toggleLibrary() }
                 }
             }
         } else {
             await model.dropMovie()
             env.notify("La dejaste", detail: "Ya no sale en Mi lista ni en Seguir viendo", tone: .info, actionTitle: "Deshacer", actionSymbol: "arrow.uturn.backward") {
-                Task { if wasInList, !model.inLibrary { await model.toggleLibrary() } }
+                Task { await model.undoDropMovie(wasInList: wasInList) }
             }
         }
     }

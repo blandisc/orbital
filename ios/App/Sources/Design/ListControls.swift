@@ -118,25 +118,29 @@ struct SortableGrid<Cell: View>: View {
     @State private var rating = false
     /// «Ocultar lo que ya vi» solo con Trakt (lo visto sale de ahí).
     private let hideWatchedAvailable: Bool
+    private let collections: CollectionsModel
 
     init(listID: String, items: [Suggestion], collections: CollectionsModel, watched: (() async -> Set<String>)? = nil,
          imdbRatings: (([Suggestion]) async -> [String: Double])? = nil, showsKindFilter: Bool = true, loading: Bool = false,
-         states: [String: WatchState]? = nil, bar: ((ListBarParts) -> AnyView)? = nil, manualOrder: (() -> Void)? = nil, @ViewBuilder cell: @escaping (Suggestion, CGFloat) -> Cell) {
+         states: [String: WatchState]? = nil, bar: ((ListBarParts) -> AnyView)? = nil, manualOrder: (() -> Void)? = nil, kind: String? = nil,
+         @ViewBuilder cell: @escaping (Suggestion, CGFloat) -> Cell) {
         let shared = collections
         self.states = states; self.bar = bar; self.manualOrder = manualOrder
         self.hideWatchedAvailable = collections.traktLinked && states == nil
+        self.collections = collections
         self.listID = listID; self.items = items; self.cell = cell
         self.showsKindFilter = showsKindFilter; self.loading = loading
         self.watched = watched ?? { await shared.watchedIDs() }
         self.imdbRatings = imdbRatings ?? { items in await shared.imdbRatings(items.map { ($0.kind, $0.imdb) }) }
         self.letterboxdRatings = { items in await shared.letterboxdRatings(items.filter { $0.kind == "movie" }.map(\.imdb)) }
         _sort = State(initialValue: ListSort.saved(listID: listID))
+        _filter = State(initialValue: ListFilter(kind: kind))   // `kind`: empieza con el tipo de donde vienes (el de Inicio)
     }
 
     var body: some View {
         let shown = filter.apply(items, sort: sort, watched: seen, imdb: imdb, letterboxd: letterboxd, states: states ?? [:])
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            if let bar { bar(ListBarParts(sort: sortMenu, filters: menu)) }
+            if let bar { bar(ListBarParts(sort: sortMenu, filters: menu, shown: shown.map(\.imdb))) }
             if filter.isActive { ListFilterChips(filter: $filter) }
             // Letterboxd se pregunta película por película: en una lista larga solo las primeras; se dice (antes una muy bien
             // calificada que estaba abajo nunca subía, sin saber por qué).
@@ -158,7 +162,7 @@ struct SortableGrid<Cell: View>: View {
             if bar == nil { ToolbarItem(placement: .topBarTrailing) { menu } }
         }
         .onChange(of: sort) { _, new in ListSort.remember(new, listID: listID) }
-        .task(id: filter.hideWatched) { if filter.hideWatched, let watched { seen = await watched() } }
+        .task(id: "\(filter.hideWatched)|\(collections.watchedGeneration)") { if filter.hideWatched, let watched { seen = await watched() } }
         // También cuando llega la lista: si entraste con el orden de IMDb guardado, la lista todavía venía vacía.
         .task(id: needsIMDb ? items.count : -1) {
             guard needsIMDb, let imdbRatings, !items.isEmpty else { rating = false; return }
@@ -202,6 +206,11 @@ struct SortableGrid<Cell: View>: View {
 struct ListBarParts {
     let sort: ListSortMenu
     let filters: ListFilterMenu
+    /// Los que se ven con los filtros puestos: «Todas» elige solo estos (antes también los escondidos, y «Quitar» se los llevaba).
+    let shown: [String]
+
+    /// Lo que «Todas» puede elegir: lo que se ve en la cuadrícula o, sin ella, toda la lista.
+    static func visible(_ parts: ListBarParts?, else items: [Suggestion]) -> [String] { parts?.shown ?? items.map(\.imdb) }
 }
 
 /// El orden elegido a la vista, a la izquierda del renglón de una lista (Guardado, GD2): «↕ Agregadas: más recientes». Un toque
@@ -488,7 +497,7 @@ struct FilteredRanking<Content: View>: View {
                                hideWatchedAvailable: collections.traktLinked, loading: rating)
             }
         }
-        .task(id: filter.hideWatched) { if filter.hideWatched { seen = await collections.watchedIDs() } }
+        .task(id: "\(filter.hideWatched)|\(collections.watchedGeneration)") { if filter.hideWatched { seen = await collections.watchedIDs() } }
         .task(id: filter.minRating == nil ? -1 : items.count) {
             guard filter.minRating != nil, !items.isEmpty else { return }
             rating = true

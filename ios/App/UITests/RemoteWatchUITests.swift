@@ -4,7 +4,7 @@ import XCTest
 /// toques de verdad contra la TV de mentira (`DemoTVWatch`):
 /// - IV-B: un toque en Idioma pasa al siguiente audio y otro en Subtítulos los quita o los pone, sin abrir nada.
 /// - IV-A: mantener Idioma (o tocar Versión) abre «Cómo lo ves»: elegir ahí cambia la pista, y una versión se pone en la TV.
-/// - CT-A: con la TV en su Inicio, arriba del pad sale lo enfocado con su botón; un juego, sin IMDb, también.
+/// - El control no repite lo enfocado en la TV (CT-A quitada, 29 nov 2026: ya se ve en la pantalla grande).
 final class RemoteWatchUITests: XCTestCase {
     private func launch(_ extra: [String]) -> XCUIApplication {
         let app = XCUIApplication()
@@ -89,30 +89,14 @@ final class RemoteWatchUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["Pad de la TV"].isHittable, "sin el pad")
     }
 
-    func testTheRemoteShowsWhatIsFocusedOnTheTV() {
-        let app = launch(["-demo-tv-focus", "-demo-open", "remote-idle"])
-        let card = app.descendants(matching: .any)["remote-focus"]
-        XCTAssertTrue(card.waitForExistence(timeout: 20), "la tarjeta de lo enfocado")
-        XCTAssertTrue(app.staticTexts["Dune: Parte dos"].exists, "con su nombre")
-        XCTAssertTrue(app.staticTexts["2024 · Ciencia ficción"].exists, "y de qué es")
-        let select = app.buttons["remote-focus-select"]
-        XCTAssertTrue(select.label.contains("Ver"), "su botón dice lo que dice la TV: \(select.label)")
-        select.tap()   // la demo acepta la tecla
-        XCTAssertFalse(app.buttons["remote-focus-alt"].exists, "el atajo no se repite en la tarjeta (ya está abajo)")
-        XCTAssertTrue(app.descendants(matching: .any)["Pad de la TV"].exists, "el pad sigue abajo")
-        // Arriba del pad, sin taparlo.
-        XCTAssertLessThan(card.frame.maxY, app.descendants(matching: .any)["Pad de la TV"].frame.minY + 1)
-    }
-
-    func testAGameIsFocusedToo() {
-        let app = launch(["-demo-tv-focus", "game", "-demo-open", "remote-idle"])
-        XCTAssertTrue(app.staticTexts["Elden Ring"].waitForExistence(timeout: 20), "un juego también")
-        XCTAssertTrue(app.buttons["remote-focus-select"].label.contains("Jugar"))
-    }
-
-    func testWithNothingFocusedThereIsNoCard() {
-        let app = launch(["-demo-open", "remote-idle"])
-        XCTAssertTrue(app.descendants(matching: .any)["Pad de la TV"].waitForExistence(timeout: 20))
-        XCTAssertFalse(app.descendants(matching: .any)["remote-focus"].exists, "sin nada enfocado, sin tarjeta")
+    /// Fer, 29 nov 2026: con la TV en su Inicio sobre «Continuar viendo», el control repetía la misma tarjeta y no aporta.
+    func testTheRemoteDoesNotRepeatWhatIsFocusedOnTheTV() {
+        for focus in [["-demo-tv-focus"], ["-demo-tv-focus", "game"], []] {
+            let app = launch(focus + ["-demo-open", "remote-idle"])
+            XCTAssertTrue(app.descendants(matching: .any)["Pad de la TV"].waitForExistence(timeout: 30), "el pad (\(focus))")
+            XCTAssertFalse(app.descendants(matching: .any)["remote-focus"].exists, "sin tarjeta de lo enfocado (\(focus))")
+            XCTAssertFalse(app.staticTexts["En tu TV"].exists, "ni su «En tu TV» (\(focus))")
+            app.terminate()
+        }
     }
 }

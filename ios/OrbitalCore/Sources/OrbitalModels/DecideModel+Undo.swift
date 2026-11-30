@@ -29,8 +29,14 @@ extension DecideModel {
         if let replacement = removal.replacement, let at = current.firstIndex(where: { $0.imdb == replacement }) {
             current[at] = s
             shown.remove(replacement)   // la que había entrado puede volver a salir después
+        } else if removal.replacement == nil, kind == nil || s.kind == kind {
+            current.insert(s, at: min(removal.index, current.count))   // no entró otra: regresa a su hueco
         } else {
-            current.insert(s, at: min(removal.index, current.count))
+            // Ya barajaste o cambiaste de tipo: vuelve a sugerirse, pero no entra como cuarto póster ni una película entre
+            // las series (revisión del 28 nov 2026).
+            exhausted = false
+            dropUpcoming(); fillUpcoming()
+            return
         }
         picks = current
         exhausted = false
@@ -95,6 +101,10 @@ extension DecideModel {
         pool = (newPool + newSources.flatMap(\.items)).filter { seen.insert($0.imdb).inserted }
         sources = newSources.filter { !$0.items.isEmpty || $0.load != nil }
         pick = nil; picks = []; exhausted = false
+        // Con listas elegidas que no cargaron, se piden otra vez (con lo demás ya en mano, otra vuelta basta).
+        if sources.contains(where: { sourceIDs.contains($0.id) && itemCount($0) == nil && $0.load != nil }) {
+            return await setSources(sourceIDs)
+        }
         await quick()
     }
 

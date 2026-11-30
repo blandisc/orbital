@@ -14,6 +14,7 @@ struct SavedMoveMenu: View {
     let model: SavedModel
 
     var body: some View {
+        let _ = model.track()   // el modelo llega suelto: así se vuelve a pintar cuando cambia
         let moves = SavedModel.moves(kind: suggestion.kind, from: from)
         Section {
             ForEach(moves, id: \.self) { to in
@@ -42,24 +43,28 @@ struct SavedMoveMenu: View {
         let wasListed = model.watchlist.contains { $0.imdb == s.imdb }
         switch to {
         case .inList:
-            if from == .dropped { _ = await follow.unhide(s.imdb, following: false) }
+            let wasDropped = from == .dropped
+            if wasDropped { _ = await follow.unhide(s.imdb, following: false) }
             await model.setInWatchlist(s, true)
-            done(to) { Task { await model.setInWatchlist(s, false) } }
+            // «Deshacer» la deja como estaba: fuera de Mi lista solo si no estaba, y de vuelta en «Las dejé» si venía de ahí.
+            done(to) { Task { if !wasListed { await model.setInWatchlist(s, false) }; if wasDropped { _ = await follow.hide(s.imdb) } } }
         case .watching:
             if let problem = await follow.unhide(s.imdb, following: false) { env.notify(problem, tone: .error); return }
             done(to) { Task { _ = await follow.hide(s.imdb) } }
         case .watched:
-            await model.markMovieWatched(s)
-            done(to) { Task { await model.unmarkMovieWatched(s); if wasListed { await model.setInWatchlist(s, true) } } }
+            // Ya vista: no suma otra vista, y «Deshacer» no la quita de lo visto (en Trakt borraría todas sus vistas).
+            let already = model.state(of: s) == .watched
+            if already { if wasListed { await model.setInWatchlist(s, false) } } else { await model.markMovieWatched(s) }
+            done(to) { Task { if !already { await model.unmarkMovieWatched(s) }; if wasListed { await model.setInWatchlist(s, true) } } }
         case .dropped:
             if s.kind == "series" {
                 if let problem = await follow.hide(s.imdb) { env.notify(problem, tone: .error); return }
                 await ReleaseNotifier.forget(s.imdb)
                 if wasListed { await model.setInWatchlist(s, false) }
-                done(to) { Task { _ = await follow.undoHide(); if wasListed { await model.setInWatchlist(s, true) } } }
+                done(to) { Task { _ = await follow.undoHide(s.imdb); if wasListed { await model.setInWatchlist(s, true) } } }
             } else {
                 await model.dropMovie(s)
-                done(to) { Task { if wasListed { await model.setInWatchlist(s, true) } } }
+                done(to) { Task { await model.undoDropMovie(s, wasListed: wasListed) } }
             }
         case .none: break
         }

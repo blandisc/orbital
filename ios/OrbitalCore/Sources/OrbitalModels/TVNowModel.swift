@@ -34,6 +34,9 @@ public final class TVNowModel: ObservableModel {
     /// «Intentar de nuevo» del control: pregunta ya, sin esperar el siguiente sondeo.
     public func retryNow() async {
         unreachable = false
+        // Con el sondeo en marcha se reinicia: si no, tras «Reintentar» seguía la espera larga de las fallas (revisión del
+        // 28 nov 2026). El primer sondeo del reinicio va sin espera.
+        if active, !localPlayerOpen, services.orbital.isConfigured { setActive(true); return }
         await tick()
     }
     /// La pantalla de la TV al frente (la manda la consola; nil en versiones viejas): el control se arma según ella.
@@ -140,7 +143,8 @@ public final class TVNowModel: ObservableModel {
         guard active, !localPlayerOpen else { return }   // con el reproductor del iPhone abierto, en pausa (A11)
         // Al volver de segundo plano se pregunta ya (el primer sondeo va sin espera); lo último que se supo se queda mientras
         // tanto: antes se borraba y el accesorio parpadeaba («de repente desaparece»).
-        guard services.orbital.isConfigured else { now = nil; return }
+        // Sin tu Orbital, nada de la tele se queda: el juego dejaba su barra abajo para siempre (revisión del 27 nov 2026).
+        guard services.orbital.isConfigured else { now = nil; game = nil; console = nil; focus = nil; legend = [:]; return }
         pollTask = Task { [weak self] in
             while let self, !Task.isCancelled {
                 await self.tick()
@@ -199,6 +203,9 @@ public final class TVNowModel: ObservableModel {
         let found = await services.scares(imdb: imdb, fallbackTitle: now.title)
         guard scaresFor == imdb else { return }
         scares = found
+        // Cerraste el control a medio pedir, o no había red: la próxima vez que lo abras se vuelve a pedir (antes el mapa no
+        // volvía en toda la película).
+        if found == nil { scaresFor = nil }
     }
 
     private func tick() async {
@@ -228,7 +235,7 @@ public final class TVNowModel: ObservableModel {
             if game != nil {
                 if consoleFetchedAt.map({ Date().timeIntervalSince($0) > Self.consoleSeconds }) ?? true { await refreshConsole() }
             } else { console = nil; consoleFetchedAt = nil }
-        } catch OrbitalRemote.Failure.badToken {
+        } catch let failure as OrbitalRemote.Failure where failure.lostPairing {
             tokenProblem = true
             now = nil
             game = nil
@@ -244,6 +251,18 @@ public final class TVNowModel: ObservableModel {
             // la app horas después, la TV apagada), con el primero basta: no se enseña lo de ayer.
             if stale, failures >= Self.failuresToHide || (!answeredSinceActive && failures >= 2) { now = nil; game = nil }
         }
+    }
+
+    /// Un botón del control que no llegó a la TV (apagada, otra red): la app lo dice (`notifyOrbital`). Antes el botón se
+    /// apagaba un momento y nada; el control seguía viéndose vivo unos 35 s (revisión del 27 nov 2026).
+    public var onCommandFailed: ((Error) -> Void)?
+    private var lastMissed = Date.distantPast
+    private func missed(_ error: Error) {
+        guard !(error is CancellationError) else { return }
+        refreshSoon()   // que el sondeo se entere ya de que no contesta
+        guard Date().timeIntervalSince(lastMissed) > 4 else { return }   // una ráfaga de teclas: un solo aviso
+        lastMissed = Date()
+        onCommandFailed?(error)
     }
 
     // MARK: orden de las respuestas
@@ -287,8 +306,8 @@ public final class TVNowModel: ObservableModel {
             guard Date().timeIntervalSince(next.at) < Self.keyFreshness else { continue }
             do { try await services.orbital.input(next.action); remoteOutdated = false }
             catch OrbitalRemote.Failure.outdated { remoteOutdated = true; pendingKeys.removeAll() }
-            catch OrbitalRemote.Failure.badToken { tokenProblem = true; pendingKeys.removeAll() }
-            catch { pendingKeys.removeAll() }   // sin red: las que esperaban se tiran (no llegan 50 s después)
+            catch let failure as OrbitalRemote.Failure where failure.lostPairing { tokenProblem = true; pendingKeys.removeAll() }
+            catch { pendingKeys.removeAll(); missed(error) }   // sin red: las que esperaban se tiran (no llegan 50 s después)
         }
         refreshSoon()
     }
@@ -357,7 +376,7 @@ public final class TVNowModel: ObservableModel {
     public func type(_ text: String, submit: Bool, replace: Bool = false) async {
         do { try await services.orbital.type(text, submit: submit, replace: replace) }
         catch OrbitalRemote.Failure.outdated { remoteOutdated = true }
-        catch {}
+        catch { missed(error) }
     }
 
     /// LA-B: le da a la TV el buzón de la isla (ver `OrbitalRemote.registerActivityPush`). Si falla, se vuelve a dar con
@@ -384,10 +403,11 @@ public final class TVNowModel: ObservableModel {
             setNow(playing, immediately: action == "stop")   // «Salir» se ve al momento
             fetchedAt = Date()
             tokenProblem = false
-        } catch OrbitalRemote.Failure.badToken {
+        } catch let failure as OrbitalRemote.Failure where failure.lostPairing {
             tokenProblem = true
         } catch {
-            // No se pudo: se deja como estaba: el siguiente sondeo (5 s) lo corrige solo.
+            // No se pudo: se deja como estaba (el siguiente sondeo lo corrige) y se dice que no llegó.
+            missed(error)
         }
     }
 
@@ -409,6 +429,7 @@ public final class TVNowModel: ObservableModel {
         case .brake: volumeBrakes += 1
         case .send: break
         }
+        let before = volume
         if let shown { volume = shown }
         volumeHeldUntil = Date().addingTimeInterval(Self.volumeHold)
         pendingVolume += delta
@@ -423,13 +444,16 @@ public final class TVNowModel: ObservableModel {
                 let playing = try await services.orbital.control(action: "volume", delta: Double(step))
                 if accept(ticket) { setNow(playing); fetchedAt = Date() }   // con su hora: la barra de avance no brinca
                 volumeOutdated = false
-            } catch OrbitalRemote.Failure.badToken {
+            } catch let failure as OrbitalRemote.Failure where failure.lostPairing {
                 tokenProblem = true; pendingVolume = 0
             } catch OrbitalRemote.Failure.outdated {
                 volumeOutdated = true; pendingVolume = 0   // una consola sin la acción «volume»: se avisa que hay que actualizarla
             } catch OrbitalRemote.Failure.refused {
                 volumeOutdated = true; pendingVolume = 0   // las de antes contestan «Esa acción no existe»
-            } catch { pendingVolume = 0 }
+            } catch {
+                // No llegó (la TV no contesta): la barra regresa a donde estaba y se dice, como las demás teclas.
+                pendingVolume = 0; volume = before; missed(error)
+            }
         }
     }
 
@@ -467,7 +491,7 @@ public final class TVNowModel: ObservableModel {
         do {
             game = try await services.orbital.game(action: action)
             tokenProblem = false
-        } catch OrbitalRemote.Failure.badToken { tokenProblem = true } catch {}
+        } catch let failure as OrbitalRemote.Failure where failure.lostPairing { tokenProblem = true } catch { missed(error) }
     }
 
     /// El modo de energía de la consola, o cerrar una app que gasta memoria.
@@ -478,4 +502,10 @@ public final class TVNowModel: ObservableModel {
     }
 
     deinit { pollTask?.cancel() }
+}
+
+extension OrbitalRemote.Failure {
+    /// La TV ya no reconoce este iPhone (otro token, sin llave, borrado o reinstalada): hay que volver a escanear su código. No
+    /// es «no contesta»: reintentar no sirve (revisión del 28 nov 2026).
+    var lostPairing: Bool { [.badToken, .needsKey, .removed, .unknownTV].contains(self) }
 }

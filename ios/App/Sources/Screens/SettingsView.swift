@@ -75,7 +75,7 @@ struct SettingsView: View {
         // Sin el hueco grande de arriba del primer grupo y con aire abajo: el último grupo no queda bajo la barra flotante.
         .contentMargins(.top, DS.Space.s2, for: .scrollContent)
         .contentMargins(.bottom, DS.Space.s12, for: .scrollContent)
-        .dsNavigationTitle("Ajustes").navigationBarTitleDisplayMode(.inline)
+        .dsInlineTitle("Ajustes")
         .readableListWidth()   // iPad y Mac: los renglones al centro
     }
 
@@ -159,7 +159,7 @@ struct SettingsView: View {
             }
             .readableListWidth()   // iPad y Mac: al centro, no estirada a todo lo ancho
                 .scrollContentBackground(.hidden).background(Backdrop())
-                .dsNavigationTitle("Tu perfil").navigationBarTitleDisplayMode(.inline)
+                .dsInlineTitle("Tu perfil")
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { editingAvatar = false } } }
         }
         .presentationDetents([.medium])
@@ -184,7 +184,7 @@ struct SettingsView: View {
         content
             .appSheet(item: $orbitalSetup) { start in OrbitalSetupView(tutorialOnly: start == .tutorial) }
             .confirmationDialog("¿Dejar de usar tu Orbital?", isPresented: $confirmOrbitalOff, titleVisibility: .visible) {   // ds-exception: confirmación de desconectar (sí o no)
-                Button("Apagar", role: .destructive) { env.services.turnOffOrbital(); ReleaseNotifier.registerCategory(language: s.uiLanguage, tv: false) }
+                Button("Apagar", role: .destructive) { env.services.turnOffOrbital(); NotificationButtons.register(language: s.uiLanguage, tv: false) }
                 Button("Dejarla conectada", role: .cancel) {}
             } message: { Text("Se esconden «Ver en la TV», el control y la voz. Lo que viste se queda: viaja por Trakt.") }
             .confirmationDialog("¿Desconectar Trakt?", isPresented: $confirmUnlink, titleVisibility: .visible) {   // ds-exception: confirmación de desconectar (sí o no)
@@ -256,7 +256,7 @@ struct SettingsView: View {
                : Text("¿Tienes la consola Orbital en tu TV? Prende esto para mandarle lo que ves, usar el iPhone de control y hablarle.")   // edición: la sección solo existe con `settingsEntries.orbital` (console)
         }
         .listRowBackground(DS.surface)
-        .onChange(of: on) { _, now in ReleaseNotifier.registerCategory(language: model.settings.uiLanguage, tv: now) }
+        .onChange(of: on) { _, now in NotificationButtons.register(language: model.settings.uiLanguage, tv: now) }
     }
 
     /// La página de cada renglón de la lista: la misma en iPhone y iPad (empujada) y en la Mac (a la derecha, MA1).
@@ -289,7 +289,7 @@ struct SettingsView: View {
         Form { content() }
             .tint(DS.accent)
             .scrollContentBackground(.hidden).background(Backdrop())
-            .dsNavigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .dsInlineTitle(title)
             .readableListWidth()
     }
 
@@ -311,7 +311,7 @@ struct SettingsView: View {
     private var addonsValue: Text {
         let list = env.services.addonList
         guard list.isConfigured else { return Text("Sin configurar") }
-        let on = list.installed.filter(\.enabled).count
+        let on = AddonsModel.visible(list.installed).filter(\.enabled).count   // los mismos que enseña la página (sin OpenSubtitles)
         return on == 1 ? Text("1 prendido") : Text("\(String(on)) prendidos")
     }
 

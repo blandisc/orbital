@@ -39,7 +39,6 @@ struct RootView: View {
         _services = State(wrappedValue: ModelObserver(env.services))
     }
 
-    /// Desde dónde sigue en la TV: «desde 12:34», o «desde el principio» si apenas empezaba.
     /// Lo que sube la pastilla de calificar: encima de «Viendo en la TV» cuando ese accesorio va sobre la barra (iOS 26.1+, y
     /// no cuando la barra se minimiza y el accesorio se va a su lado).
     private func reminderLift() -> CGFloat {
@@ -48,12 +47,6 @@ struct RootView: View {
         return (tv.now != nil || tv.game != nil) && !ui.tvAccessoryInline ? DS.Toast.accessoryLift : 0
     }
 
-    /// (Un `Text`, no un `String`: así sale en el idioma de la app y no en el del sistema.)
-    static func handoffFrom(_ position: Double) -> Text {
-        guard position >= DS.Toast.fromStartUnder else { return Text("desde el principio") }
-        let time = Duration.seconds(position).formatted(.time(pattern: position >= 3600 ? .hourMinuteSecond : .minuteSecond))
-        return Text("desde \(time)")
-    }
 
     /// Las pestañas con lo que se abre a pantalla completa encima (reproductor, guía, historias) y sus preguntas. Aparte del
     /// cuerpo: de una sola pieza, el Swift de la CI (Xcode 26.3) no lo alcanzaba a revisar.
@@ -176,7 +169,7 @@ struct RootView: View {
             await env.catalog.load()
             if env.catalog.popular.first?.poster != before { await warm() }
         }
-        .onChange(of: env.services.orbitalOn) { _, on in DebridRequestNotifier.registerCategory(language: env.services.appSettings.uiLanguage, tv: on) }
+        .onChange(of: env.services.orbitalOn) { _, on in NotificationButtons.register(language: env.services.appSettings.uiLanguage, tv: on) }
         .onChange(of: scenePhase) { _, phase in
             // «Viendo en la TV» y lo que la TV dejó para el iPhone se sondean mientras la app está activa; al irse a segundo
             // plano se le pide a iOS despertarla luego (mejor esfuerzo).
@@ -223,8 +216,6 @@ struct RootView: View {
         }
     }
 }
-
-extension PlayRequest: @retroactive Identifiable { public var id: String { "\(metaID)|\(videoID)" } }
 
 /// La barra de pestañas nativa: en iOS 26 es de vidrio (Liquid Glass) y se encoge al deslizar.
 struct MainTabs: View {
@@ -339,6 +330,8 @@ struct MainTabs: View {
             TabView(selection: selection) {
                 Tab("Inicio", systemImage: "house", value: 0) { homeStack }
                 Tab("Explorar", image: OrbitalIcon.spark.asset, value: 1) { exploreStack }   // antes «Para ti» (Fernando, 31 oct 2026)
+                // Juegos (Ultra, solo el iPhone): en diseño hasta que Fernando apruebe las pantallas (`GamesTab.isOn`).
+                if GamesTab.isOn { Tab("Juegos", systemImage: "gamecontroller", value: 4) { GamesTab() } }
                 // Biblioteca: Descargas · Mi media · Guardado (Fernando, 3 nov 2026: BI2-A); antes «Descargas». Su ícono, una pila
                 // de tarjetas (tu colección), del mismo trazo que la casa y la lupa; los libros parecían de lectura (4 nov, la 1774).
                 Tab("Biblioteca", systemImage: "rectangle.stack", value: 3) { libraryStack }
@@ -368,9 +361,9 @@ struct MainTabs: View {
         .inspector(isPresented: sidePanelShown) { if sidePanelShown.wrappedValue { sidePanel.environment(env) } }   // como las hojas: la app a mano (Screens/AppSheet.swift)
         .modifier(SideTitle(host: titleHost, enabled: titleAsPanel))
         .environment(\.titlePanel, titleOpener)
-        // La barra de pestañas siempre completa, en todas las pestañas: siempre ves Inicio, Explorar, Descargas y Buscar
-        // (Fernando, 2 nov 2026: «la barra siempre debería estar completa, siempre deberíamos poder ver todo»).
-        .tabBarMinimizeBehavior(.never)
+        // Al bajar, la barra se encoge a un botón con la sección en la que estás; al tocarlo se abre y al arrastrar dice cada
+        // sección (DK-B, Fernando, 27 nov 2026; antes, desde el 2 nov, siempre completa). La del sistema: igual en todo iPhone.
+        .tabBarMinimizeBehavior(.onScrollDown)
         .onChange(of: tab) { _, t in if t == 2 { Perf.begin("stab"); Perf.mark("stab.tap") } }
         .task {
             let requests = env.services.debridRequests
@@ -475,7 +468,12 @@ struct MainTabs: View {
         .onAppear(perform: openPendingTitle)
         .onChange(of: ui.pendingTitle) { openPendingTitle() }
         // Un aviso o «Tus pedidos» (RX1-A) abre la pestaña desde su principio: Descargas, no Ajustes encima.
-        .onChange(of: ui.openTab) { _, new in if let new { setTab(new); paths[new] = NavigationPath(); env.openTab = nil } }
+        .onChange(of: ui.openTab) { _, new in
+            guard let new else { return }
+            env.openTab = nil
+            let open = { setTab(new); paths[new] = NavigationPath() }
+            if LinkCovers.clear(keep: ui.showingGuide || env.playing != nil) { Task { try? await Task.sleep(for: DS.Motion.tabSettle); open() } } else { open() }
+        }
         .onChange(of: ui.goBack) { _, back in
             guard back else { return }
             ui.goBack = false
@@ -540,8 +538,8 @@ struct MainTabs: View {
     private func openPendingTitle() {
         guard let route = env.pendingTitle else { return }
         env.pendingTitle = nil
-        setTab(0)
-        if titleAsPanel { titleHost.show(route) } else { paths[0].append(route) }   // iPad y Mac: flotando a la izquierda
+        let show = { setTab(0); if titleAsPanel { titleHost.show(route) } else { paths[0].append(route) } }   // iPad y Mac: flotando
+        if LinkCovers.clear(keep: ui.showingGuide || env.playing != nil) { Task { try? await Task.sleep(for: DS.Motion.tabSettle); show() } } else { show() }
     }
 
     /// Solo la pestaña (repetible: no abre nada encima dos veces).

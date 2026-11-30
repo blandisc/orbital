@@ -59,11 +59,17 @@ struct DecideView: View {
 
     init(pool: [Suggestion], sources: [DecideModel.Source] = [], reload: (() async -> (pool: [Suggestion], sources: [DecideModel.Source]))? = nil,
          lead: String? = nil, open: @escaping (TitleRoute) -> Void) {
-        let model = DecideModel(AppEnvironment.shared.services, pool: pool, sources: sources)
-        model.lead = lead
-        _observer = State(wrappedValue: ModelObserver(model))
+        // El modelo se arma una sola vez, al usarse (adentro del cierre): antes cada repintado de quien abre la hoja creaba uno
+        // nuevo que se tiraba, leyendo 1500 fichas y pidiendo lo visto a Trakt cada vez (revisión del 28 nov 2026).
+        _observer = State(wrappedValue: ModelObserver(Self.makeModel(pool: pool, sources: sources, lead: lead)))
         self.reload = reload
         self.open = open
+    }
+
+    private static func makeModel(pool: [Suggestion], sources: [DecideModel.Source], lead: String?) -> DecideModel {
+        let model = DecideModel(AppEnvironment.shared.services, pool: pool, sources: sources)
+        model.lead = lead
+        return model
     }
 
     private var words: DecideWords { DecideWords(language: env.services.appSettings.uiLanguage) }
@@ -250,7 +256,7 @@ struct DecideView: View {
     }
 
     private var close: some View {
-        DSIconButton(symbol: "xmark", label: "Cerrar", size: .large) { dismiss() }   // del tamaño de «Filtros», en su misma orilla (≥ 44 pt)
+        DSIconButton(symbol: "xmark", label: "Cerrar", size: .selector) { dismiss() }   // el mismo círculo que «Filtros» (SZ1: el nativo `large` mide distinto según el iPhone; en el Duo, 47)
             .accessibilityIdentifier("decide-close")
     }
 
@@ -377,11 +383,9 @@ struct DecideView: View {
     /// tono sobre el papel. Cambia con un fundido al elegir otro.
     private var glow: some View {
         let tone = art.colors.map { scheme == .dark ? $0.accent : $0.accent.mix(with: DS.paper, by: DS.Backdrop.lightMix) } ?? .clear
-        return RadialGradient(colors: [tone.opacity(DS.DecideLive.glow), .clear], center: .center, startRadius: 0, endRadius: DS.DecideLive.glowReach)
+        return DSGlow(tone: tone, strength: DS.DecideLive.glow)
             .padding(-DS.Space.s8)
             .animation(DS.Motion.tint(reduceMotion) ?? DS.Motion.fade, value: art.colors)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 
     /// Lo que quitas se puede deshacer (F5): «Ya no te la sugiero · Deshacer» o «Hoy no · Deshacer».

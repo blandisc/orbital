@@ -49,6 +49,8 @@ struct FilterResultsView: View {
                 }
                 .padding(.horizontal, DS.Space.gutter)
                 if model.isLoading { DSLoadingState() }
+                // La página siguiente no llegó: se dice y se puede pedir otra vez (antes la cuadrícula acababa sin más).
+                else if model.moreFailed { DSErrorState(offline: !env.isOnline, fills: false) { Task { await model.more() } } }
             }
             .padding(.bottom, DS.Space.s4)
         }
@@ -76,8 +78,7 @@ struct FilterResultsView: View {
                 DSEmptyState(symbol: "line.3.horizontal.decrease", title: Text("Nada con esos filtros"), message: Text("Quita alguno de arriba para ver más opciones."))
             }
         }
-        .dsNavigationTitle("Resultados")
-        .navigationBarTitleDisplayMode(.inline)
+        .dsInlineTitle("Resultados")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {

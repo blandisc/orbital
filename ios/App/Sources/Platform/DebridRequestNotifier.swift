@@ -22,18 +22,15 @@ enum DebridRequestNotifier {
     enum Action { static let watch = "debrid.watch", tv = "debrid.tv" }
 
     /// Los botones del aviso. `tv`: con «Usar con tu Orbital» prendido, «Ver en la TV»; apagado, no sale.
-    static func registerCategory(language: String, tv: Bool) {
+    static func makeCategory(language: String, tv: Bool) -> UNNotificationCategory {
         let actions = [
             UNNotificationAction(identifier: Action.watch, title: Strings.tr("Ver ahora", language: language), options: [.foreground],
                                  icon: UNNotificationActionIcon(systemImageName: "play.fill")),
             UNNotificationAction(identifier: Action.tv, title: Strings.tr("Ver en la TV", language: language), options: [],
                                  icon: UNNotificationActionIcon(systemImageName: "tv.and.mediabox")),
         ].filter { tv || $0.identifier != Action.tv }
-        let ready = UNNotificationCategory(identifier: category, actions: actions, intentIdentifiers: [],
-                                           hiddenPreviewsBodyPlaceholder: Strings.tr("La nube terminó tu pedido", language: language), options: [])
-        UNUserNotificationCenter.current().getNotificationCategories { existing in
-            UNUserNotificationCenter.current().setNotificationCategories(existing.filter { $0.identifier != category }.union([ready]))
-        }
+        return UNNotificationCategory(identifier: category, actions: actions, intentIdentifiers: [],
+                                      hiddenPreviewsBodyPlaceholder: Strings.tr("La nube terminó tu pedido", language: language), options: [])
     }
 
     /// ¿Ya se pidió permiso de avisos? (`.notDetermined`: la primera vez que pides algo se explica antes, R10).
@@ -76,7 +73,7 @@ enum DebridRequestNotifier {
         content.body = request.cloud.spoken(Strings.tr("Ya se liberó un lugar en tu Real-Debrid", language: language))
         content.threadIdentifier = thread
         content.userInfo = ["kind": request.kind, "id": request.metaID, "title": request.title, "open": "title"]
-        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: prefix + "retried." + request.hash, content: content, trigger: nil))
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: prefix + "retried." + request.hash, content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))
     }
 
     /// Con la app cerrada (iOS la despierta un momento): una sola consulta a Real-Debrid por todos los pedidos en camino.
@@ -102,7 +99,7 @@ enum DebridRequestNotifier {
         content.sound = .default
         content.userInfo = ["kind": request.kind, "id": request.metaID, "video": request.videoIDs.first ?? request.metaID, "title": request.title]
         if let image = await attachment(request) { content.attachments = [image] }
-        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: prefix + request.hash, content: content, trigger: nil))
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: prefix + request.hash, content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))
     }
 
     /// «Sigue sin bajar · ¿probar otra versión?» (R13): una vez, a las 24 h sin avance. Tocarlo abre la ficha.
@@ -113,7 +110,7 @@ enum DebridRequestNotifier {
         content.body = Strings.tr("Sigue sin bajar · ¿probar otra versión?", language: language)
         content.threadIdentifier = thread
         content.userInfo = ["kind": request.kind, "id": request.metaID, "title": request.title, "open": "title"]
-        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: prefix + "stalled." + request.hash, content: content, trigger: nil))
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: prefix + "stalled." + request.hash, content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))
     }
 
     /// Tocar el aviso o uno de sus botones. false si no es de los pedidos.

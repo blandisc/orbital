@@ -187,6 +187,7 @@ public actor StreamFinder {
                 var source = Streams.parse(stream, addon: addon.name, transportURL: addon.url, index: index, origin: titleOrigin)
                 let named = "\(source.release) \(stream["behaviorHints"]?["filename"]?.string ?? "")"
                 source.otherTitle = !Streams.mentionsTitle(titleOrigin?.titles ?? [], named)
+                source.unrelatedName = source.otherTitle && !Streams.sharesATitleWord(titleOrigin?.titles ?? [], named)
                 // Otra serie de casi el mismo nombre: descartada, no solo más abajo (Fernando, 8 nov: lista en Real-Debrid, la de
                 // «The Clone Wars» le seguía ganando a las de 2003 que Real-Debrid aún no tenía).
                 if videoID.contains(":"), [source.release, stream["behaviorHints"]?["filename"]?.string ?? ""].contains(where: { Streams.namesAnotherSeries(titleOrigin?.titles ?? [], $0) || Streams.otherYears($0, years: titleOrigin?.seriesYears) }),
@@ -345,8 +346,8 @@ public actor StreamFinder {
                      purpose: Purpose = .watch) async throws -> Source? {
         // Nunca sola una de otro título (Fernando, 9 nov: el capítulo 6 de «Clone Wars» 2003 solo lo tenía Comet, de la serie de
         // 2008, y se abría «la menos mala»). Si solo hay de esas, no hay: se dice, y se pueden ver en «Versión».
-        let found = try await find(kind: kind, videoID: videoID, prefs: prefs, purpose: purpose)
-            .filter { !skip.contains($0.index) && (!instantOnly || $0.instant) && !$0.tags.contains(Streams.otherTitleTag) }
+        let found = Streams.namingTheTitle(try await find(kind: kind, videoID: videoID, prefs: prefs, purpose: purpose)
+            .filter { !skip.contains($0.index) && (!instantOnly || $0.instant) && !$0.tags.contains(Streams.otherTitleTag) })
         guard let first = found.first else { return nil }
         if let binge, let same = found.first(where: { $0.binge == binge && $0.score > first.score - 700 }) { return same }
         return first

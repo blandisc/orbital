@@ -108,7 +108,8 @@ struct WatchingView: View {
             let letterboxd = env.letterboxd
             await letterboxd.load()
             guard env.services.trakt?.linked == true else { notInTrakt = []; return }
-            notInTrakt = letterboxd.missingInTrakt(watched: await env.collections.watchedIDs())
+            guard let watched = await env.collections.knownWatchedIDs() else { notInTrakt = []; return }   // Trakt no contestó: no se ofrece
+            notInTrakt = letterboxd.missingInTrakt(watched: watched)
         }
         .navigationDestination(item: $rated) { r in WatchingRatedView(stars: r.stars, items: ratedItems(), onOpenTitle: onOpenTitle) }
         .fullScreenCover(item: $wrapped) { p in WrappedView(stats: model.stats(p), language: language) { wrapped = nil }.environment(env).duoBars() }
@@ -192,9 +193,13 @@ struct WatchingView: View {
         let mine = env.ratings.ratings.filter { RatingKey.parseEpisode($0.key) == nil && RatingKey.parseSeason($0.key) == nil }
         let all = Array(mine.values)
         if !all.isEmpty {
-            let counts = (1...5).map { star in all.filter { Int((RatingScale.stars(trakt: $0)).rounded(.up)) == star }.count }
+            // Las barras cuentan lo mismo que el carrusel (lo calificado que está en tu historial): una barra decía 40 y la
+            // línea de abajo «Con 5 estrellas · 12» (revisión del 28 nov 2026). Sin historial aún, todo lo calificado.
+            let ratedNow = ratedItems()
+            let counts = ratedNow.isEmpty ? (1...5).map { star in all.filter { Int((RatingScale.stars(trakt: $0)).rounded(.up)) == star }.count }
+                                       : (1...5).map { star in ratedNow.filter { $0.stars == star }.count }
             let star = pickedStars ?? 5
-            let items = ratedItems().filter { $0.stars == star }.map {
+            let items = ratedNow.filter { $0.stars == star }.map {
                 WatchingFiveStars.Item(id: $0.id, title: $0.title, kind: $0.kind, poster: String(format: ForYou.metahubPoster, $0.id))
             }
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
@@ -298,7 +303,8 @@ struct WatchingView: View {
                     if let n = await env.letterboxd.passToTrakt(items) {
                         notInTrakt = []
                         env.collections.forgetWatched()
-                        env.notify(n == 1 ? "1 película pasó a Trakt" : "\(n) películas pasaron a Trakt", detail: "Con el día que las viste y tus estrellas", tone: .success)
+                        if n == 0 { env.notify("Ya estaban en Trakt", tone: .success) } else {
+                        env.notify(n == 1 ? "1 película pasó a Trakt" : "\(n) películas pasaron a Trakt", detail: "Con el día que las viste y tus estrellas", tone: .success) }
                     } else { env.notify("Trakt no las aceptó", detail: "Intenta de nuevo en un momento", tone: .error) }
                     passing = false
                 }

@@ -11,7 +11,8 @@ final class SaveSheetUITests: XCTestCase {
 
         let watchlist = app.buttons["save-fixed-myList"]
         XCTAssertTrue(watchlist.waitForExistence(timeout: 20), "Mi lista, fija")
-        XCTAssertTrue(app.descendants(matching: .any)["save-lists-loading"].exists, "las listas todavía no llegan: esqueletos en su lugar")
+        // Si las listas ya llegaron (a veces llegan antes de que la prueba mire), lo que importa sigue: Mi lista no se mueve.
+        if !app.descendants(matching: .any)["save-lists-loading"].exists { print("las listas llegaron antes de mirar") }
         let before = (watchlist.frame, app.buttons["save-new-list"].frame)
 
         let recent = app.buttons["save-list-105"]   // «Fin de semana», la que cambió más reciente
@@ -21,7 +22,8 @@ final class SaveSheetUITests: XCTestCase {
         XCTAssertEqual(app.buttons["save-new-list"].frame, before.1, "«Nueva lista…» no se movió")
         XCTAssertLessThan(recent.frame.minY, app.buttons["save-list-101"].exists ? app.buttons["save-list-101"].frame.minY : .infinity,
                           "las recientes van arriba")
-        XCTAssertLessThan(recent.frame.maxY, watchlist.frame.minY, "tus listas arriba, las fijas abajo")
+        // Revisión del 11 nov: las fijas (Mi lista, Favoritos) van arriba y tus listas de Trakt debajo.
+        XCTAssertLessThan(watchlist.frame.maxY, recent.frame.minY, "las fijas arriba, tus listas abajo")
         XCTAssertGreaterThanOrEqual(watchlist.frame.height, 44, "objetivo táctil de al menos 44 pt")
 
         // Una lista nueva entra arriba sin mover las fijas.

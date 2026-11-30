@@ -120,8 +120,16 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
 - Lo cuida `DesignRulesTests+Column.swift`. Se comprueba con capturas con el control abierto y cerrado: `-demo-open
   remote-idle` en «Orbital QA iPad 13» de pie (ventana de 1032: ya sale el panel) y en «Orbital QA iPad» acostado;
   `-demo-sidebar` (solo Debug) abre la barra lateral.
-- `-demo-duo-bars-below` (solo Debug) prueba DU1-B en el iPhone Duo: la barra de pestañas abajo y la hora arriba, en vez
-  de la franja al costado que pone iOS (`Platform/DuoBars.swift`).
+- En el iPhone Duo, la barra de pestañas va abajo y la hora arriba, como en cualquier iPhone, en vez de la franja al costado
+  que pone iOS (LD1-B, 27 nov 2026, `Platform/DuoBars.swift`). `-demo-duo-bars-side` (solo Debug) deja la franja para comparar.
+- En la pantalla de afuera del Duo, Inicio va en el renglón de la hora: el logo completo, el control y tu foto a la izquierda;
+  la hora y la señal, pegadas a la cámara de la esquina derecha (LD2-B, 27 nov 2026, `HomeView+BarHeader.swift`). Del lado
+  derecho iOS los escondería en «…». El filtro de Inicio va recogido en la esquina de arriba de la portada, a la distancia del texto de la portada (HB1-B); desde el 27 nov así en todo iPhone, no solo en el Duo («que sea lo más posible la misma aplicación»). En el iPad y la Mac sigue en el renglón de arriba. La portada es más baja (`aspectShortPhone`) y va al centro (`artCentered`). Solo cuando
+  `WindowMetrics.shortPhone`: en el 17 Pro no cambia nada. En la ficha, el arte cede hasta `heroAspectMaxShortPhone` para que los
+  mosaicos (Guardar, Descargar, Vista, Tráiler) queden sobre las pestañas y sobre «¿Qué tal…?», que también se resta del lugar libre.
+  Una hoja no tapa la hora: con una hoja abierta, la hora baja junto a la cámara, así que toda hoja a la medida topa en
+  `DS.Sheet.maxShare` (más bajo en el Duo) y lo que no cabe abre completa, con su renglón junto a la hora.
+  Lo cuidan `DuoHomeBarUITests` y `DesignRulesTests+DuoHome`.
 
 ### Lo que se desplaza a lo ancho (13 nov 2026)
 
@@ -584,6 +592,9 @@ solo «Guardar» tenía «Deshacer».
   volver a bajarla tarda y gasta datos). Ningún «Borrar» de Descargas llama a `delete(` directo. Lo cuidan
   `DesignRulesTests+Quitar.swift` (`testDeletingADownloadOffersUndo`) y
   `ScreenModelsTests.testDeletingADownloadCanBeUndoneUntilTheNoticeIsGone`.
+- **Lo que haces con varios elegidos toca solo lo que ves** (28 nov 2026): si un filtro esconde algo que habías elegido, deja
+  de estar elegido y la cuenta lo dice; la barra de abajo nunca actúa sobre lo que no tienes enfrente (`ListSelection.keepOnly`
+  desde `SelectionHeader`). Lo cuida `DesignRulesTests+Quitar.swift` (`testTheSelectionBarOnlyActsOnWhatYouSee`).
 
 Lo cuidan `DecidePolishTests` (OrbitalModelsTests) y `DesignRulesTests+Decide.swift`. En la TV: «No me interesa» de su Decide
 tampoco tiene «Deshacer» (pendiente en el registro de paridad); lo demás de la TV no cambia.
@@ -675,6 +686,32 @@ de un título usa `titleName`, igual que el texto que se ve**, nunca `.title` cr
 **El letrero (logo) de un título también dice el nombre que se lee** (PU2-A): el logo llega con el nombre de la fuente, casi
 siempre en inglés («MOBLAND» sobre «Tierra de Mafia»); si no coincide, va el nombre en letra (`titleName.logo(…)`; en la ficha `model.logo(shown:)`, que compara con `originalTitle`;
 `DisplayTitle.logoFits`). Ficha, portada, mosaico, tarjetas y canales. Lo cuida `testLogosSayTheShownName`.
+
+### «Todas» elige solo lo que se ve (27 nov 2026)
+
+Con un filtro puesto, «Todas» tomaba también los títulos escondidos y «Quitar» se los llevaba. Toda lista que ofrece elegir
+varios saca «Todas» de `ListBarParts.visible`; lo cuida `DesignRulesTests+Selection`.
+
+### El título de una pantalla va junto a «‹» (TD1, 27 nov 2026)
+
+En el iPhone el título de toda pantalla que se abre encima va a la izquierda, justo después de «‹», siempre: iOS lo centraba si
+cabía y si no lo mandaba a la izquierda, y dos páginas de Ajustes seguidas se veían distintas (Fernando: «siempre a la izquierda
+en todos iPhones… más fácil mantener»). Se pide con `dsInlineTitle`; en el iPad y la Mac queda el del sistema. Las hojas con
+«Cancelar» a la izquierda lo dejan al centro. Lo cuida `DesignRulesTests+InlineTitle`.
+
+### Un brillo no es un segundo fondo (27 nov 2026)
+
+Fernando, de «Decide por mí»: «tiene como que doble fondo». El resplandor del color del cartel elegido se cortaba en cuadro
+dentro de la hoja. Un resplandor que flota detrás de algo es `DSGlow` (se desvanece antes de su orilla), en todas las pantallas;
+lo cuida `DesignRulesTests+Glow`.
+
+### Lo que cambia se ve al momento (27 nov 2026)
+
+Una vista que recibe un modelo suelto (`let model: SavedModel`) lo sigue con `let _ = model.track()` al empezar `body`, o
+recibe su `ModelObserver`; si no, no se vuelve a pintar cuando el modelo cambia (el «···» de tus listas nunca salía). Los
+modelos que se siguen por propiedad (Inicio, la ficha) no lo necesitan. Y lo que hiciste no se pierde al repintarse: el modelo
+de una pantalla se arma dentro de su `State(wrappedValue:)`, no antes (28 nov 2026: «¿Qué vemos?» y la guía lo tiraban en cada
+repintado). Lo cuida `DesignRulesTests+Repaint`.
 
 ### Ninguna tarea sobrevive a su vista (13 nov 2026)
 
@@ -1359,6 +1396,18 @@ cancelación y lo de abajo corre igual, tarde, sobre lo nuevo. Pasó en la prime
 congelaba antes de aparecer) y estaba igual en «¿Seguro?», el póster que se rinde, el salto pendiente del reproductor y el
 mosaico. Se escribe `guard (try? await Task.sleep(…)) != nil else { return }` (o `break` en un ciclo).
 `DesignRulesTests.testTaskIDWaitsStopWhenCancelled` lo vigila.
+
+### Los días son de tu calendario (28 nov 2026)
+
+Una fecha que solo dice el día («Vista el 1 nov», «El día que salió») es ese día donde estás, al enseñarla y al mandarla a
+Trakt. Leída como medianoche UTC, en México salía el día anterior (Letterboxd y la ficha) y una del 1 de enero caía en el año
+pasado. Se lee con `ISODates.localDay`. `DesignRulesTests.testCalendarDaysAreReadInYourTimeZone` lo vigila.
+
+### Los botones de los avisos van juntos (28 nov 2026)
+
+Los botones de un aviso («Ver», «Ver en la TV», «Reintentar», «Ver ahora») siempre salen, en el idioma de la app. Se
+registran todos de una vez (`NotificationButtons.register`) al abrir la app, al cambiar el idioma y al prender o apagar tu
+Orbital; registrados cada uno por su lado, el último borraba a los demás. `DesignRulesTests.testNoticeButtonsAreRegisteredTogether`.
 
 ### Escenas de lección: escala y giro antes del lugar (19 nov 2026)
 

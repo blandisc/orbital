@@ -16,13 +16,13 @@ extension TitleView {
             switch model.downloadState(target) {
             case .downloading?, .queued?:
                 Menu {
-                    if let fraction { Text("Lleva \(Int(fraction * 100)) %") }
+                    if let fraction { Text("Lleva \(Int(fraction * 100))\u{00A0}%") }
                     Button("Pausar", systemImage: "pause.fill") { if let target { Task { await model.pauseDownload(target) } } }
                     Button("Ver en Descargas", systemImage: "arrow.down.circle") { env.openTab = AppEnvironment.downloadsTab }
                     Button("Cancelar la descarga", systemImage: "xmark", role: .destructive) { if let target { Task { await model.cancelDownload(target) } } }
                     if series { Section { seriesDownloads(model, episode: false) } }
                 } label: {
-                    ActionTileLabel(title: fraction.map { Text(verbatim: "\(Int($0 * 100)) %") } ?? Text("En espera"), symbol: "pause.fill", active: true, progress: fraction ?? 0, tint: artAccent)
+                    ActionTileLabel(title: fraction.map { Text(verbatim: "\(Int($0 * 100))\u{00A0}%") } ?? Text("En espera"), symbol: "pause.fill", active: true, progress: fraction ?? 0, tint: artAccent)
                 }
             case .paused?, .failed?:
                 let failed = model.downloadState(target) == .failed
@@ -37,7 +37,7 @@ extension TitleView {
                 }
             case .done?:
                 Menu {
-                    Button("Ver sin internet", systemImage: "play.fill") { start(model, videoID: target) }
+                    Button("Ver sin internet", systemImage: "play.fill") { if let target { Task { await env.playDownloaded(metaID: model.metaID, videoID: target) } } }   // el archivo bajado, no la red
                     Button("Ver en Descargas", systemImage: "arrow.down.circle") { env.openTab = AppEnvironment.downloadsTab }
                     Button("Borrar la descarga", systemImage: "trash", role: .destructive) { if let target { Task { await model.cancelDownload(target) } } }
                     if series { Section { seriesDownloads(model, episode: false) } }
@@ -60,7 +60,7 @@ extension TitleView {
             }
         }
         .menuStyle(.button).buttonStyle(.plain)
-        .disabled(target == nil || (model.debridOffer != nil && model.recommendedSource?.instant != true))   // IOS-17, R2-A: con «Pedirlo y avisarme», apagado
+        .disabled(target == nil || (model.downloadState(target) == nil && model.debridOffer != nil && model.recommendedSource?.instant != true))   // IOS-17, R2-A: con «Pedirlo y avisarme», apagado; lo ya bajado se maneja igual
         .accessibilityIdentifier("title-download")
     }
 

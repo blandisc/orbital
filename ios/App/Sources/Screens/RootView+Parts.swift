@@ -68,3 +68,16 @@ private struct WindowProbe: UIViewRepresentable {
         override func didMoveToWindow() { super.didMoveToWindow(); found(window) }
     }
 }
+
+extension PlayRequest: @retroactive Identifiable { public var id: String { "\(metaID)|\(videoID)" } }
+
+extension RootView {
+    /// Desde dónde sigue en la TV: «desde 12:34», o «desde el principio» si apenas empezaba.
+    /// (Un `Text`, no un `String`: así sale en el idioma de la app y no en el del sistema.)
+    static func handoffFrom(_ position: Double) -> Text {
+        guard position >= DS.Toast.fromStartUnder else { return Text("desde el principio") }
+        let time = Duration.seconds(position).formatted(.time(pattern: position >= 3600 ? .hourMinuteSecond : .minuteSecond))
+        return Text("desde \(time)")
+    }
+}
+

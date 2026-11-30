@@ -76,7 +76,6 @@ extension RemoteSheet {
             if model.remoteOutdated { DSNotice(text: "Actualiza tu Orbital para usar el control completo.", tone: .warn) }
             voice(model)
             volume(model)
-            if model.context == .browse, let focus = model.focus { RemoteFocusCard(model: model, focus: focus) }   // CT-A, igual que en el iPhone
             // Con el reproductor arriba, sus botones ya dicen Salir, subtítulos, audio y Versión: aquí no se repiten.
             navigation(model, growing: true, contextKeys: model.context != .player)
             typing(model, autoFocus: model.context == .typing || model.textField == true)

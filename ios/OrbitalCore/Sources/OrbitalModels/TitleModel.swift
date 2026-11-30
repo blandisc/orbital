@@ -39,8 +39,17 @@ public final class TitleModel: ObservableModel {
     /// Cuántas veces se ha tocado «Mi lista»: una lectura de lo tuyo que salió antes de un toque trae el valor viejo y no lo
     /// pisa (al abrir la ficha llegaban los episodios de Trakt y «Mi lista» se regresaba sola).
     private var libraryEdits = 0
+    /// Cambios tuyos (guardar, marcar, quitar) desde que se pidió lo tuyo al cargar: si hubo, lo pedido ya es viejo y se vuelve
+    /// a leer (revisión del 28 nov 2026: tocar «Guardar» o «Vista» mientras cargaba se deshacía al terminar de cargar).
+    var stateEdits = 0
     @Tracked public private(set) var isLoading = false
     @Tracked public private(set) var error: String? = nil
+    /// La ficha no llegó (sin red o Cinemeta caído): «Ver» se vuelve «Reintentar», también en una película o una serie que ya
+    /// empezaste (antes el botón decía «Ver» y llevaba a «Sin internet»).
+    public var loadFailed: Bool { error != nil && meta == nil }
+    /// El nombre que se manda a Mi lista, Trakt y el reproductor: el original o, si la ficha no llegó, el que se ve (antes iba
+    /// vacío).
+    public var sentTitle: String { originalTitle.isEmpty ? title : originalTitle }
     @Tracked public private(set) var message: String? = nil
     /// La sinopsis que dio tu Orbital (en español cuando puede) y si su logo es oscuro (se pinta blanco); nil si no hay consola.
     @Tracked public private(set) var consoleOverview: String? = nil
@@ -68,6 +77,8 @@ public final class TitleModel: ObservableModel {
     /// «Pedirlo y avisarme» (R2-A, R4): la versión que existe pero Real-Debrid todavía no tiene, lista para pedir; nil si la
     /// recomendada arranca al instante, si no hay qué pedir o sin clave de Real-Debrid.
     @Tracked public internal(set) var debridOffer: DebridOffer? = nil
+    /// El video para el que se buscó lo de «Ver» (al cambiar de episodio se busca otra vez).
+    private var sourcesFor: String?
     /// FQ1-A (Fernando, 3 nov): «Ver» arranca ya en otro idioma de tu orden y el tuyo existe pero hay que pedirlo: al lado,
     /// «Pedir a la nube en latino» con esta versión.
     @Tracked public internal(set) var wantedOffer: DebridOffer? = nil
@@ -84,7 +95,12 @@ public final class TitleModel: ObservableModel {
     /// Lo tuyo de este título en el teléfono (dónde ibas, lo visto, Mi lista).
     @Tracked private var entry: LibraryEntry? = nil
     @Tracked private(set) var watched = Set<String>()   // lo visto (ids de video); lo lee «¿Cuándo la viste?» (TitleModel+Watched)
+    /// Sube cada vez que se vuelve a leer lo tuyo: «La viste N veces» pregunta otra vez (marcar, ver o deshacer fuera de la hoja).
+    @Tracked public private(set) var stateVersion = 0
     @Tracked private var downloadStates: [String: DownloadState] = [:]
+    /// Por video, el id de la copia que se enseña (`downloadID`).
+    var downloadIDs: [String: String] = [:]
+
     @Tracked private var downloadProgress: [String: Double] = [:]
     /// Cómo va la descarga de un video de este título (nil: no se ha pedido).
     public func downloadState(_ videoID: String?) -> DownloadState? { videoID.flatMap { downloadStates[$0] } }
@@ -104,6 +120,7 @@ public final class TitleModel: ObservableModel {
             if let current = chosen[item.videoID], Self.rank(current.state) <= Self.rank(item.state) { continue }
             chosen[item.videoID] = item
         }
+        downloadIDs = chosen.mapValues(\.id)   // la copia que se enseña es la que pausa, cancela o reintenta la ficha
         let states = chosen.mapValues(\.state)
         let progress = chosen.compactMapValues(\.progress)
         guard states != downloadStates || progress != downloadProgress else { return }
@@ -195,6 +212,7 @@ public final class TitleModel: ObservableModel {
         defer { isLoading = false }
         // Lo tuyo en Stremio (avance, vistos) se pide a la vez que la ficha: no espera a Cinemeta ni a la traducción.
         let watch = services.watch, id = metaID
+        let editsAtStart = stateEdits
         let state = Task { await watch.entry(metaID: id) }
         // Los complementos, a la vez que la ficha y lo tuyo: las fuentes ya no esperan a `addonCollectionGet` al final.
         let finder = services.finder
@@ -239,10 +257,11 @@ public final class TitleModel: ObservableModel {
             // Con internet no se culpa a la conexión: es Cinemeta (de donde sale la ficha) el que no contestó.
             self.error = services.isOnline() ? "No pude cargar la ficha: el servicio de las fichas no contesta. Intenta en un rato." : "No pude cargar la ficha. Revisa tu conexión."
         } catch {}   // cancelado al salir: sin error falso
-        await refreshState(prefetched: await state.value)
+        let mine = await state.value
+        await refreshState(prefetched: stateEdits == editsAtStart ? mine : nil)
         // Los episodios que viste en otro aparato (Trakt), aunque la serie no esté entre las recientes: llegan y se repinta.
         if kind == "series", metaID.hasPrefix("tt"), services.trakt?.linked == true {
-            let sync = services.sync, id = metaID, name = originalTitle
+            let sync = services.sync, id = metaID, name = sentTitle
             Task { [weak self] in await sync.pullShow(imdb: id, name: name); await self?.refreshState() }
         }
     }
@@ -296,11 +315,20 @@ public final class TitleModel: ObservableModel {
 
     public func loadBestSource(onCellular: Bool = false) async {
         guard let videoID = continueVideoID else { return }
+        // Otro episodio (terminaste el anterior): lo de «Ver» se vuelve a buscar desde cero; antes se quedaba la versión, el «no
+        // hay» y la oferta de la nube del episodio anterior (revisión del 27 nov 2026).
+        if sourcesFor != videoID {
+            sourcesFor = videoID
+            coalescing {
+                bestSource = nil; recommendedSource = nil; recommendedLanguage = nil; poorFit = nil
+                sourceCheck = .unknown; unavailableCause = nil; debridOffer = nil
+            }
+        }
         let prefs = services.titlePrefs.languages(for: metaID, settings: services.appSettings, onCellular: onCellular).prefs
         do {
             await services.freshenDebrid()   // RC1: con código, la llave al día antes de pedir versiones
             let found = try await services.finder.find(kind: kind, videoID: videoID, prefs: prefs, purpose: .watch)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, videoID == continueVideoID else { return }   // llegó tarde: ya es otro episodio
             listedHashes[videoID] = Set(found.compactMap { $0.torrent?.hash })
             // La veías en otro idioma (inglés): ese dice qué va a sonar y si te queda, no el de Ajustes (Fernando, 6 nov).
             var prefs = prefs
@@ -348,7 +376,8 @@ public final class TitleModel: ObservableModel {
     }
 
     /// «4 de 10 vistos» de la temporada elegida.
-    public var seasonProgress: (watched: Int, total: Int) { (rows.filter(\.watched).count, rows.count) }
+    /// Lo mismo que cuenta «Vista» (lo estrenado): el encabezado decía «8 de 10» y el menú «8 de 8» (revisión del 28 nov 2026).
+    public var seasonProgress: (watched: Int, total: Int) { watchedCount(.season(selectedSeason)) }
 
     /// Respaldo sin clave de TMDB en el iPhone: la sinopsis en español que calcula tu Orbital. Con clave, el iPhone no le
     /// pregunta nada a la consola (el tono del logo lo mide `LogoTone` aquí mismo).
@@ -381,6 +410,7 @@ public final class TitleModel: ObservableModel {
         applyDownloads(await queue)
         settleSeason()
         buildRows()
+        stateVersion += 1
     }
 
     /// La temporada salta sola solo al abrir la ficha; luego manda la tuya (Fernando, 9 nov: volver de ver la cambiaba).
@@ -422,7 +452,8 @@ public final class TitleModel: ObservableModel {
             return video
         }
         if kind == "movie" { return metaID }
-        return seasons.first { !$0.isSpecials }?.episodes.first?.id
+        // Una serie que solo tiene especiales: el primero (antes «Aún sin episodios» con la lista llena abajo).
+        return (seasons.first { !$0.isSpecials } ?? seasons.first)?.episodes.first?.id
     }
 
     /// «Continuar T2 E5» / «Reproducir» / «Reproducir T1 E1».
@@ -456,7 +487,7 @@ public final class TitleModel: ObservableModel {
         guard let video = videoID ?? continueVideoID else { return nil }
         var label = ""
         if kind == "series", let found = episode(video) { label = services.episodeLabel(found.0, found.1.episode) + (found.1.hasTitle ? " · \(found.1.title)" : "") }
-        return PlayRequest(kind: kind, metaID: metaID, videoID: video, originalTitle: originalTitle, displayTitle: title, episodeLabel: label,
+        return PlayRequest(kind: kind, metaID: metaID, videoID: video, originalTitle: sentTitle, displayTitle: title, episodeLabel: label,
                            poster: poster, year: info.year, meta: meta, fromStart: fromStart)
     }
 
@@ -477,9 +508,9 @@ public final class TitleModel: ObservableModel {
     /// Mi lista: cambia aquí al instante y viaja a tu watchlist de Trakt (sin conexión, en cuanto haya).
     public func toggleLibrary() async {
         let target = !inLibrary
-        libraryEdits += 1
+        libraryEdits += 1; stateEdits += 1
         inLibrary = target
-        await services.watch.setInLibrary(kind: kind, metaID: metaID, title: originalTitle, poster: poster, add: target, outbox: services.traktOutbox)
+        await services.watch.setInLibrary(kind: kind, metaID: metaID, title: sentTitle, poster: poster, add: target, outbox: services.traktOutbox)
         await services.forYou.clearCache(["trakt:watchlist"])   // solo la watchlist: lo demás de Para ti sigue válido
     }
 
@@ -578,7 +609,7 @@ public final class TitleModel: ObservableModel {
     /// Marca un episodio (o la película) como visto: en el teléfono al instante y en Trakt (y la copia a Stremio). Marcar un
     /// episodio anterior no mueve tu punto de «Seguir viendo».
     public func markWatched(_ videoID: String) async {
-        await services.watch.markWatched(kind: kind, metaID: metaID, videoID: videoID, name: originalTitle)
+        await services.watch.markWatched(kind: kind, metaID: metaID, videoID: videoID, name: sentTitle)
         await refreshState()
     }
 
@@ -588,52 +619,6 @@ public final class TitleModel: ObservableModel {
         await refreshState()
     }
 
-    // MARK: descargar
-    public enum DownloadOutcome: Equatable { case queued(Int), noSources, notEnoughSpace(String), already, failed(String) }
-
-    /// Descarga uno o varios episodios con la fuente que mejor sirve para guardar (1080p, moderada).
-    @discardableResult
-    public func download(_ videoIDs: [String], source: Source? = nil, replace: Bool = false, keepBoth: Bool = false) async -> DownloadOutcome {
-        var queued = 0
-        for video in videoIDs {
-            var label = ""
-            if let found = episode(video) { label = services.episodeLabel(found.0, found.1.episode) + (found.1.hasTitle ? " · \(found.1.title)" : "") }
-            switch await services.queueDownload(kind: kind, metaID: metaID, videoID: video, title: title, originalTitle: originalTitle, subtitle: label, poster: poster, source: source, replace: replace, keepBoth: keepBoth) {
-            case .queued: queued += 1
-            case .noSources: if queued == 0 { return .noSources } else { continue }
-            case .already: if videoIDs.count == 1 { return .already } else { continue }
-            case .notEnoughSpace(let message): return .notEnoughSpace(message)
-            case .failed(let message): return .failed(message)
-            }
-        }
-        await refreshState()
-        return queued > 0 ? .queued(queued) : .noSources
-    }
-
-    /// «Descargar los siguientes N episodios».
-    public func downloadNext(_ count: Int) async -> DownloadOutcome {
-        let from = continueVideoID
-        let ids = seasons.filter { !$0.isSpecials }.flatMap { $0.episodes.map(\.id) }
-        guard let from, let i = ids.firstIndex(of: from) else { return .noSources }
-        return await download(Array(ids.dropFirst(i).prefix(count)))
-    }
-
-    /// Seguir una descarga en pausa o que falló (donde iba, con la misma fuente), en vez de empezarla de cero.
-    public func resumeDownload(_ videoID: String) async {
-        await services.downloads.resume(DownloadItem.makeID(metaID: metaID, videoID: videoID))
-        await refreshState()
-    }
-
-    /// Pausar o cancelar (borrar lo bajado) una descarga de este título.
-    public func pauseDownload(_ videoID: String) async {
-        await services.downloads.pause(DownloadItem.makeID(metaID: metaID, videoID: videoID))
-        await refreshState()
-    }
-
-    public func cancelDownload(_ videoID: String) async {
-        await services.downloads.remove(DownloadItem.makeID(metaID: metaID, videoID: videoID))
-        await refreshState()
-    }
 
     /// «T2 E5» de un episodio de esta serie; nil en una película.
     public func episodeLabel(_ videoID: String) -> String? {
@@ -644,7 +629,5 @@ public final class TitleModel: ObservableModel {
     /// El video que bajaría «Descargar» de un toque: la película, o el episodio que sigue en una serie.
     public var downloadTarget: String? { kind == "movie" ? metaID : continueVideoID }
 
-    /// La copia que ya tienes (o se está bajando) de este video, para preguntar antes de cambiarla por otra fuente.
-    public func existingDownload(_ videoID: String) async -> DownloadItem? { await services.downloads.item(DownloadItem.makeID(metaID: metaID, videoID: videoID)) }
 
 }

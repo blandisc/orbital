@@ -130,7 +130,7 @@ struct MiMediaView<Top: View>: View {
                         }
                     }
                 Text(verbatim: model.name(t)).recipe(.footnote, color: DS.text).lineLimit(1)
-                DataLine(parts: [t.bestResolution, t.kind == "series" ? count("%lld episodios", t.entries.count) : (t.entries.count > 1 ? count("%lld versiones", t.entries.count) : "")])
+                DataLine(parts: [t.bestResolution, t.kind == "series" ? count("%lld episodios", Set(t.entries.map { "\($0.file.info.season ?? 0)|\($0.file.info.episode ?? 0)" }).count) : (t.entries.count > 1 ? count("%lld versiones", t.entries.count) : "")])
             }
             .frame(width: fill ? nil : DS.Poster.railWidth)
         }
@@ -417,6 +417,7 @@ struct FixMatchSheet: View {
     @State private var searching = false
 
     var body: some View {
+        let _ = model.track()   // el modelo llega suelto: así se vuelve a pintar cuando cambia
         NavigationStack {
             List {
                 Section {
@@ -490,7 +491,7 @@ struct MiMediaFolderView: View {
         }
         .readableListWidth()   // iPad y Mac: al centro, no estirada a todo lo ancho
         .scrollContentBackground(.hidden).background(Backdrop())
-        .navigationTitle(OneDriveModel.folderName(path).map { Text(verbatim: $0) } ?? Text("OneDrive")).navigationBarTitleDisplayMode(.inline)
+        .dsInlineTitle(OneDriveModel.folderName(path).map { Text(verbatim: $0) } ?? Text("OneDrive"))
         .task {
             do { let found = try await observer.model.listing(path); folders = found.folders; videos = found.videos }
             catch { self.error = "\(error)" }

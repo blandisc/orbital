@@ -13,7 +13,7 @@ struct SavedListScreen: View {
             .scrollContentBackground(.hidden)
             .background(Backdrop())   // el cielo del resto de Guardado (GD2)
             .scrollEdgeEffectStyle(.hard, for: .top)   // el título flota: lo de debajo se tapa (en la Mac el borde suave no se nota)
-            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .dsInlineTitle(title)
     }
 
     private var title: Text {
@@ -79,7 +79,7 @@ struct SavedListContent: View {
         // Al volver de una lista a Mi lista (o al revés), la que toca; lo que ya llegó de ella sale al instante.
         .onAppear { model.refreshProgress(); Task { await model.choose(listID) } }
         .appSheet(isPresented: $adding) { addSheet }
-        .modifier(SavedListManagement(model: model, reordering: $reordering, editing: selection.editing))
+        .modifier(SavedListManagement(observer: observer, reordering: $reordering, editing: selection.editing, listID: listID))
         .onChange(of: model.selected) { selection.editing = false }
     }
 
@@ -143,7 +143,7 @@ struct SavedListContent: View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             controls(parts)
             // «Editar»: cuántas van y «Todas», debajo del renglón que lo abrió.
-            if selection.editing && showsGrid { SelectionHeader(selection: selection, all: shownItems.map(\.imdb)) }
+            if selection.editing && showsGrid { SelectionHeader(selection: selection, all: ListBarParts.visible(parts, else: shownItems)) }
         }
     }
 
@@ -161,7 +161,7 @@ struct SavedListContent: View {
                     .frame(minWidth: DS.Size.touchTarget, minHeight: DS.Size.touchTarget)
             }
             if editable {
-                ListSelectButtons(selection: selection, add: { adding = true }, all: shownItems.map(\.imdb))
+                ListSelectButtons(selection: selection, add: { adding = true }, all: ListBarParts.visible(parts, else: shownItems))
             }
         }
         .padding(.horizontal, DS.Space.gutter)
@@ -176,7 +176,7 @@ struct SavedListContent: View {
         let model = model, env = env, list = model.selected, name = model.selectedName
         Task {
             if await model.remove(s) {
-                env.notifyListEdit(s, list: list, name: name, added: false) { Task { if model.selected == list { await model.add(s) } } }
+                env.notifyListEdit(s, list: list, name: name, added: false) { Task { if model.selected == list { _ = await model.add(s) } else { await model.setMany([s], in: list, add: true) } } }   // aunque ya saliste
             } else {
                 env.notify(format: "No pude cambiar «%@»", env.listName(list, name: name), tone: .warn)
             }
