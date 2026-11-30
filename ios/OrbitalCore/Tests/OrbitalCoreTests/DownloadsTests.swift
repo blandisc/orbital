@@ -336,6 +336,26 @@ final class DownloadsTests: XCTestCase {
         catch let error as DownloadError { if case .notEnoughSpace = error {} else { XCTFail("\(error)") } }
     }
 
+    /// Al reanudar o relanzar, cada una cuenta lo que les falta a las que ya bajan, y juntar los 8 pedazos cabe (30 nov 2026:
+    /// dos de 20 GB con 25 libres arrancaban las dos; una de 20 GB con 21.6 libres llegaba al 100 % y no cabía al juntarse).
+    func testResumingCountsWhatTheOthersStillNeedAndTheAssemblyFits() async throws {
+        let transport = FakeTransport()
+        let secrets = InMemorySecrets()
+        var a = item("tt1:1:1", size: 20_000_000_000), b = item("tt1:1:2", size: 20_000_000_000)
+        a.state = .queued; b.state = .queued
+        secrets.set(SecretKey.download(a.id), "https://rd.example/1.mkv"); secrets.set(SecretKey.download(b.id), "https://rd.example/2.mkv")
+        let d = makeDownloads(transport, secrets: secrets, free: 25_000_000_000, saved: [a, b])
+        await settle("arranca una y la otra se queda sin espacio") {
+            let states = [await d.item(a.id)?.state, await d.item(b.id)?.state]
+            return states.contains(.failed)
+        }
+        XCTAssertEqual(transport.starts.count, 1, "solo una arranca")
+
+        let tight = makeDownloads(FakeTransport(), free: 21_600_000_000)
+        do { try await tight.enqueue(item("tt1:2:1", size: 20_000_000_000), url: URL(string: "https://rd.example/3.mkv")!); XCTFail("no cabe al juntarse") }
+        catch let error as DownloadError { if case .notEnoughSpace = error {} else { XCTFail("\(error)") } }
+    }
+
     func testATinyFileIsNotAcceptedAsTheFinishedVideo() async throws {
         let transport = FakeTransport()
         let d = makeDownloads(transport)
@@ -411,7 +431,7 @@ final class DownloadsTests: XCTestCase {
     func testASeasonPackSizeDoesNotRejectTheEpisodeFile() async throws {
         let transport = FakeTransport()
         let d = makeDownloads(transport)
-        try await d.enqueue(item("tt1:1:2", size: 45_000_000_000), url: URL(string: "https://rd.example/e2.mkv")!)   // «💾 45 GB»: todo el paquete
+        try await d.enqueue(item("tt1:1:2", size: 40_000_000_000), url: URL(string: "https://rd.example/e2.mkv")!)   // «💾 40 GB»: todo el paquete
         await settle("start") { transport.starts.count == 1 }
         transport.emit(.progress(id: "tt1|tt1:1:2", written: 1_000, total: 15_000_000))
         try Data(count: 15_000_000).write(to: transport.starts[0].file)

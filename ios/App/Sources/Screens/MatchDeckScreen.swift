@@ -103,7 +103,8 @@ struct MatchDeckScreen: View {
             .padding(.horizontal, DS.Space.s2).frame(minHeight: DS.Size.touchTarget)
             .background(DS.fill, in: Capsule())
             .contentTransition(.numericText())
-            .accessibilityLabel(savesToTrakt ? Text("\(savedCount) guardadas en Tu match perfecto") : Text("\(savedCount) guardadas en Mi lista"))
+            .accessibilityLabel(savedCount == 1 ? (savesToTrakt ? Text("1 guardada en Tu match perfecto") : Text("1 guardada en Mi lista"))
+                                : savesToTrakt ? Text("\(savedCount) guardadas en Tu match perfecto") : Text("\(savedCount) guardadas en Mi lista"))
             .accessibilityIdentifier("match-saved-count")
     }
 

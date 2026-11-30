@@ -274,7 +274,7 @@ struct RowTile: View {
     @ViewBuilder private var bodyContent: some View {
         HStack(alignment: .center, spacing: DS.Space.s2) {
             ZStack(alignment: .bottom) {
-                PosterView(url: thumb, title: title, aspect: DS.Poster.stillAspect)
+                PosterView(url: thumb, title: title, aspect: DS.Poster.stillAspect).accessibilityHidden(true)
                 if let progress { DSProgress(fraction: progress) }
             }
             .frame(width: DS.Poster.episodeThumbWidth)

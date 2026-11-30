@@ -43,7 +43,7 @@ struct EpisodeRowView: View {
             Button(action: play) {
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
                     ZStack(alignment: .bottom) {
-                        PosterView(url: row.thumbnail, title: "\(row.number)", aspect: DS.Poster.stillAspect)
+                        PosterView(url: row.thumbnail, title: "\(row.number)", aspect: DS.Poster.stillAspect).accessibilityHidden(true)
                         if let progress = row.progress { DSProgress(fraction: progress, height: inProgress ? DS.Space.s2 : DS.Space.s1) }
                         if row.watched {
                             DS.scrim
@@ -83,7 +83,7 @@ struct EpisodeRowView: View {
             Button(action: play) {
                 HStack(alignment: .center, spacing: DS.Space.s2) {
                     ZStack(alignment: .bottom) {
-                        PosterView(url: row.thumbnail, title: "\(row.number)", aspect: DS.Poster.stillAspect)
+                        PosterView(url: row.thumbnail, title: "\(row.number)", aspect: DS.Poster.stillAspect).accessibilityHidden(true)
                         if let progress = row.progress {
                             // El que vas viendo: el ▶ sobre la imagen y la barra al doble de gruesa (O1).
                             DSProgress(fraction: progress, height: inProgress ? DS.Space.s2 : DS.Space.s1)

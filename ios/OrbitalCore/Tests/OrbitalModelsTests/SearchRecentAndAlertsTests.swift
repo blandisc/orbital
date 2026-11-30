@@ -24,6 +24,23 @@ final class SearchRecentAndAlertsTests: XCTestCase {
         XCTAssertEqual(model.recent, ["amelie", "Dune"], "con y sin acento es la misma búsqueda")
     }
 
+    /// Si el reloj gana a lo que falta (Trakt o un tipo de Cinemeta colgado), lo que ya se ve también sale en tu idioma (30 nov
+    /// 2026: se quedaba «Spirited Away» hasta otra búsqueda).
+    func testWhatIsShownIsTranslatedEvenIfTheClockWins() async throws {
+        let rig = try ServicesRig(tmdbKey: "K")
+        let catalog = "https://v3-cinemeta.strem.io/catalog"
+        rig.http.json["\(catalog)/movie/top/search=chihiro.json"] = ["metas": [["id": "tt0245429", "type": "movie", "name": "Spirited Away", "releaseInfo": "2001"]]]
+        let slow = "\(catalog)/series/top/search=chihiro.json"
+        rig.http.json[slow] = ["metas": []]
+        rig.http.delays[slow] = 8000
+        rig.http.prefix["https://api.themoviedb.org/3/find/tt0245429?"] = ["movie_results": [["id": 129]]]
+        rig.http.prefix["https://api.themoviedb.org/3/movie/129?"] = ["title": "El viaje de Chihiro", "overview": "Chihiro…"]
+        let model = SearchModel(rig.services)
+        model.timeout = SearchModel.hedgeDelay + 800_000_000   // pasado el rato de enseñar lo que hay
+        await model.search("chihiro")
+        XCTAssertEqual(model.results.map(\.title), ["El viaje de Chihiro"])
+    }
+
     func testDesconectarTraktApagaLosAvisosDeEstrenos() async throws {
         let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
         let model = SettingsModel(rig.services)

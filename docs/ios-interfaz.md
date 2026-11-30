@@ -604,6 +604,10 @@ solo «Guardar» tenía «Deshacer».
   volver a bajarla tarda y gasta datos). Ningún «Borrar» de Descargas llama a `delete(` directo. Lo cuidan
   `DesignRulesTests+Quitar.swift` (`testDeletingADownloadOffersUndo`) y
   `ScreenModelsTests.testDeletingADownloadCanBeUndoneUntilTheNoticeIsGone`.
+- **Una descarga empieza solo si cabe entera** (30 nov 2026): cuenta lo que le falta, lo que todavía les falta a las otras
+  que bajan al mismo tiempo y, en una grande que baja en partes, el lugar para juntarlas al final (`Downloads.reserve`). Antes
+  dos descargas cabían cada una por su lado y la segunda se quedaba sin lugar a medio camino.
+  `DownloadsTests.testResumingCountsWhatTheOthersStillNeedAndTheAssemblyFits`.
 - **«Deshacer» regresa todo lo que el toque cambió** (30 nov 2026): «Marcar como vista» desde un póster de Mi lista y luego
   «Deshacer» regresa la película a su lugar en la fila y a «Seguir viendo» donde ibas; «Quitar de vistas» de un episodio
   marcado por error regresa «Sigue» a ese episodio, no al siguiente (`WatchService.beforeMark`). «Quitar de vistas» de una
@@ -676,6 +680,8 @@ TMDB o Letterboxd creaba un detalle vacío y la calificación de IMDb ya no se p
   uno («1 day», «1 movie», «Trying 1 source…»), los géneros, países y décadas en el idioma de la app y los errores que
   arma `humanize` traducidos (`HumanizedInEnglishTests`; el escáner de `scripts/ios_strings.py` ya ve los textos que empiezan
   con número).
+  VoiceOver también: «1 puesto», «1 susto por delante», «1 opción», «1 día con algo visto», y el conteo que se lee es el que
+  se ve (`DesignRulesTests.testSpokenCountsSaySingularForOne`).
 - **Un número que aún no se sabe no se enseña**: nunca un «0» que luego resulta 12 (`Tally.shown` es nil mientras falta
   saber) y la baldosa no se apaga. Arriba dice «Buscando opciones…».
 - **Los números se calculan en el `body` de la hoja**, no dentro de una celda perezosa: una lista de opciones con números
@@ -711,6 +717,10 @@ de un título usa `titleName`, igual que el texto que se ve**, nunca `.title` cr
 **El letrero (logo) de un título también dice el nombre que se lee** (PU2-A): el logo llega con el nombre de la fuente, casi
 siempre en inglés («MOBLAND» sobre «Tierra de Mafia»); si no coincide, va el nombre en letra (`titleName.logo(…)`; en la ficha `model.logo(shown:)`, que compara con `originalTitle`;
 `DisplayTitle.logoFits`). Ficha, portada, mosaico, tarjetas y canales. Lo cuida `testLogosSayTheShownName`.
+**Cada cosa se lee una vez** (30 nov 2026): un póster junto a su nombre se esconde a VoiceOver (`.accessibilityHidden`),
+si no se oía «The Office, La Oficina». `testAPosterNextToItsNameIsNotReadTwice`. Las barras fijas que no crecen con la letra
+(el control de la tele, las pestañas de filtros, la portada) enseñan su nombre en grande al mantener el dedo
+(`.accessibilityShowsLargeContentViewer`, `DesignTests.testFixedBarsStopGrowingWithTheText`).
 
 ### «Todas» elige solo lo que se ve (27 nov 2026)
 
@@ -946,7 +956,8 @@ Un enlace de conexión con la TV que falla deja la conexión como estaba (`Orbit
 esperaba (`testChangingTheLanguageReschedulesTheReminders`, `ReleaseAlerts.unmarkSent`); «se cierra solo en 10 minutos» no
 sale si ya faltan menos (`GameCloseWarningTests`); un especial (temporada 0) es «Episodio nuevo», no «Estreno de la serie». Los
 widgets se vuelven a publicar cuando cambia lo que muestran, no solo cuántos: el idioma, los títulos de la lista y si hay
-una TV a qué mandar (`DesignRulesTests+WidgetFresh.swift`).
+una TV a qué mandar (`DesignRulesTests+WidgetFresh.swift`). Lo que entra o sale de Mi lista en cualquier pantalla lo avisa
+`WatchService.myListChanged`, y Explorar y el mosaico lo reflejan al momento (`testMiListaCambiadaEnOtraPantallaSeVeAlMomento`).
 
 ### La pista de un campo se lee (30 nov 2026)
 
@@ -1020,7 +1031,9 @@ la más vista va primero; si tarda más de `SearchModel.tieLimit`, se queda el o
 no se pregunta nada. Pruebas: `CinemetaTests.testTheBestKnownExactMatchWinsTheTopSpot` y
 `ScreenModelsTests.testSearchPutsTheBestKnownOfTwoExactMatchesFirst`.
 Exacta es sin acentos, mayúsculas ni signos: «amelie» es Amélie y «wall-e» es WALL·E, en el iPhone (`CinemetaParsing.plain`)
-y en la TV (`_plain`), y «Buscaste hace poco» no repite «Amélie» y «amelie» (30 nov 2026).
+y en la TV (`_plain`), y «Buscaste hace poco» no repite «Amélie» y «amelie» (30 nov 2026). «Agregar a…» ordena igual que
+Buscar (`ScreenModelsTests.testAddToSearchRanksLikeSearchAndKeepsOneKind`), y lo que ya se ve sale en tu idioma aunque el
+reloj gane a Trakt (`SearchRecentAndAlertsTests.testWhatIsShownIsTranslatedEvenIfTheClockWins`).
 
 ### Un buscador que flota tapa lo que pasa por debajo (13 nov 2026)
 

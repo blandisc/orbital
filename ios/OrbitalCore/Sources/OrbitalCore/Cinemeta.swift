@@ -176,7 +176,9 @@ public actor Cinemeta {
     }
 
     /// Películas y series juntas, alternando tipos.
-    public func searchAll(_ query: String, limit: Int = 18) async throws -> [SearchResult] {
+    /// `fame`: qué tan conocida es cada una (id → fama), para ordenar como Buscar (parecido × fama); nil, el orden de Cinemeta.
+    public func searchAll(_ query: String, limit: Int = 18,
+                          fame: (@Sendable ([(kind: String, id: String)]) async -> [String: Double])? = nil) async throws -> [SearchResult] {
         // Si falla solo un tipo, lo del otro se ve (30 nov 2026: «Agregar a…» decía «Sin conexión» con las películas a la mano).
         func attempt(_ kind: String) async -> Result<[JSON], Error> {
             do { return .success(try await search(kind, query: query)) } catch { return .failure(error) }
@@ -185,7 +187,9 @@ public actor Cinemeta {
         async let series = attempt("series")
         let (m, s) = await (movies, series)
         if case .failure(let error) = m, case .failure = s { throw error }
-        return CinemetaParsing.searchResults(query: query, movies: (try? m.get()) ?? [], series: (try? s.get()) ?? [], limit: limit)
+        let movieList = (try? m.get()) ?? [], seriesList = (try? s.get()) ?? []
+        let known = await fame?(CinemetaParsing.fameCandidates(movies: movieList, series: seriesList)) ?? [:]
+        return CinemetaParsing.searchResults(query: query, movies: movieList, series: seriesList, limit: limit, fame: known)
     }
 
     /// De dónde pedir la ficha, en orden (nil = Cinemeta). Un id de IMDb, primero Cinemeta; otro (kitsu:…),

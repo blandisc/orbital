@@ -256,7 +256,7 @@ struct ShelfMoment: View {
             VStack(spacing: DS.Space.s4) {
                 Text(completed ? "¡Década completa!" : "A tus Colecciones").recipe(.label, color: completed ? DS.warning : DS.textMuted)
                 ShelfLedge {
-                    PosterView(url: poster, title: title).frame(width: DS.Repisa.momentPoster)
+                    PosterView(url: poster, title: title).accessibilityHidden(true).frame(width: DS.Repisa.momentPoster)
                         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
                         .saturation(step >= 1 ? 1 : 0)
                         .brightness(step >= 1 ? 0 : DS.Repisa.unseenDim)
@@ -271,7 +271,7 @@ struct ShelfMoment: View {
                         .glow(step >= 3 ? DS.warning.opacity(DS.Repisa.momentGlow) : .clear, .strong)
                         .scaleEffect(step >= 3 ? 1 : DS.Repisa.momentEmblemStart)
                     VStack(alignment: .leading, spacing: DS.Space.s1) {
-                        Text(verbatim: "\(step >= 3 ? seen : max(seen - 1, 0)) de \(total)").recipe(.cardTitle).monospacedDigit()
+                        Text("\(Int(step >= 3 ? seen : max(seen - 1, 0))) de \(Int(total))")   // «3 of 10» en inglés.recipe(.cardTitle).monospacedDigit()
                             .contentTransition(.numericText(value: Double(step >= 3 ? seen : seen - 1)))
                         Capsule().fill(DS.fillStrong)
                             .overlay(alignment: .leading) {

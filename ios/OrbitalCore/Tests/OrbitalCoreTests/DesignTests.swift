@@ -435,6 +435,12 @@ final class DesignTests: XCTestCase {
             let text = try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8)
             XCTAssertTrue(text.contains(".dsChromeType()"), "\(file): barra fija sin tope de letra")
         }
+        // Lo que topa o esconde la letra (las teclas del control, las pestañas que con letra muy grande quedan en íconos) se
+        // amplía al mantener el dedo (30 nov 2026).
+        for file in ["Design/Remote.swift", "Design/Filters.swift", "Screens/HomeHeroSlide.swift"] {
+            let text = try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8)
+            XCTAssertTrue(text.contains(".accessibilityShowsLargeContentViewer()"), "\(file): con letra muy grande, mantener el dedo no amplía nada")
+        }
         let files = (FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []).filter { $0.pathExtension == "swift" }
         for file in files where file.lastPathComponent != "Tokens.swift" {
             for (i, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated()

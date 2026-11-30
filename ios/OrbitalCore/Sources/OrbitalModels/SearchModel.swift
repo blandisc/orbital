@@ -70,6 +70,7 @@ public final class SearchModel: ObservableModel {
         isSearching = true
         error = nil   // un error de la búsqueda anterior no tapa lo que está cargando
         defer { if ticket == latest { isSearching = false } }
+        shownPartial = []
         do {
             let answer = try await within(timeout) { [weak self] in
                 guard let self else { throw CancellationError() }
@@ -77,6 +78,7 @@ public final class SearchModel: ObservableModel {
                 guard let self, ticket == self.latest else { return }
                 let known = await self.knownNames(partial)
                 guard ticket == self.latest else { return }
+                self.shownPartial = partial
                 self.results = partial.map { Result(kind: $0.kind, metaID: $0.metaID, title: known[$0.metaID] ?? $0.title, originalTitle: $0.title,
                                                     poster: $0.poster, year: $0.year) }
                 self.error = nil
@@ -88,21 +90,14 @@ public final class SearchModel: ObservableModel {
             // Tardaron demasiado: lo que ya llegó se queda (sin recordarse); si no llegó nada, se dice y se puede reintentar.
             // Si la respuesta llega después, igual se pone (la búsqueda sigue siendo esta).
             guard let (found, complete) = answer else {
-                if searchedQuery != query || results.isEmpty { results = []; error = SearchFailure(slow: true).description; searchedQuery = query }
+                if searchedQuery != query || results.isEmpty { results = []; error = SearchFailure(slow: true).description; searchedQuery = query; return }
+                // Lo que ya se ve se traduce igual (30 nov 2026: con Trakt colgado ganaba el reloj y los nombres se quedaban en
+                // inglés hasta otra búsqueda). No se recuerda: no contestaron todos.
+                let localized = await localize(shownPartial)
+                if ticket == latest, localized != results { results = localized }
                 return
             }
-            // Los nombres en tu idioma, a la vez (películas y series), y solo si la búsqueda sigue siendo esta.
-            async let movieNames = names(found, kind: "movie")
-            async let seriesNames = names(found, kind: "series")
-            let (movies, series) = await (movieNames, seriesNames)
-            let names = movies.names.merging(series.names) { a, _ in a }, posters = movies.posters.merging(series.posters) { a, _ in a }
-            // El póster que ya se ve se queda (Fernando, 26 nov 2026: «muchísimo más rápido al cargar imágenes»): antes, al
-            // llegar los nombres en español, cada póster cambiaba al de TMDB, se borraba y se bajaba otra vez, y la imagen final
-            // esperaba a que se tradujeran todos. El de TMDB queda de reserva si el de Cinemeta no carga (el de un programa
-            // coreano en «Star Wars: Clone Wars», 8 nov, se ve y se reporta; ya no se paga en cada búsqueda).
-            let localized = found.map { r in Result(kind: r.kind, metaID: r.metaID, title: names[r.metaID] ?? r.title, originalTitle: r.title,
-                                                    poster: r.poster ?? posters[r.metaID], year: r.year,
-                                                    fallbackPoster: r.poster == nil ? nil : posters[r.metaID]) }
+            let localized = await localize(found)
             // Solo se recuerda si contestaron todos y la traducción terminó (antes una búsqueda a medias, o vacía porque algo
             // falló, se quedaba guardada toda la sesión; cancelada por otra letra, se habrían guardado los nombres en inglés).
             if complete, !Task.isCancelled { remember(results: localized, for: key) }
@@ -115,6 +110,23 @@ public final class SearchModel: ObservableModel {
             guard !Task.isCancelled, ticket == latest else { return }
             results = []; self.error = "\(error)"; searchedQuery = query
         }
+    }
+
+    /// Lo que la búsqueda en curso ya enseñó (si el reloj gana, se traduce igual).
+    private var shownPartial: [SearchResult] = []
+
+    /// Los nombres en tu idioma, a la vez (películas y series). El póster que ya se ve se queda (Fernando, 26 nov 2026:
+    /// «muchísimo más rápido al cargar imágenes»): antes, al llegar los nombres en español, cada póster cambiaba al de TMDB, se
+    /// borraba y se bajaba otra vez. El de TMDB queda de reserva si el de Cinemeta no carga (el de un programa coreano en «Star
+    /// Wars: Clone Wars», 8 nov, se ve y se reporta; ya no se paga en cada búsqueda).
+    private func localize(_ found: [SearchResult]) async -> [Result] {
+        async let movieNames = names(found, kind: "movie")
+        async let seriesNames = names(found, kind: "series")
+        let (movies, series) = await (movieNames, seriesNames)
+        let names = movies.names.merging(series.names) { a, _ in a }, posters = movies.posters.merging(series.posters) { a, _ in a }
+        return found.map { r in Result(kind: r.kind, metaID: r.metaID, title: names[r.metaID] ?? r.title, originalTitle: r.title,
+                                       poster: r.poster ?? posters[r.metaID], year: r.year,
+                                       fallbackPoster: r.poster == nil ? nil : posters[r.metaID]) }
     }
 
     /// Una pieza de la búsqueda: lo que contestó Trakt (nil = falló), un tipo de Cinemeta (nil = falló dos veces), o la

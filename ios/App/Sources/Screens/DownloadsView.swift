@@ -370,7 +370,7 @@ struct DownloadsView: View {
     func readyRow(title: String, poster: String?, data: [String], item: DownloadItem, model: DownloadsModel) -> some View {
         Button { Task { env.play(await model.playRequest(item)) } } label: {
             HStack(spacing: DS.Space.s2) {
-                if let poster { PosterView(url: poster, title: title).frame(width: DS.Size.thumbSmall) }
+                if let poster { PosterView(url: poster, title: title).accessibilityHidden(true).frame(width: DS.Size.thumbSmall) }
                 VStack(alignment: .leading, spacing: DS.Space.s1) {
                     Text(title).recipe(.cardTitle).lineLimit(1)
                     DataLine(parts: data)

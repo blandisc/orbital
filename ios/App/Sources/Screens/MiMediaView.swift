@@ -125,7 +125,7 @@ struct MiMediaView<Top: View>: View {
     private func poster(_ t: OneDriveLibrary.Title, _ model: MiMediaModel, fill: Bool = false) -> some View {
         NavigationLink(value: MiMediaTitleRoute(id: t.id)) {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
-                PosterView(url: t.poster, title: model.name(t))
+                PosterView(url: t.poster, title: model.name(t)).accessibilityHidden(true)   // el nombre va abajo: no se lee dos veces
                     .overlay(alignment: .topLeading) { if model.isNew(t) { DSCornerRibbon(text: "Nuevo") } }   // el listón de Inicio: se lee sobre cualquier póster
                     .overlay(alignment: .bottomTrailing) {
                         if model.onPhoneCount(t) > 0 {
@@ -234,7 +234,7 @@ struct MiMediaTitleView: View {
 
     private func hero(_ t: OneDriveLibrary.Title, name: String) -> some View {
         HStack(alignment: .bottom, spacing: DS.Space.s4) {
-            PosterView(url: t.poster, title: name).frame(width: DS.Poster.railWidth)
+            PosterView(url: t.poster, title: name).accessibilityHidden(true).frame(width: DS.Poster.railWidth)
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 Eyebrow(text: Text("En tu OneDrive"), reason: true)
                 Text(verbatim: name).recipe(.title).lineLimit(3)

@@ -23,8 +23,8 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
     /// con otro, una actualización perdería las que iban a medias (F10, 11 nov 2026).
     static let identifier = "com.example.orbital.ios.downloads"
     /// Cuántos pedazos a la vez por archivo, y desde qué tamaño vale la pena partirlo.
-    static let parts = 8
-    static let partsMinimumBytes: Int64 = 200_000_000
+    static let parts = Int(Downloads.assemblyParts)   // la cuenta de espacio de `Downloads.reserve` cuenta con estos
+    static let partsMinimumBytes: Int64 = Downloads.assemblyMinimum
 
     struct Part: Codable {
         var start: Int64

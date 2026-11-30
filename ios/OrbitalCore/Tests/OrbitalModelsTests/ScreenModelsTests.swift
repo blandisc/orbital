@@ -194,6 +194,23 @@ final class ScreenModelsTests: XCTestCase {
         XCTAssertEqual(search.results.first?.metaID, "tt0133093", "«Mejor resultado»: The Matrix, no la serie de 1993")
     }
 
+    /// «Agregar a…» ordena igual que Buscar, y si falla solo un tipo, lo del otro se ve (revisión del 30 nov 2026).
+    func testAddToSearchRanksLikeSearchAndKeepsOneKind() async throws {
+        let rig = try ServicesRig()
+        let base = "https://v3-cinemeta.strem.io"
+        rig.http.json["\(base)/catalog/movie/top/search=matrix.json"] = ["metas": [["id": "tt0133093", "name": "The Matrix"]]]
+        rig.http.json["\(base)/catalog/series/top/search=matrix.json"] = ["metas": [["id": "tt0106062", "name": "Matrix"]]]
+        rig.http.json["\(base)/meta/movie/tt0133093.json"] = ["meta": ["id": "tt0133093", "name": "The Matrix", "popularities": ["trakt": .double(180)]]]
+        rig.http.json["\(base)/meta/series/tt0106062.json"] = ["meta": ["id": "tt0106062", "name": "Matrix", "popularities": ["trakt": .double(2)]]]
+        let actions = TitleActions(rig.services)
+        let found = await actions.searchTitles("matrix")
+        XCTAssertEqual(found?.first?.metaID, "tt0133093", "la película, como en Buscar")
+        rig.http.json["\(base)/catalog/movie/top/search=dune.json"] = ["metas": [["id": "tt1160419", "name": "Dune"]]]
+        rig.http.statuses["\(base)/catalog/series/top/search=dune.json"] = 503
+        let one = await actions.searchTitles("dune")
+        XCTAssertEqual(one?.map(\.metaID), ["tt1160419"], "las películas, aunque fallen las series")
+    }
+
     func testSearchShowsBothKindsTogetherAndKeepsOneWhenTheOtherFails() async throws {
         let rig = try ServicesRig()
         let movies = try Fixtures.json("cinemeta/search_movie_dune.json"), series = try Fixtures.json("cinemeta/search_series_dune.json")

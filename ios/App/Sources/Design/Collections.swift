@@ -411,7 +411,7 @@ struct YearCard: View {
             let half = DS.Collections.yearWidth / 2
             LazyVGrid(columns: [GridItem(.fixed(half), spacing: 0), GridItem(.fixed(half), spacing: 0)], spacing: 0) {
                 ForEach(0..<4, id: \.self) { i in
-                    PosterView(url: i < posters.count ? posters[i] : nil, title: String(year), aspect: nil, bleed: true, maxPoints: DS.Image.card)
+                    PosterView(url: i < posters.count ? posters[i] : nil, title: String(year), aspect: nil, bleed: true, maxPoints: DS.Image.card).accessibilityHidden(true)
                         .frame(width: half, height: DS.Collections.yearHeight / 2)
                 }
             }

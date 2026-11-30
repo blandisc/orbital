@@ -237,7 +237,7 @@ struct GameAccessory: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: DS.Space.s2) {
-                PosterView(url: game.cover ?? game.hero, title: game.title, aspect: DS.Poster.aspect)
+                PosterView(url: game.cover ?? game.hero, title: game.title, aspect: DS.Poster.aspect).accessibilityHidden(true)
                     .frame(height: DS.Size.accessoryArt).clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: game.title).recipe(.cardTitle).lineLimit(1)
@@ -246,7 +246,7 @@ struct GameAccessory: View {
                     }
                 }
                 Spacer(minLength: DS.Space.s2)
-                Image(systemName: "gamecontroller").foregroundStyle(DS.textMuted)
+                Image(systemName: "gamecontroller").foregroundStyle(DS.textMuted).accessibilityHidden(true)
             }
             .padding(.horizontal, DS.Space.s4)
             .contentShape(Rectangle())

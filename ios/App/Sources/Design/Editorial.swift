@@ -83,7 +83,7 @@ struct WatchlistCard: View {
     var body: some View { bodyContent.pointerHover(.lift) }
     @ViewBuilder private var bodyContent: some View {
         HStack(alignment: .top, spacing: DS.Space.s2) {
-            PosterView(url: poster, title: title).frame(width: DS.Editorial.watchlistPoster)
+            PosterView(url: poster, title: title).accessibilityHidden(true).frame(width: DS.Editorial.watchlistPoster)
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 if !facts.isEmpty { Text(verbatim: facts).recipe(.badge, color: DS.warning).lineLimit(1) }
                 Text(verbatim: title).recipe(.cardTitle).lineLimit(2)

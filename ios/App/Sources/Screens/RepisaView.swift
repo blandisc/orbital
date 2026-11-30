@@ -294,7 +294,7 @@ struct RepisaCollectionView: View {
 
     private func nextBar(_ item: CanonCollection.Item, _ c: CanonCollection) -> some View {
         HStack(spacing: DS.Space.s2) {
-            PosterView(url: item.poster, title: name(item)).frame(width: DS.Repisa.nextPoster)
+            PosterView(url: item.poster, title: name(item)).accessibilityHidden(true).frame(width: DS.Repisa.nextPoster)
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 why(c, item).recipe(.badge, color: DS.eyebrow)
                 Text(verbatim: name(item)).recipe(.cardTitle).lineLimit(1)
@@ -321,7 +321,7 @@ struct RepisaCollectionView: View {
             // El póster y el título abren su ficha (Fernando, 31 oct 2026: antes solo se podía ver o marcar como vista).
             Button { picked = nil; onOpenTitle(route(item)) } label: {
             HStack(alignment: .top, spacing: DS.Space.s4) {
-                PosterView(url: item.poster, title: name(item)).frame(width: DS.Filter.resultWidth)
+                PosterView(url: item.poster, title: name(item)).accessibilityHidden(true).frame(width: DS.Filter.resultWidth)
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
                     Text(verbatim: name(item)).recipe(.title).lineLimit(3)
                     Text(verbatim: label(item, c)).recipe(.footnote, color: DS.textMuted)

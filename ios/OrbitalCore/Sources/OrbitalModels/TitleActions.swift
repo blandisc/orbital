@@ -72,7 +72,9 @@ public final class TitleActions {
     /// «Agregar a …»: buscar películas y series por nombre (solo las que tienen id de IMDb: las que Trakt acepta). nil: no
     /// contestó (sin internet); antes decía «Sin resultados: prueba con el título en inglés» (revisión del 30 nov 2026).
     public func searchTitles(_ query: String) async -> [SearchResult]? {
-        guard let found = try? await services.cinemeta.searchAll(query, limit: 20) else { return nil }
+        // Con el mismo orden que Buscar (parecido × fama): «matrix» pone primero la película, no la serie de 1993 (30 nov 2026).
+        let cinemeta = services.cinemeta
+        guard let found = try? await cinemeta.searchAll(query, limit: 20, fame: { await SearchModel.fame(of: $0, cinemeta: cinemeta) }) else { return nil }
         return found.filter { $0.metaID.hasPrefix("tt") }
     }
 

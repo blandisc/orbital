@@ -167,6 +167,7 @@ struct RemoteKey: View {
             held += 1; heldAt = Date(); longPress()
         })
         .accessibilityActions { if let longPress { Button("Mantener") { longPress() } } }
+        .accessibilityShowsLargeContentViewer()   // la hoja topa la letra: con letra muy grande, mantener el dedo la amplía
         .dsFeedback(.impact(weight: .heavy), trigger: held)
     }
 }
@@ -328,8 +329,11 @@ struct ScareTimeline: View {
         .frame(height: DS.Remote.scareMarkMajor)
         .accessibilityElement()
         .accessibilityLabel(Text("Línea de tiempo"))
-        .accessibilityValue(scares.isEmpty ? Text("") : Text("\(scares.filter { $0.time > position }.count) sustos por delante"))
+        .accessibilityValue(scares.isEmpty ? Text("") : aheadWords(scares.filter { $0.time > position }.count))
     }
+
+    /// «1 susto por delante», en singular cuando es uno (VoiceOver lo dice).
+    private func aheadWords(_ n: Int) -> Text { n == 1 ? Text("1 susto por delante") : Text("\(n) sustos por delante") }
 }
 
 /// La línea de tiempo del control que se arrastra (Fernando, 6 nov: «la barrita está para adelantar y atrasar»): al deslizar,
@@ -528,7 +532,7 @@ private struct PadAccessibility: ViewModifier {
     func body(content: Content) -> some View {
         content.accessibilityElement()
             .accessibilityLabel(Text("Pad de la TV"))
-            .accessibilityHint(selectLabel.map { Text("Desliza para moverte; toca para \($0)") } ?? Text("Desliza para moverte; toca para elegir"))
+            .accessibilityHint(selectLabel.map { Text("Desliza para moverte; toca para \(Text(tv: $0))") } ?? Text("Desliza para moverte; toca para elegir"))
             .accessibilityAction(named: Text("Arriba")) { onAction(.up) }
             .accessibilityAction(named: Text("Abajo")) { onAction(.down) }
             .accessibilityAction(named: Text("Izquierda")) { onAction(.left) }

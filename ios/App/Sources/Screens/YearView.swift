@@ -125,7 +125,7 @@ struct YearView: View {
         }
         .dsFeedback(.selection, trigger: selectedDay)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(r.days.count) días con algo visto"))
+        .accessibilityLabel(r.days.count == 1 ? Text("1 día con algo visto") : Text("\(r.days.count) días con algo visto"))
         .accessibilityHint(Text("Desliza hacia arriba o abajo para ir de un día con algo visto a otro"))
         .accessibilityAdjustableAction { direction in step(r, forward: direction == .increment) }
     }

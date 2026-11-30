@@ -89,6 +89,14 @@ public actor Downloads {
     private func changed(persist: Bool = true) { let snapshot = all; if persist { onChange(snapshot) }; updatesHub.send(snapshot) }
 
     /// Lo que falta por bajar de las que ya están en marcha o en cola (para no prometer un espacio dos veces).
+    /// Cuánto espacio pide lo que falta de una descarga: lo que falta más 5 % y, si se baja por pedazos (la app junta 8 al
+    /// final), el pedazo más grande, que un momento está dos veces (30 nov 2026: una de 20 GB llegaba al 100 % y no cabía al
+    /// juntarse). Los pedazos los decide el transporte del iPhone a partir de `assemblyMinimum`.
+    public static let assemblyMinimum: Int64 = 200_000_000, assemblyParts: Int64 = 8
+    static func reserve(total: Int64, remaining: Int64) -> Int64 {
+        Int64(Double(max(0, remaining)) * 1.05) + (total >= assemblyMinimum ? total / assemblyParts + 1 : 0)
+    }
+
     private func pendingBytes(excluding id: String) -> Int64 {
         items.values.filter { $0.id != id && ($0.state == .downloading || $0.state == .queued) }
             .reduce(0) { $0 + max(0, ($1.expectedBytes ?? 0) - $1.writtenBytes) }
@@ -100,7 +108,7 @@ public actor Downloads {
     public func canFit(_ item: DownloadItem, freeing: String) -> Bool {
         guard let size = item.expectedBytes else { return true }
         let old = items[freeing]?.writtenBytes ?? 0
-        let needed = Int64(Double(size) * 1.05) + Self.spaceMargin + pendingBytes(excluding: item.id)
+        let needed = Self.reserve(total: size, remaining: size) + Self.spaceMargin + pendingBytes(excluding: item.id)
         return needed <= freeSpace() + old
     }
 
@@ -110,7 +118,7 @@ public actor Downloads {
             if existing.state == .downloading || existing.state == .queued { return }   // ya está en marcha
         }
         if let size = item.expectedBytes {
-            let free = freeSpace(), needed = Int64(Double(size) * 1.05) + Self.spaceMargin + pendingBytes(excluding: item.id)
+            let free = freeSpace(), needed = Self.reserve(total: size, remaining: size) + Self.spaceMargin + pendingBytes(excluding: item.id)
             if needed > free { throw DownloadError.notEnoughSpace(needed: needed, free: free) }
         }
         secrets.set(SecretKey.download(item.id), url.absoluteString)
@@ -214,7 +222,11 @@ public actor Downloads {
             // Al reanudar o reintentar también se mira el espacio (antes solo al encolar): sin él no se baja hasta dejar el iPhone
             // en cero (revisión del 28 nov 2026).
             if let expected = item.expectedBytes {
-                let needed = Int64(Double(max(0, expected - item.writtenBytes)) * 1.05) + Self.spaceMargin, free = freeSpace()
+                // También lo que les falta a las que ya están bajando: reanudar dos de 20 GB con 25 libres arrancaba las dos
+                // y el iPhone quedaba en cero (30 nov 2026).
+                let busy = items.values.filter { $0.id != item.id && $0.state == .downloading }
+                    .reduce(Int64(0)) { $0 + max(0, ($1.expectedBytes ?? 0) - $1.writtenBytes) }
+                let needed = Self.reserve(total: expected, remaining: expected - item.writtenBytes) + Self.spaceMargin + busy, free = freeSpace()
                 if needed > free {
                     item.state = .failed; item.lastError = DownloadError.notEnoughSpace(needed: needed, free: free).description
                     items[item.id] = item; continue

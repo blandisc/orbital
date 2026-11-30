@@ -1794,6 +1794,17 @@
         }
       }
     },
+    "1 día con algo visto": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 day with something watched"
+          }
+        }
+      }
+    },
     "1 episodio": {
       "extractionState": "manual",
       "localizations": {
@@ -1812,6 +1823,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 filter"
+          }
+        }
+      }
+    },
+    "1 guardada en Mi lista": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 saved to My List"
+          }
+        }
+      }
+    },
+    "1 guardada en Tu match perfecto": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 saved to Your perfect match"
           }
         }
       }
@@ -1859,6 +1892,17 @@
         }
       }
     },
+    "1 opción": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 option"
+          }
+        }
+      }
+    },
     "1 película": {
       "localizations": {
         "en": {
@@ -1886,6 +1930,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 on"
+          }
+        }
+      }
+    },
+    "1 puesto": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 set"
+          }
+        }
+      }
+    },
+    "1 susto por delante": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 scare ahead"
           }
         }
       }

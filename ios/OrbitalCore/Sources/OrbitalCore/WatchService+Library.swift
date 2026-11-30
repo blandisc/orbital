@@ -53,6 +53,9 @@ extension WatchService {
 
     /// Mi lista: aquí al instante; a tu watchlist de Trakt por la cola (`outbox`, que ya sabe esperar a la red).
     /// `flush: false`: varios seguidos (elegir varios); quien llama manda la cola una vez al final.
+    /// Un título entró o salió de Mi lista: `kind`, `metaID`, `title`, `poster` y `add` en `userInfo`.
+    public nonisolated static let myListChanged = Notification.Name("orbital.my-list-changed")
+
     public func setInLibrary(kind: String, metaID: String, title: String, poster: String?, add: Bool, outbox: TraktOutbox? = nil, flush: Bool = true) async {
         let now = clock().timeIntervalSince1970
         store.update(metaID, make: { LibraryMerge.make(metaID, kind: kind, name: title) }) { e in
@@ -61,6 +64,10 @@ extension WatchService {
             if e.poster == nil { e.poster = poster }
         }
         announceChange()
+        // Quien enseña Mi lista (Explorar, el widget del mosaico) lo quita o lo pone al momento, se haya tocado donde se haya
+        // tocado (30 nov 2026: quitarlo desde la ficha lo dejaba en el mosaico por horas).
+        NotificationCenter.default.post(name: WatchService.myListChanged, object: nil,
+                                        userInfo: ["kind": kind, "metaID": metaID, "title": title, "poster": poster ?? "", "add": add])
         if let outbox, metaID.hasPrefix("tt") {
             outbox.enqueue(.init(target: TraktOutbox.watchlist, imdb: metaID, series: kind == "series", add: add))
             if flush { await flushPending() }

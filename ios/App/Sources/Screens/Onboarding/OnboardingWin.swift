@@ -55,7 +55,7 @@ struct OnboardingWin: View {
                 let pick = titleName(tonight.pick.title, id: tonight.pick.imdb, kind: tonight.pick.kind)
                 let seed = titleName(tonight.seed, id: tonight.seedID, kind: tonight.seedKind)
                 HStack(spacing: DS.Space.s4) {
-                    PosterView(url: tonight.pick.poster, title: pick, aspect: nil, maxPoints: DS.Image.mosaic)
+                    PosterView(url: tonight.pick.poster, title: pick, aspect: nil, maxPoints: DS.Image.mosaic).accessibilityHidden(true)
                         .frame(width: DS.Guide.whyPoster.width, height: DS.Guide.whyPoster.height)
                     VStack(alignment: .leading, spacing: DS.Space.s1) {
                         Text("Para esta noche").recipe(.caption, color: DS.textMuted)

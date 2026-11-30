@@ -26,6 +26,22 @@ final class ParaTiFavoritesTests: XCTestCase {
         XCTAssertEqual(model.railItems[key]?.first?.imdb, "tt4", "un corazón nuevo entra al principio")
     }
 
+    /// Quitar algo de Mi lista desde la ficha (u otra pantalla) lo saca de su estante en Explorar al momento, y con él del widget
+    /// del mosaico; volverlo a poner lo regresa (30 nov 2026: se quedaba por horas).
+    func testMiListaCambiadaEnOtraPantallaSeVeAlMomento() async throws {
+        let rig = try ServicesRig()
+        let model = ParaTiModel(rig.services)
+        let (a, b) = (suggestion("tt1"), suggestion("tt2"))
+        model.seedRailForTesting(listID: "watchlist", splits: false, [a, b])
+        let key = model.key(listID: "watchlist", splits: false)
+        await rig.services.watch.setInLibrary(kind: "movie", metaID: "tt2", title: "tt2", poster: nil, add: false)
+        for _ in 0..<20 where model.railItems[key]?.count != 1 { await Task.yield() }
+        XCTAssertEqual(model.railItems[key]?.map(\.imdb), ["tt1"], "sale al momento")
+        await rig.services.watch.setInLibrary(kind: "movie", metaID: "tt2", title: "tt2", poster: nil, add: true)
+        for _ in 0..<20 where model.railItems[key]?.count != 2 { await Task.yield() }
+        XCTAssertEqual(model.railItems[key]?.map(\.imdb), ["tt1", "tt2"], "regresa a su lugar")
+    }
+
     /// Revisión del 28 nov: «No me interesa» con las sugerencias de la TV se recuerda en el iPhone (si la TV no contesta, antes
     /// regresaba) y sale también de «Nuevo en tus plataformas».
     func testNoMeInteresaSeRecuerdaAunqueVengaDeLaTVYSaleDeNuevo() async throws {

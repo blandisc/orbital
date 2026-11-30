@@ -132,6 +132,7 @@ struct DSTextTabs<ID: Hashable>: View {
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(option.title)
+                        .accessibilityShowsLargeContentViewer()   // con letra muy grande quedan solo íconos: mantener el dedo dice cuál
                         .accessibilityValue(option.badge.flatMap { $0 > 0 ? Text("\($0) bajando") : nil } ?? Text(verbatim: ""))
                         .font(DS.TextRecipe.cardTitle.font)
                         .foregroundStyle(on ? DS.text : DS.textMuted)
@@ -489,7 +490,7 @@ struct DSFiltersButton: View {
         .fixedSize()
         .dsFeedback(.impact(weight: .light), trigger: on)
         .accessibilityLabel(Text("Filtros"))
-        .accessibilityValue(on ? Text("\(count) puestos") : Text("Sin filtro"))
+        .accessibilityValue(on ? (count == 1 ? Text("1 puesto") : Text("\(count) puestos")) : Text("Sin filtro"))
     }
 }
 

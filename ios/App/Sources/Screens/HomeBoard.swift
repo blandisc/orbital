@@ -103,7 +103,7 @@ struct BoardRow: View {
     var body: some View {
         HStack(spacing: DS.Space.s2) {
             ZStack(alignment: .bottom) {
-                PosterView(url: art, title: title, aspect: DS.Poster.stillAspect, fallback: fallback)
+                PosterView(url: art, title: title, aspect: DS.Poster.stillAspect, fallback: fallback).accessibilityHidden(true)
                 if let progress { DSProgress(fraction: progress).padding(.horizontal, DS.Space.s1).padding(.bottom, DS.Space.s1) }
             }
             .frame(width: DS.HomeBoard.thumb(compact: compact))

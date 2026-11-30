@@ -132,7 +132,7 @@ struct DecideChoice: View {
         .opacity(enabled ? 1 : DS.Opacity.dimmed)
         .dsFeedback(.selection, trigger: selected)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityValue(count.map { Text("\($0) opciones") } ?? Text(verbatim: ""))
+        .accessibilityValue(count.map { $0 == 1 ? Text("1 opción") : Text("\($0) opciones") } ?? Text(verbatim: ""))
     }
 }
 

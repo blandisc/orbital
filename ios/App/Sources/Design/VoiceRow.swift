@@ -256,7 +256,7 @@ struct VoiceChoicesCarousel: View {
 
     private func card(_ choice: OrbitalRemote.VoiceChoice) -> some View {
         HStack(alignment: .top, spacing: DS.Space.s2) {
-            PosterView(url: choice.image, title: choice.title, aspect: DS.Poster.aspect).frame(width: DS.Remote.choicePoster)
+            PosterView(url: choice.image, title: choice.title, aspect: DS.Poster.aspect).accessibilityHidden(true).frame(width: DS.Remote.choicePoster)
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 Text(verbatim: choice.title).recipe(.cardTitle).lineLimit(2)
                 if !choice.subtitle.isEmpty { Text(verbatim: choice.subtitle).recipe(.footnote, color: DS.textMuted).lineLimit(1) }

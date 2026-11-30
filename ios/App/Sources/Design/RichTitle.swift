@@ -140,7 +140,7 @@ struct VideoClipCard: View {
     @ViewBuilder private var bodyContent: some View {
         Button { if let url = clip.url { openURL(url) } } label: {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
-                PosterView(url: clip.thumbnail, title: clip.name, aspect: DS.Poster.stillAspect)
+                PosterView(url: clip.thumbnail, title: clip.name, aspect: DS.Poster.stillAspect).accessibilityHidden(true)
                     .overlay {
                         Image(systemName: "play.fill").font(DS.TextRecipe.cardTitle.font).foregroundStyle(DS.paper)
                             .frame(width: DS.Rich.trailerPlay, height: DS.Rich.trailerPlay).glassEffect(.regular, in: Circle())
