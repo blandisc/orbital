@@ -15,7 +15,6 @@ from .canvas import (
     MUTED,
     NEXT,
     ON_LIGHT,
-    SHADE,
     SOFT,
     TEXT,
     TYPE_HERO,
@@ -41,7 +40,6 @@ from .draw import (
     text,
     text_width,
     wrap,
-    wrap_sentences,
 )
 from .labels import clock, esc
 
@@ -158,11 +156,24 @@ def scare_near(hud: Hud) -> str:
     return " · ".join(p for p in ("Susto fuerte" if major else "Susto leve", what) if p)
 
 
-def _times(hud: Hud, y: float) -> str:
+def left_in_words(seconds: float) -> str:
+    """«Quedan 21 min», «Quedan 1 h 12 min», «Queda 1 min» (pausa minimalista, Fernando 29 nov 2026)."""
+    minutes = max(1, round(seconds / 60))
+    hours, minutes = divmod(minutes, 60)
+    amount = f"{hours} h {minutes} min" if hours and minutes else f"{hours} h" if hours else f"{minutes} min"
+    return ("Queda " if not hours and minutes == 1 else "Quedan ") + amount
+
+
+def _times(hud: Hud, y: float, *, paused: bool = False) -> str:
     remaining = (hud.duration - hud.position) if hud.duration and hud.position is not None else None
-    right = f"−{clock(remaining)}" if remaining is not None else clock(hud.duration)  # solo lo que falta, sin «termina a las…»
+    if paused and remaining is not None:  # en pausa importa cuánto falta, en palabras
+        right = left_in_words(remaining)
+    else:
+        right = f"−{clock(remaining)}" if remaining is not None else clock(hud.duration)  # solo lo que falta, sin «termina a las…»
+    # En pausa, el ícono ‖ junto al tiempo: lo único que queda de «En pausa» (el video quieto ya lo dice).
+    lead = [rrect(MARGIN, y + 5, 6, 22, 2, TEXT), rrect(MARGIN + 12, y + 5, 6, 22, 2, TEXT)] if paused else []
     # B7: cifras del mismo ancho (`figures`): el tiempo ya no baila con cada segundo.
-    return "\n".join([figures(MARGIN, y, clock(hud.position), TYPE_MD),
+    return "\n".join([*lead, figures(MARGIN + (30 if paused else 0), y, clock(hud.position), TYPE_MD),
                       figures(canvas.W - MARGIN, y, esc(right), TYPE_MD, MUTED, align=9)])
 
 
@@ -229,14 +240,14 @@ def paused_ass(hud: Hud) -> str:
     """En pausa: el video se oscurece y a la izquierda, lo esencial y los botones."""
     targets["hud"] = []
     placed.pop("logo", None)
-    # Más oscuro que antes (88) y con la sombra que entra desde la izquierda, donde va el título: el video se ve, pero
-    # el logo y el texto descansan sobre negro, como el arte de la ficha.
+    # Pausa minimalista (Fernando, 29 nov 2026): sin sinopsis, sin «En pausa» (queda el ‖ junto al tiempo), sin la línea de
+    # datos (solo la calificación, tenue) ni la de audio (va en su botón); abajo solo Adelantar y Salir. Menos velo: la
+    # sombra de la izquierda, donde va el título, y la de abajo; la de arriba, suave, para el reloj.
     # Pocas capas (SHADE_BUDGET): cada una es una figura casi del tamaño de la pantalla y, a 4K, libass no alcanzaba a
     # pintar las ~75 de antes: no salía nada de la pausa, solo la imagen del logo encima (lo que vio Fernando en la TV).
-    lines = [rrect(0, 0, canvas.W, H, 0, SHADE, "70"), side_gradient(canvas.W * .62, 90, steps=8), gradient(420, H, 255, 60, 12),
-             gradient(0, 200, 140, 255, 8)]
+    lines = [side_gradient(canvas.W * .55, 90, steps=8), gradient(480, H, 255, 50, 12), gradient(0, 180, 170, 255, 6)]
     if hud.now:
-        lines.append(figures(canvas.W - MARGIN, 56, esc(hud.now), TYPE_LG, align=9))
+        lines.append(figures(canvas.W - MARGIN, 56, esc(hud.now), TYPE_MD, SOFT, align=9))  # el reloj se queda, más tenue
     if hud.pip:
         lines.append(hints([("Home", "Ver en pequeño")], 56, left=MARGIN))
     # El bloque va abajo, apoyado sobre la barra (como en las TV), no a media pantalla: se mide primero
@@ -245,19 +256,12 @@ def paused_ass(hud: Hud) -> str:
     # Con logo, el título va estilizado (la imagen la pone mpv encima, en `placed`); sin él, su nombre en texto.
     title_lines = [] if hud.logo else wrap(hud.title, TYPE_HERO, width, 2)
     title_h = hud.logo[1] + 28 if hud.logo else 92 * len(title_lines)
-    # En una serie, lo que ves es el episodio: va en su propio renglón, en blanco y más grande, bajo el logo; la línea de datos
-    # queda con lo de la serie (PA-2, 2 nov 2026: «T13 E22 · Papá tiene una placa nueva» iba perdido en la línea gris).
+    # En una serie, lo que ves es el episodio: va en su propio renglón, en blanco y más grande, bajo el logo
+    # (PA-2, 2 nov 2026: «T13 E22 · Papá tiene una placa nueva» iba perdido en la línea gris).
     episode = hud.detail if hud.series and hud.detail else ""
-    meta = hud.facts if episode else " · ".join(p for p in (hud.detail, hud.facts) if p)
-    about = wrap_sentences(hud.description, TYPE_MD, min(1000, width), 3)
-    # Bajo «En pausa», aire: con logo, una línea más (pegados, el ícono de pausa y el logo se leían como una sola pieza).
-    after_pause = 78 if hud.logo else 54
-    height = after_pause + title_h + (60 if episode else 0) + (52 if meta else 0) + 40 * len(about) + 30 + 62
+    stars = rating_of(hud.facts)
+    height = title_h + (60 if episode else 0) + (48 if stars else 0) + 30 + 62
     y = max(110, BAR_Y - 56 - height)
-    # «‖ En pausa»: el ícono dibujado (dos barras) y la palabra, sin mayúsculas.
-    lines += [rrect(MARGIN, y + 5, 6, 22, 2, TEXT), rrect(MARGIN + 12, y + 5, 6, 22, 2, TEXT),
-              text(MARGIN + 30, y, "En pausa", TYPE_MD, weight="semi")]
-    y += after_pause
     if hud.logo:
         placed["logo"] = (MARGIN, y - 10, *hud.logo)
         y += title_h
@@ -267,31 +271,25 @@ def paused_ass(hud: Hud) -> str:
     if episode:
         lines.append(text(MARGIN, y, esc(fit(episode, TYPE_XL, width, "semi")), TYPE_XL, weight="semi"))
         y += 60
-    if meta:
-        lines.append(text(MARGIN, y + 4, esc(fit(meta, TYPE_MD, min(1300, width))), TYPE_MD, SOFT))
-        y += 52
-    for line in about:
-        lines.append(text(MARGIN, y + 4, esc(line), TYPE_MD, SOFT))
-        y += 40
+    if stars:  # la calificación, sola y tenue (Fernando: «de manera minimalista»)
+        lines.append(text(MARGIN, y + 2, esc(stars), TYPE_SM, MUTED))
+        y += 48
     y += 30
+    # Tres botones: Episodios (o Versión, en una película) se queda a la vista; en una serie, la versión va dentro.
     lines.append(buttons([("A", "Seguir viendo"), ("X", "Audio y subtítulos"),
-                          *([] if hud.clip else [("Y", "Episodios y versión" if hud.series else "Versión")])], MARGIN, y))
+                          *([] if hud.clip else [("Y", "Episodios" if hud.series else "Versión")])], MARGIN, y))
     bar, _ = progress_bar(hud)
-    # «Probar subtítulos» a la vista (regla de las cuatro superficies): mantener X con el mando, S con el teclado y, con el
-    # dedo o el mouse, su botón abajo.
-    subs = ("S", "Probar subtítulos") if canvas.KEYBOARD else ("X", "Mantén: probar subtítulos")
-    # Un toque de RT pasa al siguiente (con aviso: B lo cancela); solo se dice si hay siguiente.
-    more = [("◀ ▶", "Adelantar"), ("↑ ↓", "Volumen"), subs, *([("RT", "Siguiente episodio")] if hud.next else []),
-            ("B", "Mantén: salir")]
-    room = max(260, canvas.W - 2 * MARGIN - hints_width(more) - 48)
-    if canvas.TOUCH:
-        room = max(260, canvas.W - 2 * MARGIN - pills_width(_touch_items(hud, paused=True)) - 48)
+    # Abajo, solo lo que no tiene botón: adelantar y salir. Probar subtítulos (mantener X, S), volumen y el siguiente
+    # episodio (RT) siguen funcionando; su camino a la vista está en «Audio y subtítulos» y en «Episodios».
+    more = [("◀ ▶", "Adelantar"), ("B", "Mantén: salir")]
     bottom = _touch_bar(hud, 1000, paused=True) if canvas.TOUCH else hints(more, 1022, right=canvas.W - MARGIN)
-    lines += [bar, _times(hud, BAR_Y + 28)]
-    if room >= 260:  # si no cabe la línea de audio, se quita (está en X)
-        lines += info_ass(hud, room)
-    lines.append(bottom)
+    lines += [bar, _times(hud, BAR_Y + 28, paused=True), bottom]
     return "\n".join(lines)
+
+
+def rating_of(facts: str) -> str:
+    """«2024 · ★ 8.5 · Ciencia ficción» → «★ 8.5»; vacío si no trae calificación."""
+    return next((p.strip() for p in (facts or "").split("·") if p.strip().startswith("★")), "")
 
 
 def buttons(items: list[tuple[str, str]], x: float, y: float, *, layer: str = "hud") -> str:
@@ -337,10 +335,11 @@ def pills(items: Sequence[tuple[str, object]], y: float, *, right: float | None 
 
 def _touch_items(hud: Hud, *, paused: bool) -> list[tuple[str, object]]:
     """En pausa, Seguir viendo, Audio y Episodios ya son botones grandes del bloque: abajo regresar, adelantar, el
-    siguiente episodio (si hay; lo mismo que RT) y salir."""
+    siguiente episodio (si hay; lo mismo que RT) y salir. Probar subtítulos va dentro de «Audio y subtítulos» (pausa
+    minimalista, 29 nov 2026)."""
     if paused:
         return [("−10 s", "left"), ("+10 s", "right"), *([(f"⏭ Siguiente · {hud.next}", "next")] if hud.next else []),
-                ("Probar subtítulos", "subs"), ("Salir", "quit")]
+                ("Salir", "quit")]
     return [("−10 s", "left"), ("Pausa", "a"), ("+10 s", "right"), ("Volumen", "volume"), ("Audio y subtítulos", "x"),
             *([] if hud.clip else [("Episodios y versión" if hud.series else "Versión", "y")]), ("Salir", "quit")]
 

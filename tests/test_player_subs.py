@@ -282,9 +282,12 @@ def test_keyboard_s_mouse_wheel_and_the_touch_button(monkeypatch):
     player_ui.set_touch(True)
     try:
         q.show_hud(paused=True)
-        button = next(t for t in player_ui.targets["hud"] if t[4] == "subs")
+        # Pausa minimalista (29 nov 2026): con el dedo ya no hay pastilla «Probar subtítulos» abajo; su camino es el botón
+        # «Audio y subtítulos», que abre el panel con «Probar subtítulos».
+        assert not any(t[4] == "subs" for t in player_ui.targets["hud"])
+        button = next(t for t in player_ui.targets["hud"] if t[4] == "x")
         q.tap(button[0] + 5, button[1] + 5)
-        assert q._try is not None
+        assert q.menu is not None and q.menu.find("sub") is not None
     finally:
         player_ui.set_touch(False)
 
