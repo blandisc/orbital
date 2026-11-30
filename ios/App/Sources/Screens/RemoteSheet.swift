@@ -364,7 +364,6 @@ struct RemoteSheet: View {
             case .browse:
                 VStack(spacing: DS.Remote.groupGap) {
                     volume(model)
-                    if let focus = model.focus { RemoteFocusCard(model: model, focus: focus).transition(Self.reveal) }   // CT-A
                     navigation(model)
                     typing(model, autoFocus: model.textField == true)
                 }

@@ -6,7 +6,7 @@ import OrbitalModels
 // - IV-A «Cómo lo ves»: idioma, subtítulos y versión en una hoja del iPhone, en palabras normales y sin el pad. La versión se
 //   pone en la TV en el mismo minuto.
 // - IV-B: un toque en Idioma o Subtítulos cambia a lo siguiente más probable (`TrackCycle`); mantenerlas abre la hoja.
-// - CT-A: arriba del pad, lo que tienes enfocado en la TV con su botón principal, para no levantar la vista.
+// - CT-A (quitada el 29 nov 2026): la tarjeta de lo enfocado repetía lo que ya se ve en la TV; el control no la enseña.
 
 /// IV-A: la hoja «Cómo lo ves», con el pulido de los ajustes de Apple: arriba lo que suena y cómo lo estás viendo en una línea
 /// («Inglés 5.1 · Español · 4K HDR»); abajo tres grupos de renglones con palomita. Cada pista dice su idioma grande y lo demás
@@ -190,52 +190,4 @@ struct RemoteWatchKeys: View {
 
     /// Solo lo primero de la pista («Inglés», no «Inglés · Subtítulos · de…» cortado); el nombre completo va en la hoja.
     static func short(_ label: String) -> String { TrackCycle.short(label) }
-}
-
-/// CT-A: lo enfocado en la TV, arriba del pad, como la tarjeta de «Ahora suena» de Apple: el arte desenfocado de fondo, el
-/// póster con sombra, «En tu TV» en turquesa, el nombre grande y un botón principal de tamaño normal («Ver», «Jugar»…, lo que
-/// diga la TV). El atajo («Mi lista») no se repite aquí: ya está en la fila de teclas de abajo.
-struct RemoteFocusCard: View {
-    let model: TVNowModel
-    let focus: OrbitalRemote.Focus
-
-    var body: some View {
-        HStack(alignment: .center, spacing: DS.Space.s4) {
-            PosterView(url: focus.art, title: focus.title)
-                .frame(width: DS.Remote.focusPoster)
-                .shadow(DS.Elevation.high)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: DS.Space.s1) {
-                Label { Text("En tu TV") } icon: { Image(systemName: "tv") }
-                    .recipe(.eyebrow, color: DS.eyebrow).foregroundStyle(DS.eyebrow)
-                Text(verbatim: focus.title).recipe(.sectionQuiet, color: DS.text).lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let detail = focus.detail { Text(verbatim: detail).recipe(.footnote, color: DS.textMuted).lineLimit(1) }
-                Button { Task { await model.press(.select) } } label: {
-                    Label { model.legend["select"].map { Text(tv: $0) } ?? Text("Abrir") } icon: { Image(systemName: focus.watchable ? "play.fill" : "arrow.up.forward") }
-                        .frame(minWidth: DS.Remote.focusButton)
-                }
-                .dsPrimaryButton(size: .regular)
-                .padding(.top, DS.Space.s2)
-                .accessibilityIdentifier("remote-focus-select")
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(DS.Space.s4)
-        .background {
-            // El arte mismo, desenfocado y oscurecido: la tarjeta toma el color de lo que ves (como Música en la pantalla bloqueada).
-            GeometryReader { geo in
-                PosterView(url: focus.art, title: focus.title, aspect: nil, bleed: true, decorative: true)
-                    .frame(width: geo.size.width, height: geo.size.height).clipped()
-            }
-                .blur(radius: DS.Remote.focusBlur)
-                .overlay(DS.scrim)
-                .accessibilityHidden(true)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
-        .onArt()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("En la TV: \(focus.title)"))
-        .accessibilityIdentifier("remote-focus")
-    }
 }
