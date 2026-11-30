@@ -54,12 +54,21 @@ section{display:grid;gap:18px}
 .ask{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .ask p{color:var(--muted)} .ask p b{color:var(--fg)}
 .foot{color:var(--muted);font-size:.9rem}
+.ab{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--strip);border-radius:18px;padding:10px}
+.ab figure{margin:0;display:grid;gap:6px}
+.ab figcaption{font:600 .78rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:#a5a5ad}
+.ab .after figcaption{color:#5fd3c3}
+.ab img{width:100%;height:auto;display:block;border-radius:8px}
+.ab .after img{outline:2px solid #5fd3c3;outline-offset:-2px}
+@media (max-width:700px){.ab{grid-template-columns:1fr}}
+.what{max-width:80ch}
+
 </style>
 
 <div class="wrap">
 <header style="display:grid;gap:14px">
   <h1>Orbital en la TV, más simple</h1>
-  <p class="lede">Recorrí las pantallas de la TV, una por una, en la biblioteca de demostración: 75 capturas, de Inicio al protector. Lo que se repite, lo que explica de más y lo que sobra, pantalla por pantalla.</p>
+  <p class="lede">13 pantallas de la TV, cada una como está hoy y cómo se vería más simple. Los «después» son la misma pantalla con la propuesta aplicada, no dibujos.</p>
   <p class="decide">Lo que hay que decidir: 7 decisiones con opción A o B (SM1–SM3, SM5–SM8) y tu visto bueno a la limpieza directa (OK-L). Varias cambian algo que ya decidiste antes: lo digo en cada una. Todo está al final, en «Lo que te pido».</p>
 </header>
 
@@ -92,160 +101,127 @@ section{display:grid;gap:18px}
 </section>
 
 <section>
-  <h2>Pantalla por pantalla</h2>
-  <p class="foot">Desliza cada tira de lado. <span style="color:var(--cut);font-weight:600">Fuera</span> = se quita · <span style="color:var(--warn);font-weight:600">Mover</span> = va a otro lugar · <span style="color:var(--teal);font-weight:600">Queda</span> = se conserva.</p>
+  <h2>Antes y después</h2>
+  <p class="foot">Cada par es la misma pantalla de la biblioteca de demostración, en el mismo momento: a la izquierda (o arriba) como está hoy; a la derecha (o abajo) con la propuesta aplicada en el navegador. Toca una imagen para verla grande.</p>
 
   <div class="group">
-    <header><h3>En todas: la barra de arriba; el pie, donde lo hay</h3><span>Inicio · Películas y series</span></header>
-    <div class="strip"><img src="capturas/02-inicio.jpg" alt="Inicio"><img src="capturas/13-peliculas-series.jpg" alt="Películas y series"></div>
-    <ul class="fixes">
-      <li><span class="cut">Fuera</span> las letras Q y E a los lados de las secciones y la S junto a la lupa: ya están en «Cómo se usa». La M de ☰ se queda como ícono: es el camino a la vista de todo lo demás.</li>
-      <li><span class="mv">Mover</span> el pie a 3 atajos como máximo; el resto, solo en «Cómo se usa» (<span class="code">SM5</span>).</li>
-      <li><span class="cut">Fuera</span> el contador «1 / 3», «1 / 10» de cada fila.</li>
-      <li>El reloj, un paso más chico: hoy pesa lo mismo que el título.</li>
-    </ul>
+    <header><h3>Inicio</h3></header>
+    <div class="ab">
+      <figure><figcaption>Antes</figcaption><img src="capturas/01-inicio-antes.jpg" alt="Inicio, hoy" loading="lazy"></figure>
+      <figure class="after"><figcaption>Después</figcaption><img src="capturas/01-inicio-despues.jpg" alt="Inicio, propuesta" loading="lazy"></figure>
+    </div>
+    <p class="what">«Steam · Jugaste hace 31 min · 48 h en total» pasa a «Hace 31 min». Fuera las letras Q, E y S de la barra; el reloj, un paso más chico. La M de ☰ se queda.</p>
   </div>
 
   <div class="group">
-    <header><h3>Inicio</h3><span>Arriba · Tus consolas</span></header>
-    <div class="strip"><img src="capturas/02-inicio.jpg" alt="Inicio arriba"><img src="capturas/04-inicio-abajo.jpg" alt="Inicio abajo, Tus consolas"></div>
-    <ul class="fixes">
-      <li>«Steam · Jugaste hace 31 min · 48 h en total» pasa a «Hace 31 min».</li>
-      <li><span class="cut">Fuera</span> en cada consola «9 juegos · Jugaste Hades hace 32 min» y su botón «Seguir Hades»: es otro camino al juego de arriba.</li>
-      <li><span class="cut">Fuera</span> «21 juegos» junto a «Tus consolas».</li>
-    </ul>
+    <header><h3>Inicio · Tus consolas</h3></header>
+    <div class="ab">
+      <figure><figcaption>Antes</figcaption><img src="capturas/01b-inicio-consolas-antes.jpg" alt="Inicio · Tus consolas, hoy" loading="lazy"></figure>
+      <figure class="after"><figcaption>Después</figcaption><img src="capturas/01b-inicio-consolas-despues.jpg" alt="Inicio · Tus consolas, propuesta" loading="lazy"></figure>
+    </div>
+    <p class="what">Fuera «9 juegos · Jugaste Hades hace 31 min», el botón «Seguir Hades» de cada consola y «21 juegos»: son otro camino al juego de arriba.</p>
   </div>
 
   <div class="group">
-    <header><h3>Para ti</h3><span>Mosaico · Opciones</span></header>
-    <div class="strip"><img src="capturas/08-para-ti.jpg" alt="Para ti"><img src="capturas/72-para-ti-opciones-y.jpg" alt="Opciones de Para ti"></div>
-    <ul class="fixes">
-      <li><span class="ok">Queda</span>: es la pantalla más limpia.</li>
-      <li>Al enfocar, solo el logo y un dato: <span class="cut">fuera</span> la insignia «En tendencia» y el ícono de tipo.</li>
-      <li>En las opciones, <span class="cut">fuera</span> el subtítulo «En tendencia», que repite la insignia.</li>
-    </ul>
+    <header><h3>Películas y series</h3></header>
+    <div class="ab">
+      <figure><figcaption>Antes</figcaption><img src="capturas/02-peliculas-series-antes.jpg" alt="Películas y series, hoy" loading="lazy"></figure>
+      <figure class="after"><figcaption>Después</figcaption><img src="capturas/02-peliculas-series-despues.jpg" alt="Películas y series, propuesta" loading="lazy"></figure>
+    </div>
+    <p class="what">Herramientas: Todo · Películas · Series · Decide por mí · Más ▾ (SM3-A). Fuera la etiqueta «¿No sabes qué ver? ▾» y el contador «1 / 3».</p>
   </div>
 
   <div class="group">
-    <header><h3>Películas y series</h3><span>Arriba · Las herramientas · Guardado sin Trakt</span></header>
-    <div class="strip"><img src="capturas/13-peliculas-series.jpg" alt="Películas y series"><img src="capturas/34-pelis-pestanas.jpg" alt="Las pestañas"><img src="capturas/37-guardado-sin-trakt.jpg" alt="Guardado sin Trakt"></div>
-    <ul class="fixes">
-      <li>Siete herramientas en fila: Todo · Películas · Series · Decide por mí · Guardado · Colecciones · Búsqueda avanzada (<span class="code">SM3</span>).</li>
-      <li><span class="cut">Fuera</span> la etiqueta flotante «¿No sabes qué ver? ▾»: adelanta el título de la fila de abajo.</li>
-      <li>Guardado sin Trakt: el aviso tapa las pestañas. <span class="mv">Mover</span> a un estado vacío dentro de la pantalla, con su botón «Conectar Trakt».</li>
-      <li>Stranger Things es primera de Destacados y n.º 1 del Top 10 (<span class="code">SM2</span>).</li>
-    </ul>
+    <header><h3>Ficha de serie</h3></header>
+    <div class="ab">
+      <figure><figcaption>Antes</figcaption><img src="capturas/03-ficha-serie-antes.jpg" alt="Ficha de serie, hoy" loading="lazy"></figure>
+      <figure class="after"><figcaption>Después</figcaption><img src="capturas/03-ficha-serie-despues.jpg" alt="Ficha de serie, propuesta" loading="lazy"></figure>
+    </div>
+    <p class="what">«Ver T1 E1» primero y «…» (Y) con ¿Cómo vas?, Mi lista e iPhone (SM1-A). Una calificación, «★ 8.1» (SM6-A). Pie de 3 atajos.</p>
   </div>
 
   <div class="group">
-    <header><h3>Ficha de serie</h3><span>Arriba · Detalles</span></header>
-    <div class="strip"><img src="capturas/20-serie-ficha.jpg" alt="Ficha de Stranger Things"><img src="capturas/24-serie-abajo2.jpg" alt="Detalles de la serie"></div>
-    <ul class="fixes">
-      <li>No hay botón «Ver»: en una serie sin nada a medias se ve desde la lista de episodios y lo primero es «¿Cómo vas?» (G1-A, como en el iPhone). Mi lista e iPhone son íconos sin nombre (<span class="code">SM1</span>).</li>
-      <li>Tres calificaciones con logo, IMDb · TMDB · Trakt (<span class="code">SM6</span>).</li>
-      <li><span class="cut">Fuera</span> de Detalles lo que ya está arriba: la clasificación B15, la sinopsis, «Con» (ya está el reparto) y «Creada por».</li>
-      <li>Pie: <span class="mv">mover</span> «X ¿Cómo vas?» a las opciones (Y).</li>
-    </ul>
+    <header><h3>Elegir versión</h3></header>
+    <div class="ab">
+      <figure><figcaption>Antes</figcaption><img src="capturas/04-elegir-version-antes.jpg" alt="Elegir versión, hoy" loading="lazy"></figure>
+      <figure class="after"><figcaption>Después</figcaption><img src="capturas/04-elegir-version-despues.jpg" alt="Elegir versión, propuesta" loading="lazy"></figure>
+    </div>
+    <p class="what">Fuera «Tu idioma» y la línea «1337x · X: ver las 10 en 1080p», que repite el atajo del pie. Pie con 3 atajos. «Así funciona» se queda como está: ya sale una sola vez.</p>
   </div>
 
   <div class="group">
-    <header><h3>Elegir versión</h3><span>«Así funciona» · La lista</span></header>
-    <div class="strip"><img src="capturas/25-serie-version-asi-funciona.jpg" alt="Así funciona"><img src="capturas/26-serie-version.jpg" alt="Elegir versión"></div>
-    <ul class="fixes">
-      <li><span class="ok">Queda</span> «Así funciona»: ya sale una sola vez (RX3-A). En la demo salió porque era la primera.</li>
-      <li>Cada versión lleva resolución, ⓘ, «Al instante» en verde y el peso. Si todas son «Al instante», el verde no distingue nada: quedan resolución y peso.</li>
-      <li><span class="cut">Fuera</span> «Tu idioma» bajo «Inglés» y la línea «1337x · X: ver las 10 en 1080p», que repite el atajo X del pie.</li>
-      <li>Pie de seis atajos → «Enter Ver con esta» y «Esc».</li>
-    </ul>
+    <header><h3>Ficha de película</h3></header>
+    <div class="ab">
+      <figure><figcaption>Antes</figcaption><img src="capturas/05-ficha-pelicula-antes.jpg" alt="Ficha de película, hoy" loading="lazy"></figure>
+      <figure class="after"><figcaption>Después</figcaption><img src="capturas/05-ficha-pelicula-despues.jpg" alt="Ficha de película, propuesta" loading="lazy"></figure>
+    </div>
+    <p class="what">Solo «Ver» y la versión; los cuatro íconos sin nombre pasan a las opciones. Datos de cinco partes a tres y una calificación.</p>
   </div>
 
   <div class="group">
-    <header><h3>Ficha de película</h3><span>Dune</span></header>
-    <div class="strip"><img src="capturas/71-pelicula-ficha.jpg" alt="Ficha de película"></div>
-    <ul class="fixes">
-      <li>Cuatro íconos sin nombre junto a la versión (nube, marcador, descargar, iPhone) → «Ver» + versión, y el resto en las opciones (Y) (<span class="code">SM1</span>).</li>
-      <li><span class="ok">Queda</span> la línea «Tu pedido está en cola en la nube»: es una decisión registrada (PT2–PT4).</li>
-      <li>La línea de datos, de cinco partes a tres; una calificación (<span class="code">SM6</span>).</li>
-    </ul>
+    <header><h3>Juegos</h3></header>
+    <div class="ab">
+      <figure><figcaption>Antes</figcaption><img src="capturas/06-juegos-antes.jpg" alt="Juegos, hoy" loading="lazy"></figure>
+      <figure class="after"><figcaption>Después</figcaption><img src="capturas/06-juegos-despues.jpg" alt="Juegos, propuesta" loading="lazy"></figure>
+    </div>
+    <p class="what">Las consolas siguen a la vista; los siete filtros pasan a «Ordenar: Recientes ▾» (SM7-A). Fuera «Lo jugaste hace…» y el nombre bajo la portada.</p>
   </div>
 
   <div class="group">
-    <header><h3>Juegos</h3><span>Biblioteca · Filtro · Ficha de juego</span></header>
-    <div class="strip"><img src="capturas/10-juegos.jpg" alt="Juegos"><img src="capturas/42-juegos-filtro-anadidos.jpg" alt="Filtro"><img src="capturas/75-juego-ficha.jpg" alt="Ficha de Hades"></div>
-    <ul class="fixes">
-      <li>Tres niveles de navegación a la vez: secciones, siete consolas y siete filtros (<span class="code">SM7</span>).</li>
-      <li><span class="cut">Fuera</span> los repetidos: «Lo jugaste hace 33 min», el título bajo la portada y el logo grande dicen lo mismo.</li>
-      <li><span class="cut">Fuera</span> «1 / 9» y «9 juegos», que cambian según el foco.</li>
-      <li>Ficha de juego: «Lo jugaste hace 39 min · 48 h» arriba y otra vez en el panel de al lado → solo el panel.</li>
-      <li>«Más de Steam» incluye a Hades mismo: quitarlo de su propia ficha.</li>
-      <li>Datos y sinopsis de tres renglones → un renglón.</li>
-    </ul>
+    <header><h3>Ficha de juego</h3></header>
+    <div class="ab">
+      <figure><figcaption>Antes</figcaption><img src="capturas/07-ficha-juego-antes.jpg" alt="Ficha de juego, hoy" loading="lazy"></figure>
+      <figure class="after"><figcaption>Después</figcaption><img src="capturas/07-ficha-juego-despues.jpg" alt="Ficha de juego, propuesta" loading="lazy"></figure>
+    </div>
+    <p class="what">Fuera «Lo jugaste hace…» de arriba (queda en el panel de al lado) y la sinopsis. Hades ya no sale en su propio «Más de Steam».</p>
   </div>
 
   <div class="group">
-    <header><h3>TV en vivo</h3><span>Canales</span></header>
-    <div class="strip"><img src="capturas/17-tv-en-vivo.jpg" alt="TV en vivo"></div>
-    <ul class="fixes">
-      <li><span class="cut">Fuera</span> «Elígelo para verlo en grande · 47 canales · 1 sin señal reciente» y «Al elegirlo entras a media emisión, como en la tele»: explicaciones fijas que solo sirven la primera vez.</li>
-      <li><span class="cut">Fuera</span> el nombre bajo el logo cuando el logo ya lo dice («the office / The Office»).</li>
-      <li><span class="cut">Fuera</span> la insignia «Sin vista previa» y los contadores de la barra lateral.</li>
-      <li><span class="mv">Mover</span> «X Actualizar» del pie al menú ☰.</li>
-    </ul>
+    <header><h3>TV en vivo</h3></header>
+    <div class="ab">
+      <figure><figcaption>Antes</figcaption><img src="capturas/08-tv-en-vivo-antes.jpg" alt="TV en vivo, hoy" loading="lazy"></figure>
+      <figure class="after"><figcaption>Después</figcaption><img src="capturas/08-tv-en-vivo-despues.jpg" alt="TV en vivo, propuesta" loading="lazy"></figure>
+    </div>
+    <p class="what">Fuera la explicación fija, los contadores de la barra lateral, el nombre bajo los logos que ya se leen y «X Actualizar» del pie.</p>
   </div>
 
   <div class="group">
-    <header><h3>Buscar</h3><span>Vacío · Con resultados</span></header>
-    <div class="strip"><img src="capturas/28-buscar-vacio.jpg" alt="Buscar vacío"><img src="capturas/74-buscar-resultados.jpg" alt="Resultados"></div>
-    <ul class="fixes">
-      <li>«Borrar todo» sale en el teclado y como botón grande: dejar el del teclado.</li>
-      <li>«Buscar AvPág» y «Dictar F2» llevan su tecla dentro del botón y otra vez en el pie: solo una.</li>
-      <li><span class="cut">Fuera</span> «2 resultados · → para elegir».</li>
-      <li>«Nada con «dune»»: <span class="cut">fuera</span> la lupa grande y el consejo.</li>
-    </ul>
+    <header><h3>Buscar sin resultados</h3></header>
+    <div class="ab">
+      <figure><figcaption>Antes</figcaption><img src="capturas/09-buscar-vacio-antes.jpg" alt="Buscar sin resultados, hoy" loading="lazy"></figure>
+      <figure class="after"><figcaption>Después</figcaption><img src="capturas/09-buscar-vacio-despues.jpg" alt="Buscar sin resultados, propuesta" loading="lazy"></figure>
+    </div>
+    <p class="what">Fuera la lupa grande, el consejo y el «Borrar todo» grande (queda el del teclado), y las teclas F2 y AvPág dentro de los botones.</p>
   </div>
 
   <div class="group">
-    <header><h3>Decide por mí, Colecciones y Búsqueda avanzada</h3></header>
-    <div class="strip"><img src="capturas/36-decide-por-mi.jpg" alt="Decide por mí"><img src="capturas/38-colecciones.jpg" alt="Colecciones"><img src="capturas/39-busqueda-avanzada.jpg" alt="Búsqueda avanzada"></div>
-    <ul class="fixes">
-      <li>Decide por mí: pestañas sin subtítulo («Tres que caben», «Una por una»). «Otras tres» y «Filtros» salen como tarjeta y en el pie: dejar uno.</li>
-      <li>Colecciones: <span class="cut">fuera</span> el título chico «Los premios y las listas famosas» y el tercer renglón «27 títulos»; el aviso de Trakt, a una línea.</li>
-      <li>Búsqueda avanzada: «592 títulos» grande y otra vez en «Ver 592 títulos» → solo el botón. <span class="cut">Fuera</span> los íconos de cada filtro.</li>
-    </ul>
+    <header><h3>Menú ☰</h3></header>
+    <div class="ab">
+      <figure><figcaption>Antes</figcaption><img src="capturas/10-menu-antes.jpg" alt="Menú ☰, hoy" loading="lazy"></figure>
+      <figure class="after"><figcaption>Después</figcaption><img src="capturas/10-menu-despues.jpg" alt="Menú ☰, propuesta" loading="lazy"></figure>
+    </div>
+    <p class="what">Sin subtítulos. «Cómo se usa» y «Lo que puedes decir» juntas en «Ayuda» (SM8-A): Panel rápido · Jugadores · Ayuda · Ajustes · Apagar.</p>
   </div>
 
   <div class="group">
-    <header><h3>Menú ☰</h3><span>Panel · Cómo se usa</span></header>
-    <div class="strip"><img src="capturas/06-menu.jpg" alt="Menú"><img src="capturas/52-menu-item2.jpg" alt="Cómo se usa"></div>
-    <ul class="fixes">
-      <li><span class="cut">Fuera</span> el subtítulo de cada entrada («Volumen, brillo y energía», «Qué hace cada botón»).</li>
-      <li>«Cómo se usa» + «Lo que puedes decir» → una sola «Ayuda» (<span class="code">SM8</span>).</li>
-      <li>«Apagar» está aquí y en Ajustes › Sistema a propósito: <span class="ok">queda</span> en los dos, sin subtítulo.</li>
-      <li><span class="cut">Fuera</span> «Volver» en Jugadores (es Esc) y el título chico «Orbital» arriba de cada hoja.</li>
-      <li>«Cómo se usa»: ocho filas con el mismo ícono de mando y tres dicen «Ctrl + Inicio». Agruparlas, sin íconos.</li>
-    </ul>
+    <header><h3>Ajustes</h3></header>
+    <div class="ab">
+      <figure><figcaption>Antes</figcaption><img src="capturas/11-ajustes-resumen-antes.jpg" alt="Ajustes, hoy" loading="lazy"></figure>
+      <figure class="after"><figcaption>Después</figcaption><img src="capturas/11-ajustes-resumen-despues.jpg" alt="Ajustes, propuesta" loading="lazy"></figure>
+    </div>
+    <p class="what">Fuera «Faltan 2 cosas. Lo demás ya está bien.», la lista «Ya está bien» y la frase fija de abajo. Lo pendiente se dice una vez.</p>
   </div>
 
   <div class="group">
-    <header><h3>Ajustes</h3><span>Resumen · Tele y voz</span></header>
-    <div class="strip"><img src="capturas/60-ajustes.jpg" alt="Ajustes, resumen"><img src="capturas/67-ajustes-fila7.jpg" alt="Tele y voz"></div>
-    <ul class="fixes">
-      <li>En Resumen, lo pendiente se dice tres veces («2 cosas por hacer», «Faltan 2 cosas. Lo demás ya está bien.» y la lista). <span class="cut">Fuera</span> la frase y la lista «Ya está bien».</li>
-      <li><span class="cut">Fuera</span> «Elige una categoría; lo que cambies se guarda al instante.» y la frase gris bajo cada categoría.</li>
-      <li>Avisos (una sola fila, «Conectar Trakt») <span class="mv">se junta</span> con Cuentas.</li>
-      <li><span class="mv">A Sistema</span>, por ser casi siempre igual: marcar los sustos, pedir solo el siguiente episodio, Home durante un video, Sonidos, Frases en pantalla y Ventanas abiertas. Cada uno con su frase al abrirlo. En el iPhone, igual.</li>
-      <li>Por medir: en Tele y voz los valores de la derecha parecen cortados («Ve…»). Lo mido en 1920×1080 antes de tocarlo.</li>
-    </ul>
+    <header><h3>Decide por mí</h3></header>
+    <div class="ab">
+      <figure><figcaption>Antes</figcaption><img src="capturas/12-decide-por-mi-antes.jpg" alt="Decide por mí, hoy" loading="lazy"></figure>
+      <figure class="after"><figcaption>Después</figcaption><img src="capturas/12-decide-por-mi-despues.jpg" alt="Decide por mí, propuesta" loading="lazy"></figure>
+    </div>
+    <p class="what">Pestañas sin subtítulo. «Otras tres» queda como tarjeta y sale del pie.</p>
   </div>
 
-  <div class="group">
-    <header><h3>Protector y pantalla de carga</h3></header>
-    <div class="strip"><img src="capturas/80-protector.jpg" alt="Protector"><img src="capturas/81-pantalla-de-carga.jpg" alt="Pantalla de carga"></div>
-    <ul class="fixes">
-      <li>Por confirmar: la captura parece la fase tranquila de Inicio (sin barra, reloj en pastilla) y no el protector. Si es el protector, debería quedar solo el fondo y el reloj.</li>
-      <li>Pantalla de carga: <span class="ok">queda</span>. Solo sobra «Steam» bajo el título, porque arriba ya dice «Esperando a Steam…».</li>
-    </ul>
-  </div>
+  <p class="foot">No se ve en una captura: SM2 (el mismo título en Destacados y el Top 10) y SM5 en las demás pantallas. Por confirmar con datos reales: el protector y los textos cortados de «Tele y voz».</p>
 </section>
 
 <section>
