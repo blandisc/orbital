@@ -3,7 +3,8 @@ import XCTest
 /// Las cuatro superficies: una pantalla completa se cierra con Esc (iPad con teclado, Mac), igual que las hojas
 /// (`escapeCloses`). 30 nov 2026: el Wrapped, la ruleta de Los Simpson, el lector de QR y el lanzador de juegos no se
 /// cerraban con el teclado. Una pantalla completa nueva entra a esta lista con su Esc. La guía (con «Ahora no» en cada paso) y
-/// el reproductor (con sus controles) tienen su propia salida.
+/// el reproductor (con sus controles) tienen su propia salida. El lanzador de juegos se abre desde su ficha y desde «Seguir jugando»
+/// en Inicio (UX2-A): la misma pantalla, dos puertas.
 extension DesignRulesTests {
     static let fullScreens = ["WrappedView.swift", "SimpsonsRoulette.swift", "QRScanner.swift", "GameLaunchView.swift", "LessonView.swift"]
 
@@ -17,6 +18,6 @@ extension DesignRulesTests {
         }
         check(missing, "Cada pantalla completa se cierra con Esc (.keyboardShortcut(.cancelAction) o onKeyPress(.escape))")
         let presented = hits(#"\.fullScreenCover\("#, in: files)
-        XCTAssertLessThanOrEqual(presented.count, 9, "Una pantalla completa nueva: agrégala a fullScreens con su Esc y sube este número\n" + presented.joined(separator: "\n"))
+        XCTAssertLessThanOrEqual(presented.count, 10, "Una pantalla completa nueva: agrégala a fullScreens con su Esc y sube este número\n" + presented.joined(separator: "\n"))
     }
 }

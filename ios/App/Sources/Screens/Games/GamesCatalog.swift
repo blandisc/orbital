@@ -1,8 +1,9 @@
+import OrbitalCore
 import SwiftUI
 
-/// Tus juegos en el iPhone (Ultra): el catálogo de la TV más lo que ya está aquí. Por ahora con datos de muestra
-/// (`GamesCatalog.demo`): las pantallas se aprueban antes de conectar la TV y los motores
-/// (`docs/producto/emulacion-iphone/plan-pantallas.html`, P1–P32).
+/// Tus juegos en el iPhone (Ultra): el catálogo de la TV (`/api/companion/games`, con su arte) y, de ellos, los que tienen
+/// app de consola en este iPhone (`PhoneGame`, IJ1-A). Con `-demo-games`, la muestra de las pantallas (`GamesCatalog.demo`,
+/// `docs/producto/emulacion-iphone/plan-pantallas.html`, P1–P32).
 struct GameConsole: Identifiable, Hashable, Sendable {
     let id: String
     let name: LocalizedStringResource
@@ -18,8 +19,32 @@ extension GameConsole {
     static let portables = GameConsole(id: "portables", name: "Portátiles")
     static let xbox = GameConsole(id: "xbox", name: "Xbox")
     static let xbox360 = GameConsole(id: "xbox360", name: "Xbox 360")
+    static let ps2 = GameConsole(id: "ps2", name: "PS2")
+    static let ps3 = GameConsole(id: "ps3", name: "PS3")
     static let ps4 = GameConsole(id: "ps4", name: "PS4")
-    static let all: [GameConsole] = [nintendoSwitch, gamecube, wii, portables, xbox, xbox360, ps4]
+    static let others = GameConsole(id: "others", name: "Otras")
+    static let all: [GameConsole] = [nintendoSwitch, gamecube, wii, portables, xbox, xbox360, ps2, ps3, ps4, others]
+
+    /// La consola de un juego de la TV por su sistema (`switch`, `gc`, `xbox360`… como en `config.yaml`).
+    static func of(system: String) -> GameConsole {
+        switch system.lowercased() {
+        case "switch", "nintendo switch": nintendoSwitch
+        case "gc", "gamecube", "ngc", "nintendo gamecube": gamecube
+        case "wii", "nintendo wii": wii
+        case "gb", "gbc", "gba", "nds", "3ds", "psp", "game boy advance", "nintendo ds": portables
+        case "xbox": xbox
+        case "xbox360", "xbox 360": xbox360
+        case "ps2", "playstation 2": ps2
+        case "ps3", "playstation 3": ps3
+        case "ps4", "playstation 4": ps4
+        default: others
+        }
+    }
+}
+
+/// El arte de un juego, el mismo de la TV: portada (caja), fondo ancho y logo.
+struct GameArtwork: Hashable {
+    var cover: URL?, hero: URL?, logo: URL?
 }
 
 struct GameItem: Identifiable, Hashable {
@@ -53,11 +78,19 @@ struct GameItem: Identifiable, Hashable {
     var runsSource: LocalizedStringKey?
     /// Dos pantallas (DS): una sobre otra parado, y una en cada mitad del Duo medio abierto.
     var dualScreen = false
+    var art = GameArtwork()
+    /// Con qué app de consola se abre en este iPhone (`PhoneGame.id`); sin decirlo, el mismo id (la muestra).
+    var phone: String?
+    /// Se puede bajar de la TV (la muestra). Los de verdad viven en la app de su consola: lo que no tiene app, por ahora
+    /// se juega en la TV.
+    var downloadable = true
 
     static func == (a: GameItem, b: GameItem) -> Bool { a.id == b.id && a.place == b.place && a.favorite == b.favorite && a.save == b.save }
     func hash(into h: inout Hasher) { h.combine(id) }
 
     var playable: Bool { runs != .notYet }
+    /// La app de consola que lo abre en este iPhone (IJ1-A), si la hay.
+    var phoneGame: PhoneGame? { PhoneGame.of(phone ?? id) }
 
     /// Cómo se juega: las consolas de TV de lado; las portátiles parado, como una Game Boy.
     enum Layout { case tv, portable, dualScreen }
@@ -102,6 +135,10 @@ final class GamesCatalog {
     var recent: [GameItem] { Array(GameOrder.recent.apply(visible.filter { $0.lastPlayedDays != nil }).prefix(6)) }
     var favorites: [GameItem] { visible.filter(\.favorite) }
     func games(of console: GameConsole) -> [GameItem] { visible.filter { $0.console == console } }
+    /// Las consolas con juegos, en el orden de siempre.
+    var consoles: [GameConsole] { GameConsole.all.filter { !games(of: $0).isEmpty } }
+    /// Se está pidiendo la lista a la TV.
+    var loading = false
     func game(_ id: String) -> GameItem? { games.first { $0.id == id } }
 
     func toggleFavorite(_ id: String) {
@@ -141,6 +178,35 @@ final class GamesCatalog {
 }
 
 extension GamesCatalog {
+    /// Pide tus juegos a la TV. Sin respuesta, se queda con lo que tenía y lo dice («La TV no responde»).
+    func load(from orbital: OrbitalRemote) async {
+        guard orbital.isConfigured else { reachable = false; return }
+        loading = true
+        defer { loading = false }
+        guard let found = try? await orbital.games() else { reachable = false; return }
+        games = Self.items(found, states: EngineLink.saveStates())
+        reachable = true
+    }
+
+    /// Los juegos de la TV como los ve el iPhone: los que tienen app de consola aquí se juegan; los demás, por ahora en la TV.
+    static func items(_ library: [OrbitalRemote.LibraryGame], states: [String: EngineLink.SaveState], now: Date = .now) -> [GameItem] {
+        library.enumerated().map { index, g in
+            let phone = PhoneGame.matching(tvTitle: g.title)
+            let save: GameItem.Save = switch phone?.partida {
+            case nil: .notShared
+            case let partida?: states[partida].map { !$0.aqui.isEmpty && $0.aqui == $0.acordada ? .synced : .pending } ?? .synced
+            }
+            // no-es-título: un juego de la TV, con el nombre que tiene allá
+            return GameItem(id: g.id, title: g.title, console: GameConsole.of(system: g.system), year: 0, gigabytes: 0,   // no-es-título: un juego
+                            place: phone == nil ? .tv : .phone, minutesPlayed: Int(g.playtimeSeconds / 60),
+                            runs: phone == nil ? .notYet : .good, needsFastMode: phone?.engine.ours ?? false, save: save,
+                            favorite: g.favorite,
+                            lastPlayedDays: g.lastPlayed.map { max(0, Calendar.current.dateComponents([.day], from: $0, to: now).day ?? 0) },
+                            addedDays: index, art: GameArtwork(cover: g.cover, hero: g.hero, logo: g.logo), phone: phone?.id,
+                            downloadable: false)
+        }
+    }
+
     /// La muestra de las pantallas: tus juegos de Switch, God of War III, tus dos de Xbox 360 y algunos más (ejemplos).
     static func demo() -> GamesCatalog {
         func game(_ id: String, _ title: String, _ console: GameConsole, _ year: Int, _ gb: Double, _ place: GameItem.Place,
@@ -152,6 +218,11 @@ extension GamesCatalog {
                      addedDays: added, versionHint: version, runsSource: source)
         }
         func withTwoScreens(_ g: GameItem) -> GameItem { var g = g; g.dualScreen = true; return g }
+        /// Los que ya tienen app de consola en el iPhone (IJ1-A) se ven como los de verdad: «Jugar», sin bajar nada.
+        func asReal(_ g: GameItem) -> GameItem {
+            guard g.phoneGame != nil else { return g }
+            var g = g; g.place = .phone; g.downloadable = false; return g
+        }
         let s = GameConsole.nintendoSwitch
         return GamesCatalog(games: [
             game("lm3", "Luigi's Mansion 3", s, 2019, 7.1, .phone, played: 580, favorite: true, last: 0, added: 40),
@@ -172,6 +243,6 @@ extension GamesCatalog {
             game("mkwii", "Mario Kart Wii", .wii, 2008, 2.8, .tv, played: 300, fast: true, last: 30, added: 300),
             game("emerald", "Pokémon Esmeralda", .portables, 2004, 0.016, .phone, played: 1500, favorite: true, last: 5, added: 400),
             withTwoScreens(game("mkds", "Mario Kart DS", .portables, 2005, 0.032, .phone, played: 120, last: 8, added: 400)),
-        ])
+        ].map(asReal))
     }
 }

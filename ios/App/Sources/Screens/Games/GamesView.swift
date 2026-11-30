@@ -1,11 +1,14 @@
+import OrbitalCore
 import SwiftUI
 
 /// La pestaña «Juegos» (Ultra, P1–P3): lo reciente aquí o en la TV, tus consolas y tus favoritos, como en la TV.
 /// Cada consola abre su rejilla con los órdenes de la TV (P2) y cada juego su ficha (`GameDetailView`).
 struct GamesTab: View {
-    /// Solo en Ultra y en el iPhone; mientras se aprueban las pantallas, además con `-demo-games`.
-    @MainActor static var isOn: Bool { ThisDevice.capabilities.emulation && ThisDevice.platform == "iphone" && Demo.has("-demo-games") }
-    @State private var catalog = GamesCatalog.demo()
+    /// Solo en Ultra y en el iPhone (UX1-B, «Vamos con tus sugerencias», 30 nov 2026).
+    @MainActor static var isOn: Bool { ThisDevice.capabilities.emulation && ThisDevice.platform == "iphone" }
+    /// Con `-demo-games`, la muestra de las pantallas; si no, lo que diga la TV.
+    @State private var catalog = Demo.has("-demo-games") ? GamesCatalog.demo() : GamesCatalog(games: [])
+    @Environment(AppEnvironment.self) private var env
     @State private var path = NavigationPath()
 
     var body: some View {
@@ -19,6 +22,7 @@ struct GamesTab: View {
         .tint(DS.primary)
         .environment(catalog)
         .onAppear(perform: openDemo)
+        .task { if !Demo.has("-demo-games") { await catalog.load(from: env.services.orbital) } }
     }
 
     /// `-demo-game <id>` abre la ficha de un juego; `-demo-games-console <id>` una consola; `-demo-games-empty` la TV sin catálogo.
@@ -42,13 +46,19 @@ struct GameConsoleRoute: Hashable { let console: GameConsole }
 
 private struct GamesHome: View {
     @Environment(GamesCatalog.self) private var catalog
+    @Environment(AppEnvironment.self) private var env
 
     var body: some View {
         ScrollView {
-            if catalog.games.isEmpty {
+            if catalog.games.isEmpty, catalog.loading {
+                DSLoadingState().padding(.top, DS.Space.s16)
+            } else if catalog.games.isEmpty {
                 DSEmptyState(symbol: "tv", title: Text("Tus juegos viven en la TV"),
                              message: Text("Prende Orbital en la TV y conéctate a la misma wifi para ver tu catálogo.")) {
-                    Button("Buscar de nuevo") { catalog.reachable = true; catalog.games = GamesCatalog.demo().games }
+                    Button("Buscar de nuevo") {
+                        if Demo.has("-demo-games") { catalog.reachable = true; catalog.games = GamesCatalog.demo().games }
+                        else { Task { await catalog.load(from: env.services.orbital) } }
+                    }
                 }
                 .padding(.top, DS.Space.s16)
             } else {
@@ -67,7 +77,7 @@ private struct GamesHome: View {
                     VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                         DSSectionHead(title: Text("Tus consolas"))
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: DS.Games.consoleMin), spacing: DS.Space.s2)], spacing: DS.Space.s2) {
-                            ForEach(GameConsole.all.filter { !catalog.games(of: $0).isEmpty }) { console in
+                            ForEach(catalog.consoles) { console in
                                 NavigationLink(value: GameConsoleRoute(console: console)) {
                                     ConsoleDoor(console: console, games: catalog.games(of: console))
                                 }
@@ -90,6 +100,7 @@ private struct GamesHome: View {
             }
         }
         .background(Backdrop())
+        .orbitalRefreshable { if !Demo.has("-demo-games") { await catalog.load(from: env.services.orbital) } }
         .dsNavigationTitle("Juegos")
         .navigationSubtitle(catalog.games.isEmpty ? Text(verbatim: "") : Text("\(catalog.onPhone.count) en tu iPhone"))
         .toolbar {
@@ -160,7 +171,7 @@ private struct ConsoleDoor: View {
                 // Las portadas de sus primeros juegos, encimadas: se reconoce la consola sin leer.
                 HStack(spacing: -DS.Games.doorOverlap) {
                     ForEach(games.prefix(3)) { game in
-                        GameArt(title: game.title, showsTitle: false)
+                        GameArt(title: game.title, url: game.art.cover, showsTitle: false)
                             .frame(width: DS.Games.doorCover, height: DS.Games.doorCover / DS.Games.boxAspect)
                             .clipShape(.rect(cornerRadius: DS.Radius.xs, style: .continuous))
                             .overlay { RoundedRectangle(cornerRadius: DS.Radius.xs, style: .continuous).strokeBorder(DS.surface, lineWidth: DS.Stroke.regular) }
@@ -176,10 +187,14 @@ private struct ConsoleDoor: View {
     }
 }
 
-/// La portada de un juego. Mientras no llega el arte de la TV, un degradado del color del título (como `PosterStandIn`).
+/// El arte de un juego, el mismo de la TV (portada o fondo). Mientras llega, o si la TV no tiene, un degradado del color del
+/// título (como `PosterStandIn`) con el nombre encima cuando se pide.
 struct GameArt: View {
     let title: String
+    var url: URL?
     var showsTitle = true
+    /// El logo de la TV en lugar del nombre escrito (cuando hay).
+    var logo: URL?
 
     var body: some View {
         let hue = DS.Poster.missingHue(title)
@@ -187,12 +202,30 @@ struct GameArt: View {
             EllipticalGradient(colors: [hue.opacity(DS.Poster.missingGlow), hue.opacity(DS.Poster.missingBase)],
                                center: UnitPoint(x: 0.25, y: 0.15), startRadiusFraction: 0, endRadiusFraction: 1)
                 .background(DS.backdropDeep)
+            if let url {
+                RemoteImage(url: url, maxPoints: DS.Games.artMaxPoints) { phase in
+                    if case .success(let image) = phase {
+                        Color.clear.overlay { image.resizable().scaledToFill() }.clipped().transition(.opacity)
+                    }
+                }
+            }
             if showsTitle {
-                Text(title).recipe(.cardTitle, color: DS.paper).lineLimit(3).padding(DS.Space.s2)
+                if url != nil { ArtVeil() }
+                if let logo {
+                    RemoteImage(url: logo, maxPoints: DS.Games.logoMaxPoints) { phase in
+                        if case .success(let image) = phase { image.resizable().scaledToFit() } else { name }
+                    }
+                    .frame(maxWidth: DS.Games.logoMaxPoints, maxHeight: DS.Games.logoHeight, alignment: .bottomLeading)
+                    .padding(DS.Space.s2)
+                } else {
+                    name
+                }
             }
         }
         .accessibilityHidden(true)
     }
+
+    private var name: some View { Text(title).recipe(.cardTitle, color: DS.paper).lineLimit(3).padding(DS.Space.s2) }
 }
 
 /// La caja de un juego en una rejilla o tira: portada 3:4 y su nombre. Apagada con ⊘ si todavía no corre (E6-A).
@@ -201,7 +234,7 @@ struct GameBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
-            GameArt(title: game.title, showsTitle: false)
+            GameArt(title: game.title, url: game.art.cover, showsTitle: false)
                 .aspectRatio(DS.Games.boxAspect, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
                 .overlay(alignment: .topTrailing) {
@@ -219,13 +252,13 @@ struct GameBox: View {
     }
 }
 
-/// La tarjeta ancha de «Recientes»: portada 16:10 con el nombre encima y dónde lo jugaste.
-private struct GameRecentCover: View {
+/// La tarjeta ancha de «Recientes» (y de «Seguir jugando» en Inicio): el fondo con el logo o el nombre encima y dónde lo jugaste.
+struct GameRecentCover: View {
     let game: GameItem
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
-            GameArt(title: game.title)
+            GameArt(title: game.title, url: game.art.hero ?? game.art.cover, logo: game.art.logo)
                 .aspectRatio(DS.Games.wideAspect, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
             Text("\(game.lastPlayedText) · \(game.place == .phone ? Text("en tu iPhone") : Text("en la TV"))").recipe(.caption, color: DS.textMuted)
@@ -259,4 +292,65 @@ extension GameItem {
     /// «7.1 GB», «16 MB».
     var sizeText: String { Self.sizeText(gigabytes) }
     static func sizeText(_ gigabytes: Double) -> String { Int64(gigabytes * 1_000_000_000).formatted(.byteCount(style: .file)) }
+}
+
+/// «Seguir jugando» en Inicio (UX2-A, 30 nov 2026): debajo de «Seguir viendo», los juegos de este iPhone que jugaste en las
+/// últimas dos semanas (en la TV o aquí, por lo que dejó su app de consola). Sin ninguno, no aparece. Un toque abre el telón y
+/// el juego, como «Seguir viendo» sigue la serie.
+struct HomeGamesSection: View {
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var games: [GameItem] = []
+    @State private var playing: GameItem?
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if !games.isEmpty {
+                VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                    DSSectionHead(title: Text("Seguir jugando"), eyebrow: Text("En tu iPhone")).padding(.horizontal, DS.Space.gutter)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(alignment: .top, spacing: DS.Space.s2) {
+                            ForEach(games) { game in
+                                Button { playing = game } label: { GameRecentCover(game: game) }.buttonStyle(.plain)
+                                    .accessibilityHint(Text("Abre el juego"))
+                            }
+                        }
+                        .scrollTargetLayout()
+                    }
+                    .rowEdge(.bleeds)
+                    .contentMargins(.horizontal, DS.Space.gutter, for: .scrollContent)
+                    .scrollTargetBehavior(.viewAligned)
+                    .pagingArrows()
+                }
+            }
+            Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)   // ds-exception: el ancla invisible de la carga (sin juegos la fila no existe)
+                .task(id: scenePhase == .active) { if scenePhase == .active { await load() } }
+        }
+        .fullScreenCover(item: $playing) { game in
+            GameLaunchView(game: game) { _ in playing = nil }.environment(env).duoBars()
+        }
+    }
+
+    private func load() async {
+        let states = EngineLink.saveStates()
+        let recent = DS.Games.continueWithin
+        if Demo.has("-demo-games") {
+            games = GamesCatalog.demo().games.filter { $0.phoneGame != nil && ($0.lastPlayedDays ?? .max) <= recent }
+                .sorted { ($0.lastPlayedDays ?? .max) < ($1.lastPlayedDays ?? .max) }
+            return
+        }
+        guard env.services.orbital.isConfigured, let library = try? await env.services.orbital.games() else { return }
+        let now = Date.now
+        // La última vez: la de la TV o la de su app de consola en este iPhone, la que sea más nueva.
+        func last(_ g: OrbitalRemote.LibraryGame) -> Date? {
+            let here = PhoneGame.matching(tvTitle: g.title)?.partida.flatMap { states[$0] }.map { Date(timeIntervalSince1970: $0.fecha) }
+            return [g.lastPlayed, here].compactMap { $0 }.max()
+        }
+        let picked = library.filter { g in
+            guard PhoneGame.matching(tvTitle: g.title) != nil, let when = last(g) else { return false }
+            return now.timeIntervalSince(when) <= Double(recent) * 86_400
+        }
+        .sorted { (last($0) ?? .distantPast) > (last($1) ?? .distantPast) }
+        games = GamesCatalog.items(picked, states: states, now: now)
+    }
 }

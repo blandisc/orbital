@@ -27,11 +27,15 @@ struct GameDetailView: View {
                     hero(game)
                     VStack(alignment: .leading, spacing: DS.Space.s4) {
                         VStack(alignment: .leading, spacing: DS.Space.s1) {
-                            Text(game.title).recipe(.title)
-                            Text("\(Text(game.console.name)) · \(String(game.year)) · \(game.sizeText)").recipe(.secondary, color: DS.textMuted)
+                            if game.art.logo == nil { Text(game.title).recipe(.title) }
+                            game.subtitle.recipe(.secondary, color: DS.textMuted)
                         }
                         actions(game)
-                        if game.place == .phone, game.playable {
+                        if let phone = game.phoneGame, !game.downloadable {
+                            // Lo que dejó su app de consola (UX1-B), la misma línea del telón.
+                            GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
+                                         shares: phone.partida != nil, onArt: false)
+                        } else if game.place == .phone, game.playable {
                             NavigationLink(value: GameSavesRoute(id: game.id)) {
                                 HStack { GameSaveLine(save: game.save); Image(systemName: "chevron.forward").font(DS.TextRecipe.caption.font).foregroundStyle(DS.textMuted) }
                             }
@@ -47,7 +51,7 @@ struct GameDetailView: View {
                         }
                         if let hint = game.versionHint { Text(hint).recipe(.footnote, color: DS.eyebrow) }
                         facts(game)
-                        if game.place == .tv { Text("Se baja en casa, por wifi, aunque cierres Orbital; te avisa al terminar.").recipe(.footnote, color: DS.textMuted) }
+                        if game.place == .tv, game.downloadable { Text("Se baja en casa, por wifi, aunque cierres Orbital; te avisa al terminar.").recipe(.footnote, color: DS.textMuted) }
                     }
                     .padding(.horizontal, DS.Space.gutter)
                 }
@@ -112,7 +116,7 @@ struct GameDetailView: View {
         guard let since = playedSince, let game else { return }
         playedSince = nil
         GamePlayingActivity.end()
-        guard let partida = PhoneGame.of(game.id)?.partida else { return }
+        guard let partida = game.phoneGame?.partida else { return }
         Task {
             let clock = ContinuousClock(), started = clock.now, deadline = started + DS.Games.returnCheckFor
             var now = GameSaveNews.uploading
@@ -132,10 +136,22 @@ struct GameDetailView: View {
         }
     }
 
+    /// El fondo ancho de la TV con su logo encima, como la ficha de una película (UX1-B); sin fondo, la portada.
     private func hero(_ game: GameItem) -> some View {
-        GameArt(title: game.title, showsTitle: false)
+        GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false)
             .frame(height: min(WindowMetrics.column.width * DS.Games.heroShare, DS.Games.heroMax))
+            .clipped()
             .overlay { LinearGradient(colors: [.clear, DS.bg], startPoint: .center, endPoint: .bottom) }
+            .overlay(alignment: .bottomLeading) {
+                if let logo = game.art.logo {
+                    RemoteImage(url: logo, maxPoints: DS.Games.logoMaxPoints) { phase in
+                        if case .success(let image) = phase { image.resizable().scaledToFit() } else { Text(game.title).recipe(.title) }
+                    }
+                    .frame(maxWidth: DS.Games.logoMaxPoints, maxHeight: DS.Games.logoHeight, alignment: .bottomLeading)
+                    .padding(.horizontal, DS.Space.gutter)
+                    .accessibilityElement().accessibilityLabel(Text(game.title)).accessibilityAddTraits(.isHeader)
+                }
+            }
             .opacity(game.playable ? 1 : DS.Games.unavailable)
     }
 
@@ -150,6 +166,9 @@ struct GameDetailView: View {
                     Button(action: play) { Text("Intentar de todos modos").frame(maxWidth: .infinity) }
                         .dsGlassButton().dsControlSize(.large)
                 }
+            case .tv where !game.downloadable:
+                // Sin app de consola en este iPhone: se juega en la TV (IJ1-A); lo que sí sirve aquí es saberlo.
+                GameStatusLine(symbol: "tv", text: Text("Por ahora se juega en la TV")).frame(maxWidth: .infinity, alignment: .leading)
             case .tv:
                 if game.playable {
                     Button { download(game) } label: { Label("Bajar de la TV", systemImage: "arrow.down").frame(maxWidth: .infinity) }
@@ -184,7 +203,7 @@ struct GameDetailView: View {
     private func facts(_ game: GameItem) -> some View {
         VStack(spacing: 0) {
             GameFact(label: "Dónde", value: game.place == .phone ? Text("En tu iPhone") : Text("En la TV"))
-            if game.place == .tv {
+            if game.place == .tv, game.downloadable {
                 GameFact(label: "Necesita", value: Text("\(Int(game.gigabytes.rounded(.up))) GB · tienes \(Int(catalog.freeGigabytes)) libres"))
             }
             if game.minutesPlayed > 0 {
@@ -208,6 +227,15 @@ struct GameDetailView: View {
 }
 
 extension GameItem {
+    /// «Switch · 2019 · 7.1 GB»: lo que se sabe (de la TV llegan sin año ni tamaño).
+    var subtitle: Text {
+        var parts = [Text(console.name)]
+        if year > 0 { parts.append(Text(verbatim: String(year))) }
+        if gigabytes > 0 { parts.append(Text(verbatim: sizeText)) }
+        if let engine = phoneGame?.engine, !downloadable { parts.append(Text("con \(engine.name)")) }   // no-es-título: el nombre de una app del iPhone
+        return parts.dropFirst().reduce(parts[0]) { Text("\($0) · \($1)") }
+    }
+
     /// «Va bien», «Con MeloNX · Con fallas», con de dónde sale si es un dato real.
     var runsText: Text {
         let base: Text = switch runs { case .good: Text("Va bien"); case .issues: Text("Con fallas"); case .notYet: Text("No corre todavía") }
