@@ -245,7 +245,7 @@ def paused_ass(hud: Hud) -> str:
     # sombra de la izquierda, donde va el título, y la de abajo; la de arriba, suave, para el reloj.
     # Pocas capas (SHADE_BUDGET): cada una es una figura casi del tamaño de la pantalla y, a 4K, libass no alcanzaba a
     # pintar las ~75 de antes: no salía nada de la pausa, solo la imagen del logo encima (lo que vio Fernando en la TV).
-    lines = [side_gradient(canvas.W * .55, 90, steps=8), gradient(480, H, 255, 50, 12), gradient(0, 180, 170, 255, 6)]
+    lines = [side_gradient(canvas.W * .55, 90, steps=16), gradient(480, H, 255, 50, 12), gradient(0, 180, 170, 255, 6)]
     if hud.now:
         lines.append(figures(canvas.W - MARGIN, 56, esc(hud.now), TYPE_MD, SOFT, align=9))  # el reloj se queda, más tenue
     if hud.pip:
