@@ -1,0 +1,175 @@
+<title>Decisiones pendientes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Tres decisiones, cada una con «Hoy» y sus opciones lado a lado en el tamaño de la pantalla de afuera del Duo (466 × 678). */
+:root {
+  --bg: #f2f4f3; --card: #ffffff; --fg: #14181a; --muted: #5a6468; --line: #dde3e2; --accent: #0b8a85; --pick: #0b8a85; --pick-bg: #e3f4f2;
+  --display: "Space Grotesk", system-ui, sans-serif; --body: "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1213; --card: #171c1e; --fg: #e7eced; --muted: #9aa6aa; --line: #283033; --accent: #3cc6bf; --pick: #3cc6bf; --pick-bg: #12302e; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1213; --card: #171c1e; --fg: #e7eced; --muted: #9aa6aa; --line: #283033; --accent: #3cc6bf; --pick: #3cc6bf; --pick-bg: #12302e; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 72px; }
+main { max-width: 1120px; margin: 0 auto; display: grid; gap: 40px; }
+h1 { font-family: var(--display); font-size: clamp(1.7rem, 4vw, 2.3rem); margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-size: 1.35rem; margin: 0; text-wrap: balance; }
+.intro { display: grid; gap: 10px; max-width: 66ch; }
+.intro p, .lead { margin: 0; color: var(--muted); }
+.done { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; max-width: 66ch; display: grid; gap: 4px; }
+.done b { font-family: var(--display); color: var(--accent); }
+.done p { margin: 0; }
+section.decision { display: grid; gap: 14px; }
+.dhead { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.code { font-family: var(--display); font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 16px; }
+.opt { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.opt.pick { border: 2px solid var(--pick); background: linear-gradient(var(--pick-bg), var(--card) 40%); }
+.opt.today { opacity: .92; }
+.opt header { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.opt h3 { margin: 0; font-size: 1rem; font-weight: 600; flex: 1; min-width: 0; }
+.tag { font-size: .72rem; font-weight: 600; letter-spacing: .03em; color: var(--pick); border: 1px solid var(--pick); border-radius: 999px; padding: 1px 8px; }
+.tag.grey { color: var(--muted); border-color: var(--line); }
+.opt img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); display: block; background: #000; }
+.opt ul { margin: 0; padding-left: 18px; font-size: .88rem; display: grid; gap: 3px; }
+.opt li::marker { color: var(--muted); }
+.plus { color: var(--fg); } .minus { color: var(--muted); }
+.why { margin: 0; font-size: .92rem; max-width: 70ch; }
+.why b { color: var(--accent); }
+.dictate { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 8px; max-width: 70ch; }
+.dictate p { margin: 0; }
+.dictate .say { font-family: var(--display); font-size: 1.25rem; font-weight: 700; color: var(--accent); }
+.evidence { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 14px; }
+.strip { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: grid; gap: 8px; align-content: start; }
+.strip img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); display: block; }
+.strip p { margin: 0; font-size: .84rem; }
+.strip b { font-weight: 600; }
+.map { overflow-x: auto; }
+.map table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: .9rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.map th, .map td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.map th { font-family: var(--display); font-weight: 600; font-size: .85rem; color: var(--muted); }
+.map tr:last-child td { border-bottom: 0; }
+.map td:first-child { font-weight: 600; }
+.sources { font-size: .84rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.sources a { color: var(--accent); }
+.moments { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
+.moment { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.moment img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); display: block; background: #000; }
+.moment h3 { margin: 0; font-size: 1rem; font-weight: 600; }
+.moment .rule { margin: 0; font-size: .9rem; }
+.moment .state { font-size: .75rem; font-weight: 600; color: var(--muted); }
+.moment .state.ok { color: var(--accent); }
+.notes { font-size: .88rem; color: var(--muted); max-width: 70ch; display: grid; gap: 6px; }
+.notes p { margin: 0; }
+
+.say { font-family: var(--display); font-size: 1.25rem; font-weight: 700; color: var(--accent); margin: 0; }
+.note { font-size: .85rem; color: var(--muted); margin: 0; border-left: 3px solid var(--line); padding-left: 10px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pair figure { margin: 0; display: grid; gap: 4px; }
+.pair figcaption { font-size: .8rem; color: var(--muted); }
+
+.say { font-family: var(--display); font-size: 1.25rem; font-weight: 700; color: var(--accent); margin: 0; }
+.note { font-size: .85rem; color: var(--muted); margin: 0; border-left: 3px solid var(--line); padding-left: 10px; }
+
+.shot { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #000; aspect-ratio: 618 / 900; }
+.shot.crop { aspect-ratio: 618 / 420; }
+.shot img { position: absolute; inset: 0; width: 100%; height: auto; border: 0; border-radius: 0; }
+.ov { position: absolute; }
+.veil-dark { left: 0; right: 0; top: 0; height: 30%; background: linear-gradient(rgba(10,12,16,.92), rgba(10,12,16,.55) 55%, rgba(10,12,16,0)); }
+.veil-light { left: 0; right: 0; top: 0; height: 30%; background: linear-gradient(rgba(244,245,247,.95), rgba(244,245,247,.6) 55%, rgba(244,245,247,0)); }
+.band-dark { left: 0; right: 0; top: 0; height: 21%; background: #0d0f14; }
+.band-light { left: 0; right: 0; top: 0; height: 21%; background: #f3f4f6; }
+.cap-dark { left: 2.5%; top: 3.6%; width: 25%; height: 10.4%; border-radius: 999px; background: rgba(40,44,52,.82); border: 1px solid rgba(255,255,255,.12); }
+.cap-light { left: 2.5%; top: 3.6%; width: 25%; height: 10.4%; border-radius: 999px; background: rgba(250,250,252,.86); border: 1px solid rgba(0,0,0,.08); }
+.title { left: 4.4%; top: 4.6%; font: 700 clamp(12px, 3.6vw, 22px)/1.2 -apple-system, system-ui, sans-serif; }
+.title.d { color: #fff; } .title.l { color: #111; }
+.shot.crop .title { top: 9.8%; } .shot.crop .cap-dark, .shot.crop .cap-light { top: 7.7%; height: 22%; }
+.shot.crop .veil-dark, .shot.crop .veil-light { height: 62%; } .shot.crop .band-dark, .shot.crop .band-light { height: 45%; }
+.mosaic-down { left: 0; right: 0; top: 21%; bottom: 0; overflow: hidden; }
+.mosaic-down img { position: absolute; left: 0; width: 100%; top: -8%; }
+/* C42: tapar lo de hoy y dibujar la opción */
+.patch { background: inherit; }
+.p42 { position: absolute; inset: 0; }
+.field { position: absolute; left: 5.2%; right: 5.2%; height: 5%; border-radius: 9px; font: 400 clamp(9px, 2.6vw, 15px)/1 -apple-system, system-ui, sans-serif; display: flex; align-items: center; padding-left: 2%; }
+.f-d { background: #1c1f27; border: 1px solid #3a3f4b; color: #e8e8ea; }
+.f-l { background: #fff; border: 1px solid #d6d8dd; color: #111; }
+.btn { position: absolute; left: 11.3%; right: 11.3%; top: 86.4%; height: 7.3%; border-radius: 999px; display: flex; align-items: center; justify-content: center; font: 600 clamp(10px, 2.8vw, 16px)/1 -apple-system, system-ui, sans-serif; }
+.b-d { background: #f3f1ec; color: #111; } .b-l { background: #111; color: #fff; }
+.link { position: absolute; left: 0; right: 0; top: 94.6%; text-align: center; font: 500 clamp(9px, 2.4vw, 14px)/1 -apple-system, system-ui, sans-serif; }
+.lk-d { color: #c9ccd3; } .lk-l { color: #555; }
+.glass { position: absolute; left: 5.2%; top: 53.2%; padding: 1.4% 4%; border-radius: 999px; font: 600 clamp(9px, 2.5vw, 15px)/1 -apple-system, system-ui, sans-serif; }
+.g-d { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); color: #fff; } .g-l { background: rgba(0,0,0,.06); border: 1px solid rgba(0,0,0,.1); color: #111; }
+.cover { position: absolute; }
+.timeline { display: grid; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.tl { position: relative; height: 34px; border-radius: 8px; background: linear-gradient(90deg, var(--pick-bg) 0 75%, var(--line) 75% 100%); }
+.tl.whole { background: var(--pick-bg); }
+.tl span { position: absolute; top: 50%; transform: translateY(-50%); font-size: .78rem; color: var(--muted); }
+.tl .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--accent); }
+.tl-row { display: grid; gap: 4px; } .tl-row b { font-size: .85rem; }
+.pend { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 8px; max-width: 74ch; }
+.pend p { margin: 0; } .pend ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+
+.btns { position:absolute; inset:0; clip-path: inset(3.4% 1.5% 89.2% 28.5%); }
+.btns img { position:absolute; inset:0; width:100%; height:auto; }
+</style>
+<main>
+  <div class="intro">
+    <h1>Lo que me falta que decidas</h1>
+    <p>Tres decisiones, cada una con un código para dictar. Las capturas son del Duo cerrado, sacadas hoy 29 nov con la versión de hoy. Abajo, lo que espera a la pasada del Duo abierto y lo que ya no aplica.</p>
+  </div>
+
+  <section class="decision">
+    <div class="dhead"><span class="code">C02</span><h2>El título «Explorar» sobre los carteles</h2></div>
+    <p class="lead">El título va directo sobre el mosaico de carteles, sin nada detrás. En claro es negro sobre colores y casi no se lee; en oscuro es blanco y se pierde con carteles claros.</p>
+    <div class="options">
+      <article class="opt today"><header><h3>Hoy (claro)</h3><span class="tag grey">hoy</span></header><div class="shot crop"><img src="img/c02-light.jpg" alt="Explorar en el Duo cerrado, modo claro"></div><ul><li class="minus">«Explorar» negro sobre «Dragon Ball»: se lee a medias.</li></ul></article>
+      <article class="opt pick"><header><span class="code">C02-A</span><h3>Un velo que se desvanece</h3><span class="tag">recomendada</span></header><div class="shot crop"><img src="img/c02-light.jpg" alt="Explorar en el Duo cerrado, modo claro"><div class="ov veil-light"></div><div class="ov title l">Explorar</div><div class="btns"><img src="img/c02-light.jpg" alt=""></div></div><ul><li class="plus">El título, la hora y los botones siempre se leen.</li><li class="plus">El mosaico sigue llenando la pantalla; solo se apaga arriba.</li><li class="minus">La fila de arriba de carteles se ve más tenue.</li></ul></article>
+      <article class="opt"><header><span class="code">C02-B</span><h3>El título en cápsula</h3></header><div class="shot crop"><img src="img/c02-light.jpg" alt="Explorar en el Duo cerrado, modo claro"><div class="ov cap-light"></div><div class="ov title l">Explorar</div><div class="btns"><img src="img/c02-light.jpg" alt=""></div></div><ul><li class="plus">Igual que los botones de al lado: vidrio.</li><li class="minus">Un título dentro de una cápsula parece botón (y ya pediste íconos, no cápsulas de texto).</li></ul></article>
+      <article class="opt"><header><span class="code">C02-C</span><h3>Franja lisa arriba</h3></header><div class="shot crop"><img src="img/c02-light.jpg" alt="Explorar en el Duo cerrado, modo claro"><div class="ov band-light"></div><div class="ov title l">Explorar</div><div class="btns"><img src="img/c02-light.jpg" alt=""></div></div><ul><li class="plus">Lo más legible.</li><li class="minus">Se pierde la sensación de mosaico infinito y una fila de carteles.</li></ul></article>
+    </div>
+    <p class="why"><b>Recomiendo C02-A:</b> es lo que hacen Apple TV y Música con un fondo de carteles: se lee siempre y el mosaico no pierde fuerza. Sería una pieza del sistema de diseño, igual en todas las pantallas con arte detrás del título y en todos los iPhone.</p>
+  </section>
+
+  <section class="decision">
+    <div class="dhead"><span class="code">C42</span><h2>«Conectar» en la guía de subtítulos</h2></div>
+    <p class="lead">En el paso «Más subtítulos» de la guía, «Conectar» es texto gris sin forma de botón: parece apagado. En oscuro los campos de usuario y contraseña son negro sobre negro.</p>
+    <div class="options">
+      <article class="opt today"><header><h3>Hoy (oscuro)</h3><span class="tag grey">hoy</span></header><div class="shot"><img src="img/c42-dark.jpg" alt="Guía, paso Más subtítulos, modo oscuro, hoy"></div><ul><li class="minus">«Conectar» parece deshabilitado.</li><li class="minus">Los campos no se distinguen del fondo.</li></ul></article>
+      <article class="opt pick"><header><span class="code">C42-A</span><h3>El botón de abajo dice «Conectar»</h3><span class="tag">recomendada</span></header><div class="shot"><img src="img/c42-dark.jpg" alt=""><div class="field f-d" style="top:41.3%">fer.iracheta</div><div class="field f-d" style="top:47.6%">••••••••</div><div class="cover" style="left:4%;top:53%;width:26%;height:4.6%;background:#100d1b"></div><div class="cover" style="left:10%;right:10%;top:85.5%;height:9.5%;background:#0c0a14"></div><div class="btn b-d">Conectar</div><div class="link lk-d">Ahora no</div></div><ul><li class="plus">Igual que el paso de Trakt («Conectar Trakt» abajo): lo principal siempre en el mismo lugar.</li><li class="plus">Mientras no escribes nada, abajo sigue «Ahora no».</li><li class="minus">«Ahora no» se vuelve un enlace chico mientras hay algo escrito.</li></ul></article>
+      <article class="opt"><header><span class="code">C42-B</span><h3>«Conectar» como botón junto a los campos</h3></header><div class="shot"><img src="img/c42-dark.jpg" alt=""><div class="field f-d" style="top:41.3%">fer.iracheta</div><div class="field f-d" style="top:47.6%">••••••••</div><div class="cover" style="left:4%;top:53%;width:26%;height:4.6%;background:#100d1b"></div><div class="glass g-d">Conectar</div></div><ul><li class="plus">Queda junto a lo que conecta.</li><li class="minus">Dos botones compiten: «Conectar» y «Ahora no».</li></ul></article>
+    </div>
+    <p class="why"><b>Recomiendo C42-A.</b> En las dos opciones los campos llevan su borde en oscuro (eso es un arreglo, no una decisión),.</p>
+  </section>
+
+  <section class="decision">
+    <div class="dhead"><span class="code">DIA</span><h2>¿Cuándo empieza el día en la tele?</h2></div>
+    <p class="lead">Lo que cambia cada día en la tele (como el mazo de «Deslizar») cuenta el día con la hora universal: en México cambia a las 6 de la tarde. En el iPhone ya lo arreglé el 29 nov: cuenta con el día de tu calendario. Si la tele no cambia, a partir de las 6 pm verás mazos distintos en el iPhone y en la tele.</p>
+    <div class="options">
+      <article class="opt today"><header><h3>Hoy en la tele</h3><span class="tag grey">hoy</span></header>
+        <div class="timeline"><div class="tl-row"><b>Domingo en tu calendario</b><div class="tl"><span style="left:2%">0:00</span><div class="mark" style="left:75%"></div><span style="left:66%">18:00</span><span style="right:2%">24:00</span></div></div><p class="note">A las 18:00 la tele ya cree que es lunes: mazo nuevo a media tarde.</p></div>
+        <ul><li class="minus">A las 6 pm cambia el mazo y lo descartado de hoy vuelve a salir.</li></ul></article>
+      <article class="opt pick"><header><span class="code">DIA-A</span><h3>La tele cuenta con tu calendario</h3><span class="tag">recomendada</span></header>
+        <div class="timeline"><div class="tl-row"><b>Domingo en tu calendario</b><div class="tl whole"><span style="left:2%">0:00</span><span style="right:2%">24:00</span></div></div><p class="note">El día cambia a medianoche, igual en el iPhone y en la tele.</p></div>
+        <ul><li class="plus">Una sola Orbital: el mismo mazo en los dos aparatos todo el día.</li><li class="minus">Lo hace la sesión de la tele (yo le dejo la nota y la prueba común).</li></ul></article>
+      <article class="opt"><header><span class="code">DIA-B</span><h3>Dejar la tele como está</h3></header>
+        <div class="timeline"><div class="tl-row"><b>Tele</b><div class="tl"><div class="mark" style="left:75%"></div></div></div><div class="tl-row"><b>iPhone</b><div class="tl whole"></div></div></div>
+        <ul><li class="minus">De 6 pm a medianoche el iPhone y la tele no coinciden.</li></ul></article>
+    </div>
+  </section>
+
+  <section class="decision">
+    <div class="dhead"><h2>Lo que espera a la pasada del abierto</h2></div>
+    <div class="pend">
+      <p><b>«Sube el reproductor».</b> El cambio sin subir hace que el video llegue de orilla a orilla cuando iOS pone una columna al costado. Con las barras arriba y abajo que elegiste (LD1-B), en el Duo cerrado de pie ya no hay columna, así que hoy casi no hace nada. Lo mido acostado y abierto y te digo si vale la pena subirlo o tirarlo.</p>
+      <p><b>Dock de la derecha (DR0–DR3).</b> Era para la columna del costado; con LD1-B ya no hay columna en el cerrado de pie. Ya no te lo pido, salvo que la columna regrese acostado o abierto.</p>
+      <p><b>Lo que ya decidiste y falta construir</b> porque depende del abierto: DU2-B, DU4-A, DU5-A, DU6-A y los huecos del pliegue.</p>
+      <p><b>Para contarte, sin cambiar:</b> el título del mazo de «Match» se corta con nombres largos, la escena de la bienvenida sale chica en pantallas bajas y el reproductor no giró en el Duo cerrado acostado (pudo ser el simulador). Los reviso en la pasada y, si hace falta, te traigo opciones.</p>
+    </div>
+  </section>
+
+  <section class="decision">
+    <div class="dictate"><p>Para dictar, por ejemplo:</p><p class="say">C02-A · C42-A · DIA-A</p></div>
+  </section>
+</main>
