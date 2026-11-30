@@ -84,6 +84,9 @@ struct HomeTopTen: View {
                     ForEach(Array(items.enumerated()), id: \.element.id) { i, s in
                         TitleNavigationLink(route: s.route) { RankedPosterCard(rank: i + 1, title: titleName(s.title, id: s.imdb, kind: s.kind), poster: s.poster, movement: s.movement, isNew: s.isNew, tint: DS.PlatformTint.color(service.brand), zoom: s.route) }
                             .buttonStyle(.plain)
+                            // El Duo abierto: dos puestos por mitad y el pliegue entre los dos (cada puesto, del ancho de una tarjeta de Seguir viendo).
+                            .frame(width: DS.Fold.cardWidth(perHalf: 2), alignment: .leading)
+                            .padding(.trailing, DS.Fold.pause(after: i, perHalf: 2))
                     }
                 }
                 .scrollTargetLayout()

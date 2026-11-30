@@ -6,7 +6,7 @@ Posturas: C = cerrado · CA = cerrado y acostado · A = abierto acostado · P = 
 
 | Pantalla | C | CA | A | P | M |
 |---|---|---|---|---|---|
-| Inicio | toques | aceptado¹ | toques (IA1-A) | toques | sin comprobar |
+| Inicio | toques | aceptado¹ | toques (IA1-A; vuelta 3: Decide a lo ancho, Canales y Top 10 en pares) | toques | sin comprobar |
 | Explorar | toques | aceptado¹ | toques | sin comprobar | sin comprobar |
 | Buscar | toques | aceptado¹ | toques | falta: mitad de abajo vacía | sin comprobar |
 | Biblioteca | toques | aceptado¹ | toques | sin comprobar | sin comprobar |
@@ -19,7 +19,7 @@ Posturas: C = cerrado · CA = cerrado y acostado · A = abierto acostado · P = 
 | Juegos (portada) | toques | aceptado¹ | captura (30 nov, consolas 3 y 3) | sin comprobar | sin comprobar |
 | Juegos (consola) | toques | aceptado¹ | hecho sin comprobar | sin comprobar | sin comprobar |
 | Juegos (ficha) | sin comprobar | aceptado¹ | falta: «Jugar» cruza el pliegue; botones flotantes tapan «Dónde» | falta: «Switch · 2019» en el pliegue³ | falta³ |
-| Filas que se deslizan | — | — | falta: una tarjeta en reposo en el pliegue (decisión de Fer) | — | — |
+| Filas que se deslizan | — | — | Inicio: toques (vuelta 3). Explorar, la ficha y Juegos: falta (vuelta 4) | — | — |
 | Barra de pestañas | toques (LD1-B) | aceptado¹ | aceptado: es del sistema, «Juegos» al centro | — | — |
 
 ¹ El simulador no gira la pantalla de afuera; la app pide girar (ver `siguiente-sesion.md`).
@@ -57,3 +57,12 @@ Capturas de 22 pantallas × C, A, P y M en `capturas/barrido/<postura>/` (guion 
   póster chico del renglón se quita solo ahí. Práctica: las guías de plegables de Android (modo mesa, «tabletop») piden la
   mitad de arriba para ver y la de abajo para controlar, sin dejar una mitad vacía. Comprobado con toques
   (`testStandingRemoteShowsWhatPlaysAboveTheFold`): la pausa arriba del pliegue, la voz después, la pausa de ida y vuelta.
+- **Vuelta 3 (30 nov, pedido de Fer: «pulir Inicio»):** «Decide por mí» dejaba vacía la mitad derecha; ahora va a lo ancho
+  en la pieza común (`DecideDoor`, también Explorar): el abanico y el nombre en la izquierda y la tira desde la columna de la
+  derecha. Canales y el Top 10, dos por mitad con el pliegue entre tarjetas (`DS.Fold.cardWidth`, `DS.Fold.pause`), alineados
+  con «Seguir viendo». Regla y prueba: `DesignRulesTests+Fold.testHomeRowsRestWithTheFoldBetweenCards`. Práctica: guía de
+  Android para plegables (no poner texto ni botones sobre el doblez; el arte puede pasar). Revisor: alineación corregida.
+- **Esperando a Fer: FD1** · ¿la franja libre del pliegue se queda (hoy) o el arte fluye por encima y solo se esquivan texto y
+  botones? Preguntó por qué se deja el espacio (30 nov). Canvas pendiente.
+- **Esperando a Fer: SV1** · «Seguir viendo» en el Duo abierto: 2 por mitad (hoy, 4 a la vista) o 3 por mitad, más chicas.
+- Nota: `DesignRulesTests+Speed` falla por `GamesCatalog.swift` (de la sesión de juegos): anotado, no es mío.

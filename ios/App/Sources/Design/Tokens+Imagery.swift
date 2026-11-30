@@ -101,6 +101,16 @@ extension DS {
         static var gap: CGFloat { air * 2 + WindowMetrics.foldWidth }
         /// Lo que cabe en una mitad, de la orilla al aire del pliegue.
         static var half: CGFloat { WindowMetrics.duoHalf - DS.Space.gutter - air }
+        /// Una fila que se desliza en el Duo (nil fuera de él): el ancho de cada tarjeta para que quepan `perHalf` en una mitad.
+        /// Con `pause(after:)`, en reposo el pliegue cae entre dos tarjetas, como «Seguir viendo» (Fernando, 30 nov 2026).
+        static func cardWidth(perHalf: Int, spacing: CGFloat = DS.Space.s2) -> CGFloat? {
+            guard splits else { return nil }
+            return (half - CGFloat(perHalf - 1) * spacing) / CGFloat(perHalf)   // sin redondear: si no, la orilla derecha queda corta
+        }
+        /// El aire de más después de la última tarjeta de cada mitad (de `spacing` a `gap`); 0 fuera del Duo.
+        static func pause(after index: Int, perHalf: Int, spacing: CGFloat = DS.Space.s2) -> CGFloat {
+            splits && (index + 1) % perHalf == 0 ? gap - spacing : 0
+        }
         /// Las columnas de una cuadrícula en el Duo (nil fuera de él): tantas por mitad como quepan de al menos `minimum`.
         static func columns(minimum: CGFloat, spacing: CGFloat, alignment: Alignment? = .top) -> [GridItem]? {
             columns(perHalf: max(1, Int((half + spacing) / (minimum + spacing))), spacing: spacing, alignment: alignment)

@@ -168,7 +168,7 @@ struct HomeView: View {
             if GamesTab.isOn { HomeGamesSection() }   // UX2-A: tus juegos, debajo de «Seguir viendo» (solo si jugaste estas dos semanas)
             // «Decide por mí», la misma puerta de Explorar bajo «Seguir viendo» (DE2, 13 nov 2026). C6: con espacio, una tarjeta al
             // final de «Seguir viendo» (sola si no hay nada a medias).
-            if !WindowMetrics.roomy || continuing.isEmpty || HomeBoard.duo { DecideHomeRow(compact: WindowMetrics.roomy) { openTitle = $0 }.frame(maxWidth: HomeBoard.duo ? HomeBoard.duoHalfContent : WindowMetrics.roomy ? DS.HomeBoard.decideWidth + 2 * DS.Space.gutter : nil, alignment: .leading).padding(.horizontal, WindowMetrics.roomy ? DS.Space.gutter : 0) }
+            if !WindowMetrics.roomy || continuing.isEmpty || HomeBoard.duo { DecideHomeRow(compact: WindowMetrics.roomy && !HomeBoard.duo) { openTitle = $0 }.frame(maxWidth: HomeBoard.duo ? nil : WindowMetrics.roomy ? DS.HomeBoard.decideWidth + 2 * DS.Space.gutter : nil, alignment: .leading).padding(.horizontal, WindowMetrics.roomy && !HomeBoard.duo ? DS.Space.gutter : 0) }   // el Duo abierto: a lo ancho, partida en el pliegue (`DecideDoor`)
     }
 
     /// MI2 · II1 (`HomeBoard`): la portada en dos tercios y, a su derecha, lo tuyo: lo que tienes a medias, lo nuevo de tus series y «Decide por mí».

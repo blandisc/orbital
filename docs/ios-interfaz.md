@@ -145,7 +145,11 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   (`duoStand`, `duoFoldTop`). Acostado, Inicio es la portada de siempre a todo lo ancho, con su texto y «Ver» en la mitad
   izquierda y los puntos al centro, y «Seguir viendo» en pares, uno por mitad (IA1-A, `HomeBoard.duo`; ya no es tablero).
   Toda cuadrícula a lo ancho (Buscar, Biblioteca, tus listas, los canales, los resultados) va en columnas pares, la mitad en
-  cada pantalla y el pliegue entre las dos de en medio (`DS.Fold`); dos tarjetas lado a lado, una por pantalla. Abierto, el
+  cada pantalla y el pliegue entre las dos de en medio (`DS.Fold`); dos tarjetas lado a lado, una por pantalla. Las filas que
+  se deslizan también: en reposo, el pliegue cae entre dos tarjetas (dos por mitad, `DS.Fold.cardWidth` y `DS.Fold.pause`), y
+  una tarjeta a lo ancho deja lo suyo en una mitad y lo que acompaña en la otra («Decide por mí»: el abanico y el nombre a la
+  izquierda, la tira después del pliegue; nunca una mitad vacía). De pie, la mitad de arriba nunca queda vacía: el control de
+  la TV enseña ahí lo que suena (`DuoNowArt`). Abierto, el
   logo, el control y tu foto van en el renglón de la hora, como cerrado (Fernando, 30 nov 2026: «si no siento que se
   desperdicia espacio»). Solo en el Duo: el 17 Pro y el iPad no cambian. Lo cuidan `DuoOpenUITests` y
   `DesignRulesTests+Fold` (30 nov 2026).

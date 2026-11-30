@@ -36,13 +36,54 @@ struct DecideDoor: View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s4))
                                                   : AnyLayout(HStackLayout(spacing: DS.Space.s4))
         Button(action: onOpen) {
-            layout {
+            if split { splitRow } else { row(layout) }
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, inset ?? DS.Space.gutter)
+        .accessibilityIdentifier(id)
+    }
+
+    /// El Duo abierto (`DS.Fold.splits`): el abanico y el nombre llenan la mitad izquierda hasta el aire del pliegue y la tira
+    /// empieza después (en Inicio dejaba vacía la mitad derecha; en Explorar la tira caía donde tocara). Fernando, 30 nov 2026.
+    private var split: Bool { DS.Fold.splits && !more.isEmpty && !typeSize.isAccessibilitySize }
+
+    private var splitRow: some View {
+        HStack(spacing: 0) {
+            HStack(spacing: DS.Space.s4) { fan; name }
+                .frame(width: DS.Fold.half - DS.Space.s4, alignment: .leading)
+            Color.clear.frame(width: DS.Fold.gap)
+            HStack(spacing: DS.Space.s4) { DecideStrip(posters: more, from: .leading); chevron }   // la tira arranca en la columna de la derecha
+        }
+        .doorCard()
+    }
+
+    private func row(_ layout: AnyLayout) -> some View {
+        layout {
+            fan
+            name
+            Spacer(minLength: 0)
+            if !more.isEmpty, !typeSize.isAccessibilitySize {
+                DecideStrip(posters: more)
+                chevron
+            }
+        }
+        .doorCard()
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right").font(DS.TextRecipe.section.font).foregroundStyle(DS.textMuted).accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var fan: some View {
                 if posters.isEmpty {
                     Image(systemName: DS.Symbol.decide).font(DS.TextRecipe.title.font).foregroundStyle(DS.accent)
                         .frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget)
                 } else {
                     PosterFan(posters: posters, width: DS.ParaTiB.doorPoster, shift: DS.ParaTiB.doorShift)
                 }
+    }
+
+    private var name: some View {
                 VStack(alignment: .leading, spacing: DS.Space.s1) {
                     // En el SE, junto al abanico, se cortaba («…no sabes qu…»): se achica un poco en vez de cortarse.
                     Eyebrow(text: Text("Para cuando no sabes qué ver"), reason: true).minimumScaleFactor(DS.Size.statScale)
@@ -64,13 +105,13 @@ struct DecideDoor: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
-                Spacer(minLength: 0)
-                if !more.isEmpty, !typeSize.isAccessibilitySize {
-                    DecideStrip(posters: more)
-                    Image(systemName: "chevron.right").font(DS.TextRecipe.section.font).foregroundStyle(DS.textMuted)
-                        .accessibilityHidden(true)
-                }
-            }
+    }
+}
+
+private extension View {
+    /// La tarjeta de la puerta: su aire y su brillo de acento desde el abanico.
+    func doorCard() -> some View {
+        self
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(DS.Space.s4)   // DM-A: 16, el mismo aire que el margen de la pantalla (antes 20: le quitaba ancho al nombre)
             .background {
@@ -80,10 +121,6 @@ struct DecideDoor: View {
                         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)))
             }
             .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, inset ?? DS.Space.gutter)
-        .accessibilityIdentifier(id)
     }
 }
 
@@ -95,6 +132,9 @@ struct DecideDoor: View {
 /// ocho tiras de pósters cada vez que se dibujaba Explorar (revisión de velocidad de la Mac, 22 nov 2026).
 struct DecideStrip: View {
     let posters: [String]
+    /// De qué lado se acomodan: a la derecha (junto a la flecha); en el Duo abierto, desde la orilla de la mitad derecha, para
+    /// alinear con las columnas de «Seguir viendo» y Canales.
+    var from: HorizontalAlignment = .trailing
     @State private var width: CGFloat = 0
 
     var body: some View {
@@ -104,7 +144,7 @@ struct DecideStrip: View {
             .frame(maxWidth: .infinity)
             .frame(height: (DS.ParaTiB.stripPoster / DS.Poster.aspect).rounded(.up))   // el alto de un cartel: no estira la fila
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .overlay(alignment: .trailing) { if fits > 0 { row(Array(posters.suffix(fits))) } }
+            .overlay(alignment: Alignment(horizontal: from, vertical: .center)) { if fits > 0 { row(Array(posters.suffix(fits))) } }
             .accessibilityHidden(true)
     }
 

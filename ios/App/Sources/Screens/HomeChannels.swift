@@ -20,7 +20,7 @@ struct HomeChannels: View {
     /// CPU sin que nadie lo viera (auditoría del 31 oct 2026, R3).
     @State private var onScreen = false
     /// El ancho de cada canal (en la Mac crece con el renglón: `DS.HomeChannels.width(count:)`).
-    private var cardWidth: CGFloat { DS.HomeChannels.width(count: model.channels.count) }
+    private var cardWidth: CGFloat { DS.Fold.cardWidth(perHalf: 2) ?? DS.HomeChannels.width(count: model.channels.count) }   // el Duo abierto: dos por mitad
 
     var body: some View {
         let _ = model.track()
@@ -42,8 +42,10 @@ struct HomeChannels: View {
             TimelineView(.periodic(from: .now, by: DS.HomeChannels.tick)) { context in
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: DS.Space.s2) {
-                        ForEach(model.channels) { channel in
-                            if let air = channel.onAir(at: context.date) { card(channel, air) }
+                        // En el Duo abierto, dos por mitad y el pliegue entre tarjeta y tarjeta (`DS.Fold.pause`).
+                        let airing = model.channels.compactMap { channel in channel.onAir(at: context.date).map { (channel, $0) } }
+                        ForEach(Array(airing.enumerated()), id: \.element.0.id) { i, pair in
+                            card(pair.0, pair.1).padding(.trailing, DS.Fold.pause(after: i, perHalf: 2))
                         }
                         addCard
                     }
