@@ -25,6 +25,8 @@ extension DS {
         static let cloud = DebridRequestWords.Icon.cloud
         static let cloudFill = DebridRequestWords.Icon.cloud + ".fill"
         static let download = "arrow.down.circle"
+        /// Un juego que ya se juega en este iPhone (su caja, su consola y la lista «En tu iPhone»).
+        static let onPhone = "iphone"
         /// Revisión 2 del 11 nov: un ícono por idea, con su tabla en `docs/ios-interfaz.md` § «Íconos» (DesignTests la cuida).
         /// Guardar en una lista: el marcador, relleno cuando ya está en alguna.
         static let save = "bookmark", saved = "bookmark.fill"

@@ -13,9 +13,10 @@ struct GamesTab: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            GamesHome()
+            GamesHome { path.append($0) }
                 .navigationDestination(for: GameConsoleRoute.self) { GameConsoleView(console: $0.console) }
                 .navigationDestination(for: GameRoute.self) { GameDetailView(id: $0.id) }
+                .navigationDestination(for: GamesPhoneRoute.self) { _ in GamesPhoneView() }
                 .navigationDestination(for: GameSavesRoute.self) { GameSavesView(id: $0.id) }
                 .navigationDestination(for: GamesSettingsRoute.self) { GamesSettingsRoute.view($0) }
         }
@@ -43,88 +44,6 @@ struct GamesTab: View {
 
 struct GameRoute: Hashable { let id: String }
 struct GameConsoleRoute: Hashable { let console: GameConsole }
-
-private struct GamesHome: View {
-    @Environment(GamesCatalog.self) private var catalog
-    @Environment(AppEnvironment.self) private var env
-
-    var body: some View {
-        ScrollView {
-            if catalog.games.isEmpty, catalog.loading {
-                DSLoadingState().padding(.top, DS.Space.s16)
-            } else if catalog.games.isEmpty {
-                DSEmptyState(symbol: "tv", title: Text("Tus juegos viven en la TV"),
-                             message: Text("Prende Orbital en la TV y conéctate a la misma wifi para ver tu catálogo.")) {
-                    Button("Buscar de nuevo") {
-                        if Demo.has("-demo-games") { catalog.reachable = true; catalog.games = GamesCatalog.demo().games }
-                        else { Task { await catalog.load(from: env.services.orbital) } }
-                    }
-                }
-                .padding(.top, DS.Space.s16)
-            } else {
-                VStack(alignment: .leading, spacing: DS.Layout.betweenSections) {
-                    if !catalog.reachable {
-                        DSNotice(text: "La TV no responde: juegas lo que ya bajaste. Tus partidas se mandan al volver a casa.")
-                            .padding(.horizontal, DS.Space.gutter)
-                    }
-                    if !catalog.recent.isEmpty {
-                        section(DSSectionHead(title: Text("Recientes"), eyebrow: catalog.reachable ? Text("Aquí o en la TV") : Text("En tu iPhone"))) {
-                            ForEach(catalog.recent) { game in
-                                NavigationLink(value: GameRoute(id: game.id)) { GameRecentCover(game: game) }.buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                        DSSectionHead(title: Text("Tus consolas"))
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: DS.Games.consoleMin), spacing: DS.Space.s2)], spacing: DS.Space.s2) {
-                            ForEach(catalog.consoles) { console in
-                                NavigationLink(value: GameConsoleRoute(console: console)) {
-                                    ConsoleDoor(console: console, games: catalog.games(of: console))
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, DS.Space.gutter)
-                    if !catalog.favorites.isEmpty {
-                        section(DSSectionHead(title: Text("Favoritos"))) {
-                            ForEach(catalog.favorites) { game in
-                                NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game).frame(width: DS.Games.boxWidth) }
-                                    .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                }
-                .padding(.top, DS.Layout.screenTop)
-                .padding(.bottom, DS.Layout.screenBottom)
-            }
-        }
-        .background(Backdrop())
-        .orbitalRefreshable { if !Demo.has("-demo-games") { await catalog.load(from: env.services.orbital) } }
-        .dsNavigationTitle("Juegos")
-        .navigationSubtitle(catalog.games.isEmpty ? Text(verbatim: "") : Text("\(catalog.onPhone.count) en tu iPhone"))
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                NavigationLink(value: GamesSettingsRoute.main) { Label("Ajustes de juegos", systemImage: "gearshape") }
-            }
-        }
-    }
-
-    /// Un encabezado y su tira que se desliza de orilla a orilla.
-    private func section<Content: View>(_ head: DSSectionHead, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-            head.padding(.horizontal, DS.Space.gutter)
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: DS.Space.s2) { content() }.scrollTargetLayout()
-            }
-            .rowEdge(.bleeds)   // lo que crece al picarlo no se corta en la orilla del listón
-            .contentMargins(.horizontal, DS.Space.gutter, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .pagingArrows()   // C4: ‹ › con el puntero
-            .edgeBump()
-        }
-    }
-}
 
 /// Una consola con sus juegos (P2): los órdenes de la TV y, solo aquí, «En tu iPhone». Lo que todavía no corre se ve apagado
 /// con ⊘ (E6-A), pero se puede abrir su ficha (P4).
@@ -160,30 +79,40 @@ struct GameConsoleView: View {
     }
 }
 
-/// Una puerta de «Tus consolas»: el nombre y cuántos juegos tiene, como en la TV.
-private struct ConsoleDoor: View {
+/// Una puerta de «Tus consolas» (IC2, 30 nov 2026): la foto de la consola, como en la TV, su nombre, cuántos juegos tiene y
+/// cuántos se juegan en este iPhone. Las que no tienen foto (PS2, Otras) llevan las portadas de sus juegos encimadas.
+struct ConsoleDoor: View {
     let console: GameConsole
     let games: [GameItem]
 
     var body: some View {
         DSCard {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
-                // Las portadas de sus primeros juegos, encimadas: se reconoce la consola sin leer.
-                HStack(spacing: -DS.Games.doorOverlap) {
-                    ForEach(games.prefix(3)) { game in
-                        GameArt(title: game.title, url: game.art.cover, showsTitle: false)
-                            .frame(width: DS.Games.doorCover, height: DS.Games.doorCover / DS.Games.boxAspect)
-                            .clipShape(.rect(cornerRadius: DS.Radius.xs, style: .continuous))
-                            .overlay { RoundedRectangle(cornerRadius: DS.Radius.xs, style: .continuous).strokeBorder(DS.surface, lineWidth: DS.Stroke.regular) }
+                if let photo = console.photo {
+                    Image(photo).resizable().scaledToFit()
+                        .frame(maxWidth: .infinity, maxHeight: DS.Games.doorPhoto, alignment: .leading)
+                        .accessibilityHidden(true)
+                } else {
+                    // Las portadas de sus primeros juegos, encimadas: se reconoce la consola sin leer.
+                    HStack(spacing: -DS.Games.doorOverlap) {
+                        ForEach(games.prefix(3)) { game in
+                            GameArt(title: game.title, url: game.art.cover, showsTitle: false)
+                                .frame(width: DS.Games.doorCover, height: DS.Games.doorCover / DS.Games.boxAspect)
+                                .clipShape(.rect(cornerRadius: DS.Radius.xs, style: .continuous))
+                                .overlay { RoundedRectangle(cornerRadius: DS.Radius.xs, style: .continuous).strokeBorder(DS.surface, lineWidth: DS.Stroke.regular) }
+                        }
                     }
                 }
                 Spacer(minLength: DS.Space.s2)
                 Text(console.name).recipe(.cardTitle)
-                GameConsole.countText(games.count).recipe(.data, color: DS.textMuted)
+                let here = games.filter { $0.place == .phone && $0.playable }.count
+                (here > 0 ? Text("\(GameConsole.countText(games.count)) · \(Image(systemName: DS.Symbol.onPhone)) \(here)") : GameConsole.countText(games.count))
+                    .recipe(.data, color: DS.textMuted)
             }
             .frame(maxWidth: .infinity, minHeight: DS.Games.consoleHeight, alignment: .leading)
         }
         .contentShape(.rect)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -237,13 +166,15 @@ struct GameBox: View {
             GameArt(title: game.title, url: game.art.cover, showsTitle: false)
                 .aspectRatio(DS.Games.boxAspect, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
+                .fixedSize(horizontal: false, vertical: true)   // la portada toma su alto del ancho: un nombre de dos renglones ya no la encoge
                 .overlay(alignment: .topTrailing) {
                     if !game.playable {
                         Image(systemName: "nosign").font(DS.TextRecipe.label.font).foregroundStyle(DS.paper).padding(DS.Space.s2)
                     }
                 }
+                .overlay(alignment: .bottomTrailing) { GamePlaceGlyph(game: game).padding(DS.Space.s1) }
                 .opacity(game.playable ? 1 : DS.Games.unavailable)
-            Text(game.title).recipe(.caption, color: DS.text).lineLimit(2)
+            Text(game.title).recipe(.caption, color: DS.text).lineLimit(2).fixedSize(horizontal: false, vertical: true)
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
@@ -269,6 +200,9 @@ struct GameRecentCover: View {
 }
 
 extension GameConsole {
+    /// La foto de la consola (la misma de la TV, `orbital/web/img/consoles`); nil para las que no tienen (PS2, Otras).
+    var photo: String? { Self.photos.contains(id) ? "consoles/" + id : nil }
+    private static let photos: Set<String> = ["switch", "gamecube", "wii", "portables", "xbox", "xbox360", "ps3", "ps4"]
     /// «1 juego», «5 juegos».
     static func countText(_ n: Int) -> Text { n == 1 ? Text("1 juego") : Text("\(n) juegos") }
 }

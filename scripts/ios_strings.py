@@ -1722,6 +1722,13 @@ TRANSLATIONS = {
     "batería a la mitad": "half battery", "batería baja": "low battery", "sin batería": "battery empty",
     "Lleva %lld\\u{00A0}%": "%lld\\u{00A0}% done",
     # Juegos en el iPhone: el telón, la isla y «Seguir jugando» (UX1-B, UX2-A, 30 nov 2026).
+    # La portada de Juegos (GL1 + HR1 + IC2, 30 nov 2026).
+    "Lo último que jugaste": "Last played", "Para empezar": "To get started", "Se juega en la TV": "Plays on the TV",
+    "Elegir por mí": "Pick for me", "Juegas sin la TV": "Play without the TV", "Los que marcaste": "The ones you marked",
+    "Todo lo que vive en la TV": "Everything that lives on the TV", "Ocupan %@ · te quedan %lld GB libres": "Using %@ · %lld GB free", "Ocupan %@ · te quedan %@ GB libres": "Using %@ · %@ GB free", "Hace %@ días": "%@ days ago",
+    "Para bajar": "To download", "Viven en la TV": "They live on the TV", "Se baja: %@": "Download: %@", "%@ · %@ %lld": "%@ · %@ %lld",
+    "%@ · con %@": "%@ · with %@", "%lld min jugados": "%lld min played", "%lld h jugadas": "%lld h played",
+    "%lld h %lld min jugadas": "%lld h %lld min played",
     "Abre el juego": "Opens the game", "Seguir jugando": "Keep playing", "Por ahora se juega en la TV": "For now, play it on the TV",
     "Falta %@ en tu iPhone": "%@ isn't on your iPhone", "Falta StikDebug en tu iPhone": "StikDebug isn't on your iPhone",
     "Es la app que hace que los juegos corran rápido; sin ella, este no abre.": "It's the app that makes games run fast; without it, this one won't open.",
