@@ -1,0 +1,121 @@
+import CryptoKit
+import Foundation
+
+/// Una partida de esta app y cómo se llama del lado de la TV.
+///
+/// `id` es el de `config.yaml › saves` en la TV. `folders` dice qué carpeta de la TV corresponde a qué carpeta de aquí
+/// (relativas: la de la TV dentro de la partida, la de aquí dentro de `root`). `match` filtra archivos por nombre (por
+/// ejemplo, solo los de Pikmin en la tarjeta de memoria). `copies`: carpetas de aquí que se escriben igual que otra
+/// (nxnative guarda la misma partida en «save» y «save.work»).
+public struct Partida: Sendable {
+    public struct Folder: Sendable {
+        public let tv: String
+        public let here: String
+        public init(tv: String, here: String) { self.tv = tv; self.here = here }
+    }
+
+    public let id: String
+    public let root: URL
+    public let folders: [Folder]
+    public let copies: [String: String]
+    public let match: @Sendable (String) -> Bool
+
+    public init(id: String, root: URL, folders: [Folder], copies: [String: String] = [:],
+                match: @escaping @Sendable (String) -> Bool = { _ in true }) {
+        self.id = id; self.root = root; self.folders = folders; self.copies = copies; self.match = match
+    }
+
+    /// Los archivos de la partida que hay aquí, con el nombre que tienen en la TV.
+    public func read(_ fm: FileManager = .default) throws -> [String: Data] {
+        var out: [String: Data] = [:]
+        for folder in folders {
+            let base = folder.here.isEmpty ? root : root.appendingPathComponent(folder.here)
+            if !isDirectory(base, fm) {  // un archivo suelto (el disco de Xbox) o nada todavía
+                if fm.fileExists(atPath: base.path), match(base.lastPathComponent) { out[folder.tv] = try Data(contentsOf: base) }
+                continue
+            }
+            guard let walker = fm.enumerator(at: base, includingPropertiesForKeys: [.isRegularFileKey]) else { continue }
+            for case let url as URL in walker {
+                guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+                      match(url.lastPathComponent) else { continue }
+                let rel = String(url.standardizedFileURL.path.dropFirst(base.standardizedFileURL.path.count + 1))
+                out[folder.tv.isEmpty ? rel : "\(folder.tv)/\(rel)"] = try Data(contentsOf: url)
+            }
+        }
+        return out
+    }
+
+    /// Pone aquí la partida que llegó de la TV: primero todo a un lado, luego en su lugar; lo de antes que ya no viene se
+    /// quita (solo lo que es de esta partida).
+    public func write(_ files: [String: Data], _ fm: FileManager = .default) throws {
+        var targets: [(URL, Data)] = []
+        for (name, data) in files {
+            let name = try PartidaPath.safe(name)
+            guard let folder = folders.first(where: { $0.tv.isEmpty || name == $0.tv || name.hasPrefix($0.tv + "/") }) else {
+                throw StoredZip.Failure.unsafePath(name)
+            }
+            let rest = name == folder.tv ? "" : String(name.dropFirst(folder.tv.isEmpty ? 0 : folder.tv.count + 1))
+            let here = [folder.here] + copies.filter { $0.value == folder.here }.map(\.key)
+            for dir in here {
+                let base = dir.isEmpty ? root : root.appendingPathComponent(dir)
+                targets.append((rest.isEmpty ? base : base.appendingPathComponent(rest), data))
+            }
+        }
+        let old = try read(fm).keys
+        let stage = root.appendingPathComponent(".orbital-partida-\(UUID().uuidString)")
+        try fm.createDirectory(at: stage, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: stage) }
+        var staged: [(URL, URL)] = []
+        for (index, (target, data)) in targets.enumerated() {
+            let tmp = stage.appendingPathComponent("\(index)")
+            try data.write(to: tmp)
+            staged.append((tmp, target))
+        }
+        for name in old where files[name] == nil { try? remove(name, fm) }
+        for (tmp, target) in staged {
+            try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if fm.fileExists(atPath: target.path) { _ = try fm.replaceItemAt(target, withItemAt: tmp) } else { try fm.moveItem(at: tmp, to: target) }
+        }
+    }
+
+    private func remove(_ name: String, _ fm: FileManager) throws {
+        guard let folder = folders.first(where: { $0.tv.isEmpty || name == $0.tv || name.hasPrefix($0.tv + "/") }) else { return }
+        let rest = name == folder.tv ? "" : String(name.dropFirst(folder.tv.isEmpty ? 0 : folder.tv.count + 1))
+        for dir in [folder.here] + copies.filter({ $0.value == folder.here }).map(\.key) {
+            let base = dir.isEmpty ? root : root.appendingPathComponent(dir)
+            try? fm.removeItem(at: rest.isEmpty ? base : base.appendingPathComponent(rest))
+        }
+    }
+
+    private func isDirectory(_ url: URL, _ fm: FileManager) -> Bool {
+        var dir: ObjCBool = false
+        return fm.fileExists(atPath: url.path, isDirectory: &dir) && dir.boolValue
+    }
+}
+
+/// La huella de una partida: la misma que calcula la TV (orbital/saves.py `_hash`), así «igual» quiere decir igual.
+public enum PartidaHash {
+    public static func of(_ files: [String: Data]) -> String {
+        guard !files.isEmpty else { return "" }
+        var all = Data()
+        for name in files.keys.sorted() {
+            all.append(Data(name.utf8)); all.append(0)
+            all.append(Data(SHA256.hash(data: files[name]!)))
+        }
+        return SHA256.hash(data: all).map { String(format: "%02x", $0) }.joined().prefix(32).description
+    }
+}
+
+/// Qué hacer con una partida, comparando la de aquí, la de la TV y la última en que estuvieron de acuerdo.
+public enum PartidaPaso: Equatable, Sendable {
+    case nada, mandar, traer, preguntar
+
+    public static func decidir(aqui: String, tv: String, acordada: String?) -> PartidaPaso {
+        if aqui == tv { return .nada }
+        if tv.isEmpty { return .mandar }                  // la TV no tiene: va la de aquí
+        if aqui.isEmpty { return .traer }                 // aquí no hay: viene la de la TV
+        if tv == acordada { return .mandar }              // solo cambió la de aquí
+        if aqui == acordada { return .traer }             // solo cambió la de la TV
+        return .preguntar                                 // cambiaron las dos (o nunca se juntaron): E4-A
+    }
+}

@@ -1,0 +1,109 @@
+"""Partidas entre la TV y el iPhone: viajan enteras, no se pisan si cambiaron las dos y la anterior se puede regresar."""
+
+from __future__ import annotations
+
+import io
+import zipfile
+
+import pytest
+
+from orbital.config import parse_config
+from orbital.saves import KEEP, SaveConfig, SaveError, SaveStore
+
+
+def zipped(files: dict[str, bytes]) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for name, data in files.items():
+            z.writestr(name, data)
+    return buf.getvalue()
+
+
+def make(tmp_path, **slot):
+    root = tmp_path / "emu"
+    root.mkdir()
+    store = SaveStore([SaveConfig(id="juego", root=str(root), **slot)], tmp_path / "partidas")
+    return store, root
+
+
+def test_only_the_save_travels_and_hash_follows_content(tmp_path):
+    store, root = make(tmp_path, include=["Card A/01-GPIE-*.gci"])
+    (root / "Card A").mkdir()
+    (root / "Card A" / "01-GPIE-Pikmin.gci").write_bytes(b"pikmin")
+    (root / "Card A" / "01-GZLE-Zelda.gci").write_bytes(b"otro juego")
+    data, digest = store.bundle("juego")
+    assert zipfile.ZipFile(io.BytesIO(data)).namelist() == ["Card A/01-GPIE-Pikmin.gci"]
+    assert store.bundle("juego") == (data, digest)  # misma partida, mismo zip y misma huella
+    (root / "Card A" / "01-GPIE-Pikmin.gci").write_bytes(b"pikmin con avance")
+    assert store.info("juego")["hash"] != digest
+
+
+def test_upload_from_last_known_state_replaces_and_keeps_the_previous(tmp_path):
+    store, root = make(tmp_path)
+    (root / "save.dat").write_bytes(b"tv")
+    base = store.info("juego")["hash"]
+    new = store.write("juego", zipped({"save.dat": b"iphone"}), base=base)
+    assert (root / "save.dat").read_bytes() == b"iphone"
+    assert new == store.info("juego")["hash"]
+    history = store.history("juego")
+    assert [h["hash"] for h in history] == [base]
+    store.restore("juego", history[0]["name"])
+    assert (root / "save.dat").read_bytes() == b"tv"
+
+
+def test_both_changed_is_a_conflict_and_nothing_is_touched(tmp_path):
+    store, root = make(tmp_path)
+    (root / "save.dat").write_bytes(b"tv nueva")
+    with pytest.raises(SaveError) as err:
+        store.write("juego", zipped({"save.dat": b"iphone"}), base="huella-vieja")
+    assert err.value.status == 409 and err.value.extra["hash"] == store.info("juego")["hash"]
+    assert (root / "save.dat").read_bytes() == b"tv nueva"
+    store.write("juego", zipped({"save.dat": b"iphone"}), base="huella-vieja", force=True)  # eligió la del iPhone
+    assert (root / "save.dat").read_bytes() == b"iphone"
+
+
+def test_first_save_needs_no_base_and_other_files_are_left_alone(tmp_path):
+    store, root = make(tmp_path, include=["0/**"], mirror={"1": "0"})
+    (root / ".lock").write_bytes(b"")
+    store.write("juego", zipped({"0/hs_save_data": b"switch"}), base=None)
+    assert (root / "0" / "hs_save_data").read_bytes() == b"switch"
+    assert (root / "1" / "hs_save_data").read_bytes() == b"switch"  # Ryujinx: la misma en las dos
+    assert (root / ".lock").exists()
+    assert list(store.files(store.slots["juego"])) == ["0/hs_save_data"]
+
+
+@pytest.mark.parametrize("name", ["../fuera.dat", "/etc/passwd", "C:/Windows/x", "a/../../b"])
+def test_paths_outside_the_save_are_refused(tmp_path, name):
+    store, root = make(tmp_path)
+    with pytest.raises(SaveError) as err:
+        store.write("juego", zipped({name: b"x"}), base=None)
+    assert err.value.status == 422
+    assert not (tmp_path / "fuera.dat").exists()
+
+
+def test_files_outside_include_are_refused(tmp_path):
+    store, _ = make(tmp_path, include=["*.gci"])
+    with pytest.raises(SaveError):
+        store.write("juego", zipped({"config.ini": b"x"}), base=None)
+
+
+def test_keeps_only_the_last_ten(tmp_path):
+    store, root = make(tmp_path)
+    (root / "save.dat").write_bytes(b"0")
+    for i in range(1, KEEP + 5):
+        store.write("juego", zipped({"save.dat": str(i).encode()}), base=store.info("juego")["hash"])
+    assert len(store.history("juego")) == KEEP
+
+
+def test_unknown_slot_is_404(tmp_path):
+    store, _ = make(tmp_path)
+    with pytest.raises(SaveError) as err:
+        store.info("otro")
+    assert err.value.status == 404
+
+
+def test_config_section():
+    cfg = parse_config({"saves": [{"id": "pikmin", "name": "Pikmin", "root": "~/gc", "include": ["*.gci"]}]})
+    assert cfg.saves[0].name == "Pikmin"
+    with pytest.raises(ValueError):
+        parse_config({"saves": [{"id": "Pikmin"}, {"id": "Pikmin"}]})

@@ -1,0 +1,251 @@
+import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
+
+/// Dónde está tu TV y con qué llave se le habla. Lo escribe Orbital en la carpeta que comparte con las apps de cada consola.
+public struct TVLink: Codable, Sendable, Equatable {
+    public let base: String
+    public let key: String
+    public init(base: String, key: String) { self.base = base; self.key = key }
+
+    public static let groupID = "group.mx.iracheta.orbital"
+
+    public static var file: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID)?
+            .appendingPathComponent("OrbitalPartidas/tv.json")
+    }
+
+    public static func load() -> TVLink? {
+        guard let file, let data = try? Data(contentsOf: file) else { return nil }
+        return try? JSONDecoder().decode(TVLink.self, from: data)
+    }
+
+    /// Lo llama Orbital cada vez que abre con la TV conectada (y con nil al desconectarla).
+    public static func save(_ link: TVLink?) {
+        guard let file else { return }
+        guard let link else { try? FileManager.default.removeItem(at: file); return }
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        guard let data = try? JSONEncoder().encode(link), (try? Data(contentsOf: file)) != data else { return }
+        try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+}
+
+/// Lo que la TV contesta de una partida.
+public struct TVPartida: Decodable, Sendable {
+    public let hash: String
+    public let updated: Double?
+}
+
+public enum TVFalla: Error, Equatable { case sinTV, jugandoEnTV, conflicto(String), red(Int) }
+
+/// Hablar con la TV de partidas (orbital/api/saves.py).
+public struct PartidasTV: Sendable {
+    let link: TVLink
+    let session: URLSession
+
+    public init(link: TVLink, session: URLSession = .shared) { self.link = link; self.session = session }
+
+    private func request(_ path: String, _ method: String = "GET", query: [URLQueryItem] = []) throws -> URLRequest {
+        guard var parts = URLComponents(string: link.base.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + path)
+        else { throw TVFalla.sinTV }
+        if !query.isEmpty { parts.queryItems = query }
+        guard let url = parts.url else { throw TVFalla.sinTV }
+        var req = URLRequest(url: url, timeoutInterval: 30)
+        req.httpMethod = method
+        req.setValue("Bearer \(link.key)", forHTTPHeaderField: "Authorization")
+        return req
+    }
+
+    private func send(_ req: URLRequest, body: Data? = nil) async throws -> (Data, HTTPURLResponse) {
+        let (data, response): (Data, URLResponse)
+        if let body { (data, response) = try await session.upload(for: req, from: body) } else { (data, response) = try await session.data(for: req) }
+        guard let http = response as? HTTPURLResponse else { throw TVFalla.red(0) }
+        switch http.statusCode {
+        case 200..<300: return (data, http)
+        case 423: throw TVFalla.jugandoEnTV
+        case 409:
+            let hash = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])
+                .flatMap { ($0["detail"] as? [String: Any])?["hash"] as? String } ?? ""
+            throw TVFalla.conflicto(hash)
+        default: throw TVFalla.red(http.statusCode)
+        }
+    }
+
+    public func info(_ id: String) async throws -> TVPartida {
+        let (data, _) = try await send(try request("/api/saves/\(id)"))
+        return try JSONDecoder().decode(TVPartida.self, from: data)
+    }
+
+    public func bajar(_ id: String) async throws -> [String: Data] {
+        let (data, _) = try await send(try request("/api/saves/\(id)/bundle"))
+        return try StoredZip.read(data)
+    }
+
+    public func subir(_ id: String, _ files: [String: Data], base: String?, force: Bool = false) async throws -> String {
+        var query = [URLQueryItem(name: "base", value: base ?? "")]
+        if force { query.append(URLQueryItem(name: "force", value: "true")) }
+        var req = try request("/api/saves/\(id)/bundle", "PUT", query: query)
+        req.setValue("application/zip", forHTTPHeaderField: "Content-Type")
+        let (data, _) = try await send(req, body: StoredZip.make(files))
+        return ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["hash"] as? String ?? PartidaHash.of(files)
+    }
+}
+
+/// El que junta las partidas de esta app con la TV: al abrir trae (o manda lo pendiente) y al salir manda.
+///
+/// Cada app lo arranca una vez al abrir: `OrbitalPartidas.start([Partida(...)])`. No necesita a Orbital abierto: solo
+/// la llave que Orbital dejó en la carpeta compartida. Sin TV (fuera de casa sin Tailscale, TV apagada) no pasa nada: lo
+/// pendiente se manda la siguiente vez.
+@MainActor
+public final class OrbitalPartidas {
+    public static private(set) var shared: OrbitalPartidas?
+
+    public let partidas: [Partida]
+    let defaults: UserDefaults
+    private var observers: [NSObjectProtocol] = []
+    private var trabajando = false
+    /// Para quien quiera mostrarlo (y para las pruebas): la última vez que pasó algo.
+    public private(set) var ultimo: [String: String] = [:]
+    /// Cuando cambiaron las dos: a quién preguntarle. Por omisión, una alerta encima de lo que esté en pantalla.
+    /// true: la de la TV · false: la de aquí · nil: no hubo dónde preguntar (se queda pendiente).
+    public var preguntar: (_ partida: Partida, _ tvFecha: Date?, _ aquiFecha: Date?) async -> Bool? = { p, tv, aqui in
+        await OrbitalPartidas.alerta(p, tv, aqui)
+    }
+
+    init(_ partidas: [Partida], defaults: UserDefaults = .standard) { self.partidas = partidas; self.defaults = defaults }
+
+    @discardableResult
+    public static func start(_ partidas: [Partida]) -> OrbitalPartidas {
+        let me = OrbitalPartidas(partidas)
+        shared = me
+        #if canImport(UIKit)
+        let center = NotificationCenter.default
+        me.observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil,
+                                               queue: .main) { _ in Task { @MainActor in await me.alSalir() } })
+        #endif
+        Task { @MainActor in await me.alAbrir() }
+        return me
+    }
+
+    private func acordada(_ id: String) -> String? { defaults.string(forKey: "OrbitalPartidas.\(id)") }
+    private func acordar(_ id: String, _ hash: String) { defaults.set(hash, forKey: "OrbitalPartidas.\(id)") }
+
+    /// Al abrir: lo que diga `PartidaPaso` para cada partida.
+    public func alAbrir(tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }) async {
+        guard let tv, !trabajando else { return }
+        trabajando = true
+        defer { trabajando = false }
+        for partida in partidas { await juntar(partida, tv, alAbrir: true) }
+    }
+
+    /// Al salir: solo se manda lo que cambió aquí (nunca se escribe mientras el juego puede seguir abierto).
+    public func alSalir(tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }) async {
+        guard let tv, !trabajando else { return }
+        trabajando = true
+        defer { trabajando = false }
+        #if canImport(UIKit)
+        let task = UIApplication.shared.beginBackgroundTask(withName: "Partidas con la TV")
+        defer { UIApplication.shared.endBackgroundTask(task) }
+        #endif
+        for partida in partidas { await juntar(partida, tv, alAbrir: false) }
+    }
+
+    func juntar(_ partida: Partida, _ tv: PartidasTV, alAbrir: Bool) async {
+        do {
+            let aqui = try partida.read()
+            let hashAqui = PartidaHash.of(aqui)
+            let remota = try await tv.info(partida.id)
+            let paso = PartidaPaso.decidir(aqui: hashAqui, tv: remota.hash, acordada: acordada(partida.id))
+            switch paso {
+            case .nada:
+                acordar(partida.id, hashAqui); ultimo[partida.id] = "al día"
+            case .mandar:
+                acordar(partida.id, try await tv.subir(partida.id, aqui, base: acordada(partida.id)))
+                ultimo[partida.id] = "mandada a la TV"
+            case .traer where alAbrir:
+                try traer(partida, try await tv.bajar(partida.id), respaldo: aqui)
+                ultimo[partida.id] = "traída de la TV"
+            case .preguntar where alAbrir:
+                let fechaTV = remota.updated.map { Date(timeIntervalSince1970: $0) }
+                switch await preguntar(partida, fechaTV, Self.fecha(partida)) {
+                case true?:
+                    try traer(partida, try await tv.bajar(partida.id), respaldo: aqui)
+                    ultimo[partida.id] = "elegiste la de la TV"
+                case nil:
+                    ultimo[partida.id] = "pendiente: se pregunta la próxima vez"
+                case false?:
+                    acordar(partida.id, try await tv.subir(partida.id, aqui, base: nil, force: true))
+                    ultimo[partida.id] = "elegiste la de aquí"
+                }
+            case .traer, .preguntar:
+                ultimo[partida.id] = "pendiente para la próxima vez que abras"
+            }
+        } catch TVFalla.conflicto {
+            ultimo[partida.id] = "cambió en la TV mientras jugabas: se pregunta al abrir"
+        } catch TVFalla.jugandoEnTV {
+            ultimo[partida.id] = "se está jugando en la TV: se manda después"
+        } catch {
+            ultimo[partida.id] = "sin TV: se intenta la próxima vez"
+        }
+    }
+
+    private func traer(_ partida: Partida, _ files: [String: Data], respaldo aqui: [String: Data]) throws {
+        Self.respaldar(partida, aqui)
+        try partida.write(files)
+        acordar(partida.id, PartidaHash.of(files))
+    }
+
+    /// Antes de cambiar la de aquí, una copia (las últimas 10) en Library de esta app.
+    static func respaldar(_ partida: Partida, _ files: [String: Data], fm: FileManager = .default) {
+        guard !files.isEmpty, let lib = fm.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
+        let folder = lib.appendingPathComponent("OrbitalPartidas/\(partida.id)")
+        try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        try? StoredZip.make(files).write(to: folder.appendingPathComponent("\(stamp)-\(PartidaHash.of(files)).zip"))
+        let all = ((try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []).sorted { $0.path < $1.path }
+        for old in all.dropLast(10) { try? fm.removeItem(at: old) }
+    }
+
+    static func fecha(_ partida: Partida, fm: FileManager = .default) -> Date? {
+        var latest: Date?
+        for folder in partida.folders {
+            let base = folder.here.isEmpty ? partida.root : partida.root.appendingPathComponent(folder.here)
+            let urls = [base] + ((fm.enumerator(at: base, includingPropertiesForKeys: [.contentModificationDateKey])?
+                .allObjects as? [URL]) ?? [])
+            for url in urls {
+                if let d = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+                   latest.map({ d > $0 }) ?? true { latest = d }
+            }
+        }
+        return latest
+    }
+
+    static func alerta(_ partida: Partida, _ tv: Date?, _ aqui: Date?) async -> Bool? {
+        #if canImport(UIKit)
+        let formato = DateFormatter()
+        formato.locale = Locale(identifier: "es_MX"); formato.dateStyle = .medium; formato.timeStyle = .short
+        let decir = { (d: Date?) in d.map { formato.string(from: $0) } ?? "sin fecha" }
+        // Al abrir, la pantalla puede no existir todavía: se espera a que haya dónde preguntar (nunca se elige solo).
+        for _ in 0..<600 where UIApplication.shared.connectedScenes
+            .compactMap({ ($0 as? UIWindowScene)?.windows.first?.rootViewController }).isEmpty {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+        return await withCheckedContinuation { done in
+            let alert = UIAlertController(
+                title: "Tu partida cambió en la TV y aquí",
+                message: "La de la TV es del \(decir(tv)). La de aquí es del \(decir(aqui)). La que no elijas se guarda.",
+                preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "Seguir con la de la TV", style: .default) { _ in done.resume(returning: true) })
+            alert.addAction(UIAlertAction(title: "Quedarme con la de aquí", style: .default) { _ in done.resume(returning: false) })
+            let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+            var top = scene?.windows.first(where: \.isKeyWindow)?.rootViewController ?? scene?.windows.first?.rootViewController
+            while let next = top?.presentedViewController { top = next }
+            guard let top else { done.resume(returning: nil); return }
+            top.present(alert, animated: true)
+        }
+        #else
+        return nil
+        #endif
+    }
+}

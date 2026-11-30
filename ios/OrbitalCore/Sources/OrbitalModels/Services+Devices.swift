@@ -48,6 +48,8 @@ extension Services {
         var remote = OrbitalRemote(http: http, address: on ? settings.value.orbitalAddress : "", token: on ? secrets.get(SecretKey.orbitalToken) ?? "" : "",
                                    device: device, deviceKey: on ? secrets.get(SecretKey.orbitalDeviceKey) : nil)
         remote.authProblem = { auth.report($0) }
+        // Las apps de cada consola (Ultra) hablan solas con la TV de partidas: les dejamos dónde y con qué llave.
+        if allows { EngineLink.publish(base: on ? remote.base : nil, key: secrets.get(SecretKey.orbitalDeviceKey) ?? secrets.get(SecretKey.orbitalToken) ?? "") }
         return remote
     }
 

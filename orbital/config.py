@@ -12,6 +12,8 @@ from typing import Any
 
 import yaml
 
+from .saves import SaveConfig
+
 DEFAULT_PORT = 8710
 
 
@@ -183,6 +185,7 @@ class Config:
     tv: TvConfig = field(default_factory=TvConfig)
     emulators: list[EmulatorConfig] = field(default_factory=list)
     apps: list[AppConfig] = field(default_factory=list)
+    saves: list[SaveConfig] = field(default_factory=list)  # partidas que van y vienen con el iPhone
     source: Path | None = None
 
 
@@ -226,12 +229,16 @@ def parse_config(raw: dict[str, Any] | None, source: Path | None = None) -> Conf
         tv=_section(TvConfig, raw.get("tv")),
         emulators=[_section(EmulatorConfig, e) for e in raw.get("emulators") or []],
         apps=[_section(AppConfig, a) for a in raw.get("apps") or []],
+        saves=[_section(SaveConfig, s) for s in raw.get("saves") or []],
         source=source,
     )
     ids = [e.id for e in cfg.emulators] + [a.id for a in cfg.apps]
     dupes = {i for i in ids if ids.count(i) > 1}
     if dupes:
         raise ValueError(f"IDs duplicados en la configuración: {', '.join(sorted(dupes))}")
+    save_ids = [s.id for s in cfg.saves]
+    if len(save_ids) != len(set(save_ids)) or not all(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,40}", i) for i in save_ids):
+        raise ValueError("saves: cada partida necesita un id único en minúsculas (letras, números y guiones)")
     for emu in cfg.emulators:
         # Permite %USERPROFILE%, %APPDATA%, ~ ... en las rutas.
         emu.executable = expand(emu.executable)
