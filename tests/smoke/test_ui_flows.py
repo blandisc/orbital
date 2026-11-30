@@ -370,7 +370,8 @@ def test_long_grid_arms_only_what_is_near(browser, server):  # noqa: F811
     page.keyboard.press("PageDown")
     page.wait_for_timeout(900)
     page.keyboard.press("PageUp")
-    page.wait_for_timeout(1200)
+    # Espera a que la cuadrícula termine de armar lo visible (en la CI de Windows 1,2 s fijos a veces no alcanzaban).
+    page.wait_for_function(f"(() => {{ const s = ({GRID_STATE})(); return s.armed && s.emptyInView === 0; }})", timeout=6000)
     back = page.evaluate(GRID_STATE)
     assert back["focus"] == deep["focus"] and back["armed"] and back["emptyInView"] == 0, back
     # La rueda del ratón baja como ↓.
