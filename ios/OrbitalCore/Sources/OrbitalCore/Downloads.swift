@@ -300,7 +300,8 @@ public actor Downloads {
 
     /// Un fallo: enlace nuevo si caducó (con tope), reintento con espera, o «falló» al agotar los intentos.
     private func fail(_ id: String, status: Int?, message: String) async {
-        guard var item = items[id] else { return }
+        // Solo lo que sigue bajando: si la pausaron (o borraron) mientras se buscaba otra fuente, se queda como la dejaron.
+        guard var item = items[id], item.state == .downloading else { return }
         item.attempts += 1
         item.lastError = message
         if item.attempts >= Self.maxAttempts {

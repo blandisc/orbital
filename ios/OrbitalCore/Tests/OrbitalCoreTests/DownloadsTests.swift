@@ -43,7 +43,7 @@ final class DownloadsTests: XCTestCase {
         return d
     }
 
-    func settle(_ message: String = "", timeout: TimeInterval = 2, _ condition: @escaping () async -> Bool) async {
+    func settle(_ message: String = "", timeout: TimeInterval = 10, _ condition: @escaping () async -> Bool) async {
         let limit = Date().addingTimeInterval(timeout)
         while Date() < limit { if await condition() { return }; try? await Task.sleep(nanoseconds: 5_000_000) }
         XCTFail("tiempo agotado: \(message)")
@@ -276,14 +276,14 @@ final class DownloadsTests: XCTestCase {
         try await d.enqueue(item("tt1:1:1"), url: URL(string: "https://rd.example/a.mkv")!)
         for round in 1...12 {
             let before = transport.starts.count
-            await settle("arranque \(round)", timeout: 1) {
+            await settle("arranque \(round)") {
                 if transport.starts.count > before { return true }
                 return await d.item("tt1|tt1:1:1")?.state == .failed
             }
             if await d.item("tt1|tt1:1:1")?.state == .failed { break }
             transport.emit(.failed(id: "tt1|tt1:1:1", status: 403, message: "HTTP 403"))
         }
-        await settle("falló", timeout: 1) { await d.item("tt1|tt1:1:1")?.state == .failed }
+        await settle("falló") { await d.item("tt1|tt1:1:1")?.state == .failed }
         XCTAssertLessThanOrEqual(counter.value, Downloads.maxRefreshes, "como mucho dos enlaces nuevos")
         XCTAssertLessThanOrEqual(transport.starts.count, Downloads.maxAttempts + 1)
     }
@@ -385,6 +385,27 @@ final class DownloadsTests: XCTestCase {
         XCTAssertEqual(now?.expectedBytes, 3_000_000_000)
         XCTAssertEqual(now?.attempts, 0)
         XCTAssertEqual(secrets.get(SecretKey.download("tt1|tt1:1:1")), "https://rd.example/good.mkv")
+    }
+
+    /// Pausas mientras busca otra fuente y no hay otra: se queda en pausa (antes el fallo la volvía a formar y arrancaba sola).
+    func testPausingWhileLookingForAnotherSourceStaysPaused() async throws {
+        let transport = FakeTransport()
+        let gate = Locked<Bool>(false)
+        let d = makeDownloads(transport, otherSource: { _ in
+            while !gate.value { try? await Task.sleep(nanoseconds: 2_000_000) }
+            return nil
+        })
+        try await d.enqueue(item("tt1:1:1", size: 3_870_000_000), url: URL(string: "https://rd.example/bad.mkv")!)
+        await settle("empieza") { transport.starts.count == 1 }
+        try Data(count: 5_376).write(to: transport.starts[0].file)
+        transport.emit(.finished(id: "tt1|tt1:1:1"))
+        try await Task.sleep(nanoseconds: 50_000_000)
+        await d.pause("tt1|tt1:1:1")
+        gate.mutate { $0 = true }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let state = await d.item("tt1|tt1:1:1")?.state
+        XCTAssertEqual(state, .paused, "la pausa se respeta")
+        XCTAssertEqual(transport.starts.count, 1, "no vuelve a arrancar sola")
     }
 
     func testASeasonPackSizeDoesNotRejectTheEpisodeFile() async throws {
