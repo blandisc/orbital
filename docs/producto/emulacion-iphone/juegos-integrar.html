@@ -1,0 +1,143 @@
+<title>Juegos en el iPhone: una sola experiencia</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Plan de una columna; tabla por consola, dos decisiones con maquetas lado a lado, pasos en orden */
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --fg:#14202b; --muted:#5b6b78; --line:#dde3e8;
+  --accent:#0f9488; --accent-soft:#d9f2ef; --warn:#b4690e; --warn-soft:#fbeed9; --bad:#b42318; --bad-soft:#fbe4e2;
+  --phone:#0d1418; --phone-fg:#e8eef2; --phone-muted:#8a9aa6; --phone-row:#18232a;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0b1115; --card:#121b21; --fg:#e6edf1; --muted:#93a3ae; --line:#24323b;
+  --accent:#2cc4b4; --accent-soft:#0f2f2c; --warn:#e6a04a; --warn-soft:#33240f; --bad:#f07167; --bad-soft:#3a1714;
+  --phone:#05090b; --phone-fg:#e8eef2; --phone-muted:#8a9aa6; --phone-row:#121c22; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1115; --card:#121b21; --fg:#e6edf1; --muted:#93a3ae; --line:#24323b;
+  --accent:#2cc4b4; --accent-soft:#0f2f2c; --warn:#e6a04a; --warn-soft:#33240f; --bad:#f07167; --bad-soft:#3a1714;
+  --phone:#05090b; --phone-fg:#e8eef2; --phone-muted:#8a9aa6; --phone-row:#121c22; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:2rem;line-height:1.15}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem}
+p{margin:0;max-width:68ch}
+.lede{color:var(--muted);font-size:1.05rem}
+section{display:flex;flex-direction:column;gap:14px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.step b{font-family:var(--display);font-weight:600}
+.step span{color:var(--muted);font-size:.9rem}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.92rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem;letter-spacing:.03em}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.hi{background:var(--accent-soft);color:var(--accent)}
+.mid{background:var(--warn-soft);color:var(--warn)}
+.lo{background:var(--bad-soft);color:var(--bad)}
+.decision{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.opt{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.opt.rec{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.code{font-family:var(--display);font-weight:600;font-size:1.1rem}
+.rec .code::after{content:" · recomendada";font-family:var(--body);font-size:.8rem;font-weight:500;color:var(--accent)}
+.opt ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.gain{color:var(--accent)} .loss{color:var(--bad)}
+.why{font-size:.95rem;border-left:3px solid var(--accent);padding-left:12px}
+/* maqueta de iPhone */
+.phone{background:var(--phone);color:var(--phone-fg);border-radius:22px;padding:14px 12px;width:100%;max-width:250px;align-self:center;display:flex;flex-direction:column;gap:8px;font-size:.8rem}
+.phone .t{font-family:var(--display);font-weight:600;font-size:.95rem}
+.phone .s{color:var(--phone-muted);font-size:.72rem}
+.row{background:var(--phone-row);border-radius:8px;padding:7px 9px;display:flex;justify-content:space-between;gap:8px}
+.row small{color:var(--phone-muted)}
+.ok{color:#2cc4b4} .wait{color:#e6a04a} .off{color:#8a9aa6}
+.btn{background:#2cc4b4;color:#05211e;border-radius:8px;text-align:center;padding:7px;font-weight:600}
+ol.plan{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:12px}
+ol.plan li{padding-left:4px}
+ol.plan b{font-family:var(--display)}
+ol.plan .d{color:var(--muted);font-size:.92rem;display:block}
+.tv{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.95rem}
+.small{font-size:.85rem;color:var(--muted)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.flowrow{display:flex;flex-direction:column;gap:6px}
+.arrow{color:var(--phone-muted);text-align:center;font-size:.75rem}
+</style>
+
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <h1>Juegos en el iPhone: una sola experiencia</h1>
+  <p class="lede">Hoy cada consola es una app aparte: abres DukeX, iCube u Olympus, pasas por StikDebug y juegas. Quieres que todo se sienta como Orbital. Hay tres maneras de llegar, de la más rápida a la más grande (IJ1).</p>
+</header>
+
+<section class="decision">
+  <h2>IJ1 · ¿Cómo lo juntamos?</h2>
+  <div class="opts">
+
+    <div class="opt rec">
+      <span class="code">IJ1-A</span>
+      <p><b>Orbital como puerta.</b> La pestaña «Juegos» de Orbital (las 32 pantallas ya hechas) muestra todos tus juegos y cómo va cada partida. Picas «Jugar» y se abre la consola directo en el juego.</p>
+      <div class="phone">
+        <div class="t">Juegos</div>
+        <div class="row"><span>Battlefront II</span><small class="ok">al día con la TV</small></div>
+        <div class="row"><span>Pikmin</span><small class="ok">al día con la TV</small></div>
+        <div class="row"><span>Black Ops II</span><small class="wait">copiar a mano</small></div>
+        <div class="btn">Jugar</div>
+        <div class="s">Por un momento ves la consola y StikDebug; luego el juego.</div>
+      </div>
+      <ul>
+        <li class="gain">Días, no semanas. Se empieza hoy en el simulador, sin tu iPhone.</li>
+        <li class="gain">No se rompe nada de lo que ya corre.</li>
+        <li class="loss">Siguen siendo apps aparte por dentro: un viaje a StikDebug por juego.</li>
+      </ul>
+    </div>
+
+    <div class="opt">
+      <span class="code">IJ1-B</span>
+      <p><b>«Orbital Juegos»: una app con las consolas adentro</b> (Xbox, GameCube, God of War). Mario Party y Black Ops II se quedan aparte: Switch arma una app por juego y XeniOS viene cerrada.</p>
+      <div class="phone">
+        <div class="t">Orbital Juegos</div>
+        <div class="row"><span>StikDebug una vez</span><small class="ok">y juegas todo</small></div>
+        <div class="row"><span>Mario Party</span><small class="off">app aparte</small></div>
+        <div class="s">Una sola app, con la cara de Orbital.</div>
+      </div>
+      <ul>
+        <li class="gain">Un solo viaje a StikDebug por sesión.</li>
+        <li class="loss">Semanas: tres motores muy distintos que hay que acomodar juntos.</li>
+        <li class="loss">Si un juego se cae, se cae la app entera.</li>
+      </ul>
+    </div>
+
+    <div class="opt">
+      <span class="code">IJ1-C</span>
+      <p><b>Todo dentro de Orbital.</b> Las consolas viven en la misma app que tus películas y series.</p>
+      <div class="phone">
+        <div class="t">Orbital</div>
+        <div class="row"><span>Inicio · Para ti · Juegos</span><small class="ok">todo junto</small></div>
+        <div class="s">La app pesa varias veces más.</div>
+      </div>
+      <ul>
+        <li class="gain">Lo más integrado.</li>
+        <li class="loss">Lo más grande y lo más frágil: un juego que se traba cierra tus películas.</li>
+        <li class="loss">Cada instalación de Orbital tardaría mucho más.</li>
+        <li class="loss">Mario Party y Black Ops II igual se quedan fuera.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="why"><b>Recomiendo IJ1-A ahora</b> y decidir B después. Con A ya entras a todo desde Orbital y ves tus partidas, en días y sin tu iPhone. Si luego los viajes a StikDebug te cansan, B es el siguiente paso; no tiramos nada de A. C no lo recomiendo: arriesga lo que más usas (películas y series) por los juegos.</p>
+</section>
+
+<section>
+  <h2>Mientras no tengas el iPhone</h2>
+  <ol class="plan">
+    <li><b>Con A: conectar la pestaña «Juegos» de verdad</b><span class="d">Hoy está escondida y con datos de muestra. Le pongo tus juegos y el estado real de cada partida (lo dice la TV), y «Jugar» abre cada consola. Lo pruebo en el simulador.</span></li>
+    <li><b>Las tres apps nuevas ya están listas</b><span class="d">God of War está compilada; Pikmin y Mario Party terminan de compilar. Se instalan cuando tu iPhone vuelva a estar cerca de la Mac.</span></li>
+  </ol>
+</section>
+
+</div>
