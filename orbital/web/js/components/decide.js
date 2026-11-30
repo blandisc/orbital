@@ -1,6 +1,6 @@
 import { curatedItem } from "../core/curation.js";
 import { h, hideAfterExit, mount, svg } from "../core/dom.js";
-import { clock, duration, genres as genreNames } from "../core/format.js";
+import { clock, duration, genres as genreNames, withoutRank } from "../core/format.js";
 import { ICONS } from "../core/icons.js";
 import { sized } from "../core/images.js";
 import { settler } from "../core/motion.js";
@@ -253,8 +253,10 @@ export function createDecide({ load, skip, dismiss = null, onPick, onPlay = null
     }
     const p = current();
     // El porqué, una sola vez: en la etiqueta; si ahí va «Cabe en tu noche · termina a las…», abre la línea de datos (BL-15).
+    // Sin «N.º 3 en Netflix» (TV más ligera, 30 nov 2026): el puesto no es un porqué.
     const ends = endsLine(p);
-    return mount(info, ...DecideInfo(p, { eyebrow: ends || p.why, facts: [ends && p.why, pickFacts(p)].filter(Boolean).join(" · ") }),
+    const why = withoutRank(p.why);
+    return mount(info, ...DecideInfo(p, { eyebrow: ends || why, facts: [ends && why, pickFacts(p)].filter(Boolean).join(" · ") }),
       // BL-16 (25 nov 2026): «Otras tres» una sola vez, su tarjeta en la fila (la que alcanza el control del teléfono); antes
       // también era un botón redondo aquí. X sigue pidiéndolas (el pie lo dice).
       h("div", { class: "button-row decide__actions" },

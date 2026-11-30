@@ -1,5 +1,5 @@
 import { h, svg } from "../core/dom.js";
-import { softHyphens } from "../core/format.js";
+import { RANK_REASON, softHyphens } from "../core/format.js";
 import { brandParts, kindLabel, trimmedLogo, iconName, nearestTile, nextUnseen, posterRatio } from "../core/foryou.js";
 import { systemColor } from "../core/home.js";
 import { ICONS } from "../core/icons.js";
@@ -15,7 +15,10 @@ const POSTER_PX = 360;
 
 /** El porqué de una pieza. Si nombra una plataforma con píldora («N.º 1 en Netflix», «Nuevo en Disney+»), en su cápsula de
  *  color con su logo, como el iPhone; si no, la insignia de siempre (las demás marcas, con el estilo de su nombre). */
-function whyBadge(why) {
+function whyBadge(reason) {
+  // TV más ligera (Fernando, 30 nov 2026): sin el puesto («N.º 1 en Netflix»); queda la cápsula con la plataforma, que dice dónde verla.
+  const brandOnly = RANK_REASON.test(reason) ? brandParts(reason).find((p) => p.brand)?.text : null;
+  const why = brandOnly || reason;
   const parts = brandParts(why);
   const brand = parts.find((p) => p.brand)?.brand;
   // En una pieza angosta, «N.º 1 en HBO Max» se cortaba («N.º 1 en HB…»): ahí dice solo «N.º 1» y el logo dice dónde

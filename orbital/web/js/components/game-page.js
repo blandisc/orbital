@@ -56,7 +56,8 @@ export function createGamePage({ onAction, onShow, onMove, onClose }) {
     const logo = extra.logo ? h("img", { class: "game-page__logo", src: extra.logo, alt: it.title, decoding: "async" }) : null;
     logo?.addEventListener("error", () => logo.replaceWith(title), { once: true });
     mount(body,
-      Eyebrow(gameReason(it), { className: "game-page__reason" }),
+      // TV más ligera (30 nov 2026): sin «Lo jugaste hace… · N h en total» arriba (lo dice el panel: Última vez, Jugado).
+      Eyebrow(/^(Lo jugaste|Llevas)\b/.test(gameReason(it)) ? null : gameReason(it), { className: "game-page__reason" }),
       logo || title,
       h("p", { class: "game-page__facts" }, h("b", {}, it.subtitle || ""),
         ...[extra.year, genres(extra.genres || []).slice(0, 3).join(", "), extra.developer].filter(Boolean).map((f) => ` · ${f}`)),
@@ -101,7 +102,7 @@ export function createGamePage({ onAction, onShow, onMove, onClose }) {
     options = { glyphs, runningId };
     rowTitle.textContent = consoleName ? `Más de ${consoleName}` : "Más juegos";
     track.style.setProperty("--grid-ratio", String(systemRatio(it.system || it.category)));
-    mount(track, games.map((g, i) => Card(g, { caption: "focus", onPress: () => (i === at ? onAction?.("select", g) : go(i)) })));
+    mount(track, games.map((g, i) => Card(g, { onPress: () => (i === at ? onAction?.("select", g) : go(i)) })));
     el.hidden = false;
     paintPage();
     requestAnimationFrame(paintRow);

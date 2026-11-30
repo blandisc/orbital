@@ -8,7 +8,7 @@ import { ArtFit } from "./art-fit.js";
 import { Card, RankedCard } from "./card.js";
 import { CollectionCard, SourceBadge } from "./collection-card.js";
 import { DecideDoor } from "./decide.js";
-import { Badge, EmptyState, Eyebrow, PosterSkeletons, RowCount, rowCountText, SectionHead } from "./ui.js";
+import { Badge, EmptyState, Eyebrow, PosterSkeletons, SectionHead } from "./ui.js";
 import { ScrollCue } from "./scroll-cue.js";
 
 /** El ícono del rótulo de cada sección de tarjetas (en el azul de Orbital). */
@@ -136,9 +136,7 @@ export function createShelf({ onPick, onMore, onSwipe }) {
     const track = h("div", { class: "shelf__track", role: "group" }, els.slice(seeds));
     const stage = row.stage && Stage(row.stage, row.items.slice(0, seeds), els.slice(0, seeds), { more: els.length > seeds });
     const rest = stage && h("div", { class: "shelf__stage-rest" }, track);
-    // El contador de la fila (RowCount, T12): el mismo en todas, Destacados incluida (antes llevaba puntos).
-    const count = RowCount({ className: "shelf__count", veil: true }); // con velo: el titular de arriba puede ser claro (revisión 2, 15)
-    count.textContent = rowCountText(null, row.items.length - seeds);
+    // Sin contador «1 / 3» (P-A, Fernando, 30 nov 2026): el foco ya dice dónde vas.
     const dots = null;
     // Una plataforma: su logo en vez de su nombre (como en el iPhone); el nombre queda para el lector de pantalla.
     const logo = row.logo && h("img", { class: "shelf__logo", src: row.logo, alt: row.label || "", decoding: "async" });
@@ -151,12 +149,12 @@ export function createShelf({ onPick, onMore, onSwipe }) {
     const reason = Eyebrow(row.reason, { className: "shelf__reason" });
     const heading = row.cards
       ? h("div", { class: "shelf__heading shelf__heading--section" },
-        SectionHead(row.title, { level: "section", icon: SECTION_ICONS[row.group] || "grid", meta: count }))
-      : h("h2", { class: "shelf__heading" }, logo, row.title, seal, reason, count);
+        SectionHead(row.title, { level: "section", icon: SECTION_ICONS[row.group] || "grid" }))
+      : h("h2", { class: "shelf__heading" }, logo, row.title, seal, reason);
     const rowEl = h("div", { class: ["shelf__row", row.centered && "shelf__row--centered"] },
       heading, stage ? h("div", { class: "shelf__stage-row" }, stage.el, rest) : track);
     // `measured`: el ancho de cada pieza se mide (el Top 10 con su cifra, la marca «Hoy» con su lugar), no se calcula del póster.
-    return { rowEl, track, cards, els, count, dots, measured: !!row.ranked || !!row.timeline, centered: !!row.centered, seeds, rest, stage };
+    return { rowEl, track, cards, els, dots, measured: !!row.ranked || !!row.timeline, centered: !!row.centered, seeds, rest, stage };
   }
 
   // Las mismas filas con los mismos títulos (los mismos objetos: la biblioteca recargada trae objetos nuevos): no se rearma
@@ -223,14 +221,11 @@ export function createShelf({ onPick, onMore, onSwipe }) {
 
   /** Una fila según el foco (r, c). `cols`: solo esas tarjetas (el foco se movió dentro de la misma fila). */
   function paintRow(index, r, c, cols = null) {
-    const { rowEl, cards, count, dots, seeds, stage } = rowEls[index];
+    const { rowEl, cards, dots, seeds, stage } = rowEls[index];
     const isCurrent = index === r;
     // «Porque viste»: con el foco en tus títulos, el escenario muestra ese; fuera de ahí, el elegido.
     stage?.show(isCurrent && c < seeds ? c : undefined, isCurrent && c < seeds);
     rowEl.classList.toggle("shelf__row--current", isCurrent);
-    // En la fila actual, en cuál vas: "3 / 15" (solo si hay más de uno; en «Porque viste», entre lo relacionado).
-    const shown = cards.length - seeds;
-    count.textContent = rowCountText(isCurrent && c >= seeds ? c - seeds + 1 : null, shown);
     dots?.querySelectorAll("i").forEach((dot, i) => dot.classList.toggle("on", i === (isCurrent ? c : 0)));
     (cols ?? cards.map((_, col) => col)).forEach((col) => {
       const card = cards[col];

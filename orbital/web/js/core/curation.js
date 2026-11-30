@@ -2,6 +2,7 @@
  * Películas y series · piezas de la curaduría: un título de Para ti con la forma del catálogo (curatedItem), Destacados,
  * Por género y el próximo estreno. El orden y las filas de la sección viven en media-plan.js (el del iPhone).
  */
+import { RANK_REASON } from "./format.js";
 import { knownName } from "./title-names.js";
 
 /** Las tendencias de una plataforma (JustWatch) mandan; lo popular en esa plataforma (TMDB) solo si no las hay. */
@@ -27,10 +28,10 @@ export function curatedItem(item, { rowTitle = null } = {}) {
     award_year: item.award_year ?? undefined, day_label: item.day_label ?? undefined,
     subtitle: episode ? item.episode || item.detail || "" : [KIND_LABEL[kind], item.year].filter(Boolean).join(" · "),
     // El destacado no pone el nombre de una lista de Trakt o de un complemento («En «RT: Certified Fresh»»), como el iPhone;
-    // «N.º 1 en Netflix», «Recomendada» y «En tendencia» sí se quedan.
+    // «Recomendada» y «En tendencia» sí se quedan. «N.º 1 en Netflix» ya no (P-A, Fernando, 30 nov 2026: el puesto lo dice la fila).
     // El héroe dice solo el año (Fernando, 11 nov 2026: deshace T10, que ponía Trakt, géneros y duración).
     extra: { kind, meta_id: item.meta_id, ...(episode ? { video_id: episode } : {}), year: item.year, description: item.overview || "", logo: item.logo,
-      eyebrow: item.in_list ? undefined : why },
+      eyebrow: item.in_list || RANK_REASON.test(why || "") ? undefined : why },
   };
 }
 
@@ -83,7 +84,7 @@ const SPOTLIGHT = (id) => id === "chart:netflix" || id.startsWith("jw:") || BRAN
 
 /**
  * «Destacados» (como el carrusel del destacado en el iPhone): el N.º 1 de cada plataforma, con su arte ancho; arriba de la
- * sección, y avanza solo si te quedas en esa fila (main.js). El héroe de la pantalla dice por qué («N.º 1 en Netflix»).
+ * sección, y avanza solo si te quedas en esa fila (main.js). Sin «N.º 1 en Netflix» arriba (P-A, 30 nov 2026).
  */
 export function spotlightRow(picked, itemsById, limit = 6) {
   const items = [];

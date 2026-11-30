@@ -26,6 +26,11 @@
 .settings__row { cursor: pointer; }
 /* Con el riel abierto, la lámina es una vista previa: atenuada hasta entrar. */
 .settings[data-zone="rail"] .settings__list { opacity: var(--opacity-near); }
+/* V3-1-A (Fernando, 30 nov 2026): en la vista previa, el valor elegido siempre a la vista. La lámina se desvanece del 60 % al
+   85 % (arriba) y el valor va al final de la fila: ahí quedaba borrado. Las filas terminan donde la lámina aún se ve entera… */
+.settings[data-zone="rail"] .settings__list { padding-right: 40%; }
+/* …y de los segmentos, solo el elegido (todos juntos no cabían: «1080p» quedaba fuera a la derecha). Al entrar, vuelven todos. */
+.settings[data-zone="rail"] .segmented__item:not(.pill--on) { display: none; }
 /* Lo que falta: el ícono en ámbar (como un aviso `warn`). */
 .settings__row--warn .sheet__icon { color: var(--color-warning); background: color-mix(in oklab, var(--color-warning) 18%, transparent); }
 .is-focused.settings__row--warn.sheet__item .sheet__icon { color: inherit; background: var(--on-light-fill-strong); }

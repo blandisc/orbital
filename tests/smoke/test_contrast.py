@@ -71,6 +71,8 @@ def test_text_on_art_passes_strict_contrast(browser, server, width, height):  # 
     page.locator(".browse__filters .pill--tab").first.wait_for()
     page.wait_for_timeout(2000)  # el arte del destacado ya llegó
     measured = []
+    page.locator(".games__bar").hover()  # J-B: los filtros van plegados; al pasar el mouse se abren todos
+    page.wait_for_timeout(300)
     measured += all_of(page, ".browse__filters .pill--tab")  # Recientes … Con control
     measured += all_of(page, ".glass-switch__item")  # Steam, Switch … PSP
     measured += all_of(page, ".status-bar__tab--active .status-bar__tab-label")  # «Juegos»

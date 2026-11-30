@@ -9,13 +9,13 @@ import { dragScroll } from "../core/swipe.js";
 import { fillFilters, fillWindow, fitBar, keepInView, markAbove, replay, showFilter, windowCells } from "./browse.js";
 import { Button } from "./button.js";
 import { Card } from "./card.js";
-import { EmptyState, Eyebrow, GlassSwitch, glassSwitchGlide, glassSwitchSelect, PlatformMark, RowCount, rowCountText } from "./ui.js";
+import { EmptyState, Eyebrow, GlassSwitch, glassSwitchGlide, glassSwitchSelect, PlatformMark } from "./ui.js";
 import { rememberedMap } from "../core/storage.js";
 
 /**
  * Juegos, como el Apple TV (Fernando, 31 oct 2026): dos pisos arriba —la barra de secciones y, debajo, tus consolas en el
  * selector de vidrio—; el juego enfocado llena la pantalla (su arte lo pone el fondo) con su porqué, su logo, sus datos y
- * «Jugar»; abajo, los juegos de esa consola con sus filtros. Solo el enfocado dice su nombre. Al bajar a la segunda fila, las
+ * «Jugar»; abajo, los juegos de esa consola con sus filtros (plegados en una píldora). Las portadas, sin nombre. Al bajar a la segunda fila, las
  * dos barras y el juego se suben y se van, y quedan los juegos; al volver a la primera, regresan.
  *
  * Callbacks: onFocus(target) · onPick(target, id) (dedo o ratón) · onAction(action, item) (botones del juego) ·
@@ -25,10 +25,11 @@ export function createGames({ onFocus, onPick, onAction, onChrome }) {
   const consoles = h("div", { class: "games__consoles" });
   const hero = h("div", { class: "games__hero" });
   const filters = h("div", { class: "browse__filters", role: "tablist" });
-  const count = RowCount({ className: "browse__count", veil: true }); // «2 / 9» con su velo: va sobre el arte
   const grid = h("div", { class: ["card-grid", "browse__grid", "games__grid"], role: "group" });
   const viewport = h("div", { class: "browse__viewport games__viewport" }, grid);
-  const bar = h("div", { class: "browse__bar" }, filters, count);
+  // J-B (Fernando, 30 nov 2026): los filtros, plegados en una sola píldora con el activo («Recientes ▾»); al llegar a su
+  // renglón (↑ con el mando o el teclado), al pasar el mouse o al tocarla, se abren todos (games.css · games__bar--folded).
+  const bar = h("div", { class: ["browse__bar", "games__bar", "games__bar--folded"] }, filters);
   const shelf = h("div", { class: "games__shelf" }, bar, viewport);
   const main = h("div", { class: "games__main" }, consoles, hero, shelf);
   if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => { fitBar(bar, filters); fitConsoles(); }).observe(main);
@@ -86,7 +87,6 @@ export function createGames({ onFocus, onPick, onAction, onChrome }) {
   const filterNow = () => (filtersFor(consoleId).some((f) => f.id === filterOf[consoleId]) ? filterOf[consoleId] : "recent");
   const activeFilter = () => `filter:${Math.max(0, filtersFor(consoleId).findIndex((f) => f.id === filterNow()))}`;
   const index = () => Math.max(0, list.findIndex((c) => c.id === consoleId));
-  const plural = (n) => `${n} juego${n === 1 ? "" : "s"}`;
   const firstGame = () => (games.length ? `game:${Math.max(0, games.findIndex((g) => g.id === memory[consoleId]))}` : activeFilter());
 
   function render(nextRows, { glyphs = {}, runningId = null, consoleId: ask = null } = {}) {
@@ -145,12 +145,14 @@ export function createGames({ onFocus, onPick, onAction, onChrome }) {
     grid.style.setProperty("--grid-ratio", String(systemRatio(c?.system || c?.id)));
     // Con el dedo, un toque basta: la píldora se enfoca y se aplica a la vez.
     fillFilters(filters, filtersFor(consoleId), { current: filter, targets, onPick: (t, id) => { focusId = id; onPick?.(t, id); } });
+    // Plegados, la píldora activa dice que hay más: «Recientes ▾» (games.css · games__fold).
+    filters.querySelector(".pill--on")?.append(h("span", { class: "games__fold", "aria-hidden": "true" }, "▾"));
     fitBar(bar, filters);
-    // Solo el enfocado dice su nombre (debajo, como el Apple TV): los demás son puro arte (card.css · .games__grid).
+    // Las portadas, puro arte, sin nombre debajo (J-B, 30 nov 2026): el del enfocado ya lo dice su logo arriba.
     // V4: con cientos de juegos, solo se arman las portadas cerca de la vista (browse.js · windowCells).
     games.forEach((item, i) => targets.set(`game:${i}`, { kind: "game", item, console: c }));
     mount(grid, games.length ? windowCells(grid, games.length, (i) => {
-      const card = Card(games[i], { caption: "focus", onPress: () => onPick?.(targets.get(`game:${i}`), `game:${i}`) });
+      const card = Card(games[i], { onPress: () => onPick?.(targets.get(`game:${i}`), `game:${i}`) });
       card.dataset.focusId = `game:${i}`;
       return card;
     }, { focusIdOf: (i) => `game:${i}` }) : EmptyState(emptyFilter(c, filter)));
@@ -209,7 +211,8 @@ export function createGames({ onFocus, onPick, onAction, onChrome }) {
     if (logo && !ready) logo.addEventListener("load", () => title.isConnected && title.replaceWith(logo), { once: true });
     logo?.addEventListener("error", () => logo.replaceWith(title), { once: true });
     mount(hero,
-      h("div", { class: "games__head" }, Eyebrow(gameReason(item), { className: "games__reason" }), ready ? logo : title),
+      // J-B (30 nov 2026): sin «Lo jugaste hace… · N h en total» sobre el logo (sigue en la página del juego); solo «Abierto ahora».
+      h("div", { class: "games__head" }, item.live && Eyebrow(gameReason(item), { className: "games__reason" }), ready ? logo : title),
       // Los datos, como la línea del destacado del Inicio: la marca de su consola con su nombre corto («Switch», no «Nintendo
       // Switch»: el logo ya lo dice), el año, sus géneros y cuántos juegan con su ícono. Cada dato en su pieza, con su punto.
       h("p", { class: "games__facts" },
@@ -238,14 +241,16 @@ export function createGames({ onFocus, onPick, onAction, onChrome }) {
       if (focused && node.parentElement === grid) markGridEdge(node);
     }
     const target = targets.get(focusId);
+    const folded = !focusId.startsWith("filter:");
+    if (bar.classList.contains("games__bar--folded") !== folded) {
+      bar.classList.toggle("games__bar--folded", folded);
+      fitBar(bar, filters);
+    }
     if (focusId.startsWith("filter:")) showFilter(filters, filters.querySelector(`[data-focus-id="${focusId}"]`));
     if (target?.kind === "game") memory[consoleId] = target.item.id;
     // Sin juego enfocado (filtros, consolas): el último que enfocaste en esta consola, o el primero; nunca vacío.
     const shown = target?.kind === "game" ? target.item : games.find((g) => g.id === memory[consoleId]) ?? games[0] ?? null;
     paintHero(shown);
-    const n = games.length;
-    const i = Number(focusId.split(":")[1]);
-    count.textContent = rowCountText(focusId.startsWith("game:") ? i + 1 : null, n, { unit: plural });
     // Más abajo de la primera fila, las barras y el juego se van y quedan los juegos (como el Apple TV al bajar).
     const node = grid.querySelector(`[data-focus-id="${focusId}"]`);
     fingered = false;

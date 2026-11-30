@@ -115,11 +115,15 @@ test("R2: una serie de Mi lista que nunca empezaste dice «En Mi lista» y «Ser
 });
 
 test("R2: la etiqueta de arriba solo deja pasar porqués (reasonOnly)", async () => {
+  const { withoutRank } = await import("../../orbital/web/js/core/format.js");
+  assert.equal(withoutRank("N.º 3 en Netflix"), null);
+  assert.equal(withoutRank("En tendencia"), "En tendencia");
   const { reasonOnly } = await import("../../orbital/web/js/core/format.js");
-  for (const why of ["Seguir viendo", "En Mi lista", "En tendencia", "Lo que pediste", "N.º 1 en Netflix", "Sale hoy · 19:00", "Lo jugaste hace 3 h · 48 h en total"]) {
+  for (const why of ["Seguir viendo", "En Mi lista", "En tendencia", "Lo que pediste", "Sale hoy · 19:00", "Lo jugaste hace 3 h · 48 h en total"]) {
     assert.equal(reasonOnly(why), why);
   }
-  for (const data of ["Serie · T1 E3 · Episodio 3", "Película", "2008", "2005–2013", "T2 E7", "quedan 20 min", "Sigue: T1 E3", "", null]) {
+  // TV más ligera (30 nov 2026): el puesto en una plataforma ya no es un porqué en ningún lado.
+  for (const data of ["N.º 1 en Netflix", "N.º 3 · en Disney+", "Serie · T1 E3 · Episodio 3", "Película", "2008", "2005–2013", "T2 E7", "quedan 20 min", "Sigue: T1 E3", "", null]) {
     assert.equal(reasonOnly(data), null, data);
   }
 });
