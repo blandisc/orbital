@@ -85,3 +85,14 @@ Capturas de 22 pantallas × C, A, P y M en `capturas/barrido/<postura>/` (guion 
 - 17 Pro iOS 27: Buscar, Inicio y ficha de juego sin cambios — comprobado con captura.
 - Barrido A, P, M, C completo; en revisión por los dos revisores (producto y técnico).
 - Sigue: DX1 → DX3 → DX2.
+
+### Revisión completa n.º 1 (30 nov) — qué quedó
+Arreglado (34c16004): ficha de juego pegada al deslizar (técnico 1), Juegos de pie con «Jugar» bajo la barra (producto 7), costura medida desde el pliegue (técnico 3), `DS.Fold.pause` muerto (técnico 2).
+Abierto, en orden:
+1. Aprende acostado: texto y botón centrados cruzan el pliegue → llevarlos a una mitad.
+2. Ajustes acostado: una columna que cruza el pliegue → dos columnas (lista | detalle) o una mitad.
+3. Carrusel de Inicio acostado: flechas y puntitos centrados en el pliegue → a la mitad izquierda, bajo el texto.
+4. Biblioteca acostada: la tarjeta «¿Qué tal Duna?» cruza el pliegue; «Viendo» con 3 deja la mitad derecha vacía.
+5. Buscar acostado: revisar si la segunda carátula de «Lo más popular hoy» queda partida (FD1-B).
+6. Captura «decide» acostado mal tomada (salió Explorar) → repetir.
+Aceptado con razón: el dock al centro (DK-B, decidido); listas que se deslizan de pie (Ajustes, Biblioteca, Explorar) pasan por el pliegue al moverse, en reposo cambian con cada pantalla; la tarjeta de «Jugando en la consola» flota sobre la ficha cerrada como en todo iOS.
