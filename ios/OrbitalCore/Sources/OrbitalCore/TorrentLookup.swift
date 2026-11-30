@@ -45,7 +45,9 @@ public struct TorrentLookup: Sendable {
             guard stream["infoHash"]?.nonEmptyString != nil else { return nil }
             var source = Streams.parse(stream, addon: "Torrentio", transportURL: base, index: Streams.stableIndex(addonURL: base, stream: stream) ^ i, origin: origin)
             // Igual que la lista de versiones (`StreamFinder`): el nombre que no dice el título baja.
-            source.otherTitle = !Streams.mentionsTitle(origin?.titles ?? [], "\(source.release) \(stream["behaviorHints"]?["filename"]?.string ?? "")")
+            let named = "\(source.release) \(stream["behaviorHints"]?["filename"]?.string ?? "")"
+            source.otherTitle = !Streams.mentionsTitle(origin?.titles ?? [], named)
+            source.unrelatedName = source.otherTitle && !Streams.sharesATitleWord(origin?.titles ?? [], named)
             Streams.markOtherEpisode(&source, videoID: videoID, filename: stream["behaviorHints"]?["filename"]?.string ?? "")
             return source
         }

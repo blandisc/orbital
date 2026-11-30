@@ -187,6 +187,7 @@ public actor StreamFinder {
                 var source = Streams.parse(stream, addon: addon.name, transportURL: addon.url, index: index, origin: titleOrigin)
                 let named = "\(source.release) \(stream["behaviorHints"]?["filename"]?.string ?? "")"
                 source.otherTitle = !Streams.mentionsTitle(titleOrigin?.titles ?? [], named)
+                source.unrelatedName = source.otherTitle && !Streams.sharesATitleWord(titleOrigin?.titles ?? [], named)
                 // Otra serie de casi el mismo nombre: descartada, no solo más abajo (Fernando, 8 nov: lista en Real-Debrid, la de
                 // «The Clone Wars» le seguía ganando a las de 2003 que Real-Debrid aún no tenía).
                 if videoID.contains(":"), [source.release, stream["behaviorHints"]?["filename"]?.string ?? ""].contains(where: { Streams.namesAnotherSeries(titleOrigin?.titles ?? [], $0) || Streams.otherYears($0, years: titleOrigin?.seriesYears) }),
