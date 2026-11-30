@@ -69,34 +69,56 @@ struct OpenSubtitlesConnected: View {
 }
 
 /// Usuario, contraseña y «Conectar» (Ajustes y la bienvenida usan el mismo).
+/// Usuario y contraseña de OpenSubtitles. En Ajustes trae su botón «Conectar»; en la guía (C42-A, Fernando, 29 nov 2026)
+/// lo que escribes sube a la página y «Conectar» es el botón de abajo, como en el paso de Trakt.
+struct OpenSubtitlesCredentials: Equatable {
+    var user = ""
+    var password = ""
+    var ready: Bool { !user.trimmingCharacters(in: .whitespaces).isEmpty && !password.isEmpty }
+    var typing: Bool { !user.isEmpty || !password.isEmpty }
+}
+
 struct OpenSubtitlesForm: View {
     @Environment(AppEnvironment.self) private var env
     let model: OpenSubtitlesModel
     var connected: () -> Void = {}
-    @State private var user = ""
-    @State private var password = ""
+    /// En la guía: los campos son de la página (su botón de abajo conecta), con borde para verse sobre el fondo oscuro.
+    var shared: Binding<OpenSubtitlesCredentials>?
+    @State private var own = OpenSubtitlesCredentials()
+
+    private var credentials: Binding<OpenSubtitlesCredentials> { shared ?? $own }
 
     var body: some View {
         let _ = model.track()
-        TextField("Tu usuario", text: $user)
+        field(TextField("Tu usuario", text: credentials.user)
             .textContentType(.username).textInputAutocapitalization(.never).autocorrectionDisabled()
-            .accessibilityIdentifier("opensubtitles-user")
-        SecureField("Tu contraseña", text: $password)
+            .accessibilityIdentifier("opensubtitles-user"))
+        field(SecureField("Tu contraseña", text: credentials.password)
             .textContentType(.password).submitLabel(.go).onSubmit(connect)
-            .accessibilityIdentifier("opensubtitles-password")
-        Button(action: connect) {
-            if model.loading { ProgressView() } else { Text("Conectar") }   // ds-exception: la ruedita en el lugar del botón mientras revisa
+            .accessibilityIdentifier("opensubtitles-password"))
+        if shared == nil {
+            Button(action: connect) {
+                if model.loading { ProgressView() } else { Text("Conectar") }   // ds-exception: la ruedita en el lugar del botón mientras revisa
+            }
+            .disabled(!credentials.wrappedValue.ready || model.loading)
+            .accessibilityIdentifier("opensubtitles-connect")
         }
-        .disabled(user.trimmingCharacters(in: .whitespaces).isEmpty || password.isEmpty || model.loading)
-        .accessibilityIdentifier("opensubtitles-connect")
         if let error = model.error { Text(verbatim: env.message(error)).recipe(.footnote, color: DS.danger) }
         Link(destination: OpenSubtitlesAPI.signUp) { Label("Crear una cuenta gratis", systemImage: "arrow.up.right") }
     }
 
-    private func connect() {
-        let (u, p) = (user, password)
-        Task {
-            if await model.connect(username: u, password: p) == nil { password = ""; connected() }
+    /// En la guía, cada campo en su tarjeta (como la clave de Real-Debrid): en oscuro ya no queda negro sobre negro.
+    @ViewBuilder private func field(_ content: some View) -> some View {
+        if shared != nil { content.padding(DS.Space.s2).dsCard(translucent: true) } else { content }
+    }
+
+    func connect() { Self.connect(model, credentials, then: connected) }
+
+    static func connect(_ model: OpenSubtitlesModel, _ credentials: Binding<OpenSubtitlesCredentials>, then connected: @escaping () -> Void) {
+        let (u, p) = (credentials.wrappedValue.user, credentials.wrappedValue.password)
+        guard !model.loading else { return }
+        Task { @MainActor in
+            if await model.connect(username: u, password: p) == nil { credentials.wrappedValue.password = ""; connected() }
         }
     }
 }

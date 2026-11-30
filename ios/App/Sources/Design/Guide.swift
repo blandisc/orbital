@@ -67,6 +67,8 @@ struct GuidePage<Content: View>: View {
     /// Un segundo camino entre el principal y «Ahora no» (tu nube: «Aún no tengo»); «Ahora no» pasa a ser un enlace.
     var alternate: Text?
     var alternateAction: (() -> Void)?
+    /// «Ahora no» como enlace chico bajo el principal (Más subtítulos con algo escrito: C42-A), aunque no haya segundo camino.
+    var skipAsLink = false
     let next: () -> Void
     var skip: (() -> Void)?
     /// «Ahora no» arriba a la derecha: termina la guía desde cualquier paso (nada es obligatorio).
@@ -113,7 +115,7 @@ struct GuidePage<Content: View>: View {
                         .accessibilityIdentifier("guide-alt")
                 }
                 if let skip, let secondary {
-                    if alternate != nil {
+                    if alternate != nil || skipAsLink {
                         Button(action: skip) { secondary.recipe(.label, color: DS.textMuted).frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget) }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("guide-skip")
