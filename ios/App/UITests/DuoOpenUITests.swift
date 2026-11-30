@@ -63,7 +63,7 @@ final class DuoOpenUITests: XCTestCase {
 
 extension DuoOpenUITests {
     /// IA1-A: acostado, la portada va a todo lo ancho con su texto y «Ver» en la mitad izquierda; «Seguir viendo» va debajo,
-    /// en pares, uno por mitad, y ninguna tarjeta cae en el pliegue. Ya no hay panel a la derecha.
+    /// en pares, uno por mitad, y el pliegue cae entre dos tarjetas (FD1-B). Ya no hay panel a la derecha.
     func testHomeFillsBothHalvesWithoutCrossingTheFold() throws {
         let app = try launch([])
         let watch = app.buttons.matching(NSPredicate(format: "label == 'Ver'")).firstMatch
@@ -79,7 +79,9 @@ extension DuoOpenUITests {
         }
         XCTAssertGreaterThanOrEqual(cards.count, 2, "se ven tarjetas de «Seguir viendo»: \(app.buttons.allElementsBoundByIndex.filter { $0.frame.minY > head.frame.maxY }.prefix(6).map { "\($0.label) \($0.frame)" })")
         for card in cards where card.frame.maxX < app.windows.firstMatch.frame.maxX {
-            XCTAssertFalse(card.frame.minX < fold(app).upperBound && card.frame.maxX > fold(app).lowerBound, "«\(card.label)» cruza el pliegue")
+            // FD1-B: sin franja; en reposo el pliegue cae en la costura entre dos tarjetas: ninguna pasa por la mitad exacta.
+            let middle = (fold(app).lowerBound + fold(app).upperBound) / 2
+            XCTAssertFalse(card.frame.minX < middle && card.frame.maxX > middle, "«\(card.label)» queda partida por el pliegue")
         }
         XCTAssertTrue(app.otherElements["home-remote"].exists || app.buttons["home-remote"].exists, "el control va en el renglón de la hora")
     }
