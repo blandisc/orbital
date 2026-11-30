@@ -7,8 +7,8 @@ Fer dio IN1-A (probar ya en su iPhone 17 Pro Max, sin esperar al Duo) y OK1, OK2
 | Consola | Motor | Juego | Estado |
 | --- | --- | --- | --- |
 | Game Boy Advance | Delta (fork, `mx.iracheta.orbital.portatiles`) | Pokémon Esmeralda | Instalado, el juego ya está dentro. Falta abrirlo con el iPhone desbloqueado. |
-| Switch | nxnative (`mx.iracheta.orbital.mps`) | Mario Party Superstars 1.1.1 | Instalado, convertido con 82 789 de 82 790 sombras listas, contador de cuadros encendido. Falta abrirlo. |
-| GameCube | iCube (`mx.iracheta.orbital.gamecube`) | Pikmin | Compilando. Necesita JIT (StikDebug + LocalDevVPN, los instala Fer). |
+| Switch | nxnative (`mx.iracheta.orbital.mps`) | Mario Party Superstars 1.1.1 | **Corre: lo probó Fer en su iPhone (29 nov).** Convertido con 82 789 de 82 790 sombras listas. |
+| GameCube | iCube (`mx.iracheta.orbital.gamecube`) | Pikmin | iCube instalado (29 nov); Pikmin por copiar. Necesita JIT (StikDebug + LocalDevVPN, los instala Fer). |
 
 Todo firmado con su equipo de Apple (B7KRCF776Z); nada se subió a la App Store ni a terceros.
 
@@ -40,3 +40,7 @@ Pikmin, las dos actualizaciones de Mario Party y las llaves). Se cerró al termi
 2. Fer instala StikDebug y LocalDevVPN → iCube con JIT.
 3. Enlaces de nxnative e iCube en sus forks, y la ficha de Orbital que los abre.
 4. Más espacio (disco externo) → God of War III y Mario Wonder.
+
+## 29 nov
+
+Fer confirmó que Delta y Mario Party Superstars corren. Orden que sigue: StikDebug (lo armo; LocalDevVPN lo baja él de la App Store y acepta la VPN), Pikmin, God of War III con Olympus, Xbox 360 con XeniOS (Call of Duty y Star Wars; XeniOS todavía verde en iPhone). Switch 2: posible con nxnative si la versión coincide; solo un reporte en iPhone (DK Bananza).
