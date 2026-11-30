@@ -1,0 +1,147 @@
+<title>Juegos en Orbital</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Recorrido en seis pantallas: cada paso es un teléfono dibujado y lo que pasa al lado. */
+:root{
+  --bg:#0b0d12; --panel:#151923; --line:#262c3a; --fg:#eef1f6; --muted:#98a1b3; --why:#3fd0c9; --ok:#6fd38a; --warn:#f0b35a;
+  --f-display:"Space Grotesk",system-ui,sans-serif; --f-body:"Inter",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 64px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+h1,h2{font-family:var(--f-display);text-wrap:balance;margin:0}
+h1{font-size:2.2rem}
+h2{font-size:1.35rem}
+.lead{color:var(--muted);max-width:62ch;margin:8px 0 0}
+.step{display:grid;grid-template-columns:240px 1fr;gap:32px;align-items:center}
+@media (max-width:640px){.step{grid-template-columns:1fr;justify-items:center}}
+.text{min-width:0;display:flex;flex-direction:column;gap:10px}
+.text p{margin:0;max-width:60ch}
+.why{color:var(--why)}
+.state{display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--muted)}
+.state svg{width:16px;height:16px;flex:none}
+.phone{width:220px;max-width:100%;border:2px solid var(--line);border-radius:34px;background:var(--panel);padding:18px 12px;
+  display:flex;flex-direction:column;gap:10px;min-height:400px}
+.notch{width:70px;height:18px;border-radius:10px;background:var(--bg);align-self:center}
+.ph{font-family:var(--f-display);font-size:1rem;margin:4px 4px 2px}
+.row{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--bg)}
+.cover{width:38px;height:38px;border-radius:8px;flex:none}
+.c1{background:linear-gradient(135deg,#1f8a4c,#0d4a2a)}.c2{background:linear-gradient(135deg,#c23b3b,#5a1414)}
+.c3{background:linear-gradient(135deg,#7a5cff,#2c1d73)}.c4{background:linear-gradient(135deg,#3a6ea8,#152a44)}
+.meta{min-width:0;flex:1;font-size:.78rem}
+.meta b{display:block;font-weight:600;font-size:.82rem}
+.meta span{color:var(--muted)}
+.ico{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--fg)}
+.btn{border-radius:12px;padding:10px;text-align:center;font-weight:600;font-size:.85rem;background:var(--fg);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.big{height:110px;border-radius:14px}
+.note{font-size:.78rem;color:var(--muted);text-align:center}
+.tv{width:220px;max-width:100%;border:2px solid var(--line);border-radius:10px;background:var(--panel);padding:14px;display:flex;flex-direction:column;gap:8px;min-height:180px}
+.status{border-top:1px solid var(--line);padding-top:32px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media (max-width:640px){.status{grid-template-columns:1fr}}
+.status ul{margin:8px 0 0;padding-left:18px;color:var(--muted)}
+.status h2{font-size:1.05rem}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Juegos en Orbital</h1>
+    <p class="lead">Abres Orbital, eliges el juego y juegas. Sin emuladores, carpetas ni archivos a la vista. Este es el recorrido completo, pantalla por pantalla.</p>
+  </header>
+
+  <section class="step">
+    <div class="phone"><div class="notch"></div><div class="ph">Juegos</div>
+      <div class="row"><div class="cover c1"></div><div class="meta"><b>Pokémon Esmeralda</b><span>En tu iPhone</span></div><svg class="ico" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/></svg></div>
+      <div class="row"><div class="cover c2"></div><div class="meta"><b>Mario Kart 8</b><span>Bajando</span><div class="bar"><i style="width:40%"></i></div></div><svg class="ico" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg></div>
+      <div class="row"><div class="cover c3"></div><div class="meta"><b>Pikmin</b><span>En la TV</span></div><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg></div>
+      <div class="row"><div class="cover c4"></div><div class="meta"><b>Black Ops II</b><span>En la TV</span></div><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg></div>
+    </div>
+    <div class="text"><h2>1 · Todo empieza en Juegos</h2>
+      <p>Tus juegos con su portada, igual que en la TV. Un ícono dice dónde está cada uno: en tu iPhone, en la TV o bajando.</p>
+      <p class="why">Nunca ves qué emulador usa: Orbital lo sabe por ti.</p>
+      <div class="state"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Ya construido en el iPhone</div></div>
+  </section>
+
+  <section class="step">
+    <div class="phone"><div class="notch"></div>
+      <div class="big c2"></div><div class="ph">Mario Kart 8</div>
+      <div class="meta"><span>3.2 de 8 GB · desde la TV</span><div class="bar"><i style="width:40%"></i></div></div>
+      <div class="btn ghost">Pausar</div><div class="btn ghost">Cancelar</div>
+      <div class="note">Con datos del celular: «¿Lo bajo con tus datos? Son 8 GB».</div>
+    </div>
+    <div class="text"><h2>2 · Bajar: un toque</h2>
+      <p>Tocas «Bajar» y ves el avance. Puedes pausar, seguir o cancelar.</p>
+      <p>En casa baja de la TV; fuera, de OneDrive. Tú no eliges: Orbital decide solo.</p>
+      <p class="why">Con datos del celular primero te pregunta (JM3-A). Si no cabe, te propone quitar el que menos juegas (JM4-A).</p>
+      <div class="state"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Bajar de la TV, pausar y seguir: construido</div>
+      <div class="state"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5l3 2"/></svg>OneDrive, la pregunta de datos y quitar el menos jugado: falta</div></div>
+  </section>
+
+  <section class="step">
+    <div class="phone"><div class="notch"></div>
+      <div class="big c1"></div><div class="ph">Pokémon Esmeralda</div>
+      <div class="meta"><span>En tu iPhone · 16 MB</span></div>
+      <div class="btn">Jugar</div>
+      <div class="note">Se abre Delta directo en el juego. Al salir, regresas a Orbital.</div>
+    </div>
+    <div class="text"><h2>3 · Jugar: un toque más</h2>
+      <p>Al terminar de bajar, el botón dice «Jugar» y abre la app de esa consola en el juego.</p>
+      <p>Esmeralda en Delta · Pikmin en iCube · Black Ops II en XeniOS · Mario Kart y Luigi's Mansion en MeloNX · los de Switch que se convierten, como su propia app · God of War III en Olympus.</p>
+      <div class="state"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5l3 2"/></svg>Hoy pasa por «Abrir con…»; un solo toque cuando cada app baje sola (necesita tu iPhone)</div></div>
+  </section>
+
+  <section class="step">
+    <div class="phone"><div class="notch"></div><div class="ph">¿Cuál partida conservo?</div>
+      <div class="row"><svg class="ico" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/></svg><div class="meta"><b>La del iPhone</b><span>Hoy 14:10 · Ruta 119</span></div></div>
+      <div class="row"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg><div class="meta"><b>La de la TV</b><span>Ayer 22:40 · Ciudad Arborada</span></div></div>
+      <div class="note">La otra se guarda aparte, no se borra.</div>
+    </div>
+    <div class="text"><h2>4 · Tu partida te sigue</h2>
+      <p>Juegas en el iPhone, llegas a casa y en la TV sigues donde te quedaste. Y al revés.</p>
+      <p class="why">Solo si jugaste en los dos sin conexión te pregunta cuál conservar. Nunca borra una partida.</p>
+      <div class="state"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5l3 2"/></svg>Falta: Black Ops II, Esmeralda, Mario Kart y Luigi's Mansion</div></div>
+  </section>
+
+  <section class="step">
+    <div class="tv"><div class="ph">Juegos en tu iPhone</div>
+      <div class="meta"><span>Listos para bajar</span></div>
+      <div class="row"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><div class="meta"><b>Pokémon Esmeralda</b><span>16 MB</span></div></div>
+      <div class="meta"><span>Falta preparar</span></div>
+      <div class="row"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg><div class="meta"><b>God of War III</b><span>Se prepara con Olympus</span></div></div>
+    </div>
+    <div class="text"><h2>5 · La TV es la casa</h2>
+      <p>En Ajustes › Jugar › «Juegos en tu iPhone» ves qué está listo y qué falta preparar, con cómo.</p>
+      <p>Cada semana la TV revisa sola, sube lo nuevo a OneDrive y solo te avisa en el iPhone si algo necesita que hagas algo.</p>
+      <div class="state"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>La pantalla: construida hoy</div>
+      <div class="state"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5l3 2"/></svg>La revisión semanal y OneDrive: falta</div></div>
+  </section>
+
+  <section class="step">
+    <div class="phone"><div class="notch"></div><div class="ph">Mario Kart 8</div>
+      <div class="row"><svg class="ico" viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19h.01"/></svg><div class="meta"><b>Se cortó la red</b><span>Sigue cuando vuelvas a tener señal</span></div></div>
+      <div class="btn">Reanudar</div>
+      <div class="row"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg><div class="meta"><b>La TV está apagada</b><span>Lo bajo de OneDrive</span></div></div>
+    </div>
+    <div class="text"><h2>6 · Cuando algo falla</h2>
+      <p>Dice qué pasó y qué hacer, en palabras simples, con el botón para arreglarlo. Nunca «Error 500».</p>
+      <div class="state"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5l3 2"/></svg>Pausa y «sin red» ya existen; los demás mensajes faltan</div></div>
+  </section>
+
+  <section class="status">
+    <div><h2>Ya existe</h2><ul>
+      <li>Bajar de la TV al iPhone, con pausa y reanudar</li>
+      <li>Íconos de dónde está cada juego</li>
+      <li>«Abrir con…» para Delta y XeniOS</li>
+      <li>La pantalla de juegos en la TV</li></ul></div>
+    <div><h2>Falta</h2><ul>
+      <li>Que cada app de consola baje sola, para «Jugar» en un toque (necesita tu iPhone)</li>
+      <li>OneDrive para jugar fuera de casa</li>
+      <li>La revisión de cada semana</li>
+      <li>Las partidas que te siguen</li>
+      <li>Probar todo en tu iPhone</li></ul></div>
+  </section>
+</div>
