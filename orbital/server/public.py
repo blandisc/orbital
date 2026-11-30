@@ -6,7 +6,7 @@ import asyncio
 import time
 from typing import Any
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
@@ -18,7 +18,6 @@ from ..api import (
     foryou,
     library,
     media,
-    saves,
 )
 from ..api.live import VoiceRequest
 from ..api.play import humane_error  # noqa: F401 - se importa desde aquí
@@ -52,7 +51,6 @@ from .phone import (
 )
 
 MAX_PUBLIC_BODY = 16 * 1024
-MAX_SAVE_BODY = 64 * 1024 * 1024  # una partida (el disco de Xbox pesa ~5 MB); solo con llave de aparato
 
 
 def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | None = None) -> FastAPI:
@@ -89,8 +87,7 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
             size = MAX_PUBLIC_BODY + 1
         if not request.headers.get("content-length") and "chunked" in request.headers.get("transfer-encoding", "").lower():
             size = MAX_PUBLIC_BODY + 1  # sin tamaño declarado no se puede medir antes de leerlo todo
-        is_save = request.method == "PUT" and request.url.path.startswith("/api/saves/")
-        if size > (MAX_SAVE_BODY if is_save and request.headers.get("content-length") else MAX_PUBLIC_BODY):
+        if size > MAX_PUBLIC_BODY:
             return JSONResponse({"detail": "Petición demasiado grande"}, status_code=413)
         key = FailedTokens.key(request)
         seen_headers(request)
@@ -156,15 +153,6 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         finally:
             waiting[0] -= 1
         return JSONResponse({"detail": "Token inválido"}, status_code=401)
-
-    # Las partidas de los emuladores del iPhone (orbital/saves.py): solo con la llave del aparato, nunca con el token de Alexa.
-    def save_key(request: Request) -> None:
-        if device_of(request) is None:
-            raise KeyRequired()
-
-    deps = getattr(main_app.state, "deps", None)
-    if deps is not None:
-        public.include_router(saves.router(deps), dependencies=[Depends(save_key)])
 
     @public.api_route("/api/ping", methods=["GET", "HEAD"])  # HEAD: los monitores de disponibilidad
     def ping() -> dict:
