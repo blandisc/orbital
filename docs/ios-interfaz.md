@@ -148,7 +148,8 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   izquierda (DX1, `titleAsDuoHalf`, la misma `TitlePanel` de la Mac); comparte la mitad con el control: abrir uno cierra el otro. De pie o sobre la mesa, «Decide por mí» enseña
   los tres carteles arriba del pliegue y sus datos y botones abajo, junto al pulgar (DX3, `duoTable`). Abierto y acostado, la pantalla es baja: una hoja
   achica su arte antes de dejar un botón fuera de la pantalla (`bookTrioWidth`). Con el control abierto a la derecha, un cartel se arrastra
-  hasta él y empieza en la TV (DX2); el botón «Ver en la TV» de la ficha sigue igual.
+  hasta él y empieza en la TV (DX2); el botón «Ver en la TV» de la ficha sigue igual. La bienvenida y los pasos de la guía, acostados, van en
+  dos mitades: lo que se ve a la izquierda y los botones a la derecha (antes los botones tapaban el texto).
   Toda cuadrícula a lo ancho (Buscar, Biblioteca, tus listas, los canales, los resultados) va en columnas pares, la mitad en
   cada pantalla y el pliegue en el espacio normal entre las dos de en medio (`DS.Fold`, sin hueco de más); dos tarjetas lado a lado, una por pantalla. Las filas que
   se deslizan también: en reposo, el pliegue cae entre dos tarjetas (dos por mitad, `DS.Fold.cardWidth` y `DS.Fold.pause`), y

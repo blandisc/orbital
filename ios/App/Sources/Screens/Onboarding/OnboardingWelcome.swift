@@ -27,13 +27,69 @@ struct OnboardingWelcome: View {
     }
 
     /// El idioma, el nombre al centro de la fila y «Salir de la guía».
-    private func topRow(_ model: OnboardingModel, compactSkip: Bool) -> some View {
-        CenterBetween(gap: DS.Space.s2) {
-            WelcomeLanguageMenu(settings: model.settings)
-            OrbitalWordmark(size: DS.Welcome.wordmark, showsMark: false).fixedSize().hidden()
-                .overlay { if showsTop { OrbitalWordmark(size: DS.Welcome.wordmark, animated: true, showsMark: false).foregroundStyle(DS.text).fixedSize().transition(.opacity) } }
-            GuideSkip(action: skip, compact: compactSkip)
+    @ViewBuilder private func topRow(_ model: OnboardingModel, compactSkip: Bool) -> some View {
+        if split {
+            // El Duo abierto y acostado: el nombre al centro de la mitad de la escena, no encima del pliegue.
+            HStack(spacing: DS.Fold.gap) {
+                ZStack { HStack { WelcomeLanguageMenu(settings: model.settings); Spacer(minLength: 0) }; wordmark }.frame(width: DS.Fold.half)
+                HStack { Spacer(minLength: 0); GuideSkip(action: skip, compact: compactSkip) }.frame(width: DS.Fold.half)
+            }
+        } else {
+            CenterBetween(gap: DS.Space.s2) {
+                WelcomeLanguageMenu(settings: model.settings)
+                wordmark
+                GuideSkip(action: skip, compact: compactSkip)
+            }
         }
+    }
+
+    private var wordmark: some View {
+        OrbitalWordmark(size: DS.Welcome.wordmark, showsMark: false).fixedSize().hidden()
+            .overlay { if showsTop { OrbitalWordmark(size: DS.Welcome.wordmark, animated: true, showsMark: false).foregroundStyle(DS.text).fixedSize().transition(.opacity) } }
+    }
+
+    private var split: Bool { DS.Fold.splits }
+
+    private func scene(_ model: OnboardingModel) -> some View {
+        // En un iPhone chico (SE) la escena se encoge para que el texto y «Empezar» quepan.
+        GeometryReader { geo in
+            let scale = min(sizeClass == .regular ? DS.Welcome.wideScale : 1, geo.size.height / DS.Welcome.sceneHeight)
+            ZStack {
+                OrbitCatch(posters: model.candidates) { moon += 1 }
+                    .opacity(attract ? 0 : 1)
+                if attract { AttractFilm(posters: model.candidates) { attract = false } }
+            }
+            .scaleEffect(scale)
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .frame(maxHeight: DS.Welcome.sceneHeight * DS.Welcome.wideScale)
+        .layoutPriority(1)   // la marca toma su alto antes que los espacios (si no, se quedaba chica en el iPad y la Mac)
+    }
+
+    private var pitch: some View {
+        // BV-T2 (Fernando, 18 nov 2026): el titular y cuatro renglones con ícono que entran al ritmo de la órbita.
+        VStack(alignment: .center, spacing: DS.Space.s4) {
+            Text("Todo lo que quieres ver, en un solo lugar.").recipe(.display, color: DS.text)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .opacity(appeared ? 1 : 0)
+                .offset(y: appeared ? 0 : DS.Welcome.rise)
+            VStack(alignment: .leading, spacing: DS.Space.s2) {
+                ForEach(Array(WelcomeRow.rows(env.services.capabilities).enumerated()), id: \.offset) { i, row in
+                    WelcomeRowView(row: row, shown: rows > i)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+    }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var start: some View {
+        Button(action: next) { Text("Empezar").frame(maxWidth: .infinity) }
+            .dsPrimaryButton().dsControlSize(.large)
+            .frame(maxWidth: DS.Welcome.buttonWidth)
+            .opacity(showsButton ? 1 : 0)
+            .accessibilityIdentifier("guide-next")
     }
 
     var body: some View {
@@ -50,44 +106,25 @@ struct OnboardingWelcome: View {
             ViewThatFits(in: .horizontal) { topRow(model, compactSkip: false); topRow(model, compactSkip: true) }
                 .dsChromeType()
                 .opacity(showsTop ? 1 : 0)
-            Spacer(minLength: DS.Space.s4)
-            // En un iPhone chico (SE) la escena se encoge para que el texto y «Empezar» quepan.
-            GeometryReader { geo in
-                let scale = min(sizeClass == .regular ? DS.Welcome.wideScale : 1, geo.size.height / DS.Welcome.sceneHeight)
-                ZStack {
-                    OrbitCatch(posters: model.candidates) { moon += 1 }
-                        .opacity(attract ? 0 : 1)
-                    if attract { AttractFilm(posters: model.candidates) { attract = false } }
+            if split {
+                // El Duo abierto y acostado: la escena en la mitad izquierda y el texto con «Empezar» en la derecha; nada cruza
+                // el pliegue (antes el titular y la lista iban centrados encima de él; 30 nov 2026).
+                HStack(spacing: DS.Fold.gap) {
+                    scene(model).frame(width: DS.Fold.half)
+                    VStack(spacing: DS.Space.s6) { pitch; start }.frame(width: DS.Fold.half)
                 }
-                .scaleEffect(scale)
-                .frame(width: geo.size.width, height: geo.size.height)
+                .frame(maxHeight: .infinity)
+            } else {
+                Spacer(minLength: DS.Space.s4)
+                scene(model)
+                Spacer(minLength: DS.Space.s4)
+                pitch
+                start
             }
-            .frame(maxHeight: DS.Welcome.sceneHeight * DS.Welcome.wideScale)
-            .layoutPriority(1)   // la marca toma su alto antes que los espacios (si no, se quedaba chica en el iPad y la Mac)
-            Spacer(minLength: DS.Space.s4)
-            // BV-T2 (Fernando, 18 nov 2026): el titular y cuatro renglones con ícono que entran al ritmo de la órbita.
-            VStack(alignment: .center, spacing: DS.Space.s4) {
-                Text("Todo lo que quieres ver, en un solo lugar.").recipe(.display, color: DS.text)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .opacity(appeared ? 1 : 0)
-                    .offset(y: appeared ? 0 : DS.Welcome.rise)
-                VStack(alignment: .leading, spacing: DS.Space.s2) {
-                    ForEach(Array(WelcomeRow.rows(env.services.capabilities).enumerated()), id: \.offset) { i, row in
-                        WelcomeRowView(row: row, shown: rows > i)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity)
-            Button(action: next) { Text("Empezar").frame(maxWidth: .infinity) }
-                .dsPrimaryButton().dsControlSize(.large)
-                .frame(maxWidth: DS.Welcome.buttonWidth)
-                .opacity(showsButton ? 1 : 0)
-                .accessibilityIdentifier("guide-next")
         }
-        .padding(DS.Space.s6)
-        .frame(maxWidth: DS.Guide.readable)
+        .padding(.vertical, DS.Space.s6)
+        .padding(.horizontal, split ? DS.Space.gutter : DS.Space.s6)
+        .frame(maxWidth: split ? nil : DS.Guide.readable)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Backdrop())
         .contentShape(Rectangle())

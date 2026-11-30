@@ -77,7 +77,11 @@ struct GuidePage<Content: View>: View {
     var back: (() -> Void)?
     @ViewBuilder let content: Content
 
-    var body: some View {
+    /// El Duo abierto y acostado mide 669 de alto: la barra de botones de abajo tapaba el texto de cada paso (30 nov 2026).
+    /// Ahí el paso va en la mitad izquierda y sus botones en la derecha; nada cruza el pliegue.
+    private var split: Bool { DS.Fold.splits }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Space.s6) {
                 if step != nil || skipGuide != nil {
@@ -98,36 +102,56 @@ struct GuidePage<Content: View>: View {
                 }
                 content
             }
-            .padding(DS.Space.s6)
-            .frame(maxWidth: DS.Guide.readable, alignment: .leading)
+            .padding(.vertical, DS.Space.s6)
+            .padding(.horizontal, split ? 0 : DS.Space.s6)
+            .frame(maxWidth: split ? nil : DS.Guide.readable, alignment: .leading)
             .frame(maxWidth: .infinity)
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .safeAreaBar(edge: .bottom) {
-            // Al centro de la ventana y no más anchos que `buttonWidth` (en la Mac quedaban pegados a la izquierda; Fernando,
-            // 17 nov 2026: «los botones estén centrados»).
-            VStack(spacing: DS.Space.s2) {
-                Button(action: next) { primary.frame(maxWidth: .infinity) }
-                    .dsPrimaryButton().dsControlSize(.large).disabled(!primaryEnabled)
-                    .accessibilityIdentifier("guide-next")
-                if let alternate, let alternateAction {
-                    Button(action: alternateAction) { alternate.frame(maxWidth: .infinity) }.dsGlassButton().dsControlSize(.large)
-                        .accessibilityIdentifier("guide-alt")
-                }
-                if let skip, let secondary {
-                    if alternate != nil || skipAsLink {
-                        Button(action: skip) { secondary.recipe(.label, color: DS.textMuted).frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget) }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("guide-skip")
-                    } else {
-                        Button(action: skip) { secondary.frame(maxWidth: .infinity) }.dsGlassButton().dsControlSize(.large)
-                            .accessibilityIdentifier("guide-skip")
-                    }
+    }
+    }
+
+    private var actions: some View {
+        VStack(spacing: DS.Space.s2) {
+            Button(action: next) { primary.frame(maxWidth: .infinity) }
+                .dsPrimaryButton().dsControlSize(.large).disabled(!primaryEnabled)
+                .accessibilityIdentifier("guide-next")
+            if let alternate, let alternateAction {
+                Button(action: alternateAction) { alternate.frame(maxWidth: .infinity) }.dsGlassButton().dsControlSize(.large)
+                    .accessibilityIdentifier("guide-alt")
+            }
+            if let skip, let secondary {
+                if alternate != nil || skipAsLink {
+                    Button(action: skip) { secondary.recipe(.label, color: DS.textMuted).frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("guide-skip")
+                } else {
+                    Button(action: skip) { secondary.frame(maxWidth: .infinity) }.dsGlassButton().dsControlSize(.large)
+                        .accessibilityIdentifier("guide-skip")
                 }
             }
-            .frame(maxWidth: DS.Welcome.buttonWidth)
-            .padding(.horizontal, DS.Space.s6).padding(.bottom, DS.Space.s2)
-            .frame(maxWidth: .infinity)
+        }
+    }
+
+    var body: some View {
+        Group {
+            if split {
+                HStack(spacing: DS.Fold.gap) {
+                    page.frame(width: DS.Fold.half)
+                    actions.frame(width: DS.Fold.half).frame(maxHeight: .infinity)
+                }
+                .padding(.horizontal, DS.Space.gutter)
+                .scrollDismissesKeyboard(.interactively)
+            } else {
+                page
+                    .scrollDismissesKeyboard(.interactively)
+                    .safeAreaBar(edge: .bottom) {
+                        // Al centro de la ventana y no más anchos que `buttonWidth` (en la Mac quedaban pegados a la izquierda;
+                        // Fernando, 17 nov 2026: «los botones estén centrados»).
+                        actions
+                            .frame(maxWidth: DS.Welcome.buttonWidth)
+                            .padding(.horizontal, DS.Space.s6).padding(.bottom, DS.Space.s2)
+                            .frame(maxWidth: .infinity)
+                    }
+            }
         }
         .background(Backdrop())
         .navigationBarBackButtonHidden(step == nil)
