@@ -28,8 +28,9 @@ final class OpenSubtitlesModelTests: XCTestCase {
         let model = makeModel(http)
         async let first = model.connect(username: "fer", password: "secreta")
         async let second = model.connect(username: "fer", password: "secreta")
-        _ = await (first, second)
+        let results = await [first, second]
         XCTAssertEqual(http.calls.filter { $0 == login }.count, 1)
+        XCTAssertEqual(results.filter { $0 == nil }.count, 1, "solo la que conectó dice «listo»: la otra no avanza la guía")
         XCTAssertTrue(model.connected)
     }
 
@@ -42,5 +43,12 @@ final class OpenSubtitlesModelTests: XCTestCase {
         XCTAssertNotNil(model.error)
         model.clearError()
         XCTAssertNil(model.error)
+    }
+
+    func testWithoutPasswordItIsNotDone() async {
+        let model = makeModel(FakeHTTP())
+        let reason = await model.connect(username: "fer", password: "")
+        XCTAssertNotNil(reason, "sin contraseña no devuelve «listo»")
+        XCTAssertFalse(model.connected)
     }
 }

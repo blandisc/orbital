@@ -40,4 +40,12 @@ extension DesignRulesTests {
         let raw = browse.lines.enumerated().filter { $0.element.contains("remember(query)") }.map { "\(browse.path):\($0.offset + 1)" }
         XCTAssertEqual(raw, [], "se recuerda el texto del campo: usa `rememberAnswered(stillTyped:)`")
     }
+
+    /// Al regresar de una subcarpeta de Mi media lo de antes se queda a la vista mientras se pide de nuevo: no se borra ni
+    /// vuelve arriba (revisión del 30 nov 2026). Solo «Reintentar» lo cambia por la ruedita.
+    func testFoldersKeepWhatWasThereWhileTheyRefresh() throws {
+        let view = try XCTUnwrap(sources(["Screens"]).first { $0.name == "MiMediaView.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(view.contains("if again { error = nil; folders = nil }"), "al regresar no se borra la lista")
+        XCTAssertTrue(view.contains("await load(again: true)"), "«Reintentar» sí vuelve a empezar")
+    }
 }

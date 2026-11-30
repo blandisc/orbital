@@ -51,6 +51,8 @@ extension DesignRulesTests {
         XCTAssertTrue(tokens.contains("static var maxHeight"))
         let projection = try text("Projection.swift", in: try sources(["Design"]))
         XCTAssertEqual(projection.components(separatedBy: "min(height, DS.Sheet.maxHeight)").count - 1, 2, "las dos hojas a la medida topan")
+        // `scrollDisabled` baja por el entorno: apagaba el carrusel de paneles del juego (30 nov 2026). Basta `.basedOnSize`.
+        XCTAssertFalse(projection.contains(".scrollDisabled("), "una hoja a la medida no apaga el desplazamiento de lo de adentro")
         let tints = try text("Tokens+Tints.swift", in: try sources(["Design"]))
         XCTAssertTrue(tints.contains("isShortScreen && !WindowMetrics.shortPhone"), "el control solo llega arriba en el SE, no en el Duo")
     }

@@ -42,7 +42,9 @@ public final class OpenSubtitlesModel: ObservableModel {
     public func connect(username: String, password: String) async -> String? {
         guard let api else { error = OpenSubtitlesError.noAppKey.description; return error }
         let username = username.trimmingCharacters(in: .whitespaces)   // el espacio que deja el autocompletar no es parte del usuario
-        guard !loading, !username.isEmpty, !password.isEmpty else { return error }
+        // Nunca `nil` sin conectar: quien llama lo toma por «listo» (un segundo toque mientras va el primero avanzaba la guía).
+        guard !loading else { return "Ya se está conectando." }
+        guard !username.isEmpty, !password.isEmpty else { return "Escribe tu usuario y tu contraseña." }
         loading = true
         defer { loading = false }
         do {

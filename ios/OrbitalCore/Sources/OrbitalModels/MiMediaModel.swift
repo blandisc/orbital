@@ -117,6 +117,8 @@ public final class MiMediaModel: ObservableModel {
     }
 
     private var loadedAt: Date?
+    /// Cuándo se intentó por última vez revisar en silencio una biblioteca vieja.
+    private var quietScanAt: Date?
     /// Cada cuánto se vuelve a preguntar lo visto y las sagas al regresar a Mi media (s).
     static let reloadEvery: TimeInterval = 300
     /// Cada cuánto se ve el avance de lo que se baja mientras Mi media está a la vista (s).
@@ -132,10 +134,16 @@ public final class MiMediaModel: ObservableModel {
         await refreshPhone()
         let fresh = loadedAt.map { services.now().timeIntervalSince($0) < Self.reloadEvery } ?? false
         let stale = services.oneDriveLibrary.stale
-        if fresh && !stale { return }
+        // Con lo de antes a la vista, una revisión vieja que ya se intentó hace poco no se repite en cada regreso (sin
+        // internet pedía y fallaba cada vez, con «Revisando…» parpadeando).
+        let triedLately = !all.isEmpty && (quietScanAt.map { services.now().timeIntervalSince($0) < Self.reloadEvery } ?? false)
+        if fresh && (!stale || triedLately) { return }
         if !fresh { loadedAt = services.now() }
         // Sin nada que enseñar, el error se ve (con «Reintentar»); con lo de antes a la vista, una revisión vieja que falla no avisa.
-        if stale { await scan(quiet: !all.isEmpty) }
+        if stale && !triedLately {
+            if !all.isEmpty { quietScanAt = services.now() }
+            await scan(quiet: !all.isEmpty)
+        }
         await refreshPhone()
         if !fresh, let trakt = services.trakt, trakt.linked, let ids = try? await trakt.watchedIDs() { watched = ids }
         await loadSagas()

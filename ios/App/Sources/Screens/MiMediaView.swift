@@ -488,7 +488,7 @@ struct MiMediaFolderView: View {
                 // Como al elegir carpeta: el aviso y «Reintentar» (antes había que salir y volver a entrar).
                 Section {
                     DSNotice(verbatim: env.message(error), tone: .warn)
-                    Button("Reintentar", systemImage: "arrow.clockwise") { Task { await load() } }
+                    Button("Reintentar", systemImage: "arrow.clockwise") { Task { await load(again: true) } }
                 }
                 .listRowBackground(DS.surface)
             }
@@ -517,10 +517,12 @@ struct MiMediaFolderView: View {
         .task { await load() }
     }
 
-    private func load() async {
-        error = nil; folders = nil
-        do { let found = try await observer.model.listing(path); folders = found.folders; videos = found.videos }
-        catch { self.error = "\(error)" }
+    /// Al regresar de una subcarpeta lo de antes se queda a la vista mientras se pide de nuevo (no vuelve arriba ni a la
+    /// ruedita); solo «Reintentar» lo cambia por la ruedita.
+    private func load(again: Bool = false) async {
+        if again { error = nil; folders = nil }
+        do { let found = try await observer.model.listing(path); folders = found.folders; videos = found.videos; error = nil }
+        catch { if folders == nil { self.error = "\(error)" } }   // con lo de antes a la vista, un fallo al refrescar no lo tapa
     }
 
     private func play(_ file: OneDriveFile) async {

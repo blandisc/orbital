@@ -77,4 +77,25 @@ final class MiMediaRevisionTests: XCTestCase {
         guard case .found(let now)? = newer else { return XCTFail("la nueva contesta") }
         XCTAssertEqual(now.map(\.metaID), ["tt2543164"])
     }
+
+    /// Sin internet y con la biblioteca vieja (más de 6 h), regresar de una ficha no vuelve a pedir la carpeta cada vez:
+    /// antes cada regreso pedía, fallaba y «Revisando…» parpadeaba (revisión del 30 nov 2026).
+    func testSinRedLaBibliotecaViejaNoSeRevisaEnCadaRegreso() async throws {
+        let rig = try ServicesRig()
+        rigs.connect(rig)
+        rigs.stockFolder(rig)
+        let model = MiMediaModel(rig.services)
+        await model.load()
+        XCTAssertFalse(model.all.isEmpty)
+        rig.clock.advance(7 * 3600)   // vieja
+        rig.http.statuses[rigs.children("Pelis")] = 503   // OneDrive no contesta (la falsa red cuenta la llamada)
+        let before = rig.http.calls.filter { $0 == rigs.children("Pelis") }.count
+        await model.load()   // la primera vez sí lo intenta
+        rig.clock.advance(30); await model.load()
+        rig.clock.advance(30); await model.load()
+        XCTAssertEqual(rig.http.calls.filter { $0 == rigs.children("Pelis") }.count - before, 1, "un intento, no uno por regreso")
+        XCTAssertFalse(model.all.isEmpty, "lo de antes sigue a la vista")
+        rig.clock.advance(MiMediaModel.reloadEvery + 1); await model.load()
+        XCTAssertEqual(rig.http.calls.filter { $0 == rigs.children("Pelis") }.count - before, 2, "pasado el rato, lo vuelve a intentar")
+    }
 }

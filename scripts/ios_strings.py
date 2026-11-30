@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    "Ya se está conectando.": "Already connecting.",
+    "Escribe tu usuario y tu contraseña.": "Enter your username and password.",
     "Tu TV no cambió de versión. Revisa que esté prendida e intenta otra vez.": "Your TV didn't switch versions. Check that it's on and try again.",
     "Sí, avísame": "Yes, let me know", "La búsqueda de versiones no contesta": "The version search isn't answering",
     "¿Te aviso cuando esté listo?": "Should I let you know when it's ready?",

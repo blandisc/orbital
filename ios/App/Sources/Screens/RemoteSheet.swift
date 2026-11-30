@@ -64,6 +64,9 @@ struct RemoteSheet: View {
     @Namespace private var morph
     @Environment(AppEnvironment.self) var env
 
+    /// Una sola altura: sin nada en la TV, o si la corta topa igual que la completa (letra muy grande en pantalla baja).
+    private var singleHeight: Bool { tvNow.model.now == nil || compactHeight >= fullHeight }
+
     var body: some View {
         let model = tvNow.model
         Group {
@@ -95,10 +98,10 @@ struct RemoteSheet: View {
         .presentationContentInteraction(.resizes)   // deslizar mueve la hoja primero y luego el contenido (antes se peleaban)
         // Sin nada en la TV la hoja corta no tiene qué enseñar (quedaba «Tu Orbital» y un hueco, y bajarla se atoraba ahí):
         // solo la altura completa, y bajarla la cierra.
-        .presentationDetents(model.now == nil ? [.height(fullHeight)] : [.height(compactHeight), .height(fullHeight)], selection: Binding(
-            get: { large || model.now == nil ? .height(fullHeight) : .height(compactHeight) },
+        .presentationDetents(singleHeight ? [.height(fullHeight)] : [.height(compactHeight), .height(fullHeight)], selection: Binding(
+            get: { large || singleHeight ? .height(fullHeight) : .height(compactHeight) },
             set: { large = $0 == .height(fullHeight) }))
-        .onChange(of: model.now == nil) { _, idle in if idle { large = true } }
+        .onChange(of: singleHeight) { _, single in if single { large = true } }
         .presentationDragIndicator(.visible)
         .fittedFormSizing(idealHeight: large ? fullHeight : compactHeight)   // iPad y Mac: tarjeta del alto del control (ahí abre siempre completo: `MainTabs`)
         .presentationBackgroundInteraction(.disabled)

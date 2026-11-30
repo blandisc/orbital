@@ -13227,6 +13227,17 @@
         }
       }
     },
+    "Escribe tu usuario y tu contraseña.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your username and password."
+          }
+        }
+      }
+    },
     "Escribes un código corto en real-debrid.com/device y listo, sin copiar ni pegar.": {
       "extractionState": "manual",
       "localizations": {
@@ -41200,6 +41211,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "They know each other now"
+          }
+        }
+      }
+    },
+    "Ya se está conectando.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already connecting."
           }
         }
       }

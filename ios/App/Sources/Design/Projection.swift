@@ -429,8 +429,7 @@ private struct FittedSheet: ViewModifier {
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollDisabled(height <= DS.Sheet.maxHeight)
+        .scrollBounceBehavior(.basedOnSize)   // cabe: no rebota. Sin `scrollDisabled`: bajaría a los carruseles de adentro
         .presentationDetents([.height(min(height, DS.Sheet.maxHeight))])
         .presentationDragIndicator(.visible)
         .fittedFormSizing(idealHeight: height)   // el `ScrollView` solo diría «casi nada» en el iPad y la Mac
