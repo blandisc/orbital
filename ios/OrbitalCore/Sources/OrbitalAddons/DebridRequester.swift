@@ -202,6 +202,9 @@ public actor DebridRequester {
             } else {
                 continue   // lo pidió Torrentio y todavía no sale en tu cuenta
             }
+            // Mientras se preguntaba lo cancelaste (o la TV lo quitó): la lápida gana; la copia vieja no lo regresa como «Listo»
+            // ni avisa (revisión del 30 nov 2026).
+            if book.find(hash: request.hash)?.state == .gone { continue }
             updated.pending = true
             book.put(updated)
             changed.append(updated)

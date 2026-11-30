@@ -28,6 +28,23 @@ final class DownloadsReviewTests: XCTestCase {
         run.cancel()
     }
 
+    /// Borrar una que baja: se pausa en el acto (no sigue durante el «Deshacer») y «Deshacer» la reanuda (30 nov 2026).
+    func testDeletingPausesAtOnceAndUndoResumes() async throws {
+        let rig = try ServicesRig()
+        try await rig.services.downloads.enqueue(movie("a"), url: URL(string: "https://rd.example/a")!)
+        let model = DownloadsModel(rig.services, freeSpace: { 50_000_000_000 })
+        let run = Task { await model.run() }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        model.delete(["tt1|tt1|a"], undoWindow: .seconds(30))
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let paused = await rig.services.downloads.item("tt1|tt1|a")
+        XCTAssertEqual(paused?.state, .paused, "mientras se puede deshacer, no sigue bajando")
+        await model.undoDelete(["tt1|tt1|a"])
+        let back = await rig.services.downloads.item("tt1|tt1|a")
+        XCTAssertNotEqual(back?.state, .paused, "«Deshacer» la reanuda")
+        run.cancel()
+    }
+
     /// Dos subtítulos del mismo idioma seguidos: dos archivos, no uno encima del otro.
     func testTwoSubtitlesOfTheSameLanguageAreBothKept() async throws {
         let rig = try ServicesRig()

@@ -113,8 +113,11 @@ public final class AdvancedFilterModel: ObservableModel {
     public func search() async {
         guard searched != filter || results.isEmpty else { return }
         generation += 1   // lo que aún llegue de la búsqueda anterior ya no entra (aunque el filtro vuelva a ser el mismo)
+        let mine = generation
         searched = filter; page = 0; exhausted = false; results = []; failed = false; moreFailed = false; letterboxdDown = false
-        if filter.hideWatched, let watchedSource { watched = await watchedSource() }
+        // Lo visto llega antes de pedir páginas: mientras se leía, una página de esta búsqueda podía entrar sin filtrarlo.
+        if filter.hideWatched, let watchedSource { isLoading = true; watched = await watchedSource(); isLoading = false }
+        guard mine == generation else { return }
         await more()
     }
 
@@ -137,7 +140,7 @@ public final class AdvancedFilterModel: ObservableModel {
             let before = results.count
             for _ in 0..<5 {
                 await nextPage()
-                if results.count - before >= Self.fillTarget || exhausted || failed { break }
+                if results.count - before >= Self.fillTarget || exhausted || failed || moreFailed { break }
             }
         } while wantsMore && !exhausted && !failed && !moreFailed
     }
@@ -180,7 +183,9 @@ public final class AdvancedFilterModel: ObservableModel {
                 guard run == generation, asked.withoutClock == filter.withoutClock else { return }
                 // Ni una con su promedio: Letterboxd no contestó (o pidió verificación). Se dice, en vez de tirarlas todas
                 // como si fueran de 0 estrellas y decir «Nada con esos filtros».
-                if averages.isEmpty { letterboxdDown = true; failed = results.isEmpty; return }
+                // Ya con resultados: esa página no se pierde en silencio; «Reintentar» al final la vuelve a pedir (revisión del
+                // 30 nov 2026).
+                if averages.isEmpty { letterboxdDown = true; failed = results.isEmpty; moreFailed = !results.isEmpty; page -= 1; return }
                 let rated = held.map { s in var s = s; s.letterboxdRating = averages[s.imdb]; return s }
                     .filter { s in asked.minLetterboxd.map { min in (s.letterboxdRating ?? 0) >= min } ?? true }
                 // Cada página en orden de Letterboxd, abajo de lo que ya ves (reordenar todo movería lo que estás viendo).

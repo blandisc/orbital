@@ -59,4 +59,27 @@ final class TVVersionsTests: XCTestCase {
         await slow.value
         XCTAssertEqual(model.console?.powerMode, "performance", "el vistazo de antes no regresa el modo viejo")
     }
+
+    /// Siri con la app en segundo plano horas después: si la TV ya no tiene nada, «descárgalo» no baja lo de antes (30 nov 2026).
+    func testAnOldAnswerIsNotTrustedWhenAskingAgainHoursLater() async throws {
+        let rig = try ServicesRig()
+        rig.services.settings.update { $0.orbitalAddress = "tv.example"; $0.orbitalEnabled = true }
+        rig.secrets.set(SecretKey.orbitalToken, "tok")
+        rig.http.json["\(base)/companion/now"] = playing(1)
+        let model = TVNowModel(rig.services)
+        await model.refreshNow()
+        XCTAssertNotNil(model.now)
+        model.fetchedAt = Date().addingTimeInterval(-3 * 3600)
+        rig.http.json["\(base)/companion/now"] = .object([:])   // ya no hay nada en la TV
+        await model.refreshNow()
+        XCTAssertNil(model.now, "lo de hace horas no se da por bueno")
+        model.fetchedAt = Date().addingTimeInterval(-3 * 3600)
+        rig.http.json["\(base)/companion/now"] = playing(2)
+        await model.refreshNow()
+        rig.http.offline = true
+        model.fetchedAt = Date().addingTimeInterval(-3 * 3600)
+        await model.refreshNow()
+        XCTAssertNil(model.now, "y si la TV no contesta, tampoco")
+    }
 }
+

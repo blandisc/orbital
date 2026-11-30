@@ -201,6 +201,38 @@ final class AdvancedFilterModelTests: XCTestCase {
         XCTAssertEqual(model.results.first?.letterboxdRating, 4.6)
     }
 
+    /// Letterboxd no contesta en la segunda página: esa página no se pierde en silencio; se ofrece «Reintentar» y al
+    /// reintentar llega (30 nov 2026).
+    func testUnaPaginaSinLetterboxdSePuedeReintentar() async throws {
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        func page(_ avg: String) -> Data { Data(#"<meta property="og:url" content="https://letterboxd.com/film/x/" /><meta name="twitter:data2" content="\#(avg) out of 5" /><body data-tmdb-id="1">"#.utf8) }
+        for id in 1...3 { rig.http.raw["https://letterboxd.com/imdb/tt000000\(id)/"] = page("4.\(id)") }
+        for id in 4...5 {
+            rig.http.prefix["\(tmdb)/movie/\(id)?"] = ["id": .int(id), "title": .string("Película \(id)"), "imdb_id": .string("tt000000\(id)"), "release_date": "2020-05-01"]
+        }
+        let model = AdvancedFilterModel(rig.services, watched: { [] })
+        var f = movies(); f.minLetterboxd = 4; f.sort = .letterboxd
+        model.filter = f
+        // La primera página trae 1–3; la segunda, 4 y 5 (sin Letterboxd todavía); después ya no hay.
+        let first = try XCTUnwrap(rig.http.prefix.keys.first { $0.hasSuffix("discover/movie") })
+        rig.http.prefix[first] = nil
+        rig.http.prefix["\(first)?"] = ["results": [], "total_results": 5]
+        await model.search()
+        let asked = try XCTUnwrap(rig.http.calls.first { $0.contains("discover/movie") && $0.contains("page=1") })
+        rig.http.json[asked] = ["results": [["id": 1], ["id": 2], ["id": 3]], "total_results": 5]
+        rig.http.json[asked.replacingOccurrences(of: "page=1", with: "page=2")] = ["results": [["id": 4], ["id": 5]], "total_results": 5]
+        for id in 4...5 { rig.http.statuses["https://letterboxd.com/imdb/tt000000\(id)/"] = 503 }   // Letterboxd no contesta
+        model.filter.minLetterboxd = 3   // otra búsqueda con las páginas ya puestas
+        await model.search()
+        XCTAssertEqual(model.results.count, 3)
+        XCTAssertTrue(model.moreFailed, "la segunda no llegó: «Reintentar» al final")
+        for id in 4...5 { rig.http.statuses["https://letterboxd.com/imdb/tt000000\(id)/"] = nil; rig.http.raw["https://letterboxd.com/imdb/tt000000\(id)/"] = page("4.\(id)") }
+        await model.more()
+        XCTAssertEqual(Set(model.results.map(\.imdb)), ["tt0000001", "tt0000002", "tt0000003", "tt0000004", "tt0000005"],
+                       "al reintentar, la página que faltaba llega")
+    }
+
     /// «Series» con Letterboxd puesto (de antes, o el orden «Mejor calificadas en Letterboxd», que se queda al limpiar) sí
     /// busca: antes no pedía nada y salía «Nada con esos filtros» (Fernando, 1 nov 2026: Animación, 7 o más, cero).
     func testSeriesConLetterboxdSiBusca() async throws {

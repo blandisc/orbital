@@ -15,7 +15,7 @@ public final class TVNowModel: ObservableModel {
     private var consoleFetchedAt: Date?
     static let consoleSeconds: TimeInterval = 30
     /// Cuándo llegó `now` (para interpolar el avance entre sondeos, sin saltar cada pocos segundos).
-    public private(set) var fetchedAt = Date()
+    public internal(set) var fetchedAt = Date()
     /// El token de tu Orbital ya no sirve: Ajustes lo enseña (la tarjeta, mientras tanto, se oculta).
     public private(set) var tokenProblem = false { didSet { if oldValue != tokenProblem { changed() } } }
     /// Un botón está en vuelo: el siguiente toque se ignora (sin doble acción) y el botón se atenúa.
@@ -167,7 +167,13 @@ public final class TVNowModel: ObservableModel {
     /// supo tiene más de unos segundos o no se está sondeando, se pregunta otra vez.
     public func refreshNow() async {
         guard services.orbital.isConfigured, pollTask == nil || Date().timeIntervalSince(fetchedAt) > Self.freshSeconds else { return }
-        await tick()
+        // Lo último que se supo ya es viejo (la app en segundo plano): esta respuesta manda tal cual. Antes la primera «nada»
+        // se ignoraba y Siri descargaba lo que estaba en la TV hace horas; si no contesta, no se da por bueno lo de antes
+        // (revisión del 30 nov 2026).
+        let old = Date().timeIntervalSince(fetchedAt) > Self.hideAfter
+        let before = fetchedAt
+        await tick(immediately: old)
+        if old, fetchedAt == before { now = nil; game = nil }
     }
 
     static let freshSeconds: TimeInterval = 3
@@ -218,13 +224,13 @@ public final class TVNowModel: ObservableModel {
         if found == nil { scaresFor = nil }
     }
 
-    private func tick() async {
+    private func tick(immediately: Bool = false) async {
         let ticket = nextTicket()
         do {
             let snapshot = try await services.orbital.snapshot()
             // Una respuesta más vieja que la última aplicada (un sondeo lento que llega después de una tecla) no la deshace.
             guard accept(ticket) else { return }
-            setNow(snapshot.playing)
+            setNow(snapshot.playing, immediately: immediately)
             game = snapshot.game
             textField = snapshot.textField
             legend = snapshot.legend

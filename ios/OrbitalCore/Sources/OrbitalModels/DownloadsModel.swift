@@ -134,6 +134,9 @@ public final class DownloadsModel: ObservableModel {
     /// Borrar desde la lista: el renglón se quita en el acto (el «Borrar» de deslizar lo anima al momento y la lista truena si
     /// el dato sigue ahí o regresa con el siguiente avance) y el archivo se borra después.
     /// `undoWindow` (D1-A, 16 nov 2026): el archivo espera ese tiempo antes de borrarse, por si tocas «Deshacer».
+    /// Lo que se pausó al borrar: «Deshacer» lo reanuda.
+    private var pausedByDelete: Set<String> = []
+
     public func delete(_ ids: [String], undoWindow: Duration = .zero) {
         let ids = Set(ids)
         guard !ids.isEmpty else { return }
@@ -144,11 +147,16 @@ public final class DownloadsModel: ObservableModel {
         deleteTicket += 1
         let ticket = deleteTicket
         for id in ids { deleteTickets[id] = ticket }
+        // Lo que bajaba (o esperaba) se pausa ya: si no, seguía gastando datos durante el «Deshacer» y, con la app en segundo
+        // plano o cerrada, el borrado no llegaba y regresaba al abrir (revisión del 30 nov 2026).
+        let running = items.filter { ids.contains($0.id) && ($0.state == .downloading || $0.state == .queued) }.map(\.id)
+        pausedByDelete.formUnion(running)
         items.removeAll { ids.contains($0.id) }
         Task {
+            for id in running { await services.downloads.pause(id) }
             if undoWindow > .zero { try? await Task.sleep(for: undoWindow) }
             let still = ids.intersection(undoable).filter { deleteTickets[$0] == ticket }
-            for id in still { deleteTickets[id] = nil }
+            for id in still { deleteTickets[id] = nil; pausedByDelete.remove(id) }
             undoable.subtract(still)
             for id in still { await remove(id) }
             deleting.subtract(still)
@@ -161,6 +169,8 @@ public final class DownloadsModel: ObservableModel {
         guard !back.isEmpty else { return }
         undoable.subtract(back)
         deleting.subtract(back)
+        for id in back.intersection(pausedByDelete) { await services.downloads.resume(id) }   // sigue desde donde iba
+        pausedByDelete.subtract(back)
         items = await services.downloads.all.filter { !deleting.contains($0.id) }
     }
     private var deleting: Set<String> = []

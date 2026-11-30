@@ -75,6 +75,21 @@ final class FollowHideTests: XCTestCase {
         XCTAssertNil(again, "deshacer dos veces no hace nada")
     }
 
+    /// «La dejé» de dos series que seguías y «Deshacer»: las dos vuelven con la campana (antes, sin avisos; 30 nov 2026).
+    func testDeshacerVariasRegresaLaCampana() async throws {
+        let rig = try linkedRig()
+        let model = FollowModel(rig.services)
+        await model.loadSeries()
+        XCTAssertTrue(model.isFollowing("tt0000001") && model.isFollowing("tt0000002"))
+        _ = await model.hide(["tt0000001", "tt0000002"])
+        XCTAssertFalse(model.isFollowing("tt0000001"))
+        _ = await model.unhide(["tt0000001", "tt0000002"])
+        XCTAssertTrue(model.hidden.isEmpty)
+        XCTAssertTrue(model.isFollowing("tt0000001"), "regresa como estaba: con avisos")
+        XCTAssertTrue(model.isFollowing("tt0000002"))
+        XCTAssertTrue(model.undoable.isEmpty)
+    }
+
     /// Revisión del 28 nov: dejar dos series seguidas y deshacer la primera regresa la primera (antes, la última escondida).
     func testDeshacerRegresaLaSuyaAunqueDejarasOtraDespues() async throws {
         let rig = try linkedRig()

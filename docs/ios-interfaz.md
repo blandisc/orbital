@@ -590,7 +590,9 @@ solo «Guardar» tenía «Deshacer».
 - Los avisos de una hoja o pantalla completa van dentro de ella (`BannerView` con `coverShowsNotices`), no detrás.
 - El dado es solo «Decide por mí» (tabla de íconos).
 - **Dos «Deshacer» seguidos no se pisan** (30 nov 2026): quitas dos títulos y los dos avisos «Quitada de Mi lista» se pueden
-  deshacer; el segundo espera detrás del primero (`NoticeCenterTests`).
+  deshacer; el segundo espera detrás del primero (`NoticeCenterTests`). «Deshacer» de «La dejé» con varias series regresa
+  la campana de las que seguías (`FollowHideTests`), y borrar una descarga la pausa al momento: no sigue bajando mientras
+  se puede deshacer, y «Deshacer» la reanuda (`DownloadsReviewTests`).
 - **Todo «Quitar de …» de un título avisa con «Deshacer»** (Mi lista, una lista, favoritos y Seguir viendo). Si quitarlo borra
   algo que no se recupera al volver a agregarlo (tu avance en Trakt), sale de la pantalla al instante y del aparato hasta que
   el aviso ya se fue (`HomeModel.dismiss(_:undoWindow:)`, `DS.Timing.undoCommit`). Nació en el recorrido de la Mac del 16 nov
@@ -897,18 +899,20 @@ Si cambias de mes, la TV pasa al siguiente capítulo o marcas algo mientras otra
 último pero salió antes no se pinta: cada pedido lleva su turno y solo el más nuevo escribe (el calendario, las versiones de
 «Ver» en el control, «Cerrar el juego», el modo de energía de la consola, «Seguir viendo» de Inicio, tus calificaciones al
 terminar algo, la oferta de «Pedirlo» del capítulo anterior, el Simpson que se preparaba con otras temporadas y tu diario de
-Letterboxd después de desconectarlo). Lo que pides mientras otra carga (Deshacer en el Historial) se hace al terminar, no se
+Letterboxd después de desconectarlo, un pedido a la nube que cancelaste mientras se revisaba, lo que estaba en la TV hace
+horas cuando Siri pregunta y los pedidos de la nube anterior al cambiar de cuenta). Lo que pides mientras otra carga (Deshacer en el Historial) se hace al terminar, no se
 pierde. Un pedido cancelado
 tampoco deja la pantalla en error. Lo mismo al escribir: «Deshacer» justo después de «Guardar» espera a que el guardado
 llegue antes de quitarlo, para que no se quede guardado. Lo cuidan `ReleaseCalendarModelTests.testUnMesViejoNoPisaElQueVes`,
-`TVVersionsTests`, `MatchDeckUndoTests`, `RatingsModelTests`, `SimpsonsModelTests`, `HistoryModelTests` y
-`LetterboxdModelTests`.
+`TVVersionsTests`, `MatchDeckUndoTests`, `RatingsModelTests`, `SimpsonsModelTests`, `HistoryModelTests`,
+`LetterboxdModelTests`, `DebridRequestsTests` y `DebridRequestsModelTests`.
 
 ### Un aviso que ya no aplica no suena (30 nov 2026)
 
 Apagar «Cuando sale un estreno» o desconectar Trakt quita los avisos que esperaban a las 8 de la mañana; renovar, dejar de
 ser Premium o desconectar tu nube quita los de «Tu Real-Debrid vence». Los de vencimiento no comparten prefijo con los de
-Descargas (verla los borraba). Cerrar el juego (o cambiar a otro) quita su temporizador. Lo cuidan `DesignRulesTests+Quitar.swift` (`testNotificationsThatNoLongerApplyAreRemoved`) y
+Descargas (verla los borraba). Cerrar el juego (o cambiar a otro) quita su temporizador. Cancelar o borrar un pedido a la
+nube quita su «Ya está…» que esperaba la mañana (`DebridRequestsModelTests`). Lo cuidan `DesignRulesTests+Quitar.swift` (`testNotificationsThatNoLongerApplyAreRemoved`) y
 `RealDebridTests.testRemindersThatNoLongerApplyAreRemoved`.
 
 ### La pista de un campo se lee (30 nov 2026)
@@ -922,7 +926,8 @@ Sin internet (o con Trakt sin contestar) una pantalla no dice «no tienes nada»
 (`DSErrorState`). Se revisa **antes** de decidir que algo está vacío: en el modelo, «no llegó» (`failed`, `unreachable`) es
 distinto de «llegó vacío». Lo que ya se tenía se sigue viendo; el aviso sale solo cuando no hay nada que enseñar. «Tu año»
 sin internet no dice «Conecta Trakt» (`YearReviewModelTests`), y «Guardar en…» abierto sin red se vuelve a pedir al abrirlo
-con red.
+con red. Un ranking de plataforma que no llega deja de decir «cargando» (`PlatformRankingFailTests`), y una página de
+Explorar que Letterboxd no contestó ofrece «Reintentar» en vez de perderse (`AdvancedFilterModelTests`).
 
 ### Un vacío enseña qué hacer (13 nov 2026)
 

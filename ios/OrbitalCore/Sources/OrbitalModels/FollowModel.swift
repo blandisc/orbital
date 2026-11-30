@@ -123,6 +123,7 @@ public final class FollowModel: ObservableModel {
         guard !ids.isEmpty else { return nil }
         if ids.count == 1 { return await hide(ids[0]) }
         let before = (hidden, unfollowed)
+        for id in ids { undoable[id] = isFollowing(id) }   // «Deshacer» regresa la campana como estaba (revisión del 30 nov 2026)
         await apply(hidden: hidden.union(ids), unfollowed: unfollowed.union(ids))
         guard let trakt = services.trakt, trakt.linked else { return nil }
         do {
@@ -134,15 +135,22 @@ public final class FollowModel: ObservableModel {
             return nil
         } catch {
             await apply(hidden: before.0, unfollowed: before.1)
+            for id in ids { undoable[id] = nil }
             return "Trakt no contestó. Intenta de nuevo en un momento."
         }
     }
 
-    /// Regresa varias a la vez (el «Deshacer» de elegir varias), sin la campana.
+    /// Regresa varias a la vez (el «Deshacer» de elegir varias). Las que tenían la campana la recuperan (antes regresaban todas
+    /// sin avisos y Trakt las dejaba fuera del calendario); las demás, sin ella.
     public func unhide(_ imdbs: [String]) async -> String? {
-        let ids = imdbs.filter { hidden.contains($0) }
-        guard !ids.isEmpty else { return nil }
-        if ids.count == 1 { return await unhide(ids[0], following: false) }
+        let all = imdbs.filter { hidden.contains($0) }
+        let followed = all.filter { undoable[$0] == true }
+        for id in all { undoable[id] = nil }
+        var problem: String?
+        for id in followed { if let why = await unhide(id, following: true) { problem = why } }
+        let ids = all.filter { !followed.contains($0) }
+        guard !ids.isEmpty else { return problem }
+        if ids.count == 1 { return await unhide(ids[0], following: false) ?? problem }
         let before = (hidden, unfollowed)
         await apply(hidden: hidden.subtracting(ids), unfollowed: unfollowed.union(ids))
         guard let trakt = services.trakt, trakt.linked else { return nil }

@@ -45,4 +45,32 @@ final class DebridRequestsModelTests: XCTestCase {
         XCTAssertFalse(cancelled, "no se cancela desde aquí")
         XCTAssertFalse(rig.http.calls.contains { $0.contains("torrents/delete") })
     }
+
+    /// Cambias de nube: lo de la anterior deja de contar como tuyo al momento, sin volver a abrir la app (30 nov 2026).
+    func testSwitchingCloudsUpdatesWhoseRequestsAreYoursAtOnce() async throws {
+        let rig = try ServicesRig()
+        let model = rig.services.debridRequests
+        let before = model.account
+        await rig.services.debrid.use(.torBox)
+        NotificationCenter.default.post(name: DebridModel.accountChanged, object: nil)
+        XCTAssertNotEqual(model.account, before, "ya es la cuenta de la otra nube")
+        XCTAssertEqual(model.account, rig.services.debrid.savedOwner ?? DebridOwner.make(.torBox, account: nil))
+    }
+
+    /// Cancelas un pedido: la app se entera para quitar su «Ya está…» que esperaba la mañana (30 nov 2026).
+    func testCancellingTellsTheAppSoItsWaitingAlertGoes() async throws {
+        let rig = try ServicesRig()
+        rig.secrets.set(AddonKeys.realDebridToken, String(repeating: "K", count: 52))
+        rig.http.json[rd + "user"] = ["id": 111, "username": "fer", "type": "premium", "premium": 86400]
+        rig.http.json[rd + "torrents/delete/R1"] = [:]
+        let model = rig.services.debridRequests
+        let request = entry("a", rd: "R1", meta: "tt1", by: "iPhone", account: "111")
+        model.requester.book.put(request)
+        model.reload()
+        var gone: [String] = []
+        model.onGone = { gone += $0 }
+        _ = await model.cancel(request)
+        XCTAssertEqual(gone, [request.hash])
+    }
 }
+

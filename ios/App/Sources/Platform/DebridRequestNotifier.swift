@@ -60,6 +60,9 @@ enum DebridRequestNotifier {
         let requests = env.services.debridRequests
         requests.onReady = { request in Task { await post(ready: request, language: env.services.appSettings.uiLanguage) } }
         requests.onStalled = { request in Task { await post(stalled: request, language: env.services.appSettings.uiLanguage) } }
+        requests.onGone = { hashes in
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: hashes.flatMap { [prefix + $0, prefix + "stalled." + $0] })
+        }
         requests.onRetried = { request in Task { await post(retried: request, language: env.services.appSettings.uiLanguage) } }
     }
 

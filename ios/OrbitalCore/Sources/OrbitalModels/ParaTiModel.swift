@@ -474,7 +474,9 @@ public final class ParaTiModel: ObservableModel {
         return hubs
     }
     public private(set) var rankingItems: [String: [Suggestion]] = [:] { didSet { changed() } }   // se escribe con `put`
-    private var rankingLoading: Set<String> = []
+    /// Avisa al cambiar: si un ranking no llega, el esqueleto da paso a «Hoy no hay ranking» (antes se quedaba cargando para
+    /// siempre; revisión del 30 nov 2026).
+    private var rankingLoading: Set<String> = [] { didSet { if rankingLoading != oldValue { changed() } } }
 
     /// Un ranking ya cargado: lo pedido en la página o, si es del tipo que enseñan los estantes, lo de su estante.
     public func items(for ranking: PlatformRanking) -> [Suggestion] {

@@ -39,7 +39,11 @@ public final class DebridRequestsModel: ObservableModel {
         self.requester = requester; self.lookup = lookup; self.addonList = addonList; self.finder = finder; self.hasKey = hasKey; self.clock = clock
         super.init()
         reload()
+        // Cambiaste de nube o de cuenta: lo de la anterior deja de contar como tuyo al momento (antes, hasta volver a abrir la
+        // app; en el iPad y la Mac, hasta cerrarla; revisión del 30 nov 2026).
+        notifications.observe(DebridModel.accountChanged) { [weak self] _ in MainActor.assumeIsolated { self?.reload() } }
     }
+    let notifications = NotificationTokens()
 
     /// Los que siguen en camino en tu cuenta (los que se siguen).
     public var active: [DebridRequest] { requests.filter { $0.state.isActive && !isOtherAccount($0) } }
@@ -226,7 +230,17 @@ public final class DebridRequestsModel: ObservableModel {
         }
     }
 
-    func reload() { account = requester.knownAccount; requests = requester.book.all }
+    func reload() {
+        account = requester.knownAccount
+        let now = requester.book.all
+        // Lo que ya no está (lo cancelaste, lo borraste o lo quitó la TV): su «Ya está…» que esperaba la mañana ya no suena
+        // (revisión del 30 nov 2026).
+        let gone = Set(requests.map(\.hash)).subtracting(now.map(\.hash))
+        requests = now
+        if !gone.isEmpty { onGone?(Array(gone)) }
+    }
+    /// Pedidos que dejaron de estar (cancelados o borrados): la app quita sus avisos pendientes.
+    public var onGone: (@MainActor ([String]) -> Void)?
     /// La demostración llenó la libreta (`-demo-rd-request`).
     public func reloadForDemo() { reload() }
 }

@@ -9,11 +9,14 @@ final class FakeRealDebrid: @unchecked Sendable {
     private(set) var calls: [String] = []
     private(set) var bodies: [String: String] = [:]
     private var nextID = 1
+    /// Cuánto tarda la lista de torrents (para probar lo que pasa mientras llega).
+    var listDelay: UInt64 = 0
 
     var fetch: DebridFetch {
         { [self] request in
             let path = request.url!.absoluteString.replacingOccurrences(of: RealDebrid.api.absoluteString + "/", with: "")
             let method = request.httpMethod ?? "GET"
+            if method == "GET", path.hasPrefix("torrents?"), listDelay > 0 { try? await Task.sleep(nanoseconds: listDelay) }
             return lock.withLock {
                 calls.append("\(method) \(path)")
                 if let body = request.httpBody { bodies[path] = String(data: body, encoding: .utf8) }
@@ -291,6 +294,21 @@ final class DebridRequestsTests: XCTestCase {
         XCTAssertTrue(requester.book.all.isEmpty)
         let count = await requester.activeCount()
         XCTAssertEqual(count?.active, 3); XCTAssertEqual(count?.limit, 25)
+    }
+
+    /// Cancelas mientras se revisa cómo va: no regresa como «Listo» ni avisa (30 nov 2026).
+    func testCancelWhileCheckingStaysCancelled() async throws {
+        let (requester, fake, clock, _) = make()
+        _ = try await requester.request(wish())
+        fake.set("RD1", status: "downloaded", progress: 100)
+        fake.listDelay = 300_000_000
+        clock.now += 60
+        let checking = Task { await requester.refresh() }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        try await requester.cancel(hash: infoHash)
+        let changed = await checking.value
+        XCTAssertTrue(changed.isEmpty, "no avisa «Ya está» de lo que cancelaste")
+        XCTAssertEqual(requester.book.find(hash: infoHash)?.state, .gone)
     }
 
     func testRespectsRealDebridsSlowDown() async throws {
