@@ -1,0 +1,162 @@
+<title>Inicio del Duo abierto</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Hoja de decisión: cada propuesta es una maqueta del Duo abierto (951×669 pt) con la bisagra marcada, y debajo qué gana y qué pierde. */
+:root {
+  --bg: #f3f5f6; --card: #ffffff; --fg: #12181c; --muted: #5a666e; --line: #d9dfe3;
+  --screen: #0d1215; --art: #2b3a44; --art2: #3d5260; --tile: #1e2a31; --text-on: #e9f1f4;
+  --teal: #13a89e; --fold: rgba(255,170,60,.55); --rec: #0e8a82;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif; --body: "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1417; --card: #172026; --fg: #e8eef1; --muted: #9aa8b0; --line: #2a363d; --rec: #3cc9be; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #0f1417; --card: #172026; --fg: #e8eef1; --muted: #9aa8b0; --line: #2a363d; --rec: #3cc9be; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-block: 32px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--display); font-size: 30px; margin: 0 0 8px; text-wrap: balance; }
+.lead { color: var(--muted); max-width: 68ch; margin: 0 0 24px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; }
+.opt { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.opt.rec { border: 2px solid var(--rec); }
+.head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.code { font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: .02em; }
+.name { font-weight: 600; }
+.tag { font-size: 12px; font-weight: 600; color: var(--rec); border: 1px solid var(--rec); border-radius: 99px; padding: 1px 8px; }
+.tag.now { color: var(--muted); border-color: var(--line); }
+svg { width: 100%; height: auto; display: block; border-radius: 10px; }
+p { margin: 0; }
+ul { margin: 0; padding-left: 18px; }
+.pros li::marker { content: "+  "; color: var(--rec); font-weight: 600; }
+.cons li::marker { content: "–  "; color: var(--muted); font-weight: 600; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+.verdict { margin-top: 32px; background: var(--card); border: 2px solid var(--rec); border-radius: 14px; padding: 20px; max-width: 80ch; }
+.verdict h2 { font-family: var(--display); font-size: 20px; margin: 0 0 8px; }
+</style>
+
+<div class="wrap">
+  <h1>Inicio con el Duo abierto: ¿qué va en cada mitad?</h1>
+  <p class="lead">Hoy, al abrir el Duo, la portada queda a la izquierda y la mitad derecha se llena sola con «Seguir viendo» y «Decide por mí». Dijiste que no te encanta que la app decida eso por ti. Aquí van cuatro formas de usar las dos mitades. Todas respetan la bisagra (nada importante cae encima) y ninguna cambia lo que ya funciona en el iPhone normal.</p>
+  <div class="legend"><span><i class="sw" style="background:var(--fold)"></i>bisagra (40 pt al centro)</span><span><i class="sw" style="background:var(--teal)"></i>botón principal</span><span>Maquetas a escala del Duo abierto en horizontal, en oscuro.</span></div>
+
+  <div class="grid">
+    <!-- HOY -->
+    <section class="opt">
+      <div class="head"><span class="code">Hoy</span><span class="name">Portada a la izquierda, panel a la derecha</span><span class="tag now">como está</span></div>
+      <svg viewBox="0 0 951 669" role="img" aria-label="Hoy: portada a la izquierda; Seguir viendo y Decide por mí a la derecha">
+        <rect width="951" height="669" fill="var(--screen)"/>
+        <text x="48" y="34" fill="var(--text-on)" font-size="20" font-weight="600">9:41   Inicio</text>
+        <rect x="48" y="64" width="392" height="420" rx="16" fill="var(--art)"/>
+        <text x="72" y="410" fill="var(--text-on)" font-size="26" font-weight="600">Dune: Parte dos</text>
+        <rect x="72" y="428" width="90" height="36" rx="18" fill="var(--teal)"/>
+        <rect x="512" y="64" width="391" height="420" rx="16" fill="var(--tile)"/>
+        <text x="536" y="100" fill="var(--text-on)" font-size="18" font-weight="600">Seguir viendo</text>
+        <rect x="536" y="116" width="343" height="170" rx="10" fill="var(--art2)"/>
+        <text x="536" y="330" fill="var(--text-on)" font-size="18" font-weight="600">Decide por mí</text>
+        <rect x="536" y="346" width="343" height="110" rx="10" fill="var(--art2)"/>
+        <rect x="48" y="512" width="855" height="130" rx="10" fill="var(--tile)" opacity=".5"/>
+        <rect x="455" y="0" width="40" height="669" fill="var(--fold)"/>
+      </svg>
+      <ul class="cons"><li>La mitad derecha siempre muestra lo mismo, quieras o no.</li><li>La portada se ve chica: la mitad de la pantalla.</li></ul>
+    </section>
+
+    <!-- A -->
+    <section class="opt rec">
+      <div class="head"><span class="code">IA1-A</span><span class="name">Portada de cine a todo lo ancho</span><span class="tag">recomendada</span></div>
+      <svg viewBox="0 0 951 669" role="img" aria-label="A: portada a todo lo ancho, más baja; debajo la fila Seguir viendo con dos tarjetas por mitad">
+        <rect width="951" height="669" fill="var(--screen)"/>
+        <text x="48" y="34" fill="var(--text-on)" font-size="20" font-weight="600">9:41   Inicio</text>
+        <rect x="0" y="52" width="951" height="380" fill="var(--art)"/>
+        <rect x="0" y="252" width="951" height="180" fill="url(#velo)"/>
+        <text x="48" y="362" fill="var(--text-on)" font-size="30" font-weight="600">Dune: Parte dos</text>
+        <text x="48" y="388" fill="var(--text-on)" font-size="15" opacity=".8">Lo más visto esta semana</text>
+        <rect x="48" y="400" width="90" height="36" rx="18" fill="var(--teal)"/>
+        <text x="48" y="478" fill="var(--text-on)" font-size="18" font-weight="600">Seguir viendo</text>
+        <rect x="48" y="494" width="188" height="130" rx="10" fill="var(--art2)"/>
+        <rect x="252" y="494" width="188" height="130" rx="10" fill="var(--art2)"/>
+        <rect x="511" y="494" width="188" height="130" rx="10" fill="var(--art2)"/>
+        <rect x="715" y="494" width="188" height="130" rx="10" fill="var(--art2)"/>
+        <rect x="455" y="0" width="40" height="669" fill="var(--fold)"/>
+        <defs><linearGradient id="velo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1215" stop-opacity="0"/><stop offset="1" stop-color="#0d1215" stop-opacity=".85"/></linearGradient></defs>
+      </svg>
+      <p>Abres y ves una portada grande, como en la tele. El nombre y «Ver» quedan en la mitad izquierda. Abajo, tu fila de «Seguir viendo», dos tarjetas por mitad, ninguna partida por la bisagra. «Decide por mí» vuelve a su lugar de siempre, más abajo.</p>
+      <ul class="pros"><li>Se ve y se usa igual que en el iPhone: una sola Orbital.</li><li>La app ya no elige qué va a la derecha.</li><li>Aprovecha el ancho para lo que más luce: el arte.</li></ul>
+      <ul class="cons"><li>La imagen cruza la bisagra (solo arte, nada que leer ni tocar).</li></ul>
+    </section>
+
+    <!-- B -->
+    <section class="opt">
+      <div class="head"><span class="code">IA1-B</span><span class="name">Dos portadas, como libro abierto</span></div>
+      <svg viewBox="0 0 951 669" role="img" aria-label="B: una portada en cada mitad">
+        <rect width="951" height="669" fill="var(--screen)"/>
+        <text x="48" y="34" fill="var(--text-on)" font-size="20" font-weight="600">9:41   Inicio</text>
+        <rect x="48" y="64" width="392" height="380" rx="16" fill="var(--art)"/>
+        <text x="72" y="380" fill="var(--text-on)" font-size="24" font-weight="600">Dune: Parte dos</text>
+        <rect x="72" y="396" width="90" height="34" rx="17" fill="var(--teal)"/>
+        <rect x="511" y="64" width="392" height="380" rx="16" fill="var(--art2)"/>
+        <text x="535" y="380" fill="var(--text-on)" font-size="24" font-weight="600">Severance</text>
+        <rect x="535" y="396" width="90" height="34" rx="17" fill="var(--teal)"/>
+        <text x="48" y="490" fill="var(--text-on)" font-size="18" font-weight="600">Seguir viendo</text>
+        <rect x="48" y="506" width="188" height="130" rx="10" fill="var(--tile)"/>
+        <rect x="252" y="506" width="188" height="130" rx="10" fill="var(--tile)"/>
+        <rect x="511" y="506" width="188" height="130" rx="10" fill="var(--tile)"/>
+        <rect x="715" y="506" width="188" height="130" rx="10" fill="var(--tile)"/>
+        <rect x="455" y="0" width="40" height="669" fill="var(--fold)"/>
+      </svg>
+      <p>Cada mitad muestra un destacado distinto y pasan juntos, como hojear un libro. Abajo, la misma fila de «Seguir viendo».</p>
+      <ul class="pros"><li>Usa la bisagra a favor: nada la cruza.</li><li>Ves dos ideas a la vez.</li></ul>
+      <ul class="cons"><li>Dos botones «Ver» compiten; cuesta saber cuál mirar.</li><li>Es una forma nueva que solo existe en el Duo.</li></ul>
+    </section>
+
+    <!-- C -->
+    <section class="opt">
+      <div class="head"><span class="code">IA1-C</span><span class="name">Lo tuyo primero, a la izquierda</span></div>
+      <svg viewBox="0 0 951 669" role="img" aria-label="C: a la izquierda lo último que veías con Continuar; a la derecha la portada">
+        <rect width="951" height="669" fill="var(--screen)"/>
+        <text x="48" y="34" fill="var(--text-on)" font-size="20" font-weight="600">9:41   Inicio</text>
+        <rect x="48" y="64" width="392" height="420" rx="16" fill="var(--art2)"/>
+        <text x="72" y="370" fill="var(--text-on)" font-size="15" opacity=".8">T2 · E4 · quedan 22 min</text>
+        <text x="72" y="404" fill="var(--text-on)" font-size="26" font-weight="600">Severance</text>
+        <rect x="72" y="424" width="130" height="36" rx="18" fill="var(--teal)"/>
+        <rect x="511" y="64" width="392" height="420" rx="16" fill="var(--art)"/>
+        <text x="535" y="410" fill="var(--text-on)" font-size="24" font-weight="600">Dune: Parte dos</text>
+        <rect x="535" y="428" width="90" height="34" rx="17" fill="var(--tile)" stroke="var(--text-on)" stroke-opacity=".4"/>
+        <rect x="48" y="512" width="855" height="130" rx="10" fill="var(--tile)" opacity=".5"/>
+        <rect x="455" y="0" width="40" height="669" fill="var(--fold)"/>
+      </svg>
+      <p>La mitad izquierda es tu serie de ahora, grande, con «Continuar». La derecha, la portada de recomendaciones. Es lo que hace la tele: abre con lo tuyo.</p>
+      <ul class="pros"><li>Un toque y sigues viendo.</li><li>Se parece a la tele.</li></ul>
+      <ul class="cons"><li>Sigue siendo la app la que decide qué va en cada mitad.</li><li>Si no estás viendo nada, la mitad izquierda queda vacía.</li></ul>
+    </section>
+
+    <!-- D -->
+    <section class="opt">
+      <div class="head"><span class="code">IA1-D</span><span class="name">Como el iPhone, tal cual</span></div>
+      <svg viewBox="0 0 951 669" role="img" aria-label="D: portada a todo lo ancho y alta; Seguir viendo encimado en su borde inferior">
+        <rect width="951" height="669" fill="var(--screen)"/>
+        <rect x="0" y="0" width="951" height="520" fill="var(--art)"/>
+        <rect x="0" y="300" width="951" height="220" fill="url(#velo2)"/>
+        <text x="48" y="34" fill="var(--text-on)" font-size="20" font-weight="600">9:41   Inicio</text>
+        <text x="48" y="400" fill="var(--text-on)" font-size="30" font-weight="600">Dune: Parte dos</text>
+        <rect x="48" y="416" width="90" height="36" rx="18" fill="var(--teal)"/>
+        <text x="48" y="498" fill="var(--text-on)" font-size="18" font-weight="600">Seguir viendo</text>
+        <rect x="48" y="514" width="188" height="130" rx="10" fill="var(--art2)"/>
+        <rect x="252" y="514" width="188" height="130" rx="10" fill="var(--art2)"/>
+        <rect x="511" y="514" width="188" height="130" rx="10" fill="var(--art2)"/>
+        <rect x="715" y="514" width="188" height="130" rx="10" fill="var(--art2)"/>
+        <rect x="455" y="0" width="40" height="669" fill="var(--fold)"/>
+        <defs><linearGradient id="velo2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1215" stop-opacity="0"/><stop offset="1" stop-color="#0d1215" stop-opacity=".95"/></linearGradient></defs>
+      </svg>
+      <p>La portada sube hasta arriba, detrás de la hora, y «Seguir viendo» se encima en su borde, igual que en el iPhone en oscuro.</p>
+      <ul class="pros"><li>Cero diseño nuevo: es el iPhone, más ancho.</li><li>La portada se ve aún más grande.</li></ul>
+      <ul class="cons"><li>Las tarjetas quedan casi al pie: «Seguir viendo» se ve a medias sin bajar.</li><li>En claro el encimado se pierde, como ya pasa en el iPhone.</li></ul>
+    </section>
+  </div>
+
+  <div class="verdict">
+    <h2>Mi recomendación: IA1-A</h2>
+    <p>Quita lo que no te gusta (la app ya no reparte las mitades por ti), se ve como la misma Orbital del iPhone y la tele, y la portada luce a lo ancho. La bisagra solo la cruza la imagen; los textos y botones quedan cada uno en su mitad. D es la alternativa si prefieres la portada todavía más grande, a cambio de ver menos de «Seguir viendo» al abrir.</p>
+  </div>
+</div>
