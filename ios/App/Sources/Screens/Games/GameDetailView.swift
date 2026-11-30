@@ -53,6 +53,8 @@ struct GameDetailView: View {
                         facts(game)
                         if game.place == .tv, game.downloadable { Text("Se baja en casa, por wifi, aunque cierres Orbital; te avisa al terminar.").recipe(.footnote, color: DS.textMuted) }
                     }
+                    // De pie en el Duo, el título y «Switch · 2019» empiezan después del pliegue (como la ficha de una película).
+                    .startsAfterFold()
                     .padding(.horizontal, DS.Space.gutter)
                 }
                 .padding(.bottom, DS.Layout.screenBottom)

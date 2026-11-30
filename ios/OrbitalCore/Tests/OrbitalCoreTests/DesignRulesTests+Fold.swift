@@ -31,4 +31,10 @@ extension DesignRulesTests {
         let home = try XCTUnwrap(sources().first { $0.path.hasSuffix("Screens/HomeView.swift") })
         XCTAssertTrue(home.lines.contains { $0.contains("HomeBoard.duoHalfContent") }, "Seguir viendo: los pares, uno por mitad")
     }
+
+    /// De pie en el Duo, las fichas (película y juego) empiezan su título después del pliegue.
+    func testStandingDetailsStartAfterTheFold() throws {
+        let game = try XCTUnwrap(sources().first { $0.path.hasSuffix("Games/GameDetailView.swift") })
+        XCTAssertTrue(game.lines.contains { $0.contains(".startsAfterFold()") }, "la ficha del juego deja su título en el pliegue")
+    }
 }
