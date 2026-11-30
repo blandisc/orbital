@@ -204,7 +204,7 @@ struct DebridKeyField: View {
         let debrid = observer.model
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             HStack(spacing: DS.Space.s2) {
-                TextField("Pega tu clave", text: Binding(get: { debrid.token }, set: { debrid.token = $0 }))
+                TextField(text: Binding(get: { debrid.token }, set: { debrid.token = $0 }), prompt: Text("Pega tu clave").foregroundStyle(DS.textMuted)) { Text("Pega tu clave") }
                     .textInputAutocapitalization(.never).autocorrectionDisabled().font(DS.TextRecipe.data.font)
                     .onSubmit { Task { await debrid.verify() } }
                     .padding(DS.Space.s2).dsCard(translucent: true)

@@ -91,10 +91,10 @@ struct OpenSubtitlesForm: View {
 
     var body: some View {
         let _ = model.track()
-        field(TextField("Tu usuario", text: credentials.user)
+        field(TextField(text: credentials.user, prompt: Text("Tu usuario").foregroundStyle(DS.textMuted)) { Text("Tu usuario") }
             .textContentType(.username).textInputAutocapitalization(.never).autocorrectionDisabled()
             .accessibilityIdentifier("opensubtitles-user"))
-        field(SecureField("Tu contraseña", text: credentials.password)
+        field(SecureField(text: credentials.password, prompt: Text("Tu contraseña").foregroundStyle(DS.textMuted)) { Text("Tu contraseña") }
             .textContentType(.password).submitLabel(.go).onSubmit(connect)
             .accessibilityIdentifier("opensubtitles-password"))
             .onChange(of: credentials.wrappedValue) { model.clearError() }

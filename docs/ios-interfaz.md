@@ -876,6 +876,11 @@ había que tocar para ver algo, y cada una abría una pantalla distinta. La regl
   cielo** (30 nov 2026): con título, en una pestaña o abierta encima, pone `Backdrop` detrás; solo las de dentro de una hoja usan el
   vidrio de la hoja. Juegos salía liso y en claro sus tarjetas no se distinguían (`DesignRulesTests+Sky.swift`).
 
+### La pista de un campo se lee (30 nov 2026)
+
+Un campo sobre una tarjeta de Orbital lleva su pista («Tu usuario», «Pega tu clave») en el gris de los textos secundarios, no
+en el del sistema, que sobre el vidrio claro casi no se ve (`DesignRulesTests+FieldHint.swift`).
+
 ### Sin conexión nunca se ve como vacío (13 nov 2026)
 
 Sin internet (o con Trakt sin contestar) una pantalla no dice «no tienes nada»: dice «Sin conexión» con «Reintentar»

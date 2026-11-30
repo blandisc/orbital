@@ -184,7 +184,7 @@ struct RemoteTextField: View {
     var body: some View {
         HStack(spacing: DS.Space.s2) {
             Image(systemName: "keyboard").foregroundStyle(DS.textMuted).accessibilityHidden(true)
-            TextField("Escribir en la TV", text: $text)
+            TextField(text: $text, prompt: Text("Escribir en la TV").foregroundStyle(DS.textMuted)) { Text("Escribir en la TV") }
                 .submitLabel(.search)
                 .autocorrectionDisabled()
                 // Al mandar la búsqueda se va el teclado: el pad queda a la mano para moverse por los resultados (Fernando,

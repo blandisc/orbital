@@ -154,7 +154,7 @@ struct NotesPanel: View {
     @Binding var text: String
     var body: some View {
         CompanionPanel(title: "Notas") {
-            TextField("Dónde te quedaste, qué te falta…", text: $text, axis: .vertical)
+            TextField(text: $text, prompt: Text("Dónde te quedaste, qué te falta…").foregroundStyle(DS.textMuted), axis: .vertical) { Text("Notas") }
                 .lineLimit(DS.Companion.noteLines, reservesSpace: true)
                 .font(DS.TextRecipe.footnote.font).foregroundStyle(DS.text)
                 .padding(DS.Space.s2)
