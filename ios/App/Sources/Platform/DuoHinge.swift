@@ -176,3 +176,27 @@ private struct TakesDropsForTV: ViewModifier {
             } isTargeted: { over = $0 }
     }
 }
+
+/// Una pantalla que se parte en el pliegue: con el Duo abierto y acostado (`DS.Fold.splits`), lo de adelante en la mitad
+/// izquierda y lo de atrás en la derecha, con el hueco del pliegue en medio; fuera de él, una columna. Es la pieza común de las
+/// pantallas que se parten (30 nov 2026): nadie arma a mano su `HStack` con `DS.Fold.gap`. Funciona en la pantalla y en una
+/// hoja centrada (su centro es el pliegue): las dos mitades miden lo mismo.
+struct FoldHalves<Leading: View, Trailing: View>: View {
+    /// nil: se parte cuando `DS.Fold.splits`. Una pantalla con más condiciones (letra de accesibilidad) pasa la suya.
+    var splits: Bool?
+    var alignment: VerticalAlignment = .center
+    /// El aire entre las dos partes cuando van una sobre otra.
+    var stacked: CGFloat = DS.Layout.titleToContent
+    @ViewBuilder let leading: Leading
+    @ViewBuilder let trailing: Trailing
+
+    var body: some View {
+        let on = splits ?? DS.Fold.splits
+        let layout = on ? AnyLayout(HStackLayout(alignment: alignment, spacing: DS.Fold.gap))
+                        : AnyLayout(VStackLayout(alignment: .leading, spacing: stacked))
+        layout {
+            leading.frame(maxWidth: on ? .infinity : nil, alignment: .leading)
+            trailing.frame(maxWidth: on ? .infinity : nil, alignment: .leading)
+        }
+    }
+}

@@ -344,10 +344,8 @@ struct DecideView: View {
     private func below(_ m: DecideModel, _ s: Suggestion) -> some View {
         let facts = words.why(s, m)
         // Acostado, el nombre en la mitad izquierda y Ver, Barajar y «⋯» en la derecha: nada de texto sobre el pliegue.
-        let layout = bookSplit ? AnyLayout(HStackLayout(alignment: .center, spacing: DS.Fold.gap))
-                               : AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Layout.titleToContent))
         return Group {
-                layout {
+                FoldHalves(splits: bookSplit) {
                 VStack(alignment: .leading, spacing: DS.Space.s1) {
                     Text(verbatim: titleName(s.title, id: s.imdb, kind: s.kind)).recipe(.cardTitle).lineLimit(typeSize.isAccessibilitySize ? 2 : 1, reservesSpace: true)
                     Text(verbatim: facts).recipe(.label, color: DS.accent).lineLimit(1, reservesSpace: true)
@@ -358,7 +356,8 @@ struct DecideView: View {
                 .animation(DS.Motion.fade, value: s.imdb)
                 .contentShape(Rectangle())
                 .onTapGesture { go(s.route) }
-                actions(m, s)
+                } trailing: {
+                    actions(m, s)
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { h in if h != belowHeight { belowHeight = h } }
         }
