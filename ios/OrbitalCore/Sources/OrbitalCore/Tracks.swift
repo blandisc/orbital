@@ -77,8 +77,8 @@ public enum TrackChooser {
         return lang == "es-es" || ["castellano", "castilian", "españa", "spain", "european"].contains { name.contains($0) }
     }
 
-    /// Con el audio en tu idioma (`home`) o en el de los subtítulos que pediste, los subtítulos completos sobran: solo los
-    /// forzados (carteles y lo que se dice en otro idioma). Igual en la TV (`player/tracks.py`, `_audio_needs_no_subtitles`).
+    /// Con el audio en tu idioma (`home`), los subtítulos completos sobran: solo los forzados (carteles y lo que se dice en
+    /// otro idioma). En la TV (`player/tracks.py`, `_audio_needs_no_subtitles`) también en el de los subtítulos: pendiente.
     public static func modeFor(_ mode: SubtitleMode, audioLanguage: String, home: String) -> SubtitleMode {
         guard case .language(let wanted) = mode else { return mode }
         func base(_ code: String) -> String {
@@ -87,7 +87,9 @@ public enum TrackChooser {
             return raw.split(separator: "-").first.map(String.init) ?? ""
         }
         let heard = base(audioLanguage)
-        return !heard.isEmpty && [base(home), base(wanted)].contains(heard) ? .forced : mode
+        // Solo el idioma de la app: lo que suena en el idioma que pediste para subtítulos sí los lleva (Fernando, 29 nov 2026:
+        // con subtítulos en inglés, una serie en inglés salía solo con los forzados y los tuvo que poner a mano).
+        return !heard.isEmpty && heard == base(home) ? .forced : mode
     }
 
     /// Los subtítulos según el modo; nil = sin subtítulos.
