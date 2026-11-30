@@ -100,4 +100,10 @@ extension DesignRulesTests {
         let f = try XCTUnwrap(sources().first { $0.name == "Feedback.swift" }).lines.joined(separator: "\n")
         XCTAssertGreaterThanOrEqual(f.components(separatedBy: "DS.Fold.splits ? DS.Fold.half").count - 1, 2, "DSEmptyState y DSDegradedNotice van en la mitad izquierda con el Duo abierto")
     }
+
+    /// Los avisos flotantes toman su ancho de una sola pieza (`noticeWidth`): con el Duo abierto van en la mitad derecha.
+    func testNoticesAvoidTheFold() throws {
+        let using = try sources(["Design", "Screens", "Platform"]).filter { f in f.lines.contains { $0.contains("DS.Toast.maxWidth") } }.map { ($0.path as NSString).lastPathComponent }
+        XCTAssertEqual(Set(using), ["DuoHinge.swift"], "un aviso flotante arma su ancho a mano: usa .noticeWidth()")
+    }
 }

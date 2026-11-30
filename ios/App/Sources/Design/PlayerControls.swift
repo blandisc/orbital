@@ -385,8 +385,7 @@ struct Toast: View {
         }
         // Deslizarlo hacia arriba o hacia abajo lo quita (el que te necesita no se va solo).
         .gesture(DragGesture(minimumDistance: DS.Toast.swipe).onEnded { if abs($0.translation.height) >= DS.Toast.swipe { dismiss() } })
-        .frame(maxWidth: DS.Toast.maxWidth)
-        .padding(.horizontal, DS.Space.gutter)   // el mismo margen que la barra de arriba del reproductor y que las pantallas
+        .noticeWidth()   // angosto en el iPad y la Mac; en el Duo abierto, en la mitad derecha
         // Con VoiceOver se anuncia y no se va solo (si no, la salida desaparecía antes de poder llegar a ella).
         .task {
             if voiceOver { UIAccessibility.post(notification: .layoutChanged, argument: nil); return }

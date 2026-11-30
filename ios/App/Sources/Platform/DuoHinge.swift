@@ -200,3 +200,20 @@ struct FoldHalves<Leading: View, Trailing: View>: View {
         }
     }
 }
+
+/// El ancho de un aviso flotante (los avisos, la pastilla de calificar): angosto en el iPad y la Mac, con el margen de la
+/// pantalla; con el Duo abierto y acostado, en la mitad derecha (centrado caía encima del pliegue; 30 nov 2026).
+struct NoticeWidth: ViewModifier {
+    func body(content: Content) -> some View {
+        if DS.Fold.splits {
+            content.frame(maxWidth: DS.Fold.half).frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, DS.Space.gutter)
+        } else {
+            content.frame(maxWidth: DS.Toast.maxWidth).padding(.horizontal, DS.Space.gutter)
+        }
+    }
+}
+
+extension View {
+    /// Ver `NoticeWidth`.
+    func noticeWidth() -> some View { modifier(NoticeWidth()) }
+}

@@ -25,8 +25,7 @@ struct RatingReminderHost: View {
                                onDismiss: { model.dismiss(item.imdb) },
                                onOpenQueue: { showQueue = true }, onBusy: { busy = $0 })
                     .id(item.imdb)
-                    .frame(maxWidth: DS.Toast.maxWidth)   // en el iPad y la Mac no cruza la pantalla, como los avisos
-                    .padding(.horizontal, DS.Space.gutter)
+                    .noticeWidth()   // angosto en el iPad y la Mac; en el Duo abierto, en la mitad derecha
                     .transition(DS.Motion.notice(reduceMotion))
                     // Lo que mide a la vista (con su aire hasta la barra): Guardado le aparta ese lugar abajo para que no tape la
                     // última fila (GD2, 13 nov 2026). Al irse, cero.

@@ -10,6 +10,8 @@ S=(
  control "-demo-tv-now -demo-open remote-full" ajustes "-demo-open settings" version "-demo-title series:tt0386676 -demo-open sources"
  decide "-demo-tab 1 -demo-open decide" filtro "-demo-tab 2 -demo-open filter-genre" juegos "-demo-games -demo-tab 4"
  juegos-consola "-demo-games -demo-tab 4 -demo-games-console switch" juegos-ficha "-demo-games -demo-tab 4 -demo-game lm3"
+ listas "-demo-tmdb -demo-tab 1 -demo-mode lists" coleccion "-demo-tmdb -demo-tab 1 -demo-collection genre:accion"
+ descargas "-demo-tab 3 -demo-downloads -demo-open download" historial "-demo-trakt -demo-open history" vistas "-demo-trakt -demo-open vistas"
  aprende "-demo-lesson tv" bienvenida "-demo-first-run" vacio "-demo-empty" sin-internet "-demo-offline" sin-tv "-demo-no-tv"
 )
 IN=$(xcrun simctl io $U enumerate | awk '/UUID:/{u=$2} /Default width: 2007/{print u}'); [[ $P == C* ]] && DSP=(--display=1) || DSP=(--display=$IN)

@@ -1690,3 +1690,4 @@ no sale dos veces. Lo cuida `DesignRulesTests.testRemoteKeepsTheKeyboardAndCanCl
 - Duo abierto y acostado: los avisos de vacío, de error y de «Sin internet» van en la mitad izquierda, nunca centrados sobre el pliegue (30 nov 2026).
 - «Decide por mí» en el Duo: de pie, arriba solo los carteles (grandes) y abajo, centrados en su mitad, las maneras, los filtros, el nombre y «Ver»; acostado, los carteles a todo lo que quepa y debajo el nombre a la izquierda y los botones a la derecha (30 nov 2026).
 - Una pantalla que se parte en el pliegue usa la pieza común `FoldHalves`; nadie arma a mano sus dos mitades (30 nov 2026). Las que aún lo hacen (Aprende, guía, bienvenida, Ajustes de la Mac) pasan a ella al tocarlas.
+- Los avisos flotantes (avisos, calificar) toman su ancho de `noticeWidth()`: angostos en el iPad y la Mac y, con el Duo abierto y acostado, en la mitad derecha (30 nov 2026).
