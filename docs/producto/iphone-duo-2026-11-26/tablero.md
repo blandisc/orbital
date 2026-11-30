@@ -72,3 +72,7 @@ Capturas de 22 pantallas × C, A, P y M en `capturas/barrido/<postura>/` (guion 
 - Juegos · ficha de pie (P, M): título y subtítulo después del pliegue con `startsAfterFold()` — **toques** (captura medida: título en y≈528, pliegue 455–495). Prueba `testStandingDetailsStartAfterTheFold`.
 - Canvas FD1/SV1/DX publicado y corregido con las dos revisiones (costos reales: DX1–DX3 «medio»).
 - Sigue: filas deslizables de Explorar, ficha y Juegos; Buscar de pie (Canvas); hueco de la ficha de serie acostada; reloj y círculo en cerrado.
+
+### Decisiones de Fer (30 nov)
+- **DX1, DX2 y DX3: sí.** Ficha al lado, arrastrar a la TV (con el botón «Ver en la TV» siempre visible) y «Decide por mí» a medio abrir. Orden: DX1 → DX3 → DX2.
+- **FD1:** Fer se inclina por B (el arte cruza el pliegue y solo se esquivan texto y botones). Falta su «sí, B» para aplicarlo.
