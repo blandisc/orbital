@@ -340,9 +340,10 @@ public final class TitleModel: ObservableModel {
                 // siguiente episodio; si no, la recomendada (lo mismo que elige el reproductor).
                 let resume = services.titlePrefs.resumeChoice(metaID: metaID, videoID: videoID)?.source
                 let family = services.titlePrefs.lastChoice(metaID: metaID)?.binge
-                let picked = chosenSource(for: videoID).flatMap { mine in found.first { $0.key == mine.key } }   // la que elegiste sigue
+                // La que elegiste sigue, con el idioma del renglón donde la tocaste (si no, el botón volvía a 🇲🇽).
+                let picked = chosenSource(for: videoID).flatMap { mine in found.first { $0.key == mine.key }.map { var s = $0; s.pickedLanguage = mine.pickedLanguage; return s } }
                 recommendedSource = picked ?? SourcesModel.toPlay(found, resume: resume, family: family)
-                recommendedLanguage = recommendedSource.flatMap { Streams.playingLanguage($0, prefs)?.code }
+                recommendedLanguage = recommendedSource.flatMap { $0.pickedLanguage ?? Streams.playingLanguage($0, prefs)?.code }
                 if let ready = recommendedSource, ready.instant, let url = ready.playbackURL { StreamWarmup.warm(url, parallel: ready.resolution == "4K") }   // ST5
                 poorFit = recommendedSource.flatMap { Streams.poorFit(found, playing: $0, prefs: prefs, kind: kind) }
                 sourceCheck = !found.isEmpty ? .available : services.isOnline() ? .none : .offline   // sin red, «no hay» no es cierto

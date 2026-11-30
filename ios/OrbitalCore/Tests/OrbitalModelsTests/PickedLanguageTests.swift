@@ -27,4 +27,30 @@ final class PickedLanguageTests: XCTestCase {
         await rig.model.handle(rig.playing(0, audio: [eng, spa], subs: [], selectedAudio: 1))
         XCTAssertTrue(rig.engine.calls.contains("audio 2"), "sin elegir idioma, el de la serie")
     }
+
+    /// Ya lo viste en español (lo recuerda «Continuar»): el renglón «Inglés» gana en el audio; los subtítulos de entonces se quedan.
+    func testThePickedLanguageBeatsWhatContinueRemembers() async throws {
+        let rig = try PlayerModelTests().twoSources()
+        rig.settings.update { $0.audio = "es" }
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:1", audio: .init(language: "spa"),
+                                                                          subtitle: .init(off: true)))
+        var request = rig.request()
+        request.audioLanguage = "en"
+        await rig.model.begin(request)
+        await rig.model.handle(rig.playing(0, audio: [eng, spa], subs: [], selectedAudio: 2))
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("audio ") }, "audio 1", "al final suena el inglés: \(rig.engine.calls)")
+    }
+
+    /// «Solo este episodio»: el siguiente (automático o desde «Episodios») vuelve al idioma de la serie.
+    func testTheNextEpisodeGoesBackToTheSeriesLanguage() async throws {
+        let rig = try PlayerModelTests().nextEpisodeRig()
+        var request = rig.request()
+        request.audioLanguage = "en"
+        await rig.model.begin(request)
+        await rig.model.handle(rig.playing(10))
+        await rig.model.playEpisode("tt0386676:1:2")
+        await rig.model.waitForTransition()
+        XCTAssertNil(rig.model.request?.audioLanguage, "el siguiente episodio ya no lleva el idioma de «solo este»")
+        XCTAssertEqual(rig.model.request?.videoID, "tt0386676:1:2")
+    }
 }

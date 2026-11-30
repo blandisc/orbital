@@ -626,6 +626,22 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(model.skipIntroTo, 147)
     }
 
+    /// Regresas tú al principio desde la mitad: un cuadro viejo que llega mientras el motor busca no esconde «Saltar resumen».
+    func testAStaleFrameDuringYourSeekKeepsSkipRecap() async throws {
+        let rig = try twoSources()
+        let model = PlayerModel(engine: rig.engine, finder: rig.finder, watch: rig.watch, titlePrefs: rig.titlePrefs, settings: rig.settings, clock: { rig.clock.now },
+                                skipSegments: { _ in SkipSegments(intro: 144...235, recap: 0...147) })
+        await model.begin(rig.request())
+        await model.handle(rig.playing(1200, duration: 3600))
+        try await Task.sleep(nanoseconds: 50_000_000)
+        await model.handle(rig.playing(1201, duration: 3600))
+        await model.seek(to: 5)
+        await model.handle(rig.playing(1201, duration: 3600))   // el cuadro de antes del salto
+        await model.handle(rig.playing(5, duration: 3600))
+        await model.handle(rig.playing(6, duration: 3600))
+        XCTAssertEqual(model.skipIntroTo, 147, "«Saltar resumen» sale: el salto atrás lo pediste tú")
+    }
+
     /// Pausaste dentro de la intro: al volver el botón sigue ahí.
     func testBackFromBackgroundInsideTheIntroKeepsTheButton() async throws {
         let rig = try twoSources()

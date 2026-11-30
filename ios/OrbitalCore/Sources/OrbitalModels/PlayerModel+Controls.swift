@@ -32,7 +32,7 @@ extension PlayerModel {
             let resumed = choice?.audio.flatMap { TrackChooser.audioCode(MediaTrack(id: -1, kind: .audio, language: $0.language, title: $0.title)) }
                 .map { $0 == "es" && !langs.prefs.spanish.isEmpty ? langs.prefs.spanish : $0 }
             // Luego tu español (latino o castellano, lo de Ajustes o lo que elegiste en este título); nada fijo.
-            for code in [resumed ?? choice?.audio?.language, langs.prefs.audio == "es" && !langs.prefs.spanish.isEmpty ? langs.prefs.spanish : nil, langs.prefs.audio].compactMap({ $0 }) + order
+            for code in [request.audioLanguage, resumed ?? choice?.audio?.language, langs.prefs.audio == "es" && !langs.prefs.spanish.isEmpty ? langs.prefs.spanish : nil, langs.prefs.audio].compactMap({ $0 }) + order
             where !code.isEmpty && !audio.contains(code) { audio.append(code) }
             let subs = choice?.subtitle?.off == true ? [] : [choice?.subtitle?.language, langs.subtitles].compactMap { $0 }.filter { !$0.isEmpty }
             await engine.prepare(audioLanguages: audio, subtitleLanguages: subs, externalSubtitles: request.localSubtitles)
@@ -98,7 +98,7 @@ extension PlayerModel {
         userTouched()
         let target = max(0, min(seconds, snapshot.duration > 0 ? snapshot.duration : seconds))
         lastGoodPosition = target   // lo pediste tú (también el principio): eso sí se guarda
-        skipAnchor = nil; skipLastPosition = nil   // lo buscaste tú: la posición nueva sí vale para «Saltar intro»
+        skipAnchor = nil; skipLastPosition = nil; skipUserTarget = target   // lo buscaste tú: la posición nueva sí vale para «Saltar intro»
         if hasPlayed, abs(target - snapshot.position) >= PlaybackRules.rescrobbleJump { rescrobbleAfterSeek = true }
         if !playbackSettled { startupPosition = target }   // un salto al arrancar: el medio segundo se cuenta desde el punto nuevo
         // Al soltar la barra con un arrastre en curso: la búsqueda final va en la misma fila (nunca dos a la vez, que
@@ -121,7 +121,7 @@ extension PlayerModel {
 
     public func scrub(to seconds: Double) {
         scrubTarget = max(0, min(seconds, snapshot.duration > 0 ? snapshot.duration : seconds))
-        skipLastPosition = nil   // arrastras tú: ir hacia atrás no es el motor rearmándose
+        skipLastPosition = nil; skipAnchor = nil; skipUserTarget = scrubTarget   // arrastras tú: ir hacia atrás no es el motor rearmándose
         guard scrubTask == nil else { return }
         let local = request?.localFile != nil
         scrubTask = Task { [weak self] in

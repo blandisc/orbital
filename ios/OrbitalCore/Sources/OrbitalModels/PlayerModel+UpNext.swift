@@ -33,8 +33,13 @@ extension PlayerModel {
         // Un salto atrás que no pediste es el motor rearmándose (al sumar un subtítulo de internet pasa un momento por 0:00), no
         // donde vas: como al volver a la app, hasta que la posición regresa a donde ibas no hay botón (Fernando, 29 nov 2026:
         // «Saltar resumen» a la mitad de un episodio de Los Anillos de Poder, cuyo resumen va del 0:00 al 2:27).
-        if skipAnchor == nil, let last = skipLastPosition, s.position < last - Self.skipAnchorTolerance { skipAnchor = last }
-        skipLastPosition = s.position
+        // Un salto que pediste tú (la barra, ±10): hasta que el motor llega, los cuadros de antes no cuentan como «tu posición».
+        if let wanted = skipUserTarget {
+            if abs(s.position - wanted) <= Self.skipAnchorTolerance { skipUserTarget = nil; skipLastPosition = s.position } else { skipLastPosition = nil }
+        } else {
+            if skipAnchor == nil, let last = skipLastPosition, s.position < last - Self.skipAnchorTolerance { skipAnchor = last }
+            skipLastPosition = s.position
+        }
         // Cargando o rearmando al volver de segundo plano, la posición pasa un momento por 0 (o por el inicio): ahí no
         // aplica (salía «Saltar intro» a media película al regresar a la app).
         // Y hasta que el video corre de verdad (`playbackSettled`, lo mismo que quita la carga del botón grande): el motor dice
@@ -203,6 +208,7 @@ extension PlayerModel {
             guard !closing, phase != .closed else { advancing = false; return }
             var next = base
             next.videoID = videoID; next.fromStart = true; next.binge = source?.binge
+            next.audioLanguage = nil   // «Solo este episodio»: el siguiente vuelve al idioma de la serie
             let (label, title) = episodeText(videoID)
             next.episodeLabel = title.isEmpty ? label : "\(label) · \(title)"
             if let local { next.localFile = local.file; next.localSubtitles = local.subtitles; next.savedSubtitles = local.saved }
@@ -254,6 +260,7 @@ extension PlayerModel {
             if request.localFile != nil, LibraryRules.finished(position: snapshot.position, duration: snapshot.duration, kind: request.kind) { onFinishedLocal?(request) }
             var next = request
             next.videoID = card.videoID; next.fromStart = true; next.binge = source?.binge
+            next.audioLanguage = nil   // «Solo este episodio»: el siguiente vuelve al idioma de la serie
             next.episodeLabel = card.title.isEmpty ? card.label : "\(card.label) · \(card.title)"   // si no, se queda el del episodio anterior
             if request.localFile != nil, let local = nextLocal { next.localFile = local.file; next.localSubtitles = local.subtitles; next.savedSubtitles = local.saved }
             if auto { autoAdvances += 1 }

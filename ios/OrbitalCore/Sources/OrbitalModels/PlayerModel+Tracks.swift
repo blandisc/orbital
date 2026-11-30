@@ -50,6 +50,15 @@ extension PlayerModel {
         notice = .otherVersionHasYourLanguage(language: want, have: unique, sourceIndex: better.index)
     }
 
+    /// Elegiste la versión en un idioma (el renglón «Inglés», «Solo este episodio»): suena ese aunque «Continuar» recuerde otro;
+    /// los subtítulos con que lo dejaste se quedan.
+    func applyPickedAudio(_ s: EngineSnapshot) async {
+        guard let only = request?.audioLanguage, let base = PlaybackRules.languageCode(only), !base.isEmpty,
+              let track = TrackChooser.audio(s.audioTracks, language: base, latin: only == "es-419", castilian: only == "es-ES"),
+              PlaybackRules.languageCode(track.language) == base else { return }
+        await engine.selectAudio(track.id)
+    }
+
     func applyTracksOnce(_ s: EngineSnapshot) async {
         guard !tracksApplied, !s.audioTracks.isEmpty || !s.subtitleTracks.isEmpty, let request else { return }
         tracksApplied = true
@@ -60,6 +69,7 @@ extension PlayerModel {
         if !request.fromStart, let exact = titlePrefs.resumeChoice(metaID: request.metaID, videoID: request.videoID), exact.subtitle != nil,
            await applyResumeTracks(exact, s) {
             guard mine == generation else { return }
+            await applyPickedAudio(s)
             Self.note("subtítulos: como lo dejaste en este episodio (\(exact.subtitle?.off == true ? "apagados" : exact.subtitle?.language ?? "sin idioma"))")
             return
         }
@@ -72,6 +82,7 @@ extension PlayerModel {
         // «Continuar»: las mismas pistas con que lo dejaste; lo que no se encuentre, con la regla de siempre.
         // También en el siguiente episodio de la serie (antes solo en el mismo episodio exacto).
         if !picked, !request.fromStart, let choice = titlePrefs.lastChoice(metaID: request.metaID), await applyResumeTracks(choice, s) {
+            await applyPickedAudio(s)
             Self.note("subtítulos: como lo dejaste (\(choice.subtitle?.off == true ? "apagados" : choice.subtitle?.language ?? "sin idioma")) · \(s.subtitleTracks.count) en el video")
             return
         }
