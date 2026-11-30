@@ -255,6 +255,9 @@ def router(d: Deps) -> APIRouter:
     def ui_resume() -> dict:
         """Vuelve al juego ("Seguir jugando")."""
         shell.hold = None
-        return {"ok": shell.resume()}
+        if shell.resume():
+            return {"ok": True}
+        # Sin ventana a la cual volver: «gone» si ya no está abierto; «no_window» si sigue abierto y su ventana no aparece.
+        return {"ok": False, "reason": "no_window" if d.catalog.launcher.status() else "gone"}
 
     return r

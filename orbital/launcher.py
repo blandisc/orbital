@@ -41,6 +41,8 @@ class Running:
     start_timeout: float = 30.0  # s para que aparezca (o empiece, con `alive`)
     on_end: Callable[[], None] | None = None  # al terminar (GeForce NOW: cerrar su app, que se queda en su biblioteca)
     adopted: threading.Event = field(default_factory=threading.Event)  # despierta al vigilante en cuanto llega el nuevo
+    # Cuándo se vio por primera vez (en status) que el proceso ya no estaba y nadie tomó su lugar (monotonic; 0 = sigue).
+    exited_at: float = 0.0
 
 
 def redact(arg: str) -> str:
@@ -251,6 +253,7 @@ class Launcher:
         self._finished(running)
 
     HANDOFF_GRACE = 1.5  # s tras cerrarse el proceso para ver si el juego siguió en otro
+    GONE_AFTER = 2 * HANDOFF_GRACE  # s con el proceso cerrado (sin relevo) para que status deje de decir que sigue abierto
     QUICK_LOOK = 10.0  # s del principio en que se mira la familia más seguido
 
     def process_list(self) -> dict[int, tuple[str, int]]:
@@ -397,6 +400,13 @@ class Launcher:
                 return None
             # Si el proceso terminó, quien decide si el juego sigue (en otro proceso) es el vigilante.
             if cur.process is not None and cur.process.poll() is not None:
+                if not cur.followers and not cur.switching:
+                    # Se cerró y nadie siguió en su lugar: pasado el margen del relevo (HANDOFF_GRACE) ya no está abierto,
+                    # aunque el vigilante aún no lo dé por terminado (Orbital decía «Abierto» de algo que ya no existía).
+                    now = time.monotonic()
+                    cur.exited_at = cur.exited_at or now
+                    if now - cur.exited_at > self.GONE_AFTER:
+                        return None
                 pid = min(cur.followers) if cur.followers else cur.process.pid
             else:
                 pid = cur.process.pid if cur.process is not None else _exe_pid(cur.exe)

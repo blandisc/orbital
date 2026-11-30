@@ -1897,7 +1897,7 @@ async function runCommand(command, context = null) {
     if (run) return await run(command, context);
     switch (command.type) {
       case "launch":
-        return launch(findItem(command.id), command.runner || null, { confirmed: !!command.confirmed, keep: !!command.keep, roomChecked: !!command.roomChecked });
+        return launch(findItem(command.id), command.runner || null, { confirmed: !!command.confirmed, keep: !!command.keep, roomChecked: !!command.roomChecked, again: !!command.again });
       case "before-play-close": { // «Antes de jugar»: cerrar lo que estorba y abrir el juego
         let freed = 0;
         for (const exe of command.exes || []) freed += (await api.closeApp(exe).catch(() => ({ freed_mb: 0 }))).freed_mb || 0;

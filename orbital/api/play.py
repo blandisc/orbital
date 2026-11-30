@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
@@ -20,6 +21,13 @@ class LaunchRequest(BaseModel):
     id: str
     runner: str | None = None
     keep: bool = False  # abrir sin cerrar lo que estaba abierto
+    # «Abrir otra vez» tras «No encuentro la ventana de…»: se cierra la copia sin ventana y se abre una nueva.
+    again: bool = False
+
+
+# Lo abierto hace menos que esto aún puede estar arrancando sin ventana (la pantalla de carga lo cubre): no es «perdido».
+STILL_OPENING = 20.0  # s
+GONE_WAIT = 5.0  # s que «Abrir otra vez» espera a que la copia sin ventana termine de cerrarse
 
 
 class ArtRequest(BaseModel):
@@ -64,8 +72,19 @@ def router(d: Deps) -> APIRouter:
     @r.post("/api/launch")
     def launch(body: LaunchRequest) -> dict:
         running = catalog.launcher.status()
-        if running and running["id"] == body.id and not body.runner and shell.resume():
-            return {"ok": True, "resumed": True}
+        if running and running["id"] == body.id and not body.runner:
+            if body.again:
+                catalog.launcher.stop(force=True)  # la copia sin ventana se cierra antes de abrir otra
+                deadline = time.monotonic() + GONE_WAIT
+                while catalog.launcher.status() is not None and time.monotonic() < deadline:
+                    time.sleep(.1)
+            elif shell.resume():
+                return {"ok": True, "resumed": True}
+            elif time.time() - float(running.get("started") or 0) > STILL_OPENING and catalog.launcher.status():
+                # Sigue abierto pero sin ventana (escondida o perdida): antes se contestaba ok y no pasaba nada en pantalla.
+                log.warning("%s sigue abierto pero no encuentro su ventana", running["title"])
+                raise HTTPException(409, {"code": "no_window", "id": running["id"], "title": running["title"],
+                                          "message": f"No encuentro la ventana de {running['title']}"})
         catalog.wait_ready()  # recién arrancado: que termine el escaneo (sabe qué emuladores hay)
         try:
             item = catalog.sessions.launch(body.id, body.runner, keep=body.keep)

@@ -4,7 +4,7 @@
  */
 import { api } from "../core/api.js";
 import { alternativeRunner, isWatchable, needsInternet, runnerName } from "../core/library.js";
-import { beforePlayMenu, keepBothMenu, switchMenu as closeAndOpenMenu } from "../core/menus.js";
+import { beforePlayMenu, keepBothMenu, lostWindowMenu, switchMenu as closeAndOpenMenu } from "../core/menus.js";
 import { failure, fixWith, retry, serverDetail } from "../core/notices.js";
 import { openingPhase } from "../components/launch-overlay.js";
 import { sound } from "../core/sound.js";
@@ -194,12 +194,15 @@ export function createLaunching({ state, ui, current, openMenu, openTitle, openS
     sound.play("select");
     try {
       const res = await api.resume();
-      if (res.ok === false) { // la ventana ya no existe (se cerró por su cuenta): no dejar A muerto
+      if (res.ok === false) { // no hay ventana a la cual volver: no dejar A muerto
         sound.play("error");
         const gone = state.running;
+        // Sigue abierto pero sin ventana: un solo aviso con «Cerrar X» y «Abrir otra vez» (no un «se cerró» que no es cierto).
+        if (res.reason === "no_window" && gone) return lostWindow(gone);
+        state.running = null; // ya se cerró: que Inicio, la cápsula y el menú dejen de decir «Abierto» sin esperar al sondeo
         const item = gone && findItem(gone.id);
         // «Abrir otra vez» (lo que decía el detalle, ahora en el botón); sin el juego a la mano, volver a buscar su ventana.
-        const fix = item ? fixWith("Abrir otra vez", () => { if (state.running?.id === item.id) state.running = null; return launch(item, null, { confirmed: true }); })
+        const fix = item ? fixWith("Abrir otra vez", () => launch(item, null, { confirmed: true }))
           : retry(resumeRunning);
         ui.toast.show(`No encuentro la ventana de ${gone?.title || "lo que estaba abierto"}`, failure(fix, { detail: "Se cerró por su cuenta" }));
         pollStatus();
@@ -210,7 +213,13 @@ export function createLaunching({ state, ui, current, openMenu, openTitle, openS
     }
   }
 
-  async function launch(item, runner = null, { confirmed = false, keep = false, roomChecked = false } = {}) {
+  /** «No encuentro la ventana de X»: la hoja con «Cerrar X» y «Abrir otra vez»; el sondeo pone al día lo demás. */
+  function lostWindow(running) {
+    pollStatus();
+    return openMenu(lostWindowMenu({ id: running.id, title: running.title || "lo que estaba abierto" }));
+  }
+
+  async function launch(item, runner = null, { confirmed = false, keep = false, roomChecked = false, again = false } = {}) {
     if (!item) return;
     if (Date.now() < state.launchLockedUntil) { // evita dobles pulsaciones de A; si aún se está abriendo algo, se dice
       if (state.launchingTitle && !ui.launch.visible) {
@@ -231,12 +240,12 @@ export function createLaunching({ state, ui, current, openMenu, openTitle, openS
       return playStremio({ kind: watchExtra.kind, id: watchExtra.meta_id, video_id: watchExtra.video_id, title: item.title, item });
     }
     if (isWatchable(item)) return openTitle(item); // del catálogo: primero la ficha
-    const again = () => launch(item, runner, { confirmed, keep, roomChecked });
-    if (needsInternet(item) && offlineBlock(item.title, again)) return; // la nube, una app web, instalar de Steam
-    if (!runner && item.id === state.running?.id) return resumeRunning(); // sigue abierto: se continúa
+    const retryLaunch = () => launch(item, runner, { confirmed, keep, roomChecked, again });
+    if (needsInternet(item) && offlineBlock(item.title, retryLaunch)) return; // la nube, una app web, instalar de Steam
+    if (!runner && !again && item.id === state.running?.id) return resumeRunning(); // sigue abierto: se continúa
     const inTheWay = !confirmed && gameInTheWay(state.running, item.id);
     if (inTheWay) return openMenu(switchMenu({ running: inTheWay, title: item.title, command: { type: "launch", id: item.id, runner } }));
-    if (!roomChecked && item.system) { // Antes de jugar algo pesado con poca memoria: ofrecer cerrar lo que estorba
+    if (!roomChecked && !again && item.system) { // Antes de jugar algo pesado con poca memoria: ofrecer cerrar lo que estorba
       const room = await api.beforePlay(item.id).catch(() => null);
       if (room?.apps?.length) return openMenu(beforePlayMenu(item, room, runner));
     }
@@ -250,13 +259,15 @@ export function createLaunching({ state, ui, current, openMenu, openTitle, openS
     try {
       await art; // el fondo listo antes que el emulador (xemu abre en 1 s y se lleva el CPU)
       if (!ui.launch.visible) return; // B mientras tanto: cancelado antes de abrir nada
-      const res = await api.launch(item.id, runner, keep);
+      const res = await api.launch(item.id, runner, keep, again);
       if (res.reveal) ui.launch.hold("Preparando el juego…"); // Orbital tapa las ventanas del emulador hasta que el juego está listo
       pollStatus();
     } catch (err) {
       state.launchLockedUntil = 0;
       ui.launch.hide();
       sound.play("error");
+      // Sigue abierto sin ventana (lo dijo el servidor, p. ej. con Orbital creyendo que ya se había cerrado): el mismo aviso.
+      if (err.code === "no_window") return lostWindow({ id: item.id, title: item.title });
       // Si hay otro emulador, ofrecerlo en el mismo momento (en vez de un callejón sin salida). Si el
       // juego ya no está en la biblioteca (404), otro emulador tampoco lo abre.
       // Sin conexión con Orbital tampoco: no es culpa del emulador.
@@ -269,7 +280,7 @@ export function createLaunching({ state, ui, current, openMenu, openTitle, openS
           { icon: "close", label: "Entendido", command: { type: "close" } },
         ] });
       }
-      ui.toast.show(`No pude abrir ${item.title}`, failure(retry(again), { detail: cause }));
+      ui.toast.show(`No pude abrir ${item.title}`, failure(retry(retryLaunch), { detail: cause }));
     } finally {
       inFlight = false;
     }

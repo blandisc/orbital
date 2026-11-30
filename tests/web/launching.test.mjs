@@ -121,3 +121,48 @@ test("OT-3: si un juego no abre, el aviso lo dice con palabras de Orbital y ofre
   assert.equal(shown.at(-1).text, "Sin internet");
   assert.equal(shown.at(-1).fix.label, "Reintentar");
 });
+
+// Sigue abierto pero sin ventana (30 nov 2026, en la TV): antes, un aviso «Se cerró por su cuenta» mientras Inicio, la
+// insignia, la cápsula y el menú seguían diciendo «Abierto». Ahora, una sola hoja con sus dos salidas.
+test("volver a un juego sin ventana: una hoja con «Cerrar Hades» y «Abrir otra vez», sin aviso que diga que se cerró", async () => {
+  const { state, calls, flows } = setup({ resume: async () => ({ ok: false, reason: "no_window" }) });
+  state.running = { id: hades.id, title: "Hades", managed: true };
+  await flows.launch(hades);
+  assert.equal(calls.toasts.length, 0);
+  assert.equal(calls.menus.length, 1);
+  const menu = calls.menus[0];
+  assert.equal(menu.title, "No encuentro la ventana de Hades");
+  assert.deepEqual(menu.options.map((o) => o.label), ["Cerrar Hades", "Abrir otra vez"]);
+  assert.deepEqual(menu.options[0].command, { type: "stop" });
+  assert.deepEqual(menu.options[1].command, { type: "launch", id: hades.id, confirmed: true, again: true });
+  assert.deepEqual(menu.cancel, { type: "close" }); // B: nada cambia
+  assert.equal(state.running?.id, hades.id); // sigue abierto de verdad: no se finge cerrado
+});
+
+test("volver a algo que ya se cerró: deja de decir «Abierto» al instante y ofrece abrirlo otra vez", async () => {
+  const { state, calls, flows } = setup({ resume: async () => ({ ok: false, reason: "gone" }) });
+  state.running = { id: hades.id, title: "Hades", managed: true };
+  await flows.launch(hades);
+  assert.equal(state.running, null);
+  assert.equal(calls.menus.length, 0);
+  assert.equal(calls.toasts[0], "No encuentro la ventana de Hades");
+});
+
+test("«Abrir otra vez» pide al servidor una copia nueva (again) aunque Orbital lo crea abierto", async () => {
+  let resumed = 0;
+  const launched = [];
+  const { state, calls, flows } = setup({ resume: async () => { resumed++; return { ok: true }; },
+    launch: async (id, runner, keep, again) => { launched.push({ id, again }); return { ok: true }; } });
+  state.running = { id: hades.id, title: "Hades", managed: true };
+  await flows.launch(hades, null, { confirmed: true, again: true });
+  assert.equal(resumed, 0);
+  assert.deepEqual(launched, [{ id: hades.id, again: true }]);
+  assert.equal(calls.menus.length, 0);
+});
+
+test("si el servidor contesta no_window al abrir, sale la misma hoja (no «No pude abrir»)", async () => {
+  const { calls, flows } = setup({ launch: async () => { throw Object.assign(new Error("No encuentro la ventana de Hades"), { status: 409, code: "no_window" }); } });
+  await flows.launch(hades);
+  assert.equal(calls.toasts.length, 0);
+  assert.equal(calls.menus[0].title, "No encuentro la ventana de Hades");
+});
