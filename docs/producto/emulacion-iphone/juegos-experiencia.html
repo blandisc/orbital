@@ -1,0 +1,236 @@
+<title>Jugar en Orbital como si fuera una película</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Plan de una columna; tabla por consola, dos decisiones con maquetas lado a lado, pasos en orden */
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --fg:#14202b; --muted:#5b6b78; --line:#dde3e8;
+  --accent:#0f9488; --accent-soft:#d9f2ef; --warn:#b4690e; --warn-soft:#fbeed9; --bad:#b42318; --bad-soft:#fbe4e2;
+  --phone:#0d1418; --phone-fg:#e8eef2; --phone-muted:#8a9aa6; --phone-row:#18232a;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0b1115; --card:#121b21; --fg:#e6edf1; --muted:#93a3ae; --line:#24323b;
+  --accent:#2cc4b4; --accent-soft:#0f2f2c; --warn:#e6a04a; --warn-soft:#33240f; --bad:#f07167; --bad-soft:#3a1714;
+  --phone:#05090b; --phone-fg:#e8eef2; --phone-muted:#8a9aa6; --phone-row:#121c22; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1115; --card:#121b21; --fg:#e6edf1; --muted:#93a3ae; --line:#24323b;
+  --accent:#2cc4b4; --accent-soft:#0f2f2c; --warn:#e6a04a; --warn-soft:#33240f; --bad:#f07167; --bad-soft:#3a1714;
+  --phone:#05090b; --phone-fg:#e8eef2; --phone-muted:#8a9aa6; --phone-row:#121c22; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:2rem;line-height:1.15}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem}
+p{margin:0;max-width:68ch}
+.lede{color:var(--muted);font-size:1.05rem}
+section{display:flex;flex-direction:column;gap:14px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.step b{font-family:var(--display);font-weight:600}
+.step span{color:var(--muted);font-size:.9rem}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.92rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem;letter-spacing:.03em}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.hi{background:var(--accent-soft);color:var(--accent)}
+.mid{background:var(--warn-soft);color:var(--warn)}
+.lo{background:var(--bad-soft);color:var(--bad)}
+.decision{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.opt{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.opt.rec{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.code{font-family:var(--display);font-weight:600;font-size:1.1rem}
+.rec .code::after{content:" · recomendada";font-family:var(--body);font-size:.8rem;font-weight:500;color:var(--accent)}
+.opt ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.gain{color:var(--accent)} .loss{color:var(--bad)}
+.why{font-size:.95rem;border-left:3px solid var(--accent);padding-left:12px}
+/* maqueta de iPhone */
+.phone{background:var(--phone);color:var(--phone-fg);border-radius:22px;padding:14px 12px;width:100%;max-width:250px;align-self:center;display:flex;flex-direction:column;gap:8px;font-size:.8rem}
+.phone .t{font-family:var(--display);font-weight:600;font-size:.95rem}
+.phone .s{color:var(--phone-muted);font-size:.72rem}
+.row{background:var(--phone-row);border-radius:8px;padding:7px 9px;display:flex;justify-content:space-between;gap:8px}
+.row small{color:var(--phone-muted)}
+.ok{color:#2cc4b4} .wait{color:#e6a04a} .off{color:#8a9aa6}
+.btn{background:#2cc4b4;color:#05211e;border-radius:8px;text-align:center;padding:7px;font-weight:600}
+ol.plan{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:12px}
+ol.plan li{padding-left:4px}
+ol.plan b{font-family:var(--display)}
+ol.plan .d{color:var(--muted);font-size:.92rem;display:block}
+.tv{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.95rem}
+.small{font-size:.85rem;color:var(--muted)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.flowrow{display:flex;flex-direction:column;gap:6px}
+.arrow{color:var(--phone-muted);text-align:center;font-size:.75rem}
+</style>
+<style>
+/* el viaje: cinco pantallas en fila, con scroll horizontal en el teléfono */
+.journey{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
+.moment{flex:0 0 220px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px}
+.moment .phone{max-width:none;min-height:330px}
+.moment p{font-size:.88rem;color:var(--muted)}
+.n{font-family:var(--display);font-weight:600;color:var(--accent)}
+.art{border-radius:12px;min-height:110px;display:flex;align-items:flex-end;padding:9px;font-family:var(--display);font-weight:600;font-size:1rem;color:#fff;
+  background:radial-gradient(circle at 70% 20%,#5b8f3a 0,transparent 55%),linear-gradient(160deg,#2a1b3d,#120c1c)}
+.art.lm{background:radial-gradient(circle at 75% 25%,#7be0c8 0,transparent 40%),linear-gradient(160deg,#2b1f47,#0e0a17)}
+.art.tall{min-height:180px}
+.tiles{display:flex;gap:6px}
+.tile{flex:1;border-radius:8px;min-height:54px;background:linear-gradient(160deg,#3a2d5c,#141020);position:relative}
+.tile::after{content:"";position:absolute;left:6px;right:6px;bottom:5px;height:3px;border-radius:2px;background:linear-gradient(90deg,#2cc4b4 60%,#3a4a52 60%)}
+.btns{display:flex;gap:6px;align-items:center}
+.btns .btn{flex:1}
+.round{width:30px;height:30px;border-radius:50%;background:#2a363d;display:grid;place-items:center;font-size:.75rem;color:#e8eef2}
+.island{background:#000;border-radius:20px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.74rem}
+.island .dot{width:22px;height:22px;border-radius:6px;background:linear-gradient(160deg,#7be0c8,#2b1f47)}
+.toast{background:#18232a;border:1px solid #2cc4b4;border-radius:10px;padding:8px 10px;font-size:.75rem}
+.limits li{margin-bottom:6px}
+</style>
+
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <h1>Jugar en Orbital como si fuera una película</h1>
+  <p class="lede">Hoy la pestaña «Juegos» tiene cuadros de color donde debería haber arte, y «Jugar» te manda a otra app sin despedirse. La idea: que un juego se viva igual que un estreno en Orbital, desde que lo ves en Inicio hasta que regresas con tu avance guardado en la TV.</p>
+</header>
+
+<section>
+  <h2>El viaje, paso a paso</h2>
+  <div class="journey">
+
+    <div class="moment">
+      <span class="n">1 · Inicio</span>
+      <div class="phone">
+        <div class="t">Seguir viendo</div>
+        <div class="tiles"><div class="tile"></div><div class="tile"></div></div>
+        <div class="t">Seguir jugando</div>
+        <div class="tiles"><div class="tile" style="background:linear-gradient(160deg,#7be0c8,#2b1f47)"></div><div class="tile" style="background:linear-gradient(160deg,#5b8f3a,#1b2412)"></div></div>
+        <div class="s">La foto es el momento donde dejaste el juego, como el cuadro en pausa de una serie.</div>
+      </div>
+      <p>Tus juegos aparecen junto a tus series, en su propia fila, solo si jugaste en las últimas dos semanas.</p>
+    </div>
+
+    <div class="moment">
+      <span class="n">2 · La ficha</span>
+      <div class="phone">
+        <div class="art lm tall">LUIGI'S MANSION 3</div>
+        <div class="s">Switch · 2019 · 9 h 40 min jugadas</div>
+        <div class="btns"><div class="btn">▶ Jugar</div><div class="round">▭</div></div>
+        <div class="s">El botón de al lado es el mismo «en la TV» de las películas: abre el juego en la tele con tu partida.</div>
+      </div>
+      <p>El mismo arte que ves en la TV (fondo, logo y portada), y la misma forma que la ficha de una película.</p>
+    </div>
+
+    <div class="moment">
+      <span class="n">3 · El telón</span>
+      <div class="phone">
+        <div class="art lm tall">LUIGI'S MANSION 3</div>
+        <div class="row"><span>Tu partida</span><small class="ok">guardada en la TV hace 2 h</small></div>
+        <div class="s">Un segundo de arte a pantalla completa y entras. Por un instante se ve StikDebug.</div>
+      </div>
+      <p>Solo dice lo que sabe de verdad. Si falta algo (la app del juego, StikDebug, la firma vencida), el botón «Jugar» se vuelve el arreglo: «Instalar», «Abrir StikDebug» o «Renovar».</p>
+    </div>
+
+    <div class="moment">
+      <span class="n">4 · Juegas</span>
+      <div class="phone">
+        <div class="island"><span class="dot"></span><span>Luigi's Mansion</span><span>0:42:10</span></div>
+        <div class="art lm" style="min-height:200px">&nbsp;</div>
+        <div class="s">La app del juego arranca con el mismo arte y la marca de Orbital, no con su pantalla propia.</div>
+      </div>
+      <p>La Dynamic Island te recuerda qué juegas y cuánto llevas, como cuando ves algo en la TV.</p>
+    </div>
+
+    <div class="moment">
+      <span class="n">5 · Vuelves</span>
+      <div class="phone">
+        <div class="s">◀ Orbital (arriba a la izquierda, o «Volver a Orbital» en la pausa del juego)</div>
+        <div class="art lm">LUIGI'S MANSION 3</div>
+        <div class="toast"><span class="wait">Subiendo tu avance…</span> → <span class="ok">ya está en la TV</span></div>
+      </div>
+      <p>Orbital te recibe en la ficha del juego y te confirma, en vivo, cuando tu avance llegó a la TV. Nunca lo da por hecho.</p>
+    </div>
+
+  </div>
+</section>
+
+<section class="decision">
+  <h2>UX1 · ¿Hasta dónde llegamos?</h2>
+  <div class="opts">
+    <div class="opt">
+      <span class="code">UX1-A</span>
+      <p><b>Solo lo que se ve:</b> pasos 1 y 2 (arte real, ficha como película, «Seguir jugando»).</p>
+      <ul><li class="gain">Lo más rápido: unos días.</li><li class="loss">El brinco a la otra app se sigue sintiendo frío.</li></ul>
+    </div>
+    <div class="opt rec">
+      <span class="code">UX1-B</span>
+      <p><b>Todo el viaje</b>: los cinco pasos, con el telón, la isla, la entrada de cada juego con la marca de Orbital y el regreso confirmado.</p>
+      <ul><li class="gain">Se siente una sola app de principio a fin.</li><li class="gain">Sabes siempre dónde quedó tu partida.</li><li class="loss">Más trabajo: tocar las apps de los juegos que armamos nosotros.</li></ul>
+    </div>
+    <div class="opt">
+      <span class="code">UX1-C</span>
+      <p><b>B, y además</b> rehacer los menús de cada consola con el estilo de Orbital.</p>
+      <ul><li class="gain">Lo más pulido.</li><li class="loss">Semanas, y cada consola queda como una versión propia que hay que mantener.</li></ul>
+    </div>
+  </div>
+  <p class="why"><b>Recomiendo UX1-B.</b> Lo que hoy rompe la sensación de «una sola Orbital» es el brinco entre apps, no la falta de arte. B lo cubre en los dos extremos (al salir y al volver) sin rehacer las consolas.</p>
+</section>
+
+<section class="decision">
+  <h2>UX2 · ¿Dónde vive «Seguir jugando»?</h2>
+  <div class="opts">
+    <div class="opt rec">
+      <span class="code">UX2-A</span>
+      <p><b>Una fila aparte en Inicio</b>, debajo de «Seguir viendo», que solo aparece si jugaste en las últimas dos semanas.</p>
+      <ul><li class="gain">Lo encuentras sin ir a la pestaña.</li><li class="gain">Si no juegas, no estorba.</li></ul>
+    </div>
+    <div class="opt">
+      <span class="code">UX2-B</span>
+      <p><b>Mezclado en «Seguir viendo»</b>, series y juegos en la misma fila.</p>
+      <ul><li class="loss">«Ver» y «Jugar» son cosas distintas; la fila se vuelve confusa.</li></ul>
+    </div>
+    <div class="opt">
+      <span class="code">UX2-C</span>
+      <p><b>Solo en la pestaña «Juegos»</b>.</p>
+      <ul><li class="loss">Inicio no sabe que juegas: se siente como otra app pegada.</li></ul>
+    </div>
+  </div>
+  <p class="why"><b>Recomiendo UX2-A.</b> Es la misma fila que ya conoces, con su propio nombre, y desaparece si no la usas.</p>
+</section>
+
+<section class="decision">
+  <h2>UX3 · ¿Qué foto lleva cada juego?</h2>
+  <div class="opts">
+    <div class="opt rec">
+      <span class="code">UX3-A</span>
+      <p><b>La foto de donde te quedaste</b>: al salir, el juego deja una captura y Orbital la muestra en la fila y en la ficha.</p>
+      <ul><li class="gain">Sabes de un vistazo en qué ibas.</li><li class="loss">Solo en las consolas que armamos nosotros; las demás usan el arte de la TV.</li></ul>
+    </div>
+    <div class="opt">
+      <span class="code">UX3-B</span>
+      <p><b>Siempre el arte de la TV</b> (portada y fondo del juego).</p>
+      <ul><li class="gain">Igual en todos los juegos.</li><li class="loss">No te recuerda dónde ibas.</li></ul>
+    </div>
+  </div>
+  <p class="why"><b>Recomiendo UX3-A.</b> Es lo que hace sentir «Seguir viendo» tan útil, y en Black Ops II y los portátiles cae solo al arte de la TV.</p>
+</section>
+
+<section>
+  <h2>Lo que no se puede esconder (para que no te sorprenda)</h2>
+  <ul class="limits">
+    <li><b>StikDebug se asoma un instante</b> en cada juego. Es lo que hace que corran rápido; el telón y la entrada con arte lo vuelven una cortinilla, no lo quitan.</li>
+    <li><b>Black Ops II (XeniOS) y los portátiles (Delta)</b> no los armamos nosotros: abren con su pantalla propia y sin «Volver a Orbital». Para regresar usas el «◀ Orbital» de arriba a la izquierda.</li>
+    <li><b>Fuera de casa</b>, el arte ya guardado sigue ahí; «Jugar en la TV» se ve apagado con su motivo y tu avance queda «por subir» hasta que la TV responda.</li>
+    <li><b>Si la TV tiene ese juego abierto</b>, al tocar «Jugar» te pregunta qué partida quieres antes de abrir, no después.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Después</h2>
+  <p>«Pasar a la TV» desde la isla: un toque guarda tu partida y la tele la abre, como AirPlay. Lo dejo para después de B porque necesita que la TV y el juego se pongan de acuerdo al instante.</p>
+</section>
+
+</div>
