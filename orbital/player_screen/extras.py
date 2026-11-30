@@ -286,7 +286,7 @@ class _Extras(_Input):
         series = meta.get("kind") == "series" and self.on_episode is not None
         # ☰: «Probar subtítulos» en un toque. En el teléfono no se puede mantener X, y por el panel eran varios pasos
         # (Fernando, 24 nov 2026: «es bien difícil cambiar subtítulos cuando estás usando el control del iPhone»).
-        legend = {"select": "Seguir viendo" if self._value("pause") else "Pausa", "alt": "Audio y subtítulos", "menu": "Probar subtítulos",
+        legend = {"select": "Seguir viendo" if self._value("pause") else "Pausa", "alt": "Audio y subtítulos", "menu": "Buscar más subtítulos",
                   "options": "Episodios y versión" if series else "Versión", "left": "Atrasar", "right": "Adelantar",
                   "up": "Subir volumen", "down": "Bajar volumen", "back": "Salir"}
         if series:

@@ -195,7 +195,7 @@ def test_from_the_phone_menu_tries_subtitles_and_the_video_keeps_playing():
     """Fernando, 24 nov 2026: con el control del iPhone no se puede mantener X; ☰ entra en un toque. Y mientras pruebas
     el video sigue (cada cambio regresa unos segundos para oír la misma frase): en pausa no se oye nada."""
     p, mpv, _ = trial_player()
-    assert p.phone_legend()["menu"] == "Probar subtítulos"
+    assert p.phone_legend()["menu"] == "Buscar más subtítulos"
     mpv.props["pause"] = True
     p.phone_button("menu")
     assert p._try is not None and ("set_property", "pause", False) in mpv.sent

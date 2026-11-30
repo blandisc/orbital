@@ -1,0 +1,53 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/companion/subtitles"
+  },
+  "response": {
+    "candidates": [
+      {
+        "bad": false,
+        "badge": "",
+        "downloads": null,
+        "exact": false,
+        "forced": false,
+        "id": "t:1",
+        "label": "Inglés",
+        "lang": "en",
+        "language": "Inglés",
+        "more": true,
+        "origin": "video",
+        "release": null,
+        "sdh": false,
+        "selected": false,
+        "source": null
+      },
+      {
+        "bad": false,
+        "badge": "",
+        "downloads": 50,
+        "exact": false,
+        "forced": false,
+        "id": "u:829309142f72",
+        "label": "Inglés",
+        "lang": "en",
+        "language": "Inglés",
+        "more": true,
+        "origin": "internet",
+        "release": null,
+        "sdh": false,
+        "selected": false,
+        "source": null
+      }
+    ],
+    "delay": 0.0,
+    "delay_label": "A tiempo",
+    "fallbacks": [],
+    "language": "es",
+    "language_name": "Español",
+    "notice": "No hay en español; hay en inglés",
+    "offline": false,
+    "selected": "no"
+  },
+  "status": 200
+}

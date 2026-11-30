@@ -187,11 +187,57 @@ def test_subtitle_choices_shapes(apps):
     p.subtitle_search = lambda meta, url: [dict(o) for o in OPTIONS]
     p.fetch_subtitle = lambda url: f"C:/tmp/{url.rsplit('/', 1)[1]}.srt"
     p.auto_sync = lambda path: None
+    _mpv_picks_subtitles(mpv)
     listing = call(public, "companion_subtitles", "GET", "/api/companion/subtitles", tmp)
     chosen = listing["candidates"][0]["id"]
-    call(public, "companion_subtitles_apply", "POST", "/api/companion/subtitles", tmp, body={"action": "apply", "id": chosen})
+    applied = call(public, "companion_subtitles_apply", "POST", "/api/companion/subtitles", tmp, body={"action": "apply", "id": chosen})
+    assert applied["selected"] == chosen  # como en la TV de verdad: el que pusiste queda elegido
     call(public, "companion_subtitles_delay", "POST", "/api/companion/subtitles", tmp, body={"action": "delay", "delta": 0.5})
-    call(public, "companion_subtitles_reject", "POST", "/api/companion/subtitles", tmp, body={"action": "reject"})
+    rejected = call(public, "companion_subtitles_reject", "POST", "/api/companion/subtitles", tmp, body={"action": "reject"})
+    assert rejected["selected"] != chosen  # «Este no quedó»: ya está puesto el siguiente
+
+
+def _mpv_picks_subtitles(mpv) -> None:
+    """Como mpv: `sid` elige esa pista y `sub-add … select` agrega una externa ya elegida (el mpv falso solo guardaba)."""
+    plain = mpv.command
+
+    def command(*args):
+        plain(*args)
+        subs = [t for t in mpv.props["track-list"] if t.get("type") == "sub"]
+        if args[:2] == ("set_property", "sid"):
+            for t in subs:
+                t["selected"] = t["id"] == args[2]
+        elif args and args[0] == "sub-add":
+            for t in subs:
+                t["selected"] = False
+            new_id = max((t["id"] for t in subs), default=0) + 1
+            mpv.props["track-list"].append({"id": new_id, "type": "sub", "external": True, "external-filename": args[1],
+                                            "title": args[3] if len(args) > 3 else "", "lang": args[4] if len(args) > 4 else "",
+                                            "selected": True})
+
+    mpv.command = command
+
+
+def test_subtitle_notice_and_no_more_shapes(apps):
+    """El aviso «No hay en español; hay en inglés» y «Este no quedó» sin más en tu idioma (`message`)."""
+    _, public, _, library, tmp = apps
+    p, mpv = _play_movie(library)
+    mpv.props["track-list"] = [{"id": 1, "type": "sub", "lang": "eng", "selected": False}]
+    p._subs_lang = "es"
+    p.subtitle_search = lambda meta, url: [{"url": "https://subs.example/en-1.srt", "lang": "en", "release": None,
+                                            "downloads": 50}]
+    p.fetch_subtitle = lambda url: f"C:/tmp/{url.rsplit('/', 1)[1]}.srt"
+    p.auto_sync = lambda path: None
+    _mpv_picks_subtitles(mpv)
+    got = call(public, "companion_subtitles_notice", "GET", "/api/companion/subtitles", tmp)
+    assert got["notice"] == "No hay en español; hay en inglés"
+    call(public, "companion_subtitles_apply_video", "POST", "/api/companion/subtitles", tmp, body={"action": "apply", "id": "t:1"})
+    last = call(public, "companion_subtitles_reject_no_more", "POST", "/api/companion/subtitles", tmp, body={"action": "reject"})
+    assert last.get("message", "").startswith("No hay más en")
+    # Sin internet (o el buscador no contestó): `offline` y el aviso dicen que solo quedan los del video.
+    p.subtitle_search = lambda meta, url: None
+    gone = call(public, "companion_subtitles_offline", "POST", "/api/companion/subtitles", tmp, body={"action": "search"})
+    assert gone["offline"] is True
 
 
 def test_remote_and_console_shapes(apps):
