@@ -134,6 +134,10 @@ extension DesignRulesTests {
         for file in files where file.name != "Guide.swift" {
             let text = file.lines.joined(separator: "\n")
             XCTAssertFalse(text.contains("Escribe este código en \\("), "\(file.name): el código para conectar una cuenta va en `DeviceCodeCard`")
+            // Cancelar (o cerrar la hoja) deja de esperar el código: en la hoja de Trakt solo se cerraba (30 nov 2026).
+            if text.contains("DeviceCodeCard(") {
+                XCTAssertTrue(text.contains("cancelLinking()") || text.contains("cancelCode()"), "\(file.name): el código se deja de esperar al cancelar")
+            }
         }
     }
     /// Rendimiento y tamaños de la Mac (17 nov 2026: «muchos problemas de performance… un monitor ultrawide y no funciona»).

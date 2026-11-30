@@ -1138,7 +1138,8 @@ ni la cápsula ni «Buscar» vuelvan a un `.toolbar { … }`.
   `NavigationLink` se empujaba a toda la ventana y quedaba una columna angosta sola. En iPhone y iPad, `PaneLink` es un
   `NavigationLink` de siempre. No va dentro de una hoja (la hoja hereda el entorno y abriría la página detrás).
 - **Una sola pantalla de código.** Trakt, Real-Debrid y OneDrive se conectan con `DeviceCodeCard` (`Guide.swift`): dónde
-  escribirlo, el código grande, «Copiar y abrir …» y «Esperando a que lo apruebes…», en Ajustes y en la guía.
+  escribirlo, el código grande, «Copiar y abrir …» y «Esperando a que lo apruebes…», en Ajustes y en la guía. «Cancelar», o
+  cerrar la hoja, deja de esperarlo (en la hoja de Trakt solo se cerraba y al volver salía el código viejo, 30 nov 2026).
 - **Nada de sensores de movimiento en la Mac.** Soltar un `CMMotionManager` en la Mac (el cielo de Ajustes al salir) trababa la
   app para siempre; `SkyTilt` ni lo crea ahí.
 - **Inicio de escritorio.** En la Mac el margen de las pantallas es de 40 pt (`DS.Space.gutter`), la portada toma a lo más

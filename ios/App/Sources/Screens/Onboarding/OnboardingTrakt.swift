@@ -107,11 +107,13 @@ struct TraktCodeSheet: View {
                 }
                 .dsPrimaryButton().dsControlSize(.large).disabled(open == nil)
                 .accessibilityIdentifier("trakt-code-open")
-                Button { dismiss() } label: { Text("Cancelar").frame(maxWidth: .infinity) }.dsGlassButton().dsControlSize(.large)
+                Button { settings.model.cancelLinking(); dismiss() } label: { Text("Cancelar").frame(maxWidth: .infinity) }.dsGlassButton().dsControlSize(.large)
             }
         }
         .dsSheetContent()
         .fittedSheet()
         .task { if case .unlinked = settings.model.trakt { await settings.model.linkTrakt() } else if case .failed = settings.model.trakt { await settings.model.linkTrakt() } }
+        // Bajar la hoja también es cancelar: antes seguía esperando el código por detrás y al volver salía el viejo (30 nov 2026).
+        .onDisappear { if case .linking = settings.model.trakt { settings.model.cancelLinking() } }
     }
 }
