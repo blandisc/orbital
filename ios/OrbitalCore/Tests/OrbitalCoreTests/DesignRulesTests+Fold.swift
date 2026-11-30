@@ -44,4 +44,13 @@ extension DesignRulesTests {
         let using = try sources().filter { f in f.lines.contains { $0.contains("DS.Fold.gap") } }.map { ($0.path as NSString).lastPathComponent }
         XCTAssertEqual(using, ["Tokens+TitleStage.swift"], "una fila o cuadrícula volvió a dejar franja en el pliegue")
     }
+
+    /// Acostado, las pantallas de una columna centrada se parten en dos mitades: Aprende (escena | texto y botones) y Ajustes
+    /// (lista | página). Antes su texto y sus botones cruzaban el pliegue (revisión de producto, 30 nov 2026).
+    func testCenteredScreensSplitAtTheFold() throws {
+        for name in ["LessonView.swift", "SettingsView+Mac.swift"] {
+            let f = try XCTUnwrap(sources().first { $0.path.hasSuffix("/" + name) })
+            XCTAssertTrue(f.lines.contains { $0.contains("DS.Fold.splits") }, "\(name): una columna centrada cruza el pliegue")
+        }
+    }
 }

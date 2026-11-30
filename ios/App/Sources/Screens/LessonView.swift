@@ -43,7 +43,7 @@ struct LessonView: View {
                     // Entra de lado (hacia donde avanzas) y la que se va solo se apaga: un movimiento, no tres.
                     .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: forward ? DS.Lesson.pageShift : -DS.Lesson.pageShift)),
                                             removal: .opacity))
-                    .frame(maxWidth: DS.Guide.readable)
+                    .frame(maxWidth: split ? .infinity : DS.Guide.readable)
                     .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -88,12 +88,18 @@ struct LessonView: View {
         .frame(maxWidth: DS.Guide.readable).frame(maxWidth: .infinity)
     }
 
+    /// El Duo abierto y acostado: la escena en la mitad izquierda y el texto y los botones en la derecha; nada cruza el pliegue
+    /// (revisión de producto, 30 nov 2026: el texto centrado y «Ver el siguiente paso» caían encima).
+    private var split: Bool { DS.Fold.splits && !typeSize.isAccessibilitySize }
+
     private var page: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s6) {
+        let layout = split ? AnyLayout(HStackLayout(alignment: .center, spacing: DS.Fold.gap))
+                           : AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s6))
+        return layout {
             LessonScene(id: current.scene, art: art, start: start) { tried = true }
-                .frame(maxWidth: DS.Lesson.sceneMax, maxHeight: sceneRoom)
+                .frame(maxWidth: DS.Lesson.sceneMax, maxHeight: split ? room : sceneRoom)
                 .opacity(room.isFinite && textHeight > 0 ? 1 : 0)   // hasta medir: sin un primer cuadro grande que luego se achica
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: split ? DS.Fold.half : .infinity)
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 eyebrow.id(tried).opacity(shown ? 1 : 0).offset(y: shown ? 0 : DS.Lesson.textRise)
                     .animation(DS.Motion.enter(reduceMotion)?.delay(DS.Lesson.textAt), value: shown)
@@ -107,7 +113,8 @@ struct LessonView: View {
                     .opacity(shown ? 1 : 0).offset(y: shown ? 0 : DS.Lesson.textRise)
                     .animation(DS.Motion.enter(reduceMotion)?.delay(DS.Lesson.textAt + 2 * DS.Lesson.textStep), value: shown)
             }
-            .padding(.horizontal, DS.Space.s6)
+            .padding(.horizontal, split ? 0 : DS.Space.s6)
+            .frame(width: split ? DS.Fold.half : nil, alignment: .leading)
             .overlay(alignment: .top) { textSizer }
             .animation(DS.Motion.spring(reduceMotion), value: tried)
         }
@@ -182,9 +189,10 @@ struct LessonView: View {
             }
         }
         .animation(DS.Motion.base(reduceMotion), value: tried)
-        .frame(maxWidth: DS.Welcome.buttonWidth)
-        .padding(.horizontal, DS.Space.s6).padding(.bottom, DS.Space.s2)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: split ? DS.Fold.half : DS.Welcome.buttonWidth)
+        .padding(.horizontal, split ? 0 : DS.Space.s6).padding(.bottom, DS.Space.s2)
+        .frame(maxWidth: .infinity, alignment: split ? .trailing : .center)
+        .padding(.trailing, split ? DS.Space.gutter : 0)   // en el Duo, bajo el texto de la mitad derecha
     }
 
     private func next() {
