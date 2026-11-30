@@ -144,7 +144,9 @@ struct DSEmptyState<Actions: View>: View {
         // Arriba, donde empezaría la lista (regla de bordes, §4): sin esto el vacío del sistema se estira y queda al centro
         // aunque lo pongan arriba (revisión del 11 nov: Descargas vacía seguía al centro).
         .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity)
+        // El Duo abierto y acostado: en la mitad izquierda, no centrado encima del pliegue (revisión del 30 nov 2026).
+        .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(MacEmptyHeight(on: fills))
     }
 }

@@ -88,4 +88,10 @@ extension DesignRulesTests {
         let hinge = try XCTUnwrap(sources(["Platform"]).first { $0.name == "DuoHinge.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(hinge.contains("|| !settled") && hinge.contains("DS.Motion.tabSettle"), "la medida se fija cuando la hoja ya se asentó")
     }
+
+    /// Los estados vacíos y de error no se centran encima del pliegue: con el Duo abierto van en la mitad izquierda.
+    func testEmptyStatesAvoidTheFold() throws {
+        let f = try XCTUnwrap(sources().first { $0.name == "Feedback.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(f.contains("DS.Fold.splits ? DS.Fold.half"), "DSEmptyState debe ir en la mitad izquierda con el Duo abierto")
+    }
 }
