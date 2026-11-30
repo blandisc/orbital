@@ -81,4 +81,11 @@ extension DesignRulesTests {
         XCTAssertTrue(root.contains("takesDropsForTV(env)") && root.contains("\\.dropsOnTV"), "el control del Duo recibe los carteles")
         XCTAssertTrue(hinge.contains("env.playOnTV("), "soltar usa la misma acción que «Ver en la TV»")
     }
+
+    /// Lo que empieza después del pliegue mide ya con la hoja asentada: medido mientras subía, se quedaba en el pliegue
+    /// («Dile a Orbital» en el control de pie, 30 nov 2026).
+    func testAfterFoldMeasuresOnceSettled() throws {
+        let hinge = try XCTUnwrap(sources(["Platform"]).first { $0.name == "DuoHinge.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(hinge.contains("|| !settled") && hinge.contains("DS.Motion.tabSettle"), "la medida se fija cuando la hoja ya se asentó")
+    }
 }

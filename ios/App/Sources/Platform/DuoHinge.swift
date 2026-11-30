@@ -90,6 +90,9 @@ private struct StartsAfterFold: ViewModifier {
     /// La medida vale para un tamaño de ventana: se toma una vez (al deslizar o arrastrar la hoja no se persigue) y se
     /// vuelve a tomar al girar o abrir (revisión técnica, 30 nov 2026).
     @State private var measuredFor: CGSize?
+    /// Mientras la hoja sube (o la pantalla gira) la medida sigue a la vista; ya asentada, se fija. Antes se fijaba la primera,
+    /// tomada con la hoja todavía abajo, y «Dile a Orbital» se quedaba en el pliegue (revisión del 30 nov 2026).
+    @State private var settled = false
 
     /// Donde caería sin bajarlo (la medida va por fuera del aire que se le suma, así que no se persigue a sí misma).
     private var push: CGFloat {
@@ -102,7 +105,12 @@ private struct StartsAfterFold: ViewModifier {
             .padding(.top, push)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { y in
                 let size = WindowMetrics.shared.size
-                if natural == nil || measuredFor != size { natural = y; measuredFor = size }
+                if natural == nil || measuredFor != size || !settled { natural = y; measuredFor = size }
+            }
+            .task(id: WindowMetrics.shared.size) {
+                settled = false
+                guard (try? await Task.sleep(for: DS.Motion.tabSettle)) != nil else { return }
+                settled = true
             }
     }
 }
