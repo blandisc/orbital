@@ -14,6 +14,7 @@ final class ConLaTVTests: XCTestCase {
         let tv = PartidasTV(link: TVLink(base: base, key: "prueba"))
         let defaults = UserDefaults(suiteName: "e2e-\(UUID().uuidString)")!
         let sync = OrbitalPartidas([partida], defaults: defaults)
+        sync.informa = false  // sin llavero de la app en las pruebas
 
         // 1. Aquí no hay nada: se trae la de la TV, con la misma huella que dice la TV.
         await sync.alAbrir(tv: tv)

@@ -30,4 +30,38 @@ public enum EngineLink {
             SecItemAdd(add as CFDictionary, nil)
         }
     }
+
+    /// Cómo dejó cada app de consola su partida la última vez que la juntó con la TV (`PartidaEstado` en
+    /// ios/Engines/OrbitalPartidas), por id de partida. Lo que no se pudo leer no aparece.
+    public struct SaveState: Decodable, Equatable, Sendable {
+        public let aqui: String
+        public let acordada: String
+        public let nota: String
+        public let fecha: Double
+    }
+
+    static let stateAccountPrefix = "estado."
+
+    public static func saveStates() -> [String: SaveState] {
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                    kSecAttrAccessGroup as String: accessGroup, kSecMatchLimit as String: kSecMatchLimitAll,
+                                    kSecReturnAttributes as String: true, kSecReturnData as String: true]
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let items = out as? [[String: Any]] else { return [:] }
+        return decode(items.compactMap { item in
+            guard let account = item[kSecAttrAccount as String] as? String, let data = item[kSecValueData as String] as? Data
+            else { return nil }
+            return (account, data)
+        })
+    }
+
+    static func decode(_ items: [(String, Data)]) -> [String: SaveState] {
+        var states: [String: SaveState] = [:]
+        for (account, data) in items where account.hasPrefix(stateAccountPrefix) {
+            if let state = try? JSONDecoder().decode(SaveState.self, from: data) {
+                states[String(account.dropFirst(stateAccountPrefix.count))] = state
+            }
+        }
+        return states
+    }
 }

@@ -41,6 +41,32 @@ public struct TVLink: Codable, Sendable, Equatable {
     }
 }
 
+/// Cómo quedó la partida de una app de consola después de juntarla, para que Orbital lo diga sin abrirla: la huella de
+/// aquí, la última en que estuvo de acuerdo con la TV y qué pasó. Orbital lo lee del mismo llavero (`EngineLink.estados`).
+public struct PartidaEstado: Codable, Sendable, Equatable {
+    public let aqui: String
+    public let acordada: String
+    public let nota: String
+    public let fecha: Double
+
+    public init(aqui: String, acordada: String, nota: String, fecha: Double) {
+        self.aqui = aqui; self.acordada = acordada; self.nota = nota; self.fecha = fecha
+    }
+
+    static func account(_ id: String) -> String { "estado.\(id)" }
+
+    public func save(_ id: String) {
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        var query = TVLink.query
+        query[kSecAttrAccount as String] = Self.account(id)
+        if SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary) == errSecItemNotFound {
+            query[kSecValueData as String] = data
+            query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+            SecItemAdd(query as CFDictionary, nil)
+        }
+    }
+}
+
 /// Lo que la TV contesta de una partida.
 public struct TVPartida: Decodable, Sendable {
     public let hash: String
@@ -162,6 +188,7 @@ public final class OrbitalPartidas {
     }
 
     func juntar(_ partida: Partida, _ tv: PartidasTV, alAbrir: Bool) async {
+        defer { informar(partida) }
         do {
             let aqui = try partida.read()
             let hashAqui = PartidaHash.of(aqui)
@@ -198,6 +225,15 @@ public final class OrbitalPartidas {
         } catch {
             ultimo[partida.id] = "sin TV: se intenta la próxima vez"
         }
+    }
+
+    /// Para Orbital (pestaña Juegos): cómo quedó la partida de aquí, en el llavero compartido (`PartidaEstado`).
+    var informa = true
+    private func informar(_ partida: Partida) {
+        guard informa else { return }
+        let aqui = (try? partida.read()).map(PartidaHash.of) ?? ""
+        PartidaEstado(aqui: aqui, acordada: acordada(partida.id) ?? "", nota: ultimo[partida.id] ?? "",
+                      fecha: Date().timeIntervalSince1970).save(partida.id)
     }
 
     private func traer(_ partida: Partida, _ files: [String: Data], respaldo aqui: [String: Data]) throws {
