@@ -104,6 +104,7 @@ public final class FollowModel: ObservableModel {
         guard let trakt = services.trakt, trakt.linked else { return nil }
         do {
             try await trakt.setHidden(imdb: imdb, hidden: true, sections: Trakt.droppedSections)
+            services.traktOutbox.settled(target: TraktOutbox.hidden, imdb: imdb)
             return nil
         } catch where TraktOutbox.retryable(error) {
             services.traktOutbox.enqueue(.hidden(imdb: imdb, true, sections: Trakt.droppedSections))
@@ -126,6 +127,7 @@ public final class FollowModel: ObservableModel {
         guard let trakt = services.trakt, trakt.linked else { return nil }
         do {
             try await trakt.setHidden(imdbs: ids, hidden: true, sections: Trakt.droppedSections)
+            for id in ids { services.traktOutbox.settled(target: TraktOutbox.hidden, imdb: id) }
             return nil
         } catch where TraktOutbox.retryable(error) {
             for id in ids { services.traktOutbox.enqueue(.hidden(imdb: id, true, sections: Trakt.droppedSections)) }
@@ -147,6 +149,7 @@ public final class FollowModel: ObservableModel {
         let sections = ["progress_watched", "dropped"]
         do {
             try await trakt.setHidden(imdbs: ids, hidden: false, sections: sections)
+            for id in ids { services.traktOutbox.settled(target: TraktOutbox.hidden, imdb: id) }
             hiddenFromTrakt.removeAll { ids.contains($0.imdb) }
             return nil
         } catch where TraktOutbox.retryable(error) {
@@ -168,6 +171,7 @@ public final class FollowModel: ObservableModel {
         let sections = following ? Trakt.droppedSections : ["progress_watched", "dropped"]
         do {
             try await trakt.setHidden(imdb: imdb, hidden: false, sections: sections)
+            services.traktOutbox.settled(target: TraktOutbox.hidden, imdb: imdb)
             hiddenFromTrakt.removeAll { $0.imdb == imdb }
             return nil
         } catch where TraktOutbox.retryable(error) {

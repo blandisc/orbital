@@ -879,8 +879,9 @@ había que tocar para ver algo, y cada una abría una pantalla distinta. La regl
 ### Un segundo toque no manda otra vez (30 nov 2026)
 
 Mientras va «Conectar», «Guardar en…» o un código, otro toque (o la tecla «Ir») no manda otra petición ni da por hecho lo
-que aún no llega; y si Trakt no guardó algo, se regresa a como estaba, sin quedarse a medias en el iPhone. Lo cuidan
-`OpenSubtitlesModelTests`, `OneDriveModelTests`, `SavedListsTests` y `OnboardingModelTests`.
+que aún no llega; y si Trakt no guardó algo, se regresa a como estaba, sin quedarse a medias en el iPhone. Lo que ya llegó
+directo a Trakt borra lo pendiente de lo mismo: un «agregar» de cuando no había red no regresa lo que luego quitaste. Lo
+cuidan `OpenSubtitlesModelTests`, `OneDriveModelTests`, `SavedListsTests`, `OnboardingModelTests` y `FavoritesModelTests`.
 
 ### La pista de un campo se lee (30 nov 2026)
 

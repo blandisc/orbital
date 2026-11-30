@@ -62,6 +62,7 @@ public final class TitleActions {
         let id = String(listID.dropFirst("list:".count))
         do {
             try await trakt.setListItem(listID: id, imdb: s.imdb, series: s.kind == "series", add: add)
+            services.traktOutbox.settled(target: id, imdb: s.imdb)
         } catch where TraktOutbox.retryable(error) {
             services.traktOutbox.enqueue(.init(target: id, imdb: s.imdb, series: s.kind == "series", add: add))
         }
@@ -85,6 +86,7 @@ public final class TitleActions {
         guard let trakt = services.trakt, trakt.linked else { throw TraktError.auth("Conecta Trakt en Ajustes") }
         do {
             try await trakt.setFavorite(imdb: s.imdb, series: s.kind == "series", add: add)
+            services.traktOutbox.settled(target: TraktOutbox.favorites, imdb: s.imdb)
             await services.forYou.clearCache()
         } catch where TraktOutbox.retryable(error) {
             services.traktOutbox.enqueue(.init(target: TraktOutbox.favorites, imdb: s.imdb, series: s.kind == "series", add: add))

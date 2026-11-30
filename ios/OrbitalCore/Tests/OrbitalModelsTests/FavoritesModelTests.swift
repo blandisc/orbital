@@ -62,6 +62,40 @@ final class FavoritesModelTests: XCTestCase {
         XCTAssertNil(rig.services.traktOutbox.pending(target: TraktOutbox.favorites, imdb: "tt0816692"))
     }
 
+    /// Sin red pones el corazón (queda en la cola); vuelve la red y lo quitas: al vaciarse la cola no regresa (30 nov 2026).
+    func testWhatYouUndidOnlineDoesNotComeBackFromTheQueue() async throws {
+        let rig = try linkedRig()
+        rig.http.json["\(api)/sync/favorites"] = [:]
+        rig.http.json["\(api)/sync/favorites/remove"] = [:]
+        let title = TitleModel(rig.services, kind: "movie", metaID: "tt1160419")
+        await title.refreshState()
+        rig.http.statuses["\(api)/sync/favorites"] = 500
+        _ = await title.toggleFavorite()
+        XCTAssertEqual(rig.services.traktOutbox.pending(target: TraktOutbox.favorites, imdb: "tt1160419"), true, "sin red, a la cola")
+        rig.http.statuses["\(api)/sync/favorites"] = nil
+        _ = await title.toggleFavorite()
+        XCTAssertFalse(title.isFavorite)
+        XCTAssertNil(rig.services.traktOutbox.pending(target: TraktOutbox.favorites, imdb: "tt1160419"), "lo quitado ya no espera en la cola")
+        let addsBefore = rig.http.bodies("\(api)/sync/favorites").count
+        _ = await rig.services.traktOutbox.flush(rig.services.trakt)
+        XCTAssertEqual(rig.http.bodies("\(api)/sync/favorites").count, addsBefore, "la cola no lo vuelve a poner")
+    }
+
+    /// Toda escritura directa a Trakt que tiene cola (tus listas, favoritos, series escondidas) borra lo pendiente de lo mismo.
+    func testEveryDirectTraktWriteSettlesTheQueue() throws {
+        let models = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/OrbitalModels")
+        var problems: [String] = []
+        for name in try FileManager.default.contentsOfDirectory(atPath: models.path) where name.hasSuffix(".swift") {
+            let lines = try String(contentsOf: models.appendingPathComponent(name), encoding: .utf8).components(separatedBy: "\n")
+            for (i, line) in lines.enumerated() where line.contains("await trakt.setListItem(") || line.contains("await trakt.setFavorite(")
+                || line.contains("await trakt.setHidden(") {
+                if !lines[i...min(i + 2, lines.count - 1)].contains(where: { $0.contains("traktOutbox.settled(") }) { problems.append("\(name):\(i + 1)") }
+            }
+        }
+        XCTAssertEqual(problems, [], "Escritura directa a Trakt sin traktOutbox.settled")
+    }
+
     func testHomeRowChangesAtOnce() async throws {
         let rig = try linkedRig()
         let home = HomeModel(rig.services)

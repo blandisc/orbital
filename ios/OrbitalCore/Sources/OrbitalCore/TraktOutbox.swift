@@ -102,6 +102,13 @@ public final class TraktOutbox: Sendable {
         }
     }
 
+    /// Lo que acaba de llegar directo a Trakt borra lo pendiente de lo mismo: un «agregar» de cuando no había red, ya quitado
+    /// en línea, lo volvía a poner al vaciarse la cola (30 nov 2026).
+    public func settled(target: String, imdb: String) {
+        guard pending.contains(where: { $0.target == target && $0.imdb == imdb }) else { return }
+        store.update { work in work.outbox.removeAll { $0.target == target && $0.imdb == imdb } }
+    }
+
     /// ¿Vale la pena guardarlo para después? La misma política de toda la cola (`TraktQueue.retry`).
     public static func retryable(_ error: Error) -> Bool { TraktQueue.retry(error) }
 

@@ -200,6 +200,7 @@ public final class MatchDeckModel: ObservableModel {
     private func keep(_ s: Suggestion, add: Bool) async {
         if let trakt = services.trakt, trakt.linked, let list = try? await matchList(trakt),
            (try? await trakt.setListItem(listID: list, imdb: s.imdb, series: s.kind == "series", add: add)) != nil {
+            services.traktOutbox.settled(target: list, imdb: s.imdb)
             await services.forYou.clearCache(["trakt:lists"])
             return
         }
