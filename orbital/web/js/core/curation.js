@@ -2,14 +2,13 @@
  * Películas y series · piezas de la curaduría: un título de Para ti con la forma del catálogo (curatedItem), Destacados,
  * Por género y el próximo estreno. El orden y las filas de la sección viven en media-plan.js (el del iPhone).
  */
+import { RANK_REASON } from "./format.js";
 import { knownName } from "./title-names.js";
 
 /** Las tendencias de una plataforma (JustWatch) mandan; lo popular en esa plataforma (TMDB) solo si no las hay. */
 const BRAND_FALLBACK = new Set(["netflix", "disney", "hbo", "prime", "appletv", "paramount"]);
 
 const KIND_LABEL = { movie: "Película", series: "Serie" };
-/** Un puesto en una plataforma («N.º 1 en Netflix»): no va arriba del destacado (P-A, 30 nov 2026). */
-const RANK_REASON = /^N\.º\s*\d+\s*(·\s*)?en\s/i;
 
 /** Una sugerencia de Para ti con la forma de un título del catálogo: la tarjeta, la ficha (X) y el héroe la entienden.
  * `rowTitle`: el nombre de la fila donde va; su porqué («En tendencia») no se repite si es el mismo. */

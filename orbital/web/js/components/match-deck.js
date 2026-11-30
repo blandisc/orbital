@@ -1,5 +1,5 @@
 import { h, hideAfterExit, mount, svg } from "../core/dom.js";
-import { duration, genres as genreNames, runtime } from "../core/format.js";
+import { duration, genres as genreNames, runtime, withoutRank } from "../core/format.js";
 import { ICONS } from "../core/icons.js";
 import { sized } from "../core/images.js";
 import { reducedMotion } from "../core/motion.js";
@@ -130,7 +130,7 @@ export function createMatchDeck({ load, save, onOpen, onPlay, onSaved, onMove, o
     }
     const at = Math.max(1, total - cards.length + 1);
     const length = Number(top.runtime) > 0 ? duration(Number(top.runtime) * 60) : runtime(top.runtime);
-    const facts = [top.why, top.kind === "series" ? "Serie" : top.kind === "movie" ? "Película" : null, top.year, length,
+    const facts = [withoutRank(top.why), top.kind === "series" ? "Serie" : top.kind === "movie" ? "Película" : null, top.year, length,
       genreNames(top.genres || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ");
     mount(info, ...DecideInfo(top, { eyebrow: [`${at} de ${total}`, endsAt(top)].filter(Boolean).join(" · "), facts }), actions);
     // AD-10: el póster grande con las dos siguientes asomando detrás.

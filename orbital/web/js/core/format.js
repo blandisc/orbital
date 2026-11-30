@@ -161,8 +161,14 @@ const DATA_ONLY = [/^(película|serie|series|películas)\b/i, /\bT\d+\s*E\d+\b/,
 export function reasonOnly(text) {
   const clean = String(text ?? "").trim();
   if (!clean) return null;
-  return DATA_ONLY.some((re) => re.test(clean)) ? null : clean;
+  return DATA_ONLY.some((re) => re.test(clean)) || RANK_REASON.test(clean) ? null : clean;
 }
+
+/** Un puesto en una plataforma («N.º 1 en Netflix»): ya no sale como porqué en ningún lado (P-A y TV más ligera, Fernando,
+ *  30 nov 2026: el puesto lo dice su fila, el Top 10). */
+export const RANK_REASON = /^N\.º\s*\d+\s*(·\s*)?en\s/i;
+/** El porqué sin el puesto: «N.º 3 en Netflix» → null; lo demás, tal cual. */
+export const withoutRank = (text) => (RANK_REASON.test(String(text ?? "").trim()) ? null : text);
 
 // R2-8: de qué idioma es una reseña (Letterboxd no lo dice). Cuenta palabras muy comunes de cada uno; sin las suficientes,
 // null (no se adivina). Las en español van primero; las demás dicen su idioma.

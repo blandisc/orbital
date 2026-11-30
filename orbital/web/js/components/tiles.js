@@ -1,5 +1,5 @@
 import { h, svg } from "../core/dom.js";
-import { duration, lastPlayed } from "../core/format.js";
+import { lastPlayed } from "../core/format.js";
 import { kicker, platformColor, systemColor } from "../core/home.js";
 import { ICONS, isTitleItem, platformMark, systemIconName } from "../core/icons.js";
 import { alternativeRunner, isGame, isWatchable, needsInternet, primaryLabel } from "../core/library.js";
@@ -37,9 +37,8 @@ export function detailOf(item, now = Date.now()) {
     const rest = (item.subtitle || "").replace(/^(Película|Serie)(?: · |$)/, "").replace(/^Sigue: /, "");
     return capital(rest || null);
   }
-  const when = lastPlayed(item.last_played, now, "Jugaste");
-  const total = item.playtime >= 600 ? duration(item.playtime) : null;
-  return capital([when, total && `${total} en total`].filter(Boolean).join(" · "));
+  // TV más ligera (30 nov 2026): sin «· 48 h en total» (lo dice la página del juego): «Steam · Jugaste hace 30 min».
+  return capital(lastPlayed(item.last_played, now, "Jugaste"));
 }
 
 /**
@@ -101,7 +100,8 @@ export function ConsoleHero(system, { glyphs = {}, onAction, now = Date.now() })
     Eyebrow(why, { className: "feature-hero__eyebrow" }),
     h("h2", { class: "feature-hero__title" }, system.name),
     h("span", { class: "feature-hero__detail", style: { "--platform": systemColor(system.system) } },
-      svg(ICONS.gamepad), [games, played].filter(Boolean).join(" · ")),
+      // TV más ligera (30 nov 2026): cuántos juegos ya lo dice la consola enfocada justo abajo; aquí solo si no jugaste nada.
+      svg(ICONS.gamepad), played || games),
     h("span", { class: "button-row feature-hero__actions" },
       Button({ label: "Entrar", glyph: glyphs.select, variant: "primary", onPress: press("select") }),
       last && Button({ label: `Seguir ${last.title}`, glyph: glyphs.alt, yields: true, onPress: press("alt") })));
