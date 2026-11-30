@@ -20,8 +20,9 @@ body[data-game-page] :is(.status-bar, .home, .games, .hero, .shelf, .foryou, .tv
 .game-page__facts b { color: var(--color-text); font-weight: var(--weight-semibold); }
 .game-page__synopsis {
   max-width: 40rem; color: var(--color-on-art-secondary); font-size: var(--type-body); font-weight: var(--type-body-weight); line-height: var(--leading-relaxed); text-shadow: var(--shadow-text-strong);
-  /* TV más ligera (30 nov 2026): un renglón, como la sinopsis de la ficha (FP-B). */
-  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+  /* TV más ligera (30 nov 2026): dos renglones (antes tres). Es el único lugar de la TV donde se lee de qué trata el juego;
+     en la ficha de película o serie va uno porque ahí también está en el iPhone. */
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 /* Lo tuyo con él: vidrio, a la derecha. */
 .game-page__panel {
@@ -31,6 +32,7 @@ body[data-game-page] :is(.status-bar, .home, .games, .hero, .shelf, .foryou, .tv
 .game-page__panel[hidden] { display: none; }
 /* Con la letra más grande, la sinopsis cede un renglón y el logo se achica: si no, lo de arriba (el porqué) se salía por
    arriba de la pantalla (la Legion Go, 1280×800, «Muy grande»). */
+[data-text-size="xlarge"] .game-page__synopsis { -webkit-line-clamp: 1; }
 [data-text-size="xlarge"] .game-page__logo { max-height: 6rem; }
 /* C8: el veredicto de las horas suma un renglón; con letra muy grande, el panel aprieta su aire para que quepa. */
 @media (max-height: 900px) { [data-text-size="xlarge"] .game-page__panel { gap: var(--space-1); padding: var(--space-4); } }
