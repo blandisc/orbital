@@ -63,79 +63,63 @@ section{display:grid;gap:18px}
 @media (max-width:700px){.ab{grid-template-columns:1fr}}
 .what{max-width:80ch}
 
+.abc{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;background:var(--strip);border-radius:18px;padding:10px}
+.abc figure{margin:0;display:grid;gap:6px}
+.abc figcaption{font:600 .78rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:#a5a5ad}
+.abc .rec figcaption{color:#5fd3c3}
+.abc img{width:100%;height:auto;display:block;border-radius:8px}
+.abc .rec img{outline:2px solid #5fd3c3;outline-offset:-2px}
+@media (max-width:900px){.abc{grid-template-columns:1fr}}
 </style>
 
 <div class="wrap">
 <header style="display:grid;gap:14px">
-  <h1>Orbital en la TV: qué sobra de verdad</h1>
-  <p class="lede">Lo volví a revisar desde cero, con una regla: solo se quita lo que está dicho dos veces en la misma pantalla y no le quita claridad a nadie, use mando, teclado, mouse, el dedo o el iPhone. Revisé todas las pantallas de la TV en la biblioteca de demostración con mando y con teclado, y medí textos cortados y encimados. El mouse y el dedo los revisé en el código y en una pantalla en modo táctil, no tocando.</p>
-  <p class="decide">La respuesta corta: casi nada sobra. Salió 1 cambio pequeño, 1 error real y 1 duda para ti. Lo demás que parecía repetido es lo que enseña a moverse o lo que avisa, y se queda.</p>
+  <h1>Juegos, Películas y series y las fichas, más ligeras</h1>
+  <p class="lede">Cuatro pantallas, cada una como está hoy y en dos opciones: A, más ligera, y B, más a fondo. Son la misma pantalla de la biblioteca de demostración con el cambio aplicado, no dibujos.</p>
+  <p class="decide">Lo que hay que decidir: A o B en cada una (J, P, FP y FS). En todas se quedan las letras Q, E y S, las calificaciones con su logo, los botones de la ficha y las pistas del pie.</p>
 </header>
-
 <section>
-  <h2>El cambio</h2>
+  <h2>Las pantallas</h2>
+  <p class="foot">En el celular, cada pantalla va de arriba a abajo: hoy, A y B. La recomendada lleva borde turquesa.</p>
   <div class="group">
-    <header><h3>TV en vivo: el aviso tapaba «Tu canal»</h3></header>
-    <div class="ab">
-      <figure><figcaption>Antes</figcaption><img src="v3/01-tv-en-vivo-aviso-antes.jpg" alt="TV en vivo: el aviso tapaba «Tu canal», hoy" loading="lazy"></figure>
-      <figure class="after"><figcaption>Después</figcaption><img src="v3/01-tv-en-vivo-aviso-despues.jpg" alt="TV en vivo: el aviso tapaba «Tu canal», propuesta" loading="lazy"></figure>
-    </div>
-    <p class="what">El aviso de arriba («No pude sintonizar…») tapaba la parte de arriba de «Tu canal». El texto del canal baja un poco y el aviso ya no lo toca.</p>
-    <p class="foot"><b>Mando, teclado, mouse, dedo e iPhone:</b> no se quita nada ni cambia ningún camino; es solo posición. El iPhone no tiene esta pantalla.</p>
+    <header><h3><span class="code">J</span> Juegos</h3></header>
+    <p class="foot">Lo más cargado: encima del logo, «Lo jugaste hace 34 min · 48 h en total»; debajo del póster, «Hades»; siete filtros en fila y «1 / 9».</p>
+    <div class="abc"><figure><figcaption>Hoy</figcaption><img src="v4/01-juegos-antes.jpg" alt="Juegos, Hoy" loading="lazy"></figure><figure><figcaption>Opción A</figcaption><img src="v4/01-juegos-A.jpg" alt="Juegos, Opción A" loading="lazy"></figure><figure class="rec"><figcaption>Opción B · recomendada</figcaption><img src="v4/01-juegos-B.jpg" alt="Juegos, Opción B" loading="lazy"></figure></div>
+    <div class="abc" style="grid-template-columns:1fr"><figure><figcaption>Opción B, al subir a los filtros</figcaption><img src="v4/01-juegos-B-filtros-con-foco.jpg" alt="Juegos B con los filtros abiertos" loading="lazy"></figure></div>
+    <div class="cards"><div class="card"><header><span class="code">J-A</span></header><p>Fuera «Lo jugaste hace…» de arriba (sigue en la ficha del juego), «Hades» bajo el póster (ya lo dice el logo) y «1 / 9». Los filtros que no están elegidos se ven más tenues (falta medir que se lean sobre fondos claros, como el naranja de Hades). Sin «1 / 9» ya no se ve cuántos juegos hay en la fila.</p><p class="foot"><b>Mando, teclado, mouse, dedo e iPhone:</b> los siete filtros siguen a la vista y se eligen igual que hoy.</p></div><div class="card rec"><header><span class="code">J-B</span><span class="pick">Recomendada</span></header><p>Lo mismo que A y, además, los filtros se juntan en «Recientes ▾». Al subir a esa fila (↑ con mando o teclado), al pasar el mouse o al tocarla, se abren los siete y el pie dice «Enter Filtrar».</p><p class="foot"><b>Mando, teclado, mouse, dedo e iPhone:</b> el «▾» dice que hay más; al llegar ahí se ven todos. Probado con mando y teclado en la demo; con mouse y dedo, sin probar. Ojo: tú decidiste (R2, 11 nov) que «Recientes» es un orden, no un filtro; B lo mezcla con los filtros y necesita tu visto bueno. Es el cambio más grande de los cuatro.</p></div></div>
+  </div>
+
+  <div class="group">
+    <header><h3><span class="code">P</span> Películas y series</h3></header>
+    <p class="foot">Arriba del logo, «N.º 1 en Netflix»; a la derecha de cada fila, «1 / 3»; abajo, «¿No sabes qué ver? ⌄».</p>
+    <div class="abc"><figure><figcaption>Hoy</figcaption><img src="v4/02-peliculas-series-antes.jpg" alt="Películas y series, Hoy" loading="lazy"></figure><figure class="rec"><figcaption>Opción A · recomendada</figcaption><img src="v4/02-peliculas-series-A.jpg" alt="Películas y series, Opción A" loading="lazy"></figure><figure><figcaption>Opción B</figcaption><img src="v4/02-peliculas-series-B.jpg" alt="Películas y series, Opción B" loading="lazy"></figure></div>
+    
+    <div class="cards"><div class="card rec"><header><span class="code">P-A</span><span class="pick">Recomendada, sin quitar «¿No sabes qué ver?»</span></header><p>Fuera «N.º 1 en Netflix», «1 / 3» y «¿No sabes qué ver? ⌄».</p><p class="foot"><b>Mando, teclado, mouse, dedo e iPhone:</b> las pestañas, «Ver la serie», el «…» (Y) y el pie siguen iguales. Pero sin «¿No sabes qué ver? ⌄» nada en pantalla avisa que hay más filas abajo (es tu fila del 16 nov): <b>recomiendo A sin quitar esa pista</b>. «N.º 1 en Netflix» también es una decisión anterior, en el iPhone igual.</p></div><div class="card"><header><span class="code">P-B</span></header><p>Lo mismo que A y, además, fuera el año, y las pestañas que no están elegidas se ven más tenues.</p><p class="foot"><b>Mando, teclado, mouse, dedo e iPhone:</b> todas las pestañas siguen a la vista y se eligen igual; el año sigue en la ficha. El logo queda más grande; si lo quieres igual que hoy, se ajusta. Las pestañas tenues pierden contraste sobre la imagen («Búsqueda avanzada» casi no se lee): habría que medirlo antes.</p></div></div>
+  </div>
+
+  <div class="group">
+    <header><h3><span class="code">FP</span> Ficha de película</h3></header>
+    <p class="foot">Datos, calificaciones y sinopsis ocupan tres renglones de peso parecido. Los botones no se tocan.</p>
+    <div class="abc"><figure><figcaption>Hoy</figcaption><img src="v4/03-ficha-pelicula-antes.jpg" alt="Ficha de película, Hoy" loading="lazy"></figure><figure><figcaption>Opción A</figcaption><img src="v4/03-ficha-pelicula-A.jpg" alt="Ficha de película, Opción A" loading="lazy"></figure><figure class="rec"><figcaption>Opción B · recomendada</figcaption><img src="v4/03-ficha-pelicula-B.jpg" alt="Ficha de película, Opción B" loading="lazy"></figure></div>
+    
+    <div class="cards"><div class="card"><header><span class="code">FP-A</span></header><p>La sinopsis, máximo 2 renglones. La línea de datos, más tenue y un poco más chica; las calificaciones, un poco más chicas, con su logo.</p><p class="foot"><b>Mando, teclado, mouse, dedo e iPhone:</b> todos los botones (Ver, versión, nube, Mi lista, descargar, al iPhone) y el pie, iguales. Es solo peso visual.</p></div><div class="card rec"><header><span class="code">FP-B</span><span class="pick">Recomendada</span></header><p>Datos y calificaciones en un solo renglón discreto, con todos sus logos. La sinopsis, en un renglón.</p><p class="foot"><b>Mando, teclado, mouse, dedo e iPhone:</b> lo mismo que A; la sinopsis completa sigue en el iPhone (en la tele, más abajo: por comprobar). Con géneros o clasificaciones largas, el renglón pasa a dos.</p></div></div>
+  </div>
+
+  <div class="group">
+    <header><h3><span class="code">FS</span> Ficha de serie</h3></header>
+    <p class="foot">Igual que la película: datos, calificaciones y sinopsis con el mismo peso, encima de los botones y los episodios. En las tres capturas queda un hueco grande entre la sinopsis y los botones; se cierra al construir. La sinopsis de la demo es corta, así que las capturas no muestran el recorte.</p>
+    <div class="abc"><figure><figcaption>Hoy</figcaption><img src="v4/04-ficha-serie-antes.jpg" alt="Ficha de serie, Hoy" loading="lazy"></figure><figure><figcaption>Opción A</figcaption><img src="v4/04-ficha-serie-A.jpg" alt="Ficha de serie, Opción A" loading="lazy"></figure><figure class="rec"><figcaption>Opción B · recomendada</figcaption><img src="v4/04-ficha-serie-B.jpg" alt="Ficha de serie, Opción B" loading="lazy"></figure></div>
+    
+    <div class="cards"><div class="card"><header><span class="code">FS-A</span></header><p>Igual que FP-A: sinopsis en máximo 2 renglones, datos y calificaciones más discretos.</p><p class="foot"><b>Mando, teclado, mouse, dedo e iPhone:</b> Mi lista, iPhone, temporadas, episodios y el pie (Enter, X ¿Cómo vas?, ↑↓, Q E), iguales.</p></div><div class="card rec"><header><span class="code">FS-B</span><span class="pick">Recomendada</span></header><p>Igual que FP-B: datos y calificaciones en un renglón, sinopsis en uno. El logo queda más grande.</p><p class="foot"><b>Mando, teclado, mouse, dedo e iPhone:</b> lo mismo que A.</p></div></div>
   </div>
 
 </section>
-
-<section>
-  <h2>El error real</h2>
-  <div class="asks">
-    <div class="ask"><span class="code">E1</span><p><b>El juego dice «cerrado» y «abierto» a la vez.</b> Si se pierde la ventana de un juego, el aviso dice «Se cerró por su cuenta», pero la imagen grande («Volver al juego»), la tarjeta («Abierto»), la barra de arriba y el menú siguen diciendo que está abierto. Lo vi solo en la demo, y el código lo confirma: Orbital no olvida el juego hasta que eliges «Abrir otra vez». Falta verlo en la tele.</p></div>
-  </div>
-</section>
-
-<section>
-  <h2>Lo que pensé y descarté</h2>
-  <p class="foot">Parecía repetido, pero quitarlo le quita a alguien el camino o la explicación.</p>
-  <ul class="fixes">
-      <li><b>La lista de idiomas en la tarjeta y otra vez en la línea de abajo (Elegir versión).</b> Esa línea es la que avisa el cambio a quien usa lector de pantalla, y con el dedo es el único lugar que dice «X: ver todas». Se queda.</li>
-      <li><b>Las letras Q, E y S de arriba.</b> Enseñan cómo cambiar de sección y buscar. Se quedan.</li>
-      <li><b>Las calificaciones con su logo (IMDb, TMDB, Trakt).</b> Se quedan todas.</li>
-      <li><b>Los botones de la ficha (Mi lista, descargar, mandar al teléfono).</b> Se quedan. Con el mouse o el dedo son el camino a cada acción.</li>
-      <li><b>«Mi lista» bajo el ícono y otra vez en el pie («Enter Mi lista»).</b> El pie dice la tecla; el rótulo le dice al mouse y al dedo qué es el ícono.</li>
-      <li><b>«Volver al juego» en Inicio y «Ctrl Inicio» en el pie.</b> El pie es el único lugar que enseña el atajo Ctrl + Inicio.</li>
-      <li><b>El juego abierto en la barra de arriba, en la imagen grande y en la tarjeta.</b> La barra lo muestra en todas las secciones: es el camino de regreso con el mouse.</li>
-      <li><b>El nombre bajo el póster enfocado en Juegos.</b> No todos los juegos tienen logo, y con el mouse la imagen grande queda lejos.</li>
-      <li><b>«1337x · X: ver las 10 en 1080p» en el renglón y en el pie.</b> Con el dedo no hay pie: el renglón es su camino; el pie es el de la tecla.</li>
-      <li><b>«Buscar AvPág» y «Dictar F2» en la tecla y en el pie.</b> Con teclado físico son el único camino visible a esas teclas.</li>
-      <li><b>Textos de Ajustes y del menú ☰.</b> Se quedan: la columna dice el estado y la página explica; no son copias.</li>
-      <li><b>«Faltan 2 cosas» y «2 cosas por hacer» en Ajustes.</b> Uno es el título de la página y el otro la barra; sin el título la página queda sin estado.</li>
-      <li><b>«Apagar» en ☰ y en Ajustes › Sistema.</b> Dos caminos a propósito, y la página ya lo dice.</li>
-      <li><b>El aviso de Colecciones «Con Trakt, cuánto llevas de cada una».</b> Es el único lugar que explica por qué no hay avance.</li>
-      <li><b>La imagen grande que repite la tarjeta enfocada.</b> Es el estilo Apple TV que decidiste; igual en el iPhone.</li>
-  </ul>
-</section>
-
-<section>
-  <h2>La duda</h2>
-  <div class="group"><header><h3><span class="code">V3-1</span> En Ajustes, la opción elegida a veces queda fuera de la vista previa</h3></header>
-  <p class="foot">Cuando estás en la columna de la izquierda, los valores de la derecha se salen de la pantalla. En Reproducción se alcanza a ver «720p» y la elegida, «1080p», queda fuera: parece que la calidad es 720p. Hoy está así a propósito (lo que sale de la pantalla se desvanece). El arreglo es pequeño.</p>
-  <div class="cards">
-    <div class="card rec"><header><span class="code">V3-1-A</span><b>La elegida siempre a la vista</b><span class="pick">Recomendado</span></header>
-      <p class="gain"><b>Gana:</b> lo que se ve es lo que está puesto: la fila se corre para que siempre veas la elegida.</p>
-      <p class="lose"><b>Pierde:</b> las demás opciones pueden quedar desvanecidas a la izquierda en vez de a la derecha.</p></div>
-    <div class="card"><header><span class="code">V3-1-B</span><b>Como hoy</b></header>
-      <p class="gain"><b>Gana:</b> nada cambia; al entrar a la categoría todo se ve completo.</p>
-      <p class="lose"><b>Pierde:</b> en la vista previa puede parecer que está puesta otra opción.</p></div>
-  </div></div>
-</section>
-
 <section>
   <h2>Lo que te pido</h2>
   <div class="asks">
-    <div class="ask"><span class="code">OK-1</span><p><b>Visto bueno al cambio</b> de TV en vivo.</p></div>
-    <div class="ask"><span class="code">E1</span><p><b>Permiso para confirmar E1 en la tele</b>: abro un juego con el candado puesto, cierro su ventana y veo qué dice Orbital. Luego lo arreglo.</p></div>
-    <div class="ask"><span class="code">V3-1</span><p><b>A o B</b> para la vista previa de Ajustes.</p></div>
+    <div class="ask"><span class="code">J P FP FS</span><p><b>Una letra por pantalla</b>, por ejemplo «J-B, P-A, FP-B, FS-B». Si quieres mezclar («J-B pero sin tenue»), dilo con tus palabras.</p></div>
+    <div class="ask"><span class="code">Después</span><p><b>Lo construyo</b> con su antes y después en la tele y las pruebas de humo. Juegos no existe en el iPhone; Películas y series y las fichas sí: lo que elijas va igual allá, y queda en el registro de paridad.</p></div>
   </div>
-  <p class="foot">Capturas de la biblioteca de demostración a 1920×1080; los «después» son la misma pantalla con el cambio aplicado en el navegador. En Elegir versión, la fila de arriba («Español») se ve cortada bajo las pestañas al bajar en la lista; lo reviso aparte. Tus reglas del 29 nov, respetadas: no se tocan las letras Q, E y S, ni las calificaciones, ni los botones de la ficha, ni los textos de Ajustes y del menú.</p>
+  <p class="foot">Capturas de la biblioteca de demostración (sin internet: la ficha de película sale sin su imagen de fondo). Mando y teclado probados en la demo; mouse y dedo, sin probar. Revisado por dos agentes independientes, de producto y técnico.</p>
 </section>
 </div>
