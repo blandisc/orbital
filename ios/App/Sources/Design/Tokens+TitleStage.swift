@@ -21,7 +21,7 @@ extension DS.TitleAction {
     static let bandReading: CGFloat = 640, bandSynopsisMin: CGFloat = 360
     /// DU2-B, la banda del Duo abierto: el aire entre lo de cada lado y el pliegue, el hueco completo entre las dos columnas
     /// (aire, pliegue, aire) y lo alto del arte, para que las pestañas y la primera fila se asomen en 669 pt de alto.
-    static let duoFoldAir = DS.Space.s4
-    static var duoFoldGap: CGFloat { duoFoldAir * 2 + WindowMetrics.foldWidth }
+    static let duoFoldAir = DS.Fold.air
+    static var duoFoldGap: CGFloat { DS.Fold.gap }
     static let duoHeroShare: CGFloat = 0.7
 }

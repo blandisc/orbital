@@ -70,6 +70,26 @@ Capturas: `xcrun simctl io <udid> screenshot --display=1 <archivo>` (el Duo tien
   `medidas-abierto.md`.
 - El id de la pantalla de adentro para las capturas cambia al reiniciar el simulador: `simctl io <udid> enumerate`.
 
+## Avance del 30 nov (tercera sesión): IA1-A y la pasada a fondo
+
+- **IA1-A hecho** (Canvas `inicio-abierto-propuestas.html`): Inicio acostado ya no es tablero; portada a lo ancho con el
+  texto y «Ver» a la izquierda, puntos al centro, «Seguir viendo» en pares y «Decide por mí» en su renglón (izquierda).
+- **`DS.Fold`** (`Tokens+Imagery.swift`): toda cuadrícula a lo ancho se parte en el pliegue. Aplicado en Buscar (mosaicos
+  de la búsqueda avanzada 3 y 3, «Lo más popular hoy»), Biblioteca (Descargas y Mi media, una por pantalla), tus listas,
+  canales, resultados del filtro, Mi media y `DSPosterGrid`. Lo cuida `DesignRulesTests+Fold`.
+- Comprobado con toques (`DuoOpenUITests`, acostado y de pie) y con capturas: Inicio (claro y oscuro), la ficha de serie y
+  de película, Explorar, Biblioteca, Buscar, Juegos (cerrado y abierto), Inicio y Buscar de pie.
+- **Abierto todavía:**
+  - Juegos: su sesión rehace la pestaña (`GamesHome.swift`); al terminar, que use `DS.Fold` en «Tus consolas» y en la
+    cuadrícula de cada consola (hoy la columna de en medio cae en el pliegue) y quite `/Games/` de la lista de
+    `DesignRulesTests+Fold`.
+  - Las filas que se deslizan (Canales, Top 10, «Recientes» de Juegos) dejan una tarjeta en el pliegue en reposo; solo
+    «Seguir viendo» va en pares. Si se quiere, que cada fila avance por mitades (propuesta para Fernando).
+  - La barra de pestañas del sistema va al centro: «Juegos» cae en el pliegue. Es del sistema.
+  - De pie, Buscar deja vacía la mitad de abajo (la pared de «Lo más popular hoy» solo sale con ventana ancha).
+  - El reproductor (pausa y subtítulos en el pliegue, «Siguiente episodio» sin aire a la derecha) vive en
+    `PlayerScreen*`, que edita la sesión de Subtítulos.
+
 ## Lo que falta, en orden (nota original)
 
 1. **Medir abierto, medio abierto y abierto de pie** con capturas reales. Por cada pantalla anota qué cae en el pliegue,

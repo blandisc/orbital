@@ -34,6 +34,12 @@ extension DesignRulesTests {
         let explore = try XCTUnwrap(files.first { $0.path.hasSuffix("ParaTiView.swift") }).lines.joined(separator: "\n")
         XCTAssertTrue(explore.contains(".dsNavigationTitle(!TopRow.tabsInLogoRow && m.mode == .lists ? \"Explorar\""), "Explorar con su título del sistema")
         XCTAssertTrue(explore.contains("? .inlineLarge : .inline)"), "Explorar grande arriba y chico al deslizar, como Biblioteca")
+        // Las demás pestañas, igual: el título grande va en el renglón de los botones (Juegos se quedaba un renglón abajo, con
+        // uno vacío arriba, en el Duo cerrado: 30 nov 2026; Juegos lo arregla su sesión en `GamesHome`).
+        for tab in ["DownloadsView.swift", "BrowseView.swift"] {
+            let text = try XCTUnwrap(files.first { $0.path.hasSuffix("/" + tab) }, tab).lines.joined(separator: "\n")
+            XCTAssertTrue(text.contains(".inlineLarge"), "\(tab): el título de la pestaña va grande en el renglón de los botones")
+        }
     }
 }
 

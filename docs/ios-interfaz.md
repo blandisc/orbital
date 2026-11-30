@@ -142,9 +142,13 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   inspector del sistema ahí oscurece la otra mitad). A medio abrir, el video sube a la mitad de arriba (DU5-A,
   `duoTableCenter`). De pie, la mitad de arriba es para ver y la de abajo para hacer: en Inicio la portada termina antes del
   pliegue y «Seguir viendo» empieza después; en la ficha (la de una columna), el arte arriba y los datos y «Continuar» abajo
-  (`duoStand`, `duoFoldTop`). Acostado, Inicio es el tablero partido en el pliegue (`HomeBoard.duo`). Abierto, el logo, el
-  control y tu foto van en el renglón de la hora, como cerrado (Fernando, 30 nov 2026: «si no siento que se desperdicia
-  espacio»). Solo en el Duo: el 17 Pro y el iPad no cambian. Lo cuida `DuoOpenUITests` (30 nov 2026).
+  (`duoStand`, `duoFoldTop`). Acostado, Inicio es la portada de siempre a todo lo ancho, con su texto y «Ver» en la mitad
+  izquierda y los puntos al centro, y «Seguir viendo» en pares, uno por mitad (IA1-A, `HomeBoard.duo`; ya no es tablero).
+  Toda cuadrícula a lo ancho (Buscar, Biblioteca, tus listas, los canales, los resultados) va en columnas pares, la mitad en
+  cada pantalla y el pliegue entre las dos de en medio (`DS.Fold`); dos tarjetas lado a lado, una por pantalla. Abierto, el
+  logo, el control y tu foto van en el renglón de la hora, como cerrado (Fernando, 30 nov 2026: «si no siento que se
+  desperdicia espacio»). Solo en el Duo: el 17 Pro y el iPad no cambian. Lo cuidan `DuoOpenUITests` y
+  `DesignRulesTests+Fold` (30 nov 2026).
 
 ### Lo que se desplaza a lo ancho (13 nov 2026)
 

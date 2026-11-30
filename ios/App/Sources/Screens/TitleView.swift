@@ -580,7 +580,7 @@ struct TitleView: View {
         if sizeClass == .regular {
             // iPad y Mac (FE2-B): los episodios en una fila que sale por la orilla, como la TV.
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: DS.Space.s4) {
+                LazyHStack(alignment: .top, spacing: DS.EpisodeRow.gap) {
                     ForEach(model.rows) { row in episodeRow(model, row, card: true) }
                 }
                 .scrollTargetLayout()

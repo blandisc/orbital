@@ -71,6 +71,7 @@ extension DS {
         /// Mac) dos columnas hacían pósters de ~500 pt; ahí van tantas como quepan de al menos `wideMin`. El iPhone (vertical
         /// siempre, menos de `gridWideWidth`) queda igual: dos.
         static func pairColumns(spacing: CGFloat, wideMin: CGFloat = pairWideMin) -> [GridItem] {
+            if let fold = Fold.columns(minimum: wideMin, spacing: spacing) { return fold }
             guard WindowMetrics.column.width >= gridWideWidth else { return Array(repeating: GridItem(.flexible(), spacing: spacing), count: 2) }
             return [GridItem(.adaptive(minimum: wideMin), spacing: spacing, alignment: .top)]
         }
@@ -89,5 +90,29 @@ extension DS {
         static let nowPlayingWidth: CGFloat = 56
         /// La tarjeta «Desde la TV»: arte ancho con su logo, datos y acciones encima.
         static let fromTVHeight: CGFloat = 220
+    }
+
+    /// El iPhone Duo abierto y acostado: dos pantallas con el pliegue en medio. Una cuadrícula ahí va en columnas pares, la mitad
+    /// en cada pantalla, y entre las dos de en medio el pliegue con su aire; ninguna tarjeta cae en la bisagra (30 nov 2026).
+    enum Fold {
+        static var splits: Bool { WindowMetrics.duoBook && WindowMetrics.column.width > WindowMetrics.duoHalf * 1.5 }
+        /// El aire a cada lado del pliegue (el mismo que `DS.TitleAction.duoFoldAir`).
+        static let air = DS.Space.s4
+        static var gap: CGFloat { air * 2 + WindowMetrics.foldWidth }
+        /// Lo que cabe en una mitad, de la orilla al aire del pliegue.
+        static var half: CGFloat { WindowMetrics.duoHalf - DS.Space.gutter - air }
+        /// Las columnas de una cuadrícula en el Duo (nil fuera de él): tantas por mitad como quepan de al menos `minimum`.
+        static func columns(minimum: CGFloat, spacing: CGFloat, alignment: Alignment? = .top) -> [GridItem]? {
+            columns(perHalf: max(1, Int((half + spacing) / (minimum + spacing))), spacing: spacing, alignment: alignment)
+        }
+        /// `count` columnas iguales; en el Duo, la mitad (al menos una) en cada pantalla.
+        static func grid(_ count: Int, spacing: CGFloat, alignment: Alignment? = .top) -> [GridItem] {
+            columns(perHalf: max(1, count / 2), spacing: spacing, alignment: alignment) ?? Array(repeating: GridItem(.flexible(), spacing: spacing, alignment: alignment), count: count)
+        }
+        /// Lo mismo con un número fijo por mitad (los seis mosaicos de la búsqueda avanzada: tres y tres).
+        static func columns(perHalf: Int, spacing: CGFloat, alignment: Alignment? = .top) -> [GridItem]? {
+            guard splits else { return nil }
+            return (0..<perHalf * 2).map { GridItem(.flexible(), spacing: $0 == perHalf - 1 ? gap : spacing, alignment: alignment) }
+        }
     }
 }

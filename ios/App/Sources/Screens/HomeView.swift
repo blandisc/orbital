@@ -168,7 +168,7 @@ struct HomeView: View {
             if GamesTab.isOn { HomeGamesSection() }   // UX2-A: tus juegos, debajo de «Seguir viendo» (solo si jugaste estas dos semanas)
             // «Decide por mí», la misma puerta de Explorar bajo «Seguir viendo» (DE2, 13 nov 2026). C6: con espacio, una tarjeta al
             // final de «Seguir viendo» (sola si no hay nada a medias).
-            if !WindowMetrics.roomy || continuing.isEmpty { DecideHomeRow(compact: WindowMetrics.roomy) { openTitle = $0 }.frame(maxWidth: WindowMetrics.roomy ? DS.HomeBoard.decideWidth + 2 * DS.Space.gutter : nil, alignment: .leading).padding(.horizontal, WindowMetrics.roomy ? DS.Space.gutter : 0) }
+            if !WindowMetrics.roomy || continuing.isEmpty || HomeBoard.duo { DecideHomeRow(compact: WindowMetrics.roomy) { openTitle = $0 }.frame(maxWidth: HomeBoard.duo ? HomeBoard.duoHalfContent : WindowMetrics.roomy ? DS.HomeBoard.decideWidth + 2 * DS.Space.gutter : nil, alignment: .leading).padding(.horizontal, WindowMetrics.roomy ? DS.Space.gutter : 0) }
     }
 
     /// MI2 · II1 (`HomeBoard`): la portada en dos tercios y, a su derecha, lo tuyo: lo que tienes a medias, lo nuevo de tus series y «Decide por mí».
@@ -321,7 +321,7 @@ struct HomeView: View {
     }
 
     /// Cuánto se encima «Seguir viendo» sobre la portada: solo en oscuro (en claro la portada es una tarjeta y no se leería).
-    private var heroOverlap: CGFloat { scheme == .dark && !board && !duoStandHome ? DS.HomeHero.overlap : 0 }
+    private var heroOverlap: CGFloat { scheme == .dark && !board && !duoStandHome && !HomeBoard.duo ? DS.HomeHero.overlap : 0 }
     /// Cuánto sube la fila de abajo sobre la portada (en oscuro). Con puntero (Mac, iPad ancho) los puntos van en su renglón bajo
     /// la portada: subir lo mismo los tapaba con «Lo que tienes a medias» (27 nov 2026); ahí sube solo hasta quedar bajo ellos.
     private var heroLift: CGFloat { WindowMetrics.roomy ? DS.Layout.betweenSections - DS.Space.s2 : DS.Layout.betweenSections + heroOverlap }
@@ -370,7 +370,7 @@ struct HomeView: View {
     }
 
     /// Ancho entre alto de la portada: casi un póster en el iPhone, más baja en pantallas cortas y apaisada en ventana ancha.
-    private var heroAspect: CGFloat { board ? HomeBoard.heroAspect : duoStandHome ? duoStandAspect : DS.HomeHero.current }
+    private var heroAspect: CGFloat { board ? HomeBoard.heroAspect : HomeBoard.duo ? HomeBoard.duoHeroAspect : duoStandHome ? duoStandAspect : DS.HomeHero.current }
 
     /// La portada (docs/producto/inicio-benchmark/): el arte de borde a borde, detrás de la barra, que se desliza entre lo
     /// que todos están viendo. Cada título con su porqué en turquesa, su logo, sus datos y «Ver». Abajo, los puntos; encima de
@@ -386,7 +386,8 @@ struct HomeView: View {
             heroScroller(items, index: index)
             if WindowMetrics.roomy {
                 PageDots(count: items.count, index: index) { i in withAnimation(DS.Motion.smooth(reduceMotion)) { heroSlot = i } }
-                    .padding(.leading, DS.Space.gutter * (scheme == .dark || board ? 1 : 2) - DS.Space.s2)   // la orilla del texto (la flecha trae su aire)
+                    .padding(.leading, HomeBoard.duo ? 0 : DS.Space.gutter * (scheme == .dark || board ? 1 : 2) - DS.Space.s2)   // la orilla del texto (la flecha trae su aire)
+                    .frame(maxWidth: HomeBoard.duo ? .infinity : nil)   // el Duo abierto: al centro, bajo toda la portada (Fernando, 30 nov 2026)
             }
         }
     }
@@ -440,14 +441,17 @@ struct HomeView: View {
             .buttonStyle(.plain).padding(.horizontal, DS.Space.gutter)
             .accessibilityIdentifier("home-all-continue")
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: DS.Space.s2) {
-                    ForEach(items) { item in
+                // IA1-A: en el Duo abierto van en pares, uno por mitad, con el pliegue entre par y par (ninguna tarjeta lo cruza).
+                LazyHStack(alignment: .top, spacing: HomeBoard.duo ? DS.TitleAction.duoFoldGap : DS.Space.s2) {
+                    ForEach(HomeBoard.duo ? stride(from: 0, to: items.count, by: 2).map { Array(items[$0..<min($0 + 2, items.count)]) } : items.map { [$0] }, id: \.[0].id) { group in
+                      HStack(alignment: .top, spacing: DS.Space.s2) {
+                      ForEach(group) { item in
                         Button {
                             env.ui.playerSource = PlayerZoomID(metaID: item.metaID, slot: "continue")
                             Task { await env.play(item) }
                         } label: {
                             StillCard(title: titleName(item.title, id: item.metaID, kind: item.kind), art: item.background ?? item.poster, data: continueData(item), progress: item.progress,
-                                      fallback: item.background == nil ? nil : item.poster)
+                                      width: HomeBoard.duo ? HomeBoard.duoCardWidth : DS.Poster.stillWidth, fallback: item.background == nil ? nil : item.poster)
                                 .playerZoomSource(PlayerZoomID(metaID: item.metaID, slot: "continue"))
                         }
                         .buttonStyle(.plain)
@@ -458,8 +462,11 @@ struct HomeView: View {
                         // Lo que terminaste (o quitaste) se va encogiéndose y lo siguiente entra desde la derecha.
                         .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
                                                                           removal: .scale(scale: DS.Motion.leaveScale).combined(with: .opacity)))
+                      }
+                      }
+                      .frame(width: HomeBoard.duo ? HomeBoard.duoHalfContent : nil, alignment: .leading)   // un par guarda su mitad
                     }
-                    if WindowMetrics.roomy { DecideHomeRow(compact: true) { openTitle = $0 }.frame(width: DS.HomeBoard.decideWidth) }   // C6
+                    if WindowMetrics.roomy, !HomeBoard.duo { DecideHomeRow(compact: true) { openTitle = $0 }.frame(width: DS.HomeBoard.decideWidth) }   // C6 (en el Duo va en su renglón, debajo)
                 }
                 .scrollTargetLayout()
                 .animation(DS.Motion.snap(reduceMotion) ?? DS.Motion.fade, value: items.map(\.id))

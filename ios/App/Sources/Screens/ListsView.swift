@@ -462,7 +462,7 @@ struct ListsView: View {
         let columns = DS.Saved.listColumns(forWidth: WindowMetrics.column.width)
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
             DSChapterHead(label: label, symbol: symbol)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2, alignment: .top), count: columns),
+            LazyVGrid(columns: DS.Fold.grid(columns, spacing: DS.Space.s2),
                       alignment: .leading, spacing: DS.Space.s4) {
                 ForEach(cards) { c in
                     if let shelf = c.shelf {

@@ -114,7 +114,7 @@ struct MiMediaView<Top: View>: View {
                 DSSectionHead(title: model.filter == .series ? Text("Series") : model.filter == .movies ? Text("Películas") : Text("Todo"), count: shown.count, level: .section)
                     .padding(.horizontal, DS.Space.gutter)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: DS.Poster.gridMinimum), spacing: DS.Space.s2)], alignment: .leading, spacing: DS.Space.s4) {
+            LazyVGrid(columns: DS.Fold.columns(minimum: DS.Poster.gridMinimum, spacing: DS.Space.s2) ?? [GridItem(.adaptive(minimum: DS.Poster.gridMinimum), spacing: DS.Space.s2)], alignment: .leading, spacing: DS.Space.s4) {
                 ForEach(shown) { t in poster(t, model, fill: true) }
             }
             .padding(.horizontal, DS.Space.gutter)

@@ -86,7 +86,7 @@ struct LibraryHome: View {
     private var places: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             DSSectionHead(title: Text("Para ver sin internet y en tu nube"), level: .section, symbol: "externaldrive")
-            HStack(alignment: .top, spacing: DS.Space.s2) {
+            HStack(alignment: .top, spacing: DS.Fold.splits ? DS.Fold.gap : DS.Space.s2) {   // en el Duo abierto, una por pantalla
                 place(.phone, symbol: "arrow.down.circle", tint: DS.primary, title: Text("Descargas"),
                       detail: downloading > 0 ? Text("\(downloading) bajando") : Text("Lo que bajaste y lo que pediste a la nube"))
                 place(.media, symbol: "folder", tint: DS.warning, title: Text("Mi media"), detail: Text("Tus películas y series de OneDrive"))

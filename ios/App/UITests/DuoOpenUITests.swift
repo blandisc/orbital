@@ -62,15 +62,25 @@ final class DuoOpenUITests: XCTestCase {
 }
 
 extension DuoOpenUITests {
-    /// Acostado, Inicio es el tablero partido en el pliegue: la portada a la izquierda, «Seguir viendo» a la derecha.
-    func testHomeBoardSplitsAtTheFold() throws {
+    /// IA1-A: acostado, la portada va a todo lo ancho con su texto y «Ver» en la mitad izquierda; «Seguir viendo» va debajo,
+    /// en pares, uno por mitad, y ninguna tarjeta cae en el pliegue. Ya no hay panel a la derecha.
+    func testHomeFillsBothHalvesWithoutCrossingTheFold() throws {
         let app = try launch([])
         let watch = app.buttons.matching(NSPredicate(format: "label == 'Ver'")).firstMatch
         XCTAssertTrue(watch.waitForExistence(timeout: 30))
-        XCTAssertLessThanOrEqual(watch.frame.maxX, fold(app).lowerBound, "la portada queda antes del pliegue")
-        let head = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Seguir viendo'")).firstMatch
+        XCTAssertLessThanOrEqual(watch.frame.maxX, fold(app).lowerBound, "«Ver» queda en la mitad izquierda")
+        XCTAssertFalse(app.otherElements["home-board-panel"].exists, "sin panel que decida la mitad derecha")
+        let head = app.buttons["home-all-continue"]
         XCTAssertTrue(head.waitForExistence(timeout: 10))
-        XCTAssertGreaterThanOrEqual(head.frame.minX, fold(app).upperBound, "«Seguir viendo» empieza después")
+        XCTAssertGreaterThan(head.frame.minY, watch.frame.maxY, "«Seguir viendo» va debajo de la portada")
+        let tabs = Set(app.tabBars.buttons.allElementsBoundByIndex.map(\.label))
+        let cards = app.buttons.allElementsBoundByIndex.filter {
+            $0.frame.minY > head.frame.maxY && $0.frame.minY < head.frame.maxY + 60 && $0.frame.width > 120 && !tabs.contains($0.label)
+        }
+        XCTAssertGreaterThanOrEqual(cards.count, 2, "se ven tarjetas de «Seguir viendo»: \(app.buttons.allElementsBoundByIndex.filter { $0.frame.minY > head.frame.maxY }.prefix(6).map { "\($0.label) \($0.frame)" })")
+        for card in cards where card.frame.maxX < app.windows.firstMatch.frame.maxX {
+            XCTAssertFalse(card.frame.minX < fold(app).upperBound && card.frame.maxX > fold(app).lowerBound, "«\(card.label)» cruza el pliegue")
+        }
         XCTAssertTrue(app.otherElements["home-remote"].exists || app.buttons["home-remote"].exists, "el control va en el renglón de la hora")
     }
 

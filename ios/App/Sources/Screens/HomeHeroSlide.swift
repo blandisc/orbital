@@ -8,6 +8,7 @@ import OrbitalModels
 struct HomeHeroSlide: View {
     @Environment(\.titleName) var titleName
     @Environment(AppEnvironment.self) private var env
+    @Environment(\.colorScheme) private var scheme
     let s: Suggestion
     let aspect: CGFloat
     /// Lo que se encima «Seguir viendo» en su borde (0 en claro y en el tablero).
@@ -33,6 +34,7 @@ struct HomeHeroSlide: View {
             // SE con letra grande). Crece hasta xxxLarge, como las piezas del mosaico; el visor de contenido grande lo amplía.
             .dsChromeType()
             .accessibilityShowsLargeContentViewer()
+            .frame(maxWidth: HomeBoard.duo ? HomeBoard.duoHalfContent - (scheme == .light ? DS.Space.gutter : 0) : nil, alignment: .leading)   // IA1-A: el texto y «Ver», en la mitad izquierda del Duo (en claro, la tarjeta ya mete su orilla)
             // Los puntos (en ventana ancha van debajo) y, en oscuro, lo que se encima. En el tablero (Mac, iPad) «Ver» va más
             // cerca de la orilla de abajo: se veía flotando a media tarjeta (Fernando, 24 nov 2026).
             .padding(.bottom, overlap + (tile ? DS.Space.s2 : WindowMetrics.roomy ? DS.Space.s4 : DS.Space.s6))

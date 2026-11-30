@@ -289,8 +289,10 @@ extension DS {
     /// de la de siempre) y el ▶ en vidrio sobre su imagen.
     enum EpisodeRow {
         static let play: CGFloat = 28
-        /// La tarjeta de un episodio en la fila del iPad y la Mac (como la TV).
-        static let cardWidth: CGFloat = 280
+        /// La tarjeta de un episodio en la fila del iPad y la Mac (como la TV). En el iPhone Duo abierto, una por mitad, con el
+        /// pliegue entre una y otra (`gap`): ninguna lo cruza (30 nov 2026).
+        static var cardWidth: CGFloat { DS.Fold.splits ? DS.Fold.half : 280 }
+        static var gap: CGFloat { DS.Fold.splits ? DS.Fold.gap : DS.Space.s4 }
     }
 
     enum Rich {

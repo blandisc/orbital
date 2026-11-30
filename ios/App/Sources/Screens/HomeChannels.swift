@@ -225,7 +225,7 @@ struct ChannelsSheet: View {
     private func section(_ title: Text, _ picks: [ChannelsModel.Pick], note: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             DSSectionHead(title: title, level: .section)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2), count: DS.HomeChannels.gridColumns), spacing: DS.Space.s2) {
+            LazyVGrid(columns: DS.Fold.grid(DS.HomeChannels.gridColumns, spacing: DS.Space.s2, alignment: nil), spacing: DS.Space.s2) {
                 ForEach(picks) { pick in
                     // Se carga al momento: si no puede ser canal (sin estrenar, sin red), lo dice aquí mismo.
                     Button { model.toggle(pick); Task { await model.load() } } label: {

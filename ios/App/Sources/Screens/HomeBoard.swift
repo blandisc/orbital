@@ -13,22 +13,26 @@ enum HomeBoard {
     static func isOn(_ typeSize: DynamicTypeSize) -> Bool {
         let column = WindowMetrics.column
         guard !typeSize.isAccessibilitySize else { return false }
-        return duo || column.width >= DS.HomeBoard.from && column.width >= column.height * DS.TitleAction.portraitBelow
+        return column.width >= DS.HomeBoard.from && column.width >= column.height * DS.TitleAction.portraitBelow
     }
-    /// El iPhone Duo abierto y acostado (951 pt, menos que `from`): el tablero partido en el pliegue, la portada en la mitad de la
-    /// izquierda y lo tuyo en la de la derecha (30 nov 2026). Con el control de la TV en la mitad derecha, la portada de siempre.
-    static var duo: Bool { WindowMetrics.duoBook && WindowMetrics.column.width > WindowMetrics.duoHalf * 1.5 }
-    /// El hueco entre la portada y el panel; en el Duo, el pliegue con aire a cada lado.
-    static var gap: CGFloat { duo ? DS.TitleAction.duoFoldGap : DS.HomeBoard.gap }
+    /// IA1-A (Fernando, 30 nov 2026: «no me gusta eso de que a la derecha se ponga a seguir viendo y decide por mí»; eligió la
+    /// recomendada): el iPhone Duo abierto y acostado ya no es tablero. Es la portada de siempre a todo lo ancho, más baja, con
+    /// su texto y «Ver» en la mitad de la izquierda, y «Seguir viendo» en pares, uno por mitad, sin tarjeta en el pliegue.
+    /// Con el control de la TV en la mitad derecha, la portada de siempre en la izquierda.
+    static var duo: Bool { DS.Fold.splits }
+    /// Lo que cabe en una mitad del Duo, de la orilla al aire del pliegue: el texto de la portada y cada par de «Seguir viendo».
+    static var duoHalfContent: CGFloat { DS.Fold.half }
+    /// Una tarjeta de «Seguir viendo» en el Duo: dos por mitad.
+    static var duoCardWidth: CGFloat { ((duoHalfContent - DS.Space.s2) / 2).rounded(.down) }
+    /// La portada del Duo: una parte del alto (deja ver «Seguir viendo» al abrir).
+    static var duoHeroAspect: CGFloat { WindowMetrics.column.width / max(1, (WindowMetrics.column.height * DS.HomeBoard.duoHeroShare).rounded()) }
+    static var gap: CGFloat { DS.HomeBoard.gap }
 
     /// El ancho del panel (una tercera parte, entre `panelMin` y `panelMax`) y el de la portada (lo demás).
-    static var panelWidth: CGFloat {
-        if duo { return WindowMetrics.duoHalf - DS.Space.gutter - DS.TitleAction.duoFoldAir }
-        return min(DS.HomeBoard.panelMax, max(DS.HomeBoard.panelMin, room * DS.HomeBoard.panelShare))
-    }
+    static var panelWidth: CGFloat { min(DS.HomeBoard.panelMax, max(DS.HomeBoard.panelMin, room * DS.HomeBoard.panelShare)) }
     static var heroWidth: CGFloat { room - gap - panelWidth }
     /// Lo alto de la portada y el panel: una parte del alto de la ventana (así se asoma la primera fila de abajo), y no más de
-    /// lo que mide la portada en su proporción más alta (en el Duo, la portada es angosta: el panel no queda más alto que ella).
+    /// lo que mide la portada en su proporción más alta.
     static var height: CGFloat { min((WindowMetrics.column.height * DS.HomeBoard.heightShare).rounded(), (heroWidth / DS.HomeBoard.heroAspectMin).rounded()) }
     /// La proporción de la portada en el tablero (su ancho entre su alto), sin pasar de lo que el arte 16:9 llena.
     static var heroAspect: CGFloat { min(DS.HomeHero.aspectWideMax, max(DS.HomeBoard.heroAspectMin, heroWidth / height)) }
@@ -189,6 +193,8 @@ extension DS {
         static let from: CGFloat = ProcessInfo.onMac ? 1200 : 1100
         static let panelShare: CGFloat = 0.34, panelMin: CGFloat = 340, panelMax: CGFloat = 520
         static let gap = DS.Space.s6, heightShare: CGFloat = 0.6, heroAspectMin: CGFloat = 1.1
+        /// IA1-A: el alto de la portada en el Duo abierto, una parte de la pantalla.
+        static let duoHeroShare: CGFloat = 0.5
         /// Hasta cuántos de lo que tienes a medias van en el panel (los que quepan; «Ver todo» abre los demás) y el ancho de su imagen.
         static let rows = 6, thumb: CGFloat = 176
         /// La imagen de un renglón cuando no caben dos grandes (`HomeBoardPanel.fit`).

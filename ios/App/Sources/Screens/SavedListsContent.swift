@@ -24,7 +24,7 @@ struct SavedListsContent: View {
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 if let header { header }
                 controls
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2, alignment: .top), count: columns),
+                LazyVGrid(columns: DS.Fold.grid(columns, spacing: DS.Space.s2),
                           alignment: .leading, spacing: DS.Space.s6) {
                     NavigationLink(value: SavedListRoute(id: SavedModel.favorites)) {
                         SavedListTile(name: Text("Favoritos"), detail: detail(SavedModel.favorites, empty: Text("Desde «Guardar en…»")),

@@ -423,14 +423,20 @@ struct DSPosterGrid<Data: RandomAccessCollection, Cell: View>: View where Data.E
         if typeSize.isAccessibilitySize { return DS.Poster.gridColumnsLarge }
         return DS.Poster.gridColumns(for: width)
     }
+    /// En el Duo abierto, tantas por mitad como quepan del ancho de un póster y el pliegue entre las dos de en medio.
+    private var fold: [GridItem]? { typeSize.isAccessibilitySize ? nil : DS.Fold.columns(minimum: DS.Poster.railWidth, spacing: DS.Space.s2, alignment: .topLeading) }
 
     private var cellWidth: CGFloat {
+        if let fold {
+            let perHalf = CGFloat(fold.count / 2)
+            return max(0, ((DS.Fold.half - DS.Space.s2 * (perHalf - 1)) / perHalf).rounded(.down))
+        }
         let inner = width - DS.Space.gutter * 2 - DS.Space.s2 * CGFloat(columns - 1)
         return max(0, (inner / CGFloat(columns)).rounded(.down))
     }
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2, alignment: .topLeading), count: columns),
+        LazyVGrid(columns: fold ?? Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2, alignment: .topLeading), count: columns),
                   alignment: .leading, spacing: rowSpacing) {
             if width > 0 { ForEach(items) { cell($0, cellWidth) } }
         }

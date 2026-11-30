@@ -292,12 +292,14 @@ struct BrowseView: View {
 
     private func popularWall(_ model: CatalogModel) -> some View {
         let gap = DS.Space.s2, room = WindowMetrics.column.width - 2 * DS.Space.gutter
-        let columns = max(1, Int((room + gap) / (DS.Poster.railWidth + gap)))
+        // En el Duo abierto, la mitad en cada pantalla y el pliegue en medio (`DS.Fold`).
+        let fold = DS.Fold.columns(minimum: DS.Poster.railWidth, spacing: gap, alignment: nil)
+        let columns = fold?.count ?? max(1, Int((room + gap) / (DS.Poster.railWidth + gap)))
         // Los que caben y crecen lo justo para llegar a la orilla (con el ancho fijo quedaba un hueco a la derecha).
-        let width = (room - CGFloat(columns - 1) * gap) / CGFloat(columns)
+        let width = fold == nil ? (room - CGFloat(columns - 1) * gap) / CGFloat(columns) : (DS.Fold.half - CGFloat(columns / 2 - 1) * gap) / CGFloat(columns / 2)
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
             DSSectionHead(title: Text("Lo más popular hoy"), eyebrow: Text("Para empezar")).padding(.horizontal, DS.Space.gutter)
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: gap), count: columns), alignment: .leading, spacing: DS.Space.s4) {
+            LazyVGrid(columns: fold ?? Array(repeating: GridItem(.fixed(width), spacing: gap), count: columns), alignment: .leading, spacing: DS.Space.s4) {
                 ForEach(model.popular.prefix(columns * Self.wallRows(posterWidth: width)).map(PopularGridView.suggestion)) { s in
                     TitleLink(route: s.route, width: width, detail: yearAndKind(year: s.year.map(String.init) ?? "", kind: s.kind))
                 }

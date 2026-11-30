@@ -49,7 +49,8 @@ extension DesignRulesTests {
         }
         let follow = try XCTUnwrap(code.range(of: "private struct TitleDebridFollow"), "falta `TitleDebridFollow`")
         XCTAssertFalse(code[..<follow.lowerBound].contains("model.debridRequest"), "el pedido a la nube se lee solo en `TitleDebridFollow`")
-        XCTAssertTrue(code.contains("guard sizeClass != .regular, !belowFold"), "`belowFold` no se prende en la ficha ancha")
+        // En la ancha (iPad, Mac) no; en el Duo de pie sí, que es una columna (DU5-A, 30 nov 2026).
+        XCTAssertTrue(code.contains("guard sizeClass != .regular || duoStand, !belowFold"), "`belowFold` no se prende en la ficha ancha")
     }
 
     /// Un valor que se compara no avisa cuando es el mismo: con `@Tracked(always: true)` cada sondeo repintaba la ficha entera

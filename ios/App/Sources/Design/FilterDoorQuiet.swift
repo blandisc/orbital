@@ -33,7 +33,7 @@ struct FilterDoorQuiet: View {
                         .accessibilityIdentifier("browse-filters-clear")
                 }
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2), count: typeSize.isAccessibilitySize ? 2 : 3), spacing: DS.Space.s4) {
+            LazyVGrid(columns: (typeSize.isAccessibilitySize ? nil : DS.Fold.columns(perHalf: 3, spacing: DS.Space.s2, alignment: nil)) ?? Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2), count: typeSize.isAccessibilitySize ? 2 : 3), spacing: DS.Space.s4) {
                 ForEach(FilterPage.main) { page in
                     shortcut(page) {
                         VStack(spacing: DS.Space.s1) {
