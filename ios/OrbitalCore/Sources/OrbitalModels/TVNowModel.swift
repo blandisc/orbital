@@ -490,8 +490,11 @@ public final class TVNowModel: ObservableModel {
     /// Cómo está la consola, ya (al abrir la tarjeta o tras cambiar algo).
     public func refreshConsole() async {
         consoleFetchedAt = Date()
-        if let state = try? await services.orbital.console() { console = state }
+        let mine = consoleTurn
+        // Un vistazo que salió antes de que cambiaras el modo no regresa el viejo (revisión del 30 nov 2026).
+        if let state = try? await services.orbital.console(), mine == consoleTurn { console = state }
     }
+    private var consoleTurn = 0
 
     /// Volver al juego, ir al Inicio de Orbital (lo congela) o cerrarlo.
     public func game(_ action: String) async {
@@ -511,7 +514,10 @@ public final class TVNowModel: ObservableModel {
     /// El modo de energía de la consola, o cerrar una app que gasta memoria.
     public func setConsole(powerMode: String? = nil, closeApp: String? = nil) async {
         if let powerMode, var c = console { c.powerMode = powerMode; console = c }   // al momento; el siguiente vistazo trae el de verdad
+        consoleTurn += 1
+        let mine = consoleTurn
         try? await services.orbital.console(powerMode: powerMode, closeApp: closeApp)
+        guard mine == consoleTurn else { return }   // otro toque después: su vistazo es el que cuenta
         await refreshConsole()
     }
 

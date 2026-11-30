@@ -166,6 +166,9 @@ public final class DecideModel: ObservableModel {
     }
 
     static let watchedKey = "decide-watched"
+    /// Mientras se busca el reemplazo de una: otro «Hoy no» o «No me interesa» no corre en paralelo (dejaba una fuera del trío
+    /// y «Deshacer» no la regresaba, 30 nov 2026).
+    var removing = false
 
     var watchedTask: Task<Set<String>?, Never>?
 

@@ -322,7 +322,10 @@ extension DecideModel {
     /// «No me interesa» (lo mismo que en Para ti): ya no se sugiere en ningún lado y se cambia por otra. Se puede deshacer
     /// (`undoRemoval`): a la TV se le avisa hasta que ya no se puede (al quitar otra o al cerrar la hoja; F5, 13 nov 2026).
     public func notInterested() async {
+        guard !removing else { return }
         guard let pick else { return await next() }
+        removing = true
+        defer { removing = false }
         await commitDismissals()
         await services.forYou.dismiss(pick.imdb)
         pendingDismissals.append(pick.imdb)
@@ -331,7 +334,10 @@ extension DecideModel {
 
     /// «Hoy no»: no vuelve a salir en 24 horas; y otra. También se puede deshacer.
     public func skipToday() async {
+        guard !removing else { return }
         guard let pick else { return await next() }
+        removing = true
+        defer { removing = false }
         await commitDismissals()
         await remove(pick, dismissed: false)
     }

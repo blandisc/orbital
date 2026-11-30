@@ -96,4 +96,20 @@ final class RepisaModelSavedTests: XCTestCase {
         model.markSeen("tt\(first.id)1")
         XCTAssertEqual(model.seenTotal, 2, "sin esperar a Trakt")
     }
+
+    /// Sin red Trakt no contesta: lo visto que ya se sabía se queda (antes todo pasaba a gris y los conteos a 0).
+    func testSinRedLoVistoSeQueda() async throws {
+        let rig = try ServicesRig()
+        let shared = try XCTUnwrap(Canon.awards().first { $0.id == "oscar" }?.items.first?.imdb)
+        stock(rig, shared: shared)
+        var answer: Set<String>? = [shared]
+        let model = RepisaModel(rig.services, watched: { answer })
+        await model.load()
+        XCTAssertEqual(model.seenTotal, 1)
+        answer = nil   // Trakt no contestó
+        model.markSeen("tt0000001")
+        await model.load()
+        XCTAssertTrue(model.watched.contains(shared), "lo que ya se sabía se queda")
+        XCTAssertTrue(model.watched.contains("tt0000001"), "y lo que acabas de marcar")
+    }
 }

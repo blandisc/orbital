@@ -73,6 +73,7 @@ extension DesignRulesTests {
         XCTAssertTrue(settings.contains("unlinkTrakt(); await ReleaseNotifier.cancelWaiting()"), "desconectar Trakt")
         let debrid = try code("DebridReminderNotifier.swift")
         XCTAssertTrue(debrid.contains("forgetAll()") && debrid.contains("plan.remove"), "vencimientos que ya no tocan")
+        XCTAssertTrue(try code("RootView.swift").contains("CompanionAlerts.endTimers(env, keeping: tvNow.model.game)"), "cerrar el juego quita su temporizador")
     }
 
     func testDeletingADownloadOffersUndo() throws {

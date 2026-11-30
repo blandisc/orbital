@@ -891,14 +891,16 @@ cuidan `OpenSubtitlesModelTests`, `OneDriveModelTests`, `SavedListsTests`, `Onbo
 
 Si cambias de mes, la TV pasa al siguiente capítulo o marcas algo mientras otra respuesta sigue en camino, la que llega al
 último pero salió antes no se pinta: cada pedido lleva su turno y solo el más nuevo escribe (el calendario, las versiones de
-«Ver» en el control, «Cerrar el juego» y «Seguir viendo» de Inicio). Un pedido cancelado tampoco deja la pantalla en error.
-Lo cuidan `ReleaseCalendarModelTests.testUnMesViejoNoPisaElQueVes` y `TVVersionsTests`.
+«Ver» en el control, «Cerrar el juego», el modo de energía de la consola y «Seguir viendo» de Inicio). Un pedido cancelado
+tampoco deja la pantalla en error. Lo mismo al escribir: «Deshacer» justo después de «Guardar» espera a que el guardado
+llegue antes de quitarlo, para que no se quede guardado. Lo cuidan `ReleaseCalendarModelTests.testUnMesViejoNoPisaElQueVes`,
+`TVVersionsTests` y `MatchDeckUndoTests`.
 
 ### Un aviso que ya no aplica no suena (30 nov 2026)
 
 Apagar «Cuando sale un estreno» o desconectar Trakt quita los avisos que esperaban a las 8 de la mañana; renovar, dejar de
 ser Premium o desconectar tu nube quita los de «Tu Real-Debrid vence». Los de vencimiento no comparten prefijo con los de
-Descargas (verla los borraba). Lo cuidan `DesignRulesTests+Quitar.swift` (`testNotificationsThatNoLongerApplyAreRemoved`) y
+Descargas (verla los borraba). Cerrar el juego (o cambiar a otro) quita su temporizador. Lo cuidan `DesignRulesTests+Quitar.swift` (`testNotificationsThatNoLongerApplyAreRemoved`) y
 `RealDebridTests.testRemindersThatNoLongerApplyAreRemoved`.
 
 ### La pista de un campo se lee (30 nov 2026)

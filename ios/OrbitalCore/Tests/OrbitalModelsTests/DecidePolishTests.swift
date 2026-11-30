@@ -92,6 +92,23 @@ final class DecidePolishTests: XCTestCase {
         model.stop()
     }
 
+    /// Dos «Hoy no» casi a la vez: el segundo no corre mientras se busca el reemplazo del primero (dejaba una fuera del trío
+    /// y «Deshacer» no la regresaba, 30 nov 2026).
+    func testDosHoyNoSeguidosApartanUnaSola() async throws {
+        let rig = try ServicesRig()
+        let model = DecideModel(rig.services, pool: (1...6).map { movie("tt\($0)", minutes: 90) })
+        await model.quick()
+        let gone = try XCTUnwrap(model.pick)
+        async let a: Void = model.skipToday()
+        async let b: Void = model.skipToday()
+        _ = await (a, b)
+        XCTAssertFalse(model.picks.contains { $0.imdb == gone.imdb })
+        XCTAssertTrue(model.picks.contains { $0.imdb == model.pick?.imdb }, "la elegida está entre las tres")
+        await model.undoRemoval()
+        XCTAssertTrue(model.picks.contains { $0.imdb == gone.imdb }, "«Deshacer» la regresa")
+        model.stop()
+    }
+
     /// F2 · Sin red no se culpa a los filtros: sin nada que proponer dice que no hay conexión; con red y sin sugerencias,
     /// eso; solo con filtros puestos y nada que cumpla, los filtros.
     func testSinNadaDicePorQue() async throws {

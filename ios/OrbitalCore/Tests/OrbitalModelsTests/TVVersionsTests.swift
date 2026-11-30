@@ -37,4 +37,26 @@ final class TVVersionsTests: XCTestCase {
         XCTAssertFalse(model.versionsFailed)
         XCTAssertFalse(model.versionsLoading)
     }
+
+    /// Cambiar el modo de energía: un vistazo a la consola que salió antes no regresa el modo viejo (30 nov 2026).
+    func testAnOldConsoleLookDoesNotUndoThePowerMode() async throws {
+        let rig = try ServicesRig()
+        rig.services.settings.update { $0.orbitalAddress = "tv.example"; $0.orbitalEnabled = true }
+        rig.secrets.set(SecretKey.orbitalToken, "tok")
+        let url = "\(base)/companion/console"
+        rig.http.json[url] = ["power_mode": "balanced"]
+        let model = TVNowModel(rig.services)
+        await model.refreshConsole()
+        XCTAssertEqual(model.console?.powerMode, "balanced")
+        rig.http.delays[url] = 400
+        let slow = Task { await model.refreshConsole() }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        rig.http.delays[url] = nil
+        rig.http.json[url] = ["power_mode": "performance"]
+        await model.setConsole(powerMode: "performance")
+        XCTAssertEqual(model.console?.powerMode, "performance")
+        rig.http.json[url] = ["power_mode": "balanced"]   // lo que trae el vistazo viejo
+        await slow.value
+        XCTAssertEqual(model.console?.powerMode, "performance", "el vistazo de antes no regresa el modo viejo")
+    }
 }

@@ -432,6 +432,7 @@ struct MainTabs: View {
             }
         }
         .onChange(of: tvNow.model.game == nil) { _, ended in if ended { showGame = false } }
+        .onChange(of: tvNow.model.game?.id) { _, _ in CompanionAlerts.endTimers(env, keeping: tvNow.model.game) }
         // Los avisos del juego, con la hoja abierta o no.
         .onChange(of: tvNow.model.game?.closesAt) { _, _ in CompanionAlerts.scheduleCloseWarning(env, game: tvNow.model.game) }
         .onChange(of: tvNow.model.console?.batteryPercent) { _, percent in

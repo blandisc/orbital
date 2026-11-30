@@ -192,6 +192,13 @@ public final class SettingsModel: ObservableModel {
         guard let previous, previous != name else { return }
         await services.sync.forget()
         services.traktOutbox.queue.store.update { $0 = PendingWork() }
+        // Lo que venía de la otra cuenta tampoco se queda (30 nov 2026): lo visto y «Seguir viendo» (al juntar, lo visto se
+        // suma), las series escondidas o que dejaste de seguir, lo visto que esconde Decide, lo guardado del mazo y su VIP.
+        services.library.clear()
+        for key in [ForYou.hiddenKey, ForYou.unfollowedKey, DecideModel.watchedKey, MatchDeckModel.savedKey, NotesModel.vipKey] {
+            services.kv.set(key, data: nil)
+        }
+        await services.resetAccountCaches()
     }
 
     public func unlinkTrakt() async {
@@ -199,6 +206,10 @@ public final class SettingsModel: ObservableModel {
         await services.trakt?.unlink()
         services.scrobbleLog.clear()
         scrobble = services.scrobbleLog.status
+        // Lo tuyo del iPhone se queda (historial, Mi lista); lo que solo sabe Trakt no: lo visto que Decide esconde y el VIP
+        // de las notas (sin él, las notas vuelven a guardarse en el iPhone y no en una cola que ya no tiene a dónde ir).
+        services.kv.set(DecideModel.watchedKey, data: nil)
+        services.kv.set(NotesModel.vipKey, data: nil)
         await services.forYou.clearCache()
         // Los avisos de estrenos salen de las series que sigues en Trakt: sin Trakt ya no llega ninguno, así que se apagan (antes
         // Ajustes seguía diciendo «Avisos: Estrenos»). Al volver a conectar, se encienden a mano (piden permiso del iPhone).

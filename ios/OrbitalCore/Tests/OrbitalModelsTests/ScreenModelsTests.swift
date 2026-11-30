@@ -541,6 +541,30 @@ final class ScreenModelsTests: XCTestCase {
         XCTAssertEqual(model.shelves.map(\.id), ["netflix"], "sin chart ni jw, el respaldo de TMDB sí se pinta")
     }
 
+    /// Sin red, lo de tu Orbital que ya se ve se queda, y la copia guardada no se cambia por una vacía (30 nov 2026).
+    func testWithoutInternetTheConsoleShelvesStay() async throws {
+        let rig = try ServicesRig()
+        rig.services.forYouFromConsole = true
+        rig.services.settings.update { $0.orbitalAddress = "tv.example"; $0.orbitalEnabled = true }
+        rig.secrets.set(SecretKey.orbitalToken, "tok")
+        let item: JSON = ["key": "video:tt1160419", "kind": "movie", "meta_id": "tt1160419", "title": "Dune", "year": 2021,
+                          "why": "En Netflix", "rank": 1, "image": "https://p.jpg", "hero": "https://h.jpg", "overview": "", "video_id": "tt1160419"]
+        rig.http.json["https://tv.example/api/foryou"] = ["lists": [["id": "netflix", "title": "Netflix", "icon": "trailer", "source": "TMDB",
+                                                                    "meta": "x", "split": true, "brand": "netflix"]], "mosaic": [item]]
+        rig.http.json["https://tv.example/api/foryou/list?id=netflix&kind=series"] = ["items": [item]]
+        let model = ParaTiModel(rig.services)
+        await model.load()
+        XCTAssertFalse(model.shelves.allSatisfy { model.items(for: $0).isEmpty })
+        await rig.services.forYouRemote.clearCache()   // como al abrir la app otro día
+        rig.http.offline = true
+        rig.services.isOnline = { false }
+        await model.load()
+        XCTAssertEqual(model.source, .console)
+        XCTAssertFalse(model.shelves.allSatisfy { model.items(for: $0).isEmpty }, "los estantes se quedan")
+        let again = ParaTiModel(rig.services)
+        XCTAssertFalse(again.shelves.allSatisfy { again.items(for: $0).isEmpty }, "y la copia guardada también")
+    }
+
     /// Si tu Orbital está conectada pero no contesta «Para ti» (versión anterior, o no responde), se cae a la lógica
     /// local de siempre, sin aviso de error visible.
     func testParaTiFallsBackToLocalWhenTheConsoleDoesNotAnswerForYou() async throws {

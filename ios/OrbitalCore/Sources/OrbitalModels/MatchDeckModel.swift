@@ -197,7 +197,22 @@ public final class MatchDeckModel: ObservableModel {
 
     /// Con Trakt, a tu lista «Tu match perfecto» (se crea la primera vez y se recuerda su id); sin Trakt o si falla, a tu
     /// destino de siempre (Mi lista).
+    /// Las escrituras de una misma carta van en fila: «Deshacer» justo después de «Guardar» quitaba antes de que el «agregar»
+    /// llegara, y el «agregar» tardío la dejaba en la lista (revisión del 30 nov 2026).
+    private var writing: [String: Task<Void, Never>] = [:]
+
     private func keep(_ s: Suggestion, add: Bool) async {
+        let before = writing[s.imdb]
+        let task = Task { [weak self] in
+            await before?.value
+            await self?.write(s, add: add)
+        }
+        writing[s.imdb] = task
+        await task.value
+        if writing[s.imdb] == task { writing[s.imdb] = nil }
+    }
+
+    private func write(_ s: Suggestion, add: Bool) async {
         if let trakt = services.trakt, trakt.linked, let list = try? await matchList(trakt),
            (try? await trakt.setListItem(listID: list, imdb: s.imdb, series: s.kind == "series", add: add)) != nil {
             services.traktOutbox.settled(target: list, imdb: s.imdb)

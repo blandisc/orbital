@@ -97,6 +97,18 @@ enum CompanionAlerts {
                body: String(format: Strings.tr("Le queda %lld %%: conéctala antes de que se apague.", language: language), percent), at: nil)
     }
 
+    /// Cerraste el juego (o cambiaste a otro): su temporizador ya no suena (antes llegaba «Se cumplió tu tiempo» de un juego
+    /// cerrado, 30 nov 2026).
+    static func endTimers(_ env: AppEnvironment, keeping game: OrbitalRemote.Game?) {
+        let center = UNUserNotificationCenter.current(), kv = env.services.kv
+        let keep = game.map { "game-timer.\($0.id)" }
+        Task {
+            let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("game-timer.") && $0 != keep }
+            center.removePendingNotificationRequests(withIdentifiers: old)
+            for id in old { kv.set(id, data: nil) }
+        }
+    }
+
     /// Diez minutos antes de que un juego en pausa se cierre solo (sin pausa, nada pendiente).
     static func scheduleCloseWarning(_ env: AppEnvironment, game: OrbitalRemote.Game?) {
         let center = UNUserNotificationCenter.current()

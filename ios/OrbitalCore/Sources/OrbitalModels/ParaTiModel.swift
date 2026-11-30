@@ -51,6 +51,7 @@ public final class ParaTiModel: ObservableModel {
     public init(_ services: Services) {
         self.services = services
         super.init()
+        account = currentAccount
         restoreSnapshot()
         // El corazón de una ficha (o «Quitar de favoritos» en «Tuyo»): la lista de Favoritos cambia al momento, sin recargar.
         notifications.observe(FavoriteChange.name) { [weak self] note in
@@ -101,6 +102,8 @@ public final class ParaTiModel: ObservableModel {
     /// Solo con «Todo», que es como abre Explorar: con Películas o Series guardaba una que al abrir se tiraba (y abría en blanco).
     private func saveSnapshot() {
         guard !Task.isCancelled, !lists.isEmpty, kind == "all" else { return }
+        // Una vuelta que no trajo nada (sin red) no reemplaza la copia buena de la vez pasada.
+        guard railItems.values.contains(where: { !$0.isEmpty }) || !mosaic.isEmpty else { return }
         let rails = railItems.mapValues { Array($0.prefix(Self.snapshotRowLimit)) }
         let console = source == .console, kind = kind, lists = lists
         services.caches.set(Self.snapshotKey) {   // se codifica fuera del hilo principal
@@ -161,6 +164,7 @@ public final class ParaTiModel: ObservableModel {
     /// Diez minutos (antes dos): al volver a Explorar se recargaba todo casi siempre y la pantalla se redibujaba entera; al
     /// regresar a la app se refresca igual (`returnedToApp`). Fernando, 22 nov 2026: «se tarda muchísimo, debería ser instantáneo».
     public func loadIfStale(maxAge: TimeInterval = 600) async {
+        forgetIfAnotherAccount()
         if let lastLoad, services.now().timeIntervalSince(lastLoad) < maxAge, !lists.isEmpty || !mosaic.isEmpty { return }
         await load()
     }
@@ -168,7 +172,23 @@ public final class ParaTiModel: ObservableModel {
     /// Ya terminó al menos una carga (con o sin resultado).
     public private(set) var hasLoaded = false
 
+    /// La cuenta de Trakt de lo que se ve (nil: sin Trakt). Si cambia, lo de la anterior no se queda a la vista: «Mi lista»,
+    /// Favoritos y las recomendaciones usan las mismas llaves y no se volvían a pedir (30 nov 2026).
+    private var account: String?
+    private var currentAccount: String? {
+        services.trakt?.linked == true ? (services.kv.data(SettingsModel.accountKey).flatMap { String(data: $0, encoding: .utf8) } ?? "") : nil
+    }
+    private func forgetIfAnotherAccount() {
+        let now = currentAccount
+        guard now != account else { return }
+        account = now
+        railItems = [:]; rankingItems = [:]; staleKeys = []; staleRankings = []
+        mosaic = []; lists = []; shelves = []; lastLoad = nil
+        services.caches.set(Self.snapshotKey, data: nil)
+    }
+
     public func load() async {
+        forgetIfAnotherAccount()
         isLoading = true
         defer { if !Task.isCancelled { lastLoad = services.now() }; hasLoaded = true; isLoading = false }
         triedThisLoad = []
@@ -179,6 +199,8 @@ public final class ParaTiModel: ObservableModel {
             // Cancelada (cambiaste de pestaña a media carga): no es que la consola no conteste; no se cae a las listas del
             // iPhone (sin Top 10 ni plataformas) ni se borran los estantes.
             guard !Task.isCancelled else { return }
+            // Sin red, lo de tu Orbital que ya se ve se queda: el iPhone tampoco traería nada y borraba los estantes (30 nov 2026).
+            if !services.isOnline(), source == .console, !railItems.isEmpty { return }
         }
         await loadFromPhone()
     }

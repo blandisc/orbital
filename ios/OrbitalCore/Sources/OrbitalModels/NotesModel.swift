@@ -36,10 +36,14 @@ public final class NotesModel: ObservableModel {
 
     /// Pregunta a Trakt si eres VIP y trae tus notas; con VIP, sube las que estaban solo en el iPhone.
     public func load() async {
-        guard let trakt = services.trakt, trakt.linked, let isVIP = try? await trakt.isVIP() else { return }
+        guard let trakt = services.trakt, trakt.linked else {   // sin Trakt: las de Trakt no se enseñan y las nuevas van al iPhone
+            if vip != nil || !remote.isEmpty { vip = nil; remote = [:]; changed() }
+            return
+        }
+        guard let isVIP = try? await trakt.isVIP() else { return }
         vip = isVIP
         services.kv.set(Self.vipKey, data: (isVIP ? "1" : "0").data(using: .utf8))
-        guard isVIP else { return }
+        guard isVIP else { if !remote.isEmpty { remote = [:]; changed() }; return }   // otra cuenta sin VIP: no hereda las notas
         if let found = try? await trakt.myNotes() { remote = found; changed() }
         // Solo las que Trakt aún no tiene; cada una sale del iPhone cuando Trakt ya la tiene (si Trakt la rechaza, se queda
         // aquí: nunca se pierde). Si ya había una en Trakt, la del iPhone se guarda y no la pisa.

@@ -24,11 +24,11 @@ public final class RepisaModel: ObservableModel {
     private struct Cached: Codable { var at: Date; var rows: [[String]] }
 
     private let services: Services
-    private let watchedSource: @MainActor () async -> Set<String>
+    private let watchedSource: @MainActor () async -> Set<String>?
     private let clock: @Sendable () -> Date
 
-    /// `watched`: lo que ya viste (por IMDb), el mismo de toda la app (`CollectionsModel.watchedIDs`).
-    public init(_ services: Services, watched: @escaping @MainActor () async -> Set<String>, clock: @escaping @Sendable () -> Date = { Date() }) {
+    /// `watched`: lo que ya viste (por IMDb), el mismo de toda la app (`CollectionsModel.knownWatchedIDs`); nil: Trakt no contestó.
+    public init(_ services: Services, watched: @escaping @MainActor () async -> Set<String>?, clock: @escaping @Sendable () -> Date = { Date() }) {
         self.services = services; self.watchedSource = watched; self.clock = clock
         collections = Canon.awards() + Canon.lists.map { CanonCollection(id: $0.id, family: .list, grouping: $0.grouping, items: [], total: $0.total) }
         super.init()
@@ -109,7 +109,7 @@ public final class RepisaModel: ObservableModel {
     /// «Porque viste…» (Fernando, 26 nov 2026: ya vive en Inicio; aquí van grupos hechos por ánimo, «MOOD» en la tabla). Sin lo que ya viste. Se guardan el día: mañana salen otras.
     private func loadToday(_ table: ExploreTable) async {
         // Lo visto aún no llega si Explorar abrió hace un momento (lo trae `load()`, más abajo): se pide aquí.
-        if watched.isEmpty { watched = await watchedSource().union(episodesSeen) }
+        if watched.isEmpty { watched = (await watchedSource() ?? []).union(episodesSeen) }
         let watchedNow = watched
         let hide: ([CanonCollection.Item]) -> [CanonCollection.Item] = { items in
             Array(items.filter { !watchedNow.contains($0.imdb) }.prefix(Self.todayCount)).enumerated().map { i, it in var x = it; x.rank = i + 1; return x }
@@ -192,7 +192,8 @@ public final class RepisaModel: ObservableModel {
                 save(id, items)
             }
         }
-        watched = await watchedSource().union(episodesSeen)
+        // Sin red Trakt no contesta: «no sé» no es «no has visto nada» (antes todo quedaba en gris y en 0, 30 nov 2026).
+        if let fresh = await watchedSource() { watched = fresh.union(episodesSeen) } else { watched.formUnion(episodesSeen) }
         loaded = true
     }
 
