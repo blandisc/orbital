@@ -65,3 +65,22 @@ Cómo se pasan juegos grandes: la Mac abre un receptor temporal con clave en el 
 - **Battlefront II (DukeX):** Fer liberó espacio. Está en `Documents/ROMs/Star Wars Battlefront II.iso`, completo (3 688 890 368 bytes, igual que en la Mac). Ya se borró de la Mac.
 - Dante's Inferno sigue en la Mac, esperando a que Fer diga si hay espacio.
 - Plan de partidas entre la TV y el iPhone: `partidas-tv-iphone.html` (Canvas SZQBEmvBTS1Ji7mrUP6vS6), con las decisiones SV1 y SV2 pendientes.
+
+### 30 nov, prueba a mano de partidas (paso 1 del plan, SV1-A y SV2-A)
+
+Fer: God of War III (Olympus) y Black Ops II (XeniOS) corren con tirones. Battlefront II no arrancaba: DukeX solo usa su
+presentador de Vulkan/Metal si el bundle empieza con `com.mafty.dukex`; con el nuestro tomaba el camino de OpenGL y
+tronaba en `epoxy_gles1_dlsym`. Arreglo en el fork: también `mx.iracheta.orbital`. Reinstalado.
+
+Partidas de la TV copiadas al iPhone (la Lenovo revisó antes que la tele estuviera libre), comprobadas por huella:
+
+| Juego | TV → iPhone | Nota |
+|---|---|---|
+| Pikmin | Dolphin `GC/USA/Card A/*.gci` → iCube, misma ruta | Mismo formato (GCI). |
+| Mario Party Superstars | Ryujinx `bis/user/save/0000000000000002/0/hs_save_data` → nxnative `Documents/save/` y `save.work/` | Distinto motor, mismo archivo. Por probar. |
+| God of War III | `gow3-windows/user/savedata/1/CUSA01623` → Olympus `gow3/user/savedata/1/CUSA01623` | Mismo esquema de carpetas (`param.bin`). Por probar. |
+| Black Ops II | Perfiles de Xenia (`content/<XUID>/FFFE07D1`) → XeniOS | No hay `00000001`: el avance vive en el perfil. Se cargan los dos perfiles de la TV; arranca con E00092D252B59BB0 (`logged_profile_slot_0_xuid`). |
+| Battlefront II | Disco de xemu | Ya era el mismo (misma huella). |
+| Pokémon Esmeralda | — | La TV no tiene partida. |
+
+Respaldo de lo que había en el iPhone: en la Mac, `/var/tmp/orbital-motores/respaldo-iphone-2026-11-30` (no va a git).
