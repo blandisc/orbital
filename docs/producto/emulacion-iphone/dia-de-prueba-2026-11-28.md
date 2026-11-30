@@ -59,3 +59,9 @@ Cómo se pasan juegos grandes: la Mac abre un receptor temporal con clave en el 
 - **DukeX (Xbox original):** compilado e instalado (`mx.iracheta.orbital.xbox`), con el BIOS, el MCPX, la EEPROM y el disco duro en `Documents/BIOS`. Battlefront II (XISO, 3,7 GB) espera espacio. Necesita JIT por StikDebug con el script Universal.js asignado a DukeX.
 - Para armar DukeX en la Mac: vcpkg `arm64-ios` con un triplet propio que enlaza CoreFoundation, libepoxy sin EGL ni X11, libpcap de tipo `null`, MoltenVK 1.4.2 de Khronos, `cmake` en el archivo cruzado de meson, glslang solo por pkg-config, `--disable-libusb` y pyyaml en el venv de la compilación.
 - XeniOS también correría juegos de Xbox original, pero necesita XeFu: archivos de sistema de una Xbox 360 real que no tenemos.
+
+### 30 nov, mañana
+
+- **Battlefront II (DukeX):** Fer liberó espacio. Está en `Documents/ROMs/Star Wars Battlefront II.iso`, completo (3 688 890 368 bytes, igual que en la Mac). Ya se borró de la Mac.
+- Dante's Inferno sigue en la Mac, esperando a que Fer diga si hay espacio.
+- Plan de partidas entre la TV y el iPhone: `partidas-tv-iphone.html` (Canvas SZQBEmvBTS1Ji7mrUP6vS6), con las decisiones SV1 y SV2 pendientes.
