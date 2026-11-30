@@ -20,6 +20,12 @@ extension DS {
         /// La portada de la ficha: su alto, parte del ancho de la columna, con tope para el Duo abierto.
         static let heroShare: CGFloat = 0.62
         static let heroMax: CGFloat = 420
+        /// El arte que llega de la TV se baja a lo más grande que se ve (la ficha en el Duo abierto) y el logo, a su ancho.
+        static let artMaxPoints: CGFloat = 840
+        static let logoMaxPoints: CGFloat = 220
+        static let logoHeight: CGFloat = 72
+        /// «Seguir jugando» en Inicio (UX2-A): lo jugado en estos últimos días.
+        static let continueWithin = 14
         /// Lo apagado de un juego que todavía no corre (E6-A).
         static let unavailable = DS.Opacity.dimmed
         /// El punto de cómo va tu partida.

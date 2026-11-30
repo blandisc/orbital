@@ -13,7 +13,7 @@ struct GameLaunchView: View {
     @State private var missing: GameMissing?
 
     var body: some View {
-        if let phone = PhoneGame.of(game.id), !Demo.has("-demo-game-play") {
+        if let phone = game.phoneGame, !Demo.has("-demo-game-play") {
             curtain(phone)
         } else if ready {
             GamePlayView(game: game) { close($0) }
@@ -25,8 +25,8 @@ struct GameLaunchView: View {
     /// El telón (UX1-B): el arte del juego, su nombre y una línea honesta de tu partida.
     private func curtain(_ phone: PhoneGame) -> some View {
         ZStack {
-            GameArt(title: game.title, showsTitle: false).ignoresSafeArea()
-            LinearGradient(colors: [.clear, DS.backdropDeep], startPoint: .center, endPoint: .bottom).ignoresSafeArea()
+            GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false).ignoresSafeArea()
+            ArtVeil(strength: .deep).ignoresSafeArea()
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 Spacer()
                 Text(game.title).recipe(.title, color: DS.paper)
@@ -113,7 +113,7 @@ private struct GameMissingNote: View {
 
     private var title: Text {
         switch missing {
-        case .engine(let engine): Text("Falta \(engine.name) en tu iPhone")
+        case .engine(let engine): Text("Falta \(engine.name) en tu iPhone")   // no-es-título: el nombre de una app del iPhone
         case .stikDebug: Text("Falta StikDebug en tu iPhone")
         }
     }
