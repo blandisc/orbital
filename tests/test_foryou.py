@@ -1208,12 +1208,22 @@ def test_match_deck_is_shuffled_per_day_without_what_you_watched(make_foryou, mo
     pool = [{"meta_id": f"tt{i}", "kind": "movie", "title": str(i), "genres": ["comedy" if i % 2 else "horror"]} for i in range(1, 9)]
     monkeypatch.setattr(fy, "_decide_pool", lambda: pool + pool[:2])
     monkeypatch.setattr(fy, "watched_ids", lambda: ["tt1"])
-    deck = fy.match_deck(now=86400 * 20000)
+    deck = fy.match_deck(now=86400 * 20000, utc_offset=0)
     ids = [c["meta_id"] for c in deck]
     assert "tt1" not in ids and len(ids) == len(set(ids)) == 7
     assert ids == sorted(ids, key=lambda i: decide.fnv_order(20000, i))
-    assert ids != [c["meta_id"] for c in fy.match_deck(now=86400 * 20001)]  # mañana, otro orden
-    assert all("comedy" in c["genres"] for c in fy.match_deck("light", now=86400 * 20000))
+    assert ids != [c["meta_id"] for c in fy.match_deck(now=86400 * 20001, utc_offset=0)]  # mañana, otro orden
+    assert all("comedy" in c["genres"] for c in fy.match_deck("light", now=86400 * 20000, utc_offset=0))
+
+
+def test_the_deck_day_changes_at_your_midnight():
+    """DIA-A (Fernando, 29 nov 2026): el mazo cambia a tu medianoche, no a las 18:00 de México (medianoche UTC)."""
+    from orbital.foryou.home import local_day
+
+    mexico = -6 * 3600
+    assert local_day(86400 * 20001 + 3600, mexico) == 20000  # 19:00 del día 20000 en México: aún es hoy
+    assert local_day(86400 * 20001 + 6 * 3600, mexico) == 20001  # tu medianoche: ya es mañana
+    assert local_day(86400 * 20001 + 3600, 0) == 20001
 
 
 def test_collections_count_what_you_watched(make_foryou, net, monkeypatch):

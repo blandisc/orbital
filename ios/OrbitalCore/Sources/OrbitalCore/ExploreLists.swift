@@ -1,4 +1,5 @@
 import Foundation
+import OrbitalAddons
 
 /// «Esta semana» en Explorar (Fernando, 23 nov 2026: ED-B y ED-C de docs/producto/explorar-listas-2026-11-23/): una tabla en
 /// el repositorio (`listas/explorar.json`) que la app lee una vez al día. Las listas con fechas (los especiales de Halloween de
@@ -92,14 +93,14 @@ public struct ExploreTable: Sendable, Equatable, Codable {
         self.rotate = rotate; self.lists = lists; self.recipes = recipes; self.daily = daily
     }
 
-    /// Las recetas de hoy: cada día (a medianoche UTC, igual en la TV) avanza la rueda `daily` lugares; ninguna se repite
+    /// Las recetas de hoy: cada día (a tu medianoche) avanza la rueda `daily` lugares; ninguna se repite
     /// antes de que pasen todas.
     /// Cada día, primero una por ánimo («animo-…»: «Para cuando andas triste», Fernando, 26 nov 2026) y luego las demás, cada
     /// grupo en su propia rueda (todas pasan antes de repetirse).
-    public func recipesToday(_ date: Date) -> [ExploreRecipe] {
+    public func recipesToday(_ date: Date, calendar: Calendar = .current) -> [ExploreRecipe] {
         let all = recipes ?? [], n = max(0, daily ?? 2)
         guard !all.isEmpty, n > 0 else { return [] }
-        let day = Int(floor(date.timeIntervalSince1970 / 86400))   // día UTC a propósito: el mismo que la TV
+        let day = ISODates.dayNumber(date, calendar: calendar)   // tu día (DIA-A, 29 nov 2026): antes cambiaban a las 18:00 en México
         func wheel(_ pool: [ExploreRecipe], _ k: Int) -> [ExploreRecipe] {
             guard !pool.isEmpty, k > 0 else { return [] }
             if pool.count <= k { return pool }

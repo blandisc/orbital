@@ -29,6 +29,16 @@ from .shelves import _Shelves
 log = logging.getLogger("orbital.foryou")  # el mismo nombre de siempre: la bitácora no cambia
 
 
+
+def local_day(t: float, utc_offset: float | None = None) -> int:
+    """El número de día en tu calendario: cambia a tu medianoche, no a las 18:00 de México como el día UTC (DIA-A, Fernando,
+    29 nov 2026). El mismo que el iPhone (`ISODates.dayNumber`): el mazo de «Deslizar» se baraja igual en los dos todo tu día.
+    `utc_offset`: los segundos de tu zona (para las pruebas); si no, los de la tele en ese momento."""
+    if utc_offset is None:
+        delta = datetime.fromtimestamp(t).astimezone().utcoffset()
+        utc_offset = delta.total_seconds() if delta else 0.0
+    return int((t + utc_offset) // 86400)
+
 class _Home(_Shelves):
     """El mosaico, «¿Qué vemos hoy?», el mazo de match y el filtro avanzado."""
 
@@ -189,7 +199,7 @@ class _Home(_Shelves):
                         "fits": anytime or decide_api.fits(minutes, time_choice)})  # ¿cabe? (si no, es de las más cortas)
         return {"time": "any" if anytime else time_choice, "mood": mood, "kind": kind, "picks": out}
 
-    def match_deck(self, mood: str | None = None, now: float | None = None) -> list[dict]:
+    def match_deck(self, mood: str | None = None, now: float | None = None, utc_offset: float | None = None) -> list[dict]:
         """«¿Qué vemos hoy?» (como el iPhone): tus propuestas sin repetir y sin lo que ya viste, del ánimo elegido, en un orden
         revuelto que cambia cada día (el mismo que el iPhone). Lo que descartas lo recuerda la interfaz (un mes)."""
         mood = mood if mood in decide_api.MOODS else None
@@ -201,7 +211,7 @@ class _Home(_Shelves):
             details = self._decide_details([i for i in pool if not i.get("genres")])
             pool = [{**i, "genres": i.get("genres") or details.get(i["meta_id"], {}).get("genres") or []} for i in pool]
             pool = [i for i in pool if decide_api.matches(i["genres"], mood, set())]
-        day = int((now if now is not None else time.time()) // 86400)
+        day = local_day(now if now is not None else time.time(), utc_offset)
         return sorted(pool, key=lambda i: decide_api.fnv_order(day, i["meta_id"]))
 
     # --- Filtro avanzado (como el del iPhone, ola 3) ------------------------------------------------------------------
