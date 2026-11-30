@@ -599,6 +599,10 @@ solo «Guardar» tenía «Deshacer».
   volver a bajarla tarda y gasta datos). Ningún «Borrar» de Descargas llama a `delete(` directo. Lo cuidan
   `DesignRulesTests+Quitar.swift` (`testDeletingADownloadOffersUndo`) y
   `ScreenModelsTests.testDeletingADownloadCanBeUndoneUntilTheNoticeIsGone`.
+- **«Deshacer» regresa todo lo que el toque cambió** (30 nov 2026): «Marcar como vista» desde un póster de Mi lista y luego
+  «Deshacer» regresa la película a su lugar en la fila y a «Seguir viendo» donde ibas; «Quitar de vistas» de un episodio
+  marcado por error regresa «Sigue» a ese episodio, no al siguiente (`WatchService.beforeMark`). Lo cuidan
+  `ViewingsTests` (`testDeshacerRegresaDondeIbas`, `testQuitarDeVistasRegresaElEpisodio`) y `DesignRulesTests+Quitar.swift`.
 - **Lo que haces con varios elegidos toca solo lo que ves** (28 nov 2026): si un filtro esconde algo que habías elegido, deja
   de estar elegido y la cuenta lo dice; la barra de abajo nunca actúa sobre lo que no tienes enfrente (`ListSelection.keepOnly`
   desde `SelectionHeader`). Lo cuida `DesignRulesTests+Quitar.swift` (`testTheSelectionBarOnlyActsOnWhatYouSee`).
@@ -882,6 +886,20 @@ Mientras va «Conectar», «Guardar en…» o un código, otro toque (o la tecla
 que aún no llega; y si Trakt no guardó algo, se regresa a como estaba, sin quedarse a medias en el iPhone. Lo que ya llegó
 directo a Trakt borra lo pendiente de lo mismo: un «agregar» de cuando no había red no regresa lo que luego quitaste. Lo
 cuidan `OpenSubtitlesModelTests`, `OneDriveModelTests`, `SavedListsTests`, `OnboardingModelTests` y `FavoritesModelTests`.
+
+### Lo que llega tarde no pisa lo que ves (30 nov 2026)
+
+Si cambias de mes, la TV pasa al siguiente capítulo o marcas algo mientras otra respuesta sigue en camino, la que llega al
+último pero salió antes no se pinta: cada pedido lleva su turno y solo el más nuevo escribe (el calendario, las versiones de
+«Ver» en el control, «Cerrar el juego» y «Seguir viendo» de Inicio). Un pedido cancelado tampoco deja la pantalla en error.
+Lo cuidan `ReleaseCalendarModelTests.testUnMesViejoNoPisaElQueVes` y `TVVersionsTests`.
+
+### Un aviso que ya no aplica no suena (30 nov 2026)
+
+Apagar «Cuando sale un estreno» o desconectar Trakt quita los avisos que esperaban a las 8 de la mañana; renovar, dejar de
+ser Premium o desconectar tu nube quita los de «Tu Real-Debrid vence». Los de vencimiento no comparten prefijo con los de
+Descargas (verla los borraba). Lo cuidan `DesignRulesTests+Quitar.swift` (`testNotificationsThatNoLongerApplyAreRemoved`) y
+`RealDebridTests.testRemindersThatNoLongerApplyAreRemoved`.
 
 ### La pista de un campo se lee (30 nov 2026)
 

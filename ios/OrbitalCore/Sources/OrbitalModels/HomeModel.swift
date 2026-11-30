@@ -261,7 +261,12 @@ public final class HomeModel: ObservableModel {
     }
 
     /// Lo del teléfono, con los nombres en tu idioma.
+    /// La lectura más nueva: una que leyó antes de marcar algo y tardó traduciendo no regresa lo de antes (30 nov 2026).
+    private var libraryTurn = 0, libraryWritten = 0
+
     public func showLibrary() async {
+        libraryTurn += 1
+        let mine = libraryTurn
         let all = await services.watch.withReturning(await services.watch.library())
         let continueItems = all.filter { w in
             guard w.inContinue else { return false }
@@ -270,10 +275,11 @@ public final class HomeModel: ObservableModel {
         }
         // Mi lista en el orden en que la guardaste (lo último primero).
         let listed = Dictionary(services.library.all.filter(\.inList).map { ($0.metaID, $0.listedAt ?? 0) }, uniquingKeysWith: max)
-        let mine = all.filter(\.inLibrary).sorted { (listed[$0.id] ?? 0) > (listed[$1.id] ?? 0) }
-        async let continued = items(continueItems), saved = items(mine)   // las dos traducciones a la vez
-        let (c, m) = await (continued, saved)
-        guard !Task.isCancelled else { return }
+        let saved = all.filter(\.inLibrary).sorted { (listed[$0.id] ?? 0) > (listed[$1.id] ?? 0) }
+        async let continued = items(continueItems), named = items(saved)   // las dos traducciones a la vez
+        let (c, m) = await (continued, named)
+        guard !Task.isCancelled, mine > libraryWritten else { return }   // una que leyó después ya escribió
+        libraryWritten = mine
         // Las series que escondiste (SS1-A) tampoco, ni en los estrenos ya cargados; salvo un episodio que dejaste a medias.
         let hidden = ForYou.hidden(services.kv)
         continueWatching = c.filter { !dismissed.contains($0.metaID) && $0.shownInContinue(hidden: hidden) }

@@ -52,15 +52,25 @@ public final class TVNowModel: ObservableModel {
     public private(set) var versionsProblem: String? { didSet { if oldValue != versionsProblem { changed() } } }
 
     /// Pide a la TV las versiones de lo que se ve (una vez por capítulo o película).
+    /// Si la TV pasa al siguiente capítulo mientras se piden, se piden las suyas; lo que llega del anterior (o un pedido
+    /// cancelado) no se usa: antes la hoja se quedaba en «No pude traer las versiones» o con las del capítulo de antes.
     public func loadVersions() async {
         guard let now, let meta = now.metaID, !now.live else { return }
         let id = now.videoID ?? meta
-        if versions?.id == id || versionsLoading { return }
+        if versions?.id == id || versionsAsked == id { return }
+        versionsAsked = id
+        if versions?.id != id { versions = nil }
         versionsLoading = true; versionsFailed = false; versionsProblem = nil
-        defer { versionsLoading = false }
-        do { versions = (id, try await services.orbital.versions(kind: now.kind, metaID: meta, videoID: now.videoID)) }
-        catch { versionsFailed = true; versionsProblem = (error as? OrbitalRemote.Failure)?.description }
+        defer { if versionsAsked == id { versionsAsked = nil; versionsLoading = false } }
+        do {
+            let list = try await services.orbital.versions(kind: now.kind, metaID: meta, videoID: now.videoID)
+            if versionsAsked == id { versions = (id, list) }
+        } catch {
+            guard versionsAsked == id, !Task.isCancelled else { return }
+            versionsFailed = true; versionsProblem = (error as? OrbitalRemote.Failure)?.description
+        }
     }
+    private var versionsAsked: String?
 
     /// Si la última versión pedida no se pudo poner (la TV no contestó o ya era otro capítulo).
     public private(set) var versionSwitchFailed = false { didSet { if oldValue != versionSwitchFailed { changed() } } }
@@ -488,8 +498,12 @@ public final class TVNowModel: ObservableModel {
         guard !busy else { return }
         busy = true
         defer { busy = false }
+        let ticket = nextTicket()
         do {
-            game = try await services.orbital.game(action: action)
+            let state = try await services.orbital.game(action: action)
+            guard accept(ticket) else { return }
+            applied = issued   // como `control`: un sondeo de antes que llegue después no regresa la fila del juego
+            game = state
             tokenProblem = false
         } catch let failure as OrbitalRemote.Failure where failure.lostPairing { tokenProblem = true } catch { missed(error) }
     }

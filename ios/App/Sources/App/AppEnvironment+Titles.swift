@@ -86,7 +86,8 @@ extension AppEnvironment {
     }
 
     /// «Marcar como vista» (una película) desde el menú de un póster: en el teléfono y en Trakt, como en la ficha.
-    func markWatched(_ s: Suggestion, at date: Date = Date()) async -> Bool {
+    /// `onUndo`: lo que la pantalla quitó al marcarla (la fila de Mi lista) regresa con «Deshacer».
+    func markWatched(_ s: Suggestion, at date: Date = Date(), onUndo: (@MainActor () -> Void)? = nil) async -> Bool {
         let watch = services.watch
         let wasSeen = await watch.isSeen(metaID: s.imdb, videoID: s.imdb)
         do { try await titles.markWatched(s, at: date) } catch {
@@ -103,6 +104,7 @@ extension AppEnvironment {
                }, secondTitle: "Deshacer", secondSymbol: "arrow.uturn.backward", second: { [weak self] in
                    Task {
                        let ok = await watch.undoViewing(kind: s.kind, metaID: s.imdb, videoID: s.imdb, at: date, wasSeen: wasSeen)
+                       onUndo?()
                        self?.watchedSomething += 1
                        if !ok { self?.notify("No pude deshacerlo", detail: "Sin internet. Bórrala en «Tus vistas» de su ficha.", tone: .warn) }
                    }

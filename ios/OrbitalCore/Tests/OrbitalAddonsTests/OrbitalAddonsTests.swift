@@ -363,6 +363,26 @@ final class RealDebridTests: XCTestCase {
         var free = status; free.isPremium = false
         XCTAssertTrue(DebridReminders.upcoming(free, now: now).isEmpty)
     }
+
+    /// Renuevas, dejas de ser Premium o desconectas: lo que ya estaba programado se quita de iOS (sonaba después de pagar).
+    func testRemindersThatNoLongerApplyAreRemoved() {
+        var calendar = Calendar(identifier: .gregorian); calendar.timeZone = TimeZone(identifier: "UTC")!
+        let expires = calendar.date(from: DateComponents(year: 2026, month: 11, day: 20, hour: 15))!
+        let status = DebridStatus(service: "Real-Debrid", username: "x", isPremium: true, expires: expires, checkedAt: now)
+        let book = DebridReminderBook(vault: InMemoryAddonVault())
+        let first = book.plan(status, now: now, calendar: calendar)
+        XCTAssertTrue(first.remove.isEmpty)
+        XCTAssertTrue(first.add.allSatisfy { $0.id.hasPrefix("debrid-due.") }, "no comparten prefijo con los avisos de Descargas")
+        var renewed = status; renewed.expires = expires.addingTimeInterval(90 * 86_400)
+        let after = book.plan(renewed, now: now, calendar: calendar)
+        XCTAssertEqual(Set(after.remove), Set(first.add.map(\.id)), "los de la fecha vieja se quitan")
+        XCTAssertEqual(after.add.count, 3)
+        var free = renewed; free.isPremium = false
+        XCTAssertEqual(Set(book.plan(free, now: now, calendar: calendar).remove), Set(after.add.map(\.id)))
+        _ = book.plan(renewed, now: now, calendar: calendar)
+        XCTAssertEqual(book.forgetAll().count, 3, "al desconectar se quitan todos")
+        XCTAssertTrue(book.forgetAll().isEmpty)
+    }
 }
 
 final class RequestBox: @unchecked Sendable { var request: URLRequest? }

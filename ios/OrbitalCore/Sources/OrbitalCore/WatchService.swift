@@ -26,6 +26,9 @@ public actor WatchService {
     /// Segundos vistos de cada episodio de un canal en esta sesión de la app: zapear (menos de `LibraryEntry.channelMinWatched`)
     /// no lo pone en «Seguir viendo».
     var channelSeconds: [String: Double] = [:]
+    /// Dónde ibas antes de «Marcar como vista» (un video): «Deshacer» o «Quitar de vistas» te regresan ahí, con «Seguir viendo»
+    /// y el punto a medias (antes se perdían, 30 nov 2026). Solo mientras nada más lo haya movido.
+    var beforeMark: [String: (marked: String, at: Double, entry: LibraryEntry)] = [:]
 
     public init(library: LocalLibrary = LocalLibrary(), cinemeta: Cinemeta,
                 trakt: Trakt? = nil, pending: PendingStore, clock: @escaping @Sendable () -> Date = { Date() }, queue: TraktQueue? = nil,

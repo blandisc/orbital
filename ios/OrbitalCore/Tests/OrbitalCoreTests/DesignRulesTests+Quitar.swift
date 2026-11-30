@@ -52,6 +52,29 @@ extension DesignRulesTests {
 /// «"Borrar" una descarga también avisa con "Deshacer"» (`docs/ios-interfaz.md`, D1-A, 16 nov 2026): en Descargas nadie llama a
 /// `delete(` directo; todo pasa por `deleteWithUndo`, que avisa y espera a que el aviso se vaya para borrar el archivo.
 extension DesignRulesTests {
+    /// «Marcar como vista» desde un póster que lo quita de la fila: su «Deshacer» lo regresa (30 nov 2026).
+    func testUndoingWatchedPutsThePosterBack() throws {
+        let files = try sources(["Screens"])
+        let home = try XCTUnwrap(files.first { $0.name == "HomeView.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(home.contains("onUnwatched: { model.setShown($0.imdb, in: list, shown: true) }"), "Deshacer regresa el póster")
+        let actions = try XCTUnwrap(files.first { $0.name == "ParaTiPieces.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(actions.contains("onUndo: { onUnwatched?(suggestion) }"))
+    }
+
+    /// Un aviso que ya no aplica no suena (30 nov 2026): apagar los estrenos o desconectar Trakt quita los que esperaban a las
+    /// 8; renovar o desconectar tu nube quita los de vencimiento.
+    func testNotificationsThatNoLongerApplyAreRemoved() throws {
+        let files = try sources(["Platform", "Screens"])
+        func code(_ name: String) throws -> String { try XCTUnwrap(files.first { $0.name == name }, name).lines.joined(separator: "\n") }
+        let release = try code("ReleaseNotifier.swift")
+        XCTAssertTrue(release.contains("env.services.trakt?.linked == true else { return await cancelWaiting() }"))
+        let settings = try code("SettingsView.swift")
+        XCTAssertTrue(settings.contains("guard v else { Task { await ReleaseNotifier.cancelWaiting() }; return }"), "apagar el interruptor")
+        XCTAssertTrue(settings.contains("unlinkTrakt(); await ReleaseNotifier.cancelWaiting()"), "desconectar Trakt")
+        let debrid = try code("DebridReminderNotifier.swift")
+        XCTAssertTrue(debrid.contains("forgetAll()") && debrid.contains("plan.remove"), "vencimientos que ya no tocan")
+    }
+
     func testDeletingADownloadOffersUndo() throws {
         let code = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Screens/DownloadsView.swift"), encoding: .utf8)
         // La serie y su temporada viven aparte (DownloadSeriesViews.swift): sus «Borrar» cuentan igual.

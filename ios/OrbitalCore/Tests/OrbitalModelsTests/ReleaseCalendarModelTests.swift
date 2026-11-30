@@ -50,6 +50,25 @@ final class ReleaseCalendarModelTests: XCTestCase {
         XCTAssertNil(model.problem)
     }
 
+    /// «›» (noviembre tarda) y luego «‹» de vuelta: lo que llega tarde de noviembre no borra octubre (30 nov 2026).
+    func testUnMesViejoNoPisaElQueVes() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        let cal = utc()
+        rig.http.json["\(calendarAPI)2025-09-30/18?extended=full"] = [row("tt11280740", "Severance", episode: 3, aired: "2025-10-03T20:00:00Z")]
+        rig.http.json["\(calendarAPI)2025-10-16/17?extended=full"] = []
+        rig.http.json["\(calendarAPI)2025-10-31/18?extended=full"] = []
+        rig.http.delays["\(calendarAPI)2025-10-31/18?extended=full"] = 400
+        let model = ReleaseCalendarModel(rig.services, calendar: cal)
+        let slow = Task { await model.move(1) }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        await model.move(-1)
+        XCTAssertEqual(model.airings(on: day("2025-10-03", cal)).count, 1)
+        await slow.value
+        XCTAssertEqual(model.month, day("2025-10-01", cal))
+        XCTAssertEqual(model.airings(on: day("2025-10-03", cal)).count, 1, "noviembre, que llegó tarde, no borra octubre")
+        XCTAssertFalse(model.loading)
+    }
+
     func testLaCuadriculaEmpiezaElDiaDeLaSemanaQueToca() throws {
         let rig = try ServicesRig()
         // El 1 de octubre de 2025 fue miércoles.

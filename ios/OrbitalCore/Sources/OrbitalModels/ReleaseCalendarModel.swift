@@ -42,9 +42,14 @@ public final class ReleaseCalendarModel: ObservableModel {
 
     public func airings(on day: Date) -> [Airing] { days[calendar.startOfDay(for: day)] ?? [] }
 
+    /// El pedido más nuevo: uno viejo (el mes de antes, si cambiaste rápido) no pisa el mes que estás viendo (30 nov 2026).
+    private var turn = 0
+
     public func load() async {
+        turn += 1
+        let mine = turn, asked = month
         loading = true
-        defer { loading = false }
+        defer { if mine == turn { loading = false } }
         let count = calendar.range(of: .day, in: .month, for: month)?.count ?? 30
         let skip = calendar.dateComponents([.day], from: today, to: month).day ?? 0
         let forYou = services.forYou, calendar = calendar
@@ -52,6 +57,7 @@ public final class ReleaseCalendarModel: ObservableModel {
         async let second = Self.half(forYou, skip: skip + Self.half, days: count - Self.half, calendar: calendar)
         let firstHalf: Result<[Airing], Error> = await first   // cada espera en su línea (compilador de la CI, 31 oct 2026)
         let secondHalf: Result<[Airing], Error> = await second
+        guard mine == turn, asked == month else { return }
         let failure: Error? = [firstHalf, secondHalf].lazy.compactMap { if case .failure(let e) = $0 { e } else { nil } }.first
         problem = failure.map { Degraded.classify($0, service: .trakt, online: services.isOnline()) }
         let all: [Airing] = ((try? firstHalf.get()) ?? []) + ((try? secondHalf.get()) ?? [])
@@ -59,7 +65,10 @@ public final class ReleaseCalendarModel: ObservableModel {
         for a in all { grouped[a.day, default: []].append(a) }
         days = grouped
         nextRelease = nil
-        if grouped.isEmpty, failure == nil { nextRelease = await findNext(after: skip + count) }
+        if grouped.isEmpty, failure == nil {
+            let found = await findNext(after: skip + count)
+            if mine == turn { nextRelease = found }
+        }
     }
 
     /// El primer día con estreno después del mes, en tramos de 31 días (lo más que da Trakt por pedido).
@@ -78,7 +87,7 @@ public final class ReleaseCalendarModel: ObservableModel {
         month = first
         days = [:]
         await load()
-        selected = calendar.startOfDay(for: day)
+        if month == first { selected = calendar.startOfDay(for: day) }   // si ya cambiaste de mes, no te regresa
     }
 
     private nonisolated static func half(_ forYou: ForYou, skip: Int, days: Int, calendar: Calendar) async -> Result<[Airing], Error> {

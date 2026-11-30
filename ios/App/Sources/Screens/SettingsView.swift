@@ -190,7 +190,7 @@ struct SettingsView: View {
                 Button("Dejarla conectada", role: .cancel) {}
             } message: { Text("Se esconden «Ver en la TV», el control y la voz. Lo que viste se queda: viaja por Trakt.") }
             .confirmationDialog("¿Desconectar Trakt?", isPresented: $confirmUnlink, titleVisibility: .visible) {   // ds-exception: confirmación de desconectar (sí o no)
-                Button("Desconectar", role: .destructive) { Task { await settings.model.unlinkTrakt() } }
+                Button("Desconectar", role: .destructive) { Task { await settings.model.unlinkTrakt(); await ReleaseNotifier.cancelWaiting() } }
                 Button("Dejarla conectada", role: .cancel) {}
             } message: { Text("Dejan de salir Mi lista, tus listas y lo que sigues; lo que veas ya no se marca en Trakt.") }
             .appSheet(isPresented: $editingAvatar) { profileSheet }
@@ -404,7 +404,7 @@ struct SettingsView: View {
         Section {
             DSToggleRow("Cuando sale un estreno", symbol: "bell.badge", tint: DS.ListTint.flame, isOn: Binding(get: { s.releaseAlerts }, set: { v in
                 model.update { $0.releaseAlerts = v }
-                guard v else { return }
+                guard v else { Task { await ReleaseNotifier.cancelWaiting() }; return }
                 Task {
                     if await ReleaseNotifier.requestPermission() { await ReleaseNotifier.check() }
                     else { model.update { $0.releaseAlerts = false }; env.notify("Los avisos están apagados", detail: "Actívalos en Ajustes del iPhone", tone: .warn, actionTitle: "Abrir Ajustes") {

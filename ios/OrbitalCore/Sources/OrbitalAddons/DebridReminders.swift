@@ -8,7 +8,8 @@ public struct DebridReminder: Equatable, Sendable, Identifiable {
     }
     public var kind: Kind
     public var fireAt: Date
-    /// Una por fecha de vencimiento: «debrid.14.2027-03-21».
+    /// Una por fecha de vencimiento: «debrid-due.14.2027-03-21». No empieza con «debrid.» (los avisos de Descargas): ver
+    /// Descargas los quitaba del Centro de notificaciones (30 nov 2026).
     public var id: String
     /// Cuántos días quedan cuando suena (14, 3 o 0).
     public var daysLeft: Int { kind.rawValue }
@@ -16,6 +17,7 @@ public struct DebridReminder: Equatable, Sendable, Identifiable {
 
 public enum DebridReminders {
     public static let hour = 10
+    public static let prefix = "debrid-due."
 
     /// Los avisos que aún no suenan para este estado (solo con Premium y fecha de vencimiento).
     public static func upcoming(_ status: DebridStatus, now: Date, calendar: Calendar = .current) -> [DebridReminder] {
@@ -25,7 +27,7 @@ public enum DebridReminders {
         return DebridReminder.Kind.allCases.compactMap { kind in
             guard let date = calendar.date(byAdding: .day, value: -kind.rawValue, to: day),
                   let fire = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: date), fire > now else { return nil }
-            return DebridReminder(kind: kind, fireAt: fire, id: "debrid.\(kind.rawValue).\(stamp)")
+            return DebridReminder(kind: kind, fireAt: fire, id: "\(Self.prefix)\(kind.rawValue).\(stamp)")
         }
     }
 
@@ -48,13 +50,25 @@ public final class DebridReminderBook: @unchecked Sendable {
 
     /// Los que faltan por programar; quedan anotados como programados (quien llama los programa ya).
     public func toSchedule(_ status: DebridStatus, now: Date, calendar: Calendar = .current) -> [DebridReminder] {
+        plan(status, now: now, calendar: calendar).add
+    }
+
+    /// Los que faltan por programar y los ya programados que dejaron de tocar (renovaste, dejó de ser Premium): esos se
+    /// quitan de iOS, o «Tu Real-Debrid vence hoy» sonaba después de pagar (30 nov 2026).
+    public func plan(_ status: DebridStatus, now: Date, calendar: Calendar = .current) -> (add: [DebridReminder], remove: [String]) {
         lock.withLock {
             let upcoming = DebridReminders.upcoming(status, now: now, calendar: calendar)
             let done = scheduled
             let fresh = upcoming.filter { !done.contains($0.id) }
+            let ids = Set(upcoming.map(\.id))
             // Se guardan solo los de la fecha de ahora: los de un vencimiento anterior ya no sirven.
-            scheduled = Set(upcoming.map(\.id)).intersection(done.union(fresh.map(\.id)))
-            return fresh
+            scheduled = ids.intersection(done.union(fresh.map(\.id)))
+            return (fresh, done.subtracting(ids).sorted())
         }
+    }
+
+    /// Sin cuenta: se olvidan todos y se devuelven para quitarlos de iOS.
+    public func forgetAll() -> [String] {
+        lock.withLock { let all = scheduled.sorted(); scheduled = []; return all }
     }
 }

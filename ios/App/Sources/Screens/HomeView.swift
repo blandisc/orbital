@@ -339,7 +339,8 @@ struct HomeView: View {
     /// Al dejar picado un título de una de tus listas: ver, descargar, en la TV, marcar como vista y quitarlo de la lista.
     @ViewBuilder private func listActions(_ s: Suggestion, in list: SaveDestination) -> some View {
         let model = home.model
-        SuggestionActions(suggestion: s, list: list, onWatched: { model.setShown($0.imdb, in: list, shown: false) }) { s in
+        SuggestionActions(suggestion: s, list: list, onWatched: { model.setShown($0.imdb, in: list, shown: false) },
+                          onUnwatched: { model.setShown($0.imdb, in: list, shown: true) }) { s in
             Task { await env.remove(s, from: list) { shown in model.setShown(s.imdb, in: list, shown: shown) } }
         }
     }

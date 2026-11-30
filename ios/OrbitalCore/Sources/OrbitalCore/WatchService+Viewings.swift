@@ -116,8 +116,12 @@ extension WatchService {
                 done = false
             }
         }
-        if !wasSeen {
-            store.update(metaID, make: { LibraryMerge.make(metaID, kind: kind, name: "") }) { $0.seen.remove(videoID) }
+        let restore = takeBeforeMark(metaID, videoID: videoID)
+        if !wasSeen || restore != nil {
+            store.update(metaID, make: { LibraryMerge.make(metaID, kind: kind, name: "") }) { e in
+                if !wasSeen { e.seen.remove(videoID) }
+                restore?(&e)
+            }
             announceChange()
         }
         await flushPending()

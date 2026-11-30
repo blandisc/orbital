@@ -69,10 +69,15 @@ extension WatchService {
         let info = try? await cinemeta.meta(kind: kind, id: metaID)
         let next = kind == "series" ? info.flatMap { CinemetaParsing.nextEpisode($0, after: videoID, now: at) } : nil
         let title = info?["name"]?.nonEmptyString ?? name
+        var before: LibraryEntry?
         store.update(metaID, make: { LibraryMerge.make(metaID, kind: kind, name: title) }) { e in
             if e.name.isEmpty { e.name = title }
-            if e.videoID == nil || e.videoID == videoID || kind == "movie" { e.finish(videoID: videoID, next: next, at: at) } else { e.seen.insert(videoID) }
+            if e.videoID == nil || e.videoID == videoID || kind == "movie" {
+                if e.detour == nil { before = e }
+                e.finish(videoID: videoID, next: next, at: at)
+            } else { e.seen.insert(videoID) }
         }
+        if let before { beforeMark[metaID] = (videoID, at, before) } else { beforeMark[metaID] = nil }
         announceChange()
         if let target = TraktTarget(videoID: videoID, kind: kind) {
             pending.update { $0.traktUnwatched.removeAll { $0 == target } }
@@ -114,7 +119,8 @@ extension WatchService {
     /// «Marcar como no visto»: sale de lo visto aquí y viaja a Trakt (`/sync/history/remove`). Una sincronización no lo regresa
     /// mientras no llegue.
     public func unmarkWatched(kind: String, metaID: String, videoID: String) async {
-        store.update(metaID, make: { LibraryMerge.make(metaID, kind: kind, name: "") }) { $0.seen.remove(videoID) }
+        let undo = takeBeforeMark(metaID, videoID: videoID)
+        store.update(metaID, make: { LibraryMerge.make(metaID, kind: kind, name: "") }) { $0.seen.remove(videoID); undo?(&$0) }
         announceChange()
         guard let target = TraktTarget(videoID: videoID, kind: kind) else { return }
         pending.update { work in
@@ -159,5 +165,18 @@ extension CinemetaParsing {
     /// Los ids de todos los videos en el orden del catálogo (para el bitfield de «visto» del formato `libraryItem`).
     public static func seasonVideoIDs(_ meta: JSON) -> [String] {
         (meta["videos"]?.array ?? []).compactMap { $0["id"]?.nonEmptyString }
+    }
+}
+
+extension WatchService {
+    /// Lo de antes de marcar `videoID` como visto, si nada lo ha movido desde entonces: regresa a donde ibas.
+    func takeBeforeMark(_ metaID: String, videoID: String) -> ((inout LibraryEntry) -> Void)? {
+        guard let saved = beforeMark.removeValue(forKey: metaID), saved.marked == videoID else { return nil }
+        return { e in
+            guard e.updatedAt == saved.at, e.position == 0 else { return }   // ya lo movió otra cosa (lo viste, otro aparato)
+            let b = saved.entry
+            e.videoID = b.videoID; e.position = b.position; e.duration = b.duration; e.fraction = b.fraction
+            e.nextUp = b.nextUp; e.hiddenAt = b.hiddenAt; e.updatedAt = b.updatedAt
+        }
     }
 }

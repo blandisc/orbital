@@ -16,6 +16,8 @@ struct SuggestionActions: View {
     var list: SaveDestination? = nil
     /// Una película marcada como vista: Trakt la saca sola de tu watchlist (la pantalla la quita ya).
     var onWatched: ((Suggestion) -> Void)? = nil
+    /// Su «Deshacer»: regresa a la fila lo que `onWatched` quitó.
+    var onUnwatched: ((Suggestion) -> Void)? = nil
     /// En tus favoritos (Para ti › Tuyo › Favoritos): «Quitar de favoritos» (eso hace `onDismiss`) en vez de «No me interesa».
     var favorite = false
     /// En una de tus listas de Trakt (o Mi lista) desde Para ti: «Quitar de esta lista» (eso hace `onDismiss`).
@@ -31,7 +33,7 @@ struct SuggestionActions: View {
         }
         if list != nil, suggestion.kind == "movie" {
             Button("Marcar como vista", systemImage: "checkmark.circle") {
-                Task { if await env.markWatched(suggestion), list != nil { onWatched?(suggestion) } }
+                Task { if await env.markWatched(suggestion, onUndo: { onUnwatched?(suggestion) }), list != nil { onWatched?(suggestion) } }
             }
         }
         if list != nil {

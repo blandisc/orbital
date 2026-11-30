@@ -13,11 +13,19 @@ enum DebridReminderNotifier {
     /// Al abrir la app: el estado de tu cuenta (el de hoy o uno nuevo) y los avisos que falten.
     @MainActor static func refresh(_ services: Services) async {
         await services.adoptDebridKeyFromImport()   // tu clave, si solo vive en tu Torrentio importado
-        guard services.debrid.hasToken, let status = await services.debrid.status() else { return }
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        let center = UNUserNotificationCenter.current()
+        guard services.debrid.hasToken else {   // desconectaste tu nube: lo que esperaba ya no aplica
+            let gone = services.debridReminders.forgetAll()
+            if !gone.isEmpty { center.removePendingNotificationRequests(withIdentifiers: gone) }
+            return
+        }
+        guard let status = await services.debrid.status() else { return }   // sin red: se queda como estaba
+        let settings = await center.notificationSettings()
         guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
         let language = services.appSettings.uiLanguage, cloud = services.debrid.service
-        for reminder in services.debridReminders.toSchedule(status, now: Date()) {
+        let plan = services.debridReminders.plan(status, now: Date())
+        if !plan.remove.isEmpty { center.removePendingNotificationRequests(withIdentifiers: plan.remove) }
+        for reminder in plan.add {
             let content = UNMutableNotificationContent()
             content.title = title(reminder.daysLeft, language: language, service: cloud)
             // «No se renueva solo» es solo de Real-Debrid; con las otras, «Revisa tu plan» (`design/debrid-services.json`).
@@ -26,7 +34,7 @@ enum DebridReminderNotifier {
             content.threadIdentifier = thread
             content.sound = .default
             let when = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireAt)
-            try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: reminder.id, content: content,
+            try? await center.add(UNNotificationRequest(identifier: reminder.id, content: content,
                                                                                     trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: false)))
         }
     }

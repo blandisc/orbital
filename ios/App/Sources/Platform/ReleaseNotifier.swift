@@ -81,7 +81,8 @@ enum ReleaseNotifier {
     /// Revisa y avisa lo que ya salió. `origin`: quién la pidió (para la bitácora).
     @MainActor static func check(origin: String = "app") async {
         let env = AppEnvironment.shared
-        guard env.services.appSettings.releaseAlerts else { return }
+        // Apagaste los avisos o desconectaste Trakt: lo que esperaba a las 8 de la mañana ya no sale (30 nov 2026).
+        guard env.services.appSettings.releaseAlerts, env.services.trakt?.linked == true else { return await cancelWaiting() }
         guard !checking else { return log(origin, ["ya había una revisión en curso"]) }
         checking = true
         defer { checking = false }
@@ -177,6 +178,13 @@ enum ReleaseNotifier {
     }
 
     /// Los avisos de esa serie, fuera: los que ya llegaron y los que esperaban la mañana (al dejar de seguirla o esconderla).
+    /// Los avisos de estreno que aún no salen (los del horario silencioso): se quitan todos.
+    @MainActor static func cancelWaiting() async {
+        let center = UNUserNotificationCenter.current()
+        let waiting = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("release.") }
+        if !waiting.isEmpty { center.removePendingNotificationRequests(withIdentifiers: waiting) }
+    }
+
     @MainActor static func forget(_ metaID: String) async {
         let center = UNUserNotificationCenter.current()
         let delivered = await center.deliveredNotifications().filter { $0.request.content.threadIdentifier == thread(metaID) }.map(\.request.identifier)

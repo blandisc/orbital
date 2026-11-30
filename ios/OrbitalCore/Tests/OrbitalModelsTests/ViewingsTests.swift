@@ -114,6 +114,39 @@ final class ViewingsTests: XCTestCase {
         XCTAssertEqual(rig.http.bodies("\(api)/sync/history/remove").first.flatMap(JSON.parse)?["ids"]?.array?.compactMap(\.intValue), [901])
     }
 
+    /// Una película a medias marcada como vista y luego «Deshacer»: vuelve a «Seguir viendo» donde ibas (antes quedaba en 0).
+    func testDeshacerRegresaDondeIbas() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        stubDune(rig)
+        let lib = rig.services.library
+        _ = lib.update("tt1160419", make: { LibraryMerge.make("tt1160419", kind: "movie", name: "Dune") }) { e in
+            e.videoID = "tt1160419"; e.position = 3_000; e.duration = 9_000; e.updatedAt = 1_700_000_000
+        }
+        let at = Date()
+        await rig.services.watch.markWatched(kind: "movie", metaID: "tt1160419", videoID: "tt1160419", at: at)
+        XCTAssertEqual(lib.entry("tt1160419")?.position, 0)
+        _ = await rig.services.watch.undoViewing(kind: "movie", metaID: "tt1160419", videoID: "tt1160419", at: at, wasSeen: false)
+        let back = lib.entry("tt1160419")
+        XCTAssertEqual(back?.position, 3_000, "vuelve a donde ibas")
+        XCTAssertEqual(back?.duration, 9_000)
+        XCTAssertFalse(back?.seen.contains("tt1160419") ?? true)
+    }
+
+    /// Marcar por error un episodio y quitarlo de vistas: «Seguir viendo» vuelve a ese episodio, no al siguiente.
+    func testQuitarDeVistasRegresaElEpisodio() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        rig.http.offline = true
+        let lib = rig.services.library
+        _ = lib.update("tt0386676", make: { LibraryMerge.make("tt0386676", kind: "series", name: "The Office") }) { e in
+            e.videoID = "tt0386676:1:5"; e.position = 600; e.duration = 1_300; e.updatedAt = 1_700_000_000
+        }
+        await rig.services.watch.markWatched(kind: "series", metaID: "tt0386676", videoID: "tt0386676:1:5", at: Date())
+        await rig.services.watch.unmarkWatched(kind: "series", metaID: "tt0386676", videoID: "tt0386676:1:5")
+        XCTAssertEqual(lib.entry("tt0386676")?.videoID, "tt0386676:1:5")
+        XCTAssertEqual(lib.entry("tt0386676")?.position, 600)
+        XCTAssertEqual(lib.entry("tt0386676")?.nextUp, false)
+    }
+
     func testRepetidasMenosDeUnaHora() {
         let t = TraktTarget(imdb: "tt0386676", season: 3, episode: 4)
         let a = TraktHistoryEntry(id: 1, at: Date(timeIntervalSince1970: 0), target: t, title: "The Bear")
