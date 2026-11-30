@@ -61,7 +61,8 @@ struct GameConsoleView: View {
                     Text(order == .onPhone ? "Todavía no bajas juegos de esta consola." : "Nada por aquí.")
                         .recipe(.footnote, color: DS.textMuted)
                 } else {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: DS.Games.gridMin), spacing: DS.Space.s2, alignment: .top)],
+                    LazyVGrid(columns: DS.Fold.columns(minimum: DS.Games.gridMin, spacing: DS.Space.s2)
+                                  ?? [GridItem(.adaptive(minimum: DS.Games.gridMin), spacing: DS.Space.s2, alignment: .top)],
                               spacing: DS.Space.s4) {
                         ForEach(games) { game in
                             NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game) }.buttonStyle(.plain)

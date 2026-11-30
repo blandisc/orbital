@@ -115,7 +115,8 @@ struct GamesHome: View {
     private var consoles: some View {
         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: Text("Tus consolas"), eyebrow: Text("Todo lo que vive en la TV"))
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: DS.Games.consoleMin), spacing: DS.Space.s2)], spacing: DS.Space.s2) {
+            LazyVGrid(columns: DS.Fold.columns(minimum: DS.Games.consoleMin, spacing: DS.Space.s2, alignment: nil)
+                      ?? [GridItem(.adaptive(minimum: DS.Games.consoleMin), spacing: DS.Space.s2)], spacing: DS.Space.s2) {
                 ForEach(catalog.consolesByPlay) { console in
                     NavigationLink(value: GameConsoleRoute(console: console)) {
                         ConsoleDoor(console: console, games: catalog.games(of: console))

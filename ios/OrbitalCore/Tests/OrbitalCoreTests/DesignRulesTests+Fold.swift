@@ -8,9 +8,9 @@ extension DesignRulesTests {
     func testGridsSplitAtTheDuoFold() throws {
         // Lo que nunca va a lo ancho del Duo: dentro de una hoja o una columna (los filtros, el avatar, los ajustes, las
         // acciones de la ficha), adornos de las lecciones, el calendario (siete días no se parten), el mosaico de una portada,
-        // la bienvenida. Juegos lo adopta su propia sesión (30 nov 2026: rehace la pestaña en `GamesHome`).
+        // la bienvenida.
         let inside = ["StoryScenes", "Collections.swift", "Deck.swift", "SettingsParts", "AdvancedFilterEditors", "Onboarding/",
-                      "ReleaseCalendar", "TitleView.swift", "/Games/"]
+                      "ReleaseCalendar", "TitleView.swift"]
         let loose = try sources().filter { f in !inside.contains { f.path.contains($0) } }.flatMap { f in
             f.lines.filter { $0.contains("LazyVGrid(columns:") && !$0.contains("Fold") && !$0.contains("fold") && !$0.contains("pairColumns") }
                 .map { "\(f.path): \($0.trimmingCharacters(in: .whitespaces))" }
