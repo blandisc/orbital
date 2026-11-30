@@ -10,23 +10,6 @@
     "candidates": [
       {
         "bad": false,
-        "badge": "Coincide con tu copia",
-        "downloads": 5000,
-        "exact": true,
-        "forced": false,
-        "id": "u:0ed77bd7f995",
-        "label": "Español",
-        "lang": "es",
-        "language": "Español",
-        "more": false,
-        "origin": "internet",
-        "release": "Dune.2021.WEBRip-XYZ",
-        "sdh": false,
-        "selected": false,
-        "source": null
-      },
-      {
-        "bad": false,
         "badge": "",
         "downloads": 900,
         "exact": false,
@@ -39,7 +22,7 @@
         "origin": "internet",
         "release": "Dune.2021.BluRay-SPARKS",
         "sdh": false,
-        "selected": false,
+        "selected": true,
         "source": null
       },
       {
@@ -77,7 +60,7 @@
         "source": null
       },
       {
-        "bad": true,
+        "bad": false,
         "badge": "",
         "downloads": null,
         "exact": false,
@@ -90,7 +73,7 @@
         "origin": "video",
         "release": null,
         "sdh": false,
-        "selected": true,
+        "selected": false,
         "source": null
       },
       {
@@ -145,6 +128,23 @@
         "source": null
       },
       {
+        "bad": true,
+        "badge": "Coincide con tu copia",
+        "downloads": 5000,
+        "exact": true,
+        "forced": false,
+        "id": "u:0ed77bd7f995",
+        "label": "Español",
+        "lang": "es",
+        "language": "Español",
+        "more": true,
+        "origin": "internet",
+        "release": "Dune.2021.WEBRip-XYZ",
+        "sdh": false,
+        "selected": false,
+        "source": null
+      },
+      {
         "bad": false,
         "badge": "",
         "downloads": 50,
@@ -169,7 +169,7 @@
     "language_name": "Español",
     "notice": null,
     "offline": false,
-    "selected": "t:1"
+    "selected": "u:6cee1ffc7c85"
   },
   "status": 200
 }

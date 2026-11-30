@@ -1,0 +1,39 @@
+{
+  "request": {
+    "body": {
+      "action": "search"
+    },
+    "method": "POST",
+    "path": "/api/companion/subtitles"
+  },
+  "response": {
+    "candidates": [
+      {
+        "bad": true,
+        "badge": "",
+        "downloads": null,
+        "exact": false,
+        "forced": false,
+        "id": "t:1",
+        "label": "Inglés",
+        "lang": "en",
+        "language": "Inglés",
+        "more": true,
+        "origin": "video",
+        "release": null,
+        "sdh": false,
+        "selected": true,
+        "source": null
+      }
+    ],
+    "delay": 0.0,
+    "delay_label": "A tiempo",
+    "fallbacks": [],
+    "language": "es",
+    "language_name": "Español",
+    "notice": "Sin internet: solo los subtítulos del video",
+    "offline": true,
+    "selected": "t:1"
+  },
+  "status": 200
+}

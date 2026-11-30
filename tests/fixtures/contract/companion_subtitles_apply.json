@@ -23,7 +23,7 @@
         "origin": "internet",
         "release": "Dune.2021.WEBRip-XYZ",
         "sdh": false,
-        "selected": false,
+        "selected": true,
         "source": null
       },
       {
@@ -91,7 +91,7 @@
         "origin": "video",
         "release": null,
         "sdh": false,
-        "selected": true,
+        "selected": false,
         "source": null
       },
       {
@@ -170,7 +170,7 @@
     "language_name": "Español",
     "notice": null,
     "offline": false,
-    "selected": "t:1"
+    "selected": "u:0ed77bd7f995"
   },
   "status": 200
 }
