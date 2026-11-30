@@ -150,3 +150,17 @@ Pendiente (no arreglado):
 - Juegos cerrado: el título no va en el renglón de la hora como Explorar, Buscar y Biblioteca.
 - Dudosos de la pasada: control cerrado se corta abajo (acostado sí desplaza, así que probablemente también); «Mi lista» con
   ícono de rayo en el control.
+
+## Avance del 30 nov (cuarta sesión): barrido y vueltas
+
+- **El barrido:** `barrido.sh <C|A|P|M> [pantallas,separadas] [segundos]` toma una captura por pantalla en la postura en que
+  esté el simulador (la de afuera si empieza con C; si no, la de adentro). La postura se pone antes con la herramienta del
+  simulador (`set_posture`, `rotate`); con M suma `-demo-duo-half`. Las capturas van a `/tmp/duo-barrido/<postura>/`; las copias
+  chicas, a `capturas/barrido/`.
+- **Compilar sin el trabajo a medias de otras sesiones:** la copia de `main` no compila mientras otra sesión deja archivos
+  sin agregar (`GameDownloads`). Se trabaja en una copia limpia: `git worktree add /tmp/orbital-duo HEAD` con su propia carpeta
+  de compilación (`/tmp/dd-orbital-duo`), y se sube a `main` desde ahí solo con archivos que nadie más tenga sin subir.
+- **Ocupados por otras sesiones (no tocar):** `PlayerScreen*`, `RemoteWatch*`, `SubtitlePanel` (Subtítulos);
+  `GameDetailView.swift`, `GamesCatalog.swift` (descargas de juegos); `docs/ios-interfaz.md` y `paridad-registro.md` tienen
+  cambios sin subir: las reglas nuevas esperan a que se suban.
+- Lo que sigue está en el tablero, en «Barrido del 30 nov», por importancia.

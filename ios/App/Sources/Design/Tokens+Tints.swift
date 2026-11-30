@@ -45,6 +45,9 @@ extension DS {
         /// El iPhone Duo abierto y acostado (951 pt) también lleva panel, aunque mida menos (DU4-A, 26 nov 2026: `duoBook`
         /// en `RootView.remoteAsPanel`): ocupa la mitad derecha, del pliegue a la orilla (`panelWidth`).
         static let panelWindowWidth: CGFloat = 1000
+        /// El Duo de pie con el control estirado: el arte de lo que suena mide esta parte de lo que hay arriba del pliegue (≈ 227 pt
+        /// de 455). Un alto fijo, no medido: medirlo en la ventana se perseguía con el alto de la hoja (revisión del 30 nov).
+        static let duoArtShare: CGFloat = 0.5
         /// El ancho del panel: el de un iPhone, para el que está hecho el control.
         static let panelMin: CGFloat = 360, panelIdeal: CGFloat = 390, panelMax: CGFloat = 440
         /// El ancho del panel: en el Duo abierto, justo la mitad de la derecha (así nada del contenido queda en el pliegue);

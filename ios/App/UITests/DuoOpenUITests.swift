@@ -104,6 +104,23 @@ extension DuoOpenUITests {
         let season = title.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Temporada'")).firstMatch
         XCTAssertTrue(season.waitForExistence(timeout: 10), "los episodios salen en la ficha del Duo de pie")
     }
+
+    /// DU5-A de pie («control de mesa»): arriba lo que suena (el renglón con la pausa y su arte, hasta antes del pliegue) y el
+    /// control desde después del pliegue. La pausa de arriba se toca de ida y vuelta. Antes la mitad de arriba quedaba vacía.
+    func testStandingRemoteShowsWhatPlaysAboveTheFold() throws {
+        let app = try launch(["-demo-tv-now", "-demo-open", "remote-full"], standing: true)
+        let pause = app.buttons["Pausa"].firstMatch
+        XCTAssertTrue(pause.waitForExistence(timeout: 30))
+        XCTAssertLessThanOrEqual(pause.frame.maxY, foldY(app).lowerBound, "lo que suena, en la mitad de arriba")
+        let voice = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Dile a Orbital'")).firstMatch
+        XCTAssertTrue(voice.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(voice.frame.minY, foldY(app).upperBound, "el control empieza después del pliegue")
+        pause.tap()
+        let resume = app.buttons["Continuar"].firstMatch
+        XCTAssertTrue(resume.waitForExistence(timeout: 10), "la pausa responde")
+        resume.tap()
+        XCTAssertTrue(app.buttons["Pausa"].firstMatch.waitForExistence(timeout: 10), "y vuelve")
+    }
 }
 
 private extension XCUIElement {

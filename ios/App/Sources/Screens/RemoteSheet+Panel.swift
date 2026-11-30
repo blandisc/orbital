@@ -132,3 +132,21 @@ struct RemotePanelIdle: View {
         .task { await home.model.showLibrary() }   // lo del teléfono, sin esperar a la red
     }
 }
+
+/// El Duo de pie con el control estirado (DU5-A, «control de mesa»): el arte de lo que suena, centrado, en la mitad de arriba; el
+/// control empieza después del pliegue (`startsAfterFold`). Antes la mitad de arriba quedaba vacía bajo un renglón. Alto fijo
+/// (`DS.Remote.duoArtShare`); con letra de accesibilidad no va (el renglón crece y el control necesita el lugar).
+struct DuoNowArt: View {
+    let now: OrbitalRemote.NowPlaying
+    let name: String
+    /// Solo el Duo de pie (abierto o a medio abrir): ahí va este arte en vez del póster chico del renglón.
+    static func shown(_ typeSize: DynamicTypeSize) -> Bool { WindowMetrics.duoInner && !WindowMetrics.duoBook && !typeSize.isAccessibilitySize }
+
+    var body: some View {
+        PosterView(url: now.art, title: name, aspect: DS.Poster.aspect, whole: true, fallback: now.artFallback)
+            .frame(height: (WindowMetrics.duoFoldTop * DS.Remote.duoArtShare).rounded())
+            .frame(maxWidth: .infinity)
+            .accessibilityHidden(true)   // el nombre ya lo dice el renglón de arriba
+            .transition(.opacity)
+    }
+}
