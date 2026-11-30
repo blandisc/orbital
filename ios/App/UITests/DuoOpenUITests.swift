@@ -89,6 +89,10 @@ extension DuoOpenUITests {
         let play = title.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Continuar'")).firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 30))
         XCTAssertGreaterThanOrEqual(play.frame.minY, foldY(title).upperBound, "«Continuar» empieza después del pliegue")
+        // De pie la ficha va en una columna: los episodios también tienen que armarse (antes quedaba un hueco bajo la sinopsis).
+        title.swipeUp()
+        let season = title.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Temporada'")).firstMatch
+        XCTAssertTrue(season.waitForExistence(timeout: 10), "los episodios salen en la ficha del Duo de pie")
     }
 }
 

@@ -81,7 +81,7 @@ struct RemoteSheet: View {
                             }
                         // Lo completo se funde en su lugar (la voz, que ya estaba, se desliza a su sitio: `remoteMorph`). Antes subía
                         // desde abajo mientras lo de arriba cambiaba de forma, y parecía que todo desaparecía y volvía.
-                        if large { full(model).transition(.opacity) }
+                        if large { full(model).startsAfterFold().transition(.opacity) }   // DU5-A: «control de mesa» en el Duo de pie
                         else {
                             Label("Estira hacia arriba para el control completo", systemImage: "chevron.compact.up")
                                 .recipe(.caption, color: DS.textFaint).frame(maxWidth: .infinity)

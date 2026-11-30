@@ -77,3 +77,26 @@ private struct DuoHalfPanel<Panel: View>: ViewModifier {
             .animation(DS.Motion.smooth(reduceMotion), value: shown)
     }
 }
+
+extension View {
+    /// El Duo de pie (abierto o a medio abrir, sobre la mesa): esto empieza después del pliegue, con su aire. Mide dónde caería
+    /// (en la ventana) y baja lo justo; si ya cae después, no se mueve. En los demás aparatos y acostado, nada. Lo usa el control
+    /// de la TV («control de mesa», DU5-A, 30 nov 2026): lo que suena arriba y lo que se toca abajo, sin cruzar el pliegue.
+    func startsAfterFold() -> some View { modifier(StartsAfterFold()) }
+}
+
+private struct StartsAfterFold: ViewModifier {
+    @State private var natural: CGFloat?
+
+    /// Donde caería sin bajarlo (la medida va por fuera del aire que se le suma, así que no se persigue a sí misma).
+    private var push: CGFloat {
+        guard WindowMetrics.duoInner, !WindowMetrics.duoBook, let natural else { return 0 }
+        return max(0, WindowMetrics.duoFoldTop + WindowMetrics.foldWidth + DS.TitleAction.duoFoldAir - natural)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.top, push)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { natural = $0 }
+    }
+}

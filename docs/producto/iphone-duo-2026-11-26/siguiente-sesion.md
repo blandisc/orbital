@@ -113,3 +113,20 @@ Capturas: `xcrun simctl io <udid> screenshot --display=1 <archivo>` (el Duo tien
 La sesión de pulido general se detuvo el 30 nov para enfocarse en el Duo. Un agente dejó hallazgos sin arreglar en
 Decidir, Colecciones y la guía: están en `docs/producto/revision-2026-11-30/pendientes-decidir-colecciones.md`. No son
 de esta sesión; Fernando decide cuándo seguir.
+
+## Pasada por posturas (30 nov 2026, tarde)
+
+Arreglado: la ficha de serie con el Duo de pie no armaba episodios ni detalles (hueco bajo la sinopsis); la prueba
+`testStandingSplitsAtTheFold` lo vigila. Control de mesa (DU5-A) comprobado a medio abrir: lo que pasa en la TV arriba, los
+botones desde el pliegue, sin brincos.
+
+Pendiente (no arreglado):
+- Inicio abierto acostado: Fernando no quiere que la mitad derecha se llene sola; propuestas IA1-A…D en
+  `inicio-abierto-propuestas.html` (recomendada IA1-A). Esperando su elección.
+- La barra de pestañas del sistema queda centrada y «Juegos» cae en el pliegue (abierto acostado).
+- Reproductor abierto: pausa y subtítulos en el pliegue; «Siguiente episodio» sin margen a la derecha (cerrado y abierto).
+  Es zona de la sesión de subtítulos (cambios sin guardar en `PlayerScreen*`), no se tocó.
+- Ficha abierta acostada: hueco en la mitad derecha bajo la sinopsis.
+- Juegos cerrado: el título no va en el renglón de la hora como Explorar, Buscar y Biblioteca.
+- Dudosos de la pasada: control cerrado se corta abajo (acostado sí desplaza, así que probablemente también); «Mi lista» con
+  ícono de rayo en el control.
