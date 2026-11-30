@@ -92,6 +92,21 @@ final class ExploreListsTests: XCTestCase {
         XCTAssertEqual(table.thisWeek(day("2026-11-23"), calendar: utc).map(\.id), ["l4", "l5", "l0", "l1"])
     }
 
+    /// La rueda avanza el lunes a tu medianoche, como la TV (que cuenta con su fecha local): en México ya no cambia el domingo
+    /// a las 18:00 (revisión del 29 nov 2026).
+    func testLaSemanaCambiaElLunesATuMedianoche() {
+        var mexico = Calendar(identifier: .gregorian)
+        mexico.timeZone = TimeZone(identifier: "America/Mexico_City")!
+        let table = ExploreTable(rotate: 4, lists: (0..<6).map { ExploreList(id: "l\($0)", title: "L", about: "x", mdblist: "u/l") })
+        func at(_ text: String) -> Date { ISO8601DateFormatter().date(from: text)! }
+        let sundayMorning = table.thisWeek(at("2026-11-29T16:00:00Z"), calendar: mexico).map(\.id)   // domingo 10:00 en México
+        let sundayNight = table.thisWeek(at("2026-11-30T03:00:00Z"), calendar: mexico).map(\.id)     // domingo 21:00 (lunes en UTC)
+        let monday = table.thisWeek(at("2026-11-30T06:30:00Z"), calendar: mexico).map(\.id)          // lunes 00:30
+        XCTAssertEqual(sundayNight, sundayMorning, "el domingo en la noche sigue siendo esta semana")
+        XCTAssertNotEqual(monday, sundayNight)
+        XCTAssertEqual(sundayMorning, ["l4", "l5", "l0", "l1"], "la semana del lunes 23, igual que la TV")
+    }
+
     func testUnCapituloAbreSuSerieYLlevaSuPoster() {
         let item = CanonCollection.Item(imdb: "tt0096697:2:3", kind: "episode", title: "La casita del horror I", year: 1990)
         XCTAssertEqual(item.episode?.show, "tt0096697")

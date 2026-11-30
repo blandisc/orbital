@@ -116,8 +116,8 @@ public struct ExploreTable: Sendable, Equatable, Codable {
 
     public static func parse(_ data: Data) -> ExploreTable? { try? JSONDecoder().decode(ExploreTable.self, from: data) }
 
-    /// Las de esta semana: primero las de temporada que van hoy, luego `rotate` de las demás. Cada lunes (semana UTC) avanza la
-    /// rueda; todas pasan antes de que se repita una.
+    /// Las de esta semana: primero las de temporada que van hoy, luego `rotate` de las demás. Cada lunes a tu medianoche avanza
+    /// la rueda (como la TV, que cuenta con su fecha local); todas pasan antes de que se repita una.
     public func thisWeek(_ date: Date, calendar: Calendar = .current) -> [ExploreList] {
         let parts = calendar.dateComponents([.month, .day], from: date)
         let today = MonthDay(parts.month ?? 1, parts.day ?? 1)
@@ -126,7 +126,7 @@ public struct ExploreTable: Sendable, Equatable, Codable {
         guard !wheel.isEmpty, rotate > 0 else { return seasonal }
         if wheel.count <= rotate { return seasonal + wheel }
         // Semanas desde el lunes 5 ene 1970 (el 1 fue jueves): así la rueda cambia el lunes y no a media semana.
-        let week = Int(floor((date.timeIntervalSince1970 - 4 * 86400) / (7 * 86400)))
+        let week = Int(floor(Double(ISODates.dayNumber(date, calendar: calendar) - 4) / 7))
         let start = ((week * rotate) % wheel.count + wheel.count) % wheel.count
         return seasonal + (0..<rotate).map { wheel[(start + $0) % wheel.count] }
     }

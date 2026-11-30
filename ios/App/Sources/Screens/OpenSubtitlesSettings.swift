@@ -75,7 +75,8 @@ struct OpenSubtitlesCredentials: Equatable {
     var user = ""
     var password = ""
     var ready: Bool { !user.trimmingCharacters(in: .whitespaces).isEmpty && !password.isEmpty }
-    var typing: Bool { !user.isEmpty || !password.isEmpty }
+    /// Un espacio solo no cuenta como «ya escribiste» (no cambia los botones de la guía sin razón).
+    var typing: Bool { !user.trimmingCharacters(in: .whitespaces).isEmpty || !password.isEmpty }
 }
 
 struct OpenSubtitlesForm: View {
@@ -96,6 +97,7 @@ struct OpenSubtitlesForm: View {
         field(SecureField("Tu contraseña", text: credentials.password)
             .textContentType(.password).submitLabel(.go).onSubmit(connect)
             .accessibilityIdentifier("opensubtitles-password"))
+            .onChange(of: credentials.wrappedValue) { model.clearError() }
         if shared == nil {
             Button(action: connect) {
                 if model.loading { ProgressView() } else { Text("Conectar") }   // ds-exception: la ruedita en el lugar del botón mientras revisa
@@ -103,6 +105,7 @@ struct OpenSubtitlesForm: View {
             .disabled(!credentials.wrappedValue.ready || model.loading)
             .accessibilityIdentifier("opensubtitles-connect")
         }
+        if shared != nil, model.loading { DSInlineProgress(text: Text("Conectando…")) }   // en la guía el botón de abajo solo se apaga
         if let error = model.error { Text(verbatim: env.message(error)).recipe(.footnote, color: DS.danger) }
         Link(destination: OpenSubtitlesAPI.signUp) { Label("Crear una cuenta gratis", systemImage: "arrow.up.right") }
     }
@@ -116,7 +119,7 @@ struct OpenSubtitlesForm: View {
 
     static func connect(_ model: OpenSubtitlesModel, _ credentials: Binding<OpenSubtitlesCredentials>, then connected: @escaping () -> Void) {
         let (u, p) = (credentials.wrappedValue.user, credentials.wrappedValue.password)
-        guard !model.loading else { return }
+        guard !model.loading, credentials.wrappedValue.ready else { return }   // la tecla «Ir» tampoco conecta sin usuario
         Task { @MainActor in
             if await model.connect(username: u, password: p) == nil { credentials.wrappedValue.password = ""; connected() }
         }

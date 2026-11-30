@@ -14,7 +14,9 @@ extension DesignRulesTests {
                 for (i, line) in lines.enumerated() where !line.trimmingCharacters(in: .whitespaces).hasPrefix("///") {
                     // También el «día» como segundos UTC entre 86400: cambia a las 18:00 en México (el mazo se barajaba en la
                     // tarde). Se usa ISODates.dayNumber, salvo donde el día UTC es a propósito y lo dice.
-                    let utcDay = line.contains("timeIntervalSince1970 / 86400") && !line.contains("día UTC a propósito")
+                    // (También la semana: «Esta semana» de Explorar cambiaba el domingo a las 18:00 y la TV el lunes.)
+                    let utcDay = line.contains("timeIntervalSince1970") && line.contains("86400") && !line.contains("a propósito")
+                        && file.lastPathComponent != "ISODates.swift"   // la cuenta de dayNumber misma
                     if line.contains(".iso8601.year().month().day()") || utcDay { problems.append("\(file.lastPathComponent):\(i + 1)") }
                 }
             }

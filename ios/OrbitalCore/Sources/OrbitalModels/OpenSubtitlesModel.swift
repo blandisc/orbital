@@ -41,6 +41,8 @@ public final class OpenSubtitlesModel: ObservableModel {
     @discardableResult
     public func connect(username: String, password: String) async -> String? {
         guard let api else { error = OpenSubtitlesError.noAppKey.description; return error }
+        let username = username.trimmingCharacters(in: .whitespaces)   // el espacio que deja el autocompletar no es parte del usuario
+        guard !loading, !username.isEmpty, !password.isEmpty else { return error }
         loading = true
         defer { loading = false }
         do {
@@ -50,6 +52,9 @@ public final class OpenSubtitlesModel: ObservableModel {
         catch { self.error = OpenSubtitlesError.offline.description }
         return error
     }
+
+    /// Al volver a escribir, el error de la vez pasada ya no aplica (no se queda en rojo sobre campos nuevos).
+    public func clearError() { if !loading { error = nil } }
 
     public func disconnect() {
         account = nil; error = nil

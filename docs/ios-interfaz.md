@@ -1406,7 +1406,7 @@ mosaico. Se escribe `guard (try? await Task.sleep(…)) != nil else { return }` 
 Una fecha que solo dice el día («Vista el 1 nov», «El día que salió») es ese día donde estás, al enseñarla y al mandarla a
 Trakt. Leída como medianoche UTC, en México salía el día anterior (Letterboxd y la ficha) y una del 1 de enero caía en el año
 pasado. Se lee con `ISODates.localDay`. `DesignRulesTests.testCalendarDaysAreReadInYourTimeZone` lo vigila.
-Lo que cambia cada día (el mazo de «Deslizar», las recetas de Explorar) también cambia a tu medianoche, en el iPhone
+Lo que cambia cada día o cada semana (el mazo de «Deslizar», las recetas y «Esta semana» de Explorar) también cambia a tu medianoche, en el iPhone
 y en la TV (DIA-A, 29 nov 2026; antes, a las 18:00 en México): `ISODates.dayNumber` aquí, `local_day` en la TV
 (`test_the_deck_day_changes_at_your_midnight`).
 
