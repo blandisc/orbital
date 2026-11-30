@@ -46,3 +46,7 @@ Pikmin, las dos actualizaciones de Mario Party y las llaves). Se cerró al termi
 Fer confirmó que Delta y Mario Party Superstars corren. Orden que sigue: StikDebug (lo armo; LocalDevVPN lo baja él de la App Store y acepta la VPN), Pikmin, God of War III con Olympus, Xbox 360 con XeniOS (Call of Duty y Star Wars; XeniOS todavía verde en iPhone). Switch 2: posible con nxnative si la versión coincide; solo un reporte en iPhone (DK Bananza).
 
 Pikmin corre bien en iCube con StikDebug + LocalDevVPN (Fer, 29 nov). Instalados además XeniOS (`mx.iracheta.orbital.xbox360`, re-firmado con un perfil propio) y Olympus (`mx.iracheta.orbital.olympus`, sin actualizaciones remotas de Expo). Battlefront II es de Xbox original: DukeX, después.
+
+God of War III: los datos llegaron enteros desde la Lenovo (50 874 505 151 bytes, 6244 archivos) y la herramienta de Olympus los preparó en la Mac (GW1, OK de Fer). Ahora se están copiando al iPhone, a `Documents/gow3/` de Olympus. Al terminar se borra la copia de la Mac (51 GB). Después: Black Ops II en XeniOS, Dante's Inferno y DukeX para Battlefront II.
+
+Cómo se pasan juegos grandes: la Mac abre un receptor temporal con clave en el puerto 8798. Corre con `/usr/bin/python3`, porque el firewall de la Mac bloquea el Python de Homebrew. La Lenovo empuja el archivo, que se desempaca al vuelo. El trabajo vive en `/var/tmp/orbital-motores`, porque alguien borró `/tmp`.
