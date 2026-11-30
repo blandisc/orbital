@@ -92,6 +92,6 @@ extension DesignRulesTests {
     /// Los estados vacíos y de error no se centran encima del pliegue: con el Duo abierto van en la mitad izquierda.
     func testEmptyStatesAvoidTheFold() throws {
         let f = try XCTUnwrap(sources().first { $0.name == "Feedback.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(f.contains("DS.Fold.splits ? DS.Fold.half"), "DSEmptyState debe ir en la mitad izquierda con el Duo abierto")
+        XCTAssertGreaterThanOrEqual(f.components(separatedBy: "DS.Fold.splits ? DS.Fold.half").count - 1, 2, "DSEmptyState y DSDegradedNotice van en la mitad izquierda con el Duo abierto")
     }
 }

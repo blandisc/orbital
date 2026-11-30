@@ -1687,4 +1687,4 @@ imagen en imagen), también desde el botón «En la TV» del widget. Lo cuida `D
 abre o está abierto en la TV siempre se puede cerrar desde el control** (con confirmación), y un «Buscar» repetido al instante
 no sale dos veces. Lo cuida `DesignRulesTests.testRemoteKeepsTheKeyboardAndCanCloseAGame`. **Arrastrar la línea de tiempo del control no mueve la tarjeta**: el minuto ya ocupa su lugar, la barra gana sobre la hoja y, al soltar, el punto espera a la TV (`testScrubbingTheRemoteDoesNotMoveTheCard`). **La tarjeta corta de «Viendo en la TV» y la isla usan las teclas del control completo** (anchas, mate, pegadas; TC-B e IS-B): `testShortCardAndIslandUseTheRemoteKeys`.
 
-- Duo abierto y acostado: los avisos de vacío o error van en la mitad izquierda, nunca centrados sobre el pliegue (30 nov 2026).
+- Duo abierto y acostado: los avisos de vacío, de error y de «Sin internet» van en la mitad izquierda, nunca centrados sobre el pliegue (30 nov 2026).

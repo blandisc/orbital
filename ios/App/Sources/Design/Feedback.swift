@@ -103,6 +103,9 @@ struct DSDegradedNotice: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(DS.Space.s2)
         .dsCard(translucent: true)
+        // El Duo abierto y acostado: la tarjeta en la mitad izquierda; su texto ya no cruza el pliegue (30 nov 2026).
+        .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("degraded-notice")
     }
