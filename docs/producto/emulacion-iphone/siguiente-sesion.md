@@ -50,6 +50,25 @@ OneDrive. **El juego y la partida van separados**: quitar un juego nunca borra s
   tenía a medias `ContractFixturesTests.swift` (subtítulos); súmalo con `test_contract_fixtures.py` cuando esa entre.
 - Siguen: puntos 2 (la ficha con Bajar / Pausa / Quitar), 3, 4 y 5.
 
+**Hecho (30 nov, noche): puntos 2 y 4, y el motor del 3.**
+- **Qué manda la TV** (pregunta de Fer: «¿tienen que venir pre-preparados?»): sí, para algunos. Primero la «versión para
+  iPhone» ya preparada en `<carpeta de config.yaml>/juegos-iphone/<id>/` (God of War III con la herramienta de Olympus,
+  Mario Party Superstars convertido para nxnative); si no está, el archivo de la TV solo donde la app del iPhone lo lee tal
+  cual (`RAW_OK`: Esmeralda, Pikmin, Battlefront II, Black Ops II; falta comprobar el formato de XeniOS). Si no, nada.
+  **Falta**: dejar en la Lenovo esas carpetas (GoW3 ya está preparado en el iPhone; se puede copiar de regreso).
+- **Motor**: `ios/Engines/OrbitalPartidas/.../JuegoBajada.swift` — sesión de segundo plano de iOS, un archivo tras otro,
+  pausa y reanudar con los datos de reanudación, la carpeta la elige quien baja, sin respaldo a iCloud, estado en el
+  llavero compartido (`bajada.<juego>`). Comprobado contra la TV de verdad: `tests/serve_phone_game.py 8799 200` y
+  `JuegoBajadaTests` (200 MB con pausa y reanudar, sin llave da 401, quitar borra la carpeta). Falta: cortar la red a media
+  bajada en un iPhone de verdad.
+- **Orbital**: lee `EngineLink.downloadStates()`; la ficha dice dónde está el juego (`PhoneGame.placement`), con Bajar,
+  Pausar / Reanudar, Cancelar, Quitar del iPhone y «Abrir con Delta/XeniOS» (`GameDownloads`, que baja a `Juegos/` de
+  Orbital). Sin estado, un juego con app se toma como copiado a mano (en el iPhone), como hasta hoy.
+- **Punto 3, por app de consola** (fuera de git, en `/var/tmp/orbital-motores`): cada una agrega el paquete, crea
+  `JuegoBajada(carpeta: <donde lee su motor>)`, atiende `<esquema>://orbital-bajar?juego=&tv=&hacer=bajar|pausa|seguir|quitar`
+  y llama `alTerminarEventos` en `handleEventsForBackgroundURLSession`. Al instalar esa versión, su id entra a
+  `PhoneGame.enginesThatDownload` (hoy vacío: así Orbital no muestra botones que abrirían la app sin hacer nada).
+
 1. **TV** (`orbital/server/public.py`, junto a `/api/companion/games` y `/api/saves`):
    - `/api/companion/games` manda por juego `size` (bytes) y `file` (si hay un archivo que el iPhone puede bajar).
    - Ruta nueva para el archivo del juego **por partes (HTTP Range)**, con su huella (sha256 o tamaño + fecha) para saber si

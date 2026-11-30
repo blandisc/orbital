@@ -76,4 +76,30 @@ final class LibraryGamesTests: XCTestCase {
         let url = try XCTUnwrap(OrbitalRemote.gameFileURL(base: URL(string: "https://legion.ts.net:8711")!, id: "emu:gba:1", path: "GOW3/PS3 GAME/a&b.bin"))
         XCTAssertEqual(url.absoluteString, "https://legion.ts.net:8711/api/companion/games/file?id=emu:gba:1&path=GOW3/PS3%20GAME/a%26b.bin")
     }
+
+    /// NB4: la ficha sabe dónde está el juego por lo que dejó quien lo baja en el llavero compartido.
+    func testWhereTheGameIsFollowsTheDownload() throws {
+        func state(_ nota: String, _ done: Int64 = 50) -> EngineLink.DownloadState { .init(bajado: done, total: 200, nota: nota) }
+        XCTAssertEqual(PhoneGame.placement(file: true, state: nil), .phone, "los que se copiaron a mano siguen aquí")
+        XCTAssertEqual(PhoneGame.placement(file: true, state: state("bajando")), .downloading(0.25, stopped: false))
+        XCTAssertEqual(PhoneGame.placement(file: true, state: state("pausa")), .downloading(0.25, stopped: true))
+        XCTAssertEqual(PhoneGame.placement(file: true, state: state("sin red")), .downloading(0.25, stopped: true))
+        XCTAssertEqual(PhoneGame.placement(file: true, state: state("listo", 200)), .phone)
+        XCTAssertEqual(PhoneGame.placement(file: true, state: state("quitado", 0)), .tv(downloadable: true))
+        XCTAssertEqual(PhoneGame.placement(file: false, state: state("quitado", 0)), .tv(downloadable: false), "TV de antes: no hay qué bajar")
+        let json = Data(#"{"version":"v","bajado":10,"total":40,"nota":"bajando","fecha":1}"#.utf8)
+        let states = EngineLink.decodeDownloads([("bajada.gow3", json), ("estado.pikmin", json), ("bajada.roto", Data("x".utf8))])
+        XCTAssertEqual(states.keys.sorted(), ["gow3"])
+        XCTAssertEqual(states["gow3"]?.fraction, 0.25)
+    }
+
+    func testOurEnginesDownloadThemselvesTheOthersThroughOrbital() throws {
+        let gow = try XCTUnwrap(PhoneGame.of("gow3"))
+        XCTAssertEqual(gow.downloadURL(.pausa, tvID: "emu:ps3:1 a")?.absoluteString,
+                       "mx.iracheta.orbital.olympus://orbital-bajar?juego=gow3&tv=emu:ps3:1%20a&hacer=pausa")
+        XCTAssertNil(PhoneGame.of("emerald")?.downloadURL(.bajar, tvID: "x"), "Delta no es nuestra: baja Orbital")
+        XCTAssertNil(PhoneGame.of("bo2")?.downloadURL(.bajar, tvID: "x"))
+        XCTAssertTrue(PhoneGame.of("emerald")?.canDownload ?? false)
+        XCTAssertFalse(gow.canDownload, "Olympus todavía no sabe bajar: sin botón que no haga nada")
+    }
 }

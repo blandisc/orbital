@@ -42,17 +42,53 @@ public enum EngineLink {
 
     static let stateAccountPrefix = "estado."
 
-    public static func saveStates() -> [String: SaveState] {
+    public static func saveStates() -> [String: SaveState] { decode(sharedItems()) }
+
+    /// NB4: cómo va la bajada de cada juego (`BajadaEstado` en ios/Engines/OrbitalPartidas), por id del iPhone
+    /// (`PhoneGame.id`). La escribe la app de la consola que baja (o Orbital, para XeniOS y Delta).
+    public struct DownloadState: Decodable, Equatable, Sendable {
+        public let version: String
+        public let bajado: Int64
+        public let total: Int64
+        public let nota: String
+        public let fecha: Double
+
+        public init(version: String = "", bajado: Int64, total: Int64, nota: String, fecha: Double = 0) {
+            self.version = version; self.bajado = bajado; self.total = total; self.nota = nota; self.fecha = fecha
+        }
+
+        public var fraction: Double { total > 0 ? min(1, Double(bajado) / Double(total)) : 0 }
+        /// Se está bajando, en pausa o esperando red: el juego todavía no se puede jugar aquí.
+        public var inProgress: Bool { ["bajando", "pausa", "sin red"].contains(nota) }
+        /// Detenida: hay que tocar «Reanudar» (pausa tuya o se cortó la red).
+        public var stopped: Bool { nota == "pausa" || nota == "sin red" }
+    }
+
+    static let downloadAccountPrefix = "bajada."
+
+    public static func downloadStates() -> [String: DownloadState] { decodeDownloads(sharedItems()) }
+
+    static func decodeDownloads(_ items: [(String, Data)]) -> [String: DownloadState] {
+        var states: [String: DownloadState] = [:]
+        for (account, data) in items where account.hasPrefix(downloadAccountPrefix) {
+            if let state = try? JSONDecoder().decode(DownloadState.self, from: data) {
+                states[String(account.dropFirst(downloadAccountPrefix.count))] = state
+            }
+        }
+        return states
+    }
+
+    static func sharedItems() -> [(String, Data)] {
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
                                     kSecAttrAccessGroup as String: accessGroup, kSecMatchLimit as String: kSecMatchLimitAll,
                                     kSecReturnAttributes as String: true, kSecReturnData as String: true]
         var out: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let items = out as? [[String: Any]] else { return [:] }
-        return decode(items.compactMap { item in
+        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let items = out as? [[String: Any]] else { return [] }
+        return items.compactMap { item in
             guard let account = item[kSecAttrAccount as String] as? String, let data = item[kSecValueData as String] as? Data
             else { return nil }
             return (account, data)
-        })
+        }
     }
 
     static func decode(_ items: [(String, Data)]) -> [String: SaveState] {

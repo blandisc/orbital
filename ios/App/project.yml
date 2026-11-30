@@ -16,6 +16,9 @@ options:
 packages:
   OrbitalCore:
     path: ../OrbitalCore
+  # El motor que baja juegos de la TV (NB4) y junta partidas: el mismo que usan las apps de cada consola.
+  OrbitalPartidas:
+    path: ../Engines/OrbitalPartidas
   # Motor de video principal. Fijo en un commit exacto (la 7.35.1): es un proyecto joven que publica a menudo y una etiqueta
   # se puede mover (F10, 11 nov 2026). Lo que trae (FFmpeg, LibDovi…) queda en el Package.resolved de cada copia, que vive
   # dentro del .xcodeproj ignorado: guardarlo en git chocaría con el que ya tiene cada checkout al traer el cambio.
@@ -40,6 +43,8 @@ targets:
         product: OrbitalModels
       - package: OrbitalCore
         product: OrbitalAddons
+      - package: OrbitalPartidas
+        product: OrbitalPartidas
       - package: AetherEngine
         product: AetherEngine
     settings:

@@ -54,6 +54,43 @@ public struct PhoneGame: Equatable, Sendable {
 
     public static func of(_ id: String) -> PhoneGame? { known.first { $0.id == id } }
 
+    /// NB4: lo que se le pide a la bajada de un juego.
+    public enum DownloadStep: String, Sendable { case bajar, pausa, seguir, quitar }
+
+    /// En las apps de consola nuestras baja la app misma (el juego tiene que quedar dentro de ella): Orbital se lo pide por
+    /// su esquema. XeniOS y Delta no son nuestras: baja Orbital y luego «Abrir con…» (nil aquí).
+    /// Las apps de consola que ya saben bajar por `orbital-bajar` (se prende una por una al instalar su versión nueva);
+    /// mientras tanto, la ficha no ofrece «Bajar» ni «Quitar» con ellas: abrirían la app sin hacer nada.
+    public static let enginesThatDownload: Set<String> = []
+
+    /// Hoy Orbital puede bajarlo: lo baja él (XeniOS, Delta) o su app de consola ya sabe hacerlo.
+    public var canDownload: Bool { !engine.ours || Self.enginesThatDownload.contains(engine.id) }
+
+    public func downloadURL(_ step: DownloadStep, tvID: String) -> URL? {
+        guard engine.ours else { return nil }
+        var parts = URLComponents()
+        parts.scheme = engine.scheme
+        parts.host = "orbital-bajar"
+        parts.queryItems = [URLQueryItem(name: "juego", value: id), URLQueryItem(name: "tv", value: tvID),
+                            URLQueryItem(name: "hacer", value: step.rawValue)]
+        return parts.url
+    }
+
+    /// Dónde está el juego para la ficha: sin nada que diga lo contrario, en el iPhone (los de hoy se copiaron a mano);
+    /// bajando, en pausa o sin red mientras va; en la TV si lo quitaste o falló, y se puede bajar si la TV tiene su archivo.
+    public enum Placement: Equatable, Sendable {
+        case phone
+        case tv(downloadable: Bool)
+        case downloading(Double, stopped: Bool)
+    }
+
+    public static func placement(file: Bool, state: EngineLink.DownloadState?) -> Placement {
+        guard let state else { return .phone }
+        if state.inProgress { return .downloading(state.fraction, stopped: state.stopped) }
+        if state.nota == "listo" { return .phone }
+        return .tv(downloadable: file)
+    }
+
     /// El que corresponde a un juego de la TV por su nombre («Pikmin (USA)» → Pikmin); nil si no corre en el iPhone.
     public static func matching(tvTitle: String) -> PhoneGame? {
         let plain = tvTitle.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).replacingOccurrences(of: "’", with: "'")

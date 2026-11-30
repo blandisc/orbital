@@ -44,7 +44,7 @@ def test_a_single_file_a_folder_and_a_xbox_package(tmp_path):
     (folder / "PS3_GAME" / "USRDIR").mkdir(parents=True)
     (folder / "PS3_GAME" / "USRDIR" / "EBOOT.BIN").write_bytes(b"e" * 3)
     (folder / "PS3_DISC.SFB").write_bytes(b"s")
-    got = [f.path for f in phone_games.game_files(item(folder, "God of War III"))]
+    got = [f.path for f in phone_games.game_files(item(folder, "Pikmin"))]
     assert got == ["GOW3/PS3_DISC.SFB", "GOW3/PS3_GAME/USRDIR/EBOOT.BIN"]
 
     package = tmp_path / "4D5307E6"
@@ -53,6 +53,27 @@ def test_a_single_file_a_folder_and_a_xbox_package(tmp_path):
     (tmp_path / "4D5307E6.data" / "Data0000").write_bytes(b"d" * 4)
     got = [f.path for f in phone_games.game_files(item(package, "Call of Duty: Black Ops II"))]
     assert got == ["4D5307E6", "4D5307E6.data/Data0000"]
+
+
+def test_the_prepared_iphone_version_wins_and_raw_only_where_it_works(tmp_path):
+    """God of War III en la TV es un port de PC y Mario Party un NSP: solo se mandan si alguien dejó su versión para
+    iPhone ya preparada. Un GBA sirve tal cual."""
+    nsp = tmp_path / "mps.nsp"
+    nsp.write_bytes(b"n")
+    assert phone_games.game_files(item(nsp, "Mario Party Superstars")) == []
+    prepared = tmp_path / "juegos-iphone"
+    (prepared / "mps" / "romfs").mkdir(parents=True)
+    (prepared / "mps" / "romfs" / "data.bin").write_bytes(b"dd")
+    (prepared / "mps" / "exefs.bin").write_bytes(b"e")
+    got = [(f.path, f.size) for f in phone_games.game_files(item(nsp, "Mario Party Superstars"), prepared)]
+    assert got == [("exefs.bin", 1), ("romfs/data.bin", 2)]
+    exe = tmp_path / "gow3.exe"
+    exe.write_bytes(b"")
+    port = LibraryItem(id="emu:ps3:2", title="God of War III", category="emulators", source="ps3",
+                       runners=[Runner("pc", "PC", [str(exe)])])
+    (prepared / "gow3").mkdir()
+    (prepared / "gow3" / "EBOOT.BIN").write_bytes(b"g")
+    assert [f.path for f in phone_games.game_files(port, prepared)] == ["EBOOT.BIN"]
 
 
 def test_the_version_changes_when_a_file_changes(tmp_path):

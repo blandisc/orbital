@@ -26,6 +26,12 @@ PHONE_GAMES: dict[str, tuple[str, ...]] = {
     "emerald": ("esmeralda", "emerald"),
 }
 
+# Los que la app del iPhone lee tal como los tiene la TV (GBA, GameCube, Xbox, Xbox 360). Los demás necesitan su «versión
+# para iPhone» ya preparada (God of War III con la herramienta de Olympus, Mario Party Superstars convertido para nxnative):
+# se deja una vez en `<carpeta de config>/juegos-iphone/<id>/` y la TV manda esa. Si está, se manda esa en todos los casos.
+RAW_OK = frozenset({"emerald", "pikmin", "bf2", "bo2"})
+PREPARED_DIR = "juegos-iphone"
+
 MAX_FILES = 20_000  # una carpeta de Xbox 360 trae cientos; más que esto no es un juego
 
 
@@ -77,10 +83,15 @@ def _walk(folder: Path, prefix: str) -> list[tuple[str, Path]]:
     return out
 
 
-def game_files(item: LibraryItem) -> list[GameFile]:
-    """Lo que hay que bajar. Un archivo suelto (ISO, NSP, GBA); una carpeta entera (PS3, Switch con actualización
-    juntos); un paquete de Xbox 360 (el archivo más su carpeta «.data» de al lado)."""
-    rom = _rom(item)
+def game_files(item: LibraryItem, prepared: Path | None = None) -> list[GameFile]:
+    """Lo que hay que bajar. Primero la versión para iPhone ya preparada (`prepared/<id>/`, entera); si no hay y la app
+    del iPhone lee el archivo de la TV tal cual (`RAW_OK`): un archivo suelto (ISO, GBA), una carpeta entera o un paquete
+    de Xbox 360 (el archivo más su carpeta «.data» de al lado). Si no, nada: no se manda algo que el iPhone no puede abrir."""
+    phone = phone_id(item.title)
+    ready = prepared / phone if prepared and phone else None
+    if ready is not None and ready.is_dir():
+        return _stat(_walk(ready, ""))
+    rom = _rom(item) if phone in RAW_OK else None
     if rom is None:
         return []
     found: list[tuple[str, Path]]
@@ -91,6 +102,10 @@ def game_files(item: LibraryItem) -> list[GameFile]:
         data = rom.with_name(f"{rom.name}.data")
         if data.is_dir():
             found += _walk(data, f"{data.name}/")
+    return _stat(found)
+
+
+def _stat(found: list[tuple[str, Path]]) -> list[GameFile]:
     files: list[GameFile] = []
     for rel, path in found[:MAX_FILES]:
         try:
@@ -107,12 +122,6 @@ def version(files: list[GameFile]) -> str:
     for f in files:
         digest.update(f"{f.path}\0{f.size}\0{f.mtime}\n".encode())
     return digest.hexdigest()[:32]
-
-
-def manifest(item: LibraryItem) -> dict:
-    files = game_files(item)
-    return {"id": item.id, "phone": phone_id(item.title), "size": sum(f.size for f in files), "version": version(files),
-            "files": [{"path": f.path, "size": f.size, "mtime": f.mtime} for f in files]}
 
 
 def find(files: list[GameFile], path: str) -> GameFile | None:

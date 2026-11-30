@@ -560,13 +560,16 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         return {"games": games}
 
     files_seen: dict[str, tuple[float, list[phone_games.GameFile]]] = {}
+    # NB4: las versiones para iPhone ya preparadas viven junto a config.yaml (como las partidas).
+    from ..config import default_config_path
+    prepared_dir = (config.source or default_config_path()).parent / phone_games.PREPARED_DIR
 
     def game_files_cached(item) -> list[phone_games.GameFile]:
         """Recorrer la carpeta de un juego de PS3 cuesta: se recuerda un minuto."""
         now = time.monotonic()
         hit = files_seen.get(item.id)
         if hit is None or now - hit[0] > 60:
-            hit = files_seen[item.id] = (now, phone_games.game_files(item))
+            hit = files_seen[item.id] = (now, phone_games.game_files(item, prepared_dir))
         return hit[1]
 
     def phone_item(game_id: str):
@@ -579,7 +582,7 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
     def companion_game_files(id: str) -> JSONResponse:
         """NB4: lo que hay que bajar de un juego (rutas relativas, tamaños) y su huella para saber si cambió."""
         item = phone_item(id[:200])
-        files = phone_games.game_files(item)
+        files = phone_games.game_files(item, prepared_dir)
         files_seen[item.id] = (time.monotonic(), files)
         if not files:
             raise HTTPException(404, "Este juego no tiene un archivo que el iPhone pueda bajar")
@@ -594,7 +597,7 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         item = phone_item(id[:200])
         found = phone_games.find(game_files_cached(item), path)
         if found is None:
-            found = phone_games.find(phone_games.game_files(item), path)
+            found = phone_games.find(phone_games.game_files(item, prepared_dir), path)
         if found is None:
             raise HTTPException(404, "Ese archivo no es de este juego")
         return FileResponse(found.source, media_type="application/octet-stream",

@@ -180,10 +180,31 @@ struct GameDetailView: View {
                 }
             case .downloading(let done):
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
-                    ProgressView(value: done).tint(DS.text)
-                    Text("\(GameItem.sizeText(game.gigabytes * done)) de \(game.sizeText) · faltan \(max(1, Int((1 - done) * 8))) min")
-                        .recipe(.data, color: DS.textMuted)
-                    Button("Cancelar la descarga") { catalog.cancelDownload(game.id) }.dsSecondaryButton().dsControlSize(.regular)
+                    ProgressView(value: done).tint(game.downloadStopped ? DS.textMuted : DS.text)
+                    if game.downloadStopped {
+                        Text("\(GameItem.sizeText(game.gigabytes * done)) de \(game.sizeText) · en pausa").recipe(.data, color: DS.textMuted)
+                    } else if catalog.live {
+                        Text("\(GameItem.sizeText(game.gigabytes * done)) de \(game.sizeText)").recipe(.data, color: DS.textMuted)
+                    } else {
+                        Text("\(GameItem.sizeText(game.gigabytes * done)) de \(game.sizeText) · faltan \(max(1, Int((1 - done) * 8))) min")
+                            .recipe(.data, color: DS.textMuted)
+                    }
+                    HStack(spacing: DS.Space.s2) {
+                        if catalog.live {
+                            if game.downloadStopped {
+                                Button("Reanudar", systemImage: "arrow.down") { catalog.perform(.seguir, game.id) }.dsSecondaryButton().dsControlSize(.regular)
+                            } else {
+                                Button("Pausar", systemImage: "pause.fill") { catalog.perform(.pausa, game.id) }.dsSecondaryButton().dsControlSize(.regular)
+                            }
+                        }
+                        Button("Cancelar la descarga") { catalog.perform(.quitar, game.id) }.dsSecondaryButton().dsControlSize(.regular)
+                    }
+                }
+                .task(id: game.downloadStopped) {   // cómo va lo lee del llavero que escribe quien baja
+                    while !Task.isCancelled, catalog.live {
+                        catalog.applyDownloads()
+                        try? await Task.sleep(for: .seconds(1))
+                    }
                 }
             }
             if case .downloading = game.place {} else {
@@ -191,7 +212,12 @@ struct GameDetailView: View {
                     catalog.toggleFavorite(game.id)
                 }
                 DSMoreMenu {
-                    if game.place == .phone { Button("Quitar del iPhone", systemImage: "trash", role: .destructive) { catalog.cancelDownload(game.id) } }
+                    if game.place == .phone, let file = GameDownloads.file(of: game), let engine = game.phoneGame?.engine {
+                        ShareLink(item: file) { Label("Abrir con \(engine.name)", systemImage: "square.and.arrow.up") }   // no-es-título: el nombre de una app
+                    }
+                    if game.place == .phone, !catalog.live || game.tvFile {
+                        Button("Quitar del iPhone", systemImage: "trash", role: .destructive) { catalog.perform(.quitar, game.id) }
+                    }
                     if game.playable { NavigationLink(value: GameSavesRoute(id: game.id)) { Label("Partidas", systemImage: "clock.arrow.circlepath") } }
                     NavigationLink(value: GamesSettingsRoute.buttons) { Label("Botones en pantalla", systemImage: "circle.grid.cross") }
                 }
@@ -222,7 +248,7 @@ struct GameDetailView: View {
 
     private func download(_ game: GameItem) {
         if game.gigabytes > Double(catalog.freeGigabytes) { problem = .noSpace; return }
-        catalog.download(game.id)
+        catalog.perform(.bajar, game.id)
     }
 }
 
