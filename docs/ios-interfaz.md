@@ -1688,3 +1688,4 @@ abre o está abierto en la TV siempre se puede cerrar desde el control** (con co
 no sale dos veces. Lo cuida `DesignRulesTests.testRemoteKeepsTheKeyboardAndCanCloseAGame`. **Arrastrar la línea de tiempo del control no mueve la tarjeta**: el minuto ya ocupa su lugar, la barra gana sobre la hoja y, al soltar, el punto espera a la TV (`testScrubbingTheRemoteDoesNotMoveTheCard`). **La tarjeta corta de «Viendo en la TV» y la isla usan las teclas del control completo** (anchas, mate, pegadas; TC-B e IS-B): `testShortCardAndIslandUseTheRemoteKeys`.
 
 - Duo abierto y acostado: los avisos de vacío, de error y de «Sin internet» van en la mitad izquierda, nunca centrados sobre el pliegue (30 nov 2026).
+- «Decide por mí» en el Duo: de pie, arriba solo los carteles (grandes) y abajo, centrados en su mitad, las maneras, los filtros, el nombre y «Ver»; acostado, los carteles a todo lo que quepa y debajo el nombre a la izquierda y los botones a la derecha (30 nov 2026).

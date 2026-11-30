@@ -43,7 +43,7 @@ extension DesignRulesTests {
     func testArtHasNoStripAtTheFold() throws {
         let using = try sources().filter { f in f.lines.contains { $0.contains("DS.Fold.gap") } }.map { ($0.path as NSString).lastPathComponent }
         // Solo el texto parte la pantalla en el pliegue: la ficha, Aprende y Ajustes.
-        XCTAssertEqual(Set(using), ["Tokens+TitleStage.swift", "LessonView.swift", "SettingsView+Mac.swift", "Guide.swift", "OnboardingWelcome.swift"], "una fila o cuadrícula volvió a dejar franja en el pliegue")
+        XCTAssertEqual(Set(using), ["Tokens+TitleStage.swift", "LessonView.swift", "SettingsView+Mac.swift", "Guide.swift", "OnboardingWelcome.swift", "DecideView.swift"], "una fila o cuadrícula volvió a dejar franja en el pliegue")
     }
 
     /// Acostado, las pantallas de una columna centrada se parten en dos mitades: Aprende (escena | texto y botones) y Ajustes
@@ -59,8 +59,14 @@ extension DesignRulesTests {
     func testDecideSplitsOnTheTable() throws {
         let f = try XCTUnwrap(sources().first { $0.path.hasSuffix("/DecideView.swift") })
         let text = f.lines.joined(separator: "\n")
-        XCTAssertTrue(text.contains("WindowMetrics.duoFoldTop") && text.contains("if duoTable { Color.clear.frame(height: WindowMetrics.foldWidth"),
+        XCTAssertTrue(text.contains("WindowMetrics.duoFoldTop") && text.contains("if duoTable {\n                    Color.clear.frame(height: WindowMetrics.foldWidth") && text.contains("if controlsBelow { modeControls(m) }") && text.contains("tableCenter"),
                       "«Decide por mí» de pie: carteles arriba del pliegue, datos y botones abajo")
+    }
+
+    /// Acostado: carteles a lo ancho y tan grandes como quepan; el nombre y los botones, en dos mitades (30 nov 2026).
+    func testDecideNamesAndButtonsSplitWhenOpen() throws {
+        let f = try XCTUnwrap(sources().first { $0.path.hasSuffix("/DecideView.swift") })
+        XCTAssertTrue(f.lines.contains { $0.contains("bookSplit ? AnyLayout(HStackLayout(alignment: .center, spacing: DS.Fold.gap))") }, "«Decide por mí» acostado: el nombre y «Ver» cruzan el pliegue")
     }
 
     /// Con el Duo abierto y acostado (669 de alto), «Decide por mí» achica sus carteles para que «Ver» quepa en la pantalla.

@@ -68,9 +68,33 @@ struct DecideView: View {
     /// pantalla (30 nov 2026). Se achican lo justo para que quepan sus datos y botones (`belowHeight`, medido).
     @State private var belowHeight: CGFloat = 0
     private var bookTrioWidth: CGFloat? {
-        guard WindowMetrics.duoBook, !typeSize.isAccessibilitySize, sheetTop.isFinite, headerHeight > 0, belowHeight > 0 else { return nil }
-        let room = WindowMetrics.size.height - sheetTop - DS.Space.sheetTop - headerHeight - DS.Layout.titleToContent * 2 - DS.Space.s2 - belowHeight - DS.Space.s8
+        guard WindowMetrics.duoBook, !typeSize.isAccessibilitySize, sheetTop.isFinite, headerHeight > 0 else { return nil }
+        let room = WindowMetrics.size.height - sheetTop - DS.Space.sheetTop - headerHeight - DS.Layout.titleToContent - DS.Space.s2 - DS.Space.s8
+            - belowHeight - DS.Layout.titleToContent
         return max(DS.Size.touchTarget, room) * DS.Poster.aspect * 3 + DS.Space.s2 * 2
+    }
+    /// Lo de abajo del pliegue (de pie) y el aire que lo centra en su mitad.
+    @State private var tableBelow: CGFloat = 0
+    private var tableCenter: CGFloat {
+        guard duoTable, tableBelow > 0 else { return 0 }
+        let half = WindowMetrics.size.height - WindowMetrics.duoFoldTop - WindowMetrics.foldWidth - DS.TitleAction.duoFoldAir - bottomInset - DS.Space.s4
+        return max(0, ((half - tableBelow) / 2).rounded())
+    }
+    /// El Duo abierto y acostado con «Tres que caben»: carteles a la izquierda y todo lo demás a la derecha (30 nov 2026).
+    private var bookSplit: Bool { DS.Fold.splits && !typeSize.isAccessibilitySize && mode == .trio && path.isEmpty }
+    /// Las maneras y los filtros bajan del encabezado: a la mitad derecha (acostado) o debajo del pliegue (de pie).
+    private var controlsBelow: Bool { duoTable && mode == .trio }
+    /// «Tres que caben · Una por una» y el renglón de filtros.
+    private func modeControls(_ m: DecideModel) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.s2) {
+            DSSelector(options: [.init(id: DecideModel.Mode.trio, title: Text("Tres que caben"), symbol: DS.Symbol.decideTrio),
+                                 .init(id: .deck, title: Text("Una por una"), symbol: DS.Symbol.decideDeck)],
+                       selection: Binding(get: { mode }, set: { switchMode(to: $0, m) }), adapts: false)
+                .accessibilityIdentifier("decide-mode")
+                .entrance("decide-\(opened)-tabs", order: 1)
+            DecideControls(model: m, deck: mode == .deck, openFilters: { path.append(.more) })
+                .entrance("decide-\(opened)-controls", order: 2)
+        }
     }
     let open: (TitleRoute) -> Void
     /// «Reintentar» sin red: lo que se sugiere, pedido otra vez por quien abrió la hoja.
@@ -112,7 +136,7 @@ struct DecideView: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { if WindowMetrics.duoInner, $0 < sheetTop { sheetTop = $0 } }
-        .presentationDetents(path.isEmpty && !overflows && mode == .trio && !duoTable ? [.height(quickHeight)] : [.large])
+        .presentationDetents(path.isEmpty && !overflows && mode == .trio && !duoTable && !WindowMetrics.duoBook ? [.height(quickHeight)] : [.large])
         .fittedFormSizing(idealHeight: path.isEmpty && mode == .trio ? quickHeight : DS.Sheet.maxHeight)
         .presentationDragIndicator(.visible)
         .animation(DS.Motion.base(reduceMotion), value: m.pick?.imdb)
@@ -235,13 +259,7 @@ struct DecideView: View {
                 }
             }
             .entrance("decide-\(opened)-title", order: 0)
-            DSSelector(options: [.init(id: DecideModel.Mode.trio, title: Text("Tres que caben"), symbol: DS.Symbol.decideTrio),
-                                 .init(id: .deck, title: Text("Una por una"), symbol: DS.Symbol.decideDeck)],
-                       selection: Binding(get: { mode }, set: { switchMode(to: $0, m) }), adapts: false)
-                .accessibilityIdentifier("decide-mode")
-                .entrance("decide-\(opened)-tabs", order: 1)
-            DecideControls(model: m, deck: mode == .deck, openFilters: { path.append(.more) })
-                .entrance("decide-\(opened)-controls", order: 2)
+            if !controlsBelow || m.pick == nil { modeControls(m) }
         }
     }
 
@@ -281,61 +299,93 @@ struct DecideView: View {
     }
 
     /// Tres carteles lado a lado (la elegida, resaltada); debajo, su nombre, sus datos y por qué verla; luego Ver, Barajar y «⋯».
+    /// Los tres carteles (la elegida, resaltada).
+    private func posters(_ m: DecideModel, _ s: Suggestion) -> some View {
+        Group {
+                // Cada cartel mide un tercio aunque queden uno o dos, centrados y sin huecos (F4).
+                DecideTrioLayout {
+                    ForEach(Array(m.picks.enumerated()), id: \.element.imdb) { index, option in
+                        let chosen = option.imdb == s.imdb
+                        // Crece hacia adentro: la de la orilla no se sale del margen.
+                        let anchor: UnitPoint = m.picks.count > 1 && index == 0 ? .bottomLeading : m.picks.count > 1 && index == m.picks.count - 1 ? .bottomTrailing : .bottom
+                        // Tocar otro cartel lo elige; tocar el elegido abre su ficha (la de la serie o la película).
+                        // Un solo juego: mismo tamaño y misma base. La elegida crece un poco desde abajo y se levanta con su sombra
+                        // (`grow`); la que deja de serlo se recoge (`fold`). Sin marco ni las otras apagadas (pulido de DE2).
+                        // Se hunde tantito al apretarlo (`DSPressStyle`). Al barajar sale encogiéndose y la nueva entra subiendo, una
+                        // tras otra (`DecideTrioLayout.shuffle`).
+                        Button { if chosen { go(option.route) } else { m.select(option) } } label: {
+                            PosterView(url: option.poster, title: option.title)
+                                .matchedGeometryEffect(id: DecideView.heroKey(option.imdb), in: hero, isSource: true)
+                                .shadow(chosen ? DS.Elevation.high : DS.Elevation.high.color(.clear))
+                                .scaleEffect(chosen ? DS.Decide.chosenScale : 1, anchor: anchor)
+                                .animation(chosen ? DS.Motion.grow(reduceMotion) : DS.Motion.fold(reduceMotion), value: chosen)
+                        }
+                        .buttonStyle(DSPressStyle())
+                        .zIndex(chosen ? 1 : 0)
+                        .scaleEffect(leaving ? DS.DecideLive.shuffleFrom : 1, anchor: .bottom)
+                        .opacity(leaving ? 0 : 1)
+                        .animation(DS.Motion.fold(reduceMotion)?.delay(Double(index) * DS.DecideLive.shuffleStagger), value: leaving)
+                        .transition(DecideTrioLayout.shuffle(index: index, reduceMotion: reduceMotion))
+                        .accessibilityLabel(Text(verbatim: titleName(option.title, id: option.imdb, kind: option.kind)))   // lo mismo que se lee debajo
+                        .accessibilityHint(chosen ? Text("Abre la ficha") : Text(verbatim: ""))
+                        .accessibilityAddTraits(chosen ? .isSelected : [])
+                        .accessibilityIdentifier(chosen ? "decide-chosen" : "decide-option")
+                    }
+                }
+                .padding(.top, DS.Space.s2)   // lo que crece la elegida, sin encimarse en los controles
+                .frame(maxWidth: tableTrioWidth ?? bookTrioWidth ?? .infinity)
+                .frame(maxWidth: .infinity)
+                .background { glow }
+                .dsFeedback(.selection, trigger: s.imdb)
+        }
+    }
+
+    /// Su nombre, sus datos y por qué verla; luego Ver, Barajar y «⋯».
+    private func below(_ m: DecideModel, _ s: Suggestion) -> some View {
+        let facts = words.why(s, m)
+        // Acostado, el nombre en la mitad izquierda y Ver, Barajar y «⋯» en la derecha: nada de texto sobre el pliegue.
+        let layout = bookSplit ? AnyLayout(HStackLayout(alignment: .center, spacing: DS.Fold.gap))
+                               : AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Layout.titleToContent))
+        return Group {
+                layout {
+                VStack(alignment: .leading, spacing: DS.Space.s1) {
+                    Text(verbatim: titleName(s.title, id: s.imdb, kind: s.kind)).recipe(.cardTitle).lineLimit(typeSize.isAccessibilitySize ? 2 : 1, reservesSpace: true)
+                    Text(verbatim: facts).recipe(.label, color: DS.accent).lineLimit(1, reservesSpace: true)
+                    Text(verbatim: words.pitch(s) ?? "").recipe(.footnote, color: DS.textMuted).lineLimit(2, reservesSpace: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentTransition(.opacity)
+                .animation(DS.Motion.fade, value: s.imdb)
+                .contentShape(Rectangle())
+                .onTapGesture { go(s.route) }
+                actions(m, s)
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { h in if h != belowHeight { belowHeight = h } }
+        }
+    }
+
     @ViewBuilder private func proposal(_ m: DecideModel) -> some View {
         if let s = m.pick {
-            let facts = words.why(s, m)
-            // Cada cartel mide un tercio aunque queden uno o dos, centrados y sin huecos (F4).
-            DecideTrioLayout {
-                ForEach(Array(m.picks.enumerated()), id: \.element.imdb) { index, option in
-                    let chosen = option.imdb == s.imdb
-                    // Crece hacia adentro: la de la orilla no se sale del margen.
-                    let anchor: UnitPoint = m.picks.count > 1 && index == 0 ? .bottomLeading : m.picks.count > 1 && index == m.picks.count - 1 ? .bottomTrailing : .bottom
-                    // Tocar otro cartel lo elige; tocar el elegido abre su ficha (la de la serie o la película).
-                    // Un solo juego: mismo tamaño y misma base. La elegida crece un poco desde abajo y se levanta con su sombra
-                    // (`grow`); la que deja de serlo se recoge (`fold`). Sin marco ni las otras apagadas (pulido de DE2).
-                    // Se hunde tantito al apretarlo (`DSPressStyle`). Al barajar sale encogiéndose y la nueva entra subiendo, una
-                    // tras otra (`DecideTrioLayout.shuffle`).
-                    Button { if chosen { go(option.route) } else { m.select(option) } } label: {
-                        PosterView(url: option.poster, title: option.title)
-                            .matchedGeometryEffect(id: DecideView.heroKey(option.imdb), in: hero, isSource: true)
-                            .shadow(chosen ? DS.Elevation.high : DS.Elevation.high.color(.clear))
-                            .scaleEffect(chosen ? DS.Decide.chosenScale : 1, anchor: anchor)
-                            .animation(chosen ? DS.Motion.grow(reduceMotion) : DS.Motion.fold(reduceMotion), value: chosen)
+            if bookSplit {
+                // El Duo abierto y acostado (30 nov 2026, «mucho espacio muerto… haz más grandes los pósters»): la hoja a todo
+                // lo alto, los carteles tan grandes como quepan y debajo, en dos mitades, el nombre y los botones.
+                posters(m, s)
+                below(m, s)
+            } else {
+                posters(m, s)
+                if duoTable {
+                    Color.clear.frame(height: WindowMetrics.foldWidth + DS.TitleAction.duoFoldAir)   // DX3: el pliegue, entre ver y decidir
+                    // Abajo, junto al pulgar, y centrado en su mitad (arriba, solo carteles; 30 nov 2026: «mucho espacio muerto»).
+                    VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                        if controlsBelow { modeControls(m) }
+                        below(m, s)
                     }
-                    .buttonStyle(DSPressStyle())
-                    .zIndex(chosen ? 1 : 0)
-                    .scaleEffect(leaving ? DS.DecideLive.shuffleFrom : 1, anchor: .bottom)
-                    .opacity(leaving ? 0 : 1)
-                    .animation(DS.Motion.fold(reduceMotion)?.delay(Double(index) * DS.DecideLive.shuffleStagger), value: leaving)
-                    .transition(DecideTrioLayout.shuffle(index: index, reduceMotion: reduceMotion))
-                    .accessibilityLabel(Text(verbatim: titleName(option.title, id: option.imdb, kind: option.kind)))   // lo mismo que se lee debajo
-                    .accessibilityHint(chosen ? Text("Abre la ficha") : Text(verbatim: ""))
-                    .accessibilityAddTraits(chosen ? .isSelected : [])
-                    .accessibilityIdentifier(chosen ? "decide-chosen" : "decide-option")
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { h in if h != tableBelow { tableBelow = h } }
+                    .padding(.top, tableCenter)
+                } else {
+                    below(m, s)
                 }
             }
-            .padding(.top, DS.Space.s2)   // lo que crece la elegida, sin encimarse en los controles
-            .frame(maxWidth: tableTrioWidth ?? bookTrioWidth ?? .infinity)
-            .frame(maxWidth: .infinity)
-            .background { glow }
-            .dsFeedback(.selection, trigger: s.imdb)
-            if duoTable { Color.clear.frame(height: WindowMetrics.foldWidth + DS.TitleAction.duoFoldAir) }   // DX3: el pliegue, entre ver y decidir
-            // Sus datos al margen, con el mismo alto siempre (los renglones se apartan aunque vengan vacíos): al cambiar de
-            // elegida el texto se funde y nada brinca.
-            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-            VStack(alignment: .leading, spacing: DS.Space.s1) {
-                Text(verbatim: titleName(s.title, id: s.imdb, kind: s.kind)).recipe(.cardTitle).lineLimit(typeSize.isAccessibilitySize ? 2 : 1, reservesSpace: true)
-                Text(verbatim: facts).recipe(.label, color: DS.accent).lineLimit(1, reservesSpace: true)
-                Text(verbatim: words.pitch(s) ?? "").recipe(.footnote, color: DS.textMuted).lineLimit(2, reservesSpace: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentTransition(.opacity)
-            .animation(DS.Motion.fade, value: s.imdb)
-            .contentShape(Rectangle())
-            .onTapGesture { go(s.route) }
-            actions(m, s)
-            }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { h in if h != belowHeight { belowHeight = h } }
         } else if let empty = m.empty {
             nothing(m, empty)
         } else {
@@ -474,3 +524,4 @@ struct DecideView: View {
         }
     }
 }
+
