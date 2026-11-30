@@ -50,3 +50,12 @@ Pikmin corre bien en iCube con StikDebug + LocalDevVPN (Fer, 29 nov). Instalados
 God of War III: los datos llegaron enteros desde la Lenovo (50 874 505 151 bytes, 6244 archivos) y la herramienta de Olympus los preparó en la Mac (GW1, OK de Fer). Ahora se están copiando al iPhone, a `Documents/gow3/` de Olympus. Al terminar se borra la copia de la Mac (51 GB). Después: Black Ops II en XeniOS, Dante's Inferno y DukeX para Battlefront II.
 
 Cómo se pasan juegos grandes: la Mac abre un receptor temporal con clave en el puerto 8798. Corre con `/usr/bin/python3`, porque el firewall de la Mac bloquea el Python de Homebrew. La Lenovo empuja el archivo, que se desempaca al vuelo. El trabajo vive en `/var/tmp/orbital-motores`, porque alguien borró `/tmp`.
+
+### 29 nov, noche
+
+- **God of War III (Olympus):** en el iPhone, completo: 6247 archivos, 50 906 151 041 bytes, igual que en la Mac. Ya se borró de la Mac.
+- **Black Ops II (XeniOS):** en `Documents/content/0000000000000000/415608C3/` (el formato de contenido de Xbox 360), completo: 844 archivos, 16 340 167 889 bytes. Ya se borró de la Mac.
+- **Dante's Inferno (XeniOS):** la copia se cortó porque el iPhone se quedó sin espacio. Se quitó el archivo a medias. Espera a que Fer libere ~8 GB.
+- **DukeX (Xbox original):** compilado e instalado (`mx.iracheta.orbital.xbox`), con el BIOS, el MCPX, la EEPROM y el disco duro en `Documents/BIOS`. Battlefront II (XISO, 3,7 GB) espera espacio. Necesita JIT por StikDebug con el script Universal.js asignado a DukeX.
+- Para armar DukeX en la Mac: vcpkg `arm64-ios` con un triplet propio que enlaza CoreFoundation, libepoxy sin EGL ni X11, libpcap de tipo `null`, MoltenVK 1.4.2 de Khronos, `cmake` en el archivo cruzado de meson, glslang solo por pkg-config, `--disable-libusb` y pyyaml en el venv de la compilación.
+- XeniOS también correría juegos de Xbox original, pero necesita XeFu: archivos de sistema de una Xbox 360 real que no tenemos.
