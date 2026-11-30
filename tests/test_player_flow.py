@@ -456,7 +456,7 @@ def test_player_ui_pieces():
     hud = ui.Hud("X", position=2000, duration=6000, chapters=[0, 1800, 4000], chapter_titles=["Intro", "Chapter 2", "El final"])
     assert ui.chapter_at(hud) == "Capítulo 2"  # nombre genérico: solo el número
     assert ui.ring(0, 0, 10, 2, 0, ui.TEXT) == "" and "m " in ui.ring(0, 0, 10, 2, .5, ui.TEXT)
-    assert "EN PAUSA" not in ui.hud_ass(ui.Hud("X", paused=True)) and "En pausa" in ui.hud_ass(ui.Hud("X", paused=True))
+    assert "EN PAUSA" not in ui.hud_ass(ui.Hud("X", paused=True)) and "Seguir viendo" in ui.hud_ass(ui.Hud("X", paused=True))
 
 
 

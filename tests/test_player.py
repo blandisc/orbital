@@ -103,9 +103,10 @@ def test_a_pauses_and_shows_the_bar_with_the_legend():
     assert ("set_property", "pause", True) in mpv.sent
     hud = mpv.overlays[1]
     # TB-45 (V1, 24 nov 2026): el botón de la pausa dice «Seguir viendo» (la frase de la tarjeta), no «Continuar» a secas.
-    assert "Interstellar" in hud and "En pausa" in hud and "Seguir viendo" in hud and "Audio y subtítulos" in hud
+    assert "Interstellar" in hud and "Seguir viendo" in hud and "Audio y subtítulos" in hud
     assert "Continuar" not in hud
-    assert "Subtítulos en inglés" in hud and "10:00" in hud and "EN PAUSA" not in hud
+    # Pausa minimalista (29 nov 2026): sin «En pausa» (queda el ‖ junto al tiempo) ni la línea de audio; cuánto falta, en palabras.
+    assert "10:00" in hud and "En pausa" not in hud and "Quedan" in hud and "Subtítulos en inglés" not in hud
 
 
 def test_seek_and_volume():
@@ -472,11 +473,11 @@ def test_quick_presses_use_what_was_asked_not_the_stale_value():
 def test_paused_video_gets_its_bar_back_after_a_panel():
     p, mpv = make_player()
     p.press("a")  # pausa
-    assert mpv.overlays.get(1) and "En pausa" in mpv.overlays[1]
+    assert mpv.overlays.get(1) and "Seguir viendo" in mpv.overlays[1]
     p.press("x")
     assert mpv.overlays.get(1) is None
     p.press("b")
-    assert mpv.overlays.get(1) and "En pausa" in mpv.overlays[1]
+    assert mpv.overlays.get(1) and "Seguir viendo" in mpv.overlays[1]
 
 
 def test_old_watcher_does_not_touch_the_new_video():
@@ -623,14 +624,13 @@ def test_keyboard_brackets_change_episode_with_one_press():
 def test_paused_hints_say_rt_next_episode_only_when_there_is_one():
     hud = player_ui.Hud(title="Los Simpson", detail="T5 E2 · Cape Feare", position=500, duration=1300, paused=True,
                         series=True, next="E3")
-    assert "Siguiente episodio" in player_ui.hud_ass(hud) and "Mantén: episodio" not in player_ui.hud_ass(hud)
-    last = player_ui.Hud(title="Los Simpson", position=500, duration=1300, paused=True, series=True)
-    assert "Siguiente episodio" not in player_ui.hud_ass(last)
+    # Pausa minimalista (29 nov 2026): en pausa RT ya no se anuncia abajo (su camino a la vista es «Episodios»).
+    assert "Siguiente episodio" not in player_ui.hud_ass(hud) and "Episodios" in player_ui.hud_ass(hud)
     playing = player_ui.Hud(title="Los Simpson", position=500, duration=1300, series=True, next="T6 E1")
     assert "Siguiente episodio" in player_ui.hud_ass(playing)
     player_ui.set_input("keyboard")
     try:
-        assert "]" in player_ui.hud_ass(hud)  # con teclado, la tecla
+        assert "]" in player_ui.hud_ass(playing)  # con teclado, la tecla
     finally:
         player_ui.set_input("gamepad")
 
@@ -1203,7 +1203,7 @@ def test_paused_shows_the_title_logo_instead_of_plain_text():
     # Cabe en 860 × 190 del lienzo (1080 de alto): en una pantalla 4K, al doble en píxeles.
     assert (fmt, w, h, stride, x) == ("bgra", 1520, 380, 1520 * 4, player_ui.MARGIN * 2)
     assert len(open(path, "rb").read()) == w * h * 4
-    assert "Interstellar" not in mpv.overlays[1].split("En pausa", 1)[1].split("Seguir viendo", 1)[0]  # sin el nombre en texto
+    assert "Interstellar" not in mpv.overlays[1].split("Seguir viendo", 1)[0]  # sin el nombre en texto
     p.press("a")  # sigue: el logo se va con la barra de pausa
     assert ("overlay-remove", 0) in mpv.sent
     q, mpv2 = make_player()
@@ -1313,9 +1313,9 @@ def test_a_pause_bar_drawn_while_the_clip_waited_does_not_stay_over_it():
     p, mpv = make_player(pause=True)
     p._held = True
     p.show_hud()
-    assert "En pausa" in (mpv.overlays[1] or "")
+    assert "Seguir viendo" in (mpv.overlays[1] or "")
     p.release_start()
-    assert "En pausa" not in (mpv.overlays[1] or "")
+    assert "Seguir viendo" not in (mpv.overlays[1] or "")
 
 
 def test_video_memory_is_checked_before_opening_mpv():
@@ -1389,13 +1389,12 @@ def test_the_pause_fades_in_and_the_logo_waits_for_the_end(monkeypatch):
     p, mpv = make_player(pause=True)
     p.show_hud(paused=True)
     first = mpv.overlays[1]
-    assert "En pausa" in first  # el texto ya está, pero más transparente
+    assert "Seguir viendo" in first  # el texto ya está, pero más transparente
     fades = sorted((s for s in steps if s.fn.__name__ == "step"), key=lambda s: s.delay)
     assert len(fades) > 1
     for s in fades:
         s.fn(*s.args)
     final = mpv.overlays[1]
-    assert "\\1a&H70&" in final  # el velo ya con su oscuridad entera
     assert final != first and player_ui.fade(final, .35) == first
     p.show_hud(paused=True)  # ya en pausa, volver a pintarla no la funde otra vez
     assert mpv.overlays[1] == final
@@ -1443,8 +1442,9 @@ def test_pause_shows_the_episode_on_its_own_line_and_the_synopsis_ends_on_a_full
     hud = player_ui.Hud(title="Los Simpson", detail="T13 E22 · Papá tiene una placa nueva", facts="2002 · ★ 8.6", series=True, paused=True)
     ass = player_ui.paused_ass(hud)
     assert "T13 E22 · Papá tiene una placa nueva" in ass and "Papá tiene una placa nueva · 2002" not in ass
-    movie = player_ui.paused_ass(player_ui.Hud(title="Midsommar", detail="Película", facts="2019", paused=True))
-    assert "Película · 2019" in movie  # en una película la línea de datos sigue entera
+    assert "★ 8.6" in ass and "2002" not in ass  # pausa minimalista: de los datos, solo la calificación
+    movie = player_ui.paused_ass(player_ui.Hud(title="Midsommar", detail="Película", facts="2019", description="Un festival.", paused=True))
+    assert "2019" not in movie and "Un festival" not in movie  # sin línea de datos ni sinopsis
 
 
 def test_the_bottom_line_shows_the_flag_instead_of_the_language():
