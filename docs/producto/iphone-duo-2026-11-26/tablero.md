@@ -76,3 +76,12 @@ Capturas de 22 pantallas × C, A, P y M en `capturas/barrido/<postura>/` (guion 
 ### Decisiones de Fer (30 nov)
 - **DX1, DX2 y DX3: sí.** Ficha al lado, arrastrar a la TV (con el botón «Ver en la TV» siempre visible) y «Decide por mí» a medio abrir. Orden: DX1 → DX3 → DX2.
 - **FD1:** Fer se inclina por B (el arte cruza el pliegue y solo se esquivan texto y botones). Falta su «sí, B» para aplicarlo.
+
+### Vuelta 5 (30 nov) — FD1-B y barrido completo
+- **FD1-B decidido por Fer** («vamos con la B»): `DS.Fold.seam`/`cardHalf`; el arte corre sin franja, texto y botones siguen esquivando el pliegue. Prueba `testArtHasNoStripAtTheFold` y DuoOpenUITests acostado — **toques** (5/5 pasan en su postura).
+- Juegos · ficha acostada: portada baja (ya no esconde «Jugar») y botones en la mitad izquierda — **toques** (captura).
+- Buscar de pie y a medio abrir: «Lo más popular hoy» llena la mitad de abajo — **toques** (captura). Ya no hace falta Canvas.
+- Cerrado: el reloj que baja con una hoja abierta y el círculo negro son del sistema (cámara exterior) — **aceptado**.
+- 17 Pro iOS 27: Buscar, Inicio y ficha de juego sin cambios — comprobado con captura.
+- Barrido A, P, M, C completo; en revisión por los dos revisores (producto y técnico).
+- Sigue: DX1 → DX3 → DX2.
