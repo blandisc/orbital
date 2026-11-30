@@ -1,0 +1,278 @@
+<title>Subtítulos desde el control del iPhone</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Plan: página de decisión; arriba la recomendación en una línea, luego antes/después y las tres decisiones lado a lado. */
+:root{
+  --bg:#f4f4f2; --fg:#17171a; --muted:#5d5d66; --line:#dcdcd8; --card:#ffffff; --pick:#0b7f86; --pickbg:#e3f3f3; --warn:#9a5b00; --warnbg:#fff4e0;
+  --ph-bg:#000; --ph-surf:#1c1c1f; --ph-surf2:#2a2a2e; --ph-text:#f3f3f5; --ph-muted:#9b9ba3; --ph-teal:#57d3cf; --ph-line:#333338; --ph-warn:#f2b45a;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:Inter,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121214;--fg:#ececef;--muted:#a3a3ad;--line:#2c2c31;--card:#1a1a1d;--pick:#5fd0cb;--pickbg:#14302f;--warn:#f2b45a;--warnbg:#2e2412;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121214;--fg:#ececef;--muted:#a3a3ad;--line:#2c2c31;--card:#1a1a1d;--pick:#5fd0cb;--pickbg:#14302f;--warn:#f2b45a;--warnbg:#2e2412;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px;display:flex;flex-direction:column;gap:36px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:30px;line-height:1.15}
+h2{font-size:22px}
+h3{font-size:16px}
+p{margin:0;max-width:68ch}
+.lead{color:var(--muted);font-size:16px}
+section{display:flex;flex-direction:column;gap:14px}
+.rec{background:var(--pickbg);border:1px solid var(--pick);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.rec b{color:var(--pick)}
+.codes{display:flex;flex-wrap:wrap;gap:8px}
+.code{font-family:var(--display);font-weight:600;border:1px solid var(--line);border-radius:8px;padding:2px 10px;background:var(--card)}
+.code.on{border-color:var(--pick);color:var(--pick)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.opt.pick{border-color:var(--pick);box-shadow:0 0 0 1px var(--pick) inset}
+.opt header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--pick)}
+.opt ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.gana{color:var(--fg)} .pierde{color:var(--muted)}
+.why{font-size:14px;color:var(--muted)}
+/* teléfono */
+.phone{background:var(--ph-bg);color:var(--ph-text);border-radius:30px;padding:14px 12px 16px;width:100%;max-width:300px;align-self:center;font-size:12.5px;line-height:1.35;border:6px solid #2b2b2f;display:flex;flex-direction:column;gap:8px}
+.grab{width:36px;height:4px;border-radius:2px;background:#48484e;align-self:center}
+.sheet-t{font-weight:700;font-size:15px;text-align:center}
+.hero{display:flex;gap:10px;align-items:center}
+.poster{width:44px;height:64px;border-radius:6px;background:linear-gradient(160deg,#c98a3c,#5b3b1c);flex:none}
+.hero .t{font-weight:600;font-size:14px}
+.hero .s{color:var(--ph-teal);font-size:12px}
+.sec{color:var(--ph-muted);font-size:11.5px;font-weight:600;margin-top:4px;display:flex;gap:6px;align-items:center}
+.grp{background:var(--ph-surf);border-radius:12px;overflow:hidden}
+.row{display:flex;gap:9px;align-items:center;padding:8px 10px;border-top:1px solid var(--ph-line)}
+.row:first-child{border-top:0}
+.row .ic{width:18px;text-align:center;color:var(--ph-muted);flex:none}
+.row .tx{flex:1;min-width:0}
+.row .d{color:var(--ph-muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .ck{color:var(--ph-text);font-weight:700}
+.row .chev{color:var(--ph-muted)}
+.row.sel .tx>div:first-child{font-weight:600}
+.row.act .tx{color:var(--ph-text)}
+.notice{background:#2d2414;color:var(--ph-warn);border-radius:10px;padding:8px 10px;font-size:12px}
+.steps{display:flex;align-items:center;gap:6px}
+.btn{width:28px;height:28px;border-radius:50%;background:var(--ph-surf2);display:grid;place-items:center;font-weight:700}
+.val{min-width:76px;text-align:center;font-variant-numeric:tabular-nums;font-size:11.5px}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--ph-muted);border-top-color:transparent;display:inline-block}
+.keys{display:grid;gap:6px}
+.key{background:var(--ph-surf);border-radius:12px;padding:9px 4px;text-align:center;font-size:11px;display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;min-height:52px}
+.key .g{font-size:15px}
+.scrub{height:4px;border-radius:2px;background:var(--ph-surf2);position:relative}
+.scrub::after{content:"";position:absolute;left:0;top:0;bottom:0;width:42%;background:var(--ph-text);border-radius:2px}
+.time{display:flex;justify-content:space-between;color:var(--ph-muted);font-size:10.5px;font-variant-numeric:tabular-nums}
+.back{color:var(--ph-teal);font-size:12.5px}
+.foot{color:var(--ph-muted);font-size:11px;padding:0 4px}
+.cap{font-size:13px;color:var(--muted);text-align:center}
+.mark{outline:2px dashed var(--ph-teal);outline-offset:2px;border-radius:12px}
+.review{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.review ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.states{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.state{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px}
+.state b{display:block;margin-bottom:2px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:10px">
+  <h1>Subtítulos desde el control del iPhone</h1>
+  <p class="lead">Lo que dijiste: «sale solamente un subtítulo, estás buscando más y no descarga más y no encuentras más». La TV ya lo resolvió el 28 nov. Esto pone lo mismo en el control del iPhone, con los mismos nombres. Nada se construye hasta que decidas.</p>
+  <div class="rec">
+    <div><b>Mi recomendación: SB1-A · SB2-B · SB3-A.</b> Una sola tecla «Audio y subtítulos»; en la hoja, los 3 mejores en español a un toque y «Buscar más subtítulos» para la lista completa; al tocar uno, la hoja se queda abierta para probar otro.</div>
+    <div class="codes"><span class="code on">SB1-A</span><span class="code on">SB2-B</span><span class="code on">SB3-A</span></div>
+  </div>
+</header>
+
+<section>
+  <h2>Antes y después</h2>
+  <p>Maquetas a escala del iPhone 17 Pro, con lo que trae «Dune» en los datos de prueba de la TV. Las de «antes» copian lo que hoy pinta la app.</p>
+  <div class="pair">
+    <div class="opt">
+      <header><h3>Antes · el control</h3></header>
+      <div class="phone">
+        <div class="time"><span>1:04:12</span><span>2:35:01</span></div><div class="scrub"></div>
+        <div class="keys" style="grid-template-columns:repeat(3,1fr)"><div class="key"><span class="g">↺</span>−10 s</div><div class="key"><span class="g">❚❚</span>Pausa</div><div class="key"><span class="g">↻</span>+10 s</div></div>
+        <div class="keys" style="grid-template-columns:repeat(4,1fr)"><div class="key mark"><span class="g">〰</span>Inglés</div><div class="key mark"><span class="g">💬</span>Español</div><div class="key"><span class="g">▤</span>Versión</div><div class="key"><span class="g">⎋</span>Salir</div></div>
+      </div>
+      <ul class="pierde"><li>Dos teclas con el idioma escrito: repiten lo que ya ves en la TV.</li><li>Un toque en «Español» salta a la siguiente pista del video. Si el video trae una sola, no hay a dónde ir.</li></ul>
+    </div>
+    <div class="opt pick">
+      <header><h3>Después · el control</h3><span class="tag">SB1-A</span></header>
+      <div class="phone">
+        <div class="time"><span>1:04:12</span><span>2:35:01</span></div><div class="scrub"></div>
+        <div class="keys" style="grid-template-columns:repeat(3,1fr)"><div class="key"><span class="g">↺</span>−10 s</div><div class="key"><span class="g">❚❚</span>Pausa</div><div class="key"><span class="g">↻</span>+10 s</div></div>
+        <div class="keys" style="grid-template-columns:1.6fr 1fr 1fr"><div class="key mark"><span class="g">💬</span>Audio y subtítulos</div><div class="key"><span class="g">▤</span>Versión</div><div class="key"><span class="g">⎋</span>Salir</div></div>
+      </div>
+      <ul class="gana"><li>Una tecla con el mismo nombre que la pausa de la TV.</li><li>Un toque abre «Cómo lo ves». En una serie se suma «Episodios», como hoy.</li></ul>
+    </div>
+  </div>
+
+  <div class="pair">
+    <div class="opt">
+      <header><h3>Antes · «Cómo lo ves»</h3></header>
+      <div class="phone">
+        <div class="grab"></div><div class="sheet-t">Cómo lo ves</div>
+        <div class="hero"><div class="poster"></div><div><div class="t">Dune</div><div class="s">🔊 Inglés&nbsp;&nbsp;💬 Inglés</div></div></div>
+        <div class="sec">〰 Idioma</div>
+        <div class="grp"><div class="row sel"><span class="ic">🔊</span><div class="tx"><div>Inglés</div><div class="d">5.1</div></div><span class="ck">✓</span></div><div class="row"><span class="ic">🔊</span><div class="tx"><div>Español</div><div class="d">Latino · 2.0</div></div></div></div>
+        <div class="sec">💬 Subtítulos</div>
+        <div class="grp mark"><div class="row"><span class="ic">⊘</span><div class="tx">Sin subtítulos</div></div><div class="row sel"><span class="ic">💬</span><div class="tx"><div>Inglés</div></div><span class="ck">✓</span></div><div class="row"><span class="ic">💬</span><div class="tx"><div>Español</div><div class="d">Forzados</div></div></div></div>
+        <div class="sec">▤ Versión</div>
+        <div class="grp"><div class="row"><span class="ic">★</span><div class="tx"><div>Ultra HD 4K</div><div class="d">La que pondría tu TV · 18 GB</div></div></div></div>
+      </div>
+      <ul class="pierde"><li>Solo lo que trae el video. Nada de internet, ni «este no sirve», ni el tiempo.</li><li>La línea turquesa de arriba repite lo de las palomitas.</li></ul>
+    </div>
+    <div class="opt pick">
+      <header><h3>Después · «Cómo lo ves»</h3><span class="tag">SB2-B</span></header>
+      <div class="phone">
+        <div class="grab"></div><div class="sheet-t">Cómo lo ves</div>
+        <div class="hero"><div class="poster"></div><div><div class="t">Dune</div></div></div>
+        <div class="sec">〰 Idioma</div>
+        <div class="grp"><div class="row sel"><span class="ic">🔊</span><div class="tx"><div>Inglés</div><div class="d">5.1</div></div><span class="ck">✓</span></div><div class="row"><span class="ic">🔊</span><div class="tx"><div>Español</div><div class="d">Latino · 2.0</div></div></div></div>
+        <div class="sec">💬 Subtítulos</div>
+        <div class="grp mark">
+          <div class="row"><span class="ic">⊘</span><div class="tx">Sin subtítulos</div></div>
+          <div class="row sel"><span class="ic">🇲🇽</span><div class="tx"><div>Español</div><div class="d">Coincide con tu copia · 5 mil descargas · WEBRip-XYZ</div></div><span class="ck">✓</span></div>
+          <div class="row"><span class="ic">🇲🇽</span><div class="tx"><div>Español</div><div class="d">900 descargas · BluRay-SPARKS</div></div></div>
+          <div class="row"><span class="ic">🇲🇽</span><div class="tx"><div>Español</div><div class="d">10 descargas · WEB-DL-NTb</div></div></div>
+          <div class="row act"><span class="ic">⌕</span><div class="tx">Buscar más subtítulos</div><span class="chev">›</span></div>
+        </div>
+        <div class="grp">
+          <div class="row act"><span class="ic">⤼</span><div class="tx">Este no quedó</div></div>
+          <div class="row"><span class="ic">⏱</span><div class="tx">Ajustar tiempo</div><div class="steps"><span class="btn">−</span><span class="val">A tiempo</span><span class="btn">+</span></div></div>
+        </div>
+        <div class="sec">▤ Versión</div>
+        <div class="grp"><div class="row"><span class="ic">★</span><div class="tx"><div>Ultra HD 4K</div><div class="d">La que pondría tu TV · 18 GB</div></div></div></div>
+      </div>
+      <ul class="gana"><li>Los de internet, por fin, con la etiqueta de la TV.</li><li>«Este no quedó» y «Ajustar tiempo» a la mano, en su propio grupo para que no parezcan un subtítulo más.</li><li>El que está puesto siempre sale arriba con ✓, aunque sea de «Más opciones».</li><li>Arriba solo el póster y el nombre.</li></ul>
+    </div>
+  </div>
+
+  <div class="pair">
+    <div class="opt pick">
+      <header><h3>Después · «Buscar más subtítulos»</h3><span class="tag">lista completa</span></header>
+      <div class="phone">
+        <div class="back">‹ Cómo lo ves</div><div class="sheet-t">Buscar más subtítulos</div>
+        <div class="sec">En español</div>
+        <div class="grp">
+          <div class="row"><span class="ic">⊘</span><div class="tx">Sin subtítulos</div></div>
+          <div class="row sel"><span class="ic">🇲🇽</span><div class="tx"><div>Español</div><div class="d">Coincide con tu copia · 5 mil · WEBRip-XYZ</div></div><span class="ck">✓</span></div>
+          <div class="row"><span class="ic">🇲🇽</span><div class="tx"><div>Español</div><div class="d">900 descargas · BluRay-SPARKS</div></div></div>
+          <div class="row"><span class="ic">🇲🇽</span><div class="tx"><div>Español</div><div class="d">10 descargas · WEB-DL-NTb</div></div></div>
+          <div class="row"><span class="ic">🇲🇽</span><div class="tx"><div>Español</div><div class="d">3 descargas · otra</div></div></div>
+        </div>
+        <div class="grp"><div class="row act"><span class="ic">…</span><div class="tx"><div>Más opciones</div><div class="d">Para sordos, forzados y otros idiomas · 5</div></div><span class="chev">›</span></div></div>
+        <div class="foot">Tocar uno lo pone en la TV.</div>
+      </div>
+    </div>
+    <div class="opt pick">
+      <header><h3>Después · «Más opciones»</h3><span class="tag">ninguno se esconde</span></header>
+      <div class="phone">
+        <div class="back">‹ Buscar más subtítulos</div><div class="sheet-t">Más opciones</div>
+        <div class="sec">Español</div>
+        <div class="grp">
+          <div class="row"><span class="ic">🦻</span><div class="tx"><div>Español</div><div class="d">Para sordos · 99 mil descargas · BluRay.SDH</div></div></div>
+          <div class="row"><span class="ic">ⓕ</span><div class="tx"><div>Español</div><div class="d">Forzados · del video</div></div></div>
+          <div class="row"><span class="ic">ⓕ</span><div class="tx"><div>Español</div><div class="d">Forzados · 1 descarga</div></div></div>
+        </div>
+        <div class="sec">Inglés</div>
+        <div class="grp">
+          <div class="row"><span class="ic">🇺🇸</span><div class="tx"><div>Inglés</div><div class="d">Del video</div></div></div>
+          <div class="row"><span class="ic">🇺🇸</span><div class="tx"><div>Inglés</div><div class="d">50 descargas · WEB-DL-NTb</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Cuando algo no sale</h2>
+  <div class="pair">
+    <div class="opt">
+      <header><h3>No hay en español</h3></header>
+      <div class="phone">
+        <div class="sec">💬 Subtítulos</div>
+        <div class="notice">No hay en español; hay en inglés</div>
+        <div class="grp"><div class="row"><span class="ic">⊘</span><div class="tx">Sin subtítulos</div></div><div class="row"><span class="ic">🇺🇸</span><div class="tx"><div>Inglés</div><div class="d">Del video</div></div></div><div class="row act"><span class="ic">⌕</span><div class="tx">Buscar más subtítulos</div><span class="chev">›</span></div></div>
+      </div>
+      <p class="why">El mismo aviso que sale en la TV. Abajo, lo que sí hay.</p>
+    </div>
+    <div class="opt">
+      <header><h3>Poniendo uno</h3></header>
+      <div class="phone">
+        <div class="grp"><div class="row"><span class="ic">🇲🇽</span><div class="tx"><div>Español</div><div class="d">Coincide con tu copia · 5 mil</div></div></div><div class="row sel"><span class="ic">🇲🇽</span><div class="tx"><div>Español</div><div class="d">Poniendo… · BluRay-SPARKS</div></div><span class="spin"></span></div></div>
+      </div>
+      <p class="why">La TV lo baja de internet en ese momento; con red lenta tarda unos segundos. Si falla, el renglón lo dice y te deja tocar otro.</p>
+    </div>
+  </div>
+  <div class="states">
+    <div class="state"><b>Buscando</b>La primera vez por video la TV busca en internet: «Buscando subtítulos en tu TV…» con la rueda, como en Versión.</div>
+    <div class="state"><b>No se pudo poner</b>El renglón regresa sin ✓ y dice lo que contesta la TV, por ejemplo «No pude bajar ese subtítulo (¿sin internet?)». Espera hasta un minuto (lo normal es 1 a 3 s) y antes de rendirse vuelve a preguntar a la TV, por si sí lo puso.</div>
+    <div class="state"><b>Sin internet en la TV</b>Solo los del video, con el aviso de la TV tal cual: «Sin internet: solo los subtítulos del video».</div>
+    <div class="state"><b>Mientras pone uno</b>Los demás renglones esperan; no se pueden tocar dos a la vez.</div>
+    <div class="state"><b>«Este no quedó» sin más</b>«No hay más en español», y te ofrece «Más opciones».</div>
+    <div class="state"><b>Ajustar tiempo movido</b>«0,5 s después» en medio y «A tiempo» para regresar. Lo recuerda la TV para «Continuar».</div>
+    <div class="state"><b>TV sin actualizar o TV en vivo</b>Se queda la lista de hoy (lo que trae el video). En vivo no hay sección de subtítulos nueva.</div>
+    <div class="state"><b>☰ en el pad</b>Ya dice «Buscar más subtítulos», como la TV (la sesión de la TV lo cambió hoy; la pantalla de la TV no cambió).</div>
+  </div>
+</section>
+
+<section>
+  <h2>Decisiones</h2>
+
+  <h3>SB1 · La tecla del control</h3>
+  <div class="pair">
+    <div class="opt pick"><header><h3>SB1-A · Una tecla que abre la hoja</h3><span class="tag">recomendada</span></header>
+      <ul><li class="gana">Gana: un solo lugar para todo, igual que la TV. Nada escondido.</li><li class="pierde">Pierde: ya no cambias de subtítulo con un toque sin abrir nada. Ahora son dos: la tecla y el que quieres.</li></ul>
+      <p class="why">El cambio de un toque es justo lo que hoy te deja atorado con «un solo subtítulo»: no ves qué opciones hay. <b>Ojo:</b> la revisión de producto votó B, porque quitar los subtítulos pasa de 1 toque a 3 (tecla, «Sin subtítulos», bajar la hoja). Si eso lo haces seguido, B es mejor.</p></div>
+    <div class="opt"><header><h3>SB1-B · Abre la hoja y, si la mantienes, quita o pone</h3></header>
+      <ul><li class="gana">Gana: quitar o poner subtítulos sin abrir nada.</li><li class="pierde">Pierde: un gesto que no se ve; hay que saberlo. La TV no lo tiene.</li></ul></div>
+  </div>
+
+  <h3>SB2 · Dónde está la lista</h3>
+  <div class="pair">
+    <div class="opt"><header><h3>SB2-A · Todo en una página aparte</h3></header>
+      <div class="phone" style="max-width:260px"><div class="sec">💬 Subtítulos</div><div class="grp"><div class="row sel"><span class="ic">🇲🇽</span><div class="tx"><div>Español</div><div class="d">Coincide con tu copia</div></div><span class="ck">✓</span></div><div class="row act"><span class="ic">⌕</span><div class="tx">Buscar más subtítulos</div><span class="chev">›</span></div><div class="row act"><span class="ic">⤼</span><div class="tx">Este no quedó</div></div><div class="row"><span class="ic">⏱</span><div class="tx">Ajustar tiempo</div></div></div></div>
+      <ul><li class="gana">Gana: la hoja queda corta.</li><li class="pierde">Pierde: cambiar a otro en español siempre son tres toques.</li></ul></div>
+    <div class="opt pick"><header><h3>SB2-B · Los 3 mejores en la hoja + la lista completa</h3><span class="tag">recomendada</span></header>
+      <div class="phone" style="max-width:260px"><div class="sec">💬 Subtítulos</div><div class="grp"><div class="row"><span class="ic">⊘</span><div class="tx">Sin subtítulos</div></div><div class="row sel"><span class="ic">🇲🇽</span><div class="tx"><div>Español</div><div class="d">Coincide con tu copia</div></div><span class="ck">✓</span></div><div class="row"><span class="ic">🇲🇽</span><div class="tx"><div>Español</div><div class="d">900 descargas</div></div></div><div class="row"><span class="ic">🇲🇽</span><div class="tx"><div>Español</div><div class="d">10 descargas</div></div></div><div class="row act"><span class="ic">⌕</span><div class="tx">Buscar más subtítulos</div><span class="chev">›</span></div></div></div>
+      <ul><li class="gana">Gana: el caso común (otro en español) en dos toques.</li><li class="pierde">Pierde: la hoja es más larga; Versión queda abajo y hay que deslizar.</li></ul></div>
+  </div>
+
+  <h3>SB3 · Al tocar un subtítulo</h3>
+  <div class="pair">
+    <div class="opt pick"><header><h3>SB3-A · La hoja se queda abierta</h3><span class="tag">recomendada</span></header>
+      <ul><li class="gana">Gana: si no quedó, tocas otro de inmediato. Así funciona la franja de la TV.</li><li class="pierde">Pierde: para volver al control hay que bajar la hoja.</li></ul></div>
+    <div class="opt"><header><h3>SB3-B · Se cierra cuando la TV lo puso</h3></header>
+      <ul><li class="gana">Gana: un toque menos si acertaste a la primera.</li><li class="pierde">Pierde: si no quedó, a abrir todo otra vez.</li></ul></div>
+  </div>
+</section>
+
+<section id="revisiones">
+  <h2>Dos revisiones independientes</h2>
+  <div class="review" id="rev-producto"><h3>Producto</h3>
+    <ul>
+      <li><b>Se pierde quitar o poner subtítulos con un toque</b> (con SB1-A). Votó SB1-B por eso. Lo dejo a tu decisión; lo dice la tarjeta de SB1.</li>
+      <li>El caso común queda en dos toques y la lista completa en tres: aceptable.</li>
+      <li>Faltaban estados: buscando, no se pudo poner, sin internet, tocar dos seguidos. <b>Ya están</b> en «Cuando algo no sale».</li>
+      <li>«Este no quedó» y «Ajustar tiempo» parecían un subtítulo más. <b>Corregido:</b> van en su propio grupo.</li>
+      <li>«Buscar más subtítulos» en la TV abre una franja para probar uno por uno; en el iPhone abre la lista. Mismo nombre, distinto a propósito: se anota en el registro de paridad. En una serie la TV dice «Episodios y versión» y el iPhone mantiene «Episodios» y «Versión» por separado, como hoy.</li>
+      <li>Votos: SB1-B, SB2-B, SB3-A.</li>
+    </ul></div>
+  <div class="review" id="rev-tecnica"><h3>Técnica</h3>
+    <ul>
+      <li><b>Hoy falla una prueba de GitHub</b>: los ejemplos nuevos de la TV no tienen su prueba en el iPhone. Se arregla en esta entrega. La sesión de la TV ya corrigió sus ejemplos y sumó los de «sin internet», «no hay en español» y «no hay más».</li>
+      <li><b>Poner uno puede tardar hasta un minuto</b> la primera vez (la TV busca, resuelve y baja; lo normal es 1 a 3 s) y el iPhone hoy se rinde a los 12. Para este pedido se espera más, y si se vence, pregunta a la TV antes de decir que falló.</li>
+      <li>Hay que mostrar siempre el que está puesto, aunque sea de «Más opciones»; y bloquear los demás renglones mientras pone uno. <b>Ya está</b> en la propuesta.</li>
+      <li>La TV dice «Para sordos», no «Sordos». <b>Corregido.</b></li>
+      <li>La página dentro de la hoja necesita que la hoja crezca a alto completo al abrirla; se hace sin animaciones nuevas.</li>
+      <li>Con una TV sin actualizar, la tecla única conserva lo de hoy: le pasa el botón a la TV.</li>
+      <li>Ninguna de las recomendaciones es técnicamente mala, con esas tres condiciones.</li>
+    </ul></div>
+</section>
+
+<section>
+  <h2>Lo que no cambia</h2>
+  <p><b>En la TV: sin cambios.</b> La TV solo cambiaría lo que le dice al iPhone en ☰. iPad y Mac usan el mismo control y reciben lo mismo. Al construir: medido y tocado en el iPhone 17 Pro con iOS 27, y el informe en tres estados.</p>
+</section>
+</div>
