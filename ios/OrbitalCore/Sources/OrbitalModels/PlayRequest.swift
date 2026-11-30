@@ -25,6 +25,7 @@ public struct PlayRequest: Sendable {
     public var savedSubtitles: [SavedSubtitle] = []
     public var binge: String?              // el grupo de la fuente anterior (misma calidad e idioma)
     public var sourceIndex: Int?           // una fuente elegida en la lista
+    public var audioLanguage: String?      // el idioma que elegiste para solo esta vez («es-419», «en»…); manda sobre la serie
     /// Desde Mi media: primero tu copia de OneDrive (también para el siguiente episodio); si falla, Real-Debrid.
     public var ownCopy = false
     /// Empieza en vertical (la ruleta de Los Simpson: la tele ya está de pie); girar el teléfono lo acuesta igual.

@@ -388,6 +388,7 @@ struct MiMediaTitleView: View {
         case .watch:
             guard var request = tm.playRequest(videoID: videoID) else { return }
             request.sourceIndex = source.index
+            request.audioLanguage = source.pickedLanguage
             if env.services.appSettings.preferInfuse { await env.playExternal(request, source: source) } else { env.play(request) }
         case .download:
             await report(tm.download([videoID], source: source), ownCopy: false)

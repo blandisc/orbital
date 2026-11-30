@@ -50,6 +50,8 @@ struct SourcesSheet: View {
     /// V3 · elegir: en un episodio y con otro idioma que el de la serie, primero «¿Para el resto de la serie también?».
     /// `code`: el idioma del renglón elegido; sin él (la lista «Todas»), el que dice la versión.
     private func pick(_ source: Source, _ purpose: Purpose, code: String? = nil) {
+        var source = source
+        source.pickedLanguage = code   // el renglón dice el idioma: suena ese aunque la versión traiga otros
         let chosen = code ?? source.audio.first(where: { $0.evidence.solid })?.code ?? source.audio.first?.code
         let same = code.map(speaksSeries) ?? source.audio.contains { $0.evidence.solid && speaksSeries($0.code) }
         if episode, !fromHere, !same, let chosen {

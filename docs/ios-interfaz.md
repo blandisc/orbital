@@ -357,6 +357,9 @@ app te lo dice aunque no arranque al instante; y si un complemento no contestó,
   suman)»), sin direcciones; y qué mandó: entradas, con enlace, solo torrent, avisos por tipo, el «HTTP 4xx» si lo hubo, las
   opciones de Torrentio sin claves y si la dirección lleva tu clave (`AddonAnswerReport`). Al elegir versión, en qué idioma
   quedó y si había alguna en tu idioma al instante («sin es-419 al instante: 30 en, 5 fr»).
+- **Suena el idioma del renglón que tocaste** (29 nov 2026, Fernando): elegir en «Inglés» una versión que trae dos idiomas, o
+  «Solo este episodio», hace que suene ese idioma esa vez y que el botón «Ver» lo diga con su bandera; la serie no cambia
+  (`Source.pickedLanguage` → `PlayRequest.audioLanguage`; `PickedLanguageTests`). Antes sonaba el de la serie y decía 🇲🇽.
 - **El reproductor directo también lo dice** (13 nov, Fernando: «Sobre todo pasa cuando le doy a la ruleta esta de los
   Simpsons, ya sea que entre por widget o por control panel»): la ruleta, el widget, el Centro de control y «Continuar»
   siguen abriendo la mejor que hay (la regla de elección no cambia), pero si ninguna de tu idioma arranca al instante

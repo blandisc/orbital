@@ -80,6 +80,11 @@ extension PlayerModel {
         // tu idioma» (Fernando, 6 nov).
         if !request.fromStart, let last = PlaybackRules.languageCode(titlePrefs.lastChoice(metaID: request.metaID)?.audio?.language),
            !last.isEmpty { langs.prefs.audio = last }
+        // Elegiste la versión en un idioma (el renglón «Inglés» de una dual, «Solo este episodio»): suena ese, no el de la serie.
+        if let only = request.audioLanguage, let base = PlaybackRules.languageCode(only), !base.isEmpty {
+            langs.prefs.audio = base
+            if only == "es-419" || only == "es-ES" { langs.prefs.spanish = only }
+        }
         let audio = TrackChooser.audio(s.audioTracks, language: langs.prefs.audio, latin: langs.prefs.spanish == "es-419", castilian: langs.prefs.spanish == "es-ES")
         if let audio, audio.id != s.selectedAudio { await engine.selectAudio(audio.id) }
         // Sin «No está en tu idioma» (Fernando, 6 nov: confundía; salía aunque tú hubieras escogido ese idioma). Si otra

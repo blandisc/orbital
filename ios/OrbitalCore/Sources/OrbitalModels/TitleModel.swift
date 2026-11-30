@@ -302,7 +302,7 @@ public final class TitleModel: ObservableModel {
         guard videoID == continueVideoID else { return }
         coalescing {
             recommendedSource = source
-            recommendedLanguage = Streams.playingLanguage(source, prefs)?.code
+            recommendedLanguage = source.pickedLanguage ?? Streams.playingLanguage(source, prefs)?.code
             poorFit = nil
         }
     }

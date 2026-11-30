@@ -41,6 +41,7 @@ extension PlayerModel {
             return
         }
         self.request?.sourceIndex = index
+        self.request?.audioLanguage = nil   // lo de «solo esta vez» era de la versión que dejas; manda lo que elijas aquí
         let subtitlesWereOn = snapshot.selectedSubtitle != nil
         source = choice
         // Suelta lo que el motor estuviera abriendo: si la versión de antes se quedó cargando, la nueva quedaba formada detrás de

@@ -52,7 +52,9 @@ extension TitleView {
 
     func start(_ model: TitleModel, videoID: String?, source: Source? = nil, fromStart: Bool = false) {
         guard var request = model.playRequest(videoID: videoID) else { return }
-        request.sourceIndex = (source ?? model.chosenSource(for: videoID))?.index   // la que elegiste en «Elegir versión»
+        let picked = source ?? model.chosenSource(for: videoID)
+        request.sourceIndex = picked?.index   // la que elegiste en «Elegir versión»
+        request.audioLanguage = picked?.pickedLanguage   // y en qué idioma: el de su renglón
         request.fromStart = fromStart
         launch(request, source: source)
     }
