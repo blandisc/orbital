@@ -26,7 +26,7 @@ extension DesignRulesTests {
         XCTAssertEqual(rows.count, 2, "las filas de Inicio")
         for f in rows {
             let text = f.lines.joined(separator: "\n")
-            XCTAssertTrue(text.contains("DS.Fold.pause(") && text.contains("DS.Fold.cardWidth("), "\(f.path): la fila no se parte en el pliegue del Duo")
+            XCTAssertTrue(text.contains("DS.Fold.cardWidth("), "\(f.path): la fila no se parte en el pliegue del Duo")
         }
         let home = try XCTUnwrap(sources().first { $0.path.hasSuffix("Screens/HomeView.swift") })
         XCTAssertTrue(home.lines.contains { $0.contains("HomeBoard.duoPairWidth") }, "Seguir viendo: los pares, uno por mitad")
@@ -35,7 +35,7 @@ extension DesignRulesTests {
     /// De pie en el Duo, las fichas (película y juego) empiezan su título después del pliegue.
     func testStandingDetailsStartAfterTheFold() throws {
         let game = try XCTUnwrap(sources().first { $0.path.hasSuffix("Games/GameDetailView.swift") })
-        XCTAssertTrue(game.lines.contains { $0.contains(".startsAfterFold()") }, "la ficha del juego deja su título en el pliegue")
+        XCTAssertTrue(game.lines.contains { $0.contains("WindowMetrics.duoFoldTop + WindowMetrics.foldWidth") }, "la ficha del juego deja su título en el pliegue")
     }
 
     /// FD1-B: sin franja para el arte. Las tarjetas usan la costura (`DS.Fold.seam`); el hueco del pliegue (`DS.Fold.gap`) es

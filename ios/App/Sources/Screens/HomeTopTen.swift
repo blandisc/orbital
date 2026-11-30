@@ -86,7 +86,6 @@ struct HomeTopTen: View {
                             .buttonStyle(.plain)
                             // El Duo abierto: dos puestos por mitad y el pliegue entre los dos (cada puesto, del ancho de una tarjeta de Seguir viendo).
                             .frame(width: DS.Fold.cardWidth(perHalf: 2), alignment: .leading)
-                            .padding(.trailing, DS.Fold.pause(after: i, perHalf: 2))
                     }
                 }
                 .scrollTargetLayout()

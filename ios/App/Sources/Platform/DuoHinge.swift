@@ -87,6 +87,9 @@ extension View {
 
 private struct StartsAfterFold: ViewModifier {
     @State private var natural: CGFloat?
+    /// La medida vale para un tamaño de ventana: se toma una vez (al deslizar o arrastrar la hoja no se persigue) y se
+    /// vuelve a tomar al girar o abrir (revisión técnica, 30 nov 2026).
+    @State private var measuredFor: CGSize?
 
     /// Donde caería sin bajarlo (la medida va por fuera del aire que se le suma, así que no se persigue a sí misma).
     private var push: CGFloat {
@@ -97,6 +100,9 @@ private struct StartsAfterFold: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(.top, push)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { natural = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { y in
+                let size = WindowMetrics.shared.size
+                if natural == nil || measuredFor != size { natural = y; measuredFor = size }
+            }
     }
 }

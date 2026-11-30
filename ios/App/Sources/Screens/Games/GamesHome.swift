@@ -162,7 +162,13 @@ private struct GamesHero: View {
     }
 
     /// En el Duo abierto, de orilla a orilla y más bajo (deja ver «En tu iPhone»); si no, el alto de la portada de Inicio.
-    private var aspect: CGFloat { HomeBoard.duo ? HomeBoard.duoHeroAspect : DS.HomeHero.current }
+    /// De pie, la portada termina antes del pliegue, como Inicio: «Jugar» queda arriba y «En tu iPhone» se ve abajo (revisión de
+    /// producto, 30 nov 2026: llenaba la pantalla y «Jugar» quedaba bajo la barra).
+    private var aspect: CGFloat {
+        if HomeBoard.duo { return HomeBoard.duoHeroAspect }
+        if WindowMetrics.duoInner { return WindowMetrics.column.width / max(1, WindowMetrics.duoFoldTop - DS.TitleAction.duoFoldAir - DS.Size.touchTarget) }   // menos los puntos de abajo
+        return DS.HomeHero.current
+    }
 }
 
 private struct GamesHeroSlide: View {

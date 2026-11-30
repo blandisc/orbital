@@ -162,7 +162,7 @@ extension DesignRulesTests {
         let channels = try code("HomeChannels.swift"), savedTabs = try code("SavedTabs.swift")
         XCTAssertTrue(channels.contains("DSAddTile(label: \"Añadir canal\")") && savedTabs.contains("DSAddTile(label: \"Nueva lista\""),
                       "«Añadir canal» y «Nueva lista» usan el mismo «+»")
-        XCTAssertTrue(try code("BrowseView.swift").contains("if WindowMetrics.roomy, !model.popular.isEmpty { popularWall(model) }"), "Buscar vacío en la Mac y el iPad ancho: un muro de lo popular")
+        XCTAssertTrue(try code("BrowseView.swift").contains("if WindowMetrics.roomy || WindowMetrics.duoInner, !model.popular.isEmpty { popularWall(model) }"), "Buscar vacío en la Mac y el iPad ancho: un muro de lo popular")
         // Sobre el mosaico de Explorar las pestañas se perdían entre los pósters.
         XCTAssertTrue(try code("MacTabStrip.swift").contains(".frame(height: DS.Mac.topScrim)"), "Una sombra bajo la barra de la Mac")
         // Segunda pasada (16 nov): el muro de Buscar llena lo alto, Inicio lleva la sombra bajo la barra, una sola pestaña no

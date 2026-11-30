@@ -53,8 +53,6 @@ struct GameDetailView: View {
                         facts(game)
                         if game.place == .tv, game.downloadable { Text("Se baja en casa, por wifi, aunque cierres Orbital; te avisa al terminar.").recipe(.footnote, color: DS.textMuted) }
                     }
-                    // De pie en el Duo, el título y «Switch · 2019» empiezan después del pliegue (como la ficha de una película).
-                    .startsAfterFold()
                     .padding(.horizontal, DS.Space.gutter)
                 }
                 .padding(.bottom, DS.Layout.screenBottom)
@@ -139,9 +137,13 @@ struct GameDetailView: View {
     }
 
     /// El fondo ancho de la TV con su logo encima, como la ficha de una película (UX1-B); sin fondo, la portada.
+    /// El Duo abierto y de pie (o a medio abrir): la portada llega hasta el pliegue.
+    private var duoStand: Bool { WindowMetrics.duoInner && !WindowMetrics.duoBook }
+
     private func hero(_ game: GameItem) -> some View {
         GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false)
-            .frame(height: HomeBoard.duo ? WindowMetrics.column.width / HomeBoard.duoHeroAspect   // el Duo abierto: la portada baja de Juegos; si no, «Jugar» quedaba bajo la barra
+            .frame(height: duoStand ? WindowMetrics.duoFoldTop + WindowMetrics.foldWidth + DS.TitleAction.duoFoldAir - DS.Layout.titleToContent   // de pie: el título empieza después del pliegue, sin medir (al deslizar se quedaba pegado)
+                     : HomeBoard.duo ? WindowMetrics.column.width / HomeBoard.duoHeroAspect   // el Duo abierto: la portada baja de Juegos; si no, «Jugar» quedaba bajo la barra
                                      : min(WindowMetrics.column.width * DS.Games.heroShare, DS.Games.heroMax))
             .clipped()
             .overlay { LinearGradient(colors: [.clear, DS.bg], startPoint: .center, endPoint: .bottom) }

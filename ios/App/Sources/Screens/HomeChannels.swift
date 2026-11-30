@@ -42,10 +42,10 @@ struct HomeChannels: View {
             TimelineView(.periodic(from: .now, by: DS.HomeChannels.tick)) { context in
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: DS.Space.s2) {
-                        // En el Duo abierto, dos por mitad y el pliegue entre tarjeta y tarjeta (`DS.Fold.pause`).
+                        // En el Duo abierto, dos por mitad: en reposo el pliegue cae en la costura entre tarjeta y tarjeta (FD1-B).
                         let airing = model.channels.compactMap { channel in channel.onAir(at: context.date).map { (channel, $0) } }
                         ForEach(Array(airing.enumerated()), id: \.element.0.id) { i, pair in
-                            card(pair.0, pair.1).padding(.trailing, DS.Fold.pause(after: i, perHalf: 2))
+                            card(pair.0, pair.1)
                         }
                         addCard
                     }

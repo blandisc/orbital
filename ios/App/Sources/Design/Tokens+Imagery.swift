@@ -106,16 +106,12 @@ extension DS {
         /// botones esquivan el pliegue (`gap`, `half`, `DS.TitleAction.duoFoldGap`).
         static let seam = DS.Space.s2
         /// Lo que mide una mitad de tarjetas: de la orilla a la costura del pliegue.
-        static var cardHalf: CGFloat { (WindowMetrics.column.width - 2 * DS.Space.gutter - seam) / 2 }
+        static var cardHalf: CGFloat { WindowMetrics.duoHalf - DS.Space.gutter - seam / 2 }   // desde el pliegue, no desde la columna
         /// Una fila que se desliza en el Duo (nil fuera de él): el ancho de cada tarjeta para que quepan `perHalf` en una mitad.
         /// Con `pause(after:)`, en reposo el pliegue cae entre dos tarjetas, como «Seguir viendo» (Fernando, 30 nov 2026).
         static func cardWidth(perHalf: Int, spacing: CGFloat = DS.Space.s2) -> CGFloat? {
             guard splits else { return nil }
             return (cardHalf - CGFloat(perHalf - 1) * spacing) / CGFloat(perHalf)   // sin redondear: si no, la orilla derecha queda corta
-        }
-        /// El aire de más después de la última tarjeta de cada mitad (de `spacing` a `gap`); 0 fuera del Duo.
-        static func pause(after index: Int, perHalf: Int, spacing: CGFloat = DS.Space.s2) -> CGFloat {
-            splits && (index + 1) % perHalf == 0 ? max(0, seam - spacing) : 0
         }
         /// Las columnas de una cuadrícula en el Duo (nil fuera de él): tantas por mitad como quepan de al menos `minimum`.
         static func columns(minimum: CGFloat, spacing: CGFloat, alignment: Alignment? = .top) -> [GridItem]? {
