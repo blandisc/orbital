@@ -168,7 +168,7 @@ struct SourcesSheet: View {
     /// Fija el alto con lo que mide la lista ahora (una vez), con un resorte.
     private func settle() {
         guard loaded, sheetHeight > 0 else { return }
-        let height = min(max(DS.Size.touchTarget * 6, sheetHeight + listSlack), WindowMetrics.size.height * DS.Sheet.maxShare)
+        let height = min(max(DS.Size.touchTarget * 6, sheetHeight + listSlack), DS.Sheet.maxHeight)
         withAnimation(DS.Motion.spring(reduceMotion)) { settled = height }
     }
 

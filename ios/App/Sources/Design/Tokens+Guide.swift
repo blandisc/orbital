@@ -26,6 +26,9 @@ extension DS {
         static var readable: CGFloat { Mac.sized(560) }   // en la Mac crece con la letra (MAC-A)
         /// La ilustración de una página del tutorial de Orbital (`GuideArt`): su alto y el del ícono grande.
         static let artHeight: CGFloat = 220, artSymbol: CGFloat = 88
+        /// El dibujo de una página en una pantalla bajita (el Duo cerrado, 678 pt): más chico, para que el título no quede
+        /// debajo de los botones (29 nov 2026).
+        static let artMaxShort: CGFloat = 120
         /// El recuadro que apunta al código de la TV en el lector (`QRScanner`).
         static let scanFrame: CGFloat = 240
     }

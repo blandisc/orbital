@@ -128,7 +128,10 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   `WindowMetrics.shortPhone`: en el 17 Pro no cambia nada. En la ficha, el arte cede hasta `heroAspectMaxShortPhone` para que los
   mosaicos (Guardar, Descargar, Vista, Tráiler) queden sobre las pestañas y sobre «¿Qué tal…?», que también se resta del lugar libre.
   Una hoja no tapa la hora: con una hoja abierta, la hora baja junto a la cámara, así que toda hoja a la medida topa en
-  `DS.Sheet.maxShare` (más bajo en el Duo) y lo que no cabe abre completa, con su renglón junto a la hora.
+  `DS.Sheet.maxShare` (más bajo en el Duo) y lo que no cabe abre completa, con su renglón junto a la hora. El tope se pide
+  con `DS.Sheet.maxHeight`, que ya resta lo que iOS suma abajo, y toda hoja a la medida lo respeta y se desliza si no cabe
+  (29 nov 2026: «Versión» subía 40 pt de más; «Guardar en…» con muchas listas se cortaba). En una pantalla así de bajita
+  el dibujo de cada página de la guía se achica (`guideArt`): el título y lo que se lee no quedan bajo los botones.
   Lo cuidan `DuoHomeBarUITests` y `DesignRulesTests+DuoHome`.
 
 ### Lo que se desplaza a lo ancho (13 nov 2026)

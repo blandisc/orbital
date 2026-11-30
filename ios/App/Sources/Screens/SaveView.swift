@@ -25,9 +25,10 @@ struct SaveView: View {
                 header(m)
                 VStack(alignment: .leading, spacing: DS.Space.s2) { rows(m) }
             }
-            .dsSheetContent()
+            .dsSheetContent(bottom: false)   // el aire de abajo lo pone fittedScrollSheet
         }
         .scrollBounceBehavior(.basedOnSize)
+        .fittedScrollSheet()   // su raíz se desplaza: con `fittedSheet` lo de abajo se cortaba sin poder llegar (Duo cerrado, muchas listas)
         .onAppear { if reserved == nil { reserved = reservedRows(m) } }
         .task { if m.lists == nil { await m.loadLists() } }
         .alert("Nueva lista", isPresented: $naming) {   // ds-exception: pide un nombre: el campo de texto del sistema

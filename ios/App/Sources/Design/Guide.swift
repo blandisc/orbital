@@ -274,3 +274,12 @@ struct GuideArt<Detail: View>: View {
         .accessibilityHidden(true)   // es adorno: el título y la frase de la página ya lo dicen
     }
 }
+
+extension View {
+    /// El dibujo de arriba de una página de la guía. En una pantalla bajita (el Duo cerrado) topa en `DS.Guide.artMaxShort` y
+    /// va al centro: con los botones de abajo, el título y lo que se lee quedaban tapados («Para ver aquí, conecta un servicio
+    /// de nube», 29 nov 2026). En el 17 Pro no cambia. Lo exige `DesignRulesTests.testGuideArtShrinksOnShortPhones`.
+    func guideArt() -> some View {
+        frame(maxHeight: WindowMetrics.shortPhone ? DS.Guide.artMaxShort : nil).frame(maxWidth: .infinity)
+    }
+}

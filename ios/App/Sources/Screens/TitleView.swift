@@ -191,7 +191,7 @@ struct TitleView: View {
             }, request: env.services.debridRequests.canRequest ? { source in await sendRequest(model, source: source, videoID: target.videoID) } : nil)
             .presentationDragIndicator(.visible)   // el alto lo pone la hoja (`VersionSheetSizing`)
         }
-        .appSheet(isPresented: $saving) { SaveView(observer: observer).fittedSheet() }
+        .appSheet(isPresented: $saving) { SaveView(observer: observer) }   // a la medida, con su lista que se desliza (fittedScrollSheet adentro)
         .appSheet(item: $debridSheet) { kind in debridSheetContent(kind, model) }
         // RX3-A: «Pedir a la nube» a la vista; y si un pedido cambió de estado (quedó listo, lo cancelaste), la versión y el botón
         // se ponen al día. Aparte (`TitleDebridFollow`): leer el pedido aquí rearmaba toda la ficha cuando llegaban las versiones.

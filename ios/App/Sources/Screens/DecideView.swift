@@ -26,7 +26,7 @@ struct DecideView: View {
         headerHeight > 0 && trioHeight > 0 ? DS.Space.sheetTop + headerHeight + DS.Layout.titleToContent + trioHeight : 0
     }
     private var quickHeight: CGFloat {
-        contentHeight > 0 ? min(contentHeight - bottomInset, WindowMetrics.size.height * DS.Sheet.maxShare) : DS.Decide.quickHeight
+        contentHeight > 0 ? min(contentHeight - bottomInset, DS.Sheet.maxHeight) : DS.Decide.quickHeight
     }
     /// Lo que la hoja aparta abajo para la barrita de inicio: el contenido baja hasta la orilla y su aire de abajo es el mismo
     /// de los lados («Aire parejo»; antes quedaba un hueco del doble bajo los botones).
@@ -93,7 +93,7 @@ struct DecideView: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
         .presentationDetents(path.isEmpty && !overflows && mode == .trio ? [.height(quickHeight)] : [.large])
-        .fittedFormSizing(idealHeight: path.isEmpty && mode == .trio ? quickHeight :WindowMetrics.size.height * DS.Sheet.maxShare)
+        .fittedFormSizing(idealHeight: path.isEmpty && mode == .trio ? quickHeight : DS.Sheet.maxHeight)
         .presentationDragIndicator(.visible)
         .animation(DS.Motion.base(reduceMotion), value: m.pick?.imdb)
         // «No me interesa · Deshacer» dentro de la hoja (la hoja tapa la raíz, que es donde van los avisos).
@@ -191,7 +191,7 @@ struct DecideView: View {
         .rowEdge(.bleeds)   // la sombra de la elegida y el resplandor no se cortan en el margen
         .frame(height: overflows || trioHeight == 0 ? nil : trioHeight)
         .onChange(of: contentHeight, initial: true) {
-            let over = contentHeight > WindowMetrics.size.height * DS.Sheet.maxShare
+            let over = contentHeight > DS.Sheet.maxHeight
             if over != overflows { overflows = over }
         }
     }

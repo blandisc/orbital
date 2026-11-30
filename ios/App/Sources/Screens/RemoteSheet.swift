@@ -74,7 +74,7 @@ struct RemoteSheet: View {
                         header(model)
                             // El alto de la hoja corta: el de la tarjeta completa (estirada se vuelve compacta y no cuenta).
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                                if !large { measuredCompact = min(height + DS.Space.sheetTop + DS.Space.s12, WindowMetrics.size.height * DS.Remote.maxShareFitted); settle() }
+                                if !large { measuredCompact = min(height + DS.Space.sheetTop + DS.Space.s12, DS.Remote.maxHeightFitted); settle() }
                             }
                         // Lo completo se funde en su lugar (la voz, que ya estaba, se desliza a su sitio: `remoteMorph`). Antes subía
                         // desde abajo mientras lo de arriba cambiaba de forma, y parecía que todo desaparecía y volvía.
@@ -85,9 +85,9 @@ struct RemoteSheet: View {
                         }
                     }
                     .dsSheetContent()
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if large { measuredFull = min($0 + DS.Remote.sheetAllowance, WindowMetrics.size.height * DS.Remote.maxShareFitted); settle() } }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if large { measuredFull = min($0 + DS.Remote.sheetAllowance, DS.Remote.maxHeightFitted); settle() } }
                 }
-                .scrollDisabled(!large && compactHeight < WindowMetrics.size.height * DS.Remote.maxShareFitted)   // corta y sin caber (letra grande): se desliza
+                .scrollDisabled(!large && compactHeight < DS.Remote.maxHeightFitted)   // corta y sin caber (letra grande): se desliza
             }
         }
         .scrollBounceBehavior(.basedOnSize)

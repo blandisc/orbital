@@ -183,7 +183,13 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
     /// cabe abre completa, con su renglón junto a la hora. En el 17 Pro sigue en 0,86.
     enum Sheet {
         static var maxShare: CGFloat { WindowMetrics.shortPhone ? maxShareShortPhone : 0.86 }
-        static let maxShareShortPhone: CGFloat = 0.76, versionStart: CGFloat = 0.6   // versionStart: «Versión» abre a este alto y ahí espera a que lleguen
+        static let maxShareShortPhone: CGFloat = 0.74, versionStart: CGFloat = 0.6   // versionStart: «Versión» abre a este alto y ahí espera a que lleguen
+        /// El alto más grande que se le pide a una hoja a la medida. iOS le suma abajo el margen de la barrita de inicio: en el
+        /// Duo cerrado, sin restarlo, «Versión» subía ~40 pt de más y su esquina quedaba bajo la hora (29 nov 2026). En el
+        /// 17 Pro no cambia.
+        static var maxHeight: CGFloat {
+            WindowMetrics.size.height * maxShare - (WindowMetrics.shortPhone ? WindowMetrics.homeIndicator : 0)
+        }
     }
 
     enum Radius {

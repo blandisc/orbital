@@ -90,13 +90,12 @@ extension DS {
         static var padModeHeight: CGFloat { padHeightFitted + DS.Space.s4 + keyHeightFitted }
         /// El cambio entre los botones y el pad: lo que se va se encoge un poco y se desenfoca mientras lo otro crece.
         static let morphScale: CGFloat = 0.94, morphBlur: CGFloat = 6
-        /// En un SE la hoja estirada puede llegar arriba del todo (opaca) para que quepa el control completo.
-        static var maxShareFitted: CGFloat { isShortScreen ? 1 : maxShare }
+        /// En un SE la hoja estirada puede llegar arriba del todo (opaca) para que quepa el control completo; en el Duo cerrado
+        /// (también bajo de 700) no: ahí la cápsula de la hora baja junto a la cámara y la hoja topa como todas (29 nov 2026).
+        static var maxHeightFitted: CGFloat { isShortScreen && !WindowMetrics.shortPhone ? WindowMetrics.size.height : DS.Sheet.maxHeight }
         static var padHeightFitted: CGFloat { isShortScreen ? padHeightShort : max(padHeight, WindowMetrics.size.height * padShare) }
         /// Qué parte del alto de la pantalla toma el pad (en un iPhone grande crece).
         static let padShare: CGFloat = 0.2
-        /// Lo más que crece la hoja estirada (la de toda hoja alta).
-        static var maxShare: CGFloat { DS.Sheet.maxShare }
         /// Cuánto hay que deslizar para una flecha (y cada cuánto se repite al seguir deslizando).
         static let swipeStep: CGFloat = 56
         /// Inercia del pad: desde qué velocidad al soltar (pt/s) sigue solo, cuántos pt/s vale cada flecha más, cuántas

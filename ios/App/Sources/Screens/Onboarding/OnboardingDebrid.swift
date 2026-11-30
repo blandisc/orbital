@@ -63,7 +63,7 @@ struct OnboardingSeeHere: View {
             let t = reduceMotion ? GuideCloudScene.end + 1 : ctx.date.timeIntervalSince(start), M = GuideTraktScene.Motion.self
             let title = M.item(t, 0.12, 14), lead = M.item(t, 0.2, 10), f0 = M.item(t, 0.26, 8), f1 = M.item(t, 0.31, 8)
             VStack(alignment: .leading, spacing: DS.Space.s4) {
-                GuideCloudScene(posters: posters, start: start)
+                GuideCloudScene(posters: posters, start: start).guideArt()
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
                     Text("Para ver aquí, conecta un servicio de nube").recipe(.display, color: DS.text)
                         .fixedSize(horizontal: false, vertical: true).opacity(title.opacity).offset(y: title.rise)

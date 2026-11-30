@@ -422,13 +422,19 @@ private struct FittedSheet: ViewModifier {
     @State private var height: CGFloat = DS.Size.touchTarget * 6
 
     func body(content: Content) -> some View {
-        content
-            .fixedSize(horizontal: false, vertical: true)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-            .presentationDetents([.height(height)])
-            .presentationDragIndicator(.visible)
-            .fittedFormSizing()
-            .escapeCloses()
+        // Con tope (`DS.Sheet.maxHeight`): en el Duo cerrado una hoja alta («Guardar en…» con muchas listas) llegaba a la
+        // hora. Si no cabe, se desliza (antes lo de abajo quedaba fuera, sin poder llegar).
+        ScrollView {
+            content
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDisabled(height <= DS.Sheet.maxHeight)
+        .presentationDetents([.height(min(height, DS.Sheet.maxHeight))])
+        .presentationDragIndicator(.visible)
+        .fittedFormSizing(idealHeight: height)   // el `ScrollView` solo diría «casi nada» en el iPad y la Mac
+        .escapeCloses()
     }
 }
 
@@ -446,7 +452,7 @@ private struct FittedScrollSheet: ViewModifier {
             // redonda y la barra de inicio («se come el contenido hasta abajo», «Cómo lo ves», 26 nov). Se suma al alto pedido.
             .contentMargins(.bottom, DS.Space.sheetBottom, for: .scrollContent)
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height + $0.contentInsets.top + DS.Space.sheetBottom } action: { _, h in height = h }
-            .presentationDetents([.height(height)])
+            .presentationDetents([.height(min(height, DS.Sheet.maxHeight))])   // con tope: no llega a la hora en el Duo cerrado
             .presentationDragIndicator(.visible)
             .fittedFormSizing(idealHeight: height)
             .escapeCloses()

@@ -59,6 +59,17 @@ final class WindowMetrics {
         #endif
     }
 
+    /// El margen de abajo de la ventana (la barrita de inicio), sin contar el teclado: lo que iOS le suma a una hoja.
+    nonisolated static var homeIndicator: CGFloat {
+        #if os(iOS) && !WIDGET_EXTENSION
+        MainActor.assumeIsolated {
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).first(where: \.isKeyWindow)?.safeAreaInsets.bottom ?? 0
+        }
+        #else
+        return 0
+        #endif
+    }
+
     /// Las barras al costado (el Duo cerrado, DU1-A): iOS pone la hora y las pestañas en una franja a la derecha, de pie. Abajo
     /// ya no hay barra de pestañas: lo que flota abajo (avisos, «¿Qué tal…?») baja a la orilla en vez de apartarle su lugar.
     /// Se reconoce por el margen seguro del costado, de pie: el de un iPhone acostado (la isla, ~60) no cuenta porque ahí

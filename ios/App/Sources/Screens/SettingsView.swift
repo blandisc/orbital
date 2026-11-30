@@ -162,7 +162,9 @@ struct SettingsView: View {
                 .dsInlineTitle("Tu perfil")
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { editingAvatar = false } } }
         }
-        .presentationDetents([.medium])
+        // En el Duo cerrado la mitad (≈ 340 pt) cortaba los avatares a medio renglón y, con el teclado, apretaba el nombre:
+        // ahí la hoja llega a su tope (29 nov 2026). En el 17 Pro, la mitad de siempre.
+        .presentationDetents(WindowMetrics.shortPhone ? [.height(DS.Sheet.maxHeight)] : [.medium])
     }
 
     var body: some View {

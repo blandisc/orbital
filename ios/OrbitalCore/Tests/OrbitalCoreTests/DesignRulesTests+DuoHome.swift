@@ -45,6 +45,55 @@ extension DesignRulesTests {
         XCTAssertTrue(tokens.contains("WindowMetrics.shortPhone ? maxShareShortPhone"), "en el Duo la hoja no llega a la hora")
         for source in try sources(["Design", "Screens"]) where source.name != "Tokens.swift" {
             XCTAssertFalse(source.lines.joined().contains("height * 0.86"), "\(source.name): el tope de una hoja es DS.Sheet.maxShare")
+            // El tope se pide con `DS.Sheet.maxHeight`, que resta lo que iOS suma abajo (29 nov 2026: «Versión» subía a la hora).
+            XCTAssertFalse(source.lines.joined().contains("size.height * DS.Sheet.maxShare"), "\(source.name): usa DS.Sheet.maxHeight")
         }
+        XCTAssertTrue(tokens.contains("static var maxHeight"))
+        let projection = try text("Projection.swift", in: try sources(["Design"]))
+        XCTAssertEqual(projection.components(separatedBy: "min(height, DS.Sheet.maxHeight)").count - 1, 2, "las dos hojas a la medida topan")
+        let tints = try text("Tokens+Tints.swift", in: try sources(["Design"]))
+        XCTAssertTrue(tints.contains("isShortScreen && !WindowMetrics.shortPhone"), "el control solo llega arriba en el SE, no en el Duo")
+    }
+
+    /// En una pantalla bajita (el Duo cerrado) el dibujo de una página de la guía se achica: con los botones de abajo, el
+    /// título quedaba tapado («Para ver aquí, conecta un servicio de nube», 29 nov 2026). Regla en docs/ios-interfaz.md.
+    func testGuideArtShrinksOnShortPhones() throws {
+        var problems: [String] = []
+        for source in try sources(["Screens"]) where source.path.contains("Onboarding") {
+            for (i, line) in source.lines.enumerated() where line.contains("Scene(") && !line.contains("GuideTraktScene(") {
+                if line.range(of: #"\bGuide\w*Scene\("#, options: .regularExpression) != nil, !line.contains(".guideArt()") {
+                    problems.append("\(source.name):\(i + 1)")
+                }
+            }
+        }
+        XCTAssertEqual(problems, [], "Dibujo de la guía sin .guideArt()")
+        let trakt = try text("BrandGuideTrakt.swift", in: try sources(["Design"]))
+        XCTAssertTrue(trakt.contains("WindowMetrics.shortPhone ? min(Self.size.height, DS.Guide.artMaxShort)"), "el de Trakt topa igual")
+    }
+
+    /// Una hoja cuya raíz se desplaza (`ScrollView`, `List`) usa `fittedScrollSheet`: con `fittedSheet` su alto salía de un
+    /// `fixedSize` y, si no cabía, lo de abajo quedaba fuera sin poder llegar («Guardar en…», 29 nov 2026).
+    func testScrollingSheetsUseTheScrollRecipe() throws {
+        let all = try sources(["Design", "Screens"])
+        var roots: [String: String] = [:]
+        for source in all {
+            let joined = source.lines.joined(separator: "\n")
+            let pattern = #"struct (\w+)[^{]*\{.*?var body: some View \{\s*(?:let [^\n]*\n\s*)*(\w+)"#
+            let regex = try NSRegularExpression(pattern: pattern, options: [.dotMatchesLineSeparators])
+            for m in regex.matches(in: joined, range: NSRange(joined.startIndex..., in: joined)) {
+                if let name = Range(m.range(at: 1), in: joined), let root = Range(m.range(at: 2), in: joined) { roots[String(joined[name])] = String(joined[root]) }
+            }
+        }
+        var problems: [String] = []
+        let call = try NSRegularExpression(pattern: #"(\w+)\([^()]*(?:\([^()]*\))?[^()]*\)\.fittedSheet\(\)"#)
+        for source in all {
+            for (i, line) in source.lines.enumerated() {
+                for m in call.matches(in: line, range: NSRange(line.startIndex..., in: line)) {
+                    guard let r = Range(m.range(at: 1), in: line) else { continue }
+                    if ["ScrollView", "List"].contains(roots[String(line[r])] ?? "") { problems.append("\(source.name):\(i + 1)") }
+                }
+            }
+        }
+        XCTAssertEqual(problems, [], "Hoja que se desplaza con fittedSheet: usa fittedScrollSheet")
     }
 }

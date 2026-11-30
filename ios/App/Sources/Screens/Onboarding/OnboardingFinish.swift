@@ -36,7 +36,7 @@ struct OnboardingTV: View {
             TimelineView(.animation(minimumInterval: DS.Welcome.introFrame, paused: reduceMotion)) { ctx in
                 let t = reduceMotion ? GuideTVScene.askEnd + 1 : ctx.date.timeIntervalSince(start)
                 VStack(alignment: .leading, spacing: DS.Space.s4) {
-                    GuideTVScene(connected: connected, start: start)
+                    GuideTVScene(connected: connected, start: start).guideArt()
                     if connected { done(t) } else { ask(t) }
                 }
             }

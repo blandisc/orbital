@@ -18,8 +18,10 @@ struct GuideTraktScene: View {
     static let end = 2.8
 
     var body: some View {
+        // Alto fijo (su lienzo), salvo en una pantalla bajita: ahí topa como todo dibujo de la guía (`guideArt`).
+        let height = WindowMetrics.shortPhone ? min(Self.size.height, DS.Guide.artMaxShort) : Self.size.height
         GeometryReader { geo in
-            let scale = min(1, geo.size.width / Self.size.width)
+            let scale = min(1, geo.size.width / Self.size.width, height / Self.size.height)
             TimelineView(.animation(minimumInterval: DS.Welcome.introFrame, paused: reduceMotion)) { ctx in
                 let t = reduceMotion ? Self.end + 1 : ctx.date.timeIntervalSince(start)
                 frame(min(t, Self.end + 1))
@@ -28,7 +30,7 @@ struct GuideTraktScene: View {
             .scaleEffect(scale, anchor: .top)
             .frame(width: geo.size.width, height: Self.size.height * scale, alignment: .top)
         }
-        .frame(height: Self.size.height)
+        .frame(height: height)
         .accessibilityHidden(true)
         .onAppear { start = Date() }
     }
