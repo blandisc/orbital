@@ -369,7 +369,7 @@ struct MainTabs: View {
         // Lo de adentro se arma solo con el panel abierto (el inspector lo armaba al abrir la app aunque nadie lo viera).
         .inspector(isPresented: sidePanelShown) { if sidePanelShown.wrappedValue { sidePanel.environment(env) } }   // como las hojas: la app a mano (Screens/AppSheet.swift)
         .duoHalfPanel((showRemote && remoteAsPanel && WindowMetrics.duoBook) || duoTitle != nil) {   // DU4-A y DX1
-            if let route = duoTitle { TitlePanel(route: route, close: { duoTitle = nil }).environment(env) } else { sidePanel.environment(env) }
+            if let route = duoTitle { DuoHalfTitle(route: route, close: { duoTitle = nil }).environment(env) } else { sidePanel.environment(env) }
         }
         .onChange(of: titleAsDuoHalf) { if !titleAsDuoHalf, let r = duoTitle { duoTitle = nil; paths[currentTab].append(r) } }   // al girar o cerrar: la ficha sigue, a pantalla completa
         .modifier(SideTitle(host: titleHost, enabled: titleAsPanel))

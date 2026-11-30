@@ -96,3 +96,11 @@ struct TitlePanel: View {
     }
 }
 
+
+/// DX1: en el Duo abierto la ficha va en la mitad derecha (`duoHalfPanel`). Es solo del iPhone: la Mac sigue abriéndola con
+/// `MacTitleHost`, en su propia capa.
+struct DuoHalfTitle: View {
+    let route: TitleRoute
+    let close: () -> Void
+    var body: some View { TitlePanel(route: route, close: close) }
+}
