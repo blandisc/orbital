@@ -164,3 +164,22 @@ Pendiente (no arreglado):
   `GameDetailView.swift`, `GamesCatalog.swift` (descargas de juegos); `docs/ios-interfaz.md` y `paridad-registro.md` tienen
   cambios sin subir: las reglas nuevas esperan a que se suban.
 - Lo que sigue está en el tablero, en «Barrido del 30 nov», por importancia.
+
+## Lo que sigue (30 nov 2026, tarde)
+
+Hecho y en main: DX1, DX2, DX3; bienvenida y guía en dos mitades; Decide cabe con el Duo abierto; avisos vacíos, de error y
+«Sin internet» en la mitad izquierda.
+
+Falta, por orden:
+1. Hojas centradas sobre el pliegue en A: Filtros («Ver N resultados» cae en el pliegue) y Versión («Ver todas las versiones»).
+   Las hojas del sistema no se pueden correr a un lado: hay que partir su contenido en dos mitades o abrirlas en la mitad derecha.
+2. Juegos: título de la consola en el pliegue, arte genérico en el héroe, la mitad de arriba de la ficha vacía.
+3. Ficha de película en A: el dock tapa los nombres del reparto.
+4. «Mejor resultado» de Buscar: mancha oscura sin nombre.
+5. C/control: el reloj encima de la hoja y una fila cortada abajo.
+6. P/Explorar: el texto de la puerta «Decide por mí» en el pliegue.
+7. Filtro: cápsula fantasma bajo la barra (A, P, M) y C/filtro sin encabezado.
+8. Sin TV: falta el aviso; C/buscar sin «Lo más popular hoy»; M/biblioteca con el selector angosto.
+9. Reproductor (A, C, P, M): de la otra sesión; no se toca aquí.
+10. Recomprobar el iPhone 17 Pro en iOS 27 y una tercera ronda de dos revisores.
+Nota: «No se pudo buscar» con una búsqueda sin sentido sale de la red real en el simulador, no del Duo.
