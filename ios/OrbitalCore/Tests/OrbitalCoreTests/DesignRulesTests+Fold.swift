@@ -62,4 +62,12 @@ extension DesignRulesTests {
         XCTAssertTrue(text.contains("WindowMetrics.duoFoldTop") && text.contains("if duoTable { Color.clear.frame(height: WindowMetrics.foldWidth"),
                       "«Decide por mí» de pie: carteles arriba del pliegue, datos y botones abajo")
     }
+
+    /// Con el Duo abierto y acostado (669 de alto), «Decide por mí» achica sus carteles para que «Ver» quepa en la pantalla.
+    func testDecideFitsTheOpenDuo() throws {
+        let f = try XCTUnwrap(sources().first { $0.path.hasSuffix("/DecideView.swift") })
+        let text = f.lines.joined(separator: "\n")
+        XCTAssertTrue(text.contains("bookTrioWidth") && text.contains("tableTrioWidth ?? bookTrioWidth"),
+                      "«Decide por mí» acostado: los carteles se achican lo justo para que quepan sus datos y botones")
+    }
 }

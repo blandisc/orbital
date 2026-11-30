@@ -64,6 +64,14 @@ struct DecideView: View {
         let room = WindowMetrics.duoFoldTop - DS.TitleAction.duoFoldAir - sheetTop - headerHeight - DS.Layout.titleToContent - DS.Space.s8   // con lo que crece la elegida
         return max(DS.Size.touchTarget, room) * DS.Poster.aspect * 3 + DS.Space.s2 * 2
     }
+    /// El Duo abierto y acostado mide 669 de alto: los carteles crecían con el ancho de la hoja y empujaban «Ver» fuera de la
+    /// pantalla (30 nov 2026). Se achican lo justo para que quepan sus datos y botones (`belowHeight`, medido).
+    @State private var belowHeight: CGFloat = 0
+    private var bookTrioWidth: CGFloat? {
+        guard WindowMetrics.duoBook, !typeSize.isAccessibilitySize, sheetTop.isFinite, headerHeight > 0, belowHeight > 0 else { return nil }
+        let room = WindowMetrics.size.height - sheetTop - DS.Space.sheetTop - headerHeight - DS.Layout.titleToContent * 2 - DS.Space.s2 - belowHeight - DS.Space.s8
+        return max(DS.Size.touchTarget, room) * DS.Poster.aspect * 3 + DS.Space.s2 * 2
+    }
     let open: (TitleRoute) -> Void
     /// «Reintentar» sin red: lo que se sugiere, pedido otra vez por quien abrió la hoja.
     var reload: (() async -> (pool: [Suggestion], sources: [DecideModel.Source]))?
@@ -103,7 +111,7 @@ struct DecideView: View {
                 }
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { if duoTable, $0 < sheetTop { sheetTop = $0 } }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { if WindowMetrics.duoInner, $0 < sheetTop { sheetTop = $0 } }
         .presentationDetents(path.isEmpty && !overflows && mode == .trio && !duoTable ? [.height(quickHeight)] : [.large])
         .fittedFormSizing(idealHeight: path.isEmpty && mode == .trio ? quickHeight : DS.Sheet.maxHeight)
         .presentationDragIndicator(.visible)
@@ -307,13 +315,14 @@ struct DecideView: View {
                 }
             }
             .padding(.top, DS.Space.s2)   // lo que crece la elegida, sin encimarse en los controles
-            .frame(maxWidth: tableTrioWidth ?? .infinity)
+            .frame(maxWidth: tableTrioWidth ?? bookTrioWidth ?? .infinity)
             .frame(maxWidth: .infinity)
             .background { glow }
             .dsFeedback(.selection, trigger: s.imdb)
             if duoTable { Color.clear.frame(height: WindowMetrics.foldWidth + DS.TitleAction.duoFoldAir) }   // DX3: el pliegue, entre ver y decidir
             // Sus datos al margen, con el mismo alto siempre (los renglones se apartan aunque vengan vacíos): al cambiar de
             // elegida el texto se funde y nada brinca.
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 Text(verbatim: titleName(s.title, id: s.imdb, kind: s.kind)).recipe(.cardTitle).lineLimit(typeSize.isAccessibilitySize ? 2 : 1, reservesSpace: true)
                 Text(verbatim: facts).recipe(.label, color: DS.accent).lineLimit(1, reservesSpace: true)
@@ -325,6 +334,8 @@ struct DecideView: View {
             .contentShape(Rectangle())
             .onTapGesture { go(s.route) }
             actions(m, s)
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { h in if h != belowHeight { belowHeight = h } }
         } else if let empty = m.empty {
             nothing(m, empty)
         } else {
