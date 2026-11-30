@@ -141,3 +141,9 @@ def test_the_iphone_reaches_saves_by_the_public_port_only_with_its_key(library, 
         assert (root / "xbox_hdd.qcow2").read_bytes() == big
         # Lo grande solo se acepta en partidas: el resto del puerto sigue con su tope.
         assert public.post("/api/voice", content=b"x" * (1024 * 1024), headers=key).status_code == 413
+        # La lista de juegos del iPhone (UX1-B): también solo con la llave, y solo lo de emuladores.
+        assert public.get("/api/companion/games", headers={"Authorization": "Bearer secreto"}).status_code == 401
+        games = public.get("/api/companion/games", headers=key).json()["games"]
+        emulated = {i.id for i in library.items() if i.category == "emulators"}
+        assert games and {g["id"] for g in games} == emulated
+        assert all({"title", "system", "last_played", "playtime", "favorite", "hero", "logo"} <= g.keys() for g in games)

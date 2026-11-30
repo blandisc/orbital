@@ -34,21 +34,31 @@ public struct PhoneGame: Equatable, Sendable {
     /// La dirección que abre el motor (directo en el juego cuando el motor lo permite).
     public let launch: URL
     public let partida: String?
+    /// Cómo se llama en la TV (pedazos, sin mayúsculas ni acentos): así se junta con su renglón del catálogo de la tele.
+    public let names: [String]
 
     /// Los que ya corren en el iPhone de Fernando (30 nov 2026). Mario Kart y Luigi's Mansion con MeloNX hasta tener las
     /// actualizaciones que pide nxnative.
     public static let known: [PhoneGame] = [
-        PhoneGame(id: "bf2", engine: .dukex, launch: URL(string: "dukex://")!, partida: "xbox-disco"),
-        PhoneGame(id: "pikmin", engine: .icube, launch: URL(string: "dolphinios://play?id=GPIE01")!, partida: "pikmin"),
-        PhoneGame(id: "gow3", engine: .olympus, launch: URL(string: "mx.iracheta.orbital.olympus://")!, partida: "god-of-war-3"),
-        PhoneGame(id: "mps", engine: .marioParty, launch: URL(string: "orbital-mps://")!, partida: "mario-party-superstars"),
-        PhoneGame(id: "mk8", engine: .melonx, launch: URL(string: "melonx://")!, partida: nil),
-        PhoneGame(id: "lm3", engine: .melonx, launch: URL(string: "melonx://")!, partida: nil),
-        PhoneGame(id: "bo2", engine: .xenios, launch: URL(string: "xenios://")!, partida: nil),
-        PhoneGame(id: "emerald", engine: .delta, launch: URL(string: "delta://")!, partida: nil),
+        PhoneGame(id: "bf2", engine: .dukex, launch: URL(string: "dukex://")!, partida: "xbox-disco", names: ["battlefront ii", "battlefront 2"]),
+        PhoneGame(id: "pikmin", engine: .icube, launch: URL(string: "dolphinios://play?id=GPIE01")!, partida: "pikmin", names: ["pikmin"]),
+        PhoneGame(id: "gow3", engine: .olympus, launch: URL(string: "mx.iracheta.orbital.olympus://")!, partida: "god-of-war-3",
+                  names: ["god of war iii", "god of war 3"]),
+        PhoneGame(id: "mps", engine: .marioParty, launch: URL(string: "orbital-mps://")!, partida: "mario-party-superstars",
+                  names: ["mario party superstars"]),
+        PhoneGame(id: "mk8", engine: .melonx, launch: URL(string: "melonx://")!, partida: nil, names: ["mario kart 8"]),
+        PhoneGame(id: "lm3", engine: .melonx, launch: URL(string: "melonx://")!, partida: nil, names: ["luigi's mansion 3", "luigis mansion 3"]),
+        PhoneGame(id: "bo2", engine: .xenios, launch: URL(string: "xenios://")!, partida: nil, names: ["black ops ii", "black ops 2"]),
+        PhoneGame(id: "emerald", engine: .delta, launch: URL(string: "delta://")!, partida: nil, names: ["esmeralda", "emerald"]),
     ]
 
     public static func of(_ id: String) -> PhoneGame? { known.first { $0.id == id } }
+
+    /// El que corresponde a un juego de la TV por su nombre («Pikmin (USA)» → Pikmin); nil si no corre en el iPhone.
+    public static func matching(tvTitle: String) -> PhoneGame? {
+        let plain = tvTitle.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).replacingOccurrences(of: "’", with: "'")
+        return known.first { game in game.names.contains { plain.contains($0) } }
+    }
 }
 
 /// Qué dice Orbital de tu partida antes de abrir y al volver (UX1-B): solo lo que sabe por el estado que dejó el motor. Nunca

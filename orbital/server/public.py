@@ -539,6 +539,21 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         """El arte de un juego para el iPhone (portada, fondo, logo): lo mismo que la tele, con el token del puerto público."""
         return library.art_response(main_app.state.catalog, item_id, kind, w)
 
+    @public.get("/api/companion/games", dependencies=[Depends(save_key)])
+    def companion_games() -> dict:
+        """Los juegos de emulador de la tele para la pestaña «Juegos» del iPhone (IJ1-A, UX1-B): nombre, consola, cuándo y cuánto
+        se jugó y qué arte tiene (se pide por /api/art). Solo con la llave del aparato, como las partidas."""
+        catalog = main_app.state.catalog
+        games = []
+        for item in catalog.items():
+            if item.category != "emulators":
+                continue
+            history = catalog.state.history(item.id)
+            games.append({"id": item.id, "title": item.title, "system": item.system or item.subtitle,
+                          "last_played": catalog.last_played(item), "playtime": history.get("playtime", 0),
+                          "favorite": catalog.is_favorite(item), "hero": bool(item.hero_path), "logo": bool(item.logo_path)})
+        return {"games": games}
+
     @public.get("/api/companion/console")
     def companion_console() -> dict:
         """Cómo está la consola mientras juegas (el iPhone lo pide cada ~30 s): batería, energía, wifi, mandos, memoria."""

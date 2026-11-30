@@ -34,9 +34,31 @@ final class GameEnginesTests: XCTestCase {
         for scheme in GameEngine.queriedSchemes { XCTAssertTrue(yml.contains(scheme), "Falta \(scheme) en LSApplicationQueriesSchemes") }
     }
 
+    func testMatchesTheTVTitles() {
+        XCTAssertEqual(PhoneGame.matching(tvTitle: "Pikmin (USA)")?.id, "pikmin")
+        XCTAssertEqual(PhoneGame.matching(tvTitle: "Luigi’s Mansion 3")?.id, "lm3")
+        XCTAssertEqual(PhoneGame.matching(tvTitle: "Call of Duty: Black Ops II")?.id, "bo2")
+        XCTAssertEqual(PhoneGame.matching(tvTitle: "Pokémon Esmeralda")?.id, "emerald")
+        XCTAssertNil(PhoneGame.matching(tvTitle: "Super Smash Bros. Ultimate"))
+    }
+
     /// Las partidas que se juntan solas usan los mismos ids que la TV (orbital/saves.py).
     func testPartidasMatchTheTVSlots() {
         let slots: Set = ["pikmin", "xbox360-perfiles", "mario-party-superstars", "god-of-war-3", "xbox-disco"]
         for game in PhoneGame.known { if let p = game.partida { XCTAssertTrue(slots.contains(p), p) } }
+    }
+}
+
+final class LibraryGamesTests: XCTestCase {
+    func testReadsTheTVGamesWithTheirArt() throws {
+        let json = JSON.parse(Data(#"{"games":[{"id":"emu:switch/Luigi's Mansion 3.nsp","title":"Luigi's Mansion 3","system":"Nintendo Switch","last_played":1000,"playtime":3600,"favorite":true,"hero":true,"logo":false},{"title":"sin id"}]}"#.utf8))
+        let games = OrbitalRemote.parseGames(json, base: URL(string: "https://legion.ts.net:8711"))
+        XCTAssertEqual(games.count, 1)
+        let lm = try XCTUnwrap(games.first)
+        XCTAssertEqual(lm.lastPlayed, Date(timeIntervalSince1970: 1000))
+        XCTAssertEqual(lm.playtimeSeconds, 3600)
+        XCTAssertTrue(lm.favorite)
+        XCTAssertNil(lm.logo)
+        XCTAssertEqual(lm.hero?.absoluteString, "https://legion.ts.net:8711/api/art/emu:switch%2FLuigi's%20Mansion%203.nsp?kind=hero")
     }
 }
