@@ -93,10 +93,15 @@ final class ScreenModelsTests: XCTestCase {
         XCTAssertEqual(home.continueWatching.map(\.metaID), before, "y otra carga no la vuelve a quitar")
 
         // Quitar, deshacer y quitar otra vez: la primera espera no manda la segunda antes de tiempo (revisión del 28 nov 2026).
-        let first = Task { await home.dismiss(middle, undoWindow: .milliseconds(200)) }
-        try await Task.sleep(for: .milliseconds(50))
+        // Se espera a que cada quitada ya esté en la pantalla (no un tiempo fijo: en la CI lenta la tarea aún no arrancaba).
+        func until(_ gone: Bool) async throws {
+            for _ in 0..<200 where home.continueWatching.contains(where: { $0.metaID == "tt2" }) == gone { try await Task.sleep(for: .milliseconds(5)) }
+        }
+        let first = Task { await home.dismiss(middle, undoWindow: .milliseconds(300)) }
+        try await until(true)
         home.undoDismiss(middle)
-        let second = Task { await home.dismiss(middle, undoWindow: .milliseconds(400)) }
+        let second = Task { await home.dismiss(middle, undoWindow: .seconds(3)) }
+        try await until(true)
         await first.value
         XCTAssertNil(rig.services.library.entry("tt2")?.hiddenAt, "la segunda aún se puede deshacer")
         home.undoDismiss(middle)
