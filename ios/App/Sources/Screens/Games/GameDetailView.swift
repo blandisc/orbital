@@ -49,6 +49,7 @@ struct GameDetailView: View {
                 .padding(.bottom, DS.Layout.screenBottom)
             }
             .ignoresSafeArea(edges: .top)
+            .background(Backdrop())
             .navigationBarTitleDisplayMode(.inline)
             .fullScreenCover(isPresented: $launching) {
                 GameLaunchView(game: game) { how in

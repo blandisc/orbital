@@ -29,6 +29,7 @@ struct GameSavesView: View {
                 .padding(.top, DS.Layout.screenTop)
                 .padding(.bottom, DS.Layout.screenBottom)
             }
+            .background(Backdrop())
             .dsNavigationTitle("Partidas")
             .navigationSubtitle(Text(game.title))
             .appSheet(item: $restoring) { shot in GameRestorePrompt(game: game, shot: shot) { restoring = nil } }

@@ -872,7 +872,9 @@ había que tocar para ver algo, y cada una abría una pantalla distinta. La regl
   aparece: ＋ solo donde agrega algo (Mi lista, Listas, Historial), y Listas no lleva tipo ni filtro.
 - **Lo de una parte vive dentro de ella, sin otro renglón de pestañas (VS2).** En «Vistas», ⊜ elige Terminadas o Las dejé y el
   reloj abre el Historial (cada vez que viste algo, con su día y su hora) en su propia pantalla.
-- **Una lista abierta es la misma pantalla de lista** y lleva el mismo cielo que el resto de Guardado.
+- **Una lista abierta es la misma pantalla de lista** y lleva el mismo cielo que el resto de Guardado. **Toda pantalla lleva el
+  cielo** (30 nov 2026): con título, en una pestaña o abierta encima, pone `Backdrop` detrás; solo las de dentro de una hoja usan el
+  vidrio de la hoja. Juegos salía liso y en claro sus tarjetas no se distinguían (`DesignRulesTests+Sky.swift`).
 
 ### Sin conexión nunca se ve como vacío (13 nov 2026)
 

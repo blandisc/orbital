@@ -89,6 +89,7 @@ private struct GamesHome: View {
                 .padding(.bottom, DS.Layout.screenBottom)
             }
         }
+        .background(Backdrop())
         .dsNavigationTitle("Juegos")
         .navigationSubtitle(catalog.games.isEmpty ? Text(verbatim: "") : Text("\(catalog.onPhone.count) en tu iPhone"))
         .toolbar {
@@ -142,6 +143,7 @@ struct GameConsoleView: View {
             .padding(.top, DS.Layout.screenTop)
             .padding(.bottom, DS.Layout.screenBottom)
         }
+        .background(Backdrop())
         .navigationTitle(Text(console.name))
         .navigationSubtitle(GameConsole.countText(catalog.games(of: console).count))
     }
