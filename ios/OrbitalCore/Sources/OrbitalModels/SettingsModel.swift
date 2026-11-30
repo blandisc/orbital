@@ -200,6 +200,9 @@ public final class SettingsModel: ObservableModel {
         services.scrobbleLog.clear()
         scrobble = services.scrobbleLog.status
         await services.forYou.clearCache()
+        // Los avisos de estrenos salen de las series que sigues en Trakt: sin Trakt ya no llega ninguno, así que se apagan (antes
+        // Ajustes seguía diciendo «Avisos: Estrenos»). Al volver a conectar, se encienden a mano (piden permiso del iPhone).
+        if settings.releaseAlerts { update { $0.releaseAlerts = false } }
         services.reconfigure()
         trakt = computeTraktState()
     }

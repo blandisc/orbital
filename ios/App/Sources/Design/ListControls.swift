@@ -106,6 +106,9 @@ struct SortableGrid<Cell: View>: View {
     var bar: ((ListBarParts) -> AnyView)?   // ds-exception: el renglón lo arma la pantalla
     /// «Ordenar › A mano…» (G4-A, 10 nov 2026): en tus listas de Trakt y Mi lista, abre su modo con agarraderas.
     var manualOrder: (() -> Void)?
+    /// La lista tiene algo, pero el tipo elegido de la pantalla (Todo · Películas · Series) lo deja fuera: «Nada de ese tipo»
+    /// con «Ver todo», no «Esta lista todavía no tiene títulos».
+    var showAll: (() -> Void)?
     /// Cada póster recibe el ancho de su columna (`DSPosterGrid`).
     @ViewBuilder var cell: (Suggestion, CGFloat) -> Cell
     @State private var sort: ListSort
@@ -122,10 +125,10 @@ struct SortableGrid<Cell: View>: View {
 
     init(listID: String, items: [Suggestion], collections: CollectionsModel, watched: (() async -> Set<String>)? = nil,
          imdbRatings: (([Suggestion]) async -> [String: Double])? = nil, showsKindFilter: Bool = true, loading: Bool = false,
-         states: [String: WatchState]? = nil, bar: ((ListBarParts) -> AnyView)? = nil, manualOrder: (() -> Void)? = nil, kind: String? = nil,
+         states: [String: WatchState]? = nil, bar: ((ListBarParts) -> AnyView)? = nil, manualOrder: (() -> Void)? = nil, showAll: (() -> Void)? = nil, kind: String? = nil,
          @ViewBuilder cell: @escaping (Suggestion, CGFloat) -> Cell) {
         let shared = collections
-        self.states = states; self.bar = bar; self.manualOrder = manualOrder
+        self.states = states; self.bar = bar; self.manualOrder = manualOrder; self.showAll = showAll
         self.hideWatchedAvailable = collections.traktLinked && states == nil
         self.collections = collections
         self.listID = listID; self.items = items; self.cell = cell
@@ -151,6 +154,7 @@ struct SortableGrid<Cell: View>: View {
             if items.isEmpty {
                 // Mientras llega, la ruedita al centro; ya llegada y sin nada, el vacío de la app (no una pantalla en blanco).
                 if loading { DSLoadingState() }
+                else if let showAll { DSEmptyState.filteredOut(showAll: showAll) }
                 else { DSEmptyState(symbol: "tray", title: Text("Nada por aquí por ahora"), message: Text("Esta lista todavía no tiene títulos.")) }
             } else if shown.isEmpty {
                 DSEmptyState(symbol: "line.3.horizontal.decrease.circle", title: Text("Nada con estos filtros"), message: Text("Cambia el orden o lo que ocultas."))

@@ -90,6 +90,20 @@ public final class MiMediaModel: ObservableModel {
         title.added.map { services.now().timeIntervalSince($0) < Self.newFor } ?? false
     }
 
+    /// Cómo va bajar estos videos al iPhone (una película o una temporada entera): nil si alguno falta por pedir; menos de 1
+    /// mientras alguno baja o está en pausa; 1 solo cuando todos llegaron. Así «Bajar temporada» lleva su anillo como la
+    /// película y no dice «En el iPhone» en cuanto se encola (revisión del 29 nov 2026).
+    public func phoneProgress(_ videoIDs: [String]) -> Double? {
+        guard !videoIDs.isEmpty else { return nil }
+        var sum = 0.0
+        for id in videoIDs {
+            guard let state = onPhone[id] else { return nil }
+            sum += min(state, 1)
+        }
+        let all = videoIDs.allSatisfy { (onPhone[$0] ?? 0) >= 1 }
+        return all ? 1 : min(sum / Double(videoIDs.count), 0.99)
+    }
+
     /// Cuántos de sus videos ya están en el iPhone (película: 1 si alguna versión; serie: episodios).
     public func onPhoneCount(_ title: OneDriveLibrary.Title) -> Int {
         Set(title.entries.map(\.videoID)).filter { (onPhone[$0] ?? 0) >= 1 }.count
@@ -109,15 +123,21 @@ public final class MiMediaModel: ObservableModel {
     public static let downloadPoll: TimeInterval = 1
 
     /// Al abrir: lo guardado al instante; luego lo que esté viejo se revisa, lo visto (Trakt) y lo que ya está en el iPhone.
-    /// Al regresar de una ficha no se repite todo (solo si pasaron `reloadEvery`).
+    /// Al regresar de una ficha no se repite todo (solo si pasaron `reloadEvery`), salvo la carpeta: si la acabas de elegir
+    /// (o no hay nada guardado), se espera su revisión con «Revisando tu carpeta…» y sale lo encontrado sin salir y volver a
+    /// entrar (revisión del 29 nov 2026: se quedaba en «Nada reconocido todavía»). Si ya va una revisión (la de Ajustes), se
+    /// espera esa misma, no se pide otra.
     public func load() async {
         reload()
         await refreshPhone()
-        if let at = loadedAt, services.now().timeIntervalSince(at) < Self.reloadEvery { return }
-        loadedAt = services.now()
-        if await services.oneDriveLibrary.refreshIfStale() { reload() }
+        let fresh = loadedAt.map { services.now().timeIntervalSince($0) < Self.reloadEvery } ?? false
+        let stale = services.oneDriveLibrary.stale
+        if fresh && !stale { return }
+        if !fresh { loadedAt = services.now() }
+        // Sin nada que enseñar, el error se ve (con «Reintentar»); con lo de antes a la vista, una revisión vieja que falla no avisa.
+        if stale { await scan(quiet: !all.isEmpty) }
         await refreshPhone()
-        if let trakt = services.trakt, trakt.linked, let ids = try? await trakt.watchedIDs() { watched = ids }
+        if !fresh, let trakt = services.trakt, trakt.linked, let ids = try? await trakt.watchedIDs() { watched = ids }
         await loadSagas()
     }
 
@@ -155,11 +175,17 @@ public final class MiMediaModel: ObservableModel {
 
     public func rescan() async {
         guard ready else { return }
+        await scan(quiet: false)
+        await loadSagas()
+    }
+
+    /// Revisa la carpeta con «Revisando…» a la vista. `quiet`: si falla, no se avisa (lo de antes se queda).
+    private func scan(quiet: Bool) async {
         scanning = true; error = nil
         defer { scanning = false }
-        do { _ = try await services.oneDriveLibrary.scan(); reload(); await loadSagas() }
-        catch let e as OneDriveError { error = e.description }
-        catch { self.error = "No pude revisar tu OneDrive. Revisa tu conexión." }
+        do { _ = try await services.oneDriveLibrary.scan(); reload() }
+        catch let e as OneDriveError { if !quiet { error = e.description } }
+        catch { if !quiet { self.error = "No pude revisar tu OneDrive. Revisa tu conexión." } }
     }
 
     /// Sagas (TMDB): cada película se pregunta una vez y se recuerda; solo salen las que tienen dos o más tuyas.
@@ -262,9 +288,22 @@ public final class MiMediaModel: ObservableModel {
         return outcome
     }
 
-    /// «Corregir ficha»: buscar por nombre (del mismo tipo) y elegir.
-    public func search(_ query: String, kind: String) async -> [SearchResult] {
-        ((try? await services.cinemeta.searchAll(query, limit: 20)) ?? []).filter { $0.kind == kind && $0.metaID.hasPrefix("tt") }
+    /// Lo que contestó «Corregir ficha»: lo encontrado, o que no se pudo buscar (sin red no es «Sin resultados»).
+    public enum FixSearch: Equatable, Sendable {
+        case found([SearchResult])
+        case failed
+    }
+
+    private var fixSearchTicket = 0
+    /// «Corregir ficha»: buscar por nombre (del mismo tipo) y elegir. nil: ya hay una búsqueda más nueva (escribiste otra
+    /// cosa) y esta respuesta no la pisa.
+    public func search(_ query: String, kind: String) async -> FixSearch? {
+        fixSearchTicket += 1
+        let ticket = fixSearchTicket
+        let answer: FixSearch
+        do { answer = .found(try await services.cinemeta.searchAll(query, limit: 20).filter { $0.kind == kind && $0.metaID.hasPrefix("tt") }) }
+        catch { answer = .failed }
+        return ticket == fixSearchTicket ? answer : nil
     }
 
     /// Corregir un título entero (todos sus nombres: una serie puede venir con nombres distintos por temporada).

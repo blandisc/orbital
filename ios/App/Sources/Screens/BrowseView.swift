@@ -234,10 +234,10 @@ struct BrowseView: View {
             }
             .perfTag("search.top")
             .buttonStyle(.plain).padding(.horizontal, DS.Space.gutter)
-            .simultaneousGesture(TapGesture().onEnded { model.remember(query) })
+            .simultaneousGesture(TapGesture().onEnded { model.rememberAnswered(stillTyped: query) })
         }
         if answered, !model.results.isEmpty, shown.isEmpty {
-            DSEmptyState(symbol: "line.3.horizontal.decrease.circle", title: Text("Nada de ese tipo"), message: Text("Prueba con «Todo»."))
+            DSEmptyState.filteredOut { kind = "" }
         }
         if status == .waiting && model.results.isEmpty {
             // Mientras llega: pósters vacíos en su lugar (antes, una ruedita sobre la barra de arriba).
@@ -253,11 +253,12 @@ struct BrowseView: View {
                       detail: yearAndKind(year: r.year, kind: r.kind), detailLines: typeSize.isAccessibilitySize ? 2 : 1,
                       fallbackPoster: r.fallbackPoster)
                 .perfTag("search.grid")
-                .simultaneousGesture(TapGesture().onEnded { model.remember(query) })
+                .simultaneousGesture(TapGesture().onEnded { model.rememberAnswered(stillTyped: query) })
         }
         // Al irte de los resultados (abriste uno, también con VoiceOver o el teclado, que no pasan por el toque de arriba) lo
-        // buscado queda en «Buscaste hace poco» (revisión del 28 nov 2026). Al borrar el texto no: ya está vacío.
-        .onDisappear { if answered, !model.results.isEmpty { model.remember(query) } }
+        // buscado queda en «Buscaste hace poco» (revisión del 28 nov 2026): el texto que tuvo respuesta, no el del campo
+        // (al borrar hasta una letra se guardaba «D», revisión del 29 nov 2026). Al borrar el texto no: ya no buscas eso.
+        .onDisappear { model.rememberAnswered(stillTyped: query) }
         // Los pósters de los primeros resultados, todos a la vez en cuanto llegan (antes cada celda pedía el suyo hasta
         // aparecer, de a poco).
         .task(id: shown.prefix(DS.Size.searchPrefetch).map(\.metaID)) {

@@ -149,6 +149,16 @@ struct DSEmptyState<Actions: View>: View {
     }
 }
 
+/// Un filtro que dejó todo fuera (Todo · Películas · Series, «Sin ver»): lo dice y regresa a «Todo» con un toque; nunca la
+/// pantalla en blanco (revisión del 29 nov 2026: Mi media con «Sin ver» y todo visto quedaba vacía). El mismo en Buscar,
+/// Mi media, Guardado y las listas.
+extension DSEmptyState where Actions == Button<Text> {
+    static func filteredOut(_ title: Text? = nil, fills: Bool = true, showAll: @escaping () -> Void) -> Self {
+        DSEmptyState(symbol: "line.3.horizontal.decrease.circle", title: title ?? Text("Nada de ese tipo"), message: Text("Prueba con «Todo»."),
+                     fills: fills) { Button("Ver todo", action: showAll) }
+    }
+}
+
 /// RB2 (Fernando, 16 nov 2026): en la Mac, con la ventana grande, arriba y chico parecía que la pantalla no había cargado. Ahí
 /// el aviso ocupa casi todo el alto de lo que lo contiene (`DS.Mac.emptyShare` de lo visible del desplazamiento, o de la
 /// hoja), no de la ventana entera: en una hoja chica no se sale. También el iPad con espacio (17 nov 2026: en el de 13" el

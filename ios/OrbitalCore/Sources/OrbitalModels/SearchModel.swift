@@ -284,6 +284,14 @@ public final class SearchModel: ObservableModel {
         services.kv.set("recent-searches", data: try? JSONEncoder().encode(recent))
     }
 
+    /// Al abrir un resultado (o irte de ellos): se recuerda la búsqueda que tuvo respuesta, con su texto, no lo que dice el
+    /// campo en ese momento (puede ir letras adelante o atrás: borrando quedaba «D»). Si borraste hasta menos de dos letras,
+    /// nada: ya no buscas eso (revisión del 29 nov 2026).
+    public func rememberAnswered(stillTyped text: String) {
+        guard text.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2, let answered = searchedQuery, !results.isEmpty, error == nil else { return }
+        remember(answered)
+    }
+
     public func clearRecent() { recent = []; services.kv.set("recent-searches", data: nil) }
 }
 

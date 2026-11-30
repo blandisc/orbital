@@ -99,7 +99,8 @@ struct SavedListContent: View {
         } else {
             SortableGrid(listID: "saved:\(listID)", items: shownItems, collections: collections.model, showsKindFilter: false,
                          loading: !current || model.loading || !model.loadedOnce, states: model.states, bar: { AnyView(bar($0)) },
-                         manualOrder: model.canEdit && listID == SavedModel.watchlist && items.count > 1 ? { reordering = true } : nil) { s, width in
+                         manualOrder: model.canEdit && listID == SavedModel.watchlist && items.count > 1 ? { reordering = true } : nil,
+                         showAll: !items.isEmpty && shownItems.isEmpty ? { setKind("") } : nil) { s, width in
                 poster(s, width: width)
             }
             .id(listID)   // otra lista: su propio orden y sus filtros

@@ -880,7 +880,9 @@ distinto de «llegó vacío». Lo que ya se tenía se sigue viendo; el aviso sal
 ### Un vacío enseña qué hacer (13 nov 2026)
 
 Un vacío trae su ícono, qué pasa y **un botón a dónde ir** («Explorar», «Agregar», «Buscar qué ver», «Conectar Trakt»), no solo
-un letrero. Una cuenta nueva ve una sola guía para todo Guardado, no cuatro pestañas vacías; una pestaña en cero que no aplica
+un letrero. **Un filtro nunca deja la pantalla en blanco** (29 nov 2026): si el tipo elegido o «Sin ver» deja todo fuera, sale
+«Nada de ese tipo» con «Ver todo» (`DSEmptyState.filteredOut`, el mismo en Buscar, Mi media y Guardado), y lo que falla al
+cargar trae «Reintentar» (`DesignRulesTests+FilteredOut.swift`). Una cuenta nueva ve una sola guía para todo Guardado, no cuatro pestañas vacías; una pestaña en cero que no aplica
 («Las dejé») no aparece. El aviso flotante «¿Qué tal…?» deja su alto libre abajo en todas las pestañas (`ratingReminderRoom`, 27 nov 2026); con las barras al costado (el Duo cerrado) baja a la orilla, sin el hueco de la barra de pestañas que ya no está abajo (`WindowMetrics.sideBars`) para no tapar lo
 último de la pantalla.
 

@@ -51,6 +51,9 @@ struct MiMediaView<Top: View>: View {
                     if model.all.isEmpty {
                         DSEmptyState(symbol: "film.stack", title: model.scanning ? Text("Revisando tu carpeta…") : Text("Nada reconocido todavía"),
                                      message: Text("Cada video se reconoce por su nombre: «Dune Part Two (2024).mkv», «Severance S01E03.mkv»."))
+                    } else if model.shown.isEmpty {
+                        // «Sin ver» con todo visto, o «Series» con solo películas: lo dice, no la pantalla en blanco.
+                        DSEmptyState.filteredOut(model.filter == .unwatched ? Text("Ya viste todo") : nil) { model.filter = .all }
                     }
                     if model.filter == .all, !model.recent.isEmpty {
                         Shelf(title: Text("Recién agregado"), eyebrow: Text("Lo último que subiste")) {
@@ -253,15 +256,17 @@ struct MiMediaTitleView: View {
             }
             .buttonStyle(.plain).disabled(target == nil)
             if t.kind == "series" {
-                let rows = seasons.first(where: { $0.season == season })?.rows ?? []
-                let pending = rows.filter { !$0.missing && model.onPhone[$0.id] == nil }
-                Button { Task { for r in pending { await report(model.download(t, videoID: r.id)) } } } label: {
-                    ActionTileLabel(title: pending.isEmpty && !rows.isEmpty ? Text("En el iPhone") : Text("Bajar temporada"),
-                                    symbol: pending.isEmpty && !rows.isEmpty ? "checkmark.circle" : "arrow.down.circle", active: pending.isEmpty && !rows.isEmpty)
+                // Como la película: el anillo hasta que todo llegó; «En el iPhone» solo con todos los episodios ya bajados.
+                let have = (seasons.first(where: { $0.season == season })?.rows ?? []).filter { !$0.missing }.map(\.id)
+                let pending = have.filter { model.onPhone[$0] == nil }
+                let state = model.phoneProgress(have)
+                Button { Task { for id in pending { await report(model.download(t, videoID: id)) } } } label: {
+                    ActionTileLabel(title: state == 1 ? Text("En el iPhone") : Text("Bajar temporada"), symbol: state == 1 ? "checkmark.circle" : "arrow.down.circle",
+                                    active: state == 1, progress: state.flatMap { $0 < 1 ? $0 : nil })
                 }
                 .buttonStyle(.plain).disabled(pending.isEmpty)
             } else {
-                let state = model.onPhone[t.imdb]
+                let state = model.phoneProgress([t.imdb])
                 Button { Task { await report(model.download(t, videoID: t.imdb)) } } label: {
                     ActionTileLabel(title: state == 1 ? Text("En el iPhone") : Text("Descargar"), symbol: state == 1 ? "checkmark.circle" : "arrow.down.circle",
                                     active: state == 1, progress: state.flatMap { $0 < 1 ? $0 : nil })
@@ -413,9 +418,12 @@ struct FixMatchSheet: View {
     /// Qué hacer al elegir (por omisión, corregir solo ese nombre).
     var choose: ((SearchResult) async -> Void)?
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppEnvironment.self) private var env
     @State private var query = ""
     @State private var results: [SearchResult] = []
     @State private var searching = false
+    /// No se pudo buscar (sin red): no es «Sin resultados».
+    @State private var failed = false
 
     var body: some View {
         let _ = model.track()   // el modelo llega suelto: así se vuelve a pintar cuando cambia
@@ -428,6 +436,7 @@ struct FixMatchSheet: View {
                 .listRowBackground(DS.surface)
                 Section {
                     if searching { DSLoadingState() }
+                    else if failed { DSErrorState(offline: !env.isOnline, fills: false) { Task { await search() } } }
                     else if results.isEmpty { Text("Sin resultados: prueba con el título en inglés.").recipe(.footnote) }
                     ForEach(results) { r in
                         Button { Task { if let choose { await choose(r) } else { await model.fix(info, to: r) }; dismiss() } } label: {
@@ -454,8 +463,13 @@ struct FixMatchSheet: View {
 
     private func search() async {
         searching = true
-        results = await model.search(query, kind: info.kind)
+        // Una respuesta vieja (escribiste otra cosa mientras buscaba) no pisa a la nueva: esa llega y apaga la espera.
+        guard let answer = await model.search(query, kind: info.kind) else { return }
         searching = false
+        switch answer {
+        case .found(let found): results = found; failed = false
+        case .failed: results = []; failed = true
+        }
     }
 }
 
@@ -470,7 +484,14 @@ struct MiMediaFolderView: View {
 
     var body: some View {
         List {
-            if let error { DSNotice(verbatim: env.message(error), tone: .warn).listRowBackground(DS.surface) }
+            if let error {
+                // Como al elegir carpeta: el aviso y «Reintentar» (antes había que salir y volver a entrar).
+                Section {
+                    DSNotice(verbatim: env.message(error), tone: .warn)
+                    Button("Reintentar", systemImage: "arrow.clockwise") { Task { await load() } }
+                }
+                .listRowBackground(DS.surface)
+            }
             else if let folders {
                 if folders.isEmpty && videos.isEmpty { Text("Esta carpeta está vacía.").recipe(.footnote).listRowBackground(DS.surface) }
                 Section {
@@ -493,10 +514,13 @@ struct MiMediaFolderView: View {
         .readableListWidth()   // iPad y Mac: al centro, no estirada a todo lo ancho
         .scrollContentBackground(.hidden).background(Backdrop())
         .dsInlineTitle(OneDriveModel.folderName(path).map { Text(verbatim: $0) } ?? Text("OneDrive"))
-        .task {
-            do { let found = try await observer.model.listing(path); folders = found.folders; videos = found.videos }
-            catch { self.error = "\(error)" }
-        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        error = nil; folders = nil
+        do { let found = try await observer.model.listing(path); folders = found.folders; videos = found.videos }
+        catch { self.error = "\(error)" }
     }
 
     private func play(_ file: OneDriveFile) async {

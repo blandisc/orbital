@@ -171,12 +171,17 @@ public actor OneDriveLibrary {
         save(index)
     }
 
+    /// Toca revisar: no hay nada guardado, es de otra carpeta (la acabas de elegir) o ya es viejo.
+    public nonisolated var stale: Bool {
+        guard ready else { return false }
+        guard let index = saved else { return true }
+        return index.folder != folder() || clock().timeIntervalSince(index.scannedAt) > Self.staleAfter
+    }
+
     /// Lo guardado; si ya es viejo (o es de otra carpeta), se revisa de nuevo.
     @discardableResult
     public func refreshIfStale() async -> Bool {
-        guard ready else { return false }
-        let index = saved
-        guard index == nil || index?.folder != folder() || clock().timeIntervalSince(index!.scannedAt) > Self.staleAfter else { return false }
+        guard stale else { return false }
         return (try? await scan()) != nil
     }
 

@@ -46,6 +46,10 @@ struct SavedPileContent: View {
                     DSLoadingState()
                 } else if all.isEmpty {
                     empty
+                } else if every.isEmpty {
+                    // El tipo elegido deja todo fuera (solo películas y elegiste Series): lo dice, no la pantalla en blanco.
+                    bar(nil, every: every, stale: staleIDs)
+                    DSEmptyState.filteredOut { setKind("") }
                 } else if status == .watched {
                     bar(nil, every: every, stale: staleIDs)
                     ForEach(months(items, board), id: \.0) { month, group in
