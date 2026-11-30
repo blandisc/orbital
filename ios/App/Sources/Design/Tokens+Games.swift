@@ -42,6 +42,10 @@ extension DS {
         /// Cuánto se queda el aviso al salir de un juego (P23) y el de «Se ve mejor con el Duo abierto» (E5-A).
         static let exitNoteFor: Duration = .seconds(4), outerNoticeFor: Duration = .seconds(3)
         /// Sin motores todavía: lo que tarda en «traer tu partida» y cada paso de la bajada de muestra.
+        /// El telón antes de abrir la app de la consola (UX1-B): lo justo para ver el arte y leer cómo va tu partida.
+        static let curtain: Duration = .milliseconds(1400)
+        /// Al volver de jugar: cada cuánto se revisa si tu avance ya llegó a la TV y hasta cuándo.
+        static let returnCheckEvery: Duration = .seconds(2), returnCheckFor: Duration = .seconds(90)
         static let demoLaunch: Duration = .milliseconds(1500), demoDownloadStep: Duration = .milliseconds(150)
     }
 }

@@ -131,8 +131,8 @@ targets:
               public.filename-extension: [mkv]
               public.mime-type: [video/x-matroska]
         LSSupportsOpeningDocumentsInPlace: false
-        # Para poder preguntar si Infuse está instalado.
-        LSApplicationQueriesSchemes: [infuse]
+        # Para poder preguntar si Infuse y las apps de consola están instaladas (GameEngine.queriedSchemes, IJ1-A).
+        LSApplicationQueriesSchemes: [infuse, dukex, dolphinios, mx.iracheta.orbital.olympus, orbital-mps, melonx, xenios, delta, stikjit]
         # Los complementos de Stremio pueden dar enlaces http (no solo https) para el video.
         # App personal: los complementos (y a veces sus archivos) pueden usar http, no solo https. No basta
         # NSAllowsLocalNetworking (solo la red de la casa): un complemento en internet con http dejaría de abrir (F10, 11 nov).

@@ -65,6 +65,7 @@ struct GameExitToast: View {
         case .saved(.failed): "No se pudo mandar tu partida; sigue aquí"
         case .saved(.notShared): "Guardado en este iPhone"
         case .crashed: "El juego se cerró"
+        case .handedOff: "Te fuiste a jugar"   // no se muestra: al volver habla `GameNewsLine`
         }
     }
 }

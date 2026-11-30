@@ -122,7 +122,8 @@ struct GamePlayView: View {
 }
 
 /// Cómo se salió de un juego: guardando (con cómo quedó la partida) o porque se cerró solo.
-enum GameExit: Hashable { case saved(GameItem.Save), crashed }
+/// Cómo terminó: en el juego de muestra, guardado o cerrado; con la app de una consola, «se fue a jugar» a tal hora (UX1-B).
+enum GameExit: Hashable { case saved(GameItem.Save), crashed, handedOff(Date) }
 
 /// La imagen del juego. Sin motores todavía, su portada a la proporción de la consola.
 private struct GameScreen: View {

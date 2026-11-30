@@ -1,36 +1,157 @@
+import OrbitalCore
 import SwiftUI
+import UIKit
 
-/// Al tocar «Jugar» (P12): la portada con la ruedita mientras trae tu partida de la TV; luego el juego (`GamePlayView`).
-/// `close(nil)` si lo cierras antes; si no, cómo saliste. `-demo-game-hold` se queda en la ruedita para la captura.
+/// Al tocar «Jugar». Con la app de su consola (IJ1-A, UX1-B): el telón, un momento de arte a pantalla completa con lo que
+/// se sabe de tu partida, y luego abre la app del juego; Orbital te recibe al volver (`GameDetailView`). Si falta la app o
+/// StikDebug, el telón dice qué falta en lugar de abrir. Sin app de consola (las pantallas de muestra, P12): la ruedita y el
+/// juego de muestra (`GamePlayView`). `-demo-game-hold` se queda quieto para la captura.
 struct GameLaunchView: View {
     let game: GameItem
     let close: (GameExit?) -> Void
     @State private var ready = Demo.has("-demo-game-play")
+    @State private var missing: GameMissing?
 
     var body: some View {
-        if ready {
+        if let phone = PhoneGame.of(game.id), !Demo.has("-demo-game-play") {
+            curtain(phone)
+        } else if ready {
             GamePlayView(game: game) { close($0) }
         } else {
-            ZStack {
-                GameArt(title: game.title, showsTitle: false).opacity(DS.Opacity.faint).ignoresSafeArea()
-                VStack(spacing: DS.Space.s4) {
-                    ProgressView().dsControlSize(.large).tint(DS.paper)   // ds-exception: la carga de un juego va a pantalla completa sobre su portada, como la del reproductor
-                    Text(game.title).recipe(.title, color: DS.paper)
-                    Text(game.save == .notShared ? "Abriendo el juego…" : "Trayendo tu partida de la TV…").recipe(.secondary, color: DS.onArtSecondary)
+            sample
+        }
+    }
+
+    /// El telón (UX1-B): el arte del juego, su nombre y una línea honesta de tu partida.
+    private func curtain(_ phone: PhoneGame) -> some View {
+        ZStack {
+            GameArt(title: game.title, showsTitle: false).ignoresSafeArea()
+            LinearGradient(colors: [.clear, DS.backdropDeep], startPoint: .center, endPoint: .bottom).ignoresSafeArea()
+            VStack(alignment: .leading, spacing: DS.Space.s2) {
+                Spacer()
+                Text(game.title).recipe(.title, color: DS.paper)
+                if let missing {
+                    GameMissingNote(missing: missing)
+                } else {
+                    GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
+                                 shares: phone.partida != nil)
                 }
-                .multilineTextAlignment(.center)
-                .padding(DS.Space.gutter)
             }
-            .background(DS.backdropDeep)
-            .overlay(alignment: .topLeading) {
-                DSIconButton(symbol: "xmark", label: "Cerrar", size: .regular) { close(nil) }.shownKeyboardShortcut(.cancelAction).padding(DS.Space.gutter)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(DS.Space.gutter)
+            .padding(.bottom, DS.Space.s8)
+        }
+        .background(DS.backdropDeep)
+        .overlay(alignment: .topLeading) {
+            DSIconButton(symbol: "xmark", label: "Cerrar", size: .regular) { close(nil) }.shownKeyboardShortcut(.cancelAction).padding(DS.Space.gutter)
+        }
+        .task { await open(phone) }
+    }
+
+    private func open(_ phone: PhoneGame) async {
+        if let found = GameMissing.check(phone) { missing = found; return }
+        guard !Demo.has("-demo-game-hold") else { return }
+        try? await Task.sleep(for: DS.Games.curtain)
+        let since = Date()
+        GamePlayingActivity.start(game.title, since: since)
+        if Demo.has("-demo-engines") { close(.handedOff(since)); return }   // en el simulador no hay consolas: se finge el regreso
+        UIApplication.shared.open(phone.launch) { opened in
+            Task { @MainActor in
+                if opened { close(.handedOff(since)) } else { GamePlayingActivity.end(); missing = .engine(phone.engine) }
             }
-            .task {
-                guard !Demo.has("-demo-game-hold") else { return }
-                try? await Task.sleep(for: DS.Games.demoLaunch)
-                ready = true
+        }
+    }
+
+    /// Las pantallas de muestra (P12): la ruedita mientras «trae tu partida».
+    private var sample: some View {
+        ZStack {
+            GameArt(title: game.title, showsTitle: false).opacity(DS.Opacity.faint).ignoresSafeArea()
+            VStack(spacing: DS.Space.s4) {
+                ProgressView().dsControlSize(.large).tint(DS.paper)   // ds-exception: la carga de un juego va a pantalla completa sobre su portada, como la del reproductor
+                Text(game.title).recipe(.title, color: DS.paper)
+                Text(game.save == .notShared ? "Abriendo el juego…" : "Trayendo tu partida de la TV…").recipe(.secondary, color: DS.onArtSecondary)
             }
+            .multilineTextAlignment(.center)
+            .padding(DS.Space.gutter)
+        }
+        .background(DS.backdropDeep)
+        .overlay(alignment: .topLeading) {
+            DSIconButton(symbol: "xmark", label: "Cerrar", size: .regular) { close(nil) }.shownKeyboardShortcut(.cancelAction).padding(DS.Space.gutter)
+        }
+        .task {
+            guard !Demo.has("-demo-game-hold") else { return }
+            try? await Task.sleep(for: DS.Games.demoLaunch)
+            ready = true
         }
     }
 }
 
+/// Lo que falta para abrir un juego: su app o StikDebug (el modo rápido). El telón lo dice en lugar de abrir.
+enum GameMissing: Equatable {
+    case engine(GameEngine), stikDebug
+
+    @MainActor static func check(_ phone: PhoneGame) -> GameMissing? {
+        if let raw = Demo.value(after: "-demo-game-missing") { return raw == "stik" ? .stikDebug : .engine(phone.engine) }
+        if Demo.has("-demo-engines") { return nil }
+        guard UIApplication.shared.canOpenURL(phone.launch) else { return .engine(phone.engine) }
+        if phone.engine.ours, let stik = URL(string: "\(GameEngine.stikDebugScheme)://"), !UIApplication.shared.canOpenURL(stik) {
+            return .stikDebug
+        }
+        return nil
+    }
+}
+
+private struct GameMissingNote: View {
+    let missing: GameMissing
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s1) {
+            Label { title.recipe(.labelLarge, color: DS.paper) } icon: { Image(systemName: "exclamationmark.circle").foregroundStyle(DS.warning) }
+            detail.recipe(.secondary, color: DS.onArtSecondary)
+        }
+    }
+
+    private var title: Text {
+        switch missing {
+        case .engine(let engine): Text("Falta \(engine.name) en tu iPhone")
+        case .stikDebug: Text("Falta StikDebug en tu iPhone")
+        }
+    }
+    private var detail: Text {
+        switch missing {
+        case .engine: Text("Se instala desde la Mac, con el iPhone cerca. Tu partida de la TV no se toca.")
+        case .stikDebug: Text("Es la app que hace que los juegos corran rápido; sin ella, este no abre.")
+        }
+    }
+}
+
+/// Lo que se sabe de tu partida, en una línea (antes de jugar y al volver).
+struct GameNewsLine: View {
+    let news: GameSaveNews
+    var shares = true
+    /// Sobre el arte del telón (letra clara) o sobre el vidrio del aviso en la ficha (letra del tema).
+    var onArt = true
+
+    var body: some View {
+        let color = onArt ? DS.onArtSecondary : DS.text
+        Label { text.recipe(onArt ? .secondary : .labelLarge, color: color) } icon: { Image(systemName: symbol).foregroundStyle(color) }
+    }
+
+    private var symbol: String {
+        switch news {
+        case .agreed, .reachedTV: "checkmark.icloud"
+        case .uploading: "arrow.up.circle"
+        case .waiting: "clock"
+        case .unknown: shares ? "tv" : "iphone"
+        }
+    }
+    private var text: Text {
+        switch news {
+        case .agreed(let at): Text("Tu partida, al día con la TV desde \(Text(at, format: .relative(presentation: .named)))")
+        case .reachedTV: Text("Tu avance ya está en la TV")
+        case .uploading: Text("Subiendo tu avance a la TV…")
+        case .waiting: Text("Tu avance va a la TV en cuanto la alcance")
+        case .unknown: shares ? Text("Tu partida se trae de la TV al abrir") : Text("Tu partida se guarda en este iPhone")
+        }
+    }
+}

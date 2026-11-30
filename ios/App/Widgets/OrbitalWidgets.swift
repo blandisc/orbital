@@ -18,6 +18,7 @@ struct OrbitalWidgets: WidgetBundle {
         DownloadLiveActivity()
         #if !(EDITION_plus || EDITION_orbital)
         TVLiveActivity()   // «Viendo en la TV»: lo que pone tu Orbital, con pausa y ±10 s
+        GameLiveActivity()   // «Jugando»: el juego que abriste desde Orbital y cuánto llevas (UX1-B)
         RemoteControlButton()   // el control de tu Orbital en el Centro de control (mismo kind de antes: el que ya estaba puesto revive)
         SimpsonsControlButton()   // «Un Simpson al azar» en el Centro de control
         #endif

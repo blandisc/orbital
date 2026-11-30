@@ -155,6 +155,8 @@ public enum WidgetLink: Equatable, Sendable {
     public static var remoteURL: URL { URL(string: "\(scheme)://remote")! }
     /// `orbital-ios://downloads`
     public static var downloadsURL: URL { URL(string: "\(scheme)://downloads")! }
+    /// `orbital-ios://games`: tocar «Jugando» solo regresa a Orbital (la ficha del juego te recibe); no se interpreta.
+    public static var gamesURL: URL { URL(string: "\(scheme)://games")! }
 
     public static let scheme = "orbital-ios"
 

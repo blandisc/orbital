@@ -65,7 +65,11 @@ final class SecretPolicyTests: XCTestCase {
         var url = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { url.deleteLastPathComponent() }
         let project = try String(contentsOf: url.appendingPathComponent("ios/App/project.yml"), encoding: .utf8)
-        XCTAssertFalse(project.contains("keychain-access-groups"), "TEC-20 A: Ultra y Plus no comparten llavero")
+        // TEC-20 A: Ultra y Plus no comparten llavero. El único grupo de más es el de las apps de consola (IN1-A, `EngineLink`),
+        // que solo guarda dónde está tu TV y el estado de cada partida; ninguna otra edición de Orbital lo lleva.
+        let groups = project.components(separatedBy: "\n").filter { $0.contains("keychain-access-groups") }
+        XCTAssertEqual(groups, ["        keychain-access-groups: [$(AppIdentifierPrefix)$(CFBundleIdentifier), $(AppIdentifierPrefix)mx.iracheta.orbital.partidas]"],
+                       "TEC-20 A: Ultra y Plus no comparten llavero; solo el grupo de las consolas")
         XCTAssertEqual(project.components(separatedBy: "CFBundleURLSchemes: [orbital-ios]").count - 1, 1, "TEC-39: solo Ultra abre orbital-ios://pair")
         XCTAssertEqual(project.components(separatedBy: "type: application").count - 1, 1, "nació otra app (¿Plus?): dale su propio esquema y llavero")
     }

@@ -1,3 +1,4 @@
+import OrbitalCore
 import SwiftUI
 
 /// La ficha de un juego (P4–P9): dónde está, cómo va tu partida, cómo corre y cuánto llevas. «Jugar» si está aquí, «Bajar de
@@ -14,6 +15,10 @@ struct GameDetailView: View {
     @AppStorage("games.firstTimeDone") private var firstTimeDone = false
     @State private var firstTime = Demo.has("-demo-game-first")
     @State private var pads = GamePads()
+    /// Te fuiste a jugar a la app de la consola a esta hora (UX1-B): al volver, Orbital dice cómo quedó tu avance.
+    @State private var playedSince: Date?
+    @State private var news: GameSaveNews?
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         if let game = catalog.game(id) {
@@ -62,8 +67,14 @@ struct GameDetailView: View {
             .appSheet(isPresented: $crashed) { GameCrashPrompt(game: game) { again in crashed = false; if again { launching = true } } }
             .appSheet(isPresented: $firstTime) { GameFirstTimeGuide { firstTime = false; firstTimeDone = true; launching = true } }
             .overlay(alignment: .bottom) {
-                if let exitNote { GameExitToast(exit: exitNote).padding(.bottom, DS.Space.s8).transition(.opacity) }
+                if let news {
+                    GameNewsLine(news: news, onArt: false).padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s2)
+                        .glassEffect(.regular, in: Capsule()).padding(.bottom, DS.Space.s8).transition(.opacity)
+                } else if let exitNote {
+                    GameExitToast(exit: exitNote).padding(.bottom, DS.Space.s8).transition(.opacity)
+                }
             }
+            .onChange(of: scenePhase) { _, phase in if phase == .active { welcomeBack(game) } }
             .onAppear {
                 if let raw = Demo.value(after: "-demo-game-toast") { finished(.saved(GameItem.Save(rawValue: raw) ?? .synced)) }
                 if let raw = Demo.value(after: "-demo-game-sheet") { problem = GameProblem(rawValue: raw) }
@@ -81,12 +92,43 @@ struct GameDetailView: View {
     /// Al salir de un juego se regresa a su ficha (S1-A) con cómo quedó tu partida (P23), o la hoja de «se cerró» (P24).
     private func finished(_ how: GameExit) {
         if how == .crashed { crashed = true; return }
+        if case .handedOff(let since) = how {
+            playedSince = since
+            if Demo.has("-demo-engines") { welcomeBack(catalog.game(id)) }   // en el simulador no hay consola: se regresa luego luego
+            return
+        }
         if case .saved(let save) = how { catalog.setSave(id, save) }
         withAnimation(DS.Motion.base(reduceMotion)) { exitNote = how }
         guard !Demo.has("-demo-game-toast") else { return }   // en la captura se queda
         Task {
             try? await Task.sleep(for: DS.Games.exitNoteFor)
             withAnimation(DS.Motion.base(reduceMotion)) { exitNote = nil }
+        }
+    }
+
+    /// Al volver de la app de la consola: se apaga «Jugando» y se dice cómo va tu avance, revisando el estado que deja la
+    /// consola hasta que llegue a la TV (o se rinda: entonces «va a la TV en cuanto la alcance»). Nunca «ya está» sin prueba.
+    private func welcomeBack(_ game: GameItem?) {
+        guard let since = playedSince, let game else { return }
+        playedSince = nil
+        GamePlayingActivity.end()
+        guard let partida = PhoneGame.of(game.id)?.partida else { return }
+        Task {
+            let clock = ContinuousClock(), started = clock.now, deadline = started + DS.Games.returnCheckFor
+            var now = GameSaveNews.uploading
+            while true {
+                // En el simulador no hay consola que escriba: «subiendo» un par de revisiones y luego «ya está».
+                now = Demo.has("-demo-engines") ? (clock.now - started > DS.Games.returnCheckEvery ? .reachedTV : .uploading)
+                                                 : GameSaveNews.from(EngineLink.saveStates()[partida], since: since)
+                withAnimation(DS.Motion.base(reduceMotion)) { news = now }
+                if now != .uploading || clock.now > deadline { break }
+                try? await Task.sleep(for: DS.Games.returnCheckEvery)
+            }
+            if now == .uploading { withAnimation(DS.Motion.base(reduceMotion)) { news = .waiting } }
+            catalog.setSave(game.id, now == .reachedTV ? .synced : .pending)
+            guard !Demo.has("-demo-game-toast") else { return }
+            try? await Task.sleep(for: DS.Games.exitNoteFor)
+            withAnimation(DS.Motion.base(reduceMotion)) { news = nil }
         }
     }
 
