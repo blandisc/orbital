@@ -602,6 +602,30 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(rig.model.skipIntroTo, 90, "si tú regresas a la intro, el botón sí sale")
     }
 
+    /// El caso del 29 nov 2026 (Los Anillos de Poder T2 E5, resumen del 0:00 al 2:27): a la mitad, el motor se rearma al sumar
+    /// un subtítulo de internet y dice un momento 0:00 (y en pausa ya no avisa más): salía «Saltar resumen» y se quedaba.
+    func testAnUnrequestedJumpBackDoesNotBringBackSkipRecap() async throws {
+        let rig = try twoSources()
+        let model = PlayerModel(engine: rig.engine, finder: rig.finder, watch: rig.watch, titlePrefs: rig.titlePrefs, settings: rig.settings, clock: { rig.clock.now },
+                                skipSegments: { _ in SkipSegments(intro: 144...235, recap: 0...147) })
+        await model.begin(rig.request())
+        await model.handle(rig.playing(1800, duration: 3600))
+        try await Task.sleep(nanoseconds: 50_000_000)   // las marcas llegan aparte
+        await model.handle(rig.playing(1801, duration: 3600))
+        XCTAssertNil(model.skipIntroTo)
+        await model.handle(rig.playing(0, duration: 3600, state: .paused))
+        XCTAssertNil(model.skipIntroTo, "el 0:00 del motor rearmado no es donde vas")
+        await model.handle(rig.playing(3, duration: 3600, state: .paused))
+        XCTAssertNil(model.skipIntroTo)
+        await model.handle(rig.playing(1801, duration: 3600))
+        await model.handle(rig.playing(1802, duration: 3600))
+        XCTAssertNil(model.skipIntroTo)
+        await model.seek(to: 10)
+        await model.handle(rig.playing(10, duration: 3600))
+        XCTAssertEqual(model.skipKind, .recap, "si tú regresas al resumen, el botón sí sale")
+        XCTAssertEqual(model.skipIntroTo, 147)
+    }
+
     /// Pausaste dentro de la intro: al volver el botón sigue ahí.
     func testBackFromBackgroundInsideTheIntroKeepsTheButton() async throws {
         let rig = try twoSources()
