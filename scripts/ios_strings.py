@@ -1721,6 +1721,17 @@ TRANSLATIONS = {
     "Control %@": "Controller %@", "Control %@, %@": "Controller %@, %@", "con cable": "wired", "batería llena": "full battery",
     "batería a la mitad": "half battery", "batería baja": "low battery", "sin batería": "battery empty",
     "Lleva %lld\\u{00A0}%": "%lld\\u{00A0}% done",
+    # Juegos en el iPhone: el telón, la isla y «Seguir jugando» (UX1-B, UX2-A, 30 nov 2026).
+    "Abre el juego": "Opens the game", "Seguir jugando": "Keep playing", "Por ahora se juega en la TV": "For now, play it on the TV",
+    "Falta %@ en tu iPhone": "%@ isn't on your iPhone", "Falta StikDebug en tu iPhone": "StikDebug isn't on your iPhone",
+    "Es la app que hace que los juegos corran rápido; sin ella, este no abre.": "It's the app that makes games run fast; without it, this one won't open.",
+    "Se instala desde la Mac, con el iPhone cerca. Tu partida de la TV no se toca.": "It's installed from the Mac with your iPhone nearby. Your TV save isn't touched.",
+    "Jugando, en Orbital": "Playing, in Orbital", "Te fuiste a jugar": "You went to play",
+    "Tu avance va a la TV al salir": "Your progress goes to the TV when you leave",
+    "Subiendo tu avance a la TV…": "Sending your progress to the TV…", "Tu avance ya está en la TV": "Your progress is on the TV",
+    "Tu avance va a la TV en cuanto la alcance": "Your progress goes to the TV as soon as it can reach it",
+    "Tu partida se guarda en este iPhone": "Your save stays on this iPhone", "Tu partida se trae de la TV al abrir": "Your save comes from the TV when you open it",
+    "Tu partida, al día con la TV desde %@": "Your save, in sync with the TV since %@",
 }
 # Textos que no se traducen: nombres propios, ids y formatos.
 IGNORE = {")) Aquí, al instante", ")) Listas al instante", ")) se queda en este iPhone", ")) solo filtra películas", "play The Office · pause · next episode", "—See it? Here it comes.", "The Simpsons", "Content-Type", "L · R", "L1 · R1", "L2 · R2", "LB · RB", "LT · RT", "ZL · ZR", "Start · Select", "Stick C", "IMDb %.1f", "Trakt %.1f", "T\\($0) · E\\($1)", "AVPlayer", "AirPlay", "Client Secret", "AetherEngine", "BluRay", "WEB-DL", "Orbital", "Trakt", "English", "Español", "1080p", "720p", "4K", "TMDB", "Infuse", "Stremio", "Real-Debrid",
