@@ -1,4 +1,5 @@
 import Foundation
+import Security
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -9,25 +10,34 @@ public struct TVLink: Codable, Sendable, Equatable {
     public let key: String
     public init(base: String, key: String) { self.base = base; self.key = key }
 
-    public static let groupID = "group.mx.iracheta.orbital"
+    /// El llavero que comparten Orbital y las apps de cada consola (mismo equipo; el perfil del equipo lo permite sin pedir
+    /// nada a Apple, a diferencia de un App Group). Ver `EngineLink` en OrbitalCore: escribe aquí lo mismo.
+    public static let accessGroup = "B7KRCF776Z.mx.iracheta.orbital.partidas"
+    static let service = "mx.iracheta.orbital.partidas", account = "tv"
 
-    public static var file: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID)?
-            .appendingPathComponent("OrbitalPartidas/tv.json")
+    static var query: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+         kSecAttrAccount as String: account, kSecAttrAccessGroup as String: accessGroup]
     }
 
     public static func load() -> TVLink? {
-        guard let file, let data = try? Data(contentsOf: file) else { return nil }
+        var q = query
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
         return try? JSONDecoder().decode(TVLink.self, from: data)
     }
 
-    /// Lo llama Orbital cada vez que abre con la TV conectada (y con nil al desconectarla).
+    /// Lo llama Orbital cada vez que abre con la TV conectada (y con nil al desconectarla); en las pruebas, a mano.
     public static func save(_ link: TVLink?) {
-        guard let file else { return }
-        guard let link else { try? FileManager.default.removeItem(at: file); return }
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        guard let data = try? JSONEncoder().encode(link), (try? Data(contentsOf: file)) != data else { return }
-        try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        guard let link, let data = try? JSONEncoder().encode(link) else { SecItemDelete(query as CFDictionary); return }
+        if SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary) == errSecItemNotFound {
+            var add = query
+            add[kSecValueData as String] = data
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock  // al salir en segundo plano también
+            SecItemAdd(add as CFDictionary, nil)
+        }
     }
 }
 

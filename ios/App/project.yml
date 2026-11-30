@@ -81,6 +81,9 @@ targets:
       properties:
         com.apple.security.application-groups: [group.mx.iracheta.orbital]   # el snapshot del widget «Lo siguiente para ti»
         aps-environment: development   # LA-B: la TV mantiene al día la isla «Viendo en la TV» con avisos de Apple
+        # IN1-A: el primero es el de siempre (las claves guardadas no se mueven); el segundo lo comparten las apps de cada
+        # consola para saber dónde está tu TV (EngineLink › TVLink en ios/Engines/OrbitalPartidas).
+        keychain-access-groups: [$(AppIdentifierPrefix)$(CFBundleIdentifier), $(AppIdentifierPrefix)mx.iracheta.orbital.partidas]
     info:
       path: Build/Info.plist
       properties:
