@@ -27,6 +27,7 @@ from ..api import (
     media,
     onedrive,
     opensubtitles,
+    phone_games,
     play,
     quick,
     saves,
@@ -182,7 +183,7 @@ def create_app(config: Config, catalog: Catalog | None = None, kiosk=None, short
     for part in (library.router(d), play.router(d), media.router(d), ui.router(d),
                  live.router(d, is_local_request), diagnostics.router(d), quick.router(d),
                  update.router(d, updater), foryou.router(d), tv.router(d), onedrive.router(d), downloads.router(d),
-                 addons.router(d, is_local_request), opensubtitles.router(d), saves.router(d)):
+                 addons.router(d, is_local_request), opensubtitles.router(d), saves.router(d), phone_games.router(d)):
         app.include_router(part)
     _companion_routes(app, config)
     _remote_input_routes(app, config)

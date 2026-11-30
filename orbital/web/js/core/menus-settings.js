@@ -2,7 +2,7 @@
  * Los menús de Ajustes: cada ajuste y sus valores, las categorías, las cuentas, los emuladores, Diagnóstico y los aparatos.
  * Parte de core/menus.js (que los vuelve a exportar todos): menús como datos, puros y probables.
  */
-import { lastPlayed, sentenceAgo } from "./format.js";
+import { bytes, lastPlayed, sentenceAgo } from "./format.js";
 import { addonRows, addonsMeta, debridRow, inCloud } from "./menus-cloud.js";
 import { langName, LANGUAGES_LEAD, languagesLine } from "./menus-languages.js";
 import { sinceVoice, VOICE_SOURCE_NAMES } from "./menus-voice.js";
@@ -277,6 +277,7 @@ export function settingsCategory(id, settings, { voice = null, now = Date.now(),
       row("game_idle_minutes"), row("close_previous"), row("game_mode"), row("game_resolution"),
       { heading: true, label: "Tus juegos" },
       { icon: "gamepad", label: "Emuladores", hint: "Versiones nuevas y cómo se actualizan", command: { type: "emulators" } },
+      { icon: "phone", label: "Juegos en tu iPhone", hint: "Cuáles puede bajar y cuáles falta preparar", command: { type: "phone-games" } },
       { icon: "folder", label: "Carpetas de juegos", hint: "Dónde busco tus juegos", command: { type: "folders" } },
       { icon: "refresh", label: "Buscar juegos nuevos", hint: "Lo que copiaste desde la última vez", command: { type: "refresh" } },
     ] };
@@ -431,6 +432,28 @@ export function emulatorsMenu({ mode = "avisar", items = [], installing = false,
       ...items.map(row),
       // AJ-13 (25 nov 2026, C4): vacía, dice qué va aquí junto al primer paso.
       { icon: "refresh", label: "Revisar ahora", hint: items.length ? undefined : "Aquí salen los que usan tus juegos", command: { type: "emulators", force: true } },
+    ],
+  };
+}
+
+/**
+ * NB4: los juegos que el iPhone puede bajar de esta TV. Listos (con su peso) arriba; abajo, los que falta preparar y cómo.
+ * El iPhone los baja desde Juegos; aquí solo se ve y se revisa.
+ */
+export function phoneGamesMenu({ games = [] } = {}) {
+  const ready = games.filter((g) => g.state === "listo");
+  const todo = games.filter((g) => g.state !== "listo");
+  const row = (g) => g.state === "listo"
+    ? { icon: "check", label: g.title, value: bytes(g.size), hint: g.prepared ? "Versión para iPhone" : "Se baja tal cual", command: { type: "stay" } }
+    : { icon: "info", label: g.title, value: "Falta preparar", hint: g.how || "Aún no se puede bajar", command: { type: "stay" } };
+  return {
+    title: "Juegos en tu iPhone", crumb: "Juegos en tu iPhone",
+    subtitle: games.length ? "Se bajan desde Juegos en el iPhone, en casa o fuera." : "",
+    options: [
+      ...(ready.length ? [{ heading: true, label: "Listos para bajar" }, ...ready.map(row)] : []),
+      ...(todo.length ? [{ heading: true, label: "Falta preparar" }, ...todo.map(row)] : []),
+      { icon: "refresh", label: "Revisar ahora", hint: games.length ? undefined : "Aquí salen tus juegos que tienen app en el iPhone",
+        command: { type: "phone-games", force: true } },
     ],
   };
 }

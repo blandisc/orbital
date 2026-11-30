@@ -140,6 +140,7 @@ export const api = {
   folders: () => request("/api/folders"),
   checkUpdate: (force = false) => request(`/api/update${force ? "?force=true" : ""}`, SLOW),
   applyUpdate: () => post("/api/update", {}, UNBOUNDED),
+  phoneGames: (force = false) => request(`/api/phone-games${force ? "?force=true" : ""}`, SLOW),
   emulatorUpdates: (force = false) => request(`/api/emulators/updates${force ? "?force=true" : ""}`, SLOW),
   installEmulator: (id) => post(`/api/emulators/updates/${encodeURIComponent(id)}`, {}, UNBOUNDED),
   setQuick: (changes) => post("/api/quick", changes),

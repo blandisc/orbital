@@ -142,3 +142,17 @@ def test_the_iphone_downloads_by_parts_only_with_its_key(tmp_path, monkeypatch):
         assert public.get(f"/api/companion/games/file?id={emerald['id']}&path=../Otro juego (USA).gba",
                           headers=key).status_code == 404
 
+
+
+def test_the_tv_lists_ready_games_first_and_says_how_to_prepare_the_rest(tmp_path):
+    """Ajustes › Jugar › Juegos en tu iPhone: un GBA está listo; Mario Party sin preparar dice cómo; Pikmin repetido sale una vez."""
+    gba = tmp_path / "e.gba"
+    gba.write_bytes(b"x" * 10)
+    nsp = tmp_path / "mps.nsp"
+    nsp.write_bytes(b"n")
+    other = LibraryItem(id="emu:x:9", title="Zelda", category="emulators", source="x",
+                        runners=[Runner("mgba", "mGBA", ["mgba.exe", str(gba)])])
+    rows = phone_games.summary([item(nsp, "Mario Party Superstars"), item(gba), item(gba), other], tmp_path / "juegos-iphone")
+    assert [(r["phone"], r["state"], r["size"]) for r in rows] == [("emerald", "listo", 10), ("mps", "preparar", 0)]
+    assert rows[1]["how"] == "Se convierte para nxnative"
+    assert rows[0]["version"]

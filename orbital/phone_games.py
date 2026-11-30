@@ -127,3 +127,28 @@ def version(files: list[GameFile]) -> str:
 def find(files: list[GameFile], path: str) -> GameFile | None:
     """Solo un archivo de la lista: nada de «../» ni rutas de la TV."""
     return next((f for f in files if f.path == path), None)
+
+
+# Qué app del iPhone abre cada juego y si hace falta prepararlo (Ajustes › Jugar › Juegos en tu iPhone).
+NEEDS_PREP = {"gow3": "Se prepara con Olympus", "mps": "Se convierte para nxnative", "mk8": "Se prepara para MeloNX",
+              "lm3": "Se prepara para MeloNX"}
+
+
+def summary(items: list[LibraryItem], prepared: Path | None) -> list[dict]:
+    """Un renglón por juego del iPhone que hay en la TV: si está listo para bajar, cuánto pesa y su huella. Los que la
+    TV no tiene no salen. Lo que falta preparar dice cómo (no se esconde)."""
+    rows: list[dict] = []
+    seen: set[str] = set()
+    for item in items:
+        phone = phone_id(item.title)
+        if phone is None or phone in seen:
+            continue
+        seen.add(phone)
+        files = game_files(item, prepared)
+        ready_dir = prepared is not None and (prepared / phone).is_dir()
+        state = "listo" if files else "preparar"
+        rows.append({"id": item.id, "phone": phone, "title": item.title, "state": state,
+                     "prepared": ready_dir, "size": sum(f.size for f in files), "files": len(files),
+                     "version": version(files) if files else "", "how": "" if files else NEEDS_PREP.get(phone, "")})
+    rows.sort(key=lambda r: (r["state"] != "listo", r["title"].lower()))
+    return rows

@@ -49,7 +49,7 @@ test("menú ☰: solo el sistema (D5-A); lo técnico en Ajustes → Mantenimient
   assert.deepEqual(settingsCategory("system", {}).options.map((o) => o.command.type), ["setup", "update-check", "diagnostics", "windows", "power-menu"]);
   assert.deepEqual(settingsCategory("system", {}, { canExit: true }).options.at(-1).command, { type: "confirm-exit" });
   assert.deepEqual(settingsCategory("play", {}).options.filter((o) => o.command && o.command.type !== "setting").map((o) => o.command.type),
-    ["emulators", "folders", "refresh"]);
+    ["emulators", "phone-games", "folders", "refresh"]);
 });
 
 test("salir al escritorio pide confirmación y empieza en «Quedarme en Orbital» (OT-4: lo que protege)", () => {
