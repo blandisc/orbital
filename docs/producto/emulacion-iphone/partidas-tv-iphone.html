@@ -1,0 +1,190 @@
+<title>Partidas entre la TV y el iPhone</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Plan de una columna; tabla por consola, dos decisiones con maquetas lado a lado, pasos en orden */
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --fg:#14202b; --muted:#5b6b78; --line:#dde3e8;
+  --accent:#0f9488; --accent-soft:#d9f2ef; --warn:#b4690e; --warn-soft:#fbeed9; --bad:#b42318; --bad-soft:#fbe4e2;
+  --phone:#0d1418; --phone-fg:#e8eef2; --phone-muted:#8a9aa6; --phone-row:#18232a;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0b1115; --card:#121b21; --fg:#e6edf1; --muted:#93a3ae; --line:#24323b;
+  --accent:#2cc4b4; --accent-soft:#0f2f2c; --warn:#e6a04a; --warn-soft:#33240f; --bad:#f07167; --bad-soft:#3a1714;
+  --phone:#05090b; --phone-fg:#e8eef2; --phone-muted:#8a9aa6; --phone-row:#121c22; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1115; --card:#121b21; --fg:#e6edf1; --muted:#93a3ae; --line:#24323b;
+  --accent:#2cc4b4; --accent-soft:#0f2f2c; --warn:#e6a04a; --warn-soft:#33240f; --bad:#f07167; --bad-soft:#3a1714;
+  --phone:#05090b; --phone-fg:#e8eef2; --phone-muted:#8a9aa6; --phone-row:#121c22; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:2rem;line-height:1.15}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem}
+p{margin:0;max-width:68ch}
+.lede{color:var(--muted);font-size:1.05rem}
+section{display:flex;flex-direction:column;gap:14px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.step b{font-family:var(--display);font-weight:600}
+.step span{color:var(--muted);font-size:.9rem}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.92rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem;letter-spacing:.03em}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.hi{background:var(--accent-soft);color:var(--accent)}
+.mid{background:var(--warn-soft);color:var(--warn)}
+.lo{background:var(--bad-soft);color:var(--bad)}
+.decision{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.opt{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.opt.rec{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.code{font-family:var(--display);font-weight:600;font-size:1.1rem}
+.rec .code::after{content:" · recomendada";font-family:var(--body);font-size:.8rem;font-weight:500;color:var(--accent)}
+.opt ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.gain{color:var(--accent)} .loss{color:var(--bad)}
+.why{font-size:.95rem;border-left:3px solid var(--accent);padding-left:12px}
+/* maqueta de iPhone */
+.phone{background:var(--phone);color:var(--phone-fg);border-radius:22px;padding:14px 12px;width:100%;max-width:250px;align-self:center;display:flex;flex-direction:column;gap:8px;font-size:.8rem}
+.phone .t{font-family:var(--display);font-weight:600;font-size:.95rem}
+.phone .s{color:var(--phone-muted);font-size:.72rem}
+.row{background:var(--phone-row);border-radius:8px;padding:7px 9px;display:flex;justify-content:space-between;gap:8px}
+.row small{color:var(--phone-muted)}
+.ok{color:#2cc4b4} .wait{color:#e6a04a} .off{color:#8a9aa6}
+.btn{background:#2cc4b4;color:#05211e;border-radius:8px;text-align:center;padding:7px;font-weight:600}
+ol.plan{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:12px}
+ol.plan li{padding-left:4px}
+ol.plan b{font-family:var(--display)}
+ol.plan .d{color:var(--muted);font-size:.92rem;display:block}
+.tv{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.95rem}
+.small{font-size:.85rem;color:var(--muted)}
+</style>
+
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <h1>Partidas entre la TV y el iPhone</h1>
+  <p class="lede">Juegas en la TV, tomas el iPhone y sigues donde ibas, y al revés. Esto es lo que hace falta construir, consola por consola, y dos decisiones que te tocan (SV1 y SV2).</p>
+</header>
+
+<section>
+  <h2>Cómo se va a sentir</h2>
+  <p>Ya lo decidiste el 27 nov (S1-A, S2-A, S3-A, E3-A, E4-A). Aquí no cambia nada de eso, solo se construye:</p>
+  <div class="flow">
+    <div class="step"><b>1 · Abres el juego en Orbital</b><span>Orbital le pide a la TV tu última partida y la deja lista en el motor.</span></div>
+    <div class="step"><b>2 · Juegas</b><span>Guardas dentro del juego, como siempre.</span></div>
+    <div class="step"><b>3 · Sales</b><span>Orbital manda la partida a la TV. Fuera de casa queda «por mandar» y se va sola al llegar.</span></div>
+    <div class="step"><b>4 · En la TV</b><span>Abre con la partida del iPhone. Si jugaste en los dos lados sin juntar, te pregunta cuál, por tiempo jugado.</span></div>
+  </div>
+  <p class="small">Se guardan las 10 anteriores por si acaso. Los guardados rápidos se quedan en cada aparato.</p>
+</section>
+
+<section>
+  <h2>Consola por consola</h2>
+  <p>Lo que más importa es si la TV y el iPhone usan el mismo motor: si sí, la partida es el mismo archivo en los dos lados.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Consola</th><th>En la TV</th><th>En tu iPhone</th><th>¿La misma partida sirve?</th><th>Confianza</th></tr></thead>
+    <tbody>
+      <tr><td>GameCube (Pikmin)</td><td>Dolphin</td><td>iCube (es Dolphin)</td><td>Sí: la misma tarjeta de memoria.</td><td><span class="pill hi">Alta</span></td></tr>
+      <tr><td>Xbox 360 (Black Ops II, Dante)</td><td>Xenia</td><td>XeniOS (es Xenia)</td><td>Sí, si los dos usan el mismo perfil de Xbox. Copio el de la TV al iPhone.</td><td><span class="pill hi">Alta</span></td></tr>
+      <tr><td>Game Boy Advance</td><td>mGBA</td><td>Delta</td><td>Sí: el mismo archivo, solo cambia el nombre.</td><td><span class="pill hi">Alta</span></td></tr>
+      <tr><td>Switch (Mario Party)</td><td>Ryujinx o Eden</td><td>nxnative</td><td>Probablemente: los dos guardan una carpeta por juego, pero son motores distintos. Se prueba.</td><td><span class="pill mid">Media</span></td></tr>
+      <tr><td>Xbox (Battlefront II)</td><td>xemu</td><td>DukeX (es xemu)</td><td>Sí, pero las partidas viven dentro de un disco duro virtual. Ver SV2.</td><td><span class="pill mid">Media</span></td></tr>
+      <tr><td>PS4 (God of War III)</td><td>shadPS4</td><td>Olympus</td><td>No se sabe: Olympus es un motor hecho solo para este juego. Se prueba.</td><td><span class="pill lo">Baja</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>Decisiones</h2>
+
+  <div class="decision">
+    <h3>SV1 · Con qué consolas empezar</h3>
+    <div class="opts">
+      <div class="opt rec">
+        <span class="code">SV1-A</span>
+        <div class="phone">
+          <span class="t">Pikmin</span><span class="s">GameCube</span>
+          <div class="row"><span>Partida</span><small class="ok">Al día con la TV</small></div>
+          <div class="row"><span>Jugado</span><small>3 h 10 min</small></div>
+          <div class="btn">Jugar</div>
+        </div>
+        <ul>
+          <li class="gain">Primero GameCube, Xbox 360 y Game Boy Advance: mismo motor en los dos lados.</li>
+          <li class="gain">Pikmin y Black Ops II ya están en tu iPhone: se usa en la primera semana.</li>
+          <li class="loss">God of War espera a que comprobemos su partida.</li>
+        </ul>
+      </div>
+      <div class="opt">
+        <span class="code">SV1-B</span>
+        <div class="phone">
+          <span class="t">God of War III</span><span class="s">PS4</span>
+          <div class="row"><span>Partida</span><small class="off">Comprobando si sirve…</small></div>
+          <div class="row"><span>Jugado</span><small>—</small></div>
+          <div class="btn">Jugar</div>
+        </div>
+        <ul>
+          <li class="gain">Empieza por el juego que más te interesa.</li>
+          <li class="loss">Puede que su partida no sirva entre los dos motores, y no sabremos hasta probarlo; se pueden ir semanas sin nada que usar.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="why"><b>Recomiendo SV1-A.</b> Así tienes algo que funciona pronto. Mientras, pruebo a mano si la partida de God of War sirve en los dos lados, y si sí, entra justo después.</p>
+  </div>
+
+  <div class="decision">
+    <h3>SV2 · Xbox original: qué viaja</h3>
+    <div class="opts">
+      <div class="opt rec">
+        <span class="code">SV2-A</span>
+        <div class="phone">
+          <span class="t">Partidas</span><span class="s">Xbox</span>
+          <div class="row"><span>Disco de tu Xbox</span><small class="ok">Al día</small></div>
+          <div class="row"><span>Incluye</span><small>Battlefront II y los demás</small></div>
+        </div>
+        <ul>
+          <li class="gain">Viaja el disco duro entero de tu Xbox (hoy pesa 5 MB). Listo en días.</li>
+          <li class="loss">Si jugaste Xbox en los dos lados sin juntar, eliges uno para todos los juegos de Xbox a la vez.</li>
+        </ul>
+      </div>
+      <div class="opt">
+        <span class="code">SV2-B</span>
+        <div class="phone">
+          <span class="t">Partidas</span><span class="s">Battlefront II</span>
+          <div class="row"><span>Última</span><small class="ok">Al día</small></div>
+          <div class="row"><span>Ayer</span><small>›</small></div>
+        </div>
+        <ul>
+          <li class="gain">Cada juego de Xbox aparte, como las demás consolas.</li>
+          <li class="loss">Hay que sacar la partida de adentro del disco virtual: unas semanas más.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="why"><b>Recomiendo SV2-A.</b> Solo tienes Battlefront II de Xbox, así que el caso de dos juegos cruzados casi no pasa. Si un día juntas varios, se cambia a SV2-B.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Qué se construye, en orden</h2>
+  <ol class="plan">
+    <li><b>Prueba a mano (1 día).</b><span class="d">Juegas 5 minutos en la TV, guardas, y yo copio esa partida a tu iPhone desde la Mac, una consola a la vez. Si abre donde ibas, ese motor entra. Así no construimos nada para una partida que no sirve. Necesita la sesión de la Lenovo para encontrar dónde guarda cada emulador.</span></li>
+    <li><b>La TV guarda tus partidas (2–3 días).</b><span class="d">Una lista de partidas por juego con las 10 anteriores, una huella para saber si cambió, y no se toca nada mientras el juego está abierto en la TV. Hablan solo Orbital y tu iPhone, con la misma conexión segura del control remoto.</span></li>
+    <li><b>Los motores comparten carpeta con Orbital (2–3 días).</b><span class="d">Reinstalo iCube, XeniOS, Delta, DukeX, Olympus y nxnative con una carpeta común y un enlace para que Orbital los abra en el juego y vuelvas al salir. Los juegos no se vuelven a copiar; solo cambian de lugar las partidas.</span></li>
+    <li><b>La pestaña «Juegos» en tu iPhone (3–4 días).</b><span class="d">Las pantallas ya están hechas (P1 a P32). Se conectan a tus juegos instalados: traer antes de jugar, mandar al salir, los avisos y la pregunta cuando cambiaron las dos.</span></li>
+    <li><b>La TV hace lo mismo al revés (2 días).</b><span class="d">Antes de abrir un juego en la TV, trae la partida del iPhone que esté pendiente, y avisa «se está jugando en tu iPhone».</span></li>
+  </ol>
+  <p class="small">En total, unas dos semanas. La primera consola se usa al terminar el paso 4.</p>
+  <div class="tv"><b>En la TV:</b> gana la lista de partidas por juego, el aviso «se está jugando en tu iPhone» y traer la partida pendiente antes de abrir. Entra al registro de paridad cuando se construya.</div>
+</section>
+
+<section>
+  <h2>Mientras tanto</h2>
+  <p>Si quieres seguir en el iPhone una partida de la TV antes de que esto exista, dime cuál y la copio a mano con la Mac. Es la misma prueba del paso 1.</p>
+</section>
+
+</div>
