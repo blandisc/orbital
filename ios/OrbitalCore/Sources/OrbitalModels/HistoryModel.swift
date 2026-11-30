@@ -53,23 +53,35 @@ public final class HistoryModel: ObservableModel {
     public func loadMore() async {
         guard !loading else { return }
         loading = true; failed = false
+        let counted = removedSincePage   // lo que borres mientras llega cuenta para la página que sigue
         do {
             var found = try await services.watch.history(page: page)
-            if removedSincePage > 0, page > 1 {
+            if counted > 0, page > 1 {
                 let previous = try await services.watch.history(page: page - 1)
                 found.entries = previous.entries + found.entries
             }
             append(found.entries)
             more = found.full   // contado antes de quitar lo borrado aquí: «Ver más» no se apaga antes de tiempo
-            page += 1; removedSincePage = 0
+            page += 1; removedSincePage -= counted
         } catch { failed = true }
         loading = false
+        await reloadIfAsked()
+    }
+
+    /// «Deshacer», otra fecha o «Agregar» mientras llegaba una página: la recarga se hace en cuanto termine (antes se perdía y
+    /// la vista regresada no salía en la lista; revisión del 30 nov 2026).
+    private var reloadAsked = false
+    private func reloadIfAsked() async {
+        guard reloadAsked else { return }
+        reloadAsked = false
+        await reload()
     }
 
     /// Desde el principio (deslizar hacia abajo, tras cambiar una fecha o deshacer). Lo de antes se queda hasta que llega la
     /// página nueva: sin red, el Historial no se vacía (solo avisa).
     public func reload() async {
-        guard !loading else { return }   // con una página en camino, reiniciar la dejaría caer en una lista vacía
+        // Con una página en camino, reiniciar la dejaría caer en una lista vacía: se hace al terminar.
+        guard !loading else { reloadAsked = true; return }
         loading = true; failed = false; retryReloads = false
         do {
             let found = try await services.watch.history(page: 1)
@@ -77,6 +89,7 @@ public final class HistoryModel: ObservableModel {
             more = found.full; page = 2; removedSincePage = 0
         } catch { failed = true; retryReloads = true }
         loading = false
+        await reloadIfAsked()
     }
 
     /// «Reintentar»: repite lo que falló (volver a cargar desde el principio, o la página que seguía).

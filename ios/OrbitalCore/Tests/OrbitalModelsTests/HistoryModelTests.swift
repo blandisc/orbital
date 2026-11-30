@@ -231,5 +231,24 @@ final class HistoryModelTests: XCTestCase {
         await history.retry()
         XCTAssertEqual(history.entries.map(\.id), [902, 901], "«Reintentar» repite la recarga, no pide la página 2")
     }
+
+    /// Agregas una película mientras «Ver más» trae la página siguiente: al terminar, la lista se vuelve a pedir y la nueva sale
+    /// (antes la recarga se perdía; 30 nov 2026).
+    func testLoQueAgregasMientrasCargaSaleAlTerminar() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        rig.http.json[page(1)] = .array((1...100).map { row($0, "2025-03-14T21:12:00.000Z", imdb: "tt\($0)") })
+        rig.http.json["\(api)/sync/history"] = ["added": ["movies": 1]]
+        let history = model(rig)
+        await history.loadIfNeeded()
+        rig.http.json[page(2)] = []
+        rig.http.delays[page(2)] = 300
+        let more = Task { await history.loadMore() }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        rig.http.json[page(1)] = .array([row(500, "2025-03-20T21:12:00.000Z", imdb: "tt500", title: "Nueva")]
+                                        + (1...99).map { row($0, "2025-03-14T21:12:00.000Z", imdb: "tt\($0)") })
+        await history.addMovie(metaID: "tt500", title: "Nueva", at: Date())
+        await more.value
+        XCTAssertTrue(history.entries.contains { $0.id == 500 }, "la recarga pedida mientras cargaba se hizo al terminar")
+    }
 }
 

@@ -30,7 +30,7 @@ struct SaveView: View {
         .scrollBounceBehavior(.basedOnSize)
         .fittedScrollSheet()   // su raíz se desplaza: con `fittedSheet` lo de abajo se cortaba sin poder llegar (Duo cerrado, muchas listas)
         .onAppear { if reserved == nil { reserved = reservedRows(m) } }
-        .task { if m.lists == nil { await m.loadLists() } }
+        .task { if m.lists == nil || m.listsFromMemory { await m.loadLists() } }   // las de memoria (sin red) se piden otra vez
         .alert("Nueva lista", isPresented: $naming) {   // ds-exception: pide un nombre: el campo de texto del sistema
             TextField("Nombre", text: $newName)
             Button("Crear") { let name = newName.trimmingCharacters(in: .whitespacesAndNewlines); newName = ""; Task { await m.createList(named: name) } }
@@ -62,7 +62,7 @@ struct SaveView: View {
             PanelGroupTitle(title: "Tus listas de Trakt").padding(.top, DS.Space.s2)
             lists(m, reserved: reserved ?? reservedRows(m))
         }
-        if let message = m.message { DSNotice(verbatim: env.message(message), tone: .error) }
+        if let message = m.message { DSNotice(verbatim: env.message(message), tone: m.messageTone) }
     }
 
     private func reservedRows(_ m: TitleModel) -> Int {

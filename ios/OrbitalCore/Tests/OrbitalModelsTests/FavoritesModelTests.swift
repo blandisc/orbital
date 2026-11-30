@@ -56,6 +56,7 @@ final class FavoritesModelTests: XCTestCase {
         XCTAssertTrue(title.isFavorite)
         XCTAssertEqual(rig.services.traktOutbox.pending(target: TraktOutbox.favorites, imdb: "tt0816692"), true)
         XCTAssertTrue(title.message?.hasPrefix("Guardado en el iPhone") == true)
+        XCTAssertEqual(title.messageTone, .info, "«llega a Trakt en cuanto haya conexión» no es un error: no va en rojo")
         // Al volver Trakt, la cola lo manda.
         rig.http.statuses["\(api)/sync/favorites"] = nil
         _ = await rig.services.traktOutbox.flush(rig.services.trakt)
@@ -121,5 +122,37 @@ final class FavoritesModelTests: XCTestCase {
         let empty = HomeModel(without.services)
         await empty.refresh()
         XCTAssertTrue(empty.favorites.isEmpty, "sin Trakt la fila no se pinta")
+    }
+
+    /// Dos toques seguidos al corazón: el segundo no manda «quitar» junto al «agregar» que sigue en camino (30 nov 2026).
+    func testASecondTapWhileSendingDoesNotSendTheOpposite() async throws {
+        let rig = try linkedRig()
+        rig.http.json["\(api)/sync/favorites/remove"] = [:]
+        rig.http.json["\(api)/sync/favorites"] = [:]
+        rig.http.delays["\(api)/sync/favorites/remove"] = 300
+        let title = TitleModel(rig.services, kind: "movie", metaID: "tt0816692")
+        await title.refreshState()
+        XCTAssertTrue(title.isFavorite)
+        let first = Task { await title.toggleFavorite() }
+        for _ in 0..<100 where rig.http.bodies("\(api)/sync/favorites/remove").isEmpty { try await Task.sleep(nanoseconds: 5_000_000) }
+        let second = await title.toggleFavorite()
+        _ = await first.value
+        XCTAssertFalse(second, "el segundo toque se ignora mientras va el primero")
+        XCTAssertFalse(title.isFavorite)
+        XCTAssertTrue(rig.http.bodies("\(api)/sync/favorites").isEmpty, "no salió un «agregar» en sentido contrario")
+    }
+
+    /// Un aviso de la ficha se quita al volver a tocar: el «No pude…» de antes no se queda para siempre.
+    func testTheOldMessageGoesAwayOnTheNextTap() async throws {
+        let rig = try linkedRig()
+        rig.http.json["\(api)/sync/favorites/remove"] = [:]
+        rig.http.statuses["\(api)/sync/favorites/remove"] = 403
+        let title = TitleModel(rig.services, kind: "movie", metaID: "tt0816692")
+        await title.refreshState()
+        _ = await title.toggleFavorite()
+        XCTAssertNotNil(title.message)
+        rig.http.statuses["\(api)/sync/favorites/remove"] = nil
+        _ = await title.toggleFavorite()
+        XCTAssertNil(title.message)
     }
 }

@@ -78,4 +78,20 @@ final class NoticeCenterTests: XCTestCase {
         XCTAssertEqual(changes, 2)
         sub.cancel()
     }
+
+    /// Quitas dos títulos seguidos: los dos «Quitada de Mi lista» se pueden deshacer (30 nov 2026).
+    func testTwoUndosWithTheSameTextKeepBothUndos() {
+        let center = NoticeCenter(queueLimit: 3)
+        var undone: [String] = []
+        let first = center.register { undone.append("Oppenheimer") }
+        let second = center.register { undone.append("Dune") }
+        center.show(Notice(text: "Quitada de Mi lista", tone: .info, action: .perform(first)))
+        center.show(Notice(text: "Quitada de Mi lista", tone: .info, action: .perform(second)))
+        XCTAssertEqual(center.waiting, 1, "el segundo espera detrás")
+        center.perform(first)
+        center.dismiss(center.current!.serial)
+        center.perform(second)
+        XCTAssertEqual(undone, ["Oppenheimer", "Dune"])
+    }
 }
+

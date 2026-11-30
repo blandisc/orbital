@@ -21,9 +21,16 @@ public final class YearReviewModel: ObservableModel {
     /// El último día con algo visto (el mapa abre ahí).
     public var lastDay: Date? { review?.plays.keys.max() }
 
+    /// Con Trakt conectado no contestó (sin internet): se dice y se puede reintentar; antes decía «Conecta Trakt» y no volvía a
+    /// pedirlo (revisión del 30 nov 2026).
+    public private(set) var failed = false { didSet { if oldValue != failed { changed() } } }
+
     public func load() async {
-        guard loading else { return }
+        guard review == nil || loading else { return }
+        loading = true
+        failed = false
         review = if let preset { preset } else { await services.forYou.yearInReview() }
+        failed = review == nil && services.trakt?.linked == true
         loading = false
     }
 }

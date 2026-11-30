@@ -29,4 +29,20 @@ final class YearReviewModelTests: XCTestCase {
         XCTAssertNotNil(model.lastDay)
         XCTAssertTrue(rig.http.calls.isEmpty, "la demostración no pide nada")
     }
+
+    /// Con Trakt y sin internet: dice que no cargó (no «Conecta Trakt») y al reintentar con red llega el año (30 nov 2026).
+    func testSinRedConTraktSePuedeReintentar() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        let model = YearReviewModel(rig.services)
+        rig.http.offline = true
+        await model.load()
+        XCTAssertNil(model.review)
+        XCTAssertTrue(model.failed, "no contestó: no es que falte Trakt")
+        rig.http.offline = false
+        rig.http.prefix["https://api.trakt.tv/sync/history"] = []
+        await model.load()
+        XCTAssertFalse(model.failed)
+        XCTAssertNotNil(model.review)
+    }
 }
+

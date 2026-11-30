@@ -469,7 +469,7 @@ struct MainTabs: View {
         .onAppear(perform: openPendingTitle)
         .onChange(of: ui.pendingTitle) { openPendingTitle() }
         // Un aviso o «Tus pedidos» (RX1-A) abre la pestaña desde su principio: Descargas, no Ajustes encima.
-        .onChange(of: ui.openTab) { _, new in
+        .onChange(of: ui.openTab, initial: true) { _, new in   // también si llegó antes de aparecer (notificación con la app cerrada)
             guard let new else { return }
             env.openTab = nil
             let open = { setTab(new); paths[new] = NavigationPath() }

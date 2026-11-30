@@ -70,8 +70,11 @@ public final class SimpsonsModel: ObservableModel {
     /// La lista de episodios, pedida antes de que toques la dona, y el siguiente ya elegido con sus imágenes en caché:
     /// al tocar la dona, la tele tiene todo listo.
     public func prefetch() async {
+        let mine = generation
         guard next == nil, let draw = await draw(quiet: true) else { return }
         await warmImages(draw.reel.map { Self.still(season: $0.season, episode: $0.episode.episode) })
+        // Cambiaste las temporadas mientras se preparaba: este es de las de antes (revisión del 30 nov 2026).
+        guard mine == generation else { return }
         next = draw
     }
 
@@ -120,5 +123,6 @@ public final class SimpsonsModel: ObservableModel {
     }
 
     /// Cambiaron las temporadas en Ajustes: el que ya estaba listo se descarta (podía ser de otra temporada).
-    public func seasonsChanged() { next = nil }
+    public func seasonsChanged() { next = nil; generation += 1 }
+    private var generation = 0
 }

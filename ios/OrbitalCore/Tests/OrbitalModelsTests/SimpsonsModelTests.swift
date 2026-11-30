@@ -80,6 +80,22 @@ final class SimpsonsModelTests: XCTestCase {
         XCTAssertTrue(draw?.reel.allSatisfy { $0.season == 37 } == true, "y el nuevo ya es de las temporadas nuevas")
     }
 
+    /// Cambiar las temporadas mientras el siguiente se prepara: el que estaba a medias tampoco sale (30 nov 2026).
+    func testSeasonsChangedWhilePreparingDiscardsTheLateOne() async throws {
+        let (rig, model) = try rig()
+        rig.services.settings.update { $0.simpsonsSeasons = [5] }
+        model.warmImages = { _ in try? await Task.sleep(nanoseconds: 300_000_000) }
+        let preparing = Task { await model.prefetch() }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        model.seasonsChanged()
+        rig.services.settings.update { $0.simpsonsSeasons = [37] }
+        await preparing.value
+        model.warmImages = { _ in }
+        let draw = await model.take()
+        XCTAssertEqual(model.servedFromPrefetch, 0, "el que se preparaba con las temporadas de antes no se usa")
+        XCTAssertTrue(draw?.reel.allSatisfy { $0.season == 37 } == true)
+    }
+
     func testRequestStartsFromTheBeginningStandingUpWithTheEpisodeLabel() async throws {
         let (rig, model) = try rig()
         rig.services.episodeLabel = { "T\($0) · E\($1)" }

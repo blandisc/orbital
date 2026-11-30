@@ -74,4 +74,34 @@ final class RatingsModelTests: XCTestCase {
         await model.refresh()
         XCTAssertEqual(calls(), 3)
     }
+
+    /// Calificas justo al terminar algo: la recarga de tus calificaciones que salió antes no vacía tus estrellas (30 nov 2026).
+    func testUnaRecargaViejaNoBorraLoQueAcabasDeCalificar() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        rig.http.json["https://api.trakt.tv/sync/ratings"] = ["added": ["movies": 1]]
+        rig.http.prefix["https://api.trakt.tv/sync/ratings/"] = []
+        let model = RatingsModel(rig.services, clock: { [now] in now })
+        await model.refresh(force: true)
+        let ratingsURL = try XCTUnwrap(rig.http.calls.first { $0.contains("/sync/ratings/movies") })
+        rig.http.json[ratingsURL] = []
+        rig.http.delays[ratingsURL] = 300
+        let slow = Task { await model.refresh(force: true) }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        await model.rate(imdb: "tt6751668", kind: "movie", stars: 4.5)
+        await slow.value
+        XCTAssertEqual(model.stars("tt6751668"), 4.5, "la recarga vieja no la borra")
+    }
+
+    /// Otra cuenta de Trakt: las estrellas y lo descartado de la anterior no se quedan.
+    func testOtraCuentaNoHeredaTusEstrellas() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID")
+        rig.http.json["https://api.trakt.tv/sync/ratings"] = ["added": ["movies": 1]]
+        let model = RatingsModel(rig.services, clock: { [now] in now })
+        await model.rate(imdb: "tt6751668", kind: "movie", stars: 4.5)
+        model.dismiss("tt1")
+        NotificationCenter.default.post(name: RatingsModel.traktAccountChanged, object: nil)
+        XCTAssertNil(model.stars("tt6751668"))
+        XCTAssertNil(rig.kv.data(RatingsModel.dismissedKey))
+    }
 }
+

@@ -190,6 +190,7 @@ public final class SettingsModel: ObservableModel {
         let previous = services.kv.data(Self.accountKey).flatMap { String(data: $0, encoding: .utf8) }
         services.kv.set(Self.accountKey, data: Data(name.utf8))
         guard let previous, previous != name else { return }
+        NotificationCenter.default.post(name: RatingsModel.traktAccountChanged, object: nil)
         await services.sync.forget()
         services.traktOutbox.queue.store.update { $0 = PendingWork() }
         // Lo que venía de la otra cuenta tampoco se queda (30 nov 2026): lo visto y «Seguir viendo» (al juntar, lo visto se
@@ -210,6 +211,7 @@ public final class SettingsModel: ObservableModel {
         // de las notas (sin él, las notas vuelven a guardarse en el iPhone y no en una cola que ya no tiene a dónde ir).
         services.kv.set(DecideModel.watchedKey, data: nil)
         services.kv.set(NotesModel.vipKey, data: nil)
+        NotificationCenter.default.post(name: RatingsModel.traktAccountChanged, object: nil)
         await services.forYou.clearCache()
         // Los avisos de estrenos salen de las series que sigues en Trakt: sin Trakt ya no llega ninguno, así que se apagan (antes
         // Ajustes seguía diciendo «Avisos: Estrenos»). Al volver a conectar, se encienden a mano (piden permiso del iPhone).

@@ -64,4 +64,40 @@ final class LetterboxdModelTests: XCTestCase {
         let blank = await model.connect("dos palabras")
         XCTAssertNotNil(blank)
     }
+
+    /// La pantalla vuelve a empezar su tarea mientras se busca la película de una reseña nueva: la búsqueda no se cancela y
+    /// la reseña queda con su película (30 nov 2026).
+    func testCancelarAQuienLeyoNoDejaLaResenaSinPelicula() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID", tmdbKey: "K")
+        rig.http.raw["https://letterboxd.com/fer/rss/"] = Data(rss.utf8)
+        rig.http.prefix["https://api.themoviedb.org/3/movie/950028?"] = ["id": 950028, "title": "The Invite", "imdb_id": "tt31000001", "release_date": "2026-10-01"]
+        let probe = LetterboxdModel(rig.services)
+        _ = await probe.connect("fer")
+        let tmdbURL = try XCTUnwrap(rig.http.calls.first { $0.hasPrefix("https://api.themoviedb.org/3/movie/950028?") })
+        probe.disconnect()
+        rig.http.delays[tmdbURL] = 300
+        let model = LetterboxdModel(rig.services)
+        let reading = Task { _ = await model.connect("fer") }
+        for _ in 0..<100 where rig.http.calls.filter({ $0 == tmdbURL }).count < 2 { try await Task.sleep(nanoseconds: 5_000_000) }
+        reading.cancel()
+        await reading.value
+        XCTAssertEqual(model.reviews.first?.imdb, "tt31000001")
+    }
+
+    /// Desconectas mientras llega tu diario: no vuelve a llenarse ni a guardarse.
+    func testDesconectarMientrasLlegaElDiarioNoLoRegresa() async throws {
+        let rig = try ServicesRig(traktLinked: true, traktClientID: "CID", tmdbKey: "K")
+        rig.http.raw["https://letterboxd.com/fer/rss/"] = Data(rss.utf8)
+        rig.http.prefix["https://api.themoviedb.org/3/movie/950028?"] = ["id": 950028, "title": "The Invite", "imdb_id": "tt31000001", "release_date": "2026-10-01"]
+        let model = LetterboxdModel(rig.services)
+        _ = await model.connect("fer")
+        rig.http.delays["https://letterboxd.com/fer/rss/"] = 300
+        let reading = Task { await model.load(force: true) }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        model.disconnect()
+        await reading.value
+        XCTAssertTrue(model.entries.isEmpty)
+        XCTAssertTrue(LetterboxdModel(rig.services).entries.isEmpty, "ni guardado para la próxima vez")
+    }
 }
+

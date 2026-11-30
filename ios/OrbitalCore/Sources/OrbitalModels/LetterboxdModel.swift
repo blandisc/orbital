@@ -66,17 +66,23 @@ public final class LetterboxdModel: ObservableModel {
     /// Se olvida todo: el usuario, lo del archivo y lo guardado.
     public func disconnect() {
         user = nil; entries = []; importedAt = nil; error = nil
+        generation += 1   // lo que venía en camino de antes ya no se guarda
         for key in [ForYou.letterboxdUserKey, ForYou.letterboxdArchiveListsKey, Self.importedKey] { services.kv.set(key, data: nil) }
         services.caches.set(Self.cacheKey, data: nil)
         Task { await services.forYou.clearCache(["letterboxd:"]) }
     }
+
+    /// Sube al desconectar: una lectura que salió antes no vuelve a llenar ni a guardar lo que olvidaste (revisión del 30 nov 2026).
+    private var generation = 0
 
     /// Lo nuevo de tu diario (si pasó un rato) y lo que falte cruzar con su IMDb.
     public func load(force: Bool = false) async {
         guard let user else { return }
         if !force, let refreshedAt, services.now().timeIntervalSince(refreshedAt) < Self.ttl { return }
         do {
+            let asked = generation
             let diary = try await letterboxd.diary(user: user)
+            guard asked == generation else { return }   // la desconectaste mientras llegaba
             refreshedAt = services.now()
             error = nil
             await absorb(diary)
@@ -118,8 +124,12 @@ public final class LetterboxdModel: ObservableModel {
             } else { merged.append(entry) }
         }
         merged.sort { ($0.watched ?? .distantPast) > ($1.watched ?? .distantPast) }
+        let mine = generation
         entries = merged
-        await matchIMDb()
+        // Aparte de quien lo pidió: la pantalla vuelve a empezar su tarea al cambiar cuántas hay y eso cancelaba la búsqueda,
+        // y las nuevas se guardaban sin su película (revisión del 30 nov 2026).
+        await Task { await self.matchIMDb() }.value
+        guard mine == generation else { return }
         save()
     }
 

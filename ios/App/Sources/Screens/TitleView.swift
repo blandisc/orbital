@@ -310,7 +310,7 @@ struct TitleView: View {
 
     /// Bajo el arte, como en la TV: pestañas (Episodios · Reparto y equipo · Más como esto · Detalles) y solo lo de la elegida.
     @ViewBuilder private func wideSections(_ model: TitleModel) -> some View {
-        if let message = model.message { DSNotice(verbatim: env.message(message), tone: .error) }
+        if let message = model.message { DSNotice(verbatim: env.message(message), tone: model.messageTone) }
         if let error = model.error, !model.isLoading {
             DSNotice(verbatim: env.message(error), tone: .warn)   // «Reintentar» es el botón principal (OI-3)
         }
@@ -369,7 +369,7 @@ struct TitleView: View {
 
     /// Lo que se lee bajo las acciones: avisos, sinopsis, créditos, episodios, la ficha rica y los detalles.
     @ViewBuilder private func readingSections(_ model: TitleModel, withSynopsis: Bool = true) -> some View {
-        if let message = model.message { DSNotice(verbatim: env.message(message), tone: .error) }
+        if let message = model.message { DSNotice(verbatim: env.message(message), tone: model.messageTone) }
         if let error = model.error, !model.isLoading {
             // No cargó (sin red, Cinemeta caído): lo dice, y el botón principal dice «Reintentar» (antes «Cargando» se quedaba para siempre).
             DSNotice(verbatim: env.message(error), tone: .warn)   // «Reintentar» es el botón principal (OI-3)

@@ -66,6 +66,8 @@ struct YearView: View {
                     }
                 } else if loading {
                     DSLoadingState()
+                } else if observer.model.failed {
+                    DSErrorState(offline: !env.isOnline) { Task { await observer.model.load() } }
                 } else {
                     DSEmptyState(symbol: "calendar", title: Text("Conecta Trakt"), message: Text("Conecta Trakt (en tu Orbital o en Ajustes) para ver tu año."))
                 }

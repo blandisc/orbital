@@ -24,6 +24,9 @@ public struct Notice: Equatable, Sendable {
     public var secondTitle: String?
     public var secondSymbol: String?
 
+    /// Trae una salida propia (un «Deshacer» de justo eso): no se junta con otro que diga lo mismo.
+    var undoes: Bool { if case .perform? = action { true } else { false } }
+
     public init(text: String, tone: NoticeTone, action: NoticeAction? = nil, detail: String? = nil, actionTitle: String? = nil, actionSymbol: String? = nil, symbol: String? = nil, serial: Int = 0) {
         self.text = text; self.tone = tone; self.action = action; self.detail = detail
         self.actionTitle = actionTitle; self.actionSymbol = actionSymbol; self.symbol = symbol; self.serial = serial
@@ -62,8 +65,13 @@ public final class NoticeCenter: ObservableModel {
     public func show(_ notice: Notice) {
         var new = notice
         if new.serial == 0 { serial += 1; new.serial = serial }
-        if let current = shown, current.action != nil, current.text != new.text {
-            queue.removeAll { $0.text == new.text }
+        // Dos «Quitada de Mi lista» seguidos dicen lo mismo pero deshacen cosas distintas: el segundo espera detrás y el primero
+        // conserva su «Deshacer» (antes lo pisaba; revisión del 30 nov 2026). Solo lo repetido sin salida propia se junta.
+        if let current = shown, current.action != nil, current.text != new.text || new.undoes {
+            if !new.undoes {
+                for old in queue where old.text == new.text && !old.undoes { forget(old) }
+                queue.removeAll { $0.text == new.text && !$0.undoes }
+            }
             queue.append(new)
             while queue.count > queueLimit { forget(queue.removeFirst()) }
             return

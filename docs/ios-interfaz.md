@@ -589,6 +589,8 @@ solo «Guardar» tenía «Deshacer».
   cerrar la hoja (`DecideModel.commitDismissals`), nunca en el momento.
 - Los avisos de una hoja o pantalla completa van dentro de ella (`BannerView` con `coverShowsNotices`), no detrás.
 - El dado es solo «Decide por mí» (tabla de íconos).
+- **Dos «Deshacer» seguidos no se pisan** (30 nov 2026): quitas dos títulos y los dos avisos «Quitada de Mi lista» se pueden
+  deshacer; el segundo espera detrás del primero (`NoticeCenterTests`).
 - **Todo «Quitar de …» de un título avisa con «Deshacer»** (Mi lista, una lista, favoritos y Seguir viendo). Si quitarlo borra
   algo que no se recupera al volver a agregarlo (tu avance en Trakt), sale de la pantalla al instante y del aparato hasta que
   el aviso ya se fue (`HomeModel.dismiss(_:undoWindow:)`, `DS.Timing.undoCommit`). Nació en el recorrido de la Mac del 16 nov
@@ -886,15 +888,21 @@ Mientras va «Conectar», «Guardar en…» o un código, otro toque (o la tecla
 que aún no llega; y si Trakt no guardó algo, se regresa a como estaba, sin quedarse a medias en el iPhone. Lo que ya llegó
 directo a Trakt borra lo pendiente de lo mismo: un «agregar» de cuando no había red no regresa lo que luego quitaste. Lo
 cuidan `OpenSubtitlesModelTests`, `OneDriveModelTests`, `SavedListsTests`, `OnboardingModelTests` y `FavoritesModelTests`.
+El corazón de favoritos tampoco: dos toques seguidos no mandan «agregar» y «quitar» a la vez. Lo que se guardó en el iPhone
+para después no se pinta en rojo (no es un error) y el aviso de antes se quita al volver a tocar.
 
 ### Lo que llega tarde no pisa lo que ves (30 nov 2026)
 
 Si cambias de mes, la TV pasa al siguiente capítulo o marcas algo mientras otra respuesta sigue en camino, la que llega al
 último pero salió antes no se pinta: cada pedido lleva su turno y solo el más nuevo escribe (el calendario, las versiones de
-«Ver» en el control, «Cerrar el juego», el modo de energía de la consola y «Seguir viendo» de Inicio). Un pedido cancelado
+«Ver» en el control, «Cerrar el juego», el modo de energía de la consola, «Seguir viendo» de Inicio, tus calificaciones al
+terminar algo, la oferta de «Pedirlo» del capítulo anterior, el Simpson que se preparaba con otras temporadas y tu diario de
+Letterboxd después de desconectarlo). Lo que pides mientras otra carga (Deshacer en el Historial) se hace al terminar, no se
+pierde. Un pedido cancelado
 tampoco deja la pantalla en error. Lo mismo al escribir: «Deshacer» justo después de «Guardar» espera a que el guardado
 llegue antes de quitarlo, para que no se quede guardado. Lo cuidan `ReleaseCalendarModelTests.testUnMesViejoNoPisaElQueVes`,
-`TVVersionsTests` y `MatchDeckUndoTests`.
+`TVVersionsTests`, `MatchDeckUndoTests`, `RatingsModelTests`, `SimpsonsModelTests`, `HistoryModelTests` y
+`LetterboxdModelTests`.
 
 ### Un aviso que ya no aplica no suena (30 nov 2026)
 
@@ -912,7 +920,9 @@ en el del sistema, que sobre el vidrio claro casi no se ve (`DesignRulesTests+Fi
 
 Sin internet (o con Trakt sin contestar) una pantalla no dice «no tienes nada»: dice «Sin conexión» con «Reintentar»
 (`DSErrorState`). Se revisa **antes** de decidir que algo está vacío: en el modelo, «no llegó» (`failed`, `unreachable`) es
-distinto de «llegó vacío». Lo que ya se tenía se sigue viendo; el aviso sale solo cuando no hay nada que enseñar.
+distinto de «llegó vacío». Lo que ya se tenía se sigue viendo; el aviso sale solo cuando no hay nada que enseñar. «Tu año»
+sin internet no dice «Conecta Trakt» (`YearReviewModelTests`), y «Guardar en…» abierto sin red se vuelve a pedir al abrirlo
+con red.
 
 ### Un vacío enseña qué hacer (13 nov 2026)
 

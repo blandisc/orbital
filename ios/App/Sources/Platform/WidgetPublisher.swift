@@ -44,7 +44,13 @@ enum WidgetPublisher {
             if !rebuilt, let previous, previous.items == result.items, previous.language == result.language, previous.upcoming == result.upcoming { return }
             let kept = (result.items.flatMap { [$0.imageFile, $0.wideFile, $0.logoFile] } + (result.upcoming ?? []).map(\.imageFile)).compactMap { $0 }
             clean(keeping: Set(kept))
-            if WidgetStore.save(result) { WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.kind); WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.releasesKind) }
+            if WidgetStore.save(result) {
+                WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.kind); WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.releasesKind)
+                // Cambió el idioma: el Simpson del día y el mosaico de tus listas también lo leen (antes seguían en el de antes un día).
+                if previous?.language != result.language {
+                    WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.simpsonsKind); WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.listsKind)
+                }
+            }
         }
     }
 

@@ -19,7 +19,6 @@ final class FileBudgetTests: XCTestCase {
     /// MacDrive, TitleTypes, OrbitalRemote+Choices, Routes, TitleMeasure, ContinueSortMenu, HomeView+Flags); quedan dos, con su tamaño nuevo.
     static let pending: [String: Int] = [
         "App/Sources/Screens/TitleView.swift": 655,
-        "OrbitalCore/Sources/OrbitalModels/TitleModel.swift": 650,
     ]
 
     func testNoSwiftFileOutgrowsItsBudget() throws {

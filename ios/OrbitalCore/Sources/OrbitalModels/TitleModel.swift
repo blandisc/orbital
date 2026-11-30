@@ -23,19 +23,29 @@ public final class TitleModel: ObservableModel {
     /// En Mi lista (el teléfono, al día con tu watchlist de Trakt).
     @Tracked public private(set) var inLibrary = false
     /// Tus listas de Trakt y si este título está en cada una («Guardar en…»); `nil` mientras no se han pedido.
-    @Tracked public private(set) var lists: [SavedList]? = nil
-    @Tracked public private(set) var loadingLists = false
+    @Tracked public internal(set) var lists: [SavedList]? = nil
+    @Tracked public internal(set) var loadingLists = false
     /// ¿Está guardado en algún lado? (Mi lista, tu watchlist o una de tus listas): el botón dice «Guardado».
-    public var isSaved: Bool { inLibrary || (lists.map { $0.contains(where: \.contains) } ?? inSomeList) }
+    public var isSaved: Bool { inLibrary || inOtherLists }
+    /// Si está en alguna de tus listas. Las que salen de la memoria sin conexión no saben en cuáles está (solo lo pendiente):
+    /// ahí manda lo que ya sabía la ficha, para que «Guardado» no pase a «Guardar» (revisión del 30 nov 2026).
+    var inOtherLists: Bool {
+        guard let lists else { return inSomeList }
+        return lists.contains(where: \.contains) || (listsFromMemory && inSomeList)
+    }
+    /// `lists` salió de la memoria (sin conexión): al volver a abrir «Guardar en…» se piden de nuevo.
+    public internal(set) var listsFromMemory = false
     /// Está en alguna de tus listas de Trakt (sin abrir «Guardar en…»; al abrirla manda lo que diga cada lista).
     @Tracked public private(set) var inSomeList = false
     @Tracked public private(set) var traktAvailable = false
     /// Está en tus favoritos de Trakt (el corazón de la ficha). Va aparte de «Guardar»: no cuenta para «Guardada».
-    @Tracked public private(set) var isFavorite = false
+    @Tracked public internal(set) var isFavorite = false
     /// El corazón solo se enseña con Trakt conectado y un título con IMDb (Trakt no conoce los demás).
     public var canFavorite: Bool { traktAvailable && metaID.hasPrefix("tt") }
     /// Cambios del corazón que aún no contesta Trakt: una lectura que llega mientras tanto no lo regresa a como estaba.
-    private var favoriteWrites = 0
+    var favoriteWrites = 0
+    /// Las listas con un cambio en camino («Guardar en…»).
+    var togglingLists: Set<String> = []
     /// Cuántas veces se ha tocado «Mi lista»: una lectura de lo tuyo que salió antes de un toque trae el valor viejo y no lo
     /// pisa (al abrir la ficha llegaban los episodios de Trakt y «Mi lista» se regresaba sola).
     private var libraryEdits = 0
@@ -50,7 +60,9 @@ public final class TitleModel: ObservableModel {
     /// El nombre que se manda a Mi lista, Trakt y el reproductor: el original o, si la ficha no llegó, el que se ve (antes iba
     /// vacío).
     public var sentTitle: String { originalTitle.isEmpty ? title : originalTitle }
-    @Tracked public private(set) var message: String? = nil
+    @Tracked public internal(set) var message: String? = nil
+    /// Cómo se pinta `message`: en rojo solo lo que falló; «llega a Trakt en cuanto haya conexión» no es un error.
+    @Tracked public internal(set) var messageTone: NoticeTone = .error
     /// La sinopsis que dio tu Orbital (en español cuando puede) y si su logo es oscuro (se pinta blanco); nil si no hay consola.
     @Tracked public private(set) var consoleOverview: String? = nil
     /// La ficha rica de TMDB (elenco con foto, saga, tráiler…); nil sin clave de TMDB o mientras llega.
@@ -357,6 +369,9 @@ public final class TitleModel: ObservableModel {
             // «Pedirlo y avisarme» (que fallaría). Análisis de fondo con la TV, 3 nov.
             if let why, why.blocksRequests { offer = nil }
             let aside = await wantedAside(videoID: videoID, prefs: prefs, found: found)
+            // Mientras se preguntaba, «Ver» pasó al siguiente episodio: la oferta de este no se pone en el otro (pediría el torrent
+            // equivocado; revisión del 30 nov 2026).
+            guard !Task.isCancelled, videoID == continueVideoID else { return }
             coalescing { debridOffer = offer; wantedOffer = aside; unavailableCause = why }
         } catch {
             // Sin red puede fallar antes de preguntarle a los complementos (al leer cuáles tienes): también es «sin conexión»
@@ -499,7 +514,7 @@ public final class TitleModel: ObservableModel {
     public var fixedDestinations: [SaveDestination] { SaveDestination.fixed(traktLinked: traktAvailable, metaID: metaID) }
     /// Qué hace un toque en «Guardar».
     public var quickSave: QuickSave {
-        QuickSave.decide(inList: inLibrary, inOtherLists: lists.map { $0.contains(where: \.contains) } ?? inSomeList)
+        QuickSave.decide(inList: inLibrary, inOtherLists: inOtherLists)
     }
 
     public func isSaved(in destination: SaveDestination) -> Bool { inLibrary }
@@ -513,109 +528,6 @@ public final class TitleModel: ObservableModel {
         inLibrary = target
         await services.watch.setInLibrary(kind: kind, metaID: metaID, title: sentTitle, poster: poster, add: target, outbox: services.traktOutbox)
         await services.forYou.clearCache(["trakt:watchlist"])   // solo la watchlist: lo demás de Para ti sigue válido
-    }
-
-    // MARK: favoritos de Trakt
-    /// El corazón: lo cambia al instante y lo manda a Trakt. Sin conexión se queda guardado en el iPhone y llega a Trakt en
-    /// cuanto se pueda (como la watchlist); si Trakt no lo acepta (ya tienes 100) regresa a como estaba y la ficha dice por qué.
-    /// Inicio se entera al momento (`FavoriteChange`). Devuelve si quedó como pediste (para ofrecer «Deshacer»).
-    @discardableResult
-    public func toggleFavorite() async -> Bool {
-        guard let trakt = services.trakt, trakt.linked, metaID.hasPrefix("tt") else { return false }
-        let want = !isFavorite
-        isFavorite = want
-        favoriteWrites += 1
-        defer { favoriteWrites -= 1 }
-        do {
-            try await trakt.setFavorite(imdb: metaID, series: kind == "series", add: want)
-            services.traktOutbox.settled(target: TraktOutbox.favorites, imdb: metaID)
-            // Sin borrar la caché de Para ti: los favoritos no se guardan ahí (los recuerda `Trakt`, con `last_activities`).
-        } catch where TraktOutbox.retryable(error) {
-            services.traktOutbox.enqueue(.init(target: TraktOutbox.favorites, imdb: metaID, series: kind == "series", add: want))
-            message = "Guardado en el iPhone: llega a Trakt en cuanto haya conexión."
-        } catch {
-            isFavorite = !want
-            message = Self.favoriteFailure(error)
-            return false
-        }
-        FavoriteChange.post(Suggestion(kind: kind, imdb: metaID, title: title, poster: poster ?? String(format: ForYou.metahubPoster, metaID),
-                                       wide: background ?? "", reason: .inList(ForYou.favoritesName)), add: want)
-        return true
-    }
-
-    /// Lo que dice la ficha si el corazón no se pudo cambiar: el tope de 100 tal cual (ya dice qué hacer); lo demás, con su causa.
-    nonisolated static func favoriteFailure(_ error: Error) -> String {
-        if case TraktError.invalid(let text)? = error as? TraktError { return text }
-        return "No pude cambiar tus favoritos de Trakt: \(error)"
-    }
-
-    // MARK: tus listas de Trakt
-    /// Tus listas y en cuáles está este título (una consulta por lista: suelen ser pocas).
-    public func loadLists() async {
-        guard let trakt = services.trakt, trakt.linked, metaID.hasPrefix("tt") else { lists = []; return }
-        loadingLists = true
-        defer { loadingLists = false }
-        // Sin conexión: las listas que ya conocías (y lo pendiente encima), para poder elegir igual.
-        let outbox = services.traktOutbox
-        guard let all = try? await trakt.ownLists() else {
-            // Se recuerdan ya ordenadas (recientes primero): sin conexión salen en el mismo orden que la última vez.
-            let id = metaID
-            lists = outbox.cachedLists.map { SavedList(id: $0.id, name: $0.name, contains: outbox.pending(target: $0.id, imdb: id) ?? false) }
-            return
-        }
-        let id = metaID
-        let found = await withTaskGroup(of: (Int, SavedList).self) { group in
-            for (i, l) in all.enumerated() {
-                group.addTask { (i, SavedList(id: l.id, name: l.name, contains: ((try? await trakt.listMembers(l.id)) ?? []).contains(id), updatedAt: l.updatedAt)) }
-            }
-            var out: [(Int, SavedList)] = []
-            for await r in group { out.append(r) }
-            return out.sorted { $0.0 < $1.0 }.map(\.1)
-        }
-        let ordered = SaveSheetPlan.order(found)
-        outbox.remember(lists: ordered.map { ($0.id, $0.name) })
-        lists = ordered
-    }
-
-    private var togglingLists: Set<String> = []
-
-    /// Cuántas listas esperar en «Guardar en…» antes de que lleguen (las de la última vez): sus esqueletos apartan su lugar.
-    public var expectedListCount: Int { lists?.count ?? services.traktOutbox.cachedLists.count }
-
-    public func toggleList(_ listID: String) async {
-        // Un segundo toque mientras va el primero no manda «quitar» en paralelo con «agregar» (Trakt quedaba al revés de lo visto).
-        guard !togglingLists.contains(listID) else { return }
-        guard let trakt = services.trakt, var all = lists, let i = all.firstIndex(where: { $0.id == listID }) else { return }
-        togglingLists.insert(listID)
-        defer { togglingLists.remove(listID) }
-        let want = !all[i].contains
-        all[i].contains = want
-        lists = all
-        do {
-            try await trakt.setListItem(listID: listID, imdb: metaID, series: kind == "series", add: want)
-            services.traktOutbox.settled(target: listID, imdb: metaID)
-            await services.forYou.clearCache(["trakt:list:\(listID)", "trakt:listkeys"])   // solo esa lista (y «Guardado» de las fichas)
-        } catch where TraktOutbox.retryable(error) {
-            services.traktOutbox.enqueue(.init(target: listID, imdb: metaID, series: kind == "series", add: want))
-            message = "Guardado en el iPhone: llega a Trakt en cuanto haya conexión."
-        } catch {
-            if var back = lists, let j = back.firstIndex(where: { $0.id == listID }) { back[j].contains = !want; lists = back }
-            message = "No pude cambiar tu lista de Trakt: \(error)"
-        }
-    }
-
-    /// Una lista nueva en Trakt, ya con este título.
-    public func createList(named name: String) async {
-        guard let trakt = services.trakt, trakt.linked else { return }
-        do {
-            let made = try await trakt.createList(name: name)
-            // Que Guardado › Listas y «Mover a…» la vean ya, no hasta 15 min después (como `SavedModel.createList`).
-            services.traktOutbox.remember(lists: services.traktOutbox.cachedLists + [(made.id, made.name)])
-            await services.forYou.clearCache(["trakt:lists"])
-            // Recién hecha: va arriba de tus listas (las fijas, abajo, no se mueven).
-            lists = SaveSheetPlan.order((lists ?? []) + [SavedList(id: made.id, name: made.name, contains: false, updatedAt: Date())])
-            await toggleList(made.id)
-        } catch { message = "No pude crear la lista: \(error)" }
     }
 
     /// Marca un episodio (o la película) como visto: en el teléfono al instante y en Trakt (y la copia a Stremio). Marcar un

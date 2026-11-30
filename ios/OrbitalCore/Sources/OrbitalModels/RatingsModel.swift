@@ -36,10 +36,28 @@ public final class RatingsModel: ObservableModel {
 
     private let services: Services
     private let clock: @Sendable () -> Date
+    /// Otra cuenta de Trakt (o desconectar): tus estrellas y la fila del recordatorio eran de la anterior (revisión del 30 nov
+    /// 2026). `SettingsModel` lo anuncia.
+    public static let traktAccountChanged = Notification.Name("orbital.trakt-account-changed")
+    let notifications = NotificationTokens()
     public init(_ services: Services, clock: @escaping @Sendable () -> Date = { Date() }) {
         self.services = services; self.clock = clock
         super.init()
+        notifications.observe(Self.traktAccountChanged) { [weak self] _ in
+            MainActor.assumeIsolated { self?.reset() }
+        }
     }
+
+    /// Lo de la cuenta anterior se olvida; lo de esta llega con la siguiente recarga (sin esperar los 10 min).
+    public func reset() {
+        ratings = [:]; queue = []; asked = []; lastRefresh = nil; edits = [:]
+        services.kv.set(Self.dismissedKey, data: nil)
+    }
+
+    /// Lo que calificaste, con su turno: una recarga que salió antes no lo borra al llegar (calificabas justo al terminar algo
+    /// y las estrellas se vaciaban; revisión del 30 nov 2026).
+    private var edits: [String: (turn: Int, value: Int?)] = [:]
+    private var editTurn = 0
 
     /// Lo primero de la fila y cuántas más esperan («y 2 más»).
     public var current: Candidate? { queue.first }
@@ -58,12 +76,17 @@ public final class RatingsModel: ObservableModel {
         let now = clock()
         if !force, let last = lastRefresh, now.timeIntervalSince(last) < Self.minInterval { return }
         lastRefresh = now
+        let started = editTurn
         async let rated = try? trakt.myRatings()
         async let plays = try? trakt.plays(since: now.addingTimeInterval(-Self.window), until: now, maxPages: 2)
         async let paused = try? trakt.playback(fresh: true)
         // Cada espera en su línea (compilador de la CI, 31 oct 2026).
         let gotRated = await rated, gotPaused = await paused, gotPlays = await plays
-        if let rated = gotRated { ratings = rated }
+        if var rated = gotRated {
+            for (imdb, edit) in edits where edit.turn > started { rated[imdb] = edit.value }
+            ratings = rated
+            edits = edits.filter { $0.value.turn > started }
+        }
         // Una película que Trakt aún tiene a medias después de la vez que cuenta como vista: no la terminaste (la volviste a
         // abrir, o la marcó vista otro aparato o Stremio sin que la vieras completa).
         var unfinished: [String: Date] = [:]
@@ -77,6 +100,8 @@ public final class RatingsModel: ObservableModel {
     public func rate(imdb: String, kind: String, stars: Double?) async {
         let value = stars.map(RatingScale.trakt(stars:))
         if let value { ratings[imdb] = value } else { ratings[imdb] = nil }
+        editTurn += 1
+        edits[imdb] = (editTurn, value)
         queue.removeAll { $0.imdb == imdb }
         asked.removeAll { $0.imdb == imdb }
         services.traktOutbox.enqueue(.rating(imdb: imdb, series: kind == "series", value))
