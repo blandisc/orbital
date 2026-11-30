@@ -83,4 +83,16 @@ Partidas de la TV copiadas al iPhone (la Lenovo revisó antes que la tele estuvi
 | Battlefront II | Disco de xemu | Ya era el mismo (misma huella). |
 | Pokémon Esmeralda | — | La TV no tiene partida. |
 
-Respaldo de lo que había en el iPhone: en la Mac, `/var/tmp/orbital-motores/respaldo-iphone-2026-11-30` (no va a git).
+Respaldo de lo que había en el iPhone: se borró el mismo día con el OK de Fer (casi no tenía avance).
+
+### 30 nov, Battlefront II corre en el iPhone
+
+Fer: «Ya funcionó». Faltaban dos cosas, vistas con el rastro nuevo de DukeX (`Documents/DukeXLogs/rastro.log`):
+
+1. De regreso de StikDebug, DukeX espera 6 s sin decir mucho; un segundo toque a «Lanzar» reiniciaba el viaje y StikDebug,
+   ocupado, contestaba «Not Opened».
+2. Ya arrancando el juego, otro toque abría StikDebug: la app pasaba a segundo plano e iOS cerraba el juego
+   (`kIOGPUCommandBufferCallbackErrorBackgroundExecutionNotPermitted`).
+
+Arreglo: «Lanzar» una sola vez (ver `parches/README.md`). DukeX lleva también la sincronización de partidas (`xbox-disco`);
+Orbital 2820 deja en el llavero compartido dónde está la TV. Falta comprobar la primera ida a la TV.

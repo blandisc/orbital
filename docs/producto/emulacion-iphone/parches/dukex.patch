@@ -1,0 +1,207 @@
+diff --git a/configure b/configure
+index 410bf21..6fb7812 100755
+--- a/configure
++++ b/configure
+@@ -1937,6 +1937,7 @@ if test "$skip_meson" = no; then
+   fi
+   echo "strip = [$(meson_quote $strip)]" >> $cross
+   echo "widl = [$(meson_quote $widl)]" >> $cross
++  echo "cmake = [$(meson_quote ${CMAKE-cmake})]" >> $cross
+   echo "windres = [$(meson_quote $windres)]" >> $cross
+   echo "windmc = [$(meson_quote $windmc)]" >> $cross
+   if test "$cross_compile" = "yes"; then
+diff --git a/ios/DukeX/DukeX/App/ContentView.swift b/ios/DukeX/DukeX/App/ContentView.swift
+index ab0229d..109b729 100644
+--- a/ios/DukeX/DukeX/App/ContentView.swift
++++ b/ios/DukeX/DukeX/App/ContentView.swift
+@@ -743,6 +743,7 @@ struct ContentView: View {
+     }
+ 
+     private func launchGame() {
++        OrbitalRastro.anota("botón lanzar")
+         do {
+             try launch(.game)
+         } catch {
+@@ -764,6 +765,25 @@ struct ContentView: View {
+     }
+ 
+     private func launch(_ target: AutoJITLaunchTarget) throws {
++        // Orbital (30 nov 2026): con el juego ya arrancando, un toque más abría StikDebug, la app pasaba a segundo plano y
++        // iOS cerraba el juego (no deja dibujar desde atrás). Mientras corre o en los 30 s después de arrancarlo, no.
++        if runtime.state.isRunning || Date().timeIntervalSince(OrbitalArranque.ultimo) < 30 {
++            OrbitalRastro.anota("lanzar con el juego ya arrancando: se ignora")
++            return
++        }
++        // Orbital (30 nov 2026): de regreso de StikDebug el juego espera unos segundos a que el JIT quede listo; si en ese
++        // rato se vuelve a picar «Lanzar», antes se reiniciaba el viaje y StikDebug, ocupado, fallaba («Not Opened»).
++        // Ahora el segundo toque solo adelanta el arranque.
++        if autoJIT.hasPendingLaunch && autoJIT.hasObservedStikDebugTrip {
++            OrbitalRastro.anota("lanzar otra vez con el viaje hecho: se arranca sin volver a StikDebug")
++            autoJIT.forcePendingLaunchReady()
++            resumePendingAutoJITLaunchIfNeeded()
++            return
++        }
++        if autoJIT.hasPendingLaunch {
++            OrbitalRastro.anota("lanzar otra vez mientras StikDebug trabaja: se ignora")
++            return
++        }
+         let plan = try makePlan(for: target)
+         activeRuntimeWasGame = target == .game
+         guard plan.requiresJITHandoff && store.autoJITBeforeLaunchEnabled else {
+@@ -928,6 +948,7 @@ struct ContentView: View {
+                 return
+             }
+ 
++            OrbitalRastro.anota("enlace para lanzar \(titleID)")
+             launchGame(game)
+         }
+     }
+@@ -1018,6 +1039,8 @@ struct ContentView: View {
+     }
+ 
+     private func launchWithoutAutoJIT(_ target: AutoJITLaunchTarget) {
++        OrbitalRastro.anota("lanzar \(target.rawValue), motor: \(runtime.state)")
++        OrbitalArranque.ultimo = Date()
+         do {
+             let plan = try makePlan(for: target)
+             activeRuntimeWasGame = target == .game
+@@ -1101,6 +1124,7 @@ struct ContentView: View {
+     private func scheduleAutoJITFallbackIfNeeded() {
+         Task { @MainActor in
+             try? await Task.sleep(nanoseconds: 14_000_000_000)
++            OrbitalRastro.anota("respaldo de 14 s: pendiente \(autoJIT.hasPendingLaunch), activa \(UIApplication.shared.applicationState == .active), motor \(runtime.state)")
+             guard autoJIT.hasPendingLaunch,
+                   UIApplication.shared.applicationState == .active,
+                   runtime.state.canLaunch else {
+@@ -1192,3 +1216,7 @@ private struct ControllerLandscapeButtonGlyph: View {
+                         in: Capsule(style: .continuous))
+     }
+ }
++
++/// Cuándo arrancó el juego por última vez (ver `launch`).
++@MainActor
++enum OrbitalArranque { static var ultimo = Date.distantPast }
+diff --git a/ios/DukeX/DukeX/App/DukeXApp.swift b/ios/DukeX/DukeX/App/DukeXApp.swift
+index ec49667..522d79a 100644
+--- a/ios/DukeX/DukeX/App/DukeXApp.swift
++++ b/ios/DukeX/DukeX/App/DukeXApp.swift
+@@ -26,6 +26,18 @@ struct DukeXApp: App {
+ }
+ 
+ final class DukeXApplicationDelegate: NSObject, UIApplicationDelegate {
++    // Orbital: el disco de tu Xbox va y viene con la TV (SV2-A). Trae al abrir, manda al salir.
++    func application(_ application: UIApplication,
++                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
++        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
++        MainActor.assumeIsolated {
++            _ = OrbitalPartidas.start([
++                Partida(id: "xbox-disco", root: documents.appendingPathComponent("BIOS"),
++                        folders: [.init(tv: "xbox_hdd.qcow2", here: "xbox_hdd.qcow2")])
++            ])
++        }
++        return true
++    }
+ }
+ 
+ final class DukeXExternalDisplaySceneDelegate: NSObject, UIWindowSceneDelegate {
+diff --git a/ios/DukeX/DukeX/DukeX.entitlements b/ios/DukeX/DukeX/DukeX.entitlements
+index 0c67376..2eadfe7 100644
+--- a/ios/DukeX/DukeX/DukeX.entitlements
++++ b/ios/DukeX/DukeX/DukeX.entitlements
+@@ -1,5 +1,11 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+-<dict/>
++<dict>
++	<key>keychain-access-groups</key>
++	<array>
++		<string>$(AppIdentifierPrefix)$(CFBundleIdentifier)</string>
++		<string>$(AppIdentifierPrefix)mx.iracheta.orbital.partidas</string>
++	</array>
++</dict>
+ </plist>
+diff --git a/ios/DukeX/DukeX/Library/Models/EmulatorLibraryModels.swift b/ios/DukeX/DukeX/Library/Models/EmulatorLibraryModels.swift
+index b3b4f2c..4116b80 100644
+--- a/ios/DukeX/DukeX/Library/Models/EmulatorLibraryModels.swift
++++ b/ios/DukeX/DukeX/Library/Models/EmulatorLibraryModels.swift
+@@ -462,6 +462,23 @@ enum TouchHapticFeedbackLevel: String, CaseIterable, Identifiable {
+     }
+ }
+ 
++/// Orbital (30 nov 2026): un rastro de lo que pasa antes de que arranque el juego (el viaje a StikDebug, los avisos),
++/// en Documents/DukeXLogs/rastro.log, para leerlo desde la Mac cuando «no lanza» sin cerrarse.
++enum OrbitalRastro {
++    static func anota(_ text: String) {
++        guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
++        let dir = docs.appendingPathComponent("DukeXLogs", isDirectory: true)
++        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
++        let file = dir.appendingPathComponent("rastro.log")
++        let line = Data("\(ISO8601DateFormatter().string(from: Date())) \(text)\n".utf8)
++        if let handle = try? FileHandle(forWritingTo: file) {
++            handle.seekToEndOfFile(); handle.write(line); try? handle.close()
++        } else {
++            try? line.write(to: file)
++        }
++    }
++}
++
+ struct UserMessage: Identifiable {
+     let id = UUID()
+     let title: String
+diff --git a/ios/DukeX/DukeX/Library/Store/EmulatorFileStore.swift b/ios/DukeX/DukeX/Library/Store/EmulatorFileStore.swift
+index e20e5dd..8b8f4fc 100644
+--- a/ios/DukeX/DukeX/Library/Store/EmulatorFileStore.swift
++++ b/ios/DukeX/DukeX/Library/Store/EmulatorFileStore.swift
+@@ -169,7 +169,9 @@ final class EmulatorFileStore: ObservableObject {
+             UserDefaults.standard.set(cloudSaveSyncEnabled, forKey: Self.cloudSaveSyncEnabledKey)
+         }
+     }
+-    @Published var message: UserMessage?
++    @Published var message: UserMessage? {
++        didSet { if let message { OrbitalRastro.anota("aviso: \(message.title) — \(message.detail)") } }
++    }
+     @Published var launchPlan: XemuLaunchPlan?
+     @Published private(set) var folderStorageUsage = FolderStorageUsage.empty
+ 
+diff --git a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
+index 9046054..a7b8234 100644
+--- a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
++++ b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
+@@ -556,7 +556,7 @@ final class EmulatorCoreRuntime: ObservableObject {
+     ) -> Int32 {
+         MetalDiagnostics.configurePerformanceHUD()
+         let bundleIdentifier = Bundle.main.bundleIdentifier?.lowercased() ?? ""
+-        let useVulkanSwapchain = bundleIdentifier.hasPrefix("com.mafty.dukex")
++        let useVulkanSwapchain = bundleIdentifier.hasPrefix("com.mafty.dukex") || bundleIdentifier.hasPrefix("mx.iracheta.orbital")
+         let presentPacingMode = PresentPacingMode.current
+         let forceThirtyFPSLock =
+             UserDefaults.standard.object(forKey: EmulatorFileStore.forceThirtyFPSLockEnabledKey) as? Bool ?? false
+diff --git a/ios/DukeX/DukeX/Runtime/JIT/AutoJITCoordinator.swift b/ios/DukeX/DukeX/Runtime/JIT/AutoJITCoordinator.swift
+index cf29bc6..bb897e1 100644
+--- a/ios/DukeX/DukeX/Runtime/JIT/AutoJITCoordinator.swift
++++ b/ios/DukeX/DukeX/Runtime/JIT/AutoJITCoordinator.swift
+@@ -29,7 +29,9 @@ enum AutoJITLaunchTarget: String {
+ 
+ @MainActor
+ final class StikDebugAutoJITCoordinator: ObservableObject {
+-    @Published private(set) var status: String?
++    @Published private(set) var status: String? {
++        didSet { OrbitalRastro.anota("jit: \(status ?? "(nada)")") }
++    }
+ 
+     private static let pendingTargetKey = "AutoJITPendingLaunchTarget"
+     private static let requestOpenedKey = "AutoJITRequestOpened"
+diff --git a/meson.build b/meson.build
+index 3e19c60..f52ccc5 100644
+--- a/meson.build
++++ b/meson.build
+@@ -2413,7 +2413,7 @@ elif host_os == 'linux'
+ endif
+ 
+ if vulkan.found()
+-  libglslang = dependency('glslang', version: '>=15.0.0', required: false)
++  libglslang = dependency('glslang', version: '>=15.0.0', required: false, method: 'pkg-config')
+   if not libglslang.found()
+     # FIXME: Get spirv-tools to enable opt.
+     glslang_opts = cmake.subproject_options()
