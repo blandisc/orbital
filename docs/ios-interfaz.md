@@ -144,7 +144,8 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   `duoTableCenter`). De pie, la mitad de arriba es para ver y la de abajo para hacer: en Inicio la portada termina antes del
   pliegue y «Seguir viendo» empieza después; en la ficha (la de una columna), el arte arriba y los datos y «Continuar» abajo
   (`duoStand`, `duoFoldTop`). Acostado, Inicio es la portada de siempre a todo lo ancho, con su texto y «Ver» en la mitad
-  izquierda y los puntos al centro, y «Seguir viendo» en pares, uno por mitad (IA1-A, `HomeBoard.duo`; ya no es tablero).
+  izquierda y los puntos al centro, y «Seguir viendo» en pares, uno por mitad (IA1-A, `HomeBoard.duo`; ya no es tablero). Acostado, tocar un póster abre su ficha en la mitad derecha y la lista se queda a la
+  izquierda (DX1, `titleAsDuoHalf`, la misma `TitlePanel` de la Mac); comparte la mitad con el control: abrir uno cierra el otro.
   Toda cuadrícula a lo ancho (Buscar, Biblioteca, tus listas, los canales, los resultados) va en columnas pares, la mitad en
   cada pantalla y el pliegue en el espacio normal entre las dos de en medio (`DS.Fold`, sin hueco de más); dos tarjetas lado a lado, una por pantalla. Las filas que
   se deslizan también: en reposo, el pliegue cae entre dos tarjetas (dos por mitad, `DS.Fold.cardWidth` y `DS.Fold.pause`), y

@@ -106,7 +106,7 @@ extension DS {
         /// botones esquivan el pliegue (`gap`, `half`, `DS.TitleAction.duoFoldGap`).
         static let seam = DS.Space.s2
         /// Lo que mide una mitad de tarjetas: de la orilla a la costura del pliegue.
-        static var cardHalf: CGFloat { WindowMetrics.duoHalf - DS.Space.gutter - seam / 2 }   // desde el pliegue, no desde la columna
+        static var cardHalf: CGFloat { (WindowMetrics.column.width - 2 * DS.Space.gutter - seam) / 2 }   // desde la columna: con margen seguro a un lado, la del pliegue se corría (DuoOpenUITests)
         /// Una fila que se desliza en el Duo (nil fuera de él): el ancho de cada tarjeta para que quepan `perHalf` en una mitad.
         /// Con `pause(after:)`, en reposo el pliegue cae entre dos tarjetas, como «Seguir viendo» (Fernando, 30 nov 2026).
         static func cardWidth(perHalf: Int, spacing: CGFloat = DS.Space.s2) -> CGFloat? {

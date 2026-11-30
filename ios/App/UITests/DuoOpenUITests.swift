@@ -132,3 +132,22 @@ private extension XCUIElement {
         return isSelected
     }
 }
+
+extension DuoOpenUITests {
+    /// DX1 (Fernando, 30 nov 2026): acostado, tocar un póster abre su ficha en la mitad derecha; la lista sigue a la izquierda
+    /// y se puede tocar otro; la X la cierra.
+    func testATitleOpensInTheRightHalf() throws {
+        let app = try launch(["-demo-tab", "2"])
+        let posters = app.buttons.matching(identifier: "title-link")
+        XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 30))
+        posters.firstMatch.tap()
+        let close = app.buttons["title-panel-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10), "la ficha abre en el panel")
+        XCTAssertGreaterThanOrEqual(close.frame.minX, fold(app).upperBound, "la ficha va en la mitad derecha")
+        XCTAssertTrue(posters.element(boundBy: 1).isHittable, "la lista de la izquierda se sigue usando")
+        posters.element(boundBy: 1).tap()
+        XCTAssertTrue(close.exists, "otro póster cambia la ficha sin cerrar el panel")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "la X la cierra")
+    }
+}
