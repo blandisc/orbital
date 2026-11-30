@@ -93,6 +93,7 @@ struct TitleLink: View {
             }
         }
         .buttonStyle(.plain)
+        .dragsToTV(route)   // DX2: con el control abierto a la derecha del Duo, se arrastra hasta él
         .accessibilityIdentifier("title-link")   // para las pruebas de interfaz
     }
 }

@@ -70,4 +70,15 @@ extension DesignRulesTests {
         XCTAssertTrue(text.contains("bookTrioWidth") && text.contains("tableTrioWidth ?? bookTrioWidth"),
                       "«Decide por mí» acostado: los carteles se achican lo justo para que quepan sus datos y botones")
     }
+
+    /// DX2: con el control abierto a la derecha del Duo, los carteles se arrastran hasta él y empiezan en la TV, con la misma
+    /// acción de «Ver en la TV».
+    func testPostersDragToTheTV() throws {
+        let rail = try XCTUnwrap(sources().first { $0.path.hasSuffix("/Rail.swift") }).lines.joined(separator: "\n")
+        let root = try XCTUnwrap(sources().first { $0.path.hasSuffix("/RootView.swift") }).lines.joined(separator: "\n")
+        let hinge = try XCTUnwrap(sources(["Platform"]).first { $0.name == "DuoHinge.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(rail.contains(".dragsToTV(route)"), "la portada común se puede arrastrar al control")
+        XCTAssertTrue(root.contains("takesDropsForTV(env)") && root.contains("\\.dropsOnTV"), "el control del Duo recibe los carteles")
+        XCTAssertTrue(hinge.contains("env.playOnTV("), "soltar usa la misma acción que «Ver en la TV»")
+    }
 }

@@ -106,3 +106,65 @@ private struct StartsAfterFold: ViewModifier {
             }
     }
 }
+
+// MARK: DX2 · arrastrar a la TV
+
+extension EnvironmentValues {
+    /// El control está abierto en la mitad derecha del Duo: los carteles de la izquierda se pueden arrastrar hasta él (DX2).
+    @Entry var dropsOnTV = false
+}
+
+/// Lo que viaja al arrastrar un cartel hasta el control: un texto con marca propia, para no confundirlo con texto soltado de
+/// otra app.
+enum TVDrag {
+    private static let mark = "orbital-tv"
+    static func encode(_ route: TitleRoute) -> String { [mark, route.kind, route.metaID, route.title].joined(separator: "\u{1F}") }
+    static func decode(_ text: String) -> TitleRoute? {
+        let parts = text.components(separatedBy: "\u{1F}")
+        guard parts.count == 4, parts[0] == mark else { return nil }
+        return TitleRoute(kind: parts[1], metaID: parts[2], title: parts[3], poster: nil)
+    }
+}
+
+extension View {
+    /// DX2 (Fernando, 30 nov 2026): con el control abierto a la derecha, un cartel se arrastra y se suelta en él para verlo en
+    /// la TV. Fuera de eso no cambia nada (el toque abre la ficha; «Ver en la TV» sigue en la ficha).
+    func dragsToTV(_ route: TitleRoute) -> some View { modifier(DragsToTV(route: route)) }
+    /// El control recibe el cartel y lo manda a la TV con la misma acción de «Ver en la TV».
+    func takesDropsForTV(_ env: AppEnvironment) -> some View { modifier(TakesDropsForTV(env: env)) }
+}
+
+private struct DragsToTV: ViewModifier {
+    let route: TitleRoute
+    @Environment(\.dropsOnTV) private var on
+
+    func body(content: Content) -> some View {
+        if on { content.draggable(TVDrag.encode(route)) } else { content }
+    }
+}
+
+private struct TakesDropsForTV: ViewModifier {
+    let env: AppEnvironment
+    @State private var over = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if over {
+                    ZStack {
+                        Rectangle().fill(DS.scrim)
+                        Label("Suéltalo para verlo en la TV", systemImage: "tv.and.mediabox").recipe(.cardTitle)
+                    }
+                    .overlay { Rectangle().strokeBorder(DS.accent, lineWidth: DS.Stroke.focus) }
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+                }
+            }
+            .animation(DS.Motion.fade, value: over)
+            .dropDestination(for: String.self) { items, _ in
+                guard let route = items.lazy.compactMap(TVDrag.decode).first else { return false }
+                Task { await env.playOnTV(kind: route.kind, metaID: route.metaID, videoID: nil, title: route.title) }
+                return true
+            } isTargeted: { over = $0 }
+    }
+}
