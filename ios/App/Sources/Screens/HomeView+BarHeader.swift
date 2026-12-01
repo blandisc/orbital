@@ -70,6 +70,10 @@ extension HomeView {
 extension ToolbarContent {
     /// Que iOS no lo mande a «…» cuando falta espacio junto a la hora (iOS 27; antes, como venga).
     @ToolbarContentBuilder func keepsVisible() -> some ToolbarContent {
+        #if compiler(>=6.4)
         if #available(iOS 27.0, *) { visibilityPriority(.high) } else { self }
+        #else
+        self   // el Xcode de la CI (26.3) no conoce visibilityPriority
+        #endif
     }
 }

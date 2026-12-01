@@ -447,6 +447,22 @@ final class DesignRulesTests: XCTestCase {
     }
 
 
+    /// Lo nuevo de iOS 27 va tras `#if compiler(>=6.4)`: el Xcode de la CI (26.3) no lo conoce y la app dejaba de compilar
+    /// en GitHub (1 dic 2026, `visibilityPriority` en la barra de Inicio).
+    func testIOS27APIsCompileWithTheCIXcode() throws {
+        var problems: [String] = []
+        for file in try sources(["Design", "Screens", "Platform"]) {
+            for (i, line) in file.lines.enumerated() where line.contains("#available(iOS 27") {
+                let before = file.lines[max(0, i - 6)..<i]
+                let guarded = before.lastIndex { $0.contains("#if compiler(>=6.4)") }
+                let closed = before.lastIndex { $0.contains("#endif") || $0.contains("#else") }
+                if guarded == nil || (closed ?? -1) > guarded! { problems.append("\(file.path):\(i + 1)") }
+            }
+        }
+        check(problems, "API de iOS 27 sin `#if compiler(>=6.4)` (la CI compila con Xcode 26.3)")
+    }
+
+
     // MARK: Pulido de la 1729 (Fernando, 3 nov 2026)
 
     /// Una pantalla no se suelta al final (Fernando, 26 nov 2026: en la ficha de Endgame «seguía para abajo» a un hueco y luego
