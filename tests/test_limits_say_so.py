@@ -24,7 +24,7 @@ KNOWN = {
 
 
 def test_every_count_limit_is_known_and_said():
-    found = {str(p.relative_to(ROOT)) for p in (ROOT / "orbital").rglob("*.py")
+    found = {p.relative_to(ROOT).as_posix() for p in (ROOT / "orbital").rglob("*.py")
              if re.search(r"^MAX_FILES\s*=", p.read_text(encoding="utf-8"), re.MULTILINE)}
     assert found == set(KNOWN), "un tope de archivos nuevo dice qué pasa al llegar a él (y entra a KNOWN con su prueba)"
 
