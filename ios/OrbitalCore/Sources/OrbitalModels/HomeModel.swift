@@ -386,6 +386,9 @@ public final class HomeModel: ObservableModel {
         // Siri: «Seguir viendo» y tu lista (antes solo «Seguir viendo»: «pon Los Simpson» fallaba si no estaba ahí).
         let names = services.titleNames
         services.onSiriTitles?((continueWatching + myList).map { [$0.originalTitle, names.name($0.title, id: $0.metaID, kind: $0.kind)] })
+        services.onSpotlightTitles?((continueWatching + myList).map {
+            SpotlightTitle(kind: $0.kind, id: $0.metaID, name: names.name($0.title, id: $0.metaID, kind: $0.kind), original: $0.originalTitle, poster: $0.poster)
+        })
     }
 
     /// Quitado de Mi lista desde un menú (o regresado con «Deshacer»): cambia aquí al instante, en su mismo lugar.

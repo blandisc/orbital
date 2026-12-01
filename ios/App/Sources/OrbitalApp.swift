@@ -1,3 +1,4 @@
+import CoreSpotlight
 import SwiftUI
 import AVFoundation
 import OrbitalCore
@@ -42,6 +43,7 @@ struct OrbitalApp: App {
                 .tracksDuoHalfOpen(Binding(get: { WindowMetrics.shared.halfOpen }, set: { WindowMetrics.shared.updateHalfOpen($0) }))   // DU5-A
                 .onAppear { AppWindows.applyMinimumSize() }   // la ventana no se achica más que un iPhone SE (Mac, iPad)
                 .onOpenURL { url in Task { await env.handle(url: url) } }
+                .onContinueUserActivity(CSSearchableItemActionType) { a in if let url = SpotlightIndex.link(a) { Task { await env.handle(url: url) } } }   // Spotlight
         }
         .commands { AppCommands() }   // la barra de menús del iPad con teclado y de la Mac
     }

@@ -255,6 +255,7 @@ final class AppEnvironment {
         // Los mismos títulos le enseñan a Siri los nombres de «Seguir viendo» («Oye Siri, pon The Office en Orbital»).
         services.onWidgetSnapshot = { WidgetPublisher.publish($0) }
         services.onSiriTitles = { SiriTitles.save($0) }
+        services.onSpotlightTitles = { SpotlightIndex.publish($0) }
         #if DEBUG
         // Demostración: el widget enseña un snapshot de ejemplo (o vacío con `-demo-widget empty`); con `-demo-widget live`, el de verdad.
         if Demo.isOn, Demo.widget != "live" {

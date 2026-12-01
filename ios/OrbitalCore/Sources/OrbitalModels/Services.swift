@@ -120,6 +120,8 @@ public final class Services: ObservableModel {
     /// Los títulos que Siri debe reconocer («Oye Siri, pon Los Simpson en Orbital»): cada uno con su nombre original (el que se
     /// le pide a la consola) y, si es otro, su nombre en español. `HomeModel` los pasa al terminar de actualizar Inicio.
     public var onSiriTitles: (@MainActor ([[String]]) -> Void)?
+    /// Lo que se busca desde Spotlight (Seguir viendo y Mi lista): tipo, id, nombre y póster.
+    public var onSpotlightTitles: (@MainActor ([SpotlightTitle]) -> Void)?
     private var widgetContinue: [HomeItem] = []
     private var widgetAirings: [Airing] = []
     private var widgetRecent: [Airing] = []
@@ -594,5 +596,13 @@ actor OriginBook {
         }
         if found.language != nil || found.country != nil { known[metaID] = found }
         return found.language == nil && found.country == nil && found.titles.isEmpty ? nil : found
+    }
+}
+
+/// Un título para el buscador del iPhone (Spotlight): al tocarlo se abre su ficha.
+public struct SpotlightTitle: Sendable, Equatable {
+    public var kind: String, id: String, name: String, original: String, poster: String?
+    public init(kind: String, id: String, name: String, original: String, poster: String?) {
+        self.kind = kind; self.id = id; self.name = name; self.original = original; self.poster = poster
     }
 }

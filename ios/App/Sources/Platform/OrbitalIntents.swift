@@ -270,7 +270,7 @@ struct PlayTitleIntent: AppIntent {
 
 /// Pausar y seguir en la TV, sin decir la orden. Sin frase de Siri («pausa en Orbital» la cubre `SiriCommandIntent`):
 /// se quedan para los atajos que ya los usan.
-struct PauseTVIntent: AppIntent {
+struct PauseTVIntent: UndoableIntent {
     static let title: LocalizedStringResource = "Pausar la TV"
     static let openAppWhenRun = false
 
@@ -278,11 +278,14 @@ struct PauseTVIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard ThisDevice.capabilities.console else { return .result(dialog: IntentDialog(stringLiteral: macNoTV)) }
         guard await AppEnvironment.shared.tvNow.control("pause") else { return .result(dialog: "La TV no contesta") }
+        // Deshacer (agitar o el botón del sistema, iOS 26): regresa la TV como estaba.
+        undoManager?.registerUndo(withTarget: AppEnvironment.shared) { env in Task { @MainActor in _ = await env.tvNow.control("play") } }
+        undoManager?.setActionName(String(localized: "Seguir en la TV"))
         return .result(dialog: "En pausa.")
     }
 }
 
-struct ResumeTVIntent: AppIntent {
+struct ResumeTVIntent: UndoableIntent {
     static let title: LocalizedStringResource = "Seguir en la TV"
     static let openAppWhenRun = false
 
@@ -290,6 +293,9 @@ struct ResumeTVIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard ThisDevice.capabilities.console else { return .result(dialog: IntentDialog(stringLiteral: macNoTV)) }
         guard await AppEnvironment.shared.tvNow.control("play") else { return .result(dialog: "La TV no contesta") }
+        // Deshacer (agitar o el botón del sistema, iOS 26): regresa la TV como estaba.
+        undoManager?.registerUndo(withTarget: AppEnvironment.shared) { env in Task { @MainActor in _ = await env.tvNow.control("pause") } }
+        undoManager?.setActionName(String(localized: "Pausar la TV"))
         return .result(dialog: "Sigue.")
     }
 }

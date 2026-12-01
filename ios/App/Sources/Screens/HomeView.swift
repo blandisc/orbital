@@ -575,10 +575,13 @@ struct HomeView: View {
                     }
                     .buttonStyle(.plain)
                     .contextMenu { Button("Quitar de Seguir viendo", systemImage: DS.Symbol.remove) { removeFromContinue(model, item) } }
+                    // iOS 27: deslizar a la izquierda la quita, como en Mail (el menú de arriba sigue siendo el camino a la vista).
+                    .swipeActions { Button("Quitar", systemImage: DS.Symbol.remove, role: .destructive) { removeFromContinue(model, item) } }
                 }
             }
             .padding(.horizontal, DS.Space.gutter).padding(.bottom, DS.Layout.screenBottom)
         }
+        .swipesRows()
         .background(Backdrop(tint: tint.colors))
         .dsInlineTitle("Seguir viendo")
         // Ordenar y filtrar, como toda lista abierta desde «Ver todo».
