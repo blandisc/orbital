@@ -236,7 +236,8 @@ struct SourcesSheet: View {
         // El carrusel llega a las orillas: cada parte pone su margen. Si lo último es el enlace «Ver todas las versiones», su
         // propio alto de toque ya es el aire de abajo (con el margen de la hoja encima quedaba un hueco; Fernando, 30 nov 2026).
         .dsSheetContent(sides: false, bottom: !endsWithLink(model))
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sheetHeight = $0 }
+        // Sin la barra de inicio: iOS la suma al alto pedido; contada aquí también, quedaba de más al pie (58 pt en el Duo cerrado).
+        .onGeometryChange(for: CGFloat.self) { $0.size.height - $0.safeAreaInsets.bottom } action: { sheetHeight = $0 }
         .modifier(VersionSheetSizing(fitted: fittedHeight))
         .task {
             model.playerOpen = { HardwareVolumeButtons.yieldsToPlayer }   // con el reproductor abierto no se revisa el audio de nada

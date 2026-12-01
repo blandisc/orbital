@@ -81,4 +81,14 @@ extension DesignRulesTests {
         }
         return out
     }
+
+    /// Una hoja a su medida no deja hueco al pie: iOS ya suma la barra de inicio al alto pedido. «Versión» la contaba otra vez y
+    /// `fittedScrollSheet` ponía 32 pt aunque cupiera: 58 pt abajo contra 16 a los lados en el Duo cerrado (30 nov 2026).
+    func testFittedSheetsLeaveNoGapAtTheFoot() throws {
+        let all = try sources()
+        let versions = try XCTUnwrap(all.first { $0.path.hasSuffix("SourcesSheet.swift") }).lines.joined(separator: "\n")
+        XCTAssertTrue(versions.contains("$0.size.height - $0.safeAreaInsets.bottom } action: { sheetHeight"), "Versión: mide su alto sin la barra de inicio")
+        let projection = try XCTUnwrap(all.first { $0.path.hasSuffix("SheetInsets.swift") }).lines.joined(separator: "\n")
+        XCTAssertTrue(projection.contains("> DS.Sheet.maxHeight ? DS.Space.sheetBottom : 0"), "fittedScrollSheet: el aire del pie solo cuando no cabe")
+    }
 }
