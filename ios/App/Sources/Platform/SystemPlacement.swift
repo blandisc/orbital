@@ -32,3 +32,15 @@ extension View {
         #endif
     }
 }
+
+extension ToolbarContent {
+    /// Si la barra se llena, este botón es el primero que se va al «…» (iOS 27). Lo que se hace también de otro modo
+    /// (deslizar, el menú) lleva esto; «Listo», el perfil y regresar, nunca.
+    @ToolbarContentBuilder func dropsFirst() -> some ToolbarContent {
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) { visibilityPriority(.low) } else { self }
+        #else
+        self
+        #endif
+    }
+}

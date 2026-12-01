@@ -187,10 +187,24 @@ struct FoldHalves<Leading: View, Trailing: View>: View {
     var alignment: VerticalAlignment = .center
     /// El aire entre las dos partes cuando van una sobre otra.
     var stacked: CGFloat = DS.Layout.titleToContent
+    /// Pantallas sin desplazamiento (bienvenida, guía, lección): con el pliegue que da el sistema, las reparte iOS
+    /// (`ArrangementView` `.split`, iOS 27.1), con su animación al abrir o girar. Dentro de un `ScrollView`, no.
+    var system = false
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if compiler(>=6.4)
+        if system, WindowMetrics.fold != nil, (splits ?? DS.Fold.splits), #available(iOS 27.1, *) {
+            ArrangementView { leading } secondary: { trailing }
+                .arrangementViewStyle(.split.axes(.horizontal))
+        } else { ours }
+        #else
+        ours
+        #endif
+    }
+
+    @ViewBuilder private var ours: some View {
         let on = splits ?? DS.Fold.splits
         let layout = on ? AnyLayout(HStackLayout(alignment: alignment, spacing: DS.Fold.gap))
                         : AnyLayout(VStackLayout(alignment: .leading, spacing: stacked))

@@ -79,7 +79,7 @@ struct LessonView: View {
         // el pliegue con uno de sus puntos encima (30 nov 2026).
         Group {
             if split {
-                FoldHalves(splits: true) { steps } trailing: { HStack { Spacer(minLength: 0); close } }
+                FoldHalves(splits: true, system: true) { steps } trailing: { HStack { Spacer(minLength: 0); close } }
             } else {
                 HStack(spacing: DS.Space.s4) { steps; close }
             }

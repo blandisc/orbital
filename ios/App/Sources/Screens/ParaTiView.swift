@@ -124,6 +124,7 @@ struct ParaTiView: View {
                     Button { Task { await m.refresh() } } label: { Image(systemName: "arrow.clockwise") }   // ds-exception: en la barra de arriba el sistema le da los 44 pt
                         .disabled(m.isLoading).accessibilityLabel(Text("Actualizar"))
                 }
+                .dropsFirst()   // si no cabe, se va al «…» antes que regresar o el perfil
             }
             // Sin separar el perfil: en una sola pastilla los botones caben junto al título aun en un SE («Para…» se cortaba).
             // En Listas, `ListsView` pone el índice de secciones y luego el perfil: así el perfil es siempre el último botón.

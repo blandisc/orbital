@@ -6,7 +6,7 @@ import XCTest
 extension DesignRulesTests {
     static let deviceLayoutFlags = #"WindowMetrics\.(duoInner|duoBook|duoOuter|shortPhone|foldWidth|duoHalf|duoFoldTop)\b|ThisDevice\.(isPhone|isPad)\b"#
     /// Cuántos usos quedan (renglones; 1 dic 2026: 40 → 32 tras las fases 1–2). Al quitar uno, baja este número.
-    static let deviceLayoutFlagsLeft = 32
+    static let deviceLayoutFlagsLeft = 31
 
     func testLayoutFlagsByDeviceOnlyShrink() throws {
         let files = try sources().filter { !$0.path.hasPrefix("Screens/Games/") }

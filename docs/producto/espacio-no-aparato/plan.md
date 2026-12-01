@@ -147,6 +147,13 @@ solo para puntero, textos y lo que de verdad es de la Mac.
 - **ios-interfaz.md:** línea ~157 (`appSheet`, `DuoSideSheet`) y ~1700 (aire de la hoja en el panel); regla nueva solo si
   mejora una existente: «todo botón de barra tiene ícono y título» ya vive en la regla de barras → se le agrega la barra vertical.
 
+### Fase 4–6 · avance del 1 dic 2026
+- El aire del pliegue lo da el sistema (`ReservedRegion.margins` → `WindowMetrics.foldAir` → `DS.Fold.air`); la medida nuestra queda
+  solo de respaldo. Bienvenida, guía y lección se reparten con `ArrangementView` `.split` cuando iOS da el pliegue (`FoldHalves(system:)`);
+  en el simulador no lo da, así que eso está **hecho sin comprobar** en un Duo real. «Actualizar» de Para ti se va primero al «…»
+  (`dropsFirst`). El reproductor ya no pregunta si es iPad (crece por ventana grande) y a medio abrir usa `foldAcross`.
+- Queda a propósito: el panel derecho del Duo acostado (control y ficha) y el alto de Decide, que son de espacio y no de pliegue.
+
 ### Fase 4 — `FoldHalves` y `DS.Fold` sobre `ArrangementView` / mitades reales
 - **Qué cambia:** al abrir o girar el Duo, Inicio, Ajustes, Aprende, guía, bienvenida y Descargas se reparten igual, pero con
   la animación del sistema y sin brincos; en el iPad muy ancho las mismas pantallas pueden partirse en dos si EN3 = B.

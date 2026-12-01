@@ -59,6 +59,10 @@ final class WindowMetrics {
             return f
         }
     }
+    /// El aire que el sistema pide a cada lado del pliegue (`ReservedRegion.margins`, iOS 27.1); nil sin pliegue o antes de 27.1.
+    private(set) var foldAir: CGFloat?
+    nonisolated static var foldAir: CGFloat? { fold == nil ? nil : MainActor.assumeIsolated { shared.foldAir } }
+    func updateFoldAir(_ new: CGFloat?) { let r = new?.rounded(); if r != foldAir { foldAir = r } }
     func updateFold(_ new: CGRect?) {
         let rounded = new.map { CGRect(x: $0.minX.rounded(), y: $0.minY.rounded(), width: $0.width.rounded(), height: $0.height.rounded()) }
         if rounded != fold { fold = rounded }
@@ -234,17 +238,23 @@ extension View {
     @ViewBuilder func tracksFold() -> some View {
         #if compiler(>=6.4) && os(iOS) && !WIDGET_EXTENSION
         if #available(iOS 27.1, *) {
-            onGeometryChange(for: CGRect?.self) { proxy in
+            onGeometryChange(for: FoldReading?.self) { proxy in
                 let inset = proxy.safeAreaInsets
                 // Solo el pliegue activo (a medio abrir). Abierto del todo no estorba: la pantalla se usa entera, como un iPad
                 // (la guía de Apple del Duo; Fernando, 1 dic 2026: «no metas el espacio del pliegue»).
                 guard let region = proxy.reservedRegions(kind: .division, layoutDirectionBehavior: .fixed).first(where: \.isActive)
                 else { return nil }
-                return region.frame.offsetBy(dx: inset.leading, dy: inset.top)
-            } action: { WindowMetrics.shared.updateFold($0) }
+                let m = region.margins, sideways = region.frame.height > region.frame.width
+                // El aire lo dice el sistema (1 dic 2026); antes era una medida nuestra (`DS.Fold.air`).
+                let air = sideways ? max(m.leading, m.trailing) : max(m.top, m.bottom)
+                return FoldReading(frame: region.frame.offsetBy(dx: inset.leading, dy: inset.top), air: air > 0 ? air : nil)
+            } action: { WindowMetrics.shared.updateFold($0?.frame); WindowMetrics.shared.updateFoldAir($0?.air) }
         } else { self }
         #else
         self
         #endif
     }
 }
+
+/// Lo que se lee del pliegue del sistema: dónde está y cuánto aire pide a cada lado.
+struct FoldReading: Equatable { var frame: CGRect; var air: CGFloat? }

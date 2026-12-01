@@ -134,7 +134,7 @@ struct GuidePage<Content: View>: View {
     var body: some View {
         Group {
             if split {
-                FoldHalves(splits: true) { page } trailing: { actions.frame(maxHeight: .infinity) }
+                FoldHalves(splits: true, system: true) { page } trailing: { actions.frame(maxHeight: .infinity) }
                     .padding(.horizontal, DS.Space.gutter)
                 .scrollDismissesKeyboard(.interactively)
             } else {

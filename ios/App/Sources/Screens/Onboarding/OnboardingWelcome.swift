@@ -110,7 +110,7 @@ struct OnboardingWelcome: View {
             if split {
                 // El Duo abierto y acostado: la escena en la mitad izquierda y el texto con «Empezar» en la derecha; nada cruza
                 // el pliegue (antes el titular y la lista iban centrados encima de él; 30 nov 2026).
-                FoldHalves(splits: true) { scene(model) } trailing: { VStack(spacing: DS.Space.s6) { pitch; start } }
+                FoldHalves(splits: true, system: true) { scene(model) } trailing: { VStack(spacing: DS.Space.s6) { pitch; start } }
                     .frame(maxHeight: .infinity)
             } else {
                 Spacer(minLength: DS.Space.s4)

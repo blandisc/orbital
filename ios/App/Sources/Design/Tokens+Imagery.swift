@@ -99,8 +99,8 @@ extension DS {
     /// en cada pantalla, y entre las dos de en medio el pliegue con su aire; ninguna tarjeta cae en la bisagra (30 nov 2026).
     enum Fold {
         static var splits: Bool { WindowMetrics.foldSideways && WindowMetrics.column.width > WindowMetrics.duoHalf * 1.5 }
-        /// El aire a cada lado del pliegue (el mismo que `DS.TitleAction.duoFoldAir`).
-        static let air = DS.Space.s4
+        /// El aire a cada lado del pliegue (el mismo que `DS.TitleAction.duoFoldAir`): el que pide el sistema; sin él, el nuestro.
+        static var air: CGFloat { WindowMetrics.foldAir ?? DS.Space.s4 }
         static var gap: CGFloat { air * 2 + WindowMetrics.foldWidth }
         /// Lo que cabe en una mitad, de la orilla al aire del pliegue: el texto y los botones (portada, ficha), que nunca lo cruzan.
         static var half: CGFloat { WindowMetrics.duoHalf - DS.Space.gutter - air }
