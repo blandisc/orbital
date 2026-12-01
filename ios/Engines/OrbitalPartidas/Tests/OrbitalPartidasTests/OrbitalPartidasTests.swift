@@ -20,6 +20,18 @@ final class OrbitalPartidasTests: XCTestCase {
 
     func text(_ rel: String) -> String? { (try? Data(contentsOf: root.appendingPathComponent(rel))).map { String(decoding: $0, as: UTF8.self) } }
 
+    /// Una app llama `start` cada vez que cambian sus juegos (Delta, 1 dic 2026): la de antes deja de juntar, o mandaría o
+    /// preguntaría dos veces por la misma partida.
+    @MainActor func testStartingAgainStopsTheOneBefore() {
+        let raiz = FileManager.default.temporaryDirectory
+        let primera = OrbitalPartidas.start([Partida(id: "a", root: raiz, folders: [])])
+        let segunda = OrbitalPartidas.start([Partida(id: "b", root: raiz, folders: [])])
+        XCTAssertTrue(primera.detenida)
+        XCTAssertFalse(segunda.detenida)
+        XCTAssertTrue(OrbitalPartidas.shared === segunda)
+        segunda.detener()
+    }
+
     func testZipRoundTrip() throws {
         let files = ["a/b.dat": Data([0, 1, 2]), "c.gci": Data("pikmin".utf8)]
         XCTAssertEqual(try StoredZip.read(StoredZip.make(files)), files)

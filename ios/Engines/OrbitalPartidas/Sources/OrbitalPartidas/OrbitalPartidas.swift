@@ -199,8 +199,19 @@ public final class OrbitalPartidas {
 
     init(_ partidas: [Partida], defaults: UserDefaults = .standard) { self.partidas = partidas; self.defaults = defaults }
 
+    /// Ya la reemplazó otro `start`: no vuelve a juntar nada (dos a la vez mandarían o preguntarían dos veces).
+    public private(set) var detenida = false
+
+    /// Deja de escuchar al salir. `start` lo hace con la anterior: una app puede llamarlo cada vez que cambian sus juegos.
+    public func detener() {
+        detenida = true
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
+    }
+
     @discardableResult
     public static func start(_ partidas: [Partida]) -> OrbitalPartidas {
+        shared?.detener()
         let me = OrbitalPartidas(partidas)
         shared = me
         #if canImport(UIKit)
@@ -218,7 +229,7 @@ public final class OrbitalPartidas {
     /// Al abrir: lo que diga `PartidaPaso` para cada partida.
     /// `hasta`: pasada esa hora ya no se cambia la partida de aquí (el juego pudo haber empezado con ella).
     public func alAbrir(tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }, hasta: ContinuousClock.Instant? = nil) async {
-        guard let tv, !trabajando else { return }
+        guard let tv, !trabajando, !detenida else { return }
         trabajando = true
         defer { trabajando = false }
         for partida in partidas { await juntar(partida, tv, alAbrir: true, hasta: hasta) }
@@ -241,7 +252,7 @@ public final class OrbitalPartidas {
 
     /// Al salir: solo se manda lo que cambió aquí (nunca se escribe mientras el juego puede seguir abierto).
     public func alSalir(tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }) async {
-        guard let tv, !trabajando else { return }
+        guard let tv, !trabajando, !detenida else { return }
         trabajando = true
         defer { trabajando = false }
         #if canImport(UIKit)

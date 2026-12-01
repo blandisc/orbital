@@ -24,7 +24,7 @@ Fer pidió un mecanismo que no necesite a nadie. Así queda:
 | `mario-party-superstars` | `%APPDATA%\Ryujinx\bis\user\save\0000000000000002`, `0/**`, espejo `1` ← `0` | nxnative `Documents/save` (+ `save.work`) |
 | `god-of-war-3` | `%USERPROFILE%\Games\GoW3-PC\gow3-windows\user\savedata\1\CUSA01623` | Olympus `Documents/gow3/user/savedata/1/CUSA01623` |
 | `xbox-disco` | `C:\Orbital\Emuladores\xemu\XEMU FILES\Xbox Hard Disk Image`, `xbox_hdd.qcow2` (SV2-A) | DukeX `Documents/BIOS/xbox_hdd.qcow2` |
-| `pokemon-esmeralda` | la carpeta del ROM en la TV, `<nombre del ROM>.sav` (mGBA lo guarda junto al juego; hoy no hay .sav) | Delta (fork), su `.sav` de Esmeralda — **falta**: Delta todavía sin código nuestro |
+| `pokemon-esmeralda` | la carpeta del ROM en la TV, `<nombre del ROM>.sav` (mGBA lo guarda junto al juego; hoy no hay .sav) | Delta (fork), `Games/<sha1>.sav` (OrbitalDelta, 1 dic 2026); falta su `.sav` en la TV |
 | `mario-kart-8` | `%APPDATA%\Ryujinx\bis\user\save\<número>`, `0/**` (el número sale de `imkvdb.arc` en la Lenovo) | MeloNX `bis/user/save/<su número>/0` (lo busca por Title ID al abrir) |
 | `luigis-mansion-3` | igual, con el número de Luigi's Mansion 3 | igual |
 

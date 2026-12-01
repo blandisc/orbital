@@ -214,8 +214,17 @@ revisión de espacio no cuenta el doble de «Abrir con»; OneDrive pide `Files.R
 - **Delta es nuestra** (`mx.iracheta.orbital.portatiles`): `GameEngine.delta.ours`, en `withMailbox` y
   `enginesReadingShared`. «Abrir con…» (`opensWith`) queda solo para XeniOS y para una app nuestra cuya versión instalada
   todavía no anuncia `MotorInfo` (`GameEngine.isInstalledNew`, lo fija `EngineVersions.refresh()` al arrancar y al volver).
-  **No hecho**: la Delta nueva. No hay su código en la Mac (solo el .ipa re-firmado); hay que clonar el fork y agregarle
-  el paquete como a las demás (`copiar-a-motor.sh`). Hasta entonces Esmeralda sigue con «Abrir con…».
+  **Delta nueva (1 dic, noche)**: clonada en `/var/tmp/orbital-motores/delta` (fuera de git, con sus submódulos; Roxas
+  en el commit que pide el proyecto, no en master), firmada con B7KRCF776Z como `mx.iracheta.orbital.portatiles`, con el
+  paquete (`copiar-a-motor.sh Delta/Orbital/OrbitalPartidas`) y `Delta/Orbital/OrbitalDelta.swift`: importa una copia de
+  lo que Orbital baja a `Juegos/delta/<juego>/` (Delta guarda `Games/<sha1>`; el original nunca se mueve), buzón
+  `orbital-delta://jugar` → `delta://game/<sha1>`, partida `pokemon-esmeralda` (TV: `<nombre del ROM>.sav` junto al ROM;
+  aquí `Games/<sha1>.sav`), «Volver a Orbital» en la pausa con foto. Al abrir anuncia `MotorInfo`, así que Esmeralda deja
+  «Abrir con…» y abre por el buzón (ya lo cuidaba `GameEnginesTests`). Notas: `delta-fase6.md` en las notas compartidas.
+  Revisión independiente (8 hallazgos) aplicada: la partida del juego abierto no se trae encima, una importación a la
+  vez, copia fuera del hilo principal, `OrbitalPartidas.start` detiene la anterior (prueba
+  `testStartingAgainStopsTheOneBefore`). *No hecho*: instalarla y probarla en el iPhone; que Esmeralda tenga partida en
+  la TV (en la Lenovo no hay `.sav` junto al ROM); quitar de Delta lo que Orbital quita (la copia importada se queda).
 - **Ningún tope recorta en silencio** (regla en `sistema-de-diseno.md`, prueba `tests/test_limits_say_so.py`): el vigía de
   la biblioteca lo dice en la bitácora una vez por carpeta; la biblioteca de OneDrive lo dice en Ajustes («Solo leí los
   primeros 5 000 videos…»); la copia de OneDrive marca «demasiados» (lo hizo la sesión de paquetes, arriba).
@@ -248,13 +257,13 @@ revisión de espacio no cuenta el doble de «Abrir con»; OneDrive pide `Files.R
 - **Estado:** *comprobado con toques* en el 17 Pro iOS 27: elegir antes de jugar, Partidas con foto y anteriores,
   regresar a una, elegir desde Partidas, sin TV lo dice (y siguen en verde `GameDownloadsWifiUITests` y
   `GameProblemsUITests`). *Hecho sin comprobar*: todo lo de las apps de consola (foto real, buzón, Volver a Orbital) y la
-  partida con la TV de verdad. *No hecho*: nada instalado en el iPhone, Delta nueva, los lugares de partida en la Lenovo (`config.yaml`, ver
+  partida con la TV de verdad. *No hecho*: nada instalado en el iPhone, los lugares de partida en la Lenovo (`config.yaml`, ver
   `partidas-mecanismo.md`).
 
 **Sigue (necesita el iPhone de Fer desbloqueado y libre):** probar con toques en el iPhone lo de iCube (Bajar → aparece
 en iCube; Jugar → abre directo con la partida de la TV; pausa › «Volver a Orbital»; «abrió lento» tras abrir sin
 StikDebug). Luego: `orbital tv red` en la Lenovo y probar en casa paquetes y red de casa (God of War III), JIT en un salto (fase 5), instalar DukeX, MeloNX y Olympus nuevas y probarlas
-igual (más la foto y elegir con cuál sigues), la Delta nueva, los lugares de partida de la fase 6 en la Lenovo y la fase 9 (la 7 y la 8 ya están).
+igual (más la foto y elegir con cuál sigues), instalar y probar la Delta nueva, los lugares de partida de la fase 6 en la Lenovo y la fase 9 (la 7 y la 8 ya están).
 
 **Fase 7 en la Lenovo (desde la Mac no se llega: ni ssh ni el puerto 8710).** Con el código nuevo, una línea comprueba
 que LM3 da su número y que las tres viajan:
