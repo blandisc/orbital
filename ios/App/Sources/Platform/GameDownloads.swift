@@ -11,7 +11,39 @@ enum GameDownloads {
     /// El nombre de la sesión de segundo plano: fijo, o una actualización perdería lo que iba a medias.
     static let identifier = "mx.iracheta.orbital.juegos"
     static let folder = URL.documentsDirectory.appendingPathComponent("Juegos", isDirectory: true)
-    static let local = JuegoBajada(carpeta: folder, identificador: identifier)
+    static let local: JuegoBajada = {
+        let bajada = JuegoBajada(carpeta: folder, identificador: identifier)
+        bajada.enlaceNube = { tv, archivo in try await cloudLink(tv: tv, archivo: archivo) }
+        return bajada
+    }()
+
+    /// Fase 8: un enlace temporal de Microsoft (~1 h) para un archivo que está en tu OneDrive. Primero se le pide a la TV
+    /// (con su sesión); si no contesta, a OneDrive con la sesión de este iPhone (Ajustes › Cuentas › OneDrive).
+    nonisolated static func cloudLink(tv: String, archivo: JuegoBajada.Pedido.Archivo) async throws -> URL {
+        let (orbital, drive) = await MainActor.run { (AppEnvironment.shared.services.orbital, AppEnvironment.shared.services.oneDrive) }
+        do {
+            if let url = try await orbital.gameCloudURL(id: tv, path: archivo.path) { return url }
+        } catch OrbitalRemote.Failure.unreachable {
+            // La TV no contesta: con la sesión de OneDrive de este iPhone. Si contestó que no (otra versión, no subido),
+            // no se usa un id viejo: se respeta.
+        }
+        guard let id = archivo.onedrive else { throw JuegoBajada.Falla.sinTV }
+        return try await drive.streamURL(id)
+    }
+
+    /// Fase 8: con la TV prendida, se guarda la lista (con sus ids de OneDrive) de lo que llevas contigo, para bajarlo
+    /// después aunque la TV esté apagada.
+    static func rememberCloudLists(_ ids: [String], games: [GameItem], orbital: OrbitalRemote) async {
+        // Lo que ya no llevas (o salió de la TV) deja de bajarse de la nube.
+        local.podarListas(dejar: Set(ids.compactMap { id in games.first(where: { $0.id == id })?.phoneGame?.id }))
+        for id in ids {
+            guard let phone = games.first(where: { $0.id == id })?.phoneGame, !phone.engine.ours,
+                  let files = try? await orbital.gameFiles(id: id), files.cloud else { continue }
+            local.guardarLista(.init(juego: phone.id, tv: id, version: files.version, archivos: files.files.map {
+                .init(path: $0.path, size: $0.bytes, sha256: $0.sha256, onedrive: $0.onedrive)
+            }))
+        }
+    }
 
     /// `changed`: se llama en cuanto hay algo que pintar (la TV empezó a preparar), sin esperar a que termine la espera.
     static func perform(_ step: PhoneGame.DownloadStep, _ game: GameItem, changed: @escaping @MainActor () -> Void = {}) async {

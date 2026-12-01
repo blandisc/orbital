@@ -20,6 +20,7 @@ struct GameDetailView: View {
     @State private var news: GameSaveNews?
     /// «Ver qué quitar» (no cabe): la lista de lo que tienes en el iPhone, y de regreso a esta ficha.
     @State private var showOnPhone = false
+    @State private var confirmUncarry = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -93,6 +94,8 @@ struct GameDetailView: View {
                 if let nota = Demo.value(after: "-demo-game-issue") { catalog.demoDownload(game.id, nota: nota) }
                 if let why = Demo.value(after: "-demo-game-tvproblem") { catalog.demoTVProblem(game.id, why) }
                 if Demo.has("-demo-game-launch") { launching = true }   // con -demo-game-hold o -demo-game-play
+                // Fase 8 en el simulador: `-demo-game-cloud listo|subiendo|"en cola"|preparando|problema`.
+                if let state = Demo.value(after: "-demo-game-cloud") { catalog.demoCloud(game.id, state) }
             }
         } else {
             DSEmptyState(symbol: "questionmark.square.dashed", title: Text("Ese juego ya no está en la TV")) { EmptyView() }
@@ -252,7 +255,19 @@ struct GameDetailView: View {
                         Button("Quitar del iPhone", systemImage: "trash", role: .destructive) { catalog.perform(.quitar, game.id) }
                     }
                     if game.playable { NavigationLink(value: GameSavesRoute(id: game.id)) { Label("Partidas", systemImage: "clock.arrow.circlepath") } }
+                    // Fase 8: la TV lo sube a tu OneDrive y lo bajas fuera de casa, con la TV apagada.
+                    if catalog.reachable, game.cloud != nil {
+                        Button("Dejar de llevar", systemImage: "suitcase") { confirmUncarry = true }
+                    } else if catalog.reachable, game.cloudOk, game.tvFile || game.downloadable {
+                        Button("Llevar conmigo", systemImage: "suitcase") { Task { await catalog.carry(game.id, true, orbital: env.services.orbital) } }
+                    }
                     NavigationLink(value: GamesSettingsRoute.buttons) { Label("Botones en pantalla", systemImage: "circle.grid.cross") }
+                }
+                .confirmationDialog("¿Dejar de llevar \(game.title)?", isPresented: $confirmUncarry, titleVisibility: .visible) {   // ds-exception: confirmación de quitar (sí o no)
+                    Button("Seguir llevándolo", role: .cancel) {}
+                    Button("Quitar de tu OneDrive", role: .destructive) { Task { await catalog.carry(game.id, false, orbital: env.services.orbital) } }
+                } message: {
+                    Text("Lo que ya está en tu iPhone se queda.")
                 }
             }
         }
@@ -273,9 +288,22 @@ struct GameDetailView: View {
                 if let note = game.note { GameFact(label: "Qué se sabe", value: Text(note)) }
             }
             if game.needsFastMode { GameFact(label: "Al abrir", value: Text("Pide el modo rápido")) }
+            if let cloud = game.cloud { GameFact(label: "Fuera de casa", value: Self.cloudText(cloud)) }
             if game.place == .phone {
                 GameFact(label: "Mando", value: pads.connected ? Text("\(Text(verbatim: pads.name ?? "")) · conectado") : Text("Botones en pantalla"))
             }
+        }
+    }
+
+    /// Cómo va la copia en tu OneDrive (fase 8). Si la TV dijo qué pasó, se repite tal cual.
+    static func cloudText(_ cloud: OrbitalRemote.Cloud) -> Text {
+        switch cloud.state {
+        case "listo": Text("En tu OneDrive")
+        case "subiendo": Text("Subiendo a tu OneDrive · \(Int((cloud.fraction * 100).rounded())) %")
+        case "preparando": Text("La TV lo prepara")
+        case "problema" where !cloud.how.isEmpty: Text(verbatim: cloud.how)
+        case "problema": Text("No se pudo subir · la TV lo reintenta")
+        default: Text("Se sube a tu OneDrive")
         }
     }
 
@@ -297,7 +325,7 @@ struct GameDetailView: View {
     private func retry(_ issue: EngineLink.DownloadState.Issue, _ game: GameItem) {
         switch issue {
         case .noSpace: if game.neededGigabytes > Double(catalog.freeGigabytes) { problem = .noSpace } else { catalog.perform(.bajar, game.id) }
-        case .tvDown: Task { if catalog.live { await catalog.load(from: env.services.orbital) }; catalog.perform(.bajar, game.id) }
+        case .tvDown, .noCloud: Task { if catalog.live { await catalog.load(from: env.services.orbital) }; catalog.perform(.bajar, game.id) }
         case .noNetwork, .changed, .incomplete, .failed: catalog.perform(.bajar, game.id)
         }
     }
@@ -407,6 +435,7 @@ private struct GameIssueNote: View {
         case .incomplete: Text("Un archivo llegó incompleto")
         case .noSpace: Text("Se llenó el iPhone")
         case .failed: Text("No se pudo bajar")
+        case .noCloud: Text("No llego a tu OneDrive")
         }
     }
     private var detail: Text {
@@ -417,6 +446,7 @@ private struct GameIssueNote: View {
         case .incomplete: Text("Se vuelve a bajar ese archivo; lo demás se queda.")
         case .noSpace: Text("Quita juegos que ya no juegas y sigue donde iba. Tus partidas se quedan en la TV.")
         case .failed: Text("Lo que ya bajó se queda. Vuelve a intentarlo.")
+        case .noCloud: Text("Prende Orbital en la TV o conecta OneDrive en Ajustes. Lo que ya bajó se queda.")
         }
     }
 }
@@ -424,7 +454,7 @@ private struct GameIssueNote: View {
 extension EngineLink.DownloadState.Issue {
     var action: LocalizedStringKey {
         switch self {
-        case .noNetwork, .tvDown, .incomplete, .failed: "Reintentar"
+        case .noNetwork, .tvDown, .incomplete, .failed, .noCloud: "Reintentar"
         case .changed: "Bajar la versión nueva"
         case .noSpace: "Ver qué quitar"
         }

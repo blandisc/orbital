@@ -26,6 +26,9 @@ log = logging.getLogger(__name__)
 LOGIN = "https://login.microsoftonline.com/common/oauth2/v2.0"
 GRAPH = "https://graph.microsoft.com/v1.0"
 SCOPE = "Files.Read offline_access"
+# Fase 8 de los juegos («Llevar conmigo»): además, escribir solo en la carpeta propia de Orbital (Aplicaciones/<app>).
+WRITE_SCOPE = "Files.Read Files.ReadWrite.AppFolder offline_access"
+WRITE_KEY = "onedrive_write"
 TOKENS_KEY = "onedrive_tokens"
 CLIENT_KEY = "onedrive_client"
 VIDEO_EXTS = {".mkv", ".mp4", ".m4v", ".avi", ".mov", ".webm", ".ts", ".wmv"}
@@ -87,6 +90,7 @@ class OneDrive:
         self.credentials = credentials
         self.timeout = timeout
         self._lock = threading.Lock()
+        self._asking_write = False
 
     # --- cuenta ------------------------------------------------------------------------------------
     @property
@@ -100,6 +104,15 @@ class OneDrive:
     @property
     def linked(self) -> bool:
         return bool(self._tokens())
+
+    @property
+    def can_write(self) -> bool:
+        """Diste permiso de guardar copias (solo en la carpeta de Orbital)."""
+        return self.linked and bool(self.credentials.get(WRITE_KEY))
+
+    @property
+    def scope(self) -> str:
+        return WRITE_SCOPE if self.credentials.get(WRITE_KEY) else SCOPE
 
     def _tokens(self) -> dict | None:
         raw = self.credentials.get(TOKENS_KEY)
@@ -120,19 +133,22 @@ class OneDrive:
 
     def unlink(self) -> None:
         self.credentials.set(TOKENS_KEY, None)
+        self.credentials.set(WRITE_KEY, None)
 
-    def device_code(self) -> DeviceCode:
+    def device_code(self, write: bool = False) -> DeviceCode:
+        """`write`: además pide guardar copias en la carpeta de Orbital (al conectar se recuerda que lo diste)."""
         if not self.configured:
             raise OneDriveError("Falta el ID de la aplicación de OneDrive: agrégalo en Ajustes › Cuentas.")
         try:
             status, data = http_json(f"{LOGIN}/devicecode", method="POST", timeout=self.timeout,
-                                     form={"client_id": self.client_id, "scope": SCOPE})
+                                     form={"client_id": self.client_id, "scope": WRITE_SCOPE if write else self.scope})
         except NET_FAILURES as exc:
             raise OneDriveError(f"No pude conectar con Microsoft: {exc}") from exc
         if status != 200 or not isinstance(data, dict) or not data.get("device_code"):
             detail = (data or {}).get("error_description", "") if isinstance(data, dict) else ""
             raise OneDriveError("Microsoft no dio un código. Revisa el ID de la aplicación en Ajustes › Cuentas." +
                                 (f" ({detail.splitlines()[0][:120]})" if detail else ""))
+        self._asking_write = write
         return DeviceCode(str(data["device_code"]), str(data["user_code"]),
                           str(data.get("verification_uri") or "https://www.microsoft.com/link"),
                           min(max(float(data.get("interval") or 5), 1.0), 60.0),
@@ -145,6 +161,8 @@ class OneDrive:
             "device_code": code.device_code})
         if status == 200 and isinstance(data, dict) and data.get("access_token"):
             self._save(data)
+            if self._asking_write:
+                self.credentials.set(WRITE_KEY, "1")
             return "linked"
         error = (data or {}).get("error") if isinstance(data, dict) else None
         return {"authorization_pending": "pending", "slow_down": "slow", "expired_token": "expired",
@@ -159,7 +177,7 @@ class OneDrive:
                 try:
                     status, data = http_json(f"{LOGIN}/token", method="POST", timeout=self.timeout, form={
                         "grant_type": "refresh_token", "client_id": self.client_id,
-                        "refresh_token": tokens.get("refresh_token") or "", "scope": SCOPE})
+                        "refresh_token": tokens.get("refresh_token") or "", "scope": self.scope})
                 except NET_FAILURES as exc:
                     raise OneDriveError(f"No pude conectar con Microsoft: {exc}") from exc
                 if status != 200 or not isinstance(data, dict) or not data.get("access_token"):

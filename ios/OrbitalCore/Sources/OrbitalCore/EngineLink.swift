@@ -68,11 +68,13 @@ public enum EngineLink {
         public var stopped: Bool { nota == "pausa" || nota == "sin red" }
 
         /// Fase 3: lo que salió mal, con nombre, para que la ficha diga qué pasó y qué hacer. nil: nada salió mal.
-        public enum Issue: String, Sendable, Equatable { case noNetwork, tvDown, changed, incomplete, noSpace, failed }
+        /// `noCloud`: fuera de casa sin la TV y sin llegar a tu OneDrive (fase 8).
+        public enum Issue: String, Sendable, Equatable { case noNetwork, tvDown, changed, incomplete, noSpace, failed, noCloud }
         public var issue: Issue? {
             switch nota {
             case "sin red", "sin conexión": .noNetwork
             case "sin TV": .tvDown
+            case "sin nube": .noCloud
             case "cambió": .changed
             case "incompleto": .incomplete
             case "sin espacio": .noSpace

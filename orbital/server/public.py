@@ -561,6 +561,11 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
                 listing = game_listing(item)
                 row.update({"engine": m.engine, "size": listing["size"], "file": bool(listing["files"]),
                             "launch": phone_games.launch_hint(item, m), "problem": listing["problem"] or None})
+                nube = cloud()
+                carried = nube.status(item.id)  # fase 8: «Llevar conmigo» y cómo va la subida a OneDrive
+                if carried["carry"]:
+                    row["cloud"] = carried
+                row["cloud_ok"] = bool(getattr(nube.client, "can_write", False))  # la TV puede guardar copias
             games.append(row)
         return {"games": games}
 
@@ -571,6 +576,10 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
     prepared_dir = config_dir / phone_games.PREPARED_DIR
     prints = phone_games.fingerprints(config_dir)
     listings: dict[str, tuple[float, dict]] = {}
+
+    def cloud():
+        from .. import game_cloud
+        return game_cloud.for_catalog(config_dir, main_app.state.catalog)
 
     def game_listing(item, fresh: bool = False) -> dict:
         """Los archivos de un juego y su problema si lo hay. Recorrer la carpeta de un juego de PS3 cuesta: un minuto."""
@@ -615,10 +624,42 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         if version is None:
             return JSONResponse({"code": "huella", "detail": "La TV está preparando el juego", "done": ready,
                                  "total": total}, status_code=202, headers={"Retry-After": "5", "Cache-Control": "no-store"})
+        # Fase 8: si ya está completo en tu OneDrive en esta versión, cada archivo trae su id ahí (para bajarlo fuera de casa).
+        stored = cloud().items_of(item.id, version)
+        in_cloud = bool(stored) and all(f.path in stored for f in files)
         return JSONResponse({"id": item.id, "phone": phone_games.phone_id(item.title), "size": total, "version": version,
+                             "cloud": in_cloud,
                              "files": [{"path": f.path, "size": f.size, "mtime": f.mtime // 1_000_000_000,
-                                        "sha256": prints.sha(f)} for f in files]},
+                                        "sha256": prints.sha(f), **({"onedrive": stored[f.path]} if in_cloud else {})}
+                                       for f in files]},
                             headers={"Cache-Control": "no-store"})
+
+    @public.post("/api/companion/games/carry", dependencies=[Depends(save_key)])
+    def companion_game_carry(body: dict) -> dict:
+        """Fase 8, «Llevar conmigo»: la TV sube el juego a tu OneDrive (o lo quita de ahí). La copia de la TV no se toca."""
+        game_id, carry = body.get("id"), body.get("carry")
+        if not isinstance(game_id, str) or not isinstance(carry, bool):
+            raise HTTPException(422, "Falta qué juego")
+        item = phone_item(game_id[:200])
+        if carry and not game_listing(item, fresh=True)["files"]:
+            raise HTTPException(409, "Este juego no se puede bajar al iPhone")
+        return cloud().carry(item, carry)
+
+    @public.get("/api/companion/games/cloud-url", dependencies=[Depends(save_key)])
+    def companion_game_cloud_url(id: str, path: str) -> dict:
+        """Fase 8: un enlace temporal de Microsoft (~1 h) para bajar ese archivo de tu OneDrive. Solo de un juego ya subido
+        en su versión de hoy; el iPhone pide otro cuando caduca."""
+        from .. import game_cloud
+        item = phone_item(id[:200])
+        files = game_listing(item)["files"]
+        version = prints.version(files) if files else None
+        stored = cloud().items_of(item.id, version) if version else {}
+        if path not in stored:
+            raise HTTPException(404, "Ese archivo no está en tu OneDrive")
+        try:
+            return {"url": cloud().download_url(stored[path])}
+        except game_cloud.CloudProblem as exc:
+            raise HTTPException(409 if exc.code != "red" else 502, {"code": exc.code, "detail": str(exc)}) from exc
 
     @public.get("/api/companion/games/file", dependencies=[Depends(save_key)])
     def companion_game_file(id: str, path: str) -> FileResponse:

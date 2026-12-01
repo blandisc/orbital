@@ -174,6 +174,11 @@ export function createServerEvents({ state, ui, openSearch, openTitle, goToSecti
       if (traktFrom()) traktFrom().done = true;
       ui.traktLink.close({ cancel: false });
       sound.play("select");
+      if (event.write) { // fase 8: el permiso de guardar copias, pedido desde «Juegos en tu iPhone»
+        ui.toast.show("Listo: Orbital puede guardar copias de tus juegos", { tone: "success", detail: "Elige qué llevar contigo en Juegos en tu iPhone",
+          fix: fixWith("Ver Juegos en tu iPhone", () => runCommand({ type: "phone-games" })) });
+        return;
+      }
       ui.toast.show("OneDrive conectado · Ahora elige la carpeta de tus videos en Ajustes › Cuentas", { tone: "success",
         fix: openSettings(() => runCommand({ type: "settings", page: "accounts" })) });
       api.onedrive().then((s) => applySettings({ ...state.settings, onedrive: s })).catch(() => {});
@@ -182,6 +187,13 @@ export function createServerEvents({ state, ui, openSearch, openTitle, goToSecti
     "onedrive-link-failed": (event) => {
       sound.play("error");
       return ui.traktLink.failed(event.message);
+    },
+    // Fase 8: la nube de juegos necesita algo de ti (permiso, volver a conectar, espacio). Se avisa una vez.
+    "game-cloud-problem": (event) => {
+      sound.play("error");
+      ui.toast.show(event.message || "Revisa «Llevar conmigo»", { tone: "warn", detail: "Juegos en tu iPhone",
+        fix: fixWith("Ver Juegos en tu iPhone", () => runCommand({ type: "phone-games" })) });
+      return;
     },
     // terminó de buscar tus videos: Mi media al día
     "onedrive-changed": (event) => {

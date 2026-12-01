@@ -1,6 +1,6 @@
 /** Comandos de la consola: energía, ventanas, ajustes, mandos, emuladores, actualizar, capturas y Alexa.
  * Cada comando es una entrada de la tabla: `runCommand` (main.js) busca aquí antes de su propio switch. */
-export function systemCommands({ alexaMenu, tvSetupMenu, api, applySettings, capturesMenu, closeAppConfirmMenu, controlsMenu, diagnosticsMenu, edenBuildMenu, emulatorMenu, emulatorsMenu, exitMenu, phoneGamesMenu, foldersMenu, loadLibrary, memoryMenu, nested, openMenu, openQuick, playerMenu, playersMenu, playersRestartMenu, pollStatus, powerConfirmMenu, powerMenu, quickMenu, renderHints, resumeRunning, runnerMenu, setupMenu, sound, state, stillThere, stopMenu, tourMenu, ui, updateMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu, windowsMenu }) {
+export function systemCommands({ alexaMenu, tvSetupMenu, api, applySettings, capturesMenu, closeAppConfirmMenu, controlsMenu, diagnosticsMenu, edenBuildMenu, emulatorMenu, emulatorsMenu, exitMenu, phoneGamesMenu, phoneGameUncarryMenu, foldersMenu, loadLibrary, memoryMenu, nested, openMenu, openQuick, playerMenu, playersMenu, playersRestartMenu, pollStatus, powerConfirmMenu, powerMenu, quickMenu, renderHints, resumeRunning, runnerMenu, setupMenu, sound, state, stillThere, stopMenu, tourMenu, ui, updateMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu, windowsMenu }) {
   return {
     "stop": async (command, context) => {
       await api.stop();
@@ -170,6 +170,23 @@ export function systemCommands({ alexaMenu, tvSetupMenu, api, applySettings, cap
     "phone-games": async (command, context) => {
       if (command.force) ui.toast.show("Revisando tus juegos…");
       return openMenu(phoneGamesMenu(await api.phoneGames(!!command.force)), command.force ? { index: context?.index ?? 0, stack: context?.stack ?? [] } : nested(context));
+    },
+    // Fase 8, «Llevar conmigo»: subir un juego a tu OneDrive (o quitarlo de ahí) y la revisión semanal.
+    "phone-game-carry": async (command, context) => {
+      const games = await api.phoneGamesCarry(command.id, command.carry);
+      sound.play("select");
+      ui.toast.show(command.carry ? "Se sube a tu OneDrive" : "Se quitó de tu OneDrive", {
+        tone: "success", detail: command.carry ? "Puedes seguir usando la TV; avisa si algo falta" : "En la TV y en tu iPhone se queda" });
+      const back = command.carry ? context : context?.stack?.at(-1);
+      return openMenu(phoneGamesMenu(games), { index: back?.index ?? 0, stack: (command.carry ? context?.stack : context?.stack?.slice(0, -1)) ?? [] });
+    },
+    "phone-game-uncarry-ask": async (command, context) => {
+      return openMenu(phoneGameUncarryMenu(command), nested(context));
+    },
+    "phone-games-weekly": async (command, context) => {
+      const games = await api.phoneGamesWeekly(command.on);
+      sound.play("select");
+      return openMenu(phoneGamesMenu(games), { index: context?.index ?? 0, stack: context?.stack ?? [] });
     },
     "emulators-mode": async (command, context) => {
       applySettings(await api.setSettings({ emulator_updates: command.value }));

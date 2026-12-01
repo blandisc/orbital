@@ -58,10 +58,39 @@ revisión de espacio no cuenta el doble de «Abrir con»; OneDrive pide `Files.R
   «Un problema siempre trae su arreglo»). UI tests `GameProblemsUITests` con `-demo-game-issue` y `-demo-game-tvproblem`.
 - Contrato: `tests/fixtures/contract/companion_game_files.json` (ya está; `ContractFixturesTests` lo lee).
 
+**Hecho (30 nov, noche, fase 8 · OneDrive; probado solo con un OneDrive de mentira):**
+- **TV** (`orbital/game_cloud.py`, estado en `<config>/nube-juegos.json`): con el permiso `Files.ReadWrite.AppFolder`
+  (`OneDrive.WRITE_SCOPE`, se pide con «Guardar copias en tu OneDrive» en Juegos en tu iPhone) **todo juego listo sube
+  solo** (JM1-A, `GameCloud._enroll`); «Quitar de tu OneDrive» lo saca y lo anota en `skip` (no vuelve solo hasta «Llevar
+  conmigo»). Sube a `approot:/juegos/<slug>-<sha1[:6]>/`, lo chico de una vez y lo grande por partes de 10 MiB con la sesión
+  guardada (un reinicio sigue donde iba); solo lo que cambió de sha256; borra lo que salió del juego. Revisión semanal
+  (se apaga en el menú). Cada problema se avisa una vez (`PROBLEMS`); sin red reintenta en 5 min.
+- **Puerto del iPhone**: `/api/companion/games` trae `cloud` por juego; `/files` trae `cloud` y el id de OneDrive de cada
+  archivo cuando el juego está completo en esa versión; `POST /api/companion/games/carry` y
+  `GET /api/companion/games/cloud-url?id&path` (enlace temporal de Microsoft, ~1 h).
+- **iPhone**: ⋯ de la ficha «Llevar conmigo» / «Dejar de llevar» (con confirmación) y la línea «Fuera de casa» (En tu
+  OneDrive · Subiendo N % · La TV lo prepara · el problema). `JuegoBajada`: con la TV apagada baja de OneDrive con la lista
+  guardada (`guardarLista`, la guarda `GameDownloads.rememberCloudLists` al abrir Juegos con la TV prendida), cambia la
+  dirección de los datos de reanudar (`cambiarEnlace`, lee las dos formas de archivo de iOS) y renueva un enlace caducado
+  hasta 3 veces; sin forma de llegar dice «No llego a tu OneDrive» con «Reintentar». **Con la TV prendida manda la TV**
+  (`prefiereNube` en falso hasta que la fase 4 sepa si estás en casa). El catálogo guarda los que llevas
+  (`OrbitalJuegos.llevarConmigo`) para verlos con la TV apagada.
+- Pruebas: `tests/test_game_cloud.py` (11, OneDrive falso), `JuegoBajadaNubeTests` (7), menú de la TV en
+  `phone-games-menu.test.mjs`. Toques en el 17 Pro iOS 27: llevar, dejar de llevar, la línea y «Reintentar» (demo
+  `-demo-game mp -demo-game-cloud subiendo|listo|problema -demo-game-issue "sin nube"`).
+- Revisión independiente (10 hallazgos) arreglada: reintentar ya no cambia el orden ni se salta archivos; lo que baja de
+  OneDrive se compara con su sha256 (si no, «cambió»); la llave de la TV nunca va a Microsoft en los datos de reanudar; la
+  sesión de OneDrive del iPhone solo se usa si la TV no contesta (no si dice que no); quitar y volver a marcar a media subida
+  no deja un «listo» vacío; las listas no esperan al hilo que sube; el hilo no se muere en silencio; un archivo que OneDrive
+  rechaza marca solo ese juego; las listas guardadas se podan; el iPhone no ofrece «Llevar conmigo» sin el permiso de la TV
+  (`cloud_ok`). **No hecho**: si la TV deja de contestar a media bajada, se pasa a OneDrive al tocar «Reintentar», no sola.
+- **Falta**: Fer da el permiso en la TV (una vez) y conecta OneDrive en el iPhone para bajar con la TV apagada; la prueba
+  real con su cuenta (él, no yo); con la TV apagada y la app recién abierta, la lista solo existe si antes se abrió Juegos
+  con la TV prendida; Delta/XeniOS bajan de la nube igual, nuestras apps cuando llegue la fase 4.
+
 **Sigue (necesita el iPhone de Fer conectado y libre):** prueba 0 (App Group en iCube con firma automática; 1 GB por
 Funnel contra red de casa), fase 4 (IN5-A: Orbital baja todo a la carpeta compartida), fase 2 (esquemas `orbital-*`,
-buzón, «Volver a Orbital»), fase 5 y luego 6–9 en orden (7 espera las actualizaciones de MK8 y LM3; 8, OneDrive, solo con
-servidor falso y su permiso de escritura).
+buzón, «Volver a Orbital»), fase 5 y luego 6, 7 y 9 en orden (7 espera las actualizaciones de MK8 y LM3; la 8 ya está).
 - Ojo de la revisión: Delta del iPhone es nuestro fork (`mx.iracheta.orbital.portatiles`), pero `GameEngine` la trata como
   ajena (`opensWith`, copia doble). Con IN5-A (carpeta compartida) se resuelve en la fase 4.
 

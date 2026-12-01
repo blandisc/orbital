@@ -440,8 +440,10 @@ export function emulatorsMenu({ mode = "avisar", items = [], installing = false,
  * NB4: los juegos que el iPhone puede bajar de esta TV. Listos (con su peso) arriba; abajo, los que falta preparar y cómo.
  * El iPhone los baja desde Juegos; aquí solo se ve y se revisa.
  */
-export function phoneGamesMenu({ games = [] } = {}) {
+export function phoneGamesMenu({ games = [], cloud } = {}) {
   // Plan de juegos integrados, fase 3: cada problema con su nombre, qué hacer y cómo volver a revisar.
+  // Fase 8: con el permiso, todo juego listo sube solo a tu OneDrive (JM1-A) para bajarlo fuera de casa; la fila dice
+  // cómo va y «Quitar de tu OneDrive» lo saca (ya no vuelve a subir solo hasta «Llevar conmigo»).
   const VALUE = { huella: "Preparando", demasiados: "Demasiados archivos", mac: "Desde la Mac", preparar: "Falta preparar" };
   const HINT = { huella: "La TV revisa el juego una vez; en un momento queda listo" };
   const ready = games.filter((g) => g.state === "listo");
@@ -449,10 +451,28 @@ export function phoneGamesMenu({ games = [] } = {}) {
   const mac = games.filter((g) => g.state === "mac");
   const todo = games.filter((g) => !["listo", "huella", "mac"].includes(g.state));
   const refresh = { type: "phone-games", force: true };
-  const row = (g) => g.state === "listo"
-    ? { icon: "check", label: g.title, value: bytes(g.size), hint: g.prepared ? "Versión para iPhone" : "Se baja tal cual", command: { type: "stay" } }
+  const allow = cloudPermission(cloud);
+  const carried = ready.filter((g) => g.cloud?.carry);
+  const readyRow = (g) => {
+    const c = g.cloud || {};
+    if (c.carry) {
+      return { icon: c.state === "problema" ? "warning" : "cloud", label: g.title, value: cloudValue(c),
+        hint: c.how || (c.state === "listo" ? "Fuera de casa se baja de tu OneDrive" : "Se sube a tu OneDrive"),
+        command: { type: "phone-game-uncarry-ask", id: g.id, title: g.title } };
+    }
+    return { icon: "check", label: g.title, value: bytes(g.size),
+      hint: `${g.prepared ? "Versión para iPhone" : "Se baja tal cual"}${cloud?.write ? " · Llevar conmigo: a tu OneDrive para fuera de casa" : ""}`,
+      command: cloud && allow ? allow.command : cloud ? { type: "phone-game-carry", id: g.id, carry: true } : { type: "stay" } };
+  };
+  const row = (g) => g.state === "listo" ? readyRow(g)
     : { icon: g.state === "demasiados" ? "warning" : "info", label: g.title, value: VALUE[g.state] || VALUE.preparar,
         hint: HINT[g.state] || g.how || "Aún no se puede bajar", command: g.state === "huella" ? refresh : { type: "stay" } };
+  const away = cloud && ready.length ? [
+    allow,
+    carried.length && { icon: "calendar", label: "Revisar cada semana", value: cloud.weekly ? "Sí" : "No", ok: !!cloud.weekly,
+      hint: "Que lo que llevas siga completo en tu OneDrive; solo avisa si hace falta algo",
+      command: { type: "phone-games-weekly", on: !cloud.weekly } },
+  ].filter(Boolean) : [];
   return {
     title: "Juegos en tu iPhone", crumb: "Juegos en tu iPhone",
     subtitle: games.length ? "Se bajan desde Juegos en el iPhone, en casa o fuera." : "",
@@ -461,8 +481,42 @@ export function phoneGamesMenu({ games = [] } = {}) {
       ...(working.length ? [{ heading: true, label: "Preparando" }, ...working.map(row)] : []),
       ...(todo.length ? [{ heading: true, label: "Falta preparar" }, ...todo.map(row)] : []),
       ...(mac.length ? [{ heading: true, label: "Se instalan desde la Mac" }, ...mac.map(row)] : []),
+      ...(away.length ? [{ heading: true, label: "Fuera de casa" }, ...away] : []),
       { icon: "refresh", label: "Revisar ahora", hint: games.length ? undefined : "Aquí salen tus juegos que tienen app en el iPhone",
         command: refresh },
+    ],
+  };
+}
+
+/** Lo que dice la fila de un juego que llevas contigo: cómo va su copia en tu OneDrive. */
+export function cloudValue(c) {
+  if (c.state === "listo") return "En tu OneDrive";
+  if (c.state === "subiendo" && c.total) return `Subiendo ${Math.floor((100 * c.done) / c.total)} %`;
+  if (c.state === "problema") return "Revisa";
+  if (c.state === "preparando") return "Preparando";
+  return "En cola";
+}
+
+/** Sin permiso de guardar copias en tu OneDrive: la fila que lo pide (y es lo que hace «Llevar conmigo» mientras falte). */
+function cloudPermission(cloud) {
+  if (!cloud || cloud.write) return null;
+  if (!cloud.linked) {
+    return { icon: "cloud", label: "Guardar copias en tu OneDrive", value: "Conectar",
+      hint: "Tus juegos listos suben solos, solo a la carpeta de Orbital", command: { type: "onedrive-link", write: true } };
+  }
+  return { icon: "cloud", label: "Guardar copias en tu OneDrive", value: "Dar permiso",
+    hint: "Tus juegos listos suben solos a la carpeta de Orbital, sin ver lo demás", command: { type: "onedrive-link", write: true } };
+}
+
+/** Dejar de llevar un juego: se quita de tu OneDrive (la TV lo conserva). «Seguir llevándolo» va primero. */
+export function phoneGameUncarryMenu({ id, title }) {
+  return {
+    title, crumb: "Llevar conmigo",
+    subtitle: "Está en tu OneDrive para bajarlo fuera de casa.",
+    options: [
+      { icon: "close", label: "Seguir llevándolo", command: { type: "back" } },
+      { icon: "minus", label: "Quitar de tu OneDrive", danger: true, hint: "El juego se queda en la TV y en tu iPhone",
+        command: { type: "phone-game-carry", id, carry: false } },
     ],
   };
 }

@@ -76,7 +76,8 @@ class OneDriveLibrary:
 
     def status(self) -> dict:
         titles = {(f["kind"], f.get("imdb")) for f in self.files if f.get("imdb")}
-        return {"configured": self.client.configured, "linked": self.client.linked, "folder": self.folder,
+        return {"configured": self.client.configured, "linked": self.client.linked, "write": self.client.can_write,
+                "folder": self.folder,
                 "videos": len(self.files), "titles": len(titles), "scanning": self.scanning, "error": self.error}
 
     def _load(self) -> None:
@@ -285,8 +286,9 @@ class Linker:
         self._code: onedrive.DeviceCode | None = None
         self._lock = threading.Lock()
 
-    def start(self) -> dict:
-        code = self.library.client.device_code()
+    def start(self, write: bool = False) -> dict:
+        """`write`: también el permiso de guardar copias de tus juegos en la carpeta de Orbital («Llevar conmigo»)."""
+        code = self.library.client.device_code(write=write)
         with self._lock:
             self._code = code
         threading.Thread(target=self.wait, args=(code,), daemon=True, name="onedrive-link").start()
@@ -312,7 +314,7 @@ class Linker:
             elif result == "linked":
                 with self._lock:
                     self._code = None
-                self.library.publish({"type": "onedrive-linked"})
+                self.library.publish({"type": "onedrive-linked", "write": self.library.client.can_write})
                 self.library.scan_soon()
                 return result
             elif result != "pending":

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import XCTest
 @testable import OrbitalPartidas
@@ -163,6 +164,32 @@ final class JuegoBajadaHuellaTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("gow3/b.bin"), encoding: .utf8), "new")
     }
 
+    /// Revisión de la fase 8: reintentar la misma versión no cambia el orden (lo que ya estaba va primero) ni se salta un
+    /// archivo.
+    func testRetryingKeepsTheOrderAndSkipsNothing() async throws {
+        TVFalsa.responder = { [self] req in
+            if req.url!.path.hasSuffix("/files") { return (200, [:], lista(version: "v1", [("a.bin", 2, "s1"), ("b.bin", 2, "s2")])) }
+            return (200, ["X-Game-Version": "v1"], Data("ok".utf8))
+        }
+        try await bajada.bajar(juego: "gow3", tv: "x", link: link)
+        try await esperar("listo")
+        // v2: la TV la manda en otro orden; b cambió. La primera vez b falla.
+        TVFalsa.responder = { [self] req in
+            if req.url!.path.hasSuffix("/files") { return (200, [:], lista(version: "v2", [("b.bin", 3, "s3"), ("a.bin", 2, "s1")])) }
+            return (500, [:], Data())
+        }
+        try await bajada.bajar(juego: "gow3", tv: "x", link: link)
+        try await esperar("falló 500")
+        TVFalsa.responder = { [self] req in
+            if req.url!.path.hasSuffix("/files") { return (200, [:], lista(version: "v2", [("b.bin", 3, "s3"), ("a.bin", 2, "s1")])) }
+            return (200, ["X-Game-Version": "v2"], Data("new".utf8))
+        }
+        try await bajada.bajar(juego: "gow3", tv: "x", link: link)
+        try await esperar("listo")
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("gow3/b.bin"), encoding: .utf8), "new")
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("gow3/a.bin"), encoding: .utf8), "ok")
+    }
+
     /// Con «Abrir con…» se cuenta lugar para dos copias.
     func testOpenWithCountsTwoCopies() async throws {
         let mucho = Int64.max / 4
@@ -194,4 +221,160 @@ final class Notas: @unchecked Sendable {
     private var todas: [BajadaEstado] = []
     func add(_ e: BajadaEstado) { lock.withLock { todas.append(e) } }
     var last: BajadaEstado? { lock.withLock { todas.last } }
+}
+
+/// Fase 8: con la TV apagada, lo que llevas contigo se baja de tu OneDrive. Un OneDrive de mentira (`TVFalsa` también).
+final class JuegoBajadaNubeTests: XCTestCase {
+    var root: URL!
+    var bajada: JuegoBajada!
+    let notas = Notas()
+    let enlaces = Contador()
+    let link = TVLink(base: "https://tv.falsa", key: "llave")
+
+    override func setUp() {
+        JuegoBajada.protocolosDePrueba = [TVFalsa.self]
+        URLProtocol.registerClass(TVFalsa.self)
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("nube-\(UUID().uuidString)")
+        bajada = JuegoBajada(carpeta: root, identificador: "", defaults: UserDefaults(suiteName: "nube-\(UUID().uuidString)")!)
+        bajada.informa = false
+        let notas = self.notas, enlaces = self.enlaces
+        bajada.cambio = { estado, _ in notas.add(estado) }
+        bajada.enlaceNube = { _, archivo in
+            enlaces.sumar()
+            return URL(string: "https://nube.falsa/\(archivo.onedrive!)?vez=\(enlaces.valor)")!
+        }
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: root)
+        JuegoBajada.protocolosDePrueba = []
+        URLProtocol.unregisterClass(TVFalsa.self)
+        TVFalsa.responder = { _ in (404, [:], Data()) }
+    }
+
+    func esperar(_ nota: String) async throws {
+        let hasta = Date().addingTimeInterval(10)
+        while notas.last?.nota != nota, Date() < hasta { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(notas.last?.nota, nota)
+    }
+
+    var guardada: JuegoBajada.Pedido {
+        .init(juego: "emerald", tv: "emu:gba:1", version: "v1",
+              archivos: [.init(path: "e.gba", size: 4, sha256: huella("abcd"), onedrive: "ID1"),
+                         .init(path: "e.sav", size: 2, sha256: huella("ok"), onedrive: "ID2")])
+    }
+
+    /// La TV no contesta, pero la lista quedó guardada cuando estaba prendida: se baja todo de OneDrive, sin la llave de la TV.
+    func testWithTheTVOffItDownloadsFromYourOneDrive() async throws {
+        bajada.guardarLista(guardada)
+        TVFalsa.responder = { req in
+            guard req.url!.host == "nube.falsa" else { return (500, [:], Data()) }   // la TV: no contesta
+            XCTAssertNil(req.value(forHTTPHeaderField: "Authorization"), "a OneDrive no va la llave de la TV")
+            return req.url!.path == "/ID1" ? (200, [:], Data("abcd".utf8)) : (200, [:], Data("ok".utf8))
+        }
+        try await bajada.bajar(juego: "emerald", tv: "emu:gba:1", link: nil)
+        try await esperar("listo")
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("emerald/e.gba"), encoding: .utf8), "abcd")
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("emerald/e.sav"), encoding: .utf8), "ok")
+        XCTAssertEqual(bajada.pedido("emerald")?.deLaNube, true)
+    }
+
+    /// Revisión de la fase 8: OneDrive guarda el mismo id aunque la TV vuelva a subir el archivo; si la huella no es la de la
+    /// lista, no se guarda (el juego cambió) en vez de mezclar dos versiones.
+    func testAFileWithAnotherFingerprintIsNotKept() async throws {
+        bajada.guardarLista(guardada)
+        TVFalsa.responder = { req in req.url!.host == "nube.falsa" ? (200, [:], Data("zzzz".utf8)) : (500, [:], Data()) }
+        try await bajada.bajar(juego: "emerald", tv: "emu:gba:1", link: nil)
+        try await esperar("cambió")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("emerald/e.gba").path))
+    }
+
+    /// Lo quitado de «Llevar conmigo» ya no se baja de la nube.
+    func testListsOfGamesYouStoppedCarryingAreDropped() {
+        bajada.guardarLista(guardada)
+        bajada.podarListas(dejar: ["otro"])
+        XCTAssertNil(bajada.listaGuardada("emerald"))
+    }
+
+    /// Sin lista guardada ni nada en OneDrive, con la TV apagada se dice «sin TV» (como antes).
+    func testWithoutASavedListItStillSaysTheTVIsOff() async throws {
+        do { try await bajada.bajar(juego: "emerald", tv: "emu:gba:1", link: nil); XCTFail() }
+        catch { XCTAssertEqual(error as? JuegoBajada.Falla, .sinTV) }
+        XCTAssertEqual(notas.last?.nota, "sin TV")
+    }
+
+    /// El enlace caducó (403): se pide uno nuevo y sigue. Si caduca más de tres veces seguidas, falla con su nota.
+    func testAnExpiredLinkIsRenewed() async throws {
+        bajada.guardarLista(guardada)
+        TVFalsa.responder = { [enlaces] req in
+            guard req.url!.host == "nube.falsa" else { return (500, [:], Data()) }
+            if enlaces.valor == 1 { return (403, [:], Data()) }   // el primero ya caducó
+            return req.url!.path == "/ID1" ? (200, [:], Data("abcd".utf8)) : (200, [:], Data("ok".utf8))
+        }
+        try await bajada.bajar(juego: "emerald", tv: "emu:gba:1", link: nil)
+        try await esperar("listo")
+        XCTAssertGreaterThanOrEqual(enlaces.valor, 3, "uno caducado, uno por archivo")
+    }
+
+    func testALinkThatNeverWorksStops() async throws {
+        bajada.guardarLista(guardada)
+        TVFalsa.responder = { req in req.url!.host == "nube.falsa" ? (410, [:], Data()) : (500, [:], Data()) }
+        try await bajada.bajar(juego: "emerald", tv: "emu:gba:1", link: nil)
+        try await esperar("falló 410")
+        XCTAssertEqual(enlaces.valor, 4, "el primero y tres renovados")
+    }
+
+    /// Sin OneDrive en el iPhone y sin TV: «sin nube» (la ficha: «No llego a tu OneDrive»).
+    func testWithoutAnyWayToOneDriveItSaysSo() async throws {
+        bajada.guardarLista(guardada)
+        bajada.enlaceNube = { _, _ in throw JuegoBajada.Falla.sinTV }
+        try await bajada.bajar(juego: "emerald", tv: "emu:gba:1", link: nil)
+        try await esperar("sin nube")
+    }
+
+    /// Con la TV prendida, manda la TV aunque el juego esté en OneDrive (hasta saber si estás en casa).
+    func testWithTheTVOnTheTVStillSends() async throws {
+        TVFalsa.responder = { req in
+            if req.url!.host == "nube.falsa" { XCTFail("no debió ir a OneDrive"); return (500, [:], Data()) }
+            if req.url!.path.hasSuffix("/files") {
+                return (200, [:], Data(#"{"id":"emu:gba:1","version":"v1","cloud":true,"files":[{"path":"e.gba","size":4,"sha256":"aa","onedrive":"ID1"}]}"#.utf8))
+            }
+            return (200, ["X-Game-Version": "v1"], Data("abcd".utf8))
+        }
+        try await bajada.bajar(juego: "emerald", tv: "emu:gba:1", link: link)
+        try await esperar("listo")
+        XCTAssertEqual(bajada.pedido("emerald")?.deLaNube, false)
+        XCTAssertEqual(bajada.listaGuardada("emerald")?.archivos.first?.onedrive, "ID1", "la lista queda para cuando la TV esté apagada")
+    }
+
+    /// Los datos para reanudar llevan la dirección vieja: se cambia por la del enlace nuevo y lo demás se queda.
+    func testResumeDataPointsToTheNewLink() throws {
+        let vieja = URL(string: "https://nube.falsa/ID1?vez=1")!, nueva = URL(string: "https://nube.falsa/ID1?vez=2")!
+        let conLlave = NSMutableURLRequest(url: vieja)
+        conLlave.setValue("Bearer llave-de-la-tv", forHTTPHeaderField: "Authorization")
+        let pedida = try NSKeyedArchiver.archivedData(withRootObject: conLlave, requiringSecureCoding: false)
+        let datos = try PropertyListSerialization.data(fromPropertyList: [
+            "NSURLSessionDownloadURL": vieja.absoluteString, "NSURLSessionResumeBytesReceived": 1024,
+            "NSURLSessionResumeCurrentRequest": pedida,
+        ] as [String: Any], format: .binary, options: 0)
+        let cambiados = try XCTUnwrap(JuegoBajada.cambiarEnlace(datos, a: nueva))
+        let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: cambiados, format: nil) as? [String: Any])
+        XCTAssertEqual(plist["NSURLSessionDownloadURL"] as? String, nueva.absoluteString)
+        XCTAssertEqual(plist["NSURLSessionResumeBytesReceived"] as? Int, 1024)
+        let actual = try XCTUnwrap(JuegoBajada.leerPeticion(plist["NSURLSessionResumeCurrentRequest"] as! Data))
+        XCTAssertEqual(actual.url, nueva)
+        XCTAssertNil(actual.value(forHTTPHeaderField: "Authorization"), "la llave de la TV nunca va a Microsoft")
+        XCTAssertNil(JuegoBajada.cambiarEnlace(Data("no es plist".utf8), a: nueva))
+    }
+}
+
+final class Contador: @unchecked Sendable {
+    private let lock = NSLock()
+    private var n = 0
+    func sumar() { lock.withLock { n += 1 } }
+    var valor: Int { lock.withLock { n } }
+}
+
+func huella(_ texto: String) -> String {
+    SHA256.hash(data: Data(texto.utf8)).map { String(format: "%02x", $0) }.joined()
 }

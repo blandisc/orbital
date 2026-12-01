@@ -9228,6 +9228,17 @@
         }
       }
     },
+    "Dejar de llevar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop taking"
+          }
+        }
+      }
+    },
     "Dejar de seguir": {
       "extractionState": "manual",
       "localizations": {
@@ -15251,6 +15262,17 @@
         }
       }
     },
+    "Fuera de casa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Away from home"
+          }
+        }
+      }
+    },
     "Fuera de casa también": {
       "extractionState": "manual",
       "localizations": {
@@ -16911,6 +16933,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The TV is requesting it with another account"
+          }
+        }
+      }
+    },
+    "La TV lo prepara": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your TV is preparing it"
           }
         }
       }
@@ -18941,6 +18974,17 @@
         }
       }
     },
+    "Llevar conmigo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take with me"
+          }
+        }
+      }
+    },
     "Llevar y traer tus partidas": {
       "extractionState": "manual",
       "localizations": {
@@ -19933,6 +19977,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "What already downloaded stays. Try again."
+          }
+        }
+      }
+    },
+    "Lo que ya está en tu iPhone se queda.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's already on your iPhone stays."
           }
         }
       }
@@ -23124,6 +23179,17 @@
         }
       }
     },
+    "No llego a tu OneDrive": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't reach your OneDrive"
+          }
+        }
+      }
+    },
     "No llegó a Trakt": {
       "extractionState": "manual",
       "localizations": {
@@ -24024,6 +24090,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Could not play"
+          }
+        }
+      }
+    },
+    "No se pudo subir · la TV lo reintenta": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't upload · your TV will retry"
           }
         }
       }
@@ -26698,6 +26775,17 @@
         }
       }
     },
+    "Prende Orbital en la TV o conecta OneDrive en Ajustes. Lo que ya bajó se queda.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Orbital on your TV or connect OneDrive in Settings. What's already downloaded stays."
+          }
+        }
+      }
+    },
     "Prende Orbital en la TV y conéctate a la misma wifi para ver tu catálogo.": {
       "extractionState": "manual",
       "localizations": {
@@ -27689,6 +27777,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove anyway"
+          }
+        }
+      }
+    },
+    "Quitar de tu OneDrive": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from your OneDrive"
           }
         }
       }
@@ -30500,6 +30599,17 @@
         }
       }
     },
+    "Se sube a tu OneDrive": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes up to your OneDrive"
+          }
+        }
+      }
+    },
     "Se usan tus idiomas · Cambiar": {
       "extractionState": "manual",
       "localizations": {
@@ -30704,6 +30814,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Follow the show"
+          }
+        }
+      }
+    },
+    "Seguir llevándolo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep taking it"
           }
         }
       }
@@ -33107,6 +33228,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn up the volume"
+          }
+        }
+      }
+    },
+    "Subiendo a tu OneDrive · %lld %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uploading to your OneDrive · %lld %"
           }
         }
       }
@@ -37372,6 +37504,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your OneDrive"
+          }
+        }
+      }
+    },
+    "Tu OneDrive está lleno": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your OneDrive is full"
           }
         }
       }
@@ -43845,6 +43988,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "How's %@ going?"
+          }
+        }
+      }
+    },
+    "¿Dejar de llevar %@?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop taking %@?"
           }
         }
       }

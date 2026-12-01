@@ -69,9 +69,10 @@ def router(d: Deps) -> APIRouter:
         return library.status()
 
     @r.post("/link")
-    def link() -> dict:
+    def link(write: bool = False) -> dict:
+        """`write=true`: además el permiso de guardar copias de tus juegos (solo en la carpeta de Orbital)."""
         try:
-            return linker.start()
+            return linker.start(write=write)
         except onedrive.OneDriveError as exc:
             raise HTTPException(502, str(exc))
 

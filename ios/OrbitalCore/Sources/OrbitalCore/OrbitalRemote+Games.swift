@@ -3,7 +3,8 @@ import Foundation
 /// Tus juegos de emulador en la TV para la pestaña «Juegos» del iPhone (IJ1-A, UX1-B): `/api/companion/games`, con la llave del
 /// aparato. El arte es el mismo de la tele (`/api/art/<id>?kind=…`), ya con la dirección de tu Orbital.
 extension OrbitalRemote {
-    public struct LibraryGame: Sendable, Equatable {
+    /// Codable: el iPhone guarda los que llevas contigo para verlos y bajarlos de tu OneDrive con la TV apagada (fase 8).
+    public struct LibraryGame: Sendable, Equatable, Codable {
         public var id: String, title: String, system: String
         public var lastPlayed: Date?
         public var playtimeSeconds: Double
@@ -17,6 +18,29 @@ extension OrbitalRemote {
         public var engine: String?
         public var launch: String?
         public var problem: String?
+        /// Fase 8, «Llevar conmigo»: nil si no lo llevas; si sí, cómo va su copia en tu OneDrive.
+        public var cloud: Cloud? = nil
+        /// Fase 8: la TV tiene permiso de guardar copias en tu OneDrive (si no, «Llevar conmigo» no se ofrece aquí).
+        public var cloudOk: Bool? = nil
+    }
+
+    /// Cómo va la copia de un juego en tu OneDrive: «en cola», «subiendo» (con cuánto), «listo», «preparando» o
+    /// «problema» (con qué hacer, `how`).
+    public struct Cloud: Sendable, Equatable, Codable {
+        public var state: String
+        public var done: Int64 = 0, total: Int64 = 0
+        public var how: String = ""
+        public init(state: String, done: Int64 = 0, total: Int64 = 0, how: String = "") {
+            self.state = state; self.done = done; self.total = total; self.how = how
+        }
+        public var ready: Bool { state == "listo" }
+        public var fraction: Double { total > 0 ? min(1, Double(done) / Double(total)) : 0 }
+
+        static func parse(_ json: JSON?) -> Cloud? {
+            guard let json, json["carry"]?.bool == true else { return nil }
+            return Cloud(state: json["state"]?.string ?? "en cola", done: Int64(json["done"]?.doubleValue ?? 0),
+                         total: Int64(json["total"]?.doubleValue ?? 0), how: json["how"]?.string ?? "")
+        }
     }
 
     /// NB4 paso 1: lo que hay que bajar de un juego. `version` cambia si en la TV se agrega, quita o reescribe un archivo.
@@ -25,9 +49,13 @@ extension OrbitalRemote {
             public var path: String, bytes: Int64
             /// El sha256 del archivo (la TV lo calcula una vez): la huella no cambia si solo cambió la fecha.
             public var sha256: String? = nil
+            /// Fase 8: su id en tu OneDrive, si el juego ya está completo ahí en esta versión.
+            public var onedrive: String? = nil
         }
         public var id: String, phone: String?, bytes: Int64, version: String
         public var files: [File]
+        /// Fase 8: el juego entero está en tu OneDrive en esta versión (se puede bajar de ahí).
+        public var cloud = false
     }
 
     /// nil: tu Orbital es de antes (no tiene la lista).
@@ -51,7 +79,7 @@ extension OrbitalRemote {
                                logo: g["logo"]?.bool == true ? art(id, "logo") : nil,
                                bytes: Int64(g["size"]?.doubleValue ?? 0), file: g["file"]?.bool ?? false,
                                engine: g["engine"]?.nonEmptyString, launch: g["launch"]?.nonEmptyString,
-                               problem: g["problem"]?.nonEmptyString)
+                               problem: g["problem"]?.nonEmptyString, cloud: Cloud.parse(g["cloud"]), cloudOk: g["cloud_ok"]?.bool)
         }
     }
 
@@ -65,11 +93,28 @@ extension OrbitalRemote {
         guard let json, let id = json["id"]?.nonEmptyString, let version = json["version"]?.nonEmptyString else { return nil }
         let files = (json["files"]?.array ?? []).compactMap { f -> GameFiles.File? in
             guard let path = f["path"]?.nonEmptyString else { return nil }
-            return GameFiles.File(path: path, bytes: Int64(f["size"]?.doubleValue ?? 0), sha256: f["sha256"]?.nonEmptyString)
+            return GameFiles.File(path: path, bytes: Int64(f["size"]?.doubleValue ?? 0), sha256: f["sha256"]?.nonEmptyString,
+                                  onedrive: f["onedrive"]?.nonEmptyString)
         }
         guard !files.isEmpty else { return nil }
         return GameFiles(id: id, phone: json["phone"]?.nonEmptyString, bytes: Int64(json["size"]?.doubleValue ?? 0),
-                         version: version, files: files)
+                         version: version, files: files, cloud: json["cloud"]?.bool == true && files.allSatisfy { $0.onedrive != nil })
+    }
+
+    /// Fase 8, «Llevar conmigo»: la TV sube el juego a tu OneDrive (o lo quita de ahí). Devuelve cómo va (nil: ya no lo
+    /// llevas). nil también si tu Orbital es de antes.
+    public func carryGame(id: String, carry: Bool) async throws -> Cloud? {
+        let body = JSON.object(["id": .string(id), "carry": .bool(carry)]).serialized()
+        do { return Cloud.parse(try await send("api/companion/games/carry", method: "POST", body: body)) }
+        catch Failure.refused { return nil }
+    }
+
+    /// Fase 8: un enlace temporal de Microsoft (~1 h) para bajar un archivo del juego de tu OneDrive. La TV lo pide con su
+    /// sesión; con la TV apagada, el iPhone lo pide con la suya (`OneDrive.streamURL`).
+    public func gameCloudURL(id: String, path: String) async throws -> URL? {
+        let json = try await send("api/companion/games/cloud-url", method: "GET",
+                                  query: [URLQueryItem(name: "id", value: id), URLQueryItem(name: "path", value: path)], body: nil)
+        return json?["url"]?.nonEmptyString.flatMap(URL.init(string:))
     }
 
     /// La dirección de un archivo del juego (se pide por partes con Range y la llave del aparato).

@@ -77,6 +77,16 @@ final class LibraryGamesTests: XCTestCase {
         XCTAssertEqual(files.files, [.init(path: "GOW3/PS3_GAME/EBOOT.BIN", bytes: 16_777_216, sha256: "ab12")])
         XCTAssertEqual(files.version, "3f2a")
         XCTAssertNil(OrbitalRemote.parseGameFiles(JSON.parse(Data(#"{"id":"x","version":"v","files":[]}"#.utf8))), "sin archivos no hay nada que bajar")
+        // Fase 8: «Llevar conmigo» y cada archivo con su id en tu OneDrive (solo si está completo en esta versión).
+        let carried = OrbitalRemote.parseGames(JSON.parse(Data(#"{"games":[{"id":"a","title":"Kirby","system":"gba","cloud":{"carry":true,"state":"subiendo","done":4,"total":10,"how":""}},{"id":"b","title":"Pikmin","system":"gc","cloud":{"carry":false,"state":null}}]}"#.utf8)), base: nil)
+        XCTAssertEqual(carried.first?.cloud, OrbitalRemote.Cloud(state: "subiendo", done: 4, total: 10))
+        XCTAssertEqual(carried.first?.cloud?.fraction, 0.4)
+        XCTAssertNil(carried.last?.cloud, "no lo llevas: nada de nube")
+        let inCloud = try XCTUnwrap(OrbitalRemote.parseGameFiles(JSON.parse(Data(#"{"id":"x","version":"v","cloud":true,"files":[{"path":"a.gba","size":4,"onedrive":"id1"}]}"#.utf8))))
+        XCTAssertTrue(inCloud.cloud)
+        XCTAssertEqual(inCloud.files.first?.onedrive, "id1")
+        let half = try XCTUnwrap(OrbitalRemote.parseGameFiles(JSON.parse(Data(#"{"id":"x","version":"v","cloud":true,"files":[{"path":"a","size":4,"onedrive":"id1"},{"path":"b","size":4}]}"#.utf8))))
+        XCTAssertFalse(half.cloud, "a un archivo le falta su id: no se baja de la nube")
         let url = try XCTUnwrap(OrbitalRemote.gameFileURL(base: URL(string: "https://legion.ts.net:8711")!, id: "emu:gba:1", path: "GOW3/PS3 GAME/a&b.bin"))
         XCTAssertEqual(url.absoluteString, "https://legion.ts.net:8711/api/companion/games/file?id=emu:gba:1&path=GOW3/PS3%20GAME/a%26b.bin")
     }

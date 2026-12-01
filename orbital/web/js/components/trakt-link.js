@@ -19,6 +19,12 @@ const SERVICES = {
     bullets: ["Orbital solo lee: nunca cambia ni borra nada", "Solo mira la carpeta que elijas después",
       "Tus videos se ven directo, sin bajarlos completos"],
   },
+  // Fase 8 de los juegos: «Llevar conmigo» necesita guardar copias, solo en la carpeta propia de Orbital.
+  "onedrive-write": {
+    name: "OneDrive", title: "Guardar copias en OneDrive", site: "microsoft.com/link", qr: "/api/onedrive/qr.svg", link: () => api.onedriveLink(true), cancel: () => api.onedriveCancel(),
+    bullets: ["Orbital guarda copias de los juegos que llevas contigo", "Solo en su propia carpeta: no ve ni cambia lo demás",
+      "Quitas un juego de ahí cuando quieras; en la TV se queda"],
+  },
 };
 
 /** Lo que dice mientras espera: lo mismo que el iPhone, el iPad y la Mac (`DeviceCodeCard`, 17 nov 2026). */
@@ -109,11 +115,11 @@ export function createTraktLink({ onMove, onClose, onChange, glyphs = () => ({})
 
   function open(service = "trakt") {
     svc = SERVICES[service] || SERVICES.trakt;
-    mount(head, ScreenHead({ title: `Conectar ${svc.name}` }));
+    mount(head, ScreenHead({ title: svc.title || `Conectar ${svc.name}` }));
     mount(list, svc.bullets.map((b) => h("li", {}, b)));
     qrImage.src = svc.qr;
     qrImage.alt = `Código QR de ${svc.site}`;
-    el.setAttribute("aria-label", `Conectar ${svc.name}`);
+    el.setAttribute("aria-label", svc.title || `Conectar ${svc.name}`);
     failedNow = false;
     const fresh = againButton(); // el glifo del mando o del teclado que usas ahora
     again.replaceWith(fresh);

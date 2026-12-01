@@ -95,10 +95,16 @@ struct GameItem: Identifiable, Hashable {
     /// Lo que dejó quien baja (fase 3): «sin red», «preparando», «cambió»… y, si algo salió mal, qué.
     var downloadNote = ""
     var downloadIssue: EngineLink.DownloadState.Issue?
+    /// Fase 8, «Llevar conmigo»: nil si no lo llevas; si sí, cómo va su copia en tu OneDrive.
+    var cloud: OrbitalRemote.Cloud?
+    /// La TV puede guardar copias en tu OneDrive (dio el permiso). Sin él, «Llevar conmigo» no se ofrece en el iPhone.
+    var cloudOk = true
+    /// Está completo en tu OneDrive: se puede bajar fuera de casa aunque la TV esté apagada.
+    var awayReady: Bool { cloud?.ready == true && tvFile }
 
     static func == (a: GameItem, b: GameItem) -> Bool { a.id == b.id && a.place == b.place && a.favorite == b.favorite && a.save == b.save
         && a.downloadable == b.downloadable && a.downloadStopped == b.downloadStopped && a.downloadNote == b.downloadNote
-        && a.downloadIssue == b.downloadIssue }
+        && a.downloadIssue == b.downloadIssue && a.cloud == b.cloud }
     func hash(into h: inout Hasher) { h.combine(id) }
 
     var playable: Bool { runs != .notYet }
@@ -152,8 +158,9 @@ final class GamesCatalog {
     init(games: [GameItem], reachable: Bool = true) { self.games = games; self.reachable = reachable }
 
     var onPhone: [GameItem] { games.filter { $0.place == .phone } }
-    /// Lo que se ve: todo con la TV; sin ella, solo lo que ya bajaste (se juega igual, fuera de casa también).
-    var visible: [GameItem] { reachable ? games : onPhone }
+    /// Lo que se ve: todo con la TV; sin ella, lo que ya bajaste (se juega igual, fuera de casa también) y lo que llevas
+    /// contigo en tu OneDrive (fase 8: se baja de ahí).
+    var visible: [GameItem] { reachable ? games : games.filter { $0.place != .tv || $0.awayReady } }
     var recent: [GameItem] { Array(GameOrder.recent.apply(visible.filter { $0.lastPlayedDays != nil }).prefix(6)) }
     var favorites: [GameItem] { visible.filter(\.favorite) }
     func games(of console: GameConsole) -> [GameItem] { visible.filter { $0.console == console } }
@@ -222,6 +229,13 @@ final class GamesCatalog {
         games[i].downloadable = false
     }
 
+    /// Fase 8 en el simulador: la copia en tu OneDrive en ese estado.
+    func demoCloud(_ id: String, _ state: String) {
+        guard let i = games.firstIndex(where: { $0.id == id }) else { return }
+        games[i].cloud = OrbitalRemote.Cloud(state: state, done: state == "subiendo" ? 2 : 1, total: state == "subiendo" ? 5 : 1,
+                                             how: state == "problema" ? "Tu OneDrive está lleno" : "")
+    }
+
     /// Para la captura: a la mitad y quieta.
     func downloadSample(_ id: String) {
         guard let i = games.firstIndex(where: { $0.id == id }) else { return }
@@ -247,10 +261,43 @@ extension GamesCatalog {
         guard orbital.isConfigured else { reachable = false; return }
         loading = true
         defer { loading = false }
-        guard let found = try? await orbital.games() else { reachable = false; return }
+        guard let found = try? await orbital.games() else {
+            // Fase 8: sin la TV, los que llevas contigo siguen aquí (se bajan de tu OneDrive).
+            if games.isEmpty, let saved = Self.savedAway(), !saved.isEmpty {
+                games = Self.items(saved, states: EngineLink.saveStates(), downloads: EngineLink.downloadStates())
+                live = true
+            }
+            reachable = false
+            return
+        }
         games = Self.items(found, states: EngineLink.saveStates(), downloads: EngineLink.downloadStates())
         live = true
         reachable = true
+        let away = found.filter { $0.cloud?.ready == true && $0.file }
+        Self.saveAway(away)
+        Task { await GameDownloads.rememberCloudLists(away.map(\.id), games: games, orbital: orbital) }
+    }
+
+    /// «Llevar conmigo» (fase 8): la TV lo sube a tu OneDrive o lo quita de ahí. En la muestra, queda listo al momento.
+    func carry(_ id: String, _ on: Bool, orbital: OrbitalRemote) async {
+        guard let i = games.firstIndex(where: { $0.id == id }) else { return }
+        guard live else {
+            games[i].cloud = on ? OrbitalRemote.Cloud(state: "listo", done: 1, total: 1) : nil
+            return
+        }
+        guard let cloud = try? await orbital.carryGame(id: id, carry: on) else {
+            if !on { games[i].cloud = nil }
+            return
+        }
+        games[i].cloud = cloud
+    }
+
+    static let awayKey = "OrbitalJuegos.llevarConmigo"
+    static func saveAway(_ games: [OrbitalRemote.LibraryGame]) {
+        UserDefaults.standard.set(try? JSONEncoder().encode(games), forKey: awayKey)
+    }
+    static func savedAway() -> [OrbitalRemote.LibraryGame]? {
+        UserDefaults.standard.data(forKey: awayKey).flatMap { try? JSONDecoder().decode([OrbitalRemote.LibraryGame].self, from: $0) }
     }
 
     /// Los juegos de la TV como los ve el iPhone: los que tienen app de consola aquí se juegan; los demás, por ahora en la TV.
@@ -270,7 +317,8 @@ extension GamesCatalog {
                             favorite: g.favorite,
                             lastPlayedDays: g.lastPlayed.map { max(0, Calendar.current.dateComponents([.day], from: $0, to: now).day ?? 0) },
                             addedDays: index, art: GameArtwork(cover: g.cover, hero: g.hero, logo: g.logo), phone: phone?.id,
-                            downloadable: false, tvFile: g.file && phone?.canDownload == true, engineGame: phone, tvProblem: g.problem)
+                            downloadable: false, tvFile: g.file && phone?.canDownload == true, engineGame: phone, tvProblem: g.problem,
+                            cloud: g.cloud, cloudOk: g.cloudOk == true)
                 .placed(phone.map { PhoneGame.placement(file: g.file && $0.canDownload, state: downloads[$0.id], byHand: $0.known) },
                         state: phone.flatMap { downloads[$0.id] })
         }

@@ -19,6 +19,15 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    # Juegos fuera de casa con tu OneDrive (fase 8 del plan de juegos, 30 nov 2026).
+    "Llevar conmigo": "Take with me", "Dejar de llevar": "Stop taking", "¿Dejar de llevar %@?": "Stop taking %@?",
+    "Seguir llevándolo": "Keep taking it", "Quitar de tu OneDrive": "Remove from your OneDrive",
+    "Lo que ya está en tu iPhone se queda.": "What's already on your iPhone stays.", "Fuera de casa": "Away from home",
+    "En tu OneDrive": "In your OneDrive", "Subiendo a tu OneDrive · %lld %": "Uploading to your OneDrive · %lld %", "Tu OneDrive está lleno": "Your OneDrive is full",
+    "La TV lo prepara": "Your TV is preparing it", "No se pudo subir · la TV lo reintenta": "Couldn't upload · your TV will retry",
+    "Se sube a tu OneDrive": "Goes up to your OneDrive", "No llego a tu OneDrive": "Can't reach your OneDrive",
+    "Prende Orbital en la TV o conecta OneDrive en Ajustes. Lo que ya bajó se queda.":
+        "Turn on Orbital on your TV or connect OneDrive in Settings. What's already downloaded stays.",
     "Ya se está conectando.": "Already connecting.",
     # Subtítulos desde el control del iPhone (SB1-A · SB2-B · SB3-A, 30 nov 2026).
     "Antes −0,5 s": "Earlier −0.5 s", "Después +0,5 s": "Later +0.5 s", "Buscando subtítulos en tu TV…": "Finding subtitles on your TV…",

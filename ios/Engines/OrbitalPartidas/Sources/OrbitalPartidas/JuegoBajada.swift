@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Security
 
@@ -19,7 +20,11 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             /// El sha256 que calculó la TV (las TVs de antes no lo mandan): si el juego cambia, lo que tenga el mismo
             /// sha256 no se vuelve a bajar.
             public var sha256: String?
-            public init(path: String, size: Int64, sha256: String? = nil) { self.path = path; self.size = size; self.sha256 = sha256 }
+            /// Fase 8: su id en tu OneDrive, si la TV ya lo subió completo («Llevar conmigo»).
+            public var onedrive: String?
+            public init(path: String, size: Int64, sha256: String? = nil, onedrive: String? = nil) {
+                self.path = path; self.size = size; self.sha256 = sha256; self.onedrive = onedrive
+            }
         }
         public var juego: String          // id del iPhone (PhoneGame.id): «emerald», «gow3»…
         public var tv: String             // id del juego en la TV
@@ -28,6 +33,14 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         public var siguiente = 0
         public var pausado = false
         public var reanudar: Data?
+        /// Fase 8: se baja de tu OneDrive (con enlaces temporales que se renuevan) y no de la TV.
+        public var nube: Bool?
+        public var deLaNube: Bool { nube == true }
+        /// Todo el juego tiene su id en tu OneDrive: se puede seguir de ahí si la TV no contesta.
+        public var cabeEnLaNube: Bool { !archivos.isEmpty && archivos.allSatisfy { $0.onedrive != nil } }
+        public init(juego: String, tv: String, version: String, archivos: [Archivo]) {
+            self.juego = juego; self.tv = tv; self.version = version; self.archivos = archivos
+        }
         public var total: Int64 { archivos.reduce(0) { $0 + $1.size } }
         public var listos: Int64 { archivos.prefix(siguiente).reduce(0) { $0 + $1.size } }
     }
@@ -58,6 +71,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     let defaults: UserDefaults
     let identificador: String
     let lock = NSLock()
+    let listasLock = NSLock()
     var pedidos: [String: Pedido] = [:]
     var ultimoAviso: [String: Date] = [:]
     /// Lo pide `application(_:handleEventsForBackgroundURLSession:)`: se llama cuando el sistema termina de entregar.
@@ -66,6 +80,14 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     public var cambio: (@Sendable (BajadaEstado, String) -> Void)?
     /// En las pruebas, sin llavero.
     var informa = true
+    /// Fase 8: un enlace temporal de Microsoft (~1 h) para un archivo que está en tu OneDrive. Orbital lo pide a la TV y,
+    /// si no contesta, a OneDrive con la sesión del iPhone. nil: esta app no baja de la nube.
+    public var enlaceNube: (@Sendable (_ tv: String, _ archivo: Pedido.Archivo) async throws -> URL)?
+    /// Si un juego que ya está en tu OneDrive se baja de ahí aunque la TV conteste (fuera de casa es más rápido: la TV
+    /// sube por el internet de la casa). Mientras no se sepa si estás en casa (fase 4), manda la TV: la nube es para
+    /// cuando la TV no contesta, y para seguir si deja de contestar a media bajada.
+    public var prefiereNube: @Sendable () -> Bool = { false }
+    var renovados: [String: Int] = [:]
     lazy var sesion: URLSession = {
         let config = identificador.isEmpty ? URLSessionConfiguration.default : URLSessionConfiguration.background(withIdentifier: identificador)
         if identificador.isEmpty { config.protocolClasses = Self.protocolosDePrueba + (config.protocolClasses ?? []) }
@@ -87,13 +109,14 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     }
 
     static let llave = "OrbitalJuegos.pedidos"
+    static let llaveListas = "OrbitalJuegos.listasNube"
     /// En las pruebas: una TV de mentira dentro del proceso (solo con la sesión normal, `identificador` vacío).
     static var protocolosDePrueba: [AnyClass] = []
 
     public func pedido(_ juego: String) -> Pedido? { lock.withLock { pedidos[juego] } }
 
     /// Lo que hay que bajar de un juego, según la TV.
-    public static func lista(_ tv: String, link: TVLink, session: URLSession = .shared) async throws -> (version: String, archivos: [Pedido.Archivo]) {
+    public static func lista(_ tv: String, link: TVLink, session: URLSession = .shared) async throws -> (version: String, archivos: [Pedido.Archivo], nube: Bool) {
         guard var parts = URLComponents(string: link.base.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/api/companion/games/files")
         else { throw Falla.sinTV }
         parts.queryItems = [URLQueryItem(name: "id", value: tv)]
@@ -115,10 +138,10 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         if status == 404, problema?.code == "mac" { throw Falla.instalaDesdeMac }
         if status == 404 { throw Falla.sinArchivo }
         guard status == 200 else { throw Falla.red(status) }
-        struct Lista: Decodable { let version: String; let files: [Pedido.Archivo] }
+        struct Lista: Decodable { let version: String; let files: [Pedido.Archivo]; let cloud: Bool? }
         let lista = try JSONDecoder().decode(Lista.self, from: data)
         guard !lista.files.isEmpty, lista.files.allSatisfy({ Self.segura($0.path) }) else { throw Falla.sinArchivo }
-        return (lista.version, lista.files)
+        return (lista.version, lista.files, lista.cloud == true && lista.files.allSatisfy { $0.onedrive != nil })
     }
 
     /// Nada de «..» ni rutas absolutas: el juego no sale de su carpeta.
@@ -136,10 +159,24 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     /// juego cambió en la TV, se queda con los archivos que ya tenía y siguen iguales (mismo sha256) y baja solo el resto.
     /// `copias`: cuántas veces cabe el juego (2 con «Abrir con…», que lo copia a la otra app).
     public func bajar(juego: String, tv: String, link: TVLink? = TVLink.load(), session: URLSession = .shared, copias: Int64 = 1) async throws {
-        guard let link else { avisar(juego, nota: "sin TV", forzar: true); throw Falla.sinTV }
-        let version: String, archivos: [Pedido.Archivo]
+        let version: String, archivos: [Pedido.Archivo], nube: Bool
         do {
-            (version, archivos) = try await Self.lista(tv, link: link, session: session)
+            guard let link else { throw Falla.sinTV }
+            (version, archivos, nube) = try await Self.lista(tv, link: link, session: session)
+            if nube { guardarLista(Pedido(juego: juego, tv: tv, version: version, archivos: archivos)) }
+        } catch Falla.sinTV where enlaceNube != nil && (pedido(juego)?.cabeEnLaNube == true || listaGuardada(juego)?.tv == tv) {
+            // Fase 8: la TV no contesta (apagada, dormida o fuera de casa sin ella), pero el juego está en tu OneDrive.
+            let antes = pedido(juego)
+            var desdeNube: Pedido
+            if let antes, antes.cabeEnLaNube { desdeNube = antes } else if let guardada = listaGuardada(juego) {
+                desdeNube = reusar(guardada, antes: antes)   // se queda con lo que ya tenía igual
+            } else { throw Falla.sinTV }
+            if !desdeNube.deLaNube { desdeNube.reanudar = nil }   // lo a medias de la TV no se reanuda en Microsoft
+            desdeNube.nube = true; desdeNube.pausado = false
+            try revisarEspacio(desdeNube, juego: juego, copias: copias)
+            guardar(desdeNube)
+            await arrancar(juego, link: nil)
+            return
         } catch Falla.preparando(let listo, let total) {
             avisarPreparando(juego, listo: listo, total: total)
             throw Falla.preparando(listo: listo, total: total)
@@ -153,17 +190,50 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         var pedido = Pedido(juego: juego, tv: tv, version: version, archivos: archivos)
         if let antes = self.pedido(juego), antes.version == version, antes.tv == tv {
             pedido = antes; pedido.pausado = false
+            // Los ids de OneDrive pueden haber llegado después: se copian por nombre, sin cambiar el orden (`reusar` pone
+            // primero lo que ya estaba; reordenar movería `siguiente` a otro archivo).
+            let ids = Dictionary(archivos.map { ($0.path, $0.onedrive) }, uniquingKeysWith: { a, _ in a })
+            pedido.archivos = pedido.archivos.map { var a = $0; a.onedrive = ids[a.path] ?? nil; return a }
         } else {
             pedido = reusar(pedido, antes: self.pedido(juego))
         }
+        pedido.nube = nube && enlaceNube != nil && prefiereNube()
+        try revisarEspacio(pedido, juego: juego, copias: copias)
+        guardar(pedido)
+        await arrancar(juego, link: link)
+    }
+
+    func revisarEspacio(_ pedido: Pedido, juego: String, copias: Int64) throws {
         let falta = (pedido.total - pedido.listos) + pedido.total * max(0, copias - 1)
         let libre = Self.libre(en: carpeta.deletingLastPathComponent())
         if falta > libre {
             avisar(juego, nota: "sin espacio", forzar: true)
             throw Falla.sinEspacio(falta: falta - libre)
         }
-        guardar(pedido)
-        await arrancar(juego, link: link)
+    }
+
+    /// La última lista de un juego que está en tu OneDrive: para bajarlo con la TV apagada. Orbital la guarda al abrir
+    /// Juegos con la TV prendida (de los que llevas contigo), y al bajar.
+    public func guardarLista(_ lista: Pedido) {
+        listasLock.withLock {
+            var todas = (defaults.data(forKey: Self.llaveListas).flatMap { try? JSONDecoder().decode([String: Pedido].self, from: $0) }) ?? [:]
+            todas[lista.juego] = lista
+            defaults.set(try? JSONEncoder().encode(todas), forKey: Self.llaveListas)
+        }
+    }
+
+    /// Se quedan solo las listas de los juegos que sigues llevando contigo: lo que quitaste ya no se baja de la nube.
+    public func podarListas(dejar juegos: Set<String>) {
+        listasLock.withLock {
+            guard let datos = defaults.data(forKey: Self.llaveListas),
+                  let todas = try? JSONDecoder().decode([String: Pedido].self, from: datos) else { return }
+            let quedan = todas.filter { juegos.contains($0.key) }
+            if quedan.count != todas.count { defaults.set(try? JSONEncoder().encode(quedan), forKey: Self.llaveListas) }
+        }
+    }
+
+    func listaGuardada(_ juego: String) -> Pedido? {
+        listasLock.withLock { (defaults.data(forKey: Self.llaveListas).flatMap { try? JSONDecoder().decode([String: Pedido].self, from: $0) })?[juego] }
     }
 
     /// El juego cambió en la TV: los archivos que ya estaban completos y tienen el mismo sha256 se quedan (van primero en la
@@ -216,7 +286,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     }
 
     public func seguir(_ juego: String, link: TVLink? = TVLink.load()) async {
-        guard var pedido = pedido(juego), let link else { return }
+        guard var pedido = pedido(juego), link != nil || (pedido.cabeEnLaNube && enlaceNube != nil) else { return }
         pedido.pausado = false
         guardar(pedido)
         await arrancar(juego, link: link)
@@ -255,9 +325,18 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     }
 
     func arrancar(_ juego: String, link: TVLink? = TVLink.load()) async {
-        guard let pedido = pedido(juego), !pedido.pausado else { return }
+        guard var pedido = pedido(juego), !pedido.pausado else { return }
         if await sesion.allTasks.contains(where: { $0.taskDescription == juego && $0.state == .running }) { return }
         guard pedido.siguiente < pedido.archivos.count else { avisar(juego, nota: "listo", forzar: true); return }
+        if !pedido.deLaNube, link == nil, pedido.cabeEnLaNube, enlaceNube != nil {
+            pedido.nube = true; pedido.reanudar = nil   // la TV dejó de contestar a media bajada: sigue de tu OneDrive
+            lock.withLock { pedidos[juego]?.reanudar = nil }
+            guardar(pedido)
+        }
+        if pedido.deLaNube {
+            await arrancarDeLaNube(pedido)
+            return
+        }
         let task: URLSessionDownloadTask
         if let datos = pedido.reanudar {
             task = sesion.downloadTask(withResumeData: datos)
@@ -268,6 +347,75 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         task.taskDescription = juego
         task.resume()
         avisar(juego, nota: "bajando", forzar: true)
+    }
+
+    /// Fase 8: el archivo que sigue, de tu OneDrive. Cada vez con un enlace nuevo (duran ~1 h): si había una parte bajada,
+    /// sus datos de reanudar se pasan al enlace nuevo; si no se puede, ese archivo empieza de nuevo.
+    func arrancarDeLaNube(_ pedido: Pedido) async {
+        let juego = pedido.juego
+        let archivo = pedido.archivos[pedido.siguiente]
+        guard let enlaceNube, archivo.onedrive != nil else { avisar(juego, nota: "sin nube", forzar: true); return }
+        let url: URL
+        do { url = try await enlaceNube(pedido.tv, archivo) } catch {
+            avisar(juego, nota: "sin nube", forzar: true)
+            return
+        }
+        let task: URLSessionDownloadTask
+        if let datos = pedido.reanudar, let nuevos = Self.cambiarEnlace(datos, a: url) {
+            task = sesion.downloadTask(withResumeData: nuevos)
+        } else {
+            task = sesion.downloadTask(with: URLRequest(url: url))   // el enlace ya trae su permiso: sin la llave de la TV
+        }
+        lock.withLock { pedidos[juego]?.reanudar = nil }
+        task.taskDescription = juego
+        task.resume()
+        avisar(juego, nota: "bajando", forzar: true)
+    }
+
+    /// Los datos para reanudar guardan la dirección vieja; con un enlace nuevo de OneDrive se cambia ahí (la parte ya bajada
+    /// se conserva). nil si iOS cambió su forma: entonces el archivo empieza de nuevo.
+    static func cambiarEnlace(_ datos: Data, a url: URL) -> Data? {
+        func cambiar(_ dict: NSMutableDictionary) -> Bool {
+            guard dict["NSURLSessionDownloadURL"] != nil else { return false }
+            dict["NSURLSessionDownloadURL"] = url.absoluteString
+            for llave in ["NSURLSessionResumeCurrentRequest", "NSURLSessionResumeOriginalRequest"] {
+                guard let archivada = dict[llave] as? Data, let vieja = Self.leerPeticion(archivada),
+                      let nueva = vieja.mutableCopy() as? NSMutableURLRequest else { continue }
+                nueva.url = url
+                nueva.setValue(nil, forHTTPHeaderField: "Authorization")   // la llave de la TV nunca va a Microsoft
+                dict[llave] = try? NSKeyedArchiver.archivedData(withRootObject: nueva, requiringSecureCoding: false)
+            }
+            return true
+        }
+        // La forma de siempre: un plist con las llaves arriba.
+        if let plist = try? PropertyListSerialization.propertyList(from: datos, format: nil) as? [String: Any], plist["$archiver"] == nil {
+            let dict = NSMutableDictionary(dictionary: plist)
+            guard cambiar(dict) else { return nil }
+            return try? PropertyListSerialization.data(fromPropertyList: dict, format: .binary, options: 0)
+        }
+        // La de iOS nuevos: el mismo diccionario, archivado.
+        let lector = try? NSKeyedUnarchiver(forReadingFrom: datos)
+        lector?.requiresSecureCoding = false
+        guard let raiz = lector?.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? NSDictionary,
+              let dict = raiz.mutableCopy() as? NSMutableDictionary, cambiar(dict) else { return nil }
+        return try? NSKeyedArchiver.archivedData(withRootObject: dict, requiringSecureCoding: false)
+    }
+
+    /// La huella de un archivo, por partes (los de un juego pesan gigas).
+    static func sha256(de url: URL) -> String? {
+        guard let fh = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? fh.close() }
+        var hash = SHA256()
+        while let parte = try? fh.read(upToCount: 4 << 20), !parte.isEmpty { hash.update(data: parte) }
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// La petición guardada en los datos para reanudar. iOS la archiva sin «secure coding»; se leen las dos formas.
+    static func leerPeticion(_ datos: Data) -> NSURLRequest? {
+        if let segura = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSURLRequest.self, from: datos) { return segura }
+        guard let lector = try? NSKeyedUnarchiver(forReadingFrom: datos) else { return nil }
+        lector.requiresSecureCoding = false
+        return lector.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? NSURLRequest
     }
 
     func avisar(_ juego: String, nota: String, enCurso: Int64 = 0, forzar: Bool = false) {
@@ -305,6 +453,13 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             avisar(juego, nota: "incompleto", forzar: true)
             return
         }
+        // Fase 8: de OneDrive no llega la versión del juego; la huella de cada archivo dice si es el que la TV subió.
+        if pedido.deLaNube, let esperado = archivo.sha256, Self.sha256(de: location) != esperado {
+            lock.withLock { pedidos[juego]?.pausado = true; pedidos[juego]?.reanudar = nil }
+            persistir()
+            avisar(juego, nota: "cambió", forzar: true)
+            return
+        }
         let destino = carpeta.appendingPathComponent(juego).appendingPathComponent(archivo.path)
         do {
             try FileManager.default.createDirectory(at: destino.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -329,6 +484,16 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             return
         }
         let status = (task.response as? HTTPURLResponse)?.statusCode ?? 0
+        if pedido.deLaNube, [401, 403, 410].contains(status) {
+            // El enlace de OneDrive caducó (duran ~1 h): uno nuevo y sigue. Tres veces seguidas sin avanzar = falló.
+            let veces = lock.withLock { () -> Int in renovados[juego, default: 0] += 1; return renovados[juego]! }
+            if veces <= 3 {
+                lock.withLock { pedidos[juego]?.reanudar = nil }
+                persistir()
+                Task { await arrancar(juego, link: nil) }
+                return
+            }
+        }
         if status == 503 {
             // La TV ya no tiene la huella de ese archivo: cambió en la TV. «Bajar la versión nueva» pide la lista otra vez.
             lock.withLock { pedidos[juego]?.pausado = true; pedidos[juego]?.reanudar = nil }
@@ -338,6 +503,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         }
         guard status == 200 || status == 206 else { avisar(juego, nota: "falló \(status)", forzar: true); return }
         guard let ahora = self.pedido(juego), !ahora.pausado else { return }   // «cambió» o «incompleto»: lo dice la ficha
+        lock.withLock { renovados[juego] = nil }
         Task { await arrancar(juego) }
     }
 
