@@ -29,6 +29,7 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass
+from pathlib import Path
 
 log = logging.getLogger(__name__)
 
@@ -103,8 +104,14 @@ def rule_command(port: int, program: str) -> list[str]:
 
 
 def program() -> str:
-    """El Python que corre Orbital (pythonw.exe en la tele)."""
-    return sys.executable
+    """El Python que de verdad abre el puerto en la tele: el pythonw.exe del Python base, no el del venv.
+
+    En Windows, `.venv\\Scripts\\pythonw.exe` es un lanzador que abre un hijo con el Python base, y el firewall filtra por
+    ese hijo. Y `orbital tv red` se corre desde una terminal (python.exe) pero la tele corre pythonw.exe: la regla va para
+    el de la tele (la Lenovo, 1 dic 2026: la regla quedaba para otro programa y la red de casa nunca arrancaba)."""
+    base = Path(getattr(sys, "_base_executable", "") or sys.executable)
+    windowless = base.with_name("pythonw.exe")
+    return str(windowless) if windowless.exists() else str(base)
 
 
 def rule_matches(output: str, port: int, prog: str) -> bool:

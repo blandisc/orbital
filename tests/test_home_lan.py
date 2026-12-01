@@ -135,3 +135,15 @@ def test_the_iphone_downloads_at_home_with_a_pass_and_never_its_key(tmp_path, mo
         first = next(p for p in (tmp_path / "x360").rglob("pieza000.bin"))
         first.write_bytes(b"otra cosa")
         assert lan.get(url(pack["path"])).status_code == 503
+
+
+def test_the_rule_is_for_the_python_that_really_opens_the_port(monkeypatch, tmp_path):
+    """En la tele, el pythonw del venv lanza un hijo con el Python base; el firewall filtra por ese hijo. Y `orbital tv red`
+    se corre con python.exe desde una terminal, pero la regla es para el pythonw.exe que corre la tele."""
+    base = tmp_path / "Python312"
+    base.mkdir()
+    (base / "python.exe").write_text("")
+    (base / "pythonw.exe").write_text("")
+    monkeypatch.setattr(home_lan.sys, "executable", str(tmp_path / ".venv" / "Scripts" / "python.exe"))
+    monkeypatch.setattr(home_lan.sys, "_base_executable", str(base / "python.exe"), raising=False)
+    assert home_lan.program() == str(base / "pythonw.exe")
