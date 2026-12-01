@@ -183,3 +183,15 @@ Falta, por orden:
 9. Reproductor (A, C, P, M): de la otra sesión; no se toca aquí.
 10. Recomprobar el iPhone 17 Pro en iOS 27 y una tercera ronda de dos revisores.
 Nota: «No se pudo buscar» con una búsqueda sin sentido sale de la red real en el simulador, no del Duo.
+
+## Pasada completa del 30 nov (noche): 27 pantallas × C, A, P, M
+
+Hecho y en main: «Decide por mí» con carteles grandes y sin espacio muerto (de pie y acostado); pieza común `FoldHalves`;
+avisos y calificar en la mitad derecha (`noticeWidth`); Juegos sin arte enseña el control.
+
+Sigue abierto:
+1. Acostado (A): las hojas de Filtros y Versión siguen centradas y su botón de abajo cae en el pliegue.
+2. Reproductor en las cuatro posturas: archivos de la otra sesión (PlayerScreen*).
+3. Sin TV: falta un aviso que diga que no hay TV.
+4. Consolidar: Aprende, la guía, la bienvenida y Ajustes de la Mac pasan a `FoldHalves` al tocarlas.
+5. El barrido no llega a Listas, Historial ni «Lo que ves» (sus banderas abren Explorar/Biblioteca): hay que tocarlas a mano.
