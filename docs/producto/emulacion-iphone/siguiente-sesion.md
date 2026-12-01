@@ -99,7 +99,12 @@ revisión de espacio no cuenta el doble de «Abrir con»; OneDrive pide `Files.R
 - **Fase 7, actualizaciones de Switch** (`phone_games.switch_extras`): junto al juego por Title ID (actualización = base
   …800, la de mayor `[v…]`; extras = base + 0x1000 + n) o lo instalado en Ryujinx (`games/<id>/updates.json` y
   `dlc.json`, la portátil antes que AppData; «sin actualización» elegido allá se respeta). Viajan en `updates/` y `dlc/`.
-  **Falta**: que MeloNX (fuera de git) los instale al bajar. `identity.base_title_id` ya usa la misma regla de extras.
+  `identity.base_title_id` ya usa la misma regla de extras. **Encendida el 1 dic** (`SWITCH_EXTRAS = True`): MeloNX los
+  instala (`ExtrasDeSwitch` en OrbitalPartidas: `updates.json` y `dlc.json` de MeloNX apuntan a la carpeta compartida con
+  una ruta relativa a Documentos, sin copiar 5 GB; tu actualización elegida y lo que importaste tú mandan; lo de Orbital
+  que ya no está sale). Un .nsp sin número en el nombre (LM3: `Luigi's Mansion 3.nsp`) lo lee de su boleto
+  (`<rights id>.tik`) en la tabla PFS0, sin llaves (`switch_title_id`); también sirve para abrir directo en MeloNX.
+  Encenderla cambia una vez la huella de MK8 y LM3: el iPhone los ve «cambió» y los baja otra vez con su actualización.
 - **Datos de la TV**: géneros de juegos en español (`emulators.GENRES_ES`, prueba contra `format.js`) y estudio corto
   (`short_developer`). Battlefront II (Atari 1983) y la descripción de Pikmin se revisan en la Lenovo con los datos reales.
 - **UX** (revisión independiente, 15 hallazgos): quitar y cancelar preguntan (regla en `testFinishedIsRemovedNotCancelled`);
@@ -249,7 +254,19 @@ revisión de espacio no cuenta el doble de «Abrir con»; OneDrive pide `Files.R
 **Sigue (necesita el iPhone de Fer desbloqueado y libre):** probar con toques en el iPhone lo de iCube (Bajar → aparece
 en iCube; Jugar → abre directo con la partida de la TV; pausa › «Volver a Orbital»; «abrió lento» tras abrir sin
 StikDebug). Luego: `orbital tv red` en la Lenovo y probar en casa paquetes y red de casa (God of War III), JIT en un salto (fase 5), instalar DukeX, MeloNX y Olympus nuevas y probarlas
-igual (más la foto y elegir con cuál sigues), la Delta nueva, los lugares de partida de la fase 6 en la Lenovo y la fase 9 (7 espera las actualizaciones de MK8 y LM3; la 8 ya está).
+igual (más la foto y elegir con cuál sigues), la Delta nueva, los lugares de partida de la fase 6 en la Lenovo y la fase 9 (la 7 y la 8 ya están).
+
+**Fase 7 en la Lenovo (desde la Mac no se llega: ni ssh ni el puerto 8710).** Con el código nuevo, una línea comprueba
+que LM3 da su número y que las tres viajan:
+`.venv\Scripts\python -c "from pathlib import Path; from orbital import phone_games as p; print([p.switch_title_id(f) for f in Path(r'C:\Orbital\ROMs\switch').glob('Luigi*Mansion 3.nsp')])"`
+debe decir `['0100dca0064a6000']`; luego Ajustes › Jugar › Juegos en tu iPhone dice «con su actualización» en MK8 (y «1 extra»)
+y en LM3. *No hecho*: esa prueba con los archivos reales, MeloNX nueva instalada en el iPhone y jugar MK8 4.0.1 con el
+pase de pistas en MeloNX. En el iPhone, la ficha del juego aún no dice «con su actualización» (la TV sí). Revisión independiente (6 hallazgos) aplicada: «Delete» en las hojas de
+MeloNX ya no borra el archivo de Orbital (sale de la lista y se anota en `games/<id>/orbital-quitados.json`), apagar la
+actualización de Orbital se respeta, el extra se lee solo en el hilo principal sin juego corriendo, un boleto de extra da
+el número del juego (`& ~0x1FFF`) y el Title ID vacío (`0000…`) no se toca. *No hecho* de esa revisión: que el C# de
+`getDlcNcaList` (`Ryujinx.Headless.SDL2/Program.cs`) atrape un .nsp roto en vez de cerrar la app (hay que recompilar la
+parte de .NET), y releer un extra que Orbital cambie con el mismo nombre.
 iCube vive fuera de git en `/var/tmp/orbital-motores/icube` (como las demás apps: su copia del paquete
 se regenera con `ios/Engines/OrbitalPartidas/copiar-a-motor.sh <carpeta>` tras cambiarlo).
 

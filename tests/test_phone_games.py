@@ -434,11 +434,67 @@ def test_no_update_chosen_in_ryujinx_is_respected(tmp_path, monkeypatch):
     assert [f.path for f in phone_games.game_files(mk8)] == [nsp.name]
 
 
-def test_switch_extras_wait_until_melonx_installs_them(tmp_path, monkeypatch):
-    """Mientras MeloNX no instale `updates/` ni `dlc/`, el juego viaja solo: su huella no cambia y la fila no promete nada."""
+def test_switch_extras_are_on_because_melonx_installs_them():
+    """Fase 7 (1 dic 2026): MeloNX ya instala `updates/` y `dlc/`, así que viajan con el juego."""
+    assert phone_games.SWITCH_EXTRAS is True
+
+
+def test_switch_extras_off_means_the_game_travels_alone(tmp_path, monkeypatch):
+    """Apagado (si una versión de MeloNX deja de leerlos), el juego viaja solo: su huella no cambia y la fila no promete nada."""
     monkeypatch.delenv("APPDATA", raising=False)
+    monkeypatch.setattr(phone_games, "SWITCH_EXTRAS", False)
     mk8, nsp = _switch(tmp_path, tmp_path / "Ryujinx.exe")
     nsp.with_name("Mario Kart 8 Deluxe [0100152000022800][v262144].nsp").write_bytes(b"x")
     assert [f.path for f in phone_games.game_files(mk8)] == [nsp.name]
     row = phone_games.summary([mk8], None)[0]
     assert not row["update"] and not row["dlc"]
+
+
+def _pfs0(names: list[str]) -> bytes:
+    """Un .nsp de mentira: solo la tabla PFS0 (cabecera, entradas de 0x18 y nombres), sin contenido ni llaves."""
+    table = b"".join(n.encode() + b"\0" for n in names)
+    entries, at = b"", 0
+    for n in names:
+        entries += struct.pack("<QQII", 0, 1, at, 0)
+        at += len(n) + 1
+    return b"PFS0" + struct.pack("<III", len(names), len(table), 0) + entries + table
+
+
+def test_luigis_mansion_reads_its_number_from_inside_the_nsp(tmp_path, monkeypatch):
+    """LM3 en la TV se llama `Luigi's Mansion 3.nsp`, sin número: se lee del boleto (`<rights id>.tik`) en la tabla del
+    .nsp. Con eso su actualización viaja con él y MeloNX abre directo en el juego."""
+    monkeypatch.delenv("APPDATA", raising=False)
+    games = tmp_path / "switch"
+    games.mkdir()
+    lm3 = games / "Luigi's Mansion 3.nsp"
+    lm3.write_bytes(_pfs0(["4b8f1d2e3c4a5b6c7d8e9f0a1b2c3d4e.cnmt.nca", "0100dca0064a60000000000000000010.tik",
+                           "0100dca0064a60000000000000000010.cert", "9a8b7c6d5e4f30211203f4e5d6c7b8a9.nca"]))
+    update = games / "Luigi's Mansion 3 [UPD] [0100DCA0064A6800][v327680].nsp"
+    update.write_bytes(b"u")
+    games.joinpath("Mario Kart 8 Deluxe [UPD] [0100152000022800][v1507328].nsp").write_bytes(b"x")
+    game = LibraryItem(id="emu:switch:2", title="Luigi's Mansion 3", category="emulators", source="switch", system="switch",
+                       runners=[Runner("ryujinx", "Ryujinx", [str(tmp_path / "Ryujinx.exe"), str(lm3)])])
+    assert phone_games.switch_title_id(lm3) == "0100dca0064a6000"
+    assert [f.path for f in phone_games.game_files(game)] == [lm3.name, f"updates/{update.name}"]
+    assert phone_games.launch_hint(game, phone_games.match(game)) == "0100dca0064a6000"
+
+
+def test_an_nsp_without_a_ticket_or_table_has_no_number(tmp_path):
+    """Sin boleto (o si no es un .nsp de verdad) no se adivina: el juego viaja solo y MeloNX abre en su lista."""
+    bare = tmp_path / "Sin boleto.nsp"
+    bare.write_bytes(_pfs0(["4b8f1d2e3c4a5b6c7d8e9f0a1b2c3d4e.nca"]))
+    junk = tmp_path / "Roto.nsp"
+    junk.write_bytes(b"PFS0" + b"\xff" * 12)
+    assert phone_games.switch_title_id(bare) is None
+    assert phone_games.switch_title_id(junk) is None
+
+
+def test_an_nsp_with_only_an_extras_ticket_names_its_game(tmp_path):
+    """Con solo el boleto de un extra (…7001) o de la actualización (…6800), el número es el del juego (…6000), como en
+    Ryujinx."""
+    extra = tmp_path / "Extra.nsp"
+    extra.write_bytes(_pfs0(["0100dca0064a70010000000000000010.tik"]))
+    update = tmp_path / "Actualizacion.nsp"
+    update.write_bytes(_pfs0(["0100dca0064a68000000000000000010.tik"]))
+    assert phone_games.switch_title_id(extra) == "0100dca0064a6000"
+    assert phone_games.switch_title_id(update) == "0100dca0064a6000"

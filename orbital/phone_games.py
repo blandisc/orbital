@@ -276,18 +276,74 @@ def _switch_files_in(folder: Path) -> list[tuple[str, Path]]:
     return found
 
 
-# Fase 7: la actualización y los extras viajan con el juego solo cuando MeloNX ya los instale (`updates/`, `dlc/`). Antes
-# no: cambiarían la huella de cada juego de Switch (ya bajado → «cambió», su copia en OneDrive se volvería a subir) y la
-# fila diría «Con su actualización» sin que el iPhone la use.
-SWITCH_EXTRAS = False
+# Fase 7: la actualización y los extras viajan con el juego porque MeloNX ya los instala (`updates/`, `dlc/`, 1 dic 2026).
+# Encenderlo cambia una vez la huella de cada juego de Switch que tenga extras: el iPhone lo ve como «cambió» y lo baja otra
+# vez con su actualización. Apagado, el juego viaja solo (por si una versión de MeloNX deja de leerlos).
+SWITCH_EXTRAS = True
+
+
+def switch_title_id(rom: Path) -> str | None:
+    """El Title ID de un juego de Switch: el del nombre (`[0100…]`) o, si no lo trae (`Luigi's Mansion 3.nsp`), el de su
+    boleto (`<rights id>.tik`) en la tabla del .nsp, que se lee sin llaves. None si no se sabe."""
+    found = _SWITCH_ID.search(rom.name)
+    if found:
+        return found.group(1).lower()
+    if rom.suffix.lower() != ".nsp":
+        return None
+    try:
+        stamp = rom.stat().st_mtime_ns
+    except OSError:
+        return None
+    cached = _PFS0_CACHE.get(str(rom))
+    if cached and cached[0] == stamp:
+        return cached[1]
+    tid = _pfs0_title_id(rom)
+    _PFS0_CACHE[str(rom)] = (stamp, tid)
+    return tid
+
+
+_PFS0_CACHE: dict[str, tuple[int, str | None]] = {}
+_RIGHTS_TICKET = re.compile(r"^(01[0-9a-f]{14})[0-9a-f]{16}\.tik$")
+
+
+def _pfs0_title_id(rom: Path) -> str | None:
+    """Lee los nombres de la tabla PFS0 de un .nsp (cabecera, entradas de 0x18 y nombres): el boleto se llama como su
+    rights id, cuyos primeros 16 dígitos son el Title ID. Si trae varios (el juego con su actualización), el del juego."""
+    try:
+        with rom.open("rb") as fh:
+            head = fh.read(0x10)
+            if len(head) < 0x10 or head[:4] != b"PFS0":
+                return None
+            count, names_size = struct.unpack_from("<II", head, 4)
+            if not 0 < count <= 4096 or not 0 < names_size <= 1 << 20:
+                return None
+            table = fh.read(count * 0x18 + names_size)
+    except OSError:
+        return None
+    if len(table) < count * 0x18 + names_size:
+        return None
+    names = table[count * 0x18:]
+    ids: list[str] = []
+    for i in range(count):
+        at, = struct.unpack_from("<I", table, i * 0x18 + 0x10)
+        if at >= len(names):
+            continue
+        end = names.find(b"\0", at)
+        name = names[at:end if end >= 0 else len(names)].decode("ascii", "ignore").lower()
+        found = _RIGHTS_TICKET.match(name)
+        if found:
+            ids.append(found.group(1))
+    if not ids:
+        return None
+    bases = [t for t in ids if t.endswith("000")]
+    return bases[0] if bases else f"{int(ids[0], 16) & ~0x1FFF:016x}"  # como Ryujinx: la de un extra (…7001) también da …6000
 
 
 def switch_extras(item: LibraryItem, rom: Path) -> list[tuple[str, Path]]:
     """La actualización (una, la elegida en Ryujinx o la más nueva) y lo descargable de un juego de Switch."""
-    found = _SWITCH_ID.search(rom.name)
-    if not found:
+    base = switch_title_id(rom)
+    if base is None:
         return []
-    base = found.group(1).lower()
     update_id, dlc_prefix = switch_ids(base)
     update: Path | None = None
     decided = False  # Ryujinx ya dijo cuál (o «ninguna»): manda sobre lo que haya junto al juego
@@ -785,8 +841,7 @@ def launch_hint(item: LibraryItem, m: Match) -> str | None:
     if m.engine == "dukex":
         return _xiso_title_id(rom)
     if m.engine == "melonx":
-        found = _SWITCH_ID.search(rom.name)
-        return found.group(1).lower() if found else None
+        return switch_title_id(rom)
     return None
 
 
