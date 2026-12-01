@@ -42,8 +42,8 @@ extension DesignRulesTests {
     /// solo para el texto y los botones (`DS.TitleAction.duoFoldGap`).
     func testArtHasNoStripAtTheFold() throws {
         let using = try sources().filter { f in f.lines.contains { $0.contains("DS.Fold.gap") } }.map { ($0.path as NSString).lastPathComponent }
-        // Solo el texto parte la pantalla en el pliegue: la ficha, Aprende y Ajustes.
-        XCTAssertEqual(Set(using), ["Tokens+TitleStage.swift", "LessonView.swift", "SettingsView+Mac.swift", "Guide.swift", "OnboardingWelcome.swift"], "una fila o cuadrícula volvió a dejar franja en el pliegue, o una pantalla nueva se parte a mano: usa FoldHalves")
+        // Solo el texto parte la pantalla en el pliegue: el token de la ficha; las pantallas que se parten usan `FoldHalves`.
+        XCTAssertEqual(Set(using), ["Tokens+TitleStage.swift"], "una fila o cuadrícula volvió a dejar franja en el pliegue, o una pantalla nueva se parte a mano: usa FoldHalves")
     }
 
     /// Acostado, las pantallas de una columna centrada se parten en dos mitades: Aprende (escena | texto y botones) y Ajustes
@@ -51,8 +51,16 @@ extension DesignRulesTests {
     func testCenteredScreensSplitAtTheFold() throws {
         for name in ["LessonView.swift", "SettingsView+Mac.swift", "OnboardingWelcome.swift", "Guide.swift"] {
             let f = try XCTUnwrap(sources().first { $0.path.hasSuffix("/" + name) })
-            XCTAssertTrue(f.lines.contains { $0.contains("DS.Fold.splits") }, "\(name): una columna centrada cruza el pliegue")
+            XCTAssertTrue(f.lines.contains { $0.contains("FoldHalves(") }, "\(name): una columna centrada cruza el pliegue, o se parte a mano en vez de con FoldHalves")
         }
+    }
+
+    /// Con el Duo abierto y acostado, toda hoja se abre en la mitad derecha (no centrada encima del pliegue) y a la medida de lo
+    /// que trae; `DuoOpenUITests.testSheetsOpenInTheRightHalf` mide su aire en pixeles (30 nov 2026).
+    func testSheetsOpenBesideTheFold() throws {
+        let f = try XCTUnwrap(sources().first { $0.path.hasSuffix("/AppSheet.swift") }).lines.joined(separator: "\n")
+        XCTAssertTrue(f.contains("DuoSideCover(shown: isPresented && side") && f.contains("DuoSideCover(shown: item != nil && side") && f.contains("FitsItsContent"),
+                      "una hoja vuelve a salir centrada encima del pliegue del Duo")
     }
 
     /// DX3: con el Duo de pie o sobre la mesa, «Decide por mí» enseña los carteles arriba del pliegue y decide abajo.

@@ -16,7 +16,10 @@ extension DesignRulesTests {
             let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
             for (i, line) in lines.enumerated() where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
                 if line.contains(".appSheet(") { sheets += 1 }
-                if line.contains(".sheet("), !pending.contains(file.lastPathComponent) { loose.append("\(file.lastPathComponent):\(i + 1)") }
+                // También `sheet(isPresented:` sin punto (dentro de una extensión de `View`): así se escapó el filtro de Buscar,
+                // que en el Duo acostado salía encima del pliegue (30 nov 2026).
+                let bare = line.range(of: #"(^|[^.A-Za-z])sheet\((isPresented|item)"#, options: .regularExpression) != nil
+                if line.contains(".sheet(") || bare, !pending.contains(file.lastPathComponent) { loose.append("\(file.lastPathComponent):\(i + 1)") }
             }
         }
         XCTAssertGreaterThanOrEqual(sheets, 50, "se leyeron las hojas de ios/App/Sources")

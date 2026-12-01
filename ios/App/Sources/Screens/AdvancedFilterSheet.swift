@@ -6,7 +6,7 @@ extension View {
     /// El filtro avanzado como hoja: el cajón de dos alturas donde cada filtro se abre ahí mismo, bajo su mosaico.
     /// «Ver resultados» cierra la hoja y avisa con `onResults` (Buscar enseña los resultados en su propia pantalla).
     func advancedFilter(isPresented: Binding<Bool>, start: FilterPage? = nil, onResults: @escaping () -> Void) -> some View {
-        sheet(isPresented: isPresented) {
+        appSheet(isPresented: isPresented) {
             AdvancedFilterSheet(start: start) {
                 isPresented.wrappedValue = false
                 onResults()

@@ -43,6 +43,7 @@ struct LessonView: View {
                     // Entra de lado (hacia donde avanzas) y la que se va solo se apaga: un movimiento, no tres.
                     .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: forward ? DS.Lesson.pageShift : -DS.Lesson.pageShift)),
                                             removal: .opacity))
+                    .padding(.horizontal, split ? DS.Space.gutter : 0)   // las dos mitades, con el margen de la app
                     .frame(maxWidth: split ? .infinity : DS.Guide.readable)
                     .frame(maxWidth: .infinity)
             }
@@ -74,18 +75,33 @@ struct LessonView: View {
     }
 
     private var top: some View {
+        // Acostado en el Duo, los pasos sobre la escena (mitad izquierda) y «Cerrar» en la derecha: la línea de los pasos cruzaba
+        // el pliegue con uno de sus puntos encima (30 nov 2026).
+        Group {
+            if split {
+                FoldHalves(splits: true) { steps } trailing: { HStack { Spacer(minLength: 0); close } }
+            } else {
+                HStack(spacing: DS.Space.s4) { steps; close }
+            }
+        }
+        .padding(.horizontal, split ? DS.Space.gutter : DS.Space.s6).padding(.top, DS.Space.s2)
+        .frame(maxWidth: split ? nil : DS.Guide.readable).frame(maxWidth: .infinity)
+    }
+
+    private var steps: some View {
         HStack(spacing: DS.Space.s4) {
             DSIconButton(symbol: "chevron.backward", label: "Atrás", size: .regular, action: back)
                 .opacity(step > 0 ? 1 : 0).disabled(step == 0)
                 .accessibilityHidden(step == 0)
                 .accessibilityIdentifier("lesson-back")
             GuideSteps(current: step, total: lesson.steps.count)
-            Button { finish(false) } label: { Text("Cerrar") }
-                .buttonStyle(.borderless).foregroundStyle(DS.textMuted).frame(minHeight: DS.Size.touchTarget)
-                .accessibilityIdentifier("lesson-close")
         }
-        .padding(.horizontal, DS.Space.s6).padding(.top, DS.Space.s2)
-        .frame(maxWidth: DS.Guide.readable).frame(maxWidth: .infinity)
+    }
+
+    private var close: some View {
+        Button { finish(false) } label: { Text("Cerrar") }
+            .buttonStyle(.borderless).foregroundStyle(DS.textMuted).frame(minHeight: DS.Size.touchTarget)
+            .accessibilityIdentifier("lesson-close")
     }
 
     /// El Duo abierto y acostado: la escena en la mitad izquierda y el texto y los botones en la derecha; nada cruza el pliegue
@@ -93,13 +109,12 @@ struct LessonView: View {
     private var split: Bool { DS.Fold.splits && !typeSize.isAccessibilitySize }
 
     private var page: some View {
-        let layout = split ? AnyLayout(HStackLayout(alignment: .center, spacing: DS.Fold.gap))
-                           : AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s6))
-        return layout {
+        FoldHalves(splits: split, stacked: DS.Space.s6) {
             LessonScene(id: current.scene, art: art, start: start) { tried = true }
                 .frame(maxWidth: DS.Lesson.sceneMax, maxHeight: split ? room : sceneRoom)
                 .opacity(room.isFinite && textHeight > 0 ? 1 : 0)   // hasta medir: sin un primer cuadro grande que luego se achica
-                .frame(maxWidth: split ? DS.Fold.half : .infinity)
+                .frame(maxWidth: .infinity)
+        } trailing: {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 eyebrow.id(tried).opacity(shown ? 1 : 0).offset(y: shown ? 0 : DS.Lesson.textRise)
                     .animation(DS.Motion.enter(reduceMotion)?.delay(DS.Lesson.textAt), value: shown)
@@ -114,7 +129,6 @@ struct LessonView: View {
                     .animation(DS.Motion.enter(reduceMotion)?.delay(DS.Lesson.textAt + 2 * DS.Lesson.textStep), value: shown)
             }
             .padding(.horizontal, split ? 0 : DS.Space.s6)
-            .frame(width: split ? DS.Fold.half : nil, alignment: .leading)
             .overlay(alignment: .top) { textSizer }
             .animation(DS.Motion.spring(reduceMotion), value: tried)
         }

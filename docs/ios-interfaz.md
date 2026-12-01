@@ -149,7 +149,10 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   los tres carteles arriba del pliegue y sus datos y botones abajo, junto al pulgar (DX3, `duoTable`). Abierto y acostado, la pantalla es baja: una hoja
   achica su arte antes de dejar un botón fuera de la pantalla (`bookTrioWidth`). Con el control abierto a la derecha, un cartel se arrastra
   hasta él y empieza en la TV (DX2); el botón «Ver en la TV» de la ficha sigue igual. La bienvenida y los pasos de la guía, acostados, van en
-  dos mitades: lo que se ve a la izquierda y los botones a la derecha (antes los botones tapaban el texto). Lo que «empieza después del pliegue» se mide con la hoja
+  dos mitades: lo que se ve a la izquierda y los botones a la derecha (antes los botones tapaban el texto); toda pantalla que
+  se parte así usa la pieza común `FoldHalves`, nunca su propio `HStack`. Acostado, toda hoja (Versión, Filtros, Guardar…) se
+  abre en la mitad derecha, como el control, y no centrada encima del pliegue (`appSheet`, `DuoSideSheet`); tocar la izquierda
+  la cierra. Lo que «empieza después del pliegue» se mide con la hoja
   ya asentada, no mientras sube.
   Toda cuadrícula a lo ancho (Buscar, Biblioteca, tus listas, los canales, los resultados) va en columnas pares, la mitad en
   cada pantalla y el pliegue en el espacio normal entre las dos de en medio (`DS.Fold`, sin hueco de más); dos tarjetas lado a lado, una por pantalla. Las filas que
@@ -1690,5 +1693,8 @@ no sale dos veces. Lo cuida `DesignRulesTests.testRemoteKeepsTheKeyboardAndCanCl
 - Duo abierto y acostado: los avisos de vacío, de error y de «Sin internet» van en la mitad izquierda, nunca centrados sobre el pliegue (30 nov 2026).
 - «Decide por mí» en el Duo: de pie, arriba solo los carteles (grandes) y abajo, centrados en su mitad, las maneras, los filtros, el nombre y «Ver»; acostado, los carteles a todo lo que quepa y debajo el nombre a la izquierda y los botones a la derecha (30 nov 2026).
 - Una pantalla que se parte en el pliegue usa la pieza común `FoldHalves`; nadie arma a mano sus dos mitades (30 nov 2026). Las que aún lo hacen (Aprende, guía, bienvenida, Ajustes de la Mac) pasan a ella al tocarlas.
+- Una hoja, tarjeta o panel no deja un hueco abajo: el aire de abajo (y el de arriba) es el de los lados, más un respiro. La
+  hoja mide lo que trae, y donde no hay asa ni barra de inicio (el panel del Duo) su aire es el de los lados. Se mide en los
+  pixeles, no a ojo: `EvenAir` en las pruebas de interfaz (Fernando, 30 nov 2026: «en la tarjeta de versión hay un espacio vacío abajo»).
 - Los avisos flotantes (avisos, calificar) toman su ancho de `noticeWidth()`: angostos en el iPad y la Mac y, con el Duo abierto y acostado, en la mitad derecha (30 nov 2026).
 - Lo que no tiene arte enseña su clase: la cinta en películas y series, el control en los juegos (`missingSymbol`, 30 nov 2026).

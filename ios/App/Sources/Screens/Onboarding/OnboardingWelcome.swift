@@ -30,9 +30,10 @@ struct OnboardingWelcome: View {
     @ViewBuilder private func topRow(_ model: OnboardingModel, compactSkip: Bool) -> some View {
         if split {
             // El Duo abierto y acostado: el nombre al centro de la mitad de la escena, no encima del pliegue.
-            HStack(spacing: DS.Fold.gap) {
-                ZStack { HStack { WelcomeLanguageMenu(settings: model.settings); Spacer(minLength: 0) }; wordmark }.frame(width: DS.Fold.half)
-                HStack { Spacer(minLength: 0); GuideSkip(action: skip, compact: compactSkip) }.frame(width: DS.Fold.half)
+            FoldHalves(splits: true) {
+                ZStack { HStack { WelcomeLanguageMenu(settings: model.settings); Spacer(minLength: 0) }; wordmark }
+            } trailing: {
+                HStack { Spacer(minLength: 0); GuideSkip(action: skip, compact: compactSkip) }
             }
         } else {
             CenterBetween(gap: DS.Space.s2) {
@@ -109,11 +110,8 @@ struct OnboardingWelcome: View {
             if split {
                 // El Duo abierto y acostado: la escena en la mitad izquierda y el texto con «Empezar» en la derecha; nada cruza
                 // el pliegue (antes el titular y la lista iban centrados encima de él; 30 nov 2026).
-                HStack(spacing: DS.Fold.gap) {
-                    scene(model).frame(width: DS.Fold.half)
-                    VStack(spacing: DS.Space.s6) { pitch; start }.frame(width: DS.Fold.half)
-                }
-                .frame(maxHeight: .infinity)
+                FoldHalves(splits: true) { scene(model) } trailing: { VStack(spacing: DS.Space.s6) { pitch; start } }
+                    .frame(maxHeight: .infinity)
             } else {
                 Spacer(minLength: DS.Space.s4)
                 scene(model)

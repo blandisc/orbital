@@ -10,40 +10,49 @@ import OrbitalModels
 extension SettingsView {
     @ViewBuilder func macSplit(_ list: some View, _ model: SettingsModel) -> some View {
         // El Duo abierto y acostado también (revisión de producto, 30 nov 2026): la lista en la mitad izquierda y la página en la
-        // derecha; antes una sola columna cruzaba el pliegue.
-        if TopRow.tabsInLogoRow || DS.Fold.splits {
-            HStack(spacing: DS.Fold.splits ? DS.Fold.gap - DS.Space.gutter : 0) {
-                list
-                    .frame(width: DS.Fold.splits ? WindowMetrics.duoHalf - DS.Fold.air - DS.Space.gutter : DS.Mac.settingsListWidth)
+        // derecha, con la pieza común del pliegue; antes una sola columna cruzaba el pliegue.
+        if DS.Fold.splits {
+            // La página trae su propio margen: llega hasta la orilla y su contenido empieza en el aire del pliegue.
+            FoldHalves(splits: true, alignment: .top) { listColumn(list) } trailing: { pane(model).padding(.horizontal, -DS.Space.gutter) }
+                .padding(.horizontal, DS.Space.gutter)
+                .settingsSplitChrome(macPage: macPage, depth: macStack.count)
+        } else if TopRow.tabsInLogoRow {
+            HStack(spacing: 0) {
+                listColumn(list)
+                    .frame(width: DS.Mac.settingsListWidth)
                     // PU3-A (26 nov 2026): la lista deja el margen de la app como las demás pantallas (iba pegada a la orilla).
                     .padding(.leading, DS.Space.gutter)
-                    .environment(\.settingsPane, SettingsPane(current: macPage, open: { macPage = $0; macStack = [] }))
-                    .overlay(alignment: .trailing) { if !DS.Fold.splits { Rectangle().fill(DS.hairline).frame(width: DS.Stroke.hairline) } }   // en el Duo, el pliegue ya separa
-                // MA2: su nombre arriba y, si vino de otra página, «‹» para volver; lo que abre se queda aquí (`PaneLink`).
-                VStack(spacing: 0) {
-                    SettingsPaneHeader(title: macStack.last?.title ?? macPage.title,
-                                       back: macStack.isEmpty ? nil : { macStack.removeLast() })
-                    Group {
-                        if let top = macStack.last {
-                            top.make().id(top.id)
-                        } else {
-                            destination(macPage, model).id(macPage)   // cada página empieza arriba y con su propio estado
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .listSectionSpacing(DS.Mac.settingsSectionGap)   // cada grupo con su aire: su explicación no se pega al siguiente
-                }
-                .environment(\.settingsSubPane, SettingsSubPane { title, make in macStack.append(SettingsSubPage(title: title, make: make)) })
-                .environment(\.readableWidth, DS.Mac.settingsPageWidth)   // AJ-A: la página llena el ancho, no una columna de 720
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay(alignment: .trailing) { Rectangle().fill(DS.hairline).frame(width: DS.Stroke.hairline) }
+                pane(model)
             }
-            .macSettingsType()
-            .background(Backdrop())
-            .dsFeedback(.selection, trigger: macPage)
-            .dsFeedback(.selection, trigger: macStack.count)
+            .settingsSplitChrome(macPage: macPage, depth: macStack.count)
         } else {
             list
         }
+    }
+
+    private func listColumn(_ list: some View) -> some View {
+        list.environment(\.settingsPane, SettingsPane(current: macPage, open: { macPage = $0; macStack = [] }))
+    }
+
+    /// MA2: su nombre arriba y, si vino de otra página, «‹» para volver; lo que abre se queda aquí (`PaneLink`).
+    private func pane(_ model: SettingsModel) -> some View {
+        VStack(spacing: 0) {
+            SettingsPaneHeader(title: macStack.last?.title ?? macPage.title,
+                               back: macStack.isEmpty ? nil : { macStack.removeLast() })
+            Group {
+                if let top = macStack.last {
+                    top.make().id(top.id)
+                } else {
+                    destination(macPage, model).id(macPage)   // cada página empieza arriba y con su propio estado
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .listSectionSpacing(DS.Mac.settingsSectionGap)   // cada grupo con su aire: su explicación no se pega al siguiente
+        }
+        .environment(\.settingsSubPane, SettingsSubPane { title, make in macStack.append(SettingsSubPage(title: title, make: make)) })
+        .environment(\.readableWidth, DS.Mac.settingsPageWidth)   // AJ-A: la página llena el ancho, no una columna de 720
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -51,5 +60,12 @@ private extension View {
     /// Solo en la Mac: en el iPad ancho manda el tamaño de letra que eligió la persona.
     @ViewBuilder func macSettingsType() -> some View {
         if ThisDevice.isMac { font(DS.styled(DS.Mac.settingsBody)).dynamicTypeSize(DS.Mac.settingsType) } else { self }   // ds-exception: Ajustes en la Mac, un paso arriba
+    }
+
+    func settingsSplitChrome<P: Hashable>(macPage: P, depth: Int) -> some View {
+        macSettingsType()
+            .background(Backdrop())
+            .dsFeedback(.selection, trigger: macPage)
+            .dsFeedback(.selection, trigger: depth)
     }
 }

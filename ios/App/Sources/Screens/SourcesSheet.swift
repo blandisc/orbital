@@ -165,6 +165,11 @@ struct SourcesSheet: View {
         settled ?? WindowMetrics.size.height * DS.Sheet.versionStart
     }
 
+    /// Lo último de la hoja es el enlace de «Todas» (no hay aviso de datos móviles debajo).
+    private func endsWithLink(_ model: SourcesModel) -> Bool {
+        !model.isLoading && !model.ranked.isEmpty && !env.connectivity.isCellular
+    }
+
     /// Fija el alto con lo que mide la lista ahora (una vez), con un resorte.
     private func settle() {
         guard loaded, sheetHeight > 0 else { return }
@@ -228,7 +233,9 @@ struct SourcesSheet: View {
                 Text("Con datos móviles te avisamos antes de usar versiones de más de \(Int(env.services.appSettings.warnCellularOverGB)) GB.").recipe(.caption, color: DS.textFaint).padding(.horizontal, DS.Space.s4)
             }
         }
-        .dsSheetContent(sides: false)   // el carrusel llega a las orillas: cada parte pone su margen
+        // El carrusel llega a las orillas: cada parte pone su margen. Si lo último es el enlace «Ver todas las versiones», su
+        // propio alto de toque ya es el aire de abajo (con el margen de la hoja encima quedaba un hueco; Fernando, 30 nov 2026).
+        .dsSheetContent(sides: false, bottom: !endsWithLink(model))
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sheetHeight = $0 }
         .modifier(VersionSheetSizing(fitted: fittedHeight))
         .task {

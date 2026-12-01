@@ -150,4 +150,32 @@ extension DuoOpenUITests {
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5), "la X la cierra")
     }
+
+    /// Las hojas (Versión, Filtros) se abren en la mitad derecha, no centradas encima del pliegue; a la medida de lo que traen
+    /// (sin hueco abajo) y tocar la izquierda oscurecida las cierra (30 nov 2026).
+    func testSheetsOpenInTheRightHalf() throws {
+        let app = try launch(["-demo-title", "series:tt0386676", "-demo-open", "sources"])
+        let panel = app.descendants(matching: .any)["duo-side-panel"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 30), "Versión abre en el panel de la derecha")
+        XCTAssertTrue(app.buttons["sources-all"].waitForExistence(timeout: 15))
+        sleep(3)   // que asiente el alto
+        XCTAssertGreaterThanOrEqual(panel.frame.minX, fold(app).upperBound, "Versión empieza después del pliegue")
+        XCTAssertLessThanOrEqual(panel.frame.maxX, app.windows.firstMatch.frame.maxX)
+        EvenAir.assertEven(panel)
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.7)).tap()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 5), "tocar la izquierda la cierra")
+        XCTAssertTrue(app.buttons["sources-all"].waitForNonExistence(timeout: 2))
+    }
+
+    func testFiltersOpenInTheRightHalf() throws {
+        let app = try launch(["-demo-tab", "2", "-demo-open", "filter-genre"])
+        let panel = app.descendants(matching: .any)["duo-side-panel"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 30), "Filtros abre en el panel de la derecha")
+        XCTAssertGreaterThanOrEqual(panel.frame.minX, fold(app).upperBound, "Filtros empieza después del pliegue")
+        let results = app.buttons["filter-results"]
+        XCTAssertTrue(results.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(results.frame.minX, fold(app).upperBound, "«Ver resultados» no cae en el pliegue")
+        results.tap()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 5), "«Ver resultados» cierra el panel")
+    }
 }

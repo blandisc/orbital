@@ -134,11 +134,8 @@ struct GuidePage<Content: View>: View {
     var body: some View {
         Group {
             if split {
-                HStack(spacing: DS.Fold.gap) {
-                    page.frame(width: DS.Fold.half)
-                    actions.frame(width: DS.Fold.half).frame(maxHeight: .infinity)
-                }
-                .padding(.horizontal, DS.Space.gutter)
+                FoldHalves(splits: true) { page } trailing: { actions.frame(maxHeight: .infinity) }
+                    .padding(.horizontal, DS.Space.gutter)
                 .scrollDismissesKeyboard(.interactively)
             } else {
                 page
