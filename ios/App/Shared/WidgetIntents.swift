@@ -11,7 +11,7 @@ import WidgetKit
 struct OpenWidgetLinkIntent: AppIntent {
     static let title: LocalizedStringResource = "Abrir en Orbital"
     static let isDiscoverable = false
-    static let openAppWhenRun = true
+    static let supportedModes: IntentModes = .foreground
     @MainActor static var open: ((URL) -> Void)?
 
     @Parameter(title: "Enlace") var link: URL

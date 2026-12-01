@@ -107,9 +107,11 @@ struct SimpsonsSeasonsPicker: View {
 /// MA1 (Fernando, 16 nov 2026): en la Mac, Ajustes es lista y detalle, como Ajustes del Sistema: un renglón de la lista abre su
 /// página a la derecha, sin ir y volver. Lo pone `SettingsView` solo en la Mac; sin él (iPhone, iPad), `SettingsLink` es un
 /// `NavigationLink` de siempre. La página la arma `SettingsView` en cada pasada (con los valores al día), no el renglón.
-struct SettingsPane {
+struct SettingsPane: Equatable {
     let current: SettingsPage
     let open: (SettingsPage) -> Void
+    /// Solo cuenta la página abierta: `open` es la misma acción en cada pasada (AR1, sin repintar de más).
+    static func == (a: Self, b: Self) -> Bool { a.current == b.current }
 }
 
 /// Las páginas de Ajustes que se abren desde la lista.
@@ -140,8 +142,10 @@ enum SettingsPage: String, CaseIterable {
 /// una página de Ajustes (Trakt, Real-Debrid, Letterboxd, un complemento…) se queda a la derecha, con su nombre arriba y «‹»
 /// para volver. Antes se empujaba a toda la ventana: una columna angosta sola en la pantalla, sin la lista. Lo pone
 /// `SettingsView` solo en la Mac; sin él, `PaneLink` es un `NavigationLink` de siempre.
-struct SettingsSubPane {
+struct SettingsSubPane: Equatable {
     let push: (Text, @escaping () -> AnyView) -> Void
+    /// Siempre la misma acción (empuja a la derecha): nada que repintar al cambiar (AR1).
+    static func == (a: Self, b: Self) -> Bool { true }
 }
 
 /// Una página abierta a la derecha en la Mac (MA2): se arma en cada pasada, con los valores al día.

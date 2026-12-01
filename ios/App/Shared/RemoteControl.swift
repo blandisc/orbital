@@ -18,11 +18,11 @@ struct RemoteControlButton: ControlWidget {
     }
 }
 
-/// Abre Orbital en el control. Corre en la app (`openAppWhenRun`): la app le dice qué hacer al arrancar (`open`).
+/// Abre Orbital en el control. Corre en la app (`supportedModes` .foreground): la app le dice qué hacer al arrancar (`open`).
 struct OpenRemoteIntent: AppIntent {
     static let title: LocalizedStringResource = "Abrir el control de Orbital"
     static let isDiscoverable = true
-    static let openAppWhenRun = true
+    static let supportedModes: IntentModes = .foreground
     /// Lo pone la app al arrancar (abre el control); en la extensión no existe y no hace nada.
     @MainActor static var open: (() -> Void)?
 

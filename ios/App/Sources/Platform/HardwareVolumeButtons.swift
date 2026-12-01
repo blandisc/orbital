@@ -162,8 +162,7 @@ struct HardwareVolumeButtons: UIViewRepresentable {
         }
 
         private static var window: UIWindow? {
-            let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-            return windows.first(where: \.isKeyWindow) ?? windows.first
+            AppWindows.keyWindow
         }
 
         static let edge: Float = 0.07, middle: Float = 0.5, noise: Float = 0.001

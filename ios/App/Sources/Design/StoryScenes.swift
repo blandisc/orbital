@@ -449,9 +449,11 @@ struct SceneCloudRequest: View {
 
 /// «Tu turno» (Fernando, 4 nov 2026: «tienes mi OK para probarlo de tu turno»): la tarjeta espera tu gesto sobre la
 /// miniatura; la escena lo acepta y avisa con `done()`. Mientras espera, la escena se queda en su primer cuadro y sin dedo.
-struct StoryTurn {
+struct StoryTurn: Equatable {
     var waiting: Bool
     var done: () -> Void
+    /// Solo cuenta si espera tu gesto: `done` es el mismo aviso (AR1).
+    static func == (a: Self, b: Self) -> Bool { a.waiting == b.waiting }
 }
 
 extension EnvironmentValues {

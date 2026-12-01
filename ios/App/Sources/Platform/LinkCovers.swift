@@ -6,8 +6,7 @@ import UIKit
 @MainActor enum LinkCovers {
     static func clear(keep: Bool) -> Bool {
         guard !keep else { return false }
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard let root = scenes.first(where: { $0.activationState == .foregroundActive })?.keyWindow?.rootViewController,
+        guard let root = AppWindows.scenes.first(where: { $0.activationState == .foregroundActive })?.keyWindow?.rootViewController,
               root.presentedViewController != nil else { return false }
         root.dismiss(animated: true)
         return true

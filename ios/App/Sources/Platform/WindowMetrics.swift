@@ -159,7 +159,7 @@ final class WindowMetrics {
     nonisolated static var homeIndicator: CGFloat {
         #if os(iOS) && !WIDGET_EXTENSION
         MainActor.assumeIsolated {
-            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).first(where: \.isKeyWindow)?.safeAreaInsets.bottom ?? 0
+            AppWindows.keyWindow?.safeAreaInsets.bottom ?? 0
         }
         #else
         return 0

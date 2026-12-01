@@ -49,6 +49,34 @@ final class PlatformBoundaryTests: XCTestCase {
         XCTAssertTrue(problems.isEmpty, "Código del aparato fuera de Platform/ (docs/producto/ipad-y-mac-2026-10.md):\n" + problems.joined(separator: "\n"))
     }
 
+    /// Las ventanas se buscan solo en `AppWindows` (`Platform/Orientation.swift`), que pone primero la que está al frente.
+    /// Cada lugar las buscaba a su modo y con dos ventanas en el iPad o la Mac tomaba la primera que se abrió (AR4, 1 dic 2026).
+    func testWindowsGoThroughAppWindows() throws {
+        let root = repo.appendingPathComponent("ios/App")   // los motores (Engines/) son paquetes aparte, sin `AppWindows`
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).allObjects
+        var problems: [String] = []
+        for case let file as URL in files where file.pathExtension == "swift" && !file.path.contains("/Tests/") && !file.path.contains("/UITests/") && !file.path.contains("/.build/") {
+            if file.path.hasSuffix("App/Sources/Platform/Orientation.swift") { continue }
+            let text = try String(contentsOf: file, encoding: .utf8)
+            for line in text.components(separatedBy: "\n") where line.contains("connectedScenes") && !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                problems.append(file.lastPathComponent)
+            }
+        }
+        XCTAssertTrue(problems.isEmpty, "Busca la ventana con `AppWindows`, no con `connectedScenes`: " + problems.joined(separator: ", "))
+    }
+
+    /// Orbital es de una sola ventana: el tamaño vive en un solo lugar (`WindowMetrics.shared`). Si algún día se abren varias
+    /// ventanas en el iPad o la Mac, cada una debe medir lo suyo antes de prenderlo (AR7, 1 dic 2026): con dos, las dos
+    /// creerían medir lo mismo.
+    func testOneWindowWhileSizeIsShared() throws {
+        let yml = try String(contentsOf: repo.appendingPathComponent("ios/App/project.yml"), encoding: .utf8)
+        let metrics = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Platform/WindowMetrics.swift"), encoding: .utf8)
+        if metrics.contains("static let shared") {
+            XCTAssertFalse(yml.contains("UIApplicationSupportsMultipleScenes: true") || yml.contains("UIApplicationSupportsMultipleScenes: YES"),
+                           "Varias ventanas con un solo tamaño compartido: pasa `WindowMetrics` a cada ventana primero")
+        }
+    }
+
     /// La vibración pasa por `dsFeedback` (`Platform/Haptics.swift`): en el iPad y la Mac no hace nada. Un `sensoryFeedback`
     /// directo tronaba la app en el iPad al abrir el reproductor (10 nov 2026).
     func testHapticsGoThroughDSFeedback() throws {

@@ -1,6 +1,7 @@
 @preconcurrency import CoreSpotlight
 import OrbitalCore
 import OrbitalModels
+import AppIntents
 import SwiftUI
 
 /// Spotlight (1 dic 2026): lo de «Seguir viendo» y Mi lista aparece al buscar en el iPhone; tocarlo abre su ficha con el
@@ -21,7 +22,12 @@ enum SpotlightIndex {
             attributes.alternateNames = t.original == t.name ? nil : [t.original]
             attributes.contentDescription = t.kind == "series" ? String(localized: "Serie") : String(localized: "Película")
             attributes.thumbnailURL = t.poster.flatMap(URL.init(string:))
-            return CSSearchableItem(uniqueIdentifier: url.absoluteString, domainIdentifier: domain, attributeSet: attributes)
+            let item = CSSearchableItem(uniqueIdentifier: url.absoluteString, domainIdentifier: domain, attributeSet: attributes)
+            // El mismo título que Siri conoce (`OrbitalTitle`, por su nombre original): Spotlight los une (AR5, iOS 27).
+            #if compiler(>=6.4)
+            if #available(iOS 27.0, *) { item.relatedAppEntityIdentifier = EntityIdentifier(for: OrbitalTitle(id: t.original)) }
+            #endif
+            return item
         }
         let index = CSSearchableIndex.default()
         index.deleteSearchableItems(withDomainIdentifiers: [domain]) { _ in index.indexSearchableItems(items) }

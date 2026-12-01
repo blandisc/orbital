@@ -35,7 +35,7 @@ private var macNoTV: String { String(localized: String.LocalizationValue(Capabil
 struct AskOrbitalIntent: AppIntent {
     static let title: LocalizedStringResource = "Habla con Orbital"
     static let description = IntentDescription("Manda una orden a tu Orbital, como a Alexa: «pon The Office», «pausa», «abre Zelda».")
-    static let openAppWhenRun = false
+    static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Orden", requestValueDialog: IntentDialog("¿Qué le digo a Orbital?"))
     var command: String
@@ -127,7 +127,7 @@ enum OrbitalCommand: String, AppEnum {
 struct OrbitalCommandIntent: AppIntent {
     static let title: LocalizedStringResource = "Orden rápida"
     static let description = IntentDescription("Pausa, volumen, siguiente episodio y lo de todos los días, en una sola frase.")
-    static let openAppWhenRun = false
+    static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Orden")
     var command: OrbitalCommand
@@ -181,7 +181,7 @@ enum SiriCommand: String, AppEnum {
 struct SiriCommandIntent: AppIntent {
     static let title: LocalizedStringResource = "Orden por voz"
     static let description = IntentDescription("Pausa, volumen, siguiente episodio y lo esencial, en una sola frase.")
-    static let openAppWhenRun = false
+    static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Orden")
     var command: SiriCommand
@@ -199,8 +199,15 @@ struct OrbitalTitle: AppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Título"
     static let defaultQuery = OrbitalTitleQuery()
 
+    /// El nombre original del título («The Simpsons»): fijo aunque cambie el idioma o cómo lo digas, para que Siri,
+    /// Spotlight y los atajos apunten al mismo (AR5, 1 dic 2026; antes era lo dicho y cada forma era otra entidad).
     let id: String
-    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(id)") }
+    var displayRepresentation: DisplayRepresentation {
+        let names = SiriTitles.load().first { $0.first?.caseInsensitiveCompare(id) == .orderedSame } ?? [id]
+        let spoken = Self.spokenNames(names)
+        let shown = names.count > 1 ? names[1] : id
+        return DisplayRepresentation(title: "\(shown)", synonyms: spoken.filter { $0 != shown }.map { "\($0)" })
+    }
     /// Lo que se le pide a la consola: el nombre original de ese título (o lo dicho, si no se conoce).
     var asked: String { SiriTitles.original(for: id) ?? id }
 
@@ -218,9 +225,9 @@ struct OrbitalTitleQuery: EntityStringQuery {
     func entities(for identifiers: [String]) async throws -> [OrbitalTitle] { identifiers.map { OrbitalTitle(id: $0) } }
     func entities(matching string: String) async throws -> [OrbitalTitle] {
         let name = string.trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? [] : [OrbitalTitle(id: name)]
+        return name.isEmpty ? [] : [OrbitalTitle(id: SiriTitles.original(for: name) ?? name)]
     }
-    func suggestedEntities() async throws -> [OrbitalTitle] { SiriTitles.load().flatMap { OrbitalTitle.spokenNames($0) }.map { OrbitalTitle(id: $0) } }
+    func suggestedEntities() async throws -> [OrbitalTitle] { SiriTitles.load().compactMap(\.first).map { OrbitalTitle(id: $0) } }
 }
 
 /// Los títulos que Siri reconoce: los de «Seguir viendo» y tu lista (más Los Simpson, siempre), guardados en el iPhone. Cada
@@ -257,7 +264,7 @@ enum SiriTitles {
 struct PlayTitleIntent: AppIntent {
     static let title: LocalizedStringResource = "Poner en la TV"
     static let description = IntentDescription("Pone en tu Orbital una película o una serie, donde ibas.")
-    static let openAppWhenRun = false
+    static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Título", requestValueDialog: IntentDialog("¿Qué pongo en la TV?"))
     var show: OrbitalTitle
@@ -272,7 +279,7 @@ struct PlayTitleIntent: AppIntent {
 /// se quedan para los atajos que ya los usan.
 struct PauseTVIntent: UndoableIntent {
     static let title: LocalizedStringResource = "Pausar la TV"
-    static let openAppWhenRun = false
+    static let supportedModes: IntentModes = .background
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -287,7 +294,7 @@ struct PauseTVIntent: UndoableIntent {
 
 struct ResumeTVIntent: UndoableIntent {
     static let title: LocalizedStringResource = "Seguir en la TV"
-    static let openAppWhenRun = false
+    static let supportedModes: IntentModes = .background
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -304,7 +311,7 @@ struct ResumeTVIntent: UndoableIntent {
 struct TurnOnConsoleIntent: AppIntent {
     static let title: LocalizedStringResource = "Prender la consola"
     static let description = IntentDescription("Prende la tele en la entrada de tu Orbital y muestra la consola.")
-    static let openAppWhenRun = false
+    static let supportedModes: IntentModes = .background
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {

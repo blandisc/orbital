@@ -77,7 +77,8 @@ struct SavedListContent: View {
             }
         }
         // Al volver de una lista a Mi lista (o al revés), la que toca; lo que ya llegó de ella sale al instante.
-        .onAppear { model.refreshProgress(); Task { await model.choose(listID) } }
+        .onAppear { model.refreshProgress() }
+        .task(id: listID) { await model.choose(listID) }   // la tarea es de la pantalla: se cancela si te vas (AR6)
         .appSheet(isPresented: $adding) { addSheet }
         .modifier(SavedListManagement(observer: observer, reordering: $reordering, editing: selection.editing, listID: listID))
         .onChange(of: model.selected) { selection.editing = false }

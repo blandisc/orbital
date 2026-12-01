@@ -17,11 +17,11 @@ struct SimpsonsControlButton: ControlWidget {
     }
 }
 
-/// Abre Orbital en la ruleta de Los Simpson. Corre en la app (`openAppWhenRun`): la app le dice qué hacer al arrancar (`open`).
+/// Abre Orbital en la ruleta de Los Simpson. Corre en la app (`supportedModes` .foreground): la app le dice qué hacer al arrancar (`open`).
 struct OpenSimpsonsIntent: AppIntent {
     static let title: LocalizedStringResource = "Un Simpson al azar"
     static let isDiscoverable = true
-    static let openAppWhenRun = true
+    static let supportedModes: IntentModes = .foreground
     /// Lo pone la app al arrancar (abre la ruleta); en la extensión no existe y no hace nada.
     @MainActor static var open: (() -> Void)?
 

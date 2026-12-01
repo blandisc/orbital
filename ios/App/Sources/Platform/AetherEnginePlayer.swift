@@ -247,7 +247,7 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
 
     /// La capa de video de la vía propia del motor, dentro de la ventana (la más grande, por si hay otra de PiP).
     private static func sampleBufferLayer() -> AVSampleBufferDisplayLayer? {
-        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        let windows = AppWindows.all
         var found: [AVSampleBufferDisplayLayer] = []
         func walk(_ layer: CALayer) {
             if let video = layer as? AVSampleBufferDisplayLayer { found.append(video) }

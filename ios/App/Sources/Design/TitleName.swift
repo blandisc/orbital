@@ -9,8 +9,12 @@ import OrbitalModels
 ///     Text(verbatim: titleName(item.title, id: item.metaID, kind: item.kind))
 ///
 /// `DesignRulesTests.testTitlesGoThroughOneDoor` revisa que ninguna vista pinte el nombre crudo.
-struct TitleDoor {
+struct TitleDoor: Equatable {
     let names: TitleNames?
+
+    /// Igual si es el mismo libro de nombres: así SwiftUI no repinta todo lo que lee `titleName` en cada cambio del
+    /// entorno (AR1, 1 dic 2026; el mismo defecto que congeló la ruleta en iOS 27).
+    static func == (a: TitleDoor, b: TitleDoor) -> Bool { a.names === b.names }
 
     @MainActor func callAsFunction(_ raw: String, id: String?, kind: String? = nil) -> String {
         names?.name(raw, id: id, kind: kind) ?? DisplayTitle.resolve(raw: raw, known: nil)

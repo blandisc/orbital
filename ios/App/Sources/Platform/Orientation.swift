@@ -102,13 +102,19 @@ enum Orientation {
     }
 }
 
-/// La ventana de la app (la primera escena): sus márgenes seguros y sus ventanas (el modo claro u oscuro se pone en todas).
+/// Las ventanas de la app: la única puerta a `connectedScenes` (AR4, 1 dic 2026). Con varias ventanas (iPad, Mac) manda la
+/// que está al frente, no la primera que se abrió.
 @MainActor
 enum AppWindows {
-    static var scene: UIWindowScene? { UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first }
+    /// Todas las escenas de ventana, la que está al frente primero.
+    static var scenes: [UIWindowScene] {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .sorted { ($0.activationState == .foregroundActive ? 0 : 1) < ($1.activationState == .foregroundActive ? 0 : 1) }
+    }
+    static var scene: UIWindowScene? { scenes.first }
     /// La ventana principal (la que recibe el teclado): para lo que mide o captura la ventana entera (`Perf`).
-    static var keyWindow: UIWindow? { UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first }
-    static var all: [UIWindow] { UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows) }
+    static var keyWindow: UIWindow? { scenes.lazy.compactMap(\.keyWindow).first ?? all.first }
+    static var all: [UIWindow] { scenes.flatMap(\.windows) }
 
     /// Pone en la escena el tamaño mínimo de ventana (`WindowMetrics.minimum`): en la Mac y en el iPad. En el iPhone no hace
     /// nada (la ventana es la pantalla).

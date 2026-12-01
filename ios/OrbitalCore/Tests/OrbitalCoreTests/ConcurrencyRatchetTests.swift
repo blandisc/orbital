@@ -1,0 +1,33 @@
+import XCTest
+
+/// Lo que Apple pide para que la app no falle en silencio (revisión de arquitectura AR6, 1 dic 2026): errores que se tragan
+/// (`try?`), tipos que juran ser seguros entre hilos sin probarlo y tareas que nadie cancela. Hoy hay muchos; este trinquete
+/// solo deja que bajen. Al quitar algunos, baja el tope aquí. Las tareas de una pantalla van en `.task` (se cancelan solas).
+final class ConcurrencyRatchetTests: XCTestCase {
+    static let ceilings: [String: Int] = [
+        "try?": 1020,
+        "@unchecked Sendable": 57,
+        "nonisolated(unsafe)": 34,
+        "Task.detached": 22,
+    ]
+
+    func testUnsafeConcurrencyOnlyShrinks() throws {
+        var repo = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { repo.deleteLastPathComponent() }
+        var counts: [String: Int] = [:]
+        for dir in ["ios/App/Sources", "ios/App/Shared", "ios/OrbitalCore/Sources"] {
+            let root = repo.appendingPathComponent(dir)
+            let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).allObjects
+            for case let file as URL in files where file.pathExtension == "swift" {
+                for line in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n") {
+                    if line.trimmingCharacters(in: .whitespaces).hasPrefix("//") { continue }
+                    for key in Self.ceilings.keys where line.contains(key) { counts[key, default: 0] += 1 }
+                }
+            }
+        }
+        for (key, ceiling) in Self.ceilings.sorted(by: { $0.key < $1.key }) {
+            let now = counts[key, default: 0]
+            XCTAssertLessThanOrEqual(now, ceiling, "«\(key)» subió a \(now) (tope \(ceiling)): maneja el error, usa `.task` o un tipo Sendable de verdad")
+        }
+    }
+}
