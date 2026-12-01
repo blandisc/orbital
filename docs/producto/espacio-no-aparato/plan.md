@@ -174,6 +174,9 @@ solo para puntero, textos y lo que de verdad es de la Mac.
   (ancho, alto y pliegue), no el aparato», con la prueba que la cuida.
 
 ## Decisiones para Fer
+
+**Decidido el 1 dic 2026: EN1-A, EN2-B, EN3-A.** iOS 26 se queda como hoy (el mínimo sigue en 26); la Mac conserva sus pestañas junto al logo (excepción por puntero, no por tamaño); el iPad ancho no se parte por ahora (la partición solo donde hay pliegue). Las fases usan estas respuestas: en la Fase 1 la puerta de iOS 26 devuelve «sin pliegue»; en la Fase 2 `tabsInLogoRow` conserva la Mac; en la Fase 4 `DS.Fold.splits` solo con `Room.fold`.
+
 Canvas: https://claude.ai/artifact/CuX2nEE5Qwt86CCsn3p9wN (EN1–EN3). Resumen:
 - **EN1** — qué pasa en iOS 26: A) se queda igual que hoy (recomendado) · B) subir el mínimo a iOS 27.
 - **EN2** — la Mac: A) se acomoda como un iPad del mismo ancho · B) conserva su barra de pestañas propia (recomendado).
