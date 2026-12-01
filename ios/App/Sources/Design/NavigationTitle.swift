@@ -57,3 +57,28 @@ private struct DSInlineTitleKey: ViewModifier {
         content.dsInlineTitle(Text(verbatim: Strings.tr(key, language: locale.language.languageCode?.identifier ?? "es")))
     }
 }
+
+/// El título de una pestaña («Biblioteca», «Buscar»). Con el Duo abierto y acostado se queda a la izquierda, grande, sin
+/// achicarse al bajar: el del sistema se encogía al centro de la barra, justo encima del pliegue (30 nov 2026). En los demás
+/// aparatos, el del sistema (`inlineLarge`). `key` vacío: sin título.
+private struct DSTabTitle: ViewModifier {
+    let key: String
+    @Environment(\.locale) private var locale
+
+    func body(content: Content) -> some View {
+        let text = Strings.tr(key, language: locale.language.languageCode?.identifier ?? "es")
+        let beside = DS.Fold.splits && !key.isEmpty
+        content.navigationTitle(Text(verbatim: beside ? "" : text))
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    if beside { Text(verbatim: text).recipe(.display).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader) }
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
+    }
+}
+
+extension View {
+    /// Receta: el título de una pestaña (una clave del catálogo); ver `DSTabTitle`.
+    func dsTabTitle(_ key: String) -> some View { modifier(DSTabTitle(key: key)) }
+}

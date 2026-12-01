@@ -18,6 +18,34 @@ extension TitleView {
         }
     }
 
+    /// «Detalles» bajo el arte, en pantalla ancha: los créditos, tu calificación y tus vistas; y las reseñas. Lo que se lee, a un
+    /// ancho de lectura (en la Mac las reseñas iban de orilla a orilla en un solo renglón larguísimo).
+    @ViewBuilder func detailsReading(_ model: TitleModel) -> some View {
+        // En el Duo abierto, los créditos y lo tuyo a la izquierda y las reseñas a la derecha: a un ancho de lectura, las
+        // reseñas cruzaban el pliegue (30 nov 2026).
+        if DS.Fold.splits {
+            FoldHalves(splits: true, alignment: .top) { yours(model) } trailing: { reviews(model) }
+        } else {
+            VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) { yours(model); reviews(model) }
+                .frame(maxWidth: DS.TitleAction.wideReading, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder private func yours(_ model: TitleModel) -> some View {
+        VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
+            creditLine(model)
+            yourRating(model)
+            yourViewings(model)
+        }
+    }
+
+    @ViewBuilder private func reviews(_ model: TitleModel) -> some View {
+        if let review = env.letterboxdReview(model.metaID) { LetterboxdReviewCard(entry: review, watched: LetterboxdWords.watched(review, language: env.services.appSettings.uiLanguage)) }
+        if let info = letterboxdInfo, !info.reviews.isEmpty {
+            LetterboxdPublicReviews(reviews: info.reviews, link: info.slug.flatMap { URL(string: "\(Letterboxd.site)/film/\($0)/reviews/by/activity/") })
+        }
+    }
+
     /// Como los créditos del cine, en una línea: «Dirección Denis Villeneuve · Guion Jon Spaihts» y «Con …».
     @ViewBuilder func creditLine(_ model: TitleModel) -> some View {
         let crew = model.extras?.crew ?? []

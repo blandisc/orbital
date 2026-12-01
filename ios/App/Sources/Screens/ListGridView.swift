@@ -158,7 +158,7 @@ struct PlatformRankingsView: View {
             DSEmptyState(symbol: "tray", title: Text("Hoy no hay ranking de este servicio."))
         }
         FilteredRanking(items: items, collections: env.collections, showsKindFilter: false) { shown in
-        LazyVGrid(columns: DS.Poster.pairColumns(spacing: DS.Space.s2, wideMin: DS.Poster.rankedWideMin), spacing: DS.Space.s6) {
+        LazyVGrid(columns: DS.Poster.rankedColumns(spacing: DS.Space.s2), spacing: DS.Space.s6) {
             if items.isEmpty && model.isLoading(ranking: ranking) { ShelfSkeleton() }
             ForEach(Array(shown.enumerated()), id: \.element.id) { index, s in
                 TitleNavigationLink(route: s.route) {

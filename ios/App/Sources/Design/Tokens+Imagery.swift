@@ -50,6 +50,9 @@ extension DS {
         /// El póster de una tira: 112 pt en el iPhone; en una ventana ancha (iPad, Mac, desde `gridWideWidth`) más grande: con
         /// el tamaño del teléfono se veían diminutos en una pantalla de 13". Se lee al pintar: cambia solo al cambiar la ventana.
         static var railWidth: CGFloat {   // con espacio, C5 (`filling`); si no, sin el panel de la derecha
+            // El Duo abierto: tres por mitad, y en reposo el pliegue cae entre dos pósters en toda fila (Biblioteca, Explorar,
+            // la ficha), como en Inicio; antes uno quedaba partido («Mi lista», 30 nov 2026).
+            if let fold = Fold.cardWidth(perHalf: 3) { return fold }
             let wide = ProcessInfo.onMac ? Mac.railWidth : railWidthWide
             return WindowMetrics.roomy ? filling(target: wide, columns: railColumns) : WindowMetrics.column.width >= gridWideWidth ? wide : railWidthCompact
         }
@@ -106,6 +109,16 @@ extension DS {
         /// botones esquivan el pliegue (`gap`, `half`, `DS.TitleAction.duoFoldGap`).
         static let seam = DS.Space.s2
         /// Lo que mide una mitad de tarjetas: de la orilla a la costura del pliegue.
+        /// FD1-B: lo que se recorre el texto de una tarjeta que toca el pliegue (en coordenadas de la ventana) para quedar fuera
+        /// de él con su aire; cero si no lo toca o no es el Duo abierto.
+        static func textInsets(of frame: CGRect) -> EdgeInsets {
+            guard splits else { return EdgeInsets() }
+            let start = CGFloat(WindowMetrics.duoHalf), end = start + WindowMetrics.foldWidth
+            var insets = EdgeInsets()
+            if frame.minX > start - air, frame.minX < end + air { insets.leading = end + air - frame.minX }
+            if frame.maxX > start - air, frame.maxX < end + air { insets.trailing = frame.maxX - (start - air) }
+            return insets
+        }
         static var cardHalf: CGFloat { (WindowMetrics.column.width - 2 * DS.Space.gutter - seam) / 2 }   // desde la columna: con margen seguro a un lado, la del pliegue se corría (DuoOpenUITests)
         /// Una fila que se desliza en el Duo (nil fuera de él): el ancho de cada tarjeta para que quepan `perHalf` en una mitad.
         /// Con `pause(after:)`, en reposo el pliegue cae entre dos tarjetas, como «Seguir viendo» (Fernando, 30 nov 2026).

@@ -138,6 +138,9 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   Lo cuidan `DuoHomeBarUITests` y `DesignRulesTests+DuoHome`.
 - En el Duo abierto, ningún texto ni botón cruza el pliegue (≈ 40 pt en medio; `WindowMetrics.foldWidth`, `duoHalf`); el arte
   sí, sin franja vacía (FD1-B, Fernando, 30 nov 2026: las filas y cuadrículas corren como en el iPad, `DS.Fold.seam`).
+  Por eso el nombre bajo un póster que toca el pliegue se recorre hasta salir de él (`DS.Fold.textInsets`, lo mide la
+  portada misma), las filas de pósters y de listas llenan cada mitad (`DS.Fold.cardWidth`) y el título de una pestaña, al
+  deslizar, se queda a la izquierda (`dsTabTitle`): centrado caía en la bisagra.
   Acostado, la ficha se parte en dos columnas: lo que se hace termina antes del pliegue y la sinopsis empieza después
   (DU2-B); el control de la TV ocupa la mitad derecha y lo de la izquierda se sigue usando (DU4-A, `duoHalfPanel`; el
   inspector del sistema ahí oscurece la otra mitad). A medio abrir, el video sube a la mitad de arriba (DU5-A,
@@ -1692,7 +1695,7 @@ no sale dos veces. Lo cuida `DesignRulesTests.testRemoteKeepsTheKeyboardAndCanCl
 
 - Duo abierto y acostado: los avisos de vacío, de error y de «Sin internet» van en la mitad izquierda, nunca centrados sobre el pliegue (30 nov 2026).
 - «Decide por mí» en el Duo: de pie, arriba solo los carteles (grandes) y abajo, centrados en su mitad, las maneras, los filtros, el nombre y «Ver»; acostado, los carteles a todo lo que quepa y debajo el nombre a la izquierda y los botones a la derecha (30 nov 2026).
-- Una pantalla que se parte en el pliegue usa la pieza común `FoldHalves`; nadie arma a mano sus dos mitades (30 nov 2026). Las que aún lo hacen (Aprende, guía, bienvenida, Ajustes de la Mac) pasan a ella al tocarlas.
+- Una pantalla que se parte en el pliegue usa la pieza común `FoldHalves`; nadie arma a mano sus dos mitades (30 nov 2026); Aprende, la guía, la bienvenida y Ajustes ya la usan.
 - Una hoja, tarjeta o panel no deja un hueco abajo: el aire de abajo (y el de arriba) es el de los lados, más un respiro. La
   hoja mide lo que trae, y donde no hay asa ni barra de inicio (el panel del Duo) su aire es el de los lados. Se mide en los
   pixeles, no a ojo: `EvenAir` en las pruebas de interfaz (Fernando, 30 nov 2026: «en la tarjeta de versión hay un espacio vacío abajo»).

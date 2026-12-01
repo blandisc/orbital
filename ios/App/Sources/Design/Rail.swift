@@ -70,6 +70,9 @@ struct TitleLink: View {
     /// Otro póster si el primero no carga (Buscar: el de TMDB).
     var fallbackPoster: String? = nil
     @Environment(\.posterCaptions) private var captions
+    /// En el Duo abierto, si la portada toca el pliegue (`DS.Fold.textInsets(of:)`): el nombre se recorre para no quedar en la
+    /// bisagra (FD1-B: el arte la cruza, el texto no). Lo mide la portada misma: vale en toda cuadrícula.
+    @State private var foldInsets = EdgeInsets()
 
     /// El marcador va como botón encima del enlace (dentro del enlace, el toque abriría la ficha).
     private var bookmarkIsControl: Bool { bookmarked && unbookmark != nil && badge == nil && rank == nil && platformRank == nil }
@@ -87,9 +90,16 @@ struct TitleLink: View {
                     .titleZoomSource(route)
                 // En una tira (Editorial) el póster habla solo; en una cuadrícula (resultados, géneros) el nombre ayuda a distinguir.
                 if captions {
-                    Text(verbatim: titleName(route.title, id: route.metaID, kind: route.kind)).recipe(.footnote).lineLimit(1).frame(width: width, alignment: .leading)
-                    if let detail { detail.recipe(.footnote).lineLimit(detailLines).frame(width: width, alignment: .leading) }
+                    Group {
+                        Text(verbatim: titleName(route.title, id: route.metaID, kind: route.kind)).recipe(.footnote).lineLimit(1)
+                        if let detail { detail.recipe(.footnote).lineLimit(detailLines) }
+                    }
+                    .padding(foldInsets)
+                    .frame(width: width, alignment: .leading)
                 }
+            }
+            .onGeometryChange(for: EdgeInsets.self) { captions && DS.Fold.splits ? DS.Fold.textInsets(of: $0.frame(in: .global)) : EdgeInsets() } action: {
+                foldInsets = $0
             }
         }
         .buttonStyle(.plain)

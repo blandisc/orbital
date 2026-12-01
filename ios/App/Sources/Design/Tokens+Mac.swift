@@ -166,6 +166,11 @@ extension DS.Poster {
     /// margen y tapaba la cifra de la de al lado (22 nov 2026).
     static var rankedWideMin: CGFloat { railWidth + rankDigitRoom }
     static let rankDigitRoom: CGFloat = 64
+    /// Las columnas de una cuadrícula de puestos. En el Duo abierto, dos por mitad: con el mínimo de arriba cabía una por pantalla
+    /// y cada póster quedaba solo en medio de 420 pt vacíos («Lo mejor de Acción», 30 nov 2026). La cifra se encima en el póster.
+    static func rankedColumns(spacing: CGFloat) -> [GridItem] {
+        DS.Fold.columns(perHalf: 2, spacing: spacing) ?? pairColumns(spacing: spacing, wideMin: rankedWideMin)
+    }
     /// C5: con espacio, las tiras cuentan columnas (de 5 a 10 pósters, de 3 a 6 tarjetas anchas) y llenan el renglón hasta la orilla.
     static let railColumns = 5...10, stillColumns = 3...6
     /// El ancho para que quepan las que tocan (cerca de `target`) más un pedazo de la siguiente (`peek`), entre las dos orillas.

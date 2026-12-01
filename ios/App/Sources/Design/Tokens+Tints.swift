@@ -145,6 +145,9 @@ extension DS {
         /// Tus listas en mosaico: dos columnas en el iPhone; en ventana ancha (iPad, Mac), las que quepan de `listTileMin`.
         static let listColumns = 2
         static let listTileMin: CGFloat = 180
+        /// Un mosaico de lista en la fila de Biblioteca. En el Duo abierto, dos por mitad: con 180 uno quedaba partido por el
+        /// pliegue (30 nov 2026).
+        static var listTileWidth: CGFloat { DS.Fold.cardWidth(perHalf: 2) ?? listTileMin }
         /// TL-A (Fernando, 23 nov 2026): en Explorar, todas tus listas a la vez en cuadrícula, con portadas en rectángulo 4:3
         /// (aprovechan el ancho sin que dos columnas llenen la pantalla).
         static let gridAspect: CGFloat = 4 / 3

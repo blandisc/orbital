@@ -352,16 +352,7 @@ struct TitleView: View {
         case .similar: if let extras = model.extras { rich(extras, trailers: false, people: false).padding(.horizontal, -side) }
         case .details:
             // Lo que se lee, a un ancho de lectura: en la Mac las reseñas iban de orilla a orilla en un solo renglón larguísimo.
-            VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
-                creditLine(model)
-                yourRating(model)
-                yourViewings(model)
-                if let review = env.letterboxdReview(model.metaID) { LetterboxdReviewCard(entry: review, watched: LetterboxdWords.watched(review, language: env.services.appSettings.uiLanguage)) }
-                if let info = letterboxdInfo, !info.reviews.isEmpty {
-                    LetterboxdPublicReviews(reviews: info.reviews, link: info.slug.flatMap { URL(string: "\(Letterboxd.site)/film/\($0)/reviews/by/activity/") })
-                }
-            }
-            .frame(maxWidth: DS.TitleAction.wideReading, alignment: .leading)
+            detailsReading(model)
             if let extras = model.extras { rich(extras, people: false, similar: false).padding(.horizontal, -side) }
             TitleLayoutHost { AnyView(details(model)) }
         }

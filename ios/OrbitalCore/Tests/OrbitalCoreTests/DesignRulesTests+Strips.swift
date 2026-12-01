@@ -29,7 +29,8 @@ extension DesignRulesTests {
     func testRankedGridsMakeRoomForTheirNumber() throws {
         for file in try sources(["Screens"]) where file.lines.contains(where: { $0.contains("RankedPosterCard(") }) {
             for line in file.lines where line.contains("LazyVGrid(") {
-                XCTAssertTrue(line.contains("rankedWideMin"), "\(file.name): una cuadrícula de puestos usa `DS.Poster.rankedWideMin`")
+                // `DS.Poster.rankedColumns` lo usa por dentro (y en el Duo abierto pone dos por mitad).
+                XCTAssertTrue(line.contains("rankedWideMin") || line.contains("DS.Poster.rankedColumns("), "\(file.name): una cuadrícula de puestos usa `DS.Poster.rankedWideMin`")
             }
         }
     }

@@ -70,12 +70,12 @@ struct LibraryHome: View {
                 SavedListTile(name: Text("Favoritos"), detail: detail(SavedModel.favorites, empty: Text("Desde «Guardar en…»")),
                               posters: model.listPosters[SavedModel.favorites] ?? [], symbol: DS.Favorites.symbolFilled)
             }
-            .frame(width: DS.Saved.listTileMin)
+            .frame(width: DS.Saved.listTileWidth)
             ForEach(own) { list in
                 NavigationLink(value: SavedListRoute(id: list.id)) {
                     SavedListTile(name: Text(verbatim: list.name), detail: detail(list.id, empty: Text("Lista de Trakt")), posters: model.listPosters[list.id] ?? [])
                 }
-                .frame(width: DS.Saved.listTileMin)
+                .frame(width: DS.Saved.listTileWidth)
             }
         }
         .buttonStyle(.plain)
