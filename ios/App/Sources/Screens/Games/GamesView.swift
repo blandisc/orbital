@@ -132,6 +132,15 @@ struct GameArt: View {
             EllipticalGradient(colors: [hue.opacity(DS.Poster.missingGlow), hue.opacity(DS.Poster.missingBase)],
                                center: UnitPoint(x: 0.25, y: 0.15), startRadiusFraction: 0, endRadiusFraction: 1)
                 .background(DS.backdropDeep)
+            if url == nil, !showsTitle {
+                // Sin arte ni nombre (la ficha, la caja de una fila): el control, como el destacado (30 nov 2026).
+                GeometryReader { box in
+                    Image(systemName: DS.Symbol.missingGame).resizable().scaledToFit()
+                        .foregroundStyle(DS.text.opacity(DS.Opacity.faint))
+                        .frame(width: min(box.size.width, box.size.height) * DS.Poster.missingIconShare)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
             if let url {
                 RemoteImage(url: url, maxPoints: DS.Games.artMaxPoints) { phase in
                     if case .success(let image) = phase {

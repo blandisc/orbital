@@ -111,5 +111,7 @@ extension DesignRulesTests {
     func testGamesWithoutArtShowAController() throws {
         let f = try XCTUnwrap(sources().first { $0.path.hasSuffix("/GamesHome.swift") })
         XCTAssertTrue(f.lines.contains { $0.contains("missingSymbol: DS.Symbol.missingGame") }, "el destacado de Juegos sin arte enseña una película")
+        let art = try XCTUnwrap(sources().first { $0.path.hasSuffix("/GamesView.swift") })
+        XCTAssertTrue(art.lines.contains { $0.contains("Image(systemName: DS.Symbol.missingGame)") }, "la ficha y las cajas de un juego sin arte quedan vacías")
     }
 }
