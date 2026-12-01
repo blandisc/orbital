@@ -217,3 +217,23 @@ extension View {
     /// Ver `NoticeWidth`.
     func noticeWidth() -> some View { modifier(NoticeWidth()) }
 }
+
+/// FD1-B: el texto de una tarjeta (su nombre, su detalle) se recorre para no quedar en el pliegue del Duo abierto; el arte sí
+/// lo cruza. Lo mide el renglón mismo en la ventana (`DS.Fold.textInsets`): vale en toda cuadrícula o fila. Fuera del Duo
+/// abierto no mide nada.
+struct ClearsFold: ViewModifier {
+    @State private var insets = EdgeInsets()
+
+    func body(content: Content) -> some View {
+        content.padding(insets)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: EdgeInsets.self) { DS.Fold.splits ? DS.Fold.textInsets(of: $0.frame(in: .global)) : EdgeInsets() } action: {
+                insets = $0
+            }
+    }
+}
+
+extension View {
+    /// Ver `ClearsFold`.
+    func clearsFold() -> some View { modifier(ClearsFold()) }
+}

@@ -21,12 +21,14 @@ extension DesignRulesTests {
     /// Las filas de Inicio que se deslizan (Seguir viendo, Canales, el Top 10) dejan el pliegue entre dos tarjetas en reposo:
     /// en el Duo abierto, dos por mitad (`DS.Fold.cardWidth` y `DS.Fold.pause`, o los pares de `HomeBoard.duo`). Antes la segunda
     /// de Canales quedaba encima del pliegue y el póster 2 del Top 10 tocaba su orilla (Fernando, 30 nov 2026: «pulida»).
-    /// FD1-B: el arte cruza el pliegue, el texto no. El nombre bajo un póster de cuadrícula se recorre (lo mide la portada) y el
+    /// FD1-B: el arte cruza el pliegue, el texto no. El nombre bajo un póster o una lista se recorre (`clearsFold`, también si la tarjeta cruza todo el pliegue) y el
     /// título de Biblioteca y Buscar, al deslizar, se queda a la izquierda (centrado caía en la bisagra; 30 nov 2026).
     func testTextUnderPostersAndTabTitlesAvoidTheFold() throws {
         let all = try sources()
-        let rail = try XCTUnwrap(all.first { $0.path.hasSuffix("Design/Rail.swift") }).lines.joined(separator: "\n")
-        XCTAssertTrue(rail.contains("DS.Fold.textInsets("), "TitleLink: el nombre bajo el póster no esquiva el pliegue")
+        for name in ["Design/Rail.swift", "Design/SavedTabs.swift"] {
+            let text = try XCTUnwrap(all.first { $0.path.hasSuffix(name) }).lines.joined(separator: "\n")
+            XCTAssertTrue(text.contains(".clearsFold()"), "\(name): el nombre bajo la portada no esquiva el pliegue (`clearsFold`)")
+        }
         for name in ["DownloadsView.swift", "BrowseView.swift"] {
             let text = try XCTUnwrap(all.first { $0.path.hasSuffix(name) }).lines.joined(separator: "\n")
             XCTAssertTrue(text.contains(".dsTabTitle("), "\(name): el título centrado cae en el pliegue del Duo")
@@ -72,6 +74,12 @@ extension DesignRulesTests {
 
     /// Con el Duo abierto y acostado, toda hoja se abre en la mitad derecha (no centrada encima del pliegue) y a la medida de lo
     /// que trae; `DuoOpenUITests.testSheetsOpenInTheRightHalf` mide su aire en pixeles (30 nov 2026).
+    /// Hoja o panel se decide al abrir: girar o doblar el Duo con la hoja abierta la dejaba «abierta» sin verse (30 nov 2026).
+    func testSheetOrPanelIsDecidedOnOpen() throws {
+        let sheet = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "AppSheet.swift" }).lines.joined(separator: "\n")
+        XCTAssertEqual(sheet.components(separatedBy: "latched ?? DuoSideSheet.on").count - 1, 2, "FlagSheet e ItemSheet fijan hoja o panel al abrir")
+    }
+
     func testSheetsOpenBesideTheFold() throws {
         let f = try XCTUnwrap(sources().first { $0.path.hasSuffix("/AppSheet.swift") }).lines.joined(separator: "\n")
         XCTAssertTrue(f.contains("DuoSideCover(shown: isPresented && side") && f.contains("DuoSideCover(shown: item != nil && side") && f.contains("FitsItsContent"),

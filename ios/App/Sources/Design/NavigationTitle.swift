@@ -68,12 +68,15 @@ private struct DSTabTitle: ViewModifier {
     func body(content: Content) -> some View {
         let text = Strings.tr(key, language: locale.language.languageCode?.identifier ?? "es")
         let beside = DS.Fold.splits && !key.isEmpty
+        // En el Duo, el del sistema va vacío: `toolbar(removing: .title)` no quita el grande de `inlineLarge` y salía dos veces.
         content.navigationTitle(Text(verbatim: beside ? "" : text))
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    if beside { Text(verbatim: text).recipe(.display).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader) }
+                if beside {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Text(verbatim: text).recipe(.display).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
                 }
-                .sharedBackgroundVisibility(.hidden)
             }
     }
 }

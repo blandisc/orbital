@@ -22,6 +22,7 @@ struct SavedListTile: View {
                 name.recipe(.cardTitle).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 if let detail { detail.recipe(.footnote, color: DS.textMuted).lineLimit(1) }
             }
+            .clearsFold()   // FD1-B: el nombre de la lista no queda en el pliegue del Duo
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)

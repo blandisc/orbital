@@ -1,0 +1,96 @@
+<title>Orbital sin TV</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Tres teléfonos lado a lado, uno por opción; abajo, la recomendación. */
+:root{--bg:#f3f2f7;--fg:#17162a;--muted:#5d5b73;--card:#fff;--line:#dcdae6;--accent:#2a9d8f;--phone:#14131f;--pfg:#f1f0f7;--pmuted:#a3a1b8;--warn:#e7b04a;--ok:#2a9d8f;
+--display:"Space Grotesk",system-ui,sans-serif;--body:Inter,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f0e17;--fg:#ecebf3;--muted:#a3a1b8;--card:#1a1926;--line:#2c2a3c;--accent:#4fc3b4;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f0e17;--fg:#ecebf3;--muted:#a3a1b8;--card:#1a1926;--line:#2c2a3c;--accent:#4fc3b4;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 48px}
+main{max-width:1040px;margin:0 auto;display:grid;gap:28px}
+h1{font-family:var(--display);font-size:2rem;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:1.15rem;margin:0}
+p{margin:0;max-width:65ch}
+.lead{color:var(--muted)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px;align-content:start;min-width:0}
+.opt.rec{border-color:var(--accent);border-width:2px}
+.code{font-family:var(--display);font-weight:600;color:var(--accent);letter-spacing:.04em}
+.tag{display:inline-block;font-size:.75rem;font-weight:600;color:var(--accent);margin-left:6px}
+.phone{background:var(--phone);color:var(--pfg);border-radius:28px;padding:14px 12px;height:300px;display:grid;grid-template-rows:auto auto 1fr auto;gap:10px;font-size:12px}
+.bar{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.logo{font-family:var(--display)}
+.dot{width:16px;height:16px;border-radius:50%;background:#c9c6d8}
+.note{border-radius:12px;padding:8px 10px;background:#2a2838;display:grid;gap:4px}
+.note b{color:var(--warn);font-size:11px}
+.note.tv b{color:var(--ok)}
+.note .btn{justify-self:start;background:#3a3850;border-radius:999px;padding:3px 10px;font-size:11px}
+.row{display:flex;gap:6px}
+.row i{flex:1;height:70px;border-radius:8px;background:linear-gradient(160deg,#3b3a55,#24233a)}
+.dock{justify-self:center;background:#2a2838;border-radius:999px;padding:6px 14px;color:var(--pmuted);font-size:10px}
+.sp{height:0}
+ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.who{font-size:.85rem;color:var(--muted)}
+.rec-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:8px}
+</style>
+<main>
+  <header style="display:grid;gap:8px">
+    <h1>¿Qué ve quien no tiene la TV encendida?</h1>
+    <p class="lead">Hoy, si Orbital no encuentra tu TV, la app no dice nada en Inicio: solo esconde «Ver en la TV» y el control dice «Tu Orbital no contesta» cuando lo abres. Elige una opción y dicta su código.</p>
+  </header>
+
+  <section class="opts">
+    <article class="opt">
+      <div><span class="code">TV1-A</span> · Dejarlo como está</div>
+      <div class="phone" aria-hidden="true">
+        <div class="bar"><span class="logo">orbital</span><span class="dot"></span></div>
+        <div class="sp"></div>
+        <div class="row"><i></i><i></i><i></i></div>
+        <div class="dock">Inicio · Explorar · Biblioteca</div>
+      </div>
+      <ul>
+        <li>Quien usa: no ve ningún aviso; las cosas de la TV simplemente no aparecen.</li>
+        <li>Gana: pantalla limpia, nada que cerrar.</li>
+        <li>Pierde: si tu TV se apagó o cambió de red, no sabes por qué ya no está «Ver en la TV».</li>
+      </ul>
+    </article>
+
+    <article class="opt rec">
+      <div><span class="code">TV1-B</span> · Avisar solo si ya tenías TV <span class="tag">recomendada</span></div>
+      <div class="phone" aria-hidden="true">
+        <div class="bar"><span class="logo">orbital</span><span class="dot"></span></div>
+        <div class="note"><b>Tu TV no contesta</b><span>Revisa que esté encendida y en la misma red.</span><span class="btn">Reintentar</span></div>
+        <div class="row"><i></i><i></i><i></i></div>
+        <div class="dock">Inicio · Explorar · Biblioteca</div>
+      </div>
+      <ul>
+        <li>Quien usa: si ya había conectado su TV y hoy no contesta, ve un aviso arriba de Inicio, igual que el de «Sin internet».</li>
+        <li>Gana: entiende qué pasa y lo arregla con un toque.</li>
+        <li>Pierde: un renglón más en Inicio mientras la TV está apagada.</li>
+        <li>Quien nunca tuvo TV (la versión de la App Store) no ve nada.</li>
+      </ul>
+    </article>
+
+    <article class="opt">
+      <div><span class="code">TV1-C</span> · Invitar a conectar una TV</div>
+      <div class="phone" aria-hidden="true">
+        <div class="bar"><span class="logo">orbital</span><span class="dot"></span></div>
+        <div class="note tv"><b>Conecta tu TV</b><span>Empieza aquí y sigue en la sala.</span><span class="btn">Conectar</span></div>
+        <div class="row"><i></i><i></i><i></i></div>
+        <div class="dock">Inicio · Explorar · Biblioteca</div>
+      </div>
+      <ul>
+        <li>Quien usa: todos los que no tienen TV conectada ven una tarjeta para conectarla.</li>
+        <li>Gana: descubren que Orbital funciona con la TV.</li>
+        <li>Pierde: en la App Store casi nadie tiene la consola; la tarjeta promete algo que no pueden usar.</li>
+      </ul>
+    </article>
+  </section>
+
+  <section class="rec-box">
+    <h2>Mi recomendación: TV1-B</h2>
+    <p>Solo habla cuando hay algo que arreglar: a ti te avisa si la TV se cayó, y a quien bajó Orbital de la App Store sin consola no le muestra nada que no pueda usar. Usa el mismo aviso que ya tiene «Sin internet», así no se inventa una pieza nueva.</p>
+    <p class="who">Mientras decides, la app sigue como en TV1-A.</p>
+  </section>
+</main>

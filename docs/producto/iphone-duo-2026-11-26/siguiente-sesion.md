@@ -195,3 +195,33 @@ Sigue abierto:
 3. Sin TV: falta un aviso que diga que no hay TV.
 4. Consolidar: Aprende, la guía, la bienvenida y Ajustes de la Mac pasan a `FoldHalves` al tocarlas.
 5. El barrido no llega a Listas, Historial ni «Lo que ves» (sus banderas abren Explorar/Biblioteca): hay que tocarlas a mano.
+
+## Avance del 30 nov (cuarta sesión): hojas a la derecha, texto fuera del pliegue y la pasada en las cuatro posturas
+
+Commits en `main`: de9cb8e9, a775ed0c, 1626170b.
+
+- **Acostado:** toda hoja que pasa por `appSheet` (Versión, Filtros, Guardar…) se abre como panel en la mitad derecha, a
+  la medida de lo que trae; tocar la mitad izquierda la cierra (`DuoSideCover` en `AppSheet.swift`). Comprobado con
+  toques: `DuoOpenUITests.testSheetsOpenInTheRightHalf` y `testFiltersOpenInTheRightHalf`, con `EvenAir`.
+- **`EvenAir`** (`ios/App/UITests/EvenAir.swift`): mide en píxeles el aire de una hoja o tarjeta; el de abajo no puede
+  pasar del de los lados más 12 pt. Regla en `docs/ios-interfaz.md`.
+- **Hueco al pie de «Versión»** (Duo cerrado: 58 pt abajo contra 16 a los lados): contaba dos veces la barra de inicio, y
+  `fittedScrollSheet` sumaba 32 pt aunque cupiera. Ahora queda en ~25 pt; mejor también en el iPhone 17 Pro.
+- **FoldHalves** en Aprende, la guía, la bienvenida, Ajustes y los créditos/reseñas de la ficha.
+- **Texto fuera del pliegue (FD1-B):** el nombre bajo un póster de cuadrícula se recorre (`DS.Fold.textInsets`, lo mide
+  la portada); filas de Biblioteca 3 por mitad y tus listas 2 por mitad; puestos 2 por mitad; el título de Biblioteca y
+  Buscar se queda a la izquierda al deslizar (`dsTabTitle`).
+- **Pasada completa** con `barrido.sh` (27 pantallas) en A, P, M y C, revisada en hojas de contacto. Sin defectos graves
+  propios fuera de los de abajo.
+
+Lo que queda (no es de esta sesión o falta decidir):
+
+- **Juegos** (otra sesión lo está editando): el título de Juegos al deslizar queda en el pliegue (aplicar `dsTabTitle`);
+  la pastilla «Elden Ring · Jugando en la consola» tapa el renglón «Mando» de la ficha de un juego en P, M y C; en P/M la
+  consola muestra una sola fila de cinco juegos con la quinta cortada.
+- **Reproductor** (`PlayerScreen*`, otra sesión): no se tocó.
+- **TV1, sin TV:** Canvas `canvas-sin-tv.html` (https://claude.ai/artifact/5XqDMZ4nYxhuZ4WgJqNw8Q); recomendado TV1-B.
+- **Buscar sin resultados** dice «No se pudo buscar / No pude buscar» en la demo (sin clave de TMDB en la Mac): el texto
+  se repite; revisar con red real.
+- Banderas que no abren su pantalla en el barrido: `historial`, `vistas`, `listas`, `decide` (este a veces) y
+  `descargas`; «Lo que ves» no tiene bandera.

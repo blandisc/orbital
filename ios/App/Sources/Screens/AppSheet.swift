@@ -23,12 +23,15 @@ private struct FlagSheet<Sheet: View>: ViewModifier {
     let onDismiss: (() -> Void)?
     let sheet: () -> Sheet
     @Environment(AppEnvironment.self) private var env
+    /// Hoja o panel se decide al abrir y se queda así hasta cerrarla (`DuoSideLatch`).
+    @State private var latched: Bool?
 
     func body(content: Content) -> some View {
-        let side = DuoSideSheet.on
+        let side = latched ?? DuoSideSheet.on
         content
             .sheet(isPresented: Binding(get: { isPresented && !side }, set: { isPresented = $0 }), onDismiss: onDismiss) { sheet().environment(env).duoBars() }
             .modifier(DuoSideCover(shown: isPresented && side, close: { isPresented = false }, onDismiss: onDismiss, panel: side && isPresented ? sheet() : nil))
+            .onChange(of: isPresented, initial: true) { latched = isPresented ? DuoSideSheet.on : nil }
     }
 }
 
@@ -37,12 +40,14 @@ private struct ItemSheet<Item: Identifiable, Sheet: View>: ViewModifier {
     let onDismiss: (() -> Void)?
     let sheet: (Item) -> Sheet
     @Environment(AppEnvironment.self) private var env
+    @State private var latched: Bool?
 
     func body(content: Content) -> some View {
-        let side = DuoSideSheet.on
+        let side = latched ?? DuoSideSheet.on
         content
             .sheet(item: Binding(get: { side ? nil : item }, set: { item = $0 }), onDismiss: onDismiss) { sheet($0).environment(env).duoBars() }
-            .modifier(DuoSideCover(shown: item != nil && side, close: { item = nil }, onDismiss: onDismiss, panel: side ? item.map(sheet) : nil))
+            .modifier(DuoSideCover(shown: item != nil && side, close: { item = nil }, onDismiss: onDismiss, panel: side ? item.map { sheet($0).id($0.id) } : nil))   // otro elemento, otra hoja (como `.sheet(item:)`)
+            .onChange(of: item == nil, initial: true) { latched = item == nil ? nil : DuoSideSheet.on }
     }
 }
 
@@ -50,6 +55,10 @@ private struct ItemSheet<Item: Identifiable, Sheet: View>: ViewModifier {
 /// él («Ver 24 resultados», «Ver todas las versiones»; 30 nov 2026), y iOS no deja correrla a un lado. Ahí se abre en la mitad
 /// derecha, del pliegue a la orilla, como el control de la TV (DU4-A); la izquierda se oscurece y tocarla la cierra, igual que
 /// tocar fuera de una hoja. En los demás aparatos y posturas, la hoja de siempre.
+///
+/// `DuoSideLatch`: se decide al abrir. Si la postura cambia con la hoja abierta (girar, abrir o cerrar el Duo), sigue como
+/// abrió; cambiarla a medias cerraba la hoja y abría el panel en el mismo instante, iOS rechazaba lo segundo y quedaba
+/// «abierta» sin verse (revisión del 30 nov 2026).
 enum DuoSideSheet {
     static var on: Bool { DS.Fold.splits }
     /// El ancho del panel: de después del pliegue (con su aire) a la orilla, con el margen de la app.

@@ -113,11 +113,12 @@ extension DS {
         /// de él con su aire; cero si no lo toca o no es el Duo abierto.
         static func textInsets(of frame: CGRect) -> EdgeInsets {
             guard splits else { return EdgeInsets() }
-            let start = CGFloat(WindowMetrics.duoHalf), end = start + WindowMetrics.foldWidth
-            var insets = EdgeInsets()
-            if frame.minX > start - air, frame.minX < end + air { insets.leading = end + air - frame.minX }
-            if frame.maxX > start - air, frame.maxX < end + air { insets.trailing = frame.maxX - (start - air) }
-            return insets
+            let start = CGFloat(WindowMetrics.duoHalf) - air, end = CGFloat(WindowMetrics.duoHalf) + WindowMetrics.foldWidth + air
+            guard frame.maxX > start, frame.minX < end else { return EdgeInsets() }   // no lo toca
+            // El texto se queda del lado con más espacio (una tarjeta que cruza todo el pliegue también; revisión del 30 nov).
+            let left = start - frame.minX, right = frame.maxX - end
+            return right >= left ? EdgeInsets(top: 0, leading: end - frame.minX, bottom: 0, trailing: 0)
+                                 : EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: frame.maxX - start)
         }
         static var cardHalf: CGFloat { (WindowMetrics.column.width - 2 * DS.Space.gutter - seam) / 2 }   // desde la columna: con margen seguro a un lado, la del pliegue se corría (DuoOpenUITests)
         /// Una fila que se desliza en el Duo (nil fuera de él): el ancho de cada tarjeta para que quepan `perHalf` en una mitad.
@@ -128,7 +129,7 @@ extension DS {
         }
         /// Las columnas de una cuadrícula en el Duo (nil fuera de él): tantas por mitad como quepan de al menos `minimum`.
         static func columns(minimum: CGFloat, spacing: CGFloat, alignment: Alignment? = .top) -> [GridItem]? {
-            columns(perHalf: max(1, Int((cardHalf + spacing) / (minimum + spacing))), spacing: spacing, alignment: alignment)
+            columns(perHalf: max(1, Int((cardHalf + spacing) / (minimum + spacing) + 0.001)), spacing: spacing, alignment: alignment)   // el mínimo puede ser justo el de `cardWidth`: sin el respiro, 2,9999 daba 2
         }
         /// `count` columnas iguales; en el Duo, la mitad (al menos una) en cada pantalla.
         static func grid(_ count: Int, spacing: CGFloat, alignment: Alignment? = .top) -> [GridItem] {
