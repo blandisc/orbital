@@ -41,16 +41,20 @@ def switch_title_id(name: str) -> str | None:
 
 
 def base_title_id(tid: str) -> str:
-    """El title ID del juego: actualización (…800) y DLC (…001–…7FF) vuelven a la base …000."""
+    """El title ID del juego: la actualización (…800) vuelve a la base …000, y un extra (DLC, …1001 sobre la base: base +
+    0x1000 + n) a la base del bloque anterior. La misma regla que `phone_games.switch_ids`."""
     tid = tid.upper()
     if len(tid) != 16:
         return tid
     try:
-        suffix = int(tid[-3:], 16)
+        number = int(tid, 16)
     except ValueError:
         return tid
-    if suffix == 0x800 or 0x001 <= suffix <= 0x7FF:
-        return f"{tid[:-3]}000"
+    suffix = number & 0xFFF
+    if suffix == 0x800:
+        return f"{number & ~0xFFF:016X}"
+    if 0x001 <= suffix <= 0x7FF and number >= 0x1000:
+        return f"{(number & ~0xFFF) - 0x1000:016X}"
     return tid
 
 

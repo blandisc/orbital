@@ -31,11 +31,47 @@ enum GameDownloads {
         return try await drive.streamURL(id)
     }
 
+    /// Fase 8: lo que llevas contigo, guardado en este iPhone (la caja de cada juego y su lista de archivos) para verlo y
+    /// bajarlo de tu OneDrive con la TV apagada. Solo deja de guardarse lo que la TV dice que ya no llevas: si la TV no
+    /// puede revisar su OneDrive (permiso vencido) o está volviendo a subir uno, lo guardado se queda.
+    static func keepAway(_ found: [OrbitalRemote.LibraryGame], games: [GameItem], orbital: OrbitalRemote) async {
+        guard found.contains(where: { $0.cloudOk == true }) else { return }
+        let carried = Set(found.filter { $0.cloud != nil }.map(\.id))
+        let ready = found.filter { $0.cloud?.ready == true && $0.file }
+        let kept = (GamesCatalog.savedAway() ?? []).filter { old in carried.contains(old.id) && !ready.contains { $0.id == old.id } }
+        GamesCatalog.saveAway(ready + kept)
+        local.podarListas(dejar: Set(carried.compactMap { id in games.first(where: { $0.id == id })?.phoneGame?.id }))
+        await rememberCloudLists(ready.map(\.id), games: games, orbital: orbital)
+    }
+
+    /// Al abrir Orbital y al volver a ella (cada media hora si salió bien, cada 5 min si la TV no contestó; nunca dos a la
+    /// vez): así, fuera de casa ya está todo aunque no hayas abierto Juegos antes de salir.
+    static func keepAwayFresh(orbital: OrbitalRemote) {
+        guard GamesTab.isOn, orbital.isConfigured, !Demo.isOn, keeping == nil, Date() >= nextKeep else { return }
+        keeping = Task(priority: .utility) {
+            defer { keeping = nil }
+            guard let found = try? await orbital.games() else { nextKeep = Date().addingTimeInterval(5 * 60); return }
+            // Con una copia todavía subiendo, se vuelve a ver en 5 min (si no, quedaría fuera hasta media hora después).
+            let uploading = found.contains { $0.cloud != nil && $0.cloud?.ready != true }
+            nextKeep = Date().addingTimeInterval((uploading ? 5 : 30) * 60)
+            let items = GamesCatalog.items(found, states: EngineLink.saveStates(), downloads: EngineLink.downloadStates())
+            await keepAway(found, games: items, orbital: orbital)
+        }
+    }
+    /// Guardaste una copia: la siguiente vez que abras Orbital se revisa, sin esperar la media hora.
+    static func keepSoon() { nextKeep = .distantPast }
+
+    /// Quitaste la copia de tu OneDrive: lo guardado para fuera de casa se olvida ya, no en la siguiente revisión.
+    static func forgetAway(tv: String, phone: String?) {
+        GamesCatalog.saveAway((GamesCatalog.savedAway() ?? []).filter { $0.id != tv })
+        if let phone { local.olvidarLista(phone) }
+    }
+    private static var keeping: Task<Void, Never>?
+    private static var nextKeep = Date.distantPast
+
     /// Fase 8: con la TV prendida, se guarda la lista (con sus ids de OneDrive) de lo que llevas contigo, para bajarlo
     /// después aunque la TV esté apagada.
     static func rememberCloudLists(_ ids: [String], games: [GameItem], orbital: OrbitalRemote) async {
-        // Lo que ya no llevas (o salió de la TV) deja de bajarse de la nube.
-        local.podarListas(dejar: Set(ids.compactMap { id in games.first(where: { $0.id == id })?.phoneGame?.id }))
         for id in ids {
             guard let phone = games.first(where: { $0.id == id })?.phoneGame, !phone.engine.ours,
                   let files = try? await orbital.gameFiles(id: id), files.cloud else { continue }

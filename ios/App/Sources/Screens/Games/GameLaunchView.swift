@@ -11,6 +11,7 @@ struct GameLaunchView: View {
     let close: (GameExit?) -> Void
     @State private var ready = Demo.has("-demo-game-play")
     @State private var missing: GameMissing?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if let phone = game.phoneGame, !Demo.has("-demo-game-play") {
@@ -36,7 +37,7 @@ struct GameLaunchView: View {
                     Button { self.missing = nil; Task { await open(phone) } } label: {
                         Label("Reintentar", systemImage: "arrow.clockwise")
                     }
-                    .dsGlassButton().dsControlSize(.large).padding(.top, DS.Space.s2)
+                    .dsPrimaryButton().dsControlSize(.large).padding(.top, DS.Space.s2)   // el único arreglo es el principal
                 } else {
                     GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
                                  shares: phone.partida != nil)
@@ -54,7 +55,7 @@ struct GameLaunchView: View {
     }
 
     private func open(_ phone: PhoneGame) async {
-        if let found = GameMissing.check(phone) { missing = found; return }
+        if let found = GameMissing.check(phone) { withAnimation(DS.Motion.base(reduceMotion)) { missing = found }; return }
         guard !Demo.has("-demo-game-hold") else { return }
         try? await Task.sleep(for: DS.Games.curtain)
         let since = Date()
@@ -145,7 +146,7 @@ struct GameNewsLine: View {
 
     private var symbol: String {
         switch news {
-        case .agreed, .reachedTV: "checkmark.icloud"
+        case .agreed, .reachedTV: "checkmark.circle"   // no la nube: se confundía con iCloud y con tu OneDrive
         case .uploading: "arrow.up.circle"
         case .waiting: "clock"
         case .unknown: shares ? "tv" : "iphone"

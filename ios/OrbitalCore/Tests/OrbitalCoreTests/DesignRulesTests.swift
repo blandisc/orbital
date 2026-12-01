@@ -412,6 +412,12 @@ final class DesignRulesTests: XCTestCase {
                 if line.contains("\"¿Cancelar el pedido?\""), file.name != "DebridRequests.swift" {
                     problems.append("\(file.path):\(i + 1): la pregunta de cancelar es `debridCancelConfirmation`")
                 }
+                // Juegos (30 nov 2026): quitar un juego del iPhone o cancelar su bajada borra GB; el botón pregunta antes
+                // (`confirmationDialog`) y nunca borra directo desde el botón ni desliza sin preguntar.
+                let inDialog = file.lines[max(0, i - 3)..<i].contains { $0.contains("confirmationDialog(") }
+                if file.path.contains("Screens/Games/"), line.contains("Button("), line.contains("perform(.quitar") || line.contains("cancelDownload("), !inDialog {
+                    problems.append("\(file.path):\(i + 1): quitar o cancelar un juego pregunta antes")
+                }
                 if file.name == "DebridRequestsView.swift" || file.name == "DebridRequests.swift",
                    line.contains("\"Cancelar pedido\""), !line.contains("finished ?"), !line.contains("role: .destructive, action: perform") {
                     problems.append("\(file.path):\(i + 1): lo terminado se quita («Quitar de tu Real-Debrid»), no se cancela")
@@ -424,8 +430,20 @@ final class DesignRulesTests: XCTestCase {
     /// IOS-8: «Te aviso cuando esté listo» solo si este aparato va a avisar (con permiso y pedido desde aquí). Cada renglón de
     /// un pedido dice si avisa (`notifies:`).
     func testNoPromiseToNotifyWithoutPermission() throws {
-        let problems = hits("DebridRequestWords\\.detail\\(", in: try sources(), unless: "notifies:")
-        check(problems, "Sin permiso no se promete avisar: DebridRequestWords.detail lleva `notifies:`")
+        var problems = hits("DebridRequestWords\\.detail\\(", in: try sources(), unless: "notifies:")
+        // Juegos: «te aviso al terminar» solo sale de `GameDetailView.downloadNote(…, notifies:)`.
+        problems += hits("[Tt]e avisa al terminar", in: try sources(), unless: "notifies")
+        check(problems, "Sin permiso no se promete avisar: DebridRequestWords.detail y downloadNote llevan `notifies:`")
+    }
+
+    /// Ningún nombre dos veces (30 nov 2026: en el destacado de Juegos, «Luigi's Mansion 3» salía encima de sí mismo). El
+    /// arte de fondo sin imagen (`bleed`: destacados, encabezado de la ficha) no escribe el nombre: ya va encima.
+    func testBleedStandInIsUnnamed() throws {
+        let posters = try XCTUnwrap(try sources(["Design"]).first { $0.name == "Posters.swift" })
+        let problems = posters.lines.enumerated()
+            .filter { $0.element.contains("PosterStandIn(") && !$0.element.contains("struct ") && !$0.element.contains("named: !bleed") }
+            .map { "\(posters.path):\($0.offset + 1)" }
+        check(problems, "El arte de fondo sin imagen no repite el nombre (`PosterStandIn(…, named: !bleed)`)")
     }
 
 

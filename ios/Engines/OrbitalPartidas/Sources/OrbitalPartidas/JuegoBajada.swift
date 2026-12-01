@@ -36,6 +36,9 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         /// Fase 8: se baja de tu OneDrive (con enlaces temporales que se renuevan) y no de la TV.
         public var nube: Bool?
         public var deLaNube: Bool { nube == true }
+        /// Se pasó a la nube porque la TV dejó de contestar (no porque se eligió): al empezar el archivo siguiente se vuelve
+        /// a probar la TV, así un corte de wifi en casa no manda el resto del juego por internet.
+        public var respaldo: Bool?
         /// Todo el juego tiene su id en tu OneDrive: se puede seguir de ahí si la TV no contesta.
         public var cabeEnLaNube: Bool { !archivos.isEmpty && archivos.allSatisfy { $0.onedrive != nil } }
         public init(juego: String, tv: String, version: String, archivos: [Archivo]) {
@@ -88,6 +91,22 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     /// cuando la TV no contesta, y para seguir si deja de contestar a media bajada.
     public var prefiereNube: @Sendable () -> Bool = { false }
     var renovados: [String: Int] = [:]
+    /// La TV para seguir con el archivo siguiente (en las pruebas, una de mentira).
+    var enlaceTV: @Sendable () -> TVLink? = { TVLink.load() }
+    /// Antes de volver a la TV tras un tropiezo: ¿contesta ya? Una pregunta corta (3 s), no la bajada misma, que tardaría
+    /// hasta un minuto en fallar en cada archivo si ya saliste de casa (revisión del 30 nov).
+    var tvContesta: @Sendable (TVLink) async -> Bool = { link in
+        guard let url = URL(string: link.base.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/api/status") else { return false }
+        var req = URLRequest(url: url, timeoutInterval: 3)
+        req.setValue("Bearer \(link.key)", forHTTPHeaderField: "Authorization")
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 3
+        config.timeoutIntervalForResource = 3
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+        guard let (_, resp) = try? await session.data(for: req) else { return false }
+        return resp is HTTPURLResponse
+    }
     lazy var sesion: URLSession = {
         let config = identificador.isEmpty ? URLSessionConfiguration.default : URLSessionConfiguration.background(withIdentifier: identificador)
         if identificador.isEmpty { config.protocolClasses = Self.protocolosDePrueba + (config.protocolClasses ?? []) }
@@ -232,6 +251,17 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         }
     }
 
+    /// Lo quitaste de tu OneDrive: su lista se olvida en ese momento (no hasta la siguiente revisión con la TV), para que
+    /// fuera de casa no se ofrezca bajar algo que ya no está.
+    public func olvidarLista(_ juego: String) {
+        listasLock.withLock {
+            guard let datos = defaults.data(forKey: Self.llaveListas),
+                  var todas = try? JSONDecoder().decode([String: Pedido].self, from: datos),
+                  todas.removeValue(forKey: juego) != nil else { return }
+            defaults.set(try? JSONEncoder().encode(todas), forKey: Self.llaveListas)
+        }
+    }
+
     func listaGuardada(_ juego: String) -> Pedido? {
         listasLock.withLock { (defaults.data(forKey: Self.llaveListas).flatMap { try? JSONDecoder().decode([String: Pedido].self, from: $0) })?[juego] }
     }
@@ -329,8 +359,11 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         if await sesion.allTasks.contains(where: { $0.taskDescription == juego && $0.state == .running }) { return }
         guard pedido.siguiente < pedido.archivos.count else { avisar(juego, nota: "listo", forzar: true); return }
         if !pedido.deLaNube, link == nil, pedido.cabeEnLaNube, enlaceNube != nil {
-            pedido.nube = true; pedido.reanudar = nil   // la TV dejó de contestar a media bajada: sigue de tu OneDrive
+            pedido.nube = true; pedido.respaldo = true; pedido.reanudar = nil   // la TV no contesta: sigue de tu OneDrive
             lock.withLock { pedidos[juego]?.reanudar = nil }
+            guardar(pedido)
+        } else if pedido.deLaNube, pedido.respaldo == true, let link, pedido.reanudar == nil, await tvContesta(link) {
+            pedido.nube = false; pedido.respaldo = nil   // archivo nuevo y la TV contesta: de ella otra vez
             guardar(pedido)
         }
         if pedido.deLaNube {
@@ -357,7 +390,14 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         guard let enlaceNube, archivo.onedrive != nil else { avisar(juego, nota: "sin nube", forzar: true); return }
         let url: URL
         do { url = try await enlaceNube(pedido.tv, archivo) } catch {
-            avisar(juego, nota: "sin nube", forzar: true)
+            if pedido.respaldo == true {
+                // Tampoco llega a la nube: no había red. Se queda como iba (de la TV) y dice «sin red», con «Seguir».
+                lock.withLock { pedidos[juego]?.nube = false; pedidos[juego]?.respaldo = nil }
+                persistir()
+                avisar(juego, nota: "sin red", forzar: true)
+            } else {
+                avisar(juego, nota: "sin nube", forzar: true)
+            }
             return
         }
         let task: URLSessionDownloadTask
@@ -480,7 +520,14 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             let datos = error.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
             lock.withLock { pedidos[juego]?.reanudar = datos }
             if let p = self.pedido(juego) { guardar(p) }
+            // Primero «sin red» (con «Seguir»): si iOS duerme la app antes de que llegue el enlace de la nube, la ficha no
+            // se queda en «Bajando» sin avanzar.
             avisar(juego, nota: "sin red", forzar: true)   // se sigue con «Seguir» o al volver a abrir
+            if Self.laTVDejoDeContestar(error), !pedido.deLaNube, pedido.cabeEnLaNube, enlaceNube != nil {
+                // Saliste de casa o la TV se durmió a media bajada: sigue sola desde tu OneDrive (si la nube tampoco
+                // llega, se queda en «sin red»).
+                Task { await arrancar(juego, link: nil) }
+            }
             return
         }
         let status = (task.response as? HTTPURLResponse)?.statusCode ?? 0
@@ -504,7 +551,16 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         guard status == 200 || status == 206 else { avisar(juego, nota: "falló \(status)", forzar: true); return }
         guard let ahora = self.pedido(juego), !ahora.pausado else { return }   // «cambió» o «incompleto»: lo dice la ficha
         lock.withLock { renovados[juego] = nil }
-        Task { await arrancar(juego) }
+        let link = enlaceTV()
+        Task { await arrancar(juego, link: link) }
+    }
+
+    /// La TV no contesta (apagada, dormida o ya no estás en su red), a diferencia de no tener internet: con eso la nube
+    /// tampoco llega.
+    static func laTVDejoDeContestar(_ error: NSError) -> Bool {
+        guard error.domain == NSURLErrorDomain else { return false }
+        return [NSURLErrorCannotConnectToHost, NSURLErrorTimedOut, NSURLErrorNetworkConnectionLost,
+                NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed].contains(error.code)
     }
 
     public func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {

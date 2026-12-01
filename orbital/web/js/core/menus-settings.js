@@ -458,12 +458,15 @@ export function phoneGamesMenu({ games = [], cloud } = {}) {
     if (c.carry) {
       return { icon: c.state === "problema" ? "warning" : "cloud", label: g.title, value: cloudValue(c),
         hint: c.how || (c.state === "listo" ? "Fuera de casa se baja de tu OneDrive" : "Se sube a tu OneDrive"),
-        command: { type: "phone-game-uncarry-ask", id: g.id, title: g.title } };
+        command: { type: "phone-game-uncarry-ask", id: g.id, title: g.title, problem: c.state === "problema", how: c.how } };
     }
     return { icon: "check", label: g.title, value: bytes(g.size),
-      hint: `${g.prepared ? "Versión para iPhone" : "Se baja tal cual"}${cloud?.write ? " · Llevar conmigo: a tu OneDrive para fuera de casa" : ""}`,
+      hint: `${g.prepared ? "Versión para iPhone" : "Se baja tal cual"}${extras(g)}${cloud?.write ? " · Guardar copia en tu OneDrive: para bajarlo fuera de casa" : ""}`,
       command: cloud && allow ? allow.command : cloud ? { type: "phone-game-carry", id: g.id, carry: true } : { type: "stay" } };
   };
+  // Fase 7: la actualización y lo descargable de Switch viajan con el juego (la TV los busca junto a él y en Ryujinx).
+  const extras = (g) => [g.update && "con su actualización", g.dlc && `${g.dlc} ${g.dlc === 1 ? "extra" : "extras"}`]
+    .filter(Boolean).map((t) => ` · ${t[0].toUpperCase()}${t.slice(1)}`).join("");
   const row = (g) => g.state === "listo" ? readyRow(g)
     : { icon: g.state === "demasiados" ? "warning" : "info", label: g.title, value: VALUE[g.state] || VALUE.preparar,
         hint: HINT[g.state] || g.how || "Aún no se puede bajar", command: g.state === "huella" ? refresh : { type: "stay" } };
@@ -492,9 +495,9 @@ export function phoneGamesMenu({ games = [], cloud } = {}) {
 export function cloudValue(c) {
   if (c.state === "listo") return "En tu OneDrive";
   if (c.state === "subiendo" && c.total) return `Subiendo ${Math.floor((100 * c.done) / c.total)} %`;
-  if (c.state === "problema") return "Revisa";
+  if (c.state === "problema") return "No se pudo subir";
   if (c.state === "preparando") return "Preparando";
-  return "En cola";
+  return "En fila para subir";
 }
 
 /** Sin permiso de guardar copias en tu OneDrive: la fila que lo pide (y es lo que hace «Llevar conmigo» mientras falte). */
@@ -508,14 +511,18 @@ function cloudPermission(cloud) {
     hint: "Tus juegos listos suben solos a la carpeta de Orbital, sin ver lo demás", command: { type: "onedrive-link", write: true } };
 }
 
-/** Dejar de llevar un juego: se quita de tu OneDrive (la TV lo conserva). «Seguir llevándolo» va primero. */
-export function phoneGameUncarryMenu({ id, title }) {
+/** Quitar la copia de un juego de tu OneDrive (PJ3-B; la TV lo conserva). «Dejarla» va primero; con un problema, «Reintentar». */
+export function phoneGameUncarryMenu({ id, title, problem = false, how = "" }) {
+  // Un problema trae su arreglo primero (Reintentar); quitar queda abajo, como en el iPhone.
   return {
-    title, crumb: "Llevar conmigo",
-    subtitle: "Está en tu OneDrive para bajarlo fuera de casa.",
+    title, crumb: "Copia en tu OneDrive",
+    subtitle: problem ? (how || "No se pudo subir a tu OneDrive.") : "Está en tu OneDrive para bajarlo fuera de casa.",
     options: [
-      { icon: "close", label: "Seguir llevándolo", command: { type: "back" } },
-      { icon: "minus", label: "Quitar de tu OneDrive", danger: true, hint: "El juego se queda en la TV y en tu iPhone",
+      problem
+        ? { icon: "refresh", label: "Reintentar", hint: "La TV lo vuelve a subir", command: { type: "phone-game-carry", id, carry: true } }
+        : { icon: "close", label: "Dejarla", command: { type: "back" } },
+      { icon: "minus", label: "Quitar de tu OneDrive", danger: true,
+        hint: "Se borra la copia de tu OneDrive. El juego se queda en la TV y en tu iPhone, y ya no se sube solo",
         command: { type: "phone-game-carry", id, carry: false } },
     ],
   };

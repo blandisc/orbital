@@ -1,0 +1,158 @@
+<title>Pulido de Juegos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Lo que ya quedó (lista corta), lo que decides (opciones lado a lado con un dibujo del iPhone) y lo que necesito de ti. */
+:root{
+  --bg:#0b0d12; --panel:#151923; --line:#262c3a; --fg:#eef1f6; --muted:#98a1b3; --why:#3fd0c9; --rec:#6fd38a; --warn:#f0b34a;
+  --f-display:"Space Grotesk",system-ui,sans-serif; --f-body:"Inter",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 64px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:48px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
+h1{font-size:2.1rem} h2{font-size:1.4rem} h3{font-size:1.05rem}
+p{margin:0;max-width:64ch}
+.lead{color:var(--muted);margin-top:8px}
+.why{color:var(--why)}
+.muted{color:var(--muted)}
+section{display:flex;flex-direction:column;gap:16px}
+.done{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 24px}
+@media (max-width:720px){.done{grid-template-columns:1fr}}
+.done div{display:flex;gap:10px;align-items:flex-start}
+.done p{font-size:.92rem}
+.ico{width:18px;height:18px;flex:none;margin-top:3px;stroke:var(--rec);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dec{display:flex;flex-direction:column;gap:14px;padding-top:24px;border-top:1px solid var(--line)}
+.dec h2 span{color:var(--muted);font-weight:500;font-size:1rem;margin-right:8px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.opt{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--panel);min-width:0}
+.opt.rec{border-color:var(--rec)}
+.opt h3 small{font-family:var(--f-body);font-weight:500;font-size:.8rem;color:var(--rec);margin-left:6px;display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
+.opt h3 small .ico{margin:0;width:14px;height:14px}
+@media (max-width:420px){.opt h3 small{display:flex;margin:4px 0 0}}
+.opt p{font-size:.88rem}
+.gain{color:var(--rec)} .loss{color:var(--warn)}
+/* El dibujo: una pantalla de iPhone simplificada. */
+.phone{border-radius:22px;background:var(--bg);border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:7px;font-size:.8rem;min-height:170px}
+.bar{font-family:var(--f-display);font-size:.86rem}
+.r{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;padding:6px 8px;border-radius:9px;background:var(--panel)}
+.r b{font-weight:500}
+.r i{font-style:normal;color:var(--muted)}
+.sw{width:26px;height:15px;border-radius:9px;background:var(--line);flex:none;position:relative}
+.sw.on{background:var(--rec)}
+.btn{border-radius:9px;padding:6px 8px;background:var(--fg);color:var(--bg);font-weight:600;text-align:center}
+.box{display:flex;gap:7px}
+.cover{flex:1;aspect-ratio:3/4;border-radius:8px;background:linear-gradient(135deg,#1f8a4c,#0d4a2a);position:relative;display:flex;align-items:flex-end;padding:5px}
+.cover.b{background:linear-gradient(135deg,#7a5cff,#2c1d73)}
+.cover.c{background:linear-gradient(135deg,#c23b3b,#5a1414)}
+.tagc{font-size:.75rem;background:rgba(0,0,0,.55);border-radius:6px;padding:2px 5px}
+.ghost{color:var(--muted);text-align:center;padding:14px 6px;border:1px dashed var(--line);border-radius:9px}
+.need{border-top:1px solid var(--line);padding-top:24px;display:flex;flex-direction:column;gap:10px}
+.need ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.codes{font-family:var(--f-display);font-size:1.1rem;color:var(--why)}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Pulido de Juegos</h1>
+    <p class="lead">Lo que pulí hoy en la pestaña Juegos y en «Juegos en tu iPhone» de la TV sin tu iPhone, y cuatro cosas que solo tú decides. Cada decisión tiene un código para dictarlo; mi recomendación va marcada en verde.</p>
+  </header>
+
+  <section>
+    <h2>Ya quedó (probado en el simulador y con pruebas)</h2>
+    <div class="done">
+      <div><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><p><b>Si sales de casa a media bajada, sigue sola.</b> <span class="muted">Si el juego ya está completo en tu OneDrive, sigue de ahí sin que toques nada; si no, queda en «sin red» con «Seguir». Si solo fue un corte de wifi, el siguiente archivo vuelve a bajar de la TV.</span></p></div>
+      <div><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><p><b>Fuera de casa ya está todo.</b> <span class="muted">Al abrir Orbital con la TV prendida se guarda qué juegos llevas (los que ya están en tu OneDrive), aunque no hayas entrado a Juegos antes de salir.</span></p></div>
+      <div><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><p><b>Las actualizaciones de Switch viajan con el juego que corre en el iPhone.</b> <span class="muted">La TV las busca junto al juego y en lo que ya instalaste en la Lenovo; la fila dice «Con su actualización · 2 extras».</span></p></div>
+      <div><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><p><b>Quitar y cancelar preguntan antes.</b> <span class="muted">«¿Quitar Pikmin del iPhone? Liberas 1,4 GB. Tu partida se queda en la TV.» Antes bastaba un toque para borrar un juego de decenas de GB.</span></p></div>
+      <div><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><p><b>Cada problema trae su botón.</b> <span class="muted">«La TV no responde» (iPhone) y «No se pudo subir a tu OneDrive» (iPhone y TV) ahora tienen «Reintentar».</span></p></div>
+      <div><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><p><b>La TV y el iPhone dicen lo mismo.</b> <span class="muted">«En fila para subir», «Subiendo 40 %», «No se pudo subir»: iguales en las dos, y una prueba lo cuida.</span></p></div>
+      <div><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><p><b>Géneros en español y estudios cortos.</b> <span class="muted">«Acción · Disparos» en vez de «Action · Shooter»; «Nintendo» en vez de «Nintendo Co., Ltd.».</span></p></div>
+      <div><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><p><b>Detalles de uso.</b> <span class="muted">Solo promete «te aviso al terminar» si diste permiso de avisos; la fila de partidas se toca entera; el lector de pantalla del iPhone (VoiceOver) dice dónde está cada juego.</span></p></div>
+    </div>
+  </section>
+
+  <section class="dec">
+    <h2><span>PJ1</span>La pantalla de Partidas</h2>
+    <p class="muted">Hoy, en un juego real, «Partidas» enseña ejemplos inventados («Hace 2 h · En tu iPhone») y el botón «Regresar y jugar» solo cierra la pantalla. Es el diseño que aprobaste, pero todavía no usa las partidas reales de tu TV.</p>
+    <div class="opts">
+      <div class="opt rec">
+        <h3>A · Esconderla hasta tener tus partidas <small><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Recomendada</small></h3>
+        <div class="phone"><span class="bar">Pikmin</span><div class="btn">Jugar</div><div class="r"><b>Dónde</b><i>En tu iPhone</i></div><div class="r"><b>Cómo corre</b><i>Bien</i></div></div>
+        <p><span class="gain">Ganas:</span> no ves partidas de mentira. <span class="loss">Pierdes:</span> no ves ninguna lista de partidas hasta que la TV pase las reales (cuando «Tu partida te sigue» esté lista).</p>
+      </div>
+      <div class="opt">
+        <h3>B · Armarla ya con lo que tiene la TV</h3>
+        <div class="phone"><span class="bar">Partidas</span><div class="r"><b>Partida de la TV</b><i>ayer</i></div><div class="r"><b>Partida del iPhone</b><i>hace 2 h</i></div><div class="ghost">«Regresar a esta» no se puede todavía</div></div>
+        <p><span class="gain">Ganas:</span> ves las dos copias. <span class="loss">Pierdes:</span> no puedes elegir cuál sigue; sería una pantalla a medias.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="dec">
+    <h2><span>PJ2</span>Ajustes de juegos que todavía no hacen nada</h2>
+    <p class="muted">En Ajustes de juegos hay seis ajustes que se ven pero todavía no tienen efecto: bajar con datos, quitar los juegos que no abres en un mes, mandar partidas solas, la transparencia de los botones, la vibración y esconder los botones con mando.</p>
+    <div class="opts">
+      <div class="opt rec">
+        <h3>A · Dejar solo Mando y Espacio <small><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Recomendada</small></h3>
+        <div class="phone"><span class="bar">Ajustes de juegos</span><div class="r"><b>Mando</b><i>GameSir</i></div><div class="r"><b>En tu iPhone</b><i>34,6 GB</i></div><div class="ghost">Los demás vuelven cuando funcionen</div></div>
+        <p><span class="gain">Ganas:</span> todo lo que tocas hace algo. <span class="loss">Pierdes:</span> la pantalla se ve más corta un tiempo.</p>
+      </div>
+      <div class="opt">
+        <h3>B · Conectarlos todos ahora</h3>
+        <div class="phone"><span class="bar">Ajustes de juegos</span><div class="r"><b>Bajar con datos</b><span class="sw"></span></div><div class="r"><b>Quitar los que no juegas en un mes</b><span class="sw on"></span></div><div class="r"><b>Botones transparentes</b><span class="sw on"></span></div><div class="r"><i>…y los tres hacen lo que dicen</i></div></div>
+        <p><span class="gain">Ganas:</span> la pantalla completa. <span class="loss">Pierdes:</span> «quitar en un mes» borraría juegos solo, sin preguntarte; conviene decidirlo por separado. Y es más trabajo antes de que veas lo demás.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="dec">
+    <h2><span>PJ3</span>Cómo se llama lo de OneDrive</h2>
+    <p class="muted">En cada juego, el iPhone dice «Llevar conmigo / Dejar de llevar» y la TV «Quitar de tu OneDrive»; «Guardar copias en tu OneDrive» es solo la fila de la TV para dar el permiso. Como decidiste que todo juego listo sube solo a tu OneDrive, casi nunca tocarás «llevar»: ya pasa solo.</p>
+    <div class="opts">
+      <div class="opt">
+        <h3>A · «Llevar conmigo» en las dos</h3>
+        <div class="phone"><span class="bar">Pikmin · ⋯</span><div class="r"><b>Llevar conmigo</b></div><div class="r"><b>Fuera de casa</b><i>En tu OneDrive</i></div></div>
+        <p><span class="gain">Ganas:</span> suena a lo que quieres (jugar fuera). <span class="loss">Pierdes:</span> parece algo que tienes que hacer tú, y ya pasa solo.</p>
+      </div>
+      <div class="opt rec">
+        <h3>B · «Copia en tu OneDrive» en las dos <small><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Recomendada</small></h3>
+        <div class="phone"><span class="bar">Pikmin · ⋯</span><div class="r"><b>Quitar la copia de tu OneDrive</b></div><div class="r"><b>Copia en tu OneDrive</b><i>Lista</i></div></div>
+        <p><span class="gain">Ganas:</span> dice qué es y dónde está, igual en la TV y el iPhone (el permiso y cada juego). <span class="loss">Pierdes:</span> menos cálido que «llevar».</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="dec">
+    <h2><span>PJ4</span>Un juego que se puede bajar, en el destacado de Juegos</h2>
+    <p class="muted">Arriba de Juegos, el destacado de un juego que está en la TV dice «Se juega en la TV» aunque se pueda bajar al iPhone; la caja ya trae la nube con su tamaño, pero el destacado no ofrece bajarlo: hay que abrir la ficha.</p>
+    <div class="opts">
+      <div class="opt rec">
+        <h3>A · El destacado ofrece «Bajar de la TV» <small><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Recomendada</small></h3>
+        <div class="phone"><span class="bar">Juegos</span><div class="cover b" style="aspect-ratio:auto;min-height:70px"><span class="tagc">Pikmin · GameCube</span></div><div class="btn">Bajar de la TV · 1,4 GB</div></div>
+        <p><span class="gain">Ganas:</span> un toque y empieza a bajar, sin buscarlo. <span class="loss">Pierdes:</span> un botón grande que baja GB sin ver la ficha (te avisa si no cabe).</p>
+      </div>
+      <div class="opt">
+        <h3>B · Como hoy: todo pasa por la ficha</h3>
+        <div class="phone"><span class="bar">Juegos</span><div class="cover b" style="aspect-ratio:auto;min-height:70px"><span class="tagc">Pikmin · GameCube</span></div><div class="r"><b>Se juega en la TV</b></div></div>
+        <p><span class="gain">Ganas:</span> nada se baja por accidente. <span class="loss">Pierdes:</span> parece que no se puede jugar en el iPhone.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="need">
+    <h2>Decidido</h2>
+    <p class="codes">PJ1-A · PJ2-A · PJ3-B · PJ4-A</p>
+    <p class="muted">Fernando, 30 nov: «Vamos con tus sugerencias». Ya está en el código.</p>
+  </section>
+
+  <section class="need">
+    <h2>Lo que necesito de ti</h2>
+    <ul>
+      <li><b>Actualizaciones de Switch, de tu consola:</b> Mario Kart 8 Deluxe 4.0.0 o 4.0.1, y Luigi's Mansion 3 1.4.0. Exactas: así corren preparadas para el iPhone. Si tienes el pase de pistas extra de Mario Kart, también. Déjalas en la Lenovo junto al juego o ya instaladas en el emulador de Switch.</li>
+      <li><b>En la Lenovo:</b> abrir una sesión de Claude que pone al día Orbital en la TV y te pide entrar a Microsoft una vez para «Guardar copias en tu OneDrive». Ahí mismo se revisan dos cosas que solo se ven con tu TV: Battlefront II (que no se confunda con el «Star Wars» de Atari de 1983) y la descripción de Pikmin.</li>
+      <li><b>Tu iPhone libre un rato:</b> para probar los juegos en el aparato de verdad (bajar, abrir rápido, regresar a Orbital y que tu partida te siga), que en el simulador no se puede.</li>
+    </ul>
+  </section>
+</div>

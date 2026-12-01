@@ -14,12 +14,13 @@ from orbital.state import State
 def test_switch_title_id_base_update_dlc_and_case():
     assert switch_title_id("Zelda TOTK [0100F2C0115B6000][v0].nsp") == "0100F2C0115B6000"
     assert switch_title_id("Zelda [0100f2c0115b6800][UPD].nsp") == "0100F2C0115B6000"
-    assert switch_title_id("DLC [0100F2C0115B6001].nsp") == "0100F2C0115B6000"
+    assert switch_title_id("DLC [0100F2C0115B7001].nsp") == "0100F2C0115B6000"  # el extra vive en el bloque siguiente (base + 0x1000 + n)
     assert switch_title_id("BOTW (01007EF00011E000).xci") == "01007EF00011E000"
     assert switch_title_id("Mario Party Superstars[01006FE013472000][US][v0]") == "01006FE013472000"
     assert switch_title_id("Mario Kart 8 Deluxe.xci") is None
     assert base_title_id("01007ef00011e800") == "01007EF00011E000"
     assert base_title_id("01007EF00011E000") == "01007EF00011E000"
+    assert base_title_id("0100152000023001") == "0100152000022000"  # un extra de Mario Kart 8 es de Mario Kart 8
 
 
 def test_runner_keys_switch_and_fallback():

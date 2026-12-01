@@ -53,8 +53,9 @@ test("Fase 8: «Llevar conmigo» dice cómo va en OneDrive, pide permiso si falt
   assert.deepEqual(row("Kirby").command, { type: "phone-game-carry", id: "a", carry: true });
   assert.equal(row("Pokemon - Esmeralda").value, "Subiendo 40 %");
   assert.equal(row("Pokemon - Esmeralda").icon, "cloud");
-  assert.deepEqual(row("Pokemon - Esmeralda").command, { type: "phone-game-uncarry-ask", id: "b", title: "Pokemon - Esmeralda" });
-  assert.equal(row("Pikmin").value, "Revisa");
+  assert.deepEqual(row("Pokemon - Esmeralda").command,
+    { type: "phone-game-uncarry-ask", id: "b", title: "Pokemon - Esmeralda", problem: false, how: undefined });
+  assert.equal(row("Pikmin").value, "No se pudo subir", "las mismas palabras que el iPhone");
   assert.equal(row("Pikmin").hint, "Tu OneDrive está lleno", "el problema dice qué hacer");
   assert.ok(!menu.options.some((o) => o.label === "Guardar copias en tu OneDrive"), "con permiso ya no se pide");
   assert.deepEqual(row("Revisar cada semana").command, { type: "phone-games-weekly", on: false });
@@ -62,7 +63,21 @@ test("Fase 8: «Llevar conmigo» dice cómo va en OneDrive, pide permiso si falt
 
 test("Fase 8: dejar de llevar un juego pregunta antes y lo que se queda va primero", () => {
   const menu = phoneGameUncarryMenu({ id: "b", title: "Pokemon - Esmeralda" });
-  assert.deepEqual(menu.options.map((o) => o.label), ["Seguir llevándolo", "Quitar de tu OneDrive"]);
+  assert.deepEqual(menu.options.map((o) => o.label), ["Dejarla", "Quitar de tu OneDrive"]);
   assert.deepEqual(menu.options[1].command, { type: "phone-game-carry", id: "b", carry: false });
   assert.ok(menu.options[1].danger);
+  const broken = phoneGameUncarryMenu({ id: "c", title: "Pikmin", problem: true, how: "Tu OneDrive está lleno" });
+  assert.equal(broken.options[0].label, "Reintentar", "un problema trae su arreglo primero");
+  assert.deepEqual(broken.options[0].command, { type: "phone-game-carry", id: "c", carry: true });
+  assert.equal(broken.subtitle, "Tu OneDrive está lleno");
+});
+
+test("Fase 7: un juego de Switch dice que lleva su actualización y sus extras", () => {
+  const menu = phoneGamesMenu({ games: [
+    { id: "mk8", title: "Mario Kart 8 Deluxe", state: "listo", size: 1e9, update: "MK8 [v262144].nsp", dlc: 2 },
+    { id: "lm3", title: "Luigi's Mansion 3", state: "listo", size: 1e9, update: "", dlc: 1 },
+  ] });
+  const hint = (title) => menu.options.find((o) => o.label === title).hint;
+  assert.equal(hint("Mario Kart 8 Deluxe"), "Se baja tal cual · Con su actualización · 2 extras");
+  assert.equal(hint("Luigi's Mansion 3"), "Se baja tal cual · 1 extra");
 });

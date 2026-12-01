@@ -15,7 +15,11 @@ enum GamesSettingsRoute: String, Hashable {
 }
 
 /// Ajustes › Juegos (P30): tu mando, cómo viajan tus partidas y cuánto ocupan los juegos.
+/// PJ2-A (Fernando, 30 nov 2026: «Vamos con tus sugerencias»): solo se ve lo que ya hace algo (Mando y Espacio). Los
+/// ajustes de partidas, «quitar en un mes» y los botones en pantalla vuelven cuando funcionen; en la demo se ven para diseñar.
 struct GamesSettingsView: View {
+    /// Lo que todavía no hace nada: solo en la demo.
+    static var showsUnfinished: Bool { Demo.isOn }
     @Environment(GamesCatalog.self) private var catalog
     @State private var pads = GamePads()
     @AppStorage("games.autoSync") private var autoSync = true
@@ -28,21 +32,23 @@ struct GamesSettingsView: View {
                 LabeledContent {
                     (pads.connected ? Text(verbatim: pads.name ?? "") : Text("Ninguno")).foregroundStyle(DS.textMuted)
                 } label: { Label("Mando", systemImage: "gamecontroller") }
-                NavigationLink(value: GamesSettingsRoute.buttons) { Label("Botones en pantalla", systemImage: "circle.grid.cross") }
+                if Self.showsUnfinished {
+                    NavigationLink(value: GamesSettingsRoute.buttons) { Label("Botones en pantalla", systemImage: "circle.grid.cross") }
+                }
             } header: { Text("Cómo juegas") } footer: {
                 Text("Con un mando conectado, los botones en pantalla se esconden solos.")
             }
-            Section {
+            if Self.showsUnfinished { Section {
                 Toggle("Llevar y traer tus partidas", isOn: $autoSync)
                 Toggle("También con datos del celular", isOn: $cellular).disabled(!autoSync)
             } header: { Text("Tus partidas") } footer: {
                 Text("Al abrir un juego se trae la de la TV y al salir se manda. Se guardan las últimas 10 de cada juego.")
-            }
+            } }
             Section {
                 NavigationLink(value: GamesSettingsRoute.phone) {
                     LabeledContent("En tu iPhone") { Text(totalText).foregroundStyle(DS.textMuted) }
                 }
-                Toggle("Quitar los que no juegas en un mes", isOn: $autoRemove)
+                if Self.showsUnfinished { Toggle("Quitar los que no juegas en un mes", isOn: $autoRemove) }
             } header: { Text("Espacio") } footer: {
                 Text("Quitar un juego del iPhone no toca tus partidas: siguen en la TV.")
             }
@@ -62,6 +68,7 @@ struct GamesSettingsView: View {
 /// En tu iPhone (P31): cada juego que bajaste, cuánto ocupa y cuándo lo jugaste; deslizar para quitarlo.
 struct GamesOnPhoneView: View {
     @Environment(GamesCatalog.self) private var catalog
+    @State private var removing: GameItem?
 
     var body: some View {
         List {
@@ -76,10 +83,18 @@ struct GamesOnPhoneView: View {
                         }
                     }
                     .swipeActions {
-                        Button("Quitar", systemImage: "trash", role: .destructive) { catalog.cancelDownload(game.id) }
+                        if catalog.removable(game) {   // lo copiado a mano no lo quita Orbital: la misma condición que la ficha
+                            Button("Quitar", systemImage: "trash", role: .destructive) { removing = game }   // pregunta antes, como la ficha
+                        }
                     }
                 }
             } footer: { Text("Tus partidas se quedan en la TV aunque quites el juego.") }
+        }
+        .confirmationDialog(removing.map { "¿Quitar \($0.title) del iPhone?" } ?? "", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible, presenting: removing) { game in   // ds-exception: confirmación de quitar (sí o no)
+            Button("Quitar del iPhone", role: .destructive) { catalog.perform(.quitar, game.id) }
+            Button("Dejarlo", role: .cancel) {}
+        } message: { game in
+            Text("Liberas \(game.sizeText). Tu partida se queda en la TV; para volver a jugar aquí hay que bajarlo otra vez.")
         }
         .tint(DS.accent)
         .scrollContentBackground(.hidden).background(Backdrop())

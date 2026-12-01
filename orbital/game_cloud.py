@@ -51,7 +51,7 @@ Send = Callable[[str, str, dict, "bytes | None"], tuple[int, dict, bytes]]
 PROBLEMS = {
     "permiso": "Deja a Orbital guardar copias en tu OneDrive: Ajustes › Cuentas › OneDrive",
     "sesion": "Vuelve a conectar OneDrive en Ajustes › Cuentas",
-    "lleno": "Tu OneDrive está lleno: haz espacio o quita otro juego de «Llevar conmigo»",
+    "lleno": "Tu OneDrive está lleno: haz espacio o quita la copia de otro juego",
     "demasiados": "Tiene demasiados archivos para subirlo",
     "ilegible": "No pude leer un archivo en la TV: revisa el disco",
     "falta": "Este juego ya no está en la TV",
@@ -113,12 +113,14 @@ class GameCloud:
 
     # --- lo que pide la TV o el iPhone -----------------------------------------------------------------------------
     def carry(self, item: LibraryItem, on: bool) -> dict:
-        """«Llevar conmigo»: marcar sube el juego; desmarcar lo borra de la nube (la copia de la TV no se toca)."""
+        """«Guardar copia en tu OneDrive»: marcar sube el juego; desmarcar lo borra de la nube (la copia de la TV no se
+        toca). Marcar otra vez es «Reintentar»: el problema de ese juego se olvida y vuelve a la fila, para que se vea."""
         with self.lock:
             if on:
                 self.state["skip"].pop(item.id, None)
                 self.state["carry"][item.id] = {"title": item.title, "since": self.clock()}
                 game = self.state["games"].setdefault(item.id, {"version": "", "files": {}, "done": 0, "total": 0})
+                game.pop("problem", None)
                 if game.get("state") != "listo":
                     game["state"] = "en cola"
             else:

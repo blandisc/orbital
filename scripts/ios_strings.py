@@ -19,13 +19,35 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
-    # Juegos fuera de casa con tu OneDrive (fase 8 del plan de juegos, 30 nov 2026).
-    "Llevar conmigo": "Take with me", "Dejar de llevar": "Stop taking", "¿Dejar de llevar %@?": "Stop taking %@?",
-    "Seguir llevándolo": "Keep taking it", "Quitar de tu OneDrive": "Remove from your OneDrive",
-    "Lo que ya está en tu iPhone se queda.": "What's already on your iPhone stays.", "Fuera de casa": "Away from home",
-    "En tu OneDrive": "In your OneDrive", "Subiendo a tu OneDrive · %lld %": "Uploading to your OneDrive · %lld %", "Tu OneDrive está lleno": "Your OneDrive is full",
-    "La TV lo prepara": "Your TV is preparing it", "No se pudo subir · la TV lo reintenta": "Couldn't upload · your TV will retry",
-    "Se sube a tu OneDrive": "Goes up to your OneDrive", "No llego a tu OneDrive": "Can't reach your OneDrive",
+    # Juegos fuera de casa con tu OneDrive (fase 8 del plan de juegos, 30 nov 2026) y su pulido (pasada de UX, 30 nov).
+    "Subiendo %lld\\u{00A0}%": "Uploading %lld\\u{00A0}%", "Preparando": "Preparing", "En fila para subir": "Waiting to upload",
+    "No se pudo subir": "Couldn't upload", "No se pudo subir a tu OneDrive": "Couldn't upload to your OneDrive",
+    "La TV no pudo empezar a subirlo": "Your TV couldn't start uploading it", "Revisa que la TV esté prendida.": "Check that your TV is on.",
+    "Se borra la copia de tu OneDrive. El juego se queda en la TV y en tu iPhone, y ya no se sube solo.":
+        "The copy in your OneDrive is deleted. The game stays on your TV and your iPhone, and won't upload on its own anymore.",
+    "Se baja aunque cierres Orbital: en casa, de la TV; fuera, de tu OneDrive. Te aviso al terminar.":
+        "It downloads even if you close Orbital: at home from your TV, away from your OneDrive. I'll let you know when it's done.",
+    "Se baja aunque cierres Orbital: en casa, de la TV; fuera, de tu OneDrive.":
+        "It downloads even if you close Orbital: at home from your TV, away from your OneDrive.",
+    "Se baja en casa, por wifi, aunque cierres Orbital. Te aviso al terminar.":
+        "It downloads at home, over Wi-Fi, even if you close Orbital. I'll let you know when it's done.",
+    "Se baja en casa, por wifi, aunque cierres Orbital.": "It downloads at home, over Wi-Fi, even if you close Orbital.",
+    "¿Quitar %@ del iPhone?": "Remove %@ from your iPhone?", "Dejarlo": "Keep it",
+    "Liberas %@. Tu partida se queda en la TV; para volver a jugar aquí hay que bajarlo otra vez.":
+        "You free up %@. Your save stays on your TV; to play here again you'll need to download it again.",
+    "Cancelar la bajada": "Cancel download", "¿Cancelar la bajada?": "Cancel the download?", "Seguir bajando": "Keep downloading",
+    "Se borra lo que ya bajó.": "What already downloaded is deleted.",
+    "Juegas lo que ya está en tu iPhone. Tus partidas se mandan al volver a casa.":
+        "You play what's already on your iPhone. Your saves are sent when you get home.",
+    "%@, en tu iPhone": "%@, on your iPhone", "%@, bajando": "%@, downloading", "%@, se baja, %@": "%@, downloadable, %@",
+    "%@, se juega en la TV": "%@, played on the TV", "Bajar de la TV · %@": "Download from TV · %@",
+    "Bajando al iPhone": "Downloading to your iPhone", "Abre su ficha": "Opens its page",
+    "Guardar copia en tu OneDrive": "Save a copy to your OneDrive", "¿Quitar %@ de tu OneDrive?": "Remove %@ from your OneDrive?",
+    "Dejarla": "Keep it", "Quitar de tu OneDrive": "Remove from your OneDrive",
+    "La TV lo sube para que lo bajes fuera de casa": "Your TV uploads it so you can download it away from home",
+    "Fuera de casa": "Away from home",
+    "Tu OneDrive está lleno": "Your OneDrive is full",
+    "No llego a tu OneDrive": "Can't reach your OneDrive",
     "Prende Orbital en la TV o conecta OneDrive en Ajustes. Lo que ya bajó se queda.":
         "Turn on Orbital on your TV or connect OneDrive in Settings. What's already downloaded stays.",
     "Ya se está conectando.": "Already connecting.",

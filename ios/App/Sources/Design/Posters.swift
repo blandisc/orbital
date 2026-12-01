@@ -66,11 +66,11 @@ struct PosterView: View {
                         switch phase {
                         case .success(let image): filled(image, source: source, key: url)
                         case .failure where !primaryFailed && fallback != nil: Color.clear.onAppear { primaryFailed = true }
-                        case .failure: PosterStandIn(title: title, missingSymbol: missingSymbol)
+                        case .failure: PosterStandIn(title: title, missingSymbol: missingSymbol, named: !bleed)
                         default: Color.clear   // mientras llega, el marco quieto (sin nombre que luego brinca a la imagen)
                         }
                     }
-                } else if !waiting { PosterStandIn(title: title, missingSymbol: missingSymbol) }
+                } else if !waiting { PosterStandIn(title: title, missingSymbol: missingSymbol, named: !bleed) }
             }
     }
 
@@ -160,6 +160,8 @@ struct PosterView: View {
 struct PosterStandIn: View {
     let title: String
     var missingSymbol = DS.Symbol.missingTitle
+    /// De fondo (un destacado, el encabezado de una ficha), sin nombre: lo de encima ya lo dice y saldría dos veces.
+    var named = true
 
     var body: some View {
         GeometryReader { box in
@@ -173,11 +175,13 @@ struct PosterStandIn: View {
                     film.frame(width: box.size.width * DS.Poster.missingIconShare)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                         .padding(.bottom, box.size.height * DS.Poster.missingIconShare)
-                    Text(title)
-                        .recipe(.cardTitle, color: DS.text)
-                        .lineLimit(4).minimumScaleFactor(DS.Poster.missingTextShrink)
-                        .multilineTextAlignment(.leading)
-                        .padding(DS.Space.s2)
+                    if named {
+                        Text(title)
+                            .recipe(.cardTitle, color: DS.text)
+                            .lineLimit(4).minimumScaleFactor(DS.Poster.missingTextShrink)
+                            .multilineTextAlignment(.leading)
+                            .padding(DS.Space.s2)
+                    }
                 }
             }
         }

@@ -207,6 +207,10 @@ final class TVFalsa: URLProtocol {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         let (status, headers, data) = Self.responder(request)
+        if status < 0 {   // la TV no contesta: el error de red que iOS da con la TV apagada o fuera de su red
+            client?.urlProtocol(self, didFailWithError: URLError(URLError.Code(rawValue: status)))
+            return
+        }
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1",
                                        headerFields: headers.merging(["Content-Length": "\(data.count)"]) { a, _ in a })!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
@@ -237,6 +241,9 @@ final class JuegoBajadaNubeTests: XCTestCase {
         root = FileManager.default.temporaryDirectory.appendingPathComponent("nube-\(UUID().uuidString)")
         bajada = JuegoBajada(carpeta: root, identificador: "", defaults: UserDefaults(suiteName: "nube-\(UUID().uuidString)")!)
         bajada.informa = false
+        let link = self.link
+        bajada.enlaceTV = { link }
+        bajada.tvContesta = { _ in true }
         let notas = self.notas, enlaces = self.enlaces
         bajada.cambio = { estado, _ in notas.add(estado) }
         bajada.enlaceNube = { _, archivo in
@@ -345,6 +352,79 @@ final class JuegoBajadaNubeTests: XCTestCase {
         try await esperar("listo")
         XCTAssertEqual(bajada.pedido("emerald")?.deLaNube, false)
         XCTAssertEqual(bajada.listaGuardada("emerald")?.archivos.first?.onedrive, "ID1", "la lista queda para cuando la TV esté apagada")
+    }
+
+    /// Revisión de la fase 8 (#8): la TV deja de contestar a media bajada y el juego está en tu OneDrive: sigue sola de
+    /// ahí, sin tocar «Reintentar».
+    func testWhenTheTVStopsMidwayItContinuesFromYourOneDrive() async throws {
+        TVFalsa.responder = { req in
+            if req.url!.host == "nube.falsa" { return req.url!.path == "/ID1" ? (200, [:], Data("abcd".utf8)) : (200, [:], Data("ok".utf8)) }
+            if req.url!.path.hasSuffix("/files") {
+                return (200, [:], Data(#"{"id":"emu:gba:1","version":"v1","cloud":true,"files":[{"path":"e.gba","size":4,"sha256":"\#(huella("abcd"))","onedrive":"ID1"},{"path":"e.sav","size":2,"sha256":"\#(huella("ok"))","onedrive":"ID2"}]}"#.utf8))
+            }
+            return (URLError.cannotConnectToHost.rawValue, [:], Data())   // la TV se apagó justo al empezar el archivo
+        }
+        try await bajada.bajar(juego: "emerald", tv: "emu:gba:1", link: link)
+        try await esperar("listo")
+        XCTAssertEqual(bajada.pedido("emerald")?.deLaNube, true)
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("emerald/e.gba"), encoding: .utf8), "abcd")
+    }
+
+    /// Un corte de wifi en casa: el archivo que iba sigue de la nube, pero el siguiente vuelve a la TV.
+    func testAfterAHiccupTheNextFileComesFromTheTVAgain() async throws {
+        let cortes = Contador()
+        TVFalsa.responder = { req in
+            if req.url!.host == "nube.falsa" { return (200, [:], Data("abcd".utf8)) }
+            if req.url!.path.hasSuffix("/files") {
+                return (200, [:], Data(#"{"id":"emu:gba:1","version":"v1","cloud":true,"files":[{"path":"e.gba","size":4,"sha256":"\#(huella("abcd"))","onedrive":"ID1"},{"path":"e.sav","size":2,"sha256":"\#(huella("ok"))","onedrive":"ID2"}]}"#.utf8))
+            }
+            if cortes.valor == 0 { cortes.sumar(); return (URLError.networkConnectionLost.rawValue, [:], Data()) }
+            return (200, ["X-Game-Version": "v1"], Data("ok".utf8))   // la TV volvió: el segundo archivo es de ella
+        }
+        try await bajada.bajar(juego: "emerald", tv: "emu:gba:1", link: link)
+        try await esperar("listo")
+        XCTAssertEqual(bajada.pedido("emerald")?.deLaNube, false, "el último archivo vino de la TV")
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("emerald/e.sav"), encoding: .utf8), "ok")
+    }
+
+    /// Fuera de casa: la TV no contesta a la pregunta corta, así que el siguiente archivo sigue de la nube (sin esperar un
+    /// minuto por archivo a que la TV falle).
+    func testAwayFromHomeTheNextFileStaysInTheCloud() async throws {
+        bajada.tvContesta = { _ in false }
+        TVFalsa.responder = { req in
+            if req.url!.host == "nube.falsa" { return req.url!.path == "/ID1" ? (200, [:], Data("abcd".utf8)) : (200, [:], Data("ok".utf8)) }
+            if req.url!.path.hasSuffix("/files") {
+                return (200, [:], Data(#"{"id":"emu:gba:1","version":"v1","cloud":true,"files":[{"path":"e.gba","size":4,"sha256":"\#(huella("abcd"))","onedrive":"ID1"},{"path":"e.sav","size":2,"sha256":"\#(huella("ok"))","onedrive":"ID2"}]}"#.utf8))
+            }
+            return (URLError.timedOut.rawValue, [:], Data())
+        }
+        try await bajada.bajar(juego: "emerald", tv: "emu:gba:1", link: link)
+        try await esperar("listo")
+        XCTAssertEqual(bajada.pedido("emerald")?.deLaNube, true, "el último archivo vino de la nube")
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("emerald/e.sav"), encoding: .utf8), "ok")
+    }
+
+    /// Quitado de tu OneDrive: su lista se olvida en ese momento.
+    func testForgettingAListDropsOnlyThatGame() {
+        bajada.guardarLista(guardada)
+        bajada.olvidarLista("otro")
+        XCTAssertNotNil(bajada.listaGuardada("emerald"))
+        bajada.olvidarLista("emerald")
+        XCTAssertNil(bajada.listaGuardada("emerald"))
+    }
+
+    /// Sin internet no hay a dónde cambiarse: «sin red», como antes.
+    func testWithoutInternetItDoesNotJumpToTheCloud() async throws {
+        TVFalsa.responder = { req in
+            if req.url!.host == "nube.falsa" { XCTFail("sin internet no se intenta la nube"); return (500, [:], Data()) }
+            if req.url!.path.hasSuffix("/files") {
+                return (200, [:], Data(#"{"id":"emu:gba:1","version":"v1","cloud":true,"files":[{"path":"e.gba","size":4,"sha256":"aa","onedrive":"ID1"}]}"#.utf8))
+            }
+            return (URLError.notConnectedToInternet.rawValue, [:], Data())
+        }
+        try await bajada.bajar(juego: "emerald", tv: "emu:gba:1", link: link)
+        try await esperar("sin red")
+        XCTAssertEqual(bajada.pedido("emerald")?.deLaNube, false)
     }
 
     /// Los datos para reanudar llevan la dirección vieja: se cambia por la del enlace nuevo y lo demás se queda.

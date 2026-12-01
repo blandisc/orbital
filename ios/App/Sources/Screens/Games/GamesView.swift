@@ -188,8 +188,20 @@ struct GameBox: View {
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(game.title))
-        .accessibilityHint(game.playable ? Text("") : Text("Todavía no corre en el iPhone"))
+        .accessibilityLabel(Self.spoken(game))   // dónde está, no solo el nombre: VoiceOver dice lo que la caja pinta
+        .accessibilityHint(game.playable ? Text("Abre su ficha") : Text("Todavía no corre en el iPhone"))
+    }
+}
+
+extension GameBox {
+    /// «Pikmin, en tu iPhone» · «Pikmin, se baja, 1,4 GB» · «Pikmin, se juega en la TV».
+    static func spoken(_ game: GameItem) -> Text {
+        switch game.place {
+        case .phone: Text("\(game.title), en tu iPhone")
+        case .downloading: Text("\(game.title), bajando")
+        case .tv where game.downloadable: Text("\(game.title), se baja, \(game.sizeText)")
+        case .tv: Text("\(game.title), se juega en la TV")
+        }
     }
 }
 

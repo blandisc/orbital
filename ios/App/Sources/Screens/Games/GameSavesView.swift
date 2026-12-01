@@ -2,7 +2,10 @@ import SwiftUI
 
 /// Las partidas de un juego (P27): las últimas 10 que guardaste aquí o en la TV (E4-A) y tus guardados rápidos, que se
 /// quedan en este iPhone (E3-A). Se puede regresar a cualquiera (P29). En el Duo abierto, la TV y el iPhone lado a lado.
+/// PJ1-A (Fernando, 30 nov 2026): hasta que la TV mande la lista de partidas de verdad (fase 6, «Tu partida te sigue»), esta
+/// pantalla enseñaría ejemplos inventados: solo existe en la demo. La ficha deja la línea «Partida al día con la TV».
 struct GameSavesView: View {
+    static var ready: Bool { Demo.isOn }
     let id: String
     @Environment(GamesCatalog.self) private var catalog
     @State private var restoring: GameSnapshot?

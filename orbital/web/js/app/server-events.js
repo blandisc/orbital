@@ -175,7 +175,7 @@ export function createServerEvents({ state, ui, openSearch, openTitle, goToSecti
       ui.traktLink.close({ cancel: false });
       sound.play("select");
       if (event.write) { // fase 8: el permiso de guardar copias, pedido desde «Juegos en tu iPhone»
-        ui.toast.show("Listo: Orbital puede guardar copias de tus juegos", { tone: "success", detail: "Elige qué llevar contigo en Juegos en tu iPhone",
+        ui.toast.show("Listo: Orbital puede guardar copias de tus juegos", { tone: "success", detail: "Tus juegos listos suben solos; los ves en Juegos en tu iPhone",
           fix: fixWith("Ver Juegos en tu iPhone", () => runCommand({ type: "phone-games" })) });
         return;
       }
@@ -191,7 +191,7 @@ export function createServerEvents({ state, ui, openSearch, openTitle, goToSecti
     // Fase 8: la nube de juegos necesita algo de ti (permiso, volver a conectar, espacio). Se avisa una vez.
     "game-cloud-problem": (event) => {
       sound.play("error");
-      ui.toast.show(event.message || "Revisa «Llevar conmigo»", { tone: "warn", detail: "Juegos en tu iPhone",
+      ui.toast.show(event.message || "Revisa las copias de tus juegos en tu OneDrive", { tone: "warn", detail: "Juegos en tu iPhone",
         fix: fixWith("Ver Juegos en tu iPhone", () => runCommand({ type: "phone-games" })) });
       return;
     },

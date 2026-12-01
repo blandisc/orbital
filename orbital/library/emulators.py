@@ -135,11 +135,47 @@ def game_title(esde_name: str | None, entry: Path, own: dict | None) -> str:
     return (own or {}).get("title") or esde_name or from_file
 
 
+# Los géneros de TheGamesDB (y de ES-DE) vienen en inglés; la TV y el iPhone los dicen en español. Lo que no está aquí se
+# queda como venía (mejor en inglés que inventado).
+GENRES_ES = {
+    "action": "Acción", "adventure": "Aventura", "board": "Tablero", "construction and management simulation": "Construcción",
+    "education": "Educativo", "family": "Familia", "fighting": "Pelea", "flight simulator": "Simulador de vuelo",
+    "horror": "Terror", "life simulation": "Simulación de vida", "mmo": "MMO", "music": "Música", "party": "Fiesta",
+    "platform": "Plataformas", "platformer": "Plataformas", "puzzle": "Rompecabezas", "quiz": "Preguntas",
+    "racing": "Carreras", "role-playing": "Rol", "role playing": "Rol", "rpg": "Rol", "sandbox": "Mundo abierto",
+    "shooter": "Disparos", "simulation": "Simulación", "sports": "Deportes", "stealth": "Sigilo", "strategy": "Estrategia",
+    "vehicle simulation": "Simulación de vehículos", "beat 'em up": "Pelea callejera", "hack and slash": "Combate",
+    "survival horror": "Terror", "first-person shooter": "Disparos", "third-person shooter": "Disparos",
+}
+# Lo que alarga el nombre sin decir nada («Nintendo Co., Ltd.» → «Nintendo»).
+_COMPANY_TAIL = re.compile(r"(,?\s+(Co\.,?\s*Ltd\.?|Ltd\.?|Inc\.?|LLC|L\.L\.C\.|Corporation|Corp\.?|GmbH|S\.A\.|K\.K\.))+\s*$", re.I)
+
+
+def genres_es(genres: list[str]) -> list[str]:
+    """Los géneros en español, sin repetir (Shooter y First-Person Shooter son «Disparos» una vez)."""
+    out: list[str] = []
+    for genre in genres:
+        name = GENRES_ES.get(genre.strip().lower(), genre.strip())
+        if name and name not in out:
+            out.append(name)
+    return out
+
+
+def short_developer(name: str) -> str:
+    """El estudio como se le conoce: sin «Inc.», «Co., Ltd.»; si son varios, los dos primeros."""
+    parts = [p for p in (_COMPANY_TAIL.sub("", part).strip() for part in re.split(r"\s*[/|;]\s*", name)) if p]
+    return ", ".join(dict.fromkeys(parts[:2])) or name
+
+
 def game_extra(own: dict | None) -> dict:
-    """Datos de la ficha para el héroe: descripción, año, géneros, jugadores."""
+    """Datos de la ficha para el héroe: descripción, año, géneros (en español), jugadores, estudio (corto)."""
     if not own:
         return {}
     extra = {k: own[k] for k in ("description", "genres", "developer") if own.get(k)}
+    if extra.get("genres"):
+        extra["genres"] = genres_es(list(extra["genres"]))
+    if extra.get("developer"):
+        extra["developer"] = short_developer(str(extra["developer"]))
     if own.get("released"):
         extra["year"] = own["released"][:4]
     if own.get("players"):

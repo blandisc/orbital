@@ -88,6 +88,41 @@ revisión de espacio no cuenta el doble de «Abrir con»; OneDrive pide `Files.R
   real con su cuenta (él, no yo); con la TV apagada y la app recién abierta, la lista solo existe si antes se abrió Juegos
   con la TV prendida; Delta/XeniOS bajan de la nube igual, nuestras apps cuando llegue la fase 4.
 
+**Hecho (30 nov, noche, pulido sin el iPhone; Canvas `pulido-juegos.html`):**
+- **Bajada que no se atora** (`JuegoBajada`): si la TV deja de contestar a media bajada (`laTVDejoDeContestar`) y todo el
+  juego está en OneDrive, sigue sola de ahí (`respaldo`); primero deja «sin red» por si iOS duerme la app. En el archivo
+  siguiente vuelve a probar la TV (un corte de wifi en casa no manda el resto por internet). Si la nube tampoco llega: «sin
+  red» y regresa a la TV. Pruebas: `testWhenTheTVStopsMidway…`, `testAfterAHiccup…`, `testWithoutInternet…`.
+- **Listas guardadas al abrir Orbital** (`GameDownloads.keepAwayFresh`, desde `RootView` al arrancar y al volver; cada
+  30 min si salió bien, 5 si no; nunca dos a la vez). Solo se poda lo que la TV dice que ya no llevas, y nada si la TV no
+  puede revisar su OneDrive (`cloud_ok`).
+- **Fase 7, actualizaciones de Switch** (`phone_games.switch_extras`): junto al juego por Title ID (actualización = base
+  …800, la de mayor `[v…]`; extras = base + 0x1000 + n) o lo instalado en Ryujinx (`games/<id>/updates.json` y
+  `dlc.json`, la portátil antes que AppData; «sin actualización» elegido allá se respeta). Viajan en `updates/` y `dlc/`.
+  **Falta**: que MeloNX (fuera de git) los instale al bajar. `identity.base_title_id` ya usa la misma regla de extras.
+- **Datos de la TV**: géneros de juegos en español (`emulators.GENRES_ES`, prueba contra `format.js`) y estudio corto
+  (`short_developer`). Battlefront II (Atari 1983) y la descripción de Pikmin se revisan en la Lenovo con los datos reales.
+- **UX** (revisión independiente, 15 hallazgos): quitar y cancelar preguntan (regla en `testFinishedIsRemovedNotCancelled`);
+  la copia en OneDrive con las mismas palabras en las dos (vocabulario.json); «No se pudo subir» y «La TV no responde» con
+  «Reintentar»; «Llevar conmigo» que falla lo dice; sin permiso de avisos no promete avisar
+  (`testNoPromiseToNotifyWithoutPermission`); fila de partidas de 44 pt; VoiceOver dice dónde está cada juego; el telón
+  con su «Reintentar» blanco y animado. Fer decidió (30 nov, «Vamos con tus sugerencias»): **PJ1-A** «Partidas» solo
+  en la demo hasta la fase 6 (`GameSavesView.ready`); **PJ2-A** Ajustes de juegos deja Mando y Espacio
+  (`GamesSettingsView.showsUnfinished`); **PJ3-B** «Guardar copia en tu OneDrive» / «Quitar de tu OneDrive» en las dos apps
+  (vocabulario.json evita «Llevar conmigo»); **PJ4-A** el destacado ofrece «Bajar de la TV · N GB» (si no cabe, abre la ficha).
+- **Segunda revisión independiente (5 hallazgos, arreglados):** fuera de casa, volver a la TV en cada archivo esperaba hasta
+  1 min por archivo → ahora se le pregunta antes con 3 s (`JuegoBajada.tvContesta`, `testAwayFromHome…`); «Quitar de tu
+  OneDrive» olvida ya lo guardado en el iPhone (`forgetAway`, `olvidarLista`) y «Guardar copia» revisa pronto
+  (`keepSoon`, cada 5 min mientras algo sube); «Reintentar» de un problema de subida vuelve a «En fila» (prueba en
+  `test_game_cloud.py`); deslizar «Quitar» solo en lo que Orbital bajó (`GamesCatalog.removable`, la misma que la ficha);
+  **la actualización y los extras de Switch quedan apagados** (`phone_games.SWITCH_EXTRAS = False`) hasta que MeloNX los
+  instale: si no, cambiaría la huella de cada juego de Switch y la fila prometería algo que el iPhone no usa.
+- **Ningún nombre dos veces**: sin arte, el destacado y el encabezado de la ficha ya no escriben el nombre debajo del
+  título (`PosterStandIn(named:)`, regla `testBleedStandInIsUnnamed`). Las preguntas de quitar y cancelar salen pegadas a su
+  botón (iOS 27 esconde la opción de «no» en una burbuja: se cierra tocando fuera). La bajada de la demo dura 10 s.
+- Toques en el 17 Pro iOS 27: `GameProblemsUITests` 6/6, la pregunta de cancelar, el destacado sin nombre repetido.
+  **Sin comprobar con toques:** «Bajar de la TV» del destacado (la demo no tiene un juego de la TV en el destacado).
+
 **Sigue (necesita el iPhone de Fer conectado y libre):** prueba 0 (App Group en iCube con firma automática; 1 GB por
 Funnel contra red de casa), fase 4 (IN5-A: Orbital baja todo a la carpeta compartida), fase 2 (esquemas `orbital-*`,
 buzón, «Volver a Orbital»), fase 5 y luego 6, 7 y 9 en orden (7 espera las actualizaciones de MK8 y LM3; la 8 ya está).
@@ -157,7 +192,7 @@ OneDrive. **El juego y la partida van separados**: quitar un juego nunca borra s
 
 ### Paso 2 · «Llevar conmigo» con OneDrive (después)
 
-En la ficha, «Llevar conmigo»: la TV sube una copia de ese juego a OneDrive una vez; fuera de casa, «Bajar» lo trae de ahí
+En la ficha, «Guardar copia en tu OneDrive» (antes «Llevar conmigo»): la TV sube una copia de ese juego a OneDrive una vez; fuera de casa, «Bajar» lo trae de ahí
 (avisar antes si es pesado y va por datos). Solo los marcados. Orbital ya habla con OneDrive (Mi media:
 `ios/OrbitalCore/Sources/OrbitalCore/OneDrive.swift`): reusar esa conexión. **Nunca abrir ni listar el OneDrive de Fernando para probar**: con la
 demo o un servidor falso.

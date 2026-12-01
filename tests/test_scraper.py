@@ -168,8 +168,17 @@ def test_saves_the_game_sheet_and_uses_its_title_when_esde_only_has_the_file_nam
     entry = Path("Star Wars Battlefront - Renegade Squadron (USA).iso")
     assert game_title("Star Wars Battlefront - Renegade Squadron", entry, meta) == meta["title"]
     assert game_title("Mi nombre", entry, meta) == "Mi nombre"  # lo que escribiste en ES-DE manda
-    assert game_extra(meta) == {"description": "Lead the Renegade Squadron.", "genres": ["Action", "Shooter"],
+    assert game_extra(meta) == {"description": "Lead the Renegade Squadron.", "genres": ["Acción", "Disparos"],
                                 "developer": "Rebellion", "year": "2007", "players": "4"}
+
+
+def test_genres_say_it_in_spanish_and_studios_without_their_legal_tail():
+    from orbital.library.emulators import genres_es, short_developer
+
+    assert genres_es(["Shooter", "First-Person Shooter", "Role-Playing", "Metroidvania"]) == ["Disparos", "Rol", "Metroidvania"]
+    assert short_developer("Nintendo Co., Ltd.") == "Nintendo"
+    assert short_developer("Pandemic Studios, LLC / Savage Entertainment / Other") == "Pandemic Studios, Savage Entertainment"
+    assert short_developer("Rebellion") == "Rebellion"
 
 
 def test_placeholders_pick_a_stable_option_per_game(tmp_path, monkeypatch):
@@ -321,3 +330,17 @@ def test_steamgriddb_only_with_your_key_and_only_for_that_very_game(tmp_path):
     found = SteamGridDB(http, lambda: "clave").candidates(target)
     assert [(c.kind, c.url.rsplit("/", 1)[1]) for c in found] == [("cover", "a.png"), ("hero", "b.png")]
     assert SteamGridDB(http, lambda: "clave").candidates(Target("switch", "x", "Pikmin 4")) == []  # otro juego: no
+
+
+def test_game_genres_say_the_same_as_the_tv():
+    """Una sola forma de decir cada género: la tabla de la TV (format.js) y la de los juegos no se contradicen."""
+    import re as _re
+    from pathlib import Path as _Path
+
+    from orbital.library.emulators import GENRES_ES
+
+    js = (_Path(__file__).resolve().parents[1] / "orbital/web/js/core/format.js").read_text(encoding="utf-8")
+    block = js.split("const GENRES = {", 1)[1].split("};", 1)[0]
+    tv = {k.strip('"').lower(): v for k, v in _re.findall(r'("[^"]+"|\w+):\s*"([^"]+)"', block)}
+    clashes = {k: (v, tv[k]) for k, v in GENRES_ES.items() if k in tv and tv[k] != v}
+    assert not clashes

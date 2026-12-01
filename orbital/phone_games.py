@@ -17,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import re
 import struct
 import threading
@@ -193,7 +194,138 @@ def game_files(item: LibraryItem, prepared: Path | None = None) -> list[GameFile
         data = rom.with_name(f"{rom.name}.data")
         if data.is_dir():
             found += _walk(data, f"{data.name}/")
+        if m.engine == "melonx" and SWITCH_EXTRAS:
+            found += switch_extras(item, rom)
     return _stat(found)
+
+
+# --- Switch: la actualización y lo descargable (fase 7) ---------------------------------------------------------------
+# En la TV viven aparte del juego: junto a él con otro número ([0100…800] la actualización) o donde Ryujinx guarda lo que
+# instalaste (`games/<id>/updates.json` y `dlc.json`, que apuntan al archivo). Eden los mete a su memoria interna en
+# pedazos que MeloNX no lee: ahí se pide dejarla junto al juego. Viajan en `updates/` y `dlc/` dentro del juego.
+
+_SWITCH_VERSION = re.compile(r"\[v(\d+)\]", re.IGNORECASE)
+
+
+def switch_ids(base: str) -> tuple[str, str]:
+    """(el número de la actualización, el principio del de lo descargable) de un juego de Switch."""
+    number = int(base, 16)
+    update = f"{(number & ~0xFFF) | 0x800:016x}"
+    dlc = f"{(number & ~0xFFF) + 0x1000:016x}"[:-3]
+    return update, dlc
+
+
+def _ryujinx_roots(item: LibraryItem) -> list[Path]:
+    """Las carpetas de Ryujinx de este juego: la portátil junto a cada Ryujinx que lo abre y la de AppData."""
+    roots: list[Path] = []
+    for runner in item.runners:
+        exe = Path(runner.argv[0]) if runner.argv else None
+        if exe is not None and exe.is_absolute() and "ryujinx" in exe.name.lower():
+            roots.append(exe.parent / "portable")
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        roots.append(Path(appdata) / "Ryujinx")
+    return roots
+
+
+def _read_json(path: Path) -> object:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _newest(paths: list[Path]) -> Path | None:
+    """La actualización más nueva: la de mayor [v…] en el nombre; si no lo dice, la más reciente."""
+    def key(p: Path) -> tuple[int, float]:
+        found = _SWITCH_VERSION.search(p.name)
+        try:
+            when = p.stat().st_mtime
+        except OSError:
+            when = 0.0
+        return (int(found.group(1)) if found else -1, when)
+    return max(paths, key=key) if paths else None
+
+
+_NSP_CACHE: dict[str, tuple[int, list[tuple[str, Path]]]] = {}
+
+
+def _switch_files_in(folder: Path) -> list[tuple[str, Path]]:
+    """(Title ID, archivo) de los .nsp con número en una carpeta: se lee una vez mientras la carpeta no cambie (una carpeta
+    con cientos de juegos no se recorre otra vez por cada juego)."""
+    try:
+        stamp = folder.stat().st_mtime_ns
+    except OSError:
+        return []
+    key = str(folder)
+    cached = _NSP_CACHE.get(key)
+    if cached and cached[0] == stamp:
+        return cached[1]
+    found: list[tuple[str, Path]] = []
+    try:
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                if not entry.name.lower().endswith(".nsp"):
+                    continue
+                number = _SWITCH_ID.search(entry.name)
+                if number and entry.is_file():
+                    found.append((number.group(1).lower(), Path(entry.path)))
+    except OSError:
+        return []
+    _NSP_CACHE[key] = (stamp, found)
+    return found
+
+
+# Fase 7: la actualización y los extras viajan con el juego solo cuando MeloNX ya los instale (`updates/`, `dlc/`). Antes
+# no: cambiarían la huella de cada juego de Switch (ya bajado → «cambió», su copia en OneDrive se volvería a subir) y la
+# fila diría «Con su actualización» sin que el iPhone la use.
+SWITCH_EXTRAS = False
+
+
+def switch_extras(item: LibraryItem, rom: Path) -> list[tuple[str, Path]]:
+    """La actualización (una, la elegida en Ryujinx o la más nueva) y lo descargable de un juego de Switch."""
+    found = _SWITCH_ID.search(rom.name)
+    if not found:
+        return []
+    base = found.group(1).lower()
+    update_id, dlc_prefix = switch_ids(base)
+    update: Path | None = None
+    decided = False  # Ryujinx ya dijo cuál (o «ninguna»): manda sobre lo que haya junto al juego
+    dlc: dict[str, Path] = {}
+    for root in _ryujinx_roots(item):
+        folder = root / "games" / base
+        if not (folder / "updates.json").is_file() and not (folder / "dlc.json").is_file():
+            continue
+        chosen = _read_json(folder / "updates.json")
+        if isinstance(chosen, dict) and "selected" in chosen:
+            decided = True
+            path = Path(str(chosen.get("selected") or ""))
+            if chosen.get("selected") and path.is_file():
+                update = path
+        listed = _read_json(folder / "dlc.json")
+        for entry in listed if isinstance(listed, list) else []:
+            if not isinstance(entry, dict) or not entry.get("path"):
+                continue
+            ncas = entry.get("dlc_nca_list") or []
+            if ncas and not any(isinstance(n, dict) and n.get("is_enabled", True) for n in ncas):
+                continue
+            path = Path(str(entry["path"]))
+            if path.is_file():
+                dlc.setdefault(path.name.lower(), path)
+        break  # la primera Ryujinx que conoce el juego (la portátil antes que la de AppData): no se mezclan dos
+    beside: list[Path] = []
+    for number, path in _switch_files_in(rom.parent):
+        if path == rom:
+            continue
+        if number == update_id:
+            beside.append(path)
+        elif number.startswith(dlc_prefix):
+            dlc.setdefault(path.name.lower(), path)
+    if not decided:
+        update = _newest(beside)
+    out = [(f"updates/{update.name}", update)] if update else []
+    out += [(f"dlc/{path.name}", path) for _, path in sorted(dlc.items())]
+    return out
 
 
 def _stat(found: list[tuple[str, Path]]) -> list[GameFile]:
@@ -505,6 +637,8 @@ def summary(items: list[LibraryItem], prepared: Path | None, prints: Fingerprint
         rows.append({"id": item.id, "phone": m.phone, "engine": m.engine, "title": item.title, "state": state,
                      "prepared": bool(prepared and m.phone and (prepared / m.phone).is_dir()),
                      "size": total, "files": len(files), "version": prints.version(files) or "" if files else "",
+                     "update": next((f.path.removeprefix("updates/") for f in files if f.path.startswith("updates/")), ""),
+                     "dlc": sum(1 for f in files if f.path.startswith("dlc/")),
                      "how": how})
     order = {"listo": 0, "huella": 1}
     rows.sort(key=lambda r: (order.get(r["state"], 2), r["title"].lower()))

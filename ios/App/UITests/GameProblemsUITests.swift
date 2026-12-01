@@ -11,7 +11,7 @@ final class GameProblemsUITests: XCTestCase {
         return app
     }
 
-    /// «El juego cambió en la TV» → «Bajar la versión nueva» → baja (Cancelar la descarga) y se queda en la ficha.
+    /// «El juego cambió en la TV» → «Bajar la versión nueva» → baja (Cancelar la bajada, que pregunta antes) y se queda en la ficha.
     func testAChangedGameDownloadsTheNewVersion() {
         let app = launch(["-demo-game", "mp", "-demo-game-issue", "cambió"])
         XCTAssertTrue(app.staticTexts["El juego cambió en la TV"].waitForExistence(timeout: 20))
@@ -19,9 +19,13 @@ final class GameProblemsUITests: XCTestCase {
         XCTAssertTrue(button.exists)
         XCTAssertGreaterThanOrEqual(button.frame.height, 44, "objetivo táctil")
         button.tap()
-        XCTAssertTrue(app.buttons["Cancelar la descarga"].waitForExistence(timeout: 5), "empezó a bajar")
+        XCTAssertTrue(app.buttons["Cancelar la bajada"].waitForExistence(timeout: 5), "empezó a bajar")
         XCTAssertFalse(app.staticTexts["El juego cambió en la TV"].exists, "el aviso se fue")
-        app.buttons["Cancelar la descarga"].tap()
+        let source = app.buttons["Cancelar la bajada"].frame
+        app.buttons["Cancelar la bajada"].tap()
+        // iOS 27 esconde «Seguir bajando» (se cierra tocando fuera): basta con que pregunte.
+        XCTAssertTrue(app.staticTexts["¿Cancelar la bajada?"].waitForExistence(timeout: 5), "pregunta antes de borrar lo bajado")
+        app.buttons.matching(identifier: "Cancelar la bajada").allElementsBoundByIndex.first { $0.frame != source }?.tap()   // el de la pregunta
         XCTAssertTrue(app.buttons["Bajar de la TV"].waitForExistence(timeout: 5), "de regreso, se puede volver a bajar")
     }
 
@@ -30,7 +34,7 @@ final class GameProblemsUITests: XCTestCase {
         let app = launch(["-demo-game", "mp", "-demo-game-issue", "sin TV"])
         XCTAssertTrue(app.staticTexts["La TV no responde"].waitForExistence(timeout: 20))
         app.buttons["Reintentar"].tap()
-        XCTAssertTrue(app.buttons["Cancelar la descarga"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Cancelar la bajada"].waitForExistence(timeout: 5))
     }
 
     /// La TV prepara el juego la primera vez: se dice, con su avance, sin botón que no haga nada.

@@ -432,3 +432,14 @@ def test_the_worker_survives_an_unexpected_error(tmp_path, monkeypatch):
     cloud.step = boom  # type: ignore[method-assign]
     cloud.run()
     assert seen["n"] == 2, "tras el error vuelve a intentar"
+
+
+def test_retrying_a_game_with_a_problem_shows_it_back_in_line(tmp_path):
+    """«Reintentar» se ve: el problema de ese juego se olvida y vuelve a «en cola» (antes seguía diciendo «problema»)."""
+    game = gba(tmp_path)
+    cloud = make(tmp_path, [game], FakeDrive())
+    cloud.start = lambda: None  # sin el hilo: solo lo que contesta al tocar
+    cloud.carry(game, True)
+    cloud.state["games"][game.id]["problem"] = "ilegible"
+    assert cloud.status(game.id)["state"] == "problema"
+    assert cloud.carry(game, True)["state"] == "en cola"

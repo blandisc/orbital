@@ -22,7 +22,7 @@ const SERVICES = {
   // Fase 8 de los juegos: «Llevar conmigo» necesita guardar copias, solo en la carpeta propia de Orbital.
   "onedrive-write": {
     name: "OneDrive", title: "Guardar copias en OneDrive", site: "microsoft.com/link", qr: "/api/onedrive/qr.svg", link: () => api.onedriveLink(true), cancel: () => api.onedriveCancel(),
-    bullets: ["Orbital guarda copias de los juegos que llevas contigo", "Solo en su propia carpeta: no ve ni cambia lo demás",
+    bullets: ["Orbital guarda una copia de tus juegos listos para el iPhone", "Solo en su propia carpeta: no ve ni cambia lo demás",
       "Quitas un juego de ahí cuando quieras; en la TV se queda"],
   },
 };

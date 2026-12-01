@@ -61,6 +61,6 @@ extension DS {
         static let returnCheckEvery: Duration = .seconds(2), returnCheckFor: Duration = .seconds(90)
         /// Cada cuánto la ficha relee cómo va una bajada (lo escribe quien baja en el llavero).
         static let downloadPoll: Duration = .seconds(1)
-        static let demoLaunch: Duration = .milliseconds(1500), demoDownloadStep: Duration = .milliseconds(150)
+        static let demoLaunch: Duration = .milliseconds(1500), demoDownloadStep: Duration = .milliseconds(500)
     }
 }

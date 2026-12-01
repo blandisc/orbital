@@ -33,8 +33,16 @@ struct GamesHome: View {
                         GamesHero(games: hero.games, firstTime: hero.firstTime, open: open) { playing = $0 }
                     }
                     if !catalog.reachable {
-                        DSNotice(text: "La TV no responde: juegas lo que ya bajaste. Tus partidas se mandan al volver a casa.")
-                            .padding(.horizontal, DS.Space.gutter)
+                        // Un problema trae su arreglo: «Reintentar» vuelve a preguntarle a la TV.
+                        DSProblem(title: Text("La TV no responde"),
+                                  detail: Text("Juegas lo que ya está en tu iPhone. Tus partidas se mandan al volver a casa."), symbol: "tv") {
+                            Button("Reintentar", systemImage: "arrow.clockwise") {
+                                Task { await catalog.load(from: env.services.orbital) }
+                            }
+                            .dsProblemFix(primary: true)
+                            .disabled(catalog.loading)
+                        }
+                        .padding(.horizontal, DS.Space.gutter)
                     }
                     if !catalog.onPhone.isEmpty {
                         strip {
@@ -177,6 +185,7 @@ private struct GamesHeroSlide: View {
     let aspect: CGFloat
     let open: (GameRoute) -> Void
     let play: (GameItem) -> Void
+    @Environment(GamesCatalog.self) private var catalog
 
     var body: some View {
         let art = (game.art.hero ?? game.art.cover)?.absoluteString
@@ -196,6 +205,18 @@ private struct GamesHeroSlide: View {
                                 .dsArtButton(colors)
                                 .accessibilityIdentifier("games-hero-play")
                         }
+                    } else if game.place == .tv, game.downloadable, game.playable {
+                        // PJ4-A (Fernando, 30 nov 2026): lo que se puede bajar lo ofrece aquí mismo; si no cabe, la ficha lo
+                        // dice con «Ver qué quitar».
+                        WithArtColors(url: art) { colors in
+                            Button { download() } label: {
+                                Label("Bajar de la TV · \(game.sizeText)", systemImage: "arrow.down.circle").lineLimit(1)
+                            }
+                            .dsArtButton(colors)
+                            .accessibilityIdentifier("games-hero-download")
+                        }
+                    } else if case .downloading = game.place {
+                        Label("Bajando al iPhone", systemImage: "arrow.down.circle").recipe(.label, color: DS.onArtSecondary)
                     } else {
                         Label("Se juega en la TV", systemImage: "tv").recipe(.label, color: DS.onArtSecondary)
                     }
@@ -208,6 +229,11 @@ private struct GamesHeroSlide: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { open(GameRoute(id: game.id)) }
+    }
+
+    private func download() {
+        if game.neededGigabytes > Double(catalog.freeGigabytes) { open(GameRoute(id: game.id)); return }
+        catalog.perform(.bajar, game.id)
     }
 }
 

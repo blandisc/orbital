@@ -350,3 +350,95 @@ def test_the_tv_lists_ready_games_first_and_says_how_to_prepare_the_rest(tmp_pat
     assert [(r["phone"], r["state"], r["size"]) for r in rows] == [("emerald", "listo", 10), ("mps", "mac", 0)]
     assert rows[1]["how"] == "Va dentro de su app: se instala desde la Mac"
     assert rows[0]["version"]
+
+
+def _switch(tmp_path: Path, exe: Path) -> tuple[LibraryItem, Path]:
+    games = tmp_path / "switch"
+    games.mkdir()
+    nsp = games / "Mario Kart 8 Deluxe [0100152000022000][v0].nsp"
+    nsp.write_bytes(b"base")
+    return LibraryItem(id="emu:switch:1", title="Mario Kart 8 Deluxe", category="emulators", source="switch",
+                       system="switch", runners=[Runner("ryujinx", "Ryujinx", [str(exe), str(nsp)])]), nsp
+
+
+def test_switch_numbers_for_the_update_and_extras():
+    assert phone_games.switch_ids("0100152000022000") == ("0100152000022800", "0100152000023")
+    assert phone_games.switch_ids("01002c0008e52000") == ("01002c0008e52800", "01002c0008e53")
+
+
+def test_a_switch_update_beside_the_game_travels_with_it(tmp_path, monkeypatch):
+    """Fase 7: la actualización y lo descargable junto al juego viajan con él (la más nueva si hay varias); lo de otro
+    juego no."""
+    monkeypatch.delenv("APPDATA", raising=False)
+    monkeypatch.setattr(phone_games, "SWITCH_EXTRAS", True)
+    mk8, nsp = _switch(tmp_path, tmp_path / "Ryujinx.exe")
+    old = nsp.with_name("Mario Kart 8 Deluxe [0100152000022800][v196608].nsp")
+    new = nsp.with_name("Mario Kart 8 Deluxe [0100152000022800][v262144].nsp")
+    dlc = nsp.with_name("Mario Kart 8 Deluxe Booster [0100152000023001][v0].nsp")
+    other = nsp.with_name("Luigi's Mansion 3 [0100dca0064a6800][v0].nsp")
+    for p in (old, new, dlc, other):
+        p.write_bytes(b"x")
+    paths = [f.path for f in phone_games.game_files(mk8)]
+    assert paths == [nsp.name, f"updates/{new.name}", f"dlc/{dlc.name}"]
+    row = phone_games.summary([mk8], None)[0]
+    assert row["update"] == new.name and row["dlc"] == 1
+
+
+def test_a_switch_update_installed_in_ryujinx_is_found(tmp_path, monkeypatch):
+    """Lo que instalaste en Ryujinx (su carpeta portátil o la de AppData) manda: la que elegiste allá, aunque haya otra."""
+    elsewhere = tmp_path / "updates"
+    elsewhere.mkdir()
+    chosen = elsewhere / "MK8 update 4.0.1.nsp"
+    chosen.write_bytes(b"u")
+    booster = elsewhere / "Booster.nsp"
+    booster.write_bytes(b"d")
+    off = elsewhere / "Apagado.nsp"
+    off.write_bytes(b"d")
+    exe = tmp_path / "ryu" / "Ryujinx.exe"
+    folder = tmp_path / "ryu" / "portable" / "games" / "0100152000022000"
+    folder.mkdir(parents=True)
+    (folder / "updates.json").write_text(json.dumps({"selected": str(chosen), "paths": [str(chosen)]}), encoding="utf-8")
+    (folder / "dlc.json").write_text(json.dumps([
+        {"path": str(booster), "dlc_nca_list": [{"title_id": 1, "is_enabled": True}]},
+        {"path": str(off), "dlc_nca_list": [{"title_id": 2, "is_enabled": False}]},
+        {"path": str(elsewhere / "ya no existe.nsp"), "dlc_nca_list": []},
+    ]), encoding="utf-8")
+    monkeypatch.setenv("APPDATA", str(tmp_path / "nada"))
+    monkeypatch.setattr(phone_games, "SWITCH_EXTRAS", True)
+    mk8, nsp = _switch(tmp_path, exe)
+    nsp.with_name("Mario Kart 8 Deluxe [0100152000022800][v999999].nsp").write_bytes(b"x")
+    paths = [f.path for f in phone_games.game_files(mk8)]
+    assert paths == [nsp.name, f"updates/{chosen.name}", f"dlc/{booster.name}"]
+
+
+def test_a_switch_game_without_its_number_travels_alone(tmp_path, monkeypatch):
+    monkeypatch.delenv("APPDATA", raising=False)
+    monkeypatch.setattr(phone_games, "SWITCH_EXTRAS", True)
+    mk8, nsp = _switch(tmp_path, tmp_path / "Ryujinx.exe")
+    plain = nsp.rename(nsp.with_name("Mario Kart 8 Deluxe.nsp"))
+    plain.with_name("Mario Kart 8 Deluxe [0100152000022800][v1].nsp").write_bytes(b"x")
+    alone = dataclasses.replace(mk8, runners=[Runner("ryujinx", "Ryujinx", ["Ryujinx.exe", str(plain)])])
+    assert [f.path for f in phone_games.game_files(alone)] == [plain.name]
+
+
+def test_no_update_chosen_in_ryujinx_is_respected(tmp_path, monkeypatch):
+    """Si en Ryujinx elegiste jugar sin actualización, no se manda la de al lado."""
+    exe = tmp_path / "ryu" / "Ryujinx.exe"
+    folder = tmp_path / "ryu" / "portable" / "games" / "0100152000022000"
+    folder.mkdir(parents=True)
+    (folder / "updates.json").write_text(json.dumps({"selected": "", "paths": []}), encoding="utf-8")
+    monkeypatch.delenv("APPDATA", raising=False)
+    monkeypatch.setattr(phone_games, "SWITCH_EXTRAS", True)
+    mk8, nsp = _switch(tmp_path, exe)
+    nsp.with_name("Mario Kart 8 Deluxe [0100152000022800][v1].nsp").write_bytes(b"x")
+    assert [f.path for f in phone_games.game_files(mk8)] == [nsp.name]
+
+
+def test_switch_extras_wait_until_melonx_installs_them(tmp_path, monkeypatch):
+    """Mientras MeloNX no instale `updates/` ni `dlc/`, el juego viaja solo: su huella no cambia y la fila no promete nada."""
+    monkeypatch.delenv("APPDATA", raising=False)
+    mk8, nsp = _switch(tmp_path, tmp_path / "Ryujinx.exe")
+    nsp.with_name("Mario Kart 8 Deluxe [0100152000022800][v262144].nsp").write_bytes(b"x")
+    assert [f.path for f in phone_games.game_files(mk8)] == [nsp.name]
+    row = phone_games.summary([mk8], None)[0]
+    assert not row["update"] and not row["dlc"]

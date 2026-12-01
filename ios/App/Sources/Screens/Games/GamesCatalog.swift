@@ -189,6 +189,9 @@ final class GamesCatalog {
         }
     }
 
+    /// «Quitar del iPhone» solo para lo que Orbital bajó (lo copiado a mano o sin archivo en la TV no lo borra Orbital).
+    func removable(_ game: GameItem) -> Bool { game.place == .phone && (!live || game.tvFile) }
+
     func perform(_ step: PhoneGame.DownloadStep, _ id: String) {
         guard let game = game(id) else { return }
         if !live {
@@ -273,23 +276,28 @@ extension GamesCatalog {
         games = Self.items(found, states: EngineLink.saveStates(), downloads: EngineLink.downloadStates())
         live = true
         reachable = true
-        let away = found.filter { $0.cloud?.ready == true && $0.file }
-        Self.saveAway(away)
-        Task { await GameDownloads.rememberCloudLists(away.map(\.id), games: games, orbital: orbital) }
+        let items = games
+        Task { await GameDownloads.keepAway(found, games: items, orbital: orbital) }
     }
 
     /// «Llevar conmigo» (fase 8): la TV lo sube a tu OneDrive o lo quita de ahí. En la muestra, queda listo al momento.
-    func carry(_ id: String, _ on: Bool, orbital: OrbitalRemote) async {
-        guard let i = games.firstIndex(where: { $0.id == id }) else { return }
+    /// false: la TV no contestó (la ficha lo dice con «Reintentar»).
+    @discardableResult
+    func carry(_ id: String, _ on: Bool, orbital: OrbitalRemote) async -> Bool {
+        guard let i = games.firstIndex(where: { $0.id == id }) else { return false }
         guard live else {
+            if Demo.has("-demo-game-carry-fails") { return false }
             games[i].cloud = on ? OrbitalRemote.Cloud(state: "listo", done: 1, total: 1) : nil
-            return
+            return true
         }
+        let phone = games[i].phoneGame?.id
         guard let cloud = try? await orbital.carryGame(id: id, carry: on) else {
-            if !on { games[i].cloud = nil }
-            return
+            if !on, let j = games.firstIndex(where: { $0.id == id }) { games[j].cloud = nil }
+            return false
         }
-        games[i].cloud = cloud
+        if let j = games.firstIndex(where: { $0.id == id }) { games[j].cloud = cloud }   // tras esperar: el índice puede cambiar
+        if on { GameDownloads.keepSoon() } else { GameDownloads.forgetAway(tv: id, phone: phone) }
+        return true
     }
 
     static let awayKey = "OrbitalJuegos.llevarConmigo"

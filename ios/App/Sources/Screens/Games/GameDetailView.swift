@@ -1,5 +1,6 @@
 import OrbitalCore
 import SwiftUI
+import UserNotifications
 
 /// La ficha de un juego (P4–P9): dónde está, cómo va tu partida, cómo corre y cuánto llevas. «Jugar» si está aquí, «Bajar de
 /// la TV» si no; mientras baja, cuánto falta y cancelar. Lo que no corre todavía dice por qué y deja intentarlo.
@@ -21,6 +22,12 @@ struct GameDetailView: View {
     /// «Ver qué quitar» (no cabe): la lista de lo que tienes en el iPhone, y de regreso a esta ficha.
     @State private var showOnPhone = false
     @State private var confirmUncarry = false
+    @State private var confirmRemove = false
+    @State private var confirmCancel = false
+    /// «Llevar conmigo» no llegó a la TV: se dice con su «Reintentar» (no falla en silencio).
+    @State private var carryFailed = false
+    /// Si hay permiso de avisos: sin él no se promete «te aviso al terminar».
+    @State private var canNotify = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -34,13 +41,21 @@ struct GameDetailView: View {
                             game.subtitle.recipe(.secondary, color: DS.textMuted)
                         }
                         actions(game).frame(maxWidth: DS.Fold.splits ? DS.Fold.half : nil, alignment: .leading)   // los botones no cruzan el pliegue
+                        cloudProblem(game)
                         if let phone = game.phoneGame, !game.downloadable {
                             // Lo que dejó su app de consola (UX1-B), la misma línea del telón.
                             GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
                                          shares: phone.partida != nil, onArt: false)
+                        } else if game.place == .phone, game.playable, !GameSavesView.ready {
+                            GameSaveLine(save: game.save)   // PJ1-A: sin la lista de partidas hasta tener las reales
                         } else if game.place == .phone, game.playable {
                             NavigationLink(value: GameSavesRoute(id: game.id)) {
-                                HStack { GameSaveLine(save: game.save); Image(systemName: "chevron.forward").font(DS.TextRecipe.caption.font).foregroundStyle(DS.textMuted) }
+                                HStack {
+                                    GameSaveLine(save: game.save)
+                                    Spacer(minLength: DS.Space.s2)
+                                    Image(systemName: "chevron.forward").font(DS.TextRecipe.caption.font).foregroundStyle(DS.textMuted)
+                                }
+                                .frame(minHeight: DS.Size.touchTarget).contentShape(.rect)   // toda la fila se toca (44 pt)
                             }
                             .buttonStyle(.plain)
                             .accessibilityHint(Text("Abre tus partidas"))
@@ -54,7 +69,7 @@ struct GameDetailView: View {
                         }
                         if let hint = game.versionHint { Text(hint).recipe(.footnote, color: DS.eyebrow) }
                         facts(game)
-                        if game.place == .tv, game.downloadable { Text("Se baja en casa, por wifi, aunque cierres Orbital; te avisa al terminar.").recipe(.footnote, color: DS.textMuted) }
+                        if game.place == .tv, game.downloadable { Text(Self.downloadNote(cloud: game.cloud?.ready == true, notifies: canNotify)).recipe(.footnote, color: DS.textMuted) }
                     }
                     .padding(.horizontal, DS.Space.gutter)
                 }
@@ -85,6 +100,10 @@ struct GameDetailView: View {
                 }
             }
             .onChange(of: scenePhase) { _, phase in if phase == .active { welcomeBack(game) } }
+            .task {
+                let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+                canNotify = status == .authorized || status == .provisional
+            }
             .onAppear {
                 if let raw = Demo.value(after: "-demo-game-toast") { finished(.saved(GameItem.Save(rawValue: raw) ?? .synced)) }
                 if let raw = Demo.value(after: "-demo-game-sheet") { problem = GameProblem(rawValue: raw) }
@@ -233,7 +252,13 @@ struct GameDetailView: View {
                                 Button("Pausar", systemImage: "pause.fill") { catalog.perform(.pausa, game.id) }.dsSecondaryButton().dsControlSize(.regular)
                             }
                         }
-                        Button("Cancelar la descarga") { catalog.perform(.quitar, game.id) }.dsSecondaryButton().dsControlSize(.regular)
+                        Button("Cancelar la bajada") { confirmCancel = true }.dsSecondaryButton().dsControlSize(.regular)
+                            .confirmationDialog("¿Cancelar la bajada?", isPresented: $confirmCancel, titleVisibility: .visible) {   // ds-exception: confirmación de quitar (sí o no) · en su botón: la burbuja apunta a él
+                                Button("Cancelar la bajada", role: .destructive) { catalog.perform(.quitar, game.id) }
+                                Button("Seguir bajando", role: .cancel) {}
+                            } message: {
+                                Text("Se borra lo que ya bajó.")
+                            }
                     }
                 }
                 .task(id: game.downloadStopped) {   // cómo va lo lee del llavero que escribe quien baja
@@ -251,23 +276,33 @@ struct GameDetailView: View {
                     if game.place == .phone, GameDownloads.file(of: game) != nil, game.playable {
                         Button("Jugar", systemImage: "play.fill", action: play)   // ya lo pasaste a su app: ábrelo directo
                     }
-                    if game.place == .phone, !catalog.live || game.tvFile {
-                        Button("Quitar del iPhone", systemImage: "trash", role: .destructive) { catalog.perform(.quitar, game.id) }
+                    if catalog.removable(game) {
+                        Button("Quitar del iPhone", systemImage: "trash", role: .destructive) { confirmRemove = true }
                     }
-                    if game.playable { NavigationLink(value: GameSavesRoute(id: game.id)) { Label("Partidas", systemImage: "clock.arrow.circlepath") } }
+                    if game.playable, GameSavesView.ready { NavigationLink(value: GameSavesRoute(id: game.id)) { Label("Partidas", systemImage: "clock.arrow.circlepath") } }
                     // Fase 8: la TV lo sube a tu OneDrive y lo bajas fuera de casa, con la TV apagada.
                     if catalog.reachable, game.cloud != nil {
-                        Button("Dejar de llevar", systemImage: "suitcase") { confirmUncarry = true }
+                        Button("Quitar de tu OneDrive", systemImage: "icloud.slash") { confirmUncarry = true }   // PJ3-B: igual que la TV
                     } else if catalog.reachable, game.cloudOk, game.tvFile || game.downloadable {
-                        Button("Llevar conmigo", systemImage: "suitcase") { Task { await catalog.carry(game.id, true, orbital: env.services.orbital) } }
+                        Button { carry(game) } label: {
+                            Label { Text("Guardar copia en tu OneDrive"); Text("La TV lo sube para que lo bajes fuera de casa") } icon: { Image(systemName: "icloud.and.arrow.up") }
+                        }
                     }
-                    NavigationLink(value: GamesSettingsRoute.buttons) { Label("Botones en pantalla", systemImage: "circle.grid.cross") }
+                    if GamesSettingsView.showsUnfinished {
+                        NavigationLink(value: GamesSettingsRoute.buttons) { Label("Botones en pantalla", systemImage: "circle.grid.cross") }
+                    }
                 }
-                .confirmationDialog("¿Dejar de llevar \(game.title)?", isPresented: $confirmUncarry, titleVisibility: .visible) {   // ds-exception: confirmación de quitar (sí o no)
-                    Button("Seguir llevándolo", role: .cancel) {}
+                .confirmationDialog("¿Quitar \(game.title) del iPhone?", isPresented: $confirmRemove, titleVisibility: .visible) {   // ds-exception: confirmación de quitar (sí o no) · en el menú que la abrió
+                    Button("Quitar del iPhone", role: .destructive) { catalog.perform(.quitar, game.id) }
+                    Button("Dejarlo", role: .cancel) {}
+                } message: {
+                    Text("Liberas \(game.sizeText). Tu partida se queda en la TV; para volver a jugar aquí hay que bajarlo otra vez.")
+                }
+                .confirmationDialog("¿Quitar \(game.title) de tu OneDrive?", isPresented: $confirmUncarry, titleVisibility: .visible) {   // ds-exception: confirmación de quitar (sí o no)
+                    Button("Dejarla", role: .cancel) {}
                     Button("Quitar de tu OneDrive", role: .destructive) { Task { await catalog.carry(game.id, false, orbital: env.services.orbital) } }
                 } message: {
-                    Text("Lo que ya está en tu iPhone se queda.")
+                    Text("Se borra la copia de tu OneDrive. El juego se queda en la TV y en tu iPhone, y ya no se sube solo.")
                 }
             }
         }
@@ -295,15 +330,45 @@ struct GameDetailView: View {
         }
     }
 
-    /// Cómo va la copia en tu OneDrive (fase 8). Si la TV dijo qué pasó, se repite tal cual.
+    /// Cómo va la copia en tu OneDrive (fase 8), con las mismas palabras que la TV (`cloudValue` en menus-settings.js;
+    /// design/vocabulario.json lo cuida). El porcentaje se trunca en los dos: nunca «100 %» antes de terminar.
     static func cloudText(_ cloud: OrbitalRemote.Cloud) -> Text {
         switch cloud.state {
         case "listo": Text("En tu OneDrive")
-        case "subiendo": Text("Subiendo a tu OneDrive · \(Int((cloud.fraction * 100).rounded())) %")
-        case "preparando": Text("La TV lo prepara")
-        case "problema" where !cloud.how.isEmpty: Text(verbatim: cloud.how)
-        case "problema": Text("No se pudo subir · la TV lo reintenta")
-        default: Text("Se sube a tu OneDrive")
+        case "subiendo": Text("Subiendo \(Int(cloud.fraction * 100))\u{00A0}%")
+        case "preparando": Text("Preparando")
+        case "problema": Text("No se pudo subir")
+        default: Text("En fila para subir")
+        }
+    }
+
+    /// Qué pasa al bajar: de dónde viene y si te avisa (solo con permiso de avisos).
+    static func downloadNote(cloud: Bool, notifies: Bool) -> LocalizedStringKey {
+        switch (cloud, notifies) {
+        case (true, true): "Se baja aunque cierres Orbital: en casa, de la TV; fuera, de tu OneDrive. Te aviso al terminar."
+        case (true, false): "Se baja aunque cierres Orbital: en casa, de la TV; fuera, de tu OneDrive."
+        case (false, true): "Se baja en casa, por wifi, aunque cierres Orbital. Te aviso al terminar."
+        case (false, false): "Se baja en casa, por wifi, aunque cierres Orbital."
+        }
+    }
+
+    /// Un problema con tu OneDrive trae su arreglo (fase 8): el de la TV al subir, o que «Llevar conmigo» no llegó.
+    @ViewBuilder private func cloudProblem(_ game: GameItem) -> some View {
+        if game.cloud?.state == "problema" || carryFailed {
+            DSProblem(title: carryFailed ? Text("La TV no pudo empezar a subirlo") : Text("No se pudo subir a tu OneDrive"),
+                      detail: carryFailed ? Text("Revisa que la TV esté prendida.") : game.cloud.flatMap { $0.how.isEmpty ? nil : Text(verbatim: $0.how) },
+                      symbol: "icloud.slash") {
+                Button("Reintentar", systemImage: "arrow.clockwise") { carry(game) }.dsProblemFix(primary: true)
+            }
+            .transition(.opacity)
+        }
+    }
+
+    /// «Llevar conmigo» y «Reintentar»: la TV empieza a subirlo; si no contesta, se dice.
+    private func carry(_ game: GameItem) {
+        Task {
+            let ok = await catalog.carry(game.id, true, orbital: env.services.orbital)
+            withAnimation(DS.Motion.base(reduceMotion)) { carryFailed = !ok }
         }
     }
 
