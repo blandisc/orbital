@@ -366,3 +366,24 @@ demo o un servidor falso.
 - Trampas: `/tmp` lo borra alguien (trabajar en `/var/tmp/orbital-motores`); `devicectl copy` con error 54 o 28 = iPhone
   sin espacio; receptor de la Lenovo con `/usr/bin/python3`; la TV escucha solo en 127.0.0.1 (la Mac no llega por la red de
   casa: se prueba con el servidor de demostración `scripts/demo_server.py`).
+
+## Lenovo, fases 6 y 7 y red de casa (1 dic 2026)
+
+**Comprobado**
+- Partidas (fase 6): `saves:` de `%APPDATA%\orbital\config.yaml` suma `mario-kart-8`
+  (`%APPDATA%\Ryujinx\bis\user\save\000000000000000e`) y `luigis-mansion-3` (`…\0000000000000007`), números sacados de
+  `bis/system/save/8000000000000000/0/imkvdb.arc` (partida de cuenta, tipo 1). Los otros cinco `root` existen.
+  `GET /api/saves` lista los 7 con huella (MK8 1 archivo, LM3 10). Ninguna partida tocada.
+- Fase 7: `switch_title_id` de `Luigi's Mansion 3.nsp` da `0100dca0064a6000`; `/api/phone-games` trae MK8 con
+  `update` (4.0.1) y `dlc: 1` (3 archivos) y LM3 con su `update` (1.4.0) (2 archivos).
+- Red de casa: con f5cd3e7b, `home_lan.program()` da `…\Python312\pythonw.exe` (el que abre el puerto en la tele).
+
+**No hecho**
+- Pokémon Esmeralda fuera de `saves:`: no hay `.sav` junto a `C:\Orbital\ROMs\gba\Pokemon - Emerald Version (USA, Europe).gba`.
+- Red de casa sin activar: el wifi `INFINITUM10B4_5` sigue en «Public» y la regla necesita administrador. Le toca a Fer
+  (terminal de administrador en `C:\Users\ferna\orbital`): `Set-NetConnectionProfile -Name "INFINITUM10B4_5"
+  -NetworkCategory Private`, luego `.venv\Scripts\python -m orbital tv red` y reiniciar Orbital. Hoy el log dice «falta la
+  regla del firewall»; tras eso ya no debe decirlo.
+
+**Hecho sin comprobar**
+- Que el iPhone baje de verdad las actualizaciones y el extra, o por la red de casa: no se probó desde el iPhone.
