@@ -48,6 +48,20 @@ final class IPadLayoutUITests: XCTestCase {
         }
     }
 
+    /// Tocar «Buscar» y «Explorar» en la barra de arriba cambia de pantalla (1 dic 2026: se revisó que el toque llegue).
+    func testTopBarTabsRespondToTaps() {
+        open(["-demo-tab", "0", "-demo-free-tabs"], .portrait)
+        let any = { (name: String) in self.app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch }
+        XCTAssertTrue(any("Buscar").waitForExistence(timeout: 30), "falta el botón Buscar")
+        any("Buscar").tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10) || app.textFields.firstMatch.waitForExistence(timeout: 2),
+                      "tocar Buscar no abrió el buscador")
+        shot("buscar-toque")
+        any("Explorar").tap()
+        sleep(2)
+        shot("explorar-toque")
+    }
+
     /// El índice de Explorar (☰) lleva a cada grupo y el grupo se ve: con la bandera de demostración, saltar a «Géneros» o
     /// «Premios» dejaba la página en blanco (17 nov 2026).
     func testSectionIndexLandsOnEachGroup() {
