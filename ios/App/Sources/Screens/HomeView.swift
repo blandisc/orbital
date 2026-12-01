@@ -577,6 +577,8 @@ struct HomeView: View {
                     .contextMenu { Button("Quitar de Seguir viendo", systemImage: DS.Symbol.remove) { removeFromContinue(model, item) } }
                     // iOS 27: deslizar a la izquierda la quita, como en Mail (el menú de arriba sigue siendo el camino a la vista).
                     .swipeActions { Button("Quitar", systemImage: DS.Symbol.remove, role: .destructive) { removeFromContinue(model, item) } }
+                    // En la cuadrícula la tarjeta se recorre dentro de su lugar: sin esto se montaba sobre la de al lado (1 dic 2026).
+                    .clipped()
                 }
             }
             .padding(.horizontal, DS.Space.gutter).padding(.bottom, DS.Layout.screenBottom)
