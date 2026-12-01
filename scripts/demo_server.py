@@ -183,6 +183,7 @@ def demo_onedrive(catalog) -> None:
     lib = catalog.onedrive
     class DemoOneDrive:  # el demo no habla con Microsoft
         configured = linked = True
+        can_write = False  # sin permiso de guardar copias: el demo nunca sube nada
 
         def stream_url(self, item_id):
             return f"https://demo.onedrive/{item_id}"
