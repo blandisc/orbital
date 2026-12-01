@@ -48,12 +48,30 @@ public struct PartidaEstado: Codable, Sendable, Equatable {
     public let acordada: String
     public let nota: String
     public let fecha: Double
+    /// Fase 6: la huella que tenía la TV la última vez que se le preguntó, cuándo cambió allá y cuándo se jugó aquí por
+    /// última vez (la fecha de los archivos). nil en las apps de antes.
+    public var tv: String?
+    public var tvFecha: Double?
+    public var jugada: Double?
 
-    public init(aqui: String, acordada: String, nota: String, fecha: Double) {
+    public init(aqui: String, acordada: String, nota: String, fecha: Double, tv: String? = nil, tvFecha: Double? = nil,
+                jugada: Double? = nil) {
         self.aqui = aqui; self.acordada = acordada; self.nota = nota; self.fecha = fecha
+        self.tv = tv; self.tvFecha = tvFecha; self.jugada = jugada
     }
 
     static func account(_ id: String) -> String { "estado.\(id)" }
+
+    /// Lo último que se dejó de esta partida (nil si nunca).
+    public static func leer(_ id: String) -> PartidaEstado? {
+        var query = TVLink.query
+        query[kSecAttrAccount as String] = account(id)
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
+        return try? JSONDecoder().decode(PartidaEstado.self, from: data)
+    }
 
     public func save(_ id: String) {
         guard let data = try? JSONEncoder().encode(self) else { return }
@@ -71,6 +89,25 @@ public struct PartidaEstado: Codable, Sendable, Equatable {
 public struct TVPartida: Decodable, Sendable {
     public let hash: String
     public let updated: Double?
+    /// Fase 6: las anteriores que guarda la TV (las últimas 10, la más nueva primero). nil en una TV de antes.
+    public let history: [Anterior]?
+
+    public struct Anterior: Decodable, Sendable, Equatable, Identifiable {
+        public let name: String
+        public let hash: String
+        public let saved: Double
+        public var id: String { name }
+        public init(name: String, hash: String, saved: Double) { self.name = name; self.hash = hash; self.saved = saved }
+    }
+
+    /// La TV después de recibir la de aquí: su huella nueva, con fecha de ahora (la de antes pasa a sus anteriores).
+    func subida(_ nueva: String) -> TVPartida {
+        TVPartida(hash: nueva, updated: Date().timeIntervalSince1970, history: history)
+    }
+
+    public init(hash: String, updated: Double?, history: [Anterior]? = nil) {
+        self.hash = hash; self.updated = updated; self.history = history
+    }
 }
 
 public enum TVFalla: Error, Equatable { case sinTV, jugandoEnTV, conflicto(String), red(Int) }
@@ -113,6 +150,14 @@ public struct PartidasTV: Sendable {
         return try JSONDecoder().decode(TVPartida.self, from: data)
     }
 
+    /// Fase 6: regresar la TV a una anterior (la de ahora queda guardada). La app de consola la trae la próxima vez.
+    public func restaurar(_ id: String, nombre: String) async throws -> String {
+        var req = try request("/api/saves/\(id)/restore", "POST")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let (data, _) = try await send(req, body: try JSONSerialization.data(withJSONObject: ["name": nombre]))
+        return ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["hash"] as? String ?? ""
+    }
+
     public func bajar(_ id: String) async throws -> [String: Data] {
         let (data, _) = try await send(try request("/api/saves/\(id)/bundle"))
         return try StoredZip.read(data)
@@ -141,6 +186,9 @@ public final class OrbitalPartidas {
     let defaults: UserDefaults
     private var observers: [NSObjectProtocol] = []
     private var trabajando = false
+    /// Hasta cuándo se puede cambiar la partida de aquí: lo pone `antesDeJugar` también para la corrida que ya iba (la de
+    /// `start`), porque pasado ese momento el juego pudo arrancar con la de aquí y escribirla encima la rompería.
+    private var plazo: ContinuousClock.Instant?
     /// Para quien quiera mostrarlo (y para las pruebas): la última vez que pasó algo.
     public private(set) var ultimo: [String: String] = [:]
     /// Cuando cambiaron las dos: a quién preguntarle. Por omisión, una alerta encima de lo que esté en pantalla.
@@ -181,6 +229,7 @@ public final class OrbitalPartidas {
     /// que cambie se junta al salir, y si cambiaron las dos se pregunta): nunca se queda la pantalla esperando.
     public func antesDeJugar(espera: Duration = .seconds(5), tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }) async {
         let hasta = ContinuousClock.now + espera
+        plazo = hasta
         let listo = Bandera()
         Task { @MainActor in
             while self.trabajando, ContinuousClock.now < hasta { try? await Task.sleep(for: .milliseconds(100)) }
@@ -203,18 +252,44 @@ public final class OrbitalPartidas {
     }
 
     func juntar(_ partida: Partida, _ tv: PartidasTV, alAbrir: Bool, hasta: ContinuousClock.Instant? = nil) async {
-        let aTiempo = { hasta.map { ContinuousClock.now < $0 } ?? true }
-        defer { informar(partida) }
+        let aTiempo = { [hasta, self.plazo].compactMap { $0 }.min().map { ContinuousClock.now < $0 } ?? true }
+        var remota: TVPartida?
+        /// Lo que tiene la TV al terminar: tras mandar, la de aquí (no la de antes, que haría creer que hay que elegir).
+        var tvAhora: TVPartida?
+        defer { informar(partida, tvAhora ?? remota) }
         do {
             let aqui = try partida.read()
             let hashAqui = PartidaHash.of(aqui)
-            let remota = try await tv.info(partida.id)
-            let paso = PartidaPaso.decidir(aqui: hashAqui, tv: remota.hash, acordada: acordada(partida.id))
+            remota = try await tv.info(partida.id)
+            guard let remota else { return }
+            var paso = PartidaPaso.decidir(aqui: hashAqui, tv: remota.hash, acordada: acordada(partida.id))
+            // Fase 6: ya elegiste en Orbital (con las dos fotos) para estas dos versiones: se hace sin volver a preguntar.
+            // Traer la de la TV solo al abrir (al salir el juego podría seguir abierto y pisarla).
+            if paso == .preguntar, let eleccion = Eleccion.para(partida: partida.id, aqui: hashAqui, tv: remota.hash, raiz: raizCompartida) {
+                switch eleccion.cual {
+                case .aqui:
+                    let nueva = try await tv.subir(partida.id, aqui, base: nil, force: true)
+                    acordar(partida.id, nueva); tvAhora = remota.subida(nueva)
+                    Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
+                    ultimo[partida.id] = "elegiste la de aquí"
+                    return
+                case .tv where alAbrir:
+                    let files = try await tv.bajar(partida.id)
+                    guard aTiempo() else { ultimo[partida.id] = "pendiente para la próxima vez que abras"; return }
+                    try traer(partida, files, respaldo: aqui)
+                    Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
+                    ultimo[partida.id] = "elegiste la de la TV"
+                    return
+                case .tv:
+                    paso = .traer   // queda pendiente para cuando abras
+                }
+            }
             switch paso {
             case .nada:
                 acordar(partida.id, hashAqui); ultimo[partida.id] = "al día"
             case .mandar:
-                acordar(partida.id, try await tv.subir(partida.id, aqui, base: acordada(partida.id)))
+                let nueva = try await tv.subir(partida.id, aqui, base: acordada(partida.id))
+                acordar(partida.id, nueva); tvAhora = remota.subida(nueva)
                 ultimo[partida.id] = "mandada a la TV"
             case .traer where alAbrir:
                 let files = try await tv.bajar(partida.id)
@@ -232,7 +307,8 @@ public final class OrbitalPartidas {
                 case nil:
                     ultimo[partida.id] = "pendiente: se pregunta la próxima vez"
                 case false?:
-                    acordar(partida.id, try await tv.subir(partida.id, aqui, base: nil, force: true))
+                    let nueva = try await tv.subir(partida.id, aqui, base: nil, force: true)
+                    acordar(partida.id, nueva); tvAhora = remota.subida(nueva)
                     ultimo[partida.id] = "elegiste la de aquí"
                 }
             case .traer, .preguntar:
@@ -242,18 +318,30 @@ public final class OrbitalPartidas {
             ultimo[partida.id] = "cambió en la TV mientras jugabas: se pregunta al abrir"
         } catch TVFalla.jugandoEnTV {
             ultimo[partida.id] = "se está jugando en la TV: se manda después"
+        } catch TVFalla.red(404) {
+            // La TV contesta pero no tiene este lugar en `config.yaml › saves`: no es «sin TV», y se dice.
+            ultimo[partida.id] = "la TV todavía no guarda esta partida"
         } catch {
             ultimo[partida.id] = "sin TV: se intenta la próxima vez"
         }
     }
 
-    /// Para Orbital (pestaña Juegos): cómo quedó la partida de aquí, en el llavero compartido (`PartidaEstado`).
+    /// Para Orbital (pestaña Juegos): cómo quedó la partida de aquí, en el llavero compartido (`PartidaEstado`). Lo de la
+    /// TV, si esta vez no contestó, se queda como lo dejó la anterior.
     var informa = true
-    private func informar(_ partida: Partida) {
-        guard informa else { return }
+    /// Dónde están `Elecciones/` (la carpeta compartida); las pruebas usan otra.
+    var raizCompartida: URL? = CarpetaCompartida.juegos
+    /// Lo último que se informó de cada partida (también con `informa` apagado, para las pruebas).
+    private(set) var informado: [String: PartidaEstado] = [:]
+    private func informar(_ partida: Partida, _ remota: TVPartida?) {
         let aqui = (try? partida.read()).map(PartidaHash.of) ?? ""
-        PartidaEstado(aqui: aqui, acordada: acordada(partida.id) ?? "", nota: ultimo[partida.id] ?? "",
-                      fecha: Date().timeIntervalSince1970).save(partida.id)
+        let antes = informa ? PartidaEstado.leer(partida.id) : informado[partida.id]
+        let estado = PartidaEstado(aqui: aqui, acordada: acordada(partida.id) ?? "", nota: ultimo[partida.id] ?? "",
+                                   fecha: Date().timeIntervalSince1970, tv: remota?.hash ?? antes?.tv,
+                                   tvFecha: remota.map { $0.updated } ?? antes?.tvFecha,
+                                   jugada: Self.fecha(partida)?.timeIntervalSince1970)
+        informado[partida.id] = estado
+        if informa { estado.save(partida.id) }
     }
 
     private func traer(_ partida: Partida, _ files: [String: Data], respaldo aqui: [String: Data]) throws {

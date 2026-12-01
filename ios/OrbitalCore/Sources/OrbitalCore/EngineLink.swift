@@ -38,6 +38,16 @@ public enum EngineLink {
         public let acordada: String
         public let nota: String
         public let fecha: Double
+        /// Fase 6: lo último que dijo la TV (su huella y cuándo cambió allá) y cuándo se jugó aquí. nil en apps de antes.
+        public var tv: String?
+        public var tvFecha: Double?
+        public var jugada: Double?
+
+        public init(aqui: String, acordada: String, nota: String, fecha: Double, tv: String? = nil, tvFecha: Double? = nil,
+                    jugada: Double? = nil) {
+            self.aqui = aqui; self.acordada = acordada; self.nota = nota; self.fecha = fecha
+            self.tv = tv; self.tvFecha = tvFecha; self.jugada = jugada
+        }
     }
 
     static let stateAccountPrefix = "estado."

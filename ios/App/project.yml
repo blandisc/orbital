@@ -143,7 +143,7 @@ targets:
         LSSupportsOpeningDocumentsInPlace: false
         # Para poder preguntar si Infuse y las apps de consola están instaladas (GameEngine.queriedSchemes, IJ1-A).
         LSApplicationQueriesSchemes: [infuse, dukex, dolphinios, mx.iracheta.orbital.olympus, orbital-mps, melonx, xenios, delta, stikdebug, stikjit,
-                                      orbital-dukex, orbital-icube, orbital-olympus, orbital-melonx]   # fase 2: la dirección propia de cada app
+                                      orbital-dukex, orbital-icube, orbital-olympus, orbital-melonx, orbital-delta]   # fase 2: la dirección propia de cada app
         # Los complementos de Stremio pueden dar enlaces http (no solo https) para el video.
         # App personal: los complementos (y a veces sus archivos) pueden usar http, no solo https. No basta
         # NSAllowsLocalNetworking (solo la red de la casa): un complemento en internet con http dejaría de abrir (F10, 11 nov).

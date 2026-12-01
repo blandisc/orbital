@@ -140,7 +140,7 @@ struct RootView: View {
         // corre, así que tu TorBox del iPhone no llegaba hasta abrir la página de tu nube (23 nov 2026).
         .task(priority: .utility) { await env.services.refreshSharedDebrid() }
         // Fase 8: tus juegos de «Llevar conmigo» quedan guardados al abrir Orbital, no solo al abrir Juegos.
-        .task(priority: .utility) { GameDownloads.keepAwayFresh(orbital: env.services.orbital) }
+        .task(priority: .utility) { EngineVersions.refresh(); GameDownloads.keepAwayFresh(orbital: env.services.orbital) }
         // Tus pedidos a Real-Debrid: mientras la app está abierta y algo baja, cada 20 s (R10); al volver, en cuanto se abre.
         .task(id: scenePhase == .active) { if scenePhase == .active { await env.services.debridRequests.follow(every: DS.Timing.debridPoll) } }
         // Las colecciones (una para toda la app): lo visto se vuelve a preguntar y otra cuenta no hereda nada.
@@ -184,7 +184,7 @@ struct RootView: View {
                 Task(priority: .utility) {
                     await env.services.refreshSharedDebrid()   // CX2-A, TEC-6: lo de iCloud puede llegar en cualquier momento
                     await DownloadsModel(env.services, freeSpace: { DiskSpace.freeBytes() }).retryPendingNext()   // lo que no bajó sin red
-                    GameDownloads.keepAwayFresh(orbital: env.services.orbital)   // fase 8: por si sales de casa (aparte, sin esperar)
+                    EngineVersions.refresh(); GameDownloads.keepAwayFresh(orbital: env.services.orbital)   // fases 6 y 8: una app de consola nueva; si sales de casa
                     guard decision != .skip else { return }
                     await env.syncChoices()
                     await env.services.addonSync.refresh()   // S6: tu lista y la de tu TV (solo Ultra con TV)

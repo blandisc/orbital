@@ -1,112 +1,166 @@
+import OrbitalCore
+import OrbitalPartidas
 import SwiftUI
 
-/// Las partidas de un juego (P27): las últimas 10 que guardaste aquí o en la TV (E4-A) y tus guardados rápidos, que se
-/// quedan en este iPhone (E3-A). Se puede regresar a cualquiera (P29). En el Duo abierto, la TV y el iPhone lado a lado.
-/// PJ1-A (Fernando, 30 nov 2026): hasta que la TV mande la lista de partidas de verdad (fase 6, «Tu partida te sigue»), esta
-/// pantalla enseñaría ejemplos inventados: solo existe en la demo. La ficha deja la línea «Partida al día con la TV».
+/// Las partidas de un juego (P27), de verdad desde la fase 6 (1 dic 2026, PJ1-A cumplido): dónde te quedaste (la foto que
+/// tomó su app al salir), si está junta con la TV o hay que elegir, y las anteriores que guarda la TV (las últimas 10, E4-A),
+/// a las que se puede regresar (P29). Los guardados rápidos de cada app no salen: viven dentro de ella y Orbital no los ve.
+/// En el Duo abierto, la foto y la lista lado a lado.
 struct GameSavesView: View {
-    static var ready: Bool { Demo.isOn }
+    /// Las partidas son reales: la pantalla existe para todos los juegos que juntan partida con la TV.
+    static let ready = true
     let id: String
     @Environment(GamesCatalog.self) private var catalog
-    @State private var restoring: GameSnapshot?
-    @State private var conflict = Demo.has("-demo-game-conflict")
+    @Environment(AppEnvironment.self) private var env
+    @State private var saves: GameSaves?
+    @State private var restoring: TVPartida.Anterior?
+    @State private var choosing = false
 
     var body: some View {
-        if let game = catalog.game(id) {
-            let shots = GameSnapshot.demo(for: game)
+        if let game = catalog.game(id), let partida = game.phoneGame?.partida, let engine = game.phoneGame?.engine {
             ScrollView {
-                VStack(alignment: .leading, spacing: DS.Layout.betweenSections) {
-                    GameSaveLine(save: game.save)
-                    if WindowMetrics.roomy {
-                        HStack(alignment: .top, spacing: DS.Space.s6) {
-                            column(Text("Las que viajan"), shots.filter { !$0.quick })
-                            column(Text("Rápidos, solo este iPhone"), shots.filter(\.quick))
+                if let saves {
+                    VStack(alignment: .leading, spacing: DS.Layout.betweenSections) {
+                        VStack(alignment: .leading, spacing: DS.Space.s2) {
+                            GameSaveLine(save: saves.line)
+                            if saves.line == .choose, !saves.mustChoose {
+                                Text("Al abrir el juego, su app te pregunta con cuál sigues.").recipe(.footnote, color: DS.textMuted)
+                            } else if saves.mustChoose {
+                                Button { choosing = true } label: { Text("Elegir con cuál sigues").frame(maxWidth: .infinity) }
+                                    .dsPrimaryButton().dsControlSize(.large)
+                            } else if let chosen = saves.chosen {
+                                Text(chosen == .tv ? "Elegiste la de la TV: se pone al abrir el juego." : "Elegiste la de tu iPhone: va a la TV al abrir el juego.")
+                                    .recipe(.footnote, color: DS.textMuted)
+                            }
                         }
-                    } else {
-                        column(Text("Las que viajan"), shots.filter { !$0.quick })
-                        column(Text("Rápidos, solo este iPhone"), shots.filter(\.quick))
+                        if WindowMetrics.roomy {
+                            HStack(alignment: .top, spacing: DS.Space.s6) { whereYouLeft(saves, game); onTV(saves) }
+                        } else {
+                            whereYouLeft(saves, game)
+                            onTV(saves)
+                        }
+                        Text("La TV guarda las últimas 10. Regresar a una no borra las demás.").recipe(.footnote, color: DS.textMuted)
                     }
-                    Text("Se guardan las últimas 10. Regresar a una no borra las demás.").recipe(.footnote, color: DS.textMuted)
+                    .padding(.horizontal, DS.Space.gutter)
+                    .padding(.top, DS.Layout.screenTop)
+                    .padding(.bottom, DS.Layout.screenBottom)
                 }
-                .padding(.horizontal, DS.Space.gutter)
-                .padding(.top, DS.Layout.screenTop)
-                .padding(.bottom, DS.Layout.screenBottom)
             }
             .background(Backdrop())
             .dsNavigationTitle("Partidas")
             .navigationSubtitle(Text(game.title))
-            .appSheet(item: $restoring) { shot in GameRestorePrompt(game: game, shot: shot) { restoring = nil } }
-            .appSheet(isPresented: $conflict) { GameConflictChoice(game: game) { conflict = false } }
-            .onAppear { if Demo.has("-demo-game-restore") { restoring = shots.first } }
+            .appSheet(item: $restoring) { anterior in
+                if let saves { GameRestorePrompt(game: game, anterior: anterior, saves: saves) { restoring = nil } }
+            }
+            .appSheet(isPresented: $choosing) {
+                if let saves { GameConflictChoice(game: game, saves: saves) { cual in if let cual { saves.choose(cual) }; choosing = false } }
+            }
+            .task(id: partida) {
+                let model = saves ?? GameSaves(partida: partida, motor: engine.id, juego: game.phoneGame?.id)
+                saves = model
+                await model.load()
+                if Demo.has("-demo-game-conflict"), model.mustChoose { choosing = true }
+                if Demo.has("-demo-game-restore") { restoring = model.tv?.history?.first }
+            }
         }
     }
 
-    private func column(_ title: Text, _ shots: [GameSnapshot]) -> some View {
+    /// Dónde te quedaste: la foto que tomó su app al salir, si lo último fue aquí.
+    private func whereYouLeft(_ saves: GameSaves, _ game: GameItem) -> some View {
         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-            DSSectionHead(title: title)
-            if shots.isEmpty {
-                Text("Todavía no hay. En la pausa, «Guardado rápido».").recipe(.footnote, color: DS.textMuted)
+            DSSectionHead(title: Text("Dónde te quedaste"))
+            if saves.photoIsCurrent, let url = saves.fotoURL {
+                GameSavePhoto(url: url, title: game.title)
+                if let when = saves.phoneDate { Text("En tu iPhone · \(stamp(when, env))").recipe(.footnote, color: DS.textMuted) }
+            } else if saves.junta == .porTraer, let when = saves.tvDate {
+                GameStatusLine(symbol: "tv", text: Text("Lo último lo jugaste en la TV · \(stamp(when, env))"))
+            } else {
+                Text("La foto llega la próxima vez que salgas del juego en tu iPhone.").recipe(.footnote, color: DS.textMuted)
             }
-            VStack(spacing: DS.Space.s1) {
-                ForEach(shots) { shot in
-                    DSRow(title: Text("\(shot.whenText) · \(shot.placeText)"),
-                          detail: shot.current ? Text("\(shot.playedText) · la que juegas") : shot.playedText,
-                          symbol: shot.place == .phone ? "iphone" : "tv", accessory: .chevron) { restoring = shot }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Las de la TV: la de ahora y las anteriores, cada una se puede volver a poner.
+    private func onTV(_ saves: GameSaves) -> some View {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+            DSSectionHead(title: Text("En la TV"))
+            if saves.loading {
+                DSInlineProgress(text: Text("Preguntándole a la TV…"))
+            } else if saves.tvLacksIt {
+                GameStatusLine(symbol: "tv", text: Text("La TV todavía no guarda esta partida: falta agregarla en la TV"))
+            } else if saves.tv == nil {
+                GameStatusLine(symbol: "tv.slash", text: Text("La TV no responde: tus partidas anteriores se ven con la TV prendida"))
+            } else if let tv = saves.tv {
+                VStack(spacing: DS.Space.s1) {
+                    if let updated = tv.updated {
+                        DSRowLabel(title: Text(verbatim: stamp(Date(timeIntervalSince1970: updated), env)),
+                                   detail: Text("La de ahora"), symbol: "tv")
+                            .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget, alignment: .leading)
+                    }
+                    ForEach(tv.history ?? []) { anterior in
+                        DSRow(title: Text(verbatim: stamp(Date(timeIntervalSince1970: anterior.saved), env)),
+                              detail: Text("Anterior"), symbol: "clock.arrow.circlepath", accessory: .chevron) { restoring = anterior }
+                    }
+                }
+                if tv.history == nil {
+                    Text("Para ver las anteriores, pon la versión nueva de Orbital en la TV.").recipe(.footnote, color: DS.textMuted)
+                } else if tv.history?.isEmpty == true {
+                    Text("Todavía no hay anteriores: la TV guarda una cada vez que la cambia.").recipe(.footnote, color: DS.textMuted)
                 }
             }
+            if let problem = saves.problem { GameStatusLine(symbol: "exclamationmark.circle", text: Text(problem)) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// Un guardado: dónde se hizo, cuándo y cuánto llevabas. Se compara por lo jugado, no por la hora de cada aparato.
 struct GameSavesRoute: Hashable { let id: String }
 
-struct GameSnapshot: Identifiable, Hashable {
-    enum Place: Hashable { case phone, tv }
-    let id: Int
-    let place: Place
-    let hoursAgo: Int
-    let minutesPlayed: Int
-    var quick = false
-    var current = false
+/// Día y hora de una partida, en el idioma de la app (no el del teléfono): «30 nov 22:29».
+@MainActor private func stamp(_ date: Date, _ env: AppEnvironment) -> String {
+    let language = env.services.appSettings.uiLanguage
+    return "\(Strings.date(date, .dayMonthShort, language: language)) \(Strings.date(date, .time, language: language))"
+}
 
-    static func demo(for game: GameItem) -> [GameSnapshot] {
-        let m = max(game.minutesPlayed, 90)
-        return [
-            .init(id: 0, place: .phone, hoursAgo: 2, minutesPlayed: m, current: true),
-            .init(id: 1, place: .tv, hoursAgo: 26, minutesPlayed: m - 45),
-            .init(id: 2, place: .phone, hoursAgo: 50, minutesPlayed: m - 80),
-            .init(id: 3, place: .tv, hoursAgo: 120, minutesPlayed: max(5, m - 140)),
-            .init(id: 4, place: .phone, hoursAgo: 1, minutesPlayed: m + 12, quick: true),
-            .init(id: 5, place: .phone, hoursAgo: 3, minutesPlayed: m - 5, quick: true),
-        ]
-    }
+/// La foto de dónde te quedaste (la tomó la app de consola al salir), con el ancho de la pantalla y esquinas de tarjeta.
+struct GameSavePhoto: View {
+    let url: URL
+    let title: String
 
-    var whenText: Text {
-        if hoursAgo < 24 { return Text("Hace \(Int(hoursAgo)) h") }
-        let days = hoursAgo / 24
-        return days == 1 ? Text("Ayer") : Text("Hace \(Int(days)) días")
-    }
-
-    var placeText: Text { place == .phone ? Text("En tu iPhone") : Text("En la TV") }
-
-    var playedText: Text {
-        let h = minutesPlayed / 60, m = minutesPlayed % 60
-        return h == 0 ? Text("\(m) min jugados") : Text("\(h) h \(m) min jugados")
+    var body: some View {
+        Group {
+            if let image = UIImage(contentsOfFile: url.path) {
+                Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
+            } else {
+                GameArt(title: title, showsTitle: false)
+            }
+        }
+        .aspectRatio(DS.Games.tvAspect, contentMode: .fit)
+        .frame(maxWidth: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: DSCardLevel.row.radius, style: .continuous))
+        .accessibilityLabel(Text("Dónde te quedaste en \(title)"))
     }
 }
 
-/// Regresar a un guardado (P29): lo que llevas ahora no se pierde, queda en la lista.
+/// Regresar la TV a una anterior (P29): la de ahora no se pierde, queda en la lista. La app de consola la trae al abrir.
 private struct GameRestorePrompt: View {
+    @Environment(AppEnvironment.self) private var env
     let game: GameItem
-    let shot: GameSnapshot
+    let anterior: TVPartida.Anterior
+    let saves: GameSaves
     let close: () -> Void
+    @State private var working = false
 
     var body: some View {
-        DSSheet(title: Text("¿Regresar a esta partida?"), subtitle: Text("\(shot.whenText) · \(shot.playedText)")) {
-            Text("Lo que llevas ahora no se pierde: queda en la lista y puedes volver a él.").recipe(.body, color: DS.textMuted)
-            Button(action: close) { Text("Regresar y jugar").frame(maxWidth: .infinity) }.dsPrimaryButton().dsControlSize(.large)
+        DSSheet(title: Text("¿Regresar a esta partida?"),
+                subtitle: Text(verbatim: stamp(Date(timeIntervalSince1970: anterior.saved), env))) {
+            Text("La de ahora no se pierde: queda en la lista. Tu iPhone la trae la próxima vez que juegues.").recipe(.body, color: DS.textMuted)
+            Button {
+                working = true
+                Task { _ = await saves.restore(anterior); working = false; close() }
+            } label: { Text("Regresar a esta").frame(maxWidth: .infinity) }
+                .dsPrimaryButton().dsControlSize(.large).disabled(working)
             Button(action: close) { Text("Ahora no").frame(maxWidth: .infinity) }.dsSecondaryButton().dsControlSize(.large)
         }
         .dsSheetContent()
@@ -114,40 +168,53 @@ private struct GameRestorePrompt: View {
     }
 }
 
-/// Cuando el iPhone y la TV avanzaron por separado (P28, S2-A: se pregunta). Primero lo jugado, luego dónde y cuándo.
+/// Cuando el iPhone y la TV avanzaron por separado (P28, S2-A, fase 6): las dos con su foto y su fecha; eliges una y la app
+/// de consola la pone al abrir. La que no elegiste se guarda aparte (en la TV, en sus anteriores; en el iPhone, en la app).
 struct GameConflictChoice: View {
+    @Environment(AppEnvironment.self) private var env
     let game: GameItem
-    let close: () -> Void
+    let saves: GameSaves
+    let choose: (Eleccion.Cual?) -> Void
 
     var body: some View {
         DSSheet(title: Text("¿Con cuál sigues?"), subtitle: Text("Jugaste \(game.title) aquí y en la TV")) {
             HStack(alignment: .top, spacing: DS.Space.s2) {   // las dos opciones miden lo mismo
-                option(symbol: "iphone", played: Text("9 h 40 min"), place: Text("En tu iPhone"), when: Text("Hoy"), primary: true)
-                option(symbol: "tv", played: Text("9 h 5 min"), place: Text("En la TV"), when: Text("Ayer"), primary: false)
+                option(.aqui, symbol: "iphone", place: Text("En tu iPhone"), when: saves.phoneDate, photo: saves.photoIsCurrent ? saves.fotoURL : nil)
+                option(.tv, symbol: "tv", place: Text("En la TV"), when: saves.tvDate, photo: nil)
             }
             .fixedSize(horizontal: false, vertical: true)
-            Text("La otra no se borra: queda en Partidas.").recipe(.footnote, color: DS.textMuted)
+            Text("La otra no se borra: queda guardada aparte.").recipe(.footnote, color: DS.textMuted)
         }
         .dsSheetContent()
         .fittedSheet()
     }
 
-    private func option(symbol: String, played: Text, place: Text, when: Text, primary: Bool) -> some View {
-        Button(action: close) {
-            VStack(alignment: .leading, spacing: DS.Space.s1) {
-                Image(systemName: symbol).font(DS.TextRecipe.label.font).foregroundStyle(DS.textMuted)
-                played.recipe(.cardTitle).lineLimit(1)
-                Text("\(place) · \(when)").recipe(.secondary, color: DS.textMuted)
-                if primary { Text("La más avanzada").recipe(.caption, color: DS.eyebrow) }
+    /// La más reciente va marcada: es la que sugerimos. Si nunca estuvieron juntas (la primera vez en el iPhone), no se
+    /// sugiere ninguna: la del iPhone puede ser una partida recién empezada y la de la TV todo tu avance.
+    private var newest: Eleccion.Cual? {
+        guard !(saves.estado?.acordada.isEmpty ?? true) else { return nil }
+        return (saves.phoneDate ?? .distantPast) >= (saves.tvDate ?? .distantPast) ? .aqui : .tv
+    }
+
+    private func option(_ cual: Eleccion.Cual, symbol: String, place: Text, when: Date?, photo: URL?) -> some View {
+        Button { choose(cual) } label: {
+            VStack(alignment: .leading, spacing: DS.Space.s2) {
+                if let photo { GameSavePhoto(url: photo, title: game.title) }
+                else { GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false).aspectRatio(DS.Games.tvAspect, contentMode: .fit)
+                        .clipShape(RoundedRectangle(cornerRadius: DSCardLevel.row.radius, style: .continuous)) }
+                Label { place.recipe(.cardTitle).lineLimit(1) } icon: { Image(systemName: symbol).foregroundStyle(DS.textMuted) }
+                if let when { Text(verbatim: stamp(when, env)).recipe(.secondary, color: DS.textMuted) }
+                if cual == newest { Text("La más reciente").recipe(.caption, color: DS.eyebrow) }
             }
-            .padding(DS.Space.s4)
+            .padding(DS.Space.s2)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .dsCard(.row)
-            .overlay {   // la más avanzada, marcada: es la que sugerimos
-                if primary { RoundedRectangle(cornerRadius: DSCardLevel.row.radius, style: .continuous).strokeBorder(DS.accent, lineWidth: DS.Stroke.regular) }
+            .overlay {
+                if cual == newest { RoundedRectangle(cornerRadius: DSCardLevel.row.radius, style: .continuous).strokeBorder(DS.accent, lineWidth: DS.Stroke.regular) }
             }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityHint(Text("Sigue con esta partida"))
     }
 }

@@ -24,6 +24,9 @@ Fer pidió un mecanismo que no necesite a nadie. Así queda:
 | `mario-party-superstars` | `%APPDATA%\Ryujinx\bis\user\save\0000000000000002`, `0/**`, espejo `1` ← `0` | nxnative `Documents/save` (+ `save.work`) |
 | `god-of-war-3` | `%USERPROFILE%\Games\GoW3-PC\gow3-windows\user\savedata\1\CUSA01623` | Olympus `Documents/gow3/user/savedata/1/CUSA01623` |
 | `xbox-disco` | `C:\Orbital\Emuladores\xemu\XEMU FILES\Xbox Hard Disk Image`, `xbox_hdd.qcow2` (SV2-A) | DukeX `Documents/BIOS/xbox_hdd.qcow2` |
+| `pokemon-esmeralda` | la carpeta del ROM en la TV, `<nombre del ROM>.sav` (mGBA lo guarda junto al juego; hoy no hay .sav) | Delta (fork), su `.sav` de Esmeralda — **falta**: Delta todavía sin código nuestro |
+| `mario-kart-8` | `%APPDATA%\Ryujinx\bis\user\save\<número>`, `0/**` (el número sale de `imkvdb.arc` en la Lenovo) | MeloNX `bis/user/save/<su número>/0` (lo busca por Title ID al abrir) |
+| `luigis-mansion-3` | igual, con el número de Luigi's Mansion 3 | igual |
 
 ```yaml
 saves:
@@ -47,7 +50,39 @@ saves:
     name: Disco de tu Xbox
     root: 'C:\Orbital\Emuladores\xemu\XEMU FILES\Xbox Hard Disk Image'
     include: ['xbox_hdd.qcow2']
+  # Fase 6 (1 dic 2026): agregar en la Lenovo, con el número de cada juego en Ryujinx (no es el mismo que en el iPhone).
+  - id: pokemon-esmeralda
+    name: Pokémon Esmeralda
+    root: '<carpeta del ROM de Esmeralda>'
+    include: ['<nombre del ROM>.sav']
+  - id: mario-kart-8
+    name: Mario Kart 8 Deluxe
+    root: '%APPDATA%\Ryujinx\bis\user\save\<número de MK8>'
+    include: ['0/**']
+  - id: luigis-mansion-3
+    name: Luigi's Mansion 3
+    root: '%APPDATA%\Ryujinx\bis\user\save\<número de LM3>'
+    include: ['0/**']
 ```
+
+## Fase 6, «Tu partida te sigue» (1 dic 2026)
+
+- **La foto**: cada app de consola, al salir del juego, deja `Fotos/<partida>.jpg` (720 px de ancho) y su fecha en la
+  carpeta compartida (`FotoDePartida` en `TuPartida.swift`). Una imagen negra (Metal que no se dejó copiar) no se guarda.
+- **Elegir**: si la de aquí y la de la TV cambiaron desde la última vez que estuvieron juntas, Orbital lo ve sin abrir la
+  app (la app deja en `PartidaEstado` la huella de la TV, cuándo cambió allá y cuándo se jugó aquí; Orbital además le
+  pregunta a la TV hasta 3 s al tocar «Jugar»). Antes de abrir enseña las dos, con la foto de aquí, y lo que elijas va a
+  `Elecciones/<partida>.json` con las dos huellas. La app lo cumple al abrir (traer la de la TV solo al abrir; mandar la de
+  aquí con `force`) y lo borra. Si cualquiera cambió después, la elección ya no vale y se vuelve a preguntar. La otra queda
+  guardada: en la TV entre sus 10 anteriores, aquí en `Library/OrbitalPartidas` de la app.
+- **Qué sabe cada app**: `MotorInfo.puede` (`buzon`, `carpeta`, `foto`, `eleccion`). Con una versión de antes, Orbital no
+  usa el buzón ni la carpeta (`GameEngine.isInstalledNew`) y no pide elegir (la app pregunta con su propia alerta).
+- **Partidas** en Orbital (`GameSavesView`, ya no solo en la demo): dónde te quedaste, si hay que elegir y las anteriores
+  de la TV, con «Regresar a esta» (`POST /api/saves/<id>/restore`; la app la trae la próxima vez).
+- Si la TV contesta 404 (no tiene ese lugar en `config.yaml`), la app dice «la TV todavía no guarda esta partida».
+- La foto dice de qué juego es cuando la partida la comparten varios (`FotoDePartida.juego`; DukeX: el disco `xbox-disco`),
+  y Orbital solo la enseña como «dónde te quedaste» si no es más vieja que los archivos de la partida (5 min de margen).
+- La corrida de al abrir la app respeta el plazo de `antesDeJugar`: pasado ese momento ya no cambia la partida de aquí.
 
 Pruebas: `tests/test_saves.py` (TV), `swift test` en `ios/Engines/OrbitalPartidas` (con `ORBITAL_PARTIDAS_TV` apunta a una TV
 de prueba y hace ida, vuelta y conflicto de verdad) y `EngineLinkTests`.

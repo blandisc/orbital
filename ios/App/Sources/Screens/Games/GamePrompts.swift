@@ -74,6 +74,9 @@ struct GameExitToast: View {
         case .saved(.pending): "Tu partida se manda al llegar a casa"
         case .saved(.failed): "No se pudo mandar tu partida; sigue aquí"
         case .saved(.notShared): "Guardado en este iPhone"
+        case .saved(.choose): "Jugaste aquí y en la TV: elige en Partidas"
+        case .saved(.fromTV): "Al abrir el juego llega la de la TV"
+        case .saved(.notYet): "Guardado en este iPhone; se junta con la TV después"
         case .crashed: "El juego se cerró"
         case .handedOff: "Te fuiste a jugar"   // no se muestra: al volver habla `GameNewsLine`
         }

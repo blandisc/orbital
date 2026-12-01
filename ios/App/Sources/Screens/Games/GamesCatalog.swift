@@ -1,4 +1,5 @@
 import OrbitalCore
+import OrbitalPartidas
 import SwiftUI
 
 /// Tus juegos en el iPhone (Ultra): el catálogo de la TV (`/api/companion/games`, con su arte) y, de ellos, los que tienen
@@ -55,7 +56,9 @@ struct GameItem: Identifiable, Hashable {
     /// Cómo corre en este iPhone (M1-A): lo que reportan otros con tu iPhone o lo que probamos.
     enum Runs: Hashable { case good, issues, notYet }
     /// Cómo va tu partida con la TV (S1-A).
-    enum Save: String, Hashable { case synced, pending, failed, notShared }
+    /// `choose` (fase 6): jugaste aquí y en la TV sin juntarlas; hay que elegir con cuál sigues. `fromTV`: la de la TV es
+    /// más nueva y la app la trae al abrir. `notYet`: la consola comparte, pero esta partida aún no se ha juntado nunca.
+    enum Save: String, Hashable { case synced, pending, failed, notShared, choose, fromTV, notYet }
 
     let id: String
     let title: String
@@ -314,6 +317,20 @@ extension GamesCatalog {
         UserDefaults.standard.data(forKey: awayKey).flatMap { try? JSONDecoder().decode([OrbitalRemote.LibraryGame].self, from: $0) }
     }
 
+    /// Cómo va la partida con lo que dejó la app (fase 6: con lo último que supo de la TV). Nunca «al día» sin saberlo.
+    static func save(_ state: EngineLink.SaveState) -> GameItem.Save {
+        guard let tv = state.tv else {
+            return state.aqui.isEmpty ? .notYet : (state.aqui == state.acordada ? .synced : .pending)
+        }
+        return switch PartidaJunta.de(aqui: state.aqui, acordada: state.acordada, tv: tv) {
+        case .juntas: .synced
+        case .porMandar: .pending
+        case .porTraer: .fromTV
+        case .elegir: .choose
+        case .sinDatos: .notYet
+        }
+    }
+
     /// Los juegos de la TV como los ve el iPhone: los que tienen app de consola aquí se juegan; los demás, por ahora en la TV.
     static func items(_ library: [OrbitalRemote.LibraryGame], states: [String: EngineLink.SaveState],
                       downloads: [String: EngineLink.DownloadState] = [:], now: Date = .now) -> [GameItem] {
@@ -322,7 +339,7 @@ extension GamesCatalog {
             let phone = PhoneGame.forTV(id: g.id, title: g.title, system: g.system, engine: g.engine, hint: g.launch)   // no-es-título: se busca su app, no se pinta
             let save: GameItem.Save = switch phone?.partida {
             case nil: .notShared
-            case let partida?: states[partida].map { !$0.aqui.isEmpty && $0.aqui == $0.acordada ? .synced : .pending } ?? .synced
+            case let partida?: states[partida].map(Self.save) ?? .notYet
             }
             // no-es-título: un juego de la TV, con el nombre que tiene allá
             return GameItem(id: g.id, title: g.title, console: GameConsole.of(system: g.system), year: 0, gigabytes: Double(g.bytes) / 1_000_000_000,   // no-es-título: un juego

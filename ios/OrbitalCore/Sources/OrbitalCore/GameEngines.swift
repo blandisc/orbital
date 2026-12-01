@@ -2,8 +2,9 @@ import Foundation
 
 /// Las apps de consola del iPhone (IJ1-A, 30 nov 2026): Orbital es la puerta y cada juego corre en la app de su motor, que se
 /// abre por su esquema de URL. Todas están firmadas con el equipo de Fer; `ours` dice si llevan código nuestro (arranque con
-/// el arte del juego, «Volver a Orbital», partidas con la TV). Delta es un fork nuestro solo re-firmado (todavía sin código
-/// nuestro) y XeniOS es ajena: con las dos, Orbital baja el juego y lo pasa con «Abrir con…» (IN2-A).
+/// el arte del juego, «Volver a Orbital», partidas con la TV). Delta es nuestro fork (`mx.iracheta.orbital.portatiles`, 1 dic
+/// 2026: carpeta compartida y buzón como las demás). XeniOS es ajena (solo .ipa): Orbital baja el juego y lo pasa con «Abrir
+/// con…» (IN2-A). Mientras el iPhone tenga la Delta de antes (sin carpeta), también ella va con «Abrir con…».
 public struct GameEngine: Equatable, Sendable {
     public let id: String
     /// Cómo se llama la app en el iPhone, para «Instala DukeX».
@@ -15,9 +16,12 @@ public struct GameEngine: Equatable, Sendable {
     public let needsJIT: Bool
     /// El juego va dentro de la app y se instala desde la Mac (las conversiones de nxnative): nunca «Bajar».
     public let fromMac: Bool
+    /// Recibe un juego con «Abrir con…» de iOS (Delta y XeniOS importan lo que les pasas). Las demás no.
+    public let opensIn: Bool
 
-    public init(id: String, name: String, scheme: String, ours: Bool, needsJIT: Bool, fromMac: Bool = false) {
+    public init(id: String, name: String, scheme: String, ours: Bool, needsJIT: Bool, fromMac: Bool = false, opensIn: Bool = false) {
         self.id = id; self.name = name; self.scheme = scheme; self.ours = ours; self.needsJIT = needsJIT; self.fromMac = fromMac
+        self.opensIn = opensIn
     }
 
     public static let dukex = GameEngine(id: "dukex", name: "DukeX", scheme: "dukex", ours: true, needsJIT: true)
@@ -26,8 +30,8 @@ public struct GameEngine: Equatable, Sendable {
     public static let marioParty = GameEngine(id: "mps", name: "Mario Party Superstars", scheme: "orbital-mps", ours: true,
                                               needsJIT: false, fromMac: true)
     public static let melonx = GameEngine(id: "melonx", name: "MeloNX", scheme: "melonx", ours: true, needsJIT: true)
-    public static let xenios = GameEngine(id: "xenios", name: "XeniOS", scheme: "xenios", ours: false, needsJIT: true)
-    public static let delta = GameEngine(id: "delta", name: "Delta", scheme: "delta", ours: false, needsJIT: false)
+    public static let xenios = GameEngine(id: "xenios", name: "XeniOS", scheme: "xenios", ours: false, needsJIT: true, opensIn: true)
+    public static let delta = GameEngine(id: "delta", name: "Delta", scheme: "delta", ours: true, needsJIT: false, opensIn: true)
     /// StikDebug, la que prende el modo rápido (JIT). Su esquema principal es `stikdebug`; también registra el viejo
     /// `stikjit` (así lo llaman DukeX y MeloNX). Cualquiera de los dos dice que está instalada.
     public static let stikDebugSchemes = ["stikdebug", "stikjit"]
@@ -58,8 +62,22 @@ public struct GameEngine: Equatable, Sendable {
         return consoles[aliases[key] ?? key]
     }
 
-    /// Con «Abrir con…»: Orbital baja el juego y luego se copia a la app (necesita lugar para dos copias un momento).
-    public var opensWith: Bool { !ours }
+    /// Con «Abrir con…»: Orbital baja el juego y luego se copia a la app (necesita lugar para dos copias un momento). Solo
+    /// las que lo aceptan y todavía no leen la carpeta compartida (XeniOS siempre; Delta hasta que esté su versión nueva).
+    public var opensWith: Bool { opensIn && !readsSharedNow }
+
+    /// Lo instalado en el iPhone ya trae el código de la carpeta y el buzón: lo dice la propia app al abrir (`MotorInfo` en
+    /// la carpeta compartida). Orbital lo pone al arrancar (antes de pintar nada: `OrbitalApp.init`); aquí, por omisión,
+    /// sí (las pruebas, la demo). Se lee desde cualquier hilo (las bajadas): va con candado.
+    public static var isInstalledNew: @Sendable (String) -> Bool {
+        get { installedLock.withLock { installed } }
+        set { installedLock.withLock { installed = newValue } }
+    }
+    private static let installedLock = NSLock()
+    nonisolated(unsafe) private static var installed: @Sendable (String) -> Bool = { _ in true }
+
+    /// Lee la carpeta compartida ahora: su código lo hace (`PhoneGame.enginesReadingShared`) y la versión instalada también.
+    public var readsSharedNow: Bool { PhoneGame.enginesReadingShared.contains(id) && Self.isInstalledNew(id) }
 
     /// La dirección que abre esta app directo en un juego, con lo que la TV sabe de él (`hint`: el id del disco de
     /// GameCube, el Title ID de Xbox o de Switch). Sin eso, la app abre en su lista.
@@ -83,9 +101,10 @@ public struct GameEngine: Equatable, Sendable {
     /// Fase 2: la dirección solo nuestra de cada app de consola (`orbital-icube`…), que no choca con la app original si
     /// también está instalada. Solo despierta a la app: lo que abre viene del buzón (`Buzon` en OrbitalPartidas).
     public var mailboxScheme: String { "orbital-\(id)" }
-    /// Las apps de consola que ya leen el buzón (se prende una por una al instalar su versión nueva).
-    public static let withMailbox: Set<String> = ["icube"]
-    public var usesMailbox: Bool { Self.withMailbox.contains(id) }
+    /// Las apps de consola cuyo código ya lee el buzón. Se usa solo si la versión instalada lo dijo (`isInstalledNew`): con
+    /// la de antes, la dirección de siempre.
+    public static let withMailbox: Set<String> = ["icube", "dukex", "olympus", "melonx", "delta"]
+    public var usesMailbox: Bool { Self.withMailbox.contains(id) && Self.isInstalledNew(id) }
 
     /// Lo que va en `LSApplicationQueriesSchemes` de Orbital para saber qué está instalado (canOpenURL).
     public static var queriedSchemes: [String] { all.map(\.scheme) + all.filter(\.ours).map(\.mailboxScheme) + stikDebugSchemes }
@@ -116,11 +135,14 @@ public struct PhoneGame: Equatable, Sendable {
                   names: ["god of war iii", "god of war 3"]),
         PhoneGame(id: "mps", engine: .marioParty, launch: URL(string: "orbital-mps://")!, partida: "mario-party-superstars",
                   names: ["mario party superstars"]),
-        PhoneGame(id: "mk8", engine: .melonx, launch: URL(string: "melonx://game?id=0100152000022000")!, partida: nil, names: ["mario kart 8"]),
-        PhoneGame(id: "lm3", engine: .melonx, launch: URL(string: "melonx://game?id=0100dca0064a6000")!, partida: nil,
+        // Fase 6: MeloNX junta las partidas de Mario Kart 8 y Luigi's Mansion 3 con la TV (un lugar por juego en la TV).
+        PhoneGame(id: "mk8", engine: .melonx, launch: URL(string: "melonx://game?id=0100152000022000")!, partida: "mario-kart-8",
+                  names: ["mario kart 8"]),
+        PhoneGame(id: "lm3", engine: .melonx, launch: URL(string: "melonx://game?id=0100dca0064a6000")!, partida: "luigis-mansion-3",
                   names: ["luigi's mansion 3", "luigis mansion 3"]),
         PhoneGame(id: "bo2", engine: .xenios, launch: URL(string: "xenios://")!, partida: nil, names: ["black ops ii", "black ops 2"]),
-        PhoneGame(id: "emerald", engine: .delta, launch: URL(string: "delta://")!, partida: nil, names: ["esmeralda", "emerald"]),
+        PhoneGame(id: "emerald", engine: .delta, launch: URL(string: "delta://")!, partida: "pokemon-esmeralda",
+                  names: ["esmeralda", "emerald"]),
     ]
 
     /// El juego del iPhone para un renglón de la TV: el conocido si lo es (con lo que la TV sepa para abrir directo), si
@@ -154,16 +176,17 @@ public struct PhoneGame: Equatable, Sendable {
     }
 
     /// Fase 4 (IN5-A): Orbital baja todo a la carpeta que comparte con las apps de consola (`CarpetaCompartida`), cada juego
-    /// en la de su app, y la app solo lee. Estas son las que ya leen esa carpeta (se prende una por una al instalar su
-    /// versión nueva en el iPhone); con las demás nuestras la ficha no ofrece «Bajar» ni «Quitar», porque el juego quedaría
-    /// donde su app no lo ve. XeniOS y Delta bajan a la de Orbital y se pasan con «Abrir con…».
-    public static let enginesReadingShared: Set<String> = ["icube"]
+    /// en la de su app, y la app solo lee. Estas son las que ya la leen en su código (1 dic 2026: todas las nuestras salvo
+    /// Mario Party, que va dentro de su app); se usa cuando la versión instalada lo dice (`GameEngine.isInstalledNew`). Con
+    /// una de antes, la ficha no ofrece «Bajar» ni «Quitar» (el juego quedaría donde su app no lo ve), salvo Delta, que
+    /// mientras tanto lo recibe con «Abrir con…» como XeniOS.
+    public static let enginesReadingShared: Set<String> = ["icube", "dukex", "olympus", "melonx", "delta"]
 
-    public var readsShared: Bool { Self.enginesReadingShared.contains(engine.id) }
+    public var readsShared: Bool { engine.readsSharedNow }
 
     /// Hoy Orbital puede bajarlo: a la carpeta compartida (su app la lee) o para «Abrir con…». Lo que se instala desde la
     /// Mac (Mario Party convertido) nunca.
-    public var canDownload: Bool { !engine.fromMac && (!engine.ours || readsShared) }
+    public var canDownload: Bool { !engine.fromMac && (readsShared || engine.opensWith) }
 
     /// Lo que se le pide a la bajada de un juego (la hace siempre Orbital). `bajarConWifi`: estás con datos y elegiste
     /// esperar la wifi; `conDatos`: lo que esperaba la wifi empieza ya.

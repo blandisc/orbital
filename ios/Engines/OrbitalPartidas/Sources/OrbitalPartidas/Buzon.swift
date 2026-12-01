@@ -53,6 +53,16 @@ public struct MotorInfo: Codable, Equatable, Sendable {
     /// Fase 5: si la última vez que abrió un juego consiguió el modo rápido (JIT, por StikDebug), y cuándo. nil: no se sabe.
     public var rapido: Bool?
     public var rapidoFecha: Double?
+    /// Lo que sabe hacer esta versión de la app (`MotorInfo.todo`): Orbital ofrece solo eso. nil: una versión de antes de
+    /// la fase 6, que lee el buzón y la carpeta pero no toma la foto ni cumple lo que elijas en Orbital.
+    public var puede: [String]?
+
+    /// Lo que trae esta versión del paquete: el buzón (fase 2), la carpeta compartida (fase 4), la foto y lo que elijas
+    /// entre dos partidas (fase 6).
+    public static let todo = ["buzon", "carpeta", "foto", "eleccion"]
+
+    /// Lo que puede, contando a las versiones de antes (que ya leían el buzón y la carpeta).
+    public func sabe(_ cosa: String) -> Bool { (puede ?? ["buzon", "carpeta"]).contains(cosa) }
 
     public init(version: String, compilacion: String, vence: Date?, fecha: Date = Date(), rapido: Bool? = nil, rapidoFecha: Date? = nil) {
         self.version = version; self.compilacion = compilacion
@@ -79,13 +89,15 @@ public struct MotorInfo: Codable, Equatable, Sendable {
     }
 
     /// La app de consola, al abrir: deja su versión y su vencimiento.
-    public static func anunciar(motor: String, bundle: Bundle = .main, raiz: URL? = CarpetaCompartida.juegos) {
+    public static func anunciar(motor: String, bundle: Bundle = .main, puede: [String] = todo,
+                                raiz: URL? = CarpetaCompartida.juegos) {
         guard let url = lugar(motor, raiz: raiz) else { return }
         let antes = leer(motor: motor, raiz: raiz)
         var info = MotorInfo(version: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
                              compilacion: bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "",
                              vence: vencimiento(bundle))
         info.rapido = antes?.rapido; info.rapidoFecha = antes?.rapidoFecha
+        info.puede = puede
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(info).write(to: url, options: .atomic)
     }

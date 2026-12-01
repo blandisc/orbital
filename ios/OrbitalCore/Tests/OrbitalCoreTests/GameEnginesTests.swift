@@ -44,7 +44,9 @@ final class GameEnginesTests: XCTestCase {
 
     /// Las partidas que se juntan solas usan los mismos ids que la TV (orbital/saves.py).
     func testPartidasMatchTheTVSlots() {
-        let slots: Set = ["pikmin", "xbox360-perfiles", "mario-party-superstars", "god-of-war-3", "xbox-disco"]
+        // Fase 6: Esmeralda, Mario Kart 8 y Luigi's Mansion 3 (partidas-mecanismo.md › «Los lugares»).
+        let slots: Set = ["pikmin", "xbox360-perfiles", "mario-party-superstars", "god-of-war-3", "xbox-disco",
+                          "pokemon-esmeralda", "mario-kart-8", "luigis-mansion-3"]
         for game in PhoneGame.known { if let p = game.partida { XCTAssertTrue(slots.contains(p), p) } }
     }
 }
@@ -116,7 +118,19 @@ final class LibraryGamesTests: XCTestCase {
         XCTAssertTrue(pikmin.canDownload, "iCube lee la carpeta compartida")
         XCTAssertFalse(pikmin.engine.opensWith, "sin copia doble")
         XCTAssertTrue(PhoneGame.of("emerald")?.canDownload ?? false)
-        XCTAssertFalse(gow.canDownload, "Olympus todavía no lee la carpeta compartida: sin botón que no haga nada")
+        XCTAssertTrue(gow.canDownload, "Olympus ya lee la carpeta compartida")
+        XCTAssertFalse(PhoneGame.of("emerald")?.engine.opensWith ?? true, "Delta es nuestra: sin «Abrir con…» ni copia doble")
+        XCTAssertTrue(PhoneGame.of("bo2")?.engine.opensWith ?? false, "XeniOS es ajena: «Abrir con…»")
+        defer { GameEngine.isInstalledNew = { _ in true } }
+        // Con la versión de antes en el iPhone (no dijo nada en la carpeta compartida): sin buzón ni «Bajar» que no haga
+        // nada; Delta, mientras, con «Abrir con…».
+        GameEngine.isInstalledNew = { $0 == "icube" }
+        XCTAssertFalse(gow.canDownload)
+        XCTAssertFalse(GameEngine.olympus.usesMailbox)
+        XCTAssertEqual(gow.openURL, gow.launch, "con la de antes, la dirección de siempre")
+        XCTAssertTrue(GameEngine.icube.usesMailbox)
+        XCTAssertTrue(PhoneGame.of("emerald")?.engine.opensWith ?? false)
+        XCTAssertTrue(PhoneGame.of("emerald")?.canDownload ?? false)
         XCTAssertFalse(PhoneGame.of("mps")?.canDownload ?? true, "Mario Party va dentro de su app: se instala desde la Mac")
         XCTAssertTrue(PhoneGame.enginesReadingShared.isSubset(of: Set(GameEngine.all.filter(\.ours).map(\.id))))
     }
@@ -154,7 +168,7 @@ final class LibraryGamesTests: XCTestCase {
 
     /// «Abrir con…» copia el juego a la otra app: un momento hay dos copias, y el aviso de espacio lo cuenta.
     func testOpenWithNeedsRoomForTwoCopies() {
-        XCTAssertTrue(GameEngine.delta.opensWith)
+        XCTAssertFalse(GameEngine.delta.opensWith, "Delta es nuestra: su versión nueva lee la carpeta compartida (la vieja, abajo)")
         XCTAssertTrue(GameEngine.xenios.opensWith)
         XCTAssertFalse(GameEngine.icube.opensWith)
     }

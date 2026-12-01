@@ -204,14 +204,54 @@ revisión de espacio no cuenta el doble de «Abrir con»; OneDrive pide `Files.R
   tape la red de casa) y la bajada real por la wifi necesitan la Lenovo con la regla y el iPhone de Fer; en la Mac no se
   abrió un puerto a la red para no disparar el aviso del firewall.
 
+
+**Hecho (1 dic, tarde · arreglos de la revisión, DukeX/Olympus/MeloNX al buzón y fase 6):**
+- **Delta es nuestra** (`mx.iracheta.orbital.portatiles`): `GameEngine.delta.ours`, en `withMailbox` y
+  `enginesReadingShared`. «Abrir con…» (`opensWith`) queda solo para XeniOS y para una app nuestra cuya versión instalada
+  todavía no anuncia `MotorInfo` (`GameEngine.isInstalledNew`, lo fija `EngineVersions.refresh()` al arrancar y al volver).
+  **No hecho**: la Delta nueva. No hay su código en la Mac (solo el .ipa re-firmado); hay que clonar el fork y agregarle
+  el paquete como a las demás (`copiar-a-motor.sh`). Hasta entonces Esmeralda sigue con «Abrir con…».
+- **Ningún tope recorta en silencio** (regla en `sistema-de-diseno.md`, prueba `tests/test_limits_say_so.py`): el vigía de
+  la biblioteca lo dice en la bitácora una vez por carpeta; la biblioteca de OneDrive lo dice en Ajustes («Solo leí los
+  primeros 5 000 videos…»); la copia de OneDrive marca «demasiados» (lo hizo la sesión de paquetes, arriba).
+- **DukeX, Olympus y MeloNX** (fuera de git, `/var/tmp/orbital-motores/<app>`; notas de cada una, `<app>-fase6.md`, en la
+  carpeta de notas de la sesión): carpeta compartida `Juegos/<motor>`, esquema `orbital-<motor>://jugar` con buzón,
+  `MotorInfo`, JIT anotado y «Volver a Orbital» (DukeX: en la capa de salida; MeloNX: menú del botón guía; Olympus: en el
+  lanzador, y se cierra sola al irse). MeloNX junta `mario-kart-8` y `luigis-mansion-3` leyendo `imkvdb.arc` (solo
+  después de jugarlo una vez en el iPhone). Las cuatro compilan firmadas (Release, con el grupo `group.mx.iracheta.orbital.juegos` en el perfil; para DukeX y
+  Olympus, Fer lo asignó en la cuenta de Apple el 1 dic). DukeX se compila con `MOLTENVK_FRAMEWORK=` el MoltenVK de iCube
+  (`icube/Externals/MoltenVK-iOS/…/ios-arm64`).
+- **Fase 6, «Tu partida te sigue»** (`TuPartida.swift`, `GameSaves.swift`, `GameSavesView`; mecanismo en
+  `partidas-mecanismo.md`): cada app deja la foto al salir; si jugaste en los dos lados, al tocar «Jugar» (pregunta a la
+  TV hasta 3 s) ves las dos con su foto y eliges; la app lo cumple al abrir y la otra queda guardada. «Partidas» ya no es
+  solo demo (PJ1-A cumplido): dónde te quedaste, las 10 anteriores de la TV y «Regresar a esta». Demo:
+  `-demo-partida elegir|juntas|tv`, `-demo-partida-quiet`. Pruebas: `TuPartidaTests` (7), `GameSavesUITests` (4).
+- **Revisión independiente: 13 hallazgos, corregidos salvo tres detalles** (en «No hecho» al final del punto). Tras mandar, la app anota la
+  huella nueva de la TV (antes guardaba la vieja y, al jugar luego sin TV, pedía elegir entre dos que no existían); la
+  corrida de al abrir ya no escribe la partida de la TV encima de un juego que arrancó (`plazo` compartido con
+  `antesDeJugar`); una foto solo se enseña como «dónde te quedaste» si es de la última vez que jugaste aquí (`photoSlack`,
+  5 min) y, si su partida la comparten varios juegos (el disco de Xbox), solo en la ficha de su juego
+  (`FotoDePartida.juego`); «Partida al día» solo cuando lo está (nuevos estados «Al abrir llega la de la TV» y «Todavía no
+  se junta»); un 404 dice «La TV todavía no guarda esta partida» / «Esa ya no está en la TV»; la TV de antes sin anteriores
+  lo dice; la primera vez (sin acordada) no se sugiere «La más reciente»; sin TV no se obliga a elegir antes de jugar;
+  Orbital usa la carpeta y el buzón solo si la app dijo `puede: carpeta` (iCube con su versión), revisado al arrancar;
+  `isInstalledNew` con candado. Topes: el de OneDrive avisa también cuando una subcarpeta pasa de 5 000 cosas, el aviso
+  sobrevive a reiniciar la TV, y el iPhone (Ajustes › OneDrive) dice lo mismo (`OneDrive.cut`). *No hecho*: la lista de
+  carpetas al elegir dónde están tus películas (`/api/onedrive/folders`, zona de otra sesión) sigue sin avisar si se corta;
+  `Elecciones/` viejas que ya no aplican no se borran (no hacen daño: valen solo para esas dos huellas); una anterior de la TV
+  repetida conserva su fecha vieja (`saves.py _backup`, zona de la TV).
+- **Estado:** *comprobado con toques* en el 17 Pro iOS 27: elegir antes de jugar, Partidas con foto y anteriores,
+  regresar a una, elegir desde Partidas, sin TV lo dice (y siguen en verde `GameDownloadsWifiUITests` y
+  `GameProblemsUITests`). *Hecho sin comprobar*: todo lo de las apps de consola (foto real, buzón, Volver a Orbital) y la
+  partida con la TV de verdad. *No hecho*: nada instalado en el iPhone, Delta nueva, los lugares de partida en la Lenovo (`config.yaml`, ver
+  `partidas-mecanismo.md`).
+
 **Sigue (necesita el iPhone de Fer desbloqueado y libre):** probar con toques en el iPhone lo de iCube (Bajar → aparece
 en iCube; Jugar → abre directo con la partida de la TV; pausa › «Volver a Orbital»; «abrió lento» tras abrir sin
-StikDebug). Luego: `orbital tv red` en la Lenovo y probar en casa paquetes y red de casa (God of War III), JIT en un salto (fase 5), DukeX/Olympus/MeloNX al buzón y a la
-carpeta compartida (fase 2/4), fases 6 y 9 (7 espera las actualizaciones de MK8 y LM3; la 8 ya está).
-iCube vive fuera de git en `/var/tmp/orbital-motores/icube` (su `Common/OrbitalPartidas/OrbitalPartidas.swift` es la
-concatenación de `OrbitalPartidas.swift` + `CarpetaCompartida.swift` + `Buzon.swift` del repo: regenerarla tras cambiarlos).
-- Ojo de la revisión: Delta del iPhone es nuestro fork (`mx.iracheta.orbital.portatiles`), pero `GameEngine` la trata como
-  ajena (`opensWith`, copia doble). Con IN5-A (carpeta compartida) se resuelve en la fase 4.
+StikDebug). Luego: `orbital tv red` en la Lenovo y probar en casa paquetes y red de casa (God of War III), JIT en un salto (fase 5), instalar DukeX, MeloNX y Olympus nuevas y probarlas
+igual (más la foto y elegir con cuál sigues), la Delta nueva, los lugares de partida de la fase 6 en la Lenovo y la fase 9 (7 espera las actualizaciones de MK8 y LM3; la 8 ya está).
+iCube vive fuera de git en `/var/tmp/orbital-motores/icube` (como las demás apps: su copia del paquete
+se regenera con `ios/Engines/OrbitalPartidas/copiar-a-motor.sh <carpeta>` tras cambiarlo).
 
 ## Lo siguiente: NB4, la nube de juegos (decidido por Fernando el 30 nov)
 
@@ -309,23 +349,3 @@ demo o un servidor falso.
 - Trampas: `/tmp` lo borra alguien (trabajar en `/var/tmp/orbital-motores`); `devicectl copy` con error 54 o 28 = iPhone
   sin espacio; receptor de la Lenovo con `/usr/bin/python3`; la TV escucha solo en 127.0.0.1 (la Mac no llega por la red de
   casa: se prueba con el servidor de demostración `scripts/demo_server.py`).
-
-## Actualizaciones de Switch en la Lenovo (1 dic 2026)
-
-Instaladas siguiendo `lenovo-actualizaciones-switch.md`. Versión leída del NACP de cada archivo (con las llaves de Ryujinx,
-sin abrir el juego), no del nombre:
-
-| Qué | Versión | Junto al juego (`C:\Orbital\ROMs\switch\`) |
-|---|---|---|
-| Actualización de Mario Kart 8 Deluxe | **4.0.1** (v1507328) | `Mario Kart 8 Deluxe [UPD] [0100152000022800][v1507328].nsp` |
-| Pase de pistas de MK8 Deluxe | v65536 (extra, sin versión visible) | `Mario Kart 8 Deluxe [DLC] Booster Course Pass [0100152000023001][v65536].nsp` |
-| Actualización de Luigi's Mansion 3 | **1.4.0** (v327680) | `Luigi's Mansion 3 [UPD] [0100DCA0064A6800][v327680].nsp` |
-
-- `[UPD]` / `[DLC]` en el nombre: el `exclude` del emulador `switch` en `config.yaml` los deja fuera de la biblioteca; el
-  Title ID entre corchetes es lo que busca `phone_games.switch_extras`.
-- En Ryujinx (no es portátil): `%APPDATA%\Ryujinx\games\0100152000022000\updates.json` y `dlc.json` (el pase habilitado)
-  y `%APPDATA%\Ryujinx\games\0100dca0064a6000\updates.json`. `switch_extras` ya devuelve la actualización y el pase de MK8.
-- LM3: la base (`Luigi's Mansion 3.nsp`) no trae Title ID en el nombre y no se renombró (cambiaría su identidad), así que
-  `switch_extras` todavía no le encuentra la actualización; la fase 7 sacará el Title ID de dentro del .nsp.
-- No se abrió ningún juego en la tele: falta ver en Ryujinx (Administrar actualizaciones) o en la pantalla de título que
-  arranque con 4.0.1 / 1.4.0.

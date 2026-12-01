@@ -38,6 +38,16 @@ def _entries(folder: Path, depth: int):
             continue  # se está copiando o se acaba de borrar: en la siguiente vuelta
 
 
+_CUT_SAID: set[str] = set()
+
+
+def _say_cut(folder: Path) -> None:
+    """Una vez por carpeta: lo que pase de MAX_FILES no se vigila (un juego nuevo ahí sale con «Buscar juegos nuevos»)."""
+    if str(folder) not in _CUT_SAID:
+        _CUT_SAID.add(str(folder))
+        log.warning("«%s» tiene más de %d archivos: lo de más no se vigila; usa «Buscar juegos nuevos»", folder, MAX_FILES)
+
+
 NAMES_ONLY = "names"  # en vez de True/False: solo cuenta qué archivos hay (Steam reescribe los suyos a cada rato)
 
 
@@ -48,7 +58,8 @@ def folder_signature(folders: list[tuple[Path, bool | str]]) -> frozenset:
     seen: set[tuple[str, int, int]] = set()
     for folder, mode in folders:
         for n, (path, size, mtime) in enumerate(_entries(folder, DEPTH if mode is True else 0)):
-            if n >= MAX_FILES:
+            if n >= MAX_FILES:  # un límite nunca recorta en silencio: se dice qué carpeta y que lo de más no se vigila
+                _say_cut(folder)
                 break
             seen.add((path, 0, 0) if mode == NAMES_ONLY else (path, size, mtime))
     return frozenset(seen)

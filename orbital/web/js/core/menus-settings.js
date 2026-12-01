@@ -756,7 +756,7 @@ export function onedriveRow(status) {
   if (!status.configured) return { ...base, value: "Configurar", hint: "Primero, su clave (el Id. de la aplicación)", command: { type: "keys", service: "onedrive" } };
   if (!status.linked) return { ...base, value: "Conectar OneDrive", hint: "Tus películas guardadas ahí", command: { type: "onedrive-link" } };
   const found = status.scanning ? "Buscando tus videos…" : status.folder ? `${status.titles} títulos en «${status.folder}»` : "Elige la carpeta de tus videos";
-  return { ...base, value: "✓ Conectada", ok: true, hint: status.error || found, command: { type: "onedrive-account" } };
+  return { ...base, value: "✓ Conectada", ok: true, hint: status.error || status.notice || found, command: { type: "onedrive-account" } };
 }
 
 /** OpenSubtitles (como el iPhone): tu cuenta gratuita para tener muchos más subtítulos y los de tu copia exacta. Sin la

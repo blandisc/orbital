@@ -19,6 +19,31 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    # «Tu partida te sigue» (fase 6 del plan de juegos, 1 dic 2026): la foto de dónde te quedaste, elegir y regresar.
+    "Dónde te quedaste en %@": "Where you left off in %@", "Elegir con cuál sigues": "Choose which one to keep",
+    "Elegiste la de la TV: se pone al abrir el juego.": "You chose the TV's: it goes in when you open the game.",
+    "Elegiste la de tu iPhone: va a la TV al abrir el juego.": "You chose your iPhone's: it goes to the TV when you open the game.",
+    "En tu iPhone · %@": "On your iPhone · %@", "Jugaste aquí y en la TV · elige con cuál sigues": "You played here and on the TV · choose which to keep",
+    "La TV guarda las últimas 10. Regresar a una no borra las demás.": "Your TV keeps the last 10. Going back to one doesn't delete the others.",
+    "La TV no responde: tus partidas anteriores se ven con la TV prendida": "Your TV isn't answering: your earlier saves show up with the TV on",
+    "La de ahora": "The current one",
+    "La de ahora no se pierde: queda en la lista. Tu iPhone la trae la próxima vez que juegues.":
+        "The current one isn't lost: it stays in the list. Your iPhone brings it over the next time you play.",
+    "La foto llega la próxima vez que salgas del juego en tu iPhone.": "The picture arrives the next time you leave the game on your iPhone.",
+    "La más reciente": "The most recent", "La otra no se borra: queda guardada aparte.": "The other one isn't deleted: it's kept aside.",
+    "Lo último lo jugaste en la TV · %@": "You last played on the TV · %@", "Regresar a esta": "Go back to this one",
+    "Sigue con esta partida": "Keeps playing this save", "Jugaste aquí y en la TV: elige en Partidas": "You played here and on the TV: choose in Saves",
+    "Todavía no hay anteriores: la TV guarda una cada vez que la cambia.": "No earlier ones yet: your TV keeps one each time it changes.",
+    "Se está jugando en la TV: regresa cuando lo cierres": "A game is running on the TV: go back once you close it",
+    "Al abrir el juego llega la de la TV": "Opening the game brings the TV's save",
+    "Guardado en este iPhone; se junta con la TV después": "Saved on this iPhone; it syncs with the TV later",
+    "Todavía no se junta con la TV": "Not synced with the TV yet",
+    "Al abrir el juego, su app te pregunta con cuál sigues.": "When you open the game, its app asks which one to keep.",
+    "La TV todavía no guarda esta partida: falta agregarla en la TV": "Your TV doesn't keep this save yet: it needs adding on the TV",
+    "Para ver las anteriores, pon la versión nueva de Orbital en la TV.": "To see earlier ones, put the new Orbital on your TV.",
+    "Esa ya no está en la TV": "That one isn't on the TV anymore",
+    "Preguntándole a la TV…": "Asking your TV…",
+    "«%@» tiene más de %lld archivos: solo leí los primeros.": "“%@” has more than %lld files: I only read the first ones.",
     # Juegos fuera de casa con tu OneDrive (fase 8 del plan de juegos, 30 nov 2026) y su pulido (pasada de UX, 30 nov).
     "Subiendo %lld\\u{00A0}%": "Uploading %lld\\u{00A0}%", "Preparando": "Preparing", "En fila para subir": "Waiting to upload",
     "No se pudo subir": "Couldn't upload", "No se pudo subir a tu OneDrive": "Couldn't upload to your OneDrive",

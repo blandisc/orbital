@@ -31,6 +31,8 @@ public actor OneDriveLibrary {
         /// Videos que no se pudieron emparejar con una ficha (por su nombre).
         public var unmatched: Int
         public var unmatchedFiles: [OneDriveFile]?
+        /// La carpeta donde se dejó de leer por el tope (`OneDrive.maxFiles`); nil: se leyó todo.
+        public var cut: String?
     }
 
     /// Una ficha elegida a mano para un nombre («Corregir ficha»): vale para todos los archivos con ese nombre (una serie entera).
@@ -94,6 +96,7 @@ public actor OneDriveLibrary {
         }
         let task = Task<Index, Error> {
             let files = try await drive.videos(path)
+            let cut = await drive.cut
             let fixes = self.fixes
             var found: [String: Fix?] = [:]
             // Lo ya reconocido en la revisión anterior no se vuelve a buscar (y un corte de red no lo manda a «Sin ficha»).
@@ -120,7 +123,7 @@ public actor OneDriveLibrary {
                 }
                 unmatched.removeAll { late[Self.key($0.info)] != nil }
             }
-            let index = Index(folder: path, scannedAt: clock(), entries: entries, unmatched: unmatched.count, unmatchedFiles: unmatched)
+            let index = Index(folder: path, scannedAt: clock(), entries: entries, unmatched: unmatched.count, unmatchedFiles: unmatched, cut: cut)
             // Cambiaste de carpeta o desconectaste mientras se revisaba: esto ya no es tu biblioteca.
             if !Task.isCancelled, folder() == path, drive.linked { save(index) }
             return index

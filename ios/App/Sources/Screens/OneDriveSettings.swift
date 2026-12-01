@@ -71,6 +71,9 @@ struct OneDriveSettings: View {
                             if index.unmatched > 0 {
                                 Text("\(index.unmatched) sin ficha: revisa que su nombre diga el título (y el año).").recipe(.caption, color: DS.textFaint)
                             }
+                            if let cut = index.cut {
+                                DSNotice(text: "«\(cut.isEmpty ? model.folder : cut)» tiene más de \(OneDrive.maxFiles) archivos: solo leí los primeros.", tone: .warn)
+                            }
                             Text("Revisada \(index.scannedAt, format: .relative(presentation: .named))").recipe(.caption, color: DS.textFaint)
                         }
                         if let error = model.scanError { DSNotice(verbatim: env.message(error), tone: .warn) }

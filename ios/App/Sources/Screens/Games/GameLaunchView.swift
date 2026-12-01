@@ -14,6 +14,10 @@ struct GameLaunchView: View {
     @State private var missing: GameMissing?
     /// Fase 5: elegiste «Jugar así» aunque la última vez abrió lento.
     @State private var slowOK = false
+    /// Fase 6: jugaste aquí y en la TV sin juntarlas; antes de abrir se elige con cuál sigues (con sus fotos).
+    @State private var saves: GameSaves?
+    @State private var choosing = false
+    @State private var chose = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -48,6 +52,10 @@ struct GameLaunchView: View {
                         Label("Reintentar", systemImage: "arrow.clockwise")
                     }
                     .dsPrimaryButton().dsControlSize(.large).padding(.top, DS.Space.s2)   // el único arreglo es el principal
+                } else if saves?.mustChoose == true, saves?.tv != nil, !chose {
+                    GameNewsLine(news: .waiting, shares: true)
+                    Button { choosing = true } label: { Text("Elegir con cuál sigues") }
+                        .dsPrimaryButton().dsControlSize(.large).padding(.top, DS.Space.s2)
                 } else {
                     GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
                                  shares: phone.partida != nil)
@@ -62,10 +70,29 @@ struct GameLaunchView: View {
             DSIconButton(symbol: "xmark", label: "Cerrar", size: .regular) { close(nil) }.shownKeyboardShortcut(.cancelAction).padding(DS.Space.gutter)
         }
         .task { await open(phone) }
+        .appSheet(isPresented: $choosing) {
+            if let saves {
+                GameConflictChoice(game: game, saves: saves) { cual in
+                    choosing = false
+                    guard let cual else { return }
+                    saves.choose(cual); chose = true
+                    Task { await open(phone) }
+                }
+            }
+        }
     }
 
     private func open(_ phone: PhoneGame) async {
         if let found = GameMissing.check(phone, slowOK: slowOK) { withAnimation(DS.Motion.base(reduceMotion)) { missing = found }; return }
+        // Fase 6: si las dos avanzaron por separado, se elige aquí, con las fotos, antes de abrir (la app lo cumple al
+        // abrir). Se le pregunta a la TV como mucho 3 s: si no contesta, se abre y la app junta como siempre.
+        if let partida = phone.partida, !chose {
+            let found = saves ?? GameSaves(partida: partida, motor: phone.engine.id, juego: phone.id)
+            saves = found
+            await found.load(espera: .seconds(3))
+            // Solo con la TV contestando: sin ella la app tampoco podría cumplir la elección.
+            if found.mustChoose, found.tv != nil { choosing = true; return }
+        }
         guard !Demo.has("-demo-game-hold") else { return }
         try? await Task.sleep(for: DS.Games.curtain)
         let since = Date()
@@ -151,7 +178,7 @@ private struct GameMissingNote: View {
         switch missing {
         case .engine(let engine): Text("Falta \(engine.name) en tu iPhone")   // no-es-título: el nombre de una app del iPhone
         case .stikDebug: Text("Falta StikDebug en tu iPhone")
-        case .slow(let engine): Text("La última vez \(Text(verbatim: engine.name)) abrió lento")
+        case .slow(let engine): Text("La última vez \(Text(verbatim: engine.name)) abrió lento")   // no-es-título: la app de consola
         }
     }
     private var detail: Text {

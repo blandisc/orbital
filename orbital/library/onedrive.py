@@ -91,6 +91,9 @@ class OneDrive:
         self.timeout = timeout
         self._lock = threading.Lock()
         self._asking_write = False
+        # La carpeta donde la última lectura se detuvo por el tope (MAX_FILES); None: se leyó todo. Un tope nunca recorta en
+        # silencio: la biblioteca lo dice con esto (una subcarpeta enorme también cuenta, aunque haya pocos videos).
+        self.cut: str | None = None
 
     # --- cuenta ------------------------------------------------------------------------------------
     @property
@@ -215,6 +218,8 @@ class OneDrive:
             data = self._get(url)
             out += [r for r in data.get("value") or [] if isinstance(r, dict)]
             url = data.get("@odata.nextLink")
+        if url:
+            self.cut = path.strip("/")
         return out
 
     def folders(self, path: str = "") -> list[dict]:
@@ -224,10 +229,12 @@ class OneDrive:
     def videos(self, path: str) -> list[dict]:
         """Los videos de esa carpeta y sus subcarpetas: {"id", "name", "path", "size", ...lo que dice su nombre}."""
         found: list[dict] = []
+        self.cut = None
 
         def walk(folder: str, depth: int) -> None:
             for r in self.children(folder):
                 if len(found) >= MAX_FILES:
+                    self.cut = self.cut if self.cut is not None else path.strip("/")
                     return
                 name = r.get("name") or ""
                 if r.get("folder") and depth < DEPTH:

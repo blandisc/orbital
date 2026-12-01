@@ -9,6 +9,8 @@ extension DS {
         static let wideAspect: CGFloat = 16.0 / 10.0
         /// El ancho de una caja en las tiras (Favoritos) y de la tarjeta ancha (Recientes).
         static let boxWidth: CGFloat = 104
+        /// La foto de dónde te quedaste en la fila «Partidas» de la ficha (fase 6), a lo ancho de dos dedos.
+        static let savePhotoWidth: CGFloat = 88
         static let wideWidth: CGFloat = 248
         /// La rejilla de una consola: lo mínimo por caja; caben más en el Duo abierto.
         static let gridMin: CGFloat = 104

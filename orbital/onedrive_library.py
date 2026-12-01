@@ -48,6 +48,17 @@ def _norm(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text).strip()
 
 
+def cut_notice(cut: str | None, found: int) -> str | None:
+    """Lo que dice Cuentas › OneDrive cuando la lectura se detuvo en el tope: qué carpeta y cuánto se leyó."""
+    if cut is None:
+        return None
+    limit = f"{onedrive.MAX_FILES:,}".replace(",", " ")
+    where = cut or "tu OneDrive"
+    if found >= onedrive.MAX_FILES:
+        return f"Solo leí los primeros {limit} videos de «{where}»"
+    return f"«{where}» tiene más de {limit} archivos: solo leí los primeros"
+
+
 class OneDriveLibrary:
     def __init__(self, client: onedrive.OneDrive, cinemeta_client, state, cache: Path | None = None, publish=None) -> None:
         self.client = client
@@ -60,6 +71,7 @@ class OneDriveLibrary:
         self.scanned_at = 0.0
         self.scanning = False
         self.error: str | None = None
+        self.notice: str | None = None  # lo que hay que saber aunque no falle (la carpeta pasa del límite)
         self._lock = threading.Lock()
         self._load()
 
@@ -78,7 +90,8 @@ class OneDriveLibrary:
         titles = {(f["kind"], f.get("imdb")) for f in self.files if f.get("imdb")}
         return {"configured": self.client.configured, "linked": self.client.linked, "write": self.client.can_write,
                 "folder": self.folder,
-                "videos": len(self.files), "titles": len(titles), "scanning": self.scanning, "error": self.error}
+                "videos": len(self.files), "titles": len(titles), "scanning": self.scanning, "error": self.error,
+                "notice": self.notice}
 
     def _load(self) -> None:
         if not self.cache or not self.cache.exists():
@@ -90,13 +103,14 @@ class OneDriveLibrary:
         self.files = [f for f in raw.get("files") or [] if isinstance(f, dict)]
         self.matches = raw.get("matches") or {}
         self.scanned_at = float(raw.get("scanned_at") or 0)
+        self.notice = raw.get("notice") if isinstance(raw.get("notice"), str) else None   # sigue dicho tras reiniciar
 
     def _save(self) -> None:
         if not self.cache:
             return
         try:
             self.cache.parent.mkdir(parents=True, exist_ok=True)
-            data = {"files": self.files, "matches": self.matches, "scanned_at": self.scanned_at}
+            data = {"files": self.files, "matches": self.matches, "scanned_at": self.scanned_at, "notice": self.notice}
             atomic_write(self.cache, json.dumps(data, ensure_ascii=False))
         except OSError as exc:
             log.info("OneDrive: no pude guardar lo encontrado: %s", exc)
@@ -129,6 +143,8 @@ class OneDriveLibrary:
                 if hit:
                     f.update(imdb=hit["imdb"], show_title=hit["title"], show_year=hit.get("year"))
             self.files, self.scanned_at, self.error = found, time.time(), None
+            # Un límite nunca recorta en silencio: si se llegó al tope, la tele dice que solo se leyeron los primeros.
+            self.notice = cut_notice(getattr(self.client, "cut", None), len(found))
             self._save()
             log.info("OneDrive: %d videos en «%s» (%d reconocidos)", len(found), self.folder, sum(1 for f in found if f.get("imdb")))
             self.publish({"type": "onedrive-changed"})

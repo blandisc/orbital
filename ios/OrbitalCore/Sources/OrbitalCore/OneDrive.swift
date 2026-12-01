@@ -118,6 +118,9 @@ public actor OneDrive {
     private let clientIDProvider: @Sendable () -> String
     private let clock: @Sendable () -> Date
     private var refreshing: Task<Tokens, Error>?
+    /// La carpeta donde la última lectura se detuvo por el tope (`maxFiles`); nil: se leyó todo. Un tope nunca recorta en
+    /// silencio (regla de sistema-de-diseno.md, igual que la TV): Ajustes › OneDrive lo dice.
+    public private(set) var cut: String?
 
     public init(http: HTTPClient, secrets: SecretsStore, clientID: @escaping @Sendable () -> String, clock: @escaping @Sendable () -> Date = { Date() }) {
         self.http = http; self.secrets = secrets; self.clientIDProvider = clientID; self.clock = clock
@@ -240,6 +243,7 @@ public actor OneDrive {
             out += (data["value"]?.array ?? []).filter { $0.object != nil }
             next = data["@odata.nextLink"]?.nonEmptyString
         }
+        if next != nil { cut = path.trimmingCharacters(in: CharacterSet(charactersIn: "/")) }
         return out
     }
 
@@ -256,9 +260,11 @@ public actor OneDrive {
     /// Los videos de esa carpeta y sus subcarpetas.
     public func videos(_ path: String) async throws -> [OneDriveFile] {
         var found: [OneDriveFile] = []
+        cut = nil
+        let top = path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         func walk(_ folder: String, _ depth: Int) async throws {
             for r in try await children(folder) {
-                if found.count >= Self.maxFiles { return }
+                if found.count >= Self.maxFiles { if cut == nil { cut = top }; return }
                 let name = r["name"]?.string ?? ""
                 let child = folder.isEmpty ? name : "\(folder)/\(name)"
                 if r["folder"]?.object != nil, depth < Self.depth { try await walk(child, depth + 1) }

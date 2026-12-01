@@ -31,6 +31,10 @@ struct GameDetailView: View {
     @State private var carryFailed = false
     /// Si hay permiso de avisos: sin él no se promete «te aviso al terminar».
     @State private var canNotify = false
+    /// Fase 6: la foto de dónde te quedaste (la tomó su app al salir), si la hay y lo último fue aquí.
+    @State private var savePhoto: URL?
+    /// Fase 6: lo que se sabe sin la TV (lo último que dejó la app) dice si hay que elegir.
+    @State private var mustChoose = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -45,16 +49,13 @@ struct GameDetailView: View {
                         }
                         actions(game).frame(maxWidth: DS.Fold.splits ? DS.Fold.half : nil, alignment: .leading)   // los botones no cruzan el pliegue
                         cloudProblem(game)
-                        if let phone = game.phoneGame, !game.downloadable {
-                            // Lo que dejó su app de consola (UX1-B), la misma línea del telón.
-                            GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
-                                         shares: phone.partida != nil, onArt: false)
-                        } else if game.place == .phone, game.playable, !GameSavesView.ready {
-                            GameSaveLine(save: game.save)   // PJ1-A: sin la lista de partidas hasta tener las reales
-                        } else if game.place == .phone, game.playable {
+                        if let phone = game.phoneGame, phone.partida != nil, game.place == .phone, game.playable {
+                            // Fase 6 (PJ1-A cumplido): la fila abre tus partidas de verdad, con la foto de dónde te quedaste.
                             NavigationLink(value: GameSavesRoute(id: game.id)) {
-                                HStack {
-                                    GameSaveLine(save: game.save)
+                                HStack(spacing: DS.Space.s2) {
+                                    if let photo = savePhoto { GameSavePhoto(url: photo, title: game.title).frame(width: DS.Games.savePhotoWidth) }
+                                    if game.downloadable || mustChoose { GameSaveLine(save: mustChoose ? .choose : game.save) }
+                                    else { GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil), onArt: false) }
                                     Spacer(minLength: DS.Space.s2)
                                     Image(systemName: "chevron.forward").font(DS.TextRecipe.caption.font).foregroundStyle(DS.textMuted)
                                 }
@@ -62,6 +63,13 @@ struct GameDetailView: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityHint(Text("Abre tus partidas"))
+                            .accessibilityIdentifier("game-saves-row")
+                        } else if let phone = game.phoneGame, !game.downloadable {
+                            // Lo que dejó su app de consola (UX1-B), la misma línea del telón.
+                            GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
+                                         shares: phone.partida != nil, onArt: false)
+                        } else if game.place == .phone, game.playable {
+                            GameSaveLine(save: game.save)
                         }
                         if !game.playable {
                             GameStatusLine(symbol: "nosign", text: Text("Todavía no corre en el iPhone"))
@@ -103,7 +111,8 @@ struct GameDetailView: View {
                     GameExitToast(exit: exitNote).padding(.bottom, DS.Space.s8).transition(.opacity)
                 }
             }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { welcomeBack(game) } }
+            .onChange(of: scenePhase) { _, phase in if phase == .active { welcomeBack(game); readSavePhoto(game) } }
+            .task(id: game.phoneGame?.partida) { readSavePhoto(game) }
             .task {
                 let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
                 canNotify = status == .authorized || status == .provisional
@@ -128,6 +137,13 @@ struct GameDetailView: View {
         } else {
             DSEmptyState(symbol: "questionmark.square.dashed", title: Text("Ese juego ya no está en la TV")) { EmptyView() }
         }
+    }
+
+    private func readSavePhoto(_ game: GameItem) {
+        guard let phone = game.phoneGame, let partida = phone.partida else { savePhoto = nil; mustChoose = false; return }
+        let saves = GameSaves(partida: partida, motor: phone.engine.id, juego: phone.id)
+        savePhoto = saves.photoIsCurrent ? saves.fotoURL : nil
+        mustChoose = saves.mustChoose
     }
 
     /// La primera vez, antes del primer juego, qué pasa con tus partidas y el mando (P10); después, directo.
@@ -293,7 +309,7 @@ struct GameDetailView: View {
                     if catalog.removable(game) {
                         Button("Quitar del iPhone", systemImage: "trash", role: .destructive) { confirmRemove = true }
                     }
-                    if game.playable, GameSavesView.ready { NavigationLink(value: GameSavesRoute(id: game.id)) { Label("Partidas", systemImage: "clock.arrow.circlepath") } }
+                    if game.playable, GameSavesView.ready, game.phoneGame?.partida != nil { NavigationLink(value: GameSavesRoute(id: game.id)) { Label("Partidas", systemImage: "clock.arrow.circlepath") } }
                     // Fase 8: la TV lo sube a tu OneDrive y lo bajas fuera de casa, con la TV apagada.
                     if catalog.reachable, game.cloud != nil {
                         Button("Quitar de tu OneDrive", systemImage: "icloud.slash") { confirmUncarry = true }   // PJ3-B: igual que la TV
@@ -338,8 +354,8 @@ struct GameDetailView: View {
             }
             if game.needsFastMode { GameFact(label: "Al abrir", value: Text("Pide el modo rápido")) }
             if let daysCount = engineDaysLeft, daysCount <= GameItem.engineWarningDays, let engine = game.phoneGame?.engine {
-                GameFact(label: "Su app", value: daysCount == 0 ? Text("\(Text(verbatim: engine.name)) ya no abre: se reinstala desde la Mac")
-                                                               : Text("\(Text(verbatim: engine.name)) deja de abrir en \(daysCount) días: se reinstala desde la Mac"))
+                GameFact(label: "Su app", value: daysCount == 0 ? Text("\(Text(verbatim: engine.name)) ya no abre: se reinstala desde la Mac")   // no-es-título: el nombre de la app de consola
+                                                               : Text("\(Text(verbatim: engine.name)) deja de abrir en \(daysCount) días: se reinstala desde la Mac"))   // no-es-título: la app de consola
             }
             if let cloud = game.cloud { GameFact(label: "Fuera de casa", value: Self.cloudText(cloud)) }
             if game.place == .phone {
@@ -482,7 +498,7 @@ struct GameSaveLine: View {
     var body: some View {
         HStack(spacing: DS.Space.s2) {
             Circle().fill(dot).frame(width: DS.Games.statusDot, height: DS.Games.statusDot)
-                .overlay { if save == .notShared || save == .failed { Circle().strokeBorder(ring, lineWidth: DS.Stroke.regular) } }
+                .overlay { if save == .notShared || save == .notYet || save == .failed { Circle().strokeBorder(ring, lineWidth: DS.Stroke.regular) } }
             text.recipe(.label, color: DS.textMuted)
         }
         .accessibilityElement(children: .combine)
@@ -494,9 +510,12 @@ struct GameSaveLine: View {
         case .pending: Text("Va a la TV cuando vuelvas a casa")
         case .failed: Text("No se pudo mandar · se reintenta solo")
         case .notShared: Text("Esta consola todavía no comparte partidas")
+        case .choose: Text("Jugaste aquí y en la TV · elige con cuál sigues")
+        case .fromTV: Text("Al abrir el juego llega la de la TV")
+        case .notYet: Text("Todavía no se junta con la TV")
         }
     }
-    private var dot: Color { switch save { case .synced: DS.text; case .pending: DS.warning; case .failed, .notShared: .clear } }
+    private var dot: Color { switch save { case .synced, .fromTV: DS.text; case .pending, .choose: DS.warning; case .failed, .notShared, .notYet: .clear } }
     private var ring: Color { save == .failed ? DS.warning : DS.textMuted }
 }
 
