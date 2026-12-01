@@ -106,4 +106,10 @@ extension DesignRulesTests {
         let using = try sources(["Design", "Screens", "Platform"]).filter { f in f.lines.contains { $0.contains("DS.Toast.maxWidth") } }.map { ($0.path as NSString).lastPathComponent }
         XCTAssertEqual(Set(using), ["DuoHinge.swift"], "un aviso flotante arma su ancho a mano: usa .noticeWidth()")
     }
+
+    /// Un juego sin arte enseña el control, no la cinta de cine.
+    func testGamesWithoutArtShowAController() throws {
+        let f = try XCTUnwrap(sources().first { $0.path.hasSuffix("/GamesHome.swift") })
+        XCTAssertTrue(f.lines.contains { $0.contains("missingSymbol: DS.Symbol.missingGame") }, "el destacado de Juegos sin arte enseña una película")
+    }
 }

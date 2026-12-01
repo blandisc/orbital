@@ -35,6 +35,8 @@ struct PosterView: View {
     /// En un marco alto, un fondo ancho completo arriba y fundido hacia abajo, no recortado a los lados (`ArtFit.wholeTop`):
     /// el panel de la ficha en la Mac.
     var keepsWide = false
+    /// El ícono cuando no hay arte (`DS.Symbol.missingGame` en los juegos).
+    var missingSymbol = DS.Symbol.missingTitle
     @State private var primaryFailed = false
 
     private var shownURL: String? { primaryFailed ? fallback : url }
@@ -64,11 +66,11 @@ struct PosterView: View {
                         switch phase {
                         case .success(let image): filled(image, source: source, key: url)
                         case .failure where !primaryFailed && fallback != nil: Color.clear.onAppear { primaryFailed = true }
-                        case .failure: PosterStandIn(title: title)
+                        case .failure: PosterStandIn(title: title, missingSymbol: missingSymbol)
                         default: Color.clear   // mientras llega, el marco quieto (sin nombre que luego brinca a la imagen)
                         }
                     }
-                } else if !waiting { PosterStandIn(title: title) }
+                } else if !waiting { PosterStandIn(title: title, missingSymbol: missingSymbol) }
             }
     }
 
@@ -157,6 +159,7 @@ struct PosterView: View {
 /// En una caja ancha (un episodio, «Seguir viendo», un tráiler) solo la película, centrada: su nombre ya va al lado o abajo.
 struct PosterStandIn: View {
     let title: String
+    var missingSymbol = DS.Symbol.missingTitle
 
     var body: some View {
         GeometryReader { box in
@@ -185,7 +188,7 @@ struct PosterStandIn: View {
     private var hue: Color { DS.Poster.missingHue(title) }
 
     private var film: some View {
-        Image(systemName: "film").resizable().scaledToFit().foregroundStyle(DS.text.opacity(DS.Opacity.faint))
+        Image(systemName: missingSymbol).resizable().scaledToFit().foregroundStyle(DS.text.opacity(DS.Opacity.faint))
     }
 }
 

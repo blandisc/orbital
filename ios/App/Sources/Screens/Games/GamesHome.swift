@@ -180,7 +180,7 @@ private struct GamesHeroSlide: View {
 
     var body: some View {
         let art = (game.art.hero ?? game.art.cover)?.absoluteString
-        BleedArt(url: art, title: game.title, aspect: aspect, fallback: game.art.cover?.absoluteString) {
+        BleedArt(url: art, title: game.title, aspect: aspect, fallback: game.art.cover?.absoluteString, missingSymbol: DS.Symbol.missingGame) {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
                     Eyebrow(text: firstTime ? Text("Para empezar") : Text("Lo último que jugaste"), onArt: true)

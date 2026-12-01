@@ -15,6 +15,8 @@ enum OrbitalIcon: String, CaseIterable {
 /// Los símbolos del sistema que dicen lo mismo en toda la app: uno por idea, para que no cambie de pantalla a pantalla.
 extension DS {
     enum Symbol {
+        /// Lo que falta: sin arte, una película o serie enseña la cinta; un juego, el control (30 nov 2026).
+        static let missingTitle = "film", missingGame = "gamecontroller"
         /// Lo que la app hace sola («Descarga inteligente»): dos flechas en círculo (Fernando, 2 nov 2026, J1). Nunca la chispa,
         /// que es el ícono típico de la IA.
         static let automatic = "arrow.triangle.2.circlepath"
