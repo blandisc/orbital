@@ -77,7 +77,7 @@ extension PlayerScreen {
     /// el iPhone (se abren con su botón, «Listo» o tocar el video los cierra) pero van a todo lo ancho justo bajo el video, que
     /// no se mueve: sobra pantalla. Solo en el iPad: el iPhone Duo abierto de pie también tiene ancho regular, y ahí se abría
     /// solo cada vez (Fernando, 1 dic 2026: «siempre se abre la tarjeta de audio y subtítulos»).
-    var dockPinned: Bool { horizontalSize == .regular && !landscape && ipod == nil && ThisDevice.isPad }
+    var dockPinned: Bool { horizontalSize == .regular && !landscape && ipod == nil && !WindowMetrics.phoneLayout && !ThisDevice.isMac }
 
     var landscape: Bool {
         verticalSize == .compact || (horizontalSize == .regular && WindowMetrics.size.width > WindowMetrics.size.height)   // ds-exception: el reproductor ocupa la ventana entera

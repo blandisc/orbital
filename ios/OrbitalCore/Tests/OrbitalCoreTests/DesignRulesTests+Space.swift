@@ -1,0 +1,36 @@
+import XCTest
+
+/// Espacio, no aparato (docs/producto/espacio-no-aparato/plan.md): las pantallas preguntan por el espacio (ancho, alto y el
+/// pliegue que da el sistema), no por «soy un Duo» ni «soy un iPhone». Las banderas de postura o de aparato que quedan fuera
+/// de `Platform/` son pendientes: el número solo puede bajar. Juegos hace su propia pasada.
+extension DesignRulesTests {
+    static let deviceLayoutFlags = #"WindowMetrics\.(duoInner|duoBook|duoOuter|shortPhone|foldWidth|duoHalf|duoFoldTop)\b|ThisDevice\.(isPhone|isPad)\b"#
+    /// Cuántos usos quedan (renglones; 1 dic 2026: 40 → 32 tras las fases 1–2). Al quitar uno, baja este número.
+    static let deviceLayoutFlagsLeft = 32
+
+    func testLayoutFlagsByDeviceOnlyShrink() throws {
+        let files = try sources().filter { !$0.path.hasPrefix("Screens/Games/") }
+        let found = hits(Self.deviceLayoutFlags, in: files)
+        XCTAssertLessThanOrEqual(found.count, Self.deviceLayoutFlagsLeft,
+            "Hay banderas nuevas de aparato o postura fuera de Platform/. Pregunta por el espacio (WindowMetrics.column, fold, halves):\n" + found.joined(separator: "\n"))
+        if found.count < Self.deviceLayoutFlagsLeft {
+            XCTFail("¡Bien! Quedan \(found.count); baja `deviceLayoutFlagsLeft` a \(found.count)")
+        }
+    }
+}
+
+extension DesignRulesTests {
+    /// Abierto del todo, el pliegue no estorba: nada se aparta de él (Fernando, 1 dic 2026: «no metas el espacio del pliegue»).
+    /// El aire para el pliegue solo se deja a medio abrir, cuando el sistema lo da activo (`foldActive`, `foldAcross`,
+    /// `foldSideways`). Juegos hace su propia pasada.
+    func testTheFoldOnlyGetsRoomWhenHalfOpen() throws {
+        let files = try sources().filter { !$0.path.hasPrefix("Screens/Games/") }
+        check(hits(#"duoInner\s*&&\s*!WindowMetrics\.duoBook"#, in: files),
+              "Para dejar aire al pliegue pregunta `WindowMetrics.foldAcross` (a medio abrir), no «Duo abierto de pie»")
+        let imagery = try XCTUnwrap(files.first { $0.name == "Tokens+Imagery.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(imagery.contains("static var splits: Bool { WindowMetrics.foldSideways &&"),
+                      "Partir en dos mitades solo a medio abrir (`foldSideways`), no con el Duo abierto del todo")
+        let metrics = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Platform/WindowMetrics.swift"), encoding: .utf8)
+        XCTAssertFalse(metrics.contains("includeInactive"), "El pliegue inactivo (abierto del todo) no cuenta")
+    }
+}

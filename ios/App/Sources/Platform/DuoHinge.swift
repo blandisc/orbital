@@ -96,7 +96,7 @@ private struct StartsAfterFold: ViewModifier {
 
     /// Donde caería sin bajarlo (la medida va por fuera del aire que se le suma, así que no se persigue a sí misma).
     private var push: CGFloat {
-        guard WindowMetrics.duoInner, !WindowMetrics.duoBook, let natural else { return 0 }
+        guard WindowMetrics.foldAcross, let natural else { return 0 }
         return max(0, WindowMetrics.duoFoldTop + WindowMetrics.foldWidth + DS.TitleAction.duoFoldAir - natural)
     }
 

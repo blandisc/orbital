@@ -81,7 +81,7 @@ struct HomeHeader: View {
 
     /// La cápsula (el control y tu foto, que abre Ajustes) más pegada a la orilla en el iPhone: aprovecha mejor el renglón
     /// (Fernando, 28 nov 2026: «pegas ajustes un poquito más a la derecha»). iPad y Mac, con el margen de siempre.
-    static var trailingAir: CGFloat { ThisDevice.isPhone ? DS.Space.s2 : DS.Space.gutter }
+    static var trailingAir: CGFloat { WindowMetrics.phoneLayout ? DS.Space.s2 : DS.Space.gutter }
 
     /// El aire a la izquierda de la cápsula: con el control, el suyo; con tu foto sola, el mismo que a la derecha.
     static func leadingAir(remote: Bool) -> CGFloat { remote ? DS.Space.s4 : DS.Space.s1 }

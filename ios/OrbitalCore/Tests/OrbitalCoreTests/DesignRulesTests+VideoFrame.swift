@@ -30,7 +30,7 @@ extension DesignRulesTests {
         let ipod = try XCTUnwrap(try sources(["Design"]).first { $0.name == "IPod.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(ipod.contains("min(size.width * DS.IPod.wheelMinShare, DS.IPod.wheelMinMax)"), "la rueda del iPod se come el video")
         // «Audio y subtítulos» se abre solo y fijo únicamente en el iPad de pie: el Duo abierto de pie también tiene ancho regular.
-        XCTAssertTrue(life.contains("var dockPinned: Bool { horizontalSize == .regular && !landscape && ipod == nil && ThisDevice.isPad }"),
+        XCTAssertTrue(life.contains("var dockPinned: Bool { horizontalSize == .regular && !landscape && ipod == nil && !WindowMetrics.phoneLayout && !ThisDevice.isMac }"),
                       "en el iPhone Duo abierto, «Audio y subtítulos» se abre solo cada vez")
     }
 }

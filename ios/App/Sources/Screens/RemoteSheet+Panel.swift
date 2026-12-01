@@ -140,7 +140,7 @@ struct DuoNowArt: View {
     let now: OrbitalRemote.NowPlaying
     let name: String
     /// Solo el Duo de pie (abierto o a medio abrir): ahí va este arte en vez del póster chico del renglón.
-    static func shown(_ typeSize: DynamicTypeSize) -> Bool { WindowMetrics.duoInner && !WindowMetrics.duoBook && !typeSize.isAccessibilitySize }
+    static func shown(_ typeSize: DynamicTypeSize) -> Bool { WindowMetrics.foldAcross && !typeSize.isAccessibilitySize }
 
     var body: some View {
         PosterView(url: now.art, title: name, aspect: DS.Poster.aspect, whole: true, fallback: now.artFallback)

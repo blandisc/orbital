@@ -95,10 +95,10 @@ extension DS {
         static let fromTVHeight: CGFloat = 220
     }
 
-    /// El iPhone Duo abierto y acostado: dos pantallas con el pliegue en medio. Una cuadrícula ahí va en columnas pares, la mitad
+    /// El iPhone Duo a medio abrir con el pliegue vertical (`foldSideways`); abierto del todo no se parte (1 dic 2026). Una cuadrícula ahí va en columnas pares, la mitad
     /// en cada pantalla, y entre las dos de en medio el pliegue con su aire; ninguna tarjeta cae en la bisagra (30 nov 2026).
     enum Fold {
-        static var splits: Bool { WindowMetrics.duoBook && WindowMetrics.column.width > WindowMetrics.duoHalf * 1.5 }
+        static var splits: Bool { WindowMetrics.foldSideways && WindowMetrics.column.width > WindowMetrics.duoHalf * 1.5 }
         /// El aire a cada lado del pliegue (el mismo que `DS.TitleAction.duoFoldAir`).
         static let air = DS.Space.s4
         static var gap: CGFloat { air * 2 + WindowMetrics.foldWidth }

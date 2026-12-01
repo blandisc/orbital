@@ -43,12 +43,12 @@ extension HomeView {
     /// la esquina de arriba de la portada, a la misma distancia de la orilla que el texto de la portada. Se abre hacia la
     /// izquierda con los tres. Primero en el Duo (no cabía en el renglón de la hora); desde la misma noche en todo iPhone
     /// (Fernando: «que sea lo más posible la misma aplicación… para reducir mantenimiento»). En el iPad y la Mac sigue arriba.
-    static var kindOnHero: Bool { headerInBar || ThisDevice.isPhone }
+    static var kindOnHero: Bool { headerInBar || WindowMetrics.phoneLayout }
 
     /// El Duo abierto de pie (o a medio abrir, sobre la mesa): la portada llena la mitad de arriba y termina antes del pliegue;
     /// «Seguir viendo» empieza en la de abajo, después del pliegue, sin encimarse (30 nov 2026). Antes la portada llenaba casi
     /// toda la pantalla, «Ver» quedaba junto a las pestañas y los puntos debajo de ellas.
-    var duoStandHome: Bool { WindowMetrics.duoInner && !WindowMetrics.duoBook && homeTop > 0 }
+    var duoStandHome: Bool { WindowMetrics.foldAcross && homeTop > 0 }
     /// La proporción de la portada para que termine antes del pliegue: de la barra de arriba (`homeTop`, más el aire de la página)
     /// al aire antes del pliegue.
     var duoStandAspect: CGFloat {

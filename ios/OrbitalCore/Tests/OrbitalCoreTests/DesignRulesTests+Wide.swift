@@ -113,7 +113,7 @@ extension DesignRulesTests {
             let file = try XCTUnwrap(files.first { $0.name == name }, "falta \(name)")
             return file.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
         }
-        XCTAssertTrue(try code("WindowMetrics.swift").contains("static var roomy: Bool { ProcessInfo.onMac || column.width >= roomyWidth }"))
+        XCTAssertTrue(try code("WindowMetrics.swift").contains("static var roomy: Bool { column.width >= roomyWidth }"))
         let tokens = try code("Tokens.swift"), home = try code("Tokens+Home.swift")
         // El arte a sangre no: en el iPad se queda en 800 por memoria (`testMacHasItsOwnSizes`).
         XCTAssertFalse(tokens.contains("static var bleed: CGFloat { WindowMetrics.roomy"))

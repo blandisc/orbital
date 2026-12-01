@@ -173,6 +173,21 @@ solo para puntero, textos y lo que de verdad es de la Mac.
 - **ios-interfaz.md:** la regla «El acomodo lo decide el ancho, no el aparato» (~1161) pasa a «El acomodo lo decide el espacio
   (ancho, alto y pliegue), no el aparato», con la prueba que la cuida.
 
+## Corrección del 1 dic 2026 y estado
+
+Fernando: «no metas el espacio del pliegue». La guía de Apple coincide: abierto del todo, el pliegue no es región reservada
+activa; solo a medio abrir. El plan cambia:
+
+- **Hecho (fases 0, 1 y 2):** `WindowMetrics.fold` viene del sistema y es **solo el pliegue activo** (sin `.includeInactive`);
+  `foldActive`, `foldAcross`, `foldSideways` deciden el aire. Abierto del todo no hay mitades ni huecos: Inicio, ficha, Decide,
+  el control y las cuadrículas se ven como en un iPad; la portada del Duo de pie usa la proporción del iPad. `phoneLayout`
+  (lado corto < 600 o Duo) reemplaza a «es iPhone» en el título, el filtro de Inicio, la cápsula de arriba, el reproductor y la
+  barra del iPad; `roomy` y `shortPhone` ya no preguntan el aparato. Banderas fuera de Platform/: 40 → 32 renglones.
+  Comprobado en el simulador del Duo (cerrado, abierto acostado y de pie, medio abierto) y en el 17 Pro con iOS 27.
+- **Fases 4 y 5 cambian de sentido:** ya no se pasan las mitades a `ArrangementView`; se quitan los huecos que quedan, y las
+  mitades solo viven a medio abrir. Lo que queda: Juegos (fuera de este trabajo) y la revisión en iPad y Mac.
+- **Fase 3 (hojas y barras del sistema)** sigue pendiente.
+
 ## Decisiones para Fer
 
 **Decidido el 1 dic 2026: EN1-A, EN2-B, EN3-A.** iOS 26 se queda como hoy (el mínimo sigue en 26); la Mac conserva sus pestañas junto al logo (excepción por puntero, no por tamaño); el iPad ancho no se parte por ahora (la partición solo donde hay pliegue). Las fases usan estas respuestas: en la Fase 1 la puerta de iOS 26 devuelve «sin pliegue»; en la Fase 2 `tabsInLogoRow` conserva la Mac; en la Fase 4 `DS.Fold.splits` solo con `Room.fold`.

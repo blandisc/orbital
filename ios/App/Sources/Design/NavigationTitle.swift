@@ -26,7 +26,7 @@ private struct DSInlineTitle: ViewModifier {
     let title: Text
 
     func body(content: Content) -> some View {
-        if ThisDevice.isPhone {
+        if WindowMetrics.phoneLayout {
             // El del sistema se quita de la barra (queda para «‹» y VoiceOver) y el mismo texto va justo después de «‹».
             content.navigationTitle(title).navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)

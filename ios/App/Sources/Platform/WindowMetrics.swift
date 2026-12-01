@@ -35,7 +35,7 @@ final class WindowMetrics {
     /// en la Mac crece hasta llenar el renglón (tarjetas, canales, la tira de «Decide por mí», el muro de Buscar) crece igual
     /// aquí: en el iPad dejaba media pantalla vacía (Fernando, 17 nov 2026: «tráete de Mac a iPad lo que haga sentido»). Lo del
     /// puntero y la ventana de la Mac (pestañas en el renglón del logo, buscador propio) sigue siendo solo de la Mac.
-    nonisolated static var roomy: Bool { ProcessInfo.onMac || column.width >= roomyWidth }
+    nonisolated static var roomy: Bool { column.width >= roomyWidth }   // por el ancho, también en la Mac (espacio, no aparato)
     nonisolated static let roomyWidth: CGFloat = 900
 
     /// Pantalla grande: 600 puntos o más por su lado corto. La de adentro del iPhone Duo (≈ 669 × 951) lo es; la de afuera
@@ -46,24 +46,96 @@ final class WindowMetrics {
     nonisolated static func isLarge(_ size: CGSize) -> Bool { min(size.width, size.height) >= largeSide }
     nonisolated static var large: Bool { isLarge(size) }
 
-    /// La pantalla de adentro del Duo (951 × 669 acostado, 669 × 951 de pie): el único iPhone grande (`isLarge`). Su pliegue
-    /// (≈ `foldWidth` pt) cruza la pantalla por en medio: vertical acostado, horizontal de pie. iOS 27.2 no dice dónde está;
-    /// el aparato lo pone siempre al centro.
+    /// El pliegue que estorba, en coordenadas de la ventana, como lo da el sistema (`reservedRegions(kind: .division)`, iOS
+    /// 27.1; `tracksWindowSize`): solo a medio abrir. `nil` abierto del todo, cerrado, en iOS 26, el iPad y la Mac.
+    /// Es lo que manda (espacio, no aparato: docs/producto/espacio-no-aparato/plan.md); las medidas a mano de abajo solo
+    /// valen mientras el sistema no ha contestado.
+    private(set) var fold: CGRect?
+    /// Solo si cae dentro de la ventana: al cerrar el Duo, el sistema da un instante el pliegue viejo fuera de la pantalla de
+    /// afuera (y = −203 en 678 × 466, medido el 1 dic 2026) y la pantalla de afuera parpadeaba como abierta.
+    nonisolated static var fold: CGRect? {
+        MainActor.assumeIsolated {
+            guard let f = shared.fold, CGRect(origin: .zero, size: shared.size).insetBy(dx: -1, dy: -1).contains(f) else { return nil }
+            return f
+        }
+    }
+    func updateFold(_ new: CGRect?) {
+        let rounded = new.map { CGRect(x: $0.minX.rounded(), y: $0.minY.rounded(), width: $0.width.rounded(), height: $0.height.rounded()) }
+        if rounded != fold { fold = rounded }
+    }
+
+    /// La pantalla de adentro del Duo (951 × 669 acostado, 669 × 951 de pie): la pantalla grande de un iPhone. Decide lo que
+    /// no es el pliegue (el encabezado en el renglón de la hora, el control en la mitad derecha). Para dejar aire al pliegue se
+    /// pregunta `foldActive`, nunca esto.
     nonisolated static var duoInner: Bool {
         #if os(iOS) && !WIDGET_EXTENSION
+        if fold != nil { return true }
         return !ProcessInfo.onMac && isLarge(size) && MainActor.assumeIsolated { UIDevice.current.userInterfaceIdiom == .phone }
         #else
         return false
         #endif
     }
-    /// El Duo abierto y acostado, como un libro: el pliegue es vertical y parte la pantalla en dos mitades.
+    /// La pantalla de adentro del Duo, acostada.
     nonisolated static var duoBook: Bool { duoInner && size.width > size.height }
-    /// El ancho del pliegue de adentro (medido en el simulador: x ≈ 455–495 de 951).
-    nonisolated static let foldWidth: CGFloat = 40
-    /// Una mitad del Duo abierto, sin el pliegue: lo que cabe de un lado.
-    nonisolated static var duoHalf: CGFloat { ((size.width - foldWidth) / 2).rounded(.down) }
-    /// De pie (o a medio abrir sobre la mesa), donde empieza el pliegue, desde arriba: la mitad de arriba sin el pliegue.
-    nonisolated static var duoFoldTop: CGFloat { ((size.height - foldWidth) / 2).rounded(.down) }
+    /// El pliegue estorba (a medio abrir): lo dice el sistema o, mientras no contesta, la bisagra (`halfOpen`). Solo entonces
+    /// se le deja aire. Abierto del todo, nada se aparta del pliegue (1 dic 2026).
+    nonisolated static var foldActive: Bool { fold != nil || (halfOpen && duoInner) }
+    /// A medio abrir con el pliegue vertical (como una laptop de lado): una mitad a cada lado.
+    nonisolated static var foldSideways: Bool {
+        guard foldActive else { return false }
+        if let fold { return fold.height > fold.width }
+        return duoBook
+    }
+    /// A medio abrir con el pliegue horizontal (sobre la mesa): lo que se ve arriba, lo que se toca abajo.
+    nonisolated static var foldAcross: Bool { foldActive && !foldSideways }
+    /// El ancho del pliegue: el que da el sistema; sin él, el medido en el simulador (x ≈ 455–495 de 951).
+    nonisolated static var foldWidth: CGFloat {
+        guard let fold else { return measuredFoldWidth }
+        return fold.height > fold.width ? fold.width : fold.height
+    }
+    nonisolated static let measuredFoldWidth: CGFloat = 40
+    /// Las dos mitades, sin el pliegue (en coordenadas de la ventana): izquierda y derecha acostado, arriba y abajo de pie.
+    nonisolated static var halves: (first: CGRect, second: CGRect)? {
+        guard duoInner else { return nil }
+        let s = size
+        if let f = fold {
+            return f.height > f.width
+                ? (CGRect(x: 0, y: 0, width: f.minX, height: s.height), CGRect(x: f.maxX, y: 0, width: s.width - f.maxX, height: s.height))
+                : (CGRect(x: 0, y: 0, width: s.width, height: f.minY), CGRect(x: 0, y: f.maxY, width: s.width, height: s.height - f.maxY))
+        }
+        return halves(of: s, book: duoBook, foldWidth: measuredFoldWidth)
+    }
+    /// Las mitades con el pliegue al centro (lo que se suponía antes de iOS 27.1). Pura, para las pruebas.
+    nonisolated static func halves(of s: CGSize, book: Bool, foldWidth w: CGFloat) -> (first: CGRect, second: CGRect) {
+        if book {
+            let half = ((s.width - w) / 2).rounded(.down)
+            return (CGRect(x: 0, y: 0, width: half, height: s.height), CGRect(x: s.width - half, y: 0, width: half, height: s.height))
+        }
+        let half = ((s.height - w) / 2).rounded(.down)
+        return (CGRect(x: 0, y: 0, width: s.width, height: half), CGRect(x: 0, y: s.height - half, width: s.width, height: half))
+    }
+    /// Una mitad del Duo abierto y acostado, sin el pliegue: la más angosta de las dos (lo que cabe de un lado).
+    nonisolated static var duoHalf: CGFloat {
+        guard let h = halves, duoBook else { return ((size.width - measuredFoldWidth) / 2).rounded(.down) }
+        return min(h.first.width, h.second.width).rounded(.down)
+    }
+    /// De pie (o a medio abrir sobre la mesa), donde empieza el pliegue, desde arriba.
+    nonisolated static var duoFoldTop: CGFloat {
+        guard let h = halves, !duoBook else { return ((size.height - measuredFoldWidth) / 2).rounded(.down) }
+        return h.first.height.rounded(.down)
+    }
+
+    /// Acomodo de teléfono: la ventana es chica por su lado corto (menos de `largeSide`) o tiene pliegue. Todo iPhone, el Duo
+    /// (cerrado o abierto) y un iPad angosto (Split View, Slide Over, una ventana chica); el iPad y la Mac con espacio, no. Lo
+    /// que antes preguntaba «¿es iPhone?» pregunta esto (espacio, no aparato; 1 dic 2026). La Mac nunca: su barra y su puntero
+    /// son suyos (EN2-B).
+    nonisolated static var phoneLayout: Bool {
+        #if WIDGET_EXTENSION
+        return true
+        #else
+        return !ThisDevice.isMac && (!isLarge(size) || duoInner)
+        #endif
+    }
 
     /// iPhone de pie más ancho que lo común (la pantalla de afuera del Duo, 466 × 678, proporción 0,69; los demás iPhone
     /// andan en 0,46): ahí falta alto, así que Inicio junta su encabezado con la hora en un solo renglón (LD2-B, 27 nov
@@ -71,8 +143,9 @@ final class WindowMetrics {
     nonisolated static var shortPhone: Bool {
         #if os(iOS) && !WIDGET_EXTENSION
         let s = size
+        // Por la forma de la ventana, no por el aparato: una ventana de iPad así de chica y así de ancha se acomoda igual.
         guard !ProcessInfo.onMac, !isLarge(s), s.height > s.width else { return false }
-        return MainActor.assumeIsolated { UIDevice.current.userInterfaceIdiom == .phone } && s.width / s.height > 0.6
+        return s.width / s.height > 0.6
         #else
         return false
         #endif
@@ -136,6 +209,7 @@ extension View {
             let inset = proxy.safeAreaInsets
             return CGSize(width: proxy.size.width + inset.leading + inset.trailing, height: proxy.size.height + inset.top + inset.bottom)
         } action: { WindowMetrics.shared.update($0) }
+        .tracksFold()
         .onGeometryChange(for: Bool.self) { proxy in
             proxy.size.height > proxy.size.width
                 && max(proxy.safeAreaInsets.leading, proxy.safeAreaInsets.trailing) >= WindowMetrics.sideBarInset
@@ -151,5 +225,26 @@ extension View {
             return CGSize(width: proxy.size.width.rounded(),
                           height: (proxy.size.height + inset.top + inset.bottom).rounded())
         } action: { WindowMetrics.shared.updateColumn($0) }
+    }
+}
+
+extension View {
+    /// El pliegue que da el sistema (iOS 27.1), en coordenadas de la ventana. Antes de 27.1 (y con el Xcode 26.3 de la CI) no
+    /// hace nada: `WindowMetrics.fold` se queda en `nil` y valen las medidas de siempre (EN1-A, 1 dic 2026).
+    @ViewBuilder func tracksFold() -> some View {
+        #if compiler(>=6.4) && os(iOS) && !WIDGET_EXTENSION
+        if #available(iOS 27.1, *) {
+            onGeometryChange(for: CGRect?.self) { proxy in
+                let inset = proxy.safeAreaInsets
+                // Solo el pliegue activo (a medio abrir). Abierto del todo no estorba: la pantalla se usa entera, como un iPad
+                // (la guía de Apple del Duo; Fernando, 1 dic 2026: «no metas el espacio del pliegue»).
+                guard let region = proxy.reservedRegions(kind: .division, layoutDirectionBehavior: .fixed).first(where: \.isActive)
+                else { return nil }
+                return region.frame.offsetBy(dx: inset.leading, dy: inset.top)
+            } action: { WindowMetrics.shared.updateFold($0) }
+        } else { self }
+        #else
+        self
+        #endif
     }
 }

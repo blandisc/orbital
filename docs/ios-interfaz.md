@@ -136,7 +136,14 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   (29 nov 2026: «Versión» subía 40 pt de más; «Guardar en…» con muchas listas se cortaba). En una pantalla así de bajita
   el dibujo de cada página de la guía se achica (`guideArt`): el título y lo que se lee no quedan bajo los botones.
   Lo cuidan `DuoHomeBarUITests` y `DesignRulesTests+DuoHome`.
-- En el Duo abierto, ningún texto ni botón cruza el pliegue (≈ 40 pt en medio; `WindowMetrics.foldWidth`, `duoHalf`); el arte
+- **El pliegue solo se aparta a medio abrir** (Fernando, 1 dic 2026: «no metas el espacio del pliegue»; la guía de Apple del
+  Duo dice lo mismo). Abierto del todo, acostado o de pie, la pantalla de adentro se usa entera, como un iPad: sin mitades, sin
+  portada que termina antes del pliegue, sin «Seguir viendo» bajado y sin hojas en la mitad derecha. El pliegue lo da el
+  sistema (`WindowMetrics.fold`, solo el activo, iOS 27.1) y se pregunta por `foldActive`, `foldAcross` (sobre la mesa) o
+  `foldSideways` (de lado); nunca «Duo abierto de pie». Todo lo de abajo sobre mitades y pliegue vale **solo a medio abrir**.
+  Lo que no es aire para el pliegue sigue con el Duo abierto (el encabezado en el renglón de la hora, el control y la ficha en
+  la mitad derecha). Lo cuida `DesignRulesTests.testTheFoldOnlyGetsRoomWhenHalfOpen`. Juegos todavía no (su pasada aparte).
+- A medio abrir, ningún texto ni botón cruza el pliegue (≈ 40 pt en medio; `WindowMetrics.foldWidth`, `duoHalf`); el arte
   sí, sin franja vacía (FD1-B, Fernando, 30 nov 2026: las filas y cuadrículas corren como en el iPad, `DS.Fold.seam`).
   Por eso el nombre bajo un póster que toca el pliegue se recorre hasta salir de él (`DS.Fold.textInsets`, lo mide la
   portada misma), las filas de pósters y de listas llenan cada mitad (`DS.Fold.cardWidth`) y el título de una pestaña, al

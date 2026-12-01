@@ -19,9 +19,9 @@ extension DesignRulesTests {
         XCTAssertTrue(bar.contains("ToolbarItem(placement: .topBarTrailing)") && bar.contains(".keepsVisible()")
                       && bar.contains("visibilityPriority(.high)"), "tu foto y el control, a la derecha y siempre a la vista")
         XCTAssertFalse(bar.contains("ToolbarItem(placement: .topBarLeading) {\n            HStack"), "nunca a la izquierda")
-        XCTAssertTrue(bar.contains("static var kindOnHero: Bool { headerInBar || ThisDevice.isPhone }")
+        XCTAssertTrue(bar.contains("static var kindOnHero: Bool { headerInBar || WindowMetrics.phoneLayout }")
                       && bar.contains("if Self.kindOnHero {\n            DSKindFilter(kind: kindBinding, menu: true"),
-                      "HB1-B: el filtro de Inicio va en la portada en todo iPhone (una sola Inicio, 27 nov 2026)")
+                      "HB1-B: el filtro de Inicio va en la portada en todo acomodo de teléfono, también un iPad angosto (27 nov y 1 dic 2026)")
         let header = try text("HomeHeader.swift", in: files)
         XCTAssertTrue(header.contains("if !HomeView.kindOnHero {"), "y en el iPhone ya no se repite arriba")
     }

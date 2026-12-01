@@ -57,7 +57,7 @@ struct DecideView: View {
     /// (para verlos entre dos) y sus datos y botones en la de abajo, junto al pulgar. `sheetTop`: lo más alto que llegó la hoja
     /// (al subir pasa por más abajo; el mínimo es donde se queda).
     @State private var sheetTop: CGFloat = .infinity
-    private var duoTable: Bool { WindowMetrics.duoInner && !WindowMetrics.duoBook && !typeSize.isAccessibilitySize }
+    private var duoTable: Bool { WindowMetrics.foldAcross && !typeSize.isAccessibilitySize }
     /// El ancho de los tres carteles para que terminen antes del pliegue (nil fuera del Duo de pie o sin medir aún).
     private var tableTrioWidth: CGFloat? {
         guard duoTable, sheetTop.isFinite, headerHeight > 0 else { return nil }
