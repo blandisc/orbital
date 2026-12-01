@@ -41,6 +41,15 @@ def _no_real_hardware(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_real_tailscale(monkeypatch):
+    """Ninguna prueba le pregunta al Tailscale de verdad del equipo: en la Mac de pruebas, con el túnel cerrado, el QR del
+    iPhone no salía y seis pruebas de llaves fallaban solo ahí (1 dic 2026)."""
+    from orbital import alexa_setup
+
+    monkeypatch.setattr(alexa_setup, "tailscale_exe", lambda: None)
+
+
+@pytest.fixture(autouse=True)
 def _no_real_machine_actions(monkeypatch):
     """Ninguna prueba apaga el equipo ni toca la música de verdad (cerrar programas y actualizar se
     prueban con sus propios dobles: test_memory, test_updater)."""
