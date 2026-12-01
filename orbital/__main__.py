@@ -226,8 +226,15 @@ def alexa_command(args, config) -> int:
 
 def tv_command(args, config) -> int:
     """La tele: setup la encuentra y la guarda en config.yaml; on la prende en la entrada de Orbital."""
-    from . import roku
+    from . import home_lan, roku
 
+    if args.action in ("red", "setup"):
+        # LN1-A: la regla del firewall para bajar juegos al iPhone por la red de casa.
+        lan = home_lan.setup_firewall(config.server.lan_port) if config.server.lan_port else None
+        for line in (lan.lines if lan else ["La red de casa está apagada (server.lan_port: 0)."]):
+            print(line)
+        if args.action == "red":
+            return 0 if lan is None or lan.ok else 1
     if args.action == "on":
         if not config.tv.host:
             print("!! Todavía no sé cuál es la tele. Corre primero: orbital tv setup")
@@ -262,13 +269,36 @@ def serve(config, app, public_app) -> None:
 
     import uvicorn
 
+    optional: list = []  # servidores que pueden fallar sin tumbar a Orbital
     servers = [uvicorn.Server(uvicorn.Config(app, host=config.server.host, port=config.server.port, log_level="info"))]
     if public_app is not None:
         servers.append(uvicorn.Server(uvicorn.Config(public_app, host=config.server.host,
                                                      port=config.server.public_port, log_level="warning")))
+        # LN1-A: los juegos bajan al iPhone por la red de casa (solo archivos con pase; arranca si está la regla del firewall).
+        from . import home_lan
+
+        lan_port = getattr(config.server, "lan_port", 0)
+        if home_lan.should_serve(lan_port):
+            lan = uvicorn.Server(uvicorn.Config(home_lan.create_lan_app(public_app), host="0.0.0.0",
+                                                port=lan_port, log_level="warning"))
+            servers.append(lan)
+            optional.append(lan)
+            public_app.state.lan_port = lan_port
+
+    async def run_one(server):
+        if server in optional:
+            # El de la red de casa es opcional: si su puerto está ocupado, uvicorn sale con SystemExit y se llevaría
+            # la interfaz y la API. Se apaga solo él y los juegos siguen por Funnel.
+            try:
+                await server.serve()
+            except (SystemExit, OSError) as exc:
+                public_app.state.lan_port = None
+                logging.getLogger(__name__).warning("Red de casa: no se pudo abrir el puerto (%s); juegos por Funnel", exc)
+            return
+        await server.serve()
 
     async def run_all():
-        await asyncio.gather(*(s.serve() for s in servers))
+        await asyncio.gather(*(run_one(s) for s in servers))
 
     asyncio.run(run_all())
 
@@ -320,8 +350,9 @@ def main(argv: list[str] | None = None) -> None:
     al.add_argument("--url", help="dirección pública del túnel (si no se detecta Tailscale)")
     al.add_argument("--skill-id", help="ID de tu skill (amzn1.ask.skill…): la skill rechaza peticiones de otras")
     tv = sub.add_parser("tv", help="La tele (Roku TV) que prende «Alexa, abre mi consola»")
-    tv.add_argument("action", choices=["setup", "on"],
-                    help="setup: busca la tele donde se ve Orbital y la guarda · on: la prende en la entrada de Orbital")
+    tv.add_argument("action", choices=["setup", "on", "red"],
+                    help="setup: busca la tele donde se ve Orbital y la guarda (y pone la regla de «red») · on: la prende en "
+                         "la entrada de Orbital · red: deja que el iPhone baje juegos por la red de casa (regla del firewall)")
     args = parser.parse_args(argv)
     if args.command == "stremio" and args.action == "key" and not args.value:
         parser.error("falta la clave: orbital stremio key <clave>")

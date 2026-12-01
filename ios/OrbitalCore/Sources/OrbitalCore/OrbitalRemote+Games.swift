@@ -52,10 +52,16 @@ extension OrbitalRemote {
             /// Fase 8: su id en tu OneDrive, si el juego ya está completo ahí en esta versión.
             public var onedrive: String? = nil
         }
+        /// Fase 4: los archivos chicos de un juego con muchos viajan juntos en un paquete (`files`: las rutas que trae;
+        /// cada una sigue en `GameFiles.files` con su sha256).
+        public struct Pack: Sendable, Equatable {
+            public var path: String, bytes: Int64, sha256: String?, onedrive: String?, files: [String]
+        }
         public var id: String, phone: String?, bytes: Int64, version: String
         public var files: [File]
         /// Fase 8: el juego entero está en tu OneDrive en esta versión (se puede bajar de ahí).
         public var cloud = false
+        public var packs: [Pack] = []
     }
 
     /// nil: tu Orbital es de antes (no tiene la lista).
@@ -85,7 +91,8 @@ extension OrbitalRemote {
 
     /// nil: tu Orbital es de antes o ese juego no tiene archivo que bajar.
     public func gameFiles(id: String) async throws -> GameFiles? {
-        do { return Self.parseGameFiles(try await send("api/companion/games/files", method: "GET", query: [URLQueryItem(name: "id", value: id)], body: nil)) }
+        let query = [URLQueryItem(name: "id", value: id), URLQueryItem(name: "packs", value: "1")]
+        do { return Self.parseGameFiles(try await send("api/companion/games/files", method: "GET", query: query, body: nil)) }
         catch Failure.refused { return nil }
     }
 
@@ -97,8 +104,16 @@ extension OrbitalRemote {
                                   onedrive: f["onedrive"]?.nonEmptyString)
         }
         guard !files.isEmpty else { return nil }
+        let packs = (json["packs"]?.array ?? []).compactMap { p -> GameFiles.Pack? in
+            guard let path = p["path"]?.nonEmptyString else { return nil }
+            return GameFiles.Pack(path: path, bytes: Int64(p["size"]?.doubleValue ?? 0), sha256: p["sha256"]?.nonEmptyString,
+                                  onedrive: p["onedrive"]?.nonEmptyString, files: (p["files"]?.array ?? []).compactMap(\.nonEmptyString))
+        }
+        // En tu OneDrive: cada paquete y cada archivo que va solo con su id (lo que va en un paquete no lo trae).
+        let packed = Set(packs.flatMap(\.files))
+        let whole = files.filter { !packed.contains($0.path) }.allSatisfy { $0.onedrive != nil } && packs.allSatisfy { $0.onedrive != nil }
         return GameFiles(id: id, phone: json["phone"]?.nonEmptyString, bytes: Int64(json["size"]?.doubleValue ?? 0),
-                         version: version, files: files, cloud: json["cloud"]?.bool == true && files.allSatisfy { $0.onedrive != nil })
+                         version: version, files: files, cloud: json["cloud"]?.bool == true && whole, packs: packs)
     }
 
     /// Fase 8, «Llevar conmigo»: la TV sube el juego a tu OneDrive (o lo quita de ahí). Devuelve cómo va (nil: ya no lo

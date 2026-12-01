@@ -1,9 +1,11 @@
 """Una TV de prueba con un juego del iPhone para JuegoBajadaTests (ios/Engines/OrbitalPartidas), NB4 paso 1.
 
-    python tests/serve_phone_game.py [puerto] [MB]
+    python tests/serve_phone_game.py [puerto] [MB] [paquetes]
 
 Arma en una carpeta temporal un «Pokemon - Esmeralda.gba» de MB megas (50 por omisión), empareja un aparato y escribe en
 una línea las variables que pide la prueba de Swift. Corre el puerto público hasta Ctrl-C y luego borra la carpeta.
+Con «paquetes» (fase 4) el juego es una carpeta de Xbox 360 con 3 000 archivos chicos y uno de MB megas: viaja en
+paquetes.
 """
 
 from __future__ import annotations
@@ -41,6 +43,20 @@ def main() -> None:
         cfg.source = tmp / "config.yaml"
         library = Catalog(cfg, FakeLauncher())
         library.refresh()
+        if len(sys.argv) > 3 and sys.argv[3] == "paquetes":
+            from orbital.library.models import LibraryItem, Runner
+
+            folder = tmp / "x360" / "Halo 3"
+            for i in range(3000):
+                piece = folder / f"media/sub{i % 30}/pieza{i:04d}.bin"
+                piece.parent.mkdir(parents=True, exist_ok=True)
+                piece.write_bytes(bytes([i % 251]) * (i % 40 * 512 + 7))
+            with open(folder / "default.xex", "wb") as f:
+                for i in range(megas):
+                    f.write(bytes([i % 256]) * (1024 * 1024))
+            halo = LibraryItem(id="emu:x360:halo3", title="Halo 3", category="emulators", source="xbox360",
+                               runners=[Runner("xenia", "Xenia", ["xenia.exe", str(folder)])])
+            library.items = lambda: [halo]  # type: ignore[method-assign]
         main_app = create_app(cfg, library)
         got = main_app.state.devices.pair(main_app.state.devices.code(), "iPhone", "iphone")
         game = next(i for i in library.items() if i.category == "emulators")

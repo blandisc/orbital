@@ -10,9 +10,9 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 
-from .. import __version__, companion, devices, phone_games
+from .. import __version__, companion, devices, home_lan, phone_games
 from ..api import (
     addons,
     foryou,
@@ -608,9 +608,11 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
                 "preparar": "Este juego no tiene un archivo que el iPhone pueda bajar"}
 
     @public.get("/api/companion/games/files", dependencies=[Depends(save_key)])
-    def companion_game_files(id: str) -> JSONResponse:
+    def companion_game_files(id: str, packs: bool = False) -> JSONResponse:
         """NB4: lo que hay que bajar de un juego (rutas relativas, tamaños, sha256) y su huella para saber si cambió.
-        Mientras la TV calcula la huella de un juego grande contesta 202 con cuánto lleva (el iPhone espera y vuelve)."""
+        Mientras la TV calcula la huella de un juego grande contesta 202 con cuánto lleva (el iPhone espera y vuelve).
+        `packs=1` (fase 4): los archivos chicos de un juego con muchos viajan juntos en paquetes (`packs`); cada archivo
+        sigue en `files` con su sha256, para que el iPhone revise lo que saca de cada paquete."""
         item = phone_item(id[:200])
         listing = game_listing(item, fresh=True)
         files = listing["files"]
@@ -620,19 +622,29 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         ready, total = prints.ensure(files)
         if prints.unreadable(files):
             return JSONResponse({"detail": "La TV no pudo leer un archivo de este juego", "code": "ilegible"}, status_code=409)
-        version = prints.version(files)
+        version = phone_games.game_version(prints, files, packs)
         if version is None:
             return JSONResponse({"code": "huella", "detail": "La TV está preparando el juego", "done": ready,
                                  "total": total}, status_code=202, headers={"Retry-After": "5", "Cache-Control": "no-store"})
-        # Fase 8: si ya está completo en tu OneDrive en esta versión, cada archivo trae su id ahí (para bajarlo fuera de casa).
-        stored = cloud().items_of(item.id, version)
-        in_cloud = bool(stored) and all(f.path in stored for f in files)
-        return JSONResponse({"id": item.id, "phone": phone_games.phone_id(item.title), "size": total, "version": version,
-                             "cloud": in_cloud,
-                             "files": [{"path": f.path, "size": f.size, "mtime": f.mtime // 1_000_000_000,
-                                        "sha256": prints.sha(f), **({"onedrive": stored[f.path]} if in_cloud else {})}
-                                       for f in files]},
-                            headers={"Cache-Control": "no-store"})
+        game_packs = phone_games.packs(files) if packs else []
+        units = phone_games.units(files, prints) if packs else []
+        # Fase 8: si ya está completo en tu OneDrive en esta versión, cada archivo (o paquete) trae su id ahí (para bajarlo
+        # fuera de casa). La copia en OneDrive siempre va con paquetes: un iPhone que no los pide la baja de la TV.
+        stored = cloud().items_of(item.id, version) if packs or not phone_games.packs(files) else {}
+        sent = [u.path for u in units] if packs else [f.path for f in files]
+        in_cloud = bool(stored) and all(path in stored for path in sent)
+        packed = {m.path for p in game_packs for m in p.members}
+        body: dict = {"id": item.id, "phone": phone_games.phone_id(item.title), "size": total, "version": version,
+                      "cloud": in_cloud,
+                      "files": [{"path": f.path, "size": f.size, "mtime": f.mtime // 1_000_000_000,
+                                 "sha256": prints.sha(f),
+                                 **({"onedrive": stored[f.path]} if in_cloud and f.path not in packed else {})}
+                                for f in files]}
+        if packs:
+            body["packs"] = [{"path": p.path, "size": p.size, "sha256": phone_games.pack_digest(p, prints),
+                              "files": [m.path for m in p.members],
+                              **({"onedrive": stored[p.path]} if in_cloud else {})} for p in game_packs]
+        return JSONResponse(body, headers={"Cache-Control": "no-store"})
 
     @public.post("/api/companion/games/carry", dependencies=[Depends(save_key)])
     def companion_game_carry(body: dict) -> dict:
@@ -652,7 +664,7 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         from .. import game_cloud
         item = phone_item(id[:200])
         files = game_listing(item)["files"]
-        version = prints.version(files) if files else None
+        version = phone_games.game_version(prints, files, True) if files else None  # la copia en OneDrive va con paquetes
         stored = cloud().items_of(item.id, version) if version else {}
         if path not in stored:
             raise HTTPException(404, "Ese archivo no está en tu OneDrive")
@@ -662,31 +674,93 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
             raise HTTPException(409 if exc.code != "red" else 502, {"code": exc.code, "detail": str(exc)}) from exc
 
     @public.get("/api/companion/games/file", dependencies=[Depends(save_key)])
-    def companion_game_file(id: str, path: str) -> FileResponse:
+    def companion_game_file(request: Request, id: str, path: str, packs: bool = False) -> Response:
         """NB4: un archivo del juego, por partes (Range) para seguir donde se cortó. Sin comprimir: los bytes tal cual.
-        `X-Game-Version` es la huella del juego: si no es la que el iPhone pidió, el juego cambió en la TV a media bajada."""
+        `X-Game-Version` es la huella del juego: si no es la que el iPhone pidió, el juego cambió en la TV a media bajada.
+        Con `packs=1`, `path` también puede ser un paquete (`orbital-paquetes/001.tar`), armado al vuelo."""
+        return game_file(request, id, path, packs)
+
+    def game_file(request: Request, id: str, path: str, packs: bool, expected: str | None = None) -> Response:
+        """Lo comparten el puerto público y el de la red de casa (LN1-A). `expected`: la versión que dice el pase de la red
+        de casa; si el juego cambió desde entonces, 503 como cuando la TV ya no tiene la huella (el iPhone dice «cambió»)."""
         item = phone_item(id[:200])
         files = game_listing(item)["files"]
         found = phone_games.find(files, path)
+        pack = phone_games.find_pack(phone_games.packs(files), path) if packs else None
         stale = False
-        if found is not None:
+        for f in ([found] if found is not None else list(pack.members) if pack is not None else []):
             # La lista se guarda un minuto: si el archivo cambió en ese rato, la huella vieja no debe salir con bytes nuevos.
             try:
-                st = found.source.stat()
-                stale = st.st_size != found.size or st.st_mtime_ns != found.mtime
+                st = f.source.stat()
+                stale = stale or st.st_size != f.size or st.st_mtime_ns != f.mtime
             except OSError:
                 stale = True
-        if found is None or stale:
+        if (found is None and pack is None) or stale:
             files = game_listing(item, fresh=True)["files"]
             found = phone_games.find(files, path)
-        if found is None:
+            pack = phone_games.find_pack(phone_games.packs(files), path) if packs else None
+        if found is None and pack is None:
             raise HTTPException(404, "Ese archivo no es de este juego")
-        version = prints.version(files)
-        if version is None:
+        version = phone_games.game_version(prints, files, packs)
+        if version is None or (expected is not None and version != expected):
             raise HTTPException(503, "La TV está preparando el juego", headers={"Retry-After": "5"})
+        if pack is not None:
+            return pack_response(request, pack, version)
+        assert found is not None
         return FileResponse(found.source, media_type="application/octet-stream",
                             headers={"Content-Encoding": "identity", "Cache-Control": "no-store",
                                      "X-Game-Version": version, "X-Game-File-Size": str(found.size)})
+
+    public.state.game_file = game_file
+
+    # LN1-A: los pases de la red de casa y su puerto (lo pone `serve` si el servidor de la red de casa arrancó).
+    public.state.lan_passes = home_lan.Passes()
+    public.state.lan_port = None
+
+    @public.get("/api/companion/games/lan", dependencies=[Depends(save_key)])
+    def companion_game_lan(id: str) -> JSONResponse:
+        """LN1-A: cómo bajar este juego por la red de casa. La dirección de la TV en la red de casa, el saludo para saber
+        que es esta TV y un pase por cada archivo o paquete (sirve solo para ese archivo de esta versión, un día). 404 si la
+        TV no sirve en la red de casa: el iPhone baja por Funnel."""
+        address = home_lan.private_ipv4() if public.state.lan_port else None  # cada vez: el router puede cambiarla
+        base = f"http://{address}:{public.state.lan_port}" if address else None
+        if not base:
+            return JSONResponse({"detail": "La TV no comparte juegos en la red de casa", "code": "sin red de casa"},
+                                status_code=404)
+        item = phone_item(id[:200])
+        files = game_listing(item)["files"]
+        if files:
+            prints.ensure(files)
+        version = phone_games.game_version(prints, files, True) if files else None
+        if version is None:
+            return JSONResponse({"detail": "La TV está preparando el juego", "code": "huella"}, status_code=409)
+        passes: home_lan.Passes = public.state.lan_passes
+        paths = [u.path for u in phone_games.units(files, prints)]  # lo que el iPhone pide: paquetes y sueltos
+        return JSONResponse({"base": base, "orbital": passes.orbital, "version": version,
+                             "expires": int(time.time()) + home_lan.PASS_TTL - 60,
+                             "passes": {p: passes.issue(item.id, p, version) for p in dict.fromkeys(paths)}},
+                            headers={"Cache-Control": "no-store"})
+
+    def pack_response(request: Request, pack: phone_games.Pack, version: str) -> Response:
+        """Un paquete por partes, como un archivo: `Range` de un pedazo, y `ETag` para que iOS pueda seguir donde iba."""
+        digest = phone_games.pack_digest(pack, prints)
+        if digest is None:
+            raise HTTPException(503, "La TV está preparando el juego", headers={"Retry-After": "5"})
+        etag = f'"{digest[:32]}"'
+        headers = {"Content-Encoding": "identity", "Cache-Control": "no-store", "Accept-Ranges": "bytes", "ETag": etag,
+                   "X-Game-Version": version, "X-Game-File-Size": str(pack.size)}
+        span = byte_range(request.headers.get("range"), pack.size)
+        if_range = request.headers.get("if-range")
+        if span is not None and if_range and if_range.strip() != etag:  # solo la ETag: una fecha no dice si cambió
+            span = None  # pidió seguir otro paquete: va entero
+        if span == "fuera":
+            return Response(status_code=416, headers={**headers, "Content-Range": f"bytes */{pack.size}"})
+        start, end = span if isinstance(span, tuple) else (0, pack.size)
+        if isinstance(span, tuple):
+            headers["Content-Range"] = f"bytes {start}-{end - 1}/{pack.size}"
+        headers["Content-Length"] = str(end - start)
+        return StreamingResponse(phone_games.read_pack(pack, start, end), status_code=206 if isinstance(span, tuple) else 200,
+                                 media_type="application/octet-stream", headers=headers)
 
     @public.get("/api/companion/console")
     def companion_console() -> dict:
@@ -811,3 +885,21 @@ def _foryou_public_routes(public: FastAPI, main_app: FastAPI) -> None:
         except ValueError as exc:
             raise HTTPException(422, str(exc))
         return {"ok": True}
+
+
+def byte_range(header: str | None, size: int) -> tuple[int, int] | str | None:
+    """`Range: bytes=a-b` (un solo pedazo) → (inicio, fin sin incluir). None: entero; «fuera»: no cabe (416)."""
+    if not header or not header.strip().lower().startswith("bytes=") or "," in header:
+        return None
+    first, _, last = header.split("=", 1)[1].strip().partition("-")
+    try:
+        if not first:  # los últimos N bytes
+            n = int(last)
+            return (max(0, size - n), size) if n > 0 else "fuera"
+        start = int(first)
+        end = min(int(last) + 1, size) if last else size
+    except ValueError:
+        return None
+    if start >= size or end <= start:
+        return "fuera"
+    return start, end

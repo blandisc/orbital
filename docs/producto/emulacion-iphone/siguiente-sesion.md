@@ -164,19 +164,50 @@ revisión de espacio no cuenta el doble de «Abrir con»; OneDrive pide `Files.R
   espera, «Bajar con datos» empieza, con wifi no pregunta, «deja de abrir en 3 días», «abrió lento» → «Jugar así», y
   los 6 de `GameProblemsUITests`. *Hecho sin comprobar en el iPhone*: todo lo de iCube (buzón, «Volver a Orbital»,
   carpeta compartida, modo rápido) — iCube 14 ya está instalada, pero el iPhone estuvo bloqueado. *No hecho*: JIT en un
-  salto, paquetes de archivos chicos (GoW3), DukeX/Olympus/MeloNX al buzón, fases 6 y 9, la red de casa (LN1).
-- **Decisión pendiente LN1** (Canvas del plan): LN1-A bajar por la red de casa. Revisión técnica: falta
-  `NSLocalNetworkUsageDescription` (iOS pregunta; provocar el aviso con la app abierta, nunca en segundo plano); regla de
-  firewall explícita desde `orbital tv setup` (puerto propio, perfil Privado, `remoteip=localsubnet`; revisar
-  `Get-NetConnectionProfile`); segundo servidor mínimo en 0.0.0.0 solo con `GET` de archivos y pase por archivo (nunca la
-  llave del aparato); solo IPv4 privada de la ruta por defecto (sin 100.64/10 ni vEthernet); al cambiar LAN↔Funnel poner
-  o quitar el `Authorization` en los datos de reanudar; realista 20–45 min para 51 GB. Paso cero: probar que el router no
-  aísla aparatos y que LocalDevVPN no tapa la LAN.
+  salto, paquetes de archivos chicos (GoW3), DukeX/Olympus/MeloNX al buzón, fases 6 y 9, la red de casa (LN1) — paquetes y LN1 quedaron hechos más tarde, abajo.
+
+**Hecho (1 dic, tarde · paquetes de la fase 4 y LN1-A):**
+- **Paquetes de archivos chicos.** `orbital/phone_games.py`: un juego con ≥64 archivos de ≤16 MB junta los chicos en
+  paquetes tar sin comprimir de hasta 128 MB (`orbital-paquetes/001.tar`…), armados al vuelo (nada en disco), siempre con
+  los mismos bytes (sin fecha ni dueño); lo grande y lo de nombre muy largo va suelto. `units()` dice qué se baja;
+  `game_version(…, True)` mezcla cómo se arman los paquetes. Solo con `?packs=1` (un iPhone de antes baja archivo por
+  archivo, como antes). `/file` sirve un paquete con `Range`, `If-Range` solo por `ETag` y 416. La copia de OneDrive
+  (`game_cloud.py`) sube los mismos paquetes. iPhone: `Pedido.Archivo.paquete`, `JuegoBajada.conPaquetes`; al llegar,
+  `abrirPaquete` revisa cada archivo de adentro (ruta esperada y segura, solo archivos, sha256) y los mueve al final.
+- **LN1-A, por la red de casa** (decidido por Fer el 1 dic). `orbital/home_lan.py`: segundo servidor en 0.0.0.0
+  (`server.lan_port`, 8712) con solo `GET /hola` y `GET /archivo`; un pase HMAC por archivo y versión, de un día, con un
+  secreto en memoria (al reiniciar la TV vencen); nunca la llave del aparato (si llega `Authorization`, 404). Solo la IPv4
+  privada de la ruta por defecto. Arranca solo si existe la regla del firewall (sin ella Windows enseñaría su aviso en la
+  tele) y, si su puerto está ocupado, se apaga solo él. El iPhone pide los pases por Funnel (`/api/companion/games/lan`),
+  saluda a la TV en casa (`/hola` con el número de esa TV) y baja por ahí; si la red de casa no contesta, el resto por
+  Funnel. Al cambiar de camino a media bajada, `cambiarEnlace` pasa los datos de reanudar al otro camino (pone o quita
+  `Authorization`; si no puede cambiarlos enteros, el archivo empieza de nuevo por donde toca). Antes de seguir por casa un
+  archivo a medias se prueba el pase con un byte (`paseSirve`): un 403 ahí borraría lo bajado. `NSLocalNetworkUsageDescription`
+  en `project.yml`.
+- **Para Fer, una vez en la Lenovo** (terminal como administrador, en la carpeta de Orbital): `orbital tv red` (también lo
+  hace `orbital tv setup`). Si Windows tiene la wifi como «Pública», el comando lo dice: hay que pasarla a «Privada».
+  Luego reiniciar Orbital.
+- **Defecto encontrado y corregido:** los datos de reanudar no se podían cambiar de enlace (iOS los archiva bajo la llave
+  literal «NSKeyedArchiveRootObjectKey», la petición solo se lee en modo seguro y hay que volver a archivarla así): pasar
+  de la TV a OneDrive empezaba el archivo de cero. Prueba `DatosDeReanudarTests`. Es un solo lugar (`BackgroundDownloadTransport`
+  reanuda sin cambiar el enlace), así que no se volvió regla.
+- **Revisión independiente: 7 hallazgos, corregidos.** Puerto ocupado ya no tumba a Orbital; un 403 de casa ya no tira lo
+  bajado; sin cambio a medias de los datos de reanudar; pases solo para lo que se baja (no ~7,800); `If-Range` solo por
+  ETag; `esDeCasa` exige 4 números; un tropiezo de casa se reconoce por la dirección misma; un dígito raro en el pase ya no
+  da 500. También (pedido de la sesión de la fase 6): un juego con demasiados archivos entra a OneDrive con su problema
+  «demasiados» en vez de quedarse fuera en silencio.
+- Pruebas: `tests/test_phone_game_packs.py`, `tests/test_home_lan.py`, `JuegoBajadaPaquetesTests` (incluye un paquete
+  cortado a la mitad que sigue con `Range`), `JuegoBajadaCasaTests`, `ContractFixturesTests.testGameFilesWithPacks`. Con el
+  servidor Python real (`tests/serve_phone_game.py paquetes`): un juego de 3,001 archivos bajó en 2 peticiones, con pausa
+  y reanudar.
+- **Estado:** *hecho sin comprobar en casa*: el paso cero (que el router no aísle aparatos y que LocalDevVPN/StikDebug no
+  tape la red de casa) y la bajada real por la wifi necesitan la Lenovo con la regla y el iPhone de Fer; en la Mac no se
+  abrió un puerto a la red para no disparar el aviso del firewall.
 
 **Sigue (necesita el iPhone de Fer desbloqueado y libre):** probar con toques en el iPhone lo de iCube (Bajar → aparece
 en iCube; Jugar → abre directo con la partida de la TV; pausa › «Volver a Orbital»; «abrió lento» tras abrir sin
-StikDebug). Luego: JIT en un salto (fase 5), paquetes de archivos chicos (fase 4), DukeX/Olympus/MeloNX al buzón y a la
-carpeta compartida (fase 2/4), fases 6 y 9; LN1 cuando Fer decida (7 espera las actualizaciones de MK8 y LM3; la 8 ya está).
+StikDebug). Luego: `orbital tv red` en la Lenovo y probar en casa paquetes y red de casa (God of War III), JIT en un salto (fase 5), DukeX/Olympus/MeloNX al buzón y a la
+carpeta compartida (fase 2/4), fases 6 y 9 (7 espera las actualizaciones de MK8 y LM3; la 8 ya está).
 iCube vive fuera de git en `/var/tmp/orbital-motores/icube` (su `Common/OrbitalPartidas/OrbitalPartidas.swift` es la
 concatenación de `OrbitalPartidas.swift` + `CarpetaCompartida.swift` + `Buzon.swift` del repo: regenerarla tras cambiarlos).
 - Ojo de la revisión: Delta del iPhone es nuestro fork (`mx.iracheta.orbital.portatiles`), pero `GameEngine` la trata como

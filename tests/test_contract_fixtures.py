@@ -368,10 +368,11 @@ def test_game_files_shapes(tmp_path, monkeypatch):
     with local:
         key = {"Authorization": f"Bearer {pair(local, public, main)['key']}"}
         game_id = next(i.id for i in library.items() if i.category == "emulators")
-        response = public.get("/api/companion/games/files", headers=key, params={"id": game_id})
+        # Fase 4: el iPhone pide paquetes (un juego de un archivo no trae ninguno: `packs` vacío).
+        response = public.get("/api/companion/games/files", headers=key, params={"id": game_id, "packs": "1"})
         body = json.loads(json.dumps(response.json()).replace(game_id, "emu:gba:<id>"))
         for f in body["files"]:
             f["mtime"] = 1_700_000_000  # la fecha del archivo cambia en cada corrida; la huella no la usa
-        record = {"request": {"method": "GET", "path": "/api/companion/games/files", "query": {"id": "emu:gba:<id>"}},
+        record = {"request": {"method": "GET", "path": "/api/companion/games/files", "query": {"id": "emu:gba:<id>", "packs": "1"}},
                   "status": response.status_code, "response": normalize(body, str(tmp_path))}
         check("companion_game_files", record, str(tmp_path))

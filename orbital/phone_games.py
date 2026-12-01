@@ -344,6 +344,199 @@ def find(files: list[GameFile], path: str) -> GameFile | None:
     return next((f for f in files if f.path == path), None)
 
 
+# --- Paquetes de archivos chicos (fase 4, 1 dic 2026) -------------------------------------------------------------------
+# God of War III trae ~7 800 archivos y una carpeta de PS3 o Xbox 360, miles. Por Funnel cada petición cuesta casi un
+# segundo aunque el archivo pese 2 KB: los chicos viajan juntos en paquetes. Un paquete es un tar sin comprimir (ustar)
+# que la TV arma al vuelo de los archivos de siempre: no ocupa disco en la TV, se baja por partes (Range) como cualquier
+# archivo y el iPhone lo abre en la carpeta del juego revisando el sha256 de cada archivo de adentro. Solo se usan si el
+# iPhone los pide (`?packs=1`): las versiones de antes siguen bajando archivo por archivo.
+
+PACK_DIR = "orbital-paquetes"
+PACK_FILE_MAX = 16 * 1024 * 1024  # un archivo de menos de esto va en paquete; más pesado, solo (la petición ya no pesa)
+PACK_MAX = 128 * 1024 * 1024  # lo que pesa un paquete como mucho (el iPhone lo abre en menos de un segundo)
+PACK_MIN_FILES = 64  # un juego con menos archivos va archivo por archivo
+PACK_FORMAT = "tar1"  # si cambia cómo se arman, cambia la huella del juego y el iPhone pide la lista otra vez
+_BLOCK = 512
+
+
+@dataclass(frozen=True)
+class Pack:
+    path: str  # «orbital-paquetes/001.tar»: nunca se escribe así en el iPhone, solo es su nombre para pedirlo
+    members: tuple[GameFile, ...]
+    size: int  # lo que pesa el tar entero (encabezados y relleno incluidos)
+
+
+def _tar_name(path: str) -> tuple[bytes, bytes] | None:
+    """El nombre en el encabezado ustar: hasta 100 bytes, o un prefijo de hasta 155 cortado en una «/». None si no cabe
+    (ese archivo va solo, fuera de los paquetes)."""
+    raw = path.encode("utf-8")
+    if len(raw) <= 100:
+        return b"", raw
+    for cut in range(len(raw) - 1, 0, -1):
+        if raw[cut:cut + 1] == b"/" and cut <= 155 and len(raw) - cut - 1 <= 100:
+            return raw[:cut], raw[cut + 1:]
+    return None
+
+
+def tar_header(path: str, size: int) -> bytes:
+    """Un encabezado ustar fijo: sin fecha, dueño ni permisos de la TV (el mismo archivo da siempre el mismo paquete)."""
+    split = _tar_name(path)
+    if split is None:
+        raise ValueError(f"Nombre largo para un paquete: {path}")
+    prefix, name = split
+    head = bytearray(_BLOCK)
+
+    def put(at: int, width: int, value: bytes) -> None:
+        head[at:at + len(value[:width])] = value[:width]
+
+    put(0, 100, name)
+    put(100, 8, b"0000644\0")
+    put(108, 8, b"0000000\0")
+    put(116, 8, b"0000000\0")
+    put(124, 12, f"{size:011o}\0".encode())
+    put(136, 12, b"00000000000\0")
+    put(148, 8, b"        ")
+    head[156] = ord("0")
+    put(257, 6, b"ustar\0")
+    put(263, 2, b"00")
+    put(345, 155, prefix)
+    put(148, 8, f"{sum(head):06o}\0 ".encode())
+    return bytes(head)
+
+
+def _padded(size: int) -> int:
+    return (size + _BLOCK - 1) // _BLOCK * _BLOCK
+
+
+def packs(files: list[GameFile]) -> list[Pack]:
+    """Los paquetes de un juego (en el orden de la lista, siempre los mismos para los mismos archivos)."""
+    small = [f for f in files if f.size < PACK_FILE_MAX and _tar_name(f.path) is not None]
+    if len(files) < PACK_MIN_FILES or len(small) < 2:
+        return []
+    out: list[Pack] = []
+    group: list[GameFile] = []
+    size = 0
+
+    def close() -> None:
+        if group:
+            out.append(Pack(f"{PACK_DIR}/{len(out) + 1:03d}.tar", tuple(group), size + 2 * _BLOCK))
+
+    for f in small:
+        piece = _BLOCK + _padded(f.size)
+        if group and size + piece + 2 * _BLOCK > PACK_MAX:
+            close()
+            group, size = [], 0
+        group.append(f)
+        size += piece
+    close()
+    return out
+
+
+def loose(files: list[GameFile], game_packs: list[Pack]) -> list[GameFile]:
+    """Los archivos que van solos (no están en ningún paquete)."""
+    packed = {m.path for p in game_packs for m in p.members}
+    return [f for f in files if f.path not in packed]
+
+
+def find_pack(game_packs: list[Pack], path: str) -> Pack | None:
+    return next((p for p in game_packs if p.path == path), None)
+
+
+def pack_digest(pack: Pack, prints: Fingerprints) -> str | None:
+    """La huella de un paquete: la de lo que lleva adentro (ruta, tamaño y sha256 de cada archivo). No se lee el tar: el
+    iPhone revisa cada archivo de adentro al abrirlo."""
+    digest = hashlib.sha256(PACK_FORMAT.encode())
+    for f in pack.members:
+        sha = prints.sha(f)
+        if sha is None:
+            return None
+        digest.update(f"{f.path}\0{f.size}\0{sha}\n".encode())
+    return digest.hexdigest()
+
+
+def game_version(prints: Fingerprints, files: list[GameFile], with_packs: bool) -> str | None:
+    """La huella del juego. Con paquetes, también dice cómo se armaron: si la TV los arma distinto, el iPhone no sigue un
+    paquete a medias con otro contenido. Sin paquetes es la de siempre."""
+    version = prints.version(files)
+    if version is None or not with_packs or not packs(files):
+        return version
+    return hashlib.sha256(f"{version}\0{PACK_FORMAT}\0{PACK_FILE_MAX}\0{PACK_MAX}".encode()).hexdigest()[:32]
+
+
+def _segments(pack: Pack) -> list[tuple[int, int, bytes | GameFile]]:
+    """(inicio, largo, encabezado o archivo) de cada pedazo del tar; el relleno a 512 y el final son ceros."""
+    out: list[tuple[int, int, bytes | GameFile]] = []
+    at = 0
+    for f in pack.members:
+        out.append((at, _BLOCK, tar_header(f.path, f.size)))
+        at += _BLOCK
+        out.append((at, f.size, f))
+        at += _padded(f.size)
+    return out
+
+
+def read_pack(pack: Pack, start: int, end: int, chunk: int = 4 * 1024 * 1024):
+    """Los bytes [start, end) del paquete, por pedazos. Si un archivo cambió de tamaño mientras se arma, OSError: el iPhone
+    lo nota por el tamaño o el sha256 y pide la lista otra vez."""
+    pos = start
+    for seg_start, length, what in _segments(pack):
+        seg_end = seg_start + (length if isinstance(what, bytes) else _padded(length))
+        if seg_end <= pos or pos >= end:
+            continue
+        if isinstance(what, bytes):
+            take = what[pos - seg_start:min(end, seg_end) - seg_start]
+            pos += len(take)
+            yield take
+            continue
+        data_end = seg_start + length
+        if pos < data_end:
+            with what.source.open("rb") as fh:
+                fh.seek(pos - seg_start)
+                while pos < min(end, data_end):
+                    piece = fh.read(min(chunk, min(end, data_end) - pos))
+                    if not piece:
+                        raise OSError(f"{what.path} se acortó mientras se armaba el paquete")
+                    pos += len(piece)
+                    yield piece
+        if pos < min(end, seg_end):  # relleno a 512
+            pad = min(end, seg_end) - pos
+            pos += pad
+            yield bytes(pad)
+    if pos < end:  # los dos bloques en ceros del final
+        yield bytes(end - pos)
+
+
+def pack_bytes(pack: Pack, start: int = 0, end: int | None = None) -> bytes:
+    return b"".join(read_pack(pack, start, pack.size if end is None else end))
+
+
+@dataclass(frozen=True)
+class Unit:
+    """Lo que se baja o se sube de una vez: un archivo suelto o un paquete. Lo usa la copia en OneDrive (`game_cloud`)."""
+
+    path: str
+    size: int
+    sha256: str
+    file: GameFile | None = None
+    pack: Pack | None = None
+
+    def read(self, start: int, end: int) -> bytes:
+        if self.pack is not None:
+            return pack_bytes(self.pack, start, end)
+        assert self.file is not None
+        with self.file.source.open("rb") as fh:
+            fh.seek(start)
+            return fh.read(end - start)
+
+
+def units(files: list[GameFile], prints: Fingerprints) -> list[Unit]:
+    """Los paquetes y los archivos sueltos de un juego, con su huella (vacía si falta calcularla)."""
+    game_packs = packs(files)
+    out = [Unit(p.path, p.size, pack_digest(p, prints) or "", pack=p) for p in game_packs]
+    out += [Unit(f.path, f.size, prints.sha(f) or "", file=f) for f in loose(files, game_packs)]
+    return out
+
+
 # --- La huella: sha256 por archivo, una vez ----------------------------------------------------------------------------
 
 _CHUNK = 4 * 1024 * 1024

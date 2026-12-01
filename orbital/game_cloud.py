@@ -251,7 +251,7 @@ class GameCloud:
                 if not phone_games.game_files(item, self.prepared):
                     continue
             except phone_games.TooManyFiles:
-                continue
+                pass  # entra igual: `sync` lo marca «demasiados» y el iPhone lo dice (un límite no recorta en silencio)
             with self.lock:
                 self.state["carry"][item.id] = {"title": item.title, "since": self.clock(), "auto": True}
                 game = self.state["games"].setdefault(item.id, {"version": "", "files": {}, "done": 0, "total": 0})
@@ -299,7 +299,7 @@ class GameCloud:
         if not files:
             return False
         self.prints.ensure(files)  # si cambió la fecha, se vuelve a calcular (lo grande, en su hilo)
-        version = self.prints.version(files)
+        version = phone_games.game_version(self.prints, files, True)
         return version != (self.state["games"].get(tv_id) or {}).get("version")  # None: se está calculando → sync espera
 
     def _same(self, tv_id: str, game: dict, mark: dict | None) -> bool:
@@ -326,7 +326,7 @@ class GameCloud:
         self.prints.ensure(files)
         if self.prints.unreadable(files):
             return self._set(tv_id, state="problema", problem="ilegible")
-        version = self.prints.version(files)
+        version = phone_games.game_version(self.prints, files, True)
         if version is None:  # la TV todavía calcula la huella: se vuelve en 30 s
             return self._set(tv_id, state="preparando", problem=None)
         if not self.client.can_write:
@@ -336,24 +336,25 @@ class GameCloud:
             game = self.state["games"].setdefault(tv_id, {"version": "", "files": {}, "done": 0, "total": 0})
             old = dict(game.get("files") or {})
             mark = self.state["carry"].get(tv_id)
-        total = sum(f.size for f in files)
-        same = {f.path for f in files if (o := old.get(f.path)) and o.get("id") and o.get("size") == f.size
-                and o.get("sha256") == self.prints.sha(f)}
-        done = sum(f.size for f in files if f.path in same)
+        # Fase 4: los archivos chicos de un juego con muchos suben juntos en paquetes (el mismo tar que baja el iPhone).
+        units = phone_games.units(files, self.prints)
+        total = sum(u.size for u in units)
+        same = {u.path for u in units if (o := old.get(u.path)) and o.get("id") and o.get("size") == u.size
+                and o.get("sha256") == u.sha256}
+        done = sum(u.size for u in units if u.path in same)
         self._set(tv_id, state="subiendo", problem=None, total=total, done=done)
-        for f in files:
-            if f.path in same:
+        for u in units:
+            if u.path in same:
                 continue
             if not self._same(tv_id, game, mark):  # lo quitaste (o lo quitaste y volviste a marcar) a media subida
                 return None
-            sha = self.prints.sha(f) or ""
-            item_id = self.upload(tv_id, folder, f, sha, done)
-            done += f.size
+            item_id = self.upload(tv_id, folder, u, u.sha256, done)
+            done += u.size
             with self.lock:
-                game["files"][f.path] = {"size": f.size, "sha256": sha, "id": item_id}
+                game["files"][u.path] = {"size": u.size, "sha256": u.sha256, "id": item_id}
                 game["done"] = done
                 self.save()
-        keep = {f.path for f in files}
+        keep = {u.path for u in units}
         for path in [p for p in old if p not in keep]:  # lo que ya no está en el juego
             gone = old[path].get("id")
             if gone:
@@ -371,7 +372,7 @@ class GameCloud:
         return None
 
     # --- subir un archivo -------------------------------------------------------------------------------------------
-    def upload(self, tv_id: str, folder: str, f: phone_games.GameFile, sha: str, before: int, restarts: int = 0) -> str:
+    def upload(self, tv_id: str, folder: str, f: phone_games.Unit, sha: str, before: int, restarts: int = 0) -> str:
         target = f"/me/drive/special/approot:/{quote(folder + '/' + f.path)}"
         if f.size <= SIMPLE_MAX:
             data = self._read(f, 0, f.size)
@@ -446,11 +447,9 @@ class GameCloud:
             return None
 
     @staticmethod
-    def _read(f: phone_games.GameFile, start: int, end: int) -> bytes:
+    def _read(f: phone_games.Unit, start: int, end: int) -> bytes:
         try:
-            with f.source.open("rb") as fh:
-                fh.seek(start)
-                return fh.read(end - start)
+            return f.read(start, end)
         except OSError as exc:
             raise CloudProblem("ilegible", str(exc)) from exc
 

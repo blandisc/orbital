@@ -35,6 +35,7 @@ final class JuegoBajadaTests: XCTestCase {
         let notas = Notas()
         bajada.cambio = { estado, _ in notas.add(estado) }
         let link = TVLink(base: base, key: key)
+        bajada.enlaceTV = { link }   // el archivo siguiente sigue con esta TV, no con la del llavero de la Mac
 
         do { try await bajada.bajar(juego: "emerald", tv: id, link: TVLink(base: base, key: "otra")); XCTFail("sin llave no baja") }
         catch { XCTAssertEqual(error as? JuegoBajada.Falla, .red(401)) }
@@ -48,7 +49,7 @@ final class JuegoBajadaTests: XCTestCase {
         let pedido = try XCTUnwrap(bajada.pedido("emerald"))
         XCTAssertEqual(notas.last?.nota, "listo")
         XCTAssertEqual(notas.last?.bajado, pedido.total)
-        for archivo in pedido.archivos {
+        for archivo in pedido.archivos.flatMap(\.piezas) {   // con paquetes (fase 4), lo que trae cada uno
             let got = root.appendingPathComponent("emerald").appendingPathComponent(archivo.path)
             XCTAssertEqual((try FileManager.default.attributesOfItem(atPath: got.path)[.size] as? NSNumber)?.int64Value, archivo.size)
         }

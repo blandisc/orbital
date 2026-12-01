@@ -443,3 +443,19 @@ def test_retrying_a_game_with_a_problem_shows_it_back_in_line(tmp_path):
     cloud.state["games"][game.id]["problem"] = "ilegible"
     assert cloud.status(game.id)["state"] == "problema"
     assert cloud.carry(game, True)["state"] == "en cola"
+
+
+def test_a_game_with_too_many_files_says_so_instead_of_staying_out(tmp_path, monkeypatch, small):
+    """Un límite nunca recorta en silencio: con más de MAX_FILES archivos, el juego entra a OneDrive con su problema
+    («Tiene demasiados archivos para subirlo») en vez de quedarse fuera sin que el iPhone lo sepa."""
+    from tests.test_phone_game_packs import folder_game
+
+    drive = FakeDrive()
+    game = folder_game(tmp_path, count=5)
+    monkeypatch.setattr(phone_games, "MAX_FILES", 2)
+    cloud = make(tmp_path, [game], drive)
+    cloud.step()
+    assert game.id in cloud.state["carry"]
+    assert cloud.state["games"][game.id]["state"] == "problema"
+    assert cloud.state["games"][game.id]["problem"] == "demasiados"
+    assert drive.uploaded == 0

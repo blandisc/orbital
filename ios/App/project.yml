@@ -119,6 +119,9 @@ targets:
         NSCameraUsageDescription: "Para leer el código de tu Orbital en la TV y conectarla."
         NSMicrophoneUsageDescription: "Para darle órdenes de voz a tu Orbital, como a Alexa."
         NSSpeechRecognitionUsageDescription: "Para entender lo que le pides a tu Orbital."
+        # LN1-A: los juegos bajan de la TV por la red de casa (más rápido que por internet). iOS lo pregunta una vez, con la app
+        # abierta (GameDownloads lo provoca al tocar «Bajar»; nunca en segundo plano).
+        NSLocalNetworkUsageDescription: "Para bajar tus juegos de la TV por la wifi de tu casa, mucho más rápido que por internet."
         # Para volver desde Infuse: orbital-ios://infuse-done?lastPlayedUrl=…&position=…
         CFBundleURLTypes:
           - CFBundleURLName: mx.iracheta.orbital.infuse-callback   # solo un nombre; lo que cuenta es el esquema

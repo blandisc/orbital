@@ -3,7 +3,8 @@
     "method": "GET",
     "path": "/api/companion/games/files",
     "query": {
-      "id": "emu:gba:<id>"
+      "id": "emu:gba:<id>",
+      "packs": "1"
     }
   },
   "response": {
@@ -17,6 +18,7 @@
       }
     ],
     "id": "emu:gba:<id>",
+    "packs": [],
     "phone": "emerald",
     "size": 900,
     "version": "<version>"

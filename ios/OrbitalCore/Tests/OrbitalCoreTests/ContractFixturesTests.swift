@@ -203,6 +203,15 @@ final class ContractFixturesTests: XCTestCase {
         XCTAssertFalse(files.version.isEmpty)
         XCTAssertEqual(files.files.map(\.path), ["Pokemon - Esmeralda (USA).gba"])
         XCTAssertEqual(files.files.first?.sha256?.count, 64)
+        XCTAssertEqual(files.packs, [], "un juego de un archivo no trae paquetes")
+    }
+
+    /// Fase 4: los paquetes de archivos chicos; en tu OneDrive cuenta el id del paquete, no el de lo que trae adentro.
+    func testGameFilesWithPacks() throws {
+        let json = JSON.parse(Data(#"{"id":"emu:x360:1","version":"v","cloud":true,"size":30,"files":[{"path":"a/1","size":1,"sha256":"s1"},{"path":"a/2","size":1,"sha256":"s2"},{"path":"big","size":28,"sha256":"s3","onedrive":"B"}],"packs":[{"path":"orbital-paquetes/001.tar","size":3072,"sha256":"p","onedrive":"P","files":["a/1","a/2"]}]}"#.utf8))
+        let files = try XCTUnwrap(OrbitalRemote.parseGameFiles(json))
+        XCTAssertEqual(files.packs.map(\.files), [["a/1", "a/2"]])
+        XCTAssertTrue(files.cloud)
     }
 
     func testConsoleState() async throws {

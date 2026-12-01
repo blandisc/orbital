@@ -17,6 +17,7 @@ enum GameDownloads {
         let bajada = JuegoBajada(carpeta: folder, identificador: identifier)
         bajada.enlaceNube = { tv, archivo in try await cloudLink(tv: tv, archivo: archivo) }
         bajada.enDatos = { Connectivity.shared.isExpensive || Connectivity.shared.isConstrained }
+        bajada.redDeCasa = true   // LN1-A: en casa, por la wifi y no por internet (si la TV contesta ahí)
         // Se va la wifi (o vuelve) a media bajada: la ficha dice «espera wifi» o «bajando», no se queda en «Bajando» quieta.
         Connectivity.shared.onChange = { Task { await bajada.revisarRed() } }
         return bajada
@@ -94,9 +95,11 @@ enum GameDownloads {
         for id in ids {
             guard let phone = games.first(where: { $0.id == id })?.phoneGame, phone.canDownload,
                   let files = try? await orbital.gameFiles(id: id), files.cloud else { continue }
-            local.guardarLista(.init(juego: phone.id, tv: id, version: files.version, archivos: files.files.map {
+            // Fase 4: con los paquetes armados igual que al bajar de la TV (los chicos de un juego grande van juntos).
+            guard let archivos = try? JuegoBajada.conPaquetes(files.files.map {
                 .init(path: $0.path, size: $0.bytes, sha256: $0.sha256, onedrive: $0.onedrive)
-            }))
+            }, files.packs.map { ($0.path, $0.bytes, $0.sha256, $0.onedrive, $0.files) }) else { continue }
+            local.guardarLista(.init(juego: phone.id, tv: id, version: files.version, archivos: archivos))
         }
     }
 
@@ -146,7 +149,8 @@ enum GameDownloads {
     static func file(of game: GameItem) -> URL? {
         guard let phone = game.phoneGame, phone.engine.opensWith, let pedido = local.pedido(phone.id),
               pedido.siguiente >= pedido.archivos.count,
-              let first = pedido.archivos.first(where: { !$0.path.contains("/") }) ?? pedido.archivos.first else { return nil }
+              let first = pedido.archivos.first(where: { $0.paquete == nil && !$0.path.contains("/") })
+                ?? pedido.archivos.first(where: { $0.paquete == nil }) else { return nil }   // un paquete no es un archivo
         let url = local.raiz(phone.id, motor: pedido.motor).appendingPathComponent(first.path)
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }

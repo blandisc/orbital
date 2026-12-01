@@ -27,6 +27,9 @@ class ServerConfig:
     # Puerto público SOLO para Alexa (voz + ping, siempre con token). El túnel apunta aquí,
     # nunca al puerto principal. 0 lo desactiva.
     public_port: int = DEFAULT_PORT + 1
+    # LN1-A: los juegos bajan al iPhone por la red de casa (solo archivos de juegos, con pase). 0 lo apaga. Arranca solo si
+    # está la regla del firewall (`orbital tv red`).
+    lan_port: int = DEFAULT_PORT + 2
     token_is_ephemeral: bool = field(default=False, repr=False)
 
 
