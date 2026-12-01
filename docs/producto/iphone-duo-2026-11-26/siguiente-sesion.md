@@ -220,8 +220,10 @@ Lo que queda (no es de esta sesión o falta decidir):
   la pastilla «Elden Ring · Jugando en la consola» tapa el renglón «Mando» de la ficha de un juego en P, M y C; en P/M la
   consola muestra una sola fila de cinco juegos con la quinta cortada.
 - **Reproductor** (`PlayerScreen*`, otra sesión): no se tocó.
-- **TV1, sin TV:** Canvas `canvas-sin-tv.html` (https://claude.ai/artifact/5XqDMZ4nYxhuZ4WgJqNw8Q); recomendado TV1-B.
-- **Buscar sin resultados** dice «No se pudo buscar / No pude buscar» en la demo (sin clave de TMDB en la Mac): el texto
-  se repite; revisar con red real.
+- ~~TV1, sin TV~~: hecho (TV1-B, 30 nov noche). Inicio avisa «Tu Orbital no contesta · Reintentar» solo si ya había TV;
+  se prueba con `-demo-down orbital` (y con `-demo-no-tv` no sale nada).
+- ~~Buscar sin conexión repetía el texto~~: ahora «Sin conexión · No pude buscar. Revisa tu conexión.»
+- ~~El selector de Guardado cruzaba el pliegue~~ («Listas» caía en él): ahora cabe en la mitad izquierda.
+- Guardado › Mi lista, Vistas e Historial revisados con toques en A (Duo abierto). Falta «Lo que ves» y Listas.
 - Banderas que no abren su pantalla en el barrido: `historial`, `vistas`, `listas`, `decide` (este a veces) y
   `descargas`; «Lo que ves» no tiene bandera.

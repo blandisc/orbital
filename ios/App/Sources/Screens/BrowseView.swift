@@ -209,7 +209,7 @@ struct BrowseView: View {
         let answered = status != .waiting
         switch status {
         case .failed(let error):
-            DSEmptyState(symbol: "exclamationmark.triangle", title: Text("No se pudo buscar"), message: Text(verbatim: env.message(error))) {
+            DSEmptyState(symbol: "exclamationmark.triangle", title: Text("Sin conexión"), message: Text(verbatim: env.message(error))) {   // el mensaje ya dice «No pude buscar»
                 Button("Reintentar", systemImage: "arrow.clockwise") { Task { await model.search(query) } }
             }
         case .empty:

@@ -140,7 +140,8 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   sí, sin franja vacía (FD1-B, Fernando, 30 nov 2026: las filas y cuadrículas corren como en el iPad, `DS.Fold.seam`).
   Por eso el nombre bajo un póster que toca el pliegue se recorre hasta salir de él (`DS.Fold.textInsets`, lo mide la
   portada misma), las filas de pósters y de listas llenan cada mitad (`DS.Fold.cardWidth`) y el título de una pestaña, al
-  deslizar, se queda a la izquierda (`dsTabTitle`): centrado caía en la bisagra.
+  deslizar, se queda a la izquierda (`dsTabTitle`): centrado caía en la bisagra. El selector (Mi lista · Viendo · Vistas ·
+  Listas) cabe en la mitad izquierda (`DS.Fold.half`): «Listas» caía en el pliegue.
   Acostado, la ficha se parte en dos columnas: lo que se hace termina antes del pliegue y la sinopsis empieza después
   (DU2-B); el control de la TV ocupa la mitad derecha y lo de la izquierda se sigue usando (DU4-A, `duoHalfPanel`; el
   inspector del sistema ahí oscurece la otra mitad). A medio abrir, el video sube a la mitad de arriba (DU5-A,
@@ -1004,6 +1005,12 @@ una TV a qué mandar (`DesignRulesTests+WidgetFresh.swift`). Lo que entra o sale
 
 Un campo sobre una tarjeta de Orbital lleva su pista («Tu usuario», «Pega tu clave») en el gris de los textos secundarios, no
 en el del sistema, que sobre el vidrio claro casi no se ve (`DesignRulesTests+FieldHint.swift`).
+
+### Sin TV: solo se avisa si ya tenías una (TV1-B, 30 nov 2026)
+
+Si ya conectaste tu TV y hoy no contesta, Inicio lo dice arriba con el mismo aviso de «Sin internet»: «Tu Orbital no
+contesta · Reintentar». Quien nunca conectó una TV no ve nada, ni invitaciones a conectarla; sin internet basta el aviso de
+«Sin internet» (`DesignRulesTests+NoTV.swift`).
 
 ### Sin conexión nunca se ve como vacío (13 nov 2026)
 

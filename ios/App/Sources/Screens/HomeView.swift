@@ -58,6 +58,12 @@ struct HomeView: View {
             // Sin internet: lo del teléfono sigue a la vista, y la salida es Descargas (más reintentar).
             DegradedNotice(state: .offline) { Task { await model.refresh() } }
                 .padding(.horizontal, DS.Space.gutter)
+        } else if tvNow.model.isConfigured, tvNow.model.unreachable, !tvNow.model.tokenProblem, env.isOnline {
+            // TV1-B (Fernando, 30 nov 2026): ya tenías TV y hoy no contesta → el mismo aviso, con «Reintentar». Quien nunca
+            // conectó una TV (la versión de la App Store) no ve nada; sin internet ya lo dice el aviso de arriba.
+            DegradedNotice(state: .down(.orbital)) { Task { await tvNow.model.retryNow() } }
+                .padding(.horizontal, DS.Space.gutter)
+                .transition(DS.Motion.appear(reduceMotion))
         }
         // Con iOS 26.1 lo que suena en la TV vive en el accesorio de la barra de pestañas (y su control remoto en una hoja);
         // antes, en esta tarjeta.

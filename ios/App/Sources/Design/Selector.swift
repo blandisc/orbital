@@ -72,7 +72,8 @@ struct DSSelector<ID: Hashable>: View {
         }
         .padding(DS.Space.s1 / 2)
         .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: cellRadius + DS.Space.s1 / 2, style: .continuous))
-        .frame(maxWidth: equal ? DS.Size.segmentedMax : nil, alignment: .leading)
+        // El Duo abierto: el selector cabe en la mitad izquierda; antes «Listas» caía en el pliegue (30 nov 2026).
+        .frame(maxWidth: equal ? (DS.Fold.splits ? min(DS.Size.segmentedMax, DS.Fold.half) : DS.Size.segmentedMax) : nil, alignment: .leading)
         .fixedSize(horizontal: !equal, vertical: false)
     }
 

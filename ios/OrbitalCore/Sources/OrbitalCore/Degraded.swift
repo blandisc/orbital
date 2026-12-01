@@ -108,6 +108,7 @@ public enum Degraded: Equatable, Sendable {
     public var symbol: String {
         switch self {
         case .offline: "wifi.slash"
+        case .down(.orbital): "tv.slash"   // como el control: la TV, no la nube
         case .down: "exclamationmark.icloud"
         case .notConnected: "link.badge.plus"
         }
