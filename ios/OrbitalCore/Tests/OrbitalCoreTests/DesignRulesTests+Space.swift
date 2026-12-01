@@ -22,11 +22,13 @@ extension DesignRulesTests {
 extension DesignRulesTests {
     /// Abierto del todo, el pliegue no estorba: nada se aparta de él (Fernando, 1 dic 2026: «no metas el espacio del pliegue»).
     /// El aire para el pliegue solo se deja a medio abrir, cuando el sistema lo da activo (`foldActive`, `foldAcross`,
-    /// `foldSideways`). Juegos hace su propia pasada.
+    /// `foldSideways`). Juegos incluido desde el 1 dic.
     func testTheFoldOnlyGetsRoomWhenHalfOpen() throws {
-        let files = try sources().filter { !$0.path.hasPrefix("Screens/Games/") }
+        let files = try sources()
         check(hits(#"duoInner\s*&&\s*!WindowMetrics\.duoBook"#, in: files),
               "Para dejar aire al pliegue pregunta `WindowMetrics.foldAcross` (a medio abrir), no «Duo abierto de pie»")
+        check(hits(#"if WindowMetrics\.duoInner \{ return"#, in: files.filter { $0.path.hasPrefix("Screens/Games/") }),
+              "Juegos: el alto de la portada no se corta antes del pliegue con el Duo abierto del todo")
         let imagery = try XCTUnwrap(files.first { $0.name == "Tokens+Imagery.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(imagery.contains("static var splits: Bool { WindowMetrics.foldSideways &&"),
                       "Partir en dos mitades solo a medio abrir (`foldSideways`), no con el Duo abierto del todo")

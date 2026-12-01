@@ -192,7 +192,7 @@ struct ViewingsSheet: View {
             .contentMargins(.top, DS.Space.s2, for: .scrollContent)   // sin el hueco de sección entre la barra y la tarjeta
             .readableListWidth()   // iPad y Mac: en su columna, como toda lista
             .dsInlineTitle("Tus vistas")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirm) { Button("Listo") { dismiss() } } }
             .appSheet(item: $editing) { v in
                 ViewingDatePicker(title: Text("¿Cuándo la viste?"), initial: v.at) { date in move(v, to: date) }
             }
@@ -298,7 +298,7 @@ struct NoteSheet: View {
             .dsNavigationTitle("Tu nota").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Listo") { save(text); dismiss() }.accessibilityIdentifier("note-save") }
+                ToolbarItem(placement: .confirm) { Button("Listo") { save(text); dismiss() }.accessibilityIdentifier("note-save") }
             }
             .onAppear { focused = text.isEmpty }
         }

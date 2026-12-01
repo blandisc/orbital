@@ -160,7 +160,7 @@ struct SettingsView: View {
             .readableListWidth()   // iPad y Mac: al centro, no estirada a todo lo ancho
                 .scrollContentBackground(.hidden).background(Backdrop())
                 .dsInlineTitle("Tu perfil")
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { editingAvatar = false } } }
+                .toolbar { ToolbarItem(placement: .confirm) { Button("Listo") { editingAvatar = false } } }
         }
         // En el Duo cerrado la mitad (≈ 340 pt) cortaba los avatares a medio renglón y, con el teclado, apretaba el nombre:
         // ahí la hoja llega a su tope (29 nov 2026). En el 17 Pro, la mitad de siempre.

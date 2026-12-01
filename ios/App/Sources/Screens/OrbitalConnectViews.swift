@@ -72,7 +72,7 @@ struct OrbitalUpgradeSheet: View {
             .readableListWidth()   // iPad y Mac: en su columna, como toda lista
             .dsInlineTitle("Darle su propia conexión")
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .confirm) {
                     Button(model.stage == .done ? "Listo" : "Cancelar") { dismiss() }
                 }
             }

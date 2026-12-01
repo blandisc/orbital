@@ -192,7 +192,7 @@ struct ChannelsSheet: View {
                 await model.search(query)
                 if !Task.isCancelled { searching = false }
             }
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirm) { Button("Listo") { dismiss() } } }
         }
         .presentationDetents([.large])
     }

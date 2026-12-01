@@ -1,0 +1,34 @@
+import SwiftUI
+
+/// Fase 3 de «espacio, no aparato» (1 dic 2026): dónde van las hojas y los botones de barra lo dice el sistema (iOS 27), no
+/// una cuenta nuestra. En iOS 26 y en el Xcode de la CI (26.3) estas envolturas no hacen nada: todo queda como hoy (EN1-A).
+enum SystemPlacement {
+    /// ¿Puede el sistema poner una hoja a un lado? Desde iOS 27, y no en la Mac (ahí la hoja es ventana).
+    static var sheetsAside: Bool {
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) { return !ThisDevice.isMac }
+        #endif
+        return false
+    }
+}
+
+extension ToolbarItemPlacement {
+    /// «Listo» y «Guardar»: fijo arriba a la derecha; si la barra se llena, lo demás se va al «…» y este botón nunca.
+    static var confirm: ToolbarItemPlacement {
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *), !ThisDevice.isMac { return .topBarPinnedTrailing }
+        #endif
+        return .confirmationAction
+    }
+}
+
+extension View {
+    /// La hoja a la derecha (a medio abrir, del pliegue a la orilla) cuando `aside`; si no, donde el sistema la ponga siempre.
+    @ViewBuilder func sheetAside(_ aside: Bool) -> some View {
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) { presentationPlacement(aside ? .trailing : .automatic) } else { self }
+        #else
+        self
+        #endif
+    }
+}

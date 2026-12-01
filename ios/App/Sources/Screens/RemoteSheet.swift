@@ -130,7 +130,7 @@ struct RemoteSheet: View {
                     showsGuide = false
                     say(model, phrase)
                 }
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { showsGuide = false } } }
+                .toolbar { ToolbarItem(placement: .confirm) { Button("Listo") { showsGuide = false } } }
             }
         }
         .appSheet(isPresented: $showsWatch) { RemoteWatchSheet(model: model) }

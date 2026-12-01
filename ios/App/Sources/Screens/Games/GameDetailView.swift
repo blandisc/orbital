@@ -194,7 +194,7 @@ struct GameDetailView: View {
 
     /// El fondo ancho de la TV con su logo encima, como la ficha de una película (UX1-B); sin fondo, la portada.
     /// El Duo abierto y de pie (o a medio abrir): la portada llega hasta el pliegue.
-    private var duoStand: Bool { WindowMetrics.duoInner && !WindowMetrics.duoBook }
+    private var duoStand: Bool { WindowMetrics.foldAcross }   // solo a medio abrir: abierto del todo, la pantalla entera
 
     private func hero(_ game: GameItem) -> some View {
         GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false)

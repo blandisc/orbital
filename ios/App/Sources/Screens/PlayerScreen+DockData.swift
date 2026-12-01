@@ -137,7 +137,7 @@ extension PlayerScreen {
             .fittedScrollSheet()   // a la medida de sus pistas; si no caben, se desplaza
             .dsNavigationTitle("Audio")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dockState.dockAudio = false } } }
+            .toolbar { ToolbarItem(placement: .confirm) { Button("Listo") { dockState.dockAudio = false } } }
         }
         .presentationBackgroundInteraction(.enabled)
     }
@@ -178,7 +178,7 @@ extension PlayerScreen {
             // El título de una hoja no dibuja imágenes: sin la bandera de «español» en vez de un cuadro roto.
             .navigationTitle(Text(verbatim: LanguageFlags.plain(String(format: Strings.tr("%@ · %lld versiones", language: uiLanguage), name, versions.count))))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dockState.dockVersions = false } } }
+            .toolbar { ToolbarItem(placement: .confirm) { Button("Listo") { dockState.dockVersions = false } } }
         }
         .presentationBackgroundInteraction(.enabled)
     }

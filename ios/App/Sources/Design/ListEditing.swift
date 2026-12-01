@@ -147,7 +147,7 @@ struct AddToListSheet: View {
             .readableListWidth()
             .scrollContentBackground(.hidden).background(Backdrop())
             .dsInlineTitle(Text("Agregar a \(listName)"))
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirm) { Button("Listo") { dismiss() } } }
             .task(id: query) {
                 try? await Task.sleep(nanoseconds: DS.Timing.searchDebounce)
                 guard !Task.isCancelled else { return }

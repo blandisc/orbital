@@ -162,8 +162,8 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   hasta él y empieza en la TV (DX2); el botón «Ver en la TV» de la ficha sigue igual. La bienvenida y los pasos de la guía, acostados, van en
   dos mitades: lo que se ve a la izquierda y los botones a la derecha (antes los botones tapaban el texto); toda pantalla que
   se parte así usa la pieza común `FoldHalves`, nunca su propio `HStack`. Acostado, toda hoja (Versión, Filtros, Guardar…) se
-  abre en la mitad derecha, como el control, y no centrada encima del pliegue (`appSheet`, `DuoSideSheet`); tocar la izquierda
-  la cierra. Lo que «empieza después del pliegue» se mide con la hoja
+  abre en la mitad derecha, como el control, y no centrada encima del pliegue (`appSheet`, `DuoSideSheet`); desde iOS 27 la pone ahí el sistema (`sheetAside`), en iOS 26 nuestro panel; tocar la
+  izquierda la cierra. «Listo» y «Guardar» van en `.confirm`: fijos arriba a la derecha, nunca al «…». Lo que «empieza después del pliegue» se mide con la hoja
   ya asentada, no mientras sube.
   Toda cuadrícula a lo ancho (Buscar, Biblioteca, tus listas, los canales, los resultados) va en columnas pares, la mitad en
   cada pantalla y el pliegue en el espacio normal entre las dos de en medio (`DS.Fold`, sin hueco de más); dos tarjetas lado a lado, una por pantalla. Las filas que

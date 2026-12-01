@@ -132,7 +132,10 @@ solo para puntero, textos y lo que de verdad es de la Mac.
 - **ios-interfaz.md:** línea ~128–130 («En la pantalla de afuera del Duo, Inicio va en el renglón de la hora») pasa a «En una
   ventana baja y media…»; línea ~1161 suma `shortPhone`, `headerInBar` y `kindOnHero` a lo cuidado por `ByWidth`.
 
-### Fase 3 — Hojas y barras con lo del sistema (iOS 27)
+### Fase 3 — Hojas y barras con lo del sistema (iOS 27) · hecha el 1 dic 2026
+- **Hecho:** a medio abrir la hoja la pone el sistema a la derecha (`sheetAside` en `Platform/SystemPlacement.swift`); «Listo» en
+  `.confirm` (`topBarPinnedTrailing`). Las barras abajo ya estaban (`duoBars`). Juegos ya no aparta el pliegue abierto del todo.
+  Pendiente: `visibilityPriority`/`axisBehavior` (ninguna barra de la app se llena hoy) y probar en la Mac.
 - **Qué cambia:** las hojas en el Duo abierto salen a la derecha porque el sistema las pone ahí, con su barra; «Listo» queda fijo
   arriba en la barra vertical; lo que no cabe se va al «…» en el orden que elegimos y no al azar.
 - **Archivos:** `Screens/AppSheet.swift` (`DuoSideSheet` → `presentationPlacement`), `RemoteSheet+Panel.swift`, `Design/TitlePanel.swift`

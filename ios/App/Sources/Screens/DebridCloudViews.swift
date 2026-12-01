@@ -128,7 +128,7 @@ struct DebridCloudSheet: View {
     var body: some View {
         NavigationStack {
             DebridAccountView(debrid: debrid)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() }.accessibilityIdentifier("cloud-sheet-done") } }
+                .toolbar { ToolbarItem(placement: .confirm) { Button("Listo") { dismiss() }.accessibilityIdentifier("cloud-sheet-done") } }
         }
     }
 }

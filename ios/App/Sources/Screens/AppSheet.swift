@@ -27,9 +27,10 @@ private struct FlagSheet<Sheet: View>: ViewModifier {
     @State private var latched: Bool?
 
     func body(content: Content) -> some View {
-        let side = latched ?? DuoSideSheet.on
+        let aside = latched ?? DuoSideSheet.on
+        let side = aside && !SystemPlacement.sheetsAside   // iOS 27: la hoja del sistema ya va a la derecha (`sheetAside`)
         content
-            .sheet(isPresented: Binding(get: { isPresented && !side }, set: { isPresented = $0 }), onDismiss: onDismiss) { sheet().environment(env).duoBars() }
+            .sheet(isPresented: Binding(get: { isPresented && !side }, set: { isPresented = $0 }), onDismiss: onDismiss) { sheet().environment(env).duoBars().sheetAside(aside) }
             .modifier(DuoSideCover(shown: isPresented && side, close: { isPresented = false }, onDismiss: onDismiss, panel: side && isPresented ? sheet() : nil))
             .onChange(of: isPresented, initial: true) { latched = isPresented ? DuoSideSheet.on : nil }
     }
@@ -43,9 +44,10 @@ private struct ItemSheet<Item: Identifiable, Sheet: View>: ViewModifier {
     @State private var latched: Bool?
 
     func body(content: Content) -> some View {
-        let side = latched ?? DuoSideSheet.on
+        let aside = latched ?? DuoSideSheet.on
+        let side = aside && !SystemPlacement.sheetsAside
         content
-            .sheet(item: Binding(get: { side ? nil : item }, set: { item = $0 }), onDismiss: onDismiss) { sheet($0).environment(env).duoBars() }
+            .sheet(item: Binding(get: { side ? nil : item }, set: { item = $0 }), onDismiss: onDismiss) { sheet($0).environment(env).duoBars().sheetAside(aside) }
             .modifier(DuoSideCover(shown: item != nil && side, close: { item = nil }, onDismiss: onDismiss, panel: side ? item.map { sheet($0).id($0.id) } : nil))   // otro elemento, otra hoja (como `.sheet(item:)`)
             .onChange(of: item == nil, initial: true) { latched = item == nil ? nil : DuoSideSheet.on }
     }

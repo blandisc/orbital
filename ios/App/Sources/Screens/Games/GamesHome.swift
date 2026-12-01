@@ -174,7 +174,7 @@ private struct GamesHero: View {
     /// producto, 30 nov 2026: llenaba la pantalla y «Jugar» quedaba bajo la barra).
     private var aspect: CGFloat {
         if HomeBoard.duo { return HomeBoard.duoHeroAspect }
-        if WindowMetrics.duoInner { return WindowMetrics.column.width / max(1, WindowMetrics.duoFoldTop - DS.TitleAction.duoFoldAir - DS.Size.touchTarget) }   // menos los puntos de abajo
+        if WindowMetrics.foldAcross { return WindowMetrics.column.width / max(1, WindowMetrics.duoFoldTop - DS.TitleAction.duoFoldAir - DS.Size.touchTarget) }   // menos los puntos de abajo
         return DS.HomeHero.current
     }
 }

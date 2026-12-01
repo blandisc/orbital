@@ -181,7 +181,7 @@ struct ReorderListSheet: View {
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .confirm) {
                     Button("Guardar") {
                         saving = true
                         Task { if await save(items.map(\.imdb)) { dismiss() }; saving = false }
