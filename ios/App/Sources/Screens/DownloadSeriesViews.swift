@@ -88,9 +88,19 @@ struct DownloadSeasonView: View {
         .readableListWidth()   // iPad y Mac: al centro, no estirada a todo lo ancho
         .listRowSpacing(DS.Space.s2)
         .scrollContentBackground(.hidden).background(Backdrop())
-        .dsInlineTitle(Text(verbatim: group.map { titleName($0.title, id: $0.metaID, kind: $0.kind) } ?? ""))
+        // Dentro de la serie, el título lo pone ella: si los dos lo ponían, la barra decía «La Oficina. La Oficina» (revisión
+        // del 1 dic 2026 en el Duo abierto). Una pantalla metida dentro de otra nunca pone el suyo.
+        .modifier(SeasonTitle(title: popsWhenEmpty ? group.map { titleName($0.title, id: $0.metaID, kind: $0.kind) } : nil))
         // Borraste el último episodio de la temporada: de vuelta, no solo el encabezado «Temporada N» (revisión del 27 nov 2026).
         .onChange(of: items.isEmpty) { _, empty in if empty, popsWhenEmpty { dismiss() } }
         .appSheet(item: $subtitlesFor) { item in DownloadSubtitlesSheet(item: item, model: model).fittedSheet().presentationDragIndicator(.visible) }
+    }
+}
+
+/// El título de la temporada, solo cuando es su propia pantalla.
+private struct SeasonTitle: ViewModifier {
+    let title: String?
+    @ViewBuilder func body(content: Content) -> some View {
+        if let title { content.dsInlineTitle(Text(verbatim: title)) } else { content }
     }
 }

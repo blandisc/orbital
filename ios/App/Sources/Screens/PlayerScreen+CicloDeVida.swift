@@ -75,8 +75,9 @@ extension PlayerScreen {
     /// de pie nunca tiene ancho regular: ahí no cambia nada, ni a medio giro.
     /// El iPad de pie (ancho regular, ventana más alta que ancha): «Audio y subtítulos» (y «Episodios») se comportan como en
     /// el iPhone (se abren con su botón, «Listo» o tocar el video los cierra) pero van a todo lo ancho justo bajo el video, que
-    /// no se mueve: sobra pantalla. En el iPhone de pie el ancho nunca es regular: no cambia nada.
-    var dockPinned: Bool { horizontalSize == .regular && !landscape && ipod == nil }
+    /// no se mueve: sobra pantalla. Solo en el iPad: el iPhone Duo abierto de pie también tiene ancho regular, y ahí se abría
+    /// solo cada vez (Fernando, 1 dic 2026: «siempre se abre la tarjeta de audio y subtítulos»).
+    var dockPinned: Bool { horizontalSize == .regular && !landscape && ipod == nil && ThisDevice.isPad }
 
     var landscape: Bool {
         verticalSize == .compact || (horizontalSize == .regular && WindowMetrics.size.width > WindowMetrics.size.height)   // ds-exception: el reproductor ocupa la ventana entera

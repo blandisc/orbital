@@ -18,6 +18,11 @@ extension PlayerModel {
 
     func markFailed(index: Int, _ why: String, release: String? = nil) {
         guard failedSources.insert(index).inserted else { return }
+        // Y se recuerda un rato: al volver con «Seguir viendo» no se escoge sola otra vez (`FailedVersions`). Solo las que debían
+        // arrancar al instante: la que Real-Debrid aún baja ya tiene su aviso («Todavía no está en la nube», `queued`).
+        if let request, let failed = sourceChoices.first(where: { $0.index == index }) ?? (source?.index == index ? source : nil), failed.instant {
+            titlePrefs.failedVersions.remember(videoID: request.videoID, key: failed.key)
+        }
         let name = release ?? sourceChoices.first { $0.index == index }?.release ?? "#\(index)"
         Self.note("versión fallida (\(stripURLs(why).prefix(100))): \(name.prefix(100))")
     }
@@ -30,13 +35,15 @@ extension PlayerModel {
 
     /// Lo que un reintento no prueba: lo que falló y lo mismo con otro enlace (el mismo archivo o el mismo enlace). Así «otra
     /// versión» nunca vuelve a cargar la que se acaba de dejar, desde 0.
+    /// También las que fallaron en este video hace poco, aunque cerraras el reproductor (`FailedVersions`).
     var retrySkip: Set<Int> {
-        guard !failedSources.isEmpty else { return [] }
-        var failed = sourceChoices.filter { failedSources.contains($0.index) }
+        let before = request.map { titlePrefs.failedVersions.keys(videoID: $0.videoID) } ?? []
+        guard !failedSources.isEmpty || !before.isEmpty else { return [] }
+        var failed = sourceChoices.filter { failedSources.contains($0.index) || before.contains($0.key) }
         if let source, failedSources.contains(source.index), !failed.contains(where: { $0.index == source.index }) { failed.append(source) }
         let names = Set(failed.compactMap(Self.fileName)), links = Set(failed.compactMap(\.playbackURL))
         let same = sourceChoices.filter { choice in Self.fileName(choice).map(names.contains) == true || choice.playbackURL.map(links.contains) == true }
-        return failedSources.union(same.map(\.index))
+        return failedSources.union(failed.map(\.index)).union(same.map(\.index))
     }
 
     /// El aviso corto de Real-Debrid de verdad. Si Real-Debrid tenía que bajarla (no está al instante), su aviso es lo esperado y

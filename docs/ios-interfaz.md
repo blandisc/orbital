@@ -24,7 +24,7 @@ Cuatro pestañas abajo (cinco con Juegos), las secciones multimedia de la TV (al
 | Buscar | Buscar y la búsqueda avanzada; sin escribir, lo más popular | Cinemeta, TMDB |
 | Biblioteca | Descargas, Mi media y tus listas | Local y Trakt |
 
-Ajustes en tu foto, en la esquina de Inicio; el control de la TV, junto a ella.
+Ajustes en tu foto, en la esquina derecha de Inicio (siempre a la derecha, en toda postura); el control de la TV, junto a ella.
 
 ## 3. Pantallas (ver la maqueta)
 
@@ -125,9 +125,9 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   `-demo-sidebar` (solo Debug) abre la barra lateral.
 - En el iPhone Duo, la barra de pestañas va abajo y la hora arriba, como en cualquier iPhone, en vez de la franja al costado
   que pone iOS (LD1-B, 27 nov 2026, `Platform/DuoBars.swift`). `-demo-duo-bars-side` (solo Debug) deja la franja para comparar.
-- En la pantalla de afuera del Duo, Inicio va en el renglón de la hora: el logo completo, el control y tu foto a la izquierda;
-  la hora y la señal, pegadas a la cámara de la esquina derecha (LD2-B, 27 nov 2026, `HomeView+BarHeader.swift`). Del lado
-  derecho iOS los escondería en «…». El filtro de Inicio va recogido en la esquina de arriba de la portada, a la distancia del texto de la portada (HB1-B); desde el 27 nov así en todo iPhone, no solo en el Duo («que sea lo más posible la misma aplicación»). En el iPad y la Mac sigue en el renglón de arriba. La portada es más baja (`aspectShortPhone`) y va al centro (`artCentered`). Solo cuando
+- En el Duo, Inicio va en el renglón de la hora: el logo completo a la izquierda; el control y tu foto (los ajustes), a la
+  derecha, junto a la hora, en toda postura y en todo aparato, como en cualquier app (Fernando, 1 dic 2026; antes LD2-B los
+  ponía a la izquierda porque iOS los escondía en «…»; ahora van con prioridad alta, `keepsVisible`). El filtro de Inicio va recogido en la esquina de arriba de la portada, a la distancia del texto de la portada (HB1-B); desde el 27 nov así en todo iPhone, no solo en el Duo («que sea lo más posible la misma aplicación»). En el iPad y la Mac sigue en el renglón de arriba. La portada es más baja (`aspectShortPhone`) y va al centro (`artCentered`). Solo cuando
   `WindowMetrics.shortPhone`: en el 17 Pro no cambia nada. En la ficha, el arte cede hasta `heroAspectMaxShortPhone` para que los
   mosaicos (Guardar, Descargar, Vista, Tráiler) queden sobre las pestañas y sobre «¿Qué tal…?», que también se resta del lugar libre.
   Una hoja no tapa la hora: con una hoja abierta, la hora baja junto a la cámara, así que toda hoja a la medida topa en
@@ -1711,7 +1711,10 @@ no sale dos veces. Lo cuida `DesignRulesTests.testRemoteKeepsTheKeyboardAndCanCl
 
 - Duo abierto y acostado: los avisos de vacío, de error y de «Sin internet» van en la mitad izquierda, nunca centrados sobre el pliegue (30 nov 2026).
 - «Decide por mí» en el Duo: de pie, arriba solo los carteles (grandes) y abajo, centrados en su mitad, las maneras, los filtros, el nombre y «Ver»; acostado, los carteles a todo lo que quepa y debajo el nombre a la izquierda y los botones a la derecha (30 nov 2026).
-- Una pantalla que se parte en el pliegue usa la pieza común `FoldHalves`; nadie arma a mano sus dos mitades (30 nov 2026); Aprende, la guía, la bienvenida y Ajustes ya la usan.
+- Una pantalla que se parte en el pliegue usa la pieza común `FoldHalves`; nadie arma a mano sus dos mitades (30 nov 2026); Aprende, la guía, la bienvenida, Ajustes y Descargas ya la usan (Descargas: arriba, a todo lo ancho, «Orbital usa…» a la orilla de las tarjetas de abajo; debajo, a la izquierda lo que baja y la descarga inteligente y a la derecha lo listo para ver o, con la nube, «Lo que pediste», con «Descargando» y «Series» a la misma altura; 1 dic 2026).
+- Todo lo que una pantalla enseña se abre al tocarlo: lo que se abre encima se apila en el camino de la pestaña, y una pantalla con cosas que abrir adentro nunca se abre con `navigationDestination(item:)` (en el Duo abierto, el iPad y la Mac, las series descargadas y las carpetas de Mi media no abrían). Una pantalla metida dentro de otra no pone su propio título (salía «La Oficina. La Oficina»). Lo cuida `DesignRulesTests.testDownloadsSplitsAtTheFoldAndOpensWhatItLists` (1 dic 2026).
+- «Audio y subtítulos» se abre solo y fijo únicamente en el iPad de pie; en el iPhone Duo abierto se abre cuando lo pides (Fernando, 1 dic 2026: «siempre se abre la tarjeta de audio y subtítulos»).
+- Una versión que falló (el aviso de 30 s de Real-Debrid, un enlace muerto) no se escoge sola otra vez en ese episodio o película durante 12 horas, aunque cierres el reproductor y vuelvas con «Seguir viendo» (Fernando, 1 dic 2026, *Los Simpson*). Lo cuida `RetryOnlyWhenItFailsTests.testAVersionThatFailedIsNotPickedAgainWhenYouComeBack`.
 - Una hoja, tarjeta o panel no deja un hueco abajo: el aire de abajo (y el de arriba) es el de los lados, más un respiro. La
   hoja mide lo que trae, y donde no hay asa ni barra de inicio (el panel del Duo) su aire es el de los lados. Se mide en los
   pixeles, no a ojo: `EvenAir` en las pruebas de interfaz (Fernando, 30 nov 2026: «en la tarjeta de versión hay un espacio vacío abajo»).

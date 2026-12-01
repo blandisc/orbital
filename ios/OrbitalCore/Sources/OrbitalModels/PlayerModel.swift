@@ -385,9 +385,9 @@ public final class PlayerModel: ObservableModel {
                 // lo que pediste a tu nube (Fernando, 25 nov 2026: escogía un paquete pedido que para ese episodio era el aviso de
                 // 30 s de Real-Debrid y luego no hallaba la suya). Para otro episodio, lo pedido sigue ganando (error 9).
                 else if failedSources.isEmpty, !request.fromStart, let key = titlePrefs.resumeChoice(metaID: request.metaID, videoID: request.videoID)?.source,
-                        let pick = sourceChoices.first(where: { $0.key == key && !$0.isOtherTitle }) { found = pick }
+                        let pick = sourceChoices.first(where: { $0.key == key && !$0.isOtherTitle }), !retrySkip.contains(pick.index) { found = pick }
                 // Lo que pediste y ya está (la misma regla que «Ver» de la ficha, `SourcesModel.toPlay`).
-                else if failedSources.isEmpty, let ready = SourcesModel.toPlay(sourceChoices, resume: nil, family: nil), ready.requested { found = ready }
+                else if failedSources.isEmpty, let ready = SourcesModel.toPlay(sourceChoices, resume: nil, family: nil), ready.requested, !retrySkip.contains(ready.index) { found = ready }
                 // Otro episodio: la misma familia de versión con que dejaste la serie (no solo el mismo idioma).
                 else {
                     let family = request.binge ?? (request.fromStart ? nil : titlePrefs.lastChoice(metaID: request.metaID)?.binge)

@@ -7,15 +7,18 @@ extension DesignRulesTests {
         try XCTUnwrap(files.first { $0.name == name }, name).lines.joined(separator: "\n")
     }
 
-    /// LD2-B: en el Duo el encabezado de Inicio va en el renglón de la hora, con el logo completo («orbital») y el control y tu
-    /// foto a la izquierda (a la derecha iOS los escondía en «…»). Solo en el iPhone ancho y bajo: el 17 Pro no cambia.
+    /// LD2-B: en el Duo el encabezado de Inicio va en el renglón de la hora, con el logo completo («orbital»). El control y tu
+    /// foto (los ajustes) van a la derecha, como en toda app y en toda postura (Fernando, 1 dic 2026: «mantener el patrón que la
+    /// gente sabe de que perfil, ajustes está a la derecha»), con prioridad alta para que iOS no los esconda en «…».
     func testDuoHomeSharesTheClockRow() throws {
         let files = try sources(["Screens"])
         let bar = try text("HomeView+BarHeader.swift", in: files)
         XCTAssertTrue(bar.contains("static var headerInBar: Bool { WindowMetrics.shortPhone || WindowMetrics.duoInner }"),
                       "solo en el Duo: cerrado y, desde el 30 nov 2026, también abierto (el 17 Pro no cambia)")
         XCTAssertTrue(bar.contains("AppMark(small: true)"), "con el logo completo, no solo el ícono")
-        XCTAssertFalse(bar.contains(".topBarTrailing"), "nada del lado de la hora: iOS lo mete en «…»")
+        XCTAssertTrue(bar.contains("ToolbarItem(placement: .topBarTrailing)") && bar.contains(".keepsVisible()")
+                      && bar.contains("visibilityPriority(.high)"), "tu foto y el control, a la derecha y siempre a la vista")
+        XCTAssertFalse(bar.contains("ToolbarItem(placement: .topBarLeading) {\n            HStack"), "nunca a la izquierda")
         XCTAssertTrue(bar.contains("static var kindOnHero: Bool { headerInBar || ThisDevice.isPhone }")
                       && bar.contains("if Self.kindOnHero {\n            DSKindFilter(kind: kindBinding, menu: true"),
                       "HB1-B: el filtro de Inicio va en la portada en todo iPhone (una sola Inicio, 27 nov 2026)")

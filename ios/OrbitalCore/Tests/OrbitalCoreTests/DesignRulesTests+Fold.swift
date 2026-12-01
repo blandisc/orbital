@@ -52,6 +52,22 @@ extension DesignRulesTests {
         XCTAssertTrue(home.lines.contains { $0.contains("HomeBoard.duoPairWidth") }, "Seguir viendo: los pares, uno por mitad")
     }
 
+    /// Descargas en el Duo abierto y acostado: dos columnas, una por mitad, con `FoldHalves` (antes una lista de 720 al centro
+    /// que el pliegue partía a media tarjeta). Y lo que se abre desde la Biblioteca en filas se apila por valor: con
+    /// `navigationDestination(item:)` las series descargadas y las carpetas de Mi media no abrían. Dentro de la serie, la
+    /// temporada no pone su propio título (la barra decía «La Oficina. La Oficina»). Revisión del 1 dic 2026.
+    func testDownloadsSplitsAtTheFoldAndOpensWhatItLists() throws {
+        let all = try sources()
+        let downloads = try XCTUnwrap(all.first { $0.path.hasSuffix("Screens/DownloadsView.swift") }).lines.joined(separator: "\n")
+        XCTAssertTrue(downloads.contains("FoldHalves(splits: true"), "Descargas no se parte en el pliegue del Duo")
+        XCTAssertTrue(downloads.contains("storageCard(model)") && downloads.contains(".padding(.horizontal, DS.Space.s4 + DS.Space.s1)"),
+                      "partida, «Orbital usa…» va arriba a todo lo ancho y a la orilla de las tarjetas de abajo")
+        XCTAssertFalse(downloads.contains("navigationDestination(item:"), "Descargas o Mi media abiertas con `item`: lo de adentro no abre")
+        XCTAssertTrue(downloads.contains(".navigationDestination(for: Part.self)"), "Descargas y Mi media no se apilan por valor")
+        let series = try XCTUnwrap(all.first { $0.path.hasSuffix("Screens/DownloadSeriesViews.swift") }).lines.joined(separator: "\n")
+        XCTAssertTrue(series.contains("SeasonTitle(title: popsWhenEmpty ?"), "la temporada dentro de la serie repite el título en la barra")
+    }
+
     /// De pie en el Duo, las fichas (película y juego) empiezan su título después del pliegue.
     func testStandingDetailsStartAfterTheFold() throws {
         let game = try XCTUnwrap(sources().first { $0.path.hasSuffix("Games/GameDetailView.swift") })

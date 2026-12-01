@@ -74,6 +74,27 @@ final class RetryOnlyWhenItFailsTests: XCTestCase {
         XCTAssertEqual(rig.engine.loads.map(\.url.lastPathComponent), ["dual.mkv", "other.mkv"], "ni «dual-copy»: es el mismo archivo")
     }
 
+    /// Lo que falló se recuerda aunque cierres el reproductor: «Seguir viendo» ya no vuelve a escoger sola la versión que era
+    /// el aviso de Real-Debrid (Fernando, 1 dic 2026, Los Simpson T13 E8). Pasado `FailedVersions.lifetime` se vuelve a probar.
+    func testAVersionThatFailedIsNotPickedAgainWhenYouComeBack() async throws {
+        let rig = try rig()
+        await rig.model.begin(rig.request())
+        for second in 0...Int(PlayerModel.placeholderConfirmSeconds) {
+            await rig.model.handle(rig.playing(Double(second), duration: 30))
+            rig.clock.advance(1)
+        }
+        await rig.model.waitForTransition()
+        XCTAssertEqual(rig.engine.loads.last?.url.lastPathComponent, "other.mkv")
+        // Sales y vuelves a entrar: otro reproductor, lo mismo guardado en el aparato.
+        let engine = FakeEngine()
+        let again = PlayerModel(engine: engine, finder: rig.finder, watch: rig.watch, titlePrefs: rig.titlePrefs, settings: rig.settings, clock: { rig.clock.now })
+        again.queued = QueuedOnRealDebrid()
+        await again.begin(rig.request())
+        XCTAssertEqual(engine.loads.first?.url.lastPathComponent, "other.mkv", "no vuelve a la que era el aviso de 30 s")
+        let later = Date().addingTimeInterval(FailedVersions.lifetime + 60)
+        XCTAssertTrue(rig.titlePrefs.failedVersions.keys(videoID: "tt0386676:1:1", now: later).isEmpty, "al rato se vuelve a probar")
+    }
+
     func testIfOnlyTheSameFileIsLeftItIsNotReloadedFromZero() async throws {
         let rig = try Rig()
         func file(_ id: String) -> JSON {

@@ -30,8 +30,12 @@ struct DownloadsView: View {
     /// Lo que baja en la nube (Real-Debrid): «Descargas · 2» en la pestaña de texto.
     @State private var cloudActive = 0
     @State private var cloudWatch: ObservableModel.Subscription?
-    /// En la Mac, Descargas o Mi media abiertas desde su tarjeta en Biblioteca (`LibraryHome`).
-    @State private var macPart: Part?
+    /// Con la Biblioteca en filas (`rows`: Mac, iPad, Duo abierto), abre Descargas o Mi media encima: se apila en el camino de
+    /// la pestaña. Antes se abrían con un destino por `item` y adentro no se abría nada que fuera por valor (una serie
+    /// descargada, una carpeta de Mi media; revisión del 1 dic 2026 en el Duo abierto).
+    let openPart: (Part) -> Void
+    /// La parte abierta encima en `rows`, la que está a la vista.
+    @State private var shownPart: Part?
     static let partKey = "library.part"
 
     /// Donde la dejaste en este aparato; la primera vez, Guardado (BI2-A). En la demostración, siempre igual: Guardado, o lo
@@ -43,7 +47,8 @@ struct DownloadsView: View {
         return UserDefaults.standard.string(forKey: partKey).flatMap(Part.init(rawValue:)) ?? .saved
     }
 
-    init() {
+    init(openPart: @escaping (Part) -> Void = { _ in }) {
+        self.openPart = openPart
         _observer = State(wrappedValue: ModelObserver(DownloadsModel(AppEnvironment.shared.services, freeSpace: { DiskSpace.freeBytes() })))
     }
 
@@ -55,7 +60,7 @@ struct DownloadsView: View {
             // iPad y Mac: la lista al centro, no estirada a todo lo ancho. Guardado no: sus pósters y sus listas aprovechan el
             // ancho con más columnas (GD2), como toda cuadrícula de la app.
             case .media: MiMediaView(observer: media) { EmptyView() }.readableListWidth()
-            case .phone: phoneList(model).readableListWidth()
+            case .phone: phoneList(model)
             case .saved: LibrarySavedView(observer: saved)
             }
         })
@@ -89,15 +94,15 @@ struct DownloadsView: View {
                 LibrarySavedView(observer: saved, tab: route.tab).scrollContentBackground(.hidden).background(Backdrop(tint: tint.colors))
                     .dsInlineTitle("Guardado")
             }
-            .navigationDestination(item: $macPart) { part in
+            .navigationDestination(for: Part.self) { part in
                 Group {
                     if part == .media { MiMediaView(observer: media) { EmptyView() }.readableListWidth() }
-                    else { phoneList(observer.model).readableListWidth() }
+                    else { phoneList(observer.model) }
                 }
                 .scrollContentBackground(.hidden).background(Backdrop(tint: tint.colors))
                 .dsInlineTitle(part == .media ? "Mi media" : "Descargas")
-                .onAppear { seeing(part == .phone) }
-                .onDisappear { seeing(false) }
+                .onAppear { shownPart = part; seeing(part == .phone) }
+                .onDisappear { if shownPart == part { shownPart = nil }; seeing(false) }
             }
             .navigationDestination(for: DiaryRoute.self) { _ in
                 HistoryScreen().background(Backdrop()).dsInlineTitle("Historial")   // como toda pantalla de adentro
@@ -116,12 +121,12 @@ struct DownloadsView: View {
             UserDefaults.standard.set(new.rawValue, forKey: Self.partKey)
         }
         // Un aviso de descargas, «Ver en Descargas» o «Tus pedidos»: a «Descargas», aunque la dejaras en otra parte.
-        .onChange(of: env.ui.showDownloads, initial: true) { _, wants in if wants { part = .phone; if Self.rows { macPart = .phone }; env.ui.showDownloads = false } }
+        .onChange(of: env.ui.showDownloads, initial: true) { _, wants in if wants { part = .phone; if Self.rows { open(.phone) }; env.ui.showDownloads = false } }
         // El aviso «Ya está…» de un pedido: aquí, con su hoja abierta.
         .onChange(of: env.ui.openCloudRequest, initial: true) { _, hash in
             guard let hash else { return }
             part = .phone
-            if Self.rows { macPart = .phone }
+            if Self.rows { open(.phone) }
             cloud.opened = .init(id: hash)
             env.ui.openCloudRequest = nil
         }
@@ -130,7 +135,7 @@ struct DownloadsView: View {
         .onAppear { seeing(!Self.rows && part == .phone) }
         .onDisappear { seeing(false) }
         .onChange(of: part) { _, new in seeing(!Self.rows && new == .phone) }
-        .onTabHidden { hidden in seeing(!hidden && (Self.rows ? macPart == .phone : part == .phone)) }   // la baraja de la Mac: escondida ya no está «a la vista»
+        .onTabHidden { hidden in seeing(!hidden && (Self.rows ? shownPart == .phone : part == .phone)) }   // la baraja de la Mac: escondida ya no está «a la vista»
         .task {
             let requests = env.services.debridRequests
             cloudActive = requests.active.count
@@ -156,10 +161,13 @@ struct DownloadsView: View {
     /// ancho, pero su pantalla no es grande (`WindowMetrics.large`) y la Biblioteca no cambia de forma por debajo.
     @MainActor static var rows: Bool { ThisDevice.isMac || (WindowMetrics.roomy && (ThisDevice.platform != "iphone" || WindowMetrics.large)) }
 
+    /// Abre una parte encima de la Biblioteca en filas (si ya está a la vista, nada).
+    private func open(_ part: Part) { if shownPart != part { openPart(part) } }
+
     @ViewBuilder private func macSplit(_ content: some View) -> some View {
         if Self.rows {
             // BI-A (22 nov 2026): filas como Inicio en vez de la columna de la izquierda (MB1), que se comía un cuarto de la ventana.
-            LibraryHome(saved: saved, downloading: cloudActive + observer.model.active.count) { macPart = $0 }
+            LibraryHome(saved: saved, downloading: cloudActive + observer.model.active.count) { open($0) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             content
@@ -176,71 +184,43 @@ struct DownloadsView: View {
             .accessibilityIdentifier("library-parts")
     }
 
-    private func phoneList(_ model: DownloadsModel) -> some View {
+    /// Con el Duo abierto y acostado, dos columnas, una por mitad: el pliegue cae entre ellas y no a media tarjeta (Fernando,
+    /// 1 dic 2026: «dale una pulida a descargas en el Duo abierto horizontal»). Con la nube, a la izquierda lo de este aparato y
+    /// a la derecha «Lo que pediste»; sin ella, a la izquierda el espacio, lo que baja y la descarga inteligente, y a la
+    /// derecha lo listo para ver. Vacía y sin nube, una sola (el vacío al centro de la pantalla).
+    @ViewBuilder private func phoneList(_ model: DownloadsModel) -> some View {
         let showsCloud = DownloadsCloudPart.shows(env.services)
-        // Con la nube arriba, «Descargando», «Series»… son subsecciones de «En este iPhone» (dos niveles, nada más).
-        let level: DSSectionHead.Level = showsCloud ? .subsection : .section
-        let symbol = { (name: String) in showsCloud ? nil : name }
-        return List {
-            // Primero «Para ver sin internet» y abajo «Lo que pediste» (Fernando, 4 nov 2026, la 1774).
-            if showsCloud {
-                Section {
-                    DSSectionHead(title: Text("Para ver sin internet"), level: .section, symbol: ThisDevice.symbol)   // antes «En este iPhone · sin internet», que se leía como aviso de que no hay red (revisión del 11 nov)
-                        .listHeadRow().accessibilityIdentifier("downloads-device")
-                    if model.items.isEmpty { deviceEmpty(fills: false).listRowBackground(Color.clear) }
-                }
-                .downloadCard()
-            }
-            if !model.items.isEmpty {
-                Section {
-                    StorageBar(parts: [.init(id: "series", label: Text("Series"), bytes: model.readySeries.reduce(0) { $0 + $1.bytes }, color: DS.ListTint.series),
-                                       .init(id: "movies", label: Text("Películas"), bytes: model.readyMovies.reduce(0) { $0 + $1.bytes }, color: DS.ListTint.watching)],
-                               free: model.freeBytes, total: DiskSpace.totalBytes(), format: bytes)
-                }
-                .listRowBackground(DS.surface)
-            }
-            if !model.active.isEmpty {
-                Section {
-                    DSSectionHead(title: "Descargando", count: model.active.count, level: level, symbol: symbol("arrow.down.circle")).listHeadRow()
-                    ForEach(model.active) { row($0, model) }
-                }
-                .downloadCard()
-            }
-            // Listo para ver: series (una fila cada una; dentro, sus temporadas y episodios) y películas, aparte.
-            if !model.readySeries.isEmpty {
-                Section {
-                    DSSectionHead(title: Text("Series"), trailing: Text(verbatim: bytes(model.readySeries.reduce(0) { $0 + $1.bytes })), level: level, symbol: symbol("tv")).listHeadRow()
-                    ForEach(model.readySeries) { g in
-                        NavigationLink(value: DownloadSeriesRoute(metaID: g.metaID)) { seriesRow(g) }
-                            .swipeActions { Button("Borrar", systemImage: "trash", role: .destructive) { model.deleteWithUndo(g.items) }.tint(DS.danger) }
+        Group {
+            if DS.Fold.splits && (showsCloud || !model.items.isEmpty) {
+                // «Orbital usa…» a todo lo ancho arriba y, debajo, las dos columnas empiezan a la misma altura: «Descargando» junto
+                // a «Series» (Fernando, 1 dic 2026: «hacer el de Orbital usa y usar todo el espacio y alinear series y descargando»).
+                VStack(spacing: DS.Space.s2) {
+                    if !model.items.isEmpty { storageCard(model).padding(.top, DS.Space.s2)
+                            // A la orilla de las tarjetas de las listas de abajo: la lista agrupada las deja a 20 pt de la orilla
+                            // (medido en el Duo abierto), no al margen ancho de la página.
+                            .padding(.horizontal, DS.Space.s4 + DS.Space.s1)
+                    }
+                    FoldHalves(splits: true, alignment: .top) {
+                        styledList(model) {
+                            if showsCloud { deviceSections(model, showsCloud: true, storage: false) } else {
+                                activeSection(model, level: .section, symbol: { $0 })
+                                smartSection(model, level: .section, symbol: { $0 })
+                            }
+                        }
+                    } trailing: {
+                        styledList(model) {
+                            if showsCloud { DownloadsCloudPart(sheets: $cloud) } else { readySections(model, level: .section, symbol: { $0 }) }
+                        }
                     }
                 }
-                .downloadCard()
-            }
-            if !model.readyMovies.isEmpty {
-                Section {
-                    DSSectionHead(title: Text("Películas"), trailing: Text(verbatim: bytes(model.readyMovies.reduce(0) { $0 + $1.bytes })), level: level, symbol: symbol("film")).listHeadRow()
-                    // Un renglón por cada copia, siempre (un `if` que a veces no pinta nada descuadra la lista al borrar). Con «Bajar
-                    // también esta», cada versión tiene el suyo: antes la segunda no se podía ver ni borrar y su tamaño sumaba en el de
-                    // la primera (revisión del 27 nov 2026).
-                    ForEach(model.readyMovies.flatMap { g in g.items.map { (g, $0) } }, id: \.1.id) { g, item in
-                        readyRow(title: titleName(g.title, id: g.metaID, kind: g.kind), poster: g.poster, data: [fromMedia(item), item.quality, bytes(item.writtenBytes)].compactMap { $0 }, item: item, model: model)
-                    }
+            } else {
+                styledList(model) {
+                    // Primero «Para ver sin internet» y abajo «Lo que pediste» (Fernando, 4 nov 2026, la 1774).
+                    deviceSections(model, showsCloud: showsCloud)
+                    if showsCloud { DownloadsCloudPart(sheets: $cloud) }
                 }
-                .downloadCard()
+                .readableListWidth()
             }
-            if !model.items.isEmpty {
-                Section {
-                    // Dos flechas en círculo: «automático» (la chispa era el ícono típico de la IA; Fernando, 2 nov 2026, J1).
-                    DSSectionHead(title: "Descarga inteligente", level: level, symbol: symbol(DS.Symbol.automatic)).listHeadRow()
-                    DSToggleRow("Bajar el siguiente episodio", detail: "Cuando acabas de ver uno", isOn: setting(\.autoNextDownload))
-                    DSToggleRow("Borrar al terminar de verlo", isOn: setting(\.deleteWhenWatched))
-                    // El mismo ajuste de Ajustes › Descargas, aquí a la mano (antes era una nota que no se podía tocar; J4).
-                    if !ThisDevice.isMac { DSToggleRow("Solo con Wi‑Fi", symbol: "wifi", isOn: setting(\.wifiOnlyDownloads)) }   // la Mac no tiene datos móviles
-                }
-                .listRowBackground(DS.surface)
-            }
-            if showsCloud { DownloadsCloudPart(sheets: $cloud) }
         }
         .overlay(alignment: .top) {
             // Sin nube y sin nada en cola ni listo: el vacío nativo, con qué hacer (con nube, cada parte tiene el suyo). Arriba,
@@ -249,19 +229,113 @@ struct DownloadsView: View {
         }
         .modifier(CloudSheetsHost(sheets: $cloud, active: showsCloud))
         .perfTag("downloads")   // «downloads.shown» con la lista (o el vacío), «downloads.image» con la primera imagen
-        .listRowSpacing(DS.Space.s2)
-        .listHeadRows()   // el rótulo a 20 de su tarjeta y unos 40 entre secciones (I2)
-        // Si todo cabe (o está vacía), la lista no se mueve: antes bajaba sin nada que ver y el título se encogía.
-        .scrollBounceBehavior(.basedOnSize)
-        // Las tarjetas a 16 pt en todos los tamaños (la lista agrupada las metía 16 o 24 según el ancho) y los encabezados al
-        // ras de ellas, como en el resto de la app.
-        .listSectionMargins(.horizontal, DS.Space.gutter)
-        // El espacio va pegado al selector (la lista agrupada dejaba un hueco grande arriba de su primera sección).
-        .contentMargins(.top, DS.Space.s2, for: .scrollContent)
-        .tint(DS.accent)   // interruptores y botones de la lista: el acento (lo interactivo)
-        .scrollContentBackground(.hidden)   // el fondo lo pone la Biblioteca, el mismo en sus tres partes
-        // Lo que termina pasa de «Descargando» a su lugar en Series o Películas deslizándose, no de golpe.
-        .animation(DS.Motion.snap(reduceMotion) ?? DS.Motion.fade, value: model.items.map { "\($0.id):\($0.state)" })
+    }
+
+    /// Todo lo de este aparato: su rótulo (con la nube), el espacio, lo que baja, lo listo y la descarga inteligente.
+    @ViewBuilder private func deviceSections(_ model: DownloadsModel, showsCloud: Bool, storage: Bool = true) -> some View {
+        // Con la nube arriba, «Descargando», «Series»… son subsecciones de «En este iPhone» (dos niveles, nada más).
+        let level: DSSectionHead.Level = showsCloud ? .subsection : .section
+        let symbol = { (name: String) in showsCloud ? nil : name }
+        if showsCloud {
+            Section {
+                DSSectionHead(title: Text("Para ver sin internet"), level: .section, symbol: ThisDevice.symbol)   // antes «En este iPhone · sin internet», que se leía como aviso de que no hay red (revisión del 11 nov)
+                    .listHeadRow().accessibilityIdentifier("downloads-device")
+                if model.items.isEmpty { deviceEmpty(fills: false).listRowBackground(Color.clear) }
+            }
+            .downloadCard()
+        }
+        if storage { storageSection(model) }
+        activeSection(model, level: level, symbol: symbol)
+        // Listo para ver: series (una fila cada una; dentro, sus temporadas y episodios) y películas, aparte.
+        readySections(model, level: level, symbol: symbol)
+        smartSection(model, level: level, symbol: symbol)
+    }
+
+    /// El espacio que ocupa, como tarjeta de la lista.
+    @ViewBuilder private func storageSection(_ model: DownloadsModel) -> some View {
+        if !model.items.isEmpty { Section { storageBar(model) }.listRowBackground(DS.surface) }
+    }
+
+    /// El espacio que ocupa, como tarjeta suelta (arriba de las dos columnas del Duo), con el mismo aire que en la lista.
+    private func storageCard(_ model: DownloadsModel) -> some View {
+        storageBar(model).padding(.horizontal, DS.Space.s4 + DS.Space.s1).padding(.vertical, DS.Space.s4)
+            .dsCard(.card)
+    }
+
+    private func storageBar(_ model: DownloadsModel) -> some View {
+        StorageBar(parts: [.init(id: "series", label: Text("Series"), bytes: model.readySeries.reduce(0) { $0 + $1.bytes }, color: DS.ListTint.series),
+                           .init(id: "movies", label: Text("Películas"), bytes: model.readyMovies.reduce(0) { $0 + $1.bytes }, color: DS.ListTint.watching)],
+                   free: model.freeBytes, total: DiskSpace.totalBytes(), format: bytes)
+    }
+
+    /// Lo que se está bajando.
+    @ViewBuilder private func activeSection(_ model: DownloadsModel, level: DSSectionHead.Level, symbol: (String) -> String?) -> some View {
+        if !model.active.isEmpty {
+            Section {
+                DSSectionHead(title: "Descargando", count: model.active.count, level: level, symbol: symbol("arrow.down.circle")).listHeadRow()
+                ForEach(model.active) { row($0, model) }
+            }
+            .downloadCard()
+        }
+    }
+
+    /// Lo listo para ver: series y películas.
+    @ViewBuilder private func readySections(_ model: DownloadsModel, level: DSSectionHead.Level, symbol: (String) -> String?) -> some View {
+        if !model.readySeries.isEmpty {
+            Section {
+                DSSectionHead(title: Text("Series"), trailing: Text(verbatim: bytes(model.readySeries.reduce(0) { $0 + $1.bytes })), level: level, symbol: symbol("tv")).listHeadRow()
+                ForEach(model.readySeries) { g in
+                    NavigationLink(value: DownloadSeriesRoute(metaID: g.metaID)) { seriesRow(g) }
+                        .swipeActions { Button("Borrar", systemImage: "trash", role: .destructive) { model.deleteWithUndo(g.items) }.tint(DS.danger) }
+                }
+            }
+            .downloadCard()
+        }
+        if !model.readyMovies.isEmpty {
+            Section {
+                DSSectionHead(title: Text("Películas"), trailing: Text(verbatim: bytes(model.readyMovies.reduce(0) { $0 + $1.bytes })), level: level, symbol: symbol("film")).listHeadRow()
+                // Un renglón por cada copia, siempre (un `if` que a veces no pinta nada descuadra la lista al borrar). Con «Bajar
+                // también esta», cada versión tiene el suyo: antes la segunda no se podía ver ni borrar y su tamaño sumaba en el de
+                // la primera (revisión del 27 nov 2026).
+                ForEach(model.readyMovies.flatMap { g in g.items.map { (g, $0) } }, id: \.1.id) { g, item in
+                    readyRow(title: titleName(g.title, id: g.metaID, kind: g.kind), poster: g.poster, data: [fromMedia(item), item.quality, bytes(item.writtenBytes)].compactMap { $0 }, item: item, model: model)
+                }
+            }
+            .downloadCard()
+        }
+    }
+
+    /// «Descarga inteligente»: bajar el siguiente, borrar al terminar y solo con Wi‑Fi.
+    @ViewBuilder private func smartSection(_ model: DownloadsModel, level: DSSectionHead.Level, symbol: (String) -> String?) -> some View {
+        if !model.items.isEmpty {
+            Section {
+                // Dos flechas en círculo: «automático» (la chispa era el ícono típico de la IA; Fernando, 2 nov 2026, J1).
+                DSSectionHead(title: "Descarga inteligente", level: level, symbol: symbol(DS.Symbol.automatic)).listHeadRow()
+                DSToggleRow("Bajar el siguiente episodio", detail: "Cuando acabas de ver uno", isOn: setting(\.autoNextDownload))
+                DSToggleRow("Borrar al terminar de verlo", isOn: setting(\.deleteWhenWatched))
+                // El mismo ajuste de Ajustes › Descargas, aquí a la mano (antes era una nota que no se podía tocar; J4).
+                if !ThisDevice.isMac { DSToggleRow("Solo con Wi‑Fi", symbol: "wifi", isOn: setting(\.wifiOnlyDownloads)) }   // la Mac no tiene datos móviles
+            }
+            .listRowBackground(DS.surface)
+        }
+    }
+
+    /// La lista de Descargas con su forma (la misma en una columna o en las dos mitades del Duo).
+    private func styledList(_ model: DownloadsModel, @ViewBuilder _ content: () -> some View) -> some View {
+        List { content() }
+            .listRowSpacing(DS.Space.s2)
+            .listHeadRows()   // el rótulo a 20 de su tarjeta y unos 40 entre secciones (I2)
+            // Si todo cabe (o está vacía), la lista no se mueve: antes bajaba sin nada que ver y el título se encogía.
+            .scrollBounceBehavior(.basedOnSize)
+            // Las tarjetas a 16 pt en todos los tamaños (la lista agrupada las metía 16 o 24 según el ancho) y los encabezados al
+            // ras de ellas, como en el resto de la app.
+            .listSectionMargins(.horizontal, DS.Space.gutter)
+            // El espacio va pegado al selector (la lista agrupada dejaba un hueco grande arriba de su primera sección).
+            .contentMargins(.top, DS.Space.s2, for: .scrollContent)
+            .tint(DS.accent)   // interruptores y botones de la lista: el acento (lo interactivo)
+            .scrollContentBackground(.hidden)   // el fondo lo pone la Biblioteca, el mismo en sus tres partes
+            // Lo que termina pasa de «Descargando» a su lugar en Series o Películas deslizándose, no de golpe.
+            .animation(DS.Motion.snap(reduceMotion) ?? DS.Motion.fade, value: model.items.map { "\($0.id):\($0.state)" })
     }
 
     /// Nada descargado en este aparato: qué hacer y su única salida, buscar qué ver.

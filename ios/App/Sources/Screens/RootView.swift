@@ -315,7 +315,7 @@ struct MainTabs: View {
                 .navigationDestination(for: WatchingRoute.self) { _ in WatchingView { paths[1].append($0) } }   // Lo que ves
         }.tint(DS.primary).macHidesTabBar().ratingReminderRoom()
     }
-    private var libraryStack: some View { NavigationStack(path: $paths[3]) { DownloadsView() }.tint(DS.primary).macHidesTabBar().ratingReminderRoom() }
+    private var libraryStack: some View { NavigationStack(path: $paths[3]) { DownloadsView { paths[3].append($0) } }.tint(DS.primary).macHidesTabBar().ratingReminderRoom() }
     private var searchStack: some View { NavigationStack(path: $paths[2]) { BrowseView() }.tint(DS.primary).macHidesTabBar().ratingReminderRoom() }
 
     /// Las cuatro pestañas, cada una con su pila de navegación. En la Mac, una baraja (`MacTabDeck`): las pantallas ya

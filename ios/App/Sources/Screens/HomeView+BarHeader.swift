@@ -9,9 +9,9 @@ extension HomeView {
     /// arriba donde está… la señal… y horas, porque si no siento que se desperdicia espacio»).
     static var headerInBar: Bool { WindowMetrics.shortPhone || WindowMetrics.duoInner }
 
-    /// Todo del lado izquierdo, en un solo elemento: el logo completo, el control y tu foto. Del lado derecho iOS pone la hora
-    /// y la señal pegadas a la cámara (el círculo de la esquina de arriba a la derecha), así que no se les estorba. Si el
-    /// control y la foto fueran del lado derecho, iOS los esconde en un botón «…» porque no caben junto a la hora.
+    /// El logo a la izquierda y el control y tu foto a la derecha, como en todo iPhone (Fernando, 1 dic 2026: «mantener el
+    /// patrón que la gente sabe de que perfil, ajustes está a la derecha… en cualquier modo»). Antes iban junto al logo porque
+    /// iOS los mandaba a «…» al lado de la hora; con prioridad alta (iOS 27) se quedan a la vista.
     /// Sin nada en la TV, el control de tu Orbital vive en el encabezado (con algo reproduciéndose, en el accesorio de abajo).
     var showsRemote: Bool { openRemote != nil && (tvNow.model.now == nil || !Self.hasTabAccessory) }
 
@@ -21,7 +21,7 @@ extension HomeView {
 
     @ToolbarContentBuilder var barHeader: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) { AppMark(small: true).fixedSize() }.sharedBackgroundVisibility(.hidden)
-        ToolbarItem(placement: .topBarLeading) {
+        ToolbarItem(placement: .topBarTrailing) {
             HStack(spacing: DS.Space.s2) {   // con más aire ya no cabe junto a la hora: iOS manda el renglón a «…» (probado)
                 if showsRemote {
                     Button { openRemote?() } label: {
@@ -36,6 +36,7 @@ extension HomeView {
             .fixedSize()
         }
         .sharedBackgroundVisibility(.hidden)
+        .keepsVisible()
     }
 
     /// HB1-B (Fernando, 27 nov 2026: «vamos con el filtro en la portada»): el filtro de Inicio va recogido (solo lo que ves) en
@@ -63,5 +64,12 @@ extension HomeView {
                 // oscuro el arte llega a la orilla (solo el margen).
                 .padding(.top, DS.Space.gutter).padding(.trailing, scheme == .dark ? DS.Space.gutter : DS.Space.gutter * 2)
         }
+    }
+}
+
+extension ToolbarContent {
+    /// Que iOS no lo mande a «…» cuando falta espacio junto a la hora (iOS 27; antes, como venga).
+    @ToolbarContentBuilder func keepsVisible() -> some ToolbarContent {
+        if #available(iOS 27.0, *) { visibilityPriority(.high) } else { self }
     }
 }

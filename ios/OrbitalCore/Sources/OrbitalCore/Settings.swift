@@ -310,9 +310,12 @@ public final class TitlePreferences: @unchecked Sendable {
     /// «Comprobado»: las pistas de audio reales de cada versión que ya viste (por su huella `Source.key`, la misma de la TV).
     static let checkedKey = "checked-audio", checkedLimit = 2000
     private var checked: [String: [AudioLanguage]]
+    /// Las versiones que fallaron en cada video, recordadas un rato (`FailedVersions`).
+    public let failedVersions: FailedVersions
 
     public init(_ kv: KeyValueStore) {
         self.kv = kv
+        failedVersions = FailedVersions(kv)
         all = kv.data(Self.key).flatMap { try? JSONDecoder().decode([String: Saved].self, from: $0) } ?? [:]
         resumes = kv.data(Self.resumeKey).flatMap { try? JSONDecoder().decode([String: ResumeChoice].self, from: $0) } ?? [:]
         resumePending = kv.data(Self.resumePendingKey).flatMap { try? JSONDecoder().decode(Set<String>.self, from: $0) } ?? []
