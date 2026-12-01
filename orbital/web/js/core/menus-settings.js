@@ -465,8 +465,9 @@ export function phoneGamesMenu({ games = [], cloud } = {}) {
       command: cloud && allow ? allow.command : cloud ? { type: "phone-game-carry", id: g.id, carry: true } : { type: "stay" } };
   };
   // Fase 7: la actualización y lo descargable de Switch viajan con el juego (la TV los busca junto a él y en Ryujinx).
-  const extras = (g) => [g.update && "con su actualización", g.dlc && `${g.dlc} ${g.dlc === 1 ? "extra" : "extras"}`]
-    .filter(Boolean).map((t) => ` · ${t[0].toUpperCase()}${t.slice(1)}`).join("");
+  // Las mismas palabras que la ficha del iPhone (design/vocabulario.json).
+  const extras = (g) => [g.update && "Con su actualización", g.dlc && `${g.dlc} ${g.dlc === 1 ? "extra" : "extras"}`]
+    .filter(Boolean).map((t) => ` · ${t}`).join("");
   const row = (g) => g.state === "listo" ? readyRow(g)
     : { icon: g.state === "demasiados" ? "warning" : "info", label: g.title, value: VALUE[g.state] || VALUE.preparar,
         hint: HINT[g.state] || g.how || "Aún no se puede bajar", command: g.state === "huella" ? refresh : { type: "stay" } };

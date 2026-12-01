@@ -1405,6 +1405,17 @@
         }
       }
     },
+    "%lld extras": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld extras"
+          }
+        }
+      }
+    },
     "%lld frases · cómo pedirlo · si no funciona": {
       "extractionState": "manual",
       "localizations": {
@@ -1999,6 +2010,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 episode"
+          }
+        }
+      }
+    },
+    "1 extra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 extra"
           }
         }
       }
@@ -7504,6 +7526,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "With awards, only format, era and what you've watched apply."
+          }
+        }
+      }
+    },
+    "Con su actualización": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With its update"
+          }
+        }
+      }
+    },
+    "Con su actualización · %lld extras": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With its update · %lld extras"
+          }
+        }
+      }
+    },
+    "Con su actualización · 1 extra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With its update · 1 extra"
           }
         }
       }
@@ -17029,6 +17084,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Include what I've watched"
+          }
+        }
+      }
+    },
+    "Incluye": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Includes"
           }
         }
       }

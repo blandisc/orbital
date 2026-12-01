@@ -34,16 +34,76 @@ public enum ExtrasDeSwitch {
         return ["paths": tuyas + deOrbital, "selected": escogida]
     }
 
-    /// `dlc.json` de un juego: lo tuyo igual; de lo de Orbital, lo que ya estaba (con lo que hayas apagado) y lo nuevo con su
-    /// lista de contenidos (`leer`, de Ryujinx; si no la pudo leer, entra la próxima vez).
-    public static func descargables(_ actual: [[String: Any]], deOrbital: [String], esDeOrbital: (String) -> Bool,
-                                    leer: (String) -> [[String: Any]]) -> [[String: Any]] {
-        let ruta = { (d: [String: Any]) in d["path"] as? String ?? "" }
-        var salida = actual.filter { !esDeOrbital(ruta($0)) || deOrbital.contains(ruta($0)) }
-        for nueva in deOrbital where !salida.contains(where: { ruta($0) == nueva }) {
-            let contenidos = leer(nueva)
-            if !contenidos.isEmpty { salida.append(["path": nueva, "dlc_nca_list": contenidos]) }
+    /// Lo que Orbital recuerda de sus extras, aparte de `dlc.json` (MeloNX la reescribe con Codable y borraría lo ajeno):
+    /// la huella (tamaño y fecha) de cada uno ya leído, los que Ryujinx no pudo leer (no se reintentan hasta que cambien) y
+    /// los que tenías apagados cuando hubo que sacarlos para releerlos. Vive en `games/<id>/orbital-extras.json`.
+    public struct Registro: Codable, Equatable, Sendable {
+        public var huellas: [String: String] = [:]
+        public var fallidos: [String: String] = [:]
+        public var apagados: [String] = []
+        public init() {}
+
+        public static func leer(en juego: URL) -> Registro {
+            (try? Data(contentsOf: juego.appendingPathComponent(archivo))).flatMap { try? JSONDecoder().decode(Registro.self, from: $0) } ?? Registro()
         }
+
+        public func guardar(en juego: URL) {
+            try? FileManager.default.createDirectory(at: juego, withIntermediateDirectories: true)
+            try? JSONEncoder().encode(self).write(to: juego.appendingPathComponent(Self.archivo), options: .atomic)
+        }
+
+        static let archivo = "orbital-extras.json"
+    }
+
+    /// `dlc.json` de un juego: lo tuyo igual; de lo de Orbital, lo que ya estaba (con lo que hayas apagado) y lo nuevo con su
+    /// lista de contenidos. `leer` es Ryujinx: nil si ahora no se puede intentar (otro hilo, juego corriendo), vacía si no lo
+    /// pudo leer. Si Orbital cambió un extra con el mismo nombre, se relee; si no se puede, sale de la lista (sus contenidos
+    /// viejos ya no existen: Ryujinx se caería al montarlo) y entra al releerlo, apagado si lo tenías apagado.
+    public static func descargables(_ actual: [[String: Any]], deOrbital: [String], esDeOrbital: (String) -> Bool,
+                                    registro: inout Registro, huella: (String) -> String? = { _ in nil },
+                                    leer: (String) -> [[String: Any]]?) -> [[String: Any]] {
+        let ruta = { (d: [String: Any]) in d["path"] as? String ?? "" }
+        let encendido = { (d: [String: Any]) in (d["dlc_nca_list"] as? [[String: Any]])?.first?["is_enabled"] as? Bool ?? true }
+        var salida: [[String: Any]] = []
+        var intentados: Set<String> = []   // leído (o intentado) en esta pasada: un .nsp de GB no se abre dos veces
+        for entrada in actual {
+            let r = ruta(entrada)
+            guard esDeOrbital(r) else { salida.append(entrada); continue }
+            guard deOrbital.contains(r) else { continue }
+            let ahora = huella(r)
+            guard let ahora, let antes = registro.huellas[r], ahora != antes else {
+                if let ahora, registro.huellas[r] == nil { registro.huellas[r] = ahora }
+                salida.append(entrada); continue
+            }
+            // Cambió con el mismo nombre.
+            intentados.insert(r)
+            let leidos = leer(r)
+            if let contenidos = leidos, !contenidos.isEmpty {
+                var e = entrada
+                e["dlc_nca_list"] = contenidos.map { var c = $0; c["is_enabled"] = encendido(entrada); return c }
+                registro.huellas[r] = ahora
+                salida.append(e)
+            } else {
+                registro.huellas[r] = nil
+                if leidos != nil { registro.fallidos[r] = ahora }   // vacía = no se pudo; nil = ahora no
+                if !encendido(entrada), !registro.apagados.contains(r) { registro.apagados.append(r) }
+            }
+        }
+        for nueva in deOrbital where !intentados.contains(nueva) && !salida.contains(where: { ruta($0) == nueva }) {
+            let ahora = huella(nueva)
+            if let ahora, registro.fallidos[nueva] == ahora { continue }   // ya falló así: no se reintenta hasta que cambie
+            guard let contenidos = leer(nueva) else { continue }
+            guard !contenidos.isEmpty else { if let ahora { registro.fallidos[nueva] = ahora }; continue }
+            let prendido = !registro.apagados.contains(nueva)
+            salida.append(["path": nueva, "dlc_nca_list": contenidos.map { var c = $0; c["is_enabled"] = prendido; return c }])
+            registro.huellas[nueva] = ahora
+            registro.fallidos[nueva] = nil
+            registro.apagados.removeAll { $0 == nueva }
+        }
+        let siguen = Set(deOrbital)
+        registro.huellas = registro.huellas.filter { siguen.contains($0.key) }
+        registro.fallidos = registro.fallidos.filter { siguen.contains($0.key) }
+        registro.apagados = registro.apagados.filter { siguen.contains($0) }
         return salida
     }
 

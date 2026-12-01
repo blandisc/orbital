@@ -259,14 +259,12 @@ igual (más la foto y elegir con cuál sigues), la Delta nueva, los lugares de p
 **Fase 7 en la Lenovo (desde la Mac no se llega: ni ssh ni el puerto 8710).** Con el código nuevo, una línea comprueba
 que LM3 da su número y que las tres viajan:
 `.venv\Scripts\python -c "from pathlib import Path; from orbital import phone_games as p; print([p.switch_title_id(f) for f in Path(r'C:\Orbital\ROMs\switch').glob('Luigi*Mansion 3.nsp')])"`
-debe decir `['0100dca0064a6000']`; luego Ajustes › Jugar › Juegos en tu iPhone dice «con su actualización» en MK8 (y «1 extra»)
+debe decir `['0100dca0064a6000']`; luego Ajustes › Jugar › Juegos en tu iPhone dice «Con su actualización» en MK8 (y «1 extra»)
 y en LM3. *No hecho*: esa prueba con los archivos reales, MeloNX nueva instalada en el iPhone y jugar MK8 4.0.1 con el
-pase de pistas en MeloNX. En el iPhone, la ficha del juego aún no dice «con su actualización» (la TV sí). Revisión independiente (6 hallazgos) aplicada: «Delete» en las hojas de
-MeloNX ya no borra el archivo de Orbital (sale de la lista y se anota en `games/<id>/orbital-quitados.json`), apagar la
-actualización de Orbital se respeta, el extra se lee solo en el hilo principal sin juego corriendo, un boleto de extra da
-el número del juego (`& ~0x1FFF`) y el Title ID vacío (`0000…`) no se toca. *No hecho* de esa revisión: que el C# de
-`getDlcNcaList` (`Ryujinx.Headless.SDL2/Program.cs`) atrape un .nsp roto en vez de cerrar la app (hay que recompilar la
-parte de .NET), y releer un extra que Orbital cambie con el mismo nombre.
+pase de pistas en MeloNX. Revisión independiente (6 hallazgos) aplicada: «Delete» en las hojas de MeloNX ya no borra el archivo de Orbital (sale de la lista y se anota en `games/<id>/orbital-quitados.json`), apagar la actualización de Orbital se respeta, el extra se lee solo en el hilo principal sin juego corriendo, un boleto de extra da el número del juego (`& ~0x1FFF`) y el Title ID vacío (`0000…`) no se toca.
+
+**Fase 7, segunda vuelta (1 dic, noche).** *Comprobado con toques* (17 Pro, iOS 27, demo): la ficha del juego en el iPhone dice «Incluye: Con su actualización · 1 extra» en MK8, «Con su actualización» en LM3 y nada en un juego sin extras (`GameExtrasUITests`, 3/3); llega en `/api/companion/games` (`update`, `dlc`, de `phone_games.extras_of`, solo si hay algo). La TV dice las mismas palabras («Con su actualización», `design/vocabulario.json`). *Hecho sin comprobar* (compila; sin iPhone): el C# de `getDlcNcaList` (`Ryujinx.Headless.SDL2/Program.cs`) atrapa un .nsp roto y regresa «no se pudo» en vez de cerrar MeloNX (parte de .NET recompilada; la lista se suelta con `free` en `Ryujinx.swift`); un extra que Orbital cambia con el mismo nombre se relee conservando si lo tenías apagado, y si no se puede leer sale de la lista y regresa al releerlo (`ExtrasDeSwitch.Registro` en `games/<id>/orbital-extras.json`: huellas, fallidos y apagados; un .nsp de GB no se abre dos veces); «Jugar» desde Orbital instala lo nuevo antes de abrir. Revisión independiente con 1 hallazgo medio (doble lectura) arreglado y 3 pruebas agregadas. *No hecho*: probarlo en el iPhone con MK8 4.0.1 y el pase (necesita el iPhone de Fer).
+
 iCube vive fuera de git en `/var/tmp/orbital-motores/icube` (como las demás apps: su copia del paquete
 se regenera con `ios/Engines/OrbitalPartidas/copiar-a-motor.sh <carpeta>` tras cambiarlo).
 

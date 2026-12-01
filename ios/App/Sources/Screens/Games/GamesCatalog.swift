@@ -104,6 +104,9 @@ struct GameItem: Identifiable, Hashable {
     var cloud: OrbitalRemote.Cloud?
     /// La TV puede guardar copias en tu OneDrive (dio el permiso). Sin él, «Llevar conmigo» no se ofrece en el iPhone.
     var cloudOk = true
+    /// Fase 7 (Switch): viaja con su actualización y cuántos extras (como lo dice la TV en Juegos en tu iPhone).
+    var withUpdate = false
+    var extras = 0
     /// Está completo en tu OneDrive: se puede bajar fuera de casa aunque la TV esté apagada.
     var awayReady: Bool { cloud?.ready == true && tvFile }
 
@@ -349,7 +352,7 @@ extension GamesCatalog {
                             lastPlayedDays: g.lastPlayed.map { max(0, Calendar.current.dateComponents([.day], from: $0, to: now).day ?? 0) },
                             addedDays: index, art: GameArtwork(cover: g.cover, hero: g.hero, logo: g.logo), phone: phone?.id,
                             downloadable: false, tvFile: g.file && phone?.canDownload == true, engineGame: phone, tvProblem: g.problem,
-                            cloud: g.cloud, cloudOk: g.cloudOk == true)
+                            cloud: g.cloud, cloudOk: g.cloudOk == true, withUpdate: g.update != nil, extras: g.extras ?? 0)
                 .placed(phone.map { PhoneGame.placement(file: g.file && $0.canDownload, state: downloads[$0.id], byHand: $0.known) },
                         state: phone.flatMap { downloads[$0.id] })
         }
@@ -366,6 +369,8 @@ extension GamesCatalog {
                      addedDays: added, versionHint: version, runsSource: source)
         }
         func withTwoScreens(_ g: GameItem) -> GameItem { var g = g; g.dualScreen = true; return g }
+        /// Fase 7: los dos de Switch viajan con su actualización (MK8 también con el pase de pistas), como en tu TV.
+        func withExtras(_ g: GameItem, _ extras: Int = 0) -> GameItem { var g = g; g.withUpdate = true; g.extras = extras; return g }
         /// Los que ya tienen app de consola en el iPhone (IJ1-A) se ven como los de verdad: «Jugar», sin bajar nada.
         func asReal(_ g: GameItem) -> GameItem {
             guard g.phoneGame != nil else { return g }
@@ -373,8 +378,8 @@ extension GamesCatalog {
         }
         let s = GameConsole.nintendoSwitch
         return GamesCatalog(games: [
-            game("lm3", "Luigi's Mansion 3", s, 2019, 7.1, .phone, played: 580, favorite: true, last: 0, added: 40),
-            game("mk8", "Mario Kart 8 Deluxe", s, 2017, 13.4, .phone, played: 1210, favorite: true, last: 3, added: 90),
+            withExtras(game("lm3", "Luigi's Mansion 3", s, 2019, 7.1, .phone, played: 580, favorite: true, last: 0, added: 40)),
+            withExtras(game("mk8", "Mario Kart 8 Deluxe", s, 2017, 13.4, .phone, played: 1210, favorite: true, last: 3, added: 90), 1),
             game("smo", "Super Mario Odyssey", s, 2017, 5.7, .phone, played: 0, runs: .issues, fast: true, added: 2,
                  version: "Tu copia es la 1.3.0. Con la actualización 1.4.1 corre más rápido y calienta menos el iPhone."),
             game("spl3", "Splatoon 3", s, 2022, 6.2, .tv, played: 95, runs: .issues, fast: true, last: 12, added: 60,

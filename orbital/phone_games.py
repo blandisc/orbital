@@ -282,6 +282,13 @@ def _switch_files_in(folder: Path) -> list[tuple[str, Path]]:
 SWITCH_EXTRAS = True
 
 
+def extras_of(files: list[GameFile]) -> dict:
+    """Lo que viaja con un juego de Switch, como lo dicen la TV y el iPhone: el nombre de su actualización («» si no
+    lleva) y cuántos extras."""
+    return {"update": next((f.path.removeprefix("updates/") for f in files if f.path.startswith("updates/")), ""),
+            "dlc": sum(1 for f in files if f.path.startswith("dlc/"))}
+
+
 def switch_title_id(rom: Path) -> str | None:
     """El Title ID de un juego de Switch: el del nombre (`[0100…]`) o, si no lo trae (`Luigi's Mansion 3.nsp`), el de su
     boleto (`<rights id>.tik`) en la tabla del .nsp, que se lee sin llaves. None si no se sabe."""
@@ -885,8 +892,7 @@ def summary(items: list[LibraryItem], prepared: Path | None, prints: Fingerprint
         rows.append({"id": item.id, "phone": m.phone, "engine": m.engine, "title": item.title, "state": state,
                      "prepared": bool(prepared and m.phone and (prepared / m.phone).is_dir()),
                      "size": total, "files": len(files), "version": prints.version(files) or "" if files else "",
-                     "update": next((f.path.removeprefix("updates/") for f in files if f.path.startswith("updates/")), ""),
-                     "dlc": sum(1 for f in files if f.path.startswith("dlc/")),
+                     **extras_of(files),
                      "how": how})
     order = {"listo": 0, "huella": 1}
     rows.sort(key=lambda r: (order.get(r["state"], 2), r["title"].lower()))

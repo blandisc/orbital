@@ -310,6 +310,7 @@ def test_the_iphone_downloads_by_parts_only_with_its_key(tmp_path, monkeypatch):
         assert (emerald["phone"], emerald["file"], emerald["size"]) == ("emerald", True, len(data))
         # Por consola: otro juego de GBA también se baja, con Delta, aunque nadie lo haya anotado.
         assert (other["phone"], other["engine"], other["file"], other["size"]) == (None, "delta", True, 1)
+        assert "update" not in emerald and "dlc" not in emerald  # fase 7: solo lo trae el que lleva extras
 
         assert public.get(f"/api/companion/games/files?id={emerald['id']}").status_code == 401
         assert public.get(f"/api/companion/games/files?id={emerald['id']}",
@@ -475,7 +476,9 @@ def test_luigis_mansion_reads_its_number_from_inside_the_nsp(tmp_path, monkeypat
     game = LibraryItem(id="emu:switch:2", title="Luigi's Mansion 3", category="emulators", source="switch", system="switch",
                        runners=[Runner("ryujinx", "Ryujinx", [str(tmp_path / "Ryujinx.exe"), str(lm3)])])
     assert phone_games.switch_title_id(lm3) == "0100dca0064a6000"
-    assert [f.path for f in phone_games.game_files(game)] == [lm3.name, f"updates/{update.name}"]
+    files = phone_games.game_files(game)
+    assert [f.path for f in files] == [lm3.name, f"updates/{update.name}"]
+    assert phone_games.extras_of(files) == {"update": update.name, "dlc": 0}  # la ficha del iPhone y la TV lo dicen
     assert phone_games.launch_hint(game, phone_games.match(game)) == "0100dca0064a6000"
 
 

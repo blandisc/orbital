@@ -75,6 +75,11 @@ final class LibraryGamesTests: XCTestCase {
         XCTAssertEqual(withEngine.first?.engine, "icube")
         XCTAssertEqual(withEngine.first?.launch, "GPIE01")
         XCTAssertEqual(withEngine.first?.problem, "demasiados")
+        XCTAssertNil(withEngine.first?.update, "sin actualización la TV no manda nada")
+        // Fase 7: la ficha dice «Con su actualización · 1 extra» como la TV (`phone_games.extras_of`).
+        let mk8 = OrbitalRemote.parseGames(JSON.parse(Data(#"{"games":[{"id":"s","title":"Mario Kart 8 Deluxe","system":"switch","update":"MK8 [UPD] [0100152000022800][v1507328].nsp","dlc":1}]}"#.utf8)), base: nil)
+        XCTAssertEqual(mk8.first?.update, "MK8 [UPD] [0100152000022800][v1507328].nsp")
+        XCTAssertEqual(mk8.first?.extras, 1)
         let files = try XCTUnwrap(OrbitalRemote.parseGameFiles(JSON.parse(Data(#"{"id":"emu:gba:1","phone":"emerald","size":16777216,"version":"3f2a","files":[{"path":"GOW3/PS3_GAME/EBOOT.BIN","size":16777216,"mtime":1,"sha256":"ab12"}]}"#.utf8))))
         XCTAssertEqual(files.files, [.init(path: "GOW3/PS3_GAME/EBOOT.BIN", bytes: 16_777_216, sha256: "ab12")])
         XCTAssertEqual(files.version, "3f2a")

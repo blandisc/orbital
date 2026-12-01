@@ -136,6 +136,8 @@ TRANSLATIONS = {
     'No se pudo mandar tu partida; sigue aquí': "Your save couldn't be sent; it's still here", 'No se pudo mandar · se reintenta solo': "Couldn't send · retries on its own",
     'Pantalla de arriba': 'Top screen', 'Partida al día con la TV': 'Save up to date with the TV', 'Partidas': 'Saves',
     'Pide el modo rápido': 'Needs fast mode', 'Portátiles': 'Handhelds',
+    'Incluye': 'Includes', 'Con su actualización': 'With its update', 'Con su actualización · 1 extra': 'With its update · 1 extra',
+    'Con su actualización · %lld extras': 'With its update · %lld extras', '1 extra': '1 extra', '%lld extras': '%lld extras',
     'Prende Orbital en la TV y conéctate a la misma wifi para ver tu catálogo.': 'Turn on Orbital on the TV and join the same Wi-Fi to see your catalog.',
     'Primera vez': 'First time', 'Quitar de Favoritos': 'Remove from Favorites', 'Quitar del iPhone': 'Remove from iPhone',
     "Quitar los que no juegas en un mes": "Remove ones you haven't played in a month",

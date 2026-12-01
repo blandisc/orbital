@@ -41,6 +41,7 @@
     { "texto": "Sí, avísame", "en": ["ios"], "nota": "PT24 (4 nov 2026): contesta «¿Te aviso cuando esté listo?» en la pantalla de un episodio que baja en la nube. La TV lo revisa con el reproductor real." }
   ],
   "nombres": [
+    { "texto": "Con su actualización", "en": ["tv", "ios"], "nota": "Fase 7 de juegos (1 dic 2026): lo que viaja con un juego de Switch; en la TV, la fila de Ajustes › Jugar › Juegos en tu iPhone («Se baja tal cual · Con su actualización · 1 extra»); en el iPhone, el renglón «Incluye» de la ficha del juego." },
     { "texto": "Quitar de tu OneDrive", "en": ["tv", "ios"], "evitar": ["Dejar de llevar", "Seguir llevándolo", "Llevar conmigo"], "nota": "PJ3-B (Fernando, 30 nov 2026: «Vamos con tus sugerencias»): la copia de un juego en tu OneDrive se nombra igual en la TV y el iPhone; «llevar» sonaba a algo que haces tú, y desde JM1-A sube sola." },
     { "texto": "Guardar copia en tu OneDrive", "en": ["tv", "ios"], "nota": "PJ3-B (Fernando, 30 nov 2026: «Vamos con tus sugerencias»): la copia de un juego en tu OneDrive se nombra igual en la TV y el iPhone; «llevar» sonaba a algo que haces tú, y desde JM1-A sube sola." },
     { "texto": "En fila para subir", "en": ["tv", "ios"], "nota": "Fase 8 (30 nov 2026): la copia de un juego en tu OneDrive se dice igual en el iPhone (GameDetailView) y en la TV (cloudValue y phoneGameUncarryMenu)." },

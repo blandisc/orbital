@@ -353,6 +353,7 @@ struct GameDetailView: View {
                 if let note = game.note { GameFact(label: "Qué se sabe", value: Text(note)) }
             }
             if game.needsFastMode { GameFact(label: "Al abrir", value: Text("Pide el modo rápido")) }
+            if let extras = Self.extrasText(game) { GameFact(label: "Incluye", value: extras) }
             if let daysCount = engineDaysLeft, daysCount <= GameItem.engineWarningDays, let engine = game.phoneGame?.engine {
                 GameFact(label: "Su app", value: daysCount == 0 ? Text("\(Text(verbatim: engine.name)) ya no abre: se reinstala desde la Mac")   // no-es-título: el nombre de la app de consola
                                                                : Text("\(Text(verbatim: engine.name)) deja de abrir en \(daysCount) días: se reinstala desde la Mac"))   // no-es-título: la app de consola
@@ -361,6 +362,18 @@ struct GameDetailView: View {
             if game.place == .phone {
                 GameFact(label: "Mando", value: pads.connected ? Text("\(Text(verbatim: pads.name ?? "")) · conectado") : Text("Botones en pantalla"))
             }
+        }
+    }
+
+    /// Fase 7: lo que viaja con un juego de Switch, con las palabras de la TV (`extras` en menus-settings.js).
+    static func extrasText(_ game: GameItem) -> Text? {
+        switch (game.withUpdate, game.extras) {
+        case (false, 0): nil
+        case (true, 0): Text("Con su actualización")
+        case (true, 1): Text("Con su actualización · 1 extra")
+        case (true, let n): Text("Con su actualización · \(n) extras")
+        case (false, 1): Text("1 extra")
+        case (false, let n): Text("\(n) extras")
         }
     }
 

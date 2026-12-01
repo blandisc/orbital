@@ -22,6 +22,9 @@ extension OrbitalRemote {
         public var cloud: Cloud? = nil
         /// Fase 8: la TV tiene permiso de guardar copias en tu OneDrive (si no, «Llevar conmigo» no se ofrece aquí).
         public var cloudOk: Bool? = nil
+        /// Fase 7 (Switch): la actualización que viaja con el juego (su archivo) y cuántos extras; nil si no lleva.
+        public var update: String? = nil
+        public var extras: Int? = nil
     }
 
     /// Cómo va la copia de un juego en tu OneDrive: «en cola», «subiendo» (con cuánto), «listo», «preparando» o
@@ -85,7 +88,8 @@ extension OrbitalRemote {
                                logo: g["logo"]?.bool == true ? art(id, "logo") : nil,
                                bytes: Int64(g["size"]?.doubleValue ?? 0), file: g["file"]?.bool ?? false,
                                engine: g["engine"]?.nonEmptyString, launch: g["launch"]?.nonEmptyString,
-                               problem: g["problem"]?.nonEmptyString, cloud: Cloud.parse(g["cloud"]), cloudOk: g["cloud_ok"]?.bool)
+                               problem: g["problem"]?.nonEmptyString, cloud: Cloud.parse(g["cloud"]), cloudOk: g["cloud_ok"]?.bool,
+                               update: g["update"]?.nonEmptyString, extras: g["dlc"]?.doubleValue.map(Int.init).flatMap { $0 > 0 ? $0 : nil })
         }
     }
 

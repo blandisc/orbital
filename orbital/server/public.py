@@ -561,6 +561,9 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
                 listing = game_listing(item)
                 row.update({"engine": m.engine, "size": listing["size"], "file": bool(listing["files"]),
                             "launch": phone_games.launch_hint(item, m), "problem": listing["problem"] or None})
+                extras = phone_games.extras_of(listing["files"])  # fase 7: la ficha del iPhone lo dice como la TV
+                if extras["update"] or extras["dlc"]:
+                    row.update(extras)
                 nube = cloud()
                 carried = nube.status(item.id)  # fase 8: «Llevar conmigo» y cómo va la subida a OneDrive
                 if carried["carry"]:
