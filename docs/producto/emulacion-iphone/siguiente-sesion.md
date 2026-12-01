@@ -309,3 +309,23 @@ demo o un servidor falso.
 - Trampas: `/tmp` lo borra alguien (trabajar en `/var/tmp/orbital-motores`); `devicectl copy` con error 54 o 28 = iPhone
   sin espacio; receptor de la Lenovo con `/usr/bin/python3`; la TV escucha solo en 127.0.0.1 (la Mac no llega por la red de
   casa: se prueba con el servidor de demostración `scripts/demo_server.py`).
+
+## Actualizaciones de Switch en la Lenovo (1 dic 2026)
+
+Instaladas siguiendo `lenovo-actualizaciones-switch.md`. Versión leída del NACP de cada archivo (con las llaves de Ryujinx,
+sin abrir el juego), no del nombre:
+
+| Qué | Versión | Junto al juego (`C:\Orbital\ROMs\switch\`) |
+|---|---|---|
+| Actualización de Mario Kart 8 Deluxe | **4.0.1** (v1507328) | `Mario Kart 8 Deluxe [UPD] [0100152000022800][v1507328].nsp` |
+| Pase de pistas de MK8 Deluxe | v65536 (extra, sin versión visible) | `Mario Kart 8 Deluxe [DLC] Booster Course Pass [0100152000023001][v65536].nsp` |
+| Actualización de Luigi's Mansion 3 | **1.4.0** (v327680) | `Luigi's Mansion 3 [UPD] [0100DCA0064A6800][v327680].nsp` |
+
+- `[UPD]` / `[DLC]` en el nombre: el `exclude` del emulador `switch` en `config.yaml` los deja fuera de la biblioteca; el
+  Title ID entre corchetes es lo que busca `phone_games.switch_extras`.
+- En Ryujinx (no es portátil): `%APPDATA%\Ryujinx\games\0100152000022000\updates.json` y `dlc.json` (el pase habilitado)
+  y `%APPDATA%\Ryujinx\games\0100dca0064a6000\updates.json`. `switch_extras` ya devuelve la actualización y el pase de MK8.
+- LM3: la base (`Luigi's Mansion 3.nsp`) no trae Title ID en el nombre y no se renombró (cambiaría su identidad), así que
+  `switch_extras` todavía no le encuentra la actualización; la fase 7 sacará el Title ID de dentro del .nsp.
+- No se abrió ningún juego en la tele: falta ver en Ryujinx (Administrar actualizaciones) o en la pantalla de título que
+  arranque con 4.0.1 / 1.4.0.
