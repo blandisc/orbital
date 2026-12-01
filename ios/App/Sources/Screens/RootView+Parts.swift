@@ -72,6 +72,14 @@ private struct WindowProbe: UIViewRepresentable {
 extension PlayRequest: @retroactive Identifiable { public var id: String { "\(metaID)|\(videoID)" } }
 
 extension RootView {
+    /// Lo que sube la pastilla de calificar: encima de «Viendo en la TV» cuando ese accesorio va sobre la barra (iOS 26.1+, y
+    /// no cuando la barra se minimiza y el accesorio se va a su lado).
+    static func reminderLift(_ tv: TVNowModel?, inline: Bool) -> CGFloat {
+        guard #available(iOS 26.1, *), let tv else { return 0 }
+        tv.track()
+        return (tv.now != nil || tv.game != nil) && !inline ? DS.Toast.accessoryLift : 0
+    }
+
     /// Desde dónde sigue en la TV: «desde 12:34», o «desde el principio» si apenas empezaba.
     /// (Un `Text`, no un `String`: así sale en el idioma de la app y no en el del sistema.)
     static func handoffFrom(_ position: Double) -> Text {
@@ -81,3 +89,8 @@ extension RootView {
     }
 }
 
+extension Notice {
+    /// Un error o una advertencia vibran como aviso; lo demás, como logro (`BannerView`). Aparte: en línea, el Swift de la CI
+    /// no la resolvía a tiempo.
+    var feedback: SensoryFeedback { tone == .error || tone == .warn ? .warning : .success }
+}

@@ -32,6 +32,20 @@ final class PlayerLayoutTests: XCTestCase {
         }
     }
 
+    /// El Duo cerrado de pie (466 × 562 sin la isla): bajo ✕ un 4:3 no crecía nada (quedaba del alto de un 16:9, con dos
+    /// columnas negras de 58 pt; Fernando, 1 dic 2026, Los Simpson T8 E3). Ahora usa también la franja de ✕ y nunca tapa
+    /// los controles; un 16:9 abre donde siempre.
+    func testOnAShortScreenA43VideoAlsoUsesTheCloseStrip() {
+        let duo = CGSize(width: 466, height: 562)
+        let simpsons = layout.portraitRect(in: duo, center: -1, aspect: 4.0 / 3.0)
+        XCTAssertGreaterThan(simpsons.height, duo.width * 9 / 16 + 30, "el 4:3 crece más que la banda 16:9")
+        XCTAssertEqual(simpsons.maxY, duo.height - layout.controlsReserve, accuracy: 0.5, "pegado arriba de los controles")
+        XCTAssertEqual(simpsons.minY, 0, accuracy: 0.5, "sube a la franja de ✕")
+        let limits = layout.portraitLimits(in: duo, aspect: 4.0 / 3.0)
+        XCTAssertTrue(limits.contains(layout.resolvedCenter(-1, in: duo, aspect: 4.0 / 3.0)), "arrastrar parte de donde está")
+        XCTAssertEqual(layout.portraitRect(in: duo, center: -1, aspect: 16.0 / 9.0).minY, layout.topClearance, "un 16:9, bajo ✕")
+    }
+
     func testItOpensBelowTheCloseButtonAndCanBeRaisedToTheTop() {
         for phone in phones {
             XCTAssertEqual(layout.portraitRect(in: phone.portrait, center: -1, aspect: 16.0 / 9.0).minY, layout.topClearance, "\(phone.name)")

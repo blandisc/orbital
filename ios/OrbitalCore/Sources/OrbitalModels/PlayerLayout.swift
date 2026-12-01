@@ -24,21 +24,31 @@ public struct PlayerLayout: Sendable {
 
     /// El alto del video en vertical: de orilla a orilla en la proporción del cuadro. Un video más cuadrado que 16:9 (Los Simpson
     /// en 4:3) crece a lo alto en vez de quedar con franjas a los lados; uno más ancho se queda en la banda 16:9. Nunca invade el
-    /// lugar de los controles.
+    /// lugar de los controles. En una pantalla bajita (el Duo cerrado) un 4:3 bajo ✕ no crecería nada: ahí usa también la franja
+    /// de ✕ (esa barra pasa abajo, como al subir el video) y las franjas negras de los lados se achican.
     public func portraitHeight(in size: CGSize, aspect: Double) -> CGFloat {
         // Una proporción rara del motor (no es número, infinita, cero) cuenta como 16:9: con un NaN el video ocupaba toda la
         // pantalla y empujaba los controles fuera de ella.
         let safe = aspect.isFinite && aspect > 0 ? aspect : Double(wideAspect)
         let ratio = CGFloat(min(max(safe, minAspect), Double(wideAspect)))
-        let room = max(size.width / wideAspect, size.height - topClearance - controlsReserve)
+        let room = max(portraitBand(in: size), size.height - controlsReserve)
         return min(size.width / ratio, room, size.height)
+    }
+
+    /// Lo que cabe bajo ✕ y arriba de los controles (nunca menos que la banda 16:9).
+    func portraitBand(in size: CGSize) -> CGFloat { max(size.width / wideAspect, size.height - topClearance - controlsReserve) }
+
+    /// Lo más abajo que va el video: arriba de los controles y, si cabe, bajo ✕; el que creció sobre la franja de ✕, hasta arriba.
+    func portraitLowest(in size: CGSize, height: CGFloat) -> CGFloat {
+        let free = size.height - controlsReserve - height
+        return height > portraitBand(in: size) + 0.5 ? max(0, free) : max(topClearance, free)
     }
 
     /// El video en vertical a la altura `center` (parte del alto). Sin mover (`center` negativo) abre bajo ✕ y el nombre;
     /// arrastrado, sube hasta la orilla. Abajo siempre deja el lugar de los controles.
     public func portraitRect(in size: CGSize, center: Double, aspect: Double) -> CGRect {
         let height = portraitHeight(in: size, aspect: aspect)
-        let lowest = max(topClearance, size.height - controlsReserve - height)
+        let lowest = portraitLowest(in: size, height: height)
         let y = center < 0 ? min(topClearance, lowest) : min(max(0, size.height * center - height / 2), lowest)
         return CGRect(x: 0, y: y, width: size.width, height: height)
     }
@@ -47,7 +57,7 @@ public struct PlayerLayout: Sendable {
     public func portraitLimits(in size: CGSize, aspect: Double) -> ClosedRange<Double> {
         guard size.height > 0 else { return defaultCenter...defaultCenter }
         let height = portraitHeight(in: size, aspect: aspect)
-        let lowest = max(topClearance, size.height - controlsReserve - height)
+        let lowest = portraitLowest(in: size, height: height)
         return Double((height / 2) / size.height)...Double((lowest + height / 2) / size.height)
     }
 

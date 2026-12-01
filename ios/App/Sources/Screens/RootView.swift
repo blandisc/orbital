@@ -39,15 +39,6 @@ struct RootView: View {
         _services = State(wrappedValue: ModelObserver(env.services))
     }
 
-    /// Lo que sube la pastilla de calificar: encima de «Viendo en la TV» cuando ese accesorio va sobre la barra (iOS 26.1+, y
-    /// no cuando la barra se minimiza y el accesorio se va a su lado).
-    private func reminderLift() -> CGFloat {
-        guard #available(iOS 26.1, *), let tv = env.tvNow else { return 0 }
-        tv.track()
-        return (tv.now != nil || tv.game != nil) && !ui.tvAccessoryInline ? DS.Toast.accessoryLift : 0
-    }
-
-
     /// Las pestañas con lo que se abre a pantalla completa encima (reproductor, guía, historias) y sus preguntas. Aparte del
     /// cuerpo: de una sola pieza, el Swift de la CI (Xcode 26.3) no lo alcanzaba a revisar.
     @ViewBuilder private func presented() -> some View {
@@ -123,11 +114,11 @@ struct RootView: View {
             }
             // A `DS.Toast.gap` de lo que tenga abajo: la barra, «Viendo en la TV» (antes lo tapaba justo al mandar algo a la
             // TV) o lo que la pantalla deje flotando (el pie del mosaico).
-            .dsNoticePlacement(lift: reminderLift() + ui.noticeLift)
+            .dsNoticePlacement(lift: Self.reminderLift(env.tvNow, inline: ui.tvAccessoryInline) + ui.noticeLift)
             .animation(DS.Motion.enter(reduceMotion), value: ui.noticeLift)
         }
         // Calificar lo que terminaste: la pastilla sobre la barra de pestañas (Fernando, 11 nov 2026: como estaba antes).
-        .overlay(alignment: .bottom) { FloatingRatingReminder(lift: reminderLift()) }
+        .overlay(alignment: .bottom) { FloatingRatingReminder(lift: Self.reminderLift(env.tvNow, inline: ui.tvAccessoryInline)) }
         .animation(DS.Motion.enter(reduceMotion), value: ui.handoff)
         .animation(DS.Motion.enter(reduceMotion), value: env.notices.current)
         .task {
@@ -601,12 +592,7 @@ struct BannerView: View {
                   seconds: Toast.duration(banner.tone, hasAction: hasAction), dismiss: { env.dismissBanner(banner.serial) })
                 .id(banner.serial)
                 .transition(DS.Motion.notice(reduceMotion))
-                .dsFeedback(bannerFeedback(banner), trigger: banner.serial)
+                .dsFeedback(banner.feedback, trigger: banner.serial)
         }
-    }
-
-    /// Un error o una advertencia vibran como aviso; lo demás, como logro. Aparte: en línea, el Swift de la CI no la resolvía a tiempo.
-    private func bannerFeedback(_ banner: Notice) -> SensoryFeedback {
-        banner.tone == .error || banner.tone == .warn ? .warning : .success
     }
 }

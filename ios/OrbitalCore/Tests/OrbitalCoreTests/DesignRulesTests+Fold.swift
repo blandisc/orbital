@@ -29,7 +29,7 @@ extension DesignRulesTests {
             let text = try XCTUnwrap(all.first { $0.path.hasSuffix(name) }).lines.joined(separator: "\n")
             XCTAssertTrue(text.contains(".clearsFold()"), "\(name): el nombre bajo la portada no esquiva el pliegue (`clearsFold`)")
         }
-        for name in ["DownloadsView.swift", "BrowseView.swift"] {
+        for name in ["DownloadsView.swift", "BrowseView.swift", "Games/GamesHome.swift", "ParaTiView.swift"] {
             let text = try XCTUnwrap(all.first { $0.path.hasSuffix(name) }).lines.joined(separator: "\n")
             XCTAssertTrue(text.contains(".dsTabTitle("), "\(name): el título centrado cae en el pliegue del Duo")
         }

@@ -25,7 +25,7 @@ struct RemoteSubtitlesSection: View {
             RemoteSubtitlesNotices(subs: subs, list: list)
             VersionGroup(inset: DSListRow.textInset) {
                 RemoteSubtitleNone(subs: subs, tv: tv, list: list)
-                ForEach(list.top(Self.shown)) { RemoteSubtitleRow(subs: subs, tv: tv, list: list, candidate: $0) }
+                ForEach(list.top(Self.shown)) { RemoteSubtitleChoice(subs: subs, tv: tv, list: list, candidate: $0) }
                 DSListRow(lead: .symbol("magnifyingglass"), title: Text("Buscar más subtítulos"), mark: .opens,
                           identifier: "watch-subs-more", action: { page = .all })
             }
@@ -72,9 +72,9 @@ struct RemoteSubtitleNone: View {
     }
 }
 
-/// Un subtítulo de la lista: su idioma, si es para sordos o forzado, la etiqueta de la TV, las descargas y la copia para la que
+/// Un subtítulo de la lista (con la pieza `SubtitleVersionRow`, no una nueva): su idioma, si es para sordos o forzado, la etiqueta de la TV, las descargas y la copia para la que
 /// se hizo (o «Del video»). Mientras se pone, «Poniendo…» con la rueda; los demás esperan.
-struct RemoteSubtitleRow: View {
+struct RemoteSubtitleChoice: View {
     let subs: RemoteSubtitlesModel
     let tv: TVNowModel   // solo-pasa: solo para refrescar después de tocar
     let list: OrbitalRemote.SubtitleChoices
@@ -148,7 +148,7 @@ struct RemoteSubtitlesPage: View {
         if !list.languageName.isEmpty { VersionGroupHeader(title: Text(verbatim: list.languageName)) }
         VersionGroup(inset: DSListRow.textInset) {
             RemoteSubtitleNone(subs: subs, tv: tv, list: list)
-            ForEach(list.mine) { RemoteSubtitleRow(subs: subs, tv: tv, list: list, candidate: $0) }
+            ForEach(list.mine) { RemoteSubtitleChoice(subs: subs, tv: tv, list: list, candidate: $0) }
         }
         if !list.others.isEmpty {
             VersionGroup(inset: DSListRow.textInset) {
@@ -170,7 +170,7 @@ struct RemoteSubtitlesPage: View {
         ForEach(list.othersByLanguage, id: \.language) { group in
             VersionGroupHeader(title: Text(verbatim: group.language))
             VersionGroup(inset: DSListRow.textInset) {
-                ForEach(group.items) { RemoteSubtitleRow(subs: subs, tv: tv, list: list, candidate: $0) }
+                ForEach(group.items) { RemoteSubtitleChoice(subs: subs, tv: tv, list: list, candidate: $0) }
             }
         }
     }

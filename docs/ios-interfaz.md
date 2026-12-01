@@ -543,6 +543,8 @@ haya caracteres de texto usados como ícono.
 | Solo este episodio | `1.circle` (`DS.Symbol.onlyThisOne`) | «¿Para el resto de la serie también?» |
 | Salir del reproductor | `rectangle.portrait.and.arrow.right` (`DS.Symbol.leavePlayer`, igual a `leave`) | «¿Sigues viendo?» › «Salir» (la ✕ de la barra del reproductor) |
 | Decide por mí (el sorteo), y nada más | `dice` (`DS.Symbol.decide`) | La entrada de «Decide por mí» y su vacío por filtros |
+| Un título sin arte | `film` (`DS.Symbol.missingTitle`) | Póster o portada que no llegó |
+| Un juego sin arte | `gamecontroller` (`DS.Symbol.missingGame`) | Caja o destacado de Juegos sin portada (no la cinta de cine) |
 | Las temporadas de la dona (de cuáles sale el episodio) | `rectangle.stack.badge.play` (`DS.Symbol.channelSeasons`) | Inicio › Canales › la dona › Temporadas |
 | Un Simpson al azar (la dona) | `simpsons.donut`, símbolo propio (`DS.Symbol.simpsonsDonut`) | Ajustes › Un Simpson al azar; su página |
 | Repartido por décadas (una de cada época) | `calendar.day.timeline.left` (`DS.Symbol.spreadDecades`) | Filtro avanzado › Época |
@@ -1664,6 +1666,13 @@ Parado, el recuadro del video toma la forma de la imagen de verdad: si el archiv
 rellenado a 16:9), `PictureBars` las encuentra en tres cuadros y el motor llena ese recuadro, así que las rayas quedan fuera.
 Parado no hay zoom: ni «Imagen» en el «⋯» ni pellizco. Acostado sí, y el video sigue a los dedos mientras pellizcas. *Por qué:*
 *It's Always Sunny* T4 salía parado con dos rayas a los lados, y llenar parado recortaba tres cuartas partes de la imagen.
+Acostado con «Completa» también: el recuadro toma la forma de la imagen dentro de la pantalla y las rayas quedan fuera. En el
+iPhone se ve igual, pero en una pantalla más angosta que 16:9 (el Duo cerrado, el iPad) la imagen crece en vez de quedar entre
+rayas por los cuatro lados (Fernando, 1 dic 2026, *Los Simpson* T8 E3 en el Duo cerrado). Parado en una pantalla bajita (el
+Duo cerrado), un 4:3 bajo ✕ no crecía nada: ahí usa también la franja de ✕ (esa barra pasa abajo, como al subir el video) y
+las columnas negras se achican; nunca tapa los controles (`PlayerLayoutTests`). Acostado, el video solo se mete bajo las
+orillas cuando ocupa la pantalla entera: un recuadro más chico que se estiraba salía cortado a los lados. En el modo iPod la
+rueda aparta como mucho un tope fijo, no la mitad de una pantalla ancha, para que el 4:3 crezca en el Duo abierto.
 `DesignRulesTests+VideoFrame` falla si el motor recibe otro zoom que `engineZoom` o si vuelve un zoom en vertical.
 
 ### Un aviso arriba a la vez (23 nov 2026)

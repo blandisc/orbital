@@ -17,5 +17,17 @@ extension DesignRulesTests {
             }
         }
         XCTAssertEqual(wrong, [], "El video: al motor `engineZoom`, parado sin zoom y el recuadro con la imagen de verdad")
+        // Acostado con «Completa», las rayas pintadas también quedan fuera (el Duo cerrado las enseñaba con la imagen chica).
+        let all = try sources(["Screens"])
+        let screen = try XCTUnwrap(all.first { $0.name == "PlayerScreen.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(screen.contains("var engineZoom: VideoZoom { pictureAspect != nil && (!landscape || (zoom == .fit"),
+                      "acostado, el motor no quita las rayas pintadas con «Completa»")
+        let life = try XCTUnwrap(all.first { $0.name == "PlayerScreen+CicloDeVida.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(life.contains("guard let picture = pictureAspect"), "acostado, el recuadro no toma la forma de la imagen de verdad")
+        XCTAssertTrue(screen.contains("surface.ignoresSafeArea(edges: landscape && rect.size == geo.size ? .all : [])"),
+                      "un recuadro más chico que la pantalla se estira bajo las orillas y el motor lo llena de más (sale cortado)")
+        // El iPod: la rueda aparta un tope fijo, no la mitad de una pantalla ancha (el 4:3 quedaba con columnas en el Duo abierto).
+        let ipod = try XCTUnwrap(try sources(["Design"]).first { $0.name == "IPod.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(ipod.contains("min(size.width * DS.IPod.wheelMinShare, DS.IPod.wheelMinMax)"), "la rueda del iPod se come el video")
     }
 }

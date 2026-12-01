@@ -216,10 +216,15 @@ Commits en `main`: de9cb8e9, a775ed0c, 1626170b.
 
 Lo que queda (no es de esta sesión o falta decidir):
 
-- **Juegos** (otra sesión lo está editando): el título de Juegos al deslizar queda en el pliegue (aplicar `dsTabTitle`);
-  la pastilla «Elden Ring · Jugando en la consola» tapa el renglón «Mando» de la ficha de un juego en P, M y C; en P/M la
+- ~~Título de Juegos y de Explorar en el pliegue~~: ahora a la izquierda (`dsTabTitle`, 1 dic).
+- **Juegos** (otra sesión lo está editando, no se tocó): la pastilla «Elden Ring · Jugando en la consola» tapa el renglón «Mando» de la ficha de un juego en P, M y C; en P/M la
   consola muestra una sola fila de cinco juegos con la quinta cortada.
-- **Reproductor** (`PlayerScreen*`, otra sesión): no se tocó.
+- **Reproductor en el Duo (1 dic, Los Simpson T8 E3):** parado y cerrado, un 4:3 ya no se queda del alto de un 16:9:
+  usa también la franja de ✕ (pasa abajo) y crece de 349 a 403 pt de ancho; acostado ya no sale cortado a los lados (la
+  superficie se estiraba bajo las orillas); con «Completa» las rayas pintadas quedan fuera. Modo iPod: la rueda aparta
+  como mucho 220 pt, y en el Duo abierto de pie el 4:3 llena la pantallita. En el Duo cerrado el iPod no puede crecer sin
+  achicar la rueda (ya mide 97 pt): ahí el 4:3 conserva columnas. Se prueba con `-demo-title series:tt0096697 -demo-open
+  play -demo-video <MKV 16:9 con rayas>` (una película no sirve: un video de 10 min se toma por el aviso de Real-Debrid).
 - ~~TV1, sin TV~~: hecho (TV1-B, 30 nov noche). Inicio avisa «Tu Orbital no contesta · Reintentar» solo si ya había TV;
   se prueba con `-demo-down orbital` (y con `-demo-no-tv` no sale nada).
 - ~~Buscar sin conexión repetía el texto~~: ahora «Sin conexión · No pude buscar. Revisa tu conexión.»

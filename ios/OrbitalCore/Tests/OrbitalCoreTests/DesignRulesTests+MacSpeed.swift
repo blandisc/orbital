@@ -94,7 +94,8 @@ extension DesignRulesTests {
     /// Quien necesita saber dónde está lo mide una vez por ancho (`size.width ==`, al deslizar la página no cambia); solo las
     /// piezas que hay una vez por pantalla y no van en filas lo leen directo.
     func testNothingTracksTheWindowWhileScrolling() throws {
-        let once: Set<String> = ["HomeMark.swift", "MacTabStrip.swift", "SimpsonsRoulette.swift", "OnboardingPlatforms.swift", "Brand.swift"]
+        let once: Set<String> = ["HomeMark.swift", "MacTabStrip.swift", "SimpsonsRoulette.swift", "OnboardingPlatforms.swift", "Brand.swift",
+                                 "DecideView.swift"]   // la hoja de Decide: no se desliza; solo en el Duo y solo guarda lo más alto que llegó
         var tracked = 0
         for file in try sources(["Design", "Screens", "App"]) where !once.contains(file.name) {
             let text = file.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")

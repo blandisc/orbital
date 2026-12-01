@@ -6,10 +6,13 @@ import OrbitalCore
 /// Regla en `docs/ios-interfaz.md` § «Sin TV».
 extension DesignRulesTests {
     func testHomeSaysTheTVIsOffOnlyIfYouHadOne() throws {
-        let home = try XCTUnwrap(try sources().first { $0.path.hasSuffix("Screens/HomeView.swift") }).lines
+        let all = try sources()
+        let home = try XCTUnwrap(all.first { $0.path.hasSuffix("Screens/HomeView.swift") }).lines
         let at = try XCTUnwrap(home.firstIndex { $0.contains("DegradedNotice(state: .down(.orbital))") },
                                "Inicio no avisa cuando tu TV no contesta")
-        let gate = home[max(0, at - 4)..<at].joined(separator: "\n")
+        XCTAssertTrue(home[at - 1].contains("tvSilent"), "el aviso de la TV no pasa por `tvSilent`")
+        let flags = try XCTUnwrap(all.first { $0.path.hasSuffix("Screens/HomeView+Flags.swift") }).lines.joined(separator: "\n")
+        let gate = try XCTUnwrap(flags.components(separatedBy: "var tvSilent").last)
         XCTAssertTrue(gate.contains("isConfigured"), "el aviso de la TV sale también a quien nunca conectó una")
         XCTAssertTrue(gate.contains("unreachable"), "el aviso de la TV no espera a que de verdad no conteste")
         XCTAssertTrue(gate.contains("isOnline"), "sin internet ya lo dice «Sin internet»: dos avisos para lo mismo")

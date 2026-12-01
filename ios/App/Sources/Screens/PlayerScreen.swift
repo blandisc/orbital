@@ -107,9 +107,9 @@ struct PlayerScreen: View {
     /// Parado no hay zoom: llenar recortaba tres cuartas partes de la imagen (Fernando, 21 nov 2026: «hacia arriba no tiene mucho
     /// sentido porque hace como un zoom raro»). El botón y el pellizco son solo de horizontal.
     var zoom: VideoZoom { landscape ? framing.landscapeZoom : .fit }
-    /// Lo que se le pide al motor: el zoom, salvo un video con rayas pintadas a los lados en vertical, que llena el recuadro de su
-    /// imagen de verdad (`pictureAspect`) y así las rayas quedan fuera.
-    var engineZoom: VideoZoom { !landscape && pictureAspect != nil ? .fill : zoom }
+    /// Lo que se le pide al motor: el zoom, salvo un video con rayas pintadas a los lados, que llena el recuadro de su imagen de
+    /// verdad (`pictureAspect`) y así las rayas quedan fuera; acostado, solo con «Completa» (`videoRect` le da esa forma).
+    var engineZoom: VideoZoom { pictureAspect != nil && (!landscape || (zoom == .fit && !dockState.subtitleDock)) ? .fill : zoom }
     struct PlayerNotice: Equatable {
         var title: String, detail: String?, tone: DSNotice.Tone
         var showsDownloads = false
@@ -184,9 +184,9 @@ struct PlayerScreen: View {
                 let rect = videoRect(in: geo.size)
                 ZStack {
                     if ipod != nil { DS.video }   // la pantalla del iPod: negro detrás del video
-                    // Bajo el reloj y la isla solo en horizontal. En vertical, si el video tocaba la orilla de arriba (subido hasta
-                    // arriba), se estiraba debajo del reloj y se cortaba su parte de arriba.
-                    holder.engine.surface.ignoresSafeArea(edges: landscape ? .all : [])
+                    // Bajo el reloj y la isla solo acostado y a pantalla entera: parado (subido hasta arriba) o en un recuadro más
+                    // chico (el 4:3 con «Completa», junto al panel) se estiraba bajo las orillas y salía cortado (Duo cerrado, 1 dic).
+                    holder.engine.surface.ignoresSafeArea(edges: landscape && rect.size == geo.size ? .all : [])
                     if let frozenFrame { frozenCover(frozenFrame).transition(.opacity) }
                     if drag.dragAxis != .horizontal {
                         // Mientras buscas arrastrando, el subtítulo se quita: la burbuja ya dice el tiempo y no hay con qué encimarlo.

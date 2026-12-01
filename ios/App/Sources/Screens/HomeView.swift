@@ -58,9 +58,7 @@ struct HomeView: View {
             // Sin internet: lo del teléfono sigue a la vista, y la salida es Descargas (más reintentar).
             DegradedNotice(state: .offline) { Task { await model.refresh() } }
                 .padding(.horizontal, DS.Space.gutter)
-        } else if tvNow.model.isConfigured, tvNow.model.unreachable, !tvNow.model.tokenProblem, env.isOnline {
-            // TV1-B (Fernando, 30 nov 2026): ya tenías TV y hoy no contesta → el mismo aviso, con «Reintentar». Quien nunca
-            // conectó una TV (la versión de la App Store) no ve nada; sin internet ya lo dice el aviso de arriba.
+        } else if tvSilent {   // TV1-B: ya tenías TV y no contesta (`HomeView+Flags.swift`)
             DegradedNotice(state: .down(.orbital)) { Task { await tvNow.model.retryNow() } }
                 .padding(.horizontal, DS.Space.gutter)
                 .transition(DS.Motion.appear(reduceMotion))
@@ -352,18 +350,6 @@ struct HomeView: View {
     }
 
     private func route(_ item: HomeItem) -> TitleRoute { TitleRoute(kind: item.kind, metaID: item.metaID, title: item.title, poster: item.poster) }
-
-    /// Cómo se ve Inicio (carrusel, avatar), en vivo: al cambiarlo en Ajustes, Inicio se vuelve a pintar.
-    var look: AppSettings {
-        var settings = env.services.appSettings
-        #if DEBUG
-        if Demo.isOn {   // `-demo-avatar comet`: para ver cada avatar en las capturas
-            if let v = Demo.value(after: "-demo-avatar") { settings.avatar = v }
-        }
-        #endif
-        return settings
-    }
-
 
     /// Cuántos de «Destacado» van en la portada.
     private func spotlightItems(_ model: HomeModel) -> [Suggestion] { Array(model.spotlightShown.prefix(HomeModel.heroCount)) }

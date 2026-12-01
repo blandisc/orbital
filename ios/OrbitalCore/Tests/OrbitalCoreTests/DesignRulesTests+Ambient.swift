@@ -32,7 +32,7 @@ extension DesignRulesTests {
         let files = try sources()
         XCTAssertTrue(files.allSatisfy { !$0.lines.contains { $0.contains("struct ScreenMark") } }, "Sin título a mano en las pestañas")
         let explore = try XCTUnwrap(files.first { $0.path.hasSuffix("ParaTiView.swift") }).lines.joined(separator: "\n")
-        XCTAssertTrue(explore.contains(".dsNavigationTitle(!TopRow.tabsInLogoRow && m.mode == .lists ? \"Explorar\""), "Explorar con su título del sistema")
+        XCTAssertTrue(explore.contains(".dsTabTitle(!TopRow.tabsInLogoRow && m.mode == .lists ? \"Explorar\""), "Explorar con su título del sistema")
         XCTAssertTrue(explore.contains("? .inlineLarge : .inline)"), "Explorar grande arriba y chico al deslizar, como Biblioteca")
         // Las demás pestañas, igual: el título grande va en el renglón de los botones (Juegos se quedaba un renglón abajo, con
         // uno vacío arriba, en el Duo cerrado: 30 nov 2026; Juegos lo arregla su sesión en `GamesHome`).

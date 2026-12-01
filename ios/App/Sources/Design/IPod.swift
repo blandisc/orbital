@@ -62,7 +62,7 @@ struct IPodLayout {
         let width = max(0, size.width - DS.IPod.inset * 2)
         let inner = max(0, width - DS.IPod.bezel * 2)
         let chrome = DS.IPod.bezel * 2 + DS.IPod.statusHeight + DS.IPod.infoHeight
-        let roomy = size.height - top - chrome - DS.Space.s4 * 2 - size.width * DS.IPod.wheelMinShare
+        let roomy = size.height - top - chrome - DS.Space.s4 * 2 - min(size.width * DS.IPod.wheelMinShare, DS.IPod.wheelMinMax)
         let videoHeight = max(0, min(inner / CGFloat(max(aspect, 0.1)), max(roomy, inner / DS.Poster.stillAspect)))
         let height = DS.IPod.bezel * 2 + DS.IPod.statusHeight + videoHeight + DS.IPod.infoHeight
         screen = CGRect(x: DS.IPod.inset, y: top, width: width, height: height)

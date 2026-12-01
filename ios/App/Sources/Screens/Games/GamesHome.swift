@@ -76,7 +76,7 @@ struct GamesHome: View {
         .background(Backdrop())
         .orbitalRefreshable { if !Demo.has("-demo-games") { await catalog.load(from: env.services.orbital) } }
         // Con portada, el arte llega hasta arriba y la barra flota encima (como la ficha); al bajar, el vidrio y «Juegos».
-        .dsNavigationTitle(TopRow.tabsInLogoRow || (!hero.games.isEmpty && !scrolled) ? "" : "Juegos")
+        .dsTabTitle(TopRow.tabsInLogoRow || (!hero.games.isEmpty && !scrolled) ? "" : "Juegos")   // en el Duo, a la izquierda: centrado caía en el pliegue
         .toolbarTitleDisplayMode(TopRow.tabsInLogoRow || !hero.games.isEmpty ? .inline : .inlineLarge)   // como Buscar: el título en el renglón de los botones, sin un renglón vacío arriba
         .toolbarBackground(hero.games.isEmpty || scrolled ? .automatic : .hidden, for: .navigationBar)
         .toolbar {

@@ -88,8 +88,14 @@ extension PlayerScreen {
         if landscape && zoom == .fit && !dockState.subtitleDock {
             // «Completa»: el cuadro entero, nunca bajo la isla ni bajo el indicador de inicio.
             let inset = Self.windowSafeArea
-            return CGRect(x: inset.left, y: inset.top, width: max(0, size.width - inset.left - inset.right),
-                          height: max(0, size.height - inset.top - inset.bottom))
+            let free = CGRect(x: inset.left, y: inset.top, width: max(0, size.width - inset.left - inset.right),
+                              height: max(0, size.height - inset.top - inset.bottom))
+            // Con rayas pintadas (un 4:3 dentro de un 16:9), el cuadro toma la forma de la imagen de verdad y el motor la llena:
+            // en una pantalla más angosta que 16:9 (el Duo cerrado acostado, el iPad) la imagen crece en vez de quedar entre
+            // rayas negras por los cuatro lados (Fernando, 1 dic 2026, Los Simpson T8 E3). En el iPhone se ve igual que antes.
+            guard let picture = pictureAspect, picture > 0, free.height > 0 else { return free }
+            let width = min(free.width, free.height * picture), height = width / picture
+            return CGRect(x: free.midX - width / 2, y: free.midY - height / 2, width: width, height: height)
         }
         if landscape && dockState.subtitleDock {
             // Con el panel: el cuadro completo, en su proporción y centrado en lo que queda libre a la izquierda (sin

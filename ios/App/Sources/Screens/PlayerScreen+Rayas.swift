@@ -4,8 +4,8 @@ import OrbitalModels
 
 /// Las rayas negras pintadas a los lados dentro del archivo (un 4:3 rellenado a 16:9). Se miran unos cuadros del video que suena;
 /// si todos traen la misma raya pareja a los dos lados, en vertical el recuadro toma la forma de la imagen de verdad y el motor
-/// la llena (las rayas quedan fuera), como un 4:3 de verdad (Los Simpson). Acostado no cambia nada: la imagen completa ya las
-/// muestra igual que a un 4:3. (Parte de `PlayerScreen`, separada por responsabilidad.)
+/// la llena (las rayas quedan fuera), como un 4:3 de verdad (Los Simpson). Acostado, con «Completa», también: en el iPhone se ve
+/// igual, pero en una pantalla más angosta que 16:9 (el Duo cerrado, el iPad) la imagen crece. (Parte de `PlayerScreen`.)
 extension PlayerScreen {
     /// El tamaño del cuadro que se mira: chico basta para encontrar una orilla y no gasta memoria.
     private static let barsSample = CGSize(width: 192, height: 108)

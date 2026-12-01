@@ -224,6 +224,8 @@ extension DS {
         static let statusHeight: CGFloat = 26, infoHeight: CGFloat = 92, progressHeight: CGFloat = 10, line: CGFloat = 1
         /// La rueda nunca baja de este ancho (en veces el del teléfono): hasta ahí puede crecer el video.
         static let wheelMinShare: CGFloat = 0.52
+        /// …y nunca aparta más que esto: en una pantalla ancha (el Duo abierto de pie) el 52 % se comía el video 4:3 (1 dic 2026).
+        static let wheelMinMax: CGFloat = 220
         /// La rueda: qué parte del ancho ocupa, el botón del centro (parte del diámetro) y dónde van las letras (desde la orilla).
         static let wheelShare: CGFloat = 0.74, centerShare: CGFloat = 0.38, labelReach: CGFloat = 0.11
         /// Cada muesca de la rueda (en grados) busca 10 s; girando rápido (muescas a menos de `fastNotch` s), un minuto.
