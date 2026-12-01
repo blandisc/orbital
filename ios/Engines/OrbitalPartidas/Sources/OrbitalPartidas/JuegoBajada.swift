@@ -39,6 +39,12 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         /// Se pasó a la nube porque la TV dejó de contestar (no porque se eligió): al empezar el archivo siguiente se vuelve
         /// a probar la TV, así un corte de wifi en casa no manda el resto del juego por internet.
         public var respaldo: Bool?
+        /// Fase 4 (IN5-A): la app de consola que lo lee. Con ella, el juego queda en `<carpeta>/<motor>/<juego>` de la carpeta
+        /// compartida, y cada app lee solo la suya (un ISO de Xbox no aparece en la lista de iCube). Sin ella (los pedidos de
+        /// antes), en `<carpeta>/<juego>`.
+        public var motor: String?
+        /// Fase 4: elegiste «Bajar con wifi» estando con datos. iOS espera solo a la wifi (sin gastar tu plan) y sigue.
+        public var soloWifi: Bool?
         /// Todo el juego tiene su id en tu OneDrive: se puede seguir de ahí si la TV no contesta.
         public var cabeEnLaNube: Bool { !archivos.isEmpty && archivos.allSatisfy { $0.onedrive != nil } }
         public init(juego: String, tv: String, version: String, archivos: [Archivo]) {
@@ -69,8 +75,16 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         }
     }
 
-    /// Dónde queda cada juego: `<carpeta>/<juego>/<ruta de la TV>`. La app de la consola dice cuál (la que lee su motor).
+    /// Dónde queda cada juego: `<carpeta>/<motor>/<juego>/<ruta de la TV>` (`raiz`). En Orbital es la carpeta compartida
+    /// con las apps de consola (fase 4, IN5-A).
     public let carpeta: URL
+
+    /// La carpeta de un juego: la de su app de consola si se sabe cuál es.
+    public func raiz(_ juego: String, motor: String?) -> URL {
+        let base = motor.map { carpeta.appendingPathComponent($0, isDirectory: true) } ?? carpeta
+        return base.appendingPathComponent(juego, isDirectory: true)
+    }
+    func raiz(_ pedido: Pedido) -> URL { raiz(pedido.juego, motor: pedido.motor) }
     let defaults: UserDefaults
     let identificador: String
     let lock = NSLock()
@@ -90,6 +104,8 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     /// sube por el internet de la casa). Mientras no se sepa si estás en casa (fase 4), manda la TV: la nube es para
     /// cuando la TV no contesta, y para seguir si deja de contestar a media bajada.
     public var prefiereNube: @Sendable () -> Bool = { false }
+    /// Fase 4: ¿el iPhone está con datos ahora? Con «Bajar con wifi», la bajada dice «espera la wifi» y no «bajando».
+    public var enDatos: @Sendable () -> Bool = { false }
     var renovados: [String: Int] = [:]
     /// La TV para seguir con el archivo siguiente (en las pruebas, una de mentira).
     var enlaceTV: @Sendable () -> TVLink? = { TVLink.load() }
@@ -177,7 +193,10 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     /// «Bajar»: pide la lista a la TV, revisa el espacio y empieza. Si ya iba, sigue donde iba (si el juego no cambió). Si el
     /// juego cambió en la TV, se queda con los archivos que ya tenía y siguen iguales (mismo sha256) y baja solo el resto.
     /// `copias`: cuántas veces cabe el juego (2 con «Abrir con…», que lo copia a la otra app).
-    public func bajar(juego: String, tv: String, link: TVLink? = TVLink.load(), session: URLSession = .shared, copias: Int64 = 1) async throws {
+    /// `motor`: la app de consola que lo lee (su carpeta dentro de la compartida).
+    /// `soloWifi`: con datos, espera a la wifi (nil: como iba).
+    public func bajar(juego: String, tv: String, motor: String? = nil, soloWifi: Bool? = nil, link: TVLink? = TVLink.load(),
+                      session: URLSession = .shared, copias: Int64 = 1) async throws {
         let version: String, archivos: [Pedido.Archivo], nube: Bool
         do {
             guard let link else { throw Falla.sinTV }
@@ -187,11 +206,14 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             // Fase 8: la TV no contesta (apagada, dormida o fuera de casa sin ella), pero el juego está en tu OneDrive.
             let antes = pedido(juego)
             var desdeNube: Pedido
-            if let antes, antes.cabeEnLaNube { desdeNube = antes } else if let guardada = listaGuardada(juego) {
+            if let antes, antes.cabeEnLaNube { desdeNube = antes } else if var guardada = listaGuardada(juego) {
+                guardada.motor = motor ?? antes?.motor   // la lista guardada no sabe de qué app es
                 desdeNube = reusar(guardada, antes: antes)   // se queda con lo que ya tenía igual
             } else { throw Falla.sinTV }
             if !desdeNube.deLaNube { desdeNube.reanudar = nil }   // lo a medias de la TV no se reanuda en Microsoft
             desdeNube.nube = true; desdeNube.pausado = false
+            if motor != nil { desdeNube.motor = motor }
+            desdeNube.soloWifi = soloWifi ?? desdeNube.soloWifi ?? true
             try revisarEspacio(desdeNube, juego: juego, copias: copias)
             guardar(desdeNube)
             await arrancar(juego, link: nil)
@@ -207,6 +229,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             throw error
         }
         var pedido = Pedido(juego: juego, tv: tv, version: version, archivos: archivos)
+        pedido.motor = motor ?? self.pedido(juego)?.motor
         if let antes = self.pedido(juego), antes.version == version, antes.tv == tv {
             pedido = antes; pedido.pausado = false
             // Los ids de OneDrive pueden haber llegado después: se copian por nombre, sin cambiar el orden (`reusar` pone
@@ -217,6 +240,8 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             pedido = reusar(pedido, antes: self.pedido(juego))
         }
         pedido.nube = nube && enlaceNube != nil && prefiereNube()
+        // Sin decir (un «Reintentar», «Reanudar»): como iba; si nunca se dijo, nada de datos sin preguntar.
+        pedido.soloWifi = soloWifi ?? self.pedido(juego)?.soloWifi ?? true
         try revisarEspacio(pedido, juego: juego, copias: copias)
         guardar(pedido)
         await arrancar(juego, link: link)
@@ -269,18 +294,24 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     /// El juego cambió en la TV: los archivos que ya estaban completos y tienen el mismo sha256 se quedan (van primero en la
     /// lista y cuentan como bajados); lo demás de la carpeta se borra.
     func reusar(_ nuevo: Pedido, antes: Pedido?) -> Pedido {
-        let raiz = carpeta.appendingPathComponent(nuevo.juego)
+        let base = raiz(nuevo)
+        // Un pedido de antes de la fase 4 (sin app) tiene sus archivos fuera de la carpeta de la app: se mudan.
+        if let antes, raiz(antes).standardizedFileURL != base.standardizedFileURL,
+           FileManager.default.fileExists(atPath: raiz(antes).path), !FileManager.default.fileExists(atPath: base.path) {
+            try? FileManager.default.createDirectory(at: base.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? FileManager.default.moveItem(at: raiz(antes), to: base)
+        }
         let completos = antes.map { Array($0.archivos.prefix($0.siguiente)) } ?? []
         let iguales = nuevo.archivos.filter { archivo in
             guard let sha = archivo.sha256 else { return false }
             return completos.contains { $0.path == archivo.path && $0.size == archivo.size && $0.sha256 == sha }
-                && FileManager.default.fileExists(atPath: raiz.appendingPathComponent(archivo.path).path)
+                && FileManager.default.fileExists(atPath: base.appendingPathComponent(archivo.path).path)
         }
         let quedan = Set(iguales.map(\.path))
         // Rutas relativas del enumerador: sin recortar letras de una ruta absoluta (/var contra /private/var).
-        if let todos = FileManager.default.enumerator(atPath: raiz.path) {
+        if let todos = FileManager.default.enumerator(atPath: base.path) {
             for case let relativa as String in todos where todos.fileAttributes?[.type] as? FileAttributeType == .typeRegular {
-                if !quedan.contains(relativa) { try? FileManager.default.removeItem(at: raiz.appendingPathComponent(relativa)) }
+                if !quedan.contains(relativa) { try? FileManager.default.removeItem(at: base.appendingPathComponent(relativa)) }
             }
         }
         var pedido = nuevo
@@ -323,11 +354,14 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     }
 
     /// «Quitar del iPhone»: para la descarga y borra el juego. La partida no se toca (vive en la TV).
-    public func quitar(_ juego: String) async {
+    /// `motor`: por si ya no queda el pedido (se borra también su carpeta en la de la app de consola).
+    public func quitar(_ juego: String, motor: String? = nil) async {
         for task in await sesion.allTasks where task.taskDescription == juego { task.cancel() }
-        lock.withLock { pedidos[juego] = nil }
+        let antes = lock.withLock { pedidos.removeValue(forKey: juego) }
         persistir()
-        try? FileManager.default.removeItem(at: carpeta.appendingPathComponent(juego))
+        for lugar in Set([raiz(juego, motor: antes?.motor ?? motor), raiz(juego, motor: nil)]) {
+            try? FileManager.default.removeItem(at: lugar)
+        }
         avisar(juego, nota: "quitado", forzar: true)
     }
 
@@ -351,6 +385,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         guard let url = parts.url else { return nil }
         var req = URLRequest(url: url)
         req.setValue("Bearer \(link.key)", forHTTPHeaderField: "Authorization")
+        Self.red(&req, pedido)
         return req
     }
 
@@ -379,7 +414,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         } else { avisar(juego, nota: "sin TV", forzar: true); return }
         task.taskDescription = juego
         task.resume()
-        avisar(juego, nota: "bajando", forzar: true)
+        avisar(juego, nota: esperaWifi(pedido) ? "espera wifi" : "bajando", forzar: true)
     }
 
     /// Fase 8: el archivo que sigue, de tu OneDrive. Cada vez con un enlace nuevo (duran ~1 h): si había una parte bajada,
@@ -404,12 +439,42 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         if let datos = pedido.reanudar, let nuevos = Self.cambiarEnlace(datos, a: url) {
             task = sesion.downloadTask(withResumeData: nuevos)
         } else {
-            task = sesion.downloadTask(with: URLRequest(url: url))   // el enlace ya trae su permiso: sin la llave de la TV
+            var req = URLRequest(url: url)   // el enlace ya trae su permiso: sin la llave de la TV
+            Self.red(&req, pedido)
+            task = sesion.downloadTask(with: req)
         }
         lock.withLock { pedidos[juego]?.reanudar = nil }
         task.taskDescription = juego
         task.resume()
-        avisar(juego, nota: "bajando", forzar: true)
+        avisar(juego, nota: esperaWifi(pedido) ? "espera wifi" : "bajando", forzar: true)
+    }
+
+    /// «Bajar con wifi»: sin datos (ni el modo de datos bajos). iOS deja la bajada esperando hasta que haya wifi.
+    static func red(_ req: inout URLRequest, _ pedido: Pedido) {
+        let conDatos = pedido.soloWifi != true
+        req.allowsExpensiveNetworkAccess = conDatos
+        req.allowsConstrainedNetworkAccess = conDatos
+        req.allowsCellularAccess = conDatos
+    }
+
+    func esperaWifi(_ pedido: Pedido) -> Bool { pedido.soloWifi == true && enDatos() }
+
+    /// Cambió la red: las bajadas que solo van con wifi dicen si esperan o siguen.
+    public func revisarRed() async {
+        let activos = Set(await sesion.allTasks.compactMap(\.taskDescription))
+        for juego in activos {
+            guard let pedido = pedido(juego), pedido.soloWifi == true, !pedido.pausado, pedido.siguiente < pedido.archivos.count else { continue }
+            avisar(juego, nota: esperaWifi(pedido) ? "espera wifi" : "bajando", forzar: true)
+        }
+    }
+
+    /// «Bajar con datos» de un juego que esperaba la wifi: empieza ya. Lo a medias del archivo en curso se vuelve a bajar.
+    public func conDatos(_ juego: String, link: TVLink? = TVLink.load()) async {
+        guard var pedido = pedido(juego) else { return }
+        for task in await sesion.allTasks where task.taskDescription == juego { task.cancel() }
+        pedido.soloWifi = false; pedido.pausado = false; pedido.reanudar = nil
+        guardar(pedido)
+        await arrancar(juego, link: link)
     }
 
     /// Los datos para reanudar guardan la dirección vieja; con un enlace nuevo de OneDrive se cambia ahí (la parte ya bajada
@@ -500,7 +565,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             avisar(juego, nota: "cambió", forzar: true)
             return
         }
-        let destino = carpeta.appendingPathComponent(juego).appendingPathComponent(archivo.path)
+        let destino = raiz(pedido).appendingPathComponent(archivo.path)
         do {
             try FileManager.default.createDirectory(at: destino.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? FileManager.default.removeItem(at: destino)
@@ -508,15 +573,26 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             var excluir = URLResourceValues(); excluir.isExcludedFromBackup = true   // 51 GB no van a iCloud
             var copia = destino; try? copia.setResourceValues(excluir)
         } catch { return }
-        pedido.siguiente += 1
-        pedido.reanudar = nil
-        guardar(pedido)
+        // Mientras bajaba, quizá lo quitaste, lo pausaste o pediste «con datos»: se respeta lo de ahora y solo se avanza.
+        let sigue = lock.withLock { () -> Bool in
+            guard var ahora = pedidos[juego], ahora.siguiente == pedido.siguiente else { return false }
+            ahora.siguiente += 1
+            ahora.reanudar = nil
+            pedidos[juego] = ahora
+            return true
+        }
+        guard sigue else {
+            if self.pedido(juego) == nil { try? FileManager.default.removeItem(at: destino) }
+            return
+        }
+        if let p = self.pedido(juego) { guardar(p) }
     }
 
     public func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         guard let juego = task.taskDescription, let pedido = pedido(juego) else { return }
         if let error = error as NSError? {
-            if pedido.pausado { return }
+            // Cancelada a propósito (pausa, quitar, «con datos»): no es «sin red».
+            if pedido.pausado || (error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled && error.userInfo[NSURLSessionDownloadTaskResumeData] == nil) { return }
             let datos = error.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
             lock.withLock { pedidos[juego]?.reanudar = datos }
             if let p = self.pedido(juego) { guardar(p) }

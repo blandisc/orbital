@@ -66,7 +66,7 @@ code{font-size:.85em;color:var(--muted)}
         <h3>Dos pruebas antes de construir (una hora)</h3>
         <ul><li>¿Puede Orbital compartir una carpeta con iCube? Si sí, Orbital baja todo y cada app solo lee (IN5).</li>
           <li>¿Qué tan rápido llega un juego de la TV al iPhone? Hoy todo sale a internet y regresa, incluso en casa: 51 GB tardarían horas. Medir por internet y por la red de la casa.</li></ul>
-        <div class="tag"><svg class="ico" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/></svg>Necesita tu iPhone, sin tocar tus juegos. Esperando a que se vea desde la Mac (30 nov)</div>
+        <div class="tag done"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Hecha el 1 dic: Orbital y las apps de consola ya pueden compartir una carpeta (probado con la firma de tu cuenta). Velocidad: por internet, 1 GB tarda minuto y medio o más y God of War III más de una hora; por la red de tu casa no se puede hoy (la TV solo atiende al túnel). Salió la decisión LN1, abajo</div>
       </div></div>
       <div class="phase"><div class="num">1</div><div class="body">
         <h3>Ordenar la base</h3>
@@ -82,7 +82,8 @@ code{font-size:.85em;color:var(--muted)}
         <ul><li>Antes de arrancar el juego, la app espera a traer tu partida de la TV (hasta 5 s). Si no, podría pisar la partida buena con una vieja.</li>
           <li>Orbital deja el pedido en un buzón compartido y solo «despierta» a la app: ninguna página web puede pedir «borra este juego».</li>
           <li>Cada app dice su versión y cuándo vence su permiso de Apple: Orbital avisa días antes.</li></ul>
-<div class="tag"><svg class="ico" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/></svg>Necesita tu iPhone</div>
+<div class="tag done"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Construida el 1 dic con iCube de piloto: buzón, «Volver a Orbital» en la pausa, la partida antes de jugar (sin tocarla si ya hay un juego abierto) y «deja de abrir en 3 días» en la ficha. iCube nueva ya está en tu iPhone</div>
+<div class="tag"><svg class="ico" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/></svg>Falta: probarla con toques en tu iPhone (estaba bloqueado) y pasar DukeX, Olympus y MeloNX al buzón</div>
       </div></div>
       <div class="phase"><div class="num">3</div><div class="body">
         <h3>Cuando algo sale mal</h3>
@@ -96,13 +97,15 @@ code{font-size:.85em;color:var(--muted)}
         <ul><li>Los miles de archivos chicos (God of War III tiene 7,800) viajan en pocos paquetes; los grandes, sueltos.</li>
           <li>En casa baja por la red de la casa (rápido); fuera, por internet. Con datos pregunta antes.</li>
           <li>Cada error con su nombre: lleno, sin red, la TV se durmió.</li></ul>
-<div class="tag"><svg class="ico" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/></svg>Necesita tu iPhone</div>
+<div class="tag done"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Construida el 1 dic (IN5-A): todo baja a la carpeta compartida, cada consola en la suya, y lo que ya tenías se muda solo. Con datos pregunta: «Bajar con wifi» espera sola y «Bajar con datos» empieza ya. Probada con toques en el simulador</div>
+<div class="tag"><svg class="ico" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/></svg>Falta: juntar los miles de archivos chicos en paquetes, la red de tu casa (LN1) y probarla en tu iPhone</div>
       </div></div>
       <div class="phase"><div class="num">5</div><div class="body">
         <h3>Que los juegos pesados corran rápido</h3>
         <p>iCube, MeloNX y DukeX ya se lo piden solos a StikDebug. Falta que le cuenten a Orbital si lo lograron, para avisarte antes en vez de abrir un juego lentísimo. Probaremos que Orbital abra la app ya con el permiso, en un solo salto.</p>
         <p class="muted">StikDebug tiene que estar encendido; la primera vez hay pasos fuera de Orbital y una guía para ellos.</p>
-<div class="tag"><svg class="ico" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/></svg>Necesita tu iPhone</div>
+<div class="tag done"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>En parte, el 1 dic: iCube le dice a Orbital si consiguió el modo rápido; si la última vez abrió lento, antes de jugar Orbital lo dice y ofrece «Abrir StikDebug» o «Jugar así»</div>
+<div class="tag"><svg class="ico" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/></svg>Falta: abrir la app ya con el modo rápido en un solo salto, y lo mismo en MeloNX y DukeX</div>
       </div></div>
       <div class="phase"><div class="num">6</div><div class="body">
         <h3>Tu partida te sigue</h3>
@@ -201,8 +204,24 @@ code{font-size:.85em;color:var(--muted)}
     </div>
   </section>
 
+  <section class="dec">
+    <h2>LN1 · Bajar por la red de tu casa (nueva, salió de la prueba 0)</h2>
+    <p class="muted">Hoy tu iPhone siempre llega a la TV por internet, aunque estés en la sala: el juego sale de la TV a internet y regresa. Con el internet de tu casa, un juego de 1 GB tarda al menos minuto y medio y God of War III (51 GB) más de una hora, y mientras tanto el internet de la casa va más lento.</p>
+    <div class="opts">
+      <div class="opt rec"><h3>LN1-A <svg class="ico" viewBox="0 0 24 24" role="img" aria-label="Recomendada"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></h3>
+        <div class="mock"><div class="row"><div class="dot"></div>God of War III · 12 de 51 GB</div><div class="muted">En casa: falta aprox. 20 a 45 min</div><div class="muted">Fuera: por internet, como hoy</div><div class="muted">Una vez: «Permitir» en la TV y en el iPhone</div></div>
+        <p>En casa, el iPhone baja directo de la TV por tu wifi, de 2 a 5 veces más rápido. Fuera, por internet como hoy. Se pregunta dos veces, normalmente una sola vez cada una: en la pantalla de la TV, Windows pregunta si Orbital puede usar la red de tu casa (se acepta con el mando), y en el iPhone, si Orbital puede buscar aparatos en tu red. Mientras no se acepten, o si tocas «Cancelar», todo sigue por internet como hoy; se puede cambiar después en los ajustes.</p>
+        <p class="muted">Solo pueden bajar tus aparatos que ya enlazaste con la TV, y cada pase sirve para un solo archivo por unos minutos. Dentro de tu casa el juego viaja sin cifrar. Si la wifi de la TV está marcada como «Pública» en Windows, hay que cambiarla a «Privada» una vez.</p>
+        <p class="why">Recomendamos A porque lo grande es lo que más duele hoy, y lo único que cuesta es aceptar un aviso en la TV y otro en el iPhone una vez.</p></div>
+      <div class="opt"><h3>LN1-B</h3>
+        <div class="mock"><div class="row"><div class="dot"></div>God of War III · 12 de 51 GB</div><div class="muted">En casa: falta más de una hora</div><div class="muted">Fuera: por internet, como hoy</div></div>
+        <p>Dejarlo como está: todo por internet. La TV no cambia y no hay aviso nuevo, pero lo pesado tarda horas aun en casa y puede dejar lento el internet de la casa mientras baja.</p></div>
+    </div>
+    <p class="muted">Antes de construir A: una prueba de cinco minutos para ver que tu router deja que el iPhone y la TV se hablen directo, con StikDebug encendido.</p>
+  </section>
+
   <section class="summary">
     <h2>Para dictar</h2>
-    <p>Decidido: <b>IN1-A, IN2-A, IN3-A, IN4-A, IN5-A</b>. Las fases 1, 3 y 8 ya están (30 nov), cada una revisada por un agente que la atacó contra el código y con sus arreglos. Para la 8 solo falta que en la TV, en Juegos en tu iPhone, des una vez el permiso de guardar copias en tu OneDrive (con JM1-A suben todos solos). Siguen la prueba 0 y las fases 2, 4 y 5, que necesitan tu iPhone conectado a la Mac y sin usarlo. Antes de estrenarlo en la tele, falta poner la versión nueva de Orbital en la Lenovo.</p>
+    <p>Decidido: <b>IN1-A, IN2-A, IN3-A, IN4-A, IN5-A</b>. Las fases 1, 3 y 8 ya están (30 nov), cada una revisada por un agente que la atacó contra el código y con sus arreglos. Para la 8 solo falta que en la TV, en Juegos en tu iPhone, des una vez el permiso de guardar copias en tu OneDrive (con JM1-A suben todos solos). La prueba 0 y las fases 4, 2 y 5 (con iCube de piloto) quedaron construidas el 1 dic, revisadas por un agente y con sus 11 arreglos; falta probarlas con toques en tu iPhone. Por decidir: <b>LN1</b> (recomendamos LN1-A). Siguen las fases 6 y 9; la 7 espera tus actualizaciones. Antes de estrenarlo en la tele, falta poner la versión nueva de Orbital en la Lenovo.</p>
   </section>
 </div>

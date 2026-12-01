@@ -1,4 +1,5 @@
 import OrbitalCore
+import OrbitalPartidas
 import SwiftUI
 import UserNotifications
 
@@ -10,6 +11,8 @@ struct GameDetailView: View {
     @Environment(AppEnvironment.self) private var env
     @State private var launching = false
     @State private var problem: GameProblem?
+    /// Fase 2: los días que le quedan al permiso de Apple de su app de consola (lo deja la app al abrir). Se lee una vez.
+    @State private var engineDaysLeft: Int?
     @State private var exitNote: GameExit?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var crashed = Demo.has("-demo-game-crash")
@@ -86,7 +89,8 @@ struct GameDetailView: View {
                 .environment(env).duoBars()
             }
             .appSheet(item: $problem) { found in
-                GameProblemPrompt(problem: found, game: game, free: catalog.freeGigabytes, act: { solve(found, game) }) { problem = nil }
+                GameProblemPrompt(problem: found, game: game, free: catalog.freeGigabytes, act: { solve(found, game) },
+                                  other: found == .cellular ? { problem = nil; catalog.perform(.bajarConDatos, game.id) } : nil) { problem = nil }
             }
             .navigationDestination(isPresented: $showOnPhone) { GamesPhoneView() }
             .appSheet(isPresented: $crashed) { GameCrashPrompt(game: game) { again in crashed = false; if again { launching = true } } }
@@ -103,6 +107,11 @@ struct GameDetailView: View {
             .task {
                 let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
                 canNotify = status == .authorized || status == .provisional
+            }
+            // Cuando el juego ya está en la lista (en la demo llega después de abrir la ficha).
+            .task(id: catalog.game(id)?.phoneGame?.engine.id) {
+                guard let engine = catalog.game(id)?.phoneGame?.engine else { return }
+                engineDaysLeft = Demo.value(after: "-demo-motor-vence").flatMap(Int.init) ?? MotorInfo.leer(motor: engine.id)?.diasQueQuedan()
             }
             .onAppear {
                 if let raw = Demo.value(after: "-demo-game-toast") { finished(.saved(GameItem.Save(rawValue: raw) ?? .synced)) }
@@ -234,6 +243,8 @@ struct GameDetailView: View {
                     ProgressView(value: done).tint(game.downloadStopped ? DS.textMuted : DS.text)
                     if game.downloadNote == "preparando" {
                         Text("La TV está preparando el juego; empieza solo en un momento").recipe(.data, color: DS.textMuted)
+                    } else if game.downloadNote == "espera wifi" {
+                        Text("\(GameItem.sizeText(game.gigabytes * done)) de \(game.sizeText) · sigue al tener wifi").recipe(.data, color: DS.textMuted)
                     } else if game.downloadNote == "sin red" {
                         Text("\(GameItem.sizeText(game.gigabytes * done)) de \(game.sizeText) · sin red, sigue al volver").recipe(.data, color: DS.textMuted)
                     } else if game.downloadStopped {
@@ -245,7 +256,10 @@ struct GameDetailView: View {
                             .recipe(.data, color: DS.textMuted)
                     }
                     HStack(spacing: DS.Space.s2) {
-                        if catalog.live {
+                        if game.downloadNote == "espera wifi" {   // fase 4: también en la muestra
+                            Button("Bajar con datos", systemImage: "antenna.radiowaves.left.and.right") { catalog.perform(.conDatos, game.id) }
+                                .dsSecondaryButton().dsControlSize(.regular)
+                        } else if catalog.live {
                             if game.downloadStopped {
                                 Button("Reanudar", systemImage: "arrow.down") { catalog.perform(.seguir, game.id) }.dsSecondaryButton().dsControlSize(.regular)
                             } else {
@@ -323,6 +337,10 @@ struct GameDetailView: View {
                 if let note = game.note { GameFact(label: "Qué se sabe", value: Text(note)) }
             }
             if game.needsFastMode { GameFact(label: "Al abrir", value: Text("Pide el modo rápido")) }
+            if let daysCount = engineDaysLeft, daysCount <= GameItem.engineWarningDays, let engine = game.phoneGame?.engine {
+                GameFact(label: "Su app", value: daysCount == 0 ? Text("\(Text(verbatim: engine.name)) ya no abre: se reinstala desde la Mac")
+                                                               : Text("\(Text(verbatim: engine.name)) deja de abrir en \(daysCount) días: se reinstala desde la Mac"))
+            }
             if let cloud = game.cloud { GameFact(label: "Fuera de casa", value: Self.cloudText(cloud)) }
             if game.place == .phone {
                 GameFact(label: "Mando", value: pads.connected ? Text("\(Text(verbatim: pads.name ?? "")) · conectado") : Text("Botones en pantalla"))
@@ -374,6 +392,7 @@ struct GameDetailView: View {
 
     private func download(_ game: GameItem) {
         if game.neededGigabytes > Double(catalog.freeGigabytes) { problem = .noSpace; return }
+        if GameDownloads.onCellular { problem = .cellular; return }   // fase 4: con datos se pregunta antes
         catalog.perform(.bajar, game.id)
     }
 
@@ -384,6 +403,7 @@ struct GameDetailView: View {
         case .tvDown: Task { if catalog.live { await catalog.load(from: env.services.orbital) }; download(game) }
         case .noSpace: showOnPhone = true
         case .offline, .tvPlaying: play()
+        case .cellular: catalog.perform(.bajarConWifi, game.id)
         }
     }
 

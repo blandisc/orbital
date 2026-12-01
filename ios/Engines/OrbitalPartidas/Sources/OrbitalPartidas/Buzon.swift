@@ -1,0 +1,121 @@
+import Foundation
+
+/// Fase 2 (1 dic 2026): «Jugar» en un toque. Orbital deja el pedido en el buzón de la carpeta compartida y solo despierta a
+/// la app de consola con su dirección propia (`orbital-<motor>://jugar`, que no choca con la app original si también la
+/// tienes). La dirección no lleva nada: lo que hay que abrir viene del buzón, que solo Orbital y las apps de consola pueden
+/// escribir. Así ninguna página web puede pedirle a una app «abre esto» o «borra aquello».
+public struct PedidoDeJuego: Codable, Equatable, Sendable {
+    /// El id del iPhone (`PhoneGame.id`).
+    public let juego: String
+    /// Lo que la app necesita para abrirlo directo: el id del disco (GameCube), el Title ID (Xbox, Switch). nil: abre su lista.
+    public let abrir: String?
+    public let nombre: String
+    public let fecha: Double
+
+    public init(juego: String, abrir: String?, nombre: String, fecha: Date = Date()) {
+        self.juego = juego; self.abrir = abrir; self.nombre = nombre; self.fecha = fecha.timeIntervalSince1970
+    }
+}
+
+public enum Buzon {
+    /// Un pedido viejo no abre nada: si la app tardó más que esto en despertar, el pedido ya no es de ahora.
+    public static let vigencia: TimeInterval = 120
+
+    static func lugar(_ motor: String, raiz: URL?) -> URL? {
+        raiz?.deletingLastPathComponent().appendingPathComponent("Buzon", isDirectory: true).appendingPathComponent("\(motor).json")
+    }
+
+    /// Orbital: deja el pedido (reemplaza el anterior) antes de abrir `orbital-<motor>://jugar`.
+    public static func dejar(_ pedido: PedidoDeJuego, motor: String, raiz: URL? = CarpetaCompartida.juegos) throws {
+        guard let url = lugar(motor, raiz: raiz) else { throw CocoaError(.fileNoSuchFile) }
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(pedido).write(to: url, options: .atomic)
+    }
+
+    /// La app de consola: toma el pedido (lo borra para que no se abra dos veces). nil si no hay o es viejo.
+    public static func tomar(motor: String, raiz: URL? = CarpetaCompartida.juegos, ahora: Date = Date()) -> PedidoDeJuego? {
+        guard let url = lugar(motor, raiz: raiz), let datos = try? Data(contentsOf: url) else { return nil }
+        try? FileManager.default.removeItem(at: url)
+        guard let pedido = try? JSONDecoder().decode(PedidoDeJuego.self, from: datos),
+              abs(ahora.timeIntervalSince1970 - pedido.fecha) <= vigencia else { return nil }
+        return pedido
+    }
+}
+
+/// Fase 2: cada app de consola dice su versión y cuándo vence su permiso de Apple (el perfil con que se instaló). Orbital
+/// lo lee para avisar días antes, en vez de que un día la app no abra.
+public struct MotorInfo: Codable, Equatable, Sendable {
+    public let version: String
+    public let compilacion: String
+    /// Cuándo deja de abrir (la fecha del perfil); nil si no se supo.
+    public let vence: Double?
+    public let fecha: Double
+    /// Fase 5: si la última vez que abrió un juego consiguió el modo rápido (JIT, por StikDebug), y cuándo. nil: no se sabe.
+    public var rapido: Bool?
+    public var rapidoFecha: Double?
+
+    public init(version: String, compilacion: String, vence: Date?, fecha: Date = Date(), rapido: Bool? = nil, rapidoFecha: Date? = nil) {
+        self.version = version; self.compilacion = compilacion
+        self.vence = vence?.timeIntervalSince1970; self.fecha = fecha.timeIntervalSince1970
+        self.rapido = rapido; self.rapidoFecha = rapidoFecha?.timeIntervalSince1970
+    }
+
+    /// Fase 5: la última vez abrió un juego sin el modo rápido (en las últimas 12 h: lo de ayer ya no dice nada de hoy).
+    public func sinRapidoHace(ahora: Date = Date()) -> Bool {
+        guard rapido == false, let rapidoFecha else { return false }
+        return ahora.timeIntervalSince1970 - rapidoFecha < 12 * 3600
+    }
+
+    public var venceEl: Date? { vence.map(Date.init(timeIntervalSince1970:)) }
+
+    /// Días que le quedan, contando el de hoy si queda algo (a 2 días y medio dice 3; 0 si ya venció); nil si no se sabe.
+    public func diasQueQuedan(ahora: Date = Date()) -> Int? {
+        guard let venceEl else { return nil }
+        return max(0, Int((venceEl.timeIntervalSince(ahora) / 86_400).rounded(.up)))
+    }
+
+    static func lugar(_ motor: String, raiz: URL?) -> URL? {
+        raiz?.deletingLastPathComponent().appendingPathComponent("Motores", isDirectory: true).appendingPathComponent("\(motor).json")
+    }
+
+    /// La app de consola, al abrir: deja su versión y su vencimiento.
+    public static func anunciar(motor: String, bundle: Bundle = .main, raiz: URL? = CarpetaCompartida.juegos) {
+        guard let url = lugar(motor, raiz: raiz) else { return }
+        let antes = leer(motor: motor, raiz: raiz)
+        var info = MotorInfo(version: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+                             compilacion: bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "",
+                             vence: vencimiento(bundle))
+        info.rapido = antes?.rapido; info.rapidoFecha = antes?.rapidoFecha
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(info).write(to: url, options: .atomic)
+    }
+
+    /// Fase 5: la app de consola, al arrancar un juego, anota si consiguió el modo rápido.
+    public static func anotarRapido(_ conseguido: Bool, motor: String, ahora: Date = Date(), raiz: URL? = CarpetaCompartida.juegos) {
+        guard let url = lugar(motor, raiz: raiz) else { return }
+        var info = leer(motor: motor, raiz: raiz) ?? MotorInfo(version: "", compilacion: "", vence: nil, fecha: ahora)
+        info.rapido = conseguido; info.rapidoFecha = ahora.timeIntervalSince1970
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(info).write(to: url, options: .atomic)
+    }
+
+    /// Orbital: lo que dejó la app de consola (nil si nunca se ha abierto una versión que lo diga).
+    public static func leer(motor: String, raiz: URL? = CarpetaCompartida.juegos) -> MotorInfo? {
+        guard let url = lugar(motor, raiz: raiz), let datos = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(MotorInfo.self, from: datos)
+    }
+
+    /// La fecha de vencimiento del perfil con que se instaló (`embedded.mobileprovision`, un plist dentro de una firma).
+    static func vencimiento(_ bundle: Bundle) -> Date? {
+        guard let url = bundle.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let datos = try? Data(contentsOf: url) else { return nil }
+        return vencimiento(perfil: datos)
+    }
+
+    static func vencimiento(perfil datos: Data) -> Date? {
+        guard let inicio = datos.range(of: Data("<?xml".utf8)), let fin = datos.range(of: Data("</plist>".utf8), in: inicio.lowerBound..<datos.endIndex),
+              let plist = try? PropertyListSerialization.propertyList(from: datos[inicio.lowerBound..<fin.upperBound], format: nil) as? [String: Any]
+        else { return nil }
+        return plist["ExpirationDate"] as? Date
+    }
+}

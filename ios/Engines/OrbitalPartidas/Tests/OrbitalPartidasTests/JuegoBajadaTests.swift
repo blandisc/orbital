@@ -105,6 +105,44 @@ final class JuegoBajadaHuellaTests: XCTestCase {
         XCTAssertEqual(bajada.pedido("emerald")?.siguiente, 0)
     }
 
+    /// Fase 4 (IN5-A): Orbital baja a la carpeta compartida, cada juego dentro de la de su app de consola (iCube no ve los
+    /// ISO de Xbox), y «Quitar» la borra de verdad.
+    func testEachGameLandsInItsConsoleFolderAndRemoveDeletesIt() async throws {
+        TVFalsa.responder = { [self] req in
+            req.url!.path.hasSuffix("/files") ? (200, [:], lista(version: "v1", [("Pikmin.rvz", 4, "aa")]))
+                                              : (200, ["X-Game-Version": "v1"], Data("abcd".utf8))
+        }
+        try await bajada.bajar(juego: "pikmin", tv: "emu:gc:1", motor: "icube", link: link)
+        try await esperar("listo")
+        let aqui = root.appendingPathComponent("icube/pikmin/Pikmin.rvz")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: aqui.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("pikmin").path))
+        XCTAssertEqual(bajada.pedido("pikmin")?.motor, "icube")
+        await bajada.quitar("pikmin")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("icube/pikmin").path))
+        XCTAssertNil(bajada.pedido("pikmin"))
+    }
+
+    /// Fase 4: con datos, «Bajar con wifi» no gasta tu plan (cada petición sin datos) y dice que espera la wifi;
+    /// «Bajar con datos» la empieza ya.
+    func testWifiOnlyWaitsWithoutCellularAndCanSwitchToCellular() async throws {
+        TVFalsa.responder = { [self] req in
+            req.url!.path.hasSuffix("/files") ? (200, [:], lista(version: "v1", [("Pikmin.rvz", 4, "aa")]))
+                                                     : (200, ["X-Game-Version": "v1"], Data("abcd".utf8))
+        }
+        bajada.enDatos = { true }
+        try await bajada.bajar(juego: "pikmin", tv: "emu:gc:1", motor: "icube", soloWifi: true, link: link)
+        XCTAssertTrue(notas.all.contains("espera wifi"))
+        XCTAssertEqual(bajada.pedido("pikmin")?.soloWifi, true)
+        var req = URLRequest(url: URL(string: "https://tv.falsa")!)
+        JuegoBajada.red(&req, try XCTUnwrap(bajada.pedido("pikmin")))
+        XCTAssertFalse(req.allowsCellularAccess)
+        XCTAssertFalse(req.allowsExpensiveNetworkAccess)
+        await bajada.conDatos("pikmin", link: link)
+        XCTAssertEqual(bajada.pedido("pikmin")?.soloWifi, false)
+        try await esperar("listo")
+    }
+
     func testAShortFileIsNotKept() async throws {
         TVFalsa.responder = { [self] req in
             req.url!.path.hasSuffix("/files") ? (200, [:], lista(version: "v1", [("e.gba", 10, "aa")]))
@@ -225,6 +263,7 @@ final class Notas: @unchecked Sendable {
     private var todas: [BajadaEstado] = []
     func add(_ e: BajadaEstado) { lock.withLock { todas.append(e) } }
     var last: BajadaEstado? { lock.withLock { todas.last } }
+    var all: [String] { lock.withLock { todas.map(\.nota) } }
 }
 
 /// Fase 8: con la TV apagada, lo que llevas contigo se baja de tu OneDrive. Un OneDrive de mentira (`TVFalsa` también).

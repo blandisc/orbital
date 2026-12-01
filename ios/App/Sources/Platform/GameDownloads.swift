@@ -2,20 +2,39 @@ import OrbitalCore
 import OrbitalPartidas
 import UIKit
 
-/// Bajar un juego de la TV (NB4 paso 1, 30 nov 2026). Apple no deja que Orbital escriba dentro de otra app, así que en las
-/// apps de consola nuestras (DukeX, iCube, Olympus, MPS, MeloNX) baja la app misma: Orbital se lo pide por su esquema
-/// (`PhoneGame.downloadURL`) y lee cómo va del llavero compartido. XeniOS y Delta no son nuestras: baja Orbital a su carpeta
-/// (`Juegos/<juego>`) con el mismo motor (`JuegoBajada`, de ios/Engines/OrbitalPartidas) y luego «Abrir con…».
+/// Bajar un juego de la TV (NB4 paso 1, 30 nov 2026; fase 4, IN5-A, 1 dic). Orbital baja todo, con `JuegoBajada` (de
+/// ios/Engines/OrbitalPartidas), a la carpeta que comparte con las apps de consola (`CarpetaCompartida`): cada juego en la
+/// de su app (`Juegos/<motor>/<juego>`), que la lee sin copiar. Ninguna otra app aparece, el avance se ve en vivo y «Quitar»
+/// borra de verdad. XeniOS y Delta todavía no leen esa carpeta: se les pasa con «Abrir con…».
 @MainActor
 enum GameDownloads {
     /// El nombre de la sesión de segundo plano: fijo, o una actualización perdería lo que iba a medias.
     static let identifier = "mx.iracheta.orbital.juegos"
-    static let folder = URL.documentsDirectory.appendingPathComponent("Juegos", isDirectory: true)
+    /// La carpeta compartida; si esta compilación no tiene el grupo (no debería pasar), la de Orbital.
+    static let folder = CarpetaCompartida.juegos ?? URL.documentsDirectory.appendingPathComponent("Juegos", isDirectory: true)
     static let local: JuegoBajada = {
+        moveOldDownloads()
         let bajada = JuegoBajada(carpeta: folder, identificador: identifier)
         bajada.enlaceNube = { tv, archivo in try await cloudLink(tv: tv, archivo: archivo) }
+        bajada.enDatos = { Connectivity.shared.isExpensive || Connectivity.shared.isConstrained }
+        // Se va la wifi (o vuelve) a media bajada: la ficha dice «espera wifi» o «bajando», no se queda en «Bajando» quieta.
+        Connectivity.shared.onChange = { Task { await bajada.revisarRed() } }
         return bajada
     }()
+
+    /// Lo que Orbital bajó antes de la fase 4 (en su propia carpeta) pasa a la compartida, en el mismo lugar relativo: así
+    /// los pedidos de antes (sin motor) lo siguen encontrando. Una vez; si algo ya está allá, se deja lo de allá.
+    private static func moveOldDownloads() {
+        let old = URL.documentsDirectory.appendingPathComponent("Juegos", isDirectory: true)
+        let files = FileManager.default
+        guard old.standardizedFileURL != folder.standardizedFileURL,
+              let items = try? files.contentsOfDirectory(at: old, includingPropertiesForKeys: nil) else { return }
+        try? files.createDirectory(at: folder, withIntermediateDirectories: true)
+        for item in items where !files.fileExists(atPath: folder.appendingPathComponent(item.lastPathComponent).path) {
+            try? files.moveItem(at: item, to: folder.appendingPathComponent(item.lastPathComponent))
+        }
+        if (try? files.contentsOfDirectory(atPath: old.path))?.isEmpty != false { try? files.removeItem(at: old) }
+    }
 
     /// Fase 8: un enlace temporal de Microsoft (~1 h) para un archivo que está en tu OneDrive. Primero se le pide a la TV
     /// (con su sesión); si no contesta, a OneDrive con la sesión de este iPhone (Ajustes › Cuentas › OneDrive).
@@ -73,7 +92,7 @@ enum GameDownloads {
     /// después aunque la TV esté apagada.
     static func rememberCloudLists(_ ids: [String], games: [GameItem], orbital: OrbitalRemote) async {
         for id in ids {
-            guard let phone = games.first(where: { $0.id == id })?.phoneGame, !phone.engine.ours,
+            guard let phone = games.first(where: { $0.id == id })?.phoneGame, phone.canDownload,
                   let files = try? await orbital.gameFiles(id: id), files.cloud else { continue }
             local.guardarLista(.init(juego: phone.id, tv: id, version: files.version, archivos: files.files.map {
                 .init(path: $0.path, size: $0.bytes, sha256: $0.sha256, onedrive: $0.onedrive)
@@ -84,15 +103,14 @@ enum GameDownloads {
     /// `changed`: se llama en cuanto hay algo que pintar (la TV empezó a preparar), sin esperar a que termine la espera.
     static func perform(_ step: PhoneGame.DownloadStep, _ game: GameItem, changed: @escaping @MainActor () -> Void = {}) async {
         guard let phone = game.phoneGame else { return }
-        if let url = phone.downloadURL(step, tvID: game.id) {
-            await UIApplication.shared.open(url)
-            return
-        }
         switch step {
-        case .bajar: await bajar(phone, tv: game.id, changed: changed)
+        case .bajar: await bajar(phone, tv: game.id, soloWifi: nil, changed: changed)   // como iba (un «Reintentar» no cambia tu elección)
+        case .bajarConWifi: await bajar(phone, tv: game.id, soloWifi: true, changed: changed)
+        case .bajarConDatos: await bajar(phone, tv: game.id, soloWifi: false, changed: changed)
+        case .conDatos: await local.conDatos(phone.id)
         case .pausa: await local.pausar(phone.id)
         case .seguir: await local.seguir(phone.id)
-        case .quitar: await local.quitar(phone.id)
+        case .quitar: await local.quitar(phone.id, motor: phone.engine.id)
         }
     }
 
@@ -100,7 +118,10 @@ enum GameDownloads {
     /// cada 5 s mientras Orbital esté abierto (hasta 20 min; luego, «No se pudo bajar» con «Reintentar»); la ficha dice «La TV está
     /// preparando el juego» desde el primer intento. Las demás
     /// fallas ya quedaron con su nombre en el estado de la bajada (fase 3) y la ficha ofrece su botón.
-    private static func bajar(_ phone: PhoneGame, tv: String, changed: @escaping @MainActor () -> Void) async {
+    /// Estás con datos ahora (en la demo, `-demo-red datos`): antes de bajar se pregunta si esperar la wifi.
+    static var onCellular: Bool { Demo.isOn ? Demo.value(after: "-demo-red") == "datos" : Connectivity.shared.isExpensive }
+
+    private static func bajar(_ phone: PhoneGame, tv: String, soloWifi: Bool?, changed: @escaping @MainActor () -> Void) async {
         // Un solo ciclo de espera por juego: tocar «Bajar» otra vez mientras la TV prepara no arranca otro.
         guard !waiting.contains(phone.id) else { return }
         waiting.insert(phone.id)
@@ -108,7 +129,7 @@ enum GameDownloads {
         let copias: Int64 = phone.engine.opensWith ? 2 : 1
         for _ in 0..<240 {
             do {
-                try await local.bajar(juego: phone.id, tv: tv, copias: copias)
+                try await local.bajar(juego: phone.id, tv: tv, motor: phone.engine.id, soloWifi: soloWifi, copias: copias)
                 return
             } catch JuegoBajada.Falla.preparando {
                 changed()
@@ -123,10 +144,10 @@ enum GameDownloads {
 
     /// Lo que se le pasa a XeniOS o Delta con «Abrir con…»: el archivo del juego que bajó Orbital (nil si no está aquí).
     static func file(of game: GameItem) -> URL? {
-        guard let phone = game.phoneGame, !phone.engine.ours, let pedido = local.pedido(phone.id),
+        guard let phone = game.phoneGame, phone.engine.opensWith, let pedido = local.pedido(phone.id),
               pedido.siguiente >= pedido.archivos.count,
               let first = pedido.archivos.first(where: { !$0.path.contains("/") }) ?? pedido.archivos.first else { return nil }
-        let url = folder.appendingPathComponent(phone.id).appendingPathComponent(first.path)
+        let url = local.raiz(phone.id, motor: pedido.motor).appendingPathComponent(first.path)
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 }

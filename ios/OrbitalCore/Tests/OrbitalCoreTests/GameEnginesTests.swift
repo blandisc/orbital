@@ -107,15 +107,18 @@ final class LibraryGamesTests: XCTestCase {
         XCTAssertEqual(states["gow3"]?.fraction, 0.25)
     }
 
-    func testOurEnginesDownloadThemselvesTheOthersThroughOrbital() throws {
+    /// Fase 4 (IN5-A): Orbital baja todo; las apps nuestras que ya leen la carpeta compartida ofrecen «Bajar», las demás
+    /// nuestras todavía no (el juego quedaría donde su app no lo ve), y las de «Abrir con…» siempre.
+    func testOrbitalDownloadsEverythingForAppsThatReadTheSharedFolder() throws {
         let gow = try XCTUnwrap(PhoneGame.of("gow3"))
-        XCTAssertEqual(gow.downloadURL(.pausa, tvID: "emu:ps3:1 a")?.absoluteString,
-                       "mx.iracheta.orbital.olympus://orbital-bajar?juego=gow3&tv=emu:ps3:1%20a&hacer=pausa")
-        XCTAssertNil(PhoneGame.of("emerald")?.downloadURL(.bajar, tvID: "x"), "Delta no es nuestra: baja Orbital")
-        XCTAssertNil(PhoneGame.of("bo2")?.downloadURL(.bajar, tvID: "x"))
+        let pikmin = try XCTUnwrap(PhoneGame.of("pikmin"))
+        XCTAssertTrue(pikmin.readsShared)
+        XCTAssertTrue(pikmin.canDownload, "iCube lee la carpeta compartida")
+        XCTAssertFalse(pikmin.engine.opensWith, "sin copia doble")
         XCTAssertTrue(PhoneGame.of("emerald")?.canDownload ?? false)
-        XCTAssertFalse(gow.canDownload, "Olympus todavía no sabe bajar: sin botón que no haga nada")
+        XCTAssertFalse(gow.canDownload, "Olympus todavía no lee la carpeta compartida: sin botón que no haga nada")
         XCTAssertFalse(PhoneGame.of("mps")?.canDownload ?? true, "Mario Party va dentro de su app: se instala desde la Mac")
+        XCTAssertTrue(PhoneGame.enginesReadingShared.isSubset(of: Set(GameEngine.all.filter(\.ours).map(\.id))))
     }
 
     /// Fase 1 (IN3-A): por consola, no por juego. Un GBA que nadie anotó se juega en Delta; uno de PS2, en la TV.

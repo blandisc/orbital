@@ -232,7 +232,8 @@ private struct GamesHeroSlide: View {
     }
 
     private func download() {
-        if game.neededGigabytes > Double(catalog.freeGigabytes) { open(GameRoute(id: game.id)); return }
+        // Sin lugar, o con datos (la ficha pregunta si esperar la wifi): a la ficha.
+        if game.neededGigabytes > Double(catalog.freeGigabytes) || GameDownloads.onCellular { open(GameRoute(id: game.id)); return }
         catalog.perform(.bajar, game.id)
     }
 }

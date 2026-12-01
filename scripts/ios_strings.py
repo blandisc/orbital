@@ -1953,6 +1953,22 @@ RUNTIME_KEYS = {
     "%@ no contestó a tiempo: no sé si hay versiones. Intenta de nuevo.": "%@ didn't answer in time: I don't know if there are versions. Try again.",
     "%@ no contestaron a tiempo: no sé si hay versiones. Intenta de nuevo.": "%@ didn't answer in time: I don't know if there are versions. Try again.",
 }
+# Plan de juegos integrados, fase 4 (1 dic 2026): con datos, Orbital pregunta antes de bajar un juego.
+TRANSLATIONS.update({
+    'Estás con datos': "You're on cellular",
+    '%@ pesa %@. Con wifi empieza solo en cuanto te conectes; con datos empieza ya y lo descuenta de tu plan.':
+        "%@ is %@. On Wi‑Fi it starts by itself as soon as you connect; on cellular it starts now and counts against your plan.",
+    'Bajar con wifi': 'Download on Wi‑Fi',
+    'Bajar con datos': 'Download on cellular',
+    '%@ de %@ · sigue al tener wifi': '%@ of %@ · continues on Wi‑Fi',
+    'Su app': 'Its app',
+    'Abrir StikDebug': 'Open StikDebug', 'Jugar así': 'Play anyway',
+    'La última vez %@ abrió lento': 'Last time %@ opened slow',
+    'Le faltó el modo rápido. En StikDebug, revisa que LocalDevVPN esté prendido y vuelve a jugar.':
+        "It didn't get fast mode. In StikDebug, check that LocalDevVPN is on and play again.",
+    '%@ ya no abre: se reinstala desde la Mac': "%@ doesn't open anymore: it's reinstalled from the Mac",
+    '%@ deja de abrir en %lld días: se reinstala desde la Mac': '%@ stops opening in %lld days: it gets reinstalled from the Mac',
+})
 # Plan de juegos integrados, fases 1 y 3 (30 nov 2026): por qué un juego se juega en la TV y qué detuvo una bajada.
 TRANSLATIONS.update({
     '%@ de %@ · sin red, sigue al volver': '%@ of %@ · no network, resumes when it’s back',

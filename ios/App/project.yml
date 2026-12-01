@@ -84,7 +84,9 @@ targets:
     entitlements:
       path: Build/Orbital.entitlements
       properties:
-        com.apple.security.application-groups: [group.mx.iracheta.orbital]   # el snapshot del widget «Lo siguiente para ti»
+        # El primero: el snapshot del widget «Lo siguiente para ti». El segundo (fase 4, IN5-A): la carpeta donde Orbital baja
+        # los juegos y cada app de consola los lee (CarpetaCompartida en ios/Engines/OrbitalPartidas).
+        com.apple.security.application-groups: [group.mx.iracheta.orbital, group.mx.iracheta.orbital.juegos]
         aps-environment: development   # LA-B: la TV mantiene al día la isla «Viendo en la TV» con avisos de Apple
         # IN1-A: el primero es el de siempre (las claves guardadas no se mueven); el segundo lo comparten las apps de cada
         # consola para saber dónde está tu TV (EngineLink › TVLink en ios/Engines/OrbitalPartidas).
@@ -137,7 +139,8 @@ targets:
               public.mime-type: [video/x-matroska]
         LSSupportsOpeningDocumentsInPlace: false
         # Para poder preguntar si Infuse y las apps de consola están instaladas (GameEngine.queriedSchemes, IJ1-A).
-        LSApplicationQueriesSchemes: [infuse, dukex, dolphinios, mx.iracheta.orbital.olympus, orbital-mps, melonx, xenios, delta, stikdebug, stikjit]
+        LSApplicationQueriesSchemes: [infuse, dukex, dolphinios, mx.iracheta.orbital.olympus, orbital-mps, melonx, xenios, delta, stikdebug, stikjit,
+                                      orbital-dukex, orbital-icube, orbital-olympus, orbital-melonx]   # fase 2: la dirección propia de cada app
         # Los complementos de Stremio pueden dar enlaces http (no solo https) para el video.
         # App personal: los complementos (y a veces sus archivos) pueden usar http, no solo https. No basta
         # NSAllowsLocalNetworking (solo la red de la casa): un complemento en internet con http dejaría de abrir (F10, 11 nov).

@@ -4,6 +4,8 @@ import SwiftUI
 /// está jugando en la TV).
 enum GameProblem: String, Identifiable {
     case tvDown = "tvdown", noSpace = "nospace", offline, tvPlaying = "tvplaying"
+    /// Fase 4: estás con datos al tocar «Bajar». Por omisión espera la wifi; con datos, solo si lo eliges.
+    case cellular
     var id: String { rawValue }
 }
 
@@ -13,12 +15,17 @@ struct GameProblemPrompt: View {
     var free = 61
     /// Lo que hace el botón principal (fase 3): reintentar, ver qué quitar o jugar aquí. «Ahora no» siempre regresa a la ficha.
     var act: () -> Void = {}
+    /// Una segunda salida, si el problema la tiene (con datos: «Bajar con datos»).
+    var other: (() -> Void)?
     let close: () -> Void
 
     var body: some View {
         DSSheet(title: title) {
             message.recipe(.body, color: DS.textMuted)
             Button(action: act) { Text(action).frame(maxWidth: .infinity) }.dsPrimaryButton().dsControlSize(.large)
+            if let other, problem == .cellular {
+                Button(action: other) { Text("Bajar con datos").frame(maxWidth: .infinity) }.dsSecondaryButton().dsControlSize(.large)
+            }
             Button(action: close) { Text("Ahora no").frame(maxWidth: .infinity) }.dsSecondaryButton().dsControlSize(.large)
         }
         .dsSheetContent()
@@ -31,6 +38,7 @@ struct GameProblemPrompt: View {
         case .noSpace: Text("No cabe")
         case .offline: Text("Estás fuera de casa")
         case .tvPlaying: Text("Se está jugando en la TV")
+        case .cellular: Text("Estás con datos")
         }
     }
     private var message: Text {
@@ -39,6 +47,7 @@ struct GameProblemPrompt: View {
         case .noSpace: Text("\(game.title) necesita \(Int(game.neededGigabytes.rounded(.up))) GB y tienes \(Int(free)) libres. Quita juegos que ya no juegas; tus partidas se quedan en la TV.")
         case .offline: Text("Juegas con tu última partida de este iPhone. Si avanzaste en la TV desde entonces, eso no está aquí todavía.")
         case .tvPlaying: Text("Alguien juega \(game.title) en la TV. Si sigues aquí, al final te preguntamos con cuál partida te quedas.")
+        case .cellular: Text("\(game.title) pesa \(game.sizeText). Con wifi empieza solo en cuanto te conectes; con datos empieza ya y lo descuenta de tu plan.")
         }
     }
     private var action: LocalizedStringKey {
@@ -46,6 +55,7 @@ struct GameProblemPrompt: View {
         case .tvDown: "Reintentar"
         case .noSpace: "Ver qué quitar"
         case .offline, .tvPlaying: "Jugar aquí"
+        case .cellular: "Bajar con wifi"
         }
     }
 }

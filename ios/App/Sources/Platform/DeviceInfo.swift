@@ -48,15 +48,29 @@ final class Connectivity: @unchecked Sendable {
     private let monitor = NWPathMonitor()
     private let lock = NSLock()
     private var path: NWPath?
+    private var cambio: (@Sendable () -> Void)?
+    /// Se llama cuando cambia la red (wifi ↔ datos, modo de datos bajos).
+    var onChange: (@Sendable () -> Void)? {
+        get { lock.withLock { cambio } }
+        set { lock.withLock { cambio = newValue } }
+    }
 
     init() {
-        monitor.pathUpdateHandler = { [weak self] path in self?.lock.withLock { self?.path = path } }
+        monitor.pathUpdateHandler = { [weak self] path in
+            guard let self else { return }
+            let avisar = lock.withLock { () -> (@Sendable () -> Void)? in
+                let antes = self.path; self.path = path
+                return antes?.isExpensive != path.isExpensive || antes?.isConstrained != path.isConstrained ? cambio : nil
+            }
+            avisar?()
+        }
         monitor.start(queue: DispatchQueue(label: "orbital.connectivity"))
     }
 
     var isCellular: Bool { lock.withLock { path?.usesInterfaceType(.cellular) == true && path?.usesInterfaceType(.wifi) != true } }
     var isOnline: Bool { lock.withLock { path?.status != .unsatisfied } }
     var isExpensive: Bool { lock.withLock { path?.isExpensive == true } }
+    var isConstrained: Bool { lock.withLock { path?.isConstrained == true } }
 }
 
 /// Este aparato para tu Orbital: su nombre (desde iOS 16, sin el permiso del nombre, iOS da solo «iPhone» o «iPad»), si

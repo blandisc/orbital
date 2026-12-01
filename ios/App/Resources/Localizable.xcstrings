@@ -140,6 +140,17 @@
         }
       }
     },
+    "%@ de %@ · sigue al tener wifi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@ · continues on Wi‑Fi"
+          }
+        }
+      }
+    },
     "%@ de %@ · sin red, sigue al volver": {
       "extractionState": "manual",
       "localizations": {
@@ -180,6 +191,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ of battery"
+          }
+        }
+      }
+    },
+    "%@ deja de abrir en %lld días: se reinstala desde la Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ stops opening in %lld days: it gets reinstalled from the Mac"
           }
         }
       }
@@ -388,6 +410,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ movies and %@ episodes"
+          }
+        }
+      }
+    },
+    "%@ pesa %@. Con wifi empieza solo en cuanto te conectes; con datos empieza ya y lo descuenta de tu plan.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is %@. On Wi‑Fi it starts by itself as soon as you connect; on cellular it starts now and counts against your plan."
           }
         }
       }
@@ -607,6 +640,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ and %lld more"
+          }
+        }
+      }
+    },
+    "%@ ya no abre: se reinstala desde la Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ doesn't open anymore: it's reinstalled from the Mac"
           }
         }
       }
@@ -2690,6 +2734,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Orbital"
+          }
+        }
+      }
+    },
+    "Abrir StikDebug": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open StikDebug"
           }
         }
       }
@@ -4887,6 +4942,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move down"
+          }
+        }
+      }
+    },
+    "Bajar con datos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download on cellular"
+          }
+        }
+      }
+    },
+    "Bajar con wifi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download on Wi‑Fi"
           }
         }
       }
@@ -14999,6 +15076,17 @@
         }
       }
     },
+    "Estás con datos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're on cellular"
+          }
+        }
+      }
+    },
     "Estás fuera de casa": {
       "extractionState": "manual",
       "localizations": {
@@ -17057,6 +17145,17 @@
         }
       }
     },
+    "Jugar así": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play anyway"
+          }
+        }
+      }
+    },
     "Jugaste %@ aquí y en la TV": {
       "extractionState": "manual",
       "localizations": {
@@ -18218,6 +18317,17 @@
         }
       }
     },
+    "La última vez %@ abrió lento": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time %@ opened slow"
+          }
+        }
+      }
+    },
     "La última, el %@": {
       "extractionState": "manual",
       "localizations": {
@@ -18511,6 +18621,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hit play"
+          }
+        }
+      }
+    },
+    "Le faltó el modo rápido. En StikDebug, revisa que LocalDevVPN esté prendido y vuelve a jugar.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It didn't get fast mode. In StikDebug, check that LocalDevVPN is on and play again."
           }
         }
       }
@@ -33371,6 +33492,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Right stick"
+          }
+        }
+      }
+    },
+    "Su app": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its app"
           }
         }
       }

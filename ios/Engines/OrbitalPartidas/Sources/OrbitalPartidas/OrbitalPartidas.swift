@@ -168,11 +168,26 @@ public final class OrbitalPartidas {
     private func acordar(_ id: String, _ hash: String) { defaults.set(hash, forKey: "OrbitalPartidas.\(id)") }
 
     /// Al abrir: lo que diga `PartidaPaso` para cada partida.
-    public func alAbrir(tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }) async {
+    /// `hasta`: pasada esa hora ya no se cambia la partida de aquí (el juego pudo haber empezado con ella).
+    public func alAbrir(tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }, hasta: ContinuousClock.Instant? = nil) async {
         guard let tv, !trabajando else { return }
         trabajando = true
         defer { trabajando = false }
-        for partida in partidas { await juntar(partida, tv, alAbrir: true) }
+        for partida in partidas { await juntar(partida, tv, alAbrir: true, hasta: hasta) }
+    }
+
+    /// Fase 2: antes de arrancar un juego que pidió Orbital, se trae la partida de la TV, esperando como mucho `espera`.
+    /// Si ya se estaba juntando (al abrir la app), se espera a que termine. Si la TV tarda más, se juega con la de aquí (lo
+    /// que cambie se junta al salir, y si cambiaron las dos se pregunta): nunca se queda la pantalla esperando.
+    public func antesDeJugar(espera: Duration = .seconds(5), tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }) async {
+        let hasta = ContinuousClock.now + espera
+        let listo = Bandera()
+        Task { @MainActor in
+            while self.trabajando, ContinuousClock.now < hasta { try? await Task.sleep(for: .milliseconds(100)) }
+            await self.alAbrir(tv: tv, hasta: hasta)
+            listo.poner()
+        }
+        while !listo.puesta, ContinuousClock.now < hasta { try? await Task.sleep(for: .milliseconds(50)) }
     }
 
     /// Al salir: solo se manda lo que cambió aquí (nunca se escribe mientras el juego puede seguir abierto).
@@ -187,7 +202,8 @@ public final class OrbitalPartidas {
         for partida in partidas { await juntar(partida, tv, alAbrir: false) }
     }
 
-    func juntar(_ partida: Partida, _ tv: PartidasTV, alAbrir: Bool) async {
+    func juntar(_ partida: Partida, _ tv: PartidasTV, alAbrir: Bool, hasta: ContinuousClock.Instant? = nil) async {
+        let aTiempo = { hasta.map { ContinuousClock.now < $0 } ?? true }
         defer { informar(partida) }
         do {
             let aqui = try partida.read()
@@ -201,13 +217,17 @@ public final class OrbitalPartidas {
                 acordar(partida.id, try await tv.subir(partida.id, aqui, base: acordada(partida.id)))
                 ultimo[partida.id] = "mandada a la TV"
             case .traer where alAbrir:
-                try traer(partida, try await tv.bajar(partida.id), respaldo: aqui)
+                let files = try await tv.bajar(partida.id)
+                guard aTiempo() else { ultimo[partida.id] = "pendiente para la próxima vez que abras"; break }
+                try traer(partida, files, respaldo: aqui)
                 ultimo[partida.id] = "traída de la TV"
             case .preguntar where alAbrir:
                 let fechaTV = remota.updated.map { Date(timeIntervalSince1970: $0) }
                 switch await preguntar(partida, fechaTV, Self.fecha(partida)) {
                 case true?:
-                    try traer(partida, try await tv.bajar(partida.id), respaldo: aqui)
+                    let files = try await tv.bajar(partida.id)
+                    guard aTiempo() else { ultimo[partida.id] = "pendiente: se pregunta la próxima vez"; break }
+                    try traer(partida, files, respaldo: aqui)
                     ultimo[partida.id] = "elegiste la de la TV"
                 case nil:
                     ultimo[partida.id] = "pendiente: se pregunta la próxima vez"
@@ -294,4 +314,12 @@ public final class OrbitalPartidas {
         return nil
         #endif
     }
+}
+
+/// Una marca que se pone una vez, para esperar sin quedarse atorado.
+final class Bandera: @unchecked Sendable {
+    private let lock = NSLock()
+    private var valor = false
+    func poner() { lock.withLock { valor = true } }
+    var puesta: Bool { lock.withLock { valor } }
 }

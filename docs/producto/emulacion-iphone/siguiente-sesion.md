@@ -123,9 +123,62 @@ revisión de espacio no cuenta el doble de «Abrir con»; OneDrive pide `Files.R
 - Toques en el 17 Pro iOS 27: `GameProblemsUITests` 6/6, la pregunta de cancelar, el destacado sin nombre repetido.
   **Sin comprobar con toques:** «Bajar de la TV» del destacado (la demo no tiene un juego de la TV en el destacado).
 
-**Sigue (necesita el iPhone de Fer conectado y libre):** prueba 0 (App Group en iCube con firma automática; 1 GB por
-Funnel contra red de casa), fase 4 (IN5-A: Orbital baja todo a la carpeta compartida), fase 2 (esquemas `orbital-*`,
-buzón, «Volver a Orbital»), fase 5 y luego 6, 7 y 9 en orden (7 espera las actualizaciones de MK8 y LM3; la 8 ya está).
+**Hecho (1 dic, de madrugada · prueba 0 y fases 4, 2 y 5 con iCube de piloto):**
+- **Prueba 0.** (1) Carpeta compartida: **sí**. Con la cuenta de paga, la firma automática le da a cualquier app del
+  equipo el grupo `group.mx.iracheta.orbital.juegos` sin pedirlo a mano (app de prueba con el id de iCube: el perfil lo
+  trae). Lo de «un App Group no sirve» era de la cuenta gratuita. (2) Velocidad: el internet de casa da ~91 Mbps de bajada y
+  ~96 de subida (`networkQuality`), así que por Funnel 1 GB tarda ≥1.5 min y God of War III (51 GB) ≥75 min. **No hay
+  camino por la red de casa todavía**: la TV escucha solo en 127.0.0.1 (el iPhone siempre entra por Funnel, aun en casa) y
+  la Lenovo no contesta ping ni puertos en la red local (firewall). No se midió 1 GB de verdad por Funnel: hace falta la
+  llave de un aparato y no la saqué del llavero.
+- **Fase 4 (IN5-A).** Orbital baja todo con `JuegoBajada` a la carpeta compartida (`CarpetaCompartida`), cada juego en la
+  de su app (`Juegos/<motor>/<juego>`, `Pedido.motor`, `JuegoBajada.raiz`); «Quitar» borra esa carpeta (y la de antes).
+  Ya no hay `orbital-bajar` ni `enginesThatDownload`: `PhoneGame.enginesReadingShared` (hoy `icube`) dice qué apps
+  nuestras ya leen la carpeta; las demás nuestras siguen sin «Bajar». Lo que Orbital bajó antes a `Documents/Juegos` se
+  muda solo (`GameDownloads.moveOldDownloads`). **Con datos pregunta antes** (`GameProblem.cellular`, «Bajar con wifi» /
+  «Bajar con datos»): con wifi, cada petición va sin datos (`JuegoBajada.red`, `soloWifi`) y iOS la deja esperando hasta
+  la wifi; la ficha dice «sigue al tener wifi» con «Bajar con datos» (`conDatos`). Demo: `-demo-red datos`.
+  **iCube** (fuera de git): `LocalGameRoots` en `GameFileCacheManager.mm` agrega `Juegos/icube` a su lista; si
+  `dolphinios://play?id=` no encuentra el juego, vuelve a leer la lista una vez (`TVLibraryView.spotlightLaunchByGameID`).
+- **Fase 2.** Buzón (`Buzon.swift`): Orbital deja `Buzon/<motor>.json` y abre `orbital-<motor>://jugar` sin nada más;
+  la app lo toma una vez (más de 2 min = viejo, no abre), trae la partida de la TV hasta 5 s (`antesDeJugar`) y abre.
+  `GameEngine.withMailbox` (hoy `icube`), `PhoneGame.openURL`/`launchHint`; los esquemas `orbital-*` en
+  `LSApplicationQueriesSchemes`. Cada app deja `Motores/<motor>.json` con su versión y cuándo vence su perfil
+  (`MotorInfo`); la ficha avisa con 14 días o menos («Su app», demo `-demo-motor-vence 3`). **iCube**: esquema
+  `orbital-icube` (Info.plist), `OrbitalJugar` en `URLRouterService.swift`, «Volver a Orbital» primero en «Juego» de la
+  pausa (guarda estado, detiene, abre `orbital-ios://`; la partida se junta al pasar a segundo plano).
+- **Fase 5.** iCube anota si arrancó con el modo rápido (`MotorInfo.anotarRapido` al `DOLEmulationDidStartNotification`);
+  si la última vez (≤12 h) fue sin él, el telón de Orbital avisa «La última vez iCube abrió lento» con «Abrir StikDebug» y
+  «Jugar así» (`GameMissing.slow`, demo `-demo-game-missing slow`). **No hecho**: abrir la app ya con JIT en un solo salto
+  (StikDebug `enable-jit?bundle-id=`): necesita el iPhone desbloqueado para probarlo.
+- Pruebas: `JuegoBajadaHuellaTests` (carpeta por consola, solo wifi), `BuzonTests` (5), `GameEnginesTests`,
+  `GameDownloadsWifiUITests` (5, simulador 17 Pro iOS 27).
+- **Revisión independiente: 11 defectos, todos corregidos.** iCube ya no busca el juego para siempre (`rescanned`); no
+  toca la tarjeta de memoria con un juego abierto ni si la partida de la TV llega tarde (`alAbrir(hasta:)`); «Volver a
+  Orbital» se olvida si no se pudo guardar. La bajada respeta un «Quitar»/«Pausa» que llegó mientras terminaba un archivo;
+  una tarea cancelada ya no dice «sin red»; «Reintentar» y «Reanudar» nunca usan datos sin preguntar (`soloWifi` por
+  omisión `true`; `.bajarConDatos` para el botón del aviso); al irse la wifi o con datos bajos la ficha dice «espera
+  wifi» (`Connectivity.onChange` → `JuegoBajada.revisarRed`); lo bajado antes sin app se muda a la carpeta de su app
+  (`reusar`); los días se redondean hacia arriba; si el buzón no se escribe, se abre con la dirección de siempre.
+- **Estado (1 dic):** *comprobado con toques* en el simulador 17 Pro iOS 27: con datos pregunta, «Bajar con wifi»
+  espera, «Bajar con datos» empieza, con wifi no pregunta, «deja de abrir en 3 días», «abrió lento» → «Jugar así», y
+  los 6 de `GameProblemsUITests`. *Hecho sin comprobar en el iPhone*: todo lo de iCube (buzón, «Volver a Orbital»,
+  carpeta compartida, modo rápido) — iCube 14 ya está instalada, pero el iPhone estuvo bloqueado. *No hecho*: JIT en un
+  salto, paquetes de archivos chicos (GoW3), DukeX/Olympus/MeloNX al buzón, fases 6 y 9, la red de casa (LN1).
+- **Decisión pendiente LN1** (Canvas del plan): LN1-A bajar por la red de casa. Revisión técnica: falta
+  `NSLocalNetworkUsageDescription` (iOS pregunta; provocar el aviso con la app abierta, nunca en segundo plano); regla de
+  firewall explícita desde `orbital tv setup` (puerto propio, perfil Privado, `remoteip=localsubnet`; revisar
+  `Get-NetConnectionProfile`); segundo servidor mínimo en 0.0.0.0 solo con `GET` de archivos y pase por archivo (nunca la
+  llave del aparato); solo IPv4 privada de la ruta por defecto (sin 100.64/10 ni vEthernet); al cambiar LAN↔Funnel poner
+  o quitar el `Authorization` en los datos de reanudar; realista 20–45 min para 51 GB. Paso cero: probar que el router no
+  aísla aparatos y que LocalDevVPN no tapa la LAN.
+
+**Sigue (necesita el iPhone de Fer desbloqueado y libre):** probar con toques en el iPhone lo de iCube (Bajar → aparece
+en iCube; Jugar → abre directo con la partida de la TV; pausa › «Volver a Orbital»; «abrió lento» tras abrir sin
+StikDebug). Luego: JIT en un salto (fase 5), paquetes de archivos chicos (fase 4), DukeX/Olympus/MeloNX al buzón y a la
+carpeta compartida (fase 2/4), fases 6 y 9; LN1 cuando Fer decida (7 espera las actualizaciones de MK8 y LM3; la 8 ya está).
+iCube vive fuera de git en `/var/tmp/orbital-motores/icube` (su `Common/OrbitalPartidas/OrbitalPartidas.swift` es la
+concatenación de `OrbitalPartidas.swift` + `CarpetaCompartida.swift` + `Buzon.swift` del repo: regenerarla tras cambiarlos).
 - Ojo de la revisión: Delta del iPhone es nuestro fork (`mx.iracheta.orbital.portatiles`), pero `GameEngine` la trata como
   ajena (`opensWith`, copia doble). Con IN5-A (carpeta compartida) se resuelve en la fase 4.
 

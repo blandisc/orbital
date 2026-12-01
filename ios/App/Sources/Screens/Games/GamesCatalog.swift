@@ -48,6 +48,8 @@ struct GameArtwork: Hashable {
 }
 
 struct GameItem: Identifiable, Hashable {
+    /// Fase 2: con cuántos días de permiso de Apple la ficha avisa que su app de consola dejará de abrir.
+    static let engineWarningDays = 14
     /// Dónde está el juego: en este iPhone, en la TV o bajando.
     enum Place: Hashable { case phone, tv, downloading(Double) }
     /// Cómo corre en este iPhone (M1-A): lo que reportan otros con tu iPhone o lo que probamos.
@@ -195,11 +197,15 @@ final class GamesCatalog {
     func perform(_ step: PhoneGame.DownloadStep, _ id: String) {
         guard let game = game(id) else { return }
         if !live {
-            switch step { case .bajar, .seguir: download(id); case .pausa, .quitar: cancelDownload(id) }
+            switch step {
+            case .bajar, .bajarConDatos, .seguir, .conDatos: download(id)
+            case .bajarConWifi: demoDownload(id, nota: "espera wifi")
+            case .pausa, .quitar: cancelDownload(id)
+            }
             return
         }
         Task { @MainActor in
-            await GameDownloads.perform(step, game) { [weak self] in self?.applyDownloads() }
+            await GameDownloads.perform(step, game) { self.applyDownloads() }
             applyDownloads()
         }
     }

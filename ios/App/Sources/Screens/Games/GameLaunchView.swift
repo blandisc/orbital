@@ -1,4 +1,5 @@
 import OrbitalCore
+import OrbitalPartidas
 import SwiftUI
 import UIKit
 
@@ -11,6 +12,8 @@ struct GameLaunchView: View {
     let close: (GameExit?) -> Void
     @State private var ready = Demo.has("-demo-game-play")
     @State private var missing: GameMissing?
+    /// Fase 5: elegiste «Jugar así» aunque la última vez abrió lento.
+    @State private var slowOK = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -31,7 +34,14 @@ struct GameLaunchView: View {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 Spacer()
                 Text(game.title).recipe(.title, color: DS.paper)
-                if let missing {
+                if let missing, case .slow = missing {
+                    GameMissingNote(missing: missing)
+                    // Fase 5: se avisa antes de abrir un juego lentísimo. StikDebug da el modo rápido; o se juega así.
+                    Button { GameMissing.openStikDebug() } label: { Label("Abrir StikDebug", systemImage: "bolt") }
+                        .dsPrimaryButton().dsControlSize(.large).padding(.top, DS.Space.s2)
+                    Button { self.missing = nil; slowOK = true; Task { await open(phone) } } label: { Text("Jugar así") }
+                        .dsSecondaryButton().dsControlSize(.large)
+                } else if let missing {
                     GameMissingNote(missing: missing)
                     // Fase 3: el camino de regreso. Instalaste la app o prendiste StikDebug: se vuelve a revisar aquí mismo.
                     Button { self.missing = nil; Task { await open(phone) } } label: {
@@ -55,13 +65,20 @@ struct GameLaunchView: View {
     }
 
     private func open(_ phone: PhoneGame) async {
-        if let found = GameMissing.check(phone) { withAnimation(DS.Motion.base(reduceMotion)) { missing = found }; return }
+        if let found = GameMissing.check(phone, slowOK: slowOK) { withAnimation(DS.Motion.base(reduceMotion)) { missing = found }; return }
         guard !Demo.has("-demo-game-hold") else { return }
         try? await Task.sleep(for: DS.Games.curtain)
         let since = Date()
         GamePlayingActivity.start(game.title, since: since)
         if Demo.has("-demo-engines") { close(.handedOff(since)); return }   // en el simulador no hay consolas: se finge el regreso
-        UIApplication.shared.open(phone.launch) { opened in
+        // Fase 2: el pedido va en el buzón y la dirección solo despierta a la app. Si el buzón no se pudo escribir, la
+        // dirección de siempre (abre la app con el juego, sin «Volver a Orbital»), no una app que despierta sin saber qué abrir.
+        var url = phone.openURL
+        if phone.engine.usesMailbox {
+            do { try Buzon.dejar(PedidoDeJuego(juego: phone.id, abrir: phone.launchHint, nombre: game.title), motor: phone.engine.id) }
+            catch { url = phone.launch }
+        }
+        UIApplication.shared.open(url) { opened in
             Task { @MainActor in
                 if opened { close(.handedOff(since)) } else { GamePlayingActivity.end(); missing = .engine(phone.engine) }
             }
@@ -94,17 +111,29 @@ struct GameLaunchView: View {
 
 /// Lo que falta para abrir un juego: su app o StikDebug (el modo rápido). El telón lo dice en lugar de abrir.
 enum GameMissing: Equatable {
-    case engine(GameEngine), stikDebug
+    /// `slow`: la última vez su app abrió sin el modo rápido (fase 5, lo anota la app en la carpeta compartida).
+    case engine(GameEngine), stikDebug, slow(GameEngine)
 
-    @MainActor static func check(_ phone: PhoneGame) -> GameMissing? {
-        if let raw = Demo.value(after: "-demo-game-missing") { return raw == "stik" ? .stikDebug : .engine(phone.engine) }
+    @MainActor static func check(_ phone: PhoneGame, slowOK: Bool = false) -> GameMissing? {
+        if let raw = Demo.value(after: "-demo-game-missing") {
+            if raw == "slow" { return slowOK ? nil : .slow(phone.engine) }
+            return raw == "stik" ? .stikDebug : .engine(phone.engine)
+        }
         if Demo.has("-demo-engines") { return nil }
-        guard UIApplication.shared.canOpenURL(phone.launch) else { return .engine(phone.engine) }
+        guard UIApplication.shared.canOpenURL(phone.openURL) else { return .engine(phone.engine) }
         // Solo las apps que necesitan el modo rápido (iCube, DukeX, Olympus, MeloNX, XeniOS): Mario Party es nativo y Delta no lo necesita.
         if phone.engine.needsJIT, !GameEngine.stikDebugSchemes.contains(where: { URL(string: "\($0)://").map(UIApplication.shared.canOpenURL) ?? false }) {
             return .stikDebug
         }
+        if phone.engine.needsJIT, !slowOK, MotorInfo.leer(motor: phone.engine.id)?.sinRapidoHace() == true { return .slow(phone.engine) }
         return nil
+    }
+
+    /// StikDebug con el esquema que tenga (el nuevo o el de antes).
+    @MainActor static func openStikDebug() {
+        guard let url = GameEngine.stikDebugSchemes.compactMap({ URL(string: "\($0)://") }).first(where: UIApplication.shared.canOpenURL)
+                ?? URL(string: "stikdebug://") else { return }
+        UIApplication.shared.open(url)
     }
 }
 
@@ -122,12 +151,14 @@ private struct GameMissingNote: View {
         switch missing {
         case .engine(let engine): Text("Falta \(engine.name) en tu iPhone")   // no-es-título: el nombre de una app del iPhone
         case .stikDebug: Text("Falta StikDebug en tu iPhone")
+        case .slow(let engine): Text("La última vez \(Text(verbatim: engine.name)) abrió lento")
         }
     }
     private var detail: Text {
         switch missing {
         case .engine: Text("Se instala desde la Mac, con el iPhone cerca. Tu partida se queda en la TV.")
         case .stikDebug: Text("Es la app que hace que los juegos corran rápido; sin ella, este no abre.")
+        case .slow: Text("Le faltó el modo rápido. En StikDebug, revisa que LocalDevVPN esté prendido y vuelve a jugar.")
         }
     }
 }

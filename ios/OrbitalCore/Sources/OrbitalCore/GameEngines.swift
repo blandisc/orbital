@@ -80,8 +80,15 @@ public struct GameEngine: Equatable, Sendable {
         return parts.url ?? URL(string: "\(scheme)://")!
     }
 
+    /// Fase 2: la dirección solo nuestra de cada app de consola (`orbital-icube`…), que no choca con la app original si
+    /// también está instalada. Solo despierta a la app: lo que abre viene del buzón (`Buzon` en OrbitalPartidas).
+    public var mailboxScheme: String { "orbital-\(id)" }
+    /// Las apps de consola que ya leen el buzón (se prende una por una al instalar su versión nueva).
+    public static let withMailbox: Set<String> = ["icube"]
+    public var usesMailbox: Bool { Self.withMailbox.contains(id) }
+
     /// Lo que va en `LSApplicationQueriesSchemes` de Orbital para saber qué está instalado (canOpenURL).
-    public static var queriedSchemes: [String] { all.map(\.scheme) + stikDebugSchemes }
+    public static var queriedSchemes: [String] { all.map(\.scheme) + all.filter(\.ours).map(\.mailboxScheme) + stikDebugSchemes }
 }
 
 /// Un juego que se juega en el iPhone: con qué motor, cómo se abre directo en él y con qué partida de la TV se junta.
@@ -136,28 +143,31 @@ public struct PhoneGame: Equatable, Sendable {
 
     public static func of(_ id: String) -> PhoneGame? { known.first { $0.id == id } }
 
-    /// NB4: lo que se le pide a la bajada de un juego.
-    public enum DownloadStep: String, Sendable { case bajar, pausa, seguir, quitar }
+    /// Lo que Orbital abre al tocar «Jugar»: con buzón, solo `orbital-<motor>://jugar` (el pedido va en el buzón); si no,
+    /// la dirección de siempre de la app.
+    public var openURL: URL { engine.usesMailbox ? URL(string: "\(engine.mailboxScheme)://jugar")! : launch }
 
-    /// En las apps de consola nuestras baja la app misma (el juego tiene que quedar dentro de ella): Orbital se lo pide por
-    /// su esquema. XeniOS y Delta no son nuestras: baja Orbital y luego «Abrir con…» (nil aquí).
-    /// Las apps de consola que ya saben bajar por `orbital-bajar` (se prende una por una al instalar su versión nueva);
-    /// mientras tanto, la ficha no ofrece «Bajar» ni «Quitar» con ellas: abrirían la app sin hacer nada.
-    public static let enginesThatDownload: Set<String> = []
-
-    /// Hoy Orbital puede bajarlo: lo baja él (XeniOS, Delta) o su app de consola ya sabe hacerlo. Lo que se instala desde
-    /// la Mac (Mario Party convertido) nunca.
-    public var canDownload: Bool { !engine.fromMac && (!engine.ours || Self.enginesThatDownload.contains(engine.id)) }
-
-    public func downloadURL(_ step: DownloadStep, tvID: String) -> URL? {
-        guard engine.ours else { return nil }
-        var parts = URLComponents()
-        parts.scheme = engine.scheme
-        parts.host = "orbital-bajar"
-        parts.queryItems = [URLQueryItem(name: "juego", value: id), URLQueryItem(name: "tv", value: tvID),
-                            URLQueryItem(name: "hacer", value: step.rawValue)]
-        return parts.url
+    /// Lo que la app necesita para abrirlo directo, sacado de su dirección: el id del disco o el Title ID.
+    public var launchHint: String? {
+        let items = URLComponents(url: launch, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        return items.first { ["id", "titleid"].contains($0.name) }?.value
     }
+
+    /// Fase 4 (IN5-A): Orbital baja todo a la carpeta que comparte con las apps de consola (`CarpetaCompartida`), cada juego
+    /// en la de su app, y la app solo lee. Estas son las que ya leen esa carpeta (se prende una por una al instalar su
+    /// versión nueva en el iPhone); con las demás nuestras la ficha no ofrece «Bajar» ni «Quitar», porque el juego quedaría
+    /// donde su app no lo ve. XeniOS y Delta bajan a la de Orbital y se pasan con «Abrir con…».
+    public static let enginesReadingShared: Set<String> = ["icube"]
+
+    public var readsShared: Bool { Self.enginesReadingShared.contains(engine.id) }
+
+    /// Hoy Orbital puede bajarlo: a la carpeta compartida (su app la lee) o para «Abrir con…». Lo que se instala desde la
+    /// Mac (Mario Party convertido) nunca.
+    public var canDownload: Bool { !engine.fromMac && (!engine.ours || readsShared) }
+
+    /// Lo que se le pide a la bajada de un juego (la hace siempre Orbital). `bajarConWifi`: estás con datos y elegiste
+    /// esperar la wifi; `conDatos`: lo que esperaba la wifi empieza ya.
+    public enum DownloadStep: String, Sendable { case bajar, bajarConWifi, bajarConDatos, conDatos, pausa, seguir, quitar }
 
     /// Dónde está el juego para la ficha: sin nada que diga lo contrario, los conocidos en el iPhone (se copiaron a mano) y
     /// los que llegaron por su consola en la TV; bajando, en pausa o sin red mientras va; en la TV si lo quitaste o falló, y

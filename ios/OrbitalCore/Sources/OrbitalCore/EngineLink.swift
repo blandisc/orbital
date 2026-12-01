@@ -60,12 +60,12 @@ public enum EngineLink {
         public var fraction: Double { total > 0 ? min(1, Double(bajado) / Double(total)) : 0 }
         /// Se está bajando, en pausa o esperando red: el juego todavía no se puede jugar aquí.
         /// «preparando»: la TV calcula la huella del juego la primera vez; Orbital vuelve a pedirlo solo.
-        public var inProgress: Bool { ["bajando", "pausa", "sin red", "preparando"].contains(nota) && !abandoned }
+        public var inProgress: Bool { ["bajando", "pausa", "sin red", "preparando", "espera wifi"].contains(nota) && !abandoned }
         /// «preparando» que nadie renueva: Orbital vuelve a pedir la lista cada 5 s y reescribe la fecha; si pasó más de un
         /// minuto, se cerró la app o dejó de esperar. Ya no es «en curso» sino un problema con «Reintentar».
         var abandoned: Bool { nota == "preparando" && fecha > 0 && Date().timeIntervalSince1970 - fecha > 60 }
         /// Detenida: hay que tocar «Reanudar» (pausa tuya o se cortó la red).
-        public var stopped: Bool { nota == "pausa" || nota == "sin red" }
+        public var stopped: Bool { nota == "pausa" || nota == "sin red" || nota == "espera wifi" }
 
         /// Fase 3: lo que salió mal, con nombre, para que la ficha diga qué pasó y qué hacer. nil: nada salió mal.
         /// `noCloud`: fuera de casa sin la TV y sin llegar a tu OneDrive (fase 8).
