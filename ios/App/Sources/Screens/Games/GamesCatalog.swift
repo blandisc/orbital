@@ -436,7 +436,7 @@ extension GamesCatalog {
             var g = g; g.place = .phone; g.downloadable = false; return g
         }
         let s = GameConsole.nintendoSwitch
-        return GamesCatalog(games: [
+        let catalog = GamesCatalog(games: [
             withFacts(withExtras(game("lm3", "Luigi's Mansion 3", s, 2019, 7.1, .phone, played: 580, favorite: true, last: 0, added: 40)),
                       "Luigi llega a un hotel de lujo que resulta embrujado. Con la Succionaentes y Gomiluigi recorre piso por piso para rescatar a Mario y a sus amigos.",
                       ["Aventura", "Acción"], "Next Level Games", "1–8"),
@@ -461,6 +461,19 @@ extension GamesCatalog {
             withTwoScreens(game("mkds", "Mario Kart DS", .nds, 2005, 0.032, .phone, played: 120, last: 8, added: 400)),
             game("gowco", "God of War: Chains of Olympus", .psp, 2008, 1.1, .tv, played: 45, last: 60, added: 500),
         ].map(asReal))
+        if Demo.has("-demo-game-states") { catalog.demoStates() }
+        return catalog
+    }
+
+    /// EJ-A en el simulador (`-demo-game-states`): una caja en cada estado, para ver los círculos juntos.
+    func demoStates() {
+        demoDownload("spl3", nota: "bajando")
+        demoDownload("mp", nota: "pausa")
+        demoDownload("bo2", nota: "espera wifi")
+        demoDownload("dante", nota: "sin red")
+        demoDownload("mkwii", nota: "falló: la TV cortó")
+        if let i = games.firstIndex(where: { $0.id == "halo" }) { games[i].downloadable = false }
+        if let i = games.firstIndex(where: { $0.id == "ww" }) { games[i].save = .choose }
     }
 }
 

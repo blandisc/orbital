@@ -210,8 +210,6 @@ struct GameArt: View {
 /// La caja de un juego en una rejilla o tira: la portada completa en la forma de la caja de su consola y su nombre. Apagada con ⊘ si todavía no corre (E6-A).
 struct GameBox: View {
     let game: GameItem
-    /// JP-A: en «Bajando», cuánto lleva, en una barra bajo la caja.
-    var progress = false
     /// El hueco de la caja en su fila: el de la caja más alta (`GameBox.slot(_:)`). La caja va arriba y el nombre debajo del
     /// hueco, así los nombres de una fila empiezan a la misma altura aunque las cajas sean de consolas distintas (Fernando,
     /// 1 dic 2026: «el top alineado del póster, pero también el título»).
@@ -226,9 +224,6 @@ struct GameBox: View {
                 Color.clear.aspectRatio(slot, contentMode: .fit).fixedSize(horizontal: false, vertical: true).overlay(alignment: .top) { art }   // el hueco no se encoge por un nombre de dos renglones
             } else {
                 art
-            }
-            if progress, case .downloading(let done) = game.place {
-                ProgressView(value: done).tint(DS.accent).accessibilityHidden(true)
             }
             Text(game.title).recipe(.caption, color: DS.text).lineLimit(2).fixedSize(horizontal: false, vertical: true)
         }
@@ -254,14 +249,38 @@ struct GameBox: View {
 }
 
 extension GameBox {
-    /// «Pikmin, en tu iPhone» · «Pikmin, se baja, 1,4 GB» · «Pikmin, se juega en la TV».
-    static func spoken(_ game: GameItem) -> Text {
-        switch game.place {
-        case .phone: Text("\(game.title), en tu iPhone")
-        case .downloading: Text("\(game.title), bajando")
-        case .tv where game.downloadable: Text("\(game.title), se baja, \(game.sizeText)")
-        case .tv: Text("\(game.title), se juega en la TV")
+    /// «Pikmin, en tu iPhone» · «Pikmin, en pausa, 42 %» · «Pikmin, solo en la TV»: lo que dice el círculo de su caja.
+    static func spoken(_ game: GameItem) -> Text { Text("\(game.title), \(stateText(game.shelf, game: game))") }
+
+    /// EJ-A: el estado en palabras, el mismo en la caja (VoiceOver), en la portada y en la página de Descargas.
+    static func stateText(_ state: GameShelfState, game: GameItem) -> Text {
+        let n = Int((state.fraction ?? 0) * 100)
+        return switch state {
+        case .tvOnly: Text("solo en la TV")
+        case .notYet: Text("todavía no corre en el iPhone")
+        case .canDownload: Text("se baja, \(game.sizeText)")
+        case .preparing: Text("la TV lo está preparando")
+        case .downloading: Text("bajando, \(n)\u{00A0}%")
+        case .paused: Text("en pausa, \(n)\u{00A0}%")
+        case .waitsWifi: Text("sigue al tener wifi, \(n)\u{00A0}%")
+        case .offline: Text("sin red, \(n)\u{00A0}%")
+        case .failed: Text("no se pudo bajar")
+        case .ready: Text("en tu iPhone")
+        case .saveNeedsLook: Text("en tu iPhone, revisa tu partida")
         }
+    }
+}
+
+extension GameItem {
+    /// EJ-A: cómo está, en una palabra (`GameShelfState`).
+    var shelf: GameShelfState {
+        let placement: PhoneGame.Placement = switch place {
+        case .phone: .phone
+        case .tv: .tv(downloadable: downloadable)
+        case .downloading(let done): .downloading(done, stopped: downloadStopped)
+        }
+        return GameShelfState.of(placement: placement, note: downloadNote, failed: downloadIssue != nil, playable: playable,
+                                 saveNeedsLook: save == .choose || save == .failed)
     }
 }
 

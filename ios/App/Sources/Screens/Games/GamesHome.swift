@@ -70,19 +70,12 @@ struct GamesHome: View {
                             }
                         }
                     }
-                    if !catalog.downloading.isEmpty {
-                        strip {
-                            downloadsHead(Text("Bajando"), count: catalog.downloading.count, eyebrow: Text("\(catalog.downloading.count) bajando"))
-                        } content: {
-                            ForEach(catalog.downloading) { game in
-                                NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game, progress: true, slot: GameBox.slot(catalog.downloading)).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    let phone = GameOrder.recent.apply(catalog.onPhone)
+                    // DS-A (Fernando, 2 dic 2026): «Bajando» y «En tu iPhone» eran dos filas que abrían la misma página y el juego
+                    // brincaba de una a otra al terminar. Ahora es una: lo que baja va al frente con su círculo y ahí se queda.
+                    let phone = catalog.downloading + GameOrder.recent.apply(catalog.onPhone)
                     if !phone.isEmpty {
                         strip {
-                            downloadsHead(Text("En tu iPhone"), count: phone.count, eyebrow: Text("Juegas sin la TV"), main: catalog.downloading.isEmpty)
+                            downloadsHead(count: phone.count, downloading: catalog.downloading.filter { !$0.shelf.halted }.count)   // lo detenido no «baja»
                         } content: {
                             ForEach(phone) { game in
                                 NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game, slot: GameBox.slot(phone)).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
@@ -125,6 +118,12 @@ struct GamesHome: View {
         .toolbarTitleDisplayMode(TopRow.tabsInLogoRow || !hero.games.isEmpty ? .inline : .inlineLarge)   // como Buscar: el título en el renglón de los botones, sin un renglón vacío arriba
         .toolbarBackground((hero.games.isEmpty || scrolled) && !sides ? .automatic : .hidden, for: .navigationBar)
         .toolbar {
+            // DJ-A (Fernando, 2 dic 2026): tus juegos en el iPhone a un toque, haya algo bajado o no; el número dice cuántos bajan.
+            ToolbarItem(placement: .primaryAction) {
+                NavigationLink(value: GamesPhoneRoute()) { Label("Juegos en tu iPhone", systemImage: "arrow.down.circle") }
+                    .badge(catalog.downloading.count)
+                    .accessibilityIdentifier("games-downloads")
+            }
             if let pick = pickable.randomElement() {
                 ToolbarItem(placement: .primaryAction) {
                     Button { open(GameRoute(id: (pickable.randomElement() ?? pick).id)) } label: { Label("Elegir por mí", systemImage: DS.Symbol.shuffle) }
@@ -155,13 +154,14 @@ struct GamesHome: View {
     /// «Elegir por mí»: uno de los que se juegan aquí.
     private var pickable: [GameItem] { catalog.onPhone.filter(\.playable) }
 
-    /// El encabezado de «Bajando» y «En tu iPhone»: los dos abren Descargas, el lugar único (con avance, velocidad y extras).
-    private func downloadsHead(_ title: Text, count: Int, eyebrow: Text, main: Bool = true) -> some View {
+    /// El encabezado de «En tu iPhone» (DS-A): abre la página de tus juegos en el iPhone; si algo baja, lo dice arriba.
+    private func downloadsHead(count: Int, downloading: Int) -> some View {
         NavigationLink(value: GamesPhoneRoute()) {
-            DSSectionHead(title: title, count: count, chevron: true, eyebrow: eyebrow)
+            DSSectionHead(title: Text("En tu iPhone"), count: count, chevron: true,
+                          eyebrow: downloading > 0 ? Text("\(downloading) bajando") : Text("Juegas sin la TV"))
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier(main ? "games-on-phone" : "games-on-phone-ready")
+        .accessibilityIdentifier("games-on-phone")
     }
 
     /// Un encabezado y su tira que se desliza de orilla a orilla (en el Duo abierto sigue a la derecha, más allá del pliegue).
@@ -259,7 +259,7 @@ private struct GamesHeroSlide: View {
         BleedArt(url: art, title: game.title, aspect: aspect, fallback: game.art.cover?.absoluteString, missingSymbol: DS.Symbol.missingGame) {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
-                    Eyebrow(text: firstTime ? (game.place == .tv ? Text("De tu TV") : Text("Para empezar")) : Text("Seguir jugando"), onArt: true)
+                    Eyebrow(text: firstTime ? (game.place == .tv ? Text("De tu TV") : Text("Para empezar")) : Text("Lo último que jugaste"), onArt: true)   // DS-B: «Seguir jugando» es la fila de abajo
                     TitleLogo(url: game.art.logo?.absoluteString, title: game.title, size: .hero)
                     DataLine(parts: game.heroData, color: DS.onArtSecondary)
                 }
@@ -272,7 +272,7 @@ private struct GamesHeroSlide: View {
                                 .dsArtButton(colors)
                                 .accessibilityIdentifier("games-hero-play")
                         }
-                    } else if game.place == .tv, game.downloadable, game.playable {
+                    } else if game.shelf == .canDownload {   // la que falló no ofrece «Bajar» como si nunca se hubiera bajado
                         // PJ4-A (Fernando, 30 nov 2026): lo que se puede bajar lo ofrece aquí mismo; si no cabe, la ficha lo
                         // dice con «Ver qué quitar».
                         WithArtColors(url: art) { colors in
@@ -282,10 +282,10 @@ private struct GamesHeroSlide: View {
                             .dsArtButton(colors)
                             .accessibilityIdentifier("games-hero-download")
                         }
-                    } else if case .downloading = game.place {
-                        Label("Bajando al iPhone", systemImage: "arrow.down.circle").recipe(.label, color: DS.onArtSecondary)
                     } else {
-                        Label("Se juega en la TV", systemImage: "tv").recipe(.label, color: DS.onArtSecondary)
+                        // EJ-A: lo que está pasando, con las mismas palabras de su caja («En pausa · 42 %», no «Bajando»).
+                        heroState.recipe(.label, color: DS.onArtSecondary)
+                            .accessibilityIdentifier("games-hero-state")
                     }
                     // JP-A: la ficha a un toque, junto a «Jugar» (como «Información» en la portada de una consola).
                     DSIconButton(symbol: "info.circle", label: "Ficha", size: .large) { open(GameRoute(id: game.id)) }
@@ -299,6 +299,22 @@ private struct GamesHeroSlide: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { open(GameRoute(id: game.id)) }
+    }
+
+    /// La línea de la portada cuando no hay botón: cómo va la bajada, que falló o que todavía no corre aquí.
+    private var heroState: Label<Text, Image> {
+        let state = game.shelf
+        let n = Int((state.fraction ?? 0) * 100)
+        return switch state {
+        case .downloading: Label { Text("Bajando al iPhone · \(n)\u{00A0}%") } icon: { Image(systemName: "arrow.down.circle") }
+        case .preparing: Label("La TV está preparando el juego", systemImage: "hourglass")
+        case .paused: Label { Text("En pausa · \(n)\u{00A0}%") } icon: { Image(systemName: "pause.circle") }
+        case .waitsWifi: Label { Text("Sigue al tener wifi · \(n)\u{00A0}%") } icon: { Image(systemName: "wifi") }
+        case .offline: Label { Text("Sin red · \(n)\u{00A0}%") } icon: { Image(systemName: "wifi.slash") }
+        case .failed: Label("No se pudo bajar · ve la ficha", systemImage: "exclamationmark.circle")
+        case .notYet: Label("Todavía no corre en el iPhone", systemImage: "nosign")
+        case .tvOnly, .canDownload, .ready, .saveNeedsLook: Label("Se juega en la TV", systemImage: "tv")
+        }
     }
 
     private func download() {
@@ -347,7 +363,7 @@ struct GamesPhoneView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(Backdrop())
-        .dsInlineTitle("Descargas")
+        .dsInlineTitle("Juegos en tu iPhone")   // DS-C: «Descargas» ya es la de Biblioteca (películas y series)
     }
 
     private func section(_ title: Text, eyebrow: Text?, _ games: [GameItem]) -> some View {
@@ -401,28 +417,67 @@ struct GamesPhoneView: View {
     }
 }
 
-/// Dónde está un juego, en la esquina de su caja: cuánto va si está bajando; el iPhone si ya se juega aquí; la nube con su tamaño si se puede bajar; nada
-/// si por ahora se juega en la TV.
+/// Cómo está un juego, en la esquina de su caja (EJ-A, Fernando 2 dic 2026): un círculo, el mismo anillo de las descargas de
+/// películas. Se llena mientras baja (turquesa, con cuánto lleva); ámbar si está quieto (en pausa, esperando wifi, sin red) o
+/// si tu partida pide verla; rojo si la bajada falló; lleno con ✓ si ya está en tu iPhone; vacío con ↓ si se puede bajar; y
+/// la TV si solo vive allá. El motivo exacto y qué hacer siguen en la ficha. Siempre sobre su disco oscuro: se lee sobre
+/// cualquier arte.
 struct GamePlaceGlyph: View {
     let game: GameItem
 
     var body: some View {
-        if case .downloading(let done) = game.place {
-            chip(Text("\(Image(systemName: game.downloadStopped ? "pause.fill" : "arrow.down")) \(Text(verbatim: "\(Int(done * 100))\u{00A0}%"))").recipe(.data, color: DS.paper))
-                .accessibilityLabel(game.downloadStopped ? Text("En pausa, \(Int(done * 100)) %") : Text("Bajando, \(Int(done * 100)) %"))
-        } else if game.place == .phone, game.playable {
-            chip(Image(systemName: DS.Symbol.onPhone).font(DS.TextRecipe.label.font)).accessibilityLabel(Text("En tu iPhone"))
-        } else if game.place == .tv, game.downloadable, game.playable {
-            chip(Text("\(Image(systemName: DS.Symbol.cloud)) \(game.sizeText)").recipe(.data, color: DS.paper))
-                .accessibilityLabel(Text("Se baja: \(game.sizeText)"))
+        let state = game.shelf
+        if state != .notYet { disc(state) }   // lo que todavía no corre ya lleva ⊘ y va apagado
+    }
+
+    private func disc(_ state: GameShelfState) -> some View {
+        ZStack {
+            Circle().fill(DS.scrimStrong)
+            if let ring = ring(state) {
+                DownloadRing(fraction: ring.fraction, tint: ring.tint, lineWidth: DS.Games.stateRingLine)
+                    .padding(DS.Games.stateRingLine / 2)
+                    .accessibilityHidden(true)
+            }
+            center(state)
+        }
+        .frame(width: DS.Games.stateRing, height: DS.Games.stateRing)
+        .environment(\.colorScheme, .dark)   // siempre sobre el disco oscuro: los colores de la sala, en los dos modos
+        .dsChromeType()
+        .accessibilityElement()
+        .accessibilityLabel(GameBox.stateText(state, game: game))
+        .accessibilityIdentifier("game-state-" + game.id)
+    }
+
+    private func ring(_ state: GameShelfState) -> (fraction: Double, tint: Color)? {
+        switch state {
+        case .downloading(let d): (d, DS.accent)
+        case .paused(let d), .waitsWifi(let d), .offline(let d): (d, DS.warning)
+        case .failed: (1, DS.danger)
+        case .ready: (1, DS.success)
+        case .saveNeedsLook: (1, DS.warning)
+        case .canDownload, .preparing, .tvOnly, .notYet: nil   // sin avance no hay anillo: un anillo en cero deja un puntito suelto
         }
     }
 
-    /// Sobre la portada, en una cápsula oscura: se lee sobre cualquier arte.
-    private func chip(_ content: some View) -> some View {
-        content.foregroundStyle(DS.paper)
-            .padding(.horizontal, DS.Space.s2).padding(.vertical, DS.Space.s1)
-            .background(DS.scrimStrong, in: .capsule)
+    @ViewBuilder private func center(_ state: GameShelfState) -> some View {
+        switch state {
+        case .downloading(let d):
+            Text(verbatim: "\(Int(d * 100))").font(DS.TextRecipe.data.font).monospacedDigit().minimumScaleFactor(DS.Games.stateRingDigitsScale)
+                .foregroundStyle(DS.paper)
+        case .tvOnly, .notYet: glyph("tv", DS.textMuted)
+        case .preparing: glyph("hourglass", DS.paper)
+        case .paused: glyph("pause.fill", DS.warning)
+        case .waitsWifi: glyph("wifi", DS.warning)
+        case .offline: glyph("wifi.slash", DS.warning)
+        case .failed: glyph("exclamationmark", DS.danger)
+        case .ready: glyph("checkmark", DS.success)
+        case .saveNeedsLook: glyph("arrow.triangle.2.circlepath", DS.warning)
+        case .canDownload: glyph("arrow.down", DS.paper)
+        }
+    }
+
+    private func glyph(_ symbol: String, _ tint: Color) -> some View {
+        Image(systemName: symbol).font(DS.TextRecipe.data.font).foregroundStyle(tint)
     }
 }
 

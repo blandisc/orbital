@@ -956,17 +956,6 @@
         }
       }
     },
-    "%@, bajando": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, downloading"
-          }
-        }
-      }
-    },
     "%@, en tu iPhone": {
       "extractionState": "manual",
       "localizations": {
@@ -974,28 +963,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, on your iPhone"
-          }
-        }
-      }
-    },
-    "%@, se baja, %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, downloadable, %@"
-          }
-        }
-      }
-    },
-    "%@, se juega en la TV": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, played on the TV"
           }
         }
       }
@@ -5034,6 +5001,136 @@
         }
       }
     },
+    "Bajando al iPhone · %lld %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Downloading to iPad · %lld %"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Downloading to iPhone · %lld %"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Downloading to Mac · %lld %"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Downloading to iPhone · %lld %"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Bajando al iPad · %lld %"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Bajando al iPhone · %lld %"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Bajando a la Mac · %lld %"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Bajando al iPhone · %lld %"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Bajando al iPhone · %lld\\u{00A0}%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Downloading to iPad · %lld\\u{00A0}%"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Downloading to iPhone · %lld\\u{00A0}%"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Downloading to Mac · %lld\\u{00A0}%"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Downloading to iPhone · %lld\\u{00A0}%"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Bajando al iPad · %lld\\u{00A0}%"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Bajando al iPhone · %lld\\u{00A0}%"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Bajando a la Mac · %lld\\u{00A0}%"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Bajando al iPhone · %lld\\u{00A0}%"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Bajando en la nube": {
       "extractionState": "manual",
       "localizations": {
@@ -5074,17 +5171,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Downloading the recommended one"
-          }
-        }
-      }
-    },
-    "Bajando, %lld %": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Downloading, %lld %"
           }
         }
       }
@@ -13356,13 +13442,24 @@
         }
       }
     },
-    "En pausa, %lld %": {
+    "En pausa · %lld %": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paused, %lld %"
+            "value": "Paused · %lld %"
+          }
+        }
+      }
+    },
+    "En pausa · %lld\\u{00A0}%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused · %lld\\u{00A0}%"
           }
         }
       }
@@ -17900,6 +17997,17 @@
         }
       }
     },
+    "Juegos en tu iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Games on your iPhone"
+          }
+        }
+      }
+    },
     "Jugado": {
       "extractionState": "manual",
       "localizations": {
@@ -18039,6 +18147,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "JustWatch · today"
+          }
+        }
+      }
+    },
+    "La TV está preparando el juego": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your TV is preparing the game"
           }
         }
       }
@@ -21401,6 +21520,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "You last played on the TV · %@"
+          }
+        }
+      }
+    },
+    "Lo último que jugaste": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last played"
           }
         }
       }
@@ -25338,6 +25468,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn’t download"
+          }
+        }
+      }
+    },
+    "No se pudo bajar · ve la ficha": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't download · see details"
           }
         }
       }
@@ -31176,17 +31317,6 @@
         }
       }
     },
-    "Se baja: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Download: %@"
-          }
-        }
-      }
-    },
     "Se borra de este iPhone lo que se trajo de Letterboxd. Tu cuenta de Letterboxd no cambia.": {
       "extractionState": "manual",
       "localizations": {
@@ -33092,6 +33222,28 @@
         }
       }
     },
+    "Sigue al tener wifi · %lld %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continues on Wi‑Fi · %lld %"
+          }
+        }
+      }
+    },
+    "Sigue al tener wifi · %lld\\u{00A0}%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continues on Wi‑Fi · %lld\\u{00A0}%"
+          }
+        }
+      }
+    },
     "Sigue aquí": {
       "extractionState": "manual",
       "localizations": {
@@ -33944,6 +34096,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not tried yet"
+          }
+        }
+      }
+    },
+    "Sin red · %lld %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection · %lld %"
+          }
+        }
+      }
+    },
+    "Sin red · %lld\\u{00A0}%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection · %lld\\u{00A0}%"
           }
         }
       }
@@ -44731,6 +44905,28 @@
         }
       }
     },
+    "en pausa, %lld %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "paused, %lld %"
+          }
+        }
+      }
+    },
+    "en pausa, %lld\\u{00A0}%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "paused, %lld\\u{00A0}%"
+          }
+        }
+      }
+    },
     "en películas y series": {
       "extractionState": "manual",
       "localizations": {
@@ -44749,6 +44945,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "on your iPhone"
+          }
+        }
+      }
+    },
+    "en tu iPhone, revisa tu partida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your iPhone, check your save"
           }
         }
       }
@@ -44918,6 +45125,17 @@
         }
       }
     },
+    "la TV lo está preparando": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your TV is preparing it"
+          }
+        }
+      }
+    },
     "lo dice el nombre": {
       "extractionState": "manual",
       "localizations": {
@@ -44980,6 +45198,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "more"
+          }
+        }
+      }
+    },
+    "no se pudo bajar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't download"
           }
         }
       }
@@ -45105,6 +45334,17 @@
         }
       }
     },
+    "se baja, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "can download, %@"
+          }
+        }
+      }
+    },
     "se supone": {
       "extractionState": "manual",
       "localizations": {
@@ -45123,6 +45363,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "shows you follow"
+          }
+        }
+      }
+    },
+    "sigue al tener wifi, %lld %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "continues on Wi‑Fi, %lld %"
+          }
+        }
+      }
+    },
+    "sigue al tener wifi, %lld\\u{00A0}%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "continues on Wi‑Fi, %lld\\u{00A0}%"
           }
         }
       }
@@ -45156,6 +45418,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "no language first"
+          }
+        }
+      }
+    },
+    "sin red, %lld %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no connection, %lld %"
+          }
+        }
+      }
+    },
+    "sin red, %lld\\u{00A0}%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no connection, %lld\\u{00A0}%"
+          }
+        }
+      }
+    },
+    "solo en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "only on the TV"
           }
         }
       }
@@ -45222,6 +45517,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "ends in ••••%@ · never shown in full"
+          }
+        }
+      }
+    },
+    "todavía no corre en el iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "doesn't run on iPad yet"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "doesn't run on iPhone yet"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "doesn't run on Mac yet"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "doesn't run on iPhone yet"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "todavía no corre en el iPad"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "todavía no corre en el iPhone"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "todavía no corre en la Mac"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "todavía no corre en el iPhone"
+                }
+              }
+            }
           }
         }
       }

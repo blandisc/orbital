@@ -104,6 +104,36 @@ final class GamesPolishUITests: XCTestCase {
                              "seis nombres no caben parejos: cada uno a su tamaño, sin achicar «En tu iPhone»")
     }
 
+    /// EJ-A (Fernando, 2 dic 2026): cada caja dice cómo está su juego, y lo que antes se veía igual ya no. En pausa, esperando
+    /// wifi y sin red son tres; la bajada que falló no se ve como «se puede bajar»; lo que solo vive en la TV dice algo.
+    func testEachBoxSaysItsState() {
+        let app = launch(["-demo-game-states"])
+        XCTAssertTrue(app.buttons["games-on-phone"].waitForExistence(timeout: 30))
+        for expected in ["Metroid Prime, en pausa", "Call of Duty: Black Ops II, sigue al tener wifi", "Dante's Inferno, sin red",
+                         "Splatoon 3, bajando", "The Wind Waker, en tu iPhone, revisa tu partida"] {
+            XCTAssertTrue(text(app, expected).exists, "una caja dice: \(expected)")
+        }
+        let tv = app.staticTexts["En la TV"]
+        for _ in 0..<4 where !tv.exists || !tv.isHittable { app.swipeUp() }
+        XCTAssertTrue(text(app, "Mario Kart Wii, no se pudo bajar").exists, "la que falló no parece nunca bajada")
+        XCTAssertTrue(text(app, "Halo 2, solo en la TV").exists)
+    }
+
+    /// DS-A: «Bajando» y «En tu iPhone» son una sola fila; lo que baja va al frente. DJ-A: el botón de arriba abre «Juegos en
+    /// tu iPhone» aunque no haya nada bajando. DS-B: el destacado ya no dice «Seguir jugando» (esa es la fila de abajo).
+    func testOneRowForYourPhoneAndADoorAlwaysThere() {
+        let app = launch(["-demo-game-states"])
+        let head = app.buttons["games-on-phone"]
+        XCTAssertTrue(head.waitForExistence(timeout: 30))
+        XCTAssertFalse(app.staticTexts["Bajando"].exists, "ya no hay fila «Bajando» aparte")
+        XCTAssertTrue(text(app, "1 bajando").exists, "solo cuenta lo que sí baja (lo detenido no)")
+        XCTAssertTrue(text(app, "Lo último que jugaste").exists, "el destacado no repite «Seguir jugando»")
+        let door = app.buttons["games-downloads"]
+        XCTAssertTrue(door.exists, "la puerta a tus juegos en el iPhone, arriba")
+        door.tap()
+        XCTAssertTrue(app.navigationBars["Juegos en tu iPhone"].waitForExistence(timeout: 5))
+    }
+
     /// Descargas en un solo lugar (Fernando, 1 dic 2026): al bajar un juego, la portada lo pone primero con cuánto va, y
     /// la página dice el avance, la velocidad y cuánto falta; al terminar pasa a «En tu iPhone».
     /// JP-A (Fernando, 1 dic 2026): tu juego al frente con «Jugar» y la ficha a un toque, y filas por estado; las consolas al final.
@@ -163,7 +193,7 @@ final class GamesPolishUITests: XCTestCase {
         app.open(URL(string: "orbital-ios://downloads?kind=game")!)
         let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]   // «¿Abrir en Orbital?» del sistema
         if ask.waitForExistence(timeout: 5) { ask.tap() }
-        XCTAssertTrue(app.navigationBars["Descargas"].waitForExistence(timeout: 10), "Juegos › Descargas")
+        XCTAssertTrue(app.navigationBars["Juegos en tu iPhone"].waitForExistence(timeout: 10), "Juegos › Descargas")
         XCTAssertTrue(app.staticTexts["En tu iPhone"].waitForExistence(timeout: 5), "la de los juegos, no Biblioteca")
     }
 
@@ -178,7 +208,7 @@ final class GamesPolishUITests: XCTestCase {
         XCTAssertTrue(head.waitForExistence(timeout: 5))
         XCTAssertTrue(text(app, "1 bajando").exists, "la portada dice que algo baja")
         head.tap()
-        XCTAssertTrue(app.navigationBars["Descargas"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Juegos en tu iPhone"].waitForExistence(timeout: 5))
         XCTAssertTrue(text(app, "Bajando").exists)
         XCTAssertTrue(text(app, "/s · faltan").exists, "velocidad y cuánto falta")
         XCTAssertTrue(text(app, "Con su actualización").exists, "los extras de lo que ya está aquí")

@@ -19,6 +19,16 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    # EJ-A, DJ-A, DS-A (pulido de Juegos, 2 dic 2026): el estado de cada caja en palabras y «Juegos en tu iPhone».
+    "Bajando al iPhone · %lld\\u{00A0}%": "Downloading to iPhone · %lld\\u{00A0}%", "En pausa · %lld\\u{00A0}%": "Paused · %lld\\u{00A0}%",
+    "Sigue al tener wifi · %lld\\u{00A0}%": "Continues on Wi‑Fi · %lld\\u{00A0}%", "Sin red · %lld\\u{00A0}%": "No connection · %lld\\u{00A0}%",
+    "La TV está preparando el juego": "Your TV is preparing the game", "No se pudo bajar · ve la ficha": "Couldn't download · see details",
+    "Juegos en tu iPhone": "Games on your iPhone", "en pausa, %lld\\u{00A0}%": "paused, %lld\\u{00A0}%",
+    "sigue al tener wifi, %lld\\u{00A0}%": "continues on Wi‑Fi, %lld\\u{00A0}%", "sin red, %lld\\u{00A0}%": "no connection, %lld\\u{00A0}%",
+    "en tu iPhone, revisa tu partida": "on your iPhone, check your save", "la TV lo está preparando": "your TV is preparing it",
+    "no se pudo bajar": "couldn't download", "se baja, %@": "can download, %@", "solo en la TV": "only on the TV",
+    "todavía no corre en el iPhone": "doesn't run on iPhone yet", "Lo último que jugaste": "Last played",
+    "Todavía no corre en el iPhone": "Doesn't run on iPhone yet",
     # «Tu partida te sigue» (fase 6 del plan de juegos, 1 dic 2026): la foto de dónde te quedaste, elegir y regresar.
     "Dónde te quedaste en %@": "Where you left off in %@", "Elegir con cuál sigues": "Choose which one to keep",
     "Elegiste la de la TV: se pone al abrir el juego.": "You chose the TV's: it goes in when you open the game.",

@@ -821,13 +821,21 @@ notificación del iPhone. VoiceOver lo dice. Pruebas: `testDownloadsInOnePlace`,
 
 JP-A, JF-A y JH-A (Fernando: «vamos con sus recomendaciones», https://claude.ai/artifact/3AT54TQeaSUSzAgvzed2gS). La
 portada es un escaparate: tu juego al frente con su fondo, «Jugar» y «Ficha» (`games-hero-info`), y debajo filas por
-estado: «Seguir jugando», «Bajando» (con su avance bajo la caja), «En tu iPhone» (su encabezado abre Descargas), «En la TV»
-y Favoritos; las consolas van al final como atajo. Sin nada jugado, el frente es un juego de tu TV («De tu TV»). La ficha
+estado: «Seguir jugando», «En tu iPhone» (lo que baja va al frente; su encabezado abre «Juegos en tu iPhone»), «En la TV»
+y Favoritos (DS-A, 2 dic 2026: antes «Bajando» era otra fila que abría la misma página); las consolas van al final como atajo. Sin nada jugado, el frente es un juego de tu TV («De tu TV»). La ficha
 lleva el fondo grande con la caja encima y lo que se sabe en piezas con ícono (`GameFactTiles`: jugadores, género, estudio,
 tamaño, dónde se juega, cómo corre, año y tu partida); lo que no se sabe es una pieza menos, nunca un hueco. Acostado
 (más ancho que alto, salvo el Duo de pie), portada y ficha van en dos lados: el arte a la izquierda y lo tuyo a la
 derecha, con su propio desplazamiento; en el Duo abierto cada lado cae en una mitad. Pruebas:
 `GamesPolishUITests.testHomeIsAShowcaseWithRowsByState`, `testFichaHasIconPiecesAndTwoSidesLyingDown`.
+
+**Cada caja dice cómo está su juego, y dos estados distintos nunca se ven igual (EJ-A, 2 dic 2026).** Fernando eligió el
+círculo en la esquina (https://claude.ai/artifact/CngfiVNZ8MKCngPQDk8JTu). Antes, en pausa, esperando wifi y sin red se
+veían igual («‖ 42 %») y la portada decía «Bajando» con la bajada parada; la que falló se veía como una nunca bajada; lo
+que solo vive en la TV no decía nada. El estado sale de un solo lugar (`GameShelfState`) y lo usan la caja, la portada y
+VoiceOver con las mismas palabras. Turquesa baja, ámbar está quieto o tu partida pide verla, rojo falló, ✓ ya está. Las
+puertas a «Juegos en tu iPhone» están siempre a un toque (el botón de arriba en Juegos, DJ-A). Pruebas:
+`GameShelfStateTests`, `GamesPolishUITests.testEachBoxSaysItsState` y `testOneRowForYourPhoneAndADoorAlwaysThere`.
 
 **Los nombres de una fila empiezan a la misma altura (1 dic 2026).** Fernando: «el top alineado del póster, pero también el
 título». En una fila o rejilla de cajas de juego, cada caja reserva el hueco de la más alta (`GameBox.slot(_:)`): la caja

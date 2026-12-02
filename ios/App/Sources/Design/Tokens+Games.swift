@@ -57,6 +57,10 @@ extension DS {
         static let unavailable = DS.Opacity.dimmed
         /// El punto de cómo va tu partida.
         static let statusDot: CGFloat = 8
+        /// EJ-A: el círculo de estado en la esquina de una caja, el grueso de su anillo y lo más que se achica el «42» de adentro.
+        static let stateRing: CGFloat = 30
+        static let stateRingLine: CGFloat = 3
+        static let stateRingDigitsScale: CGFloat = 0.6
 
         /// Los botones en pantalla (sin mando, E2-A): el tamaño de cada uno, la cruceta, la palanca y qué tan transparentes.
         static let padButton: CGFloat = 52
