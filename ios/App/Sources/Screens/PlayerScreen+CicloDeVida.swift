@@ -173,6 +173,16 @@ extension PlayerScreen {
     /// Los márgenes seguros de la ventana (el video en horizontal ignora el área segura, así que no los trae su `GeometryReader`).
     static var windowSafeArea: UIEdgeInsets { AppWindows.safeArea }
 
+    /// Cómo queda el video en la pantalla, para la bitácora al girar y al cambiar el zoom (2 dic 2026: la «caja negra» de
+    /// The Rings of Power en el Duo abierto y acostado no se pudo explicar porque la bitácora no decía dónde iba el cuadro).
+    var geometryNote: String {
+        let size = layoutSize, rect = videoRect(in: size), inset = Self.windowSafeArea
+        return String(format: "horizontal=%@ zoom=%@ pantalla=%.0fx%.0f rect=%.0f,%.0f %.0fx%.0f orillas=%.0f,%.0f,%.0f,%.0f aspecto=%.2f motor=%.2f rayas=%.2f panel=%@",
+                      landscape ? "sí" : "no", zoom.rawValue, size.width, size.height, rect.minX, rect.minY, rect.width, rect.height,
+                      inset.top, inset.left, inset.bottom, inset.right, portraitAspect, holder.engine.videoAspect ?? 0, pictureAspect ?? 0,
+                      dockState.subtitleDock ? "sí" : "no")
+    }
+
     /// «Episodios»: en vertical bajo el video y en horizontal a la derecha (donde va «Audio y subtítulos»); el video sigue.
     func openEpisodes(_ model: PlayerModel) {
         withAnimation(DS.Motion.base(reduceMotion)) {

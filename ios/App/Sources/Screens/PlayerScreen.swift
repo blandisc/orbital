@@ -501,13 +501,14 @@ struct PlayerScreen: View {
         // Al girar, cada sentido con su zoom; y otra vez cuando termina la animación del giro (el motor del iPhone a veces se
         // quedaba con el «Llenar» de horizontal y la imagen seguía agrandada en vertical).
         // El motor recibe el zoom desde un solo lugar: cada vez que cambia el de este sentido (al girar, al pellizcar, desde el «⋯»).
-        .onChange(of: engineZoom, initial: true) { holder.engine.setZoom(engineZoom) }
+        .onChange(of: engineZoom, initial: true) { holder.engine.setZoom(engineZoom); PlayerModel.note("acomodo: \(engineZoom.rawValue) · \(geometryNote)") }
         .onChange(of: landscape) {
             PlayerModel.note("giro a \(landscape ? "horizontal" : "vertical")")
             framing.rotatedAt = Date()
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: DS.Timing.rotationSettle)
                 holder.engine.setZoom(engineZoom)
+                PlayerModel.note("acomodo tras girar: \(geometryNote)")
             }
         }
         .task(id: pendingSeek) { if pendingSeek != nil, (try? await Task.sleep(nanoseconds: DS.Timing.seekPatience)) != nil { pendingSeek = nil } }
