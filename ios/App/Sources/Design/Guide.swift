@@ -252,7 +252,12 @@ struct DeviceCodeCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            Text("Escribe este código en \(Text(verbatim: Self.site(url)).fontWeight(DS.Weight.strong))").recipe(.secondary, color: DS.textMuted)
+            // La dirección también se toca: copia el código y abre la página (1 dic 2026, Fernando: «que le puedas picar a un link»).
+            Button { if let url { Self.copyAndOpen(code, url, openURL) } } label: {
+                Text("Escribe este código en \(Text(verbatim: Self.site(url)).fontWeight(DS.Weight.strong).foregroundStyle(DS.accent).underline())")
+                    .recipe(.secondary, color: DS.textMuted).multilineTextAlignment(.leading)
+            }
+            .buttonStyle(.plain).disabled(url == nil).accessibilityIdentifier("device-code-site")
             GuideCode(code: code)
             if showsOpen, let url {
                 Button("Copiar y abrir \(service)", systemImage: "arrow.up.forward.app") { Self.copyAndOpen(code, url, openURL) }
@@ -266,7 +271,8 @@ struct DeviceCodeCard: View {
     /// Copia el código y abre su página (en el mismo aparato: allá solo se pega).
     static func copyAndOpen(_ code: String, _ url: URL, _ openURL: OpenURLAction) {
         UIPasteboard.general.string = code
-        openURL(url)
+        // Sin «https://» iOS no sabe con qué abrirla y no pasa nada.
+        openURL(url.scheme == nil ? URL(string: "https://" + url.absoluteString) ?? url : url)
     }
 
     /// «auth.trakt.tv/activate»: la dirección sin «https://» ni la diagonal del final, como se escribe.

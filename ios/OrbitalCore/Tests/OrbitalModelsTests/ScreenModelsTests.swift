@@ -814,11 +814,12 @@ final class ScreenModelsTests: XCTestCase {
         rig.http.json["https://api.trakt.tv/oauth/device/token"] = ["access_token": "AT", "refresh_token": "RT", "created_at": .double(rig.clock.now.timeIntervalSince1970), "expires_in": 604800]
         rig.http.json["https://api.trakt.tv/users/settings"] = ["user": ["username": "fer"]]
         let model = SettingsModel(rig.services)
-        var seenCode = false
-        let sub = model.onChange { if case .linking(let code, _) = model.trakt, code == "ABCD1234" { seenCode = true } }
+        var seenCode = false, seenURL = ""
+        let sub = model.onChange { if case .linking(let code, let url) = model.trakt, code == "ABCD1234" { seenCode = true; seenURL = url } }
         await model.linkTrakt()
         _ = sub
         XCTAssertTrue(seenCode, "se enseñó el código para escribir en trakt.tv/activate")
+        XCTAssertEqual(URL(string: seenURL)?.scheme, "https", "la página de Trakt se abre: sin «https://» el botón no hacía nada")
         XCTAssertEqual(model.trakt, .linked("fer"))
         await model.unlinkTrakt()
         XCTAssertEqual(model.trakt, .unlinked)

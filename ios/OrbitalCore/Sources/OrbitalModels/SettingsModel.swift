@@ -151,7 +151,9 @@ public final class SettingsModel: ObservableModel {
             // Dos toques seguidos piden dos códigos: el que llegó antes se olvida (si no, al vencer, su espera pisaba la
             // conexión hecha con el código que sí se ve).
             linking?.cancel()
-            trakt = .linking(code: code.userCode, url: code.verificationURL.replacingOccurrences(of: "https://", with: ""))
+            // La dirección completa, con «https://»: sin ella «Copiar y abrir Trakt» no abría nada (1 dic 2026). La pantalla
+            // la enseña sin el «https://» (`DeviceCodeCard.site`).
+            trakt = .linking(code: code.userCode, url: code.verificationURL)
             let task = Task { [weak self] in
                 var interval = max(code.interval, 1)
                 while !Task.isCancelled, (self?.services.now() ?? .distantFuture) < code.expiresAt {

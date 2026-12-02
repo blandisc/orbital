@@ -5,7 +5,7 @@ import OrbitalModels
 /// U7 · U6 · «¿Ya usas Orbital en la TV?» (Fernando, 18 nov 2026; prototipo `screens/tvfirst.js`). Solo Ultra en el iPhone,
 /// justo después de la bienvenida. «Sí, conectar mi TV» abre el código de la TV (Ajustes › Conectar un aparato); al conectar,
 /// la pantalla cambia en su lugar a «Listo, trajimos lo de tu TV»: tu servicio de nube (si la TV lo tenía) y que Trakt se
-/// conecta en el paso siguiente, porque cada aparato conecta el suyo. «No tengo la TV» sigue sin ella.
+/// conecta en el paso siguiente, porque cada aparato conecta el suyo. «Lo hago después» sigue sin ella (1 dic 2026: antes decía «No tengo la TV»).
 /// Pendiente: que la busque sola en tu red de casa (los anillos del prototipo); hoy ni la TV ni el iPhone se anuncian.
 struct OnboardingTV: View {
     let step: (current: Int, total: Int)
@@ -28,7 +28,7 @@ struct OnboardingTV: View {
         let connected = guide.model.orbitalConfigured
         GuidePage(title: nil, step: step,
                   primary: connected ? guide.model.ahead(after: .tv) : Text("Sí, conectar mi TV"),
-                  secondary: connected ? nil : Text("No tengo la TV"),
+                  secondary: connected ? nil : Text("Lo hago después"),
                   next: {
                       if connected { next() } else if guide.model.practice { guide.model.connectPracticeTV(); start = Date() } else { connecting = true }
                   },
@@ -57,7 +57,7 @@ struct OnboardingTV: View {
                 .font(DS.Welcome.lead).foregroundStyle(DS.textMuted).fixedSize(horizontal: false, vertical: true)
                 .opacity(lead.opacity).offset(y: lead.rise)
         }
-        Text("¿La tienes, pero no ahora? La conectas cuando quieras desde Ajustes.")
+        Text("¿Sin TV o sin tiempo ahora? Sigue sin ella y la conectas cuando quieras desde Ajustes.")
             .recipe(.caption, color: DS.textMuted).fixedSize(horizontal: false, vertical: true)
             .opacity(fine.opacity).offset(y: fine.rise)
     }
