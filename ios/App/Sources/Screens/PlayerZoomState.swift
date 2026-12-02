@@ -18,6 +18,8 @@ final class PlayerZoomState {
     var pinchPreview: VideoZoom?
     /// Lo que el video crece con los dedos mientras pellizcas (nil sin pellizco). Lo lee solo `PinchScaled`.
     var pinchScale: CGFloat?
+    /// Lo que se corre mientras crece, del centro de «Completa» al de la pantalla (`pinchShift(at:)`).
+    var pinchShift: CGSize = .zero
     var zoomBeforePinch: (zoom: VideoZoom, at: Date)?
     var lastPinch = 0.0
     var zoomToast: VideoZoom?
@@ -28,7 +30,17 @@ final class PlayerZoomState {
 }
 
 /// El video al tamaño del pellizco en curso. Aparte para que cada movimiento de los dedos repinte solo el video, no el reproductor.
+/// Fuera de su lugar no se dibuja (un video en «Recortar» nunca queda bajo el panel de la derecha), salvo mientras pellizcas sin
+/// panel: ahí crece hasta las orillas, bajo la isla, como queda al soltar. Antes se cortaba en el borde de «Completa» y al soltar
+/// aparecían de golpe las orillas (Fernando, 1 dic 2026: «se reacomoda»).
 struct PinchScaled: ViewModifier {
     let framing: PlayerZoomState
-    func body(content: Content) -> some View { content.scaleEffect(framing.pinchScale ?? 1) }
+    let size: CGSize
+    let staysInside: Bool
+    func body(content: Content) -> some View {
+        let free = framing.pinchScale != nil && !staysInside
+        content.scaleEffect(framing.pinchScale ?? 1).offset(framing.pinchShift)
+            .frame(width: size.width, height: size.height)
+            .clipShape(Rectangle().inset(by: free ? -(size.width + size.height) : 0))
+    }
 }

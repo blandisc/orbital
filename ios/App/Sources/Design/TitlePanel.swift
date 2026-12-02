@@ -24,6 +24,8 @@ extension EnvironmentValues {
 /// El enlace a una ficha del catálogo: con panel (iPad, Mac), la abre a la derecha; sin él (iPhone), navega como siempre.
 struct TitleNavigationLink<Label: View>: View {
     let route: TitleRoute
+    /// Su nombre para las pruebas de interfaz (el mazo de «Porque viste» lleva el suyo).
+    var identifier = "title-link"
     @ViewBuilder var label: Label
     @Environment(\.titlePanel) private var panel
     @Environment(\.titleZoom) private var zoom
@@ -47,7 +49,7 @@ struct TitleNavigationLink<Label: View>: View {
         }
         .environment(\.titleZoomSlot, slot)
         .macPosterHover(route)   // RP2: en la Mac, al pasar el puntero crece con el marco de la TV y muestra ▶ y ＋
-        .accessibilityIdentifier("title-link")   // para las pruebas de interfaz
+        .accessibilityIdentifier(identifier)   // para las pruebas de interfaz
     }
 }
 

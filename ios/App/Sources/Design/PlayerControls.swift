@@ -296,6 +296,8 @@ struct Toast: View {
     /// Otro ícono y color que el del tono (el de pasar a la TV: la tele en el color de Orbital).
     var symbol: String?
     var color: Color?
+    /// La caja de lo que avisa en lugar del ícono (CD-B: «Pikmin ya está en tu iPhone»).
+    var art: URL?
     /// nil: se queda hasta que lo toques o lo deslices (el que te necesita); si no, lo que dure según traiga salida o no.
     var seconds: UInt64?
     let dismiss: () -> Void
@@ -327,8 +329,18 @@ struct Toast: View {
         // Una píldora (como los avisos de iOS): el ícono en su tono, lo que pasó y su dato, y a la derecha la salida en su cápsula
         // (sin «›»: la flecha es para ir a otra pantalla).
         HStack(spacing: DS.Space.s2) {
-            Image(systemName: symbol ?? Self.symbol(tone)).font(DS.TextRecipe.body.font.weight(DS.Weight.strong)).foregroundStyle(color ?? Self.color(tone))
-                .scaleEffect(iconIn ? 1 : DS.Toast.iconStart)
+            Group {
+                if let art {
+                    RemoteImage(url: art, maxPoints: DS.Toast.art) { phase in
+                        if case .success(let image) = phase { image.resizable().scaledToFit() } else { DS.fillStrong }
+                    }
+                    .frame(width: DS.Toast.art, height: DS.Toast.art)
+                    .clipShape(.rect(cornerRadius: DS.Radius.xs, style: .continuous))
+                } else {
+                    Image(systemName: symbol ?? Self.symbol(tone)).font(DS.TextRecipe.body.font.weight(DS.Weight.strong)).foregroundStyle(color ?? Self.color(tone))
+                }
+            }
+            .scaleEffect(iconIn ? 1 : DS.Toast.iconStart)
             VStack(alignment: .leading, spacing: 0) {
                 title.recipe(.footnote, color: DS.text).fontWeight(DS.Weight.strong).lineLimit(1)
                 // El dato en dos renglones si hace falta (en un iPhone angosto se cortaba justo lo que importa).

@@ -8,23 +8,32 @@ import SwiftUI
 struct GameConsole: Identifiable, Hashable, Sendable {
     let id: String
     let name: LocalizedStringResource
+    /// La forma de su caja (ancho entre alto), la del estuche de verdad: la de Game Boy Advance es casi cuadrada y la de PSP,
+    /// alta y angosta (Fernando, 1 dic 2026: «las cajas del Game Boy Advance son cuadradas»). La portada va completa adentro.
+    var boxAspect: CGFloat = DS.Games.boxAspect
+    /// Se juega en la mano (parado: el juego arriba y los botones abajo, E1-A).
+    var portable = false
 
     static func == (a: GameConsole, b: GameConsole) -> Bool { a.id == b.id }
     func hash(into h: inout Hasher) { h.combine(id) }
 }
 
 extension GameConsole {
-    static let nintendoSwitch = GameConsole(id: "switch", name: "Switch")
-    static let gamecube = GameConsole(id: "gamecube", name: "GameCube")
-    static let wii = GameConsole(id: "wii", name: "Wii")
-    static let portables = GameConsole(id: "portables", name: "Portátiles")
-    static let xbox = GameConsole(id: "xbox", name: "Xbox")
-    static let xbox360 = GameConsole(id: "xbox360", name: "Xbox 360")
-    static let ps2 = GameConsole(id: "ps2", name: "PS2")
-    static let ps3 = GameConsole(id: "ps3", name: "PS3")
-    static let ps4 = GameConsole(id: "ps4", name: "PS4")
+    static let nintendoSwitch = GameConsole(id: "switch", name: "Switch", boxAspect: DS.Games.Box.nintendoSwitch)
+    static let gamecube = GameConsole(id: "gamecube", name: "GameCube", boxAspect: DS.Games.Box.dvd)
+    static let wii = GameConsole(id: "wii", name: "Wii", boxAspect: DS.Games.Box.dvd)
+    /// Cada portátil es su consola, como en la TV (antes juntas en «Portátiles»; Fernando, 1 dic 2026: «divídelo»).
+    static let gba = GameConsole(id: "gba", name: "Game Boy Advance", boxAspect: DS.Games.Box.gameBoy, portable: true)
+    static let nds = GameConsole(id: "nds", name: "Nintendo DS", boxAspect: DS.Games.Box.ds, portable: true)
+    static let n3ds = GameConsole(id: "3ds", name: "Nintendo 3DS", boxAspect: DS.Games.Box.ds, portable: true)
+    static let psp = GameConsole(id: "psp", name: "PSP", boxAspect: DS.Games.Box.psp, portable: true)
+    static let xbox = GameConsole(id: "xbox", name: "Xbox", boxAspect: DS.Games.Box.dvd)
+    static let xbox360 = GameConsole(id: "xbox360", name: "Xbox 360", boxAspect: DS.Games.Box.dvd)
+    static let ps2 = GameConsole(id: "ps2", name: "PS2", boxAspect: DS.Games.Box.dvd)
+    static let ps3 = GameConsole(id: "ps3", name: "PS3", boxAspect: DS.Games.Box.bluRay)
+    static let ps4 = GameConsole(id: "ps4", name: "PS4", boxAspect: DS.Games.Box.bluRay)
     static let others = GameConsole(id: "others", name: "Otras")
-    static let all: [GameConsole] = [nintendoSwitch, gamecube, wii, portables, xbox, xbox360, ps2, ps3, ps4, others]
+    static let all: [GameConsole] = [nintendoSwitch, gamecube, wii, gba, nds, n3ds, psp, xbox, xbox360, ps2, ps3, ps4, others]
 
     /// La consola de un juego de la TV por su sistema (`switch`, `gc`, `xbox360`… como en `config.yaml`).
     static func of(system: String) -> GameConsole {
@@ -32,7 +41,10 @@ extension GameConsole {
         case "switch", "nintendo switch": nintendoSwitch
         case "gc", "gamecube", "ngc", "nintendo gamecube": gamecube
         case "wii", "nintendo wii": wii
-        case "gb", "gbc", "gba", "nds", "3ds", "psp", "game boy advance", "nintendo ds": portables
+        case "gb", "gbc", "gba", "game boy", "game boy color", "game boy advance": gba
+        case "nds", "ds", "nintendo ds": nds
+        case "3ds", "n3ds", "nintendo 3ds": n3ds
+        case "psp", "playstation portable": psp
         case "xbox": xbox
         case "xbox360", "xbox 360": xbox360
         case "ps2", "playstation 2": ps2
@@ -129,7 +141,7 @@ struct GameItem: Identifiable, Hashable {
 
     /// Cómo se juega: las consolas de TV de lado; las portátiles parado, como una Game Boy.
     enum Layout { case tv, portable, dualScreen }
-    var layout: Layout { dualScreen ? .dualScreen : console == .portables ? .portable : .tv }
+    var layout: Layout { dualScreen ? .dualScreen : console.portable ? .portable : .tv }
 }
 
 /// Los órdenes de una consola: los de la TV y, solo aquí, «En tu iPhone».
@@ -171,6 +183,35 @@ final class GamesCatalog {
     init(games: [GameItem], reachable: Bool = true) { self.games = games; self.reachable = reachable }
 
     var onPhone: [GameItem] { games.filter { $0.place == .phone } }
+    /// Lo que va bajando (también en pausa o esperando red), lo más avanzado primero.
+    var downloading: [GameItem] {
+        games.filter { if case .downloading = $0.place { true } else { false } }.sorted { $0.doneFraction > $1.doneFraction }
+    }
+    var isDownloading: Bool { games.contains { if case .downloading = $0.place { true } else { false } } }
+    /// A qué velocidad baja cada juego, en bytes por segundo (lo que avanzó entre dos lecturas, suavizado). Sin dato todavía,
+    /// no está.
+    private(set) var speeds: [String: Double] = [:]
+    @ObservationIgnored private var samples: [String: (bytes: Double, at: Date)] = [:]
+
+    /// Anota cuánto lleva cada bajada para sacar su velocidad (Fernando, 1 dic 2026: «con su avance y su velocidad»).
+    func trackSpeeds(now: Date = .now) {
+        var seen = Set<String>()
+        for game in games {
+            guard case .downloading(let done) = game.place else { continue }
+            seen.insert(game.id)
+            let bytes = done * game.gigabytes * 1_000_000_000
+            if game.downloadStopped { speeds[game.id] = nil; samples[game.id] = (bytes, now); continue }
+            if let last = samples[game.id] {
+                let seconds = now.timeIntervalSince(last.at)
+                guard seconds >= DS.Games.speedSample else { continue }
+                let rate = max(0, (bytes - last.bytes) / seconds)
+                speeds[game.id] = speeds[game.id].map { $0 * (1 - DS.Games.speedSmoothing) + rate * DS.Games.speedSmoothing } ?? rate
+            }
+            samples[game.id] = (bytes, now)
+        }
+        for id in Array(samples.keys) where !seen.contains(id) { samples[id] = nil; speeds[id] = nil }
+        GameReady.shared.watch(downloading)   // CD-B: para avisar al terminar, aunque la app se cierre
+    }
     /// Lo que se ve: todo con la TV; sin ella, lo que ya bajaste (se juega igual, fuera de casa también) y lo que llevas
     /// contigo en tu OneDrive (fase 8: se baja de ahí).
     var visible: [GameItem] { reachable ? games : games.filter { $0.place != .tv || $0.awayReady } }
@@ -200,6 +241,7 @@ final class GamesCatalog {
             let state = downloads[phone.id]
             games[i] = games[i].placed(PhoneGame.placement(file: games[i].tvFile, state: state, byHand: phone.assumedCopiedByHand), state: state)
         }
+        trackSpeeds()
     }
 
     /// «Quitar del iPhone» solo para lo que Orbital bajó (lo copiado a mano o sin archivo en la TV no lo borra Orbital).
@@ -230,6 +272,8 @@ final class GamesCatalog {
                 try? await Task.sleep(for: DS.Games.demoDownloadStep)
                 guard let self, let j = self.games.firstIndex(where: { $0.id == id }), case .downloading = self.games[j].place else { return }
                 self.games[j].place = step == 20 ? .phone : .downloading(Double(step) / 20)
+                self.trackSpeeds()
+                if step == 20 { let g = self.games[j]; GameReady.shared.finished(.init(game: g.id, title: g.title, cover: g.art.cover)) }   // no-es-título: un juego (nombre fijo)
             }
         }
     }
@@ -406,10 +450,11 @@ extension GamesCatalog {
             game("mp", "Metroid Prime", .gamecube, 2002, 1.4, .tv, played: 0, fast: true, added: 15),
             game("halo", "Halo 2", .xbox, 2004, 4.2, .tv, played: 60, fast: true, save: .notShared, last: 40, added: 200),
             game("mkwii", "Mario Kart Wii", .wii, 2008, 2.8, .tv, played: 300, fast: true, last: 30, added: 300),
-            withFacts(game("emerald", "Pokémon Esmeralda", .portables, 2004, 0.016, .phone, played: 1500, favorite: true, last: 5, added: 400),
+            withFacts(game("emerald", "Pokémon Esmeralda", .gba, 2004, 0.016, .phone, played: 1500, favorite: true, last: 5, added: 400),
                       "Recorre Hoenn, atrapa Pokémon y enfrenta al Equipo Aqua y al Equipo Magma, que quieren despertar a Groudon y Kyogre. Al final espera el Frente de Batalla.",
                       ["Rol"], "Game Freak", "1–2"),
-            withTwoScreens(game("mkds", "Mario Kart DS", .portables, 2005, 0.032, .phone, played: 120, last: 8, added: 400)),
+            withTwoScreens(game("mkds", "Mario Kart DS", .nds, 2005, 0.032, .phone, played: 120, last: 8, added: 400)),
+            game("gowco", "God of War: Chains of Olympus", .psp, 2008, 1.1, .tv, played: 45, last: 60, added: 500),
         ].map(asReal))
     }
 }

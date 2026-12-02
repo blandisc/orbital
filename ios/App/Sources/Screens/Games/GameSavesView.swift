@@ -199,7 +199,7 @@ struct GameConflictChoice: View {
         Button { choose(cual) } label: {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 if let photo { GameSavePhoto(url: photo, title: game.title) }
-                else { GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false).aspectRatio(DS.Games.tvAspect, contentMode: .fit)
+                else { GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false, whole: game.art.hero == nil).aspectRatio(DS.Games.tvAspect, contentMode: .fit)
                         .clipShape(RoundedRectangle(cornerRadius: DSCardLevel.row.radius, style: .continuous)) }
                 Label { place.recipe(.cardTitle).lineLimit(1) } icon: { Image(systemName: symbol).foregroundStyle(DS.textMuted) }
                 if let when { Text(verbatim: stamp(when, env)).recipe(.secondary, color: DS.textMuted) }

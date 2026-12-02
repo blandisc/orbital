@@ -7,6 +7,12 @@ import UserNotifications
 /// la TV» si no; mientras baja, cuánto falta y cancelar. Lo que no corre todavía dice por qué y deja intentarlo.
 struct GameDetailView: View {
     let id: String
+    /// Llegó desde «Jugar» del aviso de «ya está en tu iPhone» (CD-B): abre el juego al llegar.
+    var autoPlay = false
+    @State private var autoPlayed = false
+    /// CD-B: el juego acaba de quedar en tu iPhone (la palomita sobre su arte, la vibración de «listo»).
+    @State private var celebrating = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(GamesCatalog.self) private var catalog
     @Environment(AppEnvironment.self) private var env
     @State private var launching = false
@@ -14,7 +20,6 @@ struct GameDetailView: View {
     /// Fase 2: los días que le quedan al permiso de Apple de su app de consola (lo deja la app al abrir). Se lee una vez.
     @State private var engineDaysLeft: Int?
     @State private var exitNote: GameExit?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var crashed = Demo.has("-demo-game-crash")
     @AppStorage("games.firstTimeDone") private var firstTimeDone = false
     @State private var firstTime = Demo.has("-demo-game-first")
@@ -124,6 +129,18 @@ struct GameDetailView: View {
                 }
             }
             .onChange(of: scenePhase) { _, phase in if phase == .active { welcomeBack(game); readSavePhoto(game) } }
+            .onChange(of: game.place) { old, new in
+                guard case .downloading = old, new == .phone else { return }
+                withAnimation(DS.Motion.grow(reduceMotion)) { celebrating = true }
+                Task { try? await Task.sleep(for: DS.Games.readyCelebration); withAnimation(DS.Motion.base(reduceMotion)) { celebrating = false } }
+            }
+            .onAppear { GameReady.shared.showing = id }   // esta ficha celebra sola: sin aviso encima
+            .onDisappear { if GameReady.shared.showing == id { GameReady.shared.showing = nil } }
+            .task {
+                guard autoPlay, !autoPlayed, game.place == .phone, game.playable else { return }
+                autoPlayed = true
+                play()
+            }
             .task(id: game.phoneGame?.partida) { readSavePhoto(game) }
             .task {
                 let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
@@ -209,7 +226,7 @@ struct GameDetailView: View {
     private var duoStand: Bool { WindowMetrics.foldAcross }   // solo a medio abrir: abierto del todo, la pantalla entera
 
     private func hero(_ game: GameItem) -> some View {
-        GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false)
+        GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false, whole: game.art.hero == nil)   // sin fondo, la caja completa
             .frame(height: duoStand ? WindowMetrics.duoFoldTop + WindowMetrics.foldWidth + DS.TitleAction.duoFoldAir - DS.Layout.titleToContent   // de pie: el título empieza después del pliegue, sin medir (al deslizar se quedaba pegado)
                      : HomeBoard.duo ? WindowMetrics.column.width / HomeBoard.duoHeroAspect   // el Duo abierto: la portada baja de Juegos; si no, «Jugar» quedaba bajo la barra
                                      : min(WindowMetrics.column.width * DS.Games.heroShare, DS.Games.heroMax))
@@ -226,6 +243,16 @@ struct GameDetailView: View {
                 }
             }
             .opacity(game.playable ? 1 : DS.Games.unavailable)
+            .overlay {
+                // CD-B: la palomita de «listo» se dibuja sobre el arte, con la vibración (la de `WatchedMark`), y el arte sube un
+                // instante. Con «Reducir movimiento», la palomita aparece con un fundido y el arte no se mueve.
+                WatchedMark(watched: celebrating, tint: DS.paper)
+                    .scaleEffect(DS.Games.readyMarkScale)
+                    .padding(DS.Space.s4)
+                    .background { if celebrating { Circle().fill(DS.scrimStrong) } }
+                    .allowsHitTesting(false)
+            }
+            .scaleEffect(celebrating && !reduceMotion ? DS.Games.readyLift : 1)
     }
 
     @ViewBuilder private func actions(_ game: GameItem) -> some View {
@@ -269,20 +296,7 @@ struct GameDetailView: View {
             case .downloading(let done):
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
                     ProgressView(value: done).tint(game.downloadStopped ? DS.textMuted : DS.text)
-                    if game.downloadNote == "preparando" {
-                        Text("La TV está preparando el juego; empieza solo en un momento").recipe(.data, color: DS.textMuted)
-                    } else if game.downloadNote == "espera wifi" {
-                        Text("\(GameItem.sizeText(game.gigabytes * done)) de \(game.sizeText) · sigue al tener wifi").recipe(.data, color: DS.textMuted)
-                    } else if game.downloadNote == "sin red" {
-                        Text("\(GameItem.sizeText(game.gigabytes * done)) de \(game.sizeText) · sin red, sigue al volver").recipe(.data, color: DS.textMuted)
-                    } else if game.downloadStopped {
-                        Text("\(GameItem.sizeText(game.gigabytes * done)) de \(game.sizeText) · en pausa").recipe(.data, color: DS.textMuted)
-                    } else if catalog.live {
-                        Text("\(GameItem.sizeText(game.gigabytes * done)) de \(game.sizeText)").recipe(.data, color: DS.textMuted)
-                    } else {
-                        Text("\(GameItem.sizeText(game.gigabytes * done)) de \(game.sizeText) · faltan \(max(1, Int((1 - done) * 8))) min")
-                            .recipe(.data, color: DS.textMuted)
-                    }
+                    game.downloadLine(speed: catalog.speeds[game.id]).recipe(.data, color: DS.textMuted)
                     HStack(spacing: DS.Space.s2) {
                         if game.downloadNote == "espera wifi" {   // fase 4: también en la muestra
                             Button("Bajar con datos", systemImage: "antenna.radiowaves.left.and.right") { catalog.perform(.conDatos, game.id) }
@@ -301,12 +315,6 @@ struct GameDetailView: View {
                             } message: {
                                 Text("Se borra lo que ya bajó.")
                             }
-                    }
-                }
-                .task(id: game.downloadStopped) {   // cómo va lo lee del llavero que escribe quien baja
-                    while !Task.isCancelled, catalog.live {
-                        catalog.applyDownloads()
-                        try? await Task.sleep(for: DS.Games.downloadPoll)
                     }
                 }
             }
@@ -457,41 +465,6 @@ struct GameDetailView: View {
         case .tvDown, .noCloud: Task { if catalog.live { await catalog.load(from: env.services.orbital) }; catalog.perform(.bajar, game.id) }
         case .noNetwork, .changed, .incomplete, .failed: catalog.perform(.bajar, game.id)
         }
-    }
-}
-
-extension GameItem {
-    /// Por qué se juega en la TV (fase 3): sin app para su consola, va dentro de su app y se instala desde la Mac, tiene
-    /// demasiados archivos o falta prepararlo en la TV.
-    var whyOnTV: (symbol: String, title: Text, detail: Text?) {
-        if phoneGame?.engine.fromMac == true || tvProblem == "mac" {
-            return ("laptopcomputer", Text("Se instala desde la Mac"), Text("Va dentro de su propia app; no se baja de la TV."))
-        }
-        switch tvProblem {
-        case "demasiados": return ("exclamationmark.triangle", Text("Tiene demasiados archivos para bajarlo"),
-                                   Text("En la TV, «Juegos en tu iPhone» dice cómo juntarlos."))
-        case "preparar": return ("wrench.and.screwdriver", Text("Falta prepararlo en la TV"),
-                                 Text("En la TV, «Juegos en tu iPhone» dice cómo."))
-        default: return ("tv", Text("Por ahora se juega en la TV"), nil)
-        }
-    }
-
-    /// «Switch · 2019 · Aventura · 7.1 GB · con MeloNX»: lo que se sabe, en la línea de datos de siempre (`DataLine`, como
-    /// la ficha de una película); si no cabe, se van primero las partes del final.
-    var dataParts: [String] {
-        var parts = [String(localized: console.name)]
-        if year > 0 { parts.append(String(year)) }
-        if let genre = genres.first { parts.append(genre) }
-        if gigabytes > 0 { parts.append(sizeText) }
-        if let engine = phoneGame?.engine, !downloadable { parts.append(String(localized: "con \(engine.name)")) }   // no-es-título: el nombre de una app del iPhone
-        return parts
-    }
-
-    /// «Va bien», «Con MeloNX · Con fallas», con de dónde sale si es un dato real.
-    var runsText: Text {
-        let base: Text = switch runs { case .good: Text("Va bien"); case .issues: Text("Con fallas"); case .notYet: Text("No corre todavía") }
-        if let runsSource { return Text("\(base) (\(Text(runsSource)))") }
-        return base
     }
 }
 

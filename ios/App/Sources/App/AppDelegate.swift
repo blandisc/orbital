@@ -54,6 +54,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         nonisolated(unsafe) let response = response
         nonisolated(unsafe) let completionHandler = completionHandler
         Task { @MainActor in
+            if GameReady.shared.handle(response) { completionHandler(); return }   // un juego que terminó de bajar (CD-B)
             if await !DownloadFailureNotifier.handle(response), await !DebridRequestNotifier.handle(response) { await ReleaseNotifier.handle(response) }
             completionHandler()
         }

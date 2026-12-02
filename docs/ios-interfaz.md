@@ -796,6 +796,27 @@ lista **nunca espera a recorrer carpetas**: contesta con lo último que se supo 
 tardaba minutos y la ficha se quedaba vacía); la portada y el fondo se piden a su tamaño, no el original. Pruebas:
 `tests/test_companion_games_fast.py` y `GameFactsTests`.
 
+### La caja de un juego tiene la forma de la de su consola (1 dic 2026)
+
+Fernando, en su Duo: «las cajas del Game Boy Advance son cuadradas» y las carátulas «se ven como que un poquito cortadas».
+Toda caja iba en 3:4 y la portada llenaba recortándose. Ahora cada consola dice la forma de su estuche (`GameConsole.boxAspect`:
+GBA cuadrada, PSP alta, Switch, DVD, Blu-ray) y la portada va completa (`GameArt(whole: true)`, sobre su copia difuminada si
+no tiene la forma exacta); sin fondo ancho, la ficha y «Recientes» ponen la portada completa en vez de recortarla. Las
+portátiles son cada una su consola, como en la TV (Game Boy Advance, Nintendo DS, PSP; ya no «Portátiles»). Prueba:
+`DesignRulesTests.testGameBoxesKeepTheirConsoleShapeAndWholeCover`.
+
+### Descargas de juegos, en un solo lugar (1 dic 2026)
+
+Fernando: «un solo lugar con todo lo que se baja». En la portada de Juegos, la fila «Descargas» trae primero lo que va
+bajando (cuánto va, en la esquina de su caja) y luego lo que ya está en tu iPhone; su encabezado abre la página con
+«Bajando» (avance, velocidad y cuánto falta; pausar y reanudar ahí mismo), «En tu iPhone» (con sus extras, como la TV) y
+«Para bajar». La velocidad sale de lo que avanzó entre lecturas (`GamesCatalog.trackSpeeds`) y la ficha la dice con las
+mismas palabras (`GameItem.downloadLine`). Prueba: `GamesPolishUITests.testDownloadsInOnePlace`.
+Al terminar se celebra donde estés (CD-B, Fernando: «vamos con tu recomendación»; `Platform/GameReady.swift`): en su ficha, la
+palomita de «listo» sobre el arte con su vibración (sin aviso); en otra pantalla, el aviso de arriba con la caja del juego y
+«Jugar» (varios a la vez, un solo aviso; nunca encima del reproductor: espera a que salgas); con la app cerrada, la
+notificación del iPhone. VoiceOver lo dice. Pruebas: `testDownloadsInOnePlace`, `testTheCardCelebratesWithoutANotice`.
+
 ### Un brillo no es un segundo fondo (27 nov 2026)
 
 Fernando, de «Decide por mí»: «tiene como que doble fondo». El resplandor del color del cartel elegido se cortaba en cuadro
@@ -1740,3 +1761,10 @@ no sale dos veces. Lo cuida `DesignRulesTests.testRemoteKeepsTheKeyboardAndCanCl
   pixeles, no a ojo: `EvenAir` en las pruebas de interfaz (Fernando, 30 nov 2026: «en la tarjeta de versión hay un espacio vacío abajo»).
 - Los avisos flotantes (avisos, calificar) toman su ancho de `noticeWidth()`: angostos en el iPad y la Mac y, con el Duo abierto y acostado, en la mitad derecha (30 nov 2026).
 - Lo que no tiene arte enseña su clase: la cinta en películas y series, el control en los juegos (`missingSymbol`, 30 nov 2026).
+
+## Lo que sueltas se queda donde lo dejaste
+
+Al terminar un gesto (pellizcar el video, aventar una carta) nada se reacomoda solo: la imagen no se encoge y vuelve a crecer, y
+el final del gesto no cuenta como otro gesto. Tocar una carta abre lo que muestra; cambiarla es aventarla o ‹ ›. Lo vigilan
+`DesignRulesTests.testVideoModeChangesDoNotAnimateOnTheirOwn`, `PlayerPinchUITests` y `testBecauseCardOpensItsTitle`
+(Fernando, 1 dic 2026).

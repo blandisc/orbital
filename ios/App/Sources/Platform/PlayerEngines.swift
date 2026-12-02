@@ -1,5 +1,6 @@
 import AVFoundation
 import MediaAccessibility
+import QuartzCore
 import SwiftUI
 import OrbitalCore
 import OrbitalModels
@@ -114,6 +115,16 @@ extension VideoZoom {
         self == .fit ? .resizeAspect : .resizeAspectFill
     }
 
+    /// El cambio de modo, sin la animación propia de la capa: `videoGravity` se anima solo (¼ s) y, al soltar el pellizco, la
+    /// imagen ya estaba del tamaño nuevo, se hacía chica y volvía a crecer (Fernando, 1 dic 2026, en su Duo: «se vuelve a hacer
+    /// chica y se vuelve a hacer grande»). El crecimiento ya lo hizo el pellizco (`settlePinch`).
+    @MainActor static func withoutLayerAnimation(_ change: () -> Void) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        change()
+        CATransaction.commit()
+    }
+
     /// El ícono del botón de zoom (muestra el modo actual).
     var symbol: String {
         self == .fit ? "rectangle.arrowtriangle.2.inward" : "rectangle.arrowtriangle.2.outward"
@@ -174,7 +185,7 @@ final class AVPlayerEngine: VideoPlayerEngine, @unchecked Sendable {
 
     @MainActor var surface: AnyView { AnyView(AVPlayerSurface(view: layerView)) }
     @MainActor var pictureInPicture: PictureInPictureContent? { player.currentItem == nil ? nil : .playerLayer(layerView.playerLayer) }
-    @MainActor func setZoom(_ zoom: VideoZoom) { layerView.playerLayer.videoGravity = zoom.gravity }
+    @MainActor func setZoom(_ zoom: VideoZoom) { VideoZoom.withoutLayerAnimation { layerView.playerLayer.videoGravity = zoom.gravity } }
     @MainActor func setPictureInPictureActive(_ active: Bool) {}
     @MainActor func subtitleOverlay(lifted: Bool, speedPill: Bool, look: SubtitleLook, delay: Double) -> AnyView { AnyView(EmptyView()) }   // AVPlayerLayer pinta los suyos
     @MainActor var videoAspect: Double? { player.currentItem?.presentationSize.aspectIfKnown }

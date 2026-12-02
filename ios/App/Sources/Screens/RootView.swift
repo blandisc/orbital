@@ -234,7 +234,9 @@ struct MainTabs: View {
     @State private var cloudPending = 0
     @State private var cloudWatch: ObservableModel.Subscription?
     @State private var finishedDownloads = 0
-    @State private var paths: [NavigationPath] = Array(repeating: NavigationPath(), count: 4)
+    /// Uno por pestaña, Juegos (`GamesTab.tab`, la 4) incluida: Juegos lleva su propio camino, pero lo que pide «la pestaña
+    /// actual» (Ajustes, un aviso, ⌘[) lo busca aquí. Con 4, abrir algo estando en Juegos tronaba la app (1 dic 2026).
+    @State private var paths: [NavigationPath] = Array(repeating: NavigationPath(), count: GamesTab.tab + 1)
     /// Primero se cierran las hojas encima (no la guía ni el reproductor) y luego se va (`openTab`, Ajustes).
     private func afterCovers(_ go: @escaping () -> Void) {
         if LinkCovers.clear(keep: ui.showingGuide || env.playing != nil) { Task { try? await Task.sleep(for: DS.Motion.tabSettle); go() } } else { go() }
@@ -335,7 +337,7 @@ struct MainTabs: View {
                 Tab("Inicio", systemImage: "house", value: 0) { homeStack }
                 Tab("Explorar", image: OrbitalIcon.spark.asset, value: 1) { exploreStack }   // antes «Para ti» (Fernando, 31 oct 2026)
                 // Juegos (Ultra, solo el iPhone): en diseño hasta que Fernando apruebe las pantallas (`GamesTab.isOn`).
-                if GamesTab.isOn { Tab("Juegos", systemImage: "gamecontroller", value: 4) { GamesTab() } }
+                if GamesTab.isOn { Tab("Juegos", systemImage: "gamecontroller", value: GamesTab.tab) { GamesTab() } }
                 // Biblioteca: Descargas · Mi media · Guardado (Fernando, 3 nov 2026: BI2-A); antes «Descargas». Su ícono, una pila
                 // de tarjetas (tu colección), del mismo trazo que la casa y la lupa; los libros parecían de lectura (4 nov, la 1774).
                 Tab("Biblioteca", systemImage: "rectangle.stack", value: 3) { libraryStack }
@@ -588,7 +590,7 @@ struct BannerView: View {
                   actionTitle: hasAction ? banner.actionTitle.map { LocalizedStringKey($0) } ?? "Ver" : nil, actionSymbol: banner.actionSymbol,
                   action: hasAction ? { env.runBannerAction(banner) } : nil,
                   second: banner.second.map { n in Toast.Second(title: banner.secondTitle ?? "", symbol: banner.secondSymbol ?? "arrow.uturn.backward") { env.notices.perform(n) } },
-                  symbol: banner.symbol,
+                  symbol: banner.symbol, art: banner.art,
                   seconds: Toast.duration(banner.tone, hasAction: hasAction), dismiss: { env.dismissBanner(banner.serial) })
                 .id(banner.serial)
                 .transition(DS.Motion.notice(reduceMotion))

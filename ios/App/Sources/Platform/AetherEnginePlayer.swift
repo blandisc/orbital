@@ -191,7 +191,7 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
         if let source = engine.softwarePiPSource { return .sampleBuffer(source.layer, AetherSampleBufferPiP(source: source)) }
         return nil
     }
-    func setZoom(_ zoom: VideoZoom) { engine.videoGravity = zoom.gravity; fills = zoom == .fill }
+    func setZoom(_ zoom: VideoZoom) { VideoZoom.withoutLayerAnimation { engine.videoGravity = zoom.gravity }; fills = zoom == .fill }
     /// La vía nativa lo sabe por AVPlayer (ya con la forma del pixel); la de software, por el tamaño del cuadro que pinta.
     @MainActor var videoAspect: Double? {
         engine.nativePlayerLayer?.player?.currentItem?.presentationSize.aspectIfKnown ?? engine.softwareDisplaySize?.aspectIfKnown

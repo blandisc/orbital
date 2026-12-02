@@ -15,12 +15,13 @@ final class GamesPolishUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
 
-    /// La página de una consola: su nombre junto a «‹», a la misma altura y sin «N juegos» debajo en otra letra.
+    /// La página de una consola: su nombre junto a «‹», a la misma altura y sin «N juegos» debajo en otra letra. Game Boy
+    /// Advance es su consola (ya no «Portátiles») y su caja es cuadrada, con la portada completa.
     func testConsoleTitleSitsBesideBack() {
-        let app = launch(["-demo-games-console", "portables"])
+        let app = launch(["-demo-games-console", "gba"])
         let bar = app.navigationBars.firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 60))   // la primera apertura en frío del SE tarda
-        let title = bar.staticTexts["Portátiles"]
+        let title = bar.staticTexts["Game Boy Advance"]
         XCTAssertTrue(title.waitForExistence(timeout: 5), "el nombre de la consola en la barra")
         let back = bar.buttons.firstMatch
         XCTAssertLessThanOrEqual(abs(title.frame.midY - back.frame.midY), 2, "el título y «‹» en el mismo renglón")
@@ -29,6 +30,8 @@ final class GamesPolishUITests: XCTestCase {
         // Tocar un juego abre su ficha y «‹» regresa.
         let game = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Pokémon Esmeralda")).firstMatch
         XCTAssertTrue(game.waitForExistence(timeout: 5))
+        // La caja con su nombre: cuadrada mide su ancho más el nombre (~40 pt); la de 3:4 de antes, un tercio más.
+        XCTAssertLessThan(game.frame.height, game.frame.width * 1.25, "la caja de GBA, cuadrada (no 3:4)")
         game.tap()
         XCTAssertTrue(app.staticTexts["Detalles"].waitForExistence(timeout: 5), "abrió la ficha")
         app.navigationBars.buttons.firstMatch.tap()
@@ -40,7 +43,7 @@ final class GamesPolishUITests: XCTestCase {
         let app = launch(["-demo-game", "emerald"])
         let about = text(app, "Recorre Hoenn")
         XCTAssertTrue(about.waitForExistence(timeout: 20), "de qué trata")
-        XCTAssertTrue(text(app, "Portátiles · 2004 · Rol").exists, "la línea de datos con el año y el género")
+        XCTAssertTrue(text(app, "Game Boy Advance · 2004 · Rol").exists, "la línea de datos con el año y el género")
         let details = app.staticTexts["Detalles"]
         XCTAssertTrue(details.exists)
         XCTAssertTrue(text(app, "Game Freak").exists, "el estudio")
@@ -81,5 +84,57 @@ final class GamesPolishUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(close.frame.height, 44)
         close.tap()
         XCTAssertTrue(app.staticTexts["Detalles"].waitForExistence(timeout: 5), "regresó a la ficha")
+    }
+
+    /// PSP es su propia consola, con su nombre en la barra.
+    func testPSPIsItsOwnConsole() {
+        let app = launch(["-demo-games-console", "psp"])
+        XCTAssertTrue(app.navigationBars.staticTexts["PSP"].waitForExistence(timeout: 60))
+        XCTAssertTrue(text(app, "God of War").exists)
+    }
+
+    /// Descargas en un solo lugar (Fernando, 1 dic 2026): al bajar un juego, la portada lo pone primero con cuánto va, y
+    /// la página dice el avance, la velocidad y cuánto falta; al terminar pasa a «En tu iPhone».
+    func testDownloadsInOnePlace() {
+        let app = launch(["-demo-game", "mp"])
+        let get = app.buttons["Bajar de la TV"]
+        XCTAssertTrue(get.waitForExistence(timeout: 60))
+        get.tap()
+        XCTAssertTrue(text(app, "/s · faltan").waitForExistence(timeout: 5), "la ficha dice la velocidad y cuánto falta")
+        app.navigationBars.buttons.firstMatch.tap()
+        let head = app.buttons["games-on-phone"]
+        XCTAssertTrue(head.waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, "1 bajando").exists, "la portada dice que algo baja")
+        head.tap()
+        XCTAssertTrue(app.navigationBars["Descargas"].waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, "Bajando").exists)
+        XCTAssertTrue(text(app, "/s · faltan").exists, "velocidad y cuánto falta")
+        XCTAssertTrue(text(app, "Con su actualización").exists, "los extras de lo que ya está aquí")
+        XCTAssertTrue(app.staticTexts["En tu iPhone"].exists)
+        // CD-B: al terminar (la muestra baja en ~10 s), el aviso de arriba con su caja y «Jugar», y pasa a «En tu iPhone».
+        let ready = text(app, "Metroid Prime ya está en tu iPhone")
+        XCTAssertTrue(ready.waitForExistence(timeout: 25), "el aviso de que ya está")
+        XCTAssertFalse(text(app, "Bajando").exists, "ya no baja nada")
+        let play = app.buttons["Jugar"]
+        XCTAssertTrue(play.exists)
+        play.tap()
+        // Lleva a su ficha y abre el juego: el telón («Abriendo…») o, la primera vez, la guía de antes del primer juego.
+        let deadline = Date().addingTimeInterval(8)
+        var arrived = false
+        while Date() < deadline, !arrived {
+            arrived = text(app, "Abriendo").exists || app.staticTexts["Detalles"].exists
+            if !arrived { _ = app.wait(for: .runningForeground, timeout: 0.5) }
+        }
+        XCTAssertTrue(arrived, "«Jugar» lleva a su ficha y abre el juego")
+    }
+
+    /// CD-B en la ficha: al terminar de bajar ahí mismo no sale el aviso (la ficha lo celebra).
+    func testTheCardCelebratesWithoutANotice() {
+        let app = launch(["-demo-game", "mp"])
+        let get = app.buttons["Bajar de la TV"]
+        XCTAssertTrue(get.waitForExistence(timeout: 60))
+        get.tap()
+        XCTAssertTrue(app.buttons["Jugar"].waitForExistence(timeout: 25), "quedó lista para jugar")
+        XCTAssertFalse(text(app, "ya está en tu iPhone").exists, "en su ficha, sin aviso encima")
     }
 }

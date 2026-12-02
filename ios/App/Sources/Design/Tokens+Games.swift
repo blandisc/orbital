@@ -4,8 +4,17 @@ import SwiftUI
 /// consola, la ficha y los botones en pantalla. Todo lo demás sale de los tokens de siempre.
 extension DS {
     enum Games {
-        /// La caja de un juego (3:4, como las cajas físicas) y la tarjeta ancha de «Recientes».
+        /// La caja de un juego sin consola conocida (3:4) y la tarjeta ancha de «Recientes».
         static let boxAspect: CGFloat = 3.0 / 4.0
+        /// La forma de la caja de cada consola (ancho entre alto, la del estuche): la portada va completa adentro.
+        enum Box {
+            static let gameBoy: CGFloat = 1.0            // GBA: casi cuadrada
+            static let ds: CGFloat = 0.9                 // DS y 3DS
+            static let psp: CGFloat = 0.58               // el estuche del UMD, alto y angosto
+            static let nintendoSwitch: CGFloat = 0.62
+            static let dvd: CGFloat = 0.71               // GameCube, Wii, Xbox, Xbox 360, PS2
+            static let bluRay: CGFloat = 0.8             // PS3, PS4
+        }
         static let wideAspect: CGFloat = 16.0 / 10.0
         /// El ancho de una caja en las tiras (Favoritos) y de la tarjeta ancha (Recientes).
         static let boxWidth: CGFloat = 104
@@ -25,7 +34,9 @@ extension DS {
         static let heroShare: CGFloat = 0.62
         static let heroMax: CGFloat = 420
         /// El arte que llega de la TV se baja a lo más grande que se ve (la ficha en el Duo abierto) y el logo, a su ancho.
-        static let artMaxPoints: CGFloat = 840
+        static let artMaxPoints: CGFloat = 1400   // el fondo a lo ancho del Duo abierto, sin achicarlo de más (1 dic 2026)
+        /// Una portada en una caja chica (rejilla, tiras, la puerta de la consola): basta su ancho en el Duo abierto.
+        static let boxArtPoints: CGFloat = 240
         static let logoMaxPoints: CGFloat = 220
         static let logoHeight: CGFloat = 72
         /// La portada de Juegos (HR1): cuántos de tus últimos se deslizan y desde cuánto desplazamiento la barra dice «Juegos».
@@ -65,6 +76,16 @@ extension DS {
         static let returnCheckEvery: Duration = .seconds(2), returnCheckFor: Duration = .seconds(90)
         /// Cada cuánto la ficha relee cómo va una bajada (lo escribe quien baja en el llavero).
         static let downloadPoll: Duration = .seconds(1)
+        /// La velocidad de una bajada: lo que avanzó entre lecturas separadas al menos esto (s), y cuánto pesa la última.
+        static let speedSample: TimeInterval = 0.8
+        static let speedSmoothing: Double = 0.35
+        /// CD-B: cuánto se espera a que terminen otros antes del aviso (uno solo para varios) y cada cuánto se revisa si ya
+        /// saliste del reproductor.
+        static let readyGather: Duration = .milliseconds(1500)
+        /// En la ficha: cuánto se queda la palomita, de qué tamaño (sobre la de «Visto») y cuánto sube el arte.
+        static let readyCelebration: Duration = .milliseconds(1800)
+        static let readyMarkScale: CGFloat = 2.5
+        static let readyLift: CGFloat = 1.03
         static let demoLaunch: Duration = .milliseconds(1500), demoDownloadStep: Duration = .milliseconds(500)
     }
 }

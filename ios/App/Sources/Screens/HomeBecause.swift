@@ -73,6 +73,6 @@ struct HomeBecause: View {
         let language = env.services.appSettings.uiLanguage
         var parts = [Strings.tr(e.kind == "movie" ? "Película" : "Serie", language: language)]
         if let year = e.year { parts.append(String(year)) }
-        return BecauseSeed(id: e.imdb, title: e.title, poster: String(format: ForYou.metahubPoster, e.imdb), detail: parts.joined(separator: " · "))
+        return BecauseSeed(id: e.imdb, title: e.title, poster: String(format: ForYou.metahubPoster, e.imdb), detail: parts.joined(separator: " · "), kind: e.kind == "movie" ? "movie" : "series")
     }
 }

@@ -32,12 +32,15 @@ extension PlayerScreen {
 
     /// Dos dedos: pausa o sigue, y deshace lo que el mismo toque alcanzó a hacer como pellizco o como toque de un dedo.
     private func twoFingerTap(_ model: PlayerModel) {
-        twoFingerTapAt = Date()
-        // Un toque con dos dedos también le llega al pellizco (iOS lo mide como si los dedos se abrieran): si ya alcanzó a
-        // cambiar el zoom, se deshace. Así pausar con dos dedos nunca deja la imagen agrandada.
-        if let undo = framing.zoomBeforePinch, Date().timeIntervalSince(undo.at) < DS.Gesture.pinchTapGuard {
-            framing.zoomBeforePinch = nil; setZoom(undo.zoom, cause: "deshecho: era un toque con dos dedos")
+        // Al soltar un pellizco de verdad, iOS a veces lo cuenta también como toque con dos dedos: el pellizco ya decidió
+        // (duró y abrió o cerró los dedos de más, `VideoPinch`), así que el toque no cuenta. Antes se deshacía el zoom y la
+        // imagen brincaba de regreso (Fernando, 1 dic 2026: «se vuelve a hacer chica y se vuelve a hacer grande»).
+        if let pinch = framing.zoomBeforePinch, Date().timeIntervalSince(pinch.at) < DS.Gesture.pinchTapGuard {
+            framing.zoomBeforePinch = nil
+            PlayerModel.note("toque con dos dedos ignorado: era el final de un pellizco")
+            return
         }
+        twoFingerTapAt = Date()
         // Si el mismo toque ya alcanzó a contar como uno de un dedo, se deshace lo que hizo con los controles.
         if Date().timeIntervalSince(singleTapAt) < DS.Gesture.twoFingerTapGuard { controlsVisible.toggle(); singleTapAt = .distantPast }
         userTogglePlay(model)
@@ -80,8 +83,11 @@ extension PlayerScreen {
                 // iOS los reporta como si abrieras los dedos y la imagen quedaba agrandada en vertical sin querer.
                 guard Date().timeIntervalSince(framing.rotatedAt) > DS.Gesture.pinchAfterRotationGuard,
                       lasted >= DS.Gesture.pinchMinDuration,
-                      Date().timeIntervalSince(twoFingerTapAt) > DS.Gesture.pinchTapGuard,
                       let target = VideoZoom.pinched(magnification: magnification), target != zoom else { return settlePinch(to: nil) }
+                // Si el toque con dos dedos llegó antes que el final del pellizco, el pellizco gana: se regresa la pausa.
+                if Date().timeIntervalSince(twoFingerTapAt) < DS.Gesture.pinchTapGuard {
+                    twoFingerTapAt = .distantPast; userTogglePlay(model)
+                }
                 framing.zoomBeforePinch = (zoom, Date())
                 // Primero el video termina de crecer (o de encogerse) hasta donde va; luego el motor cambia de modo, ya sin brinco.
                 settlePinch(to: target) {
@@ -435,29 +441,66 @@ extension PlayerScreen {
 
     func pulse() { controlsVisible = true; scheduleHide() }
 
-    /// Cuánto crece el video con el pellizco en curso: de su tamaño completo a lo que mide lleno (horizontal).
+    /// Cuánto crece el video con el pellizco en curso: de su tamaño completo a lo que mide lleno (horizontal). También se
+    /// corre hacia el centro de la pantalla, porque «Completa» va centrada en lo que dejan libre la isla y el indicador de inicio
+    /// y «Llenar», en la pantalla entera: así, al soltar, la imagen ya está justo donde el motor la deja.
     func pinchScale(for magnification: Double) -> CGFloat {
         let full = fillScale
-        return zoom == .fit ? min(max(magnification, 1), full) : min(max(magnification, 1 / full), 1)
+        let scale = zoom == .fit ? min(max(magnification, 1), full) : min(max(magnification, 1 / full), 1)
+        framing.pinchShift = pinchShift(at: scale)
+        return scale
     }
 
-    /// Lo que crece un video completo para llenar la pantalla acostada (1.22 un 16:9 en un iPhone 17 Pro).
+    /// Lo que crece la imagen al pasar de «Completa» a «Llenar»: el cuadro del archivo, del tamaño en que se ve completo (en lo
+    /// libre, o en la forma de la imagen de verdad si trae rayas pintadas) al que tiene llenando la pantalla.
     var fillScale: CGFloat {
         let aspect = holder.engine.videoAspect ?? knownAspect ?? Double(DS.Poster.stillAspect)
-        let screen = layoutSize.height > 0 ? Double(layoutSize.width / layoutSize.height) : aspect
-        return CGFloat(max(screen / aspect, aspect / screen))
+        guard layoutSize.width > 0, layoutSize.height > 0, aspect > 0, !dockState.subtitleDock else {
+            let screen = layoutSize.height > 0 ? Double(layoutSize.width / layoutSize.height) : aspect
+            return CGFloat(max(screen / aspect, aspect / screen))
+        }
+        let fit = fitRect.size, screen = Double(layoutSize.width / layoutSize.height)
+        // Con rayas pintadas el motor llena la forma de la imagen de verdad: el cuadro del archivo mide su alto por su proporción.
+        let shownWidth = pictureAspect != nil ? Double(fit.height) * aspect : min(Double(fit.width), Double(fit.height) * aspect)
+        let filledWidth = screen > aspect ? Double(layoutSize.width) : Double(layoutSize.height) * aspect
+        return CGFloat(max(filledWidth / max(shownWidth, 1), 1))
     }
 
-    /// Al soltar: el video llega animado al tamaño del modo que queda (o regresa, si no cambió) y entonces `then` cambia el modo.
+    /// Dónde va «Completa» acostado (el mismo cálculo de `videoRect`).
+    private var fitRect: CGRect {
+        let inset = Self.windowSafeArea
+        let free = CGRect(x: inset.left, y: inset.top, width: max(0, layoutSize.width - inset.left - inset.right),
+                          height: max(0, layoutSize.height - inset.top - inset.bottom))
+        guard let picture = pictureAspect, picture > 0, free.height > 0 else { return free }
+        let width = min(free.width, free.height * picture), height = width / picture
+        return CGRect(x: free.midX - width / 2, y: free.midY - height / 2, width: width, height: height)
+    }
+
+    /// Lo que se corre el video a media pellizcada: nada en su modo, todo el tramo entre los dos centros al llegar al otro.
+    private func pinchShift(at scale: CGFloat) -> CGSize {
+        guard !dockState.subtitleDock, layoutSize.width > 0 else { return .zero }
+        let fit = fitRect, full = fillScale
+        guard full > 1 else { return .zero }
+        let dx = layoutSize.width / 2 - fit.midX, dy = layoutSize.height / 2 - fit.midY
+        let t = zoom == .fit ? (scale - 1) / (full - 1) : -(1 - scale) / (1 - 1 / full)
+        return CGSize(width: dx * t, height: dy * t)
+    }
+
+    /// Al soltar: el video llega animado al tamaño y al lugar del modo que queda (o regresa, si no cambió) y entonces `then`
+    /// cambia el modo, en el mismo cuadro en que se quitan la escala y el corrimiento (la capa ya no se anima: `VideoZoom`).
     func settlePinch(to target: VideoZoom?, then: @escaping () -> Void = {}) {
         let end: CGFloat = switch (zoom, target) {
         case (.fit, .fill?): fillScale
         case (.fill, .fit?): 1 / fillScale
         default: 1
         }
-        withAnimation(DS.Motion.base(reduceMotion)) { framing.pinchScale = end } completion: {
-            then()
-            framing.pinchScale = nil
+        withAnimation(DS.Motion.base(reduceMotion)) { framing.pinchScale = end; framing.pinchShift = pinchShift(at: end) } completion: {
+            var still = Transaction(); still.disablesAnimations = true
+            withTransaction(still) {
+                then()
+                framing.pinchScale = nil
+                framing.pinchShift = .zero
+            }
         }
     }
 

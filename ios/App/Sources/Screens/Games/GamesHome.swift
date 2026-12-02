@@ -2,7 +2,7 @@ import OrbitalCore
 import SwiftUI
 
 /// La portada de Juegos (GL1 + HR1 + IC2, 30 nov 2026; Canvas 4CmXdg18XK2TKsNCKoJmYe): arriba, a sangre, el arte ancho del
-/// último juego con su logo (se desliza entre los tres últimos); luego «En tu iPhone», tus consolas con su foto (como la TV) y
+/// último juego con su logo (se desliza entre los tres últimos); luego «Descargas» (lo que baja y lo que ya está en tu iPhone), tus consolas con su foto (como la TV) y
 /// tus favoritos. Al bajar, la barra de vidrio dice «Juegos».
 struct GamesHome: View {
     let open: (GameRoute) -> Void
@@ -44,15 +44,19 @@ struct GamesHome: View {
                         }
                         .padding(.horizontal, DS.Space.gutter)
                     }
-                    if !catalog.onPhone.isEmpty {
+                    // Descargas (1 dic 2026): lo que baja primero, con cuánto va, y luego lo que ya está aquí; el encabezado
+                    // abre la página con todo (avance, velocidad y extras).
+                    let mine = catalog.downloading + GameOrder.recent.apply(catalog.onPhone)
+                    if !mine.isEmpty {
                         strip {
                             NavigationLink(value: GamesPhoneRoute()) {
-                                DSSectionHead(title: Text("En tu iPhone"), count: catalog.onPhone.count, chevron: true, eyebrow: Text("Juegas sin la TV"))
+                                DSSectionHead(title: Text("Descargas"), count: mine.count, chevron: true,
+                                              eyebrow: catalog.downloading.isEmpty ? Text("Juegas sin la TV") : Text("\(catalog.downloading.count) bajando"))
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("games-on-phone")
                         } content: {
-                            ForEach(GameOrder.recent.apply(catalog.onPhone)) { game in
+                            ForEach(mine) { game in
                                 NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
                             }
                         }
@@ -240,12 +244,14 @@ private struct GamesHeroSlide: View {
 
 struct GamesPhoneRoute: Hashable {}
 
-/// «En tu iPhone» completo: cuánto ocupan y cuánto te queda arriba, lo que ya está aquí primero (con qué app se juega) y,
-/// al final, lo que se puede bajar con su tamaño.
+/// Descargas de juegos (Fernando, 1 dic 2026: «un solo lugar con todo lo que se baja»): lo que va bajando con su avance y su
+/// velocidad, lo que ya está en tu iPhone (con sus extras, como la TV) y, al final, lo que se puede bajar con su tamaño. Se
+/// abre desde la portada de Juegos.
 struct GamesPhoneView: View {
     @Environment(GamesCatalog.self) private var catalog
 
     var body: some View {
+        let downloading = catalog.downloading
         let here = GameOrder.recent.apply(catalog.onPhone)
         let cloud = catalog.games.filter { $0.place == .tv && $0.downloadable && $0.playable }
         let used = here.reduce(0) { $0 + $1.gigabytes }
@@ -254,41 +260,57 @@ struct GamesPhoneView: View {
                 if used > 0 {
                     Text("Ocupan \(GameItem.sizeText(used)) · te quedan \(catalog.freeGigabytes) GB libres").recipe(.footnote, color: DS.textMuted)
                 }
-                VStack(alignment: .leading, spacing: DS.Space.s2) {
-                    ForEach(here) { row($0) }
+                if !downloading.isEmpty {
+                    section(Text("Bajando"), eyebrow: nil, downloading)
+                }
+                if !here.isEmpty {
+                    section(Text("En tu iPhone"), eyebrow: Text("Juegas sin la TV"), here)
                 }
                 if !cloud.isEmpty {
-                    VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                        DSSectionHead(title: Text("Para bajar"), eyebrow: Text("Viven en la TV"))
-                        VStack(alignment: .leading, spacing: DS.Space.s2) { ForEach(cloud) { row($0) } }
-                    }
+                    section(Text("Para bajar"), eyebrow: Text("Viven en la TV"), cloud)
+                }
+                if downloading.isEmpty, here.isEmpty, cloud.isEmpty {
+                    DSEmptyState(symbol: "arrow.down.circle", title: Text("Nada bajado todavía"),
+                                 message: Text("En la ficha de un juego, «Bajar de la TV»."), fills: false)
                 }
             }
             .padding(.horizontal, DS.Space.gutter)
             .padding(.top, DS.Layout.screenTop)
             .padding(.bottom, DS.Layout.screenBottom)
+            .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)   // una lista se lee en una columna
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(Backdrop())
-        .dsInlineTitle("En tu iPhone")
+        .dsInlineTitle("Descargas")
+    }
+
+    private func section(_ title: Text, eyebrow: Text?, _ games: [GameItem]) -> some View {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+            DSSectionHead(title: title, count: games.count, eyebrow: eyebrow)
+            VStack(alignment: .leading, spacing: DS.Space.s2) { ForEach(games) { row($0) } }
+        }
     }
 
     private func row(_ game: GameItem) -> some View {
         NavigationLink(value: GameRoute(id: game.id)) {
             HStack(spacing: DS.Space.s2) {
-                GameArt(title: game.title, url: game.art.cover, showsTitle: false)
-                    .frame(width: DS.Games.listCover, height: DS.Games.listCover / DS.Games.boxAspect)
+                GameArt(title: game.title, url: game.art.cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
+                    .frame(width: DS.Games.listCover, height: DS.Games.listCover / game.console.boxAspect)
                     .clipShape(.rect(cornerRadius: DS.Radius.xs, style: .continuous))
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: DS.Space.s1) {
                     Text(game.title).recipe(.labelLarge, color: DS.text).lineLimit(2)
-                    game.listDetail.recipe(.footnote, color: DS.textMuted).lineLimit(1)
+                    if case .downloading(let done) = game.place {
+                        DSProgress(fraction: done)
+                        game.downloadLine(speed: catalog.speeds[game.id]).recipe(.footnote, color: DS.textMuted)
+                    } else {
+                        game.listDetail.recipe(.footnote, color: DS.textMuted).lineLimit(1)
+                    }
+                    if let extras = GameDetailView.extrasText(game) {
+                        extras.recipe(.footnote, color: DS.textMuted)   // DLC y expansiones, con las palabras de la TV
+                    }
                 }
                 Spacer(minLength: DS.Space.s2)
-                // Aquí todos están en el iPhone: en lugar del ícono, cuánto ocupa; lo que se baja lleva la nube y su tamaño.
-                if game.place == .phone {
-                    if game.gigabytes > 0 { Text(game.sizeText).recipe(.data, color: DS.textMuted) }
-                } else {
-                    GamePlaceGlyph(game: game)
-                }
+                trailing(game)
             }
             .padding(DS.Space.s2)
             .frame(minHeight: DS.Size.touchTarget)
@@ -296,17 +318,33 @@ struct GamesPhoneView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
+    }
+
+    /// Lo que baja se pausa o se reanuda ahí mismo (con tu TV de verdad); lo demás dice dónde está.
+    @ViewBuilder private func trailing(_ game: GameItem) -> some View {
+        if case .downloading = game.place, catalog.live, game.downloadNote != "preparando" {
+            if game.downloadStopped {
+                DSIconButton(symbol: "arrow.down", label: "Reanudar", size: .regular, steady: true) { catalog.perform(.seguir, game.id) }
+            } else {
+                DSIconButton(symbol: "pause.fill", label: "Pausar", size: .regular, steady: true) { catalog.perform(.pausa, game.id) }
+            }
+        } else {
+            GamePlaceGlyph(game: game)
+        }
     }
 }
 
-/// Dónde está un juego, en la esquina de su caja: el iPhone si ya se juega aquí; la nube con su tamaño si se puede bajar; nada
+/// Dónde está un juego, en la esquina de su caja: cuánto va si está bajando; el iPhone si ya se juega aquí; la nube con su tamaño si se puede bajar; nada
 /// si por ahora se juega en la TV.
 struct GamePlaceGlyph: View {
     let game: GameItem
 
     var body: some View {
-        if game.place == .phone, game.playable {
+        if case .downloading(let done) = game.place {
+            chip(Text("\(Image(systemName: game.downloadStopped ? "pause.fill" : "arrow.down")) \(Text(verbatim: "\(Int(done * 100))\u{00A0}%"))").recipe(.data, color: DS.paper))
+                .accessibilityLabel(game.downloadStopped ? Text("En pausa, \(Int(done * 100)) %") : Text("Bajando, \(Int(done * 100)) %"))
+        } else if game.place == .phone, game.playable {
             chip(Image(systemName: DS.Symbol.onPhone).font(DS.TextRecipe.label.font)).accessibilityLabel(Text("En tu iPhone"))
         } else if game.place == .tv, game.downloadable, game.playable {
             chip(Text("\(Image(systemName: DS.Symbol.cloud)) \(game.sizeText)").recipe(.data, color: DS.paper))

@@ -41,8 +41,8 @@ struct GameLaunchView: View {
             ArtVeil(kind: .full, strength: .deep).ignoresSafeArea()
             VStack(spacing: DS.Layout.betweenSubsections) {
                 Spacer(minLength: DS.Space.s8)
-                GameArt(title: game.title, url: game.art.cover ?? game.art.hero, showsTitle: false)
-                    .aspectRatio(DS.Games.boxAspect, contentMode: .fit)
+                GameArt(title: game.title, url: game.art.cover ?? game.art.hero, showsTitle: false, whole: true)
+                    .aspectRatio(game.console.boxAspect, contentMode: .fit)
                     .frame(width: DS.Games.curtainCover)
                     .clipShape(.rect(cornerRadius: DS.Radius.lg, style: .continuous))
                 VStack(spacing: DS.Space.s2) {

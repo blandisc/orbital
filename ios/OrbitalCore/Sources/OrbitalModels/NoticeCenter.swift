@@ -17,6 +17,8 @@ public struct Notice: Equatable, Sendable {
     public var actionSymbol: String?
     /// Otro ícono que el del tono (el del tipo al cambiar Todo · Películas · Series en Inicio).
     public var symbol: String?
+    /// La caja de lo que avisa en lugar del ícono (un juego que terminó de bajar, CD-B).
+    public var art: URL?
     /// Su número: cada aviso es otro aunque diga lo mismo (para animar el cambio y quitar justo ese).
     public var serial = 0
     /// Una segunda salida, solo ícono («Vista hoy · Otra fecha · ↩︎»): su número de `perform`, su nombre (VoiceOver) y su ícono.

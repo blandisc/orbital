@@ -6,7 +6,7 @@ final class PlayerHardeningUITests: XCTestCase {
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-demo-mute", "-demo-appearance", "dark", "-demo-no-idle", "-demo-title", "series:tt0386676", "-demo-open", "play",
-                               "-demo-player-portrait"]
+                               "-demo-player-portrait", "-player-ipod", ""]   // sin el modo iPod que haya quedado de otra prueba
         XCUIDevice.shared.orientation = .portrait
         app.launch()
         sleep(9)

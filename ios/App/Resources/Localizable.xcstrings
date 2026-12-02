@@ -129,6 +129,17 @@
         }
       }
     },
+    "%@ de %@ · %@/s · faltan %lld min": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ of %2$@ · %3$@/s · %4$lld min left"
+          }
+        }
+      }
+    },
     "%@ de %@ · en pausa": {
       "extractionState": "manual",
       "localizations": {
@@ -640,6 +651,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ and %lld more"
+          }
+        }
+      }
+    },
+    "%@ ya está en tu iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is now on your iPhone"
           }
         }
       }
@@ -1510,6 +1532,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld today"
+          }
+        }
+      }
+    },
+    "%lld juegos ya están en tu iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld games are now on your iPhone"
           }
         }
       }
@@ -4975,6 +5008,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Downloading the recommended one"
+          }
+        }
+      }
+    },
+    "Bajando, %lld %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading, %lld %"
           }
         }
       }
@@ -13136,6 +13180,17 @@
         }
       }
     },
+    "En pausa, %lld %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused, %lld %"
+          }
+        }
+      }
+    },
     "En pausa.": {
       "extractionState": "manual",
       "localizations": {
@@ -15885,6 +15940,17 @@
         }
       }
     },
+    "Game Boy Advance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game Boy Advance"
+          }
+        }
+      }
+    },
     "Game Freak": {
       "extractionState": "manual",
       "localizations": {
@@ -15914,6 +15980,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Golden Globes"
+          }
+        }
+      }
+    },
+    "God of War: Chains of Olympus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "God of War: Chains of Olympus"
           }
         }
       }
@@ -23024,6 +23101,17 @@
         }
       }
     },
+    "Nada bajado todavía": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing downloaded yet"
+          }
+        }
+      }
+    },
     "Nada cambió. Si fue un error, pídeselo otra vez o escanea su código.": {
       "extractionState": "manual",
       "localizations": {
@@ -23481,6 +23569,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "No title remembers anything yet"
+          }
+        }
+      }
+    },
+    "Nintendo 3DS": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nintendo 3DS"
+          }
+        }
+      }
+    },
+    "Nintendo DS": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nintendo DS"
           }
         }
       }
@@ -27568,17 +27678,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Because you watched Interstellar"
-          }
-        }
-      }
-    },
-    "Portátiles": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Handhelds"
           }
         }
       }
@@ -33300,6 +33399,17 @@
         }
       }
     },
+    "Sin la TV, cuando quieras": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without the TV, whenever you like"
+          }
+        }
+      }
+    },
     "Sin lo que ya vi": {
       "extractionState": "manual",
       "localizations": {
@@ -35508,6 +35618,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Type"
+          }
+        }
+      }
+    },
+    "Toca dos veces para abrirla. Desliza hacia arriba o abajo para cambiar el título": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Double-tap to open it. Swipe up or down to change the title"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Double-tap to open it. Swipe up or down to change the title"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Double-click to open it. Swipe up or down to change the title"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Double-tap to open it. Swipe up or down to change the title"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Toca dos veces para abrirla. Desliza hacia arriba o abajo para cambiar el título"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Toca dos veces para abrirla. Desliza hacia arriba o abajo para cambiar el título"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Haz clic en dos veces para abrirla. Desliza hacia arriba o abajo para cambiar el título"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Toca dos veces para abrirla. Desliza hacia arriba o abajo para cambiar el título"
+                }
+              }
+            }
           }
         }
       }

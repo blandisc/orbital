@@ -2036,6 +2036,18 @@ TRANSLATIONS.update({
     'Recorre Hoenn, atrapa Pokémon y enfrenta al Equipo Aqua y al Equipo Magma, que quieren despertar a Groudon y Kyogre. Al final espera el Frente de Batalla.':
         'Explore Hoenn, catch Pokémon and face Team Aqua and Team Magma, who want to awaken Groudon and Kyogre. The Battle Frontier awaits at the end.',
 })
+# Pulido de Juegos, segunda parte (1 dic 2026): cada portátil su consola y Descargas.
+TRANSLATIONS.update({
+    'Game Boy Advance': 'Game Boy Advance', 'Nintendo DS': 'Nintendo DS', 'Nintendo 3DS': 'Nintendo 3DS',
+    'God of War: Chains of Olympus': 'God of War: Chains of Olympus',
+    'Bajando, %lld %': 'Downloading, %lld %', 'En pausa, %lld %': 'Paused, %lld %',
+    'Nada bajado todavía': 'Nothing downloaded yet',
+    'Descargas': 'Downloads', 'Bajando': 'Downloading', '%lld bajando': '%lld downloading',
+    '%@ de %@ · %@/s · faltan %lld min': '%1$@ of %2$@ · %3$@/s · %4$lld min left',
+    '%@ ya está en tu iPhone': '%@ is now on your iPhone', '%lld juegos ya están en tu iPhone': '%lld games are now on your iPhone',
+    'Sin la TV, cuando quieras': 'Without the TV, whenever you like',
+    'Toca dos veces para abrirla. Desliza hacia arriba o abajo para cambiar el título': 'Double-tap to open it. Swipe up or down to change the title',
+})
 TRANSLATIONS.update(RUNTIME_KEYS)
 
 

@@ -6,6 +6,8 @@ import SwiftUI
 struct GamesTab: View {
     /// Solo en Ultra y en el iPhone (UX1-B, «Vamos con tus sugerencias», 30 nov 2026).
     @MainActor static var isOn: Bool { ThisDevice.capabilities.emulation && ThisDevice.platform == "iphone" }
+    /// Su lugar en la barra de pestañas (`RootView`).
+    static let tab = 4
     /// Con `-demo-games`, la muestra de las pantallas; si no, lo que diga la TV.
     @State private var catalog = Demo.has("-demo-games") ? GamesCatalog.demo() : GamesCatalog(games: [])
     @Environment(AppEnvironment.self) private var env
@@ -15,7 +17,7 @@ struct GamesTab: View {
         NavigationStack(path: $path) {
             GamesHome { path.append($0) }
                 .navigationDestination(for: GameConsoleRoute.self) { GameConsoleView(console: $0.console) }
-                .navigationDestination(for: GameRoute.self) { GameDetailView(id: $0.id) }
+                .navigationDestination(for: GameRoute.self) { GameDetailView(id: $0.id, autoPlay: $0.play) }
                 .navigationDestination(for: GamesPhoneRoute.self) { _ in GamesPhoneView() }
                 .navigationDestination(for: GameSavesRoute.self) { GameSavesView(id: $0.id) }
                 .navigationDestination(for: GamesSettingsRoute.self) { GamesSettingsRoute.view($0) }
@@ -23,7 +25,25 @@ struct GamesTab: View {
         .tint(DS.primary)
         .environment(catalog)
         .onAppear(perform: openDemo)
+        .onAppear(perform: openReady)
+        .onChange(of: GameReady.shared.playRequest) { openReady() }
         .task { if !Demo.has("-demo-games") { await catalog.load(from: env.services.orbital) } }
+        // Mientras algo baja, cómo va se lee del llavero que escribe quien baja, en toda la pestaña (la ficha, Descargas y
+        // la portada lo ven igual; antes solo la ficha preguntaba).
+        .task(id: catalog.isDownloading) {
+            while !Task.isCancelled, catalog.live, catalog.isDownloading {
+                catalog.applyDownloads()
+                try? await Task.sleep(for: DS.Games.downloadPoll)
+            }
+        }
+    }
+
+    /// «Jugar» desde el aviso o la notificación de un juego que terminó de bajar: su ficha y el juego; varios, Descargas.
+    private func openReady() {
+        guard let request = GameReady.shared.playRequest else { return }
+        GameReady.shared.playRequest = nil
+        path = NavigationPath()
+        if request == GameReady.downloadsRequest { path.append(GamesPhoneRoute()) } else { path.append(GameRoute(id: request, play: true)) }
     }
 
     /// `-demo-game <id>` abre la ficha de un juego; `-demo-games-console <id>` una consola; `-demo-games-empty` la TV sin catálogo.
@@ -42,7 +62,11 @@ struct GamesTab: View {
     }
 }
 
-struct GameRoute: Hashable { let id: String }
+struct GameRoute: Hashable {
+    let id: String
+    /// Abre el juego al llegar (CD-B: «Jugar» desde el aviso de «ya está en tu iPhone»).
+    var play = false
+}
 struct GameConsoleRoute: Hashable { let console: GameConsole }
 
 /// Una consola con sus juegos (P2): los órdenes de la TV y, solo aquí, «En tu iPhone». Lo que todavía no corre se ve apagado
@@ -98,8 +122,8 @@ struct ConsoleDoor: View {
                     // Las portadas de sus primeros juegos, encimadas: se reconoce la consola sin leer.
                     HStack(spacing: -DS.Games.doorOverlap) {
                         ForEach(games.prefix(3)) { game in
-                            GameArt(title: game.title, url: game.art.cover, showsTitle: false)
-                                .frame(width: DS.Games.doorCover, height: DS.Games.doorCover / DS.Games.boxAspect)
+                            GameArt(title: game.title, url: game.art.cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
+                                .frame(width: DS.Games.doorCover, height: DS.Games.doorCover / console.boxAspect)
                                 .clipShape(.rect(cornerRadius: DS.Radius.xs, style: .continuous))
                                 .overlay { RoundedRectangle(cornerRadius: DS.Radius.xs, style: .continuous).strokeBorder(DS.surface, lineWidth: DS.Stroke.regular) }
                         }
@@ -126,6 +150,11 @@ struct GameArt: View {
     var showsTitle = true
     /// El logo de la TV en lugar del nombre escrito (cuando hay).
     var logo: URL?
+    /// La portada en su caja: completa, sin recortar (sobre su copia difuminada si no tiene la forma exacta). Un fondo
+    /// ancho, en cambio, llena su marco (Fernando, 1 dic 2026: «se ven como que un poquito cortadas»).
+    var whole = false
+    /// Hasta qué tamaño se decodifica: una caja chica no necesita la imagen de un fondo a lo ancho.
+    var maxPoints: CGFloat = DS.Games.artMaxPoints
 
     var body: some View {
         let hue = DS.Poster.missingHue(title)
@@ -143,9 +172,19 @@ struct GameArt: View {
                 }
             }
             if let url {
-                RemoteImage(url: url, maxPoints: DS.Games.artMaxPoints) { phase in
+                RemoteImage(url: url, maxPoints: maxPoints) { phase in
                     if case .success(let image) = phase {
-                        Color.clear.overlay { image.resizable().scaledToFill() }.clipped().transition(.opacity)
+                        Color.clear.overlay {
+                            if whole {
+                                ZStack {
+                                    image.resizable().scaledToFill().blur(radius: DS.Image.wholeBlur)
+                                    image.resizable().scaledToFit()
+                                }
+                            } else {
+                                image.resizable().scaledToFill()
+                            }
+                        }
+                        .clipped().transition(.opacity)
                     }
                 }
             }
@@ -168,14 +207,14 @@ struct GameArt: View {
     private var name: some View { Text(title).recipe(.cardTitle, color: DS.paper).lineLimit(3).padding(DS.Space.s2) }
 }
 
-/// La caja de un juego en una rejilla o tira: portada 3:4 y su nombre. Apagada con ⊘ si todavía no corre (E6-A).
+/// La caja de un juego en una rejilla o tira: la portada completa en la forma de la caja de su consola y su nombre. Apagada con ⊘ si todavía no corre (E6-A).
 struct GameBox: View {
     let game: GameItem
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
-            GameArt(title: game.title, url: game.art.cover, showsTitle: false)
-                .aspectRatio(DS.Games.boxAspect, contentMode: .fit)
+            GameArt(title: game.title, url: game.art.cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
+                .aspectRatio(game.console.boxAspect, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
                 .fixedSize(horizontal: false, vertical: true)   // la portada toma su alto del ancho: un nombre de dos renglones ya no la encoge
                 .overlay(alignment: .topTrailing) {
@@ -212,7 +251,7 @@ struct GameRecentCover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
-            GameArt(title: game.title, url: game.art.hero ?? game.art.cover, logo: game.art.logo)
+            GameArt(title: game.title, url: game.art.hero ?? game.art.cover, logo: game.art.logo, whole: game.art.hero == nil)
                 .aspectRatio(DS.Games.wideAspect, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
             Text("\(game.lastPlayedText) · \(game.place == .phone ? Text("en tu iPhone") : Text("en la TV"))").recipe(.caption, color: DS.textMuted)
@@ -223,9 +262,9 @@ struct GameRecentCover: View {
 }
 
 extension GameConsole {
-    /// La foto de la consola (la misma de la TV, `orbital/web/img/consoles`); nil para las que no tienen (PS2, Otras).
+    /// La foto de la consola (la misma de la TV, `orbital/web/img/consoles`); nil para las que no tienen (DS, PS2, Otras).
     var photo: String? { Self.photos.contains(id) ? "consoles/" + id : nil }
-    private static let photos: Set<String> = ["switch", "gamecube", "wii", "portables", "xbox", "xbox360", "ps3", "ps4"]
+    private static let photos: Set<String> = ["switch", "gamecube", "wii", "gba", "psp", "xbox", "xbox360", "ps3", "ps4"]
     /// «1 juego», «5 juegos».
     static func countText(_ n: Int) -> Text { n == 1 ? Text("1 juego") : Text("\(n) juegos") }
 }
@@ -249,6 +288,27 @@ extension GameItem {
     /// «7.1 GB», «16 MB».
     var sizeText: String { Self.sizeText(gigabytes) }
     static func sizeText(_ gigabytes: Double) -> String { Int64(gigabytes * 1_000_000_000).formatted(.byteCount(style: .file)) }
+
+    /// Cuánto lleva bajado (0 si no baja, 1 si ya está aquí).
+    var doneFraction: Double {
+        switch place { case .downloading(let done): done; case .phone: 1; case .tv: 0 }
+    }
+
+    /// Cómo va una bajada, igual en la ficha y en Descargas: «1.2 GB de 4.5 GB · 12 MB/s · faltan 4 min», o por qué está
+    /// quieta («en pausa», «sigue al tener wifi»…). La velocidad sale de lo que avanzó (`GamesCatalog.speeds`).
+    func downloadLine(speed: Double?) -> Text {
+        let done = doneFraction
+        let have = GameItem.sizeText(gigabytes * done), all = sizeText
+        let preparing = downloadNote == "preparando", waitsWifi = downloadNote == "espera wifi", offline = downloadNote == "sin red"
+        if preparing { return Text("La TV está preparando el juego; empieza solo en un momento") }
+        if waitsWifi { return Text("\(have) de \(all) · sigue al tener wifi") }
+        if offline { return Text("\(have) de \(all) · sin red, sigue al volver") }
+        if downloadStopped { return Text("\(have) de \(all) · en pausa") }
+        guard let speed, speed > 0 else { return Text("\(have) de \(all)") }
+        let rate = Int64(speed).formatted(.byteCount(style: .file))
+        let minutes = max(1, Int(((1 - done) * gigabytes * 1_000_000_000 / speed / 60).rounded(.up)))
+        return Text("\(have) de \(all) · \(rate)/s · faltan \(minutes) min")
+    }
 }
 
 /// «Seguir jugando» en Inicio (UX2-A, 30 nov 2026): debajo de «Seguir viendo», los juegos de este iPhone que jugaste en las

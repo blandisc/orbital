@@ -48,7 +48,7 @@ final class GameProblemsUITests: XCTestCase {
         let app = launch(["-demo-game", "mp", "-demo-game-sheet", "nospace"])
         XCTAssertTrue(app.staticTexts["No cabe"].waitForExistence(timeout: 20))
         app.buttons["Ver qué quitar"].tap()
-        XCTAssertTrue(app.navigationBars["En tu iPhone"].waitForExistence(timeout: 5), "la lista de lo que hay en el iPhone")
+        XCTAssertTrue(app.navigationBars["Descargas"].waitForExistence(timeout: 5), "la lista de lo que hay en el iPhone")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.buttons["Bajar de la TV"].waitForExistence(timeout: 5), "de regreso en la ficha")
     }

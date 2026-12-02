@@ -41,7 +41,11 @@ enum GameDownloads {
             await bajada.seguirLasQueIban()
         }
         bajada.cambio = { estado, juego in
-            Task { @MainActor in onProgress?(juego, titles[juego] ?? juego, estado) }
+            Task { @MainActor in
+                onProgress?(juego, titles[juego] ?? juego, estado)
+                // CD-B: al terminar, se celebra donde estés (o la notificación del iPhone, con la app cerrada).
+                if estado.nota == "listo" { GameReady.shared.finished(phone: juego) }
+            }
         }
         return bajada
     }()

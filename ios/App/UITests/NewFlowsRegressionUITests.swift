@@ -54,6 +54,28 @@ final class NewFlowsRegressionUITests: XCTestCase {
         shot("inicio-canales")
     }
 
+    /// «Por lo que viste»: tocar la carta abre la ficha de ese título; solo aventarla (o ‹ ›) pasa a otro (Fernando, 1 dic 2026:
+    /// tocar «Porque viste Mike Tyson Mysteries» saltaba a la siguiente).
+    func testBecauseCardOpensItsTitle() {
+        launch(tab: 0)
+        XCTAssertTrue(any("home-kind-filter").waitForExistence(timeout: 20), "Inicio")
+        let deck = any("because-deck")
+        scrollTo(deck)
+        XCTAssertTrue(deck.waitForExistence(timeout: 10), "«Por lo que viste»")
+        let first = deck.label
+        deck.swipeLeft()
+        let changed = NSPredicate(format: "label != %@", first)
+        expectation(for: changed, evaluatedWith: deck)
+        waitForExpectations(timeout: 5)
+        let second = deck.label
+        deck.tap()
+        XCTAssertTrue(app.buttons["title-status"].waitForExistence(timeout: 20), "tocar la carta abre su ficha")
+        shot("porque-viste-ficha")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(deck.waitForExistence(timeout: 10))
+        XCTAssertEqual(deck.label, second, "tocar no pasó a otra carta")
+    }
+
     /// El filtro avanzado desde Buscar hasta abrir una ficha.
     func testFiltroAvanzadoHastaUnaFicha() {
         launch(tab: 2)

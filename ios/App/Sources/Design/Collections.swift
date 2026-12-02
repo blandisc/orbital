@@ -200,13 +200,17 @@ struct BecauseSeed: Identifiable, Equatable {
     let poster: String?
     /// Qué es y de qué año: «Serie · 2005».
     var detail: String = ""
+    /// «movie» o «series»: tocar la carta abre su ficha.
+    var kind: String = "series"
+    var route: TitleRoute { TitleRoute(kind: kind, metaID: id, title: title, poster: poster) }
 }
 
 /// Las relacionadas del título de arriba: ya están, vienen en camino (el mazo ya cambió) o Trakt no tiene ninguna.
 enum BecauseRelated: Equatable { case ready, loading, none }
 
 /// «Porque viste X, te recomendamos»: el mazo de cartas de lo último que viste (la de arriba es el título elegido; se
-/// avienta a un lado o con ‹ › para pasar al siguiente) y abajo lo que Trakt relaciona con él. Sin elegir, cambia solo cada día.
+/// avienta a un lado o con ‹ › para pasar al siguiente; tocarla abre su ficha) y abajo lo que Trakt relaciona con él. Sin
+/// elegir, cambia solo cada día.
 struct BecauseCard<Related: View>: View {
     @Environment(\.titleName) var titleName
     let seeds: [BecauseSeed]
@@ -270,9 +274,22 @@ struct BecauseCard<Related: View>: View {
     // MARK: mazo
     private var deckHeader: some View {
         HStack(alignment: .center, spacing: DS.Space.s4) {
-            BecauseDeck(seeds: seeds, index: index) { step in
+            // Tocar la carta abre la ficha de ese título; solo aventarla o las flechas pasan a otro (Fernando, 1 dic 2026: tocar
+            // «Porque viste Mike Tyson Mysteries» saltaba al siguiente).
+            TitleNavigationLink(route: current?.route ?? TitleRoute(kind: "series", metaID: selected, title: "", poster: nil), identifier: "because-deck") {
+                BecauseDeck(seeds: seeds, index: index) { step in
+                    guard !seeds.isEmpty else { return }
+                    choose(seeds[(index + step + seeds.count) % seeds.count].id)
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(current == nil)
+            // VoiceOver: el nombre de la carta, tocar dos veces la abre y deslizar arriba o abajo cambia de título.
+            .accessibilityLabel(Text(verbatim: current.map { titleName($0.title, id: $0.id) } ?? ""))
+            .accessibilityHint(Text("Toca dos veces para abrirla. Desliza hacia arriba o abajo para cambiar el título"))
+            .accessibilityAdjustableAction { direction in
                 guard !seeds.isEmpty else { return }
-                choose(seeds[(index + step + seeds.count) % seeds.count].id)
+                choose(seeds[(index + (direction == .increment ? 1 : -1) + seeds.count) % seeds.count].id)
             }
             .contextMenu {
                 if let stopSeeding, let current {
@@ -344,7 +361,7 @@ private struct BecauseBackdrop: ViewModifier {
 }
 
 /// El mazo de «Porque viste»: la carta de arriba es el título elegido y debajo se asoman los siguientes. Arrastrarla a un
-/// lado (o tocarla) la avienta y queda la siguiente.
+/// lado la avienta y queda la siguiente; el toque es de quien la contiene (`BecauseCard` abre la ficha).
 struct BecauseDeck: View {
     @Environment(\.titleName) var titleName
     let seeds: [BecauseSeed]
@@ -378,12 +395,8 @@ struct BecauseDeck: View {
                 if thrown { fly(value.translation.width < 0 ? -1 : 1) }
                 else { withAnimation(DS.Motion.snap(reduceMotion)) { drag = 0 } }
             })
-        .onTapGesture { fly(-1) }
         .accessibilityElement()
         .accessibilityLabel(Text(verbatim: seeds.indices.contains(index) ? seeds[index].title : ""))
-        .accessibilityHint(Text("Desliza hacia arriba o abajo para cambiar el título"))
-        .accessibilityAdjustableAction { direction in step(direction == .increment ? 1 : -1) }
-        .accessibilityIdentifier("because-deck")
     }
 
     /// La carta de arriba sale volando hacia ese lado y las de abajo suben (−1: a la izquierda, pasa a la siguiente).
