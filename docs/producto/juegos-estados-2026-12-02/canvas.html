@@ -1,0 +1,138 @@
+<title>Juegos: estados y descargas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: decision page for a PM, calm and exact
+   IDEA the Juegos tab itself: real game boxes wearing each option's state mark
+   PICTURE three columns of the same five games, one per option, so the difference reads at a glance
+   COLOUR white ground, ink, Orbital turquoise as the voice, amber/red/green only as state colours
+   TYPE Inter for everything, weights do the hierarchy
+   LAYOUT finding + ask on top; each decision a band with options side by side; stack on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--ink:light-dark(#141416,#f1f1f3);--muted:light-dark(#62646b,#a3a5ad);--line:light-dark(#e6e6ea,#2a2a30);--card:light-dark(#f6f6f8,#1b1b1f);--tq:light-dark(#0b8a7c,#3fd0bd);--amber:#e59a12;--red:#d64545;--green:#1f9d55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:700}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.15;letter-spacing:-.015em;margin:0 0 6px;font-weight:700}
+.why{color:var(--tq);font-weight:600;margin:0 0 4px;font-size:15px}
+.lede{font-size:18px;max-width:68ch;margin:0}
+p{max-width:70ch}
+.muted{color:var(--muted)}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.opt.rec{border:2px solid var(--tq)}
+.code{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:20px}
+.tag{font-size:13px;font-weight:600;color:#fff;background:var(--tq);border-radius:999px;padding:2px 10px}
+.opt h3{margin:0;font-size:17px}
+.opt ul{margin:0;padding-left:18px;font-size:15px}
+.gain{color:var(--green)}.lose{color:var(--red)}
+.shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.box{position:relative;aspect-ratio:3/4;border-radius:10px;background:linear-gradient(160deg,var(--c1),var(--c2));overflow:hidden}
+.box .t{position:absolute;left:0;right:0;bottom:-20px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;font-size:12px;color:var(--muted);text-align:center;line-height:1.25}
+.dim{filter:saturate(.25) brightness(.8)}
+.ring{position:absolute;right:6px;bottom:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700}
+.ring svg{position:absolute;inset:0}
+.ribbon{position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-size:11px;font-weight:600;color:#fff;display:flex;gap:4px;align-items:center;white-space:nowrap}
+.rail{display:flex;align-items:center;gap:0;position:absolute;left:8px;right:8px;bottom:8px}
+.rail i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35);flex:none}
+.rail b{flex:1;height:2px;background:rgba(255,255,255,.35)}
+.rail i.on{background:#fff}.rail b.on{background:#fff}
+.mock{background:#1c1c20;border-radius:16px;padding:14px;color:#fff}
+.mock .row{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:8px 0;border-bottom:1px solid #2e2e34}
+.mock .row:last-child{border:0}
+.mock .h{font-weight:700;font-size:16px;margin-bottom:4px;display:flex;justify-content:space-between}
+.pill{border-radius:999px;background:#fff;color:#111;font-weight:600;font-size:13px;padding:4px 12px}
+.bar{height:4px;border-radius:2px;background:#3a3a40;margin-top:4px}.bar span{display:block;height:100%;border-radius:2px;background:var(--tq)}
+.big{display:flex;align-items:center;gap:10px;margin:8px 0}
+.big .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:16px;border:2px solid #fff6}
+.big .n.on{background:#fff;color:#111;border-color:#fff}
+.big b{flex:1;height:3px;background:#fff4;border-radius:2px}.big b.on{background:#fff}
+.done{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.done div{border-left:3px solid var(--green);padding-left:12px;font-size:15px}
+.dict{font-size:22px;font-weight:700;color:var(--tq)}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}
+@media(max-width:860px){.opts,.done{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="band"><div class="wrap">
+  <h1>Juegos: qué estado tiene cada juego, de un vistazo</h1>
+  <p class="lede">Hoy la caja de un juego dice muy poco: si solo vive en la TV no lleva nada, y en pausa, esperando wifi o sin red se ven igual. Te propongo cómo se ve el estado, dónde quedan las descargas de juegos y qué hacemos con las «dos secciones». Son tres decisiones con código para dictar. Lo que era arreglo directo ya está en main.</p>
+  <p class="dict" style="margin-top:14px">Mi recomendación: EJ-A · DJ-A · DS-A</p>
+</div></div>
+
+<div class="band"><div class="wrap">
+  <p class="why">Ya hecho y subido (8051acc1), sin decidir nada</p>
+  <div class="done">
+    <div><b>Pastillas parejas.</b> «Jugar» y ⓘ en Juegos, «Ver» y «Ver en la TV» en Inicio, ahora miden lo mismo. Es regla, con prueba.</div>
+    <div><b>Duo abierto y acostado.</b> El destacado ocupa la mitad izquierda sin el título «Juegos» encima ni la barra tapándolo.</div>
+    <div><b>Selector de una consola.</b> «En tu iPhone» ya no sale más chico: si los nombres no caben, el selector se desliza. Es regla, con prueba.</div>
+  </div>
+</div></div>
+
+<div class="band"><div class="wrap">
+  <p class="why">Decisión 1 · EJ</p>
+  <h2>Cómo se ve el estado en la caja del juego</h2>
+  <p class="muted">Los mismos cinco juegos en cada opción: solo en la TV, se puede bajar, bajando, esperando wifi, en tu iPhone.</p>
+  <div class="opts" id="ej"></div>
+</div></div>
+
+<div class="band"><div class="wrap">
+  <p class="why">Decisión 2 · DJ</p>
+  <h2>Dónde viven tus descargas de juegos</h2>
+  <p>Ya existe una página «Descargas» solo de juegos, aparte de Biblioteca. El problema es la puerta: hoy solo se llega tocando el título de las filas «Bajando» o «En tu iPhone», y si no hay nada bajado no hay forma de llegar.</p>
+  <div class="opts" id="dj"></div>
+</div></div>
+
+<div class="band"><div class="wrap">
+  <p class="why">Decisión 3 · DS</p>
+  <h2>«¿Qué pasa cuando hay dos secciones?»</h2>
+  <p>Encontré tres lugares donde algo sale dos veces. Dime cuál querías decir. Recomiendo DS-A, y además arreglaría los otros dos.</p>
+  <div class="opts" id="ds"></div>
+</div></div>
+
+<div class="band"><div class="wrap">
+  <p class="why">Lo que hoy confunde (lo corrige EJ, sea cual sea)</p>
+  <div class="scroll"><table>
+    <tr><th>Situación</th><th>Qué se ve hoy</th><th>Qué está mal</th></tr>
+    <tr><td>Solo se juega en la TV</td><td>Nada en la caja</td><td>No sabes si hay que bajarlo o si no se puede</td></tr>
+    <tr><td>En pausa, esperando wifi o sin red</td><td>«‖ 42 %» en los tres; la portada dice «Bajando al iPhone»</td><td>La portada dice que baja cuando está parado</td></tr>
+    <tr><td>La bajada falló</td><td>La nube con su tamaño, como si nunca se hubiera bajado</td><td>No te enteras del error hasta abrir la ficha</td></tr>
+    <tr><td>Todavía no corre en el iPhone (⊘)</td><td>La portada dice «Se juega en la TV»</td><td>La ficha sí deja «Bajar para intentarlo»</td></tr>
+    <tr><td>En tu iPhone, con la partida atrasada</td><td>Igual que «al día»</td><td>Puedes jugar sobre una partida vieja sin saberlo</td></tr>
+  </table></div>
+</div></div>
+
+<div class="band"><div class="wrap muted" style="font-size:14px">
+  Revisado por dos agentes (producto y técnico) antes de proponer. Las tres decisiones son solo del iPhone; la TV no baja juegos, así que no cambia. Para dictar: «EJ-A, DJ-A, DS-A» o la combinación que prefieras.
+</div></div>
+
+<script>{
+const games=[["Halo 2","#3b2a6b","#1a1230"],["Splatoon 3","#1d3f7a","#0c1a36"],["Mario Kart Wii","#7a2f1d","#2d120a"],["Wind Waker","#0d5a6e","#06222b"],["Luigi's Mansion 3","#6e1d47","#2a0a1b"]];
+const caps=["Solo en la TV","Se puede bajar","Bajando 42 %","Espera wifi","En tu iPhone"];
+const box=(g,inner,cls="")=>`<div class="box ${cls}" style="--c1:${g[1]};--c2:${g[2]}">${inner}</div>`;
+const ring=(p,col,glyph)=>`<div class="ring">${p!=null?`<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="11" fill="none" stroke="${col}" stroke-width="2.5" stroke-dasharray="${(p*69.1).toFixed(1)} 69.1" transform="rotate(-90 13 13)"/></svg>`:""}<span>${glyph}</span></div>`;
+const rib=(bg,t)=>`<div class="ribbon" style="background:${bg}">${t}</div>`;
+const rail=s=>`<div class="rail"><i class="on"></i><b class="${s>0?"on":""}"></b><i class="${s>0?"on":""}"></i><b class="${s>1?"on":""}"></b><i class="${s>1?"on":""}"></i></div>`;
+const shelf=f=>`<div class="shelf">${games.map((g,i)=>f(g,i)).join("")}</div><div class="cap">${caps.map(c=>`<span>${c}</span>`).join("")}</div>`;
+const A=shelf((g,i)=>box(g,[ring(null,"","📺"),ring(0,"#fff","↓"),ring(.42,"#3fd0bd","42"),ring(.42,"#e59a12","⏸"),ring(1,"#1f9d55","✓")][i]));
+const B=shelf((g,i)=>box(g,[rib("#555a","📺 TV"),rib("#1d5fd0","↓ 6.2 GB"),rib("linear-gradient(90deg,#0b8a7c 42%,#0b8a7c66 42%)","42 %"),rib("#e59a12","Espera wifi"),rib("#1f9d55","En tu iPhone")][i]));
+const C=shelf((g,i)=>box(g,[rail(0),rail(0),rail(1),rail(1),rail(2)][i]))+`<div class="mock" style="margin-top:8px"><div class="h">En la ficha <span class="muted" style="font-size:13px">Espera wifi</span></div><div class="big"><span class="n on">📺</span><b class="on"></b><span class="n on">⏸</span><b></b><span class="n">📱</span></div><div style="font-size:13px">Va en 42 %. Sigue sola al tener wifi.</div></div>`;
+const opt=(code,title,pic,gain,lose,rec)=>`<div class="opt ${rec?"rec":""}"><span class="code">${code}${rec?'<span class="tag">Recomendada</span>':""}</span><h3>${title}</h3>${pic}<ul>${gain.map(x=>`<li><span class="gain">Gana:</span> ${x}</li>`).join("")}${lose.map(x=>`<li><span class="lose">Pierde:</span> ${x}</li>`).join("")}</ul></div>`;
+document.getElementById("ej").innerHTML=
+ opt("EJ-A","Un círculo en la esquina",A,["Es el mismo círculo de las descargas de películas: ya lo conoces","Se llena mientras baja; el color dice si está parado (ámbar), falló (rojo) o ya está (verde)","No tapa el arte"],["Hay que aprenderse 4 colores; el motivo exacto sigue en la ficha"],true)+
+ opt("EJ-B","Una cinta con palabras",B,["Se lee sin aprender nada: «Espera wifi», «En tu iPhone»"],["Tapa la parte de abajo del arte en cada caja","En cajas chicas el texto queda muy pequeño","Mucho color en toda la portada"])+
+ opt("EJ-C","Un camino TV → iPhone",C,["Explica la idea completa: está allá, viene, ya llegó","En la ficha y en el destacado se ve grande"],["En la caja son 3 puntos: no distingues pausa de bajando","Ocupa espacio en la ficha"]);
+const dj=(rows,head)=>`<div class="mock"><div class="h">${head}</div>${rows}</div>`;
+document.getElementById("dj").innerHTML=
+ opt("DJ-A","Botón fijo de descargas arriba en Juegos",dj(`<div class="row"><span>⤮ Elegir por mí</span><span>⚙︎</span></div><div class="row"><span style="font-weight:700">↓ Descargas</span><span class="pill">2</span></div><div class="row"><span>Bajando 1 · En tu iPhone 4</span><span>›</span></div>`,"Barra de Juegos"),["Siempre a un toque, haya algo bajado o no","El número te dice cuántos bajan sin entrar","Queda claro que es aparte de Biblioteca"],["Un botón más en la barra (serían 3)"],true)+
+ opt("DJ-B","Solo desde las filas, como hoy",dj(`<div class="row"><span style="font-weight:700">En tu iPhone ›</span><span></span></div><div class="row"><span class="muted">Si no tienes nada bajado, la fila no sale</span><span></span></div>`,"Portada"),["Sin piezas nuevas"],["Si no hay nada bajado, no hay cómo llegar","Hay que bajar por la portada para encontrarla"])+
+ opt("DJ-C","Una parte «En tu iPhone» dentro de Juegos",dj(`<div class="row"><span><span class="pill">Todo</span>&nbsp; En tu iPhone</span><span></span></div><div class="row"><span>Bajando · Listos · Para bajar</span><span></span></div>`,"Arriba de la portada"),["Las descargas son media pestaña, muy visibles"],["Dos selectores apilados en el Duo","Más trabajo; cambia la portada que te gustó"]);
+document.getElementById("ds").innerHTML=
+ opt("DS-A","«Bajando» y «En tu iPhone» se juntan",dj(`<div class="row"><span style="font-weight:700">En tu iPhone ›</span><span></span></div><div class="row"><span>Halo 2 · bajando 42 %</span><span style="width:60px"><div class="bar"><span style="width:42%"></span></div></span></div><div class="row"><span>Luigi's Mansion 3 · listo</span><span>✓</span></div>`,"Una sola fila"),["Una sola fila: lo que baja va al frente y se queda ahí al terminar","Hoy son dos filas que abren la misma página y el juego brinca de una a otra"],["Pierdes ver «Bajando» como título propio"],true)+
+ opt("DS-B","«Seguir jugando» sale dos veces",dj(`<div class="row"><span>Destacado: <b>Seguir jugando</b> · Luigi's Mansion 3</span><span></span></div><div class="row"><span>Fila: <b>Seguir jugando</b> · God of War…</span><span></span></div>`,"Hoy"),["Arreglo: el destacado dice «Lo último que jugaste» y la fila se queda igual"],["Nada; lo haría junto con cualquier opción"])+
+ opt("DS-C","Dos páginas llamadas «Descargas»",dj(`<div class="row"><span>Biblioteca › Descargas</span><span class="muted">películas</span></div><div class="row"><span>Juegos › Descargas</span><span class="muted">juegos</span></div>`,"Hoy"),["Arreglo: la de Juegos se llama «Juegos en tu iPhone»"],["Nada; lo haría junto con cualquier opción"]);
+}</script>
