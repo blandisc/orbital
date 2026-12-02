@@ -45,6 +45,10 @@ Qué cambia el parche:
   antes de leer los juegos; leer uno antes cerraba la app (`VirtualFileSystem` sin `BaseDirPath`, Luigi's Mansion 3, 1 dic).
   Al quedar lista, la lista se vuelve a leer con los juegos de Orbital. Un mismo juego en `roms` y en la carpeta compartida
   se ve una vez (por Title ID).
+- **TXM en iOS 27** (1 dic 2026): MeloNX buscaba el archivo de TXM en Preboot y en iOS 27 el sandbox ya no lo deja ver, así
+  que creía que el A20 no tenía TXM. Mandaba a StikDebug su guion viejo, que se traga las señales del juego, y Ryujinx
+  nunca soltaba al depurador: Luigi's Mansion 3 en negro y congelado. Ahora, como StikDebug, en iOS 27 todo tiene TXM salvo
+  los iPad Pro de 2018; así StikDebug usa `universal.js`.
 - **Rastro de cada intento** (1 dic 2026) en `Documents/OrbitalLogs/rastro.log`: abrir, pedido de Orbital, JIT, entrada a
   Ryujinx, todo lo que dice Ryujinx y cada 5 s si el hilo principal responde. Escribe directo al archivo: sirve aunque la
   app se trabe (antes la bitácora de Ryujinx salía vacía con el juego en negro).

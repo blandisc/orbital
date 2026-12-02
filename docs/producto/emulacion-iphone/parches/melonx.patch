@@ -41,6 +41,30 @@ index 0f67ac0..9c66d28 100644
  				LD_RUNPATH_SEARCH_PATHS = (
  					"$(inherited)",
  					"@executable_path/Frameworks",
+diff --git a/src/MeloNX/MeloNX/App/Core/JIT/IsJITEnabled.swift b/src/MeloNX/MeloNX/App/Core/JIT/IsJITEnabled.swift
+index b3942a0..59c26e1 100644
+--- a/src/MeloNX/MeloNX/App/Core/JIT/IsJITEnabled.swift
++++ b/src/MeloNX/MeloNX/App/Core/JIT/IsJITEnabled.swift
+@@ -92,8 +92,18 @@ func notnil(_ condition: Any?) -> Bool {
+ }
+ 
+ public extension ProcessInfo {
++    // Orbital (1 dic 2026): en iOS 27 el sandbox ya no deja ver el archivo de TXM en Preboot y esto daba «sin TXM» en un
++    // iPhone que sí lo tiene (A20). Con eso MeloNX mandaba a StikDebug su guion viejo, que se traga las señales del juego
++    // (Luigi's Mansion 3 se quedaba en negro y congelado) y Ryujinx nunca soltaba al depurador. Igual que StikDebug: en
++    // iOS 27 todo tiene TXM salvo los iPad Pro de 2018 (iPad8,11 y iPad8,12).
+     var hasTXM: Bool {
+-        { if let boot = FileManager.default.filePath(atPath: "/System/Volumes/Preboot", withLength: 36), let file = FileManager.default.filePath(atPath: "\(boot)/boot", withLength: 96) { return access("\(file)/usr/standalone/firmware/FUD/Ap,TrustedExecutionMonitor.img4", F_OK) == 0 } else { return (FileManager.default.filePath(atPath: "/private/preboot", withLength: 96).map { access("\($0)/usr/standalone/firmware/FUD/Ap,TrustedExecutionMonitor.img4", F_OK) == 0 }) ?? false } }()
++        if #available(iOS 27, *) {
++            var info = utsname()
++            uname(&info)
++            let modelo = withUnsafeBytes(of: &info.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
++            return modelo != "iPad8,11" && modelo != "iPad8,12"
++        }
++        return { if let boot = FileManager.default.filePath(atPath: "/System/Volumes/Preboot", withLength: 36), let file = FileManager.default.filePath(atPath: "\(boot)/boot", withLength: 96) { return access("\(file)/usr/standalone/firmware/FUD/Ap,TrustedExecutionMonitor.img4", F_OK) == 0 } else { return (FileManager.default.filePath(atPath: "/private/preboot", withLength: 96).map { access("\($0)/usr/standalone/firmware/FUD/Ap,TrustedExecutionMonitor.img4", F_OK) == 0 }) ?? false } }()
+     }
+ }
+ 
 diff --git a/src/MeloNX/MeloNX/App/Core/JIT/StikJIT/StikEnableJIT.swift b/src/MeloNX/MeloNX/App/Core/JIT/StikJIT/StikEnableJIT.swift
 index 9e5a9e7..b96d0ce 100644
 --- a/src/MeloNX/MeloNX/App/Core/JIT/StikJIT/StikEnableJIT.swift
@@ -574,7 +598,7 @@ index 0000000..e0a0e78
 +}
 diff --git a/src/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift b/src/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift
 new file mode 100644
-index 0000000..fbcab76
+index 0000000..1123415
 --- /dev/null
 +++ b/src/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift
 @@ -0,0 +1,305 @@
@@ -617,7 +641,7 @@ index 0000000..fbcab76
 +        // con la pantalla en negro.
 +        UserDefaults.standard.set(true, forKey: "stikJIT")
 +        MotorInfo.anunciar(motor: motor)
-+        RastroMeloNX.anotar("abre la app · depurado \(checkDebugged())")
++        RastroMeloNX.anotar("abre la app · depurado \(checkDebugged()) · TXM \(ProcessInfo.processInfo.hasTXM)")
 +        RastroMeloNX.vigilar()
 +        FotoDelJuego.instalar()
 +        _ = OrbitalPartidas.start(partidas())
