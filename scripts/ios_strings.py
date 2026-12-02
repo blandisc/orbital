@@ -2056,6 +2056,13 @@ TRANSLATIONS.update({
 TRANSLATIONS.update({
     "Acelerar": "Fast forward",
     "Abrir en %@": "Open in %@",
+    "Guardar este momento": "Save this moment",
+    "Se quedan los últimos %@": "The last %@ are kept",
+    "Juego dentro: no se guardó el momento": "Game inside: the moment wasn't saved",
+    "Juego dentro: no se pudo volver al momento": "Game inside: couldn't go back to the moment",
+    "Juego dentro: sin foto del momento (%@)": "Game inside: no photo for the moment (%@)",
+    "Juego dentro: no se borró un momento viejo (%@)": "Game inside: an old moment wasn't deleted (%@)",
+    "Volver a este momento": "Go back to this moment",
     "Juego dentro: no volvió el audio del reproductor (%@)": "Game inside: the player's audio didn't come back (%@)",
 })
 TRANSLATIONS.update(RUNTIME_KEYS)

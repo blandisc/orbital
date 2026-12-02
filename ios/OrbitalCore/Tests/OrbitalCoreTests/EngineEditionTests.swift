@@ -43,4 +43,13 @@ final class EngineEditionTests: XCTestCase {
             XCTAssertFalse(text.contains("import DeltaCore"), "\(file.lastPathComponent) importa DeltaCore")
         }
     }
+
+    /// Girar el iPhone a media partida no cierra Orbital: el motor dibuja con Metal. Con OpenGL ES (lo que DeltaCore usa si
+    /// no se le pide otra cosa) se caía al cambiar de tamaño (2 dic 2026).
+    func testEngineDrawsWithMetal() throws {
+        let engine = ios.appendingPathComponent("Engines/OrbitalDeltaMotor/Sources/OrbitalDeltaMotor.swift")
+        let text = try String(contentsOf: engine, encoding: .utf8)
+        XCTAssertTrue(text.contains("optionsFor game: GameProtocol) -> [EmulatorCore.Option: Any] {\n        [.metal: true]"),
+                      "el motor debe pedirle Metal a DeltaCore en gameViewController(_:optionsFor:)")
+    }
 }

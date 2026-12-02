@@ -66,6 +66,9 @@ extension DS {
         static let padSeeThrough = 0.45
         /// La pausa: su ancho máximo y la parte de la mitad de abajo que ocupa en el Duo medio abierto.
         static let pauseWidth: CGFloat = 380
+        /// La foto de un guardado rápido en la pausa (DL-3): de la proporción del GBA, del alto de la fila sin su aire.
+        static let momentPhoto = CGSize(width: 54, height: 36)
+        static let momentQuality: CGFloat = 0.8
         /// El juego de una portátil parado: su proporción (GBA 3:2) y la de cada pantalla del DS (4:3).
         static let gbaAspect: CGFloat = 3.0 / 2.0
         static let dsAspect: CGFloat = 4.0 / 3.0

@@ -15,6 +15,9 @@ struct GameInsideView: View {
     let exit: (GameExit) -> Void
     @Binding var paused: Bool
     @State private var leaving = false
+    /// Los guardados rápidos (DL-3), el más nuevo primero, con su foto ya leída.
+    @State private var moments: [InsideStates.Slot] = []
+    @State private var photos: [URL: Image] = [:]
 
     var body: some View {
         ZStack {
@@ -27,32 +30,86 @@ struct GameInsideView: View {
         .onAppear { Orientation.rotate(allowed: .allButUpsideDown, to: .portrait) }
         .onDisappear { Orientation.rotate(allowed: .portrait, to: .portrait) }
         .onChange(of: paused) { _, now in now ? playing.open.pausar() : playing.open.seguir() }
+        .task { loadMoments() }
     }
 
-    /// La pausa de Orbital (la misma que la del juego de muestra): seguir, acelerar y salir guardando.
+    /// La pausa de Orbital (la misma que la del juego de muestra): seguir, acelerar, guardar este momento o volver a uno, y
+    /// salir guardando. Acostado (poco alto) se desliza.
     private var pause: some View {
         ZStack {
             DS.scrim.ignoresSafeArea().onTapGesture { if !leaving { paused = false } }
-            VStack(alignment: .leading, spacing: DS.Space.s2) {
-                Text("\(game.title) · en pausa").recipe(.cardTitle)
-                DSRow(title: Text("Seguir"), symbol: "play.fill") { paused = false }
-                DSRow(title: Text("Acelerar"), detail: speedDetail, symbol: "forward.fill") {
-                    playing.open.velocidad = playing.open.velocidad > 1 ? 1 : playing.session.maxSpeed
-                    paused = false
-                }
-                DSRow(title: Text("Guardar y salir"), detail: Text("Va a la TV"), symbol: "arrow.up.forward.app") {
-                    guard !leaving else { return }
-                    leaving = true
-                    Task { await leave() }
-                }
-                if leaving { DSInlineProgress(text: Text("Subiendo tu avance a la TV…")) }
+            ViewThatFits(in: .vertical) {
+                pauseCard
+                ScrollView { pauseCard }.scrollBounceBehavior(.basedOnSize)
             }
-            .padding(DS.Space.s4)
-            .frame(maxWidth: DS.Games.pauseWidth)
-            .glassEffect(.regular, in: .rect(cornerRadius: DS.Radius.xl, style: .continuous))
-            .padding(DS.Space.s4)
         }
     }
+
+    private var pauseCard: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s2) {
+            Text("\(game.title) · en pausa").recipe(.cardTitle)
+            DSRow(title: Text("Seguir"), symbol: "play.fill") { paused = false }
+            DSRow(title: Text("Acelerar"), detail: speedDetail, symbol: "forward.fill") {
+                playing.open.velocidad = playing.open.velocidad > 1 ? 1 : playing.session.maxSpeed
+                paused = false
+            }
+            DSRow(title: Text("Guardar este momento"), detail: Text("Se quedan los últimos \(String(InsideStates.keep))"),
+                  symbol: "bookmark") { saveMoment() }
+            ForEach(moments) { slot in
+                DSRow(title: Text("Volver a este momento"),
+                      detail: Text(slot.date.formatted(.relative(presentation: .named))).monospacedDigit(),
+                      photo: photos[slot.photo]) { loadMoment(slot) }
+            }
+            DSRow(title: Text("Guardar y salir"), detail: Text("Va a la TV"), symbol: "arrow.up.forward.app") {
+                guard !leaving else { return }
+                leaving = true
+                Task { await leave() }
+            }
+            if leaving { DSInlineProgress(text: Text("Subiendo tu avance a la TV…")) }
+        }
+        .padding(DS.Space.s4)
+        .frame(maxWidth: DS.Games.pauseWidth)
+        .glassEffect(.regular, in: .rect(cornerRadius: DS.Radius.xl, style: .continuous))
+        .padding(DS.Space.s4)
+    }
+
+    // MARK: Guardados rápidos (DL-3): `estados/` junto al ROM, no van a la TV.
+
+    private func loadMoments() {
+        let files = FileManager.default.enumerator(at: playing.session.states, includingPropertiesForKeys: nil,
+                                                   options: [.skipsSubdirectoryDescendants])?.allObjects as? [URL] ?? []
+        moments = InsideStates.slots(in: files)
+        photos = Dictionary(uniqueKeysWithValues: moments.compactMap { slot in
+            UIImage(contentsOfFile: slot.photo.path).map { (slot.photo, Image(uiImage: $0)) }
+        })
+    }
+
+    private func saveMoment() {
+        let name = InsideStates.name(at: .now)
+        let state = playing.session.states.appendingPathComponent(name).appendingPathExtension("state")
+        guard playing.open.guardarEstado(en: state) else { return Self.log.error("Juego dentro: no se guardó el momento") }
+        if let jpg = playing.open.foto()?.jpegData(compressionQuality: DS.Games.momentQuality) {
+            do { try jpg.write(to: state.deletingPathExtension().appendingPathExtension("jpg"), options: .atomic) } catch {
+                Self.log.error("Juego dentro: sin foto del momento (\(error.localizedDescription, privacy: .public))")
+            }
+        }
+        loadMoments()
+        for old in InsideStates.extra(moments) { remove(old.state); remove(old.photo) }
+        loadMoments()
+    }
+
+    private func loadMoment(_ slot: InsideStates.Slot) {
+        guard playing.open.cargarEstado(de: slot.state) else { return Self.log.error("Juego dentro: no se pudo volver al momento") }
+        paused = false
+    }
+
+    private func remove(_ url: URL) {
+        do { try FileManager.default.removeItem(at: url) } catch {
+            Self.log.error("Juego dentro: no se borró un momento viejo (\(error.localizedDescription, privacy: .public))")
+        }
+    }
+
+    private static let log = Logger(subsystem: "mx.iracheta.orbital", category: "juegos")
 
     private var speedDetail: Text {
         playing.open.velocidad > 1 ? Text("Normal") : Text(verbatim: "×\(Int(playing.session.maxSpeed))")
@@ -66,7 +123,7 @@ struct GameInsideView: View {
         playing.open.terminar()   // escribe el .sav junto al ROM y para el emulador
         // DeltaCore deja la sesión de audio en «grabar y reproducir»; el reproductor de video espera la de siempre.
         do { try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback) } catch {
-            Logger(subsystem: "mx.iracheta.orbital", category: "juegos").error("Juego dentro: no volvió el audio del reproductor (\(error.localizedDescription, privacy: .public))")
+            Self.log.error("Juego dentro: no volvió el audio del reproductor (\(error.localizedDescription, privacy: .public))")
         }
         await s.partidas.alSalir()
         let note = s.partidas.ultimo[s.partida.id]
@@ -99,6 +156,8 @@ struct InsideSession {
     let partida: Partida
     let partidas: OrbitalPartidas
     var maxSpeed: Double { InsideGame.maxSpeed(console: console) }
+    /// Los guardados rápidos de este juego (DL-3), junto al ROM.
+    var states: URL { rom.deletingLastPathComponent().appendingPathComponent(InsideStates.folder, isDirectory: true) }
 }
 
 @MainActor enum InsideLaunch {

@@ -38,13 +38,18 @@ Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
   y salir). Al salir se escribe el `.sav` junto al juego (byte 0x42 comprobado), la ficha muestra la foto de la partida y
   el aviso de envío a la TV («se manda al llegar a casa» sin TV); al volver a abrir, el juego arranca con su partida. «Abrir
   en Delta» queda en el menú «…» como salida a la app.
+- **DL-3, comprobado con toques** (mismo simulador): en la pausa, «Guardar este momento» deja un guardado rápido con su
+  foto en `estados/` junto al juego (no va a la TV: su emulador no lo abre); se quedan los últimos 3 (el cuarto borra el
+  más viejo, comprobado en disco); «Volver a este momento» lo carga y sigue el juego. Acostado, la pausa se desliza y
+  llega a «Guardar y salir». Al salir, la ficha pone la foto nueva al instante (antes solo al volver de otra app).
+- **Arreglado**: girar el iPhone a media partida cerraba Orbital (OpenGL de DeltaCore al cambiar de tamaño). El motor
+  ahora dibuja con Metal, como «Metal Renderer» de Delta; girado de ida y vuelta sin cierre.
 - **Hecho sin comprobar**: partida que llega a la TV de verdad (OrbitalPartidas, mismo camino que las apps), mando
   Bluetooth (esconde la piel; en el simulador se forzó con `-demo-skin`), audio de vuelta al reproductor, SE y Duo,
-  iPhone de verdad (instalado en el Duo para que Fer pruebe con un juego suyo).
-- **No hecho**: DL-3 (estados guardados con foto), DL-4 (trucos: catálogo en DS, a mano en GB/GBC/GBA), DL-5 (importar
-  pieles `.deltaskin`), DL-6 (DS a fondo: micrófono, pantallas), DL-7 (quitar la app Delta del flujo). `ios/scripts/catalyst_proyecto.py`
-  sigue roto (de antes).
-- Siguiente: lo que Fer encuentre al probar en el Duo, y DL-3.
+  iPhone de verdad, que «Volver a este momento» regrese a un punto distinto (el ROM de prueba siempre se ve igual).
+- **No hecho**: DL-4 (trucos: catálogo en DS, a mano en GB/GBC/GBA), DL-5 (importar pieles `.deltaskin`), DL-6 (DS a
+  fondo: micrófono, pantallas), DL-7 (cierre). `ios/scripts/catalyst_proyecto.py` sigue roto (de antes).
+- Siguiente: lo que Fer encuentre al probar en el Duo, y DL-4.
 
 ## Mapa por consola y plan (30 nov, noche)
 

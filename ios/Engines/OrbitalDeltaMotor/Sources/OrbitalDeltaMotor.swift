@@ -90,6 +90,12 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
         view.setNeedsLayout()
     }
 
+    /// Siempre con Metal (en Delta es «Metal Renderer»): con OpenGL ES, DeltaCore se caía al girar el iPhone a media partida
+    /// (SIGSEGV en su hilo «Delta - Rendering» al cambiar el tamaño, 2 dic 2026), y OpenGL ES ya está en desuso.
+    func gameViewController(_ gameViewController: GameViewController, optionsFor game: GameProtocol) -> [EmulatorCore.Option: Any] {
+        [.metal: true]
+    }
+
     func gameViewController(_ gameViewController: GameViewController, handleMenuInputFrom gameController: GameController) {
         MainActor.assumeIsolated { alPausar?() }
     }

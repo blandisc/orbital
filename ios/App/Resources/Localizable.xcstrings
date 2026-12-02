@@ -16542,6 +16542,17 @@
         }
       }
     },
+    "Guardar este momento": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save this moment"
+          }
+        }
+      }
+    },
     "Guardar y salir": {
       "extractionState": "manual",
       "localizations": {
@@ -17680,6 +17691,39 @@
         }
       }
     },
+    "Juego dentro: no se borró un momento viejo (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game inside: an old moment wasn't deleted (%@)"
+          }
+        }
+      }
+    },
+    "Juego dentro: no se guardó el momento": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game inside: the moment wasn't saved"
+          }
+        }
+      }
+    },
+    "Juego dentro: no se pudo volver al momento": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game inside: couldn't go back to the moment"
+          }
+        }
+      }
+    },
     "Juego dentro: no volvió el audio del reproductor (%@)": {
       "extractionState": "manual",
       "localizations": {
@@ -17687,6 +17731,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Game inside: the player's audio didn't come back (%@)"
+          }
+        }
+      }
+    },
+    "Juego dentro: sin foto del momento (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game inside: no photo for the moment (%@)"
           }
         }
       }
@@ -31575,6 +31630,17 @@
         }
       }
     },
+    "Se quedan los últimos %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last %@ are kept"
+          }
+        }
+      }
+    },
     "Se quedó la de la TV": {
       "extractionState": "manual",
       "localizations": {
@@ -43209,6 +43275,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reconnect"
+          }
+        }
+      }
+    },
+    "Volver a este momento": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go back to this moment"
           }
         }
       }

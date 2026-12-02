@@ -41,13 +41,20 @@ struct DSRow: View {
     var symbol: String?
     var tint: Color = DS.textMuted
     var accessory: Accessory = .none
+    /// Una foto en lugar del ícono (un guardado rápido del juego, DL-3).
+    var photo: Image?
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: DS.Space.s2) {
-                if let symbol { PanelIcon(symbol: symbol, color: tint) }
+                if let photo {
+                    photo.resizable().scaledToFill()
+                        .frame(width: DS.Games.momentPhoto.width, height: DS.Games.momentPhoto.height)
+                        .clipShape(.rect(cornerRadius: DS.Radius.xs, style: .continuous))
+                        .accessibilityHidden(true)
+                } else if let symbol { PanelIcon(symbol: symbol, color: tint) }
                 VStack(alignment: .leading, spacing: 0) {
                     title.recipe(.labelLarge, color: DS.text).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)   // con letra grande no se corta
                     if let detail { detail.recipe(.footnote, color: DS.textMuted).lineLimit(2) }

@@ -70,7 +70,7 @@ struct GameDetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             .fullScreenCover(isPresented: $launching) {
                 GameLaunchView(game: game, inside: !inApp) { how in
-                    launching = false; inApp = false
+                    launching = false; inApp = false; readSavePhoto(game)   // jugando dentro no se sale de la app: la foto nueva
                     if let how { finished(how) }
                 }
                 .environment(env).duoBars()
