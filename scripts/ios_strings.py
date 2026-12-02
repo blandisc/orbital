@@ -2047,6 +2047,8 @@ TRANSLATIONS.update({
     '%@ ya está en tu iPhone': '%@ is now on your iPhone', '%lld juegos ya están en tu iPhone': '%lld games are now on your iPhone',
     'Sin la TV, cuando quieras': 'Without the TV, whenever you like',
     'Toca dos veces para abrirla. Desliza hacia arriba o abajo para cambiar el título': 'Double-tap to open it. Swipe up or down to change the title',
+    '%lld listos para jugar': '%lld ready to play', 'Descargado · listo para jugar sin la TV': 'Downloaded · ready to play without the TV',
+    '%@ · %@ de %@\u00a0GB': '%1$@ · %2$@ of %3$@\u00a0GB',
 })
 TRANSLATIONS.update(RUNTIME_KEYS)
 

@@ -134,21 +134,21 @@ private extension XCUIElement {
 }
 
 extension DuoOpenUITests {
-    /// DX1 (Fernando, 30 nov 2026): acostado, tocar un póster abre su ficha en la mitad derecha; la lista sigue a la izquierda
-    /// y se puede tocar otro; la X la cierra.
-    func testATitleOpensInTheRightHalf() throws {
+    /// Acostado, tocar un póster abre su ficha a pantalla completa, como de pie (Fernando, 1 dic 2026: en la mitad derecha
+    /// «se abre como si fuera otra aplicación»; antes DX1). «Atrás» regresa a la lista.
+    func testATitleOpensFullScreenLikeStanding() throws {
         let app = try launch(["-demo-tab", "2"])
         let posters = app.buttons.matching(identifier: "title-link")
         XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 30))
         posters.firstMatch.tap()
-        let close = app.buttons["title-panel-close"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10), "la ficha abre en el panel")
-        XCTAssertGreaterThanOrEqual(close.frame.minX, fold(app).upperBound, "la ficha va en la mitad derecha")
-        XCTAssertTrue(posters.element(boundBy: 1).isHittable, "la lista de la izquierda se sigue usando")
-        posters.element(boundBy: 1).tap()
-        XCTAssertTrue(close.exists, "otro póster cambia la ficha sin cerrar el panel")
-        close.tap()
-        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "la X la cierra")
+        let play = app.buttons["title-play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 15), "abre su ficha")
+        XCTAssertFalse(app.buttons["title-panel-close"].exists, "no en un panel aparte")
+        XCTAssertFalse(posters.firstMatch.isHittable, "la ficha tapa la lista: es la pantalla, no media")
+        let back = app.navigationBars.buttons.firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 10), "«Atrás» regresa a la lista")
     }
 
     /// Las hojas (Versión, Filtros) se abren en la mitad derecha, no centradas encima del pliegue; a la medida de lo que traen

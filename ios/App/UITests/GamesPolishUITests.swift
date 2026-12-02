@@ -95,6 +95,20 @@ final class GamesPolishUITests: XCTestCase {
 
     /// Descargas en un solo lugar (Fernando, 1 dic 2026): al bajar un juego, la portada lo pone primero con cuánto va, y
     /// la página dice el avance, la velocidad y cuánto falta; al terminar pasa a «En tu iPhone».
+    /// Tocar la actividad en vivo de un juego que baja abre Juegos › Descargas, no las de películas (Fernando, 1 dic 2026).
+    func testTheLiveActivityOfAGameOpensGameDownloads() {
+        let app = XCUIApplication()
+        continueAfterFailure = false
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-games", "-demo-tab", "0", "-demo-free-tabs"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 30) || app.buttons["Inicio"].waitForExistence(timeout: 5))
+        app.open(URL(string: "orbital-ios://downloads?kind=game")!)
+        let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]   // «¿Abrir en Orbital?» del sistema
+        if ask.waitForExistence(timeout: 5) { ask.tap() }
+        XCTAssertTrue(app.navigationBars["Descargas"].waitForExistence(timeout: 10), "Juegos › Descargas")
+        XCTAssertTrue(app.staticTexts["En tu iPhone"].waitForExistence(timeout: 5), "la de los juegos, no Biblioteca")
+    }
+
     func testDownloadsInOnePlace() {
         let app = launch(["-demo-game", "mp"])
         let get = app.buttons["Bajar de la TV"]

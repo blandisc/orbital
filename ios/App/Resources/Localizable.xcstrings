@@ -699,6 +699,17 @@
         }
       }
     },
+    "%@ · %@ de %@ GB": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ of %3$@ GB"
+          }
+        }
+      }
+    },
     "%@ · %@ la última vez": {
       "extractionState": "manual",
       "localizations": {
@@ -1587,6 +1598,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld ready to watch"
+          }
+        }
+      }
+    },
+    "%lld listos para jugar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ready to play"
           }
         }
       }
@@ -9892,6 +9914,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Downloaded"
+          }
+        }
+      }
+    },
+    "Descargado · listo para jugar sin la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloaded · ready to play without the TV"
           }
         }
       }

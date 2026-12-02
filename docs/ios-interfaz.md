@@ -155,8 +155,8 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   `duoTableCenter`). De pie, la mitad de arriba es para ver y la de abajo para hacer: en Inicio la portada termina antes del
   pliegue y «Seguir viendo» empieza después; en la ficha (la de una columna), el arte arriba y los datos y «Continuar» abajo
   (`duoStand`, `duoFoldTop`). Acostado, Inicio es la portada de siempre a todo lo ancho, con su texto y «Ver» en la mitad
-  izquierda y los puntos al centro, y «Seguir viendo» en pares, uno por mitad (IA1-A, `HomeBoard.duo`; ya no es tablero). Acostado, tocar un póster abre su ficha en la mitad derecha y la lista se queda a la
-  izquierda (DX1, `titleAsDuoHalf`, la misma `TitlePanel` de la Mac); comparte la mitad con el control: abrir uno cierra el otro. De pie o sobre la mesa, «Decide por mí» enseña
+  izquierda y los puntos al centro, y «Seguir viendo» en pares, uno por mitad (IA1-A, `HomeBoard.duo`; ya no es tablero). Acostado, tocar un póster abre su ficha a pantalla completa, como de pie
+  (Fernando, 1 dic 2026: en la mitad derecha «se abre como si fuera otra aplicación»; quita DX1); el control sí va en la mitad derecha. De pie o sobre la mesa, «Decide por mí» enseña
   los tres carteles arriba del pliegue y sus datos y botones abajo, junto al pulgar (DX3, `duoTable`). Abierto y acostado, la pantalla es baja: una hoja
   achica su arte antes de dejar un botón fuera de la pantalla (`bookTrioWidth`). Con el control abierto a la derecha, un cartel se arrastra
   hasta él y empieza en la TV (DX2); el botón «Ver en la TV» de la ficha sigue igual. La bienvenida y los pasos de la guía, acostados, van en

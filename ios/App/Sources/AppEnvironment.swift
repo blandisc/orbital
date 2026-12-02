@@ -339,8 +339,9 @@ final class AppEnvironment {
         let continuation = downloadContinuation
         GameDownloads.onProgress = { id, title, estado in
             continuation.updateGame(id, title: title, written: estado.bajado, expected: estado.total, downloading: estado.nota == "bajando")
-            let cover = GameDownloads.covers[id]
-            Task { await activity.updateGame(id, title: title, cover: cover, nota: estado.nota, written: estado.bajado, expected: estado.total) }
+            let cover = GameDownloads.covers[id], console = GameDownloads.consoles[id]
+            Task { await activity.updateGame(id, title: title, cover: cover, console: console?.name ?? "", boxAspect: console?.box ?? 0,
+                                             nota: estado.nota, written: estado.bajado, expected: estado.total) }
         }
         // Las bajadas de juegos se retoman al abrir aunque no entres a Juegos (antes solo si algo tocaba esa sección).
         GameDownloads.resume()
@@ -493,6 +494,8 @@ final class AppEnvironment {
             ui.openRemote = true
         case .downloads:
             openTab = Self.downloadsTab
+        case .gameDownloads:
+            GameReady.shared.play(nil)   // Juegos › Descargas: lo que baja es un juego
         case .title(let kind, let id):
             pendingTitle = TitleRoute(kind: kind, metaID: id, title: "", poster: nil)
         case .play(let kind, let id, let video):

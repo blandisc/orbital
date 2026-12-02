@@ -31,6 +31,11 @@ struct DownloadActivityAttributes: Sendable {
         /// D3 (Fernando, 8 nov): la tanda completa en tramos. Cuántas son, cuántas ya están, el avance de la que baja y cuántos
         /// títulos más hay («The Office y 2 más»).
         var total = 0, finished = 0, current: Double = 0, otherTitles = 0
+        /// Lo que baja ahora es un juego (Fernando, 1 dic 2026: «ya no hace mucho sentido para los juegos»): su caja con la forma de
+        /// su consola (`boxAspect`, ancho entre alto), la consola en `detail`, cuánto lleva en GB y tocarla abre Descargas de Juegos.
+        var game = false
+        var boxAspect: Double = 0
+        var written: Int64 = 0, expected: Int64 = 0
 
         init(title: String, fraction: Double, remaining: Int, waiting: Bool, language: String, detail: String = "", poster: String? = nil, done: Bool = false) {
             self.title = title; self.fraction = fraction; self.remaining = remaining; self.waiting = waiting; self.language = language
@@ -54,6 +59,10 @@ struct DownloadActivityAttributes: Sendable {
             finished = try c.decodeIfPresent(Int.self, forKey: .finished) ?? 0
             current = try c.decodeIfPresent(Double.self, forKey: .current) ?? 0
             otherTitles = try c.decodeIfPresent(Int.self, forKey: .otherTitles) ?? 0
+            game = try c.decodeIfPresent(Bool.self, forKey: .game) ?? false
+            boxAspect = try c.decodeIfPresent(Double.self, forKey: .boxAspect) ?? 0
+            written = try c.decodeIfPresent(Int64.self, forKey: .written) ?? 0
+            expected = try c.decodeIfPresent(Int64.self, forKey: .expected) ?? 0
         }
     }
 }

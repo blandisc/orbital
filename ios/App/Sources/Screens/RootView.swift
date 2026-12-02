@@ -218,9 +218,6 @@ struct MainTabs: View {
     private let ui = AppEnvironment.shared.ui   // la ficha o la pestaña que se pide abrir
     @State private var tvNow = ModelObserver(AppEnvironment.shared.tvNow)
     @State private var showRemote = false
-    /// DX1 (Fernando, 30 nov 2026): en el Duo abierto y acostado, la ficha abre en la mitad derecha y la lista se queda donde
-    /// ibas. Comparte la mitad con el control: abrir uno cierra el otro.
-    @State private var duoTitle: TitleRoute?
     /// Esta ventana (V9: sus acciones del entorno viven en `AppUI`, ver `RemoteOpener`).
     @State private var window = AppEnvironment.shared.ui.newWindow()
     /// El acompañante del juego abierto en la consola.
@@ -265,7 +262,7 @@ struct MainTabs: View {
         guard tvNow.model.isConfigured else { return nil }
         ui.remoteButtons[window] = {
             if remoteAsPanel && showRemote { showRemote = false; return }
-            if remoteAsPanel { titleHost.hide(); duoTitle = nil }   // un solo panel a la derecha: el control reemplaza a la ficha
+            if remoteAsPanel { titleHost.hide() }   // un solo panel a la derecha: el control reemplaza a la ficha
             remoteLarge = tvNow.model.now == nil || sizeClass == .regular; showRemote = true
         }
         return RemoteOpener(wide: remoteAsPanel || sizeClass == .regular, window: window)
@@ -280,8 +277,8 @@ struct MainTabs: View {
     /// la derecha sobre lo que estabas viendo (FI-B, Fernando, 22 nov 2026: «que yo le pique y salga a la derecha»): revisas
     /// varias fichas seguidas sin perder la fila. Va encima, no como columna: así Inicio no se vuelve a acomodar al abrirla.
     private var titleAsPanel: Bool { ThisDevice.isMac && remoteAsPanel }
-    /// DX1: la ficha en la mitad derecha del Duo abierto y acostado (la misma `TitlePanel` de la Mac, en `duoHalfPanel`).
-    private var titleAsDuoHalf: Bool { remoteAsPanel && WindowMetrics.duoBook }
+    /// En el Duo abierto y acostado la ficha se abre a pantalla completa, como de pie (Fernando, 1 dic 2026: en la mitad derecha
+    /// «se abre como si fuera otra aplicación»; antes DX1). El control sí sigue en la mitad derecha (DU4-A).
 
     /// ¿Hay algo en el panel de la derecha? (El control en ventana ancha o una ficha.)
     private var sidePanelShown: Binding<Bool> {
@@ -298,10 +295,10 @@ struct MainTabs: View {
 
     /// Abrir fichas en el panel (iPad, Mac); en el iPhone no existe y navegan a pantalla completa.
     private var titleOpener: TitlePanelOpener? {
-        guard titleAsPanel || titleAsDuoHalf else { return nil }
+        guard titleAsPanel else { return nil }
         ui.titlePanels[window] = { route, _ in
             if remoteAsPanel { showRemote = false }
-            if titleAsDuoHalf { duoTitle = route } else { titleHost.show(route) }
+            titleHost.show(route)
         }
         return TitlePanelOpener(window: window)
     }
@@ -364,17 +361,16 @@ struct MainTabs: View {
         // cierra el otro.
         // Lo de adentro se arma solo con el panel abierto (el inspector lo armaba al abrir la app aunque nadie lo viera).
         .inspector(isPresented: sidePanelShown) { if sidePanelShown.wrappedValue { sidePanel.environment(env) } }   // como las hojas: la app a mano (Screens/AppSheet.swift)
-        .environment(\.dropsOnTV, showRemote && remoteAsPanel && WindowMetrics.duoBook && duoTitle == nil && env.services.orbital.isConfigured)   // DX2
-        .duoHalfPanel((showRemote && remoteAsPanel && WindowMetrics.duoBook) || duoTitle != nil) {   // DU4-A y DX1
-            if let route = duoTitle { DuoHalfTitle(route: route, close: { duoTitle = nil }).environment(env) } else { sidePanel.takesDropsForTV(env).environment(env) }
+        .environment(\.dropsOnTV, showRemote && remoteAsPanel && WindowMetrics.duoBook && env.services.orbital.isConfigured)   // DX2
+        .duoHalfPanel(showRemote && remoteAsPanel && WindowMetrics.duoBook) {   // DU4-A
+            sidePanel.takesDropsForTV(env).environment(env)
         }
-        .onChange(of: titleAsDuoHalf) { if !titleAsDuoHalf, let r = duoTitle { duoTitle = nil; paths[currentTab].append(r) } }   // al girar o cerrar: la ficha sigue, a pantalla completa
         .modifier(SideTitle(host: titleHost, enabled: titleAsPanel))
         .environment(\.titlePanel, titleOpener)
         // Al bajar, la barra se encoge a un botón con la sección en la que estás; al tocarlo se abre y al arrastrar dice cada
         // sección (DK-B, Fernando, 27 nov 2026; antes, desde el 2 nov, siempre completa). La del sistema: igual en todo iPhone.
         .tabBarMinimizeBehavior(.onScrollDown)
-        .onChange(of: tab) { _, t in duoTitle = nil; if t == 2 { Perf.begin("stab"); Perf.mark("stab.tap") } }
+        .onChange(of: tab) { _, t in if t == 2 { Perf.begin("stab"); Perf.mark("stab.tap") } }
         .task {
             let requests = env.services.debridRequests
             cloudPending = requests.active.count

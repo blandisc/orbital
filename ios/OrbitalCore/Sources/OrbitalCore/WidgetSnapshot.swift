@@ -150,11 +150,15 @@ public enum WidgetLink: Equatable, Sendable {
     case remote
     /// Descargas (tocar la actividad de lo que se está bajando).
     case downloads
+    /// Las descargas de Juegos (tocar la actividad cuando lo que baja es un juego).
+    case gameDownloads
 
     /// `orbital-ios://remote`
     public static var remoteURL: URL { URL(string: "\(scheme)://remote")! }
     /// `orbital-ios://downloads`
     public static var downloadsURL: URL { URL(string: "\(scheme)://downloads")! }
+    /// `orbital-ios://downloads?kind=game`
+    public static var gameDownloadsURL: URL { URL(string: "\(scheme)://downloads?kind=game")! }
     /// `orbital-ios://games`: tocar «Jugando» solo regresa a Orbital (la ficha del juego te recibe); no se interpreta.
     public static var gamesURL: URL { URL(string: "\(scheme)://games")! }
 
@@ -179,8 +183,8 @@ public enum WidgetLink: Equatable, Sendable {
     public static func parse(_ url: URL) -> WidgetLink? {
         guard url.scheme == scheme, let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
         if parts.host == "remote" { return .remote }
-        if parts.host == "downloads" { return .downloads }
         func value(_ name: String) -> String? { parts.queryItems?.first { $0.name == name }?.value.flatMap { $0.isEmpty ? nil : $0 } }
+        if parts.host == "downloads" { return value("kind") == "game" ? .gameDownloads : .downloads }
         guard let kind = value("kind"), let id = value("id") else { return nil }
         switch parts.host {
         case "play": return .play(kind: kind, id: id, video: value("video"))

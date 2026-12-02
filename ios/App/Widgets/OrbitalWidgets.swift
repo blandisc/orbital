@@ -32,7 +32,7 @@ struct DownloadLiveActivity: Widget {
             // D3 (Fernando, 8 nov): el póster, «The Office y 2 más · 2 de 5», qué baja ahora y la tanda en tramos (verde lo listo,
             // blanco lo que baja). Una sola descarga se ve como antes: nombre, episodio y su barra.
             HStack(spacing: DS.Space.s2) {
-                ActivityPoster(file: context.state.poster, width: DS.Widget.activityPoster)
+                ActivityPoster(file: context.state.poster, width: DS.Widget.activityPoster, game: context.state)
                 VStack(alignment: .leading, spacing: DS.Space.s1) {
                     HStack(alignment: .firstTextBaseline) {
                         batchTitle(context.state).font(DS.font(.md, weight: .semibold)).foregroundStyle(DS.paper).lineLimit(1)
@@ -49,13 +49,13 @@ struct DownloadLiveActivity: Widget {
             .environment(\.colorScheme, .dark)   // el fondo es el velo oscuro en los dos modos: letra clara siempre
             .activityBackgroundTint(DS.scrim)
             .activitySystemActionForegroundColor(DS.paper)
-            .widgetURL(WidgetLink.downloadsURL)   // tocarla abre Descargas
+            .widgetURL(link(context.state))   // tocarla abre Descargas (las de Juegos si baja un juego)
         } dynamicIsland: { context in
             DynamicIsland {
                 // Abierta: el póster a la izquierda, el porcentaje a la derecha y, abajo, nombre, episodio y avance (con aire:
                 // nada se corta contra la orilla de la isla).
                 DynamicIslandExpandedRegion(.leading) {
-                    ActivityPoster(file: context.state.poster, width: DS.Widget.islandPoster).padding(.leading, DS.Space.s1)
+                    ActivityPoster(file: context.state.poster, width: DS.Widget.islandPoster, game: context.state).padding(.leading, DS.Space.s1)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     counter(context.state).font(DS.font(.lg, weight: .semibold)).padding(.trailing, DS.Space.s1)
@@ -77,22 +77,24 @@ struct DownloadLiveActivity: Widget {
                     .environment(\.locale, Locale(identifier: context.state.language))
                 }
             } compactLeading: {
-                ActivityPoster(file: context.state.poster, width: DS.Space.s6)
+                ActivityPoster(file: context.state.poster, width: DS.Space.s6, game: context.state)
             } compactTrailing: {
                 // Un anillo chico y blanco que se llena (con la app en segundo plano, solo hasta la hora estimada); al terminar,
                 // la palomita. Antes: el porcentaje, que en segundo plano se volvía una cuenta regresiva que estiraba la isla.
                 compactProgress(context.state)
             } minimal: {
-                Image(systemName: context.state.done ? "checkmark" : "arrow.down").font(DS.font(.sm, weight: .bold))
+                Image(systemName: context.state.done ? "checkmark" : context.state.game ? "gamecontroller.fill" : "arrow.down").font(DS.font(.sm, weight: .bold))
                     .foregroundStyle(context.state.done ? DS.good : DS.paper)
             }
-            .widgetURL(WidgetLink.downloadsURL)
+            .widgetURL(link(context.state))
         }
     }
 
-    /// «The Office y 2 más» (o solo el nombre); terminado, «3 listas para ver».
+    private func link(_ s: DownloadActivityAttributes.ContentState) -> URL { s.game ? WidgetLink.gameDownloadsURL : WidgetLink.downloadsURL }
+
+    /// «The Office y 2 más» (o solo el nombre); terminado, «3 listas para ver» («3 listos para jugar» si son juegos).
     private func batchTitle(_ s: DownloadActivityAttributes.ContentState) -> Text {
-        if s.done, s.total > 1 { return Text("\(s.total) listas para ver") }
+        if s.done, s.total > 1 { return s.game ? Text("\(s.total) listos para jugar") : Text("\(s.total) listas para ver") }
         if s.otherTitles > 0 { return Text("\(Text(verbatim: s.title)) y \(s.otherTitles) más") }
         return Text(verbatim: s.title)
     }
@@ -106,6 +108,10 @@ struct DownloadLiveActivity: Widget {
     /// Qué baja ahora: «ahora: T2 · E5 · 40 %» con varias; con una, su episodio.
     private func nowLine(_ s: DownloadActivityAttributes.ContentState) -> Text {
         let detail = s.detail.isEmpty ? s.title : s.detail
+        // Un juego: su consola y cuánto lleva de cuánto, en GB (pesan mucho más que un episodio: se dice).
+        if s.game, !s.done, s.total <= 1, s.expected > 0 {
+            return Text("\(Text(verbatim: detail)) · \(gigabytes(s.written, s.language)) de \(gigabytes(s.expected, s.language))\u{00A0}GB")
+        }
         if s.total > 1 && !s.done { return Text("ahora: \(Text(verbatim: detail)) · \(Text(verbatim: "\(Int((s.current * 100).rounded())) %"))") }
         return Text(verbatim: detail)
     }
@@ -156,7 +162,12 @@ struct DownloadLiveActivity: Widget {
         }
     }
 
+    private func gigabytes(_ bytes: Int64, _ language: String) -> String {
+        (Double(bytes) / 1_000_000_000).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: language)))
+    }
+
     private func subtitle(_ state: DownloadActivityAttributes.ContentState) -> LocalizedStringKey {
+        if state.done, state.game { return "Descargado · listo para jugar sin la TV" }
         if state.done { return "Descargado · listo para ver sin conexión" }
         if state.waiting { return "En espera" }   // en pausa o esperando red
         if state.total > 1 { return "Orbital · \(state.finished) de \(state.total) listas" }
@@ -170,15 +181,26 @@ struct ActivityPoster: View {
     let width: CGFloat
     /// Lo que va mientras no hay póster: la descarga, su flecha; la tele, el ícono de la tele (no una flecha de descarga).
     var placeholder = "arrow.down.circle.fill"
+    /// Un juego: su caja con la forma de su consola (no la de un póster) y, sin portada, un control.
+    var aspect: CGFloat = DS.Poster.aspect
+
+    init(file: String?, width: CGFloat, placeholder: String = "arrow.down.circle.fill") {
+        self.file = file; self.width = width; self.placeholder = placeholder
+    }
+
+    init(file: String?, width: CGFloat, game state: DownloadActivityAttributes.ContentState) {
+        self.init(file: file, width: width, placeholder: state.game ? "gamecontroller.fill" : "arrow.down.circle.fill")
+        if state.game, state.boxAspect > 0 { aspect = state.boxAspect }
+    }
 
     @Environment(\.displayScale) private var scale
 
     var body: some View {
         // Reducida al tamaño exacto de donde va: una imagen más grande que su lugar (la de 240 px en la isla compacta, de
         // 20 pt) hace que iOS no dibuje la actividad y enseñe solo bloques grises.
-        if let file, let url = WidgetStore.imageURL(file), let image = Self.thumbnail(url, maxPixel: width / DS.Poster.aspect * scale) {
+        if let file, let url = WidgetStore.imageURL(file), let image = Self.thumbnail(url, maxPixel: width / min(aspect, DS.Poster.aspect) * scale) {
             Image(uiImage: image).resizable().scaledToFill()
-                .frame(width: width, height: width / DS.Poster.aspect)
+                .frame(width: width, height: width / aspect)
                 .clipShape(RoundedRectangle(cornerRadius: DS.Widget.posterRadius, style: .continuous))
         } else {
             Image(systemName: placeholder).font(DS.font(.lg)).foregroundStyle(DS.paper).frame(width: width)

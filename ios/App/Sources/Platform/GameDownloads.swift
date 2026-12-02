@@ -137,6 +137,8 @@ enum GameDownloads {
         guard let phone = game.phoneGame else { return }
         titles[phone.id] = game.title
         if let cover = game.art.cover { covers[phone.id] = cover.absoluteString }
+        let console = String(localized: game.console.name)   // nombres propios («Switch», «GameCube»)
+        if consoles[phone.id]?.name != console { consoles[phone.id] = (console, Double(game.console.boxAspect)) }
         switch step {
         case .bajar: await bajar(phone, tv: game.id, soloWifi: nil, changed: changed)   // como iba (un «Reintentar» no cambia tu elección)
         case .bajarConWifi: await bajar(phone, tv: game.id, soloWifi: true, changed: changed)
@@ -184,6 +186,14 @@ enum GameDownloads {
     static var covers: [String: String] {
         get { UserDefaults.standard.dictionary(forKey: "OrbitalJuegos.portadas") as? [String: String] ?? [:] }
         set { UserDefaults.standard.set(newValue, forKey: "OrbitalJuegos.portadas") }
+    }
+    /// La consola de cada juego que bajaste y la forma de su caja: la actividad en vivo lo dibuja como juego, no como película.
+    static var consoles: [String: (name: String, box: Double)] {
+        get {
+            let raw = UserDefaults.standard.dictionary(forKey: "OrbitalJuegos.sistemas") as? [String: [String: Any]] ?? [:]
+            return raw.compactMapValues { d in (d["nombre"] as? String).map { ($0, d["caja"] as? Double ?? 0) } }
+        }
+        set { UserDefaults.standard.set(newValue.mapValues { ["nombre": $0.name, "caja": $0.box] as [String: Any] }, forKey: "OrbitalJuegos.sistemas") }
     }
     /// ¿Corre la tarea continua de iOS? (la pone `AppEnvironment`): con ella los trozos siguen por el carril rápido.
     static let continuing = AppVisible(false)

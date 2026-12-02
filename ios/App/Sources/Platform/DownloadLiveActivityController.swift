@@ -26,13 +26,17 @@ final class DownloadLiveActivityController {
     /// Los juegos que bajan, como una descarga más de la tanda (1 dic 2026: Fernando bajaba Mario Kart y Luigi's Mansion y la
     /// pantalla bloqueada solo enseñaba uno).
     private var games: [String: DownloadItem] = [:]
+    /// La forma de la caja de cada juego (ancho entre alto, la de su consola), por el id de su descarga.
+    private var boxes: [String: Double] = [:]
 
     /// Cómo va la bajada de un juego (`nota` de `BajadaEstado`): bajando, esperando red, en pausa, listo o ya no (quitado, falló).
-    func updateGame(_ id: String, title: String, cover: String?, nota: String, written: Int64, expected: Int64) async {
+    /// `console`: su nombre («Switch»), que va debajo del juego; `boxAspect`: la forma de su caja.
+    func updateGame(_ id: String, title: String, cover: String?, console: String, boxAspect: Double, nota: String, written: Int64, expected: Int64) async {
+        boxes["juego:\(id)"] = boxAspect
         var item = games[id] ?? DownloadItem(id: "juego:\(id)", kind: "game", metaID: "juego:\(id)", videoID: "", title: title, originalTitle: "",
-                                             subtitle: "", poster: cover, addon: "", sourceIndex: 0, expectedBytes: nil, relativePath: "",
+                                             subtitle: console, poster: cover, addon: "", sourceIndex: 0, expectedBytes: nil, relativePath: "",
                                              createdAt: Date().timeIntervalSince1970)
-        item.title = title; item.poster = cover ?? item.poster
+        item.title = title; item.poster = cover ?? item.poster; item.subtitle = console.isEmpty ? item.subtitle : console
         item.writtenBytes = written; item.expectedBytes = expected > 0 ? expected : item.expectedBytes
         item.waitingForNetwork = ["espera wifi", "sin red", "sin TV", "sin nube"].contains(nota)
         switch nota {
@@ -114,13 +118,14 @@ final class DownloadLiveActivityController {
         state.total = state.finished + pending.count
         state.current = current.expectedBytes.map { $0 > 0 ? min(1, Double(current.writtenBytes) / Double($0)) : 0 } ?? 0
         state.otherTitles = Set(pending.map(\.metaID)).subtracting([current.metaID]).count
+        gameFace(&state, current)
         if backgrounded, rate > 0, expected > written, pending.contains(where: { $0.state == .downloading }) {
             state.estimateStart = now.addingTimeInterval(-Double(written) / rate)
             state.estimateEnd = now.addingTimeInterval(Double(expected - written) / rate)
         }
         if let last, last.title == state.title, last.detail == state.detail, last.poster == state.poster, last.remaining == state.remaining,
            last.waiting == state.waiting, last.language == state.language, abs(last.fraction - state.fraction) < 0.01,
-           last.total == state.total, abs(last.current - state.current) < 0.01,
+           last.total == state.total, abs(last.current - state.current) < 0.01, last.game == state.game,
            (last.estimateEnd == nil) == (state.estimateEnd == nil) { return }
         last = state
         let content = ActivityContent(state: state, staleDate: nil)
@@ -160,8 +165,17 @@ final class DownloadLiveActivityController {
         final.poster = await posterFile(done) ?? final.poster
         final.total = items.filter { $0.state == .done && ($0.finishedAt ?? 0) >= started }.count
         final.finished = final.total; final.current = 1
+        gameFace(&final, done)
         await activity.end(ActivityContent(state: final, staleDate: nil), dismissalPolicy: .default)
         self.activity = nil; last = nil
+    }
+
+    /// Un juego se ve como juego: su caja, su consola y cuánto pesa.
+    private func gameFace(_ state: inout DownloadActivityAttributes.ContentState, _ item: DownloadItem) {
+        guard item.kind == "game" else { return }
+        state.game = true
+        state.boxAspect = boxes[item.id] ?? 0
+        state.written = item.writtenBytes; state.expected = item.expectedBytes ?? 0
     }
 
     /// El póster de lo que baja, reducido y guardado en el App Group (la actividad no puede bajar imágenes): una vez por título.
@@ -184,6 +198,6 @@ final class DownloadLiveActivityController {
     func follow(_ downloads: Downloads) async {}
     func setSuppressed(_ value: Bool) async {}
     func update(_ items: [DownloadItem]) async {}
-    func updateGame(_ id: String, title: String, cover: String?, nota: String, written: Int64, expected: Int64) async {}
+    func updateGame(_ id: String, title: String, cover: String?, console: String, boxAspect: Double, nota: String, written: Int64, expected: Int64) async {}
 }
 #endif
