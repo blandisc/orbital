@@ -24,6 +24,7 @@ final class EngineEditionTests: XCTestCase {
         XCTAssertTrue(s.contains("[ \"${IS_MACCATALYST}\" = \"YES\" ] && exit 0"), "el motor nunca va en la app de Mac")
         XCTAssertTrue(s.contains("iphoneos|iphonesimulator) ;; *) exit 0"), "solo iPhone y su simulador")
         // Las tres salidas van antes de copiar nada.
+        XCTAssertTrue(s.contains("Vendor/motores/*/\"${PLATFORM_NAME}\"/*.framework"), "copia todos los motores, no uno")
         let copy = try XCTUnwrap(s.range(of: "rsync")).lowerBound
         for guardLine in ["ORBITAL_EDITION", "IS_MACCATALYST", "PLATFORM_NAME"] {
             XCTAssertLessThan(try XCTUnwrap(s.range(of: guardLine)).lowerBound, copy, "\(guardLine) se revisa antes de copiar")

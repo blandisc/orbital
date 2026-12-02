@@ -30,13 +30,34 @@ import UIKit
     }
 
     private static func attempt() -> (motor: OrbitalMotorJuego?, state: State) {
-        guard Edition.bundled() == .ultra, !ProcessInfo.onMac,
-              let dir = Bundle.main.privateFrameworksURL?.appendingPathComponent("OrbitalDeltaMotor.framework"),
-              let bundle = Bundle(url: dir) else { return (nil, .notIncluded) }
-        do { try bundle.loadAndReturnError() } catch { return (nil, .failed(error.localizedDescription)) }
-        guard let type = bundle.principalClass as? NSObject.Type, let motor = type.init() as? OrbitalMotorJuego else {
-            return (nil, .failed("El motor no trae el contrato de Orbital"))
+        switch principal(of: "OrbitalDeltaMotor") {
+        case .none: return (nil, .notIncluded)
+        case .failure(.failed(let why)): return (nil, .failed(why))
+        case .success(let object):
+            guard let motor = object as? OrbitalMotorJuego else { return (nil, .failed("El motor no trae el contrato de Orbital")) }
+            return (motor, .ready(motor.version))
         }
-        return (motor, .ready(motor.version))
     }
+
+    enum LoadError: Error { case failed(String) }
+
+    /// El registro de motores (uno solo para todos): carga `Frameworks/<nombre>.framework` y crea su clase principal. Nil si
+    /// no viene en esta app (otra edición, la Mac, sin armar); cada motor castea a su propio contrato `@objc`
+    /// (`OrbitalMotorJuego` para los de juego; JT-B agrega el suyo). Se carga una vez por proceso.
+    static func principal(of name: String) -> Result<NSObject, LoadError>? {
+        if let cached = principals[name] { return cached }
+        guard Edition.bundled() == .ultra, !ProcessInfo.onMac,
+              let dir = Bundle.main.privateFrameworksURL?.appendingPathComponent("\(name).framework"),
+              let bundle = Bundle(url: dir) else { return nil }
+        let result: Result<NSObject, LoadError>
+        do {
+            try bundle.loadAndReturnError()
+            if let type = bundle.principalClass as? NSObject.Type { result = .success(type.init()) }
+            else { result = .failure(.failed("\(name) no trae clase principal")) }
+        } catch { result = .failure(.failed(error.localizedDescription)) }
+        principals[name] = result
+        return result
+    }
+
+    private static var principals: [String: Result<NSObject, LoadError>] = [:]
 }
