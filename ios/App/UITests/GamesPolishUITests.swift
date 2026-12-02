@@ -56,7 +56,8 @@ final class GamesPolishUITests: XCTestCase {
         // El botón y el corazón llenan el renglón: lo que sobra a la derecha es el mismo margen de la izquierda.
         let more = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Más")).allElementsBoundByIndex
             .map(\.frame).filter { abs($0.midY - play.frame.midY) < 4 }.map(\.maxX).max() ?? play.frame.maxX
-        XCTAssertEqual(window.maxX - more, left - window.minX, accuracy: 1, "márgenes iguales a los lados")
+        let column = window.width > window.height ? window.midX : window.minX   // JH-A: acostado, lo tuyo va en la mitad derecha
+        XCTAssertEqual(window.maxX - more, left - column, accuracy: 1, "márgenes iguales a los lados")
         let fold = app.buttons["game-about-more"]
         if fold.exists {   // «más» solo si de verdad se corta
             fold.tap()
@@ -81,7 +82,7 @@ final class GamesPolishUITests: XCTestCase {
         XCTAssertEqual(opening.frame.midX, window.midX, accuracy: 2, "al centro")
         XCTAssertTrue(text(app, "con Delta").exists, "con qué app se abre")
         let close = app.buttons["Cerrar"]
-        XCTAssertGreaterThanOrEqual(close.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(close.frame.height, 44 - 0.5)   // 43.99 por redondeo en el Duo
         close.tap()
         XCTAssertTrue(app.staticTexts["Detalles"].waitForExistence(timeout: 5), "regresó a la ficha")
     }
@@ -95,6 +96,30 @@ final class GamesPolishUITests: XCTestCase {
 
     /// Descargas en un solo lugar (Fernando, 1 dic 2026): al bajar un juego, la portada lo pone primero con cuánto va, y
     /// la página dice el avance, la velocidad y cuánto falta; al terminar pasa a «En tu iPhone».
+    /// JP-A (Fernando, 1 dic 2026): tu juego al frente con «Jugar» y la ficha a un toque, y filas por estado; las consolas al final.
+    func testHomeIsAShowcaseWithRowsByState() {
+        let app = launch([])
+        XCTAssertTrue(app.buttons["games-hero-info"].waitForExistence(timeout: 30), "la ficha a un toque junto a «Jugar»")
+        XCTAssertTrue(app.staticTexts["En tu iPhone"].exists)
+        let tv = app.staticTexts["En la TV"], consoles = app.staticTexts["Tus consolas"]
+        for _ in 0..<6 where !consoles.exists || !consoles.isHittable { app.swipeUp() }
+        XCTAssertTrue(tv.exists && consoles.exists)
+        XCTAssertLessThan(tv.frame.minY, consoles.frame.minY, "las consolas quedan al final, como atajo")
+        app.buttons["games-hero-info"].firstMatch.tap()
+    }
+
+    /// JF-A: la ficha trae las piezas con ícono (jugadores, género, estudio…); JH-A: acostado, lo tuyo va a la derecha.
+    func testFichaHasIconPiecesAndTwoSidesLyingDown() {
+        let app = launch(["-demo-game", "emerald"])
+        let tiles = app.descendants(matching: .any)["game-fact-tiles"]
+        XCTAssertTrue(tiles.waitForExistence(timeout: 20), "las piezas con ícono")
+        XCTAssertTrue(text(app, "Jugadores").exists && text(app, "Estudio").exists)
+        let window = app.windows.firstMatch.frame
+        if window.width > window.height {
+            XCTAssertGreaterThanOrEqual(app.buttons["Jugar"].frame.minX, window.midX - 1, "acostado, «Jugar» va en el lado derecho")
+        }
+    }
+
     /// Tocar la actividad en vivo de un juego que baja abre Juegos › Descargas, no las de películas (Fernando, 1 dic 2026).
     func testTheLiveActivityOfAGameOpensGameDownloads() {
         let app = XCUIApplication()

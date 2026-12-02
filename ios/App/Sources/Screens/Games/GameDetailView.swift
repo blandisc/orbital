@@ -44,66 +44,27 @@ struct GameDetailView: View {
 
     var body: some View {
         if let game = catalog.game(id) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                    hero(game)
-                    // Como la ficha de una película (pulido de Juegos, 1 dic 2026): el nombre y su línea de datos, la acción con
-                    // lo que le pasa a tu partida, de qué trata y, al final, «Detalles». Entre grupos, el aire de subsección.
-                    VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
-                        VStack(alignment: .leading, spacing: DS.Space.s2) {
-                            if game.art.logo == nil { Text(game.title).recipe(.title) }
-                            DataLine(parts: game.dataParts, color: DS.textMuted)
-                        }
-                        VStack(alignment: .leading, spacing: DS.Space.s4) {
-                            actions(game).frame(maxWidth: DS.Fold.splits ? DS.Fold.half : nil, alignment: .leading)   // los botones no cruzan el pliegue
-                            cloudProblem(game)
-                            if let phone = game.phoneGame, phone.partida != nil, game.place == .phone, game.playable {
-                                // Fase 6 (PJ1-A cumplido): la fila abre tus partidas de verdad, con la foto de dónde te quedaste.
-                                NavigationLink(value: GameSavesRoute(id: game.id)) {
-                                    HStack(spacing: DS.Space.s2) {
-                                        if let photo = savePhoto { GameSavePhoto(url: photo, title: game.title).frame(width: DS.Games.savePhotoWidth) }
-                                        if game.downloadable || mustChoose { GameSaveLine(save: mustChoose ? .choose : game.save) }
-                                        else { GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil), onArt: false) }
-                                        Spacer(minLength: DS.Space.s2)
-                                        Image(systemName: "chevron.forward").font(DS.TextRecipe.caption.font).foregroundStyle(DS.textMuted)
-                                    }
-                                    .frame(minHeight: DS.Size.touchTarget).contentShape(.rect)   // toda la fila se toca (44 pt)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityHint(Text("Abre tus partidas"))
-                                .accessibilityIdentifier("game-saves-row")
-                            } else if let phone = game.phoneGame, !game.downloadable {
-                                // Lo que dejó su app de consola (UX1-B), la misma línea del telón.
-                                GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
-                                             shares: phone.partida != nil, onArt: false)
-                            } else if game.place == .phone, game.playable {
-                                GameSaveLine(save: game.save)
-                            }
-                            if !game.playable {
-                                GameStatusLine(symbol: "nosign", text: Text("Todavía no corre en el iPhone"))
-                                if let note = game.note {
-                                    Text("\(Text(note)). Puedes intentarlo igual; tu partida de la TV no se toca.")
-                                        .recipe(.body, color: DS.textMuted)
-                                }
-                            }
-                            if let hint = game.versionHint { Text(hint).recipe(.footnote, color: DS.eyebrow) }
-                            if game.place == .tv, game.downloadable { Text(Self.downloadNote(cloud: game.cloud?.ready == true, notifies: canNotify)).recipe(.footnote, color: DS.textMuted) }
-                        }
-                        if let about = game.about {
-                            FoldingText(text: about, lines: DS.TitleAction.synopsisLines, identifier: "game-about-more")
-                                .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)
-                        }
-                        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                            DSSectionHead(title: Text("Detalles"))
-                            facts(game)
-                        }
-                        .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)
+            Group {
+                if twoSides {
+                    // JH-A (Fernando, 1 dic 2026): acostado, el fondo y la caja a la izquierda y lo tuyo a la derecha, que se
+                    // recorre por su cuenta; en el Duo abierto cada lado cae en una mitad (nada cruza el pliegue).
+                    HStack(spacing: 0) {
+                        hero(game, height: WindowMetrics.size.height).frame(width: WindowMetrics.column.width / 2).clipped().ignoresSafeArea()
+                        ScrollView { details(game).padding(.horizontal, DS.Space.gutter).padding(.bottom, DS.Layout.screenBottom) }
+                            .contentMargins(.top, DS.Size.touchTarget + DS.Layout.screenTop, for: .scrollContent)   // bajo el renglón de la barra (atrás, la hora)
+                            .frame(width: WindowMetrics.column.width / 2)
                     }
-                    .padding(.horizontal, DS.Space.gutter)
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                            hero(game)
+                            details(game).padding(.horizontal, DS.Space.gutter)
+                        }
+                        .padding(.bottom, DS.Layout.screenBottom)
+                    }
                 }
-                .padding(.bottom, DS.Layout.screenBottom)
             }
-            .ignoresSafeArea(edges: .top)
+            .ignoresSafeArea(edges: twoSides ? [] : .top)
             .background(Backdrop())
             .navigationBarTitleDisplayMode(.inline)
             .fullScreenCover(isPresented: $launching) {
@@ -223,13 +184,73 @@ struct GameDetailView: View {
 
     /// El fondo ancho de la TV con su logo encima, como la ficha de una película (UX1-B); sin fondo, la portada.
     /// El Duo abierto y de pie (o a medio abrir): la portada llega hasta el pliegue.
+    /// Acostado en un iPhone (o el Duo abierto y acostado): dos lados (JH-A).
+    private var twoSides: Bool { WindowMetrics.size.width > WindowMetrics.size.height && !duoStand }
+
+    /// El nombre, la acción, tu partida, las piezas y de qué trata (de pie bajo el fondo; acostado, a la derecha).
+    @ViewBuilder private func details(_ game: GameItem) -> some View {
+        // Como la ficha de una película (pulido de Juegos, 1 dic 2026): el nombre y su línea de datos, la acción con
+        // lo que le pasa a tu partida, de qué trata y, al final, «Detalles». Entre grupos, el aire de subsección.
+        VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
+            VStack(alignment: .leading, spacing: DS.Space.s2) {
+                if game.art.logo == nil { Text(game.title).recipe(.title) }
+                DataLine(parts: game.dataParts, color: DS.textMuted)
+            }
+            VStack(alignment: .leading, spacing: DS.Space.s4) {
+                actions(game).frame(maxWidth: DS.Fold.splits ? DS.Fold.half : nil, alignment: .leading)   // los botones no cruzan el pliegue
+                cloudProblem(game)
+                if let phone = game.phoneGame, phone.partida != nil, game.place == .phone, game.playable {
+                    // Fase 6 (PJ1-A cumplido): la fila abre tus partidas de verdad, con la foto de dónde te quedaste.
+                    NavigationLink(value: GameSavesRoute(id: game.id)) {
+                        HStack(spacing: DS.Space.s2) {
+                            if let photo = savePhoto { GameSavePhoto(url: photo, title: game.title).frame(width: DS.Games.savePhotoWidth) }
+                            if game.downloadable || mustChoose { GameSaveLine(save: mustChoose ? .choose : game.save) }
+                            else { GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil), onArt: false) }
+                            Spacer(minLength: DS.Space.s2)
+                            Image(systemName: "chevron.forward").font(DS.TextRecipe.caption.font).foregroundStyle(DS.textMuted)
+                        }
+                        .frame(minHeight: DS.Size.touchTarget).contentShape(.rect)   // toda la fila se toca (44 pt)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("Abre tus partidas"))
+                    .accessibilityIdentifier("game-saves-row")
+                } else if let phone = game.phoneGame, !game.downloadable {
+                    // Lo que dejó su app de consola (UX1-B), la misma línea del telón.
+                    GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
+                                 shares: phone.partida != nil, onArt: false)
+                } else if game.place == .phone, game.playable {
+                    GameSaveLine(save: game.save)
+                }
+                if !game.playable {
+                    GameStatusLine(symbol: "nosign", text: Text("Todavía no corre en el iPhone"))
+                    if let note = game.note {
+                        Text("\(Text(note)). Puedes intentarlo igual; tu partida de la TV no se toca.")
+                            .recipe(.body, color: DS.textMuted)
+                    }
+                }
+                if let hint = game.versionHint { Text(hint).recipe(.footnote, color: DS.eyebrow) }
+                if game.place == .tv, game.downloadable { Text(Self.downloadNote(cloud: game.cloud?.ready == true, notifies: canNotify)).recipe(.footnote, color: DS.textMuted) }
+            }
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                DSSectionHead(title: Text("Detalles"))
+                GameFactTiles(game: game)   // JF-A: las piezas con ícono
+                facts(game)
+            }
+            .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)
+            if let about = game.about {
+                FoldingText(text: about, lines: DS.TitleAction.synopsisLines, identifier: "game-about-more")
+                    .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)
+            }
+        }
+    }
+
     private var duoStand: Bool { WindowMetrics.foldAcross }   // solo a medio abrir: abierto del todo, la pantalla entera
 
-    private func hero(_ game: GameItem) -> some View {
+    private func hero(_ game: GameItem, height: CGFloat? = nil) -> some View {
         GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false, whole: game.art.hero == nil)   // sin fondo, la caja completa
-            .frame(height: duoStand ? WindowMetrics.duoFoldTop + WindowMetrics.foldWidth + DS.TitleAction.duoFoldAir - DS.Layout.titleToContent   // de pie: el título empieza después del pliegue, sin medir (al deslizar se quedaba pegado)
+            .frame(height: height ?? (duoStand ? WindowMetrics.duoFoldTop + WindowMetrics.foldWidth + DS.TitleAction.duoFoldAir - DS.Layout.titleToContent   // de pie: el título empieza después del pliegue, sin medir (al deslizar se quedaba pegado)
                      : HomeBoard.duo ? WindowMetrics.column.width / HomeBoard.duoHeroAspect   // el Duo abierto: la portada baja de Juegos; si no, «Jugar» quedaba bajo la barra
-                                     : min(WindowMetrics.column.width * DS.Games.heroShare, DS.Games.heroMax))
+                                     : min(WindowMetrics.column.width * DS.Games.heroShare, DS.Games.heroMax)))
             .clipped()
             .overlay { LinearGradient(colors: [.clear, DS.bg], startPoint: .center, endPoint: .bottom) }
             .overlay(alignment: .bottomLeading) {
@@ -240,6 +261,18 @@ struct GameDetailView: View {
                     .frame(maxWidth: DS.Games.logoMaxPoints, maxHeight: DS.Games.logoHeight, alignment: .bottomLeading)
                     .padding(.horizontal, DS.Space.gutter)
                     .accessibilityElement().accessibilityLabel(Text(game.title)).accessibilityAddTraits(.isHeader)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                // JF-A: con fondo propio, su caja encima (como el hub de un juego en la consola); sin fondo, el arte ya es la caja.
+                if game.art.hero != nil, let cover = game.art.cover {
+                    GameArt(title: game.title, url: cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
+                        .aspectRatio(game.console.boxAspect, contentMode: .fit)
+                        .frame(width: DS.Games.fichaBox)
+                        .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
+                        .shadow(color: DS.scrim, radius: DS.Space.s2)
+                        .padding(.horizontal, DS.Space.gutter)
+                        .accessibilityHidden(true)
                 }
             }
             .opacity(game.playable ? 1 : DS.Games.unavailable)
@@ -359,19 +392,13 @@ struct GameDetailView: View {
     }
 
     /// Lo que conviene saber antes de jugar, en renglones.
+    /// Lo que no cabe en una pieza (JF-A): avisos y datos largos, en renglones debajo de las piezas.
     private func facts(_ game: GameItem) -> some View {
         VStack(spacing: 0) {
-            GameFact(label: "Dónde", value: game.place == .phone ? Text("En tu iPhone") : Text("En la TV"))
             if game.place == .tv, game.downloadable {
                 GameFact(label: "Necesita", value: Text("\(Int(game.neededGigabytes.rounded(.up))) GB · tienes \(Int(catalog.freeGigabytes)) libres"))
             }
-            if game.minutesPlayed > 0 {
-                GameFact(label: "Jugado", value: game.place == .phone ? game.playedText : Text("\(game.playedText) en la TV"))
-            }
-            if game.playable {
-                GameFact(label: "Cómo corre", value: game.runsText)
-                if let note = game.note { GameFact(label: "Qué se sabe", value: Text(note)) }
-            }
+            if game.playable, let note = game.note { GameFact(label: "Qué se sabe", value: Text(note)) }
             if game.needsFastMode { GameFact(label: "Al abrir", value: Text("Pide el modo rápido")) }
             if let extras = Self.extrasText(game) { GameFact(label: "Incluye", value: extras) }
             if let daysCount = engineDaysLeft, daysCount <= GameItem.engineWarningDays, let engine = game.phoneGame?.engine {
@@ -379,9 +406,6 @@ struct GameDetailView: View {
                                                                : Text("\(Text(verbatim: engine.name)) deja de abrir en \(daysCount) días: se reinstala desde la Mac"))   // no-es-título: la app de consola
             }
             if let cloud = game.cloud { GameFact(label: "Fuera de casa", value: Self.cloudText(cloud)) }
-            if !game.genres.isEmpty { GameFact(label: "Género", value: Text(verbatim: game.genres.joined(separator: ", "))) }
-            if let developer = game.developer { GameFact(label: "Estudio", value: Text(verbatim: developer)) }
-            if let players = game.players { GameFact(label: "Jugadores", value: Text(verbatim: players)) }
             if game.place == .phone {
                 GameFact(label: "Mando", value: pads.connected ? Text("\(Text(verbatim: pads.name ?? "")) · conectado") : Text("Botones en pantalla"))
             }

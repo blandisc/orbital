@@ -817,6 +817,18 @@ palomita de «listo» sobre el arte con su vibración (sin aviso); en otra panta
 «Jugar» (varios a la vez, un solo aviso; nunca encima del reproductor: espera a que salgas); con la app cerrada, la
 notificación del iPhone. VoiceOver lo dice. Pruebas: `testDownloadsInOnePlace`, `testTheCardCelebratesWithoutANotice`.
 
+### Portada, ficha y horizontal de Juegos (1 dic 2026)
+
+JP-A, JF-A y JH-A (Fernando: «vamos con sus recomendaciones», https://claude.ai/artifact/3AT54TQeaSUSzAgvzed2gS). La
+portada es un escaparate: tu juego al frente con su fondo, «Jugar» y «Ficha» (`games-hero-info`), y debajo filas por
+estado: «Seguir jugando», «Bajando» (con su avance bajo la caja), «En tu iPhone» (su encabezado abre Descargas), «En la TV»
+y Favoritos; las consolas van al final como atajo. Sin nada jugado, el frente es un juego de tu TV («De tu TV»). La ficha
+lleva el fondo grande con la caja encima y lo que se sabe en piezas con ícono (`GameFactTiles`: jugadores, género, estudio,
+tamaño, dónde se juega, cómo corre, año y tu partida); lo que no se sabe es una pieza menos, nunca un hueco. Acostado
+(más ancho que alto, salvo el Duo de pie), portada y ficha van en dos lados: el arte a la izquierda y lo tuyo a la
+derecha, con su propio desplazamiento; en el Duo abierto cada lado cae en una mitad. Pruebas:
+`GamesPolishUITests.testHomeIsAShowcaseWithRowsByState`, `testFichaHasIconPiecesAndTwoSidesLyingDown`.
+
 ### Un brillo no es un segundo fondo (27 nov 2026)
 
 Fernando, de «Decide por mí»: «tiene como que doble fondo». El resplandor del color del cartel elegido se cortaba en cuadro

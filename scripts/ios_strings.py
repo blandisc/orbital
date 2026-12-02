@@ -2049,6 +2049,8 @@ TRANSLATIONS.update({
     'Toca dos veces para abrirla. Desliza hacia arriba o abajo para cambiar el título': 'Double-tap to open it. Swipe up or down to change the title',
     '%lld listos para jugar': '%lld ready to play', 'Descargado · listo para jugar sin la TV': 'Downloaded · ready to play without the TV',
     '%@ · %@ de %@\u00a0GB': '%1$@ · %2$@ of %3$@\u00a0GB',
+    'Bájalos o juégalos allá': 'Download them or play them there', 'De tu TV': 'From your TV', 'Dónde se juega': 'Where it plays',
+    'Jugadores': 'Players', 'Lo que jugaste estos días': 'What you played lately', 'Salió': 'Released', 'Tu partida': 'Your game',
 })
 TRANSLATIONS.update(RUNTIME_KEYS)
 

@@ -210,6 +210,8 @@ struct GameArt: View {
 /// La caja de un juego en una rejilla o tira: la portada completa en la forma de la caja de su consola y su nombre. Apagada con ⊘ si todavía no corre (E6-A).
 struct GameBox: View {
     let game: GameItem
+    /// JP-A: en «Bajando», cuánto lleva, en una barra bajo la caja.
+    var progress = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
@@ -224,6 +226,9 @@ struct GameBox: View {
                 }
                 .overlay(alignment: .bottomTrailing) { GamePlaceGlyph(game: game).padding(DS.Space.s1) }
                 .opacity(game.playable ? 1 : DS.Games.unavailable)
+            if progress, case .downloading(let done) = game.place {
+                ProgressView(value: done).tint(DS.accent).accessibilityHidden(true)
+            }
             Text(game.title).recipe(.caption, color: DS.text).lineLimit(2).fixedSize(horizontal: false, vertical: true)
         }
         .contentShape(.rect)

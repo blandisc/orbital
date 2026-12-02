@@ -42,6 +42,13 @@ extension DS {
         /// La portada de Juegos (HR1): cuántos de tus últimos se deslizan y desde cuánto desplazamiento la barra dice «Juegos».
         static let heroCount = 3
         static let heroTitleAfter: CGFloat = 240
+        /// JP-A: cuántos de la TV caben en su fila de la portada (el resto, en cada consola).
+        static let tvRow = 20
+        /// JF-A: las piezas con ícono de la ficha (lo mínimo de ancho de cada una y su cuadro de color).
+        static let factMin: CGFloat = 150
+        static let factIcon: CGFloat = 36
+        /// JF-A: la caja del juego sobre su fondo, en la ficha.
+        static let fichaBox: CGFloat = 92
         /// La portada chica de cada renglón de «En tu iPhone».
         static let listCover: CGFloat = 44
         /// «Seguir jugando» en Inicio (UX2-A): lo jugado en estos últimos días.

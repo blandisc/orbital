@@ -5845,6 +5845,17 @@
         }
       }
     },
+    "Bájalos o juégalos allá": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download them or play them there"
+          }
+        }
+      }
+    },
     "Bélica": {
       "extractionState": "manual",
       "localizations": {
@@ -9447,6 +9458,17 @@
         }
       }
     },
+    "De tu TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From your TV"
+          }
+        }
+      }
+    },
     "De tu llavero de iCloud · cuenta %@": {
       "extractionState": "manual",
       "localizations": {
@@ -11114,6 +11136,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Where you've seen them"
+          }
+        }
+      }
+    },
+    "Dónde se juega": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where it plays"
           }
         }
       }
@@ -17636,6 +17669,17 @@
         }
       }
     },
+    "Jugadores": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Players"
+          }
+        }
+      }
+    },
     "Jugando en la consola": {
       "extractionState": "manual",
       "localizations": {
@@ -20615,6 +20659,17 @@
         }
       }
     },
+    "Lo que jugaste estos días": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you played lately"
+          }
+        }
+      }
+    },
     "Lo que lees": {
       "extractionState": "manual",
       "localizations": {
@@ -21093,17 +21148,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "You last played on the TV · %@"
-          }
-        }
-      }
-    },
-    "Lo último que jugaste": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last played"
           }
         }
       }
@@ -30666,6 +30710,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leave the video"
+          }
+        }
+      }
+    },
+    "Salió": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Released"
           }
         }
       }
@@ -40418,6 +40473,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your order rules"
+          }
+        }
+      }
+    },
+    "Tu partida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your game"
           }
         }
       }

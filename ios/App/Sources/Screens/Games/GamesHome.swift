@@ -15,6 +15,15 @@ struct GamesHome: View {
 
     var body: some View {
         let hero = heroGames
+        let sides = twoSides && !hero.games.isEmpty
+        HStack(spacing: 0) {
+        if sides {
+            // JH-A (Fernando, 1 dic 2026): acostado, tu juego a la izquierda a todo lo alto y las filas a la derecha; en el Duo
+            // abierto cada lado cae en una mitad.
+            GamesHero(games: hero.games, firstTime: hero.firstTime, open: open, side: true) { playing = $0 }
+                .frame(width: WindowMetrics.column.width / 2)
+                .ignoresSafeArea()
+        }
         ScrollView {
             if catalog.games.isEmpty, catalog.loading {
                 DSLoadingState().padding(.top, DS.Space.s16)
@@ -29,7 +38,7 @@ struct GamesHome: View {
                 .padding(.top, DS.Space.s16)
             } else {
                 VStack(alignment: .leading, spacing: DS.Layout.betweenSections) {
-                    if !hero.games.isEmpty {
+                    if !hero.games.isEmpty && !sides {
                         GamesHero(games: hero.games, firstTime: hero.firstTime, open: open) { playing = $0 }
                     }
                     if !catalog.reachable {
@@ -44,24 +53,48 @@ struct GamesHome: View {
                         }
                         .padding(.horizontal, DS.Space.gutter)
                     }
-                    // Descargas (1 dic 2026): lo que baja primero, con cuánto va, y luego lo que ya está aquí; el encabezado
-                    // abre la página con todo (avance, velocidad y extras).
-                    let mine = catalog.downloading + GameOrder.recent.apply(catalog.onPhone)
-                    if !mine.isEmpty {
+                    // JP-A (Fernando, 1 dic 2026; Canvas https://claude.ai/artifact/3AT54TQeaSUSzAgvzed2gS): tu juego al frente y
+                    // filas por estado, como las consolas: Seguir jugando, Bajando (con su avance), En tu iPhone y En la TV.
+                    // «Bajando» y «En tu iPhone» abren Descargas; las consolas quedan al final, como atajo.
+                    let more = Array(catalog.recent.dropFirst(hero.firstTime ? 0 : hero.games.count))
+                    if !more.isEmpty {
                         strip {
-                            NavigationLink(value: GamesPhoneRoute()) {
-                                DSSectionHead(title: Text("Descargas"), count: mine.count, chevron: true,
-                                              eyebrow: catalog.downloading.isEmpty ? Text("Juegas sin la TV") : Text("\(catalog.downloading.count) bajando"))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("games-on-phone")
+                            DSSectionHead(title: Text("Seguir jugando"), eyebrow: Text("Lo que jugaste estos días"))
                         } content: {
-                            ForEach(mine) { game in
+                            ForEach(more) { game in
+                                NavigationLink(value: GameRoute(id: game.id)) { GameRecentCover(game: game).frame(width: DS.Games.wideWidth) }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    if !catalog.downloading.isEmpty {
+                        strip {
+                            downloadsHead(Text("Bajando"), count: catalog.downloading.count, eyebrow: Text("\(catalog.downloading.count) bajando"))
+                        } content: {
+                            ForEach(catalog.downloading) { game in
+                                NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game, progress: true).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    let phone = GameOrder.recent.apply(catalog.onPhone)
+                    if !phone.isEmpty {
+                        strip {
+                            downloadsHead(Text("En tu iPhone"), count: phone.count, eyebrow: Text("Juegas sin la TV"), main: catalog.downloading.isEmpty)
+                        } content: {
+                            ForEach(phone) { game in
                                 NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
                             }
                         }
                     }
-                    consoles
+                    let tv = Array(GameOrder.recent.apply(catalog.visible.filter { $0.place == .tv }).prefix(DS.Games.tvRow))
+                    if !tv.isEmpty {
+                        strip {
+                            DSSectionHead(title: Text("En la TV"), eyebrow: Text("Bájalos o juégalos allá"))
+                        } content: {
+                            ForEach(tv) { game in
+                                NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
+                            }
+                        }
+                    }
                     if !catalog.favorites.isEmpty {
                         strip {
                             DSSectionHead(title: Text("Favoritos"), eyebrow: Text("Los que marcaste"))
@@ -71,12 +104,14 @@ struct GamesHome: View {
                             }
                         }
                     }
+                    consoles
                 }
-                .padding(.top, hero.games.isEmpty ? DS.Layout.screenTop : 0)
+                .padding(.top, hero.games.isEmpty || sides ? DS.Layout.screenTop : 0)
                 .padding(.bottom, DS.Layout.screenBottom)
             }
         }
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > DS.Games.heroTitleAfter } action: { _, now in scrolled = now }
+        }
         .background(Backdrop())
         .orbitalRefreshable { if !Demo.has("-demo-games") { await catalog.load(from: env.services.orbital) } }
         // Con portada, el arte llega hasta arriba y la barra flota encima (como la ficha); al bajar, el vidrio y «Juegos».
@@ -102,11 +137,26 @@ struct GamesHome: View {
     private var heroGames: (games: [GameItem], firstTime: Bool) {
         let recent = Array(catalog.recent.prefix(DS.Games.heroCount))
         if !recent.isEmpty { return (recent, false) }
-        return (Array(GameOrder.recent.apply(catalog.onPhone.filter(\.playable)).prefix(1)), true)
+        let ready = GameOrder.recent.apply(catalog.onPhone.filter(\.playable)).prefix(1)
+        if !ready.isEmpty { return (Array(ready), true) }
+        // Sin nada jugado ni bajado: un juego destacado de tu TV (con su fondo), para empezar por algo.
+        return (Array(catalog.visible.filter { $0.place == .tv && $0.playable && $0.art.hero != nil }.prefix(1)), true)
     }
+
+    /// Acostado en un iPhone (o el Duo abierto y acostado): dos lados (JH-A); a medio abrir, de pie, no.
+    private var twoSides: Bool { WindowMetrics.size.width > WindowMetrics.size.height && !WindowMetrics.foldAcross }
 
     /// «Elegir por mí»: uno de los que se juegan aquí.
     private var pickable: [GameItem] { catalog.onPhone.filter(\.playable) }
+
+    /// El encabezado de «Bajando» y «En tu iPhone»: los dos abren Descargas, el lugar único (con avance, velocidad y extras).
+    private func downloadsHead(_ title: Text, count: Int, eyebrow: Text, main: Bool = true) -> some View {
+        NavigationLink(value: GamesPhoneRoute()) {
+            DSSectionHead(title: title, count: count, chevron: true, eyebrow: eyebrow)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(main ? "games-on-phone" : "games-on-phone-ready")
+    }
 
     /// Un encabezado y su tira que se desliza de orilla a orilla (en el Duo abierto sigue a la derecha, más allá del pliegue).
     private func strip<Head: View, Content: View>(@ViewBuilder head: () -> Head, @ViewBuilder content: () -> Content) -> some View {
@@ -147,6 +197,8 @@ private struct GamesHero: View {
     let games: [GameItem]
     let firstTime: Bool
     let open: (GameRoute) -> Void
+    /// JH-A: a la izquierda, a todo lo alto (acostado).
+    var side = false
     let play: (GameItem) -> Void
     @Environment(\.colorScheme) private var scheme
     @State private var slot: Int?
@@ -156,7 +208,7 @@ private struct GamesHero: View {
         ScrollView(.horizontal, showsIndicators: false) {   // recorta: carrusel de página completa (lo de al lado no debe asomar) · sin flechas: página completa, como Inicio
             LazyHStack(spacing: 0) {
                 ForEach(Array(games.enumerated()), id: \.element.id) { i, game in
-                    GamesHeroSlide(game: game, firstTime: firstTime, aspect: aspect, open: open, play: play)
+                    GamesHeroSlide(game: game, firstTime: firstTime, aspect: aspect, side: side, open: open, play: play)
                         .containerRelativeFrame(.horizontal).id(i)   // ds-exception: mide el carrusel (ya del ancho de la página), como Inicio
                 }
             }
@@ -177,6 +229,7 @@ private struct GamesHero: View {
     /// De pie, la portada termina antes del pliegue, como Inicio: «Jugar» queda arriba y «En tu iPhone» se ve abajo (revisión de
     /// producto, 30 nov 2026: llenaba la pantalla y «Jugar» quedaba bajo la barra).
     private var aspect: CGFloat {
+        if side { return (WindowMetrics.column.width / 2) / max(1, WindowMetrics.size.height) }
         if HomeBoard.duo { return HomeBoard.duoHeroAspect }
         if WindowMetrics.foldAcross { return WindowMetrics.column.width / max(1, WindowMetrics.duoFoldTop - DS.TitleAction.duoFoldAir - DS.Size.touchTarget) }   // menos los puntos de abajo
         return DS.HomeHero.current
@@ -187,6 +240,7 @@ private struct GamesHeroSlide: View {
     let game: GameItem
     let firstTime: Bool
     let aspect: CGFloat
+    var side = false
     let open: (GameRoute) -> Void
     let play: (GameItem) -> Void
     @Environment(GamesCatalog.self) private var catalog
@@ -196,7 +250,7 @@ private struct GamesHeroSlide: View {
         BleedArt(url: art, title: game.title, aspect: aspect, fallback: game.art.cover?.absoluteString, missingSymbol: DS.Symbol.missingGame) {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
-                    Eyebrow(text: firstTime ? Text("Para empezar") : Text("Lo último que jugaste"), onArt: true)
+                    Eyebrow(text: firstTime ? (game.place == .tv ? Text("De tu TV") : Text("Para empezar")) : Text("Seguir jugando"), onArt: true)
                     TitleLogo(url: game.art.logo?.absoluteString, title: game.title, size: .hero)
                     DataLine(parts: game.heroData, color: DS.onArtSecondary)
                 }
@@ -224,11 +278,14 @@ private struct GamesHeroSlide: View {
                     } else {
                         Label("Se juega en la TV", systemImage: "tv").recipe(.label, color: DS.onArtSecondary)
                     }
+                    // JP-A: la ficha a un toque, junto a «Jugar» (como «Información» en la portada de una consola).
+                    DSIconButton(symbol: "info.circle", label: "Ficha", size: .large) { open(GameRoute(id: game.id)) }
+                        .accessibilityIdentifier("games-hero-info")
                 }
             }
             .dsChromeType()
             .accessibilityShowsLargeContentViewer()
-            .frame(maxWidth: HomeBoard.duo ? HomeBoard.duoHalfContent : nil, alignment: .leading)   // el Duo abierto: el texto y «Jugar» en la mitad izquierda
+            .frame(maxWidth: HomeBoard.duo && !side ? HomeBoard.duoHalfContent : nil, alignment: .leading)   // el Duo abierto: el texto y «Jugar» en la mitad izquierda
             .padding(.bottom, DS.Space.s6)
         }
         .contentShape(Rectangle())
