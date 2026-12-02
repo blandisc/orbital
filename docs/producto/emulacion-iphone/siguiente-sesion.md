@@ -49,7 +49,15 @@ Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
   iPhone de verdad, que «Volver a este momento» regrese a un punto distinto (el ROM de prueba siempre se ve igual).
 - **No hecho**: DL-4 (trucos: catálogo en DS, a mano en GB/GBC/GBA), DL-5 (importar pieles `.deltaskin`), DL-6 (DS a
   fondo: micrófono, pantallas), DL-7 (cierre). `ios/scripts/catalyst_proyecto.py` sigue roto (de antes).
-- Siguiente: lo que Fer encuentre al probar en el Duo, y DL-4.
+- Siguiente: lo que Fer encuentre al probar en el Duo, y DL-4 en una sesión nueva:
+  - TP-A: trucos como Delta. GB/GBC/GBA se escriben a mano; DS también del catálogo CheatBase, que Delta lee de un SQLite.
+  - Formatos de DeltaCore por consola (`CheatType`): GameShark, Action Replay y Code Breaker en GBA; Game Genie y
+    GameShark en GBC; Action Replay en DS.
+  - Se activan con `EmulatorCore.activate(_ cheat:)`: hace falta agregarlo al contrato `OrbitalJuegoAbierto` y al motor.
+  - Se guardan por juego junto al ROM (no van a la TV). Se entra desde la pausa con una fila «Trucos».
+  - Lo visual va en el catálogo (DSRow, `DSSheet`) y los textos en `ios_strings.py`.
+  - Prueba: ROM homebrew que lea una dirección que el truco cambie (como el de SRAM, en `/var/tmp/motor-delta-work/rom`;
+    se arma con `xcrun clang -target armv4t-none-eabi`).
 
 ## Mapa por consola y plan (30 nov, noche)
 
