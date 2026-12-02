@@ -32,11 +32,18 @@ public struct GameEngine: Equatable, Sendable {
     public static let melonx = GameEngine(id: "melonx", name: "MeloNX", scheme: "melonx", ours: true, needsJIT: true)
     public static let xenios = GameEngine(id: "xenios", name: "XeniOS", scheme: "xenios", ours: false, needsJIT: true, opensIn: true)
     public static let delta = GameEngine(id: "delta", name: "Delta", scheme: "delta", ours: true, needsJIT: false, opensIn: true)
+    /// Juegos de Switch convertidos en su propia app (nxnative, JT-C, 2 dic 2026): corren sin emulador ni modo rápido. Su
+    /// esquema es su bundle id (cada app el suyo; uno fijo para todas abría la que fuera). Mario Party va aparte: su app de
+    /// antes registró `orbital-mps`.
+    public static let lm3App = GameEngine(id: "nx-lm3", name: "Luigi's Mansion 3", scheme: "mx.iracheta.orbital.lm3", ours: false,
+                                          needsJIT: false, fromMac: true)
+    public static let mk8App = GameEngine(id: "nx-mk8", name: "Mario Kart 8 Deluxe", scheme: "mx.iracheta.orbital.mk8", ours: false,
+                                          needsJIT: false, fromMac: true)
     /// StikDebug, la que prende el modo rápido (JIT). Su esquema principal es `stikdebug`; también registra el viejo
     /// `stikjit` (así lo llaman DukeX y MeloNX). Cualquiera de los dos dice que está instalada.
     public static let stikDebugSchemes = ["stikdebug", "stikjit"]
 
-    public static let all: [GameEngine] = [dukex, icube, olympus, marioParty, melonx, xenios, delta]
+    public static let all: [GameEngine] = [dukex, icube, olympus, marioParty, melonx, xenios, delta, lm3App, mk8App]
 
     public static func of(_ id: String) -> GameEngine? { all.first { $0.id == id } }
 
@@ -109,6 +116,14 @@ public struct GameEngine: Equatable, Sendable {
     public static let withMailbox: Set<String> = ["icube", "dukex", "olympus", "melonx", "delta"]
     public var usesMailbox: Bool { Self.withMailbox.contains(id) && Self.isInstalledNew(id) }
 
+    /// ¿Está instalada la app con este esquema? Orbital lo pone al arrancar y al volver (`canOpenURL`); por omisión, no
+    /// (las pruebas eligen). Se lee desde cualquier hilo: va con candado.
+    public static var hasApp: @Sendable (String) -> Bool {
+        get { installedLock.withLock { apps } }
+        set { installedLock.withLock { apps = newValue } }
+    }
+    nonisolated(unsafe) private static var apps: @Sendable (String) -> Bool = { _ in false }
+
     /// Lo que va en `LSApplicationQueriesSchemes` de Orbital para saber qué está instalado (canOpenURL).
     public static var queriedSchemes: [String] { all.map(\.scheme) + all.filter(\.ours).map(\.mailboxScheme) + stikDebugSchemes }
 }
@@ -150,8 +165,18 @@ public struct PhoneGame: Equatable, Sendable {
 
     /// El juego del iPhone para un renglón de la TV: el conocido si lo es (con lo que la TV sepa para abrir directo), si
     /// no el de la regla de su consola. `engine` es el que manda la TV (las TVs de antes no lo mandan: se usa `system`).
+    /// Los que también existen como app propia (nxnative): si está instalada, «Jugar» la abre a ella y no al emulador.
+    public static let ownApps: [String: GameEngine] = ["lm3": .lm3App, "mk8": .mk8App]
+
+    /// Este juego en su app propia, si la tiene instalada; si no, tal cual (con su emulador). La partida es la misma.
+    public var preferringOwnApp: PhoneGame {
+        guard let app = Self.ownApps[id], GameEngine.hasApp(app.scheme), let url = URL(string: "\(app.scheme)://") else { return self }
+        return PhoneGame(id: id, engine: app, launch: url, partida: partida, names: names)
+    }
+
     public static func forTV(id tvID: String, title: String, system: String, engine engineID: String? = nil, hint: String? = nil) -> PhoneGame? {
         if let found = matching(tvTitle: title) {
+            if ownApps[found.id] != nil, found.preferringOwnApp.engine != found.engine { return found.preferringOwnApp }
             guard let hint else { return found }
             return PhoneGame(id: found.id, engine: found.engine, launch: found.engine.launchURL(hint: hint, title: title),
                              partida: found.partida, names: found.names)
@@ -166,7 +191,7 @@ public struct PhoneGame: Equatable, Sendable {
         "tv-" + String(tvID.map { $0.isLetter || $0.isNumber ? $0 : "-" })
     }
 
-    public static func of(_ id: String) -> PhoneGame? { known.first { $0.id == id } }
+    public static func of(_ id: String) -> PhoneGame? { known.first { $0.id == id }?.preferringOwnApp }
 
     /// Lo que Orbital abre al tocar «Jugar»: con buzón, solo `orbital-<motor>://jugar` (el pedido va en el buzón); si no,
     /// la dirección de siempre de la app.

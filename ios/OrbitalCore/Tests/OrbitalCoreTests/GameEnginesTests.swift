@@ -243,4 +243,28 @@ final class GameDownloadProblemsTests: XCTestCase {
         let mute = notes.subtracting(fine).filter { EngineLink.DownloadState(bajado: 0, total: 1, nota: $0).issue == nil }
         XCTAssertEqual(mute.sorted(), [], "notas sin problema con nombre (dales un caso en DownloadState.Issue y su botón)")
     }
+
+    /// Un juego que también es app propia (nxnative) se abre en ella si está instalada, no en el emulador (2 dic 2026: Luigi's
+    /// Mansion 3 instalado seguía abriendo MeloNX). Sin la app, el emulador de siempre; la partida es la misma.
+    func testOwnAppWinsOverTheEmulatorWhenInstalled() {
+        let before = GameEngine.hasApp
+        defer { GameEngine.hasApp = before }
+        GameEngine.hasApp = { _ in false }
+        XCTAssertEqual(PhoneGame.of("lm3")?.engine, .melonx)
+        XCTAssertEqual(PhoneGame.forTV(id: "x", title: "Luigi's Mansion 3", system: "switch")?.engine, .melonx)
+        GameEngine.hasApp = { $0 == GameEngine.lm3App.scheme }
+        let lm3 = PhoneGame.forTV(id: "x", title: "Luigi's Mansion 3", system: "switch", hint: "0100dca0064a6000")
+        XCTAssertEqual(lm3?.engine, .lm3App)
+        XCTAssertEqual(lm3?.openURL.scheme, "mx.iracheta.orbital.lm3")
+        XCTAssertEqual(lm3?.partida, "luigis-mansion-3")
+        XCTAssertFalse(lm3?.canDownload ?? true, "un juego dentro de su app no se baja")
+        XCTAssertFalse(lm3?.engine.needsJIT ?? true)
+        XCTAssertEqual(PhoneGame.of("mk8")?.engine, .melonx, "cada juego mira su propia app")
+        for (id, app) in PhoneGame.ownApps {
+            XCTAssertNotNil(PhoneGame.of(id), id)
+            XCTAssertTrue(app.fromMac, id)
+            XCTAssertTrue(GameEngine.queriedSchemes.contains(app.scheme), id)
+        }
+        XCTAssertEqual(Set(PhoneGame.ownApps.values.map(\.scheme)).count, PhoneGame.ownApps.count, "un esquema por app")
+    }
 }

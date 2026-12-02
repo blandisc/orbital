@@ -9,10 +9,13 @@ import UIKit
 /// Orbital usa el buzón y la carpeta compartida solo con la que ya los lee (`GameEngine.isInstalledNew`), y la elección de
 /// partida solo con la que la cumple. Se revisa al arrancar y al volver a Orbital (barato: un archivo chico por app).
 enum EngineVersions {
-    static func refresh() {
+    @MainActor static func refresh() {
         let demo = Demo.isOn
         let nuevas = Set(GameEngine.withMailbox.filter(isNew))
         GameEngine.isInstalledNew = { demo || nuevas.contains($0) }
+        // Los juegos que también son app propia (Luigi's Mansion 3, Mario Kart 8): si está instalada, «Jugar» la abre a ella.
+        let propias = Set(PhoneGame.ownApps.values.map(\.scheme).filter { URL(string: "\($0)://").map(UIApplication.shared.canOpenURL) ?? false })
+        GameEngine.hasApp = { !demo && propias.contains($0) }
     }
 
     /// La app dijo que lee la carpeta compartida. Que exista su archivo no basta: `anotarRapido` (fase 5) también lo crea,

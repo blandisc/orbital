@@ -81,6 +81,9 @@ Qué cambia el parche:
 
 - **Partidas**: `OrbitalPartidasPuente` elige el lugar por bundle id (`lugares`): `mps` → `mario-party-superstars`,
   `lm3` → `luigis-mansion-3`, `mk8` → `mario-kart-8`. Un juego nuevo necesita su fila aquí y su lugar en la TV.
+- **Abrir desde Orbital**: cada app registra su bundle id como esquema (`mx.iracheta.orbital.lm3://`…); Orbital la prefiere
+  al emulador cuando está instalada (`PhoneGame.ownApps`). La Mario Party instalada es de antes y registra `orbital-mps`: si
+  se vuelve a armar, cambia `GameEngine.marioParty.scheme` a `mx.iracheta.orbital.mps` en el mismo commit.
 - **Una vez**: si la app trae la marca del lugar de Mario Party sin ser Mario Party (las de antes del arreglo), aparta
   `save/` y `save.work/` a `Documents/save-de-mario-party/` sin borrarlos.
 - **Mario Kart 8**: el perfil registrado pide las actualizaciones 4.0.0 y 4.0.1; con solo la 4.0.1 el script arma un perfil

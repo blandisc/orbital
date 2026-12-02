@@ -17,16 +17,16 @@ index 1fa7643..6de369e 100644
      return [[UISceneConfiguration alloc] initWithName:[s.role isEqualToString:UIWindowSceneSessionRoleExternalDisplayNonInteractive] ? @"TV" : @"Default" sessionRole:s.role];   // a TV (front_ios.m DmTVSceneDelegate)
  }
 diff --git a/dm/ios/project.yml b/dm/ios/project.yml
-index c7db4b1..db5079a 100644
+index c7db4b1..e033dbf 100644
 --- a/dm/ios/project.yml
 +++ b/dm/ios/project.yml
 @@ -34,6 +34,9 @@ targets:
          CFBundleShortVersionString: $(MARKETING_VERSION)
          UILaunchScreen: {}
          UIFileSharingEnabled: true          # Documents (log.txt, saves) visible in the Files app
-+        CFBundleURLTypes:                   # Orbital: «Jugar» en Orbital abre esta app (orbital-mps://)
-+          - CFBundleURLName: mx.iracheta.orbital.mps
-+            CFBundleURLSchemes: [orbital-mps]
++        CFBundleURLTypes:                   # Orbital: «Jugar» en Orbital abre esta app por su bundle id (cada juego el suyo; Mario Party de antes: orbital-mps)
++          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
++            CFBundleURLSchemes: [$(PRODUCT_BUNDLE_IDENTIFIER)]
          LSSupportsOpeningDocumentsInPlace: true
          UISupportedInterfaceOrientations:
            - UIInterfaceOrientationLandscapeRight
