@@ -133,7 +133,7 @@ final class JuegoBajadaTrozosTests: XCTestCase {
         tv(tarda: 1)
         try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
         let corriendo = { (juego: String) async -> Int in
-            await self.bajada.sesion.allTasks.filter { JuegoBajada.juegoDe($0) == juego && JuegoBajada.trozoDe($0) != nil && $0.state == .running }.count
+            await self.bajada.todasLasTareas().filter { JuegoBajada.juegoDe($0) == juego && JuegoBajada.trozoDe($0) != nil && $0.state == .running }.count
         }
         let primero = await corriendo("x")
         XCTAssertEqual(primero, 6, "solo, el primero usa las seis")

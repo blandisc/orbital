@@ -23,9 +23,11 @@ enum GameDownloads {
         // Al salir de la app: los trozos que faltan se forman de una vez (iOS tarda en arrancar tareas nuevas en segundo
         // plano) y la tarea continua de iOS, la misma de las películas, mantiene la velocidad (1 dic 2026).
         let vista = AppVisible()
+        let continua = continuing
         // iOS puede abrir la app en segundo plano para entregar trozos: ahí no está a la vista aunque nadie avisó.
         if Thread.isMainThread { vista.value = MainActor.assumeIsolated { UIApplication.shared.applicationState != .background } }
         bajada.aLaVista = { vista.value }
+        bajada.carrilRapido = { vista.value || continua.value }
         let centro = NotificationCenter.default
         centro.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
             vista.value = false
@@ -33,7 +35,7 @@ enum GameDownloads {
         }
         centro.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
             vista.value = true
-            Task { await bajada.seguirLasQueIban() }
+            Task { await bajada.alCarrilRapido() }
         }
         // Al abrir: lo que se quedó sin nada en camino sigue (un momento después, cuando iOS ya devolvió las tareas vivas).
         Task {
@@ -41,11 +43,7 @@ enum GameDownloads {
             await bajada.seguirLasQueIban()
         }
         bajada.cambio = { estado, juego in
-            Task { @MainActor in
-                onProgress?(juego, titles[juego] ?? juego, estado)
-                // CD-B: al terminar, se celebra donde estés (o la notificación del iPhone, con la app cerrada).
-                if estado.nota == "listo" { GameReady.shared.finished(phone: juego) }
-            }
+            Task { @MainActor in onProgress?(juego, titles[juego] ?? juego, estado) }
         }
         return bajada
     }()
@@ -183,6 +181,14 @@ enum GameDownloads {
         get { UserDefaults.standard.dictionary(forKey: "OrbitalJuegos.portadas") as? [String: String] ?? [:] }
         set { UserDefaults.standard.set(newValue, forKey: "OrbitalJuegos.portadas") }
     }
+    /// ¿Corre la tarea continua de iOS? (la pone `AppEnvironment`): con ella los trozos siguen por el carril rápido.
+    static let continuing = AppVisible(false)
+    static func continuationChanged(_ running: Bool) {
+        continuing.value = running
+        guard JuegoBajada.hayPedidos() else { return }
+        Task { if running { await local.alCarrilRapido() } else if !local.aLaVista() { await local.alCarrilLento() } }
+    }
+
     /// Al abrir la app: si había bajadas, arranca el que baja (y con él retoma lo que se quedó sin nada en camino).
     static func resume() { if JuegoBajada.hayPedidos() { _ = local } }
     /// Cada cambio de una bajada (lo conecta `AppEnvironment` con la tarea continua y la actividad en vivo).
@@ -202,7 +208,8 @@ enum GameDownloads {
 /// ¿La app está a la vista? Lo leen las bajadas desde su propio hilo.
 final class AppVisible: @unchecked Sendable {
     private let lock = NSLock()
-    private var visible = true
+    private var visible: Bool
+    init(_ value: Bool = true) { visible = value }
     var value: Bool {
         get { lock.withLock { visible } }
         set { lock.withLock { visible = newValue } }

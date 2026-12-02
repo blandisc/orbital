@@ -329,9 +329,13 @@ final class AppEnvironment {
         let activity = liveActivity   // otro nombre: el Swift de la CI no deja que un cierre de arriba vea uno con el mismo
         downloadContinuation.onStarted = {
             await lanes.setForeground(true)
+            GameDownloads.continuationChanged(true)   // los juegos también, por su carril rápido
             await activity.setSuppressed(true)   // una sola actividad: la de iOS mientras dura la tarea
         }
-        downloadContinuation.onEnded = { await activity.setSuppressed(false) }
+        downloadContinuation.onEnded = {
+            GameDownloads.continuationChanged(false)
+            await activity.setSuppressed(false)
+        }
         let continuation = downloadContinuation
         GameDownloads.onProgress = { id, title, estado in
             continuation.updateGame(id, title: title, written: estado.bajado, expected: estado.total, downloading: estado.nota == "bajando")

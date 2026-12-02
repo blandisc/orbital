@@ -196,6 +196,34 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         return URLSession(configuration: config, delegate: self, delegateQueue: nil)
     }()
 
+    /// El carril rápido: una sesión normal, dentro de la app. La de segundo plano la lleva iOS aparte y, con la app fuera de
+    /// la vista, la frena mucho (1 dic 2026: Mario Kart, 5 trozos en 7 minutos con la app en segundo plano). Mientras la app
+    /// está a la vista o la tarea continua de iOS la mantiene viva (`carrilRapido`), los trozos van por aquí; si eso se
+    /// acaba, `alCarrilLento` los pasa a la de segundo plano.
+    private var _rapida: URLSession?
+    var rapida: URLSession {
+        lock.withLock {
+            if let r = _rapida { return r }
+            let config = URLSessionConfiguration.default
+            config.protocolClasses = Self.protocolosDePrueba + (config.protocolClasses ?? [])
+            config.httpMaximumConnectionsPerHost = 6
+            config.timeoutIntervalForRequest = 60
+            config.waitsForConnectivity = true
+            let r = URLSession(configuration: config, delegate: self, delegateQueue: nil)
+            _rapida = r
+            return r
+        }
+    }
+    /// ¿Va el carril rápido? (la app a la vista, o la tarea continua de iOS viva). Sin decir: solo con la app a la vista.
+    public var carrilRapido: (@Sendable () -> Bool)?
+    func vaRapido() -> Bool { carrilRapido?() ?? aLaVista() }
+
+    /// Las tareas de los dos carriles.
+    func todasLasTareas() async -> [URLSessionTask] {
+        let r = lock.withLock { _rapida }
+        return await sesion.allTasks + (await r?.allTasks ?? [])
+    }
+
     /// `identificador` vacío: sesión normal (pruebas); si no, la de segundo plano con ese nombre (uno por app, fijo).
     public init(carpeta: URL, identificador: String = (Bundle.main.bundleIdentifier ?? "orbital") + ".juegos",
                 defaults: UserDefaults = .standard) {
@@ -406,7 +434,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         guard let pedido = self.pedido(juego) else { return }
         let tam = tam(pedido)
         let hechos = Set(pedido.trozos ?? [])
-        let trozos = await sesion.allTasks.filter { Self.trozoDe($0) != nil && $0.state == .running }
+        let trozos = await todasLasTareas().filter { Self.trozoDe($0) != nil && $0.state == .running }
         let enCamino = Set(trozos.filter { Self.juegoDe($0) == juego }.compactMap { Self.trozoDe($0) })
         // Lo pedido y aún sin terminar cuenta como en camino: dos llamadas a la vez no piden el mismo trozo dos veces.
         let reservados = lock.withLock { pedidosTrozos[juego] ?? [] }
@@ -416,27 +444,31 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         // cuando les toque. En segundo plano se forman todos (iOS tarda en arrancar tareas nuevas) y no se suelta nada.
         let otros = Set(trozos.compactMap { Self.juegoDe($0) }).subtracting([juego])
         let cuota = max(2, Self.trozosALaVez / (otros.count + 1))
-        if aLaVista() {
+        let rellena = vaRapido()
+        if rellena {
             for otro in otros {
                 let suyos = trozos.filter { Self.juegoDe($0) == otro }
                 let sinEmpezar = suyos.filter { $0.countOfBytesReceived == 0 }.sorted { (Self.trozoDe($0) ?? 0) > (Self.trozoDe($1) ?? 0) }
-                for t in sinEmpezar.prefix(max(0, suyos.count - cuota)) { t.cancel() }
+                for t in sinEmpezar.prefix(max(0, suyos.count - cuota)) {
+                    t.cancel()
+                    if let k = Self.trozoDe(t) { lock.withLock { _ = pedidosTrozos[otro]?.remove(k) } }
+                }
             }
         }
         let ocupados = enCamino.union(reservados).count
-        let lugares = aLaVista() ? max(0, (otros.isEmpty ? Self.trozosALaVez : cuota) - ocupados) : faltan.count
+        let lugares = rellena ? max(0, (otros.isEmpty ? Self.trozosALaVez : cuota) - ocupados) : faltan.count
         let pedir = lock.withLock { () -> [Int] in
             let ya = pedidosTrozos[juego] ?? []
             let estos = Array(faltan.filter { !ya.contains($0) }.prefix(lugares))
             pedidosTrozos[juego, default: []].formUnion(estos)
             return estos
         }
-        rastro("\(juego) pide \(pedir) con \(otros.count) más, hechos \(hechos.count)/\(Self.cuantosTrozos(archivo.size, tam: tam)) en camino \(enCamino.sorted()) vista \(aLaVista())")
+        rastro("\(juego) pide \(pedir) con \(otros.count) más, hechos \(hechos.count)/\(Self.cuantosTrozos(archivo.size, tam: tam)) en camino \(enCamino.sorted()) rápido \(rellena)")
         for k in pedir {
             let r = Self.rangoTrozo(k, de: archivo.size, tam: tam)
             var trozo = req
             trozo.setValue("bytes=\(r.desde)-\(r.hasta)", forHTTPHeaderField: "Range")
-            let task = sesion.downloadTask(with: trozo)
+            let task = (rellena ? rapida : sesion).downloadTask(with: trozo)
             // Con el archivo al que pertenece: un trozo atrasado del archivo anterior no se escribe en el que sigue.
             task.taskDescription = "\(juego)#trozo:\(k):\(pedido.siguiente)"
             task.resume()
@@ -536,7 +568,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     public func seguirLasQueIban() async {
         let juegos = lock.withLock { pedidos.values.filter { !$0.pausado && $0.siguiente < $0.archivos.count }.map(\.juego) }
         guard !juegos.isEmpty else { return }
-        let conTareas = Set(await sesion.allTasks.filter { $0.state == .running }.compactMap { Self.juegoDe($0) })
+        let conTareas = Set(await todasLasTareas().filter { $0.state == .running }.compactMap { Self.juegoDe($0) })
         let link = enlaceTV()
         for juego in juegos where !conTareas.contains(juego) {
             rastro("\(juego) sin nada en camino: sigue solo")
@@ -545,7 +577,34 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     }
 
     public func alIrseAlFondo() async {
-        rastro("la app se fue a segundo plano")
+        rastro("la app se fue a segundo plano (carril rápido: \(vaRapido()))")
+        if vaRapido() { return }   // la tarea continua la mantiene viva: siguen igual de rápido
+        await alCarrilLento()
+    }
+
+    /// Volviste a la app (o la tarea continua arrancó): lo formado en segundo plano que ni empezó pasa al carril rápido, y lo
+    /// que se quedó sin nada en camino sigue.
+    public func alCarrilRapido() async {
+        let lentas = await sesion.allTasks.filter { Self.trozoDe($0) != nil && $0.state == .running && $0.countOfBytesReceived == 0 }
+        rastro("carril rápido: \(lentas.count) trozos sin empezar vuelven")
+        for t in lentas {
+            t.cancel()
+            if let j = Self.juegoDe(t), let k = Self.trozoDe(t) { lock.withLock { _ = pedidosTrozos[j]?.remove(k) } }
+        }
+        let juegos = lock.withLock { pedidos.values.filter { !$0.pausado && $0.siguiente < $0.archivos.count }.map(\.juego) }
+        let link = enlaceTV()
+        for juego in juegos { await arrancar(juego, link: link) }
+    }
+
+    /// Se acabó el carril rápido (iOS terminó la tarea continua, o te fuiste sin ella): lo que iba en él pasa a la sesión de
+    /// segundo plano, todo formado de una vez. Lo a medias de esos trozos se vuelve a pedir.
+    public func alCarrilLento() async {
+        let r = lock.withLock { _rapida }
+        let suyas = await r?.allTasks ?? []
+        rastro("carril lento: \(suyas.count) trozos pasan a segundo plano")
+        for t in suyas { t.cancel() }
+        let movidos = Set(suyas.compactMap { Self.juegoDe($0) })
+        lock.withLock { for j in movidos { pedidosTrozos[j] = nil } }
         let juegos = lock.withLock { pedidos.values.filter { !$0.pausado && $0.trozos != nil }.map(\.juego) }
         let link = enlaceTV()
         for juego in juegos { await arrancar(juego, link: link) }
@@ -748,7 +807,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         guard var pedido = pedido(juego) else { return }
         pedido.pausado = true
         guardar(pedido)
-        for task in await sesion.allTasks where Self.juegoDe(task) == juego {
+        for task in await todasLasTareas() where Self.juegoDe(task) == juego {
             // Un trozo se vuelve a pedir entero (es chico); solo una bajada de un tirón guarda lo suyo para reanudar.
             if Self.trozoDe(task) == nil, let bajada = task as? URLSessionDownloadTask {
                 let datos = await bajada.cancelByProducingResumeData()
@@ -771,7 +830,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     /// «Quitar del iPhone»: para la descarga y borra el juego. La partida no se toca (vive en la TV).
     /// `motor`: por si ya no queda el pedido (se borra también su carpeta en la de la app de consola).
     public func quitar(_ juego: String, motor: String? = nil) async {
-        for task in await sesion.allTasks where Self.juegoDe(task) == juego { task.cancel() }
+        for task in await todasLasTareas() where Self.juegoDe(task) == juego { task.cancel() }
         let antes = lock.withLock { pedidosTrozos[juego] = nil; return pedidos.removeValue(forKey: juego) }
         persistir()
         for lugar in Set([raiz(juego, motor: antes?.motor ?? motor), raiz(juego, motor: nil)]) {
@@ -850,7 +909,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     func arrancar(_ juego: String, link: TVLink? = TVLink.load()) async {
         guard var pedido = pedido(juego), !pedido.pausado else { return }
         // Si va de un tirón, ya va. Si va en trozos, se sigue: hay que llenar los lugares de los que terminaron.
-        let corriendo = await sesion.allTasks.filter { Self.juegoDe($0) == juego && $0.state == .running }
+        let corriendo = await todasLasTareas().filter { Self.juegoDe($0) == juego && $0.state == .running }
         if corriendo.contains(where: { Self.trozoDe($0) == nil }) { return }
         guard pedido.siguiente < pedido.archivos.count else { avisar(juego, nota: "listo", forzar: true); return }
         // A media bajada en trozos con buena parte ya aquí, no se pasa a la nube (que va de un tirón y tiraría esos trozos):
@@ -955,7 +1014,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
 
     /// Cambió la red: las bajadas que solo van con wifi dicen si esperan o siguen.
     public func revisarRed() async {
-        let activos = Set(await sesion.allTasks.compactMap { Self.juegoDe($0) })
+        let activos = Set(await todasLasTareas().compactMap { Self.juegoDe($0) })
         for juego in activos {
             guard let pedido = pedido(juego), pedido.soloWifi == true, !pedido.pausado, pedido.siguiente < pedido.archivos.count else { continue }
             avisar(juego, nota: esperaWifi(pedido) ? "espera wifi" : "bajando", forzar: true)
@@ -965,7 +1024,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     /// «Bajar con datos» de un juego que esperaba la wifi: empieza ya. Lo a medias del archivo en curso se vuelve a bajar.
     public func conDatos(_ juego: String, link: TVLink? = TVLink.load()) async {
         guard var pedido = pedido(juego) else { return }
-        for task in await sesion.allTasks where Self.juegoDe(task) == juego { task.cancel() }
+        for task in await todasLasTareas() where Self.juegoDe(task) == juego { task.cancel() }
         pedido.soloWifi = false; pedido.pausado = false; pedido.reanudar = nil
         guardar(pedido)
         await arrancar(juego, link: link)
@@ -1236,7 +1295,9 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         if let k = Self.trozoDe(task) {
             lock.withLock {
                 _ = enCaminoTrozos[juego]?.removeValue(forKey: k)
-                if Self.archivoDeTrozo(task) == nil || Self.archivoDeTrozo(task) == pedidos[juego]?.siguiente { _ = pedidosTrozos[juego]?.remove(k) }
+                // Una cancelada no suelta su lugar aquí: quien la canceló ya lo soltó (y pudo apartarlo otra vez para otra tarea).
+                let cancelada = (error as NSError?).map { $0.domain == NSURLErrorDomain && $0.code == NSURLErrorCancelled } ?? false
+                if !cancelada, Self.archivoDeTrozo(task) == nil || Self.archivoDeTrozo(task) == pedidos[juego]?.siguiente { _ = pedidosTrozos[juego]?.remove(k) }
             }
             let e = error as NSError?
             rastro("\(juego)#\(k) terminó: status \((task.response as? HTTPURLResponse)?.statusCode ?? 0) error \(e.map { "\($0.domain) \($0.code)" } ?? "ninguno")")
