@@ -183,6 +183,8 @@ extension DS {
         static let steadyGlyph: CGFloat = 20
         /// Un dibujo del catálogo (la dona) en el círculo: un poco más que un símbolo, porque trae su propio contorno.
         static let assetSmall: CGFloat = 18, assetRegular: CGFloat = 22, assetLarge: CGFloat = 28
+        /// Lo que mide un botón en tamaño grande (cápsula o círculo): la pastilla que pide confirmar lo iguala en una portada.
+        static let largeHeight: CGFloat = 50
     }
 
     /// «Modo iPod» del reproductor vertical: un iPod Classic blanco o negro (la caja, la pantalla con su marco y la rueda).

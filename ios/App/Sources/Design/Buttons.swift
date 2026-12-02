@@ -200,11 +200,14 @@ struct DSIconButton: View {
 /// el segundo lo hace; si no lo tocas otra vez, se cierra solo.
 struct ConfirmIconButton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// En una portada (`HeroActions`, en grande) mide lo que «Ver» junto a ella; en lo demás, 44.
+    @Environment(\.controlSize) private var controlSize
     let symbol: String
     let prompt: LocalizedStringKey
     let label: LocalizedStringKey
     let action: () -> Void
     @State private var asking = false
+    private var side: CGFloat { controlSize >= .large ? DS.IconButton.largeHeight : DS.Size.touchTarget }
 
     var body: some View {
         Button {
@@ -216,7 +219,7 @@ struct ConfirmIconButton: View {
             }
             .font(DS.TextRecipe.cardTitle.font).foregroundStyle(DS.text)
             .padding(.horizontal, asking ? DS.Space.s4 : 0)
-            .frame(minWidth: DS.Size.touchTarget, minHeight: DS.Size.touchTarget)   // SZ1: 44, como los demás selectores
+            .frame(minWidth: side, minHeight: side)   // SZ1: 44, como los demás selectores; en grande, como sus vecinos
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

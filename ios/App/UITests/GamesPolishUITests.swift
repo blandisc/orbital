@@ -94,6 +94,16 @@ final class GamesPolishUITests: XCTestCase {
         XCTAssertTrue(text(app, "God of War").exists)
     }
 
+    /// Los nombres de un selector miden lo mismo (2 dic 2026): si no caben en partes iguales, el selector se desliza con cada
+    /// nombre a su tamaño; antes «En tu iPhone» se achicaba para caber en la misma parte que «A–Z».
+    func testSelectorNamesKeepTheirSize() {
+        let app = launch(["-demo-games-console", "nds"])
+        let long = app.buttons["En tu iPhone"], short = app.buttons["A–Z"]
+        XCTAssertTrue(long.waitForExistence(timeout: 60) && short.exists)
+        XCTAssertGreaterThan(long.frame.width, short.frame.width + 10,
+                             "seis nombres no caben parejos: cada uno a su tamaño, sin achicar «En tu iPhone»")
+    }
+
     /// Descargas en un solo lugar (Fernando, 1 dic 2026): al bajar un juego, la portada lo pone primero con cuánto va, y
     /// la página dice el avance, la velocidad y cuánto falta; al terminar pasa a «En tu iPhone».
     /// JP-A (Fernando, 1 dic 2026): tu juego al frente con «Jugar» y la ficha a un toque, y filas por estado; las consolas al final.
@@ -106,6 +116,29 @@ final class GamesPolishUITests: XCTestCase {
         XCTAssertTrue(tv.exists && consoles.exists)
         XCTAssertLessThan(tv.frame.minY, consoles.frame.minY, "las consolas quedan al final, como atajo")
         app.buttons["games-hero-info"].firstMatch.tap()
+    }
+
+    /// Todas las pastillas de la portada miden lo mismo (Fernando, 2 dic 2026): «Jugar» y la de la ficha, del mismo alto.
+    func testHeroPillsAreTheSameHeight() {
+        let app = launch([])
+        let play = app.buttons["games-hero-play"].firstMatch, info = app.buttons["games-hero-info"].firstMatch
+        XCTAssertTrue(play.waitForExistence(timeout: 30) && info.exists)
+        print("PASTILLAS jugar=\(play.frame) ficha=\(info.frame)")
+        XCTAssertEqual(play.frame.height, info.frame.height, accuracy: 1, "«Jugar» y la ficha, del mismo alto")
+        XCTAssertEqual(play.frame.midY, info.frame.midY, accuracy: 1, "en el mismo renglón")
+    }
+
+    /// La misma regla en la portada de Inicio: «Ver» y «Ver en la TV» del mismo alto.
+    func testHomeHeroPillsAreTheSameHeight() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-tab", "0"]
+        app.launch()
+        let tv = app.buttons.matching(identifier: "Ver en la TV").firstMatch
+        XCTAssertTrue(tv.waitForExistence(timeout: 30), "«Ver en la TV» en la portada")
+        let watch = app.buttons.matching(NSPredicate(format: "label == 'Ver' OR label == 'Ver la serie'")).firstMatch
+        XCTAssertTrue(watch.exists)
+        print("PASTILLAS ver=\(watch.frame) tv=\(tv.frame)")
+        XCTAssertEqual(watch.frame.height, tv.frame.height, accuracy: 1, "«Ver» y «Ver en la TV», del mismo alto")
     }
 
     /// JF-A: la ficha trae las piezas con ícono (jugadores, género, estudio…); JH-A: acostado, lo tuyo va a la derecha.

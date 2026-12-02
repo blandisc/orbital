@@ -1169,7 +1169,13 @@ desde una función `nonisolated` (o con la versión `async` del sistema) y solo 
 **Un solo selector (SL1, 13 nov 2026).** Para elegir qué ves aquí, `DSSelector` (completo en Guardado, normal en lo demás) y,
 para el tipo, su tamaño compacto `DSKindFilter`, que dice el nombre de lo elegido («Todo», «Películas», «Series») adentro de la pastilla, a la izquierda de los íconos, y la pastilla mide justo lo que necesita: sin hueco apartado para el nombre más largo (KT2, 14 nov; antes KT1 lo ponía afuera). Donde va a la derecha (Guardado) los íconos no se mueven al elegir. Con un tipo elegido en Inicio, «Por lo que viste» arma su mazo solo con títulos de ese tipo (Trakt relaciona película con película y serie con serie; si no, salía «Trakt aún no relaciona nada»): `testBecauseDeckFollowsTheKind`. En Inicio, recién elegido, el nombre ocupa el lugar de lo que había a la izquierda: el círculo se queda donde lo tocaste y luego la pastilla se recoge, todo un poco más pausado (`DS.KindPill.pace`). Las pestañas subrayadas
 (`DSTextTabs`) son solo para moverte entre partes: Biblioteca, la ficha y el reproductor. Sin `Picker` segmentado ni pestañas
-armadas a mano. `testOneSelectorEverywhere` lo cuida.
+armadas a mano. `testOneSelectorEverywhere` lo cuida. Los nombres de un selector se leen todos del mismo tamaño: si no caben en
+partes iguales, el selector se desliza con cada nombre entero, nunca achica uno (2 dic 2026, «En tu iPhone» en una consola del
+Duo); `testSelectorNamesKeepTheirSize`.
+
+**Las pastillas de una portada miden lo mismo (2 dic 2026).** «Jugar», «Ver» y el círculo de al lado (ⓘ, «Ver en la TV»)
+tienen la misma altura y el mismo centro en cualquier destacado, en el iPhone, el Duo y la Mac. `testHeroPillsAreTheSameHeight`
+(Juegos) y `testHomeHeroPillsAreTheSameHeight` (Inicio) lo cuidan.
 
 **Un renglón de controles nunca empuja la página.** El renglón de una lista (orden, pastilla de tipo, ⊜, ＋, elegir varios)
 va en `ListControlsRow`: decide con el ancho que le dan y, si no cabe (un SE, letra grande, el nombre «Series» en la

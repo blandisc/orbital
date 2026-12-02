@@ -20,9 +20,13 @@ struct GamesHome: View {
         if sides {
             // JH-A (Fernando, 1 dic 2026): acostado, tu juego a la izquierda a todo lo alto y las filas a la derecha; en el Duo
             // abierto cada lado cae en una mitad.
-            GamesHero(games: hero.games, firstTime: hero.firstTime, open: open, side: true) { playing = $0 }
-                .frame(width: WindowMetrics.column.width / 2)
-                .ignoresSafeArea()
+            // Hasta arriba y la orilla, pero no bajo la barra de pestañas: acostado en el Duo la tarjeta y sus puntos quedaban
+            // debajo de ella (Fernando, 2 dic 2026: «en el Duo abierto y horizontal no se ve bien»).
+            GeometryReader { geo in
+                GamesHero(games: hero.games, firstTime: hero.firstTime, open: open, side: true, sideSize: geo.size) { playing = $0 }
+            }
+            .frame(width: WindowMetrics.column.width / 2)
+            .ignoresSafeArea(edges: [.top, .leading])
         }
         ScrollView {
             if catalog.games.isEmpty, catalog.loading {
@@ -115,9 +119,11 @@ struct GamesHome: View {
         .background(Backdrop())
         .orbitalRefreshable { if !Demo.has("-demo-games") { await catalog.load(from: env.services.orbital) } }
         // Con portada, el arte llega hasta arriba y la barra flota encima (como la ficha); al bajar, el vidrio y «Juegos».
-        .dsTabTitle(TopRow.tabsInLogoRow || (!hero.games.isEmpty && !scrolled) ? "" : "Juegos")   // en el Duo, a la izquierda: centrado caía en el pliegue
+        // Acostado con dos lados, sin título ni vidrio: centrado caía en el pliegue del Duo y el vidrio cortaba la tarjeta de la
+        // izquierda (Fernando, 2 dic 2026). La pestaña ya dice «Juegos».
+        .dsTabTitle(TopRow.tabsInLogoRow || sides || (!hero.games.isEmpty && !scrolled) ? "" : "Juegos")   // en el Duo, a la izquierda: centrado caía en el pliegue
         .toolbarTitleDisplayMode(TopRow.tabsInLogoRow || !hero.games.isEmpty ? .inline : .inlineLarge)   // como Buscar: el título en el renglón de los botones, sin un renglón vacío arriba
-        .toolbarBackground(hero.games.isEmpty || scrolled ? .automatic : .hidden, for: .navigationBar)
+        .toolbarBackground((hero.games.isEmpty || scrolled) && !sides ? .automatic : .hidden, for: .navigationBar)
         .toolbar {
             if let pick = pickable.randomElement() {
                 ToolbarItem(placement: .primaryAction) {
@@ -199,6 +205,8 @@ private struct GamesHero: View {
     let open: (GameRoute) -> Void
     /// JH-A: a la izquierda, a todo lo alto (acostado).
     var side = false
+    /// Acostado: lo que mide su lado, sin la barra de pestañas.
+    var sideSize: CGSize? = nil
     let play: (GameItem) -> Void
     @Environment(\.colorScheme) private var scheme
     @State private var slot: Int?
@@ -229,6 +237,7 @@ private struct GamesHero: View {
     /// De pie, la portada termina antes del pliegue, como Inicio: «Jugar» queda arriba y «En tu iPhone» se ve abajo (revisión de
     /// producto, 30 nov 2026: llenaba la pantalla y «Jugar» quedaba bajo la barra).
     private var aspect: CGFloat {
+        if side, let size = sideSize, size.height > 0 { return size.width / size.height }
         if side { return (WindowMetrics.column.width / 2) / max(1, WindowMetrics.column.height) }
         if HomeBoard.duo { return HomeBoard.duoHeroAspect }
         if WindowMetrics.foldAcross { return WindowMetrics.column.width / max(1, WindowMetrics.duoFoldTop - DS.TitleAction.duoFoldAir - DS.Size.touchTarget) }   // menos los puntos de abajo

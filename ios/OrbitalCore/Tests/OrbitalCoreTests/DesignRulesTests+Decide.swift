@@ -248,7 +248,10 @@ extension DesignRulesTests {
         let timeline = try file("HomeTimeline.swift", in: files)
         XCTAssertTrue(timeline.contains("\"Calendario del mes\", size: .selector"), "el calendario, en el círculo de 44 de los selectores")
         XCTAssertTrue(try file("HomeChannels.swift", in: files).contains("size: .selector"), "Canales, en el círculo de 44")
-        XCTAssertTrue(try file("Buttons.swift", in: files).contains(".frame(minWidth: DS.Size.touchTarget, minHeight: DS.Size.touchTarget)   // SZ1"), "«Ver en la TV» mide 44")
+        let buttons = try file("Buttons.swift", in: files)
+        XCTAssertTrue(buttons.contains("controlSize >= .large ? DS.IconButton.largeHeight : DS.Size.touchTarget")
+                      && buttons.contains(".frame(minWidth: side, minHeight: side)   // SZ1"),
+                      "«Ver en la TV» mide 44; junto a pastillas grandes, lo que ellas (2 dic 2026)")
         let header = try file("HomeHeader.swift", in: files)
         XCTAssertTrue(header.contains(".frame(height: DS.Size.touchTarget)"), "la cápsula del control y tu foto mide 44")
         let hero = try file("HomeHeroSlide.swift", in: files)

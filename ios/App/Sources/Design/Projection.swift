@@ -392,6 +392,9 @@ struct HeroActions<Content: View>: View {
             HStack(spacing: DS.Space.s2) { content }
             VStack(alignment: .leading, spacing: DS.Space.s2) { content }
         }
+        // Todas las pastillas de una portada miden lo mismo: «Jugar» o «Ver» (cápsula) y los de ícono (círculo) en grande. Antes
+        // «Jugar» iba en normal junto a un círculo grande (Fernando, 2 dic 2026: «todas sus pastillas deben medir lo mismo»).
+        .dsControlSize(.large)
         .macHeroButtons()
     }
 }
