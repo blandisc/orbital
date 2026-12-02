@@ -45,6 +45,9 @@ Qué cambia el parche:
   antes de leer los juegos; leer uno antes cerraba la app (`VirtualFileSystem` sin `BaseDirPath`, Luigi's Mansion 3, 1 dic).
   Al quedar lista, la lista se vuelve a leer con los juegos de Orbital. Un mismo juego en `roms` y en la carpeta compartida
   se ve una vez (por Title ID).
+- **Rastro de cada intento** (1 dic 2026) en `Documents/OrbitalLogs/rastro.log`: abrir, pedido de Orbital, JIT, entrada a
+  Ryujinx, todo lo que dice Ryujinx y cada 5 s si el hilo principal responde. Escribe directo al archivo: sirve aunque la
+  app se trabe (antes la bitácora de Ryujinx salía vacía con el juego en negro).
 - **Volver a Orbital**: primero en el menú del juego; toma la foto de dónde te quedaste, cierra el juego y regresa.
 
 ## StikDebug (el que da el modo rápido a MeloNX y DukeX)
@@ -55,4 +58,6 @@ Qué cambia el parche:
   depurador, y cada línea redibujaba toda la lista en pantalla. Con Luigi's Mansion 3 StikDebug llegó al 98 % del
   procesador, iOS lo cerró («cpu_resource_fatal», más de 80 % en 60 s) y MeloNX se quedó congelado esperándolo. Ahora
   la bitácora se junta, se pinta a lo más dos veces por segundo, guarda las últimas 300 líneas y no se pinta en segundo plano.
+- **Rastro** en `Documents/jit-rastro.log`: cada línea del guion (pausas del depurador, regiones de JIT, cuándo suelta a la
+  app), para saber en qué paso se queda un juego.
 - Lo demás del parche: el bundle y el grupo de apps con nuestro prefijo (`mx.iracheta.orbital`), sin el grupo de StikDebug original.

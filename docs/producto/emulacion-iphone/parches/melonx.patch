@@ -41,11 +41,45 @@ index 0f67ac0..9c66d28 100644
  				LD_RUNPATH_SEARCH_PATHS = (
  					"$(inherited)",
  					"@executable_path/Frameworks",
+diff --git a/src/MeloNX/MeloNX/App/Core/JIT/StikJIT/StikEnableJIT.swift b/src/MeloNX/MeloNX/App/Core/JIT/StikJIT/StikEnableJIT.swift
+index 9e5a9e7..b96d0ce 100644
+--- a/src/MeloNX/MeloNX/App/Core/JIT/StikJIT/StikEnableJIT.swift
++++ b/src/MeloNX/MeloNX/App/Core/JIT/StikJIT/StikEnableJIT.swift
+@@ -67,6 +67,7 @@ func enableJITStik() {
+     }
+     
+     
++    RastroMeloNX.anotar("pide JIT a StikDebug: \(urlScheme)")
+     if let launchURL = URL(string: urlScheme), !isJITEnabled() {
+         UIApplication.shared.open(launchURL, options: [:], completionHandler: nil)
+     }
+diff --git a/src/MeloNX/MeloNX/App/Core/Ryujinx/Logs/LogCapture.swift b/src/MeloNX/MeloNX/App/Core/Ryujinx/Logs/LogCapture.swift
+index 2142d4e..48364d8 100644
+--- a/src/MeloNX/MeloNX/App/Core/Ryujinx/Logs/LogCapture.swift
++++ b/src/MeloNX/MeloNX/App/Core/Ryujinx/Logs/LogCapture.swift
+@@ -70,6 +70,7 @@ final class LogCapture: ObservableObject {
+                   !cleanedLog.0.isEmpty else { return }
+ 
+             self.capturedLogs.append(cleanedLog.1)
++            RastroMeloNX.anotar("ryujinx: " + cleanedLog.0)   // Orbital: el rastro guarda lo que dice Ryujinx
+             self.continuation?.yield(cleanedLog.0) 
+ 
+         }
 diff --git a/src/MeloNX/MeloNX/App/Core/Ryujinx/Ryujinx.swift b/src/MeloNX/MeloNX/App/Core/Ryujinx/Ryujinx.swift
-index 889bfe8..edc7ec3 100644
+index 889bfe8..8f452c9 100644
 --- a/src/MeloNX/MeloNX/App/Core/Ryujinx/Ryujinx.swift
 +++ b/src/MeloNX/MeloNX/App/Core/Ryujinx/Ryujinx.swift
-@@ -377,6 +377,13 @@ class Ryujinx : ObservableObject {
+@@ -146,7 +146,9 @@ class Ryujinx : ObservableObject {
+                 
+                 // Start the emulation
+                 if isRunning {
++                    RastroMeloNX.anotar("entra a Ryujinx · depurado \(checkDebugged())")
+                     let result = RyujinxBridge.mainRyu(argv: args)//main_ryujinx_sdl(Int32(args.count), &argvPtrs)
++                    RastroMeloNX.anotar("sale de Ryujinx con \(result)")
+                     
+                     if result != 0 {
+                         Task { @MainActor in
+@@ -377,6 +379,13 @@ class Ryujinx : ObservableObject {
              // romsDirectory.stopAccessingSecurityScopedResource()
          }
          
@@ -59,7 +93,7 @@ index 889bfe8..edc7ec3 100644
          return games
      }
      
-@@ -599,6 +606,8 @@ class Ryujinx : ObservableObject {
+@@ -599,6 +608,8 @@ class Ryujinx : ObservableObject {
          let listPointer = RyujinxBridge.getDlcList(titleId: titleId, path: path)//get_dlc_nca_list(titleIdCString, pathCString)
          // print("DLC parcing success: \(listPointer.success)")
          guard listPointer.success else { return [] }
@@ -177,6 +211,22 @@ index 2a6204f..f6e6e88 100644
          gameHandler.showApp = true
          Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false) { _ in
              gameHandler.currentGame = nil
+diff --git a/src/MeloNX/MeloNX/App/UI/Main/Home/ContentView.swift b/src/MeloNX/MeloNX/App/UI/Main/Home/ContentView.swift
+index 08e35c9..5e5660d 100644
+--- a/src/MeloNX/MeloNX/App/UI/Main/Home/ContentView.swift
++++ b/src/MeloNX/MeloNX/App/UI/Main/Home/ContentView.swift
+@@ -174,8 +174,9 @@ struct ContentView: View {
+ 
+     func checkJITAndRunGame(attempt: Int = 0) {
+         guard !gametorun.isEmpty, attempt < 6 else { return }
+-
+-        if isJITEnabled() {
++        let conJIT = isJITEnabled()
++        RastroMeloNX.anotar("revisa JIT para \(gametorun) · intento \(attempt) · \(conJIT)")
++        if conJIT {
+             let shouldLaunch: Bool
+             if let timeInterval = TimeInterval(gametorunDate) {
+                 let savedDate = Date(timeIntervalSince1970: timeInterval)
 diff --git a/src/MeloNX/MeloNX/App/UI/Main/Home/GamesList/Elements/GameRowView.swift b/src/MeloNX/MeloNX/App/UI/Main/Home/GamesList/Elements/GameRowView.swift
 index a42eba3..e369c52 100644
 --- a/src/MeloNX/MeloNX/App/UI/Main/Home/GamesList/Elements/GameRowView.swift
@@ -204,16 +254,27 @@ index aee7dc1..2fa9969 100644
          do {
              try fileManager.removeItem(at: game.fileURL)
 diff --git a/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift b/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift
-index cbca8ea..5634f99 100644
+index cbca8ea..e7aad17 100644
 --- a/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift
 +++ b/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift
-@@ -108,6 +108,9 @@ class LaunchGameHandler: ObservableObject {
+@@ -86,7 +86,9 @@ class LaunchGameHandler: ObservableObject {
+     }
+     
+     func startGame() {
++        RastroMeloNX.anotar("startGame \(currentGame?.titleName ?? "?") · jit antes \(ryujinx.jitenabled)")
+         enableJIT()
++        RastroMeloNX.anotar("después de pedir JIT · jit \(ryujinx.jitenabled)")
+         MusicSelectorView.stopMusic()
+         nativeSettings.isVirtualController.value = controllerManager.hasVirtualController()
+         MetalView.createView()
+@@ -108,6 +110,10 @@ class LaunchGameHandler: ObservableObject {
          print(config.inputids)
          configureEnvironmentVariables()
          
 +        // Orbital (fase 5, 1 dic 2026): si este juego arrancó con el modo rápido (JIT). Orbital avisa si la última vez no.
 +        OrbitalMeloNX.anotarRapido()
 +        
++        RastroMeloNX.anotar("ryujinx.start \(config.gamepath.split(separator: "/").last ?? "")")
          do {
              try ryujinx.start(with: config)
          } catch {
@@ -513,10 +574,10 @@ index 0000000..e0a0e78
 +}
 diff --git a/src/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift b/src/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift
 new file mode 100644
-index 0000000..b9e61be
+index 0000000..fbcab76
 --- /dev/null
 +++ b/src/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift
-@@ -0,0 +1,299 @@
+@@ -0,0 +1,305 @@
 +//
 +//  OrbitalMeloNX.swift
 +//  MeloNX
@@ -556,6 +617,8 @@ index 0000000..b9e61be
 +        // con la pantalla en negro.
 +        UserDefaults.standard.set(true, forKey: "stikJIT")
 +        MotorInfo.anunciar(motor: motor)
++        RastroMeloNX.anotar("abre la app · depurado \(checkDebugged())")
++        RastroMeloNX.vigilar()
 +        FotoDelJuego.instalar()
 +        _ = OrbitalPartidas.start(partidas())
 +    }
@@ -578,7 +641,11 @@ index 0000000..b9e61be
 +        MotorInfo.anunciar(motor: motor)
 +        // Al abrir en frío, el pedido llega antes de que Ryujinx esté listo: se espera (hasta 20 s) antes de tocar la lista.
 +        for _ in 0..<200 where !MeloNXApp.runtimeListo { try? await Task.sleep(for: .milliseconds(100)) }
-+        guard MeloNXApp.runtimeListo, let pedido = Buzon.tomar(motor: motor) else { return }
++        guard MeloNXApp.runtimeListo, let pedido = Buzon.tomar(motor: motor) else {
++            RastroMeloNX.anotar("despierta sin pedido (runtime \(MeloNXApp.runtimeListo))")
++            return
++        }
++        RastroMeloNX.anotar("pedido de Orbital: \(pedido.juego)")
 +        let ryujinx = Ryujinx.shared
 +        // Con un juego abierto no se toca su partida (se junta al salir) ni se abre otro encima.
 +        guard !ryujinx.isRunning else { return }
@@ -814,5 +881,65 @@ index 0000000..b9e61be
 +        let drawable = orbital_nextDrawable()
 +        if let drawable { FotoDelJuego.anotar(drawable.texture) }
 +        return drawable
++    }
++}
+diff --git a/src/MeloNX/MeloNX/App/Orbital/RastroMeloNX.swift b/src/MeloNX/MeloNX/App/Orbital/RastroMeloNX.swift
+new file mode 100644
+index 0000000..c837534
+--- /dev/null
++++ b/src/MeloNX/MeloNX/App/Orbital/RastroMeloNX.swift
+@@ -0,0 +1,54 @@
++//
++//  RastroMeloNX.swift
++//  MeloNX
++//
++//  Orbital (1 dic 2026): rastro de cada intento de abrir un juego en `Documents/OrbitalLogs/rastro.log`, para leerlo con
++//  `devicectl` cuando un juego se queda en negro. Escribe directo al archivo (no a la consola): si la app se traba, lo
++//  escrito ya está guardado.
++//
++
++import Foundation
++
++enum RastroMeloNX {
++    private static let cola = DispatchQueue(label: "mx.iracheta.orbital.melonx.rastro")
++    nonisolated(unsafe) private static var archivo: FileHandle?
++    nonisolated(unsafe) private static var vigilando = false
++    private static let tope: UInt64 = 4 * 1024 * 1024
++
++    private static func abrir() -> FileHandle? {
++        if let archivo { return archivo }
++        let carpeta = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
++            .appendingPathComponent("OrbitalLogs", isDirectory: true)
++        try? FileManager.default.createDirectory(at: carpeta, withIntermediateDirectories: true)
++        let url = carpeta.appendingPathComponent("rastro.log")
++        if let tam = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? UInt64, tam > tope {
++            try? FileManager.default.removeItem(at: url)
++        }
++        if !FileManager.default.fileExists(atPath: url.path) { FileManager.default.createFile(atPath: url.path, contents: nil) }
++        archivo = try? FileHandle(forWritingTo: url)
++        _ = try? archivo?.seekToEnd()
++        return archivo
++    }
++
++    static func anotar(_ texto: String) {
++        let linea = "\(Date().formatted(.iso8601.time(includingFractionalSeconds: true))) [\(getpid())] \(texto)\n"
++        cola.async { try? abrir()?.write(contentsOf: Data(linea.utf8)) }
++    }
++
++    /// Cada 5 s: si el hilo principal responde y si Ryujinx corre. Así se distingue «trabado» de «cargando».
++    static func vigilar() {
++        guard !vigilando else { return }
++        vigilando = true
++        Thread.detachNewThread {
++            var vuelta = 0
++            while true {
++                Thread.sleep(forTimeInterval: 5)
++                vuelta += 1
++                let respondio = DispatchSemaphore(value: 0)
++                DispatchQueue.main.async { respondio.signal() }
++                let principal = respondio.wait(timeout: .now() + 3) == .success ? "responde" : "TRABADO"
++                anotar("vivo \(vuelta * 5) s · hilo principal \(principal) · depurado \(checkDebugged())")
++            }
++        }
 +    }
 +}
