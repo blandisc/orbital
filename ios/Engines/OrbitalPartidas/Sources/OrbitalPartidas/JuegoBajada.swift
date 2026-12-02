@@ -157,6 +157,8 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     /// Fase 4: ¿el iPhone está con datos ahora? Con «Bajar con wifi», la bajada dice «espera la wifi» y no «bajando».
     public var enDatos: @Sendable () -> Bool = { false }
     var renovados: [String: Int] = [:]
+    /// Cuándo se pidieron por última vez pases nuevos de la red de casa tras un tropiezo, por juego (una vez por minuto).
+    var reintentosCasa: [String: Date] = [:]
     /// La TV para seguir con el archivo siguiente (en las pruebas, una de mentira).
     var enlaceTV: @Sendable () -> TVLink? = { TVLink.load() }
     /// Antes de volver a la TV tras un tropiezo: ¿contesta ya? Una pregunta corta (3 s), no la bajada misma, que tardaría
@@ -277,6 +279,27 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         let p = partes.compactMap { Int($0) }
         guard p.count == 4, p.allSatisfy({ (0...255).contains($0) }) else { return false }
         return p[0] == 10 || (p[0] == 172 && (16...31).contains(p[1])) || (p[0] == 192 && p[1] == 168)
+    }
+
+    /// Tras un tropiezo de la red de casa: pases nuevos si pasó un minuto desde el último intento para este juego (`forzar`:
+    /// el pase de lo a medias ya no sirve, y es el primer intento de esta vuelta). true si se volvió a pedir.
+    func volverACasa(_ pedido: inout Pedido, link: TVLink?, forzar: Bool = false) async -> Bool {
+        guard redDeCasa, !pedido.deLaNube, link != nil else { return false }
+        let ahora = Date()
+        let toca = lock.withLock { () -> Bool in
+            if let antes = reintentosCasa[pedido.juego], ahora.timeIntervalSince(antes) < 60, !forzar { return false }
+            if forzar, let antes = reintentosCasa[pedido.juego], ahora.timeIntervalSince(antes) < 1 { return false }
+            reintentosCasa[pedido.juego] = ahora
+            return true
+        }
+        guard toca else { return false }
+        await revisarCasa(&pedido, link: link, session: .shared)
+        return true
+    }
+
+    static func esPeticionDeCasa(_ req: URLRequest) -> Bool {
+        guard let url = req.url else { return false }
+        return url.path == "/archivo" && url.host.map(esDeCasa) == true
     }
 
     /// Al tocar «Bajar» o «Seguir» (app abierta): ¿se puede bajar por la red de casa? Pide los pases y saluda a la TV ahí.
@@ -552,14 +575,21 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             return
         }
         let task: URLSessionDownloadTask
+        // La red de casa tropezó (la TV se reinició y sus pases ya no sirven, o se fue la wifi un momento): antes de mandar
+        // el resto por Funnel, que va por internet y es mucho más lento, se piden pases nuevos y se saluda a la TV en casa.
+        // Una vez por minuto por juego, para no dar vueltas si la red de casa de verdad no está (1 dic 2026).
+        if pedido.casaFallo == true, await volverACasa(&pedido, link: link) { guardar(pedido) }
         var req = peticion(pedido, link: link)
-        if pedido.reanudar != nil, let r = req, let url = r.url, url.path == "/archivo", url.host.map(Self.esDeCasa) == true,
-           await !paseSirve(r) {
-            // El pase ya no sirve: lo a medias sigue por Funnel donde iba.
-            pedido.casaFallo = true
-            lock.withLock { pedidos[juego]?.casaFallo = true }
-            persistir()
+        if pedido.reanudar != nil, let r = req, Self.esPeticionDeCasa(r), await !paseSirve(r) {
+            if await volverACasa(&pedido, link: link, forzar: true) { guardar(pedido) }
             req = peticion(pedido, link: link)
+            if let r = req, Self.esPeticionDeCasa(r), await !paseSirve(r) {
+                // Ni con pases nuevos: lo a medias sigue por Funnel donde iba.
+                pedido.casaFallo = true
+                lock.withLock { pedidos[juego]?.casaFallo = true }
+                persistir()
+                req = peticion(pedido, link: link)
+            }
         }
         if let datos = pedido.reanudar {
             // Sigue donde iba, por donde toca ahora: de la red de casa a Funnel se pone la llave del aparato en los datos de

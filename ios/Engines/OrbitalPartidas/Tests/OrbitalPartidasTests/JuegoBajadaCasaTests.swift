@@ -35,7 +35,7 @@ final class JuegoBajadaCasaTests: XCTestCase {
 
     /// La TV de casa y la de Funnel. `hola`: lo que contesta el saludo (nil: no contesta). `cortarCasa`: la red de casa se
     /// va a la mitad del primer archivo. `cortarFunnel`: igual, por Funnel.
-    func tv(hola: String? = "tv1", cortarCasa: Bool = false, cortarFunnel: Bool = false, paseMalo: Bool = false) {
+    func tv(hola: String? = "tv1", holaUnaVez: Bool = false, cortarCasa: Bool = false, cortarFunnel: Bool = false, paseMalo: Bool = false) {
         let a = self.a, b = self.b, casa = self.casa
         let lista = Data(#"{"id":"emu:x:1","version":"v1","files":[{"path":"a.bin","size":5000,"sha256":"s1"},{"path":"b.bin","size":7000,"sha256":"s2"}],"packs":[]}"#.utf8)
         let lan = Data(#"{"base":"\#(casa)","orbital":"tv1","version":"v1","expires":\#(Date().timeIntervalSince1970 + 3600),"passes":{"a.bin":"1.pa","b.bin":"1.pb"}}"#.utf8)
@@ -47,7 +47,8 @@ final class JuegoBajadaCasaTests: XCTestCase {
             if url.path.hasSuffix("/files") { return .completa(200, [:], lista) }
             if url.path.hasSuffix("/games/lan") { return .completa(200, [:], lan) }
             if url.path == "/hola" {
-                guard let hola else { return .completa(-1004, [:], Data()) }
+                // `holaUnaVez`: saliste de casa: la TV contestó al empezar y ya no.
+                guard let hola, !(holaUnaVez && vez > 1) else { return .completa(-1004, [:], Data()) }
                 return .completa(200, [:], Data(#"{"orbital":"\#(hola)"}"#.utf8))
             }
             let datos = ruta == "a.bin" ? a : b
@@ -112,7 +113,7 @@ final class JuegoBajadaCasaTests: XCTestCase {
 
     /// Saliste de casa a media bajada: sigue por Funnel donde iba, ahora con la llave del aparato en los datos de reanudar.
     func testLeavingHomeMidwayContinuesThroughFunnelWithTheKey() async throws {
-        tv(cortarCasa: true)
+        tv(holaUnaVez: true, cortarCasa: true)
         try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
         try await esperar("listo")
         try revisarArchivos()
@@ -120,7 +121,23 @@ final class JuegoBajadaCasaTests: XCTestCase {
         let siguio = try XCTUnwrap(porFunnel.first, "el resto va por Funnel")
         XCTAssertEqual(siguio.value(forHTTPHeaderField: "Authorization"), "Bearer llave")
         XCTAssertEqual(siguio.value(forHTTPHeaderField: "Range"), "bytes=2000-", "siguió donde iba, no desde cero")
-        XCTAssertEqual(bajada.pedido("x")?.casaFallo, true)
+        XCTAssertNil(bajada.pedido("x")?.casa, "volvió a probar la red de casa y ya no contestó")
+    }
+
+    /// La TV se reinició a media bajada (sus pases se vencen) y la red de casa sigue ahí: pide pases nuevos y sigue en casa
+    /// donde iba, sin la llave y sin mandar el resto por Funnel, que va por internet y es mucho más lento (1 dic 2026).
+    func testWhenTheTVRestartsMidwayItStaysAtHome() async throws {
+        tv(cortarCasa: true)
+        try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
+        try await esperar("listo")
+        try revisarArchivos()
+        XCTAssertFalse(archivos.contains { $0.url!.host == "tv.falsa" }, "nada por Funnel: la red de casa seguía ahí")
+        let siguio = try XCTUnwrap(archivos.dropFirst().first)
+        XCTAssertTrue(siguio.url!.absoluteString.hasPrefix(casa + "/archivo?"))
+        XCTAssertNil(siguio.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertEqual(siguio.value(forHTTPHeaderField: "Range"), "bytes=2000-", "siguió donde iba, no desde cero")
+        XCTAssertEqual(TVPaquetes.peticiones.filter { $0.url!.path.hasSuffix("/games/lan") }.count, 2, "pidió pases nuevos")
+        XCTAssertNotEqual(bajada.pedido("x")?.casaFallo, true)
     }
 
     /// Llegaste a casa con un archivo a medias por Funnel: «Seguir» lo termina por la red de casa, sin la llave.
