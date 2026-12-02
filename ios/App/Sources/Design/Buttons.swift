@@ -106,7 +106,9 @@ struct DSMoreMenu<Content: View>: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Más"))
         } else {
-            Menu { content } label: { Image(systemName: "ellipsis") }
+            // Marco fijo: «···» es un símbolo bajito y su círculo salía más chico que el ♥ o ⇄ de al lado (pulido de Juegos,
+            // 1 dic 2026). Sus vecinos de renglón van con `steady: true` (`testRoundButtonsInARowMatch`).
+            Menu { content } label: { Image(systemName: "ellipsis").frame(width: DS.IconButton.steadyGlyph, height: DS.IconButton.steadyGlyph) }
                 .dsIconButtonLook().buttonBorderShape(.circle).dsControlSize(.large)
                 .accessibilityLabel(Text("Más"))
         }

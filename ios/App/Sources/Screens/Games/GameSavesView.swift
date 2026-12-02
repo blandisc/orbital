@@ -47,8 +47,7 @@ struct GameSavesView: View {
                 }
             }
             .background(Backdrop())
-            .dsNavigationTitle("Partidas")
-            .navigationSubtitle(Text(game.title))
+            .dsInlineTitle("Partidas")
             .appSheet(item: $restoring) { anterior in
                 if let saves { GameRestorePrompt(game: game, anterior: anterior, saves: saves) { restoring = nil } }
             }

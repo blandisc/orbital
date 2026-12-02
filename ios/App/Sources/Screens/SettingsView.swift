@@ -549,7 +549,7 @@ struct RememberedTitlesView: View {
         }
         .readableListWidth()   // iPad y Mac: al centro, no estirada a todo lo ancho
         .scrollContentBackground(.hidden).background(Backdrop())
-        .dsNavigationTitle("Lo que recuerda cada título")
+        .dsInlineTitle("Lo que recuerda cada título")
         .task { reload(); await loadNames() }
     }
 

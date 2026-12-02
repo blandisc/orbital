@@ -782,6 +782,19 @@ En el iPhone el título de toda pantalla que se abre encima va a la izquierda, j
 cabía y si no lo mandaba a la izquierda, y dos páginas de Ajustes seguidas se veían distintas (Fernando: «siempre a la izquierda
 en todos iPhones… más fácil mantener»). Se pide con `dsInlineTitle`; en el iPad y la Mac queda el del sistema. Las hojas con
 «Cancelar» a la izquierda lo dejan al centro. Lo cuida `DesignRulesTests+InlineTitle`.
+**Y dice su título y nada más (1 dic 2026, pulido de Juegos):** la página de una consola salía con su nombre y «12 juegos»
+debajo en otra letra, sin alinear con «‹» (Fernando, en el Duo: «la barra de arriba no está centrada y tiene tamaños de letra
+distintos»). Sin subtítulo en la barra: un dato de la página va en la página. Solo las pestañas y las pantallas con su
+encabezado grande (Lo que ves, Colecciones) usan el título del sistema. Prueba: `testPushedScreensSayOnlyTheirTitle`.
+
+### La ficha de un juego dice lo mismo que la de la TV (1 dic 2026)
+
+Fernando vio las fichas de los juegos «sin metadata»: la TV tenía de qué trata, el año, los géneros, el estudio y los
+jugadores, pero no los mandaba. Ahora van en la lista de juegos (`/api/companion/games`) y la ficha los pone como la de una
+película: el nombre con su línea de datos (`DataLine`), la acción, de qué trata con «más» (`FoldingText`) y «Detalles». Y la
+lista **nunca espera a recorrer carpetas**: contesta con lo último que se supo y lo pone al día por detrás (con un juego de PS3
+tardaba minutos y la ficha se quedaba vacía); la portada y el fondo se piden a su tamaño, no el original. Pruebas:
+`tests/test_companion_games_fast.py` y `GameFactsTests`.
 
 ### Un brillo no es un segundo fondo (27 nov 2026)
 

@@ -269,8 +269,7 @@ struct GamesPhoneView: View {
             .padding(.bottom, DS.Layout.screenBottom)
         }
         .background(Backdrop())
-        .dsNavigationTitle("En tu iPhone")
-        .navigationSubtitle(GameConsole.countText(here.count))
+        .dsInlineTitle("En tu iPhone")
     }
 
     private func row(_ game: GameItem) -> some View {

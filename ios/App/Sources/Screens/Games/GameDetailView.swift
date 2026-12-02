@@ -42,45 +42,57 @@ struct GameDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                     hero(game)
-                    VStack(alignment: .leading, spacing: DS.Space.s4) {
-                        VStack(alignment: .leading, spacing: DS.Space.s1) {
+                    // Como la ficha de una película (pulido de Juegos, 1 dic 2026): el nombre y su línea de datos, la acción con
+                    // lo que le pasa a tu partida, de qué trata y, al final, «Detalles». Entre grupos, el aire de subsección.
+                    VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
+                        VStack(alignment: .leading, spacing: DS.Space.s2) {
                             if game.art.logo == nil { Text(game.title).recipe(.title) }
-                            game.subtitle.recipe(.secondary, color: DS.textMuted)
+                            DataLine(parts: game.dataParts, color: DS.textMuted)
                         }
-                        actions(game).frame(maxWidth: DS.Fold.splits ? DS.Fold.half : nil, alignment: .leading)   // los botones no cruzan el pliegue
-                        cloudProblem(game)
-                        if let phone = game.phoneGame, phone.partida != nil, game.place == .phone, game.playable {
-                            // Fase 6 (PJ1-A cumplido): la fila abre tus partidas de verdad, con la foto de dónde te quedaste.
-                            NavigationLink(value: GameSavesRoute(id: game.id)) {
-                                HStack(spacing: DS.Space.s2) {
-                                    if let photo = savePhoto { GameSavePhoto(url: photo, title: game.title).frame(width: DS.Games.savePhotoWidth) }
-                                    if game.downloadable || mustChoose { GameSaveLine(save: mustChoose ? .choose : game.save) }
-                                    else { GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil), onArt: false) }
-                                    Spacer(minLength: DS.Space.s2)
-                                    Image(systemName: "chevron.forward").font(DS.TextRecipe.caption.font).foregroundStyle(DS.textMuted)
+                        VStack(alignment: .leading, spacing: DS.Space.s4) {
+                            actions(game).frame(maxWidth: DS.Fold.splits ? DS.Fold.half : nil, alignment: .leading)   // los botones no cruzan el pliegue
+                            cloudProblem(game)
+                            if let phone = game.phoneGame, phone.partida != nil, game.place == .phone, game.playable {
+                                // Fase 6 (PJ1-A cumplido): la fila abre tus partidas de verdad, con la foto de dónde te quedaste.
+                                NavigationLink(value: GameSavesRoute(id: game.id)) {
+                                    HStack(spacing: DS.Space.s2) {
+                                        if let photo = savePhoto { GameSavePhoto(url: photo, title: game.title).frame(width: DS.Games.savePhotoWidth) }
+                                        if game.downloadable || mustChoose { GameSaveLine(save: mustChoose ? .choose : game.save) }
+                                        else { GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil), onArt: false) }
+                                        Spacer(minLength: DS.Space.s2)
+                                        Image(systemName: "chevron.forward").font(DS.TextRecipe.caption.font).foregroundStyle(DS.textMuted)
+                                    }
+                                    .frame(minHeight: DS.Size.touchTarget).contentShape(.rect)   // toda la fila se toca (44 pt)
                                 }
-                                .frame(minHeight: DS.Size.touchTarget).contentShape(.rect)   // toda la fila se toca (44 pt)
+                                .buttonStyle(.plain)
+                                .accessibilityHint(Text("Abre tus partidas"))
+                                .accessibilityIdentifier("game-saves-row")
+                            } else if let phone = game.phoneGame, !game.downloadable {
+                                // Lo que dejó su app de consola (UX1-B), la misma línea del telón.
+                                GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
+                                             shares: phone.partida != nil, onArt: false)
+                            } else if game.place == .phone, game.playable {
+                                GameSaveLine(save: game.save)
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityHint(Text("Abre tus partidas"))
-                            .accessibilityIdentifier("game-saves-row")
-                        } else if let phone = game.phoneGame, !game.downloadable {
-                            // Lo que dejó su app de consola (UX1-B), la misma línea del telón.
-                            GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
-                                         shares: phone.partida != nil, onArt: false)
-                        } else if game.place == .phone, game.playable {
-                            GameSaveLine(save: game.save)
-                        }
-                        if !game.playable {
-                            GameStatusLine(symbol: "nosign", text: Text("Todavía no corre en el iPhone"))
-                            if let note = game.note {
-                                Text("\(Text(note)). Puedes intentarlo igual; tu partida de la TV no se toca.")
-                                    .recipe(.body, color: DS.textMuted)
+                            if !game.playable {
+                                GameStatusLine(symbol: "nosign", text: Text("Todavía no corre en el iPhone"))
+                                if let note = game.note {
+                                    Text("\(Text(note)). Puedes intentarlo igual; tu partida de la TV no se toca.")
+                                        .recipe(.body, color: DS.textMuted)
+                                }
                             }
+                            if let hint = game.versionHint { Text(hint).recipe(.footnote, color: DS.eyebrow) }
+                            if game.place == .tv, game.downloadable { Text(Self.downloadNote(cloud: game.cloud?.ready == true, notifies: canNotify)).recipe(.footnote, color: DS.textMuted) }
                         }
-                        if let hint = game.versionHint { Text(hint).recipe(.footnote, color: DS.eyebrow) }
-                        facts(game)
-                        if game.place == .tv, game.downloadable { Text(Self.downloadNote(cloud: game.cloud?.ready == true, notifies: canNotify)).recipe(.footnote, color: DS.textMuted) }
+                        if let about = game.about {
+                            FoldingText(text: about, lines: DS.TitleAction.synopsisLines, identifier: "game-about-more")
+                                .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)
+                        }
+                        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                            DSSectionHead(title: Text("Detalles"))
+                            facts(game)
+                        }
+                        .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)
                     }
                     .padding(.horizontal, DS.Space.gutter)
                 }
@@ -299,7 +311,7 @@ struct GameDetailView: View {
                 }
             }
             if case .downloading = game.place {} else {
-                DSIconButton(symbol: game.favorite ? "heart.fill" : "heart", label: game.favorite ? "Quitar de Favoritos" : "Agregar a Favoritos") {
+                DSIconButton(symbol: game.favorite ? "heart.fill" : "heart", label: game.favorite ? "Quitar de Favoritos" : "Agregar a Favoritos", steady: true) {
                     catalog.toggleFavorite(game.id)
                 }
                 DSMoreMenu {
@@ -359,6 +371,9 @@ struct GameDetailView: View {
                                                                : Text("\(Text(verbatim: engine.name)) deja de abrir en \(daysCount) días: se reinstala desde la Mac"))   // no-es-título: la app de consola
             }
             if let cloud = game.cloud { GameFact(label: "Fuera de casa", value: Self.cloudText(cloud)) }
+            if !game.genres.isEmpty { GameFact(label: "Género", value: Text(verbatim: game.genres.joined(separator: ", "))) }
+            if let developer = game.developer { GameFact(label: "Estudio", value: Text(verbatim: developer)) }
+            if let players = game.players { GameFact(label: "Jugadores", value: Text(verbatim: players)) }
             if game.place == .phone {
                 GameFact(label: "Mando", value: pads.connected ? Text("\(Text(verbatim: pads.name ?? "")) · conectado") : Text("Botones en pantalla"))
             }
@@ -461,13 +476,15 @@ extension GameItem {
         }
     }
 
-    /// «Switch · 2019 · 7.1 GB»: lo que se sabe (de la TV llegan sin año ni tamaño).
-    var subtitle: Text {
-        var parts = [Text(console.name)]
-        if year > 0 { parts.append(Text(verbatim: String(year))) }
-        if gigabytes > 0 { parts.append(Text(verbatim: sizeText)) }
-        if let engine = phoneGame?.engine, !downloadable { parts.append(Text("con \(engine.name)")) }   // no-es-título: el nombre de una app del iPhone
-        return parts.dropFirst().reduce(parts[0]) { Text("\($0) · \($1)") }
+    /// «Switch · 2019 · Aventura · 7.1 GB · con MeloNX»: lo que se sabe, en la línea de datos de siempre (`DataLine`, como
+    /// la ficha de una película); si no cabe, se van primero las partes del final.
+    var dataParts: [String] {
+        var parts = [String(localized: console.name)]
+        if year > 0 { parts.append(String(year)) }
+        if let genre = genres.first { parts.append(genre) }
+        if gigabytes > 0 { parts.append(sizeText) }
+        if let engine = phoneGame?.engine, !downloadable { parts.append(String(localized: "con \(engine.name)")) }   // no-es-título: el nombre de una app del iPhone
+        return parts
     }
 
     /// «Va bien», «Con MeloNX · Con fallas», con de dónde sale si es un dato real.

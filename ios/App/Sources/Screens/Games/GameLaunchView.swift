@@ -30,42 +30,33 @@ struct GameLaunchView: View {
         }
     }
 
-    /// El telón (UX1-B): el arte del juego, su nombre y una línea honesta de tu partida.
+    /// El telón (UX1-B; pulido el 1 dic 2026, Fernando: «la página antes de lanzar Delta está muy fea»): el arte difuminado de
+    /// fondo, la caja del juego al centro con su logo o su nombre, la consola y la app que lo abre, y debajo qué pasa ahora
+    /// («Abriendo Delta…» con su indicador) y una línea honesta de tu partida. Lo mismo que la portada de Juegos, no una
+    /// portada estirada a pantalla completa con el nombre en una esquina.
     private func curtain(_ phone: PhoneGame) -> some View {
         ZStack {
-            GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false).ignoresSafeArea()
-            ArtVeil(strength: .deep).ignoresSafeArea()
-            VStack(alignment: .leading, spacing: DS.Space.s2) {
-                Spacer()
-                Text(game.title).recipe(.title, color: DS.paper)
-                if let missing, case .slow = missing {
-                    GameMissingNote(missing: missing)
-                    // Fase 5: se avisa antes de abrir un juego lentísimo. StikDebug da el modo rápido; o se juega así.
-                    Button { GameMissing.openStikDebug() } label: { Label("Abrir StikDebug", systemImage: "bolt") }
-                        .dsPrimaryButton().dsControlSize(.large).padding(.top, DS.Space.s2)
-                    Button { self.missing = nil; slowOK = true; Task { await open(phone) } } label: { Text("Jugar así") }
-                        .dsSecondaryButton().dsControlSize(.large)
-                } else if let missing {
-                    GameMissingNote(missing: missing)
-                    // Fase 3: el camino de regreso. Instalaste la app o prendiste StikDebug: se vuelve a revisar aquí mismo.
-                    Button { self.missing = nil; Task { await open(phone) } } label: {
-                        Label("Reintentar", systemImage: "arrow.clockwise")
-                    }
-                    .dsPrimaryButton().dsControlSize(.large).padding(.top, DS.Space.s2)   // el único arreglo es el principal
-                } else if saves?.mustChoose == true, saves?.tv != nil, !chose {
-                    GameNewsLine(news: .waiting, shares: true)
-                    Button { choosing = true } label: { Text("Elegir con cuál sigues") }
-                        .dsPrimaryButton().dsControlSize(.large).padding(.top, DS.Space.s2)
-                } else {
-                    GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
-                                 shares: phone.partida != nil)
+            GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false)
+                .blur(radius: DS.Games.curtainBlur).ignoresSafeArea()
+            ArtVeil(kind: .full, strength: .deep).ignoresSafeArea()
+            VStack(spacing: DS.Layout.betweenSubsections) {
+                Spacer(minLength: DS.Space.s8)
+                GameArt(title: game.title, url: game.art.cover ?? game.art.hero, showsTitle: false)
+                    .aspectRatio(DS.Games.boxAspect, contentMode: .fit)
+                    .frame(width: DS.Games.curtainCover)
+                    .clipShape(.rect(cornerRadius: DS.Radius.lg, style: .continuous))
+                VStack(spacing: DS.Space.s2) {
+                    TitleLogo(url: game.art.logo?.absoluteString, title: game.title, size: .hero, centered: true)
+                    DataLine(parts: [String(localized: game.console.name), String(localized: "con \(phone.engine.name)")], color: DS.onArtSecondary)   // no-es-título: el nombre de la app de consola
                 }
+                status(phone).frame(maxWidth: DS.Games.curtainWidth)
+                Spacer(minLength: DS.Space.s8)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(DS.Space.gutter)
-            .padding(.bottom, DS.Space.s8)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, DS.Space.gutter)
         }
         .background(DS.backdropDeep)
+        .onArt()   // sobre el arte, siempre la letra y el vidrio del modo oscuro (en claro, el nombre salía negro sobre negro)
         .overlay(alignment: .topLeading) {
             DSIconButton(symbol: "xmark", label: "Cerrar", size: .regular) { close(nil) }.shownKeyboardShortcut(.cancelAction).padding(DS.Space.gutter)
         }
@@ -80,6 +71,38 @@ struct GameLaunchView: View {
                 }
             }
         }
+    }
+
+    /// Qué pasa ahora, debajo del nombre: lo que falta con su arreglo, elegir partida o «Abriendo…» con tu partida.
+    @ViewBuilder private func status(_ phone: PhoneGame) -> some View {
+        VStack(spacing: DS.Space.s4) {
+            if let missing, case .slow = missing {
+                GameMissingNote(missing: missing)
+                // Fase 5: se avisa antes de abrir un juego lentísimo. StikDebug da el modo rápido; o se juega así.
+                VStack(spacing: DS.Space.s2) {
+                    Button { GameMissing.openStikDebug() } label: { Label("Abrir StikDebug", systemImage: "bolt").frame(maxWidth: .infinity) }
+                        .dsPrimaryButton().dsControlSize(.large)
+                    Button { self.missing = nil; slowOK = true; Task { await open(phone) } } label: { Text("Jugar así").frame(maxWidth: .infinity) }
+                        .dsSecondaryButton().dsControlSize(.large)
+                }
+            } else if let missing {
+                GameMissingNote(missing: missing)
+                // Fase 3: el camino de regreso. Instalaste la app o prendiste StikDebug: se vuelve a revisar aquí mismo.
+                Button { self.missing = nil; Task { await open(phone) } } label: {
+                    Label("Reintentar", systemImage: "arrow.clockwise").frame(maxWidth: .infinity)
+                }
+                .dsPrimaryButton().dsControlSize(.large)   // el único arreglo es el principal
+            } else if saves?.mustChoose == true, saves?.tv != nil, !chose {
+                GameNewsLine(news: .waiting, shares: true)
+                Button { choosing = true } label: { Text("Elegir con cuál sigues").frame(maxWidth: .infinity) }
+                    .dsPrimaryButton().dsControlSize(.large)
+            } else {
+                DSInlineProgress(text: Text("Abriendo \(Text(verbatim: phone.engine.name))…"))   // no-es-título: la app de consola
+                GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
+                             shares: phone.partida != nil)
+            }
+        }
+        .multilineTextAlignment(.center)
     }
 
     private func open(_ phone: PhoneGame) async {

@@ -2020,6 +2020,22 @@ TRANSLATIONS.update({
     'Un archivo llegó incompleto': 'A file arrived incomplete',
     'Va dentro de su propia app; no se baja de la TV.': 'It ships inside its own app; it doesn’t download from the TV.',
 })
+# Pulido de Juegos (1 dic 2026): el telón, el vacío de una consola y la ficha de muestra con lo que manda la TV.
+TRANSLATIONS.update({
+    'Abriendo %@…': 'Opening %@…',
+    'Ver todos': 'See all',
+    'Todavía no bajas juegos de esta consola': "You haven't downloaded games from this console yet",
+    'En la ficha de un juego, «Bajar de la TV».': 'On a game’s page, “Download from TV”.',
+    'Sin favoritos de esta consola': 'No favorites from this console',
+    'En la ficha de un juego, toca el corazón.': 'On a game’s page, tap the heart.',
+    'Ya jugaste todos': "You've played them all",
+    'Sin juegos': 'No games',
+    'Game Freak': 'Game Freak', 'Next Level Games': 'Next Level Games',
+    'Luigi llega a un hotel de lujo que resulta embrujado. Con la Succionaentes y Gomiluigi recorre piso por piso para rescatar a Mario y a sus amigos.':
+        'Luigi arrives at a luxury hotel that turns out to be haunted. With the Poltergust and Gooigi he goes floor by floor to rescue Mario and his friends.',
+    'Recorre Hoenn, atrapa Pokémon y enfrenta al Equipo Aqua y al Equipo Magma, que quieren despertar a Groudon y Kyogre. Al final espera el Frente de Batalla.':
+        'Explore Hoenn, catch Pokémon and face Team Aqua and Team Magma, who want to awaken Groudon and Kyogre. The Battle Frontier awaits at the end.',
+})
 TRANSLATIONS.update(RUNTIME_KEYS)
 
 

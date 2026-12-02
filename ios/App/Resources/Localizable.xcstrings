@@ -2672,6 +2672,17 @@
         }
       }
     },
+    "Abriendo %@…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening %@…"
+          }
+        }
+      }
+    },
     "Abriendo el juego…": {
       "extractionState": "manual",
       "localizations": {
@@ -12961,6 +12972,82 @@
         }
       }
     },
+    "En la ficha de un juego, toca el corazón.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "On a game’s page, tap the heart."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "On a game’s page, tap the heart."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "On a game’s page, click the heart."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "On a game’s page, tap the heart."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "En la ficha de un juego, toca el corazón."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "En la ficha de un juego, toca el corazón."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "En la ficha de un juego, haz clic en el corazón."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "En la ficha de un juego, toca el corazón."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "En la ficha de un juego, «Bajar de la TV».": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On a game’s page, “Download from TV”."
+          }
+        }
+      }
+    },
     "En la lista": {
       "extractionState": "manual",
       "localizations": {
@@ -15794,6 +15881,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Futurama"
+          }
+        }
+      }
+    },
+    "Game Freak": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game Freak"
           }
         }
       }
@@ -21197,6 +21295,17 @@
         }
       }
     },
+    "Luigi llega a un hotel de lujo que resulta embrujado. Con la Succionaentes y Gomiluigi recorre piso por piso para rescatar a Mario y a sus amigos.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luigi arrives at a luxury hotel that turns out to be haunted. With the Poltergust and Gooigi he goes floor by floor to rescue Mario and his friends."
+          }
+        }
+      }
+    },
     "Línea de tiempo": {
       "extractionState": "manual",
       "localizations": {
@@ -23146,17 +23255,6 @@
         }
       }
     },
-    "Nada por aquí.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing here."
-          }
-        }
-      }
-    },
     "Nada por calificar": {
       "extractionState": "manual",
       "localizations": {
@@ -23285,6 +23383,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Netflix · this week"
+          }
+        }
+      }
+    },
+    "Next Level Games": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Level Games"
           }
         }
       }
@@ -29423,6 +29532,17 @@
         }
       }
     },
+    "Recorre Hoenn, atrapa Pokémon y enfrenta al Equipo Aqua y al Equipo Magma, que quieren despertar a Groudon y Kyogre. Al final espera el Frente de Batalla.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explore Hoenn, catch Pokémon and face Team Aqua and Team Magma, who want to awaken Groudon and Kyogre. The Battle Frontier awaits at the end."
+          }
+        }
+      }
+    },
     "Reemplaza la de este iPhone si Real-Debrid la acepta con Premium.": {
       "extractionState": "manual",
       "localizations": {
@@ -33027,6 +33147,17 @@
         }
       }
     },
+    "Sin favoritos de esta consola": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No favorites from this console"
+          }
+        }
+      }
+    },
     "Sin fecha": {
       "extractionState": "manual",
       "localizations": {
@@ -33143,6 +33274,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No internet: only what's waiting on this iPhone. The rest of your Trakt shows up when it's back."
+          }
+        }
+      }
+    },
+    "Sin juegos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No games"
           }
         }
       }
@@ -37430,13 +37572,13 @@
         }
       }
     },
-    "Todavía no bajas juegos de esta consola.": {
+    "Todavía no bajas juegos de esta consola": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You haven't downloaded games from this console yet."
+            "value": "You haven't downloaded games from this console yet"
           }
         }
       }
@@ -42270,6 +42412,17 @@
         }
       }
     },
+    "Ver todos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See all"
+          }
+        }
+      }
+    },
     "Ver tu perfil": {
       "extractionState": "manual",
       "localizations": {
@@ -43155,6 +43308,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "It's on your Orbital"
+          }
+        }
+      }
+    },
+    "Ya jugaste todos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You've played them all"
           }
         }
       }

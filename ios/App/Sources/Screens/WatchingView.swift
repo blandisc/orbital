@@ -379,7 +379,7 @@ struct WatchingRatedView: View {
             .padding(.horizontal, DS.Space.gutter).padding(.bottom, DS.Layout.screenBottom)
         }
         .background(Backdrop())
-        .navigationTitle(stars == 0 ? Text("Lo que calificaste") : stars == 1 ? Text("Con 1 estrella") : Text("Con \(stars) estrellas"))
+        .dsInlineTitle(stars == 0 ? Text("Lo que calificaste") : stars == 1 ? Text("Con 1 estrella") : Text("Con \(stars) estrellas"))
     }
 }
 

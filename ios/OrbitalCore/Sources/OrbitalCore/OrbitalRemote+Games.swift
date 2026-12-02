@@ -25,6 +25,13 @@ extension OrbitalRemote {
         /// Fase 7 (Switch): la actualización que viaja con el juego (su archivo) y cuántos extras; nil si no lleva.
         public var update: String? = nil
         public var extras: Int? = nil
+        /// La ficha, la misma de la TV (`LibraryItem.extra`): de qué trata, año, géneros, estudio y jugadores. Una TV de antes
+        /// no los manda.
+        public var about: String? = nil
+        public var year: Int? = nil
+        public var genres: [String] = []
+        public var developer: String? = nil
+        public var players: String? = nil
     }
 
     /// Cómo va la copia de un juego en tu OneDrive: «en cola», «subiendo» (con cuánto), «listo», «preparando» o
@@ -73,11 +80,19 @@ extension OrbitalRemote {
         catch Failure.refused { return nil }
     }
 
+    /// El ancho en píxeles con que se pide cada arte de un juego: el fondo, a lo más que da la TV (1920; el Duo abierto a
+    /// lo ancho pide eso y más, y Fernando lo veía borroso); la portada, también para cuando hace de fondo (la ficha y el
+    /// telón sin fondo ancho, hasta ~420 pt × 3).
+    static let artWidth = ["cover": 1000, "hero": 1920]
+
     static func parseGames(_ json: JSON?, base: URL?) -> [LibraryGame] {
         func art(_ id: String, _ kind: String) -> URL? {
             guard let base, let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#")))
             else { return nil }
-            return URL(string: "/api/art/\(encoded)?kind=\(kind)", relativeTo: base)?.absoluteURL
+            // La portada y el fondo, al tamaño que se ven (la TV guarda la reducción): el original de un fondo pesa megas y
+            // por Tailscale tardaba en salir (1 dic 2026). El logo va entero: es chico y lleva transparencia.
+            let width = artWidth[kind].map { "&w=\($0)" } ?? ""
+            return URL(string: "/api/art/\(encoded)?kind=\(kind)\(width)", relativeTo: base)?.absoluteURL
         }
         return (json?["games"]?.array ?? []).compactMap { g in
             guard let id = g["id"]?.nonEmptyString, let title = g["title"]?.nonEmptyString else { return nil }
@@ -89,7 +104,10 @@ extension OrbitalRemote {
                                bytes: Int64(g["size"]?.doubleValue ?? 0), file: g["file"]?.bool ?? false,
                                engine: g["engine"]?.nonEmptyString, launch: g["launch"]?.nonEmptyString,
                                problem: g["problem"]?.nonEmptyString, cloud: Cloud.parse(g["cloud"]), cloudOk: g["cloud_ok"]?.bool,
-                               update: g["update"]?.nonEmptyString, extras: g["dlc"]?.doubleValue.map(Int.init).flatMap { $0 > 0 ? $0 : nil })
+                               update: g["update"]?.nonEmptyString, extras: g["dlc"]?.doubleValue.map(Int.init).flatMap { $0 > 0 ? $0 : nil },
+                               about: g["description"]?.nonEmptyString, year: g["year"]?.string.flatMap { Int($0.prefix(4)) } ?? g["year"]?.doubleValue.map(Int.init),
+                               genres: (g["genres"]?.array ?? []).compactMap(\.nonEmptyString), developer: g["developer"]?.nonEmptyString,
+                               players: g["players"]?.string ?? g["players"]?.doubleValue.map { String(Int($0)) })
         }
     }
 

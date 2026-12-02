@@ -107,6 +107,11 @@ struct GameItem: Identifiable, Hashable {
     /// Fase 7 (Switch): viaja con su actualización y cuántos extras (como lo dice la TV en Juegos en tu iPhone).
     var withUpdate = false
     var extras = 0
+    /// La ficha, la misma de la TV: de qué trata, géneros, estudio y jugadores (una TV de antes no los manda).
+    var about: String?
+    var genres: [String] = []
+    var developer: String?
+    var players: String?
     /// Está completo en tu OneDrive: se puede bajar fuera de casa aunque la TV esté apagada.
     var awayReady: Bool { cloud?.ready == true && tvFile }
 
@@ -345,14 +350,15 @@ extension GamesCatalog {
             case let partida?: states[partida].map(Self.save) ?? .notYet
             }
             // no-es-título: un juego de la TV, con el nombre que tiene allá
-            return GameItem(id: g.id, title: g.title, console: GameConsole.of(system: g.system), year: 0, gigabytes: Double(g.bytes) / 1_000_000_000,   // no-es-título: un juego
+            return GameItem(id: g.id, title: g.title, console: GameConsole.of(system: g.system), year: g.year ?? 0, gigabytes: Double(g.bytes) / 1_000_000_000,   // no-es-título: un juego
                             place: phone == nil ? .tv : .phone, minutesPlayed: Int(g.playtimeSeconds / 60),
                             runs: phone == nil ? .notYet : .good, needsFastMode: phone?.engine.needsJIT ?? false, save: save,
                             favorite: g.favorite,
                             lastPlayedDays: g.lastPlayed.map { max(0, Calendar.current.dateComponents([.day], from: $0, to: now).day ?? 0) },
                             addedDays: index, art: GameArtwork(cover: g.cover, hero: g.hero, logo: g.logo), phone: phone?.id,
                             downloadable: false, tvFile: g.file && phone?.canDownload == true, engineGame: phone, tvProblem: g.problem,
-                            cloud: g.cloud, cloudOk: g.cloudOk == true, withUpdate: g.update != nil, extras: g.extras ?? 0)
+                            cloud: g.cloud, cloudOk: g.cloudOk == true, withUpdate: g.update != nil, extras: g.extras ?? 0,
+                            about: g.about, genres: g.genres, developer: g.developer, players: g.players)
                 .placed(phone.map { PhoneGame.placement(file: g.file && $0.canDownload, state: downloads[$0.id], byHand: $0.assumedCopiedByHand) },
                         state: phone.flatMap { downloads[$0.id] })
         }
@@ -371,6 +377,10 @@ extension GamesCatalog {
         func withTwoScreens(_ g: GameItem) -> GameItem { var g = g; g.dualScreen = true; return g }
         /// Fase 7: los dos de Switch viajan con su actualización (MK8 también con el pase de pistas), como en tu TV.
         func withExtras(_ g: GameItem, _ extras: Int = 0) -> GameItem { var g = g; g.withUpdate = true; g.extras = extras; return g }
+        /// La ficha como la manda la TV (1 dic 2026). Los demás de la muestra se quedan sin ella: así se ve una TV de antes.
+        func withFacts(_ g: GameItem, _ about: String, _ genres: [String], _ developer: String, _ players: String) -> GameItem {
+            var g = g; g.about = about; g.genres = genres; g.developer = developer; g.players = players; return g
+        }
         /// Los que ya tienen app de consola en el iPhone (IJ1-A) se ven como los de verdad: «Jugar», sin bajar nada.
         func asReal(_ g: GameItem) -> GameItem {
             guard g.phoneGame != nil else { return g }
@@ -378,7 +388,9 @@ extension GamesCatalog {
         }
         let s = GameConsole.nintendoSwitch
         return GamesCatalog(games: [
-            withExtras(game("lm3", "Luigi's Mansion 3", s, 2019, 7.1, .phone, played: 580, favorite: true, last: 0, added: 40)),
+            withFacts(withExtras(game("lm3", "Luigi's Mansion 3", s, 2019, 7.1, .phone, played: 580, favorite: true, last: 0, added: 40)),
+                      "Luigi llega a un hotel de lujo que resulta embrujado. Con la Succionaentes y Gomiluigi recorre piso por piso para rescatar a Mario y a sus amigos.",
+                      ["Aventura", "Acción"], "Next Level Games", "1–8"),
             withExtras(game("mk8", "Mario Kart 8 Deluxe", s, 2017, 13.4, .phone, played: 1210, favorite: true, last: 3, added: 90), 1),
             game("smo", "Super Mario Odyssey", s, 2017, 5.7, .phone, played: 0, runs: .issues, fast: true, added: 2,
                  version: "Tu copia es la 1.3.0. Con la actualización 1.4.1 corre más rápido y calienta menos el iPhone."),
@@ -394,7 +406,9 @@ extension GamesCatalog {
             game("mp", "Metroid Prime", .gamecube, 2002, 1.4, .tv, played: 0, fast: true, added: 15),
             game("halo", "Halo 2", .xbox, 2004, 4.2, .tv, played: 60, fast: true, save: .notShared, last: 40, added: 200),
             game("mkwii", "Mario Kart Wii", .wii, 2008, 2.8, .tv, played: 300, fast: true, last: 30, added: 300),
-            game("emerald", "Pokémon Esmeralda", .portables, 2004, 0.016, .phone, played: 1500, favorite: true, last: 5, added: 400),
+            withFacts(game("emerald", "Pokémon Esmeralda", .portables, 2004, 0.016, .phone, played: 1500, favorite: true, last: 5, added: 400),
+                      "Recorre Hoenn, atrapa Pokémon y enfrenta al Equipo Aqua y al Equipo Magma, que quieren despertar a Groudon y Kyogre. Al final espera el Frente de Batalla.",
+                      ["Rol"], "Game Freak", "1–2"),
             withTwoScreens(game("mkds", "Mario Kart DS", .portables, 2005, 0.032, .phone, played: 120, last: 8, added: 400)),
         ].map(asReal))
     }

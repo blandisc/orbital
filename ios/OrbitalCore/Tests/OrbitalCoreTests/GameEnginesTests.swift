@@ -61,7 +61,7 @@ final class LibraryGamesTests: XCTestCase {
         XCTAssertEqual(lm.playtimeSeconds, 3600)
         XCTAssertTrue(lm.favorite)
         XCTAssertNil(lm.logo)
-        XCTAssertEqual(lm.hero?.absoluteString, "https://legion.ts.net:8711/api/art/emu:switch%2FLuigi's%20Mansion%203.nsp?kind=hero")
+        XCTAssertEqual(lm.hero?.absoluteString, "https://legion.ts.net:8711/api/art/emu:switch%2FLuigi's%20Mansion%203.nsp?kind=hero&w=1920")
     }
 
     /// NB4 paso 1: lo que pesa un juego, si se puede bajar, y la lista de sus archivos (como la manda la TV:

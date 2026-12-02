@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 import time
 from typing import Any
 
@@ -57,6 +58,10 @@ GAME_FILE_CHUNK = 4 * 1024 * 1024
 
 MAX_PUBLIC_BODY = 16 * 1024
 MAX_SAVE_BODY = 64 * 1024 * 1024  # una partida (el disco de Xbox pesa ~5 MB); solo con llave de aparato
+
+
+# Lo que la ficha de un juego del iPhone dice como la de la TV (`LibraryItem.extra` de los emuladores).
+GAME_FACTS = ("description", "year", "genres", "developer", "players")
 
 
 def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | None = None) -> FastAPI:
@@ -560,8 +565,10 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
                    "last_played": catalog.last_played(item), "playtime": history.get("playtime", 0),
                    "favorite": catalog.is_favorite(item), "hero": bool(item.hero_path), "logo": bool(item.logo_path),
                    "phone": m.phone if m else None, "size": 0, "file": False}
+            # La ficha del iPhone con lo mismo que la de la TV: de qué trata, año, géneros, estudio y jugadores.
+            row.update({k: item.extra[k] for k in GAME_FACTS if item.extra.get(k)})
             if m is not None:
-                listing = game_listing(item)
+                listing = listed(item)
                 row.update({"engine": m.engine, "size": listing["size"], "file": bool(listing["files"]),
                             "launch": phone_games.launch_hint(item, m), "problem": listing["problem"] or None})
                 extras = phone_games.extras_of(listing["files"])  # fase 7: la ficha del iPhone lo dice como la TV
@@ -601,6 +608,31 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
             if not files and not problem and m is not None:
                 problem = "mac" if m.phone in phone_games.FROM_MAC else "preparar"
             hit = listings[item.id] = (now, {"files": files, "problem": problem, "size": sum(f.size for f in files)})
+        return hit[1]
+
+    refreshing: set[str] = set()
+    refresh_lock = threading.Lock()
+
+    def listed(item) -> dict:
+        """Para la lista del iPhone: lo último que se supo de los archivos, al momento, y se pone al día por detrás. La lista
+        no espera a recorrer carpetas (con un juego de PS3 tardaba minutos y la ficha del iPhone se veía sin nada). Bajar
+        sigue preguntando en fresco (`game_listing(fresh=True)`)."""
+        hit = listings.get(item.id)
+        if hit is None:
+            return game_listing(item)
+        if time.monotonic() - hit[0] > 60:
+            with refresh_lock:
+                if item.id in refreshing:
+                    return hit[1]
+                refreshing.add(item.id)
+
+            def refresh() -> None:
+                try:
+                    game_listing(item, fresh=True)
+                finally:
+                    with refresh_lock:
+                        refreshing.discard(item.id)
+            threading.Thread(target=refresh, daemon=True, name="orbital-listado").start()
         return hit[1]
 
     def phone_item(game_id: str):

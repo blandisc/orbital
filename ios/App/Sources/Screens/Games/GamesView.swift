@@ -58,8 +58,10 @@ struct GameConsoleView: View {
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 DSSelector(options: GameOrder.allCases.map { .init(id: $0, title: Text($0.title)) }, selection: $order)
                 if games.isEmpty {
-                    Text(order == .onPhone ? "Todavía no bajas juegos de esta consola." : "Nada por aquí.")
-                        .recipe(.footnote, color: DS.textMuted)
+                    // Un vacío enseña qué hacer y regresa a todos (antes, «Nada por aquí.» en gris).
+                    DSEmptyState(symbol: order.emptySymbol, title: order.emptyTitle, message: order.emptyMessage, fills: false) {
+                        Button("Ver todos") { order = .recent }
+                    }
                 } else {
                     LazyVGrid(columns: DS.Fold.columns(minimum: DS.Games.gridMin, spacing: DS.Space.s2)
                                   ?? [GridItem(.adaptive(minimum: DS.Games.gridMin), spacing: DS.Space.s2, alignment: .top)],
@@ -75,8 +77,7 @@ struct GameConsoleView: View {
             .padding(.bottom, DS.Layout.screenBottom)
         }
         .background(Backdrop())
-        .navigationTitle(Text(console.name))
-        .navigationSubtitle(GameConsole.countText(catalog.games(of: console).count))
+        .dsInlineTitle(Text(console.name))   // junto a «‹», sin subtítulo: era dos letras en una barra descentrada (1 dic 2026)
     }
 }
 
@@ -308,5 +309,27 @@ struct HomeGamesSection: View {
         }
         .sorted { (last($0) ?? .distantPast) > (last($1) ?? .distantPast) }
         games = GamesCatalog.items(picked, states: states, now: now)
+    }
+}
+
+extension GameOrder {
+    /// Lo que dice una consola sin juegos en ese orden (solo los que filtran pueden quedar vacíos).
+    var emptySymbol: String {
+        switch self { case .onPhone: DS.Symbol.onPhone; case .favorites: "heart"; default: "gamecontroller" }
+    }
+    var emptyTitle: Text {
+        switch self {
+        case .onPhone: Text("Todavía no bajas juegos de esta consola")
+        case .favorites: Text("Sin favoritos de esta consola")
+        case .unplayed: Text("Ya jugaste todos")
+        default: Text("Sin juegos")
+        }
+    }
+    var emptyMessage: Text? {
+        switch self {
+        case .onPhone: Text("En la ficha de un juego, «Bajar de la TV».")
+        case .favorites: Text("En la ficha de un juego, toca el corazón.")
+        default: nil
+        }
     }
 }
