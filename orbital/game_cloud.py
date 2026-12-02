@@ -586,6 +586,16 @@ def shared(config_dir: Path, make: Callable[[Path], GameCloud]) -> GameCloud:
         return _shared[path]
 
 
+def wake_shared() -> None:
+    """Al conectar OneDrive con permiso de escritura (o al cambiar algo que lo haga «automático»): la nube compartida que
+    se creó antes, sin permiso, no tenía hilo. Sin esto nada subía hasta reiniciar la TV (1 dic 2026)."""
+    with _shared_lock:
+        clouds = list(_shared.values())
+    for cloud in clouds:
+        if cloud.state["carry"] or cloud.state["remove"] or cloud.automatic:
+            cloud.start()
+
+
 def for_catalog(config_dir: Path, catalog) -> GameCloud:
     """La nube de juegos de esta TV: la sesión de OneDrive de Ajustes › Cuentas, sus juegos de emulador y sus huellas."""
     return shared(config_dir, lambda path: GameCloud(

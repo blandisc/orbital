@@ -193,7 +193,7 @@ final class GamesCatalog {
         for i in games.indices {
             guard let phone = games[i].phoneGame else { continue }
             let state = downloads[phone.id]
-            games[i] = games[i].placed(PhoneGame.placement(file: games[i].tvFile, state: state, byHand: phone.known), state: state)
+            games[i] = games[i].placed(PhoneGame.placement(file: games[i].tvFile, state: state, byHand: phone.assumedCopiedByHand), state: state)
         }
     }
 
@@ -353,7 +353,7 @@ extension GamesCatalog {
                             addedDays: index, art: GameArtwork(cover: g.cover, hero: g.hero, logo: g.logo), phone: phone?.id,
                             downloadable: false, tvFile: g.file && phone?.canDownload == true, engineGame: phone, tvProblem: g.problem,
                             cloud: g.cloud, cloudOk: g.cloudOk == true, withUpdate: g.update != nil, extras: g.extras ?? 0)
-                .placed(phone.map { PhoneGame.placement(file: g.file && $0.canDownload, state: downloads[$0.id], byHand: $0.known) },
+                .placed(phone.map { PhoneGame.placement(file: g.file && $0.canDownload, state: downloads[$0.id], byHand: $0.assumedCopiedByHand) },
                         state: phone.flatMap { downloads[$0.id] })
         }
     }

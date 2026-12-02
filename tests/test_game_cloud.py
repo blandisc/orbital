@@ -459,3 +459,21 @@ def test_a_game_with_too_many_files_says_so_instead_of_staying_out(tmp_path, mon
     assert cloud.state["games"][game.id]["state"] == "problema"
     assert cloud.state["games"][game.id]["problem"] == "demasiados"
     assert drive.uploaded == 0
+
+
+def test_connecting_onedrive_with_permission_starts_uploading_without_restarting(tmp_path, small, monkeypatch):
+    """1 dic 2026: la nube compartida se creó sin permiso (sin hilo); al conectar con escritura nada subía hasta reiniciar."""
+    drive = FakeDrive()
+    monkeypatch.setattr(game_cloud, "_shared", {})
+    def without_permission(path: Path) -> game_cloud.GameCloud:
+        made = make(tmp_path, [gba(tmp_path)], drive)
+        made.client.can_write = False  # pyright: ignore[reportAttributeAccessIssue]
+        return made
+    cloud = game_cloud.shared(tmp_path, without_permission)
+    started: list[str] = []
+    monkeypatch.setattr(cloud, "start", lambda: started.append("start"))
+    game_cloud.wake_shared()
+    assert started == [], "sin permiso no hay nada que despertar"
+    cloud.client.can_write = True  # pyright: ignore[reportAttributeAccessIssue]
+    game_cloud.wake_shared()
+    assert started == ["start"]

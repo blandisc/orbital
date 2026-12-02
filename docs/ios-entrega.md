@@ -51,3 +51,4 @@ viven en `docs/ios-interfaz.md`. Para quien dirige agentes: todo en primer plano
 agentes con simulador a la vez.
 
 - **Ningún texto vuelve al español.** Regenerar el catálogo de textos (`scripts/ios_strings.py`) conserva lo ya traducido; `tests/test_ios_strings.py` falla si algo se pierde (26 nov 2026).
+- **La app no dice «en tu iPhone» sin saberlo.** Un juego sale listo para jugar solo si Orbital lo bajó (o, con la app de consola de antes, si se copió a mano); un iPhone recién estrenado no hereda «Jugar» con la app vacía. `testWithoutADownloadAGameWithTheNewAppIsNotHere` (1 dic 2026).

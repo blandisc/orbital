@@ -184,6 +184,11 @@ public struct PhoneGame: Equatable, Sendable {
 
     public var readsShared: Bool { engine.readsSharedNow }
 
+    /// Sin registro de bajada, ¿se da por hecho que está aquí (copiado a mano)? Solo con una app de antes, que no lee la
+    /// carpeta compartida. Con la nueva, solo Orbital lo pone ahí y deja su registro: sin él, no está (un iPhone recién
+    /// estrenado decía «Jugar» y la app abría vacía, 1 dic 2026).
+    public var assumedCopiedByHand: Bool { known && !readsShared }
+
     /// Hoy Orbital puede bajarlo: a la carpeta compartida (su app la lee) o para «Abrir con…». Lo que se instala desde la
     /// Mac (Mario Party convertido) nunca.
     public var canDownload: Bool { !engine.fromMac && (readsShared || engine.opensWith) }

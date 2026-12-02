@@ -98,6 +98,20 @@ final class LibraryGamesTests: XCTestCase {
         XCTAssertEqual(url.absoluteString, "https://legion.ts.net:8711/api/companion/games/file?id=emu:gba:1&path=GOW3/PS3%20GAME/a%26b.bin")
     }
 
+    /// Un iPhone recién estrenado (1 dic 2026): sin registro de bajada, la ficha decía «Jugar» y la app abría vacía. Con
+    /// la app nueva (lee la carpeta compartida) solo Orbital pone el juego ahí: sin registro, está en la TV y se puede bajar.
+    func testWithoutADownloadAGameWithTheNewAppIsNotHere() throws {
+        defer { GameEngine.isInstalledNew = { _ in true } }
+        GameEngine.isInstalledNew = { _ in true }
+        for game in PhoneGame.known where game.readsShared {
+            XCTAssertFalse(game.assumedCopiedByHand, "\(game.id): sin bajada no está en el iPhone")
+            XCTAssertEqual(PhoneGame.placement(file: true, state: nil, byHand: game.assumedCopiedByHand), .tv(downloadable: true), game.id)
+        }
+        GameEngine.isInstalledNew = { _ in false }
+        let pikmin = try XCTUnwrap(PhoneGame.of("pikmin"))
+        XCTAssertTrue(pikmin.assumedCopiedByHand, "con la app de antes, lo copiado a mano sigue contando")
+    }
+
     /// NB4: la ficha sabe dónde está el juego por lo que dejó quien lo baja en el llavero compartido.
     func testWhereTheGameIsFollowsTheDownload() throws {
         func state(_ nota: String, _ done: Int64 = 50) -> EngineLink.DownloadState { .init(bajado: done, total: 200, nota: nota) }

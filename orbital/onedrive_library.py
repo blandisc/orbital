@@ -332,6 +332,8 @@ class Linker:
                     self._code = None
                 self.library.publish({"type": "onedrive-linked", "write": self.library.client.can_write})
                 self.library.scan_soon()
+                from orbital import game_cloud  # aquí: la nube de juegos importa la biblioteca de OneDrive
+                game_cloud.wake_shared()  # con permiso nuevo, los juegos empiezan a subir sin reiniciar la TV
                 return result
             elif result != "pending":
                 break
