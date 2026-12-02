@@ -23,6 +23,7 @@ extension DesignRulesTests {
         "route.name": "una persona (reparto)", "studio.name": "un estudio", "air.episode.name": "un episodio de un canal",
         "model.name": "en la conexión con la TV: el nombre de este aparato",
         "console": "una consola de juegos (nombre fijo)", "engine": "una app de consola del iPhone (nombre fijo, iCube…)", "pads": "el nombre del mando conectado",
+        "cheat": "un truco de un juego (lo escribes tú o viene del catálogo)", "skin": "una piel de Delta (su nombre tal cual)", "format": "un tipo de código de truco",
     ]
 
     /// Lo que solo lleva el nombre como dato (abrir la ficha, pedir a la TV, descargar): la vista que lo pinta lo cruza.

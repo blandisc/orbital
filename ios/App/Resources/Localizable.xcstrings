@@ -1764,6 +1764,17 @@
         }
       }
     },
+    "%lld prendidos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld on"
+          }
+        }
+      }
+    },
     "%lld puestos": {
       "extractionState": "manual",
       "localizations": {
@@ -6031,6 +6042,17 @@
         }
       }
     },
+    "Cada línea así: %@. Puedes pegarlo con o sin espacios.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each line like this: %@. You can paste it with or without spaces."
+          }
+        }
+      }
+    },
     "Cada sugerencia te dice de dónde sale.": {
       "localizations": {
         "en": {
@@ -6847,6 +6869,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Castilian Spanish · 1080p"
+          }
+        }
+      }
+    },
+    "Catálogo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catalog"
           }
         }
       }
@@ -9201,6 +9234,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "How long each one took last time from here. One that doesn't answer is skipped until it's back."
+          }
+        }
+      }
+    },
+    "Código": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code"
           }
         }
       }
@@ -11762,6 +11806,28 @@
         }
       }
     },
+    "El juego no aceptó este código": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The game didn't accept this code"
+          }
+        }
+      }
+    },
+    "El juego no aceptó este código. Revisa que sea del tipo que elegiste.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The game didn't accept this code. Check it's the type you chose."
+          }
+        }
+      }
+    },
     "El juego se cerró": {
       "extractionState": "manual",
       "localizations": {
@@ -12030,6 +12096,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose which one to keep"
+          }
+        }
+      }
+    },
+    "Elegir del catálogo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose from the catalog"
           }
         }
       }
@@ -14488,6 +14565,17 @@
         }
       }
     },
+    "Escribir un truco": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write a cheat"
+          }
+        }
+      }
+    },
     "Escribir una nota": {
       "extractionState": "manual",
       "localizations": {
@@ -14903,6 +14991,28 @@
         }
       }
     },
+    "Esta piel es de otra consola": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This skin is for another console"
+          }
+        }
+      }
+    },
+    "Esta piel no se pudo poner": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This skin couldn't be applied"
+          }
+        }
+      }
+    },
     "Esta semana": {
       "extractionState": "manual",
       "localizations": {
@@ -15030,6 +15140,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "This device already has its own connection."
+          }
+        }
+      }
+    },
+    "Este archivo no es una piel de Delta": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file isn't a Delta skin"
           }
         }
       }
@@ -15553,6 +15674,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "They're in Library › Downloads, above what you save on this device."
+          }
+        }
+      }
+    },
+    "Estándar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
           }
         }
       }
@@ -17348,6 +17480,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Picture"
+          }
+        }
+      }
+    },
+    "Importar una piel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import a skin"
           }
         }
       }
@@ -19309,6 +19452,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The most popular of %@"
+          }
+        }
+      }
+    },
+    "Las pieles .deltaskin son las mismas de Delta: bájalas a Archivos y elígelas aquí.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The .deltaskin skins are the same as Delta's: download them to Files and pick them here."
           }
         }
       }
@@ -23727,6 +23881,17 @@
         }
       }
     },
+    "Ninguno prendido": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None on"
+          }
+        }
+      }
+    },
     "Ninguno prendido: sin ellos no hay de dónde ver.": {
       "extractionState": "manual",
       "localizations": {
@@ -25195,6 +25360,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Download failed"
+          }
+        }
+      }
+    },
+    "No se pudo guardar la piel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The skin couldn't be saved"
           }
         }
       }
@@ -27326,6 +27502,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Getting a code…"
+          }
+        }
+      }
+    },
+    "Piel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skin"
+          }
+        }
+      }
+    },
+    "Pieles: no se borró (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skins: not deleted (%@)"
+          }
+        }
+      }
+    },
+    "Pieles: no se copió (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skins: not copied (%@)"
           }
         }
       }
@@ -31214,6 +31423,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "They are saved with the download: you can watch them offline too."
+          }
+        }
+      }
+    },
+    "Se guardan en este iPhone, junto al juego; no van a la TV. Si un truco traba el juego, apágalo y vuelve a un momento guardado.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "They're kept on this iPad, next to the game; they don't go to the TV. If a cheat freezes the game, turn it off and go back to a saved moment."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "They're kept on this iPhone, next to the game; they don't go to the TV. If a cheat freezes the game, turn it off and go back to a saved moment."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "They're kept on this Mac, next to the game; they don't go to the TV. If a cheat freezes the game, turn it off and go back to a saved moment."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "They're kept on this iPhone, next to the game; they don't go to the TV. If a cheat freezes the game, turn it off and go back to a saved moment."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Se guardan en este iPad, junto al juego; no van a la TV. Si un truco traba el juego, apágalo y vuelve a un momento guardado."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Se guardan en este iPhone, junto al juego; no van a la TV. Si un truco traba el juego, apágalo y vuelve a un momento guardado."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Se guardan en esta Mac, junto al juego; no van a la TV. Si un truco traba el juego, apágalo y vuelve a un momento guardado."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Se guardan en este iPhone, junto al juego; no van a la TV. Si un truco traba el juego, apágalo y vuelve a un momento guardado."
+                }
+              }
+            }
           }
         }
       }
@@ -35820,6 +36094,17 @@
         }
       }
     },
+    "Tipo de código": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code type"
+          }
+        }
+      }
+    },
     "Toca dos veces para abrirla. Desliza hacia arriba o abajo para cambiar el título": {
       "extractionState": "manual",
       "localizations": {
@@ -38142,6 +38427,17 @@
         }
       }
     },
+    "Todavía no tienes trucos en este juego.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You don't have cheats in this game yet."
+          }
+        }
+      }
+    },
     "Todo": {
       "extractionState": "manual",
       "localizations": {
@@ -38774,6 +39070,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Three that fit · One by one"
+          }
+        }
+      }
+    },
+    "Trucos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cheats"
+          }
+        }
+      }
+    },
+    "Trucos: no se guardaron (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cheats: not saved (%@)"
           }
         }
       }
@@ -41285,6 +41603,17 @@
         }
       }
     },
+    "Tus trucos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your cheats"
+          }
+        }
+      }
+    },
     "Tus videos se ven directo, sin bajarlos completos": {
       "extractionState": "manual",
       "localizations": {
@@ -41830,6 +42159,17 @@
         }
       }
     },
+    "Uno prendido": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One on"
+          }
+        }
+      }
+    },
     "Unos dos minutos cada una. Avanzas tú y al final lo pruebas, sin tocar tus cuentas.": {
       "extractionState": "manual",
       "localizations": {
@@ -42056,6 +42396,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "It ships inside its own app; it doesn’t download from the TV."
+          }
+        }
+      }
+    },
+    "Vale para todos los juegos de esta consola. Si una piel no trae acomodo para acostado o el Duo abierto, ahí se ve la estándar.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It applies to every game on this console. If a skin has no layout for landscape or the open Duo, the standard one shows there."
           }
         }
       }
@@ -42990,6 +43341,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vibrate on touch"
+          }
+        }
+      }
+    },
+    "Vidas infinitas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Infinite lives"
           }
         }
       }

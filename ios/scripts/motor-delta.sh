@@ -20,6 +20,25 @@ mkdir -p "$TRABAJO"
 
 # El adaptador, generado fuera del repo (el .xcodeproj no se sube).
 rsync -a --delete "$IOS/Engines/OrbitalDeltaMotor/" "$TRABAJO/OrbitalDeltaMotor/"
+# DL-4: el catálogo de trucos del DS (CheatBase de Delta) en dos tablas, `juegos` (sha1 → romID) y `trucos`, comprimido.
+CB=$DELTA/External/CheatBase/cheatbase.sqlite
+[ -f "$CB" ] || { echo "No encuentro $CB (submódulo External/CheatBase)" >&2; exit 1; }
+REC=$TRABAJO/OrbitalDeltaMotor/Recursos
+mkdir -p "$REC"; rm -f "$TRABAJO/trucos-ds.sqlite"
+sqlite3 "$TRABAJO/trucos-ds.sqlite" "ATTACH '$CB' AS s;
+CREATE TABLE juegos(sha1 TEXT PRIMARY KEY, romID INTEGER, titulo TEXT) WITHOUT ROWID;
+INSERT OR IGNORE INTO juegos SELECT lower(r.romHashSHA1), r.romID,
+  (SELECT releaseTitleName FROM s.RELEASES e WHERE e.romID = r.romID LIMIT 1)
+  FROM s.ROMS r WHERE r.romHashSHA1 IS NOT NULL AND r.romID IN (SELECT romID FROM s.CHEATS);
+CREATE TABLE trucos(romID INTEGER, nombre TEXT, codigo TEXT, activar TEXT, descripcion TEXT, categoria TEXT);
+INSERT INTO trucos SELECT c.romID, c.cheatName, c.cheatCode, c.cheatActivation, c.cheatDescription, k.cheatCategory
+  FROM s.CHEATS c JOIN s.CHEAT_CATEGORIES k ON k.cheatCategoryID = c.cheatCategoryID;
+CREATE INDEX trucos_rom ON trucos(romID); VACUUM;"
+xcrun swift -e 'import Foundation
+let a = CommandLine.arguments
+let d = try (Data(contentsOf: URL(fileURLWithPath: a[1])) as NSData).compressed(using: .lzfse) as Data
+try d.write(to: URL(fileURLWithPath: a[2]))' "$TRABAJO/trucos-ds.sqlite" "$REC/trucos-ds.lzfse"
+
 ( cd "$TRABAJO/OrbitalDeltaMotor" && xcodegen -q )
 
 commit() { git -C "$1" rev-parse --short HEAD; }

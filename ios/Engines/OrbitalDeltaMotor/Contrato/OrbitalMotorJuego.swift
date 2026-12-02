@@ -13,6 +13,12 @@ import UIKit
     /// Abre `rom` con su partida en `partida` (el .sav o .dsv que lee al empezar y escribe al guardar). `alPausar` se llama con
     /// el botón de menú del mando o de la piel. Nil si no puede abrirlo.
     func jugar(rom: URL, consola: String, partida: URL, alPausar: @escaping @MainActor () -> Void) -> OrbitalJuegoAbierto?
+    /// DL-4: el catálogo de trucos del DS (CheatBase de Delta, tablas `juegos` y `trucos`), ya abierto en Caches. Opcional:
+    /// un motor armado antes de DL-4 no lo trae y Orbital solo ofrece escribirlos a mano.
+    @objc optional var catalogoDeTrucos: URL? { get }
+    /// DL-5: lee una piel `.deltaskin`: [nombre, identificador, consola de Orbital («gba», «gbc», «nds»)], o nil si no es
+    /// una piel que el motor sepa abrir.
+    @objc optional func leerPiel(_ url: URL) -> [String]?
 }
 
 /// Un juego abierto dentro de Orbital.
@@ -33,4 +39,11 @@ import UIKit
     var velocidadMaxima: Double { get }
     /// El cuadro actual del juego, sin controles (la foto de dónde te quedaste).
     func foto() -> UIImage?
+    /// DL-4: activa un truco (`codigo` con su forma, una línea por código; `formato` como «Action Replay»). false si el
+    /// núcleo no lo acepta. Opcional para que un motor anterior no tumbe la app: sin él, Orbital no muestra «Trucos».
+    @objc optional func activarTruco(_ codigo: String, formato: String) -> Bool
+    @objc optional func desactivarTruco(_ codigo: String)
+    /// DL-5: pone una piel importada (nil: la estándar). false si no es de esta consola. En una postura que la piel no trae
+    /// (acostado, el Duo abierto) se ve la estándar.
+    @objc optional func ponerPiel(_ url: URL?) -> Bool
 }

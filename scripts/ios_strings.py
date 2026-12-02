@@ -2064,6 +2064,26 @@ TRANSLATIONS.update({
     "Juego dentro: no se borró un momento viejo (%@)": "Game inside: an old moment wasn't deleted (%@)",
     "Volver a este momento": "Go back to this moment",
     "Juego dentro: no volvió el audio del reproductor (%@)": "Game inside: the player's audio didn't come back (%@)",
+    # DL-4: trucos dentro (2 dic 2026).
+    "Trucos": "Cheats", "Tus trucos": "Your cheats", "Ninguno prendido": "None on", "Uno prendido": "One on", "%lld prendidos": "%lld on",
+    "Todavía no tienes trucos en este juego.": "You don't have cheats in this game yet.",
+    "Se guardan en este iPhone, junto al juego; no van a la TV. Si un truco traba el juego, apágalo y vuelve a un momento guardado.":
+        "They're kept on this iPhone, next to the game; they don't go to the TV. If a cheat freezes the game, turn it off and go back to a saved moment.",
+    "Escribir un truco": "Write a cheat", "Elegir del catálogo": "Choose from the catalog", "Catálogo": "Catalog",
+    "Tipo de código": "Code type", "Código": "Code", "Vidas infinitas": "Infinite lives",
+    "Cada línea así: %@. Puedes pegarlo con o sin espacios.": "Each line like this: %@. You can paste it with or without spaces.",
+    "El juego no aceptó este código": "The game didn't accept this code",
+    "El juego no aceptó este código. Revisa que sea del tipo que elegiste.": "The game didn't accept this code. Check it's the type you chose.",
+    "Trucos: no se guardaron (%@)": "Cheats: not saved (%@)",
+    # DL-5: pieles dentro (2 dic 2026).
+    "Piel": "Skin", "Estándar": "Standard", "Importar una piel": "Import a skin",
+    "Esta piel es de otra consola": "This skin is for another console", "Esta piel no se pudo poner": "This skin couldn't be applied",
+    "Este archivo no es una piel de Delta": "This file isn't a Delta skin", "No se pudo guardar la piel": "The skin couldn't be saved",
+    "Las pieles .deltaskin son las mismas de Delta: bájalas a Archivos y elígelas aquí.":
+        "The .deltaskin skins are the same as Delta's: download them to Files and pick them here.",
+    "Vale para todos los juegos de esta consola. Si una piel no trae acomodo para acostado o el Duo abierto, ahí se ve la estándar.":
+        "It applies to every game on this console. If a skin has no layout for landscape or the open Duo, the standard one shows there.",
+    "Pieles: no se copió (%@)": "Skins: not copied (%@)", "Pieles: no se borró (%@)": "Skins: not deleted (%@)",
 })
 TRANSLATIONS.update(RUNTIME_KEYS)
 

@@ -24,6 +24,26 @@ import MelonDSDeltaCore
     }
     public var consolas: [String] { ["gb", "gbc", "gba", "nds"] }
 
+    /// El catálogo de trucos del DS: viene comprimido en el motor (`trucos-ds.lzfse`, 3 MB; abierto pesa 23 MB) y se abre
+    /// una vez en Caches. Lo arma `motor-delta.sh` desde el CheatBase de Delta.
+    public var catalogoDeTrucos: URL? {
+        guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first,
+              let comprimido = Bundle(for: OrbitalDeltaMotor.self).url(forResource: "trucos-ds", withExtension: "lzfse")
+        else { return nil }
+        let abierto = caches.appendingPathComponent("trucos-ds.sqlite")
+        let marca = caches.appendingPathComponent("trucos-ds.version")
+        let version = version
+        if FileManager.default.fileExists(atPath: abierto.path), (try? String(contentsOf: marca, encoding: .utf8)) == version {
+            return abierto
+        }
+        do {
+            let datos = try (Data(contentsOf: comprimido) as NSData).decompressed(using: .lzfse) as Data
+            try datos.write(to: abierto, options: .atomic)
+            try version.write(to: marca, atomically: true, encoding: .utf8)
+            return abierto
+        } catch { return nil }
+    }
+
     static func tipo(_ consola: String) -> GameType? {
         switch consola {
         case "gba": return .gba
@@ -31,6 +51,18 @@ import MelonDSDeltaCore
         case "nds", "ds": return .ds
         default: return nil
         }
+    }
+
+    public func leerPiel(_ url: URL) -> [String]? {
+        guard let piel = ControllerSkin(fileURL: url) else { return nil }
+        let consola: String
+        switch piel.gameType {
+        case .gba: consola = "gba"
+        case .gbc: consola = "gbc"
+        case .ds: consola = "nds"
+        default: return nil
+        }
+        return [piel.name, piel.identifier, consola]
     }
 
     public func jugar(rom: URL, consola: String, partida: URL, alPausar: @escaping @MainActor () -> Void) -> OrbitalJuegoAbierto? {
@@ -52,6 +84,28 @@ struct JuegoDeOrbital: GameProtocol {
 /// o, si hay un mando (Bluetooth o teclado), el mando, con la piel escondida (como Delta: `updateControllers`).
 final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     var alPausar: (@MainActor () -> Void)?
+    /// La piel importada que elegiste (DL-5); nil, la estándar.
+    var pielElegida: ControllerSkin?
+
+    /// La elegida si trae acomodo para la pantalla de ahora; si no, la estándar (como Delta cuando una piel no trae
+    /// horizontal). Solo cambia la piel si hace falta: ponerla de nuevo rehace toda la vista de controles.
+    func acomodarPiel() {
+        guard let window = view.window, let tipo = game?.type else { return }
+        let traits = ControllerSkin.Traits.defaults(for: window)
+        let quiere: ControllerSkin? = pielElegida.flatMap { $0.supportedTraits(for: traits) != nil ? $0 : nil }
+            ?? ControllerSkin.standardControllerSkin(for: tipo)
+        guard let quiere, controllerView.controllerSkin?.identifier != quiere.identifier else { return }
+        controllerView.controllerSkin = quiere
+        view.setNeedsLayout()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        acomodarPiel()
+    }
+
+    /// Cuando el juego ya corre (DeltaCore lo arranca en `viewDidAppear`): los trucos se activan hasta entonces.
+    var alEmpezar: (() -> Void)?
     private static let vigilando: Void = { ExternalGameControllerManager.shared.startMonitoring() }()
 
     override func viewDidLoad() {
@@ -66,6 +120,7 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         acomodarMandos()
+        alEmpezar?()
     }
 
     /// Sin un jugador asignado, DeltaCore ignora todo lo que se aprieta (ni la piel llegaba al juego).
@@ -104,11 +159,18 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
 @objc final class JuegoAbiertoDelta: NSObject, OrbitalJuegoAbierto {
     private let vista = PantallaDelta()
     private let juego: JuegoDeOrbital
+    /// Los trucos activos (código → formato). DeltaCore no los vuelve a poner al arrancar el núcleo, así que los que llegan
+    /// antes se activan en `alEmpezar`.
+    private var trucos: [String: String] = [:]
 
     init(juego: JuegoDeOrbital, alPausar: @escaping @MainActor () -> Void) {
         self.juego = juego
         super.init()
         vista.alPausar = alPausar
+        vista.alEmpezar = { [weak self] in
+            guard let self else { return }
+            for (codigo, formato) in trucos { _ = activar(codigo, formato: formato) }
+        }
         vista.delegate = vista
         vista.game = juego
     }
@@ -151,4 +213,39 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     }
 
     func foto() -> UIImage? { vista.emulatorCore?.videoManager.snapshot() }
+
+    /// DL-5: la piel de esta consola, o la estándar con nil.
+    func ponerPiel(_ url: URL?) -> Bool {
+        if let url {
+            guard let piel = ControllerSkin(fileURL: url), piel.gameType == juego.type else { return false }
+            vista.pielElegida = piel
+        } else {
+            vista.pielElegida = nil
+        }
+        vista.acomodarPiel()
+        return true
+    }
+
+    /// DL-4: el formato por su nombre, como lo dice el núcleo de esta consola (`supportedCheatFormats`).
+    func activarTruco(_ codigo: String, formato: String) -> Bool {
+        trucos[codigo] = formato
+        guard vista.emulatorCore?.state != .stopped else { return true }
+        let bien = activar(codigo, formato: formato)
+        if !bien { trucos[codigo] = nil }
+        return bien
+    }
+
+    private func activar(_ codigo: String, formato: String) -> Bool {
+        guard let core = vista.emulatorCore,
+              let tipo = Delta.core(for: juego.type)?.supportedCheatFormats.first(where: { $0.name == formato })?.type
+        else { return false }
+        do { try core.activate(Cheat(code: codigo, type: tipo)); return true } catch { return false }
+    }
+
+    func desactivarTruco(_ codigo: String) {
+        trucos[codigo] = nil
+        guard let core = vista.emulatorCore,
+              let tipo = Delta.core(for: juego.type)?.supportedCheatFormats.first?.type else { return }
+        core.deactivate(Cheat(code: codigo, type: tipo))   // DeltaCore lo busca por el código
+    }
 }

@@ -26,6 +26,17 @@ struct InsideGameTests {
         #expect(InsideGame.rom(in: files, console: "nds") == nil)
     }
 
+    /// DL-6: un juego de Game Boy de la TV vive en «Game Boy Advance»; dentro se abre con Gambatte, no con VBA-M.
+    @Test func gameBoyInsideGameBoyAdvance() {
+        let dir = URL(fileURLWithPath: "/j/zelda")
+        let rom = InsideGame.rom(in: [dir.appendingPathComponent("Zelda DX.gbc")], console: "gba")
+        #expect(rom?.lastPathComponent == "Zelda DX.gbc")
+        #expect(InsideGame.console(of: rom!, fallback: "gba") == "gbc")
+        #expect(InsideGame.console(of: dir.appendingPathComponent("a.GB"), fallback: "gba") == "gb")
+        #expect(InsideGame.console(of: dir.appendingPathComponent("a.zip"), fallback: "GBA") == "gba")
+        #expect(InsideGame.save(for: rom!, console: "gbc").lastPathComponent == "Zelda DX.sav")
+    }
+
     @Test func speedCapsLikeDelta() {
         #expect(InsideGame.maxSpeed(console: "gbc") == 4)
         #expect(InsideGame.maxSpeed(console: "gba") == 3)

@@ -18,6 +18,12 @@ struct GameInsideView: View {
     /// Los guardados rápidos (DL-3), el más nuevo primero, con su foto ya leída.
     @State private var moments: [InsideStates.Slot] = []
     @State private var photos: [URL: Image] = [:]
+    /// Los trucos (DL-4): solo si el motor sabe de ellos.
+    @State private var cheats: InsideCheatsModel?
+    @State private var showsCheats = false
+    /// Las pieles (DL-5): solo si el motor sabe de ellas.
+    @State private var skins: InsideSkinsModel?
+    @State private var showsSkins = false
 
     var body: some View {
         ZStack {
@@ -30,7 +36,15 @@ struct GameInsideView: View {
         .onAppear { Orientation.rotate(allowed: .allButUpsideDown, to: .portrait) }
         .onDisappear { Orientation.rotate(allowed: .portrait, to: .portrait) }
         .onChange(of: paused) { _, now in now ? playing.open.pausar() : playing.open.seguir() }
-        .task { loadMoments() }
+        .task {
+            loadMoments()
+            if InsideCheatsModel.supported(playing.open) { cheats = InsideCheatsModel(session: playing.session, open: playing.open) }
+            if InsideSkinsModel.supported(playing.open) { skins = InsideSkinsModel(console: playing.session.console, open: playing.open) }
+            if Demo.has("-demo-cheats") { paused = true; showsCheats = true }
+            if Demo.has("-demo-skins") { paused = true; showsSkins = true }
+        }
+        .appSheet(isPresented: $showsCheats) { if let cheats { GameCheatsSettings(model: cheats) } }
+        .appSheet(isPresented: $showsSkins) { if let skins { GameSkinsSettings(model: skins) } }
     }
 
     /// La pausa de Orbital (la misma que la del juego de muestra): seguir, acelerar, guardar este momento o volver a uno, y
@@ -55,6 +69,13 @@ struct GameInsideView: View {
             }
             DSRow(title: Text("Guardar este momento"), detail: Text("Se quedan los últimos \(String(InsideStates.keep))"),
                   symbol: "bookmark") { saveMoment() }
+            if let cheats {
+                DSRow(title: Text("Trucos"), detail: cheatsDetail(cheats), symbol: "wand.and.stars") { showsCheats = true }
+            }
+            if let skins {
+                DSRow(title: Text("Piel"), detail: skins.chosenName.map { Text(verbatim: $0) } ?? Text("Estándar"),
+                      symbol: "rectangle.on.rectangle") { showsSkins = true }
+            }
             ForEach(moments) { slot in
                 DSRow(title: Text("Volver a este momento"),
                       detail: Text(slot.date.formatted(.relative(presentation: .named))).monospacedDigit(),
@@ -113,6 +134,10 @@ struct GameInsideView: View {
 
     private var speedDetail: Text {
         playing.open.velocidad > 1 ? Text("Normal") : Text(verbatim: "×\(Int(playing.session.maxSpeed))")
+    }
+
+    private func cheatsDetail(_ model: InsideCheatsModel) -> Text {
+        switch model.activeCount { case 0: Text("Ninguno prendido"); case 1: Text("Uno prendido"); default: Text("\(model.activeCount) prendidos") }
     }
 
     private func leave() async {
@@ -177,6 +202,7 @@ struct InsideSession {
     /// Arranca el juntar con la TV de este juego: `<ROM>.sav` en la TV es el mismo archivo junto al ROM aquí (mGBA).
     static func session(_ phone: PhoneGame, console: String) -> InsideSession? {
         guard let rom = rom(phone, console: console) else { return nil }
+        let console = InsideGame.console(of: rom, fallback: console)   // un .gbc en «Game Boy Advance» se abre como GBC
         let save = InsideGame.save(for: rom, console: console)
         let partida = Partida(id: InsideGame.partidaID(phone), root: rom.deletingLastPathComponent(),
                               folders: [.init(tv: save.lastPathComponent, here: save.lastPathComponent)])
@@ -185,6 +211,11 @@ struct InsideSession {
     }
 
     static func open(_ s: InsideSession, onPause: @escaping @MainActor () -> Void) -> OrbitalJuegoAbierto? {
-        InsideEngines.delta?.jugar(rom: s.rom, consola: s.console, partida: s.save, alPausar: onPause)
+        let open = InsideEngines.delta?.jugar(rom: s.rom, consola: s.console, partida: s.save, alPausar: onPause)
+        if let open {
+            InsideCheatsModel.applySaved(folder: s.rom.deletingLastPathComponent(), to: open)
+            InsideSkinsModel.applySaved(console: s.console, to: open)
+        }
+        return open
     }
 }

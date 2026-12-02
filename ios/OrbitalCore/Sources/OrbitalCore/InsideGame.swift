@@ -13,10 +13,23 @@ public enum InsideGame {
         edition == .ultra && !catalyst && engines.contains(engine) && motorConsoles.contains(console.lowercased())
     }
 
-    /// Las extensiones de ROM de cada consola que el motor abre.
+    /// Las extensiones de ROM de cada consola que el motor abre. En Orbital, Game Boy y Game Boy Color viven dentro de
+    /// «Game Boy Advance» (`GameConsole.of(system:)`), así que esa consola también acepta `.gb` y `.gbc` (DL-6).
     public static let romExtensions: [String: Set<String>] = [
-        "gba": ["gba"], "gb": ["gb", "gbc"], "gbc": ["gbc", "gb"], "nds": ["nds"],
+        "gba": ["gba", "gbc", "gb"], "gb": ["gb", "gbc"], "gbc": ["gbc", "gb"], "nds": ["nds"],
     ]
+
+    /// La consola de verdad de un ROM, por su extensión: es la que decide el núcleo (VBA-M, Gambatte o melonDS), los topes
+    /// de acelerar, los trucos y las pieles. Sin extensión conocida, la de la ficha.
+    public static func console(of rom: URL, fallback: String) -> String {
+        switch rom.pathExtension.lowercased() {
+        case "gba": "gba"
+        case "gbc": "gbc"
+        case "gb": "gb"
+        case "nds": "nds"
+        default: fallback.lowercased()
+        }
+    }
 
     /// El ROM dentro de la carpeta del juego (la que llena «Bajar»): el primero, por nombre, con extensión de su consola.
     public static func rom(in files: [URL], console: String) -> URL? {

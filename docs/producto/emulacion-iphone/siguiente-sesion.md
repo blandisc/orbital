@@ -47,17 +47,27 @@ Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
 - **Hecho sin comprobar**: partida que llega a la TV de verdad (OrbitalPartidas, mismo camino que las apps), mando
   Bluetooth (esconde la piel; en el simulador se forzó con `-demo-skin`), audio de vuelta al reproductor, SE y Duo,
   iPhone de verdad, que «Volver a este momento» regrese a un punto distinto (el ROM de prueba siempre se ve igual).
-- **No hecho**: DL-4 (trucos: catálogo en DS, a mano en GB/GBC/GBA), DL-5 (importar pieles `.deltaskin`), DL-6 (DS a
-  fondo: micrófono, pantallas), DL-7 (cierre). `ios/scripts/catalyst_proyecto.py` sigue roto (de antes).
-- Siguiente: lo que Fer encuentre al probar en el Duo, y DL-4 en una sesión nueva:
-  - TP-A: trucos como Delta. GB/GBC/GBA se escriben a mano; DS también del catálogo CheatBase, que Delta lee de un SQLite.
-  - Formatos de DeltaCore por consola (`CheatType`): GameShark, Action Replay y Code Breaker en GBA; Game Genie y
-    GameShark en GBC; Action Replay en DS.
-  - Se activan con `EmulatorCore.activate(_ cheat:)`: hace falta agregarlo al contrato `OrbitalJuegoAbierto` y al motor.
-  - Se guardan por juego junto al ROM (no van a la TV). Se entra desde la pausa con una fila «Trucos».
-  - Lo visual va en el catálogo (DSRow, `DSSheet`) y los textos en `ios_strings.py`.
-  - Prueba: ROM homebrew que lea una dirección que el truco cambie (como el de SRAM, en `/var/tmp/motor-delta-work/rom`;
-    se arma con `xcrun clang -target armv4t-none-eabi`).
+- **DL-4 trucos, comprobado con toques** (2 dic, simulador iPhone 17 Pro iOS 27, ROMs homebrew propios en
+  `/var/tmp/motor-delta-work/rom-{trucos,gb,ds}`): fila «Trucos» en la pausa («Ninguno prendido», «Uno prendido», «N
+  prendidos»). GBA con Code Breaker, GB con GameShark y DS con Action Replay cambian la pantalla del juego; apagar lo
+  deshace; borrar con deslizar; escribir a mano acomoda el código solo (con o sin espacios). Se guardan en `trucos.json`
+  junto al ROM (no van a la TV) y se prenden solos al abrir. DS: «Elegir del catálogo» busca por el SHA-1 del ROM en
+  CheatBase (`trucos-ds.lzfse` dentro del motor, 3 MB; se abre a 23 MB en Caches); comprobado con un renglón de prueba.
+  Ojo: Gambatte (GB/GBC) y melonDS (DS) aplican los trucos en el VBlank; un juego sin esa interrupción no los ve.
+- **DL-5 pieles, comprobado con toques**: fila «Piel» en la pausa con el nombre de la elegida; la lista trae «Estándar» y
+  las importadas, con «Quitar» al deslizar; la elegida se pone al cerrar la hoja (piel de prueba con su capa de depuración
+  visible) y se recuerda por consola (GB y GBC comparten). **Sin comprobar**: el selector de Archivos (en el simulador
+  adelgazado no abre carpetas; la piel se puso a mano en `Pieles/gba`), el aviso «Esta piel es de otra consola», acostado
+  (la pantalla del juego no gira en el simulador) y las posturas del Duo; el motor cae a la estándar si la piel no trae
+  acomodo para la pantalla de ahora.
+- **DL-6, en parte**: arreglado que GB y GBC (viven en la carpeta «gba» de Orbital) no se abrían dentro: se busca también
+  `.gb`/`.gbc` y la consola sale de la extensión (`InsideGame.console(of:)`, prueba `gameBoyInsideGameBoyAdvance`). GB
+  con piel de GBC y DS con sus dos pantallas, comprobados con toques. **No hecho**: texto del micrófono del DS en
+  `project.yml` (archivo compartido), BIOS (usa la interna de melonDS), `.dsv` con la TV.
+- **No hecho**: DL-7 (revisión por un agente que no escribió el código, guías). `ios/scripts/catalyst_proyecto.py`
+  sigue roto (de antes).
+- Motor: hay que volver a armarlo con `ios/scripts/motor-delta.sh` (trae el catálogo y los métodos nuevos, todos
+  `optional`: un motor viejo no truena, solo no ofrece Trucos ni Piel).
 
 ## Mapa por consola y plan (30 nov, noche)
 

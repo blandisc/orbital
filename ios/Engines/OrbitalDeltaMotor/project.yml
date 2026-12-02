@@ -11,6 +11,9 @@ targets:
     sources:
       - path: Sources
       - path: Contrato
+      - path: Recursos          # lo llena motor-delta.sh (trucos-ds.lzfse); no va a git
+        optional: true
+        buildPhase: resources
     dependencies:
       - framework: DeltaCore.framework
         implicit: true

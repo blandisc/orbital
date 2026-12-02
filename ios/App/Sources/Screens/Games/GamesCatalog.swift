@@ -418,7 +418,12 @@ extension GamesCatalog {
                      runs: runs, note: note, needsFastMode: fast, save: save, favorite: favorite, lastPlayedDays: last,
                      addedDays: added, versionHint: version, runsSource: source)
         }
-        func withTwoScreens(_ g: GameItem) -> GameItem { var g = g; g.dualScreen = true; return g }
+        /// Como un juego de DS de la TV: va a Delta por su consola (DL-6, para probar el DS dentro en la demo).
+        func withTwoScreens(_ g: GameItem) -> GameItem {
+            var g = g; g.dualScreen = true
+            g.engineGame = PhoneGame(id: g.id, engine: .delta, launch: URL(string: "delta://")!, partida: nil, names: [])
+            return g
+        }
         /// Fase 7: los dos de Switch viajan con su actualización (MK8 también con el pase de pistas), como en tu TV.
         func withExtras(_ g: GameItem, _ extras: Int = 0) -> GameItem { var g = g; g.withUpdate = true; g.extras = extras; return g }
         /// La ficha como la manda la TV (1 dic 2026). Los demás de la muestra se quedan sin ella: así se ve una TV de antes.
