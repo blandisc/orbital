@@ -513,10 +513,10 @@ index 0000000..e0a0e78
 +}
 diff --git a/src/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift b/src/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift
 new file mode 100644
-index 0000000..76bafeb
+index 0000000..b9e61be
 --- /dev/null
 +++ b/src/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift
-@@ -0,0 +1,296 @@
+@@ -0,0 +1,299 @@
 +//
 +//  OrbitalMeloNX.swift
 +//  MeloNX
@@ -552,6 +552,9 @@ index 0000000..76bafeb
 +        // La MeloNX de Orbital siempre es el emulador: el modo «usar este iPhone como control» de otra consola dejaba la
 +        // pantalla en negro al abrir un juego desde Orbital (nunca arrancaba Ryujinx; 1 dic 2026, Luigi's Mansion 3).
 +        UserDefaults.standard.set("emulator", forKey: "MeloNXAppMode")
++        // Y pide el modo rápido (JIT) a StikDebug al abrir un juego: venía apagado y el juego esperaba el JIT para siempre
++        // con la pantalla en negro.
++        UserDefaults.standard.set(true, forKey: "stikJIT")
 +        MotorInfo.anunciar(motor: motor)
 +        FotoDelJuego.instalar()
 +        _ = OrbitalPartidas.start(partidas())
