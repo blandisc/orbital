@@ -1,0 +1,36 @@
+import UIKit
+
+// El contrato entre Orbital y un motor de juego que vive dentro de la app (DL-A, 2 dic 2026). Este mismo archivo lo compilan
+// la app y el motor; lo que los une al cargar el motor (`Bundle.load()`) es el nombre de Objective-C de cada protocolo, así
+// que no se renombran. La app nunca enlaza el motor: sin él (Plus, App Store, Mac, la CI) todo sigue como antes.
+
+/// Un motor: arma la pantalla de un juego de las consolas que sabe abrir.
+@MainActor @objc(OrbitalMotorJuego) public protocol OrbitalMotorJuego: NSObjectProtocol {
+    /// Versión del motor y de sus núcleos, para el diagnóstico («Delta 2.0 · DeltaCore 869042a…»).
+    var version: String { get }
+    /// Las consolas que abre, con los ids de Orbital («gb», «gbc», «gba», «nds»).
+    var consolas: [String] { get }
+    /// Abre `rom` con su partida en `partida` (el .sav o .dsv que lee al empezar y escribe al guardar). `alPausar` se llama con
+    /// el botón de menú del mando o de la piel. Nil si no puede abrirlo.
+    func jugar(rom: URL, consola: String, partida: URL, alPausar: @escaping @MainActor () -> Void) -> OrbitalJuegoAbierto?
+}
+
+/// Un juego abierto dentro de Orbital.
+@MainActor @objc(OrbitalJuegoAbierto) public protocol OrbitalJuegoAbierto: NSObjectProtocol {
+    /// La pantalla del juego con sus controles (la piel); Orbital la pone a pantalla completa.
+    var pantalla: UIViewController { get }
+    func pausar()
+    func seguir()
+    /// Escribe la partida en su archivo, sin detener el juego.
+    func guardar()
+    /// Guarda la partida y detiene el juego (y su audio).
+    func terminar()
+    /// Guardado rápido: una foto de todo el estado, solo en este aparato.
+    func guardarEstado(en url: URL) -> Bool
+    func cargarEstado(de url: URL) -> Bool
+    /// 1 es normal; hasta `velocidadMaxima` (GBC ×4, GBA ×3, DS ×3).
+    var velocidad: Double { get set }
+    var velocidadMaxima: Double { get }
+    /// El cuadro actual del juego, sin controles (la foto de dónde te quedaste).
+    func foto() -> UIImage?
+}

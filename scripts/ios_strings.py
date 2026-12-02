@@ -2052,6 +2052,11 @@ TRANSLATIONS.update({
     'Bájalos o juégalos allá': 'Download them or play them there', 'De tu TV': 'From your TV', 'Dónde se juega': 'Where it plays',
     'Jugadores': 'Players', 'Lo que jugaste estos días': 'What you played lately', 'Salió': 'Released', 'Tu partida': 'Your game',
 })
+# DL-A (2 dic 2026): jugar dentro de Orbital con el motor de Delta.
+TRANSLATIONS.update({
+    "Acelerar": "Fast forward",
+    "Juego dentro: no volvió el audio del reproductor (%@)": "Game inside: the player's audio didn't come back (%@)",
+})
 TRANSLATIONS.update(RUNTIME_KEYS)
 
 

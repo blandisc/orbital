@@ -1,0 +1,41 @@
+import Foundation
+
+/// DL-A (2 dic 2026): Game Boy, Game Boy Color, GBA y DS se juegan dentro de Orbital con el motor de Delta, sin abrir la app
+/// Delta. Solo en Ultra, solo en el iPhone (el motor no compila para la Mac y el iPad nunca es Ultra) y solo si el motor
+/// viene en la app (lo copia el paso «Motores de juego dentro» de project.yml). Si falta algo, «Jugar» abre la app Delta
+/// como antes: es el respaldo.
+public enum InsideGame {
+    /// Qué motor de juego dentro sirve a cada app de consola. Hoy solo el de Delta.
+    public static let engines: Set<String> = ["delta"]
+
+    /// ¿Este juego se abre dentro? `motorConsoles`: lo que dice el motor cargado (vacío si no hay motor).
+    public static func plays(engine: String, console: String, edition: Edition, catalyst: Bool, motorConsoles: Set<String>) -> Bool {
+        edition == .ultra && !catalyst && engines.contains(engine) && motorConsoles.contains(console.lowercased())
+    }
+
+    /// Las extensiones de ROM de cada consola que el motor abre.
+    public static let romExtensions: [String: Set<String>] = [
+        "gba": ["gba"], "gb": ["gb", "gbc"], "gbc": ["gbc", "gb"], "nds": ["nds"],
+    ]
+
+    /// El ROM dentro de la carpeta del juego (la que llena «Bajar»): el primero, por nombre, con extensión de su consola.
+    public static func rom(in files: [URL], console: String) -> URL? {
+        let exts = romExtensions[console.lowercased()] ?? []
+        return files.filter { !$0.lastPathComponent.hasPrefix(".") && exts.contains($0.pathExtension.lowercased()) }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }.first
+    }
+
+    /// Dónde vive la partida: junto al ROM, con su nombre, como la guarda la TV (mGBA: `<ROM>.sav`; el DS, `.dsv`).
+    public static func save(for rom: URL, console: String) -> URL {
+        rom.deletingPathExtension().appendingPathExtension(console.lowercased() == "nds" ? "dsv" : "sav")
+    }
+
+    /// Los topes de acelerar, como Delta: GB y GBC ×4, GBA y DS ×3.
+    public static func maxSpeed(console: String) -> Double {
+        switch console.lowercased() {
+        case "gb", "gbc": 4
+        case "gba", "nds": 3
+        default: 1
+        }
+    }
+}

@@ -27,6 +27,22 @@ Solo en **Orbital Ultra** (la suya). Nunca en la versión de la App Store; iPad 
   God of War III (Olympus, 51 GB), Black Ops II (XeniOS), Battlefront II (DukeX). Copiados a mano desde la Mac; el iPhone se
   llenó. Esperan espacio: Dante's Inferno (`/var/tmp/orbital-motores/juegos/dante.iso`).
 
+## DL-A: GB, GBC, GBA y DS dentro de Orbital (2 dic 2026)
+
+Decisiones de Fer: DL-A, TP-A, LIC-A (sin preocuparse por licencias), GX-A (GameCube y Xbox siguen en su app).
+Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
+
+- **Hecho y comprobado con toques** (simulador iPhone 17 Pro, iOS 27, ROM de prueba propio): el motor se arma con
+  `ios/scripts/motor-delta.sh` (40 MB), entra solo en Ultra, «Jugar» en un juego de GBA ya bajado abre el juego dentro
+  con la piel estándar, MENU de la piel abre la pausa de Orbital (Seguir, Acelerar ×3, Guardar y salir) y salir vuelve a
+  la ficha.
+- **Hecho sin comprobar**: que el `.sav` se escriba (el ROM de prueba no usa memoria de partida; falta uno homebrew que
+  guarde), que A/B lleguen al juego (el toque largo y la captura no coincidieron), mando Bluetooth, audio de vuelta al
+  reproductor, SE y Duo, iPhone de verdad.
+- **No hecho**: DL-2 (partidas con la TV, foto, conflicto antes de abrir), DL-3 a DL-7. `ios/scripts/catalyst_proyecto.py`
+  sigue roto (de antes; no lo toqué).
+- Siguiente: ROM homebrew que guarde (para el `.sav`), probar A/B y mando, instalar en el Duo, y DL-2.
+
 ## Mapa por consola y plan (30 nov, noche)
 
 Canvas `mapa-consolas.html` (https://claude.ai/artifact/69Sqy4zr8KiFzJ4GG1vu5T), revisado por dos agentes (UX y técnica).

@@ -1,0 +1,69 @@
+#!/bin/zsh
+# Arma el motor de Delta para Orbital Ultra (DL-A): DeltaCore + los núcleos de GBA, GB/GBC y DS + el adaptador
+# ios/Engines/OrbitalDeltaMotor, para iPhone y simulador. Se corre a mano, una vez por cambio del motor; Orbital no
+# recompila nada de esto (ni la CI). Explicado en ios/Engines/OrbitalDeltaMotor/README.md.
+#
+#   ios/scripts/motor-delta.sh [carpeta-de-delta]     # por omisión /var/tmp/orbital-motores/delta
+#
+# Deja ios/Vendor/motores/delta/{iphoneos,iphonesimulator}/*.framework y manifiesto.txt (commits y sha256).
+set -euo pipefail
+AQUI=${0:A:h}
+IOS=${AQUI:h}
+DELTA=${1:-/var/tmp/orbital-motores/delta}
+CORES=$DELTA/Cores
+TRABAJO=/var/tmp/motor-delta-work
+DD=/tmp/dd-motor-delta
+SALIDA=$IOS/Vendor/motores/delta
+
+[ -d "$CORES/DeltaCore" ] || { echo "No encuentro DeltaCore en $CORES" >&2; exit 1; }
+mkdir -p "$TRABAJO"
+
+# El adaptador, generado fuera del repo (el .xcodeproj no se sube).
+rsync -a --delete "$IOS/Engines/OrbitalDeltaMotor/" "$TRABAJO/OrbitalDeltaMotor/"
+( cd "$TRABAJO/OrbitalDeltaMotor" && xcodegen -q )
+
+commit() { git -C "$1" rev-parse --short HEAD; }
+VERSION="Delta $(commit $CORES/DeltaCore) · GBA $(commit $CORES/GBADeltaCore) · GBC $(commit $CORES/GBCDeltaCore) · melonDS $(commit $CORES/MelonDSDeltaCore)"
+
+cat > "$TRABAJO/Motor.xcworkspace.tmp" <<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<Workspace version = "1.0">
+<FileRef location = "absolute:$CORES/DeltaCore/DeltaCore.xcodeproj"></FileRef>
+<FileRef location = "absolute:$CORES/GBADeltaCore/GBADeltaCore.xcodeproj"></FileRef>
+<FileRef location = "absolute:$CORES/GBCDeltaCore/GBCDeltaCore.xcodeproj"></FileRef>
+<FileRef location = "absolute:$CORES/MelonDSDeltaCore/MelonDSDeltaCore.xcodeproj"></FileRef>
+<FileRef location = "absolute:$TRABAJO/OrbitalDeltaMotor/OrbitalDeltaMotor.xcodeproj"></FileRef>
+</Workspace>
+XML
+mkdir -p "$TRABAJO/Motor.xcworkspace"
+mv "$TRABAJO/Motor.xcworkspace.tmp" "$TRABAJO/Motor.xcworkspace/contents.xcworkspacedata"
+
+# Regla de la casa: máximo 2 compilaciones a la vez en la Mac.
+while [ "$(pgrep -x xcodebuild | wc -l)" -ge 2 ]; do echo "Esperando turno de compilación…"; sleep 20; done
+
+for sdk in iphoneos iphonesimulator; do
+  for esquema in GBADeltaCore GBCDeltaCore MelonDSDeltaCore OrbitalDeltaMotor; do
+    echo "== $esquema ($sdk)"
+    xcodebuild -workspace "$TRABAJO/Motor.xcworkspace" -scheme "$esquema" -configuration Release -sdk $sdk \
+      -arch arm64 -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO ORBITAL_MOTOR_VERSION="$VERSION" \
+      IPHONEOS_DEPLOYMENT_TARGET=17.0 build -quiet 2>&1 | grep -E "error:|BUILD FAILED" | grep -v "exit code 0 but produced no" && exit 1 || true
+  done
+  rm -rf "$SALIDA/$sdk"; mkdir -p "$SALIDA/$sdk"
+  for fw in DeltaCore ZIPFoundation GBADeltaCore GBCDeltaCore MelonDSDeltaCore OrbitalDeltaMotor; do
+    src="$DD/Build/Products/Release-$sdk/$fw.framework"
+    [ -d "$src" ] || { echo "Falta $src" >&2; exit 1; }
+    rsync -a --delete "$src" "$SALIDA/$sdk/"
+    # Sin módulos ni cabeceras: Orbital no los importa, solo los carga.
+    rm -rf "$SALIDA/$sdk/$fw.framework/"{Modules,Headers,PrivateHeaders,_CodeSignature}
+    rm -f "$SALIDA/$sdk/$fw.framework/"*.inl   # cabeceras de SFML que el núcleo de GBA copia como recurso
+  done
+done
+
+{
+  echo "$VERSION"
+  echo "Armado: $(date '+%Y-%m-%d %H:%M') · Xcode $(xcodebuild -version | head -1 | cut -d' ' -f2)"
+  ( cd "$SALIDA" && for b in */*.framework; do shasum -a 256 "$b/$(basename $b .framework)"; done )
+} > "$SALIDA/manifiesto.txt"
+echo
+du -sh "$SALIDA"/iphoneos "$SALIDA"/iphonesimulator   # ~40 MB: 30 son la piel estándar del DS (trae las del Duo)
+echo "Listo: $SALIDA"

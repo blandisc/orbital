@@ -18,10 +18,15 @@ struct GameLaunchView: View {
     @State private var saves: GameSaves?
     @State private var choosing = false
     @State private var chose = false
+    /// DL-A: el juego abierto dentro de Orbital (con el motor de Delta), y su pausa.
+    @State private var inside: InsideOpen?
+    @State private var insidePaused = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if let phone = game.phoneGame, !Demo.has("-demo-game-play") {
+        if let inside {
+            GameInsideView(game: game, open: inside.open, maxSpeed: inside.maxSpeed, exit: { close($0) }, paused: $insidePaused)
+        } else if let phone = game.phoneGame, !Demo.has("-demo-game-play") {
             curtain(phone)
         } else if ready {
             GamePlayView(game: game) { close($0) }
@@ -106,6 +111,13 @@ struct GameLaunchView: View {
     }
 
     private func open(_ phone: PhoneGame) async {
+        // DL-A: con el motor en la app y el juego bajado, se juega aquí mismo; si no, la app Delta de siempre.
+        if let (open, maxSpeed) = InsideLaunch.open(phone, console: game.console.id, onPause: { insidePaused = true }) {
+            do { try await Task.sleep(for: DS.Games.curtain) } catch { open.terminar(); return }   // cerraste el telón
+            GamePlayingActivity.start(game.title, since: Date())
+            inside = InsideOpen(open: open, maxSpeed: maxSpeed)
+            return
+        }
         if let found = GameMissing.check(phone, slowOK: slowOK) { withAnimation(DS.Motion.base(reduceMotion)) { missing = found }; return }
         // Fase 6: si las dos avanzaron por separado, se elige aquí, con las fotos, antes de abrir (la app lo cumple al
         // abrir). Se le pregunta a la TV como mucho 3 s: si no contesta, se abre y la app junta como siempre.
@@ -242,4 +254,10 @@ struct GameNewsLine: View {
         case .unknown: shares ? Text("Tu partida se trae de la TV al abrir") : Text("Tu partida se guarda en este iPhone")
         }
     }
+}
+
+/// Un juego abierto dentro (DL-A) con su tope de acelerar.
+struct InsideOpen {
+    let open: OrbitalJuegoAbierto
+    let maxSpeed: Double
 }

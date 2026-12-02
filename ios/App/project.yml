@@ -35,6 +35,8 @@ targets:
       - path: Sources
       - path: Resources
       - path: Shared
+      # El contrato con los motores de juego que viven dentro (DL-A): el mismo archivo que compila el motor.
+      - path: ../Engines/OrbitalDeltaMotor/Contrato
     dependencies:
       - target: OrbitalWidgets               # la actividad en vivo de las descargas
       - package: OrbitalCore
@@ -152,6 +154,26 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
     postBuildScripts:
+      - name: "Motores de juego dentro (solo Ultra, nunca la Mac)"
+        basedOnDependencyAnalysis: false
+        script: |
+          # DL-A: el motor de Delta (DeltaCore y los núcleos de GBA, GB/GBC y DS) entra a la app solo en Ultra, en iPhone o su
+          # simulador, y solo si ya se armó con ios/scripts/motor-delta.sh (ios/Vendor no va a git). La app no lo enlaza: lo
+          # carga al arrancar (MotoresDeJuego.swift). Sin él (Plus, App Store, Mac, la CI) todo sigue como antes.
+          # La prueba EngineEditionTests cuida que este paso siga exigiendo las tres cosas.
+          [ "${ORBITAL_EDITION}" = "ultra" ] || exit 0
+          [ "${IS_MACCATALYST}" = "YES" ] && exit 0
+          case "${PLATFORM_NAME}" in iphoneos|iphonesimulator) ;; *) exit 0 ;; esac
+          MOTOR="${PROJECT_DIR}/../Vendor/motores/delta/${PLATFORM_NAME}"
+          [ -d "$MOTOR/OrbitalDeltaMotor.framework" ] || exit 0
+          FW_DIR="${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}"
+          mkdir -p "$FW_DIR"
+          for fw in "$MOTOR"/*.framework; do
+            rsync -a --delete "$fw" "$FW_DIR/"
+            if [ "${CODE_SIGNING_ALLOWED}" = "YES" ]; then
+              codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" --timestamp=none "$FW_DIR/$(basename "$fw")"
+            fi
+          done
       - name: "Orbital (App Store): solo https"
         basedOnDependencyAnalysis: false
         script: |

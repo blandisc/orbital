@@ -1,0 +1,110 @@
+import UIKit
+import AVFoundation
+import DeltaCore
+import GBADeltaCore
+import GBCDeltaCore
+import MelonDSDeltaCore
+
+/// El motor de Delta dentro de Orbital (DL-A): DeltaCore (pantalla, pieles, mandos) con los núcleos de GBA, GB/GBC y DS.
+/// Es la clase principal del framework (`NSPrincipalClass`); Orbital la crea con `init()` tras `Bundle.load()`.
+@objc(OrbitalDeltaMotor) public final class OrbitalDeltaMotor: NSObject, OrbitalMotorJuego {
+    private static let registrado: Void = {
+        Delta.register(GBA.core)
+        Delta.register(GBC.core)
+        Delta.register(MelonDS.core)
+    }()
+
+    public override init() {
+        super.init()
+        _ = Self.registrado
+    }
+
+    public var version: String {
+        Bundle(for: OrbitalDeltaMotor.self).object(forInfoDictionaryKey: "OrbitalMotorVersion") as? String ?? "Delta"
+    }
+    public var consolas: [String] { ["gb", "gbc", "gba", "nds"] }
+
+    static func tipo(_ consola: String) -> GameType? {
+        switch consola {
+        case "gba": return .gba
+        case "gb", "gbc": return .gbc
+        case "nds", "ds": return .ds
+        default: return nil
+        }
+    }
+
+    public func jugar(rom: URL, consola: String, partida: URL, alPausar: @escaping @MainActor () -> Void) -> OrbitalJuegoAbierto? {
+        guard let tipo = Self.tipo(consola), Delta.core(for: tipo) != nil,
+              FileManager.default.fileExists(atPath: rom.path) else { return nil }
+        try? FileManager.default.createDirectory(at: partida.deletingLastPathComponent(), withIntermediateDirectories: true)
+        return JuegoAbiertoDelta(juego: JuegoDeOrbital(fileURL: rom, gameSaveURL: partida, type: tipo), alPausar: alPausar)
+    }
+}
+
+/// El ROM tal como Orbital lo bajó, con la partida donde Orbital diga (no junto al ROM, como haría Delta).
+struct JuegoDeOrbital: GameProtocol {
+    var fileURL: URL
+    var gameSaveURL: URL
+    var type: GameType
+}
+
+/// La pantalla de DeltaCore con el botón de menú conectado a la pausa de Orbital.
+final class PantallaDelta: GameViewController, GameViewControllerDelegate {
+    var alPausar: (@MainActor () -> Void)?
+
+    func gameViewController(_ gameViewController: GameViewController, handleMenuInputFrom gameController: GameController) {
+        MainActor.assumeIsolated { alPausar?() }
+    }
+}
+
+@objc final class JuegoAbiertoDelta: NSObject, OrbitalJuegoAbierto {
+    private let vista = PantallaDelta()
+    private let juego: JuegoDeOrbital
+
+    init(juego: JuegoDeOrbital, alPausar: @escaping @MainActor () -> Void) {
+        self.juego = juego
+        super.init()
+        vista.alPausar = alPausar
+        vista.delegate = vista
+        vista.game = juego
+    }
+
+    var pantalla: UIViewController { vista }
+    func pausar() { vista.pauseEmulation() }
+    func seguir() { vista.resumeEmulation() }
+    func guardar() { vista.emulatorCore?.save() }
+
+    func terminar() {
+        guard let core = vista.emulatorCore else { return }
+        core.save()
+        core.stop()
+    }
+
+    func guardarEstado(en url: URL) -> Bool {
+        guard let core = vista.emulatorCore else { return false }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let estado = core.saveSaveState(to: url)
+        return FileManager.default.fileExists(atPath: estado.fileURL.path)
+    }
+
+    func cargarEstado(de url: URL) -> Bool {
+        guard let core = vista.emulatorCore, FileManager.default.fileExists(atPath: url.path) else { return false }
+        do { try core.load(SaveState(fileURL: url, gameType: juego.type)); return true } catch { return false }
+    }
+
+    var velocidad: Double {
+        get { vista.emulatorCore?.rate ?? 1 }
+        set { vista.emulatorCore?.rate = min(max(1, newValue), velocidadMaxima) }
+    }
+
+    /// Los topes de Delta (`DeltaCoreProtocol+Delta.swift`); el DS ×3 pide un A15 o mejor, y todo iPhone con iOS 26 lo tiene.
+    var velocidadMaxima: Double {
+        switch juego.type {
+        case .gbc: return 4
+        case .gba, .ds: return 3
+        default: return 1
+        }
+    }
+
+    func foto() -> UIImage? { vista.emulatorCore?.videoManager.snapshot() }
+}

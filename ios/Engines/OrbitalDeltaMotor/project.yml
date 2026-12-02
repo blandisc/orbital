@@ -1,0 +1,41 @@
+# El motor de Delta dentro de Orbital (DL-A). No es parte de la compilación de Orbital ni de la CI: lo arma una vez
+# ios/scripts/motor-delta.sh junto con DeltaCore y sus núcleos, y Orbital Ultra lo copia y lo carga si existe.
+name: OrbitalDeltaMotor
+options:
+  deploymentTarget:
+    iOS: "26.0"
+targets:
+  OrbitalDeltaMotor:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Contrato
+    dependencies:
+      - framework: DeltaCore.framework
+        implicit: true
+        embed: false
+      - framework: GBADeltaCore.framework
+        implicit: true
+        embed: false
+      - framework: GBCDeltaCore.framework
+        implicit: true
+        embed: false
+      - framework: MelonDSDeltaCore.framework
+        implicit: true
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: mx.iracheta.orbital.motor.delta
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: OrbitalDeltaMotor
+        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.0"
+        SKIP_INSTALL: YES
+        BUILD_LIBRARY_FOR_DISTRIBUTION: NO
+    info:
+      path: Build/Info.plist
+      properties:
+        NSPrincipalClass: OrbitalDeltaMotor
+        OrbitalMotorVersion: $(ORBITAL_MOTOR_VERSION)

@@ -2519,6 +2519,17 @@
         }
       }
     },
+    "Abierto": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        }
+      }
+    },
     "Abre Explorar una vez y aquí salen tus listas.": {
       "extractionState": "manual",
       "localizations": {
@@ -2953,6 +2964,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Action"
+          }
+        }
+      }
+    },
+    "Acelerar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast forward"
           }
         }
       }
@@ -17643,6 +17665,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Play without the TV"
+          }
+        }
+      }
+    },
+    "Juego dentro: no volvió el audio del reproductor (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game inside: the player's audio didn't come back (%@)"
           }
         }
       }
