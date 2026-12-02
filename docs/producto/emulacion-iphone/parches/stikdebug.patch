@@ -1,0 +1,134 @@
+diff --git a/StikDebug.xcodeproj/project.xcproj b/StikDebug.xcodeproj/project.xcproj
+index cb029b6..819923c 100644
+--- a/StikDebug.xcodeproj/project.xcproj
++++ b/StikDebug.xcodeproj/project.xcproj
+@@ -126,7 +126,7 @@
+         ],
+         "MACOSX_DEPLOYMENT_TARGET": "15.1",
+         "MARKETING_VERSION": "3.2.2",
+-        "PRODUCT_BUNDLE_IDENTIFIER": "com.stik.stikdebug",
++        "PRODUCT_BUNDLE_IDENTIFIER": "mx.iracheta.orbital.stikdebug",
+         "PRODUCT_NAME": "$(TARGET_NAME)",
+         "PROVISIONING_PROFILE_SPECIFIER": "",
+         "SDKROOT": "auto",
+diff --git a/StikDebug/Features/InstalledApps/AppIconRepository.swift b/StikDebug/Features/InstalledApps/AppIconRepository.swift
+index a79a7c8..8891bb3 100644
+--- a/StikDebug/Features/InstalledApps/AppIconRepository.swift
++++ b/StikDebug/Features/InstalledApps/AppIconRepository.swift
+@@ -17,7 +17,7 @@ enum AppIconRepository {
+     private static let diskQueue = DispatchQueue(label: "com.stik.iconcache.disk", qos: .utility)
+     private static let fetchSemaphore = AsyncSemaphore(permits: 4)
+     private static let registry = IconFetchRegistry()
+-    private static let appGroupIdentifier = "group.com.stik.sj"
++    private static let appGroupIdentifier = "group.mx.iracheta.orbital.stik"
+ 
+     static func cachedImage(for bundleID: String) -> UIImage? {
+         memory.object(forKey: bundleID as NSString)
+diff --git a/StikDebug/JSSupport/RunJSView.swift b/StikDebug/JSSupport/RunJSView.swift
+index 7a353c1..9d92b65 100644
+--- a/StikDebug/JSSupport/RunJSView.swift
++++ b/StikDebug/JSSupport/RunJSView.swift
+@@ -71,10 +71,11 @@ final class RunJSViewModel: ObservableObject, Identifiable, @unchecked Sendable
+             return response
+         }
+         
++        // Orbital: la bitácora se junta y se pinta a lo más dos veces por segundo, con las últimas 300 líneas. Antes cada línea
++        // redibujaba toda la lista en el hilo principal; con un juego pesado (miles de pausas del depurador) StikDebug pasaba
++        // del 80 % del procesador, iOS lo cerraba y el juego se quedaba congelado esperándolo.
+         let logFunction: @convention(block) (String) -> Void = { logStr in
+-            DispatchQueue.main.async {
+-                self.logs.append(logStr)
+-            }
++            self.enqueueLog(logStr)
+         }
+         
+         let prepareMemoryRegionFunction: @convention(block) (UInt64, UInt64) -> String = { startAddr, regionSize in
+@@ -107,13 +108,11 @@ final class RunJSViewModel: ObservableObject, Identifiable, @unchecked Sendable
+             semaphore.signal()
+         }
+ 
+-        DispatchQueue.main.async {
+-            if let exception = self.context?.exception {
+-                self.logs.append(exception.debugDescription)
+-            }
+-            self.logs.append("Script Execution Completed")
+-            self.logs.append("You are safe to close this window.")
++        if let exception = self.context?.exception {
++            enqueueLog(exception.debugDescription)
+         }
++        enqueueLog("Script Execution Completed")
++        enqueueLog("You are safe to close this window.")
+     }
+     
+     @discardableResult
+@@ -145,9 +144,40 @@ final class RunJSViewModel: ObservableObject, Identifiable, @unchecked Sendable
+     }
+ 
+     private func appendLog(_ message: String) {
+-        DispatchQueue.main.async {
+-            self.logs.append(message)
++        enqueueLog(message)
++    }
++
++    private let pendingLock = NSLock()
++    private var pendingLogs: [String] = []
++    private var flushScheduled = false
++    static let maxLogLines = 300
++
++    func enqueueLog(_ message: String) {
++        pendingLock.lock()
++        pendingLogs.append(message)
++        if pendingLogs.count > Self.maxLogLines { pendingLogs.removeFirst(pendingLogs.count - Self.maxLogLines) }
++        let schedule = !flushScheduled
++        flushScheduled = true
++        pendingLock.unlock()
++        guard schedule else { return }
++        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.flushLogs() }
++    }
++
++    private func flushLogs() {
++        // En segundo plano no se pinta nada: se guarda y se pinta al volver.
++        if UIApplication.shared.applicationState == .background {
++            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.flushLogs() }
++            return
+         }
++        pendingLock.lock()
++        let batch = pendingLogs
++        pendingLogs = []
++        flushScheduled = false
++        pendingLock.unlock()
++        guard !batch.isEmpty else { return }
++        var merged = logs + batch
++        if merged.count > Self.maxLogLines { merged.removeFirst(merged.count - Self.maxLogLines) }
++        logs = merged
+     }
+ 
+     private func captureScreenshot(named preferredName: String?) -> String {
+diff --git a/StikDebug/StikDebug.entitlements b/StikDebug/StikDebug.entitlements
+index 3dabfcc..18aff0c 100644
+--- a/StikDebug/StikDebug.entitlements
++++ b/StikDebug/StikDebug.entitlements
+@@ -4,10 +4,6 @@
+ <dict>
+ 	<key>com.apple.security.app-sandbox</key>
+ 	<true/>
+-	<key>com.apple.security.application-groups</key>
+-	<array>
+-		<string>group.com.stik.stikdebug</string>
+-	</array>
+ 	<key>com.apple.security.files.user-selected.read-only</key>
+ 	<true/>
+ </dict>
+diff --git a/StikDebug/Support/ScriptStore.swift b/StikDebug/Support/ScriptStore.swift
+index 5b332d6..2f6f979 100644
+--- a/StikDebug/Support/ScriptStore.swift
++++ b/StikDebug/Support/ScriptStore.swift
+@@ -13,7 +13,7 @@ struct ScriptResource {
+ enum ScriptStore {
+     static let directoryName = "scripts"
+     static let assignmentKey = UserDefaults.Keys.bundleScriptMap
+-    static let favoriteAppNamesSuiteName = "group.com.stik.sj"
++    static let favoriteAppNamesSuiteName = "group.mx.iracheta.orbital.stik"
+     static let favoriteAppNamesKey = "favoriteAppNames"
+     static let defaultScriptName = UserDefaults.Keys.defaultScriptNameValue
+     static let bundledResources: [ScriptResource] = [

@@ -46,3 +46,13 @@ Qué cambia el parche:
   Al quedar lista, la lista se vuelve a leer con los juegos de Orbital. Un mismo juego en `roms` y en la carpeta compartida
   se ve una vez (por Title ID).
 - **Volver a Orbital**: primero en el menú del juego; toma la foto de dónde te quedaste, cierra el juego y regresa.
+
+## StikDebug (el que da el modo rápido a MeloNX y DukeX)
+
+`stikdebug.patch` sobre `63713ea` (bundle `mx.iracheta.orbital.stikdebug`, equipo B7KRCF776Z).
+
+- **Bitácora que no tumba al juego** (1 dic 2026): el guion `universal.js` escribe varias líneas por cada pausa del
+  depurador, y cada línea redibujaba toda la lista en pantalla. Con Luigi's Mansion 3 StikDebug llegó al 98 % del
+  procesador, iOS lo cerró («cpu_resource_fatal», más de 80 % en 60 s) y MeloNX se quedó congelado esperándolo. Ahora
+  la bitácora se junta, se pinta a lo más dos veces por segundo, guarda las últimas 300 líneas y no se pinta en segundo plano.
+- Lo demás del parche: el bundle y el grupo de apps con nuestro prefijo (`mx.iracheta.orbital`), sin el grupo de StikDebug original.
