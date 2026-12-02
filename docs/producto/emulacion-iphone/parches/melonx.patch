@@ -42,20 +42,24 @@ index 0f67ac0..9c66d28 100644
  					"$(inherited)",
  					"@executable_path/Frameworks",
 diff --git a/src/MeloNX/MeloNX/App/Core/Ryujinx/Ryujinx.swift b/src/MeloNX/MeloNX/App/Core/Ryujinx/Ryujinx.swift
-index 889bfe8..69f5221 100644
+index 889bfe8..edc7ec3 100644
 --- a/src/MeloNX/MeloNX/App/Core/Ryujinx/Ryujinx.swift
 +++ b/src/MeloNX/MeloNX/App/Core/Ryujinx/Ryujinx.swift
-@@ -377,6 +377,9 @@ class Ryujinx : ObservableObject {
+@@ -377,6 +377,13 @@ class Ryujinx : ObservableObject {
              // romsDirectory.stopAccessingSecurityScopedResource()
          }
          
 +        // Orbital (fase 4, 1 dic 2026): también los que baja Orbital a la carpeta compartida (solo se leen).
-+        games.append(contentsOf: OrbitalMeloNX.juegosCompartidos())
++        // Orbital (1 dic 2026): el mismo juego en roms y en la carpeta compartida se ve una vez, el de Orbital.
++        let compartidos = OrbitalMeloNX.juegosCompartidos()
++        let deOrbital = Set(compartidos.map { $0.titleId.lowercased() }.filter { !$0.isEmpty })
++        games.removeAll { deOrbital.contains($0.titleId.lowercased()) }
++        games.append(contentsOf: compartidos)
 +        
          return games
      }
      
-@@ -599,6 +602,8 @@ class Ryujinx : ObservableObject {
+@@ -599,6 +606,8 @@ class Ryujinx : ObservableObject {
          let listPointer = RyujinxBridge.getDlcList(titleId: titleId, path: path)//get_dlc_nca_list(titleIdCString, pathCString)
          // print("DLC parcing success: \(listPointer.success)")
          guard listPointer.success else { return [] }
@@ -250,6 +254,30 @@ index a17ab71..cbd5ecc 100644
              
              // Remove from updates array
              updates.remove(at: index)
+diff --git a/src/MeloNX/MeloNX/App/UI/MeloNXApp.swift b/src/MeloNX/MeloNX/App/UI/MeloNXApp.swift
+index b659ed2..300e3fd 100644
+--- a/src/MeloNX/MeloNX/App/UI/MeloNXApp.swift
++++ b/src/MeloNX/MeloNX/App/UI/MeloNXApp.swift
+@@ -44,6 +44,9 @@ struct MeloNXApp: View {
+ 
+     private static let runtimeInitializationLock = NSLock()
+     private static var didInitializeEmulatorRuntime = false
++    /// Orbital (1 dic 2026): Ryujinx ya tiene su carpeta de datos. Antes de esto, leer un juego cierra la app
++    /// (`VirtualFileSystem` sin `AppDataManager.BaseDirPath`); al abrir en frío desde Orbital pasaba con Luigi's Mansion.
++    nonisolated(unsafe) static var runtimeListo = false
+     
+     private var shouldShowModeRouter: Bool {
+         appModeRaw.isEmpty && UIDevice.current.userInterfaceIdiom == .phone
+@@ -135,6 +138,9 @@ struct MeloNXApp: View {
+         EnvironmentVariable(string: "HAS_TXM", value: ProcessInfo.processInfo.hasTXM && !ProcessInfo.processInfo.isiOSAppOnMac ? "1" : "0").set()
+ 
+         RyujinxBridge.initialize()
++        runtimeListo = true
++        // Si la lista se armó antes (sin los juegos de Orbital, que esperaban esto), se vuelve a leer.
++        DispatchQueue.main.async { Ryujinx.shared.addGames() }
+         
+         let cool: Bool
+         if #available(iOS 19, *) {
 diff --git a/src/MeloNX/MeloNX/Info.plist b/src/MeloNX/MeloNX/Info.plist
 index 727d31d..751d0bb 100644
 --- a/src/MeloNX/MeloNX/Info.plist
@@ -395,11 +423,11 @@ index 9f12014..aa91a13 100644
          }
  
          private static Nca TryCreateNca(IStorage ncaStorage, string containerPath)
-diff --git a/MeloNX/MeloNX/App/Orbital/IndiceDePartidas.swift b/MeloNX/MeloNX/App/Orbital/IndiceDePartidas.swift
+diff --git a/src/MeloNX/MeloNX/App/Orbital/IndiceDePartidas.swift b/src/MeloNX/MeloNX/App/Orbital/IndiceDePartidas.swift
 new file mode 100644
 index 0000000..e0a0e78
 --- /dev/null
-+++ b/MeloNX/MeloNX/App/Orbital/IndiceDePartidas.swift
++++ b/src/MeloNX/MeloNX/App/Orbital/IndiceDePartidas.swift
 @@ -0,0 +1,82 @@
 +//
 +//  IndiceDePartidas.swift
@@ -483,12 +511,12 @@ index 0000000..e0a0e78
 +        return existentes.max { fecha($0) < fecha($1) }
 +    }
 +}
-diff --git a/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift b/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift
+diff --git a/src/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift b/src/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift
 new file mode 100644
-index 0000000..6cd511e
+index 0000000..ef55fc5
 --- /dev/null
-+++ b/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift
-@@ -0,0 +1,289 @@
++++ b/src/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift
+@@ -0,0 +1,293 @@
 +//
 +//  OrbitalMeloNX.swift
 +//  MeloNX
@@ -542,7 +570,9 @@ index 0000000..6cd511e
 +    /// `orbital-melonx://jugar` solo despierta: lo que se abre viene del buzón. Sin pedido (o viejo), no hace nada.
 +    @MainActor static func atender() async {
 +        MotorInfo.anunciar(motor: motor)
-+        guard let pedido = Buzon.tomar(motor: motor) else { return }
++        // Al abrir en frío, el pedido llega antes de que Ryujinx esté listo: se espera (hasta 20 s) antes de tocar la lista.
++        for _ in 0..<200 where !MeloNXApp.runtimeListo { try? await Task.sleep(for: .milliseconds(100)) }
++        guard MeloNXApp.runtimeListo, let pedido = Buzon.tomar(motor: motor) else { return }
 +        let ryujinx = Ryujinx.shared
 +        // Con un juego abierto no se toca su partida (se junta al salir) ni se abre otro encima.
 +        guard !ryujinx.isRunning else { return }
@@ -597,6 +627,8 @@ index 0000000..6cd511e
 +    /// Los juegos que bajó Orbital (`<grupo>/Juegos/melonx/<juego>/…`). Solo se leen: nunca se borra ahí. `updates/` y
 +    /// `dlc/` no son juegos aparte: se instalan en el juego (fase 7); los archivos a medio bajar van ocultos y no cuentan.
 +    static func juegosCompartidos() -> [Game] {
++        // Antes de que Ryujinx tenga su carpeta, leer un juego cierra la app: se leen cuando ya está (`atender` espera).
++        guard MeloNXApp.runtimeListo else { return [] }
 +        guard let raiz = CarpetaCompartida.de(motor: motor),
 +              let walker = FileManager.default.enumerator(at: raiz, includingPropertiesForKeys: [.isDirectoryKey],
 +                                                          options: [.skipsHiddenFiles, .skipsPackageDescendants])
