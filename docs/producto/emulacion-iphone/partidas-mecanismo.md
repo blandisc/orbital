@@ -19,20 +19,20 @@ Fer pidió un mecanismo que no necesite a nadie. Así queda:
 
 | id | En la TV (`root`, `include`) | En el iPhone |
 |---|---|---|
-| `pikmin` | `%APPDATA%\Dolphin Emulator\GC\USA\Card A`, `01-GPIE-*.gci` | iCube `Documents/GC/USA/Card A`, solo `01-GPIE-` |
+| `pikmin` | `C:\Orbital\Emuladores\Dolphin-x64\User\GC\USA\Card A`, `01-GPIE-*.gci` (el Dolphin portátil que abre la TV, con `portable.txt`; hasta el 1 dic decía `%APPDATA%\Dolphin Emulator\…`, que la TV no usa) | iCube `Documents/GC/USA/Card A`, solo `01-GPIE-` |
 | `xbox360-perfiles` | `C:\Orbital\Emuladores\xenia_canary_netplay\content`, `E00092D252B59BB0/**` y `E000A29452B59BB0/**` | XeniOS `Documents/content/<XUID>` |
 | `mario-party-superstars` | `%APPDATA%\Ryujinx\bis\user\save\0000000000000002`, `0/**`, espejo `1` ← `0` | nxnative `Documents/save` (+ `save.work`) |
 | `god-of-war-3` | `%USERPROFILE%\Games\GoW3-PC\gow3-windows\user\savedata\1\CUSA01623` | Olympus `Documents/gow3/user/savedata/1/CUSA01623` |
 | `xbox-disco` | `C:\Orbital\Emuladores\xemu\XEMU FILES\Xbox Hard Disk Image`, `xbox_hdd.qcow2` (SV2-A) | DukeX `Documents/BIOS/xbox_hdd.qcow2` |
 | `pokemon-esmeralda` | la carpeta del ROM en la TV, `<nombre del ROM>.sav` (mGBA lo guarda junto al juego; hoy no hay .sav) | Delta (fork), `Games/<sha1>.sav` (OrbitalDelta, 1 dic 2026); falta su `.sav` en la TV |
-| `mario-kart-8` | `%APPDATA%\Ryujinx\bis\user\save\<número>`, `0/**` (el número sale de `imkvdb.arc` en la Lenovo) | MeloNX `bis/user/save/<su número>/0` (lo busca por Title ID al abrir) |
-| `luigis-mansion-3` | igual, con el número de Luigi's Mansion 3 | igual |
+| `mario-kart-8` | `%APPDATA%\Ryujinx\bis\user\save\000000000000000e`, `0/**` (el número sale de `imkvdb.arc` en la Lenovo; Ryujinx no es portátil) | MeloNX `bis/user/save/<su número>/0` (lo busca por Title ID al abrir) |
+| `luigis-mansion-3` | `%APPDATA%\Ryujinx\bis\user\save\0000000000000007`, `0/**` | igual |
 
 ```yaml
 saves:
   - id: pikmin
     name: Pikmin
-    root: '%APPDATA%\Dolphin Emulator\GC\USA\Card A'
+    root: 'C:\Orbital\Emuladores\Dolphin-x64\User\GC\USA\Card A'
     include: ['01-GPIE-*.gci']
   - id: xbox360-perfiles
     name: Perfiles de Xbox 360 (Black Ops II)
@@ -50,18 +50,19 @@ saves:
     name: Disco de tu Xbox
     root: 'C:\Orbital\Emuladores\xemu\XEMU FILES\Xbox Hard Disk Image'
     include: ['xbox_hdd.qcow2']
-  # Fase 6 (1 dic 2026): agregar en la Lenovo, con el número de cada juego en Ryujinx (no es el mismo que en el iPhone).
+  # Fase 6 (1 dic 2026), ya puestos en la Lenovo; los números son los de su Ryujinx (no los del iPhone). Esmeralda entra
+  # cuando exista su .sav: root 'C:\Orbital\ROMs\gba', include ['Pokemon - Emerald Version (USA, Europe).sav'].
   - id: pokemon-esmeralda
     name: Pokémon Esmeralda
     root: '<carpeta del ROM de Esmeralda>'
     include: ['<nombre del ROM>.sav']
   - id: mario-kart-8
     name: Mario Kart 8 Deluxe
-    root: '%APPDATA%\Ryujinx\bis\user\save\<número de MK8>'
+    root: '%APPDATA%\Ryujinx\bis\user\save\000000000000000e'
     include: ['0/**']
   - id: luigis-mansion-3
     name: Luigi's Mansion 3
-    root: '%APPDATA%\Ryujinx\bis\user\save\<número de LM3>'
+    root: '%APPDATA%\Ryujinx\bis\user\save\0000000000000007'
     include: ['0/**']
 ```
 
@@ -86,3 +87,13 @@ saves:
 
 Pruebas: `tests/test_saves.py` (TV), `swift test` en `ios/Engines/OrbitalPartidas` (con `ORBITAL_PARTIDAS_TV` apunta a una TV
 de prueba y hace ida, vuelta y conflicto de verdad) y `EngineLinkTests`.
+
+### Qué carpeta usa de verdad cada emulador de la TV (revisado en la Lenovo, 1 dic 2026)
+
+| Emulador | ¿Portátil? | Dónde guarda |
+|---|---|---|
+| Dolphin (`C:\Orbital\Emuladores\Dolphin-x64`) | sí, `portable.txt` | `Dolphin-x64\User\GC\…` (carpeta GCI por defecto, sin SlotA en `Dolphin.ini`). `%APPDATA%\Dolphin Emulator` es otra instalación: ahí quedó el Pikmin del 29 ago, ahora copiado también a la portátil. |
+| Ryujinx (`C:\Orbital\Emuladores\ryujinx`) | no (sin `portable\`) | `%APPDATA%\Ryujinx` |
+| Xenia Canary Netplay | sí, `portable.txt`, `content_root` vacío | `xenia_canary_netplay\content` |
+| xemu | config en `%APPDATA%\xemu\xemu\xemu.toml` | `hdd_path` = `XEMU FILES\Xbox Hard Disk Image\xbox_hdd.qcow2` |
+| Port de GoW3 | sin carpeta de partidas propia | `gow3-windows\user\savedata\1\CUSA01623` |
