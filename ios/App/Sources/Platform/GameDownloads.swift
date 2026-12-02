@@ -20,6 +20,19 @@ enum GameDownloads {
         bajada.redDeCasa = true   // LN1-A: en casa, por la wifi y no por internet (si la TV contesta ahí)
         // Se va la wifi (o vuelve) a media bajada: la ficha dice «espera wifi» o «bajando», no se queda en «Bajando» quieta.
         Connectivity.shared.onChange = { Task { await bajada.revisarRed() } }
+        // Al salir de la app: los trozos que faltan se forman de una vez (iOS tarda en arrancar tareas nuevas en segundo
+        // plano) y la tarea continua de iOS, la misma de las películas, mantiene la velocidad (1 dic 2026).
+        let vista = AppVisible()
+        bajada.aLaVista = { vista.value }
+        let centro = NotificationCenter.default
+        centro.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            vista.value = false
+            Task { await bajada.alIrseAlFondo() }
+        }
+        centro.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in vista.value = true }
+        bajada.cambio = { estado, juego in
+            Task { @MainActor in onProgress?(juego, titles[juego] ?? juego, estado) }
+        }
         return bajada
     }()
 
@@ -106,6 +119,7 @@ enum GameDownloads {
     /// `changed`: se llama en cuanto hay algo que pintar (la TV empezó a preparar), sin esperar a que termine la espera.
     static func perform(_ step: PhoneGame.DownloadStep, _ game: GameItem, changed: @escaping @MainActor () -> Void = {}) async {
         guard let phone = game.phoneGame else { return }
+        titles[phone.id] = game.title
         switch step {
         case .bajar: await bajar(phone, tv: game.id, soloWifi: nil, changed: changed)   // como iba (un «Reintentar» no cambia tu elección)
         case .bajarConWifi: await bajar(phone, tv: game.id, soloWifi: true, changed: changed)
@@ -144,6 +158,10 @@ enum GameDownloads {
         local.dejarDeEsperar(phone.id)
     }
     private static var waiting: Set<String> = []
+    /// El nombre de cada juego que bajaste (para la tarea de iOS que muestra el avance).
+    static var titles: [String: String] = [:]
+    /// Cada cambio de una bajada (lo conecta `AppEnvironment` con la tarea continua de iOS).
+    static var onProgress: (@MainActor (_ id: String, _ title: String, _ estado: BajadaEstado) -> Void)?
 
     /// Lo que se le pasa a XeniOS o Delta con «Abrir con…»: el archivo del juego que bajó Orbital (nil si no está aquí).
     static func file(of game: GameItem) -> URL? {
@@ -153,5 +171,15 @@ enum GameDownloads {
                 ?? pedido.archivos.first(where: { $0.paquete == nil }) else { return nil }   // un paquete no es un archivo
         let url = local.raiz(phone.id, motor: pedido.motor).appendingPathComponent(first.path)
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+}
+
+/// ¿La app está a la vista? Lo leen las bajadas desde su propio hilo.
+final class AppVisible: @unchecked Sendable {
+    private let lock = NSLock()
+    private var visible = true
+    var value: Bool {
+        get { lock.withLock { visible } }
+        set { lock.withLock { visible = newValue } }
     }
 }

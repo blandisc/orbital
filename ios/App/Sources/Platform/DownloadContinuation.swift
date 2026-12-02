@@ -19,6 +19,11 @@ final class DownloadContinuation {
     private var registered = false
     /// Las descargas de esta tanda (las terminadas cuentan completas: el avance no se regresa al acabar una).
     private var batch: Set<String> = []
+    /// Lo último de la cola de películas y series, y los juegos que bajan ahora (1 dic 2026: los juegos también siguen a
+    /// toda velocidad al salir de la app; antes solo las películas).
+    private var lastItems: [DownloadItem] = []
+    private var games: [String: GameProgress] = [:]
+    struct GameProgress { let title: String; let written: Int64; let expected: Int64 }
     /// Lo que hace la app cuando la tarea arranca (el carril rápido, aunque ya te hayas ido) y cuando se acaba antes de tiempo
     /// (lo que falta pasa al carril de segundo plano).
     var onStarted: () async -> Void = {}
@@ -33,12 +38,23 @@ final class DownloadContinuation {
 
     /// Cada cambio de la cola: con algo bajando y la app a la vista, se pide la tarea; sin nada pendiente, se termina.
     func update(_ items: [DownloadItem]) {
-        let pending = items.filter { $0.state == .downloading || $0.state == .queued }
-        guard !pending.isEmpty else { return finish(success: true) }
+        lastItems = items
+        refresh()
+    }
+
+    /// Un juego que baja (`downloading`) o que ya no (terminó, pausa, falla): cuenta en la misma tarea que las películas.
+    func updateGame(_ id: String, title: String, written: Int64, expected: Int64, downloading: Bool) {
+        if downloading { games[id] = GameProgress(title: title, written: written, expected: expected) } else { games[id] = nil }
+        refresh()
+    }
+
+    private func refresh() {
+        let pending = lastItems.filter { $0.state == .downloading || $0.state == .queued }
+        guard !pending.isEmpty || !games.isEmpty else { return finish(success: true) }
         batch.formUnion(pending.map(\.id))
-        if let task { return report(items, to: task) }
+        if let task { return report(lastItems, to: task) }
         guard !submitted, UIApplication.shared.applicationState == .active else { return }
-        submit(title: pending[0].title)
+        submit(title: pending.first?.title ?? games.values.first?.title ?? "")
     }
 
     private func submit(title: String) {
@@ -87,13 +103,15 @@ final class DownloadContinuation {
     private func report(_ items: [DownloadItem], to task: BGContinuedProcessingTask) {
         let mine = items.filter { batch.contains($0.id) }
         let expected = mine.reduce(Int64(0)) { $0 + max($1.expectedBytes ?? 0, $1.writtenBytes) }
+            + games.values.reduce(Int64(0)) { $0 + max($1.expected, $1.written) }
         let written = mine.reduce(Int64(0)) { $0 + ($1.state == .done ? max($1.expectedBytes ?? 0, $1.writtenBytes) : $1.writtenBytes) }
+            + games.values.reduce(Int64(0)) { $0 + $1.written }
         guard expected > 0 else { return }
         let fraction = min(1, Double(written) / Double(expected))
         task.progress.completedUnitCount = Int64(fraction * Double(Self.units))
-        let current = items.first { $0.state == .downloading } ?? mine.first { $0.state != .done }
+        let current = (items.first { $0.state == .downloading } ?? mine.first { $0.state != .done })?.title ?? games.values.first?.title
         let size = ByteSize.text(written, language: language()) + " / " + ByteSize.text(expected, language: language())
-        task.updateTitle(current.map { Self.title($0.title, language: language()) } ?? task.title, subtitle: "\(Int(fraction * 100))\u{00A0}% · \(size)")
+        task.updateTitle(current.map { Self.title($0, language: language()) } ?? task.title, subtitle: "\(Int(fraction * 100))\u{00A0}% · \(size)")
     }
 
     private static func title(_ name: String, language: String) -> String { String(format: Strings.tr("Descargando «%@»", language: language), name) }
@@ -110,5 +128,6 @@ final class DownloadContinuation {
     var language: () -> String = { "es" }
     var isRunning: Bool { false }
     func update(_ items: [DownloadItem]) {}
+    func updateGame(_ id: String, title: String, written: Int64, expected: Int64, downloading: Bool) {}
 }
 #endif

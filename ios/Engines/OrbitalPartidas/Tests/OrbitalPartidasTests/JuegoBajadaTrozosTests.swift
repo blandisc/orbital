@@ -29,7 +29,7 @@ final class JuegoBajadaTrozosTests: XCTestCase {
 
     override func tearDown() {
         try? FileManager.default.removeItem(at: root)
-        JuegoBajada.tamTrozo = 64 << 20
+        JuegoBajada.tamTrozo = 128 << 20
         JuegoBajada.minimoParaTrozos = 256 << 20
         JuegoBajada.protocolosDePrueba = []
         URLProtocol.unregisterClass(TVPaquetes.self)
@@ -37,7 +37,7 @@ final class JuegoBajadaTrozosTests: XCTestCase {
     }
 
     /// `cortar`: el trozo que empieza en ese byte se corta la primera vez. `pausarEn`: espera ahí para pausar.
-    func tv(cortar: Int? = nil) {
+    func tv(cortar: Int? = nil, lento: Bool = false) {
         let grande = self.grande, chico = self.chico
         let lista = Data(#"{"id":"emu:x:1","version":"v1","files":[{"path":"g.bin","size":5500,"sha256":"s1"},{"path":"c.bin","size":900,"sha256":"s2"}],"packs":[]}"#.utf8)
         let headers = ["X-Game-Version": "v1", "ETag": "\"e1\"", "Accept-Ranges": "bytes"]
@@ -48,6 +48,7 @@ final class JuegoBajadaTrozosTests: XCTestCase {
             let ruta = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "path" }?.value
             let datos = ruta == "g.bin" ? grande : chico
             guard let rango = req.value(forHTTPHeaderField: "Range") else { return .completa(200, headers, datos) }
+            if lento { Thread.sleep(forTimeInterval: 0.3) }
             let partes = rango.dropFirst(6).split(separator: "-", omittingEmptySubsequences: false)
             let desde = Int(partes[0])!, hasta = partes.count > 1 && !partes[1].isEmpty ? Int(partes[1])! : datos.count - 1
             let trozo = datos.subdata(in: desde..<(hasta + 1))
@@ -97,10 +98,38 @@ final class JuegoBajadaTrozosTests: XCTestCase {
         XCTAssertNil(bajada.pedido("x")?.reanudar, "lo a medias de un trozo no se guarda para reanudar el archivo")
     }
 
+    /// Con la app en segundo plano iOS tarda en arrancar tareas nuevas: se forman todos los trozos de una vez.
+    func testInTheBackgroundAllTheSlicesAreQueuedAtOnce() async throws {
+        tv(lento: true)
+        JuegoBajada.trozosALaVez = 1
+        defer { JuegoBajada.trozosALaVez = 6 }
+        bajada.aLaVista = { false }
+        try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
+        let formados = await bajada.sesion.allTasks.filter { JuegoBajada.trozoDe($0) != nil }.count
+        XCTAssertEqual(formados, 6, "los seis trozos se formaron antes de que llegara cualquiera")
+        try await esperar("listo")
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("x/g.bin")), grande)
+    }
+
+    /// Una versión nueva de la app con otro tamaño de trozo: lo de antes no se mezcla, el archivo llega entero.
+    func testAnotherSliceSizeDoesNotMixWithTheOldSlices() async throws {
+        tv()
+        JuegoBajada.trozosALaVez = 1
+        defer { JuegoBajada.trozosALaVez = 6 }
+        try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
+        let hasta = Date().addingTimeInterval(10)
+        while (bajada.pedido("x")?.trozos?.count ?? 0) < 2, Date() < hasta { try await Task.sleep(for: .milliseconds(5)) }
+        await bajada.pausar("x")
+        JuegoBajada.tamTrozo = 1500
+        await bajada.seguir("x", link: link)
+        try await esperar("listo")
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("x/g.bin")), grande)
+    }
+
     func testPausingKeepsTheSlicesThatArrived() async throws {
         tv()
         JuegoBajada.trozosALaVez = 1
-        defer { JuegoBajada.trozosALaVez = 4 }
+        defer { JuegoBajada.trozosALaVez = 6 }
         try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
         let hasta = Date().addingTimeInterval(10)
         while (bajada.pedido("x")?.trozos?.count ?? 0) < 2, Date() < hasta { try await Task.sleep(for: .milliseconds(5)) }
