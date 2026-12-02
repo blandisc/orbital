@@ -1,0 +1,780 @@
+diff --git a/distribution/ios/get_dotnet.sh b/distribution/ios/get_dotnet.sh
+index 757560f..1a5e2c1 100755
+--- a/distribution/ios/get_dotnet.sh
++++ b/distribution/ios/get_dotnet.sh
+@@ -3,6 +3,7 @@
+ # XCCONFIG_FILE="${SRCROOT}/MeloNX.xcconfig"
+ 
+ SEARCH_PATHS=(
++    "/var/tmp/dotnet8"
+     "/usr/local/share/dotnet"
+     "/usr/local/bin"
+     "/usr/bin"
+diff --git a/src/MeloNX/MeloNX.xcodeproj/project.pbxproj b/src/MeloNX/MeloNX.xcodeproj/project.pbxproj
+index 0f67ac0..9c66d28 100644
+--- a/src/MeloNX/MeloNX.xcodeproj/project.pbxproj
++++ b/src/MeloNX/MeloNX.xcodeproj/project.pbxproj
+@@ -947,7 +947,7 @@
+ 				INFOPLIST_KEY_UIRequiresFullScreen = NO;
+ 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+ 				INFOPLIST_KEY_UISupportsDocumentBrowser = YES;
+-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
++				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+@@ -2007,7 +2007,7 @@
+ 				INFOPLIST_KEY_UIRequiresFullScreen = NO;
+ 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+ 				INFOPLIST_KEY_UISupportsDocumentBrowser = YES;
+-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
++				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+@@ -2866,7 +2866,7 @@
+ 				INFOPLIST_KEY_UIRequiresFullScreen = NO;
+ 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+ 				INFOPLIST_KEY_UISupportsDocumentBrowser = YES;
+-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
++				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+diff --git a/src/MeloNX/MeloNX/App/Core/Ryujinx/Ryujinx.swift b/src/MeloNX/MeloNX/App/Core/Ryujinx/Ryujinx.swift
+index 889bfe8..69f5221 100644
+--- a/src/MeloNX/MeloNX/App/Core/Ryujinx/Ryujinx.swift
++++ b/src/MeloNX/MeloNX/App/Core/Ryujinx/Ryujinx.swift
+@@ -377,6 +377,9 @@ class Ryujinx : ObservableObject {
+             // romsDirectory.stopAccessingSecurityScopedResource()
+         }
+         
++        // Orbital (fase 4, 1 dic 2026): también los que baja Orbital a la carpeta compartida (solo se leen).
++        games.append(contentsOf: OrbitalMeloNX.juegosCompartidos())
++        
+         return games
+     }
+     
+@@ -599,6 +602,8 @@ class Ryujinx : ObservableObject {
+         let listPointer = RyujinxBridge.getDlcList(titleId: titleId, path: path)//get_dlc_nca_list(titleIdCString, pathCString)
+         // print("DLC parcing success: \(listPointer.success)")
+         guard listPointer.success else { return [] }
++        // Orbital (fase 7): la lista viene en memoria de C (`Marshal.AllocHGlobal`, malloc en iOS): se suelta al copiarla.
++        defer { free(UnsafeMutableRawPointer(mutating: listPointer.items)) }
+ 
+         let list = Array(UnsafeBufferPointer(start: listPointer.items, count: Int(listPointer.size)))
+ 
+diff --git a/src/MeloNX/MeloNX/App/UI/AppDelegate.swift b/src/MeloNX/MeloNX/App/UI/AppDelegate.swift
+index 6fedd0d..6abd820 100644
+--- a/src/MeloNX/MeloNX/App/UI/AppDelegate.swift
++++ b/src/MeloNX/MeloNX/App/UI/AppDelegate.swift
+@@ -19,11 +19,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
+         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+     ) -> Bool {
+ 
+-        let window = UIWindow(frame: UIScreen.main.bounds)
+-        // window.transform = CGAffineTransformMakeScale(0.5, 0.5);
+-        window.rootViewController = UIHostingController(rootView: MeloNXApp())
+-        AppDelegate.window = window
+-        window.makeKeyAndVisible()
++        // Orbital (1 dic 2026): iOS 27 cierra las apps sin escenas; la ventana la arma SceneDelegate.
++        // Orbital (fase 6, 1 dic 2026): versión y vencimiento para Orbital, partidas con la TV y foto del último cuadro.
++        OrbitalMeloNX.arrancar()
+ 
+         return true
+     }
+@@ -31,9 +29,20 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
+     func application(_ app: UIApplication,
+                      open url: URL,
+                      options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
++        AppDelegate.abrir(url)
++        return true
++    }
++
++    static func abrir(_ url: URL) {
++        // Orbital (fase 2, 1 dic 2026): `orbital-melonx://jugar` solo despierta; lo que se abre viene del buzón compartido.
++        // Se guarda como `url` para que, al abrir en frío, MeloNX no salga a pedir el JIT antes de saber qué juego es.
++        if url.scheme?.lowercased() == "orbital-melonx" {
++            AppDelegate.url = url
++            Task { @MainActor in await OrbitalMeloNX.atender() }
++            return
++        }
+         AppDelegate.url = url
+         NotificationCenter.default.post(name: .init("URLOpened"), object: url)
+-        return true
+     }
+     
+     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+@@ -41,3 +50,24 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
+     }
+ }
+ 
++
++
++// Orbital (1 dic 2026): iOS 27 exige el ciclo de escenas (sin él la app se cierra al abrir).
++class SceneDelegate: UIResponder, UIWindowSceneDelegate {
++    var window: UIWindow?
++
++    func scene(_ scene: UIScene, willConnectTo session: UISceneSession,
++               options connectionOptions: UIScene.ConnectionOptions) {
++        guard let windowScene = scene as? UIWindowScene else { return }
++        let window = UIWindow(windowScene: windowScene)
++        window.rootViewController = UIHostingController(rootView: MeloNXApp())
++        self.window = window
++        AppDelegate.window = window
++        window.makeKeyAndVisible()
++        for context in connectionOptions.urlContexts { AppDelegate.abrir(context.url) }
++    }
++
++    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
++        for context in URLContexts { AppDelegate.abrir(context.url) }
++    }
++}
+diff --git a/src/MeloNX/MeloNX/App/UI/Emulation/EmulationView/EmulationView.swift b/src/MeloNX/MeloNX/App/UI/Emulation/EmulationView/EmulationView.swift
+index 2a6204f..f6e6e88 100644
+--- a/src/MeloNX/MeloNX/App/UI/Emulation/EmulationView/EmulationView.swift
++++ b/src/MeloNX/MeloNX/App/UI/Emulation/EmulationView/EmulationView.swift
+@@ -130,6 +130,8 @@ struct EmulationView: View {
+         .onChange(of: scenePhase) { newPhase in
+             // Detect when the app enters the background
+             if newPhase == .background {
++                // Orbital (fase 6): la foto de dónde te quedaste, antes de pausar.
++                if ryujinx.isRunning { OrbitalMeloNX.tomarFoto(titleId: gameHandler.currentGame?.titleId) }
+                 RyujinxBridge.pauseEmulation(true)
+                 isInBackground = true
+                 pauseEmu = true
+@@ -185,6 +187,18 @@ struct EmulationView: View {
+     
+     @ViewBuilder
+     private var menuButton: some View {
++        // Orbital (fase 6, IN1-A, 1 dic 2026): siempre primero. Foto, cierra el juego (que ya guarda solo) y regresa a
++        // Orbital; tu partida se junta con la TV al pasar a segundo plano.
++        Button {
++            OrbitalMeloNX.volverAOrbital(titleId: gameHandler.currentGame?.titleId) { stop(foto: false) }
++        } label: {
++            Label {
++                Text("Volver a Orbital")
++            } icon: {
++                Image(systemName: "arrow.uturn.backward.circle")
++            }
++        }
++        
+         Button {
+             RyujinxBridge.pauseEmulation(pauseEmu)
+             pauseEmu.toggle()
+@@ -293,7 +307,9 @@ struct EmulationView: View {
+     }
+     
+     
+-    func stop() {
++    func stop(foto: Bool = true) {
++        // Orbital (fase 6): al salir a la lista, la foto de dónde te quedaste (con «Volver a Orbital» ya se tomó).
++        if foto { OrbitalMeloNX.tomarFoto(titleId: gameHandler.currentGame?.titleId) }
+         gameHandler.showApp = true
+         Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false) { _ in
+             gameHandler.currentGame = nil
+diff --git a/src/MeloNX/MeloNX/App/UI/Main/Home/GamesList/Elements/GameRowView.swift b/src/MeloNX/MeloNX/App/UI/Main/Home/GamesList/Elements/GameRowView.swift
+index a42eba3..e369c52 100644
+--- a/src/MeloNX/MeloNX/App/UI/Main/Home/GamesList/Elements/GameRowView.swift
++++ b/src/MeloNX/MeloNX/App/UI/Main/Home/GamesList/Elements/GameRowView.swift
+@@ -153,6 +153,8 @@ struct GameRowView: View {
+     }
+     
+     private func deleteGame(game: Game) {
++        // Orbital (fase 4, 1 dic 2026): lo que bajó Orbital se quita desde Orbital; aquí solo se lee.
++        guard !OrbitalMeloNX.esCompartido(game.fileURL) else { return }
+         let fileManager = FileManager.default
+         do {
+             try fileManager.removeItem(at: game.fileURL)
+diff --git a/src/MeloNX/MeloNX/App/UI/Main/Home/GamesList/GamesListView.swift b/src/MeloNX/MeloNX/App/UI/Main/Home/GamesList/GamesListView.swift
+index aee7dc1..2fa9969 100644
+--- a/src/MeloNX/MeloNX/App/UI/Main/Home/GamesList/GamesListView.swift
++++ b/src/MeloNX/MeloNX/App/UI/Main/Home/GamesList/GamesListView.swift
+@@ -358,6 +358,8 @@ struct GamesListView: View {
+     }
+     
+     private func deleteGame(game: Game) {
++        // Orbital (fase 4, 1 dic 2026): lo que bajó Orbital se quita desde Orbital; aquí solo se lee.
++        guard !OrbitalMeloNX.esCompartido(game.fileURL) else { return }
+         let fileManager = FileManager.default
+         do {
+             try fileManager.removeItem(at: game.fileURL)
+diff --git a/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift b/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift
+index cbca8ea..5634f99 100644
+--- a/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift
++++ b/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift
+@@ -108,6 +108,9 @@ class LaunchGameHandler: ObservableObject {
+         print(config.inputids)
+         configureEnvironmentVariables()
+         
++        // Orbital (fase 5, 1 dic 2026): si este juego arrancó con el modo rápido (JIT). Orbital avisa si la última vez no.
++        OrbitalMeloNX.anotarRapido()
++        
+         do {
+             try ryujinx.start(with: config)
+         } catch {
+diff --git a/src/MeloNX/MeloNX/App/UI/Main/Home/Updates/Games/GameDLCManagerSheet.swift b/src/MeloNX/MeloNX/App/UI/Main/Home/Updates/Games/GameDLCManagerSheet.swift
+index 5f6cbbe..12ace3a 100644
+--- a/src/MeloNX/MeloNX/App/UI/Main/Home/Updates/Games/GameDLCManagerSheet.swift
++++ b/src/MeloNX/MeloNX/App/UI/Main/Home/Updates/Games/GameDLCManagerSheet.swift
+@@ -209,7 +209,12 @@ struct DLCManagerSheet: View {
+         let path = URL.documentsDirectory.appendingPathComponent(dlcToRemove.containerPath)
+         
+         do {
+-            try FileManager.default.removeItem(at: path)
++            // Orbital (fase 7): lo que bajó Orbital no se borra; sale de la lista y no vuelve.
++            if OrbitalMeloNX.esCompartido(path) {
++                OrbitalMeloNX.quitarExtra(dlcToRemove.containerPath, titleId: game.titleId)
++            } else {
++                try FileManager.default.removeItem(at: path)
++            }
+             dlcs.remove(at: index)
+             Self.saveDlcs(game, dlc: dlcs)
+         } catch {
+diff --git a/src/MeloNX/MeloNX/App/UI/Main/Home/Updates/Games/GameUpdateManagerSheet.swift b/src/MeloNX/MeloNX/App/UI/Main/Home/Updates/Games/GameUpdateManagerSheet.swift
+index a17ab71..cbd5ecc 100644
+--- a/src/MeloNX/MeloNX/App/UI/Main/Home/Updates/Games/GameUpdateManagerSheet.swift
++++ b/src/MeloNX/MeloNX/App/UI/Main/Home/Updates/Games/GameUpdateManagerSheet.swift
+@@ -316,8 +316,12 @@ struct UpdateManagerSheet: View {
+         let updateToRemove = updates[index]
+         
+         do {
+-            // Remove the file
+-            try FileManager.default.removeItem(at: updateToRemove.url)
++            // Remove the file. Orbital (fase 7): lo que bajó Orbital no se borra; sale de la lista y no vuelve.
++            if OrbitalMeloNX.esCompartido(updateToRemove.url), let game {
++                OrbitalMeloNX.quitarExtra(updateToRemove.path, titleId: game.titleId)
++            } else {
++                try FileManager.default.removeItem(at: updateToRemove.url)
++            }
+             
+             // Remove from updates array
+             updates.remove(at: index)
+diff --git a/src/MeloNX/MeloNX/Info.plist b/src/MeloNX/MeloNX/Info.plist
+index 727d31d..751d0bb 100644
+--- a/src/MeloNX/MeloNX/Info.plist
++++ b/src/MeloNX/MeloNX/Info.plist
+@@ -24,6 +24,16 @@
+ 				<string>atariemulator</string>
+ 			</array>
+ 		</dict>
++		<dict>
++			<key>CFBundleTypeRole</key>
++			<string>Viewer</string>
++			<key>CFBundleURLName</key>
++			<string>mx.iracheta.orbital.melonx.orbital</string>
++			<key>CFBundleURLSchemes</key>
++			<array>
++				<string>orbital-melonx</string>
++			</array>
++		</dict>
+ 	</array>
+ 	<key>GCSupportedGameControllers</key>
+ 	<array>
+@@ -55,20 +65,22 @@
+ 	<array>
+ 		<string>LaunchGameIntent</string>
+ 	</array>
+-	<key>WiFiAwareServices</key>
+-	<dict>
+-		<key>_melonx-ctrl._tcp</key>
+-		<dict>
+-			<key>Publishable</key>
+-			<dict/>
+-			<key>Subscribable</key>
+-			<dict/>
+-		</dict>
+-	</dict>
+ 	<key>UIApplicationSceneManifest</key>
+ 	<dict>
+ 		<key>UIApplicationSupportsMultipleScenes</key>
+ 		<false/>
++		<key>UISceneConfigurations</key>
++		<dict>
++			<key>UIWindowSceneSessionRoleApplication</key>
++			<array>
++				<dict>
++					<key>UISceneConfigurationName</key>
++					<string>Default Configuration</string>
++					<key>UISceneDelegateClassName</key>
++					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
++				</dict>
++			</array>
++		</dict>
+ 	</dict>
+ 	<key>UIBackgroundModes</key>
+ 	<array>
+@@ -121,5 +133,15 @@
+ 			</dict>
+ 		</dict>
+ 	</array>
++	<key>WiFiAwareServices</key>
++	<dict>
++		<key>_melonx-ctrl._tcp</key>
++		<dict>
++			<key>Publishable</key>
++			<dict/>
++			<key>Subscribable</key>
++			<dict/>
++		</dict>
++	</dict>
+ </dict>
+ </plist>
+diff --git a/src/Ryujinx.Headless.SDL2/Program.cs b/src/Ryujinx.Headless.SDL2/Program.cs
+index 9f12014..aa91a13 100644
+--- a/src/Ryujinx.Headless.SDL2/Program.cs
++++ b/src/Ryujinx.Headless.SDL2/Program.cs
+@@ -243,12 +243,25 @@ namespace Ryujinx.Headless.SDL2
+             _accountManager.Refresh();
+         }
+         
++        // Orbital (fase 7, 1 dic 2026): MeloNX lee los extras que baja Orbital solo, al listar los juegos. Una excepción no
++        // puede salir de un [UnmanagedCallersOnly] (cierra la app, y volvería a cerrarla en cada arranque): un .nsp roto o que
++        // no es PFS0 da success = false. La lista va en memoria no administrada: antes apuntaba a un arreglo que el GC suelta.
+         [UnmanagedCallersOnly(EntryPoint = "get_dlc_nca_list")]
+-        public static unsafe DlcNcaList GetDlcNcaList(IntPtr titleIdPtr, IntPtr pathPtr) 
++        public static unsafe DlcNcaList GetDlcNcaList(IntPtr titleIdPtr, IntPtr pathPtr)
+         {
+-            var titleId = Marshal.PtrToStringAnsi(titleIdPtr);
+-            var containerPath = Marshal.PtrToStringAnsi(pathPtr);
++            try
++            {
++                return ReadDlcNcaList(Marshal.PtrToStringAnsi(titleIdPtr), Marshal.PtrToStringAnsi(pathPtr));
++            }
++            catch (Exception e)
++            {
++                Logger.Warning?.Print(LogClass.Application, $"No se pudo leer el extra: {e.Message}");
++                return new DlcNcaList { success = false };
++            }
++        }
+ 
++        private static unsafe DlcNcaList ReadDlcNcaList(string titleId, string containerPath)
++        {
+             if (!File.Exists(containerPath))
+             {
+                 return new DlcNcaList { success = false };
+@@ -283,15 +296,11 @@ namespace Ryujinx.Headless.SDL2
+                         break;
+                     }
+ 
+-                    Logger.Warning?.Print(LogClass.Application, $"ContainerPath: {containerPath}");
+-                    Logger.Warning?.Print(LogClass.Application, $"TitleId: {nca.Header.TitleId}");
+-                    Logger.Warning?.Print(LogClass.Application, $"fileEntry.FullPath: {fileEntry.FullPath}");
+-                    
+                     DlcNcaListItem item = new();
+                     CopyStringToFixedArray(fileEntry.FullPath, item.Path, 256);
+                     item.TitleId = nca.Header.TitleId;
+                     listItems.Add(item);
+-                    
++
+                     containsDlc = true;
+                 }
+             }
+@@ -300,19 +309,15 @@ namespace Ryujinx.Headless.SDL2
+             {
+                 Console.WriteLine("The specified file does not contain DLC for the selected title!");
+                 return new DlcNcaList { success = false };
+-                // GtkDialog.CreateErrorDialog("The specified file does not contain DLC for the selected title!");
+             }
+-            
+-            var list = new DlcNcaList { success = true, size = (uint) listItems.Count };
+ 
+-            DlcNcaListItem[] items = listItems.ToArray();
+-
+-            fixed (DlcNcaListItem* p = &items[0])
++            DlcNcaListItem* items = (DlcNcaListItem*)Marshal.AllocHGlobal(sizeof(DlcNcaListItem) * listItems.Count);
++            for (int i = 0; i < listItems.Count; i++)
+             {
+-                list.items = p;
++                items[i] = listItems[i];
+             }
+-            
+-            return list;
++
++            return new DlcNcaList { success = true, size = (uint)listItems.Count, items = items };
+         }
+ 
+         private static Nca TryCreateNca(IStorage ncaStorage, string containerPath)
+diff --git a/MeloNX/MeloNX/App/Orbital/IndiceDePartidas.swift b/MeloNX/MeloNX/App/Orbital/IndiceDePartidas.swift
+new file mode 100644
+index 0000000..e0a0e78
+--- /dev/null
++++ b/MeloNX/MeloNX/App/Orbital/IndiceDePartidas.swift
+@@ -0,0 +1,82 @@
++//
++//  IndiceDePartidas.swift
++//  MeloNX
++//
++//  Orbital (fase 6, 1 dic 2026): dónde guarda Ryujinx la partida de cada juego. La partida de usuario vive en
++//  `bis/user/save/<número en hex de 16>/0/…`, y el número sale del índice del sistema,
++//  `bis/system/save/8000000000000000/0/imkvdb.arc` (formato IMKV/IMEN de LibHac). Solo Foundation: se prueba fuera de Xcode.
++//
++
++import Foundation
++
++enum IndiceDePartidas {
++    /// Una entrada del índice: de qué juego es, de qué usuario, de qué tipo y en qué carpeta vive.
++    struct Entrada: Equatable {
++        let programa: UInt64
++        let usuario: Data          // 16 bytes
++        let tipo: UInt8            // 1 = de usuario (Account), 3 = del aparato (Device)…
++        let numero: UInt64         // SaveDataId: el nombre de la carpeta en `bis/user/save`
++
++        /// El nombre de la carpeta, como lo escribe LibHac: hex de 16, minúsculas.
++        var carpeta: String { String(format: "%016llx", numero) }
++    }
++
++    static let tipoUsuario: UInt8 = 1
++    static let tipoAparato: UInt8 = 3
++
++    /// Lee un imkvdb.arc entero. nil si no es un archivo IMKV (o viene cortado).
++    static func leer(_ datos: Data) -> [Entrada]? {
++        let b = [UInt8](datos)
++        func u32(_ i: Int) -> UInt32? {
++            guard i >= 0, i + 4 <= b.count else { return nil }
++            return UInt32(b[i]) | UInt32(b[i + 1]) << 8 | UInt32(b[i + 2]) << 16 | UInt32(b[i + 3]) << 24
++        }
++        func u64(_ i: Int) -> UInt64? {
++            guard let lo = u32(i), let hi = u32(i + 4) else { return nil }
++            return UInt64(lo) | UInt64(hi) << 32
++        }
++        // Encabezado: "IMKV", reservado, cuántas entradas.
++        guard b.count >= 12, b[0] == 0x49, b[1] == 0x4D, b[2] == 0x4B, b[3] == 0x56, let cuantas = u32(8) else { return nil }
++        var i = 12
++        var salida: [Entrada] = []
++        for _ in 0..<cuantas {
++            // Cada entrada: "IMEN", tamaño de la llave, tamaño del valor, la llave y el valor.
++            guard i + 12 <= b.count, b[i] == 0x49, b[i + 1] == 0x4D, b[i + 2] == 0x45, b[i + 3] == 0x4E,
++                  let kTam = u32(i + 4).map(Int.init), let vTam = u32(i + 8).map(Int.init) else { return nil }
++            let llave = i + 12, valor = llave + kTam
++            guard valor + vTam <= b.count else { return nil }
++            // SaveDataAttribute: ProgramId u64 en 0, UserId 16 B en 8, tipo en 0x20. Valor: SaveDataId u64 en 0.
++            if kTam >= 0x21, vTam >= 8, let programa = u64(llave), let numero = u64(valor) {
++                salida.append(Entrada(programa: programa, usuario: Data(b[(llave + 8)..<(llave + 24)]),
++                                      tipo: b[llave + 0x20], numero: numero))
++            }
++            i = valor + vTam
++        }
++        return salida
++    }
++
++    /// La carpeta de la partida de este juego (`<raíz>/bis/user/save/<número>`), si ya existe. Si hay varias (varios
++    /// usuarios), la que se jugó más recientemente. nil si el juego nunca se ha jugado aquí.
++    static func carpeta(titleId: String, raiz: URL, fm: FileManager = .default) -> URL? {
++        guard let programa = UInt64(titleId, radix: 16) else { return nil }
++        let indice = raiz.appendingPathComponent("bis/system/save/8000000000000000/0/imkvdb.arc")
++        guard let datos = try? Data(contentsOf: indice), let entradas = leer(datos) else { return nil }
++        let saves = raiz.appendingPathComponent("bis/user/save", isDirectory: true)
++        let delJuego = entradas.filter { $0.programa == programa }
++        let candidatas = delJuego.filter { $0.tipo == tipoUsuario }.isEmpty
++            ? delJuego.filter { $0.tipo == tipoAparato } : delJuego.filter { $0.tipo == tipoUsuario }
++        let existentes = candidatas.map { saves.appendingPathComponent($0.carpeta, isDirectory: true) }
++            .filter { fm.fileExists(atPath: $0.appendingPathComponent("0").path) }
++        func fecha(_ url: URL) -> Date {
++            var ultima = (try? url.appendingPathComponent("0").resourceValues(forKeys: [.contentModificationDateKey]))?
++                .contentModificationDate ?? .distantPast
++            if let walker = fm.enumerator(at: url.appendingPathComponent("0"), includingPropertiesForKeys: [.contentModificationDateKey]) {
++                for case let f as URL in walker {
++                    if let d = try? f.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, d > ultima { ultima = d }
++                }
++            }
++            return ultima
++        }
++        return existentes.max { fecha($0) < fecha($1) }
++    }
++}
+diff --git a/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift b/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift
+new file mode 100644
+index 0000000..6cd511e
+--- /dev/null
++++ b/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift
+@@ -0,0 +1,289 @@
++//
++//  OrbitalMeloNX.swift
++//  MeloNX
++//
++//  Orbital (fases 2, 4, 5 y 6, 1 dic 2026): «Jugar» desde Orbital (buzón), los juegos que baja Orbital (carpeta
++//  compartida), el modo rápido (JIT), «Volver a Orbital», la foto de dónde te quedaste y las partidas con la TV.
++//
++
++import Foundation
++import Metal
++import ObjectiveC
++import QuartzCore
++import UIKit
++
++enum OrbitalMeloNX {
++    static let motor = "melonx"
++
++    /// Title ID (minúsculas) → id de la partida en la TV (`config.yaml › saves`).
++    static let partidasPorJuego: [String: String] = [
++        "0100152000022000": "mario-kart-8",
++        "0100dca0064a6000": "luigis-mansion-3",
++    ]
++
++    /// El juego se abrió desde Orbital: «Volver a Orbital» regresa allá.
++    @MainActor static var volverAlSalir = false
++
++    static var documentos: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
++
++    // MARK: - Al abrir la app
++
++    /// Una vez, al arrancar: dice su versión a Orbital, arma las partidas y se prepara para la foto.
++    @MainActor static func arrancar() {
++        MotorInfo.anunciar(motor: motor)
++        FotoDelJuego.instalar()
++        _ = OrbitalPartidas.start(partidas())
++    }
++
++    /// La partida de cada juego que tiene número en el índice de Ryujinx y carpeta aquí. Un juego que nunca se jugó en el
++    /// iPhone no tiene carpeta todavía: no se junta (no se inventa el número); entra la próxima vez que abras la app
++    /// después de jugarlo una vez. En la TV: `include: ['0/**']` y espejo `1` ← `0`; aquí igual (Ryujinx guarda lo
++    /// confirmado en `0` y trabaja en `1`).
++    static func partidas(raiz: URL = documentos) -> [Partida] {
++        partidasPorJuego.sorted { $0.key < $1.key }.compactMap { titleId, id in
++            guard let carpeta = IndiceDePartidas.carpeta(titleId: titleId, raiz: raiz) else { return nil }
++            return Partida(id: id, root: carpeta, folders: [.init(tv: "0", here: "0")], copies: ["1": "0"])
++        }
++    }
++
++    // MARK: - Buzón (fase 2)
++
++    /// `orbital-melonx://jugar` solo despierta: lo que se abre viene del buzón. Sin pedido (o viejo), no hace nada.
++    @MainActor static func atender() async {
++        MotorInfo.anunciar(motor: motor)
++        guard let pedido = Buzon.tomar(motor: motor) else { return }
++        let ryujinx = Ryujinx.shared
++        // Con un juego abierto no se toca su partida (se junta al salir) ni se abre otro encima.
++        guard !ryujinx.isRunning else { return }
++        await OrbitalPartidas.shared?.antesDeJugar()
++
++        if ryujinx.games.isEmpty { ryujinx.addGames() }
++        var juego = buscar(pedido, en: ryujinx.games)
++        if juego == nil {   // quizá Orbital lo acaba de bajar: se vuelve a leer la lista
++            ryujinx.addGames()
++            juego = buscar(pedido, en: ryujinx.games)
++        }
++        guard let juego, !juego.titleId.isEmpty else { return }
++        // Fase 7: lo que Orbital acaba de bajar junto al juego entra antes de abrirlo (con la lista ya cargada no se releía).
++        instalarExtras(titleId: juego.titleId, carpeta: juego.fileURL.deletingLastPathComponent())
++        recordarPedido(titleId: juego.titleId, juego: pedido.juego)
++        volverAlSalir = true
++        // Se abre igual que `melonx://game?id=<titleid>` (ContentView.handleDeepLink).
++        guard let url = URL(string: "melonx://game?id=\(juego.titleId)") else { return }
++        AppDelegate.url = url
++        NotificationCenter.default.post(name: .init("URLOpened"), object: url)
++    }
++
++    /// Por el Title ID (`pedido.abrir`, minúsculas) o, si no vino, el que esté en `Juegos/melonx/<pedido.juego>/`.
++    static func buscar(_ pedido: PedidoDeJuego, en juegos: [Game]) -> Game? {
++        if let abrir = pedido.abrir?.lowercased(), !abrir.isEmpty,
++           let juego = juegos.first(where: { $0.titleId.lowercased() == abrir }) {
++            return juego
++        }
++        guard let carpeta = CarpetaCompartida.de(motor: motor)?.appendingPathComponent(pedido.juego, isDirectory: true)
++        else { return nil }
++        let prefijo = carpeta.standardizedFileURL.path + "/"
++        return juegos.first { $0.fileURL.standardizedFileURL.path.hasPrefix(prefijo) }
++    }
++
++    /// Title ID → `PhoneGame.id` del último pedido de Orbital: para la foto de un juego que no tiene partida.
++    private static let clavePedidos = "OrbitalMeloNX.pedidos"
++    static func recordarPedido(titleId: String, juego: String) {
++        var todos = UserDefaults.standard.dictionary(forKey: clavePedidos) as? [String: String] ?? [:]
++        todos[titleId.lowercased()] = juego
++        UserDefaults.standard.set(todos, forKey: clavePedidos)
++    }
++
++    /// Con qué nombre guarda Orbital la foto de este juego: su partida o, si no tiene, el id que mandó Orbital.
++    static func idDeFoto(titleId: String) -> String? {
++        let titleId = titleId.lowercased()
++        return partidasPorJuego[titleId]
++            ?? (UserDefaults.standard.dictionary(forKey: clavePedidos) as? [String: String])?[titleId]
++    }
++
++    // MARK: - Carpeta compartida (fase 4)
++
++    /// Los juegos que bajó Orbital (`<grupo>/Juegos/melonx/<juego>/…`). Solo se leen: nunca se borra ahí. `updates/` y
++    /// `dlc/` no son juegos aparte: se instalan en el juego (fase 7); los archivos a medio bajar van ocultos y no cuentan.
++    static func juegosCompartidos() -> [Game] {
++        guard let raiz = CarpetaCompartida.de(motor: motor),
++              let walker = FileManager.default.enumerator(at: raiz, includingPropertiesForKeys: [.isDirectoryKey],
++                                                          options: [.skipsHiddenFiles, .skipsPackageDescendants])
++        else { return [] }
++        var juegos: [Game] = []
++        for case let url as URL in walker {
++            if (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
++                if ["updates", "dlc"].contains(url.lastPathComponent.lowercased()) { walker.skipDescendants() }
++                continue
++            }
++            guard GameFileType.isSupported(fileExtension: url.pathExtension),
++                  let handle = try? FileHandle(forReadingFrom: url) else { continue }
++            let info = RyujinxBridge.getGameInfo(arg0: handle.fileDescriptor, arg1: url.pathExtension as NSString)
++            let juego = Game.convertGameInfoToGame(gameInfo: info, url: url)
++            try? handle.close()
++            instalarExtras(titleId: juego.titleId, carpeta: url.deletingLastPathComponent())
++            juegos.append(juego)
++        }
++        return juegos
++    }
++
++    // MARK: - Actualización y descargable (fase 7)
++
++    /// Lo que Orbital bajó junto al juego (`updates/`, `dlc/`) queda instalado como si lo hubieras importado en «Manage
++    /// Updates» y «Manage DLC», sin copiarlo: `updates.json` y `dlc.json` apuntan a la carpeta compartida (`ExtrasDeSwitch`).
++    static func instalarExtras(titleId: String, carpeta: URL) {
++        let id = titleId.lowercased()
++        guard id.count == 16, id != String(repeating: "0", count: 16), let raiz = CarpetaCompartida.de(motor: motor) else { return }
++        let fm = FileManager.default
++        let docs = documentos
++        let deOrbital = ExtrasDeSwitch.ruta(desde: docs, hasta: raiz)
++        let esDeOrbital = { (ruta: String) in ruta.hasPrefix(deOrbital + "/") }
++        let juegoDir = docs.appendingPathComponent("games/\(id)", isDirectory: true)
++        let quitados = ExtrasDeSwitch.quitados(en: juegoDir)
++        func archivos(_ sub: String) -> [String] {
++            let dir = carpeta.appendingPathComponent(sub, isDirectory: true)
++            let nombres = (try? fm.contentsOfDirectory(atPath: dir.path)) ?? []
++            return nombres.filter { !$0.hasPrefix(".") && GameFileType.isSupported(fileExtension: ($0 as NSString).pathExtension) }
++                .sorted().map { ExtrasDeSwitch.ruta(desde: docs, hasta: dir.appendingPathComponent($0)) }
++                .filter { !quitados.contains($0) }
++        }
++        let updates = juegoDir.appendingPathComponent("updates.json"), dlc = juegoDir.appendingPathComponent("dlc.json")
++        let leer = { (url: URL) in (try? Data(contentsOf: url)).flatMap { try? JSONSerialization.jsonObject(with: $0) } }
++        let antesU = leer(updates) as? [String: Any], antesD = leer(dlc) as? [[String: Any]] ?? []
++        let nuevasU = ExtrasDeSwitch.actualizaciones(antesU, deOrbital: archivos("updates"), esDeOrbital: esDeOrbital,
++                                                     existe: { fm.fileExists(atPath: docs.appendingPathComponent($0).path) })
++        let huella = { (ruta: String) -> String? in
++            guard let a = try? fm.attributesOfItem(atPath: docs.appendingPathComponent(ruta).path),
++                  let tam = a[.size] as? NSNumber, let fecha = a[.modificationDate] as? Date else { return nil }
++            return "\(tam.int64Value)-\(Int64(fecha.timeIntervalSince1970))"
++        }
++        // Leer un extra abre su .nsp con el sistema de archivos de Ryujinx, que no aguanta dos hilos: solo en el principal y
++        // sin juego corriendo; si no, nil («ahora no») y entra la próxima vez que se lean los juegos.
++        let puedeLeer = Thread.isMainThread && !Ryujinx.shared.isRunning
++        var registro = ExtrasDeSwitch.Registro.leer(en: juegoDir)
++        let registroAntes = registro
++        let nuevasD = ExtrasDeSwitch.descargables(antesD, deOrbital: archivos("dlc"), esDeOrbital: esDeOrbital,
++                                                  registro: &registro, huella: huella) { ruta -> [[String: Any]]? in
++            guard puedeLeer else { return nil }
++            let absoluta = docs.appendingPathComponent(ruta).standardizedFileURL.path
++            return Ryujinx.shared.getDlcNcaList(titleId: id, path: absoluta)
++                .map { ["path": $0.fullPath, "title_id": $0.titleId, "is_enabled": $0.enabled] }
++        }
++        if registro != registroAntes { registro.guardar(en: juegoDir) }
++        // Sin nada de Orbital ni antes ni ahora: no se crea nada (MeloNX lo crea al abrir sus hojas).
++        let tocaU = antesU != nil || !((nuevasU["paths"] as? [String]) ?? []).isEmpty
++        let tocaD = !antesD.isEmpty || !nuevasD.isEmpty
++        guard tocaU || tocaD else { return }
++        try? fm.createDirectory(at: juegoDir, withIntermediateDirectories: true)
++        func escribir(_ valor: Any, _ url: URL, antes: Any?) {
++            guard let datos = try? JSONSerialization.data(withJSONObject: valor, options: [.prettyPrinted, .sortedKeys]) else { return }
++            if let antes, let previos = try? JSONSerialization.data(withJSONObject: antes, options: [.prettyPrinted, .sortedKeys]),
++               previos == datos { return }
++            try? datos.write(to: url, options: .atomic)
++        }
++        if tocaU { escribir(nuevasU, updates, antes: antesU) }
++        if tocaD { escribir(nuevasD, dlc, antes: antesD) }
++    }
++
++    /// Un archivo de la carpeta compartida: «Borrar» de MeloNX no lo toca (lo quita Orbital). Tampoco «Delete» en sus hojas
++    /// de actualizaciones y extras: ahí solo sale de la lista y se anota para no volver a meterlo (`quitarExtra`).
++    static func esCompartido(_ url: URL) -> Bool {
++        guard let raiz = CarpetaCompartida.de(motor: motor) else { return false }
++        // Las dos rutas resueltas: Documentos llega como /var y el grupo como /private/var (y las de los extras traen `..`).
++        let limpia = { (u: URL) in u.standardizedFileURL.resolvingSymlinksInPath().path }
++        return limpia(url).hasPrefix(limpia(raiz) + "/")
++    }
++
++    /// «Delete» en «Manage Updates» o «Manage DLC» sobre algo de Orbital: se anota (no vuelve a entrar) y el archivo se queda.
++    static func quitarExtra(_ ruta: String, titleId: String) {
++        ExtrasDeSwitch.anotarQuitado(ruta, en: documentos.appendingPathComponent("games/\(titleId.lowercased())", isDirectory: true))
++    }
++
++    // MARK: - Modo rápido (fase 5)
++
++    static func anotarRapido() { MotorInfo.anotarRapido(isJITEnabled(), motor: motor) }
++
++    // MARK: - Foto y «Volver a Orbital» (fase 6)
++
++    /// La foto de dónde te quedaste: el último cuadro que pintó el juego. Si no se pudo leer, la vista (puede salir
++    /// negra con Metal y entonces el paquete no la guarda).
++    @MainActor static func tomarFoto(titleId: String?) {
++        guard let titleId, let id = idDeFoto(titleId: titleId) else { return }
++        if let cuadro = FotoDelJuego.cuadro(), FotoDePartida.guardar(cuadro, partida: id, motor: motor) { return }
++        if let vista = Ryujinx.shared.emulationUIView { FotoDePartida.tomar(de: vista, partida: id, motor: motor) }
++    }
++
++    /// «Volver a Orbital»: foto, se detiene el juego (`detener`, el «Exit» de MeloNX) y se abre Orbital. Un juego de
++    /// Switch guarda solo (no hay estado que guardar aparte): la partida se junta con la TV al pasar a segundo plano.
++    @MainActor static func volverAOrbital(titleId: String?, detener: () -> Void) {
++        tomarFoto(titleId: titleId)
++        detener()
++        volverAlSalir = false
++        // `detener` espera 0.2 s antes de parar el emulador; Orbital se abre 0.4 s después de eso.
++        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
++            if let url = URL(string: "orbital-ios://") { UIApplication.shared.open(url) }
++        }
++    }
++}
++
++/// El último cuadro del juego. MeloNX pinta con Vulkan → MoltenVK → `CAMetalLayer`; `drawHierarchy` da negro. MoltenVK
++/// pide cada cuadro con `-[CAMetalLayer nextDrawable]`: se anota (sin retenerla) la textura del último. Como Ryujinx crea
++/// la cadena con `TransferDst | Storage`, MoltenVK deja `framebufferOnly = NO` y la textura se puede copiar.
++enum FotoDelJuego {
++    private static let lock = NSLock()
++    private static weak var ultima: MTLTexture?
++    private static var instalada = false
++
++    static func instalar() {
++        lock.lock(); defer { lock.unlock() }
++        guard !instalada,
++              let original = class_getInstanceMethod(CAMetalLayer.self, #selector(CAMetalLayer.nextDrawable)),
++              let nuevo = class_getInstanceMethod(CAMetalLayer.self, #selector(CAMetalLayer.orbital_nextDrawable))
++        else { return }
++        method_exchangeImplementations(original, nuevo)
++        instalada = true
++    }
++
++    static func anotar(_ textura: MTLTexture) {
++        lock.lock(); ultima = textura; lock.unlock()
++    }
++
++    /// Copia el último cuadro a memoria y lo da como imagen. nil si no hay o el formato no es de 8 bits por canal.
++    static func cuadro() -> CGImage? {
++        lock.lock(); let textura = ultima; lock.unlock()
++        guard let t = textura, !t.isFramebufferOnly, t.width > 0, t.height > 0 else { return nil }
++        let bgra: Bool
++        switch t.pixelFormat {
++        case .bgra8Unorm, .bgra8Unorm_srgb: bgra = true
++        case .rgba8Unorm, .rgba8Unorm_srgb: bgra = false
++        default: return nil
++        }
++        let porFila = t.width * 4
++        guard let buffer = t.device.makeBuffer(length: porFila * t.height, options: .storageModeShared),
++              let cola = t.device.makeCommandQueue(), let comandos = cola.makeCommandBuffer(),
++              let copia = comandos.makeBlitCommandEncoder() else { return nil }
++        copia.copy(from: t, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(x: 0, y: 0, z: 0),
++                   sourceSize: MTLSize(width: t.width, height: t.height, depth: 1), to: buffer, destinationOffset: 0,
++                   destinationBytesPerRow: porFila, destinationBytesPerImage: porFila * t.height)
++        copia.endEncoding()
++        comandos.commit()
++        comandos.waitUntilCompleted()
++        guard comandos.status == .completed else { return nil }
++        let datos = Data(bytes: buffer.contents(), count: porFila * t.height)
++        let info = bgra ? CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue
++                        : CGImageAlphaInfo.noneSkipLast.rawValue
++        guard let proveedor = CGDataProvider(data: datos as CFData) else { return nil }
++        return CGImage(width: t.width, height: t.height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: porFila,
++                       space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: info), provider: proveedor,
++                       decode: nil, shouldInterpolate: true, intent: .defaultIntent)
++    }
++}
++
++extension CAMetalLayer {
++    /// Intercambiado con `nextDrawable` (ver `FotoDelJuego.instalar`): aquí adentro, llamarse a sí mismo es el original.
++    @objc func orbital_nextDrawable() -> CAMetalDrawable? {
++        let drawable = orbital_nextDrawable()
++        if let drawable { FotoDelJuego.anotar(drawable.texture) }
++        return drawable
++    }
++}

@@ -19,3 +19,23 @@ Qué cambia el parche:
 - **Rastro** en `Documents/DukeXLogs/rastro.log`: cada paso del viaje a StikDebug y cada aviso, para leerlo con `devicectl`.
 - **Partidas**: `OrbitalPartidas.start` con el disco de Xbox (`Documents/BIOS/xbox_hdd.qcow2` ↔ `xbox-disco`) y el grupo de
   llavero `B7KRCF776Z.mx.iracheta.orbital.partidas` en los entitlements.
+
+## MeloNX (Switch: Luigi's Mansion 3, Mario Kart 8, Mario Party Superstars)
+
+`AzureDominus/melonx` en `55f84af15144e40d7fbe8984747855534d2a8ec1`, más `melonx.patch` (`git apply` desde la raíz del
+repo; trae `OrbitalMeloNX.swift` e `IndiceDePartidas.swift`). Luego:
+
+1. Copiar `ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas/*.swift` a `src/MeloNX/MeloNX/App/Orbital/OrbitalPartidas/`.
+2. .NET 8 en `/var/tmp/dotnet8` (el parche lo agrega a `get_dotnet.sh`) y compilar con el Duo como destino y
+   `-allowProvisioningUpdates` (así el perfil incluye el aparato). Necesita JIT: StikDebug con `universal.js`.
+
+Qué cambia el parche:
+
+- **Escenas (iOS 27)**: sin el ciclo de escenas, iOS 27 la cerraba al abrir (`_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`).
+  `Info.plist` declara la escena con `$(PRODUCT_MODULE_NAME).SceneDelegate`; la ventana se crea en `SceneDelegate` y los
+  enlaces que abre Orbital entran por `AppDelegate.abrir(_:)`, desde `scene(_:openURLContexts:)` o al arrancar.
+- **Juegos y extras de Orbital**: la lista también lee lo que baja Orbital a la carpeta compartida; lo compartido no se
+  borra desde MeloNX, solo sale de la lista.
+- **Extras que no tumban la app**: un `.nsp` roto da `success = false` en vez de una excepción fuera de
+  `[UnmanagedCallersOnly]` (cerraba la app en cada arranque); la lista va en memoria no administrada y Swift la suelta.
+- **Volver a Orbital**: primero en el menú del juego; toma la foto de dónde te quedaste, cierra el juego y regresa.
