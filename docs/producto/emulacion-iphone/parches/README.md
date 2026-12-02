@@ -38,6 +38,8 @@ Qué cambia el parche:
   borra desde MeloNX, solo sale de la lista.
 - **Extras que no tumban la app**: un `.nsp` roto da `success = false` en vez de una excepción fuera de
   `[UnmanagedCallersOnly]` (cerraba la app en cada arranque); la lista va en memoria no administrada y Swift la suelta.
+- **Siempre emulador**: al abrir se fija `MeloNXAppMode = emulator`. Con «Use this iPhone as Controller» (el botón azul de
+  la primera pantalla) Ryujinx nunca arrancaba y un juego desde Orbital se quedaba en negro (1 dic).
 - **Abrir en frío desde Orbital no la cierra**: el pedido del buzón espera (hasta 20 s) a que Ryujinx tenga su carpeta de datos
   antes de leer los juegos; leer uno antes cerraba la app (`VirtualFileSystem` sin `BaseDirPath`, Luigi's Mansion 3, 1 dic).
   Al quedar lista, la lista se vuelve a leer con los juegos de Orbital. Un mismo juego en `roms` y en la carpeta compartida
