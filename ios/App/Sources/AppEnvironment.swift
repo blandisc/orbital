@@ -335,7 +335,11 @@ final class AppEnvironment {
         let continuation = downloadContinuation
         GameDownloads.onProgress = { id, title, estado in
             continuation.updateGame(id, title: title, written: estado.bajado, expected: estado.total, downloading: estado.nota == "bajando")
+            let cover = GameDownloads.covers[id]
+            Task { await activity.updateGame(id, title: title, cover: cover, nota: estado.nota, written: estado.bajado, expected: estado.total) }
         }
+        // Las bajadas de juegos se retoman al abrir aunque no entres a Juegos (antes solo si algo tocaba esa sección).
+        GameDownloads.resume()
         services.titlePrefs.onPendingChoice = { [weak self] in Task { @MainActor in self?.scheduleChoiceSync() } }
         let orbital = services.orbital
         services.titlePrefs.exchangeResume = { changes, want in

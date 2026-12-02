@@ -177,7 +177,8 @@ final class JuegoBajadaPaquetesTests: XCTestCase {
 
 /// Una TV de mentira que sabe cortar una respuesta a la mitad (como una wifi que se va) y contestar `Range`.
 final class TVPaquetes: URLProtocol {
-    enum Respuesta { case completa(Int, [String: String], Data), cortada([String: String], Data, Int) }
+    /// `tarde`: contesta después, sin detener a las demás (varias a la vez, como una TV de verdad).
+    indirect enum Respuesta { case completa(Int, [String: String], Data), cortada([String: String], Data, Int), tarde(Respuesta, TimeInterval) }
     nonisolated(unsafe) static var responder: (URLRequest, Int) -> Respuesta = { _, _ in .completa(404, [:], Data()) }
     nonisolated(unsafe) static var peticiones: [URLRequest] = []
     nonisolated(unsafe) static var veces: [String: Int] = [:]
@@ -195,7 +196,13 @@ final class TVPaquetes: URLProtocol {
             Self.veces[clave, default: 0] += 1
             return Self.veces[clave]!
         }
-        switch Self.responder(request, vez) {
+        contestar(Self.responder(request, vez))
+    }
+
+    private func contestar(_ respuesta: Respuesta) {
+        switch respuesta {
+        case .tarde(let r, let segundos):
+            DispatchQueue.global().asyncAfter(deadline: .now() + segundos) { [self] in contestar(r) }
         case .completa(let status, let headers, let data):
             let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1",
                                            headerFields: headers.merging(["Content-Length": "\(data.count)"]) { a, _ in a })!

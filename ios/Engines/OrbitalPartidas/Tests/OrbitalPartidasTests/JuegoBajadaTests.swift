@@ -262,7 +262,10 @@ final class TVFalsa: URLProtocol {
 final class Notas: @unchecked Sendable {
     private let lock = NSLock()
     private var todas: [BajadaEstado] = []
-    func add(_ e: BajadaEstado) { lock.withLock { todas.append(e) } }
+    private var porJuego: [String: String] = [:]
+    func add(_ e: BajadaEstado, de juego: String = "") { lock.withLock { todas.append(e); porJuego[juego] = e.nota } }
+    /// La última nota de cada juego (con dos a la vez, `last` es de cualquiera).
+    var ultimas: [String: String] { lock.withLock { porJuego } }
     var last: BajadaEstado? { lock.withLock { todas.last } }
     var all: [String] { lock.withLock { todas.map(\.nota) } }
 }

@@ -23,6 +23,33 @@ final class DownloadLiveActivityController {
     private var sample: (bytes: Int64, at: Date)?
     private var backgrounded = false
     private var latest: [DownloadItem] = []
+    /// Los juegos que bajan, como una descarga más de la tanda (1 dic 2026: Fernando bajaba Mario Kart y Luigi's Mansion y la
+    /// pantalla bloqueada solo enseñaba uno).
+    private var games: [String: DownloadItem] = [:]
+
+    /// Cómo va la bajada de un juego (`nota` de `BajadaEstado`): bajando, esperando red, en pausa, listo o ya no (quitado, falló).
+    func updateGame(_ id: String, title: String, cover: String?, nota: String, written: Int64, expected: Int64) async {
+        var item = games[id] ?? DownloadItem(id: "juego:\(id)", kind: "game", metaID: "juego:\(id)", videoID: "", title: title, originalTitle: "",
+                                             subtitle: "", poster: cover, addon: "", sourceIndex: 0, expectedBytes: nil, relativePath: "",
+                                             createdAt: Date().timeIntervalSince1970)
+        item.title = title; item.poster = cover ?? item.poster
+        item.writtenBytes = written; item.expectedBytes = expected > 0 ? expected : item.expectedBytes
+        item.waitingForNetwork = ["espera wifi", "sin red", "sin TV", "sin nube"].contains(nota)
+        switch nota {
+        case "bajando", "preparando", "espera wifi", "sin red", "sin TV", "sin nube": item.state = .downloading
+        case "pausa": item.state = .paused
+        case "listo":
+            guard games[id] != nil else { return }   // uno que ya estaba listo no arranca una actividad
+            item.state = .done; item.finishedAt = Date().timeIntervalSince1970
+        default: games[id] = nil; return await update(latest)
+        }
+        let before = games[id]
+        games[id] = item
+        // Los avisos de bytes llegan seguidos: solo se repinta si cambió algo que se ve (el control de abajo cuida el 1 %).
+        if before?.state == item.state, before?.waitingForNetwork == item.waitingForNetwork, before?.title == item.title,
+           let b = before?.expectedBytes, b > 0, abs(Double(item.writtenBytes - before!.writtenBytes) / Double(b)) < 0.002 { return }
+        await update(latest)
+    }
 
     /// La app se va a segundo plano (o vuelve): iOS no la deja mandar avances mientras tanto, así que la barra pasa a avanzar
     /// sola hasta la hora estimada; al volver, los avances de verdad.
@@ -57,9 +84,10 @@ final class DownloadLiveActivityController {
         }
     }
 
-    func update(_ items: [DownloadItem]) async {
-        latest = items
+    func update(_ media: [DownloadItem]) async {
+        latest = media
         if suppressed { return }
+        let items = media + games.values.sorted { $0.createdAt < $1.createdAt }
         let pending = items.filter { $0.state == .downloading || $0.state == .queued || $0.state == .paused }
         guard !pending.isEmpty else { return await finish(items) }
         if batchStarted == nil { batchStarted = Date().timeIntervalSince1970 }
@@ -115,6 +143,7 @@ final class DownloadLiveActivityController {
 
     /// Ya no hay nada bajando: la actividad dice «Listo» un momento y se va.
     private func finish(_ items: [DownloadItem]) async {
+        games = games.filter { $0.value.state != .done }
         dismissedByUser = false
         seenState = nil
         let started = batchStarted ?? 0
@@ -155,5 +184,6 @@ final class DownloadLiveActivityController {
     func follow(_ downloads: Downloads) async {}
     func setSuppressed(_ value: Bool) async {}
     func update(_ items: [DownloadItem]) async {}
+    func updateGame(_ id: String, title: String, cover: String?, nota: String, written: Int64, expected: Int64) async {}
 }
 #endif

@@ -23,13 +23,23 @@ enum GameDownloads {
         // Al salir de la app: los trozos que faltan se forman de una vez (iOS tarda en arrancar tareas nuevas en segundo
         // plano) y la tarea continua de iOS, la misma de las películas, mantiene la velocidad (1 dic 2026).
         let vista = AppVisible()
+        // iOS puede abrir la app en segundo plano para entregar trozos: ahí no está a la vista aunque nadie avisó.
+        if Thread.isMainThread { vista.value = MainActor.assumeIsolated { UIApplication.shared.applicationState != .background } }
         bajada.aLaVista = { vista.value }
         let centro = NotificationCenter.default
         centro.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
             vista.value = false
             Task { await bajada.alIrseAlFondo() }
         }
-        centro.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in vista.value = true }
+        centro.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
+            vista.value = true
+            Task { await bajada.seguirLasQueIban() }
+        }
+        // Al abrir: lo que se quedó sin nada en camino sigue (un momento después, cuando iOS ya devolvió las tareas vivas).
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            await bajada.seguirLasQueIban()
+        }
         bajada.cambio = { estado, juego in
             Task { @MainActor in onProgress?(juego, titles[juego] ?? juego, estado) }
         }
@@ -120,6 +130,7 @@ enum GameDownloads {
     static func perform(_ step: PhoneGame.DownloadStep, _ game: GameItem, changed: @escaping @MainActor () -> Void = {}) async {
         guard let phone = game.phoneGame else { return }
         titles[phone.id] = game.title
+        if let cover = game.art.cover { covers[phone.id] = cover.absoluteString }
         switch step {
         case .bajar: await bajar(phone, tv: game.id, soloWifi: nil, changed: changed)   // como iba (un «Reintentar» no cambia tu elección)
         case .bajarConWifi: await bajar(phone, tv: game.id, soloWifi: true, changed: changed)
@@ -158,9 +169,19 @@ enum GameDownloads {
         local.dejarDeEsperar(phone.id)
     }
     private static var waiting: Set<String> = []
-    /// El nombre de cada juego que bajaste (para la tarea de iOS que muestra el avance).
-    static var titles: [String: String] = [:]
-    /// Cada cambio de una bajada (lo conecta `AppEnvironment` con la tarea continua de iOS).
+    /// El nombre y la portada de cada juego que bajaste (para la actividad en vivo y la tarea de iOS que muestran el avance).
+    /// Guardados: una bajada que sigue tras cerrar la app no aparece con su clave («tv-emu-switch-…») en la pantalla bloqueada.
+    static var titles: [String: String] {
+        get { UserDefaults.standard.dictionary(forKey: "OrbitalJuegos.titulos") as? [String: String] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "OrbitalJuegos.titulos") }
+    }
+    static var covers: [String: String] {
+        get { UserDefaults.standard.dictionary(forKey: "OrbitalJuegos.portadas") as? [String: String] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "OrbitalJuegos.portadas") }
+    }
+    /// Al abrir la app: si había bajadas, arranca el que baja (y con él retoma lo que se quedó sin nada en camino).
+    static func resume() { if JuegoBajada.hayPedidos() { _ = local } }
+    /// Cada cambio de una bajada (lo conecta `AppEnvironment` con la tarea continua y la actividad en vivo).
     static var onProgress: (@MainActor (_ id: String, _ title: String, _ estado: BajadaEstado) -> Void)?
 
     /// Lo que se le pasa a XeniOS o Delta con «Abrir con…»: el archivo del juego que bajó Orbital (nil si no está aquí).

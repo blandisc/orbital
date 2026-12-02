@@ -111,7 +111,10 @@ final class DownloadContinuation {
         task.progress.completedUnitCount = Int64(fraction * Double(Self.units))
         let current = (items.first { $0.state == .downloading } ?? mine.first { $0.state != .done })?.title ?? games.values.first?.title
         let size = ByteSize.text(written, language: language()) + " / " + ByteSize.text(expected, language: language())
-        task.updateTitle(current.map { Self.title($0, language: language()) } ?? task.title, subtitle: "\(Int(fraction * 100))\u{00A0}% · \(size)")
+        // Varias a la vez (películas y juegos): «Descargando «Mario Kart 8» +1», con el avance de todas juntas.
+        let others = Set(items.filter { $0.state == .downloading || $0.state == .queued }.map(\.metaID)).count + games.count - 1
+        let title = current.map { Self.title($0, language: language()) + (others > 0 ? " +\(others)" : "") } ?? task.title
+        task.updateTitle(title, subtitle: "\(Int(fraction * 100))\u{00A0}% · \(size)")
     }
 
     private static func title(_ name: String, language: String) -> String { String(format: Strings.tr("Descargando «%@»", language: language), name) }

@@ -23,7 +23,7 @@ final class JuegoBajadaTrozosTests: XCTestCase {
         let link = self.link
         bajada.enlaceTV = { link }
         let notas = self.notas
-        bajada.cambio = { estado, _ in notas.add(estado) }
+        bajada.cambio = { estado, juego in notas.add(estado, de: juego) }
         TVPaquetes.reset()
     }
 
@@ -37,7 +37,7 @@ final class JuegoBajadaTrozosTests: XCTestCase {
     }
 
     /// `cortar`: el trozo que empieza en ese byte se corta la primera vez. `pausarEn`: espera ahí para pausar.
-    func tv(cortar: Int? = nil, lento: Bool = false) {
+    func tv(cortar: Int? = nil, lento: Bool = false, tarda: TimeInterval? = nil) {
         let grande = self.grande, chico = self.chico
         let lista = Data(#"{"id":"emu:x:1","version":"v1","files":[{"path":"g.bin","size":5500,"sha256":"s1"},{"path":"c.bin","size":900,"sha256":"s2"}],"packs":[]}"#.utf8)
         let headers = ["X-Game-Version": "v1", "ETag": "\"e1\"", "Accept-Ranges": "bytes"]
@@ -54,6 +54,7 @@ final class JuegoBajadaTrozosTests: XCTestCase {
             let trozo = datos.subdata(in: desde..<(hasta + 1))
             let h = headers.merging(["Content-Range": "bytes \(desde)-\(hasta)/\(datos.count)"]) { a, _ in a }
             if desde == cortar, cortados.primeraVez(desde) { return .cortada(h, trozo, trozo.count / 2) }
+            if let tarda { return .tarde(.completa(206, h, trozo), tarda) }
             return .completa(206, h, trozo)
         }
     }
@@ -126,6 +127,64 @@ final class JuegoBajadaTrozosTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("x/g.bin")), grande)
     }
 
+    /// Pediste otro juego mientras uno baja: no espera a que acabe el primero, se reparten las conexiones (1 dic 2026: Luigi's
+    /// Mansion se quedaba en 0 detrás de Mario Kart).
+    func testASecondGameDoesNotWaitBehindTheFirst() async throws {
+        tv(tarda: 1)
+        try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
+        let corriendo = { (juego: String) async -> Int in
+            await self.bajada.sesion.allTasks.filter { JuegoBajada.juegoDe($0) == juego && JuegoBajada.trozoDe($0) != nil && $0.state == .running }.count
+        }
+        let primero = await corriendo("x")
+        XCTAssertEqual(primero, 6, "solo, el primero usa las seis")
+        try await bajada.bajar(juego: "y", tv: "emu:x:1", link: link)
+        let segundo = await corriendo("y")
+        XCTAssertEqual(segundo, 3, "el segundo arranca ya, con su parte")
+        let hasta = Date().addingTimeInterval(2)
+        while await corriendo("x") > 3, Date() < hasta { try await Task.sleep(for: .milliseconds(10)) }
+        let quedan = await corriendo("x")
+        XCTAssertLessThanOrEqual(quedan, 3, "el primero soltó lo que ni empezaba")
+        let fin = Date().addingTimeInterval(15)
+        while !(notas.ultimas["x"] == "listo" && notas.ultimas["y"] == "listo"), Date() < fin { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("x/g.bin")), grande)
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("y/g.bin")), grande)
+    }
+
+    /// Una copia de antes de esperar a la red no regresa lo que llegó mientras tanto (1 dic 2026: el archivo empezaba de cero).
+    func testAnOldCopyDoesNotUndoWhatArrived() async throws {
+        tv()
+        JuegoBajada.trozosALaVez = 1
+        defer { JuegoBajada.trozosALaVez = 6 }
+        try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
+        let hasta = Date().addingTimeInterval(10)
+        while (bajada.pedido("x")?.trozos?.count ?? 0) < 2, Date() < hasta { try await Task.sleep(for: .milliseconds(5)) }
+        await bajada.pausar("x")
+        var vieja = try XCTUnwrap(bajada.pedido("x"))
+        vieja.trozos = []
+        bajada.guardar(vieja)
+        XCTAssertGreaterThanOrEqual(bajada.pedido("x")?.trozos?.count ?? 0, 2, "lo que llegó se queda")
+        vieja.siguiente = 0; vieja.trozos = nil
+        bajada.guardar(vieja, olvidando: true)
+        XCTAssertNil(bajada.pedido("x")?.trozos, "olvidar a propósito sí suelta los trozos")
+    }
+
+    /// Al abrir la app, una bajada sin pausar y sin nada en camino (iOS canceló sus tareas) sigue sola.
+    func testOpeningTheAppResumesADownloadWithNothingRunning() async throws {
+        tv()
+        JuegoBajada.trozosALaVez = 1
+        defer { JuegoBajada.trozosALaVez = 6 }
+        try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
+        let hasta = Date().addingTimeInterval(10)
+        while (bajada.pedido("x")?.trozos?.count ?? 0) < 2, Date() < hasta { try await Task.sleep(for: .milliseconds(5)) }
+        await bajada.pausar("x")
+        // Como si iOS hubiera cerrado la app: sin pausa guardada y sin tareas.
+        var p = try XCTUnwrap(bajada.pedido("x")); p.pausado = false
+        bajada.guardar(p)
+        await bajada.seguirLasQueIban()
+        try await esperar("listo")
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("x/g.bin")), grande)
+    }
+
     func testPausingKeepsTheSlicesThatArrived() async throws {
         tv()
         JuegoBajada.trozosALaVez = 1
@@ -136,6 +195,9 @@ final class JuegoBajadaTrozosTests: XCTestCase {
         await bajada.pausar("x")
         let llegaron = Set(bajada.pedido("x")?.trozos ?? [])
         XCTAssertGreaterThanOrEqual(llegaron.count, 2)
+        // La barra se queda con lo que llegó (1 dic 2026: al pausar se iba a cero).
+        XCTAssertEqual(notas.last?.nota, "pausa", "\(notas.all.suffix(6))")
+        XCTAssertGreaterThanOrEqual(notas.last?.bajado ?? 0, 2000, "en pausa no se pierde lo bajado (al menos los dos que se esperaron)")
         let antes = rangos.count
         await bajada.seguir("x", link: link)
         try await esperar("listo")
