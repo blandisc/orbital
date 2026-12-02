@@ -52,6 +52,9 @@ from .phone import (
     with_key,
 )
 
+# Trozo con que la TV lee y manda el archivo de un juego al iPhone (1 dic 2026: con 64 KB, ~5 MB/s por la wifi de casa).
+GAME_FILE_CHUNK = 4 * 1024 * 1024
+
 MAX_PUBLIC_BODY = 16 * 1024
 MAX_SAVE_BODY = 64 * 1024 * 1024  # una partida (el disco de Xbox pesa ~5 MB); solo con llave de aparato
 
@@ -710,9 +713,11 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         if pack is not None:
             return pack_response(request, pack, version)
         assert found is not None
-        return FileResponse(found.source, media_type="application/octet-stream",
-                            headers={"Content-Encoding": "identity", "Cache-Control": "no-store",
-                                     "X-Game-Version": version, "X-Game-File-Size": str(found.size)})
+        response = FileResponse(found.source, media_type="application/octet-stream",
+                                headers={"Content-Encoding": "identity", "Cache-Control": "no-store",
+                                         "X-Game-Version": version, "X-Game-File-Size": str(found.size)})
+        response.chunk_size = GAME_FILE_CHUNK  # de 64 KB (lo de Starlette) a 4 MB, como los paquetes: un juego de GB va al ritmo de la red
+        return response
 
     public.state.game_file = game_file
 
