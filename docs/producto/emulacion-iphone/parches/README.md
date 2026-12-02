@@ -3,6 +3,11 @@
 Los motores se compilan fuera del repo (`/var/tmp/orbital-motores/<motor>`). Lo que les cambiamos vive aquí para volver a
 armarlos.
 
+**Regla: cada app junta con la TV solo la partida de su propio juego.** El lugar sale de la app que corre (su bundle id o
+el Title ID del juego), nunca fijo en un código que comparten varios juegos; un juego sin lugar no se junta. Prueba:
+`tests/test_parches_partidas.py`. (2 dic 2026: las apps convertidas de Luigi's Mansion 3 y Mario Kart 8 salieron del mismo
+nxnative que Mario Party, con su lugar fijo; LM3 bajó la partida de Mario Party a su carpeta.)
+
 ## DukeX (Xbox original, Battlefront II)
 
 `MaftyManicEMU/DukeX` en `56898d11be3eca4d50961fba4f5e12b27eddb634`, más `dukex.patch` (`git apply`). Luego:
@@ -65,3 +70,18 @@ Qué cambia el parche:
 - **Rastro** en `Documents/jit-rastro.log`: cada línea del guion (pausas del depurador, regiones de JIT, cuándo suelta a la
   app), para saber en qué paso se queda un juego.
 - Lo demás del parche: el bundle y el grupo de apps con nuestro prefijo (`mx.iracheta.orbital`), sin el grupo de StikDebug original.
+
+## nxnative (juegos de Switch convertidos en app: Mario Party Superstars, Luigi's Mansion 3, Mario Kart 8 Deluxe)
+
+`seedds/nxnative` en `e418308`, más `nxnative.patch` (`git apply`; trae su propia copia de las partidas en
+`dm/ios/Sources/Orbital*.swift`, más vieja que `ios/Engines/OrbitalPartidas`: sin buzón ni foto). Cada juego se arma con
+`scripts/build_ipa_from_nsp.py <carpeta con el juego y su actualización> -k prod.keys --prepare-xcode --team-id B7KRCF776Z
+--bundle-id mx.iracheta.orbital.<mps|lm3|mk8>` con `DM_ENTITLEMENTS` apuntando a un archivo con el grupo de llavero
+`$(AppIdentifierPrefix)mx.iracheta.orbital.partidas` y `increased-memory-limit`; luego `xcodebuild build` del esquema del juego.
+
+- **Partidas**: `OrbitalPartidasPuente` elige el lugar por bundle id (`lugares`): `mps` → `mario-party-superstars`,
+  `lm3` → `luigis-mansion-3`, `mk8` → `mario-kart-8`. Un juego nuevo necesita su fila aquí y su lugar en la TV.
+- **Una vez**: si la app trae la marca del lugar de Mario Party sin ser Mario Party (las de antes del arreglo), aparta
+  `save/` y `save.work/` a `Documents/save-de-mario-party/` sin borrarlos.
+- **Mario Kart 8**: el perfil registrado pide las actualizaciones 4.0.0 y 4.0.1; con solo la 4.0.1 el script arma un perfil
+  derivado solo (así se armó el 2 dic).
