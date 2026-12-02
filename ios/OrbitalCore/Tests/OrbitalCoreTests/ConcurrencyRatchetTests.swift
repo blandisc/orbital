@@ -5,10 +5,10 @@ import XCTest
 /// solo deja que bajen. Al quitar algunos, baja el tope aquí. Las tareas de una pantalla van en `.task` (se cancelan solas).
 final class ConcurrencyRatchetTests: XCTestCase {
     static let ceilings: [String: Int] = [
-        "try?": 1020,
+        "try?": 1019,
         "@unchecked Sendable": 57,
         "nonisolated(unsafe)": 34,
-        "Task.detached": 22,
+        "Task.detached": 21,
     ]
 
     func testUnsafeConcurrencyOnlyShrinks() throws {

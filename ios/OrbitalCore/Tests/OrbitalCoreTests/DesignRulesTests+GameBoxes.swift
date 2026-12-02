@@ -12,6 +12,11 @@ extension DesignRulesTests {
                 if line.contains("GameArt("), line.contains("url: game.art.cover"), !line.contains("whole: true") {
                     offenders.append("\(source.name):\(i + 1) portada sin `whole: true`")
                 }
+                // Los nombres de una fila empiezan a la misma altura (Fernando, 1 dic 2026: «el top alineado del póster, pero
+                // también el título»): cada caja reserva el hueco de la más alta de su fila o rejilla.
+                if line.contains("GameBox(game:"), !line.contains("slot: GameBox.slot(") {
+                    offenders.append("\(source.name):\(i + 1) caja sin el hueco de su fila (`slot: GameBox.slot(fila)`)")
+                }
                 if line.contains("DS.Games.boxAspect") {
                     offenders.append("\(source.name):\(i + 1) caja en 3:4 fija (usa `console.boxAspect`)")
                 }

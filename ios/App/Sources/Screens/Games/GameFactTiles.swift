@@ -6,6 +6,8 @@ import SwiftUI
 /// cómo corre, año y tu partida), como el hub de un juego en una consola. Lo que la TV no sabe es una pieza menos: no hay huecos.
 struct GameFactTiles: View {
     let game: GameItem
+    /// A todo lo ancho (de pie): en el Duo abierto, las piezas se parten en el pliegue. Acostado van en un solo lado: sin partir.
+    var spansFold = true
 
     struct Fact: Identifiable {
         let id: String
@@ -18,7 +20,8 @@ struct GameFactTiles: View {
     var body: some View {
         let facts = Self.facts(game)
         if !facts.isEmpty {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: DS.Games.factMin), spacing: DS.Space.s2, alignment: .topLeading)],
+            LazyVGrid(columns: (spansFold ? DS.Fold.columns(minimum: DS.Games.factMin, spacing: DS.Space.s2, alignment: .topLeading) : nil)
+                          ?? [GridItem(.adaptive(minimum: DS.Games.factMin), spacing: DS.Space.s2, alignment: .topLeading)],
                       alignment: .leading, spacing: DS.Space.s2) {
                 ForEach(facts) { fact in
                     HStack(alignment: .center, spacing: DS.Space.s2) {
@@ -36,6 +39,7 @@ struct GameFactTiles: View {
                     .accessibilityLabel(Text("\(fact.label): \(fact.value)"))
                 }
             }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("game-fact-tiles")
         }
     }

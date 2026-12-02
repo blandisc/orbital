@@ -1187,7 +1187,9 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         // Un aviso atrasado de un trozo que ya iba en camino no regresa a «bajando» lo que pausaste.
         if nota == "bajando", pedido?.pausado == true { return }
         // Solo los avisos de avance se espacian (uno por segundo); un cambio de estado («pausa», «sin red»…) siempre sale.
-        if !forzar, nota == "bajando", let antes = lock.withLock({ ultimoAviso[juego] }), ahora.timeIntervalSince(antes) < 1 { return }
+        // Fuera del `if`: `withLock` con su cierre dentro de la condición tumba el compilador de Xcode 26.3 (la CI, 1 dic 2026).
+        let antes = lock.withLock { ultimoAviso[juego] }
+        if !forzar, nota == "bajando", let antes, ahora.timeIntervalSince(antes) < 1 { return }
         lock.withLock { ultimoAviso[juego] = ahora }
         let enCurso = enCurso ?? guardadoDelArchivo(juego)
         let estado = BajadaEstado(version: pedido?.version ?? "", bajado: (pedido?.listos ?? 0) + enCurso,

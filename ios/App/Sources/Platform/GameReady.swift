@@ -49,9 +49,11 @@ final class GameReady {
         pending.append(game)
         flushing?.cancel()
         flushing = Task { [weak self] in
-            try? await Task.sleep(for: DS.Games.readyGather)   // los que terminan juntos, en un aviso
-            // Viendo algo o jugando: espera a que salgas.
-            while AppEnvironment.shared.playing != nil { try? await Task.sleep(for: DS.Games.readyGather) }
+            do {
+                try await Task.sleep(for: DS.Games.readyGather)   // los que terminan juntos, en un aviso
+                // Viendo algo o jugando: espera a que salgas.
+                while AppEnvironment.shared.playing != nil { try await Task.sleep(for: DS.Games.readyGather) }
+            } catch { return }   // otro que terminó después lo reemplazó y avisa por los dos
             self?.flush()
         }
     }
@@ -102,7 +104,12 @@ final class GameReady {
     }
 
     private static var known: [String: Known] {
-        get { UserDefaults.standard.data(forKey: knownKey).flatMap { try? JSONDecoder().decode([String: Known].self, from: $0) } ?? [:] }
-        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: knownKey) }
+        get {
+            guard let data = UserDefaults.standard.data(forKey: knownKey) else { return [:] }
+            do { return try JSONDecoder().decode([String: Known].self, from: data) } catch { return [:] }   // de otra versión: de cero
+        }
+        set {
+            do { UserDefaults.standard.set(try JSONEncoder().encode(newValue), forKey: knownKey) } catch { assertionFailure("\(error)") }
+        }
     }
 }

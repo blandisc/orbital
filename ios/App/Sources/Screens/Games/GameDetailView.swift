@@ -49,7 +49,7 @@ struct GameDetailView: View {
                     // JH-A (Fernando, 1 dic 2026): acostado, el fondo y la caja a la izquierda y lo tuyo a la derecha, que se
                     // recorre por su cuenta; en el Duo abierto cada lado cae en una mitad (nada cruza el pliegue).
                     HStack(spacing: 0) {
-                        hero(game, height: WindowMetrics.size.height).frame(width: WindowMetrics.column.width / 2).clipped().ignoresSafeArea()
+                        hero(game, height: WindowMetrics.column.height).frame(width: WindowMetrics.column.width / 2).clipped().ignoresSafeArea()
                         ScrollView { details(game).padding(.horizontal, DS.Space.gutter).padding(.bottom, DS.Layout.screenBottom) }
                             .contentMargins(.top, DS.Size.touchTarget + DS.Layout.screenTop, for: .scrollContent)   // bajo el renglón de la barra (atrás, la hora)
                             .frame(width: WindowMetrics.column.width / 2)
@@ -93,7 +93,10 @@ struct GameDetailView: View {
             .onChange(of: game.place) { old, new in
                 guard case .downloading = old, new == .phone else { return }
                 withAnimation(DS.Motion.grow(reduceMotion)) { celebrating = true }
-                Task { try? await Task.sleep(for: DS.Games.readyCelebration); withAnimation(DS.Motion.base(reduceMotion)) { celebrating = false } }
+                Task {
+                    do { try await Task.sleep(for: DS.Games.readyCelebration) } catch { return }
+                    withAnimation(DS.Motion.base(reduceMotion)) { celebrating = false }
+                }
             }
             .onAppear { GameReady.shared.showing = id }   // esta ficha celebra sola: sin aviso encima
             .onDisappear { if GameReady.shared.showing == id { GameReady.shared.showing = nil } }
@@ -185,7 +188,7 @@ struct GameDetailView: View {
     /// El fondo ancho de la TV con su logo encima, como la ficha de una película (UX1-B); sin fondo, la portada.
     /// El Duo abierto y de pie (o a medio abrir): la portada llega hasta el pliegue.
     /// Acostado en un iPhone (o el Duo abierto y acostado): dos lados (JH-A).
-    private var twoSides: Bool { WindowMetrics.size.width > WindowMetrics.size.height && !duoStand }
+    private var twoSides: Bool { WindowMetrics.column.width > WindowMetrics.column.height && !duoStand }
 
     /// El nombre, la acción, tu partida, las piezas y de qué trata (de pie bajo el fondo; acostado, a la derecha).
     @ViewBuilder private func details(_ game: GameItem) -> some View {
@@ -233,7 +236,7 @@ struct GameDetailView: View {
             }
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 DSSectionHead(title: Text("Detalles"))
-                GameFactTiles(game: game)   // JF-A: las piezas con ícono
+                GameFactTiles(game: game, spansFold: !twoSides)   // JF-A: las piezas con ícono
                 facts(game)
             }
             .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)
@@ -270,7 +273,7 @@ struct GameDetailView: View {
                         .aspectRatio(game.console.boxAspect, contentMode: .fit)
                         .frame(width: DS.Games.fichaBox)
                         .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
-                        .shadow(color: DS.scrim, radius: DS.Space.s2)
+                        .shadow(DS.Elevation.medium)
                         .padding(.horizontal, DS.Space.gutter)
                         .accessibilityHidden(true)
                 }

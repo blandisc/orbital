@@ -71,7 +71,7 @@ struct GamesHome: View {
                             downloadsHead(Text("Bajando"), count: catalog.downloading.count, eyebrow: Text("\(catalog.downloading.count) bajando"))
                         } content: {
                             ForEach(catalog.downloading) { game in
-                                NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game, progress: true).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
+                                NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game, progress: true, slot: GameBox.slot(catalog.downloading)).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
                             }
                         }
                     }
@@ -81,7 +81,7 @@ struct GamesHome: View {
                             downloadsHead(Text("En tu iPhone"), count: phone.count, eyebrow: Text("Juegas sin la TV"), main: catalog.downloading.isEmpty)
                         } content: {
                             ForEach(phone) { game in
-                                NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
+                                NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game, slot: GameBox.slot(phone)).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
                             }
                         }
                     }
@@ -91,7 +91,7 @@ struct GamesHome: View {
                             DSSectionHead(title: Text("En la TV"), eyebrow: Text("Bájalos o juégalos allá"))
                         } content: {
                             ForEach(tv) { game in
-                                NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
+                                NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game, slot: GameBox.slot(tv)).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
                             }
                         }
                     }
@@ -100,7 +100,7 @@ struct GamesHome: View {
                             DSSectionHead(title: Text("Favoritos"), eyebrow: Text("Los que marcaste"))
                         } content: {
                             ForEach(catalog.favorites) { game in
-                                NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
+                                NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game, slot: GameBox.slot(catalog.favorites)).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
                             }
                         }
                     }
@@ -144,7 +144,7 @@ struct GamesHome: View {
     }
 
     /// Acostado en un iPhone (o el Duo abierto y acostado): dos lados (JH-A); a medio abrir, de pie, no.
-    private var twoSides: Bool { WindowMetrics.size.width > WindowMetrics.size.height && !WindowMetrics.foldAcross }
+    private var twoSides: Bool { WindowMetrics.column.width > WindowMetrics.column.height && !WindowMetrics.foldAcross }
 
     /// «Elegir por mí»: uno de los que se juegan aquí.
     private var pickable: [GameItem] { catalog.onPhone.filter(\.playable) }
@@ -229,7 +229,7 @@ private struct GamesHero: View {
     /// De pie, la portada termina antes del pliegue, como Inicio: «Jugar» queda arriba y «En tu iPhone» se ve abajo (revisión de
     /// producto, 30 nov 2026: llenaba la pantalla y «Jugar» quedaba bajo la barra).
     private var aspect: CGFloat {
-        if side { return (WindowMetrics.column.width / 2) / max(1, WindowMetrics.size.height) }
+        if side { return (WindowMetrics.column.width / 2) / max(1, WindowMetrics.column.height) }
         if HomeBoard.duo { return HomeBoard.duoHeroAspect }
         if WindowMetrics.foldAcross { return WindowMetrics.column.width / max(1, WindowMetrics.duoFoldTop - DS.TitleAction.duoFoldAir - DS.Size.touchTarget) }   // menos los puntos de abajo
         return DS.HomeHero.current

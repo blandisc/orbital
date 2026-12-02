@@ -12,8 +12,9 @@ final class LocalizationTests: XCTestCase {
         let strings = try XCTUnwrap(catalog["strings"]?.object)
         XCTAssertGreaterThan(strings.count, 100)
         func placeholders(_ s: String) -> [String] {
-            let regex = try! NSRegularExpression(pattern: "%(lld|@)")
-            return regex.matches(in: s, range: NSRange(s.startIndex..., in: s)).map { String(s[Range($0.range, in: s)!]) }
+            // «%1$@» (con su lugar, para que el inglés pueda cambiar el orden) cuenta como «%@».
+            let regex = try! NSRegularExpression(pattern: "%(?:[0-9]+\\$)?(lld|@)")
+            return regex.matches(in: s, range: NSRange(s.startIndex..., in: s)).map { "%" + String(s[Range($0.range(at: 1), in: s)!]) }
         }
         /// El texto plano o, si varía por aparato (iPhone, iPad, Mac), cada una de sus variaciones.
         func values(_ localization: JSON?) -> [String: String] {

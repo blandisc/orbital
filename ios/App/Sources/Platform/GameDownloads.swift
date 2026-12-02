@@ -1,5 +1,6 @@
 import OrbitalCore
 import OrbitalPartidas
+import os
 import UIKit
 
 /// Bajar un juego de la TV (NB4 paso 1, 30 nov 2026; fase 4, IN5-A, 1 dic). Orbital baja todo, con `JuegoBajada` (de
@@ -39,7 +40,7 @@ enum GameDownloads {
         }
         // Al abrir: lo que se quedó sin nada en camino sigue (un momento después, cuando iOS ya devolvió las tareas vivas).
         Task {
-            try? await Task.sleep(for: .seconds(2))
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
             await bajada.seguirLasQueIban()
         }
         bajada.cambio = { estado, juego in
@@ -220,12 +221,11 @@ enum GameDownloads {
 }
 
 /// ¿La app está a la vista? Lo leen las bajadas desde su propio hilo.
-final class AppVisible: @unchecked Sendable {
-    private let lock = NSLock()
-    private var visible: Bool
-    init(_ value: Bool = true) { visible = value }
+final class AppVisible: Sendable {
+    private let visible: OSAllocatedUnfairLock<Bool>
+    init(_ value: Bool = true) { visible = OSAllocatedUnfairLock(initialState: value) }
     var value: Bool {
-        get { lock.withLock { visible } }
-        set { lock.withLock { visible = newValue } }
+        get { visible.withLock { $0 } }
+        set { visible.withLock { $0 = newValue } }
     }
 }

@@ -33,7 +33,7 @@ struct GamesTab: View {
         .task(id: catalog.isDownloading) {
             while !Task.isCancelled, catalog.live, catalog.isDownloading {
                 catalog.applyDownloads()
-                try? await Task.sleep(for: DS.Games.downloadPoll)
+                do { try await Task.sleep(for: DS.Games.downloadPoll) } catch { return }   // se fue de la pestaña
             }
         }
     }
@@ -91,7 +91,7 @@ struct GameConsoleView: View {
                                   ?? [GridItem(.adaptive(minimum: DS.Games.gridMin), spacing: DS.Space.s2, alignment: .top)],
                               spacing: DS.Space.s4) {
                         ForEach(games) { game in
-                            NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game) }.buttonStyle(.plain)
+                            NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game, slot: GameBox.slot(games)) }.buttonStyle(.plain)
                         }
                     }
                 }
@@ -212,20 +212,21 @@ struct GameBox: View {
     let game: GameItem
     /// JP-A: en «Bajando», cuánto lleva, en una barra bajo la caja.
     var progress = false
+    /// El hueco de la caja en su fila: el de la caja más alta (`GameBox.slot(_:)`). La caja va arriba y el nombre debajo del
+    /// hueco, así los nombres de una fila empiezan a la misma altura aunque las cajas sean de consolas distintas (Fernando,
+    /// 1 dic 2026: «el top alineado del póster, pero también el título»).
+    let slot: CGFloat?
+
+    /// La proporción de la caja más alta de una fila o rejilla.
+    static func slot(_ games: [GameItem]) -> CGFloat? { games.map(\.console.boxAspect).min() }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
-            GameArt(title: game.title, url: game.art.cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
-                .aspectRatio(game.console.boxAspect, contentMode: .fit)
-                .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
-                .fixedSize(horizontal: false, vertical: true)   // la portada toma su alto del ancho: un nombre de dos renglones ya no la encoge
-                .overlay(alignment: .topTrailing) {
-                    if !game.playable {
-                        Image(systemName: "nosign").font(DS.TextRecipe.label.font).foregroundStyle(DS.paper).padding(DS.Space.s2)
-                    }
-                }
-                .overlay(alignment: .bottomTrailing) { GamePlaceGlyph(game: game).padding(DS.Space.s1) }
-                .opacity(game.playable ? 1 : DS.Games.unavailable)
+            if let slot {
+                Color.clear.aspectRatio(slot, contentMode: .fit).fixedSize(horizontal: false, vertical: true).overlay(alignment: .top) { art }   // el hueco no se encoge por un nombre de dos renglones
+            } else {
+                art
+            }
             if progress, case .downloading(let done) = game.place {
                 ProgressView(value: done).tint(DS.accent).accessibilityHidden(true)
             }
@@ -235,6 +236,20 @@ struct GameBox: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Self.spoken(game))   // dónde está, no solo el nombre: VoiceOver dice lo que la caja pinta
         .accessibilityHint(game.playable ? Text("Abre su ficha") : Text("Todavía no corre en el iPhone"))
+    }
+
+    private var art: some View {
+        GameArt(title: game.title, url: game.art.cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
+            .aspectRatio(game.console.boxAspect, contentMode: .fit)
+            .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
+            .fixedSize(horizontal: false, vertical: true)   // la portada toma su alto del ancho: un nombre de dos renglones ya no la encoge
+            .overlay(alignment: .topTrailing) {
+                if !game.playable {
+                    Image(systemName: "nosign").font(DS.TextRecipe.label.font).foregroundStyle(DS.paper).padding(DS.Space.s2)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) { GamePlaceGlyph(game: game).padding(DS.Space.s1) }
+            .opacity(game.playable ? 1 : DS.Games.unavailable)
     }
 }
 

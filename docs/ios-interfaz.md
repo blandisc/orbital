@@ -829,6 +829,11 @@ tamaño, dónde se juega, cómo corre, año y tu partida); lo que no se sabe es 
 derecha, con su propio desplazamiento; en el Duo abierto cada lado cae en una mitad. Pruebas:
 `GamesPolishUITests.testHomeIsAShowcaseWithRowsByState`, `testFichaHasIconPiecesAndTwoSidesLyingDown`.
 
+**Los nombres de una fila empiezan a la misma altura (1 dic 2026).** Fernando: «el top alineado del póster, pero también el
+título». En una fila o rejilla de cajas de juego, cada caja reserva el hueco de la más alta (`GameBox.slot(_:)`): la caja
+va arriba y el nombre debajo del hueco, aunque las cajas sean de consolas distintas. Prueba:
+`DesignRulesTests.testGameBoxesKeepTheirConsoleShapeAndWholeCover`.
+
 ### Un brillo no es un segundo fondo (27 nov 2026)
 
 Fernando, de «Decide por mí»: «tiene como que doble fondo». El resplandor del color del cartel elegido se cortaba en cuadro
