@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Las apps de consola del iPhone (IJ1-A, 30 nov 2026): Orbital es la puerta y cada juego corre en la app de su motor, que se
 /// abre por su esquema de URL. Todas están firmadas con el equipo de Fer; `ours` dice si llevan código nuestro (arranque con
@@ -119,10 +120,10 @@ public struct GameEngine: Equatable, Sendable {
     /// ¿Está instalada la app con este esquema? Orbital lo pone al arrancar y al volver (`canOpenURL`); por omisión, no
     /// (las pruebas eligen). Se lee desde cualquier hilo: va con candado.
     public static var hasApp: @Sendable (String) -> Bool {
-        get { installedLock.withLock { apps } }
-        set { installedLock.withLock { apps = newValue } }
+        get { apps.withLock { $0 } }
+        set { apps.withLock { $0 = newValue } }
     }
-    nonisolated(unsafe) private static var apps: @Sendable (String) -> Bool = { _ in false }
+    private static let apps = OSAllocatedUnfairLock<@Sendable (String) -> Bool>(initialState: { _ in false })
 
     /// Lo que va en `LSApplicationQueriesSchemes` de Orbital para saber qué está instalado (canOpenURL).
     public static var queriedSchemes: [String] { all.map(\.scheme) + all.filter(\.ours).map(\.mailboxScheme) + stikDebugSchemes }
