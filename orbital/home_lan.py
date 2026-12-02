@@ -188,6 +188,29 @@ def should_serve(port: int) -> bool:
     return True
 
 
+# Cuánto puede llevar la TV en camino hacia el iPhone sin esperar su respuesta. Por la wifi cada ida y vuelta tarda
+# milisegundos; con lo de Windows (64 KB) una sola bajada no pasaba de ~5,7 MB/s aunque la wifi da ~30 (1 dic 2026).
+LAN_SEND_BUFFER = 8 * 1024 * 1024
+
+
+def listening_socket(port: int, host: str = "0.0.0.0") -> socket.socket:
+    """El puerto de la red de casa, abierto aquí y no por uvicorn, para darle un búfer de envío grande que heredan las
+    conexiones. Si el puerto está ocupado, OSError (Orbital sigue y los juegos van por Funnel)."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        try:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, LAN_SEND_BUFFER)
+        except OSError:  # un sistema que no deja tanto (macOS): se queda con el suyo
+            log.info("Red de casa: el sistema no dio un búfer de envío de %d bytes", LAN_SEND_BUFFER)
+        sock.bind((host, port))
+        sock.listen(128)
+        sock.set_inheritable(True)
+    except OSError:
+        sock.close()
+        raise
+    return sock
+
+
 def create_lan_app(public_app):
     """El servidor mínimo de la red de casa: `GET /hola` y `GET /archivo` con su pase. Lo demás, 404. Usa lo que dejó el
     puerto público en `public_app.state` (la misma lista de archivos, huellas y paquetes)."""

@@ -290,7 +290,8 @@ def serve(config, app, public_app) -> None:
             # El de la red de casa es opcional: si su puerto está ocupado, uvicorn sale con SystemExit y se llevaría
             # la interfaz y la API. Se apaga solo él y los juegos siguen por Funnel.
             try:
-                await server.serve()
+                # Su propio puerto, con un búfer de envío grande: una bajada por la wifi va al ritmo de la wifi.
+                await server.serve(sockets=[home_lan.listening_socket(server.config.port)])
             except (SystemExit, OSError) as exc:
                 public_app.state.lan_port = None
                 logging.getLogger(__name__).warning("Red de casa: no se pudo abrir el puerto (%s); juegos por Funnel", exc)

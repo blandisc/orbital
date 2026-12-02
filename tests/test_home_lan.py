@@ -147,3 +147,18 @@ def test_the_rule_is_for_the_python_that_really_opens_the_port(monkeypatch, tmp_
     monkeypatch.setattr(home_lan.sys, "executable", str(tmp_path / ".venv" / "Scripts" / "python.exe"))
     monkeypatch.setattr(home_lan.sys, "_base_executable", str(base / "python.exe"), raising=False)
     assert home_lan.program() == str(base / "pythonw.exe")
+
+
+def test_the_home_port_sends_a_lot_without_waiting_for_the_iphone():
+    """Una bajada por la wifi va al ritmo de la wifi: el puerto de casa pide un búfer de envío grande (con el de Windows,
+    64 KB, una sola bajada no pasaba de ~5,7 MB/s, 1 dic 2026)."""
+    import socket
+    import sys
+
+    sock = home_lan.listening_socket(0, "127.0.0.1")
+    try:
+        assert sock.getsockname()[1] > 0
+        if sys.platform == "win32":
+            assert sock.getsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF) >= home_lan.LAN_SEND_BUFFER
+    finally:
+        sock.close()
