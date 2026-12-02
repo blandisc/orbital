@@ -9,6 +9,8 @@ import UIKit
 /// juego de muestra (`GamePlayView`). `-demo-game-hold` se queda quieto para la captura.
 struct GameLaunchView: View {
     let game: GameItem
+    /// DL-A: si el motor está, jugar dentro de Orbital; false con «Abrir en Delta» (el respaldo).
+    var inside = true
     let close: (GameExit?) -> Void
     @State private var ready = Demo.has("-demo-game-play")
     @State private var missing: GameMissing?
@@ -19,13 +21,13 @@ struct GameLaunchView: View {
     @State private var choosing = false
     @State private var chose = false
     /// DL-A: el juego abierto dentro de Orbital (con el motor de Delta), y su pausa.
-    @State private var inside: InsideOpen?
+    @State private var playing: InsideOpen?
     @State private var insidePaused = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if let inside {
-            GameInsideView(game: game, open: inside.open, maxSpeed: inside.maxSpeed, exit: { close($0) }, paused: $insidePaused)
+        if let playing {
+            GameInsideView(game: game, playing: playing, exit: { close($0) }, paused: $insidePaused)
         } else if let phone = game.phoneGame, !Demo.has("-demo-game-play") {
             curtain(phone)
         } else if ready {
@@ -102,7 +104,8 @@ struct GameLaunchView: View {
                 Button { choosing = true } label: { Text("Elegir con cuál sigues").frame(maxWidth: .infinity) }
                     .dsPrimaryButton().dsControlSize(.large)
             } else {
-                DSInlineProgress(text: Text("Abriendo \(Text(verbatim: phone.engine.name))…"))   // no-es-título: la app de consola
+                DSInlineProgress(text: inside && InsideLaunch.ready(phone, console: game.console.id) ? Text("Abriendo el juego…")
+                                 : Text("Abriendo \(Text(verbatim: phone.engine.name))…"))   // no-es-título: la app de consola
                 GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
                              shares: phone.partida != nil)
             }
@@ -111,14 +114,9 @@ struct GameLaunchView: View {
     }
 
     private func open(_ phone: PhoneGame) async {
-        // DL-A: con el motor en la app y el juego bajado, se juega aquí mismo; si no, la app Delta de siempre.
-        if let (open, maxSpeed) = InsideLaunch.open(phone, console: game.console.id, onPause: { insidePaused = true }) {
-            do { try await Task.sleep(for: DS.Games.curtain) } catch { open.terminar(); return }   // cerraste el telón
-            GamePlayingActivity.start(game.title, since: Date())
-            inside = InsideOpen(open: open, maxSpeed: maxSpeed)
-            return
-        }
-        if let found = GameMissing.check(phone, slowOK: slowOK) { withAnimation(DS.Motion.base(reduceMotion)) { missing = found }; return }
+        // DL-A: con el motor en la app y el juego bajado se juega aquí mismo (sin revisar que esté la app Delta).
+        let here = inside && InsideLaunch.ready(phone, console: game.console.id)
+        if !here, let found = GameMissing.check(phone, slowOK: slowOK) { withAnimation(DS.Motion.base(reduceMotion)) { missing = found }; return }
         // Fase 6: si las dos avanzaron por separado, se elige aquí, con las fotos, antes de abrir (la app lo cumple al
         // abrir). Se le pregunta a la TV como mucho 3 s: si no contesta, se abre y la app junta como siempre.
         if let partida = phone.partida, !chose {
@@ -129,6 +127,7 @@ struct GameLaunchView: View {
             if found.mustChoose, found.tv != nil { choosing = true; return }
         }
         guard !Demo.has("-demo-game-hold") else { return }
+        if here { await openInside(phone); return }
         try? await Task.sleep(for: DS.Games.curtain)
         let since = Date()
         GamePlayingActivity.start(game.title, since: since)
@@ -145,6 +144,18 @@ struct GameLaunchView: View {
                 if opened { close(.handedOff(since)) } else { GamePlayingActivity.end(); missing = .engine(phone.engine) }
             }
         }
+    }
+
+    /// DL-A: trae la partida de la TV (hasta 5 s, como hacía Delta) y abre el juego dentro.
+    private func openInside(_ phone: PhoneGame) async {
+        let session = InsideLaunch.session(phone, console: game.console.id)
+        await session?.partidas.antesDeJugar()
+        do { try await Task.sleep(for: DS.Games.curtain) } catch { return }   // cerraste el telón
+        guard let session, let open = InsideLaunch.open(session, onPause: { insidePaused = true }) else {
+            missing = .engine(phone.engine); return   // el motor no lo abrió: el arreglo es la app de la consola
+        }
+        GamePlayingActivity.start(game.title, since: Date())
+        playing = InsideOpen(open: open, session: session)
     }
 
     /// Las pantallas de muestra (P12): la ruedita mientras «trae tu partida».
@@ -254,10 +265,4 @@ struct GameNewsLine: View {
         case .unknown: shares ? Text("Tu partida se trae de la TV al abrir") : Text("Tu partida se guarda en este iPhone")
         }
     }
-}
-
-/// Un juego abierto dentro (DL-A) con su tope de acelerar.
-struct InsideOpen {
-    let open: OrbitalJuegoAbierto
-    let maxSpeed: Double
 }

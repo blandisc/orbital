@@ -26,5 +26,7 @@ las del Duo). Compila en `/tmp/dd-motor-delta` y espera turno si ya hay dos `xco
 
 Un ROM propio de prueba (nunca uno de Fer) en la carpeta compartida del simulador:
 `<grupo group.mx.iracheta.orbital.juegos>/Juegos/delta/emerald/<algo>.gba`, y abrir con
-`-demo -demo-mute -demo-no-idle -demo-games -demo-tab 4 -demo-game emerald -demo-game-launch -demo-engines`.
-La compilación del simulador debe ir firmada (sin `CODE_SIGNING_ALLOWED=NO`) para tener el grupo.
+`-demo -demo-mute -demo-no-idle -demo-games -demo-tab 4 -demo-game emerald -demo-game-launch -demo-engines -demo-skin`.
+La compilación del simulador debe ir firmada (`CODE_SIGN_IDENTITY=-`, no `CODE_SIGNING_ALLOWED=NO`) para tener el grupo.
+`-demo-skin` muestra la piel aunque haya mando: el simulador trae uno («Gamepad») y sin la bandera la piel se esconde.
+Los botones de la piel piden un toque largo (~1 s) en el simulador; un toque corto dura menos que un cuadro del juego.

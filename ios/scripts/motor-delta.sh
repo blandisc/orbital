@@ -55,7 +55,7 @@ for sdk in iphoneos iphonesimulator; do
     rsync -a --delete "$src" "$SALIDA/$sdk/"
     # Sin módulos ni cabeceras: Orbital no los importa, solo los carga.
     rm -rf "$SALIDA/$sdk/$fw.framework/"{Modules,Headers,PrivateHeaders,_CodeSignature}
-    rm -f "$SALIDA/$sdk/$fw.framework/"*.inl   # cabeceras de SFML que el núcleo de GBA copia como recurso
+    find "$SALIDA/$sdk/$fw.framework" -maxdepth 1 -name "*.inl" -delete   # cabeceras de SFML que el núcleo de GBA copia como recurso
   done
 done
 

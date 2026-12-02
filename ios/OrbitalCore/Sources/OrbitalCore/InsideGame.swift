@@ -38,4 +38,18 @@ public enum InsideGame {
         default: 1
         }
     }
+
+    /// Cómo quedó tu partida al salir, según la nota de `OrbitalPartidas.ultimo` (el texto que deja al juntar con la TV):
+    /// el nombre del caso de `GameItem.Save` que dice el aviso de la ficha.
+    public static func saveOutcome(note: String?) -> String {
+        guard let note else { return "pending" }   // no hubo con quién juntar: va al llegar a casa
+        if ["al día", "mandada a la TV", "elegiste la de aquí", "traída de la TV", "elegiste la de la TV"].contains(note) { return "synced" }
+        if note.hasPrefix("sin TV") || note.hasPrefix("se está jugando en la TV") { return "pending" }
+        if note.hasPrefix("la TV todavía no guarda") { return "notShared" }
+        if note.contains("se pregunta") { return "choose" }
+        return "notYet"
+    }
+
+    /// La partida de un juego con la TV: la que Orbital ya conoce o, si no, el id del juego (como la app Delta).
+    public static func partidaID(_ phone: PhoneGame) -> String { phone.partida ?? phone.id }
 }

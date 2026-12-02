@@ -31,4 +31,14 @@ struct InsideGameTests {
         #expect(InsideGame.maxSpeed(console: "gba") == 3)
         #expect(InsideGame.maxSpeed(console: "nds") == 3)
     }
+
+    @Test func saveOutcomeReadsTheNote() {
+        #expect(InsideGame.saveOutcome(note: "mandada a la TV") == "synced")
+        #expect(InsideGame.saveOutcome(note: "al día") == "synced")
+        #expect(InsideGame.saveOutcome(note: "sin TV: se intenta la próxima vez") == "pending")
+        #expect(InsideGame.saveOutcome(note: nil) == "pending")
+        #expect(InsideGame.saveOutcome(note: "la TV todavía no guarda esta partida") == "notShared")
+        #expect(InsideGame.saveOutcome(note: "cambió en la TV mientras jugabas: se pregunta al abrir") == "choose")
+        #expect(InsideGame.saveOutcome(note: "pendiente para la próxima vez que abras") == "notYet")
+    }
 }

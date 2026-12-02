@@ -2880,6 +2880,17 @@
         }
       }
     },
+    "Abrir en %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in %@"
+          }
+        }
+      }
+    },
     "Abrir en Infuse": {
       "extractionState": "manual",
       "localizations": {

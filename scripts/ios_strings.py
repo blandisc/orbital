@@ -2055,6 +2055,7 @@ TRANSLATIONS.update({
 # DL-A (2 dic 2026): jugar dentro de Orbital con el motor de Delta.
 TRANSLATIONS.update({
     "Acelerar": "Fast forward",
+    "Abrir en %@": "Open in %@",
     "Juego dentro: no volvió el audio del reproductor (%@)": "Game inside: the player's audio didn't come back (%@)",
 })
 TRANSLATIONS.update(RUNTIME_KEYS)

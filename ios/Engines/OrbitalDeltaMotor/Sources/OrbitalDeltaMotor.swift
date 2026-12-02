@@ -48,9 +48,47 @@ struct JuegoDeOrbital: GameProtocol {
     var type: GameType
 }
 
-/// La pantalla de DeltaCore con el botón de menú conectado a la pausa de Orbital.
+/// La pantalla de DeltaCore con el botón de menú conectado a la pausa de Orbital, y quién es el jugador 1: la piel táctil
+/// o, si hay un mando (Bluetooth o teclado), el mando, con la piel escondida (como Delta: `updateControllers`).
 final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     var alPausar: (@MainActor () -> Void)?
+    private static let vigilando: Void = { ExternalGameControllerManager.shared.startMonitoring() }()
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        _ = Self.vigilando
+        let centro = NotificationCenter.default
+        for nombre in [Notification.Name.externalGameControllerDidConnect, .externalGameControllerDidDisconnect] {
+            centro.addObserver(self, selector: #selector(acomodarMandos), name: nombre, object: nil)
+        }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        acomodarMandos()
+    }
+
+    /// Sin un jugador asignado, DeltaCore ignora todo lo que se aprieta (ni la piel llegaba al juego).
+    @objc func acomodarMandos() {
+        let mandos = ExternalGameControllerManager.shared.connectedControllers
+        for var control in mandos where control.playerIndex == nil { control.playerIndex = 0 }   // un teclado también juega
+        // Solo un mando de verdad esconde la piel; el teclado (el de la Mac en el simulador, uno Bluetooth) no.
+        // `-demo-skin`: la piel aunque haya mando (el simulador trae uno, «Gamepad»), para probar los toques.
+        let conMando = mandos.contains { $0.inputType == .mfi } && !ProcessInfo.processInfo.arguments.contains("-demo-skin")
+        controllerView.playerIndex = conMando ? nil : 0
+        controllerView.isHidden = conMando
+        guard let core = emulatorCore else { return }
+        for control in [controllerView as GameController] + mandos {
+            if control.playerIndex != nil {
+                control.addReceiver(self, inputMapping: control.defaultInputMapping)
+                control.addReceiver(core, inputMapping: control.defaultInputMapping)
+            } else {
+                control.removeReceiver(self)
+                control.removeReceiver(core)
+            }
+        }
+        view.setNeedsLayout()
+    }
 
     func gameViewController(_ gameViewController: GameViewController, handleMenuInputFrom gameController: GameController) {
         MainActor.assumeIsolated { alPausar?() }

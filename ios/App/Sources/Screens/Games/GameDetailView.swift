@@ -16,6 +16,7 @@ struct GameDetailView: View {
     @Environment(GamesCatalog.self) private var catalog
     @Environment(AppEnvironment.self) private var env
     @State private var launching = false
+    @State private var inApp = false   // DL-A: «Abrir en Delta» (el respaldo) en lugar de jugar dentro
     @State private var problem: GameProblem?
     /// Fase 2: los días que le quedan al permiso de Apple de su app de consola (lo deja la app al abrir). Se lee una vez.
     @State private var engineDaysLeft: Int?
@@ -68,8 +69,8 @@ struct GameDetailView: View {
             .background(Backdrop())
             .navigationBarTitleDisplayMode(.inline)
             .fullScreenCover(isPresented: $launching) {
-                GameLaunchView(game: game) { how in
-                    launching = false
+                GameLaunchView(game: game, inside: !inApp) { how in
+                    launching = false; inApp = false
                     if let how { finished(how) }
                 }
                 .environment(env).duoBars()
@@ -362,6 +363,7 @@ struct GameDetailView: View {
                     if game.place == .phone, GameDownloads.file(of: game) != nil, game.playable {
                         Button("Jugar", systemImage: "play.fill", action: play)   // ya lo pasaste a su app: ábrelo directo
                     }
+                    if let phone = game.phoneGame, InsideLaunch.ready(phone, console: game.console.id) { Button("Abrir en \(phone.engine.name)", systemImage: "arrow.up.forward.app") { inApp = true; launching = true } }   // no-es-título: la app de consola
                     if catalog.removable(game) {
                         Button("Quitar del iPhone", systemImage: "trash", role: .destructive) { confirmRemove = true }
                     }
