@@ -112,6 +112,17 @@ final class LibraryGamesTests: XCTestCase {
         XCTAssertTrue(pikmin.assumedCopiedByHand, "con la app de antes, lo copiado a mano sigue contando")
     }
 
+    /// «Jugar» abre el juego, no la app con un aviso: una app ajena (sin buzón) recibe la dirección que su código entiende.
+    /// XeniOS con `xenios://` solo decía «enlace no válido» (1 dic 2026); su forma es `launch?title-id=`.
+    func testEveryGameOpensStraightIntoTheGame() {
+        for game in PhoneGame.known where !game.engine.ours {
+            XCTAssertNotNil(game.launch.host, "\(game.id): \(game.launch) no dice qué juego abrir")
+        }
+        let url = GameEngine.xenios.launchURL(hint: "415608c3", title: "Call of Duty")
+        XCTAssertEqual(url.absoluteString, "xenios://launch?title-id=415608C3")
+        XCTAssertEqual(PhoneGame.of("bo2")?.launchHint, "415608C3")
+    }
+
     /// NB4: la ficha sabe dónde está el juego por lo que dejó quien lo baja en el llavero compartido.
     func testWhereTheGameIsFollowsTheDownload() throws {
         func state(_ nota: String, _ done: Int64 = 50) -> EngineLink.DownloadState { .init(bajado: done, total: 200, nota: nota) }
