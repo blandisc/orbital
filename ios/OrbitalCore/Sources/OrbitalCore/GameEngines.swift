@@ -89,6 +89,9 @@ public struct GameEngine: Equatable, Sendable {
             parts.host = "play"; parts.queryItems = [URLQueryItem(name: "id", value: hint)]
         case ("dukex", let hint?):
             parts.host = "launch"; parts.queryItems = [URLQueryItem(name: "titleid", value: hint), URLQueryItem(name: "title", value: title)]
+        case ("xenios", let hint?):
+            // XeniOS (`ios_external_url.mm`): `xenios://launch?title-id=…`; un `xenios://` solo decía «enlace no válido».
+            parts.host = "launch"; parts.queryItems = [URLQueryItem(name: "title-id", value: hint.uppercased())]
         case ("melonx", let hint):
             parts.host = "game"
             parts.queryItems = [hint.map { URLQueryItem(name: "id", value: $0.lowercased()) } ?? URLQueryItem(name: "name", value: title)]
@@ -140,7 +143,7 @@ public struct PhoneGame: Equatable, Sendable {
                   names: ["mario kart 8"]),
         PhoneGame(id: "lm3", engine: .melonx, launch: URL(string: "melonx://game?id=0100dca0064a6000")!, partida: "luigis-mansion-3",
                   names: ["luigi's mansion 3", "luigis mansion 3"]),
-        PhoneGame(id: "bo2", engine: .xenios, launch: URL(string: "xenios://")!, partida: nil, names: ["black ops ii", "black ops 2"]),
+        PhoneGame(id: "bo2", engine: .xenios, launch: URL(string: "xenios://launch?title-id=415608C3")!, partida: nil, names: ["black ops ii", "black ops 2"]),
         PhoneGame(id: "emerald", engine: .delta, launch: URL(string: "delta://")!, partida: "pokemon-esmeralda",
                   names: ["esmeralda", "emerald"]),
     ]
@@ -172,7 +175,7 @@ public struct PhoneGame: Equatable, Sendable {
     /// Lo que la app necesita para abrirlo directo, sacado de su dirección: el id del disco o el Title ID.
     public var launchHint: String? {
         let items = URLComponents(url: launch, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        return items.first { ["id", "titleid"].contains($0.name) }?.value
+        return items.first { ["id", "titleid", "title-id"].contains($0.name) }?.value
     }
 
     /// Fase 4 (IN5-A): Orbital baja todo a la carpeta que comparte con las apps de consola (`CarpetaCompartida`), cada juego
