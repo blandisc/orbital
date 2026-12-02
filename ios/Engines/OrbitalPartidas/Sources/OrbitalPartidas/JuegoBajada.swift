@@ -432,13 +432,13 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         guard sigue else { return }
         persistir()
         guard let pedido = self.pedido(juego) else { return }
-        let tam = tam(pedido)
+        let porTrozo = tam(pedido)   // no «tam»: un local que tapa a `tam(_:)` usado antes en el cierre tumbaba Xcode 26.3 (la CI, 2 dic 2026)
         let hechos = Set(pedido.trozos ?? [])
         let trozos = await todasLasTareas().filter { Self.trozoDe($0) != nil && $0.state == .running }
         let enCamino = Set(trozos.filter { Self.juegoDe($0) == juego }.compactMap { Self.trozoDe($0) })
         // Lo pedido y aún sin terminar cuenta como en camino: dos llamadas a la vez no piden el mismo trozo dos veces.
         let reservados = lock.withLock { pedidosTrozos[juego] ?? [] }
-        let faltan = (0..<Self.cuantosTrozos(archivo.size, tam: tam)).filter { !hechos.contains($0) && !enCamino.contains($0) && !reservados.contains($0) }
+        let faltan = (0..<Self.cuantosTrozos(archivo.size, tam: porTrozo)).filter { !hechos.contains($0) && !enCamino.contains($0) && !reservados.contains($0) }
         // Dos juegos a la vez se reparten las conexiones (1 dic 2026: Luigi's Mansion se quedaba en 0 detrás de los trozos que
         // Mario Kart ya tenía formados). Los del otro que ni empezaron, más allá de su parte, se sueltan; se vuelven a pedir
         // cuando les toque. En segundo plano se forman todos (iOS tarda en arrancar tareas nuevas) y no se suelta nada.
@@ -463,9 +463,9 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             pedidosTrozos[juego, default: []].formUnion(estos)
             return estos
         }
-        rastro("\(juego) pide \(pedir) con \(otros.count) más, hechos \(hechos.count)/\(Self.cuantosTrozos(archivo.size, tam: tam)) en camino \(enCamino.sorted()) rápido \(rellena)")
+        rastro("\(juego) pide \(pedir) con \(otros.count) más, hechos \(hechos.count)/\(Self.cuantosTrozos(archivo.size, tam: porTrozo)) en camino \(enCamino.sorted()) rápido \(rellena)")
         for k in pedir {
-            let r = Self.rangoTrozo(k, de: archivo.size, tam: tam)
+            let r = Self.rangoTrozo(k, de: archivo.size, tam: porTrozo)
             var trozo = req
             trozo.setValue("bytes=\(r.desde)-\(r.hasta)", forHTTPHeaderField: "Range")
             let task = (rellena ? rapida : sesion).downloadTask(with: trozo)

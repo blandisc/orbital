@@ -77,5 +77,5 @@ jobs:
           # Sin «error:» (un fallo del compilador o de un paso), lo que xcodebuild dice al final trae la causa.
           echo "--- últimas líneas ---"; grep -v "^\s*$" "$RUNNER_TEMP/build.log" | tail -n 40
           # Si el compilador se cayó, dónde: el archivo y la línea vienen justo después de «Stack dump:».
-          grep -A 8 "Stack dump:" "$RUNNER_TEMP/build.log" | head -n 40 || true
+          grep -A 30 "Stack dump:" "$RUNNER_TEMP/build.log" | head -n 40 || true
           exit 1
