@@ -54,6 +54,8 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         public var casa: Casa?
         /// La red de casa dejó de contestar a media bajada: el resto va por Funnel hasta el siguiente «Bajar» o «Seguir».
         public var casaFallo: Bool?
+        /// Un archivo grande baja en trozos a la vez (ver «Trozos»): los que ya llegaron del archivo `siguiente`.
+        public var trozos: [Int]?
         /// Todo el juego tiene su id en tu OneDrive: se puede seguir de ahí si la TV no contesta.
         public var cabeEnLaNube: Bool { !archivos.isEmpty && archivos.allSatisfy { $0.onedrive != nil } }
         public init(juego: String, tv: String, version: String, archivos: [Archivo]) {
@@ -159,6 +161,8 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     var renovados: [String: Int] = [:]
     /// Cuándo se pidieron por última vez pases nuevos de la red de casa tras un tropiezo, por juego (una vez por minuto).
     var reintentosCasa: [String: Date] = [:]
+    /// Lo que lleva cada trozo en camino, por juego (para la barra).
+    var enCaminoTrozos: [String: [Int: Int64]] = [:]
     /// La TV para seguir con el archivo siguiente (en las pruebas, una de mentira).
     var enlaceTV: @Sendable () -> TVLink? = { TVLink.load() }
     /// Antes de volver a la TV tras un tropiezo: ¿contesta ya? Una pregunta corta (3 s), no la bajada misma, que tardaría
@@ -180,6 +184,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         if identificador.isEmpty { config.protocolClasses = Self.protocolosDePrueba + (config.protocolClasses ?? []) }
         config.sessionSendsLaunchEvents = true
         config.isDiscretionary = false
+        config.httpMaximumConnectionsPerHost = 6   // los trozos de un archivo grande van a la vez
         config.timeoutIntervalForRequest = 60
         return URLSession(configuration: config, delegate: self, delegateQueue: nil)
     }()
@@ -279,6 +284,152 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         let p = partes.compactMap { Int($0) }
         guard p.count == 4, p.allSatisfy({ (0...255).contains($0) }) else { return false }
         return p[0] == 10 || (p[0] == 172 && (16...31).contains(p[1])) || (p[0] == 192 && p[1] == 168)
+    }
+
+    // MARK: Trozos
+
+    /// Un archivo grande de la TV baja en trozos de `tamTrozo`, `trozosALaVez` a la vez, cada uno con su `Range`: por la
+    /// wifi una sola conexión no pasaba de ~5,7 MB/s aunque la wifi daba ~30 (1 dic 2026). Los trozos se escriben en su
+    /// lugar en un archivo aparte (`.trozos/<juego>/<n>.part`, que ninguna app de consola lee) y, completo, va al juego.
+    /// Un trozo cortado se vuelve a pedir entero; los que ya llegaron se quedan (también al pausar o cerrar la app).
+    nonisolated(unsafe) public static var tamTrozo: Int64 = 64 << 20
+    nonisolated(unsafe) public static var minimoParaTrozos: Int64 = 256 << 20
+    nonisolated(unsafe) public static var trozosALaVez = 4
+
+    /// El juego de una tarea: «gow3» o «gow3#trozo:7».
+    static func juegoDe(_ task: URLSessionTask) -> String? {
+        task.taskDescription.map { String($0.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)[0]) }
+    }
+
+    static func trozoDe(_ task: URLSessionTask) -> Int? {
+        guard let d = task.taskDescription, let r = d.range(of: "#trozo:") else { return nil }
+        return Int(d[r.upperBound...])
+    }
+
+    func usaTrozos(_ pedido: Pedido) -> Bool {
+        guard !pedido.deLaNube, pedido.siguiente < pedido.archivos.count else { return false }
+        let archivo = pedido.archivos[pedido.siguiente]
+        return archivo.paquete == nil && archivo.size >= Self.minimoParaTrozos
+    }
+
+    static func cuantosTrozos(_ size: Int64) -> Int { Int((size + tamTrozo - 1) / tamTrozo) }
+
+    static func rangoTrozo(_ k: Int, de size: Int64) -> (desde: Int64, hasta: Int64) {
+        let desde = Int64(k) * tamTrozo
+        return (desde, min(desde + tamTrozo, size) - 1)
+    }
+
+    func carpetaDeTrozos(_ juego: String) -> URL {
+        carpeta.appendingPathComponent(".trozos", isDirectory: true).appendingPathComponent(juego, isDirectory: true)
+    }
+
+    func archivoDeTrozos(_ pedido: Pedido) -> URL {
+        carpetaDeTrozos(pedido.juego).appendingPathComponent("\(pedido.siguiente).part")
+    }
+
+    /// Lo que ya llegó del archivo en curso (para la barra).
+    func trozosListos(_ juego: String) -> Int64 {
+        guard let pedido = pedido(juego), pedido.siguiente < pedido.archivos.count else { return 0 }
+        let size = pedido.archivos[pedido.siguiente].size
+        return (pedido.trozos ?? []).reduce(0) { total, k in
+            let r = Self.rangoTrozo(k, de: size)
+            return total + r.hasta - r.desde + 1
+        }
+    }
+
+    func olvidarTrozos(_ pedido: inout Pedido) {
+        pedido.trozos = nil
+        try? FileManager.default.removeItem(at: carpetaDeTrozos(pedido.juego))
+    }
+
+    /// Pide los trozos que faltan hasta tener `trozosALaVez` en camino.
+    func arrancarTrozos(_ pedido: Pedido, req: URLRequest) async {
+        let juego = pedido.juego
+        let archivo = pedido.archivos[pedido.siguiente]
+        let parte = archivoDeTrozos(pedido)
+        if pedido.trozos == nil || !FileManager.default.fileExists(atPath: parte.path) {
+            try? FileManager.default.createDirectory(at: parte.deletingLastPathComponent(), withIntermediateDirectories: true)
+            FileManager.default.createFile(atPath: parte.path, contents: nil)
+            Self.sinRespaldo(parte)
+            lock.withLock { pedidos[juego]?.trozos = [] }
+            persistir()
+        }
+        let hechos = Set(self.pedido(juego)?.trozos ?? [])
+        let enCamino = Set(await sesion.allTasks.filter { Self.juegoDe($0) == juego && $0.state == .running }.compactMap { Self.trozoDe($0) })
+        let faltan = (0..<Self.cuantosTrozos(archivo.size)).filter { !hechos.contains($0) && !enCamino.contains($0) }
+        for k in faltan.prefix(max(0, Self.trozosALaVez - enCamino.count)) {
+            let r = Self.rangoTrozo(k, de: archivo.size)
+            var trozo = req
+            trozo.setValue("bytes=\(r.desde)-\(r.hasta)", forHTTPHeaderField: "Range")
+            let task = sesion.downloadTask(with: trozo)
+            task.taskDescription = "\(juego)#trozo:\(k)"
+            task.resume()
+        }
+        avisar(juego, nota: esperaWifi(pedido) ? "espera wifi" : "bajando", enCurso: trozosListos(juego), forzar: true)
+    }
+
+    /// Llegó un trozo: se escribe en su lugar. Con el último, el archivo va al juego y se sigue con el siguiente.
+    func llegoTrozo(_ k: Int, _ task: URLSessionDownloadTask, _ location: URL) {
+        guard let juego = Self.juegoDe(task), var pedido = pedido(juego), usaTrozos(pedido), pedido.trozos != nil,
+              let http = task.response as? HTTPURLResponse, http.statusCode == 206 else { return }
+        let archivo = pedido.archivos[pedido.siguiente]
+        if let version = http.value(forHTTPHeaderField: "X-Game-Version"), version != pedido.version {
+            olvidarTrozos(&pedido)
+            pedido.pausado = true; pedido.reanudar = nil
+            guardar(pedido)
+            avisar(juego, nota: "cambió", forzar: true)
+            return
+        }
+        let r = Self.rangoTrozo(k, de: archivo.size)
+        let llegado = (try? location.resourceValues(forKeys: [.fileSizeKey]))?.fileSize.map(Int64.init) ?? -1
+        // Solo el trozo pedido y entero (si no, se vuelve a pedir al terminar la tarea).
+        guard llegado == r.hasta - r.desde + 1,
+              http.value(forHTTPHeaderField: "Content-Range")?.hasPrefix("bytes \(r.desde)-\(r.hasta)/") ?? true else { return }
+        let parte = archivoDeTrozos(pedido)
+        do {
+            let entrada = try FileHandle(forReadingFrom: location)
+            defer { try? entrada.close() }
+            let salida = try FileHandle(forWritingTo: parte)
+            defer { try? salida.close() }
+            try salida.seek(toOffset: UInt64(r.desde))
+            while let datos = try entrada.read(upToCount: 4 << 20), !datos.isEmpty { try salida.write(contentsOf: datos) }
+        } catch {
+            lock.withLock { pedidos[juego]?.pausado = true }
+            persistir()
+            avisar(juego, nota: "sin espacio", forzar: true)
+            return
+        }
+        let completo = lock.withLock { () -> Bool in
+            guard var ahora = pedidos[juego], ahora.siguiente == pedido.siguiente, var hechos = ahora.trozos else { return false }
+            if !hechos.contains(k) { hechos.append(k) }
+            ahora.trozos = hechos
+            pedidos[juego] = ahora
+            return hechos.count == Self.cuantosTrozos(archivo.size)
+        }
+        persistir()
+        guard completo else { return }
+        let destino = raiz(pedido).appendingPathComponent(archivo.path)
+        do {
+            try FileManager.default.createDirectory(at: destino.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? FileManager.default.removeItem(at: destino)
+            try FileManager.default.moveItem(at: parte, to: destino)
+            Self.sinRespaldo(destino)
+        } catch {
+            lock.withLock { pedidos[juego]?.pausado = true }
+            persistir()
+            avisar(juego, nota: "sin espacio", forzar: true)
+            return
+        }
+        lock.withLock {
+            guard var ahora = pedidos[juego], ahora.siguiente == pedido.siguiente else { return }
+            ahora.siguiente += 1
+            ahora.trozos = nil
+            ahora.reanudar = nil
+            pedidos[juego] = ahora
+            enCaminoTrozos[juego] = nil
+        }
+        try? FileManager.default.removeItem(at: carpetaDeTrozos(juego))
+        persistir()
     }
 
     /// Tras un tropiezo de la red de casa: pases nuevos si pasó un minuto desde el último intento para este juego (`forzar`:
@@ -478,8 +629,9 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         guard var pedido = pedido(juego) else { return }
         pedido.pausado = true
         guardar(pedido)
-        for task in await sesion.allTasks where task.taskDescription == juego {
-            if let bajada = task as? URLSessionDownloadTask {
+        for task in await sesion.allTasks where Self.juegoDe(task) == juego {
+            // Un trozo se vuelve a pedir entero (es chico); solo una bajada de un tirón guarda lo suyo para reanudar.
+            if Self.trozoDe(task) == nil, let bajada = task as? URLSessionDownloadTask {
                 let datos = await bajada.cancelByProducingResumeData()
                 lock.withLock { pedidos[juego]?.reanudar = datos }
                 if let p = self.pedido(juego) { guardar(p) }
@@ -499,12 +651,13 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     /// «Quitar del iPhone»: para la descarga y borra el juego. La partida no se toca (vive en la TV).
     /// `motor`: por si ya no queda el pedido (se borra también su carpeta en la de la app de consola).
     public func quitar(_ juego: String, motor: String? = nil) async {
-        for task in await sesion.allTasks where task.taskDescription == juego { task.cancel() }
+        for task in await sesion.allTasks where Self.juegoDe(task) == juego { task.cancel() }
         let antes = lock.withLock { pedidos.removeValue(forKey: juego) }
         persistir()
         for lugar in Set([raiz(juego, motor: antes?.motor ?? motor), raiz(juego, motor: nil)]) {
             try? FileManager.default.removeItem(at: lugar)
         }
+        try? FileManager.default.removeItem(at: carpetaDeTrozos(juego))
         avisar(juego, nota: "quitado", forzar: true)
     }
 
@@ -560,7 +713,9 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
 
     func arrancar(_ juego: String, link: TVLink? = TVLink.load()) async {
         guard var pedido = pedido(juego), !pedido.pausado else { return }
-        if await sesion.allTasks.contains(where: { $0.taskDescription == juego && $0.state == .running }) { return }
+        // Si va de un tirón, ya va. Si va en trozos, se sigue: hay que llenar los lugares de los que terminaron.
+        let corriendo = await sesion.allTasks.filter { Self.juegoDe($0) == juego && $0.state == .running }
+        if corriendo.contains(where: { Self.trozoDe($0) == nil }) { return }
         guard pedido.siguiente < pedido.archivos.count else { avisar(juego, nota: "listo", forzar: true); return }
         if !pedido.deLaNube, link == nil, pedido.cabeEnLaNube, enlaceNube != nil {
             pedido.nube = true; pedido.respaldo = true; pedido.reanudar = nil   // la TV no contesta: sigue de tu OneDrive
@@ -571,6 +726,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             guardar(pedido)
         }
         if pedido.deLaNube {
+            if pedido.trozos != nil { olvidarTrozos(&pedido); guardar(pedido) }   // de la nube va de un tirón
             await arrancarDeLaNube(pedido)
             return
         }
@@ -590,6 +746,11 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
                 persistir()
                 req = peticion(pedido, link: link)
             }
+        }
+        if let req, usaTrozos(pedido), pedido.reanudar == nil || pedido.trozos != nil {
+            lock.withLock { pedidos[juego]?.reanudar = nil }
+            await arrancarTrozos(pedido, req: req)
+            return
         }
         if let datos = pedido.reanudar {
             // Sigue donde iba, por donde toca ahora: de la red de casa a Funnel se pone la llave del aparato en los datos de
@@ -655,7 +816,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
 
     /// Cambió la red: las bajadas que solo van con wifi dicen si esperan o siguen.
     public func revisarRed() async {
-        let activos = Set(await sesion.allTasks.compactMap(\.taskDescription))
+        let activos = Set(await sesion.allTasks.compactMap { Self.juegoDe($0) })
         for juego in activos {
             guard let pedido = pedido(juego), pedido.soloWifi == true, !pedido.pausado, pedido.siguiente < pedido.archivos.count else { continue }
             avisar(juego, nota: esperaWifi(pedido) ? "espera wifi" : "bajando", forzar: true)
@@ -665,7 +826,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     /// «Bajar con datos» de un juego que esperaba la wifi: empieza ya. Lo a medias del archivo en curso se vuelve a bajar.
     public func conDatos(_ juego: String, link: TVLink? = TVLink.load()) async {
         guard var pedido = pedido(juego) else { return }
-        for task in await sesion.allTasks where task.taskDescription == juego { task.cancel() }
+        for task in await sesion.allTasks where Self.juegoDe(task) == juego { task.cancel() }
         pedido.soloWifi = false; pedido.pausado = false; pedido.reanudar = nil
         guardar(pedido)
         await arrancar(juego, link: link)
@@ -830,12 +991,21 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
 
     public func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData _: Int64,
                            totalBytesWritten: Int64, totalBytesExpectedToWrite _: Int64) {
-        guard let juego = downloadTask.taskDescription else { return }
+        guard let juego = Self.juegoDe(downloadTask) else { return }
+        if let k = Self.trozoDe(downloadTask) {
+            let enCamino = lock.withLock { () -> Int64 in
+                enCaminoTrozos[juego, default: [:]][k] = totalBytesWritten
+                return enCaminoTrozos[juego]!.values.reduce(0, +)
+            }
+            avisar(juego, nota: "bajando", enCurso: trozosListos(juego) + enCamino)
+            return
+        }
         avisar(juego, nota: "bajando", enCurso: totalBytesWritten)
     }
 
     public func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
-        guard let juego = downloadTask.taskDescription, var pedido = pedido(juego), pedido.siguiente < pedido.archivos.count,
+        if let k = Self.trozoDe(downloadTask) { llegoTrozo(k, downloadTask, location); return }
+        guard let juego = Self.juegoDe(downloadTask), var pedido = pedido(juego), pedido.siguiente < pedido.archivos.count,
               let http = downloadTask.response as? HTTPURLResponse, http.statusCode == 200 || http.statusCode == 206 else { return }
         let archivo = pedido.archivos[pedido.siguiente]
         // Fase 1: el juego no cambió en la TV a media bajada y el archivo llegó entero. Si no, no se guarda a medias.
@@ -888,6 +1058,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             guard var ahora = pedidos[juego], ahora.siguiente == pedido.siguiente else { return false }
             ahora.siguiente += 1
             ahora.reanudar = nil
+            ahora.trozos = nil
             pedidos[juego] = ahora
             return true
         }
@@ -901,11 +1072,13 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     }
 
     public func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        guard let juego = task.taskDescription, let pedido = pedido(juego) else { return }
+        guard let juego = Self.juegoDe(task), let pedido = pedido(juego) else { return }
+        if let k = Self.trozoDe(task) { lock.withLock { _ = enCaminoTrozos[juego]?.removeValue(forKey: k) } }
         if let error = error as NSError? {
             // Cancelada a propósito (pausa, quitar, «con datos»): no es «sin red».
             if pedido.pausado || (error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled && error.userInfo[NSURLSessionDownloadTaskResumeData] == nil) { return }
-            let datos = error.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
+            // Lo a medias de un trozo no se guarda: se vuelve a pedir ese trozo, y lo demás del archivo se queda.
+            let datos = Self.trozoDe(task) == nil ? error.userInfo[NSURLSessionDownloadTaskResumeData] as? Data : nil
             if Self.fueDeCasa(task, pedido), pedido.casaFallo != true {
                 // LN1-A: la red de casa dejó de contestar (saliste de casa, cambió la wifi): sigue por Funnel donde iba.
                 lock.withLock { pedidos[juego]?.reanudar = datos; pedidos[juego]?.casaFallo = true }

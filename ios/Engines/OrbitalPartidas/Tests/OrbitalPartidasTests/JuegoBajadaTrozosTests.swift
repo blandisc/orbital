@@ -1,0 +1,124 @@
+import Foundation
+import XCTest
+@testable import OrbitalPartidas
+
+/// Un archivo grande baja en trozos a la vez (por la wifi una sola conexión no pasaba de ~5,7 MB/s aunque la wifi daba
+/// ~30, 1 dic 2026). Aquí los trozos son de 1000 bytes y un archivo es grande desde 3000.
+final class JuegoBajadaTrozosTests: XCTestCase {
+    var root: URL!
+    var bajada: JuegoBajada!
+    let notas = Notas()
+    let link = TVLink(base: "https://tv.falsa", key: "llave")
+    let grande = Data((0..<5500).map { UInt8($0 % 251) })
+    let chico = Data(repeating: 7, count: 900)
+
+    override func setUp() {
+        JuegoBajada.tamTrozo = 1000
+        JuegoBajada.minimoParaTrozos = 3000
+        JuegoBajada.protocolosDePrueba = [TVPaquetes.self]
+        URLProtocol.registerClass(TVPaquetes.self)
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("trozos-\(UUID().uuidString)")
+        bajada = JuegoBajada(carpeta: root, identificador: "", defaults: UserDefaults(suiteName: "trozos-\(UUID().uuidString)")!)
+        bajada.informa = false
+        let link = self.link
+        bajada.enlaceTV = { link }
+        let notas = self.notas
+        bajada.cambio = { estado, _ in notas.add(estado) }
+        TVPaquetes.reset()
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: root)
+        JuegoBajada.tamTrozo = 64 << 20
+        JuegoBajada.minimoParaTrozos = 256 << 20
+        JuegoBajada.protocolosDePrueba = []
+        URLProtocol.unregisterClass(TVPaquetes.self)
+        TVPaquetes.reset()
+    }
+
+    /// `cortar`: el trozo que empieza en ese byte se corta la primera vez. `pausarEn`: espera ahí para pausar.
+    func tv(cortar: Int? = nil) {
+        let grande = self.grande, chico = self.chico
+        let lista = Data(#"{"id":"emu:x:1","version":"v1","files":[{"path":"g.bin","size":5500,"sha256":"s1"},{"path":"c.bin","size":900,"sha256":"s2"}],"packs":[]}"#.utf8)
+        let headers = ["X-Game-Version": "v1", "ETag": "\"e1\"", "Accept-Ranges": "bytes"]
+        let cortados = Cortados()
+        TVPaquetes.responder = { req, _ in
+            let url = req.url!
+            if url.path.hasSuffix("/files") { return .completa(200, [:], lista) }
+            let ruta = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "path" }?.value
+            let datos = ruta == "g.bin" ? grande : chico
+            guard let rango = req.value(forHTTPHeaderField: "Range") else { return .completa(200, headers, datos) }
+            let partes = rango.dropFirst(6).split(separator: "-", omittingEmptySubsequences: false)
+            let desde = Int(partes[0])!, hasta = partes.count > 1 && !partes[1].isEmpty ? Int(partes[1])! : datos.count - 1
+            let trozo = datos.subdata(in: desde..<(hasta + 1))
+            let h = headers.merging(["Content-Range": "bytes \(desde)-\(hasta)/\(datos.count)"]) { a, _ in a }
+            if desde == cortar, cortados.primeraVez(desde) { return .cortada(h, trozo, trozo.count / 2) }
+            return .completa(206, h, trozo)
+        }
+    }
+
+    func esperar(_ nota: String) async throws {
+        let hasta = Date().addingTimeInterval(10)
+        while notas.last?.nota != nota, Date() < hasta { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(notas.last?.nota, nota)
+    }
+
+    var rangos: [String] {
+        TVPaquetes.peticiones.filter { $0.url!.path.hasSuffix("/file") }.compactMap { $0.value(forHTTPHeaderField: "Range") }
+    }
+
+    func testABigFileComesInSlicesAndArrivesWhole() async throws {
+        tv()
+        try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
+        try await esperar("listo")
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("x/g.bin")), grande)
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("x/c.bin")), chico)
+        XCTAssertEqual(Set(rangos), ["bytes=0-999", "bytes=1000-1999", "bytes=2000-2999", "bytes=3000-3999",
+                                     "bytes=4000-4999", "bytes=5000-5499"], "seis trozos, el último más corto")
+        let chicoSinRango = TVPaquetes.peticiones.contains { $0.url!.query!.contains("c.bin") && $0.value(forHTTPHeaderField: "Range") == nil }
+        XCTAssertTrue(chicoSinRango, "un archivo chico va de un tirón")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent(".trozos/x").path), "no queda lo de en medio")
+        XCTAssertNil(bajada.pedido("x")?.trozos)
+    }
+
+    func testACutSliceIsAskedAgainAndTheRestStays() async throws {
+        tv(cortar: 2000)
+        try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
+        let hasta = Date().addingTimeInterval(10)
+        while notas.last?.nota != "listo", Date() < hasta {
+            // El trozo cortado dice «sin red»; «Seguir» (o volver a abrir) lo pide otra vez.
+            if notas.last?.nota == "sin red" { await bajada.seguir("x", link: link) }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(notas.last?.nota, "listo")
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("x/g.bin")), grande)
+        XCTAssertEqual(rangos.filter { $0 == "bytes=2000-2999" }.count, 2, "solo el cortado se pidió dos veces")
+        XCTAssertEqual(rangos.filter { $0 == "bytes=0-999" }.count, 1)
+        XCTAssertNil(bajada.pedido("x")?.reanudar, "lo a medias de un trozo no se guarda para reanudar el archivo")
+    }
+
+    func testPausingKeepsTheSlicesThatArrived() async throws {
+        tv()
+        JuegoBajada.trozosALaVez = 1
+        defer { JuegoBajada.trozosALaVez = 4 }
+        try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
+        let hasta = Date().addingTimeInterval(10)
+        while (bajada.pedido("x")?.trozos?.count ?? 0) < 2, Date() < hasta { try await Task.sleep(for: .milliseconds(5)) }
+        await bajada.pausar("x")
+        let llegaron = Set(bajada.pedido("x")?.trozos ?? [])
+        XCTAssertGreaterThanOrEqual(llegaron.count, 2)
+        let antes = rangos.count
+        await bajada.seguir("x", link: link)
+        try await esperar("listo")
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("x/g.bin")), grande)
+        let despues = rangos.dropFirst(antes)
+        for k in llegaron { XCTAssertFalse(despues.contains("bytes=\(k * 1000)-\(min(k * 1000 + 999, 5499))"), "el trozo \(k) no se volvió a pedir") }
+    }
+}
+
+/// Qué trozos ya se cortaron una vez (la TV de mentira cuenta por dirección, y todos los trozos de un archivo la comparten).
+final class Cortados: @unchecked Sendable {
+    private let lock = NSLock()
+    private var vistos: Set<Int> = []
+    func primeraVez(_ desde: Int) -> Bool { lock.withLock { vistos.insert(desde).inserted } }
+}
