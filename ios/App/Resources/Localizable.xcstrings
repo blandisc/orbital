@@ -25855,12 +25855,12 @@
         }
       }
     },
-    "No tengo la TV": {
+    "Lo hago después": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "I don’t have the TV"
+            "value": "I’ll do it later"
           }
         }
       }
@@ -46412,12 +46412,12 @@
         }
       }
     },
-    "¿La tienes, pero no ahora? La conectas cuando quieras desde Ajustes.": {
+    "¿Sin TV o sin tiempo ahora? Sigue sin ella y la conectas cuando quieras desde Ajustes.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Have it, but not now? Connect it any time from Settings."
+            "value": "No TV, or no time right now? Go on without it and connect it any time from Settings."
           }
         }
       }
