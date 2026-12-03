@@ -1,6 +1,6 @@
 # Motor de recomendación: funciones, universos y hora (2 dic 2026)
 
-Propuesta para construir: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe (temas, motor y 16 módulos; espera M1–M8, IA y temas) · Entradas de Orbital: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera SO, MV y BA, además de EV y PZ; GR, IA, CN y M1–M8 siguen abiertos)
+Propuesta para construir: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe (temas, motor y 16 módulos; espera M1–M8, IA y temas) · Entradas de Orbital: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera UX-1, AR-1, SO-2, MV-2, BA-2, además de SO, MV y BA, además de EV y PZ; GR, IA, CN y M1–M8 siguen abiertos)
 
 ## Lo que Fer decidió
 
@@ -251,6 +251,18 @@ Recomendaciones:
 - **SO-1:** solo cuando te falten una o dos películas.
 - **MV-1:** la lluvia solo con lluvia real.
 - **BA-1:** una banda por pantalla.
+
+## SO, MV y BA con lupa (3 dic, quinta vuelta)
+
+Crítica exigente: no decir dos veces (el logo es el título), nada decorativo sin dato (la órbita mide el largo de cada película), solo se mueve lo enfocado (sin halo que late; lluvia solo en el momento enfocado), una sola señal de «ya lo viste» (línea clara bajo el arte), foco con aro blanco, oscurecido en curva suave, filo de luz de 1 px en cada imagen, números alineados con la unidad más tenue.
+
+| Código | Recomendación |
+|---|---|
+| UX-1 | Una sola señal de «ya lo viste» en toda la app |
+| AR-1 | Foco con aro blanco en las tres apps |
+| SO-2 | La órbita mide el largo de cada película |
+| MV-2 | Lluvia solo en el momento enfocado y con lluvia real; sin abanico de pósters |
+| BA-2 | Conteo con números («2 de 5 vistas») |
 
 ## Principio: piezas fijas, recetas fijas, solo se llenan datos e imágenes
 
