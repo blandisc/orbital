@@ -39,3 +39,22 @@ demás contesta 403. La regla CX1-B queda con esa excepción. La lista de «Prep
 `pedido`, `bajando`, `convirtiendo`, `compilando`, `instalando`, `lista`, `error`) y los dos leen `GET …/prepare`.
 Pruebas: `tests/test_switch_prep.py`. Falta en NS-1: emparejar la Mac con la TV, que `preparar.py` baje de la TV y el
 botón del iPhone.
+
+## ES-A · AV-A y la barra en dos tramos (Fer, 3 dic 2026)
+
+Canvas `flujo.html` (https://claude.ai/artifact/XbtQY4szWN72dLUTLg13F5).
+
+- **ES-A**: si la Mac o la TV están apagadas, el pedido se queda en espera («Esperando a tu Mac · se prepara al
+  prenderla») y sigue solo.
+- **AV-A + notificación inteligente** (Fer: «también deberíamos intentar mandar notificación, solamente es inteligente al
+  respecto»):
+  - el juego aparece en la pantalla de inicio y Orbital avisa al abrir;
+  - además, una notificación local del iPhone cuando el juego queda instalado o falla, sin servidor nuevo. Orbital
+    revisa la lista de «Preparar» de la TV al volver al frente y en las revisiones de segundo plano que iOS le dé
+    (BGAppRefresh), y solo notifica un cambio de estado final (lista o error), una vez por juego;
+  - el permiso se pide en contexto la primera vez que tocas «Bajar al iPhone» en un juego de Switch, nunca al abrir la
+    app. Si dices que no, todo sigue igual sin notificación.
+- **La barra en dos tramos** (Fer: «dos líneas de avance… de manera gráfica divide que estás en un paso y en el otro»):
+  - una barra partida en dos: primero «En tu Mac» (bajar y armar) y, pegado, «En este iPhone» (instalar);
+  - el tramo que ya pasó queda lleno y el que va se llena;
+  - la misma pieza de progreso del catálogo, con una opción de tramos, no una barra suelta.
