@@ -32,6 +32,9 @@ extension OrbitalRemote {
         public var genres: [String] = []
         public var developer: String? = nil
         public var players: String? = nil
+        /// La partida de este juego en la TV (`/api/saves/<partida>`): todo GB, GBC, GBA y DS la trae (el .sav que mGBA deja
+        /// junto al ROM). Una TV de antes no la manda: entonces, la tabla de los conocidos.
+        public var partida: String? = nil
     }
 
     /// Cómo va la copia de un juego en tu OneDrive: «en cola», «subiendo» (con cuánto), «listo», «preparando» o
@@ -107,7 +110,8 @@ extension OrbitalRemote {
                                update: g["update"]?.nonEmptyString, extras: g["dlc"]?.doubleValue.map(Int.init).flatMap { $0 > 0 ? $0 : nil },
                                about: g["description"]?.nonEmptyString, year: g["year"]?.string.flatMap { Int($0.prefix(4)) } ?? g["year"]?.doubleValue.map(Int.init),
                                genres: (g["genres"]?.array ?? []).compactMap(\.nonEmptyString), developer: g["developer"]?.nonEmptyString,
-                               players: g["players"]?.string ?? g["players"]?.doubleValue.map { String(Int($0)) })
+                               players: g["players"]?.string ?? g["players"]?.doubleValue.map { String(Int($0)) },
+                               partida: g["partida"]?.nonEmptyString)
         }
     }
 

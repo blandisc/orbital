@@ -493,7 +493,10 @@ y un solo toque basta.**
 - `PlayerModelTests` («volver a la app nunca te hace esperar») lo cuida. En la TV no aplica (no hay segundo plano).
 - Juegos que se juegan dentro (2 dic 2026, Fer: «que se quede congelado hasta que vuelves a entrar en el instante en el que
   estás jugando»): al salir o ir a segundo plano el juego guarda ese instante y al volver sigue ahí, salvo que la TV haya
-  traído una partida más nueva. `InsideStatesQuickPauseTests` lo cuida.
+  traído una partida más nueva. `InsideStatesQuickPauseTests` lo cuida. Al abrir, primero trae de la TV la partida que
+  dice su renglón (`partida`, en todo GB, GBC, GBA y DS, y manda sobre la tabla de conocidos) y al salir la manda: Kirby se
+  abrió sin la suya (2 dic 2026). `GameEnginesTests.testConsoleGamesUseTheTVSave` y
+  `DesignRulesTests.testInsideGamesBringTheirSaveFirst` fallan si un juego de GBA dentro se junta con otra o abre sin traerla.
 
 ### Toda pausa tiene la salida a la vista (2 dic 2026)
 

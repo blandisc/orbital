@@ -180,15 +180,21 @@ public struct PhoneGame: Equatable, Sendable {
         return PhoneGame(id: id, engine: app, launch: url, partida: partida, names: names)
     }
 
-    public static func forTV(id tvID: String, title: String, system: String, engine engineID: String? = nil, hint: String? = nil) -> PhoneGame? {
+    /// `partida`: la que manda la TV en su renglón; manda sobre la de la tabla (Esmeralda incluida). Sin ella (TV de antes),
+    /// los conocidos con la suya y los demás sin partida.
+    public static func forTV(id tvID: String, title: String, system: String, engine engineID: String? = nil, hint: String? = nil,
+                             partida tvPartida: String? = nil) -> PhoneGame? {
         if let found = matching(tvTitle: title) {
-            if ownApps[found.id] != nil, found.preferringOwnApp.engine != found.engine { return found.preferringOwnApp }
-            guard let hint else { return found }
-            return PhoneGame(id: found.id, engine: found.engine, launch: found.engine.launchURL(hint: hint, title: title),
-                             partida: found.partida, names: found.names)
+            let partida = tvPartida ?? found.partida
+            if ownApps[found.id] != nil, found.preferringOwnApp.engine != found.engine {
+                let app = found.preferringOwnApp
+                return PhoneGame(id: app.id, engine: app.engine, launch: app.launch, partida: partida, names: app.names)
+            }
+            let launch = hint.map { found.engine.launchURL(hint: $0, title: title) } ?? found.launch
+            return PhoneGame(id: found.id, engine: found.engine, launch: launch, partida: partida, names: found.names)
         }
         guard let engine = engineID.flatMap(GameEngine.of) ?? GameEngine.forSystem(system) else { return nil }
-        return PhoneGame(id: localID(tvID), engine: engine, launch: engine.launchURL(hint: hint, title: title), partida: nil, names: [])
+        return PhoneGame(id: localID(tvID), engine: engine, launch: engine.launchURL(hint: hint, title: title), partida: tvPartida, names: [])
     }
 
     /// El id de un juego que llegó por su consola: el de la TV, solo con letras, números y guiones (es nombre de carpeta y

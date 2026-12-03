@@ -189,6 +189,23 @@ final class LibraryGamesTests: XCTestCase {
                        "uno que llegó por su consola está en la TV hasta que lo bajes")
     }
 
+    /// Partidas por consola (2 dic 2026, Kirby bajó sin su partida): la de la TV viene en el renglón y manda sobre la tabla,
+    /// Esmeralda incluida; un juego de GBA dentro se junta con esa, nunca con un id inventado aquí («tv-…»).
+    func testConsoleGamesUseTheTVSave() throws {
+        let json = JSON.parse(Data(#"{"games":[{"id":"emu:gba:Kirby (USA).gba","title":"Kirby & The Amazing Mirror","system":"gba","engine":"delta","partida":"gba-kirby-the-amazing-mirror-usa"},{"id":"emu:gba:Pokemon - Emerald.gba","title":"Pokemon - Esmeralda","system":"gba","partida":"gba-pokemon-emerald"},{"id":"emu:gba:Viejo.gba","title":"Viejo","system":"gba","partida":""}]}"#.utf8))
+        let rows = OrbitalRemote.parseGames(json, base: nil)
+        XCTAssertEqual(rows.map(\.partida), ["gba-kirby-the-amazing-mirror-usa", "gba-pokemon-emerald", nil])
+        let phones = rows.map { PhoneGame.forTV(id: $0.id, title: $0.title, system: $0.system, engine: $0.engine, hint: $0.launch, partida: $0.partida) }
+        let kirby = try XCTUnwrap(phones[0])
+        XCTAssertEqual(kirby.engine, .delta)
+        XCTAssertEqual(InsideGame.partidaID(kirby), "gba-kirby-the-amazing-mirror-usa", "Kirby dentro se junta con su partida de la TV")
+        XCTAssertEqual(try XCTUnwrap(phones[1]).partida, "gba-pokemon-emerald", "la de la TV manda sobre la tabla")
+        XCTAssertEqual(try XCTUnwrap(phones[1]).id, "emerald", "sigue siendo Esmeralda (su carpeta y su bajada)")
+        XCTAssertNil(try XCTUnwrap(phones[2]).partida, "TV de antes: como hoy")
+        XCTAssertEqual(PhoneGame.forTV(id: "x", title: "Pokemon - Esmeralda", system: "gba")?.partida, "pokemon-esmeralda",
+                       "TV de antes: la de la tabla")
+    }
+
     /// El modo rápido solo lo piden las apps que lo necesitan, y StikDebug se reconoce por su esquema de hoy y el viejo.
     func testOnlyJITEnginesAskForStikDebug() {
         XCTAssertEqual(GameEngine.all.filter(\.needsJIT).map(\.id), ["dukex", "icube", "olympus", "melonx", "xenios"])

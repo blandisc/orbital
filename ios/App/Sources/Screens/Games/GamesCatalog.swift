@@ -401,7 +401,7 @@ extension GamesCatalog {
                       downloads: [String: EngineLink.DownloadState] = [:], now: Date = .now) -> [GameItem] {
         library.enumerated().map { index, g in
             // Fase 1: por consola, no por juego. Los conocidos traen su partida; los demás, la app de su consola.
-            let phone = PhoneGame.forTV(id: g.id, title: g.title, system: g.system, engine: g.engine, hint: g.launch)   // no-es-título: se busca su app, no se pinta
+            let phone = PhoneGame.forTV(id: g.id, title: g.title, system: g.system, engine: g.engine, hint: g.launch, partida: g.partida)   // no-es-título: se busca su app, no se pinta
             let save: GameItem.Save = switch phone?.partida {
             case nil: .notShared
             case let partida?: states[partida].map(Self.save) ?? .notYet

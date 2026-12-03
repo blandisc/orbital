@@ -74,6 +74,17 @@ Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
   - Pausa rápida: al volver a Orbital o mandar la app a segundo plano se guarda el instante (`estados/continuar.state`,
     marcado con la fecha de la partida); al abrir otra vez el juego sigue ahí. Si la TV trajo una partida más nueva, manda
     la partida (`InsideStates.resumes`). Al volver de segundo plano, la pausa espera a que sigas.
+- **PM1 y PM5 (2 dic, noche; Fer eligió PM1 y PM5, no PM2 ni PM4)**:
+  - PM1: fila «Sonido» en la pausa (`games.inside.sound`); apaga solo el sonido del juego quitando el `audioRenderer`
+    del puente del núcleo (`ponerSonido`, opcional en el contrato). Se recuerda al abrir otro juego.
+  - PM5: mantener «Orbital» 0.35 s acelera a la velocidad máxima mientras se sostiene; soltar regresa y no abre la
+    pausa; un toque corto sí la abre. La primera vez sale el aviso «Mantén «Orbital» para ir más rápido» (4 s).
+  - Pulido de la pausa y colección de momentos (PM3): propuesta en `pausa-pulida/propuesta.html` (PX, MO, HB;
+    recomendado PX-B · MO-B · HB-B). **No se construye hasta que Fer elija.**
+- **Partidas por consola en el iPhone (2 dic, noche; Kirby bajó sin su partida)**: `LibraryGame.partida` lee la de cada
+  renglón de `/api/companion/games` y `PhoneGame.forTV(…, partida:)` la usa (manda sobre la tabla, Esmeralda incluida;
+  sin ella, como antes). El juego dentro ya traía antes de abrir (`antesDeJugar`) y mandaba al salir (`alSalir`) con ese
+  id. Los dos .sav de Kirby en la TV (KB-A/KB-B) los decide Fer: no se tocan.
 - **No hecho**: DL-7 (revisión por un agente que no escribió el código, guías). `ios/scripts/catalyst_proyecto.py`
   sigue roto (de antes).
 - Motor: hay que volver a armarlo con `ios/scripts/motor-delta.sh` (trae el catálogo y los métodos nuevos, todos

@@ -82,6 +82,8 @@ extension DS {
         static let uprightGameShare: CGFloat = 0.6
         /// Cuánto se queda el aviso al salir de un juego (P23) y el de «Se ve mejor con el Duo abierto» (E5-A).
         static let exitNoteFor: Duration = .seconds(4), outerNoticeFor: Duration = .seconds(3)
+        /// PM5: cuánto se queda el aviso de «mantén Orbital para ir más rápido» (solo la primera vez).
+        static let holdHintFor: Duration = .seconds(4)
         /// Sin motores todavía: lo que tarda en «traer tu partida» y cada paso de la bajada de muestra.
         /// El telón antes de abrir la app de la consola (UX1-B): lo justo para ver el arte y leer cómo va tu partida.
         static let curtain: Duration = .milliseconds(1400)

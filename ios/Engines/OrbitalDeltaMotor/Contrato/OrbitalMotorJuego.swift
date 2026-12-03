@@ -49,4 +49,9 @@ import UIKit
     /// Pausa rápida: el juego arranca en este estado (el instante en que lo dejaste) en vez del principio de su partida.
     /// Se llama antes de que el juego corra; el motor lo carga en cuanto arranca.
     @objc optional func continuarDesde(_ url: URL)
+    /// PM1: el sonido del juego, prendido o apagado (no toca el del iPhone ni el del reproductor).
+    @objc optional func ponerSonido(_ prendido: Bool)
+    /// PM5: mantener apretado el botón «Orbital» de la piel acelera mientras lo sostienes; soltarlo regresa a la velocidad
+    /// normal sin abrir la pausa. Un toque corto sigue abriendo la pausa.
+    @objc optional var acelerarAlSostener: Bool { get set }
 }

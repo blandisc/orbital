@@ -172,6 +172,43 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     func gameViewController(_ gameViewController: GameViewController, handleMenuInputFrom gameController: GameController) {
         MainActor.assumeIsolated { alPausar?() }
     }
+
+    // MARK: PM5: sostener «Orbital» acelera; un toque corto pausa.
+
+    var acelerarAlSostener = true
+    /// La velocidad a la que va mientras lo sostienes (la máxima de la consola).
+    var velocidadAlSostener: Double = 1
+    /// Cuánto hay que sostenerlo para que acelere en vez de pausar.
+    static let sostener: TimeInterval = 0.35
+    private var esperandoSostener: DispatchWorkItem?
+    private var acelerando = false
+    private var velocidadAntes: Double = 1
+
+    override func gameController(_ gameController: GameController, didActivate input: Input, value: Double) {
+        super.gameController(gameController, didActivate: input, value: value)
+        guard acelerarAlSostener, StandardGameControllerInput(input: input) == .menu, let core = emulatorCore else { return }
+        esperandoSostener?.cancel()
+        let trabajo = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            acelerando = true
+            velocidadAntes = core.rate
+            core.rate = max(velocidadAlSostener, core.rate)
+        }
+        esperandoSostener = trabajo
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.sostener, execute: trabajo)
+    }
+
+    override func gameController(_ gameController: GameController, didDeactivate input: Input) {
+        guard StandardGameControllerInput(input: input) == .menu else { return super.gameController(gameController, didDeactivate: input) }
+        esperandoSostener?.cancel()
+        esperandoSostener = nil
+        if acelerando {   // lo sostuviste: regresa a la velocidad de antes y no pausa
+            acelerando = false
+            emulatorCore?.rate = velocidadAntes
+            return
+        }
+        super.gameController(gameController, didDeactivate: input)
+    }
 }
 
 @objc final class JuegoAbiertoDelta: NSObject, OrbitalJuegoAbierto {
@@ -198,9 +235,11 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
                 vista.resumeEmulation()
             }
             for (codigo, formato) in trucos { _ = activar(codigo, formato: formato) }
+            if !sonido { ponerSonido(false) }
         }
         vista.delegate = vista
         vista.game = juego
+        vista.velocidadAlSostener = velocidadMaxima
     }
 
     var pantalla: UIViewController { vista }
@@ -241,6 +280,20 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     }
 
     func continuarDesde(_ url: URL) { continuar = url }
+
+    /// PM1: sin sonido, el núcleo no le pasa audio a DeltaCore (su volumen lo decide DeltaCore cada vez que cambia algo, así
+    /// que bajarlo no dura). DeltaCore lo vuelve a conectar al arrancar, por eso también se aplica en `alEmpezar`.
+    private var sonido = true
+    func ponerSonido(_ prendido: Bool) {
+        sonido = prendido
+        guard let core = vista.emulatorCore else { return }
+        core.deltaCore.emulatorBridge.audioRenderer = prendido ? core.audioManager : nil
+    }
+
+    var acelerarAlSostener: Bool {
+        get { vista.acelerarAlSostener }
+        set { vista.acelerarAlSostener = newValue }
+    }
 
     func foto() -> UIImage? { vista.emulatorCore?.videoManager.snapshot() }
 

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pausa pulida de los juegos</title>
+<style>
+/* VOICE trabajo: una propuesta de producto para decidir, clara y tranquila
+   IDEA la pausa misma, dibujada a tamaño real sobre un juego congelado, como un tablero de pruebas de diseño
+   PICTURE los teléfonos con la pausa abierta: 17 Pro de pie y acostado, Duo abierto y cerrado
+   COLOUR los de Orbital: tinta #0c0c0e, papel #f5f4f0, turquesa #5fd6c6 solo como voz
+   TYPE la del sistema del iPhone (SF), como la app
+   LAYOUT arriba la pausa recomendada en los cuatro tamaños; abajo cada decisión con sus opciones lado a lado */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f1,#0c0c0e);--ink:light-dark(#111113,#f5f4f0);--mut:light-dark(#4c4c53,#a9a9b2);--line:light-dark(#dcdad3,#26262c);--card:light-dark(#ffffff,#131316);--rec:light-dark(#0e6b60,#5fd6c6);--recbg:light-dark(#dff3ef,#10302c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:17px;margin:0}
+p{margin:0;max-width:68ch}
+.mut{color:var(--mut)}
+.lead{font-size:17px}
+.scroll{overflow-x:auto;padding-bottom:8px}
+.row{display:flex;gap:28px;align-items:flex-start;width:max-content;padding:4px 2px}
+.dev{display:flex;flex-direction:column;gap:8px}
+.dev figcaption{font-size:14px;color:var(--mut)}
+.dev figcaption b{color:var(--ink);font-weight:600}
+figure{margin:0}
+.sizes{display:flex;gap:8px;align-items:center;margin:14px 0 18px;flex-wrap:wrap}
+.sizes button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.sizes button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sizes button:focus-visible{outline:3px solid var(--rec);outline-offset:2px}
+.zoom{zoom:var(--z,1)}
+.dec{border-top:1px solid var(--line)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:20px;margin-top:18px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.opt.rec{border:2px solid var(--rec)}
+.code{font:600 20px ui-monospace,Menlo,monospace;color:var(--rec)}
+.tag{align-self:flex-start;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--recbg);color:var(--rec)}
+.gp{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:15px}
+.gp div{display:flex;flex-direction:column;gap:4px}
+.gp b{font-size:13px;color:var(--mut);font-weight:600}
+.dictar{font:600 17px ui-monospace,Menlo,monospace;background:var(--recbg);color:var(--rec);padding:12px 16px;border-radius:12px;display:inline-block;margin-top:14px}
+.note{font-size:14px;color:var(--mut);margin-top:10px}
+.what{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 28px;margin-top:18px}
+.what div{border-left:3px solid var(--rec);padding-left:12px}
+.what b{display:block}
+/* ——— el iPhone: todo en puntos de verdad (1 px = 1 pt) ——— */
+.ph{position:relative;background:#000;border-radius:54px;padding:0;overflow:hidden;box-shadow:0 0 0 10px #1b1b1f,0 0 0 11px #3a3a40;margin:12px;font-family:-apple-system,"SF Pro Text",sans-serif;color:#f5f4f0;flex:none}
+.ph.duo{border-radius:36px}
+.ph .island{position:absolute;top:11px;left:50%;translate:-50% 0;width:124px;height:36px;border-radius:20px;background:#000;z-index:9}
+.ph.land .island{top:50%;left:11px;translate:0 -50%;width:36px;height:124px}
+.game{position:absolute;background:#000}
+.game svg{width:100%;height:100%;display:block}
+.skin{position:absolute;left:0;right:0;bottom:0;background:#18181c}
+.skin .b{position:absolute;background:#2a2a30;border:1px solid rgba(255,255,255,.1);display:grid;place-items:center;font-weight:600;color:#c9c9cf}
+.pill{position:absolute;display:flex;align-items:center;gap:6px;padding:0 14px;height:30px;border-radius:15px;background:#2a2a30;border:1px solid rgba(255,255,255,.1);font-weight:600;font-size:15px}
+.dim{position:absolute;inset:0;background:rgba(7,7,8,.45)}
+/* la pausa */
+.sheet{position:absolute;left:0;right:0;bottom:0;border-radius:16px 16px 0 0;padding:8px 16px 42px;display:flex;flex-direction:column;gap:8px}
+.card{position:absolute;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.side{position:absolute;top:0;bottom:0;right:0;width:500px;border-radius:16px 0 0 16px;padding:16px 62px 16px 16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}.side>div{display:flex;flex-direction:column;gap:8px}.side .tile small{display:none}
+.solid{background:rgba(19,19,22,.94);box-shadow:0 -1px 0 rgba(255,255,255,.08) inset;backdrop-filter:blur(24px)}
+.glass{background:rgba(245,244,240,.16);backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 0 0 1px rgba(255,255,255,.18) inset}
+.grab{width:36px;height:5px;border-radius:3px;background:rgba(245,244,240,.3);align-self:center;margin-top:-4px}
+.hd{display:flex;align-items:center;gap:10px}
+.hd .t{flex:1;display:flex;flex-direction:column}
+.hd .t b{font-size:20px;line-height:1.15;letter-spacing:-.01em}
+.hd .t span{font-size:13px;color:#a9a9b2}
+.x{width:44px;height:44px;border-radius:22px;background:rgba(245,244,240,.14);display:grid;place-items:center;font-size:18px}
+.go{height:48px;border-radius:24px;background:#f5f4f0;color:#111113;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{border-radius:16px;background:rgba(245,244,240,.08);padding:8px 6px 7px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;text-align:center;line-height:1.2}
+.tile i{font-style:normal;font-size:22px;height:28px;display:grid;place-items:center}
+.tile small{color:#a9a9b2;font-size:13px}
+
+.sec{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:600}
+
+.moms{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.all{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#a9a9b2}.all div{aspect-ratio:3/2;border-radius:8px;background:rgba(245,244,240,.08);display:grid;place-items:center;color:#f5f4f0;font-weight:600;font-size:15px}
+.mom{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#a9a9b2}
+.mom svg{width:100%;aspect-ratio:3/2;border-radius:8px;display:block}.mom span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mom.add{justify-content:flex-start}
+.mom.add div{aspect-ratio:3/2;border-radius:8px;border:1.5px dashed rgba(245,244,240,.3);display:grid;place-items:center;font-size:22px;color:#f5f4f0}
+.rows{display:flex;flex-direction:column;border-radius:16px;background:rgba(245,244,240,.06);overflow:hidden}
+.rw{display:flex;align-items:center;gap:10px;padding:0 12px;height:46px;font-size:16px}
+.rw+.rw{box-shadow:0 -1px 0 rgba(245,244,240,.08)}.rows.two{flex-direction:row}.rows.two .rw{flex:1;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;height:52px;line-height:1.2}.rows.two .rw+.rw{box-shadow:-1px 0 0 rgba(245,244,240,.08)}.rows.two .rw span{display:flex;gap:8px;align-items:center}
+.rw i{font-style:normal;width:22px;text-align:center;color:#c9c9cf}
+.rw span{flex:1}
+.rw em{font-style:normal;color:#a9a9b2;font-size:15px}
+.back{display:flex;align-items:center;gap:12px;padding:6px 4px 0}
+.back i{font-style:normal;font-size:18px;width:22px;text-align:center}
+.back div{display:flex;flex-direction:column;font-size:16px;font-weight:600}
+.back small{font-weight:400;font-size:13px;color:#a9a9b2}
+.toast{position:absolute;left:50%;translate:-50% 0;padding:8px 16px;border-radius:999px;background:rgba(19,19,22,.82);backdrop-filter:blur(18px);box-shadow:0 0 0 1px rgba(255,255,255,.12) inset;font-size:15px;font-weight:600;white-space:nowrap}
+.chip{position:absolute;padding:5px 12px;border-radius:999px;background:rgba(19,19,22,.8);box-shadow:0 0 0 1px rgba(255,255,255,.14) inset;font:600 15px -apple-system,sans-serif;white-space:nowrap}
+.hinge{position:absolute;left:0;right:0;height:2px;background:rgba(255,255,255,.12);z-index:8}
+.grid4{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.menu{position:absolute;border-radius:16px;background:rgba(40,40,46,.96);box-shadow:0 0 0 1px rgba(255,255,255,.12) inset;min-width:220px;font-size:16px;overflow:hidden}.menu div{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 16px}.menu div+div{box-shadow:0 -1px 0 rgba(245,244,240,.1)}.menu .red{color:#f0574d}.sheet.half{border-radius:16px;left:8px;right:8px;bottom:8px;padding-bottom:16px}
+@media(max-width:600px){.gp{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<section class="band">
+<div class="in">
+<h1>La pausa de los juegos, pulida</h1>
+<p class="lead">Ya construido (sin instalar): <b>PM1</b> «Sonido» en la pausa y <b>PM5</b> mantener «Orbital» para ir más rápido, con un aviso la primera vez. Abajo, cómo quedaría toda la pausa pulida, con tu colección de momentos (PM3). Todo está dibujado a tamaño real: 1 punto del iPhone = 1 píxel de esta página.</p>
+<div class="sizes" role="group" aria-label="Tamaño de las maquetas">
+<button type="button" id="z1" aria-pressed="true">Tamaño real</button>
+<button type="button" id="z2" aria-pressed="false">Que quepa en la pantalla</button>
+</div>
+<div class="scroll"><div class="row zoom" id="hero"></div></div>
+<div class="what" style="margin-bottom:8px">
+<div><b>Seguir, arriba y grande</b>Lo que haces 9 de cada 10 veces es un botón grande arriba; la ✕ sigue ahí, y tocar el juego también cierra.</div>
+<div><b>Tres botones rápidos</b>Sonido, Acelerar ×3 y Guardar este momento, en una fila de íconos con su nombre: se tocan sin leer una lista.</div>
+<div><b>Tus momentos como fotos</b>Los últimos tres en fila; «Todos» abre tu colección. Tocar una foto te regresa a ese instante.</div>
+<div><b>Lo de vez en cuando, abajo</b>Trucos y Piel en un grupo; «Volver a Orbital» al final, con lo que pasa al salir en una línea.</div>
+<div><b>Vidrio oscuro, siempre</b>Hoy la pausa es de vidrio claro y sobre un juego claro no se lee (lo viste en amarillo). Va oscuro: es un arreglo, no una decisión.</div>
+<div><b>Tus momentos están a salvo</b>Antes de volver a un momento, Orbital guarda dónde ibas como «Antes de volver» y te deja «Deshacer» unos segundos. Borrar una foto pide confirmarlo.</div>
+</div>
+</div>
+</section>
+
+<section class="band dec"><div class="in">
+<h2>PX · Dónde sale la pausa</h2>
+<p class="mut">Igual en las cuatro opciones: lo que trae adentro. Cambia dónde se pone y qué tanto del juego sigues viendo.</p>
+<div class="opts">
+<div class="opt"><span class="code">PX-A</span><h3>Tarjeta en medio, como hoy</h3><div class="scroll"><div class="zoom" id="pxa"></div></div>
+<div class="gp"><div><b>Gana</b>Ya la conoces. Un solo acomodo, de pie y acostado.</div><div><b>Pierde</b>Tapa el centro del juego: no ves en qué instante quedaste. La ✕ queda lejos del pulgar.</div></div></div>
+<div class="opt rec"><span class="code">PX-B</span><span class="tag">Recomendada</span><h3>Sube desde abajo; acostado, de lado</h3><div class="scroll"><div class="zoom" id="pxb"></div></div>
+<div class="gp"><div><b>Gana</b>El juego congelado sigue completo a la vista arriba. Casi todo queda cerca del pulgar. Acostado, el juego se hace chico a la izquierda (de 603 a 333 puntos de ancho) y la pausa va a la derecha.</div><div><b>Pierde</b>Dos acomodos distintos (de pie y acostado) en vez de uno. En el Duo cerrado, la pantalla chica tapa la parte de abajo del juego.</div></div></div>
+</div>
+</div></section>
+
+<section class="band dec"><div class="in">
+<h2>MO · Tu colección de momentos (PM3)</h2>
+<p class="mut">Hoy guarda los últimos 3, en renglones con una foto chiquita. En las dos opciones, un juego nuevo empieza sin momentos y la fila invita a guardar el primero.</p>
+<div class="scroll"><div class="row zoom" id="moempty"></div></div>
+<div class="opts">
+<div class="opt"><span class="code">MO-A</span><h3>Solo la fila de 3 en la pausa</h3><div class="scroll"><div class="zoom" id="moa"></div></div>
+<div class="gp"><div><b>Gana</b>Simple; nada que aprender.</div><div><b>Pierde</b>No es una colección: al guardar el cuarto se borra solo el más viejo.</div></div></div>
+<div class="opt rec"><span class="code">MO-B</span><span class="tag">Recomendada</span><h3>La fila y, con «Todos», la colección de hasta 12</h3><div class="scroll"><div class="zoom" id="mob"></div></div>
+<div class="gp"><div><b>Gana</b>Una colección de verdad por juego, con su fecha; la fila sigue a un toque. Mantener una foto abre «Volver aquí» y «Borrar».</div><div><b>Pierde</b>Un poco más de espacio en el iPhone (aprox. 2 MB por juego). Al llegar a 12, guardar otro borra el más viejo (te avisa).</div></div></div>
+</div>
+</div></section>
+
+<section class="band dec"><div class="in">
+<h2>HB · Mientras sostienes «Orbital»</h2>
+<p class="mut">Ya hecho: sostener «Orbital» un instante acelera mientras lo tienes apretado; un toque corto abre la pausa como siempre. La primera vez sale el aviso de abajo, y en la pausa el botón de acelerar dice «o mantén Orbital».</p>
+<div class="scroll"><div class="row zoom" id="hbhint"></div></div>
+<div class="opts">
+<div class="opt"><span class="code">HB-A</span><h3>Solo se nota que va rápido</h3><div class="scroll"><div class="zoom" id="hba"></div></div>
+<div class="gp"><div><b>Gana</b>Nada encima del juego.</div><div><b>Pierde</b>No sabes a qué velocidad vas.</div></div></div>
+<div class="opt rec"><span class="code">HB-B</span><span class="tag">Recomendada</span><h3>«×3» arriba mientras lo sostienes</h3><div class="scroll"><div class="zoom" id="hbb"></div></div>
+<div class="gp"><div><b>Gana</b>Sabes que está acelerando y lo sueltas a tiempo.</div><div><b>Pierde</b>Una etiqueta chica en la franja negra arriba del juego, solo mientras lo sostienes.</div></div></div>
+</div>
+</div></section>
+
+<section class="band dec"><div class="in">
+<h2>Mi recomendación</h2>
+<p>La pausa que sube desde abajo, con la colección de momentos y el «×3» mientras aceleras. Es lo que más se nota al jugar y no agrega pasos.</p>
+<span class="dictar">PX-B · MO-B · HB-B</span>
+<p class="note">Con letra grande (la de Accesibilidad), los tres botones y las fotos pasan a renglones y la pausa se desliza; VoiceOver lee cada foto como «Momento de hace 5 min, toca para volver a él». El fondo del juego es una ilustración nuestra, no un juego real. La TV no cambia: no tiene esta pausa. La de los juegos de muestra se pule igual, para que se vean iguales.</p>
+</div></section>
+
+<script>
+{
+const T={x:'✕',play:'▶',snd:'🔊',mute:'🔇',fast:'⏩',save:'＋',wand:'✦',skin:'▭',back:'↩'};
+// íconos como SVG (sin emoji): trazos simples al estilo de SF Symbols
+const I={
+mute:'<svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 8l6 6M22 8l-6 6"/></svg>',
+snd:'<svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 7.5a5 5 0 0 1 0 7M19 4.5a9 9 0 0 1 0 13"/></svg>',
+fast:'<svg width="26" height="20" viewBox="0 0 26 20" fill="currentColor"><path d="M2 3l10 7-10 7zM13 3l10 7-10 7z"/></svg>',
+save:'<svg width="20" height="24" viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 2h14v20l-7-5-7 5z"/></svg>',
+play:'<svg width="14" height="16" viewBox="0 0 14 16" fill="currentColor"><path d="M1 1l12 7-12 7z"/></svg>',
+wand:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 17l9-9M14 2v4M12 4h4M17 8v3M15.5 9.5h3"/></svg>',
+skin:'<svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="1" width="14" height="11" rx="2"/><rect x="1" y="6" width="14" height="11" rx="2" fill="#131316"/></svg>',
+back:'<svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2L2 7l5 5"/><path d="M2 7h10a6 6 0 0 1 0 12h-2"/></svg>',
+mark:'<svg width="22" height="16" viewBox="0 0 22 16"><ellipse cx="11" cy="8" rx="10" ry="4" fill="none" stroke="#f5f4f0" stroke-width="1.6" transform="rotate(-18 11 8)"/><circle cx="10" cy="8" r="4.2" fill="none" stroke="#f5f4f0" stroke-width="1.8"/><circle cx="19" cy="2.5" r="1.6" fill="#5fd6c6"/></svg>'
+};
+// Un juego inventado (GBA, 240×160): cielo, cerros, pasto, un árbol y un personaje; `v` cambia la hora y el lugar.
+const scene=(v=0)=>{const P=[['#7ec8f0','#b9e4f7','#5aa05a','#3d7d3d','#e8d27a'],['#f0a56b','#f7d2a1','#7a9e4a','#4f7a33','#d8b25e'],['#2a3a78','#55639e','#3c6e5a','#2a4f40','#c9c27a'],['#9fd6e8','#d7f0f5','#8fc0d9','#5f9bb8','#f2f2f2']][v%4];
+return `<svg viewBox="0 0 240 160" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges"><rect width="240" height="160" fill="${P[1]}"/><rect width="240" height="70" fill="${P[0]}"/>${v%4==2?'<circle cx="190" cy="28" r="10" fill="#f3efd2"/>':'<circle cx="190" cy="30" r="12" fill="#fff6c8"/>'}<path d="M0 92 L40 60 L80 88 L130 50 L180 86 L240 62 V160 H0z" fill="${P[3]}"/><rect y="104" width="240" height="56" fill="${P[2]}"/><rect x="96" y="112" width="48" height="48" fill="${P[4]}"/>${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${i*30+8}" y="${118+(i%2)*14}" width="6" height="4" fill="${P[3]}"/>`).join('')}<rect x="30" y="74" width="8" height="34" fill="#6b4a2a"/><rect x="16" y="54" width="36" height="28" fill="${P[3]}"/><rect x="22" y="46" width="24" height="12" fill="${P[3]}"/><rect x="112" y="118" width="16" height="6" fill="#2b2b33"/><rect x="113" y="124" width="14" height="14" fill="#d9483b"/><rect x="114" y="110" width="12" height="9" fill="#f0c9a0"/><rect x="113" y="107" width="14" height="5" fill="#2b2b33"/><rect x="114" y="138" width="5" height="6" fill="#2b2b33"/><rect x="121" y="138" width="5" height="6" fill="#2b2b33"/>${v==1?'<rect x="60" y="20" width="120" height="30" fill="#fff" opacity=".92"/><rect x="66" y="27" width="90" height="4" fill="#333"/><rect x="66" y="37" width="70" height="4" fill="#333"/>':''}</svg>`};
+// La piel de Orbital de pie (como la del 17 Pro: GBA arriba, controles abajo)
+const skinP=(W,H,top)=>{const s=H-top;const y=v=>top+v*s;return `<div class="skin" style="top:${top}px">
+<div class="b" style="left:0;top:4px;width:${W*.33}px;height:36px;border-radius:18px">L</div><div class="b" style="right:0;top:4px;width:${W*.33}px;height:36px;border-radius:18px">R</div>
+<div class="b" style="left:${W*.16}px;top:${s*.22}px;width:52px;height:150px;border-radius:12px"></div><div class="b" style="left:${W*.16-49}px;top:${s*.22+49}px;width:150px;height:52px;border-radius:12px;background:#2a2a30"></div>
+<div class="b" style="right:${W*.06}px;top:${s*.28}px;width:68px;height:68px;border-radius:34px">A</div><div class="b" style="right:${W*.28}px;top:${s*.40}px;width:68px;height:68px;border-radius:34px">B</div>
+<div class="pill" style="left:16px;bottom:30px">${I.mark}Orbital</div>
+<div style="position:absolute;left:${W*.38}px;bottom:28px;font-size:12px;color:#a9a9b2;text-align:center"><div style="width:38px;height:12px;border-radius:6px;background:#2a2a30;margin:0 auto 3px"></div>Select</div>
+<div style="position:absolute;left:${W*.56}px;bottom:28px;font-size:12px;color:#a9a9b2;text-align:center"><div style="width:38px;height:12px;border-radius:6px;background:#2a2a30;margin:0 auto 3px"></div>Start</div></div>`};
+const mom=(v,t)=>`<div class="mom">${scene(v)}<span>${t}</span></div>`;
+const head=(compact)=>`<div class="hd"><div class="t"><b>Pokémon Esmeralda</b><span>En pausa</span></div><div class="x">${T.x}</div></div>`;
+const tiles=(snd=true)=>`<div class="tiles"><div class="tile"><i>${snd?I.snd:I.mute}</i>Sonido<small>${snd?'Prendido':'Apagado'}</small></div><div class="tile"><i>${I.fast}</i>Acelerar ×3<small>o mantén Orbital</small></div><div class="tile"><i>${I.save}</i>Guardar<small>este momento</small></div></div>`;
+const moments=(all=true,empty=false)=>empty?`<div class="sec">Tus momentos</div><div style="display:flex;gap:16px;align-items:center"><div class="mom add" style="width:84px"><div>${I.save}</div></div><span style="font-size:15px;color:#a9a9b2;line-height:1.3">Guarda un momento y vuelve a él cuando quieras.</span></div>`:`<div class="sec">Tus momentos</div><div class="moms" style="grid-template-columns:repeat(${all?4:3},1fr)">${mom(1,'Hace 5 min')}${mom(2,'Ayer')}${mom(3,'Lunes')}${all?'<div class="all"><div>Todos</div><span>7 guardados</span></div>':''}</div>`;
+const rows=`<div class="rows two"><div class="rw"><span><i>${I.wand}</i>Trucos</span><em>Ninguno prendido</em></div><div class="rw"><span><i>${I.skin}</i>Piel</span><em>Orbital</em></div></div>`;
+const rowsL=`<div class="rows"><div class="rw"><i>${I.wand}</i><span>Trucos</span><em>Ninguno ›</em></div><div class="rw"><i>${I.skin}</i><span>Piel</span><em>Orbital ›</em></div></div>`;
+const back=`<div class="back"><i>${I.back}</i><div>Volver a Orbital<small>Sigues justo aquí al volver. Tu avance va a la TV</small></div></div>`;
+const body=(o={})=>`${o.grab?'<div class="grab"></div>':''}${head()}<div class="go">${I.play}Seguir</div>${tiles(o.snd!==false)}${moments(o.all!==false,o.empty)}${o.more?`<div class="rows"><div class="rw"><i>⋯</i><span>Más</span><em>Trucos, piel, volver a Orbital ›</em></div></div>`:rows+back}`;
+// Un iPhone: W×H en puntos; `game` = dónde va la pantalla del juego; `over` = lo que va encima.
+const phone=({W,H,land,duo,gx=0,gy=0,gw,gh,v=0,skin=true,over='',dim=false,hinge},cap)=>`<figure class="dev"><div class="ph ${land?'land':''} ${duo?'duo':''}" style="width:${W}px;height:${H}px">${duo?'':'<div class="island"></div>'}
+<div class="game" style="left:${gx}px;top:${gy}px;width:${gw}px;height:${gh}px">${scene(v)}</div>${skin&&!land?skinP(W,H,gy+gh+28):''}${dim?'<div class="dim"></div>':''}${hinge?`<div class="hinge" style="top:${hinge}px"></div>`:''}${over}</div><figcaption>${cap}</figcaption></figure>`;
+// 17 Pro de pie: 402×874; el GBA (3:2) a todo lo ancho bajo la isla
+const P17={W:402,H:874,gx:0,gy:131,gw:402,gh:268};
+const L17={W:874,H:402,land:true,gx:136,gy:0,gw:603,gh:402};
+const L17p={W:874,H:402,land:true,gx:64,gy:90,gw:333,gh:222};
+const DUO={W:669,H:951,duo:true,gx:0,gy:16,gw:669,gh:446,hinge:475};
+const DUOc={W:466,H:678,duo:true,gx:0,gy:16,gw:466,gh:311};
+const sheetP=(cls='solid',o)=>`<div class="sheet ${cls}" style="top:400px">${body({grab:true,...o})}</div>`;
+const sideL=(cls='solid')=>`<div class="side ${cls}"><div>${head()}<div class="go">${I.play}Seguir</div>${tiles()}${back}</div><div><div class="sec">Tus momentos</div><div class="moms" style="grid-template-columns:repeat(2,1fr)">${mom(1,'Hace 5 min')}${mom(2,'Ayer')}${mom(3,'Lunes')}<div class="all"><div>Todos</div><span>7 guardados</span></div></div>${rowsL}</div></div>`;
+const cardC=(W,H,cls='solid',top,extra='')=>`<div class="card ${cls}" style="${extra}left:${(W-370)/2}px;width:370px;top:${top}px">${body()}</div>`;
+const $=id=>document.getElementById(id);
+$('hero').innerHTML=[
+ phone({...P17,dim:true,over:sheetP()},'<b>17 Pro de pie</b> · 402 × 874'),
+ phone({...L17p,dim:false,over:`<div style="position:absolute;inset:0">${sideL()}</div>`,skin:false},'<b>17 Pro acostado</b> · 874 × 402: el juego se hace chico a la izquierda, la pausa a la derecha'),
+ phone({...DUO,dim:true,skin:false,over:`<div class="sheet solid half" style="top:487px">${body()}</div>`},'<b>Duo abierto</b> · 669 × 951: el juego arriba de la bisagra, la pausa abajo'),
+ phone({...DUOc,dim:true,over:`<div class="sheet solid">${body({grab:true,more:true})}</div>`},'<b>Duo cerrado</b> · 466 × 678: más compacta («Más» guarda lo de vez en cuando); tapa la parte de abajo del juego')
+].join('');
+$('pxa').innerHTML=phone({...P17,dim:true,over:cardC(402,874,'solid',150)},'De pie: tapa el juego');
+$('pxa').insertAdjacentHTML('beforeend',phone({...L17,dim:true,skin:false,over:cardC(874,402,'solid',16,'max-height:370px;overflow:hidden;')},'Acostado: se desliza'));
+$('pxb').innerHTML=phone({...P17,dim:true,over:sheetP()},'De pie: el juego arriba, a la vista')+phone({...L17p,over:`<div style="position:absolute;inset:0">${sideL()}</div>`,skin:false},'Acostado: el juego a la izquierda');
+$('moa').innerHTML=phone({...P17,dim:true,over:sheetP('solid',{all:false})},'Tres fotos y ya');
+$('mob').innerHTML=phone({...P17,dim:true,over:`<div class="sheet solid" style="top:400px"><div class="grab"></div><div class="hd"><div class="x">‹</div><div class="t"><b>Tus momentos</b><span>Pokémon Esmeralda · 7 de 12</span></div></div><div class="grid4">${[[1,'Hace 5 min'],[2,'Ayer'],[3,'Lunes'],[0,'28 nov'],[2,'27 nov'],[1,'25 nov'],[3,'24 nov']].map(([v,t])=>mom(v,t)).join('')}<div class="mom add"><div>${I.save}</div><span>Guardar ahora</span></div></div></div>`},'«Todos» abre la colección');
+$('mob').insertAdjacentHTML('beforeend',phone({...P17,dim:true,over:`<div class="sheet solid" style="top:400px"><div class="grab"></div><div class="hd"><div class="x">‹</div><div class="t"><b>Tus momentos</b><span>Pokémon Esmeralda · 7 de 12</span></div></div><div class="grid4">${[[1,'Hace 5 min'],[2,'Ayer'],[3,'Lunes']].map(([v,t])=>mom(v,t)).join('')}</div></div><div class="dim" style="background:rgba(7,7,8,.5)"></div><div class="menu" style="left:150px;top:560px"><div>Volver aquí <span>↩</span></div><div class="red">Borrar</div></div>`},'Mantener una foto: volver o borrar'));
+$('moempty').innerHTML=phone({...P17,dim:true,over:sheetP('solid',{empty:true})},'Un juego nuevo: aún sin momentos')+phone({...P17,dim:false,over:`<div class="toast" style="top:58px">Volviste a «Ayer» · <span style="color:#5fd6c6">Deshacer</span></div>`},'Al volver a un momento: «Deshacer» unos segundos');
+$('hba').innerHTML=phone({...P17,v:1,over:`<div class="pill" style="left:16px;bottom:30px;background:#3a3a42;box-shadow:0 0 0 2px #f5f4f0">${I.mark}Orbital</div>`},'Sosteniendo «Orbital»: nada encima');
+$('hbhint').innerHTML=phone({...P17,v:0,over:`<div class="toast" style="top:58px">Mantén «Orbital» para ir más rápido</div>`},'La primera vez que juegas (en las dos)');
+$('hbb').innerHTML=phone({...P17,v:1,over:`<div class="chip" style="top:106px;right:12px">${I.fast.replace('width="26" height="20"','width="16" height="12"')} ×3</div><div class="pill" style="left:16px;bottom:30px;background:#3a3a42;box-shadow:0 0 0 2px #f5f4f0">${I.mark}Orbital</div>`},'Sosteniendo «Orbital»: ×3 arriba a la derecha');
+let fitted=false;
+const apply=()=>{document.querySelectorAll('.zoom').forEach(e=>{e.style.setProperty('--z',1);const f=fitted?Math.min(1,e.parentElement.clientWidth/e.scrollWidth):1;e.style.setProperty('--z',f)});$('z1').setAttribute('aria-pressed',!fitted);$('z2').setAttribute('aria-pressed',fitted)};
+$('z1').onclick=()=>{fitted=false;apply()};$('z2').onclick=()=>{fitted=true;apply()};
+const ro=new ResizeObserver(()=>{if(fitted)apply()});ro.observe(document.body);
+if(document.documentElement.clientWidth<700){fitted=true;apply()}
+}
+</script>
+</body>
+</html>

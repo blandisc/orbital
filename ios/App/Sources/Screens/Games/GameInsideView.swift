@@ -15,6 +15,7 @@ struct GameInsideView: View {
     let exit: (GameExit) -> Void
     @Binding var paused: Bool
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var leaving = false
     /// Los guardados rápidos (DL-3), el más nuevo primero, con su foto ya leída.
     @State private var moments: [InsideStates.Slot] = []
@@ -25,12 +26,22 @@ struct GameInsideView: View {
     /// Las pieles (DL-5): solo si el motor sabe de ellas.
     @State private var skins: InsideSkinsModel?
     @State private var showsSkins = false
+    /// PM1: el sonido del juego (Fer, 2 dic 2026). Vale para todos los juegos dentro; el del iPhone no se toca.
+    @AppStorage(InsideLaunch.soundKey) private var sound = true
+    /// PM5: el aviso de «mantén Orbital para ir más rápido», solo la primera vez.
+    @AppStorage("games.inside.holdHint") private var holdHintShown = false
+    @State private var showsHoldHint = false
 
     var body: some View {
         ZStack {
             DS.video.ignoresSafeArea()
             EngineScreen(controller: playing.open.pantalla).ignoresSafeArea()
             if paused { pause }
+        }
+        .overlay(alignment: .top) {
+            if showsHoldHint && !paused {
+                DSToastPill(text: "Mantén «Orbital» para ir más rápido").padding(.top, DS.Space.s8).transition(.opacity)
+            }
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
@@ -49,6 +60,12 @@ struct GameInsideView: View {
             loadMoments()
             if InsideCheatsModel.supported(playing.open) { cheats = InsideCheatsModel(session: playing.session, open: playing.open) }
             if InsideSkinsModel.supported(playing.open) { skins = InsideSkinsModel(console: playing.session.console, open: playing.open) }
+            if playing.open.responds(to: #selector(getter: OrbitalJuegoAbierto.acelerarAlSostener)), !holdHintShown {
+                holdHintShown = true
+                withAnimation(DS.Motion.base(reduceMotion)) { showsHoldHint = true }
+                do { try await Task.sleep(for: DS.Games.holdHintFor) } catch { return }
+                withAnimation(DS.Motion.base(reduceMotion)) { showsHoldHint = false }
+            }
             if Demo.has("-demo-cheats") { paused = true; showsCheats = true }
             if Demo.has("-demo-skins") { paused = true; showsSkins = true }
         }
@@ -81,6 +98,10 @@ struct GameInsideView: View {
             DSRow(title: Text("Acelerar"), detail: speedDetail, symbol: "forward.fill") {
                 playing.open.velocidad = playing.open.velocidad > 1 ? 1 : playing.session.maxSpeed
                 paused = false
+            }
+            if playing.open.responds(to: #selector(OrbitalJuegoAbierto.ponerSonido(_:))) {
+                DSToggleRow("Sonido", detail: "Solo el del juego", symbol: sound ? "speaker.wave.2.fill" : "speaker.slash.fill", isOn: $sound)
+                    .onChange(of: sound) { _, on in playing.open.ponerSonido?(on) }
             }
             DSRow(title: Text("Guardar este momento"), detail: Text("Se quedan los últimos \(String(InsideStates.keep))"),
                   symbol: "bookmark") { saveMoment() }
@@ -228,10 +249,14 @@ struct InsideSession {
                              partida: partida, partidas: OrbitalPartidas.start([partida]))
     }
 
+    /// PM1: el sonido de los juegos dentro (prendido si nunca lo cambiaste).
+    static let soundKey = "games.inside.sound"
+
     static func open(_ s: InsideSession, onPause: @escaping @MainActor () -> Void) -> OrbitalJuegoAbierto? {
         let open = InsideEngines.delta?.jugar(rom: s.rom, consola: s.console, partida: s.save, alPausar: onPause)
         if let open {
             continueFromInstant(s, open: open)
+            open.ponerSonido?(UserDefaults.standard.object(forKey: soundKey) as? Bool ?? true)
             InsideCheatsModel.applySaved(folder: s.rom.deletingLastPathComponent(), to: open)
             InsideSkinsModel.applySaved(console: s.console, to: open)
         }

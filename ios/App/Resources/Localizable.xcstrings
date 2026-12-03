@@ -22248,6 +22248,17 @@
         }
       }
     },
+    "Mantén «Orbital» para ir más rápido": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold «Orbital» to go faster"
+          }
+        }
+      }
+    },
     "Mapa de sustos · %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -34571,6 +34582,17 @@
         }
       }
     },
+    "Solo el del juego": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just the game's"
+          }
+        }
+      }
+    },
     "Solo en el iPhone": {
       "extractionState": "manual",
       "localizations": {
@@ -34937,6 +34959,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "These are the file's audio tracks: you watched it or we checked inside."
+          }
+        }
+      }
+    },
+    "Sonido": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound"
           }
         }
       }
