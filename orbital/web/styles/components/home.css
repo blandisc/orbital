@@ -54,6 +54,7 @@
 .home__track { display: flex; align-items: flex-end; gap: var(--tile-gap); transition: transform var(--duration-slow) var(--ease-out); }
 /* «A continuación»: tarjetas anchas (16:9) con su logo y su avance; la enfocada crece y dice su nombre debajo. */
 .home__viewport--card { --row-grow: calc(11.6rem * .1); }
+.home__viewport--saga { --row-grow: calc(var(--saga-height) * .1); } /* EN6: la que sigue crece al enfocarse */
 .home__viewport--mine { --row-grow: calc(9.6rem * .1); }
 /* IN1-A (Fernando, 26 nov 2026): más grandes, 440×248 en 1920 (antes 320×180) y la enfocada un 10 % más; caben 3½, y la
    media que se corta a la derecha dice que la fila sigue. Más aire entre ellas: la enfocada ya no toca a su vecina. */

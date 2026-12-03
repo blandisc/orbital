@@ -188,7 +188,12 @@ def test_touched_piece_is_never_cut(browser, server):  # noqa: F811
         tap(x, y)
         if found := page.evaluate(FOCUS_CLIP):
             cuts[name] = found
-    drag(600, 300, x=640)  # el Inicio sube con el dedo: las consolas, enteras y sin su asomo desvanecido
+    # El Inicio sube con el dedo: las consolas, enteras y sin su asomo desvanecido. Con la saga (EN6) hay una fila más en
+    # medio: se arrastra hasta llegar a ellas (a lo más tres veces), como haría el dedo.
+    for _ in range(3):
+        drag(600, 300, x=640)
+        if page.evaluate("() => !document.querySelector('.home').classList.contains('home--peek')"):
+            break
     assert page.evaluate("() => !document.querySelector('.home').classList.contains('home--peek')")
     tap(784, 63, wait=2000)  # Películas y series
     tap(1240, 560)
