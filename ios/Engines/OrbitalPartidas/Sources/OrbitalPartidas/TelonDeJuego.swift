@@ -112,4 +112,6 @@ enum Textos {
     static var guardarMomento: String { ingles ? "Save this moment" : "Guardar este momento" }
     static var botones: String { ingles ? "Buttons" : "Botones" }
     static var sonido: String { ingles ? "Sound" : "Sonido" }
+    /// La tecla que abre el menú completo de la app (lo propio de esa consola).
+    static func masDeLaConsola(_ consola: String) -> String { ingles ? "More \(consola)" : "Más de \(consola)" }
 }
