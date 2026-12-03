@@ -25,6 +25,8 @@ struct GameLaunchView: View {
     @State private var insidePaused = false
     /// JT-B: Orbital está preparando la app con su modo rápido (sin StikDebug).
     @State private var rapid = false
+    /// JT-B: el modo rápido no llegó; el telón lo dice un momento y se abre como antes.
+    @State private var rapidFailed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -106,7 +108,8 @@ struct GameLaunchView: View {
                 Button { choosing = true } label: { Text("Elegir con cuál sigues").frame(maxWidth: .infinity) }
                     .dsPrimaryButton().dsControlSize(.large)
             } else {
-                DSInlineProgress(text: rapid ? Text("Preparando el modo rápido…")
+                DSInlineProgress(text: rapidFailed ? Text("No se pudo activar el modo rápido; abriendo como antes")
+                                 : rapid ? Text("Preparando el modo rápido…")
                                  : inside && InsideLaunch.ready(phone, console: game.console.id) ? Text("Abriendo el juego…")
                                  : Text("Abriendo \(Text(verbatim: phone.engine.name))…"))   // no-es-título: la app de consola
                 GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
@@ -133,7 +136,8 @@ struct GameLaunchView: View {
         if here { await openInside(phone); return }
         try? await Task.sleep(for: DS.Games.curtain)
         let since = Date()
-        if Demo.has("-demo-engines") { close(.handedOff(since)); return }   // en el simulador no hay consolas: se finge el regreso
+        // En el simulador no hay consolas: se finge el regreso (con `-demo-jit`, después de pasar por el modo rápido fingido).
+        if Demo.has("-demo-engines"), Demo.value(after: "-demo-jit") == nil { close(.handedOff(since)); return }
         // Fase 2: el pedido va en el buzón y la dirección solo despierta a la app. Si el buzón no se pudo escribir, la
         // dirección de siempre (abre la app con el juego, sin «Volver a Orbital»), no una app que despierta sin saber qué abrir.
         var url = phone.openURL
@@ -141,24 +145,33 @@ struct GameLaunchView: View {
             do { try Buzon.dejar(PedidoDeJuego(juego: phone.id, abrir: phone.launchHint, nombre: game.title, partida: phone.partida), motor: phone.engine.id) }
             catch { url = phone.launch }
         }
-        // JT-B: con el pedido en el buzón, Orbital Ultra abre la app ya con el modo rápido (sin StikDebug). Si no llegó a
-        // abrirla (sin VPN, sin emparejar), sigue como antes; si la abrió y no terminó, el telón lo dice al volver.
+        // JT-B: con el pedido en el buzón, Orbital Ultra abre la app ya con el modo rápido (sin StikDebug). Un juego nunca deja
+        // la pantalla negra esperando: si no quedó (el vigilante la cerró, sin VPN, tiempo), el telón lo dice y se abre como
+        // antes, con el pedido otra vez en el buzón (la app pudo haberlo tomado).
         if url == phone.openURL, await RapidLaunch.applies(phone) {
             withAnimation(DS.Motion.base(reduceMotion)) { rapid = true }
             let outcome = await RapidLaunch.prepare(phone)
-            rapid = false
-            switch outcome {
-            case .ready: close(.handedOff(since)); return
-            case .fallback: break
-            case .failed:
-                withAnimation(DS.Motion.base(reduceMotion)) { missing = .slow(phone.engine) }
-                return
-            }
+            if outcome == .ready { rapid = false; close(.handedOff(since)); return }
+            await whileAway()   // si la app se cerró, Orbital sigue atrás: se espera a que vuelvas para abrir
+            withAnimation(DS.Motion.base(reduceMotion)) { rapidFailed = true; rapid = false }
+            do { try await Task.sleep(for: DS.Games.rapidFallbackNotice) } catch { return }   // cerraste el telón
+            do {
+                try Buzon.dejar(PedidoDeJuego(juego: phone.id, abrir: phone.launchHint, nombre: game.title, partida: phone.partida),
+                                motor: phone.engine.id)
+            } catch { url = phone.launch }   // sin buzón, la dirección de siempre
         }
+        if Demo.has("-demo-engines") { close(.handedOff(since)); return }
         UIApplication.shared.open(url) { opened in
             Task { @MainActor in
                 if opened { close(.handedOff(since)) } else { missing = .engine(phone.engine) }
             }
+        }
+    }
+
+    /// Espera a que Orbital vuelva al frente (desde atrás no se puede abrir otra app).
+    private func whileAway() async {
+        while UIApplication.shared.applicationState != .active {
+            do { try await Task.sleep(for: DS.Games.backInFrontPoll) } catch { return }
         }
     }
 

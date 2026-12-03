@@ -125,7 +125,7 @@ TRANSLATIONS = {
     'Abrir con %@': 'Open with %@', '%@ de %@ · en pausa': '%@ of %@ · paused',
     '%@ en la TV': '%@ on the TV', '%@ se cerró': '%@ closed', '%@ · en pausa': '%@ · paused', '%lld en tu iPhone': '%lld on your iPhone',
     '%lld h %lld min jugados': '%lld h %lld min played', '%lld min jugados': '%lld min played', 'A veces hay que abrirlo varias veces': 'Sometimes it takes a few tries to open', 'Abre tus partidas': 'Opens your saves',
-    'Abre, pero se cierra en el primer combate': 'Opens, but closes at the first fight', 'Abriendo el juego…': 'Opening the game…', 'Preparando el modo rápido…': 'Preparing fast mode…',
+    'Abre, pero se cierra en el primer combate': 'Opens, but closes at the first fight', 'Abriendo el juego…': 'Opening the game…', 'Preparando el modo rápido…': 'Preparing fast mode…', 'No se pudo activar el modo rápido; abriendo como antes': 'Couldn’t turn on fast mode; opening the usual way',
     'Agregar a Favoritos': 'Add to Favorites', 'Ajustes de juegos': 'Game settings', 'Ajustes del juego': 'Game settings',
     'Al abrir trae la de la TV; al salir la manda de regreso.': 'It brings the TV one when you open and sends it back when you leave.',
     'Al abrir un juego se trae la de la TV y al salir se manda. Se guardan las últimas 10 de cada juego.': 'Opening a game brings the TV save; leaving sends it back. The last 10 of each game are kept.',

@@ -3,7 +3,9 @@ import Foundation
 /// La clase principal del motor (NSPrincipalClass): Orbital la crea con `InsideEngines.principal(of: "OrbitalJIT")` y la
 /// usa por el contrato `OrbitalModoRapido`. Una preparación a la vez; si llega otra, la primera manda.
 @objc(OrbitalJIT) public final class OrbitalJIT: NSObject, OrbitalModoRapido {
-    public var version: String { "OrbitalJIT 1 · idevice 63713ea" }
+    public var version: String { "OrbitalJIT 2 · vigilante 5 s · idevice 63713ea" }
+    /// Segundos sin respuesta del depurador antes de cerrar la app (Orbital no usa un motor que no lo diga).
+    public var vigilante: TimeInterval { Vigilante.espera }
 
     private static let cola = DispatchQueue(label: "mx.iracheta.orbital.jit", qos: .userInitiated)
     private static let candado = NSLock()
@@ -23,15 +25,17 @@ import Foundation
             var problema: String?
             do {
                 let dispositivo = Dispositivo(emparejamiento: emparejamiento)
-                try dispositivo.depurar(bundleID: bundleID, entorno: entorno, paso: paso) { pid, depurador in
-                    let canal = CanalReal(dispositivo: dispositivo, depurador: depurador)
-                    let r = Guion.correr(Self.guion, pid: pid, canal: canal, tope: limite)
+                try dispositivo.depurar(bundleID: bundleID, entorno: entorno, paso: paso) { pid, depurador, vigilante in
+                    let canal = CanalReal(dispositivo: dispositivo, depurador: depurador, latido: vigilante.latido)
+                    let r = Guion.correr(Self.guion, pid: pid, canal: canal, tope: limite, latido: vigilante.latido,
+                                         enMarcha: vigilante.enMarcha)
                     problema = r.error
                     if let e = r.error {
                         NSLog("OrbitalJIT: %@ tras %d pausas. %@", e, r.pausas, r.ultimas.suffix(8).joined(separator: " | "))
                     } else {
                         NSLog("OrbitalJIT: %@ suelta tras %d pausas", bundleID, r.pausas)
                     }
+                    return r.error == nil && r.suelta
                 }
             } catch let fallo as Dispositivo.Fallo {
                 NSLog("OrbitalJIT: %@", fallo.description)

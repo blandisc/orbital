@@ -103,6 +103,10 @@ extension DS {
         static let readyCelebration: Duration = .milliseconds(1800)
         static let readyMarkScale: CGFloat = 2.5
         static let readyLift: CGFloat = 1.03
+        /// JT-B: cuánto se lee «No se pudo activar el modo rápido; abriendo como antes» antes de abrir por StikDebug.
+        static let rapidFallbackNotice: Duration = .milliseconds(2500)
+        /// Cada cuánto se revisa si Orbital ya volvió al frente para poder abrir otra app.
+        static let backInFrontPoll: Duration = .milliseconds(300)
         static let demoLaunch: Duration = .milliseconds(1500), demoDownloadStep: Duration = .milliseconds(500)
     }
 }

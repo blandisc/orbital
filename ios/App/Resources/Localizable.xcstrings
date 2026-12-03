@@ -25473,6 +25473,17 @@
         }
       }
     },
+    "No se pudo activar el modo rápido; abriendo como antes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t turn on fast mode; opening the usual way"
+          }
+        }
+      }
+    },
     "No se pudo bajar": {
       "extractionState": "manual",
       "localizations": {

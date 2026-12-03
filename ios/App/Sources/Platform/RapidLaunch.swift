@@ -4,31 +4,48 @@ import os
 import UIKit
 
 /// JT-B: abrir una app de consola (DukeX) ya con el modo rápido, sin pasar por StikDebug. El motor OrbitalJIT (solo en Ultra y
-/// en el iPhone, lo carga `InsideEngines`) la abre en pausa con `ORBITAL_JUGAR=1`, se le pega como depurador y la atiende
+/// en el iPhone, lo carga `InsideEngines`) la abre en marcha con `ORBITAL_JUGAR=1`, se le pega como depurador y la atiende
 /// hasta que se suelta (~20 s con DukeX). La app, al ver la variable, toma el pedido del buzón y abre el juego. Mientras,
 /// Orbital queda atrás: lo sostiene una tarea de segundo plano (unos 30 s).
-/// `-demo-jit ok|sin-vpn|tiempo` finge el motor en el simulador para el telón y sus pruebas.
+///
+/// Un juego nunca deja la pantalla negra esperando (3 dic 2026; la 3004 abría en pausa y colgó el iPhone de Fer): solo se usa
+/// un motor con vigilante (5 s sin respuesta del depurador y cierra la app), Orbital no espera al motor más de su tope y,
+/// si algo falla, dice «No se pudo activar el modo rápido; abriendo como antes» y abre por StikDebug. Hoy ninguna app va por
+/// aquí (`GameEngine.rapidBundleID`): se prende solo tras probarlo en un iPhone de prueba. `RapidLaunchGuardTests` lo cuida.
+/// `-demo-jit ok|sin-vpn|tiempo|vigilante` finge el motor en el simulador (con cualquier app que necesite el modo rápido).
 @MainActor enum RapidLaunch {
     enum Outcome: Equatable {
         /// La app quedó lista con el juego.
         case ready
-        /// No llegó a abrirla (sin VPN, emparejamiento, motor): se sigue como antes, con StikDebug.
+        /// No quedó (sin VPN, emparejamiento, el vigilante la cerró, tiempo): el telón lo dice y se abre como antes, con StikDebug.
         case fallback(String)
-        /// La abrió pero no terminó (tiempo, se cerró): la app quedó a medias; el telón lo dice al volver.
-        case failed(String)
     }
 
+    /// El vigilante más largo que se acepta: más que esto, la pantalla se queda demasiado tiempo esperando.
+    nonisolated static let longestWatch: TimeInterval = 5
+    /// Lo más que Orbital espera al motor; pasado esto sigue como antes aunque el motor no haya contestado.
+    nonisolated static let longestWait: TimeInterval = 90
+
+    /// El motor, solo si trae vigilante (`watched`): uno sin él podría dejar la app detenida al frente.
     static var engine: OrbitalModoRapido? {
-        guard case .success(let object)? = InsideEngines.principal(of: "OrbitalJIT") else { return nil }
-        return object as? OrbitalModoRapido
+        guard case .success(let object)? = InsideEngines.principal(of: "OrbitalJIT"),
+              let engine = object as? OrbitalModoRapido, watched(engine.vigilante) else { return nil }
+        return engine
+    }
+
+    /// Si el vigilante del motor cuida la pantalla: existe y corta en 5 s o menos.
+    nonisolated static func watched(_ seconds: TimeInterval?) -> Bool {
+        guard let seconds else { return false }
+        return seconds > 0 && seconds <= longestWatch
     }
 
     /// Si este juego se abre con el modo rápido de Orbital: su app lo admite, el motor vino y el modo rápido está listo.
     static func applies(_ phone: PhoneGame) async -> Bool {
         // Un solo camino para todas: lo decide el motor (necesita el modo rápido y su app ya lee `ORBITAL_JUGAR`), no una
         // rama por consola.
-        guard phone.engine.needsJIT, phone.engine.rapidBundleID != nil else { return false }
+        guard phone.engine.needsJIT else { return false }
         if Demo.value(after: "-demo-jit") != nil { return true }
+        guard phone.engine.rapidBundleID != nil else { return false }
         guard engine != nil else { return false }
         return await RapidModeProbe.state() == .ready
     }
@@ -38,24 +55,31 @@ import UIKit
         guard let bundle = phone.engine.rapidBundleID, let engine, let pairing = RapidMode.pairingFile() else {
             return .fallback("fallo: sin motor o sin emparejamiento")
         }
-        let opened = OSAllocatedUnfairLock(initialState: false)
         keep = UIApplication.shared.beginBackgroundTask(withName: "orbital.modoRapido") { endKeep() }
         defer { endKeep() }
+        let answered = OSAllocatedUnfairLock(initialState: false)
         let error: String? = await withCheckedContinuation { done in
-            engine.preparar(bundleID: bundle, entorno: ["ORBITAL_JUGAR": "1"], emparejamiento: pairing, tope: 90,
-                            paso: { @Sendable paso in if paso == "abierta" { opened.withLock { $0 = true } } },
-                            terminado: { @Sendable error in done.resume(returning: error) })
+            @Sendable func finish(_ error: String?) {
+                guard answered.withLock({ was in defer { was = true }; return !was }) else { return }
+                done.resume(returning: error)
+            }
+            engine.preparar(bundleID: bundle, entorno: ["ORBITAL_JUGAR": "1"], emparejamiento: pairing, tope: longestWait - 10,
+                            paso: { @Sendable _ in }, terminado: { @Sendable error in finish(error) })
+            // Si el motor nunca contesta, Orbital no se queda esperando: sigue como antes.
+            Task {
+                do { try await Task.sleep(for: .seconds(longestWait)) } catch { return }
+                finish("tiempo")
+            }
         }
         guard let error else { return .ready }
-        return opened.withLock { $0 } ? .failed(error) : .fallback(error)
+        return .fallback(error)
     }
 
     private static func fake(_ demo: String) async -> Outcome {
         do { try await Task.sleep(for: .seconds(2)) } catch { return .fallback("cancelado") }
         switch demo {
-        case "sin-vpn": return .fallback("sin-vpn")
-        case "tiempo": return .failed("tiempo")
-        default: return .ready
+        case "ok": return .ready
+        default: return .fallback(demo)   // sin-vpn, tiempo, vigilante…
         }
     }
 

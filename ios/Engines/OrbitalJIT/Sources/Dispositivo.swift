@@ -6,6 +6,11 @@ import idevice
 /// StikDebug (`JITEnableContext`, commit 63713ea), con el archivo de emparejamiento en memoria (nunca a disco) y lanzando
 /// con `kill_existing`: tras soltarse, una app ya no puede reservar memoria de modo rápido, así que cada juego va en
 /// proceso nuevo.
+///
+/// Un juego nunca deja la pantalla negra esperando (3 dic 2026, tras el cuelgue de la 3004): la app se abre **en marcha,
+/// nunca en pausa** (una app abierta en pausa no corre ni una línea y, si Orbital deja de correr, se queda al frente en negro
+/// sin poder ni reiniciar el iPhone), y desde que abre la cuida el `Vigilante`: 5 s sin respuesta del depurador y la cierra.
+/// `VigilanteTests` falla si alguien vuelve a abrir en pausa o quita el vigilante.
 final class Dispositivo {
     struct Fallo: Error, CustomStringConvertible {
         let clave: String   // la palabra que entiende Orbital: «sin-vpn», «emparejamiento», «no-abre», «fallo»
@@ -16,9 +21,9 @@ final class Dispositivo {
     private let emparejamiento: Data
     private let puerto: UInt16
 
-    init(emparejamiento: Data) {
+    init(emparejamiento: Data, puerto: UInt16? = nil) {
         self.emparejamiento = emparejamiento
-        puerto = PuertoRemoto.buscar()
+        self.puerto = puerto ?? PuertoRemoto.buscar()
     }
 
     static func error(_ ffi: UnsafeMutablePointer<IdeviceFfiError>?, _ que: String, clave: String = "fallo") -> Fallo {
@@ -79,10 +84,11 @@ final class Dispositivo {
 
     // MARK: - Lanzar y depurar
 
-    /// Abre `bundleID` en pausa (cerrando la que hubiera), la trae al frente y le pasa el depurador a `guion` mientras
-    /// el latido mantiene viva la conexión. Al volver `guion`, interrumpe y suelta lo que quede.
+    /// Abre `bundleID` en marcha (cerrando la que hubiera; queda al frente) y le pasa el depurador a `guion` mientras el latido
+    /// mantiene viva la conexión y el vigilante cuida que no se quede detenida. `guion` devuelve si soltó la app: si no, o si
+    /// algo falla después de abrirla, la app se cierra (nunca se queda detenida al frente).
     func depurar(bundleID: String, entorno: [String: String], paso: (String) -> Void,
-                 guion: (_ pid: UInt64, _ depurador: OpaquePointer) -> Void) throws {
+                 guion: (_ pid: UInt64, _ depurador: OpaquePointer, _ vigilante: Vigilante) -> Bool) throws {
         var tunel = try abrirTunel("OrbitalJIT")
         defer { tunel.cerrar() }
         guard let adapter = tunel.adapter, let handshake = tunel.handshake else { return }
@@ -102,28 +108,61 @@ final class Dispositivo {
         guard let depurador else { throw Fallo(clave: "fallo", detalle: "depurador vacío") }
         defer { debug_proxy_free(depurador) }
 
-        let pid = try lanzar(bundleID, entorno: entorno, suspendida: true, cerrarOtra: true, remoto: remoto)
+        // En marcha, nunca en pausa: si de aquí en adelante algo se atora, la app sigue viva y el vigilante la cierra.
+        let pid = try lanzar(bundleID, entorno: entorno, suspendida: false, cerrarOtra: true, remoto: remoto)
         paso("abierta")
+
+        let datos = emparejamiento, puerto = puerto
+        let vigilante = Vigilante { Dispositivo.cerrar(pid: pid, emparejamiento: datos, puerto: puerto) }
+        vigilante.empezar()
+        var soltada = false
+        defer {
+            vigilante.parar()
+            // Sin soltarla bien, la app podría quedar detenida esperando al depurador: se cierra.
+            if !soltada, !vigilante.cerro { Dispositivo.cerrar(pid: pid, emparejamiento: datos, puerto: puerto) }
+        }
 
         debug_proxy_send_ack(depurador)
         debug_proxy_send_ack(depurador)
         _ = try? comando("QStartNoAckMode", depurador)
         debug_proxy_set_ack_mode(depurador, 0)
+        vigilante.latido()
 
         let latido = Latido(dispositivo: self)
         latido.empezar()
         defer { latido.parar() }
 
-        // Al frente y en marcha, como `resume_app` de StikDebug justo antes de su guion: relanzar sin pausa sobre la misma
-        // app la trae sin cerrarla. El guion se le pega enseguida (`vAttach`).
-        _ = try? lanzar(bundleID, entorno: [:], suspendida: false, cerrarOtra: false, remoto: remoto)
         paso("preparando")
-        guion(pid, depurador)
+        guard guion(pid, depurador, vigilante), !vigilante.cerro else {
+            if vigilante.cerro { throw Fallo(clave: "vigilante", detalle: "\(Int(Vigilante.espera)) s sin respuesta del depurador") }
+            return
+        }
+        soltada = true
 
         var corte: UInt8 = 0x03
         if let ffi = debug_proxy_send_raw(depurador, &corte, 1) { idevice_error_free(ffi) }
         usleep(500)
         _ = try? comando("D", depurador)
+    }
+
+    /// Cierra la app desde un túnel propio: el del depurador puede estar atorado esperando una respuesta que no llega.
+    static func cerrar(pid: UInt64, emparejamiento: Data, puerto: UInt16) {
+        let dispositivo = Dispositivo(emparejamiento: emparejamiento, puerto: puerto)
+        guard var tunel = try? dispositivo.abrirTunel("OrbitalJITVigilante"),
+              let adapter = tunel.adapter, let handshake = tunel.handshake else {
+            NSLog("OrbitalJIT: el vigilante no pudo abrir su túnel para cerrar %llu", pid); return
+        }
+        defer { tunel.cerrar() }
+        var remoto: OpaquePointer?
+        if let ffi = remote_server_connect_rsd(adapter, handshake, &remoto) { idevice_error_free(ffi); return }
+        guard let remoto else { return }
+        defer { remote_server_free(remoto) }
+        var control: OpaquePointer?
+        if let ffi = process_control_new(remoto, &control) { idevice_error_free(ffi); return }
+        guard let control else { return }
+        defer { process_control_free(control) }
+        if let ffi = process_control_kill_app(control, pid) { idevice_error_free(ffi) }
+        NSLog("OrbitalJIT: el vigilante cerró la app %llu", pid)
     }
 
     private func lanzar(_ bundleID: String, entorno: [String: String], suspendida: Bool, cerrarOtra: Bool,

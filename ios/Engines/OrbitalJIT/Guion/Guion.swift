@@ -36,8 +36,10 @@ public enum Guion {
         }
     }
 
-    /// Corre el guion en el hilo que llama (tarda lo que la app tarde en soltarse).
-    public static func correr(_ texto: String, pid: UInt64, canal: CanalDepurador, tope: Date) -> Resultado {
+    /// Corre el guion en el hilo que llama (tarda lo que la app tarde en soltarse). Para el `Vigilante`: `enMarcha` antes de
+    /// dejar correr a la app («c», «vCont»: no hay nada que vigilar hasta su siguiente pausa) y `latido` con cada respuesta.
+    public static func correr(_ texto: String, pid: UInt64, canal: CanalDepurador, tope: Date,
+                              latido: @escaping () -> Void = {}, enMarcha: @escaping () -> Void = {}) -> Resultado {
         let estado = Estado()
         guard let contexto = JSContext() else {
             return Resultado(pausas: 0, suelta: false, error: "fallo: sin JavaScriptCore", ultimas: [])
@@ -54,8 +56,10 @@ public enum Guion {
             guard let comando else { lanzar("fallo: comando vacío"); return "" }
             if Date() > tope { lanzar("tiempo"); return "" }
             if comando == "c" { estado.pausas += 1 }
+            if comando == "c" || comando.hasPrefix("vCont") { enMarcha() }
             do {
                 let respuesta = try canal.enviar(comando)
+                latido()
                 if comando == "D" { estado.suelta = true }
                 // «W» o «X»: la app se cerró mientras el guion la atendía; sin esto el guion seguiría pidiendo «c».
                 if comando == "c" || comando.hasPrefix("vCont"), let primera = respuesta.first, primera == "W" || primera == "X" {
@@ -71,6 +75,7 @@ public enum Guion {
             guard let inicio = numero(desde), let largo = numero(tamano) else { lanzar("fallo: región sin dirección"); return "" }
             do {
                 try canal.prepararMemoria(desde: inicio, tamano: largo)
+                latido()
                 return "OK"
             } catch {
                 lanzar("fallo: \(error)")

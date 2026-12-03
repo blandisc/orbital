@@ -109,6 +109,21 @@ Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
   **Falta**: instalar Orbital y DukeX con el parche en el Duo y probar Battlefront II con Fer (ventana suya). Riesgo a medir:
   si iOS suspende a Orbital antes de los ~20 s; si pasa, la salida es una tarea continua (`BGContinuedProcessingTask`).
   Después JT-4 (estados del telón, `-demo-jit ok|sin-vpn|tiempo` ya existe) y JT-5.
+- **3 dic: la 3004 colgó el iPhone de Fer** al abrir Battlefront II con el modo rápido: el motor abrió DukeX en pausa, iOS
+  suspendió a Orbital (el depurador) y DukeX quedó al frente en negro, sin dejar ni reiniciar. Regla nueva en
+  `docs/ios-interfaz.md`: **un juego nunca deja la pantalla negra esperando**. Lo que quedó:
+  - Modo rápido de Orbital **apagado** (DukeX sin `rapidBundleID`; `RapidModeTests` exige que ninguna app lo tenga).
+    «Jugar» va por StikDebug como antes.
+  - Motor 2: abre en marcha, nunca en pausa; `Vigilante` (5 s con la app detenida sin respuesta del depurador → la cierra
+    desde su propio túnel); si no la suelta bien, la cierra. Orbital no usa un motor sin vigilante, no lo espera más de 90 s
+    y, si falla, dice «No se pudo activar el modo rápido; abriendo como antes», vuelve a dejar el pedido y abre por
+    StikDebug.
+  - DukeX (parche): abierta por Orbital espera al depurador 5 s como mucho; si no llegó, avisa y sigue con StikDebug.
+  - Pruebas: `VigilanteTests` (CI) y `RapidFallbackUITests` (simulador, fuerza vigilante/sin-vpn/tiempo).
+  - **Sin probar en un iPhone**: el simulador no tiene depurador ni StikDebug. Para prenderlo hace falta un iPhone de prueba
+    (nunca el de Fer): forzar que el depurador no llegue y ver que DukeX se cierra o sigue sola. Lo que queda a medir allá: si
+    iOS deja de correr a Orbital con la app detenida, el vigilante tampoco corre; lo que la suelta entonces es que el iPhone
+    corta la sesión al faltar el latido. Si eso no basta, el depurador tiene que vivir en StikDebug (que no se suspende).
 
 ## Mapa por consola y plan (30 nov, noche)
 

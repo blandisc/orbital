@@ -498,6 +498,21 @@ y un solo toque basta.**
   abrió sin la suya (2 dic 2026). `GameEnginesTests.testConsoleGamesUseTheTVSave` y
   `DesignRulesTests.testInsideGamesBringTheirSaveFirst` fallan si un juego de GBA dentro se junta con otra o abre sin traerla.
 
+### Un juego nunca deja la pantalla negra esperando (3 dic 2026)
+
+Fer, tras la 3004 (el modo rápido de Orbital abrió DukeX y el iPhone se quedó en negro): «ni siquiera me dejaba reiniciar…
+no puede volver a pasar». La regla: **un juego nunca deja la pantalla negra esperando; si el modo rápido no llega en 5 s, el
+juego se cierra y Orbital dice «No se pudo activar el modo rápido; abriendo como antes» y abre por StikDebug.**
+
+- Ninguna app se abre detenida esperando al depurador: una app abierta así no corre ni una línea y, si Orbital deja de
+  correr, nadie la suelta.
+- Desde que abre, la cuida el vigilante del motor: 5 s sin respuesta del depurador y la cierra desde una conexión aparte.
+  Orbital no usa un motor sin vigilante ni lo espera más de su tope.
+- El modo rápido de Orbital sigue apagado (ninguna app en `GameEngine.rapidBundleID`) hasta probarlo en un iPhone de
+  prueba, nunca en el de Fer. Mientras, «Jugar» va por StikDebug como siempre.
+- `VigilanteTests` (paquete `ios/Engines/OrbitalJIT`, en la CI) falla si alguien quita el vigilante, vuelve a abrir en
+  pausa o deja que Orbital use un motor sin él; `RapidModeTests` falla si se prende el modo rápido para una app.
+
 ### Toda pausa tiene la salida a la vista (2 dic 2026)
 
 Fer, al probar el juego dentro: «del menú no hay forma de echarte para atrás». Una pausa (de juego o de lo que sea que se

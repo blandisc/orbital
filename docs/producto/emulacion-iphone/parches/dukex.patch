@@ -11,10 +11,10 @@ index 410bf21..6fb7812 100755
    echo "windmc = [$(meson_quote $windmc)]" >> $cross
    if test "$cross_compile" = "yes"; then
 diff --git a/ios/DukeX/DukeX/App/ContentView.swift b/ios/DukeX/DukeX/App/ContentView.swift
-index ab0229d..8dcabee 100644
+index ab0229d..a2aaf9d 100644
 --- a/ios/DukeX/DukeX/App/ContentView.swift
 +++ b/ios/DukeX/DukeX/App/ContentView.swift
-@@ -272,6 +272,13 @@ struct ContentView: View {
+@@ -272,6 +272,19 @@ struct ContentView: View {
                  startXBLiveRealtimeStatusRefreshIfNeeded()
                  await refreshGamesNow()
                  await pullCloudSavesAutomaticallyIfNeeded(reason: "launch")
@@ -22,13 +22,19 @@ index ab0229d..8dcabee 100644
 +                if OrbitalJugar.preparadoPorOrbital {
 +                    OrbitalRastro.anota("abierta por Orbital con el modo rápido")
 +                    autoJIT.clearPendingForFreshAutomaticLaunch()
++                    // Un juego nunca deja la pantalla negra esperando: 5 s como mucho; si no llegó, por StikDebug.
++                    if await !OrbitalJugar.esperarModoRapido() {
++                        OrbitalRastro.anota("el modo rápido de Orbital no llegó en 5 s: se sigue con StikDebug")
++                        store.message = UserMessage(title: "No se pudo activar el modo rápido",
++                                                    detail: "Abriendo como antes, con StikDebug.")
++                    }
 +                    handleOrbitalRequest()
 +                    return
 +                }
                  if environmentRequestsAutoLaunch && !autoLaunchAttempted {
                      autoJIT.clearPendingForFreshAutomaticLaunch()
                  }
-@@ -743,6 +750,7 @@ struct ContentView: View {
+@@ -743,6 +756,7 @@ struct ContentView: View {
      }
  
      private func launchGame() {
@@ -36,7 +42,7 @@ index ab0229d..8dcabee 100644
          do {
              try launch(.game)
          } catch {
-@@ -764,9 +772,29 @@ struct ContentView: View {
+@@ -764,9 +778,29 @@ struct ContentView: View {
      }
  
      private func launch(_ target: AutoJITLaunchTarget) throws {
@@ -63,11 +69,11 @@ index ab0229d..8dcabee 100644
          activeRuntimeWasGame = target == .game
 -        guard plan.requiresJITHandoff && store.autoJITBeforeLaunchEnabled else {
 +        // JT-3: si Orbital ya la preparó (depurador pegado desde el arranque), el juego arranca sin ir a StikDebug.
-+        guard plan.requiresJITHandoff && store.autoJITBeforeLaunchEnabled && !OrbitalJugar.preparadoPorOrbital else {
++        guard plan.requiresJITHandoff && store.autoJITBeforeLaunchEnabled && !OrbitalJugar.modoRapidoLlego else {
              launchRuntime(plan, target: target)
              return
          }
-@@ -782,6 +810,21 @@ struct ContentView: View {
+@@ -782,6 +816,21 @@ struct ContentView: View {
          from oldState: EmulatorCoreRuntime.RunState,
          to newState: EmulatorCoreRuntime.RunState
      ) {
@@ -89,7 +95,7 @@ index ab0229d..8dcabee 100644
          guard activeRuntimeWasGame,
                oldState.isRunning else {
              if activeRuntimeWasGame,
-@@ -875,6 +918,11 @@ struct ContentView: View {
+@@ -875,6 +924,11 @@ struct ContentView: View {
      }
  
      private func handleIncomingURL(_ url: URL) {
@@ -101,7 +107,7 @@ index ab0229d..8dcabee 100644
          if let callbackScheme = GameLibraryExportLink.callbackScheme(from: url) {
              handleGameLibraryExportRequest(callbackScheme: callbackScheme)
              return
-@@ -928,6 +976,44 @@ struct ContentView: View {
+@@ -928,6 +982,44 @@ struct ContentView: View {
                  return
              }
  
@@ -146,7 +152,7 @@ index ab0229d..8dcabee 100644
              launchGame(game)
          }
      }
-@@ -1018,6 +1104,8 @@ struct ContentView: View {
+@@ -1018,6 +1110,8 @@ struct ContentView: View {
      }
  
      private func launchWithoutAutoJIT(_ target: AutoJITLaunchTarget) {
@@ -155,7 +161,7 @@ index ab0229d..8dcabee 100644
          do {
              let plan = try makePlan(for: target)
              activeRuntimeWasGame = target == .game
-@@ -1101,6 +1189,7 @@ struct ContentView: View {
+@@ -1101,6 +1195,7 @@ struct ContentView: View {
      private func scheduleAutoJITFallbackIfNeeded() {
          Task { @MainActor in
              try? await Task.sleep(nanoseconds: 14_000_000_000)
@@ -163,7 +169,7 @@ index ab0229d..8dcabee 100644
              guard autoJIT.hasPendingLaunch,
                    UIApplication.shared.applicationState == .active,
                    runtime.state.canLaunch else {
-@@ -1192,3 +1281,7 @@ private struct ControllerLandscapeButtonGlyph: View {
+@@ -1192,3 +1287,7 @@ private struct ControllerLandscapeButtonGlyph: View {
                          in: Capsule(style: .continuous))
      }
  }
@@ -581,10 +587,10 @@ index 3e19c60..f52ccc5 100644
      glslang_opts = cmake.subproject_options()
 diff --git a/ios/DukeX/DukeX/App/OrbitalJugar.swift b/ios/DukeX/DukeX/App/OrbitalJugar.swift
 new file mode 100644
-index 0000000..44bdca4
+index 0000000..4a41ca0
 --- /dev/null
 +++ b/ios/DukeX/DukeX/App/OrbitalJugar.swift
-@@ -0,0 +1,185 @@
+@@ -0,0 +1,200 @@
 +import Darwin
 +import Foundation
 +import Metal
@@ -601,6 +607,21 @@ index 0000000..44bdca4
 +    /// JT-3 (2 dic 2026): Orbital abrió la app ya con el modo rápido (su motor OrbitalJIT la lanzó con `ORBITAL_JUGAR=1` y
 +    /// se le pegó como depurador). Entonces no se va a StikDebug: lee el buzón al arrancar y abre el juego directo.
 +    nonisolated static let preparadoPorOrbital = ProcessInfo.processInfo.environment["ORBITAL_JUGAR"] == "1"
++    /// Un juego nunca deja la pantalla negra esperando (3 dic 2026): abierta por Orbital, se espera al depurador como mucho
++    /// esto; si no llegó, se sigue como siempre, con StikDebug.
++    nonisolated static let esperaDelModoRapido: TimeInterval = 5
++    /// El modo rápido de Orbital sí llegó (el depurador se pegó a tiempo). Mientras sea false se va por StikDebug.
++    static var modoRapidoLlego = false
++
++    /// Espera al depurador de Orbital hasta `esperaDelModoRapido` sin detener la pantalla (la app sigue pintando).
++    static func esperarModoRapido() async -> Bool {
++        let limite = Date().addingTimeInterval(esperaDelModoRapido)
++        while !OrbitalJIT.activo, Date() < limite {
++            do { try await Task.sleep(nanoseconds: 100_000_000) } catch { return false }
++        }
++        modoRapidoLlego = OrbitalJIT.activo
++        return modoRapidoLlego
++    }
 +    /// Se pidió «Volver a Orbital»: cuando el juego termine de cerrarse (y el disco quede guardado), se regresa allá.
 +    static var volverAlSalir = false
 +    /// Lo que se está jugando es un juego (no el tablero de la Xbox): solo entonces vale la foto.

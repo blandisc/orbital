@@ -7,10 +7,13 @@ import idevice
 final class CanalReal: CanalDepurador {
     private let dispositivo: Dispositivo
     private let depurador: OpaquePointer
+    /// Cada tanda contestada cuenta para el vigilante: preparar cientos de páginas tarda, pero no está atorado.
+    private let latido: () -> Void
 
-    init(dispositivo: Dispositivo, depurador: OpaquePointer) {
+    init(dispositivo: Dispositivo, depurador: OpaquePointer, latido: @escaping () -> Void) {
         self.dispositivo = dispositivo
         self.depurador = depurador
+        self.latido = latido
     }
 
     func enviar(_ comando: String) throws -> String {
@@ -38,6 +41,7 @@ final class CanalReal: CanalDepurador {
                 if let respuesta { idevice_string_free(respuesta) }
                 if let ffi { throw Dispositivo.error(ffi, "Sin respuesta al preparar la memoria") }
             }
+            latido()
         }
     }
 }

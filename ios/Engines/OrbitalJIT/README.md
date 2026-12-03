@@ -1,8 +1,12 @@
 # OrbitalJIT — el modo rápido sin StikDebug (JT-B)
 
-Orbital Ultra abre DukeX ya con el modo rápido (JIT): la abre en pausa, se le pega como depurador por la VPN local de
-StikDebug (LocalDevVPN), atiende sus pedidos de memoria con `universal.js` hasta que se suelta y la deja al frente. Sin
-pasar por la app StikDebug. Solo Ultra, solo iPhone (nunca la Mac ni el simulador).
+Orbital Ultra abre DukeX ya con el modo rápido (JIT): la abre en marcha, se le pega como depurador por la VPN local de
+StikDebug (LocalDevVPN) y atiende sus pedidos de memoria con `universal.js` hasta que se suelta. Sin pasar por la app
+StikDebug. Solo Ultra, solo iPhone (nunca la Mac ni el simulador).
+
+**Apagado desde el 3 dic 2026**: la versión 1 abría DukeX en pausa y colgó el iPhone de Fer (pantalla negra, sin poder
+reiniciar). Ninguna app lo usa (`GameEngine.rapidBundleID`) hasta probarlo en un iPhone de prueba. Regla: un juego nunca
+deja la pantalla negra esperando (`docs/ios-interfaz.md`).
 
 ## Qué hay aquí
 
@@ -12,7 +16,7 @@ pasar por la app StikDebug. Solo Ultra, solo iPhone (nunca la Mac ni el simulado
 | `Sources/` | Lo que habla con el iPhone con la librería idevice de StikDebug: túnel, lanzar, depurador, latido. |
 | `Guion/` | Correr `universal.js` en JavaScriptCore y armar los comandos de memoria. Puro: se prueba sin iPhone. |
 | `Recursos/universal.js` | El guion de StikDebug (commit 63713ea), tal cual. |
-| `Tests/` | El guion contra un depurador falso. La CI lo corre: `swift test --package-path ios/Engines/OrbitalJIT`. |
+| `Tests/` | El guion contra un depurador falso y el vigilante (`VigilanteTests`). La CI lo corre: `swift test --package-path ios/Engines/OrbitalJIT`. |
 
 ## Armarlo
 
@@ -28,15 +32,16 @@ carga con `InsideEngines.principal(of: "OrbitalJIT")` (`RapidLaunch.swift`).
 ## Cómo va un «Jugar» de Xbox
 
 1. Orbital deja el pedido en el buzón de DukeX y revisa el modo rápido (emparejamiento, wifi, VPN: `RapidModeProbe`).
-2. El motor abre DukeX en pausa con `ORBITAL_JUGAR=1`, cerrando la que hubiera (tras soltarse, una app ya no puede pedir
-   memoria nueva), y la trae al frente.
+2. El motor abre DukeX **en marcha, nunca en pausa**, con `ORBITAL_JUGAR=1`, cerrando la que hubiera (tras soltarse, una
+   app ya no puede pedir memoria nueva). Desde ahí la cuida el `Vigilante`: con la app detenida, 5 s sin respuesta del
+   depurador y la cierra desde su propio túnel. DukeX, por su lado, espera al depurador 5 s como mucho y si no, StikDebug.
 3. `universal.js` se pega (`vAttach`) y atiende cada pausa. DukeX, con el parche JT-3, ve la variable, no va a StikDebug,
    toma el pedido del buzón y arranca el juego. Son ~640 pausas y ~20 s.
 4. DukeX se suelta (`JIT26Detach`) y sigue sola. Orbital, que estuvo atrás sostenido por una tarea de segundo plano,
    termina.
 
-Si no llega a abrir DukeX (sin VPN, emparejamiento rechazado), Orbital sigue como antes, con StikDebug. Si la abrió y no
-terminó (tiempo, se cerró), el telón lo dice al volver.
+Si algo falla (sin VPN, emparejamiento, el vigilante la cerró, tiempo), la app no se queda detenida: el motor la cierra y
+Orbital dice «No se pudo activar el modo rápido; abriendo como antes», vuelve a dejar el pedido y abre por StikDebug.
 
 ## Reglas
 
