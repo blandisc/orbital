@@ -127,10 +127,10 @@ index 889bfe8..8f452c9 100644
          let list = Array(UnsafeBufferPointer(start: listPointer.items, count: Int(listPointer.size)))
  
 diff --git a/src/MeloNX/MeloNX/App/UI/AppDelegate.swift b/src/MeloNX/MeloNX/App/UI/AppDelegate.swift
-index 6fedd0d..6abd820 100644
+index 6fedd0d..8e3dd82 100644
 --- a/src/MeloNX/MeloNX/App/UI/AppDelegate.swift
 +++ b/src/MeloNX/MeloNX/App/UI/AppDelegate.swift
-@@ -19,11 +19,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
+@@ -19,11 +19,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
          didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
      ) -> Bool {
  
@@ -141,11 +141,15 @@ index 6fedd0d..6abd820 100644
 -        window.makeKeyAndVisible()
 +        // Orbital (1 dic 2026): iOS 27 cierra las apps sin escenas; la ventana la arma SceneDelegate.
 +        // Orbital (fase 6, 1 dic 2026): versión y vencimiento para Orbital, partidas con la TV y foto del último cuadro.
++        // Orbital (2 dic 2026): los juegos viven en la carpeta compartida (grupo de apps). .NET les pone un candado (flock)
++        // al abrirlos y iOS mata con 0xdead10cc a la app suspendida que tiene un candado ahí (pasó al ir de MeloNX a DukeX).
++        // Antes de que Ryujinx abra cualquier archivo.
++        setenv("DOTNET_SYSTEM_IO_DISABLEFILELOCKING", "1", 1)
 +        OrbitalMeloNX.arrancar()
  
          return true
      }
-@@ -31,9 +29,20 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
+@@ -31,9 +33,20 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
      func application(_ app: UIApplication,
                       open url: URL,
                       options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
@@ -167,7 +171,7 @@ index 6fedd0d..6abd820 100644
      }
      
      func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-@@ -41,3 +50,24 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
+@@ -41,3 +54,24 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
      }
  }
  
