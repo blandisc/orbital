@@ -132,40 +132,64 @@ struct DSSeekBubble: View {
     }
 }
 
-/// La píldora «2×» mientras mantienes el dedo (como YouTube/Infuse): sobre vidrio, abajo al centro.
+/// El aviso del ×2 (VX-C, 3 dic 2026): solo ícono y número, sin instrucciones. Las flechas de «adelantar» se encienden una
+/// tras otra mientras corre (quietas con «Reducir movimiento»); a la derecha, un anillo dice el gesto: mientras mantienes,
+/// la flecha hacia abajo (desliza para fijarlo) y el anillo se llena al deslizar; al completarse, la flecha se vuelve candado.
+/// Fijo, queda el candado: tocar el aviso lo quita. Ya fijo y manteniendo de nuevo, la flecha apunta hacia arriba (quitarlo).
 struct DSSpeedPill: View {
-    /// Se quedó fijo en ×2 (deslizaste hacia abajo hasta que vibró): dice cómo quitarlo.
+    /// Se quedó fijo en ×2 (deslizaste hacia abajo hasta que vibró).
     var locked = false
     /// Mientras mantienes: el anillo se llena al deslizar hacia abajo (0…1).
     var progress: Double = 0
-    /// El dedo sigue puesto: dice qué hace deslizar.
+    /// El dedo sigue puesto.
     var holding = false
     /// Ya iba fijo al apoyar el dedo: deslizar hacia arriba lo quita.
     var unlocks = false
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Lo que dice el anillo: candado si ya quedó fijo (o se acaba de fijar sin soltar), flecha hacia donde va el gesto si no.
+    private var hint: String {
+        if holding { return unlocks ? "arrow.up" : (locked ? "lock.fill" : "arrow.down") }
+        return "lock.fill"
+    }
+    /// Fijar: se llena al bajar. Quitar (ya iba fijo): se vacía al subir, el mismo lenguaje al revés.
+    private var fill: Double {
+        guard holding else { return 1 }
+        if unlocks { return 1 - progress }
+        return locked ? 1 : progress
+    }
+
     var body: some View {
         HStack(spacing: DS.Space.s2) {
-            if locked && !holding {
-                Image(systemName: "lock.fill").font(DS.TextRecipe.label.font).transition(.scale.combined(with: .opacity))
-            } else {
+            Image(systemName: "forward.fill")
+                .font(DS.TextRecipe.label.font)
+                // Solo mientras mantienes: fijo, quieto (no distrae mientras ves).
+                .symbolEffect(.variableColor.iterative.dimInactiveLayers.nonReversing, options: .repeating, isActive: holding && !reduceMotion)
+            Text(verbatim: "2×").font(DS.TextRecipe.labelLarge.font).monospacedDigit()
+            if holding || locked {
                 ZStack {
-                    Circle().stroke(DS.track, lineWidth: DS.PlayerPanel.ringWidth)
-                    Circle().trim(from: 0, to: progress).stroke(DS.text, style: StrokeStyle(lineWidth: DS.PlayerPanel.ringWidth, lineCap: .round))
+                    Circle().stroke(DS.textFaint, lineWidth: DS.PlayerPanel.ringWidth)
+                    Circle().trim(from: 0, to: fill)
+                        .stroke(DS.text, style: StrokeStyle(lineWidth: DS.PlayerPanel.ringWidth, lineCap: .round))
                         .rotationEffect(.degrees(-90))
+                    Image(systemName: hint)
+                        .font(DS.TextRecipe.badge.font)
+                        .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
                 }
-                .frame(width: DS.PlayerPanel.ring * 0.75, height: DS.PlayerPanel.ring * 0.75)
-            }
-            Text(verbatim: "2×").font(DS.TextRecipe.labelLarge.font)
-            if holding {
-                Text("\(Text(Image(systemName: unlocks ? "arrow.up" : "arrow.down")))\(Text(" "))\(unlocks ? Text("Desliza para quitar") : Text("Desliza para fijar"))")
-                    .font(DS.TextRecipe.footnote.font)
-            } else if locked {
-                Text("Toca para quitar").font(DS.TextRecipe.footnote.font)
+                .frame(width: DS.PlayerPanel.ring, height: DS.PlayerPanel.ring)
+                .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
             }
         }
         .foregroundStyle(DS.text)
         .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s2)
-        .glassEffect(.regular, in: Capsule())
-        .accessibilityElement(children: .combine)
+        // Vidrio oscuro siempre: sobre una escena clara el blanco se perdía (crítica del 3 dic), igual que los avisos sobre un juego.
+        .glassEffect(.regular.tint(DS.scrimStrong), in: Capsule())
+        .environment(\.colorScheme, .dark)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Velocidad 2×"))
+        .accessibilityValue(locked ? Text("Fija") : Text(verbatim: ""))
+        .accessibilityHint(locked && !holding ? Text("Toca para volver a la velocidad normal") : Text(verbatim: ""))
         .accessibilityIdentifier(locked ? "speed-pill-locked" : "speed-pill")
     }
 }

@@ -29,6 +29,9 @@ final class PlayerDragState {
     /// Cómo estaba al empezar a mantener: si ya iba fijo, el aviso dice deslizar hacia arriba para quitarlo.
     var fastForwardLockedAtStart = false
     var fastForwardToggledThisHold = false
+    /// Al soltar un ×2 fijo el aviso se queda `DS.Timing.fastForwardNoticeFor` y se va (vuelve con los controles).
+    var fastForwardLinger = false
+    var fastForwardLingerTask: Task<Void, Never>?
     /// Dónde empezó el toque (el ×2 es del lado derecho, como YouTube; hacia abajo se mide desde aquí).
     var touchStartX: CGFloat?
     var touchStartY: CGFloat?

@@ -37,5 +37,31 @@ extension DesignRulesTests {
         let gestures = try XCTUnwrap(files.first { $0.name == "PlayerScreen+Gestos.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(gestures.contains("noticeSlot(\n                Toast("), "el aviso con botones pasa por el mismo lugar")
     }
-}
 
+    /// VX-C · PO-A (Fernando, 3 dic 2026: «que solamente dure un par de segundos y que no tape mucho tiempo»). El aviso del ×2
+    /// también es de los de arriba: dice con ícono y número (sin instrucciones), se va solo en un par de segundos al fijarlo, en
+    /// el Duo abierto no cae sobre el pliegue y, mientras sale, no sale otro aviso.
+    func testSpeedNoticeIsShortIconOnlyAndAlone() throws {
+        let design = try sources(["Design"])
+        let indicators = try XCTUnwrap(design.first { $0.name == "PlayerIndicators.swift" }).lines
+        let start = try XCTUnwrap(indicators.firstIndex { $0.contains("struct DSSpeedPill") })
+        let end = try XCTUnwrap(indicators[(start + 1)...].firstIndex { $0.hasPrefix("struct ") || $0.hasPrefix("/// Un aviso breve") })
+        let pill = indicators[start..<end].filter { !$0.contains("accessibility") && !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+        let words = pill.filter { $0.range(of: #"Text\("[^"]*\p{L}"#, options: .regularExpression) != nil }
+        XCTAssertEqual(words, [], "el aviso del ×2 no lleva instrucciones: ícono y número")
+
+        let tokens = try XCTUnwrap(design.first { $0.name == "Tokens+Player.swift" }).lines.joined(separator: "\n")
+        let seconds = try XCTUnwrap(tokens.firstMatch(of: /fastForwardNoticeFor: Duration = \.seconds\((\d+)\)/)).1
+        XCTAssertLessThanOrEqual(Int(seconds) ?? 99, 3, "el aviso del ×2 fijo dura un par de segundos")
+
+        let screens = try sources(["Screens"])
+        let gestures = try XCTUnwrap(screens.first { $0.name == "PlayerScreen+Gestos.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(gestures.contains("drag.fastForwardLinger || controlsVisible"), "fijo, se va solo y vuelve con los controles")
+        XCTAssertTrue(gestures.contains("if wasHolding, drag.fastForwardLocked { lingerSpeedPill() }"), "al soltar fijo, se va solo")
+        XCTAssertTrue(gestures.contains("WindowMetrics.halves"), "en el Duo abierto, en la mitad derecha y no sobre el pliegue")
+        // Ahí la mitad derecha de la hilera de arriba son botones: el aviso va debajo (la primera prueba los tapaba).
+        XCTAssertTrue(gestures.contains("y: row + DS.Size.touchTarget + DS.Space.s6"), "en el Duo abierto, bajo la hilera de botones")
+        let top = try XCTUnwrap(screens.first { $0.name == "PlayerTopNotice.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(top.contains("drag.fastForwardHolding || drag.fastForwardLinger"), "mientras sale el ×2, ningún otro aviso")
+    }
+}

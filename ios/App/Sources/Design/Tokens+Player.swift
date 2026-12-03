@@ -295,6 +295,9 @@ extension DS {
         /// ×2: cuánto mantener el dedo en la mitad derecha para que arranque (casi al instante, como YouTube).
         /// Fijarlo es deslizar hacia abajo sin soltar; hacia arriba lo quita y vuelve a la velocidad previa.
         static let fastForwardStart = 0.3
+        /// PO-A: el aviso del ×2 fijo se queda esto al soltar y se va; vuelve con los controles (Fernando, 3 dic 2026: «que
+        /// solamente dure un par de segundos y que no tape mucho tiempo»).
+        static let fastForwardNoticeFor: Duration = .seconds(2)
         /// Cada cuánto, como pronto, le pide iOS a la app mirar en segundo plano lo que dejó la TV (iOS decide si y cuándo corre).
         static let inboxRefresh: TimeInterval = 15 * 60
         /// Con la app abierta y algo bajando en Real-Debrid: cada cuánto se pregunta cuánto lleva (R10; la TV, igual: 20 s).

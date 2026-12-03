@@ -14,6 +14,9 @@ extension PlayerScreen {
     /// Los que no caben no se pierden: cada uno tiene su propio reloj y sale si sigue vigente cuando se libera el lugar.
     var topNotice: PlayerTopNotice? {
         guard !padlock.lockNoticeVisible else { return nil }
+        // Mientras sale el aviso del ×2 (manteniendo, o los dos segundos al fijarlo), ningún otro: uno a la vez (VX-C). Los
+        // demás esperan su turno con su propio reloj. Con los controles a la vista conviven: cada uno en su lugar.
+        if drag.isFastForwarding && (drag.fastForwardHolding || drag.fastForwardLinger) && !padlock.locked { return nil }
         if framing.pinching { return .pinch }
         if let notice = notices.notice { return .notice(notice) }
         if let shown = framing.zoomToast { return .zoom(shown) }

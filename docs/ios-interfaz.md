@@ -1806,6 +1806,12 @@ acabas de hacer (el zoom) y al final lo que solo informa (subtítulos, «Orbital
 forma. *Por qué:* al pellizcar, «Suelta para llenar la pantalla» salía encima de otro aviso y chocaban.
 `DesignRulesTests+TopNotice` falla si un aviso de arriba vuelve a pintarse por su cuenta o con otra píldora.
 
+El aviso del ×2 también cuenta (VX-C · PO-A, 3 dic 2026): va arriba sobre la imagen, en el mismo lugar de pie, acostado y en
+el Duo (abierto, en la mitad derecha, nunca sobre el pliegue); dice con ícono y número, sin instrucciones (la flecha y el
+candado dicen el gesto); al fijarlo se queda un par de segundos y se va solo, y vuelve con los controles. Mientras sale, no sale
+otro aviso. *Por qué:* «que solamente dure un par de segundos y que no tape mucho tiempo». `testSpeedNoticeIsShortIconOnlyAndAlone`
+lo vigila.
+
 ### Lo que eliges en el reproductor se ve al tocar (23 nov 2026)
 
 Cambiar de versión, de audio, de subtítulo o de episodio se ve elegido al momento (la palomita, la carga) aunque el motor o la
