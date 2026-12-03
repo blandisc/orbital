@@ -1,6 +1,6 @@
 # Motor de recomendación: funciones, universos y hora (2 dic 2026)
 
-Entradas: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe (espera EN-1; antes ahí estaban las ideas del 2 dic) · Prototipo: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera PR-1)
+Propuesta para construir: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe (temas, motor y 16 módulos; espera M1–M8, IA y temas) · Prototipo: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera PR-1)
 
 ## Lo que Fer decidió
 
@@ -113,6 +113,38 @@ Fer pidió no copiar Disney+, sino tomar la idea, con Orbital en el centro. Le g
 | EN7 | A medias | La barra de avance y «Te faltan 40 min» |
 
 Si aplican varias marcas, gana una sola, en este orden: a medias › llega pronto › nuevo › popular › guardada.
+
+## Propuesta para construir (3 dic)
+
+Fer quiere construirlo, empaquetable para que funcione en la Orbital de otra persona. La IA es opcional; el algoritmo es nuestro.
+
+**El motor, en seis pasos:**
+
+1. **Perfil:** sale de Trakt.
+2. **Disparadores:** clima (Open-Meteo, sin llave), hora, fecha, historial.
+3. **Temas posibles:** las plantillas JSON cuyo disparador se cumple traen sus candidatos.
+4. **Puntaje:** con reglas.
+5. **Composición:** sin módulos iguales seguidos; un tema no se repite en 14 días.
+6. **La pantalla:** una lista de módulos ya llenos.
+
+El motor vive en el servidor de la TV, con espejo en OrbitalCore para el Móvil sin la TV. Las apps solo pintan los módulos que reciben, y uno que no conocen se lo saltan.
+
+La IA (IA-1) solo reescribiría el título y el porqué, una vez al día; por defecto va IA-0.
+
+**Temas T1–T14:** lluvia, antes de dormir, domingo, cumpleaños, saga incompleta, gusto profundo, porque terminaste, lo que dejaste, llega pronto, lo que ven en tu país, la de hoy, temporada del año, aniversario y música. Se armaron con las señales de sus capturas de Disney+: Simpson, Futurama, Chad Powers, Shyamalan, Shōgun, Modern Family, Mafalda y Taylor Swift.
+
+**Módulos M1–M8**, con dos opciones cada uno:
+
+| Módulo | Opción A | Opción B | Recomiendo |
+|---|---|---|---|
+| M1 Portada | Pantalla completa que rota | Tarjeta con vecinos | A |
+| M2 Banda del momento | Imagen a lo ancho | Panel con lista | B |
+| M3 Fila con porqué | Carteles grandes | El primero, grande | A |
+| M4 Lo más visto | Números grandes | Tabla de posiciones | A |
+| M5 Llega pronto | Fila con sello de fecha | Calendario de la semana | A |
+| M6 Seguir viendo | Horizontal con avance | El siguiente capítulo, grande | A |
+| M7 La de hoy | Cartel protagonista | Ficha editorial | A |
+| M8 Una persona | Portada con su obra | Línea de tiempo | B |
 
 ## Principio: piezas fijas, recetas fijas, solo se llenan datos e imágenes
 
