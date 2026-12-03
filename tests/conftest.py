@@ -340,7 +340,7 @@ def _no_real_steam_store(monkeypatch):
     """Ninguna prueba le pregunta a la tienda de Steam (test_steam_store pone su doble)."""
     from orbital.library import steam_store
 
-    monkeypatch.setattr(steam_store, "fetch", lambda appid, timeout=10: None)
+    monkeypatch.setattr(steam_store, "fetch", lambda appid, lang="es", timeout=10: None)
 
 
 @pytest.fixture(autouse=True)
@@ -356,7 +356,7 @@ def _no_real_wikidata(monkeypatch):
     """Ninguna prueba le pregunta a Wikidata ni a Wikipedia."""
     from orbital.library import wiki_games
 
-    monkeypatch.setattr(wiki_games, "lookup", lambda title: None)
+    monkeypatch.setattr(wiki_games, "lookup", lambda title, lang="es": None)
 
 
 @pytest.fixture(autouse=True)

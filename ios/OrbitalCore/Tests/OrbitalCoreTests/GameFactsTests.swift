@@ -19,6 +19,22 @@ final class GameFactsTests: XCTestCase {
         XCTAssertEqual(old.genres, [])
     }
 
+    /// La ficha de los juegos sigue el idioma de fichas del iPhone (Fernando, 3 dic 2026: «si elijo inglés, la ficha de los
+    /// juegos en inglés»): la lista se pide con `?lang=`; sin idioma (o una TV de antes, que no lo conoce), como siempre.
+    func testAsksForTheGamesInTheMetadataLanguage() async throws {
+        let http = FakeHTTP()
+        http.json["https://tv.example/api/companion/games?lang=en"] = ["games": [["id": "a", "title": "A", "system": "gba", "genres": ["Role-Playing"]]]]
+        http.json["https://tv.example/api/companion/games"] = ["games": [["id": "a", "title": "A", "system": "gba", "genres": ["Rol"]]]]
+        var remote = OrbitalRemote(http: http, address: "tv.example", token: "secreto")
+        remote.metadataLanguage = "en-US"
+        let english = try await remote.games()?.first?.genres
+        XCTAssertEqual(english, ["Role-Playing"])
+        remote.metadataLanguage = nil
+        let asTheTV = try await remote.games()?.first?.genres
+        XCTAssertEqual(asTheTV, ["Rol"])
+        XCTAssertEqual(http.calls, ["https://tv.example/api/companion/games?lang=en", "https://tv.example/api/companion/games"])
+    }
+
     /// La portada y el fondo se piden a su tamaño (la TV guarda la reducción); el logo, entero.
     func testAsksForTheArtAtTheSizeItIsSeen() throws {
         let json = JSON.parse(Data(#"{"games":[{"id":"a","title":"A","system":"gba","hero":true,"logo":true}]}"#.utf8))

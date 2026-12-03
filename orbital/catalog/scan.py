@@ -204,7 +204,7 @@ class _Scan(_Art):
             if not item.hero:
                 item.hero = placeholder("hero", item.system, item.id)
                 item.extra["placeholder_hero"] = True
-            self._store_facts(item)
+            self._store_facts(item, fresh=True)
             self._chosen_art(item)
         self.state.mark_seen([i.id for i in found if i.category in ("emulators", "steam")])
         self.store.replace(found)

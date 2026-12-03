@@ -83,7 +83,7 @@ const SETTING_TEXT = {
   video_idle_minutes: ["Cerrar videos olvidados en pausa", "Un video en pausa se cierra solo después de ese rato. Tu avance se guarda."],
   video_home: ["Home durante un video", "En pequeño: el video sigue en una esquina mientras usas Orbital."],
   // ID-A (Fernando, 22 nov): como «Títulos y sinopsis» del iPhone; los menús de la TV siguen en español.
-  title_language: ["Títulos y sinopsis", "Cómo se llaman las películas y series y de qué tratan. Los menús siguen en español."],
+  title_language: ["Títulos y sinopsis", "Cómo se llaman las películas y series y de qué tratan, también tus juegos. Los menús siguen en español."],
   scare_marks: ["Marcar los sustos en la barra", "Los sustos de la película (Where's The Jump) como puntos en la barra. Vale desde el siguiente video."],
   rd_auto_request: ["Pedir solo el siguiente episodio", "Si todavía no está en la nube, se lo pide unos minutos antes de que acabe el que ves."],
   game_idle_minutes: ["Cerrar juegos olvidados en pausa", "Un juego en pausa se cierra solo después de ese rato. Lo no guardado se pierde."],

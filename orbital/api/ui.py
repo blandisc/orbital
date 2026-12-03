@@ -178,6 +178,7 @@ def router(d: Deps) -> APIRouter:
                 catalog.state.set_setting(key, value)
                 if changed:  # ID-A: las filas de «Para ti» se vuelven a pedir en el idioma nuevo
                     catalog.foryou.cache.clear()
+                    catalog.relanguage_games()  # y las fichas de los juegos también (lo que falta, por detrás)
         return get_settings()
 
     ui_state = d.extra.setdefault("ui_state", {"screen": "home", "text_field": False})

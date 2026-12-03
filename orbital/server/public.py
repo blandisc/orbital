@@ -60,8 +60,6 @@ MAX_PUBLIC_BODY = 16 * 1024
 MAX_SAVE_BODY = 64 * 1024 * 1024  # una partida (el disco de Xbox pesa ~5 MB); solo con llave de aparato
 
 
-# Lo que la ficha de un juego del iPhone dice como la de la TV (`LibraryItem.extra` de los emuladores).
-GAME_FACTS = ("description", "year", "genres", "developer", "players")
 
 
 def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | None = None) -> FastAPI:
@@ -551,9 +549,10 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         return library.art_response(main_app.state.catalog, item_id, kind, w)
 
     @public.get("/api/companion/games", dependencies=[Depends(save_key)])
-    def companion_games() -> dict:
+    def companion_games(lang: str = "") -> dict:
         """Los juegos de emulador de la tele para la pestaña «Juegos» del iPhone (IJ1-A, UX1-B): nombre, consola, cuándo y cuánto
-        se jugó y qué arte tiene (se pide por /api/art). Solo con la llave del aparato, como las partidas."""
+        se jugó y qué arte tiene (se pide por /api/art). Solo con la llave del aparato, como las partidas. `lang`: el idioma
+        de fichas del iPhone («es», «en»); sin él (un iPhone de antes), el de la TV."""
         catalog = main_app.state.catalog
         games = []
         for item in catalog.items():
@@ -568,7 +567,7 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
                    "favorite": catalog.is_favorite(item), "hero": bool(item.hero_path), "logo": bool(item.logo_path),
                    "phone": m.phone if m else None, "size": 0, "file": False}
             # La ficha del iPhone con lo mismo que la de la TV: de qué trata, año, géneros, estudio y jugadores.
-            row.update({k: item.extra[k] for k in GAME_FACTS if item.extra.get(k)})
+            row.update(catalog.game_facts(item, lang[:10] or None))
             if m is not None:
                 listing = listed(item)
                 # Partidas por consola (2 dic): qué lugar de partida usa este juego; el iPhone ya no lo adivina.

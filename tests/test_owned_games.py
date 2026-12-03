@@ -79,7 +79,7 @@ def test_los_juegos_que_no_estan_en_steam_traen_su_ficha_de_wikidata(tmp_path, m
     info = wiki_games.find("World of Warcraft: Midnight")
     assert info == {"description": "World of Warcraft es un videojuego de rol multijugador masivo en línea.", "year": "2004",
                     "developer": "Blizzard Entertainment", "genres": ["Rol multijugador masivo en línea"]}
-    store = wiki_games.WikiGames(tmp_path / "w.json", lookup_fn=lambda t: info, sleep=lambda s: None)
+    store = wiki_games.WikiGames(tmp_path / "w.json", lookup_fn=lambda t, lang: info, sleep=lambda s: None)
     assert store.warm(["World of Warcraft: Midnight"]) == 1 and store.cached("world of warcraft: midnight")["year"] == "2004"
     assert wiki_games.WikiGames(tmp_path / "w.json").cached("World of Warcraft: Midnight")["developer"] == "Blizzard Entertainment"
 

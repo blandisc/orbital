@@ -107,10 +107,13 @@ class _Base:
         # Cachés en disco (no en pruebas: sin config.yaml no se guarda nada).
         cache = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "orbital" / "cache" if config.source else None
         self._steam_art = geforcenow.SteamArt(cache / "steam-appids.json" if cache else None)
-        # De qué trata cada juego de Steam y GeForce NOW (la tienda de Steam, en español; ver steam_store.py).
+        # De qué trata cada juego de Steam y GeForce NOW (la tienda de Steam, en el idioma de las fichas; steam_store.py).
         self.steam_store = steam_store.SteamStore(cache / "steam-store.json" if cache else None)
         # Los juegos de GeForce NOW que no están en Steam (Blizzard…): su ficha de Wikidata/Wikipedia (wiki_games.py).
         self.wiki_games = wiki_games.WikiGames(cache / "wiki-games.json" if cache else None)
+        self._applied_facts: dict[str, set[str]] = {}  # lo que puso la ficha en cada juego (se cambia con el idioma)
+        self._warming = threading.Lock()  # una vuelta de fichas a la vez (al arrancar y al cambiar el idioma)
+        self._raw_genres: dict[str, list[str]] = {}  # los géneros en inglés de cada juego de emulador (TheGamesDB)
         self._steam_owned: list[str] = []  # los juegos de tu cuenta de Steam que no están instalados (números)
         self._cache = cache
         # La biblioteca del último escaneo: la interfaz la muestra al instante mientras se escanea.

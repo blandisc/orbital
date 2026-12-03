@@ -36,6 +36,21 @@ def tmdb_language(language: str | None) -> str | None:
     return REGIONS.get(lang.lower(), lang)
 
 
+# Las fichas de los juegos (tienda de Steam, Wikidata y Wikipedia, los géneros de TheGamesDB) hablan español o inglés:
+# siguen el mismo idioma de las fichas (title_language), y lo que no es inglés va en español.
+FACTS_LANGUAGES = ("es", "en")
+
+
+def facts_language(language: str | None) -> str:
+    """El idioma de la ficha de un juego: «en», «en-US» -> «en»; lo demás (o nada) -> «es»."""
+    return "en" if str(language or "").strip().lower().startswith("en") else "es"
+
+
+def other_facts_language(language: str | None) -> str:
+    """El respaldo: si falta algo en un idioma, se toma del otro (nunca vacío si existe alguno)."""
+    return "es" if facts_language(language) == "en" else "en"
+
+
 class Localizer:
     def __init__(self, tmdb: tmdb_api.Tmdb, language: Callable[[], str | None]) -> None:
         self.tmdb = tmdb

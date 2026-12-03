@@ -77,9 +77,11 @@ extension OrbitalRemote {
         public var packs: [Pack] = []
     }
 
-    /// nil: tu Orbital es de antes (no tiene la lista).
+    /// nil: tu Orbital es de antes (no tiene la lista). La ficha de cada juego llega en tu idioma de fichas
+    /// (`metadataLanguage`, `?lang=`); una TV de antes no lo conoce y la manda en el suyo.
     public func games() async throws -> [LibraryGame]? {
-        do { return Self.parseGames(try await send("api/companion/games", method: "GET", body: nil), base: base) }
+        let query = metadataLanguage.map { [URLQueryItem(name: "lang", value: String($0.prefix(2)).lowercased())] } ?? []
+        do { return Self.parseGames(try await send("api/companion/games", method: "GET", query: query, body: nil), base: base) }
         catch Failure.refused { return nil }
     }
 

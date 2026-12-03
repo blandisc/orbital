@@ -35,6 +35,9 @@ public struct OrbitalRemote: Sendable {
     public var contracts: TVContractBook = .shared
     /// A quién avisarle de un 401 con `device_key_required` o `device_removed` (Services: la frase de «Escanear»).
     public var authProblem: (@Sendable (Failure) -> Void)?
+    /// El idioma de las fichas de este aparato (`AppSettings.titleLanguage`): lo que la TV manda en ese idioma (la ficha de
+    /// los juegos, `?lang=`) llega como lo elegiste aquí. nil: el de la TV.
+    public var metadataLanguage: String?
 
     /// Qué aparato le habla a tu Orbital: iPhone e iPad usan el mismo token, y así la TV distingue cuál sigue conectado
     /// (Ajustes › Cuentas: «iPhone de Fernando · ✓ Conectado» / «iPad · Lo usaste hace 3 h»). Va en cada petición como

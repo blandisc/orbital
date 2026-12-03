@@ -1,9 +1,13 @@
-"""La ficha de un juego en la tienda de Steam, en español: de qué trata, año, géneros y quién lo hizo.
+"""La ficha de un juego en la tienda de Steam, en el idioma de las fichas: de qué trata, año, géneros y quién lo hizo.
 
 Los juegos de consola traen esos datos de ES-DE (gamelist.xml); los de Steam y GeForce NOW no traían nada (solo nombre y
 arte). La tienda los da sin cuenta ni clave:
 
-  GET https://store.steampowered.com/api/appdetails?appids=<id>&l=spanish   -> {"<id>": {"success", "data": {...}}}
+  GET https://store.steampowered.com/api/appdetails?appids=<id>&l=<idioma>   -> {"<id>": {"success", "data": {...}}}
+
+En español («spanish») o en inglés («english»), según Ajustes › Idiomas (`localize.facts_language`): cada idioma se
+guarda aparte y lo que falta en uno sale del otro mientras llega. En disco, la de español sigue donde siempre (`info`,
+`at`) y las demás van dentro, con su código (`"en": {"info", "at"}`): lo guardado antes no se pierde.
 
 Se guardan en disco (`steam-store.json`) y se piden en segundo plano, de uno en uno y con calma (la tienda limita a
 unas 200 consultas cada 5 minutos). Una ficha se vuelve a pedir al mes; un juego que no está en la tienda, a la semana.
@@ -21,11 +25,13 @@ from pathlib import Path
 
 from ..atomic import atomic_write
 from ..net import NET_FAILURES, http_json
+from .localize import facts_language, other_facts_language
 from .rawg import plain
 
 log = logging.getLogger(__name__)
 
-URL = "https://store.steampowered.com/api/appdetails?appids={appid}&l=spanish"
+URL = "https://store.steampowered.com/api/appdetails?appids={appid}&l={lang}"
+STORE_LANGS = {"es": "spanish", "en": "english"}
 REFRESH = 30 * 86400
 RETRY_MISSING = 7 * 86400
 PAUSE = 1.5  # s entre consulta y consulta
@@ -47,10 +53,11 @@ def parse(body: dict) -> dict:
     return info
 
 
-def fetch(appid: int, timeout: float = 10) -> dict | None:
-    """La ficha de la tienda ({} si ese juego no está en la tienda); None si no se pudo preguntar (sin red, límite)."""
+def fetch(appid: int, lang: str = "es", timeout: float = 10) -> dict | None:
+    """La ficha de la tienda en ese idioma ({} si ese juego no está en la tienda); None si no se pudo preguntar (sin red,
+    límite)."""
     try:
-        status, data = http_json(URL.format(appid=int(appid)), timeout=timeout)
+        status, data = http_json(URL.format(appid=int(appid), lang=STORE_LANGS[facts_language(lang)]), timeout=timeout)
     except NET_FAILURES:
         return None
     if status != 200 or not isinstance(data, dict):
@@ -64,11 +71,11 @@ def fetch(appid: int, timeout: float = 10) -> dict | None:
 
 
 class SteamStore:
-    def __init__(self, path: Path | None, fetch_fn: Callable[[int], dict | None] | None = None, clock=time.time,
+    def __init__(self, path: Path | None, fetch_fn: Callable[[int, str], dict | None] | None = None, clock=time.time,
                  sleep=time.sleep) -> None:
         self.path = path
         # Se busca al llamar (no al definir): las pruebas cambian steam_store.fetch por una que no sale a internet.
-        self._fetch = fetch_fn or (lambda appid: fetch(appid))
+        self._fetch = fetch_fn or (lambda appid, lang: fetch(appid, lang))
         self._clock, self._sleep = clock, sleep
         self._lock = threading.Lock()
         self._data: dict[str, dict] = {}
@@ -79,40 +86,65 @@ class SteamStore:
             except (OSError, ValueError):
                 self._data = {}
 
-    def cached(self, appid: int | None) -> dict:
-        """Lo que se sabe de ese juego ({} si nada todavía)."""
+    def _entry(self, appid: int | str | None, lang: str) -> dict:
+        """Lo guardado de ese juego en ese idioma: el español donde siempre; los demás, bajo su código."""
         entry = self._data.get(str(appid)) if appid else None
-        return {k: v for k, v in (entry.get("info") or {}).items() if not k.startswith("_")} if entry else {}
+        if not entry:
+            return {}
+        if facts_language(lang) == "es":
+            return entry if "at" in entry else {}
+        found = entry.get(facts_language(lang))
+        return found if isinstance(found, dict) else {}
+
+    def cached(self, appid: int | None, lang: str = "es") -> dict:
+        """Lo que se sabe de ese juego en ese idioma ({} si nada todavía); lo que falta en él, del otro idioma."""
+        def clean(info: dict | None) -> dict:
+            return {k: v for k, v in (info or {}).items() if not k.startswith("_")}
+        return {**clean(self._entry(appid, other_facts_language(lang)).get("info")), **clean(self._entry(appid, lang).get("info"))}
 
     def game_name(self, appid: int | str) -> str | None:
         """El nombre en la tienda si es un juego; None si no se sabe todavía o no es juego (DLC, banda sonora…)."""
-        info = (self._data.get(str(appid)) or {}).get("info") or {}
-        return info.get("_name") or None if info.get("_type") == "game" else None
+        for lang in ("es", "en"):
+            info = self._entry(appid, lang).get("info") or {}
+            if info.get("_type"):
+                return info.get("_name") or None if info.get("_type") == "game" else None
+        return None
 
     def known(self, appid: int | str) -> bool:
         return str(appid) in self._data
 
-    def _stale(self, appid: int) -> bool:
-        entry = self._data.get(str(appid))
+    def _stale(self, appid: int, lang: str) -> bool:
+        entry = self._entry(appid, lang)
         if not entry:
-            return True
+            # Que no está en la tienda no depende del idioma: si el otro lo acaba de saber, no se pregunta otra vez.
+            other = self._entry(appid, other_facts_language(lang))
+            return not (other and other.get("info") == {} and self._clock() - float(other.get("at") or 0) <= RETRY_MISSING)
         if entry.get("info") and "controller" not in entry["info"]:
             return True  # guardada antes de saber si se juega con control: se vuelve a pedir una vez
         return self._clock() - float(entry.get("at") or 0) > (REFRESH if entry.get("info") else RETRY_MISSING)
 
-    def warm(self, appids: list[int], limit: int = 60, stop: threading.Event | None = None) -> int:
-        """Pide las fichas que faltan (o viejas), de una en una. Cuántas nuevas trajo."""
+    def _put(self, appid: int, lang: str, info: dict) -> None:
+        fresh = {"info": info, "at": self._clock()}
+        entry = self._data.setdefault(str(appid), {})
+        if facts_language(lang) == "es":
+            entry.update(fresh)
+        else:
+            entry[facts_language(lang)] = fresh
+
+    def warm(self, appids: list[int], lang: str = "es", limit: int = 60, stop: Callable[[], bool] | None = None) -> int:
+        """Pide las fichas que faltan (o viejas) en ese idioma, de una en una. Cuántas nuevas trajo. `stop()` la detiene
+        (Orbital se cierra o cambiaste el idioma)."""
         got = 0
         for appid in dict.fromkeys(a for a in appids if a):
-            if got >= limit or (stop is not None and stop.is_set()):
+            if got >= limit or (stop is not None and stop()):
                 break
-            if not self._stale(appid):
+            if not self._stale(appid, lang):
                 continue
-            info = self._fetch(appid)
+            info = self._fetch(appid, lang)
             if info is None:
                 break  # sin red o la tienda pidió calma: se sigue en la siguiente vuelta
             with self._lock:
-                self._data[str(appid)] = {"info": info, "at": self._clock()}
+                self._put(appid, lang, info)
             got += 1
             self._sleep(PAUSE)
         if got:

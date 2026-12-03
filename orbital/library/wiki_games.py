@@ -1,9 +1,11 @@
 """La ficha de un juego que no está en la tienda de Steam (Hearthstone, Diablo Immortal, World of Warcraft…), de Wikidata y
-Wikipedia en español, sin cuenta ni clave:
+Wikipedia en el idioma de las fichas (español o inglés, `localize.facts_language`), sin cuenta ni clave:
 
   wbsearchentities  -> el elemento del juego (el primero que Wikidata describe como juego)
-  wbgetentities     -> año (P577), desarrollador (P178) y géneros (P136), con sus nombres en español
-  page/summary      -> de qué trata (el resumen del artículo en español)
+  wbgetentities     -> año (P577), desarrollador (P178) y géneros (P136), con sus nombres en ese idioma (o en el otro)
+  page/summary      -> de qué trata (el resumen del artículo de es.wikipedia o en.wikipedia; sin artículo, el del otro)
+
+Cada idioma se guarda aparte: el español donde siempre (`info`, `at`) y los demás bajo su código (`"en": {"info", "at"}`).
 
 Solo texto: la imagen de Wikipedia muchas veces no es la portada (en Hearthstone, una foto de cosplay). Se guarda en
 disco y se pide en segundo plano, con calma; lo que no se encontró se vuelve a buscar al mes.
@@ -22,11 +24,12 @@ from urllib.parse import quote
 
 from ..atomic import atomic_write
 from ..net import NET_FAILURES, http_json
+from .localize import facts_language, other_facts_language
 
 log = logging.getLogger(__name__)
 
 API = "https://www.wikidata.org/w/api.php"
-SUMMARY = "https://es.wikipedia.org/api/rest_v1/page/summary/{title}"
+SUMMARY = "https://{lang}.wikipedia.org/api/rest_v1/page/summary/{title}"
 HEADERS = {"User-Agent": "Orbital/1.0 (consola personal; https://github.com/blandisc/orbital)"}
 REFRESH = 30 * 86400
 PAUSE = 1.0
@@ -59,8 +62,10 @@ def _ids(claims: dict, prop: str, limit: int) -> list[str]:
 
 
 def _genre(name: str) -> str:
-    """«Videojuego de rol de acción» -> «Rol de acción» (como los demás géneros de la biblioteca)."""
+    """«Videojuego de rol de acción» -> «Rol de acción»; «action role-playing video game» -> «Action role-playing» (como los
+    demás géneros de la biblioteca)."""
     name = re.sub(r"^(videojuego|juego) de (los |las |la |el )?", "", name.strip(), flags=re.I)
+    name = re.sub(r"\s+(video ?game|game)$", "", name, flags=re.I) or name
     return name[:1].upper() + name[1:]
 
 
@@ -73,21 +78,22 @@ def _first_sentences(text: str, limit: int = 320) -> str:
     return cut[: end + 1] if end > 80 else cut.rstrip() + "…"
 
 
-def lookup(title: str) -> dict | None:
-    """{"description", "year", "developer", "genres"} de ese juego ({} si no se encontró); None si no se pudo preguntar.
-    (Las pruebas cambian esta por una que no sale a internet; `find` es la de verdad.)"""
-    return find(title)
+def lookup(title: str, lang: str = "es") -> dict | None:
+    """{"description", "year", "developer", "genres"} de ese juego en ese idioma ({} si no se encontró); None si no se pudo
+    preguntar. (Las pruebas cambian esta por una que no sale a internet; `find` es la de verdad.)"""
+    return find(title, lang)
 
 
-def find(title: str) -> dict | None:
-    found = _get(f"{API}?action=wbsearchentities&search={quote(title)}&language=es&uselang=es&type=item&limit=6&format=json")
+def find(title: str, lang: str = "es") -> dict | None:
+    lang, other = facts_language(lang), other_facts_language(lang)
+    found = _get(f"{API}?action=wbsearchentities&search={quote(title)}&language={lang}&uselang={lang}&type=item&limit=6&format=json")
     if found is None:
         return None
     results = [r for r in found.get("search") or [] if isinstance(r, dict)]
     pick = next((r for r in results if GAME.search(str(r.get("description") or ""))), None)
     if pick is None:
         # «World of Warcraft: Midnight» (una expansión): el juego de antes de los dos puntos.
-        return find(title.split(":", 1)[0].strip()) if ":" in title else {}
+        return find(title.split(":", 1)[0].strip(), lang) if ":" in title else {}
     entity = _get(f"{API}?action=wbgetentities&ids={pick['id']}&props=claims|sitelinks&format=json")
     if entity is None:
         return None
@@ -96,16 +102,19 @@ def find(title: str) -> dict | None:
     developers, genres = _ids(claims, "P178", 2), _ids(claims, "P136", 3)
     names: dict[str, str] = {}
     if developers or genres:
-        labels = _get(f"{API}?action=wbgetentities&ids={'|'.join(developers + genres)}&props=labels&languages=es|en&format=json") or {}
+        labels = _get(f"{API}?action=wbgetentities&ids={'|'.join(developers + genres)}&props=labels&languages={lang}|{other}&format=json") or {}
         for qid, item in (labels.get("entities") or {}).items():
-            label = (item.get("labels") or {}).get("es") or (item.get("labels") or {}).get("en") or {}
+            label = (item.get("labels") or {}).get(lang) or (item.get("labels") or {}).get(other) or {}
             if label.get("value"):
                 names[qid] = str(label["value"])
     description = ""
-    page = ((body.get("sitelinks") or {}).get("eswiki") or {}).get("title")
-    if page:
-        summary = _get(SUMMARY.format(title=quote(str(page).replace(" ", "_"), safe="")))
-        description = _first_sentences(str((summary or {}).get("extract") or ""))
+    for wiki in (lang, other):  # el artículo en tu idioma; si no lo hay, el del otro (mejor eso que nada)
+        page = ((body.get("sitelinks") or {}).get(f"{wiki}wiki") or {}).get("title")
+        if page:
+            summary = _get(SUMMARY.format(lang=wiki, title=quote(str(page).replace(" ", "_"), safe="")))
+            description = _first_sentences(str((summary or {}).get("extract") or ""))
+        if description:
+            break
     genre_names = [_genre(names[g]) for g in genres if g in names]
     return {k: v for k, v in {
         "description": description, "year": _year(claims),
@@ -114,11 +123,11 @@ def find(title: str) -> dict | None:
 
 
 class WikiGames:
-    def __init__(self, path: Path | None, lookup_fn: Callable[[str], dict | None] | None = None, clock=time.time,
+    def __init__(self, path: Path | None, lookup_fn: Callable[[str, str], dict | None] | None = None, clock=time.time,
                  sleep=time.sleep) -> None:
         self.path = path
         # Se busca al llamar (no al definir): las pruebas cambian wiki_games.lookup por una que no sale a internet.
-        self._lookup = lookup_fn or (lambda title: lookup(title))
+        self._lookup = lookup_fn or (lambda title, lang: lookup(title, lang))
         self._clock, self._sleep = clock, sleep
         self._lock = threading.Lock()
         self._data: dict[str, dict] = {}
@@ -133,22 +142,37 @@ class WikiGames:
     def _key(title: str) -> str:
         return re.sub(r"\s+", " ", title.lower()).strip()
 
-    def cached(self, title: str) -> dict:
-        return dict((self._data.get(self._key(title)) or {}).get("info") or {})
+    def _entry(self, title: str, lang: str) -> dict:
+        """Lo guardado de ese juego en ese idioma: el español donde siempre; los demás, bajo su código."""
+        entry = self._data.get(self._key(title)) or {}
+        if facts_language(lang) == "es":
+            return entry if "at" in entry else {}
+        found = entry.get(facts_language(lang))
+        return found if isinstance(found, dict) else {}
 
-    def warm(self, titles: list[str], limit: int = 40, stop: threading.Event | None = None) -> int:
+    def cached(self, title: str, lang: str = "es") -> dict:
+        """La ficha en ese idioma; lo que le falte, del otro (nunca vacía si alguno la tiene)."""
+        return {**(self._entry(title, other_facts_language(lang)).get("info") or {}),
+                **(self._entry(title, lang).get("info") or {})}
+
+    def warm(self, titles: list[str], lang: str = "es", limit: int = 40, stop: Callable[[], bool] | None = None) -> int:
         got = 0
         for title in dict.fromkeys(t for t in titles if t):
-            if got >= limit or (stop is not None and stop.is_set()):
+            if got >= limit or (stop is not None and stop()):
                 break
-            entry = self._data.get(self._key(title))
+            entry = self._entry(title, lang)
             if entry and self._clock() - float(entry.get("at") or 0) < REFRESH:
                 continue
-            info = self._lookup(title)
+            info = self._lookup(title, lang)
             if info is None:
                 break  # sin red: otro día
             with self._lock:
-                self._data[self._key(title)] = {"info": info, "at": self._clock()}
+                fresh = {"info": info, "at": self._clock()}
+                saved = self._data.setdefault(self._key(title), {})
+                if facts_language(lang) == "es":
+                    saved.update(fresh)
+                else:
+                    saved[facts_language(lang)] = fresh
             got += 1
             self._sleep(PAUSE)
         if got:
