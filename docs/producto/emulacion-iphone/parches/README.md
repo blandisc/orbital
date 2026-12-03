@@ -39,6 +39,9 @@ sobre el commit base (`git apply --check`).
 
 ## MeloNX (Switch: Luigi's Mansion 3, Mario Kart 8, Mario Party Superstars)
 
+**Congelado el 2 dic 2026** (Fernando: este fue el último intento; Switch sigue con apps nativas armadas en la Mac). No se
+toca más; el parche queda como está instalado.
+
 `AzureDominus/melonx` en `55f84af15144e40d7fbe8984747855534d2a8ec1`, más `melonx.patch` (`git apply` desde la raíz del
 repo; trae `OrbitalMeloNX.swift` e `IndiceDePartidas.swift`). Luego:
 
