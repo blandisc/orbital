@@ -10,6 +10,34 @@ index 410bf21..6fb7812 100755
    echo "windres = [$(meson_quote $windres)]" >> $cross
    echo "windmc = [$(meson_quote $windmc)]" >> $cross
    if test "$cross_compile" = "yes"; then
+diff --git a/include/tcg/ios-jit.h b/include/tcg/ios-jit.h
+index df7e57e..34dc09d 100644
+--- a/include/tcg/ios-jit.h
++++ b/include/tcg/ios-jit.h
+@@ -16,4 +16,23 @@ void *xemu_ios_universal_jit_prepare_region(void *addr, size_t size);
+ bool xemu_ios_universal_jit_copy_code(void *dst, const void *src, size_t size);
+ bool xemu_ios_universal_jit_probe_split(void *rw_addr, void *rx_addr);
+ 
++/*
++ * Orbital (UJ-1): la zona de código se arma una sola vez. Se le pide al
++ * depurador que la prepare (un solo brk), se escribe por una segunda vista de
++ * escritura de las mismas páginas y se suelta al depurador. Si la segunda
++ * vista no se puede, queda el camino de antes: copiar cada pedazo con el
++ * depurador. Devuelve false si el depurador no preparó la zona.
++ */
++bool xemu_ios_universal_jit_setup_region(size_t size, void **rx_out,
++                                         void **rw_out);
++/* Lo mismo, al arrancar y antes de qemu_init (antes de las 640 corrutinas). */
++void xemu_ios_universal_jit_early_setup(size_t size);
++/* Tamaño de la zona armada al arrancar (0 si no hay). */
++size_t xemu_ios_universal_jit_early_size(void);
++/* Entrega la zona armada al arrancar, si hay una del tamaño pedido. */
++bool xemu_ios_universal_jit_take_early_region(size_t size, void **rx_out,
++                                              void **rw_out);
++/* Cuántas veces se le ha pedido algo al depurador (cada brk #0xf00d). */
++uint64_t xemu_ios_universal_jit_debugger_requests(void);
++
+ #endif /* TCG_IOS_JIT_H */
 diff --git a/ios/DukeX/DukeX/App/ContentView.swift b/ios/DukeX/DukeX/App/ContentView.swift
 index ab0229d..a2aaf9d 100644
 --- a/ios/DukeX/DukeX/App/ContentView.swift
@@ -585,6 +613,543 @@ index 3e19c60..f52ccc5 100644
    if not libglslang.found()
      # FIXME: Get spirv-tools to enable opt.
      glslang_opts = cmake.subproject_options()
+diff --git a/tcg/ios-jit.c b/tcg/ios-jit.c
+index 9ff4c49..d27675d 100644
+--- a/tcg/ios-jit.c
++++ b/tcg/ios-jit.c
+@@ -16,11 +16,44 @@
+ #if defined(__APPLE__)
+ #include <TargetConditionals.h>
+ #include <libkern/OSCacheControl.h>
++#include <mach/mach.h>
++#include <setjmp.h>
++#include <sys/mman.h>
+ #endif
+ 
+ static bool universal_jit_enabled;
+ static bool universal_jit_alias_backed;
+ 
++/*
++ * Orbital (UJ-1): cuenta cada pedido al depurador (cada brk #0xf00d) para
++ * medir en el aparato cuántas pausas cuesta arrancar. Antes eran ~642: 640
++ * corrutinas creadas con el depurador pegado (cada una manda SIGUSR2 y el
++ * depurador se detiene) más preparar y soltar.
++ */
++static uint64_t ios_jit_debugger_request_count;
++
++/* Zona armada al arrancar (antes de qemu_init). */
++static void *early_rx __attribute__((unused));
++static void *early_rw __attribute__((unused));
++static size_t early_size;
++static bool debugger_released __attribute__((unused));
++
++static void __attribute__((unused)) ios_jit_count_request(const char *what)
++{
++    uint64_t n = __atomic_add_fetch(&ios_jit_debugger_request_count, 1,
++                                    __ATOMIC_RELAXED);
++
++    if (n <= 8 || (n % 256) == 0) {
++        fprintf(stderr, "xemu-ios: JIT pedido al depurador #%" PRIu64 " (%s)\n",
++                n, what);
++    }
++}
++
++uint64_t xemu_ios_universal_jit_debugger_requests(void)
++{
++    return __atomic_load_n(&ios_jit_debugger_request_count, __ATOMIC_RELAXED);
++}
++
+ #if defined(__APPLE__) && defined(__aarch64__) && TARGET_OS_IPHONE && \
+     !TARGET_OS_SIMULATOR
+ #define XEMU_IOS_UNIVERSAL_JIT_BRK 1
+@@ -126,6 +159,7 @@ static void ios_jit_patch_universal_script(bool force)
+     patch_sent = true;
+     fprintf(stderr, "xemu-ios: Universal.js patch: sending Number bridge override%s\n",
+             force ? " (forced)" : "");
++    ios_jit_count_request("guion");
+     jit26_send_script(patch_script, sizeof(patch_script) - 1);
+     fprintf(stderr, "xemu-ios: Universal.js patch: returned\n");
+ }
+@@ -289,7 +323,6 @@ void *xemu_ios_universal_jit_prepare_region(void *addr, size_t size)
+ {
+ #if XEMU_IOS_UNIVERSAL_JIT_BRK
+     void *prepared_addr;
+-    const char *detach_env;
+ 
+     if (!xemu_ios_universal_jit_is_enabled() || size == 0) {
+         return addr;
+@@ -297,6 +330,7 @@ void *xemu_ios_universal_jit_prepare_region(void *addr, size_t size)
+ 
+     fprintf(stderr, "xemu-ios: Universal.js preparing JIT region %p (%zu bytes)\n",
+             addr, size);
++    ios_jit_count_request("preparar zona");
+     prepared_addr = jit26_prepare_region(addr, size);
+     if (prepared_addr == NULL) {
+         warn_report("Universal.js failed to prepare JIT region %p (size %zu)",
+@@ -308,11 +342,11 @@ void *xemu_ios_universal_jit_prepare_region(void *addr, size_t size)
+                     "(requested %p, size %zu)",
+                     prepared_addr, addr, size);
+     }
+-    detach_env = getenv("XEMU_IOS_UNIVERSAL_JIT_DETACH");
+-    if (detach_env == NULL || g_ascii_strcasecmp(detach_env, "0") != 0) {
+-        fprintf(stderr, "xemu-ios: Universal.js detach broker\n");
+-        jit26_detach();
+-    }
++    /*
++     * Orbital (UJ-1): ya no se suelta al depurador aquí. Se suelta en
++     * xemu_ios_universal_jit_setup_region solo cuando la vista de escritura
++     * funcionó; si no, el depurador se queda para copiar cada pedazo.
++     */
+     return prepared_addr;
+ #else
+     (void)size;
+@@ -349,6 +383,7 @@ bool xemu_ios_universal_jit_copy_code(void *dst, const void *src, size_t size)
+     for (attempt = 1; attempt <= 4; attempt++) {
+         size_t mismatch;
+ 
++        ios_jit_count_request("copiar pedazo");
+         ret = jit26_copy_code(dst, src, size);
+         ios_jit_sync_executable(dst, size);
+         mismatch = ios_jit_first_mismatch(dst, src, size);
+@@ -400,8 +435,10 @@ bool xemu_ios_universal_jit_copy_code(void *dst, const void *src, size_t size)
+         size >= 65536 || attempt > 1) {
+         fprintf(stderr,
+                 "xemu-ios: Universal.js copy code #%" PRIu64
+-                " dst=%p src=%p size=%zu ret=%" PRIu64 " attempts=%d\n",
+-                copy_index, dst, src, size, ret, MIN(attempt, 4));
++                " dst=%p src=%p size=%zu ret=%" PRIu64 " attempts=%d "
++                "pedidos=%" PRIu64 "\n",
++                copy_index, dst, src, size, ret, MIN(attempt, 4),
++                xemu_ios_universal_jit_debugger_requests());
+     }
+     if (ret == 0) {
+         return true;
+@@ -435,3 +472,247 @@ bool xemu_ios_universal_jit_probe_split(void *rw_addr, void *rx_addr)
+ #endif
+     return true;
+ }
++
++/*
++ * Orbital (UJ-1, 3 dic 2026): armar la zona de código una sola vez.
++ *
++ * StikDebug (universal.js, prepare_memory_region) escribe un byte en cada
++ * página de 16 KB de la zona con el depurador; desde ahí esas páginas se
++ * pueden ejecutar aunque cambie lo que tienen. Así lo hace iCube (Dolphin) con
++ * el mismo StikDebug: prepara, hace una segunda vista de escritura con
++ * vm_remap y suelta al depurador (Source/Core/Common/MemoryUtil_iOS_LuckTXM.cpp).
++ * Aquí igual: un brk para preparar, uno para soltar, y el código traducido se
++ * escribe por la vista de escritura sin volver a pedir nada.
++ */
++#if XEMU_IOS_UNIVERSAL_JIT_BRK
++/*
++ * StikDebug escribe la dirección de cada página con 9 cifras hexadecimales
++ * (fillAddress en JSDebugSupport.swift): arriba de 64 GB prepararía otra
++ * página sin avisar. Se pide la zona abajo de ese límite.
++ */
++#define IOS_JIT_BROKER_ADDRESS_LIMIT ((uintptr_t)1 << 36)
++#define IOS_JIT_REGION_HINT ((uintptr_t)1 << 32)
++
++static sigjmp_buf ios_jit_probe_jmp;
++static volatile sig_atomic_t ios_jit_probe_faulted;
++
++static void ios_jit_probe_fault(int sig)
++{
++    ios_jit_probe_faulted = sig;
++    siglongjmp(ios_jit_probe_jmp, 1);
++}
++
++/*
++ * Escribe una función mínima por la vista de escritura y la llama por la de
++ * ejecución. Si iOS no la deja correr y avisa con una señal, se cacha y se
++ * toma el camino de antes. (Si iOS mata la app sin señal, no hay forma de
++ * cacharlo: el rastro dice hasta dónde llegó.)
++ */
++static bool ios_jit_guarded_alias_probe(void *rw, void *rx)
++{
++    typedef uint64_t (*probe_fn)(void);
++    struct sigaction net, old_bus, old_segv, old_ill;
++    volatile uint64_t result = 0;
++
++    ios_jit_write_probe(rw);
++    ios_jit_sync_alias((char *)rw + 4, (char *)rx + 4, 12);
++
++    memset(&net, 0, sizeof(net));
++    net.sa_handler = ios_jit_probe_fault;
++    sigemptyset(&net.sa_mask);
++    sigaction(SIGBUS, &net, &old_bus);
++    sigaction(SIGSEGV, &net, &old_segv);
++    sigaction(SIGILL, &net, &old_ill);
++
++    ios_jit_probe_faulted = 0;
++    fprintf(stderr, "xemu-ios: JIT prueba por la vista de escritura: llamando %p\n",
++            (char *)rx + 4);
++    if (sigsetjmp(ios_jit_probe_jmp, 1) == 0) {
++        result = ((probe_fn)((char *)rx + 4))();
++    }
++
++    sigaction(SIGBUS, &old_bus, NULL);
++    sigaction(SIGSEGV, &old_segv, NULL);
++    sigaction(SIGILL, &old_ill, NULL);
++
++    fprintf(stderr, "xemu-ios: JIT prueba por la vista de escritura: resultado=%"
++            PRIu64 " señal=%d\n", (uint64_t)result, (int)ios_jit_probe_faulted);
++    return !ios_jit_probe_faulted && result == 42;
++}
++
++bool xemu_ios_universal_jit_setup_region(size_t size, void **rx_out,
++                                         void **rw_out)
++{
++    void *rx;
++    void *rw = NULL;
++    void *prepared;
++    vm_address_t alias = 0;
++    vm_prot_t cur_prot, max_prot;
++    kern_return_t kr;
++    const char *why = NULL;
++    const char *force_copy = getenv("XEMU_IOS_JIT_FORZAR_COPIA");
++    const char *detach_env = getenv("XEMU_IOS_UNIVERSAL_JIT_DETACH");
++
++    if (debugger_released) {
++        /* Sin depurador, otro brk tumbaría la app con SIGTRAP. */
++        fprintf(stderr, "xemu-ios: JIT el depurador ya se soltó; no se puede "
++                "preparar otra zona\n");
++        return false;
++    }
++
++    rx = mmap((void *)IOS_JIT_REGION_HINT, size, PROT_READ | PROT_EXEC,
++              MAP_PRIVATE | MAP_ANON, -1, 0);
++    if (rx == MAP_FAILED) {
++        fprintf(stderr, "xemu-ios: JIT no se pudo reservar la zona de %zu bytes: "
++                "%s\n", size, g_strerror(errno));
++        return false;
++    }
++    if ((uintptr_t)rx + size > IOS_JIT_BROKER_ADDRESS_LIMIT) {
++        fprintf(stderr, "xemu-ios: JIT aviso: la zona %p queda arriba de 64 GB; "
++                "StikDebug podría preparar otra dirección\n", rx);
++    }
++
++    prepared = xemu_ios_universal_jit_prepare_region(rx, size);
++    if (prepared != rx) {
++        munmap(rx, size);
++        fprintf(stderr, "xemu-ios: JIT el depurador no preparó la zona "
++                "(devolvió %p)\n", prepared);
++        return false;
++    }
++
++    if (force_copy != NULL && g_ascii_strcasecmp(force_copy, "1") == 0) {
++        why = "XEMU_IOS_JIT_FORZAR_COPIA=1";
++    } else {
++        kr = vm_remap(mach_task_self(), &alias, size, 0, VM_FLAGS_ANYWHERE,
++                      mach_task_self(), (vm_address_t)rx, FALSE, &cur_prot,
++                      &max_prot, VM_INHERIT_NONE);
++        if (kr != KERN_SUCCESS) {
++            why = "vm_remap falló";
++            fprintf(stderr, "xemu-ios: JIT vm_remap falló (0x%x)\n", kr);
++        } else if (mprotect((void *)alias, size, PROT_READ | PROT_WRITE) != 0) {
++            why = "mprotect de la vista de escritura falló";
++            fprintf(stderr, "xemu-ios: JIT mprotect RW falló: %s\n",
++                    g_strerror(errno));
++            munmap((void *)alias, size);
++        } else if (!ios_jit_guarded_alias_probe((void *)alias, rx)) {
++            why = "la prueba por la vista de escritura falló";
++            munmap((void *)alias, size);
++        } else {
++            rw = (void *)alias;
++        }
++    }
++
++    if (rw != NULL) {
++        universal_jit_alias_backed = true;
++        if (detach_env == NULL || g_ascii_strcasecmp(detach_env, "0") != 0) {
++            ios_jit_count_request("soltar");
++            jit26_detach();
++            debugger_released = true;
++        }
++        fprintf(stderr,
++                "xemu-ios: JIT camino=vista-de-escritura rx=%p rw=%p "
++                "tamaño=%zu pedidos=%" PRIu64 " depurador=%s\n",
++                rx, rw, size, xemu_ios_universal_jit_debugger_requests(),
++                debugger_released ? "suelto" : "pegado");
++    } else {
++        /* Respaldo: el camino de antes, un pedido al depurador por pedazo. */
++        rw = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON,
++                  -1, 0);
++        if (rw == MAP_FAILED) {
++            fprintf(stderr, "xemu-ios: JIT respaldo: no se pudo reservar la "
++                    "memoria de escritura: %s\n", g_strerror(errno));
++            munmap(rx, size);
++            return false;
++        }
++        universal_jit_alias_backed = false;
++        fprintf(stderr,
++                "xemu-ios: JIT camino=copia-por-pedazo (respaldo: %s) rx=%p "
++                "rw=%p tamaño=%zu pedidos=%" PRIu64 " depurador=pegado\n",
++                why, rx, rw, size, xemu_ios_universal_jit_debugger_requests());
++        if (!xemu_ios_universal_jit_probe_split(rw, rx)) {
++            munmap(rw, size);
++            munmap(rx, size);
++            return false;
++        }
++    }
++
++    *rx_out = rx;
++    *rw_out = rw;
++    return true;
++}
++
++void xemu_ios_universal_jit_early_setup(size_t size)
++{
++    size_t page = getpagesize();
++    void *rx;
++    void *rw;
++
++    if (!xemu_ios_universal_jit_is_enabled() || size == 0) {
++        return;
++    }
++    size = ROUND_UP(size, page);
++    if (early_rx != NULL) {
++        fprintf(stderr, "xemu-ios: JIT al arrancar: ya hay zona (%zu bytes), "
++                "se reusa\n", early_size);
++        return;
++    }
++    fprintf(stderr, "xemu-ios: JIT al arrancar: armando zona de %zu bytes antes "
++            "de qemu_init\n", size);
++    if (!xemu_ios_universal_jit_setup_region(size, &rx, &rw)) {
++        fprintf(stderr, "xemu-ios: JIT al arrancar: no se pudo; se intenta otra "
++                "vez dentro de qemu_init\n");
++        return;
++    }
++    early_rx = rx;
++    early_rw = rw;
++    early_size = size;
++}
++
++size_t xemu_ios_universal_jit_early_size(void)
++{
++    return early_size;
++}
++
++bool xemu_ios_universal_jit_take_early_region(size_t size, void **rx_out,
++                                              void **rw_out)
++{
++    if (early_rx == NULL || size != early_size) {
++        return false;
++    }
++    *rx_out = early_rx;
++    *rw_out = early_rw;
++    fprintf(stderr, "xemu-ios: JIT zona del arranque entregada a TCG rx=%p "
++            "rw=%p tamaño=%zu pedidos=%" PRIu64 "\n",
++            early_rx, early_rw, early_size,
++            xemu_ios_universal_jit_debugger_requests());
++    return true;
++}
++#else
++bool xemu_ios_universal_jit_setup_region(size_t size, void **rx_out,
++                                         void **rw_out)
++{
++    (void)size;
++    (void)rx_out;
++    (void)rw_out;
++    return false;
++}
++
++void xemu_ios_universal_jit_early_setup(size_t size)
++{
++    (void)size;
++}
++
++size_t xemu_ios_universal_jit_early_size(void)
++{
++    return 0;
++}
++
++bool xemu_ios_universal_jit_take_early_region(size_t size, void **rx_out,
++                                              void **rw_out)
++{
++    (void)size;
++    (void)rx_out;
++    (void)rw_out;
++    return false;
++}
++#endif
+diff --git a/tcg/region.c b/tcg/region.c
+index b212cc3..6ce6381 100644
+--- a/tcg/region.c
++++ b/tcg/region.c
+@@ -708,81 +708,33 @@ static int alloc_code_gen_buffer(size_t size, int splitwx, Error **errp)
+     if (xemu_ios_universal_jit_is_enabled()) {
+         void *buf_rw;
+         void *buf_rx;
+-        void *prepared_addr;
+-        mach_vm_address_t remap_addr;
+-        vm_prot_t cur_prot, max_prot;
+-        kern_return_t ret;
+ 
+-        flags = MAP_PRIVATE | MAP_ANONYMOUS;
+-
+-        buf_rx = mmap(NULL, size, host_prot_read_exec(), flags, -1, 0);
+-        if (buf_rx == MAP_FAILED) {
+-            error_setg_errno(errp, errno,
+-                             "allocate %zu bytes for jit rx buffer", size);
+-            return -1;
+-        }
+-
+-        prepared_addr = xemu_ios_universal_jit_prepare_region(buf_rx,
+-                                                              size);
+-        if (prepared_addr == NULL) {
+-            munmap(buf_rx, size);
+-            error_setg(errp, "Universal.js returned a null JIT region");
+-            return -1;
+-        }
+-
+-        if (prepared_addr != buf_rx) {
+-            munmap(buf_rx, size);
+-            error_setg(errp, "Universal.js returned unexpected JIT region");
+-            return -1;
+-        }
+-
+-        remap_addr = 0;
+-        ret = mach_vm_remap(mach_task_self(),
+-                            &remap_addr,
+-                            size,
+-                            0,
+-                            VM_FLAGS_ANYWHERE,
+-                            mach_task_self(),
+-                            (mach_vm_address_t)buf_rx,
+-                            false,
+-                            &cur_prot,
+-                            &max_prot,
+-                            VM_INHERIT_NONE);
+-        if (ret != KERN_SUCCESS) {
+-            munmap(buf_rx, size);
+-            error_setg(errp, "vm_remap for iOS Universal.js jit failed");
+-            return -1;
+-        }
+-
+-        buf_rw = (void *)remap_addr;
+-        if (mprotect(buf_rw, size, PROT_READ | PROT_WRITE) != 0) {
+-            error_setg_errno(errp, errno,
+-                             "mprotect for iOS Universal.js jit rw alias");
+-            munmap(buf_rw, size);
+-            munmap(buf_rx, size);
++        /*
++         * Orbital (UJ-1): la zona normalmente ya se armó al arrancar, antes de
++         * qemu_init (xemu_ios_universal_jit_early_setup en ui/xemu.c), con un
++         * solo pedido al depurador para prepararla y otro para soltarlo. Si no,
++         * se arma aquí igual. Si la vista de escritura no se puede, queda el
++         * respaldo de antes: copiar cada pedazo con el depurador.
++         */
++        if (!xemu_ios_universal_jit_take_early_region(size, &buf_rx,
++                                                      &buf_rw) &&
++            !xemu_ios_universal_jit_setup_region(size, &buf_rx, &buf_rw)) {
++            error_setg(errp, "Universal.js: el depurador no preparó la zona de JIT");
+             return -1;
+         }
+ 
+         region.start_aligned = buf_rw;
+         region.total_size = size;
+-        tcg_splitwx_diff = buf_rx - buf_rw;
+-        xemu_ios_universal_jit_set_alias_backed(true);
++        tcg_splitwx_diff = (char *)buf_rx - (char *)buf_rw;
+         fprintf(stderr,
+-                "xemu-ios: Universal.js dual-map JIT active rw=%p rx=%p "
++                "xemu-ios: Universal.js split JIT active rw=%p rx=%p "
+                 "size=%zu\n",
+                 buf_rw, buf_rx, size);
+ 
+-        if (!xemu_ios_universal_jit_probe_split(buf_rw, buf_rx)) {
+-            xemu_ios_universal_jit_set_alias_backed(false);
+-            munmap(buf_rx, region.total_size);
+-            munmap(buf_rw, region.total_size);
+-            error_setg(errp, "Universal.js split JIT probe failed");
+-            return -1;
+-        }
+-
+         /*
+-         * Xemu writes translated code into the RW alias. The RX mapping shares
+-         * the same pages, matching the external iOS 26 JIT broker path.
++         * TCG escribe el código traducido en buf_rw. Con la vista de
++         * escritura, buf_rx son las mismas páginas; sin ella, el depurador
++         * copia cada pedazo (xemu_ios_universal_jit_copy_code).
+          */
+         return PROT_READ | PROT_WRITE;
+     }
+@@ -857,6 +809,15 @@ void tcg_region_init(size_t tb_size, int splitwx, unsigned max_threads)
+     if (tb_size > MAX_CODE_GEN_BUFFER_SIZE) {
+         tb_size = MAX_CODE_GEN_BUFFER_SIZE;
+     }
++#ifdef CONFIG_IOS
++    /*
++     * Orbital (UJ-1): si la zona ya se armó al arrancar, TCG usa ese tamaño;
++     * después de soltar al depurador no se puede preparar otra.
++     */
++    if (xemu_ios_universal_jit_early_size() != 0) {
++        tb_size = xemu_ios_universal_jit_early_size();
++    }
++#endif
+ 
+     have_prot = alloc_code_gen_buffer(tb_size, splitwx, &error_fatal);
+     assert(have_prot >= 0);
+diff --git a/ui/xemu.c b/ui/xemu.c
+index cff1b31..448eede 100644
+--- a/ui/xemu.c
++++ b/ui/xemu.c
+@@ -28,6 +28,9 @@
+ /* Ported SDL 1.2 code to 2.0 by Dave Airlie. */
+ 
+ #include "qemu/osdep.h"
++#ifdef CONFIG_IOS
++#include "tcg/ios-jit.h"
++#endif
+ #include "qemu/module.h"
+ #include "qemu/thread.h"
+ #include "qemu/main-loop.h"
+@@ -313,6 +316,29 @@ static void ios_refresh_metal_layer_hud(void)
+     }
+ }
+ 
++/*
++ * Orbital (UJ-1): el tamaño de la zona de JIT sale de "-accel tcg,...,tb-size=N"
++ * (en MB), igual que lo lee TCG. Sin tb-size, 0: la zona se arma en qemu_init.
++ */
++static size_t ios_jit_tb_size_from_argv(int argc, char **argv)
++{
++    for (int i = 1; i + 1 < argc; i++) {
++        if (argv[i] && strcmp(argv[i], "-accel") == 0 && argv[i + 1]) {
++            const char *p = strstr(argv[i + 1], "tb-size=");
++            unsigned long mb;
++
++            if (!p) {
++                continue;
++            }
++            mb = strtoul(p + strlen("tb-size="), NULL, 10);
++            if (mb > 0 && mb <= 2048) {
++                return (size_t)mb << 20;
++            }
++        }
++    }
++    return 0;
++}
++
+ static unsigned int ios_coroutine_prime_count(void)
+ {
+     const char *value = getenv("XEMU_IOS_COROUTINE_PRIME_COUNT");
+@@ -2204,6 +2230,15 @@ int main(int argc, char **argv)
+      * signal once JIT is active, so keep a deeper pre-JIT reserve for the vCPU
+      * and block I/O paths.
+      */
++    /*
++     * Orbital (UJ-1): la zona de JIT se arma antes de las corrutinas. Con el
++     * depurador pegado, cada corrutina nueva (SIGUSR2) era una pausa: 640
++     * pausas y ~19 s. Así se le pide al depurador preparar y soltar (dos
++     * pedidos) y las corrutinas se crean ya sin él.
++     */
++    xemu_ios_universal_jit_early_setup(ios_jit_tb_size_from_argv(gArgc, gArgv));
++    IOS_LOG("JIT: pedidos al depurador antes de qemu_init=%llu",
++            (unsigned long long)xemu_ios_universal_jit_debugger_requests());
+     xemu_ios_coroutine_prime_global_pool(ios_coroutine_prime_count());
+     IOS_LOG("qemu_init: enter");
+     qemu_init(gArgc, gArgv);
 diff --git a/ios/DukeX/DukeX/App/OrbitalJugar.swift b/ios/DukeX/DukeX/App/OrbitalJugar.swift
 new file mode 100644
 index 0000000..4a41ca0

@@ -57,4 +57,7 @@ import UIKit
     /// HB-B: avisa la velocidad al empezar a sostener «Orbital» (la máxima) y al soltarlo (la de antes), para que Orbital
     /// diga «×3» solo mientras lo sostienes.
     @objc optional func alAcelerar(_ avisar: @escaping @MainActor (Double) -> Void)
+    /// UJ-3: los ajustes de jugar de Orbital (los mismos que leen las apps de consola): si se ven los botones de la pantalla,
+    /// qué tanto y si vibran. Con un mando conectado se esconden de todos modos.
+    @objc optional func ponerBotones(_ visibles: Bool, opacidad: Double, vibrar: Bool)
 }

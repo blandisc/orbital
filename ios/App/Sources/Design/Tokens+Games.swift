@@ -83,6 +83,11 @@ extension DS {
         static let padStick: CGFloat = 92
         static let padShoulder = CGSize(width: 76, height: 34)
         static let padSeeThrough = 0.45
+        /// «Qué tanto se ven» en Ajustes › Juegos › Al jugar (UJ-3): de casi invisibles a sólidos, como `AjustesDeJuego.opacidad`.
+        static let padOpacityRange = 0.2...1.0
+        /// UJ-2: el arte que Orbital le deja a la app de consola para su telón: lo bastante para verse nítido a 240 pt, y ligero.
+        static let curtainArtPixels: CGFloat = 720
+        static let curtainArtQuality: CGFloat = 0.8
         /// La pausa (PX-B, 3 dic 2026): sube desde abajo hasta este ancho (en el Duo abierto y el iPad no se estira) y,
         /// acostado, va a la derecha con este ancho; el juego se hace chico a la izquierda.
         static let pauseWidth: CGFloat = 560

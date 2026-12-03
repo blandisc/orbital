@@ -28,7 +28,8 @@ struct GameInsideView: View {
     @State private var skins: InsideSkinsModel?
     @State private var showsSkins = false
     /// PM1: el sonido del juego (Fer, 2 dic 2026). Vale para todos los juegos dentro; el del iPhone no se toca.
-    @AppStorage(InsideLaunch.soundKey) private var sound = true
+    /// PM1 y UJ-3: el sonido es el de Orbital › Ajustes › Juegos › Al jugar; la tecla de la pausa lo cambia ahí mismo.
+    @State private var sound = AjustesDeJuego.leer().sonido
     /// PM5: el aviso de «mantén Orbital para ir más rápido», solo la primera vez.
     @AppStorage("games.inside.holdHint") private var holdHintShown = false
     @State private var showsHoldHint = false
@@ -160,6 +161,9 @@ struct GameInsideView: View {
                                      hint: Text("Solo el del juego")) {
                 sound.toggle()
                 playing.open.ponerSonido?(sound)
+                var settings = AjustesDeJuego.leer()
+                settings.sonido = sound
+                do { try settings.guardar() } catch { Logger(subsystem: "mx.iracheta.orbital", category: "juegos").info("No se guardó el sonido: \(error.localizedDescription)") }
             })
         }
         let fast = playing.open.velocidad > 1
@@ -327,14 +331,14 @@ struct InsideSession {
                              partida: partida, partidas: OrbitalPartidas.start([partida]))
     }
 
-    /// PM1: el sonido de los juegos dentro (prendido si nunca lo cambiaste).
-    static let soundKey = "games.inside.sound"
-
     static func open(_ s: InsideSession, onPause: @escaping @MainActor () -> Void) -> OrbitalJuegoAbierto? {
         let open = InsideEngines.delta?.jugar(rom: s.rom, consola: s.console, partida: s.save, alPausar: onPause)
         if let open {
             continueFromInstant(s, open: open)
-            open.ponerSonido?(UserDefaults.standard.object(forKey: soundKey) as? Bool ?? true)
+            // UJ-3: los ajustes de jugar de Orbital, los mismos que leen las apps de consola.
+            let settings = AjustesDeJuego.leer()
+            open.ponerSonido?(settings.sonido)
+            open.ponerBotones?(settings.botones, opacidad: settings.opacidad, vibrar: settings.vibracion)
             InsideCheatsModel.applySaved(folder: s.rom.deletingLastPathComponent(), to: open)
             InsideSkinsModel.applySaved(console: s.console, to: open)
         }
