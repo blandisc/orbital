@@ -239,10 +239,10 @@ index ec49667..28ba3b4 100644
  final class DukeXExternalDisplaySceneDelegate: NSObject, UIWindowSceneDelegate {
 diff --git a/ios/DukeX/DukeX/App/OrbitalJugar.swift b/ios/DukeX/DukeX/App/OrbitalJugar.swift
 new file mode 100644
-index 0000000..8ca95b8
+index 0000000..5a1ee3d
 --- /dev/null
 +++ b/ios/DukeX/DukeX/App/OrbitalJugar.swift
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,236 @@
 +import Darwin
 +import Foundation
 +import Metal
@@ -339,7 +339,29 @@ index 0000000..8ca95b8
 +
 +    /// Fase 5: el juego arrancó; si el proceso está depurado (StikDebug lo enganchó), tiene JIT, el modo rápido.
 +    static func anotarArranque() {
++        if nombre != nil { OrbitalNucleo.ponerSonido(AjustesDeJuego.leer().sonido) }   // UJ-3: el sonido de Orbital
 +        MotorInfo.anotarRapido(OrbitalJIT.activo, motor: motor)
++    }
++}
++
++/// IJ-A y UJ-3 (3 dic 2026): lo que la pausa de Orbital le pide al núcleo de la Xbox. El núcleo solo anota el pedido y lo
++/// aplica en su ciclo de pantalla con su candado (`xemu_ios_set_paused`, `xemu_ios_set_volume` en ui/xemu.c).
++enum OrbitalNucleo {
++    nonisolated(unsafe) static var handle: UnsafeMutableRawPointer?
++    /// El sonido como quedó en la pausa (o en Orbital › Al jugar), para la tecla de la pausa.
++    nonisolated(unsafe) static var sonido = true
++
++    static func pausar(_ congelar: Bool) {
++        typealias Funcion = @convention(c) (Bool) -> Void
++        guard let handle, let simbolo = dlsym(handle, "xemu_ios_set_paused") else { return }
++        unsafeBitCast(simbolo, to: Funcion.self)(congelar)
++    }
++
++    static func ponerSonido(_ prendido: Bool) {
++        typealias Funcion = @convention(c) (Float) -> Void
++        sonido = prendido
++        guard let handle, let simbolo = dlsym(handle, "xemu_ios_set_volume") else { return }
++        unsafeBitCast(simbolo, to: Funcion.self)(prendido ? 1 : 0)
 +    }
 +}
 +
@@ -618,7 +640,7 @@ index e20e5dd..ad10f78 100644
          let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey, .totalFileAllocatedSizeKey]
          return try FileManager.default.contentsOfDirectory(
 diff --git a/ios/DukeX/DukeX/Presenter/ExitOverlay/GameplayExitOverlayView.swift b/ios/DukeX/DukeX/Presenter/ExitOverlay/GameplayExitOverlayView.swift
-index b48244f..69f8078 100644
+index b48244f..740953d 100644
 --- a/ios/DukeX/DukeX/Presenter/ExitOverlay/GameplayExitOverlayView.swift
 +++ b/ios/DukeX/DukeX/Presenter/ExitOverlay/GameplayExitOverlayView.swift
 @@ -7,6 +7,9 @@ final class GameplayExitOverlayView: UIView {
@@ -631,7 +653,7 @@ index b48244f..69f8078 100644
      private let restartButton = UIButton(type: .system)
      private let exitButton = UIButton(type: .system)
      private let cancelButton = UIButton(type: .system)
-@@ -34,7 +37,27 @@ final class GameplayExitOverlayView: UIView {
+@@ -34,7 +37,32 @@ final class GameplayExitOverlayView: UIView {
          isVisible ? hide() : show()
      }
  
@@ -642,13 +664,18 @@ index b48244f..69f8078 100644
 +        // Orbital (IJ-A): un juego que abrió Orbital abre la pausa de Orbital; lo de DukeX queda en «Más de Xbox».
 +        if let nombre = OrbitalJugar.nombre, !completoPedido, !isVisible, !actionHasBeenRequested,
 +           let base = window?.rootViewController {
++            OrbitalNucleo.pausar(true)
 +            PausaOrbital.presentar(sobre: base, juego: nombre, teclas: [
++                .sonido(prendido: OrbitalNucleo.sonido) { OrbitalNucleo.ponerSonido(!OrbitalNucleo.sonido) },
 +                TeclaDePausa("mas", nombre: Textos.masDeLaConsola("Xbox"), simbolo: "ellipsis.circle") { [weak self] in
++                    PausaOrbital.cerrarAbierta()
++                    OrbitalNucleo.pausar(false)
 +                    self?.completoPedido = true
 +                    self?.show()
 +                },
-+            ], congela: false, seguir: {}, volver: { [weak self] in
++            ], seguir: { OrbitalNucleo.pausar(false) }, volver: { [weak self] in
 +                // El menú de DukeX enseña «Saliendo…» mientras el disco se guarda; luego, a Orbital.
++                OrbitalNucleo.pausar(false)   // la Xbox corre para cerrar bien y guardar el disco
 +                self?.completoPedido = true
 +                self?.show()
 +                self?.confirmOrbital()
@@ -659,7 +686,7 @@ index b48244f..69f8078 100644
          guard !isVisible,
                !actionHasBeenRequested,
                CACurrentMediaTime() >= suppressShowUntil else {
-@@ -145,6 +168,7 @@ final class GameplayExitOverlayView: UIView {
+@@ -145,6 +173,7 @@ final class GameplayExitOverlayView: UIView {
  
      @discardableResult
      private func handleTouchEnded(at point: CGPoint) -> Bool {
@@ -667,7 +694,7 @@ index b48244f..69f8078 100644
          let restartFrame = restartButton.convert(restartButton.bounds, to: self).insetBy(dx: -12, dy: -10)
          let exitFrame = exitButton.convert(exitButton.bounds, to: self).insetBy(dx: -12, dy: -10)
          let cancelFrame = cancelButton.convert(cancelButton.bounds, to: self).insetBy(dx: -12, dy: -10)
-@@ -154,6 +178,10 @@ final class GameplayExitOverlayView: UIView {
+@@ -154,6 +183,10 @@ final class GameplayExitOverlayView: UIView {
              "point=\(NativeMetalDiagnostics.point(point)) restart=\(NativeMetalDiagnostics.rect(restartFrame)) exit=\(NativeMetalDiagnostics.rect(exitFrame)) cancel=\(NativeMetalDiagnostics.rect(cancelFrame)) panel=\(NativeMetalDiagnostics.rect(panelFrame))"
          )
  
@@ -678,7 +705,7 @@ index b48244f..69f8078 100644
          if restartFrame.contains(point) {
              confirmRestart()
              return true
-@@ -197,7 +225,7 @@ final class GameplayExitOverlayView: UIView {
+@@ -197,7 +230,7 @@ final class GameplayExitOverlayView: UIView {
          actionStack.distribution = .fillEqually
          actionStack.spacing = 8
  
@@ -687,7 +714,7 @@ index b48244f..69f8078 100644
          stack.axis = .vertical
          stack.alignment = .fill
          stack.spacing = 8
-@@ -219,6 +247,12 @@ final class GameplayExitOverlayView: UIView {
+@@ -219,6 +252,12 @@ final class GameplayExitOverlayView: UIView {
          messageLabel.numberOfLines = 0
          messageLabel.textAlignment = .center
  
@@ -700,7 +727,7 @@ index b48244f..69f8078 100644
          restartButton.configuration = primaryButtonConfiguration(
              title: session.isDashboard ? "Restart Dashboard" : "Restart Game",
              color: .systemGreen
-@@ -249,6 +283,7 @@ final class GameplayExitOverlayView: UIView {
+@@ -249,6 +288,7 @@ final class GameplayExitOverlayView: UIView {
              stack.trailingAnchor.constraint(equalTo: panelView.contentView.trailingAnchor, constant: -14),
              stack.topAnchor.constraint(equalTo: panelView.contentView.topAnchor, constant: 14),
              stack.bottomAnchor.constraint(equalTo: panelView.contentView.bottomAnchor, constant: -14),
@@ -708,7 +735,7 @@ index b48244f..69f8078 100644
              restartButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 38),
              exitButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 38),
              cancelButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 36),
-@@ -257,6 +292,16 @@ final class GameplayExitOverlayView: UIView {
+@@ -257,6 +297,16 @@ final class GameplayExitOverlayView: UIView {
          accessibilityLabel = session.isDashboard ? "Exit Dashboard Menu" : "Exit Gameplay Menu"
      }
  
@@ -725,7 +752,7 @@ index b48244f..69f8078 100644
      @objc private func confirmExit() {
          guard !actionHasBeenRequested else {
              return
-@@ -264,6 +309,7 @@ final class GameplayExitOverlayView: UIView {
+@@ -264,6 +314,7 @@ final class GameplayExitOverlayView: UIView {
  
          NativeMetalDiagnostics.log("EXIT_CONFIRM", "dashboard=\(session.isDashboard ? 1 : 0)")
          actionHasBeenRequested = true
@@ -733,7 +760,7 @@ index b48244f..69f8078 100644
          restartButton.isEnabled = false
          exitButton.isEnabled = false
          cancelButton.isEnabled = false
-@@ -272,7 +318,11 @@ final class GameplayExitOverlayView: UIView {
+@@ -272,7 +323,11 @@ final class GameplayExitOverlayView: UIView {
              "Stopping the dashboard and returning to Games." :
              "Stopping \(session.displayTitle) and returning to Games."
          exitButton.configuration = primaryButtonConfiguration(title: "Exiting", color: .systemGray)
@@ -746,7 +773,7 @@ index b48244f..69f8078 100644
      }
  
      @objc private func confirmRestart() {
-@@ -282,6 +332,7 @@ final class GameplayExitOverlayView: UIView {
+@@ -282,6 +337,7 @@ final class GameplayExitOverlayView: UIView {
  
          NativeMetalDiagnostics.log("RESTART_CONFIRM", "dashboard=\(session.isDashboard ? 1 : 0)")
          actionHasBeenRequested = true
@@ -754,7 +781,7 @@ index b48244f..69f8078 100644
          restartButton.isEnabled = false
          exitButton.isEnabled = false
          cancelButton.isEnabled = false
-@@ -313,6 +364,7 @@ final class GameplayExitOverlayView: UIView {
+@@ -313,6 +369,7 @@ final class GameplayExitOverlayView: UIView {
  
      private func showRestartUnavailable() {
          actionHasBeenRequested = false
@@ -762,7 +789,7 @@ index b48244f..69f8078 100644
          restartButton.isEnabled = true
          exitButton.isEnabled = true
          cancelButton.isEnabled = true
-@@ -326,6 +378,7 @@ final class GameplayExitOverlayView: UIView {
+@@ -326,6 +383,7 @@ final class GameplayExitOverlayView: UIView {
  
      private func restoreDefaultState() {
          actionHasBeenRequested = false
@@ -840,10 +867,18 @@ index 50ea038..715adc3 100644
          }
          if externalDisplayWindow?.screen === screen {
 diff --git a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
-index 9046054..a7b8234 100644
+index 9046054..b75da75 100644
 --- a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
 +++ b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
-@@ -556,7 +556,7 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -246,6 +246,7 @@ final class EmulatorCoreRuntime: ObservableObject {
+ 
+         NSLog("Resolved xemu_ios_main")
+         self.handle = handle
++        OrbitalNucleo.handle = handle   // Orbital: pausa y sonido desde la pausa de Orbital
+         let entryPoint = unsafeBitCast(symbol, to: XemuMain.self)
+         self.entryPoint = entryPoint
+         return entryPoint
+@@ -556,7 +557,7 @@ final class EmulatorCoreRuntime: ObservableObject {
      ) -> Int32 {
          MetalDiagnostics.configurePerformanceHUD()
          let bundleIdentifier = Bundle.main.bundleIdentifier?.lowercased() ?? ""
@@ -1358,7 +1393,7 @@ index b212cc3..6ce6381 100644
      have_prot = alloc_code_gen_buffer(tb_size, splitwx, &error_fatal);
      assert(have_prot >= 0);
 diff --git a/ui/xemu.c b/ui/xemu.c
-index cff1b31..448eede 100644
+index cff1b31..4ba360e 100644
 --- a/ui/xemu.c
 +++ b/ui/xemu.c
 @@ -28,6 +28,9 @@
@@ -1371,7 +1406,50 @@ index cff1b31..448eede 100644
  #include "qemu/module.h"
  #include "qemu/thread.h"
  #include "qemu/main-loop.h"
-@@ -313,6 +316,29 @@ static void ios_refresh_metal_layer_hud(void)
+@@ -245,6 +248,42 @@ void xemu_ios_request_shutdown(void)
+     qemu_system_shutdown_request(SHUTDOWN_CAUSE_HOST_UI);
+ }
+ 
++/*
++ * Orbital (IJ-A y UJ-3, 3 dic 2026): la pausa de Orbital congela la Xbox y el sonido sigue a Orbital. La app solo deja el
++ * pedido; el ciclo de pantalla (poll_events, con el candado de QEMU) lo aplica, como el «Pausa» del menú de xemu.
++ */
++static int ios_pause_request = -1;      /* -1 nada, 0 seguir, 1 congelar */
++static int ios_volume_request = -1;     /* -1 nada; 0…1000 = volumen 0…1 */
++
++__attribute__((visibility("default")))
++void xemu_ios_set_paused(bool paused)
++{
++    qatomic_set(&ios_pause_request, paused ? 1 : 0);
++}
++
++__attribute__((visibility("default")))
++void xemu_ios_set_volume(float volume)
++{
++    int v = (int)(volume * 1000.0f);
++    qatomic_set(&ios_volume_request, v < 0 ? 0 : v > 1000 ? 1000 : v);
++}
++
++static void ios_apply_orbital_requests(void)
++{
++    int pause = qatomic_xchg(&ios_pause_request, -1);
++    if (pause == 1 && runstate_is_running()) {
++        IOS_LOG("Orbital: pausa");
++        vm_stop(RUN_STATE_PAUSED);
++    } else if (pause == 0 && runstate_check(RUN_STATE_PAUSED)) {
++        IOS_LOG("Orbital: seguir");
++        vm_start();
++    }
++    int volume = qatomic_xchg(&ios_volume_request, -1);
++    if (volume >= 0) {
++        g_config.audio.volume_limit = volume / 1000.0f;
++    }
++}
++
+ void *xemu_ios_get_metal_layer(void)
+ {
+     if (ios_external_metal_layer) {
+@@ -313,6 +352,29 @@ static void ios_refresh_metal_layer_hud(void)
      }
  }
  
@@ -1401,7 +1479,17 @@ index cff1b31..448eede 100644
  static unsigned int ios_coroutine_prime_count(void)
  {
      const char *value = getenv("XEMU_IOS_COROUTINE_PRIME_COUNT");
-@@ -2204,6 +2230,15 @@ int main(int argc, char **argv)
+@@ -1605,6 +1667,9 @@ static void poll_events(struct xemu_console *scon)
+     }
+ 
+     xemu_main_loop_lock();
++#ifdef CONFIG_IOS
++    ios_apply_orbital_requests();
++#endif
+     xemu_input_update_controllers();
+     xemu_main_loop_unlock();
+ }
+@@ -2204,6 +2269,15 @@ int main(int argc, char **argv)
       * signal once JIT is active, so keep a deeper pre-JIT reserve for the vCPU
       * and block I/O paths.
       */

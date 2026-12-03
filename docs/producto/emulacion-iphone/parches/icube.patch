@@ -115,7 +115,7 @@ index 0000000..b3f604e
 +}
 diff --git a/Source/iOS/App/Common/Orbital/PausaDeOrbital.swift b/Source/iOS/App/Common/Orbital/PausaDeOrbital.swift
 new file mode 100644
-index 0000000..62e6e05
+index 0000000..8f60483
 --- /dev/null
 +++ b/Source/iOS/App/Common/Orbital/PausaDeOrbital.swift
 @@ -0,0 +1,46 @@
@@ -155,7 +155,7 @@ index 0000000..62e6e05
 +  private var teclas: [TeclaDePausa] {
 +    [
 +      .guardarMomento(guardarMomento),
-+      .sonido(prendido: sonido) { sonido = !QuickMute.toggle() },
++      .sonido(prendido: sonido) { QuickMute.toggle() },   // la pausa cambia la tecla sola
 +      TeclaDePausa("mas", nombre: Textos.masDeLaConsola("GameCube"), simbolo: "ellipsis.circle") {
 +        // El menú de iCube toma la pausa antes de que esta la suelte: el juego no corre en medio.
 +        PauseArbiter.shared.claimPending(PauseArbiter.Reason.pauseMenuRequest)

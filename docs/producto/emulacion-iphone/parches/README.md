@@ -37,9 +37,10 @@ Qué cambia el parche:
   trae la partida de la TV y abre el juego; «Volver a Orbital» va primero en el menú del juego y, al cerrarse, regresa allá con
   la foto de dónde te quedaste (último cuadro de Metal). Al arrancar dice si tiene JIT (proceso depurado = modo rápido).
 - **Se siente Orbital (IJ-A, UJ-2, UJ-3, 3 dic 2026)**: en un juego que abrió Orbital, tocar el menú abre la pausa de
-  Orbital («Más de Xbox» lleva al menú de DukeX; «Volver a Orbital» cierra y regresa). DukeX no congela la Xbox, así que el
-  título no dice «en pausa». El telón de Orbital va desde el pedido hasta que el juego corre. De los ajustes de Orbital
-  aplica botones, qué tanto se ven y vibrar; el sonido y el idioma todavía no (el núcleo no tiene cómo).
+  Orbital: congela la Xbox (`xemu_ios_set_paused` en `ui/xemu.c`: el pedido se aplica en el ciclo de pantalla con el
+  candado de QEMU, como el «Pausa» del menú de xemu), «Sonido» la silencia (`xemu_ios_set_volume`), «Más de Xbox» lleva
+  al menú de DukeX y «Volver a Orbital» cierra y regresa. El telón de Orbital va desde el pedido hasta que el juego corre.
+  De los ajustes de Orbital aplica botones, qué tanto se ven, vibrar y sonido; el idioma todavía no.
 - **Juegos que bajó Orbital**: DukeX también lista `Juegos/dukex/<juego>/` del grupo `group.mx.iracheta.orbital.juegos` (solo
   los lee; las bajadas a medias no cuentan). **Sin repetidos:** si el mismo archivo está en ROMs y en esa carpeta, se ve una
   vez, el de Orbital.
@@ -169,11 +170,15 @@ Qué cambia el parche:
 `dm/ios/Sources/Orbital*.swift`, más vieja que `ios/Engines/OrbitalPartidas`: sin buzón ni foto). Cada juego se arma con
 `scripts/build_ipa_from_nsp.py <carpeta con el juego y su actualización> -k prod.keys --prepare-xcode --team-id B7KRCF776Z
 --bundle-id mx.iracheta.orbital.<mps|lm3|mk8>` con `DM_ENTITLEMENTS` apuntando a un archivo con el grupo de llavero
-`$(AppIdentifierPrefix)mx.iracheta.orbital.partidas` y `increased-memory-limit`; luego `xcodebuild build` del esquema del juego.
+`$(AppIdentifierPrefix)mx.iracheta.orbital.partidas`, el grupo `group.mx.iracheta.orbital.juegos` y `increased-memory-limit`; luego `xcodebuild build` del esquema del juego.
 
-- **Pendiente (IJ-A, UJ-2, UJ-3 y UJ-4, 3 dic 2026)**: la pausa y el telón de Orbital, los ajustes comunes, el nombre
-  «Orbital Switch …» y el ícono (`icono_de_consola.py Switch`). Hace falta volver a armar cada app con su juego
-  (`build_ipa_from_nsp.py`): las carpetas `nx-work*` de las que salieron ya no están, y su copia de las partidas es la vieja.
+- **Se siente Orbital (IJ-A y UJ-3, 3 dic 2026)**: la copia de las partidas es la de `copiar-a-motor.sh` (con los nombres
+  de antes: `OrbitalPartidas.swift`, `OrbitalPartida.swift`, `OrbitalStoredZip.swift`); el menú del juego trae «Volver a
+  Orbital» primero (su menú es una lista de UIKit, no la pausa de Orbital: el juego no se congela) y el idioma de los
+  juegos de Orbital › Al jugar entra como `DM_LANG` (`es-419` o `en-US`) si ya se eligió. Para leerlo, el archivo de
+  `DM_ENTITLEMENTS` lleva también el grupo `group.mx.iracheta.orbital.juegos`. Sin telón (Orbital abre la app directo, sin
+  buzón) y con el nombre y el ícono del juego: son una app por juego y así se distinguen.
+- **Mario Party Superstars** no se puede volver a armar: su carpeta de trabajo y su juego ya no están en la Mac.
 - **Partidas**: `OrbitalPartidasPuente` elige el lugar por bundle id (`lugares`): `mps` → `mario-party-superstars`,
   `lm3` → `luigis-mansion-3`, `mk8` → `mario-kart-8`. Un juego nuevo necesita su fila aquí y su lugar en la TV.
 - **Abrir desde Orbital**: cada app registra su bundle id como esquema (`mx.iracheta.orbital.lm3://`…); Orbital la prefiere

@@ -1,35 +1,20 @@
-diff --git a/dm/ios/Sources/main.m b/dm/ios/Sources/main.m
-index 1fa7643..6de369e 100644
---- a/dm/ios/Sources/main.m
-+++ b/dm/ios/Sources/main.m
-@@ -267,9 +267,13 @@ void front_ios_boot(void) {   // Called by front_ios.m once the window and Metal
- }
- int front_ios_boot_ok(void) { return g_boot_ok; }
- 
-+#import "DmIOS-Swift.h"   // Orbital: OrbitalPartidasPuente
-+
- @interface App : UIResponder <UIApplicationDelegate>
- @end
- @implementation App
-+// Orbital: las partidas con la TV (OrbitalPartidasPuente.swift).
-+- (BOOL)application:(UIApplication *)a didFinishLaunchingWithOptions:(NSDictionary *)o { (void)a; (void)o; [OrbitalPartidasPuente arrancar]; return YES; }
- - (UISceneConfiguration *)application:(UIApplication *)a configurationForConnectingSceneSession:(UISceneSession *)s options:(UISceneConnectionOptions *)o {
-     return [[UISceneConfiguration alloc] initWithName:[s.role isEqualToString:UIWindowSceneSessionRoleExternalDisplayNonInteractive] ? @"TV" : @"Default" sessionRole:s.role];   // a TV (front_ios.m DmTVSceneDelegate)
- }
-diff --git a/dm/ios/project.yml b/dm/ios/project.yml
-index c7db4b1..e033dbf 100644
---- a/dm/ios/project.yml
-+++ b/dm/ios/project.yml
-@@ -34,6 +34,9 @@ targets:
-         CFBundleShortVersionString: $(MARKETING_VERSION)
-         UILaunchScreen: {}
-         UIFileSharingEnabled: true          # Documents (log.txt, saves) visible in the Files app
-+        CFBundleURLTypes:                   # Orbital: «Jugar» en Orbital abre esta app por su bundle id (cada juego el suyo; Mario Party de antes: orbital-mps)
-+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
-+            CFBundleURLSchemes: [$(PRODUCT_BUNDLE_IDENTIFIER)]
-         LSSupportsOpeningDocumentsInPlace: true
-         UISupportedInterfaceOrientations:
-           - UIInterfaceOrientationLandscapeRight
+diff --git a/dm/ios/Sources/GameMenu.swift b/dm/ios/Sources/GameMenu.swift
+index ea16ba8..1147faf 100644
+--- a/dm/ios/Sources/GameMenu.swift
++++ b/dm/ios/Sources/GameMenu.swift
+@@ -53,6 +53,12 @@ private func gameMenuItems() -> [UIMenuElement] {
+         }
+     }
+     if !placed { items.insert(UIMenu(options: .displayInline, children: [layout]), at: 0) }
++    // Orbital (IJ-A, 3 dic 2026): «Volver a Orbital» primero, como en la pausa de Orbital (al irse, la partida va a la TV).
++    let volver = UIAction(title: Textos.volver, image: UIImage(systemName: "arrow.uturn.backward")) { _ in
++        Task { @MainActor in PausaOrbital.abrirOrbital() }
++    }
++    volver.subtitle = Textos.volverDetalle
++    items.insert(UIMenu(options: .displayInline, children: [volver]), at: 0)
+     if PrewarmUpload.available {
+         let upload = UIAction(title: PrewarmUpload.label, state: PrewarmUpload.enabled ? .on : .off) { _ in
+             PrewarmUpload.setEnabled(!PrewarmUpload.enabled)
 diff --git a/dm/ios/Sources/OrbitalPartida.swift b/dm/ios/Sources/OrbitalPartida.swift
 new file mode 100644
 index 0000000..2dd49db
@@ -159,10 +144,10 @@ index 0000000..2dd49db
 +}
 diff --git a/dm/ios/Sources/OrbitalPartidas.swift b/dm/ios/Sources/OrbitalPartidas.swift
 new file mode 100644
-index 0000000..99da9ff
+index 0000000..21dc417
 --- /dev/null
 +++ b/dm/ios/Sources/OrbitalPartidas.swift
-@@ -0,0 +1,297 @@
+@@ -0,0 +1,1220 @@
 +import Foundation
 +import Security
 +#if canImport(UIKit)
@@ -213,12 +198,30 @@ index 0000000..99da9ff
 +    public let acordada: String
 +    public let nota: String
 +    public let fecha: Double
++    /// Fase 6: la huella que tenía la TV la última vez que se le preguntó, cuándo cambió allá y cuándo se jugó aquí por
++    /// última vez (la fecha de los archivos). nil en las apps de antes.
++    public var tv: String?
++    public var tvFecha: Double?
++    public var jugada: Double?
 +
-+    public init(aqui: String, acordada: String, nota: String, fecha: Double) {
++    public init(aqui: String, acordada: String, nota: String, fecha: Double, tv: String? = nil, tvFecha: Double? = nil,
++                jugada: Double? = nil) {
 +        self.aqui = aqui; self.acordada = acordada; self.nota = nota; self.fecha = fecha
++        self.tv = tv; self.tvFecha = tvFecha; self.jugada = jugada
 +    }
 +
 +    static func account(_ id: String) -> String { "estado.\(id)" }
++
++    /// Lo último que se dejó de esta partida (nil si nunca).
++    public static func leer(_ id: String) -> PartidaEstado? {
++        var query = TVLink.query
++        query[kSecAttrAccount as String] = account(id)
++        query[kSecReturnData as String] = true
++        query[kSecMatchLimit as String] = kSecMatchLimitOne
++        var out: CFTypeRef?
++        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
++        return try? JSONDecoder().decode(PartidaEstado.self, from: data)
++    }
 +
 +    public func save(_ id: String) {
 +        guard let data = try? JSONEncoder().encode(self) else { return }
@@ -236,6 +239,25 @@ index 0000000..99da9ff
 +public struct TVPartida: Decodable, Sendable {
 +    public let hash: String
 +    public let updated: Double?
++    /// Fase 6: las anteriores que guarda la TV (las últimas 10, la más nueva primero). nil en una TV de antes.
++    public let history: [Anterior]?
++
++    public struct Anterior: Decodable, Sendable, Equatable, Identifiable {
++        public let name: String
++        public let hash: String
++        public let saved: Double
++        public var id: String { name }
++        public init(name: String, hash: String, saved: Double) { self.name = name; self.hash = hash; self.saved = saved }
++    }
++
++    /// La TV después de recibir la de aquí: su huella nueva, con fecha de ahora (la de antes pasa a sus anteriores).
++    func subida(_ nueva: String) -> TVPartida {
++        TVPartida(hash: nueva, updated: Date().timeIntervalSince1970, history: history)
++    }
++
++    public init(hash: String, updated: Double?, history: [Anterior]? = nil) {
++        self.hash = hash; self.updated = updated; self.history = history
++    }
 +}
 +
 +public enum TVFalla: Error, Equatable { case sinTV, jugandoEnTV, conflicto(String), red(Int) }
@@ -278,6 +300,14 @@ index 0000000..99da9ff
 +        return try JSONDecoder().decode(TVPartida.self, from: data)
 +    }
 +
++    /// Fase 6: regresar la TV a una anterior (la de ahora queda guardada). La app de consola la trae la próxima vez.
++    public func restaurar(_ id: String, nombre: String) async throws -> String {
++        var req = try request("/api/saves/\(id)/restore", "POST")
++        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
++        let (data, _) = try await send(req, body: try JSONSerialization.data(withJSONObject: ["name": nombre]))
++        return ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["hash"] as? String ?? ""
++    }
++
 +    public func bajar(_ id: String) async throws -> [String: Data] {
 +        let (data, _) = try await send(try request("/api/saves/\(id)/bundle"))
 +        return try StoredZip.read(data)
@@ -306,6 +336,9 @@ index 0000000..99da9ff
 +    let defaults: UserDefaults
 +    private var observers: [NSObjectProtocol] = []
 +    private var trabajando = false
++    /// Hasta cuándo se puede cambiar la partida de aquí: lo pone `antesDeJugar` también para la corrida que ya iba (la de
++    /// `start`), porque pasado ese momento el juego pudo arrancar con la de aquí y escribirla encima la rompería.
++    private var plazo: ContinuousClock.Instant?
 +    /// Para quien quiera mostrarlo (y para las pruebas): la última vez que pasó algo.
 +    public private(set) var ultimo: [String: String] = [:]
 +    /// Cuando cambiaron las dos: a quién preguntarle. Por omisión, una alerta encima de lo que esté en pantalla.
@@ -316,8 +349,19 @@ index 0000000..99da9ff
 +
 +    init(_ partidas: [Partida], defaults: UserDefaults = .standard) { self.partidas = partidas; self.defaults = defaults }
 +
++    /// Ya la reemplazó otro `start`: no vuelve a juntar nada (dos a la vez mandarían o preguntarían dos veces).
++    public private(set) var detenida = false
++
++    /// Deja de escuchar al salir. `start` lo hace con la anterior: una app puede llamarlo cada vez que cambian sus juegos.
++    public func detener() {
++        detenida = true
++        observers.forEach(NotificationCenter.default.removeObserver)
++        observers = []
++    }
++
 +    @discardableResult
 +    public static func start(_ partidas: [Partida]) -> OrbitalPartidas {
++        shared?.detener()
 +        let me = OrbitalPartidas(partidas)
 +        shared = me
 +        #if canImport(UIKit)
@@ -333,16 +377,32 @@ index 0000000..99da9ff
 +    private func acordar(_ id: String, _ hash: String) { defaults.set(hash, forKey: "OrbitalPartidas.\(id)") }
 +
 +    /// Al abrir: lo que diga `PartidaPaso` para cada partida.
-+    public func alAbrir(tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }) async {
-+        guard let tv, !trabajando else { return }
++    /// `hasta`: pasada esa hora ya no se cambia la partida de aquí (el juego pudo haber empezado con ella).
++    public func alAbrir(tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }, hasta: ContinuousClock.Instant? = nil) async {
++        guard let tv, !trabajando, !detenida else { return }
 +        trabajando = true
 +        defer { trabajando = false }
-+        for partida in partidas { await juntar(partida, tv, alAbrir: true) }
++        for partida in partidas { await juntar(partida, tv, alAbrir: true, hasta: hasta) }
++    }
++
++    /// Fase 2: antes de arrancar un juego que pidió Orbital, se trae la partida de la TV, esperando como mucho `espera`.
++    /// Si ya se estaba juntando (al abrir la app), se espera a que termine. Si la TV tarda más, se juega con la de aquí (lo
++    /// que cambie se junta al salir, y si cambiaron las dos se pregunta): nunca se queda la pantalla esperando.
++    public func antesDeJugar(espera: Duration = .seconds(5), tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }) async {
++        let hasta = ContinuousClock.now + espera
++        plazo = hasta
++        let listo = Bandera()
++        Task { @MainActor in
++            while self.trabajando, ContinuousClock.now < hasta { try? await Task.sleep(for: .milliseconds(100)) }
++            await self.alAbrir(tv: tv, hasta: hasta)
++            listo.poner()
++        }
++        while !listo.puesta, ContinuousClock.now < hasta { try? await Task.sleep(for: .milliseconds(50)) }
 +    }
 +
 +    /// Al salir: solo se manda lo que cambió aquí (nunca se escribe mientras el juego puede seguir abierto).
 +    public func alSalir(tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }) async {
-+        guard let tv, !trabajando else { return }
++        guard let tv, !trabajando, !detenida else { return }
 +        trabajando = true
 +        defer { trabajando = false }
 +        #if canImport(UIKit)
@@ -352,32 +412,64 @@ index 0000000..99da9ff
 +        for partida in partidas { await juntar(partida, tv, alAbrir: false) }
 +    }
 +
-+    func juntar(_ partida: Partida, _ tv: PartidasTV, alAbrir: Bool) async {
-+        defer { informar(partida) }
++    func juntar(_ partida: Partida, _ tv: PartidasTV, alAbrir: Bool, hasta: ContinuousClock.Instant? = nil) async {
++        let aTiempo = { [hasta, self.plazo].compactMap { $0 }.min().map { ContinuousClock.now < $0 } ?? true }
++        var remota: TVPartida?
++        /// Lo que tiene la TV al terminar: tras mandar, la de aquí (no la de antes, que haría creer que hay que elegir).
++        var tvAhora: TVPartida?
++        defer { informar(partida, tvAhora ?? remota) }
 +        do {
 +            let aqui = try partida.read()
 +            let hashAqui = PartidaHash.of(aqui)
-+            let remota = try await tv.info(partida.id)
-+            let paso = PartidaPaso.decidir(aqui: hashAqui, tv: remota.hash, acordada: acordada(partida.id))
++            remota = try await tv.info(partida.id)
++            guard let remota else { return }
++            var paso = PartidaPaso.decidir(aqui: hashAqui, tv: remota.hash, acordada: acordada(partida.id))
++            // Fase 6: ya elegiste en Orbital (con las dos fotos) para estas dos versiones: se hace sin volver a preguntar.
++            // Traer la de la TV solo al abrir (al salir el juego podría seguir abierto y pisarla).
++            if paso == .preguntar, let eleccion = Eleccion.para(partida: partida.id, aqui: hashAqui, tv: remota.hash, raiz: raizCompartida) {
++                switch eleccion.cual {
++                case .aqui:
++                    let nueva = try await tv.subir(partida.id, aqui, base: nil, force: true)
++                    acordar(partida.id, nueva); tvAhora = remota.subida(nueva)
++                    Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
++                    ultimo[partida.id] = "elegiste la de aquí"
++                    return
++                case .tv where alAbrir:
++                    let files = try await tv.bajar(partida.id)
++                    guard aTiempo() else { ultimo[partida.id] = "pendiente para la próxima vez que abras"; return }
++                    try traer(partida, files, respaldo: aqui)
++                    Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
++                    ultimo[partida.id] = "elegiste la de la TV"
++                    return
++                case .tv:
++                    paso = .traer   // queda pendiente para cuando abras
++                }
++            }
 +            switch paso {
 +            case .nada:
 +                acordar(partida.id, hashAqui); ultimo[partida.id] = "al día"
 +            case .mandar:
-+                acordar(partida.id, try await tv.subir(partida.id, aqui, base: acordada(partida.id)))
++                let nueva = try await tv.subir(partida.id, aqui, base: acordada(partida.id))
++                acordar(partida.id, nueva); tvAhora = remota.subida(nueva)
 +                ultimo[partida.id] = "mandada a la TV"
 +            case .traer where alAbrir:
-+                try traer(partida, try await tv.bajar(partida.id), respaldo: aqui)
++                let files = try await tv.bajar(partida.id)
++                guard aTiempo() else { ultimo[partida.id] = "pendiente para la próxima vez que abras"; break }
++                try traer(partida, files, respaldo: aqui)
 +                ultimo[partida.id] = "traída de la TV"
 +            case .preguntar where alAbrir:
 +                let fechaTV = remota.updated.map { Date(timeIntervalSince1970: $0) }
 +                switch await preguntar(partida, fechaTV, Self.fecha(partida)) {
 +                case true?:
-+                    try traer(partida, try await tv.bajar(partida.id), respaldo: aqui)
++                    let files = try await tv.bajar(partida.id)
++                    guard aTiempo() else { ultimo[partida.id] = "pendiente: se pregunta la próxima vez"; break }
++                    try traer(partida, files, respaldo: aqui)
 +                    ultimo[partida.id] = "elegiste la de la TV"
 +                case nil:
 +                    ultimo[partida.id] = "pendiente: se pregunta la próxima vez"
 +                case false?:
-+                    acordar(partida.id, try await tv.subir(partida.id, aqui, base: nil, force: true))
++                    let nueva = try await tv.subir(partida.id, aqui, base: nil, force: true)
++                    acordar(partida.id, nueva); tvAhora = remota.subida(nueva)
 +                    ultimo[partida.id] = "elegiste la de aquí"
 +                }
 +            case .traer, .preguntar:
@@ -387,18 +479,30 @@ index 0000000..99da9ff
 +            ultimo[partida.id] = "cambió en la TV mientras jugabas: se pregunta al abrir"
 +        } catch TVFalla.jugandoEnTV {
 +            ultimo[partida.id] = "se está jugando en la TV: se manda después"
++        } catch TVFalla.red(404) {
++            // La TV contesta pero no tiene este lugar en `config.yaml › saves`: no es «sin TV», y se dice.
++            ultimo[partida.id] = "la TV todavía no guarda esta partida"
 +        } catch {
 +            ultimo[partida.id] = "sin TV: se intenta la próxima vez"
 +        }
 +    }
 +
-+    /// Para Orbital (pestaña Juegos): cómo quedó la partida de aquí, en el llavero compartido (`PartidaEstado`).
++    /// Para Orbital (pestaña Juegos): cómo quedó la partida de aquí, en el llavero compartido (`PartidaEstado`). Lo de la
++    /// TV, si esta vez no contestó, se queda como lo dejó la anterior.
 +    var informa = true
-+    private func informar(_ partida: Partida) {
-+        guard informa else { return }
++    /// Dónde están `Elecciones/` (la carpeta compartida); las pruebas usan otra.
++    var raizCompartida: URL? = CarpetaCompartida.juegos
++    /// Lo último que se informó de cada partida (también con `informa` apagado, para las pruebas).
++    private(set) var informado: [String: PartidaEstado] = [:]
++    private func informar(_ partida: Partida, _ remota: TVPartida?) {
 +        let aqui = (try? partida.read()).map(PartidaHash.of) ?? ""
-+        PartidaEstado(aqui: aqui, acordada: acordada(partida.id) ?? "", nota: ultimo[partida.id] ?? "",
-+                      fecha: Date().timeIntervalSince1970).save(partida.id)
++        let antes = informa ? PartidaEstado.leer(partida.id) : informado[partida.id]
++        let estado = PartidaEstado(aqui: aqui, acordada: acordada(partida.id) ?? "", nota: ultimo[partida.id] ?? "",
++                                   fecha: Date().timeIntervalSince1970, tv: remota?.hash ?? antes?.tv,
++                                   tvFecha: remota.map { $0.updated } ?? antes?.tvFecha,
++                                   jugada: Self.fecha(partida)?.timeIntervalSince1970)
++        informado[partida.id] = estado
++        if informa { estado.save(partida.id) }
 +    }
 +
 +    private func traer(_ partida: Partida, _ files: [String: Data], respaldo aqui: [String: Data]) throws {
@@ -460,12 +564,816 @@ index 0000000..99da9ff
 +        #endif
 +    }
 +}
++
++/// Una marca que se pone una vez, para esperar sin quedarse atorado.
++final class Bandera: @unchecked Sendable {
++    private let lock = NSLock()
++    private var valor = false
++    func poner() { lock.withLock { valor = true } }
++    var puesta: Bool { lock.withLock { valor } }
++}
++import Foundation
++
++/// Fase 4 (IN5-A, 1 dic 2026): la carpeta que Orbital comparte con las apps de consola. Orbital baja ahí cada juego, en la
++/// carpeta de su app (`Juegos/<motor>/<juego>/…`), y cada app solo lee la suya: ninguna otra app aparece al bajar, el
++/// avance se ve en vivo en Orbital y «Quitar» borra de verdad. La prueba 0 (1 dic) confirmó que la firma automática del
++/// equipo le da este grupo a cada app sin pedirlo a mano.
++public enum CarpetaCompartida {
++    public static let grupo = "group.mx.iracheta.orbital.juegos"
++
++    /// `Juegos/` dentro del grupo; nil si esta app no lo tiene (una versión de antes).
++    public static var juegos: URL? {
++        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: grupo)?
++            .appendingPathComponent("Juegos", isDirectory: true)
++    }
++
++    /// Lo que lee una app de consola: `Juegos/<motor>` («icube», «dukex», «melonx»…, el id de `GameEngine`).
++    public static func de(motor: String) -> URL? { juegos?.appendingPathComponent(motor, isDirectory: true) }
++}
++import Foundation
++
++/// Fase 2 (1 dic 2026): «Jugar» en un toque. Orbital deja el pedido en el buzón de la carpeta compartida y solo despierta a
++/// la app de consola con su dirección propia (`orbital-<motor>://jugar`, que no choca con la app original si también la
++/// tienes). La dirección no lleva nada: lo que hay que abrir viene del buzón, que solo Orbital y las apps de consola pueden
++/// escribir. Así ninguna página web puede pedirle a una app «abre esto» o «borra aquello».
++public struct PedidoDeJuego: Codable, Equatable, Sendable {
++    /// El id del iPhone (`PhoneGame.id`).
++    public let juego: String
++    /// Lo que la app necesita para abrirlo directo: el id del disco (GameCube), el Title ID (Xbox, Switch). nil: abre su lista.
++    public let abrir: String?
++    public let nombre: String
++    public let fecha: Double
++    /// El lugar de su partida en la TV (`gc-gpie01`, `pikmin`…), el `partida` de la fila de la TV. La app junta ese y no uno
++    /// fijo, así un juego nuevo funciona solo. nil: un Orbital de antes o un juego sin partida.
++    public let partida: String?
++
++    public init(juego: String, abrir: String?, nombre: String, fecha: Date = Date(), partida: String? = nil) {
++        self.juego = juego; self.abrir = abrir; self.nombre = nombre; self.fecha = fecha.timeIntervalSince1970
++        self.partida = partida
++    }
++}
++
++public enum Buzon {
++    /// Un pedido viejo no abre nada: si la app tardó más que esto en despertar, el pedido ya no es de ahora.
++    public static let vigencia: TimeInterval = 120
++
++    static func lugar(_ motor: String, raiz: URL?) -> URL? {
++        raiz?.deletingLastPathComponent().appendingPathComponent("Buzon", isDirectory: true).appendingPathComponent("\(motor).json")
++    }
++
++    /// Orbital: deja el pedido (reemplaza el anterior) antes de abrir `orbital-<motor>://jugar`.
++    public static func dejar(_ pedido: PedidoDeJuego, motor: String, raiz: URL? = CarpetaCompartida.juegos) throws {
++        guard let url = lugar(motor, raiz: raiz) else { throw CocoaError(.fileNoSuchFile) }
++        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
++        try JSONEncoder().encode(pedido).write(to: url, options: .atomic)
++    }
++
++    /// La app de consola: toma el pedido (lo borra para que no se abra dos veces). nil si no hay o es viejo.
++    public static func tomar(motor: String, raiz: URL? = CarpetaCompartida.juegos, ahora: Date = Date()) -> PedidoDeJuego? {
++        guard let url = lugar(motor, raiz: raiz), let datos = try? Data(contentsOf: url) else { return nil }
++        try? FileManager.default.removeItem(at: url)
++        guard let pedido = try? JSONDecoder().decode(PedidoDeJuego.self, from: datos),
++              abs(ahora.timeIntervalSince1970 - pedido.fecha) <= vigencia else { return nil }
++        return pedido
++    }
++}
++
++/// Fase 2: cada app de consola dice su versión y cuándo vence su permiso de Apple (el perfil con que se instaló). Orbital
++/// lo lee para avisar días antes, en vez de que un día la app no abra.
++public struct MotorInfo: Codable, Equatable, Sendable {
++    public let version: String
++    public let compilacion: String
++    /// Cuándo deja de abrir (la fecha del perfil); nil si no se supo.
++    public let vence: Double?
++    public let fecha: Double
++    /// Fase 5: si la última vez que abrió un juego consiguió el modo rápido (JIT, por StikDebug), y cuándo. nil: no se sabe.
++    public var rapido: Bool?
++    public var rapidoFecha: Double?
++    /// Lo que sabe hacer esta versión de la app (`MotorInfo.todo`): Orbital ofrece solo eso. nil: una versión de antes de
++    /// la fase 6, que lee el buzón y la carpeta pero no toma la foto ni cumple lo que elijas en Orbital.
++    public var puede: [String]?
++
++    /// Lo que trae esta versión del paquete: el buzón (fase 2), la carpeta compartida (fase 4), la foto y lo que elijas
++    /// entre dos partidas (fase 6).
++    public static let todo = ["buzon", "carpeta", "foto", "eleccion"]
++
++    /// Lo que puede, contando a las versiones de antes (que ya leían el buzón y la carpeta).
++    public func sabe(_ cosa: String) -> Bool { (puede ?? ["buzon", "carpeta"]).contains(cosa) }
++
++    public init(version: String, compilacion: String, vence: Date?, fecha: Date = Date(), rapido: Bool? = nil, rapidoFecha: Date? = nil) {
++        self.version = version; self.compilacion = compilacion
++        self.vence = vence?.timeIntervalSince1970; self.fecha = fecha.timeIntervalSince1970
++        self.rapido = rapido; self.rapidoFecha = rapidoFecha?.timeIntervalSince1970
++    }
++
++    /// Fase 5: la última vez abrió un juego sin el modo rápido (en las últimas 12 h: lo de ayer ya no dice nada de hoy).
++    public func sinRapidoHace(ahora: Date = Date()) -> Bool {
++        guard rapido == false, let rapidoFecha else { return false }
++        return ahora.timeIntervalSince1970 - rapidoFecha < 12 * 3600
++    }
++
++    public var venceEl: Date? { vence.map(Date.init(timeIntervalSince1970:)) }
++
++    /// Días que le quedan, contando el de hoy si queda algo (a 2 días y medio dice 3; 0 si ya venció); nil si no se sabe.
++    public func diasQueQuedan(ahora: Date = Date()) -> Int? {
++        guard let venceEl else { return nil }
++        return max(0, Int((venceEl.timeIntervalSince(ahora) / 86_400).rounded(.up)))
++    }
++
++    static func lugar(_ motor: String, raiz: URL?) -> URL? {
++        raiz?.deletingLastPathComponent().appendingPathComponent("Motores", isDirectory: true).appendingPathComponent("\(motor).json")
++    }
++
++    /// La app de consola, al abrir: deja su versión y su vencimiento.
++    public static func anunciar(motor: String, bundle: Bundle = .main, puede: [String] = todo,
++                                raiz: URL? = CarpetaCompartida.juegos) {
++        guard let url = lugar(motor, raiz: raiz) else { return }
++        let antes = leer(motor: motor, raiz: raiz)
++        var info = MotorInfo(version: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
++                             compilacion: bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "",
++                             vence: vencimiento(bundle))
++        info.rapido = antes?.rapido; info.rapidoFecha = antes?.rapidoFecha
++        info.puede = puede
++        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
++        try? JSONEncoder().encode(info).write(to: url, options: .atomic)
++    }
++
++    /// Fase 5: la app de consola, al arrancar un juego, anota si consiguió el modo rápido.
++    public static func anotarRapido(_ conseguido: Bool, motor: String, ahora: Date = Date(), raiz: URL? = CarpetaCompartida.juegos) {
++        guard let url = lugar(motor, raiz: raiz) else { return }
++        var info = leer(motor: motor, raiz: raiz) ?? MotorInfo(version: "", compilacion: "", vence: nil, fecha: ahora)
++        info.rapido = conseguido; info.rapidoFecha = ahora.timeIntervalSince1970
++        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
++        try? JSONEncoder().encode(info).write(to: url, options: .atomic)
++    }
++
++    /// Orbital: lo que dejó la app de consola (nil si nunca se ha abierto una versión que lo diga).
++    public static func leer(motor: String, raiz: URL? = CarpetaCompartida.juegos) -> MotorInfo? {
++        guard let url = lugar(motor, raiz: raiz), let datos = try? Data(contentsOf: url) else { return nil }
++        return try? JSONDecoder().decode(MotorInfo.self, from: datos)
++    }
++
++    /// La fecha de vencimiento del perfil con que se instaló (`embedded.mobileprovision`, un plist dentro de una firma).
++    static func vencimiento(_ bundle: Bundle) -> Date? {
++        guard let url = bundle.url(forResource: "embedded", withExtension: "mobileprovision"),
++              let datos = try? Data(contentsOf: url) else { return nil }
++        return vencimiento(perfil: datos)
++    }
++
++    static func vencimiento(perfil datos: Data) -> Date? {
++        guard let inicio = datos.range(of: Data("<?xml".utf8)), let fin = datos.range(of: Data("</plist>".utf8), in: inicio.lowerBound..<datos.endIndex),
++              let plist = try? PropertyListSerialization.propertyList(from: datos[inicio.lowerBound..<fin.upperBound], format: nil) as? [String: Any]
++        else { return nil }
++        return plist["ExpirationDate"] as? Date
++    }
++}
++import Foundation
++import ImageIO
++#if canImport(UIKit)
++import UIKit
++#endif
++
++/// Fase 6, «Tu partida te sigue» (1 dic 2026): la foto de dónde te quedaste. Cada app de consola la toma al salir del juego
++/// (con «Volver a Orbital» o al pasar a segundo plano) y la deja en la carpeta compartida, `Fotos/<partida>.jpg`, con su
++/// fecha. Orbital la enseña en la ficha y, si jugaste en los dos lados, junto a la de la TV para que elijas.
++public struct FotoDePartida: Codable, Equatable, Sendable {
++    /// Cuándo se tomó (la hora en que dejaste de jugar en el iPhone).
++    public let fecha: Double
++    /// La app que la tomó (`GameEngine.id`).
++    public let motor: String
++    /// El juego que se veía (`PhoneGame.id`) cuando una partida la comparten varios juegos (el disco de Xbox): Orbital solo la
++    /// enseña en la ficha de ese juego. nil: la partida es de un solo juego.
++    public let juego: String?
++
++    public init(fecha: Date = Date(), motor: String, juego: String? = nil) {
++        self.fecha = fecha.timeIntervalSince1970; self.motor = motor; self.juego = juego
++    }
++
++    /// Esta foto es de `juego` (o de cualquiera, si la partida es de un solo juego).
++    public func es(de juego: String) -> Bool { self.juego == nil || self.juego == juego }
++
++    public var tomada: Date { Date(timeIntervalSince1970: fecha) }
++
++    /// El ancho más grande que se guarda: la ficha la enseña a lo ancho del iPhone, no hace falta más.
++    public static let ancho = 720
++
++    static func carpeta(raiz: URL?) -> URL? { raiz?.deletingLastPathComponent().appendingPathComponent("Fotos", isDirectory: true) }
++
++    /// Donde Orbital la lee (nil sin la carpeta compartida).
++    public static func imagen(partida: String, raiz: URL? = CarpetaCompartida.juegos) -> URL? {
++        carpeta(raiz: raiz)?.appendingPathComponent("\(partida).jpg")
++    }
++
++    /// La app de consola: guarda la foto de esta partida (reemplaza la anterior). La imagen se achica y va en JPEG.
++    @discardableResult
++    public static func guardar(_ imagen: CGImage, partida: String, motor: String, juego: String? = nil, fecha: Date = Date(),
++                               raiz: URL? = CarpetaCompartida.juegos) -> Bool {
++        guard let datos = jpeg(imagen), let carpeta = carpeta(raiz: raiz) else { return false }
++        do {
++            try FileManager.default.createDirectory(at: carpeta, withIntermediateDirectories: true)
++            try datos.write(to: carpeta.appendingPathComponent("\(partida).jpg"), options: .atomic)
++            try JSONEncoder().encode(FotoDePartida(fecha: fecha, motor: motor, juego: juego))
++                .write(to: carpeta.appendingPathComponent("\(partida).json"), options: .atomic)
++            return true
++        } catch { return false }
++    }
++
++    /// Orbital: lo que se sabe de la foto de esta partida; nil si nunca se tomó (una app de antes o nunca jugaste aquí).
++    public static func leer(partida: String, raiz: URL? = CarpetaCompartida.juegos) -> FotoDePartida? {
++        guard let carpeta = carpeta(raiz: raiz),
++              FileManager.default.fileExists(atPath: carpeta.appendingPathComponent("\(partida).jpg").path),
++              let datos = try? Data(contentsOf: carpeta.appendingPathComponent("\(partida).json")) else { return nil }
++        return try? JSONDecoder().decode(FotoDePartida.self, from: datos)
++    }
++
++    /// Una imagen negra (la pantalla de Metal que no se dejó copiar) no sirve de foto: mejor ninguna.
++    static func jpeg(_ imagen: CGImage) -> Data? {
++        let escala = min(1, Double(ancho) / Double(max(1, imagen.width)))
++        let w = max(1, Int(Double(imagen.width) * escala)), h = max(1, Int(Double(imagen.height) * escala))
++        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
++                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
++        else { return nil }
++        ctx.interpolationQuality = .high
++        ctx.draw(imagen, in: CGRect(x: 0, y: 0, width: w, height: h))
++        guard let chica = ctx.makeImage(), !casiNegra(ctx) else { return nil }
++        let datos = NSMutableData()
++        guard let destino = CGImageDestinationCreateWithData(datos, "public.jpeg" as CFString, 1, nil) else { return nil }
++        CGImageDestinationAddImage(destino, chica, [kCGImageDestinationLossyCompressionQuality: 0.75] as CFDictionary)
++        return CGImageDestinationFinalize(destino) ? datos as Data : nil
++    }
++
++    static func casiNegra(_ ctx: CGContext) -> Bool {
++        guard let base = ctx.data else { return true }
++        let bytes = base.assumingMemoryBound(to: UInt8.self)
++        let total = ctx.bytesPerRow * ctx.height
++        var claros = 0
++        for i in stride(from: 0, to: total, by: 4 * 97) where Int(bytes[i]) + Int(bytes[i + 1]) + Int(bytes[i + 2]) > 30 {
++            claros += 1
++            if claros > 8 { return false }
++        }
++        return true
++    }
++
++    #if canImport(UIKit)
++    /// Para la app de consola: la foto de lo que se ve (la vista del juego). Con Metal, `drawHierarchy` a veces da negro:
++    /// entonces no se guarda (mejor ninguna que una negra) y la app puede pasar su propio cuadro con `guardar`.
++    @MainActor @discardableResult
++    public static func tomar(de vista: UIView, partida: String, motor: String, juego: String? = nil) -> Bool {
++        guard vista.bounds.width > 0, vista.bounds.height > 0 else { return false }
++        let formato = UIGraphicsImageRendererFormat()
++        formato.scale = min(2, vista.window?.screen.scale ?? 2)
++        let imagen = UIGraphicsImageRenderer(bounds: vista.bounds, format: formato).image { _ in
++            vista.drawHierarchy(in: vista.bounds, afterScreenUpdates: false)
++        }
++        guard let cg = imagen.cgImage else { return false }
++        return guardar(cg, partida: partida, motor: motor, juego: juego)
++    }
++    #endif
++}
++
++/// Fase 6: si jugaste en la TV y en el iPhone sin juntarlas, eliges en Orbital (con las dos fotos) y la app de consola
++/// lo hace al abrir: trae la de la TV o manda la suya. La que no elegiste se guarda aparte (en la TV, las últimas 10 en
++/// `partidas`; aquí, en `Library/OrbitalPartidas` de la app). La elección vale solo para esas dos versiones exactas: si
++/// cualquiera cambió después, se vuelve a preguntar.
++public struct Eleccion: Codable, Equatable, Sendable {
++    public enum Cual: String, Codable, Sendable { case tv, aqui }
++    public let cual: Cual
++    /// Las huellas de las dos que viste al elegir.
++    public let aqui: String
++    public let tv: String
++    public let fecha: Double
++
++    public init(cual: Cual, aqui: String, tv: String, fecha: Date = Date()) {
++        self.cual = cual; self.aqui = aqui; self.tv = tv; self.fecha = fecha.timeIntervalSince1970
++    }
++
++    static func lugar(_ partida: String, raiz: URL?) -> URL? {
++        raiz?.deletingLastPathComponent().appendingPathComponent("Elecciones", isDirectory: true).appendingPathComponent("\(partida).json")
++    }
++
++    /// Orbital: deja lo que elegiste, antes de abrir la app.
++    public static func dejar(_ eleccion: Eleccion, partida: String, raiz: URL? = CarpetaCompartida.juegos) throws {
++        guard let url = lugar(partida, raiz: raiz) else { throw CocoaError(.fileNoSuchFile) }
++        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
++        try JSONEncoder().encode(eleccion).write(to: url, options: .atomic)
++    }
++
++    /// Lo elegido para esas dos versiones (sin borrarlo: se borra al cumplirlo con `cumplida`). nil si no hay o es de otras.
++    public static func para(partida: String, aqui: String, tv: String, raiz: URL? = CarpetaCompartida.juegos) -> Eleccion? {
++        guard let url = lugar(partida, raiz: raiz), let datos = try? Data(contentsOf: url),
++              let eleccion = try? JSONDecoder().decode(Eleccion.self, from: datos) else { return nil }
++        guard eleccion.aqui == aqui, eleccion.tv == tv else {
++            try? FileManager.default.removeItem(at: url)   // de otras versiones: ya no dice nada
++            return nil
++        }
++        return eleccion
++    }
++
++    public static func cumplida(partida: String, raiz: URL? = CarpetaCompartida.juegos) {
++        if let url = lugar(partida, raiz: raiz) { try? FileManager.default.removeItem(at: url) }
++    }
++
++    /// Orbital: hay una elección esperando a que la app la cumpla.
++    public static func pendiente(partida: String, raiz: URL? = CarpetaCompartida.juegos) -> Eleccion? {
++        guard let url = lugar(partida, raiz: raiz), let datos = try? Data(contentsOf: url) else { return nil }
++        return try? JSONDecoder().decode(Eleccion.self, from: datos)
++    }
++}
++
++/// Fase 6: lo que Orbital sabe de una partida para decir si están juntas o si hay que elegir, sin abrir la app.
++public enum PartidaJunta: Equatable, Sendable {
++    /// Igual aquí y en la TV.
++    case juntas
++    /// Solo cambió aquí: la app la manda la próxima vez que pueda.
++    case porMandar
++    /// Solo cambió en la TV: la app la trae al abrir.
++    case porTraer
++    /// Cambiaron las dos desde la última vez que estuvieron juntas: hay que elegir.
++    case elegir
++    /// No hay con qué comparar (nunca se jugó aquí o la TV no tiene).
++    case sinDatos
++
++    /// `aqui`/`acordada`: lo que dejó la app (`PartidaEstado`); `tv`: la huella que da la TV ahora.
++    public static func de(aqui: String, acordada: String, tv: String) -> PartidaJunta {
++        if aqui.isEmpty || tv.isEmpty { return aqui == tv ? .sinDatos : (aqui.isEmpty ? .porTraer : .porMandar) }
++        switch PartidaPaso.decidir(aqui: aqui, tv: tv, acordada: acordada.isEmpty ? nil : acordada) {
++        case .nada: return .juntas
++        case .mandar: return .porMandar
++        case .traer: return .porTraer
++        case .preguntar: return .elegir
++        }
++    }
++}
++import Foundation
++
++/// Fase 7 (1 dic 2026): la actualización y lo descargable de un juego de Switch que bajó Orbital (`updates/` y `dlc/` junto
++/// al juego, en la carpeta compartida) quedan instalados en MeloNX como si los hubieras importado, pero sin copiarlos (la de
++/// MK8 pesa 5 GB). MeloNX los anota en `Documents/games/<id>/updates.json` y `dlc.json` con rutas relativas a Documentos, y
++/// Ryujinx las lee pegándolas a esa carpeta: la ruta a la carpeta compartida va con `..`.
++///
++/// Lo tuyo manda: una actualización que importaste tú en MeloNX y elegiste se queda elegida, y lo descargable que importaste
++/// no se toca. Lo de Orbital que ya no está (Orbital quitó el juego o lo cambió) sale de las listas.
++public enum ExtrasDeSwitch {
++    /// La ruta de `hasta` vista desde la carpeta `desde` (`../../Shared/AppGroup/…`). Los dos deben existir: así
++    /// `resolvingSymlinksInPath` los deja iguales (`/private/var` y `/var` son lo mismo en iOS).
++    public static func ruta(desde: URL, hasta: URL) -> String {
++        let a = desde.resolvingSymlinksInPath().standardizedFileURL.pathComponents
++        let b = hasta.resolvingSymlinksInPath().standardizedFileURL.pathComponents
++        var comun = 0
++        while comun < min(a.count, b.count), a[comun] == b[comun] { comun += 1 }
++        return (Array(repeating: "..", count: a.count - comun) + b[comun...]).joined(separator: "/")
++    }
++
++    /// `updates.json` de un juego: las de Orbital en la lista y, si no elegiste otra tuya que siga ahí, la de Orbital elegida
++    /// (la de mayor `[v…]`; Orbital manda una) cuando llega nueva. Si ya estaba y la apagaste («ninguna»), se respeta.
++    /// `esDeOrbital` reconoce una ruta de la carpeta compartida; `existe`, si el archivo sigue (relativo a Documentos).
++    public static func actualizaciones(_ actual: [String: Any]?, deOrbital: [String], esDeOrbital: (String) -> Bool,
++                                       existe: (String) -> Bool) -> [String: Any] {
++        let antes = (actual?["paths"] as? [String]) ?? []
++        let tuyas = antes.filter { !esDeOrbital($0) }
++        let elegida = (actual?["selected"] as? String) ?? ""
++        let nueva = deOrbital.max { version($0) < version($1) }
++        let seQueda = !elegida.isEmpty && !esDeOrbital(elegida) && existe(elegida)
++        let apagada = actual != nil && elegida.isEmpty && nueva.map(antes.contains) == true
++        let sigue = esDeOrbital(elegida) && deOrbital.contains(elegida)
++        let escogida = seQueda || sigue ? elegida : (apagada ? "" : (nueva ?? ""))
++        return ["paths": tuyas + deOrbital, "selected": escogida]
++    }
++
++    /// Lo que Orbital recuerda de sus extras, aparte de `dlc.json` (MeloNX la reescribe con Codable y borraría lo ajeno):
++    /// la huella (tamaño y fecha) de cada uno ya leído, los que Ryujinx no pudo leer (no se reintentan hasta que cambien) y
++    /// los que tenías apagados cuando hubo que sacarlos para releerlos. Vive en `games/<id>/orbital-extras.json`.
++    public struct Registro: Codable, Equatable, Sendable {
++        public var huellas: [String: String] = [:]
++        public var fallidos: [String: String] = [:]
++        public var apagados: [String] = []
++        public init() {}
++
++        public static func leer(en juego: URL) -> Registro {
++            (try? Data(contentsOf: juego.appendingPathComponent(archivo))).flatMap { try? JSONDecoder().decode(Registro.self, from: $0) } ?? Registro()
++        }
++
++        public func guardar(en juego: URL) {
++            try? FileManager.default.createDirectory(at: juego, withIntermediateDirectories: true)
++            try? JSONEncoder().encode(self).write(to: juego.appendingPathComponent(Self.archivo), options: .atomic)
++        }
++
++        static let archivo = "orbital-extras.json"
++    }
++
++    /// `dlc.json` de un juego: lo tuyo igual; de lo de Orbital, lo que ya estaba (con lo que hayas apagado) y lo nuevo con su
++    /// lista de contenidos. `leer` es Ryujinx: nil si ahora no se puede intentar (otro hilo, juego corriendo), vacía si no lo
++    /// pudo leer. Si Orbital cambió un extra con el mismo nombre, se relee; si no se puede, sale de la lista (sus contenidos
++    /// viejos ya no existen: Ryujinx se caería al montarlo) y entra al releerlo, apagado si lo tenías apagado.
++    public static func descargables(_ actual: [[String: Any]], deOrbital: [String], esDeOrbital: (String) -> Bool,
++                                    registro: inout Registro, huella: (String) -> String? = { _ in nil },
++                                    leer: (String) -> [[String: Any]]?) -> [[String: Any]] {
++        let ruta = { (d: [String: Any]) in d["path"] as? String ?? "" }
++        let encendido = { (d: [String: Any]) in (d["dlc_nca_list"] as? [[String: Any]])?.first?["is_enabled"] as? Bool ?? true }
++        var salida: [[String: Any]] = []
++        var intentados: Set<String> = []   // leído (o intentado) en esta pasada: un .nsp de GB no se abre dos veces
++        for entrada in actual {
++            let r = ruta(entrada)
++            guard esDeOrbital(r) else { salida.append(entrada); continue }
++            guard deOrbital.contains(r) else { continue }
++            let ahora = huella(r)
++            guard let ahora, let antes = registro.huellas[r], ahora != antes else {
++                if let ahora, registro.huellas[r] == nil { registro.huellas[r] = ahora }
++                salida.append(entrada); continue
++            }
++            // Cambió con el mismo nombre.
++            intentados.insert(r)
++            let leidos = leer(r)
++            if let contenidos = leidos, !contenidos.isEmpty {
++                var e = entrada
++                e["dlc_nca_list"] = contenidos.map { var c = $0; c["is_enabled"] = encendido(entrada); return c }
++                registro.huellas[r] = ahora
++                salida.append(e)
++            } else {
++                registro.huellas[r] = nil
++                if leidos != nil { registro.fallidos[r] = ahora }   // vacía = no se pudo; nil = ahora no
++                if !encendido(entrada), !registro.apagados.contains(r) { registro.apagados.append(r) }
++            }
++        }
++        for nueva in deOrbital where !intentados.contains(nueva) && !salida.contains(where: { ruta($0) == nueva }) {
++            let ahora = huella(nueva)
++            if let ahora, registro.fallidos[nueva] == ahora { continue }   // ya falló así: no se reintenta hasta que cambie
++            guard let contenidos = leer(nueva) else { continue }
++            guard !contenidos.isEmpty else { if let ahora { registro.fallidos[nueva] = ahora }; continue }
++            let prendido = !registro.apagados.contains(nueva)
++            salida.append(["path": nueva, "dlc_nca_list": contenidos.map { var c = $0; c["is_enabled"] = prendido; return c }])
++            registro.huellas[nueva] = ahora
++            registro.fallidos[nueva] = nil
++            registro.apagados.removeAll { $0 == nueva }
++        }
++        let siguen = Set(deOrbital)
++        registro.huellas = registro.huellas.filter { siguen.contains($0.key) }
++        registro.fallidos = registro.fallidos.filter { siguen.contains($0.key) }
++        registro.apagados = registro.apagados.filter { siguen.contains($0) }
++        return salida
++    }
++
++    /// Lo de Orbital que quitaste tú en las hojas de MeloNX («Delete»): no vuelve a entrar, y el archivo no se borra
++    /// (es de Orbital: lo quita Orbital). Vive junto a `updates.json`, en `games/<id>/orbital-quitados.json`.
++    public static func quitados(en juego: URL) -> Set<String> {
++        let url = juego.appendingPathComponent("orbital-quitados.json")
++        guard let datos = try? Data(contentsOf: url), let lista = try? JSONDecoder().decode([String].self, from: datos) else { return [] }
++        return Set(lista)
++    }
++
++    public static func anotarQuitado(_ ruta: String, en juego: URL) {
++        let todos = quitados(en: juego).union([ruta]).sorted()
++        try? FileManager.default.createDirectory(at: juego, withIntermediateDirectories: true)
++        try? JSONEncoder().encode(todos).write(to: juego.appendingPathComponent("orbital-quitados.json"), options: .atomic)
++    }
++
++    private static func version(_ ruta: String) -> Int {
++        guard let r = ruta.range(of: #"\[v(\d+)\]"#, options: [.regularExpression, .caseInsensitive]) else { return -1 }
++        return Int(ruta[r].dropFirst(2).dropLast()) ?? -1
++    }
++}
++import Foundation
++
++/// La partida de un juego de GameCube en Dolphin (iCube): los `.gci` de su código en la tarjeta A de su región, como los
++/// arma la TV (`phone_games.auto_saves`, lugar `gc-<código del disco>`). Sirve para cualquier juego: el lugar viene del
++/// pedido de Orbital (`PedidoDeJuego.partida`) y los archivos del código del disco (`PedidoDeJuego.abrir`). Nada fijo por
++/// juego (Fer, 2 dic 2026: «que si mañana agregamos otros juegos funcione de manera automática»).
++public enum TarjetaGameCube {
++    /// La región de la tarjeta según la cuarta letra del código (como Dolphin): E Estados Unidos, J Japón, lo demás Europa.
++    public static func region(_ disco: String) -> String {
++        let letras = Array(disco.uppercased())
++        guard letras.count >= 4 else { return "USA" }
++        switch letras[3] { case "E": return "USA"; case "J": return "JAP"; default: return "EUR" }
++    }
++
++    /// `usuario`: la carpeta de usuario de Dolphin (la que tiene `GC/` y `Wii/`). Un lugar `wii-…` es la carpeta de datos del
++    /// juego en la NAND de Wii. nil si el código no es de un disco.
++    public static func partida(id: String, disco: String, usuario: URL) -> Partida? {
++        let codigo = disco.uppercased()
++        guard codigo.count == 6, codigo.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else { return nil }
++        let juego = String(codigo.prefix(4))
++        if id.hasPrefix("wii-") {
++            // Wii (3 dic 2026, WarioWare): Dolphin guarda cada juego en su NAND, en `Wii/title/00010000/<código en hex>/data`,
++            // igual que la TV (`phone_games._auto_save`). Viaja todo lo de esa carpeta.
++            let hex = juego.utf8.map { String(format: "%02x", $0) }.joined()
++            let datos = usuario.appendingPathComponent("Wii/title/00010000/\(hex)/data", isDirectory: true)
++            return Partida(id: id, root: datos, folders: [.init(tv: "", here: "")]) { _ in true }
++        }
++        let tarjeta = usuario.appendingPathComponent("GC/\(region(codigo))/Card A", isDirectory: true)
++        return Partida(id: id, root: tarjeta, folders: [.init(tv: "", here: "")]) { nombre in
++            nombre.lowercased().hasSuffix(".gci") && nombre.uppercased().contains("-\(juego)-")
++        }
++    }
++}
++import Foundation
++
++/// UJ-3 (Fernando, 3 dic 2026: «aplica a todas»): los ajustes de jugar se eligen una vez, en Orbital › Ajustes › Juegos, y
++/// cada app de consola los lee de la carpeta compartida (`Juegos/Ajustes.json`), como lee el buzón. Cada app aplica lo que su
++/// motor sabe hacer; lo muy propio de un motor (la resolución de Xbox, por ejemplo) se queda en esa app.
++public struct AjustesDeJuego: Codable, Equatable, Sendable {
++    /// Los botones dibujados en la pantalla (sin mando). Con un mando conectado se esconden solos, se diga lo que se diga.
++    public var botones: Bool
++    /// Qué tanto se ven los botones de la pantalla sobre el juego: 0.2 casi invisibles, 1 sólidos.
++    public var opacidad: Double
++    /// Vibrar al tocar un botón de la pantalla.
++    public var vibracion: Bool
++    /// El sonido del juego.
++    public var sonido: Bool
++    /// El idioma de los juegos que lo dejan elegir (el de la consola): «es» o «en».
++    public var idioma: String
++
++    public static let deSiempre = AjustesDeJuego(botones: true, opacidad: 0.7, vibracion: true, sonido: true, idioma: "es")
++
++    public init(botones: Bool, opacidad: Double, vibracion: Bool, sonido: Bool, idioma: String) {
++        self.botones = botones; self.opacidad = min(1, max(0.2, opacidad)); self.vibracion = vibracion; self.sonido = sonido
++        self.idioma = idioma == "en" ? "en" : "es"
++    }
++
++    /// Un ajuste que falta (de un Orbital de antes, o uno nuevo que este no conoce) toma el de siempre: nunca se pierden todos.
++    public init(from decoder: Decoder) throws {
++        let c = try decoder.container(keyedBy: CodingKeys.self)
++        let base = Self.deSiempre
++        self.init(botones: (try? c.decode(Bool.self, forKey: .botones)) ?? base.botones,
++                  opacidad: (try? c.decode(Double.self, forKey: .opacidad)) ?? base.opacidad,
++                  vibracion: (try? c.decode(Bool.self, forKey: .vibracion)) ?? base.vibracion,
++                  sonido: (try? c.decode(Bool.self, forKey: .sonido)) ?? base.sonido,
++                  idioma: (try? c.decode(String.self, forKey: .idioma)) ?? base.idioma)
++    }
++
++    static func lugar(raiz: URL?) -> URL? { raiz?.appendingPathComponent("Ajustes.json") }
++
++    /// La app de consola (y Orbital, para enseñarlos): los de la carpeta, o los de siempre si no hay o no se leen.
++    public static func leer(raiz: URL? = CarpetaCompartida.juegos) -> AjustesDeJuego {
++        guard let url = lugar(raiz: raiz), let data = FileManager.default.contents(atPath: url.path),
++              let ajustes = try? JSONDecoder().decode(AjustesDeJuego.self, from: data) else { return .deSiempre }
++        return ajustes
++    }
++
++    /// Orbital: los guarda al cambiar uno.
++    public func guardar(raiz: URL? = CarpetaCompartida.juegos) throws {
++        guard let url = Self.lugar(raiz: raiz) else { throw CocoaError(.fileNoSuchFile) }
++        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
++        try JSONEncoder().encode(self).write(to: url, options: .atomic)
++    }
++}
++import Foundation
++#if canImport(UIKit)
++import SwiftUI
++import UIKit
++#endif
++
++/// UJ-2 (Fernando, 3 dic 2026): un solo telón. Orbital pone el telón del juego (su arte, su nombre, «Preparando…») y deja el
++/// arte junto al pedido; la app de consola abre con el mismo telón encima hasta que el juego enseña su primer cuadro, sin su
++/// pantalla de inicio. Así el salto de una app a otra casi no se nota.
++extension Buzon {
++    static func lugarDelArte(_ motor: String, raiz: URL?) -> URL? {
++        lugar(motor, raiz: raiz)?.deletingPathExtension().appendingPathExtension("jpg")
++    }
++
++    /// Orbital: el arte del juego (JPEG) junto al pedido. Sin arte, el telón va solo con el nombre.
++    public static func dejarArte(_ data: Data?, motor: String, raiz: URL? = CarpetaCompartida.juegos) {
++        guard let url = lugarDelArte(motor, raiz: raiz) else { return }
++        guard let data, !data.isEmpty else { try? FileManager.default.removeItem(at: url); return }
++        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
++        try? data.write(to: url, options: .atomic)
++    }
++
++    /// La app de consola: el arte del pedido de ahora, si Orbital lo dejó.
++    public static func arte(motor: String, raiz: URL? = CarpetaCompartida.juegos) -> Data? {
++        guard let url = lugarDelArte(motor, raiz: raiz) else { return nil }
++        return FileManager.default.contents(atPath: url.path)
++    }
++}
++
++/// Los colores y medidas de Orbital que usan el telón y la pausa en las apps de consola (no tienen el sistema de diseño de
++/// Orbital): los mismos valores que `DesignTokens.swift`; `PausaOrbitalTests` revisa que no se desvíen.
++public enum MarcaOrbital {
++    public static let fondo = (r: 0.075, g: 0.075, b: 0.086)        // ink-900 #131316
++    public static let tecla = (r: 0.165, g: 0.165, b: 0.188)        // #2a2a30
++    public static let papel = (r: 0.961, g: 0.957, b: 0.941)        // paper #f5f4f0
++    public static let luna = (r: 0.373, g: 0.839, b: 0.776)         // teal-300 #5fd6c6
++    public static let radioTecla: Double = 16
++    public static let altoSeguir: Double = 56
++}
++
++#if canImport(UIKit)
++extension Color {
++    init(_ c: (r: Double, g: Double, b: Double), _ a: Double = 1) { self.init(.sRGB, red: c.r, green: c.g, blue: c.b, opacity: a) }
++}
++
++/// El telón: el arte del juego en grande sobre su propio color desenfocado, el nombre y «Preparando…» con su raya.
++public struct TelonOrbital: View {
++    let nombre: String
++    let arte: UIImage?
++    @State private var avance = 0.55   // Orbital ya iba a la mitad cuando cambió de app
++
++    public init(nombre: String, arte: UIImage?) { self.nombre = nombre; self.arte = arte }
++
++    public var body: some View {
++        ZStack {
++            Color(MarcaOrbital.fondo).ignoresSafeArea()
++            if let arte {
++                Image(uiImage: arte).resizable().scaledToFill().blur(radius: 40).opacity(0.45).ignoresSafeArea()
++            }
++            VStack(spacing: 18) {
++                if let arte {
++                    Image(uiImage: arte).resizable().scaledToFit().frame(maxWidth: 180, maxHeight: 240)
++                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
++                        .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
++                }
++                Text(nombre).font(.title2.weight(.bold)).foregroundStyle(Color(MarcaOrbital.papel)).multilineTextAlignment(.center)
++                Text(Textos.preparando).font(.subheadline).foregroundStyle(Color(MarcaOrbital.papel, 0.6))
++                GeometryReader { box in
++                    Capsule().fill(Color(MarcaOrbital.papel, 0.15))
++                        .overlay(alignment: .leading) { Capsule().fill(Color(MarcaOrbital.luna)).frame(width: box.size.width * avance) }
++                }
++                .frame(width: 160, height: 4)
++            }
++            .padding(32)
++        }
++        .onAppear { withAnimation(.easeOut(duration: 8)) { avance = 0.95 } }
++        .accessibilityElement(children: .combine)
++    }
++
++    /// La app de consola: lo pone encima de todo al tomar el pedido; `quitar()` cuando el juego ya se ve.
++    @MainActor private static var ventana: UIWindow?
++
++    @MainActor public static func mostrar(nombre: String, motor: String) {
++        guard ventana == nil, let escena = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
++        let arte = Buzon.arte(motor: motor).flatMap(UIImage.init(data:))
++        let v = UIWindow(windowScene: escena)
++        v.windowLevel = .alert + 1
++        v.rootViewController = UIHostingController(rootView: TelonOrbital(nombre: nombre, arte: arte))
++        v.isHidden = false
++        ventana = v
++        // Nunca tapa para siempre: si el juego no avisa que arrancó, se va solo (la regla de Orbital: un juego nunca deja
++        // la pantalla negra esperando, tampoco un telón).
++        DispatchQueue.main.asyncAfter(deadline: .now() + 25) { quitar() }
++    }
++
++    @MainActor public static func quitar() {
++        guard let v = ventana else { return }
++        UIView.animate(withDuration: 0.25, animations: { v.alpha = 0 }) { _ in v.isHidden = true; ventana = nil }
++    }
++}
++#endif
++
++/// Los textos del telón y de la pausa, en el idioma del iPhone (las apps de consola no tienen el catálogo de Orbital).
++enum Textos {
++    static var ingles: Bool { (Locale.preferredLanguages.first ?? "es").hasPrefix("en") }
++    static var preparando: String { ingles ? "Getting ready…" : "Preparando…" }
++    static func enPausa(_ juego: String) -> String { ingles ? "\(juego) · paused" : "\(juego) · en pausa" }
++    static var seguir: String { ingles ? "Resume" : "Seguir" }
++    static var cerrar: String { ingles ? "Close and keep playing" : "Cerrar y seguir jugando" }
++    static var volver: String { ingles ? "Back to Orbital" : "Volver a Orbital" }
++    static var volverDetalle: String { ingles ? "Your progress goes to the TV" : "Tu avance va a la TV" }
++    static var guardarMomento: String { ingles ? "Save this moment" : "Guardar este momento" }
++    static var botones: String { ingles ? "Buttons" : "Botones" }
++    static var sonido: String { ingles ? "Sound" : "Sonido" }
++    /// La tecla que abre el menú completo de la app (lo propio de esa consola).
++    static func masDeLaConsola(_ consola: String) -> String { ingles ? "More \(consola)" : "Más de \(consola)" }
++}
++#if canImport(UIKit)
++import SwiftUI
++import UIKit
++
++/// IJ-A (Fernando, 3 dic 2026): la misma pausa de Orbital en todas las apps de consola, igual a la de los juegos que se
++/// juegan dentro (`GamePause` de Orbital): «Seguir» grande arriba, las teclas de un toque y «Volver a Orbital» abajo, en
++/// vidrio oscuro. Cada app la abre desde su propio botón de menú y dice qué teclas tiene su motor.
++public struct TeclaDePausa: Identifiable {
++    public let id: String
++    public let nombre: String
++    public let simbolo: String
++    public var activa: Bool
++    public let accion: () -> Void
++
++    public init(_ id: String, nombre: String, simbolo: String, activa: Bool = false, accion: @escaping () -> Void) {
++        self.id = id; self.nombre = nombre; self.simbolo = simbolo; self.activa = activa; self.accion = accion
++    }
++
++    /// Las de siempre, con el nombre de Orbital: así todas las apps dicen lo mismo.
++    public static func guardarMomento(_ accion: @escaping () -> Void) -> TeclaDePausa {
++        TeclaDePausa("momento", nombre: Textos.guardarMomento, simbolo: "bookmark", accion: accion)
++    }
++    public static func botones(prendidos: Bool, _ accion: @escaping () -> Void) -> TeclaDePausa {
++        TeclaDePausa("botones", nombre: Textos.botones, simbolo: "circle.grid.cross", activa: prendidos, accion: accion)
++    }
++    public static func sonido(prendido: Bool, _ accion: @escaping () -> Void) -> TeclaDePausa {
++        TeclaDePausa("sonido", nombre: Textos.sonido, simbolo: prendido ? "speaker.wave.2.fill" : "speaker.slash.fill",
++                     activa: prendido, accion: accion)
++    }
++}
++
++public struct PausaOrbital: View {
++    let juego: String
++    let teclas: [TeclaDePausa]
++    let seguir: () -> Void
++    let volver: () -> Void
++    /// La app de verdad congela el juego mientras está abierta. Si no puede (DukeX), el título no dice «en pausa».
++    let congela: Bool
++
++    public init(juego: String, teclas: [TeclaDePausa], congela: Bool = true, seguir: @escaping () -> Void,
++                volver: @escaping () -> Void) {
++        self.juego = juego; self.teclas = teclas; self.congela = congela; self.seguir = seguir; self.volver = volver
++    }
++
++    public var body: some View {
++        ZStack(alignment: .bottom) {
++            // Tocar el juego congelado cierra la pausa y sigue, como en Orbital.
++            Color.black.opacity(0.35).ignoresSafeArea().onTapGesture(perform: seguir)
++            VStack(alignment: .leading, spacing: 12) {
++                HStack {
++                    Text(congela ? Textos.enPausa(juego) : juego).font(.title3.weight(.semibold)).lineLimit(2)
++                    Spacer(minLength: 0)
++                    Button(action: seguir) { Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: 44, height: 44) }
++                        .background(Circle().fill(Color(MarcaOrbital.tecla))).accessibilityLabel(Textos.cerrar)
++                }
++                Button(action: seguir) {
++                    Label(Textos.seguir, systemImage: "play.fill").font(.title3.weight(.semibold))
++                        .frame(maxWidth: .infinity, minHeight: MarcaOrbital.altoSeguir)
++                        .foregroundStyle(Color(MarcaOrbital.fondo))
++                        .background(Capsule().fill(Color(MarcaOrbital.papel)))
++                }
++                .accessibilityIdentifier("pausa-seguir")
++                if !teclas.isEmpty {
++                    HStack(spacing: 12) {
++                        ForEach(teclas) { tecla in
++                            Button(action: tecla.accion) {
++                                VStack(spacing: 6) {
++                                    Image(systemName: tecla.simbolo).font(.title3)
++                                    Text(tecla.nombre).font(.footnote).lineLimit(2).multilineTextAlignment(.center)
++                                }
++                                .frame(maxWidth: .infinity, minHeight: 72)
++                                .background(RoundedRectangle(cornerRadius: MarcaOrbital.radioTecla, style: .continuous)
++                                    .fill(Color(MarcaOrbital.tecla, tecla.activa ? 1 : 0.6)))
++                            }
++                            .accessibilityAddTraits(tecla.activa ? .isSelected : [])
++                            .accessibilityIdentifier("pausa-\(tecla.id)")
++                        }
++                    }
++                }
++                Button(action: volver) {
++                    HStack(spacing: 14) {
++                        Image(systemName: "arrow.uturn.backward").font(.title3)
++                        VStack(alignment: .leading, spacing: 2) {
++                            Text(Textos.volver).font(.body.weight(.semibold))
++                            Text(Textos.volverDetalle).font(.footnote).foregroundStyle(Color(MarcaOrbital.papel, 0.6))
++                        }
++                        Spacer(minLength: 0)
++                    }
++                    .padding(14)
++                    .background(RoundedRectangle(cornerRadius: MarcaOrbital.radioTecla, style: .continuous).fill(Color(MarcaOrbital.tecla, 0.6)))
++                }
++                .accessibilityIdentifier("pausa-volver")
++            }
++            .buttonStyle(.plain)
++            .foregroundStyle(Color(MarcaOrbital.papel))
++            .padding(20)
++            .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color(MarcaOrbital.fondo, 0.94)).ignoresSafeArea(edges: .bottom))
++            .frame(maxWidth: 520)
++            .padding(.horizontal, 8)
++        }
++        .environment(\.colorScheme, .dark)
++    }
++
++    // MARK: Para las apps de UIKit
++
++    @MainActor private static weak var abierta: UIViewController?
++
++    /// La app la abre desde su botón de menú (ya con el juego en pausa). `seguir` y `volver` cierran la pausa solos antes de
++    /// llamar a la app.
++    @MainActor public static func presentar(sobre base: UIViewController, juego: String, teclas: [TeclaDePausa],
++                                            congela: Bool = true, seguir: @escaping () -> Void, volver: @escaping () -> Void) {
++        guard abierta == nil else { return }
++        var cerrar: () -> Void = {}
++        let vista = PausaOrbital(juego: juego, teclas: teclas.map { tecla in
++            // Cada tecla cierra la pausa antes de hacer lo suyo (abrir el menú de la app, guardar…).
++            TeclaDePausa(tecla.id, nombre: tecla.nombre, simbolo: tecla.simbolo, activa: tecla.activa) { cerrar(); tecla.accion() }
++        }, congela: congela, seguir: { cerrar(); seguir() }, volver: { cerrar(); volver() })
++        let host = UIHostingController(rootView: vista)
++        host.view.backgroundColor = .clear
++        host.modalPresentationStyle = .overFullScreen
++        host.modalTransitionStyle = .crossDissolve
++        cerrar = { [weak host] in host?.dismiss(animated: true) }
++        var arriba = base
++        while let siguiente = arriba.presentedViewController { arriba = siguiente }
++        arriba.present(host, animated: true)
++        abierta = host
++    }
++
++    /// Volver a Orbital desde cualquier app: abre `orbital-ios://`, la dirección de Orbital (la misma que usaban DukeX y MeloNX).
++    @MainActor public static func abrirOrbital() {
++        guard let url = URL(string: "orbital-ios://") else { return }
++        UIApplication.shared.open(url)
++    }
++}
++#endif
 diff --git a/dm/ios/Sources/OrbitalPartidasPuente.swift b/dm/ios/Sources/OrbitalPartidasPuente.swift
 new file mode 100644
-index 0000000..a9b966d
+index 0000000..b1e4481
 --- /dev/null
 +++ b/dm/ios/Sources/OrbitalPartidasPuente.swift
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,52 @@
 +import Foundation
 +
 +/// Orbital: la partida de cada juego convertido va y viene con la TV. En la TV (Ryujinx) vive en «0/»; aquí en «save/»
@@ -484,11 +1392,22 @@ index 0000000..a9b966d
 +        // la tabla queda para las apps convertidas antes (2 dic 2026).
 +        guard let id = (Bundle.main.object(forInfoDictionaryKey: "OrbitalPartida") as? String).flatMap({ $0.isEmpty ? nil : $0 })
 +                ?? Bundle.main.bundleIdentifier.flatMap({ lugares[$0] }) else { return }
++        idiomaDeOrbital()
 +        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
 +        apartarPartidaAjena(documents, id: id)
 +        _ = OrbitalPartidas.start([
 +            Partida(id: id, root: documents, folders: [.init(tv: "0", here: "save")], copies: ["save.work": "save"])
 +        ])
++    }
++
++    /// UJ-3 (3 dic 2026): el idioma de los juegos que se eligió en Orbital › Ajustes › Juegos › Al jugar, si ya se eligió
++    /// (sin `Ajustes.json`, el idioma con el que se armó la app). Va antes que la pantalla de inicio, que lo toma como fijo.
++    static func idiomaDeOrbital() {
++        guard let url = AjustesDeJuego.lugar(raiz: CarpetaCompartida.juegos), FileManager.default.fileExists(atPath: url.path)
++        else { return }
++        let idioma = AjustesDeJuego.leer().idioma == "en" ? "en-US" : "es-419"
++        setenv("DM_LANG", idioma, 1)
++        NSLog("[Orbital] idioma del juego: %@", idioma)
 +    }
 +
 +    /// Antes del arreglo (2 dic 2026) esta app pudo bajar la partida de Mario Party a su «save/». Si quedó la marca de ese
@@ -599,3 +1518,35 @@ index 0000000..c03cca8
 +    func u16(_ i: Int) -> UInt16 { UInt16(self[i]) | UInt16(self[i + 1]) << 8 }
 +    func u32(_ i: Int) -> UInt32 { UInt32(u16(i)) | UInt32(u16(i + 2)) << 16 }
 +}
+diff --git a/dm/ios/Sources/main.m b/dm/ios/Sources/main.m
+index 1fa7643..6de369e 100644
+--- a/dm/ios/Sources/main.m
++++ b/dm/ios/Sources/main.m
+@@ -267,9 +267,13 @@ void front_ios_boot(void) {   // Called by front_ios.m once the window and Metal
+ }
+ int front_ios_boot_ok(void) { return g_boot_ok; }
+ 
++#import "DmIOS-Swift.h"   // Orbital: OrbitalPartidasPuente
++
+ @interface App : UIResponder <UIApplicationDelegate>
+ @end
+ @implementation App
++// Orbital: las partidas con la TV (OrbitalPartidasPuente.swift).
++- (BOOL)application:(UIApplication *)a didFinishLaunchingWithOptions:(NSDictionary *)o { (void)a; (void)o; [OrbitalPartidasPuente arrancar]; return YES; }
+ - (UISceneConfiguration *)application:(UIApplication *)a configurationForConnectingSceneSession:(UISceneSession *)s options:(UISceneConnectionOptions *)o {
+     return [[UISceneConfiguration alloc] initWithName:[s.role isEqualToString:UIWindowSceneSessionRoleExternalDisplayNonInteractive] ? @"TV" : @"Default" sessionRole:s.role];   // a TV (front_ios.m DmTVSceneDelegate)
+ }
+diff --git a/dm/ios/project.yml b/dm/ios/project.yml
+index c7db4b1..e033dbf 100644
+--- a/dm/ios/project.yml
++++ b/dm/ios/project.yml
+@@ -34,6 +34,9 @@ targets:
+         CFBundleShortVersionString: $(MARKETING_VERSION)
+         UILaunchScreen: {}
+         UIFileSharingEnabled: true          # Documents (log.txt, saves) visible in the Files app
++        CFBundleURLTypes:                   # Orbital: «Jugar» en Orbital abre esta app por su bundle id (cada juego el suyo; Mario Party de antes: orbital-mps)
++          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
++            CFBundleURLSchemes: [$(PRODUCT_BUNDLE_IDENTIFIER)]
+         LSSupportsOpeningDocumentsInPlace: true
+         UISupportedInterfaceOrientations:
+           - UIInterfaceOrientationLandscapeRight

@@ -10,10 +10,16 @@ public struct TeclaDePausa: Identifiable {
     public let nombre: String
     public let simbolo: String
     public var activa: Bool
+    /// Una tecla que se prende y se apaga (Sonido, Botones): la pausa cambia su aspecto al tocarla, sin cerrarse.
+    public let alterna: Bool
+    /// El símbolo cuando está apagada, si cambia (Sonido).
+    public let simboloApagada: String?
     public let accion: () -> Void
 
-    public init(_ id: String, nombre: String, simbolo: String, activa: Bool = false, accion: @escaping () -> Void) {
-        self.id = id; self.nombre = nombre; self.simbolo = simbolo; self.activa = activa; self.accion = accion
+    public init(_ id: String, nombre: String, simbolo: String, activa: Bool = false, alterna: Bool = false,
+                simboloApagada: String? = nil, accion: @escaping () -> Void) {
+        self.id = id; self.nombre = nombre; self.simbolo = simbolo; self.activa = activa; self.alterna = alterna
+        self.simboloApagada = simboloApagada; self.accion = accion
     }
 
     /// Las de siempre, con el nombre de Orbital: así todas las apps dicen lo mismo.
@@ -21,11 +27,11 @@ public struct TeclaDePausa: Identifiable {
         TeclaDePausa("momento", nombre: Textos.guardarMomento, simbolo: "bookmark", accion: accion)
     }
     public static func botones(prendidos: Bool, _ accion: @escaping () -> Void) -> TeclaDePausa {
-        TeclaDePausa("botones", nombre: Textos.botones, simbolo: "circle.grid.cross", activa: prendidos, accion: accion)
+        TeclaDePausa("botones", nombre: Textos.botones, simbolo: "circle.grid.cross", activa: prendidos, alterna: true, accion: accion)
     }
     public static func sonido(prendido: Bool, _ accion: @escaping () -> Void) -> TeclaDePausa {
-        TeclaDePausa("sonido", nombre: Textos.sonido, simbolo: prendido ? "speaker.wave.2.fill" : "speaker.slash.fill",
-                     activa: prendido, accion: accion)
+        TeclaDePausa("sonido", nombre: Textos.sonido, simbolo: "speaker.wave.2.fill", activa: prendido, alterna: true,
+                     simboloApagada: "speaker.slash.fill", accion: accion)
     }
 }
 
@@ -36,6 +42,8 @@ public struct PausaOrbital: View {
     let volver: () -> Void
     /// La app de verdad congela el juego mientras está abierta. Si no puede (DukeX), el título no dice «en pausa».
     let congela: Bool
+    /// Las teclas que se alternaron desde que se abrió la pausa.
+    @State private var cambiadas: Set<String> = []
 
     public init(juego: String, teclas: [TeclaDePausa], congela: Bool = true, seguir: @escaping () -> Void,
                 volver: @escaping () -> Void) {
@@ -63,16 +71,20 @@ public struct PausaOrbital: View {
                 if !teclas.isEmpty {
                     HStack(spacing: 12) {
                         ForEach(teclas) { tecla in
-                            Button(action: tecla.accion) {
+                            let activa = tecla.alterna ? tecla.activa != cambiadas.contains(tecla.id) : tecla.activa
+                            Button {
+                                if tecla.alterna { cambiadas.formSymmetricDifference([tecla.id]) }
+                                tecla.accion()
+                            } label: {
                                 VStack(spacing: 6) {
-                                    Image(systemName: tecla.simbolo).font(.title3)
+                                    Image(systemName: activa ? tecla.simbolo : tecla.simboloApagada ?? tecla.simbolo).font(.title3)
                                     Text(tecla.nombre).font(.footnote).lineLimit(2).multilineTextAlignment(.center)
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 72)
                                 .background(RoundedRectangle(cornerRadius: MarcaOrbital.radioTecla, style: .continuous)
-                                    .fill(Color(MarcaOrbital.tecla, tecla.activa ? 1 : 0.6)))
+                                    .fill(Color(MarcaOrbital.tecla, activa ? 1 : 0.6)))
                             }
-                            .accessibilityAddTraits(tecla.activa ? .isSelected : [])
+                            .accessibilityAddTraits(activa ? .isSelected : [])
                             .accessibilityIdentifier("pausa-\(tecla.id)")
                         }
                     }
@@ -111,10 +123,10 @@ public struct PausaOrbital: View {
                                             congela: Bool = true, seguir: @escaping () -> Void, volver: @escaping () -> Void) {
         guard abierta == nil else { return }
         var cerrar: () -> Void = {}
-        let vista = PausaOrbital(juego: juego, teclas: teclas.map { tecla in
-            // Cada tecla cierra la pausa antes de hacer lo suyo (abrir el menú de la app, guardar…).
-            TeclaDePausa(tecla.id, nombre: tecla.nombre, simbolo: tecla.simbolo, activa: tecla.activa) { cerrar(); tecla.accion() }
-        }, congela: congela, seguir: { cerrar(); seguir() }, volver: { cerrar(); volver() })
+        // Las teclas no cierran la pausa (Sonido se prende y se apaga ahí mismo); la que lleva a otra pantalla la cierra con
+        // `cerrarAbierta()`.
+        let vista = PausaOrbital(juego: juego, teclas: teclas, congela: congela, seguir: { cerrar(); seguir() },
+                                 volver: { cerrar(); volver() })
         let host = UIHostingController(rootView: vista)
         host.view.backgroundColor = .clear
         host.modalPresentationStyle = .overFullScreen
@@ -125,6 +137,9 @@ public struct PausaOrbital: View {
         arriba.present(host, animated: true)
         abierta = host
     }
+
+    /// Cierra la pausa abierta con `presentar` sin seguir ni volver (para una tecla que abre otra pantalla de la app).
+    @MainActor public static func cerrarAbierta() { abierta?.dismiss(animated: true) }
 
     /// Volver a Orbital desde cualquier app: abre `orbital-ios://`, la dirección de Orbital (la misma que usaban DukeX y MeloNX).
     @MainActor public static func abrirOrbital() {

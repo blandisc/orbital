@@ -514,7 +514,9 @@ Falta:
 
 - Instalar Orbital, iCube y DukeX en el iPhone de Fernando y probar (UJ-1 solo en un iPhone de prueba si se usa el modo
   rápido; por StikDebug sí se puede en el suyo).
-- Switch: volver a armar cada app con su juego (las carpetas `nx-work*` ya no están) con la pausa, el telón, los ajustes,
-  el nombre y el ícono.
-- DukeX: congelar la Xbox en la pausa, sonido e idioma (el núcleo no tiene cómo todavía). iCube: idioma de la consola.
+- Switch (hecho el mismo día para Luigi's Mansion 3 y Mario Kart 8: «Volver a Orbital» en su menú y el idioma de Orbital;
+  compilan firmadas). Mario Party no se puede volver a armar: su carpeta y su juego ya no están en la Mac.
+- DukeX (hecho el mismo día: la pausa congela la Xbox y «Sonido» la silencia). Falta el idioma en DukeX y en iCube.
+- Olympus: rearmarla (clonar, núcleo de RPCS3 para iOS, Expo) pide horas y mucho espacio; God of War III sigue jugándose
+  con la Olympus instalada, sin las piezas de Orbital.
 - UJ-6 (la app se queda lista) solo si UJ-1 sale bien en el aparato.
