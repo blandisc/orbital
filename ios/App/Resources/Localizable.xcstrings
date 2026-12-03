@@ -18415,6 +18415,28 @@
         }
       }
     },
+    "Jugaste %lld h %lld min": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You played %lld h %lld min"
+          }
+        }
+      }
+    },
+    "Jugaste %lld min": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You played %lld min"
+          }
+        }
+      }
+    },
     "Jugaste aquí y en la TV · elige con cuál sigues": {
       "extractionState": "manual",
       "localizations": {

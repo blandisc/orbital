@@ -2141,6 +2141,8 @@ TRANSLATIONS.update({
     "No se guardó el sonido: %@": "The sound setting wasn't saved: %@",
     "No se pudo guardar. Vuelve a intentarlo.": "Couldn't save. Try again.",
     "Sonido del juego": "Game sound",
+    "Jugaste %lld min": "You played %lld min",
+    "Jugaste %lld h %lld min": "You played %lld h %lld min",
 })
 
 TRANSLATIONS.update(RUNTIME_KEYS)

@@ -78,6 +78,15 @@ enum GameNotice {
         }
     }
 
+    /// UJ-5 (3 dic 2026): al volver de la app de la consola, cuánto jugaste, debajo de cómo va tu avance. Menos de un
+    /// minuto no se dice (fue entrar y salir).
+    static func played(_ seconds: TimeInterval, language: String) -> String? {
+        let minutes = Int(seconds / 60)
+        guard minutes >= 1 else { return nil }
+        if minutes < 60 { return String(format: Strings.tr("Jugaste %lld min", language: language), minutes) }
+        return String(format: Strings.tr("Jugaste %lld h %lld min", language: language), minutes / 60, minutes % 60)
+    }
+
     static func news(_ news: GameSaveNews) -> (text: String, tone: NoticeTone)? {
         switch news {
         case .reachedTV: ("Tu avance ya está en la TV", .success)

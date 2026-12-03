@@ -152,16 +152,18 @@ struct GameDetailView: View {
         guard let partida = game.phoneGame?.partida else { return }
         Task {
             let clock = ContinuousClock(), started = clock.now, deadline = started + DS.Games.returnCheckFor
+            let played = GameNotice.played(Date().timeIntervalSince(since), language: env.services.appSettings.uiLanguage)
             var now = GameSaveNews.uploading
             while true {
                 // En el simulador no hay consola que escriba: «subiendo» un par de revisiones y luego «ya está».
                 now = Demo.has("-demo-engines") ? (clock.now - started > DS.Games.returnCheckEvery ? .reachedTV : .uploading)
                                                  : GameSaveNews.from(EngineLink.saveStates()[partida], since: since)
-                if let note = GameNotice.news(now) { env.notify(note.text, tone: note.tone) }   // AV-A: el mismo aviso, que se va poniendo al día
+                // AV-A: el mismo aviso, que se va poniendo al día; UJ-5: con cuánto jugaste (la foto ya está en la ficha).
+                if let note = GameNotice.news(now) { env.notify(note.text, detail: played, tone: note.tone) }
                 if now != .uploading || clock.now > deadline { break }
                 try? await Task.sleep(for: DS.Games.returnCheckEvery)
             }
-            if now == .uploading, let note = GameNotice.news(.waiting) { env.notify(note.text, tone: note.tone) }
+            if now == .uploading, let note = GameNotice.news(.waiting) { env.notify(note.text, detail: played, tone: note.tone) }
             catalog.setSave(game.id, now == .reachedTV ? .synced : .pending)
         }
     }
