@@ -45,7 +45,7 @@ test("EN5: «Llega pronto» sale con los estrenos de la lista `coming` (sin IMDb
 });
 
 // Una sola manera de armar una fila (Fernando, 3 dic 2026), igual que el iPhone (docs/ios-interfaz.md).
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 const web = (path) => readFileSync(new URL(`../../orbital/web/${path}`, import.meta.url), "utf8");
 
 test("EC-A: un solo estilo de encabezado: el capítulo se escribe como una fila, sin línea hasta la orilla", () => {
@@ -67,4 +67,20 @@ test("NM-A: una tarjeta ancha con su logo sobre el arte no repite el nombre deba
   // `caption` (el nombre bajo la portada) nunca va en una ancha: el logo o el nombre ya van sobre el arte.
   assert.doesNotMatch(web("js/components/home.js"), /wide: true, [^}]*caption/);
   assert.doesNotMatch(web("js/components/shelf.js"), /wide: [^,}]*, [^}]*caption/);
+});
+
+test("TM-A: las tarjetas de contenido vienen en tres tamaños (póster, paisaje, destacado)", () => {
+  const tokens = web("styles/tokens.css");
+  for (const name of ["--card-poster", "--card-landscape", "--card-featured"]) assert.match(tokens, new RegExp(`${name}: [0-9.]+rem;`));
+  assert.match(tokens, /--card-height: var\(--card-featured\);/);
+  // Toda fila que cambia su alto usa uno de los tres. Las de esta lista todavía no: esperan qué tamaño les toca (registro de
+  // paridad, TM-A). Solo puede encogerse.
+  const PENDING = new Set(["decide.css", "game-page.css", "games.css", "search.css"]);
+  const dir = new URL("../../orbital/web/styles/components/", import.meta.url);
+  for (const file of readdirSync(dir)) {
+    for (const [, value] of web(`styles/components/${file}`).matchAll(/--card-height: ([^;]+);/g)) {
+      if (PENDING.has(file) || /var\(--saga-height\)/.test(value)) continue;
+      assert.match(value, /^var\(--card-(poster|landscape|featured)\)$/, `${file}: --card-height: ${value}`);
+    }
+  }
 });

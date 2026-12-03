@@ -268,7 +268,12 @@
   --safe-y: calc(var(--safe-area) * .6vh);
   /* El piso es chico a propósito: con uno grande, «Pequeño» y «Sin margen» se veían idénticos. */
   --page-gutter: max(var(--space-4), var(--safe-x));
-  --card-height: 12.6rem; /* el ancho sale de la proporción de cada portada */
+  /* TM-A (3 dic 2026, como DS.Poster del iPhone): tres tamaños de tarjeta de contenido, nada más. Póster (filas como Mi lista),
+     paisaje («A continuación», la saga) y destacado (las filas de Películas y series). Las consolas van aparte. */
+  --card-poster: 9.6rem;
+  --card-landscape: 11.6rem;
+  --card-featured: 12.6rem;
+  --card-height: var(--card-featured); /* el ancho sale de la proporción de cada portada */
   --card-gap: var(--space-8); /* B1 (24 nov 2026): antes 1,85rem, fuera de la escala */
   --card-focus-scale: 1.2;
   /* La cifra del Top 10 (card-ranked__number): tantas veces el alto de la portada. Es un adorno (--color-decorative), no texto
@@ -299,7 +304,7 @@
   --coming-stamp-width: 2.6rem;
   --coming-icon-drop: calc((var(--type-caption) * 1.3 - var(--icon-sm)) / 2); /* la campana, centrada con el primer renglón */
   /* EN6 (3 dic 2026): las de la saga que ya viste miden esta parte de la que sigue, y su palomita de vidrio. */
-  --saga-height: 11.6rem; /* el de «A continuación» */
+  --saga-height: var(--card-landscape); /* el de «A continuación» */
   --saga-seen-share: .62;
   --saga-check: 1.6rem;
   --card-radius: var(--radius-sm);
