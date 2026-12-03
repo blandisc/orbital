@@ -45,7 +45,7 @@ struct DSPageHeader<Emblem: View, Action: View>: View {
             }
             .padding(DS.Space.s4)
             .background {
-                LinearGradient(colors: [tint.opacity(DS.PageHeader.showcaseTint), tint.opacity(0)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [tint.opacity(DS.PageHeader.showcaseTint), .clear], startPoint: .top, endPoint: .bottom)
                     .clipShape(.rect(cornerRadius: DS.Radius.xl, style: .continuous))
                     .accessibilityHidden(true)
             }

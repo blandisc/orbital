@@ -47,11 +47,12 @@ extension GamesCatalog {
             for quarter in 0...4 { steps.append((state, Double(quarter) / 4)) }
         }
         steps.append(("lista", nil))
+        let id = game.id, title = game.title   // solo los textos cruzan a la tarea (concurrencia estricta)
         Task { @MainActor [weak self] in
             for (state, progress) in steps {
                 guard let self else { return }
-                var all = self.games.compactMap(\.prep).filter { $0.id != game.id }
-                all.append(SwitchPrep(id: game.id, title: game.title, state: state, progress: progress))
+                var all = self.games.compactMap(\.prep).filter { $0.id != id }
+                all.append(SwitchPrep(id: id, title: title, state: state, progress: progress))
                 self.applyPreps(all)
                 try? await Task.sleep(for: DS.Games.demoDownloadStep)
             }
