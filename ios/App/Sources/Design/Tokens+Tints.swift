@@ -108,11 +108,6 @@ extension DS {
         static let padShare: CGFloat = 0.2
         /// Cuánto hay que deslizar para una flecha (y cada cuánto se repite al seguir deslizando).
         static let swipeStep: CGFloat = 56
-        /// Inercia del pad: desde qué velocidad al soltar (pt/s) sigue solo, cuántos pt/s vale cada flecha más, cuántas
-        /// (mínimo y máximo), la pausa antes de la primera (s) y cuánto crece cada pausa. Menos sensible desde el 25 nov 2026
-        /// (Fernando: «le das tantito y ¡fum!»): antes un deslizón normal ya seguía solo, con 3 a 15 flechas de más.
-        static let glideSpeed: CGFloat = 1400, glideSpeedPerArrow: CGFloat = 700, glideMin = 1, glideMax = 6
-        static let glideFirstGap: Double = 0.07, glideSlowdown: Double = 1.22
         /// Lo que se puede mover el dedo y seguir contando como toque (A).
         static let tapSlop: CGFloat = 10
         /// La luz bajo el dedo en el pad.
