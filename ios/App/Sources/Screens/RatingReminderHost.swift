@@ -113,6 +113,17 @@ struct HoldsBottomBar: ViewModifier {
 
 extension View {
     func ratingReminderRoom() -> some View { modifier(RatingReminderRoom()) }
+    /// Mide `AppUI.barsTop`: el margen seguro de abajo de la pestaña, que es la barra más su accesorio («Viendo en la TV»,
+    /// «Jugando en la consola») tal como los pinta este aparato, sin el teclado (de él ya se apartan los avisos solos).
+    /// Una vez por pestaña. Antes se suponía la altura del accesorio y en el iPhone Duo el aviso quedaba pegado a él.
+    func tracksBarsTop() -> some View {
+        background {
+            Color.clear.ignoresSafeArea(.keyboard)
+                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom.rounded() } action: { new in
+                    if new != AppEnvironment.shared.ui.barsTop { AppEnvironment.shared.ui.barsTop = new }
+                }
+        }
+    }
     /// Receta: toda barra de abajo de una pantalla (no de una hoja) la lleva.
     func holdsBottomBar() -> some View { modifier(HoldsBottomBar()) }
 }

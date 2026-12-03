@@ -41,4 +41,24 @@ extension DesignRulesTests {
         XCTAssertTrue(prompts.contains("(\"Tu partida ya está en la TV\", .success)"), "lo logrado de una partida, en verde")
         XCTAssertEqual(offenders, [], "todo aviso flotante es el mismo aviso")
     }
+
+    /// El aviso queda a `DS.Toast.gap` de lo que tenga abajo en cada iPhone: lo que suma «Jugando en la consola» o «Viendo en
+    /// la TV» se mide (`AppUI.barsTop`), no se supone. Con una altura supuesta, en el iPhone Duo quedaba pegado a la barra
+    /// (revisión del 3 dic 2026).
+    func testNoticesSitAboveWhatIsMeasuredBelow() throws {
+        let all = try sources([""])
+        let code = { (name: String) in try XCTUnwrap(all.first { $0.name == name }).lines.joined(separator: "\n") }
+        for source in all where source.lines.contains(where: { ($0.components(separatedBy: "//").first ?? $0).contains("accessoryLift") }) {
+            XCTFail("\(source.name): una altura supuesta del accesorio (mídela con tracksBarsTop)")
+        }
+        let parts = try code("RootView+Parts.swift")
+        XCTAssertTrue(parts.contains("max(0, barsTop - DS.Toast.tabBarTop)"), "la subida sale de lo medido")
+        let root = try code("RootView.swift")
+        XCTAssertTrue(root.contains("dsNoticePlacement(lift: Self.reminderLift(barsTop: ui.barsTop)"), "el aviso usa lo medido")
+        XCTAssertTrue(root.contains("FloatingRatingReminder(lift: Self.reminderLift(barsTop: ui.barsTop))"), "la pastilla de calificar también")
+        // Cada pestaña lo mide (Inicio, Explorar, Juegos, Biblioteca, Buscar).
+        let tabs = root.components(separatedBy: "\n").filter { $0.contains("Tab(\"") && $0.contains("value:") }
+        let measured = root.components(separatedBy: ".tracksBarsTop()").count - 1
+        XCTAssertGreaterThanOrEqual(measured, tabs.count, "cada pestaña mide lo de abajo (\(measured) de \(tabs.count))")
+    }
 }

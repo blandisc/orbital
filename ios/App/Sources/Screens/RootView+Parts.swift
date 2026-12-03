@@ -72,12 +72,11 @@ private struct WindowProbe: UIViewRepresentable {
 extension PlayRequest: @retroactive Identifiable { public var id: String { "\(metaID)|\(videoID)" } }
 
 extension RootView {
-    /// Lo que sube la pastilla de calificar: encima de «Viendo en la TV» cuando ese accesorio va sobre la barra (iOS 26.1+, y
-    /// no cuando la barra se minimiza y el accesorio se va a su lado).
-    static func reminderLift(_ tv: TVNowModel?, inline: Bool) -> CGFloat {
-        guard #available(iOS 26.1, *), let tv else { return 0 }
-        tv.track()
-        return (tv.now != nil || tv.game != nil) && !inline ? DS.Toast.accessoryLift : 0
+    /// Lo que suben los avisos y la pastilla de calificar sobre la barra de pestañas: lo que mide de más lo de abajo
+    /// (`AppUI.barsTop`: «Viendo en la TV» o «Jugando en la consola» encima de la barra, o nada si se minimizó a su lado).
+    /// Medido, no supuesto: así queda a `DS.Toast.gap` en cada iPhone (regla «Un solo aviso», `DesignRulesTests+Notices`).
+    static func reminderLift(barsTop: CGFloat) -> CGFloat {
+        WindowMetrics.sideBars ? 0 : max(0, barsTop - DS.Toast.tabBarTop)
     }
 
     /// Desde dónde sigue en la TV: «desde 12:34», o «desde el principio» si apenas empezaba.

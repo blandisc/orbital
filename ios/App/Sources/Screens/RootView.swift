@@ -114,11 +114,11 @@ struct RootView: View {
             }
             // A `DS.Toast.gap` de lo que tenga abajo: la barra, «Viendo en la TV» (antes lo tapaba justo al mandar algo a la
             // TV) o lo que la pantalla deje flotando (el pie del mosaico).
-            .dsNoticePlacement(lift: Self.reminderLift(env.tvNow, inline: ui.tvAccessoryInline) + ui.noticeLift)
+            .dsNoticePlacement(lift: Self.reminderLift(barsTop: ui.barsTop) + ui.noticeLift)
             .animation(DS.Motion.enter(reduceMotion), value: ui.noticeLift)
         }
         // Calificar lo que terminaste: la pastilla sobre la barra de pestañas (Fernando, 11 nov 2026: como estaba antes).
-        .overlay(alignment: .bottom) { FloatingRatingReminder(lift: Self.reminderLift(env.tvNow, inline: ui.tvAccessoryInline)) }
+        .overlay(alignment: .bottom) { FloatingRatingReminder(lift: Self.reminderLift(barsTop: ui.barsTop)) }
         .animation(DS.Motion.enter(reduceMotion), value: ui.handoff)
         .animation(DS.Motion.enter(reduceMotion), value: env.notices.current)
         .task {
@@ -304,7 +304,7 @@ struct MainTabs: View {
     }
 
     /// Las cuatro pilas de navegación, una por pestaña.
-    private var homeStack: some View { NavigationStack(path: $paths[0]) { HomeView() }.tint(DS.primary).macHidesTabBar().ratingReminderRoom() }
+    private var homeStack: some View { NavigationStack(path: $paths[0]) { HomeView() }.tint(DS.primary).macHidesTabBar().ratingReminderRoom().tracksBarsTop() }
     private var exploreStack: some View {
         NavigationStack(path: $paths[1]) {
             // Colecciones (la repisa): la tarjeta de Para ti empuja `RepisaRoute`; un título abre su ficha en la misma pila.
@@ -312,10 +312,10 @@ struct MainTabs: View {
                 .navigationDestination(for: RepisaRoute.self) { _ in RepisaView { paths[1].append($0) } }
                 .navigationDestination(for: RepisaCollectionRoute.self) { r in RepisaCollectionView(id: r.id) { paths[1].append($0) } }
                 .navigationDestination(for: WatchingRoute.self) { _ in WatchingView { paths[1].append($0) } }   // Lo que ves
-        }.tint(DS.primary).macHidesTabBar().ratingReminderRoom()
+        }.tint(DS.primary).macHidesTabBar().ratingReminderRoom().tracksBarsTop()
     }
-    private var libraryStack: some View { NavigationStack(path: $paths[3]) { DownloadsView { paths[3].append($0) } }.tint(DS.primary).macHidesTabBar().ratingReminderRoom() }
-    private var searchStack: some View { NavigationStack(path: $paths[2]) { BrowseView() }.tint(DS.primary).macHidesTabBar().ratingReminderRoom() }
+    private var libraryStack: some View { NavigationStack(path: $paths[3]) { DownloadsView { paths[3].append($0) } }.tint(DS.primary).macHidesTabBar().ratingReminderRoom().tracksBarsTop() }
+    private var searchStack: some View { NavigationStack(path: $paths[2]) { BrowseView() }.tint(DS.primary).macHidesTabBar().ratingReminderRoom().tracksBarsTop() }
 
     /// Las cuatro pestañas, cada una con su pila de navegación. En la Mac, una baraja (`MacTabDeck`): las pantallas ya
     /// abiertas se quedan armadas y solo se esconden; con las pestañas del sistema cada clic las desarmaba y rearmaba
@@ -334,7 +334,7 @@ struct MainTabs: View {
                 Tab("Inicio", systemImage: "house", value: 0) { homeStack }
                 Tab("Explorar", image: OrbitalIcon.spark.asset, value: 1) { exploreStack }   // antes «Para ti» (Fernando, 31 oct 2026)
                 // Juegos (Ultra, solo el iPhone): en diseño hasta que Fernando apruebe las pantallas (`GamesTab.isOn`).
-                if GamesTab.isOn { Tab("Juegos", systemImage: "gamecontroller", value: GamesTab.tab) { GamesTab() } }
+                if GamesTab.isOn { Tab("Juegos", systemImage: "gamecontroller", value: GamesTab.tab) { GamesTab().tracksBarsTop() } }
                 // Biblioteca: Descargas · Mi media · Guardado (Fernando, 3 nov 2026: BI2-A); antes «Descargas». Su ícono, una pila
                 // de tarjetas (tu colección), del mismo trazo que la casa y la lupa; los libros parecían de lectura (4 nov, la 1774).
                 Tab("Biblioteca", systemImage: "rectangle.stack", value: 3) { libraryStack }
