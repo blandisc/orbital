@@ -14,6 +14,17 @@ enum RapidModeProbe {
         return RapidMode.Conditions(paired: RapidMode.pairingFile() != nil, vpn: vpnUp(), wifi: await wifi())
     }
 
+    /// Sin esperar: sin wifi todavía (se supone que sí). Lo que pinta la sección de inmediato.
+    static func quickState() -> RapidMode.State {
+        let conditions: RapidMode.Conditions
+        if let demo = Demo.value(after: "-demo-rapid") {
+            conditions = RapidMode.Conditions(paired: demo != "sin-emparejar", vpn: demo != "sin-vpn", wifi: demo != "sin-wifi")
+        } else {
+            conditions = RapidMode.Conditions(paired: RapidMode.pairingFile() != nil, vpn: vpnUp(), wifi: true)
+        }
+        return RapidMode.state(edition: Edition.bundled(), onMac: ProcessInfo.onMac, conditions: conditions)
+    }
+
     static func state() async -> RapidMode.State {
         RapidMode.state(edition: Edition.bundled(), onMac: ProcessInfo.onMac, conditions: await conditions())
     }

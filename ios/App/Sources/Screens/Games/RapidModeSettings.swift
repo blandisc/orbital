@@ -5,7 +5,9 @@ import UniformTypeIdentifiers
 /// Ajustes › Juegos › Modo rápido (JT-1): si Orbital ya puede preparar los juegos de Switch y Xbox sin pasar por
 /// StikDebug y, si no, qué falta y su arreglo. Solo en Ultra y en el iPhone; en las demás no aparece.
 struct RapidModeSection: View {
-    @State private var state: RapidMode.State?
+    /// Empieza con lo que se sabe al instante (edición, emparejamiento, VPN): si empezara vacío, el `Group` no tendría nada
+    /// y su `.task` nunca correría (así no salía en la 3002). La revisión completa (wifi) llega en `.task`.
+    @State private var state: RapidMode.State? = RapidModeProbe.quickState()
     @State private var importing = false
     @State private var importFailed = false
     /// Sube al importar: vuelve a mirar el aparato dentro de `.task` (se cancela solo), sin un `Task` suelto.
