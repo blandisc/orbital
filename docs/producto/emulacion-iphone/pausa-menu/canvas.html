@@ -1,0 +1,65 @@
+<title>Pausa de los juegos dentro de Orbital: qué más le ponemos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: la pausa de hoy dibujada; cinco agregados, cada uno con su maqueta y sí/no; para dictar. */
+:root{--bg:#f5f6f8;--card:#fff;--fg:#1a2028;--muted:#5b6672;--line:#dbe1e7;--accent:#0f7b8a;--rec:#1f7a4d;--rec-bg:#e3f3ea;--mal:#a23838;
+--scr:#0e1116;--sfg:#e9edf2;--sline:#2b333d;--sans:-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#12161b;--card:#1a2027;--fg:#e6eaef;--muted:#9aa5b1;--line:#2a323c;--accent:#4fc1cf;--rec:#6fd39e;--rec-bg:#173326;--mal:#f08c8c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161b;--card:#1a2027;--fg:#e6eaef;--muted:#9aa5b1;--line:#2a323c;--accent:#4fc1cf;--rec:#6fd39e;--rec-bg:#173326;--mal:#f08c8c;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5}
+.wrap{max-width:1000px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+h1{font-size:1.6rem;margin:0;text-wrap:balance}h2{font-size:1.05rem;margin:0}
+p{margin:0;max-width:70ch}.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.op{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.op.rec{border:2px solid var(--rec)}
+.cod{font-family:var(--mono);color:var(--accent);font-size:1.1rem}
+.etq{align-self:flex-start;font-size:.78rem;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--rec-bg);color:var(--rec)}
+ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px}
+.gana li::marker{content:"＋ ";color:var(--rec)}.pierde li::marker{content:"− ";color:var(--mal)}
+.pausa{background:var(--scr);color:var(--sfg);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;font-size:.85rem}
+.pausa .top{display:flex;justify-content:space-between;opacity:.8}
+.pausa .b{border:1px solid var(--sline);border-radius:8px;padding:6px 10px;display:flex;justify-content:space-between}
+.pausa .new{border-color:#4fc1cf;color:#4fc1cf}
+.miniaturas{display:flex;gap:6px}.miniaturas i{flex:1;aspect-ratio:3/2;border-radius:6px;background:linear-gradient(135deg,#2a5db0,#6e1d47)}
+.dictar{font-family:var(--mono);background:var(--rec-bg);color:var(--rec);padding:8px 12px;border-radius:8px;align-self:flex-start}
+</style>
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:6px">
+<h1>Pausa de los juegos dentro de Orbital: qué más le ponemos</h1>
+<p class="muted">Ya está hecho lo que pediste (compilación 2991, sin instalar): piel «Orbital» en GBA y DS, ✕ para seguir jugando, «Volver a Orbital», y la pausa rápida que deja el juego congelado en el instante exacto. Estos son cinco agregados posibles; cada uno es sí o no. En azul, lo nuevo.</p>
+</header>
+<section class="grid">
+<article class="op rec"><span class="cod">PM1</span><span class="etq">Recomendada</span>
+<div class="pausa"><div class="top"><span>Pokémon Esmeralda</span><span>✕</span></div><div class="b">Guardar momento<span>›</span></div><div class="b new">Sonido<span>● encendido</span></div><div class="b">Volver a Orbital<span>›</span></div></div>
+<h2>Prender y apagar el sonido desde la pausa</h2>
+<ul class="gana"><li>Juegas callado sin tocar el volumen del iPhone.</li></ul>
+<ul class="pierde"><li>Una fila más en la pausa.</li></ul>
+</article>
+<article class="op rec"><span class="cod">PM5</span><span class="etq">Recomendada</span>
+<div class="pausa"><div class="top"><span>Mantén «Orbital»</span><span></span></div><div class="b new">Acelerando ×3<span>mientras lo mantienes</span></div></div>
+<h2>Mantener el botón «Orbital» para acelerar</h2>
+<ul class="gana"><li>Pasas diálogos largos sin abrir el menú; sueltas y vuelve a velocidad normal.</li></ul>
+<ul class="pierde"><li>Hay que descubrirlo: la primera vez sale un aviso.</li></ul>
+</article>
+<article class="op"><span class="cod">PM3</span><span class="etq" style="background:transparent;color:var(--muted);padding:0">Después</span>
+<div class="pausa"><div class="top"><span>Tus momentos</span><span>✕</span></div><div class="miniaturas"><i></i><i></i><i></i></div></div>
+<h2>Momentos guardados como fotos en fila</h2>
+<ul class="gana"><li>Ves de un vistazo a qué momento regresas.</li></ul>
+<ul class="pierde"><li>Más trabajo; hoy ya hay lista con foto.</li></ul>
+</article>
+<article class="op"><span class="cod">PM2</span>
+<div class="pausa"><div class="top"><span>Duo medio abierto</span><span></span></div><div class="b" style="opacity:.5">Juego arriba</div><div class="b new">Pausa en la mitad de abajo<span></span></div></div>
+<h2>En el Duo medio abierto, la pausa abajo</h2>
+<ul class="gana"><li>El juego se sigue viendo completo arriba mientras eliges.</li></ul>
+<ul class="pierde"><li>Solo se nota en esa postura.</li></ul>
+</article>
+<article class="op"><span class="cod">PM4</span>
+<div class="pausa"><div class="top"><span>Pokémon Esmeralda</span><span>✕</span></div><div class="b new">Reiniciar el juego<span>›</span></div></div>
+<h2>«Reiniciar el juego» en la pausa</h2>
+<ul class="gana"><li>Vuelves a la pantalla de título sin salir.</li></ul>
+<ul class="pierde"><li>Se puede tocar por error (pediría confirmar).</li></ul>
+</article>
+</section>
+<span class="dictar">PM1 sí, PM5 sí, PM3 después, PM2 no, PM4 no</span>
+</div>
