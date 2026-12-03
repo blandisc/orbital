@@ -17,7 +17,7 @@ public actor ForYou {
     public static let metahubBackground = "https://images.metahub.space/background/medium/%@/img"
     public static let metahubLogo = "https://images.metahub.space/logo/medium/%@/img"
 
-    private let trakt: Trakt?
+    let trakt: Trakt?   // ForYou+Relevance
     private let tmdb: Tmdb?
     /// Las listas con puesto (Top 10 de Netflix, tendencias de JustWatch), calculadas en el iPhone.
     private let charts: Charts?
@@ -26,12 +26,12 @@ public actor ForYou {
     let http: HTTPClient?
     private let region: @Sendable () -> String
     let kv: KeyValueStore
-    private let clock: @Sendable () -> Date
+    let clock: @Sendable () -> Date   // ForYou+Relevance
     private var cache: [String: (expires: Date, value: Any)] = [:]
     /// Lo que ya se está pidiendo: otra llamada igual espera esa misma respuesta (el actor atiende otra llamada mientras
     /// espera la red, y `lists()` y `mosaic()` pedían tus listas de Trakt dos veces a la vez).
     private var inflight: [String: Task<any Sendable, any Error>] = [:]
-    private var dismissed: Set<String>
+    private(set) var dismissed: Set<String>   // ForYou+Relevance la lee
     /// «No recomendar por esta»: lo que viste y ya no quieres que sirva de base para «Por lo que viste».
     private var unseeded: Set<String>
 
@@ -587,53 +587,5 @@ public actor ForYou {
     public func favoriteKeys() async -> Set<String> {
         guard let trakt, trakt.linked else { return [] }
         return Set(((try? await trakt.favorites()) ?? []).map(\.imdb))
-    }
-}
-
-// MARK: RS-A · el Índice de relevancia
-
-extension ForYou {
-    /// Cuántos días se esconden en el examen y de cuántas semillas anteriores se recomienda.
-    static let backtestDays = 30, backtestSeeds = 8
-
-    /// El examen con tu historial de Trakt: lo que viste en los últimos 30 días se esconde; con lo de antes, «Porque viste»
-    /// recomienda, y se cuenta qué tanto acertó con lo que viste o guardaste después. Nil sin Trakt o sin historial suficiente.
-    public func relevanceBacktest() async -> Double? {
-        guard let trakt, trakt.linked else { return nil }
-        let cut = clock().addingTimeInterval(-Double(Self.backtestDays) * 86_400)
-        var entries: [TraktHistoryEntry] = []
-        for page in 1...3 {
-            guard let found = try? await trakt.history(page: page, limit: 100) else { break }
-            entries += found.entries
-            if !found.full || (found.entries.last.map { $0.at < cut } ?? true) && entries.count > 50 { break }
-        }
-        let after = Set(entries.filter { $0.at >= cut }.map(\.target.imdb))
-        let saved = Set(((try? await trakt.watchlist()) ?? []).filter { ($0.listedAt ?? .distantPast) >= cut }.map(\.imdb))
-        let before = entries.filter { $0.at < cut }
-        let watchedBefore = Set(before.map(\.target.imdb))
-        var seeds: [TraktEntry] = [], picked: Set<String> = []
-        for e in before where picked.insert(e.target.imdb).inserted {
-            seeds.append(TraktEntry(kind: e.kind, imdb: e.target.imdb, title: e.title, year: e.year, overview: ""))
-            if seeds.count == Self.backtestSeeds { break }
-        }
-        var lists: [[String]] = []
-        for seed in seeds {
-            let related = (try? await trakt.related(kind: seed.kind, imdb: seed.imdb)) ?? []
-            lists.append(related.map(\.imdb).filter { !watchedBefore.contains($0) && !dismissed.contains($0) })
-        }
-        return RelevanceIndex.backtest(recommendations: lists, hits: after.union(saved).subtracting(watchedBefore))
-    }
-
-    /// El índice completo: el examen más lo que pasa en este aparato.
-    public func relevance() async -> RelevanceIndex {
-        let log = RelevanceLog.load(kv)
-        return RelevanceIndex(backtest: await relevanceBacktest(), use: log.use, keep: log.keep, freshness: log.freshness)
-    }
-
-    /// Lo que ves y haces con las recomendaciones se cuenta aquí (no sale del aparato).
-    public func noteRelevance(_ change: @Sendable (inout RelevanceLog) -> Void) {
-        var log = RelevanceLog.load(kv)
-        change(&log)
-        log.save(kv)
     }
 }
