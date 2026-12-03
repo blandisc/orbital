@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reproductor: el ×2 y los avisos</title>
+<style>
+/* VOICE trabajo: propuesta de producto para decidir, clara y tranquila
+   IDEA cada caso en pareja: la captura real de hoy y, sobre esa misma captura, cómo quedaría
+   COLOUR los de Orbital: tinta #0c0c0e, papel #f5f4f0, turquesa como voz
+   TYPE la del sistema del iPhone (SF), como la app */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f1,#0c0c0e);--ink:light-dark(#111113,#f5f4f0);--mut:light-dark(#4c4c53,#a9a9b2);--line:light-dark(#dcdad3,#26262c);--card:light-dark(#ffffff,#131316);--rec:light-dark(#0e6b60,#5fd6c6);--recbg:light-dark(#dff3ef,#10302c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0;max-width:72ch}
+.mut{color:var(--mut)}
+.lead{font-size:17px}
+.dec{border-top:1px solid var(--line)}
+.scroll{overflow-x:auto;padding-bottom:8px}
+.row{display:flex;gap:24px;align-items:flex-start;width:max-content;padding:4px 2px}
+.dev{display:flex;flex-direction:column;gap:6px;width:min-content}
+.dev figcaption{font-size:calc(14px / var(--z,.5));color:var(--mut);line-height:1.35}
+.dev figcaption b{color:var(--ink);font-weight:600}
+figure{margin:0}
+.pair{display:flex;flex-direction:column;gap:8px;margin-top:26px}
+.pair>h3 span{font-weight:400;color:var(--mut)}
+.sizes{display:flex;gap:8px;align-items:center;margin:16px 0 0;flex-wrap:wrap}
+.sizes button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.sizes button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sizes button:focus-visible{outline:3px solid var(--rec);outline-offset:2px}
+.zoom{zoom:var(--z,.5)}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;margin-top:18px}
+.opt.rec{border:2px solid var(--rec)}
+.code{font:600 20px ui-monospace,Menlo,monospace;color:var(--rec)}
+.tag{align-self:flex-start;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--recbg);color:var(--rec)}
+.gp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;font-size:15px}
+.gp div{display:flex;flex-direction:column;gap:4px}
+.gp b{font-size:13px;color:var(--mut);font-weight:600}
+.dictar{font:600 18px ui-monospace,Menlo,monospace;background:var(--recbg);color:var(--rec);padding:12px 16px;border-radius:12px;display:inline-block;margin-top:14px}
+.what{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px 28px;margin-top:18px}
+.what div{border-left:3px solid var(--rec);padding-left:12px}
+.what b{display:block}
+ul.notes{margin:12px 0 0;padding-left:20px;max-width:80ch}
+ul.notes li{margin:6px 0}
+/* ——— el teléfono, en puntos (1 px = 1 pt antes de escalar) ——— */
+.ph{position:relative;background:#000;border-radius:54px;overflow:hidden;box-shadow:0 0 0 10px #1b1b1f,0 0 0 11px #3a3a40;margin:12px;font-family:-apple-system,"SF Pro Text",sans-serif;color:#f5f4f0;flex:none}
+.ph.p{width:402px;height:874px}.ph.l{width:874px;height:402px}
+.ph.duo{border-radius:30px}
+.ph img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.patch{position:absolute;z-index:2}
+/* la pieza única: la de avisos de hoy (DSToastPill / Toast), con el vidrio de iOS; aquí solo aproximado */
+.av{position:absolute;left:50%;translate:-50% 0;display:flex;align-items:center;gap:8px;padding:0 16px;min-height:40px;border-radius:20px;background:rgba(30,30,34,.62);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border:1px solid rgba(255,255,255,.16);font-size:15px;font-weight:600;white-space:nowrap;z-index:5}
+.av.two{padding:8px 8px 8px 16px;gap:12px}
+.av .t{display:flex;flex-direction:column;line-height:1.25}
+.av small{font-size:13px;font-weight:400;color:#c2c2ca}
+.av svg{width:18px;height:18px;flex:none}
+.av .bar{width:120px;height:4px;border-radius:2px;background:rgba(255,255,255,.24);position:relative}
+.av .bar i{position:absolute;inset:0 auto 0 0;border-radius:2px;background:#f5f4f0}
+.av .btn{font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border-radius:22px;background:#f5f4f0;color:#0c0c0e;display:flex;align-items:center}
+.av.red .ic{color:#ff8a70}
+.side{position:absolute;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 10px;border-radius:20px;background:rgba(30,30,34,.62);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.16);z-index:5}
+.side svg{width:18px;height:18px}
+.side .vb{width:4px;height:110px;border-radius:2px;background:rgba(255,255,255,.24);position:relative}
+.side .vb i{position:absolute;inset:auto 0 0 0;border-radius:2px;background:#f5f4f0}
+.rate{position:absolute;display:flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:#f5f4f0;z-index:5}
+.rate svg{width:16px;height:16px}
+.sheet{position:absolute;left:12px;right:12px;bottom:12px;border-radius:28px;background:rgba(28,28,32,.96);border:1px solid rgba(255,255,255,.12);padding:8px 20px;z-index:6}
+.sheet .h{font-size:13px;color:#a9a9b2;padding:10px 0 4px}
+.mrow{display:flex;align-items:center;gap:12px;min-height:48px;font-size:17px;border-bottom:1px solid rgba(255,255,255,.08)}
+.mrow:last-child{border-bottom:0}
+.mrow .v{margin-left:auto;color:#a9a9b2}
+.mrow svg{width:20px;height:20px;margin-left:auto;color:#5fd6c6}
+.fold{position:absolute;top:0;bottom:0;left:455px;width:40px;background:rgba(255,255,255,.06);border-left:1px dashed rgba(255,255,255,.3);border-right:1px dashed rgba(255,255,255,.3);z-index:4}
+.fakevid{position:absolute;background:linear-gradient(160deg,#3a4656,#232a33 60%,#3b3328)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <symbol id="ff" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6.5v11l8.5-5.5zM12.5 6.5v11L21 12z"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></symbol>
+  <symbol id="spk" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="m12 17 4.5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ </defs>
+</svg>
+
+<header class="band"><div class="in">
+ <p class="mut" style="margin-bottom:8px">Orbital en el iPhone · reproductor de video · 3 dic 2026</p>
+ <h1>El ×2 y los avisos dentro del reproductor</h1>
+ <p class="lead">Lo pediste así: «no me encanta el sistema que tenemos y no me gusta cómo se ven las notificaciones dentro del reproductor». Cada caso va en pareja: a la izquierda la captura real de hoy (17 Pro, iOS 27) y a la derecha <b>esa misma captura</b> con la pieza nueva encima, para comparar sin trampa. Al final, cuatro decisiones con su código para dictar.</p>
+ <div class="sizes" role="group" aria-label="Escala de las maquetas">
+  <button data-z=".5" aria-pressed="true">Que quepa (mitad)</button>
+  <button data-z="1" aria-pressed="false">Tamaño real del iPhone</button>
+  <span class="mut" style="font-size:14px">Una sola escala para toda la página.</span>
+ </div>
+</div></header>
+
+<section class="band dec"><div class="in">
+ <h2>Hoy: cuatro formas en cuatro lugares</h2>
+ <p>Los avisos de texto ya comparten un lugar desde el 23 nov (arriba, uno a la vez), y la cápsula del 2× usa el mismo vidrio que esos avisos. Lo que no encaja es el resto:</p>
+ <div class="what">
+  <div><b>Cápsula del 2×</b>Abajo en vertical y arriba en horizontal, con instrucciones largas: «Desliza para fijar», «Toca para quitar».</div>
+  <div><b>Tarjeta de aviso</b>«Probando otra versión…», subtítulos, zoom. Arriba, en su lugar. Esta se queda como base.</div>
+  <div><b>Barras al costado</b>Brillo y volumen, sin fondo: sobre un video claro casi no se ven (mira el volumen abajo).</div>
+  <div><b>Media luna en el borde</b>±10 s al tocar dos veces. Se queda igual: es un control, no un aviso.</div>
+ </div>
+ <div class="scroll" style="margin-top:18px"><div class="row zoom" id="hoy"></div></div>
+</div></section>
+
+<section class="band dec"><div class="in">
+ <h2>Lo que cambia</h2>
+ <div class="what">
+  <div><b>Un lugar</b>Todo aviso sale donde ya salen los de texto: arriba, sobre la imagen.</div>
+  <div><b>Una forma</b>La misma pieza de avisos de hoy (la del vidrio). El color del ícono dice el tono: blanco informa, rojo es error.</div>
+  <div><b>Entra y sale igual</b>Aparece y se va en 0.2 s. Uno a la vez: error, luego velocidad, luego lo demás.</div>
+  <div><b>Sin instrucciones largas</b>Ícono y número. Lo que haga falta explicar se explica una sola vez.</div>
+ </div>
+ <div class="pair"><h3>1 · Mantener para ir a 2× <span>· horizontal</span></h3><div class="scroll"><div class="row zoom" id="p1"></div></div></div>
+ <div class="pair"><h3>2 · 2× fijo <span>· vertical</span></h3><div class="scroll"><div class="row zoom" id="p2"></div></div></div>
+ <div class="pair"><h3>3 · Volumen <span>· horizontal, video claro</span></h3><div class="scroll"><div class="row zoom" id="p3"></div></div></div>
+ <div class="pair"><h3>4 · Brillo <span>· vertical</span></h3><div class="scroll"><div class="row zoom" id="p4"></div></div></div>
+ <div class="pair"><h3>5 · Error con su arreglo <span>· horizontal</span></h3><p class="mut">Ya sale en el lugar correcto. Cambia el tono: ícono rojo y su botón. (Ejemplo de error dibujado sobre la captura del aviso de hoy.)</p><div class="scroll"><div class="row zoom" id="p5"></div></div></div>
+</div></section>
+
+<section class="band dec"><div class="in">
+ <h2>En el iPhone Duo</h2>
+ <p>No hay captura de hoy en el Duo: son dibujos a la misma escala. Abierto, el centro de la pantalla cae en el doblez, así que el aviso va centrado en la mitad derecha, nunca encima del doblez. Cerrado se comporta como el iPhone en vertical.</p>
+ <div class="scroll" style="margin-top:14px"><div class="row zoom" id="duo"></div></div>
+</div></section>
+
+<section class="band dec"><div class="in">
+ <h2>Decisión 1 · Cómo se activa el 2× con el dedo</h2>
+ <div class="opt rec">
+  <span class="code">VX-A</span><span class="tag">Recomendada</span>
+  <h3>Mantén y suelta</h3>
+  <p>Mientras mantienes el dedo, va a 2×. Al soltar, vuelve a la velocidad de antes. Para dejarlo fijo, el menú. Así lo hace YouTube.</p>
+  <div class="gp"><div><b>Ganas</b>Un solo gesto que ya conoce cualquiera; nada que leer.</div><div><b>Pierdes</b>Fijar el 2× sin soltar el dedo. Se hace desde el menú (dos toques).</div></div>
+  <div class="scroll"><div class="row zoom" id="vxa"></div></div>
+ </div>
+ <div class="opt">
+  <span class="code">VX-B</span>
+  <h3>Mantén y desliza para elegir</h3>
+  <p>Al mantener entra a 2×; deslizando a los lados cambias entre 1.25×, 1.5× y 2× (las que ya existen, sin agregar 3×). Al soltar, vuelve.</p>
+  <div class="gp"><div><b>Ganas</b>Elegir otra velocidad sin abrir el menú.</div><div><b>Pierdes</b>Un gesto que hay que descubrir; deslizar de lado ya hace otras cosas en esa pantalla.</div></div>
+  <div class="scroll"><div class="row zoom" id="vxb"></div></div>
+ </div>
+ <div class="opt">
+  <span class="code">VX-C</span>
+  <h3>Como hoy, con la pieza nueva</h3>
+  <p>Mantén para 2×; desliza hacia abajo para dejarlo fijo; toca el aviso para quitarlo. Solo cambia cómo se ve.</p>
+  <div class="gp"><div><b>Ganas</b>Nada que reaprender; fijar sin soltar sigue ahí.</div><div><b>Cambia</b>El gesto de fijar se queda; la flecha y el candado lo dicen sin texto.</div></div>
+  <div class="scroll"><div class="row zoom" id="vxc"></div></div>
+ </div>
+</div></section>
+
+<section class="band dec"><div class="in">
+ <h2>Decisión 2 · Cómo se elige la velocidad en el menú</h2>
+ <div class="opt">
+  <span class="code">VM-A</span>
+  <h3>Como hoy: un renglón que sube de paso en paso</h3>
+  <p>«Velocidad» en el menú ⋯; cada toque pasa a la siguiente (0.75, 1, 1.25, 1.5, 2).</p>
+  <div class="gp"><div><b>Ganas</b>Nada cambia.</div><div><b>Pierdes</b>Para ir de 2× a 1× hay que dar la vuelta entera; no ves las opciones.</div></div>
+  <div class="scroll"><div class="row zoom" id="vma"></div></div>
+ </div>
+ <div class="opt rec">
+  <span class="code">VM-B</span><span class="tag">Recomendada</span>
+  <h3>Las cinco velocidades en renglones con palomita</h3>
+  <p>Como el panel de audio y subtítulos: renglones de 44 pt o más, la elegida con palomita. Fuera de 1×, junto al tiempo queda un indicador pequeño (ícono y número, sin fondo).</p>
+  <div class="gp"><div><b>Ganas</b>Ves todas y eliges de un toque; siempre sabes a qué velocidad vas.</div><div><b>Pierdes</b>Un toque más para abrir la lista.</div></div>
+  <div class="scroll"><div class="row zoom" id="vmb"></div></div>
+ </div>
+</div></section>
+
+<section class="band dec"><div class="in">
+ <h2>Decisión 3 · Brillo y volumen</h2>
+ <div class="opt rec">
+  <span class="code">AV-A</span><span class="tag">Recomendada</span>
+  <h3>En la misma pieza de arriba</h3>
+  <p>Al deslizar en el borde, el aviso de arriba muestra el ícono y una barra.</p>
+  <div class="gp"><div><b>Ganas</b>Una sola forma para todo; se ve sobre cualquier video.</div><div><b>Pierdes</b>La barra ya no está junto al dedo.</div></div>
+  <div class="scroll"><div class="row zoom" id="ava"></div></div>
+ </div>
+ <div class="opt">
+  <span class="code">AV-B</span>
+  <h3>Junto al dedo, con fondo</h3>
+  <p>Se quedan en el costado, con el mismo vidrio para que se vean.</p>
+  <div class="gp"><div><b>Ganas</b>La barra sigue al dedo.</div><div><b>Pierdes</b>Sigue siendo una segunda forma en un segundo lugar.</div></div>
+  <div class="scroll"><div class="row zoom" id="avb"></div></div>
+ </div>
+</div></section>
+
+<section class="band dec"><div class="in">
+ <h2>Decisión 4 · Dónde va el aviso en vertical</h2>
+ <div class="opt rec">
+  <span class="code">PO-A</span><span class="tag">Recomendada</span>
+  <h3>Sobre la imagen, arriba</h3>
+  <p>El mismo lugar en vertical, horizontal y Duo.</p>
+  <div class="gp"><div><b>Ganas</b>Siempre lo buscas en el mismo sitio.</div><div><b>Pierdes</b>Tapa un poco la parte de arriba del video por 1 o 2 segundos.</div></div>
+  <div class="scroll"><div class="row zoom" id="poa"></div></div>
+ </div>
+ <div class="opt">
+  <span class="code">PO-B</span>
+  <h3>En la franja negra bajo el video</h3>
+  <p>En vertical aprovecha el espacio vacío; en horizontal va arriba.</p>
+  <div class="gp"><div><b>Ganas</b>No tapa nada del video.</div><div><b>Pierdes</b>Dos lugares según cómo tengas el teléfono, y choca con el título cuando hay controles.</div></div>
+  <div class="scroll"><div class="row zoom" id="pob"></div></div>
+ </div>
+ <p style="margin-top:22px">Para dictar mi recomendación:</p>
+ <span class="dictar">VX-A · VM-B · AV-A · PO-A</span>
+</div></section>
+
+<section class="band dec"><div class="in">
+ <h2>Detalles que van incluidos</h2>
+ <ul class="notes">
+  <li><b>Teclado:</b> Mayús + . sube la velocidad y Mayús + , la baja; las flechas siguen siendo ±10 s.</li>
+  <li><b>Mouse o trackpad:</b> mantener el clic hace lo mismo que mantener el dedo.</li>
+  <li><b>VoiceOver</b> dice «Velocidad 2×» al entrar y «Velocidad normal» al salir.</li>
+  <li><b>Letra grande:</b> la segunda línea del aviso puede ocupar dos renglones; hoy se corta en uno.</li>
+  <li>En vertical, al soltar el 2× los controles no reaparecen solos.</li>
+  <li>Se quedan como están: la media luna de ±10, el círculo del centro (es un control), la ruedita de carga y la tarjeta «Siguiente episodio».</li>
+  <li><b>La pieza:</b> no es nueva. Es la de avisos de hoy (DSToastPill / Toast) con el vidrio de iOS; aquí el vidrio solo está aproximado. La pausa de los juegos usará la misma pieza (pendiente de confirmar con la sesión que pule Juegos).</li>
+  <li><b>La TV:</b> no tiene 2× con el mando. La regla «un lugar, una forma» se anota en el registro de paridad.</li>
+ </ul>
+</div></section>
+
+<script>
+const ic=(id,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24"><use href="#${id}"/></svg>`;
+const AV=(top,inner,cls='',left)=>`<div class="av ${cls}" style="top:${top}px${left!=null?`;left:${left}px`:''}">${inner}</div>`;
+const P=(x,y,w,h,c)=>`<div class="patch" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${c}"></div>`;
+// tapa lo de hoy sobre la misma captura (medidas en pt de la captura del 17 Pro)
+const cover={
+ hff:P(326,22,224,48,'#1c1c1c'),
+ vlock:P(104,790,196,50,'#000'),
+ hvol:P(756,86,20,168,'#fafafa')+P(777,86,14,168,'#000'),
+ vbri:P(0,152,34,166,'#d3d3d3'),
+ herr:P(170,74,534,60,'#040405'),
+};
+const phone=(kind,img,extra,cap)=>`<figure class="dev"><div class="ph ${kind}">${img?`<img src="hoy/${img}.jpg" alt="">`:''}${extra||''}</div><figcaption>${cap}</figcaption></figure>`;
+const hTop=80, vTop=134;
+const ffAV=(n='2×',top=hTop)=>AV(top,`${ic('ff')}${n}`);
+const bar=(icon,pct,top)=>AV(top,`${ic(icon)}<span class="bar"><i style="width:${pct}%"></i></span>`);
+const rateMark=(n)=>`<div class="rate" style="left:66px;top:440px">${ic('gauge')}${n}</div>`;
+const set=(id,html)=>{document.getElementById(id).innerHTML=html};
+
+set('hoy',[
+ phone('p','v-ff','','<b>2× mantenido</b>: cápsula abajo'),
+ phone('p','v-fflock','','<b>2× fijo</b>: «Toca para quitar»'),
+ phone('l','h-ff','','<b>2× en horizontal</b>: arriba'),
+ phone('p','v-brillo','','<b>Brillo</b>: barra al costado'),
+ phone('l','h-vol','','<b>Volumen</b>: la barra casi no se ve'),
+ phone('p','v-skip','','<b>+30 s</b>: media luna (se queda)'),
+ phone('l','h-error','','<b>Aviso</b> en su lugar de arriba'),
+].join(''));
+
+set('p1', phone('l','h-ff','','<b>Hoy</b>')+phone('l','h-ff',cover.hff+ffAV(),'<b>Propuesta</b>: ícono y número, en el lugar de los avisos'));
+set('p2', phone('p','v-fflock','','<b>Hoy</b>')+phone('p','v-fflock',cover.vlock+rateMark('2×'),'<b>Propuesta</b>: indicador junto al tiempo, sin fondo'));
+set('p3', phone('l','h-vol','','<b>Hoy</b>')+phone('l','h-vol',cover.hvol+bar('spk',60,hTop),'<b>Propuesta</b>: se ve sobre video claro'));
+set('p4', phone('p','v-brillo','','<b>Hoy</b>')+phone('p','v-brillo',cover.vbri+bar('sun',55,vTop),'<b>Propuesta</b>: arriba, sobre la imagen'));
+set('p5', phone('l','h-error','','<b>Hoy</b>: aviso informativo')+phone('l','h-error',cover.herr+AV(hTop,`${ic('alert','ic')}<span class="t">Esta versión no carga…<small>Sigue en el mismo punto con otra.</small></span><span class="btn">Versión</span>`,'two red'),'<b>Propuesta, si es error</b>: misma forma, ícono rojo y su arreglo'));
+
+set('duo',
+ `<figure class="dev"><div class="ph duo" style="width:951px;height:669px"><div class="fakevid" style="left:0;top:67px;width:951px;height:535px"></div><div class="fold"></div>${AV(80,`${ic('ff')}2×`,'',723)}</div><figcaption><b>Duo abierto</b> (951 × 669): aviso en la mitad derecha, fuera del doblez</figcaption></figure>`+
+ `<figure class="dev"><div class="ph duo" style="width:466px;height:678px"><div class="fakevid" style="left:0;top:140px;width:466px;height:262px"></div>${AV(152,`${ic('ff')}2×`)}</div><figcaption><b>Duo cerrado</b> (466 × 678): como el iPhone en vertical</figcaption></figure>`);
+
+set('vxa', phone('l','h-ff',cover.hff+ffAV(),'<b>Manteniendo</b>: 2×')+phone('l','h-ff',cover.hff,'<b>Al soltar</b>: vuelve a 1×, sin aviso'));
+set('vxb', phone('l','h-ff',cover.hff+ffAV('1.5×'),'<b>Manteniendo y deslizando</b>: el número cambia (1.25 · 1.5 · 2)')+phone('l','h-ff',cover.hff,'<b>Al soltar</b>: vuelve a 1×'));
+set('vxc', phone('l','h-ff',cover.hff+AV(hTop,`${ic('ff')}2× ${ic('down')}`),'<b>Manteniendo</b>: la flecha dice que puedes fijarlo')+phone('l','h-ff',cover.hff+AV(hTop,`${ic('lock')}2×`),'<b>Fijo</b>: se queda; tócalo para quitarlo'));
+
+const sheetA=`<div class="sheet"><div class="mrow">Audio y subtítulos</div><div class="mrow">Velocidad<span class="v">1.25×</span></div><div class="mrow">Versión</div></div>`;
+const sheetB=`<div class="sheet"><div class="h">Velocidad</div>${['0.75×','1×','1.25×','1.5×','2×'].map(v=>`<div class="mrow">${v}${v==='1.5×'?ic('check'):''}</div>`).join('')}</div>`;
+set('vma', phone('p','v-fflock',cover.vlock+sheetA,'<b>Menú ⋯</b>: cada toque sube un paso')+phone('p','v-fflock',cover.vlock+rateMark('1.25×'),'<b>Después</b>: indicador junto al tiempo'));
+set('vmb', phone('p','v-fflock',cover.vlock+sheetB,'<b>Menú ⋯ › Velocidad</b>: renglones con palomita')+phone('p','v-fflock',cover.vlock+rateMark('1.5×'),'<b>Después</b>: indicador junto al tiempo'));
+
+set('ava', phone('p','v-brillo',cover.vbri+bar('sun',55,vTop),'<b>Brillo</b>')+phone('l','h-vol',cover.hvol+bar('spk',60,hTop),'<b>Volumen</b>'));
+set('avb', phone('p','v-brillo',cover.vbri+`<div class="side" style="left:16px;top:170px">${ic('sun')}<span class="vb"><i style="height:55%"></i></span></div>`,'<b>Brillo</b>')+phone('l','h-vol',cover.hvol+`<div class="side" style="left:706px;top:110px">${ic('spk')}<span class="vb"><i style="height:60%"></i></span></div>`,'<b>Volumen</b>'));
+
+set('poa', phone('p','v-fflock',cover.vlock+AV(vTop,`${ic('ff')}2×`),'<b>Arriba de la imagen</b>'));
+set('pob', phone('p','v-fflock',cover.vlock+AV(356,`${ic('ff')}2×`),'<b>Bajo el video</b>: choca con el título'));
+
+document.querySelectorAll('.sizes button').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('.sizes button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+ document.documentElement.style.setProperty('--z',b.dataset.z);
+}));
+</script>
+</body>
+</html>
