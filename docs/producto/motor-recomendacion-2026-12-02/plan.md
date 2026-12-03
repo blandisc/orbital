@@ -1,6 +1,6 @@
 # Motor de recomendación: funciones, universos y hora (2 dic 2026)
 
-Canvas: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe · Momentos: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera MO-1)
+Canvas: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe · Cómo presentar un momento: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera E1–E5)
 
 ## Lo que Fer decidió
 
@@ -35,6 +35,27 @@ Fer vio Marvel, Ghibli y Nolan como universos fijos y no le gustaron. Tampoco le
 Arriba de Inicio va uno grande; «Otro momento» pasa al siguiente. Un momento visto no se repite en dos semanas.
 
 Los disparadores son el clima, el día y la hora, una fecha (cumpleaños o aniversarios, sacados de TMDB) y tu Trakt (calificaciones, historial, lo que te falta). Las reglas puntúan; el modelo barato solo escribe el título y el porqué. MR-B (universos) queda fuera; MR-A y MR-D viven dentro de los momentos. Lo de abajo sigue valiendo para las piezas, pero sin el degradado de color.
+
+## Cómo presentarlos: investigación y estilos E1–E5 (2 dic)
+
+Revisamos 31 capturas oficiales de la App Store de Disney+, HBO Max y Netflix, en iPhone y Apple TV (Lazyweb no funcionó: la llave está vencida). Ninguna de las tres pinta color sobre el arte. Las cuatro cosas que las hacen verse caras:
+
+1. la imagen es enorme y limpia;
+2. el logo del título hace de título;
+3. hay muy poco texto;
+4. el molde se repite en todos lados.
+
+Además, HBO Max le da a cada categoría su propia atmósfera, una imagen tenue detrás de las filas.
+
+| Código | Estilo | Viene de |
+|---|---|---|
+| E1 | La página del momento tiene atmósfera: su propia imagen, desenfocada y oscura, de fondo | HBO Max, «Crime» |
+| E2 | El primero, grande: el título enfocado crece a horizontal con su logo y su porqué debajo | Netflix en la TV, «Top picks» |
+| E3 | La portada rota entre momentos: el destacado de Inicio, alimentado por momentos | Disney+ y HBO Max |
+| E4 | Un cartel protagonista en tarjeta, con «Ver» y «Otra» | Netflix en el iPhone |
+| E5 | Avances del momento, uno tras otro | Netflix, los clips |
+
+Recomendación: E3 arriba de Inicio, E2 para las filas y E1 al abrir un momento; E4 y E5 después.
 
 ## Principio: piezas fijas, recetas fijas, solo se llenan datos e imágenes
 
