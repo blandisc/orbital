@@ -10,7 +10,7 @@ Canvas: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe
 - **MR-B, tus universos:** mosaicos estilo Disney+. Cada uno abre su propia pantalla.
 - **MR-D, según la hora:** entra como ingrediente de MR-A, no como pantalla aparte. De noche entre semana van cosas cortas; el fin de semana, maratones.
 
-**El arte.** Cada universo tiene arte generado de alta calidad que se siente de ese tema y no genérico. Siempre sale con los mismos formatos y las mismas recetas: el formato no cambia, solo lo que lo llena.
+**El arte.** Cada universo lleva imágenes oficiales bien elegidas y unos pocos gráficos fijos encima. El formato y la receta son siempre los mismos; lo que cambia son las imágenes y el color de cada tema.
 
 Sin decidir todavía: IA-1/IA-0, UV-A/UV-B, TV-1/TV-0.
 
@@ -39,31 +39,40 @@ orden: cronologico | estreno | puntaje
 motivo: "En orden para ver: te faltan {faltan}"
 arte:
   paleta: [#7a0d12, #1a0608]     # sale del arte y se comprueba el contraste
-  motivos: "escudos, ciudad de noche, chispas"   # va en la receta de imagen
+  imagen: auto | <ruta elegida a mano>
   logo: tmdb
 ```
 
-## Recetas de arte (por universo, siempre las mismas tres)
+## Recetas de arte: imágenes elegidas, no generadas (corrección de Fer, 2 dic)
 
-| Formato | Tamaño | Dónde se usa |
+**No se genera arte.** El sistema busca las imágenes oficiales más bonitas: los fondos y logos de TMDB y fanart.tv. Encima van unos pocos gráficos fijos, y siempre son los mismos.
+
+**Cómo elige la imagen, con reglas y sin intervención:**
+
+- fondo sin texto (en TMDB, el idioma vacío);
+- al menos 1920 px de ancho;
+- el más votado;
+- que no sea muy brillante ni tenga mucho detalle donde va el logo;
+- una sola imagen por título dentro del mismo universo, para que no se repita.
+
+**Los gráficos de la receta (iguales en todos los universos):**
+
+1. un degradado con el color del universo, sacado de la imagen y con el contraste comprobado;
+2. el logo oficial del universo o del título, abajo a la izquierda;
+3. en algunas recetas, un número grande o una cifra («6 de 12», el Top 10);
+4. grano fino y viñeta suaves.
+
+| Formato | Con qué se llena | Dónde |
 |---|---|---|
-| Fondo de portada | 16:9, sin texto, con zona oscura abajo a la izquierda para el logo | P1 del universo |
-| Mosaico | 4:3, sin texto; el logo se pone encima en la app | P5 |
-| Textura de fila | 21:9, suave, para detrás de las filas del universo | P2 dentro del universo |
+| Portada | Fondo del título más fuerte del universo + degradado + logo | P1 |
+| Mosaico | Fondo recortado + color del universo + logo | P5 |
+| Filas del universo | Carteles normales sobre el color del universo | P2 |
 
-La instrucción de imagen es una plantilla fija; solo cambian `{tema}`, `{motivos}` y `{paleta}`. Todas las imágenes:
-
-- sin texto ni logos dentro;
-- sin personajes reconocibles;
-- con la misma luz y el mismo encuadre.
-
-Esa consistencia es lo que hace que se vean como un solo sistema. Se generan con Grok Build (skill `imagenes`), se revisan una vez y se guardan junto a la ficha.
-
-Los universos que salen de tu historial usan las mismas tres recetas, generadas cuando aparece el universo.
+Cada universo se siente distinto por su color, sus imágenes y su logo. Lo que se repite es el molde. Los universos fijos pueden tener una imagen elegida a mano en su ficha, que tiene prioridad sobre la automática.
 
 ## Siguientes pasos
 
 1. Fer decide IA, UV y TV.
-2. Maqueta en el Canvas de un universo con las tres recetas, ya con arte de Grok, para aprobar el estilo.
+2. Maqueta en el Canvas de Marvel, Ghibli y Nolan con imágenes reales de TMDB y los gráficos, para aprobar el estilo.
 3. Agregar P5 y P6 al catálogo de las dos apps, con su regla y su prueba.
 4. Hacer el motor de recetas con interruptores.
