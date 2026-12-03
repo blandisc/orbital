@@ -278,6 +278,8 @@ LU-1, por papel:
 - **Explorar** (lo de todos): EN5 Llega pronto con «Avísame»; EN4 en «Lo más popular hoy».
 - La Consola, igual en su Inicio, Para ti y búsqueda.
 
+NV-A (Fer, 3 dic): «Nuevo» en EN1 se queda con el listón de la esquina en las dos apps, sin vidrio.
+
 BM-1: en el Móvil la Banda pone la película enfocada grande arriba (16:9, logo, «Ver», termina a las…) y los cinco pósters chicos abajo para pasar con el pulgar.
 
 ## Principio: piezas fijas, recetas fijas, solo se llenan datos e imágenes
