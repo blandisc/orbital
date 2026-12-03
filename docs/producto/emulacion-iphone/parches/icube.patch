@@ -1,0 +1,278 @@
+diff --git a/Source/iOS/App/Common/AppDelegate.swift b/Source/iOS/App/Common/AppDelegate.swift
+index 0a08898..1d98780 100644
+--- a/Source/iOS/App/Common/AppDelegate.swift
++++ b/Source/iOS/App/Common/AppDelegate.swift
+@@ -46,6 +46,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
+     SharedPlusEntitlement.shared.start()
+ 
+     let started = ServiceManager.shared.application(application, didFinishLaunchingWithOptions: launchOptions)
++    // Orbital: su versión, las partidas con la TV y, si Orbital la abrió con su modo rápido, el juego del buzón.
++    OrbitalJugar.arrancar()
+     TemporaryServerGame.removeAbandoned()
+     // Reconnects remote-library game downloads that ran while iCube was suspended or ended.
+     BackgroundGameDownloader.shared.activate()
+diff --git a/Source/iOS/App/Common/Services/URLRouterService.swift b/Source/iOS/App/Common/Services/URLRouterService.swift
+index 1d20354..3326c53 100644
+--- a/Source/iOS/App/Common/Services/URLRouterService.swift
++++ b/Source/iOS/App/Common/Services/URLRouterService.swift
+@@ -11,6 +11,8 @@ final class URLRouterService: NSObject, UIApplicationDelegate {
+     // dolphinios://dsu/controller                       (iOS: use this iPhone as a Wii Remote for Apple TV)
+     // dolphinios://gameInfo | open | requestGame | handoff   (sibling apps, see EcosystemBridge)
+     // Also accept legacy: dsu://192.168.1.23:26760
++    // Orbital: orbital-icube://jugar (el pedido viene del buzón).
++    if MainActor.assumeIsolated({ OrbitalJugar.abrir(url) }) { return true }
+     if handlePlayLink(url) { return true }
+     #if os(iOS)
+     if handleControllerLink(url) { return true }
+diff --git a/Source/iOS/App/Common/UI/SoftwareList/GameFileCacheManager.mm b/Source/iOS/App/Common/UI/SoftwareList/GameFileCacheManager.mm
+index 2d49595..4eeea64 100644
+--- a/Source/iOS/App/Common/UI/SoftwareList/GameFileCacheManager.mm
++++ b/Source/iOS/App/Common/UI/SoftwareList/GameFileCacheManager.mm
+@@ -28,6 +28,20 @@
+   return std::vector<std::string_view>(paths.begin(), paths.end());
+ }
+ 
++/// Orbital: las carpetas de juegos de aquí. Además de Software, la que Orbital comparte con esta app
++/// (`group.mx.iracheta.orbital.juegos/Juegos/icube`), donde baja cada juego desde la TV. Solo se lee.
++static std::vector<std::string> LocalGameRoots(NSString* softwareFolder)
++{
++  std::vector<std::string> roots{FoundationToCppString(softwareFolder)};
++  NSURL* group = [[NSFileManager defaultManager]
++      containerURLForSecurityApplicationGroupIdentifier:@"group.mx.iracheta.orbital.juegos"];
++  NSString* orbital = [[group URLByAppendingPathComponent:@"Juegos/icube" isDirectory:YES] path];
++  BOOL isDir = NO;
++  if (orbital && [[NSFileManager defaultManager] fileExistsAtPath:orbital isDirectory:&isDir] && isDir)
++    roots.push_back(FoundationToCppString(orbital));
++  return roots;
++}
++
+ static dispatch_queue_t GameFileCacheQueue()
+ {
+   static dispatch_once_t onceToken;
+@@ -226,7 +240,7 @@ - (void)updateCacheWithShouldUpdateMetadata:(bool)updateMetadata
+   dispatch_async(GameFileCacheQueue(), ^{
+     ProcessOrphanedArchivesBeforeRescan();
+     NSString* softwareFolder = [UserFolderUtil getSoftwareFolder];
+-    std::vector<std::string> scanPaths{FoundationToCppString(softwareFolder)};
++    std::vector<std::string> scanPaths = LocalGameRoots(softwareFolder);
+     bool cacheUpdated = self->_cache->Update(UICommon::FindAllGamePaths(AsViews(scanPaths), true));
+     if (updateMetadata)
+     {
+@@ -247,7 +261,7 @@ - (void)rescan
+     NSString* softwareFolder = [UserFolderUtil getSoftwareFolder];
+     // Only scan local folders during rescan - don't preserve old remote URLs
+     // Fresh remote URLs should come from WebDAV sources via updateWithExtraPaths
+-    std::vector<std::string> localRoots{FoundationToCppString(softwareFolder)};
++    std::vector<std::string> localRoots = LocalGameRoots(softwareFolder);
+     std::vector<std::string> all = UICommon::FindAllGamePaths(AsViews(localRoots), true);
+     DOLDebugLog(
+         @"CACHE MGR: rescan() - only using %lu local paths (not preserving old remote URLs)",
+@@ -269,7 +283,7 @@ - (void)rescanAndFetchMetadataWithCompletionHandler:(nullable void (^)())complet
+ 
+     // Only scan local folders - don't preserve old remote URLs during refresh
+     // Fresh remote URLs should come from WebDAV sources via updateWithExtraPaths
+-    std::vector<std::string> localRoots{FoundationToCppString(softwareFolder)};
++    std::vector<std::string> localRoots = LocalGameRoots(softwareFolder);
+     std::vector<std::string> all = UICommon::FindAllGamePaths(AsViews(localRoots), true);
+ 
+     DOLDebugLog(@"CACHE MGR: rescanAndFetchMetadata() - only using %lu local paths (not preserving "
+@@ -373,7 +387,7 @@ - (void)rescanLocalAndFetchMetadataWithCompletionHandler:(nullable void (^)())co
+                            });
+ 
+                        // Scan local folders
+-                       std::vector<std::string> localRoots{FoundationToCppString(softwareFolder)};
++                       std::vector<std::string> localRoots = LocalGameRoots(softwareFolder);
+                        std::vector<std::string> all =
+                            UICommon::FindAllGamePaths(AsViews(localRoots), true);
+ 
+@@ -533,7 +547,7 @@ - (void)updateWithExtraPaths:(NSArray<NSString*>*)extraPaths
+     NSString* softwareFolder = [UserFolderUtil getSoftwareFolder];
+ 
+     // Expand only local folders via FindAllGamePaths
+-    std::vector<std::string> localRoots{FoundationToCppString(softwareFolder)};
++    std::vector<std::string> localRoots = LocalGameRoots(softwareFolder);
+     std::vector<std::string> all = UICommon::FindAllGamePaths(AsViews(localRoots), true);
+     DOLDebugLog(@"CACHE MGR: Found %lu local paths", (unsigned long)all.size());
+ 
+diff --git a/Source/iOS/App/DolphiniOS/DolphiniOS.entitlements b/Source/iOS/App/DolphiniOS/DolphiniOS.entitlements
+index a5f3d5a..84d609a 100644
+--- a/Source/iOS/App/DolphiniOS/DolphiniOS.entitlements
++++ b/Source/iOS/App/DolphiniOS/DolphiniOS.entitlements
+@@ -2,17 +2,6 @@
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+ <dict>
+-	<key>com.apple.developer.icloud-container-identifiers</key>
+-	<array>
+-		<string>iCloud.com.joemattiello.iCube</string>
+-		<string>iCloud.com.joemattiello.iFly</string>
+-		<string>iCloud.org.provenance-emu.provenance</string>
+-	</array>
+-	<key>com.apple.developer.icloud-services</key>
+-	<array>
+-		<string>CloudDocuments</string>
+-		<string>CloudKit</string>
+-	</array>
+ 	<key>com.apple.developer.kernel.extended-virtual-addressing</key>
+ 	<true/>
+ 	<key>com.apple.developer.kernel.increased-debugging-memory-limit</key>
+@@ -21,20 +10,11 @@
+ 	<true/>
+ 	<key>com.apple.developer.sustained-execution</key>
+ 	<true/>
+-	<key>com.apple.developer.ubiquity-container-identifiers</key>
+-	<array>
+-		<string>iCloud.com.joemattiello.iCube</string>
+-		<string>iCloud.com.joemattiello.iFly</string>
+-		<string>iCloud.org.provenance-emu.provenance</string>
+-	</array>
+-	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
+-	<string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
+ 	<key>com.apple.security.app-sandbox</key>
+ 	<true/>
+ 	<key>com.apple.security.application-groups</key>
+ 	<array>
+-		<string>group.com.joemattiello.icube</string>
+-		<string>group.org.provenance-emu.provenance</string>
++		<string>group.mx.iracheta.orbital.juegos</string>
+ 	</array>
+ 	<key>com.apple.security.assets.movies.read-only</key>
+ 	<true/>
+@@ -70,7 +50,7 @@
+ 	<true/>
+ 	<key>keychain-access-groups</key>
+ 	<array>
+-		<string>$(AppIdentifierPrefix)com.joemattiello.shared</string>
++		<string>$(AppIdentifierPrefix)mx.iracheta.orbital.partidas</string>
+ 	</array>
+ </dict>
+ </plist>
+diff --git a/Source/iOS/App/DolphiniOS/Info.plist b/Source/iOS/App/DolphiniOS/Info.plist
+index 0c537dd..bf5d427 100644
+--- a/Source/iOS/App/DolphiniOS/Info.plist
++++ b/Source/iOS/App/DolphiniOS/Info.plist
+@@ -114,11 +114,20 @@
+ 				<string>dolphinios</string>
+ 			</array>
+ 		</dict>
++		<dict>
++			<key>CFBundleURLName</key>
++			<string>mx.iracheta.orbital.icube</string>
++			<key>CFBundleURLSchemes</key>
++			<array>
++				<string>orbital-icube</string>
++			</array>
++		</dict>
+ 	</array>
+ 	<key>LSApplicationQueriesSchemes</key>
+ 	<array>
+ 		<string>stikdebug</string>
+ 		<string>stikjit</string>
++		<string>orbital-ios</string>
+ 		<!-- Sibling emulator apps (see Common/Ecosystem/EcosystemSchemes.swift):
+ 		     Provenance for gameInfo callbacks and the "Send to Provenance" probe,
+ 		     iFly for the Connected Apps settings leaf. -->
+diff --git a/Source/iOS/App/Project.swift b/Source/iOS/App/Project.swift
+index 8ff00ee..db85e26 100644
+--- a/Source/iOS/App/Project.swift
++++ b/Source/iOS/App/Project.swift
+@@ -62,7 +62,7 @@ let configTable: [AppConfig] = [
+     AppConfig(name: "Debug (Non-Jailbroken)",         debug: true,  bundleId: "com.joemattiello.iCube-debug",            entitlements: dfEnt),
+     AppConfig(name: "Debug (Jailbroken)",             debug: true,  bundleId: "com.joemattiello.iCube-debug-jb",         entitlements: dfEnt),
+     AppConfig(name: "Debug (AppStore)",               debug: true,  bundleId: "com.joemattiello.iCube",                  entitlements: appStoreEnt),
+-    AppConfig(name: "Release (Non-Jailbroken)",       debug: false, bundleId: "com.joemattiello.iCube",                  entitlements: dfEnt),
++    AppConfig(name: "Release (Non-Jailbroken)",       debug: false, bundleId: "mx.iracheta.orbital.gamecube",                  entitlements: dfEnt),
+     AppConfig(name: "Release (Beta, Non-Jailbroken)", debug: false, bundleId: "com.joemattiello.iCube-njb-patreon-beta", entitlements: dfEnt),
+     AppConfig(name: "Release (Jailbroken)",           debug: false, bundleId: "com.joemattiello.iCube-jb",               entitlements: dfEnt),
+     AppConfig(name: "Release (TrollStore)",           debug: false, bundleId: "com.joemattiello.iCube-ts",               entitlements: dfEnt),
+diff --git a/Source/iOS/App/Project/Entitlements/Extension.entitlements b/Source/iOS/App/Project/Entitlements/Extension.entitlements
+index 5f8c164..ae8758b 100644
+--- a/Source/iOS/App/Project/Entitlements/Extension.entitlements
++++ b/Source/iOS/App/Project/Entitlements/Extension.entitlements
+@@ -6,7 +6,7 @@
+ 	<true/>
+ 	<key>com.apple.security.application-groups</key>
+ 	<array>
+-		<string>group.com.joemattiello.icube</string>
++		<string>group.mx.iracheta.orbital.juegos</string>
+ 	</array>
+ </dict>
+ </plist>
+diff --git a/Source/iOS/App/Common/Orbital/OrbitalJugar.swift b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
+new file mode 100644
+index 0000000..35ddb97
+--- /dev/null
++++ b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
+@@ -0,0 +1,72 @@
++// Orbital (2 dic 2026, reconstruido): «Jugar» desde Orbital en iCube, para cualquier juego de GameCube.
++import Foundation
++import UIKit
++
++/// El puente con Orbital, con el modelo de DukeX:
++/// - `orbital-icube://jugar` (o arrancar con `ORBITAL_JUGAR=1`, el modo rápido de Orbital, JT-3) toma el pedido del buzón,
++///   trae la partida de la TV y abre el juego por su código de disco.
++/// - La partida es la que manda Orbital en el pedido (`gc-<código>`, o `pikmin` si la TV lo trae anotado): los `.gci` de
++///   ese código en la tarjeta A de su región. Nada fijo por juego. Los lugares que ya se jugaron se recuerdan para juntarlos
++///   al salir aunque iCube se abra sola.
++/// - Dice a Orbital su versión y si el último juego arrancó con el modo rápido.
++@MainActor
++enum OrbitalJugar {
++  static let motor = "icube"
++  /// Orbital ya la preparó con su modo rápido (motor OrbitalJIT): no se va a StikDebug, toma el pedido al arrancar.
++  nonisolated static let preparadoPorOrbital = ProcessInfo.processInfo.environment["ORBITAL_JUGAR"] == "1"
++
++  private static let recordados = "OrbitalJugar.partidas"   // [lugar: código del disco]
++  private static var observador: NSObjectProtocol?
++
++  /// Al arrancar la app (AppDelegate).
++  static func arrancar() {
++    MotorInfo.anunciar(motor: motor, puede: ["buzon", "carpeta"])
++    empezarPartidas()
++    if observador == nil {
++      observador = NotificationCenter.default.addObserver(
++        forName: NSNotification.Name("DOLEmulationDidStartNotification"), object: nil, queue: .main
++      ) { _ in
++        Task { @MainActor in MotorInfo.anotarRapido(JitManager.shared().acquiredJit, motor: motor) }
++      }
++    }
++    if preparadoPorOrbital {
++      NSLog("[Orbital] abierta por Orbital con el modo rápido")
++      tomarPedido()
++    }
++  }
++
++  /// `orbital-icube://jugar`: la dirección no trae nada; lo que hay que abrir viene del buzón.
++  static func abrir(_ url: URL) -> Bool {
++    guard url.scheme?.lowercased() == "orbital-icube" else { return false }
++    tomarPedido()
++    return true
++  }
++
++  static func tomarPedido() {
++    guard let pedido = Buzon.tomar(motor: motor) else { return }
++    NSLog("[Orbital] Orbital pide %@ (%@)", pedido.juego, pedido.abrir ?? "sin disco")
++    Task { @MainActor in
++      if let lugar = pedido.partida, let disco = pedido.abrir { recordar(lugar, disco: disco) }
++      await OrbitalPartidas.shared?.antesDeJugar()
++      if let disco = pedido.abrir, !disco.isEmpty { GameLaunchRequest.launch(gameID: disco) }
++    }
++  }
++
++  private static func recordar(_ lugar: String, disco: String) {
++    var todos = UserDefaults.standard.dictionary(forKey: recordados) as? [String: String] ?? [:]
++    guard todos[lugar] != disco.uppercased() else { return }
++    todos[lugar] = disco.uppercased()
++    UserDefaults.standard.set(todos, forKey: recordados)
++    empezarPartidas()
++  }
++
++  /// Junta con la TV cada lugar que se jugó desde Orbital (al abrir trae, al salir manda).
++  private static func empezarPartidas() {
++    let usuario = URL(fileURLWithPath: UserFolderUtil.getUserFolder(), isDirectory: true)
++    let todos = UserDefaults.standard.dictionary(forKey: recordados) as? [String: String] ?? [:]
++    let partidas = todos.sorted { $0.key < $1.key }.compactMap { lugar, disco in
++      TarjetaGameCube.partida(id: lugar, disco: disco, usuario: usuario)
++    }
++    OrbitalPartidas.start(partidas)
++  }
++}

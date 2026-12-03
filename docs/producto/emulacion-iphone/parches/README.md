@@ -47,6 +47,40 @@ Antes del 2 dic 2026 el parche guardado se había quedado atrás de lo instalado
 **el parche se regenera desde la carpeta de trabajo cada vez que se instala un emulador cambiado**, y debe aplicar limpio
 sobre el commit base (`git apply --check`).
 
+## iCube (GameCube y Wii: Pikmin y cualquier otro)
+
+Reconstruido el 2 dic 2026 (las fuentes de antes se perdieron con `/var/tmp`). `Provenance-Emu/iCube` en
+`50d42bca1998772a529569091062a464d39d1e6a` (clon con `--depth 1` y submódulos), más `icube.patch` (`git apply`). Luego:
+
+1. `ios/Engines/OrbitalPartidas/copiar-a-motor.sh <icube>/Source/iOS/App/Common/Orbital/OrbitalPartidas` (tuist toma todo
+   `Common/**`, no hay que agregarlo a mano).
+2. `cd Source/iOS/App && tuist generate --no-open`.
+3. Compilar:
+
+   ```bash
+   xcodebuild build -workspace Source/iOS/App/iCube.xcworkspace -scheme "iCube (NJB)" \
+     -configuration "Release (Non-Jailbroken)" -destination generic/platform=iOS -derivedDataPath /var/tmp/dd-icube \
+     -allowProvisioningUpdates -skipMacroValidation -skipPackagePluginValidation DEVELOPMENT_TEAM=B7KRCF776Z \
+     CODE_SIGN_STYLE=Automatic
+   ```
+
+Qué cambia el parche:
+
+- **Identidad**: `mx.iracheta.orbital.gamecube` (Release Non-Jailbroken, en `Project.swift`); sin iCloud del otro equipo;
+  grupo `group.mx.iracheta.orbital.juegos` y llavero `B7KRCF776Z.mx.iracheta.orbital.partidas`.
+- **«Jugar» desde Orbital** (`Common/Orbital/OrbitalJugar.swift`, nuevo): `orbital-icube://jugar` toma el pedido del
+  buzón, trae la partida de la TV (hasta 5 s) y abre el juego por su código de disco (`GameLaunchRequest`).
+- **Partidas de cualquier juego**: el lugar viene en el pedido (`gc-<código>` de la fila de la TV, o `pikmin` si la TV lo
+  trae anotado) y los archivos son los `.gci` de ese código en `GC/<región>/Card A` (`TarjetaGameCube` del paquete). Cada
+  lugar jugado se recuerda para juntarlo al salir. Nada fijo por juego: `TarjetaGameCubeTests` lee este parche y falla si
+  aparece un lugar o un disco escrito a mano.
+- **Juegos que bajó Orbital**: la lista también lee `Juegos/icube` de la carpeta compartida (`LocalGameRoots` en
+  `GameFileCacheManager.mm`), solo para leer.
+- **Modo rápido de Orbital (JT-3)**: con `ORBITAL_JUGAR=1` (lo abrió el motor OrbitalJIT) toma el pedido al arrancar.
+  iCube ya ve sola el depurador pegado (`JitManager`), así que no pide StikDebug. Dice su versión a Orbital y si el juego
+  arrancó con el modo rápido (`MotorInfo`).
+- **Todavía no** (lo tenía la versión perdida): «Volver a Orbital» en la pausa y la foto de la partida.
+
 ## MeloNX (Switch: Luigi's Mansion 3, Mario Kart 8, Mario Party Superstars)
 
 **Congelado el 2 dic 2026** (Fernando: este fue el último intento; Switch sigue con apps nativas armadas en la Mac). No se
