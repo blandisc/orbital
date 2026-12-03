@@ -1,0 +1,155 @@
+<title>Decisiones pendientes de juegos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: lista de decisiones para un PM, tranquila y exacta
+   IDEA una hoja de dictado: cada decisión con su código, lo que cambia y cómo se ve
+   PICTURE por grupo, un iPhone dibujado con la opción recomendada
+   COLOUR blanco, tinta, turquesa de Orbital como voz; pantallas oscuras como la app
+   TYPE Inter, el peso hace la jerarquía
+   LAYOUT arriba la línea para dictar todo; abajo un renglón por grupo: texto a la izquierda, iPhone a la derecha; en el teléfono se apilan */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--ink:light-dark(#141416,#f1f1f3);--mut:light-dark(#5d5f66,#a3a5ad);--line:light-dark(#e4e4e9,#2a2a30);--card:light-dark(#f6f6f8,#1b1b1f);--tq:light-dark(#0b7d70,#3fd0bd);--tqbg:light-dark(#e0f4f1,#123532)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line)}
+.in{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,42px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px}
+h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0}
+p{margin:0;max-width:68ch}
+.mut{color:var(--mut)}
+.all{font:600 17px/1.6 ui-monospace,Menlo,monospace;background:var(--tqbg);color:var(--tq);padding:14px 18px;border-radius:14px;margin-top:18px;overflow-wrap:anywhere}
+.g{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:28px;align-items:start}
+@media(max-width:640px){.g{grid-template-columns:minmax(0,1fr)}.ph{max-width:230px}}
+.codes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.c{font:600 16px ui-monospace,Menlo,monospace;color:var(--tq);background:var(--tqbg);border-radius:8px;padding:3px 10px}
+ul{margin:8px 0 0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px;max-width:68ch}
+li b{font-weight:600}
+a{color:var(--tq);font-weight:600}
+.lnk{margin-top:12px;display:inline-block}
+.ph{background:#141416;color:#f1f1f3;border-radius:28px;border:6px solid #000;aspect-ratio:9/17;padding:14px 12px;display:flex;flex-direction:column;gap:8px;font-size:11px;overflow:hidden;position:relative}
+.ph .hd{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:15px}
+.av{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#3fd0bd,#2c4f86)}
+.ic{width:22px;height:22px;border-radius:50%;border:1.5px solid #a3a5ad;display:grid;place-items:center;font-size:10px}
+.row{display:flex;gap:6px}
+.bx{flex:1;aspect-ratio:3/4;border-radius:6px;background:linear-gradient(160deg,#c0392b,#2c3e50)}
+.bx.b{background:linear-gradient(160deg,#2c6fb8,#132036)}.bx.v{background:linear-gradient(160deg,#6b2a8a,#1d1026)}
+.lst{border-radius:10px;background:#24252b;display:flex;flex-direction:column}
+.lst div{padding:7px 9px;display:flex;justify-content:space-between}
+.lst div+div{border-top:1px solid #33343b}
+.chip{border-radius:999px;background:#24252b;padding:3px 8px;font-size:10px}
+.toast{align-self:center;border-radius:999px;background:rgba(36,37,43,.95);box-shadow:0 0 0 1px rgba(255,255,255,.12) inset;padding:5px 12px;font-weight:600;font-size:11px;white-space:nowrap}
+.vid{border-radius:8px;background:linear-gradient(170deg,#3a5f3a,#0f1f14);aspect-ratio:16/9;position:relative;display:flex;align-items:flex-start;justify-content:center;padding-top:6px}
+.bar{height:3px;border-radius:2px;background:#33343b}.bar i{display:block;height:100%;width:40%;background:#f1f1f3;border-radius:2px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:rgba(28,28,32,.97);border-radius:14px 14px 0 0;padding:10px 12px 18px;display:flex;flex-direction:column;gap:7px}
+.go{background:#f1f1f3;color:#141416;border-radius:999px;text-align:center;padding:6px;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.tiles div{background:#2a2a30;border-radius:8px;padding:6px 2px;text-align:center;font-size:9.5px}
+.moms{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.moms div{aspect-ratio:3/2;border-radius:5px;background:linear-gradient(170deg,#7ec8f0,#5aa05a)}.moms div:last-child{background:#2a2a30;display:grid;place-items:center;font-size:9px}
+.game{aspect-ratio:3/2;border-radius:6px;background:linear-gradient(180deg,#7ec8f0 55%,#5aa05a 55%)}
+.mast{border-radius:10px;background:linear-gradient(180deg,#d9343f,#141416);padding:12px 10px;display:flex;flex-direction:column;gap:3px}
+.mast b{font-size:17px}
+.dot{position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-radius:50%;background:#141416;border:1.5px solid #3fcf7a}
+.bx{position:relative}
+.lock{background:linear-gradient(170deg,#1d2a44,#0b0f18)}
+.notif{background:rgba(60,62,70,.85);border-radius:14px;padding:9px 10px;display:flex;gap:8px;align-items:center}
+.notif .ap{width:24px;height:24px;border-radius:6px;background:#3fd0bd;flex:none}
+.time{font-size:38px;font-weight:300;text-align:center;margin-top:6px}
+.yes{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.yes span{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}
+.note{font-size:14px;color:var(--mut);margin-top:10px}
+</style>
+
+<section class="band"><div class="in">
+<h1>Lo que necesito que decidas</h1>
+<p>Son seis cosas. Cada una ya tiene su propuesta completa con capturas en su liga, y mi recomendación coincide con la de la sesión que la hizo. Si te parecen bien todas, dicta esta línea:</p>
+<div class="all">EJ-B · AJ-A · VX-A · VM-B · BV-A · PO-A · PX-B · MO-B · HB-B · PC-A · PP-A · PB-A · PE-A · NT-A · Mac sí</div>
+<p class="note">Nada de esto se construye hasta que elijas. Tu iPhone tiene la 3017 con el modo rápido apagado; eso no necesita decisión hoy.</p>
+</div></section>
+
+<section class="band"><div class="in g">
+<div>
+<h2>1 · La parte de arriba de Juegos y sus ajustes</h2>
+<div class="codes"><span class="c">EJ-B</span><span class="c">AJ-A</span></div>
+<ul>
+<li><b>EJ-B:</b> Juegos tiene el mismo encabezado que las demás pestañas: tu foto (abre Ajustes) y descargas con su propio botón, como pediste. «Elegir por mí» baja a la tira de consolas, junto a Favoritos. <span class="mut">EJ-A solo cambia el engrane por tu foto.</span></li>
+<li><b>AJ-A:</b> un renglón «Juegos» dentro de Ajustes que abre la página de hoy; ahí vive también el modo rápido.</li>
+</ul>
+<a class="lnk" href="https://claude.ai/artifact/3AT54TQeaSUSzAgvzed2gS">Ver la propuesta con capturas</a>
+</div>
+<div class="ph"><div class="hd">Juegos<span class="row"><span class="ic">↓</span><span class="av"></span></span></div>
+<div class="row"><span class="chip">Favoritos</span><span class="chip">Switch</span><span class="chip">GBA</span><span class="chip">Elegir por mí</span></div>
+<div class="row"><span class="bx"></span><span class="bx b"></span><span class="bx v"></span></div>
+<div class="lst"><div>Ajustes</div><div>Juegos <span>›</span></div><div>Reproductor <span>›</span></div></div></div>
+</div></section>
+
+<section class="band"><div class="in g">
+<div>
+<h2>2 · El ×2 y los avisos del reproductor</h2>
+<div class="codes"><span class="c">VX-A</span><span class="c">VM-B</span><span class="c">BV-A</span><span class="c">PO-A</span></div>
+<ul>
+<li><b>VX-A:</b> mantienes el dedo y va a 2×; al soltar, vuelve. Para dejarlo fijo, el menú.</li>
+<li><b>VM-B:</b> las cinco velocidades en renglones con palomita, y una marca junto al tiempo cuando no vas a velocidad normal.</li>
+<li><b>BV-A:</b> brillo y volumen usan el mismo aviso de arriba.</li>
+<li><b>PO-A:</b> el aviso va arriba, sobre la imagen, de pie o acostado. Es la misma pieza que ya elegiste para Juegos.</li>
+</ul>
+<a class="lnk" href="https://claude.ai/artifact/JCBc3D4szwA2eRzJTDXWXH">Ver la propuesta con capturas</a>
+</div>
+<div class="ph"><div class="vid"><span class="toast">2× mientras mantienes</span></div>
+<div class="bar"><i></i></div><div class="row" style="justify-content:space-between"><span>12:40 · 2×</span><span>45:10</span></div>
+<div class="lst"><div>0.5×</div><div>1× <span>✓</span></div><div>1.25×</div><div>1.5×</div><div>2×</div></div></div>
+</div></section>
+
+<section class="band"><div class="in g">
+<div>
+<h2>3 · La pausa de los juegos dentro de Orbital</h2>
+<div class="codes"><span class="c">PX-B</span><span class="c">MO-B</span><span class="c">HB-B</span></div>
+<ul>
+<li><b>PX-B:</b> la pausa sube desde abajo y el juego congelado se sigue viendo arriba; acostado, va a un lado.</li>
+<li><b>MO-B:</b> tus momentos guardados como fotos, y «Todos» abre una colección de hasta 12 por juego.</li>
+<li><b>HB-B:</b> mientras sostienes «Orbital» para acelerar, sale «×3» arriba para que sepas que va rápido.</li>
+</ul>
+<a class="lnk" href="https://claude.ai/artifact/72WbJcLVeXVahn7HzURDBn">Ver la propuesta con dibujos a tamaño real</a>
+</div>
+<div class="ph"><div class="game"></div>
+<div class="sheet"><div class="hd" style="font-size:13px">Pokémon Esmeralda<span class="ic">✕</span></div><div class="go">▶ Seguir</div>
+<div class="tiles"><div>Sonido</div><div>Acelerar ×3</div><div>Guardar</div></div>
+<div class="moms"><div></div><div></div><div></div><div>Todos</div></div>
+<div class="lst"><div>Volver a Orbital</div></div></div></div>
+</div></section>
+
+<section class="band"><div class="in g">
+<div>
+<h2>4 · La página de cada consola</h2>
+<div class="codes"><span class="c">PC-A</span><span class="c">PP-A</span><span class="c">PB-A</span><span class="c">PE-A</span></div>
+<ul>
+<li><b>PC-A:</b> la portada que pediste: la consola como objeto, con «Seguir con» tu último juego.</li>
+<li><b>PP-A:</b> ese encabezado es una sola pieza que también usan Óscar 2026, Mi lista y las demás páginas.</li>
+<li><b>PB-A:</b> ordenar y filtrar como hoy, pero se esconde cuando la consola tiene 1 a 3 juegos.</li>
+<li><b>PE-A:</b> el estado de cada caja (en tu iPhone, bajando, solo en la TV) con el mismo disco en la misma esquina.</li>
+</ul>
+<a class="lnk" href="https://claude.ai/artifact/9tv4HjKMr9KTMten1XGyTm">Ver la propuesta con capturas</a>
+</div>
+<div class="ph"><div class="mast"><b>Switch</b><span>5 juegos · 3 en tu iPhone</span><span style="color:#3fd0bd;font-weight:700">▶ Seguir con Luigi's Mansion 3</span></div>
+<div class="row"><span class="bx"><i class="dot"></i></span><span class="bx b"><i class="dot"></i></span><span class="bx v"></span></div>
+<div class="row"><span class="bx v"><i class="dot"></i></span><span class="bx"></span><span class="bx b"></span></div></div>
+</div></section>
+
+<section class="band"><div class="in g">
+<div>
+<h2>5 · El aviso cuando un juego de Switch queda listo</h2>
+<div class="codes"><span class="c">NT-A</span></div>
+<ul>
+<li><b>NT-A:</b> la TV te manda el aviso de Apple, aunque Orbital esté cerrada y el iPhone bloqueado. Usa lo mismo que ya mueve la isla «Viendo en la TV»; tocarlo abre el juego. Cambia una regla de noviembre («la TV no manda avisos») solo para esto.</li>
+<li class="mut">NT-C: Orbital revisa sola cuando iOS la deja; puede tardar horas.</li>
+</ul>
+<a class="lnk" href="https://claude.ai/artifact/XbtQY4szWN72dLUTLg13F5">Ver la propuesta</a>
+</div>
+<div class="ph lock"><div class="time">9:41</div>
+<div class="notif"><span class="ap"></span><div><b>Orbital</b><br>Luigi's Mansion 3 ya está en tu iPhone. Toca para jugar.</div></div></div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>6 · Conectar la Mac a la TV para preparar juegos de Switch</h2>
+<p style="margin-top:10px">Ya decidiste que la Mac prepare los juegos de Switch (MC-A). Para empezar, la sesión de la TV saca un código una sola vez y la Mac queda conectada, solo para juegos; la puedes quitar cuando quieras en Ajustes de la TV. Tú no haces nada más que decir que sí.</p>
+<div class="yes"><span><b>Mac sí</b>: la sesión de la TV saca el código</span><span><b>Mac todavía no</b>: los juegos de Switch se siguen pasando a mano</span></div>
+</div></section>
