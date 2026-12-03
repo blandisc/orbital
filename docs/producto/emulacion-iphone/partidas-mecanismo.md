@@ -114,7 +114,9 @@ funcione de manera automática, que no esté hecho a la medida»):
   del Dolphin portátil que lo abre o el de AppData) con `*-<4 letras>-*.gci`.
 - Switch: la TV toma el Title ID del juego (`switch_title_id`) y busca en el índice de Ryujinx
   (`bis/system/save/8000000000000000/0/imkvdb.arc`) qué número de partida le tocó en esa instalación (de la cuenta; si no,
-  la del aparato). El lugar `switch-<Title ID>` es `bis/user/save/<número>` con `0/**` y «1» como espejo.
+  la del aparato). Un .xci sin número en el nombre no se puede leer sin llaves (su tabla va cifrada): ahí el número sale de
+  la ficha que Ryujinx guarda de cada juego que abrió (`games/<Title ID>/gui/metadata.json`, «title», comparando sin
+  signos). El lugar `switch-<Title ID>` es `bis/user/save/<número>` con `0/**` y «1» como espejo.
 
 Lo anotado (`pikmin`, `mario-kart-8`, `luigis-mansion-3`, `mario-party-superstars`) sigue ganando para no cambiarle el
 lugar a lo que ya viaja. Falta del lado del iPhone que iCube (al reconstruirlo, JT-B) y las apps de Switch preparadas

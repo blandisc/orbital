@@ -252,8 +252,22 @@ def test_gamecube_and_switch_games_find_their_save_without_being_listed(tmp_path
     switch = LibraryItem(id="emu:switch:1", title="Super Smash Bros. Ultimate", category="emulators", source="switch",
                          system="switch", runners=[Runner("ryujinx", "Ryujinx", [str(tmp_path / "Ryujinx.exe"), str(nsp)])])
 
-    slots = {s.id: s for s in phone_games.auto_saves([gc, switch])}
-    assert set(slots) == {"gc-gpie01", "switch-01006a800016e000"}
+    # Un .xci sin número en el nombre (su tabla va cifrada): el número sale de la ficha que Ryujinx guarda de cada juego.
+    (ryu / "games/01007ef00011e000/gui").mkdir(parents=True)
+    (ryu / "games/01007ef00011e000/gui/metadata.json").write_text('{"title": "The Legend of Zelda: Breath of the Wild"}')
+    (ryu / "bis/user/save/0000000000000001/0").mkdir(parents=True)
+    (ryu / "bis/user/save/0000000000000001/0/game_data.sav").write_bytes(b"z")
+    (ryu / "bis/system/save/8000000000000000/0/imkvdb.arc").write_bytes(
+        _imkvdb([(0x0100000000001000, 0, 0x5), (0x01006A800016E000, 3, 0x29), (0x01006A800016E000, 1, 0x2A),
+                 (0x01007EF00011E000, 1, 0x1)]))
+    xci = tmp_path / "The Legend of Zelda - Breath of the Wild.xci"
+    xci.write_bytes(b"")
+    zelda = LibraryItem(id="emu:switch:2", title="The Legend of Zelda - Breath of the Wild", category="emulators",
+                        source="switch", system="switch",
+                        runners=[Runner("ryujinx", "Ryujinx", [str(tmp_path / "Ryujinx.exe"), str(xci)])])
+
+    slots = {s.id: s for s in phone_games.auto_saves([gc, switch, zelda])}
+    assert set(slots) == {"gc-gpie01", "switch-01006a800016e000", "switch-01007ef00011e000"}
     store = SaveStore([], tmp_path / "anteriores", auto=lambda: list(slots.values()))
     pikmin = store.info("gc-gpie01")
     assert (pikmin["files"], pikmin["size"]) == (1, 64)  # solo la de Pikmin

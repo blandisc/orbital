@@ -939,7 +939,7 @@ def _auto_save(item: LibraryItem):
             return SaveConfig(id=f"gc-{game.lower()}", name=item.title, root=str(card),
                               include=[f"*-{glob.escape(game[:4])}-*.gci"])
     if sys_ == "switch":
-        tid = switch_title_id(rom)
+        tid = switch_title_id(rom) or ryujinx_tid_by_name(item)
         folder = _ryujinx_save(item, tid) if tid else None
         if folder is not None:
             return SaveConfig(id=f"switch-{tid}", name=item.title, root=str(folder), include=["0/**"], mirror={"1": "0"})
@@ -1006,6 +1006,34 @@ def _ryujinx_save(item: LibraryItem, tid: str) -> Path | None:
             folder = root / "bis/user/save" / f"{save_id:016x}"
             if folder.is_dir():
                 return folder
+    return None
+
+
+def _name_key(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", _plain(text))
+
+
+def ryujinx_tid_by_name(item: LibraryItem) -> str | None:
+    """El Title ID de un juego que no lo trae en el nombre ni se lee sin llaves (un .xci: su tabla va cifrada): el de la
+    ficha que Ryujinx guarda de cada juego que abrió (`games/<Title ID>/gui/metadata.json`, «title»), si el nombre
+    coincide sin contar signos («Super Smash Bros. Ultimate» = «Super Smash Bros Ultimate.xci»)."""
+    wanted = {_name_key(item.title)}
+    rom = _rom(item)
+    if rom is not None:
+        wanted.add(_name_key(rom.stem))
+    for root in _ryujinx_roots(item):
+        games = root / "games"
+        try:
+            entries = list(games.iterdir())
+        except OSError:
+            continue
+        for entry in entries:
+            if not re.fullmatch(r"[0-9a-fA-F]{16}", entry.name):
+                continue
+            meta = _read_json(entry / "gui/metadata.json")
+            title = meta.get("title") if isinstance(meta, dict) else None
+            if isinstance(title, str) and _name_key(title) in wanted:
+                return entry.name.lower()
     return None
 
 
