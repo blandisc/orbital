@@ -43,3 +43,28 @@ test("EN5: «Llega pronto» sale con los estrenos de la lista `coming` (sin IMDb
   assert.equal(row.items[0].coming.reminded, true);
   assert.equal(mediaRows(lists, items, { filter: "series" }).find((r) => r.id === "curated:coming"), undefined);
 });
+
+// Una sola manera de armar una fila (Fernando, 3 dic 2026), igual que el iPhone (docs/ios-interfaz.md).
+import { readFileSync } from "node:fs";
+const web = (path) => readFileSync(new URL(`../../orbital/web/${path}`, import.meta.url), "utf8");
+
+test("EC-A: un solo estilo de encabezado: el capítulo se escribe como una fila, sin línea hasta la orilla", () => {
+  assert.doesNotMatch(web("js/components/ui.js"), /section-head__rule/);
+  assert.match(web("styles/components/ui.css"), /\.section-head__label \{[^}]*font-size: var\(--type-section\)/);
+});
+
+test("DT-A: bajo lo de Seguir viendo, el dato y, en su renglón, la hora de terminar en turquesa (Eyebrow)", () => {
+  assert.match(web("js/components/tiles.js"), /ends && Eyebrow\(ends, \{ className: "feature-hero__ends" \}\)/);
+});
+
+test("NE-A: la cifra del Top 10 de una plataforma brilla con su color, más fuerte con el foco", () => {
+  const css = web("styles/components/card.css");
+  assert.match(css, /text-shadow: 0 0 var\(--neon-near-blur\) color-mix\(in oklab, var\(--rank-color\)/);
+  assert.match(css, /\.card-ranked:has\(\.is-focused\) \.card-ranked__number \{ --neon-power: 1; \}/);
+});
+
+test("NM-A: una tarjeta ancha con su logo sobre el arte no repite el nombre debajo", () => {
+  // `caption` (el nombre bajo la portada) nunca va en una ancha: el logo o el nombre ya van sobre el arte.
+  assert.doesNotMatch(web("js/components/home.js"), /wide: true, [^}]*caption/);
+  assert.doesNotMatch(web("js/components/shelf.js"), /wide: [^,}]*, [^}]*caption/);
+});

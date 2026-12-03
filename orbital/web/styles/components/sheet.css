@@ -132,7 +132,9 @@
 .is-focused.sheet__item--danger.sheet__item .sheet__icon { background: var(--on-color-fill); color: inherit; }
 
 /* Encabezado de sección dentro de una hoja (Atajos: «En un juego», «En Orbital»…): no se enfoca. */
-.sheet__heading { padding: var(--space-6) var(--space-2) var(--space-1); color: var(--color-text-muted); font-size: var(--type-label-large); font-weight: var(--type-label-large-weight); }
+/* El rótulo de un grupo dentro de una hoja: la receta `group-label` (DSGroupLabel del iPhone). Desde EC-A el capítulo de una
+   pantalla ya no la usa (se escribe como cualquier fila). */
+.sheet__heading { padding: var(--space-6) var(--space-2) var(--space-1); color: var(--color-text-muted); font-size: var(--type-group-label); font-weight: var(--type-group-label-weight); letter-spacing: var(--type-group-label-tracking); }
 .sheet__heading:first-child { padding-top: 0; }
 
 @media (max-width: 760px) { .sheet__panel { width: 100vw; border-left: 0; } }

@@ -276,6 +276,13 @@
   --rank-figure: .82;
   /* EN4 (3 dic 2026): la cifra es un contorno de este grueso; la del póster enfocado se rellena. */
   --rank-outline: .09rem;
+  /* NE-A (3 dic 2026): el neón de la cifra de una plataforma (DS.Entrada.neon* del iPhone): cuánto color lleva cada halo,
+     qué tan lejos llega y cuánto brilla sin foco. */
+  --neon-near: 90%;
+  --neon-far: 55%;
+  --neon-idle: .45;
+  --neon-near-blur: .35rem;
+  --neon-far-blur: 1.2rem;
   /* AR-1 (3 dic 2026): el aro blanco del foco y el aire entre el aro y el póster. */
   --focus-ring-width: .16rem;
   --focus-ring-air: .24rem;

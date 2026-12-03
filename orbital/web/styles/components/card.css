@@ -71,6 +71,14 @@
   line-height: var(--leading-none); letter-spacing: var(--tracking-rank); font-variant-numeric: tabular-nums; user-select: none; pointer-events: none;
 }
 .card-ranked:has(.is-focused) .card-ranked__number { color: var(--rank-color); }
+/* NE-A (Fernando, 3 dic 2026, como `.neon` del iPhone): la cifra de una plataforma brilla con su color, un halo cercano y
+   uno lejano; tenue (`--neon-idle`) mientras su póster no tiene el foco. */
+.card-ranked:is(.card-ranked--netflix, .card-ranked--prime, .card-ranked--disney, .card-ranked--hbo, .card-ranked--paramount, .card-ranked--appletv) .card-ranked__number {
+  --neon-power: var(--neon-idle);
+  text-shadow: 0 0 var(--neon-near-blur) color-mix(in oklab, var(--rank-color) calc(var(--neon-near) * var(--neon-power)), transparent),
+    0 0 var(--neon-far-blur) color-mix(in oklab, var(--rank-color) calc(var(--neon-far) * var(--neon-power)), transparent);
+}
+.card-ranked:has(.is-focused) .card-ranked__number { --neon-power: 1; }
 .card-ranked .card__trend.badge { top: var(--inset-poster); }
 /* El Top 10 de una plataforma: la cifra en su color (como en la app de cada una), un poco apagada para no gritar. */
 .card-ranked--netflix .card-ranked__number { --rank-color: color-mix(in oklab, var(--platform-netflix) 85%, transparent); }

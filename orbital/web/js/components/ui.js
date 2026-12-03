@@ -240,8 +240,8 @@ export function Progress(fraction, { className = null, label = "Avance", zero = 
 
 /**
  * El encabezado de una zona, en dos niveles como el iPhone (DSSectionHead):
- *  · `level: "section"` (una sección: agrupa varias cosas): el rótulo — ícono en el azul de Orbital, el nombre en mayúsculas
- *    chicas y una línea fina hasta la orilla; un dato o algo más, a la derecha.
+ *  · `level: "section"` (una sección: agrupa varias cosas): el rótulo — ícono en el azul de Orbital y el nombre escrito como
+ *    el título de cualquier fila (EC-A, 3 dic 2026: sin línea hasta la orilla); un dato o algo más, a su lado.
  *  · por omisión, una subsección (una fila, un estante, una columna): el título blanco y, arriba, su porqué en turquesa solo
  *    si dice algo que el título no (`reason`).
  */
@@ -250,7 +250,6 @@ export function SectionHead(title, { level = "subsection", icon = null, reason =
     return h("div", { class: ["section-head", "section-head--section", className] },
       icon && ICONS[icon] && h("span", { class: "section-head__icon", "aria-hidden": "true" }, svg(ICONS[icon])),
       h("h2", { class: "section-head__label" }, title),
-      h("span", { class: "section-head__rule", "aria-hidden": "true" }),
       (meta || end) && h("span", { class: "section-head__end" }, meta, end));
   }
   return h("div", { class: ["section-head", reason && "section-head--reason", className] },

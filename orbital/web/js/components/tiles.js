@@ -87,11 +87,15 @@ export function FeatureHero(item, { runningId = null, glyphs = {}, onAction, rea
   const alt = !isWatchable(item) && alternativeRunner(item) && `Con ${alternativeRunner(item).name}`;
   const press = (action) => (event) => { event.stopPropagation(); onAction?.(action); };
   const why = reason || eyebrowOf(item, runningId) || (open ? "Abierto ahora" : null);
-  const detail = [detailOf(item), ...watchingNext(item)].filter(Boolean).join(" · ");
+  const detail = detailOf(item);
+  // DT-A (Fernando, 3 dic 2026): dos renglones, como el iPhone: el dato («T4 E3 · Quedan 40 min») y, abajo, la hora de terminar en
+  // turquesa. El que sigue no se adelanta.
+  const ends = watchingNext(item)[0];
   return h("div", { class: ["feature-hero", needsInternet(item) && "needs-internet"] },
     Eyebrow(why, { className: "feature-hero__eyebrow" }),
     item.extra?.logo ? featureLogo(item.extra.logo, item.title) : h("h2", { class: "feature-hero__title" }, item.title),
     h("span", { class: "feature-hero__detail", style: tint(item) }, mark(item), [kicker(item), detail].filter(Boolean).join(" · ")),
+    ends && Eyebrow(ends, { className: "feature-hero__ends" }),
     Progress(item.progress, { className: "feature-hero__progress" }),
     h("span", { class: "button-row feature-hero__actions" },
       Button({ label: primaryLabel(item, runningId), glyph: glyphs.select, variant: "primary", onPress: press("select") }),
