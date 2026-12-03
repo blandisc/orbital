@@ -7,7 +7,7 @@ import re
 import time
 
 import pytest
-from test_ui_smoke import playwright, ready, server  # noqa: F401  (server es un fixture)
+from test_ui_smoke import fetch_retry, playwright, ready, server  # noqa: F401  (server es un fixture)
 
 
 def _video(meta_id, title, kind, subtitle, progress, hero, when):
@@ -26,7 +26,7 @@ def with_videos(page) -> None:
     sev = _video("tt11280740", "Severance", "series", "T1 E2 · quedan 30 min", .5, "hero-switch-2.jpg", now - 86400 * 5)
 
     def library(route):
-        res = route.fetch()
+        res = fetch_retry(route)
         data = res.json()
         jump = next((r for r in data["rows"] if r["id"] == "jump"), None)
         if jump is not None:
@@ -325,7 +325,7 @@ def test_tabs_are_reached_with_up(browser, server):  # noqa: F811
 # ya armadas (ningún hueco vacío a la vista).
 def many_games(page, n=300) -> None:
     def library(route):
-        res = route.fetch()
+        res = fetch_retry(route)
         data = res.json()
         now = time.time()
         for row in data["rows"]:
@@ -437,7 +437,7 @@ def _collection_and_stage(page):
 def long_watchlist(page, n=300) -> None:
     """Tu Mi lista con `n` títulos (cada uno con su tt propio), para la lista larga (V4)."""
     def lists(route):
-        res = route.fetch()
+        res = fetch_retry(route)
         data = res.json()
         for entry in data.get("lists", []):
             if entry.get("id") == "watchlist" and entry.get("items"):
@@ -451,7 +451,7 @@ def long_watchlist(page, n=300) -> None:
 def linked_settings(page) -> None:
     """Los ajustes dicen «Trakt conectado» (el servidor de pruebas no tiene la llave de la app, así que dice que no)."""
     def settings(route):
-        res = route.fetch()
+        res = fetch_retry(route)
         data = res.json()
         data["trakt"] = {**(data.get("trakt") or {}), "configured": True, "linked": True}
         route.fulfill(response=res, json=data)
@@ -612,7 +612,7 @@ def test_choose_version_last_row_is_whole_when_it_barely_overflows(browser, serv
     page.on("pageerror", lambda exc: errors.append(str(exc)))
 
     def fewer(route):
-        res = route.fetch()
+        res = fetch_retry(route)
         data = res.json()
         data["sources"] = data["sources"][:count]
         route.fulfill(response=res, json=data)
@@ -653,7 +653,7 @@ def test_switching_games_fast_does_not_blink(browser, server):  # noqa: F811
     logo = (__import__("pathlib").Path(__file__).resolve().parents[2] / "orbital/web/img/consoles/switch.webp").read_bytes()
 
     def with_logos(route):  # logos que llegan después (pasan por aquí, no están en caché), como los de SteamGridDB
-        res = route.fetch()
+        res = fetch_retry(route)
         data = res.json()
         for row in data["rows"]:
             if row["id"].startswith("emulators:"):
@@ -697,7 +697,7 @@ def test_continue_with_two_digit_season_fits_and_the_focus_ring_holds_still(brow
     page.on("pageerror", lambda exc: errors.append(str(exc)))
 
     def season_22(route):
-        res = route.fetch()
+        res = fetch_retry(route)
         data = res.json()
         episode = data["seasons"][0]["episodes"][1]
         data["resume"] = {"video_id": episode["id"], "position": 600, "duration": 1300, "label": "T22 E10"}
@@ -767,7 +767,7 @@ def test_live_tv_with_hundreds_of_channels_arms_only_what_is_near(browser, serve
     page.on("pageerror", lambda exc: errors.append(str(exc)))
 
     def many(route):
-        res = route.fetch()
+        res = fetch_retry(route)
         data = res.json()
         extra = [{"id": f"demo:{n}", "name": f"Canal {n}", "categories": ["General"], "quality": "720p", "synthetic": False,
                   "tagline": "", "logo": None, "number": 100 + n, "verified": True, "now": None} for n in range(400 - len(data["channels"]))]

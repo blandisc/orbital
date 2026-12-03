@@ -65,6 +65,18 @@ def page(server):
         browser.close()
 
 
+
+def fetch_retry(route, tries: int = 3):
+    """route.fetch() con reintento: el servidor de demostración a veces corta una conexión (ECONNRESET en Windows) y
+    una sola falla tumbaba la prueba entera (CI, 3 dic). Toda prueba que intercepta y reescribe una respuesta usa esto."""
+    for left in range(tries - 1, -1, -1):
+        try:
+            return route.fetch()
+        except Exception:  # noqa: BLE001  (playwright lanza Error genérico)
+            if not left:
+                raise
+            time.sleep(0.2)
+
 def ready(page) -> None:
     """Pasó la animación de arranque y, si salió "Tu consola" (primera vez), se cerró."""
     page.wait_for_selector("#boot", state="detached", timeout=15_000)
@@ -319,14 +331,14 @@ def test_no_text_is_cut_in_half(server, width, height, size):
                 page.keyboard.press("Escape")
                 page.wait_for_timeout(500)
             # Las pantallas menos comunes también (Fernando, 2 nov: «pantallas secundarias, no tan comunes»): Decide por mí
-            # (X en Explorar) y, adentro, «Desliza y guarda» (el mazo de «¿Qué vemos hoy?»), Buscar con resultados y las hojas del menú.
+            # (X en Explorar) y, adentro, «Una por una» (el mazo de «¿Qué vemos hoy?»), Buscar con resultados y las hojas del menú.
             for _ in range(3):  # de Películas y series a Explorar
                 page.keyboard.press("q")
                 page.wait_for_timeout(400)
             page.keyboard.press("x")
             page.wait_for_timeout(1500)
             look("Decide por mí")
-            page.keyboard.press("e")  # AD-11: RB abre «Desliza y guarda» (ya no se sube a las pestañas)
+            page.keyboard.press("e")  # AD-11: RB abre «Una por una» (ya no se sube a las pestañas)
             page.locator(".match__card").first.wait_for(timeout=8000)
             look("¿Qué vemos hoy?")
             page.keyboard.press("Escape")  # del mazo a Decide por mí
@@ -449,7 +461,7 @@ def test_special_situations_look_like_the_rest(page, server):
     """Las pantallas que solo salen en situaciones especiales (Fernando, 2 nov): sin internet, buscar algo que no existe y
     con un juego abierto. Nada partido ni encimado, y un aviso largo se parte en título y detalle (no con «…»)."""
     def offline(route):
-        res = route.fetch()
+        res = fetch_retry(route)
         route.fulfill(response=res, body=json.dumps({**res.json(), "online": False}), content_type="application/json")
     page.route("**/api/system", offline)
     page.reload()  # el estado de la red se pide al arrancar
