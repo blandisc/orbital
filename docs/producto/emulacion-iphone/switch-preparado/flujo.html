@@ -1,0 +1,98 @@
+<title>Switch sin emulador: cómo se ve y qué dice cuando algo falta</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: estados de un juego de Switch en el iPhone (maquetas de fila); qué pasa si falta la Mac o la TV; dos decisiones; para dictar. */
+:root{--bg:#f5f6f8;--card:#fff;--fg:#1a2028;--muted:#5b6672;--line:#dbe1e7;--accent:#0f7b8a;--rec:#1f7a4d;--rec-bg:#e3f3ea;--mal:#a23838;--warn:#8a5a00;
+--scr:#0e1116;--sfg:#e9edf2;--smuted:#9aa5b1;--sline:#2b333d;--teal:#4fc1cf;--sans:-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#12161b;--card:#1a2027;--fg:#e6eaef;--muted:#9aa5b1;--line:#2a323c;--accent:#4fc1cf;--rec:#6fd39e;--rec-bg:#173326;--mal:#f08c8c;--warn:#f0c46c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161b;--card:#1a2027;--fg:#e6eaef;--muted:#9aa5b1;--line:#2a323c;--accent:#4fc1cf;--rec:#6fd39e;--rec-bg:#173326;--mal:#f08c8c;--warn:#f0c46c;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5}
+.wrap{max-width:1000px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+h1{font-size:1.6rem;margin:0;text-wrap:balance}h2{font-size:1.1rem;margin:0}h3{font-size:1rem;margin:0}
+p{margin:0;max-width:70ch}.muted{color:var(--muted)}
+.caja{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.tel{background:var(--scr);color:var(--sfg);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.fila{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--sline)}
+.fila:last-child{border-bottom:0}
+.caja-juego{width:44px;aspect-ratio:3/4;border-radius:6px;background:linear-gradient(160deg,#c0392b,#2c3e50)}
+.t{font-weight:600}.s{font-size:.82rem;color:var(--smuted)}.s.teal{color:var(--teal)}.s.warn{color:#f0c46c}
+.btn{font-size:.82rem;font-weight:600;border:1px solid var(--sline);border-radius:999px;padding:5px 12px;color:var(--sfg);white-space:nowrap}
+.btn.prim{background:var(--teal);border-color:var(--teal);color:#062026}
+.barra{height:4px;border-radius:2px;background:var(--sline);margin-top:6px;overflow:hidden}.barra i{display:block;height:100%;background:var(--teal)}
+.antes{font-size:.85rem;color:var(--muted)}.antes s{color:var(--mal)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media (max-width:760px){.cols{grid-template-columns:1fr}}
+.op{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.op.rec{border:2px solid var(--rec)}
+.cod{font-family:var(--mono);color:var(--accent);font-size:1.1rem}
+.etq{align-self:flex-start;font-size:.78rem;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--rec-bg);color:var(--rec)}
+ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px}
+.gana li::marker{content:"＋ ";color:var(--rec)}.pierde li::marker{content:"− ";color:var(--mal)}
+.casos{display:grid;grid-template-columns:minmax(150px,1fr) 2fr;gap:1px;background:var(--line);border-radius:10px;overflow:hidden;font-size:.9rem}
+.casos>div{background:var(--card);padding:8px 10px}.casos .h{font-weight:600;color:var(--muted);font-size:.8rem}
+.dictar{font-family:var(--mono);background:var(--rec-bg);color:var(--rec);padding:8px 12px;border-radius:8px;align-self:flex-start}
+</style>
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:6px">
+<h1>Switch sin emulador: cómo se ve y qué dice cuando algo falta</h1>
+<p class="muted">Ya decidiste que los juegos de Switch se arman en la Mac como su propia app (IN-A, MC-A). Hoy la app todavía dice «MeloNX» en Switch; eso se va. Así se vería cada paso en «Juegos», y qué dice si la Mac o la TV están apagadas.</p>
+</header>
+
+<section class="caja">
+<h2>Un juego de Switch, paso por paso</h2>
+<p class="antes">Hoy: <s>«Se juega con MeloNX · 13 GB · Bajar»</s></p>
+<div class="tel">
+<div class="fila"><span class="caja-juego"></span><div><div class="t">Super Mario Bros. Wonder</div><div class="s">Se arma en tu Mac como su propia app · 8 GB</div></div><span class="btn prim">Bajar al iPhone</span></div>
+<div class="fila"><span class="caja-juego"></span><div><div class="t">Mario Kart 8 Deluxe</div><div class="s teal">Preparando en tu Mac · unos 15 min</div><div class="barra"><i style="width:45%"></i></div></div><span class="btn">Cancelar</span></div>
+<div class="fila"><span class="caja-juego"></span><div><div class="t">Zelda: Breath of the Wild</div><div class="s teal">Instalando en este iPhone · 60 %</div><div class="barra"><i style="width:60%"></i></div></div><span class="btn">Cancelar</span></div>
+<div class="fila"><span class="caja-juego"></span><div><div class="t">Luigi's Mansion 3</div><div class="s">En este iPhone · tu partida de la TV lista</div></div><span class="btn prim">Jugar</span></div>
+</div>
+<p class="muted">El botón es el mismo «Bajar al iPhone» de todos los juegos: tú no tienes que saber que pasa por la Mac. La línea de abajo del nombre dice en qué va, con el mismo círculo y barra que las demás descargas.</p>
+</section>
+
+<section class="caja">
+<h2>Cuando algo falta: siempre qué pasa y qué hacer, y nunca se pierde el pedido</h2>
+<div class="casos">
+<div class="h">Qué falta</div><div class="h">Qué dice el juego</div>
+<div>Tu Mac está apagada o dormida</div><div>«Esperando a tu Mac · se prepara en cuanto la prendas». El pedido se queda anotado en la TV.</div>
+<div>La TV está apagada</div><div>«Esperando a la TV · tu Mac lo baja en cuanto vuelva».</div>
+<div>Se cortó a la mitad</div><div>«Se cortó la conexión · sigue solo desde donde iba». No empieza de cero.</div>
+<div>Tu iPhone no tiene espacio</div><div>«Faltan 4 GB en este iPhone» y un botón «Ver qué ocupa espacio».</div>
+<div>Ese juego no se puede armar</div><div>«Solo en la TV» y no ofrece bajarlo (no promete lo que no puede).</div>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:12px">
+<h2>1 · Si la Mac está apagada, ¿qué pasa al pedirlo?</h2>
+<div class="cols">
+<article class="op rec"><span class="cod">ES-A</span><span class="etq">Recomendada</span>
+<h3>Se queda en espera y sigue solo</h3>
+<div class="tel"><div class="fila"><span class="caja-juego"></span><div><div class="t">Smash Ultimate</div><div class="s warn">Esperando a tu Mac · se prepara al prenderla</div></div><span class="btn">Cancelar</span></div></div>
+<ul class="gana"><li>Pides desde el sillón y te olvidas; cuando prendes la Mac, sigue.</li></ul>
+<ul class="pierde"><li>Puede quedarse esperando horas si no prendes la Mac.</li></ul>
+</article>
+<article class="op"><span class="cod">ES-B</span>
+<h3>Te avisa y no lo anota</h3>
+<div class="tel"><div class="fila"><span class="caja-juego"></span><div><div class="t">Smash Ultimate</div><div class="s warn">Prende tu Mac para bajarlo</div></div><span class="btn prim">Bajar al iPhone</span></div></div>
+<ul class="gana"><li>Nada queda pendiente sin que lo sepas.</li></ul>
+<ul class="pierde"><li>Tienes que acordarte de volver a pedirlo.</li></ul>
+</article>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:12px">
+<h2>2 · ¿Dónde te enteras de que ya quedó?</h2>
+<div class="cols">
+<article class="op rec"><span class="cod">AV-A</span><span class="etq">Recomendada</span>
+<h3>Aparece en tu pantalla de inicio y en Orbital dice «Jugar»</h3>
+<ul class="gana"><li>Sin permisos nuevos: el ícono del juego aparece solo al instalarse.</li><li>Con el aviso nuevo de Orbital la primera vez que lo abres («Listo: Smash Ultimate ya está en tu iPhone»).</li></ul>
+<ul class="pierde"><li>Si no abres Orbital, solo lo notas por el ícono.</li></ul>
+</article>
+<article class="op"><span class="cod">AV-B</span>
+<h3>Además, una notificación del iPhone</h3>
+<ul class="gana"><li>Te enteras aunque no estés viendo el teléfono.</li></ul>
+<ul class="pierde"><li>Necesita un permiso de notificaciones y que la Mac pueda avisarle al iPhone (más trabajo y una pieza más que puede fallar).</li></ul>
+</article>
+</div>
+</section>
+<span class="dictar">ES-A, AV-A</span>
+</div>
