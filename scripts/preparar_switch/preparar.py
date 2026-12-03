@@ -248,7 +248,7 @@ def iphone_al_alcance(iphone: str) -> bool:
 
 
 def atender(tele: Tele, pedido: dict, iphone: str, limpiar: bool) -> None:
-    juego, app_id = pedido["id"], pedido.get("app") or ""
+    juego, app_id = pedido["id"], pedido.get("app") or pedido.get("phone") or ""  # una TV de antes no manda `app`
     if not ID.match(app_id):
         tele.avisar(juego, "error", None, "Este juego no tiene un nombre de app válido")
         return

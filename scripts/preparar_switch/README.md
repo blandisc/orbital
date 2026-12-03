@@ -38,5 +38,11 @@ si la TV está apagada, espera (ES-A).
 Necesita la llave de la Mac en el llavero (servicio `orbital-tv-mac`, cuenta `mac`): sale de emparejar la Mac con la TV
 (MC-A, un código de la TV, `POST /api/devices/pair` con `platform: "mac"`) y solo abre bajar juegos y esta lista.
 
+### Sola, sin comandos (NS-2)
+
+`scripts/preparar_switch/agente.sh instalar` deja un agente de launchd que cada 2 minutos corre lo de arriba (launchd no
+arranca otro mientras uno sigue armando). `agente.sh estado` dice cómo va; `agente.sh quitar` lo apaga. Bitácora:
+`~/Library/Logs/orbital-preparar-switch.log`.
+
 Respeta la regla de compilaciones (máximo 2 `xcodebuild` en la Mac). Cada paso sale como `paso: …` (convirtiendo,
 compilando, instalando, lista) para quien lo vigile.
