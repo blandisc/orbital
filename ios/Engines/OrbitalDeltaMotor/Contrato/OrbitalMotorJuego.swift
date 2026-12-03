@@ -54,4 +54,7 @@ import UIKit
     /// PM5: mantener apretado el botón «Orbital» de la piel acelera mientras lo sostienes; soltarlo regresa a la velocidad
     /// normal sin abrir la pausa. Un toque corto sigue abriendo la pausa.
     @objc optional var acelerarAlSostener: Bool { get set }
+    /// HB-B: avisa la velocidad al empezar a sostener «Orbital» (la máxima) y al soltarlo (la de antes), para que Orbital
+    /// diga «×3» solo mientras lo sostienes.
+    @objc optional func alAcelerar(_ avisar: @escaping @MainActor (Double) -> Void)
 }

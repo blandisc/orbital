@@ -183,6 +183,8 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     private var esperandoSostener: DispatchWorkItem?
     private var acelerando = false
     private var velocidadAntes: Double = 1
+    /// HB-B: a quién decirle la velocidad al sostener y al soltar.
+    var avisarAcelerar: (@MainActor (Double) -> Void)?
 
     override func gameController(_ gameController: GameController, didActivate input: Input, value: Double) {
         super.gameController(gameController, didActivate: input, value: value)
@@ -193,6 +195,7 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
             acelerando = true
             velocidadAntes = core.rate
             core.rate = max(velocidadAlSostener, core.rate)
+            MainActor.assumeIsolated { self.avisarAcelerar?(core.rate) }
         }
         esperandoSostener = trabajo
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.sostener, execute: trabajo)
@@ -205,6 +208,7 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
         if acelerando {   // lo sostuviste: regresa a la velocidad de antes y no pausa
             acelerando = false
             emulatorCore?.rate = velocidadAntes
+            MainActor.assumeIsolated { self.avisarAcelerar?(self.velocidadAntes) }
             return
         }
         super.gameController(gameController, didDeactivate: input)
@@ -294,6 +298,8 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
         get { vista.acelerarAlSostener }
         set { vista.acelerarAlSostener = newValue }
     }
+
+    func alAcelerar(_ avisar: @escaping @MainActor (Double) -> Void) { vista.avisarAcelerar = avisar }
 
     func foto() -> UIImage? { vista.emulatorCore?.videoManager.snapshot() }
 

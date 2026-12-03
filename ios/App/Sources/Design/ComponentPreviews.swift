@@ -49,7 +49,14 @@ private struct CatalogSample: View {
                 HStack(spacing: DS.Space.s2) {
                     DSSpeedPill()
                     DSToastPill(text: "Llenar", detail: Text(verbatim: "Español · 2 de 7"))
+                    DSToastPill(text: "×3", symbol: "forward.fill")
                 }
+                DSToastPill(text: "Volviste a ese momento", symbol: "arrow.uturn.backward", action: .init(title: "Deshacer") {})
+                GamePause(title: "Pokémon Esmeralda", keys: [GamePauseKey("save", name: Text("Guardar momento"), symbol: "bookmark") {}],
+                          resume: {}, back: {}) {
+                    GameMomentStrip(moments: [], total: 0, open: { _ in }, delete: { _ in }, save: {}, all: {})
+                } extras: { EmptyView() }
+                    .environment(\.colorScheme, .dark)
                 HStack(spacing: DS.Space.s2) {
                     DSGestureIndicator(symbol: "sun.max.fill", value: 0.6)
                     DSSeekBubble(time: "1:24:10", delta: 80, clock: { _ in "1:20" })

@@ -13,10 +13,19 @@ struct InsideStatesTests {
         #expect(slots.first?.date == Date(timeIntervalSince1970: 3))
     }
 
-    @Test func keepsTheLastThree() {
-        let files = (1...5).map { dir.appendingPathComponent("\($0)000.state") }
-        let extra = InsideStates.extra(InsideStates.slots(in: files))
-        #expect(extra.map(\.state.lastPathComponent) == ["2000.state", "1000.state"])
+    /// MO-B: una colección de 12 por juego; la pausa enseña 3.
+    @Test func keepsTheLastTwelve() {
+        let files = (1...14).map { dir.appendingPathComponent("\($0)000.state") }
+        let slots = InsideStates.slots(in: files)
+        #expect(InsideStates.extra(slots).map(\.state.lastPathComponent) == ["2000.state", "1000.state"])
+        #expect(InsideStates.full(Array(slots.prefix(12))))
+        #expect(!InsideStates.full(Array(slots.prefix(11))))
+        #expect(InsideStates.inPause == 3)
+    }
+
+    @Test func beforeReturnIsNotAMoment() {
+        let files = [dir.appendingPathComponent("\(InsideStates.beforeReturn).state"), dir.appendingPathComponent("5000.state")]
+        #expect(InsideStates.slots(in: files).map(\.state.lastPathComponent) == ["5000.state"])
     }
 
     @Test func nameRoundTrips() {

@@ -513,11 +513,17 @@ juego se cierra y Orbital dice «No se pudo activar el modo rápido; abriendo co
 - `VigilanteTests` (paquete `ios/Engines/OrbitalJIT`, en la CI) falla si alguien quita el vigilante, vuelve a abrir en
   pausa o deja que Orbital use un motor sin él; `RapidModeTests` falla si se prende el modo rápido para una app.
 
-### Toda pausa tiene la salida a la vista (2 dic 2026)
+### Una sola pausa de juego, oscura y con la salida a la vista (2 y 3 dic 2026)
 
-Fer, al probar el juego dentro: «del menú no hay forma de echarte para atrás». Una pausa (de juego o de lo que sea que se
-congele encima) trae arriba un ✕ que cierra y sigue, y su salida a Orbital dice «Volver a Orbital». Tocar fuera también
-cierra, pero nunca es el único camino. `DesignRulesTests+JuegoDentro` falla si una pausa de Juegos no trae el ✕.
+Fer, al probar el juego dentro: «del menú no hay forma de echarte para atrás». Una pausa trae arriba un ✕ que cierra y
+sigue, y su salida dice «Volver a Orbital», siempre a la vista (en el Duo cerrado también; lo de vez en cuando se desliza,
+la salida no se esconde). Tocar el juego también cierra, pero nunca es el único camino. Desde PX-B (3 dic) todas las
+pausas de juego son la misma pieza (`GamePause`): sube desde abajo y deja el juego congelado a la vista; acostado va a la
+derecha y el juego se hace chico a la izquierda (también en el Duo abierto: decide la proporción de la pantalla, no su alto);
+siempre de vidrio oscuro, porque la clara no se leía sobre un juego claro. Lo mismo cada aviso sobre un juego (`DSToastPill`
+con `dark: true`): el claro tomaba el color del juego («×3» verde sobre verde, crítica del 3 dic). Las dos pausas entran
+igual (`gamePauseTransition`). `DesignRulesTests.testGamePausesAreTheSamePause` falla si una pantalla arma su propia pausa,
+si falta el ✕ o la salida, si el vidrio o un aviso dejan de ser oscuros, o si una pausa entra distinto.
 
 Lo que se juega dentro de Orbital es de Orbital: ni la piel, ni la ficha, ni la cortina, ni la lista dicen «con Delta»
 (Fer, 2 dic 2026: «que diga Orbital en vez de Delta»). La piel estándar se llama «Orbital». La misma prueba falla si alguien

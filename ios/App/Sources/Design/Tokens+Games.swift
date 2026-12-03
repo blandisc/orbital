@@ -83,10 +83,22 @@ extension DS {
         static let padStick: CGFloat = 92
         static let padShoulder = CGSize(width: 76, height: 34)
         static let padSeeThrough = 0.45
-        /// La pausa: su ancho máximo y la parte de la mitad de abajo que ocupa en el Duo medio abierto.
-        static let pauseWidth: CGFloat = 380
-        /// La foto de un guardado rápido en la pausa (DL-3): de la proporción del GBA, del alto de la fila sin su aire.
-        static let momentPhoto = CGSize(width: 54, height: 36)
+        /// La pausa (PX-B, 3 dic 2026): sube desde abajo hasta este ancho (en el Duo abierto y el iPad no se estira) y,
+        /// acostado, va a la derecha con este ancho; el juego se hace chico a la izquierda.
+        static let pauseWidth: CGFloat = 560
+        static let pauseSide: CGFloat = 480
+        /// …de lado cuando la pantalla es así de más ancha que alta (el iPhone acostado y el Duo abierto: el juego a la izquierda).
+        static let pauseSideRatio: CGFloat = 1.2
+        /// …y nunca más de esta parte del ancho (el juego necesita su lado).
+        static let pauseSideShare: CGFloat = 0.6
+        /// El alto del botón «Seguir» de la pausa: lo que se toca 9 de cada 10 veces, grande.
+        static let pauseResume: CGFloat = 48
+        /// MO-B: la foto de un momento (la proporción del GBA) y lo mínimo de ancho de cada una en «Tus momentos».
+        static let momentAspect: CGFloat = 3.0 / 2.0
+        static let momentMin: CGFloat = 76
+        /// Cuánto se queda «Volviste a un momento · Deshacer» y el aviso de que se borró el más viejo.
+        static let undoFor: Duration = .seconds(6)
+        static let momentNoticeFor: Duration = .seconds(3)
         static let momentQuality: CGFloat = 0.8
         /// El juego de una portátil parado: su proporción (GBA 3:2) y la de cada pantalla del DS (4:3).
         static let gbaAspect: CGFloat = 3.0 / 2.0

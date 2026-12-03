@@ -28,7 +28,7 @@ struct GamePlayView: View {
                 } else {
                     upright(box.size)
                 }
-                if paused { pause }
+                if paused { pause.gamePauseTransition() }
             }
             // De lado, arriba al centro (en las esquinas van los gatillos); parado, arriba a la derecha (al centro, la isla).
             .overlay(alignment: landscape ? .top : .topTrailing) {
@@ -39,9 +39,10 @@ struct GamePlayView: View {
                 }
             }
             .overlay(alignment: .top) {
-                if outerNotice { DSToastPill(text: "Se ve mejor con el Duo abierto").padding(.top, DS.Space.s4).transition(.opacity) }
+                if outerNotice { DSToastPill(text: "Se ve mejor con el Duo abierto", dark: true).padding(.top, DS.Space.s4).transition(.opacity) }
             }
         }
+        .animation(DS.Motion.base(reduceMotion), value: paused)
         .ignoresSafeArea()
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
@@ -100,29 +101,20 @@ struct GamePlayView: View {
         }
     }
 
-    /// La pausa de Orbital: qué viaja a la TV y qué no. Con el Duo medio abierto, en la mitad de abajo; si no, al centro.
+    /// La pausa de Orbital, la misma que la de los juegos que se juegan dentro (`GamePause`, PX-B): sube desde abajo (con el
+    /// Duo medio abierto queda en la mitad de abajo) y, acostado, va a la derecha.
     private var pause: some View {
-        ZStack(alignment: halfOpen ? .bottom : .center) {
-            DS.scrim.ignoresSafeArea().onTapGesture { paused = false }
-            VStack(alignment: .leading, spacing: DS.Space.s2) {
-                HStack(spacing: DS.Space.s2) {
-                    Text("\(game.title) · en pausa").recipe(.cardTitle)
-                    Spacer(minLength: 0)
-                    DSIconButton(symbol: "xmark", label: "Cerrar y seguir jugando", size: .regular) { paused = false }
-                        .shownKeyboardShortcut(.cancelAction)
-                }
-                DSRow(title: Text("Seguir"), symbol: "play.fill") { paused = false }
-                DSRow(title: Text("Volver a Orbital"), detail: Text("Al volver, sigues justo aquí. Tu avance va a la TV"),
-                      symbol: "arrow.uturn.backward") { exit(.saved(game.save)) }
-                DSRow(title: Text("Guardado rápido"), detail: Text("Solo este iPhone"), symbol: "bookmark") { paused = false }
-                DSRow(title: Text("Ajustes del juego"), symbol: "slider.horizontal.3") {}
-                DSRow(title: Text("Botones en pantalla"), detail: pads.connected ? Text("Apagados con mando") : Text("Prendidos"),
-                      symbol: "circle.grid.cross") {}
+        GamePauseStage(resume: { paused = false }) {
+            GamePause(title: game.title, keys: [
+                GamePauseKey("save", name: Text("Guardado rápido"), symbol: "bookmark", hint: Text("Solo este iPhone")) { paused = false },
+                GamePauseKey("pads", name: Text("Botones"), symbol: "circle.grid.cross", active: !pads.connected,
+                             hint: pads.connected ? Text("Apagados con mando") : Text("Prendidos")) {},
+                GamePauseKey("settings", name: Text("Ajustes"), symbol: "slider.horizontal.3") {},
+            ], resume: { paused = false }, back: { exit(.saved(game.save)) }) {
+                EmptyView()
+            } extras: {
+                EmptyView()
             }
-            .padding(DS.Space.s4)
-            .frame(maxWidth: DS.Games.pauseWidth)
-            .glassEffect(.regular, in: .rect(cornerRadius: DS.Radius.xl, style: .continuous))
-            .padding(DS.Space.s4)
         }
     }
 }

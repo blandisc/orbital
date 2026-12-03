@@ -16,6 +16,7 @@ struct GameInsideView: View {
     @Binding var paused: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var leaving = false
     /// Los guardados rápidos (DL-3), el más nuevo primero, con su foto ya leída.
     @State private var moments: [InsideStates.Slot] = []
@@ -31,23 +32,56 @@ struct GameInsideView: View {
     /// PM5: el aviso de «mantén Orbital para ir más rápido», solo la primera vez.
     @AppStorage("games.inside.holdHint") private var holdHintShown = false
     @State private var showsHoldHint = false
+    /// HB-B: la velocidad mientras sostienes «Orbital» (nil: no lo estás sosteniendo).
+    @State private var holdRate: Double?
+    /// PX-B: el cuadro donde se quedó el juego, para verlo chico a un lado de la pausa (acostado).
+    @State private var frozen: Image?
+    /// MO-B: la colección completa, el momento a borrar (pide confirmarlo) y el aviso de lo que acaba de pasar.
+    @State private var showsMoments = false
+    @State private var notice: MomentNotice?
+
+    /// Lo que se avisa al guardar (y si se borró el más viejo) y al volver a un momento. Se ve también con la pausa abierta.
+    private enum MomentNotice: Hashable { case saved, returned, full }
 
     var body: some View {
         ZStack {
             DS.video.ignoresSafeArea()
             EngineScreen(controller: playing.open.pantalla).ignoresSafeArea()
-            if paused { pause }
+            if paused { pause.gamePauseTransition() }
         }
-        .overlay(alignment: .top) {
-            if showsHoldHint && !paused {
-                DSToastPill(text: "Mantén «Orbital» para ir más rápido").padding(.top, DS.Space.s8).transition(.opacity)
+        // Con la pausa abierta, arriba a la izquierda: sobre el juego, nunca sobre el panel (de lado va a la derecha).
+        .overlay(alignment: paused ? .topLeading : .top) {
+            if let notice {
+                noticePill(notice).padding(.top, DS.Space.s8).padding(.leading, paused ? DS.Space.s4 : 0).transition(.opacity)
+            } else if showsHoldHint && !paused {
+                DSToastPill(text: "Mantén «Orbital» para ir más rápido", dark: true).padding(.top, DS.Space.s8).transition(.opacity)
             }
         }
+        // HB-B: «⏩ ×3» solo mientras sostienes «Orbital», arriba a la derecha (al centro va la isla y los avisos).
+        .overlay(alignment: .topTrailing) {
+            if let holdRate, !paused {
+                DSToastPill(text: "×\(Int(holdRate))", symbol: "forward.fill", dark: true)
+                    .padding(.top, DS.Space.s16).padding(.trailing, DS.Space.s4)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("hold-speed")
+            }
+        }
+        .animation(DS.Motion.base(reduceMotion), value: holdRate)
+        .animation(DS.Motion.base(reduceMotion), value: notice)
+        .animation(DS.Motion.base(reduceMotion), value: paused)
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .onAppear { Orientation.rotate(allowed: .allButUpsideDown, to: .portrait) }
         .onDisappear { Orientation.rotate(allowed: .portrait, to: .portrait) }
-        .onChange(of: paused) { _, now in now ? playing.open.pausar() : playing.open.seguir() }
+        .onChange(of: paused) { _, now in
+            if now {
+                playing.open.pausar()
+                frozen = playing.open.foto().map { Image(uiImage: $0) }
+                holdRate = nil
+            } else {
+                playing.open.seguir()
+            }
+        }
         // Pausa rápida: al mandar Orbital a segundo plano el juego se congela en ese instante (y lo guarda, por si iOS cierra
         // la app); al volver, la pausa espera a que sigas.
         .onChange(of: scenePhase) { _, phase in
@@ -60,78 +94,106 @@ struct GameInsideView: View {
             loadMoments()
             if InsideCheatsModel.supported(playing.open) { cheats = InsideCheatsModel(session: playing.session, open: playing.open) }
             if InsideSkinsModel.supported(playing.open) { skins = InsideSkinsModel(console: playing.session.console, open: playing.open) }
+            playing.open.alAcelerar? { rate in
+                holdRate = rate > 1 ? rate : nil
+                if rate > 1 { AccessibilityNotification.Announcement("Acelerando ×\(Int(rate))").post() }
+            }
+            if Demo.has("-demo-hold-speed") { holdRate = playing.session.maxSpeed }
+            if Demo.has("-demo-cheats") { paused = true; showsCheats = true }
+            if Demo.has("-demo-skins") { paused = true; showsSkins = true }
+            if Demo.has("-demo-game-paused") { paused = true }
+            if Demo.has("-demo-moments") { paused = true; showsMoments = true }
             if playing.open.responds(to: #selector(getter: OrbitalJuegoAbierto.acelerarAlSostener)), !holdHintShown {
                 holdHintShown = true
                 withAnimation(DS.Motion.base(reduceMotion)) { showsHoldHint = true }
                 do { try await Task.sleep(for: DS.Games.holdHintFor) } catch { return }
                 withAnimation(DS.Motion.base(reduceMotion)) { showsHoldHint = false }
             }
-            if Demo.has("-demo-cheats") { paused = true; showsCheats = true }
-            if Demo.has("-demo-skins") { paused = true; showsSkins = true }
+        }
+        .task(id: notice) {
+            guard let notice else { return }
+            // Con VoiceOver, «Deshacer» no se va solo: hay que llegar a él (se anuncia al volver).
+            if notice == .returned && voiceOver { return }
+            do { try await Task.sleep(for: notice == .returned ? DS.Games.undoFor : DS.Games.momentNoticeFor) } catch { return }
+            self.notice = nil
         }
         .appSheet(isPresented: $showsCheats) { if let cheats { GameCheatsSettings(model: cheats) } }
         .appSheet(isPresented: $showsSkins) { if let skins { GameSkinsSettings(model: skins) } }
+        .appSheet(isPresented: $showsMoments) {
+            GameMomentsGallery(title: game.title, moments: gameMoments, open: { m in showsMoments = false; loadMoment(m) },
+                               delete: deleteMoment, save: { saveMoment() })
+        }
     }
 
-    /// La pausa de Orbital (la misma que la del juego de muestra): seguir, acelerar, guardar este momento o volver a uno, y
-    /// salir guardando. Acostado (poco alto) se desliza.
+    @ViewBuilder private func noticePill(_ notice: MomentNotice) -> some View {
+        switch notice {
+        case .returned:
+            DSToastPill(text: "Volviste a ese momento", symbol: "arrow.uturn.backward",
+                        action: .init(title: "Deshacer") { undoReturn() }, dark: true)
+        case .saved:
+            DSToastPill(text: "Momento guardado", symbol: "bookmark.fill", dark: true)
+        case .full:
+            DSToastPill(text: "Momento guardado", detail: Text("Se borró el más viejo (caben \(InsideStates.keep))"),
+                        symbol: "bookmark.fill", dark: true)
+        }
+    }
+
+    /// La pausa de Orbital (la misma que la del juego de muestra, `GamePause`): seguir, tres teclas, tus momentos, lo de vez
+    /// en cuando y salir guardando.
     private var pause: some View {
-        ZStack {
-            DS.scrim.ignoresSafeArea().onTapGesture { if !leaving { paused = false } }
-            ViewThatFits(in: .vertical) {
-                pauseCard
-                ScrollView { pauseCard }.scrollBounceBehavior(.basedOnSize)
+        GamePauseStage(frozen: frozen, resume: { if !leaving { paused = false } }) {
+            GamePause(title: game.title, keys: keys, leaving: leaving,
+                      resume: { paused = false }, back: goBack) {
+                GameMomentStrip(moments: gameMoments, total: moments.count, open: loadMoment, delete: deleteMoment,
+                                save: saveMoment, all: { showsMoments = true })
+            } extras: {
+                extraRows
             }
         }
     }
 
-    private var pauseCard: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
-            HStack(spacing: DS.Space.s2) {
-                Text("\(game.title) · en pausa").recipe(.cardTitle)
-                Spacer(minLength: 0)
-                // La salida de siempre hacia atrás: cierra la pausa y sigue el juego (también tocar fuera).
-                DSIconButton(symbol: "xmark", label: "Cerrar y seguir jugando", size: .regular) { paused = false }
-                    .shownKeyboardShortcut(.cancelAction).disabled(leaving)
-            }
-            DSRow(title: Text("Seguir"), symbol: "play.fill") { paused = false }
-            DSRow(title: Text("Acelerar"), detail: speedDetail, symbol: "forward.fill") {
-                playing.open.velocidad = playing.open.velocidad > 1 ? 1 : playing.session.maxSpeed
-                paused = false
-            }
-            if playing.open.responds(to: #selector(OrbitalJuegoAbierto.ponerSonido(_:))) {
-                DSToggleRow("Sonido", detail: "Solo el del juego", symbol: sound ? "speaker.wave.2.fill" : "speaker.slash.fill", isOn: $sound)
-                    .onChange(of: sound) { _, on in playing.open.ponerSonido?(on) }
-            }
-            DSRow(title: Text("Guardar este momento"), detail: Text("Se quedan los últimos \(String(InsideStates.keep))"),
-                  symbol: "bookmark") { saveMoment() }
-            if let cheats {
-                DSRow(title: Text("Trucos"), detail: cheatsDetail(cheats), symbol: "wand.and.stars") { showsCheats = true }
-            }
-            if let skins {
-                DSRow(title: Text("Piel"), detail: skins.chosenName.map { Text(verbatim: $0) } ?? Text(verbatim: "Orbital"),
-                      symbol: "rectangle.on.rectangle") { showsSkins = true }
-            }
-            ForEach(moments) { slot in
-                DSRow(title: Text("Volver a este momento"),
-                      detail: Text(slot.date.formatted(.relative(presentation: .named))).monospacedDigit(),
-                      photo: photos[slot.photo]) { loadMoment(slot) }
-            }
-            DSRow(title: Text("Volver a Orbital"), detail: Text("Al volver, sigues justo aquí. Tu avance va a la TV"),
-                  symbol: "arrow.uturn.backward") {
-                guard !leaving else { return }
-                leaving = true
-                Task { await leave() }
-            }
-            if leaving { DSInlineProgress(text: Text("Subiendo tu avance a la TV…")) }
+    private var keys: [GamePauseKey] {
+        var keys: [GamePauseKey] = []
+        if playing.open.responds(to: #selector(OrbitalJuegoAbierto.ponerSonido(_:))) {
+            keys.append(GamePauseKey("sound", name: sound ? Text("Sonido") : Text("Sin sonido"),
+                                     symbol: sound ? "speaker.wave.2.fill" : "speaker.slash.fill", active: sound,
+                                     hint: Text("Solo el del juego")) {
+                sound.toggle()
+                playing.open.ponerSonido?(sound)
+            })
         }
-        .padding(DS.Space.s4)
-        .frame(maxWidth: DS.Games.pauseWidth)
-        .glassEffect(.regular, in: .rect(cornerRadius: DS.Radius.xl, style: .continuous))
-        .padding(DS.Space.s4)
+        let fast = playing.open.velocidad > 1
+        keys.append(GamePauseKey("speed", name: fast ? Text("Velocidad normal") : Text("Acelerar ×\(Int(playing.session.maxSpeed))"),
+                                 symbol: "forward.fill", active: fast, hint: Text("O mantén «Orbital» mientras juegas")) {
+            playing.open.velocidad = fast ? 1 : playing.session.maxSpeed
+        })
+        // Llena, se avisa antes: guardar borra el más viejo.
+        keys.append(GamePauseKey("save", name: Text("Guardar momento"), symbol: "bookmark",
+                                 hint: InsideStates.full(moments) ? Text("Reemplaza el más viejo") : nil) { saveMoment() })
+        return keys
     }
 
-    // MARK: Guardados rápidos (DL-3): `estados/` junto al ROM, no van a la TV.
+    @ViewBuilder private var extraRows: some View {
+        if let cheats {
+            DSRow(title: Text("Trucos"), detail: cheatsDetail(cheats), symbol: "wand.and.stars") { showsCheats = true }
+        }
+        if let skins {
+            DSRow(title: Text("Piel"), detail: skins.chosenName.map { Text(verbatim: $0) } ?? Text(verbatim: "Orbital"),
+                  symbol: "rectangle.on.rectangle") { showsSkins = true }
+        }
+    }
+
+    private func goBack() {
+        guard !leaving else { return }
+        leaving = true
+        Task { await leave() }
+    }
+
+    // MARK: Tus momentos (DL-3, MO-B): `estados/` junto al ROM, no van a la TV.
+
+    private var gameMoments: [GameMoment] {
+        moments.map { GameMoment(id: $0.state, photo: photos[$0.photo], date: $0.date) }
+    }
 
     private func loadMoments() {
         let files = FileManager.default.enumerator(at: playing.session.states, includingPropertiesForKeys: nil,
@@ -143,6 +205,7 @@ struct GameInsideView: View {
     }
 
     private func saveMoment() {
+        let wasFull = InsideStates.full(moments)
         let name = InsideStates.name(at: .now)
         let state = playing.session.states.appendingPathComponent(name).appendingPathExtension("state")
         guard playing.open.guardarEstado(en: state) else { return Self.log.error("Juego dentro: no se guardó el momento") }
@@ -154,24 +217,40 @@ struct GameInsideView: View {
         loadMoments()
         for old in InsideStates.extra(moments) { remove(old.state); remove(old.photo) }
         loadMoments()
+        notice = wasFull ? .full : .saved
     }
 
-    private func loadMoment(_ slot: InsideStates.Slot) {
-        guard playing.open.cargarEstado(de: slot.state) else { return Self.log.error("Juego dentro: no se pudo volver al momento") }
+    /// Volver a un momento: antes, dónde ibas queda como «antes de volver», y «Deshacer» regresa ahí unos segundos.
+    private func loadMoment(_ moment: GameMoment) {
+        let before = playing.session.states.appendingPathComponent(InsideStates.beforeReturn).appendingPathExtension("state")
+        let kept = playing.open.guardarEstado(en: before)
+        guard playing.open.cargarEstado(de: moment.id) else { return Self.log.error("Juego dentro: no se pudo volver al momento") }
         paused = false
+        if kept {
+            notice = .returned
+            AccessibilityNotification.Announcement("Volviste a ese momento. «Deshacer» está arriba.").post()
+        }
+    }
+
+    private func undoReturn() {
+        let before = playing.session.states.appendingPathComponent(InsideStates.beforeReturn).appendingPathExtension("state")
+        if !playing.open.cargarEstado(de: before) { Self.log.error("Juego dentro: no se pudo deshacer la vuelta") }
+        notice = nil
+    }
+
+    private func deleteMoment(_ moment: GameMoment) {
+        remove(moment.id)
+        remove(moment.id.deletingPathExtension().appendingPathExtension("jpg"))
+        loadMoments()
     }
 
     private func remove(_ url: URL) {
         do { try FileManager.default.removeItem(at: url) } catch {
-            Self.log.error("Juego dentro: no se borró un momento viejo (\(error.localizedDescription, privacy: .public))")
+            Self.log.error("Juego dentro: no se borró un momento (\(error.localizedDescription, privacy: .public))")
         }
     }
 
     private static let log = Logger(subsystem: "mx.iracheta.orbital", category: "juegos")
-
-    private var speedDetail: Text {
-        playing.open.velocidad > 1 ? Text("Normal") : Text(verbatim: "×\(Int(playing.session.maxSpeed))")
-    }
 
     private func cheatsDetail(_ model: InsideCheatsModel) -> Text {
         switch model.activeCount { case 0: Text("Ninguno prendido"); case 1: Text("Uno prendido"); default: Text("\(model.activeCount) prendidos") }

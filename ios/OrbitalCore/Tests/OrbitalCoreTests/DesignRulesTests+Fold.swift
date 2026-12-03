@@ -10,7 +10,8 @@ extension DesignRulesTests {
         // acciones de la ficha), adornos de las lecciones, el calendario (siete días no se parten), el mosaico de una portada,
         // la bienvenida.
         let inside = ["StoryScenes", "Collections.swift", "Deck.swift", "SettingsParts", "AdvancedFilterEditors", "Onboarding/",
-                      "ReleaseCalendar", "TitleView.swift"]
+                      "ReleaseCalendar", "TitleView.swift",
+                      "GamePause.swift"]   // «Tus momentos» (MO-B) va en su hoja
         let loose = try sources().filter { f in !inside.contains { f.path.contains($0) } }.flatMap { f in
             f.lines.filter { $0.contains("LazyVGrid(columns:") && !$0.contains("Fold") && !$0.contains("fold") && !$0.contains("pairColumns") && !$0.contains("rankedColumns") }
                 .map { "\(f.path): \($0.trimmingCharacters(in: .whitespaces))" }

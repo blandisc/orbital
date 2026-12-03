@@ -172,16 +172,42 @@ struct DSSpeedPill: View {
 
 /// Un aviso breve en una cápsula de vidrio (p. ej. el modo de zoom del reproductor al cambiarlo).
 /// `detail`: un segundo renglón más tenue (p. ej. por qué está ahí esa versión de subtítulos).
+/// `symbol`: un ícono delante, en lugar de palabras («⏩ ×3» mientras aceleras un juego, HB-B).
+/// `action`: un botón al final («Deshacer» al volver a un momento del juego, MO-B); con él, la cápsula se toca.
 struct DSToastPill: View {
     let text: LocalizedStringKey
     var detail: Text? = nil
+    var symbol: String? = nil
+    var action: Action? = nil
+    /// Sobre un juego: vidrio oscuro siempre, sin tomar el color del juego (la pausa es oscura; el aviso, igual).
+    var dark = false
+
+    struct Action {
+        let title: LocalizedStringKey
+        let run: () -> Void
+    }
+
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
-        VStack(spacing: 0) {
-            Text(text).font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text).contentTransition(.numericText())
-            if let detail { detail.recipe(.caption).lineLimit(1) }
+        HStack(spacing: DS.Space.s2) {
+            if let symbol {
+                Image(systemName: symbol).font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text).accessibilityHidden(true)
+            }
+            VStack(spacing: 0) {
+                Text(text).font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text).contentTransition(.numericText())
+                if let detail { detail.recipe(.caption).lineLimit(2) }
+            }
+            if let action {
+                Button(action.title, action: action.run)
+                    .font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.accent)
+                    .frame(minHeight: DS.Size.touchTarget)
+            }
         }
-            .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s2)
-            .glassEffect(.regular, in: Capsule())
+        .padding(.horizontal, DS.Space.s4).padding(.vertical, action == nil ? DS.Space.s2 : 0)
+        .glassEffect(dark ? .regular.tint(DS.scrimStrong) : .regular, in: Capsule())
+        .environment(\.colorScheme, dark ? .dark : colorScheme)
+        .accessibilityElement(children: action == nil ? .combine : .contain)
     }
 }
 

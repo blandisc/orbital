@@ -1,15 +1,29 @@
 import XCTest
 
-/// Toda pausa tiene la salida a la vista (docs/ios-interfaz.md, 2 dic 2026): Fer no encontraba cómo volver del menú de un
-/// juego. Cada pantalla de Juegos que muestra «· en pausa» trae el ✕ «Cerrar y seguir jugando» y «Volver a Orbital».
+/// Una sola pausa de juego, oscura y con la salida a la vista (docs/ios-interfaz.md). 2 dic: Fer no encontraba cómo volver del
+/// menú de un juego. 3 dic (PX-B): la pausa clara no se leía sobre un juego claro, y la de muestra y la de dentro eran dos.
 extension DesignRulesTests {
-    func testEveryPauseHasAVisibleWayBack() throws {
-        let pauses = try sources(["Screens"]).filter { file in file.lines.contains { $0.contains(".title) · en pausa\")") } }
-        XCTAssertFalse(pauses.isEmpty, "No encontré ninguna pausa de juego: ¿cambió el texto «· en pausa»?")
-        for file in pauses {
-            let text = file.lines.joined(separator: "\n")
-            XCTAssertTrue(text.contains("\"Cerrar y seguir jugando\""), "\(file.name): la pausa no trae el ✕ que cierra y sigue")
-            XCTAssertTrue(text.contains("\"Volver a Orbital\""), "\(file.name): la salida de la pausa se llama «Volver a Orbital»")
+    func testGamePausesAreTheSamePause() throws {
+        let all = try sources([""])
+        let piece = try XCTUnwrap(all.first { $0.name == "GamePause.swift" }, "¿dónde quedó la pausa de los juegos?").lines.joined(separator: "\n")
+        XCTAssertTrue(piece.contains("\"Cerrar y seguir jugando\""), "la pausa trae el ✕ que cierra y sigue")
+        XCTAssertTrue(piece.contains("\"Volver a Orbital\""), "la salida de la pausa se llama «Volver a Orbital» y siempre se ve")
+        for line in piece.components(separatedBy: "\n") where line.contains(".glassEffect(") {
+            XCTAssertTrue(line.contains(".tint(DS.scrimStrong)"), "la pausa es de vidrio oscuro (el claro no se lee sobre un juego claro): \(line)")
+        }
+        for name in ["GameInsideView.swift", "GamePlayView.swift"] {
+            let text = try XCTUnwrap(all.first { $0.name == name }).lines.joined(separator: "\n")
+            XCTAssertTrue(text.contains("GamePauseStage(") && text.contains("GamePause("), "\(name): su pausa es `GamePause`")
+            // Sube desde abajo en los dos (antes una aparecía con fundido y la otra de golpe; crítica del 3 dic).
+            XCTAssertTrue(text.contains("pause.gamePauseTransition()"), "\(name): la pausa entra con `gamePauseTransition()`")
+            // Todo aviso sobre un juego es de vidrio oscuro: el claro tomaba el color del juego (×3 verde sobre verde).
+            let pills = text.components(separatedBy: "DSToastPill(").dropFirst()
+            for pill in pills where !(pill.prefix(while: { $0 != "\n" }) + pill.split(separator: "\n", maxSplits: 2).dropFirst().prefix(1).joined()).contains("dark: true") {
+                XCTFail("\(name): un aviso sobre el juego va oscuro (`dark: true`): DSToastPill(\(pill.prefix(60))")
+            }
+        }
+        for file in try sources(["Screens"]) where file.lines.contains(where: { $0.contains(".title) · en pausa\")") }) {
+            XCTFail("\(file.name): arma su propia pausa; usa `GamePause`")
         }
     }
 
