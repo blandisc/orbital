@@ -263,7 +263,11 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     const content = hero.firstElementChild ? hero.firstElementChild.offsetHeight + parseFloat(getComputedStyle(hero).paddingBottom || 0) : 0;
     const stage = Math.max(content, Math.min(room(), Math.max(12 * rem, room() - below)));
     el.style.setProperty("--home-stage", `${Math.round(stage)}px`);
-    setShift((row ? row.row.offsetTop : 0) - stage);
+    // Fracciones de píxel no mueven las filas: se medían a media animación de la pieza que crece al enfocarse y, al moverte en
+    // «Seguir viendo», todo subía y bajaba 0.36 px con su transición, y la letra temblaba (Fernando, 2 dic 2026).
+    const shift = (row ? row.row.offsetTop : 0) - stage;
+    if (Math.abs(shift - Number(scroller.dataset.shift || 0)) < 2) return setShift(Number(scroller.dataset.shift || 0));
+    setShift(shift);
   }
 
   /** Cuánto suben las filas: la enfocada queda justo debajo de lo de arriba (negativo: bajan para dejarle su lugar). */
@@ -271,7 +275,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     const last = visibleRows().at(-1);
     const stage = parseFloat(el.style.getPropertyValue("--home-stage")) || 0;
     const max = last ? Math.max(-stage, last.row.offsetTop + last.row.offsetHeight - room()) : 0;
-    const s = Math.max(-stage, Math.min(max, shift));
+    const s = Math.round(Math.max(-stage, Math.min(max, shift)));
     scroller.dataset.shift = String(s);
     scroller.style.transform = `translateY(${-s}px)`;
     // Lo que se desvanece abajo lo dice lo que de verdad queda cortado, no la fila enfocada: con el dedo las filas suben sin
