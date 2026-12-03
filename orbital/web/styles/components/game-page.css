@@ -48,7 +48,7 @@ body[data-game-page] :is(.status-bar, .home, .games, .hero, .shelf, .foryou, .tv
 /* Arriba se queda el aire de lo que crece la enfocada (12 %): antes el margen negativo lo devolvía y la portada se montaba en «Más de…». */
 .game-page__viewport { overflow: hidden; padding: var(--space-6) var(--space-4); margin: 0 calc(-1 * var(--space-4)); }
 .game-page__track {
-  --card-height: 9rem; --card-focus-scale: 1.12;
+  --card-height: var(--card-game); --card-focus-scale: 1.12;
   display: flex; align-items: flex-end; gap: var(--space-6); transition: transform var(--duration-slow) var(--ease-out);
 }
 .game-page__track .is-focused.card { margin-right: 0; transform: scale(var(--card-focus-scale)); transform-origin: center bottom; }

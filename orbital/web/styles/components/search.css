@@ -17,7 +17,7 @@
 }
 /* Letra más grande = pies de resultado más altos: la portada cede un poco. */
 [data-text-size="large"] .search, [data-text-size="xlarge"] .search {
-  --card-height: 11.4rem; padding-top: calc(var(--space-6) + var(--safe-y));
+  --card-height: var(--card-poster); padding-top: calc(var(--space-6) + var(--safe-y));
 }
 /* En la columna del teclado, el campo con letra muy grande usaría dos renglones: baja un paso. */
 [data-text-size="xlarge"] .search__field { font-size: var(--type-heading); font-weight: var(--type-heading-weight); letter-spacing: var(--type-heading-tracking); }

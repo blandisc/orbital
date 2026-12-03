@@ -273,6 +273,7 @@
   --card-poster: 9.6rem;
   --card-landscape: 11.6rem;
   --card-featured: 12.6rem;
+  --card-game: 10rem; /* aparte: las portadas de juegos (Juegos y «los demás de su consola»), como las consolas */
   --card-height: var(--card-featured); /* el ancho sale de la proporción de cada portada */
   --card-gap: var(--space-8); /* B1 (24 nov 2026): antes 1,85rem, fuera de la escala */
   --card-focus-scale: 1.2;

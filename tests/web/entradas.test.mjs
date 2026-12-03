@@ -75,12 +75,12 @@ test("TM-A: las tarjetas de contenido vienen en tres tamaños (póster, paisaje,
   assert.match(tokens, /--card-height: var\(--card-featured\);/);
   // Toda fila que cambia su alto usa uno de los tres. Las de esta lista todavía no: esperan qué tamaño les toca (registro de
   // paridad, TM-A). Solo puede encogerse.
-  const PENDING = new Set(["decide.css", "game-page.css", "games.css", "search.css"]);
+  const PENDING = new Set(["decide.css"]); // con paisaje (11,6), «Otras tres» se sale en la Legion Go (1280×800)
   const dir = new URL("../../orbital/web/styles/components/", import.meta.url);
   for (const file of readdirSync(dir)) {
     for (const [, value] of web(`styles/components/${file}`).matchAll(/--card-height: ([^;]+);/g)) {
       if (PENDING.has(file) || /var\(--saga-height\)/.test(value)) continue;
-      assert.match(value, /^var\(--card-(poster|landscape|featured)\)$/, `${file}: --card-height: ${value}`);
+      assert.match(value, /^var\(--card-(poster|landscape|featured|game)\)$/, `${file}: --card-height: ${value}`); // los juegos, aparte
     }
   }
 });
