@@ -76,7 +76,7 @@ def test_art_tint_only_reaches_the_pieces_that_use_it(browser, server):  # noqa:
 
 def test_entries_that_left_the_menu_have_a_path_with_the_pad(browser, server):  # noqa: F811
     """D5-A: Guardado, Colecciones y Búsqueda avanzada se abren desde los íconos junto a «Todo · Películas · Series» (↑, ▶ y A;
-    B vuelve al mismo ícono; también con un clic), y «Decide por mí» con «Una por una» desde Explorar (X; ↑ y A abren el mazo
+    B vuelve al mismo ícono; también con un clic), y «Decide por mí» con «Desliza y guarda» desde Explorar (X; ↑ y A abren el mazo
     encima de Decide; B regresa a Decide). Con Trakt conectado en la demo (Guardado vive en Trakt)."""
     import urllib.request
     post = lambda path: urllib.request.urlopen(urllib.request.Request(f"{server}/api/foryou/trakt/{path}", method="POST"), timeout=10).read()  # noqa: E731
@@ -110,13 +110,13 @@ def paths_from_the_menu(browser, server):  # noqa: F811
     page.locator('.hero__kinds .pill[aria-label="Colecciones"]').click()
     page.locator("section.showcase:not([hidden])").wait_for(timeout=5000)
     press(page, "Escape", wait=900)
-    # Explorar: X abre Decide por mí; RB abre «Una por una» (AD-11: el pie lo dice, «RB · Una por una»); B vuelve a Decide.
+    # Explorar: X abre Decide por mí; RB abre «Desliza y guarda» (AD-11: el pie lo dice, «RB · Desliza y guarda»); B vuelve a Decide.
     press(page, "q", "q", "q", wait=600)
     page.wait_for_timeout(1200)
     assert page.locator("section.foryou:not([hidden])").count() == 1
     press(page, "x", wait=1500)
     page.locator("section.decide:not([hidden])").wait_for(timeout=5000)
-    assert "Una por una" in page.locator(".decide").inner_text(), "El camino del mando se ve en el pie"
+    assert "Desliza y guarda" in page.locator(".decide").inner_text(), "El camino del mando se ve en el pie"
     press(page, "e", wait=1500)
     page.locator("section.match:not([hidden])").wait_for(timeout=5000)
     press(page, "Escape", wait=900)
