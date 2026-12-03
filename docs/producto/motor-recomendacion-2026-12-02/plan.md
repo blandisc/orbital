@@ -1,6 +1,6 @@
 # Motor de recomendación: funciones, universos y hora (2 dic 2026)
 
-Propuesta para construir: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe (temas, motor y 16 módulos; espera M1–M8, IA y temas) · Motor en el Móvil y entradas: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera R1–R8, GR, IA, CN y M1–M8)
+Propuesta para construir: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe (temas, motor y 16 módulos; espera M1–M8, IA y temas) · Entradas de Orbital: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera EN1–EN8; GR, IA, CN y M1–M8 siguen abiertos)
 
 ## Lo que Fer decidió
 
@@ -172,6 +172,28 @@ Solo cuentan las combinaciones con al menos tres títulos buenos; con un catálo
 | R6 | Renglón | M2-B |
 | R7 | Hito | M8-B |
 | R8 | Destacada | M7 |
+
+## Entradas de Orbital, segunda vuelta (3 dic)
+
+Fer pidió ver solo las entradas, inspiradas en Disney+ y con sabor propio de Orbital. Cuatro rasgos las vuelven de Orbital:
+
+- arte limpio, solo con un velo abajo para leer un logo;
+- una sola marca;
+- el porqué en turquesa;
+- al enfocar, la hora a la que terminarías.
+
+Estas ocho reemplazan a R1–R8:
+
+| Código | Entrada | De Disney+ | Sabor Orbital |
+|---|---|---|---|
+| EN1 | Póster grande | Carteles de «Recomendaciones» | Cinta «Nuevo», «Termina a las…» al enfocar |
+| EN2 | Paisaje con logo | Tarjetas horizontales con logo | Al enfocar, el logo sube y aparece el porqué |
+| EN3 | Capítulo a medias | «Continuar viendo» | Minutos que faltan y «Acabas a las…» |
+| EN4 | Puesto del día | Top 10 | Número gris de adorno, sube o baja |
+| EN5 | Llega pronto | Estrenos con fecha | Sello de vidrio, «Avísame» → «Te aviso» |
+| EN6 | Saga en órbita | Colecciones | Anillo: palomita en las vistas y anillo turquesa en la que sigue |
+| EN7 | Mosaico de momento | Mosaicos de marca | Momentos en vez de marcas; el nombre va sobre la superficie, no sobre el arte |
+| EN8 | Banda con atmósfera | Bandas temáticas | La imagen oscura y desenfocada, sin color agregado; una por pantalla |
 
 ## Principio: piezas fijas, recetas fijas, solo se llenan datos e imágenes
 
