@@ -330,10 +330,10 @@ index aee7dc1..2fa9969 100644
          do {
              try fileManager.removeItem(at: game.fileURL)
 diff --git a/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift b/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift
-index cbca8ea..636260d 100644
+index cbca8ea..142327d 100644
 --- a/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift
 +++ b/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift
-@@ -10,7 +10,12 @@ import Foundation
+@@ -10,7 +10,13 @@ import Foundation
  import SwiftUI
  
  class LaunchGameHandler: ObservableObject {
@@ -341,13 +341,14 @@ index cbca8ea..636260d 100644
 +    // Orbital (2 dic 2026): rastro de cada elección para saber dónde se queda un juego en negro.
 +    @Published var currentGame: Game? = nil {
 +        didSet {
-+            RastroMeloNX.anotar("elige \(currentGame?.titleName ?? "nada") · jit \(Ryujinx.shared.jitenabled) · ignora \(NativeSettingsManager.shared.ignoreJIT.value) · perfil \(NativeSettingsManager.shared.showProfileonGame.value) · entitlement \(hasJITEntitlement)")
++            // Cada ajuste con su tipo (`as Bool`): sin él, `Setting<T>` se lee como otro tipo y la app truena (2 dic).
++            RastroMeloNX.anotar("elige \(currentGame?.titleName ?? "nada") · jit \(Ryujinx.shared.jitenabled) · ignora \(nativeSettings.ignoreJIT.value as Bool) · perfil \(nativeSettings.showProfileonGame.value as Bool) · entitlement \(hasJITEntitlement)")
 +        }
 +    }
      @Published var profileSelected = false
      @Published var showApp: Bool = true
      @Published var isPortrait: Bool = true
-@@ -86,7 +91,9 @@ class LaunchGameHandler: ObservableObject {
+@@ -86,7 +92,9 @@ class LaunchGameHandler: ObservableObject {
      }
      
      func startGame() {
@@ -357,7 +358,7 @@ index cbca8ea..636260d 100644
          MusicSelectorView.stopMusic()
          nativeSettings.isVirtualController.value = controllerManager.hasVirtualController()
          MetalView.createView()
-@@ -108,9 +115,14 @@ class LaunchGameHandler: ObservableObject {
+@@ -108,9 +116,14 @@ class LaunchGameHandler: ObservableObject {
          print(config.inputids)
          configureEnvironmentVariables()
          

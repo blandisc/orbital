@@ -73,6 +73,8 @@ Qué cambia el parche:
 - **La pantalla de adentro del Duo no es una tele** (2 dic 2026): `Air` (AirPlay) tomaba la pantalla de adentro por externa,
   le ponía la vista de tele y el juego, y adentro se veía negro con los controles (Luigi's Mansion 3). Igual que DukeX:
   `Air.isBuiltInScreen` deja fuera las pantallas propias. También hay rastro al elegir un juego y al abrir su pantalla.
+- **Ajustes con su tipo** (2 dic 2026): `Setting<T>` de MeloNX adivina el tipo por el contexto; leído suelto en un texto
+  (`\(ajuste.value)`) toma otro y la app truena al tocar un juego. Siempre `ajuste.value as Bool` (o el tipo que sea).
 - **Sin candados en la carpeta compartida** (2 dic 2026): .NET pone `flock` a cada archivo que abre, y los juegos viven en la
   carpeta del grupo de apps; iOS mataba a MeloNX suspendido con `0xdead10cc` al cambiarse a otra app (JT-0, al pasar a
   DukeX). `AppDelegate` fija `DOTNET_SYSTEM_IO_DISABLEFILELOCKING=1` antes de que Ryujinx abra nada.
