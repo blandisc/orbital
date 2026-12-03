@@ -34,9 +34,12 @@ public struct PausaOrbital: View {
     let teclas: [TeclaDePausa]
     let seguir: () -> Void
     let volver: () -> Void
+    /// La app de verdad congela el juego mientras está abierta. Si no puede (DukeX), el título no dice «en pausa».
+    let congela: Bool
 
-    public init(juego: String, teclas: [TeclaDePausa], seguir: @escaping () -> Void, volver: @escaping () -> Void) {
-        self.juego = juego; self.teclas = teclas; self.seguir = seguir; self.volver = volver
+    public init(juego: String, teclas: [TeclaDePausa], congela: Bool = true, seguir: @escaping () -> Void,
+                volver: @escaping () -> Void) {
+        self.juego = juego; self.teclas = teclas; self.congela = congela; self.seguir = seguir; self.volver = volver
     }
 
     public var body: some View {
@@ -45,7 +48,7 @@ public struct PausaOrbital: View {
             Color.black.opacity(0.35).ignoresSafeArea().onTapGesture(perform: seguir)
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text(Textos.enPausa(juego)).font(.title3.weight(.semibold)).lineLimit(2)
+                    Text(congela ? Textos.enPausa(juego) : juego).font(.title3.weight(.semibold)).lineLimit(2)
                     Spacer(minLength: 0)
                     Button(action: seguir) { Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: 44, height: 44) }
                         .background(Circle().fill(Color(MarcaOrbital.tecla))).accessibilityLabel(Textos.cerrar)
@@ -105,10 +108,13 @@ public struct PausaOrbital: View {
     /// La app la abre desde su botón de menú (ya con el juego en pausa). `seguir` y `volver` cierran la pausa solos antes de
     /// llamar a la app.
     @MainActor public static func presentar(sobre base: UIViewController, juego: String, teclas: [TeclaDePausa],
-                                            seguir: @escaping () -> Void, volver: @escaping () -> Void) {
+                                            congela: Bool = true, seguir: @escaping () -> Void, volver: @escaping () -> Void) {
         guard abierta == nil else { return }
         var cerrar: () -> Void = {}
-        let vista = PausaOrbital(juego: juego, teclas: teclas, seguir: { cerrar(); seguir() }, volver: { cerrar(); volver() })
+        let vista = PausaOrbital(juego: juego, teclas: teclas.map { tecla in
+            // Cada tecla cierra la pausa antes de hacer lo suyo (abrir el menú de la app, guardar…).
+            TeclaDePausa(tecla.id, nombre: tecla.nombre, simbolo: tecla.simbolo, activa: tecla.activa) { cerrar(); tecla.accion() }
+        }, congela: congela, seguir: { cerrar(); seguir() }, volver: { cerrar(); volver() })
         let host = UIHostingController(rootView: vista)
         host.view.backgroundColor = .clear
         host.modalPresentationStyle = .overFullScreen
