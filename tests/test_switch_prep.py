@@ -80,3 +80,101 @@ def test_the_list_survives_a_restart_and_is_never_half_written(tmp_path):
     assert (again["state"], again["progress"], len(again["detail"])) == ("instalando", 1.0, 200)
     (tmp_path / switch_prep.FILE).write_text("{roto")
     assert switch_prep.Queue(tmp_path).all() == []
+
+
+def test_the_mac_gets_the_app_and_its_save_place_without_reading_the_game_list(tmp_path, monkeypatch):
+    """La llave de la Mac no abre /api/companion/games: el pedido trae lo que necesita para armar la app (su id y su partida)."""
+    main, local, public = _apps(tmp_path, monkeypatch)
+    with local:
+        mac = {"Authorization": f"Bearer {main.state.devices.pair(main.state.devices.code(), 'Mac', 'mac')['key']}"}
+        phone = {"Authorization": f"Bearer {main.state.devices.pair(main.state.devices.code(), 'iPhone', 'iphone')['key']}"}
+        rows = {g["title"]: g for g in public.get("/api/companion/games", headers=phone).json()["games"]}
+        lm3 = rows["Luigi's Mansion 3"]
+        public.post("/api/companion/games/prepare", json={"id": lm3["id"]}, headers=phone)
+        entry = public.get("/api/companion/games/prepare", headers=mac).json()["games"][0]
+        assert (entry["app"], entry["partida"]) == ("lm3", lm3.get("partida"))
+
+
+def test_the_iphone_cancels_and_the_mac_finds_out(tmp_path, monkeypatch):
+    main, local, public = _apps(tmp_path, monkeypatch)
+    with local:
+        mac = {"Authorization": f"Bearer {main.state.devices.pair(main.state.devices.code(), 'Mac', 'mac')['key']}"}
+        phone = {"Authorization": f"Bearer {main.state.devices.pair(main.state.devices.code(), 'iPhone', 'iphone')['key']}"}
+        lm3 = {g["title"]: g["id"] for g in public.get("/api/companion/games", headers=phone).json()["games"]}["Luigi's Mansion 3"]
+        public.post("/api/companion/games/prepare", json={"id": lm3}, headers=phone)
+        assert public.post("/api/companion/games/prepare/cancel", json={"id": lm3}, headers=mac).status_code == 403
+        assert public.post("/api/companion/games/prepare/cancel", json={"id": lm3}, headers=phone).json() == {"canceled": True}
+        assert public.get("/api/companion/games/prepare", headers=phone).json()["games"] == []
+        # La Mac, a media conversión, se entera porque su siguiente aviso ya no encuentra el pedido.
+        state = {"id": lm3, "state": "convirtiendo", "progress": 0.5}
+        assert public.post("/api/companion/games/prepare/state", json=state, headers=mac).status_code == 404
+
+
+def test_an_unknown_switch_game_gets_a_clean_app_id():
+    assert switch_prep.app_id("Super Mario Bros. Wonder (USA) [v0]", None) == "super-mario-bros-wonder"
+    assert switch_prep.app_id("Luigi's Mansion 3", "lm3") == "lm3"
+    assert switch_prep.app_id("ポケモン", None) == "juego"
+
+
+def _preparar():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).parent.parent / "scripts" / "preparar_switch" / "preparar.py"
+    spec = importlib.util.spec_from_file_location("preparar_switch", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class _Answer:
+    """Lo que urlopen devuelve, armado con la respuesta de TestClient."""
+
+    def __init__(self, response):
+        self.status, self._body, self._at = response.status_code, response.content, 0
+
+    def read(self, n=-1):
+        chunk = self._body[self._at:] if n < 0 else self._body[self._at:self._at + n]
+        self._at += len(chunk)
+        return chunk
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def test_the_mac_downloads_from_the_tv_resumes_and_stops_when_canceled(tmp_path, monkeypatch):
+    import urllib.error
+
+    prep = _preparar()
+    main, local, public = _apps(tmp_path, monkeypatch)
+    with local:
+        key = main.state.devices.pair(main.state.devices.code(), "Mac", "mac")["key"]
+        phone = {"Authorization": f"Bearer {main.state.devices.pair(main.state.devices.code(), 'iPhone', 'iphone')['key']}"}
+        lm3 = {g["title"]: g["id"] for g in public.get("/api/companion/games", headers=phone).json()["games"]}["Luigi's Mansion 3"]
+        public.post("/api/companion/games/prepare", json={"id": lm3}, headers=phone)
+
+        def pedir(self, ruta, cuerpo=None, rango=0, tiempo=30):
+            headers = {"Authorization": f"Bearer {self.llave}", **({"Range": f"bytes={rango}-"} if rango else {})}
+            r = public.post(ruta, json=cuerpo, headers=headers) if cuerpo is not None else public.get(ruta, headers=headers)
+            if r.status_code >= 400:
+                raise urllib.error.HTTPError(ruta, r.status_code, r.text, {}, None)
+            return _Answer(r)
+
+        monkeypatch.setattr(prep.Tele, "pedir", pedir)
+        tele = prep.Tele("https://legion.ts.net", key)
+        pedido = tele.pedidos()[0]
+        destino = tmp_path / "fuente"
+        (destino).mkdir()
+        (destino / "Luigi's Mansion 3.nsp").write_bytes(b"n")  # una bajada que se cortó: sigue desde ahí
+        prep.bajar(tele, pedido, destino)
+        assert (destino / "Luigi's Mansion 3.nsp").read_bytes() == b"nsp"
+        assert tele.pedidos()[0]["state"] == "bajando"
+
+        public.post("/api/companion/games/prepare/cancel", json={"id": lm3}, headers=phone)
+        import pytest
+
+        with pytest.raises(prep.Cancelado):
+            tele.avisar(lm3, "convirtiendo")

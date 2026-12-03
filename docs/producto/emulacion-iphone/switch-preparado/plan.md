@@ -37,8 +37,11 @@ demás contesta 403. La regla CX1-B queda con esa excepción. La lista de «Prep
 (`orbital/switch_prep.py`, `preparar-switch.json` junto a config.yaml): el iPhone pide (`POST /api/companion/games/prepare`
 {id}, solo juegos de Switch), la Mac dice cómo va (`POST …/prepare/state` {id, state, progress, detail}; estados
 `pedido`, `bajando`, `convirtiendo`, `compilando`, `instalando`, `lista`, `error`) y los dos leen `GET …/prepare`.
-Pruebas: `tests/test_switch_prep.py`. Falta en NS-1: emparejar la Mac con la TV, que `preparar.py` baje de la TV y el
-botón del iPhone.
+Pruebas: `tests/test_switch_prep.py`. NS-1 (3 dic 2026): la Mac quedó emparejada («Mac de Fer», llave en el
+llavero); `preparar.py --tv` toma la lista, baja de la TV y avisa cada paso; cada pedido trae `app` y `partida` (la llave
+de la Mac no abre la lista de juegos); «Cancelar» del iPhone (`POST …/prepare/cancel`) lo saca de la lista y la Mac se
+entera en su siguiente aviso. Falta: NS-2 (launchd), NT-A (el aviso de Apple desde la TV) y probarlo de punta a punta
+con un juego real.
 
 ## ES-A · AV-A y la barra en dos tramos (Fer, 3 dic 2026)
 

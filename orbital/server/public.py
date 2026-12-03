@@ -709,7 +709,19 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         m = phone_games.match(item)
         if m is None or m.console != "switch":
             raise HTTPException(409, "Solo los juegos de Switch se preparan en la Mac")
-        return prep.ask(item.id, item.title, phone_games.phone_id(item.title))
+        phone = phone_games.phone_id(item.title)
+        partida = phone_games.save_slot(item, {slot.id for slot in config.saves})
+        return prep.ask(item.id, item.title, phone, partida=partida)
+
+    @public.post("/api/companion/games/prepare/cancel", dependencies=[Depends(save_key)])
+    def companion_prepare_cancel(body: dict, request: Request) -> dict:
+        """El iPhone ya no lo quiere: sale de la lista. La Mac lo nota en su siguiente aviso (404) y deja de armarlo."""
+        if is_mac(request):
+            raise HTTPException(403, "La Mac no cancela pedidos")
+        game_id = body.get("id")
+        if not isinstance(game_id, str):
+            raise HTTPException(422, "Falta qué juego")
+        return {"canceled": prep.forget(game_id[:200])}
 
     @public.post("/api/companion/games/prepare/state", dependencies=[Depends(save_key)])
     def companion_prepare_state(body: dict, request: Request) -> dict:

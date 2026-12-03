@@ -80,4 +80,10 @@ extension OrbitalRemote {
         let json = try await send("api/companion/games/prepare", method: "POST", body: body)
         return SwitchPrep.parse(.object(["games": .array(json.map { [$0] } ?? [])])).first
     }
+
+    /// «Cancelar» lo que tu Mac prepara: sale de la lista de la TV y la Mac deja de armarlo en su siguiente aviso.
+    public func cancelSwitchPrep(id: String) async throws {
+        let body = JSON.object(["id": .string(id)]).serialized()
+        _ = try await send("api/companion/games/prepare/cancel", method: "POST", body: body)
+    }
 }
