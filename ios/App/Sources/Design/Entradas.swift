@@ -72,7 +72,7 @@ struct WatchedLine: View {
     }
 }
 
-/// «Termina a las 22:41»: la hora a la que acabarías si empiezas ahora. La hora en cifras alineadas.
+/// «termina a las 22:41» (a la 1, «termina a la 1:05»; las palabras de design/vocabulario.json): la hora a la que acabarías si empiezas ahora. La hora en cifras alineadas.
 struct EndsAt: View {
     let minutes: Int
     var onArt = false
@@ -81,7 +81,8 @@ struct EndsAt: View {
         TimelineView(.everyMinute) { context in
             let end = context.date.addingTimeInterval(TimeInterval(minutes * 60))
             let time = Strings.date(end, .time, language: env.services.appSettings.uiLanguage)
-            Text("Termina a las \(time)").recipe(.data, color: onArt ? DS.text : DS.textMuted).lineLimit(1)
+            let one = Calendar.current.component(.hour, from: end) % 12 == 1
+            (one ? Text("termina a la \(time)") : Text("termina a las \(time)")).recipe(.data, color: onArt ? DS.text : DS.textMuted).lineLimit(1)
         }
     }
 }

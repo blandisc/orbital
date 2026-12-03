@@ -64,17 +64,21 @@
 .card-ranked { display: inline-flex; align-items: flex-end; flex: none; }
 .card-ranked__number {
   flex: none; margin-right: calc(-1 * var(--space-6)); margin-bottom: calc(-.12 * var(--card-height));
-  color: var(--color-decorative); font-family: var(--font-sans); font-size: calc(var(--card-height) * var(--rank-figure)); font-weight: var(--weight-bold); /* D2-B: una cifra (el Top 10) */
+  /* EN4 (3 dic 2026): un contorno; se rellena cuando su póster tiene el foco. */
+  --rank-color: var(--color-decorative);
+  color: transparent; -webkit-text-stroke: var(--rank-outline) var(--rank-color); transition: color var(--duration-base) var(--ease-out);
+  font-family: var(--font-sans); font-size: calc(var(--card-height) * var(--rank-figure)); font-weight: var(--weight-bold); /* D2-B: una cifra (el Top 10) */
   line-height: var(--leading-none); letter-spacing: var(--tracking-rank); font-variant-numeric: tabular-nums; user-select: none; pointer-events: none;
 }
+.card-ranked:has(.is-focused) .card-ranked__number { color: var(--rank-color); }
 .card-ranked .card__trend.badge { top: var(--inset-poster); }
 /* El Top 10 de una plataforma: la cifra en su color (como en la app de cada una), un poco apagada para no gritar. */
-.card-ranked--netflix .card-ranked__number { color: color-mix(in oklab, var(--platform-netflix) 85%, transparent); }
-.card-ranked--prime .card-ranked__number { color: color-mix(in oklab, var(--platform-prime) 85%, transparent); }
-.card-ranked--disney .card-ranked__number { color: color-mix(in oklab, var(--platform-disney) 90%, transparent); }
-.card-ranked--hbo .card-ranked__number { color: color-mix(in oklab, var(--platform-hbo) 90%, transparent); }
-.card-ranked--paramount .card-ranked__number { color: color-mix(in oklab, var(--platform-paramount) 90%, transparent); }
-.card-ranked--appletv .card-ranked__number { color: var(--platform-other); }
+.card-ranked--netflix .card-ranked__number { --rank-color: color-mix(in oklab, var(--platform-netflix) 85%, transparent); }
+.card-ranked--prime .card-ranked__number { --rank-color: color-mix(in oklab, var(--platform-prime) 85%, transparent); }
+.card-ranked--disney .card-ranked__number { --rank-color: color-mix(in oklab, var(--platform-disney) 90%, transparent); }
+.card-ranked--hbo .card-ranked__number { --rank-color: color-mix(in oklab, var(--platform-hbo) 90%, transparent); }
+.card-ranked--paramount .card-ranked__number { --rank-color: color-mix(in oklab, var(--platform-paramount) 90%, transparent); }
+.card-ranked--appletv .card-ranked__number { --rank-color: var(--platform-other); }
 .card__rank.badge {
   position: absolute; top: var(--inset-poster); left: var(--inset-poster); z-index: var(--z-raised);
   font-variant-numeric: tabular-nums;
@@ -168,6 +172,8 @@
 /* Jerarquía en la fila actual: las vecinas bajan un poco el brillo para que el foco mande. */
 /* Con opacidad (la compone la GPU) en vez de filter en cada vecina, que se repintaba al moverse. */
 .shelf__row--current .card:not(.is-focused.card) { opacity: var(--opacity-near); }
+/* AR-1 (3 dic 2026): la enfocada lleva un aro blanco con aire alrededor (el resto de la fila ya baja su brillo). */
+.is-focused.card { outline: var(--focus-ring-width) solid var(--color-focus-ring); outline-offset: var(--focus-ring-air); }
 .card--dimmed { opacity: var(--opacity-off); filter: saturate(.6); }
 /* Progreso de lo que estás viendo (Stremio): sobre un degradado para que se lea en cualquier póster. */
 .card--has-progress::before {
