@@ -163,6 +163,7 @@ struct EntradaLandscape: View {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 TitleLogo(url: logo, title: title)
                     .frame(maxWidth: width * DS.Entrada.logoWidthShare, maxHeight: DS.Entrada.logoHeight, alignment: .bottomLeading)
+                    .onArt()   // sin logo, el nombre va claro sobre el arte
                 if let reason, focused {
                     reason.recipe(.eyebrow, color: DS.eyebrow).lineLimit(1)
                         .transition(DS.Motion.appear(reduceMotion))
@@ -236,6 +237,7 @@ struct SagaMosaic: View {
                     ArtVeil(kind: .bottom, at: 0.5, strength: .soft)
                     TitleLogo(url: titleName.logo(String(format: ForYou.metahubLogo, p.imdb), for: p.title, id: p.imdb, kind: "movie"), title: name(p))
                         .frame(maxWidth: DS.Entrada.sagaWideWidth * DS.Entrada.logoWidthShare, maxHeight: DS.Entrada.logoHeight, alignment: .bottomLeading)
+                        .onArt()   // sin logo, el nombre va claro sobre el arte
                         .padding(DS.Space.s2)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
@@ -245,7 +247,7 @@ struct SagaMosaic: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Text(verbatim: name(p)))
             HStack(spacing: DS.Space.s2) {
-                Button { open(p) } label: { Label { Text("Ver \(name(p))").lineLimit(1) } icon: { Image(systemName: "play.fill") } }
+                Button { open(p) } label: { Label { Text("Ver").lineLimit(1) } icon: { Image(systemName: "play.fill") } }
                     .dsPrimaryButton().dsControlSize(.small)
                     .accessibilityIdentifier("saga-play")
                 if let runtime = p.runtime { EndsAt(minutes: runtime) }

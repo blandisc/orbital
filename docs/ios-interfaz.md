@@ -1162,6 +1162,12 @@ carpeta de Mi media no se vacía ni vuelve arriba al regresar, 30 nov 2026). Una
 pantallas por estado, revisa «sin conexión» antes que «vacío» (también en una lista abierta), cada `DSEmptyState` de Guardado
 lleva símbolo y botón, deja lugar a «¿Qué tal…?» y las listas abiertas llevan el cielo (`Backdrop`).
 
+### Lo escrito sobre arte se lee en claro (3 dic 2026)
+
+En la franja «Para esta noche» de Explorar y en las tarjetas sin logo, el nombre salía oscuro sobre el arte oscuro en modo claro.
+Todo nombre o texto que va encima de arte usa `.onArt()` (o `TitleLogo(dark:)`). `DesignRulesTests.testTitleOverArtIsLight`
+lo vigila en las entradas.
+
 ### El arte nunca enseña su orilla (13 nov 2026)
 
 Fernando, de la ficha: «cuando le das para abajo… sale como un color sólido que corta el póster». Decidió AR1 · «Se funde».

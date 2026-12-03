@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>«Nuevo» en Para ti</title>
+<style>
+/* VOICE: decisión de producto, clara y corta, para un PM.
+   IDEA: dos pósters de la tele lado a lado, como un tablero de prueba.
+   PICTURE: los dos pósters, dibujados con CSS, con cada marca de «Nuevo».
+   COLOUR and TYPE: fondo oscuro de Orbital, turquesa #5fd6c6 solo en lo nuevo; Inter.
+   LAYOUT: título, las dos opciones lado a lado, luego qué gana y qué pierde, recomendación. */
+:root{color-scheme:dark;--bg:#0d0f14;--ink:#eef2f4;--mute:#9aa4ad;--teal:#5fd6c6;--card:#161a22}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+.lead{color:var(--mute);max-width:62ch;margin:0}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:32px}
+.opt{background:var(--card);border-radius:20px;padding:24px;border:1px solid #ffffff14}
+.opt.rec{border-color:var(--teal)}
+.code{display:inline-block;font-weight:700;font-size:20px;margin-right:8px}
+.tag{font-size:13px;color:var(--teal);font-weight:600}
+.stage{display:flex;gap:18px;justify-content:center;padding:28px 0 18px}
+.poster{position:relative;width:150px;aspect-ratio:2/3;border-radius:12px;overflow:hidden;
+  background:linear-gradient(160deg,#3d5f6b,#1b2a33 55%,#0c1216);box-shadow:inset 0 0 0 1px #ffffff22}
+.poster.b{background:linear-gradient(160deg,#c9662c,#5a2410 60%,#1c0b05)}
+.poster .t{position:absolute;left:10px;right:10px;bottom:14px;font-weight:800;letter-spacing:.3em;font-size:14px;text-align:center}
+.poster.focus{outline:3px solid #fff;outline-offset:4px}
+/* A: el listón de hoy */
+.ribbon{position:absolute;top:0;right:0;width:74px;height:74px;overflow:hidden}
+.ribbon span{position:absolute;top:16px;right:-28px;width:110px;transform:rotate(45deg);text-align:center;
+  background:linear-gradient(#ffffff55,transparent 60%),var(--teal);color:#062320;font-size:12px;font-weight:700;padding:3px 0}
+/* B: vidrio con punto */
+.glass{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:linear-gradient(180deg,#ffffff26,#ffffff0d),#1c1c2066;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:inset 0 0 0 1px #ffffff33;font-size:12px;font-weight:600}
+.glass i{width:7px;height:7px;border-radius:50%;background:var(--teal)}
+ul{margin:8px 0 0;padding-left:20px}li{margin:4px 0}
+.gana b{color:var(--teal)}.pierde b{color:#f08a8a}
+.verdict{margin-top:28px;background:var(--card);border-radius:20px;padding:24px;border-left:4px solid var(--teal)}
+.verdict h2{margin:0 0 6px;font-size:22px}
+@media(max-width:700px){.opts{grid-template-columns:minmax(0,1fr)}.poster{width:120px}}
+</style></head><body><div class="band">
+<h1>¿Cómo dice «Nuevo» un póster de Para ti?</h1>
+<p class="lead">En el iPhone ya sale en vidrio. En la TV sigue el listón de la esquina, que pediste conservar el 11 de noviembre. Decide si la TV también cambia (en Para ti) o se queda con el listón.</p>
+
+<div class="opts">
+ <div class="opt">
+  <span class="code">NV-A</span><span class="tag">Se queda el listón</span>
+  <div class="stage">
+   <div class="poster focus"><div class="ribbon"><span>Nuevo</span></div><div class="t">DUNA</div></div>
+   <div class="poster b"><div class="ribbon"><span>Nuevo</span></div><div class="t">DUNA II</div></div>
+  </div>
+  <div class="gana"><b>Gana:</b><ul><li>Se ve de lejos en la tele, aunque estés en el sillón.</li><li>Es lo que ya conoces; nada cambia.</li></ul></div>
+  <div class="pierde"><b>Pierde:</b><ul><li>Tapa la esquina del arte con una franja de color.</li><li>La TV y el iPhone dicen «Nuevo» de dos maneras distintas.</li></ul></div>
+ </div>
+ <div class="opt rec">
+  <span class="code">NV-B</span><span class="tag">Vidrio con punto turquesa · recomendada</span>
+  <div class="stage">
+   <div class="poster focus"><div class="glass"><i></i>Nuevo</div><div class="t">DUNA</div></div>
+   <div class="poster b"><div class="glass"><i></i>Nuevo</div><div class="t">DUNA II</div></div>
+  </div>
+  <div class="gana"><b>Gana:</b><ul><li>El arte se ve limpio: solo una cápsula transparente con un punto.</li><li>Igual que en el iPhone: una sola Orbital.</li><li>Sigue la regla nueva: nada de color sobre el arte; el turquesa solo en lo nuevo.</li></ul></div>
+  <div class="pierde"><b>Pierde:</b><ul><li>Llama menos la atención que el listón; en un póster muy claro se nota poco.</li><li>Quitas algo que pediste conservar hace un mes.</li></ul></div>
+ </div>
+</div>
+
+<div class="verdict"><h2>Recomiendo NV-B, solo en Para ti</h2>
+<p>Las entradas del 3 de diciembre se basan en que el arte va limpio y el turquesa marca lo nuevo. Con el listón, la tele rompe esa regla y se ve distinta al iPhone. Si quieres conservar el listón en el resto de la TV (Películas y series, Inicio), NV-B lo cambia solo en Para ti, donde están los pósters grandes.</p>
+<p style="color:var(--mute);margin:0">Dibujo aproximado, con pósters de muestra. Para decidir basta con dictar «NV-A» o «NV-B».</p></div>
+</div></body></html>

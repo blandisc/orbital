@@ -66,6 +66,7 @@ struct AtmosphereBand: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(DS.Space.gutter)
+            .onArt()   // la banda siempre es oscura: letras claras también con la app en claro
             .background {
                 // La atmósfera: la misma película, borrosa y oscura. El velo es suave y lo pone la pieza del velo.
                 ZStack {
@@ -93,6 +94,7 @@ struct AtmosphereBand: View {
                     ArtVeil(kind: .bottom, at: 0.5, strength: .soft)
                     TitleLogo(url: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: name)
                         .frame(maxWidth: DS.Entrada.landscapeWidth * DS.Entrada.logoWidthShare, maxHeight: DS.Entrada.logoHeight, alignment: .bottomLeading)
+                        .onArt()   // sin logo, el nombre va claro sobre el arte
                         .padding(DS.Space.s2)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
@@ -109,7 +111,7 @@ struct AtmosphereBand: View {
                 }
                 .dsPrimaryButton().dsControlSize(.small)
                 .accessibilityIdentifier("band-watch")
-                if s.kind == "movie", let runtime = s.runtime { EndsAt(minutes: runtime) }
+                if s.kind == "movie", let runtime = s.runtime { EndsAt(minutes: runtime, onArt: true) }
             }
         }
     }
