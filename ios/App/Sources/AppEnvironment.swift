@@ -221,14 +221,14 @@ final class AppEnvironment {
         switch outcome {
         case .queued: break
         case .noSources: notify("No hay una versión para bajar", detail: noFileWords)
-        case .notEnoughSpace(let text): notify("No cabe en el iPhone", detail: text, tone: .warn, action: .downloads, actionTitle: "Descargas")
+        case .notEnoughSpace(let text): notify("No cabe en tu iPhone", detail: text, tone: .warn, action: .downloads, actionTitle: "Hacer lugar")
         case .already:
             if let video {
-                notify("Ya está descargada", detail: "En el iPhone, para ver sin conexión", tone: .info, actionTitle: "Ver", actionSymbol: "play.fill") { [weak self] in
+                notify("Ya está descargada", detail: "Para ver sin conexión", tone: .success, actionTitle: "Ver", actionSymbol: "play.fill") { [weak self] in
                     Task { await self?.playDownloaded(metaID: video.metaID, videoID: video.videoID) }
                 }
             }
-            else { notify("Ya está descargada", detail: "En el iPhone, para ver sin conexión", action: .downloads, actionTitle: "Descargas") }
+            else { notify("Ya está descargada", detail: "Para ver sin conexión", tone: .success, action: .downloads, actionTitle: "Descargas") }
         case .failed(let text): notify("No pude preparar la descarga", detail: text, tone: .warn)
         }
     }

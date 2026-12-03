@@ -1,4 +1,6 @@
 import SwiftUI
+import OrbitalCore
+import OrbitalModels
 
 /// Lo que puede salir mal al bajar un juego (P7: la TV no responde, no cabe) o al abrirlo (P26: sin la wifi de casa, o se
 /// está jugando en la TV).
@@ -60,25 +62,28 @@ struct GameProblemPrompt: View {
     }
 }
 
-/// Al salir de un juego (P23): si tu partida ya está en la TV, si espera la wifi de casa o si no se pudo mandar.
-struct GameExitToast: View {
-    let exit: GameExit
-
-    var body: some View {
-        DSToastPill(text: text)
+/// Lo que se avisa al volver de un juego (P23) y cómo va tu avance, con el aviso de la app (AV-A, Fernando, 3 dic 2026: antes
+/// eran cápsulas propias de la ficha). Lo logrado va en verde con su palomita; lo que espera, neutral; lo que te necesita, ámbar.
+enum GameNotice {
+    static func exit(_ exit: GameExit) -> (text: String, tone: NoticeTone)? {
+        switch exit {
+        case .saved(.synced): ("Tu partida ya está en la TV", .success)
+        case .saved(.pending): ("Tu partida se manda al llegar a casa", .info)
+        case .saved(.failed): ("No se pudo mandar tu partida; sigue aquí", .warn)
+        case .saved(.notShared): ("Guardado en este iPhone", .success)
+        case .saved(.choose): ("Jugaste aquí y en la TV: elige en Partidas", .warn)
+        case .saved(.fromTV): ("Al abrir el juego llega la de la TV", .info)
+        case .saved(.notYet): ("Guardado en este iPhone; se junta con la TV después", .info)
+        case .crashed, .handedOff: nil   // se cerró: su hoja; te fuiste a jugar: al volver habla `news`
+        }
     }
 
-    private var text: LocalizedStringKey {
-        switch exit {
-        case .saved(.synced): "Tu partida ya está en la TV"
-        case .saved(.pending): "Tu partida se manda al llegar a casa"
-        case .saved(.failed): "No se pudo mandar tu partida; sigue aquí"
-        case .saved(.notShared): "Guardado en este iPhone"
-        case .saved(.choose): "Jugaste aquí y en la TV: elige en Partidas"
-        case .saved(.fromTV): "Al abrir el juego llega la de la TV"
-        case .saved(.notYet): "Guardado en este iPhone; se junta con la TV después"
-        case .crashed: "El juego se cerró"
-        case .handedOff: "Te fuiste a jugar"   // no se muestra: al volver habla `GameNewsLine`
+    static func news(_ news: GameSaveNews) -> (text: String, tone: NoticeTone)? {
+        switch news {
+        case .reachedTV: ("Tu avance ya está en la TV", .success)
+        case .uploading: ("Tu avance va a la TV", .info)
+        case .waiting: ("Tu avance va a la TV en cuanto la alcance", .info)
+        case .agreed, .unknown: nil
         }
     }
 }

@@ -1,9 +1,8 @@
 import ActivityKit
 import Foundation
 
-/// «Jugando» (UX1-B): mientras juegas en la app de una consola, la isla y la pantalla bloqueada dicen qué juegas y cuánto
-/// llevas. Orbital la prende al abrir el juego y la apaga al volver; el reloj corre solo (no se actualiza: la app del juego es
-/// otra y no puede tocarla). Si no vuelves, iOS la da por vieja a las `GameActivityAttributes.staleAfter`.
+/// La forma de «Jugando» de versiones anteriores (UX1-B), que ya no se prende (JG-A, 3 dic 2026). Se queda solo para que
+/// `GamePlayingActivity.endLeftovers` encuentre y apague la que dejó prendida una instalación vieja.
 #if !targetEnvironment(macCatalyst)
 extension GameActivityAttributes: ActivityAttributes {}
 #endif
@@ -13,6 +12,4 @@ struct GameActivityAttributes: Sendable {
         var since: Date
         var language: String
     }
-
-    static let staleAfter: TimeInterval = 4 * 60 * 60
 }

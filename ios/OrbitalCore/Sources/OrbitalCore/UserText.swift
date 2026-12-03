@@ -59,7 +59,8 @@ extension DownloadError: UserFacingError {
     public var userText: UserText {
         switch self {
         case .notEnoughSpace(let needed, let free):
-            UserText("Hacen falta %@ MB y hay %@ MB libres.", .text("\(needed / 1_000_000)"), .text("\(free / 1_000_000)"))
+            // TX-A (Fernando, 3 dic 2026): lo que falta, en GB redondeado; no dos cifras en MB.
+            UserText("Faltan %@ GB", .text(String(format: "%.1f", max(Double(needed - free), 100_000_000) / 1_000_000_000)))
         case .alreadyDownloaded: UserText("Ya está descargado.")
         case .noURL: UserText("Esta versión no tiene un enlace para descargar.")
         case .unsafePath: UserText("El nombre de este título no sirve para guardarlo.")

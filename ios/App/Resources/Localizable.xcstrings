@@ -11980,17 +11980,6 @@
         }
       }
     },
-    "El juego se cerró": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The game closed"
-          }
-        }
-      }
-    },
     "El juego se va a cerrar": {
       "extractionState": "manual",
       "localizations": {
@@ -13140,71 +13129,6 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "En el iPhone no se puede reproducir; en la TV sí"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "En el iPhone, para ver sin conexión": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "On the iPad, to watch offline"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "On the iPhone, to watch offline"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "On the Mac, to watch offline"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "On the iPhone, to watch offline"
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "En el iPad, para ver sin conexión"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "En el iPhone, para ver sin conexión"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "En la Mac, para ver sin conexión"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "En el iPhone, para ver sin conexión"
                 }
               }
             }
@@ -16071,6 +15995,17 @@
         }
       }
     },
+    "Faltan %@ GB": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ GB short"
+          }
+        }
+      }
+    },
     "Faltan 9 GB para %@. Quita juegos que ya no juegas; tus partidas se quedan en la TV.": {
       "extractionState": "manual",
       "localizations": {
@@ -17123,13 +17058,13 @@
         }
       }
     },
-    "Hacen falta %@ MB y hay %@ MB libres.": {
+    "Hacer lugar": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ MB needed and %@ MB free."
+            "value": "Make room"
           }
         }
       }
@@ -18158,17 +18093,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Playing on the console"
-          }
-        }
-      }
-    },
-    "Jugando, en Orbital": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Playing, in Orbital"
           }
         }
       }
@@ -20633,6 +20557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The essentials"
+          }
+        }
+      }
+    },
+    "Lo hago después": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I’ll do it later"
           }
         }
       }
@@ -24231,67 +24165,13 @@
         }
       }
     },
-    "No cabe en el iPhone": {
+    "No cabe en tu iPhone": {
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It doesn't fit on the iPad"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It doesn't fit on the iPhone"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It doesn't fit on the Mac"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It doesn't fit on the iPhone"
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "No cabe en el iPad"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "No cabe en el iPhone"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "No cabe en la Mac"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "No cabe en el iPhone"
-                }
-              }
-            }
+          "stringUnit": {
+            "state": "translated",
+            "value": "It doesn't fit on your iPhone"
           }
         }
       }
@@ -25866,16 +25746,6 @@
         }
       }
     },
-    "Lo hago después": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I’ll do it later"
-          }
-        }
-      }
-    },
     "No tienes complementos prendidos": {
       "extractionState": "manual",
       "localizations": {
@@ -27106,6 +26976,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "To see earlier ones, put the new Orbital on your TV."
+          }
+        }
+      }
+    },
+    "Para ver sin conexión": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To watch offline"
           }
         }
       }
@@ -36050,17 +35931,6 @@
         }
       }
     },
-    "Te fuiste a jugar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You went to play"
-          }
-        }
-      }
-    },
     "Te gustó": {
       "extractionState": "manual",
       "localizations": {
@@ -40396,13 +40266,13 @@
         }
       }
     },
-    "Tu avance va a la TV al salir": {
+    "Tu avance va a la TV": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your progress goes to the TV when you leave"
+            "value": "Your progress is going to the TV"
           }
         }
       }
@@ -46445,16 +46315,6 @@
         }
       }
     },
-    "¿Sin TV o sin tiempo ahora? Sigue sin ella y la conectas cuando quieras desde Ajustes.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No TV, or no time right now? Go on without it and connect it any time from Settings."
-          }
-        }
-      }
-    },
     "¿Las dejaste?": {
       "extractionState": "manual",
       "localizations": {
@@ -46877,6 +46737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Still watching?"
+          }
+        }
+      }
+    },
+    "¿Sin TV o sin tiempo ahora? Sigue sin ella y la conectas cuando quieras desde Ajustes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No TV, or no time right now? Go on without it and connect it any time from Settings."
           }
         }
       }

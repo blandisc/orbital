@@ -495,8 +495,6 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         static let tvKey: CGFloat = 44
         /// En la isla abierta (alto fijo de iOS): póster y botones más chicos para que la pausa no se corte.
         static let islandKey: CGFloat = 32, islandTVPoster: CGFloat = 34, islandKeyFill = 0.16
-        /// El reloj de «Jugando» en la isla compacta: cabe «1:23:45».
-        static let islandClock: CGFloat = 52
         /// «Viendo en la TV» en la pantalla bloqueada: el póster a todo lo alto de la actividad (2:3, 96 pt de alto).
         static let tvPoster: CGFloat = 64
         /// D3: la barra de la tanda de descargas (alto, separación entre tramos y hasta cuántos tramos; más, una barra seguida).

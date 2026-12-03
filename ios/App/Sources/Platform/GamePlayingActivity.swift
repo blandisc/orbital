@@ -1,21 +1,12 @@
 @preconcurrency import ActivityKit
 import Foundation
 
-/// Prende y apaga «Jugando» (`GameActivityAttributes`). Una a la vez: al abrir otro juego, la anterior se apaga.
+/// «Jugando» en la pantalla bloqueada ya no existe (JG-A, Fernando, 3 dic 2026: «Jugando Pikmin» se quedaba ahí mucho tiempo
+/// sin aportar). Orbital no ve cuándo cierras la app de la consola, así que solo podía apagarla al volver. Queda esto para
+/// apagar la que dejó una versión anterior; `GameRulesTests` falla si alguien vuelve a pedir una.
 @MainActor
 enum GamePlayingActivity {
-    static func start(_ title: String, since: Date) {
-        #if !targetEnvironment(macCatalyst)
-        guard ThisDevice.supportsLiveActivities, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        end()
-        let state = GameActivityAttributes.ContentState(title: title, since: since, language: Locale.current.language.languageCode?.identifier ?? "es")
-        _ = try? Activity.request(attributes: GameActivityAttributes(),
-                                  content: .init(state: state, staleDate: since.addingTimeInterval(GameActivityAttributes.staleAfter)))
-        #endif
-    }
-
-    /// Al volver a Orbital (o al arrancar, por si se quedó prendida).
-    static func end() {
+    static func endLeftovers() {
         #if !targetEnvironment(macCatalyst)
         for activity in Activity<GameActivityAttributes>.activities {
             Task { await activity.end(nil, dismissalPolicy: .immediate) }

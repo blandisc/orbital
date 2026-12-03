@@ -17,8 +17,6 @@ final class GameReady {
     /// Lo que se sabe de un juego que está bajando (por el id de su app de consola), para avisar aunque la app se haya cerrado.
     struct Known: Codable, Equatable { let game: String; let title: String; let cover: URL? }
 
-    /// La ficha que está a la vista: esa celebra sola, sin aviso.
-    @ObservationIgnored var showing: String?
     /// «Jugar» desde el aviso o la notificación: la pestaña Juegos abre esa ficha y el juego.
     var playRequest: String?
 
@@ -45,7 +43,7 @@ final class GameReady {
         if UIApplication.shared.applicationState != .active { post(game); return }
         let language = AppEnvironment.shared.services.appSettings.uiLanguage
         UIAccessibility.post(notification: .announcement, argument: String(format: Strings.tr("%@ ya está en tu iPhone", language: language), game.title))
-        if showing == game.game { return }   // su ficha ya lo celebra
+        // JD-A (Fernando, 3 dic 2026): el mismo aviso en todas partes, también en su ficha (ahí, después de su palomita).
         pending.append(game)
         flushing?.cancel()
         flushing = Task { [weak self] in

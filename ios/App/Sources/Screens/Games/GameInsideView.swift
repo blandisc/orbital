@@ -192,7 +192,6 @@ struct GameInsideView: View {
         await s.partidas.alSalir()
         let note = s.partidas.ultimo[s.partida.id]
         s.partidas.detener()
-        GamePlayingActivity.end()
         exit(.saved(GameItem.Save(rawValue: InsideGame.saveOutcome(note: note)) ?? .notYet))
     }
 }

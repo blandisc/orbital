@@ -133,7 +133,6 @@ struct GameLaunchView: View {
         if here { await openInside(phone); return }
         try? await Task.sleep(for: DS.Games.curtain)
         let since = Date()
-        GamePlayingActivity.start(game.title, since: since)
         if Demo.has("-demo-engines") { close(.handedOff(since)); return }   // en el simulador no hay consolas: se finge el regreso
         // Fase 2: el pedido va en el buzón y la dirección solo despierta a la app. Si el buzón no se pudo escribir, la
         // dirección de siempre (abre la app con el juego, sin «Volver a Orbital»), no una app que despierta sin saber qué abrir.
@@ -152,14 +151,13 @@ struct GameLaunchView: View {
             case .ready: close(.handedOff(since)); return
             case .fallback: break
             case .failed:
-                GamePlayingActivity.end()
                 withAnimation(DS.Motion.base(reduceMotion)) { missing = .slow(phone.engine) }
                 return
             }
         }
         UIApplication.shared.open(url) { opened in
             Task { @MainActor in
-                if opened { close(.handedOff(since)) } else { GamePlayingActivity.end(); missing = .engine(phone.engine) }
+                if opened { close(.handedOff(since)) } else { missing = .engine(phone.engine) }
             }
         }
     }
@@ -172,7 +170,6 @@ struct GameLaunchView: View {
         guard let session, let open = InsideLaunch.open(session, onPause: { insidePaused = true }) else {
             missing = .engine(phone.engine); return   // el motor no lo abrió: el arreglo es la app de la consola
         }
-        GamePlayingActivity.start(game.title, since: Date())
         playing = InsideOpen(open: open, session: session)
     }
 
@@ -278,7 +275,7 @@ struct GameNewsLine: View {
         switch news {
         case .agreed(let at): Text("Tu partida, al día con la TV desde \(Text(at, format: .relative(presentation: .named)))")
         case .reachedTV: Text("Tu avance ya está en la TV")
-        case .uploading: Text("Subiendo tu avance a la TV…")
+        case .uploading: Text("Tu avance va a la TV")
         case .waiting: Text("Tu avance va a la TV en cuanto la alcance")
         case .unknown: shares ? Text("Tu partida se trae de la TV al abrir") : Text("Tu partida se guarda en este iPhone")
         }

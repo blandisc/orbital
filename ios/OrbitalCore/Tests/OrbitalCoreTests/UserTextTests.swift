@@ -44,7 +44,7 @@ final class UserTextTests: XCTestCase {
         XCTAssertEqual("\(TraktError.network("sin red"))", "No pude conectar con Trakt: sin red")
         XCTAssertEqual("\(TraktError.http(503))", "Trakt respondió HTTP 503")
         XCTAssertEqual("\(TraktError.auth("Vuelve a conectar Trakt."))", "Vuelve a conectar Trakt.")
-        XCTAssertEqual("\(DownloadError.notEnoughSpace(needed: 2_500_000_000, free: 1_000_000_000))", "Hacen falta 2500 MB y hay 1000 MB libres.")
+        XCTAssertEqual("\(DownloadError.notEnoughSpace(needed: 2_500_000_000, free: 1_000_000_000))", "Faltan 1.5 GB")
         XCTAssertEqual("\(DownloadError.noURL)", "Esta versión no tiene un enlace para descargar.")
         XCTAssertEqual("\(DebridError.network("x"))", "No pude hablar con Real-Debrid. Revisa tu conexión.")
         XCTAssertEqual("\(NetworkError("Tiempo agotado"))", "Tiempo agotado")

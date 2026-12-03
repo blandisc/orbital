@@ -324,6 +324,8 @@ struct Toast: View {
 
     /// Lo que hay que hacer (Conectar, Reintentar) va en la cápsula clara; lo opcional (Otra, Ver, Deshacer), en la gris.
     private var prominent: Bool { tone == .warn || tone == .error }
+    /// Algo tuyo que acaba de llegar, con su caja (JD-A): su salida va en el color de Orbital.
+    private var celebrates: Bool { tone == .success && art != nil }
 
     var body: some View {
         // Una píldora (como los avisos de iOS): el ícono en su tono, lo que pasó y su dato, y a la derecha la salida en su cápsula
@@ -358,7 +360,10 @@ struct Toast: View {
                 }
                 Group {
                     // El principal sólido o el secundario de siempre (antes una cápsula pintada a mano, D9).
-                    if prominent { button.dsSolidPrimaryButton(shape: .capsule) } else { button.dsSecondaryButton() }
+                    // JD-A (Fernando, 3 dic 2026): lo que ya es tuyo (un juego que terminó de bajar, con su caja) lleva la salida
+                    // en el color de Orbital: «Jugar» es la voz de la app, no un «Ver» más.
+                    if celebrates { button.dsPrimaryButton() }
+                    else if prominent { button.dsSolidPrimaryButton(shape: .capsule) } else { button.dsSecondaryButton() }
                 }
                 .fixedSize()
                 .opacity(textIn ? 1 : 0)

@@ -434,6 +434,7 @@ struct GamesPhoneView: View {
 /// la TV si solo vive allá. El motivo exacto y qué hacer siguen en la ficha. Siempre sobre su disco oscuro: se lee sobre
 /// cualquier arte.
 struct GamePlaceGlyph: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let game: GameItem
 
     var body: some View {
@@ -457,6 +458,8 @@ struct GamePlaceGlyph: View {
         .accessibilityElement()
         .accessibilityLabel(GameBox.stateText(state, game: game))
         .accessibilityIdentifier("game-state-" + game.id)
+        // JD-A (Fernando, 3 dic 2026): al terminar de bajar, el anillo se cierra y el número se vuelve palomita, en la misma caja.
+        .animation(DS.Motion.grow(reduceMotion), value: state)
     }
 
     private func ring(_ state: GameShelfState) -> (fraction: Double, tint: Color)? {

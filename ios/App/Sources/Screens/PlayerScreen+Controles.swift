@@ -338,14 +338,14 @@ extension PlayerScreen {
                               tone: .success, showsDownloads: true))
         case .already: inDownloads = true; alreadyDownloaded()
         case .noSources: show(PlayerNotice(title: tr("No hay una versión para bajar"), detail: env.spoken(tr(env.noFileWords)), tone: .info))
-        case .notEnoughSpace(let text): show(PlayerNotice(title: tr("No cabe en el iPhone"), detail: message(text), tone: .warn, showsDownloads: true))
+        case .notEnoughSpace(let text): show(PlayerNotice(title: tr("No cabe en tu iPhone"), detail: message(text), tone: .warn, showsDownloads: true))
         case .failed(let text): show(PlayerNotice(title: tr("No pude preparar la descarga"), detail: message(text), tone: .warn))
         }
     }
 
     func alreadyDownloaded() {
         let tr = { (k: String) in Strings.tr(k, language: env.services.appSettings.uiLanguage) }
-        show(PlayerNotice(title: tr("Ya está en Descargas"), detail: tr("En el iPhone, para ver sin conexión"), tone: .info, showsDownloads: true))
+        show(PlayerNotice(title: tr("Ya está en Descargas"), detail: tr("Para ver sin conexión"), tone: .success, showsDownloads: true))
     }
 
     func show(_ new: PlayerNotice) {
