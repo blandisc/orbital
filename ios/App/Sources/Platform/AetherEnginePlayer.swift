@@ -570,3 +570,4 @@ struct AetherSubtitleOverlay: View {
         speedPill ? DS.Subtitle.liftWithSpeedPill : (lifted ? DS.Subtitle.liftWithControls : 0)
     }
 }
+#endif

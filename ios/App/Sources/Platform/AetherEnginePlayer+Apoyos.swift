@@ -1,4 +1,3 @@
-import AetherEngine
 import AVKit
 import SwiftUI
 import OrbitalCore
@@ -6,6 +5,9 @@ import OrbitalModels
 
 // Las piezas de apoyo del motor (PiP por software, el calentado desde la ficha, los tiempos), aparte de AetherEnginePlayer
 // para que cada archivo se lea de una vez (FileBudgetTests).
+
+#if AETHER_ENGINE
+import AetherEngine
 
 /// Los botones de la ventana de PiP en la vía por software (pausa, ±10 s y la barra), contestados por AetherEngine.
 final class AetherSampleBufferPiP: NSObject, AVPictureInPictureSampleBufferPlaybackDelegate {
