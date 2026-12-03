@@ -925,6 +925,7 @@ def _auto_save(item: LibraryItem):
 
     - GB, GBC, GBA, DS: `<nombre del ROM>.sav` junto al ROM (mGBA, melonDS).
     - GameCube: en la tarjeta de memoria de Dolphin (carpeta GCI), los archivos con el código del disco (`01-GPIE-…`).
+    - Wii: en la NAND de Dolphin, la carpeta de datos de su código (`Wii/title/00010000/<hex>/data`), si ya se jugó en la TV.
     - Switch: la carpeta de Ryujinx que su índice (`imkvdb.arc`) da a ese Title ID, con «1» como espejo de «0».
     """
     import glob
@@ -944,6 +945,14 @@ def _auto_save(item: LibraryItem):
         if game and card is not None:
             return SaveConfig(id=f"gc-{game.lower()}", name=item.title, root=str(card),
                               include=[f"*-{glob.escape(game[:4])}-*.gci"])
+    if sys_ == "wii":
+        game = gc_game_id(rom)
+        user = _dolphin_user(item) if game else None
+        if game and user is not None:
+            # Dolphin guarda cada juego de Wii en su NAND: `Wii/title/00010000/<código de 4 letras en hex>/data`.
+            folder = user / "Wii" / "title" / "00010000" / game[:4].encode().hex() / "data"
+            if folder.is_dir():
+                return SaveConfig(id=f"wii-{game.lower()}", name=item.title, root=str(folder), include=["**"])
     if sys_ == "switch":
         tid = switch_title_id(rom) or ryujinx_tid_by_name(item)
         folder = _ryujinx_save(item, tid) if tid else None
@@ -978,7 +987,8 @@ def gc_game_id(rom: Path) -> str | None:
         with rom.open("rb") as fh:
             head = fh.read(4)
             suffix = rom.suffix.lower()
-            offset = 0x58 if head in (b"RVZ\x01", b"WIA\x01") else 0x8000 if suffix == ".ciso" else 0 if suffix in (".iso", ".gcm") else None
+            offset = (0x58 if head in (b"RVZ\x01", b"WIA\x01") else 0x8000 if suffix == ".ciso" else
+                      0x200 if suffix == ".wbfs" else 0 if suffix in (".iso", ".gcm") else None)
             if offset is None:
                 return None
             fh.seek(offset)
@@ -988,9 +998,9 @@ def gc_game_id(rom: Path) -> str | None:
     return game.decode() if _GC_ID.match(game) else None
 
 
-def _dolphin_card(item: LibraryItem, game: str) -> Path | None:
-    """La carpeta de la tarjeta A de Dolphin para la región del juego: la del Dolphin portátil que lo abre (con
-    `portable.txt`) o la de AppData. None si ninguna existe."""
+def _dolphin_users(item: LibraryItem) -> list[Path]:
+    """Las carpetas de usuario de Dolphin posibles: la del Dolphin portátil que abre el juego (con `portable.txt`) y la de
+    AppData."""
     users = []
     for runner in item.runners:
         exe = Path(runner.argv[0]) if runner.argv else None
@@ -999,8 +1009,18 @@ def _dolphin_card(item: LibraryItem, game: str) -> Path | None:
     appdata = os.environ.get("APPDATA")
     if appdata:
         users.append(Path(appdata) / "Dolphin Emulator")
+    return users
+
+
+def _dolphin_card(item: LibraryItem, game: str) -> Path | None:
+    """La carpeta de la tarjeta A de Dolphin para la región del juego. None si ninguna existe."""
     region = _GC_REGION.get(game[3], "EUR")
-    return next((u / "GC" / region / "Card A" for u in users if (u / "GC").is_dir()), None)
+    return next((u / "GC" / region / "Card A" for u in _dolphin_users(item) if (u / "GC").is_dir()), None)
+
+
+def _dolphin_user(item: LibraryItem) -> Path | None:
+    """La carpeta de usuario de Dolphin que tiene la NAND de Wii. None si ninguna."""
+    return next((u for u in _dolphin_users(item) if (u / "Wii").is_dir()), None)
 
 
 def _ryujinx_save(item: LibraryItem, tid: str) -> Path | None:

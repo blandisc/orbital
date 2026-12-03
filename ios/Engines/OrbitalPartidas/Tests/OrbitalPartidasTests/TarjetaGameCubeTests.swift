@@ -31,6 +31,21 @@ final class TarjetaGameCubeTests: XCTestCase {
         XCTAssertEqual(Set(try partida.read().keys), ["01-GPIE-pikmin.gci"])
     }
 
+    /// Wii (WarioWare, RODE01): la carpeta de datos del juego en la NAND, como la arma la TV (`wii-rode01`).
+    func testUnJuegoDeWiiLeeSuCarpetaDeLaNAND() throws {
+        let usuario = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: usuario) }
+        let datos = usuario.appendingPathComponent("Wii/title/00010000/524f4445/data")
+        try FileManager.default.createDirectory(at: datos, withIntermediateDirectories: true)
+        try Data("w".utf8).write(to: datos.appendingPathComponent("save.bin"))
+        let otro = usuario.appendingPathComponent("Wii/title/00010000/53423445/data")
+        try FileManager.default.createDirectory(at: otro, withIntermediateDirectories: true)
+        try Data("o".utf8).write(to: otro.appendingPathComponent("otro.bin"))
+        let partida = try XCTUnwrap(TarjetaGameCube.partida(id: "wii-rode01", disco: "RODE01", usuario: usuario))
+        XCTAssertEqual(partida.root.standardizedFileURL.path, datos.standardizedFileURL.path)
+        XCTAssertEqual(Set(try partida.read().keys), ["save.bin"])
+    }
+
     func testElPedidoTraeElLugar() throws {
         let pedido = PedidoDeJuego(juego: "zelda", abrir: "GZLE01", nombre: "Zelda", partida: "gc-gzle01")
         let vuelta = try JSONDecoder().decode(PedidoDeJuego.self, from: JSONEncoder().encode(pedido))
