@@ -31,7 +31,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         AppearNotifier.connect(AppEnvironment.shared)   // R15: «Ya apareció…»
         // Los avisos de la app (tu tiempo de juego, la batería de la consola) se ven también con la app abierta.
         UNUserNotificationCenter.current().delegate = self
+        Task { await GameAlerts.refresh() }   // NT-A: si ya diste permiso, el buzón al día para la TV
         return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Task { await GameAlerts.deliver(deviceToken) }
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
@@ -55,6 +60,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         nonisolated(unsafe) let completionHandler = completionHandler
         Task { @MainActor in
             if GameReady.shared.handle(response) { completionHandler(); return }   // un juego que terminó de bajar (CD-B)
+            if GameAlerts.handle(response) { completionHandler(); return }   // un juego que tu Mac preparó (NT-A)
             if await !DownloadFailureNotifier.handle(response), await !DebridRequestNotifier.handle(response) { await ReleaseNotifier.handle(response) }
             completionHandler()
         }

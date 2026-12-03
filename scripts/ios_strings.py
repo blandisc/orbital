@@ -203,7 +203,7 @@ TRANSLATIONS = {
     'La TV no responde: juegas lo que ya bajaste. Tus partidas se mandan al volver a casa.': "The TV isn't answering: you play what you already downloaded. Your saves are sent when you get home.",
     'Tu copia es la 1.3.0. Con la actualización 1.4.1 corre más rápido y calienta menos el iPhone.': 'Your copy is 1.3.0. With the 1.4.1 update it runs faster and keeps the iPhone cooler.',
     'en tu iPhone': 'on your iPhone', 'en la TV': 'on the TV', '¿Con cuál sigues?': 'Which one do you keep?', '¿Regresar a esta partida?': 'Go back to this save?',
-    'Entendido': 'Got it', 'Prendidos': 'On',
+    'Entendido': 'Got it', 'Prendidos': 'On', 'Escondidos': 'Hidden',
     'Necesita': 'Needs', 'Jugado': 'Played', 'Dónde': 'Where',
     'Recientes primero': 'Recent first',
     # Ajustes con los principios del sistema base (AJ-A, 20 nov 2026).
@@ -617,7 +617,7 @@ TRANSLATIONS = {
     "hace %lld min": "%lld min ago", "hace %lld h": "%lld h ago", "hace %lld días": "%lld days ago", "hace 1 día": "1 day ago", "Lo pidió la TV · %@": "The TV requested it · %@", "Lo pidió %@ · %@": "%@ requested it · %@",
     "Avisos apagados · actívalos": "Notifications off · turn them on", "Cancelar pedido": "Cancel request",
     "Probar otra versión": "Try another version", "¿Qué es esto?": "What is this?", "Pedido cancelado": "Request canceled",
-    "¿Cancelar el pedido?": "Cancel the request?", "Tus complementos buscan dónde verlo": "Your add-ons look for where to watch it",
+    "¿Cancelar el pedido?": "Cancel the request?", "Cancelar el pedido": "Cancel the request", "Tus complementos buscan dónde verlo": "Your add-ons look for where to watch it",
     "Preguntan en internet qué versiones hay de lo que elegiste: en qué idioma, de qué calidad y cuánta gente la comparte.": "They ask the internet which versions exist of what you picked: in which language, what quality and how many people share it.",
     "Real-Debrid lo guarda": "Real-Debrid keeps it",
     "Es un servicio de pago que guarda películas y series en sus servidores. Lo que ya tiene arranca al instante.": "It's a paid service that keeps movies and shows on its servers. What it already has starts instantly.",

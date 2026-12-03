@@ -199,11 +199,11 @@ struct SettingsView: View {
     private func withDialogs(_ content: some View, _ s: AppSettings) -> some View {
         content
             .appSheet(item: $orbitalSetup) { start in OrbitalSetupView(tutorialOnly: start == .tutorial) }
-            .confirmationDialog("¿Dejar de usar tu Orbital?", isPresented: $confirmOrbitalOff, titleVisibility: .visible) {   // ds-exception: confirmación de desconectar (sí o no)
+            .dsConfirm(Text("¿Dejar de usar tu Orbital?"), isPresented: $confirmOrbitalOff) {
                 Button("Apagar", role: .destructive) { env.services.turnOffOrbital(); NotificationButtons.register(language: s.uiLanguage, tv: false) }
                 Button("Dejarla conectada", role: .cancel) {}
             } message: { Text("Se esconden «Ver en la TV», el control y la voz. Lo que viste se queda: viaja por Trakt.") }
-            .confirmationDialog("¿Desconectar Trakt?", isPresented: $confirmUnlink, titleVisibility: .visible) {   // ds-exception: confirmación de desconectar (sí o no)
+            .dsConfirm(Text("¿Desconectar Trakt?"), isPresented: $confirmUnlink) {
                 Button("Desconectar", role: .destructive) { Task { await settings.model.unlinkTrakt(); await ReleaseNotifier.cancelWaiting() } }
                 Button("Dejarla conectada", role: .cancel) {}
             } message: { Text("Dejan de salir Mi lista, tus listas y lo que sigues; lo que veas ya no se marca en Trakt.") }

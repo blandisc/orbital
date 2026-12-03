@@ -46,7 +46,7 @@ struct OpenSubtitlesSettings: View {
         .dsInlineTitle(Text(verbatim: "OpenSubtitles"))
         .readableListWidth()
         .task { await model.refresh() }
-        .confirmationDialog("¿Desconectar OpenSubtitles?", isPresented: $confirmDisconnect, titleVisibility: .visible) {   // ds-exception: confirmación de desconectar (sí o no)
+        .dsConfirm(Text("¿Desconectar OpenSubtitles?"), isPresented: $confirmDisconnect) {
             Button("Desconectar", role: .destructive) { model.disconnect() }
             Button("Dejarla conectada", role: .cancel) {}
         }
@@ -100,7 +100,7 @@ struct OpenSubtitlesForm: View {
             .onChange(of: credentials.wrappedValue) { model.clearError() }
         if shared == nil {
             Button(action: connect) {
-                if model.loading { ProgressView() } else { Text("Conectar") }   // ds-exception: la ruedita en el lugar del botón mientras revisa
+                if model.loading { DSSpinner() } else { Text("Conectar") }
             }
             .disabled(!credentials.wrappedValue.ready || model.loading)
             .accessibilityIdentifier("opensubtitles-connect")

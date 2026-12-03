@@ -277,3 +277,34 @@ def test_gamecube_and_switch_games_find_their_save_without_being_listed(tmp_path
     assert phone_games.save_slot(switch, set()) == "switch-01006a800016e000"
     assert phone_games.save_slot(gc, {"pikmin"}) == "pikmin"
     assert phone_games.save_slot(gc, set()) == "gc-gpie01"
+
+
+def test_a_wii_game_finds_its_save_in_dolphins_nand(tmp_path):
+    """WarioWare: Smooth Moves (RODE01) no tenía lugar (3 dic 2026). Dolphin guarda cada juego de Wii en su NAND, en la
+    carpeta de datos de su código: `Wii/title/00010000/<«RODE» en hex>/data`. Viaja todo lo de esa carpeta y nada más."""
+    from orbital import phone_games
+    from orbital.library.models import LibraryItem, Runner
+
+    dolphin = tmp_path / "Dolphin-x64"
+    (dolphin / "User/Wii/title/00010000/524f4445/data").mkdir(parents=True)
+    (dolphin / "User/Wii/title/00010000/524f4445/data/save.bin").write_bytes(b"w" * 32)
+    (dolphin / "User/Wii/title/00010000/524f4445/content").mkdir()  # lo del juego, no de la partida
+    (dolphin / "User/Wii/title/00010000/524f4445/content/title.tmd").write_bytes(b"t")
+    (dolphin / "User/Wii/title/00010000/53423445/data").mkdir(parents=True)  # otro juego
+    (dolphin / "User/Wii/title/00010000/53423445/data/otro.bin").write_bytes(b"o")
+    (dolphin / "portable.txt").write_text("")
+    (dolphin / "Dolphin.exe").write_bytes(b"")
+    wbfs = tmp_path / "WarioWare Smooth Moves.wbfs"
+    wbfs.write_bytes(b"WBFS" + b"\0" * 0x1FC + b"RODE01" + b"\0" * 10)
+    rvz = tmp_path / "Sin jugar.rvz"
+    rvz.write_bytes(b"RVZ\x01" + b"\0" * 0x54 + b"RSBE01" + b"\0" * 10)
+    def wii(item_id, rom):
+        return LibraryItem(id=item_id, title=rom.stem, category="emulators", source="wii", system="wii",
+                           runners=[Runner("dolphin", "Dolphin", [str(dolphin / "Dolphin.exe"), "-e", str(rom)])])
+
+    assert phone_games.gc_game_id(wbfs) == "RODE01"
+    slots = {s.id: s for s in phone_games.auto_saves([wii("emu:wii:1", wbfs), wii("emu:wii:2", rvz)])}
+    assert set(slots) == {"wii-rode01"}  # el que nunca se jugó en la TV no tiene carpeta todavía
+    store = SaveStore([], tmp_path / "anteriores", auto=lambda: list(slots.values()))
+    info = store.info("wii-rode01")
+    assert (info["files"], info["size"]) == (1, 32)

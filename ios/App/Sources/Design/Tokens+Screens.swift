@@ -315,7 +315,8 @@ extension DS {
         static var watchlistWidth: CGFloat { Mac.sized(300) }
         static var watchlistPoster: CGFloat { Mac.sized(64) }
         static let watchlistRow: CGFloat = 112, watchlistInRow = 20
-        static let coverHeight: CGFloat = 200, wideWidth: CGFloat = 250, veilStart: CGFloat = 0.35
+        static let coverHeight: CGFloat = 200, veilStart: CGFloat = 0.35
+        static var wideWidth: CGFloat { DS.Poster.stillWidth }   // TM-A: paisaje, como el resto
 
         /// Hasta dónde crece el logo en la portada y en la pieza panorámica.
         static let coverLogo = CGSize(width: 200, height: 60), wideLogo = CGSize(width: 130, height: 34)

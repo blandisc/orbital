@@ -28,6 +28,7 @@ extension AppEnvironment {
     /// «Ver» desde Para ti o «¿Qué vemos?»: reproduce donde ibas (o desde el principio); una serie, por `seriesStart` (si ya se
     /// calculó, `known`, sin volver a preguntar).
     func play(_ s: Suggestion, from known: SeriesStart? = nil) async {
+        await services.forYou.noteRelevance { $0.play() }   // RS-A: le diste play a una recomendación
         guard s.kind == "series" else {
             return await play(kind: s.kind, metaID: s.imdb, videoID: videoID(for: s), title: s.title, originalTitle: s.title, episodeLabel: "", poster: s.poster)
         }

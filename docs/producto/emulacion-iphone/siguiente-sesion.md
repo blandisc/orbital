@@ -27,6 +27,13 @@ Solo en **Orbital Ultra** (la suya). Nunca en la versión de la App Store; iPad 
   God of War III (Olympus, 51 GB), Black Ops II (XeniOS), Battlefront II (DukeX). Copiados a mano desde la Mac; el iPhone se
   llenó. Esperan espacio: Dante's Inferno (`/var/tmp/orbital-motores/juegos/dante.iso`).
 
+## Olympus, sin carpeta (3 dic 2026)
+
+`/var/tmp/orbital-motores/olympus` ya no existe y lo de Orbital en Olympus (buzón, «Volver a Orbital», partida, foto)
+nunca quedó como parche en `parches/`: se perdió. Para rearmarla hay que clonarla de nuevo y rehacerlo con las notas de
+`olympus-fase6.md` (carpeta de notas de la sesión de juegos), y esta vez guardar `olympus.patch`. Necesita espacio en la
+Mac (quedaban 14 GB). God of War III sigue en el iPhone con la Olympus que ya tiene.
+
 ## DL-A: GB, GBC, GBA y DS dentro de Orbital (2 dic 2026)
 
 Decisiones de Fer: DL-A, TP-A, LIC-A (sin preocuparse por licencias), GX-A (GameCube y Xbox siguen en su app).

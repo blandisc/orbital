@@ -534,7 +534,7 @@ Vamos con P3B. Vamos con P4A. Vamos P5A. P6A.» Cada una es regla de todo el sis
 | Regla | Cómo | Prueba |
 |---|---|---|
 | **Un problema siempre trae su arreglo.** Qué pasa (ámbar con su ícono), por qué (gris) y el arreglo de un toque debajo (el primero blanco, los demás de vidrio); arriba de la página, donde se ve al abrirla, y solo cuando pasa: si todo va bien, la página no cambia. Entra y sale con `DS.Motion.base` | `DSProblem` (`Feedback.swift`, sus arreglos son obligatorios) · `dsProblemFix(primary:)`. «Con esto no verías nada» (P3-B, `TorrentioNothingProblem`), «Vuelve a conectar Real-Debrid» (P6-A). «Avisos apagados» siempre con «Ajustes», también en el reproductor (P5-A, `PlayerNotice.opensNotificationSettings`). Una bajada de juego que se detiene dice por qué y trae su botón (`DownloadState.Issue` → `GameIssueNote` y `Issue.action`, 30 nov 2026). Un tope (cuántos archivos, cuántos videos) nunca recorta en silencio: se dice qué quedó fuera y dónde (1 dic 2026) | `testAProblemAlwaysBringsItsFix` · `testEveryStopHasANamedProblem` · `tests/test_limits_say_so.py` |
-| **Lo que dice la pantalla es verdad al abrirla.** Tu cuenta de Real-Debrid le pregunta a Real-Debrid al abrirse; mientras, lo último que se supo sin la palomita («Guardada · Revisando…»); «Conectada ✓» solo con lo confirmado en esta visita; rechazada, «No sirve» | `DebridModel.recheck()` / `keyCheck` | `testWhatTheScreenSaysIsTrueWhenItOpens`, `testAbrirTuCuentaRevisaLaClaveYNuncaConfirmaLoDeAyer` · `-demo-rd revoked`, `-demo-rd-slow` |
+| **Lo que dice la pantalla es verdad al abrirla.** Tu cuenta de Real-Debrid le pregunta a Real-Debrid al abrirse; mientras, lo último que se supo sin la palomita («Guardada · Revisando…»); «Conectada ✓» solo con lo confirmado en esta visita; rechazada, «No sirve». Un botón que se puede tocar hace algo: si no hay nada que hacer, no se pone (3 dic 2026) | `DebridModel.recheck()` / `keyCheck` | `testWhatTheScreenSaysIsTrueWhenItOpens`, `testAbrirTuCuentaRevisaLaClaveYNuncaConfirmaLoDeAyer`, `testATappableButtonAlwaysDoesSomething` · `-demo-rd revoked`, `-demo-rd-slow` |
 | Una lista de cosas que pasan solas se parte en lo que falta y lo que ya terminó, como las descargas de iOS; un grupo vacío no sale | «Tus pedidos»: «Bajando» y «Ya terminaron» (`DebridRequestWords.grouped`) | `testRequestsSplitIntoPendingAndFinished` |
 | Tocar un renglón hace lo que promete: abre su hoja con lo que se puede hacer (no solo dejando el dedo). La hoja es la misma donde salga | `DebridRequestSheet` (en la ficha y en «Tus pedidos»): «Probar otra versión» solo si ayuda (`suggestsOtherVersion`), «Abrir la ficha», «Cancelar pedido» con «Seguir esperando»; de otra cuenta, solo «Abrir la ficha» | `-demo-rd-sheet mine\|other` |
 | Antes de una pregunta de iOS que se hace una sola vez, la misma explicación en todos lados | `DebridNotifyAsk` (ficha y reproductor) | `-demo-player rd-notify` |
@@ -965,6 +965,12 @@ pieza que lo cumple; lo demás baja de volumen. Si una pantalla nueva no cabe en
 - Títulos con `line-clamp` o «…»: `-webkit-line-clamp` corta en el borde del último renglón, así que un `padding-bottom` no salva la cola de g, p, j, y. **Chicos** (tarjetas, riel, hojas): interlineado `--leading-title` (1,3). **Grandes** (héroe, ficha, destacado, mosaico): su interlineado de siempre y `overflow: clip; overflow-clip-margin: var(--clip-tail)`, que deja asomar la cola sin inflar el interlineado ni mover el diseño (con `clip` el elemento flex pide `min-width: 0` y `min-height: 0`).
 
 ## 7. Excepciones
+
+**Excepciones contadas (3 dic 2026).** Son contadas y solo bajan. En la TV hay 17 y en el iPhone 252 (169 en pantallas; el
+resto es dibujo y la definición de los tokens). Una pieza nueva usa una receta o un token, y si de verdad no cabe, primero se
+quita una excepción vieja o se crea la receta. Al quitar una, el tope baja en la prueba, y nunca sube sin el OK de Fernando.
+Lo vigilan `las excepciones al sistema son contadas y solo bajan` (`tests/web/design-system.test.mjs`) y
+`testExceptionsOnlyGoDown` (iPhone).
 
 Cada una se marca en el código con `ds-exception: <motivo>` usando exactamente el motivo de aquí.
 

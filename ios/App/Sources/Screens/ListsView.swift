@@ -90,7 +90,7 @@ struct ListsView: View {
     var body: some View {
         ScrollViewReader { proxy in scroller(proxy).task { await demoScroll(proxy) } }
             .onAppear { Perf.mark("xtab.appear") }   // con `-perf`: de tocar Explorar a verla
-            .alert("Nueva lista", isPresented: $naming) {   // ds-exception: pide un nombre: el campo de texto del sistema
+            .dsNamePrompt("Nueva lista", isPresented: $naming) {
                 TextField("Nombre", text: $newListName)
                 Button("Crear") { createList() }
                     .disabled(newListName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -195,7 +195,7 @@ struct ListsView: View {
                             ForEach(model.newOnPlatforms) { s in
                                 TitleNavigationLink(route: s.route) {
                                     WideCard(art: s.wide, logo: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: titleName(s.title, id: s.imdb, kind: s.kind), badge: Text(badgeKey(s.reason)),
-                                             caption: Text(verbatim: titleName(s.title, id: s.imdb, kind: s.kind)), platform: s.platformName)
+                                             caption: Self.newCaption(s, reason: Text(badgeKey(s.reason))), platform: s.platformName)   // NM-A: el nombre va sobre el arte; abajo, el dato
                                 }
                                 .buttonStyle(.plain)
                                 .contextMenu { SuggestionActions(suggestion: s) { dismissed in Task { await model.dismiss(dismissed) } } }
@@ -541,7 +541,13 @@ struct ListsView: View {
                      route: ShelfRoute(id: plan.id), loading: model.isLoading(shelf: plan) && items.isEmpty, source: shelfSource(plan), eyebrow: shelfMeta(plan)) {
             ForEach(items) { s in
                 PlanPoster(suggestion: s, plan: plan, model: model, style: plan.style, badge: model.badges[s.imdb], entrada: ForYouBand.entrada(plan, index: index))
+                    .simultaneousGesture(TapGesture().onEnded { Task { await env.services.forYou.noteRelevance { $0.tap() } } })   // RS-A: tocaste una
             }
+        }
+        // RS-A: la fila se abrió con estos al frente (lo que cabe en pantalla); de aquí sale el uso y la frescura.
+        .task(id: items.prefix(DS.ParaTiB.shownForRelevance).map(\.imdb)) {
+            let front = Array(items.prefix(DS.ParaTiB.shownForRelevance).map(\.imdb))
+            if !front.isEmpty { await env.services.forYou.noteRelevance { $0.show(front) } }
         }
         // Los Top 10 (y los rankings de plataformas), con sus pósters pedidos en cuanto llega la lista.
         .task(id: items.first?.imdb) { if plan.style == .top10 || plan.style == .platform { ImagePipeline.shared.prefetchPosters(items.prefix(DS.Size.searchPrefetch).map(\.poster)) } }
@@ -560,5 +566,14 @@ struct ListsView: View {
                      message: Text("Mi lista, tus recomendaciones y el Top 10 de tus plataformas aparecen aquí.")) {
             NavigationLink(value: SettingsRoute()) { Label("Abrir Ajustes", systemImage: "gearshape") }
         }
+    }
+}
+
+
+extension ListsView {
+    /// NM-A (3 dic 2026): el nombre una sola vez, sobre el arte. Abajo, lo que sirve: «T2 E6 · Episodio nuevo».
+    static func newCaption(_ s: Suggestion, reason: Text) -> Text {
+        guard let next = s.next else { return reason }
+        return Text("T\(next.season) E\(next.episode) · \(reason)")
     }
 }

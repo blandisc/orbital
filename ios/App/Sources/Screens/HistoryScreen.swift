@@ -110,7 +110,7 @@ struct HistoryScreen: View {
                 NavigationStack { TitleView(route: TitleRoute(kind: r.kind, metaID: r.metaID, title: r.title, poster: r.poster)) }
             }
         }
-        .confirmationDialog(Text("¿Quitar las vistas repetidas?"), isPresented: $confirmRepeats, titleVisibility: .visible) {   // ds-exception: confirmación destructiva corta
+        .dsConfirm(Text("¿Quitar las vistas repetidas?"), isPresented: $confirmRepeats) {
             Button("Quitar", role: .destructive) { cleanRepeats() }
             Button("Dejarlo como está", role: .cancel) {}
         } message: { Text("De cada título se queda la primera vista.") }

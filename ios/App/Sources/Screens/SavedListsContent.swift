@@ -52,7 +52,7 @@ struct SavedListsContent: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .orbitalRefreshable { [model] in await model.load() }
-        .alert("Nueva lista", isPresented: $naming) {   // ds-exception: pide un nombre: el campo de texto del sistema
+        .dsNamePrompt("Nueva lista", isPresented: $naming) {
             TextField("Nombre", text: $newListName)
             Button("Ahora no", role: .cancel) {}
             Button("Crear") { createList(newListName) }

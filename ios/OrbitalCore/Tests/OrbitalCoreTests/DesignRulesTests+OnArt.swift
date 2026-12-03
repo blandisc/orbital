@@ -16,3 +16,35 @@ extension DesignRulesTests {
         check(problems, "Un nombre sobre arte va en claro: ponle .onArt() (o dark:) al TitleLogo")
     }
 }
+
+/// Una cifra en contorno no enseña sus uniones (3 dic 2026: el «2» del Top 10 se veía cruzado por dentro). Cada letra se
+/// une en una sola pieza (`normalized()`) antes de trazarla.
+extension DesignRulesTests {
+    func testOutlinedDigitsHaveNoSeams() throws {
+        let file = repo.appendingPathComponent("ios/App/Sources/Design/Entradas.swift")
+        let text = try String(contentsOf: file, encoding: .utf8)
+        let problems = text.contains("CTFontCreatePathForGlyph") && !text.contains("glyph.normalized()") ? ["Entradas.swift"] : []
+        check(problems, "El contorno de una cifra dibuja sus uniones: une la letra con normalized() antes de trazarla")
+    }
+
+    /// NM-A (Fernando, 3 dic 2026): el nombre de una tarjeta se dice una vez. Si va sobre el arte (logo o nombre), el renglón de
+    /// abajo trae un dato, no el nombre otra vez.
+    func testTheNameIsSaidOnce() throws {
+        let problems = hits(#"WideCard\(.*caption: Text\(verbatim: titleName"#, in: try sources(["Screens", "Design"]))
+        check(problems, "La tarjeta repite el nombre bajo el arte: abajo va un dato («T2 E6 · Episodio nuevo»)")
+    }
+
+    /// TM-A (Fernando, 3 dic 2026): tres tamaños de tarjeta. Los anchos de las piezas de una fila salen de póster, paisaje o
+    /// destacado (`DS.Poster`); un ancho propio en cifras ya no entra.
+    func testCardsComeInThreeSizes() throws {
+        let tokens = try sources(["Design"]).filter { ["Tokens+Entradas.swift", "Tokens+Screens.swift"].contains($0.name) }
+        let problems = hits(#"(wideWidth|sagaWideWidth|sagaSmallWidth)[^\n]*CGFloat = \d"#, in: tokens)
+        check(problems, "Tarjeta con su propio ancho: usa DS.Poster.railWidth, stillWidth o featuredWidth")
+    }
+
+    /// FR-A (Fernando, 3 dic 2026): una franja oscura dentro de una página clara se desvanece arriba y abajo; no corta la página.
+    func testDarkBandsFadeIntoThePage() throws {
+        let band = try XCTUnwrap(try sources(["Design"]).first { $0.name == "Entradas+ParaTi.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(band.contains(".verticalFade(DS.Entrada.bandFade)"), "La franja «Para esta noche» se desvanece en sus orillas")
+    }
+}

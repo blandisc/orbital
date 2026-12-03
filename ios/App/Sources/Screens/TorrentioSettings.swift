@@ -81,7 +81,7 @@ struct TorrentioSettings: View {
         .scrollContentBackground(.hidden).background(Backdrop())
         .dsInlineTitle(Text(verbatim: "Torrentio"))
         .readableListWidth()
-        .confirmationDialog("¿Volver a lo recomendado?", isPresented: $confirmReset, titleVisibility: .visible) {   // ds-exception: confirmación de borrar tus ajustes (sí o no)
+        .dsConfirm(Text("¿Volver a lo recomendado?"), isPresented: $confirmReset) {
             Button("Volver a lo recomendado", role: .destructive) { model.resetToRecommended() }
             Button("Dejarlo como está", role: .cancel) {}
         } message: { Text("Tus idiomas, calidades y demás opciones vuelven a como vienen con Orbital.") }

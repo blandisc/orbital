@@ -34,6 +34,13 @@ extension View {
     func glow(_ color: Color, _ strength: DS.Glow = .soft) -> some View {
         shadow(color: color, radius: strength.radius)
     }
+
+    /// Receta: un neón (las cifras del Top 10): un brillo pegado a la línea y otro que se abre. Apagado, brilla a medias.
+    func neon(_ color: Color, lit: Bool) -> some View {
+        let power = lit ? 1 : DS.Entrada.neonIdle
+        return glow(color.opacity(DS.Entrada.neonNearOpacity * power), .soft)
+            .glow(color.opacity(DS.Entrada.neonFarOpacity * power), .strong)
+    }
 }
 
 /// Una caja con su aire de adentro (`DS.Space.s4`) y su fondo (`dsCard`).
@@ -135,6 +142,17 @@ struct DSInlineProgress: View {
             text.recipe(.footnote)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// La ruedita dentro de un botón o en el lugar de su ícono mientras trabaja: el renglón no se mueve. `small`, del tamaño
+/// de un glifo; `tint`, el color sobre un botón sólido.
+struct DSSpinner: View {
+    var small = false
+    var tint: Color? = nil
+
+    var body: some View {
+        if small { ProgressView().dsControlSize(.small).tint(tint) } else { ProgressView().tint(tint) }
     }
 }
 

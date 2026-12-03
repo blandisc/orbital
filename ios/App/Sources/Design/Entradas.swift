@@ -76,13 +76,15 @@ struct WatchedLine: View {
 struct EndsAt: View {
     let minutes: Int
     var onArt = false
+    /// DT-A: bajo «Seguir viendo» la hora de terminar es el porqué, en turquesa.
+    var tint: Color? = nil
     @Environment(\.locale) private var locale
     var body: some View {
         TimelineView(.everyMinute) { context in
             let end = context.date.addingTimeInterval(TimeInterval(minutes * 60))
             let time = Strings.date(end, .time, language: locale.language.languageCode?.identifier ?? "es")
             let one = Calendar.current.component(.hour, from: end) % 12 == 1
-            (one ? Text("termina a la \(time)") : Text("termina a las \(time)")).recipe(.data, color: onArt ? DS.text : DS.textMuted).lineLimit(1)
+            (one ? Text("termina a la \(time)") : Text("termina a las \(time)")).recipe(.data, color: tint ?? (onArt ? DS.text : DS.textMuted)).lineLimit(1)
         }
     }
 }
@@ -99,18 +101,25 @@ struct NumberUnit: View {
 
 /// EN4: la cifra de un puesto como contorno; enfocada, se rellena. El contorno sale de la letra misma (Core Text).
 struct RankNumber: View {
+    /// Cuánto se mete el póster sobre la cifra: igual para todas (antes el «1» y el «10» tenían su propio número a mano).
+    static func tuck(_ rank: Int) -> CGFloat {
+        GlyphShape(text: "\(rank)", size: DS.Size.rankNumber, tracking: DS.Size.rankTracking).bounds.width * DS.Entrada.rankTuck
+    }
     let rank: Int
     var filled = false
     var tint: Color?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         let shape = GlyphShape(text: "\(rank)", size: DS.Size.rankNumber, tracking: DS.Size.rankTracking)
-        let color = tint ?? DS.text
+        // Un neón: el contorno en el color de la plataforma (turquesa si no hay) y su brillo. Enfocada, se rellena y brilla entera.
+        let color = tint ?? DS.eyebrow
         ZStack {
-            shape.fill(tint.map { $0.opacity(DS.PlatformFan.numberTint) } ?? color).opacity(filled ? 1 : 0)
-            shape.stroke(filled ? color : DS.ink500, lineWidth: DS.Entrada.rankOutline)
+            shape.fill(color.opacity(DS.PlatformFan.numberTint)).opacity(filled ? 1 : 0)
+            shape.stroke(color, lineWidth: DS.Entrada.rankOutline)
         }
+        .neon(color, lit: filled)
         .frame(width: shape.bounds.width, height: shape.bounds.height)
+        .padding(DS.Entrada.rankOutline)   // el trazo no se recorta en la orilla
         .animation(DS.Motion.base(reduceMotion), value: filled)
         .accessibilityHidden(true)
     }
@@ -133,7 +142,8 @@ struct GlyphShape: Shape {
             CTRunGetPositions(run, CFRange(location: 0, length: count), &points)
             for (g, p) in zip(glyphs, points) {
                 if let glyph = CTFontCreatePathForGlyph(font, g, nil) {
-                    out.addPath(glyph, transform: CGAffineTransform(translationX: p.x, y: p.y))
+                    // Cada letra en una sola pieza: el «2» y el «4» vienen en piezas encimadas y el contorno dibujaba sus uniones.
+                    out.addPath(glyph.normalized(), transform: CGAffineTransform(translationX: p.x, y: p.y))
                 }
             }
         }

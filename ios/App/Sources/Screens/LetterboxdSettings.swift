@@ -31,7 +31,7 @@ struct LetterboxdSettings: View {
                         .onSubmit { connect(model) }
                         .accessibilityIdentifier("letterboxd-user")
                     Button { connect(model) } label: {
-                        if model.loading { ProgressView() } else { Text("Conectar") }   // ds-exception: la ruedita en el lugar del botón mientras revisa
+                        if model.loading { DSSpinner() } else { Text("Conectar") }
                     }
                     .disabled(typed.trimmingCharacters(in: .whitespaces).isEmpty || model.loading)
                     .accessibilityIdentifier("letterboxd-connect")
@@ -75,7 +75,7 @@ struct LetterboxdSettings: View {
                 else { problem = nil; env.notify("Tu historial de Letterboxd ya está en Orbital", detail: "\(model.entries.count) películas", tone: .success) }
             }
         }
-        .confirmationDialog("¿Desconectar Letterboxd?", isPresented: $confirmDisconnect, titleVisibility: .visible) {   // ds-exception: confirmación de desconectar (sí o no)
+        .dsConfirm(Text("¿Desconectar Letterboxd?"), isPresented: $confirmDisconnect) {
             Button("Desconectar", role: .destructive) { model.disconnect(); typed = "" }
             Button("Dejarlo conectado", role: .cancel) {}
         }

@@ -688,8 +688,24 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         return JSONResponse(body, headers={"Cache-Control": "no-store"})
 
     # NS-1 (MC-A): los juegos de Switch que la Mac convierte en su propia app. El iPhone pide, la Mac dice cómo va.
-    from .. import switch_prep
+    from .. import game_alerts, switch_prep
     prep = switch_prep.Queue(config_dir)
+    alerts = game_alerts.GameAlerts(config_dir)
+
+    @public.post("/api/companion/alerts", dependencies=[Depends(save_key)])
+    def companion_alerts(body: dict, request: Request) -> dict:
+        """NT-A: el buzón de avisos del iPhone (cuando diste permiso). Con él y la llave de Apple, la TV avisa «Ya está en tu
+        iPhone» de un juego que tu Mac preparó, con Orbital cerrada. `ready`: si la TV tiene la llave."""
+        if is_mac(request):
+            raise HTTPException(403, "La Mac no recibe avisos")
+        token, language, sandbox = body.get("token"), body.get("language"), body.get("sandbox")
+        if not isinstance(token, str) or not isinstance(language, str) or not isinstance(sandbox, bool):
+            raise HTTPException(422, "Falta el buzón")
+        try:
+            alerts.register(token.lower(), language, sandbox)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        return {"ready": alerts.ready()}
 
     def is_mac(request: Request) -> bool:
         return (device_of(request) or {}).get("platform") == "mac"
@@ -709,7 +725,19 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         m = phone_games.match(item)
         if m is None or m.console != "switch":
             raise HTTPException(409, "Solo los juegos de Switch se preparan en la Mac")
-        return prep.ask(item.id, item.title, phone_games.phone_id(item.title))
+        phone = phone_games.phone_id(item.title)
+        partida = phone_games.save_slot(item, {slot.id for slot in config.saves})
+        return prep.ask(item.id, item.title, phone, partida=partida)
+
+    @public.post("/api/companion/games/prepare/cancel", dependencies=[Depends(save_key)])
+    def companion_prepare_cancel(body: dict, request: Request) -> dict:
+        """El iPhone ya no lo quiere: sale de la lista. La Mac lo nota en su siguiente aviso (404) y deja de armarlo."""
+        if is_mac(request):
+            raise HTTPException(403, "La Mac no cancela pedidos")
+        game_id = body.get("id")
+        if not isinstance(game_id, str):
+            raise HTTPException(422, "Falta qué juego")
+        return {"canceled": prep.forget(game_id[:200])}
 
     @public.post("/api/companion/games/prepare/state", dependencies=[Depends(save_key)])
     def companion_prepare_state(body: dict, request: Request) -> dict:
@@ -719,9 +747,12 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         if not isinstance(game_id, str) or state not in switch_prep.STATES or (
                 progress is not None and not isinstance(progress, int | float)):
             raise HTTPException(422, "Falta qué juego o en qué va")
+        before = next((g.get("state") for g in prep.all() if g.get("id") == game_id[:200]), None)
         entry = prep.report(game_id[:200], state, progress, body.get("detail"))
         if entry is None:
             raise HTTPException(404, "Ese juego no está en la lista")
+        if state in switch_prep.FINAL and before not in switch_prep.FINAL:  # NT-A: uno por juego, solo al terminar
+            alerts.game_finished_later(entry)
         return entry
 
     @public.post("/api/companion/games/carry", dependencies=[Depends(save_key)])

@@ -288,23 +288,7 @@ struct GameDetailView: View {
                         .dsGlassButton().dsControlSize(.large)
                 }
             case .tv where game.console == .nintendoSwitch && catalog.live:
-                // Switch sin emulador (ES-A): «Bajar al iPhone» se lo pide a tu Mac; mientras, los dos tramos y en qué va.
-                VStack(alignment: .leading, spacing: DS.Space.s2) {
-                    if let prep = game.prep, prep.active {
-                        SwitchPrepProgress(game: game, reachable: catalog.reachable)
-                    } else {
-                        if game.prep?.step == .failed { SwitchPrepProgress(game: game, reachable: catalog.reachable) }
-                        Button { Task { await catalog.askPrep(game.id, orbital: env.services.orbital) } } label: {
-                            Label(game.prep?.step == .failed ? "Pedirlo otra vez" : "Bajar al iPhone", systemImage: "arrow.down").frame(maxWidth: .infinity)
-                        }
-                        .dsPrimaryButton().dsControlSize(.large)
-                        .disabled(!catalog.reachable)
-                        .accessibilityIdentifier("switch-prep-ask")
-                        Text("Tu Mac lo arma como su propia app y te lo instala; si está apagada, sigue solo al prenderla.")
-                            .recipe(.footnote, color: DS.textMuted)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                SwitchPrepActions(game: game)   // Switch sin emulador (ES-A): se lo pide a tu Mac; mientras, los dos tramos
             case .tv where !game.downloadable:
                 // Sin app de consola en este iPhone o sin archivo que bajar: se juega en la TV (IJ1-A) y se dice por qué.
                 VStack(alignment: .leading, spacing: DS.Space.s1) {
@@ -344,7 +328,7 @@ struct GameDetailView: View {
                             }
                         }
                         Button("Cancelar la bajada") { confirmCancel = true }.dsSecondaryButton().dsControlSize(.regular)
-                            .confirmationDialog("¿Cancelar la bajada?", isPresented: $confirmCancel, titleVisibility: .visible) {   // ds-exception: confirmación de quitar (sí o no) · en su botón: la burbuja apunta a él
+                            .dsConfirm(Text("¿Cancelar la bajada?"), isPresented: $confirmCancel) {
                                 Button("Cancelar la bajada", role: .destructive) { catalog.perform(.quitar, game.id) }
                                 Button("Seguir bajando", role: .cancel) {}
                             } message: {
@@ -378,13 +362,13 @@ struct GameDetailView: View {
                         NavigationLink { GameButtonsSettings() } label: { Label("Botones en pantalla", systemImage: "circle.grid.cross") }
                     }
                 }
-                .confirmationDialog("¿Quitar \(game.title) del iPhone?", isPresented: $confirmRemove, titleVisibility: .visible) {   // ds-exception: confirmación de quitar (sí o no) · en el menú que la abrió
+                .dsConfirm(Text("¿Quitar \(game.title) del iPhone?"), isPresented: $confirmRemove) {
                     Button("Quitar del iPhone", role: .destructive) { catalog.perform(.quitar, game.id) }
                     Button("Dejarlo", role: .cancel) {}
                 } message: {
                     Text("Liberas \(game.sizeText). Tu partida se queda en la TV; para volver a jugar aquí hay que bajarlo otra vez.")
                 }
-                .confirmationDialog("¿Quitar \(game.title) de tu OneDrive?", isPresented: $confirmUncarry, titleVisibility: .visible) {   // ds-exception: confirmación de quitar (sí o no)
+                .dsConfirm(Text("¿Quitar \(game.title) de tu OneDrive?"), isPresented: $confirmUncarry) {
                     Button("Dejarla", role: .cancel) {}
                     Button("Quitar de tu OneDrive", role: .destructive) { Task { await catalog.carry(game.id, false, orbital: env.services.orbital) } }
                 } message: {

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -18,6 +19,18 @@ FILE = "preparar-switch.json"
 # Lo que la Mac puede decir, en orden. «lista» y «error» son finales: pedir otra vez vuelve a «pedido».
 STATES = ("pedido", "bajando", "convirtiendo", "compilando", "instalando", "lista", "error")
 FINAL = ("lista", "error")
+
+
+def app_id(title: str, phone: str | None) -> str:
+    """El id de la app de un juego: el del iPhone si es conocido (lm3, mk8); si no, su nombre en minúsculas y guiones."""
+    if phone:
+        return phone
+    import unicodedata
+
+    plain = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode().lower()
+    plain = re.sub(r"\([^)]*\)|\[[^]]*\]", " ", plain)  # sin región ni versión: «(USA)», «[v0]»
+    slug = re.sub(r"[^a-z0-9]+", "-", plain).strip("-")[:30].strip("-")
+    return slug or "juego"
 
 
 class Queue:
@@ -41,13 +54,17 @@ class Queue:
         with self.lock:
             return sorted(self._read().values(), key=lambda e: e.get("asked", 0))
 
-    def ask(self, game_id: str, title: str, phone: str | None) -> dict:
-        """Pedir otra vez un juego que está en camino no lo reinicia; uno terminado o fallido vuelve a empezar."""
+    def ask(self, game_id: str, title: str, phone: str | None, app: str | None = None,
+            partida: str | None = None) -> dict:
+        """Pedir otra vez un juego que está en camino no lo reinicia; uno terminado o fallido vuelve a empezar. `app`: el id
+        de su app en el iPhone (`mx.iracheta.orbital.<app>`); `partida`: su lugar de partida en la TV. La Mac los necesita
+        para armarla y su llave no abre la lista de juegos (MC-A)."""
         with self.lock:
             data = self._read()
             entry = data.get(game_id)
             if entry is None or entry.get("state") in FINAL:
-                entry = data[game_id] = {"id": game_id, "title": title, "phone": phone, "state": "pedido",
+                entry = data[game_id] = {"id": game_id, "title": title, "phone": phone, "app": app or app_id(title, phone),
+                                         "partida": partida, "state": "pedido",
                                          "progress": None, "detail": None, "asked": time.time(), "changed": time.time()}
                 self._write(data)
             return entry

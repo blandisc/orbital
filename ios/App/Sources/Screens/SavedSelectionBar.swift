@@ -55,7 +55,7 @@ struct SavedSelectionBar: View {
             .buttonStyle(.plain).menuStyle(.button)
         }
         .disabled(busy)
-        .alert("Lista nueva", isPresented: $naming) {   // ds-exception: pide un nombre: el campo de texto del sistema
+        .dsNamePrompt("Lista nueva", isPresented: $naming) {
             TextField("Nombre", text: $newName)
             Button("Ahora no", role: .cancel) { newName = "" }
             Button("Crear") { let name = newName.trimmingCharacters(in: .whitespaces); newName = ""; run { await createAndMove(name) } }

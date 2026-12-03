@@ -169,7 +169,7 @@ struct DSIconButton: View {
             .symbolEffect(.bounce, options: .nonRepeating, value: reduceMotion ? 0 : kick)
     }
     @ViewBuilder private var glyph: some View {
-        if busy { ProgressView().dsControlSize(.small).frame(width: DS.IconButton.steadyGlyph, height: DS.IconButton.steadyGlyph) }   // ds-exception: la ruedita va dentro del botón que la pidió
+        if busy { DSSpinner(small: true).frame(width: DS.IconButton.steadyGlyph, height: DS.IconButton.steadyGlyph) }
         else if steady { image.frame(width: DS.IconButton.steadyGlyph, height: DS.IconButton.steadyGlyph) } else { image }
     }
 

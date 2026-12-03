@@ -203,7 +203,7 @@ extension View {
     /// `service`: la nube del pedido («¿Quitarlo de tu TorBox?»); `locale`, el idioma de la app.
     func debridCancelConfirmation(isPresented: Binding<Bool>, name: String, finished: Bool, service: DebridService = .realDebrid,
                                   locale: Locale = Locale(identifier: "es"), perform: @escaping () -> Void) -> some View {
-        confirmationDialog(finished ? Text("¿Quitarlo de tu Real-Debrid?", cloud: service, locale: locale) : Text("¿Cancelar el pedido?"), isPresented: isPresented, titleVisibility: .visible) {   // ds-exception: confirmación destructiva corta (cancelar o quitar un pedido), como la TV
+        dsConfirm(finished ? Text("¿Quitarlo de tu Real-Debrid?", cloud: service, locale: locale) : Text("¿Cancelar el pedido?"), isPresented: isPresented) {
             if finished {
                 Button("Quitar", role: .destructive, action: perform)
                 Button("Dejarlo como está", role: .cancel) {}

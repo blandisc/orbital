@@ -34,10 +34,19 @@ extension GamesCatalog {
     func askPrep(_ id: String, orbital: OrbitalRemote) async {
         guard let game = game(id) else { return }
         guard live else { demoPrep(game); return }
+        await GameAlerts.askInContext()   // NT-A: el permiso, aquí y no al abrir la app
         guard let entry = try? await orbital.askSwitchPrep(id: id) else { return }
         var all = games.compactMap(\.prep).filter { $0.id != id }
         all.append(entry)
         applyPreps(all)
+    }
+
+    /// «Cancelar» lo que tu Mac prepara: el juego vuelve a «Bajar al iPhone». En la muestra, solo se quita.
+    func cancelPrep(_ id: String, orbital: OrbitalRemote) async {
+        if live {
+            do { try await orbital.cancelSwitchPrep(id: id) } catch { return }   // sin la TV no se quita: el pedido sigue allá
+        }
+        applyPreps(games.compactMap(\.prep).filter { $0.id != id })
     }
 
     /// La muestra: pedido, en tu Mac (bajar, convertir, compilar) e instalando, hasta quedar.
@@ -109,5 +118,38 @@ struct SwitchPrepProgress: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("switch-prep-" + game.id)
         }
+    }
+}
+
+/// Lo de abajo de la ficha de un juego de Switch: «Bajar al iPhone» se lo pide a tu Mac; mientras, los dos tramos, en qué va
+/// y «Cancelar el pedido» (la Mac deja de armarlo).
+struct SwitchPrepActions: View {
+    let game: GameItem
+    @Environment(GamesCatalog.self) private var catalog
+    @Environment(AppEnvironment.self) private var env
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s2) {
+            if let prep = game.prep, prep.active {
+                SwitchPrepProgress(game: game, reachable: catalog.reachable)
+                Button(role: .cancel) { Task { await catalog.cancelPrep(game.id, orbital: env.services.orbital) } } label: {
+                    Text("Cancelar el pedido").frame(maxWidth: .infinity)
+                }
+                .dsGlassButton().dsControlSize(.large)
+                .disabled(!catalog.reachable)
+                .accessibilityIdentifier("switch-prep-cancel")
+            } else {
+                if game.prep?.step == .failed { SwitchPrepProgress(game: game, reachable: catalog.reachable) }
+                Button { Task { await catalog.askPrep(game.id, orbital: env.services.orbital) } } label: {
+                    Label(game.prep?.step == .failed ? "Pedirlo otra vez" : "Bajar al iPhone", systemImage: "arrow.down").frame(maxWidth: .infinity)
+                }
+                .dsPrimaryButton().dsControlSize(.large)
+                .disabled(!catalog.reachable)
+                .accessibilityIdentifier("switch-prep-ask")
+                Text("Tu Mac lo arma como su propia app y te lo instala; si está apagada, sigue solo al prenderla.")
+                    .recipe(.footnote, color: DS.textMuted)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

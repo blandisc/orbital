@@ -106,7 +106,7 @@ final class TVLiveActivityController {
     }
 
     /// Instalada desde la Mac (perfil de desarrollo): los avisos de Apple van por su servidor de pruebas.
-    private static var sandbox: Bool {
+    static var sandbox: Bool {   // también los avisos de juegos (GameAlerts)
         #if DEBUG
         return true
         #else
