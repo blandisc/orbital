@@ -30,6 +30,7 @@ export const SYSTEMS = {
   gamecube: { name: "GameCube", photo: "gc.webp" },
   wii: { name: "Wii", photo: "wii.webp" },
   gba: { name: "GBA", photo: "gba.webp" },
+  nds: { name: "Nintendo DS", photo: "nds.webp" },
   psp: { name: "PSP", photo: "psp.webp" },
   ps3: { name: "PS3", photo: "ps3.webp" },
   ps4: { name: "PS4", photo: "ps4.webp" },

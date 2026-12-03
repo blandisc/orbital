@@ -301,9 +301,9 @@ struct GameRecentCover: View {
 }
 
 extension GameConsole {
-    /// La foto de la consola (la misma de la TV, `orbital/web/img/consoles`); nil para las que no tienen (DS, PS2, Otras).
+    /// La foto de la consola (la misma de la TV, `orbital/web/img/consoles`); nil para las que no tienen (PS2, Otras).
     var photo: String? { Self.photos.contains(id) ? "consoles/" + id : nil }
-    private static let photos: Set<String> = ["switch", "gamecube", "wii", "gba", "psp", "xbox", "xbox360", "ps3", "ps4"]
+    private static let photos: Set<String> = ["switch", "gamecube", "wii", "gba", "nds", "psp", "xbox", "xbox360", "ps3", "ps4"]
     /// «1 juego», «5 juegos».
     static func countText(_ n: Int) -> Text { n == 1 ? Text("1 juego") : Text("\(n) juegos") }
 }
