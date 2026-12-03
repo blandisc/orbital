@@ -40,7 +40,11 @@ final class RapidModeTests: XCTestCase {
     /// JT-B: Orbital abre con su modo rápido solo las apps que se le preparan (DukeX, con el parche JT-3); las demás van por
     /// StikDebug. Agregar una aquí sin su parche la dejaría esperando el modo rápido para siempre.
     func testOnlyPatchedAppsOpenWithRapidMode() {
-        XCTAssertEqual(GameEngine.all.compactMap(\.rapidBundleID), ["mx.iracheta.orbital.xbox"])
+        // Un juego nunca deja la pantalla negra esperando (3 dic 2026, el iPhone de Fer se colgó con DukeX en la 3004):
+        // ninguna app va por el modo rápido de Orbital hasta probarlo de punta a punta en un iPhone de prueba, con el
+        // vigilante del motor y la app cerrándose sola cuando el modo rápido no llega (docs/ios-interfaz.md).
+        XCTAssertEqual(GameEngine.all.compactMap(\.rapidBundleID), [],
+                       "el modo rápido de Orbital sigue apagado: «Jugar» va por StikDebug hasta probarlo en un iPhone de prueba")
         for engine in GameEngine.all where engine.rapidBundleID != nil {
             XCTAssertTrue(engine.needsJIT && engine.ours, "\(engine.id): solo apps nuestras que necesitan el modo rápido")
         }
