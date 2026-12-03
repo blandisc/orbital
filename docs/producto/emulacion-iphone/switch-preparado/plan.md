@@ -22,7 +22,7 @@ respaldo; para Switch ya no se usa emulador. Juegos que nxnative no convierte (S
 
 | Fase | Qué notas | Dónde |
 |---|---|---|
-| NS-0 | Un comando en la Mac prepara e instala un juego de Switch de la TV de principio a fin | Mac (`scripts/preparar_switch/`) |
+| NS-0 ✓ | Un comando en la Mac prepara e instala un juego de Switch de principio a fin (probado con LM3 el 2 dic: convertir, compilar, firmar, instalar; llaves solo del llavero) | Mac (`scripts/preparar_switch/`) |
 | NS-1 | El iPhone dice «Preparar» y enseña «Preparando en la Mac» / «Instalando» / «Solo en la TV» | TV (cola y estado) + iPhone |
 | NS-2 | Sin comandos: el agente de la Mac toma la cola solo | Mac (launchd) |
 | NS-3 | Switch deja de mandar a MeloNX; las apps propias se registran solas (sin tabla a mano) | TV + iPhone |

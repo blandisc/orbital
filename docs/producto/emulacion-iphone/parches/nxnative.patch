@@ -462,10 +462,10 @@ index 0000000..99da9ff
 +}
 diff --git a/dm/ios/Sources/OrbitalPartidasPuente.swift b/dm/ios/Sources/OrbitalPartidasPuente.swift
 new file mode 100644
-index 0000000..982b8e8
+index 0000000..a9b966d
 --- /dev/null
 +++ b/dm/ios/Sources/OrbitalPartidasPuente.swift
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,41 @@
 +import Foundation
 +
 +/// Orbital: la partida de cada juego convertido va y viene con la TV. En la TV (Ryujinx) vive en «0/»; aquí en «save/»
@@ -480,7 +480,10 @@ index 0000000..982b8e8
 +    ]
 +
 +    @MainActor @objc public static func arrancar() {
-+        guard let id = Bundle.main.bundleIdentifier.flatMap({ lugares[$0] }) else { return }
++        // El lugar de la partida viene en el Info.plist (`OrbitalPartida`, lo pone scripts/preparar_switch al convertir);
++        // la tabla queda para las apps convertidas antes (2 dic 2026).
++        guard let id = (Bundle.main.object(forInfoDictionaryKey: "OrbitalPartida") as? String).flatMap({ $0.isEmpty ? nil : $0 })
++                ?? Bundle.main.bundleIdentifier.flatMap({ lugares[$0] }) else { return }
 +        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
 +        apartarPartidaAjena(documents, id: id)
 +        _ = OrbitalPartidas.start([

@@ -1,0 +1,26 @@
+# Preparar un juego de Switch para el iPhone (sin emulador)
+
+Convierte un juego de Switch en su propia app de iPhone con nxnative y la instala por wifi. Es la fase NS-0 de
+`docs/producto/emulacion-iphone/switch-preparado/plan.md` (Fer, 2 dic 2026: IN-A · LL-A).
+
+```bash
+python3 -I scripts/preparar_switch/preparar.py --id lm3 --nombre "Luigi's Mansion 3" --partida luigis-mansion-3 --carpeta /ruta/con/los/nsp
+```
+
+- `--id`: el id del juego en el iPhone (`PhoneGame.id`); la app queda como `mx.iracheta.orbital.<id>`.
+- `--partida`: el lugar de su partida en la TV (`docs/producto/emulacion-iphone/partidas-mecanismo.md`). Va en el
+  Info.plist (`OrbitalPartida`) y la app solo junta esa partida con la TV.
+- `--sin-instalar`, `--limpiar` (borra la carpeta de trabajo de 8–13 GB al terminar).
+
+Necesita, en la Mac:
+
+- **Las llaves de la Switch en el llavero** (LL-A), servicio `mx.iracheta.orbital.switch`, cuentas `prod.keys` y
+  `title.keys`, en base64. Se guardan así (una vez):
+  `security add-generic-password -U -s mx.iracheta.orbital.switch -a prod.keys -w "$(base64 -i prod.keys)"`.
+  Nunca en git ni fuera de la Mac; el script las escribe en una carpeta temporal solo mientras convierte.
+- **nxnative** armado en `/var/tmp/orbital-motores/nxnative` (o `ORBITAL_MOTORES`), con
+  `docs/producto/emulacion-iphone/parches/nxnative.patch` aplicado.
+- Xcode con la cuenta del equipo B7KRCF776Z, y el iPhone emparejado con la Mac (para instalar por wifi, en la misma red).
+
+Respeta la regla de compilaciones (máximo 2 `xcodebuild` en la Mac). Cada paso sale como `paso: …` (convirtiendo,
+compilando, instalando, lista) para quien lo vigile.
