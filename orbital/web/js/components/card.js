@@ -6,7 +6,7 @@ import { ICONS, systemIconName } from "../core/icons.js";
 import { sized } from "../core/images.js";
 import { clampRatio, coverRatio, isWatchable, needsInternet } from "../core/library.js";
 import { ArtFit } from "./art-fit.js";
-import { Badge, Chip, CornerRibbon, Eyebrow, Progress, Veil } from "./ui.js";
+import { Badge, Chip, CornerRibbon, Progress, Veil } from "./ui.js";
 
 /** Portada de un juego/app. Si no hay imagen (o falla), muestra el ícono de su tipo y el título. */
 /**
@@ -54,7 +54,7 @@ function delegate() {
   });
 }
 
-export function Card(item, { onPress, onMore, onRatio, showAgo = false, caption = false, pop = false, ranked = false, wide = false, reason = null } = {}) {
+export function Card(item, { onPress, onMore, onRatio, showAgo = false, caption = false, pop = false, ranked = false, wide = false } = {}) {
   const meta = h("span", { class: "card__meta" },
     h("strong", { class: "card__title" }, item.title),
     h("small", { class: "card__subtitle" }, item.subtitle));
@@ -170,11 +170,7 @@ export function Card(item, { onPress, onMore, onRatio, showAgo = false, caption 
   // (y su logo) y el de una tarjeta con nombre encima («Terror»). Va debajo de su texto.
   const veil = (label || (wide && (item.hero || item.image))) ? Veil("bottom") : null;
   veil?.classList.add("card__veil");
-  // EN2 (3 dic 2026, `EntradaLandscape` del iPhone): una ancha con porqué lo enseña solo al enfocarla, debajo del logo, que
-  // sube para hacerle lugar. Quieta, solo el arte y el logo.
-  const why = wide && reason ? Eyebrow(reason, { className: "card__reason" }) : null;
-  if (why) card.classList.add("card--entrada");
-  card.append(...[badge, rank, today, trend, live, chip, veil, label, logo, meta, why, progress, fresh].filter(Boolean));
+  card.append(...[badge, rank, today, trend, live, chip, veil, label, logo, meta, progress, fresh].filter(Boolean));
   return card;
 }
 

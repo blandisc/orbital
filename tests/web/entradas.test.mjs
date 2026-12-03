@@ -8,13 +8,13 @@ import { watchingNext } from "../../orbital/web/js/components/tiles.js";
 
 const at = (h, m) => { const d = new Date(2026, 11, 3, h, m); return d; };
 
-test("EN3: lo que dejaste a medias dice a qué hora termina y el capítulo que sigue", () => {
+test("EN3: lo que dejaste a medias dice a qué hora termina; el capítulo que sigue no se adelanta (DT-A)", () => {
   const item = { category: "continue", extra: { left: 40 * 60, after: "T4 E4" } };
-  assert.deepEqual(watchingNext(item, at(21, 0)).filter(Boolean), ["termina a las 9:40 p. m.", "Después: T4 E4"]);
+  assert.deepEqual(watchingNext(item, at(21, 0)).filter(Boolean), ["termina a las 9:40 p. m."]);
   // A la una dice «termina a la 1:05», como el iPhone.
   assert.match(watchingNext({ category: "continue", extra: { left: 65 * 60 } }, at(0, 0))[0], /^termina a la 1:05/);
-  // Sin lo que falta medido (el episodio que sigue, sin empezar) no inventa una hora; sí dice el que viene después.
-  assert.deepEqual(watchingNext({ category: "continue", extra: { left: null, after: "T1 E4" } }, at(21, 0)).filter(Boolean), ["Después: T1 E4"]);
+  // Sin lo que falta medido (el episodio que sigue, sin empezar) no inventa una hora.
+  assert.deepEqual(watchingNext({ category: "continue", extra: { left: null } }, at(21, 0)).filter(Boolean), []);
   // Fuera de Seguir viendo, nada.
   assert.deepEqual(watchingNext({ category: "stremio", extra: { left: 600 } }), []);
 });

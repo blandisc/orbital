@@ -128,10 +128,6 @@ def enrich_watch_item(item: LibraryItem, info: dict) -> None:
                 if ep["id"] == video_id:
                     item.extra["episode_title"] = ep["title"]
                     item.extra["eyebrow"] = f"Serie · T{season['season']} E{ep['episode']} · {ep['title']}"
-        # EN3 (3 dic 2026): «Después: T4 E4» al enfocarla en Seguir viendo, como el iPhone. Solo uno que ya salió.
-        following = cinemeta.next_episode(info, video_id)
-        parts = following.split(":") if following else []
-        item.extra["after"] = f"T{int(parts[1])} E{int(parts[2])}" if len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit() else None
     if not item.hero and info.get("background"):
         item.hero = info["background"]
 

@@ -119,11 +119,12 @@ export function createShelf({ onPick, onMore, onSwipe }) {
   function makeRow(row, r, popId) {
     // Un Top 10 (row.ranked): cada póster con su cifra grande detrás, como en Para ti y el iPhone.
     const built = row.items.map((item, c) => {
-      // EN2 (3 dic 2026): lo sugerido de «Porque viste» va en paisaje con su logo, y al enfocarlo dice su porqué.
+      // EN2 (3 dic 2026): lo sugerido de «Porque viste» va en paisaje con su logo. RP-A (Fernando, 3 dic): sin su porqué en la
+      // tarjeta: en la TV ya lo dicen lo de arriba y el título de la fila (se leía tres veces).
       const entrada = !!row.stage && c >= row.stage.seeds;
       const options = {
         onPress: () => onPick(r, c), onMore: onMore && (() => onMore(r, c)), showAgo: row.id === "recent" || row.id === "jump", pop: item.id === popId,
-        wide: !!row.spotlight || entrada, reason: entrada ? `Porque viste ${row.stage.title}` : null,
+        wide: !!row.spotlight || entrada,
         onRatio: () => r === focus.r && place(), // la portada real cambió el ancho
       };
       // Una tarjeta de colección (plataforma, premio, estudio, año, lista): la abre completa, como en el iPhone.

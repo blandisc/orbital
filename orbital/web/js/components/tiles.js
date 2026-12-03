@@ -44,15 +44,15 @@ export function detailOf(item, now = Date.now()) {
 
 /**
  * EN3 (3 dic 2026, como `EndsAt` del iPhone): lo que dejaste a medias dice a qué hora termina si lo sigues ahora
- * («termina a las 9:40 p. m.») y, en una serie, el capítulo que viene después («Después: T4 E4»). Solo en Seguir viendo y
- * con lo que falta medido (`extra.left`, segundos); el que sigue, si ya salió (`extra.after`, del servidor). EN6: la que
- * sigue de una saga dice a qué hora termina entera (`extra.ends`, minutos).
+ * («termina a las 9:40 p. m.»). Solo en Seguir viendo y con lo que falta medido (`extra.left`, segundos). DT-A (Fernando,
+ * 3 dic): el capítulo que sigue no se adelanta («Después: T4 E4» ya no): sale al terminar este. EN6: la que sigue de una
+ * saga dice a qué hora termina entera (`extra.ends`, minutos).
  */
 export function watchingNext(item, now = new Date()) {
   if (item.extra?.ends) return [endsAt({ minutes: item.extra.ends }, now)];
   if (item.category !== "continue") return [];
   const left = Number(item.extra?.left) || 0;
-  return [left >= 60 && endsAt({ minutes: Math.round(left / 60) }, now), item.extra?.after && `Después: ${item.extra.after}`];
+  return [left >= 60 && endsAt({ minutes: Math.round(left / 60) }, now)];
 }
 
 /**
