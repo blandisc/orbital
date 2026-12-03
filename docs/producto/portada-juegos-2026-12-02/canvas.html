@@ -1,0 +1,187 @@
+<title>Portada de Juegos: propuestas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: decision page for a PM, calm and exact
+   IDEA the Juegos tab itself: each option drawn as the phone screen Fer would see
+   PICTURE per decision, the real capture of today next to a drawn phone per option
+   COLOUR white ground, ink, Orbital turquoise as the voice; dark phone screens as in the app
+   TYPE Inter, weights do the hierarchy
+   LAYOUT finding + ask on top; each decision a band with options side by side; stack on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--ink:light-dark(#141416,#f1f1f3);--muted:light-dark(#5d5f66,#a3a5ad);--line:light-dark(#e4e4e9,#2a2a30);--card:light-dark(#f6f6f8,#1b1b1f);--tq:light-dark(#0b8a7c,#3fd0bd);--scr:#f4f3f1;--red:#c63d3d;--green:#1f8a4c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line)}
+.wrap{max-width:1200px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.15;letter-spacing:-.015em;margin:0 0 6px}
+.why{color:var(--tq);font-weight:600;margin:0 0 4px;font-size:15px}
+.lede{font-size:18px;max-width:70ch;margin:0}
+p{max-width:72ch}
+.muted{color:var(--muted)}
+.ask{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin-top:22px}
+.ask div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px}
+.ask b{display:block;font-size:20px;color:var(--tq)}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
+.opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.opt.rec{border:2px solid var(--tq)}
+.opt.now{background:transparent}
+.code{display:flex;align-items:center;gap:8px;font-weight:700;font-size:20px;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:600;color:#fff;background:var(--tq);border-radius:999px;padding:2px 10px}
+.opt h3{margin:0;font-size:16px}
+.opt ul{margin:0;padding-left:18px;font-size:14.5px}
+.gain{color:var(--green)}.lose{color:var(--red)}
+.shot{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+.phone{background:var(--scr);border-radius:22px;border:6px solid #111;padding:12px 10px;color:#141416;display:flex;flex-direction:column;gap:9px;aspect-ratio:9/16;overflow:hidden}
+.phone .eye{color:#0b8a7c;font-size:10px;font-weight:600;line-height:1}
+.phone .ttl{font-size:14px;font-weight:700;line-height:1.1}
+.row{display:flex;gap:5px}
+.bx{flex:0 0 27%;aspect-ratio:3/4;border-radius:6px;background:linear-gradient(160deg,var(--c1,#6b1d45),var(--c2,#25101b));position:relative}
+.bx.sm{flex-basis:22%}
+.bx.w{flex:0 0 62%;aspect-ratio:16/10}
+.bx.g{aspect-ratio:1/1}.bx.p{aspect-ratio:.6/1}.bx.d{aspect-ratio:.71/1}
+.bx i{position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-radius:50%;background:rgba(0,0,0,.55);border:1.5px solid #3fcf7a}
+.bx .bar{position:absolute;left:4px;right:4px;bottom:4px;height:3px;border-radius:2px;background:rgba(255,255,255,.3)}
+.bx .bar::after{content:"";display:block;width:60%;height:100%;border-radius:2px;background:#fff}
+.lbl{font-size:8.5px;color:#55575e;line-height:1.15}
+.hero{border-radius:10px;background:linear-gradient(170deg,#2e5aa8,#0f1730);color:#fff;padding:10px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;flex:0 0 34%}
+.hero.dark{background:linear-gradient(170deg,#7a2a1a,#140d0b)}
+.hero b{font-size:13px}.hero small{font-size:8.5px;opacity:.8}
+.btns{display:flex;gap:4px}
+.btn{font-size:8.5px;font-weight:700;border-radius:999px;padding:3px 8px;background:#fff;color:#111}
+.btn.ac{background:#3fd0bd;color:#06231f}.btn.gh{background:rgba(255,255,255,.18);color:#fff}
+.doors{display:flex;gap:5px}
+.door{flex:1;border-radius:7px;background:#fff;height:34px;font-size:8px;padding:4px;font-weight:600}
+.door.dk{background:#24252b;color:#eee}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{font-size:8.5px;border-radius:7px;background:#e6e5e2;padding:4px 6px;font-weight:600}
+.dark .phone,.phone.dk{background:#141416;color:#f1f1f3}
+.phone.dk .lbl{color:#a3a5ad}.phone.dk .eye{color:#3fd0bd}
+.tv{font-size:9px;font-weight:600;background:#e2f4f1;color:#0b5d55;border-radius:7px;padding:4px 6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:3px;background:var(--bg)}
+.seg span{flex:1;text-align:center;font-size:14px;padding:7px 4px;border-radius:999px;white-space:nowrap}
+.seg span.on{background:var(--ink);color:var(--bg);font-weight:600}
+.copy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 16px;font-size:15px;margin-top:14px}
+.copy .h{font-weight:600;color:var(--muted);font-size:13px}
+.copy s{color:var(--muted)}
+.fix{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px;margin-top:16px}
+.fix figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.fix figcaption{font-size:14.5px}
+@media(max-width:900px){.opts,.opts.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.opts,.opts.three{grid-template-columns:minmax(0,1fr)}.copy{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<section class="band"><div class="wrap">
+<p class="why">Juegos · iPhone y Duo · 2 dic 2026</p>
+<h1>La portada de Juegos repite juegos y mezcla tres tamaños de tarjeta</h1>
+<p class="lede">Dos revisores (uno de producto y uno de diseño) la vieron por separado en el 17 Pro y en el Duo. Coinciden en lo mismo: «Seguir jugando» usa tarjetas casi el doble de grandes que las cajas de abajo, cada caja tiene la forma de su consola y deja huecos, y el mismo juego sale hasta cuatro veces. Hay tres cosas que decidir; dicta los códigos.</p>
+<div class="ask">
+<div><b>TJ-A</b>Tarjetas: todas del mismo tamaño</div>
+<div><b>PJ-A</b>Portada: cada juego una sola vez</div>
+<div><b>DN-B</b>«Decide por mí»: «Elige entre tres · Desliza y guarda»</div>
+</div>
+<p class="muted" style="font-size:14px;margin-top:14px">Mis recomendaciones. En las capturas no hay portadas reales (es la muestra del simulador): los degradados con un control son «sin portada».</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="why">Lo que Fer señaló</p>
+<h2>TJ · Tamaño de las tarjetas</h2>
+<p>«Seguir jugando», la fila que dice «en tu iPhone», usa tarjetas anchas de 248 puntos; las cajas de las demás filas miden 104. Además, dentro de una fila cada caja tiene la forma de la caja de su consola (la de GBA casi cuadrada, la de PSP alta), así que los bordes van en escalera.</p>
+<div class="opts">
+<div class="opt now"><div class="code">Hoy</div><img class="shot" src="img/p17-2-filas.jpg" alt="Portada de hoy en el 17 Pro: Seguir jugando con tarjetas anchas y cajas de alturas distintas"><p class="muted" style="font-size:14px;margin:0">17 Pro, iOS 27.</p></div>
+<div class="opt rec"><div class="code">TJ-A <span class="tag">Recomendada</span></div>
+<div class="phone"><span class="eye">Lo que jugaste estos días</span><span class="ttl">Seguir jugando</span>
+<div class="row"><div class="bx" style="--c1:#155a46;--c2:#0b1f19"><span class="bar"></span></div><div class="bx" style="--c1:#7a2a1a;--c2:#2a0f0a"><span class="bar"></span></div><div class="bx" style="--c1:#0d4a6b;--c2:#071a26"><span class="bar"></span></div><div class="bx sm"></div></div>
+<span class="lbl">Hace 3 días · iPhone</span>
+<span class="eye">Juegas sin la TV</span><span class="ttl">En tu iPhone ›</span>
+<div class="row"><div class="bx"></div><div class="bx" style="--c1:#0d4a6b;--c2:#071a26"></div><div class="bx" style="--c1:#7a2a1a;--c2:#2a0f0a"></div><div class="bx sm"></div></div></div>
+<h3>Una sola caja para todo</h3>
+<ul><li class="gain">Todas las tarjetas miden lo mismo; la portada completa va adentro, sobre su copia difuminada (como ya se hace hoy).</li><li class="gain">«Seguir jugando» lleva una rayita con lo que llevas jugado.</li><li class="lose">Se pierde la forma de la caja de cada consola.</li></ul></div>
+<div class="opt"><div class="code">TJ-B</div>
+<div class="phone"><span class="eye">Lo que jugaste estos días</span><span class="ttl">Seguir jugando</span>
+<div class="row"><div class="bx w" style="--c1:#155a46;--c2:#0b1f19"></div><div class="bx w" style="--c1:#7a2a1a;--c2:#2a0f0a"></div></div>
+<span class="eye">Juegas sin la TV</span><span class="ttl">En tu iPhone ›</span>
+<div class="row" style="align-items:flex-start"><div class="bx"></div><div class="bx d" style="--c1:#0d4a6b;--c2:#071a26"></div><div class="bx g" style="--c1:#7a2a1a;--c2:#2a0f0a"></div><div class="bx sm p"></div></div></div>
+<h3>Como hoy</h3>
+<ul><li class="gain">Nada que cambiar.</li><li class="lose">Sigue lo que Fer notó: una fila grande y cajas en escalera.</li></ul></div>
+<div class="opt"><div class="code">TJ-C</div>
+<div class="phone"><span class="eye">Lo que jugaste estos días</span><span class="ttl">Seguir jugando</span>
+<div class="row"><div class="bx w" style="--c1:#155a46;--c2:#0b1f19"></div><div class="bx w" style="--c1:#7a2a1a;--c2:#2a0f0a"></div></div>
+<span class="eye">Juegas sin la TV</span><span class="ttl">En tu iPhone ›</span>
+<div class="row"><div class="bx"></div><div class="bx" style="--c1:#0d4a6b;--c2:#071a26"></div><div class="bx" style="--c1:#7a2a1a;--c2:#2a0f0a"></div><div class="bx sm"></div></div></div>
+<h3>Cajas iguales, «Seguir jugando» ancha</h3>
+<ul><li class="gain">Se quitan las escaleras de las filas.</li><li class="lose">«Seguir jugando» sigue siendo la más grande, que es justo lo que Fer señaló.</li></ul></div>
+</div>
+<p class="muted" style="font-size:14px">Recomiendo TJ-A: es lo que Fer pidió, y quita de raíz los huecos entre la caja y su nombre. Al aplicarlo dejo la regla «En una fila todas las tarjetas miden lo mismo» con su prueba.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="why">Para elevarla</p>
+<h2>PJ · Cómo se arma la portada</h2>
+<p>Hoy, unas 15 tarjetas muestran 6 juegos: Luigi's Mansion 3 sale en el destacado, en «En tu iPhone» y en «Favoritos». «Jugar» no dice si se juega aquí o en la TV. Las consolas son tarjetas blancas grandes que ocupan casi dos pantallas, aunque varias tienen un solo juego.</p>
+<div class="opts">
+<div class="opt now"><div class="code">Hoy</div><img class="shot" src="img/p17-1-portada.jpg" alt="Destacado de hoy en el 17 Pro"><img class="shot" src="img/p17-4-consolas.jpg" alt="Tus consolas hoy: tarjetas blancas grandes"></div>
+<div class="opt rec"><div class="code">PJ-A <span class="tag">Recomendada</span></div>
+<div class="phone dk"><div class="hero"><small>Lo último que jugaste</small><b>Luigi's Mansion 3</b><small>Switch · 9 h 40 min</small><div class="btns"><span class="btn ac">Jugar aquí</span><span class="btn gh">En la TV</span></div></div>
+<span class="eye">Lo que jugaste estos días</span><span class="ttl">Seguir jugando</span>
+<div class="row"><div class="bx" style="--c1:#155a46;--c2:#0b1f19"><span class="bar"></span></div><div class="bx" style="--c1:#7a2a1a;--c2:#2a0f0a"><span class="bar"></span></div><div class="bx" style="--c1:#0d4a6b;--c2:#071a26"><span class="bar"></span></div></div>
+<span class="eye">Bájalos o juégalos allá</span><span class="ttl">En la TV</span>
+<div class="row"><div class="bx" style="--c1:#24407a;--c2:#0e1730"></div><div class="bx" style="--c1:#24407a;--c2:#0e1730"></div><div class="bx" style="--c1:#4a2f7a;--c2:#1a1030"></div></div>
+<div class="chips"><span class="chip">Switch 5</span><span class="chip">GBA 1</span><span class="chip">GameCube 2</span><span class="chip">DS 1</span></div></div>
+<h3>Cada juego, una vez</h3>
+<ul><li class="gain">El destacado dice dónde juegas: «Jugar aquí» o «En la TV».</li><li class="gain">Cada fila trae juegos que no salieron arriba; la portada baja a 2 o 3 pantallas.</li><li class="gain">Consolas en una tira chica al final.</li><li class="lose">Favoritos deja de ser fila: pasa a un filtro de la página de tus juegos.</li></ul></div>
+<div class="opt"><div class="code">PJ-B</div>
+<div class="phone dk"><div class="hero dark"><small>Lo último que jugaste</small><b>Luigi's Mansion 3</b><div class="btns"><span class="btn ac">Jugar</span></div></div>
+<span class="eye">Lo que jugaste estos días</span><span class="ttl">Seguir jugando</span>
+<div class="row"><div class="bx" style="--c1:#155a46;--c2:#0b1f19"></div><div class="bx" style="--c1:#7a2a1a;--c2:#2a0f0a"></div><div class="bx" style="--c1:#0d4a6b;--c2:#071a26"></div></div>
+<span class="ttl">En tu iPhone ›</span><div class="row"><div class="bx"></div><div class="bx" style="--c1:#0d4a6b;--c2:#071a26"></div><div class="bx" style="--c1:#7a2a1a;--c2:#2a0f0a"></div></div>
+<div class="doors"><div class="door dk">Switch</div><div class="door dk">GBA</div></div></div>
+<h3>Consola oscura</h3>
+<ul><li class="gain">Juegos en oscuro de arriba abajo, como la TV; el destacado a sangre con «Jugar» en turquesa.</li><li class="gain">Consolas en tarjetas oscuras.</li><li class="lose">Las mismas filas de hoy: los juegos se siguen repitiendo.</li><li class="lose">Se distingue del resto de la app, que es clara.</li></ul></div>
+<div class="opt"><div class="code">PJ-C</div>
+<div class="phone dk"><span class="tv">● La TV está libre</span>
+<div class="row" style="align-items:flex-end"><div class="bx" style="flex-basis:44%"></div><div class="bx" style="--c1:#155a46;--c2:#0b1f19"></div><div class="bx sm" style="--c1:#7a2a1a;--c2:#2a0f0a"></div></div>
+<span class="lbl">Luigi's Mansion 3 · Aquí</span>
+<div class="btns"><span class="btn ac">Jugar</span></div>
+<div class="chips" style="margin-top:auto"><span class="chip">En tu iPhone</span><span class="chip">Consolas</span><span class="chip">Favoritos</span></div></div>
+<h3>Consola de bolsillo</h3>
+<ul><li class="gain">Una sola pantalla, como el menú de una consola: abres y juegas de un toque.</li><li class="gain">Dice si la TV está libre.</li><li class="lose">Descubrir juegos se va a otras pantallas.</li><li class="lose">Es el cambio más grande; el Duo se rehace.</li></ul></div>
+</div>
+<p class="muted" style="font-size:14px">Recomiendo PJ-A con TJ-A: lo que más la eleva es dejar de repetir juegos, y que «Jugar» diga dónde. Del destacado oscuro de PJ-B tomaría solo el «Jugar» en turquesa.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="why">Lo arreglo con lo que elijas, sin decisión</p>
+<h2>El Duo: la barra de botones tapa el contenido</h2>
+<div class="fix">
+<figure><img class="shot" src="img/duo-abierto-acostado.jpg" alt="Duo abierto y acostado: la cápsula de botones encima de los nombres de En la TV"><figcaption>Abierto y acostado: los botones ⬇︎ ⤮ ⚙︎ caen encima de «Mario Kart Wii» y «Halo 2», y la columna derecha empieza cortada.</figcaption></figure>
+<figure><img class="shot" src="img/duo-cerrado-1.jpg" alt="Duo cerrado: la barra de pestañas encima del texto de Seguir jugando"><figcaption>Cerrado: la barra de pestañas tapa «Hace 3 días · en tu iPhone».</figcaption></figure>
+<figure><img class="shot" src="img/duo-abierto-de-pie-2.jpg" alt="Duo abierto de pie: cajas en escalera"><figcaption>Abierto de pie: se ve bien salvo las cajas en escalera, que TJ-A arregla.</figcaption></figure>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="why">Pedido de Fer: «suena horrible ese copy»</p>
+<h2>DN · Los nombres de las dos maneras de «Decide por mí»</h2>
+<p>Hoy dicen «Tres que caben» (tres propuestas que caben en tu noche) y «Una por una» (el mazo: pasas, guardas o ves). Cambian en el iPhone, en la TV y en las lecciones de Aprende.</p>
+<div class="opts">
+<div class="opt now"><div class="code">Hoy</div><img class="shot" src="img/decide-2.jpg" alt="Decide por mí hoy: Tres que caben y Una por una"></div>
+<div class="opt"><div class="code">DN-A</div><div class="seg"><span class="on">Tres para hoy</span><span>Una a la vez</span></div>
+<ul><li class="gain">Lo más cercano a como lo dijo Fer («de 3 en 3 o 1 por 1»).</li><li class="lose">No dice para qué sirve el mazo.</li></ul></div>
+<div class="opt rec"><div class="code">DN-B <span class="tag">Recomendada</span></div><div class="seg"><span class="on">Elige entre tres</span><span>Desliza y guarda</span></div>
+<ul><li class="gain">Cada nombre dice qué haces: eliges entre tres, o deslizas y guardas.</li><li class="gain">Cabe en el renglón, también en el Duo cerrado.</li><li class="lose">Un poco más largo que hoy.</li></ul></div>
+<div class="opt"><div class="code">DN-C</div><div class="seg"><span class="on">Para esta noche</span><span>Para guardar</span></div>
+<ul><li class="gain">Dice para qué es cada una.</li><li class="lose">Choca con el botón «Para hoy» que ya trae el mazo.</li></ul></div>
+</div>
+<p style="font-size:15px;margin-top:18px"><b>Con el mismo ojo, cambio estos textos de esa pantalla junto con el nombre que elijas:</b></p>
+<div class="copy">
+<span class="h">Hoy</span><span class="h">Queda</span>
+<s>Se acabaron tus matches</s><span>Ya viste todas las de hoy</span>
+<s>Según (basta una)</s><span>Con que cumpla una basta</span>
+<s>Elige uno o varios · el número es cuántas hay</s><span>Elige uno o varios; el número dice cuántas hay</span>
+<s>Solo en «Tres que caben»</s><span>Solo en «Elige entre tres» (o el nombre que elijas)</span>
+</div>
+<p class="muted" style="font-size:14px">Regla que dejo con su prueba: «Un texto dice qué pasa en el español de todos los días: sin inglés y sin aclaraciones entre paréntesis». «Tu match perfecto» se queda, porque es el nombre de tu lista en Trakt.</p>
+</div></section>
