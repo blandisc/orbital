@@ -1,0 +1,194 @@
+<title>Página de cada consola: propuestas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: decision page for a PM, calm and exact
+   IDEA the Juegos tab itself: each option drawn as the phone screen Fer would see
+   PICTURE per decision, the real capture of today next to a drawn phone per option
+   COLOUR white ground, ink, Orbital turquoise as the voice; dark phone screens as in the app
+   TYPE Inter, weights do the hierarchy
+   LAYOUT finding + ask on top; each decision a band with options side by side; stack on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--ink:light-dark(#141416,#f1f1f3);--muted:light-dark(#5d5f66,#a3a5ad);--line:light-dark(#e4e4e9,#2a2a30);--card:light-dark(#f6f6f8,#1b1b1f);--tq:light-dark(#0b8a7c,#3fd0bd);--scr:#f4f3f1;--red:#c63d3d;--green:#1f8a4c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line)}
+.wrap{max-width:1200px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.15;letter-spacing:-.015em;margin:0 0 6px}
+.why{color:var(--tq);font-weight:600;margin:0 0 4px;font-size:15px}
+.lede{font-size:18px;max-width:70ch;margin:0}
+p{max-width:72ch}
+.muted{color:var(--muted)}
+.ask{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin-top:22px}
+.ask div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px}
+.ask b{display:block;font-size:20px;color:var(--tq)}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
+.opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.opt.rec{border:2px solid var(--tq)}
+.opt.now{background:transparent}
+.code{display:flex;align-items:center;gap:8px;font-weight:700;font-size:20px;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:600;color:#fff;background:var(--tq);border-radius:999px;padding:2px 10px}
+.opt h3{margin:0;font-size:16px}
+.opt ul{margin:0;padding-left:18px;font-size:14.5px}
+.gain{color:var(--green)}.lose{color:var(--red)}
+.shot{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+.phone{background:var(--scr);border-radius:22px;border:6px solid #111;padding:12px 10px;color:#141416;display:flex;flex-direction:column;gap:9px;aspect-ratio:9/16;overflow:hidden}
+.phone .eye{color:#0b8a7c;font-size:10px;font-weight:600;line-height:1}
+.phone .ttl{font-size:14px;font-weight:700;line-height:1.1}
+.row{display:flex;gap:5px}
+.bx{flex:0 0 27%;aspect-ratio:3/4;border-radius:6px;background:linear-gradient(160deg,var(--c1,#6b1d45),var(--c2,#25101b));position:relative}
+.bx.sm{flex-basis:22%}
+.bx.w{flex:0 0 62%;aspect-ratio:16/10}
+.bx.g{aspect-ratio:1/1}.bx.p{aspect-ratio:.6/1}.bx.d{aspect-ratio:.71/1}
+.bx i{position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-radius:50%;background:rgba(0,0,0,.55);border:1.5px solid #3fcf7a}
+.bx .bar{position:absolute;left:4px;right:4px;bottom:4px;height:3px;border-radius:2px;background:rgba(255,255,255,.3)}
+.bx .bar::after{content:"";display:block;width:60%;height:100%;border-radius:2px;background:#fff}
+.lbl{font-size:8.5px;color:#55575e;line-height:1.15}
+.hero{border-radius:10px;background:linear-gradient(170deg,#2e5aa8,#0f1730);color:#fff;padding:10px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;flex:0 0 34%}
+.hero.dark{background:linear-gradient(170deg,#7a2a1a,#140d0b)}
+.hero b{font-size:13px}.hero small{font-size:8.5px;opacity:.8}
+.btns{display:flex;gap:4px}
+.btn{font-size:8.5px;font-weight:700;border-radius:999px;padding:3px 8px;background:#fff;color:#111}
+.btn.ac{background:#3fd0bd;color:#06231f}.btn.gh{background:rgba(255,255,255,.18);color:#fff}
+.doors{display:flex;gap:5px}
+.door{flex:1;border-radius:7px;background:#fff;height:34px;font-size:8px;padding:4px;font-weight:600}
+.door.dk{background:#24252b;color:#eee}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{font-size:8.5px;border-radius:7px;background:#e6e5e2;padding:4px 6px;font-weight:600}
+.dark .phone,.phone.dk{background:#141416;color:#f1f1f3}
+.phone.dk .lbl{color:#a3a5ad}.phone.dk .eye{color:#3fd0bd}
+.tv{font-size:9px;font-weight:600;background:#e2f4f1;color:#0b5d55;border-radius:7px;padding:4px 6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:3px;background:var(--bg)}
+.seg span{flex:1;text-align:center;font-size:14px;padding:7px 4px;border-radius:999px;white-space:nowrap}
+.seg span.on{background:var(--ink);color:var(--bg);font-weight:600}
+.copy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 16px;font-size:15px;margin-top:14px}
+.copy .h{font-weight:600;color:var(--muted);font-size:13px}
+.copy s{color:var(--muted)}
+.fix{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px;margin-top:16px}
+.fix figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.fix figcaption{font-size:14.5px}
+@media(max-width:900px){.opts,.opts.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.opts,.opts.three{grid-template-columns:minmax(0,1fr)}.copy{grid-template-columns:minmax(0,1fr)}}
+
+.mast{border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:3px;position:relative;overflow:hidden;min-height:30%}
+.mast.sw{background:linear-gradient(180deg,#d9343f 0%,#f4f3f1 100%)}
+.mast.ds{background:linear-gradient(180deg,#2c4f86 0%,#f4f3f1 100%)}
+.mast img{width:52%;align-self:flex-end;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35));margin-bottom:-4px}
+.mast .nm{font-size:16px;font-weight:700;line-height:1.05}
+.mast .dl{font-size:8.5px;color:#55575e}
+.mast .go{font-size:8.5px;font-weight:700;color:#0b8a7c}
+.stage{border-radius:10px;background:linear-gradient(170deg,#7a2a1a,#140d0b);color:#fff;padding:10px;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;flex:0 0 42%;position:relative}
+.stage img{position:absolute;top:8px;left:8px;width:28%}
+.stage b{font-size:13px}.stage small{font-size:8.5px;opacity:.8}
+.compact{display:flex;gap:8px;align-items:center}
+.compact img{width:30%}
+.compact b{font-size:14px;display:block}.compact small{font-size:8.5px;color:#55575e}
+.ctl{display:flex;justify-content:space-between;align-items:center;font-size:9px;font-weight:600}
+.ctl i{width:16px;height:16px;border-radius:50%;border:1px solid #ccc;display:inline-block}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.g3 .bx,.g2 .bx{flex:none;width:100%}
+.lst{display:flex;flex-direction:column;gap:5px}
+.lst div{display:flex;gap:6px;align-items:center;font-size:8.5px}
+.lst .bx{flex:0 0 18%}
+.glyphs{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.gl{width:34px;height:34px;border-radius:50%;background:#26272c;display:grid;place-items:center;color:#fff;font-size:16px;position:relative}
+.gl.ok{box-shadow:inset 0 0 0 3px #3fcf7a}
+.gl.tv{color:#a3a5ad}
+.glcap{font-size:13px;color:var(--muted);text-align:center;width:70px}
+</style>
+
+<section class="band"><div class="wrap">
+<p class="why">Juegos · página de cada consola · 2 dic 2026</p>
+<h1>Al entrar a una consola, la consola desaparece</h1>
+<p class="lede">Dos revisores, uno de producto y uno de diseño, la vieron por separado y coinciden. Afuera, la puerta del Switch trae su foto. Adentro solo queda «‹ Switch», la fila de ordenar y una rejilla. Con 1 a 3 juegos (lo normal en DS, PSP, Wii o Xbox), tres cuartos de la pantalla quedan vacíos y la página no dice nada de ti: cuánto la has jugado, cuál fue el último juego ni cuántos tienes en el iPhone. Hay cuatro cosas que decidir; dicta los códigos.</p>
+<div class="ask">
+<div><b>PC-A</b>Portada: la foto de la consola con tus datos</div>
+<div><b>PP-A</b>Una sola pieza de encabezado para consolas, Mi lista y colecciones</div>
+<div><b>PB-A</b>Ordenar y filtrar: igual que hoy, pero se esconden con 1 a 3 juegos</div>
+<div><b>PE-A</b>Estado de cada caja: el mismo disco en la misma esquina</div>
+</div>
+<p class="muted" style="font-size:14px;margin-top:14px">Son mis recomendaciones. Las capturas son del simulador: los degradados con un control significan «sin portada». No construyo nada hasta que elijas.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="why">Lo que pediste: «una portada bonita arriba»</p>
+<h2>PC · La portada de la consola</h2>
+<p>Ya hay una foto limpia de 10 consolas (la misma de la TV). PS2 y «Otras» no tienen. Por consola, la app ya sabe cuántos juegos hay, cuántos están en tu iPhone, las horas jugadas y el último que jugaste.</p>
+<div class="opts">
+<div class="opt now"><div class="code">Hoy</div><img class="shot" src="img/console.jpg" alt="Página del Switch hoy: título chico, fila de ordenar y rejilla"><img class="shot" src="img/console-nds.jpg" alt="Página de la DS hoy: una caja y la pantalla vacía"></div>
+<div class="opt rec"><div class="code">PC-A <span class="tag">Recomendada</span></div>
+<div class="phone"><div class="mast sw"><img src="img/switch.webp" alt=""><span class="nm">Switch</span><span class="dl">5 juegos · 3 en tu iPhone · 21 h</span><span class="go">▶ Seguir con Luigi's Mansion 3</span></div>
+<div class="ctl"><span>↕ Recientes</span><i></i></div>
+<div class="g3"><div class="bx"><i></i></div><div class="bx" style="--c1:#7a2a1a;--c2:#2a0f0a"><i></i></div><div class="bx" style="--c1:#24407a;--c2:#0e1730"></div><div class="bx" style="--c1:#7a2a1a;--c2:#2a0f0a"><i></i></div><div class="bx" style="--c1:#5d6a80;--c2:#3a4250"></div></div></div>
+<div class="phone"><div class="mast ds"><img src="img/nds.webp" alt=""><span class="nm">Nintendo DS</span><span class="dl">1 juego · en tu iPhone · 4 h</span></div>
+<div class="g2"><div class="bx d" style="--c1:#0d4a6b;--c2:#071a26"><i></i></div></div></div>
+<h3>Vitrina: la consola como objeto</h3>
+<ul><li class="gain">Se nota en qué consola estás, como en su puerta, y el color viene de la propia consola.</li><li class="gain">Con 1 juego la parte de arriba ya se llena; con 40 no estorba (unos 260 pt).</li><li class="gain">«Seguir con…» en turquesa: un toque al último que jugaste.</li><li class="lose">Hay que poner un color a cada consola (un token por consola). PS2 y «Otras» usan las portadas de sus juegos.</li></ul></div>
+<div class="opt"><div class="code">PC-B</div>
+<div class="phone dk"><div class="stage"><img src="img/switch.webp" alt=""><small>Switch · 5 juegos · 21 h</small><b>Luigi's Mansion 3</b><div class="btns"><span class="btn ac">Seguir</span></div></div>
+<div class="g3"><div class="bx"><i></i></div><div class="bx" style="--c1:#7a2a1a;--c2:#2a0f0a"><i></i></div><div class="bx" style="--c1:#24407a;--c2:#0e1730"></div></div></div>
+<h3>Escenario: el último juego al fondo</h3>
+<ul><li class="gain">Es la más vistosa y trae «Seguir» grande.</li><li class="lose">Repite el destacado de la portada de Juegos; con 1 juego, ese juego sale dos veces.</li><li class="lose">Es un juego, no la consola, y no sirve para Mi lista. Sin arte ancho se ve pobre.</li></ul></div>
+<div class="opt"><div class="code">PC-C</div>
+<div class="phone"><div class="compact"><img src="img/switch.webp" alt=""><div><b>Switch</b><small>5 juegos · 21 h</small></div></div>
+<span class="eye">Juegas sin la TV</span><span class="ttl">En tu iPhone</span>
+<div class="row"><div class="bx"><i></i></div><div class="bx" style="--c1:#7a2a1a;--c2:#2a0f0a"><i></i></div><div class="bx" style="--c1:#7a2a1a;--c2:#2a0f0a"><i></i></div></div>
+<span class="ttl">En la TV</span><div class="row"><div class="bx" style="--c1:#24407a;--c2:#0e1730"></div><div class="bx" style="--c1:#5d6a80;--c2:#3a4250"></div></div></div>
+<h3>Estante: encabezado chico y filas por lugar</h3>
+<ul><li class="gain">Se ve de un vistazo qué está en el iPhone y qué en la TV.</li><li class="lose">Es la que más cambia y deja de ser «la misma rejilla que Mi lista».</li><li class="lose">Sin portada bonita: no es lo que pediste.</li></ul></div>
+</div>
+<p class="muted" style="font-size:14px">Recomiendo PC-A: es la portada que pediste, llena el vacío de la DS sin depender de arte que muchos juegos no tienen, y no repite lo de la portada de Juegos. En el Duo acostado se vuelve una franja: texto a la izquierda, foto a la derecha, nada sobre el pliegue.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="why">Lo que pediste: «puros componentes reutilizables»</p>
+<h2>PP · Una pieza para todos los encabezados</h2>
+<p>Hoy hay cuatro encabezados con la misma forma, cada uno hecho a mano: el de un premio o un género en Colecciones, el de la repisa («5 de 26 vistas»), el de una plataforma en los rankings, y el que Mi lista tiene reservado pero vacío. Todos son un emblema, un título y una línea de datos.</p>
+<div class="opts three">
+<div class="opt rec"><div class="code">PP-A <span class="tag">Recomendada</span></div>
+<div class="phone" style="aspect-ratio:auto;gap:12px"><div class="mast sw"><img src="img/switch.webp" alt=""><span class="nm">Switch</span><span class="dl">5 juegos · 3 en tu iPhone</span></div>
+<div class="mast ds" style="background:linear-gradient(180deg,#b8862b,#f4f3f1)"><span class="nm">Óscar 2026</span><span class="dl">10 películas · 4 vistas</span></div>
+<div class="mast" style="background:linear-gradient(180deg,#0b8a7c,#f4f3f1)"><span class="nm">Mi lista</span><span class="dl">38 títulos · 12 sin ver</span></div></div>
+<h3>Un encabezado, muchas páginas</h3>
+<ul><li class="gain">Consolas, Mi lista, Colecciones, la repisa y los rankings se ven de la misma familia.</li><li class="gain">Lo que cambia es una opción: el emblema (foto, premio, portadas encimadas), los datos y el botón.</li><li class="gain">Una prueba falla si una página vuelve a armar el suyo.</li><li class="lose">Toca cuatro pantallas que hoy funcionan; se revisan una por una.</li></ul></div>
+<div class="opt"><div class="code">PP-B</div>
+<div class="phone" style="aspect-ratio:auto;gap:12px"><div class="mast sw"><img src="img/switch.webp" alt=""><span class="nm">Switch</span><span class="dl">5 juegos</span></div><div class="compact"><b>Óscar 2026</b></div><div class="compact"><b>Mi lista</b></div></div>
+<h3>Solo para consolas</h3>
+<ul><li class="gain">Menos cambio hoy.</li><li class="lose">Una pieza más que se parece a otras cuatro; justo lo que querías evitar.</li></ul></div>
+</div>
+<p class="muted" style="font-size:14px">Recomiendo PP-A. Lo aplicaría primero en la consola y después en las otras cuatro, en el mismo encargo.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="why">Con la regla de hoy: ordenar y filtrar, siempre iguales</p>
+<h2>PB · Ordenar y filtrar con pocos juegos</h2>
+<div class="opts three">
+<div class="opt rec"><div class="code">PB-A <span class="tag">Recomendada</span></div>
+<h3>Igual que hoy, pero con 1 a 3 juegos se esconde</h3>
+<ul><li class="gain">Con 4 o más juegos, «↕ Recientes» y el círculo de filtros quedan bajo la portada, como en toda la app.</li><li class="gain">Con 1 a 3 juegos no hay nada que ordenar: se esconden y las cajas pasan a 2 columnas, más grandes.</li><li class="lose">La fila aparece o no según cuántos juegos haya.</li></ul></div>
+<div class="opt"><div class="code">PB-B</div>
+<h3>Arriba, en la barra, como un ícono</h3>
+<ul><li class="gain">Ahorra unos 60 pt.</li><li class="lose">Se aleja de Mi lista y las demás listas, que la llevan bajo el título: rompe la regla de hoy.</li></ul></div>
+<div class="opt"><div class="code">PB-C</div>
+<h3>Siempre visible</h3>
+<ul><li class="gain">Nada cambia.</li><li class="lose">Con 1 juego, dos controles que no hacen nada.</li></ul></div>
+</div>
+<p class="muted" style="font-size:14px">Al bajar, la barra se porta como la de Juegos: mientras se ve la portada solo flota «‹»; cuando el nombre sale de la pantalla aparece «Switch» junto a «‹» con su vidrio.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="why">Lo que notaron los dos revisores</p>
+<h2>PE · El estado de cada caja</h2>
+<p>Hoy hay tres estilos: palomita en aro verde abajo, flecha en disco oscuro abajo, y ⊘ gris suelto arriba a la derecha. Kirby, apagado a la mitad, parece que no cargó, no que «no corre en el iPhone».</p>
+<div class="opts three">
+<div class="opt now"><div class="code">Hoy</div><img class="shot" src="img/console.jpg" alt="Cajas del Switch con tres estilos de estado"></div>
+<div class="opt rec"><div class="code">PE-A <span class="tag">Recomendada</span></div>
+<div class="glyphs"><div><div class="gl ok">✓</div><div class="glcap">En tu iPhone</div></div><div><div class="gl">↓</div><div class="glcap">Se baja</div></div><div><div class="gl tv">▭</div><div class="glcap">Solo en la TV</div></div></div>
+<h3>El mismo disco, en la misma esquina</h3>
+<ul><li class="gain">Los estados se leen igual: el disco oscuro abajo a la derecha, como los de la portada.</li><li class="gain">Lo que no corre en el iPhone dice «Solo en la TV», con la tele, sin apagar la caja.</li><li class="lose">Cambio chico en todas las filas de Juegos.</li></ul></div>
+<div class="opt"><div class="code">PE-B</div><h3>Como hoy</h3><ul><li class="lose">Siguen los tres estilos y la caja apagada.</li></ul></div>
+</div>
+</div></section>
