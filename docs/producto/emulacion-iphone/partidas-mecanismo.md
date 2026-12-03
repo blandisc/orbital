@@ -118,6 +118,10 @@ funcione de manera automática, que no esté hecho a la medida»):
   la ficha que Ryujinx guarda de cada juego que abrió (`games/<Title ID>/gui/metadata.json`, «title», comparando sin
   signos). El lugar `switch-<Title ID>` es `bis/user/save/<número>` con `0/**` y «1» como espejo.
 
+- Wii (3 dic 2026, WarioWare Smooth Moves): el mismo código del disco (también en 0x200 del .wbfs) y el lugar
+  `wii-<código>` es la carpeta de datos del juego en la NAND de Dolphin, `Wii/title/00010000/<4 letras en hex>/data`, con
+  todo lo de adentro. En el iPhone, iCube lo lleva a la misma carpeta (`TarjetaGameCube.partida`, rearmada el 3 dic).
+
 Lo anotado (`pikmin`, `mario-kart-8`, `luigis-mansion-3`, `mario-party-superstars`) sigue ganando para no cambiarle el
 lugar a lo que ya viaja. Falta del lado del iPhone que iCube (al reconstruirlo, JT-B) y las apps de Switch preparadas
 (`preparar.py`, desde la fila de la TV) tomen el lugar de la fila en vez de uno fijo. Revisión y decisiones: `partidas-revision-2026-12-02/canvas.html`.
