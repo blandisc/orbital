@@ -1714,6 +1714,10 @@ Nunca un `ISO8601DateFormatter()` nuevo por llamada: se usa `ISODates.parse`, `I
 (`OrbitalAddons/ISODates.swift`), creados una sola vez. *Por qué:* crear uno arranca ICU y gasta mucha pila; la ficha de una
 serie armaba dos en cada dibujo y, al girar el iPhone (también con el reproductor encima), la 2436 se cerró por pila agotada.
 `ISODatesRuleTests` falla si vuelve a aparecer fuera de `ISODates.swift` y de la demostración.
+Y la ficha no se traba con series largas (2 dic 2026): `ISODates.parse` lee la forma de siempre
+(«2026-10-23T02:00:00.000Z») a mano, sin ICU. *Por qué:* cada lectura con el formateador clona uno de ICU, la ficha lee la
+fecha de cada episodio en cada dibujo y, al abrir o cerrar el Duo, la 2959 tardó más de 5 s y el sistema la cerró.
+`ISODatesRuleTests.testUsualShapeIsReadWithoutICUAndMatchesTheFormatter` y `testThousandsOfEpisodeDatesAreCheap` lo vigilan.
 Una fecha con solo el día (Cinemeta) cuenta desde que empieza ese día **en tu calendario**, en todas partes: «ya salió» y
 «salió después de que terminaste» usan la misma cuenta (`CinemetaParsing.airsAt`). Antes, terminar un episodio la noche
 antes del estreno dejaba la serie fuera de Seguir viendo para siempre (`ContinueReturnTests.testFinishingTheNightBeforeTheReleaseStillBringsItBack`).

@@ -34,4 +34,28 @@ final class ISODatesRuleTests: XCTestCase {
         XCTAssertNil(ISODates.parse("mañana"))
         XCTAssertNotNil(ISODates.day.date(from: "2026-10-23"))
     }
+
+    /// Regla (2 dic 2026, cierre de la 2959 al abrir o cerrar el Duo): la forma de siempre se lee sin ICU y da lo mismo que
+    /// el formateador. Si alguien quita la lectura a mano, esta prueba falla.
+    func testUsualShapeIsReadWithoutICUAndMatchesTheFormatter() throws {
+        let samples = ["2026-10-23T02:00:00.000Z", "2026-10-23T02:00:00Z", "2005-09-20T00:00:00.000Z", "1999-12-31T23:59:59.999Z",
+                       "2024-02-29T12:30:45.120Z", "1970-01-01T00:00:00Z", "1969-07-20T20:17:40Z", "2100-03-01T06:00:00.500Z"]
+        for text in samples {
+            let fast = try XCTUnwrap(ISODates.fast(text), text)
+            let icu = try XCTUnwrap(ISODates.precise.date(from: text) ?? ISODates.plain.date(from: text), text)
+            XCTAssertEqual(fast.timeIntervalSince1970, icu.timeIntervalSince1970, accuracy: 0.0005, text)
+        }
+        for bad in ["2023-02-29T00:00:00Z", "2026-13-01T00:00:00Z", "2026-10-23", "2026-10-23T02:00:00+02:00", "2026-10-23T24:00:00Z", "mañana"] {
+            XCTAssertNil(ISODates.fast(bad), bad)
+        }
+        XCTAssertNotNil(ISODates.parse("2026-10-23T02:00:00+02:00"), "lo que no es la forma de siempre sigue por el formateador")
+    }
+
+    /// La ficha de una serie de 1 000 episodios decide su estado leyendo cada fecha; a mano son microsegundos.
+    func testThousandsOfEpisodeDatesAreCheap() {
+        let dates = (0..<5000).map { String(format: "20%02d-%02d-%02dT02:00:00.000Z", $0 % 30, $0 % 12 + 1, $0 % 28 + 1) }
+        let start = Date()
+        for _ in 0..<4 { for d in dates { _ = ISODates.parse(d) } }
+        XCTAssertLessThan(Date().timeIntervalSince(start), 0.5, "20 000 lecturas deben tardar poco: ¿se volvió a ICU?")
+    }
 }
