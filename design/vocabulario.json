@@ -124,6 +124,11 @@
   ],
   "formatos": [
     { "texto": "termina a las", "en": ["tv", "ios"], "evitar": ["acaba a las", "Termina a las"] },
+    { "texto": "Después: ", "en": ["tv", "ios"], "nota": "EN3 (3 dic 2026): en Seguir viendo, el capítulo que sigue al que dejaste («Después: T4 E4»), al enfocarlo." },
+    { "texto": " vistas", "en": ["tv", "ios"], "nota": "EN6 (3 dic 2026): cuántas de una saga ya viste, junto a su nombre («1 de 2 vistas»)." },
+    { "texto": "Avísame", "en": ["tv", "ios"], "nota": "EN5 (3 dic 2026): en «Llega pronto», pedir que te avise el día del estreno; ya pedido dice «Te aviso ese día»." },
+    { "texto": "Te aviso ese día", "en": ["tv", "ios"], "nota": "EN5: el aviso de un estreno ya pedido, en turquesa. La TV lo dice ese día con un aviso en pantalla; el iPhone, con una notificación." },
+    { "texto": "Para terminar la saga", "en": ["tv", "ios"], "nota": "EN6: el porqué de la saga a la que te faltan 1 o 2 (en la TV, arriba al enfocarla)." },
     { "texto": "quedan ", "en": ["tv", "ios"], "nota": "Lo que falta de un video: «quedan 20 min»." }
   ],
   "causas": [

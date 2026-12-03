@@ -31,6 +31,7 @@ import { createSearch } from "./components/search.js";
 import { createSheet } from "./components/sheet.js";
 import { createSources } from "./components/sources.js";
 import { createShelf } from "./components/shelf.js";
+import { setReminded } from "./components/entradas.js";
 import { createStatusBar } from "./components/status-bar.js";
 import { createLogin } from "./components/login.js";
 import { createTitle, titleRef } from "./components/title.js";
@@ -1862,12 +1863,38 @@ function pick(r, c) {
     const item = current();
     if (item?.source === "genre") return openGenre(item);
     if (item?.source === "collection") return openCollection(item);
+    if (item?.source === "coming") return toggleComing(item); // EN5: «Avísame» / quitar el aviso
     // Lo mismo que A: una descarga a medias dice cómo va y lo que baja en la nube abre su hoja (RX1-TV-A), no se reproduce.
     if (item?.download && item.download.status !== "done") return openMenu(downloadMenu(item));
     if (item?.request && item.request.state !== "ready") return runCommand({ type: "rd-request-menu", hash: item.request.hash, row: true });
     return launch(item);
   }
   setFocus(r, c);
+}
+
+/**
+ * EN5 «Llega pronto» (3 dic 2026): A (o el clic, o el dedo) pide el aviso de ese estreno o lo quita. Cambia al instante en la
+ * tarjeta y, si el servidor no lo guarda, regresa y lo dice. Ese día la TV avisa en pantalla (api/foryou.py · tell_due).
+ */
+async function toggleComing(item) {
+  const card = document.querySelector(".is-focused.card--coming");
+  // La tarjeta, el botón de arriba («Avísame» / «Quitar el aviso») y el pie dicen lo mismo al instante.
+  const show = (on) => {
+    if (card) setReminded(card, item, on);
+    else item.coming.reminded = on;
+    if (current() === item) ui.hero.update(item, glyphs(), { immediate: true, runningId: state.running?.id });
+    renderHints();
+  };
+  const on = !item.coming.reminded;
+  sound.play("select");
+  show(on);
+  try {
+    await api.comingRemind(item.coming.tmdb_id, item.title, item.coming.release, on);
+    ui.toast.show(on ? `Te aviso el ${item.coming.date}` : "Ya no te aviso", { tone: on ? "success" : "info", detail: item.title });
+  } catch (err) {
+    show(!on);
+    ui.toast.show("No pude guardar el aviso", failure(retry(() => toggleComing(item)), { err }));
+  }
 }
 
 // En todas las filas (no solo las de la sección): también llega desde Buscar.
@@ -2264,6 +2291,7 @@ function handleRows(action, { repeat = false } = {}) {
     case "select": {
       if (item?.source === "genre") return openGenre(item); // Por género: su lista completa
       if (item?.source === "collection") return openCollection(item);
+      if (item?.source === "coming") return toggleComing(item); // EN5: «Avísame» / quitar el aviso
       if (item?.download && item.download.status !== "done") return openMenu(downloadMenu(item)); // aún no está: cómo va
       // RX1-TV-A: lo que baja en la nube abre su hoja (cuánto lleva, «Cancelar pedido»); lo listo arranca, como Seguir viendo.
       if (item?.request && item.request.state !== "ready") return runCommand({ type: "rd-request-menu", hash: item.request.hash, row: true });
@@ -2277,7 +2305,7 @@ function handleRows(action, { repeat = false } = {}) {
       return sound.play("error"); // X sin nada que hacer: un "no" suave en vez de silencio
     }
     case "options":
-      if (item?.source === "genre" || item?.source === "collection") return sound.play("error"); // una lista no tiene opciones
+      if (item?.source === "genre" || item?.source === "collection" || item?.source === "coming") return sound.play("error"); // una lista no tiene opciones; un estreno, solo su aviso (A)
       if (item?.download) return openMenu(downloadMenu(item));
       if (item?.request) return runCommand({ type: "rd-request-menu", hash: item.request.hash, row: true }); // su hoja, también ya listo
       return openMenu(gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked(),

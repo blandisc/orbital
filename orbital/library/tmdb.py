@@ -484,7 +484,22 @@ class Tmdb:
         raw = self._get(f"/collection/{int(collection_id)}")
         parts = [p for p in raw.get("parts") or [] if isinstance(p, dict) and isinstance(p.get("id"), int)]
         parts.sort(key=lambda p: str(p.get("release_date") or "9999"))
-        return [{"kind": "movie", "id": p["id"]} for p in parts]
+        return [{"kind": "movie", "id": p["id"], "release": str(p.get("release_date") or "")[:10] or None} for p in parts]
+
+    def upcoming(self, region: str) -> list[dict]:
+        """Los estrenos de cine de tu país (EN5 «Llega pronto», como `Tmdb.upcomingMovies` del iPhone): {tmdb_id, title,
+        release, poster, backdrop}, en el orden de TMDB."""
+        raw = self._get("/movie/upcoming", region=region, page=1)
+        out = []
+        for row in raw.get("results") or []:
+            if not isinstance(row, dict) or not isinstance(row.get("id"), int):
+                continue
+            title = str(row.get("title") or row.get("name") or "").strip()
+            release = str(row.get("release_date") or "")[:10]
+            if title and release:
+                out.append({"tmdb_id": row["id"], "title": title, "release": release,
+                            "poster": image(row.get("poster_path"), "w342"), "backdrop": image(row.get("backdrop_path"), "w780")})
+        return out
 
     def person(self, person_id: int) -> dict:
         """Una persona (al elegir su cara en la ficha), como el iPhone: foto, de dónde es, su biografía (en español; si

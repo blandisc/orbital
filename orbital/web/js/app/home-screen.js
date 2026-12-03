@@ -34,8 +34,25 @@ export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems
   function renderHome() {
     const mine = homeMyList(getLists(), getItems(), traktLinked());
     loadDoor();
+    loadSaga();
     ui.home.render(state.allRows, { runningId: state.running?.id, glyphs: glyphs(), hidden: state.hidden, airing: state.airing,
-      offline: state.online === false, mylist: mine.items, mylistEdit: mine.edit, decide: state.online === false ? null : door });
+      offline: state.online === false, mylist: mine.items, mylistEdit: mine.edit, decide: state.online === false ? null : door,
+      saga: state.online === false ? null : saga });
+  }
+
+  /** EN6 «Para terminar la saga» (3 dic 2026): de tus últimas películas, una saga a la que le falten 1 o 2. Cada hora; sin
+   * Trakt o sin TMDB, el servidor dice que no hay (la fila no sale). */
+  let saga = null;
+  let sagaAt = 0;
+  function loadSaga() {
+    if (Date.now() - sagaAt < 60 * 60_000) return;
+    sagaAt = Date.now();
+    api.saga().then((res) => {
+      const next = res?.saga?.next ? res.saga : null;
+      if (JSON.stringify(next) === JSON.stringify(saga)) return;
+      saga = next;
+      if (inHome()) renderHome();
+    }, () => { sagaAt = 0; });
   }
 
   /** NQ-1: los tres de hoy para la puerta de «Decide por mí» (cada media hora). Sin propuestas (sin Stremio, sin red), no hay

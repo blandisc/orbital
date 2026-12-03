@@ -21,7 +21,7 @@ export const GROUPS = [
   { id: "top10", label: "Top 10" }, { id: "milista", label: "Mi lista" }, { id: "general", label: "Recomendadas y populares" },
   { id: "fresh", label: "Nuevo en tus plataformas" }, { id: "platforms", label: "Tus plataformas" }, { id: "awards", label: "Premios" },
   { id: "studios", label: "Estudios" }, { id: "genre-top", label: "Mejor calificadas por género" }, { id: "seasons", label: "Temporadas" },
-  { id: "years", label: "Por año" }, { id: "estrenos", label: "Próximos estrenos" },
+  { id: "years", label: "Por año" }, { id: "estrenos", label: "Próximos estrenos" }, { id: "coming", label: "Llega pronto" },
   { id: "lists", label: "Tus listas" }, { id: "genres", label: "Por género" },
 ];
 
@@ -74,6 +74,25 @@ export function itemsOf(itemsById, list, filter = "all") {
 }
 
 const posterOf = (i) => i?.image || null;
+
+/** «En 4 días», «Mañana»: la cuenta atrás del sello de «Llega pronto», como `ComingSoonEntry` del iPhone. */
+export function comingCountdown(days) {
+  return days === 1 ? "Mañana" : `En ${days} días`;
+}
+
+/** Un estreno de «Llega pronto» (`/api/foryou/list?id=coming`) como tarjeta: su día, cuánto falta y si ya pediste aviso. */
+export function comingItem(i) {
+  const day = new Date(`${i.release}T12:00:00`);
+  // «sábado 5 de diciembre», como Orbital escribe una fecha («el miércoles 4»), sin la coma de `toLocaleDateString`.
+  const date = `${day.toLocaleDateString("es-MX", { weekday: "long" })} ${day.getDate()} de ${day.toLocaleDateString("es-MX", { month: "long" })}`;
+  return {
+    id: `coming:${i.tmdb_id}`, title: i.title, source: "coming", kind: "movie", image: i.image, hero: i.hero || null,
+    subtitle: `Película · ${date}`,
+    coming: { tmdb_id: i.tmdb_id, release: i.release, days: i.days, reminded: !!i.reminded,
+      day: String(day.getDate()), month: day.toLocaleDateString("es-MX", { month: "short" }).replace(".", ""), date },
+    extra: { kind: "movie", eyebrow: "Llega pronto", description: "" },
+  };
+}
 /** El rótulo del héroe con una tarjeta enfocada: qué es (su dato ya va debajo del nombre). */
 const EYEBROW = { award: "Premio", studio: "Estudio", year: "Por año", genre: "Género", season: "Temporada" };
 const card = (id, title, collection, extra = {}) => ({ id, title, source: "collection", collection, subtitle: collection.detail || "", ...extra });
@@ -227,6 +246,9 @@ export function mediaRows(lists = [], itemsById = {}, { filter = "all", years = 
   collections("year", "Por año", "years");
 
   if (byId.estrenos) plain("estrenos", byId.estrenos.title, itemsOf(itemsById, byId.estrenos), { seal: "trakt", group: "estrenos" });
+  // EN5 «Llega pronto» (3 dic 2026): los estrenos de cine con su día y «Avísame». Sin IMDb todavía: no pasan por `itemsOf`.
+  const coming = filter === "series" ? [] : (itemsById[keyOf("coming", null)] || []).filter((i) => i?.tmdb_id).map(comingItem);
+  if (byId.coming && coming.length) rows.push({ id: "curated:coming", title: "Llega pronto", group: "coming", coming: true, items: coming });
 
   const listCard = (l, source) => {
     const got = itemsOf(itemsById, l);

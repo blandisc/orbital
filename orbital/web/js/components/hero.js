@@ -3,6 +3,7 @@ import { bytes, duration, genres, lastPlayed, percent } from "../core/format.js"
 import { ICONS, isTitleItem, platformMark, systemIconName } from "../core/icons.js";
 import { alternativeRunner, isGame, isWatchable, primaryLabel, runnerName } from "../core/library.js";
 import { trimmedLogo } from "../core/foryou.js";
+import { comingCountdown } from "../core/media-plan.js";
 import { Button } from "./button.js";
 import { appIcon } from "./card.js";
 import { Eyebrow, Pill, PlatformMark } from "./ui.js";
@@ -17,6 +18,7 @@ export function reasonOf(item) {
   const extra = item.extra || {};
   if (item.source === "collection") return item.collection?.type === "platform" ? reasonOnly(extra.eyebrow) : null;
   if (item.category === "cloud") return reasonOnly(extra.eyebrow);
+  if (item.source === "coming") return "Llega pronto"; // EN5
   if (item.source === "cinemeta" || item.source === "genre") return reasonOnly(extra.eyebrow) || (item.progress > 0 ? "Seguir viendo" : null);
   return eyebrowOf(item);
 }
@@ -24,7 +26,7 @@ export function reasonOf(item) {
 /** De dónde es lo enfocado, al principio de la línea de datos: su ícono (el de su app, su consola o su colección) y su nombre
  * («Steam», «Nintendo Switch», «Premio»). Una película o serie no: su tipo ya lo dicen el arte y sus datos. */
 function whereOf(item) {
-  if (item.source === "cinemeta" || item.source === "stremio" || item.source === "genre" || item.category === "cloud") return null;
+  if (item.source === "cinemeta" || item.source === "stremio" || item.source === "genre" || item.source === "coming" || item.category === "cloud") return null;
   const collection = item.source === "collection";
   if (collection && item.collection?.type === "platform") return null;
   const text = collection ? item.extra?.eyebrow : item.subtitle || item.category;
@@ -170,6 +172,10 @@ export function createHero({ onAction, onKind = null, onTool = null }) {
     }
     if (extra.port) list.push(h("span", {}, "Versión para PC")); // un port (gow3_pc…): en la sección de su consola, sin emulador
     if (item.favorite) list.push(h("span", { class: "hero__fact--favorite" }, svg(ICONS.heartFill), "Favorito"));
+    if (item.source === "coming") { // EN5: un estreno dice qué día sale y cuánto falta («Película · Sábado 5 de diciembre · En 2 días»)
+      const c = item.coming;
+      list.splice(0, list.length, ...["Película", c.date[0].toUpperCase() + c.date.slice(1), comingCountdown(c.days)].map((text) => h("span", {}, text)));
+    }
     if (item.source === "collection") { // una tarjeta de colección: qué es y cuántos tiene, no «Sin jugar todavía»
       const c = item.collection || {};
       list.splice(0, list.length, ...[where, ...[c.detail, c.count != null && `${c.count} títulos`].filter(Boolean).map((text) => h("span", {}, text))].filter(Boolean));

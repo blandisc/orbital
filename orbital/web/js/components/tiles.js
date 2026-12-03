@@ -4,6 +4,7 @@ import { kicker, platformColor, systemColor } from "../core/home.js";
 import { ICONS, isTitleItem, platformMark, systemIconName } from "../core/icons.js";
 import { alternativeRunner, isGame, isWatchable, needsInternet, primaryLabel } from "../core/library.js";
 import { Button } from "./button.js";
+import { endsAt } from "./decide.js";
 import { Badge, Eyebrow, PlatformMark, Progress } from "./ui.js";
 import { reasonOnly } from "../core/format.js";
 
@@ -42,6 +43,19 @@ export function detailOf(item, now = Date.now()) {
 }
 
 /**
+ * EN3 (3 dic 2026, como `EndsAt` del iPhone): lo que dejaste a medias dice a qué hora termina si lo sigues ahora
+ * («termina a las 9:40 p. m.») y, en una serie, el capítulo que viene después («Después: T4 E4»). Solo en Seguir viendo y
+ * con lo que falta medido (`extra.left`, segundos); el que sigue, si ya salió (`extra.after`, del servidor). EN6: la que
+ * sigue de una saga dice a qué hora termina entera (`extra.ends`, minutos).
+ */
+export function watchingNext(item, now = new Date()) {
+  if (item.extra?.ends) return [endsAt({ minutes: item.extra.ends }, now)];
+  if (item.category !== "continue") return [];
+  const left = Number(item.extra?.left) || 0;
+  return [left >= 60 && endsAt({ minutes: Math.round(left / 60) }, now), item.extra?.after && `Después: ${item.extra.after}`];
+}
+
+/**
  * El porqué sobre el título del destacado, como el `Eyebrow` del iPhone: «Seguir viendo» (a medias o el episodio que toca de
  * lo que sigues), «Seguir jugando», o el porqué que trae el título de su lista («En Mi lista», «En tendencia»). Lo abierto ya
  * lo dice su botón («Volver al juego»): sin rótulo. R2 (11 nov 2026): una serie de Mi lista que nunca empezaste decía
@@ -73,7 +87,7 @@ export function FeatureHero(item, { runningId = null, glyphs = {}, onAction, rea
   const alt = !isWatchable(item) && alternativeRunner(item) && `Con ${alternativeRunner(item).name}`;
   const press = (action) => (event) => { event.stopPropagation(); onAction?.(action); };
   const why = reason || eyebrowOf(item, runningId) || (open ? "Abierto ahora" : null);
-  const detail = detailOf(item);
+  const detail = [detailOf(item), ...watchingNext(item)].filter(Boolean).join(" · ");
   return h("div", { class: ["feature-hero", needsInternet(item) && "needs-internet"] },
     Eyebrow(why, { className: "feature-hero__eyebrow" }),
     item.extra?.logo ? featureLogo(item.extra.logo, item.title) : h("h2", { class: "feature-hero__title" }, item.title),

@@ -422,7 +422,19 @@ class DemoTmdb:
 
     def collection_parts(self, collection_id):  # la saga del demo: las dos de Dune (los ids del filtro avanzado ya traen su IMDb)
         keys = list(M)
-        return [{"kind": "movie", "id": self.FILTER_BASE + keys.index(k)} for k in ("dune1", "dune2") if k in keys]
+        return [{"kind": "movie", "id": self.FILTER_BASE + keys.index(k), "release": f"{M[k]['year']}-03-01"} for k in ("dune1", "dune2") if k in keys]
+
+    def collection_of(self, imdb):  # EN6: la saga de Dune (viste la segunda: falta la primera)
+        return {"id": 726871, "name": "Dune: colección"} if imdb in (M["dune1"]["imdb"], M["dune2"]["imdb"]) else None
+
+    def upcoming(self, region):  # EN5 «Llega pronto»: estrenos de mentiras a unos días de hoy (con el arte del demo)
+        import datetime as dt
+
+        day = lambda n: (dt.date.today() + dt.timedelta(days=n)).isoformat()  # noqa: E731
+        picks = [("oppen", 2, "Odisea"), ("arrival", 9, "Proyecto Fin del Mundo"), ("br", 16, "La sustancia"), ("inter", 30, "Avatar: Fuego y ceniza")]
+        return [{"tmdb_id": 900 + n, "title": title, "release": day(days),
+                 "poster": f"https://images.metahub.space/poster/medium/{M[k]['imdb']}/img",
+                 "backdrop": f"https://images.metahub.space/background/medium/{M[k]['imdb']}/img"} for n, (k, days, title) in enumerate(picks)]
 
     def person(self, person_id):  # una persona: su filmografía con los títulos del demo
         picks = ["severance", "dune2", "inter", "br", "arrival", "tlou", "andor", "oppen"]
@@ -456,7 +468,8 @@ class DemoTmdb:
         if tmdb_id >= self.FILTER_BASE:
             entries = list((S if kind == "series" else M).values())
             e = entries[(tmdb_id - self.FILTER_BASE) % len(entries)]
-            return {"kind": kind, "imdb": e["imdb"], "title": e["title"], "year": e["year"], "rating": 7.5, "overview": "", "seasons": None,
+            return {"kind": kind, "tmdb_id": tmdb_id, "imdb": e["imdb"], "title": e["title"], "year": e["year"], "runtime": e.get("runtime"),
+                    "rating": 7.5, "overview": "", "seasons": None,
                     "poster": f"https://images.metahub.space/poster/medium/{e['imdb']}/img",
                     "backdrop": f"https://images.metahub.space/background/medium/{e['imdb']}/img"}
         return {"rating": round(6.8 + (tmdb_id % 22) / 10, 1)}

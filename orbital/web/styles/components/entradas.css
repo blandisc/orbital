@@ -1,0 +1,45 @@
+/* Las entradas de recomendación (entradas.js, plan del motor 2–3 dic 2026), como Entradas*.swift del iPhone. */
+
+/* EN5 «Llega pronto»: el póster un poco apagado (todavía no se puede ver), su sello de vidrio con el día arriba a la
+   izquierda y, abajo sobre su velo, la cuenta atrás y la campana. Enfocado, el arte recupera su luz. */
+.card--coming .card__image { filter: brightness(var(--coming-dim)); transition: filter var(--duration-base) var(--ease-out); }
+.is-focused.card--coming .card__image { filter: none; }
+.coming__stamp {
+  position: absolute; left: var(--inset-poster); top: var(--inset-poster); z-index: var(--z-above);
+  display: flex; flex-direction: column; align-items: center; min-width: var(--coming-stamp-width); padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm); background: var(--color-glass); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass);
+  line-height: var(--leading-title); font-variant-numeric: tabular-nums;
+}
+.coming__day { font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking); }
+.coming__month { font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking); color: var(--color-text-muted); }
+.coming__foot {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--z-raised);
+  display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-6) var(--inset-poster) var(--inset-poster);
+  background: var(--gradient-art-base);
+}
+.coming__when, .coming__remind {
+  font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking);
+  line-height: var(--leading-title); text-shadow: var(--shadow-text-strong);
+}
+.coming__when { color: var(--color-on-art-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* «Te aviso ese día» no cabe en un póster angosto: baja a un segundo renglón en vez de cortarse (nada se corta, § 6). */
+.coming__remind { display: flex; align-items: flex-start; gap: var(--space-1); color: var(--color-text); overflow-wrap: break-word; }
+.coming__remind svg { flex: none; margin-top: var(--coming-icon-drop); width: var(--icon-sm); height: var(--icon-sm); stroke: currentColor; fill: none; stroke-width: var(--stroke-regular); }
+/* Ya pedido: «Te aviso ese día» en turquesa, el de lo que ya está bien (--color-ok; --color-reason es solo del porqué). */
+.coming__remind--on { color: var(--color-ok); }
+
+/* EN6 «Para terminar la saga» (en el Inicio): las que ya viste, en chico (`--saga-seen-share` del alto de la fila), un poco
+   apagadas y con su palomita de vidrio arriba a la derecha: la única señal de «ya la viste». La cuenta, en la orilla. */
+.card--saga-seen { --card-height: calc(var(--saga-height) * var(--saga-seen-share)); }
+.card--saga-seen .card__image { filter: brightness(var(--coming-dim)); }
+.is-focused.card--saga-seen .card__image { filter: none; }
+.saga__seen {
+  position: absolute; right: var(--inset-poster); top: var(--inset-poster); z-index: var(--z-above);
+  display: grid; place-items: center; width: var(--saga-check); height: var(--saga-check); border-radius: var(--radius-pill);
+  background: var(--color-glass); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass); color: var(--color-text);
+}
+.saga__seen svg { width: var(--icon-sm); height: var(--icon-sm); stroke: currentColor; fill: none; stroke-width: var(--stroke-regular); }
+/* «2 de 3 vistas» junto al nombre (no en la orilla): sobre el arte, con su sombra. */
+.saga__head .section-head__end { margin-left: var(--space-4); }
+.saga__count { font-size: var(--type-label); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking);
+  color: var(--color-on-art-secondary); text-shadow: var(--shadow-text-strong); font-variant-numeric: tabular-nums; }

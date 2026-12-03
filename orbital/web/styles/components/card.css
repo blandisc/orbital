@@ -233,6 +233,17 @@
 /* Con avance (A continuación): el logo y el nombre se suben arriba de la barra; antes el logo la tapaba. */
 .card--has-progress :is(.card__logo, .card__label) { bottom: calc(2 * var(--inset-poster) + var(--progress-height)); }
 
+/* EN2 (3 dic 2026): una ancha con porqué («Porque viste Dune»). Quieta, el logo abajo; enfocada, el logo sube lo que mide
+   un renglón del porqué (`--entrada-rise`) y el porqué aparece debajo, en turquesa (Eyebrow). Solo se mueve lo enfocado. */
+.card--entrada :is(.card__logo, .card__meta) { transition: transform var(--duration-base) var(--ease-out); }
+.card__reason {
+  position: absolute; left: var(--inset-poster); right: var(--inset-poster); bottom: var(--inset-poster); z-index: var(--z-raised);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; transition: opacity var(--duration-base) var(--ease-out);
+}
+.is-focused.card--entrada .card__reason { opacity: 1; }
+.is-focused.card--entrada :is(.card__logo, .card__meta) { transform: translateY(calc(-1 * var(--entrada-rise))); }
+
 /* El nombre sobre el arte (Por género), abajo a la izquierda con el margen del póster, sobre su velo (.card__veil, C10: antes
    contaba con que el arte fuera oscuro abajo). Entero, en dos renglones si hace falta (P4: «Ciencia fi…» en el póster de Buscar). */
 .card__label { position: absolute; left: var(--inset-poster); right: var(--inset-poster); bottom: var(--inset-poster); z-index: var(--z-raised);

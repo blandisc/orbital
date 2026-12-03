@@ -105,7 +105,7 @@ export const isSeries = (item) => item?.source === "cinemeta" && String(item?.id
 
 /** Las apps y la multimedia no muestran "Sin jugar todavía". */
 export const isGame = (item) => !!item && !isWatchable(item) && item.category !== "media" && item.category !== "apps" && item.source !== "genre"
-  && item.source !== "collection";
+  && item.source !== "collection" && item.source !== "coming";
 
 /**
  * Texto del botón principal. `runningId`: lo que está abierto ahora (se vuelve a él, no se relanza).
@@ -122,6 +122,7 @@ export const primaryLabel = (item, runningId = null) => {
   // Lo pedido a la nube (RX1-TV-A): ya listo, se ve; si no, su hoja (cuánto lleva). La barra es lo bajado, no lo visto.
   if (item?.request) return item.request.state === "ready" ? "Ver" : "Cómo va";
   if (item?.source === "genre") return "Ver títulos"; // Por género: abre su lista
+  if (item?.source === "coming") return item.coming?.reminded ? "Quitar el aviso" : "Avísame"; // EN5 «Llega pronto»
   // Una tarjeta de colección (plataforma, premio, estudio, año, lista) abre su lista; «Porque viste X», su ficha.
   if (item?.source === "collection") return item.collection?.type === "seed" ? "Ficha" : item.collection?.type === "decide" ? "Decide por mí" : "Ver la lista";
   if (item?.category === "apps" || item?.category === "media") return "Abrir"; // YouTube, Stremio: no se «juegan»

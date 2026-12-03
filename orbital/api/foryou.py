@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 
 from fastapi import APIRouter, HTTPException
@@ -10,12 +11,13 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from .. import companion
-from ..foryou import SERVICE_ERRORS, pools
+from ..foryou import SERVICE_ERRORS, entries, pools
 from ..library import rawg, tmdb, trakt
 from .deps import Deps
 from .slow import slow
 
 log = logging.getLogger(__name__)
+_REMINDERS_WATCHED = threading.Event()  # el vigía de «Llega pronto» ya corre en este proceso
 
 
 class DismissRequest(BaseModel):
@@ -52,6 +54,13 @@ class MatchRequest(BaseModel):
 class FollowRequest(BaseModel):
     id: str
     following: bool
+
+
+class RemindRequest(BaseModel):
+    tmdb_id: int
+    title: str = ""
+    release: str = ""
+    on: bool = True
 
 
 class DropRequest(BaseModel):
@@ -513,6 +522,43 @@ def router(d: Deps) -> APIRouter:
     def watched() -> dict:
         """Los IMDb de lo que ya viste en Trakt (para «Ocultar lo que ya vi»)."""
         return {"ids": foryou.watched_ids()}
+
+    @r.get("/coming-soon")
+    @slow
+    def coming_soon() -> dict:
+        """EN5 «Llega pronto»: los próximos estrenos de cine con cuántos días faltan y si ya pediste aviso."""
+        return entries.coming_soon(foryou)
+
+    @r.post("/coming-soon/remind")
+    def coming_soon_remind(body: RemindRequest) -> dict:
+        """«Avísame» / quitar el aviso de un estreno; ese día la TV lo dice con un aviso."""
+        return entries.remind(foryou, body.tmdb_id, body.title, body.release, body.on)
+
+    @r.get("/saga")
+    @slow
+    def saga() -> dict:
+        """EN6 «Para terminar la saga»: {saga: None} si no hay una a la que le falten 1 o 2."""
+        return {"saga": entries.saga(foryou)}
+
+    def tell_due() -> None:
+        """Una vez por hora: el estreno que pediste se anuncia el día que sale (una sola vez)."""
+        try:
+            for r in entries.remind_due(foryou):
+                d.catalog.notify({"type": "toast", "tone": "success", "message": f"Hoy se estrena {r['title']}",
+                                  "detail": "Lo pediste en «Llega pronto»"})
+        except Exception:  # noqa: BLE001 - un aviso que falla no tumba nada; se reintenta en una hora
+            log.exception("Llega pronto: no pude revisar los avisos")
+        timer = threading.Timer(3600, tell_due)
+        timer.daemon = True
+        timer.start()
+
+    # Solo la TV de verdad (config de un archivo, como la caché de ForYou) y una vez por proceso: las pruebas arman cientos de
+    # apps y cada una dejaba su hilo esperando.
+    if getattr(d.config, "source", None) and not _REMINDERS_WATCHED.is_set():
+        _REMINDERS_WATCHED.set()
+        starter = threading.Timer(60, tell_due)  # al minuto de arrancar, no en medio del arranque
+        starter.daemon = True
+        starter.start()
 
     @r.get("/details")
     @slow

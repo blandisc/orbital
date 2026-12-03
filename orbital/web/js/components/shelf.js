@@ -8,6 +8,7 @@ import { ArtFit } from "./art-fit.js";
 import { Card, RankedCard } from "./card.js";
 import { CollectionCard, SourceBadge } from "./collection-card.js";
 import { DecideDoor } from "./decide.js";
+import { ComingCard } from "./entradas.js";
 import { Badge, EmptyState, Eyebrow, PosterSkeletons, SectionHead } from "./ui.js";
 import { ScrollCue } from "./scroll-cue.js";
 
@@ -118,14 +119,18 @@ export function createShelf({ onPick, onMore, onSwipe }) {
   function makeRow(row, r, popId) {
     // Un Top 10 (row.ranked): cada póster con su cifra grande detrás, como en Para ti y el iPhone.
     const built = row.items.map((item, c) => {
+      // EN2 (3 dic 2026): lo sugerido de «Porque viste» va en paisaje con su logo, y al enfocarlo dice su porqué.
+      const entrada = !!row.stage && c >= row.stage.seeds;
       const options = {
-        onPress: () => onPick(r, c), onMore: onMore && (() => onMore(r, c)), showAgo: row.id === "recent" || row.id === "jump", pop: item.id === popId, wide: !!row.spotlight,
+        onPress: () => onPick(r, c), onMore: onMore && (() => onMore(r, c)), showAgo: row.id === "recent" || row.id === "jump", pop: item.id === popId,
+        wide: !!row.spotlight || entrada, reason: entrada ? `Porque viste ${row.stage.title}` : null,
         onRatio: () => r === focus.r && place(), // la portada real cambió el ancho
       };
       // Una tarjeta de colección (plataforma, premio, estudio, año, lista): la abre completa, como en el iPhone.
       if (item.collection?.type === "decide") return { card: DecideDoor({ picks: item.collection.picks }, options) }; // ¿No sabes qué ver?
       if (item.collection) return { card: CollectionCard(item, options) };
       if (row.timeline) return Dated(item, Card(item, options), c === row.startAt && c > 0);
+      if (row.coming) return { card: ComingCard(item, options) }; // EN5 «Llega pronto»
       return row.ranked ? RankedCard(item, { ...options, brand: row.brand }) : { card: Card(item, options) };
     });
     const cards = built.map((b) => b.card);

@@ -1,0 +1,111 @@
+"""Las entradas de recomendación que necesitan datos nuevos (plan del motor, 2 dic 2026), como el iPhone:
+
+  * EN5 «Llega pronto»: los estrenos de cine de tu país (TMDB /movie/upcoming), con «Avísame» → «Te aviso ese día».
+    El iPhone guarda sus avisos en el teléfono; la TV, en su estado (`coming_soon_reminders`), y ese día lo dice con un
+    aviso en pantalla (`remind_due`, una vez por estreno).
+  * EN6 «Para terminar la saga»: de lo último que viste (películas), una saga de TMDB a la que le falten 1 o 2
+    (`Saga.pick` del iPhone): «N de M vistas», la que sigue en grande y las vistas en chico.
+
+Funciones sobre la fachada `ForYou` (su caché, su TMDB, su región y lo que viste en Trakt), para no crecer la cadena.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import date
+
+from .base import SERVICE_ERRORS, SLOW_TTL
+
+log = logging.getLogger("orbital.foryou")
+
+COMING_LIMIT = 10  # los primeros diez, como ComingSoonModel
+REMINDERS = "coming_soon_reminders"  # [{tmdb_id, title, release, told}] en el estado de la TV
+SAGA_SEEDS = 4  # cuántas películas recientes se revisan (SagaModel)
+SAGA_MISSING = (1, 2)  # solo si faltan una o dos
+
+
+def _reminders(foryou) -> list[dict]:
+    rows = foryou.services.state.settings().get(REMINDERS) or []
+    return [r for r in rows if isinstance(r, dict) and isinstance(r.get("tmdb_id"), int)]
+
+
+def coming_soon(foryou, today: date | None = None) -> dict:
+    """Los próximos estrenos (después de hoy), del más cercano al más lejano, con cuántos días faltan y si ya pediste aviso."""
+    if not foryou.tmdb.configured:
+        return {"items": []}
+    today = today or date.today()
+    try:
+        rows = foryou.cache.get(f"tmdb:upcoming:{foryou.region}", SLOW_TTL, lambda: foryou.tmdb.upcoming(foryou.region), stale=True)
+    except SERVICE_ERRORS as exc:
+        log.info("Llega pronto: no pude leer los estrenos: %s", exc)
+        return {"items": []}
+    asked = {r["tmdb_id"] for r in _reminders(foryou)}
+    items = []
+    for row in sorted(rows, key=lambda r: r["release"]):
+        try:
+            day = date.fromisoformat(row["release"])
+        except ValueError:
+            continue
+        if day > today:
+            items.append({**row, "days": (day - today).days, "reminded": row["tmdb_id"] in asked})
+    return {"items": items[:COMING_LIMIT]}
+
+
+def remind(foryou, tmdb_id: int, title: str, release: str, on: bool) -> dict:
+    """«Avísame» (on) o quitar el aviso: queda en el estado de la TV hasta que pasa el día."""
+    rows = [r for r in _reminders(foryou) if r["tmdb_id"] != tmdb_id]
+    if on:
+        rows.append({"tmdb_id": int(tmdb_id), "title": str(title)[:200], "release": str(release)[:10], "told": False})
+    foryou.services.state.set_setting(REMINDERS, rows or None)
+    return {"tmdb_id": tmdb_id, "reminded": on}
+
+
+def remind_due(foryou, today: date | None = None) -> list[dict]:
+    """Los avisos de hoy que aún no se han dicho (se marcan dichos) y se olvidan los que ya pasaron."""
+    day = (today or date.today()).isoformat()
+    due, keep = [], []
+    for r in _reminders(foryou):
+        if r["release"] < day:
+            continue
+        if r["release"] == day and not r.get("told"):
+            due.append(r)
+            r = {**r, "told": True}
+        keep.append(r)
+    if due or len(keep) != len(_reminders(foryou)):
+        foryou.services.state.set_setting(REMINDERS, keep or None)
+    return due
+
+
+def saga(foryou, today: date | None = None) -> dict | None:
+    """«Para terminar la saga»: la primera saga (de tus últimas películas) a la que le falten 1 o 2 de las ya estrenadas.
+    None si no hay ninguna (la fila no sale)."""
+    if not foryou.tmdb.configured:  # lo último que viste ya viene de Trakt: sin Trakt, no hay semillas
+        return None
+    year = (today or date.today()).year
+    recent = [s for s in foryou._recent_seeds() if s.get("kind") == "movie" and s.get("imdb")]
+    watched = set(foryou.watched_ids()) | {s["imdb"] for s in recent}
+    seen_sagas: set[int] = set()
+    for seed in recent[:SAGA_SEEDS]:
+        try:
+            found = foryou.cache.get(f"saga:of:{seed['imdb']}", SLOW_TTL, lambda s=seed: foryou.tmdb.collection_of(s["imdb"]) or {})
+            if not found or found["id"] in seen_sagas:
+                continue
+            seen_sagas.add(found["id"])
+            parts = foryou.cache.get(f"saga:parts:{found['id']}", SLOW_TTL, lambda f=found: foryou.tmdb.collection_parts(f["id"]))
+            released = [p for p in parts if p.get("release") and int(p["release"][:4]) <= year]
+            details = [foryou.cache.get(f"saga:part:{p['id']}", SLOW_TTL, lambda p=p: foryou.tmdb.details("movie", p["id"]))
+                       for p in released]
+        except SERVICE_ERRORS as exc:
+            log.info("Saga: no pude leer la de %s: %s", seed.get("title"), exc)
+            continue
+        details = [d for d in details if d.get("imdb")]
+        seen = [d for d in details if d["imdb"] in watched]
+        missing = [d for d in details if d["imdb"] not in watched]
+        if not seen or len(missing) not in SAGA_MISSING:
+            continue
+        def part(d: dict) -> dict:
+            return {"imdb": d["imdb"], "tmdb_id": d.get("tmdb_id"), "title": d["title"], "year": d.get("year"), "runtime": d.get("runtime"),
+                    "poster": d.get("poster"), "backdrop": d.get("backdrop"), "seen": d["imdb"] in watched}
+        return {"id": found["id"], "name": found["name"], "total": len(details), "seen": len(seen),
+                "next": part(missing[0]), "parts": [part(d) for d in details]}
+    return None

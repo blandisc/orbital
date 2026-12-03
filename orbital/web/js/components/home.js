@@ -5,6 +5,7 @@ import { settler } from "../core/motion.js";
 import { measureFocusables, nextFocus } from "../core/spatial.js";
 import { Card } from "./card.js";
 import { DecideDoor, DecideDoorHero } from "./decide.js";
+import { SagaHead, SagaSeen, sagaItems } from "./entradas.js";
 import { ScrollCue } from "./scroll-cue.js";
 import { ConsoleHero, ConsoleTile, FeatureHero } from "./tiles.js";
 import { EmptyState, SectionHead } from "./ui.js";
@@ -38,6 +39,7 @@ export function emptyFeature(hasGames, hidden = 0, { glyph = null, onPress = nul
 /** Las filas del Inicio, de arriba abajo: la clave es el prefijo de su foco («card:3», «mine:0»…). */
 const ROWS = [
   { key: "card", track: "home__track--upnext" },
+  { key: "saga", track: "home__track--saga", icon: "movie" }, // EN6: solo si a una saga tuya le faltan 1 o 2
   { key: "mine", track: "home__track--posters", icon: "list" },
   { key: "console", track: "home__track--consoles", row: "home__consoles", icon: "gamepad" },
 ];
@@ -97,7 +99,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
   const visibleRows = () => rows.filter((r) => !r.row.hidden);
 
   function render(libraryRows, { runningId = null, glyphs = {}, hidden = 0, airing = {}, offline = false, mylist = [], mylistEdit = null,
-    decide = null } = {}) {
+    decide = null, saga = null } = {}) {
     options = { runningId, glyphs, airing: airing || {}, mylistEdit, decide };
     hiddenCount = hidden;
     staged = undefined; // se vuelve a pintar con los datos nuevos
@@ -138,6 +140,16 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     queue.forEach((item) => { const src = item.hero || item.image; if (src) new Image().src = src; });
     // Y los logos de «A continuación» y «Mi lista»: arriba se veía el nombre chiquito un buen rato hasta que llegaba (24 nov 2026).
     [...queue, ...model.mylist].forEach((item) => { if (item.extra?.logo) new Image().src = item.extra.logo; });
+
+    // EN6 «Para terminar la saga» (3 dic 2026, `SagaMosaic` del iPhone): la que sigue en ancho con su logo (enfocada, lo de
+    // arriba dice «Ver» y a qué hora termina) y las que ya viste en chico, con su palomita. «2 de 3 vistas» a la derecha.
+    const parts = saga ? sagaItems(saga) : [];
+    fill(rowOf.saga, parts.length > 0 && SagaHead(saga), parts.map((item, i) => {
+      targets.set(`saga:${i}`, { kind: "item", item });
+      const card = item.extra.seen ? SagaSeen(item, { onPress: pick(`saga:${i}`) }) : Card(item, { wide: true, onPress: pick(`saga:${i}`) });
+      card.dataset.focusId = `saga:${i}`;
+      return card;
+    }));
 
     // Lo tuyo de películas y series (D4-B): las mismas portadas de Películas y series; el nombre lo dice lo de arriba.
     for (const [key, title, items, extra] of [["mine", "Mi lista", model.mylist, { list: mylistEdit }]]) {

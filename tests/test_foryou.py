@@ -238,7 +238,7 @@ def test_streaming_platforms_come_from_tmdb_with_their_logo(make_foryou, net):
                                      "external_ids": {"imdb_id": "tt13443470"}}))
     net.on("GET", r"/tv/2\?", (200, {"id": 2, "name": "Sin IMDb", "external_ids": {}}))
     rows = {row["id"]: row for row in fy.lists()}
-    assert core(rows.values()) == [*CHART_LIST_IDS, "netflix", "disney", "hbo", "mygames"]
+    assert core(rows.values()) == [*CHART_LIST_IDS, "coming", "netflix", "disney", "hbo", "mygames"]  # EN5: «Llega pronto» con TMDB
     assert rows["netflix"]["logo"] == "https://image.tmdb.org/t/p/w154/n.png" and rows["netflix"]["split"]
     items = fy.list_items("netflix", "series")
     assert [(i["title"], i["detail"], i["why"]) for i in items] == [("Merlina", "2 temporadas", "En Netflix")]
@@ -1369,3 +1369,15 @@ def test_followed_series_lists_what_you_watched_with_its_bell_like_the_iphone(ma
                                     {"id": "tt1", "title": "Vieja", "year": 2010, "following": False}]
     with pytest.raises(foryou_mod.trakt_api.TraktAuthError):
         make_foryou(trakt_keys=False).followed_series()  # sin Trakt, «Conectar Trakt»
+
+
+def test_coming_list_brings_the_next_movie_premieres_as_cards(make_foryou, net):
+    """EN5 «Llega pronto»: la lista `coming` (TMDB /movie/upcoming) trae los estrenos que aún no salen, con su día y su aviso."""
+    fy = make_foryou(trakt_keys=False, tmdb_key="k")
+    later = date.fromordinal(date.today().toordinal() + 5).isoformat()
+    net.on("GET", r"/movie/upcoming", (200, {"results": [
+        {"id": 7, "title": "Estreno", "release_date": later, "poster_path": "/p.jpg"},
+        {"id": 8, "title": "Ya salió", "release_date": "2001-01-01", "poster_path": "/q.jpg"}]}))
+    assert any(row["id"] == "coming" for row in fy.lists())
+    items = fy.list_items("coming")
+    assert [(i["key"], i["days"], i["reminded"]) for i in items] == [("coming:7", 5, False)]

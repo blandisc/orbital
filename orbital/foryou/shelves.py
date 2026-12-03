@@ -23,9 +23,17 @@ from .base import (
     TRAKT_FAVORITES,
     load_awards,
 )
+from .entries import coming_soon
 from .items import video_item
 
 log = logging.getLogger("orbital.foryou")  # el mismo nombre de siempre: la bitácora no cambia
+
+
+def coming_item(e: dict) -> dict:
+    """Un estreno de «Llega pronto» como tarjeta de la tele: sin IMDb todavía (TMDB no siempre lo tiene), así que A no abre
+    ficha: pide o quita el aviso."""
+    return {"key": f"coming:{e['tmdb_id']}", "kind": "movie", "title": e["title"], "image": e["poster"], "hero": e["backdrop"],
+            "tmdb_id": e["tmdb_id"], "release": e["release"], "days": e["days"], "reminded": e["reminded"], "why": "Llega pronto"}
 
 
 class _Shelves(_Agenda):
@@ -95,6 +103,9 @@ class _Shelves(_Agenda):
             video.append({"id": f"jw:{brand}", "title": f"Tendencias en {name}", "icon": "chart", "source": "JustWatch",
                           "meta": f"Tendencia en JustWatch · {self._country()}", "split": True, "brand": brand,
                           "logo": charts_api.justwatch_logo(brand)})
+        if self.tmdb.configured:  # EN5 «Llega pronto»: los estrenos de cine de tu país, con «Avísame»
+            video.append({"id": "coming", "title": "Llega pronto", "icon": "calendar", "source": "TMDB",
+                          "meta": f"Estrenos de cine en {self._country()}"})
         found = self.platforms()
         for brand, (name, _) in tmdb_api.PLATFORMS.items():
             # Respaldo de cada plataforma: va siempre (si JustWatch trae películas pero no series, con «Series» no quedaba
@@ -197,6 +208,8 @@ class _Shelves(_Agenda):
             return self.cache.get(f"{list_id}:{kind}", POPULAR_TTL, lambda: self._addon_list(entry, kind))
         if list_id == "estrenos":
             return self.calendar()
+        if list_id == "coming":
+            return [coming_item(e) for e in coming_soon(self)["items"]]
         if list_id == "nuevo":
             return self.latest()
         if list_id == "critics":
