@@ -48,7 +48,7 @@ CONSOLES: dict[str, Console] = {
     "wii": Console("icube", frozenset({".iso", ".rvz", ".wbfs", ".ciso", ".gcz"})),
     "xbox": Console("dukex", frozenset({".iso", ".xiso"})),
     "xbox360": Console("xenios", frozenset({".iso", ".xex", ""})),  # "" = un paquete GOD (archivo sin extensión + .data)
-    "switch": Console("melonx", frozenset({".nsp", ".xci"})),
+    "switch": Console("nx", frozenset({".nsp", ".xci"})),
 }
 
 # id del iPhone → cómo se llama en la TV (pedazos, sin mayúsculas ni acentos). Igual que `PhoneGame.known`.
@@ -64,8 +64,8 @@ PHONE_GAMES: dict[str, tuple[str, ...]] = {
 }
 
 # La app de cada juego conocido (espejo del `engine:` de `PhoneGame.known`).
-GAME_ENGINES: dict[str, str] = {"bf2": "dukex", "pikmin": "icube", "gow3": "olympus", "mps": "mps", "mk8": "melonx",
-                                "lm3": "melonx", "bo2": "xenios", "emerald": "delta"}
+GAME_ENGINES: dict[str, str] = {"bf2": "dukex", "pikmin": "icube", "gow3": "olympus", "mps": "mps", "mk8": "nx-mk8",
+                                "lm3": "nx-lm3", "bo2": "xenios", "emerald": "delta"}
 
 # Los que necesitan su «versión para iPhone» ya preparada en `<carpeta de config>/juegos-iphone/<id>/` (God of War III
 # con la herramienta de Olympus). Si está, se manda esa. Si no, la TV dice cómo prepararlo.
@@ -73,6 +73,11 @@ NEEDS_PREP = {"gow3": "Se prepara con Olympus"}
 # Los que van dentro de su propia app y se instalan desde la Mac (Mario Party convertido para nxnative): nunca «Bajar».
 FROM_MAC = {"mps": "Va dentro de su app: se instala desde la Mac"}
 PREPARED_DIR = "juegos-iphone"
+
+
+def is_switch(engine: str | None) -> bool:
+    """Un juego de Switch: cada uno es su propia app que la Mac arma (`nx`, o `nx-<juego>` si ya tiene la suya, como el iPhone)."""
+    return engine == "nx" or (engine or "").startswith("nx-")
 
 MAX_FILES = 20_000  # God of War III trae ~7 800; más que esto no es un juego
 
@@ -164,7 +169,8 @@ def _raw_ok(m: Match, rom: Path) -> bool:
     """La app del iPhone lee este archivo de la TV tal cual (por su consola y su extensión)."""
     if m.phone in NEEDS_PREP or m.phone in FROM_MAC:
         return False
-    extensions = set().union(*(c.extensions for c in CONSOLES.values() if c.engine == m.engine))
+    extensions = set().union(*(c.extensions for c in CONSOLES.values()
+                               if c.engine == m.engine or (is_switch(c.engine) and is_switch(m.engine))))
     if not extensions:
         return False
     if rom.is_dir():
@@ -194,7 +200,7 @@ def game_files(item: LibraryItem, prepared: Path | None = None) -> list[GameFile
         data = rom.with_name(f"{rom.name}.data")
         if data.is_dir():
             found += _walk(data, f"{data.name}/")
-        if m.engine == "melonx" and SWITCH_EXTRAS:
+        if is_switch(m.engine) and SWITCH_EXTRAS:
             found += switch_extras(item, rom)
     return _stat(found)
 
@@ -847,7 +853,7 @@ def launch_hint(item: LibraryItem, m: Match) -> str | None:
         return _gamecube_id(rom)
     if m.engine == "dukex":
         return _xiso_title_id(rom)
-    if m.engine == "melonx":
+    if is_switch(m.engine):
         return switch_title_id(rom)
     return None
 
