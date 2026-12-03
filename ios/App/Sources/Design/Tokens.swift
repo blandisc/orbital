@@ -438,8 +438,6 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         /// La cifra de un Top 10: enorme y pesada; no crece con Dynamic Type (es un adorno, el puesto ya se dice en la etiqueta).
         /// Como la TV (`.card-ranked__number`): la letra de siempre en negrita y las cifras juntas (`--tracking-rank: -.08em`).
         static let rankTracking = -rankNumber * 0.08
-        /// El «10»: sus cifras más juntas y el póster encima de parte del cero (no empuja el póster ni se achata).
-        static let rankTwoDigitsOverlap = rankNumber * 0.42
         static let logoHero = CGFloat(DesignTokens.Size.logoHero) * (ProcessInfo.onMac ? Mac.heroScale : 1)
         /// El anillo de la pieza enfocada del mosaico y la línea fina de las demás.
         static let focusRing: CGFloat = 2.5, hairline = Stroke.hairline

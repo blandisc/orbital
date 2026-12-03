@@ -167,9 +167,8 @@ struct RankedPosterCard: View {
     }
 
     private var numberAndPoster: some View {
-        // El «10», del mismo tamaño que las demás: sus cifras más juntas y el póster le tapa un poco más el cero (como Netflix).
-        // El «1» es angosto: el póster casi lo tapaba; con él, apenas se encima.
-        HStack(alignment: .bottom, spacing: rank >= 10 ? -DS.Size.rankTwoDigitsOverlap : rank == 1 ? -DS.Space.s1 : -DS.Space.s6) {
+        // El póster tapa la misma parte de cada cifra (`RankNumber.tuck`): todas se leen enteras, del «1» al «10».
+        HStack(alignment: .bottom, spacing: -RankNumber.tuck(rank)) {
             // EN4 (3 dic 2026): la cifra es un contorno que se rellena al enfocar (el color de la plataforma, si lo hay).
             RankNumber(rank: rank, filled: focused, tint: tint)
             Group {

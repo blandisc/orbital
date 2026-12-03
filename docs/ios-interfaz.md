@@ -1168,6 +1168,10 @@ En la franja «Para esta noche» de Explorar y en las tarjetas sin logo, el nomb
 Todo nombre o texto que va encima de arte usa `.onArt()` (o `TitleLogo(dark:)`). `DesignRulesTests.testTitleOverArtIsLight`
 lo vigila en las entradas.
 
+Las cifras del Top 10 son un neón (`.neon(color, lit:)`): el contorno del color de la plataforma con su brillo, del mismo
+grosor en todas, el póster tapa la misma parte de cada una y ninguna enseña las uniones de su letra
+(`testOutlinedDigitsHaveNoSeams`).
+
 ### El arte nunca enseña su orilla (13 nov 2026)
 
 Fernando, de la ficha: «cuando le das para abajo… sale como un color sólido que corta el póster». Decidió AR1 · «Se funde».

@@ -16,3 +16,14 @@ extension DesignRulesTests {
         check(problems, "Un nombre sobre arte va en claro: ponle .onArt() (o dark:) al TitleLogo")
     }
 }
+
+/// Una cifra en contorno no enseña sus uniones (3 dic 2026: el «2» del Top 10 se veía cruzado por dentro). Cada letra se
+/// une en una sola pieza (`normalized()`) antes de trazarla.
+extension DesignRulesTests {
+    func testOutlinedDigitsHaveNoSeams() throws {
+        let file = repo.appendingPathComponent("ios/App/Sources/Design/Entradas.swift")
+        let text = try String(contentsOf: file, encoding: .utf8)
+        let problems = text.contains("CTFontCreatePathForGlyph") && !text.contains("glyph.normalized()") ? ["Entradas.swift"] : []
+        check(problems, "El contorno de una cifra dibuja sus uniones: une la letra con normalized() antes de trazarla")
+    }
+}
