@@ -1,6 +1,6 @@
 # Motor de recomendación: funciones, universos y hora (2 dic 2026)
 
-Propuesta para construir: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe (temas, motor y 16 módulos; espera M1–M8, IA y temas) · Entradas de Orbital: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera EN1–EN8; GR, IA, CN y M1–M8 siguen abiertos)
+Propuesta para construir: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe (temas, motor y 16 módulos; espera M1–M8, IA y temas) · Entradas de Orbital: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera EV1–EV8 y PZ; GR, IA, CN y M1–M8 siguen abiertos)
 
 ## Lo que Fer decidió
 
@@ -194,6 +194,33 @@ Estas ocho reemplazan a R1–R8:
 | EN6 | Saga en órbita | Colecciones | Anillo: palomita en las vistas y anillo turquesa en la que sigue |
 | EN7 | Mosaico de momento | Mosaicos de marca | Momentos en vez de marcas; el nombre va sobre la superficie, no sobre el arte |
 | EN8 | Banda con atmósfera | Bandas temáticas | La imagen oscura y desenfocada, sin color agregado; una por pantalla |
+
+## Entradas elevadas EV1–EV8 (3 dic, tercera vuelta)
+
+Fer pidió entradas más creativas, personalizables y pulidas, vistas como las revisaría un crítico de diseño. Siete notas del crítico:
+
+1. **Filo de luz:** borde interior de 1 px con una luz arriba y sombra de contacto, para que un póster oscuro no se pierda en el fondo.
+2. **Foco con profundidad:** el marco crece 7 % y el arte de adentro un poco más. En la Consola, el resto de la fila baja de brillo.
+3. **Una retícula para las marcas:** todas a la misma distancia del borde, con el mismo vidrio.
+4. **Jerarquía:** la línea 1 en seminegra y la 2 en gris; números del mismo ancho.
+5. **«Termina a las…»:** con luna de noche y sol de día.
+6. **Avance que flota:** barra redondeada dentro del arte.
+7. **Movimiento:** 240 ms, con una curva que frena suave y sin rebote; en el Móvil, la entrada se hunde al tocarla.
+
+**Lo nuevo de cada entrada:**
+
+| Entrada | Qué cambia |
+|---|---|
+| EV1 | Escenario y cinta cosida |
+| EV2 | El logo sube y aparece un avance en silencio (en el Móvil, solo con wifi) |
+| EV3 | Fotograma del capítulo en vez del arte de la serie (Futurama ahora usa su escena de T4 E3) y «Después: T4 E4» |
+| EV4 | Número de contorno que se rellena al enfocar |
+| EV5 | Sello con el día de la semana, cuenta atrás y una campana turquesa al pedir aviso |
+| EV6 | Una órbita punteada une los anillos de la saga |
+| EV7 | Dato vivo: clima, hora o día |
+| EV8 | Cifras del momento y puntos de avance |
+
+El panel «Personaliza» prende y apaga partes de la receta: tamaño, hora de término, porqué, marcas, esquinas y el foco que se mueve solo. Recomiendo PZ-1: que en Ajustes de cada persona solo aparezcan el tamaño y la hora de término.
 
 ## Principio: piezas fijas, recetas fijas, solo se llenan datos e imágenes
 
