@@ -142,6 +142,7 @@ struct GameLaunchView: View {
         // dirección de siempre (abre la app con el juego, sin «Volver a Orbital»), no una app que despierta sin saber qué abrir.
         var url = phone.openURL
         if phone.engine.usesMailbox {
+            await leaveArt(phone)
             do { try Buzon.dejar(PedidoDeJuego(juego: phone.id, abrir: phone.launchHint, nombre: game.title, partida: phone.partida), motor: phone.engine.id) }
             catch { url = phone.launch }
         }
@@ -166,6 +167,15 @@ struct GameLaunchView: View {
                 if opened { close(.handedOff(since)) } else { missing = .engine(phone.engine) }
             }
         }
+    }
+
+    /// UJ-2: el arte del telón junto al pedido, para que la app de consola abra con este mismo telón (sin arte, solo el nombre).
+    private func leaveArt(_ phone: PhoneGame) async {
+        var data: Data?
+        if let url = game.art.cover ?? game.art.hero, let image = await ImagePipeline.shared.image(url, maxPixel: DS.Games.curtainArtPixels) {
+            data = image.jpegData(compressionQuality: DS.Games.curtainArtQuality)
+        }
+        Buzon.dejarArte(data, motor: phone.engine.id)
     }
 
     /// Espera a que Orbital vuelva al frente (desde atrás no se puede abrir otra app).

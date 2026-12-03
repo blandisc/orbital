@@ -3572,6 +3572,17 @@
         }
       }
     },
+    "Al jugar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While playing"
+          }
+        }
+      }
+    },
     "Al menos": {
       "extractionState": "manual",
       "localizations": {
@@ -5613,6 +5624,17 @@
         }
       }
     },
+    "Botones, sonido e idioma valen para todas tus consolas.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buttons, sound and language apply to all your consoles."
+          }
+        }
+      }
+    },
     "Breaking Bad": {
       "extractionState": "manual",
       "localizations": {
@@ -6157,17 +6179,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Cada consola trae sus botones: palancas y gatillos en las de la TV; cruceta, A y B en las portátiles.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Each console brings its own buttons: sticks and triggers for TV consoles; D-pad, A and B for handhelds."
           }
         }
       }
@@ -7935,13 +7946,13 @@
         }
       }
     },
-    "Con un mando conectado, los botones en pantalla se esconden solos.": {
+    "Con un mando conectado se esconden solos.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With a controller connected, the on-screen buttons hide on their own."
+            "value": "They hide on their own when a controller is connected."
           }
         }
       }
@@ -11980,6 +11991,17 @@
         }
       }
     },
+    "El idioma cambia en los juegos que dejan elegirlo en su consola.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The language changes in games that let you pick it on their console."
+          }
+        }
+      }
+    },
     "El idioma, la versión y el ajuste de tiempo se recuerdan solos para cada serie o película.": {
       "extractionState": "manual",
       "localizations": {
@@ -14631,17 +14653,6 @@
         }
       }
     },
-    "Esconderlos con mando": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hide them with a controller"
-          }
-        }
-      }
-    },
     "Escondida": {
       "extractionState": "manual",
       "localizations": {
@@ -16981,6 +16992,17 @@
         }
       }
     },
+    "Guardar este momento": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save this moment"
+          }
+        }
+      }
+    },
     "Guardar momento": {
       "extractionState": "manual",
       "localizations": {
@@ -17699,6 +17721,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "App language"
+          }
+        }
+      }
+    },
+    "Idioma de los juegos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game language"
           }
         }
       }
@@ -25758,6 +25791,17 @@
         }
       }
     },
+    "No se guardó el sonido: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sound setting wasn't saved: %@"
+          }
+        }
+      }
+    },
     "No se pudo": {
       "extractionState": "manual",
       "localizations": {
@@ -25831,6 +25875,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The skin couldn't be saved"
+          }
+        }
+      }
+    },
+    "No se pudo guardar. Vuelve a intentarlo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save. Try again."
           }
         }
       }
@@ -35290,6 +35345,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sound"
+          }
+        }
+      }
+    },
+    "Sonido del juego": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game sound"
           }
         }
       }

@@ -124,6 +124,8 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
 
     /// Cuando el juego ya corre (DeltaCore lo arranca en `viewDidAppear`): los trucos se activan hasta entonces.
     var alEmpezar: (() -> Void)?
+    /// UJ-3: «Botones en pantalla» apagado en Orbital los esconde aunque no haya mando.
+    var botonesVisibles = true
     private static let vigilando: Void = { ExternalGameControllerManager.shared.startMonitoring() }()
 
     override func viewDidLoad() {
@@ -149,7 +151,7 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
         // `-demo-skin`: la piel aunque haya mando (el simulador trae uno, «Gamepad»), para probar los toques.
         let conMando = mandos.contains { $0.inputType == .mfi } && !ProcessInfo.processInfo.arguments.contains("-demo-skin")
         controllerView.playerIndex = conMando ? nil : 0
-        controllerView.isHidden = conMando
+        controllerView.isHidden = conMando || !botonesVisibles
         guard let core = emulatorCore else { return }
         for control in [controllerView as GameController] + mandos {
             if control.playerIndex != nil {
@@ -284,6 +286,15 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     }
 
     func continuarDesde(_ url: URL) { continuar = url }
+
+    /// UJ-3: los botones de la pantalla como los dejaste en Orbital › Ajustes › Juegos.
+    func ponerBotones(_ visibles: Bool, opacidad: Double, vibrar: Bool) {
+        vista.botonesVisibles = visibles
+        vista.controllerView.alpha = CGFloat(min(1, max(0.2, opacidad)))
+        vista.controllerView.isButtonHapticFeedbackEnabled = vibrar
+        vista.controllerView.isThumbstickHapticFeedbackEnabled = vibrar
+        vista.acomodarMandos()
+    }
 
     /// PM1: sin sonido, el núcleo no le pasa audio a DeltaCore (su volumen lo decide DeltaCore cada vez que cambia algo, así
     /// que bajarlo no dura). DeltaCore lo vuelve a conectar al arrancar, por eso también se aplica en `alEmpezar`.

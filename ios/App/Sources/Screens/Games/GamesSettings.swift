@@ -1,3 +1,4 @@
+import OrbitalPartidas
 import SwiftUI
 
 /// Ajustes › Juegos (P30): tu mando, cómo viajan tus partidas y cuánto ocupan los juegos. AJ-A (Fernando, 3 dic 2026: «sus
@@ -19,11 +20,9 @@ struct GamesSettingsView: View {
                 LabeledContent {
                     (pads.connected ? Text(verbatim: pads.name ?? "") : Text("Ninguno")).foregroundStyle(DS.textMuted)
                 } label: { Label("Mando", systemImage: "gamecontroller") }
-                if Self.showsUnfinished {
-                    NavigationLink { GameButtonsSettings() } label: { Label("Botones en pantalla", systemImage: "circle.grid.cross") }
-                }
+                NavigationLink { GamePlaySettings() } label: { Label("Al jugar", systemImage: "circle.grid.cross") }
             } header: { Text("Cómo juegas") } footer: {
-                Text("Con un mando conectado, los botones en pantalla se esconden solos.")
+                Text("Botones, sonido e idioma valen para todas tus consolas.")
             }
             RapidModeSection()
             if Self.showsUnfinished { Section {
@@ -94,30 +93,47 @@ struct GamesOnPhoneView: View {
     }
 }
 
-/// Botones en pantalla (P32): qué tan transparentes, si vibran al tocarlos y si se esconden con mando.
-struct GameButtonsSettings: View {
-    @AppStorage("games.buttons.seeThrough") private var seeThrough = DS.Games.padSeeThrough
-    @AppStorage("games.buttons.haptics") private var haptics = true
-    @AppStorage("games.buttons.hideWithPad") private var hideWithPad = true
+/// Al jugar (UJ-3, Fernando, 3 dic 2026): botones en pantalla, vibración, sonido e idioma, una sola vez para todas tus consolas.
+/// Se guardan en la carpeta que Orbital comparte con las apps de consola (`AjustesDeJuego`): las de cada consola los leen al
+/// abrir un juego y los juegos dentro de Orbital, al empezar.
+struct GamePlaySettings: View {
+    @State private var settings = AjustesDeJuego.leer()
+    @State private var saveFailed = false
 
     var body: some View {
         Form {
             Section {
+                Toggle("Botones en pantalla", isOn: $settings.botones)
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
                     Text("Qué tanto se ven")
-                    Slider(value: $seeThrough, in: DS.Opacity.faint...1) {
+                    Slider(value: $settings.opacidad, in: DS.Games.padOpacityRange) {
                         Text("Qué tanto se ven")
                     } minimumValueLabel: { Image(systemName: "circle.dotted") } maximumValueLabel: { Image(systemName: "circle.fill") }
                 }
-                Toggle("Vibrar al tocarlos", isOn: $haptics)
-                Toggle("Esconderlos con mando", isOn: $hideWithPad)
+                .disabled(!settings.botones)
+                Toggle("Vibrar al tocarlos", isOn: $settings.vibracion).disabled(!settings.botones)
+            } header: { Text("Botones") } footer: {
+                Text("Con un mando conectado se esconden solos.")
+            }
+            Section {
+                Toggle("Sonido del juego", isOn: $settings.sonido)
+                Picker("Idioma de los juegos", selection: $settings.idioma) {
+                    Text(verbatim: "Español").tag("es")
+                    Text(verbatim: "English").tag("en")
+                }
             } footer: {
-                Text("Cada consola trae sus botones: palancas y gatillos en las de la TV; cruceta, A y B en las portátiles.")
+                Text("El idioma cambia en los juegos que dejan elegirlo en su consola.")
+            }
+            if saveFailed {
+                Section { Label("No se pudo guardar. Vuelve a intentarlo.", systemImage: "exclamationmark.triangle") }
             }
         }
         .tint(DS.accent)
         .scrollContentBackground(.hidden).background(Backdrop())
-        .dsInlineTitle("Botones en pantalla")
+        .dsInlineTitle("Al jugar")
         .readableListWidth()
+        .onChange(of: settings) { _, new in
+            do { try new.guardar(); saveFailed = false } catch { saveFailed = true }
+        }
     }
 }

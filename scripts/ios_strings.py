@@ -2131,6 +2131,18 @@ TRANSLATIONS.update({
         "It applies to every game on this console. If a skin has no layout for landscape or the open Duo, the standard one shows there.",
     "Pieles: no se copió (%@)": "Skins: not copied (%@)", "Pieles: no se borró (%@)": "Skins: not deleted (%@)",
 })
+# IJ-A / UJ-3 (3 dic 2026): los ajustes de jugar se eligen una vez para todas las consolas.
+TRANSLATIONS.update({
+    "Al jugar": "While playing",
+    "Botones, sonido e idioma valen para todas tus consolas.": "Buttons, sound and language apply to all your consoles.",
+    "Con un mando conectado se esconden solos.": "They hide on their own when a controller is connected.",
+    "El idioma cambia en los juegos que dejan elegirlo en su consola.": "The language changes in games that let you pick it on their console.",
+    "Idioma de los juegos": "Game language",
+    "No se guardó el sonido: %@": "The sound setting wasn't saved: %@",
+    "No se pudo guardar. Vuelve a intentarlo.": "Couldn't save. Try again.",
+    "Sonido del juego": "Game sound",
+})
+
 TRANSLATIONS.update(RUNTIME_KEYS)
 
 
