@@ -1,6 +1,6 @@
 # Motor de recomendación: funciones, universos y hora (2 dic 2026)
 
-Canvas: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe · Cómo presentar un momento: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera E1–E5)
+Canvas: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe · Prototipo: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera PR-1)
 
 ## Lo que Fer decidió
 
@@ -56,6 +56,32 @@ Además, HBO Max le da a cada categoría su propia atmósfera, una imagen tenue 
 | E5 | Avances del momento, uno tras otro | Netflix, los clips |
 
 Recomendación: E3 arriba de Inicio, E2 para las filas y E1 al abrir un momento; E4 y E5 después.
+
+## Prototipo en las tres superficies (3 dic)
+
+Nombres que usa Fer:
+
+- **Orbital Consola**: la TV, en la Lenovo;
+- **Orbital Móvil**: la app de iPhone;
+- **Orbital Escritorio**: la Mac.
+
+Son solo para entendernos; no se renombra nada.
+
+Fer mandó cuatro capturas de Disney+. Lo que le gustó: los carteles grandes con el logo de la película, las bandas de un tema con su propia imagen y la portada que rota. El prototipo navegable junta todo en cinco piezas, iguales en las tres superficies:
+
+| Código | Pieza | Viene de |
+|---|---|---|
+| C1 | Portada de momentos: rota y, en el Móvil, asoman los vecinos | Disney+ «Para ti» + E3 |
+| C2 | Cartel grande con su logo, año y género; lo nuevo lleva la cinta turquesa | «Recomendaciones» y «Maratón» de Disney+ |
+| C3 | Banda del momento: su imagen oscurecida, el porqué, el título, «Ver el momento» y sus carteles | Las bandas de La Granja y Avengers de Disney+ |
+| C4 | Página del momento con atmósfera | E1 |
+| C5 | Seguir viendo: horizontal, botón de reproducir y avance | Disney+ «Continuar viendo» |
+
+Las diferencias por superficie están en la tabla del Canvas:
+
+- **Consola:** foco blanco y flechas.
+- **Móvil:** deslizar.
+- **Escritorio:** puntero.
 
 ## Principio: piezas fijas, recetas fijas, solo se llenan datos e imágenes
 
