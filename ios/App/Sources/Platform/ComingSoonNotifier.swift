@@ -19,7 +19,7 @@ enum ComingSoonNotifier {
         var when = Calendar.current.dateComponents([.year, .month, .day], from: r.date)
         when.hour = hour
         let trigger = UNCalendarNotificationTrigger(dateMatching: when, repeats: false)
-        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id(r), content: content, trigger: trigger))
+        do { try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id(r), content: content, trigger: trigger)) } catch { /* sin permiso de avisos: «Te aviso ese día» queda guardado igual */ }
     }
 
     static func cancel(_ r: UpcomingRelease) {

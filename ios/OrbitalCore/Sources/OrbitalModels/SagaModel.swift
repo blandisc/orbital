@@ -54,17 +54,28 @@ public final class SagaModel: ObservableModel {
         let tmdb = services.tmdb
         let recent = await services.forYou.recentSeeds().filter { $0.kind == "movie" }
         var watched = Set(recent.map(\.imdb))
-        if let trakt = services.trakt, trakt.linked, let all = try? await trakt.watchedIDs() { watched.formUnion(all) }
+        if let trakt = services.trakt, trakt.linked {
+            do { watched.formUnion(try await trakt.watchedIDs()) } catch { /* sin Trakt a la mano: basta lo reciente */ }
+        }
         let thisYear = Calendar.current.component(.year, from: Date())
         var tried = Set<Int>()
         for seed in recent.prefix(Self.lookups) {
             guard !Task.isCancelled else { return }
-            guard let found = try? await tmdb.collection(imdb: seed.imdb), tried.insert(found.id).inserted,
-                  let collection = try? await tmdb.collectionParts(id: found.id), collection.parts.count > 1 else { continue }
+            // Un tropiezo de TMDB con una semilla no tumba las demás: se brinca a la siguiente.
+            let found: (id: Int, name: String), collection: (name: String, parts: [TmdbTitle])
+            do {
+                guard let ref = try await tmdb.collection(imdb: seed.imdb), tried.insert(ref.id).inserted else { continue }
+                found = ref
+                collection = try await tmdb.collectionParts(id: ref.id)
+            } catch { continue }
+            guard collection.parts.count > 1 else { continue }
             var parts: [SagaPart] = []
             for p in collection.parts {
-                guard let details = try? await tmdb.details(kind: "movie", tmdbID: p.tmdbID), let imdb = details.imdb else { continue }
-                parts.append(SagaPart(imdb: imdb, title: p.title, year: p.year, watched: watched.contains(imdb), runtime: details.runtime))
+                do {
+                    let details = try await tmdb.details(kind: "movie", tmdbID: p.tmdbID)
+                    guard let imdb = details.imdb else { continue }
+                    parts.append(SagaPart(imdb: imdb, title: p.title, year: p.year, watched: watched.contains(imdb), runtime: details.runtime))
+                } catch { continue }
             }
             if let pick = Saga.pick(name: collection.name.isEmpty ? found.name : collection.name, parts: parts, thisYear: thisYear) {
                 saga = pick

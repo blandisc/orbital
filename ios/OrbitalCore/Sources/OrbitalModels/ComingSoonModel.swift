@@ -15,15 +15,16 @@ public final class ComingSoonModel: ObservableModel {
     public init(_ services: Services) {
         self.services = services
         super.init()
-        reminders = Set((services.kv.data(Self.key).flatMap { try? JSONDecoder().decode([Int].self, from: $0) }) ?? [])
+        if let data = services.kv.data(Self.key) {
+            do { reminders = Set(try JSONDecoder().decode([Int].self, from: data)) } catch { reminders = [] }
+        }
     }
 
     public func load() async {
         guard services.hasTMDBKey else { return }
         let region = services.appSettings.region
-        if let found = try? await services.tmdb.upcomingMovies(region: region.isEmpty ? "MX" : region) {
-            items = Array(found.prefix(Self.count))
-        }
+        do { items = Array(try await services.tmdb.upcomingMovies(region: region.isEmpty ? "MX" : region).prefix(Self.count)) }
+        catch { /* sin red: la fila no se pinta */ }
     }
 
     public func reminds(_ r: UpcomingRelease) -> Bool { reminders.contains(r.tmdbID) }
@@ -31,7 +32,7 @@ public final class ComingSoonModel: ObservableModel {
     /// «Avísame» ↔ «Te aviso ese día». Devuelve si quedó pedido.
     @discardableResult public func toggle(_ r: UpcomingRelease) -> Bool {
         if reminders.contains(r.tmdbID) { reminders.remove(r.tmdbID) } else { reminders.insert(r.tmdbID) }
-        services.kv.set(Self.key, data: try? JSONEncoder().encode(reminders.sorted()))
+        do { services.kv.set(Self.key, data: try JSONEncoder().encode(reminders.sorted())) } catch { /* una lista de números siempre se codifica */ }
         return reminders.contains(r.tmdbID)
     }
 }

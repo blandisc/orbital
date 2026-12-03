@@ -3,20 +3,7 @@ import OrbitalCore
 
 // Entradas de Para ti (EN1 y EN8, plan del motor de recomendación, 3 dic 2026). Las reglas comunes, en `Entradas.swift`.
 
-/// «Nuevo» sobre el arte: vidrio con un punto turquesa (nunca una cinta de color encima del arte).
-struct NewGlassMark: View {
-    var body: some View {
-        HStack(spacing: DS.Space.s1) {
-            Circle().fill(DS.fresh).frame(width: DS.Entrada.newDot, height: DS.Entrada.newDot)
-            Text("Nuevo").recipe(.badge, color: DS.text)
-        }
-        .padding(.horizontal, DS.Space.s2).padding(.vertical, DS.Space.s1)
-        .glassEffect(.regular, in: Capsule())
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// EN1: póster grande. «Nuevo» en vidrio; enfocado, «Termina a las…» (películas: una serie no termina hoy).
+/// EN1: póster grande. «Nuevo» con el listón de la esquina (NV-A, Fernando, 3 dic 2026: el de siempre, igual que la TV); enfocado, «Termina a las…» (películas: una serie no termina hoy).
 struct EntradaPoster: View {
     let title: String
     let poster: String?
@@ -29,7 +16,7 @@ struct EntradaPoster: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             PosterView(url: poster, title: title).accessibilityHidden(true)
-                .overlay(alignment: .topLeading) { if isNew { NewGlassMark().padding(DS.Space.s2) } }
+                .overlay(alignment: .topLeading) { if isNew { DSCornerRibbon(text: "Nuevo") } }
                 .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
                 .entradaEdge()
                 .entradaFocus(focused)
@@ -134,12 +121,12 @@ struct ComingSoonEntry: View {
     let release: UpcomingRelease
     let reminded: Bool
     let toggle: () -> Void
-    @Environment(AppEnvironment.self) private var env
+    @Environment(\.locale) private var locale
     @Environment(\.titleName) private var titleName
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let language = env.services.appSettings.uiLanguage
+        let language = locale.language.languageCode?.identifier ?? "es"
         let days = release.daysLeft()
         let name = titleName(release.title, id: nil, kind: "movie")
         VStack(alignment: .leading, spacing: DS.Space.s2) {

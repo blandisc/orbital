@@ -24,7 +24,7 @@ extension DS {
 
 extension DS.Entrada {
     /// EN1: el póster grande de Para ti y el punto turquesa de «Nuevo».
-    static let posterLarge: CGFloat = 168, newDot: CGFloat = 6
+    static let posterLarge: CGFloat = 168
     /// EN8: la banda; los pósters chicos de abajo, cuántos y qué tan borroso el fondo.
     static let bandPoster: CGFloat = 64, bandCount = 5, bandBlur: CGFloat = 40
 }

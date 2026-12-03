@@ -1349,6 +1349,9 @@ TRANSLATIONS = {
     "Saltar resumen": "Skip recap",
     "Lo mejor disponible": "Best available",
     "Sale pronto": "Coming up", "Ver todo": "See all",
+    # Entradas de recomendación (EN1–EN8, 3 dic 2026)
+    "Avísame": "Remind me", "Te aviso ese día": "I'll remind you that day", "Estrenos en cines": "In theaters soon",
+    "Llega pronto": "Coming soon", "Para terminar la saga": "To finish the saga", "Después: %@": "Next: %@",
     "La que tienes": "Current", "Sigue en tu Orbital": "Now on your Orbital",
     "Tamaño": "Size", "Tarda en empezar": "Slow to start", "Ventana": "Window", "Idiomas": "Languages", "Otros": "Others",
     "Otras": "Others", "desde el principio": "from the start", "desde %@": "from %@", "Deshacer": "Undo",
