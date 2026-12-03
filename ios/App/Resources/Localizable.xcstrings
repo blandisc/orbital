@@ -14717,13 +14717,13 @@
         }
       }
     },
-    "Ese archivo no es de emparejamiento. Búscalo en StikDebug, en Ajustes › Emparejamiento.": {
+    "Ese archivo no es de emparejamiento. Búscalo en StikDebug, en la sección Emparejamiento.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That isn't a pairing file. Find it in StikDebug, under Settings › Pairing."
+            "value": "That isn't a pairing file. Find it in StikDebug, in the Pairing section."
           }
         }
       }

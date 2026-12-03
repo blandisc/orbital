@@ -51,8 +51,10 @@ public enum RapidMode {
 
     /// Un archivo de emparejamiento válido es un plist con su `HostID` y su llave privada.
     public static func isPairingFile(_ data: Data) -> Bool {
-        guard let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return false }
-        return plist["HostID"] is String && plist["HostPrivateKey"] is Data
+        do {
+            let plist = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+            return plist?["HostID"] is String && plist?["HostPrivateKey"] is Data
+        } catch { return false }
     }
 
     private static var pairingQuery: [String: Any] {

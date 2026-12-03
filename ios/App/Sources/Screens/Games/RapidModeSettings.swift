@@ -8,6 +8,8 @@ struct RapidModeSection: View {
     @State private var state: RapidMode.State?
     @State private var importing = false
     @State private var importFailed = false
+    /// Sube al importar: vuelve a mirar el aparato dentro de `.task` (se cancela solo), sin un `Task` suelto.
+    @State private var probeAgain = 0
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -21,18 +23,18 @@ struct RapidModeSection: View {
                         Button { act(problem.fix) } label: { Label(Self.fixTitle(problem.fix), systemImage: Self.fixIcon(problem.fix)) }
                     }
                 } header: { Text("Switch y Xbox") } footer: {
-                    Text(importFailed ? "Ese archivo no es de emparejamiento. Búscalo en StikDebug, en Ajustes › Emparejamiento."
+                    Text(importFailed ? "Ese archivo no es de emparejamiento. Búscalo en StikDebug, en la sección Emparejamiento."
                                       : Self.footer(state))
                 }
             }
         }
-        .task(id: phase) { if phase == .active { state = await RapidModeProbe.state() } }
+        .task(id: [phase == .active ? 1 : 0, probeAgain]) { if phase == .active { state = await RapidModeProbe.state() } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.propertyList, .data]) { result in
             guard case .success(let url) = result else { return }
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            importFailed = !((try? Data(contentsOf: url)).map(RapidMode.savePairingFile) ?? false)
-            Task { state = await RapidModeProbe.state() }
+            do { importFailed = !RapidMode.savePairingFile(try Data(contentsOf: url)) } catch { importFailed = true }
+            probeAgain += 1
         }
     }
 

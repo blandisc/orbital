@@ -22,8 +22,7 @@ TRANSLATIONS = {
     # JT-1 (modo rápido, 2 dic 2026): Ajustes › Juegos dice si Orbital ya prepara Switch y Xbox sin StikDebug.
     "Modo rápido": "Fast mode", "Switch y Xbox": "Switch and Xbox", "Falta emparejar": "Needs pairing",
     "Falta wifi": "Needs Wi‑Fi", "Falta la VPN": "Needs the VPN", "Importar el emparejamiento": "Import pairing file",
-    "Abrir Ajustes": "Open Settings",
-    "Ese archivo no es de emparejamiento. Búscalo en StikDebug, en Ajustes › Emparejamiento.": "That isn't a pairing file. Find it in StikDebug, under Settings › Pairing.",
+    "Ese archivo no es de emparejamiento. Búscalo en StikDebug, en la sección Emparejamiento.": "That isn't a pairing file. Find it in StikDebug, in the Pairing section.",
     "Al tocar «Jugar», Orbital prepara el juego y lo abre, sin pasar por StikDebug.": "When you tap “Play”, Orbital gets the game ready and opens it, without going through StikDebug.",
     "Orbital necesita el archivo de emparejamiento de StikDebug. Se pide una sola vez.": "Orbital needs StikDebug's pairing file. It's only asked for once.",
     "El modo rápido necesita wifi. Mientras, los juegos se abren con StikDebug, como antes.": "Fast mode needs Wi‑Fi. Meanwhile, games open with StikDebug, as before.",
