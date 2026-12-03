@@ -198,3 +198,68 @@ def test_every_gba_game_brings_its_save_without_being_listed(tmp_path, monkeypat
         assert sent.status_code == 200
         assert (gba / "Kirby & The Amazing Mirror (USA).sav").read_bytes() == b"n" * 32
     assert phone_games.PHONE_SAVES.keys() <= phone_games.PHONE_GAMES.keys()
+
+
+def _imkvdb(entries: list[tuple[int, int, int]]) -> bytes:
+    """Un índice de Ryujinx con (Program ID, tipo, número de partida) por entrada, como lo escribe LibHac."""
+    import struct
+
+    out = b"IMKV" + struct.pack("<II", 0, len(entries))
+    for program, kind, save_id in entries:
+        key = bytearray(0x40)
+        struct.pack_into("<Q", key, 0, program)
+        key[0x20] = kind
+        value = bytearray(0x40)
+        struct.pack_into("<Q", value, 0, save_id)
+        out += b"IMEN" + struct.pack("<II", 0x40, 0x40) + bytes(key) + bytes(value)
+    return out
+
+
+def test_gamecube_and_switch_games_find_their_save_without_being_listed(tmp_path, monkeypatch):
+    """Fer, 2 dic 2026: «que si mañana agregamos otros juegos funcione de manera automática». GameCube: los archivos de
+    la tarjeta de Dolphin con el código del disco. Switch: la carpeta que el índice de Ryujinx le da a su Title ID."""
+    from orbital import phone_games
+    from orbital.library.models import LibraryItem, Runner
+
+    # GameCube: Dolphin portátil, disco GPIE01 (Pikmin, USA) en .iso y uno europeo en .rvz.
+    dolphin = tmp_path / "Dolphin-x64"
+    card = dolphin / "User/GC/USA/Card A"
+    card.mkdir(parents=True)
+    (dolphin / "portable.txt").write_text("")
+    (dolphin / "Dolphin.exe").write_bytes(b"")
+    (card / "01-GPIE-Pikmin dataFile.gci").write_bytes(b"p" * 64)
+    (card / "8P-GZLE-gczelda2.gci").write_bytes(b"z")  # otro juego: no viaja con Pikmin
+    iso = tmp_path / "Pikmin.iso"
+    iso.write_bytes(b"GPIE01" + b"\0" * 100)
+    rvz = tmp_path / "Otro.rvz"
+    rvz.write_bytes(b"RVZ\x01" + b"\0" * 0x54 + b"GXXP41" + b"\0" * 10)
+    gc = LibraryItem(id="emu:gc:1", title="Pikmin", category="emulators", source="gc", system="gc",
+                     runners=[Runner("dolphin", "Dolphin", [str(dolphin / "Dolphin.exe"), "-e", str(iso)])])
+    assert phone_games.gc_game_id(iso) == "GPIE01" and phone_games.gc_game_id(rvz) == "GXXP41"
+
+    # Switch: Ryujinx de AppData con su índice; el juego nuevo tiene el número 0x2a.
+    appdata = tmp_path / "AppData"
+    monkeypatch.setenv("APPDATA", str(appdata))
+    ryu = appdata / "Ryujinx"
+    (ryu / "bis/system/save/8000000000000000/0").mkdir(parents=True)
+    (ryu / "bis/system/save/8000000000000000/0/imkvdb.arc").write_bytes(
+        _imkvdb([(0x0100000000001000, 0, 0x5), (0x01006A800016E000, 3, 0x29), (0x01006A800016E000, 1, 0x2A)]))
+    (ryu / "bis/user/save/000000000000002a/0").mkdir(parents=True)
+    (ryu / "bis/user/save/000000000000002a/0/save.dat").write_bytes(b"s" * 10)
+    (ryu / "bis/user/save/000000000000002a/1").mkdir()
+    nsp = tmp_path / "Super Smash Bros. Ultimate [01006A800016E000].nsp"
+    nsp.write_bytes(b"")
+    switch = LibraryItem(id="emu:switch:1", title="Super Smash Bros. Ultimate", category="emulators", source="switch",
+                         system="switch", runners=[Runner("ryujinx", "Ryujinx", [str(tmp_path / "Ryujinx.exe"), str(nsp)])])
+
+    slots = {s.id: s for s in phone_games.auto_saves([gc, switch])}
+    assert set(slots) == {"gc-gpie01", "switch-01006a800016e000"}
+    store = SaveStore([], tmp_path / "anteriores", auto=lambda: list(slots.values()))
+    pikmin = store.info("gc-gpie01")
+    assert (pikmin["files"], pikmin["size"]) == (1, 64)  # solo la de Pikmin
+    smash = store.info("switch-01006a800016e000")
+    assert (smash["files"], smash["size"]) == (1, 10)  # la de la cuenta (tipo 1), sin el espejo «1»
+    # Lo anotado en saves: gana; sin anotar, el iPhone usa el automático.
+    assert phone_games.save_slot(switch, set()) == "switch-01006a800016e000"
+    assert phone_games.save_slot(gc, {"pikmin"}) == "pikmin"
+    assert phone_games.save_slot(gc, set()) == "gc-gpie01"

@@ -106,5 +106,16 @@ descargas (IN3-A), cada juego de **GB, GBC, GBA y DS** trae su partida sin anota
 `<consola>-<nombre del ROM en minúsculas con guiones>` (Kirby: `gba-kirby-the-amazing-mirror-usa`). Lo anotado en `saves:`
 gana. Cada fila de `GET /api/companion/games` trae `partida`: el lugar que usa ese juego; el iPhone lo toma de ahí en vez
 de adivinarlo. La TV anota en su bitácora cada partida que un aparato se lleva, deja o regresa (`partida <id>: …`), porque
-el 2 dic no hubo forma de saber quién hizo qué. GameCube sigue con su lugar anotado (`pikmin`) hasta que iCube lea una
-carpeta por juego. Revisión y decisiones: `partidas-revision-2026-12-02/canvas.html`.
+el 2 dic no hubo forma de saber quién hizo qué. Lo mismo para **GameCube** y **Switch** (Fer: «que si mañana agregamos otros juegos
+funcione de manera automática, que no esté hecho a la medida»):
+
+- GameCube: la TV lee el código del disco (6 letras al principio del .iso/.gcm, en 0x8000 del .ciso y en 0x58 del
+  .rvz/.wia; .gcz no se sabe) y el lugar `gc-<código>` es la tarjeta A de Dolphin de su región (`GC/USA|EUR|JAP/Card A`,
+  del Dolphin portátil que lo abre o el de AppData) con `*-<4 letras>-*.gci`.
+- Switch: la TV toma el Title ID del juego (`switch_title_id`) y busca en el índice de Ryujinx
+  (`bis/system/save/8000000000000000/0/imkvdb.arc`) qué número de partida le tocó en esa instalación (de la cuenta; si no,
+  la del aparato). El lugar `switch-<Title ID>` es `bis/user/save/<número>` con `0/**` y «1» como espejo.
+
+Lo anotado (`pikmin`, `mario-kart-8`, `luigis-mansion-3`, `mario-party-superstars`) sigue ganando para no cambiarle el
+lugar a lo que ya viaja. Falta del lado del iPhone que iCube (al reconstruirlo, JT-B) y las apps de Switch preparadas
+(`preparar.py`, desde la fila de la TV) tomen el lugar de la fila en vez de uno fijo. Revisión y decisiones: `partidas-revision-2026-12-02/canvas.html`.

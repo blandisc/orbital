@@ -914,23 +914,127 @@ def save_slot_id(item: LibraryItem) -> str | None:
     return f"{system(item)}-{slug}" if slug else None
 
 
-def auto_saves(items) -> list:
-    """Los lugares automáticos de los juegos de la biblioteca (`SaveConfig`), uno por juego que guarda junto a su ROM."""
+def _auto_save(item: LibraryItem):
+    """El lugar automático de la partida de un juego (`SaveConfig`), según su consola; None si no se sabe dónde guarda.
+
+    - GB, GBC, GBA, DS: `<nombre del ROM>.sav` junto al ROM (mGBA, melonDS).
+    - GameCube: en la tarjeta de memoria de Dolphin (carpeta GCI), los archivos con el código del disco (`01-GPIE-…`).
+    - Switch: la carpeta de Ryujinx que su índice (`imkvdb.arc`) da a ese Title ID, con «1» como espejo de «0».
+    """
     import glob
 
     from .saves import SaveConfig
 
+    rom = _rom(item)
+    if rom is None or not rom.is_file():
+        return None
+    sys_ = system(item)
+    slot_id = save_slot_id(item)
+    if sys_ in SAVE_NEXT_TO_ROM and slot_id:
+        return SaveConfig(id=slot_id, name=item.title, root=str(rom.parent), include=[glob.escape(rom.stem) + ".sav"])
+    if sys_ == "gc":
+        game = gc_game_id(rom)
+        card = _dolphin_card(item, game) if game else None
+        if game and card is not None:
+            return SaveConfig(id=f"gc-{game.lower()}", name=item.title, root=str(card),
+                              include=[f"*-{glob.escape(game[:4])}-*.gci"])
+    if sys_ == "switch":
+        tid = switch_title_id(rom)
+        folder = _ryujinx_save(item, tid) if tid else None
+        if folder is not None:
+            return SaveConfig(id=f"switch-{tid}", name=item.title, root=str(folder), include=["0/**"], mirror={"1": "0"})
+    return None
+
+
+def auto_saves(items) -> list:
+    """Los lugares automáticos de los juegos de la biblioteca (`SaveConfig`): uno por juego cuya consola sabe dónde guarda.
+    Así un juego nuevo trae su partida sin anotarlo en `saves:` (Fer, 2 dic 2026: «que no esté hecho a la medida»)."""
     out, seen = [], set()
     for item in items:
         if item.category != "emulators":
             continue
-        slot_id = save_slot_id(item)
-        rom = _rom(item)
-        if slot_id is None or rom is None or slot_id in seen:
+        slot = _auto_save(item)
+        if slot is None or slot.id in seen:
             continue
-        seen.add(slot_id)
-        out.append(SaveConfig(id=slot_id, name=item.title, root=str(rom.parent), include=[glob.escape(rom.stem) + ".sav"]))
+        seen.add(slot.id)
+        out.append(slot)
     return out
+
+
+# GameCube: el código del disco (6 letras: juego, región, editor) está al principio de la imagen; en .ciso después de su
+# tabla de bloques (0x8000) y en .rvz/.wia en la copia de la cabecera del disco (0x58). .gcz va comprimido: no se sabe.
+_GC_ID = re.compile(rb"^[A-Z0-9]{6}$")
+_GC_REGION = {"E": "USA", "J": "JAP"}  # lo demás (P, D, F, S, I…) es EUR, como en Dolphin
+
+
+def gc_game_id(rom: Path) -> str | None:
+    try:
+        with rom.open("rb") as fh:
+            head = fh.read(4)
+            suffix = rom.suffix.lower()
+            offset = 0x58 if head in (b"RVZ\x01", b"WIA\x01") else 0x8000 if suffix == ".ciso" else 0 if suffix in (".iso", ".gcm") else None
+            if offset is None:
+                return None
+            fh.seek(offset)
+            game = fh.read(6)
+    except OSError:
+        return None
+    return game.decode() if _GC_ID.match(game) else None
+
+
+def _dolphin_card(item: LibraryItem, game: str) -> Path | None:
+    """La carpeta de la tarjeta A de Dolphin para la región del juego: la del Dolphin portátil que lo abre (con
+    `portable.txt`) o la de AppData. None si ninguna existe."""
+    users = []
+    for runner in item.runners:
+        exe = Path(runner.argv[0]) if runner.argv else None
+        if exe is not None and exe.is_absolute() and "dolphin" in exe.name.lower() and (exe.parent / "portable.txt").exists():
+            users.append(exe.parent / "User")
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        users.append(Path(appdata) / "Dolphin Emulator")
+    region = _GC_REGION.get(game[3], "EUR")
+    return next((u / "GC" / region / "Card A" for u in users if (u / "GC").is_dir()), None)
+
+
+def _ryujinx_save(item: LibraryItem, tid: str) -> Path | None:
+    """La carpeta de la partida de un juego en Ryujinx: su índice dice qué número de partida tiene cada Title ID (cambia
+    de una instalación a otra: en la Lenovo Mario Kart 8 es «…0e» y Luigi's Mansion 3 «…07»)."""
+    for root in _ryujinx_roots(item):
+        save_id = ryujinx_save_id(root / "bis/system/save/8000000000000000/0/imkvdb.arc", tid)
+        if save_id is not None:
+            folder = root / "bis/user/save" / f"{save_id:016x}"
+            if folder.is_dir():
+                return folder
+    return None
+
+
+def ryujinx_save_id(index: Path, tid: str) -> int | None:
+    """Lee `imkvdb.arc` («IMKV», y por entrada «IMEN», tamaño de llave y de valor, llave, valor). La llave empieza con el
+    Program ID y en 0x20 trae el tipo (1 = de la cuenta); el valor empieza con el número de la partida."""
+    try:
+        data = index.read_bytes()
+        program = int(tid, 16)
+    except (OSError, ValueError):
+        return None
+    if data[:4] != b"IMKV" or len(data) < 12:
+        return None
+    (count,) = struct.unpack_from("<I", data, 8)
+    pos, device = 12, None
+    for _ in range(min(count, 100_000)):
+        if data[pos:pos + 4] != b"IMEN" or pos + 12 > len(data):
+            return None
+        key_size, value_size = struct.unpack_from("<II", data, pos + 4)
+        key, value = data[pos + 12:pos + 12 + key_size], data[pos + 12 + key_size:pos + 12 + key_size + value_size]
+        pos += 12 + key_size + value_size
+        if len(key) < 0x21 or len(value) < 8 or struct.unpack_from("<Q", key, 0)[0] != program:
+            continue
+        save_id, kind = struct.unpack_from("<Q", value, 0)[0], key[0x20]
+        if kind == 1:
+            return save_id
+        if kind == 3:
+            device = save_id
+    return device
 
 
 def save_slot(item: LibraryItem, configured: set[str]) -> str | None:
@@ -939,7 +1043,8 @@ def save_slot(item: LibraryItem, configured: set[str]) -> str | None:
     known = PHONE_SAVES.get(m.phone or "") if m else None
     if known and known in configured:
         return known
-    return save_slot_id(item)
+    slot = _auto_save(item)
+    return slot.id if slot else None
 
 
 # id del iPhone → su lugar de partida (espejo de `partida:` en `PhoneGame.known`).
