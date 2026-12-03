@@ -89,7 +89,7 @@ struct GameItem: Identifiable, Hashable {
     /// Días desde la última vez que se jugó (aquí o en la TV); sin jugar, nil.
     let lastPlayedDays: Int?
     let addedDays: Int
-    /// Con nxnative pide una versión exacta; si tu copia es otra, corre con MeloNX (P8).
+    /// Con nxnative pide una versión exacta del juego (P8).
     var versionHint: LocalizedStringKey?
     /// De dónde sale «Cómo corre» cuando es un dato real (Xbox 360).
     var runsSource: LocalizedStringKey?
@@ -124,12 +124,14 @@ struct GameItem: Identifiable, Hashable {
     var genres: [String] = []
     var developer: String?
     var players: String?
+    /// Switch (ES-A): cómo va lo que tu Mac prepara de este juego, si se lo pediste (`SwitchPrep`).
+    var prep: SwitchPrep?
     /// Está completo en tu OneDrive: se puede bajar fuera de casa aunque la TV esté apagada.
     var awayReady: Bool { cloud?.ready == true && tvFile }
 
     static func == (a: GameItem, b: GameItem) -> Bool { a.id == b.id && a.place == b.place && a.favorite == b.favorite && a.save == b.save
         && a.downloadable == b.downloadable && a.downloadStopped == b.downloadStopped && a.downloadNote == b.downloadNote
-        && a.downloadIssue == b.downloadIssue && a.cloud == b.cloud }
+        && a.downloadIssue == b.downloadIssue && a.cloud == b.cloud && a.prep == b.prep }
     func hash(into h: inout Hasher) { h.combine(id) }
 
     var playable: Bool { runs != .notYet }
@@ -194,6 +196,10 @@ final class GamesCatalog {
     }
 
     init(games: [GameItem], reachable: Bool = true) { self.games = games; self.reachable = reachable }
+
+    /// Uno solo para la pestaña y para Ajustes › Juegos (AJ-A): lo que ocupan tus juegos se lee del mismo catálogo, abras
+    /// Ajustes desde la pestaña que sea. Con `-demo-games`, la muestra de las pantallas.
+    static let shared = Demo.has("-demo-games") ? GamesCatalog.demo() : GamesCatalog(games: [])
 
     var onPhone: [GameItem] { games.filter { $0.place == .phone } }
     /// Lo que va bajando (también en pausa o esperando red), lo más avanzado primero.
@@ -350,6 +356,7 @@ extension GamesCatalog {
         games = Self.items(found, states: EngineLink.saveStates(), downloads: EngineLink.downloadStates())
         live = true
         reachable = true
+        await loadPreps(from: orbital)
         let items = games
         Task { await GameDownloads.keepAway(found, games: items, orbital: orbital) }
     }

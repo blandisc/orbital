@@ -9,7 +9,7 @@ struct GamesTab: View {
     /// Su lugar en la barra de pestañas (`RootView`).
     static let tab = 4
     /// Con `-demo-games`, la muestra de las pantallas; si no, lo que diga la TV.
-    @State private var catalog = Demo.has("-demo-games") ? GamesCatalog.demo() : GamesCatalog(games: [])
+    @State private var catalog = GamesCatalog.shared
     @Environment(AppEnvironment.self) private var env
     @State private var path = NavigationPath()
 
@@ -21,7 +21,7 @@ struct GamesTab: View {
                 .navigationDestination(for: GameRoute.self) { GameDetailView(id: $0.id, autoPlay: $0.play) }
                 .navigationDestination(for: GamesPhoneRoute.self) { _ in GamesPhoneView() }
                 .navigationDestination(for: GameSavesRoute.self) { GameSavesView(id: $0.id) }
-                .navigationDestination(for: GamesSettingsRoute.self) { GamesSettingsRoute.view($0) }
+                .navigationDestination(for: SettingsRoute.self) { _ in SettingsView() }   // tu foto (EJ-B); ahí está «Juegos» (AJ-A)
         }
         .tint(DS.primary)
         .environment(catalog)
@@ -31,6 +31,13 @@ struct GamesTab: View {
         .task { if !Demo.has("-demo-games") { await catalog.load(from: env.services.orbital) } }
         // Mientras algo baja, cómo va se lee del llavero que escribe quien baja, en toda la pestaña (la ficha, Descargas y
         // la portada lo ven igual; antes solo la ficha preguntaba).
+        // Switch (ES-A): mientras tu Mac prepara algo, cómo va se le pregunta a la TV.
+        .task(id: catalog.isPreparing) {
+            while !Task.isCancelled, catalog.live, catalog.isPreparing {
+                do { try await Task.sleep(for: DS.Games.prepPoll) } catch { return }
+                await catalog.loadPreps(from: env.services.orbital)
+            }
+        }
         .task(id: catalog.isDownloading) {
             while !Task.isCancelled, catalog.live, catalog.isDownloading {
                 catalog.applyDownloads()
@@ -51,15 +58,13 @@ struct GamesTab: View {
     private func openDemo() {
         if Demo.has("-demo-games-empty") { catalog.games = []; catalog.reachable = false }
         if Demo.has("-demo-games-offline") { catalog.reachable = false }
+        if Demo.has("-demo-switch-prep") { catalog.demoPreps() }
         if let id = Demo.value(after: "-demo-games-console"), let console = GameConsole.all.first(where: { $0.id == id }) {
             path.append(GameConsoleRoute(console: console))
         }
         if let id = Demo.value(after: "-demo-game") { path.append(GameRoute(id: id)) }
         if let id = Demo.value(after: "-demo-game-saves") { path.append(GameRoute(id: id)); path.append(GameSavesRoute(id: id)) }
-        if let raw = Demo.value(after: "-demo-games-settings") {
-            path.append(GamesSettingsRoute.main)
-            if let page = GamesSettingsRoute(rawValue: raw), page != .main { path.append(page) }
-        }
+        if Demo.has("-demo-games-settings") { path.append(SettingsRoute()) }   // Ajustes › Juegos (AJ-A): la abre `SettingsView`
     }
 }
 
@@ -74,27 +79,40 @@ struct GamesAllRoute: Hashable { var filter = GameFilter.all }
 
 /// Una consola con sus juegos (P2), o todos tus juegos (`console` nil): arriba el renglón de toda lista (`ListControlsRow`),
 /// con el orden a la izquierda y los filtros a la derecha, los mismos de Mi lista (Fernando, 2 dic 2026: «hay que usar los
-/// mismos componentes… el icono para filtrar, el icono para ordenar»). Lo que todavía no corre se ve apagado con ⊘ (E6-A),
-/// pero se puede abrir su ficha (P4).
+/// mismos componentes… el icono para filtrar, el icono para ordenar»). Se puede abrir la ficha de cualquiera (P4).
+///
+/// Página de consola (Fernando, 3 dic 2026: «Vamos con PCA. Vamos con PPA. Vamos con PBA. Vamos con PEA»):
+/// - PC-A: arriba la vitrina de la consola, su foto sobre su color, con tus datos (cuántos juegos, cuántos en tu iPhone, las
+///   horas) y «Seguir con…» al último que jugaste. Con 1 juego la página ya no queda vacía.
+/// - PP-A: la vitrina es `DSPageHeader`, la misma pieza que Colecciones, la repisa y los rankings.
+/// - PB-A: con 1 a 3 juegos no hay nada que ordenar: se esconden el orden y los filtros y las cajas pasan a 2 columnas.
+/// - Al bajar, la barra se porta como la de Juegos: con la vitrina a la vista solo flota «‹»; cuando sale, «Switch» y su vidrio.
 struct GameConsoleView: View {
     var console: GameConsole?
     @State var filter = GameFilter.all
     @Environment(GamesCatalog.self) private var catalog
     @State private var order = GameOrder.recent
+    /// La vitrina ya salió de la pantalla: el nombre pasa a la barra.
+    @State private var scrolled = false
 
     var body: some View {
-        let games = filter.apply(order.apply(console.map { catalog.games(of: $0) } ?? catalog.visible))
+        let all = console.map { catalog.games(of: $0) } ?? catalog.visible
+        let games = filter.apply(order.apply(all))
+        let few = Self.isFew(all.count)
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                ListControlsRow {
-                    DSSortMenu(selection: $order, options: GameOrder.allCases) { $0.title }
-                } kind: {
-                } trailing: {
-                    DSFiltersMenu(count: filter == .all ? 0 : 1) {
-                        Picker(selection: $filter) {
-                            ForEach(GameFilter.allCases, id: \.self) { $0.title.tag($0) }
-                        } label: { EmptyView() }
-                        .pickerStyle(.inline)
+                if let console { showcase(console, all) }
+                if !few {
+                    ListControlsRow {
+                        DSSortMenu(selection: $order, options: GameOrder.allCases) { $0.title }
+                    } kind: {
+                    } trailing: {
+                        DSFiltersMenu(count: filter == .all ? 0 : 1) {
+                            Picker(selection: $filter) {
+                                ForEach(GameFilter.allCases, id: \.self) { $0.title.tag($0) }
+                            } label: { EmptyView() }
+                            .pickerStyle(.inline)
+                        }
                     }
                 }
                 if games.isEmpty {
@@ -103,7 +121,7 @@ struct GameConsoleView: View {
                         Button("Ver todos") { filter = .all }
                     }
                 } else {
-                    LazyVGrid(columns: DS.Fold.columns(minimum: DS.Games.gridMin, spacing: DS.Space.s2)
+                    LazyVGrid(columns: few ? Self.fewColumns : DS.Fold.columns(minimum: DS.Games.gridMin, spacing: DS.Space.s2)
                                   ?? [GridItem(.adaptive(minimum: DS.Games.gridMin), spacing: DS.Space.s2, alignment: .top)],
                               spacing: DS.Space.s4) {
                         ForEach(games) { game in
@@ -116,8 +134,75 @@ struct GameConsoleView: View {
             .padding(.top, DS.Layout.screenTop)
             .padding(.bottom, DS.Layout.screenBottom)
         }
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > DS.Games.consoleTitleAfter } action: { _, now in scrolled = now }
         .background(Backdrop())
-        .dsInlineTitle(console.map { Text($0.name) } ?? Text("Tus juegos"))   // junto a «‹», sin subtítulo: era dos letras en una barra descentrada (1 dic 2026)
+        // Junto a «‹», sin subtítulo (1 dic 2026). Con vitrina, solo cuando la vitrina ya no se ve.
+        .dsInlineTitle(console.map { Text($0.name) } ?? Text("Tus juegos"), shown: console == nil || scrolled)
+        .toolbarBackground(console == nil || scrolled ? .automatic : .hidden, for: .navigationBar)
+    }
+
+    /// PB-A: de 1 a 3 juegos no hay nada que ordenar ni filtrar.
+    static func isFew(_ count: Int) -> Bool { count <= DS.Games.fewGames }
+    /// PB-A: con pocos, dos columnas: cajas más grandes.
+    private static var fewColumns: [GridItem] { Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2, alignment: .top), count: 2) }
+
+    /// PC-A: la vitrina de la consola, con tus datos y «Seguir con…» al último que jugaste.
+    private func showcase(_ console: GameConsole, _ games: [GameItem]) -> some View {
+        let last = GameOrder.recent.apply(games.filter { $0.lastPlayedDays != nil }).first
+        return DSPageHeader(style: .showcase(DS.Games.ConsoleTint.color(console.id)), title: Text(console.name),
+                            detail: Self.detail(games)) {
+            ConsoleEmblem(console: console, games: games, height: DS.PageHeader.showcaseEmblem)
+        } action: {
+            if let last {
+                NavigationLink(value: GameRoute(id: last.id, play: last.place == .phone && last.playable)) {
+                    Label { Text("Seguir con \(last.title)") } icon: { Image(systemName: "play.fill") }
+                        .recipe(.labelLarge, color: DS.PageHeader.actionInk).lineLimit(1)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, DS.Space.s1)
+                .accessibilityIdentifier("console-continue")
+            }
+        }
+        .accessibilityIdentifier("console-showcase")
+    }
+
+    /// «5 juegos · 3 en tu iPhone · 21 h» · «1 juego · en tu iPhone · 4 h»: lo que la consola sabe de ti.
+    static func detail(_ games: [GameItem]) -> Text {
+        let here = games.filter { $0.place == .phone }.count
+        let minutes = games.reduce(0) { $0 + $1.minutesPlayed }
+        var parts: [Text] = [GameConsole.countText(games.count)]
+        if here > 0 { parts.append(games.count == 1 ? Text("en tu iPhone") : Text("\(here) en tu iPhone")) }
+        if minutes >= 60 { parts.append(Text("\(minutes / 60) h")) } else if minutes > 0 { parts.append(Text("\(minutes) min")) }
+        return parts.dropFirst().reduce(parts[0]) { Text("\($0) · \($1)") }
+    }
+}
+
+/// Lo que reconoce a una consola: su foto (la misma de la TV) o, si no tiene (PS2, Otras), las portadas de sus primeros juegos
+/// encimadas. Lo usan su puerta (`ConsoleDoor`) y su vitrina (PC-A).
+struct ConsoleEmblem: View {
+    let console: GameConsole
+    let games: [GameItem]
+    let height: CGFloat
+
+    var body: some View {
+        if let photo = console.photo {
+            Image(photo).resizable().scaledToFit()
+                .frame(maxHeight: height)
+                .accessibilityHidden(true)
+        } else {
+            // Las portadas de sus primeros juegos, encimadas: se reconoce la consola sin leer.
+            let cover = height * DS.Games.doorCover / DS.Games.doorPhotoCompact
+            HStack(spacing: -cover * DS.Games.doorOverlap / DS.Games.doorCover) {
+                ForEach(games.prefix(3)) { game in
+                    GameArt(title: game.title, url: game.art.cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
+                        .frame(width: cover, height: cover / console.boxAspect)
+                        .clipShape(.rect(cornerRadius: DS.Radius.xs, style: .continuous))
+                        .overlay { RoundedRectangle(cornerRadius: DS.Radius.xs, style: .continuous).strokeBorder(DS.surface, lineWidth: DS.Stroke.regular) }
+                }
+            }
+            .frame(maxHeight: height)
+            .accessibilityHidden(true)
+        }
     }
 }
 
@@ -133,21 +218,8 @@ struct ConsoleDoor: View {
         let here = games.filter { $0.place == .phone && $0.playable }.count
         GameDoor(compact: compact, title: Text(console.name),
                  detail: here > 0 ? Text("\(GameConsole.countText(games.count)) · \(Image(systemName: DS.Symbol.onPhone)) \(here)") : GameConsole.countText(games.count)) {
-            if let photo = console.photo {
-                Image(photo).resizable().scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: compact ? DS.Games.doorPhotoCompact : DS.Games.doorPhoto, alignment: .leading)
-                    .accessibilityHidden(true)
-            } else {
-                // Las portadas de sus primeros juegos, encimadas: se reconoce la consola sin leer.
-                HStack(spacing: -DS.Games.doorOverlap) {
-                    ForEach(games.prefix(3)) { game in
-                        GameArt(title: game.title, url: game.art.cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
-                            .frame(width: DS.Games.doorCover, height: DS.Games.doorCover / console.boxAspect)
-                            .clipShape(.rect(cornerRadius: DS.Radius.xs, style: .continuous))
-                            .overlay { RoundedRectangle(cornerRadius: DS.Radius.xs, style: .continuous).strokeBorder(DS.surface, lineWidth: DS.Stroke.regular) }
-                    }
-                }
-            }
+            ConsoleEmblem(console: console, games: games, height: compact ? DS.Games.doorPhotoCompact : DS.Games.doorPhoto)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -241,25 +313,30 @@ struct GameArt: View {
     private var name: some View { Text(title).recipe(.cardTitle, color: DS.paper).lineLimit(3).padding(DS.Space.s2) }
 }
 
-/// La caja de un juego en una rejilla o tira: la portada completa en la forma de la caja de su consola y su nombre. Apagada con ⊘ si todavía no corre (E6-A).
+/// La caja de un juego en una rejilla o tira: la portada completa en la forma de la caja de su consola y su nombre, con su estado en el disco de la esquina (PE-A).
 struct GameBox: View {
     let game: GameItem
-    /// El hueco de la caja en su fila: el de la caja más alta (`GameBox.slot(_:)`). La caja va arriba y el nombre debajo del
-    /// hueco, así los nombres de una fila empiezan a la misma altura aunque las cajas sean de consolas distintas (Fernando,
-    /// 1 dic 2026: «el top alineado del póster, pero también el título»). La caja se para abajo del hueco, pegada a su nombre:
-    /// las más bajas dejaban un vacío entre la portada y el título (Fernando, 2 dic 2026: «solamente con el título alineado abajo»).
+    /// La forma de todas las cajas de su fila o rejilla (`GameBox.slot(_:)`). Todas miden lo mismo y cada portada va completa
+    /// dentro (sobre su copia difuminada si su estuche es de otra forma). Antes cada caja tomaba la forma de su consola con el
+    /// mismo ancho y una de Switch salía más alta que sus vecinas de DVD (Fernando, 3 dic 2026: la caja «se ve más grande que
+    /// las demás»). Una rejilla de una sola consola sigue con la forma de su estuche (1 dic 2026: «las cajas del Game Boy
+    /// Advance son cuadradas»).
     let slot: CGFloat?
 
-    /// La proporción de la caja más alta de una fila o rejilla.
-    static func slot(_ games: [GameItem]) -> CGFloat? { games.map(\.console.boxAspect).min() }
+    /// La forma de una fila: la del estuche que más se repite en ella; si empatan, la del primero (el más reciente).
+    static func slot(_ games: [GameItem]) -> CGFloat? {
+        let shapes = games.map(\.console.boxAspect)
+        var best: (shape: CGFloat, count: Int)?
+        for shape in shapes {   // en orden: un empate se queda con el primero
+            let count = shapes.count { $0 == shape }
+            if count > (best?.count ?? 0) { best = (shape, count) }
+        }
+        return best?.shape
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
-            if let slot {
-                Color.clear.aspectRatio(slot, contentMode: .fit).fixedSize(horizontal: false, vertical: true).overlay(alignment: .bottom) { art }   // pegada a su nombre; el hueco no se encoge por un nombre de dos renglones
-            } else {
-                art
-            }
+            art
             Text(game.title).recipe(.caption, color: DS.text).lineLimit(2).fixedSize(horizontal: false, vertical: true)
         }
         .contentShape(.rect)
@@ -270,16 +347,12 @@ struct GameBox: View {
 
     private var art: some View {
         GameArt(title: game.title, url: game.art.cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
-            .aspectRatio(game.console.boxAspect, contentMode: .fit)
+            .aspectRatio(slot ?? game.console.boxAspect, contentMode: .fit)
             .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
             .fixedSize(horizontal: false, vertical: true)   // la portada toma su alto del ancho: un nombre de dos renglones ya no la encoge
-            .overlay(alignment: .topTrailing) {
-                if !game.playable {
-                    Image(systemName: "nosign").font(DS.TextRecipe.label.font).foregroundStyle(DS.paper).padding(DS.Space.s2)
-                }
-            }
+            // PE-A (Fernando, 3 dic 2026: «Vamos con PEA»): un solo estado, el mismo disco en la misma esquina. Lo que no corre en
+            // el iPhone dice «Solo en la TV» con la tele, sin apagar la caja (apagada parecía que no cargó).
             .overlay(alignment: .bottomTrailing) { GamePlaceGlyph(game: game).padding(DS.Space.s1) }
-            .opacity(game.playable ? 1 : DS.Games.unavailable)
     }
 }
 
@@ -292,10 +365,10 @@ extension GameBox {
         let n = Int((state.fraction ?? 0) * 100)
         return switch state {
         case .tvOnly: Text("solo en la TV")
-        case .notYet: Text("todavía no corre en el iPhone")
+        case .notYet: Text("solo en la TV")   // PE-A: lo mismo que dice su disco; el porqué, en la pista de VoiceOver
         case .canDownload: Text("se baja, \(game.sizeText)")
-        case .preparing: Text("la TV lo está preparando")
-        case .downloading: Text("bajando, \(n)\u{00A0}%")
+        case .preparing: game.prep != nil ? Text("esperando a tu Mac") : Text("la TV lo está preparando")
+        case .downloading: game.prep != nil ? Text("preparando, \(n)\u{00A0}%") : Text("bajando, \(n)\u{00A0}%")
         case .paused: Text("en pausa, \(n)\u{00A0}%")
         case .waitsWifi: Text("sigue al tener wifi, \(n)\u{00A0}%")
         case .offline: Text("sin red, \(n)\u{00A0}%")
@@ -309,6 +382,15 @@ extension GameBox {
 extension GameItem {
     /// EJ-A: cómo está, en una palabra (`GameShelfState`).
     var shelf: GameShelfState {
+        // Switch (ES-A): lo que tu Mac prepara va como una bajada: esperando a la Mac, preparando, y luego su avance en dos tramos.
+        if let prep, place != .phone {
+            switch prep.step {
+            case .waitsMac: return .preparing
+            case .mac, .phone: return .downloading((prep.segments.mac + prep.segments.phone) / 2)
+            case .failed: return .failed
+            case .ready: break
+            }
+        }
         let placement: PhoneGame.Placement = switch place {
         case .phone: .phone
         case .tv: .tv(downloadable: downloadable)

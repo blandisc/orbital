@@ -107,13 +107,10 @@ struct PlatformRankingsView: View {
         let tint = DS.PlatformTint.color(hub.brand)
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                HStack(spacing: DS.Space.s4) {
+                // PP-A: la misma pieza de encabezado que una consola, Colecciones y la repisa.
+                DSPageHeader(eyebrow: current.map { rankingSource($0) }, title: Text(verbatim: hub.name)) {
                     PlatformLogoTile(url: hub.logo, name: hub.name, size: DS.PlatformFan.headerLogo, radius: DS.Radius.lg, tint: tint,
                                      glow: DS.PlatformFan.headerGlow)
-                    VStack(alignment: .leading, spacing: DS.Space.s1) {
-                        if let current { rankingSource(current).recipe(.footnote, color: DS.textMuted) }
-                        Text(verbatim: hub.name).recipe(.title)
-                    }
                 }
                 .padding(.horizontal, DS.Space.gutter)
                 // Películas · Series: el filtro de toda la app.

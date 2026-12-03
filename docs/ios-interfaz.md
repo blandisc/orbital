@@ -836,9 +836,10 @@ Toda caja iba en 3:4 y la portada llenaba recortándose. Ahora cada consola dice
 GBA cuadrada, PSP alta, Switch, DVD, Blu-ray) y la portada va completa (`GameArt(whole: true)`, sobre su copia difuminada si
 no tiene la forma exacta); sin fondo ancho, la ficha y «Recientes» ponen la portada completa en vez de recortarla. Las
 portátiles son cada una su consola, como en la TV (Game Boy Advance, Nintendo DS, PSP; ya no «Portátiles»).
-**Cada caja va pegada a su nombre, y los nombres de una fila empiezan a la misma altura** (2 dic 2026, Fernando: «solamente
-con el título alineado abajo»): la caja más baja se para abajo de su hueco y el aire queda arriba, nunca entre la portada y
-el título. Prueba: `DesignRulesTests.testGameBoxesKeepTheirConsoleShapeAndWholeCover`.
+**Todas las cajas de una fila o lista miden lo mismo** (3 dic 2026; Fernando: una caja «se ve más grande que las demás»). La
+forma la pone la fila (`GameBox.slot(_:)`: el estuche que más se repite en ella) y cada portada va completa dentro; una fila
+de una sola consola conserva la forma de su estuche. Así los nombres empiezan a la misma altura y van pegados a su caja
+(1 y 2 dic 2026). Prueba: `DesignRulesTests.testGameBoxesKeepTheirConsoleShapeAndWholeCover`.
 
 ### Descargas de juegos, en un solo lugar (1 dic 2026)
 
@@ -876,8 +877,8 @@ puertas a «Juegos en tu iPhone» están siempre a un toque (el botón de arriba
 `GameShelfStateTests`, `GamesPolishUITests.testEachBoxSaysItsState` y `testOneRowForYourPhoneAndADoorAlwaysThere`.
 
 **Los nombres de una fila empiezan a la misma altura (1 dic 2026).** Fernando: «el top alineado del póster, pero también el
-título». En una fila o rejilla de cajas de juego, cada caja reserva el hueco de la más alta (`GameBox.slot(_:)`): la caja
-va arriba y el nombre debajo del hueco, aunque las cajas sean de consolas distintas. Prueba:
+título». En una fila o rejilla de cajas de juego todas las cajas tienen la forma de la fila (`GameBox.slot(_:)`; desde el 3
+dic 2026 ya no reservan el hueco de la más alta), aunque sean de consolas distintas. Prueba:
 `DesignRulesTests.testGameBoxesKeepTheirConsoleShapeAndWholeCover`.
 
 ### Un brillo no es un segundo fondo (27 nov 2026)

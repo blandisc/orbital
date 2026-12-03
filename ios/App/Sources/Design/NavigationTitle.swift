@@ -24,6 +24,9 @@ extension View {
 /// `navigationTitle` se queda para «‹ Atrás», VoiceOver y el menú de pantallas anteriores.
 private struct DSInlineTitle: ViewModifier {
     let title: Text
+    /// Con una portada que ya lo dice (la vitrina de una consola, PC-A), el nombre espera fuera de la barra hasta que la portada
+    /// sale de la pantalla; «‹» y VoiceOver lo tienen siempre.
+    var shown = true
 
     func body(content: Content) -> some View {
         if WindowMetrics.phoneLayout {
@@ -33,6 +36,8 @@ private struct DSInlineTitle: ViewModifier {
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         title.recipe(.cardTitle).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
+                            .opacity(shown ? 1 : 0).accessibilityHidden(!shown)
+                            .animation(DS.Motion.fade, value: shown)
                     }
                     .sharedBackgroundVisibility(.hidden)
                 }
@@ -45,6 +50,8 @@ private struct DSInlineTitle: ViewModifier {
 extension View {
     /// Receta: el título de una pantalla que se abre encima, ya traducido (`Text`).
     func dsInlineTitle(_ title: Text) -> some View { modifier(DSInlineTitle(title: title)) }
+    /// Lo mismo, con el nombre a la vista solo cuando `shown` (la portada de la página ya no lo enseña).
+    func dsInlineTitle(_ title: Text, shown: Bool) -> some View { modifier(DSInlineTitle(title: title, shown: shown)) }
     /// Receta: lo mismo con una clave del catálogo, en el idioma de la app aunque cambie con la pantalla abierta.
     func dsInlineTitle(_ key: String) -> some View { modifier(DSInlineTitleKey(key: key)) }
 }

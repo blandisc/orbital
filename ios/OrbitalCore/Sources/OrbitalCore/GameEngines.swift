@@ -20,7 +20,7 @@ public struct GameEngine: Equatable, Sendable {
     /// Recibe un juego con «Abrir con…» de iOS (Delta y XeniOS importan lo que les pasas). Las demás no.
     public let opensIn: Bool
     /// JT-B: la app que Orbital Ultra abre ya con el modo rápido (su motor OrbitalJIT, sin StikDebug). Nil: va por StikDebug.
-    /// Solo DukeX por ahora (MeloNX quedó congelado el 2 dic; GameCube después).
+    /// Solo DukeX por ahora (GameCube después).
     public let rapidBundleID: String?
 
     public init(id: String, name: String, scheme: String, ours: Bool, needsJIT: Bool, fromMac: Bool = false, opensIn: Bool = false,
@@ -36,7 +36,10 @@ public struct GameEngine: Equatable, Sendable {
     public static let olympus = GameEngine(id: "olympus", name: "Olympus", scheme: "mx.iracheta.orbital.olympus", ours: true, needsJIT: true)
     public static let marioParty = GameEngine(id: "mps", name: "Mario Party Superstars", scheme: "orbital-mps", ours: true,
                                               needsJIT: false, fromMac: true)
-    public static let melonx = GameEngine(id: "melonx", name: "MeloNX", scheme: "melonx", ours: true, needsJIT: true)
+    /// Switch (IN-A · MC-A, Fernando, 2–3 dic 2026): sin emulador. Cada juego es su propia app que tu Mac arma (nxnative) y
+    /// te instala; «Bajar al iPhone» se lo pide a la Mac por la TV (`SwitchPrep`). Los conocidos tienen su app con nombre
+    /// (`lm3App`, `mk8App`); este es el de los demás, mientras la Mac no lo haya armado.
+    public static let nxApp = GameEngine(id: "nx", name: "Switch", scheme: "mx.iracheta.orbital.nx", ours: false, needsJIT: false, fromMac: true)
     public static let xenios = GameEngine(id: "xenios", name: "XeniOS", scheme: "xenios", ours: false, needsJIT: true, opensIn: true)
     public static let delta = GameEngine(id: "delta", name: "Delta", scheme: "delta", ours: true, needsJIT: false, opensIn: true)
     /// Juegos de Switch convertidos en su propia app (nxnative, JT-C, 2 dic 2026): corren sin emulador ni modo rápido. Su
@@ -47,10 +50,10 @@ public struct GameEngine: Equatable, Sendable {
     public static let mk8App = GameEngine(id: "nx-mk8", name: "Mario Kart 8 Deluxe", scheme: "mx.iracheta.orbital.mk8", ours: false,
                                           needsJIT: false, fromMac: true)
     /// StikDebug, la que prende el modo rápido (JIT). Su esquema principal es `stikdebug`; también registra el viejo
-    /// `stikjit` (así lo llaman DukeX y MeloNX). Cualquiera de los dos dice que está instalada.
+    /// `stikjit` (así lo llama DukeX). Cualquiera de los dos dice que está instalada.
     public static let stikDebugSchemes = ["stikdebug", "stikjit"]
 
-    public static let all: [GameEngine] = [dukex, icube, olympus, marioParty, melonx, xenios, delta, lm3App, mk8App]
+    public static let all: [GameEngine] = [dukex, icube, olympus, marioParty, nxApp, xenios, delta, lm3App, mk8App]
 
     public static func of(_ id: String) -> GameEngine? { all.first { $0.id == id } }
 
@@ -65,7 +68,7 @@ public struct GameEngine: Equatable, Sendable {
         "wii": .icube,
         "xbox": .dukex,
         "xbox360": .xenios,
-        "switch": .melonx,
+        "switch": .nxApp,
     ]
 
     /// La app de un sistema de la TV (`gba`, `gc`, «Game Boy Advance»…); nil si esa consola no se juega en el iPhone.
@@ -106,9 +109,6 @@ public struct GameEngine: Equatable, Sendable {
         case ("xenios", let hint?):
             // XeniOS (`ios_external_url.mm`): `xenios://launch?title-id=…`; un `xenios://` solo decía «enlace no válido».
             parts.host = "launch"; parts.queryItems = [URLQueryItem(name: "title-id", value: hint.uppercased())]
-        case ("melonx", let hint):
-            parts.host = "game"
-            parts.queryItems = [hint.map { URLQueryItem(name: "id", value: $0.lowercased()) } ?? URLQueryItem(name: "name", value: title)]
         default:
             return URL(string: "\(scheme)://")!
         }
@@ -120,7 +120,7 @@ public struct GameEngine: Equatable, Sendable {
     public var mailboxScheme: String { "orbital-\(id)" }
     /// Las apps de consola cuyo código ya lee el buzón. Se usa solo si la versión instalada lo dijo (`isInstalledNew`): con
     /// la de antes, la dirección de siempre.
-    public static let withMailbox: Set<String> = ["icube", "dukex", "olympus", "melonx", "delta"]
+    public static let withMailbox: Set<String> = ["icube", "dukex", "olympus", "delta"]
     public var usesMailbox: Bool { Self.withMailbox.contains(id) && Self.isInstalledNew(id) }
 
     /// ¿Está instalada la app con este esquema? Orbital lo pone al arrancar y al volver (`canOpenURL`); por omisión, no
@@ -152,7 +152,7 @@ public struct PhoneGame: Equatable, Sendable {
     }
 
     /// Los que ya corren en el iPhone de Fernando (30 nov 2026), con su partida propia. Los demás de cada consola llegan
-    /// por `GameEngine.consoles`. MeloNX abre directo por el Title ID (`melonx://game?id=`, en minúsculas como lo guarda).
+    /// por `GameEngine.consoles`.
     public static let known: [PhoneGame] = [
         PhoneGame(id: "bf2", engine: .dukex, launch: URL(string: "dukex://")!, partida: "xbox-disco", names: ["battlefront ii", "battlefront 2"]),
         PhoneGame(id: "pikmin", engine: .icube, launch: URL(string: "dolphinios://play?id=GPIE01")!, partida: "pikmin", names: ["pikmin"]),
@@ -160,10 +160,11 @@ public struct PhoneGame: Equatable, Sendable {
                   names: ["god of war iii", "god of war 3"]),
         PhoneGame(id: "mps", engine: .marioParty, launch: URL(string: "orbital-mps://")!, partida: "mario-party-superstars",
                   names: ["mario party superstars"]),
-        // Fase 6: MeloNX junta las partidas de Mario Kart 8 y Luigi's Mansion 3 con la TV (un lugar por juego en la TV).
-        PhoneGame(id: "mk8", engine: .melonx, launch: URL(string: "melonx://game?id=0100152000022000")!, partida: "mario-kart-8",
+        // Fase 6: Mario Kart 8 y Luigi's Mansion 3 juntan su partida con la TV (un lugar por juego). Cada uno es su propia app,
+        // armada en tu Mac (nxnative): sin emulador.
+        PhoneGame(id: "mk8", engine: .mk8App, launch: URL(string: "mx.iracheta.orbital.mk8://")!, partida: "mario-kart-8",
                   names: ["mario kart 8"]),
-        PhoneGame(id: "lm3", engine: .melonx, launch: URL(string: "melonx://game?id=0100dca0064a6000")!, partida: "luigis-mansion-3",
+        PhoneGame(id: "lm3", engine: .lm3App, launch: URL(string: "mx.iracheta.orbital.lm3://")!, partida: "luigis-mansion-3",
                   names: ["luigi's mansion 3", "luigis mansion 3"]),
         PhoneGame(id: "bo2", engine: .xenios, launch: URL(string: "xenios://launch?title-id=415608C3")!, partida: nil, names: ["black ops ii", "black ops 2"]),
         PhoneGame(id: "emerald", engine: .delta, launch: URL(string: "delta://")!, partida: "pokemon-esmeralda",
@@ -221,7 +222,7 @@ public struct PhoneGame: Equatable, Sendable {
     /// Mario Party, que va dentro de su app); se usa cuando la versión instalada lo dice (`GameEngine.isInstalledNew`). Con
     /// una de antes, la ficha no ofrece «Bajar» ni «Quitar» (el juego quedaría donde su app no lo ve), salvo Delta, que
     /// mientras tanto lo recibe con «Abrir con…» como XeniOS.
-    public static let enginesReadingShared: Set<String> = ["icube", "dukex", "olympus", "melonx", "delta"]
+    public static let enginesReadingShared: Set<String> = ["icube", "dukex", "olympus", "delta"]
 
     public var readsShared: Bool { engine.readsSharedNow }
 

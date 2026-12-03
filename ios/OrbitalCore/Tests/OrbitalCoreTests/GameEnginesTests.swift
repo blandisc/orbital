@@ -183,8 +183,11 @@ final class LibraryGamesTests: XCTestCase {
         XCTAssertEqual(halo.launch.absoluteString, "dukex://", "sin Title ID, DukeX abre en su lista")
         XCTAssertEqual(PhoneGame.forTV(id: "x", title: "Wind Waker", system: "gc", hint: "GZLE01")?.launch.absoluteString,
                        "dolphinios://play?id=GZLE01")
-        XCTAssertEqual(PhoneGame.forTV(id: "x", title: "Smash Bros", system: "switch")?.launch.absoluteString, "melonx://game?name=Smash%20Bros")
-        XCTAssertEqual(PhoneGame.of("mk8")?.launch.absoluteString, "melonx://game?id=0100152000022000")
+        // Switch sin emulador (IN-A · MC-A): cada juego es su propia app que arma tu Mac; nada se baja de la TV.
+        XCTAssertEqual(PhoneGame.forTV(id: "x", title: "Smash Bros", system: "switch")?.engine, .nxApp)
+        XCTAssertFalse(PhoneGame.forTV(id: "x", title: "Smash Bros", system: "switch", engine: "melonx")?.canDownload ?? true,
+                       "una TV de antes que todavía dice «melonx» lleva al camino de la Mac")
+        XCTAssertEqual(PhoneGame.of("mk8")?.launch.absoluteString, "mx.iracheta.orbital.mk8://")
         XCTAssertEqual(PhoneGame.placement(file: true, state: nil, byHand: false), .tv(downloadable: true),
                        "uno que llegó por su consola está en la TV hasta que lo bajes")
     }
@@ -208,7 +211,7 @@ final class LibraryGamesTests: XCTestCase {
 
     /// El modo rápido solo lo piden las apps que lo necesitan, y StikDebug se reconoce por su esquema de hoy y el viejo.
     func testOnlyJITEnginesAskForStikDebug() {
-        XCTAssertEqual(GameEngine.all.filter(\.needsJIT).map(\.id), ["dukex", "icube", "olympus", "melonx", "xenios"])
+        XCTAssertEqual(GameEngine.all.filter(\.needsJIT).map(\.id), ["dukex", "icube", "olympus", "xenios"])
         XCTAssertEqual(GameEngine.stikDebugSchemes, ["stikdebug", "stikjit"])
         XCTAssertTrue(GameEngine.queriedSchemes.contains("stikdebug"))
     }
@@ -261,14 +264,14 @@ final class GameDownloadProblemsTests: XCTestCase {
         XCTAssertEqual(mute.sorted(), [], "notas sin problema con nombre (dales un caso en DownloadState.Issue y su botón)")
     }
 
-    /// Un juego que también es app propia (nxnative) se abre en ella si está instalada, no en el emulador (2 dic 2026: Luigi's
-    /// Mansion 3 instalado seguía abriendo MeloNX). Sin la app, el emulador de siempre; la partida es la misma.
+    /// Un juego de Switch es su propia app (nxnative): se abre en ella, nunca en un emulador (3 dic 2026: Switch sin
+    /// emulador). La partida es la misma.
     func testOwnAppWinsOverTheEmulatorWhenInstalled() {
         let before = GameEngine.hasApp
         defer { GameEngine.hasApp = before }
         GameEngine.hasApp = { _ in false }
-        XCTAssertEqual(PhoneGame.of("lm3")?.engine, .melonx)
-        XCTAssertEqual(PhoneGame.forTV(id: "x", title: "Luigi's Mansion 3", system: "switch")?.engine, .melonx)
+        XCTAssertEqual(PhoneGame.of("lm3")?.engine, .lm3App)
+        XCTAssertEqual(PhoneGame.forTV(id: "x", title: "Luigi's Mansion 3", system: "switch")?.engine, .lm3App)
         GameEngine.hasApp = { $0 == GameEngine.lm3App.scheme }
         let lm3 = PhoneGame.forTV(id: "x", title: "Luigi's Mansion 3", system: "switch", hint: "0100dca0064a6000")
         XCTAssertEqual(lm3?.engine, .lm3App)
@@ -276,7 +279,7 @@ final class GameDownloadProblemsTests: XCTestCase {
         XCTAssertEqual(lm3?.partida, "luigis-mansion-3")
         XCTAssertFalse(lm3?.canDownload ?? true, "un juego dentro de su app no se baja")
         XCTAssertFalse(lm3?.engine.needsJIT ?? true)
-        XCTAssertEqual(PhoneGame.of("mk8")?.engine, .melonx, "cada juego mira su propia app")
+        XCTAssertEqual(PhoneGame.of("mk8")?.engine, .mk8App, "cada juego mira su propia app")
         for (id, app) in PhoneGame.ownApps {
             XCTAssertNotNil(PhoneGame.of(id), id)
             XCTAssertTrue(app.fromMac, id)

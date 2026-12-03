@@ -379,6 +379,15 @@ extension DS {
     }
 
     /// El color de cada plataforma (su tarjeta en abanico, el brillo de su logo y de los números de sus rankings).
+    /// El encabezado de una página de colección (`DSPageHeader`, PP-A): el alto de la foto en la vitrina de una consola y cuánto
+    /// color de la consola lleva arriba antes de desvanecerse (unos 260 pt en total con su texto, PC-A).
+    enum PageHeader {
+        static let showcaseEmblem: CGFloat = 120
+        static let showcaseTint = 0.55
+        /// «▶ Seguir con…» de la vitrina: el turquesa de Orbital (PC-A), el mismo que se lee sobre el papel en modo claro.
+        static let actionInk = DS.live
+    }
+
     enum PlatformTint {
         static func color(_ brand: String) -> Color { Palette.color(hex: DesignTokens.Platform.color(brand)) ?? .clear }   // design/tokens.json › platforms
     }

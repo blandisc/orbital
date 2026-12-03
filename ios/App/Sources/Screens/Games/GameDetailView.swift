@@ -287,6 +287,24 @@ struct GameDetailView: View {
                     Button(action: play) { Text("Intentar de todos modos").frame(maxWidth: .infinity) }
                         .dsGlassButton().dsControlSize(.large)
                 }
+            case .tv where game.console == .nintendoSwitch && catalog.live:
+                // Switch sin emulador (ES-A): «Bajar al iPhone» se lo pide a tu Mac; mientras, los dos tramos y en qué va.
+                VStack(alignment: .leading, spacing: DS.Space.s2) {
+                    if let prep = game.prep, prep.active {
+                        SwitchPrepProgress(game: game, reachable: catalog.reachable)
+                    } else {
+                        if game.prep?.step == .failed { SwitchPrepProgress(game: game, reachable: catalog.reachable) }
+                        Button { Task { await catalog.askPrep(game.id, orbital: env.services.orbital) } } label: {
+                            Label(game.prep?.step == .failed ? "Pedirlo otra vez" : "Bajar al iPhone", systemImage: "arrow.down").frame(maxWidth: .infinity)
+                        }
+                        .dsPrimaryButton().dsControlSize(.large)
+                        .disabled(!catalog.reachable)
+                        .accessibilityIdentifier("switch-prep-ask")
+                        Text("Tu Mac lo arma como su propia app y te lo instala; si está apagada, sigue solo al prenderla.")
+                            .recipe(.footnote, color: DS.textMuted)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             case .tv where !game.downloadable:
                 // Sin app de consola en este iPhone o sin archivo que bajar: se juega en la TV (IJ1-A) y se dice por qué.
                 VStack(alignment: .leading, spacing: DS.Space.s1) {
@@ -357,7 +375,7 @@ struct GameDetailView: View {
                         }
                     }
                     if GamesSettingsView.showsUnfinished {
-                        NavigationLink(value: GamesSettingsRoute.buttons) { Label("Botones en pantalla", systemImage: "circle.grid.cross") }
+                        NavigationLink { GameButtonsSettings() } label: { Label("Botones en pantalla", systemImage: "circle.grid.cross") }
                     }
                 }
                 .confirmationDialog("¿Quitar \(game.title) del iPhone?", isPresented: $confirmRemove, titleVisibility: .visible) {   // ds-exception: confirmación de quitar (sí o no) · en el menú que la abrió

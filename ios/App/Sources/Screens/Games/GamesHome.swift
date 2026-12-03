@@ -4,6 +4,7 @@ import SwiftUI
 /// La portada de Juegos (GL1 + HR1 + IC2, 30 nov 2026; PJ-A, 2 dic 2026, Canvas 9tv4HjKMr9KTMten1XGyTm): arriba, a sangre, el
 /// arte ancho del último juego con su logo (se desliza entre los tres últimos) y «Jugar aquí» o «Se juega en la TV»; luego
 /// «Seguir jugando», «En tu iPhone» y «En la TV» sin repetir lo de arriba; al final la tira de consolas con «Favoritos». Al bajar, la barra de vidrio dice «Juegos».
+/// Arriba a la derecha, como Inicio: tus juegos en el iPhone y tu foto (EJ-B).
 struct GamesHome: View {
     let open: (GameRoute) -> Void
     @Environment(GamesCatalog.self) private var catalog
@@ -116,19 +117,22 @@ struct GamesHome: View {
         .toolbarTitleDisplayMode(TopRow.tabsInLogoRow || !hero.games.isEmpty ? .inline : .inlineLarge)   // como Buscar: el título en el renglón de los botones, sin un renglón vacío arriba
         .toolbarBackground((hero.games.isEmpty || scrolled) && !sides ? .automatic : .hidden, for: .navigationBar)
         .toolbar {
-            // DJ-A (Fernando, 2 dic 2026): tus juegos en el iPhone a un toque, haya algo bajado o no; el número dice cuántos bajan.
-            ToolbarItem(placement: .primaryAction) {
-                NavigationLink(value: GamesPhoneRoute()) { Label("Juegos en tu iPhone", systemImage: "arrow.down.circle") }
-                    .badge(catalog.downloading.count)
+            // EJ-B (Fernando, 3 dic 2026: «la parte de arriba debería ser la misma también en juegos»): como Inicio, un botón
+            // propio y tu foto, que abre Ajustes (ahí viven los de juegos, AJ-A). El botón propio son tus juegos en el iPhone, a
+            // un toque haya algo bajado o no (DJ-A); el numerito dice cuántos bajan. «Elegir por mí» bajó a la tira de consolas.
+            ToolbarItem(placement: .topBarTrailing) {
+                HStack(spacing: DS.Space.s4) {
+                    NavigationLink(value: GamesPhoneRoute()) {
+                        Image(systemName: "arrow.down.circle").font(DS.TextRecipe.section.font)
+                            .overlay(alignment: .topTrailing) { if !catalog.downloading.isEmpty { DSCountBadge(count: catalog.downloading.count) } }
+                    }
+                    .accessibilityLabel(Text("Juegos en tu iPhone"))
+                    .accessibilityValue(catalog.downloading.isEmpty ? Text(verbatim: "") : Text("\(catalog.downloading.count) bajando"))
                     .accessibilityIdentifier("games-downloads")
-            }
-            if let pick = pickable.randomElement() {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { open(GameRoute(id: (pickable.randomElement() ?? pick).id)) } label: { Label("Elegir por mí", systemImage: DS.Symbol.shuffle) }
+                    ProfileButton()
                 }
-            }
-            ToolbarItem(placement: .primaryAction) {
-                NavigationLink(value: GamesSettingsRoute.main) { Label("Ajustes de juegos", systemImage: "gearshape") }
+                .buttonStyle(.plain).foregroundStyle(DS.text)
+                .fixedSize()
             }
         }
         .fullScreenCover(item: $playing) { game in
@@ -193,6 +197,18 @@ struct GamesHome: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("games-favorites")
+            }
+            // EJ-B: «Elegir por mí» dejó la barra de arriba; es una puerta más, junto a Favoritos (la misma pieza).
+            if !pickable.isEmpty {
+                Button { if let game = pickable.randomElement() { open(GameRoute(id: game.id)) } } label: {
+                    GameDoor(compact: true, title: Text("Elegir por mí"), detail: Text("Uno de tu iPhone")) {
+                        Image(systemName: DS.Symbol.shuffle).font(DS.TextRecipe.title.font).foregroundStyle(DS.text)
+                            .frame(height: DS.Games.doorPhotoCompact, alignment: .leading)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("games-pick")
             }
             ForEach(catalog.consolesByPlay) { console in
                 NavigationLink(value: GameConsoleRoute(console: console)) {
@@ -344,7 +360,7 @@ struct GamesPhoneView: View {
     @Environment(GamesCatalog.self) private var catalog
 
     var body: some View {
-        let downloading = catalog.downloading
+        let downloading = catalog.downloading + catalog.preparing.filter { $0.place != .phone }   // Switch: lo que tu Mac prepara
         let here = GameOrder.recent.apply(catalog.onPhone)
         let cloud = catalog.games.filter { $0.place == .tv && $0.downloadable && $0.playable }
         let used = here.reduce(0) { $0 + $1.gigabytes }
@@ -380,19 +396,22 @@ struct GamesPhoneView: View {
     private func section(_ title: Text, eyebrow: Text?, _ games: [GameItem]) -> some View {
         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: title, count: games.count, eyebrow: eyebrow)
-            VStack(alignment: .leading, spacing: DS.Space.s2) { ForEach(games) { row($0) } }
+            let shape = GameBox.slot(games)   // todas las cajas de la lista, de la misma forma (GameBox.slot)
+            VStack(alignment: .leading, spacing: DS.Space.s2) { ForEach(games) { row($0, shape: shape) } }
         }
     }
 
-    private func row(_ game: GameItem) -> some View {
+    private func row(_ game: GameItem, shape: CGFloat?) -> some View {
         NavigationLink(value: GameRoute(id: game.id)) {
             HStack(spacing: DS.Space.s2) {
                 GameArt(title: game.title, url: game.art.cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
-                    .frame(width: DS.Games.listCover, height: DS.Games.listCover / game.console.boxAspect)
+                    .frame(width: DS.Games.listCover, height: DS.Games.listCover / (shape ?? game.console.boxAspect))
                     .clipShape(.rect(cornerRadius: DS.Radius.xs, style: .continuous))
                 VStack(alignment: .leading, spacing: DS.Space.s1) {
                     Text(game.title).recipe(.labelLarge, color: DS.text).lineLimit(2)
-                    if case .downloading(let done) = game.place {
+                    if game.prep != nil, game.place != .phone {
+                        SwitchPrepProgress(game: game, reachable: catalog.reachable)
+                    } else if case .downloading(let done) = game.place {
                         DSProgress(fraction: done)
                         game.downloadLine(speed: catalog.speeds[game.id]).recipe(.footnote, color: DS.textMuted)
                     } else {
@@ -439,7 +458,7 @@ struct GamePlaceGlyph: View {
 
     var body: some View {
         let state = game.shelf
-        if state != .notYet { disc(state) }   // lo que todavía no corre ya lleva ⊘ y va apagado
+        disc(state)   // PE-A: también lo que todavía no corre aquí: «Solo en la TV», con la tele
     }
 
     private func disc(_ state: GameShelfState) -> some View {

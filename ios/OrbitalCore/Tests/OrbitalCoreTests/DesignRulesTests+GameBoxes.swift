@@ -12,20 +12,23 @@ extension DesignRulesTests {
                 if line.contains("GameArt("), line.contains("url: game.art.cover"), !line.contains("whole: true") {
                     offenders.append("\(source.name):\(i + 1) portada sin `whole: true`")
                 }
-                // Los nombres de una fila empiezan a la misma altura (Fernando, 1 dic 2026: «el top alineado del póster, pero
-                // también el título»): cada caja reserva el hueco de la más alta de su fila o rejilla.
+                // Todas las cajas de una fila o lista miden lo mismo (Fernando, 3 dic 2026: una caja «se ve más grande que las
+                // demás»): la forma sale de la fila (`GameBox.slot(fila)`), nunca de cada consola por su lado.
                 if line.contains("GameBox(game:"), !line.contains("slot: GameBox.slot(") {
-                    offenders.append("\(source.name):\(i + 1) caja sin el hueco de su fila (`slot: GameBox.slot(fila)`)")
+                    offenders.append("\(source.name):\(i + 1) caja sin la forma de su fila (`slot: GameBox.slot(fila)`)")
+                }
+                if line.contains("/ game.console.boxAspect") {
+                    offenders.append("\(source.name):\(i + 1) alto de una caja por su consola sola (usa la forma de su lista)")
                 }
                 if line.contains("DS.Games.boxAspect") {
                     offenders.append("\(source.name):\(i + 1) caja en 3:4 fija (usa `console.boxAspect`)")
                 }
             }
         }
-        // Y cada caja se para abajo de su hueco, pegada a su nombre (Fernando, 2 dic 2026: «solamente con el título alineado
-        // abajo»): arriba de la caja más baja queda el aire, nunca entre la portada y el título.
+        // Y la caja se dibuja con la forma de su fila: así todas miden lo mismo y los nombres empiezan a la misma altura
+        // (1 y 2 dic 2026), sin aire entre la portada y el título.
         let box = try XCTUnwrap(try sources().first { $0.name == "GamesView.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(box.contains(".overlay(alignment: .bottom) { art }"), "la caja va abajo de su hueco, junto a su nombre")
+        XCTAssertTrue(box.contains(".aspectRatio(slot ?? game.console.boxAspect"), "la caja toma la forma de su fila")
         XCTAssertEqual(offenders, [], "la caja de un juego, en la forma de su consola y con la portada completa")
     }
 }

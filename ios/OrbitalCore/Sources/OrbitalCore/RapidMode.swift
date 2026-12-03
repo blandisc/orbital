@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// El modo rápido (JT-B, 2 dic 2026): Orbital prepara los juegos de Switch y Xbox (MeloNX, DukeX…) sin pasar por
+/// El modo rápido (JT-B, 2 dic 2026): Orbital prepara los juegos de Xbox (DukeX…) sin pasar por
 /// StikDebug. Solo en Ultra y en el iPhone. Para eso necesita tres cosas: el archivo de emparejamiento (lo deja nuestro
 /// StikDebug en el llavero compartido, o se importa en Ajustes › Juegos), la VPN local de StikDebug prendida y wifi.
 /// Aquí vive qué falta y cuál es su arreglo; quien mira el aparato (la app) solo responde las preguntas.

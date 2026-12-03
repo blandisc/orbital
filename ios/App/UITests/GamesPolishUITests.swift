@@ -15,18 +15,15 @@ final class GamesPolishUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
 
-    /// La página de una consola: su nombre junto a «‹», a la misma altura y sin «N juegos» debajo en otra letra. Game Boy
-    /// Advance es su consola (ya no «Portátiles») y su caja es cuadrada, con la portada completa.
+    /// La página de una consola (PC-A · PB-A, Fernando, 3 dic 2026): abre con su vitrina (la foto, sus datos y «Seguir con…»)
+    /// y el nombre no se repite en la barra; al bajar, el nombre pasa junto a «‹», en el mismo renglón. Game Boy Advance es su
+    /// consola y su caja es cuadrada, con la portada completa; con pocos juegos no hay orden ni filtros.
     func testConsoleTitleSitsBesideBack() {
         let app = launch(["-demo-games-console", "gba"])
+        XCTAssertTrue(app.descendants(matching: .any)["console-showcase"].waitForExistence(timeout: 60), "la vitrina de la consola")   // la primera apertura en frío del SE tarda
         let bar = app.navigationBars.firstMatch
-        XCTAssertTrue(bar.waitForExistence(timeout: 60))   // la primera apertura en frío del SE tarda
-        let title = bar.staticTexts["Game Boy Advance"]
-        XCTAssertTrue(title.waitForExistence(timeout: 5), "el nombre de la consola en la barra")
-        let back = bar.buttons.firstMatch
-        XCTAssertLessThanOrEqual(abs(title.frame.midY - back.frame.midY), 2, "el título y «‹» en el mismo renglón")
-        XCTAssertLessThan(title.frame.minX, app.windows.firstMatch.frame.midX, "a la izquierda, junto a «‹»")
-        XCTAssertFalse(bar.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "juegos")).firstMatch.exists, "sin subtítulo")
+        XCTAssertFalse(bar.staticTexts["Game Boy Advance"].exists, "con la vitrina a la vista, el nombre no va en la barra")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Recientes")).firstMatch.exists, "con pocos juegos, sin orden")
         // Tocar un juego abre su ficha y «‹» regresa.
         let game = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Pokémon Esmeralda")).firstMatch
         XCTAssertTrue(game.waitForExistence(timeout: 5))
@@ -35,8 +32,22 @@ final class GamesPolishUITests: XCTestCase {
         game.tap()
         XCTAssertTrue(app.staticTexts["Detalles"].waitForExistence(timeout: 5), "abrió la ficha")
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(title.waitForExistence(timeout: 5), "regresó a la consola")
+        XCTAssertTrue(app.descendants(matching: .any)["console-showcase"].waitForExistence(timeout: 5), "regresó a la consola")
     }
+
+    /// Al bajar por una consola con muchos juegos, la vitrina sale y su nombre aparece junto a «‹», en el mismo renglón.
+    func testConsoleNameMovesToTheBarWhenTheShowcaseLeaves() {
+        let app = launch(["-demo-games-console", "switch"])
+        XCTAssertTrue(app.descendants(matching: .any)["console-showcase"].waitForExistence(timeout: 60))
+        app.swipeUp(); app.swipeUp()
+        let bar = app.navigationBars.firstMatch
+        let title = bar.staticTexts["Switch"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "el nombre en la barra al salir la vitrina")
+        let back = bar.buttons.firstMatch
+        XCTAssertLessThanOrEqual(abs(title.frame.midY - back.frame.midY), 2, "el título y «‹» en el mismo renglón")
+        XCTAssertLessThan(title.frame.minX, app.windows.firstMatch.frame.midX, "a la izquierda, junto a «‹»")
+    }
+
 
     /// La ficha trae lo que la TV sabe del juego, con los márgenes parejos.
     func testGameCardShowsWhatTheTVKnows() {
@@ -90,7 +101,8 @@ final class GamesPolishUITests: XCTestCase {
     /// PSP es su propia consola, con su nombre en la barra.
     func testPSPIsItsOwnConsole() {
         let app = launch(["-demo-games-console", "psp"])
-        XCTAssertTrue(app.navigationBars.staticTexts["PSP"].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.descendants(matching: .any)["console-showcase"].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.staticTexts["PSP"].exists, "su nombre, en su vitrina")
         XCTAssertTrue(text(app, "God of War").exists)
     }
 

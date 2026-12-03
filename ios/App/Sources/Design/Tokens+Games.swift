@@ -16,6 +16,16 @@ extension DS {
             static let bluRay: CGFloat = 0.8             // PS3, PS4
         }
         static let wideAspect: CGFloat = 16.0 / 10.0
+        /// PC-A (Fernando, 3 dic 2026): el color de cada consola, el de su carcasa o su marca, para su vitrina (`DSPageHeader`
+        /// `.showcase`). Igual en los dos modos: es el color de un objeto. «Otras», el turquesa de Orbital. Solo en el iPhone: la
+        /// TV no tiene página de consola con portada (`docs/producto/paridad-registro.md`).
+        enum ConsoleTint {
+            static let hex: [String: String] = [
+                "switch": "#e60012", "gamecube": "#6a5acd", "wii": "#8ea9c1", "gba": "#4b3aa8", "nds": "#2c4f86", "3ds": "#c8102e",
+                "psp": "#5b5f6b", "xbox": "#107c10", "xbox360": "#5dc21e", "ps2": "#2b3a8f", "ps3": "#3d4a63", "ps4": "#003791",
+            ]
+            static func color(_ console: String) -> Color { Palette.color(hex: hex[console]) ?? DS.accent }
+        }
         /// El ancho de una caja en las tiras (Favoritos) y de la tarjeta ancha (Recientes).
         static let boxWidth: CGFloat = 104
         /// La foto de dónde te quedaste en la fila «Partidas» de la ficha (fase 6), a lo ancho de dos dedos.
@@ -43,6 +53,10 @@ extension DS {
         /// La portada de Juegos (HR1): cuántos de tus últimos se deslizan y desde cuánto desplazamiento la barra dice «Juegos».
         static let heroCount = 3
         static let heroTitleAfter: CGFloat = 240
+        /// La página de una consola: lo que se baja antes de que su nombre pase a la barra (la vitrina ya salió, PC-A) y hasta
+        /// cuántos juegos son «pocos» (sin orden ni filtros, en 2 columnas, PB-A).
+        static let consoleTitleAfter: CGFloat = 200
+        static let fewGames = 3
         /// JP-A: cuántos de la TV caben en su fila de la portada (el resto, en cada consola).
         static let tvRow = 20
         /// JF-A: las piezas con ícono de la ficha (lo mínimo de ancho de cada una y su cuadro de color).
@@ -93,6 +107,8 @@ extension DS {
         static let returnCheckEvery: Duration = .seconds(2), returnCheckFor: Duration = .seconds(90)
         /// Cada cuánto la ficha relee cómo va una bajada (lo escribe quien baja en el llavero).
         static let downloadPoll: Duration = .seconds(1)
+        /// Cada cuánto se le pregunta a la TV cómo va lo que tu Mac prepara (Switch, ES-A): la Mac avisa por pasos de minutos.
+        static let prepPoll: Duration = .seconds(3)
         /// La velocidad de una bajada: lo que avanzó entre lecturas separadas al menos esto (s), y cuánto pesa la última.
         static let speedSample: TimeInterval = 0.8
         static let speedSmoothing: Double = 0.35

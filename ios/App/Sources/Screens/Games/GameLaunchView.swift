@@ -222,7 +222,7 @@ enum GameMissing: Equatable {
         }
         if Demo.has("-demo-engines") { return nil }
         guard UIApplication.shared.canOpenURL(phone.openURL) else { return .engine(phone.engine) }
-        // Solo las apps que necesitan el modo rápido (iCube, DukeX, Olympus, MeloNX, XeniOS): Mario Party es nativo y Delta no lo necesita.
+        // Solo las apps que necesitan el modo rápido (iCube, DukeX, Olympus, XeniOS): Mario Party es nativo y Delta no lo necesita.
         if phone.engine.needsJIT, !GameEngine.stikDebugSchemes.contains(where: { URL(string: "\($0)://").map(UIApplication.shared.canOpenURL) ?? false }) {
             return .stikDebug
         }
@@ -250,6 +250,7 @@ private struct GameMissingNote: View {
 
     private var title: Text {
         switch missing {
+        case .engine(let engine) where engine.fromMac: Text("Todavía no está en este iPhone")
         case .engine(let engine): Text("Falta \(engine.name) en tu iPhone")   // no-es-título: el nombre de una app del iPhone
         case .stikDebug: Text("Falta StikDebug en tu iPhone")
         case .slow(let engine): Text("La última vez \(Text(verbatim: engine.name)) abrió lento")   // no-es-título: la app de consola
@@ -257,6 +258,7 @@ private struct GameMissingNote: View {
     }
     private var detail: Text {
         switch missing {
+        case .engine(let engine) where engine.fromMac: Text("En su ficha, «Bajar al iPhone»: tu Mac lo arma y te lo instala. Tu partida se queda en la TV.")
         case .engine: Text("Se instala desde la Mac, con el iPhone cerca. Tu partida se queda en la TV.")
         case .stikDebug: Text("Es la app que hace que los juegos corran rápido; sin ella, este no abre.")
         case .slow: Text("Le faltó el modo rápido. En StikDebug, revisa que LocalDevVPN esté prendido y vuelve a jugar.")

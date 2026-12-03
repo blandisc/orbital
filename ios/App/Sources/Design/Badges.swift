@@ -70,6 +70,21 @@ struct DSFreshMark: View {
     }
 }
 
+/// Cuántos hay, en la esquina de arriba de un ícono (las pestañas de un filtro, tus juegos bajando en Juegos): no ocupa lugar
+/// en el renglón y con la letra más grande se queda en su tamaño de insignia para no tapar el ícono entero.
+struct DSCountBadge: View {
+    let count: Int
+    var body: some View {
+        Text(verbatim: "\(count)").recipe(.badge, color: DS.onFresh).monospacedDigit()
+            .padding(.horizontal, DS.Space.s1)
+            .background(DS.fresh, in: Capsule())
+            .dsChromeType()
+            .scaleEffect(DS.Filter.tabBadgeScale)   // chico: tapa solo la esquina del ícono, como en iOS
+            .fixedSize()
+            .offset(x: DS.Space.s1, y: -DS.Space.s2)
+    }
+}
+
 /// Una marca de una sola idea en la esquina de un póster (en tu watchlist): el ícono sobre la placa oscura, con su nombre para VoiceOver.
 struct DSIconBadge: View {
     let symbol: String
@@ -129,6 +144,21 @@ struct DSProgress: View {
         // Al volver del reproductor, la barra corre hasta donde te quedaste (confirma que se guardó).
         .animation(DS.Motion.smooth(reduceMotion), value: fraction)
         .accessibilityLabel(Text("Avance")).accessibilityValue(Text("\(Int(fraction * 100)) %"))
+    }
+}
+
+/// Un avance de varios pasos, un tramo de `DSProgress` por paso, lado a lado: el primero se llena y luego empieza el
+/// siguiente (Switch: «Preparando en tu Mac» y «Instalando en este iPhone»; Fernando, 3 dic 2026: «2 progress bars de manera
+/// horizontal… para que se vean los múltiples pasos»). La etiqueta del paso en curso va abajo, la pone quien lo usa.
+struct DSStepsProgress: View {
+    let fractions: [Double]
+    var body: some View {
+        HStack(spacing: DS.Space.s1) {
+            ForEach(fractions.indices, id: \.self) { DSProgress(fraction: fractions[$0]).accessibilityHidden(true) }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(Text("Avance"))
+        .accessibilityValue(Text("Paso \((fractions.firstIndex { $0 < 1 } ?? fractions.count - 1) + 1) de \(fractions.count)"))
     }
 }
 

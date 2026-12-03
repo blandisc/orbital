@@ -1,20 +1,7 @@
 import SwiftUI
 
-/// Las páginas de Ajustes de juegos: la principal (P30), lo que ocupa cada juego en el iPhone (P31) y los botones en
-/// pantalla (P32). `-demo-games-settings main|phone|buttons` abre una para la captura.
-enum GamesSettingsRoute: String, Hashable {
-    case main, phone, buttons
-
-    @MainActor @ViewBuilder static func view(_ route: GamesSettingsRoute) -> some View {
-        switch route {
-        case .main: GamesSettingsView()
-        case .phone: GamesOnPhoneView()
-        case .buttons: GameButtonsSettings()
-        }
-    }
-}
-
-/// Ajustes › Juegos (P30): tu mando, cómo viajan tus partidas y cuánto ocupan los juegos.
+/// Ajustes › Juegos (P30): tu mando, cómo viajan tus partidas y cuánto ocupan los juegos. AJ-A (Fernando, 3 dic 2026: «sus
+/// ajustes deberían estar dentro de los ajustes»): se abre desde el renglón «Juegos» de Ajustes, no desde la pestaña.
 /// PJ2-A (Fernando, 30 nov 2026: «Vamos con tus sugerencias»): solo se ve lo que ya hace algo (Mando y Espacio). Los
 /// ajustes de partidas, «quitar en un mes» y los botones en pantalla vuelven cuando funcionen; en la demo se ven para diseñar.
 struct GamesSettingsView: View {
@@ -33,7 +20,7 @@ struct GamesSettingsView: View {
                     (pads.connected ? Text(verbatim: pads.name ?? "") : Text("Ninguno")).foregroundStyle(DS.textMuted)
                 } label: { Label("Mando", systemImage: "gamecontroller") }
                 if Self.showsUnfinished {
-                    NavigationLink(value: GamesSettingsRoute.buttons) { Label("Botones en pantalla", systemImage: "circle.grid.cross") }
+                    NavigationLink { GameButtonsSettings() } label: { Label("Botones en pantalla", systemImage: "circle.grid.cross") }
                 }
             } header: { Text("Cómo juegas") } footer: {
                 Text("Con un mando conectado, los botones en pantalla se esconden solos.")
@@ -46,7 +33,7 @@ struct GamesSettingsView: View {
                 Text("Al abrir un juego se trae la de la TV y al salir se manda. Se guardan las últimas 10 de cada juego.")
             } }
             Section {
-                NavigationLink(value: GamesSettingsRoute.phone) {
+                NavigationLink { GamesOnPhoneView() } label: {
                     LabeledContent("En tu iPhone") { Text(totalText).foregroundStyle(DS.textMuted) }
                 }
                 if Self.showsUnfinished { Toggle("Quitar los que no juegas en un mes", isOn: $autoRemove) }
@@ -56,11 +43,14 @@ struct GamesSettingsView: View {
         }
         .tint(DS.accent)
         .scrollContentBackground(.hidden).background(Backdrop())
-        .dsInlineTitle("Ajustes de juegos")
+        .dsInlineTitle("Juegos")
         .readableListWidth()
     }
 
-    private var totalText: String {
+    private var totalText: String { Self.total(catalog) }
+
+    /// Lo que ocupan tus juegos en el iPhone (también es el dato del renglón «Juegos» de Ajustes).
+    static func total(_ catalog: GamesCatalog) -> String {
         let bytes = Int64(catalog.onPhone.reduce(0) { $0 + $1.gigabytes } * 1_000_000_000)
         return bytes.formatted(.byteCount(style: .file))
     }

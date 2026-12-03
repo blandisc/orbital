@@ -6,6 +6,9 @@ extension GameItem {
     /// Por qué se juega en la TV (fase 3): sin app para su consola, va dentro de su app y se instala desde la Mac, tiene
     /// demasiados archivos o falta prepararlo en la TV.
     var whyOnTV: (symbol: String, title: Text, detail: Text?) {
+        if console == .nintendoSwitch {
+            return ("laptopcomputer", Text("Se arma en tu Mac como su propia app"), Text("Sin emulador: tu Mac lo prepara y te lo instala."))
+        }
         if phoneGame?.engine.fromMac == true || tvProblem == "mac" {
             return ("laptopcomputer", Text("Se instala desde la Mac"), Text("Va dentro de su propia app; no se baja de la TV."))
         }
@@ -18,7 +21,7 @@ extension GameItem {
         }
     }
 
-    /// «Switch · 2019 · Aventura · 7.1 GB · con MeloNX»: lo que se sabe, en la línea de datos de siempre (`DataLine`, como
+    /// «GameCube · 2001 · Aventura · 1.4 GB · con iCube»: lo que se sabe, en la línea de datos de siempre (`DataLine`, como
     /// la ficha de una película); si no cabe, se van primero las partes del final.
     @MainActor var dataParts: [String] {
         var parts = [String(localized: console.name)]
@@ -32,11 +35,12 @@ extension GameItem {
     /// «con Delta»: la app de consola con que se juega, solo si se juega afuera. Dentro de Orbital Ultra el juego es de
     /// Orbital y no se nombra la app (Fer, 2 dic 2026: «que diga Orbital en vez de Delta»). Único lugar que lo escribe.
     @MainActor var playedWith: String? {
-        guard let phone = phoneGame, !InsideEngines.plays(phone, console: console.id) else { return nil }
+        // Lo que es su propia app (Switch, Mario Party) no «se juega con» otra.
+        guard let phone = phoneGame, !phone.engine.fromMac, !InsideEngines.plays(phone, console: console.id) else { return nil }
         return String(localized: "con \(phone.engine.name)")   // no-es-título: el nombre de una app del iPhone
     }
 
-    /// «Va bien», «Con MeloNX · Con fallas», con de dónde sale si es un dato real.
+    /// «Va bien», «Con fallas», con de dónde sale si es un dato real.
     var runsText: Text {
         let base: Text = switch runs { case .good: Text("Va bien"); case .issues: Text("Con fallas"); case .notYet: Text("No corre todavía") }
         if let runsSource { return Text("\(base) (\(Text(runsSource)))") }

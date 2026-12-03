@@ -48,7 +48,7 @@ final class GameDownloadsWifiUITests: XCTestCase {
     }
 
     func testTheCardWarnsBeforeItsAppStopsOpening() {
-        let app = launch(["-demo-motor-vence", "3"], game: "lm3")   // un juego con su app (MeloNX) en la muestra
+        let app = launch(["-demo-motor-vence", "3"], game: "lm3")   // un juego con su propia app en la muestra
         XCTAssertTrue(app.buttons["Jugar"].waitForExistence(timeout: 20))
         let line = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "deja de abrir en 3 días")).firstMatch
         for _ in 0..<4 where !line.exists { app.swipeUp() }

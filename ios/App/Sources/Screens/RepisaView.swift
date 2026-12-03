@@ -214,12 +214,9 @@ struct RepisaCollectionView: View {
     private func header(_ c: CanonCollection, _ model: RepisaModel) -> some View {
         let seen = c.seen(model.watched), total = max(c.total, c.items.count)
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
-            HStack(alignment: .center, spacing: DS.Space.s4) {
+            // PP-A: la misma pieza de encabezado que una consola, Colecciones y los rankings; abajo, lo que llevas visto.
+            DSPageHeader(title: CanonNames.fullTitle(c.id), detail: CanonNames.explain(c.id, since: c.items.compactMap(\.year).min())) {
                 ShelfEmblem(id: c.id, height: DS.Repisa.header)
-                VStack(alignment: .leading, spacing: DS.Space.s1) {
-                    CanonNames.fullTitle(c.id).recipe(.section).lineLimit(2)
-                    CanonNames.explain(c.id, since: c.items.compactMap(\.year).min()).recipe(.footnote, color: DS.textMuted).lineLimit(2)
-                }
             }
             HStack(alignment: .firstTextBaseline, spacing: DS.Space.s2) {
                 Text(verbatim: "\(seen)").recipe(.title).monospacedDigit().contentTransition(.numericText())

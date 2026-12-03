@@ -33,6 +33,7 @@ struct SettingsView: View {
     @State private var showsFollowed = false
     @State private var showsPlayback = false
     @State private var showsOrbital = false
+    @State private var showsGames = false
     @State private var showsDemoPage = false
     @State private var showsDiagnostics = false
     /// Ajustes › Tus idiomas abierta desde otro lado (`AppUI.openLanguages`: la guía, la página de Torrentio).
@@ -122,6 +123,14 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings-simpsons-seasons")
             }
+            // AJ-A (Fernando, 3 dic 2026: «sus ajustes deberían estar dentro de los ajustes»): la pestaña Juegos ya no trae su
+            // engrane; su página vive aquí. Donde no hay pestaña Juegos, tampoco el renglón.
+            if GamesTab.isOn {
+                SettingsLink(.games) { destination(.games, model) } label: {
+                    SettingsRow(title: "Juegos", symbol: "gamecontroller", tint: DS.ListTint.flame, value: Text(verbatim: GamesSettingsView.total(GamesCatalog.shared)))
+                }
+                .accessibilityIdentifier("settings-games")
+            }
         } header: { Text("En este aparato") }
         .listRowBackground(DS.surface)
     }
@@ -210,6 +219,9 @@ struct SettingsView: View {
             // `-demo-open orbital-setup`: «Conecta tu Orbital» (Escanear el código), para capturas; con `-demo-scan [v2]`, ya conectada.
             .task { if Demo.isOn, Demo.open == "orbital-setup" { orbitalSetup = .connect } }
             .navigationDestination(isPresented: $showsTrakt) { page("Trakt") { traktSection(model) } }   // `-demo-settings-page trakt`: capturas
+            // `-demo-settings-page games` o `-demo-games-settings` (desde la pestaña Juegos): Ajustes › Juegos (AJ-A).
+            .navigationDestination(isPresented: $showsGames) { destination(.games, model) }
+            .task { if Demo.isOn, GamesTab.isOn, Demo.value(after: "-demo-settings-page") == "games" || Demo.has("-demo-games-settings") { showsGames = true } }
             .task { if Demo.isOn, Demo.value(after: "-demo-settings-page") == "trakt" { showsTrakt = true } }
             // `-demo-settings-page trakt-discards` (con `-demo-trakt-discards`): lo que no llegó a Trakt.
             .navigationDestination(isPresented: $showsDiscards) { TraktDiscardsView(model: discards.model) }
@@ -281,6 +293,7 @@ struct SettingsView: View {
         case .alerts: self.page("Avisos") { alerts(model) }
         case .downloads: self.page("Descargas") { downloads(model) }
         case .simpsons: SimpsonsSeasonsPage()
+        case .games: GamesSettingsView().environment(GamesCatalog.shared)   // AJ-A: el mismo catálogo que la pestaña
         case .accounts: self.page("Cuentas") { accounts(model) }
         case .addons: AddonsSettings()
         case .orbital: self.page("Tu Orbital") { orbitalSection(model) }

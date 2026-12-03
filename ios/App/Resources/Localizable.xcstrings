@@ -3440,17 +3440,6 @@
         }
       }
     },
-    "Ajustes de juegos": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Game settings"
-          }
-        }
-      }
-    },
     "Ajustes del juego": {
       "extractionState": "manual",
       "localizations": {
@@ -5204,6 +5193,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move down"
+          }
+        }
+      }
+    },
+    "Bajar al iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download to iPhone"
           }
         }
       }
@@ -13191,6 +13191,17 @@
         }
       }
     },
+    "En este iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this iPhone"
+          }
+        }
+      }
+    },
     "En este orden busca versiones y elige con cuál arranca. Si no hay en el primero, prueba el siguiente.": {
       "extractionState": "manual",
       "localizations": {
@@ -13494,6 +13505,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paused."
+          }
+        }
+      }
+    },
+    "En su ficha, «Bajar al iPhone»: tu Mac lo arma y te lo instala. Tu partida se queda en la TV.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On its page, “Download to iPhone”: your Mac builds and installs it. Your save stays on the TV."
           }
         }
       }
@@ -15002,6 +15024,17 @@
         }
       }
     },
+    "Esperando a la TV · tu Mac lo baja en cuanto vuelva": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the TV · your Mac gets it as soon as it's back"
+          }
+        }
+      }
+    },
     "Esperando a que lo apruebes…": {
       "extractionState": "manual",
       "localizations": {
@@ -15009,6 +15042,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Waiting for you to approve it…"
+          }
+        }
+      }
+    },
+    "Esperando a tu Mac · se prepara al prenderla": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for your Mac · it starts when you turn it on"
           }
         }
       }
@@ -17742,6 +17786,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Home"
+          }
+        }
+      }
+    },
+    "Instalando en este iPhone · %lld %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing on this iPhone · %lld %"
           }
         }
       }
@@ -25561,6 +25616,17 @@
         }
       }
     },
+    "No se pudo preparar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't prepare it"
+          }
+        }
+      }
+    },
     "No se pudo reproducir": {
       "extractionState": "manual",
       "localizations": {
@@ -27275,6 +27341,17 @@
         }
       }
     },
+    "Paso %lld de %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld of %lld"
+          }
+        }
+      }
+    },
     "Pausa": {
       "extractionState": "manual",
       "localizations": {
@@ -27458,6 +27535,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Request just the next episode"
+          }
+        }
+      }
+    },
+    "Pedirlo otra vez": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask again"
           }
         }
       }
@@ -28492,6 +28580,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Preparing fast mode…"
+          }
+        }
+      }
+    },
+    "Preparando en tu Mac · %lld %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing on your Mac · %lld %"
           }
         }
       }
@@ -31341,6 +31440,17 @@
         }
       }
     },
+    "Se arma en tu Mac como su propia app": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built on your Mac as its own app"
+          }
+        }
+      }
+    },
     "Se baja aunque cierres Orbital: en casa, de la TV; fuera, de tu OneDrive.": {
       "extractionState": "manual",
       "localizations": {
@@ -33923,6 +34033,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Without it, your recommendations stop"
+          }
+        }
+      }
+    },
+    "Sin emulador: tu Mac lo prepara y te lo instala.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No emulator: your Mac prepares it and installs it for you."
           }
         }
       }
@@ -38570,6 +38691,17 @@
         }
       }
     },
+    "Todavía no está en este iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not on this iPhone yet"
+          }
+        }
+      }
+    },
     "Todavía no está en la nube": {
       "extractionState": "manual",
       "localizations": {
@@ -39389,6 +39521,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your Home, built with what you like"
+          }
+        }
+      }
+    },
+    "Tu Mac lo arma como su propia app y te lo instala; si está apagada, sigue solo al prenderla.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac builds it as its own app and installs it for you; if it's off, it continues when you turn it on."
           }
         }
       }
@@ -42390,6 +42533,17 @@
         }
       }
     },
+    "Uno de tu iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One on your iPhone"
+          }
+        }
+      }
+    },
     "Uno prendido": {
       "extractionState": "manual",
       "localizations": {
@@ -45050,6 +45204,17 @@
         }
       }
     },
+    "esperando a tu Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "waiting for your Mac"
+          }
+        }
+      }
+    },
     "esta semana": {
       "extractionState": "manual",
       "localizations": {
@@ -45354,6 +45519,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "to try"
+          }
+        }
+      }
+    },
+    "preparando, %lld %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preparing, %lld %"
           }
         }
       }

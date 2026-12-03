@@ -114,24 +114,15 @@ struct CollectionGridView: View {
     /// El premio: su estatuilla grande con su halo y cuántos ganadores hay.
     @ViewBuilder private var header: some View {
         if route.kind == .award, let award {
-            HStack(spacing: DS.Space.s4) {
-                AwardEmblem(id: award.id)
-                VStack(alignment: .leading, spacing: DS.Space.s1) {
-                    AwardNames.title(award.id).recipe(.title)
-                    AwardNames.category(award.id).recipe(.footnote)
-                }
-            }
-            .padding(.horizontal, DS.Space.gutter).padding(.top, DS.Space.s2)
+            // PP-A: la misma pieza de encabezado que una consola, la repisa y los rankings.
+            DSPageHeader(title: AwardNames.title(award.id), detail: AwardNames.category(award.id)) { AwardEmblem(id: award.id) }
+                .padding(.horizontal, DS.Space.gutter).padding(.top, DS.Space.s2)
         } else if let heading {
             // Una temporada o un género: su ícono con el halo de su color, el título de la lista y su renglón.
-            HStack(spacing: DS.Space.s4) {
+            DSPageHeader(title: heading.title, detail: heading.meta) {   // no-es-título: el nombre de la lista
                 CollectionIconEmblem(slug: route.id, name: "", size: DS.Collections.iconHeader, glow: heading.tint)
                     .padding(DS.Space.s2)
                     .background(heading.tint, in: RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
-                VStack(alignment: .leading, spacing: DS.Space.s1) {
-                    heading.title.recipe(.title).fixedSize(horizontal: false, vertical: true)
-                    if let meta = heading.meta { meta.recipe(.footnote) }
-                }
             }
             .padding(.horizontal, DS.Space.gutter).padding(.top, DS.Space.s2)
         }

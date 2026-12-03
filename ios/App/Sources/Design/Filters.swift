@@ -157,15 +157,7 @@ struct DSTextTabs<ID: Hashable>: View {
 
     /// El numerito de cuántos hay: en la esquina de arriba del ícono, sin ocupar lugar en el renglón (la barra no cambia de
     /// forma al aparecer o irse). Con la letra más grande se queda en su tamaño de insignia para no tapar el ícono entero.
-    private func countBadge(_ count: Int) -> some View {
-        Text(verbatim: "\(count)").recipe(.badge, color: DS.onFresh).monospacedDigit()
-            .padding(.horizontal, DS.Space.s1)
-            .background(DS.fresh, in: Capsule())
-            .dsChromeType()
-            .scaleEffect(DS.Filter.tabBadgeScale)   // chico: tapa solo la esquina del ícono, como en iOS
-            .fixedSize()
-            .offset(x: DS.Space.s1, y: -DS.Space.s2)
-    }
+    private func countBadge(_ count: Int) -> some View { DSCountBadge(count: count) }
 
     /// El ícono con el mismo trazo siempre; solo el nombre cambia de peso.
     private func label(_ option: Option, titles: Bool, icons: Bool, bold: Bool) -> some View {
