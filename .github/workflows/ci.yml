@@ -108,6 +108,10 @@ jobs:
           for p in $(pgrep -x xctest); do sample "$p" 3 2>&1 | grep -E "Thread_|Tests|OrbitalModels|OrbitalCore" | head -150; done
           kill "$tests"; exit 1
 
+      - name: Modo rápido (JT-B), el guion de StikDebug contra un depurador falso
+        # El motor completo necesita el iPhone; esta parte no. Si alguien cambia universal.js o cómo se le contesta, falla aquí.
+        run: swift test --package-path ios/Engines/OrbitalJIT
+
   # Si todo lo demás pasó en `main`, la etiqueta `tv-estable` se mueve a este commit. La TV se actualiza desde esa
   # etiqueta, así que nunca recibe un commit que la CI no aprobó. Los commits que fallan no la tocan.
   tv-estable:

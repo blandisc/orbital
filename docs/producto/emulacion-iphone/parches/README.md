@@ -32,6 +32,9 @@ Qué cambia el parche:
   vez, el de Orbital.
 - **Pantalla de adentro del Duo**: el Duo tiene dos pantallas propias; la de adentro ya no se toma por tele externa (antes el
   juego se iba a la de afuera y adentro se veía negro).
+- **Modo rápido de Orbital (JT-3, 2 dic 2026)**: si la abrió el motor OrbitalJIT de Orbital Ultra (`ORBITAL_JUGAR=1`, ya
+  con el depurador pegado), no va a StikDebug: al arrancar toma el pedido del buzón y lanza el juego directo
+  (`OrbitalJugar.preparadoPorOrbital`). Sin la variable, todo como antes. Ver `ios/Engines/OrbitalJIT/README.md`.
 
 Antes del 2 dic 2026 el parche guardado se había quedado atrás de lo instalado (faltaban los tres puntos de arriba). Por eso:
 **el parche se regenera desde la carpeta de trabajo cada vez que se instala un emulador cambiado**, y debe aplicar limpio

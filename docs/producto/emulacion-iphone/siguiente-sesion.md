@@ -89,6 +89,15 @@ Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
 - **JT-1 hecho** (c6d2af21): fila «Modo rápido» en Ajustes › Juegos (`RapidModeSection`, `RapidMode` en OrbitalCore,
   `-demo-rapid`). StikDebug deja el emparejamiento en el llavero compartido (cuenta `modo-rapido.emparejamiento`).
   Sin comprobar con toques todavía. Sigue JT-2: motor `OrbitalJIT` colgado de `InsideEngines.principal(of:)`.
+- **MeloNX congelado** (Fer, 2 dic): el modo rápido sigue solo para **DukeX (Xbox)**; Switch va por apps nativas.
+- **JT-2 y JT-3 construidos, sin probar en el Duo** (2 dic, noche): motor `ios/Engines/OrbitalJIT` (README ahí) armado con
+  `ios/scripts/motor-jit.sh` (35 MB, solo iPhone). Al tocar «Jugar» en un juego de Xbox, Orbital Ultra deja el pedido en el
+  buzón, abre DukeX en pausa con `ORBITAL_JUGAR=1`, se le pega con `universal.js` y espera a que se suelte (~20 s, sostenido
+  por una tarea de segundo plano). DukeX (parche JT-3 en `parches/dukex.patch`) ve la variable, no va a StikDebug y abre el
+  juego del buzón. Sin VPN o sin emparejar: como antes, con StikDebug. La CI prueba el guion contra un depurador falso.
+  **Falta**: instalar Orbital y DukeX con el parche en el Duo y probar Battlefront II con Fer (ventana suya). Riesgo a medir:
+  si iOS suspende a Orbital antes de los ~20 s; si pasa, la salida es una tarea continua (`BGContinuedProcessingTask`).
+  Después JT-4 (estados del telón, `-demo-jit ok|sin-vpn|tiempo` ya existe) y JT-5.
 
 ## Mapa por consola y plan (30 nov, noche)
 

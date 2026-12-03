@@ -11,10 +11,24 @@ index 410bf21..6fb7812 100755
    echo "windmc = [$(meson_quote $windmc)]" >> $cross
    if test "$cross_compile" = "yes"; then
 diff --git a/ios/DukeX/DukeX/App/ContentView.swift b/ios/DukeX/DukeX/App/ContentView.swift
-index ab0229d..4841019 100644
+index ab0229d..8dcabee 100644
 --- a/ios/DukeX/DukeX/App/ContentView.swift
 +++ b/ios/DukeX/DukeX/App/ContentView.swift
-@@ -743,6 +743,7 @@ struct ContentView: View {
+@@ -272,6 +272,13 @@ struct ContentView: View {
+                 startXBLiveRealtimeStatusRefreshIfNeeded()
+                 await refreshGamesNow()
+                 await pullCloudSavesAutomaticallyIfNeeded(reason: "launch")
++                // JT-3: abierta por el modo rápido de Orbital, el pedido viene en el buzón (no hay URL que la despierte).
++                if OrbitalJugar.preparadoPorOrbital {
++                    OrbitalRastro.anota("abierta por Orbital con el modo rápido")
++                    autoJIT.clearPendingForFreshAutomaticLaunch()
++                    handleOrbitalRequest()
++                    return
++                }
+                 if environmentRequestsAutoLaunch && !autoLaunchAttempted {
+                     autoJIT.clearPendingForFreshAutomaticLaunch()
+                 }
+@@ -743,6 +750,7 @@ struct ContentView: View {
      }
  
      private func launchGame() {
@@ -22,7 +36,7 @@ index ab0229d..4841019 100644
          do {
              try launch(.game)
          } catch {
-@@ -764,6 +765,25 @@ struct ContentView: View {
+@@ -764,9 +772,29 @@ struct ContentView: View {
      }
  
      private func launch(_ target: AutoJITLaunchTarget) throws {
@@ -47,8 +61,13 @@ index ab0229d..4841019 100644
 +        }
          let plan = try makePlan(for: target)
          activeRuntimeWasGame = target == .game
-         guard plan.requiresJITHandoff && store.autoJITBeforeLaunchEnabled else {
-@@ -782,6 +802,21 @@ struct ContentView: View {
+-        guard plan.requiresJITHandoff && store.autoJITBeforeLaunchEnabled else {
++        // JT-3: si Orbital ya la preparó (depurador pegado desde el arranque), el juego arranca sin ir a StikDebug.
++        guard plan.requiresJITHandoff && store.autoJITBeforeLaunchEnabled && !OrbitalJugar.preparadoPorOrbital else {
+             launchRuntime(plan, target: target)
+             return
+         }
+@@ -782,6 +810,21 @@ struct ContentView: View {
          from oldState: EmulatorCoreRuntime.RunState,
          to newState: EmulatorCoreRuntime.RunState
      ) {
@@ -70,7 +89,7 @@ index ab0229d..4841019 100644
          guard activeRuntimeWasGame,
                oldState.isRunning else {
              if activeRuntimeWasGame,
-@@ -875,6 +910,11 @@ struct ContentView: View {
+@@ -875,6 +918,11 @@ struct ContentView: View {
      }
  
      private func handleIncomingURL(_ url: URL) {
@@ -82,7 +101,7 @@ index ab0229d..4841019 100644
          if let callbackScheme = GameLibraryExportLink.callbackScheme(from: url) {
              handleGameLibraryExportRequest(callbackScheme: callbackScheme)
              return
-@@ -928,6 +968,44 @@ struct ContentView: View {
+@@ -928,6 +976,44 @@ struct ContentView: View {
                  return
              }
  
@@ -127,7 +146,7 @@ index ab0229d..4841019 100644
              launchGame(game)
          }
      }
-@@ -1018,6 +1096,8 @@ struct ContentView: View {
+@@ -1018,6 +1104,8 @@ struct ContentView: View {
      }
  
      private func launchWithoutAutoJIT(_ target: AutoJITLaunchTarget) {
@@ -136,7 +155,7 @@ index ab0229d..4841019 100644
          do {
              let plan = try makePlan(for: target)
              activeRuntimeWasGame = target == .game
-@@ -1101,6 +1181,7 @@ struct ContentView: View {
+@@ -1101,6 +1189,7 @@ struct ContentView: View {
      private func scheduleAutoJITFallbackIfNeeded() {
          Task { @MainActor in
              try? await Task.sleep(nanoseconds: 14_000_000_000)
@@ -144,7 +163,7 @@ index ab0229d..4841019 100644
              guard autoJIT.hasPendingLaunch,
                    UIApplication.shared.applicationState == .active,
                    runtime.state.canLaunch else {
-@@ -1192,3 +1273,7 @@ private struct ControllerLandscapeButtonGlyph: View {
+@@ -1192,3 +1281,7 @@ private struct ControllerLandscapeButtonGlyph: View {
                          in: Capsule(style: .continuous))
      }
  }
@@ -562,10 +581,10 @@ index 3e19c60..f52ccc5 100644
      glslang_opts = cmake.subproject_options()
 diff --git a/ios/DukeX/DukeX/App/OrbitalJugar.swift b/ios/DukeX/DukeX/App/OrbitalJugar.swift
 new file mode 100644
-index 0000000..139d9cc
+index 0000000..44bdca4
 --- /dev/null
 +++ b/ios/DukeX/DukeX/App/OrbitalJugar.swift
-@@ -0,0 +1,182 @@
+@@ -0,0 +1,185 @@
 +import Darwin
 +import Foundation
 +import Metal
@@ -579,6 +598,9 @@ index 0000000..139d9cc
 +    nonisolated static let motor = "dukex"
 +    /// La partida de DukeX: el disco duro de la Xbox (`xbox-disco`), la misma para todos los juegos.
 +    nonisolated static let partida = "xbox-disco"
++    /// JT-3 (2 dic 2026): Orbital abrió la app ya con el modo rápido (su motor OrbitalJIT la lanzó con `ORBITAL_JUGAR=1` y
++    /// se le pegó como depurador). Entonces no se va a StikDebug: lee el buzón al arrancar y abre el juego directo.
++    nonisolated static let preparadoPorOrbital = ProcessInfo.processInfo.environment["ORBITAL_JUGAR"] == "1"
 +    /// Se pidió «Volver a Orbital»: cuando el juego termine de cerrarse (y el disco quede guardado), se regresa allá.
 +    static var volverAlSalir = false
 +    /// Lo que se está jugando es un juego (no el tablero de la Xbox): solo entonces vale la foto.

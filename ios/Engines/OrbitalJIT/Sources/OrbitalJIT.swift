@@ -1,0 +1,54 @@
+import Foundation
+
+/// La clase principal del motor (NSPrincipalClass): Orbital la crea con `InsideEngines.principal(of: "OrbitalJIT")` y la
+/// usa por el contrato `OrbitalModoRapido`. Una preparación a la vez; si llega otra, la primera manda.
+@objc(OrbitalJIT) public final class OrbitalJIT: NSObject, OrbitalModoRapido {
+    public var version: String { "OrbitalJIT 1 · idevice 63713ea" }
+
+    private static let cola = DispatchQueue(label: "mx.iracheta.orbital.jit", qos: .userInitiated)
+    private static let candado = NSLock()
+    nonisolated(unsafe) private static var ocupado = false
+
+    override public init() { super.init() }
+
+    public func preparar(bundleID: String, entorno: [String: String], emparejamiento: Data, tope: TimeInterval,
+                         paso: @escaping (String) -> Void, terminado: @escaping (String?) -> Void) {
+        Self.candado.lock()
+        if Self.ocupado { Self.candado.unlock(); terminado("fallo: ya hay una preparación en curso"); return }
+        Self.ocupado = true
+        Self.candado.unlock()
+
+        Self.cola.async {
+            let limite = Date().addingTimeInterval(tope)
+            var problema: String?
+            do {
+                let dispositivo = Dispositivo(emparejamiento: emparejamiento)
+                try dispositivo.depurar(bundleID: bundleID, entorno: entorno, paso: paso) { pid, depurador in
+                    let canal = CanalReal(dispositivo: dispositivo, depurador: depurador)
+                    let r = Guion.correr(Self.guion, pid: pid, canal: canal, tope: limite)
+                    problema = r.error
+                    if let e = r.error {
+                        NSLog("OrbitalJIT: %@ tras %d pausas. %@", e, r.pausas, r.ultimas.suffix(8).joined(separator: " | "))
+                    } else {
+                        NSLog("OrbitalJIT: %@ suelta tras %d pausas", bundleID, r.pausas)
+                    }
+                }
+            } catch let fallo as Dispositivo.Fallo {
+                NSLog("OrbitalJIT: %@", fallo.description)
+                problema = fallo.clave == "fallo" ? "fallo: \(fallo.detalle)" : fallo.clave
+            } catch {
+                problema = "fallo: \(error)"
+            }
+            if problema == nil { paso("suelta") }
+            Self.candado.lock(); Self.ocupado = false; Self.candado.unlock()
+            terminado(problema)
+        }
+    }
+
+    /// `universal.js` va dentro del motor; sin él no hay nada que correr.
+    static var guion: String {
+        guard let url = Bundle(for: OrbitalJIT.self).url(forResource: "universal", withExtension: "js"),
+              let texto = try? String(contentsOf: url, encoding: .utf8) else { return "throw 'sin universal.js'" }
+        return texto
+    }
+}

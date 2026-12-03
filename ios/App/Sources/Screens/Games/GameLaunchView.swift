@@ -23,6 +23,8 @@ struct GameLaunchView: View {
     /// DL-A: el juego abierto dentro de Orbital (con el motor de Delta), y su pausa.
     @State private var playing: InsideOpen?
     @State private var insidePaused = false
+    /// JT-B: Orbital está preparando la app con su modo rápido (sin StikDebug).
+    @State private var rapid = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -104,7 +106,8 @@ struct GameLaunchView: View {
                 Button { choosing = true } label: { Text("Elegir con cuál sigues").frame(maxWidth: .infinity) }
                     .dsPrimaryButton().dsControlSize(.large)
             } else {
-                DSInlineProgress(text: inside && InsideLaunch.ready(phone, console: game.console.id) ? Text("Abriendo el juego…")
+                DSInlineProgress(text: rapid ? Text("Preparando el modo rápido…")
+                                 : inside && InsideLaunch.ready(phone, console: game.console.id) ? Text("Abriendo el juego…")
                                  : Text("Abriendo \(Text(verbatim: phone.engine.name))…"))   // no-es-título: la app de consola
                 GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
                              shares: phone.partida != nil)
@@ -138,6 +141,21 @@ struct GameLaunchView: View {
         if phone.engine.usesMailbox {
             do { try Buzon.dejar(PedidoDeJuego(juego: phone.id, abrir: phone.launchHint, nombre: game.title), motor: phone.engine.id) }
             catch { url = phone.launch }
+        }
+        // JT-B: con el pedido en el buzón, Orbital Ultra abre la app ya con el modo rápido (sin StikDebug). Si no llegó a
+        // abrirla (sin VPN, sin emparejar), sigue como antes; si la abrió y no terminó, el telón lo dice al volver.
+        if url == phone.openURL, await RapidLaunch.applies(phone) {
+            withAnimation(DS.Motion.base(reduceMotion)) { rapid = true }
+            let outcome = await RapidLaunch.prepare(phone)
+            rapid = false
+            switch outcome {
+            case .ready: close(.handedOff(since)); return
+            case .fallback: break
+            case .failed:
+                GamePlayingActivity.end()
+                withAnimation(DS.Motion.base(reduceMotion)) { missing = .slow(phone.engine) }
+                return
+            }
         }
         UIApplication.shared.open(url) { opened in
             Task { @MainActor in

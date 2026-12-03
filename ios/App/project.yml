@@ -37,6 +37,8 @@ targets:
       - path: Shared
       # El contrato con los motores de juego que viven dentro (DL-A): el mismo archivo que compila el motor.
       - path: ../Engines/OrbitalDeltaMotor/Contrato
+      # JT-B: el contrato con el motor del modo rápido (OrbitalJIT, ios/scripts/motor-jit.sh), igual que el de Delta.
+      - path: ../Engines/OrbitalJIT/Contrato
     dependencies:
       - target: OrbitalWidgets               # la actividad en vivo de las descargas
       - package: OrbitalCore

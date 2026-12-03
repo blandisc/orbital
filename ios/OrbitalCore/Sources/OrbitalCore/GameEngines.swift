@@ -19,13 +19,18 @@ public struct GameEngine: Equatable, Sendable {
     public let fromMac: Bool
     /// Recibe un juego con «Abrir con…» de iOS (Delta y XeniOS importan lo que les pasas). Las demás no.
     public let opensIn: Bool
+    /// JT-B: la app que Orbital Ultra abre ya con el modo rápido (su motor OrbitalJIT, sin StikDebug). Nil: va por StikDebug.
+    /// Solo DukeX por ahora (MeloNX quedó congelado el 2 dic; GameCube después).
+    public let rapidBundleID: String?
 
-    public init(id: String, name: String, scheme: String, ours: Bool, needsJIT: Bool, fromMac: Bool = false, opensIn: Bool = false) {
+    public init(id: String, name: String, scheme: String, ours: Bool, needsJIT: Bool, fromMac: Bool = false, opensIn: Bool = false,
+                rapidBundleID: String? = nil) {
         self.id = id; self.name = name; self.scheme = scheme; self.ours = ours; self.needsJIT = needsJIT; self.fromMac = fromMac
-        self.opensIn = opensIn
+        self.opensIn = opensIn; self.rapidBundleID = rapidBundleID
     }
 
-    public static let dukex = GameEngine(id: "dukex", name: "DukeX", scheme: "dukex", ours: true, needsJIT: true)
+    public static let dukex = GameEngine(id: "dukex", name: "DukeX", scheme: "dukex", ours: true, needsJIT: true,
+                                         rapidBundleID: "mx.iracheta.orbital.xbox")
     public static let icube = GameEngine(id: "icube", name: "iCube", scheme: "dolphinios", ours: true, needsJIT: true)
     public static let olympus = GameEngine(id: "olympus", name: "Olympus", scheme: "mx.iracheta.orbital.olympus", ours: true, needsJIT: true)
     public static let marioParty = GameEngine(id: "mps", name: "Mario Party Superstars", scheme: "orbital-mps", ours: true,
