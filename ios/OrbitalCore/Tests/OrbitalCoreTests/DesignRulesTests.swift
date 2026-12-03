@@ -432,8 +432,8 @@ final class DesignRulesTests: XCTestCase {
                     problems.append("\(file.path):\(i + 1): la pregunta de cancelar es `debridCancelConfirmation`")
                 }
                 // Juegos (30 nov 2026): quitar un juego del iPhone o cancelar su bajada borra GB; el botón pregunta antes
-                // (`confirmationDialog`) y nunca borra directo desde el botón ni desliza sin preguntar.
-                let inDialog = file.lines[max(0, i - 3)..<i].contains { $0.contains("confirmationDialog(") }
+                // (`dsConfirm`) y nunca borra directo desde el botón ni desliza sin preguntar.
+                let inDialog = file.lines[max(0, i - 3)..<i].contains { $0.contains("confirmationDialog(") || $0.contains("dsConfirm(") }
                 if file.path.contains("Screens/Games/"), line.contains("Button("), line.contains("perform(.quitar") || line.contains("cancelDownload("), !inDialog {
                     problems.append("\(file.path):\(i + 1): quitar o cancelar un juego pregunta antes")
                 }

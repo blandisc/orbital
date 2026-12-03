@@ -90,6 +90,8 @@ extension DS {
 
     /// Para ti B: los círculos del índice, la portada del mosaico (su muro inclinado y el velo) y la tarjeta de «¿Qué vemos hoy?».
     enum ParaTiB {
+        /// RS-A: cuántos de una fila cuentan como «mostrados» al abrirla (los que caben en la pantalla del iPhone).
+        static let shownForRelevance = 3
         /// El muro: ocho columnas (con siete, girado, quedaba una orilla sin pósters) de trece pósters cada vuelta.
         static let coverHeight: CGFloat = 300, coverWall: CGFloat = 828, coverColumns = 8, coverPosters = 96, coverTilt: Double = -10
         static let coverRows = 13, coverWallHeight: CGFloat = 1900

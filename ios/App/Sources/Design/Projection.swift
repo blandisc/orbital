@@ -107,12 +107,11 @@ struct StillCard: View {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 Text(title).recipe(.cardTitle).lineLimit(1)
                 if !data.isEmpty { DataLine(parts: data) }
-                if focused, endsIn != nil || after != nil {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if let endsIn, endsIn > 0 { EndsAt(minutes: endsIn) }
-                        if let after { Text("Después: \(after)").recipe(.data, color: DS.eyebrow).lineLimit(1) }   // lo que sigue, en turquesa
-                    }
-                    .transition(DS.Motion.appear(reduceMotion))
+                // DT-A (3 dic 2026): dos renglones bajo el título, no tres. La hora de terminar es el porqué (en turquesa);
+                // «Después: T2 E6» ya no se adelanta: el siguiente sale al terminar el capítulo.
+                if focused, let endsIn, endsIn > 0 {
+                    EndsAt(minutes: endsIn, tint: DS.eyebrow)
+                        .transition(DS.Motion.appear(reduceMotion))
                 }
             }
         }

@@ -268,7 +268,7 @@ struct SortMenuLabel: View {
 
     var body: some View {
         HStack(spacing: DS.Space.s2) {
-            if loading { ProgressView() }   // ds-exception: la ruedita ocupa el lugar del ícono (el renglón no se mueve)
+            if loading { DSSpinner() }
             else { Image(systemName: DS.Symbol.sort).font(DS.TextRecipe.section.font).foregroundStyle(DS.text) }   // del tamaño de los otros íconos del renglón (Fernando, 25 nov 2026)
             if let name { name.lineLimit(1).foregroundStyle(DS.text) }
         }
@@ -311,7 +311,7 @@ struct ListFilterGlyph: View {
     var loading = false
 
     var body: some View {
-        if loading { ProgressView() }   // ds-exception: la ruedita ocupa el lugar del ícono del menú (la cuadrícula no se mueve)
+        if loading { DSSpinner() }
         else { Image(systemName: active ? DS.Symbol.sortFilterOn : DS.Symbol.sortFilter) }
     }
 }

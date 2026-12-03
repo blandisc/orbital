@@ -85,7 +85,7 @@ extension DesignRulesTests {
         XCTAssertTrue(lines[max(0, filter - 2)..<filter].contains { $0.contains("DSChapterHead(") && $0.hasSuffix("{") },
                       "El selector de «Lo que se ve hoy» es el accesorio de su DSChapterHead (en su renglón, a la derecha)")
         let head = try file("Collections.swift", in: files)
-        XCTAssertTrue(head.contains("ViewThatFits(in: .horizontal)") && head.contains("line: false"),
+        XCTAssertTrue(head.contains("ViewThatFits(in: .horizontal)"),
                       "DSChapterHead pone el control en lugar de la línea y, si no cabe, lo baja entero (ViewThatFits)")
     }
 }

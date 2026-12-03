@@ -438,7 +438,7 @@ struct TitleView: View {
                 // Mientras va en camino, la ruedita en su lugar (y el aviso abajo): antes el toque no enseñaba nada.
                 Button { Task { await env.playOnTV(kind: model.kind, metaID: model.metaID, videoID: model.continueVideoID, title: model.title,
                                                          source: model.chosenSource(for: nil)) } } label: {
-                    if env.isSendingToTV(model.metaID) { ProgressView() } else { Image(systemName: "tv.and.mediabox") }   // ds-exception: la ruedita va dentro del botón que la pidió
+                    if env.isSendingToTV(model.metaID) { DSSpinner() } else { Image(systemName: "tv.and.mediabox") }
                 }
                     .disabled(model.continueVideoID == nil || env.isSendingToTV(model.metaID))
                     .dsFeedback(.impact(flexibility: .soft), trigger: env.isSendingToTV(model.metaID)) { _, sending in sending }

@@ -6,9 +6,9 @@ import XCTest
 /// Regla en `docs/sistema-de-diseno.md` § «Excepciones contadas». La TV tiene su tope en `tests/web/design-system.test.mjs`.
 extension DesignRulesTests {
     /// Todas las de la app.
-    static let exceptionBudget = 252
+    static let exceptionBudget = 221
     /// Las que no son dibujo (`BrandGuide*`, `StoryScenes*`) ni la definición de un token (`Tokens*`): las de las pantallas.
-    static let screenExceptionBudget = 169
+    static let screenExceptionBudget = 138
 
     func testExceptionsOnlyGoDown() throws {
         let root = repo.appendingPathComponent("ios/App/Sources")

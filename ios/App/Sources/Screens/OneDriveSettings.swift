@@ -78,7 +78,7 @@ struct OneDriveSettings: View {
                         }
                         if let error = model.scanError { DSNotice(verbatim: env.message(error), tone: .warn) }
                         Button { Task { await model.rescan() } } label: {
-                            HStack { Text("Revisar ahora"); if model.scanning { Spacer(); ProgressView() } }   // ds-exception: la ruedita va dentro del botón que la pidió
+                            HStack { Text("Revisar ahora"); if model.scanning { Spacer(); DSSpinner() } }
                         }
                         .disabled(model.scanning)
                     } header: { Text("Lo que encontré") } footer: {
@@ -96,7 +96,7 @@ struct OneDriveSettings: View {
         .appSheet(isPresented: $pickingFolder) {
             NavigationStack { OneDriveFolderPicker(path: "", model: model) { pickingFolder = false } }
         }
-        .confirmationDialog("¿Desconectar OneDrive?", isPresented: $confirmUnlink, titleVisibility: .visible) {   // ds-exception: confirmación de desconectar (sí o no)
+        .dsConfirm(Text("¿Desconectar OneDrive?"), isPresented: $confirmUnlink) {
             Button("Desconectar", role: .destructive) { Task { await model.unlink() } }
             Button("Dejarlo conectado", role: .cancel) {}
         } message: { Text("Mi media se vacía. Lo que ya bajaste al iPhone se queda.") }

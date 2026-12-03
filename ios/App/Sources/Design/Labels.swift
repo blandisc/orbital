@@ -129,6 +129,13 @@ private struct HorizontalEdgeFade: ViewModifier {
 extension View {
     /// Desvanece las orillas de un `ScrollView` horizontal que no cabe (ver `HorizontalEdgeFade`).
     func edgeFade() -> some View { modifier(HorizontalEdgeFade()) }
+
+    /// FR-A (3 dic 2026): una franja que se desvanece arriba y abajo en la página (`share`: qué parte de cada orilla).
+    func verticalFade(_ share: Double) -> some View {
+        mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: share),
+                                    .init(color: .black, location: 1 - share), .init(color: .clear, location: 1)],
+                            startPoint: .top, endPoint: .bottom))
+    }
 }
 
 /// Un renglón que, si no cabe, de vez en cuando se recorre para leerse completo (como el nombre de la canción en Música):

@@ -76,13 +76,15 @@ struct WatchedLine: View {
 struct EndsAt: View {
     let minutes: Int
     var onArt = false
+    /// DT-A: bajo «Seguir viendo» la hora de terminar es el porqué, en turquesa.
+    var tint: Color? = nil
     @Environment(\.locale) private var locale
     var body: some View {
         TimelineView(.everyMinute) { context in
             let end = context.date.addingTimeInterval(TimeInterval(minutes * 60))
             let time = Strings.date(end, .time, language: locale.language.languageCode?.identifier ?? "es")
             let one = Calendar.current.component(.hour, from: end) % 12 == 1
-            (one ? Text("termina a la \(time)") : Text("termina a las \(time)")).recipe(.data, color: onArt ? DS.text : DS.textMuted).lineLimit(1)
+            (one ? Text("termina a la \(time)") : Text("termina a las \(time)")).recipe(.data, color: tint ?? (onArt ? DS.text : DS.textMuted)).lineLimit(1)
         }
     }
 }

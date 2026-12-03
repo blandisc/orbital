@@ -66,6 +66,7 @@ struct AtmosphereBand: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(DS.Space.gutter)
+            .padding(.vertical, DS.Entrada.bandFadeRoom)   // FR-A: el aire donde se desvanece, sin tapar el contenido
             .onArt()   // la banda siempre es oscura: letras claras también con la app en claro
             .background {
                 // La atmósfera: la misma película, borrosa y oscura. El velo es suave y lo pone la pieza del velo.
@@ -74,6 +75,9 @@ struct AtmosphereBand: View {
                     ArtVeil(kind: .full, strength: .deep)
                 }
                 .clipped()
+                // FR-A (Fernando, 3 dic 2026): la orilla de arriba y la de abajo se desvanecen en la página, como bajar a una
+                // sala de cine; antes era un bloque de orillas duras que partía la página en dos.
+                .verticalFade(DS.Entrada.bandFade)
                 .accessibilityHidden(true)
             }
             .animation(DS.Motion.base(reduceMotion), value: index)

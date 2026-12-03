@@ -38,13 +38,13 @@ struct SavedListManagement: ViewModifier {
                     ToolbarItem(placement: .topBarTrailing) { menu }
                 }
             }
-            .alert("Cambiar nombre", isPresented: $renaming) {   // ds-exception: pide un nombre: el campo de texto del sistema
+            .dsNamePrompt("Cambiar nombre", isPresented: $renaming) {
                 TextField("Nombre", text: $newName)
                 Button("Dejarlo como está", role: .cancel) {}
                 Button("Guardar") { let name = newName; run("No pude cambiar el nombre") { try await model.renameList(listID, to: name) } }
                     .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            .confirmationDialog(Text("¿Borrar «\(listName)»?"), isPresented: $deleting, titleVisibility: .visible) {   // ds-exception: confirmación destructiva corta
+            .dsConfirm(Text("¿Borrar «\(listName)»?"), isPresented: $deleting) {
                 Button("Borrar lista", role: .destructive) {
                     let id = listID, name = listName, dismiss = dismiss
                     run("No pude borrar la lista") {

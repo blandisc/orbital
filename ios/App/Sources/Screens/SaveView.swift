@@ -31,7 +31,7 @@ struct SaveView: View {
         .fittedScrollSheet()   // su raíz se desplaza: con `fittedSheet` lo de abajo se cortaba sin poder llegar (Duo cerrado, muchas listas)
         .onAppear { if reserved == nil { reserved = reservedRows(m) } }
         .task { if m.lists == nil || m.listsFromMemory { await m.loadLists() } }   // las de memoria (sin red) se piden otra vez
-        .alert("Nueva lista", isPresented: $naming) {   // ds-exception: pide un nombre: el campo de texto del sistema
+        .dsNamePrompt("Nueva lista", isPresented: $naming) {
             TextField("Nombre", text: $newName)
             Button("Crear") { let name = newName.trimmingCharacters(in: .whitespacesAndNewlines); newName = ""; Task { await m.createList(named: name) } }
                 .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

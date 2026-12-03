@@ -145,6 +145,17 @@ struct DSInlineProgress: View {
     }
 }
 
+/// La ruedita dentro de un botón o en el lugar de su ícono mientras trabaja: el renglón no se mueve. `small`, del tamaño
+/// de un glifo; `tint`, el color sobre un botón sólido.
+struct DSSpinner: View {
+    var small = false
+    var tint: Color? = nil
+
+    var body: some View {
+        if small { ProgressView().dsControlSize(.small).tint(tint) } else { ProgressView().tint(tint) }
+    }
+}
+
 /// El rótulo de un grupo dentro de una hoja, un panel o una lista («Tu idioma», «Otras fuentes»): en mayúsculas chicas, en
 /// gris. Uno solo; el texto se escribe normal (las mayúsculas las pone la pieza).
 struct DSGroupLabel: View {

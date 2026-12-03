@@ -88,6 +88,9 @@ extension DS {
             WindowMetrics.roomy ? filling(target: stillWidthWide, columns: stillColumns) : WindowMetrics.column.width >= gridWideWidth ? stillWidthWide : stillWidthCompact
         }
         static let stillWidthCompact: CGFloat = 220, stillWidthWide: CGFloat = 280
+        /// TM-A (Fernando, 3 dic 2026): tres tamaños de tarjeta en toda la app. Una fila nueva escoge uno de estos, no un ancho propio.
+        /// Póster (`railWidth`), paisaje (`stillWidth`) y destacado (`featuredWidth`, la pieza grande de una entrada).
+        static let featuredWidth: CGFloat = 300
         static let heroHeight: CGFloat = 300
         /// El póster pequeño de «Viendo en la TV» (misma relación 2:3, más chico que el de la tira).
         static let nowPlayingWidth: CGFloat = 56

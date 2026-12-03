@@ -81,7 +81,7 @@ struct GamesOnPhoneView: View {
                 }
             } footer: { Text("Tus partidas se quedan en la TV aunque quites el juego.") }
         }
-        .confirmationDialog(removing.map { "¿Quitar \($0.title) del iPhone?" } ?? "", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible, presenting: removing) { game in   // ds-exception: confirmación de quitar (sí o no)
+        .dsConfirm(Text(verbatim: removing.map { "¿Quitar \($0.title) del iPhone?" } ?? ""), item: $removing) { game in
             Button("Quitar del iPhone", role: .destructive) { catalog.perform(.quitar, game.id) }
             Button("Dejarlo", role: .cancel) {}
         } message: { game in

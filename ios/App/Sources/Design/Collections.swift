@@ -91,23 +91,27 @@ struct DSChapterHead<Accessory: View>: View {
         self.label = label; self.symbol = symbol; self.title = title; self.accessory = accessory()
     }
 
+    /// EC-A (Fernando, 3 dic 2026: «vamos con tus recomendaciones»): un solo encabezado en Inicio y Explorar. El capítulo se
+    /// escribe como cualquier fila (receta `section`), sin mayúsculas chicas ni línea hasta la orilla: cada sección se lee igual.
+    /// `line: false` y `ViewThatFits` se quedan: el control va a la derecha del título y, si no cabe, baja entero.
+    private var heading: some View {
+        label.recipe(.section).lineLimit(2).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             if Accessory.self == EmptyView.self {
-                DSChapterLabel(label: label, symbol: symbol)
+                heading
             } else {
                 ViewThatFits(in: .horizontal) {
-                    // EX-A (Fernando, 19 nov 2026): con su línea hasta el control, como sus hermanas. El control se centra en el
-                    // renglón y se asoma `chapterBleed` arriba y abajo: el aire de arriba se mide al rótulo (32) y el de abajo
-                    // al control (el relleno de abajo se lo devuelve).
                     HStack(alignment: .center, spacing: DS.Space.s2) {
-                        DSChapterLabel(label: label, symbol: symbol, line: false).fixedSize().accessibilityElement(children: .combine)
-                        Rectangle().fill(DS.hairline).frame(height: DS.Size.hairline)
+                        heading.fixedSize().accessibilityElement(children: .combine)
+                        Spacer(minLength: DS.Space.s2)
                         accessory.padding(.vertical, -DS.KindPill.chapterBleed)
                     }
                     .padding(.bottom, DS.KindPill.chapterBleed)
                     VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                        DSChapterLabel(label: label, symbol: symbol).accessibilityElement(children: .combine)
+                        heading.accessibilityElement(children: .combine)
                         accessory
                     }
                 }

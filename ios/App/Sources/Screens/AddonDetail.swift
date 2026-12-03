@@ -76,7 +76,7 @@ struct AddonDetail: View {
         .scrollContentBackground(.hidden).background(Backdrop())
         .dsInlineTitle(Text(verbatim: addon.name))
         .readableListWidth()
-        .confirmationDialog(Text("¿Quitar «\(addon.name)»?"), isPresented: $confirmRemove, titleVisibility: .visible) {   // ds-exception: confirmación destructiva corta
+        .dsConfirm(Text("¿Quitar «\(addon.name)»?"), isPresented: $confirmRemove) {
             Button(model.isLastSource(addon.id) ? "Quitar de todos modos" : "Quitar complemento", role: .destructive) { dismiss(); remove(addon) }
             Button("Dejarlo como está", role: .cancel) {}
         } message: {

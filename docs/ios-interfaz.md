@@ -333,6 +333,8 @@ diálogos del sistema.**
   destructivo o de desconectar («¿Quitar…?», «¿Desconectar Trakt?»), las que piden un nombre (el campo de texto del sistema) y
   «¿Terminaste de verlo?» (llega al volver de Infuse sobre lo que esté abierto). Los `Menu` que se despliegan del propio botón
   («Descargar», «Vista») no son diálogos y se quedan.
+- Las confirmaciones y los nombres usan las recetas `dsConfirm` y `dsNamePrompt` (`Design/Confirm.swift`, la única con su
+  excepción), y la ruedita dentro de un botón o en el lugar de su ícono es `DSSpinner` (`Design/Surfaces.swift`).
 - **«Versión»** (13 nov, Fernando: «Sí, también conviértelos en la tarjeta, los otros tres diálogos»): «¿Para el resto de la
   serie también?» con «Los siguientes episodios, en 🇲🇽 latino.» en gris, «Sí, desde aquí» grande (`DS.Symbol.fromHereOn`) y
   «Solo este episodio» (`DS.Symbol.onlyThisOne`); cerrarla no abre nada, como antes. El pedido que baja en la nube («Ver cómo
@@ -1866,3 +1868,17 @@ Al terminar un gesto (pellizcar el video, aventar una carta) nada se reacomoda s
 el final del gesto no cuenta como otro gesto. Tocar una carta abre lo que muestra; cambiarla es aventarla o ‹ ›. Lo vigilan
 `DesignRulesTests.testVideoModeChangesDoNotAnimateOnTheirOwn`, `PlayerPinchUITests` y `testBecauseCardOpensItsTitle`
 (Fernando, 1 dic 2026).
+
+## Una sola manera de armar una fila (3 dic 2026)
+
+Fernando eligió EC-A, NM-A, DT-A, TM-A y FR-A («vamos con tus recomendaciones»). Una fila nueva no se diseña: se llena.
+
+- **Un solo encabezado** en Inicio y Explorar: el capítulo («Lo que se ve hoy», «Descubre», «Plataformas»…) se escribe como
+  cualquier fila (`DSChapterHead` con la receta `section`), sin mayúsculas chicas ni línea hasta la orilla.
+- **El nombre una vez**: si va sobre el arte, abajo va un dato («T2 E6 · Episodio nuevo»), no el nombre otra vez.
+- **Dos renglones bajo «Seguir viendo»**: «T2 E5 · quedan 20 min» y la hora de terminar en turquesa. «Después» no se adelanta.
+- **Tres tamaños de tarjeta**: póster (`DS.Poster.railWidth`), paisaje (`stillWidth`) y destacado (`featuredWidth`).
+- **Una franja oscura se desvanece** arriba y abajo (`.verticalFade`); no parte la página.
+
+Lo vigilan `DesignRulesTests+OnArt` (`testTheNameIsSaidOnce`, `testCardsComeInThreeSizes`, `testDarkBandsFadeIntoThePage`)
+y `testSelectorsShareOneSize`. La TV: en `docs/producto/paridad-registro.md`.

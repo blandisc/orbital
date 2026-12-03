@@ -19,9 +19,13 @@ extension DS {
         /// Cuánto de la cifra tapa su póster: lo justo para que se lea entera (antes el póster se comía el «2»).
         static let rankTuck = 0.18
         /// EN6: la que sigue (grande) y las vistas (chicas).
-        static let sagaWideWidth: CGFloat = 300, sagaSmallWidth: CGFloat = 140
+        static var sagaWideWidth: CGFloat { DS.Poster.featuredWidth }   // TM-A: destacado
+        static var sagaSmallWidth: CGFloat { DS.Poster.railWidth }      // TM-A: póster
         /// Qué tanto de una entrada debe verse para contar como enfocada (la primera que se ve casi completa).
         static let visibleShare = 0.6
+        /// FR-A: qué parte de la franja oscura se desvanece arriba y abajo, y el aire que gana para hacerlo.
+        static let bandFade = 0.18
+        static let bandFadeRoom: CGFloat = 24
         /// La unidad junto a un número («min», «días») va más tenue.
         static let unitOpacity = 0.6
     }

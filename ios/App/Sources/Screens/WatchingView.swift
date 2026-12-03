@@ -319,7 +319,7 @@ struct WatchingView: View {
                     } else { env.notify("Trakt no las aceptó", detail: "Intenta de nuevo en un momento", tone: .error) }
                     passing = false
                 }
-            } label: { if passing { ProgressView() } else { Text("Pasarlas") } }   // ds-exception: la ruedita en el lugar del botón mientras sube
+            } label: { if passing { DSSpinner() } else { Text("Pasarlas") } }
             .dsPrimaryButton(size: .small).buttonBorderShape(.capsule)
             .disabled(passing)
             .accessibilityIdentifier("letterboxd-pass")
