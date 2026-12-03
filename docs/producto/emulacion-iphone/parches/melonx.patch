@@ -196,6 +196,42 @@ index 6fedd0d..8e3dd82 100644
 +        for context in URLContexts { AppDelegate.abrir(context.url) }
 +    }
 +}
+diff --git a/src/MeloNX/MeloNX/App/UI/Emulation/AirPlay/Air.swift b/src/MeloNX/MeloNX/App/UI/Emulation/AirPlay/Air.swift
+index 5a58347..adc7990 100644
+--- a/src/MeloNX/MeloNX/App/UI/Emulation/AirPlay/Air.swift
++++ b/src/MeloNX/MeloNX/App/UI/Emulation/AirPlay/Air.swift
+@@ -34,8 +34,20 @@ public class Air {
+                                                name: UIApplication.willResignActiveNotification, object: nil)
+     }
+     
++    /// Orbital (2 dic 2026): el iPhone Duo tiene dos pantallas propias (la de afuera es `UIScreen.main` y la de adentro
++    /// otra). La de adentro no es una tele: si se tomaba por AirPlay, MeloNX le ponía la vista de tele y el juego, y adentro
++    /// se veía negro con los controles (Luigi's Mansion 3, 2 dic). Igual que en DukeX: es propia si su idioma es de iPhone
++    /// o iPad, o si en ella vive una escena de la app.
++    static func isBuiltInScreen(_ screen: UIScreen) -> Bool {
++        let idiom = screen.traitCollection.userInterfaceIdiom
++        if idiom == .phone || idiom == .pad { return true }
++        return UIApplication.shared.connectedScenes.contains {
++            $0.session.role == .windowApplication && ($0 as? UIWindowScene)?.screen === screen
++        }
++    }
++
+     private func check() {
+-       if let connectedScreen = UIScreen.screens.first(where: { $0 != .main }) {
++       if let connectedScreen = UIScreen.screens.first(where: { $0 != .main && !Self.isBuiltInScreen($0) }) {
+             add(screen: connectedScreen) { success in
+                 guard success else { return }
+                 self.connected = true
+@@ -59,8 +71,8 @@ public class Air {
+     
+     @objc func didConnect(sender: NSNotification) {
+         // print("AirKit - Connect")
++        guard let screen: UIScreen = sender.object as? UIScreen, !Self.isBuiltInScreen(screen) else { return }
+         self.connected = true
+-        guard let screen: UIScreen = sender.object as? UIScreen else { return }
+         add(screen: screen) { success in
+             guard success else { return }
+             self.connected = true
 diff --git a/src/MeloNX/MeloNX/App/UI/Emulation/EmulationView/EmulationView.swift b/src/MeloNX/MeloNX/App/UI/Emulation/EmulationView/EmulationView.swift
 index 2a6204f..f6e6e88 100644
 --- a/src/MeloNX/MeloNX/App/UI/Emulation/EmulationView/EmulationView.swift
@@ -239,6 +275,18 @@ index 2a6204f..f6e6e88 100644
          gameHandler.showApp = true
          Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false) { _ in
              gameHandler.currentGame = nil
+diff --git a/src/MeloNX/MeloNX/App/UI/Emulation/GameHandlerView/GameHandlerView.swift b/src/MeloNX/MeloNX/App/UI/Emulation/GameHandlerView/GameHandlerView.swift
+index fa54492..ee4bbe3 100644
+--- a/src/MeloNX/MeloNX/App/UI/Emulation/GameHandlerView/GameHandlerView.swift
++++ b/src/MeloNX/MeloNX/App/UI/Emulation/GameHandlerView/GameHandlerView.swift
+@@ -34,6 +34,7 @@ struct EmulationContainerView: View {
+             )
+             .id(loadingID)
+         }
++        .onAppear { RastroMeloNX.anotar("abre la pantalla del juego") }
+ 
+     }
+ }
 diff --git a/src/MeloNX/MeloNX/App/UI/Main/Home/ContentView.swift b/src/MeloNX/MeloNX/App/UI/Main/Home/ContentView.swift
 index 08e35c9..5e5660d 100644
 --- a/src/MeloNX/MeloNX/App/UI/Main/Home/ContentView.swift
@@ -282,10 +330,24 @@ index aee7dc1..2fa9969 100644
          do {
              try fileManager.removeItem(at: game.fileURL)
 diff --git a/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift b/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift
-index cbca8ea..e7aad17 100644
+index cbca8ea..636260d 100644
 --- a/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift
 +++ b/src/MeloNX/MeloNX/App/UI/Main/Home/LaunchGameHandler.swift
-@@ -86,7 +86,9 @@ class LaunchGameHandler: ObservableObject {
+@@ -10,7 +10,12 @@ import Foundation
+ import SwiftUI
+ 
+ class LaunchGameHandler: ObservableObject {
+-    @Published var currentGame: Game? = nil
++    // Orbital (2 dic 2026): rastro de cada elección para saber dónde se queda un juego en negro.
++    @Published var currentGame: Game? = nil {
++        didSet {
++            RastroMeloNX.anotar("elige \(currentGame?.titleName ?? "nada") · jit \(Ryujinx.shared.jitenabled) · ignora \(NativeSettingsManager.shared.ignoreJIT.value) · perfil \(NativeSettingsManager.shared.showProfileonGame.value) · entitlement \(hasJITEntitlement)")
++        }
++    }
+     @Published var profileSelected = false
+     @Published var showApp: Bool = true
+     @Published var isPortrait: Bool = true
+@@ -86,7 +91,9 @@ class LaunchGameHandler: ObservableObject {
      }
      
      func startGame() {
@@ -295,7 +357,7 @@ index cbca8ea..e7aad17 100644
          MusicSelectorView.stopMusic()
          nativeSettings.isVirtualController.value = controllerManager.hasVirtualController()
          MetalView.createView()
-@@ -108,6 +110,10 @@ class LaunchGameHandler: ObservableObject {
+@@ -108,9 +115,14 @@ class LaunchGameHandler: ObservableObject {
          print(config.inputids)
          configureEnvironmentVariables()
          
@@ -306,6 +368,10 @@ index cbca8ea..e7aad17 100644
          do {
              try ryujinx.start(with: config)
          } catch {
++            RastroMeloNX.anotar("ryujinx.start falló: \(error)")
+             print("Failed to start game '\(currentGame.titleId)': \(error)")
+         }
+     }
 diff --git a/src/MeloNX/MeloNX/App/UI/Main/Home/Updates/Games/GameDLCManagerSheet.swift b/src/MeloNX/MeloNX/App/UI/Main/Home/Updates/Games/GameDLCManagerSheet.swift
 index 5f6cbbe..12ace3a 100644
 --- a/src/MeloNX/MeloNX/App/UI/Main/Home/Updates/Games/GameDLCManagerSheet.swift
