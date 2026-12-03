@@ -115,8 +115,12 @@ final class LibraryGamesTests: XCTestCase {
     /// «Jugar» abre el juego, no la app con un aviso: una app ajena (sin buzón) recibe la dirección que su código entiende.
     /// XeniOS con `xenios://` solo decía «enlace no válido» (1 dic 2026); su forma es `launch?title-id=`.
     func testEveryGameOpensStraightIntoTheGame() {
-        for game in PhoneGame.known where !game.engine.ours {
+        // Una app que tu Mac arma (nxnative: Luigi's Mansion 3, Mario Kart 8) ES el juego: su esquema solo abre ese juego.
+        for game in PhoneGame.known where !game.engine.ours && !game.engine.fromMac {
             XCTAssertNotNil(game.launch.host, "\(game.id): \(game.launch) no dice qué juego abrir")
+        }
+        for game in PhoneGame.known where game.engine.fromMac {
+            XCTAssertEqual(game.launch.scheme, game.engine.scheme, "\(game.id): se abre con el esquema de su propia app")
         }
         let url = GameEngine.xenios.launchURL(hint: "415608c3", title: "Call of Duty")
         XCTAssertEqual(url.absoluteString, "xenios://launch?title-id=415608C3")
