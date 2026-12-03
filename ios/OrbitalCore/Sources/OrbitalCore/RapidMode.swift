@@ -49,11 +49,12 @@ public enum RapidMode {
 
     static let pairingAccount = "modo-rapido.emparejamiento"
 
-    /// Un archivo de emparejamiento válido es un plist con su `HostID` y su llave privada.
+    /// Parece un archivo de emparejamiento: un plist con contenido. El de StikDebug es RPPairing (sus llaves cambian por
+    /// versión); el motor lo lee de verdad (`rp_pairing_file_from_bytes`) al prender el modo rápido.
     public static func isPairingFile(_ data: Data) -> Bool {
         do {
             let plist = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
-            return plist?["HostID"] is String && plist?["HostPrivateKey"] is Data
+            return !(plist ?? [:]).isEmpty
         } catch { return false }
     }
 

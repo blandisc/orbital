@@ -33,7 +33,7 @@ final class RapidModeTests: XCTestCase {
                                                       format: .xml, options: 0)
         XCTAssertTrue(RapidMode.isPairingFile(good))
         XCTAssertFalse(RapidMode.isPairingFile(Data("hola".utf8)))
-        let noKey = try PropertyListSerialization.data(fromPropertyList: ["HostID": "x"], format: .xml, options: 0)
-        XCTAssertFalse(RapidMode.isPairingFile(noKey))
+        let empty = try PropertyListSerialization.data(fromPropertyList: [String: String](), format: .xml, options: 0)
+        XCTAssertFalse(RapidMode.isPairingFile(empty))
     }
 }
