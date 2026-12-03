@@ -46,9 +46,25 @@ struct MiMediaView<Top: View>: View {
                         }
                         .padding(.horizontal, DS.Space.gutter)
                     }
-                    DSSelector(options: [.init(id: MiMediaModel.Filter.all, title: Text("Todo")), .init(id: .movies, title: Text("Películas")), .init(id: .series, title: Text("Series")), .init(id: .unwatched, title: Text("Sin ver"))],
-                               selection: Binding(get: { model.filter }, set: { model.filter = $0 }))
-                        .padding(.horizontal, DS.Space.gutter)
+                    // El renglón de toda lista: el orden a la izquierda y los filtros a la derecha (antes, cuatro partes y el
+                    // orden escondido en «⋯»; Fernando, 2 dic 2026: «los mismos componentes»).
+                    ListControlsRow {
+                        DSSortMenu(selection: Binding(get: { model.sort }, set: { model.sort = $0 }), options: MiMediaModel.Sort.allCases) {
+                            $0 == .added ? Text("Recién agregado") : Text("Por nombre")
+                        }
+                    } kind: {
+                    } trailing: {
+                        DSFiltersMenu(count: model.filter == .all ? 0 : 1) {
+                            Picker(selection: Binding(get: { model.filter }, set: { model.filter = $0 })) {
+                                Text("Todo").tag(MiMediaModel.Filter.all)
+                                Text("Películas").tag(MiMediaModel.Filter.movies)
+                                Text("Series").tag(MiMediaModel.Filter.series)
+                                Text("Sin ver").tag(MiMediaModel.Filter.unwatched)
+                            } label: { EmptyView() }
+                            .pickerStyle(.inline)
+                        }
+                    }
+                    .padding(.horizontal, DS.Space.gutter)
                     if model.all.isEmpty {
                         DSEmptyState(symbol: "film.stack", title: model.scanning ? Text("Revisando tu carpeta…") : Text("Nada reconocido todavía"),
                                      message: Text("Cada video se reconoce por su nombre: «Dune Part Two (2024).mkv», «Severance S01E03.mkv»."))
@@ -83,7 +99,7 @@ struct MiMediaView<Top: View>: View {
         .appSheet(item: $fixing) { file in FixMatchSheet(info: file.info, fileName: file.name, model: model) }
     }
 
-    /// Tu carpeta: cuántos títulos, cuándo se revisó, revisar ahora y más (orden, carpetas, ajustes).
+    /// Tu carpeta: cuántos títulos, cuándo se revisó, revisar ahora y más (carpetas, ajustes).
     private func header(_ model: MiMediaModel) -> some View {
         HStack(spacing: DS.Space.s2) {
             VStack(alignment: .leading, spacing: 0) {
@@ -95,10 +111,6 @@ struct MiMediaView<Top: View>: View {
             }
             Spacer(minLength: DS.Space.s2)
             DSMoreMenu {
-                Picker("Ordenar", selection: Binding(get: { model.sort }, set: { model.sort = $0 })) {
-                    Text("Recién agregado").tag(MiMediaModel.Sort.added)
-                    Text("Por nombre").tag(MiMediaModel.Sort.name)
-                }
                 NavigationLink(value: MiMediaFolderRoute(path: model.folder)) { Label("Ver carpetas", systemImage: "folder") }
                 Button("Revisar ahora", systemImage: "arrow.clockwise") { Task { await model.rescan() } }
                 NavigationLink { OneDriveSettings() } label: { Label("Ajustes de OneDrive", systemImage: "gearshape") }

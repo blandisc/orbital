@@ -2,7 +2,7 @@ import XCTest
 @testable import OrbitalCore
 @testable import OrbitalModels
 
-/// Del cartel a la carta (13 nov 2026): al pasar a «Una por una» el mazo empieza por el cartel elegido en «Tres que caben»
+/// Del cartel a la carta (13 nov 2026): al pasar a «Desliza y guarda» el mazo empieza por el cartel elegido en «Elige entre tres»
 /// y lo demás conserva su orden del día (no se vuelve a barajar).
 @MainActor
 final class MatchDeckLeadTests: XCTestCase {

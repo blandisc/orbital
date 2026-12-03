@@ -74,13 +74,13 @@ enum LessonCatalog {
         done: ("Ordenar mis idiomas", .languages))
 
     static let today = Lesson(
-        id: "hoy", title: "¿Qué veo hoy?", blurb: "Decide por mí, una por una y los filtros", symbol: "sparkles", tint: "flame",
+        id: "hoy", title: "¿Qué veo hoy?", blurb: "Decide por mí, desliza y guarda, y los filtros", symbol: "sparkles", tint: "flame",
         steps: [
             .init(scene: .todayWhy, title: "Te proponemos, tú eliges",
                   line: "Orbital aprende de lo que viste y de tu lista. Cada sugerencia dice por qué te la propone."),
             .init(scene: .todayDecide, title: "Decide por mí",
-                  line: "Tres que caben en tu noche: por lo que te gusta, por lo que dura y por dónde la tienes."),
-            .init(scene: .todaySwipe, title: "Una por una",
+                  line: "Tres para tu noche: por lo que te gusta, por lo que dura y por dónde la tienes."),
+            .init(scene: .todaySwipe, title: "Desliza y guarda",
                   line: "Si quieres ir rápido: desliza a la derecha para guardarla, a la izquierda para pasar y hacia arriba si es para hoy."),
             .init(scene: .todayFilter, title: "Junta filtros",
                   line: "En Buscar: comedias, de los 90, en Netflix. Cada filtro achica la lista."),

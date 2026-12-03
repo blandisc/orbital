@@ -180,7 +180,7 @@ extension DecideModel {
         }
     }
 
-    /// Tres que caben, con sus datos y sus carteles. `waitForPosters`: los de ahora esperan sus carteles un momento (si la
+    /// Elige entre tres, con sus datos y sus carteles. `waitForPosters`: los de ahora esperan sus carteles un momento (si la
     /// red tarda, se enseñan igual); los que se preparan por adelantado los bajan completos, sin prisa.
     /// `briefly` en falso (Barajar sin trío preparado): los carteles bajan por su lado y los tres se enseñan ya.
     func trio(waitForPosters: Bool, briefly: Bool = true) async -> [Suggestion] {

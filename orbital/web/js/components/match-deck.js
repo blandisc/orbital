@@ -39,26 +39,26 @@ const WAYS = {
 };
 
 export function createMatchDeck({ load, save, onOpen, onPlay, onSaved, onMove, onClose, onReady, onDecide = null, onShowKept = null }) {
-  // AD-1: el mismo fondo que «Tres que caben», difuminado y más oscuro: la carta es lo importante.
+  // AD-1: el mismo fondo que «Elige entre tres», difuminado y más oscuro: la carta es lo importante.
   const backdrop = DecideBackdrop({ soft: true });
   const saved = h("span", { class: "match__saved", hidden: true });
   const stage = h("div", { class: "match__stage" });
-  const info = h("div", { class: "decide__info match__info" }); // AD-10: los datos a la izquierda, donde en «Tres que caben»
+  const info = h("div", { class: "decide__info match__info" }); // AD-10: los datos a la izquierda, donde en «Elige entre tres»
   const actions = h("div", { class: "button-row decide__actions match__actions" });
-  // D5-A (R2-7): el mazo es la segunda pestaña de Decide, con su mismo encabezado (AD-2); «Tres que caben» (tocarla, o LB/RB)
+  // D5-A (R2-7): el mazo es la segunda pestaña de Decide, con su mismo encabezado (AD-2); «Elige entre tres» (tocarla, o LB/RB)
   // regresa a la primera, igual que B.
   const modes = h("div", { class: "decide__modes", role: "tablist", "aria-label": "Cómo decidir" });
   DecideModes(modes, { on: 1, onPick: (i) => (i === 0 ? toDecide() : null) });
   const head = DecideHead(modes);
   head.el.append(saved);
-  const el = h("section", { class: "match screen", hidden: true, "aria-label": "Decide por mí · Una por una" },
+  const el = h("section", { class: "match screen", hidden: true, "aria-label": "Decide por mí · Desliza y guarda" },
     backdrop.el, head.el, info, stage);
   let total = 0; // AD-3: «4 de 20»
 
   let cards = [];
   let kept = []; // lo que guardaste en esta vuelta
   let keptWhere = null; // dónde quedó lo guardado: "match" (Tu match perfecto) o "mylist"
-  let ending = null; // TB-35: el mazo se acabó; lo que sigue con A («Ver las que guardaste» o «Tres que caben»)
+  let ending = null; // TB-35: el mazo se acabó; lo que sigue con A («Ver las que guardaste» o «Elige entre tres»)
   let last = null; // lo último (para X Deshacer): { card, how: "save" | "discard", where }
   let flying = false; // la carta va saliendo: lo siguiente espera a que llegue la otra
   let token = 0;
@@ -115,17 +115,17 @@ export function createMatchDeck({ load, save, onOpen, onPlay, onSaved, onMove, o
     ending = null;
     if (!top) {
       // TB-35 (sin callejones): el final dice qué lograste y ofrece con A lo que sigue: lo que guardaste o, sin nada
-      // guardado, «Tres que caben» (la otra pestaña).
+      // guardado, «Elige entre tres» (la otra pestaña).
       ending = kept.length && onShowKept
         ? { label: "Ver las que guardaste", run: () => onShowKept(keptWhere) }
-        : { label: "Tres que caben", run: () => toDecide() };
+        : { label: "Elige entre tres", run: () => toDecide() };
       // BL-17 (25 nov 2026): título, texto y botón juntos, en el vacío del sistema (antes el botón iba a la izquierda y su
       // explicación ~860 px a la derecha).
       mount(info);
       const action = { label: ending.label, glyph: glyphs.select, onPress: () => ending?.run() };
       mount(stage, EmptyState(kept.length
         ? { icon: "bookmark", title: "Ya viste todo el mazo", text: `Guardaste ${kept.length}. Mañana hay mazo nuevo.`, action }
-        : { icon: "list", title: "Ya viste todo el mazo", text: "Mañana hay mazo nuevo. Hoy, «Tres que caben» te propone tres para tu noche.", action }));
+        : { icon: "list", title: "Ya viste todo el mazo", text: "Mañana hay mazo nuevo. Hoy, «Elige entre tres» te propone tres para tu noche.", action }));
       return paintActions();
     }
     const at = Math.max(1, total - cards.length + 1);
@@ -232,7 +232,7 @@ export function createMatchDeck({ load, save, onOpen, onPlay, onSaved, onMove, o
     if (card) onPlay?.(card);
   }
 
-  /** A «Tres que caben»: el mazo se cierra y Decide (abierta debajo) queda a la vista. */
+  /** A «Elige entre tres»: el mazo se cierra y Decide (abierta debajo) queda a la vista. */
   function toDecide() {
     if (onDecide) onDecide();
     else close();
@@ -261,7 +261,7 @@ export function createMatchDeck({ load, save, onOpen, onPlay, onSaved, onMove, o
 
   // El pie: A y ◀ ▲ ▶ ya los dicen los botones de la izquierda.
   const hints = (g) => [failed && { glyph: g.select, label: "Reintentar", offscreen: true }, // el botón ya lo dice
-    cards[0] && { glyph: g.options, label: "Ficha" }, { glyph: g.section, label: "Tres que caben" },
+    cards[0] && { glyph: g.options, label: "Ficha" }, { glyph: g.section, label: "Elige entre tres" },
     last && { glyph: g.alt, label: "Deshacer" }, { glyph: g.back, label: "Atrás", end: true }].filter(Boolean);
 
   return { el, open, close, handle, hints, play, get isOpen() { return !el.hidden && !el.classList.contains("screen--leaving"); } };

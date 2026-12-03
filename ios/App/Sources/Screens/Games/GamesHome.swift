@@ -1,9 +1,9 @@
 import OrbitalCore
 import SwiftUI
 
-/// La portada de Juegos (GL1 + HR1 + IC2, 30 nov 2026; Canvas 4CmXdg18XK2TKsNCKoJmYe): arriba, a sangre, el arte ancho del
-/// último juego con su logo (se desliza entre los tres últimos); luego «Descargas» (lo que baja y lo que ya está en tu iPhone), tus consolas con su foto (como la TV) y
-/// tus favoritos. Al bajar, la barra de vidrio dice «Juegos».
+/// La portada de Juegos (GL1 + HR1 + IC2, 30 nov 2026; PJ-A, 2 dic 2026, Canvas 9tv4HjKMr9KTMten1XGyTm): arriba, a sangre, el
+/// arte ancho del último juego con su logo (se desliza entre los tres últimos) y «Jugar aquí» o «Se juega en la TV»; luego
+/// «Seguir jugando», «En tu iPhone» y «En la TV» sin repetir lo de arriba; al final la tira de consolas con «Favoritos». Al bajar, la barra de vidrio dice «Juegos».
 struct GamesHome: View {
     let open: (GameRoute) -> Void
     @Environment(GamesCatalog.self) private var catalog
@@ -61,6 +61,9 @@ struct GamesHome: View {
                     // filas por estado, como las consolas: Seguir jugando, Bajando (con su avance), En tu iPhone y En la TV.
                     // «Bajando» y «En tu iPhone» abren Descargas; las consolas quedan al final, como atajo.
                     let more = Array(catalog.recent.dropFirst(hero.firstTime ? 0 : hero.games.count))
+                    // PJ-A (Fernando, 2 dic 2026: «vamos con tu recomendación»): cada juego sale una sola vez. Lo que ya está
+                    // arriba (la portada y «Seguir jugando») no se repite en las filas de abajo.
+                    let shown = Set((hero.games + more).map(\.id))
                     if !more.isEmpty {
                         strip {
                             DSSectionHead(title: Text("Seguir jugando"), eyebrow: Text("Lo que jugaste estos días"))
@@ -72,32 +75,23 @@ struct GamesHome: View {
                     }
                     // DS-A (Fernando, 2 dic 2026): «Bajando» y «En tu iPhone» eran dos filas que abrían la misma página y el juego
                     // brincaba de una a otra al terminar. Ahora es una: lo que baja va al frente con su círculo y ahí se queda.
-                    let phone = catalog.downloading + GameOrder.recent.apply(catalog.onPhone)
+                    let phone = (catalog.downloading + GameOrder.recent.apply(catalog.onPhone)).filter { !shown.contains($0.id) }
                     if !phone.isEmpty {
                         strip {
-                            downloadsHead(count: phone.count, downloading: catalog.downloading.filter { !$0.shelf.halted }.count)   // lo detenido no «baja»
+                            downloadsHead(count: catalog.downloading.count + catalog.onPhone.count, downloading: catalog.downloading.filter { !$0.shelf.halted }.count)   // lo detenido no «baja»
                         } content: {
                             ForEach(phone) { game in
                                 NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game, slot: GameBox.slot(phone)).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
                             }
                         }
                     }
-                    let tv = Array(GameOrder.recent.apply(catalog.visible.filter { $0.place == .tv }).prefix(DS.Games.tvRow))
+                    let tv = Array(GameOrder.recent.apply(catalog.visible.filter { $0.place == .tv && !shown.contains($0.id) }).prefix(DS.Games.tvRow))
                     if !tv.isEmpty {
                         strip {
                             DSSectionHead(title: Text("En la TV"), eyebrow: Text("Bájalos o juégalos allá"))
                         } content: {
                             ForEach(tv) { game in
                                 NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game, slot: GameBox.slot(tv)).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    if !catalog.favorites.isEmpty {
-                        strip {
-                            DSSectionHead(title: Text("Favoritos"), eyebrow: Text("Los que marcaste"))
-                        } content: {
-                            ForEach(catalog.favorites) { game in
-                                NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game, slot: GameBox.slot(catalog.favorites)).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)
                             }
                         }
                     }
@@ -108,6 +102,10 @@ struct GamesHome: View {
             }
         }
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > DS.Games.heroTitleAfter } action: { _, now in scrolled = now }
+        // Acostado con dos lados no hay vidrio (cortaba la tarjeta de la izquierda): sin esto las filas pasaban por debajo de
+        // ⬇︎ ⤮ ⚙︎ y se leían encimadas (Duo abierto, 2 dic 2026). Ahora lo que sube se tapa a la altura de la barra, solo en la
+        // columna de las filas.
+        .scrollEdgeEffectStyle(sides ? .hard : .automatic, for: .top)
         }
         .background(Backdrop())
         .orbitalRefreshable { if !Demo.has("-demo-games") { await catalog.load(from: env.services.orbital) } }
@@ -179,21 +177,30 @@ struct GamesHome: View {
         }
     }
 
-    /// «Tus consolas» (IC2): la foto de cada consola, como la TV; la más jugada primero.
+    /// «Tus consolas» (IC2): la foto de cada consola, como la TV; la más jugada primero. PJ-A: una tira de puertas chicas al
+    /// final, con «Favoritos» (que dejó de ser fila) al frente.
     private var consoles: some View {
-        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+        strip {
             DSSectionHead(title: Text("Tus consolas"), eyebrow: Text("Todo lo que vive en la TV"))
-            LazyVGrid(columns: DS.Fold.columns(minimum: DS.Games.consoleMin, spacing: DS.Space.s2, alignment: nil)
-                      ?? [GridItem(.adaptive(minimum: DS.Games.consoleMin), spacing: DS.Space.s2)], spacing: DS.Space.s2) {
-                ForEach(catalog.consolesByPlay) { console in
-                    NavigationLink(value: GameConsoleRoute(console: console)) {
-                        ConsoleDoor(console: console, games: catalog.games(of: console))
+        } content: {
+            if !catalog.favorites.isEmpty {
+                NavigationLink(value: GamesAllRoute(filter: .favorites)) {
+                    GameDoor(compact: true, title: Text("Favoritos"), detail: GameConsole.countText(catalog.favorites.count)) {
+                        Image(systemName: "heart.fill").font(DS.TextRecipe.title.font).foregroundStyle(DS.text)
+                            .frame(height: DS.Games.doorPhotoCompact, alignment: .leading)
+                            .accessibilityHidden(true)
                     }
-                    .buttonStyle(.plain)
                 }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("games-favorites")
+            }
+            ForEach(catalog.consolesByPlay) { console in
+                NavigationLink(value: GameConsoleRoute(console: console)) {
+                    ConsoleDoor(console: console, games: catalog.games(of: console), compact: true)
+                }
+                .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, DS.Space.gutter)
     }
 }
 
@@ -262,13 +269,17 @@ private struct GamesHeroSlide: View {
                     Eyebrow(text: firstTime ? (game.place == .tv ? Text("De tu TV") : Text("Para empezar")) : Text("Lo último que jugaste"), onArt: true)   // DS-B: «Seguir jugando» es la fila de abajo
                     TitleLogo(url: game.art.logo?.absoluteString, title: game.title, size: .hero)
                     DataLine(parts: game.heroData, color: DS.onArtSecondary)
+                    if game.shelf == .saveNeedsLook {   // PJ-A: el juego ya no sale también abajo; su aviso va aquí
+                        Label("Revisa tu partida", systemImage: "arrow.triangle.2.circlepath").recipe(.label, color: DS.warning)
+                            .accessibilityIdentifier("games-hero-save")
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityAction(named: Text("Ver ficha")) { open(GameRoute(id: game.id)) }
                 HeroActions {
                     if game.place == .phone, game.playable {
                         WithArtColors(url: art) { colors in
-                            Button { play(game) } label: { Label("Jugar", systemImage: "play.fill").lineLimit(1) }
+                            Button { play(game) } label: { Label("Jugar aquí", systemImage: "play.fill").lineLimit(1) }   // PJ-A: dice dónde
                                 .dsArtButton(colors)
                                 .accessibilityIdentifier("games-hero-play")
                         }

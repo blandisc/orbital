@@ -22,6 +22,10 @@ extension DesignRulesTests {
                 }
             }
         }
+        // Y cada caja se para abajo de su hueco, pegada a su nombre (Fernando, 2 dic 2026: «solamente con el título alineado
+        // abajo»): arriba de la caja más baja queda el aire, nunca entre la portada y el título.
+        let box = try XCTUnwrap(try sources().first { $0.name == "GamesView.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(box.contains(".overlay(alignment: .bottom) { art }"), "la caja va abajo de su hueco, junto a su nombre")
         XCTAssertEqual(offenders, [], "la caja de un juego, en la forma de su consola y con la portada completa")
     }
 }

@@ -57,7 +57,7 @@ final class DecideCountsTests: XCTestCase {
         model.stop()
     }
 
-    /// La baldosa elegida dice lo mismo que la cuenta de arriba y que «Ver N»; en «Una por una» todo cuenta como el mazo
+    /// La baldosa elegida dice lo mismo que la cuenta de arriba y que «Ver N»; en «Desliza y guarda» todo cuenta como el mazo
     /// (sin tiempo ni ánimo), igual que `deckPool`.
     func testLaBaldosaElegidaDiceLoMismoQueArriba() async throws {
         let rig = try ServicesRig()

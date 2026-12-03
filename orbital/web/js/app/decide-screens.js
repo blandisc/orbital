@@ -1,6 +1,6 @@
 /**
- * Decide por mí (F6, R3: salió de main.js sin cambiar nada de lo que hace): sus dos pestañas, «Tres que caben» (`decide.js`) y
- * «Una por una» (el mazo, `match-deck.js`), que se abre encima de Decide; B en el mazo regresa a Decide como la dejaste. Como
+ * Decide por mí (F6, R3: salió de main.js sin cambiar nada de lo que hace): sus dos pestañas, «Elige entre tres» (`decide.js`) y
+ * «Desliza y guarda» (el mazo, `match-deck.js`), que se abre encima de Decide; B en el mazo regresa a Decide como la dejaste. Como
  * el iPhone: X en Explorar (o su botón con el dedo). `ui()` es una función porque los dos se crean antes que el resto de `ui`.
  */
 import { api } from "../core/api.js";
@@ -42,7 +42,7 @@ export function createDecideScreens({ ui, glyphs, openTitle, watch, renderHints,
     onChange: () => renderHints(),
     onMove: moved,
     onClose: closed,
-    onDeck: () => runCommand({ type: "match" }), // D5-A: «Una por una», la segunda pestaña, se abre encima de Decide
+    onDeck: () => runCommand({ type: "match" }), // D5-A: «Desliza y guarda», la segunda pestaña, se abre encima de Decide
   });
   // «¿Qué vemos hoy?» (como el iPhone): el mazo de tus propuestas de hoy.
   const match = createMatchDeck({
@@ -59,7 +59,7 @@ export function createDecideScreens({ ui, glyphs, openTitle, watch, renderHints,
     onMove: moved,
     onClose: closed,
     onReady: () => renderHints(),
-    onDecide: () => match.close(), // «Tres que caben»: Decide sigue abierta debajo, como la dejaste
+    onDecide: () => match.close(), // «Elige entre tres»: Decide sigue abierta debajo, como la dejaste
     onShowKept: (where) => showKept(where), // TB-35: el mazo terminado ofrece lo que guardaste
   });
 
@@ -74,7 +74,7 @@ export function createDecideScreens({ ui, glyphs, openTitle, watch, renderHints,
 
   function openMatch() {
     sound.play("open");
-    // D5-A (R2-7): el mazo vive dentro de Decide (su segunda pestaña): B regresa a «Tres que caben», no a Explorar.
+    // D5-A (R2-7): el mazo vive dentro de Decide (su segunda pestaña): B regresa a «Elige entre tres», no a Explorar.
     if (!decide.isOpen) decide.open();
     match.open({ glyphs: glyphs() });
     renderHints();

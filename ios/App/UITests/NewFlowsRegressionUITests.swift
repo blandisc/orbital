@@ -135,13 +135,13 @@ final class NewFlowsRegressionUITests: XCTestCase {
 
     // MARK: Para ti
 
-    /// «Una por una»: el mazo guarda, descarta, se desliza y se cierra.
+    /// «Desliza y guarda»: el mazo guarda, descarta, se desliza y se cierra.
     func testElMazoGuardaDescartaYSeCierra() {
         launch(tab: 1)
         let card = app.buttons["paraTi-decide"]
         XCTAssertTrue(card.waitForExistence(timeout: 20))
         card.tap()
-        app.buttons["Una por una"].firstMatch.tap()
+        app.buttons["Desliza y guarda"].firstMatch.tap()
         let deck = any("match-deck")
         XCTAssertTrue(deck.waitForExistence(timeout: 10), "se abre el mazo")
         shot("mazo")
@@ -155,14 +155,14 @@ final class NewFlowsRegressionUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 10), "se cierra y vuelve a Para ti")
     }
 
-    /// «Decide por mí» tiene una sola puerta (DE2): la tarjeta de Explorar abre «Tres que caben»; el dado ya no está en la barra.
+    /// «Decide por mí» tiene una sola puerta (DE2): la tarjeta de Explorar abre «Elige entre tres»; el dado ya no está en la barra.
     func testDecidePorMiAbreElSorteo() {
         launch(tab: 1)
         let door = app.buttons["paraTi-decide"]
         XCTAssertTrue(door.waitForExistence(timeout: 20))
         XCTAssertFalse(app.navigationBars.buttons["Decide por mí"].exists, "sin dado en la barra")
         door.tap()
-        XCTAssertTrue(app.buttons["decide-watch"].waitForExistence(timeout: 15), "abre en «Tres que caben»")
+        XCTAssertTrue(app.buttons["decide-watch"].waitForExistence(timeout: 15), "abre en «Elige entre tres»")
         XCTAssertFalse(any("match-deck").exists)
         shot("decide")
     }

@@ -7,7 +7,7 @@ import OrbitalModels
 struct ListsView: View {
     @Environment(\.titleName) var titleName
     var observer: ModelObserver<ParaTiModel>
-    /// «Decide por mí»: su puerta, bajo la portada (adentro, «Tres que caben» y «Una por una»).
+    /// «Decide por mí»: su puerta, bajo la portada (adentro, «Elige entre tres» y «Desliza y guarda»).
     var onDecide: () -> Void = {}
     @Environment(AppEnvironment.self) private var env
     /// Premios, tus listas de Trakt, los años y Lo que ves.

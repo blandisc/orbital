@@ -94,14 +94,34 @@ final class GamesPolishUITests: XCTestCase {
         XCTAssertTrue(text(app, "God of War").exists)
     }
 
-    /// Los nombres de un selector miden lo mismo (2 dic 2026): si no caben en partes iguales, el selector se desliza con cada
-    /// nombre a su tamaño; antes «En tu iPhone» se achicaba para caber en la misma parte que «A–Z».
-    func testSelectorNamesKeepTheirSize() {
-        let app = launch(["-demo-games-console", "nds"])
-        let long = app.buttons["En tu iPhone"], short = app.buttons["A–Z"]
-        XCTAssertTrue(long.waitForExistence(timeout: 60) && short.exists)
-        XCTAssertGreaterThan(long.frame.width, short.frame.width + 10,
-                             "seis nombres no caben parejos: cada uno a su tamaño, sin achicar «En tu iPhone»")
+    /// La página de una consola ordena y filtra como toda lista (Fernando, 2 dic 2026: «la de ordenado se ve mal… los mismos
+    /// componentes»): «↕ Recientes» a la izquierda y el círculo de filtros a la derecha, no un selector de seis partes.
+    func testConsoleSortsAndFiltersLikeEveryList() {
+        let app = launch(["-demo-games-console", "switch"])
+        let sort = app.buttons["list-sort"], filters = app.buttons["list-filters"]
+        XCTAssertTrue(sort.waitForExistence(timeout: 60) && filters.exists, "el orden y los filtros de toda lista")
+        XCTAssertFalse(app.buttons["A–Z"].exists, "los órdenes ya no son partes de un selector")
+        XCTAssertGreaterThanOrEqual(filters.frame.height, 44 - 0.5)
+        filters.tap()
+        let phone = app.buttons["En tu iPhone"]
+        XCTAssertTrue(phone.waitForExistence(timeout: 5), "los filtros en un menú")
+        phone.tap()
+        XCTAssertEqual(filters.value as? String, "1 puesto", "el círculo dice que hay un filtro")
+        XCTAssertFalse(text(app, "Splatoon 3").exists, "lo que no está en tu iPhone se va")
+    }
+
+    /// PJ-A (Fernando, 2 dic 2026): cada juego sale una sola vez en la portada y «Favoritos» es una puerta de la tira de
+    /// consolas, no otra fila con los mismos juegos.
+    func testEachGameOnceAndFavoritesIsADoor() {
+        let app = launch([])
+        XCTAssertTrue(app.buttons["games-hero-info"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Jugar aquí"].exists, "el destacado dice dónde se juega")
+        let door = app.buttons["games-favorites"]
+        for _ in 0..<6 where !door.exists || !door.isHittable { app.swipeUp() }
+        XCTAssertFalse(app.staticTexts["Los que marcaste"].exists, "ya no hay fila de Favoritos")
+        door.tap()
+        XCTAssertTrue(app.navigationBars["Tus juegos"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["list-filters"].value as? String, "1 puesto", "abre con Favoritos puesto")
     }
 
     /// EJ-A (Fernando, 2 dic 2026): cada caja dice cómo está su juego, y lo que antes se veía igual ya no. En pausa, esperando
@@ -110,9 +130,16 @@ final class GamesPolishUITests: XCTestCase {
         let app = launch(["-demo-game-states"])
         XCTAssertTrue(app.buttons["games-on-phone"].waitForExistence(timeout: 30))
         for expected in ["Metroid Prime, en pausa", "Call of Duty: Black Ops II, sigue al tener wifi", "Dante's Inferno, sin red",
-                         "Splatoon 3, bajando", "The Wind Waker, en tu iPhone, revisa tu partida"] {
+                         "Splatoon 3, bajando"] {
             XCTAssertTrue(text(app, expected).exists, "una caja dice: \(expected)")
         }
+        // PJ-A: The Wind Waker ya está arriba (destacado o «Seguir jugando») y no se repite abajo; allá trae el aviso.
+        let hero = app.otherElements["games-hero"]
+        for _ in 0..<3 where !app.staticTexts["Revisa tu partida"].exists && !text(app, "revisa tu partida").exists {
+            hero.swipeLeft()
+        }
+        XCTAssertTrue(app.staticTexts["Revisa tu partida"].exists || text(app, "revisa tu partida").exists,
+                      "el aviso de la partida no se pierde")
         let tv = app.staticTexts["En la TV"]
         for _ in 0..<4 where !tv.exists || !tv.isHittable { app.swipeUp() }
         XCTAssertTrue(text(app, "Mario Kart Wii, no se pudo bajar").exists, "la que falló no parece nunca bajada")

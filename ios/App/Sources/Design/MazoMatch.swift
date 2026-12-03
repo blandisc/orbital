@@ -1,7 +1,7 @@
 import SwiftUI
 import OrbitalCore
 
-// «Una por una» de «Decide por mí» (docs/producto/inicio-benchmark/para-ti/B-interactivo.dc.html): el mazo de cartas que
+// «Desliza y guarda» de «Decide por mí» (docs/producto/inicio-benchmark/para-ti/B-interactivo.dc.html): el mazo de cartas que
 // se arrastran (derecha guarda, izquierda descarta, arriba «Para hoy») y, debajo, los datos de la de arriba.
 
 /// Una carta: solo el arte, a sangre y del tamaño del póster (sin franjas a los lados), con las esquinas y la sombra de la
@@ -153,7 +153,7 @@ struct MatchDeck: View {
     var body: some View {
         // Las cartas y sus datos los acomoda `MatchDeckLayout` en una sola pasada: los datos apartan su alto primero y la
         // carta toma lo que sobra (antes la orilla de los datos se guardaba en un estado al medir la carta, y cada cambio
-        // volvía a medir todo: con el encabezado de la hoja, la app se colgaba al abrir «Una por una»; 13 nov 2026).
+        // volvía a medir todo: con el encabezado de la hoja, la app se colgaba al abrir «Desliza y guarda»; 13 nov 2026).
         MatchDeckLayout(behind: behind, gap: DS.Space.s2, infoFullWidth: typeSize.isAccessibilitySize) {
             GeometryReader { geo in
                 let fit = MatchDeckLayout.fitted(geo.size, behind: behind)
@@ -351,7 +351,7 @@ struct MatchDeckLayout: Layout {
 }
 
 extension View {
-    /// La carta de arriba comparte lugar con el cartel del mismo título en «Tres que caben» (`DecideView.heroKey`): al
+    /// La carta de arriba comparte lugar con el cartel del mismo título en «Elige entre tres» (`DecideView.heroKey`): al
     /// cambiar de pestaña uno crece hasta el otro. Todas las cartas llevan el efecto y solo cambia su clave: si se pusiera
     /// o quitara al subir una carta, esa carta nacería otra vez y se fundiría, y por un instante asomaba la de atrás.
     func heroMatch(_ space: Namespace.ID, id: String, top: Bool) -> some View {

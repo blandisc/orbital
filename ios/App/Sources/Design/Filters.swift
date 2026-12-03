@@ -452,45 +452,76 @@ struct DSFiltersButton: View {
     let count: Int
     var tint: Color = DS.DecideLive.refine
     let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { FiltersGlyph(count: count, tint: tint) }
+            .buttonStyle(KindPillPress())
+            .filtersChrome(count: count)
+    }
+}
+
+/// El mismo círculo de «Filtros», cuando los filtros son pocos y caben en un menú (los juegos de una consola, tu OneDrive):
+/// se ve y se toca igual que `DSFiltersButton`, que abre una hoja (Fernando, 2 dic 2026: «el icono para filtrar… mantener la
+/// coherencia de este diseño a lo largo de la aplicación»).
+struct DSFiltersMenu<Content: View>: View {
+    let count: Int
+    var tint: Color = DS.DecideLive.refine
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        Menu { content } label: { FiltersGlyph(count: count, tint: tint) }
+            .buttonStyle(KindPillPress())
+            .filtersChrome(count: count)
+            .accessibilityIdentifier("list-filters")
+    }
+}
+
+/// ⊜ en su círculo: con algo puesto, el círculo se llena de su tinte con un resorte corto y lleva cuántos hay.
+private struct FiltersGlyph: View {
+    let count: Int
+    let tint: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let on = count > 0
-        Button(action: action) {
-            Image(systemName: DS.Symbol.refine).font(DS.TextRecipe.section.font)
-                .foregroundStyle(on ? DS.DecideLive.onTint : DS.text)
-                .symbolEffect(.bounce, options: .nonRepeating, value: reduceMotion ? 0 : count)
-                .frame(width: DS.KindPill.cell, height: DS.KindPill.cell)
-                .background {
-                    Circle().fill(tint)
-                        .scaleEffect(on || reduceMotion ? 1 : DS.DecideLive.fillFrom)
-                        .opacity(on ? 1 : 0)
+        Image(systemName: DS.Symbol.refine).font(DS.TextRecipe.section.font)
+            .foregroundStyle(on ? DS.DecideLive.onTint : DS.text)
+            .symbolEffect(.bounce, options: .nonRepeating, value: reduceMotion ? 0 : count)
+            .frame(width: DS.KindPill.cell, height: DS.KindPill.cell)
+            .background {
+                Circle().fill(tint)
+                    .scaleEffect(on || reduceMotion ? 1 : DS.DecideLive.fillFrom)
+                    .opacity(on ? 1 : 0)
+            }
+            .overlay(alignment: .topTrailing) {
+                if on {
+                    Text(verbatim: "\(count)").recipe(.badge, color: DS.bg).monospacedDigit()
+                        .padding(.horizontal, DS.Space.s1)
+                        .background(DS.text, in: Capsule())
+                        .fixedSize()
+                        .offset(x: DS.Space.s1, y: -DS.Space.s1)
+                        .contentTransition(.numericText())
+                        .transition(.scale.combined(with: .opacity))
                 }
-                .overlay(alignment: .topTrailing) {
-                    if on {
-                        Text(verbatim: "\(count)").recipe(.badge, color: DS.bg).monospacedDigit()
-                            .padding(.horizontal, DS.Space.s1)
-                            .background(DS.text, in: Capsule())
-                            .fixedSize()
-                            .offset(x: DS.Space.s1, y: -DS.Space.s1)
-                            .contentTransition(.numericText())
-                            .transition(.scale.combined(with: .opacity))
-                    }
-                }
-                .animation(DS.Motion.grow(reduceMotion) ?? DS.Motion.fade, value: on)
-                .animation(DS.Motion.fade, value: count)
-                .contentShape(Circle())
-        }
-        .buttonStyle(KindPillPress())
-        .padding(DS.Space.s1 / 2)
-        .dsChromeType()   // círculo de tamaño fijo, como los del tipo
-        .accessibilityShowsLargeContentViewer()
-        .glassEffect(.regular.interactive(), in: Circle())
-        .macPillBase(Circle())
-        .fixedSize()
-        .dsFeedback(.impact(weight: .light), trigger: on)
-        .accessibilityLabel(Text("Filtros"))
-        .accessibilityValue(on ? (count == 1 ? Text("1 puesto") : Text("\(count) puestos")) : Text("Sin filtro"))
+            }
+            .animation(DS.Motion.grow(reduceMotion) ?? DS.Motion.fade, value: on)
+            .animation(DS.Motion.fade, value: count)
+            .contentShape(Circle())
+    }
+}
+
+private extension View {
+    /// El vidrio, el tamaño fijo, el toque ligero y lo que lee VoiceOver de «Filtros», igual en el botón y en el menú.
+    func filtersChrome(count: Int) -> some View {
+        padding(DS.Space.s1 / 2)
+            .dsChromeType()   // círculo de tamaño fijo, como los del tipo
+            .accessibilityShowsLargeContentViewer()
+            .glassEffect(.regular.interactive(), in: Circle())
+            .macPillBase(Circle())
+            .fixedSize()
+            .dsFeedback(.impact(weight: .light), trigger: count > 0)
+            .accessibilityLabel(Text("Filtros"))
+            .accessibilityValue(count > 0 ? (count == 1 ? Text("1 puesto") : Text("\(count) puestos")) : Text("Sin filtro"))
     }
 }
 

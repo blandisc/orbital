@@ -87,7 +87,7 @@ struct LessonScene: View {
         case .langTry: Text("El panel de audio y subtítulos de práctica")
         case .todayWhy: Text("El mosaico de sugerencias; una se levanta con su porqué")
         case .todayDecide: Text("Decide por mí abre tres en abanico, cada una con su porqué")
-        case .todaySwipe: Text("Una por una: una se guarda a la derecha y otra se pasa a la izquierda")
+        case .todaySwipe: Text("Desliza y guarda: una se guarda a la derecha y otra se pasa a la izquierda")
         case .todayFilter: Text("Tres filtros se prenden y la lista baja de 2400 a 3 títulos")
         case .todayTry: Text("Decide por mí, de práctica")
         case .yoursTrakt: Text("Trakt guarda lo que viste, tu lista y dónde ibas")

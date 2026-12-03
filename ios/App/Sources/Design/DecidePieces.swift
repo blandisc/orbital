@@ -161,7 +161,7 @@ struct DecideChoiceGrid<Item: Hashable, Cell: View>: View {
     }
 }
 
-/// Los carteles de «Tres que caben», un solo juego: cada uno mide un tercio del renglón aunque sean uno o dos, van centrados
+/// Los carteles de «Elige entre tres», un solo juego: cada uno mide un tercio del renglón aunque sean uno o dos, van centrados
 /// (F4, 13 nov 2026: antes dos dejaban un hueco a la derecha y uno, dos huecos) y sobre la misma base (pulido de DE2).
 struct DecideTrioLayout: Layout {
     var spacing: CGFloat = DS.Space.s2

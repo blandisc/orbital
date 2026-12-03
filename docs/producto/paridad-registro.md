@@ -371,6 +371,19 @@ Notas del análisis, sin propuesta: hay ocho renglones de este archivo que dicen
   juega dentro, «Trucos» (escritos a mano en GB, GBC y GBA; en DS también del catálogo CheatBase) y «Piel» (la estándar o
   una `.deltaskin` importada). **En la TV: sin cambio.** Distinto a propósito: los trucos y las pieles viven en el iPhone y
   no van a la TV (sus emuladores tienen los suyos).
+- 2 dic 2026 · **«Decide por mí»: nombres de todos los días (DN-B, Fernando: «Vamos con DNB»).** Las dos formas se llaman
+  «Elige entre tres» y «Desliza y guarda» (antes «Tres que caben» y «Una por una»), **igual en la TV, el iPhone y las
+  lecciones**; también cambian «Ya viste todas las de hoy», «Con que cumpla una basta» y «Tres para tu noche».
+  design/vocabulario.json evita los nombres viejos en las dos apps.
+- 2 dic 2026 · **Juegos del iPhone: cada caja pegada a su nombre y cada juego una vez (TJ, PJ-A, Fernando: «vamos con tu
+  recomendación»).** Las cajas se quedan como estaban, con el título alineado abajo; la portada ya no repite un juego en
+  dos filas («Jugar aquí» en el destacado, el aviso de la partida en «Seguir jugando»); «Favoritos» es una puerta de la tira
+  de consolas que abre «Tus juegos» con ese filtro. **En la TV: sin cambio.** Su portada de Juegos es para el mando y no
+  repite filas.
+- 2 dic 2026 · **Ordenar y filtrar, los mismos componentes en toda la app del iPhone.** La página de cada consola, la
+  repisa, Mi media, Todas las fuentes, Seguir viendo y los filtros avanzados usan el orden «↕» a la izquierda y el círculo
+  de filtros a la derecha (antes, cápsulas y selectores propios); DesignRulesTests lo vigila. **En la TV: sin cambio.**
+  Allá ordenar y filtrar ya viven en el menú del mando, igual en todas las páginas.
 - 2 dic 2026 · **Juegos dentro del iPhone: piel de Orbital, pausa con ✕ y «Volver a Orbital», pausa rápida (solo Ultra)**.
   **En la TV: sin cambio.** Distinto a propósito: en la TV los juegos corren en su emulador, con su propio menú; la piel y
   el instante guardado son del iPhone y no viajan (la partida sí).

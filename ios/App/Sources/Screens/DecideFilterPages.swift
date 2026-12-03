@@ -7,14 +7,14 @@ import OrbitalModels
 
 // MARK: - Filtros
 /// «Filtros» (Fernando, 13 nov 2026: un solo botón y una sola hoja, en lugar de cuatro íconos con sus menús): todo lo que
-/// filtra, por secciones con los encabezados de dos niveles. «Esta noche» (duración y ánimo; en «Una por una», apagada: el
+/// filtra, por secciones con los encabezados de dos niveles. «Esta noche» (duración y ánimo; en «Desliza y guarda», apagada: el
 /// mazo es para guardar), «Qué tan buena» (calificación, según quién, Letterboxd, fama y premios), «Qué tipo» (géneros y
 /// época) y «De dónde» (listas y lo ya visto). Las opciones son baldosas con ícono y nombre (`DecideChoice`, cada sección
 /// con su tinte) o con su arte (`DecideTile`); arriba, cuántas quedan mientras eliges. «Ver N» regresa; al regresar (con
 /// «Ver», deslizando o con ‹) se baraja solo si cambió algo. «Quitar filtros» quita todo menos el tipo.
 struct DecideFilters: View {
     let model: DecideModel
-    /// «Una por una»: «Esta noche» apagada.
+    /// «Desliza y guarda»: «Esta noche» apagada.
     let deck: Bool
     let openLists: () -> Void
     let done: () -> Void
@@ -96,14 +96,14 @@ struct DecideFilters: View {
     }
 
     // MARK: Esta noche
-    /// En «Una por una» se ve pero apagada (el mazo es para guardar, no para esta noche): lo puesto sigue a la vista y cuenta
+    /// En «Desliza y guarda» se ve pero apagada (el mazo es para guardar, no para esta noche): lo puesto sigue a la vista y cuenta
     /// en el botón «Filtros», que es el mismo en las dos pestañas.
     @ViewBuilder private func tonight(_ m: DecideModel) -> some View {
         let times = Dictionary(uniqueKeysWithValues: DecideModel.Time.allCases.map { t in (t, tally(m, strictTime: true) { $0.time = t }) })
         let moods = Dictionary(uniqueKeysWithValues: DecideModel.Mood.allCases.map { mood in (mood, tally(m) { $0.mood = mood }) })
         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: "Esta noche", level: .section)
-            if deck { Text("Solo en «Tres que caben»").recipe(.caption, color: DS.textFaint) }
+            if deck { Text("Solo en «Elige entre tres»").recipe(.caption, color: DS.textFaint) }
             Group {
             DSSectionHead(title: "Duración")
             DecideChoiceGrid(items: DecideModel.Time.allCases, columns: wide) { t in
@@ -142,7 +142,7 @@ struct DecideFilters: View {
                              selected: on, enabled: on || n?.open == true) { m.minRating = on ? 0 : r }
                     .accessibilityIdentifier("decide-rating-\(Int(r))")
             }
-            Text("Según (basta una)").recipe(.caption, color: DS.textFaint)
+            Text("Con que cumpla una basta").recipe(.caption, color: DS.textFaint)
             DecideChoiceGrid(items: DecideModel.RatingSource.allCases, columns: wide) { source in
                 let on = m.ratingSources.contains(source)
                 let usable = source != .tmdb || env.services.tmdb.configured
@@ -179,7 +179,7 @@ struct DecideFilters: View {
         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: "Qué tipo", level: .section)
             DSSectionHead(title: "Géneros")
-            Text("Elige uno o varios · el número es cuántas hay").recipe(.caption, color: DS.textFaint)
+            Text("Elige uno o varios; el número dice cuántas hay").recipe(.caption, color: DS.textFaint)
             // Mosaicos con el arte de tus sugerencias de cada género.
             DecideChoiceGrid(items: DecideModel.genreChoices, columns: wide) { g in
                 let on = m.genres.contains(g)

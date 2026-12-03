@@ -74,8 +74,8 @@ extension DesignRulesTests {
 
     /// Una pregunta, una puerta (DE2): «Decide por mí» se abre solo desde `DecideDoor` (Explorar e Inicio), siempre con la
     /// misma hoja (`DecideSheet`, que arma `DecideView` con lo de Explorar) sobre la pantalla donde estás: Inicio ya no te
-    /// manda a Explorar (13 nov 2026). Las dos puertas llevan el mismo abanico (`decideFan`). Adentro, «Tres que caben» y
-    /// «Una por una» son pestañas de la misma hoja y el mazo ya no es su propia pantalla.
+    /// manda a Explorar (13 nov 2026). Las dos puertas llevan el mismo abanico (`decideFan`). Adentro, «Elige entre tres» y
+    /// «Desliza y guarda» son pestañas de la misma hoja y el mazo ya no es su propia pantalla.
     func testOneQuestionOneDoor() throws {
         let files = try sources()
         check(hits(#"DecideView\("#, in: files, skip: { $0.name == "DecideView.swift" }).filter { !$0.hasPrefix("Screens/DecideSheet.swift") },
@@ -83,12 +83,12 @@ extension DesignRulesTests {
         check(hits(#"DecideSheet\("#, in: files).filter { !$0.hasPrefix("Screens/ParaTiView.swift") && !$0.hasPrefix("Screens/DecideHomeRow.swift") },
               "La hoja se abre desde las dos puertas: Explorar e Inicio")
         check(hits(#"MatchDeckScreen\("#, in: files, skip: { $0.name == "MatchDeckScreen.swift" }).filter { !$0.hasPrefix("Screens/DecideView.swift") },
-              "El mazo vive dentro de «Decide por mí» («Una por una»), no en otra pantalla")
+              "El mazo vive dentro de «Decide por mí» («Desliza y guarda»), no en otra pantalla")
         check(hits(#"MatchTeaser|"¿Qué vemos hoy\?"|DS\.Symbol\.decide\) *\}.*ToolbarItem|ToolbarItem[^\n]*DS\.Symbol\.decide"#, in: files),
               "Sin otra puerta: ni «¿Qué vemos hoy?» ni el dado en la barra")
         check(hits(#"openDecide"#, in: try sources(["App", "Design", "Screens"])), "Inicio abre la hoja ahí mismo: sin saltar a Explorar")
         let decide = try file("DecideView.swift", in: files)
-        XCTAssertTrue(decide.contains(#"Text("Tres que caben")"#) && decide.contains(#"Text("Una por una")"#), "las dos pestañas, con los nombres de la TV")
+        XCTAssertTrue(decide.contains(#"Text("Elige entre tres")"#) && decide.contains(#"Text("Desliza y guarda")"#), "las dos pestañas, con los nombres de la TV")
         XCTAssertTrue(decide.contains("m.deckPool()"), "el mazo usa los mismos filtros")
         let paraTi = try file("ParaTiView.swift", in: files)
         XCTAssertFalse(paraTi.contains("fullScreenCover"), "sin la pantalla aparte del mazo")
@@ -128,7 +128,7 @@ extension DesignRulesTests {
 
     /// Los datos no se enciman con el arte; lo elegido crece (pulido de DE2): la carta del mazo es solo arte del tamaño del
     /// póster, sus datos van debajo (`MatchCardInfo`) en una línea sin cápsulas, «Ver» es el cuarto botón (no flota sobre el
-    /// arte) y en «Tres que caben» la elegida crece con su sombra, sin marco ni las otras apagadas.
+    /// arte) y en «Elige entre tres» la elegida crece con su sombra, sin marco ni las otras apagadas.
     func testDataDoesNotSitOnTheArt() throws {
         let files = try sources()
         let mazo = try file("MazoMatch.swift", in: files)
@@ -212,7 +212,7 @@ extension DesignRulesTests {
         let door = try file("DecideDoor.swift", in: files)
         XCTAssertTrue(door.contains("PosterFan(posters: posters, width: DS.ParaTiB.doorPoster, shift: DS.ParaTiB.doorShift)"))
         XCTAssertGreaterThanOrEqual(door.components(separatedBy: ".lineLimit(oneLine).minimumScaleFactor(DS.ParaTiB.doorTitleScale)").count - 1, 2,
-                                    "el nombre sin pósters y «Tres que caben · Una por una» en un renglón")
+                                    "el nombre sin pósters y «Elige entre tres · Desliza y guarda» en un renglón")
         // Con pósters, junto al dado, el nombre puede achicarse más (el Duo cerrado, ~350 pt de tarjeta, 27 nov 2026): con
         // `doorTitleScale` se cortaba en «Decide por…». El dado se queda (DM-A).
         XCTAssertTrue(door.contains("doorName.lineLimit(oneLine).minimumScaleFactor(DS.ParaTiB.doorTitleNarrowScale)"),

@@ -23,11 +23,12 @@ extension DS {
         static let wideWidth: CGFloat = 248
         /// La rejilla de una consola: lo mínimo por caja; caben más en el Duo abierto.
         static let gridMin: CGFloat = 104
-        /// Los mosaicos de «Tus consolas»: lo mínimo de ancho y su alto.
-        static let consoleMin: CGFloat = 150
+        /// El alto de la puerta de una consola.
         static let consoleHeight: CGFloat = 132
         /// La foto de la consola en su puerta (IC2): hasta este alto, a la izquierda, como en la TV.
         static let doorPhoto: CGFloat = 64
+        /// PJ-A: las puertas chicas de la tira de consolas al final de la portada (ancho, alto y foto).
+        static let doorCompactWidth: CGFloat = 136, doorCompactHeight: CGFloat = 112, doorPhotoCompact: CGFloat = 44
         /// Las portadas encimadas de cada consola: el ancho de cada una y cuánto se encima a la anterior.
         static let doorCover: CGFloat = 30, doorOverlap: CGFloat = 10
         /// La portada de la ficha: su alto, parte del ancho de la columna, con tope para el Duo abierto.

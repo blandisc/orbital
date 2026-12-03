@@ -153,7 +153,7 @@ struct RepisaCollectionView: View {
                     }
                     let shown = filtered(c, model)
                     if !c.items.isEmpty, shown.items.isEmpty {
-                        DSEmptyState(symbol: "line.3.horizontal.decrease.circle", title: Text("Nada con estos filtros"), message: Text("Quita alguno de arriba para ver más."))
+                        DSEmptyState(symbol: DS.Symbol.sortFilter, title: Text("Nada con estos filtros"), message: Text("Quita alguno de arriba para ver más."))
                     }
                     ForEach(shown.groups(newestFirst: newestFirst || c.grouping == .rank), id: \.title) { group in
                         VStack(alignment: .leading, spacing: DS.Space.s2) {
@@ -226,12 +226,10 @@ struct RepisaCollectionView: View {
                 Text("de \(Strings.count(total, language: env.services.appSettings.uiLanguage)) vistas").recipe(.footnote, color: DS.textMuted)
                 Spacer()
                 if c.grouping != .rank {
-                    Button { newestFirst.toggle() } label: {
-                        Label(newestFirst ? "Más recientes" : "Más antiguas", systemImage: "arrow.up.arrow.down").recipe(.label)
-                            .lineLimit(1).fixedSize()
-                    }
-                    .dsSecondaryButton()
-                    .accessibilityIdentifier("repisa-order")
+                    // El orden de toda lista (↕ y su nombre), no un botón propio (Fernando, 2 dic 2026).
+                    DSSortMenu(selection: $newestFirst, options: [true, false]) { $0 ? Text("Más recientes") : Text("Más antiguas") }
+                        .fixedSize()
+                        .accessibilityIdentifier("repisa-order")
                 }
             }
             Capsule().fill(DS.fillStrong)

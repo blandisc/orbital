@@ -2,14 +2,14 @@ import SwiftUI
 import OrbitalCore
 import OrbitalModels
 
-/// «Una por una», el mazo de «Decide por mí» (DE2: antes «¿Qué vemos hoy?», su propia pantalla): en medio el mazo (con los
+/// «Desliza y guarda», el mazo de «Decide por mí» (DE2: antes «¿Qué vemos hoy?», su propia pantalla): en medio el mazo (con los
 /// datos de la de arriba debajo de su carta) y abajo Paso · Para hoy · Guardar · Ver. `pool`: lo que deja pasar «Afinar».
 /// Tocar una carta abre su ficha (`onOpenTitle`); «Ver» avisa con `onPlay` para que la pantalla de afuera la reproduzca. Vive dentro de la hoja de «Decide por mí», que pone el encabezado,
-/// la ✕ y los filtros (los mismos de «Tres que caben»).
+/// la ✕ y los filtros (los mismos de «Elige entre tres»).
 struct MatchDeckScreen: View {
     /// El mazo lo guarda la hoja (vive mientras la hoja está abierta, aunque cambies de pestaña).
     @Binding var model: MatchDeckModel?
-    /// La que va arriba (el cartel elegido en «Tres que caben»), si está en el mazo.
+    /// La que va arriba (el cartel elegido en «Elige entre tres»), si está en el mazo.
     var lead: String?
     /// Cartel → carta: la de arriba comparte su lugar con el cartel del mismo título (`DecideView.heroKey`).
     var hero: Namespace.ID?
@@ -136,7 +136,7 @@ struct MatchDeckScreen: View {
         } else {
             let saved: Text? = model.saved.isEmpty ? nil : (model.savesToTrakt ? Text("Guardaste \(model.saved.count) en tu lista de Trakt «Tu match perfecto».") : Text("Guardaste \(model.saved.count) en Mi lista."))
             let hint = Text("Si quieres ver más, cambia tus filtros o vuelve mañana: el mazo cambia cada día.")
-            DSEmptyState(symbol: "rectangle.stack", title: Text("Se acabaron tus matches"), message: saved.map { Text("\($0) \(hint)") } ?? hint)
+            DSEmptyState(symbol: "rectangle.stack", title: Text("Ya viste todas las de hoy"), message: saved.map { Text("\($0) \(hint)") } ?? hint)
                 .accessibilityIdentifier("match-empty")
         }
     }

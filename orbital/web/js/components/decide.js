@@ -11,17 +11,17 @@ import { Eyebrow, Pill } from "./ui.js";
 import { serverDetail } from "../core/notices.js";
 
 /**
- * «Decide por mí» · «Tres que caben» (AD-1…AD-12, Fernando, 16 nov 2026: «pulir muchísimo más las pantallas de adentro:
+ * «Decide por mí» · «Elige entre tres» (AD-1…AD-12, Fernando, 16 nov 2026: «pulir muchísimo más las pantallas de adentro:
  * fondo, forma, todo»). Se ve y se maneja como el Inicio: el arte de la enfocada a pantalla completa con el velo de Orbital
  * (AD-1), arriba el encabezado compacto con sus pestañas y el reloj (AD-2), a la izquierda por qué cabe, su logo, sus datos y
  * su sinopsis (AD-3) con «Ver ya» (A) y «Ficha» (Y) (AD-4), y abajo las tres como tarjetas anchas (AD-7) con «Otras tres»
  * (también X; BL-16: una sola vez, ya no como botón junto a «Ver ya») y «Filtros» al final (AD-8), que abre su panel (AD-9). «Hoy no» y «No me interesa» van en ☰ (AD-5).
- *   ◀ ▶ propuesta (y «Otras tres», «Filtros») · ↑ pestañas · A ver ya · Y ficha · X otras tres · ☰ opciones · LB/RB «Una por una» (AD-11) · B cerrar
+ *   ◀ ▶ propuesta (y «Otras tres», «Filtros») · ↑ pestañas · A ver ya · Y ficha · X otras tres · ☰ opciones · LB/RB «Desliza y guarda» (AD-11) · B cerrar
  *
  * load({ time, mood, kind }) → { time, mood, kind, picks } · skip(imdb) · dismiss(key) · onPick(item) · onPlay(item) ·
  * onOptions(item) · onMove() · onClose() · onDeck() · glyphs()
  */
-export const DECIDE_MODES = ["Tres que caben", "Una por una"];
+export const DECIDE_MODES = ["Elige entre tres", "Desliza y guarda"];
 const MODE_HINTS = ["elige entre tres", "sí o no, rápido"]; // NQ-9 / AD-2: cada pestaña dice qué hace
 const MODE_ICONS = ["decideTrio", "decideDeck"]; // los del selector del iPhone (Fernando, 16 nov 2026)
 
@@ -70,7 +70,7 @@ export function DecideHead(modes, { title = "Decide por mí", icon = "dice" } = 
 }
 
 /** Las dos pestañas, cada una con lo que hace debajo; `on` la que ves y `onPick(i)` al tocarla o hacer clic. Con el mando,
- * LB/RB (AD-11); en «Tres que caben» también ↑ (24 nov 2026: el control del teléfono no tiene LB/RB). En el mazo ▲ es «Para hoy». */
+ * LB/RB (AD-11); en «Elige entre tres» también ↑ (24 nov 2026: el control del teléfono no tiene LB/RB). En el mazo ▲ es «Para hoy». */
 export const DecideModes = (el, { on, onPick, focused = false }) => mount(el, DECIDE_MODES.map((label, i) => h("button", {
   class: ["decide-mode", i === on && "decide-mode--on", focused && i === on && "is-focused"], type: "button", tabindex: "-1", role: "tab", "aria-selected": String(i === on),
   onClick: () => onPick(i) }, h("span", { class: "decide-mode__name" }, svg(ICONS[MODE_ICONS[i]]), label),
@@ -178,7 +178,7 @@ export function createDecide({ load, skip, dismiss = null, onPick, onPlay = null
   const modes = h("div", { class: "decide__modes", role: "tablist", "aria-label": "Cómo decidir" });
   const head = DecideHead(modes);
   const info = h("div", { class: "decide__info" });
-  const strip = h("div", { class: "decide__strip", role: "group", "aria-label": "Tres que caben" });
+  const strip = h("div", { class: "decide__strip", role: "group", "aria-label": "Elige entre tres" });
   const panel = h("aside", { class: "decide__panel", hidden: true, "aria-label": "Filtros" });
   const el = h("section", { class: "decide screen", hidden: true, "aria-label": "Decide por mí" },
     backdrop.el, head.el, info, strip, panel);
@@ -437,9 +437,9 @@ export function createDecide({ load, skip, dismiss = null, onPick, onPlay = null
     if (action === "back") { close(); return true; }
     if (action === "search") return false;
     if (action === "menu") { const p = current(); if (p && onOptions) onOptions(p); return true; } // AD-5 (en «Filtros», nada)
-    if (action === "nextsection" || action === "prevsection") { if (onDeck) onDeck(); return true; } // AD-11: LB/RB, «Una por una»
+    if (action === "nextsection" || action === "prevsection") { if (onDeck) onDeck(); return true; } // AD-11: LB/RB, «Desliza y guarda»
     if (action === "alt") { reroll(); return true; }
-    if (onTabs) { // ◀ ▶ o A en «Una por una» la abren; ↓ regresa a las tarjetas
+    if (onTabs) { // ◀ ▶ o A en «Desliza y guarda» la abren; ↓ regresa a las tarjetas
       if (action === "right" || action === "select") { if (onDeck) onDeck(); return true; }
       if (action !== "down") return true;
       onTabs = false;
@@ -462,8 +462,8 @@ export function createDecide({ load, skip, dismiss = null, onPick, onPlay = null
   // (su tarjeta está en la fila; BL-16).
   const hints = (g) => (panelFrom != null
     ? [{ glyph: g.sides, label: "Elegir" }, { glyph: g.select, label: "Siguiente pregunta" }, { glyph: g.back, label: "Listo", end: true }]
-    : onTabs ? [{ glyph: g.right, label: "Una por una" }, { glyph: g.down, label: "Volver" }, { glyph: g.back, label: "Atrás", end: true }]
-    : [picks.length > 0 && { glyph: g.sides, label: "Otra" }, picks.length > 0 && { glyph: g.alt, label: "Otras tres" }, { glyph: g.section, label: "Una por una" },
+    : onTabs ? [{ glyph: g.right, label: "Desliza y guarda" }, { glyph: g.down, label: "Volver" }, { glyph: g.back, label: "Atrás", end: true }]
+    : [picks.length > 0 && { glyph: g.sides, label: "Otra" }, picks.length > 0 && { glyph: g.alt, label: "Otras tres" }, { glyph: g.section, label: "Desliza y guarda" },
       current() && { glyph: g.menu, label: "Opciones" }, { glyph: g.back, label: "Atrás", end: true }]).filter(Boolean);
 
   return { el, open, close, handle, hints, notToday, notInterested,

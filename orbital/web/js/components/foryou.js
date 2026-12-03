@@ -25,7 +25,7 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
     if (item?.key) detailTimer = setTimeout(() => fetchDetails(item), 250);
   };
   const mosaic = createForYouMosaic({ onFocus: (item) => focused(item), onPick: (item) => activate(item), covered });
-  // D5-A: «Decide por mí» (con «Una por una», el mazo) es la entrada de Explorar. Con el mando, el teclado o el mouse está en
+  // D5-A: «Decide por mí» (con «Desliza y guarda», el mazo) es la entrada de Explorar. Con el mando, el teclado o el mouse está en
   // el pie (X, que también se pica); con el dedo no hay pie, así que va este botón.
   const decide = onDecide && Button({ icon: "dice", label: "Decide por mí", onPress: () => onDecide() });
   decide?.classList.add("foryou__decide");

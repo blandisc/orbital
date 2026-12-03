@@ -537,6 +537,8 @@ haya caracteres de texto usados como ícono.
 | Saltar segundos | `gobackward.10` / `goforward.10` (`DS.Symbol.skipBack`, `skipForward`) | Reproductor, control |
 | Saltar 5 en la fila de la TV | `arrow.left.square` / `arrow.right.square` (`DS.Symbol.rowBack`, `rowForward`) | Control |
 | Hecho | `checkmark` (`DS.Symbol.done`) | «En la TV» de la voz |
+| Ordenar | `arrow.up.arrow.down` (`DS.Symbol.sort`) | El orden de cada lista (`DSSortMenu`, `ListSortMenu`) |
+| Ordenar y filtrar, o «nada con estos filtros» | `line.3.horizontal.decrease.circle` / `.fill` puesto (`DS.Symbol.sortFilter`, `sortFilterOn`) | La barra de arriba (`ListFilterGlyph`) y los vacíos por filtro |
 | Aprende | `graduationcap` (`DS.Symbol.learn`) | Ajustes › Aprende y la portada de Aprende; antes el destello, que es de Explorar (AJ-A, 20 nov 2026; `testSparklesOnlyMeansDiscover`) |
 | La versión recomendada | `sparkles` (`DS.Symbol.recommended`) | «Versión»; la leyenda de la primera vez lo explica |
 | Lista al instante (ya en la nube) | `bolt.fill` (`DS.Symbol.instant`) | «Versión», reproductor; la leyenda lo explica |
@@ -568,15 +570,15 @@ haya caracteres de texto usados como ícono.
 | Las temporadas de la dona (de cuáles sale el episodio) | `rectangle.stack.badge.play` (`DS.Symbol.channelSeasons`) | Inicio › Canales › la dona › Temporadas |
 | Un Simpson al azar (la dona) | `simpsons.donut`, símbolo propio (`DS.Symbol.simpsonsDonut`) | Ajustes › Un Simpson al azar; su página |
 | Repartido por décadas (una de cada época) | `calendar.day.timeline.left` (`DS.Symbol.spreadDecades`) | Filtro avanzado › Época |
-| Tres que caben (tres carteles lado a lado) | `rectangle.split.3x1` (`DS.Symbol.decideTrio`) | «Decide por mí», su primera pestaña |
-| Una por una (el mazo) | `rectangle.portrait.on.rectangle.portrait.angled` (`DS.Symbol.decideDeck`) | «Decide por mí», su segunda pestaña |
+| Elige entre tres (tres carteles lado a lado) | `rectangle.split.3x1` (`DS.Symbol.decideTrio`) | «Decide por mí», su primera pestaña |
+| Desliza y guarda (el mazo) | `rectangle.portrait.on.rectangle.portrait.angled` (`DS.Symbol.decideDeck`) | «Decide por mí», su segunda pestaña |
 | Filtros (abre la hoja de filtros) | `slider.horizontal.3` (`DS.Symbol.refine`) | «Decide por mí», el botón «Filtros» de las dos pestañas y lo de afinar en la línea de lo puesto |
 | Duración | `clock` (`DS.Symbol.filterTime`) | «Decide por mí» › Filtros › Duración, y en la línea de lo puesto |
 | Ánimo (sin elegir) | `face.smiling` (`DS.Symbol.filterMood`) | Lo mismo; elegido, el ícono de su ánimo |
 | Calificación | la estrella de calificar (`DS.Symbol.filterRating`, igual a `rate`) | «Decide por mí» › Filtros › Calificación y Letterboxd |
-| Barajar | `shuffle` (`DS.Symbol.shuffle`) | «Tres que caben» y «Elegir por mí» en Juegos |
+| Barajar | `shuffle` (`DS.Symbol.shuffle`) | «Elige entre tres» y «Elegir por mí» en Juegos |
 | Un juego que ya se juega en este iPhone | `iphone` (`DS.Symbol.onPhone`) | La caja de cada juego, la puerta de su consola y «En tu iPhone» |
-| Paso · Guardar · Para hoy | `hand.thumbsdown.fill`, `bookmark.fill` (= `saved`), `pin.fill` (`DS.Symbol.matchPass`, `matchKeep`, `matchTonight`) | «Una por una»: los botones y el sello de la carta |
+| Paso · Guardar · Para hoy | `hand.thumbsdown.fill`, `bookmark.fill` (= `saved`), `pin.fill` (`DS.Symbol.matchPass`, `matchKeep`, `matchTonight`) | «Desliza y guarda»: los botones y el sello de la carta |
 | Botones de otras consolas | `xmark`, `circle`, `square`, `triangle`, `line.3.horizontal`, `rectangle.on.rectangle` (`DS.Symbol.padCross`, `padCircle`, `padSquare`, `padTriangle`, `padMenu`, `padView`) | El acompañante del juego (cómo quedan los botones) |
 | El mosaico | `square.grid.3x3` (`DS.Symbol.mosaic`) | La chapa de la portada de Explorar, el mosaico vacío. Solo él usa la cuadrícula de 3×3 (MO1) |
 | «Lo que ves» | `chart.bar.xaxis` (`DS.Symbol.whatYouWatch`) | El índice de Explorar (antes la cuadrícula rellena, que se confundía con el mosaico) |
@@ -691,10 +693,10 @@ la tarjeta «¿Qué vemos hoy?») que llevaban a dos pantallas con filtros disti
   con el mismo abanico de carteles en Inicio, `DecideHomeRow`; el abanico sale de lo mismo que alimenta la hoja,
   `ParaTiModel.decideFan`). **La puerta abre la hoja donde estás**: desde Inicio, sobre Inicio (`DecideSheet`, 13 nov 2026;
   antes te mandaba a Explorar), con lo mismo que en Explorar (`decidePool`: «Porque viste», el mosaico y cada estante que se
-  ve); si aún no carga, la hoja dice que carga en vez de abrirse vacía. Adentro, las maneras de contestarla son pestañas (`DSTextTabs`): «Tres que caben» y «Una por
+  ve); si aún no carga, la hoja dice que carga en vez de abrirse vacía. Adentro, las maneras de contestarla son pestañas (`DSTextTabs`): «Elige entre tres» y «Una por
   una», con los nombres de la TV.
 - **Las pestañas de una misma pregunta comparten sus filtros**: lo que pones en «Filtros» filtra las dos
-  (`DecideModel.deckPool`); el tiempo y el ánimo son solo de «Tres que caben» (son de esta noche).
+  (`DecideModel.deckPool`); el tiempo y el ánimo son solo de «Elige entre tres» (son de esta noche).
 - No se agrega otra puerta (otro botón en la barra, otra tarjeta) a algo que ya tiene la suya.
 
 Lo cuida `DesignRulesTests+Decide.swift` (`testOneQuestionOneDoor`) y `DecideDeckTests`.
@@ -733,7 +735,7 @@ TMDB o Letterboxd creaba un detalle vacío y la calificación de IMDb ya no se p
 
 - **Qué dice cada número** (`DecideModel.tally`): arriba y «Ver N», cuántas quedan con lo puesto; cada baldosa, cuántas
   quedarían **si eliges esa**, con todo lo demás puesto (en los grupos de varias —géneros, épocas, premios— con esa sola en
-  su grupo). La baldosa elegida dice lo mismo que arriba. En «Una por una» todo cuenta como el mazo (sin tiempo ni ánimo).
+  su grupo). La baldosa elegida dice lo mismo que arriba. En «Desliza y guarda» todo cuenta como el mazo (sin tiempo ni ánimo).
 - **Un número dice todo y en singular cuando es uno** (30 nov 2026): «1 h 59 min», no «1 h» (`WatchingStats.hoursAndMinutes`,
   `WatchingTimeWordsTests`); «1 estrella», «Te queda 1 día», «Venció ayer»; una colección cargada cuenta lo que trae, no un
   número fijo, para poder llegar a completa (`RepisaModelTests`); los estrenos de un día van por temporada y dos episodios
@@ -768,13 +770,13 @@ repisa. Lo cuida `testFixedBottomButtonLetsContentShowThrough`.
 
 ### Los datos son de la carta que se ve (13 nov 2026)
 
-En «Una por una», al tocar «Paso» la carta salía volando pero debajo seguía escrito su nombre un segundo, ya con la siguiente
+En «Desliza y guarda», al tocar «Paso» la carta salía volando pero debajo seguía escrito su nombre un segundo, ya con la siguiente
 arriba. **Lo que describe una pieza que se va cambia en cuanto se va, no cuando el modelo la quita**: el mazo marca la que
 va volando (`leaving`) y los datos son de la primera que no se está yendo. Lo cuida `testCardInfoFollowsTheVisibleCard`.
 
 ### VoiceOver y el logo dicen el nombre que se lee (13 nov 2026; el logo, 26 nov 2026)
 
-El cartel elegido de «Tres que caben» se anunciaba «The Office» y debajo se leía «La Oficina». **La etiqueta de accesibilidad
+El cartel elegido de «Elige entre tres» se anunciaba «The Office» y debajo se leía «La Oficina». **La etiqueta de accesibilidad
 de un título usa `titleName`, igual que el texto que se ve**, nunca `.title` crudo. Lo cuida `testSpokenTitleIsTheShownTitle`.
 **El letrero (logo) de un título también dice el nombre que se lee** (PU2-A): el logo llega con el nombre de la fuente, casi
 siempre en inglés («MOBLAND» sobre «Tierra de Mafia»); si no coincide, va el nombre en letra (`titleName.logo(…)`; en la ficha `model.logo(shown:)`, que compara con `originalTitle`;
@@ -815,8 +817,10 @@ Fernando, en su Duo: «las cajas del Game Boy Advance son cuadradas» y las car�
 Toda caja iba en 3:4 y la portada llenaba recortándose. Ahora cada consola dice la forma de su estuche (`GameConsole.boxAspect`:
 GBA cuadrada, PSP alta, Switch, DVD, Blu-ray) y la portada va completa (`GameArt(whole: true)`, sobre su copia difuminada si
 no tiene la forma exacta); sin fondo ancho, la ficha y «Recientes» ponen la portada completa en vez de recortarla. Las
-portátiles son cada una su consola, como en la TV (Game Boy Advance, Nintendo DS, PSP; ya no «Portátiles»). Prueba:
-`DesignRulesTests.testGameBoxesKeepTheirConsoleShapeAndWholeCover`.
+portátiles son cada una su consola, como en la TV (Game Boy Advance, Nintendo DS, PSP; ya no «Portátiles»).
+**Cada caja va pegada a su nombre, y los nombres de una fila empiezan a la misma altura** (2 dic 2026, Fernando: «solamente
+con el título alineado abajo»): la caja más baja se para abajo de su hueco y el aire queda arriba, nunca entre la portada y
+el título. Prueba: `DesignRulesTests.testGameBoxesKeepTheirConsoleShapeAndWholeCover`.
 
 ### Descargas de juegos, en un solo lugar (1 dic 2026)
 
@@ -835,7 +839,10 @@ notificación del iPhone. VoiceOver lo dice. Pruebas: `testDownloadsInOnePlace`,
 JP-A, JF-A y JH-A (Fernando: «vamos con sus recomendaciones», https://claude.ai/artifact/3AT54TQeaSUSzAgvzed2gS). La
 portada es un escaparate: tu juego al frente con su fondo, «Jugar» y «Ficha» (`games-hero-info`), y debajo filas por
 estado: «Seguir jugando», «En tu iPhone» (lo que baja va al frente; su encabezado abre «Juegos en tu iPhone»), «En la TV»
-y Favoritos (DS-A, 2 dic 2026: antes «Bajando» era otra fila que abría la misma página); las consolas van al final como atajo. Sin nada jugado, el frente es un juego de tu TV («De tu TV»). La ficha
+(DS-A, 2 dic 2026: antes «Bajando» era otra fila que abría la misma página). **Cada juego sale una sola vez** (PJ-A, 2 dic
+2026, https://claude.ai/artifact/9tv4HjKMr9KTMten1XGyTm): lo que ya está al frente o en «Seguir jugando» no se repite abajo; el
+frente dice «Jugar aquí» o «Se juega en la TV»; las consolas van al final en una tira de puertas chicas (`GameDoor(compact:)`)
+con «Favoritos» al frente, que abre tus juegos con ese filtro (ya no es fila). Prueba: `testEachGameOnceAndFavoritesIsADoor`. Sin nada jugado, el frente es un juego de tu TV («De tu TV»). La ficha
 lleva el fondo grande con la caja encima y lo que se sabe en piezas con ícono (`GameFactTiles`: jugadores, género, estudio,
 tamaño, dónde se juega, cómo corre, año y tu partida); lo que no se sabe es una pieza menos, nunca un hueco. Acostado
 (más ancho que alto, salvo el Duo de pie), portada y ficha van en dos lados: el arte a la izquierda y lo tuyo a la
@@ -873,7 +880,7 @@ después: así SwiftUI no la volvía a pintar y «Cómo lo ves» se quedaba con 
 
 ### Ninguna tarea sobrevive a su vista (13 nov 2026)
 
-Tras el congelamiento de «Una por una» el registro traía un segundo cierre (`swift::AsyncTask::completeFuture` →
+Tras el congelamiento de «Desliza y guarda» el registro traía un segundo cierre (`swift::AsyncTask::completeFuture` →
 `__cxa_pure_virtual`): tareas que seguían vivas después de cerrar la hoja. **Una tarea que lanza una vista se guarda y se
 cancela al desaparecer** (Barajar, la carta que sale volando) y revisa `Task.isCancelled` después de cada espera; **un
 modelo cerrado no empieza nada nuevo** (`DecideModel.stopped`: la hoja de filtros aplicaba al desaparecer aunque la hoja ya
@@ -881,8 +888,8 @@ se hubiera cerrado). Lo cuida `testNoTaskOutlivesItsView`.
 
 ### Los datos no se enciman con el arte; lo elegido crece (13 nov 2026)
 
-Mismo pulido. En «Una por una» el nombre, los datos y las cápsulas de géneros iban sobre el póster con un velo, el ▶ flotaba
-encima y la carta dejaba franjas oscuras a los lados; en «Tres que caben» la elegida llevaba un marco blanco y las otras se
+Mismo pulido. En «Desliza y guarda» el nombre, los datos y las cápsulas de géneros iban sobre el póster con un velo, el ▶ flotaba
+encima y la carta dejaba franjas oscuras a los lados; en «Elige entre tres» la elegida llevaba un marco blanco y las otras se
 encogían y apagaban.
 
 - **El arte llena su carta**: la carta mide lo que su póster (`DS.Poster.aspect`), con las esquinas y la sombra de la carta,
@@ -926,7 +933,7 @@ está abierta** (`DecideModel.switchKind`): volver a un tipo regresa los mismos 
 pestaña. Solo «Barajar» o cambiar otro filtro barajan. El mazo no necesita memoria: su orden es fijo por día y lo que pasaste
 o guardaste no vuelve. Lo cuida `DecideKindMemoryTests`.
 
-**Del cartel a la carta, de verdad** (13 nov 2026): al pasar a «Una por una» el mazo empieza por el cartel que estaba
+**Del cartel a la carta, de verdad** (13 nov 2026): al pasar a «Desliza y guarda» el mazo empieza por el cartel que estaba
 elegido (si pasa los filtros del mazo; `MatchDeckModel.lead`, el resto conserva su orden del día) y ese cartel crece hasta
 volverse la carta (`matchedGeometryEffect`, `DecideView.heroKey`); de regreso, la carta de arriba vuelve a ser la elegida si
 está entre los tres. El mazo vive en la hoja (no en su pestaña): ir y volver no lo recarga. Con «Reducir movimiento», solo la
@@ -934,7 +941,7 @@ transición de lado. Lo cuidan `DecidePolishUITests` y `MatchDeckLeadTests`.
 
 ### ViewThatFits no se anida ni vive bajo alineación por línea base (13 nov 2026)
 
-La 2291–2293 se colgaba al abrir «Una por una» (registro 0x8BADF00D: el hilo principal atorado en `explicitAlignment` de
+La 2291–2293 se colgaba al abrir «Desliza y guarda» (registro 0x8BADF00D: el hilo principal atorado en `explicitAlignment` de
 `ViewThatFits` dentro de pilas por línea base, varios niveles). `ViewThatFits` mide cada rama; si adentro hay otro, una pila
 por línea base o una guía de alineación, o si vive dentro de una pila alineada por línea base o por `.sectionTitle`, cada
 pregunta de alineación vuelve a medirlo todo, y en una hoja que cambia de alto eso pasa en cada cuadro.
@@ -952,7 +959,7 @@ Lo cuida `DesignRulesTests+Layout.swift` (`testViewThatFitsIsNotNestedNorUnderBa
 
 ### Un gesto de contenido nunca tapa los controles de la hoja (13 nov 2026)
 
-Fernando, la 2291: «de "Una por una" ya no deja regresar a "Tres que caben"». **Los controles de una hoja (título, pestañas,
+Fernando, la 2291: «de "Desliza y guarda" ya no deja regresar a "Elige entre tres"». **Los controles de una hoja (título, pestañas,
 filtros) son uno solo, se quedan quietos y van encima del contenido**: lo que se arrastra o sale volando (la carta del mazo)
 nunca les quita los toques. En Decide el encabezado es el mismo para las dos pestañas, con `zIndex` sobre el contenido, y
 cambia solo lo de abajo. Lo cuidan `testContentGestureNeverCoversSheetControls` y `DecideTabsUITests` (ida y vuelta, después

@@ -15,7 +15,7 @@ public final class MatchDeckModel: ObservableModel {
     public var kind = "" { didSet { if kind != oldValue { rebuild() } } }
     /// Un género del mazo (su nombre en español, el de `Vocabulary`); nil, todos.
     public var genre: String? { didSet { if genre != oldValue { rebuild() } } }
-    /// La que va primero (el cartel elegido en «Tres que caben» al pasar a «Una por una», Fernando, 13 nov 2026): si está en el
+    /// La que va primero (el cartel elegido en «Elige entre tres» al pasar a «Desliza y guarda», Fernando, 13 nov 2026): si está en el
     /// mazo sube arriba y el resto conserva su orden del día (no se vuelve a barajar). nil: el orden del día.
     public var lead: String? { didSet { if lead != oldValue, loaded { rebuild() } } }
     /// Los géneros que hay en el mazo (del tipo elegido), los que más salen primero.

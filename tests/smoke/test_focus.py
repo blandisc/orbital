@@ -1,5 +1,5 @@
 """«El foco nunca se pierde» (R3-5, 11 nov 2026): 300 teclas al azar, con semilla fija, desde cada pantalla (Inicio, Explorar,
-Decide y su mazo «Una por una», Juegos, Películas y series, TV en vivo, Buscar, el menú, la ficha de una película y de una serie, Elegir versión).
+Decide y su mazo «Desliza y guarda», Juegos, Películas y series, TV en vivo, Buscar, el menú, la ficha de una película y de una serie, Elegir versión).
 Después de cada una tiene que haber exactamente una pieza enfocada que se vea: dentro de la pantalla, sin nada encima que la
 tape. Los tres modelos de foco (docs/sistema-de-diseno.md § 5, «Los modelos de foco») pasan por aquí.
 

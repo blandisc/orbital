@@ -18,7 +18,7 @@ struct ContinueSortMenu: View {
                 Text("Películas").tag("movie")
                 Text("Series").tag("series")
             }
-        } label: { Image(systemName: "line.3.horizontal.decrease") }   // ds-exception: en la barra de arriba el sistema le da los 44
+        } label: { ListFilterGlyph(active: sort != .added || !kind.isEmpty) }   // el de toda lista en la barra de arriba (en la barra, el sistema le da los 44)
         .accessibilityLabel(Text("Ordenar y filtrar"))
     }
 }

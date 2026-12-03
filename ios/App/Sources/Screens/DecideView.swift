@@ -2,8 +2,8 @@ import SwiftUI
 import OrbitalCore
 import OrbitalModels
 
-/// «Decide por mí»: una sola puerta con dos maneras (DE2, 13 nov 2026), como la TV: «Tres que caben» (tres carteles con su
-/// porqué, «Ver» y «Barajar») y «Una por una» (el mazo). Arriba, un renglón de controles (`DecideControls`: películas o
+/// «Decide por mí»: una sola puerta con dos maneras (DE2, 13 nov 2026), como la TV: «Elige entre tres» (tres carteles con su
+/// porqué, «Ver» y «Barajar») y «Desliza y guarda» (el mazo). Arriba, un renglón de controles (`DecideControls`: películas o
 /// series y un solo botón «Filtros») con cuántas opciones quedan junto al título. «Filtros» es su propia página
 /// (`DecideFilters`: duración, ánimo, calificación, géneros, época, fama, premios, de dónde y lo ya visto, por secciones), y
 /// de ahí «De qué listas», que aguanta muchas (buscar, por origen, las usadas hace poco). Si nada cumple, dice por qué: sin
@@ -17,7 +17,7 @@ struct DecideView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     enum Page: Hashable { case more, lists }
     @State private var path: [Page] = []
-    /// «Tres que caben» o «Una por una» (el mazo).
+    /// «Elige entre tres» o «Desliza y guarda» (el mazo).
     @State private var mode: DecideModel.Mode = .trio
     /// El alto del encabezado y el de los tres carteles con sus botones, medidos: la hoja corta mide eso (sin hueco abajo).
     @State private var headerHeight: CGFloat = 0
@@ -35,7 +35,7 @@ struct DecideView: View {
     @State private var overflows = false
     /// Si la elegida es una serie, el capítulo con que empieza «Ver» (el que vas o el primero), para decirlo en el botón.
     @State private var seriesStart: AppEnvironment.SeriesStart?
-    /// Las cartas que de verdad quedan en el mazo (las dice `MatchDeckScreen`): la cuenta de «Una por una».
+    /// Las cartas que de verdad quedan en el mazo (las dice `MatchDeckScreen`): la cuenta de «Desliza y guarda».
     @State private var deckCount: Int?
     /// Barajar: las tres salen (en cascada) antes de pedir las nuevas, que entran igual; y el ícono salta.
     @State private var leaving = false
@@ -45,7 +45,7 @@ struct DecideView: View {
     /// El mazo vive aquí, no en su pestaña: ir y volver no lo vuelve a cargar (ni enseña su esqueleto) y el cartel elegido
     /// puede volverse su carta de arriba (`hero`).
     @State private var deckModel: MatchDeckModel?
-    /// Cartel → carta: el elegido de «Tres que caben» crece hasta volverse la carta de arriba del mazo, y de regreso.
+    /// Cartel → carta: el elegido de «Elige entre tres» crece hasta volverse la carta de arriba del mazo, y de regreso.
     @Namespace private var hero
     /// El color del cartel elegido (`ArtTint`, el mismo cálculo y la misma memoria que el fondo de la ficha): un resplandor
     /// suave detrás de los tres.
@@ -80,15 +80,15 @@ struct DecideView: View {
         let half = WindowMetrics.size.height - WindowMetrics.duoFoldTop - WindowMetrics.foldWidth - DS.TitleAction.duoFoldAir - bottomInset - DS.Space.s4
         return max(0, ((half - tableBelow) / 2).rounded())
     }
-    /// El Duo abierto y acostado con «Tres que caben»: carteles a la izquierda y todo lo demás a la derecha (30 nov 2026).
+    /// El Duo abierto y acostado con «Elige entre tres»: carteles a la izquierda y todo lo demás a la derecha (30 nov 2026).
     private var bookSplit: Bool { DS.Fold.splits && !typeSize.isAccessibilitySize && mode == .trio && path.isEmpty }
     /// Las maneras y los filtros bajan del encabezado: a la mitad derecha (acostado) o debajo del pliegue (de pie).
     private var controlsBelow: Bool { duoTable && mode == .trio }
-    /// «Tres que caben · Una por una» y el renglón de filtros.
+    /// «Elige entre tres · Desliza y guarda» y el renglón de filtros.
     private func modeControls(_ m: DecideModel) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            DSSelector(options: [.init(id: DecideModel.Mode.trio, title: Text("Tres que caben"), symbol: DS.Symbol.decideTrio),
-                                 .init(id: .deck, title: Text("Una por una"), symbol: DS.Symbol.decideDeck)],
+            DSSelector(options: [.init(id: DecideModel.Mode.trio, title: Text("Elige entre tres"), symbol: DS.Symbol.decideTrio),
+                                 .init(id: .deck, title: Text("Desliza y guarda"), symbol: DS.Symbol.decideDeck)],
                        selection: Binding(get: { mode }, set: { switchMode(to: $0, m) }), adapts: false)
                 .accessibilityIdentifier("decide-mode")
                 .entrance("decide-\(opened)-tabs", order: 1)
@@ -182,12 +182,12 @@ struct DecideView: View {
         }
         .dsSheetContent(bottom: false)   // cada pestaña pone su aire de abajo
         .frame(maxHeight: .infinity, alignment: .top)
-        // «Tres que caben» baja hasta la orilla con el aire de los lados (Aire parejo); el mazo se queda sobre el área segura:
+        // «Elige entre tres» baja hasta la orilla con el aire de los lados (Aire parejo); el mazo se queda sobre el área segura:
         // sus botones y sus nombres nunca bajo la barrita de inicio.
         .ignoresSafeArea(.container, edges: mode == .trio ? .bottom : [])
     }
 
-    /// Cada pestaña entra de su lado y sale hacia él («Tres que caben» a la izquierda, «Una por una» a la derecha), con un
+    /// Cada pestaña entra de su lado y sale hacia él («Elige entre tres» a la izquierda, «Desliza y guarda» a la derecha), con un
     /// fundido; se puede interrumpir a medias. Con «Reducir movimiento», solo el fundido.
     /// Con un título que viaja (`heroID`), sin correrse de lado: el cartel y la carta van de uno al otro y el resto se funde
     /// (antes el corrimiento arrastraba al cartel y se veían dos).
@@ -203,9 +203,9 @@ struct DecideView: View {
         Task { try? await Task.sleep(for: DS.Motion.tabSettle); open(route) }
     }
 
-    // MARK: «Una por una»
+    // MARK: «Desliza y guarda»
     /// El mazo con los mismos filtros (DE2): el tipo y «Filtros» arriba (en su hoja, solo lo que le aplica); el tiempo y el
-    /// ánimo son de «Tres que caben». Al cambiar un filtro, el mazo se vuelve a barajar con lo que queda.
+    /// ánimo son de «Elige entre tres». Al cambiar un filtro, el mazo se vuelve a barajar con lo que queda.
     private func deckBody(_ m: DecideModel) -> some View {
         let pool = m.deckPool()
         return MatchDeckScreen(model: $deckModel, lead: heroID, hero: reduceMotion ? nil : hero, pool: pool, poolKey: m.deckKey, filtered: m.moreFilters > 0 || m.kind != nil || m.minRating > 0 || m.minLetterboxd > 0,
@@ -220,7 +220,7 @@ struct DecideView: View {
             .padding(.bottom, DS.Space.s4)
     }
 
-    // MARK: «Tres que caben»
+    // MARK: «Elige entre tres»
     /// Los tres carteles y sus botones. Se desliza solo si no cabe (letra grande, F6); el alto de la hoja es el del
     /// encabezado más esto, medido (sin hueco abajo).
     private func trioBody(_ m: DecideModel) -> some View {
@@ -263,7 +263,7 @@ struct DecideView: View {
         }
     }
 
-    /// Cambiar de pestaña con continuidad (Fernando, 13 nov 2026): a «Una por una», el mazo empieza por el cartel elegido (si
+    /// Cambiar de pestaña con continuidad (Fernando, 13 nov 2026): a «Desliza y guarda», el mazo empieza por el cartel elegido (si
     /// pasa sus filtros) y ese cartel crece hasta ser la carta; de regreso, la carta de arriba se encoge hasta su cartel y
     /// queda elegida (si no estaba entre los tres y cabe esta noche, entra en el lugar de la elegida). Ni el trío ni el mazo
     /// se vuelven a barajar.

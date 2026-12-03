@@ -159,7 +159,7 @@ struct DSEmptyState<Actions: View>: View {
 /// Mi media, Guardado y las listas.
 extension DSEmptyState where Actions == Button<Text> {
     static func filteredOut(_ title: Text? = nil, fills: Bool = true, showAll: @escaping () -> Void) -> Self {
-        DSEmptyState(symbol: "line.3.horizontal.decrease.circle", title: title ?? Text("Nada de ese tipo"), message: Text("Prueba con «Todo»."),
+        DSEmptyState(symbol: DS.Symbol.sortFilter, title: title ?? Text("Nada de ese tipo"), message: Text("Prueba con «Todo»."),
                      fills: fills) { Button("Ver todo", action: showAll) }
     }
 }

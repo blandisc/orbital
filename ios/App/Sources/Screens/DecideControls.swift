@@ -5,12 +5,12 @@ import OrbitalModels
 /// Los controles de «Decide por mí»: un solo renglón debajo de las pestañas, el mismo en las dos, con «Todo · Películas ·
 /// Series» a la izquierda y un solo botón «Filtros» a la derecha (`DSFiltersButton`, Fernando, 13 nov 2026: en lugar de los
 /// cuatro íconos), que abre la hoja de filtros (`DecideFilters`: duración, ánimo, calificación y lo de afinar, por
-/// secciones; en «Una por una» solo las que le aplican). Lo puesto se dice en una línea debajo («1 h · Ligero · 7+»), cada
+/// secciones; en «Desliza y guarda» solo las que le aplican). Lo puesto se dice en una línea debajo («1 h · Ligero · 7+»), cada
 /// parte con el color de su sección; al tocarla ofrece quitarlo o cambiarlo. Si no hay nada puesto, la línea no existe.
 /// Regla en `docs/ios-interfaz.md` § «Una hoja, un renglón de controles».
 struct DecideControls: View {
     let model: DecideModel
-    /// «Una por una»: el tiempo y el ánimo no aplican al mazo.
+    /// «Desliza y guarda»: el tiempo y el ánimo no aplican al mazo.
     let deck: Bool
     let openFilters: () -> Void
     @Environment(AppEnvironment.self) private var env

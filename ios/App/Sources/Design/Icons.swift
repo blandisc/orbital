@@ -80,6 +80,9 @@ extension DS {
         /// Los filtros de «Decide por mí» (cada uno con su tinte, `DS.DecideLive`): la duración, el ánimo, la calificación (la
         /// misma estrella de calificar) y «Afinar»; y «Barajar» los tres carteles.
         static let filterTime = "clock", filterMood = "face.smiling", filterRating = rate, refine = "slider.horizontal.3", shuffle = "shuffle"
+        /// Ordenar (↕, a la izquierda del renglón de una lista) y «Ordenar y filtrar» en la barra de arriba (⊜; lleno si hay algo
+        /// puesto). Los usan solo `SortMenuLabel` y `ListFilterGlyph`: ordenar y filtrar se ven igual en toda la app.
+        static let sort = "arrow.up.arrow.down", sortFilter = "line.3.horizontal.decrease.circle", sortFilterOn = "line.3.horizontal.decrease.circle.fill"
         /// Las tres salidas de una carta del mazo, en el botón y en su sello: Paso, Guardar y «Para hoy». «Paso» es el pulgar
         /// abajo (OI-8, 20 nov 2026: la ✕ es solo cerrar), «Guardar» el marcador de guardar (♥ es solo favoritos) y «Para hoy»
         /// la tachuela (★ es solo calificar), como en la TV.

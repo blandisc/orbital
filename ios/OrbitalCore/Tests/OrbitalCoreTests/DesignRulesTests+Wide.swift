@@ -220,7 +220,7 @@ extension DesignRulesTests {
         let bar = try XCTUnwrap(files.first { $0.name == "ListSelection.swift" }).lines.joined(separator: "\n")
         let controls = try XCTUnwrap(files.first { $0.name == "ListControls.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(bar.contains(".font(DS.TextRecipe.section.font)"), "ListBarIcon con la letra de sección")
-        XCTAssertTrue(controls.contains("Image(systemName: \"arrow.up.arrow.down\").font(DS.TextRecipe.section.font)"), "ordenar del tamaño de los otros íconos")
+        XCTAssertTrue(controls.contains("Image(systemName: DS.Symbol.sort).font(DS.TextRecipe.section.font)"), "ordenar del tamaño de los otros íconos")
     }
 
     /// La ficha a la derecha de la Mac (460–680 pt) lleva su propio margen, no el de la ventana entera (5 %, ~78 pt): con ese

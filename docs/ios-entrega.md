@@ -9,7 +9,7 @@ Aplica a cualquier pantalla o pieza que se toque en `ios/App`.
    *Por qué:* los botones del mazo de «Decide por mí» salieron cortados por la carta y nadie lo midió.
 2. **Se toca, no solo se fotografía.** Cada control nuevo o movido se toca de ida y vuelta en una prueba de interfaz con
    tiempo límite (abrir, cambiar, regresar). Una captura no demuestra que algo funcione.
-   *Por qué:* «Una por una» congelaba la app y no dejaba regresar; la pasada anterior solo tenía capturas.
+   *Por qué:* «Desliza y guarda» congelaba la app y no dejaba regresar; la pasada anterior solo tenía capturas.
 3. **Se prueba en el tamaño del iPhone de Fernando.** iPhone 17 Pro (402 pt de ancho) con iOS 27, además del más chico
    (SE) y el más grande. Lo que solo se probó en Pro Max y SE no está probado.
    *Por qué:* el congelamiento dependía del ancho real y no salió en los otros dos.

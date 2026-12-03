@@ -255,14 +255,64 @@ struct ListSortMenu: View {
     }
 
     private func label(named: Bool) -> some View {
+        SortMenuLabel(name: named ? Text(sort.label) : nil, loading: loading)
+    }
+}
+
+/// Lo que se ve del orden de una lista: «↕ Recientes» (o solo ↕ si no cabe). Lo comparten `ListSortMenu` y `DSSortMenu`:
+/// ordenar se ve igual en toda la app (Fernando, 2 dic 2026, en la página de una consola: «hay que usar los mismos
+/// componentes… el icono para filtrar, el icono para ordenar»).
+struct SortMenuLabel: View {
+    var name: Text?
+    var loading = false
+
+    var body: some View {
         HStack(spacing: DS.Space.s2) {
             if loading { ProgressView() }   // ds-exception: la ruedita ocupa el lugar del ícono (el renglón no se mueve)
-            else { Image(systemName: "arrow.up.arrow.down").font(DS.TextRecipe.section.font).foregroundStyle(DS.text) }   // del tamaño de los otros íconos del renglón (Fernando, 25 nov 2026)
-            if named { Text(sort.label).lineLimit(1).foregroundStyle(DS.text) }
+            else { Image(systemName: DS.Symbol.sort).font(DS.TextRecipe.section.font).foregroundStyle(DS.text) }   // del tamaño de los otros íconos del renglón (Fernando, 25 nov 2026)
+            if let name { name.lineLimit(1).foregroundStyle(DS.text) }
         }
         .font(DS.TextRecipe.label.font)
         .frame(minWidth: DS.Size.touchTarget, minHeight: DS.Size.touchTarget, alignment: .leading)
         .contentShape(Rectangle())
+    }
+}
+
+/// El orden de cualquier lista a la izquierda de su renglón (`ListControlsRow`), con cualquier tipo de orden: los juegos de
+/// una consola, tu OneDrive, una colección. Se ve como el de Guardado y Mi lista (`ListSortMenu`).
+struct DSSortMenu<Option: Hashable>: View {
+    @Binding var selection: Option
+    let options: [Option]
+    let name: (Option) -> Text
+
+    var body: some View {
+        Menu {
+            Picker(selection: $selection) {
+                ForEach(options, id: \.self) { name($0).tag($0) }
+            } label: { EmptyView() }
+            .pickerStyle(.inline)
+        } label: {
+            ViewThatFits(in: .horizontal) {
+                SortMenuLabel(name: name(selection))
+                SortMenuLabel(name: nil)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Ordenar"))
+        .accessibilityValue(name(selection))
+        .accessibilityIdentifier("list-sort")
+    }
+}
+
+/// El ícono de «Ordenar y filtrar» en la barra de arriba (⊜ en un círculo; lleno si hay algo puesto). El mismo en «Ver todo»,
+/// las colecciones, «Seguir viendo» completo y los resultados de la búsqueda avanzada.
+struct ListFilterGlyph: View {
+    var active: Bool
+    var loading = false
+
+    var body: some View {
+        if loading { ProgressView() }   // ds-exception: la ruedita ocupa el lugar del ícono del menú (la cuadrícula no se mueve)
+        else { Image(systemName: active ? DS.Symbol.sortFilterOn : DS.Symbol.sortFilter) }
     }
 }
 
@@ -302,7 +352,7 @@ struct ListFilterMenu: View {
                         Button(action: manualOrder) { Label("A mano…", systemImage: "line.3.horizontal") }
                             .accessibilityIdentifier("sort-manual")
                     }
-                } label: { Label("Ordenar", systemImage: "arrow.up.arrow.down") }
+                } label: { Label("Ordenar", systemImage: DS.Symbol.sort) }
             }
             if showsKindFilter {
                 Picker(selection: $filter.kind) {
@@ -345,8 +395,7 @@ struct ListFilterMenu: View {
             if hideWatchedAvailable { Toggle(isOn: $filter.hideWatched) { Label("Ocultar lo que ya vi", systemImage: "eye.slash") }.toggleStyle(.automatic) }   // en el menú, la palomita del sistema
         } label: {
             // Mientras llegan las calificaciones de IMDb, la ruedita va en el botón (la cuadrícula no se mueve).
-            if loading { ProgressView() }   // ds-exception: la ruedita ocupa el lugar del ícono del menú (la cuadrícula no se mueve)
-            else { Image(systemName: filter.isActive || sort != .added ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle") }
+            ListFilterGlyph(active: filter.isActive || sort != .added, loading: loading)
         }
         .accessibilityLabel(Text("Ordenar y filtrar"))
         .accessibilityIdentifier("list-controls")

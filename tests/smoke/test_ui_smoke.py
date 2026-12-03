@@ -319,14 +319,14 @@ def test_no_text_is_cut_in_half(server, width, height, size):
                 page.keyboard.press("Escape")
                 page.wait_for_timeout(500)
             # Las pantallas menos comunes también (Fernando, 2 nov: «pantallas secundarias, no tan comunes»): Decide por mí
-            # (X en Explorar) y, adentro, «Una por una» (el mazo de «¿Qué vemos hoy?»), Buscar con resultados y las hojas del menú.
+            # (X en Explorar) y, adentro, «Desliza y guarda» (el mazo de «¿Qué vemos hoy?»), Buscar con resultados y las hojas del menú.
             for _ in range(3):  # de Películas y series a Explorar
                 page.keyboard.press("q")
                 page.wait_for_timeout(400)
             page.keyboard.press("x")
             page.wait_for_timeout(1500)
             look("Decide por mí")
-            page.keyboard.press("e")  # AD-11: RB abre «Una por una» (ya no se sube a las pestañas)
+            page.keyboard.press("e")  # AD-11: RB abre «Desliza y guarda» (ya no se sube a las pestañas)
             page.locator(".match__card").first.wait_for(timeout=8000)
             look("¿Qué vemos hoy?")
             page.keyboard.press("Escape")  # del mazo a Decide por mí

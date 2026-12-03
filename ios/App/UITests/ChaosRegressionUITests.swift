@@ -118,7 +118,7 @@ final class ChaosRegressionUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 5), "vuelve a Explorar")
         // Pasar 30 cartas muy rápido.
         card.tap()
-        app.buttons["Una por una"].firstMatch.tap()
+        app.buttons["Desliza y guarda"].firstMatch.tap()
         let deck = any("match-deck")
         XCTAssertTrue(deck.waitForExistence(timeout: 10))
         for i in 0..<30 { if deck.exists { i % 2 == 0 ? deck.swipeLeft(velocity: .fast) : deck.swipeRight(velocity: .fast) } }

@@ -1,4 +1,4 @@
-/* «Decide por mí» (js/components/decide.js): «Tres que caben» y, compartido con el mazo (match-deck.css), su encabezado, su
+/* «Decide por mí» (js/components/decide.js): «Elige entre tres» y, compartido con el mazo (match-deck.css), su encabezado, su
    fondo y el bloque de la izquierda. AD-1…AD-12 (Fernando, 16 nov 2026): se ve y se maneja como el Inicio. El marco es .screen. */
 .decide, .match {
   display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; row-gap: var(--space-6); overflow: hidden;

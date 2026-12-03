@@ -1,6 +1,6 @@
 import XCTest
 
-/// «Decide por mí»: de «Una por una» se puede regresar a «Tres que caben», ida y vuelta varias veces y también después de
+/// «Decide por mí»: de «Desliza y guarda» se puede regresar a «Elige entre tres», ida y vuelta varias veces y también después de
 /// arrastrar una carta (Fernando, 13 nov 2026, la 2291: «ya no deja regresar»). Y la puerta de Inicio abre la hoja ahí mismo.
 final class DecideTabsUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
@@ -19,14 +19,14 @@ final class DecideTabsUITests: XCTestCase {
 
     func testLasPestanasVanYRegresan() {
         let app = launch(["-demo-tab", "1", "-demo-mode", "lists", "-demo-open", "decide"])
-        let trioTab = app.buttons["Tres que caben"], deckTab = app.buttons["Una por una"]
+        let trioTab = app.buttons["Elige entre tres"], deckTab = app.buttons["Desliza y guarda"]
         XCTAssertTrue(deckTab.waitForExistence(timeout: 30), "la hoja de Decide abre")
         let shuffle = app.descendants(matching: .any).matching(identifier: "decide-shuffle").firstMatch
         let deck = app.descendants(matching: .any).matching(identifier: "match-deck").firstMatch
-        XCTAssertTrue(shuffle.waitForExistence(timeout: 15), "empieza en «Tres que caben»")
+        XCTAssertTrue(shuffle.waitForExistence(timeout: 15), "empieza en «Elige entre tres»")
         for round in 1...3 {
             deckTab.tap()
-            XCTAssertTrue(deck.waitForExistence(timeout: 8), "vuelta \(round): llega a «Una por una»")
+            XCTAssertTrue(deck.waitForExistence(timeout: 8), "vuelta \(round): llega a «Desliza y guarda»")
             if round == 2 {
                 // Arrastrar una carta y soltarla antes del umbral (regresa), y luego regresar de pestaña.
                 let mid = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
@@ -34,18 +34,18 @@ final class DecideTabsUITests: XCTestCase {
                 sleep(1)
             }
             shot(app, "mazo-\(round)")
-            XCTAssertTrue(trioTab.waitForExistence(timeout: 4) && trioTab.isHittable, "vuelta \(round): «Tres que caben» se puede tocar")
+            XCTAssertTrue(trioTab.waitForExistence(timeout: 4) && trioTab.isHittable, "vuelta \(round): «Elige entre tres» se puede tocar")
             trioTab.tap()
-            XCTAssertTrue(shuffle.waitForExistence(timeout: 8), "vuelta \(round): regresa a «Tres que caben»")
+            XCTAssertTrue(shuffle.waitForExistence(timeout: 8), "vuelta \(round): regresa a «Elige entre tres»")
             shot(app, "trio-\(round)")
         }
     }
 
-    /// De «Una por una» a «Tres que caben» con la carta que veías (Fernando, 13 nov 2026: «mejor la transición del póster»):
+    /// De «Desliza y guarda» a «Elige entre tres» con la carta que veías (Fernando, 13 nov 2026: «mejor la transición del póster»):
     /// después de pasar dos cartas, al regresar la de arriba queda elegida entre los tres (se encoge hasta su cartel).
     func testLaCartaQueVeiasQuedaElegidaEntreLosTres() {
         let app = launch(["-demo-tab", "1", "-demo-mode", "lists", "-demo-open", "decide"])
-        let trioTab = app.buttons["Tres que caben"], deckTab = app.buttons["Una por una"]
+        let trioTab = app.buttons["Elige entre tres"], deckTab = app.buttons["Desliza y guarda"]
         XCTAssertTrue(deckTab.waitForExistence(timeout: 30))
         XCTAssertTrue(app.descendants(matching: .any)["decide-shuffle"].waitForExistence(timeout: 15))
         deckTab.tap()
@@ -63,9 +63,9 @@ final class DecideTabsUITests: XCTestCase {
         shot(app, "trio-con-la-carta")
     }
 
-    /// «Una por una» abre sin colgarse (Fernando, 13 nov 2026, la 2291–2293: «truena cada vez que la abro»), sus botones
+    /// «Desliza y guarda» abre sin colgarse (Fernando, 13 nov 2026, la 2291–2293: «truena cada vez que la abro»), sus botones
     /// quedan completos debajo de los datos de la carta (no se encima nada), «Filtros» abre su hoja en las dos pestañas y se
-    /// regresa a «Tres que caben». Con tiempos límite: si la app se cuelga, la prueba falla en vez de esperar.
+    /// regresa a «Elige entre tres». Con tiempos límite: si la app se cuelga, la prueba falla en vez de esperar.
     func testUnaPorUnaAbreSinColgarseYSusBotonesCaben() {
         runDeck(extra: [])
     }
@@ -78,7 +78,7 @@ final class DecideTabsUITests: XCTestCase {
     private func runDeck(extra: [String]) {
         let app = launch(["-demo-tab", "1", "-demo-mode", "lists", "-demo-open", "decide", "-demo-decide-tab", "deck"] + extra)
         let deck = app.descendants(matching: .any).matching(identifier: "match-deck").firstMatch
-        XCTAssertTrue(deck.waitForExistence(timeout: 30), "«Una por una» abre")
+        XCTAssertTrue(deck.waitForExistence(timeout: 30), "«Desliza y guarda» abre")
         let info = app.descendants(matching: .any).matching(identifier: "match-info").firstMatch
         let pass = app.descendants(matching: .any)["match-discard"].firstMatch, play = app.buttons["match-play"]
         XCTAssertTrue(info.waitForExistence(timeout: 10) && pass.waitForExistence(timeout: 5), "la carta con sus datos y sus botones")
@@ -94,13 +94,13 @@ final class DecideTabsUITests: XCTestCase {
         shot(app, "filtros-mazo")
         app.buttons["decide-more-done"].tap()
         XCTAssertTrue(deck.waitForExistence(timeout: 8), "regresa al mazo")
-        let trioTab = app.buttons["Tres que caben"]
-        XCTAssertTrue(trioTab.waitForExistence(timeout: 5) && trioTab.isHittable, "«Tres que caben» se puede tocar")
+        let trioTab = app.buttons["Elige entre tres"]
+        XCTAssertTrue(trioTab.waitForExistence(timeout: 5) && trioTab.isHittable, "«Elige entre tres» se puede tocar")
         trioTab.tap()
         let shuffle = app.descendants(matching: .any).matching(identifier: "decide-shuffle").firstMatch
-        XCTAssertTrue(shuffle.waitForExistence(timeout: 10), "regresa a «Tres que caben»")
+        XCTAssertTrue(shuffle.waitForExistence(timeout: 10), "regresa a «Elige entre tres»")
         filters.tap()
-        XCTAssertTrue(app.buttons["decide-more-done"].waitForExistence(timeout: 8), "la hoja de filtros abre desde «Tres que caben»")
+        XCTAssertTrue(app.buttons["decide-more-done"].waitForExistence(timeout: 8), "la hoja de filtros abre desde «Elige entre tres»")
         let hour = app.buttons["decide-time-hour"]
         if hour.waitForExistence(timeout: 3), hour.isEnabled { hour.tap() }
         shot(app, "filtros-trio")
@@ -145,7 +145,7 @@ final class DecideTabsUITests: XCTestCase {
 
     func testInicioAbreLaHojaAhiMismo() {
         let app = launch(["-demo-tab", "0", "-demo-open", "home-decide"])
-        let deckTab = app.buttons["Una por una"]
+        let deckTab = app.buttons["Desliza y guarda"]
         XCTAssertTrue(deckTab.waitForExistence(timeout: 30), "la hoja abre sobre Inicio")
         let shuffle = app.descendants(matching: .any).matching(identifier: "decide-shuffle").firstMatch
         XCTAssertTrue(shuffle.waitForExistence(timeout: 20), "con sus tres carteles, no vacía")

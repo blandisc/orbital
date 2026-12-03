@@ -17,6 +17,7 @@ struct GamesTab: View {
         NavigationStack(path: $path) {
             GamesHome { path.append($0) }
                 .navigationDestination(for: GameConsoleRoute.self) { GameConsoleView(console: $0.console) }
+                .navigationDestination(for: GamesAllRoute.self) { GameConsoleView(filter: $0.filter) }
                 .navigationDestination(for: GameRoute.self) { GameDetailView(id: $0.id, autoPlay: $0.play) }
                 .navigationDestination(for: GamesPhoneRoute.self) { _ in GamesPhoneView() }
                 .navigationDestination(for: GameSavesRoute.self) { GameSavesView(id: $0.id) }
@@ -68,23 +69,38 @@ struct GameRoute: Hashable {
     var play = false
 }
 struct GameConsoleRoute: Hashable { let console: GameConsole }
+/// Todos tus juegos con un filtro puesto (PJ-A: «Favoritos» dejó de ser fila de la portada; su puerta abre esto).
+struct GamesAllRoute: Hashable { var filter = GameFilter.all }
 
-/// Una consola con sus juegos (P2): los órdenes de la TV y, solo aquí, «En tu iPhone». Lo que todavía no corre se ve apagado
-/// con ⊘ (E6-A), pero se puede abrir su ficha (P4).
+/// Una consola con sus juegos (P2), o todos tus juegos (`console` nil): arriba el renglón de toda lista (`ListControlsRow`),
+/// con el orden a la izquierda y los filtros a la derecha, los mismos de Mi lista (Fernando, 2 dic 2026: «hay que usar los
+/// mismos componentes… el icono para filtrar, el icono para ordenar»). Lo que todavía no corre se ve apagado con ⊘ (E6-A),
+/// pero se puede abrir su ficha (P4).
 struct GameConsoleView: View {
-    let console: GameConsole
+    var console: GameConsole?
+    @State var filter = GameFilter.all
     @Environment(GamesCatalog.self) private var catalog
     @State private var order = GameOrder.recent
 
     var body: some View {
-        let games = order.apply(catalog.games(of: console))
+        let games = filter.apply(order.apply(console.map { catalog.games(of: $0) } ?? catalog.visible))
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                DSSelector(options: GameOrder.allCases.map { .init(id: $0, title: Text($0.title)) }, selection: $order)
+                ListControlsRow {
+                    DSSortMenu(selection: $order, options: GameOrder.allCases) { $0.title }
+                } kind: {
+                } trailing: {
+                    DSFiltersMenu(count: filter == .all ? 0 : 1) {
+                        Picker(selection: $filter) {
+                            ForEach(GameFilter.allCases, id: \.self) { $0.title.tag($0) }
+                        } label: { EmptyView() }
+                        .pickerStyle(.inline)
+                    }
+                }
                 if games.isEmpty {
                     // Un vacío enseña qué hacer y regresa a todos (antes, «Nada por aquí.» en gris).
-                    DSEmptyState(symbol: order.emptySymbol, title: order.emptyTitle, message: order.emptyMessage, fills: false) {
-                        Button("Ver todos") { order = .recent }
+                    DSEmptyState(symbol: filter.emptySymbol, title: filter.emptyTitle, message: filter.emptyMessage, fills: false) {
+                        Button("Ver todos") { filter = .all }
                     }
                 } else {
                     LazyVGrid(columns: DS.Fold.columns(minimum: DS.Games.gridMin, spacing: DS.Space.s2)
@@ -101,42 +117,60 @@ struct GameConsoleView: View {
             .padding(.bottom, DS.Layout.screenBottom)
         }
         .background(Backdrop())
-        .dsInlineTitle(Text(console.name))   // junto a «‹», sin subtítulo: era dos letras en una barra descentrada (1 dic 2026)
+        .dsInlineTitle(console.map { Text($0.name) } ?? Text("Tus juegos"))   // junto a «‹», sin subtítulo: era dos letras en una barra descentrada (1 dic 2026)
     }
 }
 
 /// Una puerta de «Tus consolas» (IC2, 30 nov 2026): la foto de la consola, como en la TV, su nombre, cuántos juegos tiene y
-/// cuántos se juegan en este iPhone. Las que no tienen foto (PS2, Otras) llevan las portadas de sus juegos encimadas.
+/// cuántos se juegan en este iPhone. Las que no tienen foto (PS2, Otras) llevan las portadas de sus juegos encimadas. En la
+/// portada va chica, en una tira (PJ-A, 2 dic 2026).
 struct ConsoleDoor: View {
     let console: GameConsole
     let games: [GameItem]
+    var compact = false
+
+    var body: some View {
+        let here = games.filter { $0.place == .phone && $0.playable }.count
+        GameDoor(compact: compact, title: Text(console.name),
+                 detail: here > 0 ? Text("\(GameConsole.countText(games.count)) · \(Image(systemName: DS.Symbol.onPhone)) \(here)") : GameConsole.countText(games.count)) {
+            if let photo = console.photo {
+                Image(photo).resizable().scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: compact ? DS.Games.doorPhotoCompact : DS.Games.doorPhoto, alignment: .leading)
+                    .accessibilityHidden(true)
+            } else {
+                // Las portadas de sus primeros juegos, encimadas: se reconoce la consola sin leer.
+                HStack(spacing: -DS.Games.doorOverlap) {
+                    ForEach(games.prefix(3)) { game in
+                        GameArt(title: game.title, url: game.art.cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
+                            .frame(width: DS.Games.doorCover, height: DS.Games.doorCover / console.boxAspect)
+                            .clipShape(.rect(cornerRadius: DS.Radius.xs, style: .continuous))
+                            .overlay { RoundedRectangle(cornerRadius: DS.Radius.xs, style: .continuous).strokeBorder(DS.surface, lineWidth: DS.Stroke.regular) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// La tarjeta de una puerta de Juegos: arriba lo que la reconoce (la foto de la consola, un ícono), abajo su nombre y cuántos
+/// juegos. La usan las consolas y «Favoritos»; chica (`compact`) en la tira de la portada.
+struct GameDoor<Art: View>: View {
+    var compact = false
+    let title: Text
+    let detail: Text
+    @ViewBuilder var art: Art
 
     var body: some View {
         DSCard {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
-                if let photo = console.photo {
-                    Image(photo).resizable().scaledToFit()
-                        .frame(maxWidth: .infinity, maxHeight: DS.Games.doorPhoto, alignment: .leading)
-                        .accessibilityHidden(true)
-                } else {
-                    // Las portadas de sus primeros juegos, encimadas: se reconoce la consola sin leer.
-                    HStack(spacing: -DS.Games.doorOverlap) {
-                        ForEach(games.prefix(3)) { game in
-                            GameArt(title: game.title, url: game.art.cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
-                                .frame(width: DS.Games.doorCover, height: DS.Games.doorCover / console.boxAspect)
-                                .clipShape(.rect(cornerRadius: DS.Radius.xs, style: .continuous))
-                                .overlay { RoundedRectangle(cornerRadius: DS.Radius.xs, style: .continuous).strokeBorder(DS.surface, lineWidth: DS.Stroke.regular) }
-                        }
-                    }
-                }
+                art
                 Spacer(minLength: DS.Space.s2)
-                Text(console.name).recipe(.cardTitle)
-                let here = games.filter { $0.place == .phone && $0.playable }.count
-                (here > 0 ? Text("\(GameConsole.countText(games.count)) · \(Image(systemName: DS.Symbol.onPhone)) \(here)") : GameConsole.countText(games.count))
-                    .recipe(.data, color: DS.textMuted)
+                title.recipe(.cardTitle).lineLimit(compact ? 1 : 2)
+                detail.recipe(.data, color: DS.textMuted).lineLimit(1)
             }
-            .frame(maxWidth: .infinity, minHeight: DS.Games.consoleHeight, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: compact ? DS.Games.doorCompactHeight : DS.Games.consoleHeight, alignment: .leading)
         }
+        .frame(width: compact ? DS.Games.doorCompactWidth : nil)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
@@ -212,7 +246,8 @@ struct GameBox: View {
     let game: GameItem
     /// El hueco de la caja en su fila: el de la caja más alta (`GameBox.slot(_:)`). La caja va arriba y el nombre debajo del
     /// hueco, así los nombres de una fila empiezan a la misma altura aunque las cajas sean de consolas distintas (Fernando,
-    /// 1 dic 2026: «el top alineado del póster, pero también el título»).
+    /// 1 dic 2026: «el top alineado del póster, pero también el título»). La caja se para abajo del hueco, pegada a su nombre:
+    /// las más bajas dejaban un vacío entre la portada y el título (Fernando, 2 dic 2026: «solamente con el título alineado abajo»).
     let slot: CGFloat?
 
     /// La proporción de la caja más alta de una fila o rejilla.
@@ -221,7 +256,7 @@ struct GameBox: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
             if let slot {
-                Color.clear.aspectRatio(slot, contentMode: .fit).fixedSize(horizontal: false, vertical: true).overlay(alignment: .top) { art }   // el hueco no se encoge por un nombre de dos renglones
+                Color.clear.aspectRatio(slot, contentMode: .fit).fixedSize(horizontal: false, vertical: true).overlay(alignment: .bottom) { art }   // pegada a su nombre; el hueco no se encoge por un nombre de dos renglones
             } else {
                 art
             }
@@ -293,10 +328,18 @@ struct GameRecentCover: View {
             GameArt(title: game.title, url: game.art.hero ?? game.art.cover, logo: game.art.logo, whole: game.art.hero == nil)
                 .aspectRatio(DS.Games.wideAspect, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
-            Text("\(game.lastPlayedText) · \(game.place == .phone ? Text("en tu iPhone") : Text("en la TV"))").recipe(.caption, color: DS.textMuted)
+            Text("\(game.lastPlayedText) · \(place)").recipe(.caption, color: DS.textMuted)
         }
         .frame(width: DS.Games.wideWidth)
         .contentShape(.rect)
+    }
+
+    /// Dónde está, o lo que pide atención (PJ-A: el juego ya no sale también en la fila de abajo, así que su aviso va aquí).
+    private var place: Text {
+        switch game.shelf {
+        case .ready, .canDownload, .tvOnly: game.place == .phone ? Text("en tu iPhone") : Text("en la TV")
+        case let state: GameBox.stateText(state, game: game)
+        }
     }
 }
 
@@ -411,8 +454,8 @@ struct HomeGamesSection: View {
     }
 }
 
-extension GameOrder {
-    /// Lo que dice una consola sin juegos en ese orden (solo los que filtran pueden quedar vacíos).
+extension GameFilter {
+    /// Lo que dice una consola sin juegos con ese filtro.
     var emptySymbol: String {
         switch self { case .onPhone: DS.Symbol.onPhone; case .favorites: "heart"; default: "gamecontroller" }
     }

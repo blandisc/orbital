@@ -4,7 +4,7 @@ import OrbitalCore
 
 
 /// «Decide por mí»: la única puerta (DE2, Fernando, 13 nov 2026). Tres pósters en abanico (en Inicio, el dado), «Para cuando
-/// no sabes qué ver» y las dos maneras de adentro, «Tres que caben · Una por una». Antes eran dos puertas: el dado de la barra
+/// no sabes qué ver» y las dos maneras de adentro, «Elige entre tres · Desliza y guarda». Antes eran dos puertas: el dado de la barra
 /// y la tarjeta «¿Qué vemos hoy?».
 struct DecideDoor: View {
     /// Sin pósters (Inicio, o sin red): el dado.
@@ -99,7 +99,7 @@ struct DecideDoor: View {
                         // donde ya cabía no cambia nada, y el dado se queda (DM-A).
                         doorName.lineLimit(oneLine).minimumScaleFactor(DS.ParaTiB.doorTitleNarrowScale)
                     }
-                    (offline && posters.isEmpty ? Text("Sin conexión por ahora.") : Text("Tres que caben · Una por una"))
+                    (offline && posters.isEmpty ? Text("Sin conexión por ahora.") : Text("Elige entre tres · Desliza y guarda"))
                         .recipe(.secondary, color: DS.textMuted)
                         .lineLimit(oneLine).minimumScaleFactor(DS.ParaTiB.doorTitleScale)
                 }

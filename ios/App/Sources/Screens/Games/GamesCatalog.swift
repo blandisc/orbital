@@ -144,23 +144,36 @@ struct GameItem: Identifiable, Hashable {
     var layout: Layout { dualScreen ? .dualScreen : console.portable ? .portable : .tv }
 }
 
-/// Los órdenes de una consola: los de la TV y, solo aquí, «En tu iPhone».
+/// Cómo se ordenan los juegos de una consola (los órdenes de la TV). Lo que deja fuera juegos es un filtro (`GameFilter`):
+/// antes iban revueltos en un selector de seis partes (Fernando, 2 dic 2026: «la de ordenado se ve mal»).
 enum GameOrder: String, CaseIterable, Hashable {
-    case recent, onPhone, added, favorites, az, unplayed
-    var title: LocalizedStringKey {
-        switch self {
-        case .recent: "Recientes"; case .added: "Añadidos"; case .favorites: "Favoritos"; case .az: "A–Z"
-        case .unplayed: "Sin jugar"; case .onPhone: "En tu iPhone"
-        }
+    case recent, added, az
+    var title: Text {
+        switch self { case .recent: Text("Recientes"); case .added: Text("Añadidos"); case .az: Text("A–Z") }
     }
     func apply(_ games: [GameItem]) -> [GameItem] {
         switch self {
         case .recent: games.sorted { ($0.lastPlayedDays ?? .max) < ($1.lastPlayedDays ?? .max) }
         case .added: games.sorted { $0.addedDays < $1.addedDays }
-        case .favorites: games.filter(\.favorite)
         case .az: games.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-        case .unplayed: games.filter { $0.minutesPlayed == 0 }
+        }
+    }
+}
+
+/// Qué juegos se ven de una consola: todos, los de tu iPhone, tus favoritos o los que no has jugado.
+enum GameFilter: String, CaseIterable, Hashable {
+    case all, onPhone, favorites, unplayed
+    var title: Text {
+        switch self {
+        case .all: Text("Todos"); case .onPhone: Text("En tu iPhone"); case .favorites: Text("Favoritos"); case .unplayed: Text("Sin jugar")
+        }
+    }
+    func apply(_ games: [GameItem]) -> [GameItem] {
+        switch self {
+        case .all: games
         case .onPhone: games.filter { $0.place == .phone }
+        case .favorites: games.filter(\.favorite)
+        case .unplayed: games.filter { $0.minutesPlayed == 0 }
         }
     }
 }

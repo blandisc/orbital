@@ -1,6 +1,6 @@
 import SwiftUI
 
-// «¿Qué veo hoy?» (prototipo `scenes.js`, q-why … q-try): de dónde salen las sugerencias, «Decide por mí», «Una por una»,
+// «¿Qué veo hoy?» (prototipo `scenes.js`, q-why … q-try): de dónde salen las sugerencias, «Decide por mí», «Desliza y guarda»,
 // juntar filtros y «Pruébalo». Medidas del lienzo de 402 × 330. Revisadas por un crítico (19 nov 2026): cada gesto se ve
 // (el botón que se toca, el dedo que arrastra), las cartas salen con la física del mazo real y «Para hoy» va en su azul.
 
@@ -110,7 +110,7 @@ struct LessonTodayDecideButton: View {
     }
 }
 
-/// «Una por una», como el mazo de verdad: el dedo arrastra la carta, su sello crece con el arrastre y sale volando —
+/// «Desliza y guarda», como el mazo de verdad: el dedo arrastra la carta, su sello crece con el arrastre y sale volando —
 /// derecha «Guardar», izquierda «Paso», arriba «Para hoy»—; al final queda la siguiente con las tres pistas alrededor.
 struct LessonTodaySwipe: View {
     let t: Double

@@ -28,7 +28,7 @@ final class DecidePolishUITests: XCTestCase {
     private func kindButton(_ app: XCUIApplication, _ id: String) -> XCUIElement { any(app, "decide-kind").buttons["kind-" + id].firstMatch }
     private func number(_ label: String) -> Int? { label.split(whereSeparator: { !$0.isNumber }).first.flatMap { Int($0) } }
     private func open(_ app: XCUIApplication) {
-        XCTAssertTrue(any(app, "decide-shuffle").waitForExistence(timeout: 30), "la hoja de Decide abre en «Tres que caben»")
+        XCTAssertTrue(any(app, "decide-shuffle").waitForExistence(timeout: 30), "la hoja de Decide abre en «Elige entre tres»")
     }
 
     /// Lo que comparte renglón mide lo mismo y cuelga de las mismas orillas que la hoja (márgenes iguales a los dos lados).
@@ -106,7 +106,7 @@ final class DecidePolishUITests: XCTestCase {
         sleep(2)
         let window = app.windows.firstMatch.frame
         let close = any(app, "decide-close"), filters = app.buttons["decide-filters"], kind = any(app, "decide-kind")
-        let trioTab = app.buttons["Tres que caben"], deckTab = app.buttons["Una por una"]
+        let trioTab = app.buttons["Elige entre tres"], deckTab = app.buttons["Desliza y guarda"]
         func frames() -> [CGRect] { [close.frame, filters.frame, kind.frame, trioTab.frame, deckTab.frame] }
         let trio = frames()
         XCTAssertEqual(close.frame.maxX, filters.frame.maxX, accuracy: 1, "la ✕ y «Filtros» en la misma orilla derecha")
@@ -160,7 +160,7 @@ final class DecidePolishUITests: XCTestCase {
         XCTAssertEqual(trio(), first, "regresan los mismos tres")
         XCTAssertEqual(app.buttons["decide-chosen"].label, chosen, "y la misma elegida")
         // El mazo: empieza por el cartel elegido y, de regreso, esa carta vuelve a ser la elegida.
-        app.buttons["Una por una"].tap()
+        app.buttons["Desliza y guarda"].tap()
         let info = any(app, "match-info")
         XCTAssertTrue(info.waitForExistence(timeout: 8))
         sleep(1)
@@ -169,7 +169,7 @@ final class DecidePolishUITests: XCTestCase {
         kindButton(app, "movie").tap(); sleep(2)
         kindButton(app, "all").tap(); sleep(2)
         XCTAssertEqual(info.label, topBefore, "ir y volver de tipo no rebaraja el mazo")
-        app.buttons["Tres que caben"].tap()
+        app.buttons["Elige entre tres"].tap()
         XCTAssertTrue(any(app, "decide-shuffle").waitForExistence(timeout: 8))
         XCTAssertEqual(trio(), first, "de regreso, los mismos tres")
         XCTAssertEqual(app.buttons["decide-chosen"].label, chosen, "y la carta de arriba es la elegida")
@@ -208,7 +208,7 @@ final class DecidePolishUITests: XCTestCase {
         undo.tap(); sleep(1)
         XCTAssertTrue(trio().contains(name), "«Deshacer» la regresa")
         // El mazo: Paso, Para hoy y Guardar mandan la carta y se deshacen.
-        app.buttons["Una por una"].tap()
+        app.buttons["Desliza y guarda"].tap()
         let info = any(app, "match-info")
         XCTAssertTrue(info.waitForExistence(timeout: 8)); sleep(1)
         for id in ["match-discard", "match-save", "match-tonight"] {

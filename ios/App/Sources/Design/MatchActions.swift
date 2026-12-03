@@ -1,7 +1,7 @@
 import SwiftUI
 import Observation
 
-// Los botones del mazo de «Una por una» con vida (pulido 2 de DE2, 13 nov 2026: «Pon un toque de color… una animación, una
+// Los botones del mazo de «Desliza y guarda» con vida (pulido 2 de DE2, 13 nov 2026: «Pon un toque de color… una animación, una
 // interacción»): se encienden del color de su sello mientras arrastras la carta hacia su lado, y su símbolo da un saltito
 // cuando la carta sale por ellos (con el botón o con el dedo).
 
@@ -44,7 +44,7 @@ struct MatchActionButton: View {
     }
 }
 
-/// Lo que se toca entero (un cartel de «Tres que caben») se hunde tantito al apretarlo, en cuanto lo tocas.
+/// Lo que se toca entero (un cartel de «Elige entre tres») se hunde tantito al apretarlo, en cuanto lo tocas.
 struct DSPressStyle: ButtonStyle {   // ds-exception: el hundido de un cartel que se toca entero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {

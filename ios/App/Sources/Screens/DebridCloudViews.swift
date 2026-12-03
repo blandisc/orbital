@@ -104,7 +104,7 @@ struct DebridCloudsExplainer: View {
                 DSSheetHeader(title: Text("¿Qué es esto?")).padding(.bottom, DS.Space.s1)
                 DSExplainerCard(symbol: "icloud.fill", tint: DS.ListTint.series, title: Text("Las tres hacen lo mismo"),
                                 detail: Text("Guardan películas y series en sus servidores: lo que ya tienen arranca al instante y lo que no, se lo pides y lo bajan."))
-                DSExplainerCard(symbol: "line.3.horizontal.decrease", tint: DS.ListTint.calendar, title: Text("Cada una deja bajar cosas distintas"),
+                DSExplainerCard(symbol: DS.Symbol.sortFilter, tint: DS.ListTint.calendar, title: Text("Cada una deja bajar cosas distintas"),
                                 detail: Text("A veces una no deja bajar algo que otra sí. Si te pasa seguido, prueba otra."))
                 DSExplainerCard(symbol: "creditcard.fill", tint: DS.ListTint.bookmark, title: Text("Cada una se paga en su página"),
                                 detail: Text("Real-Debrid en real-debrid.com, TorBox en torbox.app y AllDebrid en alldebrid.com. Orbital no cobra nada."))   // edición: solo con instantStreams (la hoja vive en Cuentas › Tu nube)

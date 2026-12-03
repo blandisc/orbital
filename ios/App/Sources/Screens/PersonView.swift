@@ -68,7 +68,7 @@ struct PersonView: View {
                     VStack(alignment: .leading, spacing: DS.Space.s2) {
                         if creditFilter.isActive { ListFilterChips(filter: $creditFilter) }
                         if shown.isEmpty {
-                            DSEmptyState(symbol: "line.3.horizontal.decrease.circle", title: Text("Nada con estos filtros"), message: Text("Quita alguno de arriba para ver más."))
+                            DSEmptyState(symbol: DS.Symbol.sortFilter, title: Text("Nada con estos filtros"), message: Text("Quita alguno de arriba para ver más."))
                         } else {
                             DSPosterGrid(items: shown) { title, width in TmdbPoster(title: title, width: width) }
                         }

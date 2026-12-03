@@ -17,7 +17,7 @@ struct ParaTiView: View {
     /// Una ficha abierta desde la franja del mosaico («Ver la serie»).
     @State private var openTitle: TitleRoute?
     /// «Decide por mí» abierto desde su puerta en Listas (la de Inicio abre la misma hoja sobre Inicio; adentro, «Tres que
-    /// caben» y «Una por una»).
+    /// caben» y «Desliza y guarda»).
     @State private var deciding = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

@@ -23,7 +23,7 @@ final class ParaTiBUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 20), "la puerta de «Decide por mí» está")
         shot("para-ti-arriba")
         card.tap()
-        app.buttons["Una por una"].firstMatch.tap()
+        app.buttons["Desliza y guarda"].firstMatch.tap()
         XCTAssertTrue(app.otherElements["match-deck"].waitForExistence(timeout: 10), "se abre el mazo")
         for id in ["match-save", "match-discard", "match-play"] {
             XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 5), "está \(id)")

@@ -3,7 +3,7 @@ import XCTest
 @testable import OrbitalModels
 
 /// DE2 (Fernando, 13 nov 2026: «Construye DE1 y DE2 para ver cómo se ven»): «Decide por mí» con una sola puerta y dos
-/// pestañas, «Tres que caben» y «Una por una»; las dos usan los filtros de «Afinar».
+/// pestañas, «Elige entre tres» y «Desliza y guarda»; las dos usan los filtros de «Afinar».
 @MainActor
 final class DecideDeckTests: XCTestCase {
     private func title(_ id: String, minutes: Int = 90, genres: [String] = ["Drama"], kind: String = "movie", year: Int = 2015) -> Suggestion {
@@ -34,7 +34,7 @@ final class DecideDeckTests: XCTestCase {
         model.stop()
     }
 
-    /// El tiempo y el ánimo son de «Tres que caben»: no le quitan cartas al mazo, y no lo vuelven a barajar.
+    /// El tiempo y el ánimo son de «Elige entre tres»: no le quitan cartas al mazo, y no lo vuelven a barajar.
     func testElTiempoYElAnimoNoTocanElMazo() async throws {
         let rig = try ServicesRig()
         let model = DecideModel(rig.services, pool: [title("tt1", minutes: 25), title("tt2", minutes: 175, genres: ["Comedy"])])

@@ -94,7 +94,7 @@ struct AllSourcesList: View {
 
     private var filterMenu: some View {
         let count = filter.activeCount
-        return Menu {
+        return DSFiltersMenu(count: count) {
             Section("Ordenar") {
                 Picker("Ordenar", selection: $order) {
                     Text("Recomendadas").tag(AllSources.Order.recommended)
@@ -114,11 +114,8 @@ struct AllSourcesList: View {
                 .pickerStyle(.menu)
                 Toggle("Grabaciones de cine y tráileres", isOn: $filter.showHidden).toggleStyle(.automatic)
             }
-        } label: {
-            DSCapsuleLabel(title: count == 0 ? Text("Filtrar") : Text("Filtrar · \(count)"),
-                           symbol: "line.3.horizontal.decrease", selected: count > 0)
         }
-        .accessibilityIdentifier("all-sources-filter")
+        .accessibilityIdentifier("all-sources-filter")   // el círculo de «Filtros» de toda lista, no una cápsula propia (2 dic 2026)
     }
 
     // MARK: Una calidad

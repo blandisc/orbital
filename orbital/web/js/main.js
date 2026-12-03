@@ -101,10 +101,10 @@ const onScreen = () => !document.hidden && !state.running?.front;
 const searchGlyphs = () => ({ ...glyphs(), search: GLYPHS[state.modality === "touch" ? state.lastPhysical || "gamepad" : state.modality].search });
 
 // ---------------------------------------------------------------- componentes
-// «Decide por mí», con sus pestañas «Tres que caben» y «Una por una» (el mazo): app/decide-screens.js.
+// «Decide por mí», con sus pestañas «Elige entre tres» y «Desliza y guarda» (el mazo): app/decide-screens.js.
 const { openMatch, openDecide, ...decideScreens } = createDecideScreens({ ui: () => ui, glyphs, openTitle, renderHints, runCommand,
   watch: (...args) => watch(...args), openMenu: (...args) => openMenu(...args),
-  openList: ({ id, title, source }) => openCollection({ collection: { type: "list", source, list: { id, title, meta: source === "trakt" ? "Lo que guardas en «Una por una»" : "" } } }) });
+  openList: ({ id, title, source }) => openCollection({ collection: { type: "list", source, list: { id, title, meta: source === "trakt" ? "Lo que guardas en «Desliza y guarda»" : "" } } }) });
 const ui = {
   backdrop: createBackdrop(),
   status: createStatusBar({ onBrand: () => handleAction("menu"), onSection: (id) => goToSection(id), onSearch: () => openSearch(), onAlexa: () => runCommand({ type: "alexa-menu" }), onPads: () => runCommand({ type: "players" }) }),
@@ -297,7 +297,7 @@ const ui = {
     ratings: (items) => api.forYouRatings(items).then((r) => r.ratings || {}),
     watched: () => api.forYouWatched().then((r) => r.ids || []),
   }),
-  // Decide por mí y «Una por una» (app/decide-screens.js).
+  // Decide por mí y «Desliza y guarda» (app/decide-screens.js).
   decide: decideScreens.decide,
   // Ajustes a pantalla completa (☰ › Ajustes): el riel de categorías y la lámina de la elegida.
   settings: createSettings({
@@ -1944,7 +1944,7 @@ async function runCommand(command, context = null) {
       case "decide":
         ui.sheet.close();
         return openDecide();
-      case "decide-not-today": // AD-5: ☰ de «Tres que caben»
+      case "decide-not-today": // AD-5: ☰ de «Elige entre tres»
         ui.sheet.close();
         return decideScreens.decide.notToday();
       case "decide-dismiss":

@@ -120,7 +120,7 @@ extension DS {
         static let coverAlternates = true
         static let deckShift: CGFloat = 14, deckTurn: Double = 5, deckBehind: Double = 0.6
         /// La puerta de «Decide por mí» (DM-A, Fernando, 18 nov 2026): el abanico más chico y junto (88 + 2 × 8 = 104 de ancho)
-        /// para que el dado con «Decide por mí» y «Tres que caben · Una por una» quepan en un renglón en el 17 Pro (antes 132 de abanico y
+        /// para que el dado con «Decide por mí» y «Elige entre tres · Desliza y guarda» quepan en un renglón en el 17 Pro (antes 132 de abanico y
         /// 182 de texto: los dos se partían). Si aun así no cabe (SE, letra grande), se achica hasta `doorTitleScale`.
         static let doorPoster: CGFloat = 88, doorShift: CGFloat = 8, doorTitleScale: CGFloat = 0.85
         /// Si ni así cabe (la tarjeta de ~350 del Duo cerrado con la barra al costado), el nombre llega hasta aquí: entero y

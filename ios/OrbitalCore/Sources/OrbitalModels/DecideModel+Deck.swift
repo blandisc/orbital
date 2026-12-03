@@ -2,13 +2,13 @@ import Foundation
 import OrbitalCore
 
 /// «Una sola puerta» (DE2, Fernando, 13 nov 2026: «Construye DE1 y DE2 para ver cómo se ven»): «Decide por mí» tiene dos
-/// pestañas, «Tres que caben» y «Una por una» (el mazo), y las dos usan los mismos filtros de «Afinar».
+/// pestañas, «Elige entre tres» y «Desliza y guarda» (el mazo), y las dos usan los mismos filtros de «Afinar».
 extension DecideModel {
     /// Las dos maneras de decidir, con los nombres de la TV (`DECIDE_MODES` en `orbital/web/js/components/decide.js`).
     public enum Mode: String, CaseIterable, Sendable { case trio, deck }
 
     /// Lo que va al mazo: lo mismo que filtra «Afinar» (géneros, épocas, calificación, fama, premios y listas) y el tipo. El
-    /// tiempo y el ánimo son de «Tres que caben» (son de esta noche; el mazo es para guardar). Sin lo que apartaste hoy.
+    /// tiempo y el ánimo son de «Elige entre tres» (son de esta noche; el mazo es para guardar). Sin lo que apartaste hoy.
     public func deckPool() -> [Suggestion] {
         var f = filters
         f.mood = nil
@@ -62,7 +62,7 @@ extension DecideModel {
 }
 
 extension DecideModel {
-    /// De «Una por una» a «Tres que caben» con la carta que estabas viendo (Fernando, 13 nov 2026: «mejor la transición del
+    /// De «Desliza y guarda» a «Elige entre tres» con la carta que estabas viendo (Fernando, 13 nov 2026: «mejor la transición del
     /// póster de cuando estás en el Tinder de películas a cuando estás en la sección de 3»): si no está entre los tres y cabe
     /// en lo de esta noche (tiempo y ánimo), entra en el lugar de la elegida y queda elegida, así la carta se encoge hasta su
     /// cartel. Devuelve si quedó entre los tres (si no cabe, el trío no cambia).

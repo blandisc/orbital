@@ -131,7 +131,7 @@ struct SavedPileContent: View {
             } label: { Text("Mostrar") }
             .pickerStyle(.inline)
         } label: {
-            ListBarIcon(symbol: shown.wrappedValue == .dropped ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle",
+            ListBarIcon(symbol: shown.wrappedValue == .dropped ? DS.Symbol.sortFilterOn : DS.Symbol.sortFilter,
                         on: shown.wrappedValue == .dropped)
         }
         .buttonStyle(.plain)

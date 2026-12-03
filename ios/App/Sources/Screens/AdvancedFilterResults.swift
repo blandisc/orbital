@@ -71,11 +71,11 @@ struct FilterResultsView: View {
                 case .noMovieFits:
                     DSEmptyState(symbol: "clock", title: Text("No cabe ninguna película antes de esa hora"), message: Text("Elige una hora más tarde o busca series."))
                 case .seriesGenres(let titles):
-                    DSEmptyState(symbol: "line.3.horizontal.decrease", title: Text("TMDB no tiene \(ListFormatter.localizedString(byJoining: titles.map { FilterCatalog.genreTitle($0, language: language) })) en series"),
+                    DSEmptyState(symbol: DS.Symbol.sortFilter, title: Text("TMDB no tiene \(ListFormatter.localizedString(byJoining: titles.map { FilterCatalog.genreTitle($0, language: language) })) en series"),
                                  message: Text("Busca películas o elige otro género."))
                 }
             } else if model.results.isEmpty, !model.isLoading {
-                DSEmptyState(symbol: "line.3.horizontal.decrease", title: Text("Nada con esos filtros"), message: Text("Quita alguno de arriba para ver más opciones."))
+                DSEmptyState(symbol: DS.Symbol.sortFilter, title: Text("Nada con esos filtros"), message: Text("Quita alguno de arriba para ver más opciones."))
             }
         }
         .dsInlineTitle("Resultados")
@@ -88,7 +88,8 @@ struct FilterResultsView: View {
                         Label("Mejor calificadas en Letterboxd", systemImage: "star.bubble").tag(AdvancedFilter.Sort.letterboxd)
                         Label("Más nuevas", systemImage: "calendar").tag(AdvancedFilter.Sort.newest)
                     } label: { EmptyView() }
-                } label: { Label("Ordenar", systemImage: "arrow.up.arrow.down") }
+                } label: { ListFilterGlyph(active: model.filter.sort != .popular) }   // el de toda lista en la barra de arriba
+                .accessibilityLabel(Text("Ordenar"))
                 .accessibilityIdentifier("filter-sort")
             }
         }

@@ -7803,6 +7803,17 @@
         }
       }
     },
+    "Con que cumpla una basta": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any one is enough"
+          }
+        }
+      }
+    },
     "Con su actualización": {
       "extractionState": "manual",
       "localizations": {
@@ -9731,13 +9742,13 @@
         }
       }
     },
-    "Decide por mí, una por una y los filtros": {
+    "Decide por mí, desliza y guarda, y los filtros": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Decide for me, one by one and filters"
+            "value": "Decide for me, swipe and save, and filters"
           }
         }
       }
@@ -10787,6 +10798,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Slide to unlock"
+          }
+        }
+      }
+    },
+    "Desliza y guarda": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe and save"
+          }
+        }
+      }
+    },
+    "Desliza y guarda: una se guarda a la derecha y otra se pasa a la izquierda": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe and save: one is saved to the right and another passed to the left"
           }
         }
       }
@@ -12449,6 +12482,28 @@
         }
       }
     },
+    "Elige entre tres": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick from three"
+          }
+        }
+      }
+    },
+    "Elige entre tres · Desliza y guarda": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick from three · Swipe and save"
+          }
+        }
+      }
+    },
     "Elige la carpeta de tus películas": {
       "extractionState": "manual",
       "localizations": {
@@ -12492,13 +12547,13 @@
         }
       }
     },
-    "Elige uno o varios · el número es cuántas hay": {
+    "Elige uno o varios; el número dice cuántas hay": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick one or more · the number is how many there are"
+            "value": "Pick one or more; the number says how many there are"
           }
         }
       }
@@ -16144,17 +16199,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filter"
-          }
-        }
-      }
-    },
-    "Filtrar · %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Filter · %lld"
           }
         }
       }
@@ -21850,17 +21894,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The posters of the list you pick, like the Explore wall."
-          }
-        }
-      }
-    },
-    "Los que marcaste": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The ones you marked"
           }
         }
       }
@@ -30900,6 +30933,17 @@
         }
       }
     },
+    "Revisa tu partida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your save"
+          }
+        }
+      }
+    },
     "Revisa tu plan.": {
       "extractionState": "manual",
       "localizations": {
@@ -31368,17 +31412,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sci-Fi"
-          }
-        }
-      }
-    },
-    "Se acabaron tus matches": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're out of matches"
           }
         }
       }
@@ -32576,17 +32609,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continue Watching"
-          }
-        }
-      }
-    },
-    "Según (basta una)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "According to (any one)"
           }
         }
       }
@@ -34614,13 +34636,13 @@
         }
       }
     },
-    "Solo en «Tres que caben»": {
+    "Solo en «Elige entre tres»": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only in “Three that fit”"
+            "value": "Only in «Pick from three»"
           }
         }
       }
@@ -39358,35 +39380,13 @@
         }
       }
     },
-    "Tres que caben": {
+    "Tres para tu noche: por lo que te gusta, por lo que dura y por dónde la tienes.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Three that fit"
-          }
-        }
-      }
-    },
-    "Tres que caben en tu noche: por lo que te gusta, por lo que dura y por dónde la tienes.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Three that fit your night: by what you like, how long it runs and where you have it."
-          }
-        }
-      }
-    },
-    "Tres que caben · Una por una": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Three that fit · One by one"
+            "value": "Three for your night: by what you like, how long it runs and where you have it."
           }
         }
       }
@@ -41636,6 +41636,17 @@
         }
       }
     },
+    "Tus juegos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your games"
+          }
+        }
+      }
+    },
     "Tus juegos viven en la TV": {
       "extractionState": "manual",
       "localizations": {
@@ -42450,28 +42461,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "A list for you"
-          }
-        }
-      }
-    },
-    "Una por una": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One by one"
-          }
-        }
-      }
-    },
-    "Una por una: una se guarda a la derecha y otra se pasa a la izquierda": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One by one: one is saved to the right and another passed to the left"
           }
         }
       }
@@ -44664,6 +44653,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "It's already included: details and synopses in Spanish, seasons and what's popular on Netflix, Disney+ and HBO Max. Add your own only if you want."
+          }
+        }
+      }
+    },
+    "Ya viste todas las de hoy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You've seen all of today's"
           }
         }
       }
