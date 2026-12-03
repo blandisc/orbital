@@ -1,6 +1,6 @@
 # Motor de recomendación: funciones, universos y hora (2 dic 2026)
 
-Canvas: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe
+Canvas: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe · Prueba de tres universos: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera ES-1)
 
 ## Lo que Fer decidió
 
