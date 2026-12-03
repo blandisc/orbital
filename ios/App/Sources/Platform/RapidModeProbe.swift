@@ -1,0 +1,48 @@
+import Darwin
+import Foundation
+import Network
+import OrbitalCore
+
+/// Mira el aparato para el modo rápido (JT-B): ¿hay archivo de emparejamiento, wifi y la VPN local de StikDebug prendida?
+/// Lo que significa cada respuesta vive en `RapidMode` (OrbitalCore). `-demo-rapid ok|sin-vpn|sin-wifi|sin-emparejar`
+/// fija la respuesta para las capturas y las pruebas de interfaz.
+enum RapidModeProbe {
+    static func conditions() async -> RapidMode.Conditions {
+        if let demo = Demo.value(after: "-demo-rapid") {
+            return RapidMode.Conditions(paired: demo != "sin-emparejar", vpn: demo != "sin-vpn", wifi: demo != "sin-wifi")
+        }
+        return RapidMode.Conditions(paired: RapidMode.pairingFile() != nil, vpn: vpnUp(), wifi: await wifi())
+    }
+
+    static func state() async -> RapidMode.State {
+        RapidMode.state(edition: Edition.bundled(), onMac: ProcessInfo.onMac, conditions: await conditions())
+    }
+
+    /// La VPN de StikDebug (LocalDevVPN) es una interfaz `utun` encendida con dirección IPv4, como la revisa StikDebug.
+    static func vpnUp() -> Bool {
+        var first: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&first) == 0 else { return false }
+        defer { freeifaddrs(first) }
+        var current = first
+        while let interface = current {
+            defer { current = interface.pointee.ifa_next }
+            if String(cString: interface.pointee.ifa_name).hasPrefix("utun"), interface.pointee.ifa_flags & UInt32(IFF_UP) != 0,
+               let address = interface.pointee.ifa_addr, address.pointee.sa_family == UInt8(AF_INET) { return true }
+        }
+        return false
+    }
+
+    static func wifi() async -> Bool {
+        await withCheckedContinuation { done in
+            let monitor = NWPathMonitor(requiredInterfaceType: .wifi)
+            // Responde solo la primera vez: el monitor puede avisar dos veces antes de cancelarse.
+            monitor.pathUpdateHandler = { path in
+                guard monitor.pathUpdateHandler != nil else { return }
+                monitor.pathUpdateHandler = nil
+                monitor.cancel()
+                done.resume(returning: path.status == .satisfied)
+            }
+            monitor.start(queue: DispatchQueue(label: "mx.iracheta.orbital.modo-rapido"))
+        }
+    }
+}

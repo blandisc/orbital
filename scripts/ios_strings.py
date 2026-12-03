@@ -19,6 +19,15 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    # JT-1 (modo rápido, 2 dic 2026): Ajustes › Juegos dice si Orbital ya prepara Switch y Xbox sin StikDebug.
+    "Modo rápido": "Fast mode", "Switch y Xbox": "Switch and Xbox", "Falta emparejar": "Needs pairing",
+    "Falta wifi": "Needs Wi‑Fi", "Falta la VPN": "Needs the VPN", "Importar el emparejamiento": "Import pairing file",
+    "Abrir Ajustes": "Open Settings",
+    "Ese archivo no es de emparejamiento. Búscalo en StikDebug, en Ajustes › Emparejamiento.": "That isn't a pairing file. Find it in StikDebug, under Settings › Pairing.",
+    "Al tocar «Jugar», Orbital prepara el juego y lo abre, sin pasar por StikDebug.": "When you tap “Play”, Orbital gets the game ready and opens it, without going through StikDebug.",
+    "Orbital necesita el archivo de emparejamiento de StikDebug. Se pide una sola vez.": "Orbital needs StikDebug's pairing file. It's only asked for once.",
+    "El modo rápido necesita wifi. Mientras, los juegos se abren con StikDebug, como antes.": "Fast mode needs Wi‑Fi. Meanwhile, games open with StikDebug, as before.",
+    "Prende la VPN en StikDebug y regresa. Mientras, los juegos se abren con StikDebug, como antes.": "Turn on the VPN in StikDebug and come back. Meanwhile, games open with StikDebug, as before.",
     # EJ-A, DJ-A, DS-A (pulido de Juegos, 2 dic 2026): el estado de cada caja en palabras y «Juegos en tu iPhone».
     "Bajando al iPhone · %lld\\u{00A0}%": "Downloading to iPhone · %lld\\u{00A0}%", "En pausa · %lld\\u{00A0}%": "Paused · %lld\\u{00A0}%",
     "Sigue al tener wifi · %lld\\u{00A0}%": "Continues on Wi‑Fi · %lld\\u{00A0}%", "Sin red · %lld\\u{00A0}%": "No connection · %lld\\u{00A0}%",

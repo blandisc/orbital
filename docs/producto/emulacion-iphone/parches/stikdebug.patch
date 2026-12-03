@@ -125,20 +125,76 @@ index 7a353c1..d6c0cc8 100644
  
      private func captureScreenshot(named preferredName: String?) -> String {
 diff --git a/StikDebug/StikDebug.entitlements b/StikDebug/StikDebug.entitlements
-index 3dabfcc..18aff0c 100644
+index 3dabfcc..4732661 100644
 --- a/StikDebug/StikDebug.entitlements
 +++ b/StikDebug/StikDebug.entitlements
-@@ -4,10 +4,6 @@
+@@ -4,9 +4,10 @@
  <dict>
  	<key>com.apple.security.app-sandbox</key>
  	<true/>
 -	<key>com.apple.security.application-groups</key>
--	<array>
++	<key>keychain-access-groups</key>
+ 	<array>
 -		<string>group.com.stik.stikdebug</string>
--	</array>
++		<string>$(AppIdentifierPrefix)mx.iracheta.orbital.stikdebug</string>
++		<string>$(AppIdentifierPrefix)mx.iracheta.orbital.partidas</string>
+ 	</array>
  	<key>com.apple.security.files.user-selected.read-only</key>
  	<true/>
- </dict>
+diff --git a/StikDebug/Support/PairingFileStore.swift b/StikDebug/Support/PairingFileStore.swift
+index 52ba42e..b1cf787 100644
+--- a/StikDebug/Support/PairingFileStore.swift
++++ b/StikDebug/Support/PairingFileStore.swift
+@@ -4,6 +4,7 @@
+ //
+ 
+ import Foundation
++import Security
+ import UniformTypeIdentifiers
+ 
+ enum PairingFileStore {
+@@ -23,6 +24,7 @@ enum PairingFileStore {
+     @discardableResult
+     static func prepareURL(fileManager: FileManager = .default) -> URL {
+         let destination = url
++        defer { shareWithOrbital(destination) }
+         try? fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+ 
+         if let documentURL = documentSourceURL(fileManager: fileManager) {
+@@ -57,6 +59,7 @@ enum PairingFileStore {
+ 
+         try replaceItem(at: url, with: documentsDestination, fileManager: fileManager)
+         protectPairingFile(at: url, fileManager: fileManager)
++        shareWithOrbital(url)
+         removeLegacyCopies(fileManager: fileManager)
+     }
+ 
+@@ -139,3 +142,25 @@ enum PairingFileStore {
+         try? fileManager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+     }
+ }
++
++// Orbital (JT-B, 2 dic 2026): Orbital prepara los juegos sin pasar por StikDebug y para eso usa este mismo archivo. Se deja
++// en el llavero que comparten las apps de Orbital (grupo mx.iracheta.orbital.partidas); es una credencial: nunca a bitácoras.
++extension PairingFileStore {
++    static func shareWithOrbital(_ file: URL) {
++        guard let data = try? Data(contentsOf: file), !data.isEmpty else { return }
++        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
++                                    kSecAttrService as String: "mx.iracheta.orbital.partidas",
++                                    kSecAttrAccount as String: "modo-rapido.emparejamiento",
++                                    kSecAttrAccessGroup as String: "B7KRCF776Z.mx.iracheta.orbital.partidas"]
++        var read = query
++        read[kSecReturnData as String] = true
++        var out: CFTypeRef?
++        if SecItemCopyMatching(read as CFDictionary, &out) == errSecSuccess, out as? Data == data { return }
++        if SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary) == errSecItemNotFound {
++            var add = query
++            add[kSecValueData as String] = data
++            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
++            SecItemAdd(add as CFDictionary, nil)
++        }
++    }
++}
 diff --git a/StikDebug/Support/ScriptStore.swift b/StikDebug/Support/ScriptStore.swift
 index 5b332d6..2f6f979 100644
 --- a/StikDebug/Support/ScriptStore.swift

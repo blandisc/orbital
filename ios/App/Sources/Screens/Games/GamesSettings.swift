@@ -38,6 +38,7 @@ struct GamesSettingsView: View {
             } header: { Text("Cómo juegas") } footer: {
                 Text("Con un mando conectado, los botones en pantalla se esconden solos.")
             }
+            RapidModeSection()
             if Self.showsUnfinished { Section {
                 Toggle("Llevar y traer tus partidas", isOn: $autoSync)
                 Toggle("También con datos del celular", isOn: $cellular).disabled(!autoSync)

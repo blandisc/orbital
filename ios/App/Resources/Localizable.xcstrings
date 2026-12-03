@@ -3583,6 +3583,17 @@
         }
       }
     },
+    "Al tocar «Jugar», Orbital prepara el juego y lo abre, sin pasar por StikDebug.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you tap “Play”, Orbital gets the game ready and opens it, without going through StikDebug."
+          }
+        }
+      }
+    },
     "Alexa": {
       "extractionState": "manual",
       "localizations": {
@@ -11947,6 +11958,17 @@
         }
       }
     },
+    "El modo rápido necesita wifi. Mientras, los juegos se abren con StikDebug, como antes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast mode needs Wi‑Fi. Meanwhile, games open with StikDebug, as before."
+          }
+        }
+      }
+    },
     "El mosaico de sugerencias; una se levanta con su porqué": {
       "extractionState": "manual",
       "localizations": {
@@ -14695,6 +14717,17 @@
         }
       }
     },
+    "Ese archivo no es de emparejamiento. Búscalo en StikDebug, en Ajustes › Emparejamiento.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That isn't a pairing file. Find it in StikDebug, under Settings › Pairing."
+          }
+        }
+      }
+    },
     "Ese archivo no es una exportación de Letterboxd": {
       "localizations": {
         "en": {
@@ -15895,6 +15928,28 @@
         }
       }
     },
+    "Falta emparejar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs pairing"
+          }
+        }
+      }
+    },
+    "Falta la VPN": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs the VPN"
+          }
+        }
+      }
+    },
     "Falta la aplicación de Trakt. Si usas la tuya, pega su Client ID en Avanzado.": {
       "extractionState": "manual",
       "localizations": {
@@ -15935,6 +15990,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your cloud is missing"
+          }
+        }
+      }
+    },
+    "Falta wifi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs Wi‑Fi"
           }
         }
       }
@@ -17577,6 +17643,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Picture"
+          }
+        }
+      }
+    },
+    "Importar el emparejamiento": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import pairing file"
           }
         }
       }
@@ -22871,6 +22948,17 @@
         }
       }
     },
+    "Modo rápido": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast mode"
+          }
+        }
+      }
+    },
     "Mosaico": {
       "extractionState": "manual",
       "localizations": {
@@ -26169,6 +26257,17 @@
         }
       }
     },
+    "Orbital necesita el archivo de emparejamiento de StikDebug. Se pide una sola vez.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orbital needs StikDebug's pairing file. It's only asked for once."
+          }
+        }
+      }
+    },
     "Orbital no cobra nada.": {
       "localizations": {
         "en": {
@@ -28314,6 +28413,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn on Orbital on the TV. What already downloaded stays."
+          }
+        }
+      }
+    },
+    "Prende la VPN en StikDebug y regresa. Mientras, los juegos se abren con StikDebug, como antes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on the VPN in StikDebug and come back. Meanwhile, games open with StikDebug, as before."
           }
         }
       }
@@ -35299,6 +35409,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scares, witches and pumpkins"
+          }
+        }
+      }
+    },
+    "Switch y Xbox": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch and Xbox"
           }
         }
       }

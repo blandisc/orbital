@@ -84,6 +84,9 @@ Qué cambia el parche:
   la bitácora se junta, se pinta a lo más dos veces por segundo, guarda las últimas 300 líneas y no se pinta en segundo plano.
 - **Rastro** en `Documents/jit-rastro.log`: cada línea del guion (pausas del depurador, regiones de JIT, cuándo suelta a la
   app), para saber en qué paso se queda un juego.
+- **Emparejamiento para Orbital** (JT-1, 2 dic 2026): cada vez que StikDebug prepara o cambia `pairingFile.plist`
+  lo deja en el llavero compartido (`mx.iracheta.orbital.partidas`, cuenta `modo-rapido.emparejamiento`), para que
+  Orbital encienda el modo rápido sin pasar por StikDebug. Por eso sus entitlements piden ese grupo de llavero.
 - Lo demás del parche: el bundle y el grupo de apps con nuestro prefijo (`mx.iracheta.orbital`), sin el grupo de StikDebug original.
 
 ## nxnative (juegos de Switch convertidos en app: Mario Party Superstars, Luigi's Mansion 3, Mario Kart 8 Deluxe)
