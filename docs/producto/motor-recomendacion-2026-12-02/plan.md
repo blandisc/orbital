@@ -268,6 +268,18 @@ Crítica exigente: no decir dos veces (el logo es el título), nada decorativo s
 
 Fer pidió no construir la órbita: la saga pasa a mosaico (EN6, Saga en mosaico: la que sigue en grande con su logo, las vistas en chico con su línea, «2 de 3 vistas»). Las ocho entradas EN1–EN8 quedan con las reglas de la vuelta anterior aplicadas: logo como título, una sola señal de «ya lo viste», foco con aro blanco, solo se mueve lo enfocado, oscurecido suave, filo de luz, números alineados. Espera SM-1, UX-1, AR-1, MV-2, BA-2 y EN-8 (recomendadas). SO-2 queda descartada.
 
+## Fer decidió y dónde van (3 dic, séptima vuelta)
+
+Fer: fuera el Mosaico de momento vivo (EN7) y con él la lluvia; las otras siete aprobadas con la lupa (UX-1, AR-1, SM-1, BA-2). «Pon de acuerdo a tu recomendación… vamos a construirlas».
+
+LU-1, por papel:
+- **Inicio** (seguir): portada de siempre; EN3 en «Seguir viendo» con fotograma del capítulo; EN6 saga en mosaico solo si faltan 1 o 2; EN2 en «Porque viste…»; canales; EN4 en el Top 10.
+- **Para ti** (descubrir, casa del motor): EN1 póster grande, EN8 banda con atmósfera (una por pantalla), más EN2 y EN1 que arma el motor.
+- **Explorar** (lo de todos): EN5 Llega pronto con «Avísame»; EN4 en «Lo más popular hoy».
+- La Consola, igual en su Inicio, Para ti y búsqueda.
+
+BM-1: en el Móvil la Banda pone la película enfocada grande arriba (16:9, logo, «Ver», termina a las…) y los cinco pósters chicos abajo para pasar con el pulgar.
+
 ## Principio: piezas fijas, recetas fijas, solo se llenan datos e imágenes
 
 Seis piezas en el catálogo, ninguna más:
