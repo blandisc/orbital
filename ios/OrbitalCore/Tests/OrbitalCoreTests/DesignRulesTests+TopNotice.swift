@@ -55,7 +55,7 @@ extension DesignRulesTests {
         XCTAssertLessThanOrEqual(Int(seconds) ?? 99, 3, "el aviso del ×2 fijo dura un par de segundos")
 
         let screens = try sources(["Screens"])
-        let gestures = try XCTUnwrap(screens.first { $0.name == "PlayerScreen+Gestos.swift" }).lines.joined(separator: "\n")
+        let gestures = try XCTUnwrap(screens.first { $0.name == "PlayerScreen+Rapido.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(gestures.contains("drag.fastForwardLinger || controlsVisible"), "fijo, se va solo y vuelve con los controles")
         XCTAssertTrue(gestures.contains("if wasHolding, drag.fastForwardLocked { lingerSpeedPill() }"), "al soltar fijo, se va solo")
         XCTAssertTrue(gestures.contains("WindowMetrics.halves"), "en el Duo abierto, en la mitad derecha y no sobre el pliegue")

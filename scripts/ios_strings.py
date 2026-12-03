@@ -19,6 +19,22 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    # Pausa del juego dentro (PX-B · MO-B · HB-B) y el ×2 del reproductor (VX-C · PO-A), 3 dic 2026.
+    "Acelerando ×%lld": "Speeding up ×%lld", "Acelerar ×%lld": "Speed up ×%lld", "Botones": "Buttons",
+    "Conservarlo": "Keep it", "El juego, en pausa": "The game, paused", "Guardar ahora": "Save now",
+    "Guarda un momento y vuelve a él cuando quieras.": "Save a moment and come back to it whenever you want.",
+    "Guardar momento": "Save moment", "Momento guardado": "Moment saved", "Momento de %@": "Moment from %@",
+    "Juego dentro: no se borró un momento (%@)": "Game inside: a moment wasn't deleted (%@)",
+    "Juego dentro: no se pudo deshacer la vuelta": "Game inside: couldn't undo going back",
+    "O mantén «Orbital» mientras juegas": "Or hold “Orbital” while you play", "Reemplaza el más viejo": "Replaces the oldest",
+    "Se borró el más viejo (caben %@)": "The oldest was deleted (%@ fit)",
+    "Sigues justo aquí al volver. Tu avance va a la TV": "You'll pick up right here. Your progress goes to the TV",
+    "Todos tus momentos, %@ de %@": "All your moments, %@ of %@", "Tus momentos": "Your moments",
+    "Volver aquí": "Go back here", "Volviste a ese momento": "You went back to that moment",
+    "Volviste a ese momento. «Deshacer» está arriba.": "You went back to that moment. “Undo” is at the top.",
+    "Vuelve a este momento": "Goes back to this moment", "¿Borrar este momento?": "Delete this moment?",
+    "Fija": "Locked", "Toca para volver a la velocidad normal": "Tap to go back to normal speed",
+    "Velocidad 2×": "Speed 2×", "Velocidad 2×, fija": "Speed 2×, locked", "Velocidad normal": "Normal speed",
     # El idioma de fichas también pone la ficha de tus juegos (3 dic 2026), como dice la TV.
     "De qué tratan y sus pósters, también tus juegos": "What they're about and their posters, your games too",
     # Switch que tu Mac prepara y la vitrina de cada consola (ES-A · PC-A, 3 dic 2026).
