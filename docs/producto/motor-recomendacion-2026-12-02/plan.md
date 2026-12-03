@@ -1,6 +1,6 @@
 # Motor de recomendación: funciones, universos y hora (2 dic 2026)
 
-Propuesta para construir: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe (temas, motor y 16 módulos; espera M1–M8, IA y temas) · Entradas de Orbital: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera EV1–EV8 y PZ; GR, IA, CN y M1–M8 siguen abiertos)
+Propuesta para construir: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe (temas, motor y 16 módulos; espera M1–M8, IA y temas) · Entradas de Orbital: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera SO, MV y BA, además de EV y PZ; GR, IA, CN y M1–M8 siguen abiertos)
 
 ## Lo que Fer decidió
 
@@ -221,6 +221,36 @@ Fer pidió entradas más creativas, personalizables y pulidas, vistas como las r
 | EV8 | Cifras del momento y puntos de avance |
 
 El panel «Personaliza» prende y apaga partes de la receta: tamaño, hora de término, porqué, marcas, esquinas y el foco que se mueve solo. Recomiendo PZ-1: que en Ajustes de cada persona solo aparezcan el tamaño y la hora de término.
+
+## Las tres con mundo propio: SO, MV y BA (3 dic, cuarta vuelta)
+
+Fer quiere más pulidas, y con arte, las tres entradas que no son genéricas. Las demás quedan como están.
+
+**SO · Saga en órbita.** Es una pieza grande arriba de Inicio.
+
+- El fondo es el arte de la película que sigue (Glass), oscurecido solo donde va el texto, con su logo.
+- Los tres pósters van sobre una elipse. El tramo ya recorrido va punteado en turquesa.
+- La que sigue palpita con un halo lento; las ya vistas se ven apagadas y con palomita.
+- Abajo dice cuánto llevas de la saga («3 h 43 de 5 h 52») y a qué hora terminas.
+- En el Móvil, el arte va arriba y la órbita debajo.
+
+**MV · Mosaico de momento vivo.**
+
+- Si llueve de verdad, el mosaico llueve.
+- Tres pósters en abanico muestran lo que trae adentro.
+- Un dato vivo en vidrio, con un punto turquesa cuando «está pasando ahora».
+
+**BA · Banda con atmósfera.**
+
+- La luz de fondo es el fotograma de la película enfocada y cambia al moverte.
+- La enfocada se abre a paisaje, con su logo, «Ver» y la hora de término.
+- Encabezado editorial con cifras y puntos de avance.
+
+Recomendaciones:
+
+- **SO-1:** solo cuando te falten una o dos películas.
+- **MV-1:** la lluvia solo con lluvia real.
+- **BA-1:** una banda por pantalla.
 
 ## Principio: piezas fijas, recetas fijas, solo se llenan datos e imágenes
 
