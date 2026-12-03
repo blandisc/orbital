@@ -64,13 +64,24 @@ struct ShelfPoster: View {
     var ownList = false
     /// Un toque en el marcador de Mi lista lo quita de ahí (con «Deshacer»).
     var unbookmark: (() -> Void)? = nil
+    /// Las entradas de Para ti (EN1 póster grande, EN2 paisaje con logo); `.classic`, el póster de siempre.
+    var entrada: ShelfEntrada = .classic
     let onDismiss: (Suggestion) -> Void
     @State private var taps = 0
+    @Environment(\.entradaFocusID) private var focusID
 
     var body: some View {
         Group {
+            let s = suggestion, name = titleName(suggestion.title, id: suggestion.imdb, kind: suggestion.kind), focused = focusID == suggestion.id
             if style == .top10, let rank = suggestion.rank {
-                TitleNavigationLink(route: suggestion.route) { RankedPosterCard(rank: rank, title: titleName(suggestion.title, id: suggestion.imdb, kind: suggestion.kind), poster: suggestion.poster, movement: suggestion.movement, isNew: suggestion.isNew, zoom: suggestion.route) }.buttonStyle(.plain)
+                TitleNavigationLink(route: s.route) { RankedPosterCard(rank: rank, title: name, poster: s.poster, movement: s.movement, isNew: s.isNew, zoom: s.route, focused: focused) }.buttonStyle(.plain)
+            } else if entrada == .poster {
+                TitleNavigationLink(route: s.route) { EntradaPoster(title: name, poster: s.poster, isNew: s.isNew, runtime: s.kind == "movie" ? s.runtime : nil, focused: focused) }.buttonStyle(.plain)
+            } else if entrada == .landscape {
+                TitleNavigationLink(route: s.route) {
+                    EntradaLandscape(title: name, wide: s.wide, logo: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), reason: Text(badgeKey(s.reason)), focused: focused)
+                }
+                .buttonStyle(.plain)
             } else {
                 TitleLink(route: suggestion.route, badge: badge.flatMap(badgeText), badgeSymbol: badge.flatMap(badgeSymbol), platformRank: platformRank, bookmarked: inList, unbookmark: unbookmark, rank: style == .platform ? suggestion.rank : nil, width: width,
                           detail: yearAndKind(year: suggestion.year.map(String.init) ?? "", kind: suggestion.kind))
@@ -191,6 +202,7 @@ struct PlanPoster: View {
     var style: ShelfPlan.Style
     var badge: PosterBadge? = nil
     var width: CGFloat = DS.Poster.railWidth
+    var entrada: ShelfEntrada = .classic
 
     var body: some View {
         let _ = model.track()   // el modelo llega suelto: así se vuelve a pintar cuando cambia
@@ -198,7 +210,7 @@ struct PlanPoster: View {
         let own = TitleActions.isEditable(listID: plan.id)
         // En Mi lista todo está ahí: el marcador sobra.
         ShelfPoster(suggestion: suggestion, style: style, inList: plan.id != "watchlist" && model.watchlistKeys.contains(suggestion.imdb),
-                    badge: badge, width: width, favorite: favorites, ownList: own, unbookmark: { unbookmark() }) { dismissed in
+                    badge: badge, width: width, favorite: favorites, ownList: own, unbookmark: { unbookmark() }, entrada: entrada) { dismissed in
             Task {
                 if favorites { await env.removeFavorite(dismissed) }
                 else if own { await removeFromShelf(dismissed) }
@@ -224,4 +236,59 @@ struct PlanPoster: View {
 /// Las listas que traen tus complementos: sin ellos en esta versión (Orbital, App Store), no se nombran.
 @MainActor private var addonEyebrow: Text {
     AppEnvironment.shared.services.capabilities.instantStreams ? Text("De tus complementos") : Text("De tus listas")   // edición: el primero solo con instantStreams
+}
+
+/// Cómo se pinta un estante de Para ti: el póster de siempre o una de las entradas (plan del motor de recomendación, 3 dic 2026).
+enum ShelfEntrada { case classic, poster, landscape }
+
+/// EN8 en Para ti: la banda con atmósfera, hecha con el estante de tendencias (o el segundo). Una por pantalla.
+struct ForYouBand: View {
+    let model: ParaTiModel
+    let plans: [ShelfPlan]
+    @Environment(AppEnvironment.self) private var env
+
+    /// Qué entrada lleva cada estante: los Top 10 su cifra (EN4); los demás, EN1 y EN2 alternados.
+    static func entrada(_ plan: ShelfPlan, index: Int) -> ShelfEntrada {
+        guard plan.style != .top10, plan.style != .platform else { return .classic }
+        return index.isMultiple(of: 2) ? .poster : .landscape
+    }
+
+    var body: some View {
+        let _ = model.track()
+        let plan = plans.first { $0.id == "trend" } ?? (plans.count > 1 ? plans[1] : nil)
+        if let plan {
+            let items = model.items(for: plan).filter { !$0.wide.isEmpty }
+            if items.count >= 2 {
+                AtmosphereBand(items: items, eyebrow: Text("Lo que todos están viendo"), title: Text("Para esta noche")) { s in Task { await env.play(s) } }
+            }
+        }
+    }
+}
+
+/// EN5 en Explorar: «Llega pronto» (los estrenos de cine de tu país), cada uno con «Avísame». Sin clave de TMDB, nada.
+struct ComingSoonShelf: View {
+    @State private var model = ModelObserver(ComingSoonModel(AppEnvironment.shared.services))
+    @Environment(AppEnvironment.self) private var env
+
+    var body: some View {
+        let m = model.model
+        VStack(spacing: 0) {   // vacío sigue existiendo: su `.task` corre
+            if !m.items.isEmpty {
+                Shelf(title: Text("Llega pronto"), eyebrow: Text("Estrenos en cines")) {
+                    ForEach(m.items) { r in ComingSoonEntry(release: r, reminded: m.reminds(r)) { toggle(r) } }
+                }
+            }
+        }
+        .task { await m.load() }
+    }
+
+    private func toggle(_ r: UpcomingRelease) {
+        let language = env.services.appSettings.uiLanguage
+        if model.model.toggle(r) {
+            Task { await ComingSoonNotifier.schedule(r, language: language) }
+            env.notify("Te aviso ese día", detail: r.title, tone: .info)
+        } else {
+            ComingSoonNotifier.cancel(r)
+        }
+    }
 }

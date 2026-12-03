@@ -204,3 +204,21 @@ extension Tmdb {
                              born: raw["birthday"]?.nonEmptyString, place: raw["place_of_birth"]?.nonEmptyString, credits: Array(credits.prefix(40)))
     }
 }
+
+/// Un estreno que viene (EN5, «Llega pronto»): arte oficial de TMDB y el día en que sale.
+public struct UpcomingRelease: Sendable, Equatable, Identifiable, Hashable {
+    public var tmdbID: Int
+    public var title: String
+    public var poster: String?
+    public var backdrop: String?
+    public var date: Date
+    public var id: String { "movie:\(tmdbID)" }
+    public init(tmdbID: Int, title: String, poster: String?, backdrop: String?, date: Date) {
+        self.tmdbID = tmdbID; self.title = title; self.poster = poster; self.backdrop = backdrop; self.date = date
+    }
+
+    /// Cuántos días faltan (0: hoy).
+    public func daysLeft(from now: Date = Date(), calendar: Calendar = .current) -> Int {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
+    }
+}

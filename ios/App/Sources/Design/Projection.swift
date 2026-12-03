@@ -88,20 +88,36 @@ struct StillCard: View {
     var width: CGFloat? = DS.Poster.stillWidth
     /// Si `art` no carga (`PosterView.fallback`).
     var fallback: String? = nil
+    /// EN3 (3 dic 2026): enfocada, dice a qué hora terminas y qué sigue («Después: T4 E4»).
+    var focused = false
+    var endsIn: Int?
+    var after: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View { bodyContent.pointerHover(.lift) }
     @ViewBuilder private var bodyContent: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            ZStack(alignment: .bottom) {
+            // UX-1: el avance es una línea clara bajo el fotograma, no encima.
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
                 PosterView(url: art, title: title, aspect: DS.Poster.stillAspect, fallback: fallback).accessibilityHidden(true)
-                if let progress { DSProgress(fraction: progress).padding(.horizontal, DS.Space.s2).padding(.bottom, DS.Space.s2) }
+                    .entradaEdge()
+                    .entradaFocus(focused)
+                if let progress { WatchedLine(fraction: progress) }
             }
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 Text(title).recipe(.cardTitle).lineLimit(1)
                 if !data.isEmpty { DataLine(parts: data) }
+                if focused, endsIn != nil || after != nil {
+                    VStack(alignment: .leading, spacing: 0) {
+                        if let endsIn, endsIn > 0 { EndsAt(minutes: endsIn) }
+                        if let after { Text("Después: \(after)").recipe(.data, color: DS.eyebrow).lineLimit(1) }   // lo que sigue, en turquesa
+                    }
+                    .transition(DS.Motion.appear(reduceMotion))
+                }
             }
         }
         .frame(width: width)
+        .animation(DS.Motion.base(reduceMotion), value: focused)
         .accessibilityElement(children: .combine)
     }
 }

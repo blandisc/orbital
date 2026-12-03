@@ -224,6 +224,7 @@ struct BecauseCard<Related: View>: View {
     var stopSeeding: ((String) -> Void)? = nil
     @ViewBuilder var related: Related
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var relatedFocus: String?
 
     private var index: Int { seeds.firstIndex { $0.id == selected } ?? 0 }
     private var current: BecauseSeed? { seeds.indices.contains(index) ? seeds[index] : seeds.first }
@@ -244,7 +245,10 @@ struct BecauseCard<Related: View>: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(spacing: DS.Space.s2) { related }
                             .environment(\.posterCaptions, false)
+                            .environment(\.entradaFocusID, relatedFocus)   // EN2: la del margen es la enfocada
+                            .scrollTargetLayout()
                     }
+                    .scrollPosition(id: $relatedFocus, anchor: .leading)
                     .pagingArrows()   // C4: ‹ › con el puntero
                     .rowEdge(.inCard)   // dentro de la tarjeta: los pósters no se salen a los lados (Mac, 22 nov 2026)
                 case .loading:

@@ -29,6 +29,7 @@ struct HomeView: View {
     @Namespace private var simpsonsZoom
     @State private var continueSort: ListSort = .added
     @State private var continueKind = ""
+    @State private var continueFocus: String?   // EN3: la primera de «Seguir viendo» (la del margen) es la enfocada
     /// El alto de cada renglón de «Tu watchlist», que crece con el tamaño de letra.
     @ScaledMetric(relativeTo: .body) private var watchRow = DS.Editorial.watchlistRow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -99,6 +100,7 @@ struct HomeView: View {
             }
             .entrance("home:picks", order: 1)
         }
+        if kind != "series" { HomeSaga { openTitle = $0 }.entrance("home:saga", order: 2) }   // EN6: la saga a la que le faltan 1 o 2
         HomeBecause(model: because.model, kind: kind).entrance("home:because", order: 2)
         if kind != "movie" {   // solo series; la dona de «Un Simpson al azar» va en su encabezado (I9)
             HomeChannels(model: channels.model, simpsons: env.services.capabilities.personal ? { rollingSimpsons = true } : nil, simpsonsZoom: simpsonsZoom).entrance("home:channels", order: 3)
@@ -442,8 +444,9 @@ struct HomeView: View {
                             env.ui.playerSource = PlayerZoomID(metaID: item.metaID, slot: "continue")
                             Task { await env.play(item) }
                         } label: {
-                            StillCard(title: titleName(item.title, id: item.metaID, kind: item.kind), art: item.background ?? item.poster, data: continueData(item), progress: item.progress,
-                                      width: HomeBoard.duo ? HomeBoard.duoCardWidth : DS.Poster.stillWidth, fallback: item.background == nil ? nil : item.poster)
+                            StillCard(title: titleName(item.title, id: item.metaID, kind: item.kind), art: item.still, data: continueData(item), progress: item.progress,
+                                      width: HomeBoard.duo ? HomeBoard.duoCardWidth : DS.Poster.stillWidth, fallback: item.background ?? item.poster,
+                                      focused: item.id == (continueFocus ?? items.first?.id), endsIn: item.leftMinutes, after: item.after(env.services.episodeLabel))
                                 .playerZoomSource(PlayerZoomID(metaID: item.metaID, slot: "continue"))
                         }
                         .buttonStyle(.plain)
@@ -463,6 +466,7 @@ struct HomeView: View {
                 .scrollTargetLayout()
                 .animation(DS.Motion.snap(reduceMotion) ?? DS.Motion.fade, value: items.map(\.id))
             }
+            .scrollPosition(id: $continueFocus, anchor: .leading)
             .contentMargins(.horizontal, DS.Space.gutter, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .rowEdge(.bleeds)

@@ -47,7 +47,8 @@ struct HomeBecause: View {
                            choose: { id in if let pick = pool.first(where: { $0.imdb == id }) { Task { await model.choose(pick) } } },
                            artBackdrop: true,
                            stopSeeding: { id in if let pick = pool.first(where: { $0.imdb == id }) { stop(pick) } }) {
-            ForEach(items) { s in TitleLink(route: s.route, width: DS.Collections.relatedPoster) }
+            // EN2: paisaje con el logo como título; la enfocada sube el logo y dice el porqué en turquesa.
+            ForEach(items) { s in BecauseLandscape(suggestion: s, seed: because.seed, first: items.first?.id) }
         }
         .padding(.horizontal, DS.Space.gutter)
         // Los pósters de los vecinos (lo siguiente que vas a tocar), de antemano: al cambiar ya están.
@@ -74,5 +75,24 @@ struct HomeBecause: View {
         var parts = [Strings.tr(e.kind == "movie" ? "Película" : "Serie", language: language)]
         if let year = e.year { parts.append(String(year)) }
         return BecauseSeed(id: e.imdb, title: e.title, poster: String(format: ForYou.metahubPoster, e.imdb), detail: parts.joined(separator: " · "), kind: e.kind == "movie" ? "movie" : "series")
+    }
+}
+
+/// EN2 dentro de «Por lo que viste»: abre la ficha; enfocada (la del margen), el porqué.
+private struct BecauseLandscape: View {
+    let suggestion: Suggestion
+    let seed: TraktEntry
+    let first: String?
+    @Environment(\.entradaFocusID) private var focusID
+    @Environment(\.titleName) private var titleName
+
+    var body: some View {
+        let s = suggestion
+        TitleNavigationLink(route: s.route) {
+            EntradaLandscape(title: titleName(s.title, id: s.imdb, kind: s.kind), wide: s.wide, logo: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind),
+                             reason: Text("Porque viste \(titleName(seed.title, id: seed.imdb, kind: seed.kind))"), focused: s.id == (focusID ?? first))
+        }
+        .buttonStyle(.plain)
+        .id(s.id)
     }
 }

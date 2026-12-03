@@ -185,7 +185,8 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
             body = ["translations": [["iso_639_1": "es", "iso_3166_1": "ES", "data": ["title": .string(Self.demoSpanish[id - 300].1), "name": .string(Self.demoSpanish[id - 300].1),
                                                                                       "overview": "Sinopsis de demostración en español de España."]]]]
         } else if let id = Int(url.lastPathComponent), id >= 300, Self.demoSpanish.indices.contains(id - 300) {
-            body = ["id": .int(id), "title": .string(Self.demoSpanish[id - 300].1), "name": .string(Self.demoSpanish[id - 300].1), "overview": ""]
+            body = ["id": .int(id), "title": .string(Self.demoSpanish[id - 300].1), "name": .string(Self.demoSpanish[id - 300].1), "overview": "",
+                    "imdb_id": .string(Self.demoSpanish[id - 300].0), "runtime": 166, "belongs_to_collection": ["id": 9, "name": "Dune: colección"]]
         } else if path.hasPrefix("/person/") {
             body = ["id": 1, "name": "Steve Carell", "birthday": "1962-08-16", "place_of_birth": "Concord, Massachusetts",
                     "biography": "Actor, comediante y productor estadounidense. Conocido por Michael Scott en The Office, y por Foxcatcher, Little Miss Sunshine y The Big Short.",
@@ -208,9 +209,19 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
         } else if let id = Int(url.lastPathComponent), id >= 100, Self.demoIMDb.indices.contains(id - 100) {
             let pick = Self.demoIMDb[id - 100]
             body = ["id": .int(id), "title": .string(pick.1), "name": .string(pick.1), "imdb_id": .string(pick.0), "release_date": "2024-03-01", "first_air_date": "2024-03-01"]
+        } else if path.hasPrefix("/movie/upcoming") {
+            // EN5 «Llega pronto»: estrenos de mentira a 2, 9 y 23 días (arte de metahub de títulos reales).
+            let day = { (n: Int) -> JSON in
+                let c = Calendar.current.dateComponents([.year, .month, .day], from: Calendar.current.date(byAdding: .day, value: n, to: Date())!)
+                return .string(String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!))
+            }
+            body = ["results": .array(Self.demoIMDb.prefix(3).enumerated().map { i, pick in
+                ["id": .int(100 + i), "title": .string(pick.1), "release_date": day([2, 9, 23][i]), "poster_path": "/u.jpg", "backdrop_path": "/b.jpg"]
+            })]
         } else if path.hasPrefix("/collection/") {
-            body = ["name": "Dune: colección", "parts": [["id": 5, "title": "Dune", "release_date": "2021-09-15", "poster_path": "/d1.jpg"],
-                                                        ["id": 6, "title": "Dune: Part Two", "release_date": "2024-02-27", "poster_path": "/d2.jpg"]]]
+            // EN6: Duna (302) y Duna: Parte dos (300), con su id de IMDb (la saga en mosaico de Inicio: viste la primera).
+            body = ["name": "Dune: colección", "parts": [["id": 302, "title": "Duna", "release_date": "2021-09-15", "poster_path": "/d1.jpg"],
+                                                        ["id": 300, "title": "Duna: Parte dos", "release_date": "2024-02-27", "poster_path": "/d2.jpg"]]]
         } else {
             body = ["id": 1, "vote_average": .double(8.6), "vote_count": 4000, "belongs_to_collection": ["id": 9],
                     "networks": [["name": "NBC"]], "created_by": [["id": 7, "name": "Greg Daniels"]],

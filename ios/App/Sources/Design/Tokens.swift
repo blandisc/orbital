@@ -437,7 +437,6 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         static let rankNumber = CGFloat(DesignTokens.Size.rankNumber)
         /// La cifra de un Top 10: enorme y pesada; no crece con Dynamic Type (es un adorno, el puesto ya se dice en la etiqueta).
         /// Como la TV (`.card-ranked__number`): la letra de siempre en negrita y las cifras juntas (`--tracking-rank: -.08em`).
-        static var rankFont: Font { .system(size: rankNumber, weight: .bold) }
         static let rankTracking = -rankNumber * 0.08
         /// El «10»: sus cifras más juntas y el póster encima de parte del cero (no empuja el póster ni se achata).
         static let rankTwoDigitsOverlap = rankNumber * 0.42

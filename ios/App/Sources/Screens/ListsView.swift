@@ -182,7 +182,8 @@ struct ListsView: View {
                     // al entrar la primera vez (665 ms trabado); ahora solo las que se ven.
                     ShelfStack(lazy: Self.lazyShelves, spacing: DS.Layout.betweenSubsections) {
                     ForEach(Array(generalShelves.enumerated()), id: \.element.id) { i, plan in
-                        shelf(plan).entrance("shelf:" + plan.id, order: i).id(plan.id).perfTag("paraTi.shelf")   // entran escalonados
+                        shelf(plan, index: i).entrance("shelf:" + plan.id, order: i).id(plan.id).perfTag("paraTi.shelf")   // entran escalonados
+                        if i == 0 { ForYouBand(model: model, plans: generalShelves) }   // EN8: una banda con atmósfera, una por pantalla
                         // «Lo más popular hoy», una franja más (BX, Fernando, 9 nov 2026): después de la segunda, no arriba.
                         if i == min(Self.popularAfter, generalShelves.count) - 1 { popularToday }
                     }
@@ -263,6 +264,7 @@ struct ListsView: View {
     /// «Lo más popular hoy» si ya llegó (sin él, la franja no se dibuja vacía).
     @ViewBuilder private var popularToday: some View {
         if !catalog.model.popular.isEmpty { PopularTodayShelf(items: catalog.model.popular).id("popular-today") }   // `-demo-shelf popular-today`
+        ComingSoonShelf().id("coming-soon")   // EN5: lo que llega pronto, con «Avísame»
     }
 
     /// Las tres portadas de cada tarjeta de una fila, sin repetir las de las tarjetas de antes (`CoverSpread`).
@@ -532,13 +534,13 @@ struct ListsView: View {
         }
     }
 
-    private func shelf(_ plan: ShelfPlan) -> some View {
+    private func shelf(_ plan: ShelfPlan, index: Int = 0) -> some View {
         let items = model.items(for: plan)
         // El porqué arriba del título (como una revista).
         return Shelf(title: shelfTitle(plan),
                      route: ShelfRoute(id: plan.id), loading: model.isLoading(shelf: plan) && items.isEmpty, source: shelfSource(plan), eyebrow: shelfMeta(plan)) {
             ForEach(items) { s in
-                PlanPoster(suggestion: s, plan: plan, model: model, style: plan.style, badge: model.badges[s.imdb])
+                PlanPoster(suggestion: s, plan: plan, model: model, style: plan.style, badge: model.badges[s.imdb], entrada: ForYouBand.entrada(plan, index: index))
             }
         }
         // Los Top 10 (y los rankings de plataformas), con sus pósters pedidos en cuanto llega la lista.

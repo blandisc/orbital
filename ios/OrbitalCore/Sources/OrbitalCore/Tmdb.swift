@@ -251,6 +251,29 @@ public struct Tmdb: Sendable {
         return (sagaID, name)
     }
 
+    /// Las partes de una saga por su id, en orden de estreno (EN6, la saga en mosaico de Inicio).
+    public func collectionParts(id: Int) async throws -> (name: String, parts: [TmdbTitle]) {
+        let collection = try await get("/collection/\(id)")
+        let parts = (collection["parts"]?.array ?? []).compactMap { Tmdb.title($0, kind: "movie") }.sorted { ($0.year ?? .max) < ($1.year ?? .max) }
+        return (collection["name"]?.string ?? "", parts)
+    }
+
+    /// EN5 «Llega pronto»: las películas que se estrenan en cines de tu país en las próximas semanas, de la más cercana a la
+    /// más lejana (lo de todos, no lo tuyo). Solo las que aún no salen.
+    public func upcomingMovies(region: String, today: Date = Date()) async throws -> [UpcomingRelease] {
+        let data = try await get("/movie/upcoming", [("region", region), ("page", "1")])
+        let parse = DateFormatter()
+        parse.dateFormat = "yyyy-MM-dd"
+        parse.locale = Locale(identifier: "en_US_POSIX")
+        let start = Calendar.current.startOfDay(for: today)
+        return (data["results"]?.array ?? []).compactMap { j -> UpcomingRelease? in
+            guard let id = j["id"]?.intValue, let name = (j["title"]?.nonEmptyString ?? j["name"]?.nonEmptyString),
+                  let day = j["release_date"]?.string.flatMap(parse.date(from:)), day > start else { return nil }
+            return UpcomingRelease(tmdbID: id, title: name, poster: Tmdb.image(j["poster_path"], size: "w342"), backdrop: Tmdb.image(j["backdrop_path"], size: "w780"), date: day)
+        }
+        .sorted { $0.date < $1.date }
+    }
+
     /// El mejor póster sin texto de un título (TMDB marca sin idioma los que no traen el nombre impreso): el arte de un marco alto,
     /// como la portada de la ficha en el iPhone. nil si no tiene.
     public func textlessPoster(kind: String, tmdbID: Int) async throws -> String? {
