@@ -1,0 +1,153 @@
+<title>Juegos en Orbital: cómo quedó</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: un informe para decidir, en español llano
+   IDEA el recorrido de un juego, de la TV a tus manos, como una línea de metro con estaciones
+   PICTURE la línea TV → iPhone con sus estaciones y, debajo, la tabla de consolas
+   COLOUR grafito y papel de Orbital, turquesa de la luna para lo hecho, ámbar para lo que falta
+   TYPE Inter Tight títulos, Inter texto
+   LAYOUT arriba la conclusión y la línea a todo lo ancho; luego tabla; luego tres opciones en columnas */
+:root{--bg:#f6f5f1;--card:#fff;--fg:#17171a;--muted:#5d5d66;--line:#e2e0da;--teal:#0f8f80;--teal-bg:#e2f4f1;--amber:#9a6400;--amber-bg:#fbefd9;--red:#a83a3a;
+--scr:#131316;--sfg:#f5f4f0;--smuted:#9a99a3;--sline:#2a2a30;--luna:#5fd6c6;--sans:Inter,-apple-system,"Segoe UI",sans-serif;--disp:"Inter Tight",Inter,-apple-system,sans-serif;--mono:ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f0f12;--card:#18181c;--fg:#f0efea;--muted:#a4a3ab;--line:#2b2b31;--teal:#5fd6c6;--teal-bg:#12302c;--amber:#f0c46c;--amber-bg:#33280f;--red:#f08c8c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f0f12;--card:#18181c;--fg:#f0efea;--muted:#a4a3ab;--line:#2b2b31;--teal:#5fd6c6;--teal-bg:#12302c;--amber:#f0c46c;--amber-bg:#33280f;--red:#f08c8c;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.5;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-block:32px 56px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:36px}
+h1{font-family:var(--disp);font-size:clamp(32px,4.6vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance;max-width:22ch}
+h2{font-family:var(--disp);font-size:24px;letter-spacing:-.01em;margin:0 0 4px}
+h3{font-family:var(--disp);font-size:18px;margin:0}
+p{margin:0;max-width:72ch}.muted{color:var(--muted)}
+.lede{font-size:18px;max-width:64ch}
+/* La línea */
+.linea{background:var(--scr);color:var(--sfg);border-radius:16px;padding:28px 24px 24px;overflow-x:auto}
+.estaciones{display:grid;grid-template-columns:repeat(6,minmax(130px,1fr));position:relative;min-width:820px}
+.estaciones::before{content:"";position:absolute;left:8%;right:8%;top:17px;height:6px;border-radius:3px;background:var(--luna)}
+.est{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:0 6px}
+.punto{width:40px;height:40px;border-radius:50%;background:var(--scr);border:6px solid var(--luna);display:grid;place-items:center;font:700 14px var(--disp);color:var(--sfg);position:relative}
+.est.falta .punto{border-color:#f0c46c}
+.est b{font-family:var(--disp);font-size:16px}
+.est span{font-size:13px;color:var(--smuted);line-height:1.35}
+.leyenda{display:flex;gap:18px;flex-wrap:wrap;margin-top:20px;font-size:13px;color:var(--smuted)}
+.leyenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+/* Tabla */
+.tabla{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:13px}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600;white-space:nowrap}
+.si{color:var(--teal);font-weight:600}.no{color:var(--amber);font-weight:600}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.chip.dentro{background:var(--teal-bg);color:var(--teal)}.chip.app{background:var(--amber-bg);color:var(--amber)}
+/* Opciones */
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.cols{grid-template-columns:1fr}}
+.op{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.op.rec{border:2px solid var(--teal)}
+.cod{font-family:var(--mono);font-size:20px;color:var(--teal);font-weight:600}
+.etq{align-self:flex-start;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--teal-bg);color:var(--teal)}
+ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px;font-size:15px}
+.gana li::marker{content:"＋ ";color:var(--teal)}.pierde li::marker{content:"− ";color:var(--red)}
+.cuesta{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+/* Maqueta de teléfono acostado */
+.tel{background:var(--scr);border-radius:18px;padding:10px;aspect-ratio:2.1/1;display:grid;grid-template-columns:22% 1fr 22%;gap:8px;color:var(--sfg);font-size:11px}
+.tel .pant{background:linear-gradient(160deg,#3c2f63,#1d1830);border-radius:8px;display:grid;place-items:center;font:600 13px var(--disp);position:relative}
+.tel .lado{display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:6px 0}
+.cruz{width:34px;height:34px;background:conic-gradient(#2a2a30 0 0);clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
+.bot{display:grid;grid-template-columns:repeat(2,16px);gap:5px}.bot i{width:16px;height:16px;border-radius:50%;background:#2a2a30}
+.marca{display:inline-flex;align-items:center;gap:4px;background:#2a2a30;border-radius:999px;padding:2px 8px;font-weight:600;font-size:10px}
+.marca::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--luna)}
+.pausa{position:absolute;inset:14% 18%;background:rgba(19,19,22,.92);border-radius:8px;display:flex;flex-direction:column;gap:4px;padding:6px;font:500 10px var(--sans)}
+.pausa b{font-size:10px}.pausa em{font-style:normal;background:#f5f4f0;color:#131316;border-radius:999px;text-align:center;padding:2px 0;font-weight:600}
+.pausa s{text-decoration:none;background:#2a2a30;border-radius:6px;padding:2px 5px}
+.iconos{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.ico{width:46px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--muted)}
+.ico i{width:34px;height:34px;border-radius:9px;display:block}
+.dictar{font-family:var(--mono);background:var(--teal-bg);color:var(--teal);padding:8px 14px;border-radius:8px;align-self:flex-start;font-size:15px}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}@media (max-width:760px){.dos{grid-template-columns:1fr}}
+.caja{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;min-width:0}
+</style>
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:14px">
+<h1>Tus juegos de la TV ya se juegan en el iPhone, sin transmitir</h1>
+<p class="lede">Orbital es la puerta: ves tus juegos, los bajas de la TV, tocas «Jugar» y sigues donde te quedaste. Las portátiles (Game Boy, GBA y DS) ya se juegan <strong>dentro</strong> de Orbital. Las demás consolas todavía abren su propia app, y ahí es donde aún se nota la costura.</p>
+</header>
+
+<section style="display:flex;flex-direction:column;gap:12px">
+<h2>El recorrido de un juego</h2>
+<div class="linea">
+<div class="estaciones">
+<div class="est"><div class="punto">1</div><b>Lo ves</b><span>Pestaña Juegos: lo de la TV con su arte, en tu idioma de datos</span></div>
+<div class="est"><div class="punto">2</div><b>Lo bajas</b><span>De la TV al iPhone, en segundo plano, sigue si se corta; en casa va directo</span></div>
+<div class="est falta"><div class="punto">3</div><b>Switch: tu Mac lo arma</b><span>La TV le pasa el pedido a tu Mac, que lo convierte en su app y la instala; te avisa al terminar</span></div>
+<div class="est"><div class="punto">4</div><b>Tocas «Jugar»</b><span>Orbital le dice a la app qué abrir; el modo rápido evita StikDebug</span></div>
+<div class="est"><div class="punto">5</div><b>Juegas</b><span>Pausa de Orbital, guardar momento, acelerar, trucos y piel «Orbital» (en las portátiles)</span></div>
+<div class="est"><div class="punto">6</div><b>Tu partida te sigue</b><span>Al salir va a la TV sola; al volver, trae la más nueva con su foto</span></div>
+</div>
+<div class="leyenda"><span><i style="background:var(--luna)"></i>Hecho</span><span><i style="background:#f0c46c"></i>Hecho, falta tu «sí» para que la Mac lo haga sola y probarlo en casa</span></div>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:12px">
+<h2>Consola por consola</h2>
+<p class="muted">«Dentro» es en Orbital mismo. «Su app» es una app nuestra aparte (con el nombre de su motor) que Orbital abre.</p>
+<div class="tabla"><table>
+<thead><tr><th>Consola</th><th>Dónde se juega</th><th>Bajar de la TV</th><th>Partida con la TV</th><th>Volver a Orbital</th><th>Lo que falta</th></tr></thead>
+<tbody>
+<tr><td>Game Boy, GBC, GBA</td><td><span class="chip dentro">Dentro</span></td><td class="si">Sí</td><td class="si">Sí</td><td class="si">Es Orbital</td><td>Probar en tu iPhone</td></tr>
+<tr><td>Nintendo DS</td><td><span class="chip dentro">Dentro</span></td><td class="si">Sí</td><td class="si">Sí</td><td class="si">Es Orbital</td><td>El micrófono y las partidas .dsv</td></tr>
+<tr><td>GameCube y Wii</td><td><span class="chip app">iCube</span></td><td class="si">Sí</td><td class="si">Sí (Wii, hoy)</td><td class="si">En su pausa</td><td>Instalar la iCube nueva</td></tr>
+<tr><td>Switch</td><td><span class="chip app">Una app por juego</span></td><td class="si">Vía tu Mac</td><td class="si">Sí</td><td class="muted">Por confirmar</td><td>Tu «sí» al programa de la Mac; la TV al día</td></tr>
+<tr><td>Xbox</td><td><span class="chip app">DukeX</span></td><td class="si">Sí</td><td class="si">Sí</td><td class="si">Sí</td><td>Instalarla nueva y probar</td></tr>
+<tr><td>Xbox 360</td><td><span class="chip app">XeniOS</span></td><td class="si">Sí</td><td class="no">No</td><td class="no">No</td><td>No es nuestra: se abre con «Abrir con…»</td></tr>
+<tr><td>PS4 (God of War III)</td><td><span class="chip app">Olympus</span></td><td class="si">Sí</td><td class="no">Se perdió</td><td class="no">Se perdió</td><td>Rehacer su conexión con Orbital</td></tr>
+</tbody></table></div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:12px">
+<h2>Dónde todavía se nota que son apps distintas</h2>
+<div class="dos">
+<div class="caja"><h3>Al jugar</h3><p>Cada app tiene su propia pausa, su propio aspecto y su «Volver a Orbital» en otro lugar: en iCube está en su menú de pausa y en DukeX al salir del juego. Las portátiles ya tienen la pausa y la piel de Orbital; las demás no.</p></div>
+<div class="caja"><h3>Al cambiar de app</h3><p>Tocas «Jugar» y el iPhone salta a otra app; al volver, otro salto. Además cada app pide su permiso para acelerar (JIT) y aparece suelta en tu pantalla de inicio.</p></div>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:14px">
+<h2>El siguiente paso: tres caminos</h2>
+<p class="muted">El plan que decidiste (K1-A) iba en etapas: una app por consola → una sola «Orbital Juegos» → quizá todo dentro de Orbital. Las portátiles ya brincaron a la tercera. El 2 dic decidiste que GameCube y Xbox siguieran en su app (GX-A).</p>
+<div class="cols">
+
+<article class="op rec"><span class="cod">IJ-A</span><span class="etq">Recomendada</span>
+<h3>Misma pausa y piel de Orbital en todas las apps</h3>
+<div class="tel"><div class="lado"><span class="marca">Orbital</span><div class="cruz"></div></div><div class="pant">Pikmin<div class="pausa"><b>Pikmin · en pausa</b><em>▶ Seguir</em><s>Guardar este momento</s><s>↩ Volver a Orbital</s></div></div><div class="lado"><span></span><div class="bot"><i></i><i></i><i></i><i></i></div></div></div>
+<p>Cada app sigue aparte, pero adentro se ve y se maneja igual que una portátil dentro de Orbital: la misma pausa, el mismo botón «Orbital» y «Volver a Orbital» siempre en el mismo lugar.</p>
+<ul class="gana"><li>Lo que más se nota mientras juegas deja de cambiar de consola en consola.</li><li>No cambia nada de lo que ya funciona (JIT, partidas, bajar).</li><li>Cabe en el plan de etapas: prepara la «Orbital Juegos».</li></ul>
+<ul class="pierde"><li>Sigue el salto de una app a otra al tocar «Jugar».</li></ul>
+<p class="cuesta">Trabajo: medio. Una pieza compartida que entra a iCube, DukeX y las de Switch, como ya se hace con las partidas.</p>
+</article>
+
+<article class="op"><span class="cod">IJ-B</span>
+<h3>Una sola app, «Orbital Juegos», para todas las consolas</h3>
+<div class="iconos"><div class="ico"><i style="background:#3a2f63"></i>Orbital</div><div class="ico"><i style="background:linear-gradient(135deg,#0f8f80,#3a2f63)"></i>Orbital Juegos</div></div>
+<p style="font-size:14px" class="muted">En vez de cuatro o más íconos (iCube, DukeX, uno por juego de Switch…), dos.</p>
+<ul class="gana"><li>Un solo permiso para acelerar y una sola app que mantener.</li><li>Tu pantalla de inicio deja de llenarse de apps de consola.</li></ul>
+<ul class="pierde"><li>Juntar motores de autores distintos en una app: el más trabajo de los tres.</li><li>Los juegos de Switch hoy son una app por juego por cómo se convierten; esos seguirían aparte.</li></ul>
+<p class="cuesta">Trabajo: grande, varias semanas. Conviene después de IJ-A.</p>
+</article>
+
+<article class="op"><span class="cod">IJ-C</span>
+<h3>GameCube y Wii dentro de Orbital, como las portátiles</h3>
+<div class="tel"><div class="lado"><span class="marca">Orbital</span><div class="cruz"></div></div><div class="pant">Wind Waker</div><div class="lado"><span></span><div class="bot"><i></i><i></i><i></i><i></i></div></div></div>
+<ul class="gana"><li>Cero saltos para GameCube y Wii: «Jugar» y ya estás jugando.</li></ul>
+<ul class="pierde"><li>Cambia lo que decidiste el 2 dic (GX-A).</li><li>Orbital necesitaría el permiso de acelerar cada vez que juegas GameCube; si falla, no abre el juego.</li><li>Orbital pesa bastante más.</li></ul>
+<p class="cuesta">Trabajo: grande, con más riesgo de que algo deje de funcionar.</p>
+</article>
+</div>
+<p><strong>Mi recomendación: IJ-A.</strong> Es lo que más vas a sentir al jugar, no rompe nada de lo hecho y deja todo listo para IJ-B cuando quieras dar el salto a una sola app. Antes de eso, lo urgente es instalar en tu iPhone lo que ya está y probarlo en casa, y rehacer Olympus.</p>
+<span class="dictar">IJ-A · IJ-B · IJ-C</span>
+</section>
+
+</div>
