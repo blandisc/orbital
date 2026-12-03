@@ -1,0 +1,209 @@
+<title>Avisos de Orbital: una sola identidad</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: decision page for a PM, calm and exact
+   IDEA the Juegos tab itself: each option drawn as the phone screen Fer would see
+   PICTURE per decision, the real capture of today next to a drawn phone per option
+   COLOUR white ground, ink, Orbital turquoise as the voice; dark phone screens as in the app
+   TYPE Inter, weights do the hierarchy
+   LAYOUT finding + ask on top; each decision a band with options side by side; stack on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--ink:light-dark(#141416,#f1f1f3);--muted:light-dark(#5d5f66,#a3a5ad);--line:light-dark(#e4e4e9,#2a2a30);--card:light-dark(#f6f6f8,#1b1b1f);--tq:light-dark(#0b8a7c,#3fd0bd);--scr:#f4f3f1;--red:#c63d3d;--green:#1f8a4c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line)}
+.wrap{max-width:1200px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.15;letter-spacing:-.015em;margin:0 0 6px}
+.why{color:var(--tq);font-weight:600;margin:0 0 4px;font-size:15px}
+.lede{font-size:18px;max-width:70ch;margin:0}
+p{max-width:72ch}
+.muted{color:var(--muted)}
+.ask{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin-top:22px}
+.ask div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px}
+.ask b{display:block;font-size:20px;color:var(--tq)}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
+.opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.opt.rec{border:2px solid var(--tq)}
+.opt.now{background:transparent}
+.code{display:flex;align-items:center;gap:8px;font-weight:700;font-size:20px;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:600;color:#fff;background:var(--tq);border-radius:999px;padding:2px 10px}
+.opt h3{margin:0;font-size:16px}
+.opt ul{margin:0;padding-left:18px;font-size:14.5px}
+.gain{color:var(--green)}.lose{color:var(--red)}
+.shot{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+.phone{background:var(--scr);border-radius:22px;border:6px solid #111;padding:12px 10px;color:#141416;display:flex;flex-direction:column;gap:9px;aspect-ratio:9/16;overflow:hidden}
+.phone .eye{color:#0b8a7c;font-size:10px;font-weight:600;line-height:1}
+.phone .ttl{font-size:14px;font-weight:700;line-height:1.1}
+.row{display:flex;gap:5px}
+.bx{flex:0 0 27%;aspect-ratio:3/4;border-radius:6px;background:linear-gradient(160deg,var(--c1,#6b1d45),var(--c2,#25101b));position:relative}
+.bx.sm{flex-basis:22%}
+.bx.w{flex:0 0 62%;aspect-ratio:16/10}
+.bx.g{aspect-ratio:1/1}.bx.p{aspect-ratio:.6/1}.bx.d{aspect-ratio:.71/1}
+.bx i{position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-radius:50%;background:rgba(0,0,0,.55);border:1.5px solid #3fcf7a}
+.bx .bar{position:absolute;left:4px;right:4px;bottom:4px;height:3px;border-radius:2px;background:rgba(255,255,255,.3)}
+.bx .bar::after{content:"";display:block;width:60%;height:100%;border-radius:2px;background:#fff}
+.lbl{font-size:8.5px;color:#55575e;line-height:1.15}
+.hero{border-radius:10px;background:linear-gradient(170deg,#2e5aa8,#0f1730);color:#fff;padding:10px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;flex:0 0 34%}
+.hero.dark{background:linear-gradient(170deg,#7a2a1a,#140d0b)}
+.hero b{font-size:13px}.hero small{font-size:8.5px;opacity:.8}
+.btns{display:flex;gap:4px}
+.btn{font-size:8.5px;font-weight:700;border-radius:999px;padding:3px 8px;background:#fff;color:#111}
+.btn.ac{background:#3fd0bd;color:#06231f}.btn.gh{background:rgba(255,255,255,.18);color:#fff}
+.doors{display:flex;gap:5px}
+.door{flex:1;border-radius:7px;background:#fff;height:34px;font-size:8px;padding:4px;font-weight:600}
+.door.dk{background:#24252b;color:#eee}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{font-size:8.5px;border-radius:7px;background:#e6e5e2;padding:4px 6px;font-weight:600}
+.dark .phone,.phone.dk{background:#141416;color:#f1f1f3}
+.phone.dk .lbl{color:#a3a5ad}.phone.dk .eye{color:#3fd0bd}
+.tv{font-size:9px;font-weight:600;background:#e2f4f1;color:#0b5d55;border-radius:7px;padding:4px 6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:3px;background:var(--bg)}
+.seg span{flex:1;text-align:center;font-size:14px;padding:7px 4px;border-radius:999px;white-space:nowrap}
+.seg span.on{background:var(--ink);color:var(--bg);font-weight:600}
+.copy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 16px;font-size:15px;margin-top:14px}
+.copy .h{font-weight:600;color:var(--muted);font-size:13px}
+.copy s{color:var(--muted)}
+.fix{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px;margin-top:16px}
+.fix figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.fix figcaption{font-size:14.5px}
+@media(max-width:900px){.opts,.opts.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.opts,.opts.three{grid-template-columns:minmax(0,1fr)}.copy{grid-template-columns:minmax(0,1fr)}}
+
+.toast{display:flex;align-items:center;gap:7px;border-radius:999px;padding:6px 8px;background:rgba(255,255,255,.82);box-shadow:0 4px 14px rgba(0,0,0,.18);border:1px solid rgba(0,0,0,.06);font-size:9px;line-height:1.2}
+.toast.dk{background:rgba(30,30,34,.86);color:#fff;border-color:rgba(255,255,255,.1)}
+.toast .ic{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10px;color:#fff;flex:none}
+.toast .cv{width:20px;height:27px;border-radius:3px;flex:none;background:linear-gradient(160deg,#e45d8f,#7a1d45)}
+.toast b{display:block;font-size:9.5px}.toast small{color:#5d5f66}.toast.dk small{color:#a3a5ad}
+.toast .ac{margin-left:auto;font-weight:700;background:#141416;color:#fff;border-radius:999px;padding:3px 8px;font-size:8.5px}
+.ok{background:#1f8a4c}.inf{background:#0b8a7c}.warn{background:#c98a12}.bad{background:#c63d3d}
+.stage2{flex:1;border-radius:10px;background:linear-gradient(180deg,#dfe7e6,#f4f3f1);position:relative}
+.tabs{height:22px;border-radius:999px;background:rgba(255,255,255,.9);border:1px solid #ddd}
+.ringdemo{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.ring{width:38px;height:38px;border-radius:50%;background:conic-gradient(#0b8a7c 0 70%,#ddd 70% 100%);display:grid;place-items:center}
+.ring::after{content:"";width:28px;height:28px;border-radius:50%;background:var(--card)}
+.arrow{font-size:18px;color:var(--muted)}
+table.inv{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px}
+table.inv th,table.inv td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.inv th{font-size:13px;color:var(--muted);font-weight:600}
+.lock{background:#1b1b22;border-radius:14px;padding:10px;color:#fff;font-size:12px;display:flex;gap:8px;align-items:center}
+.lock .cv{width:26px;height:34px;border-radius:4px;background:linear-gradient(160deg,#4a8a3a,#1d3a17)}
+</style>
+
+<section class="band"><div class="wrap">
+<p class="why">Avisos del iPhone · 3 dic 2026</p>
+<h1>Orbital avisa con 14 piezas distintas, y algunas se enciman</h1>
+<p class="lede">Revisé todos los avisos de la app. Hay 14 formas distintas de avisar: cuatro cápsulas flotantes, tres tarjetas en la página, una palomita, un póster que vuela, la barra «Jugando…», hojas, coach marks y tres actividades en vivo. Cada una entra, sale y habla a su manera. Lo que notaste con Kirby: al terminar de bajar, el aviso se ve como cualquier «Quitada de Mi lista», sin nada que celebre el juego. Y «Jugando Pikmin» se queda en la pantalla bloqueada aunque ya hayas cerrado el juego. Hay cinco cosas que decidir; dicta los códigos.</p>
+<div class="ask">
+<div><b>AV-A</b>Un solo aviso flotante para toda la app</div>
+<div><b>JD-A</b>Juego bajado: el anillo se cierra y sale la caja del juego</div>
+<div><b>JG-A</b>Quitar «Jugando» de la pantalla bloqueada</div>
+<div><b>JC-A</b>La barra «Jugando en la consola» se queda, sin encimarse</div>
+<div><b>TX-A</b>El mismo tono en todos los textos</div>
+</div>
+<p class="muted" style="font-size:14px;margin-top:14px">Son mis recomendaciones. Las capturas son del simulador, en el 17 Pro con iOS 27. No construyo nada hasta que elijas.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="why">Inventario de hoy</p>
+<h2>Lo que ves ahora</h2>
+<div class="fix">
+<figure><img class="shot" src="img/ya.jpg" alt="Aviso Ya está descargada con un ícono de información"><figcaption>«Ya está descargada»: una buena noticia con el ícono ⓘ de «información».</figcaption></figure>
+<figure><img class="shot" src="img/nocabe.jpg" alt="Aviso No cabe en el iPhone con cifras en MB"><figcaption>«No cabe en el iPhone · Hacen falta 2400 MB y hay 1100 MB libres»: cifras en MB y tres renglones.</figcaption></figure>
+<figure><img class="shot" src="img/encimados.jpg" alt="Ficha de un juego: el aviso Tu avance ya está en la TV encima de los datos, y la barra Jugando en la consola debajo"><figcaption>En la ficha de un juego, «Tu avance ya está en la TV» es otra cápsula (otra pieza), justo encima de la barra «Jugando en la consola»: dos cosas flotando a la vez.</figcaption></figure>
+<figure><img class="shot" src="img/tv-no-responde.jpg" alt="La TV no responde, tarjeta en la portada de Juegos"><figcaption>«La TV no responde»: tarjeta en la página. Está bien que se quede (es un estado, no un aviso).</figcaption></figure>
+</div>
+<table class="inv">
+<tr><th>Pieza de hoy</th><th>Dónde</th><th>Qué hace distinto</th><th>Con AV-A</th></tr>
+<tr><td>Aviso de la app (<code>Toast</code>)</td><td>Abajo, sobre las pestañas; unas 160 llamadas</td><td>Ícono, botón, 4 a 8 s</td><td>Es la base</td></tr>
+<tr><td>Cápsula del reproductor y del juego (<code>DSToastPill</code>, <code>GameExitToast</code>)</td><td>Arriba en el reproductor; abajo en la ficha del juego</td><td>Sin ícono, sin botón, otro tamaño</td><td>Pasa a ser el mismo aviso</td></tr>
+<tr><td>«Subiendo tu avance…» (<code>GameNewsLine</code>)</td><td>Ficha del juego</td><td>Otra cápsula con su ícono</td><td>Pasa a ser el mismo aviso, con avance</td></tr>
+<tr><td>Palomita que sube y póster que vuela</td><td>Ficha y descargas</td><td>Animaciones sueltas</td><td>Una sola: JD-A</td></tr>
+<tr><td>Tarjetas en la página (<code>DSNotice</code>, «Sin internet», «La TV no responde»)</td><td>Dentro del contenido</td><td>Tres tarjetas parecidas</td><td>Se quedan, en una sola pieza de tarjeta</td></tr>
+<tr><td>Barra «Jugando en la consola»</td><td>Sobre las pestañas</td><td>Es un control de la TV, no un aviso</td><td>JC</td></tr>
+<tr><td>Actividad en vivo «Jugando»</td><td>Pantalla bloqueada e isla</td><td>Se queda pegada</td><td>JG</td></tr>
+<tr><td>Hojas, alertas y coach marks</td><td>Encima de todo</td><td>Piden una decisión</td><td>Se quedan como están</td></tr>
+</table>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="why">Una misma identidad</p>
+<h2>AV · El aviso flotante</h2>
+<div class="opts three">
+<div class="opt rec"><div class="code">AV-A <span class="tag">Recomendada</span></div>
+<div class="phone"><div class="stage2"></div>
+<div class="toast"><span class="ic ok">✓</span><span><b>Ya está descargada</b><small>Para ver sin conexión</small></span><span class="ac">Ver</span></div>
+<div class="toast"><span class="ic bad">!</span><span><b>No cabe en tu iPhone</b><small>Faltan 1.3 GB</small></span><span class="ac">Hacer lugar</span></div>
+<div class="tabs"></div></div>
+<h3>Un aviso para todo, con variantes</h3>
+<ul><li class="gain">Mismo lugar (abajo, sobre las pestañas), misma entrada (sube con un rebote suave) y misma salida (se desvanece).</li><li class="gain">Lo que cambia es el tono: el color del ícono (✓ verde, ⓘ turquesa, ! ámbar o rojo), la portada en vez del ícono y un botón si hace falta.</li><li class="gain">Uno a la vez: el siguiente espera su turno y nunca se enciman.</li><li class="gain">En el video, la misma pieza en vidrio oscuro, arriba al centro (lo está viendo la sesión del reproductor).</li><li class="lose">Toca cerca de 160 lugares; casi todos solo cambian de nombre.</li></ul></div>
+<div class="opt"><div class="code">AV-B</div>
+<h3>Solo los avisos de Juegos</h3>
+<ul><li class="gain">Menos cambio hoy.</li><li class="lose">Películas y Juegos seguirían avisando distinto.</li></ul></div>
+<div class="opt"><div class="code">AV-C</div><h3>Como hoy</h3><ul><li class="lose">Catorce piezas, y cápsulas que se enciman.</li></ul></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="why">Lo que notaste con Kirby</p>
+<h2>JD · Cuando un juego termina de bajar</h2>
+<p>Hoy, al terminar sale el mismo aviso que para todo («Kirby ya está en tu iPhone · Jugar»), en la ficha sube una palomita, y fuera de la app llega una notificación. Son tres momentos sueltos y ninguno se siente como «ya es tuyo».</p>
+<div class="opts three">
+<div class="opt rec"><div class="code">JD-A <span class="tag">Recomendada</span></div>
+<div class="ringdemo"><span class="ring"></span><span class="arrow">→</span><span class="ic ok" style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff">✓</span><span class="arrow">→</span></div>
+<div class="toast" style="max-width:300px"><span class="cv"></span><span><b>Kirby & The Amazing Mirror</b><small>Ya está en tu iPhone</small></span><span class="ac" style="background:#0b8a7c">Jugar</span></div>
+<h3>El anillo se cierra y sale la caja</h3>
+<ul><li class="gain">Una sola secuencia, igual en todas partes: el anillo de avance se cierra, se vuelve palomita y de ahí brota el aviso con la caja del juego y «Jugar» en turquesa.</li><li class="gain">Un toque de vibración de «listo». Con «Reducir movimiento», sin animación.</li><li class="gain">Es la misma pieza AV-A, con la portada en lugar del ícono.</li><li class="lose">Dura un poco más que un aviso normal (8 s).</li></ul></div>
+<div class="opt"><div class="code">JD-B</div>
+<div class="phone" style="aspect-ratio:auto"><div style="border-radius:12px;background:#fff;padding:12px;display:flex;gap:10px;align-items:center"><span class="cv" style="width:44px;height:60px;border-radius:5px;background:linear-gradient(160deg,#e45d8f,#7a1d45)"></span><div><b style="font-size:12px">Kirby ya es tuyo</b><div style="font-size:10px;color:#5d5f66">Juégalo sin la TV</div></div></div></div>
+<h3>Tarjeta grande que celebra</h3>
+<ul><li class="gain">Más fiesta.</li><li class="lose">Interrumpe lo que estés haciendo; no es la misma pieza que los demás avisos.</li></ul></div>
+<div class="opt"><div class="code">JD-C</div><h3>Solo la notificación del sistema</h3><ul><li class="gain">Lo más discreto.</li><li class="lose">Con la app abierta se pierde el momento.</li></ul></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="why">«Jugando Pikmin» por mucho tiempo</p>
+<h2>JG · La actividad en vivo «Jugando»</h2>
+<p>Sale de Orbital al abrir un juego en la app de su consola: en la isla y en la pantalla bloqueada dice «Jugando · Pikmin» con un reloj. Orbital no puede ver cuándo cierras el juego (es otra app), así que solo la apaga cuando vuelves a abrir Orbital. Si no vuelves, se queda con el reloj corriendo; iOS solo la marca como vieja a las 4 horas.</p>
+<div class="opts three">
+<div class="opt now"><div class="code">Hoy</div><div class="lock"><span class="cv"></span><div><b>Jugando · Pikmin</b><div style="opacity:.7">2:47:10 ⏱</div></div></div><p class="muted" style="font-size:14px;margin:0">Dibujo de cómo se ve: no hay bandera para capturarla en el simulador.</p></div>
+<div class="opt rec"><div class="code">JG-A <span class="tag">Recomendada</span></div>
+<h3>Quitarla</h3>
+<ul><li class="gain">Se acaba lo que notaste: nada pegado en la pantalla bloqueada.</li><li class="gain">Lo que sí sirve ya está en otro lado: «tu avance se manda» sale al volver, en la ficha.</li><li class="lose">Ya no ves en la isla cuánto llevas jugando.</li></ul></div>
+<div class="opt"><div class="code">JG-B</div>
+<h3>Dejarla, pero que se apague sola a los 30 min</h3>
+<ul><li class="gain">Ves el reloj mientras juegas.</li><li class="lose">Si juegas más de 30 min se apaga sola; si juegas menos, se queda hasta los 30.</li><li class="lose">Sigue sin decirte nada que no sepas.</li></ul></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="why">El otro «Jugando»</p>
+<h2>JC · La barra «Jugando en la consola»</h2>
+<p>Esta no es la de la pantalla bloqueada. Es la barra de arriba de las pestañas, y la manda la TV mientras tiene un juego abierto. Tocarla da «Volver al juego», «Ir al Inicio» y «Cerrar». Se va cuando la TV cierra el juego. Si el juego quedó en pausa, la TV lo cierra sola a los 60 minutos.</p>
+<div class="opts three">
+<div class="opt now"><div class="code">Hoy</div><img class="shot" src="img/jugando-barra.jpg" alt="Barra Elden Ring Jugando en la consola sobre las pestañas"></div>
+<div class="opt rec"><div class="code">JC-A <span class="tag">Recomendada</span></div>
+<h3>Se queda, y los avisos no se le enciman</h3>
+<ul><li class="gain">Es tu control de la TV: de aquí cierras el juego que dejaste abierto.</li><li class="gain">Un aviso que llega mientras está la barra sale encima de ella, nunca tapándola.</li><li class="lose">Mientras la TV tenga el juego abierto, sigue ahí.</li></ul></div>
+<div class="opt"><div class="code">JC-B</div>
+<h3>Solo cuando el juego está en pausa</h3>
+<ul><li class="gain">Aparece menos.</li><li class="lose">Mientras juegas en la TV no tienes a la mano «Cerrar» ni «Ir al Inicio».</li></ul></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="why">El mismo tono</p>
+<h2>TX · Cómo hablan los avisos</h2>
+<p>Regla que propongo: un aviso dice qué pasó en una frase corta; el detalle, si hace falta, en el segundo renglón; tamaños en GB redondeados; el botón es lo que harías después.</p>
+<div class="copy">
+<span class="h">Hoy</span><span class="h">Con TX-A</span>
+<s>ⓘ Ya está descargada · En el iPhone, para ver sin conexión</s><span>✓ Ya está descargada · Para ver sin conexión</span>
+<s>No cabe en el iPhone · Hacen falta 2400 MB y hay 1100 MB libres · Descargas</s><span>No cabe en tu iPhone · Faltan 1.3 GB · Hacer lugar</span>
+<s>Tu partida ya está en la TV (sin ícono)</s><span>✓ Tu partida ya está en la TV</span>
+<s>Subiendo tu avance a la TV…</s><span>Tu avance va a la TV (con su anillo)</span>
+</div>
+<p class="muted" style="font-size:14px;margin-top:14px">Al construir dejo la regla en el sistema de diseño, «Todo aviso flotante es el mismo aviso: mismo lugar, misma entrada y salida, uno a la vez», y una prueba que falle si una pantalla arma su propia cápsula.</p>
+</div></section>
