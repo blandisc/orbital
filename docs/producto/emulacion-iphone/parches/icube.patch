@@ -11,6 +11,160 @@ index 0a08898..1d98780 100644
      TemporaryServerGame.removeAbandoned()
      // Reconnects remote-library game downloads that ran while iCube was suspended or ended.
      BackgroundGameDownloader.shared.activate()
+diff --git a/Source/iOS/App/Common/Orbital/OrbitalJugar.swift b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
+new file mode 100644
+index 0000000..b3f604e
+--- /dev/null
++++ b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
+@@ -0,0 +1,96 @@
++// Orbital (2 dic 2026, reconstruido): «Jugar» desde Orbital en iCube, para cualquier juego de GameCube o Wii.
++import Foundation
++import GameController
++import UIKit
++
++/// El puente con Orbital, con el modelo de DukeX:
++/// - `orbital-icube://jugar` (o arrancar con `ORBITAL_JUGAR=1`, el modo rápido de Orbital, JT-3) toma el pedido del buzón,
++///   trae la partida de la TV y abre el juego por su código de disco.
++/// - La partida es la que manda Orbital en el pedido (`gc-<código>`, o `pikmin` si la TV lo trae anotado): los `.gci` de
++///   ese código en la tarjeta A de su región. Nada fijo por juego. Los lugares que ya se jugaron se recuerdan para juntarlos
++///   al salir aunque iCube se abra sola.
++/// - Dice a Orbital su versión y si el último juego arrancó con el modo rápido.
++@MainActor
++enum OrbitalJugar {
++  static let motor = "icube"
++  /// Orbital ya la preparó con su modo rápido (motor OrbitalJIT): no se va a StikDebug, toma el pedido al arrancar.
++  nonisolated static let preparadoPorOrbital = ProcessInfo.processInfo.environment["ORBITAL_JUGAR"] == "1"
++
++  private static let recordados = "OrbitalJugar.partidas"   // [lugar: código del disco]
++  private static var observador: NSObjectProtocol?
++
++  /// Al arrancar la app (AppDelegate).
++  static func arrancar() {
++    MotorInfo.anunciar(motor: motor, puede: ["buzon", "carpeta"])
++    empezarPartidas()
++    if observador == nil {
++      observador = NotificationCenter.default.addObserver(
++        forName: NSNotification.Name("DOLEmulationDidStartNotification"), object: nil, queue: .main
++      ) { _ in
++        Task { @MainActor in
++          MotorInfo.anotarRapido(JitManager.shared().acquiredJit, motor: motor)
++          TelonOrbital.quitar()
++          aplicarAjustes()
++        }
++      }
++    }
++    if preparadoPorOrbital {
++      NSLog("[Orbital] abierta por Orbital con el modo rápido")
++      tomarPedido()
++    }
++  }
++
++  /// `orbital-icube://jugar`: la dirección no trae nada; lo que hay que abrir viene del buzón.
++  static func abrir(_ url: URL) -> Bool {
++    guard url.scheme?.lowercased() == "orbital-icube" else { return false }
++    tomarPedido()
++    return true
++  }
++
++  static func tomarPedido() {
++    guard let pedido = Buzon.tomar(motor: motor) else { return }
++    NSLog("[Orbital] Orbital pide %@ (%@)", pedido.juego, pedido.abrir ?? "sin disco")
++    // UJ-2: el mismo telón de Orbital, encima de la biblioteca de iCube, hasta que el juego enseña su primer cuadro.
++    juegoDeOrbital = pedido.nombre
++    TelonOrbital.mostrar(nombre: pedido.nombre, motor: motor)
++    Task { @MainActor in
++      if let lugar = pedido.partida, let disco = pedido.abrir { recordar(lugar, disco: disco) }
++      await OrbitalPartidas.shared?.antesDeJugar()
++      if let disco = pedido.abrir, !disco.isEmpty { GameLaunchRequest.launch(gameID: disco) }
++    }
++  }
++
++  /// IJ-A: el juego que abrió Orbital (su nombre). Con él, la pausa de iCube es la de Orbital.
++  static var juegoDeOrbital: String?
++
++  /// UJ-3: los ajustes de jugar que se eligen en Orbital (Ajustes › Juegos › Al jugar), al arrancar cada juego.
++  /// El idioma todavía no: el de la consola GameCube se elige en la configuración de iCube.
++  static func aplicarAjustes() {
++    let ajustes = AjustesDeJuego.leer()
++    DOLConfigBridge.setMainTouchPadOpacity(Float(ajustes.opacidad))
++    UserDefaults.standard.set(ajustes.vibracion, forKey: vibrarClave)
++    if GCController.controllers().isEmpty { ControllerManager.shared.overlayVisible = ajustes.botones }
++    if ajustes.sonido == QuickMute.isMuted { QuickMute.toggle() }
++  }
++
++  /// Lo leen los botones de la pantalla (`TCButton`) antes de vibrar.
++  nonisolated static let vibrarClave = "orbital_vibrar"
++
++  private static func recordar(_ lugar: String, disco: String) {
++    var todos = UserDefaults.standard.dictionary(forKey: recordados) as? [String: String] ?? [:]
++    guard todos[lugar] != disco.uppercased() else { return }
++    todos[lugar] = disco.uppercased()
++    UserDefaults.standard.set(todos, forKey: recordados)
++    empezarPartidas()
++  }
++
++  /// Junta con la TV cada lugar que se jugó desde Orbital (al abrir trae, al salir manda).
++  private static func empezarPartidas() {
++    let usuario = URL(fileURLWithPath: UserFolderUtil.getUserFolder(), isDirectory: true)
++    let todos = UserDefaults.standard.dictionary(forKey: recordados) as? [String: String] ?? [:]
++    let partidas = todos.sorted { $0.key < $1.key }.compactMap { lugar, disco in
++      TarjetaGameCube.partida(id: lugar, disco: disco, usuario: usuario)
++    }
++    OrbitalPartidas.start(partidas)
++  }
++}
+diff --git a/Source/iOS/App/Common/Orbital/PausaDeOrbital.swift b/Source/iOS/App/Common/Orbital/PausaDeOrbital.swift
+new file mode 100644
+index 0000000..62e6e05
+--- /dev/null
++++ b/Source/iOS/App/Common/Orbital/PausaDeOrbital.swift
+@@ -0,0 +1,46 @@
++// Orbital (IJ-A, 3 dic 2026): en un juego que abrió Orbital, la pausa de iCube es la de Orbital (la misma en todas las
++// apps de consola). Lo propio de GameCube (partidas guardadas, mandos, sombreadores, salir) sigue a un toque, en
++// «Más de GameCube», que abre el menú completo de iCube.
++#if os(iOS)
++import SwiftUI
++
++struct PausaDeOrbital<Menu: View>: View {
++  let juego: String
++  let guardarMomento: () -> Void
++  let seguir: () -> Void
++  @ViewBuilder let menuCompleto: () -> Menu
++
++  @State private var mas = false
++  @State private var sonido = !QuickMute.isMuted
++  @State private var token: PauseArbiter.Token?
++
++  /// Propia: `claimPending` no presta la pausa si ya la tiene el menú de iCube.
++  static var razon: String { "orbital-pause" }
++
++  var body: some View {
++    if mas {
++      menuCompleto()
++    } else {
++      PausaOrbital(juego: juego, teclas: teclas, seguir: seguir, volver: PausaOrbital.abrirOrbital)
++        .presentationBackground(.clear)
++        .onAppear { token = PauseArbiter.shared.adoptPending() ?? PauseArbiter.shared.claim(Self.razon) }
++        .onDisappear {
++          if let token { PauseArbiter.shared.release(token) }
++          token = nil
++        }
++    }
++  }
++
++  private var teclas: [TeclaDePausa] {
++    [
++      .guardarMomento(guardarMomento),
++      .sonido(prendido: sonido) { sonido = !QuickMute.toggle() },
++      TeclaDePausa("mas", nombre: Textos.masDeLaConsola("GameCube"), simbolo: "ellipsis.circle") {
++        // El menú de iCube toma la pausa antes de que esta la suelte: el juego no corre en medio.
++        PauseArbiter.shared.claimPending(PauseArbiter.Reason.pauseMenuRequest)
++        mas = true
++      },
++    ]
++  }
++}
++#endif
 diff --git a/Source/iOS/App/Common/Services/URLRouterService.swift b/Source/iOS/App/Common/Services/URLRouterService.swift
 index 1d20354..3326c53 100644
 --- a/Source/iOS/App/Common/Services/URLRouterService.swift
@@ -24,6 +178,40 @@ index 1d20354..3326c53 100644
      if handlePlayLink(url) { return true }
      #if os(iOS)
      if handleControllerLink(url) { return true }
+diff --git a/Source/iOS/App/Common/Swift/EmulationScreen.swift b/Source/iOS/App/Common/Swift/EmulationScreen.swift
+index 791ad7a..fd08174 100644
+--- a/Source/iOS/App/Common/Swift/EmulationScreen.swift
++++ b/Source/iOS/App/Common/Swift/EmulationScreen.swift
+@@ -667,6 +667,11 @@ struct EmulationScreen: View {
+     showPauseMenu = false
+   }
+ 
++  private var pauseOpensOnAScreen: Bool {
++    pauseStartsInSaveBrowser || pauseStartsInPerformance || pauseStartsInShaders || pauseStartsInExitConfirm
++      || pauseStartsInControllers
++  }
++
+   private func pauseCoverDismissed() {
+     if bezelStripToken != nil, !showBezelLibrary { showBezelStrip = true }
+   }
+@@ -1450,7 +1455,16 @@ struct EmulationScreen: View {
+         TVEmulationBridge.setWiiIMUPointEnabled(false, forWiimote: touchSlot)
+       }
+       .fullScreenCover(isPresented: $showPauseMenu, onDismiss: pauseCoverDismissed) {
+-        pauseMenu(platform: .ios)
++        // Orbital (IJ-A): un juego que abrió Orbital pausa con la pausa de Orbital; los atajos del menú rápido que
++        // abren una pantalla de iCube (partidas, sombreadores, salir…) van directo a ella.
++        if let juego = OrbitalJugar.juegoDeOrbital, !pauseOpensOnAScreen {
++          PausaDeOrbital(juego: juego, guardarMomento: quickSaveFromTopBar, seguir: {
++            showPauseMenu = false
++            if toolbarPadToken != nil { topBar.hideNow() }
++          }) { pauseMenu(platform: .ios) }
++        } else {
++          pauseMenu(platform: .ios)
++        }
+       }
+       .fileImporter(isPresented: $showSkyImporter, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
+         if case .success(let urls) = result {
 diff --git a/Source/iOS/App/Common/UI/SoftwareList/GameFileCacheManager.mm b/Source/iOS/App/Common/UI/SoftwareList/GameFileCacheManager.mm
 index 2d49595..4eeea64 100644
 --- a/Source/iOS/App/Common/UI/SoftwareList/GameFileCacheManager.mm
@@ -172,6 +360,41 @@ index 0c537dd..bf5d427 100644
  		<!-- Sibling emulator apps (see Common/Ecosystem/EcosystemSchemes.swift):
  		     Provenance for gameInfo callbacks and the "Send to Provenance" probe,
  		     iFly for the Connected Apps settings leaf. -->
+diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCButton.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCButton.swift
+index cbaae71..afb5685 100644
+--- a/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCButton.swift
++++ b/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCButton.swift
+@@ -78,7 +78,7 @@ class TCButton: UIButton {
+     }
+ 
+     #if os(iOS)
+-    hapticGenerator.impactOccurred()
++    if UserDefaults.standard.object(forKey: "orbital_vibrar") as? Bool ?? true { hapticGenerator.impactOccurred() }
+     #endif
+ 
+     if isAxis {
+@@ -120,7 +120,7 @@ class TCButton: UIButton {
+ 
+     if lastForce != force, force == maxForce {
+       #if os(iOS)
+-      hapticGenerator.impactOccurred()
++      if UserDefaults.standard.object(forKey: "orbital_vibrar") as? Bool ?? true { hapticGenerator.impactOccurred() }
+       #endif
+     }
+ 
+diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCDirectionalPad.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCDirectionalPad.swift
+index 5b65d49..fd753fa 100644
+--- a/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCDirectionalPad.swift
++++ b/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCDirectionalPad.swift
+@@ -73,7 +73,7 @@ class TCDirectionalPad: UIView {
+     } else {
+       if !isPressed {
+         #if os(iOS)
+-        hapticGenerator.impactOccurred()
++        if UserDefaults.standard.object(forKey: "orbital_vibrar") as? Bool ?? true { hapticGenerator.impactOccurred() }
+         #endif
+         isPressed = true
+       }
 diff --git a/Source/iOS/App/Project.swift b/Source/iOS/App/Project.swift
 index 8ff00ee..db85e26 100644
 --- a/Source/iOS/App/Project.swift
@@ -185,6 +408,17 @@ index 8ff00ee..db85e26 100644
      AppConfig(name: "Release (Beta, Non-Jailbroken)", debug: false, bundleId: "com.joemattiello.iCube-njb-patreon-beta", entitlements: dfEnt),
      AppConfig(name: "Release (Jailbroken)",           debug: false, bundleId: "com.joemattiello.iCube-jb",               entitlements: dfEnt),
      AppConfig(name: "Release (TrollStore)",           debug: false, bundleId: "com.joemattiello.iCube-ts",               entitlements: dfEnt),
+diff --git a/Source/iOS/App/Project/Config/Presets/Release (Non-Jailbroken).xcconfig b/Source/iOS/App/Project/Config/Presets/Release (Non-Jailbroken).xcconfig
+index 4a821df..6fd77ba 100644
+--- a/Source/iOS/App/Project/Config/Presets/Release (Non-Jailbroken).xcconfig	
++++ b/Source/iOS/App/Project/Config/Presets/Release (Non-Jailbroken).xcconfig	
+@@ -11,5 +11,5 @@
+ #include "Project/Config/PreprocessorCombine.xcconfig"
+ 
+ // Branding (leaf overrides Common defaults): sideload build.
+-DOL_APP_DISPLAY_NAME = iCube SL
++DOL_APP_DISPLAY_NAME = Orbital GameCube
+ DOL_APP_ICON_ASSET_NAME = AppIconSideload
 diff --git a/Source/iOS/App/Project/Entitlements/Extension.entitlements b/Source/iOS/App/Project/Entitlements/Extension.entitlements
 index 5f8c164..ae8758b 100644
 --- a/Source/iOS/App/Project/Entitlements/Extension.entitlements
@@ -198,81 +432,3 @@ index 5f8c164..ae8758b 100644
  	</array>
  </dict>
  </plist>
-diff --git a/Source/iOS/App/Common/Orbital/OrbitalJugar.swift b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
-new file mode 100644
-index 0000000..35ddb97
---- /dev/null
-+++ b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
-@@ -0,0 +1,72 @@
-+// Orbital (2 dic 2026, reconstruido): «Jugar» desde Orbital en iCube, para cualquier juego de GameCube.
-+import Foundation
-+import UIKit
-+
-+/// El puente con Orbital, con el modelo de DukeX:
-+/// - `orbital-icube://jugar` (o arrancar con `ORBITAL_JUGAR=1`, el modo rápido de Orbital, JT-3) toma el pedido del buzón,
-+///   trae la partida de la TV y abre el juego por su código de disco.
-+/// - La partida es la que manda Orbital en el pedido (`gc-<código>`, o `pikmin` si la TV lo trae anotado): los `.gci` de
-+///   ese código en la tarjeta A de su región. Nada fijo por juego. Los lugares que ya se jugaron se recuerdan para juntarlos
-+///   al salir aunque iCube se abra sola.
-+/// - Dice a Orbital su versión y si el último juego arrancó con el modo rápido.
-+@MainActor
-+enum OrbitalJugar {
-+  static let motor = "icube"
-+  /// Orbital ya la preparó con su modo rápido (motor OrbitalJIT): no se va a StikDebug, toma el pedido al arrancar.
-+  nonisolated static let preparadoPorOrbital = ProcessInfo.processInfo.environment["ORBITAL_JUGAR"] == "1"
-+
-+  private static let recordados = "OrbitalJugar.partidas"   // [lugar: código del disco]
-+  private static var observador: NSObjectProtocol?
-+
-+  /// Al arrancar la app (AppDelegate).
-+  static func arrancar() {
-+    MotorInfo.anunciar(motor: motor, puede: ["buzon", "carpeta"])
-+    empezarPartidas()
-+    if observador == nil {
-+      observador = NotificationCenter.default.addObserver(
-+        forName: NSNotification.Name("DOLEmulationDidStartNotification"), object: nil, queue: .main
-+      ) { _ in
-+        Task { @MainActor in MotorInfo.anotarRapido(JitManager.shared().acquiredJit, motor: motor) }
-+      }
-+    }
-+    if preparadoPorOrbital {
-+      NSLog("[Orbital] abierta por Orbital con el modo rápido")
-+      tomarPedido()
-+    }
-+  }
-+
-+  /// `orbital-icube://jugar`: la dirección no trae nada; lo que hay que abrir viene del buzón.
-+  static func abrir(_ url: URL) -> Bool {
-+    guard url.scheme?.lowercased() == "orbital-icube" else { return false }
-+    tomarPedido()
-+    return true
-+  }
-+
-+  static func tomarPedido() {
-+    guard let pedido = Buzon.tomar(motor: motor) else { return }
-+    NSLog("[Orbital] Orbital pide %@ (%@)", pedido.juego, pedido.abrir ?? "sin disco")
-+    Task { @MainActor in
-+      if let lugar = pedido.partida, let disco = pedido.abrir { recordar(lugar, disco: disco) }
-+      await OrbitalPartidas.shared?.antesDeJugar()
-+      if let disco = pedido.abrir, !disco.isEmpty { GameLaunchRequest.launch(gameID: disco) }
-+    }
-+  }
-+
-+  private static func recordar(_ lugar: String, disco: String) {
-+    var todos = UserDefaults.standard.dictionary(forKey: recordados) as? [String: String] ?? [:]
-+    guard todos[lugar] != disco.uppercased() else { return }
-+    todos[lugar] = disco.uppercased()
-+    UserDefaults.standard.set(todos, forKey: recordados)
-+    empezarPartidas()
-+  }
-+
-+  /// Junta con la TV cada lugar que se jugó desde Orbital (al abrir trae, al salir manda).
-+  private static func empezarPartidas() {
-+    let usuario = URL(fileURLWithPath: UserFolderUtil.getUserFolder(), isDirectory: true)
-+    let todos = UserDefaults.standard.dictionary(forKey: recordados) as? [String: String] ?? [:]
-+    let partidas = todos.sorted { $0.key < $1.key }.compactMap { lugar, disco in
-+      TarjetaGameCube.partida(id: lugar, disco: disco, usuario: usuario)
-+    }
-+    OrbitalPartidas.start(partidas)
-+  }
-+}
