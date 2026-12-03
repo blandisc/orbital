@@ -1,0 +1,55 @@
+import Foundation
+@testable import OrbitalPartidas
+import XCTest
+
+/// iCube junta la partida de cualquier juego de GameCube con el lugar que manda Orbital, no uno fijo.
+final class TarjetaGameCubeTests: XCTestCase {
+    func testCualquierJuegoConSuLugarYSuRegion() throws {
+        let usuario = URL(fileURLWithPath: "/tmp/dolphin")
+        let pikmin = try XCTUnwrap(TarjetaGameCube.partida(id: "pikmin", disco: "GPIE01", usuario: usuario))
+        XCTAssertEqual(pikmin.id, "pikmin")
+        XCTAssertEqual(pikmin.root.path, "/tmp/dolphin/GC/USA/Card A")
+        XCTAssertTrue(pikmin.match("01-GPIE-pikmin.gci"))
+        XCTAssertFalse(pikmin.match("01-GALE-SuperSmashBros.gci"), "solo los de su juego")
+        XCTAssertFalse(pikmin.match("01-GPIE-pikmin.sav"))
+
+        let zelda = try XCTUnwrap(TarjetaGameCube.partida(id: "gc-gzlp01", disco: "gzlp01", usuario: usuario))
+        XCTAssertEqual(zelda.id, "gc-gzlp01")
+        XCTAssertEqual(zelda.root.path, "/tmp/dolphin/GC/EUR/Card A")
+        XCTAssertEqual(TarjetaGameCube.region("GZLJ01"), "JAP")
+        XCTAssertNil(TarjetaGameCube.partida(id: "x", disco: "../etc", usuario: usuario))
+    }
+
+    func testLeeSoloLosDeSuJuego() throws {
+        let usuario = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: usuario) }
+        let tarjeta = usuario.appendingPathComponent("GC/USA/Card A")
+        try FileManager.default.createDirectory(at: tarjeta, withIntermediateDirectories: true)
+        try Data("a".utf8).write(to: tarjeta.appendingPathComponent("01-GPIE-pikmin.gci"))
+        try Data("b".utf8).write(to: tarjeta.appendingPathComponent("01-GALE-smash.gci"))
+        let partida = try XCTUnwrap(TarjetaGameCube.partida(id: "gc-gpie01", disco: "GPIE01", usuario: usuario))
+        XCTAssertEqual(Set(try partida.read().keys), ["01-GPIE-pikmin.gci"])
+    }
+
+    func testElPedidoTraeElLugar() throws {
+        let pedido = PedidoDeJuego(juego: "zelda", abrir: "GZLE01", nombre: "Zelda", partida: "gc-gzle01")
+        let vuelta = try JSONDecoder().decode(PedidoDeJuego.self, from: JSONEncoder().encode(pedido))
+        XCTAssertEqual(vuelta.partida, "gc-gzle01")
+        // Un pedido de un Orbital de antes (sin «partida») se sigue leyendo.
+        let viejo = #"{"juego":"pikmin","abrir":"GPIE01","nombre":"Pikmin","fecha":0}"#
+        XCTAssertNil(try JSONDecoder().decode(PedidoDeJuego.self, from: Data(viejo.utf8)).partida)
+    }
+
+    /// Si el parche de iCube vuelve a dejar un lugar fijo («pikmin», «gc-…»), falla: el lugar sale del pedido.
+    func testElParcheDeICubeNoTraeUnLugarFijo() throws {
+        let parche = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("docs/producto/emulacion-iphone/parches/icube.patch")
+        guard let texto = try? String(contentsOf: parche, encoding: .utf8) else {
+            throw XCTSkip("Todavía no hay parches/icube.patch")
+        }
+        let agregadas = texto.split(separator: "\n").filter { $0.hasPrefix("+") && !$0.hasPrefix("+++") }
+        let fijas = agregadas.filter { $0.contains("\"pikmin\"") || $0.contains("\"gc-") || $0.contains("GPIE") }
+        XCTAssertEqual(fijas, [], "el lugar de la partida y el disco vienen del pedido de Orbital")
+    }
+}

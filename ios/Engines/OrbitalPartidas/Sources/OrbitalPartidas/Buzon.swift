@@ -11,9 +11,13 @@ public struct PedidoDeJuego: Codable, Equatable, Sendable {
     public let abrir: String?
     public let nombre: String
     public let fecha: Double
+    /// El lugar de su partida en la TV (`gc-gpie01`, `pikmin`…), el `partida` de la fila de la TV. La app junta ese y no uno
+    /// fijo, así un juego nuevo funciona solo. nil: un Orbital de antes o un juego sin partida.
+    public let partida: String?
 
-    public init(juego: String, abrir: String?, nombre: String, fecha: Date = Date()) {
+    public init(juego: String, abrir: String?, nombre: String, fecha: Date = Date(), partida: String? = nil) {
         self.juego = juego; self.abrir = abrir; self.nombre = nombre; self.fecha = fecha.timeIntervalSince1970
+        self.partida = partida
     }
 }
 

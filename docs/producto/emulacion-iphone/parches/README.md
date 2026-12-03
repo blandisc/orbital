@@ -14,7 +14,14 @@ nxnative que Mario Party, con su lugar fijo; LM3 bajó la partida de Mario Party
 
 1. Copiar `ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas/*.swift` a `ios/DukeX/DukeX/OrbitalPartidas/` y agregarlos al
    destino DukeX en Xcode (el parche no lleva el `project.pbxproj`).
-2. Compilar con el comando de `dia-de-prueba-2026-11-28.md` (bundle `mx.iracheta.orbital.xbox`, equipo B7KRCF776Z).
+2. Compilar (2 dic 2026; MoltenVK de `KhronosGroup/MoltenVK`, la xcframework dinámica):
+
+   ```bash
+   cd ios/DukeX && xcodebuild build -project DukeX.xcodeproj -scheme DukeX -configuration Release \
+     -destination generic/platform=iOS -derivedDataPath /var/tmp/dd-dukex -allowProvisioningUpdates \
+     DEVELOPMENT_TEAM=B7KRCF776Z CODE_SIGN_STYLE=Automatic PRODUCT_BUNDLE_IDENTIFIER=mx.iracheta.orbital.xbox \
+     MOLTENVK_FRAMEWORK=<carpeta>/MoltenVK.xcframework/ios-arm64/MoltenVK.framework
+   ```
 
 Qué cambia el parche:
 

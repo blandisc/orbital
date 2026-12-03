@@ -139,7 +139,7 @@ struct GameLaunchView: View {
         // dirección de siempre (abre la app con el juego, sin «Volver a Orbital»), no una app que despierta sin saber qué abrir.
         var url = phone.openURL
         if phone.engine.usesMailbox {
-            do { try Buzon.dejar(PedidoDeJuego(juego: phone.id, abrir: phone.launchHint, nombre: game.title), motor: phone.engine.id) }
+            do { try Buzon.dejar(PedidoDeJuego(juego: phone.id, abrir: phone.launchHint, nombre: game.title, partida: phone.partida), motor: phone.engine.id) }
             catch { url = phone.launch }
         }
         // JT-B: con el pedido en el buzón, Orbital Ultra abre la app ya con el modo rápido (sin StikDebug). Si no llegó a
