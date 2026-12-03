@@ -10966,17 +10966,6 @@
         }
       }
     },
-    "Después: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next: %@"
-          }
-        }
-      }
-    },
     "Detalles": {
       "extractionState": "manual",
       "localizations": {
@@ -35948,6 +35937,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "S%@"
+          }
+        }
+      }
+    },
+    "T%@ E%@ · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S%@ E%@ · %@"
           }
         }
       }
