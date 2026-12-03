@@ -119,7 +119,7 @@ public final class ParaTiModel: ObservableModel {
     /// Los estantes que se pintan: con algo dentro, o todavía cargando (con esqueleto). Vacío o fallido: no se pinta.
     public var visibleShelves: [ShelfPlan] {
         if let visibleMemo { return visibleMemo }
-        let shown = shelves.filter { isLoading(shelf: $0) || !items(for: $0).isEmpty }
+        let shown = shelves.filter { isLoading(shelf: $0) || !ownItems(for: $0).isEmpty }
         // El respaldo de una marca se esconde si su lista con puesto sí trajo algo (o aún carga): la misma plataforma, una vez.
         let covered = Set(shown.filter { !$0.isFallback && $0.style == .top10 }.compactMap(\.list.brand))
         let visible = shown.filter { !$0.isFallback || !covered.contains($0.list.brand ?? "") }
@@ -148,8 +148,8 @@ public final class ParaTiModel: ObservableModel {
         }
     }
 
-    /// Lo que enseña un estante: las listas que lo forman, sin repetir títulos.
-    public func items(for shelf: ShelfPlan) -> [Suggestion] {
+    /// Las listas que forman un estante, sin repetir títulos (antes de mirar los demás estantes: `items(for:)`).
+    func ownItems(for shelf: ShelfPlan) -> [Suggestion] {
         var seen = Set<String>()
         return shelf.listIDs.flatMap { railItems[key(listID: $0, splits: shelf.splitsKinds)] ?? [] }.filter { seen.insert($0.imdb).inserted }
     }
@@ -278,7 +278,7 @@ public final class ParaTiModel: ObservableModel {
         }
         rebuildBadges()
         // El aviso, solo si de verdad no hay nada que enseñar (las listas con puesto existen siempre, pero sin red llegan vacías).
-        if mosaic.isEmpty && shelves.allSatisfy({ items(for: $0).isEmpty }) { error = services.trakt?.linked == true ? nil : "Conecta Trakt o agrega una clave de TMDB en Ajustes para ver sugerencias." }
+        if mosaic.isEmpty && shelves.allSatisfy({ ownItems(for: $0).isEmpty }) { error = services.trakt?.linked == true ? nil : "Conecta Trakt o agrega una clave de TMDB en Ajustes para ver sugerencias." }
         else { error = nil }
         await topUpMosaic()
         saveSnapshot()
