@@ -19,6 +19,13 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    # El idioma de fichas también pone la ficha de tus juegos (3 dic 2026), como dice la TV.
+    "De qué tratan y sus pósters, también tus juegos": "What they're about and their posters, your games too",
+    # Switch que tu Mac prepara y la vitrina de cada consola (ES-A · PC-A, 3 dic 2026).
+    "Preparando en tu Mac · %lld\\u{00A0}%": "Preparing on your Mac · %lld\\u{00A0}%",
+    "Instalando en este iPhone · %lld\\u{00A0}%": "Installing on this iPhone · %lld\\u{00A0}%",
+    "No cupo en tu iPhone: faltan 4 GB": "It didn't fit on your iPhone: 4 GB short",
+    "Paso %@ de %lld": "Step %@ of %lld", "%@ en tu iPhone": "%@ on your iPhone",
     # JT-1 (modo rápido, 2 dic 2026): Ajustes › Juegos dice si Orbital ya prepara Switch y Xbox sin StikDebug.
     "Modo rápido": "Fast mode", "Switch y Xbox": "Switch and Xbox", "Falta emparejar": "Needs pairing",
     "Falta wifi": "Needs Wi‑Fi", "Falta la VPN": "Needs the VPN", "Importar el emparejamiento": "Import pairing file",

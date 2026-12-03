@@ -28,7 +28,8 @@ struct GamesTab: View {
         .onAppear(perform: openDemo)
         .onAppear(perform: openReady)
         .onChange(of: GameReady.shared.playRequest) { openReady() }
-        .task { if !Demo.has("-demo-games") { await catalog.load(from: env.services.orbital) } }
+        // Al cambiar el idioma de fichas en Ajustes, la ficha de tus juegos se vuelve a pedir en el nuevo (`?lang=`).
+        .task(id: env.services.appSettings.titleLanguage) { if !Demo.has("-demo-games") { await catalog.load(from: env.services.orbital) } }
         // Mientras algo baja, cómo va se lee del llavero que escribe quien baja, en toda la pestaña (la ficha, Descargas y
         // la portada lo ven igual; antes solo la ficha preguntaba).
         // Switch (ES-A): mientras tu Mac prepara algo, cómo va se le pregunta a la TV.
