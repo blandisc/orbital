@@ -264,6 +264,10 @@ Crítica exigente: no decir dos veces (el logo es el título), nada decorativo s
 | MV-2 | Lluvia solo en el momento enfocado y con lluvia real; sin abanico de pósters |
 | BA-2 | Conteo con números («2 de 5 vistas») |
 
+## Las ocho entradas con la lupa aplicada (3 dic, sexta vuelta)
+
+Fer pidió no construir la órbita: la saga pasa a mosaico (EN6, Saga en mosaico: la que sigue en grande con su logo, las vistas en chico con su línea, «2 de 3 vistas»). Las ocho entradas EN1–EN8 quedan con las reglas de la vuelta anterior aplicadas: logo como título, una sola señal de «ya lo viste», foco con aro blanco, solo se mueve lo enfocado, oscurecido suave, filo de luz, números alineados. Espera SM-1, UX-1, AR-1, MV-2, BA-2 y EN-8 (recomendadas). SO-2 queda descartada.
+
 ## Principio: piezas fijas, recetas fijas, solo se llenan datos e imágenes
 
 Seis piezas en el catálogo, ninguna más:
