@@ -396,16 +396,15 @@ struct GamesPhoneView: View {
     private func section(_ title: Text, eyebrow: Text?, _ games: [GameItem]) -> some View {
         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: title, count: games.count, eyebrow: eyebrow)
-            let shape = GameBox.slot(games)   // todas las cajas de la lista, de la misma forma (GameBox.slot)
-            VStack(alignment: .leading, spacing: DS.Space.s2) { ForEach(games) { row($0, shape: shape) } }
+            VStack(alignment: .leading, spacing: DS.Space.s2) { ForEach(games) { row($0) } }
         }
     }
 
-    private func row(_ game: GameItem, shape: CGFloat?) -> some View {
+    private func row(_ game: GameItem) -> some View {
         NavigationLink(value: GameRoute(id: game.id)) {
             HStack(spacing: DS.Space.s2) {
                 GameArt(title: game.title, url: game.art.cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
-                    .frame(width: DS.Games.listCover, height: DS.Games.listCover / (shape ?? game.console.boxAspect))
+                    .frame(width: DS.Games.listCover, height: DS.Games.listCover / game.console.boxAspect)
                     .clipShape(.rect(cornerRadius: DS.Radius.xs, style: .continuous))
                 VStack(alignment: .leading, spacing: DS.Space.s1) {
                     Text(game.title).recipe(.labelLarge, color: DS.text).lineLimit(2)

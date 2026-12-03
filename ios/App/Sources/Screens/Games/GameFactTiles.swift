@@ -27,7 +27,9 @@ struct GameFactTiles: View {
                     HStack(alignment: .center, spacing: DS.Space.s2) {
                         DSIconTile(symbol: fact.symbol, tint: fact.tint, side: DS.Games.factIcon)
                         VStack(alignment: .leading, spacing: 0) {
-                            fact.value.recipe(.labelLarge, color: DS.text).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                            // Todas las piezas miden lo mismo: el dato aparta sus dos renglones aunque use uno (Fernando, 3 dic
+                            // 2026: la de «En tu iPhone» se veía más grande que las demás, porque su vecina cabía en uno).
+                            fact.value.recipe(.labelLarge, color: DS.text).lineLimit(2, reservesSpace: true).fixedSize(horizontal: false, vertical: true)
                             fact.label.recipe(.caption, color: DS.textMuted).lineLimit(1)
                         }
                         Spacer(minLength: 0)

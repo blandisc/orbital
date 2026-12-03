@@ -317,27 +317,22 @@ struct GameArt: View {
 /// La caja de un juego en una rejilla o tira: la portada completa en la forma de la caja de su consola y su nombre, con su estado en el disco de la esquina (PE-A).
 struct GameBox: View {
     let game: GameItem
-    /// La forma de todas las cajas de su fila o rejilla (`GameBox.slot(_:)`). Todas miden lo mismo y cada portada va completa
-    /// dentro (sobre su copia difuminada si su estuche es de otra forma). Antes cada caja tomaba la forma de su consola con el
-    /// mismo ancho y una de Switch salía más alta que sus vecinas de DVD (Fernando, 3 dic 2026: la caja «se ve más grande que
-    /// las demás»). Una rejilla de una sola consola sigue con la forma de su estuche (1 dic 2026: «las cajas del Game Boy
-    /// Advance son cuadradas»).
+    /// El hueco de la caja en su fila: el de la caja más alta (`GameBox.slot(_:)`). La caja va arriba y el nombre debajo del
+    /// hueco, así los nombres de una fila empiezan a la misma altura aunque las cajas sean de consolas distintas (Fernando,
+    /// 1 dic 2026: «el top alineado del póster, pero también el título»). La caja se para abajo del hueco, pegada a su nombre:
+    /// las más bajas dejaban un vacío entre la portada y el título (Fernando, 2 dic 2026: «solamente con el título alineado abajo»).
     let slot: CGFloat?
 
-    /// La forma de una fila: la del estuche que más se repite en ella; si empatan, la del primero (el más reciente).
-    static func slot(_ games: [GameItem]) -> CGFloat? {
-        let shapes = games.map(\.console.boxAspect)
-        var best: (shape: CGFloat, count: Int)?
-        for shape in shapes {   // en orden: un empate se queda con el primero
-            let count = shapes.count { $0 == shape }
-            if count > (best?.count ?? 0) { best = (shape, count) }
-        }
-        return best?.shape
-    }
+    /// La proporción de la caja más alta de una fila o rejilla.
+    static func slot(_ games: [GameItem]) -> CGFloat? { games.map(\.console.boxAspect).min() }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
-            art
+            if let slot {
+                Color.clear.aspectRatio(slot, contentMode: .fit).fixedSize(horizontal: false, vertical: true).overlay(alignment: .bottom) { art }   // pegada a su nombre; el hueco no se encoge por un nombre de dos renglones
+            } else {
+                art
+            }
             Text(game.title).recipe(.caption, color: DS.text).lineLimit(2).fixedSize(horizontal: false, vertical: true)
         }
         .contentShape(.rect)
@@ -348,7 +343,7 @@ struct GameBox: View {
 
     private var art: some View {
         GameArt(title: game.title, url: game.art.cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
-            .aspectRatio(slot ?? game.console.boxAspect, contentMode: .fit)
+            .aspectRatio(game.console.boxAspect, contentMode: .fit)
             .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
             .fixedSize(horizontal: false, vertical: true)   // la portada toma su alto del ancho: un nombre de dos renglones ya no la encoge
             // PE-A (Fernando, 3 dic 2026: «Vamos con PEA»): un solo estado, el mismo disco en la misma esquina. Lo que no corre en
