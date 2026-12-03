@@ -1,6 +1,6 @@
 # Motor de recomendación: funciones, universos y hora (2 dic 2026)
 
-Canvas: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe · Prueba de tres universos: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera ES-1)
+Canvas: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe · Momentos: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera MO-1)
 
 ## Lo que Fer decidió
 
@@ -13,6 +13,28 @@ Canvas: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe · Prueba de tres univ
 **El arte.** Cada universo lleva imágenes oficiales bien elegidas y unos pocos gráficos fijos encima. El formato y la receta son siempre los mismos; lo que cambia son las imágenes y el color de cada tema.
 
 Sin decidir todavía: IA-1/IA-0, UV-A/UV-B, TV-1/TV-0.
+
+## Cambio del 2 dic: momentos, no universos
+
+Fer vio Marvel, Ghibli y Nolan como universos fijos y no le gustaron. Tampoco le gustó el degradado del color encima del arte: le pareció «un poquito naco». Lo que quiere es que Orbital proponga algo distinto cada vez, con inteligencia. A eso lo llamamos **momentos**:
+
+- «Llueve en tu ciudad»: una tarde de lluvia con comedia romántica.
+- «Te gusta el terror japonés».
+- «Domingo en la mañana»: lo que veías de niño.
+- «Cumplió años tal director»: una semana con él.
+- «Martes, 22:40»: algo que cabe antes de dormir.
+- «Hace diez años viste…».
+
+**La receta Momento** es una sola pieza en el lenguaje de Orbital:
+
+- la imagen oficial limpia, sin velo ni degradado;
+- debajo o al lado, sobre la superficie de Orbital, el porqué en turquesa (`eyebrow`), el título en blanco y una línea de datos en gris;
+- cuatro carteles;
+- «Ver la primera» (botón blanco) y «Otro momento» (botón de relleno).
+
+Arriba de Inicio va uno grande; «Otro momento» pasa al siguiente. Un momento visto no se repite en dos semanas.
+
+Los disparadores son el clima, el día y la hora, una fecha (cumpleaños o aniversarios, sacados de TMDB) y tu Trakt (calificaciones, historial, lo que te falta). Las reglas puntúan; el modelo barato solo escribe el título y el porqué. MR-B (universos) queda fuera; MR-A y MR-D viven dentro de los momentos. Lo de abajo sigue valiendo para las piezas, pero sin el degradado de color.
 
 ## Principio: piezas fijas, recetas fijas, solo se llenan datos e imágenes
 
