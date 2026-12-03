@@ -1,5 +1,5 @@
 import { h, mount, svg } from "../core/dom.js";
-import { bytes, duration, genres, lastPlayed, percent } from "../core/format.js";
+import { bytes, duration, genres, lastPlayed, percent, wordmark } from "../core/format.js";
 import { ICONS, isTitleItem, platformMark, systemIconName } from "../core/icons.js";
 import { alternativeRunner, isGame, isWatchable, primaryLabel, runnerName } from "../core/library.js";
 import { trimmedLogo } from "../core/foryou.js";
@@ -137,7 +137,7 @@ export function createHero({ onAction, onKind = null, onTool = null }) {
     title.classList.toggle("award-wordmark--gold", award === "gold");
     title.classList.toggle("award-wordmark--silver", award === "silver");
     title.classList.toggle("award-wordmark--bronze", award === "bronze");
-    if (award) title.textContent = item.title.toLocaleUpperCase("es"); // ds-exception: logotipo en mayúsculas
+    if (award) title.textContent = wordmark(item.title);
     title.hidden = false;
     logo.hidden = true;
     // El logo recortado y guardado por Orbital (/api/foryou/logo), no el original de internet: carga al instante.

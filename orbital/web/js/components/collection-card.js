@@ -1,3 +1,4 @@
+import { wordmark } from "../core/format.js";
 import { h, svg } from "../core/dom.js";
 import { ICONS } from "../core/icons.js";
 import { sized } from "../core/images.js";
@@ -62,7 +63,7 @@ export const artHalo = (slug) => ART_HALO[slug] ?? null;
 const METAL = { gold: "award-wordmark award-wordmark--gold", silver: "award-wordmark award-wordmark--silver",
   bronze: "award-wordmark award-wordmark--bronze" };
 export function AwardWordmark(name, tint = "gold", extra = "") {
-  return h("span", { class: [METAL[tint] || METAL.gold, extra], "aria-label": name }, String(name).toLocaleUpperCase("es")); // ds-exception: logotipo en mayúsculas
+  return h("span", { class: [METAL[tint] || METAL.gold, extra], "aria-label": name }, wordmark(name));
 }
 
 /** El sello de origen junto a un título (Trakt, Letterboxd, Stremio o tu Orbital), como SourceBadge del iPhone: su logo en sus

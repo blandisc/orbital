@@ -281,6 +281,14 @@
   --focus-ring-air: .24rem;
   /* EN5 (3 dic 2026): el póster de un estreno, apagado mientras no se enfoca, y el ancho mínimo de su sello de fecha. */
   --coming-dim: .72;
+  /* EX-A (3 dic 2026): medidas de acomodo que eran excepciones («geometría de una pieza dibujada») y no son dibujo. */
+  --backdrop-poster-top: 5.2rem; /* el póster de fondo (sin arte ancho), bajo la barra */
+  --backdrop-poster-inset: 3rem; /* y su aire a la derecha, después del margen de la TV */
+  --boot-status-drop: 6rem; /* lo que dice la pantalla de arranque, debajo de la marca */
+  --rail-tick-width: 1.6rem; /* la rayita entre grupos del riel de Ajustes */
+  --rail-tick-height: 2px;
+  --versions-language-width: 12rem; /* la columna del idioma en «Versión» (y la línea de abajo, alineada con las calidades) */
+  --tv-logo-air: .1rem; /* el logo de un canal no toca arriba ni abajo de su caja */
   --coming-stamp-width: 2.6rem;
   --coming-icon-drop: calc((var(--type-caption) * 1.3 - var(--icon-sm)) / 2); /* la campana, centrada con el primer renglón */
   /* EN6 (3 dic 2026): las de la saga que ya viste miden esta parte de la que sigue, y su palomita de vidrio. */

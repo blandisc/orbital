@@ -38,6 +38,10 @@ export function sentenceAgo(ts, now = Date.now()) {
   return m[2] === "h" ? `${n} ${n === 1 ? "hora" : "horas"}` : `${n} ${n === 1 ? "día" : "días"}`;
 }
 
+/** Un logotipo en texto: el nombre de un premio (ÓSCAR, EMMY) o un sello de origen (TRAKT), en mayúsculas como en el
+ * iPhone. La única receta que pone mayúsculas a un texto entero (EX-A, 3 dic 2026: antes tres excepciones). */
+export const wordmark = (text) => String(text ?? "").toLocaleUpperCase("es"); // ds-exception: logotipo en mayúsculas
+
 export const percent = (fraction) => (fraction >= .005 ? `${Math.round(fraction * 100)} %` : null); // "0 %" no dice nada
 
 /** Lo que dura una película o un episodio como lo dice Orbital: «169 min» (Cinemeta) → «2 h 49 min». */

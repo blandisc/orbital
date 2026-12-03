@@ -1,3 +1,4 @@
+import { wordmark } from "../core/format.js";
 import { h, hideAfterExit, markGridEdge, mount, svg } from "../core/dom.js";
 import { ICONS } from "../core/icons.js";
 import { rankOf } from "../core/foryou.js";
@@ -132,7 +133,7 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
     // Legion Go, en dos renglones de `display`, se salía por arriba (10 nov 2026).
     title.className = ["list-screen__title", String(list.title || "").length > 32 && "list-screen__title--long", list.metal && "award-wordmark",
       list.metal && `award-wordmark--${list.metal}`].filter(Boolean).join(" ");
-    if (list.metal) title.textContent = list.title.toLocaleUpperCase("es"); // ds-exception: logotipo en mayúsculas
+    if (list.metal) title.textContent = wordmark(list.title);
     mount(meta, [list.source && SourceBadge(list.source), list.meta && h("span", {}, list.meta)].filter(Boolean));
     mount(about, list.person ? PersonHead(list.person, { onToggle: toggleBio }) : null);
     about.hidden = !list.person;

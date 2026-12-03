@@ -372,7 +372,7 @@ test("negrita (D2-B): la del navegador (<strong>, <b>, <h1>…<h3>) no se cuela"
 // Excepciones contadas (3 dic 2026, auditoría de toda la app): solo bajan. Una pieza nueva usa una receta o un token; si de
 // verdad no cabe, primero se quita una excepción vieja. Al quitar, baja el tope (nunca sube sin el OK de Fernando). El iPhone
 // tiene el suyo en DesignRulesTests+ExceptionBudget.swift.
-const WEB_EXCEPTION_BUDGET = 17;
+const WEB_EXCEPTION_BUDGET = 10;
 test("las excepciones al sistema son contadas y solo bajan", () => {
   const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? walk(join(dir, e.name)) : /\.(js|css|html)$/.test(e.name) ? [join(dir, e.name)] : []);
