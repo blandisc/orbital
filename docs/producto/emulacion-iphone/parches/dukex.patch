@@ -11,7 +11,7 @@ index 410bf21..6fb7812 100755
    echo "windmc = [$(meson_quote $windmc)]" >> $cross
    if test "$cross_compile" = "yes"; then
 diff --git a/ios/DukeX/DukeX/App/ContentView.swift b/ios/DukeX/DukeX/App/ContentView.swift
-index ab0229d..109b729 100644
+index ab0229d..4841019 100644
 --- a/ios/DukeX/DukeX/App/ContentView.swift
 +++ b/ios/DukeX/DukeX/App/ContentView.swift
 @@ -743,6 +743,7 @@ struct ContentView: View {
@@ -48,15 +48,86 @@ index ab0229d..109b729 100644
          let plan = try makePlan(for: target)
          activeRuntimeWasGame = target == .game
          guard plan.requiresJITHandoff && store.autoJITBeforeLaunchEnabled else {
-@@ -928,6 +948,7 @@ struct ContentView: View {
+@@ -782,6 +802,21 @@ struct ContentView: View {
+         from oldState: EmulatorCoreRuntime.RunState,
+         to newState: EmulatorCoreRuntime.RunState
+     ) {
++        // Orbital (fases 5 y 6, 1 dic 2026): al arrancar un juego, si consiguió el JIT; al cerrarse, «Volver a Orbital».
++        switch newState {
++        case .running where !oldState.isRunning:
++            OrbitalJugar.juegoAbierto = activeRuntimeWasGame
++            if activeRuntimeWasGame {
++                OrbitalJugar.anotarArranque()
++            }
++        case .exited:
++            OrbitalJugar.juegoTermino(bien: true)
++        case .failed, .unavailable:
++            OrbitalJugar.juegoTermino(bien: false)
++        default:
++            break
++        }
++
+         guard activeRuntimeWasGame,
+               oldState.isRunning else {
+             if activeRuntimeWasGame,
+@@ -875,6 +910,11 @@ struct ContentView: View {
+     }
+ 
+     private func handleIncomingURL(_ url: URL) {
++        // Orbital (fase 2, 1 dic 2026): `orbital-dukex://jugar` solo despierta; lo que se abre viene del buzón compartido.
++        if url.scheme?.lowercased() == "orbital-dukex" {
++            handleOrbitalRequest()
++            return
++        }
+         if let callbackScheme = GameLibraryExportLink.callbackScheme(from: url) {
+             handleGameLibraryExportRequest(callbackScheme: callbackScheme)
+             return
+@@ -928,6 +968,44 @@ struct ContentView: View {
                  return
              }
  
 +            OrbitalRastro.anota("enlace para lanzar \(titleID)")
++            launchGame(game)
++        }
++    }
++
++    /// Orbital (fase 2): lee el pedido del buzón, trae la partida de la TV (hasta 5 s) y abre el juego por su Title ID o,
++    /// si no vino, el que Orbital bajó a `Juegos/dukex/<juego>/`. Sin pedido (o viejo), no hace nada.
++    private func handleOrbitalRequest() {
++        MotorInfo.anunciar(motor: OrbitalJugar.motor)
++        guard let pedido = Buzon.tomar(motor: OrbitalJugar.motor) else {
++            return
++        }
++        OrbitalRastro.anota("Orbital pide \(pedido.juego) (\(pedido.abrir ?? "sin Title ID"))")
++        OrbitalJugar.juego = pedido.juego   // fase 6: la foto dice de qué juego es
++        selectedTab = .games
++        Task { @MainActor in
++            // Con un juego abierto no se toca su disco: la partida se junta al salir.
++            let jugando = runtime.state.isRunning
++            if !jugando {
++                await OrbitalPartidas.shared?.antesDeJugar()
++            }
++            await store.prepareAndRefresh()
++            if jugando {
++                return
++            }
++            let porTitulo = pedido.abrir.flatMap { $0.isEmpty ? nil : store.game(matchingTitleID: $0) }
++            let carpeta = CarpetaCompartida.de(motor: OrbitalJugar.motor)?
++                .appendingPathComponent(pedido.juego, isDirectory: true).standardizedFileURL.path
++            let enSuCarpeta = carpeta.flatMap { carpeta in
++                store.games.first { $0.url.standardizedFileURL.path.hasPrefix(carpeta + "/") }
++            }
++            guard let game = porTitulo ?? enSuCarpeta else {
++                store.message = UserMessage(
++                    title: "Juego no encontrado",
++                    detail: "Orbital pidió \(pedido.nombre), pero no está en DukeX. Bájalo desde Orbital o ponlo en ROMs."
++                )
++                return
++            }
              launchGame(game)
          }
      }
-@@ -1018,6 +1039,8 @@ struct ContentView: View {
+@@ -1018,6 +1096,8 @@ struct ContentView: View {
      }
  
      private func launchWithoutAutoJIT(_ target: AutoJITLaunchTarget) {
@@ -65,7 +136,7 @@ index ab0229d..109b729 100644
          do {
              let plan = try makePlan(for: target)
              activeRuntimeWasGame = target == .game
-@@ -1101,6 +1124,7 @@ struct ContentView: View {
+@@ -1101,6 +1181,7 @@ struct ContentView: View {
      private func scheduleAutoJITFallbackIfNeeded() {
          Task { @MainActor in
              try? await Task.sleep(nanoseconds: 14_000_000_000)
@@ -73,7 +144,7 @@ index ab0229d..109b729 100644
              guard autoJIT.hasPendingLaunch,
                    UIApplication.shared.applicationState == .active,
                    runtime.state.canLaunch else {
-@@ -1192,3 +1216,7 @@ private struct ControllerLandscapeButtonGlyph: View {
+@@ -1192,3 +1273,7 @@ private struct ControllerLandscapeButtonGlyph: View {
                          in: Capsule(style: .continuous))
      }
  }
@@ -82,10 +153,10 @@ index ab0229d..109b729 100644
 +@MainActor
 +enum OrbitalArranque { static var ultimo = Date.distantPast }
 diff --git a/ios/DukeX/DukeX/App/DukeXApp.swift b/ios/DukeX/DukeX/App/DukeXApp.swift
-index ec49667..522d79a 100644
+index ec49667..28ba3b4 100644
 --- a/ios/DukeX/DukeX/App/DukeXApp.swift
 +++ b/ios/DukeX/DukeX/App/DukeXApp.swift
-@@ -26,6 +26,18 @@ struct DukeXApp: App {
+@@ -26,6 +26,20 @@ struct DukeXApp: App {
  }
  
  final class DukeXApplicationDelegate: NSObject, UIApplicationDelegate {
@@ -98,6 +169,8 @@ index ec49667..522d79a 100644
 +                Partida(id: "xbox-disco", root: documents.appendingPathComponent("BIOS"),
 +                        folders: [.init(tv: "xbox_hdd.qcow2", here: "xbox_hdd.qcow2")])
 +            ])
++            // Orbital (fase 2, 1 dic 2026): Orbital sabe la versión y cuándo vence el permiso; foto al pasar a segundo plano.
++            OrbitalJugar.arrancar()
 +        }
 +        return true
 +    }
@@ -105,15 +178,19 @@ index ec49667..522d79a 100644
  
  final class DukeXExternalDisplaySceneDelegate: NSObject, UIWindowSceneDelegate {
 diff --git a/ios/DukeX/DukeX/DukeX.entitlements b/ios/DukeX/DukeX/DukeX.entitlements
-index 0c67376..2eadfe7 100644
+index 0c67376..829f6d9 100644
 --- a/ios/DukeX/DukeX/DukeX.entitlements
 +++ b/ios/DukeX/DukeX/DukeX.entitlements
-@@ -1,5 +1,11 @@
+@@ -1,5 +1,15 @@
  <?xml version="1.0" encoding="UTF-8"?>
  <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
  <plist version="1.0">
 -<dict/>
 +<dict>
++	<key>com.apple.security.application-groups</key>
++	<array>
++		<string>group.mx.iracheta.orbital.juegos</string>
++	</array>
 +	<key>keychain-access-groups</key>
 +	<array>
 +		<string>$(AppIdentifierPrefix)$(CFBundleIdentifier)</string>
@@ -121,6 +198,25 @@ index 0c67376..2eadfe7 100644
 +	</array>
 +</dict>
  </plist>
+diff --git a/ios/DukeX/DukeX/Info.plist b/ios/DukeX/DukeX/Info.plist
+index 744d4bd..b010e2b 100644
+--- a/ios/DukeX/DukeX/Info.plist
++++ b/ios/DukeX/DukeX/Info.plist
+@@ -26,6 +26,14 @@
+ 				<string>dukex</string>
+ 			</array>
+ 		</dict>
++		<dict>
++			<key>CFBundleURLName</key>
++			<string>mx.iracheta.orbital.xbox.orbital</string>
++			<key>CFBundleURLSchemes</key>
++			<array>
++				<string>orbital-dukex</string>
++			</array>
++		</dict>
+ 	</array>
+ 	<key>CFBundleShortVersionString</key>
+ 	<string>$(MARKETING_VERSION)</string>
 diff --git a/ios/DukeX/DukeX/Library/Models/EmulatorLibraryModels.swift b/ios/DukeX/DukeX/Library/Models/EmulatorLibraryModels.swift
 index b3b4f2c..4116b80 100644
 --- a/ios/DukeX/DukeX/Library/Models/EmulatorLibraryModels.swift
@@ -150,7 +246,7 @@ index b3b4f2c..4116b80 100644
      let id = UUID()
      let title: String
 diff --git a/ios/DukeX/DukeX/Library/Store/EmulatorFileStore.swift b/ios/DukeX/DukeX/Library/Store/EmulatorFileStore.swift
-index e20e5dd..8b8f4fc 100644
+index e20e5dd..ad10f78 100644
 --- a/ios/DukeX/DukeX/Library/Store/EmulatorFileStore.swift
 +++ b/ios/DukeX/DukeX/Library/Store/EmulatorFileStore.swift
 @@ -169,7 +169,9 @@ final class EmulatorFileStore: ObservableObject {
@@ -164,6 +260,265 @@ index e20e5dd..8b8f4fc 100644
      @Published var launchPlan: XemuLaunchPlan?
      @Published private(set) var folderStorageUsage = FolderStorageUsage.empty
  
+@@ -416,7 +418,12 @@ final class EmulatorFileStore: ObservableObject {
+         try prepareDirectories()
+         try installBundledSkinsIfNeeded()
+         let systemFiles = try scanDirectory(biosDirectoryURL)
+-        let gameFiles = try scanDirectory(romsDirectoryURL)
++        // Orbital (fase 4, 1 dic 2026): además de ROMs, los juegos que Orbital bajó a la carpeta compartida.
++        // Orbital (1 dic 2026): si el mismo juego (mismo nombre de archivo) está en ROMs y en la carpeta compartida, se ve
++        // una vez, el de Orbital: una copia que se puso a mano antes de que Orbital bajara el juego no lo duplica.
++        let orbitalGames = scanOrbitalGames()
++        let orbitalNames = Set(orbitalGames.map { $0.url.lastPathComponent.lowercased() })
++        let gameFiles = try scanDirectory(romsDirectoryURL).filter { !orbitalNames.contains($0.url.lastPathComponent.lowercased()) } + orbitalGames
+         let skinFiles = try scanSkinsDirectory()
+         mcpx = systemFiles
+             .filter { $0.url.pathExtension.caseInsensitiveCompare("bin") == .orderedSame && $0.size == 512 }
+@@ -661,8 +668,9 @@ final class EmulatorFileStore: ObservableObject {
+     }
+ 
+     func removeGame(_ game: LibraryFile) throws {
+-        let urls = [
+-            game.url,
++        // Orbital (fase 4, 1 dic 2026): un juego de la carpeta compartida lo quita Orbital, no DukeX (aquí solo se lee).
++        let gameURLs = isOrbitalGame(game) ? [] : [game.url]
++        let urls = gameURLs + [
+             coverURL(for: game),
+             portableCoverURL(for: game),
+             legacyCoverURL(forGameURL: game.url),
+@@ -725,6 +733,50 @@ final class EmulatorFileStore: ObservableObject {
+         try FileManager.default.createDirectory(at: cloudSavesDirectoryURL, withIntermediateDirectories: true, attributes: nil)
+     }
+ 
++    /// Orbital (fase 4, IN5-A, 1 dic 2026): los juegos que Orbital baja de la TV a `Juegos/dukex/<juego>/…` del grupo
++    /// `group.mx.iracheta.orbital.juegos`. DukeX solo los lee; Orbital los baja y los quita. Sin el grupo, nada.
++    private func scanOrbitalGames() -> [LibraryFile] {
++        guard let root = CarpetaCompartida.de(motor: OrbitalJugar.motor),
++              FileManager.default.fileExists(atPath: root.path) else {
++            return []
++        }
++        let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .totalFileAllocatedSizeKey]
++        guard let enumerator = FileManager.default.enumerator(
++            at: root,
++            includingPropertiesForKeys: keys,
++            options: [.skipsHiddenFiles, .skipsPackageDescendants]
++        ) else {
++            return []
++        }
++        var files: [LibraryFile] = []
++        for case let fileURL as URL in enumerator {
++            guard let values = try? fileURL.resourceValues(forKeys: Set(keys)),
++                  values.isRegularFile == true,
++                  // Una bajada a medias no es un juego todavía.
++                  !fileURL.lastPathComponent.hasSuffix(".part") else {
++                continue
++            }
++            files.append(LibraryFile(
++                url: fileURL,
++                size: Int64(values.fileSize ?? values.totalFileAllocatedSize ?? 0),
++                kind: .unknown,
++                titleName: nil,
++                titleID: nil,
++                coverURL: nil,
++                customConfigURL: nil
++            ))
++        }
++        return files
++    }
++
++    /// Orbital: el juego vive en la carpeta compartida (lo bajó Orbital).
++    func isOrbitalGame(_ game: LibraryFile) -> Bool {
++        guard let root = CarpetaCompartida.de(motor: OrbitalJugar.motor) else {
++            return false
++        }
++        return game.url.standardizedFileURL.path.hasPrefix(root.standardizedFileURL.path + "/")
++    }
++
+     private func scanDirectory(_ url: URL) throws -> [LibraryFile] {
+         let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey, .totalFileAllocatedSizeKey]
+         return try FileManager.default.contentsOfDirectory(
+diff --git a/ios/DukeX/DukeX/Presenter/ExitOverlay/GameplayExitOverlayView.swift b/ios/DukeX/DukeX/Presenter/ExitOverlay/GameplayExitOverlayView.swift
+index b48244f..8d586de 100644
+--- a/ios/DukeX/DukeX/Presenter/ExitOverlay/GameplayExitOverlayView.swift
++++ b/ios/DukeX/DukeX/Presenter/ExitOverlay/GameplayExitOverlayView.swift
+@@ -7,6 +7,9 @@ final class GameplayExitOverlayView: UIView {
+     private let panelView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterialDark))
+     private let titleLabel = UILabel()
+     private let messageLabel = UILabel()
++    /// Orbital (IN1-A, fase 6, 1 dic 2026): siempre primero. Cierra el juego (el disco se guarda), toma la foto de dónde te
++    /// quedaste y regresa a Orbital.
++    private let orbitalButton = UIButton(type: .system)
+     private let restartButton = UIButton(type: .system)
+     private let exitButton = UIButton(type: .system)
+     private let cancelButton = UIButton(type: .system)
+@@ -145,6 +148,7 @@ final class GameplayExitOverlayView: UIView {
+ 
+     @discardableResult
+     private func handleTouchEnded(at point: CGPoint) -> Bool {
++        let orbitalFrame = orbitalButton.convert(orbitalButton.bounds, to: self).insetBy(dx: -12, dy: -6)
+         let restartFrame = restartButton.convert(restartButton.bounds, to: self).insetBy(dx: -12, dy: -10)
+         let exitFrame = exitButton.convert(exitButton.bounds, to: self).insetBy(dx: -12, dy: -10)
+         let cancelFrame = cancelButton.convert(cancelButton.bounds, to: self).insetBy(dx: -12, dy: -10)
+@@ -154,6 +158,10 @@ final class GameplayExitOverlayView: UIView {
+             "point=\(NativeMetalDiagnostics.point(point)) restart=\(NativeMetalDiagnostics.rect(restartFrame)) exit=\(NativeMetalDiagnostics.rect(exitFrame)) cancel=\(NativeMetalDiagnostics.rect(cancelFrame)) panel=\(NativeMetalDiagnostics.rect(panelFrame))"
+         )
+ 
++        if orbitalFrame.contains(point) {
++            confirmOrbital()
++            return true
++        }
+         if restartFrame.contains(point) {
+             confirmRestart()
+             return true
+@@ -197,7 +205,7 @@ final class GameplayExitOverlayView: UIView {
+         actionStack.distribution = .fillEqually
+         actionStack.spacing = 8
+ 
+-        let stack = UIStackView(arrangedSubviews: [titleLabel, messageLabel, actionStack, cancelButton])
++        let stack = UIStackView(arrangedSubviews: [titleLabel, messageLabel, orbitalButton, actionStack, cancelButton])
+         stack.axis = .vertical
+         stack.alignment = .fill
+         stack.spacing = 8
+@@ -219,6 +227,12 @@ final class GameplayExitOverlayView: UIView {
+         messageLabel.numberOfLines = 0
+         messageLabel.textAlignment = .center
+ 
++        orbitalButton.configuration = primaryButtonConfiguration(title: "Volver a Orbital", color: .systemBlue)
++        orbitalButton.configuration?.image = UIImage(systemName: "arrow.uturn.backward.circle")
++        orbitalButton.configuration?.imagePadding = 6
++        orbitalButton.accessibilityHint = "Guarda, junta tu partida con la TV y regresa a Orbital."
++        orbitalButton.addTarget(self, action: #selector(confirmOrbital), for: .touchUpInside)
++
+         restartButton.configuration = primaryButtonConfiguration(
+             title: session.isDashboard ? "Restart Dashboard" : "Restart Game",
+             color: .systemGreen
+@@ -249,6 +263,7 @@ final class GameplayExitOverlayView: UIView {
+             stack.trailingAnchor.constraint(equalTo: panelView.contentView.trailingAnchor, constant: -14),
+             stack.topAnchor.constraint(equalTo: panelView.contentView.topAnchor, constant: 14),
+             stack.bottomAnchor.constraint(equalTo: panelView.contentView.bottomAnchor, constant: -14),
++            orbitalButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 38),
+             restartButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 38),
+             exitButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 38),
+             cancelButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 36),
+@@ -257,6 +272,16 @@ final class GameplayExitOverlayView: UIView {
+         accessibilityLabel = session.isDashboard ? "Exit Dashboard Menu" : "Exit Gameplay Menu"
+     }
+ 
++    /// Orbital: lo mismo que «Exit Game», y al terminar de cerrarse el juego se abre Orbital (`OrbitalJugar.juegoTermino`).
++    @objc private func confirmOrbital() {
++        guard !actionHasBeenRequested else {
++            return
++        }
++
++        OrbitalJugar.volverAlSalir = true
++        confirmExit()
++    }
++
+     @objc private func confirmExit() {
+         guard !actionHasBeenRequested else {
+             return
+@@ -264,6 +289,7 @@ final class GameplayExitOverlayView: UIView {
+ 
+         NativeMetalDiagnostics.log("EXIT_CONFIRM", "dashboard=\(session.isDashboard ? 1 : 0)")
+         actionHasBeenRequested = true
++        orbitalButton.isEnabled = false
+         restartButton.isEnabled = false
+         exitButton.isEnabled = false
+         cancelButton.isEnabled = false
+@@ -272,7 +298,11 @@ final class GameplayExitOverlayView: UIView {
+             "Stopping the dashboard and returning to Games." :
+             "Stopping \(session.displayTitle) and returning to Games."
+         exitButton.configuration = primaryButtonConfiguration(title: "Exiting", color: .systemGray)
+-        onExitRequested()
++        // Orbital (fase 6): antes de cerrar, la foto de dónde te quedaste (el juego sigue pintando debajo del menú).
++        Task { @MainActor in
++            await OrbitalJugar.tomarFoto()
++            self.onExitRequested()
++        }
+     }
+ 
+     @objc private func confirmRestart() {
+@@ -282,6 +312,7 @@ final class GameplayExitOverlayView: UIView {
+ 
+         NativeMetalDiagnostics.log("RESTART_CONFIRM", "dashboard=\(session.isDashboard ? 1 : 0)")
+         actionHasBeenRequested = true
++        orbitalButton.isEnabled = false
+         restartButton.isEnabled = false
+         exitButton.isEnabled = false
+         cancelButton.isEnabled = false
+@@ -313,6 +344,7 @@ final class GameplayExitOverlayView: UIView {
+ 
+     private func showRestartUnavailable() {
+         actionHasBeenRequested = false
++        orbitalButton.isEnabled = true
+         restartButton.isEnabled = true
+         exitButton.isEnabled = true
+         cancelButton.isEnabled = true
+@@ -326,6 +358,7 @@ final class GameplayExitOverlayView: UIView {
+ 
+     private func restoreDefaultState() {
+         actionHasBeenRequested = false
++        orbitalButton.isEnabled = true
+         restartButton.isEnabled = true
+         exitButton.isEnabled = true
+         cancelButton.isEnabled = true
+diff --git a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift b/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift
+index 945c23b..6571954 100644
+--- a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift
++++ b/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift
+@@ -4,7 +4,18 @@ import UIKit
+ 
+ final class NativeMetalPresenterView: UIView {
+     override class var layerClass: AnyClass {
+-        CAMetalLayer.self
++        // Orbital (fase 6, 1 dic 2026): la misma capa, que además deja copiar el último cuadro para la foto al salir.
++        OrbitalMetalLayer.self
++    }
++
++    override func didMoveToWindow() {
++        super.didMoveToWindow()
++        // Orbital (fase 6): la vista del juego en pantalla, para la captura de respaldo de la foto.
++        if window != nil {
++            OrbitalCuadro.vista = self
++        } else if OrbitalCuadro.vista === self {
++            OrbitalCuadro.vista = nil
++        }
+     }
+ 
+     var metalLayer: CAMetalLayer {
+diff --git a/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift b/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift
+index 50ea038..135a294 100644
+--- a/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift
++++ b/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift
+@@ -432,7 +432,18 @@ final class NativeMetalPresenterHost {
+     }
+ 
+     private static func canUseScreenForDedicatedExternalDisplay(_ screen: UIScreen) -> Bool {
+-        screen !== UIScreen.main && screen.mirrored == nil
++        screen !== UIScreen.main && screen.mirrored == nil && !isBuiltInScreen(screen)
++    }
++
++    /// Orbital (1 dic 2026): el iPhone Duo tiene dos pantallas propias (la de afuera es `UIScreen.main` y la de adentro
++    /// otra). La de adentro no es una tele: si se tomaba por externa, el juego se iba a la de afuera y adentro se veía negro.
++    /// Una pantalla es propia si su idioma es de iPhone o iPad, o si en ella vive una escena de la app.
++    private static func isBuiltInScreen(_ screen: UIScreen) -> Bool {
++        let idiom = screen.traitCollection.userInterfaceIdiom
++        if idiom == .phone || idiom == .pad { return true }
++        return UIApplication.shared.connectedScenes.contains {
++            $0.session.role == .windowApplication && ($0 as? UIWindowScene)?.screen === screen
++        }
+     }
+ 
+     private var isUsingExternalGameplayDisplay: Bool {
+@@ -627,7 +638,7 @@ final class NativeMetalPresenterHost {
+         guard Self.connectedExternalDisplayWindow == nil else {
+             return
+         }
+-        guard screen !== UIScreen.main else {
++        guard screen !== UIScreen.main, !Self.isBuiltInScreen(screen) else {
+             return
+         }
+         if externalDisplayWindow?.screen === screen {
 diff --git a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
 index 9046054..a7b8234 100644
 --- a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
@@ -205,3 +560,191 @@ index 3e19c60..f52ccc5 100644
    if not libglslang.found()
      # FIXME: Get spirv-tools to enable opt.
      glslang_opts = cmake.subproject_options()
+diff --git a/ios/DukeX/DukeX/App/OrbitalJugar.swift b/ios/DukeX/DukeX/App/OrbitalJugar.swift
+new file mode 100644
+index 0000000..139d9cc
+--- /dev/null
++++ b/ios/DukeX/DukeX/App/OrbitalJugar.swift
+@@ -0,0 +1,182 @@
++import Darwin
++import Foundation
++import Metal
++import QuartzCore
++import UIKit
++
++/// Orbital (fases 2, 5 y 6, 1 dic 2026): «Jugar» desde Orbital, «Volver a Orbital» desde el menú del juego y la foto de
++/// dónde te quedaste. El modelo es iCube (`OrbitalJugar` en su URLRouterService).
++@MainActor
++enum OrbitalJugar {
++    nonisolated static let motor = "dukex"
++    /// La partida de DukeX: el disco duro de la Xbox (`xbox-disco`), la misma para todos los juegos.
++    nonisolated static let partida = "xbox-disco"
++    /// Se pidió «Volver a Orbital»: cuando el juego termine de cerrarse (y el disco quede guardado), se regresa allá.
++    static var volverAlSalir = false
++    /// Lo que se está jugando es un juego (no el tablero de la Xbox): solo entonces vale la foto.
++    static var juegoAbierto = false
++    /// El juego que pidió Orbital (`PhoneGame.id`): la foto es del disco, que comparten todos, así que dice de qué juego es
++    /// y Orbital solo la enseña en su ficha. Uno abierto desde la lista de DukeX no se enseña en ninguna.
++    static var juego: String?
++
++    private static var observadores: [NSObjectProtocol] = []
++
++    /// Al arrancar la app: dice su versión a Orbital y toma la foto si la app se va a segundo plano con el juego abierto.
++    static func arrancar() {
++        MotorInfo.anunciar(motor: motor)
++        guard observadores.isEmpty else { return }
++        observadores.append(NotificationCenter.default.addObserver(
++            forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
++        ) { _ in
++            // Al irse, el juego todavía pinta un momento: ese es el último cuadro.
++            Task { @MainActor in
++                if juegoAbierto { await tomarFoto() }
++            }
++        })
++    }
++
++    /// Ya se pidió cerrar el juego: cuando termine, a Orbital (la partida se junta con la TV al pasar a segundo plano).
++    static func juegoTermino(bien: Bool) {
++        juegoAbierto = false
++        juego = nil
++        guard volverAlSalir else { return }
++        volverAlSalir = false
++        // Si el juego no cerró bien, el disco puede no haberse guardado: te quedas aquí.
++        guard bien else { return }
++        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
++            if let url = URL(string: "orbital-ios://") { UIApplication.shared.open(url) }
++        }
++    }
++
++    /// Fase 6: la foto de dónde te quedaste, con el último cuadro que pintó el juego. Si el cuadro no se pudo leer, la
++    /// captura de la vista (que con Metal puede salir negra: entonces el paquete no guarda nada).
++    static func tomarFoto() async {
++        guard juegoAbierto else { return }
++        if let cuadro = await OrbitalCuadro.siguiente() {
++            if FotoDePartida.guardar(cuadro, partida: partida, motor: motor, juego: juego ?? "fuera-de-orbital") { return }
++        }
++        if let vista = OrbitalCuadro.vista {
++            FotoDePartida.tomar(de: vista, partida: partida, motor: motor, juego: juego ?? "fuera-de-orbital")
++        }
++    }
++
++    /// Fase 5: el juego arrancó; si el proceso está depurado (StikDebug lo enganchó), tiene JIT, el modo rápido.
++    static func anotarArranque() {
++        MotorInfo.anotarRapido(OrbitalJIT.activo, motor: motor)
++    }
++}
++
++/// Fase 5: si este proceso tiene JIT. StikDebug lo da enganchándose como depurador, y eso marca `CS_DEBUGGED`.
++@_silgen_name("csops")
++private func orbitalCsops(_ pid: pid_t, _ ops: UInt32, _ useraddr: UnsafeMutableRawPointer?, _ usersize: Int) -> Int32
++
++enum OrbitalJIT {
++    static var activo: Bool {
++        var flags: UInt32 = 0
++        let csDebugged: UInt32 = 0x1000_0000
++        guard orbitalCsops(getpid(), 0 /* CS_OPS_STATUS */, &flags, MemoryLayout<UInt32>.size) == 0 else { return false }
++        return flags & csDebugged != 0
++    }
++}
++
++/// Fase 6: el último cuadro del juego. El núcleo pinta (MoltenVK) en la capa de `NativeMetalPresenterView`; esta capa
++/// avisa cada vez que se pide un cuadro nuevo, y cuando alguien quiere la foto se copia el cuadro anterior (que ya se
++/// mostró) en vez de pedirle a UIKit una captura, que con Metal suele salir negra. Solo se guarda una referencia mientras
++/// hay una foto pedida, para no quitarle cuadros al juego.
++final class OrbitalMetalLayer: CAMetalLayer {
++    override func nextDrawable() -> CAMetalDrawable? {
++        let drawable = super.nextDrawable()
++        if let texture = drawable?.texture { OrbitalCuadro.vio(texture) }
++        return drawable
++    }
++}
++
++enum OrbitalCuadro {
++    /// La vista del juego que está en pantalla (para la captura de respaldo).
++    @MainActor static weak var vista: UIView?
++
++    private static let lock = NSLock()
++    private static var pedido: CheckedContinuation<CGImage?, Never>?
++    private static var anterior: MTLTexture?
++    private static var turno = 0
++
++    /// El siguiente cuadro completo que muestre el juego; nil si en 0.35 s no pintó nada (en pausa o ya en segundo plano).
++    static func siguiente(espera: TimeInterval = 0.35) async -> CGImage? {
++        await withCheckedContinuation { (continuation: CheckedContinuation<CGImage?, Never>) in
++            lock.lock()
++            let previo = pedido
++            pedido = continuation
++            anterior = nil
++            turno += 1
++            let mio = turno
++            lock.unlock()
++            previo?.resume(returning: nil)
++            DispatchQueue.main.asyncAfter(deadline: .now() + espera) {
++                lock.lock()
++                let vencido = turno == mio ? pedido : nil
++                if vencido != nil {
++                    pedido = nil
++                    anterior = nil
++                }
++                lock.unlock()
++                vencido?.resume(returning: nil)
++            }
++        }
++    }
++
++    /// Desde el hilo del núcleo, cada vez que pide dónde pintar. Con una foto pedida: el cuadro anterior ya se mostró.
++    static func vio(_ texture: MTLTexture) {
++        lock.lock()
++        guard pedido != nil else {
++            lock.unlock()
++            return
++        }
++        guard let listo = anterior, listo !== texture else {
++            anterior = texture
++            lock.unlock()
++            return
++        }
++        let continuation = pedido
++        pedido = nil
++        anterior = nil
++        lock.unlock()
++        continuation?.resume(returning: imagen(de: listo))
++    }
++
++    /// Copia la textura (BGRA de 8 bits) a la memoria y la vuelve imagen.
++    private static func imagen(de texture: MTLTexture) -> CGImage? {
++        guard [MTLPixelFormat.bgra8Unorm, .bgra8Unorm_srgb].contains(texture.pixelFormat),
++              texture.width > 0, texture.height > 0,
++              let queue = texture.device.makeCommandQueue() else {
++            return nil
++        }
++        let bytesPerRow = texture.width * 4
++        let length = bytesPerRow * texture.height
++        guard let buffer = texture.device.makeBuffer(length: length, options: .storageModeShared),
++              let commands = queue.makeCommandBuffer(),
++              let blit = commands.makeBlitCommandEncoder() else {
++            return nil
++        }
++        blit.copy(from: texture, sourceSlice: 0, sourceLevel: 0,
++                  sourceOrigin: MTLOrigin(x: 0, y: 0, z: 0),
++                  sourceSize: MTLSize(width: texture.width, height: texture.height, depth: 1),
++                  to: buffer, destinationOffset: 0,
++                  destinationBytesPerRow: bytesPerRow, destinationBytesPerImage: length)
++        blit.endEncoding()
++        commands.commit()
++        commands.waitUntilCompleted()
++        guard commands.status == .completed,
++              let provider = CGDataProvider(data: Data(bytes: buffer.contents(), count: length) as CFData) else {
++            return nil
++        }
++        let info = CGBitmapInfo(rawValue: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue)
++        return CGImage(width: texture.width, height: texture.height, bitsPerComponent: 8, bitsPerPixel: 32,
++                       bytesPerRow: bytesPerRow, space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
++                       bitmapInfo: info, provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
++    }
++}
++
++extension Notification.Name {
++    /// El menú del juego pidió «Volver a Orbital».
++    static let orbitalVolver = Notification.Name("OrbitalVolverAOrbital")
++}

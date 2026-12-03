@@ -24,6 +24,18 @@ Qué cambia el parche:
 - **Rastro** en `Documents/DukeXLogs/rastro.log`: cada paso del viaje a StikDebug y cada aviso, para leerlo con `devicectl`.
 - **Partidas**: `OrbitalPartidas.start` con el disco de Xbox (`Documents/BIOS/xbox_hdd.qcow2` ↔ `xbox-disco`) y el grupo de
   llavero `B7KRCF776Z.mx.iracheta.orbital.partidas` en los entitlements.
+- **«Jugar» desde Orbital** (`App/OrbitalJugar.swift`, nuevo en el parche): `orbital-dukex://jugar` lee el pedido del buzón,
+  trae la partida de la TV y abre el juego; «Volver a Orbital» va primero en el menú del juego y, al cerrarse, regresa allá con
+  la foto de dónde te quedaste (último cuadro de Metal). Al arrancar dice si tiene JIT (proceso depurado = modo rápido).
+- **Juegos que bajó Orbital**: DukeX también lista `Juegos/dukex/<juego>/` del grupo `group.mx.iracheta.orbital.juegos` (solo
+  los lee; las bajadas a medias no cuentan). **Sin repetidos:** si el mismo archivo está en ROMs y en esa carpeta, se ve una
+  vez, el de Orbital.
+- **Pantalla de adentro del Duo**: el Duo tiene dos pantallas propias; la de adentro ya no se toma por tele externa (antes el
+  juego se iba a la de afuera y adentro se veía negro).
+
+Antes del 2 dic 2026 el parche guardado se había quedado atrás de lo instalado (faltaban los tres puntos de arriba). Por eso:
+**el parche se regenera desde la carpeta de trabajo cada vez que se instala un emulador cambiado**, y debe aplicar limpio
+sobre el commit base (`git apply --check`).
 
 ## MeloNX (Switch: Luigi's Mansion 3, Mario Kart 8, Mario Party Superstars)
 
