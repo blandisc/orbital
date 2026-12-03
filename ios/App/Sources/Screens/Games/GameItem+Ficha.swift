@@ -20,13 +20,20 @@ extension GameItem {
 
     /// «Switch · 2019 · Aventura · 7.1 GB · con MeloNX»: lo que se sabe, en la línea de datos de siempre (`DataLine`, como
     /// la ficha de una película); si no cabe, se van primero las partes del final.
-    var dataParts: [String] {
+    @MainActor var dataParts: [String] {
         var parts = [String(localized: console.name)]
         if year > 0 { parts.append(String(year)) }
         if let genre = genres.first { parts.append(genre) }
         if gigabytes > 0 { parts.append(sizeText) }
-        if let engine = phoneGame?.engine, !downloadable { parts.append(String(localized: "con \(engine.name)")) }   // no-es-título: el nombre de una app del iPhone
+        if let playedWith, !downloadable { parts.append(playedWith) }
         return parts
+    }
+
+    /// «con Delta»: la app de consola con que se juega, solo si se juega afuera. Dentro de Orbital Ultra el juego es de
+    /// Orbital y no se nombra la app (Fer, 2 dic 2026: «que diga Orbital en vez de Delta»). Único lugar que lo escribe.
+    @MainActor var playedWith: String? {
+        guard let phone = phoneGame, !InsideEngines.plays(phone, console: console.id) else { return nil }
+        return String(localized: "con \(phone.engine.name)")   // no-es-título: el nombre de una app del iPhone
     }
 
     /// «Va bien», «Con MeloNX · Con fallas», con de dónde sale si es un dato real.

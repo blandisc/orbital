@@ -505,8 +505,8 @@ extension GameItem {
     }
 
     /// Debajo del nombre en «En tu iPhone»: la consola y con qué app se juega.
-    var listDetail: Text {
-        if let engine = phoneGame?.engine.name { return Text("\(Text(console.name)) · con \(engine)") }
+    @MainActor var listDetail: Text {
+        if let playedWith { return Text(verbatim: "\(String(localized: console.name)) · \(playedWith)") }
         return Text(console.name)
     }
 }

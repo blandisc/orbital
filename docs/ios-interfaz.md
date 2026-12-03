@@ -491,6 +491,19 @@ y un solo toque basta.**
 - Si el motor no puede rearmar (el enlace caducó), se pide otra vez donde ibas, se ve la carga y, si ya tocaste play, suena
   solo al abrir.
 - `PlayerModelTests` («volver a la app nunca te hace esperar») lo cuida. En la TV no aplica (no hay segundo plano).
+- Juegos que se juegan dentro (2 dic 2026, Fer: «que se quede congelado hasta que vuelves a entrar en el instante en el que
+  estás jugando»): al salir o ir a segundo plano el juego guarda ese instante y al volver sigue ahí, salvo que la TV haya
+  traído una partida más nueva. `InsideStatesQuickPauseTests` lo cuida.
+
+### Toda pausa tiene la salida a la vista (2 dic 2026)
+
+Fer, al probar el juego dentro: «del menú no hay forma de echarte para atrás». Una pausa (de juego o de lo que sea que se
+congele encima) trae arriba un ✕ que cierra y sigue, y su salida a Orbital dice «Volver a Orbital». Tocar fuera también
+cierra, pero nunca es el único camino. `DesignRulesTests+JuegoDentro` falla si una pausa de Juegos no trae el ✕.
+
+Lo que se juega dentro de Orbital es de Orbital: ni la piel, ni la ficha, ni la cortina, ni la lista dicen «con Delta»
+(Fer, 2 dic 2026: «que diga Orbital en vez de Delta»). La piel estándar se llama «Orbital». La misma prueba falla si alguien
+escribe «con <app>» fuera de `GameItem.playedWith`.
 
 ### Una sola escala de clasificación por idioma (12 nov 2026)
 

@@ -371,3 +371,6 @@ Notas del análisis, sin propuesta: hay ocho renglones de este archivo que dicen
   juega dentro, «Trucos» (escritos a mano en GB, GBC y GBA; en DS también del catálogo CheatBase) y «Piel» (la estándar o
   una `.deltaskin` importada). **En la TV: sin cambio.** Distinto a propósito: los trucos y las pieles viven en el iPhone y
   no van a la TV (sus emuladores tienen los suyos).
+- 2 dic 2026 · **Juegos dentro del iPhone: piel de Orbital, pausa con ✕ y «Volver a Orbital», pausa rápida (solo Ultra)**.
+  **En la TV: sin cambio.** Distinto a propósito: en la TV los juegos corren en su emulador, con su propio menú; la piel y
+  el instante guardado son del iPhone y no viajan (la partida sí).

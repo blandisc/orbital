@@ -11,7 +11,7 @@ targets:
     sources:
       - path: Sources
       - path: Contrato
-      - path: Recursos          # lo llena motor-delta.sh (trucos-ds.lzfse); no va a git
+      - path: Recursos          # lo llena motor-delta.sh (trucos-ds.lzfse y las pieles de Orbital); no va a git
         optional: true
         buildPhase: resources
     dependencies:

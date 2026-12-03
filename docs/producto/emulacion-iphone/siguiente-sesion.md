@@ -64,6 +64,16 @@ Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
   `.gb`/`.gbc` y la consola sale de la extensión (`InsideGame.console(of:)`, prueba `gameBoyInsideGameBoyAdvance`). GB
   con piel de GBC y DS con sus dos pantallas, comprobados con toques. **No hecho**: texto del micrófono del DS en
   `project.yml` (archivo compartido), BIOS (usa la interna de melonDS), `.dsv` con la TV.
+- **Pulido de la pausa y piel de Orbital (2 dic, noche; pedido de Fer al probar)**:
+  - Piel propia «Orbital» para GBA, GB/GBC y DS (vertical, horizontal y las posturas del Duo), y es la estándar. La arma
+    `ios/Engines/OrbitalDeltaMotor/Piel/hacer-piel.swift` desde la estándar de cada núcleo (mismos lugares de toque) dentro
+    de `motor-delta.sh`. El puntito de menú de Delta (17 pt en una esquina, por eso no se encontraba cómo salir) ahora es
+    la marca «◉ Orbital», grande, y abre la pausa.
+  - Pausa: botón ✕ arriba (cierra y sigue; tocar fuera también) y «Volver a Orbital» en lugar de «Guardar y salir». La
+    maqueta del juego de muestra quedó igual.
+  - Pausa rápida: al volver a Orbital o mandar la app a segundo plano se guarda el instante (`estados/continuar.state`,
+    marcado con la fecha de la partida); al abrir otra vez el juego sigue ahí. Si la TV trajo una partida más nueva, manda
+    la partida (`InsideStates.resumes`). Al volver de segundo plano, la pausa espera a que sigas.
 - **No hecho**: DL-7 (revisión por un agente que no escribió el código, guías). `ios/scripts/catalyst_proyecto.py`
   sigue roto (de antes).
 - Motor: hay que volver a armarlo con `ios/scripts/motor-delta.sh` (trae el catálogo y los métodos nuevos, todos

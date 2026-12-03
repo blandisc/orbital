@@ -3594,6 +3594,17 @@
         }
       }
     },
+    "Al volver, sigues justo aquí. Tu avance va a la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you come back, you pick up right here. Your progress goes to the TV"
+          }
+        }
+      }
+    },
     "Alexa": {
       "extractionState": "manual",
       "localizations": {
@@ -7054,6 +7065,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Close player"
+          }
+        }
+      }
+    },
+    "Cerrar y seguir jugando": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close and keep playing"
           }
         }
       }
@@ -15808,17 +15830,6 @@
         }
       }
     },
-    "Estándar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standard"
-          }
-        }
-      }
-    },
     "Estás con datos": {
       "extractionState": "manual",
       "localizations": {
@@ -16844,17 +16855,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save this moment"
-          }
-        }
-      }
-    },
-    "Guardar y salir": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save and exit"
           }
         }
       }
@@ -27357,6 +27357,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pause the TV"
+          }
+        }
+      }
+    },
+    "Pausa rápida: no se borró un instante viejo (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick pause: an old moment wasn't deleted (%@)"
+          }
+        }
+      }
+    },
+    "Pausa rápida: no se marcó el instante (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick pause: the moment wasn't stamped (%@)"
           }
         }
       }
@@ -43899,6 +43921,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Back"
+          }
+        }
+      }
+    },
+    "Volver a Orbital": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to Orbital"
           }
         }
       }

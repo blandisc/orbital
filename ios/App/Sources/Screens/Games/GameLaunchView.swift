@@ -54,7 +54,7 @@ struct GameLaunchView: View {
                     .clipShape(.rect(cornerRadius: DS.Radius.lg, style: .continuous))
                 VStack(spacing: DS.Space.s2) {
                     TitleLogo(url: game.art.logo?.absoluteString, title: game.title, size: .hero, centered: true)
-                    DataLine(parts: [String(localized: game.console.name), String(localized: "con \(phone.engine.name)")], color: DS.onArtSecondary)   // no-es-título: el nombre de la app de consola
+                    DataLine(parts: [String(localized: game.console.name)] + [game.playedWith].compactMap { $0 }, color: DS.onArtSecondary)
                 }
                 status(phone).frame(maxWidth: DS.Games.curtainWidth)
                 Spacer(minLength: DS.Space.s8)

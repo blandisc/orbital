@@ -14,6 +14,7 @@ struct GameInsideView: View {
     let playing: InsideOpen
     let exit: (GameExit) -> Void
     @Binding var paused: Bool
+    @Environment(\.scenePhase) private var scenePhase
     @State private var leaving = false
     /// Los guardados rápidos (DL-3), el más nuevo primero, con su foto ya leída.
     @State private var moments: [InsideStates.Slot] = []
@@ -36,6 +37,14 @@ struct GameInsideView: View {
         .onAppear { Orientation.rotate(allowed: .allButUpsideDown, to: .portrait) }
         .onDisappear { Orientation.rotate(allowed: .portrait, to: .portrait) }
         .onChange(of: paused) { _, now in now ? playing.open.pausar() : playing.open.seguir() }
+        // Pausa rápida: al mandar Orbital a segundo plano el juego se congela en ese instante (y lo guarda, por si iOS cierra
+        // la app); al volver, la pausa espera a que sigas.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .background, !leaving else { return }
+            paused = true
+            playing.open.pausar()
+            InsideLaunch.keepInstant(playing)
+        }
         .task {
             loadMoments()
             if InsideCheatsModel.supported(playing.open) { cheats = InsideCheatsModel(session: playing.session, open: playing.open) }
@@ -61,7 +70,13 @@ struct GameInsideView: View {
 
     private var pauseCard: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            Text("\(game.title) · en pausa").recipe(.cardTitle)
+            HStack(spacing: DS.Space.s2) {
+                Text("\(game.title) · en pausa").recipe(.cardTitle)
+                Spacer(minLength: 0)
+                // La salida de siempre hacia atrás: cierra la pausa y sigue el juego (también tocar fuera).
+                DSIconButton(symbol: "xmark", label: "Cerrar y seguir jugando", size: .regular) { paused = false }
+                    .shownKeyboardShortcut(.cancelAction).disabled(leaving)
+            }
             DSRow(title: Text("Seguir"), symbol: "play.fill") { paused = false }
             DSRow(title: Text("Acelerar"), detail: speedDetail, symbol: "forward.fill") {
                 playing.open.velocidad = playing.open.velocidad > 1 ? 1 : playing.session.maxSpeed
@@ -73,7 +88,7 @@ struct GameInsideView: View {
                 DSRow(title: Text("Trucos"), detail: cheatsDetail(cheats), symbol: "wand.and.stars") { showsCheats = true }
             }
             if let skins {
-                DSRow(title: Text("Piel"), detail: skins.chosenName.map { Text(verbatim: $0) } ?? Text("Estándar"),
+                DSRow(title: Text("Piel"), detail: skins.chosenName.map { Text(verbatim: $0) } ?? Text(verbatim: "Orbital"),
                       symbol: "rectangle.on.rectangle") { showsSkins = true }
             }
             ForEach(moments) { slot in
@@ -81,7 +96,8 @@ struct GameInsideView: View {
                       detail: Text(slot.date.formatted(.relative(presentation: .named))).monospacedDigit(),
                       photo: photos[slot.photo]) { loadMoment(slot) }
             }
-            DSRow(title: Text("Guardar y salir"), detail: Text("Va a la TV"), symbol: "arrow.up.forward.app") {
+            DSRow(title: Text("Volver a Orbital"), detail: Text("Al volver, sigues justo aquí. Tu avance va a la TV"),
+                  symbol: "arrow.uturn.backward") {
                 guard !leaving else { return }
                 leaving = true
                 Task { await leave() }
@@ -145,7 +161,9 @@ struct GameInsideView: View {
         if let foto = playing.open.foto()?.cgImage {
             _ = FotoDePartida.guardar(foto, partida: s.partida.id, motor: s.engine, juego: s.game)
         }
+        let instant = InsideLaunch.keepInstant(playing, saving: false)   // pausa rápida: el instante, antes de parar
         playing.open.terminar()   // escribe el .sav junto al ROM y para el emulador
+        if instant { InsideLaunch.stampInstant(s) }
         // DeltaCore deja la sesión de audio en «grabar y reproducir»; el reproductor de video espera la de siempre.
         do { try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback) } catch {
             Self.log.error("Juego dentro: no volvió el audio del reproductor (\(error.localizedDescription, privacy: .public))")
@@ -213,9 +231,52 @@ struct InsideSession {
     static func open(_ s: InsideSession, onPause: @escaping @MainActor () -> Void) -> OrbitalJuegoAbierto? {
         let open = InsideEngines.delta?.jugar(rom: s.rom, consola: s.console, partida: s.save, alPausar: onPause)
         if let open {
+            continueFromInstant(s, open: open)
             InsideCheatsModel.applySaved(folder: s.rom.deletingLastPathComponent(), to: open)
             InsideSkinsModel.applySaved(console: s.console, to: open)
         }
         return open
     }
+
+    // MARK: Pausa rápida (pedido de Fer, 2 dic 2026): `estados/continuar.state`, el instante en que dejaste el juego.
+
+    static func instant(_ s: InsideSession) -> URL {
+        s.states.appendingPathComponent(InsideStates.resume).appendingPathExtension("state")
+    }
+
+    /// Guarda el instante (y, con `saving`, también la partida, como al ir a segundo plano). true si quedó.
+    @discardableResult static func keepInstant(_ playing: InsideOpen, saving: Bool = true) -> Bool {
+        let url = instant(playing.session)
+        guard playing.open.responds(to: #selector(OrbitalJuegoAbierto.continuarDesde(_:))),
+              playing.open.guardarEstado(en: url) else { return false }
+        if saving { playing.open.guardar(); stampInstant(playing.session) }
+        return true
+    }
+
+    /// Marca el instante con la fecha de la partida: así se sabe si la TV trajo otra más nueva (`InsideStates.resumes`).
+    static func stampInstant(_ s: InsideSession) {
+        guard let date = modified(s.save) else { return }
+        do { try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: instant(s).path) } catch {
+            Self.log.error("Pausa rápida: no se marcó el instante (\(error.localizedDescription, privacy: .public))")
+        }
+    }
+
+    private static func continueFromInstant(_ s: InsideSession, open: OrbitalJuegoAbierto) {
+        let url = instant(s)
+        guard let date = modified(url) else { return }
+        if InsideStates.resumes(saveDate: modified(s.save), resumeDate: date) {
+            open.continuarDesde?(url)
+        } else {   // la TV trajo una partida más nueva: manda ella
+            do { try FileManager.default.removeItem(at: url) } catch {
+                Self.log.error("Pausa rápida: no se borró un instante viejo (\(error.localizedDescription, privacy: .public))")
+            }
+        }
+    }
+
+    private static func modified(_ url: URL) -> Date? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        do { return try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date } catch { return nil }
+    }
+
+    private static let log = Logger(subsystem: "mx.iracheta.orbital", category: "juegos")
 }

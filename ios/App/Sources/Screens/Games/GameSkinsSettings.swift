@@ -103,7 +103,7 @@ struct GameSkinsSettings: View {
         NavigationStack {
             Form {
                 Section {
-                    row(Text("Estándar"), selected: model.chosen == nil) { model.choose(nil) }
+                    row(Text(verbatim: "Orbital"), selected: model.chosen == nil) { model.choose(nil) }
                     ForEach(model.skins) { skin in
                         row(Text(verbatim: skin.name), selected: model.chosen == skin.file.lastPathComponent) { model.choose(skin) }
                             .swipeActions { Button("Quitar", role: .destructive) { model.remove(skin) } }

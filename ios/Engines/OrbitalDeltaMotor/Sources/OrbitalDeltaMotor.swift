@@ -92,11 +92,29 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     func acomodarPiel() {
         guard let window = view.window, let tipo = game?.type else { return }
         let traits = ControllerSkin.Traits.defaults(for: window)
-        let quiere: ControllerSkin? = pielElegida.flatMap { $0.supportedTraits(for: traits) != nil ? $0 : nil }
-            ?? ControllerSkin.standardControllerSkin(for: tipo)
+        let quiere: ControllerSkin? = [pielElegida, Self.pielDeOrbital(tipo)].compactMap { $0 }
+            .first { $0.supportedTraits(for: traits) != nil } ?? ControllerSkin.standardControllerSkin(for: tipo)
         guard let quiere, controllerView.controllerSkin?.identifier != quiere.identifier else { return }
         controllerView.controllerSkin = quiere
         view.setNeedsLayout()
+    }
+
+    /// La piel estándar de Orbital (dice «Orbital», no «Delta»; su botón de menú es la marca): la arma motor-delta.sh con
+    /// Piel/hacer-piel.swift desde la estándar de cada núcleo. Sin ella (un motor viejo), la de Delta.
+    private static var pieles: [GameType: ControllerSkin] = [:]
+    static func pielDeOrbital(_ tipo: GameType) -> ControllerSkin? {
+        if let piel = pieles[tipo] { return piel }
+        let nombre: String
+        switch tipo {
+        case .gba: nombre = "Orbital-gba"
+        case .gbc: nombre = "Orbital-gbc"
+        case .ds: nombre = "Orbital-nds"
+        default: return nil
+        }
+        guard let url = Bundle(for: PantallaDelta.self).url(forResource: nombre, withExtension: "deltaskin"),
+              let piel = ControllerSkin(fileURL: url) else { return nil }
+        pieles[tipo] = piel
+        return piel
     }
 
     override func viewDidLayoutSubviews() {
@@ -162,6 +180,8 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     /// Los trucos activos (código → formato). DeltaCore no los vuelve a poner al arrancar el núcleo, así que los que llegan
     /// antes se activan en `alEmpezar`.
     private var trucos: [String: String] = [:]
+    /// El estado desde el que arranca (pausa rápida); se carga en `alEmpezar`.
+    private var continuar: URL?
 
     init(juego: JuegoDeOrbital, alPausar: @escaping @MainActor () -> Void) {
         self.juego = juego
@@ -169,6 +189,14 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
         vista.alPausar = alPausar
         vista.alEmpezar = { [weak self] in
             guard let self else { return }
+            if let url = continuar {   // pausa rápida: el instante en que lo dejaste
+                continuar = nil
+                // DeltaCore arranca el núcleo aparte (viewWillAppear, en su cola); cargar antes de que arranque tumbaba la
+                // app (SIGSEGV). Pausar espera en esa misma cola a que arranque; luego se carga y sigue.
+                vista.pauseEmulation()
+                _ = cargarEstado(de: url)
+                vista.resumeEmulation()
+            }
             for (codigo, formato) in trucos { _ = activar(codigo, formato: formato) }
         }
         vista.delegate = vista
@@ -211,6 +239,8 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
         default: return 1
         }
     }
+
+    func continuarDesde(_ url: URL) { continuar = url }
 
     func foto() -> UIImage? { vista.emulatorCore?.videoManager.snapshot() }
 

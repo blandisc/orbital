@@ -43,7 +43,10 @@ import UIKit
     /// núcleo no lo acepta. Opcional para que un motor anterior no tumbe la app: sin él, Orbital no muestra «Trucos».
     @objc optional func activarTruco(_ codigo: String, formato: String) -> Bool
     @objc optional func desactivarTruco(_ codigo: String)
-    /// DL-5: pone una piel importada (nil: la estándar). false si no es de esta consola. En una postura que la piel no trae
+    /// DL-5: pone una piel importada (nil: la estándar, que es la de Orbital). false si no es de esta consola. En una postura que la piel no trae
     /// (acostado, el Duo abierto) se ve la estándar.
     @objc optional func ponerPiel(_ url: URL?) -> Bool
+    /// Pausa rápida: el juego arranca en este estado (el instante en que lo dejaste) en vez del principio de su partida.
+    /// Se llama antes de que el juego corra; el motor lo carga en cuanto arranca.
+    @objc optional func continuarDesde(_ url: URL)
 }

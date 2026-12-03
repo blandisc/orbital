@@ -105,9 +105,15 @@ struct GamePlayView: View {
         ZStack(alignment: halfOpen ? .bottom : .center) {
             DS.scrim.ignoresSafeArea().onTapGesture { paused = false }
             VStack(alignment: .leading, spacing: DS.Space.s2) {
-                Text("\(game.title) · en pausa").recipe(.cardTitle)
+                HStack(spacing: DS.Space.s2) {
+                    Text("\(game.title) · en pausa").recipe(.cardTitle)
+                    Spacer(minLength: 0)
+                    DSIconButton(symbol: "xmark", label: "Cerrar y seguir jugando", size: .regular) { paused = false }
+                        .shownKeyboardShortcut(.cancelAction)
+                }
                 DSRow(title: Text("Seguir"), symbol: "play.fill") { paused = false }
-                DSRow(title: Text("Guardar y salir"), detail: Text("Va a la TV"), symbol: "arrow.up.forward.app") { exit(.saved(game.save)) }
+                DSRow(title: Text("Volver a Orbital"), detail: Text("Al volver, sigues justo aquí. Tu avance va a la TV"),
+                      symbol: "arrow.uturn.backward") { exit(.saved(game.save)) }
                 DSRow(title: Text("Guardado rápido"), detail: Text("Solo este iPhone"), symbol: "bookmark") { paused = false }
                 DSRow(title: Text("Ajustes del juego"), symbol: "slider.horizontal.3") {}
                 DSRow(title: Text("Botones en pantalla"), detail: pads.connected ? Text("Apagados con mando") : Text("Prendidos"),

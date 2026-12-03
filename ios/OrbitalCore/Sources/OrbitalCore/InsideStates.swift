@@ -31,4 +31,18 @@ public enum InsideStates {
 
     /// Los que sobran después de guardar uno nuevo: los más viejos, pasando de `keep`.
     public static func extra(_ slots: [Slot]) -> [Slot] { Array(slots.dropFirst(keep)) }
+
+    // MARK: Pausa rápida (pedido de Fer, 2 dic 2026: «que se quede congelado hasta que vuelves a entrar»)
+
+    /// El instante exacto en que dejaste el juego (al volver a Orbital o al mandar la app a segundo plano). No es un
+    /// guardado de la lista (su nombre no es un momento) y se reemplaza cada vez.
+    public static let resume = "continuar"
+
+    /// ¿Al abrir se sigue desde ese instante? Solo si la partida (`.sav`) es la misma que había al dejarlo: el instante se
+    /// marca con la fecha de la partida, y si la TV trajo una más nueva, manda la partida (no se pisa avance de la TV).
+    /// Sin partida (un juego que nunca guardó), sí.
+    public static func resumes(saveDate: Date?, resumeDate: Date) -> Bool {
+        guard let saveDate else { return true }
+        return abs(saveDate.timeIntervalSince(resumeDate)) < 1
+    }
 }
