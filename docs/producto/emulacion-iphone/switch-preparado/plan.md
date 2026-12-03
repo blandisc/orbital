@@ -40,8 +40,10 @@ demás contesta 403. La regla CX1-B queda con esa excepción. La lista de «Prep
 Pruebas: `tests/test_switch_prep.py`. NS-1 (3 dic 2026): la Mac quedó emparejada («Mac de Fer», llave en el
 llavero); `preparar.py --tv` toma la lista, baja de la TV y avisa cada paso; cada pedido trae `app` y `partida` (la llave
 de la Mac no abre la lista de juegos); «Cancelar» del iPhone (`POST …/prepare/cancel`) lo saca de la lista y la Mac se
-entera en su siguiente aviso. Falta: NS-2 (launchd), NT-A (el aviso de Apple desde la TV) y probarlo de punta a punta
-con un juego real.
+entera en su siguiente aviso. NS-2: `agente.sh instalar` (launchd, cada 2 min; falta el OK de Fer para cargarlo). NT-A: la TV
+manda «<juego> ya está en tu iPhone» por Apple al quedar (o «No se pudo preparar») con `orbital/game_alerts.py`, la
+llave de la isla y el buzón que el iPhone da en `POST /api/companion/alerts` (permiso pedido la primera vez que pides un
+juego de Switch); tocarlo abre su ficha. Falta: actualizar la TV a este main y probarlo de punta a punta con un juego.
 
 ## ES-A · AV-A y la barra en dos tramos (Fer, 3 dic 2026)
 

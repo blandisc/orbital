@@ -178,3 +178,45 @@ def test_the_mac_downloads_from_the_tv_resumes_and_stops_when_canceled(tmp_path,
 
         with pytest.raises(prep.Cancelado):
             tele.avisar(lm3, "convirtiendo")
+
+
+def test_the_tv_tells_the_iphone_once_when_a_game_is_ready(tmp_path, monkeypatch):
+    """NT-A: al quedar (o fallar) un juego, la TV manda un aviso de Apple al buzón del iPhone; uno por juego, nunca los pasos."""
+    from orbital import game_alerts
+
+    sent = []
+    monkeypatch.setattr(game_alerts.GameAlerts, "game_finished_later", lambda self, entry: sent.append(dict(entry)))
+    main, local, public = _apps(tmp_path, monkeypatch)
+    with local:
+        mac = {"Authorization": f"Bearer {main.state.devices.pair(main.state.devices.code(), 'Mac', 'mac')['key']}"}
+        phone = {"Authorization": f"Bearer {main.state.devices.pair(main.state.devices.code(), 'iPhone', 'iphone')['key']}"}
+        buzon = {"token": "ab" * 32, "language": "es-MX", "sandbox": False}
+        assert public.post("/api/companion/alerts", json=buzon, headers=mac).status_code == 403
+        assert public.post("/api/companion/alerts", json={**buzon, "token": "nope"}, headers=phone).status_code == 422
+        assert public.post("/api/companion/alerts", json=buzon, headers=phone).json() == {"ready": False}  # sin llave de Apple
+        lm3 = {g["title"]: g["id"] for g in public.get("/api/companion/games", headers=phone).json()["games"]}["Luigi's Mansion 3"]
+        public.post("/api/companion/games/prepare", json={"id": lm3}, headers=phone)
+        for state in ("bajando", "convirtiendo", "instalando", "lista", "lista"):
+            public.post("/api/companion/games/prepare/state", json={"id": lm3, "state": state}, headers=mac)
+        assert [e["state"] for e in sent] == ["lista"]
+
+
+def test_the_alert_goes_to_apple_with_one_per_game(tmp_path):
+    from orbital import game_alerts
+
+    calls = []
+    alerts = game_alerts.GameAlerts(tmp_path, send=lambda host, path, headers, body: calls.append((host, path, headers, body)) or (200, b""))
+    entry = {"id": "emu:switch:1", "title": "Luigi's Mansion 3", "state": "lista"}
+    assert not alerts.game_finished(entry)  # sin buzón ni llave, nada
+    alerts.register("ab" * 32, "es-MX", True)
+    monkey_key = (("KEY123", 12345))
+    alerts.keys.key = lambda: monkey_key
+    assert alerts.game_finished(entry)
+    host, path, headers, body = calls[0]
+    import json
+
+    payload = json.loads(body)
+    assert (host, path) == ("api.sandbox.push.apple.com", "/3/device/" + "ab" * 32)
+    assert (headers["apns-topic"], headers["apns-push-type"], headers["apns-collapse-id"]) == ("mx.iracheta.orbital", "alert", "emu:switch:1")
+    assert payload["aps"]["alert"]["title"] == "Luigi's Mansion 3 ya está en tu iPhone" and payload["game"] == "emu:switch:1"
+    assert not alerts.game_finished({**entry, "state": "instalando"})

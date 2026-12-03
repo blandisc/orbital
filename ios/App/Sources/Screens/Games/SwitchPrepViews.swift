@@ -34,6 +34,7 @@ extension GamesCatalog {
     func askPrep(_ id: String, orbital: OrbitalRemote) async {
         guard let game = game(id) else { return }
         guard live else { demoPrep(game); return }
+        await GameAlerts.askInContext()   // NT-A: el permiso, aquí y no al abrir la app
         guard let entry = try? await orbital.askSwitchPrep(id: id) else { return }
         var all = games.compactMap(\.prep).filter { $0.id != id }
         all.append(entry)

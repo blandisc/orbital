@@ -81,6 +81,15 @@ extension OrbitalRemote {
         return SwitchPrep.parse(.object(["games": .array(json.map { [$0] } ?? [])])).first
     }
 
+    /// NT-A: el buzón de avisos del iPhone (con permiso de notificaciones). Con él, la TV avisa «Ya está en tu iPhone» de un
+    /// juego que tu Mac preparó aunque Orbital esté cerrada. Da si la TV tiene la llave de Apple.
+    @discardableResult
+    public func registerGameAlerts(token: String, language: String, sandbox: Bool) async throws -> Bool {
+        let json = try await send("api/companion/alerts", method: "POST", body: JSON.object([
+            "token": .string(token), "language": .string(language), "sandbox": .bool(sandbox)]).serialized())
+        return json?["ready"]?.bool ?? false
+    }
+
     /// «Cancelar» lo que tu Mac prepara: sale de la lista de la TV y la Mac deja de armarlo en su siguiente aviso.
     public func cancelSwitchPrep(id: String) async throws {
         let body = JSON.object(["id": .string(id)]).serialized()
