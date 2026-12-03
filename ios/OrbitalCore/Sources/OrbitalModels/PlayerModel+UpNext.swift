@@ -20,8 +20,9 @@ extension PlayerModel {
             }
             guard let self, self.request?.videoID == videoID else { return }
             // Sin marcas: la próxima carga del mismo video (otra fuente, volver a abrirlo) las vuelve a pedir.
-            if found == nil { self.segmentsFor = nil; return }
+            if found == nil { self.segmentsFor = nil; Self.note("saltar intro: sin marcas para \(videoID)"); return }
             self.segments = found
+            Self.note("saltar intro: marcas \(Self.describe(found))")
             // El botón sale en cuanto llegan, sin esperar al siguiente aviso del motor (en pausa no llega ninguno).
             if self.playbackSettled { self.updateSkipIntro(self.snapshot) }
         }
@@ -51,24 +52,61 @@ extension PlayerModel {
         // De vuelta a la app, el motor rearmado dice un momento 0:00 y luego, en pausa, ya no avisa: el botón salía con la intro
         // ya pasada y se quedaba (31 oct). Hasta que la posición coincide con donde ibas, no hay botón.
         if let anchor = skipAnchor {
-            guard abs(s.position - anchor) <= Self.skipAnchorTolerance else { skipIntroTo = nil; return }
-            if s.state == .playing { skipAnchor = nil }   // ya corre desde ahí: de aquí en adelante la posición es de verdad
+            let stale = s.state == .playing && (skipAnchorAt.map { clock().timeIntervalSince($0) >= Self.skipAnchorLimit } ?? true)
+            if stale { skipAnchor = nil }
+            else {
+                guard abs(s.position - anchor) <= Self.skipAnchorTolerance else { skipIntroTo = nil; return }
+                if s.state == .playing { skipAnchor = nil }   // ya corre desde ahí: de aquí en adelante la posición es de verdad
+            }
+        }
+        // Lo tocaste y el salto va en camino: mientras el motor siga en la intro no se vuelve a ofrecer (en 4K el salto tarda
+        // un momento y el botón regresaba, como si no hubiera hecho nada; Fernando, 3 dic 2026, Los Anillos de Poder).
+        if let pressed = skipPressedTo {
+            if s.position >= pressed - Self.skipAnchorTolerance || skipUserTarget == nil || skipUserTarget != pressed { skipPressedTo = nil }
+            else { skipIntroTo = nil; return }
         }
         let sorted = s.chapters.sorted { $0.time < $1.time }
         for (i, chapter) in sorted.enumerated() where PlaybackRules.chapterKind(chapter.title) == .intro {
             let end = i + 1 < sorted.count ? sorted[i + 1].time : s.duration
-            if s.position >= chapter.time && s.position < end - 1 { skipKind = .intro; skipIntroTo = end; return }
+            if s.position >= chapter.time && s.position < end - 1 { skipKind = .intro; skipIntroTo = end; skipStart = chapter.time; return }
         }
         for (kind, range) in [(SkipKind.recap, segments?.recap), (.intro, segments?.intro)] {
-            if let range, s.position >= range.lowerBound, s.position < range.upperBound - 1 { skipKind = kind; skipIntroTo = range.upperBound; return }
+            if let range, s.position >= range.lowerBound, s.position < range.upperBound - 1 {
+                if skipIntroTo != range.upperBound { Self.note("saltar \(kind == .recap ? "resumen" : "intro"): ofrecido en \(Int(s.position)) s → \(Int(range.upperBound)) s") }
+                skipKind = kind; skipIntroTo = range.upperBound; skipStart = range.lowerBound; return
+            }
         }
         skipIntroTo = nil
+    }
+
+    /// Lo que IntroDB dio, para la bitácora («intro 338–413 · resumen 6–205»).
+    static func describe(_ s: SkipSegments?) -> String {
+        guard let s else { return "ninguna" }
+        let parts = [("intro", s.intro), ("resumen", s.recap), ("créditos", s.credits)].compactMap { name, r in
+            r.map { "\(name) \(Int($0.lowerBound))–\(Int($0.upperBound))" }
+        }
+        return parts.isEmpty ? "ninguna" : parts.joined(separator: " · ")
+    }
+
+    /// Cuánto puede seguir puesta el ancla de «volver a la app» con el video ya sonando.
+    static let skipAnchorLimit: TimeInterval = 8
+
+    /// Cuánto de la intro (o del resumen) ya pasó, de 0 a 1: la raya del botón.
+    public var skipProgress: Double {
+        guard let end = skipIntroTo, let start = skipStart, end > start else { return 0 }
+        return min(1, max(0, (snapshot.position - start) / (end - start)))
     }
 
     /// Qué tanto puede diferir la posición del motor rearmado de donde ibas (cae en el cuadro clave anterior).
     static let skipAnchorTolerance: Double = 5
 
-    public func skipIntro() async { if let target = skipIntroTo { await seek(to: target) } }
+    public func skipIntro() async {
+        guard let target = skipIntroTo else { return }
+        Self.note("saltar intro: tocado en \(Int(snapshot.position)) s → \(Int(target)) s")
+        skipIntroTo = nil   // se va en cuanto lo tocas (antes se quedaba hasta que el salto terminaba)
+        skipPressedTo = target
+        await seek(to: target)
+    }
 
     func nextEpisodeIDIgnoringLocal() -> String? {
         guard let request, request.kind == "series", let meta = request.meta else { return nil }
@@ -167,7 +205,7 @@ extension PlayerModel {
     public func demoState(_ kind: String) {
         demoPinned = true
         switch kind {
-        case "skip-intro": skipKind = .intro; skipIntroTo = snapshot.position + 60
+        case "skip-intro": skipKind = .intro; skipIntroTo = snapshot.position + 60; skipStart = snapshot.position - 30
         case "error": fail("No pude abrir este video. La versión dejó de responder.", .sourceDied)
         case "no-sources": fail("No hay versiones en Real-Debrid para este título.", .noSources)
         case "upnext", "upnext-rd":

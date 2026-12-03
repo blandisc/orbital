@@ -107,6 +107,21 @@ final class ParallelStreamTests: XCTestCase {
         XCTAssertEqual(whole, origin.bytes, "sin Range, el archivo entero")
         proxy.release(url)
     }
+
+    /// Fernando, 3 dic 2026 (Los Anillos de Poder en 4K): tras suspender la app, iOS deja el servidor «abierto» pero sordo.
+    /// Cada video nuevo, sin otro servido, arranca un servidor nuevo (y `restartListener` lo cierra a mano al volver).
+    func testANewVideoGetsAFreshServerAndTheOldAddressStopsServing() async throws {
+        let origin = Origin(size: 1 << 20)
+        let proxy = LocalStreamProxy()
+        let first = try XCTUnwrap(proxy.serve(ParallelStream(url: URL(string: "https://o.example/a")!, config: small, folder: folder(), fetch: origin.fetch)))
+        proxy.release(first)
+        proxy.restartListener()
+        let second = try XCTUnwrap(proxy.serve(ParallelStream(url: URL(string: "https://o.example/b")!, config: small, folder: folder(), fetch: origin.fetch)))
+        XCTAssertNotEqual(first.port, second.port, "un servidor nuevo")
+        let (data, _) = try await URLSession.shared.data(from: second)
+        XCTAssertEqual(data, origin.bytes)
+        proxy.release(second)
+    }
 }
 
 /// Con un origen real por la red (solo con ORBITAL_LIVE_STREAM=<dirección>): un servidor que, como Real-Debrid, da los

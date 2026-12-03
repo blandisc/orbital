@@ -20,6 +20,10 @@ public final class LocalStreamProxy: @unchecked Sendable {
 
     /// Sirve `stream` y da la dirección local que se le pasa al reproductor (nil si el servidor no pudo arrancar: se lee directo).
     public func serve(_ stream: ParallelStream, name: String = "video") -> URL? {
+        // Sin otro video servido, el servidor se arma de nuevo: tras suspender la app, iOS lo deja «abierto» pero sordo (sin
+        // avisar que falló) y el reproductor se quedaba cargando contra él hasta darse por vencido a los 45 s y tachar la
+        // versión (Fernando, 3 dic 2026: Los Anillos de Poder en 4K, «se trabó diciendo que no funcionaba una versión»).
+        if lock.withLock({ streams.isEmpty }) { restartListener() }
         guard let port = startIfNeeded() else { return nil }
         let id = UUID().uuidString
         lock.withLock { streams[id] = stream }
@@ -32,6 +36,12 @@ public final class LocalStreamProxy: @unchecked Sendable {
         guard let id = Self.id(url.path) else { return }
         let stream = lock.withLock { streams.removeValue(forKey: id) }
         if let stream { Task { await stream.close() } }
+    }
+
+    /// Cierra el servidor; el siguiente video arranca otro (en otro puerto). Las direcciones dadas antes dejan de servir.
+    public func restartListener() {
+        let old = lock.withLock { () -> NWListener? in let l = listener; listener = nil; port = nil; return l }
+        old?.cancel()
     }
 
     public func stream(for url: URL) -> ParallelStream? { Self.id(url.path).flatMap { id in lock.withLock { streams[id] } } }

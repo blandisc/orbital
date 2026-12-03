@@ -76,6 +76,8 @@ public final class PlayerModel: ObservableModel {
     /// Las marcas de la comunidad (IntroDB) del video que suena: intro, resumen y créditos.
     public internal(set) var segments: SkipSegments? { didSet { if oldValue != segments { changed() } } }
     var segmentsFor: String?
+    /// Dónde empieza el tramo que ofrece «Saltar» (para la raya de avance del botón).
+    var skipStart: Double?
     public internal(set) var stillWatchingPrompt = false { didSet { if oldValue != stillWatchingPrompt { changed() } } }
     public internal(set) var notice: PlayerNotice? { didSet { if oldValue != notice { changed() } } }
     /// Sincronía de los subtítulos (s): positivo los atrasa, negativo los adelanta (como Infuse). Se recuerda por versión
@@ -308,7 +310,7 @@ public final class PlayerModel: ObservableModel {
         failedSources = []; hasPlayed = false; playbackSettled = false; startupDeadline = nil; lastSnapshotAt = nil; watchedUnsaved = 0
         scrobbleStarted = false; scrobblePlaying = false; rescrobbleAfterSeek = false; lastGoodPosition = 0
         tracksApplied = false; addedExternalSubtitle = false; knownSubtitleIDs = []; preloadedNext = false
-        upNext = nil; upNextDeadline = nil; upNextDismissed = false; skipIntroTo = nil; skipAnchor = nil; skipLastPosition = nil; skipUserTarget = nil; reachedEnd = false; finalReported = false
+        upNext = nil; upNextDeadline = nil; upNextDismissed = false; skipIntroTo = nil; skipAnchor = nil; skipLastPosition = nil; skipUserTarget = nil; skipPressedTo = nil; skipStart = nil; reachedEnd = false; finalReported = false
         pendingResumeFraction = nil
         notice = nil; attempts = 0; lastNotice = nil; debridHealth = nil; rd = PlayerDebridState(); lastSave = clock(); snapshot = EngineSnapshot(state: .loading); source = nil; sourceChoices = []; search = nil
         acceptingSnapshots = false; retrying = false; nextLocal = nil; choicesAt = .distantPast
@@ -595,6 +597,12 @@ public final class PlayerModel: ObservableModel {
     public internal(set) var restoringQuietly = false { didSet { if oldValue != restoringQuietly { changed() } } }
     /// Al volver a pedir el video (regresar a la app, reconectar): el punto donde iba. Hasta que el motor lo confirma, lo que
     /// diga de la posición (pasa un momento por 0 o por el inicio) no cuenta para «Saltar intro». `skipLastPosition`: la última; `skipUserTarget`: a donde lo mandaste.
-    var skipAnchor: Double?, skipLastPosition: Double?, skipUserTarget: Double?
+    var skipAnchor: Double? { didSet { skipAnchorAt = skipAnchor == nil ? nil : clock() } }
+    var skipLastPosition: Double?, skipUserTarget: Double?
+    /// Desde cuándo está puesta el ancla: si el motor nunca regresa a ese punto exacto (cae en otro cuadro clave, se cambió de
+    /// versión), pasado `skipAnchorLimit` sonando deja de contar; antes el botón no volvía a salir en todo el episodio.
+    var skipAnchorAt: Date?
+    /// «Saltar intro» ya tocado y el salto en camino: el botón no regresa con los cuadros de la intro que aún llegan.
+    var skipPressedTo: Double?
 
 }

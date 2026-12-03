@@ -269,9 +269,25 @@ extension PlayerScreen {
     @ViewBuilder func skipIntro(_ model: PlayerModel) -> some View {
         if model.skipIntroTo != nil {
             // Sólida (papel): lo único que se ofrece en ese momento, se distingue del vidrio de los demás.
-            Button(model.skipKind == .recap ? "Saltar resumen" : "Saltar intro", systemImage: "forward.fill") { Task { await model.skipIntro() } }
+            // Con una raya abajo que se llena mientras pasa la intro (cuánto falta) y el ícono de «al final»: lo que hace es
+            // llevarte al final del tramo (3 dic 2026, «pulir ese botón»).
+            Button(model.skipKind == .recap ? "Saltar resumen" : "Saltar intro", systemImage: "forward.end.fill") { Task { await model.skipIntro() } }
                 .fontWeight(DS.Weight.strong)
                 .dsPrimaryButton().dsControlSize(.regular)
+                .overlay(alignment: .bottom) {
+                    GeometryReader { geo in
+                        Capsule().fill(DS.onPrimary.opacity(DS.Opacity.faint))
+                            .overlay(alignment: .leading) {
+                                Capsule().fill(DS.onPrimary).frame(width: geo.size.width * model.skipProgress)
+                            }
+                            .animation(DS.Marquee.travel(DS.PlayerPanel.skipProgressStep), value: model.skipProgress)
+                    }
+                    .frame(height: DS.PlayerPanel.skipProgressHeight)
+                    .padding(.horizontal, DS.Space.s6)
+                    .padding(.bottom, DS.Space.s1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
                 .fixedSize()
                 .transition(.opacity.combined(with: .move(edge: .trailing)))
                 .accessibilityIdentifier("player-skip-intro")

@@ -97,16 +97,34 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
         // ST6: el video por el intermediario local, con varias conexiones; si no arranca o el motor no lo abre, directo.
         if let local = parallelURL(for: url, headers: options.httpHeaders, cellular: cellular) {
             proxied = local
+            // Con tope: si por el intermediario no abre pronto, se va directo (antes se esperaban los 45 s del reproductor y la
+            // versión quedaba tachada aunque sirviera; 3 dic 2026).
+            proxyTimedOut = false
+            let limit = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(Self.proxyOpenLimit * 1_000_000_000))
+                guard !Task.isCancelled, let self, self.loads == mine else { return }
+                self.proxyTimedOut = true
+                self.engine.stop()
+            }
+            defer { limit.cancel() }
             do {
                 try await engine.load(url: local, startPosition: startAt, options: options, audioSourceStreamIndex: guess)
+                if proxyTimedOut { throw ProxyTimeout() }
                 try stillWanted()
                 pickSpanishVariant(variant, guessed: guess != nil, keys: keys)
                 engine.play(); demoMuteAfterLoad()
                 return
             } catch {
                 releaseProxy()
-                if error is CancellationError || Task.isCancelled || mine != loads { engine.stop(); throw CancellationError() }
-                PlayerModel.note("varias conexiones no abrió (\(error)): directo")
+                limit.cancel()
+                if proxyTimedOut, !Task.isCancelled, mine == loads {
+                    proxyTimedOut = false
+                    LocalStreamProxy.shared.restartListener()
+                    PlayerModel.note("varias conexiones no abrió en \(Int(Self.proxyOpenLimit)) s: directo")
+                } else {
+                    if error is CancellationError || Task.isCancelled || mine != loads { engine.stop(); throw CancellationError() }
+                    PlayerModel.note("varias conexiones no abrió (\(error)): directo")
+                }
             }
         }
         // Lo que se calentó desde la ficha (los primeros 8 MB y la dirección final): se espera a que termine en vez de pedirlo
@@ -157,6 +175,10 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
 
     /// Lo que se está sirviendo por el intermediario (se suelta al cambiar de video o detener).
     private var proxied: URL?
+    /// Cuánto se espera a que el video abra por el intermediario antes de ir directo (lo normal: 2 a 6 s en 4K).
+    static let proxyOpenLimit: Double = 15
+    private var proxyTimedOut = false
+    private struct ProxyTimeout: Error {}
     private func releaseProxy() { if let proxied { LocalStreamProxy.shared.release(proxied) }; proxied = nil }
 
     /// Solo videos de la red (no tus descargas ni listas HLS): Real-Debrid y las direcciones directas de los complementos.
@@ -359,6 +381,14 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
         }
         pipDuringBackground = false
         guard engine.sessionReloadRefusal == nil else { return false }
+        // Iba por el intermediario (4K, varias conexiones): tras la suspensión su servidor ya no contesta y rearmar contra él se
+        // quedaba cargando. Se pide otra vez con uno nuevo (el modelo lo hace en el mismo punto; 3 dic 2026).
+        if proxied != nil {
+            releaseProxy()
+            LocalStreamProxy.shared.restartListener()
+            PlayerModel.note("al volver: el video iba por varias conexiones, se pide de nuevo")
+            return false
+        }
         // Mientras se rearma, «hay video» es mentira: la marca del primer cuadro se queda puesta de antes (no la baja soltar
         // el video en segundo plano) y la pantalla quitaba el cuadro guardado antes de tiempo (y se veía negro).
         rearming = true

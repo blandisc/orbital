@@ -31,4 +31,15 @@ extension DesignRulesTests {
                                     "tras cada espera de la carga se revisa que alguien la siga queriendo")
         XCTAssertTrue(aether.contains("func stop() async { loads += 1"), "detener invalida la carga a medias")
     }
+
+    /// Volver a la app con un 4K (varias conexiones): no se rearma contra el servidor local que iOS dejó sordo, y si por él no
+    /// abre pronto se va directo en vez de esperar los 45 s y tachar la versión (Fernando, 3 dic 2026).
+    func testBackFromBackgroundNeverWaitsOnADeafLocalServer() throws {
+        let files = try sources(["Platform"])
+        let aether = try XCTUnwrap(files.first { $0.name == "AetherEnginePlayer.swift" }).lines.joined(separator: "\n")
+        let restore = try XCTUnwrap(aether.components(separatedBy: "func restoreAfterBackground").last)
+        XCTAssertTrue(restore.prefix(2500).contains("if proxied != nil {"), "al volver con el intermediario se pide otra vez, no se rearma contra él")
+        XCTAssertTrue(aether.contains("proxyOpenLimit"), "por el intermediario hay tope antes de ir directo")
+        XCTAssertTrue(aether.contains("proxyOpenLimit: Double = 15"), "el tope (15 s) llega antes que los 45 s que tachan la versión")
+    }
 }

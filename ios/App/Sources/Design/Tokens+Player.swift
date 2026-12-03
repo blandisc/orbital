@@ -78,6 +78,10 @@ extension DS {
 
     /// El reproductor: el video en vertical, «Audio y subtítulos» (a la derecha en horizontal, bajo el video en vertical) y los controles.
     enum PlayerPanel {
+        /// «Saltar intro»: la raya de abajo que se llena mientras pasa la intro (cuánto falta, como en Netflix).
+        static let skipProgressHeight: CGFloat = 3
+        /// Cada cuánto avanza (lo que tarda el motor en dar la posición): la raya corre pareja, sin saltos.
+        static let skipProgressStep: Double = 0.5
         /// «Audio y subtítulos» entra creciendo un poco desde su orilla (Fernando, 25 nov 2026: «no me encanta» cómo salía).
         static let dockEnterScale: CGFloat = 0.94
         /// Los controles del reproductor en pantallas grandes (Fernando, 16 nov 2026: «hacer más grandes los iconos para tanto

@@ -642,6 +642,47 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(model.skipIntroTo, 147, "«Saltar resumen» sale: el salto atrás lo pediste tú")
     }
 
+    /// Fernando, 3 dic 2026 (Los Anillos de Poder en 4K): al tocar «Saltar intro» el botón se va al instante y no regresa con
+    /// los cuadros de la intro que aún llegan mientras el salto va en camino (parecía que no había hecho nada).
+    func testTappingSkipIntroHidesItWhileTheJumpIsOnItsWay() async throws {
+        let rig = try twoSources()
+        let model = PlayerModel(engine: rig.engine, finder: rig.finder, watch: rig.watch, titlePrefs: rig.titlePrefs, settings: rig.settings, clock: { rig.clock.now },
+                                skipSegments: { _ in SkipSegments(intro: 338...413) })
+        await model.begin(rig.request())
+        await model.handle(rig.playing(340, duration: 4500))
+        try await Task.sleep(nanoseconds: 50_000_000)
+        await model.handle(rig.playing(341, duration: 4500))
+        XCTAssertEqual(model.skipIntroTo, 413)
+        XCTAssertGreaterThan(model.skipProgress, 0, "la raya del botón ya avanzó un poco")
+        await model.skipIntro()
+        XCTAssertNil(model.skipIntroTo, "se va en cuanto lo tocas")
+        await model.handle(rig.playing(342, duration: 4500))
+        await model.handle(rig.playing(343, duration: 4500))
+        XCTAssertNil(model.skipIntroTo, "los cuadros de la intro que aún llegan no lo traen de vuelta")
+        await model.handle(rig.playing(413, duration: 4500))
+        await model.handle(rig.playing(414, duration: 4500))
+        XCTAssertNil(model.skipIntroTo)
+        await model.seek(to: 350)
+        await model.handle(rig.playing(350, duration: 4500))
+        XCTAssertEqual(model.skipIntroTo, 413, "si regresas tú a la intro, vuelve a salir")
+    }
+
+    /// Volviste a la app y el motor nunca regresa al punto exacto (cae en otro cuadro clave, o se cambió de versión): pasado un
+    /// rato sonando, el ancla deja de contar. Antes el botón no volvía a salir en todo el episodio.
+    func testAnAnchorTheEngineNeverReachesExpiresWhilePlaying() async throws {
+        let rig = try twoSources()
+        await rig.model.begin(rig.request())
+        let chapters = [Chapter(title: "Intro", time: 0), Chapter(title: "Capítulo 2", time: 90)]
+        await rig.model.handle(rig.playing(600, chapters: chapters))
+        await rig.model.handle(rig.playing(601, chapters: chapters))
+        rig.model.skipAnchor = 601
+        await rig.model.handle(rig.playing(30, chapters: chapters))
+        XCTAssertNil(rig.model.skipIntroTo, "recién puesta, el ancla manda")
+        rig.clock.advance(PlayerModel.skipAnchorLimit + 1)
+        await rig.model.handle(rig.playing(39, chapters: chapters))
+        XCTAssertEqual(rig.model.skipIntroTo, 90, "sonando un rato ahí, ya es donde vas")
+    }
+
     /// Pausaste dentro de la intro: al volver el botón sigue ahí.
     func testBackFromBackgroundInsideTheIntroKeepsTheButton() async throws {
         let rig = try twoSources()
