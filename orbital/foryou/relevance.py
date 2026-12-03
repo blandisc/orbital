@@ -107,8 +107,9 @@ def note(state, event: str, ids: list[str] | None = None) -> RelevanceLog:
     return entry
 
 
-def run_backtest(foryou, now: float | None = None) -> float | None:
-    """El examen con tu historial de Trakt (`ForYou.relevanceBacktest` del iPhone). None sin Trakt o sin historial."""
+def run_backtest(foryou, now: float | None = None, info: dict | None = None) -> float | None:
+    """El examen con tu historial de Trakt (`ForYou.relevanceBacktest` del iPhone). None sin Trakt o sin historial. En `info`
+    deja con cuánto se midió (semillas, listas con algo, títulos que podían acertar): un 0 se puede revisar."""
     trakt = foryou.trakt
     if not trakt.linked:
         return None
@@ -142,7 +143,10 @@ def run_backtest(foryou, now: float | None = None) -> float | None:
             related = []
         lists.append([r["imdb"] for r in related if r.get("imdb") and r["imdb"] not in watched_before
                       and f"video:{r['imdb']}" not in dismissed])
-    return backtest(lists, (after | saved) - watched_before)
+    hits = (after | saved) - watched_before
+    if info is not None:
+        info.update(seeds=len(seeds), lists=sum(1 for r in lists if r), hits=len(hits), history=len(entries))
+    return backtest(lists, hits)
 
 
 def relevance(foryou) -> dict:
@@ -150,6 +154,11 @@ def relevance(foryou) -> dict:
     from .base import SLOW_TTL
 
     entry = load_log(foryou.services.state)
-    test = foryou.cache.get("relevance:backtest", SLOW_TTL, lambda: {"value": run_backtest(foryou)})["value"] if foryou.trakt.linked else None
-    return {"score": score(test, entry.use, entry.keep), "backtest": test, "use": entry.use, "keep": entry.keep,
-            "freshness": entry.freshness, "shown": entry.shown}
+    def measure() -> dict:
+        info: dict = {}
+        return {"value": run_backtest(foryou, info=info), "info": info}
+
+    found = foryou.cache.get("relevance:backtest:v2", SLOW_TTL, measure) if foryou.trakt.linked else {"value": None, "info": {}}
+    test = found["value"]
+    return {"score": score(test, entry.use, entry.keep), "backtest": test, "backtest_info": found.get("info") or {},
+            "use": entry.use, "keep": entry.keep, "freshness": entry.freshness, "shown": entry.shown}
