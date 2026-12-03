@@ -1,6 +1,6 @@
 # Motor de recomendación: funciones, universos y hora (2 dic 2026)
 
-Propuesta para construir: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe (temas, motor y 16 módulos; espera M1–M8, IA y temas) · Prototipo: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera PR-1)
+Propuesta para construir: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe (temas, motor y 16 módulos; espera M1–M8, IA y temas) · Motor en el Móvil y entradas: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera R1–R8, GR, IA, CN y M1–M8)
 
 ## Lo que Fer decidió
 
@@ -127,7 +127,7 @@ Fer quiere construirlo, empaquetable para que funcione en la Orbital de otra per
 5. **Composición:** sin módulos iguales seguidos; un tema no se repite en 14 días.
 6. **La pantalla:** una lista de módulos ya llenos.
 
-El motor vive en el servidor de la TV, con espejo en OrbitalCore para el Móvil sin la TV. Las apps solo pintan los módulos que reciben, y uno que no conocen se lo saltan.
+(Corregido el 3 dic: ver «El motor vive en el Móvil».) Las apps solo pintan los módulos que reciben, y uno que no conocen se lo saltan.
 
 La IA (IA-1) solo reescribiría el título y el porqué, una vez al día; por defecto va IA-0.
 
@@ -145,6 +145,33 @@ La IA (IA-1) solo reescribiría el título y el porqué, una vez al día; por de
 | M6 Seguir viendo | Horizontal con avance | El siguiente capítulo, grande | A |
 | M7 La de hoy | Cartel protagonista | Ficha editorial | A |
 | M8 Una persona | Portada con su obra | Línea de tiempo | B |
+
+## El motor vive en el Móvil (3 dic)
+
+Fer corrigió: cualquier otra persona solo tendrá Orbital Móvil. Por eso el motor vive completo en OrbitalCore, junto a `ForYou`, que ya habla con Trakt, TMDB y Charts. Se calcula al abrir la app y una vez al día en segundo plano, se guarda en el teléfono y funciona sin internet con lo último que armó. Escritorio lo hereda gratis. Consola, que solo tiene Fer, lleva una copia en Python que usa los mismos ingredientes y pasa la misma batería de casos (CN-1).
+
+**Se arma solo (gramática, GR-1).** Un momento combina cinco ingredientes:
+
+- cuándo: el disparador;
+- qué: la semilla (género y país, persona, década, saga, parecido a un título, capítulos cortos);
+- cómo: el ajuste (corto, clásico, reciente, tarde larga);
+- en qué orden: lo que más va contigo, estreno, de tranquilo a intenso, lo que te falta;
+- en qué módulo: lo elige la forma del resultado.
+
+Solo cuentan las combinaciones con al menos tres títulos buenos; con un catálogo de 48 títulos ya salen 284. Los temas T1–T14 quedan como plantillas fijas de respaldo.
+
+**Recetas de entrada R1–R8**, cada una con sus medidas en Consola (300 px de base), Escritorio (200) y Móvil (150), y su estado activo: foco en Consola, puntero en Escritorio y mantener presionado con menú en Móvil.
+
+| Código | Receta | Dónde se usa |
+|---|---|---|
+| R1 | Póster | casi todas las filas |
+| R2 | Paisaje con logo | el primero de M3-B |
+| R3 | Capítulo | M6 |
+| R4 | Puesto | M4 |
+| R5 | Estreno | M5 |
+| R6 | Renglón | M2-B |
+| R7 | Hito | M8-B |
+| R8 | Destacada | M7 |
 
 ## Principio: piezas fijas, recetas fijas, solo se llenan datos e imágenes
 
