@@ -42,6 +42,13 @@ Qué cambia el parche:
 - **Modo rápido de Orbital (JT-3, 2 dic 2026)**: si la abrió el motor OrbitalJIT de Orbital Ultra (`ORBITAL_JUGAR=1`, ya
   con el depurador pegado), no va a StikDebug: al arrancar toma el pedido del buzón y lanza el juego directo
   (`OrbitalJugar.preparadoPorOrbital`). Sin la variable, todo como antes. Ver `ios/Engines/OrbitalJIT/README.md`.
+- **Xbox en un solo paso (UJ-1, 3 dic 2026; compila, sin probar en un iPhone)**: las ~642 pausas del depurador no eran
+  pedazos traducidos (DukeX ya escribía por una segunda vista y soltaba al depurador): eran las 640 corrutinas que
+  `xemu_ios_main` crea antes de `qemu_init`, cada una con un `SIGUSR2` que detiene al depurador. Ahora la zona de JIT se
+  arma antes que ellas (`xemu_ios_universal_jit_early_setup`, tamaño de `tb-size`): un `brk` para prepararla (abajo de
+  64 GB, porque StikDebug escribe la dirección con 9 cifras), una prueba por la vista de escritura y otro `brk` para
+  soltar. Si la vista no se puede o la prueba falla, respaldo de antes: copiar cada pedazo con el depurador pegado
+  (`XEMU_IOS_JIT_FORZAR_COPIA=1` lo fuerza). `latest.log` dice `JIT camino=…` y `pedidos=N`.
 
 Antes del 2 dic 2026 el parche guardado se había quedado atrás de lo instalado (faltaban los tres puntos de arriba). Por eso:
 **el parche se regenera desde la carpeta de trabajo cada vez que se instala un emulador cambiado**, y debe aplicar limpio
