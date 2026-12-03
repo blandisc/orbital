@@ -370,6 +370,25 @@ final class DesignRulesTests: XCTestCase {
         check(problems, "Un problema siempre trae su arreglo")
     }
 
+    /// Lo que dice la pantalla es verdad, también un botón: si se puede tocar, hace algo (3 dic 2026: «Botones» y «Ajustes» del
+    /// juego de muestra no hacían nada). Una acción vacía (`) {}`) solo vale para salir de una pregunta (`role: .cancel`), el
+    /// botón de cargando, un marcador apagado (`.disabled(true)` o `.allowsHitTesting(false)` justo debajo) y las muestras.
+    func testATappableButtonAlwaysDoesSomething() throws {
+        var problems: [String] = []
+        for file in try sources() where file.name != "ComponentPreviews.swift" {
+            for (i, line) in file.lines.enumerated() {
+                let code = line.trimmingCharacters(in: .whitespaces)
+                if code.hasPrefix("//") || code.hasPrefix("func ") || code.hasPrefix("init(") || line.contains("ds-exception:") { continue }
+                guard line.range(of: #"\)\s*\{\s*\}\s*,?\s*$"#, options: .regularExpression) != nil,
+                      !line.contains("role: .cancel"), !line.contains("loading: true") else { continue }
+                let below = file.lines[min(file.lines.count - 1, i + 1)..<min(file.lines.count, i + 4)].joined(separator: "\n")
+                if below.contains(".disabled(true)") || below.contains(".allowsHitTesting(false)") { continue }
+                problems.append("\(file.path):\(i + 1)")
+            }
+        }
+        check(problems, "Un botón que se puede tocar hace algo; si no hay nada que hacer, no se pone")
+    }
+
     /// P6-A: lo que dice la pantalla es verdad al abrirla. Tu cuenta de Real-Debrid le pregunta a Real-Debrid al abrirse
     /// (`recheck`) y solo dice «Conectada» con lo que se confirmó en esta visita.
     func testWhatTheScreenSaysIsTrueWhenItOpens() throws {

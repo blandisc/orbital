@@ -11,6 +11,7 @@ struct GamePlayView: View {
     let game: GameItem
     let exit: (GameExit) -> Void
     @State private var pads = GamePads()
+    @State private var hidePads = false   // «Botones» en la pausa: esconder los de la pantalla sin mando
     @State private var halfOpen = false
     @State private var paused = Demo.has("-demo-game-paused")
     @State private var outerNotice = false
@@ -62,7 +63,7 @@ struct GamePlayView: View {
     /// De lado: el juego a lo alto y, sin mando, los botones encima.
     private var sideways: some View {
         GameScreen(game: game, aspect: game.layout == .tv ? DS.Games.tvAspect : DS.Games.gbaAspect)
-            .overlay { if !pads.connected { GameTouchPad(layout: game.layout, over: true) } }
+            .overlay { if showPads { GameTouchPad(layout: game.layout, over: true) } }
     }
 
     /// Parado: el juego arriba y los botones abajo (el iPhone es una Game Boy).
@@ -78,7 +79,7 @@ struct GamePlayView: View {
                 let aspect = game.layout == .tv ? DS.Games.tvAspect : DS.Games.gbaAspect
                 GameScreen(game: game, aspect: aspect).frame(height: size.width / aspect)
             }
-            if pads.connected { Spacer(minLength: 0) } else { GameTouchPad(layout: game.layout, over: false) }
+            if showPads { GameTouchPad(layout: game.layout, over: false) } else { Spacer(minLength: 0) }
         }
         .padding(.top, DS.Space.s16)
     }
@@ -92,13 +93,21 @@ struct GamePlayView: View {
             ZStack {
                 if game.layout == .dualScreen {
                     GameScreen(game: game, aspect: DS.Games.dsAspect, label: "Pantalla táctil")
-                    if !pads.connected { GameTouchPad(layout: .dualScreen, over: true, compact: true) }
-                } else if !pads.connected {
+                    if showPads { GameTouchPad(layout: .dualScreen, over: true, compact: true) }
+                } else if showPads {
                     GameTouchPad(layout: game.layout, over: false)
                 }
             }
             .frame(height: size.height / 2)
         }
+    }
+
+    /// Los botones de la pantalla: sin mando y si no los escondiste en la pausa.
+    private var showPads: Bool { !pads.connected && !hidePads }
+
+    private var padsHint: Text {
+        if pads.connected { return Text("Apagados con mando") }
+        return hidePads ? Text("Escondidos") : Text("Prendidos")
     }
 
     /// La pausa de Orbital, la misma que la de los juegos que se juegan dentro (`GamePause`, PX-B): sube desde abajo (con el
@@ -107,9 +116,10 @@ struct GamePlayView: View {
         GamePauseStage(resume: { paused = false }) {
             GamePause(title: game.title, keys: [
                 GamePauseKey("save", name: Text("Guardado rápido"), symbol: "bookmark", hint: Text("Solo este iPhone")) { paused = false },
-                GamePauseKey("pads", name: Text("Botones"), symbol: "circle.grid.cross", active: !pads.connected,
-                             hint: pads.connected ? Text("Apagados con mando") : Text("Prendidos")) {},
-                GamePauseKey("settings", name: Text("Ajustes"), symbol: "slider.horizontal.3") {},
+                // «Botones» esconde o vuelve a poner los de la pantalla; «Ajustes» se quitó: no había nada que ajustar (3 dic).
+                GamePauseKey("pads", name: Text("Botones"), symbol: "circle.grid.cross", active: showPads, hint: padsHint) {
+                    hidePads.toggle()
+                },
             ], resume: { paused = false }, back: { exit(.saved(game.save)) }) {
                 EmptyView()
             } extras: {

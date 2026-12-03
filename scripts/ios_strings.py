@@ -203,7 +203,7 @@ TRANSLATIONS = {
     'La TV no responde: juegas lo que ya bajaste. Tus partidas se mandan al volver a casa.': "The TV isn't answering: you play what you already downloaded. Your saves are sent when you get home.",
     'Tu copia es la 1.3.0. Con la actualización 1.4.1 corre más rápido y calienta menos el iPhone.': 'Your copy is 1.3.0. With the 1.4.1 update it runs faster and keeps the iPhone cooler.',
     'en tu iPhone': 'on your iPhone', 'en la TV': 'on the TV', '¿Con cuál sigues?': 'Which one do you keep?', '¿Regresar a esta partida?': 'Go back to this save?',
-    'Entendido': 'Got it', 'Prendidos': 'On',
+    'Entendido': 'Got it', 'Prendidos': 'On', 'Escondidos': 'Hidden',
     'Necesita': 'Needs', 'Jugado': 'Played', 'Dónde': 'Where',
     'Recientes primero': 'Recent first',
     # Ajustes con los principios del sistema base (AJ-A, 20 nov 2026).

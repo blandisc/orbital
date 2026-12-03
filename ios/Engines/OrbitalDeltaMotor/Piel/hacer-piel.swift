@@ -132,7 +132,30 @@ func menuGrande(_ r: CGRect, otros: [CGRect], tam: CGSize) -> CGRect {
               CGRect(x: r.maxX + 4 - ancho, y: y, width: ancho, height: alto)] where libre(c) {
         return c
     }
-    return CGRect(x: r.midX - alto / 2, y: y, width: alto, height: alto)   // sin lugar: solo la marca
+    // Sin lugar junto al de Delta (3 dic: en GBA acostado, el Duo abierto incluido, caía encima del juego): el hueco libre
+    // más cercano, primero con «Orbital» escrito y si no solo la marca.
+    func distancia(_ c: CGRect) -> CGFloat { hypot(c.midX - r.midX, c.midY - r.midY) }
+    for medida in [CGSize(width: ancho, height: alto), CGSize(width: alto, height: alto)] {
+        var mejor: CGRect?
+        for y in stride(from: 2, through: tam.height - medida.height, by: 2) {
+            for x in stride(from: 2, through: tam.width - medida.width - 2, by: 2) {
+                let c = CGRect(origin: CGPoint(x: x, y: y), size: medida)
+                if libre(c), mejor.map({ distancia(c) < distancia($0) }) ?? true { mejor = c }
+            }
+        }
+        if let mejor { return mejor }
+    }
+    return CGRect(x: r.midX - alto / 2, y: y, width: alto, height: alto)   // sin ningún hueco: solo la marca, donde estaba
+}
+
+/// Dónde se ve el juego dentro de la piel. La estándar de GBA acostada no lo dice (ni `screens` ni `gameScreenFrame`):
+/// Delta lo pone en medio, del alto de la piel y con su proporción. En vertical el juego va arriba, fuera de la piel.
+func pantallaDelJuego(_ rep: [String: Any], tam: CGSize, acostado: Bool) -> [CGRect] {
+    if let marco = rect(rep["gameScreenFrame"]) { return [marco] }
+    guard (rep["screens"] as? [[String: Any]] ?? []).isEmpty, acostado,
+          let proporcion = ["gba": 240.0 / 160, "gbc": 160.0 / 144][consola] else { return [] }
+    let ancho = min(tam.width, tam.height * proporcion), alto = ancho / proporcion
+    return [CGRect(x: (tam.width - ancho) / 2, y: (tam.height - alto) / 2, width: ancho, height: alto)]
 }
 
 func dibujarMenu(_ ctx: CGContext, _ r: CGRect) {
@@ -150,7 +173,7 @@ func dibujarMenu(_ ctx: CGContext, _ r: CGRect) {
 let nombres: [String: String] = ["a": "A", "b": "B", "x": "X", "y": "Y", "l": "L", "r": "R", "start": "Start", "select": "Select"]
 
 /// Dibuja una postura y devuelve sus botones (con el de menú agrandado).
-func dibujar(_ rep: [String: Any], en url: URL) -> [[String: Any]] {
+func dibujar(_ rep: [String: Any], en url: URL, acostado: Bool) -> [[String: Any]] {
     let tamD = rep["mappingSize"] as! [String: Double]
     let tam = CGSize(width: tamD["width"]!, height: tamD["height"]!)
     var caja = CGRect(origin: .zero, size: tam)
@@ -169,7 +192,7 @@ func dibujar(_ rep: [String: Any], en url: URL) -> [[String: Any]] {
     let marcos = items.compactMap { i -> CGRect? in
         let inputs = i["inputs"] as? [String]
         return inputs == ["menu"] || (i["inputs"] as? [String: String])?["x"] == "touchScreenX" ? nil : rect(i["frame"])
-    } + pantallas
+    } + pantallas + pantallaDelJuego(rep, tam: tam, acostado: acostado)
     for (n, item) in items.enumerated() {
         guard let r = rect(item["frame"]) else { continue }
         var item = item
@@ -180,6 +203,11 @@ func dibujar(_ rep: [String: Any], en url: URL) -> [[String: Any]] {
             switch inputs {
             case ["menu"]:
                 let grande = menuGrande(r, otros: marcos, tam: tam)
+                // Regla (3 dic): el botón «Orbital» nunca tapa el juego. Si no cabe fuera, la piel no se arma.
+                if (pantallas + pantallaDelJuego(rep, tam: tam, acostado: acostado)).contains(where: { $0.intersects(grande) }) {
+                    FileHandle.standardError.write("El botón «Orbital» taparía el juego en \(consola) \(Int(tam.width))×\(Int(tam.height))\n".data(using: .utf8)!)
+                    exit(1)
+                }
                 dibujarMenu(ctx, grande)
                 item["frame"] = dict(grande)
             case ["a"], ["b"], ["x"], ["y"]:
@@ -224,7 +252,7 @@ for (pantalla, valor) in iphone {
     for (postura, valor) in posturas {
         var rep = valor as! [String: Any]
         let archivo = "\(pantalla)_\(postura).pdf"
-        rep["items"] = dibujar(rep, en: destino.appendingPathComponent(archivo))
+        rep["items"] = dibujar(rep, en: destino.appendingPathComponent(archivo), acostado: postura == "landscape")
         rep["assets"] = ["resizable": archivo]
         rep["translucent"] = nil
         posturas[postura] = rep
