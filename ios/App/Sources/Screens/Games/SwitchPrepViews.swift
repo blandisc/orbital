@@ -122,7 +122,7 @@ struct SwitchPrepProgress: View {
 }
 
 /// Lo de abajo de la ficha de un juego de Switch: «Bajar al iPhone» se lo pide a tu Mac; mientras, los dos tramos, en qué va
-/// y «Cancelar» (la Mac deja de armarlo).
+/// y «Cancelar el pedido» (la Mac deja de armarlo).
 struct SwitchPrepActions: View {
     let game: GameItem
     @Environment(GamesCatalog.self) private var catalog
@@ -133,7 +133,7 @@ struct SwitchPrepActions: View {
             if let prep = game.prep, prep.active {
                 SwitchPrepProgress(game: game, reachable: catalog.reachable)
                 Button(role: .cancel) { Task { await catalog.cancelPrep(game.id, orbital: env.services.orbital) } } label: {
-                    Text("Cancelar").frame(maxWidth: .infinity)
+                    Text("Cancelar el pedido").frame(maxWidth: .infinity)
                 }
                 .dsGlassButton().dsControlSize(.large)
                 .disabled(!catalog.reachable)

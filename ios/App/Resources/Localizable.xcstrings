@@ -6729,6 +6729,17 @@
         }
       }
     },
+    "Cancelar el pedido": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel the request"
+          }
+        }
+      }
+    },
     "Cancelar la bajada": {
       "extractionState": "manual",
       "localizations": {
