@@ -499,3 +499,22 @@ demo o un servidor falso.
 
 **Hecho sin comprobar**
 - Que el iPhone baje de verdad las actualizaciones y el extra, o por la red de casa: no se probó desde el iPhone.
+
+## «Aplica a todas» (3 dic 2026): IJ-A y UJ-1…UJ-5
+
+Hecho y en main, todo compila; nada probado en un iPhone:
+
+- **IJ-A, UJ-2, UJ-3** (paquete `OrbitalPartidas`: `PausaOrbital`, `TelonOrbital`, `AjustesDeJuego`): iCube y DukeX
+  abren la pausa de Orbital, ponen el telón y aplican Orbital › Ajustes › Juegos › Al jugar. Ver `parches/README.md`.
+- **UJ-4**: «Orbital GameCube» y «Orbital Xbox» con el ícono de `scripts/icono_de_consola`.
+- **UJ-1**: Xbox pide al depurador 2 veces, no ~642 (commit 03642955). Qué leer en el aparato: `parches/README.md` › DukeX.
+- **UJ-5**: el aviso de regreso dice cuánto jugaste.
+
+Falta:
+
+- Instalar Orbital, iCube y DukeX en el iPhone de Fernando y probar (UJ-1 solo en un iPhone de prueba si se usa el modo
+  rápido; por StikDebug sí se puede en el suyo).
+- Switch: volver a armar cada app con su juego (las carpetas `nx-work*` ya no están) con la pausa, el telón, los ajustes,
+  el nombre y el ícono.
+- DukeX: congelar la Xbox en la pausa, sonido e idioma (el núcleo no tiene cómo todavía). iCube: idioma de la consola.
+- UJ-6 (la app se queda lista) solo si UJ-1 sale bien en el aparato.
