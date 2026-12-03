@@ -11,7 +11,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from .. import companion
-from ..foryou import SERVICE_ERRORS, entries, pools
+from ..foryou import SERVICE_ERRORS, entries, pools, relevance
 from ..library import rawg, tmdb, trakt
 from .deps import Deps
 from .slow import slow
@@ -61,6 +61,11 @@ class RemindRequest(BaseModel):
     title: str = ""
     release: str = ""
     on: bool = True
+
+
+class RelevanceNote(BaseModel):
+    event: str  # «shown», «tapped», «played» o «dismissed»
+    ids: list[str] = []
 
 
 class DropRequest(BaseModel):
@@ -584,7 +589,23 @@ def router(d: Deps) -> APIRouter:
             foryou.dismiss(body.key)
         except ValueError as exc:
             raise HTTPException(422, str(exc))
+        relevance.note(foryou.services.state, "dismissed")  # RS-A: pocos «No me interesa»
         return {"ok": True}
+
+    @r.get("/relevance")
+    @slow
+    def relevance_index() -> dict:
+        """RS-A: el Índice de relevancia del motor (0 a 100) y sus piezas (docs/producto/relevancia-del-motor.md)."""
+        return relevance.relevance(foryou)
+
+    @r.post("/relevance/note")
+    def relevance_note(body: RelevanceNote) -> dict:
+        """Lo que pasa con lo recomendado en la TV (se cuenta aquí y no sale de ella)."""
+        try:
+            entry = relevance.note(foryou.services.state, body.event, body.ids)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
+        return {"shown": entry.shown}
 
     @r.get("/today")
     @slow
