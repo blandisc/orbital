@@ -69,6 +69,17 @@ Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
 - Motor: hay que volver a armarlo con `ios/scripts/motor-delta.sh` (trae el catálogo y los métodos nuevos, todos
   `optional`: un motor viejo no truena, solo no ofrece Trucos ni Piel).
 
+## JT-B: Orbital enciende el modo rápido (2 dic 2026)
+
+- **JT-0, medido** con `jit-rastro.log` de nuestro StikDebug en el Duo: MeloNX queda listo en **2.7 s con 7 pausas**
+  (madrugada: 3.0 s y 7). DukeX tarda **~19 s con 642 pausas**; un intento se cortó a los 15 s al relanzarlo. DukeX espera
+  20 s y arrancó el juego 5 s antes de que el modo rápido terminara: con Orbital lanzando ya preparado eso desaparece.
+- **MeloNX de respaldo**: iOS lo mataba en segundo plano (`0xdead10cc`) por los candados de .NET a los juegos de la carpeta
+  compartida; arreglado (5b7c9db4). Falta saber por qué Luigi's Mansion 3 no pasó de la lista esa vez (sin «startGame»).
+- **JT-1 hecho** (c6d2af21): fila «Modo rápido» en Ajustes › Juegos (`RapidModeSection`, `RapidMode` en OrbitalCore,
+  `-demo-rapid`). StikDebug deja el emparejamiento en el llavero compartido (cuenta `modo-rapido.emparejamiento`).
+  Sin comprobar con toques todavía. Sigue JT-2: motor `OrbitalJIT` colgado de `InsideEngines.principal(of:)`.
+
 ## Mapa por consola y plan (30 nov, noche)
 
 Canvas `mapa-consolas.html` (https://claude.ai/artifact/69Sqy4zr8KiFzJ4GG1vu5T), revisado por dos agentes (UX y técnica).
