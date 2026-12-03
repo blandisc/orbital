@@ -1,6 +1,6 @@
 # Motor de recomendación: funciones, universos y hora (2 dic 2026)
 
-Canvas: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe · Prototipo: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera PR-1)
+Entradas: https://claude.ai/artifact/7hp1mM2QHMo4prMgqnFMNe (espera EN-1; antes ahí estaban las ideas del 2 dic) · Prototipo: https://claude.ai/artifact/8oGpspHrtqiKSacAQFzPdK (espera PR-1)
 
 ## Lo que Fer decidió
 
@@ -82,6 +82,37 @@ Las diferencias por superficie están en la tabla del Canvas:
 - **Consola:** foco blanco y flechas.
 - **Móvil:** deslizar.
 - **Escritorio:** puntero.
+
+## Entradas: una receta, siete marcas (3 dic)
+
+Fer pidió no copiar Disney+, sino tomar la idea, con Orbital en el centro. Le gustan las marcas gráficas que dicen qué pasa con un título:
+
+- de dónde viene;
+- «Guardar»;
+- «Te aviso cuando llegue»;
+- lo muy popular.
+
+**La receta de la entrada:**
+
+1. el póster limpio;
+2. una sola marca sobre el arte;
+3. la línea 1, con el porqué en turquesa o el estado en blanco;
+4. la línea 2, que dice de dónde viene (plataforma, tu biblioteca o el cine) y el año;
+5. las acciones, que aparecen al enfocar.
+
+**Las siete marcas:**
+
+| Código | Marca | Qué se ve |
+|---|---|---|
+| EN1 | Porque te gustó | Sin marca encima; el porqué va en turquesa en la línea 1 |
+| EN2 | De dónde viene | El ícono y el lugar en la línea 2 |
+| EN3 | Nuevo | La cinta turquesa |
+| EN4 | Muy popular | El número del Top grande, al lado del cartel, en gris de adorno |
+| EN5 | Llega pronto · Te aviso | El sello de fecha arriba a la izquierda y el arte un poco apagado; «Avísame» se vuelve «Te aviso», en turquesa |
+| EN6 | Guardada | Una palomita en vidrio, arriba a la derecha |
+| EN7 | A medias | La barra de avance y «Te faltan 40 min» |
+
+Si aplican varias marcas, gana una sola, en este orden: a medias › llega pronto › nuevo › popular › guardada.
 
 ## Principio: piezas fijas, recetas fijas, solo se llenan datos e imágenes
 
