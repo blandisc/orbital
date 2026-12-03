@@ -38,6 +38,12 @@ public final class LocalStreamProxy: @unchecked Sendable {
         if let stream { Task { await stream.close() } }
     }
 
+    /// Deja de servirlo sin cerrarlo (se guarda lo bajado para servirlo otra vez al volver a la app).
+    public func detach(_ url: URL) -> ParallelStream? {
+        guard let id = Self.id(url.path) else { return nil }
+        return lock.withLock { streams.removeValue(forKey: id) }
+    }
+
     /// Cierra el servidor; el siguiente video arranca otro (en otro puerto). Las direcciones dadas antes dejan de servir.
     public func restartListener() {
         let old = lock.withLock { () -> NWListener? in let l = listener; listener = nil; port = nil; return l }

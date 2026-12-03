@@ -97,6 +97,7 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
         // ST6: el video por el intermediario local, con varias conexiones; si no arranca o el motor no lo abre, directo.
         if let local = parallelURL(for: url, headers: options.httpHeaders, cellular: cellular) {
             proxied = local
+            proxiedOrigin = url
             // Con tope: si por el intermediario no abre pronto, se va directo (antes se esperaban los 45 s del reproductor y la
             // versión quedaba tachada aunque sirviera; 3 dic 2026).
             proxyTimedOut = false
@@ -179,12 +180,27 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
     static let proxyOpenLimit: Double = 15
     private var proxyTimedOut = false
     private struct ProxyTimeout: Error {}
-    private func releaseProxy() { if let proxied { LocalStreamProxy.shared.release(proxied) }; proxied = nil }
+    private func releaseProxy() { if let proxied { LocalStreamProxy.shared.release(proxied) }; proxied = nil; proxiedOrigin = nil }
+    /// El enlace de Real-Debrid detrás de `proxied`, y lo bajado que se guardó al volver de segundo plano (para ese enlace).
+    private var proxiedOrigin: URL?
+    private var kept: (origin: URL, stream: ParallelStream)?
 
     /// Solo videos de la red (no tus descargas ni listas HLS): Real-Debrid y las direcciones directas de los complementos.
     private func parallelURL(for url: URL, headers: [String: String], cellular: Bool) -> URL? {
+        let reuse = kept
+        kept = nil
         guard url.scheme == "https" || url.scheme == "http", !url.pathExtension.lowercased().hasPrefix("m3u"),
-              !UserDefaults.standard.bool(forKey: "orbital.single-connection-playback"), ParallelPlayback.wants(url) else { return nil }
+              !UserDefaults.standard.bool(forKey: "orbital.single-connection-playback"), ParallelPlayback.wants(url) else {
+            if let reuse { Task { await reuse.stream.close() } }
+            return nil
+        }
+        if let reuse {
+            if reuse.origin == url, let local = LocalStreamProxy.shared.serve(reuse.stream, name: url.lastPathComponent.isEmpty ? "video" : url.lastPathComponent) {
+                PlayerModel.note("varias conexiones: se reusa lo ya bajado")
+                return local
+            }
+            Task { await reuse.stream.close() }
+        }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("stream-\(UUID().uuidString)", isDirectory: true)
         let stream = ParallelStream(url: url, config: cellular ? .cellular : .wifi, folder: folder,
                                     fetch: ParallelStream.urlSessionFetch(headers: headers))
@@ -383,10 +399,12 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
         guard engine.sessionReloadRefusal == nil else { return false }
         // Iba por el intermediario (4K, varias conexiones): tras la suspensión su servidor ya no contesta y rearmar contra él se
         // quedaba cargando. Se pide otra vez con uno nuevo (el modelo lo hace en el mismo punto; 3 dic 2026).
-        if proxied != nil {
-            releaseProxy()
+        if let local = proxied {
+            // Lo ya bajado alrededor de donde ibas se guarda: al pedirlo otra vez (el mismo enlace) se sirve desde el iPhone.
+            if let origin = proxiedOrigin, let stream = LocalStreamProxy.shared.detach(local) { kept = (origin, stream) }
+            proxied = nil
             LocalStreamProxy.shared.restartListener()
-            PlayerModel.note("al volver: el video iba por varias conexiones, se pide de nuevo")
+            PlayerModel.note("al volver: el video iba por varias conexiones, se pide de nuevo\(kept == nil ? "" : " con lo ya bajado")")
             return false
         }
         // Mientras se rearma, «hay video» es mentira: la marca del primer cuadro se queda puesta de antes (no la baja soltar

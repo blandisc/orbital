@@ -38,7 +38,9 @@ extension DesignRulesTests {
         let files = try sources(["Platform"])
         let aether = try XCTUnwrap(files.first { $0.name == "AetherEnginePlayer.swift" }).lines.joined(separator: "\n")
         let restore = try XCTUnwrap(aether.components(separatedBy: "func restoreAfterBackground").last)
-        XCTAssertTrue(restore.prefix(2500).contains("if proxied != nil {"), "al volver con el intermediario se pide otra vez, no se rearma contra él")
+        XCTAssertTrue(restore.prefix(2500).contains("if let local = proxied {"), "al volver con el intermediario se pide otra vez, no se rearma contra él")
+        XCTAssertTrue(restore.prefix(2500).contains("LocalStreamProxy.shared.detach(local)"), "y lo ya bajado se guarda para servirlo otra vez")
+        XCTAssertTrue(aether.contains("reuse.origin == url"), "el mismo enlace reusa lo bajado")
         XCTAssertTrue(aether.contains("proxyOpenLimit"), "por el intermediario hay tope antes de ir directo")
         XCTAssertTrue(aether.contains("proxyOpenLimit: Double = 15"), "el tope (15 s) llega antes que los 45 s que tachan la versión")
     }

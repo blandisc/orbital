@@ -93,10 +93,9 @@ extension PlayerModel {
             if request.ownCopy, !sourceChoices.contains(where: { $0.key == current.key }), let own = await ownSource?(request.videoID, current.index) {
                 source = own; url = own.playbackURL
             } else {
-                if clock().timeIntervalSince(choicesAt) > Self.choicesLifetime {
-                    let prefs = titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular()).prefs
-                    if let fresh = try? await finder.find(kind: request.kind, videoID: request.videoID, prefs: prefs, fresh: true) { sourceChoices = fresh; choicesAt = clock() }
-                }
+                // Primero el mismo enlace, sin volver a buscar (Fernando, 3 dic 2026: «que si regresas se reproduzca de
+                // inmediato»): casi siempre sigue sirviendo y, en 4K, así se reusa lo ya bajado. Si no abre, abajo se busca
+                // de nuevo y se prueba la misma versión con enlace fresco antes de tacharla.
                 let pick = sourceChoices.first(where: { $0.key == current.key }) ?? current
                 source = pick; url = pick.playbackURL
             }
@@ -113,8 +112,27 @@ extension PlayerModel {
             try await loadVideo(url, at: position)
             if !resume, mine == generation { await engine.pause() }
         } catch {
+            guard mine == generation, !closing else { return }
+            if await reloadWithFreshLink(at: position, resume: resume, generation: mine) { return }
             guard mine == generation else { return }
             await retryWithAnotherSource()?.value
         }
+    }
+
+    /// El enlace de antes ya no abrió: se buscan las versiones otra vez y se prueba la misma con su enlace nuevo.
+    func reloadWithFreshLink(at position: Double, resume: Bool, generation mine: Int) async -> Bool {
+        guard let request, request.localFile == nil, let current = source else { return false }
+        let prefs = titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular()).prefs
+        guard let fresh = try? await finder.find(kind: request.kind, videoID: request.videoID, prefs: prefs, fresh: true),
+              mine == generation, !closing, let pick = fresh.first(where: { $0.key == current.key }),
+              let url = pick.playbackURL, url != current.playbackURL else { return false }
+        sourceChoices = fresh; choicesAt = clock()
+        source = pick
+        Self.note("al volver: el enlace de antes no abrió, se prueba con uno nuevo")
+        do {
+            try await loadVideo(url, at: position)
+            if !resume, mine == generation { await engine.pause() }
+            return true
+        } catch { return false }
     }
 }
