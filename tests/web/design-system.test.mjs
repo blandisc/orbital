@@ -368,3 +368,15 @@ test("negrita (D2-B): la del navegador (<strong>, <b>, <h1>…<h3>) no se cuela"
   const base = stripCssComments(read(join(STYLES, "base.css")));
   assert.match(base, /strong, b, h1, h2, h3\s*\{\s*font-weight:\s*var\(--weight-semibold\);?\s*\}/);
 });
+
+// Excepciones contadas (3 dic 2026, auditoría de toda la app): solo bajan. Una pieza nueva usa una receta o un token; si de
+// verdad no cabe, primero se quita una excepción vieja. Al quitar, baja el tope (nunca sube sin el OK de Fernando). El iPhone
+// tiene el suyo en DesignRulesTests+ExceptionBudget.swift.
+const WEB_EXCEPTION_BUDGET = 17;
+test("las excepciones al sistema son contadas y solo bajan", () => {
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : /\.(js|css|html)$/.test(e.name) ? [join(dir, e.name)] : []);
+  const count = walk(WEB).reduce((n, f) => n + read(f).split("\n").filter((l) => l.includes("ds-exception")).length, 0);
+  assert.ok(count <= WEB_EXCEPTION_BUDGET, `Más excepciones al sistema (${count} > ${WEB_EXCEPTION_BUDGET}): usa una receta o un token`);
+  assert.equal(count, WEB_EXCEPTION_BUDGET, `Quitaste excepciones: baja WEB_EXCEPTION_BUDGET a ${count}`);
+});

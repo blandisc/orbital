@@ -965,6 +965,12 @@ pieza que lo cumple; lo demás baja de volumen. Si una pantalla nueva no cabe en
 
 ## 7. Excepciones
 
+**Excepciones contadas (3 dic 2026).** Son contadas y solo bajan. En la TV hay 17 y en el iPhone 252 (169 en pantallas; el
+resto es dibujo y la definición de los tokens). Una pieza nueva usa una receta o un token, y si de verdad no cabe, primero se
+quita una excepción vieja o se crea la receta. Al quitar una, el tope baja en la prueba, y nunca sube sin el OK de Fernando.
+Lo vigilan `las excepciones al sistema son contadas y solo bajan` (`tests/web/design-system.test.mjs`) y
+`testExceptionsOnlyGoDown` (iPhone).
+
 Cada una se marca en el código con `ds-exception: <motivo>` usando exactamente el motivo de aquí.
 
 | Motivo | Dónde | Por qué |
