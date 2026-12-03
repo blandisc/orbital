@@ -71,14 +71,19 @@ def _safe_rel(name: str) -> str:
 class SaveStore:
     """Las partidas de la TV. `backups`: donde viven las anteriores (una carpeta por lugar)."""
 
-    def __init__(self, slots: list[SaveConfig], backups: Path, expand=lambda p: p):
+    def __init__(self, slots: list[SaveConfig], backups: Path, expand=lambda p: p, auto=None):
         self.slots = {s.id: s for s in slots}
         self.backups = backups
         self.expand = expand
+        self.auto = auto  # () -> list[SaveConfig]: los lugares por consola (`phone_games.auto_saves`); `saves:` gana
         self._lock = threading.Lock()
 
+    def _all(self) -> dict[str, SaveConfig]:
+        found = {s.id: s for s in (self.auto() if self.auto else [])}
+        return {**found, **self.slots}
+
     def _slot(self, slot_id: str) -> SaveConfig:
-        slot = self.slots.get(slot_id)
+        slot = self.slots.get(slot_id) or self._all().get(slot_id)
         if slot is None:
             raise SaveError(404, "Esa partida no está en la TV")
         return slot
@@ -122,7 +127,7 @@ class SaveStore:
                 "size": sum(len(b) for b in items.values()), "files": len(items)}
 
     def list(self) -> list[dict]:
-        return [self.info(slot_id) for slot_id in self.slots]
+        return [self.info(slot_id) for slot_id in self._all()]
 
     @staticmethod
     def _zip(items: dict[str, bytes]) -> bytes:

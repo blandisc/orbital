@@ -29,7 +29,9 @@ SEEN_EVERY = 600  # s: «visto» va a disco una vez cada 10 min por aparato
 HOUR = 3600
 LIMITS = {"secret": 20, "rd_put": 5}  # por aparato y por hora (contrato, secrets › limits)
 PLATFORMS = ("iphone", "ipad", "mac")  # las llaves de `enabled` del contrato
-PAIRED = ("iphone", "ipad")  # CX1-B: la Mac nunca habla con la TV (solo recibe tu clave de Real-Debrid por iCloud)
+PAIRED = ("iphone", "ipad", "mac")  # MC-A (2 dic 2026): la Mac se empareja solo para preparar juegos de Switch (MAC_PATHS)
+# MC-A: lo único que abre la llave de una Mac. CX1-B sigue para todo lo demás: la Mac no lee ajustes, cuentas ni Real-Debrid.
+MAC_PATHS = ("/api/ping", "/api/companion/games/files", "/api/companion/games/file", "/api/companion/games/prepare")
 NAMES = {"iphone": "iPhone", "ipad": "iPad", "mac": "Mac"}
 # K1-13: lo único que el token del túnel abre en cuanto hay un aparato con llave (lo que usa la skill de Alexa).
 ALEXA_PATHS = frozenset({"/api/ping", "/api/voice", "/api/voice/hints"})
@@ -48,9 +50,12 @@ def _hash(secret: str) -> str:
 
 
 def pairable(platform: object) -> str:
-    if platform == "mac":
-        raise PairError(422, "La Mac no se conecta a la TV: recibe la clave de tu nube por iCloud, desde tu iPhone.")
     return platform if platform in PAIRED else "iphone"
+
+
+def mac_may(path: str) -> bool:
+    """MC-A: una Mac emparejada solo baja juegos y dice cómo va su preparación."""
+    return any(path == p or path.startswith(p + "/") for p in MAC_PATHS)
 
 
 def may_remove(mine: dict, target: str) -> bool:

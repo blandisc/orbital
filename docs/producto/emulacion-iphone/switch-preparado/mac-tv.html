@@ -1,0 +1,45 @@
+<title>¿Cómo le llega el juego de Switch a la Mac?</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: el porqué; dos caminos lado a lado con su viaje dibujado; para dictar. */
+:root{--bg:#f5f6f8;--card:#fff;--fg:#1a2028;--muted:#5b6672;--line:#dbe1e7;--accent:#0f7b8a;--rec:#1f7a4d;--rec-bg:#e3f3ea;--mal:#a23838;
+--tv:#5b4bb0;--mac:#2f5f9e;--ip:#1f7a4d;--chipfg:#fff;--sans:-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#12161b;--card:#1a2027;--fg:#e6eaef;--muted:#9aa5b1;--line:#2a323c;--accent:#4fc1cf;--rec:#6fd39e;--rec-bg:#173326;--mal:#f08c8c;--tv:#6f5fc8;--mac:#3f73b8;--ip:#2f8f5c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161b;--card:#1a2027;--fg:#e6eaef;--muted:#9aa5b1;--line:#2a323c;--accent:#4fc1cf;--rec:#6fd39e;--rec-bg:#173326;--mal:#f08c8c;--tv:#6f5fc8;--mac:#3f73b8;--ip:#2f8f5c;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5}
+.wrap{max-width:960px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+h1{font-size:1.6rem;margin:0;text-wrap:balance}h2{font-size:1.05rem;margin:0}
+p{margin:0;max-width:70ch}.muted{color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media (max-width:760px){.cols{grid-template-columns:1fr}}
+.op{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.op.rec{border:2px solid var(--rec)}
+.cod{font-family:var(--mono);color:var(--accent);font-size:1.1rem}
+.etq{align-self:flex-start;font-size:.78rem;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--rec-bg);color:var(--rec)}
+ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px}
+.gana li::marker{content:"＋ ";color:var(--rec)}.pierde li::marker{content:"− ";color:var(--mal)}
+.viaje{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.p{color:var(--chipfg);font-size:.82rem;font-weight:600;padding:4px 9px;border-radius:8px}
+.tv{background:var(--tv)}.mac{background:var(--mac)}.ip{background:var(--ip)}.fl{color:var(--muted)}
+.dictar{font-family:var(--mono);background:var(--rec-bg);color:var(--rec);padding:8px 12px;border-radius:8px;align-self:flex-start}
+</style>
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:6px">
+<h1>¿Cómo le llega el juego de Switch a la Mac?</h1>
+<p class="muted">La Mac ya sabe convertir un juego e instalarlo en tu iPhone (lo probé con Luigi's Mansion 3). Para que sea automático, la Mac tiene que recibir el juego de la TV y avisar cómo va. Hoy hay una regla tuya de noviembre: «la Mac nunca habla con la TV». Esto la cambia un poco.</p>
+</header>
+<section class="cols">
+<article class="op rec"><span class="cod">MC-A</span><span class="etq">Recomendada</span>
+<h2>La Mac se conecta a la TV como un aparato más, solo para esto</h2>
+<div class="viaje"><span class="p ip">Tocas «Preparar»</span><span class="fl">→</span><span class="p tv">La TV lo anota</span><span class="fl">→</span><span class="p mac">La Mac lo baja y lo convierte</span><span class="fl">→</span><span class="p ip">Se instala</span></div>
+<ul class="gana"><li>Igual que el iPhone: una llave propia que sale una vez con un código de la TV (la sesión de la TV lo saca; tú no haces nada).</li><li>Solo puede leer juegos y decir cómo va; nada de ajustes, Real-Debrid ni lo demás.</li><li>La quitas cuando quieras en Ajustes de la TV, como cualquier aparato.</li></ul>
+<ul class="pierde"><li>La regla de noviembre queda con una excepción: «la Mac solo habla con la TV para preparar juegos».</li></ul>
+</article>
+<article class="op"><span class="cod">MC-B</span>
+<h2>La TV le manda el archivo a la Mac por Tailscale</h2>
+<div class="viaje"><span class="p ip">Tocas «Preparar»</span><span class="fl">→</span><span class="p tv">La TV lo envía a la Mac</span><span class="fl">→</span><span class="p mac">La Mac lo convierte</span><span class="fl">→</span><span class="p ip">Se instala</span></div>
+<ul class="gana"><li>La Mac no tiene llave de la TV.</li></ul>
+<ul class="pierde"><li>El iPhone no puede ver cómo va: la Mac no tiene a quién avisar.</li><li>Si el envío se corta a la mitad de 13 GB, vuelve a empezar de cero.</li></ul>
+</article>
+</section>
+<span class="dictar">MC-A</span>
+</div>

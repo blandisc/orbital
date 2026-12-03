@@ -97,3 +97,14 @@ de prueba y hace ida, vuelta y conflicto de verdad) y `EngineLinkTests`.
 | Xenia Canary Netplay | sí, `portable.txt`, `content_root` vacío | `xenia_canary_netplay\content` |
 | xemu | config en `%APPDATA%\xemu\xemu\xemu.toml` | `hdd_path` = `XEMU FILES\Xbox Hard Disk Image\xbox_hdd.qcow2` |
 | Port de GoW3 | sin carpeta de partidas propia | `gow3-windows\user\savedata\1\CUSA01623` |
+
+## Partidas por consola (2 dic 2026)
+
+Fer no encontró en su iPhone nuevo la partida de Kirby: solo viajaban los 8 lugares anotados en `saves:`. Ahora, como las
+descargas (IN3-A), cada juego de **GB, GBC, GBA y DS** trae su partida sin anotarla: la TV arma un lugar por juego
+(`phone_games.auto_saves`) con la carpeta del ROM y `<nombre del ROM>.sav` (donde mGBA la guarda). Su id es
+`<consola>-<nombre del ROM en minúsculas con guiones>` (Kirby: `gba-kirby-the-amazing-mirror-usa`). Lo anotado en `saves:`
+gana. Cada fila de `GET /api/companion/games` trae `partida`: el lugar que usa ese juego; el iPhone lo toma de ahí en vez
+de adivinarlo. La TV anota en su bitácora cada partida que un aparato se lleva, deja o regresa (`partida <id>: …`), porque
+el 2 dic no hubo forma de saber quién hizo qué. GameCube sigue con su lugar anotado (`pikmin`) hasta que iCube lea una
+carpeta por juego. Revisión y decisiones: `partidas-revision-2026-12-02/canvas.html`.

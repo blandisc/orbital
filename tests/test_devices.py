@@ -259,11 +259,16 @@ def test_a_new_tv_says_so_and_pairing_again_keeps_the_row(apps):
     assert public.get("/api/addons", headers=key).status_code == 401  # la llave vieja ya no sirve
 
 
-def test_the_mac_never_pairs(apps):
+def test_the_mac_pairs_only_for_games(apps):
+    """MC-A (2 dic 2026): la Mac se empareja para preparar juegos de Switch; su llave no abre ajustes ni Real-Debrid
+    (todo lo de la lista, en tests/test_switch_prep.py)."""
     local, public, main = apps
     local.get("/api/companion/pair.svg")
     mac = public.post("/api/devices/pair", json={"code": main.state.devices.code(), "name": "Mac", "platform": "mac"})
-    assert mac.status_code == 422 and "iCloud" in mac.json()["detail"]
+    assert mac.status_code == 200
+    key = {"Authorization": f"Bearer {mac.json()['key']}"}
+    assert public.get("/api/realdebrid", headers=key).status_code == 403
+    assert public.get("/api/ping", headers=key).status_code == 200
 
 
 def test_only_the_iphone_removes_others_and_there_is_no_invite_for_the_ipad(apps):

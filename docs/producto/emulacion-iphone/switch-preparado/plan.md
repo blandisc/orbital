@@ -28,3 +28,14 @@ respaldo; para Switch ya no se usa emulador. Juegos que nxnative no convierte (S
 | NS-3 | Switch deja de mandar a MeloNX; las apps propias se registran solas (sin tabla a mano) | TV + iPhone |
 
 Medidas de hoy: convertir LM3 8 min, MK8 21 min; apps de 7.6 y 13 GB.
+
+## MC-A (Fer, 2 dic 2026): la Mac se conecta a la TV solo para esto
+
+Canvas `mac-tv.html`. La Mac se empareja como un aparato más (código de la TV) y su llave solo abre `/api/ping`,
+`/api/companion/games/files`, `/api/companion/games/file` y `/api/companion/games/prepare` (`devices.MAC_PATHS`); todo lo
+demás contesta 403. La regla CX1-B queda con esa excepción. La lista de «Preparar» vive en la TV
+(`orbital/switch_prep.py`, `preparar-switch.json` junto a config.yaml): el iPhone pide (`POST /api/companion/games/prepare`
+{id}, solo juegos de Switch), la Mac dice cómo va (`POST …/prepare/state` {id, state, progress, detail}; estados
+`pedido`, `bajando`, `convirtiendo`, `compilando`, `instalando`, `lista`, `error`) y los dos leen `GET …/prepare`.
+Pruebas: `tests/test_switch_prep.py`. Falta en NS-1: emparejar la Mac con la TV, que `preparar.py` baje de la TV y el
+botón del iPhone.

@@ -147,3 +147,54 @@ def test_the_iphone_reaches_saves_by_the_public_port_only_with_its_key(library, 
         emulated = {i.id for i in library.items() if i.category == "emulators"}
         assert games and {g["id"] for g in games} == emulated
         assert all({"title", "system", "last_played", "playtime", "favorite", "hero", "logo"} <= g.keys() for g in games)
+
+
+def test_every_gba_game_brings_its_save_without_being_listed(tmp_path, monkeypatch):
+    """2 dic 2026: Kirby no pasó al iPhone nuevo porque solo viajaban las partidas anotadas en `saves:`. Ahora, como las
+    descargas, cada juego de GB, GBA y DS trae la suya: la que mGBA deja junto al ROM con su mismo nombre."""
+    from fastapi.testclient import TestClient
+
+    from orbital import companion, phone_games
+    from orbital.catalog import Catalog
+    from orbital.server import create_app, create_public_app
+    from tests.conftest import FakeLauncher
+
+    monkeypatch.setenv("ORBITAL_CONFIG", str(tmp_path / "config.yaml"))
+    gba = tmp_path / "gba"
+    gba.mkdir()
+    (gba / "Kirby & The Amazing Mirror (USA).gba").write_bytes(b"rom")
+    (gba / "Kirby & The Amazing Mirror (USA).sav").write_bytes(b"k" * 32)
+    (gba / "Kirby & the Amazing Mirror.sav").write_bytes(b"otro")  # otro nombre: no es la de este ROM
+    (gba / "Juego [!].gba").write_bytes(b"rom")  # corchetes en el nombre: no son un patrón
+    (gba / "Juego [!].sav").write_bytes(b"j")
+    cfg = parse_config({"server": {"token": "secreto"}, "esde": {"enabled": False}, "detect": {"enabled": False},
+                        "steam": {"path": str(tmp_path / "nada")},
+                        "saves": [{"id": "pikmin", "name": "Pikmin", "root": str(tmp_path / "gc")}],
+                        "emulators": [{"id": "gba", "name": "Game Boy Advance", "executable": "mgba",
+                                       "args": ["-f", "{rom}"], "rom_dirs": [str(gba)], "extensions": ["gba"]}]})
+    library = Catalog(cfg, FakeLauncher())
+    library.refresh()
+    monkeypatch.setattr(companion.alexa_setup, "tailscale_url", lambda: "https://legion.ts.net")
+    main = create_app(cfg, library)
+    local = TestClient(main, base_url="http://127.0.0.1:8710", client=("127.0.0.1", 1))
+    public = TestClient(create_public_app(cfg, main), base_url="https://legion.ts.net", client=("127.0.0.1", 2))
+    with local:
+        key = {"Authorization": f"Bearer {main.state.devices.pair(main.state.devices.code(), 'iPhone', 'iphone')['key']}"}
+        games = {g["title"]: g for g in public.get("/api/companion/games", headers=key).json()["games"]}
+        kirby = games["Kirby & The Amazing Mirror"]["partida"]
+        assert kirby == "gba-kirby-the-amazing-mirror-usa"
+        info = public.get(f"/api/saves/{kirby}", headers=key).json()
+        assert (info["files"], info["size"]) == (1, 32)  # solo la de su nombre, no la otra
+        bundle = public.get(f"/api/saves/{kirby}/bundle", headers=key)
+        assert zipfile.ZipFile(io.BytesIO(bundle.content)).namelist() == ["Kirby & The Amazing Mirror (USA).sav"]
+        assert public.get(f"/api/saves/{games['Juego']['partida']}", headers=key).json()["size"] == 1
+        # Las anotadas siguen; un lugar que no existe sigue siendo 404.
+        ids = {s["id"] for s in public.get("/api/saves", headers=key).json()["saves"]}
+        assert {"pikmin", kirby} <= ids
+        assert public.get("/api/saves/gba-no-existe", headers=key).status_code == 404
+        # Subir del iPhone escribe junto al ROM, donde mGBA la busca.
+        sent = public.put(f"/api/saves/{kirby}/bundle?base={info['hash']}", headers=key,
+                          content=zipped({"Kirby & The Amazing Mirror (USA).sav": b"n" * 32}))
+        assert sent.status_code == 200
+        assert (gba / "Kirby & The Amazing Mirror (USA).sav").read_bytes() == b"n" * 32
+    assert phone_games.PHONE_SAVES.keys() <= phone_games.PHONE_GAMES.keys()

@@ -897,3 +897,51 @@ def summary(items: list[LibraryItem], prepared: Path | None, prints: Fingerprint
     order = {"listo": 0, "huella": 1}
     rows.sort(key=lambda r: (order.get(r["state"], 2), r["title"].lower()))
     return rows
+
+
+# Partidas por consola (2 dic 2026): como las descargas (IN3-A), cada juego de Game Boy, GBA y DS trae su partida sin que
+# nadie la anote en config.yaml. mGBA (y melonDS) la guardan junto al juego con el mismo nombre y `.sav`; Delta usa el mismo
+# formato. Antes solo pasaban los 8 juegos de `saves:` y Kirby se quedó sin su partida en el iPhone nuevo.
+SAVE_NEXT_TO_ROM = frozenset({"gba", "gb", "gbc", "nds"})
+
+
+def save_slot_id(item: LibraryItem) -> str | None:
+    """El lugar automático de la partida de un juego, o None si su consola no guarda junto al juego."""
+    rom = _rom(item)
+    if system(item) not in SAVE_NEXT_TO_ROM or rom is None or not rom.is_file():
+        return None
+    slug = re.sub(r"[^a-z0-9]+", "-", _plain(rom.stem)).strip("-")[:60]
+    return f"{system(item)}-{slug}" if slug else None
+
+
+def auto_saves(items) -> list:
+    """Los lugares automáticos de los juegos de la biblioteca (`SaveConfig`), uno por juego que guarda junto a su ROM."""
+    import glob
+
+    from .saves import SaveConfig
+
+    out, seen = [], set()
+    for item in items:
+        if item.category != "emulators":
+            continue
+        slot_id = save_slot_id(item)
+        rom = _rom(item)
+        if slot_id is None or rom is None or slot_id in seen:
+            continue
+        seen.add(slot_id)
+        out.append(SaveConfig(id=slot_id, name=item.title, root=str(rom.parent), include=[glob.escape(rom.stem) + ".sav"]))
+    return out
+
+
+def save_slot(item: LibraryItem, configured: set[str]) -> str | None:
+    """La partida que el iPhone usa para este juego: la anotada en `saves:` si la TV la tiene, si no la automática."""
+    m = match(item)
+    known = PHONE_SAVES.get(m.phone or "") if m else None
+    if known and known in configured:
+        return known
+    return save_slot_id(item)
+
+
+# id del iPhone → su lugar de partida (espejo de `partida:` en `PhoneGame.known`).
+PHONE_SAVES = {"bf2": "xbox-disco", "pikmin": "pikmin", "gow3": "god-of-war-3", "mps": "mario-party-superstars",
+               "mk8": "mario-kart-8", "lm3": "luigis-mansion-3", "emerald": "pokemon-esmeralda"}
