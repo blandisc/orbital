@@ -274,13 +274,16 @@ final class DownloadsTests: XCTestCase {
         let counter = Counter()
         let d = makeDownloads(transport, refresh: { _ in counter.bump(); return URL(string: "https://rd.example/FRESH\(counter.value).mkv")! })
         try await d.enqueue(item("tt1:1:1"), url: URL(string: "https://rd.example/a.mkv")!)
+        // Se cuentan los arranques ya vistos, no los que hay al empezar la vuelta: el primero puede llegar antes
+        // de que la prueba mire, y entonces esperaba uno que nunca venía (falló así en la CI el 3 dic).
+        var seen = 0
         for round in 1...12 {
-            let before = transport.starts.count
             await settle("arranque \(round)") {
-                if transport.starts.count > before { return true }
+                if transport.starts.count > seen { return true }
                 return await d.item("tt1|tt1:1:1")?.state == .failed
             }
             if await d.item("tt1|tt1:1:1")?.state == .failed { break }
+            seen = transport.starts.count
             transport.emit(.failed(id: "tt1|tt1:1:1", status: 403, message: "HTTP 403"))
         }
         await settle("falló") { await d.item("tt1|tt1:1:1")?.state == .failed }
