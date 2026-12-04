@@ -24,6 +24,11 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: mx.iracheta.orbital.jitpropio
         SWIFT_OBJC_BRIDGING_HEADER: Prueba/Puente.h
+        IDEVICE: $(PROJECT_DIR)/../../../Vendor/idevice
+        SWIFT_INCLUDE_PATHS: $(inherited) $(IDEVICE)
+        HEADER_SEARCH_PATHS: $(inherited) $(IDEVICE)
+        LIBRARY_SEARCH_PATHS: $(inherited) $(IDEVICE)
+        OTHER_LDFLAGS: $(inherited) -lidevice_ffi
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Prueba JIT
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -37,7 +42,8 @@ targets:
       path: Build/PruebaJIT-Info.plist
       properties:
         NSLocalNetworkUsageDescription: Para encontrar el servicio de depuración del propio iPhone.
-        NSBonjourServices: [_remotepairing._tcp]
+        NSBonjourServices: [_remotepairing._tcp, _remotepairing-pairable-host._tcp]
+        BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).pairing.*]
   OrbitalJITHelper:
     type: app-extension
     platform: iOS

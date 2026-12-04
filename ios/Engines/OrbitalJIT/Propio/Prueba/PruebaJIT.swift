@@ -1,7 +1,7 @@
 import Security
 import SwiftUI
 
-/// GC-B, la prueba chica (4 dic 2026): ¿puede una app de Orbital darse el modo rápido a sí misma? Al abrirla corre sola:
+/// GC-B, la prueba chica (4 dic 2026): ¿puede una app de Orbital darse el modo rápido a sí misma? Con «Probar modo rápido»:
 /// arranca la extensión auxiliar, espera a quedar depurada, pide una región, escribe una función que devuelve 42, la corre,
 /// se suelta y la vuelve a correr. Deja el resultado en pantalla y en Documents/prueba-jit.txt (para leerlo desde la Mac).
 @main struct PruebaJITApp: App {
@@ -10,26 +10,30 @@ import SwiftUI
 
 struct Vista: View {
     @State private var lineas: [String] = []
-    @State private var termino = false
+    @State private var termino = true
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Prueba del modo rápido").font(.title.bold())
+                HStack {
+                    Button("Emparejar con PIN") { correr(Emparejar.correr) }
+                    Button("Probar modo rápido") { correr(Prueba.correr) }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!termino)
                 ForEach(Array(lineas.enumerated()), id: \.offset) { Text($0.element).font(.body.monospaced()) }
-                if termino { Button("Otra vez") { correr() }.buttonStyle(.borderedProminent) }
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .task { correr() }
     }
 
-    private func correr() {
+    private func correr(_ paso: @escaping (@escaping (String) -> Void) -> Void) {
         lineas = []; termino = false
         Thread.detachNewThread {
-            Prueba.correr { linea in DispatchQueue.main.async { lineas.append(linea) } }
-            DispatchQueue.main.async { termino = true }
+            paso { linea in DispatchQueue.main.async { lineas.append(linea) } }
+            DispatchQueue.main.async { termino = true; Prueba.guardar(lineas) }
         }
     }
 }
@@ -46,8 +50,11 @@ enum Prueba {
 
         orbital_jit_guarda()
         nota("depurada al empezar: \(orbital_jit_depurada() != 0)")
-        guard let emparejamiento = leerEmparejamiento() else { nota("FALLA: no hay emparejamiento en el llavero compartido"); return }
-        nota("emparejamiento: \(emparejamiento.count) bytes")
+        let porPIN = leerEmparejamiento(Emparejar.cuenta)
+        guard let emparejamiento = porPIN ?? leerEmparejamiento("modo-rapido.emparejamiento") else {
+            nota("FALLA: no hay emparejamiento en el llavero compartido"); return
+        }
+        nota("emparejamiento \(porPIN != nil ? "por PIN (sin StikDebug)" : "de StikDebug"): \(emparejamiento.count) bytes")
 
         let ayudante = (Bundle.main.bundleIdentifier ?? "") + ".JITHelper"
         let respuesta = DispatchSemaphore(value: 0)
@@ -84,10 +91,10 @@ enum Prueba {
         nota(antes == 42 && despues == 42 ? "SALIÓ BIEN: Orbital puede darse el modo rápido" : "NO SALIÓ")
     }
 
-    static func leerEmparejamiento() -> Data? {
+    static func leerEmparejamiento(_ cuenta: String) -> Data? {
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
                                 kSecAttrService as String: "mx.iracheta.orbital.partidas",
-                                kSecAttrAccount as String: "modo-rapido.emparejamiento",
+                                kSecAttrAccount as String: cuenta,
                                 kSecAttrAccessGroup as String: "B7KRCF776Z.mx.iracheta.orbital.partidas",
                                 kSecReturnData as String: true]
         var out: CFTypeRef?
