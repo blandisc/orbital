@@ -71,6 +71,8 @@ def video_item(e: dict, why: str, *, title: str | None = None, poster: str | Non
         # PU2-A: el logo de metahub dice el nombre de la fuente; si enseñamos otro («Tierra de Mafia»), el nombre en letra.
         "logo": METAHUB.format(kind="logo", imdb=imdb) if logo_fits(e["title"], title or e["title"]) else None,
         "overview": overview or "", "video_id": video_id, "episode": episode, "action": action,
+        # EN1: una película enfocada en el mosaico dice a qué hora termina (`endsAt`, decide.js).
+        **({"minutes": e["runtime"]} if kind == "movie" and e.get("runtime") else {}),
         # Para «Decide por mí» del iPhone (sin preguntarle a Cinemeta título por título): en inglés, como vienen.
         **({"genres": list(e["genres"])} if e.get("genres") else {}),
         **({"runtime": int(e["runtime"])} if isinstance(e.get("runtime"), int) and e["runtime"] > 0 else {}),

@@ -82,8 +82,10 @@
 /* Pieza angosta (sin foco): la versión corta del porqué y del dato, y el nombre en letra menor y hasta cuatro renglones, para
    que nada se corte («N.º 1 en HB…», «Película · 2…», «Scary Movi…»; foryou-mosaic.js · whyBadge, fact). */
 .foryou-mosaic__why-short { display: none; }
-.foryou-mosaic__tile:not(.foryou-mosaic__tile--land) :is(.foryou-mosaic__why-full, .foryou-mosaic__fact-kind) { display: none; }
+.foryou-mosaic__tile:not(.foryou-mosaic__tile--land) :is(.foryou-mosaic__why-full, .foryou-mosaic__fact-kind, .foryou-mosaic__ends) { display: none; }
 .foryou-mosaic__tile:not(.foryou-mosaic__tile--land) .foryou-mosaic__why-short { display: inline; }
 .foryou-mosaic__tile:not(.foryou-mosaic__tile--land) .foryou-mosaic__name { font-size: var(--type-eyebrow); font-weight: var(--type-eyebrow-weight); letter-spacing: var(--type-eyebrow-tracking); -webkit-line-clamp: 4; overflow-wrap: break-word; }
 .foryou-mosaic__tile:not(.foryou-mosaic__tile--land) .foryou-mosaic__info { left: var(--space-4); right: var(--space-4); }
+/* EN1 enfocada: «termina a las…» en turquesa (DT-A), bajo el dato. */
+.foryou-mosaic__ends { max-width: 100%; font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); color: var(--color-new); text-shadow: var(--shadow-text); white-space: nowrap; }
 .foryou-mosaic__fact { max-width: 100%; font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); opacity: var(--opacity-text); text-shadow: var(--shadow-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

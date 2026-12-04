@@ -132,3 +132,13 @@ def test_band_takes_any_started_saga_and_prefers_another_than_home():
     assert entries.saga(f, TODAY, missing=None)["seen"] == 1
     assert entries.saga(f, TODAY, missing=None, skip=10) is None  # la única es la del Inicio
     assert entries.saga(f, TODAY, missing=(5,)) is None
+
+
+def test_en1_pelicula_trae_sus_minutos_para_termina_a_las():
+    """EN1: el mosaico dice a qué hora termina una película enfocada; una serie no lleva minutos (no termina hoy)."""
+    from orbital.foryou.items import video_item
+
+    movie = video_item({"imdb": "tt1", "kind": "movie", "title": "A", "runtime": 118}, "En tendencia")
+    series = video_item({"imdb": "tt2", "kind": "series", "title": "B", "runtime": 45}, "En tendencia")
+    assert movie["minutes"] == 118
+    assert "minutes" not in series
