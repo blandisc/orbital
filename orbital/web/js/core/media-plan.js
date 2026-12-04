@@ -276,7 +276,27 @@ export function mediaRows(lists = [], itemsById = {}, { filter = "all", years = 
   const stremio = lists.filter((l) => l.id === "mylist" || l.id?.startsWith("addon:")).map((l) => listCard(l, "stremio")).filter(Boolean);
   if (stremio.length) rows.push({ id: "curated:lists-stremio", title: "De tus complementos", group: "lists", cards: true, items: stremio });
 
-  return rows.map((row) => ({ ...row, centered: CENTERED.has(row.group) }));
+  return freshRows(rows).map((row) => ({ ...row, centered: CENTERED.has(row.group) }));
+}
+
+/** Cuántos títulos de una fila cuentan como «lo que abre»: los que se ven en la tele sin moverte. */
+export const FRESH_LEAD = 5;
+
+/**
+ * Cada fila abre con algo nuevo (como el iPhone, 849ee548): un título que ya abrió una fila de arriba baja al final de la
+ * siguiente (no se pierde). Solo las filas de títulos sueltos; los rankings (Top 10), la línea de tiempo, el escenario de
+ * «Porque viste», «Llega pronto» y las de tarjetas no se tocan: su orden dice algo.
+ */
+export function freshRows(rows) {
+  const shown = new Set();
+  return rows.map((row) => {
+    const plainRow = !row.ranked && !row.timeline && !row.stage && !row.coming && !row.cards && Array.isArray(row.items);
+    if (!plainRow) return row;
+    const fresh = row.items.filter((i) => !shown.has(i.meta_id));
+    const items = shown.size ? [...fresh, ...row.items.filter((i) => shown.has(i.meta_id))] : row.items;
+    items.slice(0, FRESH_LEAD).forEach((i) => i.meta_id && shown.add(i.meta_id));
+    return items === row.items ? row : { ...row, items };
+  });
 }
 
 /** El primer renglón del grupo anterior / siguiente (LT/RT); null si no hay. */
