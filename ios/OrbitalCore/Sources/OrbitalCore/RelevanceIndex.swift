@@ -55,9 +55,17 @@ public struct RelevanceLog: Codable, Sendable, Equatable {
     public static let minimumShown = 30
 
     public static func load(_ kv: KeyValueStore) -> RelevanceLog {
-        kv.data(key).flatMap { try? JSONDecoder().decode(RelevanceLog.self, from: $0) } ?? RelevanceLog()
+        guard let data = kv.data(key) else { return RelevanceLog() }
+        do { return try JSONDecoder().decode(RelevanceLog.self, from: data) } catch {
+            Log.storage.error("relevancia: la cuenta guardada no se pudo leer; empieza de cero: \(error.localizedDescription)")
+            return RelevanceLog()
+        }
     }
-    public func save(_ kv: KeyValueStore) { kv.set(Self.key, data: try? JSONEncoder().encode(self)) }
+    public func save(_ kv: KeyValueStore) {
+        do { kv.set(Self.key, data: try JSONEncoder().encode(self)) } catch {
+            Log.storage.error("relevancia: la cuenta no se pudo guardar: \(error.localizedDescription)")
+        }
+    }
 
     /// Una fila se abrió con estos títulos al frente.
     public mutating func show(_ imdbs: [String]) {

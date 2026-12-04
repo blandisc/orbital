@@ -499,3 +499,24 @@ demo o un servidor falso.
 
 **Hecho sin comprobar**
 - Que el iPhone baje de verdad las actualizaciones y el extra, o por la red de casa: no se probó desde el iPhone.
+
+## «Aplica a todas» (3 dic 2026): IJ-A y UJ-1…UJ-5
+
+Hecho y en main, todo compila; nada probado en un iPhone:
+
+- **IJ-A, UJ-2, UJ-3** (paquete `OrbitalPartidas`: `PausaOrbital`, `TelonOrbital`, `AjustesDeJuego`): iCube y DukeX
+  abren la pausa de Orbital, ponen el telón y aplican Orbital › Ajustes › Juegos › Al jugar. Ver `parches/README.md`.
+- **UJ-4**: «Orbital GameCube» y «Orbital Xbox» con el ícono de `scripts/icono_de_consola`.
+- **UJ-1**: Xbox pide al depurador 2 veces, no ~642 (commit 03642955). Qué leer en el aparato: `parches/README.md` › DukeX.
+- **UJ-5**: el aviso de regreso dice cuánto jugaste.
+
+Falta:
+
+- Instalar Orbital, iCube y DukeX en el iPhone de Fernando y probar (UJ-1 solo en un iPhone de prueba si se usa el modo
+  rápido; por StikDebug sí se puede en el suyo).
+- Switch (hecho el mismo día para Luigi's Mansion 3 y Mario Kart 8: «Volver a Orbital» en su menú y el idioma de Orbital;
+  compilan firmadas). Mario Party no se puede volver a armar: su carpeta y su juego ya no están en la Mac.
+- DukeX (hecho el mismo día: la pausa congela la Xbox y «Sonido» la silencia). Falta el idioma en DukeX y en iCube.
+- Olympus: rearmarla (clonar, núcleo de RPCS3 para iOS, Expo) pide horas y mucho espacio; God of War III sigue jugándose
+  con la Olympus instalada, sin las piezas de Orbital.
+- UJ-6 (la app se queda lista) solo si UJ-1 sale bien en el aparato.

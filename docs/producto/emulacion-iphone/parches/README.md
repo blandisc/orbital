@@ -14,13 +14,15 @@ nxnative que Mario Party, con su lugar fijo; LM3 bajó la partida de Mario Party
 
 1. Copiar `ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas/*.swift` a `ios/DukeX/DukeX/OrbitalPartidas/` y agregarlos al
    destino DukeX en Xcode (el parche no lleva el `project.pbxproj`).
-2. Compilar (2 dic 2026; MoltenVK de `KhronosGroup/MoltenVK`, la xcframework dinámica):
+2. El ícono (UJ-4): `scripts/icono_de_consola/icono_de_consola.py Xbox ios/DukeX/DukeX/Assets.xcassets/AppIconGC.appiconset/dukex_gc_1024.png`.
+3. Compilar (2 dic 2026; MoltenVK de `KhronosGroup/MoltenVK`, la xcframework dinámica; el nombre «Orbital Xbox» va en
+   `XEMU_IOS_DISPLAY_NAME` porque el parche no lleva el `project.pbxproj`):
 
    ```bash
    cd ios/DukeX && xcodebuild build -project DukeX.xcodeproj -scheme DukeX -configuration Release \
      -destination generic/platform=iOS -derivedDataPath /var/tmp/dd-dukex -allowProvisioningUpdates \
      DEVELOPMENT_TEAM=B7KRCF776Z CODE_SIGN_STYLE=Automatic PRODUCT_BUNDLE_IDENTIFIER=mx.iracheta.orbital.xbox \
-     MOLTENVK_FRAMEWORK=<carpeta>/MoltenVK.xcframework/ios-arm64/MoltenVK.framework
+     "XEMU_IOS_DISPLAY_NAME=Orbital Xbox" MOLTENVK_FRAMEWORK=<carpeta>/MoltenVK.xcframework/ios-arm64/MoltenVK.framework
    ```
 
 Qué cambia el parche:
@@ -34,6 +36,11 @@ Qué cambia el parche:
 - **«Jugar» desde Orbital** (`App/OrbitalJugar.swift`, nuevo en el parche): `orbital-dukex://jugar` lee el pedido del buzón,
   trae la partida de la TV y abre el juego; «Volver a Orbital» va primero en el menú del juego y, al cerrarse, regresa allá con
   la foto de dónde te quedaste (último cuadro de Metal). Al arrancar dice si tiene JIT (proceso depurado = modo rápido).
+- **Se siente Orbital (IJ-A, UJ-2, UJ-3, 3 dic 2026)**: en un juego que abrió Orbital, tocar el menú abre la pausa de
+  Orbital: congela la Xbox (`xemu_ios_set_paused` en `ui/xemu.c`: el pedido se aplica en el ciclo de pantalla con el
+  candado de QEMU, como el «Pausa» del menú de xemu), «Sonido» la silencia (`xemu_ios_set_volume`), «Más de Xbox» lleva
+  al menú de DukeX y «Volver a Orbital» cierra y regresa. El telón de Orbital va desde el pedido hasta que el juego corre.
+  De los ajustes de Orbital aplica botones, qué tanto se ven, vibrar y sonido; el idioma todavía no.
 - **Juegos que bajó Orbital**: DukeX también lista `Juegos/dukex/<juego>/` del grupo `group.mx.iracheta.orbital.juegos` (solo
   los lee; las bajadas a medias no cuentan). **Sin repetidos:** si el mismo archivo está en ROMs y en esa carpeta, se ve una
   vez, el de Orbital.
@@ -86,7 +93,16 @@ Qué cambia el parche:
 - **Modo rápido de Orbital (JT-3)**: con `ORBITAL_JUGAR=1` (lo abrió el motor OrbitalJIT) toma el pedido al arrancar.
   iCube ya ve sola el depurador pegado (`JitManager`), así que no pide StikDebug. Dice su versión a Orbital y si el juego
   arrancó con el modo rápido (`MotorInfo`).
-- **Todavía no** (lo tenía la versión perdida): «Volver a Orbital» en la pausa y la foto de la partida.
+- **Se siente Orbital (IJ-A, UJ-2, UJ-3 y UJ-4, 3 dic 2026)**:
+  - En un juego que abrió Orbital, la pausa es la de Orbital (`Common/Orbital/PausaDeOrbital.swift`): «Seguir», «Guardar
+    este momento», «Sonido», «Más de GameCube» (el menú completo de iCube) y «Volver a Orbital». Los atajos del menú
+    rápido que abren una pantalla de iCube van directo a ella.
+  - Al tomar el pedido pone el telón de Orbital (arte, nombre y «Preparando…») y lo quita cuando el juego arranca.
+  - Aplica los ajustes de Orbital › Ajustes › Juegos › Al jugar: botones (si no hay mando), qué tanto se ven, vibrar y
+    sonido. El idioma todavía no (el de la consola se elige en iCube).
+  - Se llama «Orbital GameCube» (`DOL_APP_DISPLAY_NAME` en el preset Release (Non-Jailbroken)) y su ícono sale de
+    `scripts/icono_de_consola/icono_de_consola.py GameCube` en `AppIconSideload.appiconset/icon.png`.
+- **Todavía no**: la foto de la partida.
 
 ## MeloNX (Switch: Luigi's Mansion 3, Mario Kart 8, Mario Party Superstars)
 
@@ -154,8 +170,15 @@ Qué cambia el parche:
 `dm/ios/Sources/Orbital*.swift`, más vieja que `ios/Engines/OrbitalPartidas`: sin buzón ni foto). Cada juego se arma con
 `scripts/build_ipa_from_nsp.py <carpeta con el juego y su actualización> -k prod.keys --prepare-xcode --team-id B7KRCF776Z
 --bundle-id mx.iracheta.orbital.<mps|lm3|mk8>` con `DM_ENTITLEMENTS` apuntando a un archivo con el grupo de llavero
-`$(AppIdentifierPrefix)mx.iracheta.orbital.partidas` y `increased-memory-limit`; luego `xcodebuild build` del esquema del juego.
+`$(AppIdentifierPrefix)mx.iracheta.orbital.partidas`, el grupo `group.mx.iracheta.orbital.juegos` y `increased-memory-limit`; luego `xcodebuild build` del esquema del juego.
 
+- **Se siente Orbital (IJ-A y UJ-3, 3 dic 2026)**: la copia de las partidas es la de `copiar-a-motor.sh` (con los nombres
+  de antes: `OrbitalPartidas.swift`, `OrbitalPartida.swift`, `OrbitalStoredZip.swift`); el menú del juego trae «Volver a
+  Orbital» primero (su menú es una lista de UIKit, no la pausa de Orbital: el juego no se congela) y el idioma de los
+  juegos de Orbital › Al jugar entra como `DM_LANG` (`es-419` o `en-US`) si ya se eligió. Para leerlo, el archivo de
+  `DM_ENTITLEMENTS` lleva también el grupo `group.mx.iracheta.orbital.juegos`. Sin telón (Orbital abre la app directo, sin
+  buzón) y con el nombre y el ícono del juego: son una app por juego y así se distinguen.
+- **Mario Party Superstars** no se puede volver a armar: su carpeta de trabajo y su juego ya no están en la Mac.
 - **Partidas**: `OrbitalPartidasPuente` elige el lugar por bundle id (`lugares`): `mps` → `mario-party-superstars`,
   `lm3` → `luigis-mansion-3`, `mk8` → `mario-kart-8`. Un juego nuevo necesita su fila aquí y su lugar en la TV.
 - **Abrir desde Orbital**: cada app registra su bundle id como esquema (`mx.iracheta.orbital.lm3://`…); Orbital la prefiere
