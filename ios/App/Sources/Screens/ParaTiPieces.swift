@@ -338,3 +338,68 @@ struct ComingSoonShelf: View {
         }
     }
 }
+
+/// EN5: «Llega pronto» (en Screens: lee el modelo de recordatorios, cosa de pantalla, no del catálogo). Un póster como el de cualquier fila (Fernando, 3 dic 2026: «me gustaría que fueran pósters, no la
+/// imagen esta horizontal»); la campana en la esquina del póster (se prende en turquesa cuando ya te avisamos) y, abajo, el
+/// nombre y la fecha en un solo renglón: «12 dic · en 9 días».
+struct ComingSoonEntry: View {
+    let release: UpcomingRelease
+    /// La campana lee el modelo ella misma (Fernando, 4 dic 2026: al picarla se guardaba pero no cambiaba de color, porque
+    /// el estante de arriba no se volvía a pintar).
+    let model: ComingSoonModel
+    let toggle: () -> Void
+    private var reminded: Bool { model.track(); return model.reminds(release) }
+    @Environment(\.locale) private var locale
+    @Environment(\.titleName) private var titleName
+    @Environment(AppEnvironment.self) private var env
+    @State private var route: TitleRoute?
+
+    var body: some View {
+        let language = locale.language.languageCode?.identifier ?? "es"
+        let days = release.daysLeft()
+        let name = titleName(release.title, id: nil, kind: "movie")
+        VStack(alignment: .leading, spacing: DS.Space.s1) {
+            Group {
+                // Picarlo abre su ficha (Fernando, 3 dic 2026: «que cuando le piques al contenido te mande a su página»).
+                if let route { TitleNavigationLink(route: route) { poster(name) }.buttonStyle(.plain) } else { poster(name) }
+            }
+                .overlay(alignment: .topTrailing) {
+                    // Pedido, la campana se llena y se prende en turquesa y da un saltito: se sabe que sí te vamos a avisar.
+                    DSIconButton(symbol: reminded ? "bell.fill" : "bell", label: reminded ? "Te aviso ese día" : "Avísame",
+                                 size: .small, kick: reminded ? 1 : 0, tint: reminded ? DS.eyebrow : nil, action: toggle)
+                        .padding(DS.Space.s1)
+                        .accessibilityIdentifier("coming-remind")
+                }
+            Text(verbatim: name).recipe(.label).lineLimit(1)
+            Text(verbatim: Self.when(release.date, days: days, language: language)).recipe(.data, color: reminded ? DS.eyebrow : DS.textMuted).lineLimit(1)
+        }
+        .frame(width: DS.Poster.railWidth)
+        .dsFeedback(.impact(weight: .light), trigger: reminded)   // guardar y sacar vibran leve
+        .task(id: release.tmdbID) {
+            // Su ficha se abre por IMDb: TMDB lo dice una vez y ya.
+            guard route == nil else { return }
+            do {
+                if let imdb = try await env.services.tmdb.details(kind: "movie", tmdbID: release.tmdbID).imdb {
+                    route = TitleRoute(kind: "movie", metaID: imdb, title: release.title, poster: release.poster)
+                }
+            } catch { /* sin red: el póster no abre nada todavía */ }
+        }
+    }
+
+    private func poster(_ name: String) -> some View {
+        PosterView(url: release.poster, title: name, fallback: release.backdrop).accessibilityHidden(true)
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+            .entradaEdge()
+    }
+
+    /// «12 dic · en 9 días» («mañana», «hoy»): la fecha y cuánto falta, en un renglón.
+    static func when(_ date: Date, days: Int, language: String) -> String {
+        let day = Strings.date(date, .dayMonthShort, language: language)
+        let left = switch days {
+        case ...0: Strings.tr("hoy", language: language)
+        case 1: Strings.tr("mañana", language: language)
+        default: String(format: Strings.tr("en %lld días", language: language), days)
+        }
+        return "\(day) · \(left)"
+    }
+}

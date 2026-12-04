@@ -39,7 +39,7 @@ extension DS.Entrada {
 extension DS {
     /// El marco artístico de las entradas especiales (`ArtFrame`): paspartú, filos, esquinas y brillo.
     enum ArtFrame {
-        static let radius = DS.Radius.xl, mat = DS.Space.s4, inset = DS.Space.s1, rule: CGFloat = 1.5
+        static let radius = DS.Radius.xl, mat = DS.Space.s4, rule: CGFloat = 1.5
         static let faint = 0.35
         static let scanline: CGFloat = 1, scanlineOpacity = 0.06
     }
