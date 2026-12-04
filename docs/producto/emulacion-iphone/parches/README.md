@@ -40,7 +40,8 @@ Qué cambia el parche:
   Orbital: congela la Xbox (`xemu_ios_set_paused` en `ui/xemu.c`: el pedido se aplica en el ciclo de pantalla con el
   candado de QEMU, como el «Pausa» del menú de xemu), «Sonido» la silencia (`xemu_ios_set_volume`), «Más de Xbox» lleva
   al menú de DukeX y «Volver a Orbital» cierra y regresa. El telón de Orbital va desde el pedido hasta que el juego corre.
-  De los ajustes de Orbital aplica botones, qué tanto se ven, vibrar y sonido; el idioma todavía no.
+  De los ajustes de Orbital aplica botones, qué tanto se ven, vibrar, sonido e idioma (en la EEPROM antes de encender:
+  `user_section + 0x2C`, 1 inglés y 5 español, con su suma recalculada; `IdiomaDeXbox` en `OrbitalJugar.swift`).
 - **Juegos que bajó Orbital**: DukeX también lista `Juegos/dukex/<juego>/` del grupo `group.mx.iracheta.orbital.juegos` (solo
   los lee; las bajadas a medias no cuentan). **Sin repetidos:** si el mismo archivo está en ROMs y en esa carpeta, se ve una
   vez, el de Orbital.
@@ -99,10 +100,11 @@ Qué cambia el parche:
     rápido que abren una pantalla de iCube van directo a ella.
   - Al tomar el pedido pone el telón de Orbital (arte, nombre y «Preparando…») y lo quita cuando el juego arranca.
   - Aplica los ajustes de Orbital › Ajustes › Juegos › Al jugar: botones (si no hay mando), qué tanto se ven, vibrar y
-    sonido. El idioma todavía no (el de la consola se elige en iCube).
+    sonido, y el idioma (GameCube y Wii, antes de arrancar el juego, solo si ya se eligió en Orbital).
   - Se llama «Orbital GameCube» (`DOL_APP_DISPLAY_NAME` en el preset Release (Non-Jailbroken)) y su ícono sale de
     `scripts/icono_de_consola/icono_de_consola.py GameCube` en `AppIconSideload.appiconset/icon.png`.
-- **Todavía no**: la foto de la partida.
+- **La foto de dónde te quedaste**: al irte de iCube con un juego de Orbital abierto, la captura de Dolphin
+  (`DOLDebugBridge.screenshotPNG`) va a `Fotos/<partida>.jpg`.
 
 ## MeloNX (Switch: Luigi's Mansion 3, Mario Kart 8, Mario Party Superstars)
 

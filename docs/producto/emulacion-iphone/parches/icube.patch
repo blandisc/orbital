@@ -13,12 +13,13 @@ index 0a08898..1d98780 100644
      BackgroundGameDownloader.shared.activate()
 diff --git a/Source/iOS/App/Common/Orbital/OrbitalJugar.swift b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
 new file mode 100644
-index 0000000..b3f604e
+index 0000000..58a8e80
 --- /dev/null
 +++ b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
-@@ -0,0 +1,96 @@
+@@ -0,0 +1,143 @@
 +// Orbital (2 dic 2026, reconstruido): «Jugar» desde Orbital en iCube, para cualquier juego de GameCube o Wii.
 +import Foundation
++import ImageIO
 +import GameController
 +import UIKit
 +
@@ -41,6 +42,7 @@ index 0000000..b3f604e
 +  /// Al arrancar la app (AppDelegate).
 +  static func arrancar() {
 +    MotorInfo.anunciar(motor: motor, puede: ["buzon", "carpeta"])
++    empezarFoto()
 +    empezarPartidas()
 +    if observador == nil {
 +      observador = NotificationCenter.default.addObserver(
@@ -71,6 +73,8 @@ index 0000000..b3f604e
 +    NSLog("[Orbital] Orbital pide %@ (%@)", pedido.juego, pedido.abrir ?? "sin disco")
 +    // UJ-2: el mismo telón de Orbital, encima de la biblioteca de iCube, hasta que el juego enseña su primer cuadro.
 +    juegoDeOrbital = pedido.nombre
++    lugarDeOrbital = pedido.partida
++    ponerIdioma()
 +    TelonOrbital.mostrar(nombre: pedido.nombre, motor: motor)
 +    Task { @MainActor in
 +      if let lugar = pedido.partida, let disco = pedido.abrir { recordar(lugar, disco: disco) }
@@ -79,17 +83,60 @@ index 0000000..b3f604e
 +    }
 +  }
 +
++  /// Fase 6 (3 dic 2026): el lugar de la partida del juego que abrió Orbital, para su foto.
++  static var lugarDeOrbital: String?
++  private static var fotoObservador: NSObjectProtocol?
++
++  /// La foto de dónde te quedaste, al irte de iCube con un juego de Orbital abierto (con «Volver a Orbital» o al salir):
++  /// la captura de Dolphin del último cuadro, en `Fotos/<partida>.jpg`, que Orbital enseña en la ficha.
++  static func empezarFoto() {
++    guard fotoObservador == nil else { return }
++    fotoObservador = NotificationCenter.default.addObserver(
++      forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
++    ) { _ in
++      Task { @MainActor in tomarFoto() }
++    }
++  }
++
++  private static func tomarFoto() {
++    guard let lugar = lugarDeOrbital, TVEmulationBridge.isRunning() else { return }
++    var tarea = UIBackgroundTaskIdentifier.invalid
++    tarea = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(tarea) }
++    DispatchQueue.global(qos: .userInitiated).async {
++      // La captura espera a que Dolphin escriba el archivo: fuera del hilo principal.
++      if let png = DOLDebugBridge.screenshotPNG(withTimeout: 2),
++         let fuente = CGImageSourceCreateWithData(png as CFData, nil),
++         let imagen = CGImageSourceCreateImageAtIndex(fuente, 0, nil) {
++        let ok = FotoDePartida.guardar(imagen, partida: lugar, motor: motor)
++        NSLog("[Orbital] foto de %@: %@", lugar, ok ? "guardada" : "no se guardó")
++      }
++      DispatchQueue.main.async { UIApplication.shared.endBackgroundTask(tarea) }
++    }
++  }
++
 +  /// IJ-A: el juego que abrió Orbital (su nombre). Con él, la pausa de iCube es la de Orbital.
 +  static var juegoDeOrbital: String?
 +
 +  /// UJ-3: los ajustes de jugar que se eligen en Orbital (Ajustes › Juegos › Al jugar), al arrancar cada juego.
-+  /// El idioma todavía no: el de la consola GameCube se elige en la configuración de iCube.
++  /// El idioma va aparte (`ponerIdioma`), antes de arrancar.
 +  static func aplicarAjustes() {
 +    let ajustes = AjustesDeJuego.leer()
 +    DOLConfigBridge.setMainTouchPadOpacity(Float(ajustes.opacidad))
 +    UserDefaults.standard.set(ajustes.vibracion, forKey: vibrarClave)
 +    if GCController.controllers().isEmpty { ControllerManager.shared.overlayVisible = ajustes.botones }
 +    if ajustes.sonido == QuickMute.isMuted { QuickMute.toggle() }
++  }
++
++  /// UJ-3: el idioma de los juegos de Orbital › Al jugar, antes de que arranque el juego (la consola lo lee al encender).
++  /// Solo si ya se eligió en Orbital; si no, el que tenga iCube. GameCube: 0 inglés, 3 español. Wii: 1 inglés, 4 español.
++  /// En los juegos americanos de GameCube el español solo cambia algo si el disco lo trae.
++  static func ponerIdioma() {
++    guard let carpeta = CarpetaCompartida.juegos,
++          FileManager.default.fileExists(atPath: carpeta.appendingPathComponent("Ajustes.json").path) else { return }
++    let ingles = AjustesDeJuego.leer().idioma == "en"
++    DOLConfigBridge.setMainGCLanguage(ingles ? 0 : 3)
++    DOLConfigBridge.setSysconfLanguage(ingles ? 1 : 4)
++    NSLog("[Orbital] idioma de la consola: %@", ingles ? "inglés" : "español")
 +  }
 +
 +  /// Lo leen los botones de la pantalla (`TCButton`) antes de vibrar.

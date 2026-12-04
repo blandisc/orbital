@@ -516,7 +516,7 @@ Falta:
   rápido; por StikDebug sí se puede en el suyo).
 - Switch (hecho el mismo día para Luigi's Mansion 3 y Mario Kart 8: «Volver a Orbital» en su menú y el idioma de Orbital;
   compilan firmadas). Mario Party no se puede volver a armar: su carpeta y su juego ya no están en la Mac.
-- DukeX (hecho el mismo día: la pausa congela la Xbox y «Sonido» la silencia). Falta el idioma en DukeX y en iCube.
+- DukeX (hecho el mismo día: la pausa congela la Xbox y «Sonido» la silencia). El idioma y la foto de GameCube, hechos después (3 dic).
 - Olympus: rearmarla (clonar, núcleo de RPCS3 para iOS, Expo) pide horas y mucho espacio; God of War III sigue jugándose
   con la Olympus instalada, sin las piezas de Orbital.
 - UJ-6 (la app se queda lista) solo si UJ-1 sale bien en el aparato.

@@ -39,7 +39,7 @@ index df7e57e..34dc09d 100644
 +
  #endif /* TCG_IOS_JIT_H */
 diff --git a/ios/DukeX/DukeX/App/ContentView.swift b/ios/DukeX/DukeX/App/ContentView.swift
-index ab0229d..ac5922c 100644
+index ab0229d..7647a0d 100644
 --- a/ios/DukeX/DukeX/App/ContentView.swift
 +++ b/ios/DukeX/DukeX/App/ContentView.swift
 @@ -272,6 +272,19 @@ struct ContentView: View {
@@ -137,7 +137,7 @@ index ab0229d..ac5922c 100644
          if let callbackScheme = GameLibraryExportLink.callbackScheme(from: url) {
              handleGameLibraryExportRequest(callbackScheme: callbackScheme)
              return
-@@ -928,6 +984,49 @@ struct ContentView: View {
+@@ -928,6 +984,50 @@ struct ContentView: View {
                  return
              }
  
@@ -184,10 +184,11 @@ index ab0229d..ac5922c 100644
 +                )
 +                return
 +            }
++            if let eeprom = store.eeprom?.url { IdiomaDeXbox.poner(en: eeprom) }   // UJ-3: antes de encenderla
              launchGame(game)
          }
      }
-@@ -1018,6 +1117,8 @@ struct ContentView: View {
+@@ -1018,6 +1118,8 @@ struct ContentView: View {
      }
  
      private func launchWithoutAutoJIT(_ target: AutoJITLaunchTarget) {
@@ -196,7 +197,7 @@ index ab0229d..ac5922c 100644
          do {
              let plan = try makePlan(for: target)
              activeRuntimeWasGame = target == .game
-@@ -1101,6 +1202,7 @@ struct ContentView: View {
+@@ -1101,6 +1203,7 @@ struct ContentView: View {
      private func scheduleAutoJITFallbackIfNeeded() {
          Task { @MainActor in
              try? await Task.sleep(nanoseconds: 14_000_000_000)
@@ -204,7 +205,7 @@ index ab0229d..ac5922c 100644
              guard autoJIT.hasPendingLaunch,
                    UIApplication.shared.applicationState == .active,
                    runtime.state.canLaunch else {
-@@ -1192,3 +1294,7 @@ private struct ControllerLandscapeButtonGlyph: View {
+@@ -1192,3 +1295,7 @@ private struct ControllerLandscapeButtonGlyph: View {
                          in: Capsule(style: .continuous))
      }
  }
@@ -239,10 +240,10 @@ index ec49667..28ba3b4 100644
  final class DukeXExternalDisplaySceneDelegate: NSObject, UIWindowSceneDelegate {
 diff --git a/ios/DukeX/DukeX/App/OrbitalJugar.swift b/ios/DukeX/DukeX/App/OrbitalJugar.swift
 new file mode 100644
-index 0000000..5a1ee3d
+index 0000000..36a0144
 --- /dev/null
 +++ b/ios/DukeX/DukeX/App/OrbitalJugar.swift
-@@ -0,0 +1,236 @@
+@@ -0,0 +1,279 @@
 +import Darwin
 +import Foundation
 +import Metal
@@ -341,6 +342,49 @@ index 0000000..5a1ee3d
 +    static func anotarArranque() {
 +        if nombre != nil { OrbitalNucleo.ponerSonido(AjustesDeJuego.leer().sonido) }   // UJ-3: el sonido de Orbital
 +        MotorInfo.anotarRapido(OrbitalJIT.activo, motor: motor)
++    }
++}
++
++/// UJ-3 (3 dic 2026): el idioma de los juegos de Orbital › Al jugar en la EEPROM de la Xbox, antes de encenderla. Solo si
++/// ya se eligió en Orbital. La sección de usuario no va cifrada: el idioma está en `user_section + 0x2C` (1 inglés,
++/// 5 español) y su suma (`user_checksum`) se recalcula como `xbox_eeprom_crc` de hw/xbox/eeprom_generation.c.
++enum IdiomaDeXbox {
++    static let lugarIdioma = 100 + 0x2C, lugarSuma = 96, seccion = 100..<(100 + 0x5C)
++
++    static func poner(en eeprom: URL) {
++        guard let carpeta = CarpetaCompartida.juegos,
++              FileManager.default.fileExists(atPath: carpeta.appendingPathComponent("Ajustes.json").path) else { return }
++        let idioma: UInt32 = AjustesDeJuego.leer().idioma == "en" ? 1 : 5
++        do {
++            var bytes = [UInt8](try Data(contentsOf: eeprom))
++            guard bytes.count == 256 else { return }
++            guard leer(bytes, lugarIdioma) != idioma else { return }
++            escribir(&bytes, lugarIdioma, idioma)
++            escribir(&bytes, lugarSuma, suma(Array(bytes[seccion])))
++            try Data(bytes).write(to: eeprom, options: .atomic)
++            OrbitalRastro.anota("idioma de la Xbox: \(idioma == 1 ? "inglés" : "español")")
++        } catch {
++            OrbitalRastro.anota("no se pudo poner el idioma de la Xbox: \(error.localizedDescription)")
++        }
++    }
++
++    static func suma(_ datos: [UInt8]) -> UInt32 {
++        var alto: UInt32 = 0, bajo: UInt32 = 0
++        for i in stride(from: 0, to: datos.count - 3, by: 4) {
++            let valor = leer(datos, i)
++            let total = (UInt64(alto) << 32 | UInt64(bajo)) + UInt64(valor)
++            alto = UInt32(truncatingIfNeeded: total >> 32)
++            bajo = bajo &+ valor
++        }
++        return ~(alto &+ bajo)
++    }
++
++    static func leer(_ b: [UInt8], _ i: Int) -> UInt32 {
++        UInt32(b[i]) | UInt32(b[i + 1]) << 8 | UInt32(b[i + 2]) << 16 | UInt32(b[i + 3]) << 24
++    }
++
++    static func escribir(_ b: inout [UInt8], _ i: Int, _ v: UInt32) {
++        for k in 0..<4 { b[i + k] = UInt8(truncatingIfNeeded: v >> (8 * k)) }
 +    }
 +}
 +
