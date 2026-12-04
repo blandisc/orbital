@@ -122,7 +122,7 @@ extension DS {
         static let holdHintFor: Duration = .seconds(4)
         /// Sin motores todavía: lo que tarda en «traer tu partida» y cada paso de la bajada de muestra.
         /// El telón antes de abrir la app de la consola (UX1-B): lo justo para ver el arte y leer cómo va tu partida.
-        static let curtain: Duration = .milliseconds(1400)
+        static let curtain: Duration = .milliseconds(2400)   // con tiempo para «Cancelar» si tocaste «Jugar» sin querer
         /// El telón: la caja del juego al centro, el ancho de lo de abajo (botones y líneas) y lo difuminado del fondo.
         static let curtainCover: CGFloat = 168, curtainWidth: CGFloat = 360, curtainBlur: CGFloat = 40
         /// Al volver de jugar: cada cuánto se revisa si tu avance ya llegó a la TV y hasta cuándo.

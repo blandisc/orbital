@@ -114,6 +114,13 @@ struct GameLaunchView: View {
                                  : Text("Abriendo \(Text(verbatim: phone.engine.name))…"))   // no-es-título: la app de consola
                 GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
                              shares: phone.partida != nil)
+                // Fernando, 3 dic 2026: «cuando picas iniciar un juego sin querer… un botoncito de cancelar». Mientras el telón
+                // espera (antes de abrir la app), además de la ✕.
+                if !rapid, !rapidFailed {
+                    Button { close(nil) } label: { Text("Cancelar").frame(maxWidth: .infinity) }
+                        .dsSecondaryButton().dsControlSize(.large)
+                        .accessibilityIdentifier("game-launch-cancel")
+                }
             }
         }
         .multilineTextAlignment(.center)
@@ -134,7 +141,8 @@ struct GameLaunchView: View {
         }
         guard !Demo.has("-demo-game-hold") else { return }
         if here { await openInside(phone); return }
-        try? await Task.sleep(for: DS.Games.curtain)
+        // Cerraste el telón o tocaste «Cancelar»: no se abre nada (antes `try?` seguía y abría el juego igual).
+        do { try await Task.sleep(for: DS.Games.curtain) } catch { return }
         let since = Date()
         // En el simulador no hay consolas: se finge el regreso (con `-demo-jit`, después de pasar por el modo rápido fingido).
         if Demo.has("-demo-engines"), Demo.value(after: "-demo-jit") == nil { close(.handedOff(since)); return }
@@ -162,6 +170,7 @@ struct GameLaunchView: View {
             } catch { url = phone.launch }   // sin buzón, la dirección de siempre
         }
         if Demo.has("-demo-engines") { close(.handedOff(since)); return }
+        guard !Task.isCancelled else { return }
         UIApplication.shared.open(url) { opened in
             Task { @MainActor in
                 if opened { close(.handedOff(since)) } else { missing = .engine(phone.engine) }

@@ -374,6 +374,9 @@ extension DS {
 
     enum SettingsLook {
         static let rowIcon: CGFloat = 28, seasonColumns = 6
+        /// El alto del ícono de un renglón: todos caben en la misma caja de `rowIcon` × `rowGlyph` (un control o una pieza de
+        /// rompecabezas, más anchos, ya no se salen ni se ven más grandes; Fernando, 3 dic 2026, «Juegos» en Ajustes).
+        static let rowGlyph: CGFloat = 22
         /// Lo que ocupa la flecha de un renglón que lleva a otra página.
         static let chevronSlot: CGFloat = 20
         static let profileAvatar: CGFloat = 60, editBadge: CGFloat = 22

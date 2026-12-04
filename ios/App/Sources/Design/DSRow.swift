@@ -13,12 +13,17 @@ struct DSRowLabel: View {
     /// `symbol` es un símbolo propio del catálogo de la app (la dona de Los Simpson), no uno del sistema.
     var custom = false
     var tint: Color = DS.textMuted
+    @ScaledMetric(relativeTo: .headline) private var glyph = DS.SettingsLook.rowGlyph
+    @ScaledMetric(relativeTo: .headline) private var iconWidth = DS.SettingsLook.rowIcon
 
     var body: some View {
         if let symbol {
             Label { name } icon: {
-                (custom ? Image(symbol) : Image(systemName: symbol)).font(DS.TextRecipe.cardTitle.font).foregroundStyle(tint)
-                    .frame(width: DS.SettingsLook.rowIcon)
+                // Todos en la misma caja: un símbolo ancho (el control de «Juegos») se achica a lo ancho en vez de salirse.
+                (custom ? Image(symbol) : Image(systemName: symbol)).resizable().scaledToFit().font(DS.TextRecipe.cardTitle.font)
+                    .foregroundStyle(tint)
+                    .frame(maxWidth: iconWidth, maxHeight: glyph)
+                    .frame(width: iconWidth)
             }
         } else { name }
     }
