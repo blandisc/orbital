@@ -29,6 +29,7 @@ export function createDecideScreens({ ui, glyphs, openTitle, watch, renderHints,
     // Sin filtros, el trío del día (el mismo que prometen las puertas); con filtros, lo que caben.
     load: (choice, { fresh = false } = {}) => (!hasFilters(choice) ? api.decideToday({ fresh }) : api.forYouDecide(choice)),
     skip: (imdb) => api.forYouDecideSkip(imdb),
+    warm: (what) => api.forYouDecideWarm(what).catch(() => {}),
     dismiss: (key) => api.forYouDismiss(key),
     unskip: (imdb) => api.forYouDecideUnskip(imdb),
     undismiss: (key) => api.forYouUndismiss(key),

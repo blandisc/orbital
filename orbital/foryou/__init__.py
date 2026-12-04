@@ -111,6 +111,8 @@ class ForYou(_Home):
         self._logo_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="logos")  # calentar logos, de uno en uno
         self._studio_logos_busy = False
         self._logo_misses: dict[str, float] = {}
+        self._decide_warm_lock = threading.Lock()  # «Decide por mí»: calentar Letterboxd y TMDB, una vez a la vez
+        self._decide_warming = False
         from ..gestor import Gestor
 
         self.gestor = Gestor(self)  # el gestor tipo Trakt (G1–G4), como el iPhone

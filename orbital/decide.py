@@ -82,6 +82,23 @@ def runtime_minutes(text) -> int | None:
 RATING_STEPS = (6.0, 7.0, 8.0)  # IMDb
 LETTERBOXD_STEPS = (3.0, 3.5, 4.0)  # estrellas de Letterboxd, solo películas
 FAMES = ("gems", "classics", "niche", "blockbusters")
+# Según quién (DecideModel.RatingSource): con que cumpla una basta; de entrada IMDb y Trakt, como el iPhone.
+RATING_SOURCES = frozenset({"imdb", "trakt", "tmdb"})
+DEFAULT_SOURCES = frozenset({"imdb", "trakt"})
+# Qué tan rápido (3 dic 2026: la primera búsqueda con Letterboxd o Fama tardaba ~40 s). Se revisan de 12 en 12; con 12 que
+# cumplen ya hay de dónde elegir tres (y «Otras tres»); a los 6 s (el `budget` del iPhone) se contesta con lo que hay.
+QUALITY_MAX = 60
+QUALITY_CHUNK = 12
+QUALITY_ENOUGH = 12
+QUALITY_BUDGET = 6.0
+QUALITY_TOTAL = 8.0  # con la reserva: si juntarla tardó, a la calidad le queda menos (al menos 2 s)
+QUALITY_TTL = 30 * 24 * 3600  # Letterboxd, un mes; los votos de TMDB, la cuarta parte
+
+
+def sources(raw: str) -> frozenset[str]:
+    """«imdb,tmdb» → las fuentes conocidas; vacío o nada conocido, las de entrada (IMDb y Trakt)."""
+    picked = frozenset(s for s in str(raw or "").split(",") if s in RATING_SOURCES)
+    return picked or DEFAULT_SOURCES
 
 
 def fame_matches(fame: str | None, average: float | None, votes: int | None, series: bool) -> bool:

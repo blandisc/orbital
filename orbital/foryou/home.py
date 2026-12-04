@@ -7,6 +7,8 @@ import json
 import logging
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import TimeoutError as FuturesTimeout
 from datetime import date, datetime
 
 from .. import decide as decide_api
@@ -173,30 +175,30 @@ class _Home(_Shelves):
         return dict(pools.DETAILS.map(one, items[:60], at_most=12))
 
     def _decide_letterboxd(self, imdb: str) -> float | None:
-        """El promedio de Letterboxd de una película (0.5–5), el mismo que enseña su ficha; se recuerda tres días."""
+        """El promedio de Letterboxd de una película (0.5–5), el mismo que enseña su ficha. Se recuerda un mes en disco (el
+        promedio de una película casi no se mueve; 3 dic 2026: la primera búsqueda con Letterboxd tardaba ~40 s)."""
         try:
-            info = self.cache.get(f"letterboxd:info:{imdb}", 3 * SLOW_TTL, lambda: self.letterboxd.info(imdb) or {})
+            info = self.cache.get(f"letterboxd:info:{imdb}", decide_api.QUALITY_TTL, lambda: self.letterboxd.info(imdb) or {})
         except (letterboxd_api.LetterboxdError, *SERVICE_ERRORS):
             return None
         average = info.get("average") if isinstance(info, dict) else None
         return float(average) if isinstance(average, (int, float)) else None
 
-    def _decide_fame(self, imdb: str, kind: str) -> tuple[float | None, int | None]:
-        """La calificación y los votos de TMDB (lo que usa «Qué tan conocida»); se recuerda un día."""
+    def _decide_tmdb(self, imdb: str, kind: str) -> tuple[float | None, int | None]:
+        """La calificación y los votos de TMDB (lo que usan «Fama» y la calificación según TMDB); se recuerdan una semana."""
         if not self.tmdb.configured:
             return None, None
         try:
-            stats = self.cache.get(f"decide:fame:{imdb}", SLOW_TTL, lambda: self.tmdb.stats(imdb, kind) or {})
+            stats = self.cache.get(f"decide:fame:{imdb}", decide_api.QUALITY_TTL // 4, lambda: self.tmdb.stats(imdb, kind) or {})
         except SERVICE_ERRORS:
             return None, None
         return stats.get("average"), stats.get("votes")
 
-    def _decide_quality(self, pool: list[dict], exclude: set[str], kind: str | None, *, rating: float | None,
-                        letterboxd: float | None, fame: str | None, award: str | None) -> list[dict]:
-        """«Qué tan buena» (Fernando, 3 dic 2026: como el iPhone): la calificación de IMDb, la de Letterboxd (solo películas),
-        «Qué tan conocida» (TMDB) y los premios. Se revisan como mucho 48 candidatas (Letterboxd y TMDB, varias a la vez)."""
-        if not (rating or letterboxd or fame or award):
-            return pool
+    def _decide_candidates(self, pool: list[dict], exclude: set[str], kind: str | None, *, letterboxd: float | None,
+                           awards: list[str]) -> list[dict]:
+        """Las que pueden cumplir sin preguntar nada (tipo, premios, Letterboxd solo películas), sin repetir: como mucho
+        `QUALITY_MAX` (en el orden de la reserva: el mosaico primero)."""
+        winners = {w["imdb"] for a in load_awards() if a["id"] in awards for w in a["winners"]} if awards else None
         seen: set[str] = set()
         out = []
         for item in pool:
@@ -205,28 +207,114 @@ class _Home(_Shelves):
                 continue
             if letterboxd and item.get("kind") != "movie":
                 continue  # Letterboxd califica películas: con un mínimo, las series no salen (como el iPhone)
+            if winners is not None and imdb not in winners:
+                continue  # cualquiera de los premios elegidos (como el iPhone: `f.awards.contains { … }`)
             seen.add(imdb)
             out.append(item)
-        if award:
-            winners = {w["imdb"] for a in load_awards() if a["id"] == award for w in a["winners"]}
-            out = [i for i in out if i["meta_id"] in winners]
-        out = out[:48]
-        if rating:
-            details = self._decide_details(out)
-            out = [i for i in out if (details.get(i["meta_id"], {}).get("rating") or 0) >= rating]
-        if letterboxd:
-            boxd = dict(pools.DETAILS.map(lambda i: (i["meta_id"], self._decide_letterboxd(i["meta_id"])), out, at_most=12))
-            out = [i for i in out if (boxd.get(i["meta_id"]) or 0) >= letterboxd]
-        if fame:
-            stats = dict(pools.DETAILS.map(lambda i: (i["meta_id"], self._decide_fame(i["meta_id"], i["kind"])), out, at_most=12))
-            out = [i for i in out if decide_api.fame_matches(fame, *stats.get(i["meta_id"], (None, None)),
-                                                             series=i["kind"] != "movie")]
+        return out[:decide_api.QUALITY_MAX]
+
+    def _decide_check(self, item: dict, *, rating: float | None, sources: frozenset[str], letterboxd: float | None,
+                      fame: str | None) -> bool:
+        """¿Cumple «Qué tan buena»? Todo lo de un título junto (TMDB, Letterboxd y Cinemeta, solo lo que haga falta)."""
+        imdb, series = item["meta_id"], item.get("kind") != "movie"
+        tmdb: tuple[float | None, int | None] = (None, None)
+        if fame or (rating and "tmdb" in sources):
+            tmdb = self._decide_tmdb(imdb, item["kind"])
+        if fame and not decide_api.fame_matches(fame, *tmdb, series=series):
+            return False
+        if letterboxd and (self._decide_letterboxd(imdb) or 0) < letterboxd:
+            return False
+        if not rating:
+            return True
+        # Con que cumpla una basta (como el iPhone): Trakt (viene en la lista), TMDB y, si hace falta, IMDb (Cinemeta).
+        known = []
+        if "trakt" in sources and isinstance(item.get("rating"), (int, float)):
+            known.append(float(item["rating"]))
+        if "tmdb" in sources and isinstance(tmdb[0], (int, float)):
+            known.append(float(tmdb[0]))
+        if "imdb" in sources and not any(r >= rating for r in known):
+            known.append(self._decide_details([item]).get(imdb, {}).get("rating") or 0)
+        return any(r >= rating for r in known)
+
+    def _decide_quality(self, pool: list[dict], exclude: set[str], kind: str | None, *, rating: float | None,
+                        letterboxd: float | None, fame: str | None, awards: list[str] | None = None,
+                        sources: frozenset[str] = decide_api.DEFAULT_SOURCES, budget: float | None = None) -> list[dict]:
+        """«Qué tan buena» (Fernando, 3 dic 2026: como el iPhone): la calificación según IMDb, Trakt o TMDB (con que cumpla
+        una basta), Letterboxd (solo películas), «Fama» (TMDB) y los premios (cualquiera de los elegidos).
+
+        Rápido aunque sea la primera vez (3 dic 2026: tardaba ~40 s): se revisan de `QUALITY_CHUNK` en `QUALITY_CHUNK`, todo
+        lo de cada título a la vez; al juntar `QUALITY_ENOUGH` que cumplen, o al pasar `budget` segundos, se contesta con lo
+        que hay, y lo que faltaba se termina de revisar en segundo plano (para «Otras tres» y la próxima vez)."""
+        awards = [a for a in awards or [] if a]
+        if not (rating or letterboxd or fame or awards):
+            return pool
+        candidates = self._decide_candidates(pool, exclude, kind, letterboxd=letterboxd, awards=awards)
+        if not (rating or letterboxd or fame):
+            return candidates  # solo premios: se sabe sin preguntar
+        budget = decide_api.QUALITY_BUDGET if budget is None else budget
+
+        def check(item: dict) -> bool:
+            return self._decide_check(item, rating=rating, sources=sources, letterboxd=letterboxd, fame=fame)
+
+        started = time.monotonic()
+        # Un grupo propio, de vida corta: `QUALITY_CHUNK` a la vez y, al llegar al tope de tiempo, se contesta con las que ya
+        # se saben aunque alguna página siga colgada (Letterboxd a veces tarda segundos; antes se esperaba hasta 15 s por
+        # cada una). Las que faltan terminan solas y quedan en el caché para «Otras tres» y la próxima vez.
+        workers = ThreadPoolExecutor(max_workers=decide_api.QUALITY_CHUNK, thread_name_prefix="decide-calidad")
+        futures = {workers.submit(check, item): n for n, item in enumerate(candidates)}
+        workers.shutdown(wait=False)
+        passed: set[int] = set()
+        checked = 0
+        try:
+            for future in as_completed(futures, timeout=budget):
+                checked += 1
+                if not future.exception() and future.result():
+                    passed.add(futures[future])
+                    if len(passed) >= decide_api.QUALITY_ENOUGH:
+                        break
+        except FuturesTimeout:
+            pass
+        out = [item for n, item in enumerate(candidates) if n in passed]
+        log.info("Decide por mí · qué tan buena: %d de %d revisadas, %d cumplen, %.1f s", checked, len(candidates), len(out),
+                 time.monotonic() - started)
         return out
+
+    def decide_warm(self, *, letterboxd: bool = False, tmdb: bool = False, imdb: bool = False) -> bool:
+        """Al elegir Letterboxd, Fama o una calificación en «Filtros» (como el iPhone: `fetchLetterboxdInBackground`) se
+        empiezan a pedir en segundo plano, para que al cerrar el panel ya estén. Una sola a la vez y se acaba sola."""
+        if not (letterboxd or tmdb or imdb):
+            return False
+        with self._decide_warm_lock:
+            if self._decide_warming:
+                return False
+            self._decide_warming = True
+
+        def run() -> None:
+            try:
+                exclude = set(self.services.state.skipped(decide_api.SKIP_HOURS * 3600)) | set(self.watched_ids())
+                items = self._decide_candidates(self._decide_pool(), exclude, None, letterboxd=None, awards=[])
+
+                def one(item: dict) -> None:
+                    if letterboxd and item.get("kind") == "movie":
+                        self._decide_letterboxd(item["meta_id"])
+                    if tmdb:
+                        self._decide_tmdb(item["meta_id"], item["kind"])
+                    if imdb:
+                        self._decide_details([item])
+                pools.DETAILS.map(one, items, at_most=decide_api.QUALITY_CHUNK // 2)
+            except Exception:  # noqa: BLE001 - calentar no es indispensable
+                log.debug("Decide por mí: no se pudo calentar", exc_info=True)
+            finally:
+                with self._decide_warm_lock:
+                    self._decide_warming = False
+
+        threading.Thread(target=run, name="decide-calentar", daemon=True).start()
+        return True
 
     def decide(self, time_choice: str | None = None, mood: str | None = None, kind: str | None = None,
                genres: list[str] | None = None, include_watched: bool = False, now: datetime | None = None, *,
                rating: float | None = None, letterboxd: float | None = None, fame: str | None = None,
-               award: str | None = None) -> dict:
+               awards: list[str] | None = None, sources: frozenset[str] = decide_api.DEFAULT_SOURCES) -> dict:
         """Tres propuestas (la primera es la elegida) con su porqué: duración y calificación de IMDb. Con «Qué tan buena»
         (calificación, Letterboxd, fama y premios), solo las que cumplen."""
         now = now or datetime.now().astimezone()
@@ -240,8 +328,16 @@ class _Home(_Shelves):
         if not include_watched:
             exclude |= set(self.watched_ids())
         fame = fame if fame in decide_api.FAMES else None
-        pool = self._decide_quality(self._decide_pool(), exclude, kind, rating=rating, letterboxd=letterboxd, fame=fame,
-                                    award=award or None)
+        awards = [a for a in awards or [] if a]
+        sources = frozenset(sources) & decide_api.RATING_SOURCES or decide_api.DEFAULT_SOURCES
+        if not self.tmdb.configured:  # sin su clave, TMDB no cuenta (en el iPhone, «TMDB (falta su clave)» va apagada)
+            sources = sources - {"tmdb"} or decide_api.DEFAULT_SOURCES
+        began = time.monotonic()
+        pool = self._decide_pool()
+        # Si juntar la reserva ya tardó (Orbital recién abierto), a «Qué tan buena» le queda menos: el total no pasa de ~8 s.
+        budget = min(decide_api.QUALITY_BUDGET, max(2.0, decide_api.QUALITY_TOTAL - (time.monotonic() - began)))
+        pool = self._decide_quality(pool, exclude, kind, rating=rating, letterboxd=letterboxd, fame=fame, awards=awards,
+                                    sources=sources, budget=budget)
         details: dict[str, dict] = {}
         if mood or genres or (time_choice != "long" and not anytime):
             missing = [i for i in pool if i.get("meta_id") not in exclude and (not i.get("genres") or not i.get("runtime"))]
@@ -256,7 +352,8 @@ class _Home(_Shelves):
             out.append({**p, "minutes": minutes, "imdb_rating": d.get("rating"), "genres": p.get("genres") or d.get("genres") or [],
                         "fits": anytime or decide_api.fits(minutes, time_choice)})  # ¿cabe? (si no, es de las más cortas)
         return {"time": "any" if anytime else time_choice, "mood": mood, "kind": kind, "picks": out,
-                "rating": rating, "letterboxd": letterboxd, "fame": fame, "award": award or None}
+                "rating": rating, "letterboxd": letterboxd, "fame": fame, "awards": awards,
+                "sources": sorted(sources)}
 
     def match_deck(self, mood: str | None = None, now: float | None = None, utc_offset: float | None = None) -> list[dict]:
         """«¿Qué vemos hoy?» (como el iPhone): tus propuestas sin repetir y sin lo que ya viste, del ánimo elegido, en un orden
