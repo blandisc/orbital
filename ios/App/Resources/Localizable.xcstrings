@@ -3473,6 +3473,17 @@
         }
       }
     },
+    "Ajustes para jugar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play settings"
+          }
+        }
+      }
+    },
     "Ajustes › Complementos": {
       "extractionState": "manual",
       "localizations": {
@@ -3568,17 +3579,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Instant · you requested it"
-          }
-        }
-      }
-    },
-    "Al jugar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "While playing"
           }
         }
       }

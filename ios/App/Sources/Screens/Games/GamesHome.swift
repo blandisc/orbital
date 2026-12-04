@@ -295,7 +295,7 @@ private struct GamesHeroSlide: View {
                 HeroActions {
                     if game.place == .phone, game.playable {
                         WithArtColors(url: art) { colors in
-                            Button { play(game) } label: { Label("Jugar aquí", systemImage: "play.fill").lineLimit(1) }   // PJ-A: dice dónde
+                            Button { play(game) } label: { Label("Jugar aquí", systemImage: "play.fill").lineLimit(1).minimumScaleFactor(DS.Games.factShrink) }   // PJ-A: dice dónde
                                 .dsArtButton(colors)
                                 .accessibilityIdentifier("games-hero-play")
                         }
@@ -304,7 +304,7 @@ private struct GamesHeroSlide: View {
                         // dice con «Ver qué quitar».
                         WithArtColors(url: art) { colors in
                             Button { download() } label: {
-                                Label("Bajar de la TV · \(game.sizeText)", systemImage: "arrow.down.circle").lineLimit(1)
+                                Label("Bajar de la TV · \(game.sizeText)", systemImage: "arrow.down.circle").lineLimit(1).minimumScaleFactor(DS.Games.factShrink)
                             }
                             .dsArtButton(colors)
                             .accessibilityIdentifier("games-hero-download")
@@ -435,7 +435,7 @@ struct GamesPhoneView: View {
                         DSProgress(fraction: done)
                         game.downloadLine(speed: catalog.speeds[game.id]).recipe(.footnote, color: DS.textMuted)
                     } else {
-                        game.listDetail.recipe(.footnote, color: DS.textMuted).lineLimit(1)
+                        game.listDetail.recipe(.footnote, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Games.factShrink)
                     }
                     if let extras = GameDetailView.extrasText(game) {
                         extras.recipe(.footnote, color: DS.textMuted)   // DLC y expansiones, con las palabras de la TV

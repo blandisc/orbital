@@ -28,7 +28,7 @@ struct GameInsideView: View {
     @State private var skins: InsideSkinsModel?
     @State private var showsSkins = false
     /// PM1: el sonido del juego (Fer, 2 dic 2026). Vale para todos los juegos dentro; el del iPhone no se toca.
-    /// PM1 y UJ-3: el sonido es el de Orbital › Ajustes › Juegos › Al jugar; la tecla de la pausa lo cambia ahí mismo.
+    /// PM1 y UJ-3: el sonido es el de Orbital › Ajustes › Juegos › Ajustes para jugar; la tecla de la pausa lo cambia ahí mismo.
     @State private var sound = AjustesDeJuego.leer().sonido
     /// PM5: el aviso de «mantén Orbital para ir más rápido», solo la primera vez.
     @AppStorage("games.inside.holdHint") private var holdHintShown = false
