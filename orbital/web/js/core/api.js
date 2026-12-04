@@ -216,6 +216,7 @@ export const api = {
   forYouUndismiss: (key) => post("/api/foryou/dismiss/undo", { key }),
   relevanceNote: (event, ids = []) => post("/api/foryou/relevance/note", { event, ids }),
   saga: ({ band = false } = {}) => request(`/api/foryou/saga${band ? "?band=true" : ""}`, SLOW),
+  tonight: () => request("/api/foryou/tonight", SLOW), // EN8 «Para esta noche» (PV-A)
   comingRemind: (tmdbId, title, release, on) => post("/api/foryou/coming-soon/remind", { tmdb_id: tmdbId, title, release, on }),
   forYouRatings: (items) => request(`/api/foryou/ratings?ids=${encodeURIComponent(items.map((i) => `${i.kind}:${i.meta_id}`).join(","))}`),
   forYouWatched: () => request("/api/foryou/watched"),

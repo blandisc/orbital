@@ -29,6 +29,9 @@ def _positive(value) -> int | None:
 
 API = "https://api.themoviedb.org/3"
 IMAGES = "https://image.tmdb.org/t/p"
+# El fondo grande (la ficha, el destacado, «Para esta noche»): el original (TMDB no tiene w1920 para fondos; w1280 se veía
+# blando en la tele de 1920). Orbital lo reduce al ancho en que se ve (`/api/img`, core/images.js · sized).
+BACKDROP = "original"
 KINDS = {"movie": "movie", "series": "tv"}
 # Cómo se llama cada plataforma en TMDB (cambian de nombre: «HBO Max» → «Max» → «HBO Max»).
 # Los estudios de «Estudios» (su id en TMDB), los mismos que el iPhone (Tmdb.studios).
@@ -435,7 +438,7 @@ class Tmdb:
                 next(iter(raw.get("episode_run_time") or []), None) or (raw.get("last_episode_to_air") or {}).get("runtime")),
             "seasons": raw.get("number_of_seasons") if isinstance(raw.get("number_of_seasons"), int) else None,
             "episodes": raw.get("number_of_episodes") if isinstance(raw.get("number_of_episodes"), int) else None,
-            "poster": image(raw.get("poster_path")), "backdrop": image(_textless(raw, "backdrops") or raw.get("backdrop_path"), "w1280"),
+            "poster": image(raw.get("poster_path")), "backdrop": image(_textless(raw, "backdrops") or raw.get("backdrop_path"), BACKDROP),
             # La calificación de TMDB (0–10), para la ficha («TMDB 84 %», como el iPhone); None sin votos.
             "rating": round(float(raw["vote_average"]), 1) if isinstance(raw.get("vote_average"), (int, float))
             and raw.get("vote_average") and (raw.get("vote_count") or 0) > 0 else None,
@@ -498,7 +501,7 @@ class Tmdb:
             release = str(row.get("release_date") or "")[:10]
             if title and release:
                 out.append({"tmdb_id": row["id"], "title": title, "release": release,
-                            "poster": image(row.get("poster_path"), "w342"), "backdrop": image(row.get("backdrop_path"), "w780")})
+                            "poster": image(row.get("poster_path"), "w342"), "backdrop": image(row.get("backdrop_path"), BACKDROP)})
         return out
 
     def person(self, person_id: int) -> dict:
@@ -555,7 +558,7 @@ class Tmdb:
             return [url for r in rows[:limit] if (url := image(r["file_path"], size))]
 
         return {"posters": pick(raw.get("posters"), "w500", {"es": 0, "en": 1, None: 2}),
-                "backgrounds": pick(raw.get("backdrops"), "w1280", {None: 0, "es": 1, "en": 2})}
+                "backgrounds": pick(raw.get("backdrops"), BACKDROP, {None: 0, "es": 1, "en": 2})}
 
     def original(self, imdb: str, kind: str) -> dict:
         """El idioma original de un título y sus nombres, para saber en qué idioma viene una fuente que no lo dice:

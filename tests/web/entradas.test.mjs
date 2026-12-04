@@ -39,10 +39,23 @@ test("EC-A: un solo estilo de encabezado: el capítulo se escribe como una fila,
   assert.match(web("styles/components/ui.css"), /\.section-head__label \{[^}]*font-size: var\(--type-section\)/);
 });
 
-test("NE-A: la cifra del Top 10 de una plataforma brilla con su color, más fuerte con el foco", () => {
+test("EN4 (Fernando, 3 dic 2026): todas las cifras del Top 10 iguales, en contorno con su neón; ninguna se rellena ni crece al enfocar", () => {
   const css = web("styles/components/card.css");
-  assert.match(css, /text-shadow: 0 0 var\(--neon-near-blur\) color-mix\(in oklab, var\(--rank-color\)/);
-  assert.match(css, /\.card-ranked:has\(\.is-focused\) \.card-ranked__number \{ --neon-power: 1; \}/);
+  assert.match(css, /text-shadow: 0 0 var\(--neon-near-blur\) color-mix\(in oklab, var\(--rank-color\) calc\(var\(--neon-near\) \* var\(--neon-idle\)\)/);
+  assert.match(css, /color: transparent; -webkit-text-stroke: var\(--rank-outline\) var\(--rank-color\);/);
+  assert.doesNotMatch(css, /:has\(\.is-focused\) \.card-ranked__number/); // ni relleno, ni más brillo, ni más grande
+});
+
+test("«Por lo que viste» vuelve a pósters (Fernando, 3 dic 2026: deshace el paisaje de EN2 en la TV)", () => {
+  const shelf = web("js/components/shelf.js");
+  assert.match(shelf, /wide: !!row\.spotlight,/);
+  assert.doesNotMatch(shelf, /row\.stage && c >= row\.stage\.seeds/);
+});
+
+test("las filas no suben ni se mueven al aparecer por primera vez (Fernando, 3 dic 2026)", () => {
+  assert.doesNotMatch(web("styles/components/shelf.css"), /shelf--intro|card-enter/);
+  assert.doesNotMatch(web("js/components/shelf.js"), /shelf--intro/);
+  assert.doesNotMatch(web("styles/components/home.css"), /\.home--intro \.(home__row-head|home__track|tile--console)/);
 });
 
 test("NM-A: una tarjeta ancha con su logo sobre el arte no repite el nombre debajo", () => {
@@ -67,7 +80,7 @@ test("TM-A: las tarjetas de contenido vienen en tres tamaños (póster, paisaje,
   }
 });
 
-test("EN8 (BA-T2): la banda va fija debajo del mosaico de Para ti, con su desvanecido (FR-A), y RT baja a ella", () => {
+test("EN8 «Para esta noche» (PV-A): la banda va fija debajo del mosaico de Para ti, con su desvanecido (FR-A), y RT baja a ella", () => {
   const foryou = web("js/components/foryou.js");
   assert.match(foryou, /if \(action === "pageright" && band\) return enterBand\(\);/);
   assert.match(foryou, /\["up", "pageleft", "back"\]\.includes\(action\)\) return leaveBand\(\)/);
@@ -75,4 +88,22 @@ test("EN8 (BA-T2): la banda va fija debajo del mosaico de Para ti, con su desvan
   const css = web("styles/components/entradas.css");
   assert.match(css, /mask-image: linear-gradient\(to bottom, transparent, var\(--mask-solid\) var\(--band-fade\)/);
   assert.match(css, /filter: blur\(var\(--band-blur\)\) brightness\(var\(--band-dim\)\)/);
+  // Lo mismo que el iPhone (0b4cdc36): el ánimo arriba, «Ver ahora» a todo lo ancho dentro de su ArtFrame, cinco que llenan el ancho.
+  const band = web("js/components/entradas.js");
+  assert.match(band, /tonight\?\.mood\?\.label \|\| "Lo que todos están viendo"/);
+  assert.match(band, /Button\(\{ label: "Ver ahora"/);
+  assert.match(band, /ArtFrame\(\[hero, watch\]/);
+  assert.match(css, /\.band__watch \{ width: 100%;/);
+  assert.match(css, /\.band__track \{[^}]*grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
+  assert.match(foryou, /label: "Para esta noche", secondary: true/); // el pie dice cómo llegar (RT)
+});
+
+test("ArtFrame: el marco toma los colores del arte, con filo de dos tonos, línea de galería, esquinas y brillo; quieto", () => {
+  const css = web("styles/components/art-frame.css");
+  assert.match(css, /conic-gradient\(var\(--frame-accent\), var\(--frame-tint\)/);
+  assert.match(css, /\.art-frame::after \{[^}]*border: var\(--art-frame-line\) solid/);
+  assert.match(css, /\.art-frame__corner--br/);
+  assert.match(css, /box-shadow: 0 0 var\(--art-frame-glow\)/);
+  assert.doesNotMatch(css, /animation|@keyframes/); // Orbital ligera: nada se mueve solo
+  assert.match(web("js/components/art-frame.js"), /artPalette\(art, tone\)/);
 });

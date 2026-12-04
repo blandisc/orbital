@@ -559,6 +559,12 @@ def router(d: Deps) -> APIRouter:
         home = entries.saga(foryou)
         return {"saga": entries.saga(foryou, missing=None, skip=home["id"] if home else None) or entries.saga(foryou, missing=None)}
 
+    @r.get("/tonight")
+    @slow
+    def tonight() -> dict:
+        """EN8 «Para esta noche» (PV-A): las tendencias que no salen en otra fila, con el ánimo del día."""
+        return entries.tonight(foryou)
+
     def tell_due() -> None:
         """Una vez por hora: el estreno que pediste se anuncia el día que sale (una sola vez)."""
         try:

@@ -45,7 +45,6 @@ export function createShelf({ onPick, onMore, onSwipe }) {
   // antes y las de ahora (V2, 10 nov 2026): antes cada tecla cambiaba clases, tabIndex y contadores de TODAS las tarjetas de
   // todas las filas y el navegador recalculaba el estilo de cientos de ellas (y luego medía las orillas de cada fila).
   let applied = null;
-  let introduced = false; // la entrada escalonada solo al abrir Orbital
   let metrics = null;
 
   const measure = () => {
@@ -119,12 +118,11 @@ export function createShelf({ onPick, onMore, onSwipe }) {
   function makeRow(row, r, popId) {
     // Un Top 10 (row.ranked): cada póster con su cifra grande detrás, como en Para ti y el iPhone.
     const built = row.items.map((item, c) => {
-      // EN2 (3 dic 2026): lo sugerido de «Porque viste» va en paisaje con su logo. RP-A (Fernando, 3 dic): sin su porqué en la
-      // tarjeta: en la TV ya lo dicen lo de arriba y el título de la fila (se leía tres veces).
-      const entrada = !!row.stage && c >= row.stage.seeds;
+      // «Porque viste»: lo sugerido, en póster como cualquier fila (Fernando, 3 dic 2026: «Por lo que viste» vuelve a como
+      // estaba, con los pósters chicos; deshace el paisaje de EN2 en la TV).
       const options = {
         onPress: () => onPick(r, c), onMore: onMore && (() => onMore(r, c)), showAgo: row.id === "recent" || row.id === "jump", pop: item.id === popId,
-        wide: !!row.spotlight || entrada,
+        wide: !!row.spotlight,
         onRatio: () => r === focus.r && place(), // la portada real cambió el ancho
       };
       // Una tarjeta de colección (plataforma, premio, estudio, año, lista): la abre completa, como en el iPhone.
@@ -169,17 +167,9 @@ export function createShelf({ onPick, onMore, onSwipe }) {
   const same = (a, b) => a && a.length === b.length && a.every((row, i) => row.id === b[i].id && row.title === b[i].title
     && row.meta === b[i].meta && row.items.length === b[i].items.length && row.items.every((item, j) => item === b[i].items[j]));
 
-  function intro() {
-    if (introduced) return;
-    introduced = true;
-    rowEls[0]?.cards.slice(0, 10).forEach((card, i) => card.style.setProperty("--i", i));
-    el.classList.add("shelf--intro");
-    setTimeout(() => el.classList.remove("shelf--intro"), 1200);
-  }
-
   function setRows(rows, { emptyTitle, emptyText, emptyAction = null, loading = false, popId } = {}) {
     cancelPrepare();
-    if (rows.length && !popId && same(shown, rows)) { intro(); return setFocus(focus.r, focus.c); }
+    if (rows.length && !popId && same(shown, rows)) return setFocus(focus.r, focus.c);
     shown = rows.length ? rows : null;
     if (!rows.length) {
       rowEls = [];
@@ -196,7 +186,6 @@ export function createShelf({ onPick, onMore, onSwipe }) {
     rowEls = rows.map((row, r) => makeRow(row, r, popId));
     applied = null;
     mount(rowsEl, rowEls.map((x) => x.rowEl));
-    intro();
     setFocus(focus.r, focus.c);
   }
 

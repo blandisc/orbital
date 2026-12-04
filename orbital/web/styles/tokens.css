@@ -305,13 +305,27 @@
   --saga-height: var(--card-landscape); /* el de «A continuación» */
   --saga-seen-share: .62;
   --saga-check: 1.6rem;
-  /* EN8 (3 dic 2026): la banda con atmósfera de Para ti: su alto (cabe la película abierta en paisaje), lo ancho de su cabeza,
-     cuánto se desenfoca y oscurece el fondo (BA: DS.Entrada.bandBlur del iPhone) y cuánto se desvanece arriba y abajo (FR-A). */
-  --band-height: 15rem;
-  --band-head-width: 24rem;
+  /* EN8 «Para esta noche» (PV-A, 3 dic 2026): la banda de Para ti: su alto (cabe el marco con la película en paisaje y
+     «Ver ahora»), lo ancho del marco, cuánto se desenfoca y oscurece el fondo (BA: DS.Entrada.bandBlur del iPhone) y cuánto
+     se desvanece arriba y abajo (FR-A). */
+  --band-height: 19rem;
+  --band-frame-width: 22rem;
   --band-blur: 40px;
   --band-dim: .45;
   --band-fade: 3rem;
+  /* ArtFrame (3 dic 2026, DS.ArtFrame del iPhone): el marco de las entradas especiales. Su esquina, el paspartú, dónde va la
+     línea de galería, el grueso del filo y de la línea, lo largo de las marcas de esquina, qué tan tenue va el segundo tono,
+     cuánto se hunde el paspartú hacia abajo y el brillo del color del arte. */
+  --art-frame-radius: calc(var(--radius-lg) * 1.5);
+  --art-frame-mat: var(--space-4);
+  --art-frame-inset: var(--space-1);
+  --art-frame-rule: .1rem;
+  --art-frame-line: 1px;
+  --art-frame-mark: .9rem;
+  --art-frame-faint: 35%;
+  --art-frame-sink: 55%;
+  --art-frame-glow: 1.6rem;
+  --art-frame-glow-share: 35%;
   --card-radius: var(--radius-sm);
   --row-heading-height: 3.2rem; /* título + espacio para la elevación y el anillo del foco */
   --row-height: calc(var(--row-heading-height) + var(--card-height) * var(--card-focus-scale) + var(--space-6));

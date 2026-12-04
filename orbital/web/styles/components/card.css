@@ -64,21 +64,16 @@
 .card-ranked { display: inline-flex; align-items: flex-end; flex: none; }
 .card-ranked__number {
   flex: none; margin-right: calc(-1 * var(--space-6)); margin-bottom: calc(-.12 * var(--card-height));
-  /* EN4 (3 dic 2026): un contorno; se rellena cuando su póster tiene el foco. */
+  /* EN4 (Fernando, 3 dic 2026, como `RankNumber` del iPhone desde 76d54ba8): todas las cifras iguales, un contorno con su neón
+     (el color de la plataforma; sin una, el gris de adorno); ninguna se rellena ni crece al enfocar su póster. */
   --rank-color: var(--color-decorative);
-  color: transparent; -webkit-text-stroke: var(--rank-outline) var(--rank-color); transition: color var(--duration-base) var(--ease-out);
+  color: transparent; -webkit-text-stroke: var(--rank-outline) var(--rank-color);
+  text-shadow: 0 0 var(--neon-near-blur) color-mix(in oklab, var(--rank-color) calc(var(--neon-near) * var(--neon-idle)), transparent),
+    0 0 var(--neon-far-blur) color-mix(in oklab, var(--rank-color) calc(var(--neon-far) * var(--neon-idle)), transparent);
   font-family: var(--font-sans); font-size: calc(var(--card-height) * var(--rank-figure)); font-weight: var(--weight-bold); /* D2-B: una cifra (el Top 10) */
   line-height: var(--leading-none); letter-spacing: var(--tracking-rank); font-variant-numeric: tabular-nums; user-select: none; pointer-events: none;
 }
-.card-ranked:has(.is-focused) .card-ranked__number { color: var(--rank-color); }
-/* NE-A (Fernando, 3 dic 2026, como `.neon` del iPhone): la cifra de una plataforma brilla con su color, un halo cercano y
-   uno lejano; tenue (`--neon-idle`) mientras su póster no tiene el foco. */
-.card-ranked:is(.card-ranked--netflix, .card-ranked--prime, .card-ranked--disney, .card-ranked--hbo, .card-ranked--paramount, .card-ranked--appletv) .card-ranked__number {
-  --neon-power: var(--neon-idle);
-  text-shadow: 0 0 var(--neon-near-blur) color-mix(in oklab, var(--rank-color) calc(var(--neon-near) * var(--neon-power)), transparent),
-    0 0 var(--neon-far-blur) color-mix(in oklab, var(--rank-color) calc(var(--neon-far) * var(--neon-power)), transparent);
-}
-.card-ranked:has(.is-focused) .card-ranked__number { --neon-power: 1; }
+/* NE-A (Fernando, 3 dic 2026, como `.neon` del iPhone): un halo cercano y uno lejano, tenues (`--neon-idle`) y siempre iguales. */
 .card-ranked .card__trend.badge { top: var(--inset-poster); }
 /* El Top 10 de una plataforma: la cifra en su color (como en la app de cada una), un poco apagada para no gritar. */
 .card-ranked--netflix .card-ranked__number { --rank-color: color-mix(in oklab, var(--platform-netflix) 85%, transparent); }
