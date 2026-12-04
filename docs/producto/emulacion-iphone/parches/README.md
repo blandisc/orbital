@@ -16,7 +16,9 @@ nxnative que Mario Party, con su lugar fijo; LM3 bajó la partida de Mario Party
    destino DukeX en Xcode (el parche no lleva el `project.pbxproj`).
 2. El control de Orbital (CT-A): `cat ios/Engines/OrbitalDeltaMotor/Piel/{vidrio,piel-transparente}.swift | xcrun swift -
    "ios/DukeX/DukeX/Skins/DukeX Default.manicskin" ios/DukeX/DukeX/Skins/Orbital.manicskin xbox` (la carpeta `Skins` va
-   entera a la app; un juego que abrió Orbital usa esta piel, parado y acostado).
+   entera a la app; un juego que abrió Orbital usa esta piel, parado y acostado). Regla (4 dic 2026, «no sirve el control
+   cuando lo acuestas»): acostado, cada botón va en la franja de su lado y ninguno tapa el juego, se sale de la pantalla
+   ni se encima con otro; si alguien lo rompe, el script no arma la piel (`revisarAcostado`). Vale igual para GameCube.
 3. El ícono (UJ-4): `scripts/icono_de_consola/icono_de_consola.py Xbox ios/DukeX/DukeX/Assets.xcassets/AppIconGC.appiconset/dukex_gc_1024.png`.
 4. Compilar (2 dic 2026; MoltenVK de `KhronosGroup/MoltenVK`, la xcframework dinámica; el nombre «Orbital Xbox» va en
    `XEMU_IOS_DISPLAY_NAME` porque el parche no lleva el `project.pbxproj`):

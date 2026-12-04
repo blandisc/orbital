@@ -82,11 +82,89 @@ let nombres: [String: [String: String]] = [
 func pantallaGrande(_ r: CGRect, tam: CGSize, acostado: Bool) -> CGRect {
     let forma = r.width / r.height
     if acostado {
-        let alto = tam.height, ancho = min(tam.width, alto * forma)
+        // Las franjas de los lados guardan al menos `franjaMinima` para los botones (en un iPhone sin muesca el juego encoge).
+        let alto = tam.height, ancho = min(tam.width - 2 * franjaMinima, alto * forma)
         return CGRect(x: (tam.width - ancho) / 2, y: (tam.height - ancho / forma) / 2, width: ancho, height: ancho / forma)
     }
     let ancho = tam.width
     return CGRect(x: 0, y: r.minY, width: ancho, height: ancho / forma)
+}
+
+/// Lo mínimo de cada franja a los lados del juego acostado: ahí viven los botones, sin tapar el juego.
+let franjaMinima: CGFloat = 150
+
+/// Control acostado (Fernando, 4 dic 2026: «no sirve el control cuando lo acuestas… se ve feo»): la piel de DukeX ponía LB a la
+/// derecha, Back, Start y la cruz encima del juego y RT dos veces; la de GameCube, Z, B, la cruz y los atajos invisibles de
+/// guardar y cargar. Aquí cada botón va en su lado, como en el control de verdad. Xbox: izquierda LT·LB, palanca, cruz,
+/// Back·LS y «Orbital»; derecha RB·RT, A B X Y, palanca, RS·Start. GameCube: izquierda L, palanca, cruz y «Orbital»;
+/// derecha Z·R, Y, A grande con B y X, la palanca C y Start. Nada toca el juego (lo revisa `revisarAcostado`).
+func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize) -> [[String: Any]] {
+    let izq = CGRect(x: 0, y: 0, width: juego.minX, height: tam.height)
+    let der = CGRect(x: juego.maxX, y: 0, width: tam.width - juego.maxX, height: tam.height)
+    let ey = tam.height / 414
+    func en(_ c: CGRect, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
+        CGRect(x: c.minX + x, y: y * ey, width: w, height: h)
+    }
+    func centro(_ c: CGRect, _ dx: CGFloat, _ y: CGFloat, _ lado: CGFloat) -> CGRect {
+        CGRect(x: c.midX + dx - lado / 2, y: y * ey - lado / 2, width: lado, height: lado)
+    }
+    let ci = izq.width, cd = der.width
+    let palanca = min(108, ci - 40), boton: CGFloat = 48, paso: CGFloat = min(46, cd / 2 - boton / 2 - 6)
+    let hi = min(72, (ci - 24) / 2), hd = min(72, (cd - 24) / 2)     // los hombros, sin encimarse en la franja angosta
+    let lugar: [String: CGRect] = consola == "gamecube" ? [
+        "l2": en(izq, 8, 10, ci - 16, 38),
+        "r1": en(der, 8, 10, hd, 38), "r2": en(der, cd - 8 - hd, 10, hd, 38),
+        "y": centro(der, 4, 76, 1).insetBy(dx: -32, dy: -16), "a": centro(der, 4, 142, 62),
+        "x": centro(der, 4 + 52, 120, 40), "b": centro(der, 4 - 56, 172, 40),
+        "start": en(der, cd / 2 - 25, 340, 50, 26),
+        "menu": en(izq, ci / 2 - 47, 372, 94, 30),
+    ] : [
+        "l2": en(izq, 8, 10, hi, 34), "l1": en(izq, ci - 8 - hi, 10, hi, 34),
+        "r1": en(der, 8, 10, hd, 34), "r2": en(der, cd - 8 - hd, 10, hd, 34),
+        "y": centro(der, 0, 118 - 50, boton), "a": centro(der, 0, 118 + 50, boton),
+        "x": centro(der, -paso, 118, boton), "b": centro(der, paso, 118, boton),
+        "select": en(izq, ci / 2 - 58, 333, 50, 26), "l3": en(izq, ci / 2 + 12, 329, 34, 34),
+        "r3": en(der, cd / 2 - 46, 329, 34, 34), "start": en(der, cd / 2 + 8, 333, 50, 26),
+        "menu": en(izq, ci / 2 - 47, 372, 94, 30),
+    ]
+    var vistos: Set<String> = [], salida: [[String: Any]] = []
+    for var item in items {
+        if let inputs = item["inputs"] as? [String], inputs.count == 1 {
+            if vistos.contains(inputs[0]) || ["quickSave", "quickLoad"].contains(inputs[0]) { continue }   // invisibles sobre el juego       // RT venía dos veces: el segundo, abajo a la derecha, se va
+            vistos.insert(inputs[0])
+            if let r = lugar[inputs[0]] { item["frame"] = dict(r) }
+        } else if let d = item["inputs"] as? [String: String], d["up"] != nil, let r = rect(item["frame"]) {
+            let derecha = r.midX > tam.width / 2
+            if item["thumbstick"] != nil {
+                let chica = consola == "gamecube" ? palanca - 24 : palanca - 8     // la palanca C es chica
+                item["frame"] = dict(derecha ? centro(der, 0, 268, chica) : centro(izq, 0, 118, palanca))
+            } else {
+                item["frame"] = dict(centro(izq, 0, 246, consola == "gamecube" ? palanca - 12 : palanca))   // la cruz
+            }
+        }
+        salida.append(item)
+    }
+    return salida
+}
+
+/// Regla (Fernando, 4 dic 2026): acostado, ningún botón tapa el juego, se sale de la pantalla ni se encima con otro.
+/// Si alguien lo rompe, la piel no se arma.
+func revisarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize) {
+    let marcos = items.compactMap { i -> (String, CGRect)? in
+        guard let r = rect(i["frame"]) else { return nil }
+        let nombre = (i["inputs"] as? [String])?.joined() ?? ((i["thumbstick"] != nil ? "palanca" : "cruz") + "@\(Int(r.midX))")
+        return (nombre, r)
+    }
+    var fallas: [String] = []
+    for (n, r) in marcos {
+        if r.intersects(juego) { fallas.append("\(n) tapa el juego") }
+        if !CGRect(origin: .zero, size: tam).contains(r) { fallas.append("\(n) se sale de la pantalla") }
+    }
+    for (i, a) in marcos.enumerated() { for b in marcos[(i + 1)...] where a.1.intersects(b.1) { fallas.append("\(a.0) se encima con \(b.0)") } }
+    if !fallas.isEmpty {
+        FileHandle.standardError.write("Piel acostada de \(consola) mal armada: \(fallas.joined(separator: "; "))\n".data(using: .utf8)!)
+        exit(1)
+    }
 }
 
 func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acostado: Bool, destino: URL) -> ([[String: Any]], [[String: Any]]) {
@@ -96,6 +174,10 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
     let pantallas = screens.compactMap { rect($0["outputFrame"]) }.map { pantallaGrande($0, tam: tam, acostado: acostado) }
     for i in screens.indices where i < pantallas.count { screens[i]["outputFrame"] = dict(pantallas[i]) }
     var items = rep["items"] as? [[String: Any]] ?? []
+    if acostado, ["xbox", "gamecube"].contains(consola), let juego = pantallas.first {
+        items = acomodarAcostado(items, juego: juego, tam: tam)
+        revisarAcostado(items, juego: juego, tam: tam)
+    }
     // Para el menú: sin tocar otro botón. Acostado el juego queda debajo de los botones (es lo que pidió Fer).
     let marcos = items.compactMap { i -> CGRect? in (i["inputs"] as? [String]) == ["menu"] ? nil : rect(i["frame"]) }
     for (n, item) in items.enumerated() where (item["inputs"] as? [String]) == ["menu"] {
