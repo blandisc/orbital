@@ -29,6 +29,8 @@ struct TitleView: View {
     @State var letterboxdInfo: LetterboxdFilmInfo?
     @State private var observer: ModelObserver<TitleModel>
     @State var tint = ArtTint()
+    /// El botón de estado ya puede vibrar: la ficha terminó de cargar (abrir una ya vista no vibra).
+    @State var statusHapticArmed = false
     @State var sourcesFor: SourcesTarget?
     @State var rewatch: EpisodeRow?   // EV1: el visto que tocaste («Ya lo viste»)
     /// Elegiste otra fuente para algo que ya tienes descargado: ¿cambiarla?
@@ -257,6 +259,7 @@ struct TitleView: View {
                     if stage.hasSides { StageSides(url: model.background ?? model.poster) }
                     // Al bajar, el arte se recoge como en el iPhone.
                     BleedArt(url: model.background ?? model.poster, title: name, collapses: true, fallback: model.poster, fadesTop: false) { EmptyView() }
+                        .environment(\.artCentered, true)   // al centro, como en el iPhone
                         .frame(width: stage.width)
                         .mask(StageEdges(on: stage.hasSides))
                         .frame(maxWidth: .infinity)

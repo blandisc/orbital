@@ -25,7 +25,12 @@ extension TitleView {
             }
         }
         .menuStyle(.button).buttonStyle(.plain)
-        .dsFeedback(.success, trigger: status) { _, now in now != .none }
+        .dsFeedback(.success, trigger: status) { _, now in statusHapticArmed && now != .none }
+        .task(id: model.isLoading) {
+            guard !model.isLoading else { return }
+            try? await Task.sleep(for: .seconds(DS.Timing.statusHapticSettle))
+            if !Task.isCancelled { statusHapticArmed = true }
+        }
         .animation(DS.Motion.base(reduceMotion), value: status)
         .accessibilityValue(status == .none ? Text(verbatim: "") : Self.statusTitle(status))
         .accessibilityIdentifier("title-status")

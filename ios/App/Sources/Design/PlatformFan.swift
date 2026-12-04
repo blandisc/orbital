@@ -91,7 +91,8 @@ struct PlatformLogoTile: View {
                     case .success(let image):
                         if inset > 0 {
                             // El blanco es el lienzo del propio logo (parte del arte), no un fondo de la app.
-                            ZStack { DS.paper; image.resizable().scaledToFit().padding(size * inset) }
+                            // `multiply`: el cuadrado blanco del archivo se funde con el papel y el círculo se ve entero, elegido o no.
+                            ZStack { DS.paper; image.resizable().scaledToFit().padding(size * inset).blendMode(.multiply) }.compositingGroup()
                         }
                         else { image.resizable().scaledToFill() }
                     default: initial

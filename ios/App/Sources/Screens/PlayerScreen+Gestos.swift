@@ -25,6 +25,8 @@ extension PlayerScreen {
         // Un toque con dos dedos también puede contar como toque: ese no mueve los controles.
         if Date().timeIntervalSince(twoFingerTapAt) < DS.Gesture.twoFingerTapGuard { return }
         singleTapAt = Date()
+        // El aviso de pausa se va en seco antes de que salgan los controles: si no, se cruzaba con su botón grande.
+        if notices.flashSymbol != nil { notices.flashTask?.cancel(); var still = Transaction(); still.disablesAnimations = true; withTransaction(still) { notices.flashSymbol = nil } }
         // Un toque justo mientras se desvanecen los vuelve a mostrar (no los alterna: «toqué y no salió nada»).
         if !controlsVisible || Date().timeIntervalSince(controlsHiddenAt) < DS.Timing.controlsFadeGrace { controlsVisible = true } else { controlsVisible = false }
         if controlsVisible { scheduleHide() }
@@ -91,7 +93,7 @@ extension PlayerScreen {
                 framing.zoomBeforePinch = (zoom, Date())
                 // Primero el video termina de crecer (o de encogerse) hasta donde va; luego el motor cambia de modo, ya sin brinco.
                 settlePinch(to: target) {
-                    setZoom(target, cause: String(format: "pellizco %.2f× en %.2f s", magnification, lasted))
+                    setZoom(target, cause: String(format: "pellizco %.2f× en %.2f s", magnification, lasted), animated: false)
                 }
             }))
             .dsFeedback(.impact, trigger: zoom)
@@ -415,6 +417,9 @@ extension PlayerScreen {
             var still = Transaction(); still.disablesAnimations = true
             withTransaction(still) {
                 then()
+                // El motor cambia de modo en este mismo cuadro: si esperaba al `onChange`, había un cuadro con la escala ya
+                // quitada y la capa aún en el modo de antes (Fernando, 4 dic 2026: «hace zoom, se ajusta y hay un parpadeo»).
+                holder.engine.setZoom(engineZoom)
                 framing.pinchScale = nil
                 framing.pinchShift = .zero
             }
@@ -422,15 +427,13 @@ extension PlayerScreen {
     }
 
     /// Cambia el zoom (botón o pellizco), lo recuerda para la próxima vez y avisa un momento cuál quedó. Solo en horizontal.
-    func setZoom(_ target: VideoZoom, cause: String = "menú") {
+    func setZoom(_ target: VideoZoom, cause: String = "menú", animated: Bool = true) {
         guard landscape else { return }
         PlayerModel.note("zoom \(landscape ? "horizontal" : "vertical") → \(target.rawValue) (\(cause))")
         let queueToast = topNoticesAreWaiting
         if queueToast { notices.heldNotices.hold(.zoom(target), key: QueuedNoticeKey.zoom) }
-        withAnimation(DS.Motion.base(reduceMotion)) {
-            framing.landscapeZoom = target
-            if !queueToast { framing.zoomToast = target }
-        }
+        withAnimation(animated ? DS.Motion.base(reduceMotion) : nil) { framing.landscapeZoom = target }
+        withAnimation(DS.Motion.base(reduceMotion)) { if !queueToast { framing.zoomToast = target } }
         env.services.settings.update { $0.videoZoom = target.rawValue }
         guard !queueToast else { return }
         framing.zoomToastTask?.cancel()
@@ -471,7 +474,10 @@ extension PlayerScreen {
     }
 
     /// Un ícono grande que aparece y se va (el doble toque se nota sin abrir los controles).
+    /// Solo con los controles escondidos del todo: con ellos a la vista (o desvaneciéndose) ya está el botón grande, y los
+    /// dos se veían uno sobre otro, un poco corridos (Fernando, 4 dic 2026).
     func flash(_ symbol: String) {
+        guard !controlsVisible, Date().timeIntervalSince(controlsHiddenAt) > DS.Timing.controlsFadeGrace else { return }
         notices.flashTask?.cancel()
         withAnimation(DS.Motion.base(reduceMotion)) { notices.flashSymbol = symbol }
         notices.flashTask = Task {

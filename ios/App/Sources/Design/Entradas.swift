@@ -146,10 +146,10 @@ struct SagaMosaic: View {
     var body: some View {
         let next = saga.next
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            DSSectionHead(title: Text(verbatim: Self.cleanName(saga.name)), eyebrow: Text("Para terminar"), quiet: true)
+            DSSectionHead(title: Text(Self.title(saga)), eyebrow: Text("Saga para terminar"), quiet: true)
                 .padding(.horizontal, DS.Space.gutter)
             VStack(alignment: .leading, spacing: DS.Space.s4) {
-                Text(Self.phrase(saga)).recipe(.body, color: DS.text)   // CR-2: un solo título (el de arriba); la frase, a voz de texto
+                Text(Self.phrase(saga, next: name(next))).recipe(.body, color: DS.text)   // CR-2: un solo título (el de arriba); la frase, a voz de texto
                 HStack(alignment: .top, spacing: DS.Space.s4) {
                     ForEach(saga.parts.prefix(DS.Entrada.sagaThumbsMax)) { part($0, isNext: $0.id == next.id) }
                 }
@@ -191,16 +191,15 @@ struct SagaMosaic: View {
         .accessibilityIdentifier(isNext ? "saga-play" : "saga-part")
     }
 
-    /// La frase tuya: lo que te falta dicho como lo diría alguien.
-    static func phrase(_ saga: Saga) -> LocalizedStringKey {
-        let left = saga.total - saga.watchedCount
-        // Solo si la que viste es la primera (como la TV, `sagaPhrase`): con otra vista, «Te faltan N».
-        if saga.watchedCount == 1, saga.parts.first?.watched == true { return "Te quedaste en la primera" }
-        if left == 1 { return "Solo te falta una" }
-        return "Te faltan \(left)"
+    /// «La saga de Beetlejuice»: dice que es una saga y no una película suelta.
+    static func title(_ saga: Saga) -> LocalizedStringKey { "La saga de \(cleanName(saga.name))" }
+
+    /// La frase tuya: cuántas llevas y cuál sigue («Viste 1 de 2 · sigue Beetlejuice Beetlejuice»).
+    static func phrase(_ saga: Saga, next: String) -> LocalizedStringKey {
+        "Viste \(String(saga.watchedCount)) de \(String(saga.total)) · sigue \(next)"
     }
 
-    /// «Beetlejuice - Colección» → «Beetlejuice»: el «Colección» de TMDB sobra junto a «Para terminar».
+    /// «Beetlejuice - Colección» → «Beetlejuice»: el «Colección» de TMDB sobra en «La saga de …».
     static func cleanName(_ name: String) -> String {
         for tail in [" - Colección", " – Colección", " Collection", " (Colección)"] where name.hasSuffix(tail) { return String(name.dropLast(tail.count)) }
         if name.hasPrefix("Colección ") { return String(name.dropFirst("Colección ".count)) }

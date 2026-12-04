@@ -26,9 +26,10 @@ struct DegradedNotice: View {
     @Environment(AppEnvironment.self) private var env
     let state: Degraded
     var retry: (() -> Void)?
+    var dismiss: (() -> Void)?
 
     var body: some View {
-        DSDegradedNotice(state: state, text: { env.message($0) }, act: { env.perform(state.action, retry: retry) }, retry: retry,
+        DSDegradedNotice(state: state, text: { env.message($0) }, act: { env.perform(state.action, retry: retry) }, retry: retry, dismiss: dismiss,
                          service: env.services.debrid.service)
     }
 }

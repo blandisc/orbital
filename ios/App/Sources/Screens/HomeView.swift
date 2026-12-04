@@ -42,6 +42,8 @@ struct HomeView: View {
     @State var homeTop: CGFloat = 0   // lo alto de la barra de arriba (el Duo de pie parte la portada en el pliegue)
     /// Ya se vio una vez: al volver, la recarga espera a que termine el cambio de pestaña.
     @State private var appeared = false
+    /// «Descartar» en el aviso de la TV que no contesta: se va hasta que la app vuelva a abrirse.
+    @State private var tvNoticeDismissed = false
 
     init() {
         _home = State(wrappedValue: ModelObserver(HomeModel(AppEnvironment.shared.services)))
@@ -58,8 +60,9 @@ struct HomeView: View {
             // Sin internet: lo del teléfono sigue a la vista, y la salida es Descargas (más reintentar).
             DegradedNotice(state: .offline) { Task { await model.refresh() } }
                 .padding(.horizontal, DS.Space.gutter)
-        } else if tvSilent {   // TV1-B: ya tenías TV y no contesta (`HomeView+Flags.swift`)
-            DegradedNotice(state: .down(.orbital)) { Task { await tvNow.model.retryNow() } }
+        } else if tvSilent && !tvNoticeDismissed {   // TV1-B: ya tenías TV y no contesta (`HomeView+Flags.swift`)
+            DegradedNotice(state: .down(.orbital), retry: { Task { await tvNow.model.retryNow() } },
+                           dismiss: { withAnimation(DS.Motion.fold(reduceMotion)) { tvNoticeDismissed = true } })
                 .padding(.horizontal, DS.Space.gutter)
                 .transition(DS.Motion.appear(reduceMotion))
         }

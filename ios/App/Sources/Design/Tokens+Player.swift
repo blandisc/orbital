@@ -264,6 +264,9 @@ extension DS {
     enum Timing {
         /// Lo que cuenta minutos a la vista («Llevas 12 min»): se vuelve a pintar cada minuto, no antes.
         static let minute: TimeInterval = 60
+        /// Al abrir un título, lo que ya marcaste (Vista, En Mi lista) llega en cuanto carga: el botón de estado no vibra hasta
+        /// pasados estos segundos de cargada la ficha, para que solo vibre lo que cambias tú.
+        static let statusHapticSettle = 0.8
         /// Una imagen que falló se vuelve a pedir tras estos segundos mientras siga en pantalla (`RemoteImage`).
         static let imageRetries: [Double] = [3, 10, 30, 60]
         /// Rayas pintadas a los lados (`PictureBars`): cada cuánto se mira un cuadro del video que suena, y cuántas veces como mucho

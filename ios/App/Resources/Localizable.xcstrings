@@ -10541,6 +10541,17 @@
         }
       }
     },
+    "Descartar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
+          }
+        }
+      }
+    },
     "Desconectar": {
       "extractionState": "manual",
       "localizations": {
@@ -19762,6 +19773,17 @@
         }
       }
     },
+    "La saga de %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The %@ saga"
+          }
+        }
+      }
+    },
     "La semana empezó el %@ y todavía no ves nada.": {
       "extractionState": "manual",
       "localizations": {
@@ -27508,17 +27530,6 @@
         }
       }
     },
-    "Para terminar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To finish"
-          }
-        }
-      }
-    },
     "Para ti": {
       "extractionState": "manual",
       "localizations": {
@@ -31693,6 +31704,17 @@
         }
       }
     },
+    "Saga para terminar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saga to finish"
+          }
+        }
+      }
+    },
     "Sal del juego": {
       "extractionState": "manual",
       "localizations": {
@@ -35493,17 +35515,6 @@
         }
       }
     },
-    "Solo te falta una": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Just one left"
-          }
-        }
-      }
-    },
     "Solo tu iPhone o la TV pueden quitar otro aparato.": {
       "extractionState": "manual",
       "localizations": {
@@ -36804,17 +36815,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "You'll be left without sources"
-          }
-        }
-      }
-    },
-    "Te quedaste en la primera": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You stopped at the first one"
           }
         }
       }
@@ -44616,6 +44616,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Watched"
+          }
+        }
+      }
+    },
+    "Viste %@ de %@ · sigue %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watched %@ of %@ · next up %@"
           }
         }
       }

@@ -14,7 +14,7 @@ extension PlayerScreen {
 
     /// PO-A: arriba, sobre la imagen, en el mismo lugar de pie, acostado y en el Duo. De pie, al borde de arriba del video
     /// (antes iba al pie de la pantalla, lejos de la imagen); acostado, a la altura de la hilera de ✕ (en el hueco entre los
-    /// botones). En el Duo abierto y acostado, al centro de la mitad derecha: nunca sobre el pliegue.
+    /// botones). En el Duo abierto y acostado, al centro (Fernando, 4 dic 2026).
     var speedPill: some View {
         GeometryReader { geo in
             // Tocar el aviso lo quita siempre: si tu dedo está en el aviso, ya no está manteniendo el video (antes, cuando iOS
@@ -29,12 +29,13 @@ extension PlayerScreen {
     }
 
     /// El centro del aviso, en coordenadas locales. De pie, al borde de arriba del video; acostado, en la hilera de ✕ (en el
-    /// hueco al centro). En el Duo abierto y acostado, al centro de la mitad derecha y bajo esa hilera: ahí arriba están los
+    /// hueco al centro). En el Duo abierto y acostado, al centro y bajo esa hilera: ahí arriba están los
     /// botones (en la primera prueba los tapaba).
     func speedPillCenter(in geo: GeometryProxy) -> CGPoint {
         let row = DS.Gesture.fastForwardPillTopInset + DS.Size.touchTarget / 2
+        // Duo abierto y acostado: al centro, como en el iPhone (Fernando, 4 dic 2026), bajo la hilera de botones.
         if let halves = WindowMetrics.halves, halves.first.maxX < halves.second.minX {
-            return CGPoint(x: halves.second.midX - geo.frame(in: .global).minX, y: row + DS.Size.touchTarget + DS.Space.s6)
+            return CGPoint(x: geo.size.width / 2, y: row + DS.Size.touchTarget + DS.Space.s6)
         }
         guard !landscape else { return CGPoint(x: geo.size.width / 2, y: row) }
         return CGPoint(x: geo.size.width / 2, y: videoRect(in: geo.size).minY + DS.Space.s2 + DS.Size.touchTarget / 2)

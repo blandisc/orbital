@@ -28,6 +28,8 @@ extension TitleView {
             }
             .frame(maxWidth: .infinity)
         }
+        // Al centro, sin correrse hacia las caras: «Man with the Bag» (y cualquier fondo con el sujeto a un lado) salía descentrado.
+        .environment(\.artCentered, true)
         .tiltable()   // mantener y mover: el arte se inclina con un brillo
         .padding(.top, -extra)
     }

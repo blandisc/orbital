@@ -82,6 +82,8 @@ struct DSDegradedNotice: View {
     let act: () -> Void
     /// «Reintentar» al lado, cuando la salida principal es otra; nil: no se ofrece.
     var retry: (() -> Void)?
+    /// «Descartar» al final: quita el aviso por esta vez; nil: no se ofrece.
+    var dismiss: (() -> Void)?
     /// La nube que se nombra («TorBox no contesta»).
     var service: DebridService = .realDebrid
 
@@ -96,6 +98,9 @@ struct DSDegradedNotice: View {
                 // Sin internet la salida es Descargas; reintentar va al lado (la red pudo volver).
                 if state.action != .retry, let retry {
                     Button(text("Reintentar"), systemImage: "arrow.clockwise", action: retry).accessibilityIdentifier("degraded-retry")
+                }
+                if let dismiss {
+                    Button(text("Descartar"), systemImage: "xmark", action: dismiss).accessibilityIdentifier("degraded-dismiss")
                 }
             }
             .dsGlassButton().dsControlSize(.small).padding(.top, DS.Space.s1)
