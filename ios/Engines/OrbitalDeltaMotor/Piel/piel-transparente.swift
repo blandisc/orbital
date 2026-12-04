@@ -147,7 +147,26 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize) -> [
     return salida
 }
 
-/// Regla (Fernando, 4 dic 2026): acostado, ningún botón tapa el juego, se sale de la pantalla ni se encima con otro.
+/// Xbox parado: la piel de DukeX trae LB junto a RB (a la derecha) y RT dos veces. LB va en espejo de RB, a la izquierda, y el
+/// segundo RT se va; nada queda medio fuera de la orilla.
+func parado(_ items: [[String: Any]], tam: CGSize) -> [[String: Any]] {
+    let rb = items.first { ($0["inputs"] as? [String]) == ["r1"] }.flatMap { rect($0["frame"]) }
+    var vistos: Set<String> = [], salida: [[String: Any]] = []
+    for var item in items {
+        if let inputs = item["inputs"] as? [String], inputs.count == 1 {
+            if vistos.contains(inputs[0]) { continue }
+            vistos.insert(inputs[0])
+            if inputs[0] == "l1", let rb { item["frame"] = dict(CGRect(x: tam.width - rb.maxX, y: rb.minY, width: rb.width, height: rb.height)) }
+        }
+        if let r = rect(item["frame"]) {      // LT y RT venían medio fuera de la orilla: se meten
+            item["frame"] = dict(r.offsetBy(dx: max(0, 4 - r.minX) - max(0, r.maxX - tam.width + 4), dy: 0))
+        }
+        salida.append(item)
+    }
+    return salida
+}
+
+/// Regla (Fernando, 4 dic 2026): acostado (y Xbox también parado), ningún botón tapa el juego, se sale de la pantalla ni se encima con otro.
 /// Si alguien lo rompe, la piel no se arma.
 func revisarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize) {
     let marcos = items.compactMap { i -> (String, CGRect)? in
@@ -176,6 +195,9 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
     var items = rep["items"] as? [[String: Any]] ?? []
     if acostado, ["xbox", "gamecube"].contains(consola), let juego = pantallas.first {
         items = acomodarAcostado(items, juego: juego, tam: tam)
+        revisarAcostado(items, juego: juego, tam: tam)
+    } else if consola == "xbox", let juego = pantallas.first {
+        items = parado(items, tam: tam)
         revisarAcostado(items, juego: juego, tam: tam)
     }
     // Para el menú: sin tocar otro botón. Acostado el juego queda debajo de los botones (es lo que pidió Fer).
