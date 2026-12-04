@@ -278,7 +278,8 @@ function debridAccountWords(rd, { rowHiddenAt = 0 } = {}) {
 }
 
 /** RC1: lo que dice «Conectar con un código» (el pie de la sección del iPhone, `DebridAccountView.connect`). */
-export const CODE_HINT = "Escribes un código corto en real-debrid.com/device y listo, sin copiar ni pegar.";
+// La dirección no se parte en «real- / debrid.com» (F, 18 nov 2026, en el iPhone): un «word joiner» tras el guion.
+export const CODE_HINT = "Escribes un código corto en real-⁠debrid.com/device y listo, sin copiar ni pegar.";
 
 /** Real-Debrid sin clave todavía (al elegirla en «Tu nube»): primero con un código; pegar la clave, abajo. */
 export function debridConnectMenu(service) {

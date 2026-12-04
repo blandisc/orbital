@@ -1043,7 +1043,7 @@ test("RC1: Real-Debrid sin clave se conecta primero con un código y pegar la cl
   const rows = debridConnectMenu("realdebrid").options;
   assert.equal(rows[0].label, "Conectar con un código");
   assert.deepEqual(rows[0].command, { type: "rd-code" });
-  assert.match(CODE_HINT, /real-debrid\.com\/device/);
+  assert.ok(CODE_HINT.includes("real-⁠debrid.com/device")); // sin partirse en el guion
   assert.equal(rows[1].label, "Otra forma: pegar la clave");
   // TorBox y AllDebrid no tienen código: siguen con su clave
   assert.ok(!debridConnectMenu("torbox").options.some((o) => o.command?.type === "rd-code"));

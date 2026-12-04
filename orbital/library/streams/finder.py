@@ -163,7 +163,7 @@ class StreamFinder:
         # Plazo total: un complemento lento no deja al usuario mirando la pantalla de carga 45 s.
         done, late = wait(futures, timeout=FIND_DEADLINE) if futures else (set(), set())
         pool.shutdown(wait=False, cancel_futures=False)  # el lento sigue: lo que traiga se suma en cuanto llega
-        results = [(a, arrived[a.url]) for a in alive if a.url in arrived]
+        results: list[tuple[addons.Addon, list[dict] | None]] = [(a, arrived[a.url]) for a in alive if a.url in arrived]
         quiet = []
         for future, addon in futures.items():
             streams = future.result() if future in done else None
