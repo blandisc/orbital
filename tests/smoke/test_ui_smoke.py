@@ -211,12 +211,15 @@ def test_diagnostics_screen(page):
 def test_live_tv_categories_and_tuning_a_channel(page, server):
     """TV en vivo: categorías a la izquierda (LT/RT o ↑↓ las cambian), canales en cuadrícula, A sintoniza y B vuelve
     (canales de mentiras, sin mpv; la miniatura en vivo de un canal de mentiras se queda en su logo)."""
+    # Con la máquina cargada cada paso tarda: se espera a que se vea lo que se pide (con tope generoso), no un tiempo fijo.
+    expect = playwright.expect
     ready(page)
-    for _ in range(3):  # Inicio → Juegos → Películas y series → TV en vivo
+    active = page.locator(".status-bar__tab--active")
+    for name in ("Juegos", "Películas y series", "TV en vivo"):  # Inicio → Juegos → Películas y series → TV en vivo
         page.keyboard.press("e")
-        page.wait_for_timeout(350)
-    page.locator(".tv__tile").first.wait_for(timeout=5000)
-    assert page.locator(".status-bar__tab--active").inner_text() == "TV en vivo"
+        expect(active).to_have_text(name, timeout=15_000)
+    page.locator(".tv__tile").first.wait_for(timeout=15_000)
+    expect(page.locator(".tv__tile")).to_have_count(47, timeout=15_000)
     assert page.locator(".tv__cat").count() > 1  # las categorías, siempre a la vista
     assert page.locator(".tv__cat--on").inner_text().startswith("Todos")
     assert page.locator(".tv__tile").count() == 47 and page.locator(".tv__tile.is-focused").count() == 1  # 42 de la lista y los 5 de «Tus canales» (las de arranque)
@@ -232,40 +235,41 @@ def test_live_tv_categories_and_tuning_a_channel(page, server):
     assert page.locator(".tv__initials").count() >= 1
     # La página no se ensancha.
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    category = page.locator(".tv__cat--on")
     page.keyboard.press("PageDown")  # la categoría siguiente (AvPág / RT); Q y E (LB RB) son las secciones
-    page.wait_for_timeout(400)
-    assert page.locator(".tv__cat--on").inner_text().startswith("Tus canales")  # tus series al aire (las de arranque)
-    assert page.locator(".tv__tile").count() == 5
+    expect(category).to_have_text(re.compile(r"^\s*Tus canales"), timeout=15_000)  # tus series al aire (las de arranque)
+    expect(page.locator(".tv__tile")).to_have_count(5, timeout=15_000)
     page.keyboard.press("PageDown")
-    page.wait_for_timeout(400)
-    assert page.locator(".tv__cat--on").inner_text().startswith("Orbital 24/7")
-    assert page.locator(".tv__tile").count() == 2
+    expect(category).to_have_text(re.compile(r"^\s*Orbital 24/7"), timeout=15_000)
+    expect(page.locator(".tv__tile")).to_have_count(2, timeout=15_000)
     page.keyboard.press("PageDown")
-    page.wait_for_timeout(400)
-    assert page.locator(".tv__cat--on").inner_text().startswith("General")
-    assert 1 < page.locator(".tv__tile").count() < 40
+    expect(category).to_have_text(re.compile(r"^\s*General"), timeout=15_000)
+    page.wait_for_function("() => { const n = document.querySelectorAll('.tv__tile').length; return n > 1 && n < 40; }", timeout=15_000)
     page.keyboard.press("Enter")  # sintoniza el canal enfocado (el lanzador de prueba no abre nada de verdad)
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 30
     while not status(server)["running"] and time.monotonic() < deadline:
         time.sleep(.2)
     assert status(server)["running"]["id"] == "media:player"
     # Al aire: su casilla lo dice y A vuelve a él.
-    page.locator(".tv__flag", has_text="Al aire").wait_for(timeout=5000)
+    page.locator(".tv__flag", has_text="Al aire").wait_for(timeout=15_000)
     assert status(server)["running"]["live"]
-    assert "Volver al canal" in page.locator(".hints").inner_text()
-    page.wait_for_timeout(2000)  # que se vaya la pantalla de carga del primer canal
+    expect(page.locator(".hints")).to_contain_text("Volver al canal", timeout=15_000)
+    expect(page.locator(".launch")).to_be_hidden(timeout=15_000)  # que se vaya la pantalla de carga del primer canal
+    tuned = status(server)["running"]["live"]
     page.keyboard.press("ArrowRight")  # con uno al aire, otro canal se sintoniza sin pantalla de carga
     page.keyboard.press("Enter")
-    page.wait_for_timeout(500)
+    deadline = time.monotonic() + 30
+    while (status(server)["running"] or {}).get("live") == tuned and time.monotonic() < deadline:
+        time.sleep(.1)
+    assert (status(server)["running"] or {}).get("live") != tuned
     assert not page.locator(".launch").is_visible()
-    assert page.locator(".tv__flag", has_text="Al aire").count() == 1
+    expect(page.locator(".tv__flag", has_text="Al aire")).to_have_count(1, timeout=15_000)
     urllib.request.urlopen(urllib.request.Request(f"{server}/api/stop", method="POST"), timeout=5)
     page.locator(".toast", has_text="De vuelta de la TV en vivo").wait_for(timeout=10_000)  # no «dónde ibas»: la tele no lo guarda
     page.keyboard.press("Escape")  # B: primero a las categorías; otra vez, a Inicio
-    page.wait_for_timeout(300)
+    page.locator(".tv__cat.is-focused").wait_for(timeout=15_000)
     page.keyboard.press("Escape")
-    page.wait_for_timeout(500)
-    assert page.locator(".status-bar__tab--active").inner_text() == "Inicio"
+    expect(active).to_have_text("Inicio", timeout=15_000)
 
 
 def test_search_with_results(page):
