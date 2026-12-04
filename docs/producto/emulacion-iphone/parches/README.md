@@ -14,8 +14,11 @@ nxnative que Mario Party, con su lugar fijo; LM3 bajó la partida de Mario Party
 
 1. Copiar `ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas/*.swift` a `ios/DukeX/DukeX/OrbitalPartidas/` y agregarlos al
    destino DukeX en Xcode (el parche no lleva el `project.pbxproj`).
-2. El ícono (UJ-4): `scripts/icono_de_consola/icono_de_consola.py Xbox ios/DukeX/DukeX/Assets.xcassets/AppIconGC.appiconset/dukex_gc_1024.png`.
-3. Compilar (2 dic 2026; MoltenVK de `KhronosGroup/MoltenVK`, la xcframework dinámica; el nombre «Orbital Xbox» va en
+2. El control de Orbital (CT-A): `xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/piel-transparente.swift
+   "ios/DukeX/DukeX/Skins/DukeX Default.manicskin" ios/DukeX/DukeX/Skins/Orbital.manicskin xbox` (la carpeta `Skins` va
+   entera a la app; un juego que abrió Orbital usa esta piel, parado y acostado).
+3. El ícono (UJ-4): `scripts/icono_de_consola/icono_de_consola.py Xbox ios/DukeX/DukeX/Assets.xcassets/AppIconGC.appiconset/dukex_gc_1024.png`.
+4. Compilar (2 dic 2026; MoltenVK de `KhronosGroup/MoltenVK`, la xcframework dinámica; el nombre «Orbital Xbox» va en
    `XEMU_IOS_DISPLAY_NAME` porque el parche no lleva el `project.pbxproj`):
 
    ```bash
@@ -42,6 +45,9 @@ Qué cambia el parche:
   al menú de DukeX y «Volver a Orbital» cierra y regresa. El telón de Orbital va desde el pedido hasta que el juego corre.
   De los ajustes de Orbital aplica botones, qué tanto se ven, vibrar, sonido e idioma (en la EEPROM antes de encender:
   `user_section + 0x2C`, 1 inglés y 5 español, con su suma recalculada; `IdiomaDeXbox` en `OrbitalJugar.swift`).
+- **El control de Orbital (CT-A, 3 dic 2026)**: un juego que abrió Orbital usa `Skins/Orbital.manicskin`
+  (`ManicSkin.bundledOrbital`): botones sueltos y transparentes encima del juego, que acostado ocupa todo el alto. Abierto
+  desde DukeX, la piel que elegiste. Con un control conectado, DukeX la esconde sola.
 - **Juegos que bajó Orbital**: DukeX también lista `Juegos/dukex/<juego>/` del grupo `group.mx.iracheta.orbital.juegos` (solo
   los lee; las bajadas a medias no cuentan). **Sin repetidos:** si el mismo archivo está en ROMs y en esa carpeta, se ve una
   vez, el de Orbital.
@@ -81,6 +87,11 @@ Reconstruido el 2 dic 2026 (las fuentes de antes se perdieron con `/var/tmp`). `
 
 Qué cambia el parche:
 
+- **El control de Orbital (CT-A, 3 dic 2026)**: antes de compilar, `xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/piel-transparente.swift
+  Source/iOS/App/Common/Resources/BundledSkins/gamecubepocket.manicskin
+  Source/iOS/App/Common/Resources/BundledSkins/orbital-gamecube.manicskin gamecube`. Al abrir, `OrbitalControllerSkin` (en
+  `BundledControllerSkins.swift`, para no regenerar el proyecto) la instala en la biblioteca de pieles (otra vez si cambió
+  su huella) y `SkinLibrary.selectedSkin` la devuelve para el control de GameCube cuando el juego lo abrió Orbital.
 - **Identidad**: `mx.iracheta.orbital.gamecube` (Release Non-Jailbroken, en `Project.swift`); sin iCloud del otro equipo;
   grupo `group.mx.iracheta.orbital.juegos` y llavero `B7KRCF776Z.mx.iracheta.orbital.partidas`.
 - **«Jugar» desde Orbital** (`Common/Orbital/OrbitalJugar.swift`, nuevo): `orbital-icube://jugar` toma el pedido del
