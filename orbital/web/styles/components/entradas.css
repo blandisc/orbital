@@ -50,7 +50,9 @@
 /* EN8 «Para esta noche» (TonightBand): de fondo, la enfocada, borrosa y oscura (sin color agregado), que se desvanece arriba
    y abajo (FR-A); a la izquierda su marco (ArtFrame) con el paisaje, su logo y «Ver ahora» a todo lo ancho; a la derecha el
    ánimo, el título y las cinco en póster enteros (2:3). Nada se mueve solo: la enfocada sube un poco, las demás se apagan. */
-.band { position: relative; display: grid; grid-template-columns: var(--band-frame-width) minmax(0, 1fr); align-items: stretch; gap: var(--space-8);
+/* Pasada de diseño (4 dic 2026): los pósters miden lo suyo (2:3) y el arte grande toma todo lo demás, de arriba abajo: antes
+   quedaba un hueco a la derecha de los pósters y el arte, chico, flotaba a media altura. */
+.band { position: relative; display: grid; grid-template-columns: minmax(var(--band-frame-width), 1fr) auto; align-items: stretch; gap: var(--space-8);
   height: 100%; padding: var(--space-4) var(--page-gutter); overflow: hidden; }
 .band__atmosphere { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
   filter: blur(var(--band-blur)) brightness(var(--band-dim));
@@ -58,7 +60,7 @@
   mask-image: linear-gradient(to bottom, transparent, var(--mask-solid) var(--band-fade), var(--mask-solid) calc(100% - var(--band-fade)), transparent); }
 .band__hero, .band__side { position: relative; z-index: var(--z-raised); min-width: 0; }
 /* Solo el arte, grande (4 dic 2026: sin marco doble). */
-.band__hero { display: block; width: 100%; align-self: center; aspect-ratio: 16 / 9; padding: 0; border: 0; overflow: hidden; cursor: pointer;
+.band__hero { display: block; width: 100%; height: 100%; align-self: stretch; padding: 0; border: 0; overflow: hidden; cursor: pointer;
   border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--edge-hairline); }
 .band__still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .band__hero::after { content: ""; position: absolute; inset: 0; background: var(--gradient-art-base); }
@@ -67,14 +69,14 @@
 .band__title { right: var(--space-2); text-align: left; font-size: var(--type-card-title); font-weight: var(--type-card-title-weight);
   letter-spacing: var(--type-card-title-tracking); line-height: var(--leading-title); color: var(--color-text); text-shadow: var(--shadow-text-strong);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.band__side { display: flex; flex-direction: column; gap: var(--space-2); }
+.band__side { display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-2); } /* los pósters terminan donde termina el arte */
 .band__head { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .band__reason { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .band__name { margin: 0; font-size: var(--type-heading); font-weight: var(--type-heading-weight); letter-spacing: var(--type-heading-tracking);
   line-height: var(--leading-title); text-shadow: var(--shadow-text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Cada póster entero, en 2:3 (4 dic 2026: llenando el ancho, la caja era más ancha que el póster y el recorte se comía el
    nombre impreso abajo: el tercero de «De miedo» quedaba como una silueta muda). */
-.band__track { flex: 1; min-height: 0; display: flex; gap: var(--space-2); padding-top: var(--space-1); }
+.band__track { flex: none; height: var(--band-poster); display: flex; gap: var(--space-2); padding-top: var(--space-1); }
 .band__poster { position: relative; flex: none; height: 100%; aspect-ratio: 2 / 3; min-height: 0; padding: 0; border: 0; overflow: hidden; cursor: pointer; border-radius: var(--card-radius);
   background: var(--color-surface); box-shadow: var(--edge-hairline); opacity: var(--opacity-near);
   transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out); }

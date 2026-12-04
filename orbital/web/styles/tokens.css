@@ -303,6 +303,7 @@
      se desvanece arriba y abajo (FR-A). */
   --band-height: 19rem;
   --band-frame-width: 22rem;
+  --band-poster: 11rem; /* el alto de los cinco pósters (2:3, enteros): fijo para que su columna mida lo suyo */
   --band-blur: 40px;
   --band-dim: .45;
   --band-fade: 3rem;
