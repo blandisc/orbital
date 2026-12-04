@@ -1,9 +1,9 @@
 import { followedMenu, languageAddMenu, languageMenu, languagesMenu } from "../core/menus.js";
 import { failure, retry } from "../core/notices.js";
 
-/** Comandos de cuentas y servicios: Stremio, Trakt, OneDrive, el iPhone, claves y lo recordado.
+/** Comandos de cuentas y servicios: Trakt, OneDrive, el iPhone, claves y lo recordado.
  * Cada comando es una entrada de la tabla: `runCommand` (main.js) busca aquí antes de su propio switch. */
-export function accountCommands({ UNDO_MS, openSources, cloudSay, debridLogin, debridServiceMenu, debridSignupMenu, renderHints, debridCancelMenu, deviceMenu, deviceRemoveMenu, stremioLogoutMenu, explainerMenu, addonMenu, api, applySettings, moviesSetupMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, keysMenu, torrentioMenus, loadCuration, loadLibrary, nested, onedriveFolderMenu, onedriveMenu, openMenu, rememberedMenu, sound, state, stremioAccountMenu, traktAccountMenu, ui }) {
+export function accountCommands({ UNDO_MS, openSources, cloudSay, debridLogin, debridServiceMenu, debridSignupMenu, renderHints, debridCancelMenu, deviceMenu, deviceRemoveMenu, explainerMenu, addonMenu, api, applySettings, moviesSetupMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, keysMenu, torrentioMenus, loadCuration, loadLibrary, nested, onedriveFolderMenu, onedriveMenu, openMenu, rememberedMenu, sound, state, traktAccountMenu, ui }) {
   const addons = (status) => applySettings({ ...state.settings, addons: status });
   const torrentioEntry = () => (state.settings?.addons?.entries || []).find((e) => e.template === "torrentio");
   const commands = {
@@ -132,36 +132,6 @@ export function accountCommands({ UNDO_MS, openSources, cloudSay, debridLogin, d
       // «Subir», «Quitar» o un idioma agregado regresan a tu lista de idiomas; lo demás se queda donde estás.
       const where = command.back && context.stack?.length ? { ...context, stack: context.stack.slice(0, -1) } : context;
       return openMenu(build(torrentioEntry()), where);
-    },
-    "stremio-account": async (command, context) => {
-      return openMenu(stremioAccountMenu(state.settings), nested(context));
-    },
-    // Fernando, 4 nov: tu Mi lista de Stremio a «Mi lista Stremio» de Trakt; si llegó todo, se desconecta la cuenta.
-    "stremio-to-trakt": async () => {
-      ui.toast.show("Pasando tu Mi lista de Stremio a Trakt…");
-      const res = await api.stremioToTrakt();
-      addons(res);
-      applySettings(await api.settings());
-      ui.sheet.close();
-      const d = res.done || {};
-      if (!d.unlinked) {
-        sound.play("error");
-        // «Reintentar» pasa otra vez los que faltan (lo que ya llegó no se repite en Trakt).
-        return ui.toast.show(`Llegaron ${d.in_list} de ${d.stremio} a Trakt`, failure(retry(() => commands["stremio-to-trakt"]()),
-          { detail: "No desconecté Stremio: faltan algunos (sin IMDb o Trakt no los aceptó)" }));
-      }
-      state.stremioLinked = false;
-      sound.play("select");
-      ui.toast.show(`Pasé ${d.stremio} a «Mi lista Stremio» en Trakt`, { tone: "success", detail: "Stremio quedó desconectado; sigue de respaldo para torrents" });
-      return loadLibrary();
-    },
-    "stremio-logout-ask": async (command, context) => openMenu(stremioLogoutMenu(command), nested(context)),
-    "stremio-logout": async (command, context) => {
-      await api.stremioLogout();
-      ui.sheet.close();
-      state.stremioLinked = false;
-      ui.toast.show("Stremio desconectado");
-      return loadLibrary();
     },
     "keys-menu": async (command, context) => {
       return openMenu(keysMenu(command.service), nested(context));

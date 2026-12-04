@@ -30,8 +30,6 @@ SETTINGS = {
     "internet_subtitles": {True, False},  # OpenSubtitles viene con Orbital, ya no es complemento (Fernando, 3 nov 2026)
     "title_language": {"es", "en"},  # ID-A: títulos y sinopsis en español o en inglés (aparte de la app, como el iPhone)
     "scare_marks": {True, False},  # PA7-B: los sustos de la película marcados en la barra del reproductor (Where's The Jump)
-    "stremio_copy": {True, False},  # corte S5: Stremio sigue recibiendo copia de tu avance y de Mi lista
-    "stremio_role": {"both", "backup"},  # corte S5: «backup» = ya no se lee (Trakt manda); se pone al traer lo tuyo
     "close_previous": {True, False},  # la frase de Alexa debajo de los botones del héroe
     "game_mode": {"heavy", "off"},  # modo juego: cerrar la ventana de Orbital mientras juegas Switch, Wii U…
     "game_resolution": {"lower", "native"},
@@ -99,10 +97,10 @@ def router(d: Deps) -> APIRouter:
 
     @r.get("/api/ui")
     def ui_info() -> dict:
-        # `sources`: hay complementos que dan versiones (tu lista de Orbital). Desde que la TV ya no usa la cuenta de
-        # Stremio (4 nov), eso y no la cuenta decide si la ficha busca versiones y si «Ver» las elige Orbital.
-        return {"can_exit": kiosk is not None, "stremio_linked": catalog.stremio_linked, "sources": catalog.watch.has_addons,
-                "player": "orbital" if catalog.native_player else "stremio",
+        # `sources`: hay complementos que dan versiones (tu lista de Orbital): decide si la ficha busca versiones.
+        # `player`: «orbital» si se puede ver aquí (complementos y reproductor); «none» si no.
+        return {"can_exit": kiosk is not None, "sources": catalog.watch.has_addons,
+                "player": "orbital" if catalog.native_player else "none",
                 # Alexa configurada (token fijo): la interfaz enseña frases que puedes decirle.
                 "alexa": d.alexa_ready}
 
@@ -141,11 +139,11 @@ def router(d: Deps) -> APIRouter:
                 "reduce_motion": False, "sounds": True, "voice_tips": True,
                 "game_idle_minutes": d.config.sessions.game_idle_minutes,
                 "video_idle_minutes": d.config.sessions.video_idle_minutes,
-                "close_previous": d.config.sessions.close_previous, "screensaver_minutes": 10, "video_home": "pip", "rd_auto_request": True, "internet_subtitles": True, "scare_marks": True, "stremio_copy": True, "stremio_role": "both", "game_mode": "heavy",
+                "close_previous": d.config.sessions.close_previous, "screensaver_minutes": 10, "video_home": "pip", "rd_auto_request": True, "internet_subtitles": True, "scare_marks": True, "game_mode": "heavy",
                 "game_resolution": "lower", "title_language": catalog.watch.title_language(),
                 **catalog.state.settings(),
                 "languages": catalog.watch.languages,  # N4-A: Ajustes › Tus idiomas
-                "stremio_linked": catalog.stremio_linked, "alexa": d.alexa_ready, "alexa_last": d.alexa_last,
+                "alexa": d.alexa_ready, "alexa_last": d.alexa_last,
                 # Ajustes › Tele y voz: si la tele (Roku) se prende con Orbital y a qué entrada cambia («Probar» solo si está).
                 "tv": {"configured": bool(d.config.tv.host), "input": d.config.tv.input},
                 # «Para ti»: Ajustes › Cuentas enseña Trakt, TMDB y RAWG (y si su clave ya está).

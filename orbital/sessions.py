@@ -1,7 +1,7 @@
-"""Abrir cosas y saber cuándo terminan: juegos, emuladores, apps, Stremio y GeForce NOW.
+"""Abrir cosas y saber cuándo terminan: juegos, emuladores, apps y GeForce NOW.
 
 Recibe "abre esto", fija la pantalla de carga, lo lanza y lo vigila; al cerrarse guarda el tiempo
-jugado, trae Orbital al frente y publica el evento "closed" (lo escuchan la interfaz, Stremio y Steam).
+jugado, trae Orbital al frente y publica el evento "closed" (lo escuchan la interfaz y Steam).
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from . import companion, display, emulator_clock, emulator_input, focus, health,
 from .config import Config
 from .events import EventBus
 from .launcher import Launcher
-from .library import cinemeta, geforcenow, steam, stremio
+from .library import geforcenow, steam
 from .library.models import LibraryItem
 from .players import players
 from .state import State
@@ -158,12 +158,14 @@ class Sessions:
         # Antes de cerrar lo que estaba abierto: si esto no se puede abrir, no se pierde el juego en curso.
         if runner_id and item.runners and not any(r.id == runner_id for r in item.runners):
             raise NotLaunchable(f"{item.title} no se abre con ese emulador")
+        if item.source in ("stremio", "cinemeta"):  # una película o serie se ve desde su ficha, en el reproductor de Orbital
+            raise NotLaunchable(f"{item.title} se ve desde Películas y series")
         if not self._launchable(item, runner_id):
             raise NotLaunchable(f"{item.title} no tiene forma de lanzarse")
         runner = self.runner_for(item, runner_id)
         running = self.launcher.status()
         if (running and running["id"] == item.id and running.get("pid") and not retry and (runner or item.argv)
-                and item.source not in ("stremio", "cinemeta", "geforcenow")
+                and item.source != "geforcenow"
                 and (runner is None or running.get("runner") in (None, runner.name))):
             # Ya se está abriendo (aún sin ventana a la cual volver): otra copia quedaría huérfana.
             log.info("%s ya está abierto: no abro otra copia", item.title)
@@ -176,10 +178,6 @@ class Sessions:
             self.before_launch(item.id)
         if not self.plays_lowered(item, runner):
             display.resolution.restore()  # nada que no sea Switch o Xbox 360 se abre con la tele en 1080p
-        if item.source in ("stremio", "cinemeta") or item.id == "media:stremio":
-            self.open_stremio(item.uri if item.id != "media:stremio" else None, item.title)
-            self._record_launch(item.id)
-            return item
         if item.source == "geforcenow":
             # La app es de instancia única: se vigila por ejecutable. Los juegos también los abre la app (con su ruta); un
             # juego sigue mientras la ventana de la app lleva su nombre (al salir, la app vuelve a su biblioteca y sigue).
@@ -270,7 +268,7 @@ class Sessions:
         title_switch.start(folder, still_playing, relaunch)
 
     def _launchable(self, item: LibraryItem, runner_id: str | None) -> bool:
-        if item.source in ("stremio", "cinemeta", "geforcenow") or item.id == "media:stremio":
+        if item.source == "geforcenow":
             return True
         return bool(item.argv or item.uri or self.runner_for(item, runner_id))
 
@@ -422,33 +420,6 @@ class Sessions:
         """B en la pantalla de carga: deja de esperar y muestra lo que haya."""
         self._reveal_skip.set()
 
-    def open_stremio(self, uri: str | None, title: str) -> None:
-        """Abre Stremio (opcionalmente en un enlace) y lo vigila por su ejecutable: si ya estaba
-        abierto, el proceso que lanzamos le pasa el enlace y termina al instante."""
-        argv = stremio.find_stremio(self.config.stremio)
-        if argv:
-            self.launcher.run([*argv, uri] if uri else argv)
-            self.launcher.track_exe("media:stremio", title, Path(argv[0]).name, runner="Stremio")
-            # Si Stremio ya estaba abierto, recibe el enlace en su ventana de siempre... detrás de
-            # Orbital: sin esto, "no pasa nada". La traemos al frente cuando exista.
-            in_player = bool(uri and uri.startswith("stremio:///player/"))
-            threading.Thread(target=focus.bring_app_to_front, args=(Path(argv[0]).name,),
-                             kwargs={"fullscreen": in_player}, daemon=True).start()
-        else:
-            self.launcher.open_uri(uri or "stremio://")
-            self.launcher.track("media:stremio", title, None)
-
-    def play_stremio(self, kind: str, meta_id: str, video_id: str | None, title: str) -> str:
-        """Reproduce directo (autoPlay) una película o un episodio elegido en Orbital."""
-        uri = cinemeta.play_link(kind, meta_id, video_id)
-        self.open_stremio(uri, title)
-        return uri
-
-    def search_media(self, query: str) -> str:
-        uri = stremio.search_uri(query)
-        self.open_stremio(uri, f"Stremio: {query}")
-        return uri
-
     def _retry_quick_crash(self, item_id: str, title: str, seconds: float) -> bool:
         """Un emulador que se cerró solo en los primeros segundos se abre otra vez (una sola). La
         pantalla de carga sigue; si vuelve a tronar, se avisa como siempre."""
@@ -476,7 +447,7 @@ class Sessions:
 
     def session_ended(self, item_id: str, title: str, seconds: float) -> None:
         """El juego o emulador se cerró: guarda el tiempo, vuelve a Orbital y publica "closed"
-        (Stremio refresca Seguir viendo y Steam relee sus horas al escucharlo)."""
+        (Steam relee sus horas al escucharlo)."""
         self.state.record_session(item_id, seconds)
         if self._retry_quick_crash(item_id, title, seconds):
             return

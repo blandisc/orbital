@@ -9,9 +9,9 @@ import threading
 import time
 from dataclasses import asdict
 
-from ..library import addons, debrid, stremio_api, torrentio
+from ..library import addons, debrid, torrentio
 from ..net import NET_FAILURES
-from .base import ADDONS_KEY, DEBRID_SERVICE, RD_STATUS_TTL, STREMIO_KEY, account_pref
+from .base import ADDONS_KEY, DEBRID_SERVICE, RD_STATUS_TTL, account_pref
 from .items import addon_gives
 from .library import _Library
 
@@ -145,37 +145,8 @@ class _Accounts(_Library):
             entries.append(row)
         raw = self.addon_list._raw()
         return {"source": self.addon_list.source, "imported_at": self.addon_list.imported_at,
-                "stremio_linked": self.stremio_linked, "entries": entries,
+                "entries": entries,
                 "changed_by": raw.get("changed_by_name") or raw.get("changed_by"), "changed_at": raw.get("changed_at")}
-
-    def _copy_stremio_addons(self) -> None:
-        """Lo que salía de tu cuenta de Stremio pasa a tu lista, una sola vez y sin preguntar (Fernando, 4 nov: Stremio ya
-        no es para traer complementos). Sin internet o sin la cuenta se intenta en el siguiente arranque; mientras, las
-        fuentes salen de tu lista (Torrentio de Orbital)."""
-        try:
-            done = self.import_addons()
-            log.info("Copié tus complementos de Stremio a tu lista: %s", done)
-        except Exception as exc:  # noqa: BLE001 — sin internet, sin cuenta o una respuesta rara: se intenta en el siguiente arranque
-            log.info("Todavía no pude copiar tus complementos de Stremio: %s", exc)
-
-    def import_addons(self) -> dict:
-        """Copia tus complementos de la cuenta de Stremio a tu lista (solo para no perder nada al dejar de leerlos de ahí:
-        `_copy_stremio_addons`). Ya no hay botón para esto."""
-        key = self.credentials.get(STREMIO_KEY)
-        if not key:
-            raise ValueError("Primero conecta tu cuenta de Stremio")
-        result = self.stremio_client.request("addonCollectionGet", {"authKey": key, "update": True})
-        raw = result.get("addons") if isinstance(result, dict) else None
-        found = []
-        for item in raw if isinstance(raw, list) else []:
-            if isinstance(item, dict) and isinstance(item.get("transportUrl"), str):
-                manifest = item.get("manifest") if isinstance(item.get("manifest"), dict) else None
-                url = addons.manifest_url(item["transportUrl"])
-                if url:
-                    found.append(((manifest or {}).get("name") or "", url, manifest))
-        done = self.addon_list.import_from_stremio(found)
-        self.addons.forget()
-        return done
 
     def change_addon(self, ident: str, action: str) -> dict:
         """Prender, apagar, subir, bajar o quitar uno de tu lista. Quitar devuelve lo quitado para «Deshacer»."""
@@ -292,83 +263,19 @@ class _Accounts(_Library):
                              "detail": f"La ves en Ajustes › Cuentas › {name}"})
 
     def set_addon_source(self, source: str) -> dict:
-        """Solo «own» (4 nov: ya no se regresa a los de tu cuenta de Stremio). ValueError con otra cosa."""
+        """Solo «own» (las fuentes siempre salen de tu lista). ValueError con otra cosa."""
         self.addon_list.set_source(source)
         self.addons.forget()
         return self.addon_status()
 
-    def bring_from_stremio(self) -> dict:
-        """«Traer de tu Stremio» (SS-8, corte S5): tus complementos (si no los habías traído) y Mi lista de Stremio a la
-        watchlist de Trakt; desde ahí Stremio ya no se lee y solo recibe copia si la dejas. Sin Trakt, ValueError: Stremio
-        sigue siendo tu lista (P-4). Devuelve {"addons", "my_list", "already"}."""
-        auth = self.credentials.get(STREMIO_KEY)
-        if not auth:
-            raise ValueError("Primero conecta tu cuenta de Stremio")
-        trakt = self.trakt_library.client()
-        if trakt is None:
-            raise ValueError("Primero conecta Trakt: tu avance y Mi lista van ahí")
-        brought = self.import_addons() if not self.addon_list.imported_at else {"added": 0, "kept": 0, "skipped": 0}
-        raw = self.stremio_client.library(auth)
-        mine = [w for w in stremio_api.parse_library(raw) if w.in_library and w.type in ("movie", "series")]
-        try:
-            have = {str(e.get("imdb") or e.get("id") or "") for e in trakt.watchlist() if isinstance(e, dict)}
-        except Exception:  # noqa: BLE001 — sin la lista de Trakt se intenta agregar todo (agregar dos veces no duplica)
-            have = set()
-        added = already = 0
-        for w in mine:
-            if w.id in have:
-                already += 1
-                continue
-            try:
-                trakt.set_watchlist(w.type, w.id, True)
-                added += 1
-            except Exception as exc:  # noqa: BLE001 — uno que falla no detiene a los demás
-                log.info("No pude pasar %s a Mi lista de Trakt: %s", w.id, exc)
-        self.state.set_setting("stremio_role", "backup")
-        self.refresh_trakt(background=True)
-        self.refresh_stremio(background=True)
-        return {"addons": brought.get("added", 0), "my_list": added, "already": already}
-
-    STREMIO_LIST = "Mi lista Stremio"
-
-    def move_stremio_to_trakt_list(self) -> dict:
-        """Fernando, 4 nov 2026: «Crear una nueva lista en Trakt que se llame Mi lista Stremio. Pásalo todo y luego
-        quítala.» Todo lo de tu Mi lista de Stremio (películas y series) va a esa lista personal de Trakt (no a tu
-        watchlist; en Stremio no se borra nada). Se comprueba leyendo la lista de vuelta y, solo si llegó todo, se
-        desconecta tu cuenta de Stremio de la TV (queda como respaldo para ver torrents). ValueError sin Trakt o sin la
-        cuenta. Devuelve {"stremio", "in_list", "missing", "unlinked", "list_id"}."""
-        auth = self.credentials.get(STREMIO_KEY)
-        if not auth:
-            raise ValueError("Tu cuenta de Stremio ya no está conectada")
-        trakt = self.trakt_library.client()
-        if trakt is None:
-            raise ValueError("Primero conecta Trakt: ahí va tu lista")
-        raw = self.stremio_client.library(auth)
-        mine = [w for w in stremio_api.parse_library(raw) if w.in_library and w.type in ("movie", "series")]
-        list_id = trakt.named_list(self.STREMIO_LIST, create=True)
-        if not list_id:
-            raise ValueError("Trakt no creó la lista")
-        trakt.add_list_items(list_id, [(w.type, w.id) for w in mine])
-        have = {str(e.get("imdb")) for e in trakt.list_items(list_id) if isinstance(e, dict)}
-        missing = [w.id for w in mine if w.id not in have]  # también lo que no tiene IMDb (Trakt no lo acepta)
-        unlinked = not missing
-        if unlinked:
-            self.unlink_stremio()
-            self.state.set_setting("stremio_role", "backup")
-            self.refresh_trakt(background=True)
-        log.info("Mi lista de Stremio a Trakt: %d de %d (faltan %s); cuenta %s", len(mine) - len(missing), len(mine),
-                 missing[:10], "desconectada" if unlinked else "conectada")
-        return {"stremio": len(mine), "in_list": len(mine) - len(missing), "missing": missing, "unlinked": unlinked,
-                "list_id": list_id}
-
-    def own_addons(self) -> list[str]:  # los de `orbital stremio addon add`, de antes de tu lista (S1)
+    def own_addons(self) -> list[str]:  # los de `orbital addons add`, de antes de tu lista (S1)
         return addons.clean_urls(self.credentials.get(ADDONS_KEY))
 
     def add_addon(self, url: str) -> addons.Addon:
         """Agrega un complemento tuyo (comprueba antes que responde y que da algo que Orbital usa)."""
         clean = addons.manifest_url(url)
         if not clean:
-            raise ValueError("Eso no es la dirección de un complemento (https://…/manifest.json o stremio://…)")
+            raise ValueError("Eso no es la dirección de un complemento (https://…/manifest.json)")
         try:
             found = addons.parse_manifest(addons.fetch_json(clean), clean)
         except NET_FAILURES as exc:
@@ -376,12 +283,12 @@ class _Accounts(_Library):
         if not found:
             raise ValueError("Ese complemento no da fuentes, subtítulos, fichas ni catálogos")
         self.credentials.set(ADDONS_KEY, [*self.own_addons(), clean])
-        self.addon_list.import_from_stremio([(found.name, clean, None)])  # 4 nov: las fuentes salen de tu lista
+        self.addon_list.add_own([(found.name, clean, None)])  # 4 nov: las fuentes salen de tu lista
         self.addons.forget()
         return found
 
     def remove_addon(self, number: int) -> str:
-        """Quita el complemento número `number` (1 = el primero de `orbital stremio addons`)."""
+        """Quita el complemento número `number` (1 = el primero de `orbital addons list`)."""
         own = self.own_addons()
         if not 1 <= number <= len(own):
             raise ValueError(f"No hay complemento {number}: tienes {len(own)}")

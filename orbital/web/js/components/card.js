@@ -21,7 +21,6 @@ export const coverSrc = (url) => (typeof url === "string" && url.startsWith("/ap
 /** El ícono de una app: el que trae (ES-DE) o el logotipo de su plataforma. */
 const APP_ICONS = {
   "steam:bigpicture": "img/consoles/steam.svg", "app:geforcenow": "img/consoles/geforcenow.svg",
-  "media:stremio": "img/consoles/stremio.svg", // el lanzador de video, con su marca
 };
 export const appIcon = (item) => (item.category === "apps" ? item.extra?.icon || APP_ICONS[item.id] || null : APP_ICONS[item.id] ?? null);
 

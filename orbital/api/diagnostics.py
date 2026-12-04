@@ -1,7 +1,7 @@
 """Diagnóstico: qué ve Orbital de su equipo, en una sola pantalla.
 
 Lo primero que hay que mirar cuando algo "no sale": en qué carpetas vive, si Windows le redirige
-AppData, si encuentra mpv/ES-DE/Stremio, memoria y los últimos avisos del registro (sin claves).
+AppData, si encuentra mpv/ES-DE, memoria y los últimos avisos del registro (sin claves).
 """
 
 from __future__ import annotations
@@ -71,7 +71,6 @@ def collect(d: Deps) -> dict:
             "mpv": player.find_mpv(),
             "esde": catalog.esde is not None,
             "steam": str(catalog.steam_root) if catalog.steam_root else None,
-            "stremio": catalog.stremio_linked,
             "alexa": d.alexa_ready,
             "alexa_last": d.alexa_last,
         },

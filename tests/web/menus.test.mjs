@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cloudRow, CLOUD_ROW, debridCancelMenu, debridRemoteMenu, languageAddMenu, languageMenu, languagesMenu, moviesSetupMenu, stremioAccountMenu, torrentioHidden, torrentioLanguageMenu, torrentioLanguagesMenu, torrentioMenu, torrentioProvidersMenu, torrentioQualitiesMenu, torrentioSummary } from "../../orbital/web/js/core/menus.js";
+import { cloudRow, CLOUD_ROW, debridCancelMenu, debridRemoteMenu, languageAddMenu, languageMenu, languagesMenu, moviesSetupMenu, torrentioHidden, torrentioLanguageMenu, torrentioLanguagesMenu, torrentioMenu, torrentioProvidersMenu, torrentioQualitiesMenu, torrentioSummary } from "../../orbital/web/js/core/menus.js";
 import { addonHealth, addonMenu, addonRows, cloudSay, debridForm, debridServiceMenu, debridSignupMenu, explainerMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, debridRow, requestedBy, requestLabel, stepSetting } from "../../orbital/web/js/core/menus.js";
 import { alexaMenu, artMenu, capturesMenu, memoryMenu, controlsMenu, diagnosticsMenu, exitMenu, foldersMenu, forYouMenu, gameMenu, keysMenu, mainMenu, nextSetting, powerConfirmMenu, powerMenu, quickMenu, runnerMenu, scrobbleHint, segmentable, settingLabel, SETTINGS_CATEGORIES, settingsCategory, settingsMeta, settingsMissing, setupMenu, stopMenu, switchMenu, tourMenu, tvSetupMenu, updateMenu, windowsMenu } from "../../orbital/web/js/core/menus.js";
 
@@ -132,18 +132,18 @@ test("ajustes: nombres de sofá, cada opción con su valor y A pasa al siguiente
   assert.deepEqual(languageMenu(languages, "en").options[0].command, { type: "languages-set", languages: ["es-419", "en", "original", "es-ES"], back: true });
   assert.ok(languageAddMenu(languages).options.every((o) => !languages.includes(o.command.languages.at(-1)) && o.command.languages.length === 5));
   assert.equal(nextSetting("subtitles", ""), "en"); // da la vuelta
-  const accounts = settingsCategory("accounts", { stremio_linked: false });
-  assert.deepEqual(accounts.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Conectar un aparato", ""]]); // 4 nov: Stremio ya no se conecta
+  const accounts = settingsCategory("accounts", {});
+  assert.deepEqual(accounts.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Conectar un aparato", ""]]); // 3 dic 2026: sin Stremio
   assert.deepEqual(accounts.options[0].command, { type: "rd-account" }); // Real-Debrid primero (SS-1); sin cuenta, primero eliges tu nube (18 nov)
   assert.deepEqual(accounts.options[1].command, { type: "phone-link" }); // un QR para la cámara del iPhone
-  const keys = settingsCategory("accounts", { stremio_linked: true, trakt: { configured: false },
+  const keys = settingsCategory("accounts", { stremio_linked: true, trakt: { configured: false }, // una TV vieja que aún lo diga: ya no sale
     para_ti: { trakt: { configured: false }, tmdb: true, rawg: false, saved: ["tmdb"] } });
-  assert.deepEqual(keys.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Trakt", "Configurar"], ["Conectar un aparato", ""], ["Stremio", "Pasar a Trakt"], ["Claves de Explorar", undefined],
+  assert.deepEqual(keys.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Trakt", "Configurar"], ["Conectar un aparato", ""], ["Claves de Explorar", undefined],
     // AJ-8 (25 nov 2026, V1): «Agregar clave» (y en Letterboxd, que es tu usuario, «Agregar usuario»), no «Agregar» a secas.
     ["TMDB", "✓ Guardada"], ["RAWG", "Agregar clave"], ["MDBList", "Agregar clave"], ["SteamGridDB", "Agregar clave"], ["Letterboxd", "Agregar usuario"], ["Clave de Trakt", "Agregar clave"]]);
-  assert.deepEqual(keys.options[5].command, { type: "keys-menu", service: "tmdb" });
+  assert.deepEqual(keys.options[4].command, { type: "keys-menu", service: "tmdb" });
   assert.deepEqual(keys.options[1].command, { type: "keys", service: "trakt" }); // sin la aplicación, Trakt lleva a escribirla
-  assert.deepEqual(keys.options[6].command, { type: "keys", service: "rawg" });
+  assert.deepEqual(keys.options[5].command, { type: "keys", service: "rawg" });
   assert.deepEqual(keysMenu("tmdb").options.map((o) => o.command.type), ["close", "keys", "keys-remove"]);
 });
 
@@ -800,13 +800,6 @@ test("resumen sin Stremio: lo que falta para películas y series (corte S4, AD-1
   assert.deepEqual(labels({ realdebrid: { linked: true, days: 18 } }), []);
   assert.deepEqual(labels({ addons: { entries: [{ template: "opensubtitles", on: true }, { template: "torrentio", on: false }] } }), ["No tienes complementos prendidos"]);
   assert.deepEqual(labels({ addons: { entries: [{ template: "torrentio", on: true, health: { state: "down" } }] } }), ["Torrentio no contesta"]);
-});
-
-test("cuentas › Stremio (Fernando, 4 nov): pasar tu Mi lista a «Mi lista Stremio» de Trakt y desconectar", () => {
-  const menu = stremioAccountMenu({ trakt: { linked: true } });
-  assert.deepEqual(menu.options.map((o) => o.label), ["Pasar a Trakt y desconectar", "Desconectar sin pasarla", "Dejarlo conectado"]);
-  assert.deepEqual(menu.options[0].command, { type: "stremio-to-trakt" });
-  assert.equal(stremioAccountMenu({ trakt: { configured: true } }).options[0].command.type, "trakt-link"); // sin Trakt, primero Trakt
 });
 
 test("complementos: si la lista la cambiaste en el iPhone, se dice arriba (corte S6)", () => {

@@ -1,8 +1,8 @@
 """El estado que comparten las piezas de Watch y lo poco que todas usan (las claves guardadas, qué hay prendido).
 
 Dueño del estado: Watch.__init__ (watch/__init__.py) lo arma una sola vez; aquí solo se declara, para que cada
-pieza sepa qué hay. Los candados son de quien los usa: `_stremio_busy`, `_stremio_publish` y `_saving` de la
-biblioteca (library.py), `_trakt_busy` de Trakt (library.py), `_CACHE_LOCK` del caché de Stremio (library.py).
+pieza sepa qué hay. Los candados son de quien los usa: `_publish_lock` de la biblioteca (library.py),
+`_trakt_busy` de Trakt (library.py), `_CACHE_LOCK` del caché de lo tuyo de videos (library.py).
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from ..config import Config
 from ..credentials import Credentials
 from ..events import EventBus
 from ..launcher import Launcher
-from ..library import cinemeta, debrid, localize, stremio_api
+from ..library import cinemeta, debrid, localize
 from ..library.models import LibraryItem
 from ..rd_requests import RdRequests
 from ..scrobble import TraktScrobbler
@@ -29,7 +29,10 @@ from .items import HeardTracks, ScareMaps
 
 log = logging.getLogger("orbital.watch")  # el mismo nombre de siempre: los avisos y la bitácora no cambian
 
-STREMIO_KEY = "stremio_auth_key"
+# La sesión de Stremio que la TV guardaba antes del 3 dic 2026 (Stremio fuera de la TV, como el iPhone): al arrancar se olvida.
+FORGOTTEN_STREMIO_KEY = "stremio_auth_key"
+# Sin Trakt no hay dónde guardar Mi lista ni Seguir viendo (se muestra tal cual).
+NOT_LINKED = "Para eso, conecta Trakt en Ajustes › Cuentas."
 ADDONS_KEY = "stremio_addons"  # tus complementos: cifrados como la clave de sesión (sus URLs llevan claves)
 RD_KEY = "realdebrid_token"  # la clave fija de tu Real-Debrid, propia de la consola (corte S2), cifrada como las demás
 RD_ACCOUNT = "rd:account"
@@ -51,7 +54,6 @@ def debrid_causes(service: str = "realdebrid") -> dict[str, tuple[str, str]]:
 
 
 DEBRID_CAUSES = debrid_causes()  # las de Real-Debrid (lo de antes); con tu nube, `debrid_causes(service)`
-STREMIO_STALE_SECONDS = 180
 
 
 if TYPE_CHECKING:
@@ -72,7 +74,6 @@ class _Base:
     config: Config
     state: State
     credentials: Credentials
-    stremio_client: stremio_api.StremioAPI
     cinemeta: cinemeta_lib.Cinemeta
     onedrive: Any  # OneDriveLibrary (catalog.py la pone): «Tu OneDrive» como fuente
     downloads: Any  # Downloads (catalog.py la pone): lo que bajaste para ver sin internet
@@ -82,23 +83,14 @@ class _Base:
     events: EventBus
     sessions: Sessions
     launcher: Launcher
-    stremio_error: str | None
-    # La biblioteca (library.py): sus candados son `_stremio_busy` (una descarga a la vez), `_stremio_publish` (avisar en
-    # orden), `_trakt_busy` (Trakt, una a la vez) y `_saving` (guardar el avance, progress.py).
-    _stremio_cache: Path | None
-    stremio_items: list[LibraryItem]
+    # La biblioteca (library.py): sus candados son `_publish_lock` (avisar en orden) y `_trakt_busy` (Trakt, una a la vez).
     _videos_cache: Path | None
     videos: list[LibraryItem]
     cinemeta_items: list[LibraryItem]
-    _stremio_fetched: float
-    _stremio_busy: threading.Lock
-    _stremio_again: bool
-    _stremio_generation: int
-    _stremio_publish: threading.Lock
+    _publish_lock: threading.Lock
     trakt_library: TraktLibrary
     _trakt_busy: threading.Lock
-    _saving: threading.Lock
-    _dismissing: dict  # meta_id → (temporizador, «dismissed» de antes, libraryItem de Stremio de antes) (library.py)
+    _dismissing: dict  # meta_id → (temporizador, «dismissed» de antes) (library.py)
     # Complementos y Real-Debrid (accounts.py).
     addon_list: addon_list_lib.AddonList
     _removed_addons: dict[str, dict]
@@ -114,17 +106,11 @@ class _Base:
     player: OrbitalPlayer
     scrobbler: TraktScrobbler
 
-    # --- Stremio -------------------------------------------------------------
-    @property
-    def stremio_linked(self) -> bool:
-        return bool(self.credentials.get(STREMIO_KEY))
-
+    # --- Complementos ----------------------------------------------------------
     @property
     def has_addons(self) -> bool:
-        """Hay a quién pedirle fuentes: tu lista de Orbital (con algo prendido), o tu cuenta de Stremio o complementos tuyos."""
-        if self.addons.own_list:  # solo subtítulos (OpenSubtitles) no da versiones de nada
-            return any(e.on() and e.address and e.template != "opensubtitles" for e in self.addon_list.entries())
-        return self.stremio_linked or bool(self.addons.local)
+        """Hay a quién pedirle fuentes: tu lista de Orbital con algo prendido (solo subtítulos no da versiones de nada)."""
+        return any(e.on() and e.address and e.template != "opensubtitles" for e in self.addon_list.entries())
 
     # --- películas y series en el reproductor de Orbital -----------------------------------------
     def setting(self, key: str, default=None):
@@ -159,5 +145,5 @@ class _Base:
 
     @property
     def native_player(self) -> bool:
-        """¿Se puede reproducir en el reproductor de Orbital (elegido, instalado y con cuenta)?"""
-        return self.config.stremio.player == "orbital" and self.has_addons and player.find_mpv() is not None
+        """¿Se puede reproducir en el reproductor de Orbital (instalado y con complementos)?"""
+        return self.has_addons and player.find_mpv() is not None

@@ -442,7 +442,7 @@ def test_without_any_key_para_ti_still_has_movies_and_series(library, make_foryo
     library.store.replace_source("cinemeta", [stremio_title(f"tt{900 + i}", f"Popular {i}", kind=("movie", "series")[i % 2],
                                                             source="cinemeta") for i in range(6)])
     lists = [row["id"] for row in fy.lists()]
-    assert lists[:3] == ["continue", "mylist", "cinemeta"] and lists[-1] == "mygames"
+    assert lists[:2] == ["continue", "cinemeta"]  # sin Mi lista de Stremio (3 dic 2026) and lists[-1] == "mygames"
     bb = fy.list_items("continue")[0]
     assert (bb["title"], bb["action"], bb["video_id"], bb["why"]) == ("Breaking Bad", "Ver la serie", "tt0903747:2:6", "Seguir viendo")
     assert fy.list_items("mylist")[0]["detail"] == "2 h 28 min"

@@ -1,10 +1,11 @@
 import time
 
 import pytest
+from conftest import listed_registry
 
 from orbital import player, player_ui
 from orbital.gamepad import A_BUTTON, DPAD_LEFT, GUIDE, X_BUTTON, Y_BUTTON
-from orbital.library import addons, cinemeta, streams, stremio_api
+from orbital.library import cinemeta, streams
 
 RD_URL = "https://real-debrid.example/d/abc/movie.mkv"
 
@@ -218,61 +219,6 @@ def test_has_language():
     assert not player.has_language(tracks, "sub", {"en", "eng"})
 
 
-# --- progreso en Stremio --------------------------------------------------------------------
-
-EXISTING = {
-    "_id": "tt0386676", "name": "The Office", "type": "series", "removed": False, "temp": False,
-    "_ctime": "2024-01-01T00:00:00.000Z", "_mtime": "2024-01-02T00:00:00.000Z",
-    "state": {"video_id": "tt0386676:2:3", "timeOffset": 600_000, "duration": 1_320_000, "timeWatched": 600_000,
-              "overallTimeWatched": 9_000_000, "timesWatched": 4, "flaggedWatched": 0, "watched": "x:1:0"},
-}
-
-
-def test_resume_only_same_video_and_not_finished():
-    assert stremio_api.resume_seconds(EXISTING, "tt0386676:2:3") == 600
-    assert stremio_api.resume_seconds(EXISTING, "tt0386676:2:4") == 0
-    done = {"state": {**EXISTING["state"], "timeOffset": 1_300_000}}
-    assert stremio_api.resume_seconds(done, "tt0386676:2:3") == 0
-    assert stremio_api.resume_seconds(None, "x") == 0
-
-
-def test_progress_keeps_the_item_and_only_touches_state():
-    item = stremio_api.with_progress(EXISTING, meta_id="tt0386676", kind="series", name="The Office", poster=None,
-                                     video_id="tt0386676:2:3", position=900, duration=1320, watched=300,
-                                     next_video="tt0386676:2:4", now=1_760_000_000)
-    assert item["removed"] is False and item["_ctime"] == EXISTING["_ctime"]
-    assert item["state"]["timeOffset"] == 900_000 and item["state"]["timeWatched"] == 900_000
-    assert item["state"]["overallTimeWatched"] == 9_300_000 and item["state"]["watched"] == "x:1:0"
-    assert item["_mtime"].endswith("Z") and item["state"]["lastWatched"] == item["_mtime"]
-    assert EXISTING["state"]["timeOffset"] == 600_000  # no modifica el original
-
-
-def test_finished_episode_moves_continue_watching_to_the_next():
-    item = stremio_api.with_progress(EXISTING, meta_id="tt0386676", kind="series", name="The Office", poster=None,
-                                     video_id="tt0386676:2:3", position=1300, duration=1320, watched=700,
-                                     next_video="tt0386676:2:4", now=1_760_000_000)
-    state = item["state"]
-    assert state["video_id"] == "tt0386676:2:4" and state["timeOffset"] == 1 and state["timesWatched"] == 5
-    assert stremio_api.parse_item(item).in_continue
-
-
-def test_finished_movie_leaves_continue_watching():
-    item = stremio_api.with_progress(None, meta_id="tt0816692", kind="movie", name="Interstellar", poster="p.jpg",
-                                     video_id="tt0816692", position=9900, duration=10140, watched=9000,
-                                     next_video=None, now=1_760_000_000)
-    assert item["temp"] is True and item["type"] == "movie" and item["poster"] == "p.jpg"
-    assert item["state"]["timeOffset"] == 0 and item["state"]["flaggedWatched"] == 1
-    assert not stremio_api.parse_item(item).in_continue
-
-
-def test_new_item_half_watched_appears_in_continue():
-    item = stremio_api.with_progress(None, meta_id="tt0816692", kind="movie", name="Interstellar", poster=None,
-                                     video_id="tt0816692", position=3000, duration=10140, watched=3000,
-                                     next_video=None, now=1_760_000_000)
-    watchable = stremio_api.parse_item(item)
-    assert watchable.in_continue and round(watchable.progress, 2) == 0.30
-
-
 def test_next_episode_crosses_seasons_and_skips_specials():
     meta = {"videos": [
         {"id": "s:1:1", "season": 1, "episode": 1}, {"id": "s:1:2", "season": 1, "episode": 2},
@@ -320,7 +266,7 @@ def test_subtitles_from_subtitle_addons_in_your_language(monkeypatch):
         return {"subtitles": [{"url": "https://subs/en.srt", "lang": "eng"}, {"url": "https://subs/es.srt", "lang": "spa"}]}
 
     monkeypatch.setattr(streams.StreamFinder, "_get_json", fake_get)
-    finder = streams.StreamFinder(addons.AddonRegistry(Client(), auth=lambda: "key"))
+    finder = streams.StreamFinder(listed_registry(*Client().request("addonCollectionGet", {})["addons"]))
     finder.internet_subtitles = lambda: False  # solo los de la lista (OpenSubtitles de Orbital va aparte)
     assert finder.subtitles("movie", "tt0816692", "en") == ["https://subs/en.srt"]
     assert asked == [("OpenSubtitles", "subtitles/movie/tt0816692.json")]
@@ -1472,7 +1418,7 @@ def test_opensubtitles_comes_with_orbital_and_follows_the_setting(monkeypatch):
     monkeypatch.setattr(streams.StreamFinder, "_get_json", lambda self, addon, path: asked.append(addon.name) or {})
     monkeypatch.setattr(streams.addons, "fetch_json",
                         lambda url, timeout=0: asked.append(url) or {"subtitles": [{"url": "https://subs/es.srt", "lang": "spa"}]})
-    finder = streams.StreamFinder(addons.AddonRegistry(Client(), auth=lambda: "key"))
+    finder = streams.StreamFinder(listed_registry(*Client().request("addonCollectionGet", {})["addons"]))
     assert finder.subtitles("movie", "tt1", "es") == ["https://subs/es.srt"]
     assert asked == ["https://opensubtitles-v3.strem.io/subtitles/movie/tt1.json"], "una sola vez, el de Orbital"
     asked.clear()

@@ -156,13 +156,11 @@ export const api = {
   savedIn: (kind, id) => request(`/api/foryou/saved?kind=${kind}&id=${encodeURIComponent(id)}`),
   saveTo: (kind, id, where, add) => post("/api/foryou/save", { kind, id, where, add }),
   trailer: (kind, id, keep = false) => post("/api/stremio/trailer", { kind, id, keep }, SLOW),
-  stremioLogout: () => post("/api/stremio/logout"),
-  // Ajustes › Complementos (S1): tu lista, traerla de Stremio, prender, ordenar, quitar y de dónde salen.
+  // Ajustes › Complementos (S1): tu lista, prender, ordenar, quitar y de dónde salen.
   addonsStatus: () => request("/api/addons/status"),
   addonChange: (id, action) => post("/api/addons/change", { id, action }),
   addonRestore: (id) => post("/api/addons/restore", { id }),
   torrentioOptions: (options) => post("/api/addons/torrentio", { options }),
-  stremioToTrakt: () => post("/api/stremio/to-trakt-list", {}, { timeout: 60000 }),
   // Tus pedidos a Real-Debrid (corte S2): la libreta común con el iPhone, y «Cancelar pedido».
   debridRequests: () => request("/api/realdebrid/requests"),
   debridStatus: () => request("/api/realdebrid"),

@@ -29,8 +29,8 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
 from . import trakt_outbox
-from .library import stremio_api
 from .library import trakt as trakt_api
+from .library import videos
 
 log = logging.getLogger(__name__)
 
@@ -72,7 +72,7 @@ def plan(action: str, meta: dict, position: float, duration: float) -> tuple[lis
     progress = percent(position, duration)
     if progress is None:
         return None
-    done = bool(meta.get("finished")) or stremio_api.finished(position, duration, meta.get("kind"))
+    done = bool(meta.get("finished")) or videos.finished(position, duration, meta.get("kind"))
     if action == "stop" and done:
         # Terminaste (créditos o el final de un episodio) antes del 80 %: un cierre al 80 % lo marca visto y borra el punto
         # de reanudación; un cierre al 75 % lo dejaría «a medias» en Seguir viendo de todos tus aparatos.

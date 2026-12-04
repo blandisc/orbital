@@ -53,7 +53,7 @@ class _Controls(_Media):
     def _resume_intent(self, slots: dict) -> VoiceResult:
         from .. import music
 
-        if not self.catalog.player.playing and not music.now_playing() and self.catalog.stremio_linked:
+        if not self.catalog.player.playing and not music.now_playing() and self.catalog.watch.trakt_library.active:
             return self._continue_watching_intent({})  # «sigue», «play» sin nada abierto: lo que dejaste a medias
         return self._resume_now(slots)
 

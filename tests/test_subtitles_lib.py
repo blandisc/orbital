@@ -2,6 +2,8 @@
 
 import struct
 
+from conftest import listed_registry
+
 from orbital.library import subtitles as subs
 from orbital.net import NetError
 
@@ -68,7 +70,7 @@ def test_finder_asks_your_addons_plus_opensubtitles_with_the_fingerprint(monkeyp
                               {"url": "https://s/2.srt", "lang": "eng", "downloads": 7}]}
 
     monkeypatch.setattr(addons, "fetch_json", fake_fetch)
-    finder = streams.StreamFinder(addons.AddonRegistry(Client(), auth=lambda: "key"))
+    finder = streams.StreamFinder(listed_registry(*Client().request("addonCollectionGet", {})["addons"]))
     found = finder.subtitle_options("movie", "tt1160419", ("00ff", 1234))
     assert sorted(asked) == ["https://mysubs/subtitles/movie/tt1160419/videoHash=00ff&videoSize=1234.json",
                              f"{subs.BUILTIN}/subtitles/movie/tt1160419/videoHash=00ff&videoSize=1234.json"]

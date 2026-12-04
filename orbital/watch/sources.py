@@ -7,7 +7,7 @@ import time
 from dataclasses import replace
 
 from .. import player, rd_requests
-from ..library import cinemeta, debrid, streams, stremio_api, torrentio
+from ..library import cinemeta, debrid, streams, torrentio, videos
 from .accounts import _Accounts
 from .base import debrid_causes
 from .versions import choice_line, language_code, player_ui_day, ready_now, spanish_variant
@@ -121,7 +121,7 @@ class _Sources(_Accounts):
         """Fuentes de tus addons, ordenadas por tus preferencias (la primera es la recomendada). Tu OneDrive ya no va aquí
         (como el iPhone): tu copia se ve desde Mi media (play_own)."""
         if not self.has_addons:
-            raise stremio_api.StremioError(stremio_api.NOT_LINKED)
+            raise videos.SourcesError(videos.NO_ADDONS)
         found = self.streams.find(kind, video_id, prefs or self.stream_prefs)
         refused = self.rd.refused()
         if refused or any(s.refused for s in found):
@@ -184,7 +184,7 @@ class _Sources(_Accounts):
         if not (req and req.get("mine")) and kind == "series":
             try:  # un paquete tuyo que se sigue bajando y que Torrentio lista para este episodio: ya está pedido
                 listed = {s.info_hash for s in self.stream_sources(kind, video_id, prefs) if s.info_hash and not s.doubtful}
-            except stremio_api.StremioError:
+            except videos.SourcesError:
                 listed = set()
             pack = self.rd.pack_for(meta_id, listed) if listed else None
             if pack:
@@ -201,7 +201,7 @@ class _Sources(_Accounts):
                     "detail": "Cuando salga, aparece aquí"}
         try:
             found = self.stream_sources(kind, video_id, prefs)
-        except stremio_api.StremioError as exc:
+        except videos.SourcesError as exc:
             return {**out, "why": "no-addons", "message": "No puedo buscar versiones", "detail": str(exc)}
         ready = [s for s in found if ready_now(s)]
         if ready:
@@ -350,7 +350,7 @@ class _Sources(_Accounts):
 
     def remembered(self, limit: int = 60) -> list[dict]:
         """Ajustes › «Lo que recuerda cada título»: el nombre (de tu biblioteca, si está) y lo que eligió."""
-        names = {i.id.split(":", 1)[-1]: i.title for i in self.stremio_items}
+        names = {i.id.split(":", 1)[-1]: i.title for i in self.videos}
         return [{"id": meta_id, "title": names.get(meta_id) or meta_id, "line": choice_line(fields)}
                 for meta_id, fields in self.state.remembered_titles()[:limit]]
 

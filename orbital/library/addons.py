@@ -1,4 +1,4 @@
-"""Complementos de Stremio (addons): el protocolo, sin depender de la app ni de la cuenta.
+"""Complementos (addons, el protocolo abierto que nació con Stremio): sin depender de ninguna app ni cuenta.
 
 Un complemento es un servidor HTTP que responde JSON en rutas fijas; su manifiesto dice qué da:
 
@@ -8,10 +8,9 @@ Un complemento es un servidor HTTP que responde JSON en rutas fijas; su manifies
   GET {base}/stream/{tipo}/{video}.json        -> {"streams": [...]}
   GET {base}/subtitles/{tipo}/{video}.json     -> {"subtitles": [...]}
 
-Orbital junta los de tu cuenta de Stremio (en su orden, como Stremio) y los tuyos (`orbital stremio
-addon add <url>`: se guardan cifrados, porque su URL suele llevar claves), y a cada pregunta le contesta el complemento que la sabe responder: por recurso,
-tipo y prefijo de id (un id `kitsu:` no se le pregunta a quien solo sabe de IMDb). Con tu lista propia («La TV sin
-Stremio», S1: addon_list.py) ya no se le pregunta nada a tu cuenta.
+Orbital usa los de tu lista (addon_list.py; sus URLs se guardan cifradas, porque suelen llevar claves), y a cada
+pregunta le contesta el complemento que la sabe responder: por recurso, tipo y prefijo de id (un id `kitsu:` no se le
+pregunta a quien solo sabe de IMDb).
 
 Cada complemento lleva su salud (`Health`): cuánto tardó la última vez y, si falla dos veces seguidas, se salta y se
 vuelve a probar con espera creciente hasta una hora (C1 y C2 del iPhone). Un manifiesto que ya contestó se guarda en
@@ -31,7 +30,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..net import NET_FAILURES, read_json, request, urlopen
-from .stremio_api import StremioError
 
 log = logging.getLogger(__name__)
 
@@ -181,20 +179,14 @@ def clean_urls(value) -> list[str]:
 
 
 class AddonRegistry:
-    """Tus complementos, en orden: primero los de tu cuenta de Stremio, luego los tuyos.
+    """Tus complementos, en orden: los de tu lista de Orbital (`listing`, addon_list.AddonList) o, sin lista (pruebas y
+    `orbital addons`), los de `own`. La lista se recuerda unos minutos y se vuelve a armar si prendes, apagas o quitas uno."""
 
-    `account` es el cliente de api.strem.io y `auth` da la clave de sesión (None = sin cuenta: solo
-    los tuyos); `own` da las URLs de los tuyos. La lista se recuerda unos minutos y se vuelve a armar
-    si cambia la cuenta o agregas o quitas uno."""
-
-    def __init__(self, account=None, auth: Callable[[], str | None] = lambda: None,
-                 own: Callable[[], Iterable[str]] = lambda: (), timeout: float = REQUEST_TIMEOUT,
+    def __init__(self, own: Callable[[], Iterable[str]] = lambda: (), timeout: float = REQUEST_TIMEOUT,
                  listing=None, manifests: Path | None = None) -> None:
-        self.account = account
-        self.auth = auth
         self.own = own
         self.timeout = timeout
-        self.listing = listing  # addon_list.AddonList: con `source` «own», la lista sale de ahí y no de la cuenta
+        self.listing = listing
         self.health = Health()
         self.manifests = manifests  # archivo donde se guardan los manifiestos que ya contestaron
         self._cache: tuple[float, tuple, list[Addon]] = (0.0, (), [])
@@ -203,17 +195,17 @@ class AddonRegistry:
 
     @property
     def own_list(self) -> bool:
-        """Las fuentes salen de tu lista de Orbital (no de tu cuenta de Stremio)."""
-        return self.listing is not None and self.listing.source == "own"
+        """Las fuentes salen de tu lista de Orbital."""
+        return self.listing is not None
 
     @property
     def local(self) -> list[str]:
-        if self.own_list:
+        if self.listing is not None:
             return clean_urls(self.listing.urls())
         return clean_urls(list(self.own()))
 
     def _key(self) -> tuple:
-        return (None if self.own_list else self.auth(), tuple(self.local))
+        return tuple(self.local)
 
     def forget(self) -> None:
         """La lista cambió (prendiste, quitaste, trajiste): la próxima pregunta la vuelve a armar."""
@@ -255,14 +247,14 @@ class AddonRegistry:
         return found if key == self._key() and time.time() - stamp < CACHE_SECONDS else None
 
     def addons(self) -> list[Addon]:
-        """Pide la lista si hace falta (bloquea). Sin cuenta que responda y sin complementos propios,
-        lanza el error de la cuenta (la interfaz lo muestra como hasta ahora)."""
+        """Pide la lista si hace falta (bloquea)."""
         with self._lock:
             if (hit := self._fresh()) is not None:
                 return hit
             key = self._key()
-            found, failed, error = self._from_account(key[0])
-            wanted = [u for u in key[1] if not any(a.url == u for a in found)]
+            found: list[Addon] = []
+            failed = False
+            wanted = list(dict.fromkeys(key))
             # En paralelo: un complemento colgado no hace esperar a los demás uno tras otro.
             with ThreadPoolExecutor(max_workers=max(1, min(8, len(wanted)))) as pool:
                 answers = list(pool.map(self._manifest, wanted))
@@ -277,27 +269,9 @@ class AddonRegistry:
                 elif answered:
                     log.warning("Complemento sin nada que Orbital use (%s)", redact(url))
             self._save_manifests(fresh)
-            if error and not found:
-                raise error
             # Si algo no respondió (Wi-Fi al despertar), la lista se recuerda solo unos segundos.
             self._cache = (time.time() - (CACHE_SECONDS - RETRY_FAILED if failed else 0), key, found)
             return found
-
-    def _from_account(self, key: str | None) -> tuple[list[Addon], bool, Exception | None]:
-        if not key or self.account is None:
-            return [], False, None
-        try:
-            result = self.account.request("addonCollectionGet", {"authKey": key, "update": True})
-        except StremioError as exc:
-            log.info("Sin los complementos de tu cuenta: %s", exc)
-            return [], True, exc
-        raw = result.get("addons") if isinstance(result, dict) else None
-        found = []
-        for item in raw if isinstance(raw, list) else []:
-            # Un complemento con el manifiesto raro se salta; no deja sin fuentes a los demás.
-            if isinstance(item, dict) and (addon := parse_manifest(item.get("manifest"), item.get("transportUrl"))):
-                found.append(addon)
-        return found, False, None
 
     def known(self) -> list[Addon]:
         """Los que ya se conocen, sin esperar a la red: si la lista caducó, se pide en segundo plano.

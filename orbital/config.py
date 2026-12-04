@@ -93,14 +93,15 @@ class DetectConfig:
 
 @dataclass
 class StremioConfig:
+    """Películas y series (la sección se sigue llamando «stremio» para no romper tu config.yaml; desde el 3 dic 2026 la TV
+    no usa Stremio). `executable` y `player` ya no hacen nada: se aceptan para que un config.yaml viejo siga abriendo."""
     enabled: bool = True
-    executable: str | None = None  # None = autodetectar
+    executable: str | None = None  # ya no se usa (era la app de Stremio)
     # Para elegir la fuente por ti: idioma del audio ("en", "es"…) y resolución ("1080p" o "4K").
     audio: str = "en"
     quality: str = "1080p"
     subtitles: str = "en"  # "" = sin subtítulos
-    # "orbital": reproductor propio (mpv) manejado con el mando; "stremio": el de Stremio.
-    player: str = "orbital"
+    player: str = "orbital"  # ya no se usa: todo se ve en el reproductor de Orbital (mpv)
 
 
 @dataclass

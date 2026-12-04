@@ -36,8 +36,9 @@ class _Media(_System):
     """Buscar y poner películas y series por voz."""
 
     def _open_stremio_intent(self, slots: dict) -> VoiceResult:
-        self.catalog.sessions.launch("media:stremio")
-        return VoiceResult("Abriendo Stremio.")
+        """«Abre Stremio» (lo que la skill aún reconoce) y «quiero ver una película»: Películas y series de Orbital (desde
+        el 3 dic 2026 la TV no abre Stremio, como el iPhone)."""
+        return self._section("peliculas y series") or VoiceResult("Abriendo Películas y series.")
 
     def _search_media_intent(self, slots: dict) -> VoiceResult:
         query, kind = slots.get("query", ""), slots.get("kind")
@@ -55,15 +56,14 @@ class _Media(_System):
             return section
         if (channel := self._find_channel(query)) is not None:  # «pon ADN 40»: el canal en vivo (antes: buscarlo en Stremio)
             return self._play_channel(channel)
-        # Si ya está en tu biblioteca de Stremio, se abre directo.
+        # Si ya está en lo tuyo (Seguir viendo, Mi lista), se abre directo.
         item = self.catalog.find(query, source="stremio")
         if item is not None:
             return self._watch_item(item, options)
         try:
             exact = self._watch_exact(query, kind, options, ask=bool(slots.get("browse")))
-        except cinemeta.CinemetaError:  # sin catálogo: la búsqueda de Stremio
-            self.catalog.sessions.search_media(query)
-            return VoiceResult(f"Buscando {query} en Stremio.")
+        except cinemeta.CinemetaError:  # sin catálogo: la búsqueda de Orbital, ya escrita
+            return VoiceResult(f"Buscando {query}.", events=[self._show_view({"buscar": query}, f"Buscando «{query}»")])
         if exact:
             return exact
         # Varias opciones: la búsqueda de Orbital ya escrita, para elegir con el mando.
@@ -122,7 +122,7 @@ class _Media(_System):
         """No es un título: «la telenovela» es lo que estabas viendo; «una película», a elegir."""
         said = normalize(name)
         if said in THE_USUAL:
-            if self.catalog.stremio_linked and self.catalog.grouped_items("continue"):
+            if self.catalog.grouped_items("continue"):
                 return self._continue_watching_intent({})
             return VoiceResult("¿Cuál? Dime el nombre, por ejemplo: quiero ver La Rosa de Guadalupe.", ok=False)
         if said in VAGUE_MEDIA:
@@ -251,16 +251,14 @@ class _Media(_System):
             return self._resume_intent({})
         if show and (episode := episode_request(show)) is not None:
             return self._watch_episode_intent(episode)
-        if not self.catalog.stremio_linked:
-            return VoiceResult("Primero conecta tu cuenta de Stremio en Ajustes de Orbital.", ok=False)
         if show:
             item = self.catalog.find(show, source="stremio")
             if item is None:
-                return VoiceResult(f"No encontré {show} en tu biblioteca de Stremio.", ok=False)
+                return VoiceResult(f"No encontré {show} en lo que estás viendo.", ok=False)
         else:
             watching = self.catalog.grouped_items("continue")
             if not watching:
-                return VoiceResult("No tienes nada a medias en Stremio.", ok=False)
+                return VoiceResult("No tienes nada a medias.", ok=False)
             item = watching[0]
         detail = item.subtitle.split(" · ")[0].removeprefix("Sigue: ")  # "T3 E9" (sin "quedan 40 min")
         result = self._watch_item(item)
@@ -269,7 +267,7 @@ class _Media(_System):
         return result
 
     def _watch_item(self, item, options: dict | None = None) -> VoiceResult:
-        """Algo de tu biblioteca de Stremio: el episodio o la película donde ibas; una serie sin
+        """Algo de lo tuyo (Seguir viendo, Mi lista): el episodio o la película donde ibas; una serie sin
         episodio pendiente abre sus episodios en Orbital. `options`: «… en latino con subtítulos (siempre)»."""
         extra = item.extra or {}
         kind, meta_id, video_id = extra.get("kind"), extra.get("meta_id"), extra.get("video_id")
@@ -284,8 +282,7 @@ class _Media(_System):
             return VoiceResult(problem, ok=False) if problem else VoiceResult(f"Poniendo {item.title}{how}{start}.{memo}")
         if kind == "series" and meta_id:
             return self._play_series(meta_id, item.title, kwargs, how, memo)
-        self.catalog.sessions.launch(item.id)
-        return VoiceResult(f"Abriendo {item.title} en Stremio.")
+        return VoiceResult(f"No sé qué ver de {item.title}.", ok=False)
 
     def _free_text_intent(self, slots: dict) -> VoiceResult:
         """Lo que Alexa no supo acomodar en otro intent («por favor pon…»): la frase tal cual, con el intérprete de texto

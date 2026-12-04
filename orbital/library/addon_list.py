@@ -1,12 +1,11 @@
-"""Tus complementos, de Orbital y no de tu cuenta de Stremio («La TV sin Stremio», S1; design/addons-contract.json).
+"""Tus complementos, de Orbital («La TV sin Stremio», S1; design/addons-contract.json).
 
-La lista vive en la consola, cifrada como la sesión de Stremio (las direcciones de lo traído llevan claves): en su orden,
-cada uno prendido o apagado por aparato («tv» aquí; el iPhone pone el suyo con S6). Se trae de tu Stremio una vez
-(antes con «Traer de tu Stremio»); desde ahí es tuya y tu cuenta no se toca. Desde el 4 nov 2026 (Fernando) las fuentes
-salen siempre de esta lista: lo que salía de tu cuenta se copia una vez al arrancar (`needs_copy`) y ya no se trae ni se
-regresa a Stremio. Stremio queda solo como respaldo para ver torrents sin Real-Debrid (su servidor local).
+La lista vive en la consola, cifrada (las direcciones de lo agregado llevan claves): en su orden, cada uno prendido o
+apagado por aparato («tv» aquí; el iPhone pone el suyo con S6). Las fuentes salen siempre de esta lista. Lo que se trajo
+de una cuenta de Stremio antes del 4 nov 2026 se quedó aquí («Agregado por ti»; en el contrato, `origin` «stremio»); desde
+el 3 dic 2026 la TV ya no tiene cuenta de Stremio, como el iPhone (E1).
 
-No se agregan complementos a mano (Fernando, 3 nov 2026): solo lo que viene con Orbital y lo traído de Stremio.
+No se agregan complementos a mano desde la pantalla (Fernando, 3 nov 2026): lo que viene con Orbital y lo ya agregado.
 """
 
 from __future__ import annotations
@@ -135,10 +134,9 @@ class AddonList:
 
     def __init__(self, store, legacy: Callable[[], Iterable[str]] = lambda: (),
                  key: Callable[[], str | None] = lambda: None, on_key: Callable[..., None] = lambda key, service="realdebrid": None,
-                 stremio: Callable[[], bool] = lambda: True, service: Callable[[], str] = lambda: "realdebrid") -> None:
+                 service: Callable[[], str] = lambda: "realdebrid") -> None:
         self.store = store
-        self.stremio = stremio  # hay cuenta de Stremio conectada: sin ella (y sin haber elegido), la lista es la tuya
-        self.legacy = legacy  # los que agregaste con `orbital stremio addon add` (antes de S1): se traen como de Stremio
+        self.legacy = legacy  # los que agregaste con `orbital addons add` (antes de S1): entran como «Agregado por ti»
         self.key = key  # la clave de tu nube (la de la consola): con ella se arma Torrentio
         self.service = service  # cuál es tu nube: Real-Debrid, TorBox o AllDebrid (debrid.SERVICES)
         self.on_key = on_key  # la clave (y su nube) que venía en un Torrentio traído, para la consola si todavía no tiene
@@ -151,16 +149,8 @@ class AddonList:
 
     @property
     def source(self) -> str:
-        """Siempre «own»: las fuentes salen de tu lista de Orbital (Fernando, 4 nov 2026: Stremio ya no es para traer
-        complementos; igual que el iPhone). Lo que salía de tu cuenta se copia una vez (`needs_copy`)."""
+        """Siempre «own»: las fuentes salen de tu lista de Orbital (Fernando, 4 nov 2026; igual que el iPhone)."""
         return "own"
-
-    @property
-    def needs_copy(self) -> bool:
-        """Las fuentes salían de tu cuenta de Stremio (elegido, o sin elegir y con la cuenta conectada) y todavía no se
-        copiaron a tu lista: Watch la copia una sola vez al arrancar, para no perder ninguno."""
-        saved = self._raw().get("source")
-        return saved == "stremio" or (saved not in ("own", "stremio") and self.stremio() and self.imported_at is None)
 
     @property
     def revision(self) -> int:
@@ -216,8 +206,8 @@ class AddonList:
                                   "changed_by": changed_by, "entries": saved,
                                   "removed": list(dict.fromkeys(r for r in removed if isinstance(r, str)))})
 
-    def import_from_stremio(self, addons: list[tuple[str, str, dict | None]]) -> dict:
-        """Trae (o vuelve a traer) tus complementos de Stremio: [(nombre, dirección del manifiesto, manifiesto)]. Lo que
+    def add_own(self, addons: list[tuple[str, str, dict | None]]) -> dict:
+        """Agrega complementos tuyos: [(nombre, dirección del manifiesto, manifiesto)]. Lo que
         ya estaba se queda con su id, su prendido o apagado y su lugar; lo nuevo entra al final, prendido. Desde ahí las
         fuentes salen de esta lista (`source` «own»). Devuelve {"added", "kept", "skipped"}."""
         with self._lock:
@@ -357,7 +347,7 @@ class AddonList:
             return back
 
     def set_source(self, source: str) -> None:
-        """Solo «own» (desde el 4 nov las fuentes ya no salen de tu cuenta de Stremio)."""
+        """Solo «own» (las fuentes siempre salen de tu lista)."""
         if source != "own":
             raise ValueError(source)
         with self._lock:

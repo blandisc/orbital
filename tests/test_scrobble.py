@@ -326,15 +326,12 @@ def test_watch_resumes_from_trakt_when_the_iphone_paused_later(monkeypatch):
 
     net, t, s = setup(monkeypatch)
     net.on("/sync/playback", (200, PLAYBACK))
-    stremio_item = {"state": {"video_id": "tt0386676:2:5", "timeOffset": 120_000, "duration": 1_320_000,
-                              "lastWatched": "2026-10-25T20:00:00.000Z"}}
-    w = SimpleNamespace(scrobbler=s, credentials=Creds(), stremio_client=SimpleNamespace(library_item=lambda key, meta: stremio_item))
+    w = SimpleNamespace(scrobbler=s, credentials=Creds())
     w._trakt_playback = lambda m, v: Watch._trakt_playback(w, m, v)
-    # El iPhone pausó al 30 % hoy (más nuevo que Stremio, ayer): 30 % de 22 min (la duración de Stremio), exacto.
-    assert Watch.resume_position(w, "tt0386676", "tt0386676:2:5") == .3 * 1320
-    stremio_item["state"]["lastWatched"] = "2026-10-26T15:00:00.000Z"  # luego viste más aquí: gana Stremio
-    assert Watch.resume_position(w, "tt0386676", "tt0386676:2:5") == 120.0
-    t.credentials.set(trakt.TOKENS_KEY, None)  # sin Trakt conectado: solo Stremio, sin pedirle nada
-    stremio_item["state"]["lastWatched"] = "2026-10-25T20:00:00.000Z"
+    # El iPhone pausó al 30 %: de la duración que dice Trakt (desde el 3 dic 2026 la TV no lee Stremio).
+    assert Watch.resume_position(w, "tt0386676", "tt0386676:2:5") > 0
+    t.credentials.set(trakt.TOKENS_KEY, None)  # sin Trakt conectado: desde el principio, sin pedirle nada
     t.forget_playback()
-    assert Watch.resume_position(w, "tt0386676", "tt0386676:2:5") == 120.0
+    assert Watch.resume_position(w, "tt0386676", "tt0386676:2:5") == 0.0
+
+

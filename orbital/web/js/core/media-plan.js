@@ -7,7 +7,7 @@
  *   lo general con su sello (Recomendadas, En tendencia, Lo más popular) →
  *   Nuevo en tus plataformas → Tus plataformas → Premios → Estudios → Mejor calificadas por género → Temporadas →
  *   Por año → Próximos estrenos →
- *   Listas de Trakt → Listas de Stremio → (Por género y los lanzadores, al final: la tele no tiene la pestaña Buscar).
+ *   Listas de Trakt → De tus complementos → (Por género y los lanzadores, al final: la tele no tiene la pestaña Buscar).
  */
 import { curatedItem } from "./curation.js";
 import { tonightPick } from "./tonight.js";
@@ -205,14 +205,14 @@ export function mediaRows(lists = [], itemsById = {}, { filter = "all", years = 
     rows.push({ id: "curated:top10", title: `Top 10 en Netflix · ${topKind === "movie" ? "Películas" : "Series"}`, group: "top10", ranked: true, brand: "netflix",
       items: top10.map((i) => curatedItem(i, { rowTitle: "Top 10" })) });
   }
-  // Mi lista: tu watchlist de Trakt (sin Trakt, Mi lista de Stremio), como el iPhone (decisión del 31 oct 2026).
-  const pending = byId.watchlist ? ["watchlist", "trakt"] : byId.mylist ? ["mylist", "stremio"] : null;
+  // Mi lista: tu watchlist de Trakt, como el iPhone (decisión del 31 oct 2026).
+  const pending = byId.watchlist ? ["watchlist", "trakt"] : null;
   // «Para hoy» (el mazo): la que elegiste hoy va primera en Mi lista hasta que cambie el día.
   const tonight = tonightPick();
   const firstTonight = (items) => (tonight ? [...items].sort((a, b) => (b.meta_id === tonight) - (a.meta_id === tonight)) : items);
   if (pending) plain(`mi-lista`, "Mi lista", firstTonight(itemsOf(itemsById, byId[pending[0]], filter)), { seal: pending[1], group: "milista" });
   // Sin «Mi media» (tu carpeta de OneDrive): Fernando, 31 oct 2026, no va en Películas y series.
-  for (const [id, seal] of [["recs", "trakt"], ["trend", "trakt"], ["popular", "trakt"], ["cinemeta", "stremio"]]) {
+  for (const [id, seal] of [["recs", "trakt"], ["trend", "trakt"], ["popular", "trakt"], ["cinemeta", "addon"]]) {
     if (byId[id]) plain(id, byId[id].title, itemsOf(itemsById, byId[id], filter), { seal, group: "general" });
   }
   if (byId.fresh) plain("fresh", byId.fresh.title, itemsOf(itemsById, byId.fresh, filter), { seal: "orbital", group: "fresh" });
@@ -253,7 +253,7 @@ export function mediaRows(lists = [], itemsById = {}, { filter = "all", years = 
   const listCard = (l, source) => {
     const got = itemsOf(itemsById, l);
     return got.length ? card(`collection:${l.id}`, l.title, { type: "list", name: l.title, source, count: got.length, posters: got.slice(0, 2).map(posterOf), list: l },
-      heroOf(got[0], { trakt: "Lista de Trakt", letterboxd: "Lista de Letterboxd" }[source] || "Lista de Stremio")) : null;
+      heroOf(got[0], { trakt: "Lista de Trakt", letterboxd: "Lista de Letterboxd" }[source] || "De tus complementos")) : null;
   };
   // Como el iPhone: Tu watchlist, tus favoritos (el corazón), Tus series y luego tus listas personales.
   const traktOrder = (l) => ({ watchlist: 0, "trakt-favorites": 1, mine: 2 })[l.id] ?? 3;
@@ -273,8 +273,8 @@ export function mediaRows(lists = [], itemsById = {}, { filter = "all", years = 
   // Tus listas de Letterboxd (como el iPhone, en Tus listas): solo leer.
   const letterboxd = lists.filter((l) => l.id?.startsWith("letterboxd:")).map((l) => listCard(l, "letterboxd")).filter(Boolean);
   if (letterboxd.length) rows.push({ id: "curated:lists-letterboxd", title: "Listas de Letterboxd", group: "lists", cards: true, items: letterboxd });
-  const stremio = lists.filter((l) => l.id === "mylist" || l.id?.startsWith("addon:")).map((l) => listCard(l, "stremio")).filter(Boolean);
-  if (stremio.length) rows.push({ id: "curated:lists-stremio", title: "De tus complementos", group: "lists", cards: true, items: stremio });
+  const fromAddons = lists.filter((l) => l.id?.startsWith("addon:")).map((l) => listCard(l, "addon")).filter(Boolean);
+  if (fromAddons.length) rows.push({ id: "curated:lists-addons", title: "De tus complementos", group: "lists", cards: true, items: fromAddons });
 
   return freshRows(rows).map((row) => ({ ...row, centered: CENTERED.has(row.group) }));
 }

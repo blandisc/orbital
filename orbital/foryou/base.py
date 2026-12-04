@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..library import charts as charts_api
 from ..library import letterboxd as letterboxd_api
-from ..library import localize, stremio_api
+from ..library import localize, videos
 from ..library import mdblist as mdblist_api
 from ..library import rawg as rawg_api
 from ..library import tmdb as tmdb_api
@@ -40,7 +40,7 @@ STEAM_ART = "https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/{file}"
 
 GAME_CATEGORIES = ("steam", "emulators")
 
-SERVICE_ERRORS = (trakt_api.TraktError, tmdb_api.TmdbError, rawg_api.RawgError, stremio_api.StremioError,
+SERVICE_ERRORS = (trakt_api.TraktError, tmdb_api.TmdbError, rawg_api.RawgError, videos.SourcesError,
                   charts_api.ChartsError, mdblist_api.MdbListError) + NET_FAILURES  # no OSError/ValueError genéricos
 
 # JustWatch, con su propio riel «Lo más visto en…» (Netflix ya tiene el Top 10 oficial: chart:netflix).

@@ -121,7 +121,7 @@ function settingRow(key, settings, category) {
   };
 }
 
-/** Cuentas: Real-Debrid, Stremio, Trakt, cada iPhone, OneDrive y las claves de Para ti. */
+/** Cuentas: Real-Debrid, Trakt, cada iPhone, OneDrive y las claves de Para ti. */
 function accountRows(settings) {
   return [
     debridRow(settings.realdebrid),
@@ -135,10 +135,6 @@ function accountRows(settings) {
     ...phoneRows(settings),
     onedriveRow(settings.onedrive),
     opensubtitlesRow(settings.opensubtitles),
-    // Fernando, 4 nov: Stremio ya no se conecta (como el iPhone); solo queda de respaldo para ver torrents. Una cuenta que
-    // ya estaba conectada sale aquí hasta que pases tu Mi lista a Trakt y se desconecte.
-    settings.stremio_linked && { icon: "trailer", mark: "img/consoles/stremio.svg", label: "Stremio", value: "Pasar a Trakt",
-      warn: true, command: { type: "stremio-account" }, hint: "Tu Mi lista va a «Mi lista Stremio» en Trakt y se desconecta" },
     settings.para_ti && { heading: true, label: "Claves de Explorar" },
     ...(settings.para_ti ? Object.keys(KEY_FORMS).filter((s) => s !== "onedrive").map((service) => keyRow(service, settings.para_ti)) : []),
   ].filter(Boolean);
@@ -238,8 +234,7 @@ export function settingsMeta(id, settings, { voice = null, now = Date.now() } = 
     case "voice": return voice ? `Voz: ${sinceVoice(lastVoice(voice), now).toLowerCase()}` : "La tele, Alexa y el iPhone";
     case "display": return `Texto ${settingLabel("text_size", settings.text_size ?? "normal").toLowerCase()}`;
     case "accounts": {
-      const rows = accountRows(settings).filter((r) => !r.heading && !["phone-link", "keys", "device-menu"].includes(r.command?.type)
-        && !r.label?.startsWith("Stremio"));
+      const rows = accountRows(settings).filter((r) => !r.heading && !["phone-link", "keys", "device-menu"].includes(r.command?.type));
       return `${rows.filter((r) => r.ok).length} de ${rows.length} conectadas`;
     }
     case "learn": return "Los botones y la guía";
@@ -660,7 +655,6 @@ export function diagnosticsMenu(d = {}, { now = Date.now() } = {}) {
       info("gamepad", "Biblioteca", `${sources.reduce((n, [, c]) => n + c, 0)} elementos`,
         sources.map(([s, c]) => `${s} ${c}`).join(" · ") || "Vacía"),
       info("folder", "ES-DE", found.esde ? "✓ Conectado" : "No encontrado"),
-      info("trailer", "Stremio", found.stremio ? "✓ Conectada" : "Sin conectar"),
       info("assistant", "Alexa", found.alexa ? "✓ Configurada" : "Sin configurar", `Último comando: ${ago(found.alexa_last, now)}`),
       info("windows", "Memoria libre", mb(memory.free_mb),
         memory.dwm_shared_mb != null ? `Ventanas de Windows (DWM): ${mb(memory.dwm_shared_mb)}` : undefined),

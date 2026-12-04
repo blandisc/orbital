@@ -3,7 +3,7 @@
 Se divide en piezas que no se llaman entre sí, se comunican por eventos (events.EventBus):
   * Catalog (aquí): escanear fuentes, filas de la interfaz, preferencias y búsqueda por nombre.
   * Sessions (sessions.py): abrir algo, la pantalla de carga y saber cuándo termina.
-  * Watch (watch/): cuenta de Stremio, fuentes y el reproductor de Orbital.
+  * Watch (watch/): lo tuyo en Trakt, fuentes de tus complementos y el reproductor de Orbital.
   * ForYou (foryou/): «Para ti», recomendaciones de Trakt, TMDB, RAWG y tus juegos.
   * LiveTV (tv.py): «TV en vivo», los canales de México, su salud y ponerlos en el reproductor.
   * focus.py: ventanas y foco (pantalla de carga encima del emulador).
@@ -26,11 +26,8 @@ from ..focus import is_orbital_window as is_orbital_window
 from ..focus import pin_orbital as pin_orbital
 from ..sessions import QUICK_EXIT as QUICK_EXIT
 from ..text import normalize as normalize
-from ..watch import STREMIO_KEY as STREMIO_KEY
-from ..watch import STREMIO_STALE_SECONDS as STREMIO_STALE_SECONDS
 from ..watch import enrich_watch_item as enrich_watch_item
 from ..watch import source_label as source_label
-from ..watch import stremio_item as stremio_item
 from ..watch import time_left as time_left
 from ..watch import trailer_id as trailer_id
 from .base import CATEGORIES as CATEGORIES

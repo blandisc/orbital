@@ -83,8 +83,8 @@ class _Home(_Shelves):
 
     def _build_mosaic(self) -> list[dict]:
         """Lo tuyo, mezclado: tus recomendaciones, tu watchlist, tus listas, tus series y tus juegos.
-        Sin Trakt conectado: lo que dejaste a medias y tu lista de Stremio, más lo que está en
-        tendencia (o lo popular en tus plataformas, o en el catálogo de Stremio si no hay claves)."""
+        Sin Trakt conectado: lo que dejaste a medias, más lo que está en tendencia (o lo popular en tus plataformas, o en
+        Cinemeta si no hay claves)."""
         sources: list[tuple[str, str | None]] = []
         if self.trakt.linked:
             sources = [("recs", "series"), ("recs", "movie"), ("watchlist", None), ("mine", None)]

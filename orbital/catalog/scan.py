@@ -1,4 +1,4 @@
-"""Escanear las fuentes (Steam, ES-DE, emuladores, Stremio…), guardar la última biblioteca y vigilar carpetas."""
+"""Escanear las fuentes (Steam, ES-DE, emuladores, tus videos…), guardar la última biblioteca y vigilar carpetas."""
 
 from __future__ import annotations
 
@@ -16,10 +16,10 @@ from ..library import (
     esde,
     geforcenow,
     steam,
-    stremio,
 )
 from ..library.media import low_res, placeholder
 from ..library.models import LibraryItem
+from ..library.videos import search_item
 from ..library_watch import NAMES_ONLY, LibraryWatcher
 from .art import _Art
 from .base import art_version, log
@@ -145,7 +145,7 @@ class _Scan(_Art):
             except Exception:  # noqa: BLE001 - un emulador con problemas no debe dejar a Orbital sin arrancar
                 log.exception("No pude leer los juegos de %s", emu.name)
         if self.config.stremio.enabled:
-            found += stremio.items(self.config.stremio)
+            found.append(search_item())
         gfn_app = geforcenow.app_item()
         cloud: dict[str, dict] = {}
         if gfn_app:
@@ -182,8 +182,8 @@ class _Scan(_Art):
                     argv=[] if is_uri else [app.target, *app.args],
                 )
             )
-        # Lo tuyo de videos como se publicó la última vez (Stremio + Trakt); si aún no hay, la copia de Stremio.
-        found += self.watch.videos or self.watch.stremio_items
+        # Lo tuyo de videos como se publicó la última vez (Trakt).
+        found += self.watch.videos
         found += self.watch.cinemeta_items
         for item in found:
             url = f"/api/art/{quote(item.id, safe=':')}"
@@ -216,7 +216,6 @@ class _Scan(_Art):
         self.warm_covers()
         self.warm_tones()
         self.scrape_art(background=True)
-        self.watch.refresh_stremio(background=True)
         self.watch.refresh_trakt(background=True, force=True)
         if not self.watch.cinemeta_items:
             self.watch.refresh_cinemeta(background=True)

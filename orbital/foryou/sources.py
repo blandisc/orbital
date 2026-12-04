@@ -11,8 +11,8 @@ from datetime import date, datetime, timedelta
 
 from ..library import letterboxd as letterboxd_api
 from ..library import mdblist as mdblist_api
-from ..library import stremio_api
 from ..library import tmdb as tmdb_api
+from ..library import videos
 from ..net import NET_FAILURES, http_json, read_json, request, urlopen
 from . import pools, weekly
 from .base import (
@@ -97,7 +97,7 @@ class _Sources(_Mine):
             with urlopen(request(url, headers={"User-Agent": "Orbital"}), timeout=12) as res:
                 data = read_json(res, timeout=12)
         except NET_FAILURES as exc:  # sin red, o algo que no es JSON (BadResponse)
-            raise stremio_api.StremioError(f"{entry['addon']} no respondió: {exc}") from exc
+            raise videos.SourcesError(f"{entry['addon']} no respondió: {exc}") from exc
         metas = data.get("metas") if isinstance(data, dict) else None
         why = {"Watchlist": "En Mi lista", "Recommendations": "Recomendada"}.get(entry["title"], f"En {entry['title']}")
         named = entry["title"] not in ("Watchlist", "Recommendations")  # «En RT: Certified Fresh»: el nombre de una lista
@@ -207,8 +207,8 @@ class _Sources(_Mine):
         return bool(released) and released[:10] > datetime.now().date().isoformat()
 
     def _stremio(self, which: str, kind: str | None = None) -> list:
-        """Lo que Orbital ya trajo de Stremio: «continue» (Seguir viendo), «mylist» (Mi lista) o
-        «cinemeta» (lo popular de su catálogo público). Solo títulos con id de IMDb."""
+        """Lo tuyo de videos que Orbital ya trajo de Trakt: «continue» (Seguir viendo), «mylist» (Mi lista) o «cinemeta» (lo
+        popular del catálogo público de Cinemeta). Solo títulos con id de IMDb. (El nombre viene de cuando salía de Stremio.)"""
         if which == "cinemeta":
             found = [i for i in self.services.items() if i.source == "cinemeta"]
         else:

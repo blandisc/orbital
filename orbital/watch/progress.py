@@ -5,11 +5,8 @@ from __future__ import annotations
 import logging
 import time
 
-from ..library import cinemeta, stremio_api
 from ..library import subtitles as subtitle_lib
 from ..scrobble import not_the_video
-from .base import STREMIO_KEY
-from .items import expired_session
 from .sources import _Sources
 
 log = logging.getLogger("orbital.watch")  # el mismo nombre de siempre: los avisos y la bitácora no cambian
@@ -100,43 +97,10 @@ class _Progress(_Sources):
         return out
 
     def _save_progress(self, meta: dict, position: float, duration: float, watched: float, refresh: bool) -> None:
-        """Guarda en tu cuenta de Stremio dónde te quedaste (Seguir viendo, en Orbital y en Stremio).
-        Se llama cada minuto, al pausar y al terminar; `watched` son los segundos vistos desde la vez anterior."""
+        """Lo que la consola recuerda de lo que viste (con qué versión y subtítulos lo dejaste, para «Continuar»). Dónde
+        te quedaste lo guarda Trakt (scrobble.py). Se llama cada minuto, al pausar y al terminar."""
         if not_the_video(meta, duration):  # un relleno de 30 s no «termina» una película de dos horas
             log.info("No guardo avance de %s: el video dura %d s (no es el título)", meta.get("video_id"), duration)
             return
-        if position >= 60:  # con qué fuente y subtítulos lo dejaste (para «Continuar»)
+        if position >= 60:
             self._safe_remember(meta)
-        auth = self.credentials.get(STREMIO_KEY)
-        if not auth or (refresh and watched < 20 and position < 60):
-            return  # se abrió y cerró sin ver nada: no se toca tu biblioteca
-        # Uno a la vez: un guardado de cada minuto que tarda no pisa al final con una posición vieja.
-        with self._saving:
-            self._save_progress_now(auth, meta, position, duration, watched, refresh)
-
-    def _save_progress_now(self, auth: str, meta: dict, position: float, duration: float, watched: float,
-                           refresh: bool) -> None:
-        kind, meta_id, video_id = meta["kind"], meta["meta_id"], meta["video_id"]
-        try:
-            info = self.cinemeta.meta(kind, meta_id, localized=False)  # Stremio guarda el título original
-        except cinemeta.CinemetaError:
-            info = {}
-        next_video = cinemeta.next_episode(info, video_id) if kind == "series" and info else None
-        try:
-            raw = self.stremio_client.library_item(auth, meta_id)
-            item = stremio_api.with_progress(
-                raw, meta_id=meta_id, kind=kind, name=info.get("name") or meta.get("title") or meta_id,
-                poster=info.get("poster"), video_id=video_id, position=position, duration=duration,
-                watched=watched, next_video=next_video, now=time.time(),
-                video_ids=[v["id"] for v in info.get("videos") or [] if isinstance(v, dict) and v.get("id")])
-            if not self.setting("stremio_copy", True):
-                return
-            self.stremio_client.save_library_item(auth, item)
-            log.info("Progreso guardado en Stremio: %s %d/%d s", video_id, position, duration)
-        except stremio_api.StremioError as exc:
-            log.warning("No pude guardar el progreso en Stremio: %s", exc)
-            if expired_session(exc):
-                self.events.publish({"type": "toast", "ok": False,
-                                     "message": "Tu sesión de Stremio caducó: vuelve a conectarla en Ajustes › Cuentas"})
-        if refresh:
-            self.refresh_stremio(background=True)

@@ -12,9 +12,9 @@ import { edenBuildMenu, emulatorMenu, playerMenu, playersMenu, playersRestartMen
 import { torrentioLanguageAddMenu, torrentioLanguageMenu, torrentioLanguagesMenu, torrentioMenu, torrentioProvidersMenu, torrentioQualitiesMenu } from "./core/menus.js";
 import { tokenMs } from "./core/tokens.js";
 import { failure, retry, serverDetail, triedTitle } from "./core/notices.js";
-import { cloudSay, debridForm, debridCancelMenu, debridExpiryNotice, debridRemoteMenu, debridServiceMenu, debridSignupMenu, deviceMenu, deviceRemoveMenu, explainerMenu, moviesSetupMenu, stremioLogoutMenu } from "./core/menus.js";
+import { cloudSay, debridForm, debridCancelMenu, debridExpiryNotice, debridRemoteMenu, debridServiceMenu, debridSignupMenu, deviceMenu, deviceRemoveMenu, explainerMenu, moviesSetupMenu } from "./core/menus.js";
 import { isEditableList, listEditOptions } from "./core/menus.js";
-import { addonMenu, alexaMenu, artConfirmMenu, artMenu, capturesMenu, closeAppConfirmMenu, controlsMenu, debridAccountMenu, debridFlowMenu, debridRequestMenu, debridRequestsMenu, diagnosticsMenu, exitMenu, foldersMenu, forYouMenu, gameMenu, KEY_FORMS, keysMenu, mainMenu, onedriveFolderMenu, onedriveMenu, OPENSUBTITLES_FORM, opensubtitlesMenu, memoryMenu, rememberedMenu, powerConfirmMenu, powerMenu, quickMenu, runnerMenu, setupMenu, stopMenu, stremioAccountMenu, tourMenu, traktAccountMenu, updateMenu, windowsMenu, emulatorsMenu, phoneGamesMenu, phoneGameUncarryMenu, tvSetupMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu } from "./core/menus.js";
+import { addonMenu, alexaMenu, artConfirmMenu, artMenu, capturesMenu, closeAppConfirmMenu, controlsMenu, debridAccountMenu, debridFlowMenu, debridRequestMenu, debridRequestsMenu, diagnosticsMenu, exitMenu, foldersMenu, forYouMenu, gameMenu, KEY_FORMS, keysMenu, mainMenu, onedriveFolderMenu, onedriveMenu, OPENSUBTITLES_FORM, opensubtitlesMenu, memoryMenu, rememberedMenu, powerConfirmMenu, powerMenu, quickMenu, runnerMenu, setupMenu, stopMenu, tourMenu, traktAccountMenu, updateMenu, windowsMenu, emulatorsMenu, phoneGamesMenu, phoneGameUncarryMenu, tvSetupMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu } from "./core/menus.js";
 import { sound } from "./core/sound.js";
 import { feel } from "./core/feel.js";
 import { createBackdrop } from "./components/backdrop.js";
@@ -185,7 +185,7 @@ const ui = {
     onSeasonDone: (season) => api.seasonRating(season.id, season.season).then(({ stars }) => stars || undoable(`¿Qué tal ${season.title}, temporada ${season.season}?`,
       "La terminaste", () => runCommand({ type: "season-rate", ...season }), { label: "Calificar", rating: true })).catch(() => {}),
     downloadOf: (videoId) => downloadsByVideo.get(videoId) || null,
-    canPrefetch: () => state.stremioLinked,
+    canPrefetch: () => state.hasSources,
     canSendPhone: () => state.phone,
     onSendPhone: (send) => sendToPhone(send),
     onNotice: (message) => { sound.play("select"); ui.toast.show(message); },
@@ -222,10 +222,6 @@ const ui = {
         return applySettings({ ...state.settings, opensubtitles: res });
       }
       if (form.service) return keysSaved(form, res);
-      state.stremioLinked = true;
-      sound.play("select");
-      ui.toast.show(`Stremio conectado · ${res.count} títulos en tu biblioteca`, { tone: "success" });
-      loadLibrary();
     },
     onMove: () => sound.play("move"),
     onClose: () => { sound.play("back"); renderHints(); returnToMenu(loginFrom); },
@@ -507,12 +503,12 @@ function focusOf(screen) {
     detail: String(item.subtitle || item.year || "").slice(0, 80) || null, watchable: isWatchable(item) || !!meta };
 }
 
-/** «Escribir» del control del iPhone: al campo con foco (la cuenta de Stremio o la búsqueda); sin campo, abre la búsqueda. */
+/** «Escribir» del control del iPhone: al campo con foco (un formulario o la búsqueda); sin campo, abre la búsqueda. */
 function remoteText(text, submit, replace = false) {
   if (ui.login.isOpen) replace ? ui.login.setText(text) : [...text].forEach((char) => ui.login.type(char));
   else if (ui.search.isOpen) replace ? ui.search.setText(text) : [...text].forEach((char) => ui.search.type(char));
   else if (text) openSearch(text);
-  // Enter en la cuenta de Stremio; en la búsqueda solo lleva a los resultados (nunca abre uno: eso lo decide A o el pad).
+  // Enter en un formulario; en la búsqueda solo lleva a los resultados (nunca abre uno: eso lo decide A o el pad).
   if (submit) ui.login.isOpen ? ui.login.type(String.fromCharCode(10)) : ui.search.submit();
   renderHints();
 }
@@ -1827,9 +1823,9 @@ const { watch, trailer, launch, resumeRunning, playChannel } = createLaunching({
 });
 
 function openSources(play) {
-  // Sin Stremio y sin complementos que den versiones (corte S4): la guía de películas y series, no «Conectar Stremio».
+  // Sin complementos que den versiones (corte S4): la guía de películas y series.
   const own = (state.settings?.addons?.entries || []).some((e) => e.on && !e.needs_key && e.template !== "opensubtitles");
-  if (!state.stremioLinked && !own) return runCommand({ type: "movies-setup" });
+  if (!state.hasSources && !own) return runCommand({ type: "movies-setup" });
   sound.play("menu");
   ui.sources.open(play);
   renderHints();
@@ -1913,7 +1909,7 @@ function commands() {
   if (commandTable) return commandTable;
   const torrentioMenus = { main: (entry) => torrentioMenu(entry, state.settings?.languages || [], state.settings?.realdebrid?.service), languages: torrentioLanguagesMenu, language: torrentioLanguageMenu, add: torrentioLanguageAddMenu,
     qualities: torrentioQualitiesMenu, providers: torrentioProvidersMenu };
-  const deps = { UNDO_MS, openSources, cloudSay, debridLogin, debridServiceMenu, debridSignupMenu, debridCancelMenu, deviceMenu, deviceRemoveMenu, stremioLogoutMenu, explainerMenu, torrentioMenus, moviesSetupMenu, addonMenu, alexaMenu, api, applySettings, artConfirmMenu, capturesMenu, closeAppConfirmMenu, controlsMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, diagnosticsMenu, edenBuildMenu, emulatorMenu, emulatorsMenu, exitMenu, phoneGamesMenu, phoneGameUncarryMenu, fixTitle, folderMenu, foldersMenu, genreNames, keysMenu, launch, loadCuration, loadDownloads, loadLibrary, memoryMenu, nested, offerUndoHide, addToList, removeFromList, onedriveFolderMenu, onedriveMenu, openListItem, openMenu, openQuick, openTitle, playerMenu, playersMenu, playersRestartMenu, pollStatus, powerConfirmMenu, powerMenu, quickMenu, rememberedMenu, renderHints, resumeRunning, runnerMenu, sendToPhone, setupMenu, sound, state, stillThere, stopMenu, stremioAccountMenu, toggleSave, tourMenu, traktAccountMenu, tvSetupMenu, ui, undoable, updateMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu, watch, windowsMenu };
+  const deps = { UNDO_MS, openSources, cloudSay, debridLogin, debridServiceMenu, debridSignupMenu, debridCancelMenu, deviceMenu, deviceRemoveMenu, explainerMenu, torrentioMenus, moviesSetupMenu, addonMenu, alexaMenu, api, applySettings, artConfirmMenu, capturesMenu, closeAppConfirmMenu, controlsMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, diagnosticsMenu, edenBuildMenu, emulatorMenu, emulatorsMenu, exitMenu, phoneGamesMenu, phoneGameUncarryMenu, fixTitle, folderMenu, foldersMenu, genreNames, keysMenu, launch, loadCuration, loadDownloads, loadLibrary, memoryMenu, nested, offerUndoHide, addToList, removeFromList, onedriveFolderMenu, onedriveMenu, openListItem, openMenu, openQuick, openTitle, playerMenu, playersMenu, playersRestartMenu, pollStatus, powerConfirmMenu, powerMenu, quickMenu, rememberedMenu, renderHints, resumeRunning, runnerMenu, sendToPhone, setupMenu, sound, state, stillThere, stopMenu, toggleSave, tourMenu, traktAccountMenu, tvSetupMenu, ui, undoable, updateMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu, watch, windowsMenu };
   commandTable = { ...systemCommands(deps), ...accountCommands(deps), ...libraryCommands(deps), ...yoursCommands({ ...deps, openMatch, openShowcase, openFilter, setUnseeded }),
     ...savedTable(), ...viewingsCommands({ ...deps, openListForm }) };
   return commandTable;
@@ -2494,16 +2490,16 @@ refreshPhone();
 setInterval(() => (onScreen() ? refreshPhone() : null), 60_000); // si enciendes Tailscale o conectas el iPhone, las opciones aparecen solas
 loadLibrary();
 api.settings().then(applySettings).catch(() => {});
-api.ui().then(({ can_exit: canExit, stremio_linked: linked, sources, player, alexa }) => {
+api.ui().then(({ can_exit: canExit, sources, player, alexa }) => {
   state.canExit = canExit;
   state.alexa = !!alexa;
   ui.hero.update(current(), glyphs(), { immediate: true, runningId: state.running?.id });
-  // «Hay de dónde sacar versiones»: tu lista de complementos (o, de antes, la cuenta de Stremio). Sin esto, desde que la
-  // TV ya no usa Stremio (4 nov) la ficha no buscaba versiones: ni «Pedir a la nube» ni cómo suena «Ver».
-  state.stremioLinked = !!linked || !!sources;
-  state.player = player || "stremio";
+  // «Hay de dónde sacar versiones»: tu lista de complementos. Sin esto la ficha no busca versiones: ni «Pedir a la nube»
+  // ni cómo suena «Ver».
+  state.hasSources = !!sources;
+  state.player = player || "none";
   // Una ficha que se abrió antes de saberlo (un enlace directo, «Pasar a la TV»): ahora sí busca sus versiones.
-  if (state.stremioLinked) ui.title.refresh?.();
+  if (state.hasSources) ui.title.refresh?.();
 }).catch(() => {});
 
 // Enlaces directos: ?buscar=dune abre la búsqueda con ese texto; ?serie=tt0386676 su ficha.

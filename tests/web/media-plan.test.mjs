@@ -44,17 +44,18 @@ test("Películas y series: arriba lo tuyo como el Inicio del iPhone (Porque vist
   const { mediaRows, keyOf } = await plan();
   const rows = mediaRows(LISTS, items(keyOf), { years: { "year:2025": [v("y1", "movie")] } });
   assert.deepEqual(rows.map((r) => r.id), ["curated:because", "curated:top10", "curated:mi-lista", "curated:recs", "curated:trend", "curated:popular", "curated:fresh",
-    "curated:platforms", "curated:awards", "curated:studios", "curated:years", "curated:estrenos", "curated:lists-trakt", "curated:lists-stremio"]);
+    "curated:platforms", "curated:awards", "curated:studios", "curated:years", "curated:estrenos", "curated:lists-trakt", "curated:lists-addons"]);
   const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
-  // Sin «Seguir viendo» (main.js la pone arriba). Mi lista es tu watchlist de Trakt (sin Trakt, la de Stremio).
+  // Sin «Seguir viendo» (main.js la pone arriba). Mi lista es tu watchlist de Trakt (3 dic 2026: sin Stremio, como el iPhone).
   assert.ok(!rows.some((r) => r.id === "curated:continue" || r.id === "curated:mylist"));
   assert.equal(byId["curated:mi-lista"].title, "Mi lista");
   // El Top 10 de Netflix: series por omisión, con la cifra grande (ranked).
   assert.equal(byId["curated:top10"].title, "Top 10 en Netflix · Series");
   assert.equal(byId["curated:top10"].ranked, true);
   assert.equal(byId["curated:lists-trakt"].title, "Listas de Trakt");
-  assert.equal(byId["curated:lists-stremio"].title, "De tus complementos"); // corte S4: sin decir Stremio
-  // El sello de origen, como el iPhone: Trakt rojo, Stremio morado, Orbital azul.
+  assert.equal(byId["curated:lists-addons"].title, "De tus complementos"); // corte S4: sin decir Stremio
+  assert.equal(byId["curated:popular"].seal, "trakt");
+  // El sello de origen, como el iPhone: Trakt rojo, Orbital azul.
   assert.equal(byId["curated:recs"].seal, "trakt");
   assert.equal(byId["curated:fresh"].seal, "orbital");
   // Lo partido (Series · Películas) se intercala.
@@ -101,7 +102,8 @@ test("premios, estudios, años y listas son tarjetas con lo que dice el iPhone",
   assert.equal(rows["curated:lists-trakt"].items[0].title, "Mi lista"); // primero, como el iPhone (aunque llegue después)
   const watchlist = rows["curated:lists-trakt"].items[0].collection;
   assert.deepEqual([watchlist.type, watchlist.source, watchlist.count, watchlist.posters.length], ["list", "trakt", 2, 2]);
-  assert.equal(rows["curated:lists-stremio"].items[0].collection.name, "Mi lista");
+  // Lo de tus complementos (sin Mi lista de Stremio desde el 3 dic 2026): con su sello de complemento.
+  assert.deepEqual(rows["curated:lists-addons"].items.map((c) => [c.collection.name, c.collection.source]), [["Anime de Kitsu", "addon"]]);
 });
 
 test("☰ › Mostrar: con Series o Películas cada fila trae solo eso", async () => {
