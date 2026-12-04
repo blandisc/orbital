@@ -42,7 +42,7 @@ export function ComingCard(item, options = {}) {
 export function sagaItems(saga) {
   const item = (p) => {
     const base = curatedItem({ meta_id: p.imdb, kind: "movie", title: p.title, image: p.poster, hero: p.backdrop, year: p.year,
-      logo: logoUrl(p.imdb), why: "Para terminar la saga" });
+      logo: logoUrl(p.imdb), why: "Para terminar" });
     return { ...base, extra: { ...base.extra, seen: p.seen } };
   };
   return [item(saga.next), ...saga.parts.filter((p) => p.seen).map(item)];
