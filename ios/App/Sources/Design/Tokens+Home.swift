@@ -201,6 +201,9 @@ extension DS {
         static var logo: CGFloat { 34 * scale }
         static var glow: CGFloat { 18 * scale }
         /// El logo redondo con que eliges plataforma (el Top 10 de Inicio): 40 pt, con el anillo en la elegida.
+        /// En el círculo, el logo de Prime Video (texto y sonrisa hasta la orilla) se cortaba y se veía chueco (Fernando, 4 dic
+        /// 2026): lleva aire sobre su fondo blanco. Los demás llenan el círculo.
+        static func roundInset(_ brand: String) -> CGFloat { brand == "prime" ? 0.14 : 0 }
         static var pickLogo: CGFloat { ProcessInfo.onMac ? 60 : WindowMetrics.roomy ? 52 : 40 }   // en la Mac, más grande: con 50 seguían diminutos junto a los pósters
         static let tintTop: Double = 0.42, tintEdge: Double = 0.45
         /// El logo grande de la página de la plataforma y su halo.

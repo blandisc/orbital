@@ -79,6 +79,8 @@ struct PlatformLogoTile: View {
     let radius: CGFloat
     let tint: Color
     let glow: CGFloat
+    /// Aire alrededor del logo (parte del tamaño), para los que traen su dibujo pegado a la orilla y el círculo los corta.
+    var inset: CGFloat = 0
 
     var body: some View { bodyContent.pointerHover(.lift) }
     @ViewBuilder private var bodyContent: some View {
@@ -86,7 +88,12 @@ struct PlatformLogoTile: View {
             if let link = url.flatMap(URL.init(string:)) {
                 RemoteImage(url: link, maxPoints: size) { phase in
                     switch phase {
-                    case .success(let image): image.resizable().scaledToFill()
+                    case .success(let image):
+                        if inset > 0 {
+                            // El blanco es el lienzo del propio logo (parte del arte), no un fondo de la app.
+                            ZStack { DS.paper; image.resizable().scaledToFit().padding(size * inset) }
+                        }
+                        else { image.resizable().scaledToFill() }
                     default: initial
                     }
                 }
@@ -118,7 +125,7 @@ struct PlatformPill: View {
     @ViewBuilder private var bodyContent: some View {
         Button(action: action) {
             PlatformLogoTile(url: logo, name: name, size: DS.PlatformFan.pickLogo, radius: DS.PlatformFan.pickLogo / 2,
-                             tint: DS.PlatformTint.color(brand), glow: 0)
+                             tint: DS.PlatformTint.color(brand), glow: 0, inset: DS.PlatformFan.roundInset(brand))
                 .overlay(Circle().strokeBorder(DS.hairline, lineWidth: DS.Size.hairline))
                 .opacity(selected ? 1 : DS.Opacity.dimmed)
         }
