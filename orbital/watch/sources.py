@@ -313,6 +313,13 @@ class _Sources(_Accounts):
         found = [s for s in self.stream_sources(kind, video_id, prefs) if s.index not in (skip or set())]
         if self.native_player:  # solo las que el reproductor de Orbital puede abrir (una ftp:// atoraba el respaldo)
             found = [s for s in found if player.stream_url(s.stream) or s.stream.get("onedrive")]
+        # Nunca sola una de otro título: otro año u otra serie con un nombre parecido (Fernando, 9 nov: el capítulo 6 de «Clone
+        # Wars» 2003 solo lo tenía Comet, de la serie de 2008). Si solo hay de esas, no hay: se dice (no_sources_message) y se
+        # pueden ver en «Versión» (como el iPhone, StreamFinder.best).
+        found = [s for s in found if not (s.other_year or s.other_series)]
+        # Y si alguna menciona el título, nunca una que no comparte ni una palabra de él (28 nov, «Porrada 2026 DUAL» por «You
+        # Can See Everything»; como el iPhone, Streams.namingTheTitle).
+        found = [s for s in found if not s.unrelated_name] or found
         if not found:
             return None
         # Nunca una de cine, un tráiler ni una que parece de otro título o de otra temporada si hay otra (invariante 4
@@ -369,6 +376,9 @@ class _Sources(_Accounts):
     def no_sources_message(self, kind: str, video_id: str) -> str:
         """Por qué no hay dónde verlo, con qué hacer: sin Internet, sin complementos o de verdad no hay."""
         why = self.streams.outcome.get(f"{kind}:{video_id}")
+        found = self.streams.cached(kind, video_id, self.stream_prefs)
+        if found and all(s.other_year or s.other_series for s in found):
+            return "Solo encontré versiones de otra serie con un nombre parecido. Si quieres verlas, están en «Versión»."                 if ":" in video_id else "Solo encontré versiones de otra película con un nombre parecido. Si quieres verlas, están en «Versión»."
         if why == "offline":
             return "No pude conectar con tus complementos. Revisa Internet e inténtalo de nuevo."
         if why == "no-addons":

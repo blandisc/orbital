@@ -10,7 +10,7 @@ from dataclasses import replace
 from urllib.parse import quote
 
 from ...net import NET_FAILURES
-from .. import addons, opensubtitles
+from .. import addons, id_bridge, opensubtitles
 from .. import subtitles as subtitle_lib
 from .languages import (
     Preferences,
@@ -22,6 +22,7 @@ from .languages import (
     other_years,
     season_of,
     series_years,
+    shares_a_title_word,
 )
 from .ranking import cache_key, is_opensubtitles, rank, score
 from .rules import CACHE_SECONDS, LANG_CODES, REQUEST_TIMEOUT, log
@@ -54,6 +55,7 @@ class StreamFinder:
         # facts(kind, video_id) -> {"original": "en" | "ja" | "es-ES"…, "titles": [...]} (de TMDB/Cinemeta);
         # tracks(key) -> las pistas de audio que mpv vio al reproducir esa fuente, o None.
         self.facts: Callable[[str, str], dict | None] = lambda kind, video_id: None
+        self.imdb_of: Callable[[str, int], str | None] | None = None  # TMDB → IMDb (id_bridge, «tmdb:603»)
         self.tracks: Callable[[str], list[dict] | None] = lambda key: None
         # Ajustes › Idiomas › «Buscar subtítulos en internet»: OpenSubtitles viene con Orbital, ya no es complemento (3 nov 2026).
         self.internet_subtitles: Callable[[], bool] = lambda: True
@@ -137,12 +139,20 @@ class StreamFinder:
             if hit and time.time() - hit[0] < CACHE_SECONDS:
                 return hit[1]
         serving = [a for a in self.addons() if a.handles("stream", kind, video_id)]
+        # M5 (como el iPhone): «kitsu:» o «tmdb:» también a los que solo saben de IMDb, con el id traducido.
+        ids: dict[str, str] = {}
+        if id_bridge.is_foreign(video_id) and (imdb := id_bridge.translate(video_id, kind, self.imdb_of)):
+            known = {a.url for a in serving}
+            for a in self.addons():
+                if a.url not in known and a.handles("stream", kind, imdb):
+                    serving.append(a)
+                    ids[a.url] = imdb
         # Un complemento que falló dos veces seguidas no se espera: se vuelve a probar con espera creciente, hasta una
         # hora (si todos están así, se prueban).
         alive = [a for a in serving if not self.health.skip(a.url)] or serving
         skipped = len(alive) < len(serving)
         pool = ThreadPoolExecutor(max_workers=max(1, len(alive)))
-        futures = {pool.submit(self._fetch, a, kind, video_id): a for a in alive}
+        futures = {pool.submit(self._fetch, a, kind, ids.get(a.url, video_id)): a for a in alive}
         # Plazo total: un complemento lento no deja al usuario mirando la pantalla de carga 45 s.
         done, late = wait(futures, timeout=FIND_DEADLINE)
         pool.shutdown(wait=False, cancel_futures=True)
@@ -179,6 +189,7 @@ class StreamFinder:
                     hints = stream.get("behaviorHints") if isinstance(stream.get("behaviorHints"), dict) else {}
                     filename = str(hints.get("filename") or "")
                     src.other_title = not mentions_title(titles, f"{src.release} {filename}")
+                    src.unrelated_name = src.other_title and not shares_a_title_word(titles, f"{src.release} {filename}")
                     src.other_series = ":" in video_id and any(names_another_series(titles, name) or other_years(name, years)
                                                                for name in (src.release, filename))
                     if kind == "movie" and isinstance(facts.get("year"), int):

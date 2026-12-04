@@ -448,6 +448,17 @@ class _Playback(_Progress):
             return None
         return debrid_causes(self.debrid_service).get(problem or "")
 
+    def _imdb_of(self, kind: str, tmdb_id: int) -> str | None:
+        """El IMDb de un título de TMDB (M5, id_bridge); None sin clave de TMDB o si no contesta."""
+        tmdb = self.localizer.tmdb
+        if not tmdb.configured:
+            return None
+        try:
+            return tmdb.imdb_of(kind, tmdb_id)
+        except Exception as exc:  # noqa: BLE001 — sin traducción, se busca solo con el id de anime
+            log.info("TMDB no dio el IMDb de %s: %s", tmdb_id, exc)
+            return None
+
     def _title_facts(self, kind: str, video_id: str) -> dict | None:
         """Idioma original y nombres del título (TMDB, recordado un día; también el de Cinemeta) para las fuentes."""
         # «kitsu:1:1» es el episodio 1 de «kitsu:1» (antes se buscaba la ficha «kitsu», que no existe).

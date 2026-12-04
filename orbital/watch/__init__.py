@@ -147,6 +147,7 @@ class Watch(_Details):
         self.localizer = localize.Localizer(tmdb_api.Tmdb(config.para_ti.tmdb_key, timeout=5), self.title_language)
         self.cinemeta.localize = self.localizer.meta
         self.streams = streams.StreamFinder(self.addons)
+        self.streams.imdb_of = self._imdb_of  # M5: «tmdb:603» a los complementos que solo saben de IMDb (id_bridge)
         # Más subtítulos: la API de OpenSubtitles (clave de la app y tu cuenta en secrets.json; Ajustes › Cuentas).
         self.opensubtitles = opensubtitles.OpenSubtitles(self.credentials, languages=lambda: [self.subtitles_lang, "en"])
         self.streams.opensubtitles = self.opensubtitles

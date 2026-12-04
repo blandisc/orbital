@@ -36,6 +36,7 @@ from .languages import YEAR as YEAR
 from .languages import Preferences as Preferences
 from .languages import _plain as _plain
 from .languages import audio_languages as audio_languages
+from .languages import comet_flags as comet_flags
 from .languages import heard as heard
 from .languages import languages_from_audio as languages_from_audio
 from .languages import mentions_title as mentions_title
@@ -48,6 +49,7 @@ from .languages import prefs_from_languages as prefs_from_languages
 from .languages import season_of as season_of
 from .languages import series_years as series_years
 from .languages import set_languages as set_languages
+from .languages import shares_a_title_word as shares_a_title_word
 from .languages import spanish_dub as spanish_dub
 from .languages import track_languages as track_languages
 from .languages import valid_languages as valid_languages
