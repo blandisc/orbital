@@ -62,17 +62,11 @@ struct ReleaseTimeline: View {
                 .scrollTargetBehavior(.viewAligned)
                 .pagingArrows()   // C4: ‹ › con el puntero
                 .onAppear {
-                    let anchor = UnitPoint(x: DS.HomeTimeline.todayAnchor, y: UnitPoint.center.y)
-                    // La primera vez que se ve en esta sesión, la línea se desliza sola hasta HOY y la marca late una vez (te
-                    // ubica: lo de antes a la izquierda); las siguientes ya abre ahí, sin repetir el paseo.
-                    guard !Self.settled, !reduceMotion else { proxy.scrollTo(Self.today, anchor: anchor); return }
+                    // Abre ya en HOY, sin deslizarse sola: al bajar por Inicio la tira se movía (Fernando, 4 dic 2026).
+                    proxy.scrollTo(Self.today, anchor: UnitPoint(x: DS.HomeTimeline.todayAnchor, y: UnitPoint.center.y))
+                    guard !Self.settled, !reduceMotion else { return }
                     Self.settled = true
-                    Task { @MainActor in
-                        try? await Task.sleep(for: .seconds(DS.HomeTimeline.settleDelay))
-                        withAnimation(DS.Motion.smooth(reduceMotion)) { proxy.scrollTo(Self.today, anchor: anchor) }
-                        try? await Task.sleep(for: .seconds(DesignTokens.Motion.slow))
-                        pulse += 1
-                    }
+                    pulse += 1   // la marca de hoy late una vez, la primera vez en la sesión
                 }
             }
         }
