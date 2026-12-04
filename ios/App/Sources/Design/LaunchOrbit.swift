@@ -104,7 +104,8 @@ struct LaunchSweep: View {
         TimelineView(.animation(paused: still)) { context in
             let t = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: DS.Games.launchSweep) / DS.Games.launchSweep
             // Entra y sale despacio, rápido a la mitad (la curva del barrido de la TV).
-            let eased = t < 0.5 ? 2 * t * t : 1 - pow(-2 * t + 2, 2) / 2
+            let tail: Double = pow(2 - 2 * t, 2)   // aparte: con Xcode 26.3 (la CI) «/» era ambiguo en una sola línea
+            let eased: Double = t < 0.5 ? 2 * t * t : 1 - tail / 2
             let x = still ? (bar.width - lit) / 2 : -lit + (bar.width + lit) * eased
             Capsule().fill(DS.paper.opacity(DS.Opacity.faint))
                 .overlay(alignment: .leading) {
