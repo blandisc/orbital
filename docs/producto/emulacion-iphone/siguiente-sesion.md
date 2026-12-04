@@ -108,6 +108,7 @@ Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
   `-demo-rapid`). StikDebug deja el emparejamiento en el llavero compartido (cuenta `modo-rapido.emparejamiento`).
   Sin comprobar con toques todavía. Sigue JT-2: motor `OrbitalJIT` colgado de `InsideEngines.principal(of:)`.
 - **MeloNX congelado** (Fer, 2 dic): el modo rápido sigue solo para **DukeX (Xbox)**; Switch va por apps nativas.
+  **3 dic: MeloNX desinstalado del iPhone de Fer** (lo pidió él). Orbital ya no lo nombra ni lo abre (`SwitchPrepTests`).
 - **JT-2 y JT-3 construidos, sin probar en el Duo** (2 dic, noche): motor `ios/Engines/OrbitalJIT` (README ahí) armado con
   `ios/scripts/motor-jit.sh` (35 MB, solo iPhone). Al tocar «Jugar» en un juego de Xbox, Orbital Ultra deja el pedido en el
   buzón, abre DukeX en pausa con `ORBITAL_JUGAR=1`, se le pega con `universal.js` y espera a que se suelte (~20 s, sostenido
