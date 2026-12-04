@@ -37,7 +37,10 @@
 /* EN6 · SG-B «Para terminar» (SagaCover, en el Inicio): una portada dentro del marco artístico, con el fondo de la que sigue
    apagado detrás; su póster grande a la izquierda y, a la derecha, la frase, el nombre y el año, las partes en miniatura y
    «Ver la que sigue» a todo lo ancho, al pie, alineado con el póster. */
-.saga-cover { width: 100%; cursor: pointer; }
+.saga-cover { width: 100%; cursor: pointer; transition: transform var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out); }
+/* Enfocada: sin aro blanco (AR-1 quitado, Fernando 3 dic 2026); sube y su brillo, del color del arte, crece. */
+.is-focused.saga-cover { transform: translateY(calc(-1 * var(--frame-lift)));
+  box-shadow: 0 0 var(--frame-glow-focus) color-mix(in oklab, var(--frame-accent) var(--frame-glow-focus-strength), transparent); }
 .saga-cover__art { position: absolute; inset: var(--frame-mat); z-index: var(--z-behind); width: calc(100% - 2 * var(--frame-mat)); height: calc(100% - 2 * var(--frame-mat));
   object-fit: cover; border-radius: var(--radius-inner-frame); opacity: var(--opacity-near); filter: brightness(var(--band-dim)); pointer-events: none; }
 .saga-cover__body { position: relative; z-index: var(--z-raised); display: flex; align-items: stretch; gap: var(--space-6); padding: var(--space-2); }

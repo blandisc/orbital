@@ -66,10 +66,12 @@ export function sagaName(name) {
   return name.startsWith("Colección ") ? name.slice("Colección ".length) : name;
 }
 
-/** La frase tuya: lo que te falta dicho como lo diría alguien (`SagaMosaic.phrase`). */
+/** La frase tuya: lo que te falta dicho como lo diría alguien (`SagaMosaic.phrase`). «Te quedaste en la primera» solo si
+ * la que viste es la primera de verdad: con la segunda vista y la primera pendiente (Dune), el iPhone también la decía, y
+ * no cuadraba con la línea turquesa en la primera miniatura (avisado al iPhone, registro de paridad). */
 export function sagaPhrase(saga) {
   const left = saga.total - saga.seen;
-  if (saga.seen === 1) return "Te quedaste en la primera";
+  if (saga.seen === 1 && saga.parts?.[0]?.seen) return "Te quedaste en la primera";
   if (left === 1) return "Solo te falta una";
   return `Te faltan ${left}`;
 }

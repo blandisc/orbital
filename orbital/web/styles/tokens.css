@@ -328,8 +328,12 @@
   --frame-scanline: 1px;
   --frame-scanline-strength: 6%;
   /* SG-B (3 dic 2026): la portada de la saga: su póster grande, las miniaturas de las partes y su línea (DS.Entrada.saga*). */
-  --saga-cover-poster: calc(var(--card-poster) * 2 / 3); /* del alto de las portadas de Mi lista: la portada cabe bajo lo de arriba a 1280×800 */
-  --saga-cover-thumb: 2.6rem;
+  --saga-cover-poster: var(--card-poster); /* su póster grande (DS.Entrada.sagaHero): 9,6 × 14,4 rem */
+  --saga-cover-thumb: 3.2rem;
+  /* El foco de la portada, con los colores de su marco (sin aro blanco: AR-1 quitado): sube un poco y su brillo crece. */
+  --frame-lift: .35rem;
+  --frame-glow-focus: 3rem;
+  --frame-glow-focus-strength: 55%;
   --saga-cover-line: 3px;
   --card-radius: var(--radius-sm);
   --row-heading-height: 3.2rem; /* título + espacio para la elevación y el anillo del foco */

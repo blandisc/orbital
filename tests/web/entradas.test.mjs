@@ -38,7 +38,12 @@ test("EN5 (3 dic 2026, como el iPhone): un estreno dice «12 dic · en 9 días»
 });
 
 test("SG-B: la saga dice una frase tuya, limpia el «Colección» y enseña siempre la que sigue (con 2 o con 12)", () => {
-  assert.equal(sagaPhrase({ total: 2, seen: 1 }), "Te quedaste en la primera");
+  // La frase cuadra con las miniaturas: «Te quedaste en la primera» solo si la vista es la primera (con Saga.pick del
+  // iPhone, la que sigue es la primera que falta: con la segunda vista y la primera pendiente, falta una).
+  assert.equal(sagaPhrase({ total: 2, seen: 1, parts: [{ seen: true }, { seen: false }] }), "Te quedaste en la primera");
+  assert.equal(sagaPhrase({ total: 2, seen: 1, parts: [{ seen: false }, { seen: true }] }), "Solo te falta una");
+  assert.equal(sagaPhrase({ total: 3, seen: 1, parts: [{ seen: false }, { seen: true }, { seen: false }] }), "Te faltan 2");
+  assert.doesNotMatch(web("js/components/orbit.js"), /saga-cover/); // sin aro blanco en la portada (AR-1 quitado)
   assert.equal(sagaPhrase({ total: 4, seen: 3 }), "Solo te falta una");
   assert.equal(sagaPhrase({ total: 12, seen: 5 }), "Te faltan 7");
   assert.equal(sagaName("Beetlejuice - Colección"), "Beetlejuice");
