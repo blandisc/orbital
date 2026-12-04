@@ -10,13 +10,17 @@
 body[data-game-page] :is(.status-bar, .home, .games, .hero, .shelf, .foryou, .tv) { visibility: hidden; }
 .game-page__top { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-12); min-height: 0; }
 .game-page__body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); max-width: min(46rem, 56%); }
+/* QJ-C: la caja del juego a la izquierda y el logo a su derecha (con arte de fondo propio; game-page.js). */
+.game-page__head { display: flex; align-items: flex-end; gap: var(--space-6); min-width: 0; max-width: 100%; }
+.game-page__box { flex: none; height: 8rem; width: auto; max-width: 8rem; object-fit: contain; object-position: left bottom; border-radius: var(--radius-sm); box-shadow: var(--shadow-card); }
+.game-page__head .game-page__logo, .game-page__head .game-page__title { min-width: 0; object-position: left bottom; }
 .game-page__logo { max-width: min(28rem, 100%); max-height: 8rem; object-fit: contain; object-position: left bottom; filter: var(--shadow-logo); }
 .game-page__title {
   font-family: var(--font-sans); font-size: var(--type-display); font-weight: var(--type-display-weight); line-height: var(--leading-tight);
   letter-spacing: var(--tracking-display); text-shadow: var(--shadow-text);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: clip; overflow-clip-margin: var(--clip-tail);
 }
-.game-page__facts { color: var(--color-on-art-secondary); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); text-shadow: var(--shadow-text-strong); }
+.game-page__facts { white-space: nowrap; max-width: 100%; overflow: hidden; color: var(--color-on-art-secondary); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); text-shadow: var(--shadow-text-strong); }
 .game-page__facts b { color: var(--color-text); font-weight: var(--weight-semibold); }
 .game-page__synopsis {
   max-width: 40rem; color: var(--color-on-art-secondary); font-size: var(--type-body); font-weight: var(--type-body-weight); line-height: var(--leading-relaxed); text-shadow: var(--shadow-text-strong);
@@ -26,7 +30,7 @@ body[data-game-page] :is(.status-bar, .home, .games, .hero, .shelf, .foryou, .tv
 }
 /* Lo tuyo con él: vidrio, a la derecha. */
 .game-page__panel {
-  flex: none; display: grid; gap: var(--space-4); min-width: 15rem; padding: var(--inset-feature); border-radius: var(--radius-lg);
+  flex: none; display: grid; gap: var(--space-4); min-width: 15rem; max-width: 24rem; padding: var(--inset-feature); border-radius: var(--radius-lg);
   background: var(--color-glass); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass);
 }
 .game-page__panel[hidden] { display: none; }
@@ -34,17 +38,20 @@ body[data-game-page] :is(.status-bar, .home, .games, .hero, .shelf, .foryou, .tv
    arriba de la pantalla (la Legion Go, 1280×800, «Muy grande»). */
 [data-text-size="xlarge"] .game-page__synopsis { -webkit-line-clamp: 1; }
 [data-text-size="xlarge"] .game-page__logo { max-height: 6rem; }
+[data-text-size="xlarge"] .game-page__box { height: 6rem; max-width: 6rem; }
 /* C8: el veredicto de las horas suma un renglón; con letra muy grande, el panel aprieta su aire para que quepa. */
 @media (max-height: 900px) { [data-text-size="xlarge"] .game-page__panel { gap: var(--space-1); padding: var(--space-4); } }
 /* JT-6: con letra muy grande en la Legion Go (1280×800) el aire sobre «Más de…» vuelve a 24; con 48 el panel se cortaba. */
 @media (max-height: 900px) { [data-text-size="xlarge"] .game-page { gap: var(--space-6); } }
-.game-page__stat { display: grid; gap: var(--space-1); font-size: var(--type-body); font-weight: var(--type-body-weight); }
+.game-page__stat { display: grid; gap: var(--space-1); min-width: 0; font-size: var(--type-body); font-weight: var(--type-body-weight); }
+/* QJ-B: un renglón cada uno; si no cabe, se achica (fitLine) antes de cortarse. */
+.game-page__stat > * { white-space: nowrap; overflow: hidden; min-width: 0; }
 .game-page__stat-label { color: var(--color-text-muted); font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); }
 /* C8: junto a la cifra, su veredicto («Tu más jugado · 12 h más que el segundo»). */
 .game-page__stat-verdict { color: var(--color-text-muted); font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); }
 /* Los demás de su consola: una fila que se desliza; la enfocada crece (sin su nombre debajo: lo dice su logo arriba). */
 .game-page__row { display: flex; flex-direction: column; gap: var(--layout-title-to-content); min-width: 0; }
-.game-page__row-title { font-family: var(--font-sans); font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking); }
+.game-page__row-title { white-space: nowrap; overflow: hidden; font-family: var(--font-sans); font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking); }
 /* Arriba se queda el aire de lo que crece la enfocada (12 %): antes el margen negativo lo devolvía y la portada se montaba en «Más de…». */
 .game-page__viewport { overflow: hidden; padding: var(--space-6) var(--space-4); margin: 0 calc(-1 * var(--space-4)); }
 .game-page__track {

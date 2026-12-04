@@ -18,12 +18,9 @@
 [data-tint="flame"] { --tint: var(--tint-flame); }
 [data-tint="trophy"] { --tint: var(--tint-trophy); }
 [data-tint="warning"] { --tint: var(--color-warning); } /* una vista repetida del Historial (ámbar, como el iPhone) */
-/* En una lista (el Historial), el ícono teñido mide lo mismo que los demás: el texto no se corre. */
-.sheet__icon.sheet__icon--tint[data-tint="warning"] { width: 2.5rem; height: 2.5rem; }
-.sheet__icon.sheet__icon--tint[data-tint="warning"] .icon { width: var(--icon-md); height: var(--icon-md); }
-.sheet__icon.sheet__icon--tint { width: var(--explain-tile); height: var(--explain-tile); align-self: center; border-radius: var(--radius-sm);
+/* El ícono teñido vive en la misma caja que los demás (--row-icon, con el mismo símbolo): en una lista el texto no se corre. */
+.sheet__icon.sheet__icon--tint { align-self: center; border-radius: var(--radius-sm);
   background: color-mix(in oklab, var(--tint) 18%, transparent); color: var(--tint); }
-.sheet__icon.sheet__icon--tint .icon, .sheet__icon.sheet__icon--tint svg { width: var(--icon-lg); height: var(--icon-lg); }
 /* DN1 · cada nube con sus iniciales en su color (paridad con DSCloudMark del iPhone). */
 .sheet__initials { font-size: var(--type-label-large); font-weight: var(--type-label-large-weight); }
 .is-focused.sheet__item .sheet__icon.sheet__icon--tint { background: color-mix(in oklab, var(--tint) 30%, transparent); color: var(--tint); }
@@ -84,7 +81,7 @@
 .sheet__item--info, .sheet__item--info:hover { background: transparent; cursor: default; } /* PT12: solo informa, no se marca */
 /* Ícono en su casilla redondeada (se lee como un botón de consola, no como un dibujo suelto). */
 .sheet__icon {
-  display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: var(--radius-sm);
+  display: grid; place-items: center; flex: none; width: var(--row-icon); height: var(--row-icon); border-radius: var(--radius-sm);
   background: var(--color-glass); box-shadow: var(--edge-glass-hairline); color: var(--color-text);
   transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
@@ -92,7 +89,8 @@
 /* El logotipo real de una cuenta o servicio: sobre la misma caja, a su tamaño. */
 .sheet__mark { width: 1.6rem; height: 1.6rem; object-fit: contain; }
 .sheet__icon--mark { background: var(--color-surface-raised); }
-.sheet__icon .icon, .sheet__icon svg { width: var(--icon-md); height: var(--icon-md); }
+/* Ningún símbolo ancho se sale de su caja (el de «Juegos», el de «Complementos»): todos al mismo tamaño y contenidos. */
+.sheet__icon .icon, .sheet__icon svg { width: var(--row-glyph); height: var(--row-glyph); max-width: 100%; }
 .sheet__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .sheet__label { min-width: 0; line-height: var(--leading-snug); }
 .sheet__hint { margin-left: auto; padding-left: var(--space-4); color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); white-space: nowrap; font-variant-numeric: tabular-nums; }

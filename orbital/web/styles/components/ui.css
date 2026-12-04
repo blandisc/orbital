@@ -309,3 +309,6 @@
 .stars { display: inline-flex; gap: var(--space-1); }
 .stars__star { color: var(--color-text-muted); }
 .stars__star--on { color: var(--color-rating); }
+
+/* Regla 16 (ui.js · fitLine): un texto de un renglón se achica antes de cortarse; la escala la mide fitLine. */
+.fit-line { zoom: var(--fit-scale, 1); }
