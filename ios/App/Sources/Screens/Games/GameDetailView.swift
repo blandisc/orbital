@@ -39,6 +39,8 @@ struct GameDetailView: View {
     @State private var savePhoto: URL?
     /// Fase 6: lo que se sabe sin la TV (lo último que dejó la app) dice si hay que elegir.
     @State private var mustChoose = false
+    /// Tus partidas, en una hoja que sube desde abajo (Fernando, 3 dic 2026: «en vez de que sea una pantalla, que sea una hoja»).
+    @State private var showsSaves = Demo.has("-demo-game-saves")
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -78,6 +80,7 @@ struct GameDetailView: View {
                                   other: found == .cellular ? { problem = nil; catalog.perform(.bajarConDatos, game.id) } : nil) { problem = nil }
             }
             .navigationDestination(isPresented: $showOnPhone) { GamesPhoneView() }
+            .appSheet(isPresented: $showsSaves) { GameSavesView(id: game.id).environment(catalog) }
             .appSheet(isPresented: $crashed) { GameCrashPrompt(game: game) { again in crashed = false; if again { launching = true } } }
             .appSheet(isPresented: $firstTime) { GameFirstTimeGuide { firstTime = false; firstTimeDone = true; launching = true } }
             .onChange(of: scenePhase) { _, phase in if phase == .active { welcomeBack(game); readSavePhoto(game) } }
@@ -187,7 +190,7 @@ struct GameDetailView: View {
                 cloudProblem(game)
                 if let phone = game.phoneGame, phone.partida != nil, game.place == .phone, game.playable {
                     // Fase 6 (PJ1-A cumplido): la fila abre tus partidas de verdad, con la foto de dónde te quedaste.
-                    NavigationLink(value: GameSavesRoute(id: game.id)) {
+                    Button { showsSaves = true } label: {
                         HStack(spacing: DS.Space.s2) {
                             if let photo = savePhoto { GameSavePhoto(url: photo, title: game.title).frame(width: DS.Games.savePhotoWidth) }
                             if game.downloadable || mustChoose { GameSaveLine(save: mustChoose ? .choose : game.save) }
@@ -259,6 +262,11 @@ struct GameDetailView: View {
                         .aspectRatio(game.console.boxAspect, contentMode: .fit)
                         .frame(width: DS.Games.fichaBox)
                         .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
+                        // Ya bajado: la misma palomita que en las listas, en la esquina de su caja (en lugar de la pieza
+                        // «Dónde se juega», que no decía nada; Fernando, 3 dic 2026).
+                        .overlay(alignment: .bottomTrailing) {
+                            if game.place == .phone { GamePlaceGlyph(game: game).padding(DS.Space.s1) }
+                        }
                         .shadow(DS.Elevation.medium)
                         .padding(.horizontal, DS.Space.gutter)
                         .accessibilityHidden(true)
@@ -354,7 +362,7 @@ struct GameDetailView: View {
                     if catalog.removable(game) {
                         Button("Quitar del iPhone", systemImage: "trash", role: .destructive) { confirmRemove = true }
                     }
-                    if game.playable, GameSavesView.ready, game.phoneGame?.partida != nil { NavigationLink(value: GameSavesRoute(id: game.id)) { Label("Partidas", systemImage: "clock.arrow.circlepath") } }
+                    if game.playable, GameSavesView.ready, game.phoneGame?.partida != nil { Button { showsSaves = true } label: { Label("Partidas", systemImage: "clock.arrow.circlepath") } }
                     // Fase 8: la TV lo sube a tu OneDrive y lo bajas fuera de casa, con la TV apagada.
                     if catalog.reachable, game.cloud != nil {
                         Button("Quitar de tu OneDrive", systemImage: "icloud.slash") { confirmUncarry = true }   // PJ3-B: igual que la TV

@@ -13,6 +13,9 @@ struct GameConsole: Identifiable, Hashable, Sendable {
     var boxAspect: CGFloat = DS.Games.boxAspect
     /// Se juega en la mano (parado: el juego arriba y los botones abajo, E1-A).
     var portable = false
+    /// El nombre corto, en las líneas de datos y las filas («GBA»; Fernando, 3 dic 2026). La página de la consola usa `name`.
+    var shortName: LocalizedStringResource?
+    var dataName: LocalizedStringResource { shortName ?? name }
 
     static func == (a: GameConsole, b: GameConsole) -> Bool { a.id == b.id }
     func hash(into h: inout Hasher) { h.combine(id) }
@@ -23,7 +26,8 @@ extension GameConsole {
     static let gamecube = GameConsole(id: "gamecube", name: "GameCube", boxAspect: DS.Games.Box.dvd)
     static let wii = GameConsole(id: "wii", name: "Wii", boxAspect: DS.Games.Box.dvd)
     /// Cada portátil es su consola, como en la TV (antes juntas en «Portátiles»; Fernando, 1 dic 2026: «divídelo»).
-    static let gba = GameConsole(id: "gba", name: "Game Boy Advance", boxAspect: DS.Games.Box.gameBoy, portable: true)
+    static let gba = GameConsole(id: "gba", name: "Game Boy Advance", boxAspect: DS.Games.Box.gameBoy, portable: true,
+                                  shortName: "GBA")
     static let nds = GameConsole(id: "nds", name: "Nintendo DS", boxAspect: DS.Games.Box.ds, portable: true)
     static let n3ds = GameConsole(id: "3ds", name: "Nintendo 3DS", boxAspect: DS.Games.Box.ds, portable: true)
     static let psp = GameConsole(id: "psp", name: "PSP", boxAspect: DS.Games.Box.psp, portable: true)

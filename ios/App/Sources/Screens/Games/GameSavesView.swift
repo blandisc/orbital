@@ -20,8 +20,8 @@ struct GameSavesView: View {
         if let game = catalog.game(id), let partida = game.phoneGame?.partida, let engine = game.phoneGame?.engine {
             ScrollView {
                 if let saves {
-                    VStack(alignment: .leading, spacing: DS.Layout.betweenSections) {
-                        VStack(alignment: .leading, spacing: DS.Space.s2) {
+                    DSSheet(title: Text("Partidas"), subtitle: Text(verbatim: game.title), spacing: DS.Layout.betweenSections) {
+                        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {   // el estado y su nota, juntos
                             GameSaveLine(save: saves.line)
                             if saves.line == .choose, !saves.mustChoose {
                                 Text("Al abrir el juego, su app te pregunta con cuál sigues.").recipe(.footnote, color: DS.textMuted)
@@ -41,13 +41,13 @@ struct GameSavesView: View {
                         }
                         Text("La TV guarda las últimas 10. Regresar a una no borra las demás.").recipe(.footnote, color: DS.textMuted)
                     }
-                    .padding(.horizontal, DS.Space.gutter)
-                    .padding(.top, DS.Layout.screenTop)
-                    .padding(.bottom, DS.Layout.screenBottom)
+                    .dsSheetContent()
+                } else {
+                    DSSheet(title: Text("Partidas"), subtitle: Text(verbatim: game.title)) { DSInlineProgress(text: Text("Trayendo tus partidas…")) }
+                        .dsSheetContent()
                 }
             }
-            .background(Backdrop())
-            .dsInlineTitle("Partidas")
+            .fittedScrollSheet()
             .appSheet(item: $restoring) { anterior in
                 if let saves { GameRestorePrompt(game: game, anterior: anterior, saves: saves) { restoring = nil } }
             }
@@ -114,7 +114,6 @@ struct GameSavesView: View {
     }
 }
 
-struct GameSavesRoute: Hashable { let id: String }
 
 /// Día y hora de una partida, en el idioma de la app (no el del teléfono): «30 nov 22:29».
 @MainActor private func stamp(_ date: Date, _ env: AppEnvironment) -> String {

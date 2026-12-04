@@ -11435,17 +11435,6 @@
         }
       }
     },
-    "Dónde se juega": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Where it plays"
-          }
-        }
-      }
-    },
     "Dónde te quedaste": {
       "extractionState": "manual",
       "localizations": {
@@ -16474,6 +16463,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Futurama"
+          }
+        }
+      }
+    },
+    "GBA": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GBA"
           }
         }
       }
@@ -39850,6 +39850,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bringing your save from the TV…"
+          }
+        }
+      }
+    },
+    "Trayendo tus partidas…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting your saves…"
           }
         }
       }

@@ -20,7 +20,6 @@ struct GamesTab: View {
                 .navigationDestination(for: GamesAllRoute.self) { GameConsoleView(filter: $0.filter) }
                 .navigationDestination(for: GameRoute.self) { GameDetailView(id: $0.id, autoPlay: $0.play) }
                 .navigationDestination(for: GamesPhoneRoute.self) { _ in GamesPhoneView() }
-                .navigationDestination(for: GameSavesRoute.self) { GameSavesView(id: $0.id) }
                 .navigationDestination(for: SettingsRoute.self) { _ in SettingsView() }   // tu foto (EJ-B); ahí está «Juegos» (AJ-A)
         }
         .tint(DS.primary)
@@ -75,7 +74,7 @@ struct GamesTab: View {
             }
         }
         if let id = Demo.value(after: "-demo-game") { path.append(GameRoute(id: id)) }
-        if let id = Demo.value(after: "-demo-game-saves") { path.append(GameRoute(id: id)); path.append(GameSavesRoute(id: id)) }
+        if let id = Demo.value(after: "-demo-game-saves") { path.append(GameRoute(id: id)) }   // la ficha abre la hoja
         if Demo.has("-demo-games-settings") { path.append(SettingsRoute()) }   // Ajustes › Juegos (AJ-A): la abre `SettingsView`
     }
 }

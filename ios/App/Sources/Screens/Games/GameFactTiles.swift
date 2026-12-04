@@ -63,8 +63,6 @@ struct GameFactTiles: View {
         if game.gigabytes > 0 {
             facts.append(Fact(id: "size", symbol: "internaldrive.fill", tint: DS.ListTint.addon, value: Text(verbatim: game.sizeText), label: Text("Tamaño")))
         }
-        facts.append(Fact(id: "where", symbol: game.place == .phone ? "iphone" : "tv", tint: DS.ListTint.calendar,
-                          value: game.place == .phone ? Text("En tu iPhone") : Text("En la TV"), label: Text("Dónde se juega")))
         if game.playable {
             facts.append(Fact(id: "runs", symbol: game.runs == .good ? "checkmark.seal.fill" : "exclamationmark.triangle.fill",
                               tint: game.runs == .good ? DS.ListTint.list : DS.ListTint.flame, value: game.runsShort,

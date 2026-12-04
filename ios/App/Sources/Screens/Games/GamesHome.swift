@@ -491,7 +491,9 @@ struct GamePlaceGlyph: View {
 
     private func disc(_ state: GameShelfState) -> some View {
         ZStack {
-            Circle().fill(DS.scrimStrong)
+            // Ya en tu iPhone: un disco verde lleno con la palomita gruesa (Fernando, 3 dic 2026: «estilízalo más»), no el
+            // anillo con una palomita delgada.
+            Circle().fill(state == .ready ? DS.success : DS.scrimStrong)
             if let ring = ring(state) {
                 DownloadRing(fraction: ring.fraction, tint: ring.tint, lineWidth: DS.Games.stateRingLine)
                     .padding(DS.Games.stateRingLine / 2)
@@ -514,7 +516,7 @@ struct GamePlaceGlyph: View {
         case .downloading(let d): (d, DS.accent)
         case .paused(let d), .waitsWifi(let d), .offline(let d): (d, DS.warning)
         case .failed: (1, DS.danger)
-        case .ready: (1, DS.success)
+        case .ready: nil   // el disco ya va lleno de verde
         case .saveNeedsLook: (1, DS.warning)
         case .canDownload, .preparing, .tvOnly, .notYet: nil   // sin avance no hay anillo: un anillo en cero deja un puntito suelto
         }
@@ -531,7 +533,8 @@ struct GamePlaceGlyph: View {
         case .waitsWifi: glyph("wifi", DS.warning)
         case .offline: glyph("wifi.slash", DS.warning)
         case .failed: glyph("exclamationmark", DS.danger)
-        case .ready: glyph("checkmark", DS.success)
+        case .ready:
+            Image(systemName: "checkmark").font(DS.styled(.footnote).weight(DS.Weight.bold)).foregroundStyle(DS.paper)
         case .saveNeedsLook: glyph("arrow.triangle.2.circlepath", DS.warning)
         case .canDownload: glyph("arrow.down", DS.paper)
         }
@@ -554,7 +557,7 @@ extension GamesCatalog {
 extension GameItem {
     /// La línea de la portada: «Switch · Hoy · 9 h 40 min jugadas».
     var heroData: [String] {
-        var parts = [String(localized: console.name)]
+        var parts = [String(localized: console.dataName)]
         if let days = lastPlayedDays {
             parts.append(days == 0 ? String(localized: "Hoy") : days == 1 ? String(localized: "Ayer") : String(localized: "Hace \(days) días"))
         }
@@ -567,7 +570,7 @@ extension GameItem {
 
     /// Debajo del nombre en «En tu iPhone»: la consola y con qué app se juega.
     @MainActor var listDetail: Text {
-        if let playedWith { return Text(verbatim: "\(String(localized: console.name)) · \(playedWith)") }
-        return Text(console.name)
+        if let playedWith { return Text(verbatim: "\(String(localized: console.dataName)) · \(playedWith)") }
+        return Text(console.dataName)
     }
 }

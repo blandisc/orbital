@@ -24,7 +24,7 @@ extension GameItem {
     /// «GameCube · 2001 · Aventura · 1.4 GB · con iCube»: lo que se sabe, en la línea de datos de siempre (`DataLine`, como
     /// la ficha de una película); si no cabe, se van primero las partes del final.
     @MainActor var dataParts: [String] {
-        var parts = [String(localized: console.name)]
+        var parts = [String(localized: console.dataName)]
         if year > 0 { parts.append(String(year)) }
         if let genre = genres.first { parts.append(genre) }
         if gigabytes > 0 { parts.append(sizeText) }

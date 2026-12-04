@@ -69,7 +69,7 @@ struct GamesOnPhoneView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: DS.Space.s1) {
                             Text(game.title).foregroundStyle(DS.text)
-                            Text("\(Text(game.console.name)) · \(game.lastPlayedText)").recipe(.caption, color: DS.textMuted)
+                            Text("\(Text(game.console.dataName)) · \(game.lastPlayedText)").recipe(.caption, color: DS.textMuted)
                         }
                     }
                     .swipeActions {
