@@ -30,6 +30,23 @@ FLAG_RE = re.compile("|".join(map(re.escape, FLAG_LANG)) or r"(?!)")  # sin tabl
 MARKS = re.compile(r"\b(Dubbed|Dual Audio|Multi Audio|Multi Subs)\b")
 
 
+HOMER_SPANISH = re.compile(r"\bhomer[ ._-]+(ama|y|el|la|los|contra|bateador|en|al|va|se|de|del|tiene)\b", re.I)
+
+
+def comet_flags(text: str) -> str:
+    """Comet no pone banderas: escribe los idiomas en una línea con 🌎 («🌎 la/en», «🌎 Multi es fr»). Se vuelven banderas
+    para que pesen igual que las de Torrentio («la» = latino, 🇲🇽; el resto, tal vez). Como el iPhone, Streams.cometFlags."""
+    line = next((x for x in text.split(chr(10)) if "🌎" in x), None)
+    if line is None:
+        return ""
+    codes = [c for c in re.split(r"[^\w-]+", line.lower()) if c and not c.isdigit()]
+    by_code: dict[str, str] = {}
+    for flag, code in FLAG_LANG.items():
+        by_code.setdefault(code, flag)
+    flags = ["🇲🇽" if c in ("la", "lat", "latino", "es-419", "es-mx") else by_code.get(c, "") for c in codes]
+    return ("Multi Audio " if "multi" in codes else "") + " ".join(f for f in flags if f)
+
+
 def audio_languages(words: str, marks: str = "", site: str = "", original: str | None = None) -> dict[str, str]:
     """Los idiomas de AUDIO de una fuente y cómo lo sabemos (EVIDENCE), de lo que dicen el nombre, el sitio y las marcas de
     Torrentio. Reglas sacadas de 405 fuentes reales (tests/fixtures/streams): las banderas de Torrentio mezclan audio y
@@ -68,6 +85,10 @@ def audio_languages(words: str, marks: str = "", site: str = "", original: str |
             put("en", "name")
     if "es" in found and any(EVIDENCE.get(found.get(v, ""), 0) >= EVIDENCE[found["es"]] for v in ("es-419", "es-ES")):
         found.pop("es")  # «SPANiSH.LATiNO»: ya se sabe cuál
+    # Los Simpson que solo dicen «Español»: los castellanos le dicen «Homer» («Homer ama a Flanders», «3x17.Homer.Bateador»);
+    # los latinos, «Homero» (eso ya lo dice WORD_LANG). Como el iPhone, Streams.simpsonsDub (9 nov).
+    if "es" in found and EVIDENCE[found["es"]] >= EVIDENCE["name"] and not {"es-419", "es-ES"} & set(found)             and HOMER_SPANISH.search(audio_words):
+        found["es-ES"] = found.pop("es")
     if "es" in found and original in ("es-419", "es-ES"):  # «Spanish» en una serie española: es su castellano
         put(original, found.pop("es"))
     if not found and DUBBED_WORD.search(audio_words):
@@ -160,6 +181,17 @@ def mentions_title(titles: list[str], text: str) -> bool:
         if any(len(w) == longest and w in haystack for w in words):
             return True
     return False
+
+
+def shares_a_title_word(titles: list[str], text: str) -> bool:
+    """¿Comparte el nombre alguna palabra de 4 letras o más de algún título? Más flojo que `mentions_title`: lo que no
+    comparte ni una es otra cosa («Porrada 2026 DUAL» para «You Can See Everything»), y lo que se elige solo la deja fuera;
+    «Dexter Resurreccion» sí comparte «Dexter» (como el iPhone, Streams.sharesATitleWord)."""
+    if not titles or SCRIPT_FREE.search(text):
+        return True
+    words = set(_plain(text).split())
+    significant = [w for t in titles for w in _plain(t).split() if len(w) >= 4 and w not in STOPWORDS]
+    return not significant or any(w in words for w in significant)
 
 
 ARTICLES = frozenset({"the", "a", "an", "el", "la", "los", "las", "le", "les", "il", "der", "die", "das"})

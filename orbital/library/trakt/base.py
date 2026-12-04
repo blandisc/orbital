@@ -10,6 +10,7 @@ from datetime import UTC
 from typing import TYPE_CHECKING, Any
 
 from ...net import RETRIES
+from .. import id_bridge
 
 log = logging.getLogger("orbital.library.trakt")  # el nombre de siempre: la bitácora no cambia
 
@@ -54,6 +55,10 @@ SCROBBLE_ACTIONS = ("start", "pause", "stop")
 def scrobble_target(kind: str, meta_id: str, video_id: str | None) -> dict | None:
     """Lo que Trakt necesita para saber qué ves: la película (IMDb) o la serie con su temporada y episodio
     (el video_id de Stremio es `tt123:2:5`). None si no hay forma de identificarlo (no se manda nada)."""
+    # M5 (como el iPhone, TraktTarget): «kitsu:» y «tmdb:» con el de IMDb ya traducido al buscar sus versiones.
+    if id_bridge.is_foreign(str(meta_id)) and (imdb := id_bridge.known(str(meta_id), "movie")):
+        bridged = id_bridge.known(str(video_id or meta_id), kind)
+        meta_id, video_id = imdb, bridged if kind == "series" else imdb
     if not isinstance(meta_id, str) or not re.fullmatch(r"tt\d+", meta_id):
         return None
     if kind == "movie":

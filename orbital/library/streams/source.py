@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
-from .languages import FLAG_RE, MARKS, audio_languages, set_languages
+from .languages import FLAG_RE, MARKS, audio_languages, comet_flags, set_languages
 from .rules import _WAITS, LANG_NAMES, RES, SEEDERS, SITE, SIZE, UNITS, _number
 
 
@@ -35,6 +35,8 @@ class Source:
     # tres: "es-419" (latino), "es-ES" (castellano) y "es" (no dice cuál). `languages` es lo mismo sin el doblaje.
     audio_langs: dict[str, str] = field(default_factory=dict)
     other_title: bool = False  # el nombre no menciona el título: Torrentio a veces trae otro («La casa de la pradera»)
+    # Ni una palabra (de 4 letras o más) del título en el nombre: lo que se elige solo la deja fuera si hay otra (28 nov).
+    unrelated_name: bool = False
     other_episode: bool = False  # trae otra temporada («Breaking Bad T4 · 04 - CAPITULO 01» en T1 E1): «¿Otro episodio?»
     # El nombre dice otro año («Даже ветер… [1977]» para la de 1968): es otra película. A diferencia de `other_title` (el nombre
     # no menciona el título: solo baja, y en tu idioma sigue ganando, FQ3-A), esta nunca es la recomendada (como el iPhone).
@@ -231,7 +233,7 @@ def parse(stream: dict, addon: str, transport_url: str, index: int, original: st
     words = "\n".join([line for line in lines[:-1 if marks else None] if not SIZE.search(line) and not SEEDERS.search(line)]
                       + [filename])
     # Peerflix pone la bandera en el nombre («Peerflix 🇪🇸 1080p»): cuenta como una marca más.
-    marks = " ".join([marks, *FLAG_RE.findall(name)])
+    marks = " ".join([marks, *FLAG_RE.findall(name), comet_flags(text)])
     set_languages(src, audio_languages(words, marks, src.site, original))
     src.release = first
     src.tags = [t for t, p in (("REMUX", r"\bremux\b"), ("BluRay", r"\bblu-?ray\b"), ("WEB-DL", r"\bweb-?(dl|rip)\b"),

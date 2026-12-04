@@ -175,7 +175,14 @@ class _Playback(_Progress):
             raise LookupError(self.no_sources_message(kind, video_id))
         self.play_source(kind, meta_id, video_id, source.index, title, keep=keep, from_start=from_start,
                          prefs=prefs, subtitles=subtitles, sub_pick=(resume or {}).get("sub"), start_at=start_at)
-        return {"source": source.public(), "label": source_label(source)}
+        try:  # LN1: arrancó en otro idioma porque el tuyo hay que pedirlo: se dice, con la salida a «Versión»
+            notice = None if handoff else self.yours_by_request(kind, video_id, prefs, source)
+        except Exception:  # noqa: BLE001 — el aviso nunca tumba lo que ya arrancó
+            log.exception("No pude revisar si tu idioma está para pedir")
+            notice = None
+        if notice:
+            self.player.toast(f"{notice} · Pídelo a la nube en «Versión» con Y", 8)
+        return {"source": source.public(), "label": source_label(source), **({"notice": notice} if notice else {})}
 
     def play_source(self, kind: str, meta_id: str, video_id: str, index: int, title: str, keep: bool = False,
                     from_start: bool = False, prefs: streams.Preferences | None = None,
@@ -447,6 +454,17 @@ class _Playback(_Progress):
             log.exception("No pude preguntarle a tu nube por la cuenta")
             return None
         return debrid_causes(self.debrid_service).get(problem or "")
+
+    def _imdb_of(self, kind: str, tmdb_id: int) -> str | None:
+        """El IMDb de un título de TMDB (M5, id_bridge); None sin clave de TMDB o si no contesta."""
+        tmdb = self.localizer.tmdb
+        if not tmdb.configured:
+            return None
+        try:
+            return tmdb.imdb_of(kind, tmdb_id)
+        except Exception as exc:  # noqa: BLE001 — sin traducción, se busca solo con el id de anime
+            log.info("TMDB no dio el IMDb de %s: %s", tmdb_id, exc)
+            return None
 
     def _title_facts(self, kind: str, video_id: str) -> dict | None:
         """Idioma original y nombres del título (TMDB, recordado un día; también el de Cinemeta) para las fuentes."""
