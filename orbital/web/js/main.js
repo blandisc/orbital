@@ -1973,10 +1973,11 @@ async function runCommand(command, context = null) {
         return openDecide();
       case "decide-not-today": // AD-5: ☰ de «Elige entre tres»
         ui.sheet.close();
-        return decideScreens.decide.notToday();
+        // DE1 (como el iPhone): «Hoy no · Deshacer» y «Ya no te la sugiero · Deshacer».
+        return decideScreens.decide.notToday().then((done) => done && undoable("Hoy no", done.title, done.undo));
       case "decide-dismiss":
         ui.sheet.close();
-        return decideScreens.decide.notInterested();
+        return decideScreens.decide.notInterested().then((done) => done && undoable("Ya no te la sugiero", done.title, done.undo));
       case "save-open": // «Guardar en…» desde Opciones (como el iPhone): la misma hoja que en la ficha
         ui.sheet.close();
         return openSave({ kind: command.kind, id: command.id, title: command.title, library: !!command.library });

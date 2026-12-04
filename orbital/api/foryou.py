@@ -501,6 +501,11 @@ def router(d: Deps) -> APIRouter:
         foryou.skip_today(body.key.removeprefix("video:"))
         return {"ok": True}
 
+    @r.post("/decide/skip/undo")
+    def decide_unskip(body: DismissRequest) -> dict:
+        """«Deshacer» de «Hoy no» (DE1): esa propuesta puede volver."""
+        return {"ok": True, "undone": foryou.unskip_today(body.key.removeprefix("video:"))}
+
     @r.get("/calendar")
     @slow
     def calendar_month(month: str = "") -> dict:
@@ -595,6 +600,14 @@ def router(d: Deps) -> APIRouter:
             raise HTTPException(422, str(exc))
         relevance.note(foryou.services.state, "dismissed")  # RS-A: pocos «No me interesa»
         return {"ok": True}
+
+    @r.post("/dismiss/undo")
+    def undismiss(body: DismissRequest) -> dict:
+        """«Deshacer» de «No me interesa» (DE1, como el iPhone): la sugerencia vuelve a proponerse."""
+        try:
+            return {"ok": True, "undone": foryou.undismiss(body.key)}
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
 
     @r.get("/relevance")
     @slow

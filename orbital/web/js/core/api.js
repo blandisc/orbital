@@ -215,6 +215,7 @@ export const api = {
   forYouLists: (lists) => post("/api/foryou/lists", { lists }, SLOW),
   forYouDetails: (key, kind = null) => request(`/api/foryou/details?key=${encodeURIComponent(key)}${kind ? `&kind=${kind}` : ""}`),
   forYouDismiss: (key) => post("/api/foryou/dismiss", { key }),
+  forYouUndismiss: (key) => post("/api/foryou/dismiss/undo", { key }),
   relevanceNote: (event, ids = []) => post("/api/foryou/relevance/note", { event, ids }),
   saga: ({ band = false } = {}) => request(`/api/foryou/saga${band ? "?band=true" : ""}`, SLOW),
   comingRemind: (tmdbId, title, release, on) => post("/api/foryou/coming-soon/remind", { tmdb_id: tmdbId, title, release, on }),
@@ -235,6 +236,7 @@ export const api = {
   },
   forYouDecide: ({ time = "", mood = "", kind = "" } = {}) => request(`/api/foryou/decide?time=${time}&mood=${mood}&kind=${kind}`, { timeout: 20000 }),
   forYouDecideSkip: (imdb) => post("/api/foryou/decide/skip", { key: imdb }),
+  forYouDecideUnskip: (imdb) => post("/api/foryou/decide/skip/undo", { key: imdb }),
   forYouCalendar: (month) => request(`/api/foryou/calendar?month=${encodeURIComponent(month)}`, { timeout: 20000 }),
   // Descargas para ver sin internet.
   downloads: () => request("/api/downloads"),

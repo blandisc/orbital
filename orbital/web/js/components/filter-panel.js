@@ -13,7 +13,7 @@ import { Pill } from "./ui.js";
  * arriba su encabezado con lo que llevas elegido y el reloj, de fondo el arte del primer resultado. A la izquierda las nueve
  * preguntas en acordeón —solo la enfocada se abre con sus píldoras; las demás dicen su valor en un renglón, con su color— y a
  * la derecha, en vivo, cuántos hay y los primeros pósters: ves lo que estás armando antes de abrirlo.
- *   ↑↓ pregunta · ◀▶ elige (al instante) · A la siguiente pregunta · Y (o «Ver N títulos») los resultados · X borra · B cierra
+ *   ↑↓ pregunta · ◀▶ elige (al instante) · A la siguiente pregunta · Y (o «Ver N resultados») los resultados · X borra · B cierra
  *
  * preview(filter) → { total, items } · onResults(filter, label) · onMove · onClose
  */
@@ -24,8 +24,8 @@ export const FILTERS = [
     ["familia", "Familia"], ["fantasia", "Fantasía"], ["terror", "Terror"], ["misterio", "Misterio"], ["romance", "Romance"],
     ["ciencia-ficcion", "Ciencia ficción"], ["suspenso", "Suspenso"]] },
   // «Tiempo», como el iPhone: en películas, cuánto dura; en series, el capítulo (Cortita ≤ 30 min, Normal 30–50, Para echarse más).
-  { id: "length", label: "Tiempo", icon: "clock", hue: "coral", options: [["", "Cualquiera"], ["short", "Cortita"], ["regular", "Normal"], ["long", "Para echarse"]] },
-  { id: "decade", label: "Época", icon: "calendar", hue: "ambar", options: [["", "Cualquiera"], ["2020", "Los 2020"], ["2010", "Los 2010"],
+  { id: "length", label: "Tiempo", icon: "clock", hue: "cielo", options: [["", "Cualquiera"], ["short", "Cortita"], ["regular", "Normal"], ["long", "Para echarse"]] },
+  { id: "decade", label: "Época", icon: "calendar", hue: "rosa", options: [["", "Cualquiera"], ["2020", "Los 2020"], ["2010", "Los 2010"],
     ["2000", "Los 2000"], ["1990", "Los 90"], ["1980", "Los 80"], ["old", "Antes de 1980"]] },
   { id: "rating", label: "Calificación", icon: "star", hue: "lima", options: [["", "Cualquiera"], ["6", "6 o más"], ["7", "7 o más"], ["8", "8 o más"]] },
   { id: "fame", label: "Fama", icon: "trend", hue: "verde", options: [["", "Cualquiera"], ["known", "Muy conocidas"], ["hidden", "Joyas escondidas"]] },
@@ -42,6 +42,18 @@ const TRY_REMOVING = 4; // con cero: cuántos filtros puestos se prueban quitar 
 
 /** Cuántos, al estilo de México: «8,506», «Más de 10,000». */
 export const countText = (total) => (total > 9999 ? "Más de 10,000" : total.toLocaleString("es-MX"));
+
+/** «Ver hasta…»: el total de TMDB es un máximo cuando después se quitan títulos (series cuyo capítulo no cabe en «Tiempo», o lo
+ * que ya viste), como el iPhone con Letterboxd o la duración de series. */
+export const countIsUpTo = (f) => (f.kind === "series" && !!f.length) || f.unseen === "hide";
+
+/** El botón de resultados, con las palabras del iPhone (Fernando, 2 nov 2026): «Ver 1,240 resultados», «Ver hasta 860
+ * resultados», «Ver 1 resultado» y, con cero, «Nada con estos filtros». */
+export function resultsLabel(total, upTo = false) {
+  if (total === 0) return "Nada con estos filtros";
+  const n = total > 9999 ? "más de 10,000" : countText(total);
+  return `Ver ${upTo ? "hasta " : ""}${n} ${total === 1 ? "resultado" : "resultados"}`;
+}
 
 /** Lo elegido en palabras, para el título de los resultados: «Series · Comedia · Los 90». */
 export function filterLabel(f) {
@@ -63,7 +75,7 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
     backdrop.el, head.el, h("div", { class: "filter__body" }, h("div", { class: "filter__main" }, rows, actions), side));
 
   let filter = { ...EMPTY, ...storage.get(KEY, {}) };
-  let at = 0; // la pregunta enfocada; FILTERS.length = «Ver N títulos»
+  let at = 0; // la pregunta enfocada; FILTERS.length = «Ver N resultados»
   let found = null; // { total, items } | Error | null (contando)
   let rescue = null; // con cero: { row, label, total } el filtro que, quitado, devuelve más (C7) · null si no hay o aún no se sabe
   let counting = false; // contando de nuevo: lo de antes se queda atenuado (no brinca a «…»)
@@ -176,7 +188,7 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
     const total = found && !failed ? found.total : null;
     const none = total === 0 && !counting;
     const waiting = found === null;
-    const label = waiting ? "Contando títulos…" : failed ? "Reintentar" : `Ver ${total > 9999 ? "más de 10,000" : countText(total)} títulos`;
+    const label = waiting ? "Contando títulos…" : failed ? "Reintentar" : resultsLabel(total, countIsUpTo(filter));
     // Blanco solo con el foco (el blanco es el foco en Orbital); mientras eliges, de vidrio, con su Y a la vista. Contando, el
     // botón espera (C1): su ícono gira y dice qué hace.
     const go = Button({ label, variant: at === FILTERS.length ? "primary" : "ghost", glyph: g.options, busy: waiting, onPress: () => (failed ? refresh() : results()) });
@@ -188,7 +200,7 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
         // C9: qué prepara · C5: qué pasó, en palabras de Orbital (Y abre los títulos igual) · C7: con cero, qué quitar.
         h("span", { class: "filter__total-label" }, found === null ? "Contando títulos…" : failed
           ? "No pude contarlos ahora; tus filtros siguen puestos." : none
-          ? (rescue ? `Quita «${rescue.label}» y ves ${countText(rescue.total)}.` : "Nada con esto. Prueba quitar un filtro (X borra todos).")
+          ? (rescue ? `Quita «${rescue.label}» y ves ${countText(rescue.total)}.` : "Nada con estos filtros. Prueba quitar uno (X borra todos).")
           : `${total === 1 ? "título" : "títulos"}${active() ? " con lo que elegiste" : ""}`)),
       // Con cero, sin muro (las cajas vacías parecían «cargando»).
       !none && h("div", { class: ["filter__wall", (counting || found === null) && "filter__wall--loading"], "aria-hidden": "true" },
@@ -252,7 +264,7 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
     return true;
   }
 
-  const hints = (g) => [at === FILTERS.length ? { glyph: g.select, label: "Ver los títulos" } : { glyph: g.sides, label: "Elegir" },
+  const hints = (g) => [at === FILTERS.length ? { glyph: g.select, label: "Ver los resultados" } : { glyph: g.sides, label: "Elegir" },
     at < FILTERS.length && { glyph: g.select, label: "Siguiente pregunta" }, { glyph: g.back, label: "Atrás", end: true }].filter(Boolean);
 
   return { el, open, close, handle, hints, get isOpen() { return !el.hidden && !el.classList.contains("screen--leaving"); } };

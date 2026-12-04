@@ -65,6 +65,7 @@
 
 /* AD-7 / AD-8: abajo, las tres como tarjetas anchas (como «A continuación») y «Filtros» al final. */
 .decide__strip { --card-height: 10.25rem; display: flex; min-width: 0; align-items: flex-end; gap: var(--card-gap); padding-bottom: var(--space-2); } /* ds-exception: la tira de tres debe caber en 1280 */
+.decide__strip--few { justify-content: center; } /* DE1: con una o dos opciones, centradas y sin «Otras tres» */
 .decide__filters {
   /* Ícono arriba; nombre y su línea juntos abajo (24 nov 2026: repartidos con space-between quedaban huecos raros). */
   display: grid; grid-template-rows: 1fr auto auto; row-gap: var(--space-1); justify-items: start; padding: var(--space-6); text-align: left;

@@ -151,11 +151,21 @@ class _Mine(_Base):
         if re.fullmatch(r"tt[0-9]{1,12}", imdb or ""):
             self.services.state.skip_today(imdb)
 
+    def unskip_today(self, imdb: str) -> bool:
+        """«Deshacer» de «Hoy no»: vuelve a poder proponerse."""
+        return bool(re.fullmatch(r"tt[0-9]{1,12}", imdb or "")) and self.services.state.unskip_today(imdb)
+
     # --- «No me interesa» ----------------------------------------------------------------------
     def dismiss(self, key: str) -> None:
         if not re.fullmatch(r"(video:tt[0-9]+|rawg:[0-9]+|game:.{1,300})", key or ""):
             raise ValueError("Sugerencia inválida")
         self.services.state.dismiss(key)
+
+    def undismiss(self, key: str) -> bool:
+        """«Deshacer» de «No me interesa» (DE1, como el iPhone): la sugerencia vuelve."""
+        if not re.fullmatch(r"(video:tt[0-9]+|rawg:[0-9]+|game:.{1,300})", key or ""):
+            raise ValueError("Sugerencia inválida")
+        return self.services.state.undismiss(key)
 
     # --- conectar Trakt ------------------------------------------------------------------------
     def start_link(self) -> dict:
