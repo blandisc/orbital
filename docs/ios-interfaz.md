@@ -829,6 +829,7 @@ en todos iPhones… más fácil mantener»). Se pide con `dsInlineTitle`; en el 
 debajo en otra letra, sin alinear con «‹» (Fernando, en el Duo: «la barra de arriba no está centrada y tiene tamaños de letra
 distintos»). Sin subtítulo en la barra: un dato de la página va en la página. Solo las pestañas y las pantallas con su
 encabezado grande (Lo que ves, Colecciones) usan el título del sistema. Prueba: `testPushedScreensSayOnlyTheirTitle`.
+**Toda pestaña enseña su título grande en reposo (4 dic 2026):** en Juegos el título «Juegos» solo salía al deslizar, porque la portada subía hasta arriba y lo escondía; en las demás pestañas se ve siempre. El título de una pestaña no depende de lo desplazado ni de que haya portada: la portada empieza debajo. Prueba: `testEveryTabShowsItsBigTitleAtRest`.
 
 ### La ficha de un juego dice lo mismo que la de la TV (1 dic 2026)
 
@@ -838,6 +839,8 @@ película: el nombre con su línea de datos (`DataLine`), la acción, de qué tr
 lista **nunca espera a recorrer carpetas**: contesta con lo último que se supo y lo pone al día por detrás (con un juego de PS3
 tardaba minutos y la ficha se quedaba vacía); la portada y el fondo se piden a su tamaño, no el original. Pruebas:
 `tests/test_companion_games_fast.py` y `GameFactsTests`.
+
+**Sin la TV, un juego ya bajado conserva su ficha y su arte (4 dic 2026):** la app guarda la última respuesta de la TV entera (sinopsis, año, géneros, estudio, jugadores y el arte) y, de lo que ya está en el iPhone, las imágenes mismas (`GamesMemory`); antes, sin la TV la pestaña salía sin catálogo y el juego sin arte ni datos. Prueba: `GamesMemoryTests`.
 
 ### La caja de un juego tiene la forma de la de su consola (1 dic 2026)
 

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// La portada de Juegos (GL1 + HR1 + IC2, 30 nov 2026; PJ-A, 2 dic 2026, Canvas 9tv4HjKMr9KTMten1XGyTm): arriba, a sangre, el
 /// arte ancho del último juego con su logo (se desliza entre los tres últimos) y «Jugar aquí» o «Se juega en la TV»; luego
-/// «Seguir jugando», «En tu iPhone» y «En la TV» sin repetir lo de arriba; luego «Favoritos» y «Elegir por mí» en dos renglones y al final la tira de consolas (QJ-D). Al bajar, la barra de vidrio dice «Juegos».
+/// «Seguir jugando», «En tu iPhone» y «En la TV» sin repetir lo de arriba; luego «Favoritos» y «Elegir por mí» en dos renglones y al final la tira de consolas (QJ-D). Arriba, el título grande «Juegos» como en toda pestaña.
 /// Arriba a la derecha, como Inicio: tus juegos en el iPhone y tu foto (EJ-B).
 struct GamesHome: View {
     let open: (GameRoute) -> Void
@@ -13,10 +13,7 @@ struct GamesHome: View {
     var openPhone: () -> Void = {}
     @Environment(GamesCatalog.self) private var catalog
     @Environment(AppEnvironment.self) private var env
-    @Environment(\.colorScheme) private var scheme
     @State private var playing: GameItem?
-    /// Ya bajaste más allá de la portada: la barra se pone de vidrio y dice «Juegos».
-    @State private var scrolled = false
 
     var body: some View {
         let hero = heroGames
@@ -103,11 +100,10 @@ struct GamesHome: View {
                     shortcuts(phoneRow: phone.isEmpty)
                     consoles
                 }
-                .padding(.top, hero.games.isEmpty || sides ? DS.Layout.screenTop : 0)
+                .padding(.top, sides ? DS.Layout.screenTop : 0)
                 .padding(.bottom, DS.Layout.screenBottom)
             }
         }
-        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > DS.Games.heroTitleAfter } action: { _, now in scrolled = now }
         // Acostado con dos lados no hay vidrio (cortaba la tarjeta de la izquierda): sin esto las filas pasaban por debajo de
         // ⬇︎ ⤮ ⚙︎ y se leían encimadas (Duo abierto, 2 dic 2026). Ahora lo que sube se tapa a la altura de la barra, solo en la
         // columna de las filas.
@@ -115,12 +111,13 @@ struct GamesHome: View {
         }
         .background(Backdrop())
         .orbitalRefreshable { if !Demo.has("-demo-games") { await catalog.load(from: env.services.orbital) } }
-        // Con portada, el arte llega hasta arriba y la barra flota encima (como la ficha); al bajar, el vidrio y «Juegos».
+        // El título grande «Juegos» se ve en reposo, como en toda pestaña, y la portada empieza debajo (Fernando, 4 dic 2026:
+        // «no sale el título grande Juegos arriba… solo aparece al deslizar»; antes la portada subía hasta arriba y lo escondía).
         // Acostado con dos lados, sin título ni vidrio: centrado caía en el pliegue del Duo y el vidrio cortaba la tarjeta de la
         // izquierda (Fernando, 2 dic 2026). La pestaña ya dice «Juegos».
-        .dsTabTitle(TopRow.tabsInLogoRow || sides || (!hero.games.isEmpty && !scrolled) ? "" : "Juegos")   // en el Duo, a la izquierda: centrado caía en el pliegue
-        .toolbarTitleDisplayMode(TopRow.tabsInLogoRow || !hero.games.isEmpty ? .inline : .inlineLarge)   // como Buscar: el título en el renglón de los botones, sin un renglón vacío arriba
-        .toolbarBackground((hero.games.isEmpty || scrolled) && !sides ? .automatic : .hidden, for: .navigationBar)
+        .dsTabTitle(TopRow.tabsInLogoRow || sides ? "" : "Juegos")   // en el Duo, a la izquierda: centrado caía en el pliegue
+        .toolbarTitleDisplayMode(TopRow.tabsInLogoRow || sides ? .inline : .inlineLarge)   // como Buscar: el título en el renglón de los botones, sin un renglón vacío arriba
+        .toolbarBackground(sides ? .hidden : .automatic, for: .navigationBar)
         .toolbar {
             // EJ-B (Fernando, 3 dic 2026): como Inicio, tu foto, que abre Ajustes (ahí viven los de juegos, AJ-A). Tus juegos en
             // el iPhone ya no van aquí arriba (Fernando, 4 dic 2026: «hay que ponerlo abajo en el cuerpo principal»): los abre el
@@ -237,7 +234,6 @@ private struct GamesHero: View {
     /// Acostado: lo que mide su lado, sin la barra de pestañas.
     var sideSize: CGSize? = nil
     let play: (GameItem) -> Void
-    @Environment(\.colorScheme) private var scheme
     @State private var slot: Int?
 
     var body: some View {
@@ -256,8 +252,6 @@ private struct GamesHero: View {
         .overlay(alignment: .bottom) {
             PageDots(count: games.count, index: index).padding(.bottom, DS.Space.s2).allowsHitTesting(false)
         }
-        // En oscuro el arte se funde con el fondo y sube detrás de la barra; en claro es una tarjeta.
-        .ignoresSafeArea(edges: scheme == .dark ? .top : [])
         .dsFeedback(.selection, trigger: slot) { old, _ in old != nil }
         .accessibilityIdentifier("games-hero")
     }

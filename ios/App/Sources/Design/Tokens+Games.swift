@@ -56,9 +56,8 @@ extension DS {
         static let logoHeight: CGFloat = 72
         /// El logo a la derecha cuando la caja va a la izquierda (QJ-C): lo que queda del ancho de un iPhone chico.
         static let logoBesideBox: CGFloat = 180
-        /// La portada de Juegos (HR1): cuántos de tus últimos se deslizan y desde cuánto desplazamiento la barra dice «Juegos».
+        /// La portada de Juegos (HR1): cuántos de tus últimos se deslizan.
         static let heroCount = 3
-        static let heroTitleAfter: CGFloat = 240
         /// La página de una consola: lo que se baja antes de que su nombre pase a la barra (la vitrina ya salió, PC-A) y hasta
         /// cuántos juegos son «pocos» (sin orden ni filtros, en 2 columnas, PB-A).
         static let consoleTitleAfter: CGFloat = 200

@@ -30,4 +30,27 @@ extension DesignRulesTests {
         let settings = try XCTUnwrap(files.first { $0.name == "SettingsView.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(settings.contains("if GamesTab.isOn {\n                SettingsLink(.games)"), "el renglón «Juegos» solo con la pestaña Juegos")
     }
+
+    /// Toda pestaña enseña su título grande en reposo, igual que las demás (Fernando, 4 dic 2026: «en Juegos no sale el título
+    /// grande arriba como en Inicio, Explorar, Biblioteca y Buscar; solo aparece al deslizar»). La portada de Juegos subía hasta
+    /// arriba y el título solo salía al bajar. El título de una pestaña no depende de lo desplazado ni de lo que haya debajo.
+    func testEveryTabShowsItsBigTitleAtRest() throws {
+        let files = try sources(["Screens"])
+        var offenders: [String] = []
+        for name in ["BrowseView.swift", "DownloadsView.swift", "ParaTiView.swift", "GamesHome.swift"] {
+            let source = try XCTUnwrap(files.first { $0.name == name }, "falta \(name)")
+            let text = source.lines.joined(separator: "\n")
+            XCTAssertTrue(text.contains(".dsTabTitle("), "\(name): la pestaña pone su título con `dsTabTitle`")
+            XCTAssertFalse(text.contains("onScrollGeometryChange") && text.contains("scrolled"), "\(name): el título no espera a que deslices")
+            for (i, line) in source.lines.enumerated() where line.contains(".dsTabTitle(") {
+                for word in ["scrolled", "hero", "offset"] where line.contains(word) {
+                    offenders.append("\(name):\(i + 1) (el título depende de «\(word)»)")
+                }
+            }
+        }
+        XCTAssertEqual(offenders, [], "el título grande de una pestaña se ve siempre en reposo")
+        // La portada de Juegos va debajo del título: no sube detrás de la barra.
+        let games = try XCTUnwrap(files.first { $0.name == "GamesHome.swift" }).lines.joined(separator: "\n")
+        XCTAssertFalse(games.contains("ignoresSafeArea(edges: scheme == .dark"), "la portada de Juegos no tapa el título")
+    }
 }

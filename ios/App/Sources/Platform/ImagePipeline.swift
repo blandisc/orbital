@@ -203,8 +203,13 @@ final class ImagePipeline: @unchecked Sendable {
         }
     }
 
+    /// Los bytes de una imagen tal cual llegan (con el token de tu Orbital si es de ella): para guardar el arte de un juego en
+    /// el iPhone y verlo sin la TV (`GamesMemory`).
+    func original(_ url: URL) async -> Data? { await data(url, urgent: true) }
+
     /// Los bytes de una URL: del disco sin hacer fila; de la red con una sola descarga por URL.
     private func data(_ url: URL, urgent: Bool = false) async -> Data? {
+        if url.isFileURL { return try? Data(contentsOf: url) }   // arte guardado en el iPhone (`GamesMemory`): sin red
         var request = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad)
         if let console = lock.withLock({ console }), url.host == console.host, url.port == console.port {
             request.setValue("Bearer \(console.token)", forHTTPHeaderField: "Authorization")

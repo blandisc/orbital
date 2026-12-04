@@ -345,24 +345,58 @@ final class GamesCatalog {
 extension GamesCatalog {
     /// Pide tus juegos a la TV. Sin respuesta, se queda con lo que tenía y lo dice («La TV no responde»).
     func load(from orbital: OrbitalRemote) async {
-        guard orbital.isConfigured else { reachable = false; return }
+        guard orbital.isConfigured else { restoreWithoutTV(); return }
         loading = true
         defer { loading = false }
-        guard let found = try? await orbital.games() else {
-            // Fase 8: sin la TV, los que llevas contigo siguen aquí (se bajan de tu OneDrive).
-            if games.isEmpty, let saved = Self.savedAway(), !saved.isEmpty {
-                games = Self.items(saved, states: EngineLink.saveStates(), downloads: EngineLink.downloadStates())
-                live = true
-            }
-            reachable = false
+        // Una TV que contesta con la lista vacía (recién prendida, todavía escaneando) no borra lo que ya se sabía.
+        guard let found = try? await orbital.games(), !(found.isEmpty && Self.memory.saved()?.isEmpty == false) else {
+            restoreWithoutTV()
             return
         }
-        games = Self.items(found, states: EngineLink.saveStates(), downloads: EngineLink.downloadStates())
+        // Lo que la TV no mandó esta vez se queda con lo que ya se sabía, y lo de ahora se guarda para la próxima sin TV.
+        let full = Self.memory.filled(found)
+        Self.memory.save(full)
+        games = Self.items(full, states: EngineLink.saveStates(), downloads: EngineLink.downloadStates())
         live = true
         reachable = true
+        keepArtOfGamesOnPhone(full)
         await loadPreps(from: orbital)
         let items = games
         Task { await GameDownloads.keepAway(found, games: items, orbital: orbital) }
+    }
+
+    /// Sin la TV (apagada, fuera de casa o sin emparejar): lo último que dijo, con la ficha y el arte de lo que ya está en el
+    /// iPhone (Fernando, 4 dic 2026: «no carga la metadata ni de juegos ya descargados»). Antes solo volvían los que llevas en tu
+    /// OneDrive y un juego bajado quedaba sin catálogo. Lo que vive en la TV no se ve (`visible`) si no está en tu OneDrive.
+    private func restoreWithoutTV() {
+        if games.isEmpty {
+            let remembered = Self.memory.saved() ?? []
+            let known = Set(remembered.map(\.id))
+            let away = (Self.savedAway() ?? []).filter { !known.contains($0.id) }   // tu OneDrive guardó los suyos antes
+            let saved = (remembered + away).map(Self.memory.offline)
+            if !saved.isEmpty {
+                games = Self.items(saved, states: EngineLink.saveStates(), downloads: EngineLink.downloadStates())
+                live = true
+            }
+        }
+        reachable = false
+    }
+
+    /// El arte de lo que ya está en el iPhone (o bajando) se guarda en archivos, una vez, para verlo sin la TV.
+    private func keepArtOfGamesOnPhone(_ found: [OrbitalRemote.LibraryGame]) {
+        let ids = Set(games.filter { if case .tv = $0.place { false } else { true } }.map(\.id))
+        let wanted = GamesMemory.artToKeep(found, ids: ids)
+        guard !wanted.isEmpty, !Demo.isOn else { return }
+        Task.detached(priority: .utility) {
+            for art in wanted {
+                let file = Self.memory.artFile(id: art.id, kind: art.kind)
+                if let when = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+                   Date().timeIntervalSince(when) < 3 * 86_400 { continue }   // ya la tengo; se refresca cada 3 días
+                guard let data = await ImagePipeline.shared.original(art.url), UIImage(data: data) != nil else { continue }
+                try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try? data.write(to: file, options: .atomic)
+            }
+        }
     }
 
     /// «Llevar conmigo» (fase 8): la TV lo sube a tu OneDrive o lo quita de ahí. En la muestra, queda listo al momento.
@@ -385,6 +419,8 @@ extension GamesCatalog {
         return true
     }
 
+    /// Lo último que dijo la TV de tus juegos, con el arte de los que ya están en el iPhone (`GamesMemory`).
+    nonisolated static let memory = GamesMemory(folder: AppFiles.support.appendingPathComponent("Juegos", isDirectory: true))
     static let awayKey = "OrbitalJuegos.llevarConmigo"
     static func saveAway(_ games: [OrbitalRemote.LibraryGame]) {
         UserDefaults.standard.set(try? JSONEncoder().encode(games), forKey: awayKey)
