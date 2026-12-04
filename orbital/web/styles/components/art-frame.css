@@ -1,0 +1,44 @@
+/* El marco artístico (art-frame.js), la receta de ArtFrame del iPhone: paspartú del tono del arte, filo de dos tonos, línea
+   de galería por dentro, marcas de esquina y un brillo suave. Los colores (--frame-tint, --frame-accent) los pone art-frame.js
+   cuando llegan; mientras, el grafito neutro. Nada se mueve. */
+.art-frame {
+  --frame-tint: var(--art-tint-neutral);
+  --frame-accent: var(--art-accent-neutral);
+  position: relative; isolation: isolate; padding: var(--frame-mat); border-radius: var(--frame-radius);
+  box-shadow: 0 0 var(--frame-glow) color-mix(in oklab, var(--frame-accent) var(--frame-glow-strength), transparent);
+  transition: box-shadow var(--duration-slow) var(--ease-out);
+}
+/* El paspartú: el tono oscuro del arte que se hunde hacia abajo. */
+.art-frame__mat {
+  position: absolute; inset: 0; z-index: var(--z-behind); border-radius: inherit; pointer-events: none;
+  background: linear-gradient(to bottom, var(--frame-tint), color-mix(in oklab, var(--frame-tint) var(--frame-sink), var(--color-backdrop-deep)));
+}
+/* MO-A: un recuerdo lleva encima las líneas de una tele vieja (quietas). */
+.art-frame--keepsake .art-frame__mat {
+  background-image:
+    repeating-linear-gradient(to bottom, color-mix(in oklab, var(--color-text) var(--frame-scanline-strength), transparent) 0 var(--frame-scanline),
+      transparent var(--frame-scanline) calc(var(--frame-scanline) * 3)),
+    linear-gradient(to bottom, var(--frame-tint), color-mix(in oklab, var(--frame-tint) var(--frame-sink), var(--color-backdrop-deep)));
+}
+/* El filo que da la vuelta con los dos tonos (un aro: el relleno se recorta por dentro). */
+.art-frame__rule {
+  position: absolute; inset: 0; z-index: var(--z-above); border-radius: inherit; padding: var(--frame-rule); pointer-events: none;
+  background: conic-gradient(var(--frame-accent), var(--frame-tint), color-mix(in oklab, var(--frame-accent) var(--frame-faint), transparent), var(--frame-accent));
+  -webkit-mask: linear-gradient(var(--mask-solid) 0 0) content-box, linear-gradient(var(--mask-solid) 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(var(--mask-solid) 0 0) content-box exclude, linear-gradient(var(--mask-solid) 0 0);
+}
+/* La segunda línea, por dentro: el cuadro de galería. */
+.art-frame__gallery {
+  position: absolute; inset: var(--frame-inset); z-index: var(--z-above); pointer-events: none;
+  border: var(--frame-line) solid color-mix(in oklab, var(--frame-accent) var(--frame-faint), transparent); border-radius: calc(var(--frame-radius) - var(--frame-inset));
+}
+/* Las cuatro marcas de las esquinas. */
+.art-frame__mark {
+  position: absolute; z-index: var(--z-above); width: var(--frame-mark); height: var(--frame-mark); pointer-events: none;
+  border: 0 solid var(--frame-accent);
+}
+.art-frame__mark--tl { top: var(--frame-mark-inset); left: var(--frame-mark-inset); border-top-width: var(--frame-rule); border-left-width: var(--frame-rule); }
+.art-frame__mark--tr { top: var(--frame-mark-inset); right: var(--frame-mark-inset); border-top-width: var(--frame-rule); border-right-width: var(--frame-rule); }
+.art-frame__mark--bl { bottom: var(--frame-mark-inset); left: var(--frame-mark-inset); border-bottom-width: var(--frame-rule); border-left-width: var(--frame-rule); }
+.art-frame__mark--br { bottom: var(--frame-mark-inset); right: var(--frame-mark-inset); border-bottom-width: var(--frame-rule); border-right-width: var(--frame-rule); }

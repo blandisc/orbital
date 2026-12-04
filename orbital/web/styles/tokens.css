@@ -289,7 +289,7 @@
   --neon-idle: .45;
   --neon-near-blur: .35rem;
   --neon-far-blur: 1.2rem;
-  /* EN5 (3 dic 2026): el póster de un estreno, apagado mientras no se enfoca, y el ancho mínimo de su sello de fecha. */
+  /* EN6: las de la saga que ya viste, un poco apagadas. */
   --coming-dim: .72;
   /* EX-A (3 dic 2026): medidas de acomodo que eran excepciones («geometría de una pieza dibujada») y no son dibujo. */
   --backdrop-poster-top: 5.2rem; /* el póster de fondo (sin arte ancho), bajo la barra */
@@ -299,8 +299,7 @@
   --rail-tick-height: 2px;
   --versions-language-width: 12rem; /* la columna del idioma en «Versión» (y la línea de abajo, alineada con las calidades) */
   --tv-logo-air: .1rem; /* el logo de un canal no toca arriba ni abajo de su caja */
-  --coming-stamp-width: 2.6rem;
-  --coming-icon-drop: calc((var(--type-caption) * 1.3 - var(--icon-sm)) / 2); /* la campana, centrada con el primer renglón */
+  --coming-bell: 2rem; /* EN5: la campana de vidrio en la esquina del póster */
   /* EN6 (3 dic 2026): las de la saga que ya viste miden esta parte de la que sigue, y su palomita de vidrio. */
   --saga-height: var(--card-landscape); /* el de «A continuación» */
   --saga-seen-share: .62;
@@ -312,6 +311,26 @@
   --band-blur: 40px;
   --band-dim: .45;
   --band-fade: 3rem;
+  /* El marco artístico (art-frame, 3 dic 2026; DS.ArtFrame del iPhone): su esquina, el paspartú, el filo, la línea de galería
+     por dentro, las marcas de esquina, qué tanto se hunde el paspartú hacia abajo, el brillo y las líneas de tele vieja de un
+     recuerdo (MO-A). Los dos colores (--frame-tint, --frame-accent) salen del arte (art-frame.js). */
+  --frame-radius: var(--radius-lg);
+  --frame-mat: var(--space-4);
+  --frame-inset: var(--space-1);
+  --frame-rule: 1.5px;
+  --frame-line: 1px;
+  --frame-mark: .9rem;
+  --frame-mark-inset: calc(var(--frame-inset) * 2);
+  --frame-faint: 35%;
+  --frame-sink: 55%;
+  --frame-glow: 1.6rem;
+  --frame-glow-strength: 28%;
+  --frame-scanline: 1px;
+  --frame-scanline-strength: 6%;
+  /* SG-B (3 dic 2026): la portada de la saga: su póster grande, las miniaturas de las partes y su línea (DS.Entrada.saga*). */
+  --saga-cover-poster: calc(var(--card-poster) * 2 / 3); /* del alto de las portadas de Mi lista: la portada cabe bajo lo de arriba a 1280×800 */
+  --saga-cover-thumb: 2.6rem;
+  --saga-cover-line: 3px;
   --card-radius: var(--radius-sm);
   --row-heading-height: 3.2rem; /* título + espacio para la elevación y el anillo del foco */
   --row-height: calc(var(--row-heading-height) + var(--card-height) * var(--card-focus-scale) + var(--space-6));
@@ -394,6 +413,7 @@
      de 0; un token por cada par (tests/web/radius-nesting.test.mjs). Antes uno solo, --radius-inner-row, para todo. */
   --radius-inner-sheet: calc(max(0px, var(--radius-lg) - var(--space-6))); /* un renglón de una hoja: el panel (1rem) menos su margen (1,5rem) = 0 */
   --radius-inner-card: calc(max(0px, var(--radius-lg) - var(--inset-row))); /* lo que va dentro de una tarjeta de renglón: la miniatura del calendario */
+  --radius-inner-frame: calc(max(0px, var(--frame-radius) - var(--frame-mat))); /* lo de adentro del marco artístico (el fondo de la saga): su esquina menos el paspartú = 0 */
   --radius-inner-filter: calc(max(0px, var(--radius-lg) - var(--space-2))); /* el ícono de una pregunta del filtro: su renglón menos el aire de arriba */
   /* Las caras del reparto (person-chip) y la persona arriba de su filmografía (person-head), como el iPhone. */
   --person-photo: 5.4rem;

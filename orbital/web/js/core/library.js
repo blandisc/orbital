@@ -107,6 +107,9 @@ export const isSeries = (item) => item?.source === "cinemeta" && String(item?.id
 export const isGame = (item) => !!item && !isWatchable(item) && item.category !== "media" && item.category !== "apps" && item.source !== "genre"
   && item.source !== "collection" && item.source !== "coming";
 
+/** EN5: lo que hace la campana de un estreno: «Avísame» o, ya pedido, «Quitar el aviso». */
+export const remindAction = (item) => (item?.coming?.reminded ? "Quitar el aviso" : "Avísame");
+
 /**
  * Texto del botón principal. `runningId`: lo que está abierto ahora (se vuelve a él, no se relanza).
  * Un solo vocabulario: "Volver al juego" para algo abierto; "Continuar la película" o "Continuar la serie" para un video a medias.
@@ -122,7 +125,8 @@ export const primaryLabel = (item, runningId = null) => {
   // Lo pedido a la nube (RX1-TV-A): ya listo, se ve; si no, su hoja (cuánto lleva). La barra es lo bajado, no lo visto.
   if (item?.request) return item.request.state === "ready" ? "Ver" : "Cómo va";
   if (item?.source === "genre") return "Ver títulos"; // Por género: abre su lista
-  if (item?.source === "coming") return item.coming?.reminded ? "Quitar el aviso" : "Avísame"; // EN5 «Llega pronto»
+  // EN5 «Llega pronto» (3 dic 2026): con su IMDb, A abre su ficha (la campana va con Y); sin él, A pide o quita el aviso.
+  if (item?.source === "coming") return item.coming?.imdb ? "Ficha" : remindAction(item);
   // Una tarjeta de colección (plataforma, premio, estudio, año, lista) abre su lista; «Porque viste X», su ficha.
   if (item?.source === "collection") return item.collection?.type === "seed" ? "Ficha" : item.collection?.type === "decide" ? "Decide por mí" : "Ver la lista";
   if (item?.category === "apps" || item?.category === "media") return "Abrir"; // YouTube, Stremio: no se «juegan»

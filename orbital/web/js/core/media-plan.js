@@ -77,20 +77,30 @@ const posterOf = (i) => i?.image || null;
 
 /** «En 4 días», «Mañana»: la cuenta atrás del sello de «Llega pronto», como `ComingSoonEntry` del iPhone. */
 export function comingCountdown(days) {
-  return days === 1 ? "Mañana" : `En ${days} días`;
+  return days <= 0 ? "Hoy" : days === 1 ? "Mañana" : `En ${days} días`;
 }
+
+/** «12 dic · en 9 días» («mañana», «hoy»): la fecha y cuánto falta en un renglón, como `ComingSoonEntry.when` del iPhone. */
+export function comingWhen(day, month, days) {
+  return `${day} ${month} · ${comingLeft(days)}`;
+}
+
+/** «en 9 días», «mañana», «hoy»: cuánto falta (la segunda mitad de `comingWhen`). */
+export const comingLeft = (days) => (days <= 0 ? "hoy" : days === 1 ? "mañana" : `en ${days} días`);
 
 /** Un estreno de «Llega pronto» (`/api/foryou/list?id=coming`) como tarjeta: su día, cuánto falta y si ya pediste aviso. */
 export function comingItem(i) {
   const day = new Date(`${i.release}T12:00:00`);
   // «sábado 5 de diciembre», como Orbital escribe una fecha («el miércoles 4»), sin la coma de `toLocaleDateString`.
+  const month = day.toLocaleDateString("es-MX", { month: "short" }).replace(".", "");
   const date = `${day.toLocaleDateString("es-MX", { weekday: "long" })} ${day.getDate()} de ${day.toLocaleDateString("es-MX", { month: "long" })}`;
   return {
     id: `coming:${i.tmdb_id}`, title: i.title, source: "coming", kind: "movie", image: i.image, hero: i.hero || null,
-    subtitle: `Película · ${date}`,
-    coming: { tmdb_id: i.tmdb_id, release: i.release, days: i.days, reminded: !!i.reminded,
-      day: String(day.getDate()), month: day.toLocaleDateString("es-MX", { month: "short" }).replace(".", ""), date },
-    extra: { kind: "movie", eyebrow: "Llega pronto", description: "" },
+    subtitle: `Película · ${date}`, ...(i.meta_id ? { meta_id: i.meta_id } : {}),
+    coming: { tmdb_id: i.tmdb_id, release: i.release, days: i.days, reminded: !!i.reminded, imdb: i.meta_id || null,
+      day: String(day.getDate()), month, date, when: comingWhen(day.getDate(), month, i.days), left: comingLeft(i.days) },
+    // Con su IMDb, A abre su ficha (Fernando, 3 dic 2026: «que cuando le piques al contenido te mande a su página»).
+    extra: { kind: "movie", eyebrow: "Llega pronto", description: "", ...(i.meta_id ? { meta_id: i.meta_id } : {}) },
   };
 }
 /** El rótulo del héroe con una tarjeta enfocada: qué es (su dato ya va debajo del nombre). */

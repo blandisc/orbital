@@ -10,7 +10,7 @@
  * pie no los repite: solo enseña cómo moverse y cómo volver.
  */
 export function footerHints(glyphs, { sheetOpen = false, adjustable = false, inert = false, atHome = true, atTop = true, longRow = false, groups = false, running = null, rows = 2,
-  primary = null, alt = null, heroButtons = false, stage = null, kinds = null, kindAction = null, status = null } = {}) {
+  primary = null, alt = null, remind = null, heroButtons = false, stage = null, kinds = null, kindAction = null, status = null } = {}) {
   if (sheetOpen) {
     // Una fila que solo informa («Cómo se usa», ejemplos de Alexa): A no hace nada, no se ofrece.
     if (inert) return [{ glyph: glyphs.back, label: "Atrás" }];
@@ -31,6 +31,8 @@ export function footerHints(glyphs, { sheetOpen = false, adjustable = false, ine
     // Con el héroe a la vista, su botón ya dice A («Ver la serie»): el pie no lo repite. La X de una película o serie
     // («Episodios», «Ficha») ya no tiene botón en el héroe (MN-A, 27 nov 2026): el pie la dice, chica; «Con Ryujinx» sí lo tiene.
     primary && { glyph: glyphs.select, label: primary, offscreen: heroButtons },
+    // EN5 «Llega pronto» (3 dic 2026): la campana va con Y; el pie siempre lo dice (es el único camino del mando a ella).
+    remind && { glyph: glyphs.options, label: remind },
     alt && glyphs.alt && { glyph: glyphs.alt, label: alt, secondary: true, offscreen: heroButtons && !SHEET_ALTS.has(alt) },
     rows > 1 && { glyph: glyphs.rows, label: "Cambiar de fila", offscreen: true },
     glyphs.search && { glyph: glyphs.search, label: "Buscar", offscreen: true },

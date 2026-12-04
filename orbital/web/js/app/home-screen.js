@@ -13,6 +13,7 @@ import { sound } from "../core/sound.js";
 
 /** X en el Inicio: la ficha (videos) o el otro emulador (juegos). */
 export function altLabel(item) {
+  if (item?.source === "coming") return null; // EN5: A ya abre su ficha; Y, la campana
   if (isWatchable(item)) return isSeries(item) || item.extra?.kind === "series" ? "Episodios" : "Ficha";
   const alt = alternativeRunner(item);
   return alt ? `Con ${alt.name}` : null;

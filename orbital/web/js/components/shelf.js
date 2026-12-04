@@ -20,7 +20,7 @@ const STAGE_PX = 640; // «Porque viste»: el panel mide --because-stage-width (
  * Filas de tarjetas. Muestra una fila a la vez (abajo, la señal con el nombre de la siguiente) y desplaza la
  * fila actual para que la tarjeta enfocada quede a la izquierda con una de contexto.
  */
-export function createShelf({ onPick, onMore, onSwipe }) {
+export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
   const rowsEl = h("div", { class: "shelf__rows" });
   // MN-A (Fernando, 27 nov 2026), como IN1-A en el Inicio: la fila siguiente ya no asoma desvanecida encima del pie; en su
   // lugar, la señal de abajo con su nombre (y su ícono, si es una sección). Un clic o un toque bajan.
@@ -131,7 +131,7 @@ export function createShelf({ onPick, onMore, onSwipe }) {
       if (item.collection?.type === "decide") return { card: DecideDoor({ picks: item.collection.picks }, options) }; // ¿No sabes qué ver?
       if (item.collection) return { card: CollectionCard(item, options) };
       if (row.timeline) return Dated(item, Card(item, options), c === row.startAt && c > 0);
-      if (row.coming) return { card: ComingCard(item, options) }; // EN5 «Llega pronto»
+      if (row.coming) return { card: ComingCard(item, { ...options, onRemind: () => onRemind?.(r, c) }) }; // EN5 «Llega pronto»
       return row.ranked ? RankedCard(item, { ...options, brand: row.brand }) : { card: Card(item, options) };
     });
     const cards = built.map((b) => b.card);

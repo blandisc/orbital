@@ -48,7 +48,17 @@ def coming_soon(foryou, today: date | None = None) -> dict:
             continue
         if day > today:
             items.append({**row, "days": (day - today).days, "reminded": row["tmdb_id"] in asked})
-    return {"items": items[:COMING_LIMIT]}
+    return {"items": [{**i, "imdb": _imdb_of(foryou, i["tmdb_id"])} for i in items[:COMING_LIMIT]]}
+
+
+def _imdb_of(foryou, tmdb_id: int) -> str | None:
+    """EN5: su IMDb, para que A, el clic o el toque abran su ficha (como `ComingSoonEntry` del iPhone). TMDB no siempre lo
+    tiene todavía: sin él, el póster no abre nada y queda la campana."""
+    try:
+        return foryou.cache.get(f"tmdb:imdb:movie:{tmdb_id}", SLOW_TTL, lambda: foryou.tmdb.imdb_of("movie", tmdb_id) or "") or None
+    except SERVICE_ERRORS as exc:
+        log.info("Llega pronto: sin IMDb de %s: %s", tmdb_id, exc)
+        return None
 
 
 def remind(foryou, tmdb_id: int, title: str, release: str, on: bool) -> dict:

@@ -51,6 +51,9 @@ class Tmdb:
     def details(self, kind, tmdb_id):
         return self.films[tmdb_id]
 
+    def imdb_of(self, kind, tmdb_id):
+        return {3: "tt0000003"}.get(tmdb_id)
+
 
 def fake(tmdb, recent=(), watched=(), linked=True):
     return SimpleNamespace(tmdb=tmdb, cache=Cache(), region="MX", services=SimpleNamespace(state=State()),
@@ -69,6 +72,8 @@ def test_coming_soon_keeps_what_has_not_come_out_nearest_first_with_days_and_rem
     entries.remind(f, 3, "Pronto", "2026-12-05", True)
     items = entries.coming_soon(f, TODAY)["items"]
     assert [(i["title"], i["days"], i["reminded"]) for i in items] == [("Pronto", 2, True), ("Lejana", 48, False)]
+    # EN5 (3 dic 2026): con su IMDb, A abre su ficha; sin él, nada que abrir.
+    assert [i["imdb"] for i in items] == ["tt0000003", None]
 
 
 def test_coming_soon_without_tmdb_is_empty():
@@ -136,3 +141,9 @@ def test_band_takes_any_started_saga_and_prefers_another_than_home():
     assert entries.saga(f, TODAY, missing=None, skip=10) is None  # la única es la del Inicio
     assert entries.saga(f, TODAY, missing=(5,)) is None
 
+
+
+def test_coming_item_with_imdb_opens_its_title():
+    item = coming_item({"tmdb_id": 5, "title": "X", "release": "2026-12-10", "poster": "p", "backdrop": "b", "days": 7,
+                        "reminded": False, "imdb": "tt1"})
+    assert item["meta_id"] == "tt1"

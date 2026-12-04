@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { comingCountdown, comingItem, keyOf, mediaRows } from "../../orbital/web/js/core/media-plan.js";
-import { isGame, primaryLabel } from "../../orbital/web/js/core/library.js";
+import { comingCountdown, comingItem, comingWhen, keyOf, mediaRows } from "../../orbital/web/js/core/media-plan.js";
+import { isGame, primaryLabel, remindAction } from "../../orbital/web/js/core/library.js";
+import { footerHints } from "../../orbital/web/js/core/hints.js";
+import { sagaName, sagaPhrase, sagaWindow } from "../../orbital/web/js/components/entradas.js";
 
 // Las entradas de recomendación en la TV (EN2, EN3, EN5, EN6; plan del motor, 3 dic 2026).
 
@@ -9,15 +11,55 @@ test("DT-A quitado (Fernando, 3 dic 2026): ninguna entrada dice «termina a las�
   for (const f of ["js/components/tiles.js", "js/components/entradas.js", "js/components/foryou-mosaic.js"]) assert.doesNotMatch(web(f), /endsAt|__ends/);
 });
 
-test("EN5: un estreno es una tarjeta con su día, su cuenta atrás y su aviso; A pide el aviso, no abre ni juega", () => {
-  const item = comingItem({ tmdb_id: 7, title: "Odisea", image: "p", hero: "b", release: "2026-12-05", days: 2, reminded: false });
-  assert.equal(item.coming.day, "5");
-  assert.equal(item.coming.date, "sábado 5 de diciembre"); // sin la coma de toLocaleDateString
+test("EN5 (3 dic 2026, como el iPhone): un estreno dice «12 dic · en 9 días»; con su IMDb, A abre su ficha y Y es la campana", () => {
+  const item = comingItem({ tmdb_id: 7, title: "Odisea", image: "p", hero: "b", release: "2026-12-12", days: 9, reminded: false, meta_id: "tt1" });
+  assert.equal(item.coming.when, "12 dic · en 9 días");
+  assert.equal(comingWhen(5, "dic", 1), "5 dic · mañana");
+  assert.equal(comingWhen(5, "dic", 0), "5 dic · hoy");
+  assert.equal(item.coming.date, "sábado 12 de diciembre"); // sin la coma de toLocaleDateString
   assert.equal(comingCountdown(2), "En 2 días");
   assert.equal(comingCountdown(1), "Mañana");
-  assert.equal(primaryLabel(item), "Avísame");
-  assert.equal(primaryLabel({ ...item, coming: { ...item.coming, reminded: true } }), "Quitar el aviso");
+  assert.equal(primaryLabel(item), "Ficha");
+  assert.equal(remindAction(item), "Avísame");
+  assert.equal(remindAction({ ...item, coming: { ...item.coming, reminded: true } }), "Quitar el aviso");
   assert.equal(isGame(item), false); // no dice «Sin jugar todavía»
+  // Sin IMDb (TMDB no siempre lo tiene), A pide el aviso, como antes.
+  const bare = comingItem({ tmdb_id: 8, title: "X", release: "2026-12-12", days: 9, reminded: false });
+  assert.equal(primaryLabel(bare), "Avísame");
+  // El pie dice la campana con Y (el único camino del mando a ella) y main.js la manda con Y, el clic o el dedo.
+  const hints = footerHints({ select: "A", options: "Y", menu: "☰" }, { primary: "Ficha", remind: "Avísame", heroButtons: true });
+  assert.ok(hints.some((x) => x.glyph === "Y" && x.label === "Avísame" && !x.offscreen));
+  const main = web("js/main.js");
+  assert.match(main, /if \(item\?\.source === "coming"\) return toggleComing\(item\); \/\/ EN5 \(3 dic 2026\): Y/);
+  assert.match(main, /return item\.coming\.imdb \? openTitle\(item\) : toggleComing\(item\)/);
+  // Póster (no paisaje) con la campana en su esquina.
+  assert.doesNotMatch(web("js/components/shelf.js"), /ComingCard\(item, \{[^}]*wide: true/);
+  assert.match(web("styles/components/entradas.css"), /\.coming__bell \{\s+position: absolute; right: var\(--inset-poster\); top: var\(--inset-poster\)/);
+});
+
+test("SG-B: la saga dice una frase tuya, limpia el «Colección» y enseña siempre la que sigue (con 2 o con 12)", () => {
+  assert.equal(sagaPhrase({ total: 2, seen: 1 }), "Te quedaste en la primera");
+  assert.equal(sagaPhrase({ total: 4, seen: 3 }), "Solo te falta una");
+  assert.equal(sagaPhrase({ total: 12, seen: 5 }), "Te faltan 7");
+  assert.equal(sagaName("Beetlejuice - Colección"), "Beetlejuice");
+  assert.equal(sagaName("Dune: colección"), "Dune");
+  const parts = Array.from({ length: 12 }, (_, i) => ({ imdb: `tt${i}` }));
+  assert.equal(sagaWindow(parts.slice(0, 2), parts[1]).length, 2);
+  const shown = sagaWindow(parts, parts[10]);
+  assert.equal(shown.length, 8);
+  assert.ok(shown.includes(parts[10]));
+  // Ya no es una fila: es una portada dentro del marco artístico, con «Ver la que sigue» al pie.
+  const entradas = web("js/components/entradas.js");
+  assert.match(entradas, /Button\(\{ label: "Ver la que sigue"/);
+  assert.match(entradas, /\], \{ art: backdrop, className: "saga-cover"/);
+  assert.doesNotMatch(web("js/components/home.js"), /SagaSeen/);
+});
+
+test("MO-A: el momento va en el Inicio dentro de su marco de recuerdo, con las líneas de tele vieja quietas", () => {
+  assert.match(web("js/components/home.js"), /key: "moment", [^}]*frame: "keepsake"/);
+  const css = web("styles/components/art-frame.css");
+  assert.match(css, /\.art-frame--keepsake \.art-frame__mat \{[^}]*repeating-linear-gradient/);
+  assert.doesNotMatch(css, /animation/); // Orbital tiene que ser ligero: el marco no se mueve
 });
 
 test("EN5: «Llega pronto» sale con los estrenos de la lista `coming` (sin IMDb) y no en «Series»", () => {

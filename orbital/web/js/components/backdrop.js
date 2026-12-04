@@ -58,6 +58,14 @@ function remotePalette(url, done) {
   probe.src = url.replace(/^https:\/\/images\.metahub\.space\//, "https://live.metahub.space/");
 }
 
+/** Los dos colores de un arte (`{ tint, accent }`), para una pieza que se pinta con ellos (el marco artístico, art-frame.js).
+ *  Sin arte o si no se deja leer, el grafito neutro del tema. */
+export function artPalette(url) {
+  if (!url) return Promise.resolve(paletteFor(null));
+  if (palettes.has(url)) return Promise.resolve(palettes.get(url));
+  return new Promise((done) => remotePalette(url, done));
+}
+
 /**
  * Las piezas que usan el color del arte (V1, 10 nov 2026): el fondo, las pantallas encima (la ficha, Buscar…), el panel de
  * versiones, la pantalla de carga, el aviso y la tarjeta enfocada (su brillo) o elegida (su aro). Antes el color se escribía
