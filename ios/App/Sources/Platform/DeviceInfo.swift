@@ -96,6 +96,9 @@ enum ThisDevice {
     static var isPhone: Bool { !isMac && !runsOnIPad }
     /// Un iPad (ni la Mac ni un iPhone, aunque sea ancho como el Duo abierto).
     static var isPad: Bool { !isMac && runsOnIPad }
+    /// La ficha ancha con pestañas bajo el arte: solo el iPad. En el iPhone (también el Duo abierto) y en la Mac, una sola
+    /// página en filas (Fernando, 4 dic 2026: «como estaba antes»).
+    static var titleTabs: Bool { isPad }
     /// Adornos que se mueven solos (el cielo, el muro de Explorar, los canales que se deslizan): en la Mac, quietos. Su pantalla
     /// va a 165 Hz y a todo lo ancho: el compositor de la Mac (WindowServer) se iba a 60–95 % con Orbital en reposo y ni la
     /// ventana se dejaba mover (Fernando, 22 nov 2026: «está inusable»). En la Mac se mueve lo que tocas, nada más.

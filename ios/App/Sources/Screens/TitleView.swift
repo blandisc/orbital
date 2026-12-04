@@ -318,7 +318,7 @@ struct TitleView: View {
             DSNotice(verbatim: env.message(error), tone: .warn)   // «Reintentar» es el botón principal (OI-3)
         }
         // En el iPhone (el Duo abierto) una sola página, sin pestañas, como antes (Fernando, 4 dic 2026); las pestañas, solo en el iPad.
-        if ThisDevice.isPad { tabbedSections(model) } else { macSections(model) }
+        if ThisDevice.titleTabs { tabbedSections(model) } else { macSections(model) }
     }
 
     /// RF2 (Fernando, 16 nov 2026: «hazlo de acuerdo a tus sugerencias»): en la Mac no hay pestañas bajo el arte. Todo va en

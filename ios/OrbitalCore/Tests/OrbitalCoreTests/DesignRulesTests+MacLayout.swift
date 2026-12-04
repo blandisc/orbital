@@ -11,7 +11,7 @@ extension DesignRulesTests {
         }
         // RF2: la ficha en la Mac sin pestañas, todo en filas a lo ancho, y las reseñas en columnas de igual alto.
         let title = try code("TitleView.swift")
-        XCTAssertTrue(title.contains("if ThisDevice.isMac { macSections(model) } else { tabbedSections(model) }"), "RF2: la ficha de la Mac va en filas, sin pestañas")
+        XCTAssertTrue(title.contains("if ThisDevice.titleTabs { tabbedSections(model) } else { macSections(model) }"), "RF2: la ficha de la Mac (y del iPhone) va en filas, sin pestañas")
         XCTAssertTrue(title.contains("columns: DS.Mac.reviewColumns"), "RF2: las reseñas en columnas")
         let reviews = try code("Letterboxd.swift")
         XCTAssertTrue(reviews.contains("Grid(alignment: .topLeading") && !reviews.contains("LazyVGrid"), "RF2: las reseñas en `Grid` (con `LazyVGrid` cada tarjeta medía distinto)")

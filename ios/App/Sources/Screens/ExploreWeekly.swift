@@ -9,38 +9,22 @@ import OrbitalModels
 struct ExploreWeekly: View {
     @Environment(AppEnvironment.self) private var env
 
+    /// DS-A · DS-B (Fernando, 4 dic 2026): «Descubre» son tiras de ~10 pósters que se deslizan; tocar el encabezado abre la
+    /// colección entera. Cada tira entra con su emblema y su nombre (DS-A); las de temporada y de premios llevan además un
+    /// fondo de ambiente de orilla a orilla con su color (DS-B). Ya no hay tarjetas con palomitas en blanco y negro.
     var body: some View {
         let model = env.repisa
         let _ = model.track()
-        let ready = model.weekly.filter { !$0.items.isEmpty }   // nunca una tarjeta vacía mientras llegan sus pósters
-        let cards = ready.filter { !Self.isStrip($0) }, strips = ready.filter(Self.isStrip)
+        let ready = model.weekly.filter { !$0.items.isEmpty }   // nunca una tira vacía mientras llegan sus pósters
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             DSChapterHead(label: CollectionSection.weekly.title, symbol: CollectionSection.weekly.symbol)
-            if !cards.isEmpty {
-            CenteredCarousel(items: cards, id: \.id, cardWidth: DS.PlatformFan.width) { collection in
-                let list = model.weeklyList(collection.id)
-                let words = list?.words(env.services.appSettings.uiLanguage)
-                let name = words?.title ?? collection.id
-                let art = DS.Collections.art(list?.art, id: collection.id), tint = DS.Collections.artTint(art)
-                NavigationLink(value: RepisaCollectionRoute(id: collection.id)) {
-                    // Con el color y el ícono de su tema, como Temporadas y Géneros (antes todas en gris).
-                    CollectionCard(title: Text(verbatim: name), detail: Text(verbatim: words?.about ?? ""), name: name,
-                                   posters: Self.covers(collection), tint: tint) {
-                        CollectionIconEmblem(slug: art, name: name, glow: tint)
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("weekly-\(collection.id)")
-            }
-            }
-            // Las cortas: solo su tira (el encabezado abre la colección entera).
-            ForEach(strips, id: \.id) { collection in strip(collection) }
+            ForEach(ready, id: \.id) { collection in strip(collection) }
         }
     }
 
-    static func isStrip(_ collection: CanonCollection) -> Bool {
-        // Las de «Hoy» (por ánimo y recetas) traen un tope de títulos, no son cortas: van en tarjeta, en su rueda.
-        !collection.items.isEmpty && collection.total <= DS.Collections.stripMax && !collection.id.hasPrefix(RepisaModel.todayPrefix)
+    /// Temporadas (Navidad, Halloween…) y premios: con ambiente (DS-B). Lo demás, solo con su emblema (DS-A).
+    static func hasAmbient(art: String, id: String) -> Bool {
+        DS.Collections.season(art) != DS.Collections.studio || DS.Collections.awardWords.contains { id.lowercased().contains($0) }
     }
 
     /// La imagen de un capítulo («serie:temporada:episodio»), la misma fuente que el resto de los capítulos.
@@ -51,27 +35,59 @@ struct ExploreWeekly: View {
     }
 
     private func strip(_ collection: CanonCollection) -> some View {
-        let words = env.repisa.weeklyList(collection.id)?.words(env.services.appSettings.uiLanguage)
-        return Shelf(title: Text(verbatim: words?.title ?? collection.id), destination: RepisaCollectionRoute(id: collection.id)) {
-            ForEach(collection.items) { item in
-                if let still = Self.still(item) {
-                    // Un capítulo (los especiales de Los Simpson): su imagen y su nombre, no el póster de la serie repetido.
-                    TitleNavigationLink(route: RepisaCollectionView.titleRoute(item)) {
-                        StillCard(title: item.title, art: still, data: item.year.map { [String($0)] } ?? [], fallback: item.poster)   // no-es-título: el nombre de un capítulo de la colección, no el de la serie
+        let list = env.repisa.weeklyList(collection.id)
+        let words = list?.words(env.services.appSettings.uiLanguage)
+        let name = words?.title ?? collection.id
+        let art = DS.Collections.art(list?.art, id: collection.id)
+        let award = DS.Collections.awardWords.contains { collection.id.lowercased().contains($0) }
+        let tint = award ? DS.Collections.gold : DS.Collections.artTint(art)
+        let ambient = Self.hasAmbient(art: art, id: collection.id)
+        return VStack(alignment: .leading, spacing: DS.Space.s2) {
+            NavigationLink(value: RepisaCollectionRoute(id: collection.id)) {
+                HStack(spacing: DS.Space.s2) {
+                    CollectionIconEmblem(slug: art, name: name, size: DS.Collections.stripEmblem, glow: tint)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(verbatim: name).recipe(.cardTitle, color: DS.text).lineLimit(2)
+                        if let about = words?.about, !about.isEmpty { Text(verbatim: about).recipe(.footnote, color: DS.textMuted).lineLimit(1) }
                     }
-                    .buttonStyle(.plain)
-                } else {
-                    TitleLink(route: RepisaCollectionView.titleRoute(item), detail: item.year.map { Text(verbatim: String($0)) })
+                    Spacer(minLength: DS.Space.s2)
+                    Text("Ver las \(String(collection.total))").recipe(.label, color: DS.accent).fixedSize()
                 }
+                .padding(.horizontal, DS.Space.gutter)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: DS.Space.s2) {
+                    ForEach(collection.items.prefix(DS.Collections.stripShown)) { item in
+                        if let still = Self.still(item) {
+                            // Un capítulo (los especiales de Los Simpson): su imagen y su nombre, no el póster de la serie repetido.
+                            TitleNavigationLink(route: RepisaCollectionView.titleRoute(item)) {
+                                StillCard(title: item.title, art: still, data: item.year.map { [String($0)] } ?? [], fallback: item.poster)   // no-es-título: el nombre de un capítulo de la colección, no el de la serie
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            TitleLink(route: RepisaCollectionView.titleRoute(item), detail: item.year.map { Text(verbatim: String($0)) })
+                        }
+                    }
+                }
+                .scrollTargetLayout()
+                .environment(\.posterCaptions, false)
+            }
+            .rowEdge(.bleeds)
+            .contentMargins(.horizontal, DS.Space.gutter, for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
+            .pagingArrows()
+            .edgeBump()
+        }
+        .padding(.vertical, ambient ? DS.Space.s4 : DS.Space.s2)
+        .background {
+            if ambient {
+                // DS-B: el color de la temporada o el dorado del premio, de arriba hacia el fondo, de orilla a orilla.
+                LinearGradient(colors: [tint.opacity(DS.Collections.ambientTop), tint.opacity(DS.Collections.ambientBottom)],
+                               startPoint: .top, endPoint: .bottom)
             }
         }
-        .padding(.top, DS.Space.s2)
         .accessibilityIdentifier("weekly-strip-\(collection.id)")
-    }
-
-    /// Los primeros pósters sin repetir (los capítulos de una serie comparten el de su serie: sale una vez).
-    static func covers(_ collection: CanonCollection) -> [String?] {
-        var seen = Set<String>()
-        return collection.items.map(\.poster).filter { seen.insert($0).inserted }.prefix(DS.Collections.coversPerCard).map { Optional($0) }
     }
 }

@@ -145,31 +145,33 @@ struct DSSpeedPill: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// X2-A (Fernando, 4 dic 2026): solo «2×», un poco más grande, de vidrio; el anillo turquesa recorre la orilla de la
+    /// cápsula y se nota; el candado entra solo al llenarse, y la cápsula se estira para hacerle lugar.
     var body: some View {
-        HStack(spacing: DS.Space.s2) {
-            // Quieto siempre (Fernando, 4 dic 2026: «quítale que parpadee»).
-            Image(systemName: "forward.fill").font(DS.TextRecipe.label.font)
-            Text(verbatim: "2×").font(DS.TextRecipe.labelLarge.font).monospacedDigit()
-            if holding || locked {
-                ZStack {
-                    Circle().stroke(DS.textFaint, lineWidth: DS.PlayerPanel.speedRingWidth)
-                    Circle().trim(from: 0, to: holding ? progress : (locked ? 1 : 0))
-                        .stroke(DS.text, style: StrokeStyle(lineWidth: DS.PlayerPanel.speedRingWidth, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    // Como X: abierto mientras mantienes; al llenarse el círculo se cierra. Fino y chico dentro de la línea fina.
-                    Image(systemName: locked ? "lock.fill" : "lock.open.fill")
-                        .font(DS.TextRecipe.caption.font)
-                        .imageScale(.small)
-                        .contentTransition(.symbolEffect(.replace))
-                }
-                .frame(width: DS.PlayerPanel.ring, height: DS.PlayerPanel.ring)
-                .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
+        let fill = locked ? 1 : (holding ? progress : 0)
+        HStack(spacing: DS.Space.s1) {
+            Text(verbatim: "2×").font(DS.TextRecipe.cardTitle.font).monospacedDigit()
+            if locked {
+                Image(systemName: "lock.fill").font(DS.TextRecipe.label.font).imageScale(.small)
+                    .transition(reduceMotion ? .opacity : .scale(scale: DS.PlayerPanel.speedLockPop).combined(with: .opacity))
             }
         }
         .foregroundStyle(DS.text)
         .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s2)
         // Vidrio oscuro siempre: sobre una escena clara el blanco se perdía (crítica del 3 dic), igual que los avisos sobre un juego.
         .glassEffect(.regular.tint(DS.scrimStrong), in: Capsule())
+        .overlay {
+            if holding || locked {
+                ZStack {
+                    Capsule().stroke(DS.textFaint, lineWidth: DS.PlayerPanel.speedRingWidth)
+                    Capsule().trim(from: 0, to: fill)
+                        .stroke(DS.accent, style: StrokeStyle(lineWidth: DS.PlayerPanel.speedRingWidth, lineCap: .round))
+                        .shadow(color: DS.accent, radius: DS.PlayerPanel.speedRingGlow)
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(DS.Motion.base(reduceMotion), value: locked)
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Velocidad 2×"))
