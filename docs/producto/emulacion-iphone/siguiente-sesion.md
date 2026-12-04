@@ -48,6 +48,11 @@ Canvas: https://claude.ai/artifact/HFzoRFwCCVrYnJ2L1cGdZX. Fer eligió las tres 
 2. Armar e instalar «Prueba JIT»: `ios/scripts/prueba-jit-propio.sh 00008160-001A0D5626C0000A` (~1 min). Fer: VPN local
    prendida, «Emparejar con PIN» (Ajustes › Privacidad y seguridad › Modo desarrollador › «Orbital», PIN de la
    notificación) y luego «Probar modo rápido». Leer con `… --leer`. Sin correr todavía en un iPhone.
+3. **Olympus (PX-A) rearmada** (4 dic, noche): base 74c2a4b1 + `parches/olympus.patch` (lo de Orbital otra vez: buzón,
+   telón, «Volver a Orbital», partida, foto; sin actualizaciones por internet). Firmada, BUILD SUCCEEDED; sin probar en
+   aparato. Instalar: `xcrun devicectl device install app --device 00008160-001A0D5626C0000A
+   /var/tmp/dd-olympus/Build/Products/Release-iphoneos/gow3ios.app`. Sin la pausa de Orbital ni sus ajustes de juego
+   (DukeX e iCube sí los traen).
 
 ## Controles de vidrio: CT-B (4 dic 2026)
 
@@ -83,7 +88,7 @@ detalles que le pusimos en la tele para que se vea igual de sofisticado»).
 
 ## Olympus, sin carpeta (3 dic 2026)
 
-`/var/tmp/orbital-motores/olympus` ya no existe y lo de Orbital en Olympus (buzón, «Volver a Orbital», partida, foto)
+(Resuelto el 4 dic en la noche: ver «Lo que falta», punto 3.) `/var/tmp/orbital-motores/olympus` ya no existía y lo de Orbital en Olympus (buzón, «Volver a Orbital», partida, foto)
 nunca quedó como parche en `parches/`: se perdió. Para rearmarla hay que clonarla de nuevo y rehacerlo con las notas de
 `olympus-fase6.md` (carpeta de notas de la sesión de juegos), y esta vez guardar `olympus.patch`. Necesita espacio en la
 Mac (quedaban 14 GB). God of War III sigue en el iPhone con la Olympus que ya tiene.

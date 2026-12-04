@@ -117,6 +117,57 @@ Qué cambia el parche:
 - **La foto de dónde te quedaste**: al irte de iCube con un juego de Orbital abierto, la captura de Dolphin
   (`DOLDebugBridge.screenshotPNG`) va a `Fotos/<partida>.jpg`.
 
+## Olympus (PS4: God of War III)
+
+Reconstruido el 4 dic 2026 (la carpeta de antes se perdió). `MohinShaikh5689/god-of-war-3-ios` en
+`74c2a4b1abd0449b9b316290623d8413d361f419` (clon con `--depth 1` y submódulos), más `olympus.patch` (`git apply`). Luego:
+
+1. `ios/Engines/OrbitalPartidas/copiar-a-motor.sh <olympus>/app/modules/gow3-core/ios/Orbital` (el podspec toma
+   `Orbital/*.swift`; no hay que agregar nada a mano).
+2. Las librerías nativas: `native/scripts/build-ios.sh` (FEX, gow3, MoltenVK, SDL3, FFmpeg →
+   `app/modules/gow3-core/ios/lib/libgow3core_all.a`) y `native/scripts/build-rppairing-ios.sh` (necesita `rustup`;
+   `libgow3_rppairing.a`, que el podspec también pide).
+3. `cd app && npm ci && npx expo prebuild -p ios --clean && cd ios && pod install`. `app/ios` se regenera entero: nada
+   nuestro vive ahí (código en el módulo, entitlements y esquemas en `app.json`, arranque con un `appDelegateSubscriber`).
+4. Compilar:
+
+   ```bash
+   cd app/ios && xcodebuild -workspace gow3ios.xcworkspace -scheme gow3ios -configuration Release -sdk iphoneos \
+     -destination generic/platform=iOS -derivedDataPath /var/tmp/dd-olympus -allowProvisioningUpdates \
+     DEVELOPMENT_TEAM=B7KRCF776Z CODE_SIGN_STYLE=Automatic build
+   ```
+
+Qué cambia el parche:
+
+- **Identidad** (`app/app.json`): `mx.iracheta.orbital.olympus`; esquemas `mx.iracheta.orbital.olympus` y `orbital-olympus`;
+  grupo `group.mx.iracheta.orbital.juegos`; llavero con el de Olympus primero (el emparejamiento del JIT se queda ahí) y
+  `B7KRCF776Z.mx.iracheta.orbital.partidas` después.
+- **Sin actualizaciones por internet** (`updates.enabled: false`): el original baja su JavaScript del servidor de su autor
+  (expo-updates); en nuestra firma eso dejaría a un tercero cambiar el lanzador de una app que lee el llavero compartido.
+  Tras `expo prebuild`, revisar que `Expo.plist` diga `EXUpdatesEnabled` = false.
+- **Partidas**: `OrbitalPartidas.start` con `god-of-war-3` = `Documents/gow3/user/savedata/1/CUSA01623`. El cargador
+  escribe siempre en `Documents/gow3/user`, también con el juego en la carpeta compartida, así que la partida es la misma.
+  Olympus es una app de un solo juego: el lugar es el suyo.
+- **Juegos que bajó Orbital** (`Gow3CoreModule.swift`): `dataRoot` (`Documents/gow3`: partidas, bitácora, `env.txt`…) va
+  aparte de `gameRoot` (`Documents/gow3` si el juego está completo ahí; si no, `Juegos/olympus/gow3` del grupo). En la
+  carpeta compartida no se escribe nada, ni la marca de respaldo. El lanzador dice «Orbital › olympus › gow3».
+- **«Jugar» desde Orbital** (`Orbital/OrbitalOlympus.swift`, nuevo): `orbital-olympus://jugar` toma el pedido del buzón,
+  pone el telón de Orbital (TR-A), trae la partida (hasta 5 s), consigue el JIT como «Enable JIT» (el ayudante propio si
+  está emparejado, si no StikDebug) y arranca como «Play». El telón se va con el primer cuadro del juego
+  (`Gow3GameLayer.nextDrawable`). Si el JIT no se consigue, se queda en el lanzador con el motivo y anota «sin rápido»
+  (`MotorInfo`); con el juego ya corriendo, solo lo vuelve a enseñar.
+- **«Volver a Orbital»** (`App.tsx`, primero en el lanzador, que es la pausa de Olympus: dos dedos, dos toques): con el
+  juego corriendo pide confirmar, toma la foto, abre Orbital y Olympus se cierra sola (`exit(0)`) 1.5 s después de quedar
+  en segundo plano, tras juntar la partida (espera su estado en el llavero, hasta 20 s). El cargador no se puede detener y
+  no hay «guardar» del emulador: vale lo que el juego guardó en sus puntos de guardado. Si Orbital no abre, no se cierra.
+  «Running» pasa a ser «Resume» (vuelve a la misma vista del juego, que se guarda en `Gow3GameViewController.juego`).
+- **La foto de dónde te quedaste**: `gow3_request_screenshot()` (nuevo en `native/runtime/gpu/shim/gow3gpu.cpp`, un nombre
+  de C en vez del símbolo de C++) pide la captura de F12; se espera el PNG en `Library/Caches/gow3/screenshots` hasta 2 s,
+  va a `Fotos/god-of-war-3.jpg` y se borra. Si no llega, la de la vista (descartada si es negra). Se toma al volver a
+  Orbital, al esconder el juego y al dejar de estar activa con el juego en pantalla. Se ve un momento «Screenshot saved».
+- **Al abrir** dice su versión, su vencimiento y lo que sabe hacer (`MotorInfo.anunciar`), y `onGameState` avisa al
+  lanzador cuando el juego arranca, se enseña o se esconde, o cambia el pedido de Orbital.
+
 ## MeloNX (Switch: Luigi's Mansion 3, Mario Kart 8, Mario Party Superstars)
 
 **Congelado el 2 dic 2026** (Fernando: este fue el último intento; Switch sigue con apps nativas armadas en la Mac). No se

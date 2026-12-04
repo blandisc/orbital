@@ -1,0 +1,1075 @@
+diff --git a/app/App.tsx b/app/App.tsx
+index 66dc61d..8252c10 100644
+--- a/app/App.tsx
++++ b/app/App.tsx
+@@ -1,8 +1,8 @@
+ import { StatusBar } from 'expo-status-bar';
+ import { type ReactNode, useCallback, useEffect, useState } from 'react';
+-import { AppState, Image, type ImageSourcePropType, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
++import { Alert, AppState, Image, type ImageSourcePropType, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+ 
+-import Gow3Core from './modules/gow3-core/src/Gow3CoreModule';
++import Gow3Core, { type OrbitalState } from './modules/gow3-core/src/Gow3CoreModule';
+ 
+ const APP_NAME = 'Olympus';
+ const GAME_TITLE = 'God of War III Remastered';
+@@ -19,6 +19,9 @@ const listControllers = () => (typeof Gow3Core.controllers === 'function' ? Gow3
+ const hasTouchControls = typeof Gow3Core.touchControlsEnabled === 'function';
+ const hasFpsLimit = typeof Gow3Core.fpsLimit === 'function';
+ const FPS_LIMITS = [30, 60, 0];
++// Orbital (fases 2, 5 y 6, reconstruido el 4 dic 2026): «Volver a Orbital», «Resume» y lo que pidió Orbital.
++const hasOrbital = typeof Gow3Core.orbitalState === 'function';
++const orbitalState = (): OrbitalState | null => (hasOrbital ? Gow3Core.orbitalState!() : null);
+ 
+ const color = {
+   bg: '#07070a',
+@@ -153,6 +156,7 @@ export default function App() {
+   const [fpsLimit, setFpsLimit] = useState(() => (hasFpsLimit ? Gow3Core.fpsLimit() : 30));
+   const [touchControls, setTouchControls] = useState(() => (hasTouchControls ? Gow3Core.touchControlsEnabled() : false));
+   const [coverFailed, setCoverFailed] = useState(false);
++  const [orbital, setOrbital] = useState(orbitalState);
+ 
+   const refresh = useCallback(() => {
+     setReport(Gow3Core.deviceReport());
+@@ -162,6 +166,7 @@ export default function App() {
+     Gow3Core.pairingState().then(setPairing, () => setPairing(null));
+     setFiles(Gow3Core.gameFiles());
+     setGameLog(Gow3Core.readGameLog());
++    setOrbital(orbitalState());
+   }, []);
+ 
+   useEffect(() => {
+@@ -171,6 +176,17 @@ export default function App() {
+     return () => sub.remove();
+   }, [refresh]);
+ 
++  // Orbital: the game started, was shown or hidden, or Orbital's request moved on (opening the game straight away).
++  useEffect(() => {
++    if (!hasOrbital) return;
++    const sub = Gow3Core.addListener('onGameState', (state) => {
++      setOrbital(state);
++      if (state.status) setStatus(state.status);
++      refresh();
++    });
++    return () => sub.remove();
++  }, [refresh]);
++
+   // While the game runs, follow its log.
+   useEffect(() => {
+     if (!files.started) return;
+@@ -245,11 +261,41 @@ export default function App() {
+   // The dump's own cover (0.1.46+ reports its path); the helmet before that or without one.
+   const cover: ImageSourcePropType = files.cover && !coverFailed ? { uri: files.cover } : HELMET;
+ 
++  // Orbital: «Volver a Orbital» goes first while the game runs or when Orbital opened it. With the game running it
++  // asks first: the loader cannot stop, so Olympus closes, and only what the game saved at its save points goes on.
++  const showOrbital = !!orbital && (orbital.running || orbital.fromOrbital);
++  const backToOrbital = () => {
++    const go = () =>
++      Gow3Core.volverAOrbital?.().then(
++        (opened) => (opened ? undefined : setStatus('No se pudo abrir Orbital.')),
++        (e) => setStatus(String(e))
++      );
++    if (!files.started) {
++      go();
++      return;
++    }
++    Alert.alert(
++      'Volver a Orbital',
++      'Olympus se cierra. Tu partida va a la TV como la dejó el juego en su último punto de guardado; lo que no se guardó se pierde.',
++      [
++        { text: 'Seguir jugando', style: 'cancel' },
++        { text: 'Volver a Orbital', style: 'destructive', onPress: go },
++      ]
++    );
++  };
++
+   let play: { title: string; onPress: () => void; disabled: boolean; hint: string };
+   if (files.started) {
+-    play = { title: 'Running', onPress: () => {}, disabled: true, hint: 'In game. A two-finger double tap there brings you back here.' };
++    play = {
++      title: 'Resume',
++      onPress: () => {
++        Gow3Core.showGame?.().catch((e) => setStatus(String(e)));
++      },
++      disabled: !Gow3Core.showGame,
++      hint: 'In game. A two-finger double tap there brings you back here.',
++    };
+   } else if (!filesReady) {
+-    play = { title: 'Add game files', onPress: () => setTab('setup'), disabled: false, hint: `Copy your own dump in with the Files app (${APP_NAME} › gow3).` };
++    play = { title: 'Add game files', onPress: () => setTab('setup'), disabled: false, hint: `Copy your own dump in with the Files app (${APP_NAME} › gow3), or download it from Orbital.` };
+   } else if (!jit) {
+     play = { title: 'Enable JIT', onPress: enableJit, disabled: busy, hint: 'Needed once each time the app opens.' };
+   } else {
+@@ -307,6 +353,13 @@ export default function App() {
+               </View>
+             </View>
+ 
++            {showOrbital ? (
++              <Pressable onPress={backToOrbital} style={({ pressed }) => [styles.orbital, pressed && styles.pressed]}>
++                <Text style={styles.orbitalGlyph}>↩︎</Text>
++                <Text style={styles.orbitalText}>Volver a Orbital</Text>
++              </Pressable>
++            ) : null}
++
+             <Pressable
+               onPress={play.onPress}
+               disabled={play.disabled}
+@@ -528,6 +581,20 @@ const styles = StyleSheet.create({
+     shadowRadius: 22,
+     shadowOffset: { width: 0, height: 8 },
+   },
++  orbital: {
++    marginTop: 10,
++    flexDirection: 'row',
++    alignItems: 'center',
++    justifyContent: 'center',
++    gap: 10,
++    backgroundColor: color.raised,
++    borderRadius: 18,
++    borderWidth: 1,
++    borderColor: color.border,
++    paddingVertical: 16,
++  },
++  orbitalGlyph: { color: color.text, fontSize: 18 },
++  orbitalText: { color: color.text, fontSize: 18, fontWeight: '700' },
+   playGlyph: { color: '#fff', fontSize: 22 },
+   playText: { color: '#fff', fontSize: 22, fontWeight: '800', letterSpacing: 1.5 },
+   hint: { color: color.muted, fontSize: 13, textAlign: 'center' },
+diff --git a/app/app.json b/app/app.json
+index c229bf3..c9c8d5f 100644
+--- a/app/app.json
++++ b/app/app.json
+@@ -4,13 +4,17 @@
+     "slug": "gow3-ios",
+     "version": "0.1.46",
+     "orientation": "default",
++    "scheme": [
++      "mx.iracheta.orbital.olympus",
++      "orbital-olympus"
++    ],
+     "icon": "./assets/icon.png",
+     "userInterfaceStyle": "dark",
+     "platforms": [
+       "ios"
+     ],
+     "ios": {
+-      "bundleIdentifier": "com.gow3ios.app",
++      "bundleIdentifier": "mx.iracheta.orbital.olympus",
+       "supportsTablet": false,
+       "infoPlist": {
+         "LSApplicationQueriesSchemes": [
+@@ -30,7 +34,14 @@
+       "entitlements": {
+         "get-task-allow": true,
+         "com.apple.developer.kernel.increased-memory-limit": true,
+-        "com.apple.developer.kernel.extended-virtual-addressing": true
++        "com.apple.developer.kernel.extended-virtual-addressing": true,
++        "com.apple.security.application-groups": [
++          "group.mx.iracheta.orbital.juegos"
++        ],
++        "keychain-access-groups": [
++          "$(AppIdentifierPrefix)mx.iracheta.orbital.olympus",
++          "B7KRCF776Z.mx.iracheta.orbital.partidas"
++        ]
+       },
+       "runtimeVersion": {
+         "policy": "appVersion"
+@@ -54,11 +65,8 @@
+     },
+     "owner": "mohin.shaikh",
+     "updates": {
+-      "url": "https://u.expo.dev/860d64ad-03e3-4f59-aa15-3d5d25a9ceac",
+-      "requestHeaders": {
+-        "expo-channel-name": "production"
+-      },
+-      "fallbackToCacheTimeout": 5000
++      "enabled": false,
++      "checkAutomatically": "NEVER"
+     }
+   }
+ }
+diff --git a/app/modules/gow3-core/expo-module.config.json b/app/modules/gow3-core/expo-module.config.json
+index 57594c3..345e4de 100644
+--- a/app/modules/gow3-core/expo-module.config.json
++++ b/app/modules/gow3-core/expo-module.config.json
+@@ -1,6 +1,7 @@
+ {
+   "platforms": ["apple"],
+   "apple": {
+-    "modules": ["Gow3CoreModule"]
++    "modules": ["Gow3CoreModule"],
++    "appDelegateSubscribers": ["OrbitalOlympusAppDelegate"]
+   }
+ }
+diff --git a/app/modules/gow3-core/ios/Gow3Core.podspec b/app/modules/gow3-core/ios/Gow3Core.podspec
+index cb025c8..ae3d224 100644
+--- a/app/modules/gow3-core/ios/Gow3Core.podspec
++++ b/app/modules/gow3-core/ios/Gow3Core.podspec
+@@ -17,16 +17,19 @@ Pod::Spec.new do |s|
+     'DEFINES_MODULE' => 'YES',
+   }
+ 
+-  s.source_files = '*.swift'
++  # Orbital (fases 2, 4, 5 y 6): el paquete OrbitalPartidas (copiado con copiar-a-motor.sh) y OrbitalOlympus.swift.
++  s.source_files = '*.swift', 'Orbital/*.swift'
+   # Built by native/scripts/build-ios.sh and build-rppairing-ios.sh before `expo prebuild` (CI does this).
+   s.vendored_libraries = 'lib/libgow3core_all.a', 'lib/libgow3_rppairing.a'
+-  s.libraries = 'c++'
++  # zlib: StoredZip (las partidas que van y vienen de la TV).
++  s.libraries = 'c++', 'z'
+   # The Rust pairing library draws randomness from Security; MoltenVK (in libgow3core_all.a) needs
+   # Metal, QuartzCore (CAMetalLayer), IOSurface and CoreGraphics; the GPU library ImageIO (save
+   # pictures); SDL3 the rest (audio, gamepads, haptics, sensors, its unused UIKit video driver).
+   s.frameworks = 'Security', 'Metal', 'QuartzCore', 'IOSurface', 'CoreGraphics', 'ImageIO',
+                  'AVFoundation', 'AudioToolbox', 'CoreAudio', 'CoreBluetooth', 'CoreHaptics',
+-                 'CoreMotion', 'GameController', 'UIKit', 'Foundation', 'UniformTypeIdentifiers'
++                 'CoreMotion', 'GameController', 'UIKit', 'Foundation', 'UniformTypeIdentifiers',
++                 'CryptoKit', 'SwiftUI'
+   # StikJIT's universal script (MPL-2.0), sent to StikDebug when enabling JIT, and the licences of
+   # StikJIT and idevice (MIT), which the JIT helper and the pairing library contain.
+   s.resource_bundles = { 'Gow3Core' => ['jit/universal.js', 'jit/LICENSE-StikJIT-MPL-2.0.txt', 'jit/LICENSE-idevice-MIT.txt'] }
+diff --git a/app/modules/gow3-core/ios/Gow3CoreModule.swift b/app/modules/gow3-core/ios/Gow3CoreModule.swift
+index b278b9d..6317608 100644
+--- a/app/modules/gow3-core/ios/Gow3CoreModule.swift
++++ b/app/modules/gow3-core/ios/Gow3CoreModule.swift
+@@ -90,15 +90,40 @@ public class Gow3CoreModule: Module {
+     return nil
+   }
+ 
+-  /// Documents/gow3: boot-linked.bin, content.bin and patches.bin from a PC install of gow3 (its out/
+-  /// folder) and game/, the dumped game folder (eboot.bin, sce_sys, ...). Copied in with the Files app.
+-  private static var gameRoot: URL {
++  /// Documents/gow3: what this app writes (user/ with the saves and gow3.ini, loader.log, env.txt, toggles.txt and the
++  /// other trigger files). With the game copied in with the Files app, the game lives here too.
++  static var dataRoot: URL {
+     FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("gow3")
+   }
+ 
+-  private static var gameLogURL: URL { gameRoot.appendingPathComponent("loader.log") }
++  /// Orbital (fase 4, reconstruido el 4 dic 2026): lo que Orbital baja para Olympus, en la carpeta compartida
++  /// (`Juegos/olympus/gow3`). Olympus solo lee ahí: nunca escribe ni borra (tampoco la marca de respaldo).
++  static var sharedGameRoot: URL? {
++    CarpetaCompartida.de(motor: OrbitalOlympus.motor)?.appendingPathComponent(OrbitalOlympus.juego, isDirectory: true)
++  }
++
++  static func isComplete(_ root: URL) -> Bool {
++    let manager = FileManager.default
++    return manager.fileExists(atPath: root.appendingPathComponent("boot-linked.bin").path)
++      && manager.fileExists(atPath: root.appendingPathComponent("game/eboot.bin").path)
++  }
++
++  /// Where the game is read from: boot-linked.bin, content.bin and patches.bin from a PC install of gow3 (its out/
++  /// folder) and game/, the dumped game folder (eboot.bin, sce_sys, ...). Documents/gow3 when the game is complete
++  /// there (copied in with the Files app); if not, the one Orbital downloaded to the shared folder; if neither,
++  /// Documents/gow3 (so the launcher says what is missing there).
++  static var gameRoot: URL {
++    if isComplete(dataRoot) { return dataRoot }
++    if let shared = sharedGameRoot, isComplete(shared) { return shared }
++    return dataRoot
++  }
++
++  /// The game is read from Orbital's shared folder.
++  static var gameIsShared: Bool { gameRoot.standardizedFileURL != dataRoot.standardizedFileURL }
+ 
+-  private static var gameStarted = false
++  private static var gameLogURL: URL { dataRoot.appendingPathComponent("loader.log") }
++
++  static var gameStarted = false
+ 
+   /// JIT and the game files are ready, and the loader has not run yet (it runs once per launch).
+   private static func checkCanStart() throws {
+@@ -116,10 +141,12 @@ public class Gow3CoreModule: Module {
+   /// The dumped game (about 32 GB) and the files made from it on a PC can be copied in again, so
+   /// they stay out of iCloud and computer backups; user/ (the saves) is still backed up.
+   private static func excludeGameFilesFromBackup() {
++    // Orbital: the shared folder is Orbital's; nothing is written there, not even this flag.
++    guard !gameIsShared else { return }
+     var values = URLResourceValues()
+     values.isExcludedFromBackup = true
+     for name in ["game", "boot-linked.bin", "content.bin", "patches.bin"] {
+-      var url = gameRoot.appendingPathComponent(name)
++      var url = dataRoot.appendingPathComponent(name)
+       if FileManager.default.fileExists(atPath: url.path) { try? url.setResourceValues(values) }
+     }
+   }
+@@ -150,7 +177,7 @@ public class Gow3CoreModule: Module {
+   /// the loader starts, ahead of the defaults below. For diagnostics and FEX options
+   /// (GOW3_GPU_PROFILE=1, FEX_DISABLEL2CACHE=0, ...) without a new build.
+   private static func applyEnvFile() -> [String] {
+-    guard let text = try? String(contentsOf: gameRoot.appendingPathComponent("env.txt"), encoding: .utf8) else { return [] }
++    guard let text = try? String(contentsOf: dataRoot.appendingPathComponent("env.txt"), encoding: .utf8) else { return [] }
+     var applied: [String] = []
+     for line in text.split(whereSeparator: \.isNewline) {
+       let entry = line.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)[0]
+@@ -168,15 +195,18 @@ public class Gow3CoreModule: Module {
+   private static func startLoader(cpuOnly: Bool) throws {
+     try checkCanStart()
+     let envFile = applyEnvFile()
+-    let root = gameRoot
++    // Orbital: the game is read from `gameRoot` (maybe Orbital's shared folder, read-only); everything the app
++    // writes (saves in user/, logs, triggers) goes to `dataRoot`, so the save is the same either way.
++    let gameFolder = gameRoot
++    let root = dataRoot
+     let manager = FileManager.default
+-    let boot = root.appendingPathComponent("boot-linked.bin").path
+-    let game = root.appendingPathComponent("game").path
++    let boot = gameFolder.appendingPathComponent("boot-linked.bin").path
++    let game = gameFolder.appendingPathComponent("game").path
+     let user = root.appendingPathComponent("user").path
+     try? manager.createDirectory(atPath: user, withIntermediateDirectories: true)
+     var args = ["gow3", boot] + (cpuOnly ? ["--cpu-only"] : []) + ["--app0", game, "--user", user, "--timeout", "0"]
+     for (option, file) in [("--content-profile", "content.bin"), ("--patches", "patches.bin")] {
+-      let path = root.appendingPathComponent(file).path
++      let path = gameFolder.appendingPathComponent(file).path
+       if manager.fileExists(atPath: path) { args += [option, path] }
+     }
+     // The guest memory pool is a sparse file: in tmp, which iOS does not back up.
+@@ -251,6 +281,160 @@ public class Gow3CoreModule: Module {
+     gameStarted = true
+   }
+ 
++  // MARK: JIT and game start, shared by the launcher's buttons and Orbital's request
++
++  /// The module instance, for `onGameState`.
++  static weak var current: Gow3CoreModule?
++
++  /// Tells the launcher that the game or Orbital's request changed (`onGameState`).
++  static func notifyGameState() {
++    DispatchQueue.main.async {
++      current?.sendEvent("onGameState", OrbitalOlympus.estado())
++    }
++  }
++
++  static var jitReady: Bool { gow3_jit_pool_ready() != 0 }
++
++  /// Opens StikDebug with the universal JIT script for this process, waits for the debugger, then
++  /// has it prepare a `poolMb` MiB JIT pool and detach. Finishes with gow3_jit_setup's result.
++  static func enableJitWithStikDebug(poolMb: Int, done: @escaping (Result<Int32, Error>) -> Void) {
++    let start = {
++      waitForDebuggerThenSetup(poolMb: poolMb, timeout: 120, shot: OneShot()) { code in
++        if let code {
++          done(.success(code))
++        } else {
++          done(.failure(Gow3Error(description: "StikDebug did not attach within 120 s")))
++        }
++      }
++    }
++    if gow3_jit_debugger_attached() != 0 {
++      start()
++      return
++    }
++    guard let bundleId = Bundle.main.bundleIdentifier, let script = Gow3CoreModule.universalScript else {
++      done(.failure(Gow3Error(description: "bundle id or JIT script missing")))
++      return
++    }
++    var components = URLComponents()
++    components.scheme = "stikdebug"
++    components.host = "enable-jit"
++    components.queryItems = [
++      URLQueryItem(name: "bundle-id", value: bundleId),
++      URLQueryItem(name: "pid", value: String(getpid())),
++      URLQueryItem(name: "script-data", value: script.base64EncodedString()),
++    ]
++    guard let url = components.url else {
++      done(.failure(Gow3Error(description: "cannot build the StikDebug URL")))
++      return
++    }
++    UIApplication.shared.open(url, options: [:]) { opened in
++      if opened {
++        start()
++      } else {
++        done(.failure(Gow3Error(description: "StikDebug is not installed")))
++      }
++    }
++  }
++
++  /// Starts the helper, which attaches the debugger to this process; then creates a `poolMb` MiB
++  /// JIT pool and detaches. Finishes with gow3_jit_setup's result.
++  static func enableJitWithHelper(poolMb: Int, done: @escaping (Result<Int32, Error>) -> Void) {
++    let shot = OneShot()
++    let finish: (Int32?) -> Void = { code in
++      guard shot.claim() else { return }
++      if let code {
++        done(.success(code))
++      } else {
++        done(.failure(Gow3Error(description: "The debugger did not attach within 90 s. Is LocalDevVPN connected?")))
++      }
++    }
++    if gow3_jit_debugger_attached() != 0 {
++      waitForDebuggerThenSetup(poolMb: poolMb, timeout: 1, shot: OneShot(), finish: finish)
++      return
++    }
++    guard let pairing = Gow3BuiltInJIT.loadPairing() else {
++      done(.failure(Gow3Error(description: "Pair this iPhone first.")))
++      return
++    }
++    guard let script = Gow3CoreModule.universalScript else {
++      done(.failure(Gow3Error(description: "The JIT script is missing from the app.")))
++      return
++    }
++    let request = Gow3JITRequest(operation: .enable, targetPID: getpid(), pairingData: pairing,
++                                 scriptBase64: script.base64EncodedString())
++    Gow3BuiltInJIT.send(request, started: {
++      waitForDebuggerThenSetup(poolMb: poolMb, timeout: 90, shot: shot, finish: finish)
++    }, completion: { result in
++      // The helper answers when the script detaches; that is after a successful setup, or an error.
++      let message: String
++      switch result {
++      case .success(let response) where response.success: return
++      case .success(let response): message = response.message
++      case .failure(let error): message = error.localizedDescription
++      }
++      guard shot.claim() else { return }
++      done(.failure(Gow3Error(description: message)))
++    })
++  }
++
++  /// The launcher's JIT pool size (App.tsx POOL_MB).
++  static let poolMb = 256
++
++  /// Orbital (fase 2): what «Enable JIT» does, for opening the game straight from Orbital: the app's own helper when it
++  /// is paired (or a debugger is already attached), StikDebug if not. Finishes on the main queue with nil when the JIT
++  /// pool is ready, or the reason it is not.
++  @MainActor static func activarJit(done: @escaping (String?) -> Void) {
++    let main: (String?) -> Void = { reason in DispatchQueue.main.async { done(reason) } }
++    guard !jitReady else { return main(nil) }
++    let answer: (Result<Int32, Error>) -> Void = { result in
++      switch result {
++      case .success(0): main(nil)
++      case .success(let code): main("JIT setup failed (\(code)).")
++      case .failure(let error): main(String(describing: error))
++      }
++    }
++    let builtInReady = Gow3BuiltInJIT.unavailableReason == nil && Gow3BuiltInJIT.loadPairing() != nil
++    if gow3_jit_debugger_attached() != 0 || builtInReady {
++      enableJitWithHelper(poolMb: poolMb, done: answer)
++    } else if let url = URL(string: "stikdebug://enable-jit"), UIApplication.shared.canOpenURL(url) {
++      enableJitWithStikDebug(poolMb: poolMb, done: answer)
++    } else if let reason = Gow3BuiltInJIT.unavailableReason {
++      main("JIT unavailable: \(reason)")
++    } else {
++      main("Pair this iPhone first (Setup), and connect LocalDevVPN.")
++    }
++  }
++
++  /// What «Play» does: the fullscreen Metal view over the app, its layer as the game's window, then the loader. The
++  /// view is kept (`Gow3GameViewController.juego`) so «Resume» can show it again. Finishes on the main queue.
++  @MainActor static func iniciarJuego(done: @escaping (Error?) -> Void) {
++    do {
++      try checkCanStart()
++    } catch {
++      done(error)
++      return
++    }
++    Gow3GameViewController.present { controller in
++      guard let controller else {
++        done(Gow3Error(description: "No window to present the Metal view in."))
++        return
++      }
++      controller.feedsGame = true
++      controller.publishSurface()
++      controller.addTouchControls()
++      do {
++        try startLoader(cpuOnly: false)
++        Gow3GameViewController.juego = controller
++        // Fase 5: the game only starts with the JIT pool, so this start had the fast mode.
++        MotorInfo.anotarRapido(true, motor: OrbitalOlympus.motor)
++        notifyGameState()
++        done(nil)
++      } catch {
++        controller.dismiss(animated: false) { done(error) }
++      }
++    }
++  }
++
+   public func definition() -> ModuleDefinition {
+     Name("Gow3Core")
+ 
+@@ -285,40 +469,10 @@ public class Gow3CoreModule: Module {
+     // Opens StikDebug with the universal JIT script for this process, waits for the debugger, then
+     // has it prepare a `poolMb` MiB JIT pool and detach. Resolves with gow3_jit_setup's result.
+     AsyncFunction("enableJit") { (poolMb: Int, promise: Promise) in
+-      let start = {
+-        waitForDebuggerThenSetup(poolMb: poolMb, timeout: 120, shot: OneShot()) { code in
+-          if let code {
+-            promise.resolve(Int(code))
+-          } else {
+-            promise.reject(Gow3Error(description: "StikDebug did not attach within 120 s"))
+-          }
+-        }
+-      }
+-      if gow3_jit_debugger_attached() != 0 {
+-        start()
+-        return
+-      }
+-      guard let bundleId = Bundle.main.bundleIdentifier, let script = Gow3CoreModule.universalScript else {
+-        promise.reject(Gow3Error(description: "bundle id or JIT script missing"))
+-        return
+-      }
+-      var components = URLComponents()
+-      components.scheme = "stikdebug"
+-      components.host = "enable-jit"
+-      components.queryItems = [
+-        URLQueryItem(name: "bundle-id", value: bundleId),
+-        URLQueryItem(name: "pid", value: String(getpid())),
+-        URLQueryItem(name: "script-data", value: script.base64EncodedString()),
+-      ]
+-      guard let url = components.url else {
+-        promise.reject(Gow3Error(description: "cannot build the StikDebug URL"))
+-        return
+-      }
+-      UIApplication.shared.open(url, options: [:]) { opened in
+-        if opened {
+-          start()
+-        } else {
+-          promise.reject(Gow3Error(description: "StikDebug is not installed"))
++      Gow3CoreModule.enableJitWithStikDebug(poolMb: poolMb) { result in
++        switch result {
++        case .success(let code): promise.resolve(Int(code))
++        case .failure(let error): promise.reject(error)
+         }
+       }
+     }.runOnQueue(.main)
+@@ -374,50 +528,21 @@ public class Gow3CoreModule: Module {
+     /// Starts the helper, which attaches the debugger to this process; then creates a `poolMb` MiB
+     /// JIT pool and detaches. Resolves with gow3_jit_setup's result.
+     AsyncFunction("enableJitBuiltIn") { (poolMb: Int, promise: Promise) in
+-      let shot = OneShot()
+-      let finish: (Int32?) -> Void = { code in
+-        guard shot.claim() else { return }
+-        if let code {
+-          promise.resolve(Int(code))
+-        } else {
+-          promise.reject(Gow3Error(description: "The debugger did not attach within 90 s. Is LocalDevVPN connected?"))
+-        }
+-      }
+-      if gow3_jit_debugger_attached() != 0 {
+-        waitForDebuggerThenSetup(poolMb: poolMb, timeout: 1, shot: OneShot(), finish: finish)
+-        return
+-      }
+-      guard let pairing = Gow3BuiltInJIT.loadPairing() else {
+-        promise.reject(Gow3Error(description: "Pair this iPhone first."))
+-        return
+-      }
+-      guard let script = Gow3CoreModule.universalScript else {
+-        promise.reject(Gow3Error(description: "The JIT script is missing from the app."))
+-        return
+-      }
+-      let request = Gow3JITRequest(operation: .enable, targetPID: getpid(), pairingData: pairing,
+-                                   scriptBase64: script.base64EncodedString())
+-      Gow3BuiltInJIT.send(request, started: {
+-        waitForDebuggerThenSetup(poolMb: poolMb, timeout: 90, shot: shot, finish: finish)
+-      }, completion: { result in
+-        // The helper answers when the script detaches; that is after a successful setup, or an error.
+-        let message: String
++      Gow3CoreModule.enableJitWithHelper(poolMb: poolMb) { result in
+         switch result {
+-        case .success(let response) where response.success: return
+-        case .success(let response): message = response.message
+-        case .failure(let error): message = error.localizedDescription
++        case .success(let code): promise.resolve(Int(code))
++        case .failure(let error): promise.reject(error)
+         }
+-        guard shot.claim() else { return }
+-        promise.reject(Gow3Error(description: message))
+-      })
++      }
+     }.runOnQueue(.main)
+ 
+     /// What the loader needs in Documents/gow3, and which of it is there.
+     Function("gameFiles") { () -> [String: Any] in
+       let root = Gow3CoreModule.gameRoot
+-      try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
++      // Orbital: only Documents/gow3 is created; Orbital's shared folder is never written.
++      try? FileManager.default.createDirectory(at: Gow3CoreModule.dataRoot, withIntermediateDirectories: true)
+       func exists(_ name: String) -> Bool { FileManager.default.fileExists(atPath: root.appendingPathComponent(name).path) }
+-      return ["folder": "Documents/gow3", "boot": exists("boot-linked.bin"), "content": exists("content.bin"),
++      return ["folder": Gow3CoreModule.gameIsShared ? "Orbital › \(OrbitalOlympus.motor) › \(OrbitalOlympus.juego)" : "Documents/gow3", "boot": exists("boot-linked.bin"), "content": exists("content.bin"),
+               "patches": exists("patches.bin"), "eboot": exists("game/eboot.bin"), "sfo": exists("game/sce_sys/param.sfo"),
+               "started": Gow3CoreModule.gameStarted,
+               // The dump's own cover (sce_sys/icon0.png) for the launcher's game tile; empty without one.
+@@ -435,33 +560,46 @@ public class Gow3CoreModule: Module {
+     /// becomes the game's window (gow3_gpu_set_surface), then the loader starts. A two-finger double
+     /// tap hides the view again (the game keeps running) so the log can be read.
+     AsyncFunction("startGame") { (promise: Promise) in
+-      do {
+-        try Gow3CoreModule.checkCanStart()
+-      } catch {
+-        promise.reject(error)
+-        return
+-      }
+-      Gow3GameViewController.present { controller in
+-        guard let controller else {
+-          promise.reject(Gow3Error(description: "No window to present the Metal view in."))
+-          return
+-        }
+-        controller.feedsGame = true
+-        controller.publishSurface()
+-        controller.addTouchControls()
+-        do {
+-          try Gow3CoreModule.startLoader(cpuOnly: false)
+-          promise.resolve("Game started; two-finger double tap hides the game view.")
+-        } catch {
+-          controller.dismiss(animated: false) { promise.reject(error) }
++      MainActor.assumeIsolated {
++        Gow3CoreModule.iniciarJuego { error in
++          if let error {
++            promise.reject(error)
++          } else {
++            promise.resolve("Game started; two-finger double tap hides the game view.")
++          }
+         }
+       }
+     }.runOnQueue(.main)
+ 
++    // Orbital (fases 2, 5 y 6, reconstruido el 4 dic 2026): what the launcher shows about Orbital and the game, and
++    // its two actions. `onGameState` fires when any of it changes (game started, shown, hidden, Orbital's request).
++    Events("onGameState")
++
++    Function("orbitalState") { () -> [String: Any] in
++      OrbitalOlympus.estado()
++    }
++
++    /// «Volver a Orbital»: the picture of where you left off, then Orbital. Resolves false when Orbital did not open
++    /// (then Olympus stays as it is). With the game running, Olympus closes itself once in the background.
++    AsyncFunction("volverAOrbital") { (promise: Promise) in
++      MainActor.assumeIsolated {
++        OrbitalOlympus.volverAOrbital { opened in promise.resolve(opened) }
++      }
++    }.runOnQueue(.main)
++
++    /// «Resume»: shows the running game again (the same view, the game never stopped).
++    AsyncFunction("showGame") { () -> Bool in
++      MainActor.assumeIsolated { Gow3GameViewController.showGame() }
++    }.runOnQueue(.main)
++
++    OnCreate {
++      Gow3CoreModule.current = self
++    }
++
+     /// The frame cap in Documents/gow3/user/gow3.ini (the in-game menu's setting, read at game start):
+     /// 30 or 60, 0 for none. The iOS default is 30.
+     Function("fpsLimit") { () -> Int in
+-      let ini = Gow3CoreModule.gameRoot.appendingPathComponent("user/gow3.ini")
++      let ini = Gow3CoreModule.dataRoot.appendingPathComponent("user/gow3.ini")
+       let text = (try? String(contentsOf: ini, encoding: .utf8)) ?? ""
+       for line in text.split(separator: "\n") where line.hasPrefix("fps_limit=") {
+         return Int(line.dropFirst("fps_limit=".count).trimmingCharacters(in: .whitespaces)) ?? 30
+@@ -470,7 +608,7 @@ public class Gow3CoreModule: Module {
+     }
+ 
+     Function("setFpsLimit") { (limit: Int) in
+-      let ini = Gow3CoreModule.gameRoot.appendingPathComponent("user/gow3.ini")
++      let ini = Gow3CoreModule.dataRoot.appendingPathComponent("user/gow3.ini")
+       var lines = ((try? String(contentsOf: ini, encoding: .utf8)) ?? "").split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+       if let at = lines.firstIndex(where: { $0.hasPrefix("fps_limit=") }) {
+         lines[at] = "fps_limit=\(limit)"
+diff --git a/app/modules/gow3-core/ios/Gow3GameView.swift b/app/modules/gow3-core/ios/Gow3GameView.swift
+index e5f1e3b..2e9228d 100644
+--- a/app/modules/gow3-core/ios/Gow3GameView.swift
++++ b/app/modules/gow3-core/ios/Gow3GameView.swift
+@@ -6,14 +6,70 @@ import QuartzCore
+ import UIKit
+ 
+ final class Gow3MetalView: UIView {
+-  override class var layerClass: AnyClass { CAMetalLayer.self }
++  override class var layerClass: AnyClass { Gow3GameLayer.self }
+   var metalLayer: CAMetalLayer { layer as! CAMetalLayer }
+ }
+ 
++/// Orbital (UJ-2, reconstruido el 4 dic 2026): the game's layer says when the game asks for its first picture, so
++/// Orbital's curtain (`TelonOrbital`) stays until the game is really on screen, not over a black view.
++final class Gow3GameLayer: CAMetalLayer {
++  private static let lock = NSLock()
++  private static var waiting = false
++
++  /// The next drawable the game asks for takes the curtain down.
++  static func awaitFirstFrame() {
++    lock.withLock { waiting = true }
++  }
++
++  override func nextDrawable() -> CAMetalDrawable? {
++    let drawable = super.nextDrawable()
++    let first = Self.lock.withLock { () -> Bool in
++      defer { Self.waiting = false }
++      return Self.waiting
++    }
++    if first {
++      DispatchQueue.main.async { MainActor.assumeIsolated { TelonOrbital.quitar() } }
++    }
++    return drawable
++  }
++}
++
+ final class Gow3GameViewController: UIViewController, UIGestureRecognizerDelegate {
+   let metalView = Gow3MetalView()
+   private var touchControls: Gow3TouchControlsView?
+ 
++  /// Orbital (fase 6, reconstruido el 4 dic 2026): the running game's view, kept after it is hidden so «Resume»
++  /// shows the same one again (the game keeps presenting into its layer; the loader runs once per launch).
++  static var juego: Gow3GameViewController?
++
++  /// The game's view is on screen (read off the main thread by the launcher's state).
++  nonisolated(unsafe) static var onScreen = false
++
++  override func viewDidAppear(_ animated: Bool) {
++    super.viewDidAppear(animated)
++    guard feedsGame else { return }
++    Gow3GameViewController.onScreen = true
++    Gow3CoreModule.notifyGameState()
++  }
++
++  override func viewDidDisappear(_ animated: Bool) {
++    super.viewDidDisappear(animated)
++    guard feedsGame else { return }
++    Gow3GameViewController.onScreen = false
++    Gow3CoreModule.notifyGameState()
++  }
++
++  /// «Resume»: presents the kept game view again over the launcher. False without a running game.
++  static func showGame() -> Bool {
++    guard let juego else { return false }
++    if juego.presentingViewController != nil { return true }
++    let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
++    guard var top = windows.first(where: \.isKeyWindow)?.rootViewController else { return false }
++    while let presented = top.presentedViewController { top = presented }
++    top.present(juego, animated: false)
++    return true
++  }
++
+   override func loadView() {
+     metalView.backgroundColor = .black
+     view = metalView
+@@ -47,6 +103,9 @@ final class Gow3GameViewController: UIViewController, UIGestureRecognizerDelegat
+ 
+   @objc private func hideGameView() {
+     guard feedsGame else { return }
++    // Orbital (fase 6): hiding the game is leaving it, for now: the picture of where you left off first (the game
++    // keeps running, so this frame is still the game's).
++    OrbitalOlympus.tomarFoto()
+     dismiss(animated: false)
+   }
+ 
+diff --git a/app/modules/gow3-core/ios/Orbital/OrbitalOlympus.swift b/app/modules/gow3-core/ios/Orbital/OrbitalOlympus.swift
+new file mode 100644
+index 0000000..ce30498
+--- /dev/null
++++ b/app/modules/gow3-core/ios/Orbital/OrbitalOlympus.swift
+@@ -0,0 +1,237 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++// Orbital (fases 2, 4, 5 y 6; reconstruido el 4 dic 2026 tras perderse la carpeta): Olympus junto a Orbital.
++// - Al abrir: junta la partida de God of War III con la TV (`OrbitalPartidas`) y dice su versión a Orbital (`MotorInfo`).
++// - `orbital-olympus://jugar`: toma el pedido del buzón, pone el telón de Orbital, trae la partida, consigue el JIT como
++//   «Enable JIT» y arranca como «Play». Si el JIT no se consigue, se queda en el lanzador con el motivo.
++// - «Volver a Orbital» (en el lanzador): la foto de dónde te quedaste, abre Orbital y, si el juego corría, Olympus se
++//   cierra sola al quedar en segundo plano, tras juntar la partida (el cargador no se puede detener).
++import ExpoModulesCore
++import ImageIO
++import UIKit
++
++@_silgen_name("gow3_request_screenshot")
++private func gow3_request_screenshot()
++
++/// Lo registra Expo en `ExpoModulesProvider` (expo-module.config.json › appDelegateSubscribers): así vive en el módulo
++/// y `expo prebuild --clean` no lo borra.
++public class OrbitalOlympusAppDelegate: ExpoAppDelegateSubscriber {
++  public func application(
++    _ application: UIApplication,
++    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
++  ) -> Bool {
++    OrbitalOlympus.arrancar()
++    return true
++  }
++
++  public func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
++    OrbitalOlympus.abrir(url)
++  }
++}
++
++@MainActor
++enum OrbitalOlympus {
++  /// El id del motor en Orbital (`GameEngine.olympus`): `Juegos/olympus`, `Buzon/olympus.json`, `Motores/olympus.json`.
++  nonisolated static let motor = "olympus"
++  /// El juego (`PhoneGame.id` en Orbital): su carpeta en `Juegos/olympus/`.
++  nonisolated static let juego = "gow3"
++  /// El lugar de su partida en la TV (`config.yaml › saves`). Olympus es una app de un solo juego.
++  nonisolated static let lugar = "god-of-war-3"
++
++  /// La partida: el cargador escribe siempre en `--user` = Documents/gow3/user (también con el juego en la carpeta
++  /// compartida, que es solo lectura), así que es la misma en los dos casos.
++  static var partida: Partida {
++    let documentos = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
++    return Partida(id: lugar, root: documentos, folders: [.init(tv: "", here: "gow3/user/savedata/1/CUSA01623")])
++  }
++
++  // Lo que el lanzador enseña (`orbitalState`); se lee también desde el hilo de JS.
++  nonisolated(unsafe) private static var deOrbital = false
++  nonisolated(unsafe) private static var nombre = ""
++  nonisolated(unsafe) private static var linea = ""
++  /// La partida de la foto: la del pedido si Orbital la mandó.
++  private static var lugarDeFoto = lugar
++  /// Se pidió «Volver a Orbital» con el juego corriendo: al quedar en segundo plano, Olympus se cierra.
++  private static var cerrarAlIrse = false
++  private static var observadores: [NSObjectProtocol] = []
++
++  nonisolated static func estado() -> [String: Any] {
++    ["fromOrbital": deOrbital, "running": Gow3CoreModule.gameStarted, "showing": Gow3GameViewController.onScreen,
++     "game": nombre, "status": linea, "shared": Gow3CoreModule.gameIsShared]
++  }
++
++  private static func avisar(_ texto: String) {
++    linea = texto
++    NSLog("[Orbital] %@", texto)
++    Gow3CoreModule.notifyGameState()
++  }
++
++  // MARK: Al abrir
++
++  static func arrancar() {
++    OrbitalPartidas.start([partida])
++    MotorInfo.anunciar(motor: motor)
++    guard observadores.isEmpty else { return }
++    let centro = NotificationCenter.default
++    // Fase 6: dejar de estar activa con el juego en pantalla (Inicio, otra app, el centro de control) también deja foto.
++    observadores.append(centro.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
++      MainActor.assumeIsolated {
++        if Gow3CoreModule.gameStarted, Gow3GameViewController.onScreen { tomarFoto() }
++      }
++    })
++    observadores.append(centro.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
++      MainActor.assumeIsolated {
++        if cerrarAlIrse { cerrarTrasJuntar() }
++      }
++    })
++    observadores.append(centro.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
++      // Volviste antes de que se cerrara: ya no se cierra.
++      MainActor.assumeIsolated { cerrarAlIrse = false }
++    })
++  }
++
++  // MARK: El buzón (fase 2)
++
++  static func abrir(_ url: URL) -> Bool {
++    guard url.scheme?.lowercased() == "orbital-\(motor)" else { return false }
++    tomarPedido()
++    return true
++  }
++
++  static func tomarPedido() {
++    MotorInfo.anunciar(motor: motor)
++    guard let pedido = Buzon.tomar(motor: motor) else { return }
++    deOrbital = true
++    nombre = pedido.nombre
++    lugarDeFoto = pedido.partida ?? lugar
++    cerrarAlIrse = false
++    NSLog("[Orbital] Orbital pide %@ (%@)", pedido.juego, pedido.nombre)
++    // Con el juego ya corriendo, solo se vuelve a enseñar (el cargador corre una vez por arranque).
++    if Gow3CoreModule.gameStarted {
++      _ = Gow3GameViewController.showGame()
++      avisar("")
++      return
++    }
++    // UJ-2 / TR-A: el mismo telón de Orbital hasta que el juego pide su primer cuadro (o algo falla).
++    TelonOrbital.mostrar(nombre: pedido.nombre, motor: motor)
++    avisar("Preparando \(pedido.nombre)…")
++    Task { @MainActor in
++      await OrbitalPartidas.shared?.antesDeJugar()
++      guard Gow3CoreModule.isComplete(Gow3CoreModule.gameRoot) else {
++        TelonOrbital.quitar()
++        avisar("Falta el juego: bájalo desde Orbital o cópialo a Olympus › gow3.")
++        return
++      }
++      Gow3CoreModule.activarJit { motivo in
++        MainActor.assumeIsolated {
++          if let motivo {
++            // Fase 5: Orbital avisa si la última vez no hubo modo rápido.
++            MotorInfo.anotarRapido(false, motor: motor)
++            TelonOrbital.quitar()
++            avisar("Sin modo rápido: \(motivo)")
++            return
++          }
++          Gow3GameLayer.awaitFirstFrame()
++          Gow3CoreModule.iniciarJuego { error in
++            if let error {
++              TelonOrbital.quitar()
++              avisar(String(describing: error))
++            } else {
++              avisar("")
++            }
++          }
++        }
++      }
++    }
++  }
++
++  // MARK: Volver a Orbital (fase 5)
++
++  /// La foto, luego Orbital. `listo(false)` si Orbital no abrió: entonces Olympus no se cierra.
++  static func volverAOrbital(listo: @escaping (Bool) -> Void) {
++    tomarFoto {
++      guard let url = URL(string: "orbital-ios://") else { return listo(false) }
++      UIApplication.shared.open(url, options: [:]) { abrio in
++        MainActor.assumeIsolated {
++          // El cargador no se detiene: con el juego corriendo, «detener» es cerrar Olympus al quedar en segundo plano.
++          if abrio, Gow3CoreModule.gameStarted { cerrarAlIrse = true }
++          if !abrio { avisar("No se pudo abrir Orbital.") }
++          listo(abrio)
++        }
++      }
++    }
++  }
++
++  /// 1.5 s después de quedar en segundo plano y tras juntar la partida (la que manda `OrbitalPartidas` sola al pasar a
++  /// segundo plano: se espera a que deje su estado en el llavero, hasta 20 s), Olympus se cierra.
++  private static func cerrarTrasJuntar() {
++    let desde = Date().timeIntervalSince1970
++    var tarea = UIBackgroundTaskIdentifier.invalid
++    tarea = UIApplication.shared.beginBackgroundTask(withName: "Volver a Orbital") {
++      UIApplication.shared.endBackgroundTask(tarea)
++    }
++    Task { @MainActor in
++      try? await Task.sleep(nanoseconds: 1_500_000_000)
++      let limite = Date().addingTimeInterval(20)
++      // Sin TV no hay nada que juntar (la partida se manda la próxima vez).
++      while TVLink.load() != nil, (PartidaEstado.leer(lugar)?.fecha ?? 0) < desde, Date() < limite {
++        try? await Task.sleep(nanoseconds: 200_000_000)
++      }
++      guard cerrarAlIrse, UIApplication.shared.applicationState == .background else {
++        UIApplication.shared.endBackgroundTask(tarea)
++        return
++      }
++      NSLog("[Orbital] Olympus se cierra (Volver a Orbital)")
++      exit(0)
++    }
++  }
++
++  // MARK: La foto de dónde te quedaste (fase 6)
++
++  /// La captura del presentador de Vulkan (la de F12 en la PC, sin el menú) en `Library/Caches/gow3/screenshots`; se
++  /// espera hasta 2 s, se guarda con `FotoDePartida.guardar` y se borra. Si no llega, la de la vista (si sale negra, el
++  /// paquete no la guarda). Sin juego corriendo, nada.
++  static func tomarFoto(listo: @escaping () -> Void = {}) {
++    guard Gow3CoreModule.gameStarted else { return listo() }
++    let partida = lugarDeFoto
++    let carpeta = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
++      .appendingPathComponent("gow3/screenshots", isDirectory: true)
++    let antes = Set(pngs(en: carpeta))
++    var tarea = UIBackgroundTaskIdentifier.invalid
++    tarea = UIApplication.shared.beginBackgroundTask(withName: "Foto para Orbital") {
++      UIApplication.shared.endBackgroundTask(tarea)
++    }
++    gow3_request_screenshot()
++    DispatchQueue.global(qos: .userInitiated).async {
++      var guardada = false
++      let limite = Date().addingTimeInterval(2)
++      while !guardada, Date() < limite {
++        Thread.sleep(forTimeInterval: 0.1)
++        for png in pngs(en: carpeta) where !antes.contains(png) {
++          guard let fuente = CGImageSourceCreateWithURL(png as CFURL, nil),
++                CGImageSourceGetStatus(fuente) == .statusComplete,
++                let imagen = CGImageSourceCreateImageAtIndex(fuente, 0, nil) else { continue }  // a medio escribir
++          guardada = FotoDePartida.guardar(imagen, partida: partida, motor: motor)
++          try? FileManager.default.removeItem(at: png)
++          break
++        }
++      }
++      let delPresentador = guardada
++      DispatchQueue.main.async {
++        MainActor.assumeIsolated {
++          var guardada = delPresentador
++          if !guardada, let vista = Gow3GameViewController.juego?.viewIfLoaded, vista.window != nil {
++            guardada = FotoDePartida.tomar(de: vista, partida: partida, motor: motor)
++          }
++          NSLog("[Orbital] foto de %@: %@", partida, guardada ? "guardada" : "no se guardó")
++          UIApplication.shared.endBackgroundTask(tarea)
++          listo()
++        }
++      }
++    }
++  }
++
++  nonisolated private static func pngs(en carpeta: URL) -> [URL] {
++    ((try? FileManager.default.contentsOfDirectory(at: carpeta, includingPropertiesForKeys: nil)) ?? [])
++      .filter { $0.pathExtension.lowercased() == "png" }
++  }
++}
+diff --git a/app/modules/gow3-core/src/Gow3CoreModule.ts b/app/modules/gow3-core/src/Gow3CoreModule.ts
+index 35fec9b..5f4f29a 100644
+--- a/app/modules/gow3-core/src/Gow3CoreModule.ts
++++ b/app/modules/gow3-core/src/Gow3CoreModule.ts
+@@ -1,6 +1,27 @@
+ import { NativeModule, requireNativeModule } from 'expo';
+ 
+-declare class Gow3CoreModule extends NativeModule<{}> {
++/** Orbital (fases 2, 5 y 6): what the launcher shows about Orbital and the running game. */
++export type OrbitalState = {
++  /** Orbital asked for the game (orbital-olympus://jugar) since the app opened. */
++  fromOrbital: boolean;
++  /** The loader started (it runs once per launch). */
++  running: boolean;
++  /** The game's view is on screen. */
++  showing: boolean;
++  /** The game Orbital asked for, by name. */
++  game: string;
++  /** Where Orbital's request is, or why it stopped (empty when nothing to say). */
++  status: string;
++  /** The game is read from Orbital's shared folder (Juegos/olympus/gow3). */
++  shared: boolean;
++};
++
++type Gow3CoreEvents = {
++  /** The game started, was shown or hidden, or Orbital's request moved on. */
++  onGameState: (state: OrbitalState) => void;
++};
++
++declare class Gow3CoreModule extends NativeModule<Gow3CoreEvents> {
+   /** JSON: model, RAM, task address map, footprint and limit, signing flags, JIT pool state. */
+   deviceReport(): string;
+   /** A debugger (StikDebug) is attached right now. */
+@@ -46,6 +67,13 @@ declare class Gow3CoreModule extends NativeModule<{}> {
+   runSelfTest(): Promise<string>;
+   /** Connected game controllers (GameController framework). */
+   controllers(): Array<{ name: string; category: string; kind: string; haptics: boolean; light: boolean; battery: number }>;
++  /** Orbital: what to show about Orbital and the game (absent before the Orbital build). */
++  orbitalState?(): OrbitalState;
++  /** «Volver a Orbital»: picture of where you left off, then Orbital. False if Orbital did not open. With the game
++   * running, the app closes itself once in the background (the loader cannot stop). */
++  volverAOrbital?(): Promise<boolean>;
++  /** «Resume»: shows the running game's view again. */
++  showGame?(): Promise<boolean>;
+   /** Progress lines of every self-test run so far (survives a crash). */
+   readLog(): string;
+   clearLog(): void;
+diff --git a/native/include/gow3core.h b/native/include/gow3core.h
+index 95bb1ac..c8a615e 100644
+--- a/native/include/gow3core.h
++++ b/native/include/gow3core.h
+@@ -38,6 +38,9 @@ size_t gow3_gpu_screen_test(void *metal_layer, uint32_t width, uint32_t height,
+  * touchpad side, 0x20000000 opens or closes the settings menu) and the sticks (left x, left y, right x, right y in bytes 0-3, 128 centered). They add
+  * to a connected controller's input. Call with (0, 0x80808080) to release everything. */
+ void gow3_touch_pad(uint32_t buttons, uint32_t sticks);
++/* Orbital (fase 6): asks the presenter for an F12 screenshot of the game's next frame (no overlay), saved as PNG to
++ * Library/Caches/gow3/screenshots once the GPU is done. */
++void gow3_request_screenshot(void);
+ 
+ #ifdef __cplusplus
+ }
+diff --git a/native/runtime/gpu/shim/gow3gpu.cpp b/native/runtime/gpu/shim/gow3gpu.cpp
+index 76e4436..655b31a 100644
+--- a/native/runtime/gpu/shim/gow3gpu.cpp
++++ b/native/runtime/gpu/shim/gow3gpu.cpp
+@@ -360,6 +360,13 @@ ScreenshotRequests ConsumeScreenshotRequests() {
+ }
+ } // namespace VideoCore
+ 
++// Orbital (fase 6, reconstruido el 4 dic 2026): la foto de dónde te quedaste. La app pide la misma captura que F12 en la
++// PC (el cuadro del juego, sin el menú) por un nombre de C estable, en vez de llamar al símbolo de C++ desde Swift. El PNG
++// sale en <usuario>/screenshots (Library/Caches/gow3 en iOS) cuando la GPU termina el cuadro.
++extern "C" void gow3_request_screenshot(void) {
++    VideoCore::RequestScreenshot(VideoCore::ScreenshotRequest::GameOnly);
++}
++
+ extern "C" int gow3gpu_vibration_percent(void) {
+     return Gow3Settings::Get().vibration.load(std::memory_order_relaxed);
+ }
