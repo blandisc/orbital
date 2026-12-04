@@ -113,6 +113,8 @@ Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
   Battlefront II abrió desde Orbital sin StikDebug, 2 pedidos al depurador, ~5 s. Siguen: quitar StikDebug del todo (que la
   Mac genere el emparejamiento al instalar y se lo pase a Orbital), iCube con el modo rápido (ya trae el parche), y a la
   larga la VPN dentro de Orbital (sin LocalDevVPN).
+  **GameCube también** (3 dic, noche): Pikmin abrió directo desde Orbital, sin StikDebug (iCube con su parche JT-3 instalada).
+  Faltan PS4 (Olympus) y Xbox 360 (XeniOS): sus apps no leen `ORBITAL_JUGAR` todavía.
 - **JT-2 y JT-3 construidos, sin probar en el Duo** (2 dic, noche): motor `ios/Engines/OrbitalJIT` (README ahí) armado con
   `ios/scripts/motor-jit.sh` (35 MB, solo iPhone). Al tocar «Jugar» en un juego de Xbox, Orbital Ultra deja el pedido en el
   buzón, abre DukeX en pausa con `ORBITAL_JUGAR=1`, se le pega con `universal.js` y espera a que se suelte (~20 s, sostenido

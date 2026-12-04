@@ -42,9 +42,9 @@ final class RapidModeTests: XCTestCase {
     func testOnlyPatchedAppsOpenWithRapidMode() {
         // Un juego nunca deja la pantalla negra esperando (3 dic 2026, el iPhone de Fer se colgó con DukeX en la 3004). El
         // motor 2 (con vigilante) y DukeX con 2 pedidos al depurador se probaron de punta a punta en el iPhone de Fer esa
-        // misma noche (Battlefront II, ~5 s, sin StikDebug): solo DukeX. Otra app entra hasta probarla igual en un iPhone.
-        XCTAssertEqual(GameEngine.all.compactMap(\.rapidBundleID), ["mx.iracheta.orbital.xbox"],
-                       "el modo rápido de Orbital, solo en apps probadas en un iPhone de punta a punta (hoy DukeX)")
+        // misma noche (Battlefront II, ~5 s, sin StikDebug), y luego iCube (Pikmin): solo esas dos. Otra app entra hasta probarla igual en un iPhone.
+        XCTAssertEqual(GameEngine.all.compactMap(\.rapidBundleID), ["mx.iracheta.orbital.xbox", "mx.iracheta.orbital.gamecube"],
+                       "el modo rápido de Orbital, solo en apps probadas en un iPhone de punta a punta (hoy DukeX e iCube)")
         for engine in GameEngine.all where engine.rapidBundleID != nil {
             XCTAssertTrue(engine.needsJIT && engine.ours, "\(engine.id): solo apps nuestras que necesitan el modo rápido")
         }
