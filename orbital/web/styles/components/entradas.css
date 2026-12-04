@@ -11,17 +11,16 @@
 .coming__bell--on { color: var(--color-ok); }
 .coming__bell--on svg { fill: currentColor; }
 .coming__foot {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--z-raised);
-  padding: var(--space-6) var(--inset-poster) var(--inset-poster); background: var(--gradient-art-base);
+  position: absolute; left: var(--inset-poster); right: var(--inset-poster); bottom: var(--inset-poster); z-index: var(--z-raised);
+  display: flex; min-width: 0;
 }
-.coming__when {
-  display: block; color: var(--color-on-art-secondary);
-  font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking);
-  line-height: var(--leading-title); text-shadow: var(--shadow-text-strong); font-variant-numeric: tabular-nums;
-}
+/* La fecha en su placa oscura (chip--plate), un renglón: el día en blanco y cuánto falta, tenue. */
+.coming__when.chip--plate { display: flex; flex-direction: column; align-items: flex-start; gap: 0; border-radius: var(--radius-sm); max-width: 100%; height: auto; line-height: var(--leading-title);
+  font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking); color: var(--color-on-art-secondary); font-variant-numeric: tabular-nums; }
+.coming__day, .coming__left { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.coming__day { color: var(--color-text); font-weight: var(--weight-semibold); }
 /* Ya pedido: la fecha también en turquesa, el de lo que ya está bien (--color-ok; --color-reason es solo del porqué). */
-.coming__when--on { color: var(--color-ok); }
-.coming__left { white-space: nowrap; }
+.coming__when--on, .coming__when--on .coming__day { color: var(--color-ok); }
 
 /* EN6 · SG-B «Para terminar» (SagaPart, en el Inicio; 4 dic 2026): toda la saga en pósters dentro de su marco. Las vistas,
    apagadas con su palomita; la que sigue, con el filo turquesa y el ▶. La frase va debajo del nombre. */

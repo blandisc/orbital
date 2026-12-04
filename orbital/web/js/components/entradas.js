@@ -7,7 +7,7 @@ import { ICONS } from "../core/icons.js";
 import { ArtFrame } from "./art-frame.js";
 import { Card } from "./card.js";
 import { Button } from "./button.js";
-import { Eyebrow, fitLines, SectionHead } from "./ui.js";
+import { Chip, Eyebrow, fitLine, fitLines, SectionHead } from "./ui.js";
 
 /**
  * Las entradas de recomendación que la TV no tenía (plan del motor, 2–3 dic 2026), como `Entradas*.swift` del iPhone. Cada
@@ -38,9 +38,12 @@ export function ComingCard(item, options = {}) {
     svg(ICONS.bell));
   // Una pieza de adentro que no abre la tarjeta: detiene su clic (card.js · delegate).
   bell.addEventListener("click", (event) => { event.stopPropagation(); options.onRemind?.(); });
+  // Pasada de diseño (4 dic 2026): la fecha en su placa oscura (Chip), como una hoja de calendario: el día en blanco y, debajo,
+  // cuánto falta. Antes iba en dos renglones grises sobre un velo («6 dic ·» / «en 2 días», con el punto colgando) encima del
+  // nombre impreso del póster.
   card.append(bell, h("span", { class: "coming__foot" },
-    // En un póster angosto, «en 9 días» baja entero al segundo renglón en vez de cortarse (nada se corta, § 6).
-    h("span", { class: ["coming__when", c.reminded && "coming__when--on"] }, `${c.day} ${c.month} · `, h("span", { class: "coming__left" }, c.left))));
+    Chip([fitLine(h("b", { class: "coming__day" }, `${c.day} ${c.month}`)), fitLine(h("span", { class: "coming__left" }, c.left))],
+      { plate: true, className: ["coming__when", c.reminded && "coming__when--on"].filter(Boolean).join(" ") })));
   return card;
 }
 
