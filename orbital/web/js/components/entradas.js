@@ -130,8 +130,10 @@ export function SagaCover(saga, { focusId = null, glyph = null, onPlay = null, o
         h("div", { class: "saga-cover__parts", role: "group", "aria-label": `${saga.seen} de ${saga.total} vistas` },
           sagaWindow(saga.parts, next).map(part)),
         Button({ label: "Ver la que sigue", glyph, variant: "primary", onPress: (event) => { event?.stopPropagation(); onPlay?.(); } }))),
-  ], { art: backdrop, className: "saga-cover",
-    attrs: { "data-focus-id": focusId, role: "button", "aria-label": `${sagaPhrase(saga)}: ${next.title}. Ver la que sigue` } });
+  ], { art: backdrop, className: "saga-cover" });
+  if (focusId) cover.dataset.focusId = focusId;
+  cover.setAttribute("role", "button");
+  cover.setAttribute("aria-label", `${sagaPhrase(saga)}: ${next.title}. Ver la que sigue`);
   cover.addEventListener("click", () => onPlay?.());
   return cover;
 }

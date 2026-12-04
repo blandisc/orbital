@@ -160,6 +160,9 @@ export function createMatchDeck({ load, save, onOpen, onPlay, onSaved, onMove, o
   }
 
   function paintFilters() {
+    // Un solo foco: con el foco en los filtros, la carta de arriba deja de estar enfocada (salían las dos: la prueba de
+    // humo del foco quedó en rojo desde fea276d2).
+    stage.querySelector(".match__card:not(.match__card--behind)")?.classList.toggle("is-focused", !onFilters);
     const focus = (i) => onFilters && filterAt === i && "is-focused";
     mount(filters, ...DECK_KINDS.map(([value, label], i) => Pill(kind === value ? `✓ ${label}` : label, { on: kind === value, tone: "outline",
       className: focus(i), tabindex: "-1", role: "tab", onClick: () => { filterAt = i; setFilter({ kind: value }); } })),
@@ -216,7 +219,7 @@ export function createMatchDeck({ load, save, onOpen, onPlay, onSaved, onMove, o
     poster.addEventListener("error", () => poster.remove(), { once: true });
     if (behind) return h("div", { class: ["match__card", "match__card--behind", `match__card--behind-${behind}`], "aria-hidden": "true" }, poster);
     // R3 (11 nov): la de arriba es lo enfocado del mazo (las flechas deciden sobre ella, no mueven el foco).
-    return h("div", { class: ["match__card", "is-focused"], role: "button", tabindex: "-1", "aria-label": `${c.title}: ver la ficha`, onClick: () => onOpen?.(c) },
+    return h("div", { class: ["match__card", !onFilters && "is-focused"], role: "button", tabindex: "-1", "aria-label": `${c.title}: ver la ficha`, onClick: () => onOpen?.(c) },
       poster,
       h("span", { class: "match__tint", "aria-hidden": "true" }),
       h("span", { class: "match__stamp", "aria-hidden": "true" }));

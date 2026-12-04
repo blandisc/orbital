@@ -56,7 +56,7 @@ test("SG-B: la saga dice una frase tuya, limpia el «Colección» y enseña siem
   // Ya no es una fila: es una portada dentro del marco artístico, con «Ver la que sigue» al pie.
   const entradas = web("js/components/entradas.js");
   assert.match(entradas, /Button\(\{ label: "Ver la que sigue"/);
-  assert.match(entradas, /\], \{ art: backdrop, className: "saga-cover"/);
+  assert.match(entradas, /\], \{ art: backdrop, className: "saga-cover" \}\);\s+if \(focusId\) cover\.dataset\.focusId = focusId;/); // la portada es lo enfocado
   assert.doesNotMatch(web("js/components/home.js"), /SagaSeen/);
 });
 
