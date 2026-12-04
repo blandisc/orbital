@@ -241,6 +241,8 @@ class Gestor:
         done = self._send_many(queued, lambda: self.trakt.set_items(WATCHLIST, clean, add))
         if self.library is not None:
             for kind, imdb in clean:
+                if self.library.local is not None:  # también en la TV (3 dic 2026); a Trakt va por la cola
+                    self.library.local.set_listed(kind, imdb, add, synced=True)
                 self.library.note_watchlist(kind, imdb, add)
         self._changed("trakt:watchlist")
         return done

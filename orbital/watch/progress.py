@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 
+from ..library import cinemeta
 from ..library import subtitles as subtitle_lib
+from ..local_library import DONE, next_episode
 from ..scrobble import not_the_video
 from .sources import _Sources
 
@@ -17,6 +20,8 @@ class _Progress(_Sources):
 
     def _player_finished(self, meta: dict, position: float, duration: float, watched: float) -> None:
         self._save_progress(meta, position, duration, watched, refresh=True)
+        if not self.trakt_library.active:  # sin Trakt nadie más avisa: Seguir viendo se arma con lo de la TV
+            threading.Thread(target=self._publish_videos, daemon=True, name="lo-de-la-tv").start()
         # V2: terminaste desde la ficha el episodio que dejaste a medias en un canal: Seguir viendo vuelve a tu orden.
         store = self.trakt_library.channel
         imdb, video = meta.get("meta_id"), meta.get("video_id")
@@ -104,3 +109,23 @@ class _Progress(_Sources):
             return
         if position >= 60:
             self._safe_remember(meta)
+        self._save_locally(meta, position, duration)
+
+    def _save_locally(self, meta: dict, position: float, duration: float) -> None:
+        """Dónde ibas y lo que viste también quedan en la TV (con o sin Trakt, 3 dic 2026). Sin Trakt, se sube al conectarlo."""
+        local = self.trakt_library.local
+        kind, imdb = meta.get("kind"), meta.get("meta_id")
+        video = str(meta.get("video_id") or imdb or "")
+        if local is None or kind not in ("movie", "series") or not isinstance(imdb, str) or not imdb.startswith("tt")                 or meta.get("clip"):
+            return
+        following = None
+        if kind == "series" and duration and position >= duration * DONE:
+            try:
+                following = next_episode(self.cinemeta.meta(kind, imdb), video)
+            except cinemeta.CinemetaError:
+                following = None
+        try:
+            local.progress(kind, imdb, video, position, duration, synced=self.trakt_library.active,
+                           title=str(meta.get("title") or ""), following=following)
+        except Exception:  # noqa: BLE001 - guardar aquí nunca tumba el reproductor
+            log.exception("No pude guardar en la TV dónde ibas")

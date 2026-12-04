@@ -38,15 +38,25 @@ class _Details(_Playback):
     def _trakt_title(self, details: dict, info: dict, kind: str, meta_id: str) -> dict | None:
         """La ficha con lo de Trakt (lo que viste o pausaste aquí o en el iPhone): Mi lista es tu watchlist, los ✓ y
         «Continuar» donde ibas. Devuelve el «Continuar» (None sin Trakt o sin avance)."""
-        if not self.trakt_library.active:
-            return None
         listed = self.trakt_library.in_watchlist(meta_id)
         if listed is not None:
             details["in_library"] = listed
         best: tuple[float, dict] | None = None
+        mine = self.trakt_library.local.entry(meta_id) if self.trakt_library.local is not None else None
+        if mine:  # lo guardado en la TV (con o sin Trakt): lo visto se suma, y dónde ibas si es lo más nuevo
+            ids = {v["id"] for v in info.get("videos") or [] if isinstance(v, dict) and v.get("id")}
+            seen = set(mine.get("seen") or {})
+            details["watched"] = sorted(set(details["watched"]) | (seen & ids))
+            if kind == "movie" and meta_id in seen:
+                details["seen"] = True
+            if mine.get("video_id"):
+                best = (float(mine.get("at") or 0), {"video_id": mine["video_id"], "position": float(mine.get("position") or 0),
+                                                     "duration": float(mine.get("duration") or 0)})
+        if not self.trakt_library.active:
+            return self._resume_from(best, info, kind, meta_id)
         playback, _, movies, _ = self.trakt_library.snapshot()
         if kind == "movie":  # el botón de estado de la ficha (G1-A): «Vista»
-            details["seen"] = meta_id in movies
+            details["seen"] = details.get("seen") is True or meta_id in movies
         for row in playback:
             if row["meta_id"] == meta_id and (best is None or row["paused_at"] > best[0]):
                 length = row.get("runtime") or 0
@@ -62,6 +72,10 @@ class _Details(_Playback):
             details["watched"] = sorted(set(details["watched"]) | (watched & ids))
             if nxt and nxt[0] in ids and (best is None or nxt[1] > best[0]):
                 best = (nxt[1], {"video_id": nxt[0], "position": 0, "duration": 0})
+        return self._resume_from(best, info, kind, meta_id)
+
+    def _resume_from(self, best: tuple[float, dict] | None, info: dict, kind: str, meta_id: str) -> dict | None:
+        """El «Continuar» de la ficha con lo más nuevo (de Trakt o de la TV), o None."""
         if best is None:
             return None
         found = best[1]
@@ -107,12 +121,20 @@ class _Details(_Playback):
         return art
 
     def set_in_library(self, kind: str, meta_id: str, add: bool) -> None:
-        """Añadir o quitar de Mi lista: tu watchlist de Trakt (la del iPhone). Sin Trakt, LookupError con qué hacer."""
+        """Añadir o quitar de Mi lista: siempre en la TV y, con Trakt conectado, también en tu watchlist (la del iPhone).
+        Sin Trakt se sube cuando lo conectes."""
         trakt = self.trakt_library.client()
+        local = self.trakt_library.local
         if trakt is None:
-            raise LookupError(NOT_LINKED)
+            if local is None:
+                raise LookupError(NOT_LINKED)
+            local.set_listed(kind, meta_id, add, synced=False)
+            self._publish_videos()
+            return
         trakt.set_watchlist(kind, meta_id, add)  # TraktError: no se guardó (la API lo dice)
-        self.trakt_library.forget("watchlist")
+        if local is not None:
+            local.set_listed(kind, meta_id, add, synced=True)
+        self.trakt_library.note_watchlist(kind, meta_id, add)
 
         # Mi lista se vuelve a leer por detrás: la ficha ya cambió su botón (antes esperaba esta recarga, varios segundos,
         # y «Guardar» parecía trabado).

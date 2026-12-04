@@ -25,6 +25,7 @@ from dataclasses import replace
 from .library import trakt as trakt_api
 from .library import videos
 from .library.models import LibraryItem
+from .local_library import LocalLibrary
 
 log = logging.getLogger(__name__)
 
@@ -260,6 +261,8 @@ class TraktLibrary:
         self.error: str | None = None
         self.dismissed: Callable[[str], float | None] = lambda imdb: None  # watch.py: «Quitar de Seguir viendo»
         self.channel: ChannelDetours | None = None  # watch.py: lo de los canales de Orbital (V2)
+        self.local: LocalLibrary | None = None  # watch.py: lo tuyo guardado en la TV (con o sin Trakt, 3 dic 2026)
+        self.outbox = None  # foryou: la cola de Trakt, por donde sube lo que hiciste sin Trakt al conectarlo
 
     def client(self) -> trakt_api.Trakt | None:
         try:
@@ -284,9 +287,31 @@ class TraktLibrary:
             return playback, shows, dict(self.movies), self.watchlist
 
     def merged(self, items: list[LibraryItem]) -> list[LibraryItem]:
-        if not self.active:
-            return items
-        return merge(items, *self.snapshot(), dismissed=self.dismissed, channel=self.channel.data() if self.channel else None)
+        """Lo de Trakt (si está conectado) junto con lo guardado en la TV, sin repetidos."""
+        active = self.active
+        out = merge(items, *self.snapshot(), dismissed=self.dismissed, channel=self.channel.data() if self.channel else None)             if active else items
+        if self.local is not None:
+            out = self.local.overlay(out, trakt=active, dismissed=self.dismissed)
+        return out
+
+    def upload(self, t: trakt_api.Trakt) -> int:
+        """Lo que hiciste en la TV sin Trakt (Mi lista, lo visto, dónde ibas) sube por la cola de Trakt. Devuelve cuántos."""
+        if self.local is None or self.outbox is None:
+            return 0
+        pending = self.local.pending_uploads()
+        if not pending:
+            return 0
+        for item in pending:
+            self.outbox.enqueue(item)
+        self.local.mark_uploaded()
+        log.info("Trakt: subo %d cambios hechos en la TV sin Trakt", len(pending))
+        try:
+            self.outbox.kick(t)
+        except Exception:  # noqa: BLE001 - se mandan en la próxima vuelta de la cola
+            log.exception("Trakt: no pude mandar lo de la TV")
+        for part in ("watchlist", "watched", "paused"):
+            self.forget(part)
+        return len(pending)
 
     def your_next(self, imdb: str) -> str | None:
         """El episodio que te toca de esa serie según Trakt («tt…:2:6»), o None."""
@@ -304,6 +329,7 @@ class TraktLibrary:
                 self.playback, self.shows, self.movies, self.watchlist, self._stamps = [], {}, {}, None, {}
                 self.hidden = set()
             return had
+        self.upload(t)
         try:
             stamps = t.last_activities()
         except trakt_api.TraktError as exc:
@@ -347,6 +373,8 @@ class TraktLibrary:
         rows = t.watchlist_rows()
         with self._lock:
             self.watchlist = rows
+        if self.local is not None:
+            self.local.mirror_watchlist(rows)  # también queda en la TV
 
     def _load_watched(self, t: trakt_api.Trakt) -> None:
         movies = t.watched_movies()
@@ -390,7 +418,12 @@ class TraktLibrary:
         self.forget("watchlist")
 
     def in_watchlist(self, imdb: str) -> bool | None:
-        """¿Está en tu watchlist? None si no se sabe (sin Trakt o aún sin leer)."""
-        if not self.active or self.watchlist is None:
+        """¿Está en Mi lista? Lo de la TV si Trakt aún no lo sabe (o sin Trakt); si no, tu watchlist. None si no se sabe."""
+        mine = self.local.entry(imdb) if self.local is not None else None
+        if mine is not None and (not self.active or (mine.get("up") or {}).get("list")):
+            return bool(mine.get("in_list"))
+        if not self.active:
+            return False if self.local is not None else None
+        if self.watchlist is None:
             return None
         return any(e["imdb"] == imdb for e in self.watchlist)

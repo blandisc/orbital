@@ -84,8 +84,7 @@ class _Library(_Base):
         """"Quitar de Seguir viendo": borra tu avance en Trakt (desaparece también en el iPhone). Con `later` (el aviso
         «Quitada de Seguir viendo · Deshacer», 16 nov 2026, como el iPhone) sale ya de Seguir viendo, pero Trakt lo borra
         hasta que el aviso se fue (`undo_dismiss`)."""
-        trakt = self.trakt_library.client()
-        if trakt is None:
+        if self.trakt_library.client() is None and self.trakt_library.local is None:
             raise LookupError(NOT_LINKED)
         self._dismiss_due(meta_id)  # otro «Quitar» del mismo título que seguía esperando: ya va
         before = self.state.prefs(f"stremio:{meta_id}").get("dismissed")
@@ -99,9 +98,10 @@ class _Library(_Base):
             self._publish_videos()  # fuera de Seguir viendo ya, sin esperar a Trakt
         else:
             self._forget_progress(meta_id)
+            self._publish_videos()
         self.events.publish({"type": "library-changed"})
 
-    def undo_dismiss(self, meta_id: str) -> None:
+    def undo_dismiss(self, meta_id: str) -> None:  # con o sin Trakt: lo de la TV vuelve igual
         """«Deshacer» del aviso: vuelve a Seguir viendo como estaba (Trakt nunca supo). LookupError si ya se borró."""
         pending = self._dismissing.pop(meta_id, None)  # atómico: o lo toma el temporizador o el «Deshacer», nunca los dos
         if pending is None:
@@ -110,6 +110,7 @@ class _Library(_Base):
         timer.cancel()
         self.state.set_pref(f"stremio:{meta_id}", "dismissed", before)
         self._publish_videos()
+        self.events.publish({"type": "library-changed"})
 
     def _dismiss_due(self, meta_id: str) -> None:
         """El aviso ya se fue: ahora sí se borra tu avance en Trakt."""

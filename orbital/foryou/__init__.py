@@ -119,6 +119,9 @@ class ForYou(_Home):
         scrobbler = getattr(getattr(services, "watch", None), "scrobbler", None)
         if scrobbler is not None:  # lo que el reproductor no pudo avisarle a Trakt espera en la misma cola (F4)
             scrobbler.outbox = self.gestor.outbox
+        library = getattr(getattr(services, "watch", None), "trakt_library", None)
+        if library is not None:  # lo hecho en la TV sin Trakt sube por la misma cola al conectarlo (3 dic 2026)
+            library.outbox = self.gestor.outbox
 
     # Aquí y no en su pieza: lee `load_awards` de este módulo (las pruebas lo cambian por aquí).
     def collections(self, counts: bool = True) -> list[dict]:

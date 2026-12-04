@@ -26,8 +26,10 @@ class _Mine(_Base):
         Trakt. Se pregunta a Trakt al momento (no a lo guardado en caché): lo que cambiaste en el iPhone ya cuenta (los
         favoritos, con su minuto y la marca de last_activities)."""
         t = self.trakt
-        if not t.linked or not imdb.startswith("tt"):
-            return {"trakt": False, "watchlist": False, "favorite": False, "lists": []}
+        library = getattr(getattr(getattr(self, "services", None), "watch", None), "trakt_library", None)
+        here = library.in_watchlist(imdb) if library is not None and imdb.startswith("tt") else None
+        if not t.linked or not imdb.startswith("tt"):  # sin Trakt: Mi lista de la TV («Conectar Trakt» va aparte)
+            return {"trakt": False, "watchlist": bool(here), "favorite": False, "lists": []}
         lists = t.lists()
 
         def members(list_id: str) -> list[dict] | None:
@@ -39,6 +41,9 @@ class _Mine(_Base):
         watch, favs, *found = pools.DETAILS.run([t.watchlist, t.favorites, *[partial(members, row["id"]) for row in lists]],
                                                 at_most=6)
         in_watch = any(e["imdb"] == imdb for e in cast("list[dict]", watch))
+        mine = library.local.entry(imdb) if library is not None and library.local is not None else None
+        if mine is not None and (mine.get("up") or {}).get("list"):  # lo que la TV aún no le manda a Trakt, manda
+            in_watch = bool(mine.get("in_list"))
         in_favs = any(e["imdb"] == imdb for e in cast("list[dict]", favs))
         out = [{"id": row["id"], "name": row["name"], "contains": any(e["imdb"] == imdb for e in f or [])}
                for row, f in zip(lists, found, strict=True) if f is not None]
@@ -50,8 +55,10 @@ class _Mine(_Base):
         if where == "watchlist":
             self.trakt.set_watchlist(kind, imdb, add)
             self.cache.clear("trakt:watchlist")
-            library = getattr(getattr(self.services, "watch", None), "trakt_library", None)
+            library = getattr(getattr(getattr(self, "services", None), "watch", None), "trakt_library", None)
             if library is not None:
+                if library.local is not None:  # también en la TV (3 dic 2026)
+                    library.local.set_listed(kind, imdb, add, synced=True)
                 library.note_watchlist(kind, imdb, add)
         elif where == "favorites":
             self.trakt.set_favorite(kind, imdb, add)  # Trakt ya olvida lo que tenía guardado de tus favoritos
