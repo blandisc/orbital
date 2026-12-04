@@ -292,7 +292,7 @@ extension DS {
         /// ×2: cuánto mantener el dedo en la mitad derecha para que arranque (casi al instante, como YouTube).
         static let fastForwardStart = 0.3
         /// Ya fijo, cuánto mantener el dedo para quitarlo (su círculo se vacía en ese rato).
-        static let fastForwardUnlockAfter = 1.5
+        static let fastForwardUnlockAfter = 0.8
         /// PO-A: el aviso del ×2 fijo se queda esto al soltar y se va; vuelve con los controles (Fernando, 3 dic 2026: «que
         /// solamente dure un par de segundos y que no tape mucho tiempo»).
         static let fastForwardNoticeFor: Duration = .seconds(2)
