@@ -378,6 +378,9 @@ def demo_debrid(catalog) -> None:
     # RC1: «Conectar con un código» enseña un código de mentira (nunca le pide uno a Real-Debrid) y espera para siempre.
     watch.start_rd_link = lambda: {"code": "4IHF KYGV", "url": "real-debrid.com/device", "expires_in": 600}
     watch.cancel_rd_link = lambda: None
+    # F3: los avisos de la primera vez tapan y roban el foco en las pruebas de humo: apagados, salvo ORBITAL_DEMO_COACH=1.
+    if not os.environ.get("ORBITAL_DEMO_COACH"):
+        watch.state.set_setting("coach_off", True)
     if cloud == "none":  # `ORBITAL_DEMO_CLOUD=none`: la bienvenida sin nube (elegir cualquiera de las tres)
         watch.credentials.set("realdebrid_token", None)
         watch.rd_token = lambda: None
