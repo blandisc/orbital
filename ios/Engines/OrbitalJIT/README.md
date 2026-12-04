@@ -45,6 +45,13 @@ carga con `InsideEngines.principal(of: "OrbitalJIT")` (`RapidLaunch.swift`).
 Si algo falla (sin VPN, emparejamiento, el vigilante la cerró, tiempo), la app no se queda detenida: el motor la cierra y
 Orbital dice «No se pudo activar el modo rápido; abriendo como antes», vuelve a dejar el pedido y abre por StikDebug.
 
+## Emparejar con PIN (SD-A, 4 dic 2026)
+
+`Sources/Emparejamiento.swift` empareja el iPhone sin StikDebug ni Mac (iOS 27): anuncia la app como computadora
+(`_remotepairing-pairable-host._tcp`), Fer la toca en Ajustes › Privacidad y seguridad › Modo desarrollador y escribe el PIN.
+Se pide por el contrato (`emparejar` y `cancelarEmparejamiento`, opcionales) y devuelve el archivo en memoria; quien lo guarda
+en el llavero y sostiene la app mientras tanto (tarea continua) es Orbital (`PinPairingRunner`). Versión del motor: 3.
+
 ## Reglas
 
 - El archivo de emparejamiento es una credencial: vive en el llavero compartido y el motor lo lee en memoria. Nunca a

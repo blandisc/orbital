@@ -2541,6 +2541,71 @@
         }
       }
     },
+    "Abre Modo desarrollador y toca «Orbital»": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Open Developer Mode and tap “Orbital”"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Open Developer Mode and tap “Orbital”"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Open Developer Mode and click “Orbital”"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Open Developer Mode and tap “Orbital”"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Abre Modo desarrollador y toca «Orbital»"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Abre Modo desarrollador y toca «Orbital»"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Abre Modo desarrollador y haz clic en «Orbital»"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Abre Modo desarrollador y toca «Orbital»"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Abre Orbital y toca «Seguir aquí».": {
       "extractionState": "manual",
       "localizations": {
@@ -11884,6 +11949,136 @@
         }
       }
     },
+    "El iPhone no se conectó a tiempo. Vuelve a intentarlo y toca «Orbital» en Modo desarrollador.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The iPad didn't connect in time. Try again and tap “Orbital” in Developer Mode."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The iPhone didn't connect in time. Try again and tap “Orbital” in Developer Mode."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The Mac didn't connect in time. Try again and click “Orbital” in Developer Mode."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The iPhone didn't connect in time. Try again and tap “Orbital” in Developer Mode."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "El iPad no se conectó a tiempo. Vuelve a intentarlo y toca «Orbital» en Modo desarrollador."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "El iPhone no se conectó a tiempo. Vuelve a intentarlo y toca «Orbital» en Modo desarrollador."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "La Mac no se conectó a tiempo. Vuelve a intentarlo y haz clic en «Orbital» en Modo desarrollador."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "El iPhone no se conectó a tiempo. Vuelve a intentarlo y toca «Orbital» en Modo desarrollador."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "El iPhone se emparejó, pero Orbital no pudo guardar el archivo. Intenta otra vez.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The iPad paired, but Orbital couldn't save the file. Try again."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The iPhone paired, but Orbital couldn't save the file. Try again."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The Mac paired, but Orbital couldn't save the file. Try again."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The iPhone paired, but Orbital couldn't save the file. Try again."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "El iPad se emparejó, pero Orbital no pudo guardar el archivo. Intenta otra vez."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "El iPhone se emparejó, pero Orbital no pudo guardar el archivo. Intenta otra vez."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "La Mac se emparejó, pero Orbital no pudo guardar el archivo. Intenta otra vez."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "El iPhone se emparejó, pero Orbital no pudo guardar el archivo. Intenta otra vez."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "El iPhone se pausa en el minuto 34 y el iPad sigue ahí": {
       "extractionState": "manual",
       "localizations": {
@@ -12185,6 +12380,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fast mode needs Wi‑Fi. Meanwhile, games open with StikDebug, as before."
+          }
+        }
+      }
+    },
+    "El modo rápido ya puede preparar tus juegos de Switch y Xbox.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast mode can now get your Switch and Xbox games ready."
           }
         }
       }
@@ -12756,6 +12962,39 @@
         }
       }
     },
+    "Emparejado": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paired"
+          }
+        }
+      }
+    },
+    "Emparejando Orbital": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing Orbital"
+          }
+        }
+      }
+    },
+    "Emparejar con PIN": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair with a PIN"
+          }
+        }
+      }
+    },
     "Empezando…": {
       "extractionState": "manual",
       "localizations": {
@@ -12931,6 +13170,17 @@
         }
       }
     },
+    "En Ajustes, abre Privacidad y seguridad, luego Modo desarrollador. Orbital sigue esperando aunque salgas de la app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Settings, open Privacy & Security, then Developer Mode. Orbital keeps waiting even if you leave the app."
+          }
+        }
+      }
+    },
     "En Buscar: comedias, de los 90, en Netflix. Cada filtro achica la lista.": {
       "extractionState": "manual",
       "localizations": {
@@ -12982,6 +13232,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "In My List"
+          }
+        }
+      }
+    },
+    "En Modo desarrollador, donde tocaste «Orbital». También te llegó en una notificación.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Developer Mode, where you tapped “Orbital”. It also arrived as a notification."
           }
         }
       }
@@ -14807,6 +15068,17 @@
         }
       }
     },
+    "Escribe este PIN": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type this PIN"
+          }
+        }
+      }
+    },
     "Escribe este código en %@": {
       "extractionState": "manual",
       "localizations": {
@@ -14912,6 +15184,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Write a note"
+          }
+        }
+      }
+    },
+    "Escríbelo en Modo desarrollador": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type it in Developer Mode"
           }
         }
       }
@@ -15295,6 +15578,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "This copy of the app doesn't include the Trakt app: connect it later in Settings."
+          }
+        }
+      }
+    },
+    "Esta instalación de Orbital no trae el motor. Importa el archivo de emparejamiento de StikDebug.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Orbital install doesn't include the engine. Import StikDebug's pairing file."
           }
         }
       }
@@ -16167,6 +16461,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The partial file is missing"
+          }
+        }
+      }
+    },
+    "Falta el motor del modo rápido": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The fast mode engine is missing"
           }
         }
       }
@@ -17054,6 +17359,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "They keep movies and shows on their servers: what they have starts instantly, and what they don't, you request and they download."
+          }
+        }
+      }
+    },
+    "Guardando el emparejamiento": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving the pairing"
+          }
+        }
+      }
+    },
+    "Guardando…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving…"
           }
         }
       }
@@ -17967,13 +18294,13 @@
         }
       }
     },
-    "Importar el emparejamiento": {
+    "Importar el archivo de StikDebug": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Import pairing file"
+            "value": "Import StikDebug's file"
           }
         }
       }
@@ -18196,6 +18523,17 @@
         }
       }
     },
+    "Intenta otra vez. Si sigue igual, importa el archivo de emparejamiento de StikDebug.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again. If it keeps failing, import StikDebug's pairing file."
+          }
+        }
+      }
+    },
     "Intentar de todos modos": {
       "extractionState": "manual",
       "localizations": {
@@ -18203,6 +18541,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Try anyway"
+          }
+        }
+      }
+    },
+    "Intentar otra vez": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
           }
         }
       }
@@ -20986,6 +21335,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The basics in English too."
+          }
+        }
+      }
+    },
+    "Lo cancelaste": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You cancelled"
           }
         }
       }
@@ -26033,6 +26393,17 @@
         }
       }
     },
+    "No se guardó nada. Puedes intentarlo otra vez cuando quieras.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was saved. You can try again whenever you want."
+          }
+        }
+      }
+    },
     "No se pudo": {
       "extractionState": "manual",
       "localizations": {
@@ -26095,6 +26466,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Download failed"
+          }
+        }
+      }
+    },
+    "No se pudo emparejar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't pair"
+          }
+        }
+      }
+    },
+    "No se pudo guardar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save it"
           }
         }
       }
@@ -26753,23 +27146,88 @@
         }
       }
     },
-    "Orbital necesita el archivo de emparejamiento de StikDebug. Se pide una sola vez.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Orbital needs StikDebug's pairing file. It's only asked for once."
-          }
-        }
-      }
-    },
     "Orbital no cobra nada.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Orbital charges nothing."
+          }
+        }
+      }
+    },
+    "Orbital no pudo anunciarse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orbital couldn't announce itself"
+          }
+        }
+      }
+    },
+    "Orbital se empareja con tu iPhone con un PIN, sin StikDebug. Se hace una sola vez. Si ya tienes el archivo de StikDebug, también puedes importarlo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Orbital pairs with your iPad using a PIN, without StikDebug. You only do it once. If you already have StikDebug's file, you can import it too."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Orbital pairs with your iPhone using a PIN, without StikDebug. You only do it once. If you already have StikDebug's file, you can import it too."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Orbital pairs with your Mac using a PIN, without StikDebug. You only do it once. If you already have StikDebug's file, you can import it too."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Orbital pairs with your iPhone using a PIN, without StikDebug. You only do it once. If you already have StikDebug's file, you can import it too."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Orbital se empareja con tu iPad con un PIN, sin StikDebug. Se hace una sola vez. Si ya tienes el archivo de StikDebug, también puedes importarlo."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Orbital se empareja con tu iPhone con un PIN, sin StikDebug. Se hace una sola vez. Si ya tienes el archivo de StikDebug, también puedes importarlo."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Orbital se empareja con tu Mac con un PIN, sin StikDebug. Se hace una sola vez. Si ya tienes el archivo de StikDebug, también puedes importarlo."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Orbital se empareja con tu iPhone con un PIN, sin StikDebug. Se hace una sola vez. Si ya tienes el archivo de StikDebug, también puedes importarlo."
+                }
+              }
+            }
           }
         }
       }
@@ -27231,6 +27689,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Other languages"
+          }
+        }
+      }
+    },
+    "PIN %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN %@"
           }
         }
       }
@@ -27831,6 +28300,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "30 days went by without being able to send it"
+          }
+        }
+      }
+    },
+    "Pasaron 5 minutos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 minutes went by"
           }
         }
       }
@@ -29107,6 +29587,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Preparing"
+          }
+        }
+      }
+    },
+    "Preparando el emparejamiento…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting ready to pair…"
           }
         }
       }
@@ -31285,6 +31776,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Check what it heard"
+          }
+        }
+      }
+    },
+    "Revisa que Orbital tenga permiso de red local (en Ajustes, abre Orbital), y que estés en wifi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check that Orbital has local network permission (in Settings, open Orbital), and that you're on Wi‑Fi."
           }
         }
       }
@@ -38817,6 +39319,71 @@
         }
       }
     },
+    "Toca «Orbital» en Modo desarrollador": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tap “Orbital” in Developer Mode"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tap “Orbital” in Developer Mode"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Click “Orbital” in Developer Mode"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tap “Orbital” in Developer Mode"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Toca «Orbital» en Modo desarrollador"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Toca «Orbital» en Modo desarrollador"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Haz clic en «Orbital» en Modo desarrollador"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Toca «Orbital» en Modo desarrollador"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Toca «Por pedir» en la fila de Castellano. Es de práctica: nada se pide de verdad.": {
       "extractionState": "manual",
       "localizations": {
@@ -42932,6 +43499,17 @@
         }
       }
     },
+    "Un momento.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just a moment."
+          }
+        }
+      }
+    },
     "Un reporte en iPhone": {
       "extractionState": "manual",
       "localizations": {
@@ -45142,6 +45720,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Starts instantly now"
+          }
+        }
+      }
+    },
+    "Ya casi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almost there."
           }
         }
       }

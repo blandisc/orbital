@@ -112,3 +112,20 @@ de StikDebug si usa la misma identidad.
 
 Lo que sigue: SD-A dentro de Orbital (Ajustes › Juegos › Modo rápido: «Emparejar con PIN» en vez de importar el archivo
 de StikDebug) y, con el OK de Fer, GC-C (el núcleo de iCube dentro de Orbital, 2 a 4 semanas).
+
+## SD-A en Orbital (4 dic 2026)
+
+«Emparejar con PIN» ya vive dentro de Orbital (Ajustes › Juegos › Modo rápido); importar el archivo de StikDebug queda como
+segunda opción. Lo mismo que la prueba, ahora en el motor y en la app:
+
+- **Motor** (`OrbitalJIT 3`): `Emparejamiento.swift` anuncia la app, espera 5 minutos en tramos de 1 s (para poder
+  cancelar) y entrega el archivo en memoria por el contrato (`emparejar(nombre:pin:terminado:)` y `cancelarEmparejamiento()`,
+  ambos `@objc optional`: un motor viejo carga y la app dice que le falta el motor). Problemas: «tiempo», «cancelado»,
+  «red», «fallo: …».
+- **App**: `PinPairingRunner` (tarea continua `mx.iracheta.orbital.pairing.pin` con avance cada segundo, el PIN en su título
+  y en una notificación; guarda con `RapidMode.savePairingFile`) y `PinPairingSheet` (los pasos, el PIN grande, cancelar y
+  reintentar). Los pasos y los textos de la tarea salen de `PinPairing` (OrbitalCore, con pruebas). `Info.plist`:
+  `NSBonjourServices` con `_remotepairing-pairable-host._tcp`.
+- **Demo**: `-demo-pin ok|tiempo|red` finge el motor en el simulador (con `-demo-rapid sin-emparejar`).
+- **TV**: no tiene nada de esto (el emparejamiento es del iPhone).
+- **Sin probar en el iPhone** al escribir esto: la hoja y los pasos solo se vieron en el simulador.

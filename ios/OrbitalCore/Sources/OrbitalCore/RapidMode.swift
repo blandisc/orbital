@@ -21,14 +21,15 @@ public enum RapidMode {
         /// El arreglo de cada problema: un problema siempre trae su arreglo.
         public var fix: Fix {
             switch self {
-            case .notPaired: .importPairing
+            case .notPaired: .pairWithPIN
             case .noWiFi: .openWiFi
             case .noVPN: .openStikDebug
             }
         }
     }
 
-    public enum Fix: String, Sendable, Equatable { case importPairing, openWiFi, openStikDebug }
+    /// `pairWithPIN` (SD-A) es el arreglo normal; `importPairing` (el archivo de StikDebug) queda como segunda opción.
+    public enum Fix: String, Sendable, Equatable { case pairWithPIN, importPairing, openWiFi, openStikDebug }
 
     public enum State: Equatable, Sendable {
         /// Esta edición o este aparato no lo trae (Plus, App Store, iPad, Mac): no se muestra nada.

@@ -21,4 +21,15 @@ import Foundation
     ///   «no-abre», «tiempo», «vigilante», «fallo: …»). Se llama una vez, en cualquier hilo.
     func preparar(bundleID: String, entorno: [String: String], emparejamiento: Data, tope: TimeInterval,
                   paso: @escaping (String) -> Void, terminado: @escaping (String?) -> Void)
+    /// SD-A (4 dic 2026): emparejar este iPhone con un PIN, sin StikDebug ni Mac. El motor anuncia la app en la red local como
+    /// una computadora; Fer la toca en Ajustes › Privacidad y seguridad › Modo desarrollador y escribe el PIN. Opcional para
+    /// que un motor anterior cargue sin tronar (sin esto, la app ofrece solo importar el archivo). Una a la vez.
+    /// - `nombre`: cómo se anuncia («Orbital»).
+    /// - `pin`: el PIN de 6 cifras que iOS pide escribir, en cualquier hilo (se llama cuando el iPhone se conecta).
+    /// - `terminado`: (archivo, nil) si quedó emparejado, con el archivo RPPairing (una credencial: el motor no lo escribe
+    ///   a ningún lado y la app lo guarda en el llavero); si no, (nil, problema): «tiempo» (5 minutos sin conectarse),
+    ///   «cancelado», «red» (sin permiso de red local o sin anuncio) o «fallo: …». Se llama una vez, en cualquier hilo.
+    @objc optional func emparejar(nombre: String, pin: @escaping (String) -> Void, terminado: @escaping (Data?, String?) -> Void)
+    /// Corta un emparejamiento en curso (termina con «cancelado»). Sin nada en curso no hace nada.
+    @objc optional func cancelarEmparejamiento()
 }

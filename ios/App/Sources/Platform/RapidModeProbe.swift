@@ -9,7 +9,7 @@ import OrbitalCore
 enum RapidModeProbe {
     static func conditions() async -> RapidMode.Conditions {
         if let demo = Demo.value(after: "-demo-rapid") {
-            return RapidMode.Conditions(paired: demo != "sin-emparejar", vpn: demo != "sin-vpn", wifi: demo != "sin-wifi")
+            return RapidMode.Conditions(paired: demo != "sin-emparejar" || PinPairingRunner.demoPaired, vpn: demo != "sin-vpn", wifi: demo != "sin-wifi")
         }
         return RapidMode.Conditions(paired: RapidMode.pairingFile() != nil, vpn: vpnUp(), wifi: await wifi())
     }
@@ -18,7 +18,7 @@ enum RapidModeProbe {
     static func quickState() -> RapidMode.State {
         let conditions: RapidMode.Conditions
         if let demo = Demo.value(after: "-demo-rapid") {
-            conditions = RapidMode.Conditions(paired: demo != "sin-emparejar", vpn: demo != "sin-vpn", wifi: demo != "sin-wifi")
+            conditions = RapidMode.Conditions(paired: demo != "sin-emparejar" || PinPairingRunner.demoPaired, vpn: demo != "sin-vpn", wifi: demo != "sin-wifi")
         } else {
             conditions = RapidMode.Conditions(paired: RapidMode.pairingFile() != nil, vpn: vpnUp(), wifi: true)
         }

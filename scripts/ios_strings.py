@@ -19,6 +19,27 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    # SD-A (4 dic 2026): emparejar con PIN dentro de Orbital, sin StikDebug.
+    "Emparejar con PIN": "Pair with a PIN", "Importar el archivo de StikDebug": "Import StikDebug's file",
+    "Orbital se empareja con tu iPhone con un PIN, sin StikDebug. Se hace una sola vez. Si ya tienes el archivo de StikDebug, también puedes importarlo.": "Orbital pairs with your iPhone using a PIN, without StikDebug. You only do it once. If you already have StikDebug's file, you can import it too.",
+    "Preparando el emparejamiento…": "Getting ready to pair…", "Un momento.": "Just a moment.",
+    "Abre Modo desarrollador y toca «Orbital»": "Open Developer Mode and tap “Orbital”",
+    "En Ajustes, abre Privacidad y seguridad, luego Modo desarrollador. Orbital sigue esperando aunque salgas de la app.": "In Settings, open Privacy & Security, then Developer Mode. Orbital keeps waiting even if you leave the app.",
+    "Escribe este PIN": "Type this PIN", "PIN %@": "PIN %@",
+    "En Modo desarrollador, donde tocaste «Orbital». También te llegó en una notificación.": "In Developer Mode, where you tapped “Orbital”. It also arrived as a notification.",
+    "Guardando…": "Saving…", "Ya casi.": "Almost there.", "Emparejado": "Paired",
+    "El modo rápido ya puede preparar tus juegos de Switch y Xbox.": "Fast mode can now get your Switch and Xbox games ready.",
+    "Intentar otra vez": "Try again", "Pasaron 5 minutos": "5 minutes went by", "Lo cancelaste": "You cancelled",
+    "Orbital no pudo anunciarse": "Orbital couldn't announce itself", "No se pudo guardar": "Couldn't save it",
+    "Falta el motor del modo rápido": "The fast mode engine is missing", "No se pudo emparejar": "Couldn't pair",
+    "El iPhone no se conectó a tiempo. Vuelve a intentarlo y toca «Orbital» en Modo desarrollador.": "The iPhone didn't connect in time. Try again and tap “Orbital” in Developer Mode.",
+    "No se guardó nada. Puedes intentarlo otra vez cuando quieras.": "Nothing was saved. You can try again whenever you want.",
+    "Revisa que Orbital tenga permiso de red local (en Ajustes, abre Orbital), y que estés en wifi.": "Check that Orbital has local network permission (in Settings, open Orbital), and that you're on Wi‑Fi.",
+    "El iPhone se emparejó, pero Orbital no pudo guardar el archivo. Intenta otra vez.": "The iPhone paired, but Orbital couldn't save the file. Try again.",
+    "Esta instalación de Orbital no trae el motor. Importa el archivo de emparejamiento de StikDebug.": "This Orbital install doesn't include the engine. Import StikDebug's pairing file.",
+    "Intenta otra vez. Si sigue igual, importa el archivo de emparejamiento de StikDebug.": "Try again. If it keeps failing, import StikDebug's pairing file.",
+    "Emparejando Orbital": "Pairing Orbital", "Toca «Orbital» en Modo desarrollador": "Tap “Orbital” in Developer Mode",
+    "Escríbelo en Modo desarrollador": "Type it in Developer Mode", "Guardando el emparejamiento": "Saving the pairing",
     # Pausa del juego dentro (PX-B · MO-B · HB-B) y el ×2 del reproductor (VX-C · PO-A), 3 dic 2026.
     "T%@ E%@ · %@": "S%@ E%@ · %@", "Saga para terminar": "Saga to finish", "La saga de %@": "The %@ saga", "Viste %@ de %@ · sigue %@": "Watched %@ of %@ · next up %@", "Aladdín": "Aladdin", "Cortas, de menos de hora y media": "Short ones, under an hour and a half", "De acción": "Action", "De miedo": "Scary", "El jorobado de Notre Dame": "The Hunchback of Notre Dame", "El rey león": "The Lion King", "Hércules": "Hercules", "La bella y la bestia": "Beauty and the Beast", "La sirenita": "The Little Mermaid", "Los clásicos de Disney": "Disney classics", "Mulán": "Mulan", "Para reír": "For a laugh", "Solo te falta una": "Just one left", "Tarzán": "Tarzan", "Te faltan %@": "%@ left", "Te quedaste en la primera": "You stopped at the first one", "Toy Story": "Toy Story", "Tu infancia": "Your childhood", "Ver la que sigue": "Watch the next one", "Colección ": "Collection ", "Acelerando ×%lld": "Speeding up ×%lld", "Acelerar ×%lld": "Speed up ×%lld", "Botones": "Buttons",
     "Conservarlo": "Keep it", "El juego, en pausa": "The game, paused", "Guardar ahora": "Save now",
@@ -533,7 +554,9 @@ TRANSLATIONS = {
     "Alta definición; la más común": "High definition; the most common", "Apagado": "Off",
     "Prendido": "On", "Apagado: también ves lo que se puede pedir": "Off: you also see what can be requested",
     "Prendido: solo ves lo que arranca al instante": "On: you only see what starts instantly", "Aquí decides cuáles te enseña": "Here you decide which ones it shows you",
-    "Bajar": "Move down", "Subir": "Move up",
+    "Mover abajo": "Move down", "Subir": "Move up",
+    # JD-C (4 dic 2026): la ficha de un juego como la de una película, con «Bajar» entre las tarjetas.
+    "Bajar": "Download", "Bájalo para jugar aquí": "Download it to play here",
     "Buena en el teléfono": "Good on the phone", "Cada uno sabe de algo: versiones de video, subtítulos o listas. Se les pregunta en el orden de la lista.": "Each one knows about something: video versions, subtitles or lists. They're asked in the order of the list.",
     "Calidad y luego tamaño": "Quality, then size", "Calidades": "Qualities",
     "Calidades que no quieres": "Qualities you don't want", "Canjeando…": "Redeeming…",

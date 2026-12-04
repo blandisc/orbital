@@ -28,6 +28,11 @@ final class RapidModeTests: XCTestCase {
         XCTAssertEqual(Set(fixes).count, fixes.count)
     }
 
+    /// SD-A: el arreglo de «falta emparejar» es el PIN dentro de Orbital; importar el archivo queda como segunda opción.
+    func testNotPairedIsFixedWithPIN() {
+        XCTAssertEqual(RapidMode.Problem.notPaired.fix, .pairWithPIN)
+    }
+
     func testPairingFileShape() throws {
         let good = try PropertyListSerialization.data(fromPropertyList: ["HostID": "x", "HostPrivateKey": Data([1])],
                                                       format: .xml, options: 0)

@@ -3,7 +3,7 @@ import Foundation
 /// La clase principal del motor (NSPrincipalClass): Orbital la crea con `InsideEngines.principal(of: "OrbitalJIT")` y la
 /// usa por el contrato `OrbitalModoRapido`. Una preparación a la vez; si llega otra, la primera manda.
 @objc(OrbitalJIT) public final class OrbitalJIT: NSObject, OrbitalModoRapido {
-    public var version: String { "OrbitalJIT 2 · vigilante 5 s · idevice 63713ea" }
+    public var version: String { "OrbitalJIT 3 · vigilante 5 s · emparejar con PIN · idevice 63713ea" }
     /// Segundos sin respuesta del depurador antes de cerrar la app (Orbital no usa un motor que no lo diga).
     public var vigilante: TimeInterval { Vigilante.espera }
 
@@ -48,6 +48,12 @@ import Foundation
             terminado(problema)
         }
     }
+
+    public func emparejar(nombre: String, pin: @escaping (String) -> Void, terminado: @escaping (Data?, String?) -> Void) {
+        Emparejamiento.empezar(nombre: nombre, pin: pin, terminado: terminado)
+    }
+
+    public func cancelarEmparejamiento() { Emparejamiento.cancelar() }
 
     /// `universal.js` va dentro del motor; sin él no hay nada que correr.
     static var guion: String {

@@ -115,7 +115,7 @@ targets:
         # El iPad gira libre y comparte pantalla (Split View, Stage Manager): las cuatro, y la app se acomoda a su ventana.
         "UISupportedInterfaceOrientations~ipad": [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIBackgroundModes: [audio, fetch, processing]   # audio: sigue sonando con la pantalla apagada y en PiP · fetch y processing: mirar lo que dejó la TV (mejor esfuerzo)
-        BGTaskSchedulerPermittedIdentifiers: [mx.iracheta.orbital.inbox, mx.iracheta.orbital.releases, mx.iracheta.orbital.downloads.keep]   # downloads.keep: la tarea continua que mantiene rápidas las descargas con la app cerrada
+        BGTaskSchedulerPermittedIdentifiers: [mx.iracheta.orbital.inbox, mx.iracheta.orbital.releases, mx.iracheta.orbital.downloads.keep, mx.iracheta.orbital.pairing.pin]   # downloads.keep: la tarea continua que mantiene rápidas las descargas con la app cerrada · pairing.pin: la que sostiene el emparejamiento con PIN mientras Fer está en Ajustes (SD-A)
         ITSAppUsesNonExemptEncryption: false
         CADisableMinimumFrameDurationOnPhone: true   # 120 Hz en las pantallas ProMotion (la inercia del mosaico, el carrusel)
         NSSupportsLiveActivities: true          # descargas en la pantalla bloqueada y la Dynamic Island
@@ -125,7 +125,9 @@ targets:
         NSSpeechRecognitionUsageDescription: "Para entender lo que le pides a tu Orbital."
         # LN1-A: los juegos bajan de la TV por la red de casa (más rápido que por internet). iOS lo pregunta una vez, con la app
         # abierta (GameDownloads lo provoca al tocar «Bajar»; nunca en segundo plano).
-        NSLocalNetworkUsageDescription: "Para bajar tus juegos de la TV por la wifi de tu casa, mucho más rápido que por internet."
+        NSLocalNetworkUsageDescription: "Para bajar tus juegos de la TV por la wifi de tu casa, mucho más rápido que por internet, y para emparejar tu iPhone con un PIN."
+        # SD-A: Orbital se anuncia como una computadora para que Ajustes › Modo desarrollador la muestre y pida el PIN.
+        NSBonjourServices: [_remotepairing-pairable-host._tcp]
         # Para volver desde Infuse: orbital-ios://infuse-done?lastPlayedUrl=…&position=…
         CFBundleURLTypes:
           - CFBundleURLName: mx.iracheta.orbital.infuse-callback   # solo un nombre; lo que cuenta es el esquema

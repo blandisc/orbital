@@ -9,6 +9,7 @@ struct RapidModeSection: View {
     /// y su `.task` nunca correría (así no salía en la 3002). La revisión completa (wifi) llega en `.task`.
     @State private var state: RapidMode.State? = RapidModeProbe.quickState()
     @State private var importing = false
+    @State private var pairing = false
     @State private var importFailed = false
     /// Sube al importar: vuelve a mirar el aparato dentro de `.task` (se cancela solo), sin un `Task` suelto.
     @State private var probeAgain = 0
@@ -23,6 +24,10 @@ struct RapidModeSection: View {
                     } label: { Label("Modo rápido", systemImage: "bolt") }
                     if case .problem(let problem) = state {
                         Button { act(problem.fix) } label: { Label(Self.fixTitle(problem.fix), systemImage: Self.fixIcon(problem.fix)) }
+                        // SD-A: con el PIN como arreglo, importar el archivo de StikDebug queda como segunda opción.
+                        if problem == .notPaired {
+                            Button { act(.importPairing) } label: { Label(Self.fixTitle(.importPairing), systemImage: Self.fixIcon(.importPairing)) }
+                        }
                     }
                 } header: { Text("Switch y Xbox") } footer: {
                     Text(importFailed ? "Ese archivo no es de emparejamiento. Búscalo en StikDebug, en la sección Emparejamiento."
@@ -31,6 +36,9 @@ struct RapidModeSection: View {
             }
         }
         .task(id: [phase == .active ? 1 : 0, probeAgain]) { if phase == .active { state = await RapidModeProbe.state() } }
+        .appSheet(isPresented: $pairing, onDismiss: { PinPairingRunner.shared.reset(); probeAgain += 1 }) {
+            PinPairingSheet(runner: PinPairingRunner.shared)
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.propertyList, .data]) { result in
             guard case .success(let url) = result else { return }
             let scoped = url.startAccessingSecurityScopedResource()
@@ -42,6 +50,7 @@ struct RapidModeSection: View {
 
     private func act(_ fix: RapidMode.Fix) {
         switch fix {
+        case .pairWithPIN: importFailed = false; PinPairingRunner.shared.start(); pairing = true
         case .importPairing: importFailed = false; importing = true
         case .openWiFi: if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         case .openStikDebug: GameMissing.openStikDebug()
@@ -60,7 +69,7 @@ struct RapidModeSection: View {
     static func footer(_ state: RapidMode.State) -> LocalizedStringKey {
         switch state {
         case .ready, .notIncluded: "Al tocar «Jugar», Orbital prepara el juego y lo abre, sin pasar por StikDebug."
-        case .problem(.notPaired): "Orbital necesita el archivo de emparejamiento de StikDebug. Se pide una sola vez."
+        case .problem(.notPaired): "Orbital se empareja con tu iPhone con un PIN, sin StikDebug. Se hace una sola vez. Si ya tienes el archivo de StikDebug, también puedes importarlo."
         case .problem(.noWiFi): "El modo rápido necesita wifi. Mientras, los juegos se abren con StikDebug, como antes."
         case .problem(.noVPN): "Prende la VPN en StikDebug y regresa. Mientras, los juegos se abren con StikDebug, como antes."
         }
@@ -68,7 +77,8 @@ struct RapidModeSection: View {
 
     static func fixTitle(_ fix: RapidMode.Fix) -> LocalizedStringKey {
         switch fix {
-        case .importPairing: "Importar el emparejamiento"
+        case .pairWithPIN: "Emparejar con PIN"
+        case .importPairing: "Importar el archivo de StikDebug"
         case .openWiFi: "Abrir Ajustes"
         case .openStikDebug: "Abrir StikDebug"
         }
@@ -76,6 +86,7 @@ struct RapidModeSection: View {
 
     static func fixIcon(_ fix: RapidMode.Fix) -> String {
         switch fix {
+        case .pairWithPIN: "number.circle"
         case .importPairing: "square.and.arrow.down"
         case .openWiFi: "wifi"
         case .openStikDebug: "bolt"
