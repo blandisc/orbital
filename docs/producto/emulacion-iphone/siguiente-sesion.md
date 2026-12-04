@@ -27,6 +27,28 @@ Solo en **Orbital Ultra** (la suya). Nunca en la versión de la App Store; iPad 
   God of War III (Olympus, 51 GB), Black Ops II (XeniOS), Battlefront II (DukeX). Copiados a mano desde la Mac; el iPhone se
   llenó. Esperan espacio: Dante's Inferno (`/var/tmp/orbital-motores/juegos/dante.iso`).
 
+## Consolas dentro de Orbital: GC-B, SD-A, PX-A (Fernando, 4 dic 2026)
+
+Canvas: https://claude.ai/artifact/HFzoRFwCCVrYnJ2L1cGdZX. Fer eligió las tres recomendaciones («vamos con tus sugerencias»):
+
+- **GC-B**: primero una prueba chica (3 a 5 días) de que Orbital se da el modo rápido a sí misma, con una extensión que
+  hace de depurador (patrón de Henge, ver `jit-dentro-de-orbital.md`, primera prueba). Mientras, GameCube y Xbox siguen
+  en sus apps. Si sale, se abre GC-C (el núcleo de iCube dentro de Orbital, 2 a 4 semanas).
+- **SD-A**: emparejar con un PIN desde Orbital (iOS 27, Ajustes › Privacidad › Modo desarrollador, como `JITPairing.swift`
+  de Henge) y quitar StikDebug; StikDebug se queda guardado de respaldo por si una actualización rompe el PIN. Va junto
+  con GC-B.
+- **PX-A**: PS4 (Olympus) se rearma cuando haya espacio en la Mac (ver «Olympus, sin carpeta»); Xbox 360 sigue con
+  StikDebug.
+
+## Controles de vidrio: CT-B (4 dic 2026)
+
+Pedido de Fer: pulir los controles («liquid glass», áreas de toque; «el L y el R no me encantan») y que sean componentes
+reutilizables. Hecho (46e3c0b9): `ios/Engines/OrbitalDeltaMotor/Piel/vidrio.swift` es el único dibujo de botón, cruz,
+hombro, cápsula, palanca y «Orbital»; lo usan `hacer-piel.swift` (GBA, GB/GBC, DS) y `piel-transparente.swift` (Xbox,
+GameCube). Cada botón trae su versión apretada; L/R son cápsulas compactas en las esquinas. Regla en `docs/ios-interfaz.md`
+(lo que se ve de un control se puede tocar y se enciende al tocarlo), cuidada por `ControlDeVidrioTests`. En el iPhone de
+Fer desde la 3149; DukeX e iCube recompiladas con la piel de vidrio y el telón TR-A (4 dic).
+
 ## Control y pantalla de carga: CT-A y TR-A (Fernando, 3 dic 2026)
 
 Canvas: https://claude.ai/artifact/YDfzgb77Yt5ooVnAUe6J6S. Fer eligió lo minimalista: **CT-A**, los botones sueltos y
