@@ -40,6 +40,15 @@ Canvas: https://claude.ai/artifact/HFzoRFwCCVrYnJ2L1cGdZX. Fer eligió las tres 
 - **PX-A**: PS4 (Olympus) se rearma cuando haya espacio en la Mac (ver «Olympus, sin carpeta»); Xbox 360 sigue con
   StikDebug.
 
+**Lo que falta (4 dic, tarde; Fer fuera, iPhone bloqueado):**
+
+1. Instalar iCube ya compilada (piel de vidrio y telón TR-A):
+   `xcrun devicectl device install app --device 00008160-001A0D5626C0000A "$HOME/Library/Developer/Xcode/DerivedData/iCube-bngnaixximxbmuhkgjriobqiyvuf/Build/Products/Release (Non-Jailbroken)-iphoneos/iCube.app"`
+   (si ya no está, recompilar con esa misma `-derivedDataPath`: aprovecha lo compilado). DukeX ya quedó instalada.
+2. Armar e instalar «Prueba JIT»: `ios/scripts/prueba-jit-propio.sh 00008160-001A0D5626C0000A` (~1 min). Fer: VPN local
+   prendida, «Emparejar con PIN» (Ajustes › Privacidad y seguridad › Modo desarrollador › «Orbital», PIN de la
+   notificación) y luego «Probar modo rápido». Leer con `… --leer`. Sin correr todavía en un iPhone.
+
 ## Controles de vidrio: CT-B (4 dic 2026)
 
 Pedido de Fer: pulir los controles («liquid glass», áreas de toque; «el L y el R no me encantan») y que sean componentes
