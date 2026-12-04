@@ -61,7 +61,8 @@
 .games--away .games__reason { display: none; }
 .games--away :is(.games__logo, .games__title) { grid-row: 1 / span 2; }
 .games--away .games__logo { max-width: 16rem; max-height: 4.2rem; }
-.games--away .games__title { font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking); -webkit-line-clamp: 1; }
+/* Regla 16: abajo el nombre va en un renglón y se achica antes de cortarse (ui.js · fitLine). */
+.games--away .games__title { display: block; white-space: nowrap; font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking); }
 .games--away .games__actions { margin-top: 0; }
 /* Entre fila y fila, aire para que la enfocada crezca sin tocar la de abajo (ya sin su nombre debajo, J-B). */
 .games .games__grid { row-gap: var(--space-8); }

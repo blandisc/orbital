@@ -3,8 +3,8 @@ import { bytes, duration, genres, lastPlayed } from "../core/format.js";
 import { gameReason } from "../core/games.js";
 import { alternativeRunner, primaryLabel, systemRatio } from "../core/library.js";
 import { Button } from "./button.js";
-import { Card } from "./card.js";
-import { Eyebrow } from "./ui.js";
+import { Card, coverSrc } from "./card.js";
+import { Eyebrow, fitLine } from "./ui.js";
 
 /**
  * La página de un juego (Juegos «C», como la página de producto del Apple TV; Opciones › «Ver ficha»): su arte a pantalla
@@ -55,12 +55,16 @@ export function createGamePage({ onAction, onShow, onMove, onClose }) {
     const title = h("h2", { class: "game-page__title" }, it.title);
     const logo = extra.logo ? h("img", { class: "game-page__logo", src: extra.logo, alt: it.title, decoding: "async" }) : null;
     logo?.addEventListener("error", () => logo.replaceWith(title), { once: true });
+    // QJ-C (Fernando, 3 dic 2026, la misma que el iPhone): con arte de fondo propio, la caja del juego a la izquierda, donde
+    // empieza la lectura, y el logo a su derecha. Sin fondo propio, el arte ya es la caja: solo el logo.
+    const box = it.hero && it.image ? h("img", { class: "game-page__box", src: coverSrc(it.image), alt: "", decoding: "async" }) : null;
+    box?.addEventListener("error", () => box.remove(), { once: true });
     mount(body,
       // TV más ligera (30 nov 2026): sin «Lo jugaste hace… · N h en total» arriba (lo dice el panel: Última vez, Jugado).
       Eyebrow(/^(Lo jugaste|Llevas)\b/.test(gameReason(it)) ? null : gameReason(it), { className: "game-page__reason" }),
-      logo || title,
-      h("p", { class: "game-page__facts" }, h("b", {}, it.subtitle || ""),
-        ...[extra.year, genres(extra.genres || []).slice(0, 3).join(", "), extra.developer].filter(Boolean).map((f) => ` · ${f}`)),
+      box ? h("div", { class: "game-page__head" }, box, logo || title) : logo || title,
+      fitLine(h("p", { class: "game-page__facts" }, h("b", {}, it.subtitle || ""),
+        ...[extra.year, genres(extra.genres || []).slice(0, 3).join(", "), extra.developer].filter(Boolean).map((f) => ` · ${f}`))),
       extra.description && h("p", { class: "game-page__synopsis" }, extra.description),
       h("div", { class: "button-row" },
         Button({ label: primaryLabel(it, options.runningId), glyph: g.select, variant: "primary", onPress: () => onAction?.("select", it) }),
@@ -75,8 +79,11 @@ export function createGamePage({ onAction, onShow, onMove, onClose }) {
       ["En disco", it.category === "steam" ? bytes(extra.size) : null],
     ].filter(([, v]) => v);
     const verdict = { Jugado: playtimeVerdict(it, games) };
-    mount(panel, stats.map(([k, v]) => h("div", { class: "game-page__stat" }, h("span", { class: "game-page__stat-label" }, k), h("strong", {}, v),
-      verdict[k] && h("span", { class: "game-page__stat-verdict" }, verdict[k]))));
+    // QJ-B (Fernando, 3 dic 2026: «todas tienen un espacio blanco», «donde dice dónde se juega se corta»): cada pieza, el dato
+    // y su nombre, en un renglón cada uno, sin aire de más; si no cabe, se achica antes de cortarse (regla 16).
+    mount(panel, stats.map(([k, v]) => h("div", { class: "game-page__stat" }, fitLine(h("span", { class: "game-page__stat-label" }, k)),
+      fitLine(h("strong", { class: "game-page__stat-value" }, v)),
+      verdict[k] && fitLine(h("span", { class: "game-page__stat-verdict" }, verdict[k])))));
     panel.hidden = !stats.length;
     body.classList.remove("browse__main--switch");
     void body.offsetWidth;
@@ -101,6 +108,7 @@ export function createGamePage({ onAction, onShow, onMove, onClose }) {
     at = Math.max(0, games.findIndex((g) => g.id === it.id));
     options = { glyphs, runningId };
     rowTitle.textContent = consoleName ? `Más de ${consoleName}` : "Más juegos";
+    fitLine(rowTitle);
     track.style.setProperty("--grid-ratio", String(systemRatio(it.system || it.category)));
     mount(track, games.map((g, i) => Card(g, { onPress: () => (i === at ? onAction?.("select", g) : go(i)) })));
     el.hidden = false;

@@ -9,7 +9,7 @@ import { dragScroll } from "../core/swipe.js";
 import { fillFilters, fillWindow, fitBar, keepInView, markAbove, replay, showFilter, windowCells } from "./browse.js";
 import { Button } from "./button.js";
 import { Card } from "./card.js";
-import { EmptyState, Eyebrow, GlassSwitch, glassSwitchGlide, glassSwitchSelect, PlatformMark } from "./ui.js";
+import { EmptyState, Eyebrow, fitLine, GlassSwitch, glassSwitchGlide, glassSwitchSelect, PlatformMark, refitLines } from "./ui.js";
 import { rememberedMap } from "../core/storage.js";
 
 /**
@@ -202,7 +202,8 @@ export function createGames({ onFocus, onPick, onAction, onChrome }) {
     const g = options.glyphs;
     const alt = alternativeRunner(item);
     const many = Number(extra.players) > 1;
-    const title = h("h2", { class: ["games__title", String(item.title).length > 28 && "games__title--long"] }, item.title);
+    // Regla 16: al bajar, el nombre va en un renglón y se achica antes de cortarse (arriba, en dos, no se toca).
+    const title = fitLine(h("h2", { class: ["games__title", String(item.title).length > 28 && "games__title--long"] }, item.title));
     // El logo entra cuando ya llegó (como el destacado del Inicio, hero.js); mientras, su nombre. Antes iba de una vez y, sin
     // estar en caché, su lugar quedaba vacío y todo lo de abajo subía y bajaba al pasar rápido (Fernando, 14 nov: de Overcooked
     // a Metroid «los elementos desaparecen»).
@@ -215,13 +216,13 @@ export function createGames({ onFocus, onPick, onAction, onChrome }) {
       h("div", { class: "games__head" }, item.live && Eyebrow(gameReason(item), { className: "games__reason" }), ready ? logo : title),
       // Los datos, como la línea del destacado del Inicio: la marca de su consola con su nombre corto («Switch», no «Nintendo
       // Switch»: el logo ya lo dice), el año, sus géneros y cuántos juegan con su ícono. Cada dato en su pieza, con su punto.
-      h("p", { class: "games__facts" },
+      fitLine(h("p", { class: "games__facts" },
         h("span", { class: "games__fact games__fact--platform" },
           PlatformMark(platformMark(item), svg(ICONS[systemIconName(item)] || ICONS.apps)), h("b", {}, current()?.name || item.subtitle || "")),
         extra.year && h("span", { class: "games__fact" }, String(extra.year)),
         (extra.genres || []).length > 0 && h("span", { class: "games__fact" }, genres(extra.genres).slice(0, 2).join(", ")),
         extra.players && h("span", { class: "games__fact", "aria-label": many ? `1 a ${extra.players} jugadores` : "1 jugador" },
-          svg(ICONS.players), many ? `1 a ${extra.players}` : "1")),
+          svg(ICONS.players), many ? `1 a ${extra.players}` : "1"))),
       h("div", { class: "button-row games__actions" },
         Button({ label: primaryLabel(item, options.runningId), glyph: g.select, variant: "primary", onPress: () => onAction?.("select", item) }),
         alt && item.id !== options.runningId && Button({ label: alt.name, ariaLabel: `Abrir con ${alt.name}`, glyph: g.alt, yields: true, onPress: () => onAction?.("alt", item) }),
@@ -266,6 +267,7 @@ export function createGames({ onFocus, onPick, onAction, onChrome }) {
     if (next === away) return false;
     away = next;
     el.classList.toggle("games--away", away);
+    requestAnimationFrame(() => refitLines(hero)); // el nombre cambia de tamaño y de renglones al bajar o al volver
     onChrome?.(away);
     return true;
   }

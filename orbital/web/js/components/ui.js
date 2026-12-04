@@ -270,3 +270,33 @@ export const KeyHint = (glyph, label, { className = null, small = true } = {}) =
   h("span", { class: ["key-hint", className] }, String(glyph).split(" ").map((g) => Glyph(g, { small })),
     h("span", { class: "key-hint__label" }, label));
 
+
+/**
+ * Regla 16 (3 dic 2026, la misma que Juegos del iPhone con minimumScaleFactor): un texto de un renglón se achica antes de
+ * cortarse, hasta `--fit-line-min` (tokens.css). Marca `el` con `.fit-line` (ui.css) y, ya puesto en pantalla, mide: si no
+ * cabe, le pone su escala en `--fit-scale`. Un texto de varios renglones (sin `white-space: nowrap`) no se toca. Devuelve `el`.
+ */
+export function fitLine(el) {
+  if (!el) return el;
+  el.classList.add("fit-line");
+  if (el.isConnected) refit(el);
+  else requestAnimationFrame(() => refit(el));
+  return el;
+}
+
+/** Vuelve a medir los textos de un renglón dentro de `root` (al cambiar de tamaño o de forma lo que los contiene). */
+export function refitLines(root = document) {
+  for (const el of root.querySelectorAll(".fit-line")) refit(el);
+}
+
+function refit(el) {
+  el.style.removeProperty("--fit-scale");
+  if (!el.isConnected || getComputedStyle(el).whiteSpace !== "nowrap") return;
+  const room = el.clientWidth;
+  const need = el.scrollWidth;
+  if (!room || need <= room + 1) return;
+  const min = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fit-line-min")) || 1;
+  el.style.setProperty("--fit-scale", String(Math.max(min, room / need)));
+}
+
+if (typeof window !== "undefined") window.addEventListener("resize", () => refitLines());
