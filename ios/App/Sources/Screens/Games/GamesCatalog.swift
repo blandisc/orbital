@@ -356,10 +356,11 @@ extension GamesCatalog {
         // Lo que la TV no mandó esta vez se queda con lo que ya se sabía, y lo de ahora se guarda para la próxima sin TV.
         let full = Self.memory.filled(found)
         Self.memory.save(full)
-        games = Self.items(full, states: EngineLink.saveStates(), downloads: EngineLink.downloadStates())
+        // El arte guardado en el iPhone manda sobre la dirección de la TV (también con ella prendida: sale al instante).
+        games = Self.items(full.map(Self.memory.offline), states: EngineLink.saveStates(), downloads: EngineLink.downloadStates())
         live = true
         reachable = true
-        keepArtOfGamesOnPhone(full)
+        Self.keepArt(full, items: games)
         await loadPreps(from: orbital)
         let items = games
         Task { await GameDownloads.keepAway(found, games: items, orbital: orbital) }
@@ -377,19 +378,22 @@ extension GamesCatalog {
             if !saved.isEmpty {
                 games = Self.items(saved, states: EngineLink.saveStates(), downloads: EngineLink.downloadStates())
                 live = true
+                Self.keepArt(saved, items: games)   // sin TV, lo que el caché de imágenes aún tenga se guarda en archivos
             }
         }
         reachable = false
     }
 
-    /// El arte de lo que ya está en el iPhone (o bajando) se guarda en archivos, una vez, para verlo sin la TV.
-    private func keepArtOfGamesOnPhone(_ found: [OrbitalRemote.LibraryGame]) {
-        let ids = Set(games.filter { if case .tv = $0.place { false } else { true } }.map(\.id))
-        let wanted = GamesMemory.artToKeep(found, ids: ids)
+    /// El arte de lo que está en el iPhone, bajando o llevas contigo se guarda en archivos, una vez, para verlo sin la TV
+    /// (Fernando, 4 dic 2026: «siguen sin llegar metadatos de juegos ya descargados»): se llama al abrir Juegos, al abrir la app
+    /// (`GameDownloads.keepAwayFresh`) y también sin TV, con lo que el caché de imágenes todavía tenga.
+    nonisolated static func keepArt(_ found: [OrbitalRemote.LibraryGame], items: [GameItem]) {
+        let ids = Set(items.filter { if case .tv = $0.place { $0.awayReady } else { true } }.map(\.id))
+        let wanted = GamesMemory.artToKeep(found, ids: ids).filter { !$0.url.isFileURL }
         guard !wanted.isEmpty, !Demo.isOn else { return }
         Task.detached(priority: .utility) {
             for art in wanted {
-                let file = Self.memory.artFile(id: art.id, kind: art.kind)
+                let file = memory.artFile(id: art.id, kind: art.kind)
                 if let when = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
                    Date().timeIntervalSince(when) < 3 * 86_400 { continue }   // ya la tengo; se refresca cada 3 días
                 guard let data = await ImagePipeline.shared.original(art.url), UIImage(data: data) != nil else { continue }

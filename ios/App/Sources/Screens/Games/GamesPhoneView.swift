@@ -81,7 +81,7 @@ struct GamesPhoneView: View {
     }
 
     /// La barra de espacio de Descargas (`StorageBar`): tus juegos por consola, cada una en su color (las tres que más
-    /// ocupan; el resto, «Otras consolas»), lo de las otras apps y lo libre.
+    /// ocupan; el resto, «Otras: » con sus nombres), lo de las otras apps y lo libre.
     private func storage(_ here: [GameItem]) -> some View {
         let gb: Double = 1_000_000_000
         let byConsole = Dictionary(grouping: here, by: \.console.id).map { (id: $0.key, console: $0.value[0].console, bytes: $0.value.reduce(0) { $0 + $1.gigabytes }) }
@@ -89,8 +89,11 @@ struct GamesPhoneView: View {
         var parts = byConsole.prefix(DS.Games.storageConsoles).map {
             StorageBar.Part(id: $0.id, label: Text($0.console.name), bytes: Int64($0.bytes * gb), color: DS.Games.ConsoleTint.color($0.id))
         }
-        let rest = byConsole.dropFirst(DS.Games.storageConsoles).reduce(0) { $0 + $1.bytes }
-        if rest > 0 { parts.append(.init(id: "otras", label: Text("Otras consolas"), bytes: Int64(rest * gb), color: DS.accent)) }
+        let others = byConsole.dropFirst(DS.Games.storageConsoles)
+        let rest = others.reduce(0) { $0 + $1.bytes }
+        // Dice cuáles son (Fernando, 4 dic 2026: «sale “otras consolas”: debería decir cuáles son»): «Otras: GBA, Wii».
+        let names = others.map { String(localized: $0.console.dataName) }.formatted(.list(type: .and, width: .narrow).locale(env.uiLocale))
+        if rest > 0 { parts.append(.init(id: "otras", label: Text("Otras: \(names)"), bytes: Int64(rest * gb), color: DS.accent)) }
         let free = Int64(catalog.freeGigabytes) * Int64(gb)
         let total = catalog.live ? DiskSpace.totalBytes() : DS.Games.demoDiskBytes
         return StorageBar(parts: parts, free: free, total: total, format: { ByteSize.text($0, locale: env.uiLocale) }, used: { Text("Tus juegos usan \($0)") })

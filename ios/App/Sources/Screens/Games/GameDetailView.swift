@@ -26,7 +26,6 @@ struct GameDetailView: View {
     @State private var crashed = Demo.has("-demo-game-crash")
     @AppStorage("games.firstTimeDone") private var firstTimeDone = false
     @State private var firstTime = Demo.has("-demo-game-first")
-    @State private var pads = GamePads()
     /// Te fuiste a jugar a la app de la consola a esta hora (UX1-B): al volver, Orbital dice cómo quedó tu avance.
     @State private var playedSince: Date?
     /// «Ver qué quitar» (no cabe): la lista de lo que tienes en el iPhone, y de regreso a esta ficha.
@@ -193,6 +192,10 @@ struct GameDetailView: View {
             }
             VStack(alignment: .leading, spacing: DS.Space.s4) {
                 actions(game)
+                if game.needsFastMode, game.playable {
+                    // JF-B: antes de tocar «Jugar», que se sepa (ya no vive en «Detalles»).
+                    GameStatusLine(symbol: "bolt.fill", text: Text("Pide modo rápido"))
+                }
                 tiles(game)
                 cloudProblem(game)
                 extraRows(game)
@@ -377,7 +380,7 @@ struct GameDetailView: View {
                 }
             case .downloading(let done):
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
-                    ProgressView(value: done).tint(game.downloadStopped ? DS.textMuted : DS.text)
+                    DSProgress(fraction: done)
                     game.downloadLine(speed: catalog.speeds[game.id]).recipe(.data, color: DS.textMuted)
                     HStack(spacing: DS.Space.s2) {
                         if game.downloadNote == "espera wifi" {   // fase 4: también en la muestra
@@ -443,7 +446,10 @@ struct GameDetailView: View {
         // Fase 8: la TV lo sube a tu OneDrive y lo bajas fuera de casa, con la TV apagada (PJ3-B: las palabras de la TV).
         if catalog.reachable, game.cloud != nil || (game.cloudOk && (game.tvFile || game.downloadable)) {
             Button { if game.cloud != nil { confirmUncarry = true } else { carry(game) } } label: {
-                ActionTileLabel(title: Text(verbatim: "OneDrive"), symbol: game.cloud != nil ? "checkmark.icloud" : "icloud.and.arrow.up", active: game.cloud != nil)   // no-es-título: el nombre del servicio
+                // JF-B: la tarjeta dice cómo va la subida solo mientras sube o si falló; lista, solo su palomita.
+                ActionTileLabel(title: Self.oneDriveTitle(game.cloud), symbol: game.cloud != nil ? "checkmark.icloud" : "icloud.and.arrow.up",
+                                active: game.cloud != nil, progress: game.cloud?.state == "subiendo" ? game.cloud?.fraction : nil,
+                                tint: game.cloud?.state == "problema" ? DS.warning : DS.accent)
             }
             .buttonStyle(.plain).frame(maxWidth: .infinity)
             .accessibilityLabel(game.cloud != nil ? Text("Quitar de tu OneDrive") : Text("Guardar copia en tu OneDrive"))
@@ -490,15 +496,10 @@ struct GameDetailView: View {
                 GameFact(label: "Necesita", value: Text("\(Int(game.neededGigabytes.rounded(.up))) GB · tienes \(Int(catalog.freeGigabytes)) libres"))
             }
             if game.playable, let note = game.note { GameFact(label: "Qué se sabe", value: Text(note)) }
-            if game.needsFastMode { GameFact(label: "Al abrir", value: Text("Pide el modo rápido")) }
             if let extras = Self.extrasText(game) { GameFact(label: "Incluye", value: extras) }
             if let daysCount = engineDaysLeft, daysCount <= GameItem.engineWarningDays, let engine = game.phoneGame?.engine {
                 GameFact(label: "Su app", value: daysCount == 0 ? Text("\(Text(verbatim: engine.name)) ya no abre: se reinstala desde la Mac")   // no-es-título: el nombre de la app de consola
                                                                : Text("\(Text(verbatim: engine.name)) deja de abrir en \(daysCount) días: se reinstala desde la Mac"))   // no-es-título: la app de consola
-            }
-            if let cloud = game.cloud { GameFact(label: "Fuera de casa", value: Self.cloudText(cloud)) }
-            if game.place == .phone {
-                GameFact(label: "Mando", value: pads.connected ? Text("\(Text(verbatim: pads.name ?? "")) · conectado") : Text("Botones en pantalla"))
             }
         }
     }
@@ -512,6 +513,15 @@ struct GameDetailView: View {
         case (true, let n): Text("Con su actualización · \(n) extras")
         case (false, 1): Text("1 extra")
         case (false, let n): Text("\(n) extras")
+        }
+    }
+
+    /// El nombre de la tarjeta de OneDrive (JF-B): «OneDrive»; subiendo o en fila, «Subiendo…»; si falló, «No se subió».
+    static func oneDriveTitle(_ cloud: OrbitalRemote.Cloud?) -> Text {
+        switch cloud?.state ?? "listo" {
+        case "listo": Text(verbatim: "OneDrive")   // no-es-título: el nombre del servicio
+        case "problema": Text("No se subió")
+        default: Text("Subiendo…")
         }
     }
 

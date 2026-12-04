@@ -11,7 +11,8 @@ extension DesignRulesTests {
         XCTAssertTrue(title.contains("ActionTileRow {"), "la película usa `ActionTileRow`")
         XCTAssertTrue(detail.contains("ActionTileRow {"), "la ficha del juego usa la misma fila de tarjetas que la película")
         for name in ["Favorito", "Partidas", "OneDrive", "Bajar"] {
-            XCTAssertTrue(detail.contains("ActionTileLabel(title: Text(\"\(name)\")") || detail.contains("ActionTileLabel(title: Text(verbatim: \"\(name)\")"),
+            XCTAssertTrue(detail.contains("ActionTileLabel(title: Text(\"\(name)\")") || detail.contains("ActionTileLabel(title: Text(verbatim: \"\(name)\")")
+                          || (name == "OneDrive" && detail.contains("ActionTileLabel(title: Self.oneDriveTitle(")),   // JF-B: su nombre cambia mientras sube
                           "falta la tarjeta «\(name)»")
         }
         XCTAssertFalse(detail.contains("DSMoreMenu(tile: true)"), "la fila son cuatro tarjetas con nombre, sin «Más»")

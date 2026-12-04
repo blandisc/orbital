@@ -105,6 +105,9 @@ enum GameDownloads {
             let uploading = found.contains { $0.cloud != nil && $0.cloud?.ready != true }
             nextKeep = Date().addingTimeInterval((uploading ? 5 : 30) * 60)
             let items = GamesCatalog.items(found, states: EngineLink.saveStates(), downloads: EngineLink.downloadStates())
+            let full = GamesCatalog.memory.filled(found)
+            GamesCatalog.memory.save(full)   // la ficha y el arte quedan en el iPhone aunque no abras Juegos
+            GamesCatalog.keepArt(full, items: items)
             await keepAway(found, games: items, orbital: orbital)
         }
     }

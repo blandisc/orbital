@@ -28,7 +28,7 @@ extension GameItem {
         if year > 0 { parts.append(String(year)) }
         if let genre = genres.first { parts.append(genre) }
         if gigabytes > 0 { parts.append(sizeText) }
-        if let playedWith, !downloadable { parts.append(playedWith) }
+        if let playedWith { parts.append(playedWith) }   // también antes de bajarlo: la ficha siempre dice con qué app se abre
         return parts
     }
 

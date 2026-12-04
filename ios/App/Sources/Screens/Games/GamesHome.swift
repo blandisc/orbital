@@ -14,6 +14,9 @@ struct GamesHome: View {
     @Environment(GamesCatalog.self) private var catalog
     @Environment(AppEnvironment.self) private var env
     @State private var playing: GameItem?
+    /// «Descartar» en el aviso de la TV: se va hasta que la app vuelva a abrirse.
+    @State private var tvNoticeDismissed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let hero = heroGames
@@ -47,17 +50,13 @@ struct GamesHome: View {
                     if !hero.games.isEmpty && !sides {
                         GamesHero(games: hero.games, firstTime: hero.firstTime, open: open) { playing = $0 }
                     }
-                    if !catalog.reachable {
-                        // Un problema trae su arreglo: «Reintentar» vuelve a preguntarle a la TV.
-                        DSProblem(title: Text("La TV no responde"),
-                                  detail: Text("Juegas lo que ya está en tu iPhone. Tus partidas se mandan al volver a casa."), symbol: "tv") {
-                            Button("Reintentar", systemImage: "arrow.clockwise") {
-                                Task { await catalog.load(from: env.services.orbital) }
-                            }
-                            .dsProblemFix(primary: true)
-                            .disabled(catalog.loading)
-                        }
-                        .padding(.horizontal, DS.Space.gutter)
+                    // Juegos avisa como Inicio (TV1-B): el mismo aviso, solo a quien ya tenía TV y con internet, con «Reintentar» y
+                    // «Descartar». Quien nunca conectó una no ve nada.
+                    if !catalog.reachable, env.services.orbital.isConfigured, env.isOnline, !tvNoticeDismissed {
+                        DegradedNotice(state: .down(.orbital), retry: { Task { await catalog.load(from: env.services.orbital) } },
+                                       dismiss: { withAnimation(DS.Motion.fold(reduceMotion)) { tvNoticeDismissed = true } })
+                            .padding(.horizontal, DS.Space.gutter)
+                            .transition(DS.Motion.appear(reduceMotion))
                     }
                     // JP-A (Fernando, 1 dic 2026; Canvas https://claude.ai/artifact/3AT54TQeaSUSzAgvzed2gS): tu juego al frente y
                     // filas por estado, como las consolas: Seguir jugando, Bajando (con su avance), En tu iPhone y En la TV.
@@ -205,6 +204,9 @@ struct GamesHome: View {
             }
             .padding(.horizontal, DS.Space.gutter)
             .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)
+            // Una lista se lee en una columna: en pantallas anchas (el Duo abierto de pie, el iPad) al centro, como Descargas;
+            // antes iba pegada a la izquierda con todo el hueco a la derecha (Fernando, 4 dic 2026).
+            .frame(maxWidth: .infinity, alignment: DS.Fold.splits ? .leading : .center)
         }
     }
 
@@ -253,6 +255,7 @@ private struct GamesHero: View {
             PageDots(count: games.count, index: index).padding(.bottom, DS.Space.s2).allowsHitTesting(false)
         }
         .dsFeedback(.selection, trigger: slot) { old, _ in old != nil }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("games-hero")
     }
 
@@ -444,9 +447,7 @@ extension GameItem {
         return parts
     }
 
-    /// Debajo del nombre en «En tu iPhone»: la consola y con qué app se juega.
-    @MainActor var listDetail: Text {
-        if let playedWith { return Text(verbatim: "\(String(localized: console.dataName)) · \(playedWith)") }
-        return Text(console.dataName)
-    }
+    /// Debajo del nombre en las listas (En tu iPhone, Para bajar): la misma línea de datos de la ficha (consola, año, género,
+    /// tamaño y con qué app se juega), para que un juego se vea igual en todas partes.
+    @MainActor var listDetail: Text { Text(verbatim: dataParts.joined(separator: " · ")) }
 }

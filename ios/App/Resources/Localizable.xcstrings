@@ -2781,6 +2781,17 @@
         }
       }
     },
+    "Abre un juego de Xbox o GameCube": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open an Xbox or GameCube game"
+          }
+        }
+      }
+    },
     "Abre, pero se cierra en el primer combate": {
       "extractionState": "manual",
       "localizations": {
@@ -5711,6 +5722,17 @@
         }
       }
     },
+    "Botones al %lld por ciento": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buttons at %lld percent"
+          }
+        }
+      }
+    },
     "Botones en pantalla": {
       "extractionState": "manual",
       "localizations": {
@@ -7868,6 +7890,17 @@
         }
       }
     },
+    "Con el mando, sin botones": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Using a controller, no buttons"
+          }
+        }
+      }
+    },
     "Con este arranca si lo hay": {
       "extractionState": "manual",
       "localizations": {
@@ -8962,6 +8995,17 @@
         }
       }
     },
+    "Conéctate a una red wifi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect to a Wi‑Fi network."
+          }
+        }
+      }
+    },
     "Copia de %@": {
       "localizations": {
         "en": {
@@ -9649,6 +9693,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "How to ask"
+          }
+        }
+      }
+    },
+    "Cómo saber que funciona": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to tell it works"
           }
         }
       }
@@ -10755,6 +10810,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Discover"
+          }
+        }
+      }
+    },
+    "Desde Orbital: debe arrancar directo, sin abrir StikDebug.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Orbital: it should start directly, without opening StikDebug."
           }
         }
       }
@@ -13006,6 +13072,17 @@
         }
       }
     },
+    "Emparejar una vez con un PIN": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair once with a PIN"
+          }
+        }
+      }
+    },
     "Empezando…": {
       "extractionState": "manual",
       "localizations": {
@@ -14763,6 +14840,71 @@
         }
       }
     },
+    "Es la que deja a Orbital hablar con tu propio iPhone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It lets Orbital talk to your own iPad."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It lets Orbital talk to your own iPhone."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It lets Orbital talk to your own Mac."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It lets Orbital talk to your own iPhone."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Es la que deja a Orbital hablar con tu propio iPad."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Es la que deja a Orbital hablar con tu propio iPhone."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Es la que deja a Orbital hablar con tu propio Mac."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Es la que deja a Orbital hablar con tu propio iPhone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Es la que hace que los videos arranquen al instante. Orbital funciona con estas tres; tú pagas la que elijas en su página.": {
       "extractionState": "manual",
       "localizations": {
@@ -15774,6 +15916,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "United States"
+          }
+        }
+      }
+    },
+    "Estar en wifi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Be on Wi‑Fi"
           }
         }
       }
@@ -18742,17 +18895,6 @@
         }
       }
     },
-    "Juegas lo que ya está en tu iPhone. Tus partidas se mandan al volver a casa.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You play what's already on your iPhone. Your saves are sent when you get home."
-          }
-        }
-      }
-    },
     "Juegas sin la TV": {
       "extractionState": "manual",
       "localizations": {
@@ -19112,6 +19254,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your TV doesn't keep this save yet: it needs adding on the TV"
+          }
+        }
+      }
+    },
+    "La VPN local prendida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The local VPN on"
           }
         }
       }
@@ -22671,6 +22824,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "New releases usually show up a few hours later"
+          }
+        }
+      }
+    },
+    "Los juegos de Xbox, GameCube y PS4 abren más rápido y sin saltar a StikDebug, porque Orbital prende por sí mismo el «modo rápido» del iPhone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Xbox, GameCube and PS4 games open faster and without jumping to StikDebug, because Orbital turns on the iPad's own “fast mode” by itself."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Xbox, GameCube and PS4 games open faster and without jumping to StikDebug, because Orbital turns on the iPhone's own “fast mode” by itself."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Xbox, GameCube and PS4 games open faster and without jumping to StikDebug, because Orbital turns on the Mac's own “fast mode” by itself."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Xbox, GameCube and PS4 games open faster and without jumping to StikDebug, because Orbital turns on the iPhone's own “fast mode” by itself."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Los juegos de Xbox, GameCube y PS4 abren más rápido y sin saltar a StikDebug, porque Orbital prende por sí mismo el «modo rápido» del iPad."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Los juegos de Xbox, GameCube y PS4 abren más rápido y sin saltar a StikDebug, porque Orbital prende por sí mismo el «modo rápido» del iPhone."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Los juegos de Xbox, GameCube y PS4 abren más rápido y sin saltar a StikDebug, porque Orbital prende por sí mismo el «modo rápido» de la Mac."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Los juegos de Xbox, GameCube y PS4 abren más rápido y sin saltar a StikDebug, porque Orbital prende por sí mismo el «modo rápido» del iPhone."
+                }
+              }
+            }
           }
         }
       }
@@ -26656,6 +26874,17 @@
         }
       }
     },
+    "No se subió": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not uploaded"
+          }
+        }
+      }
+    },
     "No se vuelve a preguntar": {
       "extractionState": "manual",
       "localizations": {
@@ -27605,17 +27834,6 @@
         }
       }
     },
-    "Otras consolas": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Other consoles"
-          }
-        }
-      }
-    },
     "Otras copias (DVD)": {
       "extractionState": "manual",
       "localizations": {
@@ -27634,6 +27852,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Other options"
+          }
+        }
+      }
+    },
+    "Otras: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other: %@"
           }
         }
       }
@@ -28799,7 +29028,7 @@
         }
       }
     },
-    "Pide el modo rápido": {
+    "Pide modo rápido": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -29983,6 +30212,17 @@
         }
       }
     },
+    "Préndela en StikDebug y regresa.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn it on in StikDebug and come back."
+          }
+        }
+      }
+    },
     "Próximas temporadas": {
       "extractionState": "manual",
       "localizations": {
@@ -30792,6 +31032,28 @@
         }
       }
     },
+    "Qué dice cada estado": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What each status means"
+          }
+        }
+      }
+    },
+    "Qué es el modo rápido": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What fast mode is"
+          }
+        }
+      }
+    },
     "Qué es, qué es «Por pedir» y cuánto cuesta": {
       "extractionState": "manual",
       "localizations": {
@@ -30847,6 +31109,17 @@
         }
       }
     },
+    "Qué hace y qué necesita": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What it does and what it needs"
+          }
+        }
+      }
+    },
     "Qué me recomiendas": {
       "extractionState": "manual",
       "localizations": {
@@ -30854,6 +31127,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "What do you recommend"
+          }
+        }
+      }
+    },
+    "Qué necesita": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What it needs"
           }
         }
       }
@@ -34868,6 +35152,17 @@
         }
       }
     },
+    "Sin StikDebug. Solo la primera vez.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No StikDebug. Only the first time."
+          }
+        }
+      }
+    },
     "Sin Trakt, lo tuyo queda en este iPad. Lo conectas cuando quieras desde Inicio o Ajustes.": {
       "extractionState": "manual",
       "localizations": {
@@ -35545,6 +35840,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unwatched"
+          }
+        }
+      }
+    },
+    "Sin wifi, los juegos se abren con StikDebug, como antes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without Wi‑Fi, games open with StikDebug, like before."
           }
         }
       }
@@ -36286,6 +36592,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sending your progress to the TV…"
+          }
+        }
+      }
+    },
+    "Subiendo…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uploading…"
           }
         }
       }
@@ -39157,6 +39474,71 @@
         }
       }
     },
+    "Toca «Emparejar con PIN» y sigue los pasos.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tap “Pair with a PIN” and follow the steps."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tap “Pair with a PIN” and follow the steps."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Click “Pair with a PIN” and follow the steps."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tap “Pair with a PIN” and follow the steps."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Toca «Emparejar con PIN» y sigue los pasos."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Toca «Emparejar con PIN» y sigue los pasos."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Haz clic en «Emparejar con PIN» y sigue los pasos."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Toca «Emparejar con PIN» y sigue los pasos."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Toca «En la TV» y luego el control: muévete por los menús, pausa y sube el volumen sin buscar el mando. También está en el Centro de control.": {
       "extractionState": "manual",
       "localizations": {
@@ -40089,6 +40471,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "All good"
+          }
+        }
+      }
+    },
+    "Todo está en orden: «Jugar» abre el juego directo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything is in order: “Play” opens the game directly."
           }
         }
       }
@@ -45216,6 +45609,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Watched on %@ · again"
+          }
+        }
+      }
+    },
+    "Vista previa del control": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controller preview"
           }
         }
       }

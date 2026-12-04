@@ -291,4 +291,17 @@ final class GameDownloadProblemsTests: XCTestCase {
         }
         XCTAssertEqual(Set(PhoneGame.ownApps.values.map(\.scheme)).count, PhoneGame.ownApps.count, "un esquema por app")
     }
+
+    /// Fer, 4 dic 2026, con lo que su iPhone guardó de la TV: cada juego se abre con su app, no con otra ni «dentro».
+    func testEachOfFersGamesOpensInItsOwnApp() throws {
+        let bf2 = try XCTUnwrap(PhoneGame.forTV(id: "emu:xbox:820b430a6f68", title: "Star Wars: Battlefront II", system: "xbox", engine: "dukex",
+                                                hint: "4C41001A", partida: "xbox-disco"))
+        XCTAssertEqual(bf2.engine, .dukex, "Battlefront II es de Xbox: DukeX")
+        XCTAssertFalse(InsideGame.plays(engine: bf2.engine.id, console: "xbox", edition: .ultra, catalyst: false, motorConsoles: ["gba", "gb", "gbc", "nds"]),
+                       "ningún motor de dentro abre Xbox")
+        let bo2 = try XCTUnwrap(PhoneGame.forTV(id: "emu:xbox360:56b22da286d7", title: "Call of Duty: Black Ops II", system: "xbox360", engine: "xenios"))
+        XCTAssertEqual(bo2.engine, .xenios)
+        let lm3 = try XCTUnwrap(PhoneGame.forTV(id: "emu:switch:a04e1df575fa", title: "Luigi's Mansion 3", system: "switch", engine: "nx-lm3"))
+        XCTAssertEqual(lm3.id, "lm3", "Switch: su propia app (nxnative)")
+    }
 }

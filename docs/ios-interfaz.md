@@ -1891,3 +1891,13 @@ Fernando eligió EC-A, NM-A, DT-A, TM-A y FR-A («vamos con tus recomendaciones�
 Lo vigilan `DesignRulesTests+OnArt` (`testTheNameIsSaidOnce`, `testCardsHaveNoFocusRingNorEndTime`, `testComingSoonIsPosters`,
 `testCardsComeInThreeSizes`, `testDarkBandsFadeIntoThePage`)
 y `testSelectorsShareOneSize`. La TV: en `docs/producto/paridad-registro.md`.
+### Juegos: se ven sin la TV y con las piezas de siempre (4 dic 2026, prueba de Fer en el iPhone)
+
+Un juego que ya está en el iPhone no pierde su arte ni sus datos porque la TV no conteste: el arte se guarda en archivos al
+abrir la app o Juegos (y, sin TV, con lo que el caché aún tenga), y el arte guardado manda sobre el de la TV. Juegos avisa de
+la TV con el mismo aviso que Inicio (`DegradedNotice`, «Reintentar» y «Descartar»), solo a quien ya tenía una y con internet.
+Toda lista de juegos lleva la línea de datos de la ficha (consola · año · género · tamaño · con qué app), la barra de espacio
+dice qué consolas son las «Otras», y no se arman barras de avance a mano (`DSProgress`). El pie de la ficha no repite lo de
+otra parte (JF-B): el modo rápido se avisa junto a «Jugar», OneDrive lo dice su tarjeta solo si sube o falló, y el mando vive
+en Ajustes y en la pausa. Las cuida `DesignRulesTests+GamesPolish.swift`.
+
