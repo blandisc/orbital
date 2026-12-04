@@ -175,7 +175,14 @@ class _Playback(_Progress):
             raise LookupError(self.no_sources_message(kind, video_id))
         self.play_source(kind, meta_id, video_id, source.index, title, keep=keep, from_start=from_start,
                          prefs=prefs, subtitles=subtitles, sub_pick=(resume or {}).get("sub"), start_at=start_at)
-        return {"source": source.public(), "label": source_label(source)}
+        try:  # LN1: arrancó en otro idioma porque el tuyo hay que pedirlo: se dice, con la salida a «Versión»
+            notice = None if handoff else self.yours_by_request(kind, video_id, prefs, source)
+        except Exception:  # noqa: BLE001 — el aviso nunca tumba lo que ya arrancó
+            log.exception("No pude revisar si tu idioma está para pedir")
+            notice = None
+        if notice:
+            self.player.toast(f"{notice} · Pídelo a la nube en «Versión» con Y", 8)
+        return {"source": source.public(), "label": source_label(source), **({"notice": notice} if notice else {})}
 
     def play_source(self, kind: str, meta_id: str, video_id: str, index: int, title: str, keep: bool = False,
                     from_start: bool = False, prefs: streams.Preferences | None = None,

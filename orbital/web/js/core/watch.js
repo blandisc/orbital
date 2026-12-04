@@ -344,6 +344,36 @@ export function versionRows(sources = [], prefs = {}) {
     .filter((row) => row.options.length);
 }
 
+/** R3 (revisión 2 del 11 nov, como el iPhone `AllSources.pictureWords`/`soundWords`): lo que trae una versión en palabras de
+ * todos los días, sin siglas: «Dolby Vision» o «HDR»; «Dolby Atmos» o «sonido envolvente». Las siglas (HDR10+, 5.1, WEB-DL)
+ * quedan en el nombre técnico, al abrir la casilla con X. */
+export function plainFacts(src) {
+  const hdr = src?.hdr || [];
+  const picture = hdr.includes("DV") ? "Dolby Vision" : hdr.includes("HDR") || hdr.includes("HDR10+") ? "HDR" : null;
+  const sound = src?.audio === "Atmos" ? "Dolby Atmos" : src?.audio ? "sonido envolvente" : null;
+  return [picture, sound].filter(Boolean);
+}
+
+/** Nube = Real-Debrid (revisión 2 del 11 nov, como el iPhone): en «Versión» se dice «la nube», nunca «Real-Debrid» suelto.
+ * Lo que ya arranca de tu nube, «Ya está en la nube»; lo que hay que pedir, «Todavía no está en la nube: puede tardar en
+ * abrir». Lo tuyo o un enlace directo no pasa por la nube: null. */
+export function cloudLine(src) {
+  if (!src?.debrid || isOwnSource(src)) return null;
+  return src.cached ? "Ya está en la nube" : "Todavía no está en la nube: puede tardar en abrir";
+}
+
+/** LN1 (Fernando, 12 nov 2026, Los Simpson T11E2): tu doblaje existe pero ninguna que arranca ya lo trae: arriba de «Versión»,
+ * «Hay latino, pero hay que pedirlo a la nube» (como el iPhone, VersionYoursAside). `groups`: { now, ask } de versionRows;
+ * solo cuenta lo seguro (un «tal vez» no). null si tu idioma arranca ya o no está para pedir. */
+export function yoursAside(groups, prefs = {}) {
+  const want = prefs.audio === "es" && ["es-419", "es-ES"].includes(prefs.spanish) ? prefs.spanish : null;
+  if (!want) return null;
+  const sure = (rows) => (rows || []).find((row) => row.code === want && row.options.some((o) => o.proof !== "maybe"));
+  if (sure(groups?.now)) return null;
+  const row = sure(groups?.ask);
+  return row ? `Hay ${row.name.toLowerCase()}, pero hay que pedirlo a la nube` : null;
+}
+
 /** Los idiomas de una versión en una línea: los seguros con su prueba y los «tal vez» resumidos (una de Crunchyroll trae
  * nueve banderas). `focus`: el idioma de la fila enfocada, que se nombra aunque sea «tal vez». */
 export function languageLine(src, focus = null) {

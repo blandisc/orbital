@@ -246,3 +246,25 @@ test("FI-2 (Fernando, 25 nov 2026: se queda así): prendido, el pie dice lo que 
   assert.equal(downloadAction({ status: "done" }).verb, "Borrar la descarga");
   assert.equal(debridAction(42).verb, "Ver tu pedido");
 });
+
+test("R3 y nube = Real-Debrid: «Versión» en palabras de todos los días y «la nube», como el iPhone", async () => {
+  const { plainFacts, cloudLine } = await import("../../orbital/web/js/core/watch.js");
+  assert.deepEqual(plainFacts({ hdr: ["DV", "HDR10+"], audio: "Atmos" }), ["Dolby Vision", "Dolby Atmos"]);
+  assert.deepEqual(plainFacts({ hdr: ["HDR10+"], audio: "5.1" }), ["HDR", "sonido envolvente"]);
+  assert.deepEqual(plainFacts({ hdr: [], audio: "" }), []);
+  assert.equal(cloudLine({ debrid: true, cached: true }), "Ya está en la nube");
+  assert.equal(cloudLine({ debrid: true, cached: false }), "Todavía no está en la nube: puede tardar en abrir");
+  assert.equal(cloudLine({ debrid: false, cached: true }), null);
+  for (const text of [cloudLine({ debrid: true, cached: true }), cloudLine({ debrid: true })]) assert.ok(!text.includes("Real-Debrid"));
+});
+
+test("LN1: «Hay latino, pero hay que pedirlo a la nube» solo si tu doblaje no arranca ya y sí está para pedir", async () => {
+  const { yoursAside } = await import("../../orbital/web/js/core/watch.js");
+  const prefs = { audio: "es", spanish: "es-419" };
+  const latino = { code: "es-419", name: "Latino", options: [{ proof: "name" }] };
+  const english = { code: "en", name: "Inglés", options: [{ proof: "original" }] };
+  assert.equal(yoursAside({ now: [english], ask: [latino] }, prefs), "Hay latino, pero hay que pedirlo a la nube");
+  assert.equal(yoursAside({ now: [latino, english], ask: [latino] }, prefs), null);
+  assert.equal(yoursAside({ now: [english], ask: [{ ...latino, options: [{ proof: "maybe" }] }] }, prefs), null);
+  assert.equal(yoursAside({ now: [english], ask: [latino] }, { audio: "en" }), null);
+});

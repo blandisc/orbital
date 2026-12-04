@@ -3,7 +3,7 @@ import { motion } from "../core/motion.js";
 import { Badge, Chip, EmptyState, ErrorState, Eyebrow, LineSkeleton } from "./ui.js";
 import { AddonMark } from "./addon-mark.js";
 import { bytes } from "../core/format.js";
-import { isOwnSource, languageLine, versionRows, versionStart, versionStep } from "../core/watch.js";
+import { cloudLine, isOwnSource, languageLine, plainFacts, versionRows, versionStart, versionStep, yoursAside } from "../core/watch.js";
 import { h, hideAfterExit, mount, svg } from "../core/dom.js";
 import { ICONS } from "../core/icons.js";
 import { Flag, Flags } from "./flag.js";
@@ -91,8 +91,7 @@ export function createSources({ onPlay, onAsk, onFirstAsk, requests = () => [], 
   let token = 0;
   let cancelExit = () => {};
 
-  const facts = (src) => [bytes(src.size), ...(src.hdr || []).map((t) => (t === "DV" ? "Dolby Vision" : t)),
-    src.audio && (src.audio === "Atmos" ? "Dolby Atmos" : src.audio)].filter(Boolean);
+  const facts = (src) => [bytes(src.size), ...plainFacts(src)].filter(Boolean); // R3: en palabras de todos los días
   const state = (src) => (src.requested ? ["Al instante · la pediste", "good"] : isOwnSource(src) || src.cached ? ["Al instante", "good"]
     : src.debrid ? ["Tarda en empezar", "warn"] : [src.addon, null]);
   // T8-A: ¿ya se pidió? (la libreta, por la huella de la versión). Lo olvidado y la lápida no cuentan.
@@ -200,7 +199,7 @@ export function createSources({ onPlay, onAsk, onFirstAsk, requests = () => [], 
     const more = opt.all.length > 1 ? `X: ${seeAll(opt)}` : ""; // FI-9: qué hace X («las 23 de aquí» no lo decía)
     mount(why,
       h("span", { class: "sources__why-langs" }, ...sureFlags(src), languageLine(src, rows[at.row].code) || src.languages?.join(" + ") || "No dice idioma"),
-      h("span", { class: "sources__why-more" }, [src.other_episode ? "El nombre dice otra temporada" : src.other_title && "El nombre no dice este título", src.site, more].filter(Boolean).join(" · ")));
+      h("span", { class: "sources__why-more" }, [src.other_episode ? "El nombre dice otra temporada" : src.other_title && "El nombre no dice este título", cloudLine(src), src.site, more].filter(Boolean).join(" · ")));
   }
 
   function renderCell() {
@@ -321,7 +320,9 @@ export function createSources({ onPlay, onAsk, onFirstAsk, requests = () => [], 
       start = { ...at };
       // PT7 (Fernando, 4 nov): sin nada al instante, el aviso del iPhone arriba: «Real-Debrid aún no tiene este título.»
       // FI-10: sin versiones no se explica «Al instante» (no hay ninguna).
+      const aside = yoursAside(groups, prefs); // LN1: «Hay latino, pero hay que pedirlo a la nube»
       subtitle.textContent = !rows.length ? "" : !groups.now.length ? "Tu nube aún no tiene este título. Se piden y te aviso cuando estén."
+        : aside ? `${aside}: está abajo, en «Hay que pedirlas».`
         : rows.some((row) => row.ask)
           ? "«Al instante»: arranca en segundos. Las de abajo, la nube primero las baja: se piden y te avisa." // RX4-A
           : "«Al instante»: arranca en segundos.";

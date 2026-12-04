@@ -249,6 +249,19 @@ class _Sources(_Accounts):
             return None
         return {"label": f"Pedir a la nube en {streams.LANG_NAMES.get(want, want).lower()}", "hash": pick.info_hash}
 
+    def yours_by_request(self, kind: str, video_id: str, prefs: streams.Preferences, chosen: streams.Source) -> str | None:
+        """LN1 (Fernando, 12 nov 2026, Los Simpson T11E2 con la ruleta: «me salen puros episodios en inglés»): lo que se abre
+        solo (la ruleta, un canal, «Ver», «Continuar») arranca en otro idioma porque el tuyo hay que pedirlo. Se sigue
+        poniendo la mejor que arranca (la regla no cambia), pero se dice: «No está en latino al instante». None si suena en
+        tu idioma o el tuyo no está para pedir. Como el iPhone, `.yoursOnlyByRequest`."""
+        want = prefs.spanish if prefs.audio == "es" and prefs.spanish in streams.SPANISH_VARIANTS else None
+        if not want or want in chosen.audio_langs:
+            return None
+        found = self.stream_sources(kind, video_id, prefs)
+        if self._dub_offer(kind, video_id, prefs, found, [s for s in found if ready_now(s)]) is None:
+            return None
+        return f"No está en {streams.LANG_NAMES.get(want, want).lower()} al instante"
+
     def wanted_blocked(self, kind: str, video_id: str, prefs: streams.Preferences, found: list[streams.Source]) -> bool:
         """La versión en tu idioma existe, pero tu nube no la dejó bajar y no hay otra en tu idioma (Fernando, 18 nov:
         Los Simpson T37 E3; con tu clave, Torrentio ni la lista). La ficha lo dice en vez de «No hay en latino». Se busca

@@ -88,3 +88,19 @@ def test_latino_mejor_detectado():
     src = streams.parse(comet, "Comet", "https://comet.elfhosted.com/x/manifest.json", 0, "en")
     assert next(iter(src.audio_langs.items())) == ("es-419", "name") and src.dub == "latino"
     assert streams.comet_flags("🌎 Multi es fr") == "Multi Audio 🇪🇸 🇫🇷" and streams.comet_flags("📄 nada") == ""
+
+
+def test_ln1_lo_que_se_abre_solo_dice_que_tu_idioma_hay_que_pedirlo(library, monkeypatch):
+    # Fernando, 12 nov: la ruleta de Los Simpson ponía inglés sin decir que el latino estaba para pedir.
+    w = library.watch
+    english = source(0, "The.Simpsons.S11E02.1080p.WEB-DL", infoHash="a" * 40)
+    latino = source(1, "Los.Simpson.S11E02.720p.Latino", name="[RD download] Torrentio\n720p", infoHash="b" * 40)
+    prefs = streams.Preferences(audio="es", spanish="es-419")
+    monkeypatch.setattr(w, "stream_sources", lambda kind, video_id, prefs=None: [english, latino])
+    monkeypatch.setattr(w.rd, "client", lambda: object())
+    monkeypatch.setattr(w.rd, "refused", lambda: set())
+    assert w.yours_by_request("series", "tt0096697:11:2", prefs, english) == "No está en latino al instante"
+    assert w.yours_by_request("series", "tt0096697:11:2", prefs, latino) is None  # ya suena en tu idioma
+    monkeypatch.setattr(w, "stream_sources", lambda kind, video_id, prefs=None: [english])
+    monkeypatch.setattr(w.rd, "candidates", lambda kind, video_id, prefs: [])
+    assert w.yours_by_request("series", "tt0096697:11:2", prefs, english) is None  # ni para pedir: no se promete
