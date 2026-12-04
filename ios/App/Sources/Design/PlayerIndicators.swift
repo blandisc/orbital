@@ -147,10 +147,8 @@ struct DSSpeedPill: View {
 
     var body: some View {
         HStack(spacing: DS.Space.s2) {
-            Image(systemName: "forward.fill")
-                .font(DS.TextRecipe.label.font)
-                // Solo mientras mantienes: fijo, quieto (no distrae mientras ves).
-                .symbolEffect(.variableColor.iterative.dimInactiveLayers.nonReversing, options: .repeating, isActive: holding && !reduceMotion)
+            // Quieto siempre (Fernando, 4 dic 2026: «quítale que parpadee»).
+            Image(systemName: "forward.fill").font(DS.TextRecipe.label.font)
             Text(verbatim: "2×").font(DS.TextRecipe.labelLarge.font).monospacedDigit()
             if holding || locked {
                 ZStack {
@@ -158,13 +156,11 @@ struct DSSpeedPill: View {
                     Circle().trim(from: 0, to: holding ? progress : (locked ? 1 : 0))
                         .stroke(DS.text, style: StrokeStyle(lineWidth: DS.PlayerPanel.speedRingWidth, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    if locked {
-                        // El candado fino y chico dentro de la línea fina (antes en negritas llenaba el círculo).
-                        Image(systemName: "lock.fill")
-                            .font(DS.TextRecipe.caption.font)
-                            .imageScale(.small)
-                            .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
-                    }
+                    // Como X: abierto mientras mantienes; al llenarse el círculo se cierra. Fino y chico dentro de la línea fina.
+                    Image(systemName: locked ? "lock.fill" : "lock.open.fill")
+                        .font(DS.TextRecipe.caption.font)
+                        .imageScale(.small)
+                        .contentTransition(.symbolEffect(.replace))
                 }
                 .frame(width: DS.PlayerPanel.ring, height: DS.PlayerPanel.ring)
                 .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))

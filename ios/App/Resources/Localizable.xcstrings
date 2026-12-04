@@ -43565,6 +43565,17 @@
         }
       }
     },
+    "Velocidad 2×, sin fijar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2× speed, unlocked"
+          }
+        }
+      }
+    },
     "Velocidad normal": {
       "extractionState": "manual",
       "localizations": {

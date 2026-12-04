@@ -268,26 +268,12 @@ extension PlayerScreen {
     /// «Saltar intro» (o «Saltar resumen»): abajo a la derecha, justo encima de la barra de avance (donde lo buscas al verla).
     @ViewBuilder func skipIntro(_ model: PlayerModel) -> some View {
         if model.skipIntroTo != nil {
-            // Sólida (papel): lo único que se ofrece en ese momento, se distingue del vidrio de los demás.
-            // Con una raya abajo que se llena mientras pasa la intro (cuánto falta) y el ícono de «al final»: lo que hace es
-            // llevarte al final del tramo (3 dic 2026, «pulir ese botón»).
+            // Vidrio con el papel que lo va llenando de izquierda a derecha mientras pasa la intro (Fernando, 4 dic 2026: «que se
+            // vaya llenando el botón… que no se trabe»). Entre un aviso del motor y otro avanza solo con el reloj, así no se detiene.
             Button(model.skipKind == .recap ? "Saltar resumen" : "Saltar intro", systemImage: "forward.end.fill") { Task { await model.skipIntro() } }
                 .fontWeight(DS.Weight.strong)
-                .dsPrimaryButton().dsControlSize(.regular)
-                .overlay(alignment: .bottom) {
-                    GeometryReader { geo in
-                        Capsule().fill(DS.onPrimary.opacity(DS.Opacity.faint))
-                            .overlay(alignment: .leading) {
-                                Capsule().fill(DS.onPrimary).frame(width: geo.size.width * model.skipProgress)
-                            }
-                            .animation(DS.Marquee.travel(DS.PlayerPanel.skipProgressStep), value: model.skipProgress)
-                    }
-                    .frame(height: DS.PlayerPanel.skipProgressHeight)
-                    .padding(.horizontal, DS.Space.s6)
-                    .padding(.bottom, DS.Space.s1)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                }
+                .buttonStyle(.glass).dsControlSize(.regular)
+                .background { SkipFill(progress: model.skipProgress, span: model.skipSpan, rate: model.snapshot.state == .playing ? Double(model.rate) : 0) }
                 .fixedSize()
                 .transition(.opacity.combined(with: .move(edge: .trailing)))
                 .accessibilityIdentifier("player-skip-intro")
@@ -446,5 +432,30 @@ extension PlayerScreen {
             insertion: .move(edge: edge).combined(with: .opacity).combined(with: .scale(scale: DS.PlayerPanel.dockEnterScale, anchor: anchor))
                 .animation(DS.Motion.spring(reduceMotion)),
             removal: .move(edge: edge).combined(with: .opacity).animation(DS.Motion.snap(reduceMotion)))
+    }
+}
+
+/// El relleno de «Saltar intro»: el papel crece con lo que va de la intro. Entre dos avisos del motor sigue avanzando al ritmo del
+/// video (sin brincos ni pausas); con el video en pausa se queda quieto.
+private struct SkipFill: View {
+    let progress: Double
+    let span: Double?
+    let rate: Double
+    @State private var anchor = (value: 0.0, at: Date())
+
+    var body: some View {
+        TimelineView(.animation(paused: rate == 0 || span == nil)) { context in
+            let elapsed = context.date.timeIntervalSince(anchor.at)
+            let ahead = span.map { min(elapsed, DS.PlayerPanel.skipProgressStep * 4) * rate / $0 } ?? 0
+            GeometryReader { geo in
+                Capsule().fill(DS.text.opacity(DS.Opacity.selectedFill * 2))
+                    .frame(width: geo.size.width * min(1, max(0, anchor.value + ahead)))
+            }
+        }
+        .clipShape(Capsule())
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear { anchor = (progress, Date()) }
+        .onChange(of: progress) { _, new in anchor = (new, Date()) }
     }
 }

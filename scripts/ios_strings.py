@@ -1350,7 +1350,7 @@ TRANSLATIONS = {
     "Lo mejor disponible": "Best available",
     "Sale pronto": "Coming up", "Ver todo": "See all",
     # Entradas de recomendación (EN1–EN8, 3 dic 2026)
-    "Avísame": "Remind me", "Ya no te aviso": "I won't remind you", "%@, la que sigue": "%@, up next", "Te aviso ese día": "I'll remind you that day", "Estrenos en cines": "In theaters soon",
+    "Avísame": "Remind me", "Ya no te aviso": "I won't remind you", "Velocidad 2×, sin fijar": "2× speed, unlocked", "%@, la que sigue": "%@, up next", "Te aviso ese día": "I'll remind you that day", "Estrenos en cines": "In theaters soon",
     "Llega pronto": "Coming soon", "Para terminar la saga": "To finish the saga", "Después: %@": "Next: %@",
     "La que tienes": "Current", "Sigue en tu Orbital": "Now on your Orbital",
     "Tamaño": "Size", "Tarda en empezar": "Slow to start", "Ventana": "Window", "Idiomas": "Languages", "Otros": "Others",

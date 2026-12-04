@@ -68,6 +68,7 @@ extension PlayerScreen {
         drag.fastForwardHolding = true
         drag.fastForwardLingerTask?.cancel()
         drag.fastForwardLockTask?.cancel()
+        drag.fastForwardMoveStart = nil; drag.fastForwardLastMove = 0
         fastForwardProgress = 0
         hideTask?.cancel()
         // En vertical la pantalla queda limpia mientras el dedo sigue puesto.
@@ -81,21 +82,26 @@ extension PlayerScreen {
         Task { await model.setRate(PlaybackRules.fastForwardRate) }
     }
 
-    /// Ya fijo y manteniendo: el círculo se vacía en `fastForwardUnlockAfter`; vacío, el ×2 se quita (vibra leve).
+    /// Ya fijo y manteniendo (Fernando, 4 dic 2026): sin mover el dedo, en `fastForwardUnlockAfter` se abre el candado con un
+    /// clic (vibra) y sigues en ×2 mientras mantienes; al soltar vuelve a la velocidad de antes.
     func emptyLockRing(_ model: PlayerModel) {
         fastForwardProgress = 1
         withAnimation(DS.Motion.unlockRing(reduceMotion)) { fastForwardProgress = 0 }
         drag.fastForwardLockTask = Task {
             do { try await Task.sleep(for: .seconds(DS.Timing.fastForwardUnlockAfter)) } catch { return }   // soltaste antes
             guard drag.fastForwardHolding, drag.fastForwardLocked else { return }
-            endFastForward(model, force: true)
+            withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = false }
+            drag.fastForwardMoveStart = drag.fastForwardLastMove   // para volver a fijarlo hay que mover desde aquí
+            AccessibilityNotification.Announcement("Velocidad 2×, sin fijar").post()
         }
     }
 
     /// Manteniendo (sin fijar): moverte hacia arriba o hacia abajo desde donde apoyaste llena el círculo; lleno, se fija.
     func fastForwardDrag(translationY: CGFloat) {
+        drag.fastForwardLastMove = translationY
         guard drag.fastForwardHolding, drag.isFastForwarding, !drag.fastForwardLocked else { return }
-        fastForwardProgress = Double(min(1, abs(translationY) / DS.Gesture.fastForwardLockDrag))
+        let start = drag.fastForwardMoveStart ?? 0   // desde donde apoyaste el dedo (o desde donde se abrió el candado)
+        fastForwardProgress = Double(min(1, abs(translationY - start) / DS.Gesture.fastForwardLockDrag))
         guard fastForwardProgress >= 1 else { return }
         withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = true }
         AccessibilityNotification.Announcement("Velocidad 2×, fija").post()

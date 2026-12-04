@@ -28,6 +28,10 @@ final class PlayerDragState {
     var fastForwardOwnsTouch = false
     /// Lo que llena el círculo y, lleno, lo fija; se cancela al soltar.
     var fastForwardLockTask: Task<Void, Never>?
+    /// Dónde iba el dedo al empezar a contar el movimiento que fija el ×2 (al abrir el candado se vuelve a contar desde ahí).
+    var fastForwardMoveStart: CGFloat?
+    /// El último movimiento del dedo mientras mantiene (para saber desde dónde contar al abrir el candado).
+    var fastForwardLastMove: CGFloat = 0
     /// Al soltar un ×2 fijo el aviso se queda `DS.Timing.fastForwardNoticeFor` y se va (vuelve con los controles).
     var fastForwardLinger = false
     var fastForwardLingerTask: Task<Void, Never>?
