@@ -257,21 +257,26 @@ struct ForYouBand: View {
 
     /// PV-A (Fernando, 3 dic 2026: «para esta noche viene muy similar a lo que viene en la pantalla principal»): lo de la
     /// banda, sin nada que ya salga en otra fila de aquí, y elegido por estado de ánimo (`Mood`): de las que tienen suficientes,
-    /// una distinta cada día. Siempre llena: si el ánimo no alcanza, se completa con lo demás que no se repite y, al final,
-    /// con lo que sí.
+    /// una distinta cada día. Siempre llena, y bajo un ánimo solo van los suyos (4 dic 2026, con la TV: «De miedo» traía una
+    /// comedia navideña de relleno): un ánimo sale si tiene `moodMinimum` nuevos y `bandCount` en total (los repetidos de
+    /// otra fila, al final). Sin ánimo («Lo que todos están viendo»), lo que no se repite y, al final, lo que sí.
     static func pick(_ model: ParaTiModel, plans: [ShelfPlan], day: Int = Calendar.current.ordinality(of: .day, in: .era, for: Date()) ?? 0) -> (mood: Mood?, items: [Suggestion]) {
         guard let source = source(plans) else { return (nil, []) }
         let elsewhere = model.visibleShelves.filter { $0.id != source.id }
         let taken = Set(elsewhere.flatMap { model.items(for: $0).prefix(DS.Entrada.bandAvoid).map(\.imdb) })
         let all = model.items(for: source).filter { !$0.wide.isEmpty }
         let fresh = all.filter { !taken.contains($0.imdb) }
-        let moods = Mood.allCases.filter { m in fresh.filter(m.fits).count >= DS.Entrada.moodMinimum }
-        let mood = moods.isEmpty ? nil : moods[day % moods.count]
-        let first = mood.map { m in fresh.filter(m.fits) } ?? []
-        let rest = fresh.filter { s in !first.contains(where: { $0.imdb == s.imdb }) }
-        let picked = Array((first + rest).prefix(DS.Entrada.bandCount))
-        guard picked.count < DS.Entrada.bandCount else { return (mood, picked) }
-        return (mood, picked + all.filter { taken.contains($0.imdb) })
+        let moods = Mood.allCases.filter { m in
+            fresh.filter(m.fits).count >= DS.Entrada.moodMinimum && all.filter(m.fits).count >= DS.Entrada.bandCount
+        }
+        if !moods.isEmpty {
+            let mood = moods[day % moods.count]
+            let again = all.filter { taken.contains($0.imdb) && mood.fits($0) }
+            return (mood, Array((fresh.filter(mood.fits) + again).prefix(DS.Entrada.bandCount)))
+        }
+        let picked = Array(fresh.prefix(DS.Entrada.bandCount))
+        guard picked.count < DS.Entrada.bandCount else { return (nil, picked) }
+        return (nil, picked + all.filter { taken.contains($0.imdb) })
     }
     static func items(_ model: ParaTiModel, plans: [ShelfPlan]) -> [Suggestion] { pick(model, plans: plans).items }
 
