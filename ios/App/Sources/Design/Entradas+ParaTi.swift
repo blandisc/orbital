@@ -81,7 +81,7 @@ struct AtmosphereBand: View {
         }
     }
 
-    private var watchLabel: some View { Label { Text("Ver") } icon: { Image(systemName: "play.fill") } }
+    private var watchLabel: some View { Label { Text("Ver ahora") } icon: { Image(systemName: "play.fill") }.frame(maxWidth: .infinity) }
 
     private func hero(_ s: Suggestion) -> some View {
         let name = titleName(s.title, id: s.imdb, kind: s.kind)
@@ -107,10 +107,12 @@ struct AtmosphereBand: View {
                     if s.kind == "movie" { Button { watch(s) } label: { watchLabel } }
                     else { TitleNavigationLink(route: s.route) { watchLabel } }
                 }
-                .dsPrimaryButton().dsControlSize(.small)
+                .dsPrimaryButton().dsControlSize(.regular)
                 .accessibilityIdentifier("band-watch")
             }
         }
+        // El marco con los colores de la que está al frente (cambia con ella): esta noche se siente como un plan, no otra fila.
+        .artFrame(s.wide)
     }
 }
 

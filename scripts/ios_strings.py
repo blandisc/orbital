@@ -20,7 +20,7 @@ OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
     # Pausa del juego dentro (PX-B · MO-B · HB-B) y el ×2 del reproductor (VX-C · PO-A), 3 dic 2026.
-    "T%@ E%@ · %@": "S%@ E%@ · %@", "Para terminar": "To finish", "Colección ": "Collection ", "Acelerando ×%lld": "Speeding up ×%lld", "Acelerar ×%lld": "Speed up ×%lld", "Botones": "Buttons",
+    "T%@ E%@ · %@": "S%@ E%@ · %@", "Para terminar": "To finish", "Aladdín": "Aladdin", "Cortas, de menos de hora y media": "Short ones, under an hour and a half", "De acción": "Action", "De miedo": "Scary", "El jorobado de Notre Dame": "The Hunchback of Notre Dame", "El rey león": "The Lion King", "Hércules": "Hercules", "La bella y la bestia": "Beauty and the Beast", "La sirenita": "The Little Mermaid", "Los clásicos de Disney": "Disney classics", "Mulán": "Mulan", "Para reír": "For a laugh", "Solo te falta una": "Just one left", "Tarzán": "Tarzan", "Te faltan %@": "%@ left", "Te quedaste en la primera": "You stopped at the first one", "Toy Story": "Toy Story", "Tu infancia": "Your childhood", "Ver la que sigue": "Watch the next one", "Colección ": "Collection ", "Acelerando ×%lld": "Speeding up ×%lld", "Acelerar ×%lld": "Speed up ×%lld", "Botones": "Buttons",
     "Conservarlo": "Keep it", "El juego, en pausa": "The game, paused", "Guardar ahora": "Save now",
     "Guarda un momento y vuelve a él cuando quieras.": "Save a moment and come back to it whenever you want.",
     "Guardar momento": "Save moment", "Momento guardado": "Moment saved", "Momento de %@": "Moment from %@",

@@ -3616,6 +3616,17 @@
         }
       }
     },
+    "Aladdín": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aladdin"
+          }
+        }
+      }
+    },
     "Alexa": {
       "extractionState": "manual",
       "localizations": {
@@ -9006,6 +9017,28 @@
         }
       }
     },
+    "Corta": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short"
+          }
+        }
+      }
+    },
+    "Cortas, de menos de hora y media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short ones, under an hour and a half"
+          }
+        }
+      }
+    },
     "Cortita": {
       "extractionState": "manual",
       "localizations": {
@@ -9610,6 +9643,17 @@
         }
       }
     },
+    "De acción": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action"
+          }
+        }
+      }
+    },
     "De ahí salen los videos. Te avisamos 14 días antes de que venza.": {
       "extractionState": "manual",
       "localizations": {
@@ -9683,6 +9727,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "From the shows you follow on Trakt. You hear as soon as it's out. From 11 pm to 8 am the alert waits for the morning; each episode gets its own alert."
+          }
+        }
+      }
+    },
+    "De miedo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scary"
           }
         }
       }
@@ -12013,6 +12068,17 @@
         }
       }
     },
+    "El jorobado de Notre Dame": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Hunchback of Notre Dame"
+          }
+        }
+      }
+    },
     "El juego cambió en la TV": {
       "extractionState": "manual",
       "localizations": {
@@ -12174,6 +12240,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The player responds to your fingers."
+          }
+        }
+      }
+    },
+    "El rey león": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Lion King"
           }
         }
       }
@@ -17692,6 +17769,17 @@
         }
       }
     },
+    "Hércules": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hercules"
+          }
+        }
+      }
+    },
     "Iba en %lld %%. Puedes reintentar o elegir otra versión.": {
       "extractionState": "manual",
       "localizations": {
@@ -18668,6 +18756,17 @@
         }
       }
     },
+    "La bella y la bestia": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beauty and the Beast"
+          }
+        }
+      }
+    },
     "La búsqueda de versiones no contesta": {
       "extractionState": "manual",
       "localizations": {
@@ -19637,6 +19736,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The week started on %@ and you haven't watched anything yet."
+          }
+        }
+      }
+    },
+    "La sirenita": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Little Mermaid"
           }
         }
       }
@@ -22084,6 +22194,17 @@
         }
       }
     },
+    "Los clásicos de Disney": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disney classics"
+          }
+        }
+      }
+    },
     "Los complementos buscan por ti": {
       "extractionState": "manual",
       "localizations": {
@@ -23416,6 +23537,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Too many active downloads · I'll request it again when a slot frees up"
+          }
+        }
+      }
+    },
+    "Mulán": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mulan"
           }
         }
       }
@@ -27317,6 +27449,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "To remember those who are gone"
+          }
+        }
+      }
+    },
+    "Para reír": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For a laugh"
           }
         }
       }
@@ -35328,6 +35471,17 @@
         }
       }
     },
+    "Solo te falta una": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just one left"
+          }
+        }
+      }
+    },
     "Solo tu iPhone o la TV pueden quitar otro aparato.": {
       "extractionState": "manual",
       "localizations": {
@@ -36282,6 +36436,17 @@
         }
       }
     },
+    "Tarzán": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarzan"
+          }
+        }
+      }
+    },
     "Te armé Inicio con lo popular de ahora.": {
       "extractionState": "manual",
       "localizations": {
@@ -36480,6 +36645,17 @@
         }
       }
     },
+    "Te faltan %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left"
+          }
+        }
+      }
+    },
     "Te faltan unos pasos de la guía.": {
       "extractionState": "manual",
       "localizations": {
@@ -36606,6 +36782,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "You'll be left without sources"
+          }
+        }
+      }
+    },
+    "Te quedaste en la primera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You stopped at the first one"
           }
         }
       }
@@ -39514,6 +39701,17 @@
         }
       }
     },
+    "Toy Story": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toy Story"
+          }
+        }
+      }
+    },
     "Traer todo tu historial": {
       "extractionState": "manual",
       "localizations": {
@@ -41582,6 +41780,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Tu infancia": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your childhood"
           }
         }
       }
@@ -43824,6 +44033,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "See the lesson"
+          }
+        }
+      }
+    },
+    "Ver la que sigue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch the next one"
           }
         }
       }

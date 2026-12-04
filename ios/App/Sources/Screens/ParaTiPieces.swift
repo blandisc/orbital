@@ -255,25 +255,53 @@ struct ForYouBand: View {
     /// De qué estante sale la banda: tendencias (o el segundo). Ese estante ya no se pinta como fila: la banda lo reemplaza.
     static func source(_ plans: [ShelfPlan]) -> ShelfPlan? { plans.first { $0.id == "trend" } ?? (plans.count > 1 ? plans[1] : nil) }
 
-    /// Lo de la banda, sin nada que ya salga en otra fila de aquí ni en «Sugerencias para ti» de Inicio (Fernando, 3 dic 2026:
-    /// «para esta noche sale casi lo mismo que sale en para ti en inicio»).
-    static func items(_ model: ParaTiModel, plans: [ShelfPlan]) -> [Suggestion] {
-        guard let source = source(plans) else { return [] }
+    /// PV-A (Fernando, 3 dic 2026: «para esta noche viene muy similar a lo que viene en la pantalla principal»): lo de la
+    /// banda, sin nada que ya salga en otra fila de aquí, y elegido por estado de ánimo (`Mood`): de las que tienen suficientes,
+    /// una distinta cada día. Siempre llena: si el ánimo no alcanza, se completa con lo demás que no se repite y, al final,
+    /// con lo que sí.
+    static func pick(_ model: ParaTiModel, plans: [ShelfPlan], day: Int = Calendar.current.ordinality(of: .day, in: .era, for: Date()) ?? 0) -> (mood: Mood?, items: [Suggestion]) {
+        guard let source = source(plans) else { return (nil, []) }
         let elsewhere = model.visibleShelves.filter { $0.id != source.id }
         let taken = Set(elsewhere.flatMap { model.items(for: $0).prefix(DS.Entrada.bandAvoid).map(\.imdb) })
         let all = model.items(for: source).filter { !$0.wide.isEmpty }
         let fresh = all.filter { !taken.contains($0.imdb) }
-        // Siempre llena (Fernando, 3 dic 2026: «siguen saliendo muy pocas películas para llenar la fila»): si lo nuevo no
-        // alcanza, se completa con lo demás de tendencias, primero lo que no se repite.
-        guard fresh.count < DS.Entrada.bandCount else { return fresh }
-        return fresh + all.filter { taken.contains($0.imdb) }
+        let moods = Mood.allCases.filter { m in fresh.filter(m.fits).count >= DS.Entrada.moodMinimum }
+        let mood = moods.isEmpty ? nil : moods[day % moods.count]
+        let first = mood.map { m in fresh.filter(m.fits) } ?? []
+        let rest = fresh.filter { s in !first.contains(where: { $0.imdb == s.imdb }) }
+        let picked = Array((first + rest).prefix(DS.Entrada.bandCount))
+        guard picked.count < DS.Entrada.bandCount else { return (mood, picked) }
+        return (mood, picked + all.filter { taken.contains($0.imdb) })
+    }
+    static func items(_ model: ParaTiModel, plans: [ShelfPlan]) -> [Suggestion] { pick(model, plans: plans).items }
+
+    /// Los estados de ánimo de «Para esta noche»: lo que dice arriba y qué títulos caben.
+    enum Mood: CaseIterable {
+        case laugh, scare, short, thrill
+        var eyebrow: Text {
+            switch self {
+            case .laugh: Text("Para reír")
+            case .scare: Text("De miedo")
+            case .short: Text("Cortas, de menos de hora y media")
+            case .thrill: Text("De acción")
+            }
+        }
+        func fits(_ s: Suggestion) -> Bool {
+            let g = Set(s.genres.map { $0.lowercased() })
+            switch self {
+            case .laugh: return g.contains("comedy")
+            case .scare: return g.contains("horror")
+            case .short: return s.kind == "movie" && (s.runtime ?? .max) <= DS.Entrada.shortMinutes
+            case .thrill: return g.contains("action") || g.contains("thriller")
+            }
+        }
     }
 
     var body: some View {
         let _ = model.track()
-        let items = Self.items(model, plans: plans)
+        let (mood, items) = Self.pick(model, plans: plans)
         if items.count >= 2 {
-            AtmosphereBand(items: items, eyebrow: Text("Lo que todos están viendo"), title: Text("Para esta noche")) { s in Task { await env.play(s) } }
+            AtmosphereBand(items: items, eyebrow: mood?.eyebrow ?? Text("Lo que todos están viendo"), title: Text("Para esta noche")) { s in Task { await env.play(s) } }
         }
     }
 }

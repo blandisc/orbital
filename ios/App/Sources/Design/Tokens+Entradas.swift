@@ -28,12 +28,31 @@ extension DS.Entrada {
     /// EN1: el póster grande de Para ti y el punto turquesa de «Nuevo».
     static let posterLarge: CGFloat = 168
     /// EN8: la banda; los pósters chicos de abajo, cuántos y qué tan borroso el fondo.
-    /// EN6: cuántos pósters de la saga caben a la vista (con menos, llenan el ancho).
-    static let sagaColumns = 3
     static let bandCount = 5, bandBlur: CGFloat = 40
         /// Cuántos de cada otra fila no se repiten en la banda (los que se ven al abrirla).
         static let bandAvoid = 12
 }
 
 extension DS.Entrada {
+}
+
+extension DS {
+    /// El marco artístico de las entradas especiales (`ArtFrame`): paspartú, filos, esquinas y brillo.
+    enum ArtFrame {
+        static let radius = DS.Radius.xl, mat = DS.Space.s4, inset = DS.Space.s1, rule: CGFloat = 1.5, mark: CGFloat = 14
+        static let faint = 0.35
+        static let scanline: CGFloat = 1, scanlineOpacity = 0.06
+    }
+}
+
+extension DS.Entrada {
+    /// SG-B: el póster grande de la que sigue en la portada de la saga y las miniaturas de las demás.
+    static let sagaHero: CGFloat = 128, sagaThumb: CGFloat = 34, sagaThumbsMax = 8
+    /// MO-A: el ancho de cada póster de un momento.
+    static let momentPoster: CGFloat = 104
+}
+
+extension DS.Entrada {
+    /// PV-A: cuántos títulos necesita un estado de ánimo para mandar en la banda, y qué es «corta» (minutos).
+    static let moodMinimum = 3, shortMinutes = 90
 }

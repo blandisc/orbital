@@ -100,6 +100,7 @@ struct HomeView: View {
             .entrance("home:picks", order: 1)
         }
         if kind != "series" { HomeSaga { openTitle = $0 }.entrance("home:saga", order: 2) }   // EN6: la saga a la que le faltan 1 o 2
+        if kind != "series" { HomeMoment().entrance("home:moment", order: 2) }   // MO-A: un momento (tu infancia con Disney)
         HomeBecause(model: because.model, kind: kind).entrance("home:because", order: 2)
         if kind != "movie" {   // solo series; la dona de «Un Simpson al azar» va en su encabezado (I9)
             HomeChannels(model: channels.model, simpsons: env.services.capabilities.personal ? { rollingSimpsons = true } : nil, simpsonsZoom: simpsonsZoom).entrance("home:channels", order: 3)
