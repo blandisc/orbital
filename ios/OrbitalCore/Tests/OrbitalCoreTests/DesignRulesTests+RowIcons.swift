@@ -14,7 +14,7 @@ extension DesignRulesTests {
     /// cerrarlo de verdad no abre nada (antes la espera iba con `try?` y el juego se abría igual).
     func testGameLaunchCanBeCancelled() throws {
         let launch = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "GameLaunchView.swift" }).lines
-        XCTAssertTrue(launch.contains { $0.contains("Text(\"Cancelar\")") }, "el telón de un juego trae «Cancelar»")
+        XCTAssertTrue(launch.contains { $0.contains("Text(\"No abrir\")") }, "el telón de un juego trae «No abrir» (como la TV)")
         XCTAssertFalse(launch.contains { $0.contains("try? await Task.sleep(for: DS.Games.curtain)") },
                        "la espera del telón se corta al cancelar (sin try?)")
         XCTAssertTrue(launch.contains { $0.contains("guard !Task.isCancelled") }, "cancelado, no se abre la app del juego")

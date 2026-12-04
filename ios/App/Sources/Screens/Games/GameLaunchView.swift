@@ -169,7 +169,7 @@ struct GameLaunchView: View {
                 // Fernando, 3 dic 2026: «cuando picas iniciar un juego sin querer… un botoncito de cancelar». Mientras el telón
                 // espera (antes de abrir la app), además de la ✕.
                 if !rapid, !rapidFailed {
-                    Button { close(nil) } label: { Text("Cancelar").frame(maxWidth: .infinity) }
+                    Button { close(nil) } label: { Text("No abrir").frame(maxWidth: .infinity) }   // como el telón de la TV (TB-46); SB-1: nada de «Cancelar» a secas
                         .dsSecondaryButton().dsControlSize(.large)
                         .accessibilityIdentifier("game-launch-cancel")
                 }
@@ -193,7 +193,7 @@ struct GameLaunchView: View {
         }
         guard !Demo.has("-demo-game-hold") else { return }
         if here { await openInside(phone); return }
-        // Cerraste el telón o tocaste «Cancelar»: no se abre nada (antes `try?` seguía y abría el juego igual).
+        // Cerraste el telón o tocaste «No abrir»: no se abre nada (antes `try?` seguía y abría el juego igual).
         do { try await Task.sleep(for: DS.Games.curtain) } catch { return }
         let since = Date()
         // En el simulador no hay consolas: se finge el regreso (con `-demo-jit`, después de pasar por el modo rápido fingido).

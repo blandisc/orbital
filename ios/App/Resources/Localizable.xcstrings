@@ -24659,6 +24659,17 @@
         }
       }
     },
+    "No abrir": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't open"
+          }
+        }
+      }
+    },
     "No cabe": {
       "extractionState": "manual",
       "localizations": {
