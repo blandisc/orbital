@@ -40,9 +40,10 @@ struct HomeMoment: View {
 
     var body: some View {
         if let moment, let first = moment.titles.first {
-            VStack(alignment: .leading, spacing: DS.Space.s4) {
+            // CR-3: el título afuera del marco, como la saga (la misma familia); adentro, solo los pósters.
+            VStack(alignment: .leading, spacing: DS.Space.s2) {
                 DSSectionHead(title: Text(moment.heading), trailing: Text(verbatim: moment.span).monospacedDigit(), eyebrow: Text(moment.eyebrow), quiet: true)
-                .padding(.horizontal, DS.ArtFrame.inset)
+                    .padding(.horizontal, DS.Space.gutter)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: DS.Space.s2) {
                         ForEach(moment.titles, id: \.0) { imdb, title, year in
@@ -67,11 +68,11 @@ struct HomeMoment: View {
                 .scrollTargetBehavior(.viewAligned)
                 .rowEdge(.inCard)
                 .pagingArrows()   // C4: ‹ › con el puntero
+                .onArt()
+                .artFrame(String(format: ForYou.metahubBackground, first.0), style: .keepsake)
+                .clipShape(RoundedRectangle(cornerRadius: DS.ArtFrame.radius, style: .continuous))
+                .padding(.horizontal, DS.Space.gutter)
             }
-            .onArt()
-            .artFrame(String(format: ForYou.metahubBackground, first.0), style: .keepsake)
-            .clipShape(RoundedRectangle(cornerRadius: DS.ArtFrame.radius, style: .continuous))
-            .padding(.horizontal, DS.Space.gutter)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("home-moment")
         }

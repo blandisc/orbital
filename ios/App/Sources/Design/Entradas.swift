@@ -149,7 +149,7 @@ struct SagaMosaic: View {
             DSSectionHead(title: Text(verbatim: Self.cleanName(saga.name)), eyebrow: Text("Para terminar"), quiet: true)
                 .padding(.horizontal, DS.Space.gutter)
             VStack(alignment: .leading, spacing: DS.Space.s4) {
-                Text(Self.phrase(saga)).recipe(.cardTitle, color: DS.text)
+                Text(Self.phrase(saga)).recipe(.body, color: DS.text)   // CR-2: un solo título (el de arriba); la frase, a voz de texto
                 HStack(alignment: .top, spacing: DS.Space.s4) {
                     ForEach(saga.parts.prefix(DS.Entrada.sagaThumbsMax)) { part($0, isNext: $0.id == next.id) }
                 }
@@ -184,7 +184,7 @@ struct SagaMosaic: View {
                     }
                 Text(verbatim: name(p)).recipe(.caption, color: p.watched ? DS.textMuted : DS.text).lineLimit(2)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: DS.Entrada.sagaPart, alignment: .leading)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(p.watched ? Text("\(name(p)), vista") : isNext ? Text("\(name(p)), la que sigue") : Text(verbatim: name(p)))

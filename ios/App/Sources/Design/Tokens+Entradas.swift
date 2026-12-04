@@ -48,6 +48,9 @@ extension DS {
 extension DS.Entrada {
     /// SG-B: cuántas partes de la saga caben lado a lado.
     static let sagaThumbsMax = 4
+    /// CR-1 (crítica del 4 dic 2026): el ancho tope de cada parte; con dos, los pósters a media pantalla hacían la saga
+    /// más alta que la pantalla.
+    static let sagaPart: CGFloat = 132
     /// MO-A: el ancho de cada póster de un momento.
     static let momentPoster: CGFloat = 104
 }
