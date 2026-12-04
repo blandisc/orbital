@@ -87,7 +87,9 @@ final class Dispositivo {
     /// Abre `bundleID` en marcha (cerrando la que hubiera; queda al frente) y le pasa el depurador a `guion` mientras el latido
     /// mantiene viva la conexión y el vigilante cuida que no se quede detenida. `guion` devuelve si soltó la app: si no, o si
     /// algo falla después de abrirla, la app se cierra (nunca se queda detenida al frente).
-    func depurar(bundleID: String, entorno: [String: String], paso: (String) -> Void,
+    /// Con `pid` (GC-B, 4 dic 2026) no abre nada: se pega a una app que ya corre al frente (Orbital misma, que pidió el modo
+    /// rápido para sí); si se atora, el vigilante la cierra igual.
+    func depurar(bundleID: String, entorno: [String: String], pid yaAbierta: UInt64? = nil, paso: (String) -> Void,
                  guion: (_ pid: UInt64, _ depurador: OpaquePointer, _ vigilante: Vigilante) -> Bool) throws {
         var tunel = try abrirTunel("OrbitalJIT")
         defer { tunel.cerrar() }
@@ -109,7 +111,7 @@ final class Dispositivo {
         defer { debug_proxy_free(depurador) }
 
         // En marcha, nunca en pausa: si de aquí en adelante algo se atora, la app sigue viva y el vigilante la cierra.
-        let pid = try lanzar(bundleID, entorno: entorno, suspendida: false, cerrarOtra: true, remoto: remoto)
+        let pid = try yaAbierta ?? lanzar(bundleID, entorno: entorno, suspendida: false, cerrarOtra: true, remoto: remoto)
         paso("abierta")
 
         let datos = emparejamiento, puerto = puerto

@@ -1,0 +1,77 @@
+# GC-B, la prueba chica (4 dic 2026): una app aparte con la extensión auxiliar que la depura a ella misma. No es parte de
+# Orbital ni de la CI; la arma ios/scripts/prueba-jit-propio.sh con la librería idevice de ios/Vendor/idevice. Solo iPhone.
+name: PruebaJIT
+options:
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: B7KRCF776Z
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    SUPPORTED_PLATFORMS: iphoneos
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  PruebaJIT:
+    type: application
+    platform: iOS
+    sources:
+      - path: Prueba
+    dependencies:
+      - target: OrbitalJITHelper
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: mx.iracheta.orbital.jitpropio
+        SWIFT_OBJC_BRIDGING_HEADER: Prueba/Puente.h
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Prueba JIT
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.0"
+    entitlements:
+      path: Build/PruebaJIT.entitlements
+      properties:
+        keychain-access-groups: [$(AppIdentifierPrefix)mx.iracheta.orbital.partidas]
+    info:
+      path: Build/PruebaJIT-Info.plist
+      properties:
+        NSLocalNetworkUsageDescription: Para encontrar el servicio de depuración del propio iPhone.
+        NSBonjourServices: [_remotepairing._tcp]
+  OrbitalJITHelper:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Ayudante
+      - path: ../Sources
+        excludes: [OrbitalJIT.swift]   # la clase del motor de DukeX; aquí manda AyudanteJIT
+      - path: ../Guion
+      - path: ../Recursos
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: mx.iracheta.orbital.jitpropio.JITHelper
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.0"
+        IDEVICE: $(PROJECT_DIR)/../../../Vendor/idevice
+        SWIFT_INCLUDE_PATHS: $(inherited) $(IDEVICE)
+        HEADER_SEARCH_PATHS: $(inherited) $(IDEVICE)
+        LIBRARY_SEARCH_PATHS: $(inherited) $(IDEVICE)
+        OTHER_LDFLAGS: $(inherited) -lidevice_ffi
+    info:
+      path: Build/Ayudante-Info.plist
+      properties:
+        CFBundleDisplayName: Orbital JIT
+        CFBundlePackageType: XPC!
+        NSLocalNetworkUsageDescription: Para encontrar el servicio de depuración del propio iPhone.
+        NSBonjourServices: [_remotepairing._tcp]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ar.viewer
+          NSExtensionPrincipalClass: AyudanteJIT
+          NSExtensionAttributes:
+            NSExtensionActivationRule: FALSEPREDICATE
+        XPCService:
+          ServiceType: Application
+          _MultipleInstances: true
+          _ProcessType: App
