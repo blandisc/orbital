@@ -21,7 +21,7 @@ import { createBackdrop } from "./components/backdrop.js";
 import { doorLine } from "./components/decide.js";
 import { createForYou } from "./components/foryou.js";
 import { createHero } from "./components/hero.js";
-import { createHome } from "./components/home.js";
+import { createHome, SAGA_PLAY } from "./components/home.js";
 import { consoleGames, gameConsoles } from "./core/games.js";
 import { createGamePage } from "./components/game-page.js";
 import { createGames } from "./components/games.js";
@@ -554,8 +554,9 @@ function renderHints() {
     const item = target?.item;
     return ui.hints.render(homeHints(g, target, {
       running: state.running?.managed ? state.running : null,
-      primary: item && primaryLabel(item, state.running?.id),
+      primary: target?.play ? SAGA_PLAY : item && primaryLabel(item, state.running?.id),
       alt: item && altLabel(item),
+      play: !!target?.play, // SG-B: el pie dice «Ver la que sigue» y «Ficha» aunque lo de arriba ya los enseñe
       sections: visibleSections(state.allRows).length,
       // El destacado enseña sus botones (A, X, Y) también con un renglón enfocado: enseña ese renglón.
       // Lo de arriba sigue al foco en todas las filas (D4-B) y enseña sus botones: el pie no los repite.
@@ -1890,7 +1891,9 @@ async function toggleComing(item) {
   show(on);
   try {
     await api.comingRemind(item.coming.tmdb_id, item.title, item.coming.release, on);
-    ui.toast.show(on ? `Te aviso el ${item.coming.date}` : "Ya no te aviso", { tone: on ? "success" : "info", detail: item.title });
+    // Pedirlo otra vez lo quita (4 dic 2026, como el iPhone): «Ya no te aviso» con «Deshacer» (Y, o tocar el aviso).
+    if (on) ui.toast.show(`Te aviso el ${item.coming.date}`, { tone: "success", detail: item.title });
+    else undoable("Ya no te aviso", item.title, () => toggleComing(item));
   } catch (err) {
     show(!on);
     ui.toast.show("No pude guardar el aviso", failure(retry(() => toggleComing(item)), { err }));

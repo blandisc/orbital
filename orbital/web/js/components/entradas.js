@@ -77,65 +77,31 @@ export function sagaPhrase(saga) {
   return `Te faltan ${left}`;
 }
 
-/** Cuántas partes caben en miniatura (`DS.Entrada.sagaThumbsMax`) y cuáles: las que rodean a la que sigue (con 12, la que
- * sigue siempre se ve; el iPhone enseña las primeras ocho). */
-export const SAGA_THUMBS = 8;
-export function sagaWindow(parts, next, max = SAGA_THUMBS) {
-  if (parts.length <= max) return parts;
-  const at = Math.max(0, parts.findIndex((p) => p.imdb === next.imdb));
-  const from = Math.min(Math.max(0, at - Math.floor(max / 2)), parts.length - max);
-  return parts.slice(from, from + max);
+/** El título de la saga: su nombre y, debajo, la frase tuya (`SagaMosaic`, 4 dic 2026: sin «1 de 2 vistas»; lo que llevas
+ * lo dicen los pósters). «Para terminar» lo dice lo de arriba al enfocar una parte. */
+export function SagaHead(saga) {
+  return h("div", { class: "saga__head" }, SectionHead(sagaName(saga.name)), h("p", { class: "saga__phrase" }, sagaPhrase(saga)));
 }
 
-/** El título de la fila: el nombre de la saga y «1 de 2 vistas» al lado (`SagaMosaic`). «Para terminar» no se repite aquí:
- * en la TV ya lo dice lo de arriba al enfocarla (se leía dos veces, una encima de la otra). */
-export function SagaHead(saga) {
-  return SectionHead(sagaName(saga.name), { className: "saga__head",
-    end: h("span", { class: "saga__count" }, `${saga.seen} de ${saga.total} vistas`) });
+/** Las partes de la saga, todas en orden, como títulos (`saga.parts`): cada una sabe si es la que sigue. */
+export function sagaParts(saga) {
+  return saga.parts.map((p) => ({ ...sagaItems({ next: p, parts: [] })[0], subtitle: p.year ? String(p.year) : "",
+    saga: { seen: !!p.seen, next: p.imdb === saga.next.imdb } }));
 }
 
 /**
- * EN6 · SG-B «Para terminar» (Fernando, 3 dic 2026: «no quiero renglones sin chiste, quiero algo personalizado»; `SagaMosaic`
- * del iPhone): la saga es una portada, no una fila. Dentro del marco artístico con los colores de la que sigue, su fondo
- * apagado; a la izquierda su póster grande y, a la derecha, una frase tuya («Te quedaste en la primera»), su nombre y su año,
- * en qué parte vas (toda la saga en miniatura: las vistas apagadas con su línea, la que sigue con una línea turquesa) y «Ver
- * la que sigue» a todo lo ancho, al pie, alineado con el póster. Sirve con 2 o con 12.
- *
- * Es una sola pieza enfocable (`focusId`): A (o el clic o el dedo en el póster o en el botón) pone la que sigue; tocar una
- * miniatura con el dedo o el mouse la abre (`onPart`).
+ * EN6 · SG-B «Para terminar» (Fernando, 4 dic 2026, `SagaMosaic` del iPhone desde f10d1fd1): toda la saga en pósters, lado
+ * a lado, dentro del marco con los colores de la que sigue. Lo que llevas se entiende por el dibujo: las vistas apagadas con
+ * su palomita; la que sigue con el filo turquesa y el ▶. Sin botón ni póster de fondo. Sirve con 2 o con 12 (la fila se
+ * recorre de lado).
  */
-export function SagaCover(saga, { focusId = null, glyph = null, onPlay = null, onPart = null } = {}) {
-  const next = saga.next;
-  const backdrop = next.backdrop || metahub("background", next.imdb);
-  const part = (p) => {
-    const isNext = p.imdb === next.imdb;
-    const thumb = h("span", { class: ["saga-cover__part", p.seen && "saga-cover__part--seen", isNext && "saga-cover__part--next"],
-      role: "button", "aria-label": p.seen ? `${p.title}, vista` : p.title },
-    h("img", { class: "saga-cover__thumb", src: p.poster || metahub("poster", p.imdb), alt: "", decoding: "async" }),
-    h("span", { class: "saga-cover__line", "aria-hidden": "true" }));
-    // Una pieza de adentro: no pone la que sigue (el clic de la portada), abre la suya.
-    thumb.addEventListener("click", (event) => { event.stopPropagation(); onPart?.(p); });
-    return thumb;
-  };
-  const poster = h("img", { class: "saga-cover__poster", src: next.poster || metahub("poster", next.imdb), alt: "", decoding: "async" });
-  const cover = ArtFrame([
-    h("img", { class: "saga-cover__art", src: backdrop, alt: "", decoding: "async", "aria-hidden": "true" }),
-    h("div", { class: "saga-cover__body" },
-      poster,
-      h("div", { class: "saga-cover__info" },
-        Eyebrow(sagaPhrase(saga), { tag: "p", className: "saga-cover__phrase" }),
-        h("div", { class: "saga-cover__name" },
-          h("strong", { class: "saga-cover__title" }, next.title),
-          next.year && h("span", { class: "saga-cover__year" }, String(next.year))),
-        h("div", { class: "saga-cover__parts", role: "group", "aria-label": `${saga.seen} de ${saga.total} vistas` },
-          sagaWindow(saga.parts, next).map(part)),
-        Button({ label: "Ver la que sigue", glyph, variant: "primary", onPress: (event) => { event?.stopPropagation(); onPlay?.(); } }))),
-  ], { art: backdrop, className: "saga-cover" });
-  if (focusId) cover.dataset.focusId = focusId;
-  cover.setAttribute("role", "button");
-  cover.setAttribute("aria-label", `${sagaPhrase(saga)}: ${next.title}. Ver la que sigue`);
-  cover.addEventListener("click", () => onPlay?.());
-  return cover;
+export function SagaPart(item, options = {}) {
+  const card = Card(item, { ...options, caption: true });
+  const { seen, next } = item.saga;
+  card.classList.add("card--saga", ...[seen && "card--saga-seen", next && "card--saga-next"].filter(Boolean));
+  card.setAttribute("aria-label", seen ? `${item.title}, vista` : next ? `${item.title}, la que sigue` : item.title);
+  if (seen || next) card.append(h("span", { class: ["saga__mark", next && "saga__mark--next"], "aria-hidden": "true" }, svg(seen ? ICONS.check : ICONS.play)));
+  return card;
 }
 
 /** MO-A: el título del momento, dentro de su marco: «Tu infancia» arriba, el nombre y los años («1989–1999») al lado. */
@@ -162,12 +128,12 @@ export const BAND_COUNT = 5; // DS.Entrada.bandCount
 /**
  * EN8 «Para esta noche» (PV-A, Fernando, 3 dic 2026; como `AtmosphereBand` + `ForYouBand` del iPhone, 0b4cdc36): una franja
  * fija debajo del mosaico de Para ti con cinco tendencias que no salen en otra fila, elegidas por el ánimo del día
- * (`/api/foryou/tonight`). De fondo, la enfocada borrosa y oscura que se desvanece arriba y abajo (FR-A); a la izquierda, en
- * su marco artístico (`ArtFrame`, con los colores de su arte), la enfocada en paisaje con su logo y «Ver ahora» a todo lo
- * ancho; a la derecha el ánimo en turquesa, «Para esta noche» y las cinco en póster llenando el ancho (la enfocada entera, las
+ * (`/api/foryou/tonight`). De fondo, la enfocada borrosa y oscura que se desvanece arriba y abajo (FR-A); a la izquierda, solo
+ * su arte grande en paisaje con su logo (Fernando, 4 dic 2026: sin «Ver ahora» y sin marco doble; A, el clic o el toque abren
+ * su ficha, donde está «Ver»); a la derecha el ánimo en turquesa, «Para esta noche» y las cinco en póster llenando el ancho (la enfocada entera, las
  * demás apagadas). `focused`: el lugar enfocado, o -1 si el foco está en el mosaico (la banda se ve, sin foco).
  */
-export function TonightBand(tonight, { focused = -1, glyph = null, onPick = null, onWatch = null, onTitle = null } = {}) {
+export function TonightBand(tonight, { focused = -1, onPick = null, onTitle = null } = {}) {
   const items = (tonight?.items || []).slice(0, BAND_COUNT);
   const at = Math.min(Math.max(0, focused), items.length - 1);
   const lit = items[at];
@@ -176,15 +142,13 @@ export function TonightBand(tonight, { focused = -1, glyph = null, onPick = null
   const hero = h("button", { class: "band__hero", type: "button", tabindex: "-1", "aria-label": lit?.title, onClick: () => onTitle?.(lit) },
     lit?.hero && h("img", { class: "band__still", src: sized(lit.hero, innerWidth * 0.4), alt: "", decoding: "async" }),
     logo ? h("img", { class: "band__logo", src: logo, alt: lit.title, decoding: "async", onError: (e) => e.target.replaceWith(name()) }) : name());
-  const watch = Button({ label: "Ver ahora", glyph: focused >= 0 ? glyph : null, variant: "primary", onPress: () => onWatch?.(lit) });
-  watch.classList.add("band__watch");
   const posters = items.map((item, i) => h("button", {
     class: ["band__poster", i === at && "band__poster--lit", focused === i && "is-focused"], type: "button", tabindex: "-1",
     "aria-label": item.title, "aria-current": i === at ? "true" : null, onClick: () => onPick?.(i),
   }, h("img", { src: sized(item.image, innerWidth * 0.12), alt: "", decoding: "async" })));
   return h("section", { class: ["band", focused >= 0 && "band--active"], "aria-label": "Para esta noche" },
     lit?.hero && h("img", { class: "band__atmosphere", src: sized(lit.hero, 480), alt: "", decoding: "async" }),
-    ArtFrame([hero, watch], { art: lit?.hero, tone: lit?.art_tone, className: "band__frame" }),
+    hero,
     h("div", { class: "band__side" },
       h("div", { class: "band__head" },
         Eyebrow(tonightEyebrow(tonight), { className: "band__reason" }),

@@ -103,7 +103,7 @@ export function shortTitle(title = "") {
 /** La X de una película o serie (su ficha): desde MN-A no tiene botón en el destacado, así que el pie la dice. */
 const SHEET_ALTS = new Set(["Episodios", "Ficha"]);
 
-export function homeHints(glyphs, target, { running = null, primary = "Abrir", alt = null, sections = 2, onScreen = false, jump = null, cue = false } = {}) {
+export function homeHints(glyphs, target, { running = null, primary = "Abrir", alt = null, play = false, sections = 2, onScreen = false, jump = null, cue = false } = {}) {
   const list = [];
   if (target?.kind === "console") {
     if (!onScreen) { // D4-B: lo de arriba ya enseña «Entrar» y «Seguir…» de la consola enfocada
@@ -118,6 +118,10 @@ export function homeHints(glyphs, target, { running = null, primary = "Abrir", a
     list.push({ glyph: glyphs.select, label: "Jugadores" }); // IN2-A: los controles de la barra abren Jugadores
   } else if (target?.kind === "decide") {
     if (!onScreen) list.push({ glyph: glyphs.select, label: "Decide por mí" }); // NQ-1: lo de arriba ya enseña su botón
+  } else if (target?.kind === "item" && play) {
+    // SG-B (4 dic 2026): en la saga, A pone la que sigue y X abre la ficha de la parte enfocada: el pie lo dice siempre.
+    list.push({ glyph: glyphs.select, label: primary });
+    if (alt) list.push({ glyph: glyphs.alt, label: alt, secondary: true });
   } else if (target?.kind === "item") {
     if (!onScreen) {
       list.push({ glyph: glyphs.select, label: primary });

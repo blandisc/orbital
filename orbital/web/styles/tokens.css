@@ -289,8 +289,6 @@
   --neon-idle: .45;
   --neon-near-blur: .35rem;
   --neon-far-blur: 1.2rem;
-  /* EN6: las de la saga que ya viste, un poco apagadas. */
-  --coming-dim: .72;
   /* EX-A (3 dic 2026): medidas de acomodo que eran excepciones («geometría de una pieza dibujada») y no son dibujo. */
   --backdrop-poster-top: 5.2rem; /* el póster de fondo (sin arte ancho), bajo la barra */
   --backdrop-poster-inset: 3rem; /* y su aire a la derecha, después del margen de la TV */
@@ -313,10 +311,7 @@
      cuánto se hunde el paspartú hacia abajo y el brillo del color del arte. */
   --art-frame-radius: 1.5rem; /* el radio de tarjeta y medio (rem: la prueba de esquinas anidadas hace la cuenta) */
   --art-frame-mat: var(--space-4);
-  --art-frame-inset: var(--space-1);
   --art-frame-rule: .1rem;
-  --art-frame-line: 1px;
-  --art-frame-mark: .9rem;
   --art-frame-faint: 35%;
   --art-frame-sink: 55%;
   --art-frame-glow: 1.6rem;
@@ -324,14 +319,11 @@
   /* MO-A: las líneas de tele vieja de un recuerdo (ArtFrame con `keepsake`). */
   --art-frame-scanline: 1px;
   --art-frame-scanline-share: 6%;
-  /* El foco de la portada de la saga, con los colores de su marco (sin aro blanco: AR-1 quitado): sube un poco y su brillo crece. */
-  --art-frame-lift: .35rem;
-  --art-frame-glow-focus: 3rem;
-  --art-frame-glow-focus-share: 55%;
-  /* SG-B (3 dic 2026): la portada de la saga: su póster grande, las miniaturas de las partes y su línea (DS.Entrada.saga*). */
-  --saga-cover-poster: var(--card-poster); /* su póster grande (DS.Entrada.sagaHero): 9,6 × 14,4 rem */
-  --saga-cover-thumb: 3.2rem;
-  --saga-cover-line: 3px;
+  /* SG-B (4 dic 2026): las partes vistas de la saga, apagadas (DS.Opacity.faint), el filo turquesa de la que sigue y el disco de
+     su palomita o su ▶. */
+  --saga-seen-opacity: .45;
+  --saga-next-edge: 3px;
+  --saga-mark: 2.4rem;
   --card-radius: var(--radius-sm);
   --row-heading-height: 3.2rem; /* título + espacio para la elevación y el anillo del foco */
   --row-height: calc(var(--row-heading-height) + var(--card-height) * var(--card-focus-scale) + var(--space-6));
@@ -414,7 +406,6 @@
      de 0; un token por cada par (tests/web/radius-nesting.test.mjs). Antes uno solo, --radius-inner-row, para todo. */
   --radius-inner-sheet: calc(max(0px, var(--radius-lg) - var(--space-6))); /* un renglón de una hoja: el panel (1rem) menos su margen (1,5rem) = 0 */
   --radius-inner-card: calc(max(0px, var(--radius-lg) - var(--inset-row))); /* lo que va dentro de una tarjeta de renglón: la miniatura del calendario */
-  --radius-inner-frame: calc(max(0px, var(--art-frame-radius) - var(--art-frame-mat))); /* lo de adentro del marco artístico (el fondo de la saga): su esquina menos el paspartú */
   --radius-inner-filter: calc(max(0px, var(--radius-lg) - var(--space-2))); /* el ícono de una pregunta del filtro: su renglón menos el aire de arriba */
   /* Las caras del reparto (person-chip) y la persona arriba de su filmografía (person-head), como el iPhone. */
   --person-photo: 5.4rem;

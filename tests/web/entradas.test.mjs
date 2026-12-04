@@ -3,7 +3,7 @@ import test from "node:test";
 import { comingCountdown, comingItem, comingWhen, keyOf, mediaRows } from "../../orbital/web/js/core/media-plan.js";
 import { isGame, primaryLabel, remindAction } from "../../orbital/web/js/core/library.js";
 import { footerHints } from "../../orbital/web/js/core/hints.js";
-import { sagaName, sagaPhrase, sagaWindow } from "../../orbital/web/js/components/entradas.js";
+import { sagaName, sagaParts, sagaPhrase } from "../../orbital/web/js/components/entradas.js";
 
 // Las entradas de recomendación en la TV (EN2, EN3, EN5, EN6; plan del motor, 3 dic 2026).
 
@@ -43,20 +43,23 @@ test("SG-B: la saga dice una frase tuya, limpia el «Colección» y enseña siem
   assert.equal(sagaPhrase({ total: 2, seen: 1, parts: [{ seen: true }, { seen: false }] }), "Te quedaste en la primera");
   assert.equal(sagaPhrase({ total: 2, seen: 1, parts: [{ seen: false }, { seen: true }] }), "Solo te falta una");
   assert.equal(sagaPhrase({ total: 3, seen: 1, parts: [{ seen: false }, { seen: true }, { seen: false }] }), "Te faltan 2");
-  assert.doesNotMatch(web("js/components/orbit.js"), /saga-cover/); // sin aro blanco en la portada (AR-1 quitado)
-  assert.equal(sagaPhrase({ total: 4, seen: 3 }), "Solo te falta una");
-  assert.equal(sagaPhrase({ total: 12, seen: 5 }), "Te faltan 7");
+  assert.equal(sagaPhrase({ total: 4, seen: 3, parts: [{ seen: true }] }), "Solo te falta una");
+  assert.equal(sagaPhrase({ total: 12, seen: 5, parts: [{ seen: true }] }), "Te faltan 7");
   assert.equal(sagaName("Beetlejuice - Colección"), "Beetlejuice");
   assert.equal(sagaName("Dune: colección"), "Dune");
-  const parts = Array.from({ length: 12 }, (_, i) => ({ imdb: `tt${i}` }));
-  assert.equal(sagaWindow(parts.slice(0, 2), parts[1]).length, 2);
-  const shown = sagaWindow(parts, parts[10]);
-  assert.equal(shown.length, 8);
-  assert.ok(shown.includes(parts[10]));
-  // Ya no es una fila: es una portada dentro del marco artístico, con «Ver la que sigue» al pie.
+  // SG-B (4 dic 2026, f10d1fd1): todas las partes lado a lado, la que sigue marcada; sin botón, sin fondo y sin «1 de 2 vistas».
+  const parts = Array.from({ length: 12 }, (_, i) => ({ imdb: `tt${i}`, title: `P${i}`, seen: i < 5 }));
+  const shown = sagaParts({ name: "S", total: 12, seen: 5, next: parts[5], parts });
+  assert.equal(shown.length, 12);
+  assert.deepEqual(shown.map((p) => p.saga.next).indexOf(true), 5);
   const entradas = web("js/components/entradas.js");
-  assert.match(entradas, /Button\(\{ label: "Ver la que sigue"/);
-  assert.match(entradas, /\], \{ art: backdrop, className: "saga-cover" \}\);\s+if \(focusId\) cover\.dataset\.focusId = focusId;/); // la portada es lo enfocado
+  assert.doesNotMatch(entradas, /Ver la que sigue|vistas`|saga-cover/);
+  const home = web("js/components/home.js");
+  assert.match(home, /targets\.set\(`saga:\$\{i\}`, \{ kind: "item", item, play: following \}\)/); // A pone la que sigue
+  assert.match(web("js/app/home-screen.js"), /if \(action === "select" && target\.play\) return launch\(target\.play\);/);
+  assert.match(web("js/core/hints.js"), /target\?\.kind === "item" && play/); // el pie lo dice
+  // Nunca dos entradas especiales juntas: Mi lista entre la saga y el momento (o el momento al final).
+  assert.ok(home.indexOf('key: "saga"') < home.indexOf('key: "mine"') && home.indexOf('key: "mine"') < home.indexOf('key: "moment"'));
   assert.doesNotMatch(web("js/components/home.js"), /SagaSeen/);
 });
 
@@ -135,21 +138,20 @@ test("EN8 «Para esta noche» (PV-A): la banda va fija debajo del mosaico de Par
   const css = web("styles/components/entradas.css");
   assert.match(css, /mask-image: linear-gradient\(to bottom, transparent, var\(--mask-solid\) var\(--band-fade\)/);
   assert.match(css, /filter: blur\(var\(--band-blur\)\) brightness\(var\(--band-dim\)\)/);
-  // Lo mismo que el iPhone (0b4cdc36): el ánimo arriba, «Ver ahora» a todo lo ancho dentro de su ArtFrame, cinco que llenan el ancho.
+  // Como el iPhone (f10d1fd1): el ánimo arriba, solo el arte grande (sin «Ver ahora» ni marco doble; A abre la ficha), cinco que llenan el ancho.
   const band = web("js/components/entradas.js");
   assert.match(band, /tonight\?\.mood\?\.label \|\| "Lo que todos están viendo"/);
-  assert.match(band, /Button\(\{ label: "Ver ahora"/);
-  assert.match(band, /ArtFrame\(\[hero, watch\]/);
-  assert.match(css, /\.band__watch \{ width: 100%;/);
+  assert.doesNotMatch(band, /label: "Ver ahora"|band__watch|className: "band__frame"/);
+  assert.match(foryou, /if \(action === "select"\) \{ openPart\(bandAt\); return true; \}/);
+  assert.match(foryou, /label: "Ficha" \}/);
   assert.match(css, /\.band__track \{[^}]*grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
   assert.match(foryou, /label: "Para esta noche", secondary: true/); // el pie dice cómo llegar (RT)
 });
 
-test("ArtFrame: el marco toma los colores del arte, con filo de dos tonos, línea de galería, esquinas y brillo; quieto", () => {
+test("ArtFrame: el marco toma los colores del arte, con un solo filo de dos tonos y brillo (4 dic 2026); quieto", () => {
   const css = web("styles/components/art-frame.css");
   assert.match(css, /conic-gradient\(var\(--frame-accent\), var\(--frame-tint\)/);
-  assert.match(css, /\.art-frame::after \{[^}]*border: var\(--art-frame-line\) solid/);
-  assert.match(css, /\.art-frame__corner--br/);
+  assert.doesNotMatch(css, /::after|art-frame__corner/); // sin línea de galería ni marcas de esquina
   assert.match(css, /box-shadow: 0 0 var\(--art-frame-glow\)/);
   assert.doesNotMatch(css, /animation|@keyframes/); // Orbital ligera: nada se mueve solo
   assert.match(web("js/components/art-frame.js"), /artPalette\(art, tone\)/);

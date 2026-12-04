@@ -39,8 +39,6 @@ const PAIRS = [
     outer: ["calendar.css", ".calendar__show", "--radius-lg"], gap: ["calendar.css", ".calendar__show", "--inset-row"], child: ["calendar.css", ".calendar__thumb"] },
   { inner: "--radius-inner-filter", value: .5, why: "el ícono dentro de una pregunta del filtro",
     outer: ["filter-panel.css", ".filter__row", "--radius-lg"], gap: ["filter-panel.css", ".filter__row", "--space-2"], child: ["filter-panel.css", ".filter__icon"] },
-  { inner: "--radius-inner-frame", value: .5, why: "el fondo de la saga dentro del paspartú del marco artístico",
-    outer: ["art-frame.css", ".art-frame", "--art-frame-radius"], gap: ["art-frame.css", ".art-frame", "--art-frame-mat"], child: ["entradas.css", ".saga-cover.art-frame > .saga-cover__art"] },
 ];
 
 for (const { inner, value, why, outer, gap, child } of PAIRS) {
