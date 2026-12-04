@@ -16,7 +16,7 @@ extension DesignRulesTests {
         "AddonsSettings.swift": "Ajustes › Complementos (instantStreams)",
         "Companion.swift": "el acompañante de los juegos de la consola (console)",
         "GameCompanionView.swift": "el acompañante de los juegos de la consola (console)",
-        "GamesView.swift": "Juegos en el iPhone (emulation, Ultra)", "GamesHome.swift": "Juegos en el iPhone (emulation, Ultra)", "GameDetailView.swift": "Juegos en el iPhone (emulation, Ultra)",
+        "GamesView.swift": "Juegos en el iPhone (emulation, Ultra)", "GamesHome.swift": "Juegos en el iPhone (emulation, Ultra)", "GameDetailView.swift": "Juegos en el iPhone (emulation, Ultra)", "GameDetailPieces.swift": "Juegos en el iPhone (emulation, Ultra)", "GamesPhoneView.swift": "Juegos en el iPhone (emulation, Ultra)",
         "GamesSettings.swift": "Juegos en el iPhone (emulation, Ultra)",
         "GameSkinsSettings.swift": "pieles de los juegos dentro (motor Delta, Ultra)", "GameCheatsSettings.swift": "trucos de los juegos dentro (motor Delta, Ultra)",
         "DebridRedeem.swift": "canjear Real-Debrid (instantStreams)",

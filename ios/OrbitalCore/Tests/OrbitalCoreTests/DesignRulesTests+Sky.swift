@@ -13,7 +13,7 @@ extension DesignRulesTests {
             XCTAssertTrue(text.contains("Backdrop") || text.contains("backdropDeep"),
                           "\(file.name): una pantalla con título lleva el cielo (`.background(Backdrop())`)")
         }
-        let games = try sources(["Screens"]).filter { ["GamesView.swift", "GamesHome.swift"].contains($0.name) }.map { $0.lines.joined(separator: "\n") }.joined()
+        let games = try sources(["Screens"]).filter { ["GamesView.swift", "GamesHome.swift", "GamesPhoneView.swift"].contains($0.name) }.map { $0.lines.joined(separator: "\n") }.joined()
         XCTAssertEqual(games.components(separatedBy: ".background(Backdrop())").count - 1, 3, "Juegos, «En tu iPhone» y cada consola llevan el cielo")
     }
 }
