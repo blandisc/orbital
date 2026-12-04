@@ -196,6 +196,10 @@ enum Demo {
     static var airings: Bool { has("-demo-airings") }
     /// `-demo-shelf trend`: en Para ti › Listas, baja hasta ese estante al abrir (para capturarlo sin tocar la pantalla).
     static var shelf: String? { value(after: "-demo-shelf") }
+    /// `-demo-saga 8`: Inicio enseña una saga de ese tamaño (2 a 12) con todas vistas menos la última, y `-demo-saga-half` con
+    /// la mitad vistas (para revisar «Para terminar» con sagas cortas y largas).
+    static var sagaSize: Int? { value(after: "-demo-saga").flatMap(Int.init) }
+    static var sagaHalf: Bool { has("-demo-saga-half") }
     /// `-demo-mode lists`: en Para ti, abre en Listas (en vez de Mosaico).
     static var mode: String? { value(after: "-demo-mode") }
     /// `-demo-section seasons`: en Para ti › Listas, baja hasta ese grupo de colecciones (el nombre del caso de `CollectionSection`).

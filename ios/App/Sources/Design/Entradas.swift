@@ -142,6 +142,15 @@ struct SagaMosaic: View {
     let saga: Saga
     let open: (SagaPart) -> Void
     @Environment(\.titleName) private var titleName
+    /// Abre en la última vista: la que sigue queda a la vista con su «Ver» aunque la saga sea larga.
+    @State private var at: String?
+    /// El ancho de la fila, para repartir 2 o 3 pósters de orilla a orilla (sin medir el panel de al lado).
+    @State private var rowWidth: CGFloat = 0
+    private var columnWidth: CGFloat {
+        let columns = CGFloat(min(saga.parts.count, DS.Entrada.sagaColumns))
+        guard rowWidth > 0 else { return DS.Poster.railWidth }
+        return max(DS.Poster.railWidth, (rowWidth - 2 * DS.Space.gutter - (columns - 1) * DS.Space.s2) / columns)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
@@ -150,14 +159,24 @@ struct SagaMosaic: View {
                 .padding(.horizontal, DS.Space.gutter)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: DS.Space.s2) {
-                    ForEach(saga.parts) { p in part(p) }
+                    // Con 2 o 3 llenan el ancho (Fernando, 3 dic 2026: con Beetlejuice, dos pósters chicos y medio renglón
+                    // vacío «sale todo feo»); con más, tres a la vista y se desliza.
+                    ForEach(saga.parts) { p in
+                        part(p).id(p.id).frame(width: columnWidth)
+                    }
                 }
                 .scrollTargetLayout()
             }
             .contentMargins(.horizontal, DS.Space.gutter, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $at, anchor: .leading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
             .rowEdge(.bleeds)
             .pagingArrows()   // C4: ‹ › con el puntero
+            .onAppear {
+                guard at == nil, let next = saga.parts.firstIndex(where: { $0.id == saga.next.id }), next >= DS.Entrada.sagaColumns else { return }
+                at = saga.parts[next - 1].id
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-saga")
@@ -191,6 +210,5 @@ struct SagaMosaic: View {
                     .accessibilityIdentifier("saga-play")
             }
         }
-        .frame(width: DS.Poster.railWidth)
     }
 }

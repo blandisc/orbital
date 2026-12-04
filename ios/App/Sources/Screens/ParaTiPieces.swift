@@ -261,7 +261,12 @@ struct ForYouBand: View {
         guard let source = source(plans) else { return [] }
         let elsewhere = model.visibleShelves.filter { $0.id != source.id }
         let taken = Set(elsewhere.flatMap { model.items(for: $0).prefix(DS.Entrada.bandAvoid).map(\.imdb) })
-        return model.items(for: source).filter { !$0.wide.isEmpty && !taken.contains($0.imdb) }
+        let all = model.items(for: source).filter { !$0.wide.isEmpty }
+        let fresh = all.filter { !taken.contains($0.imdb) }
+        // Siempre llena (Fernando, 3 dic 2026: «siguen saliendo muy pocas películas para llenar la fila»): si lo nuevo no
+        // alcanza, se completa con lo demás de tendencias, primero lo que no se repite.
+        guard fresh.count < DS.Entrada.bandCount else { return fresh }
+        return fresh + all.filter { taken.contains($0.imdb) }
     }
 
     var body: some View {
