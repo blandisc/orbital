@@ -3,7 +3,8 @@ import { motion } from "../core/motion.js";
 import { Badge, Chip, EmptyState, ErrorState, Eyebrow, LineSkeleton } from "./ui.js";
 import { AddonMark } from "./addon-mark.js";
 import { bytes } from "../core/format.js";
-import { cloudLine, isOwnSource, languageLine, plainFacts, versionRows, versionStart, versionStep, yoursAside } from "../core/watch.js";
+import { cloudLine, isOwnSource, languageLine, pendingRequest, plainFacts, versionGroups, versionRows, versionStart, versionStep,
+  yoursAside } from "../core/watch.js";
 import { h, hideAfterExit, mount, svg } from "../core/dom.js";
 import { ICONS } from "../core/icons.js";
 import { Flag, Flags } from "./flag.js";
@@ -106,6 +107,10 @@ export function createSources({ onPlay, onAsk, onFirstAsk, requests = () => [], 
       known.state === "ready" ? "good" : ["refused", "no_peers", "too_many"].includes(known.state) ? "warn" : null];
     return ["↓ Por pedir", null];
   };
+  // N2-A (Fernando, 4 nov; escenarios 24 y 30): la que pediste, o la trae un paquete tuyo, y sigue en camino. Su tarjeta va
+  // con las de arriba (nunca en «Hay que pedirlas») y dice cómo va («Bajando en la nube · 40 %»); A abre el pedido, nunca lo
+  // pide otra vez. Como el iPhone (`requested_pending`).
+  const pending = (src) => pendingRequest(asked(src));
   const isAsk = (r) => !!rows[r]?.ask;
   // De qué complemento viene (Ⓣ Torrentio, Ⓒ Comet, la pieza para los demás), junto a la calidad; lo tuyo no lleva.
   const mark = (src) => (src && !isOwnSource(src) ? AddonMark(src.addon_kind) : null);
@@ -149,7 +154,7 @@ export function createSources({ onPlay, onAsk, onFirstAsk, requests = () => [], 
       h("span", { class: "version__res" }, "Ver los demás"),
       Facts([rows[r].names.slice(0, 3).join(", ") + (rows[r].names.length > 3 ? "…" : "")]));
     }
-    const [label, tone] = rows[r].ask ? askState(opt.source) : state(opt.source);
+    const [label, tone] = rows[r].ask || pending(opt.source) ? askState(opt.source) : state(opt.source);
     const recommended = r === start.row && c === start.col && opt.source === best();
     const button = h("button", {
       class: ["version", r === at.row && c === at.col && "is-focused"], type: "button",
@@ -208,7 +213,7 @@ export function createSources({ onPlay, onAsk, onFirstAsk, requests = () => [], 
     mount(list, h("div", { class: "sources__group", role: "group", "aria-label": `${rows[cell.row].name} · ${opt.res}` },
       h("div", { class: "sources__group-title" }, Flag(rows[cell.row].code), `${rows[cell.row].name} · ${opt.res}`),
       ...items.map((src, i) => {
-        const [label, tone] = isAsk(cell.row) ? askState(src) : state(src);
+        const [label, tone] = isAsk(cell.row) || pending(src) ? askState(src) : state(src);
         return h("button", { class: ["source", i === index && "is-focused"], type: "button", role: "listitem",
           onClick: () => (i === index ? act(src, isAsk(cell.row)) : setIndex(i)) },
         h("span", { class: ["source__res", src.resolution === "4K" && "source__res--4k"] }, src.resolution || "SD"),
@@ -249,7 +254,7 @@ export function createSources({ onPlay, onAsk, onFirstAsk, requests = () => [], 
 
   /** A en una versión: verla o, si hay que pedirla (T8-A), pedir justo esa (o ver cómo va su pedido). */
   function act(src, ask) {
-    if (!ask) return play(src);
+    if (!ask && !pending(src)) return play(src);
     if (!src || !request) return;
     const known = asked(src);
     onAsk?.({ ...request, hash: src.hash, known, instead: known ? readyInstead() : null });
@@ -312,8 +317,8 @@ export function createSources({ onPlay, onAsk, onFirstAsk, requests = () => [], 
       recommended = data.recommended?.id ?? null;
       if (!title.textContent && data.meta?.title) title.textContent = data.meta.title;
       const prefs = { audio: data.audio, spanish: data.spanish, plan: data.plan || [], recommended: data.recommended?.id }; // su SD nunca se esconde
-      const later = (s) => s.debrid && !s.cached && !isOwnSource(s); // Real-Debrid aún no la tiene: se pide
-      groups = { now: versionRows(found.filter((s) => !later(s)), prefs), ask: versionRows(found.filter(later), prefs) };
+      const split = versionGroups(found, asked); // la nube aún no la tiene: se pide (salvo lo que ya viene en camino, N2-A)
+      groups = { now: versionRows(split.now, prefs), ask: versionRows(split.ask, prefs) };
       opened = { now: false, ask: false };
       rows = compose();
       at = versionStart(rows, best());

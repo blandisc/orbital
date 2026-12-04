@@ -362,6 +362,16 @@ export function cloudLine(src) {
   return src.cached ? "Ya está en la nube" : "Todavía no está en la nube: puede tardar en abrir";
 }
 
+/** N2-A (Fernando, 4 nov; escenarios 24 y 30): ¿la pediste (o la trae un paquete tuyo) y sigue en camino? `known`: su
+ * pedido en la libreta (por la huella). Su tarjeta va con las de arriba, nunca en «Hay que pedirlas» (`requested_pending`). */
+export const pendingRequest = (known) => ["queued", "downloading", "no_peers"].includes(known?.state);
+
+/** Las de «Versión» en sus dos grupos: las que arrancan (o ya pediste y vienen en camino) y las que hay que pedir. */
+export function versionGroups(found, askedOf = () => null) {
+  const later = (s) => s.debrid && !s.cached && !isOwnSource(s) && !pendingRequest(askedOf(s));
+  return { now: found.filter((s) => !later(s)), ask: found.filter(later) };
+}
+
 /** LN1 (Fernando, 12 nov 2026, Los Simpson T11E2): tu doblaje existe pero ninguna que arranca ya lo trae: arriba de «Versión»,
  * «Hay latino, pero hay que pedirlo a la nube» (como el iPhone, VersionYoursAside). `groups`: { now, ask } de versionRows;
  * solo cuenta lo seguro (un «tal vez» no). null si tu idioma arranca ya o no está para pedir. */

@@ -268,3 +268,15 @@ test("LN1: «Hay latino, pero hay que pedirlo a la nube» solo si tu doblaje no 
   assert.equal(yoursAside({ now: [english], ask: [{ ...latino, options: [{ proof: "maybe" }] }] }, prefs), null);
   assert.equal(yoursAside({ now: [english], ask: [latino] }, { audio: "en" }), null);
 });
+
+test("N2-A: lo que pediste y viene en camino va con las de arriba, nunca en «Hay que pedirlas» (escenarios 24 y 30)", async () => {
+  const { versionGroups } = await import("../../orbital/web/js/core/watch.js");
+  const pack = { id: 1, hash: "a", debrid: true, cached: false };
+  const other = { id: 2, hash: "b", debrid: true, cached: false };
+  const ready = { id: 3, hash: "c", debrid: true, cached: true };
+  const book = { a: { hash: "a", state: "downloading", percent: 40 } };
+  const split = versionGroups([pack, other, ready], (s) => book[s.hash] || null);
+  assert.deepEqual(split.now.map((s) => s.id), [1, 3]);
+  assert.deepEqual(split.ask.map((s) => s.id), [2]);
+  assert.deepEqual(versionGroups([pack], () => ({ state: "refused" })).ask.map((s) => s.id), [1]);
+});
