@@ -193,10 +193,13 @@ struct ListsView: View {
                         shelf(plan, index: i).entrance("shelf:" + plan.id, order: i).id(plan.id).perfTag("paraTi.shelf")   // entran escalonados
                         if i == 0 { ForYouBand(model: model, plans: generalShelves) }   // EN8: una banda con atmósfera, una por pantalla
                         // «Lo más popular hoy», una franja más (BX, Fernando, 9 nov 2026): después de la segunda, no arriba.
+                        // La saga va antes de «Lo más popular hoy» si les toca el mismo estante: así el Top 10 queda entre la saga
+                        // y «Llega pronto» (crítica del 4 dic 2026: con pocas filas salían pegadas).
+                        if i == min(Self.sagaAfter, rowShelves.count - 1), i == min(Self.popularAfter, rowShelves.count) - 1 { HomeSaga(onOpen: onOpen) }
                         if i == min(Self.popularAfter, rowShelves.count) - 1 { popularToday }
                         // Las entradas de Inicio también aquí (Fernando, 4 dic 2026: «todas en Explorar»), cada una entre filas
                         // normales: nunca dos entradas seguidas.
-                        if i == min(Self.sagaAfter, rowShelves.count - 1) { HomeSaga(onOpen: onOpen) }
+                        if i == min(Self.sagaAfter, rowShelves.count - 1), i != min(Self.popularAfter, rowShelves.count) - 1 { HomeSaga(onOpen: onOpen) }
                     }
                     if generalShelves.isEmpty { popularToday }
                     // Lo nuevo en tus plataformas (TMDB): series con episodios recientes y películas recién llegadas.

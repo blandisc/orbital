@@ -33,6 +33,9 @@ public final class ComingSoonModel: ObservableModel {
         catch { /* sin red: la fila no se pinta */ }
     }
 
+    /// Modo demostración: estrenos de ejemplo (en la Mac no hay clave de TMDB y la fila no salía).
+    public func showDemo(_ items: [UpcomingRelease]) { if self.items.isEmpty { self.items = items } }
+
     public func reminds(_ r: UpcomingRelease) -> Bool { reminders.contains(r.tmdbID) }
 
     /// «Avísame» ↔ «Te aviso ese día». Devuelve si quedó pedido.

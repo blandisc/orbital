@@ -320,7 +320,16 @@ struct ComingSoonShelf: View {
                 }
             }
         }
-        .task { await m.load() }
+        .task {
+            await m.load()
+            #if DEBUG
+            if Demo.isOn {   // la Mac no tiene clave de TMDB: estrenos de ejemplo para ver la fila
+                m.showDemo(DemoHTTPClient.demoIMDb.prefix(5).enumerated().map { i, pair in
+                    UpcomingRelease(tmdbID: 900 + i, title: pair.1, poster: String(format: ForYou.metahubPoster, pair.0), backdrop: nil, date: Date().addingTimeInterval(Double(3 + i * 6) * 86_400))
+                })
+            }
+            #endif
+        }
     }
 
     /// La campana (Fernando, 4 dic 2026): picarla la guarda (vibra leve y se prende en turquesa, sin aviso abajo); picarla otra
@@ -392,9 +401,11 @@ struct ComingSoonEntry: View {
             .entradaEdge()
     }
 
-    /// «12 dic · en 9 días» («mañana», «hoy»): la fecha y cuánto falta, en un renglón.
+    /// «12 dic · en 5 días» («mañana», «hoy»): la fecha y cuánto falta, en un renglón. A más de una semana, solo la fecha
+    /// (crítica del 4 dic 2026: «19 dic · en 15 dí…» se cortaba en el póster).
     static func when(_ date: Date, days: Int, language: String) -> String {
         let day = Strings.date(date, .dayMonthShort, language: language)
+        if days > 7 { return day }
         let left = switch days {
         case ...0: Strings.tr("hoy", language: language)
         case 1: Strings.tr("mañana", language: language)
