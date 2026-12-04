@@ -55,7 +55,7 @@ def open_at(browser, server, width=1920, height=1080, videos=True):  # noqa: F81
     page.errors = errors
     if videos:
         with_videos(page)
-    page.goto(server)
+    page.goto(server, timeout=90_000)  # con la máquina cargada, la primera carga pasaba de 30 s
     ready(page)
     return page
 
@@ -587,7 +587,7 @@ def test_choose_version_is_whole_and_the_notice_does_not_cover(browser, server, 
         status=409, json={"detail": "Esa versión ya no está disponible; vuelve a abrir la lista"}))
     with urllib.request.urlopen(f"{server}/api/settings", timeout=10) as res:
         explained = json.load(res).get("learn_debrid_flow")  # «Así funciona» sale una sola vez por servidor
-    page.goto(f"{server}/?pelicula=tt15239678")
+    page.goto(f"{server}/?pelicula=tt15239678", timeout=90_000)
     ready(page)
     page.locator("section.title:not([hidden])").wait_for(timeout=30000)
     page.wait_for_timeout(1200)
