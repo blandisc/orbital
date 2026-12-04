@@ -177,7 +177,7 @@ class _Home(_Shelves):
                 items = part()
             except (KeyError, *SERVICE_ERRORS):
                 return []
-            return [i for i in items if i.get("meta_id")] if part is self.mosaic else list(items)
+            return [i for i in items if i.get("meta_id")]  # sin ficha (juegos, entradas raras) no se puede proponer
 
         workers = ThreadPoolExecutor(max_workers=len(parts), thread_name_prefix="decide-reserva")
         futures = [workers.submit(safe, part) for part in parts]
