@@ -6,7 +6,6 @@ import { ICONS } from "../core/icons.js";
 import { sized } from "../core/images.js";
 import { reducedMotion, settler } from "../core/motion.js";
 import { ArtFit } from "./art-fit.js";
-import { endsAt } from "./decide.js";
 import { Badge, CornerRibbon, PLATFORM_PILLS, PlatformBadge } from "./ui.js";
 import { dragArea, hoverArea } from "../core/swipe.js";
 import { tokenPx } from "../core/tokens.js";
@@ -174,20 +173,19 @@ export function createForYouMosaic({ onFocus, onPick, covered = () => false }) {
     const logo = item.logo ? art(h("img", { class: "foryou-mosaic__logo", alt: item.title }), sized(trimmedLogo(item.logo), 320)) : name();
     if (item.logo) logo.addEventListener("error", () => logo.replaceWith(name()), { once: true });
     // EN1 (NV-A, como `EntradaPoster` del iPhone): «Nuevo», el listón de la esquina, solo si el título es nuevo (entró esta
-    // semana a su Top 10 o tendencia: `new`); enfocada, una película dice a qué hora termina (una serie no termina hoy).
-    const ends = item.kind === "movie" && item.minutes ? h("span", { class: "foryou-mosaic__ends" }) : null;
+    // semana a su Top 10 o tendencia: `new`). Sin «termina a las…» (Fernando, 3 dic 2026: «Eso no me gusta»).
     const node = h("div", { class: "foryou-mosaic__tile", role: "button", tabindex: "-1", "aria-label": item.title, onClick: () => tap(node) },
       poster, capsule, kind, item.new && item.kind !== "game" && CornerRibbon("Nuevo"),
       h("div", { class: "foryou-mosaic__info" },
         // Un solo renglón de texto (la insignia es flex: con pedazos sueltos se perdía el espacio, «enNetflix»).
         item.why && whyBadge(item.why), logo,
-        fact(item), ends));
+        fact(item)));
     // Sin ninguna imagen, la pieza se llena del color de su plataforma o su consola (no un cuadro negro): el de su cápsula
     // («N.º 1 en HBO Max»), si no el de su consola, si no el de las películas y series.
     const brand = brandParts(item.why).find((p) => p.brand)?.brand;
     node.style.setProperty("--tile-fill", item.kind === "game" ? systemColor(item.item?.system || (item.item?.source === "steam" ? "steam" : null))
       : PLATFORM_PILLS[brand] ? `var(--platform-${brand})` : "var(--system-media)");
-    return { item, node, logo, loadWide, ends, top: 0, h: 0 };
+    return { item, node, logo, loadWide, top: 0, h: 0 };
   }
 
   // Lo que se ve y lo que viene abajo (entra junto al bajar). Lo que ya subió no cuenta: antes también,
@@ -268,7 +266,6 @@ export function createForYouMosaic({ onFocus, onPick, covered = () => false }) {
       t.node.style.left = t.node.style.right = tileInset(col, c, r);
       t.node.classList.toggle("foryou-mosaic__tile--land", on);
       if (on) t.loadWide();
-      if (on && t.ends) t.ends.textContent = endsAt(t.item); // la hora de ahora, al enfocarla
       t.node.classList.toggle("is-focused", on);
     });
   }

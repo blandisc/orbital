@@ -180,8 +180,6 @@
 /* Jerarquía en la fila actual: las vecinas bajan un poco el brillo para que el foco mande. */
 /* Con opacidad (la compone la GPU) en vez de filter en cada vecina, que se repintaba al moverse. */
 .shelf__row--current .card:not(.is-focused.card) { opacity: var(--opacity-near); }
-/* AR-1 (3 dic 2026): la enfocada lleva un aro blanco con aire alrededor (el resto de la fila ya baja su brillo). */
-.is-focused.card { outline: var(--focus-ring-width) solid var(--color-focus-ring); outline-offset: var(--focus-ring-air); }
 .card--dimmed { opacity: var(--opacity-off); filter: saturate(.6); }
 /* Progreso de lo que estás viendo (Stremio): sobre un degradado para que se lea en cualquier póster. */
 .card--has-progress::before {
