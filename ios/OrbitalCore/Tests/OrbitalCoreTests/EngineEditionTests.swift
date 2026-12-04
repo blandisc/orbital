@@ -52,4 +52,14 @@ final class EngineEditionTests: XCTestCase {
         XCTAssertTrue(text.contains("optionsFor game: GameProtocol) -> [EmulatorCore.Option: Any] {\n        [.metal: true]"),
                       "el motor debe pedirle Metal a DeltaCore en gameViewController(_:optionsFor:)")
     }
+
+    /// Tocar «Jugar» no cierra Orbital (4 dic 2026): Orbital pone los botones antes de mostrar el juego y los controles de
+    /// DeltaCore (`controllerView`) nacen al cargar la vista; sin cargarla antes, un nil cerraba la app.
+    func testButtonsWaitForTheGameView() throws {
+        let engine = ios.appendingPathComponent("Engines/OrbitalDeltaMotor/Sources/OrbitalDeltaMotor.swift")
+        let text = try String(contentsOf: engine, encoding: .utf8)
+        let body = try XCTUnwrap(text.range(of: "func ponerBotones(").map { String(text[$0.upperBound...].prefix(400)) })
+        let carga = try XCTUnwrap(body.range(of: "vista.loadViewIfNeeded()"), "ponerBotones carga la vista antes de tocar los controles")
+        XCTAssertLessThan(carga.lowerBound, try XCTUnwrap(body.range(of: "controllerView")).lowerBound)
+    }
 }

@@ -43,8 +43,25 @@ final class PausaOrbitalTests: XCTestCase {
         func hex(_ c: (r: Double, g: Double, b: Double)) -> String {
             String(format: "#%02x%02x%02x", Int((c.r * 255).rounded()), Int((c.g * 255).rounded()), Int((c.b * 255).rounded()))
         }
-        for (nombre, color) in [("ink-900", MarcaOrbital.fondo), ("ink-700", MarcaOrbital.tecla), ("paper", MarcaOrbital.papel), ("teal-300", MarcaOrbital.luna)] {
+        for (nombre, color) in [("ink-900", MarcaOrbital.fondo), ("ink-1000", MarcaOrbital.fondoProfundo), ("ink-700", MarcaOrbital.tecla), ("paper", MarcaOrbital.papel), ("teal-300", MarcaOrbital.luna)] {
             XCTAssertTrue(tokens.contains("\"\(nombre)\": \"\(hex(color))\""), "\(nombre) no es \(hex(color)) en DesignTokens.swift")
+        }
+    }
+
+    /// TR-A en las apps de consola: la órbita del telón gira, se inclina y brilla como la de Orbital (`DS.Games.launch*`).
+    func testLaOrbitaDelTelonEsLaDeOrbital() throws {
+        let tokens = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/Tokens+Games.swift"), encoding: .utf8)
+        func vale(_ nombre: String) -> String? {
+            guard let r = tokens.range(of: #"\b"# + nombre + #"(: [A-Za-z]+)? = ([-0-9.]+)"#, options: .regularExpression) else { return nil }
+            return tokens[r].components(separatedBy: "= ").last
+        }
+        for (nombre, valor) in [("launchOrbitPeriod", OrbitaOrbital.periodo), ("launchOrbitTilt", OrbitaOrbital.inclinacion),
+                                ("launchOrbitExtra", OrbitaOrbital.extra), ("launchOrbitSquash", OrbitaOrbital.achatado),
+                                ("launchTail", OrbitaOrbital.estela), ("launchSatellite", OrbitaOrbital.satelite),
+                                ("launchSatelliteGlow", OrbitaOrbital.brilloSatelite), ("launchFloat", OrbitaOrbital.flotar),
+                                ("launchSweep", OrbitaOrbital.barrido), ("curtainCover", OrbitaOrbital.caja)] {
+            let texto = try XCTUnwrap(vale(nombre), "\(nombre) ya no está en Tokens+Games.swift")
+            XCTAssertEqual(Double(texto), valor, "\(nombre): Orbital usa \(texto), el telón de las apps \(valor)")
         }
     }
 

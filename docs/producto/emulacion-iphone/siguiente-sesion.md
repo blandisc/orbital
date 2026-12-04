@@ -37,8 +37,16 @@ detalles que le pusimos en la tele para que se vea igual de sofisticado»).
   adelante, brillo del color del arte, flotar) y `LaunchSweep` (la barra que barre), con los tiempos de
   `launch-overlay.css` en `DS.Games.launch*`. El telón (`GameLaunchView.curtain`) pone fondo difuminado + nítido con velo,
   la fase en el color del arte, «Está tardando más de lo normal» a los 8 s y, al abrir, el fundido a negro con destello.
-  Falta: que el telón de las apps de consola (DukeX, iCube: `ORBITAL_JUGAR`, arte en el buzón) siga con la misma órbita.
-- **CT-A, por hacer**: GBA y DS dentro de Orbital ya usan los botones transparentes (`GameTouchPad`, E2-A). Falta llevar ese
+  El telón de las apps de consola (`TelonOrbital` en OrbitalPartidas/TelonDeJuego.swift) ya trae la misma órbita, la raya
+  que barre y el color del arte (4 dic; medidas en `OrbitaOrbital`, `PausaOrbitalTests` las compara con `DS.Games.launch*`).
+  Copiado a DukeX e iCube con `copiar-a-motor.sh`; **falta compilarlas e instalarlas** (hecho sin comprobar en las apps:
+  visto en una app de prueba del simulador).
+- **CT-A en GBA, GB/GBC y DS (4 dic)**: `hacer-piel.swift` dibuja los botones de vidrio de las apps de consola; parado, sobre
+  negro con el hueco de cada pantalla; acostado, sin fondo, encima del juego de alto completo. Comprobado en el simulador
+  (vertical con toques; acostado, el dibujo de la piel, porque la pantalla del juego no gira en el simulador). Arreglado de
+  paso: con un motor nuevo, «Jugar» cerraba Orbital (`ponerBotones` tocaba los controles antes de cargar la vista;
+  `EngineEditionTests.testButtonsWaitForTheGameView`). Ojo: en el simulador los botones solo salen con `-demo-skin`.
+- **CT-A en las apps de consola, por hacer**: GBA y DS dentro de Orbital ya usan los botones transparentes. Falta llevar ese
   mismo dibujo a DukeX (piel Manic, hoy escondida con `ajustes.botones`) e iCube, con parche, y que con un control
   conectado se escondan y el juego crezca a toda la pantalla.
 

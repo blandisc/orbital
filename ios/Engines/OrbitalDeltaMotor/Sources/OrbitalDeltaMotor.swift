@@ -289,6 +289,9 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
 
     /// UJ-3: los botones de la pantalla como los dejaste en Orbital › Ajustes › Juegos.
     func ponerBotones(_ visibles: Bool, opacidad: Double, vibrar: Bool) {
+        // Orbital los pone antes de mostrar el juego: los controles de DeltaCore nacen al cargar la vista (antes, un nil
+        // que cerraba Orbital al tocar «Jugar»).
+        vista.loadViewIfNeeded()
         vista.botonesVisibles = visibles
         vista.controllerView.alpha = CGFloat(min(1, max(0.2, opacidad)))
         vista.controllerView.isButtonHapticFeedbackEnabled = vibrar

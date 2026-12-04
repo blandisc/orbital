@@ -31,6 +31,7 @@ extension Buzon {
 /// Orbital): los mismos valores que `DesignTokens.swift`; `PausaOrbitalTests` revisa que no se desvíen.
 public enum MarcaOrbital {
     public static let fondo = (r: 0.075, g: 0.075, b: 0.086)        // ink-900 #131316
+    public static let fondoProfundo = (r: 0.027, g: 0.027, b: 0.031) // ink-1000 #070708
     public static let tecla = (r: 0.165, g: 0.165, b: 0.188)        // #2a2a30
     public static let papel = (r: 0.961, g: 0.957, b: 0.941)        // paper #f5f4f0
     public static let luna = (r: 0.373, g: 0.839, b: 0.776)         // teal-300 #5fd6c6
@@ -38,43 +39,87 @@ public enum MarcaOrbital {
     public static let altoSeguir: Double = 56
 }
 
+/// Las medidas y tiempos de la pantalla de carga de Orbital (`DS.Games.launch*`, que a su vez son los de la TV,
+/// `launch-overlay.css`); `PausaOrbitalTests` revisa que no se desvíen.
+public enum OrbitaOrbital {
+    public static let periodo = 3.4, inclinacion = -24.0, extra = 190.0, achatado = 0.31
+    public static let estela = 0.375, estelaLinea = 3.0, satelite = 10.0, brilloSatelite = 2.2, pasos = 48, tinte = 0.2
+    public static let quieto = Double.pi / 4
+    public static let profundidad = (escala: 0.7...1.15, opacidad: 0.5...1.0)
+    public static let flotar = 6.0, flotarPeriodo = 4.5, brillo = 64.0, brilloOpacidad = 0.45
+    public static let barra = (ancho: 220.0, alto: 4.0), barrido = 1.6, barridoParte = 0.45
+    public static let caja = 168.0, ancho = 360.0, desenfoque = 40.0
+}
+
 #if canImport(UIKit)
 extension Color {
     init(_ c: (r: Double, g: Double, b: Double), _ a: Double = 1) { self.init(.sRGB, red: c.r, green: c.g, blue: c.b, opacity: a) }
 }
 
-/// El telón: el arte del juego en grande sobre su propio color desenfocado, el nombre y «Preparando…» con su raya.
+/// TR-A en las apps de consola (Fernando, 3 dic 2026: «que se vea igual de sofisticado»): el mismo telón que pone Orbital
+/// (`GameLaunchView.curtain`), para que el salto de una app a otra no se note. El arte desenfocado y nítido con velo, la
+/// caja en órbita con el brillo de su color, «Preparando…» en ese color, el nombre y la raya que barre.
 public struct TelonOrbital: View {
     let nombre: String
     let arte: UIImage?
-    @State private var avance = 0.55   // Orbital ya iba a la mitad cuando cambió de app
+    @Environment(\.accessibilityReduceMotion) private var reducir
 
     public init(nombre: String, arte: UIImage?) { self.nombre = nombre; self.arte = arte }
 
+    private var tono: UIColor? { arte.flatMap(Self.colorDe) }
+    private var color: Color { tono.map { Color(uiColor: $0) } ?? Color(MarcaOrbital.papel) }
+    private var estela: Color {
+        guard let tono else { return Color(MarcaOrbital.papel) }
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        tono.getRed(&r, green: &g, blue: &b, alpha: &a)
+        let p = MarcaOrbital.papel, t = OrbitaOrbital.tinte
+        return Color(.sRGB, red: p.r + (r - p.r) * t, green: p.g + (g - p.g) * t, blue: p.b + (b - p.b) * t)
+    }
+
     public var body: some View {
         ZStack {
-            Color(MarcaOrbital.fondo).ignoresSafeArea()
+            Color(MarcaOrbital.fondoProfundo).ignoresSafeArea()
             if let arte {
-                Image(uiImage: arte).resizable().scaledToFill().blur(radius: 40).opacity(0.45).ignoresSafeArea()
+                Image(uiImage: arte).resizable().scaledToFill().blur(radius: OrbitaOrbital.desenfoque).ignoresSafeArea()
+                // El velo de lectura, más oscuro al centro (ArtVeil + DSGlow de Orbital).
+                Color(MarcaOrbital.fondoProfundo, 0.62).ignoresSafeArea()
+                RadialGradient(colors: [Color(MarcaOrbital.fondoProfundo, 0.55), .clear], center: .center, startRadius: 0, endRadius: 420)
+                    .ignoresSafeArea()
             }
-            VStack(spacing: 18) {
-                if let arte {
-                    Image(uiImage: arte).resizable().scaledToFit().frame(maxWidth: 180, maxHeight: 240)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
+            VStack(spacing: 28) {
+                Spacer(minLength: 32)
+                OrbitaDelTelon(ancho: OrbitaOrbital.caja, color: color, estela: estela, quieta: reducir) {
+                    if let arte {
+                        Image(uiImage: arte).resizable().scaledToFill()
+                    } else {
+                        Color(MarcaOrbital.tecla)
+                    }
                 }
-                Text(nombre).font(.title2.weight(.bold)).foregroundStyle(Color(MarcaOrbital.papel)).multilineTextAlignment(.center)
-                Text(Textos.preparando).font(.subheadline).foregroundStyle(Color(MarcaOrbital.papel, 0.6))
-                GeometryReader { box in
-                    Capsule().fill(Color(MarcaOrbital.papel, 0.15))
-                        .overlay(alignment: .leading) { Capsule().fill(Color(MarcaOrbital.luna)).frame(width: box.size.width * avance) }
+                VStack(spacing: 8) {
+                    Text(Textos.preparando).font(.headline).foregroundStyle(color)
+                    Text(nombre).font(.title.weight(.bold)).foregroundStyle(Color(MarcaOrbital.papel)).multilineTextAlignment(.center)
                 }
-                .frame(width: 160, height: 4)
+                BarridoDelTelon(quieto: reducir)
+                Spacer(minLength: 32)
             }
-            .padding(32)
+            .frame(maxWidth: OrbitaOrbital.ancho)
+            .padding(.horizontal, 24)
         }
-        .onAppear { withAnimation(.easeOut(duration: 8)) { avance = 0.95 } }
+        .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .combine)
+    }
+
+    /// El color del arte (su promedio, aclarado si es muy oscuro): el de la órbita y de «Preparando…», como `ArtTint` en Orbital.
+    static func colorDe(_ imagen: UIImage) -> UIColor? {
+        guard let cg = imagen.cgImage else { return nil }
+        var px = [UInt8](repeating: 0, count: 4)
+        guard let ctx = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .medium
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(red: CGFloat(px[0]) / 255, green: CGFloat(px[1]) / 255, blue: CGFloat(px[2]) / 255, alpha: 1).getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+        return UIColor(hue: h, saturation: min(s, 0.7), brightness: max(b, 0.82), alpha: 1)
     }
 
     /// La app de consola: lo pone encima de todo al tomar el pedido; `quitar()` cuando el juego ya se ve.
@@ -96,6 +141,97 @@ public struct TelonOrbital: View {
     @MainActor public static func quitar() {
         guard let v = ventana else { return }
         UIView.animate(withDuration: 0.25, animations: { v.alpha = 0 }) { _ in v.isHidden = true; ventana = nil }
+    }
+}
+
+/// La caja en órbita: `LaunchOrbit` de Orbital, sin su sistema de diseño.
+struct OrbitaDelTelon<Caja: View>: View {
+    let ancho: Double
+    let color: Color
+    /// La estela: papel con un poco del color del arte (`DS.paper.mix(with: accent)`; aquí sin `mix`, que pide iOS 18).
+    let estela: Color
+    var quieta = false
+    @ViewBuilder let caja: Caja
+    @State private var flotando = false
+    private let forma = 0.71     // la caja de un juego (ancho / alto)
+    private var orbita: Double { ancho + OrbitaOrbital.extra }
+
+    var body: some View {
+        ZStack {
+            RadialGradient(colors: [color.opacity(OrbitaOrbital.brilloOpacidad), .clear], center: .center, startRadius: 0,
+                           endRadius: ancho / forma / 2 + OrbitaOrbital.brillo)
+                .frame(width: ancho + OrbitaOrbital.brillo * 2, height: ancho / forma + OrbitaOrbital.brillo * 2)
+            mitad(enfrente: false)
+            caja.frame(width: ancho, height: ancho / forma).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            mitad(enfrente: true)
+        }
+        .frame(width: orbita, height: max(ancho / forma, orbita * OrbitaOrbital.achatado * 2))
+        .offset(y: flotando ? -OrbitaOrbital.flotar : 0)
+        .animation(quieta ? nil : .easeInOut(duration: OrbitaOrbital.flotarPeriodo).repeatForever(autoreverses: true), value: flotando)
+        .onAppear { flotando = !quieta }
+        .accessibilityHidden(true)
+    }
+
+    private func mitad(enfrente: Bool) -> some View {
+        TimelineView(.animation(paused: quieta)) { contexto in
+            let vuelta = quieta ? OrbitaOrbital.quieto
+                : contexto.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: OrbitaOrbital.periodo)
+                    / OrbitaOrbital.periodo * 2 * .pi - .pi / 2
+            Canvas { g, tam in dibujar(&g, tam: tam, vuelta: vuelta, enfrente: enfrente) }
+        }
+        .frame(width: orbita + OrbitaOrbital.satelite * 4, height: orbita + OrbitaOrbital.satelite * 4)
+        .allowsHitTesting(false)
+    }
+
+    private func dibujar(_ g: inout GraphicsContext, tam: CGSize, vuelta: Double, enfrente: Bool) {
+        let a = orbita / 2, b = a * OrbitaOrbital.achatado
+        let centro = CGPoint(x: tam.width / 2, y: tam.height / 2), giro = OrbitaOrbital.inclinacion * .pi / 180
+        func punto(_ t: Double) -> CGPoint {
+            let x = a * cos(t), y = b * sin(t)
+            return CGPoint(x: centro.x + x * cos(giro) - y * sin(giro), y: centro.y + x * sin(giro) + y * cos(giro))
+        }
+        func fondo(_ t: Double) -> Double { (sin(t) + 1) / 2 }
+        func escala(_ d: Double) -> Double { let r = OrbitaOrbital.profundidad.escala; return r.lowerBound + (r.upperBound - r.lowerBound) * d }
+        func luz(_ d: Double) -> Double { let r = OrbitaOrbital.profundidad.opacidad; return r.lowerBound + (r.upperBound - r.lowerBound) * d }
+        let pasos = OrbitaOrbital.pasos, tramo = OrbitaOrbital.estela * 2 * .pi
+        for i in 0..<pasos {
+            let de = vuelta - tramo + tramo * Double(i) / Double(pasos), a = vuelta - tramo + tramo * Double(i + 1) / Double(pasos)
+            guard (sin((de + a) / 2) >= 0) == enfrente else { continue }
+            let apagado = Double(i + 1) / Double(pasos)
+            var p = Path(); p.move(to: punto(de)); p.addLine(to: punto(a))
+            g.stroke(p, with: .color(estela.opacity(apagado * apagado * luz(fondo(a)))),
+                     style: StrokeStyle(lineWidth: OrbitaOrbital.estelaLinea * escala(fondo(a)), lineCap: .butt))
+        }
+        guard (sin(vuelta) >= 0) == enfrente else { return }
+        let d = fondo(vuelta), r = OrbitaOrbital.satelite / 2 * escala(d), p = punto(vuelta)
+        func disco(_ radio: Double) -> Path { Path(ellipseIn: CGRect(x: p.x - radio, y: p.y - radio, width: radio * 2, height: radio * 2)) }
+        var brillo = g
+        brillo.addFilter(.blur(radius: r * OrbitaOrbital.brilloSatelite))
+        brillo.fill(disco(r * OrbitaOrbital.brilloSatelite), with: .color(color.opacity(luz(d))))
+        g.fill(disco(r), with: .color(Color(MarcaOrbital.papel).opacity(luz(d))))
+    }
+}
+
+/// La raya que barre (`LaunchSweep`): no sabemos cuánto falta, así que no se finge un porcentaje.
+struct BarridoDelTelon: View {
+    var quieto = false
+
+    var body: some View {
+        let (ancho, alto) = OrbitaOrbital.barra
+        let luz = ancho * OrbitaOrbital.barridoParte
+        TimelineView(.animation(paused: quieto)) { contexto in
+            let t = contexto.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: OrbitaOrbital.barrido) / OrbitaOrbital.barrido
+            let suave = t < 0.5 ? 2 * t * t : 1 - pow(-2 * t + 2, 2) / 2
+            let x = quieto ? (ancho - luz) / 2 : -luz + (ancho + luz) * suave
+            Capsule().fill(Color(MarcaOrbital.papel, 0.15))
+                .overlay(alignment: .leading) {
+                    Capsule().fill(LinearGradient(colors: [.clear, Color(MarcaOrbital.papel), .clear], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: luz).offset(x: x)
+                }
+                .clipShape(Capsule())
+        }
+        .frame(width: ancho, height: alto)
+        .accessibilityHidden(true)
     }
 }
 #endif

@@ -1,6 +1,6 @@
 // La piel de Orbital para los juegos que se juegan dentro (pedido de Fer, 2 dic 2026: «que diga Orbital en vez de Delta»).
 // Toma la piel estándar de un núcleo de Delta (su info.json: dónde está cada botón y cada pantalla, en todas las posturas,
-// el Duo incluido) y dibuja encima arte propio: grafito de Orbital, botones planos y, en lugar del puntito de menú de
+// el Duo incluido) y dibuja encima arte propio: los botones de vidrio de CT-A (como las apps de consola) y, en lugar del puntito de menú de
 // Delta, la marca «◉ Orbital» bien visible, que abre la pausa de Orbital. Las medidas del tacto no cambian, salvo el botón
 // de menú, que crece hasta abarcar la marca.
 //
@@ -19,12 +19,15 @@ let origen = URL(fileURLWithPath: args[1]), salida = URL(fileURLWithPath: args[2
 func rgb(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
     CGColor(red: CGFloat(hex >> 16 & 0xff) / 255, green: CGFloat(hex >> 8 & 0xff) / 255, blue: CGFloat(hex & 0xff) / 255, alpha: a)
 }
-let fondo = rgb(0x131316)          // ink-900
-let fondoBajo = rgb(0x0c0c0e)      // ink-950
-let boton = rgb(0x2a2a30)
-let botonBorde = rgb(0xffffff, 0.10)
-let letra = rgb(0xf5f4f0, 0.86)    // papel
-let letraTenue = rgb(0xf5f4f0, 0.48)
+// CT-A (Fernando, 3 dic 2026: «me gusta más el tipo minimalista»): los mismos botones que en las apps de consola
+// (piel-transparente.swift): vidrio apenas claro con borde claro y su letra en papel, sin placa de grafito. Parado, el
+// juego arriba y los botones abajo sobre negro; acostado, nada de fondo: los botones flotan sobre el juego y Orbital les
+// pone la transparencia de «Qué tanto se ven» (Ajustes para jugar).
+let fondoParado = rgb(0x070708)    // ink-1000
+let boton = rgb(0xf5f4f0, 0.16)
+let botonBorde = rgb(0xf5f4f0, 0.55)
+let letra = rgb(0xf5f4f0, 0.92)    // papel
+let letraTenue = rgb(0xf5f4f0, 0.6)
 let luna = rgb(0x5fd6c6)           // teal-300, la luna de la marca
 
 // MARK: Leer la piel estándar (un zip)
@@ -180,13 +183,11 @@ func dibujar(_ rep: [String: Any], en url: URL, acostado: Bool) -> [[String: Any
     let ctx = CGContext(url as CFURL, mediaBox: &caja, nil)!
     ctx.beginPDFPage(nil)
     ctx.translateBy(x: 0, y: tam.height); ctx.scaleBy(x: 1, y: -1)   // como la piel: y hacia abajo
-    ctx.setFillColor(fondo); ctx.fill(caja)
-
     let pantallas = (rep["screens"] as? [[String: Any]] ?? []).compactMap { rect($0["outputFrame"]) }
-    for p in pantallas {
-        let marco = p.insetBy(dx: -4, dy: -4)
-        ctx.addPath(CGPath(roundedRect: marco, cornerWidth: 8, cornerHeight: 8, transform: nil))
-        ctx.setFillColor(fondoBajo); ctx.fillPath()
+    // Parado: negro alrededor del juego, con el hueco de cada pantalla abierto. Acostado: sin fondo (CT-A).
+    if !acostado {
+        ctx.addRect(caja); for p in pantallas { ctx.addRect(p) }
+        ctx.setFillColor(fondoParado); ctx.fillPath(using: .evenOdd)
     }
     var items = rep["items"] as? [[String: Any]] ?? []
     let marcos = items.compactMap { i -> CGRect? in
@@ -212,7 +213,7 @@ func dibujar(_ rep: [String: Any], en url: URL, acostado: Bool) -> [[String: Any
                 item["frame"] = dict(grande)
             case ["a"], ["b"], ["x"], ["y"]:
                 ctx.addEllipse(in: r); ctx.setFillColor(boton); ctx.fillPath()
-                ctx.addEllipse(in: r); ctx.setStrokeColor(botonBorde); ctx.setLineWidth(1); ctx.strokePath()
+                ctx.addEllipse(in: r.insetBy(dx: 0.75, dy: 0.75)); ctx.setStrokeColor(botonBorde); ctx.setLineWidth(1.5); ctx.strokePath()
                 texto(ctx, nombres[inputs[0]]!, centro: CGPoint(x: r.midX, y: r.midY), alto: r.height * 0.36, color: letra)
             case ["l"], ["r"]:
                 pastilla(ctx, r)
@@ -230,7 +231,8 @@ func dibujar(_ rep: [String: Any], en url: URL, acostado: Bool) -> [[String: Any
         }
         items[n] = item
     }
-    if items.isEmpty {   // la tapa del Duo cerrado: solo la marca
+    if items.isEmpty {   // la tapa del Duo cerrado: solo la marca, sobre negro
+        ctx.setFillColor(fondoParado); ctx.fill(caja)
         let lado = min(tam.width, tam.height) * 0.22
         let m = marca(en: CGRect(x: tam.width / 2 - lado / 2, y: tam.height / 2 - lado / 2, width: lado, height: lado))
         ctx.addPath(m.planeta); ctx.setFillColor(letra); ctx.fillPath()
