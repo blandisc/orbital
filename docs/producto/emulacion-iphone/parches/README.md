@@ -14,7 +14,7 @@ nxnative que Mario Party, con su lugar fijo; LM3 bajó la partida de Mario Party
 
 1. Copiar `ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas/*.swift` a `ios/DukeX/DukeX/OrbitalPartidas/` y agregarlos al
    destino DukeX en Xcode (el parche no lleva el `project.pbxproj`).
-2. El control de Orbital (CT-A): `xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/piel-transparente.swift
+2. El control de Orbital (CT-A): `cat ios/Engines/OrbitalDeltaMotor/Piel/{vidrio,piel-transparente}.swift | xcrun swift -
    "ios/DukeX/DukeX/Skins/DukeX Default.manicskin" ios/DukeX/DukeX/Skins/Orbital.manicskin xbox` (la carpeta `Skins` va
    entera a la app; un juego que abrió Orbital usa esta piel, parado y acostado).
 3. El ícono (UJ-4): `scripts/icono_de_consola/icono_de_consola.py Xbox ios/DukeX/DukeX/Assets.xcassets/AppIconGC.appiconset/dukex_gc_1024.png`.
@@ -87,7 +87,7 @@ Reconstruido el 2 dic 2026 (las fuentes de antes se perdieron con `/var/tmp`). `
 
 Qué cambia el parche:
 
-- **El control de Orbital (CT-A, 3 dic 2026)**: antes de compilar, `xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/piel-transparente.swift
+- **El control de Orbital (CT-A, 3 dic 2026)**: antes de compilar, `cat ios/Engines/OrbitalDeltaMotor/Piel/{vidrio,piel-transparente}.swift | xcrun swift -
   Source/iOS/App/Common/Resources/BundledSkins/gamecubepocket.manicskin
   Source/iOS/App/Common/Resources/BundledSkins/orbital-gamecube.manicskin gamecube`. Al abrir, `OrbitalControllerSkin` (en
   `BundledControllerSkins.swift`, para no regenerar el proyecto) la instala en la biblioteca de pieles (otra vez si cambió

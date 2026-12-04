@@ -5,30 +5,12 @@
 // de menú, que crece hasta abarcar la marca.
 //
 // Uso (lo corre ios/scripts/motor-delta.sh; corre en la Mac):
-//   xcrun swift hacer-piel.swift <Standard.deltaskin> <salida.deltaskin> <consola gba|gbc|nds>
-import AppKit
-import CoreGraphics
-import CoreText
-import Foundation
+//   cat vidrio.swift hacer-piel.swift | xcrun swift - <Standard.deltaskin> <salida.deltaskin> <consola gba|gbc|nds>
+// (vidrio.swift trae el dibujo de cada pieza, el mismo de las apps de consola).
 
 let args = CommandLine.arguments
 guard args.count == 4 else { FileHandle.standardError.write("Uso: hacer-piel <Standard.deltaskin> <salida.deltaskin> <consola>\n".data(using: .utf8)!); exit(1) }
 let origen = URL(fileURLWithPath: args[1]), salida = URL(fileURLWithPath: args[2]), consola = args[3]
-
-// Colores de Orbital (OrbitalCore/DesignTokens.swift): grafito, papel y el turquesa de la luna.
-func rgb(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
-    CGColor(red: CGFloat(hex >> 16 & 0xff) / 255, green: CGFloat(hex >> 8 & 0xff) / 255, blue: CGFloat(hex & 0xff) / 255, alpha: a)
-}
-// CT-A (Fernando, 3 dic 2026: «me gusta más el tipo minimalista»): los mismos botones que en las apps de consola
-// (piel-transparente.swift): vidrio apenas claro con borde claro y su letra en papel, sin placa de grafito. Parado, el
-// juego arriba y los botones abajo sobre negro; acostado, nada de fondo: los botones flotan sobre el juego y Orbital les
-// pone la transparencia de «Qué tanto se ven» (Ajustes para jugar).
-let fondoParado = rgb(0x070708)    // ink-1000
-let boton = rgb(0xf5f4f0, 0.16)
-let botonBorde = rgb(0xf5f4f0, 0.55)
-let letra = rgb(0xf5f4f0, 0.92)    // papel
-let letraTenue = rgb(0xf5f4f0, 0.6)
-let luna = rgb(0x5fd6c6)           // teal-300, la luna de la marca
 
 // MARK: Leer la piel estándar (un zip)
 
@@ -54,78 +36,9 @@ func rect(_ d: Any?) -> CGRect? {
 }
 func dict(_ r: CGRect) -> [String: Double] { ["x": r.minX, "y": r.minY, "width": r.width, "height": r.height] }
 
-/// La marca (planeta con anillo y luna) en la caja de 32 de DS.Brand, como scripts/orbital_mark_path.swift.
-func marca(en caja: CGRect) -> (planeta: CGPath, luna: CGPath) {
-    let s = caja.height / 32, cx = caja.minX, cy = caja.minY
-    let center = 16.0, planetR = 7.2, ringR = 14.51, tilt = -18.8 * Double.pi / 180
-    func p(_ x: Double, _ y: Double) -> CGPoint {
-        CGPoint(x: cx + (center + x * cos(tilt) - y * sin(tilt)) * s, y: cy + (center + x * sin(tilt) + y * cos(tilt)) * s)
-    }
-    let (outer, inner, gap, moonR, planetW) = (4.96, 2.34, 1.8, 1.98, 2.8)
-    let ring = CGMutablePath(); let c = 0.55 * ringR
-    ring.move(to: p(-ringR, 0))
-    ring.addCurve(to: p(ringR, 0), control1: p(-c, outer / 0.75), control2: p(c, outer / 0.75))
-    ring.addCurve(to: p(-ringR, 0), control1: p(c, inner / 0.75), control2: p(-c, inner / 0.75))
-    ring.closeSubpath()
-    let o = CGPoint(x: cx + center * s, y: cy + center * s)
-    let circle = CGPath(ellipseIn: CGRect(x: o.x - planetR * s, y: o.y - planetR * s, width: 2 * planetR * s, height: 2 * planetR * s), transform: nil)
-    let hole = ring.copy(strokingWithWidth: gap * s, lineCap: .round, lineJoin: .round, miterLimit: 10).union(ring)
-    let planet = circle.copy(strokingWithWidth: planetW * s, lineCap: .butt, lineJoin: .miter, miterLimit: 10).subtracting(hole).union(ring)
-    let k = planetR / 160, t = -49 * Double.pi / 180
-    let m = p(570 * cos(t) * k, 223 * sin(t) * k)
-    return (planet, CGPath(ellipseIn: CGRect(x: m.x - moonR * s, y: m.y - moonR * s, width: 2 * moonR * s, height: 2 * moonR * s), transform: nil))
-}
-
-func texto(_ ctx: CGContext, _ s: String, centro: CGPoint, alto: CGFloat, color: CGColor, peso: NSFont.Weight = .semibold, izquierda: CGFloat? = nil) {
-    let font = NSFont.systemFont(ofSize: alto, weight: peso)
-    let attr = NSAttributedString(string: s, attributes: [.font: font, .foregroundColor: NSColor(cgColor: color)!])
-    let line = CTLineCreateWithAttributedString(attr)
-    let ancho = CTLineGetTypographicBounds(line, nil, nil, nil)
-    ctx.saveGState()
-    // El PDF se dibuja con y hacia abajo (como la piel); el texto necesita y hacia arriba.
-    ctx.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
-    let x = izquierda ?? (centro.x - ancho / 2)
-    ctx.textPosition = CGPoint(x: x, y: centro.y + (font.capHeight / 2))
-    CTLineDraw(line, ctx)
-    ctx.restoreGState()
-}
-
-func anchoDeTexto(_ s: String, alto: CGFloat) -> CGFloat {
-    let font = NSFont.systemFont(ofSize: alto, weight: .semibold)
-    return CTLineGetTypographicBounds(CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: [.font: font])), nil, nil, nil)
-}
-
-func pastilla(_ ctx: CGContext, _ r: CGRect, relleno: CGColor = boton) {
-    let path = CGPath(roundedRect: r, cornerWidth: min(r.width, r.height) / 2, cornerHeight: min(r.width, r.height) / 2, transform: nil)
-    ctx.addPath(path); ctx.setFillColor(relleno); ctx.fillPath()
-    ctx.addPath(path); ctx.setStrokeColor(botonBorde); ctx.setLineWidth(1); ctx.strokePath()
-}
-
-func cruz(_ ctx: CGContext, _ r: CGRect) {
-    let b = r.width * 0.34, cx = r.midX, cy = r.midY
-    let h = CGRect(x: r.minX, y: cy - b / 2, width: r.width, height: b), v = CGRect(x: cx - b / 2, y: r.minY, width: b, height: r.height)
-    let path = CGPath(roundedRect: h, cornerWidth: b * 0.25, cornerHeight: b * 0.25, transform: nil)
-        .union(CGPath(roundedRect: v, cornerWidth: b * 0.25, cornerHeight: b * 0.25, transform: nil))
-    ctx.addPath(path); ctx.setFillColor(boton); ctx.fillPath()
-    ctx.addPath(path); ctx.setStrokeColor(botonBorde); ctx.setLineWidth(1); ctx.strokePath()
-    // Flechitas
-    ctx.setFillColor(letraTenue)
-    let a = b * 0.22
-    for (dx, dy) in [(0.0, -1.0), (0.0, 1.0), (-1.0, 0.0), (1.0, 0.0)] {
-        let tip = CGPoint(x: cx + dx * (r.width / 2 - b * 0.35), y: cy + dy * (r.height / 2 - b * 0.35))
-        let base = CGPoint(x: tip.x - dx * a * 1.6, y: tip.y - dy * a * 1.6)
-        let tri = CGMutablePath()
-        tri.move(to: tip)
-        tri.addLine(to: CGPoint(x: base.x + dy * a, y: base.y + dx * a))
-        tri.addLine(to: CGPoint(x: base.x - dy * a, y: base.y - dx * a))
-        tri.closeSubpath()
-        ctx.addPath(tri); ctx.fillPath()
-    }
-}
-
 /// El botón de menú como «◉ Orbital»: crece hacia el lado libre sin tocar otro botón ni una pantalla.
 func menuGrande(_ r: CGRect, otros: [CGRect], tam: CGSize) -> CGRect {
-    let alto = max(r.height, min(30, tam.height * 0.09)), ancho = alto * 0.95 + anchoDeTexto("Orbital", alto: alto * 0.52) + alto * 0.7
+    let alto = max(r.height, min(30, tam.height * 0.09)), ancho = anchoOrbital(alto: alto)
     let y = r.midY - alto / 2
     func libre(_ c: CGRect) -> Bool {
         c.minX >= 2 && c.maxX <= tam.width - 2 && c.minY >= 0 && c.maxY <= tam.height && !otros.contains { $0.insetBy(dx: -6, dy: -6).intersects(c) }
@@ -161,84 +74,165 @@ func pantallaDelJuego(_ rep: [String: Any], tam: CGSize, acostado: Bool) -> [CGR
     return [CGRect(x: (tam.width - ancho) / 2, y: (tam.height - alto) / 2, width: ancho, height: alto)]
 }
 
-func dibujarMenu(_ ctx: CGContext, _ r: CGRect) {
-    pastilla(ctx, r)
-    let lado = r.height * 0.78
-    let caja = CGRect(x: r.minX + r.height * 0.22, y: r.midY - lado / 2, width: lado, height: lado)
-    let m = marca(en: r.width > r.height * 1.5 ? caja : CGRect(x: r.midX - lado / 2, y: r.midY - lado / 2, width: lado, height: lado))
-    ctx.addPath(m.planeta); ctx.setFillColor(letra); ctx.fillPath()
-    ctx.addPath(m.luna); ctx.setFillColor(luna); ctx.fillPath()
-    if r.width > r.height * 1.5 {
-        texto(ctx, "Orbital", centro: CGPoint(x: 0, y: r.midY), alto: r.height * 0.52, color: letra, izquierda: caja.maxX + r.height * 0.18)
-    }
-}
-
 let nombres: [String: String] = ["a": "A", "b": "B", "x": "X", "y": "Y", "l": "L", "r": "R", "start": "Start", "select": "Select"]
 
-/// Dibuja una postura y devuelve sus botones (con el de menú agrandado).
-func dibujar(_ rep: [String: Any], en url: URL, acostado: Bool) -> [[String: Any]] {
+/// El área de toque mínima de un botón chico (Start, Select, el menú), en puntos de la piel. Apple pide 44 en pantalla; la
+/// piel se estira al ancho del iPhone (×1.2 a ×1.4), así que 36 aquí ya son más de 44 allá.
+let toqueMinimo: CGFloat = 36
+
+/// Crece el área de toque de un botón chico con `extendedEdges` hasta `toqueMinimo` y hasta cubrir lo que se ve de él
+/// (`dibujo`, más 4 de orilla: la cápsula de Start era más ancha que su toque y su orilla no respondía, 4 dic), sin meterse
+/// en otro botón. Los bordes de la postura (`base`) cuentan donde el botón no trae los suyos, como en Delta.
+func agrandarToque(_ item: inout [String: Any], _ r: CGRect, dibujo: CGRect, base: [String: Double], otros: [CGRect]) {
+    var bordes = item["extendedEdges"] as? [String: Double] ?? [:]
+    func borde(_ k: String) -> Double { bordes[k] ?? base[k] ?? 0 }
+    let quiere = dibujo.insetBy(dx: -4, dy: -4)
+    let falta: [String: Double] = [
+        "left": max(max(0, toqueMinimo - r.width) / 2, r.minX - quiere.minX) - borde("left"),
+        "right": max(max(0, toqueMinimo - r.width) / 2, quiere.maxX - r.maxX) - borde("right"),
+        "top": max(max(0, toqueMinimo - r.height) / 2, r.minY - quiere.minY) - borde("top"),
+        "bottom": max(max(0, toqueMinimo - r.height) / 2, quiere.maxY - r.maxY) - borde("bottom"),
+    ]
+    for lado in ["left", "right", "top", "bottom"] where falta[lado]! > 0 {
+        var prueba = bordes; prueba[lado] = borde(lado) + falta[lado]!
+        let crecida = CGRect(x: r.minX - (prueba["left"] ?? 0), y: r.minY - (prueba["top"] ?? 0),
+                             width: r.width + (prueba["left"] ?? 0) + (prueba["right"] ?? 0), height: r.height + (prueba["top"] ?? 0) + (prueba["bottom"] ?? 0))
+        if !otros.contains(where: { $0.intersects(crecida) }) { bordes = prueba }
+    }
+    if !bordes.isEmpty { item["extendedEdges"] = bordes }
+}
+
+/// Dibuja una postura dos veces (en reposo y apretada, «_pressed») y devuelve sus botones (el menú agrandado).
+func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acostado: Bool) -> [[String: Any]] {
     let tamD = rep["mappingSize"] as! [String: Double]
     let tam = CGSize(width: tamD["width"]!, height: tamD["height"]!)
-    var caja = CGRect(origin: .zero, size: tam)
-    let ctx = CGContext(url as CFURL, mediaBox: &caja, nil)!
-    ctx.beginPDFPage(nil)
-    ctx.translateBy(x: 0, y: tam.height); ctx.scaleBy(x: 1, y: -1)   // como la piel: y hacia abajo
     let pantallas = (rep["screens"] as? [[String: Any]] ?? []).compactMap { rect($0["outputFrame"]) }
-    // Parado: negro alrededor del juego, con el hueco de cada pantalla abierto. Acostado: sin fondo (CT-A).
-    if !acostado {
-        ctx.addRect(caja); for p in pantallas { ctx.addRect(p) }
-        ctx.setFillColor(fondoParado); ctx.fillPath(using: .evenOdd)
-    }
+    let juego = pantallas + pantallaDelJuego(rep, tam: tam, acostado: acostado)
     var items = rep["items"] as? [[String: Any]] ?? []
     let marcos = items.compactMap { i -> CGRect? in
         let inputs = i["inputs"] as? [String]
         return inputs == ["menu"] || (i["inputs"] as? [String: String])?["x"] == "touchScreenX" ? nil : rect(i["frame"])
-    } + pantallas + pantallaDelJuego(rep, tam: tam, acostado: acostado)
-    for (n, item) in items.enumerated() {
+    } + juego
+    // El menú crece hasta abarcar «◉ Orbital». Regla (3 dic): nunca tapa el juego; si no cabe fuera, la piel no se arma.
+    for (n, item) in items.enumerated() where (item["inputs"] as? [String]) == ["menu"] {
         guard let r = rect(item["frame"]) else { continue }
-        var item = item
-        item["asset"] = nil      // todo va en el fondo
-        if let d = item["inputs"] as? [String: String] {
-            if d["up"] != nil { cruz(ctx, r) }           // la cruz; la pantalla táctil del DS no se dibuja
-        } else if let inputs = item["inputs"] as? [String] {
-            switch inputs {
-            case ["menu"]:
-                let grande = menuGrande(r, otros: marcos, tam: tam)
-                // Regla (3 dic): el botón «Orbital» nunca tapa el juego. Si no cabe fuera, la piel no se arma.
-                if (pantallas + pantallaDelJuego(rep, tam: tam, acostado: acostado)).contains(where: { $0.intersects(grande) }) {
-                    FileHandle.standardError.write("El botón «Orbital» taparía el juego en \(consola) \(Int(tam.width))×\(Int(tam.height))\n".data(using: .utf8)!)
-                    exit(1)
+        let grande = menuGrande(r, otros: marcos, tam: tam)
+        if juego.contains(where: { $0.intersects(grande) }) {
+            FileHandle.standardError.write("El botón «Orbital» taparía el juego en \(consola) \(Int(tam.width))×\(Int(tam.height))\n".data(using: .utf8)!)
+            exit(1)
+        }
+        items[n]["frame"] = dict(grande)
+        // El toque: lo que tocaba el botón de Delta más el botón nuevo, nada más. Los bordes de Delta eran para un botón de
+        // 20 y, sobre el de «Orbital», alcanzaban el toque de Start en el DS (4 dic).
+        let base = rep["extendedEdges"] as? [String: Double] ?? [:], propios = item["extendedEdges"] as? [String: Double] ?? [:]
+        func b(_ k: String) -> CGFloat { CGFloat(propios[k] ?? base[k] ?? 0) }
+        let antes = CGRect(x: r.minX - b("left"), y: r.minY - b("top"), width: r.width + b("left") + b("right"), height: r.height + b("top") + b("bottom"))
+        // Si el botón nuevo cayó lejos del de Delta (GBA acostado: pasa a la esquina), la unión cruzaría el juego: entonces
+        // solo el botón nuevo y una orilla de hasta 8 que no llegue a otro botón.
+        var toque = antes.intersects(grande) ? antes.union(grande) : grande
+        if !antes.intersects(grande) {
+            let vecinos = marcos.filter { !$0.intersects(grande) }
+            for (dx0, dy0, dx1, dy1) in [(-1.0, 0.0, 0.0, 0.0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)] {
+                var orilla: CGFloat = 8
+                while orilla > 0 {
+                    let prueba = CGRect(x: toque.minX + dx0 * orilla, y: toque.minY + dy0 * orilla,
+                                        width: toque.width - dx0 * orilla + dx1 * orilla, height: toque.height - dy0 * orilla + dy1 * orilla)
+                    if !vecinos.contains(where: { $0.intersects(prueba) }) && !juego.contains(where: { $0.intersects(prueba) }) { toque = prueba; break }
+                    orilla -= 1
                 }
-                dibujarMenu(ctx, grande)
-                item["frame"] = dict(grande)
-            case ["a"], ["b"], ["x"], ["y"]:
-                ctx.addEllipse(in: r); ctx.setFillColor(boton); ctx.fillPath()
-                ctx.addEllipse(in: r.insetBy(dx: 0.75, dy: 0.75)); ctx.setStrokeColor(botonBorde); ctx.setLineWidth(1.5); ctx.strokePath()
-                texto(ctx, nombres[inputs[0]]!, centro: CGPoint(x: r.midX, y: r.midY), alto: r.height * 0.36, color: letra)
-            case ["l"], ["r"]:
-                pastilla(ctx, r)
-                texto(ctx, nombres[inputs[0]]!, centro: CGPoint(x: r.midX, y: r.midY), alto: r.height * 0.5, color: letra)
-            case ["start"], ["select"]:
-                let alto = max(8, min(r.height * 0.55, 12))
-                let pw = min(max(r.width * 1.8, 28), 44)   // en horizontal el área de toque es ancha; la pastilla no
-                let p = CGRect(x: r.midX - pw / 2, y: r.midY - alto / 2, width: pw, height: alto)
-                pastilla(ctx, p)
-                let l = alto * 1.05
-                let debajo = r.maxY + l + 2 <= tam.height
-                texto(ctx, nombres[inputs[0]]!, centro: CGPoint(x: r.midX, y: debajo ? p.maxY + l * 0.9 : p.minY - l * 0.7), alto: l, color: letraTenue, peso: .medium)
-            default: break   // «a y b juntos» y demás atajos: invisibles, como en Delta
             }
         }
-        items[n] = item
+        items[n]["extendedEdges"] = ["left": grande.minX - toque.minX, "right": toque.maxX - grande.maxX,
+                                     "top": grande.minY - toque.minY, "bottom": toque.maxY - grande.maxY].mapValues { Double($0) }
     }
-    if items.isEmpty {   // la tapa del Duo cerrado: solo la marca, sobre negro
-        ctx.setFillColor(fondoParado); ctx.fill(caja)
-        let lado = min(tam.width, tam.height) * 0.22
-        let m = marca(en: CGRect(x: tam.width / 2 - lado / 2, y: tam.height / 2 - lado / 2, width: lado, height: lado))
-        ctx.addPath(m.planeta); ctx.setFillColor(letra); ctx.fillPath()
-        ctx.addPath(m.luna); ctx.setFillColor(luna); ctx.fillPath()
+    // Ningún otro toque se mete en el botón «Orbital» (en GBA acostado, el borde de R caía encima: 4 dic): se recorta del
+    // lado que da al botón.
+    let base = rep["extendedEdges"] as? [String: Double] ?? [:]
+    func toque(_ i: [String: Any]) -> CGRect? {
+        guard let r = rect(i["frame"]) else { return nil }
+        let e = i["extendedEdges"] as? [String: Double] ?? [:]
+        func b(_ k: String) -> CGFloat { CGFloat(e[k] ?? base[k] ?? 0) }
+        return CGRect(x: r.minX - b("left"), y: r.minY - b("top"), width: r.width + b("left") + b("right"), height: r.height + b("top") + b("bottom"))
     }
-    ctx.endPDFPage(); ctx.closePDF()
+    if let item = items.first(where: { ($0["inputs"] as? [String]) == ["menu"] }), let f = rect(item["frame"]) {
+        let m = item["extendedEdges"] as? [String: Double] ?? [:]
+        func em(_ k: String) -> CGFloat { CGFloat(m[k] ?? base[k] ?? 0) }
+        let menu = CGRect(x: f.minX - em("left"), y: f.minY - em("top"), width: f.width + em("left") + em("right"), height: f.height + em("top") + em("bottom"))
+        for (n, item) in items.enumerated() where (item["inputs"] as? [String]) != ["menu"] {
+            guard let r = rect(item["frame"]), !r.intersects(menu) else { continue }
+            var bordes = item["extendedEdges"] as? [String: Double] ?? [:]
+            func e(_ k: String) -> Double { bordes[k] ?? base[k] ?? 0 }
+            let toque = CGRect(x: r.minX - e("left"), y: r.minY - e("top"), width: r.width + e("left") + e("right"), height: r.height + e("top") + e("bottom"))
+            guard toque.intersects(menu) else { continue }
+            if menu.minY >= r.maxY { bordes["bottom"] = max(0, Double(menu.minY - r.maxY) - 1) }
+            else if menu.maxY <= r.minY { bordes["top"] = max(0, Double(r.minY - menu.maxY) - 1) }
+            else if menu.minX >= r.maxX { bordes["right"] = max(0, Double(menu.minX - r.maxX) - 1) }
+            else if menu.maxX <= r.minX { bordes["left"] = max(0, Double(r.minX - menu.maxX) - 1) }
+            items[n]["extendedEdges"] = bordes
+        }
+    }
+    // Los botones chicos crecen su área de toque (sin tocar otro botón).
+    for (n, item) in items.enumerated() {
+        guard let inputs = item["inputs"] as? [String], [["start"], ["select"], ["menu"]].contains(inputs), let r = rect(item["frame"]) else { continue }
+        let dibujo = inputs == ["menu"] ? r : pildoraDentro(r, nombres[inputs[0]]!, toque: toque(item)!)
+        // No crece hacia el toque de otro botón (antes solo se fijaba en sus dibujos: Start del DS en el Duo llegaba al menú).
+        let ajenos = items.indices.filter { $0 != n }.compactMap { toque(items[$0]) }
+        agrandarToque(&items[n], r, dibujo: dibujo, base: base, otros: ajenos)
+    }
+    // Regla (4 dic): todo lo que se ve de un botón se puede tocar, y ningún toque se mete en el botón «Orbital». Si no, la
+    // piel no se arma.
+    let menuToque = items.first { ($0["inputs"] as? [String]) == ["menu"] }.flatMap(toque)
+    for item in items {
+        guard let inputs = item["inputs"] as? [String], let r = rect(item["frame"]), let t = toque(item) else { continue }
+        if [["start"], ["select"]].contains(inputs), !t.insetBy(dx: -0.5, dy: -0.5).contains(pildoraDentro(r, nombres[inputs[0]]!, toque: t)) {
+            FileHandle.standardError.write("«\(inputs[0])» se ve más grande que su toque en \(consola) \(Int(tam.width))×\(Int(tam.height))\n".data(using: .utf8)!)
+            exit(1)
+        }
+        if inputs != ["menu"], let m = menuToque, t.intersection(m).width > 0.5 && t.intersection(m).height > 0.5 {
+            FileHandle.standardError.write("El toque de «\(inputs)» se mete en el de «Orbital» en \(consola) \(Int(tam.width))×\(Int(tam.height))\n".data(using: .utf8)!)
+            exit(1)
+        }
+    }
+    for (destino, presionado) in [(url, false), (urlApretado, true)] {
+        var caja = CGRect(origin: .zero, size: tam)
+        let ctx = CGContext(destino as CFURL, mediaBox: &caja, nil)!
+        ctx.beginPDFPage(nil)
+        ctx.translateBy(x: 0, y: tam.height); ctx.scaleBy(x: 1, y: -1)   // como la piel: y hacia abajo
+        // Parado: negro alrededor del juego, con el hueco de cada pantalla abierto. Acostado: sin fondo (CT-A).
+        if !acostado {
+            ctx.addRect(caja); for p in pantallas { ctx.addRect(p) }
+            ctx.setFillColor(fondoParado); ctx.fillPath(using: .evenOdd)
+        }
+        for item in items {
+            guard let r = rect(item["frame"]) else { continue }
+            // Sombra solo si el botón pisa el juego: sobre negro (el DS acostado, las orillas) ensuciaba la pantalla de al lado.
+            let v = Vidrio(presionado: presionado, sobreJuego: acostado && juego.contains { $0.intersects(r) })
+            if let d = item["inputs"] as? [String: String] {
+                if d["up"] != nil { cruz(ctx, r, v) }           // la cruz; la pantalla táctil del DS no se dibuja
+            } else if let inputs = item["inputs"] as? [String] {
+                switch inputs {
+                case ["menu"]: botonOrbital(ctx, r, v)
+                case ["a"], ["b"], ["x"], ["y"]: disco(ctx, r, nombres[inputs[0]]!, v)
+                case ["l"], ["r"]: _ = hombro(ctx, r, nombres[inputs[0]]!, izquierda: r.midX < tam.width / 2, v)
+                case ["start"], ["select"]: _ = pildora(ctx, r, nombres[inputs[0]]!, v, toque: toque(item))
+                default: break   // «a y b juntos» y demás atajos: invisibles, como en Delta
+                }
+            }
+        }
+        let v = Vidrio(presionado: presionado)
+        if items.isEmpty {   // la tapa del Duo cerrado: solo la marca, sobre negro
+            ctx.setFillColor(fondoParado); ctx.fill(caja)
+            let lado = min(tam.width, tam.height) * 0.22
+            let m = marca(en: CGRect(x: tam.width / 2 - lado / 2, y: tam.height / 2 - lado / 2, width: lado, height: lado))
+            ctx.addPath(m.planeta); ctx.setFillColor(v.letra); ctx.fillPath()
+            ctx.addPath(m.luna); ctx.setFillColor(luna); ctx.fillPath()
+        }
+        ctx.endPDFPage(); ctx.closePDF()
+    }
+    for n in items.indices {
+        items[n]["asset"] = nil      // todo va en el fondo
+        if let i = items[n]["inputs"] as? [String], [["a"], ["b"], ["x"], ["y"]].contains(i) { items[n]["mask"] = "circle" }
+    }
     return items
 }
 
@@ -254,7 +248,9 @@ for (pantalla, valor) in iphone {
     for (postura, valor) in posturas {
         var rep = valor as! [String: Any]
         let archivo = "\(pantalla)_\(postura).pdf"
-        rep["items"] = dibujar(rep, en: destino.appendingPathComponent(archivo), acostado: postura == "landscape")
+        rep["items"] = dibujar(rep, en: destino.appendingPathComponent(archivo),
+                              apretado: destino.appendingPathComponent(archivo.replacingOccurrences(of: ".pdf", with: "_pressed.pdf")),
+                              acostado: postura == "landscape")
         rep["assets"] = ["resizable": archivo]
         rep["translucent"] = nil
         posturas[postura] = rep

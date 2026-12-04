@@ -39,9 +39,11 @@ let a = CommandLine.arguments
 let d = try (Data(contentsOf: URL(fileURLWithPath: a[1])) as NSData).compressed(using: .lzfse) as Data
 try d.write(to: URL(fileURLWithPath: a[2]))' "$TRABAJO/trucos-ds.sqlite" "$REC/trucos-ds.lzfse"
 
-# La piel de Orbital (dice «Orbital», su botón de menú es la marca), armada desde la estándar de cada núcleo.
+# La piel de Orbital (dice «Orbital», su botón de menú es la marca), armada desde la estándar de cada núcleo. El vidrio de
+# los botones (vidrio.swift) es el mismo de las apps de consola, por eso va pegado delante.
+PIEL=$IOS/Engines/OrbitalDeltaMotor/Piel
 for nucleo consola in GBA gba GBC gbc MelonDS nds; do
-  xcrun swift "$IOS/Engines/OrbitalDeltaMotor/Piel/hacer-piel.swift" \
+  cat "$PIEL/vidrio.swift" "$PIEL/hacer-piel.swift" | xcrun swift - \
     "$CORES/${nucleo}DeltaCore/${nucleo}DeltaCore/Controller Skin/Standard.deltaskin" "$REC/Orbital-$consola.deltaskin" $consola
 done
 

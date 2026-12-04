@@ -144,6 +144,7 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   Lo que no es aire para el pliegue sigue con el Duo abierto (el encabezado en el renglón de la hora, el control y la ficha en
   la mitad derecha). Juegos también (4 dic 2026: «una sola columna que se hace ancha y no dos»): en el Duo la portada y la ficha de un juego son una columna, como Inicio y las películas. Lo cuida `DesignRulesTests.testTheFoldOnlyGetsRoomWhenHalfOpen`.
 - Una sola ficha (4 dic 2026): la de un juego se arma como la de una película: arte en tarjeta (de orilla a orilla en oscuro), el botón principal a lo ancho, una fila de mosaicos (Favorito, Partidas, OneDrive, Más) y la sinopsis antes de los detalles; sin botones redondos sueltos. «Juegos en tu iPhone» vive en el cuerpo de la portada, no arriba junto a los ajustes. Lo cuida `testTheFoldOnlyGetsRoomWhenHalfOpen`.
+- Controles de vidrio (4 dic 2026): los controles de los juegos (GBA, GB/GBC, DS, Xbox y GameCube) son un solo vidrio; todo lo que se ve de un control se puede tocar y se enciende al tocarlo. Lo cuida `ControlDeVidrioTests`, y el armador de la piel se niega si un botón se ve fuera de su toque.
 - A medio abrir, ningún texto ni botón cruza el pliegue (≈ 40 pt en medio; `WindowMetrics.foldWidth`, `duoHalf`); el arte
   sí, sin franja vacía (FD1-B, Fernando, 30 nov 2026: las filas y cuadrículas corren como en el iPad, `DS.Fold.seam`).
   Por eso el nombre bajo un póster que toca el pliegue se recorre hasta salir de él (`DS.Fold.textInsets`, lo mide la
