@@ -978,6 +978,17 @@
         }
       }
     },
+    "%@, la que sigue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, up next"
+          }
+        }
+      }
+    },
     "%@, temporada %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -44048,17 +44059,6 @@
         }
       }
     },
-    "Ver la que sigue": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watch the next one"
-          }
-        }
-      }
-    },
     "Ver la serie": {
       "extractionState": "manual",
       "localizations": {
@@ -45361,6 +45361,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No longer in My list or Continue watching"
+          }
+        }
+      }
+    },
+    "Ya no te aviso": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I won't remind you"
           }
         }
       }

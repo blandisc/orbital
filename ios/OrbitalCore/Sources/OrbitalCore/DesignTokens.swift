@@ -18,7 +18,7 @@ public enum DesignTokens {
     /// El color de cada plataforma («otra»: Apple TV+ y las demás, plata). Igual que `platforms` en design/tokens.json.
     public enum Platform {
         public static let hex: [String: String] = ["netflix": "#e60a14", "disney": "#456eff", "hbo": "#7a3dff",
-                                                   "prime": "#1a99ff", "paramount": "#0063ff", "otra": "#c7c7d1"]
+                                                   "prime": "#00a8e1", "paramount": "#0063ff", "otra": "#c7c7d1"]
         public static func color(_ brand: String) -> String { hex[brand] ?? hex["otra"]! }
     }
 

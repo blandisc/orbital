@@ -1,5 +1,6 @@
 import SwiftUI
 import OrbitalCore
+import OrbitalModels
 
 // Entradas de Para ti (EN1 y EN8, plan del motor de recomendación, 3 dic 2026). Las reglas comunes, en `Entradas.swift`.
 
@@ -25,14 +26,12 @@ struct EntradaPoster: View {
     }
 }
 
-/// EN8 en el Móvil (BM-1): la película enfocada grande arriba en 16:9 con su logo, «Ver» y «Termina a las…»; abajo, los cinco
+/// EN8 en el Móvil (BM-1): la película enfocada grande arriba en 16:9 con su logo (tocarla abre su ficha); abajo, los cinco
 /// pósters chicos para pasar con el pulgar. El fondo es esa película borrosa y oscura (sin color agregado). Una por pantalla.
 struct AtmosphereBand: View {
     let items: [Suggestion]
     let eyebrow: Text
     let title: Text
-    /// «Ver» de una película (una serie abre su ficha).
-    let watch: (Suggestion) -> Void
     @State private var index = 0
     @Environment(\.titleName) private var titleName
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -81,38 +80,27 @@ struct AtmosphereBand: View {
         }
     }
 
-    private var watchLabel: some View { Label { Text("Ver ahora") } icon: { Image(systemName: "play.fill") }.frame(maxWidth: .infinity) }
-
     private func hero(_ s: Suggestion) -> some View {
         let name = titleName(s.title, id: s.imdb, kind: s.kind)
-        return VStack(alignment: .leading, spacing: DS.Space.s2) {
-            TitleNavigationLink(route: s.route) {
-                ZStack(alignment: .bottomLeading) {
-                    PosterView(url: s.wide, title: name, aspect: DS.Poster.stillAspect, fallback: s.poster).accessibilityHidden(true)
-                    ArtVeil(kind: .bottom, at: 0.5, strength: .soft)
-                    TitleLogo(url: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: name)
-                        .frame(maxWidth: DS.Entrada.landscapeWidth * DS.Entrada.logoWidthShare, maxHeight: DS.Entrada.logoHeight, alignment: .bottomLeading)
-                        .onArt()   // sin logo, el nombre va claro sobre el arte
-                        .padding(DS.Space.s2)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-                .entradaEdge()
-                .id(s.id)
-                .transition(.opacity)
+        // Solo el arte, grande y a todo lo ancho (Fernando, 4 dic 2026: sin «Ver ahora» y sin el marco doble; tocarlo abre su
+        // ficha, donde está «Ver»).
+        return TitleNavigationLink(route: s.route) {
+            ZStack(alignment: .bottomLeading) {
+                PosterView(url: s.wide, title: name, aspect: DS.Poster.stillAspect, fallback: s.poster).accessibilityHidden(true)
+                ArtVeil(kind: .bottom, at: 0.5, strength: .soft)
+                TitleLogo(url: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: name)
+                    .frame(maxWidth: DS.Entrada.landscapeWidth * DS.Entrada.logoWidthShare, maxHeight: DS.Entrada.logoHeight, alignment: .bottomLeading)
+                    .onArt()   // sin logo, el nombre va claro sobre el arte
+                    .padding(DS.Space.s4)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: name))
-            HStack(spacing: DS.Space.s2) {
-                Group {
-                    if s.kind == "movie" { Button { watch(s) } label: { watchLabel } }
-                    else { TitleNavigationLink(route: s.route) { watchLabel } }
-                }
-                .dsPrimaryButton().dsControlSize(.regular)
-                .accessibilityIdentifier("band-watch")
-            }
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+            .entradaEdge(radius: DS.Radius.lg)
+            .id(s.id)
+            .transition(.opacity)
         }
-        // El marco con los colores de la que está al frente (cambia con ella): esta noche se siente como un plan, no otra fila.
-        .artFrame(s.wide)
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: name))
+        .accessibilityIdentifier("band-hero")
     }
 }
 
@@ -121,8 +109,11 @@ struct AtmosphereBand: View {
 /// nombre y la fecha en un solo renglón: «12 dic · en 9 días».
 struct ComingSoonEntry: View {
     let release: UpcomingRelease
-    let reminded: Bool
+    /// La campana lee el modelo ella misma (Fernando, 4 dic 2026: al picarla se guardaba pero no cambiaba de color, porque
+    /// el estante de arriba no se volvía a pintar).
+    let model: ComingSoonModel
     let toggle: () -> Void
+    private var reminded: Bool { model.track(); return model.reminds(release) }
     @Environment(\.locale) private var locale
     @Environment(\.titleName) private var titleName
     @Environment(AppEnvironment.self) private var env
@@ -148,6 +139,7 @@ struct ComingSoonEntry: View {
             Text(verbatim: Self.when(release.date, days: days, language: language)).recipe(.data, color: reminded ? DS.eyebrow : DS.textMuted).lineLimit(1)
         }
         .frame(width: DS.Poster.railWidth)
+        .dsFeedback(.impact(weight: .light), trigger: reminded)   // guardar y sacar vibran leve
         .task(id: release.tmdbID) {
             // Su ficha se abre por IMDb: TMDB lo dice una vez y ya.
             guard route == nil else { return }

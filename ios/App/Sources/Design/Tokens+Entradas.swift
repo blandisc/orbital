@@ -39,15 +39,15 @@ extension DS.Entrada {
 extension DS {
     /// El marco artístico de las entradas especiales (`ArtFrame`): paspartú, filos, esquinas y brillo.
     enum ArtFrame {
-        static let radius = DS.Radius.xl, mat = DS.Space.s4, inset = DS.Space.s1, rule: CGFloat = 1.5, mark: CGFloat = 14
+        static let radius = DS.Radius.xl, mat = DS.Space.s4, inset = DS.Space.s1, rule: CGFloat = 1.5
         static let faint = 0.35
         static let scanline: CGFloat = 1, scanlineOpacity = 0.06
     }
 }
 
 extension DS.Entrada {
-    /// SG-B: el póster grande de la que sigue en la portada de la saga y las miniaturas de las demás.
-    static let sagaHero: CGFloat = 128, sagaThumb: CGFloat = 34, sagaThumbsMax = 8
+    /// SG-B: cuántas partes de la saga caben lado a lado.
+    static let sagaThumbsMax = 4
     /// MO-A: el ancho de cada póster de un momento.
     static let momentPoster: CGFloat = 104
 }

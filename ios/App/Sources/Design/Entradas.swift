@@ -134,11 +134,10 @@ struct EntradaLandscape: View {
     }
 }
 
-/// EN6 · SG-B: «Para terminar». Una portada hecha para ti (Fernando, 3 dic 2026: «no quiero renglones sin chiste, quiero
-/// algo personalizado»): el fondo de la que sigue, dentro del marco con sus colores (`artFrame`); su póster grande a la
-/// izquierda y, a la derecha, una frase tuya («Te quedaste en la primera»), su nombre, en qué parte vas (las miniaturas de
-/// toda la saga, las vistas apagadas) y «Ver la que sigue» a todo lo ancho, al pie, alineado con el póster. Sirve con 2 o
-/// con 12 y para cualquier serie de títulos en orden: solo necesita un nombre y las partes con «vista» o no.
+/// EN6 · SG-B: «Para terminar». Toda la saga en pósters, lado a lado, dentro del marco con los colores de la que sigue
+/// (`artFrame`). Lo que llevas se entiende por el dibujo, sin «1 de 2 vistas» (Fernando, 4 dic 2026): las vistas,
+/// apagadas con su palomita; la que sigue, encendida con el filo turquesa y el ▶. Sin botón y sin póster de fondo: tocar un
+/// póster lo abre. Sirve con 2 o con 12 (se ven las primeras `sagaThumbsMax`).
 struct SagaMosaic: View {
     let saga: Saga
     let open: (SagaPart) -> Void
@@ -146,74 +145,50 @@ struct SagaMosaic: View {
 
     var body: some View {
         let next = saga.next
-        let backdrop = String(format: ForYou.metahubBackground, next.imdb)
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            DSSectionHead(title: Text(verbatim: Self.cleanName(saga.name)), trailing: Text("\(saga.watchedCount) de \(saga.total) vistas").monospacedDigit(),
-                          eyebrow: Text("Para terminar"), quiet: true)
+            DSSectionHead(title: Text(verbatim: Self.cleanName(saga.name)), eyebrow: Text("Para terminar"), quiet: true)
                 .padding(.horizontal, DS.Space.gutter)
-            HStack(alignment: .bottom, spacing: DS.Space.s4) {
-                Button { open(next) } label: {
-                    PosterView(url: String(format: ForYou.metahubPoster, next.imdb), title: name(next)).accessibilityHidden(true)
-                        .frame(width: DS.Entrada.sagaHero)
-                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-                        .entradaEdge()
+            VStack(alignment: .leading, spacing: DS.Space.s4) {
+                Text(Self.phrase(saga)).recipe(.cardTitle, color: DS.text)
+                HStack(alignment: .top, spacing: DS.Space.s4) {
+                    ForEach(saga.parts.prefix(DS.Entrada.sagaThumbsMax)) { part($0, isNext: $0.id == next.id) }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(verbatim: name(next)))
-                VStack(alignment: .leading, spacing: DS.Space.s2) {
-                    Text(Self.phrase(saga)).recipe(.eyebrow, color: DS.eyebrow)
-                    VStack(alignment: .leading, spacing: DS.Space.s1) {
-                        Text(verbatim: name(next)).recipe(.cardTitle, color: DS.text).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                        if let year = next.year { Text(verbatim: String(year)).recipe(.data, color: DS.textMuted) }
-                    }
-                    thumbs
-                    Spacer(minLength: 0)
-                    Button { open(next) } label: {
-                        Label { Text("Ver la que sigue").lineLimit(1) } icon: { Image(systemName: "play.fill") }
-                            .frame(maxWidth: .infinity)
-                    }
-                    .dsPrimaryButton().dsControlSize(.regular)
-                    .accessibilityIdentifier("saga-play")
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .onArt()
-            .background {
-                ZStack {
-                    PosterView(url: backdrop, title: "", aspect: nil, decorative: true).opacity(DS.Opacity.dimmed)
-                    ArtVeil(kind: .full, strength: .strong)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: DS.ArtFrame.radius - DS.ArtFrame.mat / 2, style: .continuous))
-                .accessibilityHidden(true)
-            }
-            .artFrame(backdrop)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onArt()   // el marco siempre es oscuro: letras claras también con la app en claro
+            .artFrame(String(format: ForYou.metahubPoster, next.imdb))
             .padding(.horizontal, DS.Space.gutter)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-saga")
     }
 
-    /// En qué parte vas: toda la saga en miniatura, las vistas apagadas con su línea y la que sigue marcada.
-    private var thumbs: some View {
-        HStack(spacing: DS.Space.s1) {
-            ForEach(saga.parts.prefix(DS.Entrada.sagaThumbsMax)) { p in
-                Button { open(p) } label: {
-                    VStack(spacing: DS.Space.s1 / 2) {
-                        PosterView(url: String(format: ForYou.metahubPoster, p.imdb), title: name(p)).accessibilityHidden(true)
-                            .frame(width: DS.Entrada.sagaThumb)
-                            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous))
-                            .entradaEdge(radius: DS.Radius.sm)
-                            .opacity(p.watched ? DS.Opacity.dimmed : 1)
-                        if p.watched { WatchedLine() } else if p.id == saga.next.id { Capsule().fill(DS.eyebrow).frame(height: DS.Entrada.watchedLine) }
-                        else { Color.clear.frame(height: DS.Entrada.watchedLine) }
+    /// Una parte: su póster; vista, apagada con palomita; la que sigue, con filo turquesa y ▶.
+    private func part(_ p: SagaPart, isNext: Bool) -> some View {
+        Button { open(p) } label: {
+            VStack(alignment: .leading, spacing: DS.Space.s2) {
+                PosterView(url: String(format: ForYou.metahubPoster, p.imdb), title: name(p)).accessibilityHidden(true)
+                    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+                    .opacity(p.watched ? DS.Opacity.faint : 1)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
+                            .strokeBorder(isNext ? DS.eyebrow : DS.text.opacity(DS.Entrada.edgeOpacity), lineWidth: isNext ? DS.Entrada.watchedLine : DS.Entrada.edge)
                     }
-                    .frame(width: DS.Entrada.sagaThumb)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(p.watched ? Text("\(name(p)), vista") : Text(verbatim: name(p)))
+                    .overlay {
+                        if p.watched || isNext {
+                            Image(systemName: p.watched ? "checkmark.circle.fill" : "play.circle.fill")
+                                .font(DS.TextRecipe.cardTitle.font).imageScale(.large)
+                                .foregroundStyle(p.watched ? DS.text : DS.eyebrow)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                Text(verbatim: name(p)).recipe(.caption, color: p.watched ? DS.textMuted : DS.text).lineLimit(2)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(p.watched ? Text("\(name(p)), vista") : isNext ? Text("\(name(p)), la que sigue") : Text(verbatim: name(p)))
+        .accessibilityIdentifier(isNext ? "saga-play" : "saga-part")
     }
 
     /// La frase tuya: lo que te falta dicho como lo diría alguien.

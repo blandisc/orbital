@@ -301,7 +301,7 @@ struct ForYouBand: View {
         let _ = model.track()
         let (mood, items) = Self.pick(model, plans: plans)
         if items.count >= 2 {
-            AtmosphereBand(items: items, eyebrow: mood?.eyebrow ?? Text("Lo que todos están viendo"), title: Text("Para esta noche")) { s in Task { await env.play(s) } }
+            AtmosphereBand(items: items, eyebrow: mood?.eyebrow ?? Text("Lo que todos están viendo"), title: Text("Para esta noche"))
         }
     }
 }
@@ -316,20 +316,25 @@ struct ComingSoonShelf: View {
         VStack(spacing: 0) {   // vacío sigue existiendo: su `.task` corre
             if !m.items.isEmpty {
                 Shelf(title: Text("Llega pronto"), eyebrow: Text("Estrenos en cines")) {
-                    ForEach(m.items) { r in ComingSoonEntry(release: r, reminded: m.reminds(r)) { toggle(r) } }
+                    ForEach(m.items) { r in ComingSoonEntry(release: r, model: m) { toggle(r) } }
                 }
             }
         }
         .task { await m.load() }
     }
 
+    /// La campana (Fernando, 4 dic 2026): picarla la guarda (vibra leve y se prende en turquesa, sin aviso abajo); picarla otra
+    /// vez la saca y abajo sale «Ya no te aviso» con «Deshacer».
     private func toggle(_ r: UpcomingRelease) {
         let language = env.services.appSettings.uiLanguage
         if model.model.toggle(r) {
             Task { await ComingSoonNotifier.schedule(r, language: language) }
-            env.notify("Te aviso ese día", detail: r.title, tone: .info)
         } else {
             ComingSoonNotifier.cancel(r)
+            env.notify("Ya no te aviso", detail: r.title, tone: .info, actionTitle: "Deshacer", actionSymbol: "arrow.uturn.backward") { [model] in
+                guard !model.model.reminds(r), model.model.toggle(r) else { return }
+                Task { await ComingSoonNotifier.schedule(r, language: language) }
+            }
         }
     }
 }
