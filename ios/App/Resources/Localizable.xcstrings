@@ -16007,6 +16007,17 @@
         }
       }
     },
+    "Está tardando más de lo normal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is taking longer than usual"
+          }
+        }
+      }
+    },
     "Están en Biblioteca › Descargas, arriba de lo que guardas en este aparato.": {
       "extractionState": "manual",
       "localizations": {

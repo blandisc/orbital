@@ -2133,7 +2133,7 @@ TRANSLATIONS.update({
 })
 # IJ-A / UJ-3 (3 dic 2026): los ajustes de jugar se eligen una vez para todas las consolas.
 TRANSLATIONS.update({
-    "Ajustes para jugar": "Play settings", "GBA": "GBA", "Trayendo tus partidas…": "Getting your saves…",
+    "Ajustes para jugar": "Play settings", "GBA": "GBA", "Trayendo tus partidas…": "Getting your saves…", "Está tardando más de lo normal": "This is taking longer than usual",
     "Botones, sonido e idioma valen para todas tus consolas.": "Buttons, sound and language apply to all your consoles.",
     "Con un mando conectado se esconden solos.": "They hide on their own when a controller is connected.",
     "El idioma cambia en los juegos que dejan elegirlo en su consola.": "The language changes in games that let you pick it on their console.",

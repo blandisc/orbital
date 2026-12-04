@@ -125,6 +125,43 @@ extension DS {
         static let curtain: Duration = .milliseconds(2400)   // con tiempo para «Cancelar» si tocaste «Jugar» sin querer
         /// El telón: la caja del juego al centro, el ancho de lo de abajo (botones y líneas) y lo difuminado del fondo.
         static let curtainCover: CGFloat = 168, curtainWidth: CGFloat = 360, curtainBlur: CGFloat = 40
+        /// TR-A (Fernando, 3 dic 2026: «que sea como la TV, igual de sofisticada»): la portada en órbita al abrir un juego, con
+        /// los mismos tiempos de la TV (launch-overlay.css). Una vuelta del satélite, la inclinación de la órbita, cuánto más
+        /// ancha que la caja y qué tan aplastada (alto / ancho), la estela (parte de la vuelta que se ve encendida) y el satélite.
+        static let launchOrbitPeriod: Double = 3.4
+        static let launchOrbitTilt: Double = -24
+        static let launchOrbitExtra: CGFloat = 190
+        static let launchOrbitSquash: CGFloat = 0.31
+        static let launchTail: Double = 0.375
+        static let launchTailLine: CGFloat = 3
+        static let launchSatellite: CGFloat = 10
+        /// Cuántas veces el tamaño del satélite mide su brillo, en cuántos tramos se dibuja la estela y cuánto color del arte lleva.
+        static let launchSatelliteGlow: CGFloat = 2.2
+        static let launchTailSteps = 48
+        static let launchTailTint = 0.2
+        /// Quieta («Reducir movimiento»): el satélite enfrente, abajo a la derecha de la caja.
+        static let launchStillTurn: Double = .pi / 4
+        /// Profundidad: atrás de la caja el satélite se aleja (chico y tenue); enfrente se acerca y brilla.
+        static let launchDepthScale: ClosedRange<CGFloat> = 0.7...1.15
+        static let launchDepthOpacity: ClosedRange<Double> = 0.5...1
+        /// Flotar: unos pocos puntos arriba y abajo, lento (sin esto, todo se ve pegado a la pantalla).
+        static let launchFloat: CGFloat = 6
+        static let launchFloatPeriod: Double = 4.5
+        static func launchFloatMotion(_ still: Bool) -> Animation? { still || !ThisDevice.ambientMotion ? nil : .easeInOut(duration: launchFloatPeriod).repeatForever(autoreverses: true) }
+        /// El brillo del color del arte alrededor de la caja.
+        static let launchGlow: CGFloat = 64, launchGlowOpacity = 0.45
+        /// La barra de carga (no sabemos cuánto falta: un barrido de luz, no un porcentaje), su ancho, grueso y una pasada.
+        static let launchBar = CGSize(width: 220, height: 4)
+        static let launchSweep: Double = 1.6
+        static let launchSweepShare: CGFloat = 0.45
+        /// Sin avance en este rato: «Está tardando más de lo normal» (como la TV, a los 8 s).
+        static let launchSlowAfter: Duration = .seconds(8)
+        /// Listo: la caja se acerca y se va, la órbita se abre y se apaga y todo se funde a negro; la app entra en ese negro.
+        static let launchReveal: Duration = .milliseconds(700)
+        static let launchRevealScale: CGFloat = 1.06, launchRevealOrbitScale: CGFloat = 1.18
+        static let launchFlashOpacity = 0.22
+        /// El destello llega a lo más en este rato y luego se apaga.
+        static let launchFlashPeak: Duration = .milliseconds(240)
         /// Al volver de jugar: cada cuánto se revisa si tu avance ya llegó a la TV y hasta cuándo.
         static let returnCheckEvery: Duration = .seconds(2), returnCheckFor: Duration = .seconds(90)
         /// Cada cuánto la ficha relee cómo va una bajada (lo escribe quien baja en el llavero).
