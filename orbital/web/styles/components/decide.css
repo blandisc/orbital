@@ -91,6 +91,14 @@
 .decide--panel > :not(.decide__panel, .decide-backdrop) { opacity: var(--opacity-away); }
 .decide__panel-title { margin: 0; font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); }
 .decide__panel-lead { margin: 0; color: var(--color-text-muted); font-size: var(--type-body); font-weight: var(--type-body-weight); }
+/* Con «Qué tan buena» (3 dic 2026) son siete preguntas: se deslizan bajo el título (con el mando siguen a la enfocada; con el
+   dedo o la rueda, a mano) y se desvanecen en las orillas, sin renglones cortados. */
+.decide__panel-body {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-6); margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-4); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; scroll-padding-block: var(--space-6);
+  -webkit-mask-image: linear-gradient(transparent, var(--mask-solid) var(--space-6), var(--mask-solid) calc(100% - var(--space-6)), transparent);
+  mask-image: linear-gradient(transparent, var(--mask-solid) var(--space-6), var(--mask-solid) calc(100% - var(--space-6)), transparent);
+}
 .decide__question { display: grid; gap: var(--space-2); }
 .decide__label { color: var(--color-text-muted); font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); }
 .decide__question .browse__filters { flex-wrap: wrap; overflow: visible; }

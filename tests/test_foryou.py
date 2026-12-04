@@ -1394,3 +1394,36 @@ def test_coming_list_brings_the_next_movie_premieres_as_cards(make_foryou, net):
     assert any(row["id"] == "coming" for row in fy.lists())
     items = fy.list_items("coming")
     assert [(i["key"], i["days"], i["reminded"]) for i in items] == [("coming:7", 5, False)]
+
+
+def test_decide_quality_filters_like_the_iphone(make_foryou, monkeypatch):
+    """Fernando, 3 dic 2026: «Decide por mí» de la TV suma Calificación (IMDb y Letterboxd), «Qué tan conocida» y Premios,
+    con los rangos del iPhone. Letterboxd deja fuera las series; sin datos, no pasa."""
+    import orbital.foryou.home as home
+
+    fy = make_foryou()
+    pool = [{"meta_id": f"tt{i}", "kind": "movie" if i < 5 else "series", "title": str(i), "genres": ["drama"], "runtime": 90}
+            for i in range(1, 7)]
+    monkeypatch.setattr(fy, "_decide_pool", lambda: pool)
+    monkeypatch.setattr(fy, "watched_ids", list)
+    monkeypatch.setattr(fy, "_decide_details", lambda items: {i["meta_id"]: {"rating": 8.1 if i["meta_id"] in ("tt1", "tt5") else 6.5}
+                                                              for i in items})
+    monkeypatch.setattr(fy, "_decide_letterboxd", lambda imdb: {"tt1": 4.2, "tt2": 3.6}.get(imdb))
+    monkeypatch.setattr(fy, "_decide_fame", lambda imdb, kind: {"tt3": (7.4, 900), "tt6": (7.6, 900)}.get(imdb, (None, None)))
+    monkeypatch.setattr(home, "load_awards", lambda: [{"id": "oscar", "winners": [{"imdb": "tt2"}]}])
+    ids = lambda **kw: sorted(p["meta_id"] for p in fy.decide("any", **kw)["picks"])  # noqa: E731
+    assert ids(rating=8.0) == ["tt1", "tt5"]
+    assert ids(letterboxd=3.5) == ["tt1", "tt2"]  # solo películas
+    assert ids(fame="gems") == ["tt3", "tt6"]  # 7.2+ y 300–3000 votos (en series, 200)
+    assert ids(fame="classics") == ["tt6"]  # serie: 7.5+ y 800 votos
+    assert ids(award="oscar") == ["tt2"]
+    assert fy.decide("any", rating=8.0)["rating"] == 8.0
+
+
+def test_decide_endpoint_reads_only_the_iphone_steps():
+    from orbital import decide
+
+    assert decide.step("7", decide.RATING_STEPS) == 7.0 and decide.step("5", decide.RATING_STEPS) is None
+    assert decide.step("3.5", decide.LETTERBOXD_STEPS) == 3.5 and decide.step("x", decide.LETTERBOXD_STEPS) is None
+    assert decide.fame_matches("niche", 6.6, 40, series=True) and not decide.fame_matches("niche", 6.6, 40, series=False)
+    assert decide.fame_matches("blockbusters", 5.0, 3000, series=False) and not decide.fame_matches("gems", None, None, False)

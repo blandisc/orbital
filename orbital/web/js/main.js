@@ -162,7 +162,6 @@ const ui = {
     },
     // P4: con la caja vacía, también lo que estás viendo (Seguir viendo) y los géneros de Películas y series (si ya cargaron).
     watching: () => state.allRows?.find((r) => r.id === "continue")?.items ?? [],
-    genres: () => genreRows(mediaGenres)[0]?.id === "curated:genres" ? genreRows(mediaGenres)[0].items : [],
     onMove: () => sound.play("move"),
     onClose: () => { sound.play("back"); renderHints(); },
   }),

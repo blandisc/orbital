@@ -34,18 +34,18 @@ test("opciones de un juego favorito y sin alternativas", () => {
 
 test("menú ☰: solo el sistema (D5-A); lo técnico en Ajustes → Mantenimiento", () => {
   const basic = mainMenu({ running: null, hiddenCount: 0 });
-  assert.deepEqual(basic.options.map((o) => o.label), ["Panel rápido", "Jugadores", "Cómo se usa", "Ajustes", "Apagar"]);
+  assert.deepEqual(basic.options.map((o) => o.label), ["Panel rápido", "Jugadores", "Ajustes", "Apagar"]);
   assert.deepEqual(mainMenu({ running: null, hiddenCount: 0, alexa: true }).options.map((o) => o.label),
-    ["Panel rápido", "Jugadores", "Cómo se usa", "Lo que puedes decir", "Ajustes", "Apagar"]);
+    ["Panel rápido", "Jugadores", "Lo que puedes decir", "Ajustes", "Apagar"]);
   const full = mainMenu({ running: { title: "Zelda", managed: true }, hiddenCount: 3 });
   assert.deepEqual(full.options.map((o) => o.label),
-    ["Volver a Zelda", "Panel rápido", "Cerrar Zelda", "Mostrar juegos ocultos", "Jugadores", "Cómo se usa", "Ajustes", "Apagar"]);
+    ["Volver a Zelda", "Panel rápido", "Cerrar Zelda", "Mostrar juegos ocultos", "Jugadores", "Ajustes", "Apagar"]);
   // Volver a lo abierto (Home en el mando) siempre tiene su camino en ☰: el pie no siempre lo enseña (tres pistas).
   assert.deepEqual(full.options[0], { icon: "play", label: "Volver a Zelda", hint: "Home en el mando", command: { type: "resume" } });
   // Un juego de Steam (no gestionado por Orbital) no se puede cerrar desde aquí.
   assert.ok(!mainMenu({ running: { title: "Hades", managed: false } }).options.some((o) => o.label === "Cerrar Hades"));
   // Ajustes: siete categorías en el riel; lo técnico en Sistema, lo de tus juegos en Jugar.
-  assert.deepEqual(SETTINGS_CATEGORIES.map((c) => c.title), ["Resumen", "Idiomas", "Reproducción", "Avisos", "Cuentas", "Complementos", "Jugar", "Tele y voz", "Pantalla y sonido", "Sistema"]);
+  assert.deepEqual(SETTINGS_CATEGORIES.map((c) => c.title), ["Resumen", "Idiomas", "Reproducción", "Avisos", "Cuentas", "Complementos", "Jugar", "Tele y voz", "Pantalla y sonido", "Sistema", "Aprende"]);
   assert.deepEqual(settingsCategory("system", {}).options.map((o) => o.command.type), ["setup", "update-check", "diagnostics", "windows", "power-menu"]);
   assert.deepEqual(settingsCategory("system", {}, { canExit: true }).options.at(-1).command, { type: "confirm-exit" });
   assert.deepEqual(settingsCategory("play", {}).options.filter((o) => o.command && o.command.type !== "setting").map((o) => o.command.type),
@@ -1033,4 +1033,14 @@ test("Jugadores dice los controles que XInput no ve (PlayStation, Switch Pro): s
   const info = menu.options.filter((o) => o.info);
   assert.deepEqual(info.map((o) => o.label), ["Otro control (DInput)"]);
   assert.ok(!menu.options.some((o) => o.label === "No hay controles conectados"));
+});
+
+test("PA2: la guía de uso vive en Ajustes › Aprende, como el iPhone, y ya no en ☰", () => {
+  assert.ok(!mainMenu({ running: null, hiddenCount: 0 }).options.some((o) => o.label === "Cómo se usa"));
+  const learn = settingsCategory("learn", {});
+  assert.equal(learn.title, "Aprende");
+  assert.deepEqual(learn.options.map((o) => o.command.type), ["tour", "controls", "alexa-menu"]);
+  // El camino visible de cada atajo del mando: Ajustes › Aprende › Qué hace cada botón.
+  assert.equal(controlsMenu([]).title, "Qué hace cada botón");
+  assert.match(tourMenu(4).subtitle, /Ajustes › Aprende/);
 });

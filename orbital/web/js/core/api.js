@@ -234,7 +234,10 @@ export const api = {
     }
     return decideToday;
   },
-  forYouDecide: ({ time = "", mood = "", kind = "" } = {}) => request(`/api/foryou/decide?time=${time}&mood=${mood}&kind=${kind}`, { timeout: 20000 }),
+  // Con «Qué tan buena» (calificación, Letterboxd, fama y premio; 3 dic 2026) el servidor pregunta a Letterboxd y TMDB: más tiempo.
+  forYouDecide: ({ time = "", mood = "", kind = "", rating = "", letterboxd = "", fame = "", award = "" } = {}) => request(
+    `/api/foryou/decide?${new URLSearchParams({ time, mood, kind, rating, letterboxd, fame, award })}`,
+    { timeout: rating || letterboxd || fame || award ? 40000 : 20000 }),
   forYouDecideSkip: (imdb) => post("/api/foryou/decide/skip", { key: imdb }),
   forYouDecideUnskip: (imdb) => post("/api/foryou/decide/skip/undo", { key: imdb }),
   forYouCalendar: (month) => request(`/api/foryou/calendar?month=${encodeURIComponent(month)}`, { timeout: 20000 }),

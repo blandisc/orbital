@@ -6,7 +6,7 @@
 import { api } from "../core/api.js";
 import { failure, retry } from "../core/notices.js";
 import { sound } from "../core/sound.js";
-import { createDecide } from "../components/decide.js";
+import { createDecide, hasFilters } from "../components/decide.js";
 import { createMatchDeck } from "../components/match-deck.js";
 
 /** Guardar (o sacar) una carta del mazo: en «Tu match perfecto» de Trakt; sin Trakt, en Mi lista (tu biblioteca de Stremio). */
@@ -27,8 +27,7 @@ export function createDecideScreens({ ui, glyphs, openTitle, watch, renderHints,
   const play = (card) => (card.kind === "movie" ? watch({ kind: "movie", id: card.meta_id, title: card.title, item: card }) : openTitle(card));
   const decide = createDecide({
     // Sin filtros, el trío del día (el mismo que prometen las puertas); con filtros, lo que caben.
-    load: (choice, { fresh = false } = {}) => (!choice.mood && !choice.kind && (choice.time || "any") === "any"
-      ? api.decideToday({ fresh }) : api.forYouDecide(choice)),
+    load: (choice, { fresh = false } = {}) => (!hasFilters(choice) ? api.decideToday({ fresh }) : api.forYouDecide(choice)),
     skip: (imdb) => api.forYouDecideSkip(imdb),
     dismiss: (key) => api.forYouDismiss(key),
     unskip: (imdb) => api.forYouDecideUnskip(imdb),

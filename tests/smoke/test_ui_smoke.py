@@ -444,7 +444,7 @@ def test_every_side_sheet_speaks_with_one_title_size(page):
     traía un texto abajo («Jugadores», «Diagnóstico») salía enorme y las demás chicas: tres tamaños para lo mismo."""
     ready(page)
     sizes = {}
-    for sheet in ("Panel rápido", "Jugadores", "Cómo se usa", "Lo que puedes decir", "Apagar"):
+    for sheet in ("Panel rápido", "Jugadores", "Lo que puedes decir", "Apagar"):
         page.keyboard.press("m")
         page.locator(".sheet__item", has_text=sheet).first.click()
         page.wait_for_timeout(500)

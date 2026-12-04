@@ -11,6 +11,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from .. import companion
+from .. import decide as decide_api
 from ..foryou import SERVICE_ERRORS, entries, pools, relevance
 from ..library import rawg, tmdb, trakt
 from .deps import Deps
@@ -491,9 +492,13 @@ def router(d: Deps) -> APIRouter:
     @r.get("/decide")
     @slow
     def decide(time: str | None = None, mood: str | None = None, kind: str | None = None, genres: str = "",
-               watched: bool = False) -> dict:
-        """«¿Qué vemos?»: tres propuestas que caben en tu tiempo y tu ánimo, como el iPhone."""
-        return foryou.decide(time, mood, kind, [g for g in genres[:300].split(",") if g], watched)
+               watched: bool = False, rating: str = "", letterboxd: str = "", fame: str = "", award: str = "") -> dict:
+        """«¿Qué vemos?»: tres propuestas que caben en tu tiempo y tu ánimo, como el iPhone; con «Qué tan buena»
+        (IMDb 6/7/8, Letterboxd 3/3,5/4, fama y un premio), solo las que cumplen."""
+        return foryou.decide(time, mood, kind, [g for g in genres[:300].split(",") if g], watched,
+                             rating=decide_api.step(rating, decide_api.RATING_STEPS),
+                             letterboxd=decide_api.step(letterboxd, decide_api.LETTERBOXD_STEPS),
+                             fame=fame if fame in decide_api.FAMES else None, award=award[:20] or None)
 
     @r.post("/decide/skip")
     def decide_skip(body: DismissRequest) -> dict:

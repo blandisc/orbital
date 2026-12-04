@@ -10,6 +10,7 @@ import time
 from datetime import date, datetime
 
 from .. import decide as decide_api
+from ..library import letterboxd as letterboxd_api
 from ..library import tmdb as tmdb_api
 from . import pools
 from .base import (
@@ -22,6 +23,7 @@ from .base import (
     SERVICE_ERRORS,
     SLOW_TTL,
     TRAKT_ADDON,
+    load_awards,
 )
 from .items import series_only
 from .shelves import _Shelves
@@ -170,9 +172,63 @@ class _Home(_Shelves):
 
         return dict(pools.DETAILS.map(one, items[:60], at_most=12))
 
+    def _decide_letterboxd(self, imdb: str) -> float | None:
+        """El promedio de Letterboxd de una película (0.5–5), el mismo que enseña su ficha; se recuerda tres días."""
+        try:
+            info = self.cache.get(f"letterboxd:info:{imdb}", 3 * SLOW_TTL, lambda: self.letterboxd.info(imdb) or {})
+        except (letterboxd_api.LetterboxdError, *SERVICE_ERRORS):
+            return None
+        average = info.get("average") if isinstance(info, dict) else None
+        return float(average) if isinstance(average, (int, float)) else None
+
+    def _decide_fame(self, imdb: str, kind: str) -> tuple[float | None, int | None]:
+        """La calificación y los votos de TMDB (lo que usa «Qué tan conocida»); se recuerda un día."""
+        if not self.tmdb.configured:
+            return None, None
+        try:
+            stats = self.cache.get(f"decide:fame:{imdb}", SLOW_TTL, lambda: self.tmdb.stats(imdb, kind) or {})
+        except SERVICE_ERRORS:
+            return None, None
+        return stats.get("average"), stats.get("votes")
+
+    def _decide_quality(self, pool: list[dict], exclude: set[str], kind: str | None, *, rating: float | None,
+                        letterboxd: float | None, fame: str | None, award: str | None) -> list[dict]:
+        """«Qué tan buena» (Fernando, 3 dic 2026: como el iPhone): la calificación de IMDb, la de Letterboxd (solo películas),
+        «Qué tan conocida» (TMDB) y los premios. Se revisan como mucho 48 candidatas (Letterboxd y TMDB, varias a la vez)."""
+        if not (rating or letterboxd or fame or award):
+            return pool
+        seen: set[str] = set()
+        out = []
+        for item in pool:
+            imdb = item.get("meta_id")
+            if not imdb or imdb in exclude or imdb in seen or (kind and item.get("kind") != kind):
+                continue
+            if letterboxd and item.get("kind") != "movie":
+                continue  # Letterboxd califica películas: con un mínimo, las series no salen (como el iPhone)
+            seen.add(imdb)
+            out.append(item)
+        if award:
+            winners = {w["imdb"] for a in load_awards() if a["id"] == award for w in a["winners"]}
+            out = [i for i in out if i["meta_id"] in winners]
+        out = out[:48]
+        if rating:
+            details = self._decide_details(out)
+            out = [i for i in out if (details.get(i["meta_id"], {}).get("rating") or 0) >= rating]
+        if letterboxd:
+            boxd = dict(pools.DETAILS.map(lambda i: (i["meta_id"], self._decide_letterboxd(i["meta_id"])), out, at_most=12))
+            out = [i for i in out if (boxd.get(i["meta_id"]) or 0) >= letterboxd]
+        if fame:
+            stats = dict(pools.DETAILS.map(lambda i: (i["meta_id"], self._decide_fame(i["meta_id"], i["kind"])), out, at_most=12))
+            out = [i for i in out if decide_api.fame_matches(fame, *stats.get(i["meta_id"], (None, None)),
+                                                             series=i["kind"] != "movie")]
+        return out
+
     def decide(self, time_choice: str | None = None, mood: str | None = None, kind: str | None = None,
-               genres: list[str] | None = None, include_watched: bool = False, now: datetime | None = None) -> dict:
-        """Tres propuestas (la primera es la elegida) con su porqué: duración y calificación de IMDb."""
+               genres: list[str] | None = None, include_watched: bool = False, now: datetime | None = None, *,
+               rating: float | None = None, letterboxd: float | None = None, fame: str | None = None,
+               award: str | None = None) -> dict:
+        """Tres propuestas (la primera es la elegida) con su porqué: duración y calificación de IMDb. Con «Qué tan buena»
+        (calificación, Letterboxd, fama y premios), solo las que cumplen."""
         now = now or datetime.now().astimezone()
         # «Cualquier duración» (DE1 del iPhone, 13 nov 2026): no filtra; el tiempo de la hora solo ordena (lo que cabe, primero).
         anytime = time_choice == "any"
@@ -183,7 +239,9 @@ class _Home(_Shelves):
         exclude = self.services.state.skipped(decide_api.SKIP_HOURS * 3600, now=stamp)
         if not include_watched:
             exclude |= set(self.watched_ids())
-        pool = self._decide_pool()
+        fame = fame if fame in decide_api.FAMES else None
+        pool = self._decide_quality(self._decide_pool(), exclude, kind, rating=rating, letterboxd=letterboxd, fame=fame,
+                                    award=award or None)
         details: dict[str, dict] = {}
         if mood or genres or (time_choice != "long" and not anytime):
             missing = [i for i in pool if i.get("meta_id") not in exclude and (not i.get("genres") or not i.get("runtime"))]
@@ -197,7 +255,8 @@ class _Home(_Shelves):
             minutes = p.get("runtime") or d.get("minutes")
             out.append({**p, "minutes": minutes, "imdb_rating": d.get("rating"), "genres": p.get("genres") or d.get("genres") or [],
                         "fits": anytime or decide_api.fits(minutes, time_choice)})  # ¿cabe? (si no, es de las más cortas)
-        return {"time": "any" if anytime else time_choice, "mood": mood, "kind": kind, "picks": out}
+        return {"time": "any" if anytime else time_choice, "mood": mood, "kind": kind, "picks": out,
+                "rating": rating, "letterboxd": letterboxd, "fame": fame, "award": award or None}
 
     def match_deck(self, mood: str | None = None, now: float | None = None, utc_offset: float | None = None) -> list[dict]:
         """«¿Qué vemos hoy?» (como el iPhone): tus propuestas sin repetir y sin lo que ya viste, del ánimo elegido, en un orden

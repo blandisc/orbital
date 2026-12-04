@@ -25,7 +25,7 @@ const groupHead = (name) => {
  *   · T7 (revisión del 10 nov): a la izquierda el campo y un teclado compacto (P4: alfabético, de 7 columnas); a la
  *     derecha los resultados en vivo, en la misma cuadrícula de portadas que una lista (mismo tamaño y mismo foco).
  *     A escribe, X borra, Y espacio, B vuelve, → desde la orilla del teclado (o RT) a los resultados y ← de vuelta; con la
- *     caja vacía, tus búsquedas recientes, lo que estás viendo, tus juegos y los géneros;
+ *     caja vacía, la búsqueda avanzada, tus búsquedas recientes, lo que estás viendo y tus juegos;
  *   · con un teclado físico se escribe directo;
  *   · dictado: decirlo en voz alta (reconocimiento de voz de Edge, español de México).
  */
@@ -70,7 +70,7 @@ export function rememberSearch(recent, query) {
   return [q, ...recent.filter((r) => r !== q)].slice(0, RECENT_MAX);
 }
 
-export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvanced = null, localSearch = () => [], played = () => [], watching = () => [], genres = () => [] }) {
+export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvanced = null, localSearch = () => [], played = () => [], watching = () => [] }) {
   let picking = null; // { kind, onPick }: «Corregir ficha»
   // C6: una etiqueta visible y fija arriba del campo (la ayuda de adentro se va al escribir; la etiqueta no).
   const label = h("span", { class: "search__label", id: "search-label" }, "Buscar");
@@ -169,16 +169,16 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
   }
 
   /** Caja vacía (P4): tus búsquedas recientes (para repetir una con dos botones), lo que estás viendo, tus juegos y los
-   *  géneros: siempre hay algo que elegir sin escribir. Lo popular ya no (vive en Películas y series), como el iPhone (BX). */
+   *  la búsqueda avanzada. Lo popular ya no (vive en Películas y series), como el iPhone (BX). GB1 (Fernando, 3 dic 2026): sin
+   *  «Por género», como el iPhone; el género se busca en la búsqueda avanzada, que es la primera puerta de aquí. */
   function showRecent() {
     const recent = storage.get(RECENT_KEY, []);
     const seen = new Set();
     const fresh = (list, n) => list.filter((item) => item && !seen.has(item.id) && seen.add(item.id)).slice(0, n);
     const going = fresh(watching(), 6);
     const mine = fresh(played(), 6);
-    const kinds = fresh(genres(), 8);
     el.classList.remove("search--searching");
-    const groups = [["Seguir viendo", going], ["Tus juegos", mine], ["Por género", kinds]];
+    const groups = [["Seguir viendo", going], ["Tus juegos", mine]];
     // PA3-A (23 nov 2026): la puerta de la búsqueda avanzada va primero, como en Buscar del iPhone («comedias de los 90 en
     // Netflix» se busca donde buscas). También sigue en los botones de Películas y series.
     const doors = onAdvanced ? [{ door: "advanced" }] : [];

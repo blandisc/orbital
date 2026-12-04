@@ -164,3 +164,13 @@ test("Decide: con «Cualquier duración» no promete que caben", async () => {
   const { decideLead } = await import("../../orbital/web/js/components/decide.js");
   assert.equal(decideLead([{}, {}, {}], ""), "Tres de tus sugerencias para hoy.");
 });
+
+test("Decide por mí suma «Qué tan buena» como el iPhone (3 dic 2026): con cualquiera de ellas ya no es el trío del día", async () => {
+  const { hasFilters, filtersSummary } = await import("../../orbital/web/js/components/decide.js");
+  const base = { time: "any", mood: "", kind: "", rating: "", letterboxd: "", fame: "", award: "" };
+  assert.equal(hasFilters(base), false);
+  for (const [key, value, text] of [["rating", "7", "IMDb 7+"], ["letterboxd", "3.5", "★★★½+"], ["fame", "gems", "Joyas ocultas"], ["award", "oscar", "Óscar"]]) {
+    assert.equal(hasFilters({ ...base, [key]: value }), true, key);
+    assert.deepEqual(filtersSummary({ ...base, [key]: value }), { count: 1, text });
+  }
+});

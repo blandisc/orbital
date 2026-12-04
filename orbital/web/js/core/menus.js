@@ -185,7 +185,6 @@ export function mainMenu({ running, hiddenCount, canExit = false, alexa = false 
   // D5-A (revisión del 10 nov): ☰ es solo para el sistema. Guardado, Colecciones y Filtro avanzado viven a la vista en
   // Películas y series (junto a Todo · Películas · Series); «Decide por mí» (con «Desliza y guarda», el mazo) en Explorar (X).
   options.push({ icon: "gamepad", label: "Jugadores", hint: "Quién es el Jugador 1, 2…", command: { type: "players" } });
-  options.push({ icon: "info", label: "Cómo se usa", hint: "Qué hace cada botón", command: { type: "controls" } });
   if (alexa) options.push({ icon: "assistant", label: "Lo que puedes decir", hint: "Alexa, el iPhone y Siri", command: { type: "alexa-menu" } });
   options.push({ icon: "settings", label: "Ajustes", command: { type: "settings" } });
   options.push({ icon: "power", label: "Apagar", hint: "Suspender, reiniciar o apagar", command: { type: "power-menu" } });

@@ -217,6 +217,8 @@ export const SETTINGS_CATEGORIES = [
   { id: "voice", title: "Tele y voz", icon: "tv" },
   { id: "display", title: "Pantalla y sonido", icon: "display" },
   { id: "system", title: "Sistema", icon: "wrench" },
+  // PA2 (Fernando, 3 dic 2026: «la guía de uso se muda a Ajustes como el iPhone»): Aprende, al final, como en el iPhone.
+  { id: "learn", title: "Aprende", icon: "info" },
 ];
 
 /** El dato de cada categoría en el riel abierto: «2 cosas por hacer», «Español latino · 1080p»… */
@@ -240,6 +242,7 @@ export function settingsMeta(id, settings, { voice = null, now = Date.now() } = 
         && !r.label?.startsWith("Stremio"));
       return `${rows.filter((r) => r.ok).length} de ${rows.length} conectadas`;
     }
+    case "learn": return "Los botones y la guía";
     default: return "Revisar y actualizar";
   }
 }
@@ -290,6 +293,13 @@ export function settingsCategory(id, settings, { voice = null, now = Date.now(),
     case "accounts": return { title: "Cuentas", lead: "Lo que Orbital usa de afuera.", options: accountRows(settings) };
     case "addons": return { title: "Complementos", lead: "De dónde salen las versiones y los subtítulos. Se preguntan en este orden.",
       options: addonRows(settings.addons, Date.now(), settings.realdebrid?.service) };
+    // PA2: lo que antes era ☰ › «Cómo se usa»; aquí, como Ajustes › Aprende del iPhone (la guía de bienvenida, qué hace cada
+    // botón y lo que puedes decir). Los atajos del mando siguen teniendo su camino visible: Ajustes › Aprende › Qué hace cada botón.
+    case "learn": return { title: "Aprende", lead: "Cómo se usa Orbital: el mando, el teclado y la voz.", options: [
+      { icon: "play", label: "Guía de bienvenida", hint: "Lo esencial en 5 pantallas", command: { type: "tour", step: 0 } },
+      { icon: "gamepad", label: "Qué hace cada botón", hint: "En un juego, en Orbital, viendo algo y con teclado", command: { type: "controls" } },
+      { icon: "assistant", label: "Lo que puedes decir", hint: "Alexa, el iPhone y Siri", command: { type: "alexa-menu" } },
+    ] };
     case "system": return { title: "Sistema", lead: "Lo técnico, fuera del camino de todos los días.", options: [
       { icon: "check", label: "Tu consola", hint: "Qué encontré y qué falta", command: { type: "setup" } },
       { icon: "refresh", label: "Actualizar Orbital", hint: "Buscar una versión nueva", command: { type: "update-check" } },
