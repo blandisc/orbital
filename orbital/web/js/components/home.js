@@ -6,7 +6,7 @@ import { measureFocusables, nextFocus } from "../core/spatial.js";
 import { Card } from "./card.js";
 import { DecideDoor, DecideDoorHero } from "./decide.js";
 import { ArtFrame, setFrameArt } from "./art-frame.js";
-import { MomentHead, SagaHead, SagaPart, momentArt, momentItems, sagaParts } from "./entradas.js";
+import { MomentHead, PosterWithName, SagaHead, SagaPart, momentArt, momentItems, sagaParts } from "./entradas.js";
 import { currentMoment } from "../core/moments.js";
 import { ScrollCue } from "./scroll-cue.js";
 import { ConsoleHero, ConsoleTile, FeatureHero } from "./tiles.js";
@@ -150,6 +150,9 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     queue.forEach((item) => { const src = item.hero || item.image; if (src) new Image().src = src; });
     // Y los logos de «A continuación» y «Mi lista»: arriba se veía el nombre chiquito un buen rato hasta que llegaba (24 nov 2026).
     [...queue, ...model.mylist].forEach((item) => { if (item.extra?.logo) new Image().src = item.extra.logo; });
+    // La saga y el momento también (4 dic 2026: lo de arriba de «Tu infancia» salía vacío mientras bajaban su fondo y su logo).
+    const ahead = [...(saga ? sagaParts(saga) : []), ...(moment ? momentItems(moment) : [])];
+    ahead.forEach((item) => { for (const src of [item.hero, item.extra?.logo]) if (src) new Image().src = src; });
 
     // EN6 · SG-B «Para terminar» (4 dic 2026, `SagaMosaic` del iPhone): todas las partes lado a lado en su marco, con los
     // colores de la que sigue. A pone la que sigue, enfoques la parte que enfoques (`play`); X abre la ficha de la enfocada.
@@ -172,7 +175,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     if (moment) setFrameArt(rowOf.moment.frame, momentArt(moment));
     fill(rowOf.moment, moments.length > 0 && MomentHead(moment), moments.map((item, i) => {
       targets.set(`moment:${i}`, { kind: "item", item });
-      const card = Card(item, { onPress: pick(`moment:${i}`), caption: true });
+      const card = PosterWithName(item, { onPress: pick(`moment:${i}`) });
       card.dataset.focusId = `moment:${i}`;
       return card;
     }));

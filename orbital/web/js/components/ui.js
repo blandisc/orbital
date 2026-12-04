@@ -284,19 +284,63 @@ export function fitLine(el) {
   return el;
 }
 
+/**
+ * Regla 16 para un nombre de varios renglones (4 dic 2026: «Beetlejui… el…» bajo los pósters de la saga): `el` lleva su
+ * line-clamp (el CSS dice cuántos renglones). Si no cabe, primero se achica hasta `--fit-line-min`; si aun así no cabe, se corta
+ * en una palabra entera con «…» (nunca «Beetlejui…»). El nombre completo queda en `title`. Devuelve `el`.
+ */
+export function fitLines(el) {
+  if (!el) return el;
+  el.classList.add("fit-line");
+  el.dataset.fitLines = "";
+  el.dataset.full = el.textContent;
+  if (!el.title) el.title = el.textContent;
+  // Se mide cuando lo que lo contiene ya tiene ancho (una fila que estaba escondida, la ventana que cambia).
+  if (el.parentElement) blockWatch()?.observe(el.parentElement);
+  if (el.isConnected) refit(el);
+  else requestAnimationFrame(() => refit(el));
+  return el;
+}
+
+let watcher;
+const blockWatch = () => (typeof ResizeObserver === "undefined" ? null : watcher ??= new ResizeObserver((entries) => {
+  for (const { target } of entries) for (const el of target.children) if ("fitLines" in el.dataset) refit(el);
+}));
+
 /** Vuelve a medir los textos de un renglón dentro de `root` (al cambiar de tamaño o de forma lo que los contiene). */
 export function refitLines(root = document) {
   for (const el of root.querySelectorAll(".fit-line")) refit(el);
 }
 
+const overflows = (el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+
+function refitBlock(el) {
+  el.textContent = el.dataset.full;
+  if (!el.isConnected || !el.clientWidth || !overflows(el)) return;
+  const min = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fit-line-min")) || 1;
+  for (let scale = .95; scale > min - .001 && overflows(el); scale -= .05) el.style.setProperty("--fit-scale", String(Math.max(min, scale)));
+  const words = el.dataset.full.split(/\s+/);
+  while (overflows(el) && words.length > 1) {
+    words.pop();
+    el.textContent = `${words.join(" ").replace(/[\s,.:;·–-]+$/, "")}…`;
+  }
+}
+
 function refit(el) {
   el.style.removeProperty("--fit-scale");
+  if ("fitLines" in el.dataset) return refitBlock(el);
   if (!el.isConnected || getComputedStyle(el).whiteSpace !== "nowrap") return;
-  const room = el.clientWidth;
-  const need = el.scrollWidth;
-  if (!room || need <= room + 1) return;
+  // Con fracciones de píxel: «GameCube» pedía 113,4 px en 113 y scrollWidth (entero) decía que cabía, pero el navegador ya le
+  // ponía «GameCu…» (4 dic 2026). Se mide el texto (un Range) contra la caja sin su relleno.
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const s = getComputedStyle(el);
+  const room = el.getBoundingClientRect().width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+  const need = range.getBoundingClientRect().width;
+  if (!room || need <= room + .05) return;
   const min = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fit-line-min")) || 1;
-  el.style.setProperty("--fit-scale", String(Math.max(min, room / need)));
+  // Un pelo menos que la cuenta exacta: con ella el navegador aún ponía «…» por una fracción de píxel.
+  el.style.setProperty("--fit-scale", String(Math.max(min, (room / need) * .99)));
 }
 
 if (typeof window !== "undefined") window.addEventListener("resize", () => refitLines());

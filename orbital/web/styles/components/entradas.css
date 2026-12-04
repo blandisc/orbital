@@ -26,6 +26,8 @@
 /* EN6 · SG-B «Para terminar» (SagaPart, en el Inicio; 4 dic 2026): toda la saga en pósters dentro de su marco. Las vistas,
    apagadas con su palomita; la que sigue, con el filo turquesa y el ▶. La frase va debajo del nombre. */
 .home__saga-frame, .home__moment-frame { display: flex; flex-direction: column; gap: var(--layout-title-to-content); }
+/* La saga mide lo que sus partes piden (con 2, un marco chico; con 12, todo el ancho y se recorre de lado). */
+.home__saga-frame { align-self: flex-start; max-width: 100%; }
 .saga__head { display: flex; flex-direction: column; gap: var(--space-1); }
 .saga__phrase { margin: 0; font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking);
   color: var(--color-text); text-shadow: var(--shadow-text-strong); }
@@ -46,7 +48,7 @@
 
 /* EN8 «Para esta noche» (TonightBand): de fondo, la enfocada, borrosa y oscura (sin color agregado), que se desvanece arriba
    y abajo (FR-A); a la izquierda su marco (ArtFrame) con el paisaje, su logo y «Ver ahora» a todo lo ancho; a la derecha el
-   ánimo, el título y las cinco en póster llenando el ancho. Nada se mueve solo: la enfocada sube un poco, las demás se apagan. */
+   ánimo, el título y las cinco en póster enteros (2:3). Nada se mueve solo: la enfocada sube un poco, las demás se apagan. */
 .band { position: relative; display: grid; grid-template-columns: var(--band-frame-width) minmax(0, 1fr); align-items: stretch; gap: var(--space-8);
   height: 100%; padding: var(--space-4) var(--page-gutter); overflow: hidden; }
 .band__atmosphere { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
@@ -69,8 +71,10 @@
 .band__reason { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .band__name { margin: 0; font-size: var(--type-heading); font-weight: var(--type-heading-weight); letter-spacing: var(--type-heading-tracking);
   line-height: var(--leading-title); text-shadow: var(--shadow-text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.band__track { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: var(--space-2); padding-top: var(--space-1); }
-.band__poster { position: relative; min-height: 0; padding: 0; border: 0; overflow: hidden; cursor: pointer; border-radius: var(--card-radius);
+/* Cada póster entero, en 2:3 (4 dic 2026: llenando el ancho, la caja era más ancha que el póster y el recorte se comía el
+   nombre impreso abajo: el tercero de «De miedo» quedaba como una silueta muda). */
+.band__track { flex: 1; min-height: 0; display: flex; gap: var(--space-2); padding-top: var(--space-1); }
+.band__poster { position: relative; flex: none; height: 100%; aspect-ratio: 2 / 3; min-height: 0; padding: 0; border: 0; overflow: hidden; cursor: pointer; border-radius: var(--card-radius);
   background: var(--color-surface); box-shadow: var(--edge-hairline); opacity: var(--opacity-near);
   transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out); }
 .band__poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
