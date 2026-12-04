@@ -3,7 +3,7 @@ import { failure, retry } from "../core/notices.js";
 
 /** Comandos de cuentas y servicios: Trakt, OneDrive, el iPhone, claves y lo recordado.
  * Cada comando es una entrada de la tabla: `runCommand` (main.js) busca aquí antes de su propio switch. */
-export function accountCommands({ UNDO_MS, openSources, cloudSay, debridLogin, debridServiceMenu, debridSignupMenu, renderHints, debridCancelMenu, deviceMenu, deviceRemoveMenu, explainerMenu, addonMenu, api, applySettings, moviesSetupMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, keysMenu, torrentioMenus, loadCuration, loadLibrary, nested, onedriveFolderMenu, onedriveMenu, openMenu, rememberedMenu, sound, state, traktAccountMenu, ui }) {
+export function accountCommands({ UNDO_MS, openSources, cloudSay, debridConnectMenu, debridLogin, debridServiceMenu, debridSignupMenu, renderHints, debridCancelMenu, deviceMenu, deviceRemoveMenu, explainerMenu, addonMenu, api, applySettings, moviesSetupMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, keysMenu, torrentioMenus, loadCuration, loadLibrary, nested, onedriveFolderMenu, onedriveMenu, openMenu, rememberedMenu, sound, state, traktAccountMenu, ui }) {
   const addons = (status) => applySettings({ ...state.settings, addons: status });
   const torrentioEntry = () => (state.settings?.addons?.entries || []).find((e) => e.template === "torrentio");
   const commands = {
@@ -52,6 +52,9 @@ export function accountCommands({ UNDO_MS, openSources, cloudSay, debridLogin, d
       applySettings({ ...state.settings, realdebrid: { ...state.settings?.realdebrid, ...fresh } });
       api.settings().then(applySettings).catch(() => {});
       sound.play("select");
+      if (!fresh?.linked && command.service === "realdebrid") { // RC1: primero con un código; pegar la clave, abajo
+        return openMenu(debridConnectMenu("realdebrid"), nested(context));
+      }
       if (!fresh?.linked) { // sin su clave: directo a pegarla (aquí o desde el celular)
         ui.sheet.close();
         ui.login.open(debridLogin(command.service));

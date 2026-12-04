@@ -190,7 +190,8 @@ export function debridChooseMenu(rd) {
     subtitle: "Para que los videos arranquen al instante, Orbital usa un servicio de pago que guarda películas y series: tu nube. Sirve cualquiera de estos tres.",
     options: [
       { heading: true, label: "Ya tengo cuenta" },
-      ...Object.entries(CLOUDS).map(([service, c]) => ({ ...cloudMark(c), label: c.name, hint: "Conectar con tu clave", // G3-B (18 nov): la dirección va en su página
+      ...Object.entries(CLOUDS).map(([service, c]) => ({ ...cloudMark(c), label: c.name, // G3-B (18 nov): la dirección va en su página
+        hint: service === "realdebrid" ? "Te lo sugerimos: se conecta con un código, sin copiar claves" : "Se conecta con tu clave",
         command: { type: "rd-service", service } })),
       { heading: true, label: "Todavía no tengo" },
       ...Object.entries(CLOUDS).map(([service, c]) => ({ ...cloudMark(c), label: `Ver ${c.name}`, hint: `${c.site} · ábrelo en tu celular con un código QR`,
@@ -241,12 +242,15 @@ function debridAccountWords(rd, { rowHiddenAt = 0 } = {}) {
   const which = { icon: "cloud", label: "Tu nube", value: "Real-Debrid", hint: "Cámbiala por otra de las tres",
     command: { type: "rd-services" } };
   if (!rd?.linked) {
+    const realdebrid = cloudOf(rd?.service) === "realdebrid";
     return { title: "Real-Debrid", subtitle: "Es lo que hace que los videos arranquen al instante.", options: [
-      { icon: "bolt", label: "Conectar con tu clave", hint: "Pégala aquí o desde cualquier celular, con un código QR",
-        command: { type: "rd-connect", service: cloudOf(rd?.service) } },
+      // RC1 (como el iPhone): lo más fácil primero, con un código como Trakt; pegar la clave queda abajo. Solo Real-Debrid.
+      realdebrid && { icon: "bolt", label: "Conectar con un código", hint: CODE_HINT, command: { type: "rd-code" } },
+      { icon: realdebrid ? "key" : "bolt", label: realdebrid ? "Otra forma: pegar la clave" : "Conectar con tu clave",
+        hint: "Pégala aquí o desde cualquier celular, con un código QR", command: { type: "rd-connect", service: cloudOf(rd?.service) } },
       { icon: "phone", label: "Mándala desde tu iPhone", hint: "En el iPhone: Ajustes › Cuentas › Tu nube › Pasar a la TV", command: { type: "stay" } },
       which,
-    ] };
+    ].filter(Boolean) };
   }
   const problem = DEBRID_PROBLEMS[rd.problem];
   // PT14 (Fernando, 4 nov): con un problema, el aviso va primero (vencida: con su fecha) y no se dice «Conectada».
@@ -273,7 +277,15 @@ function debridAccountWords(rd, { rowHiddenAt = 0 } = {}) {
   };
 }
 
-const DEBRID_SOURCES = { iphone: "La clave te la mandó tu iPhone", celular: "La clave la pegaste desde tu celular", tv: "La clave la pegaste en la TV" };
+/** RC1: lo que dice «Conectar con un código» (el pie de la sección del iPhone, `DebridAccountView.connect`). */
+export const CODE_HINT = "Escribes un código corto en real-debrid.com/device y listo, sin copiar ni pegar.";
+
+/** Real-Debrid sin clave todavía (al elegirla en «Tu nube»): primero con un código; pegar la clave, abajo. */
+export function debridConnectMenu(service) {
+  return inCloud(debridAccountWords({ linked: false, service }), service);
+}
+
+const DEBRID_SOURCES = { codigo: "Conectada con un código: se renueva sola", iphone: "La clave te la mandó tu iPhone", celular: "La clave la pegaste desde tu celular", tv: "La clave la pegaste en la TV" };
 
 /** Conectar Real-Debrid (CA2-A y TEC-4): con el QR, desde cualquier celular, o pegarla aquí. La clave la prueba y la guarda la
  *  consola; esta pantalla nunca la recibe del celular. AJ-11 (25 nov 2026): el texto nombra la clave, pone primero el

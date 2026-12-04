@@ -13,9 +13,10 @@ from collections.abc import Callable
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
+from .. import companion
 from ..library import addon_list, debrid
 from .deps import Deps
 
@@ -154,6 +155,27 @@ def router(d: Deps, is_local: Callable[[Request], bool]) -> APIRouter:
     def debrid_account() -> dict:
         """Tu Real-Debrid, revisado ahora (P6-A): usuario, Premium, vencimiento y la clave tapada; nunca entera."""
         return run_debrid_status(watch)
+
+    # RC1 · Real-Debrid con un código (como Trakt): real-debrid.com/device; el aviso llega por SSE («rd-linked»).
+    @r.post("/api/realdebrid/link")
+    def debrid_link(request: Request) -> dict:
+        local_only(request)
+        try:
+            return watch.start_rd_link()
+        except debrid.DebridError as exc:
+            raise HTTPException(502, "No pude conectar con Real-Debrid. Revisa Internet e inténtalo de nuevo.") from exc
+
+    @r.post("/api/realdebrid/link/cancel")
+    def debrid_link_cancel(request: Request) -> dict:
+        local_only(request)
+        watch.cancel_rd_link()
+        return {"ok": True}
+
+    @r.get("/api/realdebrid/link/qr.svg")
+    def debrid_link_qr() -> Response:
+        """El QR de real-debrid.com/device (no lleva el código: ese se ve grande en la pantalla)."""
+        return Response(companion.qr_svg("https://real-debrid.com/device"), media_type="image/svg+xml",
+                        headers={"Cache-Control": "max-age=86400"})
 
     @r.post("/api/realdebrid/requests/cancel")
     def debrid_cancel(body: CancelRequest, request: Request) -> dict:

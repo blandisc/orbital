@@ -200,6 +200,19 @@ export function createServerEvents({ state, ui, openSearch, openTitle, goToSecti
       api.onedrive().then((s) => applySettings({ ...state.settings, onedrive: s })).catch(() => {});
       return loadCuration();
     },
+    // RC1: aprobaste el código de Real-Debrid (real-debrid.com/device)
+    "rd-linked": (event) => {
+      if (traktFrom()) traktFrom().done = true;
+      ui.traktLink.close({ cancel: false });
+      sound.play("select");
+      ui.toast.show("Listo: Real-Debrid conectado", { tone: "success", detail: event.name ? `Como ${event.name} · la llave se renueva sola` : "La llave se renueva sola" });
+      api.settings().then(applySettings).catch(() => {});
+      return;
+    },
+    "rd-link-failed": (event) => {
+      sound.play("error");
+      return ui.traktLink.failed(event.message);
+    },
     "trakt-link-failed": (event) => {
       sound.play("error");
       return ui.traktLink.failed(event.message);

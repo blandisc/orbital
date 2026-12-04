@@ -167,7 +167,7 @@ export function settingsMissing(settings, { voice = null, now = Date.now() } = {
   const rd = settings.realdebrid;
   if (rd && !rd.linked) {
     missing.push({ icon: "cloudDownload", label: "Tu nube sin conectar", hint: "Sin ella los videos no arrancan al instante · Real-Debrid, TorBox o AllDebrid",
-      value: "Conectar tu nube", warn: true, help: "Abre Tu nube: eliges la tuya y la conectas con su clave.", command: { type: "rd-account" } });
+      value: "Conectar tu nube", warn: true, help: "Abre Tu nube: eliges la tuya y la conectas (Real-Debrid, con un código).", command: { type: "rd-account" } });
   } else if (rd?.problem && rd.problem !== "offline") {
     missing.push({ ...debridRow(rd), label: debridRow(rd).value, value: "Ver tu nube", help: "Abre Tu nube: qué pasa con tu cuenta y cómo se arregla." });
   } else if (rd?.days != null && rd.days <= 7) {

@@ -1037,3 +1037,16 @@ test("PA2: la guía de uso vive en Ajustes › Aprende, como el iPhone, y ya no 
   assert.equal(controlsMenu([]).title, "Qué hace cada botón");
   assert.match(tourMenu(4).subtitle, /Ajustes › Aprende/);
 });
+
+test("RC1: Real-Debrid sin clave se conecta primero con un código y pegar la clave queda abajo (como el iPhone)", async () => {
+  const { debridConnectMenu, debridChooseMenu, CODE_HINT } = await import("../../orbital/web/js/core/menus-cloud.js");
+  const rows = debridConnectMenu("realdebrid").options;
+  assert.equal(rows[0].label, "Conectar con un código");
+  assert.deepEqual(rows[0].command, { type: "rd-code" });
+  assert.match(CODE_HINT, /real-debrid\.com\/device/);
+  assert.equal(rows[1].label, "Otra forma: pegar la clave");
+  // TorBox y AllDebrid no tienen código: siguen con su clave
+  assert.ok(!debridConnectMenu("torbox").options.some((o) => o.command?.type === "rd-code"));
+  const rd = debridChooseMenu({}).options.find((o) => o.label === "Real-Debrid");
+  assert.match(rd.hint, /con un código/);
+});

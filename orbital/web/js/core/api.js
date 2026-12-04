@@ -254,6 +254,9 @@ export const api = {
   forYouToday: () => request("/api/foryou/today", SLOW),
   forYouKeys: (service, values, signal) => post("/api/foryou/keys", { service, values }, { signal, timeout: 20000 }),
   traktLink: () => post("/api/foryou/trakt/link"),
+  /** RC1: Real-Debrid con un código (real-debrid.com/device); «rd-linked» o «rd-link-failed» llegan por SSE. */
+  debridLink: () => post("/api/realdebrid/link"),
+  debridLinkCancel: () => post("/api/realdebrid/link/cancel"),
   traktCancel: () => post("/api/foryou/trakt/cancel"),
   // Escribir desde el celular: un código de un solo uso por formulario (remote_input.py).
   remoteInputStart: (title, fields, purpose) => post("/api/remote-input", { title, fields, purpose }),
