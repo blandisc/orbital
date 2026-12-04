@@ -283,8 +283,8 @@ extension DS {
         static let rotationSettle = UInt64(0.5 * 1e9)
         /// Un toque en este rato después de que los controles empezaron a esconderse los vuelve a mostrar.
         static let controlsFadeGrace: TimeInterval = 0.4
-        /// Cuánto se queda un aviso con salida («Sigue en tu Orbital · Deshacer», «Bajando · Otra»).
-        static let toastAction = UInt64(8 * 1e9)
+        /// Cuánto se queda un aviso con salida («Ya no te aviso · Deshacer», «Bajando · Otra»): unos segundos y se va (Fernando, 4 dic 2026: a 8 s se sentía pasmado).
+        static let toastAction = UInt64(5 * 1e9)
         /// Lo que quitas con «Deshacer» sale del aparato (Trakt, la biblioteca) hasta que su aviso ya se fue, con margen.
         static let undoCommit: Duration = .nanoseconds(Int64(toastAction)) + .seconds(2)
         static let searchDebounce = UInt64(DesignTokens.Timing.searchDebounce * 1e9), tick = UInt64(DesignTokens.Timing.tick * 1e9)
