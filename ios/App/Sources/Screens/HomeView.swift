@@ -99,11 +99,8 @@ struct HomeView: View {
             }
             .entrance("home:picks", order: 1)
         }
-        if kind != "series" { HomeSaga { openTitle = $0 }.entrance("home:saga", order: 2) }   // EN6: la saga a la que le faltan 1 o 2
-        // Entre dos entradas especiales siempre va otra cosa (Fernando, 4 dic 2026: «que no haya 2 entradas tuyas una tras
-        // otra»): la saga, el Top 10 y luego el momento.
+        // La saga y el momento viven solo en Explorar (Fernando, 4 dic 2026: «si las tengo en Explorar, que no estén en Inicio»).
         if model.hasAnyTop { HomeTopTen(model: model, topMovies: $topMovies).entrance("home:top", order: 3) }
-        if kind != "series" { HomeMoment().entrance("home:moment", order: 3) }   // MO-A: un momento (tu infancia con Disney)
         HomeBecause(model: because.model, kind: kind).entrance("home:because", order: 4)
         if kind != "movie" {   // solo series; la dona de «Un Simpson al azar» va en su encabezado (I9)
             HomeChannels(model: channels.model, simpsons: env.services.capabilities.personal ? { rollingSimpsons = true } : nil, simpsonsZoom: simpsonsZoom).entrance("home:channels", order: 4)
