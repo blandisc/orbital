@@ -47,7 +47,9 @@ Canvas: https://claude.ai/artifact/HFzoRFwCCVrYnJ2L1cGdZX. Fer eligió las tres 
    (copia de la compilada; su carpeta de compilación se borró por espacio para Olympus). DukeX ya quedó instalada.
 2. Armar e instalar «Prueba JIT»: `ios/scripts/prueba-jit-propio.sh 00008160-001A0D5626C0000A` (~1 min). Fer: VPN local
    prendida, «Emparejar con PIN» (Ajustes › Privacidad y seguridad › Modo desarrollador › «Orbital», PIN de la
-   notificación) y luego «Probar modo rápido». Leer con `… --leer`. Sin correr todavía en un iPhone.
+   notificación) y luego «Probar modo rápido». Leer con `… --leer`. **Hecho y SALIÓ BIEN (4 dic, noche)**: emparejada
+   con PIN sin StikDebug y modo rápido propio en 1.7 s (resultado en `jit-dentro-de-orbital.md`). iCube, Olympus y
+   Orbital 3164 instaladas esa noche.
 3. **Olympus (PX-A) rearmada** (4 dic, noche): base 74c2a4b1 + `parches/olympus.patch` (lo de Orbital otra vez: buzón,
    telón, «Volver a Orbital», partida, foto; sin actualizaciones por internet). Firmada, BUILD SUCCEEDED; sin probar en
    aparato. Instalar: `xcrun devicectl device install app --device 00008160-001A0D5626C0000A

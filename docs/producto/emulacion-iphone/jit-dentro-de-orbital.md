@@ -100,3 +100,15 @@ de StikDebug si usa la misma identidad.
 - La API privada y el punto `com.apple.ar.viewer` se pueden cerrar en cualquier iOS (la 26.4 ya rompió el JIT una vez).
 - Sin probar: que iOS 27 arranque esa extensión con nuestro perfil.
 - Toda región se pide antes de soltarse: el motor reserva memoria de una vez (Henge, 0.5 a 1.5 GB).
+
+## Resultado de la prueba (4 dic 2026, noche, iPhone de Fer, iOS 27): SALIÓ BIEN
+
+- **SD-A**: «Emparejar con PIN» funcionó (Fer tocó «Orbital» en Modo desarrollador y escribió el PIN de la burbuja). La
+  primera vez iOS cortó la tarea continua porque no avisaba avance; arreglado (987901ec): avance cada segundo y el PIN en
+  su título. Emparejamiento de 501 bytes en el llavero compartido (`modo-rapido.emparejamiento-pin`), sin StikDebug.
+- **GC-B**: con ese emparejamiento, «Prueba JIT» se dio el modo rápido a sí misma en **1.7 s** (2 pausas): depurada a
+  los 1.6 s, región preparada, la función escrita al vuelo devolvió 42 con depurador y otra vez tras soltarse
+  (`P_TRACED` = 0). La extensión `com.apple.ar.viewer` arrancó con la firma del equipo B7KRCF776Z.
+
+Lo que sigue: SD-A dentro de Orbital (Ajustes › Juegos › Modo rápido: «Emparejar con PIN» en vez de importar el archivo
+de StikDebug) y, con el OK de Fer, GC-C (el núcleo de iCube dentro de Orbital, 2 a 4 semanas).
