@@ -42,9 +42,8 @@ Canvas: https://claude.ai/artifact/HFzoRFwCCVrYnJ2L1cGdZX. Fer eligió las tres 
 
 **Lo que falta (4 dic, tarde; Fer fuera, iPhone bloqueado):**
 
-1. Instalar iCube ya compilada (piel de vidrio y telón TR-A):
-   `xcrun devicectl device install app --device 00008160-001A0D5626C0000A /var/tmp/orbital-motores/listas/iCube.app`
-   (copia de la compilada; su carpeta de compilación se borró por espacio para Olympus). DukeX ya quedó instalada.
+1. Hecho (4 dic, noche): iCube y DukeX instaladas con el control acostado nuevo (cada botón en su franja, nada encima del
+   juego; `revisarAcostado` en piel-transparente.swift). Falta que Fer lo vea en Battlefront y Pikmin.
 2. Armar e instalar «Prueba JIT»: `ios/scripts/prueba-jit-propio.sh 00008160-001A0D5626C0000A` (~1 min). Fer: VPN local
    prendida, «Emparejar con PIN» (Ajustes › Privacidad y seguridad › Modo desarrollador › «Orbital», PIN de la
    notificación) y luego «Probar modo rápido». Leer con `… --leer`. **Hecho y SALIÓ BIEN (4 dic, noche)**: emparejada
