@@ -42,8 +42,11 @@ struct HomeView: View {
     @State var homeTop: CGFloat = 0   // lo alto de la barra de arriba (el Duo de pie parte la portada en el pliegue)
     /// Ya se vio una vez: al volver, la recarga espera a que termine el cambio de pestaña.
     @State private var appeared = false
-    /// «Descartar» en el aviso de la TV que no contesta: se va hasta que la app vuelva a abrirse.
-    @State private var tvNoticeDismissed = false
+    /// «Descartar» en el aviso de la TV que no contesta: se calla un rato, no para siempre (Fernando, 4 dic 2026). Vuelve
+    /// a las `tvNoticeSnooze` horas si la TV sigue sin contestar, o en cuanto la TV conteste y luego se vuelva a caer.
+    @AppStorage("tvNoticeHiddenUntil") private var tvNoticeHiddenUntil: Double = 0
+    static let tvNoticeSnooze: TimeInterval = 4 * 60 * 60
+    private var tvNoticeDismissed: Bool { Date().timeIntervalSince1970 < tvNoticeHiddenUntil }
 
     init() {
         _home = State(wrappedValue: ModelObserver(HomeModel(AppEnvironment.shared.services)))
@@ -62,10 +65,12 @@ struct HomeView: View {
                 .padding(.horizontal, DS.Space.gutter)
         } else if tvSilent && !tvNoticeDismissed {   // TV1-B: ya tenías TV y no contesta (`HomeView+Flags.swift`)
             DegradedNotice(state: .down(.orbital), retry: { Task { await tvNow.model.retryNow() } },
-                           dismiss: { withAnimation(DS.Motion.fold(reduceMotion)) { tvNoticeDismissed = true } })
+                           dismiss: { withAnimation(DS.Motion.fold(reduceMotion)) { tvNoticeHiddenUntil = Date().addingTimeInterval(Self.tvNoticeSnooze).timeIntervalSince1970 } })
                 .padding(.horizontal, DS.Space.gutter)
                 .transition(DS.Motion.appear(reduceMotion))
         }
+        Color.clear.frame(height: 0).accessibilityHidden(true)
+            .onChange(of: tvSilent) { _, silent in if !silent { tvNoticeHiddenUntil = 0 } }   // contestó: la próxima caída se avisa
         // Con iOS 26.1 lo que suena en la TV vive en el accesorio de la barra de pestañas (y su control remoto en una hoja);
         // antes, en esta tarjeta.
         if !Self.hasTabAccessory, let now = tvNow.model.now {
