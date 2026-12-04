@@ -19,7 +19,9 @@ GENRES = {"tt15239678": ["Science Fiction", "Adventure", "Drama"], "tt2543164": 
           "tt5753856": ["Mystery", "Science Fiction", "Drama"], "tt2085059": ["Science Fiction", "Thriller", "Drama"],
           "tt14688458": ["Science Fiction", "Mystery", "Drama"], "tt4574334": ["Science Fiction", "Horror", "Drama"],
           "tt9253284": ["Science Fiction", "Action", "Drama"], "tt7660850": ["Drama", "Comedy"],
-          "tt11280740": ["Mystery", "Science Fiction", "Drama"], "tt14452776": ["Comedy", "Drama"], "tt2788316": ["Drama", "History", "War"]}
+          "tt11280740": ["Mystery", "Science Fiction", "Drama"], "tt14452776": ["Comedy", "Drama"], "tt2788316": ["Drama", "History", "War"],
+          # EN8 «Para esta noche» (PV-A): con tres comedias en tendencia, la banda del demo tiene ánimo.
+          "tt0149460": ["Animation", "Comedy"], "tt13406094": ["Comedy", "Drama"]}
 
 def _m(imdb, title, year, runtime):
     return {"kind": "movie", "imdb": imdb, "title": title, "year": year, "runtime": runtime, "episodes": None, "overview": "", "trakt_id": None,

@@ -1,8 +1,10 @@
 import { curatedItem } from "../core/curation.js";
 import { h, svg } from "../core/dom.js";
-import { logoUrl } from "../core/foryou.js";
+import { momentSpan } from "../core/moments.js";
+import { logoUrl, trimmedLogo } from "../core/foryou.js";
+import { sized } from "../core/images.js";
 import { ICONS } from "../core/icons.js";
-import { comingCountdown } from "../core/media-plan.js";
+import { ArtFrame } from "./art-frame.js";
 import { Card } from "./card.js";
 import { Button } from "./button.js";
 import { Eyebrow, SectionHead } from "./ui.js";
@@ -11,33 +13,42 @@ import { Eyebrow, SectionHead } from "./ui.js";
  * Las entradas de recomendación que la TV no tenía (plan del motor, 2–3 dic 2026), como `Entradas*.swift` del iPhone. Cada
  * una se arma sobre las piezas de siempre (`Card`, `Eyebrow`, `Button`) y solo agrega lo suyo:
  *
- * - `ComingCard` (EN5 «Llega pronto»): el póster de un estreno, un poco apagado, con su sello de vidrio (el día y el mes) y,
- *   abajo, la cuenta atrás y la campana: «Avísame» o, ya pedido, «Te aviso ese día» en turquesa. A pide o quita el aviso.
- * - `sagaItems`, `SagaHead`, `SagaSeen` (EN6 «Para terminar la saga», en el Inicio): la que sigue en ancho con su logo y las
- *   vistas en chico con su palomita; el título de la fila con «2 de 3 vistas».
- * - `AtmosphereBand` (EN8, la banda de Para ti, debajo del mosaico).
+ * - `ComingCard` (EN5 «Llega pronto»): el póster de un estreno con su campana en la esquina y «12 dic · en 9 días».
+ * - `SagaCover` (EN6 · SG-B «Para terminar», en el Inicio): la saga como portada, dentro del marco artístico.
+ * - `MomentHead`, `momentItems` (MO-A, en el Inicio): un «momento» («Tu infancia · Los clásicos de Disney») con marco de recuerdo.
+ * - `sagaItems`: las películas de una saga como títulos (para A, el clic y lo de arriba).
+ * - `TonightBand` (EN8 «Para esta noche», la banda de Para ti, debajo del mosaico, en su `ArtFrame`).
  */
 
 /** «Avísame» / «Te aviso ese día»: lo que dice la campana de un estreno (las palabras del iPhone). */
 export const remindLabel = (on) => (on ? "Te aviso ese día" : "Avísame");
 
+/**
+ * EN5 «Llega pronto» (Fernando, 3 dic 2026, como `ComingSoonEntry` del iPhone): un póster como el de cualquier fila, no un
+ * paisaje. La campana va en la esquina del póster (pedido el aviso, se rellena y se pone turquesa) y, abajo sobre su velo,
+ * la fecha y cuánto falta en un renglón: «12 dic · en 9 días» («mañana», «hoy»). A, el clic o el toque abren su ficha; la
+ * campana se pide con Y (o tocándola, o con el clic). `onRemind`: lo que hace la campana con el clic o el dedo.
+ */
 export function ComingCard(item, options = {}) {
   const c = item.coming;
   const card = Card(item, options);
   card.classList.add("card--coming");
-  card.setAttribute("aria-label", `${item.title}: ${c.date}. ${remindLabel(c.reminded)}`);
-  card.append(
-    h("span", { class: "coming__stamp", "aria-hidden": "true" },
-      h("strong", { class: "coming__day" }, c.day), h("span", { class: "coming__month" }, c.month)),
-    h("span", { class: "coming__foot" },
-      h("span", { class: "coming__when" }, comingCountdown(c.days)),
-      h("span", { class: ["coming__remind", c.reminded && "coming__remind--on"] }, svg(ICONS.bell), remindLabel(c.reminded))));
+  card.setAttribute("aria-label", `${item.title}: ${c.when}. ${remindLabel(c.reminded)}`);
+  const bell = h("span", { class: ["coming__bell", c.reminded && "coming__bell--on"], role: "button", "aria-label": remindLabel(c.reminded) },
+    svg(ICONS.bell));
+  // Una pieza de adentro que no abre la tarjeta: detiene su clic (card.js · delegate).
+  bell.addEventListener("click", (event) => { event.stopPropagation(); options.onRemind?.(); });
+  card.append(bell, h("span", { class: "coming__foot" },
+    // En un póster angosto, «en 9 días» baja entero al segundo renglón en vez de cortarse (nada se corta, § 6).
+    h("span", { class: ["coming__when", c.reminded && "coming__when--on"] }, `${c.day} ${c.month} · `, h("span", { class: "coming__left" }, c.left))));
   return card;
 }
 
+const metahub = (kind, imdb) => `https://images.metahub.space/${kind}/medium/${imdb}/img`;
+
 /**
- * EN6 «Para terminar la saga»: las películas de la saga como tarjetas del Inicio, de `/api/foryou/saga`. Primero la que
- * sigue (ancha, con su logo; enfocada, lo de arriba dice «Ver» y a qué hora termina) y luego las que ya viste, en orden.
+ * Las películas de una saga como títulos (para A, el clic y lo de arriba), de `/api/foryou/saga`: primero la que sigue y
+ * luego las que ya viste, en orden.
  */
 export function sagaItems(saga) {
   const item = (p) => {
@@ -48,67 +59,110 @@ export function sagaItems(saga) {
   return [item(saga.next), ...saga.parts.filter((p) => p.seen).map(item)];
 }
 
-/** El título de la fila: el nombre de la saga y, junto a él, cuántas llevas («2 de 3 vistas»). El porqué («Para terminar la
- * saga») lo dice una sola vez lo de arriba al enfocar una de sus películas. */
-export function SagaHead(saga) {
-  return SectionHead(saga.name, { className: "saga__head", end: h("span", { class: "saga__count" }, `${saga.seen} de ${saga.total} vistas`) });
+/** «Beetlejuice - Colección» → «Beetlejuice»: el «Colección» de TMDB sobra junto a «Para terminar» (`SagaMosaic.cleanName`). */
+export function sagaName(name) {
+  for (const tail of [" - Colección", " – Colección", " Collection", " (Colección)", ": colección", ": Colección"]) {
+    if (name.endsWith(tail)) return name.slice(0, -tail.length);
+  }
+  return name.startsWith("Colección ") ? name.slice("Colección ".length) : name;
 }
 
-/** Una de la saga que ya viste: el póster en chico, apagado, con la palomita (la única señal de «ya la viste»). */
-export function SagaSeen(item, options = {}) {
-  const card = Card(item, options);
-  card.classList.add("card--saga-seen");
-  card.setAttribute("aria-label", `${item.title}: ya la viste`);
-  card.append(h("span", { class: "saga__seen", "aria-hidden": "true" }, svg(ICONS.check)));
-  return card;
+/** La frase tuya: lo que te falta dicho como lo diría alguien (`SagaMosaic.phrase`). «Te quedaste en la primera» solo si
+ * la que viste es la primera de verdad: con la segunda vista y la primera pendiente (Dune), el iPhone también la decía, y
+ * no cuadraba con la línea turquesa en la primera miniatura (avisado al iPhone, registro de paridad). */
+export function sagaPhrase(saga) {
+  const left = saga.total - saga.seen;
+  if (saga.seen === 1 && saga.parts?.[0]?.seen) return "Te quedaste en la primera";
+  if (left === 1) return "Solo te falta una";
+  return `Te faltan ${left}`;
+}
+
+/** El título de la saga: su nombre y, debajo, la frase tuya (`SagaMosaic`, 4 dic 2026: sin «1 de 2 vistas»; lo que llevas
+ * lo dicen los pósters). «Para terminar» lo dice lo de arriba al enfocar una parte. */
+export function SagaHead(saga) {
+  return h("div", { class: "saga__head" }, SectionHead(sagaName(saga.name)), h("p", { class: "saga__phrase" }, sagaPhrase(saga)));
+}
+
+/** Las partes de la saga, todas en orden, como títulos (`saga.parts`): cada una sabe si es la que sigue. */
+export function sagaParts(saga) {
+  return saga.parts.map((p) => ({ ...sagaItems({ next: p, parts: [] })[0], subtitle: p.year ? String(p.year) : "",
+    saga: { seen: !!p.seen, next: p.imdb === saga.next.imdb } }));
 }
 
 /**
- * EN8 «Banda con atmósfera» (BA-T2, VS-A; 3 dic 2026, como `AtmosphereBand` del iPhone): una franja fija debajo del mosaico de
- * Para ti con una saga que llevas empezada. De fondo, la película enfocada, borrosa y oscura, que se desvanece arriba y abajo
- * (FR-A); a la izquierda, el porqué en turquesa, el nombre de la saga, una frase y «2 de 5 vistas»; a la derecha sus películas
- * en póster (las vistas, con su palomita) y la enfocada abierta en paisaje con su logo. Abajo de la cabeza, «Ver» y a qué hora
- * termina. `focused`: el lugar enfocado, o -1 si el foco está en el mosaico (la banda sigue a la vista, sin foco).
+ * EN6 · SG-B «Para terminar» (Fernando, 4 dic 2026, `SagaMosaic` del iPhone desde f10d1fd1): toda la saga en pósters, lado
+ * a lado, dentro del marco con los colores de la que sigue. Lo que llevas se entiende por el dibujo: las vistas apagadas con
+ * su palomita; la que sigue con el filo turquesa y el ▶. Sin botón ni póster de fondo. Sirve con 2 o con 12 (la fila se
+ * recorre de lado).
  */
-export function AtmosphereBand(saga, { focused = -1, glyph = null, onPick = null, onWatch = null } = {}) {
-  const items = saga.parts.map((p) => {
-    const base = curatedItem({ meta_id: p.imdb, kind: "movie", title: p.title, image: p.poster, hero: p.backdrop, year: p.year,
-      logo: logoUrl(p.imdb), why: "Tu saga" });
-    return { ...base, extra: { ...base.extra, seen: p.seen } };
-  });
-  const at = focused >= 0 ? focused : Math.max(0, items.findIndex((i) => !i.extra.seen));
-  const lit = items[at];
-  const last = [...items].reverse().find((i) => i.extra.seen);
-  const left = items.filter((i) => !i.extra.seen).length;
-  const cards = items.map((item, i) => {
-    const open = i === at;
-    const card = open ? Card(item, { wide: true, onPress: () => onPick?.(i) }) : item.extra.seen ? SagaSeen(item, { onPress: () => onPick?.(i) })
-      : Card(item, { onPress: () => onPick?.(i) });
-    card.classList.add("band__card");
-    if (focused === i) card.classList.add("is-focused");
-    return card;
-  });
-  return h("section", { class: ["band", focused >= 0 && "band--active"], "aria-label": saga.name },
-    lit?.hero && h("img", { class: "band__atmosphere", src: lit.hero, alt: "", decoding: "async" }),
-    h("div", { class: "band__head" },
-      Eyebrow(last ? `Porque viste ${last.title}` : "Tu saga", { className: "band__reason" }),
-      h("h2", { class: "band__name" }, saga.name),
-      h("p", { class: "band__line" }, left === 1 ? "Te falta una para terminarla" : `Te faltan ${left} para terminarla`),
-      h("span", { class: "band__count" }, `${saga.seen} de ${saga.total} vistas`),
-      lit && h("span", { class: "band__now" },
-        Button({ label: "Ver", glyph: focused >= 0 ? glyph : null, variant: "primary", onPress: () => onWatch?.(lit) }))),
-    h("div", { class: "band__track", role: "group" }, cards));
+export function SagaPart(item, options = {}) {
+  const card = Card(item, { ...options, caption: true });
+  const { seen, next } = item.saga;
+  card.classList.add("card--saga", ...[seen && "card--saga-seen", next && "card--saga-next"].filter(Boolean));
+  card.setAttribute("aria-label", seen ? `${item.title}, vista` : next ? `${item.title}, la que sigue` : item.title);
+  if (seen || next) card.append(h("span", { class: ["saga__mark", next && "saga__mark--next"], "aria-hidden": "true" }, svg(seen ? ICONS.check : ICONS.play)));
+  return card;
 }
 
-/** Las películas de la banda como títulos que se pueden abrir (para A y el clic). */
-export const bandItem = (saga, i) => sagaItems({ next: saga.parts[i], parts: [] })[0];
+/** MO-A: el título del momento, dentro de su marco: «Tu infancia» arriba, el nombre y los años («1989–1999») al lado. */
+export function MomentHead(moment) {
+  return SectionHead(moment.heading, { reason: moment.eyebrow, className: "moment__head",
+    end: h("span", { class: "moment__span" }, momentSpan(moment)) });
+}
+
+/** MO-A: las películas de un momento como títulos (el póster y el fondo de metahub, como el iPhone). */
+export function momentItems(moment) {
+  // Debajo de cada póster, su nombre y su año (no «Película · 1989»: aquí todas son películas).
+  return moment.titles.map(([imdb, title, year]) => ({ ...curatedItem({ meta_id: imdb, kind: "movie", title, year,
+    image: metahub("poster", imdb), hero: metahub("background", imdb), logo: logoUrl(imdb), why: moment.eyebrow }), subtitle: String(year) }));
+}
+
+/** MO-A: el arte del marco de un momento: el fondo de su primera película (sus colores pintan el marco). */
+export const momentArt = (moment) => (moment.titles[0] ? metahub("background", moment.titles[0][0]) : null);
+
+/** Lo que dice arriba de «Para esta noche»: el ánimo del día o, sin uno, lo de siempre (las palabras del iPhone). */
+export const tonightEyebrow = (tonight) => tonight?.mood?.label || "Lo que todos están viendo";
+
+export const BAND_COUNT = 5; // DS.Entrada.bandCount
+
+/**
+ * EN8 «Para esta noche» (PV-A, Fernando, 3 dic 2026; como `AtmosphereBand` + `ForYouBand` del iPhone, 0b4cdc36): una franja
+ * fija debajo del mosaico de Para ti con cinco tendencias que no salen en otra fila, elegidas por el ánimo del día
+ * (`/api/foryou/tonight`). De fondo, la enfocada borrosa y oscura que se desvanece arriba y abajo (FR-A); a la izquierda, solo
+ * su arte grande en paisaje con su logo (Fernando, 4 dic 2026: sin «Ver ahora» y sin marco doble; A, el clic o el toque abren
+ * su ficha, donde está «Ver»); a la derecha el ánimo en turquesa, «Para esta noche» y las cinco en póster llenando el ancho (la enfocada entera, las
+ * demás apagadas). `focused`: el lugar enfocado, o -1 si el foco está en el mosaico (la banda se ve, sin foco).
+ */
+export function TonightBand(tonight, { focused = -1, onPick = null, onTitle = null } = {}) {
+  const items = (tonight?.items || []).slice(0, BAND_COUNT);
+  const at = Math.min(Math.max(0, focused), items.length - 1);
+  const lit = items[at];
+  const logo = lit?.logo ? trimmedLogo(lit.logo) : null;
+  const name = () => h("span", { class: "band__title" }, lit?.title);
+  const hero = h("button", { class: "band__hero", type: "button", tabindex: "-1", "aria-label": lit?.title, onClick: () => onTitle?.(lit) },
+    lit?.hero && h("img", { class: "band__still", src: sized(lit.hero, innerWidth * 0.4), alt: "", decoding: "async" }),
+    logo ? h("img", { class: "band__logo", src: logo, alt: lit.title, decoding: "async", onError: (e) => e.target.replaceWith(name()) }) : name());
+  const posters = items.map((item, i) => h("button", {
+    class: ["band__poster", i === at && "band__poster--lit", focused === i && "is-focused"], type: "button", tabindex: "-1",
+    "aria-label": item.title, "aria-current": i === at ? "true" : null, onClick: () => onPick?.(i),
+  }, h("img", { src: sized(item.image, innerWidth * 0.12), alt: "", decoding: "async" })));
+  return h("section", { class: ["band", focused >= 0 && "band--active"], "aria-label": "Para esta noche" },
+    lit?.hero && h("img", { class: "band__atmosphere", src: sized(lit.hero, 480), alt: "", decoding: "async" }),
+    hero,
+    h("div", { class: "band__side" },
+      h("div", { class: "band__head" },
+        Eyebrow(tonightEyebrow(tonight), { className: "band__reason" }),
+        h("h2", { class: "band__name" }, "Para esta noche")),
+      h("div", { class: "band__track", role: "group" }, posters)));
+}
 
 /** Cambia la campana de una tarjeta ya puesta (sin rearmar la fila). */
 export function setReminded(card, item, on) {
   item.coming.reminded = on;
-  const remind = card.querySelector(".coming__remind");
-  if (!remind) return;
-  remind.classList.toggle("coming__remind--on", on);
-  remind.replaceChildren(svg(ICONS.bell), remindLabel(on));
-  card.setAttribute("aria-label", `${item.title}: ${item.coming.date}. ${remindLabel(on)}`);
+  const bell = card.querySelector(".coming__bell");
+  if (!bell) return;
+  bell.classList.toggle("coming__bell--on", on);
+  bell.setAttribute("aria-label", remindLabel(on));
+  card.querySelector(".coming__when")?.classList.toggle("coming__when--on", on);
+  card.setAttribute("aria-label", `${item.title}: ${item.coming.when}. ${remindLabel(on)}`);
 }

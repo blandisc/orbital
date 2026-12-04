@@ -54,15 +54,16 @@
 .home__track { display: flex; align-items: flex-end; gap: var(--tile-gap); transition: transform var(--duration-slow) var(--ease-out); }
 /* «A continuación»: tarjetas anchas (16:9) con su logo y su avance; la enfocada crece y dice su nombre debajo. */
 .home__viewport--card { --row-grow: calc(var(--card-landscape) * .1); }
-.home__viewport--saga { --row-grow: calc(var(--saga-height) * .1); } /* EN6: la que sigue crece al enfocarse */
 .home__viewport--mine { --row-grow: calc(var(--card-poster) * .1); }
 /* IN1-A (Fernando, 26 nov 2026): más grandes, 440×248 en 1920 (antes 320×180) y la enfocada un 10 % más; caben 3½, y la
    media que se corta a la derecha dice que la fila sigue. Más aire entre ellas: la enfocada ya no toca a su vecina. */
 .home__track--upnext { --card-height: var(--card-landscape); --card-focus-scale: 1.1; gap: var(--space-8); padding-bottom: var(--space-2); /* lo que crece la enfocada */ }
 .home__track--upnext .is-focused.card { margin-right: 0; transform: scale(var(--card-focus-scale)); transform-origin: center bottom; }
-/* EN6 «Para terminar la saga»: la que sigue del alto de «A continuación» y las vistas más chicas, alineadas abajo. */
-.home__track--saga { --card-height: var(--saga-height); --card-focus-scale: 1.1; align-items: flex-end; gap: var(--space-6); padding-bottom: var(--space-2); }
-.home__track--saga .is-focused.card { margin-right: 0; transform: scale(var(--card-focus-scale)); transform-origin: center bottom; }
+/* EN6 · SG-B y MO-A: las partes de la saga y los pósters del momento, con su nombre y su año debajo (el aire de abajo es
+   para ellos). */
+.home__viewport--saga, .home__viewport--moment { --row-grow: calc(var(--card-poster) * .1); padding-bottom: var(--space-16); }
+.home__track--saga, .home__track--moment { --card-height: var(--card-poster); --card-focus-scale: 1.1; --caption-size: var(--type-caption); gap: var(--card-gap); padding-bottom: calc(var(--space-16) + var(--space-2)); }
+.home__track--saga .is-focused.card, .home__track--moment .is-focused.card { margin-right: 0; transform: scale(var(--card-focus-scale)); transform-origin: center bottom; }
 
 /* Seguir viendo y Mi lista: las portadas de Películas y series, un paso más bajas (lo de arriba ya dice cuál es). */
 .home__track--posters { --card-height: var(--card-poster); --card-focus-scale: 1.1; gap: var(--card-gap); padding-bottom: var(--space-2); }
@@ -83,10 +84,9 @@
   mask-image: linear-gradient(180deg, var(--mask-solid) 0, var(--mask-solid) var(--console-grow), transparent calc(var(--console-grow) + var(--home-peek)));
 }
 
-/* Entrada (al abrir Orbital): lo de arriba, «A continuación» y las consolas una tras otra. */
+/* Entrada (al abrir Orbital): solo lo de arriba. Las filas («A continuación», las consolas) ya no suben al aparecer
+   (Fernando, 3 dic 2026: «las filas no suben ni se mueven al aparecer por primera vez»). */
 .home--intro .home__hero { animation: home-in var(--duration-enter) var(--ease-out) var(--delay-1) both; }
-.home--intro .home__row-head, .home--intro .home__track--upnext, .home--intro .home__track--posters { animation: home-in var(--duration-enter) var(--ease-out) var(--delay-2) both; }
-.home--intro .tile--console { animation: home-in var(--duration-enter) var(--ease-out) calc(var(--delay-3) + (var(--i, 0) + 1) * var(--stagger)) both; }
 @keyframes home-in { from { opacity: 0; transform: translateY(1.2rem) scale(.985); } }
 
 /* Angostas: 4 consolas a la vista; muy angostas, 2. */

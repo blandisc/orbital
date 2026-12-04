@@ -2,7 +2,7 @@ import { api } from "../core/api.js";
 import { h, mount } from "../core/dom.js";
 import { playOf, primaryAction, titleOf } from "../core/foryou.js";
 import { createForYouMosaic } from "./foryou-mosaic.js";
-import { AtmosphereBand } from "./entradas.js";
+import { TonightBand } from "./entradas.js";
 import { Button } from "./button.js";
 import { EmptyState, ErrorState } from "./ui.js";
 
@@ -30,28 +30,30 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
   // el pie (X, que también se pica); con el dedo no hay pie, así que va este botón.
   const decide = onDecide && Button({ icon: "dice", label: "Decide por mí", onPress: () => onDecide() });
   decide?.classList.add("foryou__decide");
-  // EN8 (BA-T2): la banda con atmósfera, fija debajo del mosaico. RT (o tocarla) baja a ella; LT, ↑ o B regresan al mosaico.
+  // EN8 «Para esta noche» (PV-A): la banda fija debajo del mosaico. RT (o tocarla) baja a ella; LT, ↑ o B regresan al mosaico.
   const bandBox = h("div", { class: "foryou__band", hidden: true });
   const el = h("section", { class: "foryou is-parked", hidden: true, "aria-label": "Explorar" }, h("div", { class: "foryou__stage" }, mosaic.el), bandBox, notice, decide);
-  let band = null; // la saga de la banda (/api/foryou/saga?band=true)
-  let bandAt = -1; // la película enfocada de la banda; -1: el foco está en el mosaico
-  let bandGlyph = null;
-  const watchPart = (i) => {
-    const p = band.parts[i];
-    note("played");
-    onWatch?.(playOf({ kind: "movie", meta_id: p.imdb, title: p.title }));
+  let band = null; // «Para esta noche» (/api/foryou/tonight): { mood, items }
+  let bandAt = -1; // la enfocada de la banda; -1: el foco está en el mosaico
+  const bandItems = () => band?.items || [];
+  // A sobre la banda abre la ficha de la enfocada, como tocar su arte en el iPhone (4 dic 2026: sin «Ver ahora»).
+  const openPart = (i) => {
+    const item = bandItems()[i];
+    if (!item) return;
+    note("tapped", [item.meta_id]);
+    onTitle?.(titleOf(item));
   };
   function renderBand() {
     bandBox.hidden = !band;
     el.classList.toggle("foryou--band", !!band);
     if (!band) return mount(bandBox);
-    mount(bandBox, AtmosphereBand(band, { focused: bandAt, glyph: bandGlyph,
-      onPick: (i) => { if (bandAt === i) watchPart(i); else enterBand(i); }, onWatch: () => watchPart(Math.max(0, bandAt)) }));
+    mount(bandBox, TonightBand(band, { focused: bandAt,
+      onPick: (i) => enterBand(i), onTitle: () => openPart(Math.max(0, bandAt)) }));
   }
   function enterBand(i = null) {
     if (!band) return false;
     mosaic.wake();
-    bandAt = i ?? Math.max(0, band.parts.findIndex((p) => !p.seen));
+    bandAt = i ?? 0;
     mosaic.away(true);
     renderBand();
     onChange?.();
@@ -66,9 +68,9 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
     return true;
   }
   function loadBand() {
-    api.saga({ band: true }).then((res) => {
-      band = res?.saga?.parts?.length ? res.saga : null;
-      if (bandAt >= (band?.parts.length ?? 0)) bandAt = -1;
+    api.tonight().then((res) => {
+      band = (res?.items?.length ?? 0) >= 2 ? res : null; // como el iPhone: con menos de dos no sale
+      if (bandAt >= bandItems().length) bandAt = -1;
       renderBand();
       mosaic.relayout(); // la banda le quita alto al mosaico
     }, () => {});
@@ -160,8 +162,8 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
     if (action === "alt" && onDecide) { mosaic.wake(); onDecide(); return true; } // X: «Decide por mí», también en ambiente (el pie lo dice)
     if (bandAt >= 0) { // EN8: en la banda
       if (action === "left") { if (bandAt > 0) { bandAt -= 1; renderBand(); return true; } return "edge"; }
-      if (action === "right") { if (bandAt < band.parts.length - 1) { bandAt += 1; renderBand(); return true; } return "edge"; }
-      if (action === "select") { watchPart(bandAt); return true; }
+      if (action === "right") { if (bandAt < bandItems().length - 1) { bandAt += 1; renderBand(); return true; } return "edge"; }
+      if (action === "select") { openPart(bandAt); return true; }
       if (["up", "pageleft", "back"].includes(action)) return leaveBand();
       if (action === "down" || action === "pageright" || action === "options") return "edge";
       return false;
@@ -179,11 +181,11 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
     const end = { glyph: g.menu, label: "Menú", end: true, collapsible: true }; // como en todas las pantallas base (las secciones ya las enseña la barra de arriba)
     if (!data) return [failed && { glyph: g.select, label: "Reintentar", offscreen: true }, end].filter(Boolean); // el botón ya lo dice
     const decide = onDecide && { glyph: g.alt, label: "Decide por mí" }; // D5-A: la entrada de Explorar, siempre a la vista
-    if (mosaic.ambient) return [{ glyph: g.select, label: "Explorar" }, decide, end].filter(Boolean); // A entra al mosaico: el pie dice eso, no «Elegir»
-    bandGlyph = g.select;
     const pages = String(g.page || "").split(" ");
-    if (bandAt >= 0) return [{ glyph: g.select, label: "Ver" }, pages[0] && { glyph: pages[0], label: "Volver al mosaico", secondary: true }, end].filter(Boolean);
-    const toBand = band && pages[1] && { glyph: pages[1], label: "Tu saga", secondary: true };
+    // En la banda manda la banda (antes el pie seguía en «Explorar» si el mosaico estaba en ambiente).
+    if (bandAt < 0 && mosaic.ambient) return [{ glyph: g.select, label: "Explorar" }, decide, end].filter(Boolean); // A entra al mosaico: el pie dice eso, no «Elegir»
+    if (bandAt >= 0) return [{ glyph: g.select, label: "Ficha" }, pages[0] && { glyph: pages[0], label: "Volver al mosaico", secondary: true }, end].filter(Boolean);
+    const toBand = band && pages[1] && { glyph: pages[1], label: "Para esta noche", secondary: true };
     const item = mosaic.current;
     return [item?.action && { glyph: g.select, label: item.action }, item && { glyph: g.options, label: "Opciones" },
       decide, toBand, end].filter(Boolean);

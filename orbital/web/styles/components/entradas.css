@@ -1,65 +1,78 @@
 /* Las entradas de recomendación (entradas.js, plan del motor 2–3 dic 2026), como Entradas*.swift del iPhone. */
 
-/* EN5 «Llega pronto»: el póster un poco apagado (todavía no se puede ver), su sello de vidrio con el día arriba a la
-   izquierda y, abajo sobre su velo, la cuenta atrás y la campana. Enfocado, el arte recupera su luz. */
-.card--coming .card__image { filter: brightness(var(--coming-dim)); transition: filter var(--duration-base) var(--ease-out); }
-.is-focused.card--coming .card__image { filter: none; }
-.coming__stamp {
-  position: absolute; left: var(--inset-poster); top: var(--inset-poster); z-index: var(--z-above);
-  display: flex; flex-direction: column; align-items: center; min-width: var(--coming-stamp-width); padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm); background: var(--color-glass); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass);
-  line-height: var(--leading-title); font-variant-numeric: tabular-nums;
+/* EN5 «Llega pronto» (3 dic 2026, ComingSoonEntry del iPhone): un póster como cualquiera. La campana de vidrio en la esquina
+   de arriba a la derecha (pedido el aviso, se rellena y se pone turquesa) y, abajo sobre su velo, «12 dic · en 9 días». */
+.coming__bell {
+  position: absolute; right: var(--inset-poster); top: var(--inset-poster); z-index: var(--z-above);
+  display: grid; place-items: center; width: var(--coming-bell); height: var(--coming-bell); border-radius: var(--radius-pill);
+  background: var(--color-glass); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass); color: var(--color-text); cursor: pointer;
 }
-.coming__day { font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking); }
-.coming__month { font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking); color: var(--color-text-muted); }
+.coming__bell svg { width: var(--icon-sm); height: var(--icon-sm); stroke: currentColor; fill: none; stroke-width: var(--stroke-regular); }
+.coming__bell--on { color: var(--color-ok); }
+.coming__bell--on svg { fill: currentColor; }
 .coming__foot {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--z-raised);
-  display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-6) var(--inset-poster) var(--inset-poster);
-  background: var(--gradient-art-base);
+  padding: var(--space-6) var(--inset-poster) var(--inset-poster); background: var(--gradient-art-base);
 }
-.coming__when, .coming__remind {
+.coming__when {
+  display: block; color: var(--color-on-art-secondary);
   font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking);
-  line-height: var(--leading-title); text-shadow: var(--shadow-text-strong);
+  line-height: var(--leading-title); text-shadow: var(--shadow-text-strong); font-variant-numeric: tabular-nums;
 }
-.coming__when { color: var(--color-on-art-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* «Te aviso ese día» no cabe en un póster angosto: baja a un segundo renglón en vez de cortarse (nada se corta, § 6). */
-.coming__remind { display: flex; align-items: flex-start; gap: var(--space-1); color: var(--color-text); overflow-wrap: break-word; }
-.coming__remind svg { flex: none; margin-top: var(--coming-icon-drop); width: var(--icon-sm); height: var(--icon-sm); stroke: currentColor; fill: none; stroke-width: var(--stroke-regular); }
-/* Ya pedido: «Te aviso ese día» en turquesa, el de lo que ya está bien (--color-ok; --color-reason es solo del porqué). */
-.coming__remind--on { color: var(--color-ok); }
+/* Ya pedido: la fecha también en turquesa, el de lo que ya está bien (--color-ok; --color-reason es solo del porqué). */
+.coming__when--on { color: var(--color-ok); }
+.coming__left { white-space: nowrap; }
 
-/* EN6 «Para terminar la saga» (en el Inicio): las que ya viste, en chico (`--saga-seen-share` del alto de la fila), un poco
-   apagadas y con su palomita de vidrio arriba a la derecha: la única señal de «ya la viste». La cuenta, en la orilla. */
-.card--saga-seen { --card-height: calc(var(--saga-height) * var(--saga-seen-share)); }
-.card--saga-seen .card__image { filter: brightness(var(--coming-dim)); }
-.is-focused.card--saga-seen .card__image { filter: none; }
-.saga__seen {
-  position: absolute; right: var(--inset-poster); top: var(--inset-poster); z-index: var(--z-above);
-  display: grid; place-items: center; width: var(--saga-check); height: var(--saga-check); border-radius: var(--radius-pill);
-  background: var(--color-glass); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass); color: var(--color-text);
-}
-.saga__seen svg { width: var(--icon-sm); height: var(--icon-sm); stroke: currentColor; fill: none; stroke-width: var(--stroke-regular); }
-/* «2 de 3 vistas» junto al nombre (no en la orilla): sobre el arte, con su sombra. */
-.saga__head .section-head__end { margin-left: var(--space-4); }
-.saga__count { font-size: var(--type-label); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking);
-  color: var(--color-on-art-secondary); text-shadow: var(--shadow-text-strong); font-variant-numeric: tabular-nums; }
+/* EN6 · SG-B «Para terminar» (SagaPart, en el Inicio; 4 dic 2026): toda la saga en pósters dentro de su marco. Las vistas,
+   apagadas con su palomita; la que sigue, con el filo turquesa y el ▶. La frase va debajo del nombre. */
+.home__saga-frame, .home__moment-frame { display: flex; flex-direction: column; gap: var(--layout-title-to-content); }
+.saga__head { display: flex; flex-direction: column; gap: var(--space-1); }
+.saga__phrase { margin: 0; font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking);
+  color: var(--color-text); text-shadow: var(--shadow-text-strong); }
+.card--saga-seen .card__image { opacity: var(--saga-seen-opacity); }
+.card--saga-next { box-shadow: 0 0 0 var(--saga-next-edge) var(--color-ok); }
+.saga__mark { position: absolute; left: 50%; top: 50%; z-index: var(--z-above); transform: translate(-50%, -50%);
+  display: grid; place-items: center; width: var(--saga-mark); height: var(--saga-mark); border-radius: var(--radius-pill);
+  background: var(--color-glass); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass); color: var(--color-text); pointer-events: none; }
+.saga__mark--next { color: var(--color-ok); }
+.saga__mark svg { width: var(--icon-md); height: var(--icon-md); stroke: currentColor; fill: none; stroke-width: var(--stroke-regular); }
+.saga__mark--next svg { fill: currentColor; stroke: none; }
 
-/* EN8 «Banda con atmósfera» (AtmosphereBand): de fondo, la película enfocada, borrosa y oscura (sin color agregado), que se
-   desvanece arriba y abajo (FR-A); la cabeza a la izquierda y sus películas a la derecha, la enfocada abierta en paisaje. */
-.band { position: relative; display: grid; grid-template-columns: var(--band-head-width) minmax(0, 1fr); align-items: center; gap: var(--space-8);
-  height: 100%; padding: 0 var(--page-gutter); overflow: hidden; }
+/* MO-A «momento» (en el Inicio): la fila va dentro de su marco de recuerdo, con su título adentro. */
+.moment__span { color: var(--color-on-art-secondary); font-size: var(--type-label); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking);
+  text-shadow: var(--shadow-text-strong); font-variant-numeric: tabular-nums; }
+.moment__head .section-head__end { margin-left: var(--space-4); }
+
+
+/* EN8 «Para esta noche» (TonightBand): de fondo, la enfocada, borrosa y oscura (sin color agregado), que se desvanece arriba
+   y abajo (FR-A); a la izquierda su marco (ArtFrame) con el paisaje, su logo y «Ver ahora» a todo lo ancho; a la derecha el
+   ánimo, el título y las cinco en póster llenando el ancho. Nada se mueve solo: la enfocada sube un poco, las demás se apagan. */
+.band { position: relative; display: grid; grid-template-columns: var(--band-frame-width) minmax(0, 1fr); align-items: stretch; gap: var(--space-8);
+  height: 100%; padding: var(--space-4) var(--page-gutter); overflow: hidden; }
 .band__atmosphere { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
   filter: blur(var(--band-blur)) brightness(var(--band-dim));
   -webkit-mask-image: linear-gradient(to bottom, transparent, var(--mask-solid) var(--band-fade), var(--mask-solid) calc(100% - var(--band-fade)), transparent);
   mask-image: linear-gradient(to bottom, transparent, var(--mask-solid) var(--band-fade), var(--mask-solid) calc(100% - var(--band-fade)), transparent); }
-.band__head, .band__track { position: relative; z-index: var(--z-raised); }
+.band__hero, .band__side { position: relative; z-index: var(--z-raised); min-width: 0; }
+/* Solo el arte, grande (4 dic 2026: sin marco doble). */
+.band__hero { display: block; width: 100%; align-self: center; aspect-ratio: 16 / 9; padding: 0; border: 0; overflow: hidden; cursor: pointer;
+  border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--edge-hairline); }
+.band__still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.band__hero::after { content: ""; position: absolute; inset: 0; background: var(--gradient-art-base); }
+.band__logo, .band__title { position: absolute; left: var(--space-2); bottom: var(--space-2); z-index: var(--z-raised); }
+.band__logo { max-width: 60%; max-height: 40%; object-fit: contain; object-position: left bottom; }
+.band__title { right: var(--space-2); text-align: left; font-size: var(--type-card-title); font-weight: var(--type-card-title-weight);
+  letter-spacing: var(--type-card-title-tracking); line-height: var(--leading-title); color: var(--color-text); text-shadow: var(--shadow-text-strong);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.band__side { display: flex; flex-direction: column; gap: var(--space-2); }
 .band__head { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .band__reason { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .band__name { margin: 0; font-size: var(--type-heading); font-weight: var(--type-heading-weight); letter-spacing: var(--type-heading-tracking);
-  line-height: var(--leading-title); text-shadow: var(--shadow-text-strong); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.band__line, .band__count { margin: 0; font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); color: var(--color-on-art-secondary);
-  text-shadow: var(--shadow-text-strong); }
-.band__count { font-variant-numeric: tabular-nums; }
-.band__now { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-2); }
-.band__track { --card-height: var(--card-poster); --card-focus-scale: 1.06; display: flex; align-items: center; gap: var(--space-6); min-width: 0; overflow: hidden; padding: var(--space-4) 0; }
-.band:not(.band--active) .band__card { opacity: var(--opacity-near); }
+  line-height: var(--leading-title); text-shadow: var(--shadow-text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.band__track { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: var(--space-2); padding-top: var(--space-1); }
+.band__poster { position: relative; min-height: 0; padding: 0; border: 0; overflow: hidden; cursor: pointer; border-radius: var(--card-radius);
+  background: var(--color-surface); box-shadow: var(--edge-hairline); opacity: var(--opacity-near);
+  transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out); }
+.band__poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.band__poster--lit { opacity: 1; }
+.is-focused.band__poster { opacity: 1; transform: translateY(calc(-1 * var(--space-1))); box-shadow: var(--edge-strong); }

@@ -10,7 +10,7 @@
  * pie no los repite: solo enseña cómo moverse y cómo volver.
  */
 export function footerHints(glyphs, { sheetOpen = false, adjustable = false, inert = false, atHome = true, atTop = true, longRow = false, groups = false, running = null, rows = 2,
-  primary = null, alt = null, heroButtons = false, stage = null, kinds = null, kindAction = null, status = null } = {}) {
+  primary = null, alt = null, remind = null, heroButtons = false, stage = null, kinds = null, kindAction = null, status = null } = {}) {
   if (sheetOpen) {
     // Una fila que solo informa («Cómo se usa», ejemplos de Alexa): A no hace nada, no se ofrece.
     if (inert) return [{ glyph: glyphs.back, label: "Atrás" }];
@@ -31,6 +31,8 @@ export function footerHints(glyphs, { sheetOpen = false, adjustable = false, ine
     // Con el héroe a la vista, su botón ya dice A («Ver la serie»): el pie no lo repite. La X de una película o serie
     // («Episodios», «Ficha») ya no tiene botón en el héroe (MN-A, 27 nov 2026): el pie la dice, chica; «Con Ryujinx» sí lo tiene.
     primary && { glyph: glyphs.select, label: primary, offscreen: heroButtons },
+    // EN5 «Llega pronto» (3 dic 2026): la campana va con Y; el pie siempre lo dice (es el único camino del mando a ella).
+    remind && { glyph: glyphs.options, label: remind },
     alt && glyphs.alt && { glyph: glyphs.alt, label: alt, secondary: true, offscreen: heroButtons && !SHEET_ALTS.has(alt) },
     rows > 1 && { glyph: glyphs.rows, label: "Cambiar de fila", offscreen: true },
     glyphs.search && { glyph: glyphs.search, label: "Buscar", offscreen: true },
@@ -101,7 +103,7 @@ export function shortTitle(title = "") {
 /** La X de una película o serie (su ficha): desde MN-A no tiene botón en el destacado, así que el pie la dice. */
 const SHEET_ALTS = new Set(["Episodios", "Ficha"]);
 
-export function homeHints(glyphs, target, { running = null, primary = "Abrir", alt = null, sections = 2, onScreen = false, jump = null, cue = false } = {}) {
+export function homeHints(glyphs, target, { running = null, primary = "Abrir", alt = null, play = false, sections = 2, onScreen = false, jump = null, cue = false } = {}) {
   const list = [];
   if (target?.kind === "console") {
     if (!onScreen) { // D4-B: lo de arriba ya enseña «Entrar» y «Seguir…» de la consola enfocada
@@ -116,6 +118,10 @@ export function homeHints(glyphs, target, { running = null, primary = "Abrir", a
     list.push({ glyph: glyphs.select, label: "Jugadores" }); // IN2-A: los controles de la barra abren Jugadores
   } else if (target?.kind === "decide") {
     if (!onScreen) list.push({ glyph: glyphs.select, label: "Decide por mí" }); // NQ-1: lo de arriba ya enseña su botón
+  } else if (target?.kind === "item" && play) {
+    // SG-B (4 dic 2026): en la saga, A pone la que sigue y X abre la ficha de la parte enfocada: el pie lo dice siempre.
+    list.push({ glyph: glyphs.select, label: primary });
+    if (alt) list.push({ glyph: glyphs.alt, label: alt, secondary: true });
   } else if (target?.kind === "item") {
     if (!onScreen) {
       list.push({ glyph: glyphs.select, label: primary });

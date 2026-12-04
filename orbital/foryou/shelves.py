@@ -30,9 +30,9 @@ log = logging.getLogger("orbital.foryou")  # el mismo nombre de siempre: la bit�
 
 
 def coming_item(e: dict) -> dict:
-    """Un estreno de «Llega pronto» como tarjeta de la tele: sin IMDb todavía (TMDB no siempre lo tiene), así que A no abre
-    ficha: pide o quita el aviso."""
-    return {"key": f"coming:{e['tmdb_id']}", "kind": "movie", "title": e["title"], "image": e["poster"], "hero": e["backdrop"],
+    """Un estreno de «Llega pronto» como tarjeta de la tele. Con su IMDb, A abre su ficha (como el iPhone, 3 dic 2026) y la
+    campana va con Y; sin él (TMDB no siempre lo tiene), A pide o quita el aviso."""
+    return {**({"meta_id": e["imdb"]} if e.get("imdb") else {}), "key": f"coming:{e['tmdb_id']}", "kind": "movie", "title": e["title"], "image": e["poster"], "hero": e["backdrop"],
             "tmdb_id": e["tmdb_id"], "release": e["release"], "days": e["days"], "reminded": e["reminded"], "why": "Llega pronto"}
 
 

@@ -1,0 +1,25 @@
+/* ArtFrame (js/components/art-frame.js), como `ArtFrame` del iPhone: el paspartú del tono oscuro del arte que se hunde hacia
+   abajo, un solo filo de dos tonos (::before) y el brillo. Sin línea de galería ni marcas de esquina (Fernando, 4 dic 2026:
+   «tienen un doble marco… elimina el que es como esquinas duras»). */
+.art-frame {
+  --frame-tint: var(--art-tint-neutral); --frame-accent: var(--art-accent-neutral);
+  position: relative; padding: var(--art-frame-mat); border-radius: var(--art-frame-radius);
+  background: linear-gradient(to bottom, var(--frame-tint), color-mix(in oklab, var(--frame-tint) var(--art-frame-sink), var(--color-bg)));
+  box-shadow: 0 0 var(--art-frame-glow) color-mix(in oklab, var(--frame-accent) var(--art-frame-glow-share), transparent);
+  transition: background var(--duration-slow) var(--ease-out), box-shadow var(--duration-slow) var(--ease-out);
+}
+/* El filo que da la vuelta con los dos tonos (AngularGradient del iPhone). */
+.art-frame::before {
+  content: ""; position: absolute; pointer-events: none; inset: 0; border-radius: inherit; padding: var(--art-frame-rule);
+  background: conic-gradient(var(--frame-accent), var(--frame-tint), color-mix(in oklab, var(--frame-accent) var(--art-frame-faint), transparent), var(--frame-accent));
+  -webkit-mask: linear-gradient(var(--mask-solid) 0 0) content-box, linear-gradient(var(--mask-solid) 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.art-frame > * { position: relative; z-index: var(--z-raised); }
+/* MO-A: un recuerdo (`keepsake`) lleva encima del paspartú las líneas de una tele vieja, quietas. */
+.art-frame--keepsake {
+  background:
+    repeating-linear-gradient(to bottom, color-mix(in oklab, var(--color-text) var(--art-frame-scanline-share), transparent) 0 var(--art-frame-scanline),
+      transparent var(--art-frame-scanline) calc(var(--art-frame-scanline) * 3)),
+    linear-gradient(to bottom, var(--frame-tint), color-mix(in oklab, var(--frame-tint) var(--art-frame-sink), var(--color-bg)));
+}

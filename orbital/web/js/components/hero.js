@@ -1,7 +1,7 @@
 import { h, mount, svg } from "../core/dom.js";
 import { bytes, duration, genres, lastPlayed, percent, wordmark } from "../core/format.js";
 import { ICONS, isTitleItem, platformMark, systemIconName } from "../core/icons.js";
-import { alternativeRunner, isGame, isWatchable, primaryLabel, runnerName } from "../core/library.js";
+import { alternativeRunner, isGame, isWatchable, primaryLabel, remindAction, runnerName } from "../core/library.js";
 import { trimmedLogo } from "../core/foryou.js";
 import { comingCountdown } from "../core/media-plan.js";
 import { Button } from "./button.js";
@@ -190,7 +190,9 @@ export function createHero({ onAction, onKind = null, onTool = null }) {
       Button({ label: primaryLabel(item, runningId), glyph: glyphs.select, variant: "primary", onPress: () => onAction("select") }),
       !sheet && alt && item.id !== runningId && Button({ label: `Con ${alt.name}`, glyph: glyphs.alt, yields: true, ariaLabel: `Abrir con ${alt.name}`, onPress: () => onAction("alt") }),
       // Antes era "☰", el mismo glifo del botón Menú del mando: se confundían.
-      item.source !== "genre" && item.source !== "collection" && Button({ label: "Opciones", glyph: glyphs.options, icon: "more", onPress: () => onAction("options") }));
+      // EN5 «Llega pronto»: con su ficha en A, Y es la campana (no hay Opciones); sin ficha, A ya la pide.
+      item.source === "coming" ? item.coming?.imdb && Button({ label: remindAction(item), glyph: glyphs.options, icon: "bell", onPress: () => onAction("options") })
+        : item.source !== "genre" && item.source !== "collection" && Button({ label: "Opciones", glyph: glyphs.options, icon: "more", onPress: () => onAction("options") }));
     fitSoon();
   }
 

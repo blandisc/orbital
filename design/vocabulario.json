@@ -129,6 +129,11 @@
     { "texto": "Avísame", "en": ["tv", "ios"], "nota": "EN5 (3 dic 2026): en «Llega pronto», pedir que te avise el día del estreno; ya pedido dice «Te aviso ese día»." },
     { "texto": "Te aviso ese día", "en": ["tv", "ios"], "nota": "EN5: el aviso de un estreno ya pedido, en turquesa. La TV lo dice ese día con un aviso en pantalla; el iPhone, con una notificación." },
     { "texto": "Para terminar", "en": ["tv", "ios"], "nota": "EN6: el porqué de la saga a la que te faltan 1 o 2 (en la TV, arriba al enfocarla; en el iPhone, sobre la fila). Antes «Para terminar la saga» (3 dic 2026)." },
+    { "texto": "Para esta noche", "en": ["tv", "ios"], "nota": "EN8 (3 dic 2026): la banda de Para ti, en su marco artístico (ArtFrame), con el ánimo del día arriba (PV-A)." },
+    { "texto": "Ver ahora", "en": ["tv", "ios"], "nota": "EN8: el botón de «Para esta noche», a todo lo ancho del marco (una serie abre su ficha)." },
+    { "texto": "Para reír", "en": ["tv", "ios"], "nota": "PV-A (3 dic 2026): los ánimos de «Para esta noche», uno distinto cada día: «Para reír», «De miedo», «Cortas, de menos de hora y media», «De acción»; sin ninguno, «Lo que todos están viendo»." },
+    { "texto": "Cortas, de menos de hora y media", "en": ["tv", "ios"] },
+    { "texto": "Lo que todos están viendo", "en": ["tv", "ios"] },
     { "texto": "quedan ", "en": ["tv", "ios"], "nota": "Lo que falta de un video: «quedan 20 min»." }
   ],
   "causas": [

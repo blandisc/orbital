@@ -6,7 +6,7 @@ import { artEmblem, artHalo } from "./components/collection-card.js";
 import { api } from "./core/api.js";
 import { markFocus } from "./core/focus-mark.js";
 import { createInput, ERASE_WORD, GLYPHS, usablePad } from "./core/input.js";
-import { alternativeRunner, clampFocus, isGame, isWatchable, itemAt, primaryLabel, restoreFocus, rowJump, searchLibrary, SECTIONS, sectionRows, visibleSections } from "./core/library.js";
+import { alternativeRunner, clampFocus, isGame, isWatchable, itemAt, primaryLabel, remindAction, restoreFocus, rowJump, searchLibrary, SECTIONS, sectionRows, visibleSections } from "./core/library.js";
 import { capHints, footerHints, gamesHints, homeHints, legendOf, tvHints } from "./core/hints.js";
 import { edenBuildMenu, emulatorMenu, playerMenu, playersMenu, playersRestartMenu } from "./core/menus.js";
 import { torrentioLanguageAddMenu, torrentioLanguageMenu, torrentioLanguagesMenu, torrentioMenu, torrentioProvidersMenu, torrentioQualitiesMenu } from "./core/menus.js";
@@ -21,7 +21,7 @@ import { createBackdrop } from "./components/backdrop.js";
 import { doorLine } from "./components/decide.js";
 import { createForYou } from "./components/foryou.js";
 import { createHero } from "./components/hero.js";
-import { createHome } from "./components/home.js";
+import { createHome, SAGA_PLAY } from "./components/home.js";
 import { consoleGames, gameConsoles } from "./core/games.js";
 import { createGamePage } from "./components/game-page.js";
 import { createGames } from "./components/games.js";
@@ -127,6 +127,8 @@ const ui = {
   }),
   // Clic secundario o mantener el dedo en un póster: sus Opciones (lo mismo que Y).
   shelf: createShelf({ onPick: (r, c) => pick(r, c), onMore: (r, c) => { setFocus(r, c, { silent: true }); handleAction("options"); },
+    // EN5: la campana de un estreno, con el clic o el dedo (lo mismo que Y).
+    onRemind: (r, c) => { setFocus(r, c, { silent: true }); handleAction("options"); },
     onSwipe: (swipe) => onSwipe(swipe) }),
   hints: createHints({ onAction: (action) => handleAction(action) }),
   sheet: createSheet({
@@ -552,8 +554,9 @@ function renderHints() {
     const item = target?.item;
     return ui.hints.render(homeHints(g, target, {
       running: state.running?.managed ? state.running : null,
-      primary: item && primaryLabel(item, state.running?.id),
+      primary: target?.play ? SAGA_PLAY : item && primaryLabel(item, state.running?.id),
       alt: item && altLabel(item),
+      play: !!target?.play, // SG-B: el pie dice «Ver la que sigue» y «Ficha» aunque lo de arriba ya los enseñe
       sections: visibleSections(state.allRows).length,
       // El destacado enseña sus botones (A, X, Y) también con un renglón enfocado: enseña ese renglón.
       // Lo de arriba sigue al foco en todas las filas (D4-B) y enseña sus botones: el pie no los repite.
@@ -581,6 +584,7 @@ function renderHints() {
     kinds: state.section === "media" ? (kindFocus != null ? "on" : r === 0 ? "above" : null) : null, // T5
     kindAction: kindAction(), // D5-A: «Mostrar» en una pestaña; en un ícono, su nombre («Guardado»)
     status: kindFocus == null && item?.state_big ? item.state_label : null, // T9: el estado de un pedido, con palabras
+    remind: item?.source === "coming" && item.coming.imdb ? remindAction(item) : null, // EN5: la campana, con Y
   }));
 }
 
@@ -1864,7 +1868,7 @@ function pick(r, c) {
     const item = current();
     if (item?.source === "genre") return openGenre(item);
     if (item?.source === "collection") return openCollection(item);
-    if (item?.source === "coming") return toggleComing(item); // EN5: «Avísame» / quitar el aviso
+    if (item?.source === "coming") return item.coming.imdb ? openTitle(item) : toggleComing(item); // EN5: su ficha (la campana, Y)
     // Lo mismo que A: una descarga a medias dice cómo va y lo que baja en la nube abre su hoja (RX1-TV-A), no se reproduce.
     if (item?.download && item.download.status !== "done") return openMenu(downloadMenu(item));
     if (item?.request && item.request.state !== "ready") return runCommand({ type: "rd-request-menu", hash: item.request.hash, row: true });
@@ -1891,7 +1895,9 @@ async function toggleComing(item) {
   show(on);
   try {
     await api.comingRemind(item.coming.tmdb_id, item.title, item.coming.release, on);
-    ui.toast.show(on ? `Te aviso el ${item.coming.date}` : "Ya no te aviso", { tone: on ? "success" : "info", detail: item.title });
+    // Pedirlo otra vez lo quita (4 dic 2026, como el iPhone): «Ya no te aviso» con «Deshacer» (Y, o tocar el aviso).
+    if (on) ui.toast.show(`Te aviso el ${item.coming.date}`, { tone: "success", detail: item.title });
+    else undoable("Ya no te aviso", item.title, () => toggleComing(item));
   } catch (err) {
     show(!on);
     ui.toast.show("No pude guardar el aviso", failure(retry(() => toggleComing(item)), { err }));
@@ -2295,7 +2301,7 @@ function handleRows(action, { repeat = false } = {}) {
     case "select": {
       if (item?.source === "genre") return openGenre(item); // Por género: su lista completa
       if (item?.source === "collection") return openCollection(item);
-      if (item?.source === "coming") return toggleComing(item); // EN5: «Avísame» / quitar el aviso
+      if (item?.source === "coming") return item.coming.imdb ? openTitle(item) : toggleComing(item); // EN5: su ficha (la campana, Y)
       if (item?.download && item.download.status !== "done") return openMenu(downloadMenu(item)); // aún no está: cómo va
       // RX1-TV-A: lo que baja en la nube abre su hoja (cuánto lleva, «Cancelar pedido»); lo listo arranca, como Seguir viendo.
       if (item?.request && item.request.state !== "ready") return runCommand({ type: "rd-request-menu", hash: item.request.hash, row: true });
@@ -2303,13 +2309,15 @@ function handleRows(action, { repeat = false } = {}) {
     }
     case "search": return openSearch();
     case "alt": {
+      if (item?.source === "coming") return item.coming.imdb ? openTitle(item) : sound.play("error"); // EN5: X también, su ficha
       if (isWatchable(item)) return openTitle(item); // X = la ficha, en todas las pantallas
       const alt = alternativeRunner(item);
       if (alt) return launch(item, alt.id);
       return sound.play("error"); // X sin nada que hacer: un "no" suave en vez de silencio
     }
     case "options":
-      if (item?.source === "genre" || item?.source === "collection" || item?.source === "coming") return sound.play("error"); // una lista no tiene opciones; un estreno, solo su aviso (A)
+      if (item?.source === "coming") return toggleComing(item); // EN5 (3 dic 2026): Y pide o quita el aviso (la campana)
+      if (item?.source === "genre" || item?.source === "collection") return sound.play("error"); // una lista no tiene opciones
       if (item?.download) return openMenu(downloadMenu(item));
       if (item?.request) return runCommand({ type: "rd-request-menu", hash: item.request.hash, row: true }); // su hoja, también ya listo
       return openMenu(gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked(),

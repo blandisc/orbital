@@ -13,6 +13,7 @@ import { sound } from "../core/sound.js";
 
 /** X en el Inicio: la ficha (videos) o el otro emulador (juegos). */
 export function altLabel(item) {
+  if (item?.source === "coming") return null; // EN5: A ya abre su ficha; Y, la campana
   if (isWatchable(item)) return isSeries(item) || item.extra?.kind === "series" ? "Episodios" : "Ficha";
   const alt = alternativeRunner(item);
   return alt ? `Con ${alt.name}` : null;
@@ -116,6 +117,7 @@ export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems
       return goToSection("games", 1);
     }
     const item = target.item;
+    if (action === "select" && target.play) return launch(target.play); // SG-B: A pone la que sigue, enfoques la que enfoques
     if (action === "options") return openMenu(gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked(), list: target.list ?? null }));
     if (action === "alt") {
       if (isWatchable(item)) return openTitle(item);

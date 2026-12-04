@@ -10,7 +10,7 @@ from orbital.library.models import LibraryItem
 from orbital.server import create_app
 
 POSTER = "https://image.tmdb.org/t/p/w500/otro.jpg"
-WIDE = "https://image.tmdb.org/t/p/w1280/fondo.jpg"
+WIDE = "https://image.tmdb.org/t/p/original/fondo.jpg"
 
 
 def test_tmdb_da_primero_las_imagenes_en_espanol(monkeypatch):
@@ -21,7 +21,7 @@ def test_tmdb_da_primero_las_imagenes_en_espanol(monkeypatch):
     found = t.images("series", 1)
     assert found["posters"] == ["https://image.tmdb.org/t/p/w500/es.jpg", "https://image.tmdb.org/t/p/w500/en.jpg"]
     # Los fondos sin texto van primero: encima ya va el logo.
-    assert found["backgrounds"] == ["https://image.tmdb.org/t/p/w1280/b.jpg", "https://image.tmdb.org/t/p/w1280/con-titulo.jpg"]
+    assert found["backgrounds"] == ["https://image.tmdb.org/t/p/original/b.jpg", "https://image.tmdb.org/t/p/original/con-titulo.jpg"]
 
 
 def test_las_filas_de_tmdb_usan_el_fondo_sin_texto_en_la_misma_consulta(monkeypatch):
@@ -35,11 +35,11 @@ def test_las_filas_de_tmdb_usan_el_fondo_sin_texto_en_la_misma_consulta(monkeypa
             {"file_path": "/sin-texto-a.jpg", "iso_639_1": None, "vote_average": 5.6}]}}
 
     monkeypatch.setattr(t, "_get", get)
-    assert t.details("movie", 1)["backdrop"] == "https://image.tmdb.org/t/p/w1280/sin-texto-a.jpg"
+    assert t.details("movie", 1)["backdrop"] == "https://image.tmdb.org/t/p/original/sin-texto-a.jpg"
     assert len(asked) == 1 and "images" in asked[0]["append_to_response"] and asked[0]["include_image_language"] == "null"
     # Sin fondos sin texto, el de siempre.
     monkeypatch.setattr(t, "_get", lambda path, **p: {"id": 1, "title": "Dune", "backdrop_path": "/con-titulo.jpg", "images": {"backdrops": []}})
-    assert t.details("movie", 1)["backdrop"] == "https://image.tmdb.org/t/p/w1280/con-titulo.jpg"
+    assert t.details("movie", 1)["backdrop"] == "https://image.tmdb.org/t/p/original/con-titulo.jpg"
 
 
 def test_elegir_arte_se_recuerda_y_se_ve_en_la_biblioteca_y_para_ti(library):

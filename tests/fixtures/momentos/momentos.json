@@ -1,0 +1,22 @@
+{
+  "_doc": "MO-A (Fernando, 3 dic 2026): los «momentos» del Inicio, uno a la vez, que cambian cada semana. La lista es la de `Moment.all` del iPhone (ios/App/Sources/Screens/HomeMoment.swift) y la de la TV (orbital/web/js/core/moments.js); tests/web/moments.test.mjs cuida que las tres digan lo mismo.",
+  "moments": [
+    {
+      "id": "disney-childhood",
+      "eyebrow": "Tu infancia",
+      "heading": "Los clásicos de Disney",
+      "titles": [
+        ["tt0097757", "La sirenita", 1989],
+        ["tt0101414", "La bella y la bestia", 1991],
+        ["tt0103639", "Aladdín", 1992],
+        ["tt0110357", "El rey león", 1994],
+        ["tt0114709", "Toy Story", 1995],
+        ["tt0114148", "Pocahontas", 1995],
+        ["tt0116583", "El jorobado de Notre Dame", 1996],
+        ["tt0119282", "Hércules", 1997],
+        ["tt0120762", "Mulán", 1998],
+        ["tt0120855", "Tarzán", 1999]
+      ]
+    }
+  ]
+}
