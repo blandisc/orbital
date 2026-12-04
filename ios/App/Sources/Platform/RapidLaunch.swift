@@ -10,8 +10,8 @@ import UIKit
 ///
 /// Un juego nunca deja la pantalla negra esperando (3 dic 2026; la 3004 abría en pausa y colgó el iPhone de Fer): solo se usa
 /// un motor con vigilante (5 s sin respuesta del depurador y cierra la app), Orbital no espera al motor más de su tope y,
-/// si algo falla, dice «No se pudo activar el modo rápido; abriendo como antes» y abre por StikDebug. Hoy ninguna app va por
-/// aquí (`GameEngine.rapidBundleID`): se prende solo tras probarlo en un iPhone de prueba. `RapidLaunchGuardTests` lo cuida.
+/// si algo falla, dice «No se pudo activar el modo rápido; abriendo como antes» y abre por StikDebug. Hoy va por aquí solo
+/// DukeX (`GameEngine.rapidBundleID`, probada en el iPhone de Fer el 3 dic); otra app, solo tras probarla igual. `RapidLaunchGuardTests` lo cuida.
 /// `-demo-jit ok|sin-vpn|tiempo|vigilante` finge el motor en el simulador (con cualquier app que necesite el modo rápido).
 @MainActor enum RapidLaunch {
     enum Outcome: Equatable {

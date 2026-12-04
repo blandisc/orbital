@@ -109,6 +109,10 @@ Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
   Sin comprobar con toques todavía. Sigue JT-2: motor `OrbitalJIT` colgado de `InsideEngines.principal(of:)`.
 - **MeloNX congelado** (Fer, 2 dic): el modo rápido sigue solo para **DukeX (Xbox)**; Switch va por apps nativas.
   **3 dic: MeloNX desinstalado del iPhone de Fer** (lo pidió él). Orbital ya no lo nombra ni lo abre (`SwitchPrepTests`).
+- **3 dic, noche: modo rápido PRENDIDO para Xbox**, probado en el iPhone de Fer con su OK («pruébalo en el mío»):
+  Battlefront II abrió desde Orbital sin StikDebug, 2 pedidos al depurador, ~5 s. Siguen: quitar StikDebug del todo (que la
+  Mac genere el emparejamiento al instalar y se lo pase a Orbital), iCube con el modo rápido (ya trae el parche), y a la
+  larga la VPN dentro de Orbital (sin LocalDevVPN).
 - **JT-2 y JT-3 construidos, sin probar en el Duo** (2 dic, noche): motor `ios/Engines/OrbitalJIT` (README ahí) armado con
   `ios/scripts/motor-jit.sh` (35 MB, solo iPhone). Al tocar «Jugar» en un juego de Xbox, Orbital Ultra deja el pedido en el
   buzón, abre DukeX en pausa con `ORBITAL_JUGAR=1`, se le pega con `universal.js` y espera a que se suelte (~20 s, sostenido

@@ -29,9 +29,10 @@ public struct GameEngine: Equatable, Sendable {
         self.opensIn = opensIn; self.rapidBundleID = rapidBundleID
     }
 
-    /// JT-B en pausa (3 dic 2026): con el modo rápido de Orbital el iPhone de Fer se colgó al abrir Battlefront II (3004).
-    /// Sin `rapidBundleID`, «Jugar» vuelve a ir por StikDebug como antes. Era `mx.iracheta.orbital.xbox`.
-    public static let dukex = GameEngine(id: "dukex", name: "DukeX", scheme: "dukex", ours: true, needsJIT: true)
+    /// JT-B: Orbital abre DukeX con su propio modo rápido, sin pasar por StikDebug. Se apagó tras colgar el iPhone de Fer
+    /// (3004) y volvió el 3 dic 2026 por la noche, ya probado ahí con el motor 2 y su vigilante (Battlefront II, ~5 s).
+    public static let dukex = GameEngine(id: "dukex", name: "DukeX", scheme: "dukex", ours: true, needsJIT: true,
+                                         rapidBundleID: "mx.iracheta.orbital.xbox")
     public static let icube = GameEngine(id: "icube", name: "iCube", scheme: "dolphinios", ours: true, needsJIT: true)
     public static let olympus = GameEngine(id: "olympus", name: "Olympus", scheme: "mx.iracheta.orbital.olympus", ours: true, needsJIT: true)
     public static let marioParty = GameEngine(id: "mps", name: "Mario Party Superstars", scheme: "orbital-mps", ours: true,

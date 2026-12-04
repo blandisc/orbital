@@ -4,9 +4,11 @@ Orbital Ultra abre DukeX ya con el modo rápido (JIT): la abre en marcha, se le 
 StikDebug (LocalDevVPN) y atiende sus pedidos de memoria con `universal.js` hasta que se suelta. Sin pasar por la app
 StikDebug. Solo Ultra, solo iPhone (nunca la Mac ni el simulador).
 
-**Apagado desde el 3 dic 2026**: la versión 1 abría DukeX en pausa y colgó el iPhone de Fer (pantalla negra, sin poder
-reiniciar). Ninguna app lo usa (`GameEngine.rapidBundleID`) hasta probarlo en un iPhone de prueba. Regla: un juego nunca
-deja la pantalla negra esperando (`docs/ios-interfaz.md`).
+**Prendido para DukeX (3 dic 2026, noche).** La versión 1 abría DukeX en pausa y colgó el iPhone de Fer (pantalla negra,
+sin poder reiniciar). La 2 (abre en marcha, con vigilante) y DukeX con 2 pedidos al depurador se probaron esa noche en su
+iPhone: Battlefront II abrió en ~5 s sin StikDebug (`rastro.log`: «abierta por Orbital con el modo rápido»;
+`latest.log`: `camino=vista-de-escritura pedidos=2`). Otra app entra a `GameEngine.rapidBundleID` solo tras probarla igual.
+Regla: un juego nunca deja la pantalla negra esperando (`docs/ios-interfaz.md`).
 
 ## Qué hay aquí
 
