@@ -20,4 +20,12 @@ extension DesignRulesTests {
         let label = try XCTUnwrap(files.first { $0.name == "TitleActions.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(label.contains("minHeight: metrics.minHeight"), "los mosaicos de una ficha de película o serie, con el mismo alto")
     }
+
+    /// La misma regla en toda la sección de Juegos (3 dic 2026, «dale una pasada a toda la sección de jugar»): un texto de un
+    /// renglón se achica antes de cortarse.
+    func testGamesOneLineTextsShrinkBeforeCutting() throws {
+        let games = try sources(["Screens/Games"])
+        let cut = hits(#"\.lineLimit\(1\)"#, in: games, unless: #"minimumScaleFactor\("#)
+        XCTAssertEqual(cut, [], "en Juegos, un texto de un renglón se achica antes de cortarse (minimumScaleFactor)")
+    }
 }

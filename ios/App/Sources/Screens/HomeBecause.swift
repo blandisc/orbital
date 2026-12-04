@@ -83,14 +83,13 @@ private struct BecauseLandscape: View {
     let suggestion: Suggestion
     let seed: TraktEntry
     let first: String?
-    @Environment(\.entradaFocusID) private var focusID
     @Environment(\.titleName) private var titleName
 
     var body: some View {
         let s = suggestion
         TitleNavigationLink(route: s.route) {
             EntradaLandscape(title: titleName(s.title, id: s.imdb, kind: s.kind), wide: s.wide, logo: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind),
-                             reason: Text("Porque viste \(titleName(seed.title, id: seed.imdb, kind: seed.kind))"), focused: s.id == (focusID ?? first))
+                             reason: Text("Porque viste \(titleName(seed.title, id: seed.imdb, kind: seed.kind))"), focused: s.id == first)
         }
         .buttonStyle(.plain)
         .id(s.id)

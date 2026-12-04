@@ -206,7 +206,7 @@ extension Tmdb {
 }
 
 /// Un estreno que viene (EN5, «Llega pronto»): arte oficial de TMDB y el día en que sale.
-public struct UpcomingRelease: Sendable, Equatable, Identifiable, Hashable {
+public struct UpcomingRelease: Sendable, Equatable, Identifiable, Hashable, Codable {
     public var tmdbID: Int
     public var title: String
     public var poster: String?

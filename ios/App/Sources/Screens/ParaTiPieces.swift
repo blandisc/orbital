@@ -68,18 +68,17 @@ struct ShelfPoster: View {
     var entrada: ShelfEntrada = .classic
     let onDismiss: (Suggestion) -> Void
     @State private var taps = 0
-    @Environment(\.entradaFocusID) private var focusID
 
     var body: some View {
         Group {
-            let s = suggestion, name = titleName(suggestion.title, id: suggestion.imdb, kind: suggestion.kind), focused = focusID == suggestion.id
+            let s = suggestion, name = titleName(suggestion.title, id: suggestion.imdb, kind: suggestion.kind)
             if style == .top10, let rank = suggestion.rank {
-                TitleNavigationLink(route: s.route) { RankedPosterCard(rank: rank, title: name, poster: s.poster, movement: s.movement, isNew: s.isNew, zoom: s.route, focused: focused) }.buttonStyle(.plain)
+                TitleNavigationLink(route: s.route) { RankedPosterCard(rank: rank, title: name, poster: s.poster, movement: s.movement, isNew: s.isNew, zoom: s.route) }.buttonStyle(.plain)
             } else if entrada == .poster {
-                TitleNavigationLink(route: s.route) { EntradaPoster(title: name, poster: s.poster, isNew: s.isNew, runtime: s.kind == "movie" ? s.runtime : nil, focused: focused) }.buttonStyle(.plain)
+                TitleNavigationLink(route: s.route) { EntradaPoster(title: name, poster: s.poster, isNew: s.isNew) }.buttonStyle(.plain)
             } else if entrada == .landscape {
                 TitleNavigationLink(route: s.route) {
-                    EntradaLandscape(title: name, wide: s.wide, logo: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), reason: Text(badgeKey(s.reason)), focused: focused)
+                    EntradaLandscape(title: name, wide: s.wide, logo: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), reason: Text(badgeKey(s.reason)))
                 }
                 .buttonStyle(.plain)
             } else {
@@ -253,14 +252,23 @@ struct ForYouBand: View {
         return index.isMultiple(of: 2) ? .poster : .landscape
     }
 
+    /// De qué estante sale la banda: tendencias (o el segundo). Ese estante ya no se pinta como fila: la banda lo reemplaza.
+    static func source(_ plans: [ShelfPlan]) -> ShelfPlan? { plans.first { $0.id == "trend" } ?? (plans.count > 1 ? plans[1] : nil) }
+
+    /// Lo de la banda, sin nada que ya salga en otra fila de aquí ni en «Sugerencias para ti» de Inicio (Fernando, 3 dic 2026:
+    /// «para esta noche sale casi lo mismo que sale en para ti en inicio»).
+    static func items(_ model: ParaTiModel, plans: [ShelfPlan]) -> [Suggestion] {
+        guard let source = source(plans) else { return [] }
+        let elsewhere = model.visibleShelves.filter { $0.id != source.id }
+        let taken = Set(elsewhere.flatMap { model.items(for: $0).prefix(DS.Entrada.bandAvoid).map(\.imdb) })
+        return model.items(for: source).filter { !$0.wide.isEmpty && !taken.contains($0.imdb) }
+    }
+
     var body: some View {
         let _ = model.track()
-        let plan = plans.first { $0.id == "trend" } ?? (plans.count > 1 ? plans[1] : nil)
-        if let plan {
-            let items = model.items(for: plan).filter { !$0.wide.isEmpty }
-            if items.count >= 2 {
-                AtmosphereBand(items: items, eyebrow: Text("Lo que todos están viendo"), title: Text("Para esta noche")) { s in Task { await env.play(s) } }
-            }
+        let items = Self.items(model, plans: plans)
+        if items.count >= 2 {
+            AtmosphereBand(items: items, eyebrow: Text("Lo que todos están viendo"), title: Text("Para esta noche")) { s in Task { await env.play(s) } }
         }
     }
 }

@@ -9,7 +9,6 @@ struct HomeTopTen: View {
     @Environment(\.titleName) private var titleName
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var topFocus: String?
 
     /// A qué pastilla se ancla la fila: la elegida contra el margen (donde se detiene al deslizar), o el principio si es de las
     /// primeras (se ve completa sin mover nada).
@@ -83,8 +82,7 @@ struct HomeTopTen: View {
                     // El puesto dentro de lo que ves (Series 1, 2, 3…): con el del ranking mezclado, al quitar las películas brincaba
                     // del 4 al 6 (Fernando, 16 nov 2026: «pasa del 4 al 6, se come un par»).
                     ForEach(Array(items.enumerated()), id: \.element.id) { i, s in
-                        TitleNavigationLink(route: s.route) { RankedPosterCard(rank: i + 1, title: titleName(s.title, id: s.imdb, kind: s.kind), poster: s.poster, movement: s.movement, isNew: s.isNew, tint: DS.PlatformTint.color(service.brand), zoom: s.route,
-                                                                                focused: s.id == (topFocus ?? items.first?.id)) }
+                        TitleNavigationLink(route: s.route) { RankedPosterCard(rank: i + 1, title: titleName(s.title, id: s.imdb, kind: s.kind), poster: s.poster, movement: s.movement, isNew: s.isNew, tint: DS.PlatformTint.color(service.brand), zoom: s.route) }
                             .buttonStyle(.plain)
                             // El Duo abierto: dos puestos por mitad y el pliegue entre los dos (cada puesto, del ancho de una tarjeta de Seguir viendo).
                             .frame(width: DS.Fold.cardWidth(perHalf: 2), alignment: .leading)
@@ -95,7 +93,6 @@ struct HomeTopTen: View {
             .rowEdge(.bleeds)   // lo que crece al picarlo (o al dejarlo apretado) no se corta en la orilla del listón
             .contentMargins(.horizontal, DS.Space.gutter, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $topFocus, anchor: .leading)   // EN4: la del margen es la enfocada
             .pagingArrows()   // C4: ‹ › con el puntero
             .id("\(service.brand)-\(movies)")   // al cambiar, desde el n.º 1
             .transition(.opacity)

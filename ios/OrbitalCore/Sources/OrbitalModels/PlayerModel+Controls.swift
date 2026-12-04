@@ -47,7 +47,12 @@ extension PlayerModel {
             try await engine.load(url: url, startAt: start)
         }
         // Mientras abría se pidió otra carga (cambiaste de versión dos veces seguidas): lo que diga el motor ya no es de esta.
-        guard mine == generation else { return }
+        // Si lo que pasó es que cerraste (diste «atrás» mientras cargaba), el motor se calla: antes terminaba de abrir después del
+        // `stop` del cierre y el video seguía sonando por detrás (Fernando, 3 dic 2026).
+        guard mine == generation else {
+            if closing || phase == .closed { await engine.stop() }
+            return
+        }
         engineOpened = true
         markStartup(.opened)
         Self.note(String(format: "el motor abrió el archivo en %.1f s", clock().timeIntervalSince(loadStartedAt)))

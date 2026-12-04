@@ -20,7 +20,7 @@ struct GamesSettingsView: View {
                 LabeledContent {
                     (pads.connected ? Text(verbatim: pads.name ?? "") : Text("Ninguno")).foregroundStyle(DS.textMuted)
                 } label: { Label("Mando", systemImage: "gamecontroller") }
-                NavigationLink { GamePlaySettings() } label: { Label("Al jugar", systemImage: "circle.grid.cross") }
+                NavigationLink { GamePlaySettings() } label: { Label("Ajustes para jugar", systemImage: "circle.grid.cross") }
             } header: { Text("Cómo juegas") } footer: {
                 Text("Botones, sonido e idioma valen para todas tus consolas.")
             }
@@ -93,7 +93,7 @@ struct GamesOnPhoneView: View {
     }
 }
 
-/// Al jugar (UJ-3, Fernando, 3 dic 2026): botones en pantalla, vibración, sonido e idioma, una sola vez para todas tus consolas.
+/// Ajustes para jugar (UJ-3, Fernando, 3 dic 2026; antes «Al jugar»): botones en pantalla, vibración, sonido e idioma, una sola vez para todas tus consolas.
 /// Se guardan en la carpeta que Orbital comparte con las apps de consola (`AjustesDeJuego`): las de cada consola los leen al
 /// abrir un juego y los juegos dentro de Orbital, al empezar.
 struct GamePlaySettings: View {
@@ -130,7 +130,7 @@ struct GamePlaySettings: View {
         }
         .tint(DS.accent)
         .scrollContentBackground(.hidden).background(Backdrop())
-        .dsInlineTitle("Al jugar")
+        .dsInlineTitle("Ajustes para jugar")
         .readableListWidth()
         .onChange(of: settings) { _, new in
             do { try new.guardar(); saveFailed = false } catch { saveFailed = true }

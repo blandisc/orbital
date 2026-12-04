@@ -1876,9 +1876,12 @@ Fernando eligió EC-A, NM-A, DT-A, TM-A y FR-A («vamos con tus recomendaciones�
 - **Un solo encabezado** en Inicio y Explorar: el capítulo («Lo que se ve hoy», «Descubre», «Plataformas»…) se escribe como
   cualquier fila (`DSChapterHead` con la receta `section`), sin mayúsculas chicas ni línea hasta la orilla.
 - **El nombre una vez**: si va sobre el arte, abajo va un dato («T2 E6 · Episodio nuevo»), no el nombre otra vez.
-- **Dos renglones bajo «Seguir viendo»**: «T2 E5 · quedan 20 min» y la hora de terminar en turquesa. «Después» no se adelanta.
+- **Con el dedo no hay «enfocada»** (Fernando, 3 dic 2026, deshace AR-1 y DT-A): ninguna tarjeta lleva aro blanco ni cambia al
+  deslizar, y ninguna dice «termina a las…». Bajo «Seguir viendo», un renglón: «T2 E5 · quedan 20 min».
 - **Tres tamaños de tarjeta**: póster (`DS.Poster.railWidth`), paisaje (`stillWidth`) y destacado (`featuredWidth`).
 - **Una franja oscura se desvanece** arriba y abajo (`.verticalFade`); no parte la página.
+- **«Llega pronto» va en pósters**, con la campana en la esquina y «12 dic · en 9 días» abajo.
 
-Lo vigilan `DesignRulesTests+OnArt` (`testTheNameIsSaidOnce`, `testCardsComeInThreeSizes`, `testDarkBandsFadeIntoThePage`)
+Lo vigilan `DesignRulesTests+OnArt` (`testTheNameIsSaidOnce`, `testCardsHaveNoFocusRingNorEndTime`, `testComingSoonIsPosters`,
+`testCardsComeInThreeSizes`, `testDarkBandsFadeIntoThePage`)
 y `testSelectorsShareOneSize`. La TV: en `docs/producto/paridad-registro.md`.

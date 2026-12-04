@@ -36,6 +36,19 @@ extension DesignRulesTests {
 
     /// TM-A (Fernando, 3 dic 2026): tres tamaños de tarjeta. Los anchos de las piezas de una fila salen de póster, paisaje o
     /// destacado (`DS.Poster`); un ancho propio en cifras ya no entra.
+    /// Con el dedo no hay «enfocada»: nada de aro blanco que sigue al deslizar ni de «termina a las…» en las tarjetas
+    /// (Fernando, 3 dic 2026: «ese selector blanco… está horrible»; «eso de que a qué hora acaba, no me gusta»).
+    func testCardsHaveNoFocusRingNorEndTime() throws {
+        let problems = hits(#"entradaFocus|EndsAt\(|onScrollTargetVisibilityChange|Text\("termina a la"#, in: try sources(["Screens", "Design"]))
+        XCTAssert(problems.isEmpty, "\(problems)")
+    }
+
+    /// «Llega pronto» en pósters (Fernando, 3 dic 2026: «me gustaría que fueran pósters, no la imagen esta horizontal»).
+    func testComingSoonIsPosters() throws {
+        let problems = hits(#"PosterView\(url: release\.backdrop"#, in: try sources(["Design"]))
+        XCTAssert(problems.isEmpty, "\(problems)")
+    }
+
     func testCardsComeInThreeSizes() throws {
         let tokens = try sources(["Design"]).filter { ["Tokens+Entradas.swift", "Tokens+Screens.swift"].contains($0.name) }
         let problems = hits(#"(wideWidth|sagaWideWidth|sagaSmallWidth)[^\n]*CGFloat = \d"#, in: tokens)

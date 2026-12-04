@@ -363,7 +363,7 @@ struct GameDetailView: View {
                             Label { Text("Guardar copia en tu OneDrive"); Text("La TV lo sube para que lo bajes fuera de casa") } icon: { Image(systemName: "icloud.and.arrow.up") }
                         }
                     }
-                    NavigationLink { GamePlaySettings() } label: { Label("Al jugar", systemImage: "circle.grid.cross") }
+                    NavigationLink { GamePlaySettings() } label: { Label("Ajustes para jugar", systemImage: "circle.grid.cross") }
                 }
                 .dsConfirm(Text("¿Quitar \(game.title) del iPhone?"), isPresented: $confirmRemove) {
                     Button("Quitar del iPhone", role: .destructive) { catalog.perform(.quitar, game.id) }

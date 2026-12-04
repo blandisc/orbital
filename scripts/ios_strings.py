@@ -20,7 +20,7 @@ OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
     # Pausa del juego dentro (PX-B · MO-B · HB-B) y el ×2 del reproductor (VX-C · PO-A), 3 dic 2026.
-    "T%@ E%@ · %@": "S%@ E%@ · %@", "Acelerando ×%lld": "Speeding up ×%lld", "Acelerar ×%lld": "Speed up ×%lld", "Botones": "Buttons",
+    "T%@ E%@ · %@": "S%@ E%@ · %@", "Para terminar": "To finish", "Colección ": "Collection ", "Acelerando ×%lld": "Speeding up ×%lld", "Acelerar ×%lld": "Speed up ×%lld", "Botones": "Buttons",
     "Conservarlo": "Keep it", "El juego, en pausa": "The game, paused", "Guardar ahora": "Save now",
     "Guarda un momento y vuelve a él cuando quieras.": "Save a moment and come back to it whenever you want.",
     "Guardar momento": "Save moment", "Momento guardado": "Moment saved", "Momento de %@": "Moment from %@",
@@ -2133,7 +2133,7 @@ TRANSLATIONS.update({
 })
 # IJ-A / UJ-3 (3 dic 2026): los ajustes de jugar se eligen una vez para todas las consolas.
 TRANSLATIONS.update({
-    "Al jugar": "While playing",
+    "Ajustes para jugar": "Play settings",
     "Botones, sonido e idioma valen para todas tus consolas.": "Buttons, sound and language apply to all your consoles.",
     "Con un mando conectado se esconden solos.": "They hide on their own when a controller is connected.",
     "El idioma cambia en los juegos que dejan elegirlo en su consola.": "The language changes in games that let you pick it on their console.",

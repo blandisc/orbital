@@ -249,7 +249,6 @@ struct BecauseCard<Related: View>: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(spacing: DS.Space.s2) { related }
                             .environment(\.posterCaptions, false)
-                            .environment(\.entradaFocusID, relatedFocus)   // EN2: la del margen es la enfocada
                             .scrollTargetLayout()
                     }
                     .scrollPosition(id: $relatedFocus, anchor: .leading)

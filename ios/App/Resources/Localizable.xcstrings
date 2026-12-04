@@ -3473,6 +3473,17 @@
         }
       }
     },
+    "Ajustes para jugar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play settings"
+          }
+        }
+      }
+    },
     "Ajustes › Complementos": {
       "extractionState": "manual",
       "localizations": {
@@ -3568,17 +3579,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Instant · you requested it"
-          }
-        }
-      }
-    },
-    "Al jugar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "While playing"
           }
         }
       }
@@ -7373,6 +7373,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Collections"
+          }
+        }
+      }
+    },
+    "Colección ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collection "
           }
         }
       }
@@ -27332,13 +27343,13 @@
         }
       }
     },
-    "Para terminar la saga": {
+    "Para terminar": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To finish the saga"
+            "value": "To finish"
           }
         }
       }

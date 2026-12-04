@@ -168,7 +168,7 @@ struct GameConsoleView: View {
             if let last {
                 NavigationLink(value: GameRoute(id: last.id, play: last.place == .phone && last.playable)) {
                     Label { Text("Seguir con \(last.title)") } icon: { Image(systemName: "play.fill") }
-                        .recipe(.labelLarge, color: DS.PageHeader.actionInk).lineLimit(1)
+                        .recipe(.labelLarge, color: DS.PageHeader.actionInk).lineLimit(1).minimumScaleFactor(DS.Games.factShrink)
                 }
                 .buttonStyle(.plain)
                 .padding(.top, DS.Space.s1)
@@ -249,8 +249,8 @@ struct GameDoor<Art: View>: View {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 art
                 Spacer(minLength: DS.Space.s2)
-                title.recipe(.cardTitle).lineLimit(compact ? 1 : 2)
-                detail.recipe(.data, color: DS.textMuted).lineLimit(1)
+                title.recipe(.cardTitle).lineLimit(compact ? 1 : 2).minimumScaleFactor(DS.Games.factShrink)
+                detail.recipe(.data, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Games.factShrink)
             }
             .frame(maxWidth: .infinity, minHeight: compact ? DS.Games.doorCompactHeight : DS.Games.consoleHeight, alignment: .leading)
         }

@@ -201,7 +201,7 @@ struct GameConflictChoice: View {
                 if let photo { GameSavePhoto(url: photo, title: game.title) }
                 else { GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false, whole: game.art.hero == nil).aspectRatio(DS.Games.tvAspect, contentMode: .fit)
                         .clipShape(RoundedRectangle(cornerRadius: DSCardLevel.row.radius, style: .continuous)) }
-                Label { place.recipe(.cardTitle).lineLimit(1) } icon: { Image(systemName: symbol).foregroundStyle(DS.textMuted) }
+                Label { place.recipe(.cardTitle).lineLimit(1).minimumScaleFactor(DS.Games.factShrink) } icon: { Image(systemName: symbol).foregroundStyle(DS.textMuted) }
                 if let when { Text(verbatim: stamp(when, env)).recipe(.secondary, color: DS.textMuted) }
                 if cual == newest { Text("La más reciente").recipe(.caption, color: DS.eyebrow) }
             }

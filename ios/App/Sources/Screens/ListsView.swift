@@ -46,6 +46,12 @@ struct ListsView: View {
         model.visibleShelves.filter { $0.list.group != .platforms && listSource($0) == nil && $0.id != "recs" }
     }
 
+    /// Las filas de arriba: las generales menos la que se volvió la banda (EN8), para no salir dos veces.
+    private var rowShelves: [ShelfPlan] {
+        let band = ForYouBand.items(model, plans: generalShelves).count >= 2 ? ForYouBand.source(generalShelves)?.id : nil
+        return generalShelves.filter { $0.id != band }
+    }
+
     /// Si un estante es una lista tuya, de dónde: tu watchlist, tus series y tus listas son de Trakt; los catálogos de tus
     /// complementos, de cada complemento.
     private func listSource(_ plan: ShelfPlan) -> ListSource? {
@@ -181,11 +187,11 @@ struct ListsView: View {
                     // Perezosa también por dentro (17 nov 2026): con `VStack` se armaban de golpe todas las filas y sus ~170 pósters
                     // al entrar la primera vez (665 ms trabado); ahora solo las que se ven.
                     ShelfStack(lazy: Self.lazyShelves, spacing: DS.Layout.betweenSubsections) {
-                    ForEach(Array(generalShelves.enumerated()), id: \.element.id) { i, plan in
+                    ForEach(Array(rowShelves.enumerated()), id: \.element.id) { i, plan in
                         shelf(plan, index: i).entrance("shelf:" + plan.id, order: i).id(plan.id).perfTag("paraTi.shelf")   // entran escalonados
                         if i == 0 { ForYouBand(model: model, plans: generalShelves) }   // EN8: una banda con atmósfera, una por pantalla
                         // «Lo más popular hoy», una franja más (BX, Fernando, 9 nov 2026): después de la segunda, no arriba.
-                        if i == min(Self.popularAfter, generalShelves.count) - 1 { popularToday }
+                        if i == min(Self.popularAfter, rowShelves.count) - 1 { popularToday }
                     }
                     if generalShelves.isEmpty { popularToday }
                     // Lo nuevo en tus plataformas (TMDB): series con episodios recientes y películas recién llegadas.

@@ -3,15 +3,12 @@ import OrbitalCore
 
 // Entradas de Para ti (EN1 y EN8, plan del motor de recomendación, 3 dic 2026). Las reglas comunes, en `Entradas.swift`.
 
-/// EN1: póster grande. «Nuevo» con el listón de la esquina (NV-A, Fernando, 3 dic 2026: el de siempre, igual que la TV); enfocado, «Termina a las…» (películas: una serie no termina hoy).
+/// EN1: póster grande. «Nuevo» con el listón de la esquina (NV-A, Fernando, 3 dic 2026: el de siempre, igual que la TV).
 struct EntradaPoster: View {
     let title: String
     let poster: String?
     var isNew = false
-    var runtime: Int?
-    var focused = false
     var width: CGFloat = DS.Entrada.posterLarge
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
@@ -19,14 +16,11 @@ struct EntradaPoster: View {
                 .overlay(alignment: .topLeading) { if isNew { DSCornerRibbon(text: "Nuevo") } }
                 .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
                 .entradaEdge()
-                .entradaFocus(focused)
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 Text(verbatim: title).recipe(.label).lineLimit(1)
-                if let runtime, focused { EndsAt(minutes: runtime).transition(DS.Motion.appear(reduceMotion)) }
             }
         }
         .frame(width: width)
-        .animation(DS.Motion.base(reduceMotion), value: focused)
         .accessibilityElement(children: .combine)
     }
 }
@@ -49,13 +43,13 @@ struct AtmosphereBand: View {
             VStack(alignment: .leading, spacing: DS.Space.s4) {
                 DSSectionHead(title: title, eyebrow: eyebrow)
                 hero(current)
+                // Los cinco llenan el ancho (Fernando, 3 dic 2026: «solamente aparecen 1, 2, 3, 4, 5 abajo, no se llena todo»).
                 HStack(spacing: DS.Space.s2) {
                     ForEach(Array(shown.enumerated()), id: \.element.id) { i, s in
                         Button { index = i } label: {
                             PosterView(url: s.poster, title: titleName(s.title, id: s.imdb, kind: s.kind)).accessibilityHidden(true)
-                                .frame(width: DS.Entrada.bandPoster)
+                                .frame(maxWidth: .infinity)
                                 .entradaEdge()
-                                .entradaFocus(i == index)
                                 .opacity(i == index ? 1 : DS.Opacity.dimmed)
                         }
                         .buttonStyle(.plain)
@@ -115,52 +109,49 @@ struct AtmosphereBand: View {
                 }
                 .dsPrimaryButton().dsControlSize(.small)
                 .accessibilityIdentifier("band-watch")
-                if s.kind == "movie", let runtime = s.runtime { EndsAt(minutes: runtime, onArt: true) }
             }
         }
     }
 }
 
-/// EN5: «Llega pronto». El arte limpio con un sello de vidrio (el día y la cuenta atrás) y, abajo, «Avísame» con campana;
-/// si ya lo pediste, «Te aviso ese día» en turquesa.
+/// EN5: «Llega pronto». Un póster como el de cualquier fila (Fernando, 3 dic 2026: «me gustaría que fueran pósters, no la
+/// imagen esta horizontal»); la campana en la esquina del póster (se prende en turquesa cuando ya te avisamos) y, abajo, el
+/// nombre y la fecha en un solo renglón: «12 dic · en 9 días».
 struct ComingSoonEntry: View {
     let release: UpcomingRelease
     let reminded: Bool
     let toggle: () -> Void
     @Environment(\.locale) private var locale
     @Environment(\.titleName) private var titleName
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let language = locale.language.languageCode?.identifier ?? "es"
         let days = release.daysLeft()
         let name = titleName(release.title, id: nil, kind: "movie")
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
-            PosterView(url: release.backdrop, title: name, aspect: DS.Poster.stillAspect, fallback: release.poster).accessibilityHidden(true)
-                .overlay(alignment: .topLeading) {
-                    VStack(spacing: 0) {
-                        Text(verbatim: Strings.date(release.date, .dayMonthShort, language: language)).recipe(.badge, color: DS.text).lineLimit(1)
-                        NumberUnit(number: "\(days)", unit: Strings.tr(days == 1 ? "día" : "días", language: language))
-                    }
-                    .frame(minWidth: DS.Entrada.stampWidth)
-                    .padding(DS.Space.s2)
-                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-                    .padding(DS.Space.s2)
-                }
+        VStack(alignment: .leading, spacing: DS.Space.s1) {
+            PosterView(url: release.poster, title: name, fallback: release.backdrop).accessibilityHidden(true)
                 .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
                 .entradaEdge()
+                .overlay(alignment: .topTrailing) {
+                    DSIconButton(symbol: reminded ? "bell.fill" : "bell", label: reminded ? "Te aviso ese día" : "Avísame",
+                                 prominent: reminded, size: .small, action: toggle)
+                        .padding(DS.Space.s1)
+                        .accessibilityIdentifier("coming-remind")
+                }
             Text(verbatim: name).recipe(.label).lineLimit(1)
-            Button(action: toggle) {
-                Label { reminded ? Text("Te aviso ese día") : Text("Avísame") } icon: { Image(systemName: reminded ? "bell.fill" : "bell") }
-                    .recipe(.label, color: reminded ? DS.eyebrow : DS.text)
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget, alignment: .leading)
-                    .contentShape(Rectangle())   // todo el renglón se toca, no solo las letras
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("coming-remind")
+            Text(verbatim: Self.when(release.date, days: days, language: language)).recipe(.data, color: reminded ? DS.eyebrow : DS.textMuted).lineLimit(1)
         }
-        .frame(width: DS.Entrada.comingWidth)
-        .animation(DS.Motion.base(reduceMotion), value: reminded)
+        .frame(width: DS.Poster.railWidth)
+    }
+
+    /// «12 dic · en 9 días» («mañana», «hoy»): la fecha y cuánto falta, en un renglón.
+    static func when(_ date: Date, days: Int, language: String) -> String {
+        let day = Strings.date(date, .dayMonthShort, language: language)
+        let left = switch days {
+        case ...0: Strings.tr("hoy", language: language)
+        case 1: Strings.tr("mañana", language: language)
+        default: String(format: Strings.tr("en %lld días", language: language), days)
+        }
+        return "\(day) · \(left)"
     }
 }
