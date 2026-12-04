@@ -49,7 +49,11 @@ export function showFilter(filters, node) {
 export function keepInView(grid, viewport, focusId) {
   const node = armed(grid, grid.querySelector(`[data-focus-id="${focusId}"]`)); // V4: la enfocada, siempre armada (con su pie)
   if (!node) { fillWindow(grid, viewport); return; } // el foco está arriba (filtros, consolas): lo que se ve, armado igual
-  const top = node.offsetTop;
+  let top = node.offsetTop;
+  // BI4 (3 dic 2026): una cuadrícula en renglones (Biblioteca › Descargas): el rótulo de la fila de la enfocada sube con ella.
+  let before = node.previousElementSibling;
+  while (before && before.offsetTop === node.offsetTop && !before.classList.contains("section-head")) before = before.previousElementSibling;
+  if (before?.classList.contains("section-head")) top = before.offsetTop;
   const shift = Number(grid.dataset.shift || 0);
   // Lo que de verdad se ve: sin el relleno de arriba y abajo ni el fundido del borde (browse.css).
   const style = getComputedStyle(viewport);

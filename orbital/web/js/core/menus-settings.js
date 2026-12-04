@@ -652,7 +652,7 @@ export function diagnosticsMenu(d = {}, { now = Date.now() } = {}) {
         breakable(redirected ? `Windows guarda en ${shortPath(redirected)}: abre Orbital con su acceso directo` : shortPath(d.paths?.config) || "Valores por defecto")),
       info("folder", "Registro", "orbital.log", shortPath(d.paths?.log) || "Sin archivo (consola)"),
       info("play", "Reproductor", found.mpv ? "✓ mpv" : "Falta mpv", shortPath(found.mpv) || "Corre scripts/install-windows.ps1"),
-      info("gamepad", "Biblioteca", `${sources.reduce((n, [, c]) => n + c, 0)} elementos`,
+      info("gamepad", "Tus juegos", `${sources.reduce((n, [, c]) => n + c, 0)} elementos`,
         sources.map(([s, c]) => `${s} ${c}`).join(" · ") || "Vacía"),
       info("folder", "ES-DE", found.esde ? "✓ Conectado" : "No encontrado"),
       info("assistant", "Alexa", found.alexa ? "✓ Configurada" : "Sin configurar", `Último comando: ${ago(found.alexa_last, now)}`),

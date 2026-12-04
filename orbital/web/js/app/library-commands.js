@@ -1,6 +1,6 @@
 /** Comandos de tu biblioteca: preferencias, arte, ordenar y filtrar una lista, Mi lista, descargas y tu carpeta.
  * Cada comando es una entrada de la tabla: `runCommand` (main.js) busca aquí antes de su propio switch. */
-import { decadeName, MIN_RATINGS, ratingName } from "../components/list-screen.js";
+import { decadeName, MIN_RATINGS, ratingName, WATCH_STATES } from "../components/list-screen.js";
 import { failure, retry } from "../core/notices.js";
 
 export function libraryCommands({ addToList, removeFromList, api, artConfirmMenu, fixTitle, folderMenu, genreNames, launch, loadDownloads, loadLibrary, nested, offerUndoHide, openListItem, openMenu, openTitle, renderHints, sendToPhone, sound, state, toggleSave, ui, undoable, watch }) {
@@ -46,6 +46,15 @@ export function libraryCommands({ addToList, removeFromList, api, artConfirmMenu
       return ui.listScreen.sorter.setKind(command.value);
     },
     "list-pile": async (command) => ui.listScreen.sorter.setPile(command.value), // Vistas · Las dejé (SG1, VS2)
+    // BI3: «Estado» (Por ver · Viendo · Vistas), como el iPhone; «Todos» lo quita.
+    "list-state-menu": async (command, context) => {
+      const current = ui.listScreen.sorter.settings.state;
+      return openMenu({ title: "Estado", options: [
+        { icon: "watching", label: "Todos", value: current ? "" : "✓", command: { type: "list-state", value: null } },
+        ...WATCH_STATES.map(([id, label]) => ({ icon: { unwatched: "bookmark", watching: "watching", watched: "checkCircle" }[id], label,
+          value: current === id ? "✓" : "", command: { type: "list-state", value: id } }))] }, nested(context));
+    },
+    "list-state": async (command) => ui.listScreen.sorter.setState(command.value),
     "list-watched": async (command, context) => {
       return ui.listScreen.sorter.setHideWatched(!ui.listScreen.sorter.settings.hideWatched);
     },

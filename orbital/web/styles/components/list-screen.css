@@ -46,3 +46,5 @@
   position: absolute; top: var(--inset-poster); left: var(--inset-poster); z-index: var(--z-raised);
 }
 [data-input="touch"] .list-screen__head { padding-right: var(--touch-back-room); } /* «Atrás» (arriba a la derecha) no lo tapa */
+/* BI4: el rótulo de un renglón (Descargas) ocupa la fila entera y queda pegado a sus pósters (sin el aire del pie de arriba). */
+.list-screen__grid > .list-screen__section { flex-basis: 100%; margin-bottom: calc(-1 * var(--caption-room-titled)); }

@@ -38,7 +38,7 @@ import { createTitle, titleRef } from "./components/title.js";
 import { createToast } from "./components/toast.js";
 import { createPhoneLink } from "./components/phone-link.js";
 import { createArtPicker } from "./components/art-picker.js";
-import { createListScreen, decadeName, ratingName } from "./components/list-screen.js";
+import { createListScreen, decadeName, ratingName, stateName } from "./components/list-screen.js";
 import { createSettings } from "./components/settings.js";
 import { createCalendar } from "./components/calendar.js";
 import { createTv } from "./components/tv.js";
@@ -1047,7 +1047,7 @@ async function loadLibrary({ refresh = false, keepId = null } = {}) {
     if (refresh) {
       const countAfter = state.allRows.reduce((n, row) => n + row.items.length, 0);
       const diff = countAfter - countBefore;
-      ui.toast.show(diff > 0 ? `${diff} cosa${diff === 1 ? "" : "s"} nueva${diff === 1 ? "" : "s"} en tu biblioteca` : "Biblioteca al día", { tone: "success" });
+      ui.toast.show(diff > 0 ? `${diff} cosa${diff === 1 ? "" : "s"} nueva${diff === 1 ? "" : "s"} en Tus juegos` : "Tus juegos al día", { tone: "success" });
     }
   } catch (err) {
     // Al arrancar el servidor puede no estar listo: se reintenta solo (y se avisa una vez).
@@ -1348,6 +1348,8 @@ function openCollection(item) {
   const media = c.type === "award" ? { statue: c.statue } : c.type === "studio" && c.logo ? { logo: c.logo, mono: true } : {};
   ui.listScreen.open({ id: l.id, title: l.title, meta: l.meta || "", source: c.source, media, metal: c.type === "award" ? c.tint || "gold" : null,
     editable: c.type === "list" && traktLinked() && isEditableList(l.id) ? { where: l.id, name: l.id === "watchlist" ? "Mi lista" : l.title } : null,
+    // BI3 (3 dic 2026, «hazlo como en el iPhone»): Mi lista, Favoritos y tus listas saben cómo vas con cada título: «Estado».
+    states: c.type === "list" && traktLinked() && (isEditableList(l.id) || l.id === "trakt-favorites") ? savedTable().states() : null,
     tabs: kinds.map(([kind, label]) => ({ id: kind || "all", label, load: () => cached(l.id, kind).then((items) => items.map(curatedItem)) })) });
   return renderHints();
 }
@@ -1653,7 +1655,9 @@ function listSortMenu(s) {
   // Calificación y década, como el iPhone (ListFilterMenu): en toda lista y colección.
   options.push({ icon: "star", label: "Calificación", value: st.minRating != null ? ratingName(st.minRating) : "Cualquiera", command: { type: "list-rating-menu" } });
   if (s.decades().length > 1) options.push({ icon: "calendar", label: "Década", value: st.decade != null ? decadeName(st.decade) : "Todas", command: { type: "list-decade-menu" } });
-  options.push({ icon: "show", label: "Ocultar lo que ya vi", hint: "Según Trakt", value: check(st.hideWatched), command: { type: "list-watched" } });
+  // BI3: donde se sabe cómo vas con cada título, «Estado» (Por ver · Viendo · Vistas) en lugar de «Ocultar lo que ya vi».
+  if (s.hasStates) options.push({ icon: "watching", label: "Estado", hint: "Por ver · Viendo · Vistas", value: stateName(st.state) || "Todos", command: { type: "list-state-menu" } });
+  else options.push({ icon: "show", label: "Ocultar lo que ya vi", hint: "Según Trakt", value: check(st.hideWatched), command: { type: "list-watched" } });
   if (s.id === "mimedia") { // Mi media: tu OneDrive tal cual y volver a revisar la carpeta
     options.push({ heading: true, label: "Tu OneDrive" },
       { icon: "folder", label: "Ver carpetas", hint: "Tu OneDrive tal cual, para abrir cualquier video", command: { type: "od-folder", path: "" } },
@@ -2080,6 +2084,7 @@ let savedCommandsTable = null;
 function savedTable() {
   savedCommandsTable ??= savedCommands({ api, nested, openMenu, renderHints, sound, ui, undoable, openListForm, traktLinked, savedInNewList,
     downloads: () => downloadsList.map(downloadItem),
+    started: () => (state.allRows?.find((r) => r.id === "continue")?.items ?? []).map((i) => i.meta_id || i.extra?.meta_id).filter(Boolean),
     openCollectionList: ({ id, title }) => openCollection({ collection: { type: "list", source: "trakt", list: { id, title, meta: "Tu lista" } } }) });
   return savedCommandsTable;
 }
