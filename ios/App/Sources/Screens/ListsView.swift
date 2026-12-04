@@ -9,6 +9,8 @@ struct ListsView: View {
     var observer: ModelObserver<ParaTiModel>
     /// «Decide por mí»: su puerta, bajo la portada (adentro, «Elige entre tres» y «Desliza y guarda»).
     var onDecide: () -> Void = {}
+    /// Abrir una ficha desde una entrada (la saga).
+    var onOpen: (TitleRoute) -> Void = { _ in }
     @Environment(AppEnvironment.self) private var env
     /// Premios, tus listas de Trakt, los años y Lo que ves.
     /// Uno para toda la app: cambiar entre mosaico y listas ya no lo vuelve a pedir todo (Mi lista, años, estudios).
@@ -192,6 +194,9 @@ struct ListsView: View {
                         if i == 0 { ForYouBand(model: model, plans: generalShelves) }   // EN8: una banda con atmósfera, una por pantalla
                         // «Lo más popular hoy», una franja más (BX, Fernando, 9 nov 2026): después de la segunda, no arriba.
                         if i == min(Self.popularAfter, rowShelves.count) - 1 { popularToday }
+                        // Las entradas de Inicio también aquí (Fernando, 4 dic 2026: «todas en Explorar»), cada una entre filas
+                        // normales: nunca dos entradas seguidas.
+                        if i == min(Self.sagaAfter, rowShelves.count - 1) { HomeSaga(onOpen: onOpen) }
                     }
                     if generalShelves.isEmpty { popularToday }
                     // Lo nuevo en tus plataformas (TMDB): series con episodios recientes y películas recién llegadas.
@@ -266,6 +271,8 @@ struct ListsView: View {
 
     /// Tras cuántos estantes de «Lo que se ve hoy» va «Lo más popular hoy».
     private static let popularAfter = 2
+    /// Tras cuál estante va la saga (el momento va después de «Descubre»).
+    private static let sagaAfter = 2
 
     /// «Lo más popular hoy» si ya llegó (sin él, la franja no se dibuja vacía).
     @ViewBuilder private var popularToday: some View {
@@ -291,6 +298,7 @@ struct ListsView: View {
     @ViewBuilder private var rest: some View {
                     // «Esta semana»: listas famosas que rotan y especiales de temporada (ED-B y ED-C, Fernando, 23 nov 2026).
                     if !env.repisa.weekly.isEmpty { ExploreWeekly().modifier(SectionSpy(section: .weekly, tracker: activeSection)) }
+                    HomeMoment()   // el momento, después de «Descubre»: lejos de la saga (entre ellas, filas normales)
                     if !model.platformHubs.isEmpty { platforms.modifier(SectionSpy(section: .platforms, tracker: activeSection)) }
                     if collections.model.tmdbReady {
                         studiosSection.modifier(SectionSpy(section: .studios, tracker: activeSection))

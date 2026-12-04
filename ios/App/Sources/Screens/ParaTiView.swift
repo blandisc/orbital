@@ -63,7 +63,7 @@ struct ParaTiView: View {
 
     /// Las listas (con la puerta de «Decide por mí»).
     private var listsPart: some View {
-        ListsView(observer: model, onDecide: { deciding = true })
+        ListsView(observer: model, onDecide: { deciding = true }, onOpen: { openTitle = $0 })
             .onAppear { if !tabHidden, env.ui.noticeLift != 0 { env.ui.noticeLift = 0 } }
     }
 
