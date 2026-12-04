@@ -291,7 +291,7 @@ class _Titles(_Sources):
 
         if not re.fullmatch(r"tt[0-9]{1,12}", imdb or ""):
             return None
-        path = self.logo_dir / f"{imdb}.v2.png" if self.logo_dir else None  # v2: los oscuros ya vienen en blanco
+        path = self.logo_dir / f"{imdb}.v3.png" if self.logo_dir else None  # v3: oscuros en blanco, salvo los que traen partes claras (Dune)
         try:
             if path is not None and path.is_file():
                 return path.read_bytes()
