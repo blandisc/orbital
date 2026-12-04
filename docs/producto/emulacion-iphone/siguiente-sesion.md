@@ -27,6 +27,21 @@ Solo en **Orbital Ultra** (la suya). Nunca en la versión de la App Store; iPad 
   God of War III (Olympus, 51 GB), Black Ops II (XeniOS), Battlefront II (DukeX). Copiados a mano desde la Mac; el iPhone se
   llenó. Esperan espacio: Dante's Inferno (`/var/tmp/orbital-motores/juegos/dante.iso`).
 
+## Control y pantalla de carga: CT-A y TR-A (Fernando, 3 dic 2026)
+
+Canvas: https://claude.ai/artifact/YDfzgb77Yt5ooVnAUe6J6S. Fer eligió lo minimalista: **CT-A**, los botones sueltos y
+transparentes encima del juego, iguales en todas las consolas; y **TR-A**, la pantalla de carga de la TV en el iPhone («ve los
+detalles que le pusimos en la tele para que se vea igual de sofisticado»).
+
+- **TR-A, hecho en Orbital**: `Design/LaunchOrbit.swift` (la caja en órbita: estela que pinta la órbita, profundidad atrás y
+  adelante, brillo del color del arte, flotar) y `LaunchSweep` (la barra que barre), con los tiempos de
+  `launch-overlay.css` en `DS.Games.launch*`. El telón (`GameLaunchView.curtain`) pone fondo difuminado + nítido con velo,
+  la fase en el color del arte, «Está tardando más de lo normal» a los 8 s y, al abrir, el fundido a negro con destello.
+  Falta: que el telón de las apps de consola (DukeX, iCube: `ORBITAL_JUGAR`, arte en el buzón) siga con la misma órbita.
+- **CT-A, por hacer**: GBA y DS dentro de Orbital ya usan los botones transparentes (`GameTouchPad`, E2-A). Falta llevar ese
+  mismo dibujo a DukeX (piel Manic, hoy escondida con `ajustes.botones`) e iCube, con parche, y que con un control
+  conectado se escondan y el juego crezca a toda la pantalla.
+
 ## Olympus, sin carpeta (3 dic 2026)
 
 `/var/tmp/orbital-motores/olympus` ya no existe y lo de Orbital en Olympus (buzón, «Volver a Orbital», partida, foto)
@@ -113,6 +128,8 @@ Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
   Battlefront II abrió desde Orbital sin StikDebug, 2 pedidos al depurador, ~5 s. Siguen: quitar StikDebug del todo (que la
   Mac genere el emparejamiento al instalar y se lo pase a Orbital), iCube con el modo rápido (ya trae el parche), y a la
   larga la VPN dentro de Orbital (sin LocalDevVPN).
+  **GameCube también** (3 dic, noche): Pikmin abrió directo desde Orbital, sin StikDebug (iCube con su parche JT-3 instalada).
+  Faltan PS4 (Olympus) y Xbox 360 (XeniOS): sus apps no leen `ORBITAL_JUGAR` todavía.
 - **JT-2 y JT-3 construidos, sin probar en el Duo** (2 dic, noche): motor `ios/Engines/OrbitalJIT` (README ahí) armado con
   `ios/scripts/motor-jit.sh` (35 MB, solo iPhone). Al tocar «Jugar» en un juego de Xbox, Orbital Ultra deja el pedido en el
   buzón, abre DukeX en pausa con `ORBITAL_JUGAR=1`, se le pega con `universal.js` y espera a que se suelte (~20 s, sostenido

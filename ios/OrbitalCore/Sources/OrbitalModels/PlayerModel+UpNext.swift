@@ -92,6 +92,12 @@ extension PlayerModel {
     static let skipAnchorLimit: TimeInterval = 8
 
     /// Cuánto de la intro (o del resumen) ya pasó, de 0 a 1: la raya del botón.
+    /// Cuántos segundos dura el tramo que se salta (para que el botón se llene de corrido entre un aviso y otro del motor).
+    public var skipSpan: Double? {
+        guard let end = skipIntroTo, let start = skipStart, end > start else { return nil }
+        return end - start
+    }
+
     public var skipProgress: Double {
         guard let end = skipIntroTo, let start = skipStart, end > start else { return 0 }
         return min(1, max(0, (snapshot.position - start) / (end - start)))

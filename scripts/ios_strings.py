@@ -1350,7 +1350,7 @@ TRANSLATIONS = {
     "Lo mejor disponible": "Best available",
     "Sale pronto": "Coming up", "Ver todo": "See all",
     # Entradas de recomendación (EN1–EN8, 3 dic 2026)
-    "Avísame": "Remind me", "Te aviso ese día": "I'll remind you that day", "Estrenos en cines": "In theaters soon",
+    "Avísame": "Remind me", "Ya no te aviso": "I won't remind you", "Velocidad 2×, sin fijar": "2× speed, unlocked", "%@, la que sigue": "%@, up next", "Te aviso ese día": "I'll remind you that day", "Estrenos en cines": "In theaters soon",
     "Llega pronto": "Coming soon", "Para terminar la saga": "To finish the saga", "Después: %@": "Next: %@",
     "La que tienes": "Current", "Sigue en tu Orbital": "Now on your Orbital",
     "Tamaño": "Size", "Tarda en empezar": "Slow to start", "Ventana": "Window", "Idiomas": "Languages", "Otros": "Others",
@@ -2133,7 +2133,8 @@ TRANSLATIONS.update({
 })
 # IJ-A / UJ-3 (3 dic 2026): los ajustes de jugar se eligen una vez para todas las consolas.
 TRANSLATIONS.update({
-    "Ajustes para jugar": "Play settings", "GBA": "GBA", "Trayendo tus partidas…": "Getting your saves…",
+    "Ajustes para jugar": "Play settings", "GBA": "GBA", "Trayendo tus partidas…": "Getting your saves…", "Está tardando más de lo normal": "This is taking longer than usual",
+    "No abrir": "Don't open",
     "Botones, sonido e idioma valen para todas tus consolas.": "Buttons, sound and language apply to all your consoles.",
     "Con un mando conectado se esconden solos.": "They hide on their own when a controller is connected.",
     "El idioma cambia en los juegos que dejan elegirlo en su consola.": "The language changes in games that let you pick it on their console.",

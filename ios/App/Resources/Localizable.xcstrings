@@ -978,6 +978,17 @@
         }
       }
     },
+    "%@, la que sigue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, up next"
+          }
+        }
+      }
+    },
     "%@, temporada %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -16007,6 +16018,17 @@
         }
       }
     },
+    "Está tardando más de lo normal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is taking longer than usual"
+          }
+        }
+      }
+    },
     "Están en Biblioteca › Descargas, arriba de lo que guardas en este aparato.": {
       "extractionState": "manual",
       "localizations": {
@@ -24633,6 +24655,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No one way, yes the other."
+          }
+        }
+      }
+    },
+    "No abrir": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't open"
           }
         }
       }
@@ -43532,6 +43565,17 @@
         }
       }
     },
+    "Velocidad 2×, sin fijar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2× speed, unlocked"
+          }
+        }
+      }
+    },
     "Velocidad normal": {
       "extractionState": "manual",
       "localizations": {
@@ -44033,17 +44077,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "See the lesson"
-          }
-        }
-      }
-    },
-    "Ver la que sigue": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watch the next one"
           }
         }
       }
@@ -45350,6 +45383,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No longer in My list or Continue watching"
+          }
+        }
+      }
+    },
+    "Ya no te aviso": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I won't remind you"
           }
         }
       }

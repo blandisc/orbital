@@ -27,6 +27,11 @@ struct GameLaunchView: View {
     @State private var rapid = false
     /// JT-B: el modo rápido no llegó; el telón lo dice un momento y se abre como antes.
     @State private var rapidFailed = false
+    /// TR-A: el color del arte (la fase, el brillo de la caja y el satélite), el fundido a negro, el destello y «tardando».
+    @State private var tint = ArtTint()
+    @State private var revealing = false
+    @State private var flash = 0.0
+    @State private var slow = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -41,26 +46,44 @@ struct GameLaunchView: View {
         }
     }
 
-    /// El telón (UX1-B; pulido el 1 dic 2026, Fernando: «la página antes de lanzar Delta está muy fea»): el arte difuminado de
-    /// fondo, la caja del juego al centro con su logo o su nombre, la consola y la app que lo abre, y debajo qué pasa ahora
-    /// («Abriendo Delta…» con su indicador) y una línea honesta de tu partida. Lo mismo que la portada de Juegos, no una
-    /// portada estirada a pantalla completa con el nombre en una esquina.
+    /// El telón (UX1-B), desde el 3 dic 2026 la pantalla de carga de la TV (TR-A, Fernando: «como la TV… que se vea igual de
+    /// sofisticado»): el arte del juego difuminado de fondo y, encima, su fondo nítido con un velo de lectura (sin arte, el cielo
+    /// de estrellas); la caja al centro en la órbita de la marca (`LaunchOrbit`); la fase en el color del arte («Abriendo…»), el
+    /// nombre y la consola; una barra que barre (no un porcentaje) y, si tarda, lo dice. Al abrir, todo se funde a negro con un
+    /// destello del color del juego y la app entra en ese negro.
     private func curtain(_ phone: PhoneGame) -> some View {
-        ZStack {
-            GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false)
-                .blur(radius: DS.Games.curtainBlur).ignoresSafeArea()
-            ArtVeil(kind: .full, strength: .deep).ignoresSafeArea()
+        let accent = tint.colors?.accent ?? DS.paper
+        let hasArt = game.art.hero != nil || game.art.cover != nil
+        return ZStack {
+            Group {
+                if hasArt {
+                    GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false)
+                        .blur(radius: DS.Games.curtainBlur)
+                    if let hero = game.art.hero { GameArt(title: game.title, url: hero, showsTitle: false) }
+                    ArtVeil(kind: .full, strength: .deep)
+                    DSGlow(tone: DS.backdropDeep, strength: DS.Opacity.dimmed)   // el velo de lectura, más oscuro al centro
+                } else {
+                    SkyField(dusk: false)
+                }
+            }
+            .ignoresSafeArea()
+            .opacity(revealing ? 0 : 1)
+            DSGlow(tone: accent.mix(with: DS.paper, by: DS.Games.launchTailTint), strength: 1)   // el destello del salto
+                .opacity(flash).ignoresSafeArea().allowsHitTesting(false)
             VStack(spacing: DS.Layout.betweenSubsections) {
                 Spacer(minLength: DS.Space.s8)
-                GameArt(title: game.title, url: game.art.cover ?? game.art.hero, showsTitle: false, whole: true)
-                    .aspectRatio(game.console.boxAspect, contentMode: .fit)
-                    .frame(width: DS.Games.curtainCover)
-                    .clipShape(.rect(cornerRadius: DS.Radius.lg, style: .continuous))
+                LaunchOrbit(coverWidth: DS.Games.curtainCover, coverAspect: game.console.boxAspect, accent: accent, revealing: revealing) {
+                    GameArt(title: game.title, url: game.art.cover ?? game.art.hero, showsTitle: false, whole: true)
+                }
                 VStack(spacing: DS.Space.s2) {
+                    if let phase = phase(phone) {
+                        phase.recipe(.labelLarge, color: accent).contentTransition(.opacity)
+                    }
                     TitleLogo(url: game.art.logo?.absoluteString, title: game.title, size: .hero, centered: true)
                     DataLine(parts: [String(localized: game.console.dataName)] + [game.playedWith].compactMap { $0 }, color: DS.onArtSecondary)
                 }
-                status(phone).frame(maxWidth: DS.Games.curtainWidth)
+                .opacity(revealing ? 0 : 1)
+                status(phone).frame(maxWidth: DS.Games.curtainWidth).opacity(revealing ? 0 : 1)
                 Spacer(minLength: DS.Space.s8)
             }
             .frame(maxWidth: .infinity)
@@ -69,9 +92,18 @@ struct GameLaunchView: View {
         .background(DS.backdropDeep)
         .onArt()   // sobre el arte, siempre la letra y el vidrio del modo oscuro (en claro, el nombre salía negro sobre negro)
         .overlay(alignment: .topLeading) {
-            DSIconButton(symbol: "xmark", label: "Cerrar", size: .regular) { close(nil) }.shownKeyboardShortcut(.cancelAction).padding(DS.Space.gutter)
+            if !revealing {
+                DSIconButton(symbol: "xmark", label: "Cerrar", size: .regular) { close(nil) }.shownKeyboardShortcut(.cancelAction).padding(DS.Space.gutter)
+            }
         }
+        .task { await tint.load((game.art.cover ?? game.art.hero)?.absoluteString) }
         .task { await open(phone) }
+        // Sin cambio de fase en 8 s: «Está tardando más de lo normal» (como la TV), que no parezca colgada.
+        .task(id: "\(rapid)\(rapidFailed)\(missing == nil)") {
+            slow = false
+            do { try await Task.sleep(for: DS.Games.launchSlowAfter) } catch { return }
+            slow = true
+        }
         .appSheet(isPresented: $choosing) {
             if let saves {
                 GameConflictChoice(game: game, saves: saves) { cual in
@@ -82,6 +114,28 @@ struct GameLaunchView: View {
                 }
             }
         }
+    }
+
+    /// La fase arriba del nombre, en el color del arte (la TV: «Abriendo», «Preparando…», «Listo»). Sin fase cuando falta algo
+    /// o hay que elegir partida: ahí manda lo de abajo.
+    private func phase(_ phone: PhoneGame) -> Text? {
+        if revealing { return Text("Listo") }
+        if missing != nil || (saves?.mustChoose == true && saves?.tv != nil && !chose) { return nil }
+        if rapidFailed { return Text("No se pudo activar el modo rápido; abriendo como antes") }
+        if rapid { return Text("Preparando el modo rápido…") }
+        if inside && InsideLaunch.ready(phone, console: game.console.id) { return Text("Abriendo el juego…") }
+        return Text("Abriendo \(Text(verbatim: phone.engine.name))…")   // no-es-título: la app de consola
+    }
+
+    /// El juego está por entrar: todo se funde a negro con un destello del color del juego (la TV, `reveal()`).
+    private func reveal() async {
+        withAnimation(DS.Motion.tint(reduceMotion)) { revealing = true }
+        if !reduceMotion {
+            withAnimation(DS.Motion.base(reduceMotion)) { flash = DS.Games.launchFlashOpacity }
+            do { try await Task.sleep(for: DS.Games.launchFlashPeak) } catch { return }
+            withAnimation(DS.Motion.tint(reduceMotion)) { flash = 0 }
+        }
+        try? await Task.sleep(for: DS.Games.launchReveal)
     }
 
     /// Qué pasa ahora, debajo del nombre: lo que falta con su arreglo, elegir partida o «Abriendo…» con tu partida.
@@ -108,16 +162,14 @@ struct GameLaunchView: View {
                 Button { choosing = true } label: { Text("Elegir con cuál sigues").frame(maxWidth: .infinity) }
                     .dsPrimaryButton().dsControlSize(.large)
             } else {
-                DSInlineProgress(text: rapidFailed ? Text("No se pudo activar el modo rápido; abriendo como antes")
-                                 : rapid ? Text("Preparando el modo rápido…")
-                                 : inside && InsideLaunch.ready(phone, console: game.console.id) ? Text("Abriendo el juego…")
-                                 : Text("Abriendo \(Text(verbatim: phone.engine.name))…"))   // no-es-título: la app de consola
+                LaunchSweep()
+                if slow { Text("Está tardando más de lo normal").recipe(.secondary, color: DS.onArtSecondary).transition(.opacity) }
                 GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
                              shares: phone.partida != nil)
                 // Fernando, 3 dic 2026: «cuando picas iniciar un juego sin querer… un botoncito de cancelar». Mientras el telón
                 // espera (antes de abrir la app), además de la ✕.
                 if !rapid, !rapidFailed {
-                    Button { close(nil) } label: { Text("Cancelar").frame(maxWidth: .infinity) }
+                    Button { close(nil) } label: { Text("No abrir").frame(maxWidth: .infinity) }   // como el telón de la TV (TB-46); SB-1: nada de «Cancelar» a secas
                         .dsSecondaryButton().dsControlSize(.large)
                         .accessibilityIdentifier("game-launch-cancel")
                 }
@@ -141,11 +193,11 @@ struct GameLaunchView: View {
         }
         guard !Demo.has("-demo-game-hold") else { return }
         if here { await openInside(phone); return }
-        // Cerraste el telón o tocaste «Cancelar»: no se abre nada (antes `try?` seguía y abría el juego igual).
+        // Cerraste el telón o tocaste «No abrir»: no se abre nada (antes `try?` seguía y abría el juego igual).
         do { try await Task.sleep(for: DS.Games.curtain) } catch { return }
         let since = Date()
         // En el simulador no hay consolas: se finge el regreso (con `-demo-jit`, después de pasar por el modo rápido fingido).
-        if Demo.has("-demo-engines"), Demo.value(after: "-demo-jit") == nil { close(.handedOff(since)); return }
+        if Demo.has("-demo-engines"), Demo.value(after: "-demo-jit") == nil { await reveal(); close(.handedOff(since)); return }
         // Fase 2: el pedido va en el buzón y la dirección solo despierta a la app. Si el buzón no se pudo escribir, la
         // dirección de siempre (abre la app con el juego, sin «Volver a Orbital»), no una app que despierta sin saber qué abrir.
         var url = phone.openURL
@@ -169,11 +221,13 @@ struct GameLaunchView: View {
                                 motor: phone.engine.id)
             } catch { url = phone.launch }   // sin buzón, la dirección de siempre
         }
+        guard !Task.isCancelled else { return }
+        await reveal()
         if Demo.has("-demo-engines") { close(.handedOff(since)); return }
         guard !Task.isCancelled else { return }
         UIApplication.shared.open(url) { opened in
             Task { @MainActor in
-                if opened { close(.handedOff(since)) } else { missing = .engine(phone.engine) }
+                if opened { close(.handedOff(since)) } else { revealing = false; missing = .engine(phone.engine) }
             }
         }
     }
@@ -202,6 +256,7 @@ struct GameLaunchView: View {
         guard let session, let open = InsideLaunch.open(session, onPause: { insidePaused = true }) else {
             missing = .engine(phone.engine); return   // el motor no lo abrió: el arreglo es la app de la consola
         }
+        await reveal()
         playing = InsideOpen(open: open, session: session)
     }
 

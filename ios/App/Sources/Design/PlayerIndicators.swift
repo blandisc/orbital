@@ -132,50 +132,35 @@ struct DSSeekBubble: View {
     }
 }
 
-/// El aviso del ×2 (VX-C, 3 dic 2026): solo ícono y número, sin instrucciones. Las flechas de «adelantar» se encienden una
-/// tras otra mientras corre (quietas con «Reducir movimiento»); a la derecha, un anillo dice el gesto: mientras mantienes,
-/// la flecha hacia abajo (desliza para fijarlo) y el anillo se llena al deslizar; al completarse, la flecha se vuelve candado.
-/// Fijo, queda el candado: tocar el aviso lo quita. Ya fijo y manteniendo de nuevo, la flecha apunta hacia arriba (quitarlo).
+/// El aviso del ×2, como el de X (3 dic 2026): ícono y «2×»; mientras mantienes, a la derecha un círculo se llena al mover el
+/// dedo y, lleno, lleva candado: el ×2 quedó fijo. Fijo y manteniendo, se vacía hasta quitarlo. Fijo, tocar el aviso lo quita. Las flechas de «adelantar» se encienden una tras otra
+/// mientras mantienes (quietas con «Reducir movimiento»).
 struct DSSpeedPill: View {
-    /// Se quedó fijo en ×2 (deslizaste hacia abajo hasta que vibró).
+    /// Se quedó fijo en ×2 (el círculo se llenó).
     var locked = false
-    /// Mientras mantienes: el anillo se llena al deslizar hacia abajo (0…1).
+    /// Mientras mantienes: cuánto lleva lleno el círculo (0…1), al fijar o al quitar.
     var progress: Double = 0
     /// El dedo sigue puesto.
     var holding = false
-    /// Ya iba fijo al apoyar el dedo: deslizar hacia arriba lo quita.
-    var unlocks = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Lo que dice el anillo: candado si ya quedó fijo (o se acaba de fijar sin soltar), flecha hacia donde va el gesto si no.
-    private var hint: String {
-        if holding { return unlocks ? "arrow.up" : (locked ? "lock.fill" : "arrow.down") }
-        return "lock.fill"
-    }
-    /// Fijar: se llena al bajar. Quitar (ya iba fijo): se vacía al subir, el mismo lenguaje al revés.
-    private var fill: Double {
-        guard holding else { return 1 }
-        if unlocks { return 1 - progress }
-        return locked ? 1 : progress
-    }
-
     var body: some View {
         HStack(spacing: DS.Space.s2) {
-            Image(systemName: "forward.fill")
-                .font(DS.TextRecipe.label.font)
-                // Solo mientras mantienes: fijo, quieto (no distrae mientras ves).
-                .symbolEffect(.variableColor.iterative.dimInactiveLayers.nonReversing, options: .repeating, isActive: holding && !reduceMotion)
+            // Quieto siempre (Fernando, 4 dic 2026: «quítale que parpadee»).
+            Image(systemName: "forward.fill").font(DS.TextRecipe.label.font)
             Text(verbatim: "2×").font(DS.TextRecipe.labelLarge.font).monospacedDigit()
             if holding || locked {
                 ZStack {
-                    Circle().stroke(DS.textFaint, lineWidth: DS.PlayerPanel.ringWidth)
-                    Circle().trim(from: 0, to: fill)
-                        .stroke(DS.text, style: StrokeStyle(lineWidth: DS.PlayerPanel.ringWidth, lineCap: .round))
+                    Circle().stroke(DS.textFaint, lineWidth: DS.PlayerPanel.speedRingWidth)
+                    Circle().trim(from: 0, to: holding ? progress : (locked ? 1 : 0))
+                        .stroke(DS.text, style: StrokeStyle(lineWidth: DS.PlayerPanel.speedRingWidth, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    Image(systemName: hint)
-                        .font(DS.TextRecipe.badge.font)
-                        .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+                    // Como X: abierto mientras mantienes; al llenarse el círculo se cierra. Fino y chico dentro de la línea fina.
+                    Image(systemName: locked ? "lock.fill" : "lock.open.fill")
+                        .font(DS.TextRecipe.caption.font)
+                        .imageScale(.small)
+                        .contentTransition(.symbolEffect(.replace))
                 }
                 .frame(width: DS.PlayerPanel.ring, height: DS.PlayerPanel.ring)
                 .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))

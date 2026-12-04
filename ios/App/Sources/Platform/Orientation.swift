@@ -45,7 +45,7 @@ enum Orientation {
         mask = .allButUpsideDown
         guard let scene = refreshSupported() else { return }
         generation += 1                                  // cancela los reintentos de la apertura
-        scene.requestGeometryUpdate(.iOS(interfaceOrientations: target)) { _ in }
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: target)) { @Sendable _ in }   // iOS lo llama fuera del hilo principal
     }
 
     /// Cada petición nueva invalida los reintentos pendientes de la anterior (no vuelven a forzar el horizontal).
@@ -94,9 +94,13 @@ enum Orientation {
     static func requestGeometry(_ scene: UIWindowScene, _ target: UIInterfaceOrientationMask, attemptsLeft: Int, generation: Int) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             guard generation == Self.generation else { return }
-            scene.requestGeometryUpdate(.iOS(interfaceOrientations: target)) { _ in
+            // iOS 27 avisa del error fuera del hilo principal: el aviso no puede ser del hilo principal (si no, la app se cerraba
+            // al salir del reproductor; Fernando, 4 dic 2026). Vuelve a él para reintentar.
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: target)) { @Sendable _ in
                 guard attemptsLeft > 1 else { return }
-                DispatchQueue.main.async { requestGeometry(scene, target, attemptsLeft: attemptsLeft - 1, generation: generation) }
+                DispatchQueue.main.async { MainActor.assumeIsolated {
+                    guard let scene = AppWindows.scene else { return }
+                    requestGeometry(scene, target, attemptsLeft: attemptsLeft - 1, generation: generation) } }
             }
         }
     }

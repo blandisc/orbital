@@ -29,6 +29,13 @@ extension DesignRulesTests {
               "Para dejar aire al pliegue pregunta `WindowMetrics.foldAcross` (a medio abrir), no «Duo abierto de pie»")
         check(hits(#"if WindowMetrics\.duoInner \{ return"#, in: files.filter { $0.path.hasPrefix("Screens/Games/") }),
               "Juegos: el alto de la portada no se corta antes del pliegue con el Duo abierto del todo")
+        // Juegos como el resto (Fernando, 4 dic 2026: «una sola columna que se hace ancha y no dos»): los dos lados de la
+        // portada y la ficha acostadas son del iPhone; en la pantalla de adentro del Duo, una columna como Inicio y las películas.
+        for name in ["Games/GamesHome.swift", "Games/GameDetailView.swift"] {
+            let file = try XCTUnwrap(files.first { $0.path.hasSuffix(name) }, name)
+            let line = try XCTUnwrap(file.lines.first { $0.contains("var twoSides: Bool") }, "\(name): sin `twoSides`")
+            XCTAssertTrue(line.contains("!WindowMetrics.duoInner"), "\(name): acostado en el Duo abierto se parte en dos lados")
+        }
         let imagery = try XCTUnwrap(files.first { $0.name == "Tokens+Imagery.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(imagery.contains("static var splits: Bool { WindowMetrics.foldSideways &&"),
                       "Partir en dos mitades solo a medio abrir (`foldSideways`), no con el Duo abierto del todo")

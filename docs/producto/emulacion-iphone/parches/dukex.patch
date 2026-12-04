@@ -240,10 +240,10 @@ index ec49667..28ba3b4 100644
  final class DukeXExternalDisplaySceneDelegate: NSObject, UIWindowSceneDelegate {
 diff --git a/ios/DukeX/DukeX/App/OrbitalJugar.swift b/ios/DukeX/DukeX/App/OrbitalJugar.swift
 new file mode 100644
-index 0000000..36a0144
+index 0000000..02574e1
 --- /dev/null
 +++ b/ios/DukeX/DukeX/App/OrbitalJugar.swift
-@@ -0,0 +1,279 @@
+@@ -0,0 +1,281 @@
 +import Darwin
 +import Foundation
 +import Metal
@@ -281,7 +281,9 @@ index 0000000..36a0144
 +    static var juegoAbierto = false
 +    /// El juego que pidió Orbital (`PhoneGame.id`): la foto es del disco, que comparten todos, así que dice de qué juego es
 +    /// y Orbital solo la enseña en su ficha. Uno abierto desde la lista de DukeX no se enseña en ninguna.
-+    static var juego: String?
++    static var juego: String? { didSet { hayJuegoDeOrbital = juego != nil } }
++    /// CT-A: lo mismo, para quien lo lee fuera del hilo principal (el presentador elige el control de Orbital).
++    nonisolated(unsafe) static var hayJuegoDeOrbital = false
 +    /// IJ-A: el nombre del juego que abrió Orbital; con él, el menú del juego es la pausa de Orbital.
 +    static var nombre: String?
 +
@@ -841,6 +843,22 @@ index b48244f..740953d 100644
          restartButton.isEnabled = true
          exitButton.isEnabled = true
          cancelButton.isEnabled = true
+diff --git a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
+index 43cfffd..df3c755 100644
+--- a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
++++ b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
+@@ -23,6 +23,11 @@ struct ManicSkin {
+         return ManicSkin(baseURL: baseURL)
+     }
+ 
++    /// CT-A: el control de Orbital (lo arma `ios/Engines/OrbitalDeltaMotor/Piel/piel-transparente.swift` en Orbital).
++    static func bundledOrbital() -> ManicSkin? {
++        Bundle.main.url(forResource: "Orbital", withExtension: "manicskin", subdirectory: "Skins").flatMap { ManicSkin(baseURL: $0) }
++    }
++
+     init?(baseURL: URL) {
+         let resources = ManicSkinResourceProvider(baseURL: baseURL)
+         do {
 diff --git a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift b/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift
 index 945c23b..6571954 100644
 --- a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift
@@ -866,10 +884,24 @@ index 945c23b..6571954 100644
  
      var metalLayer: CAMetalLayer {
 diff --git a/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift b/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift
-index 50ea038..715adc3 100644
+index 50ea038..ea12a3b 100644
 --- a/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift
 +++ b/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift
-@@ -175,6 +175,11 @@ final class NativeMetalPresenterHost {
+@@ -151,8 +151,11 @@ final class NativeMetalPresenterHost {
+         }
+         applyPresenterViewport(nil)
+ 
+-        let portraitSkin = session.manicSkinPortraitURL.flatMap { ManicSkin(baseURL: $0) }
+-        let landscapeSkin = session.manicSkinLandscapeURL.flatMap { ManicSkin(baseURL: $0) }
++        // CT-A (Orbital, 3 dic 2026): un juego que abrió Orbital usa el control de Orbital (botones sueltos y transparentes
++        // encima del juego, el mismo en todas las consolas), parado y acostado. Abierto desde DukeX, la piel que elegiste.
++        let orbital = OrbitalJugar.hayJuegoDeOrbital ? ManicSkin.bundledOrbital() : nil
++        let portraitSkin = orbital ?? session.manicSkinPortraitURL.flatMap { ManicSkin(baseURL: $0) }
++        let landscapeSkin = orbital ?? session.manicSkinLandscapeURL.flatMap { ManicSkin(baseURL: $0) }
+         let selectedSkin = portraitSkin ?? landscapeSkin ?? ManicSkin.bundledDefault()
+         if let manicSkinControlsView = ManicSkinTouchControlsView(
+             skin: selectedSkin,
+@@ -175,6 +178,11 @@ final class NativeMetalPresenterHost {
              ]
              NSLayoutConstraint.activate(manicSkinLayoutConstraints)
              self.manicSkinControlsView = manicSkinControlsView
@@ -881,7 +913,7 @@ index 50ea038..715adc3 100644
          }
  
          let exitOverlayView = GameplayExitOverlayView(
-@@ -432,7 +437,18 @@ final class NativeMetalPresenterHost {
+@@ -432,7 +440,18 @@ final class NativeMetalPresenterHost {
      }
  
      private static func canUseScreenForDedicatedExternalDisplay(_ screen: UIScreen) -> Bool {
@@ -901,7 +933,7 @@ index 50ea038..715adc3 100644
      }
  
      private var isUsingExternalGameplayDisplay: Bool {
-@@ -627,7 +643,7 @@ final class NativeMetalPresenterHost {
+@@ -627,7 +646,7 @@ final class NativeMetalPresenterHost {
          guard Self.connectedExternalDisplayWindow == nil else {
              return
          }

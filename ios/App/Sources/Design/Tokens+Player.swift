@@ -25,12 +25,8 @@ extension DS {
         static let skipChain: TimeInterval = 0.7
         /// Un arrastre cancelado se limpia este rato después (para que uno normal termine antes con `onEnded`).
         static let cancelSettle: Duration = .milliseconds(80)
-        /// ×2: deslizar hacia abajo esta distancia, desde donde apoyaste el dedo, lo fija. Si hasta el borde
-        /// de abajo queda menos, se usa ese hueco, pero nunca menos de `fastForwardLockDragMin`. Hacia arriba,
-        /// esta misma distancia lo quita al momento (sin esperar a soltar).
+        /// ×2: cuánto mover el dedo (arriba o abajo, desde donde lo apoyaste) para llenar el círculo y fijarlo.
         static let fastForwardLockDrag: CGFloat = 60
-        /// Lo menos que puede medir el deslizamiento hacia abajo cuando el dedo ya está cerca del borde.
-        static let fastForwardLockDragMin: CGFloat = 40
         /// A cuántos segundos del destino ya se da por llegado un salto (el pulgar vuelve a seguir el avance).
         static let seekArrived: Double = 2
         static let axisThreshold = CGFloat(DesignTokens.Gesture.axisThreshold)
@@ -78,9 +74,8 @@ extension DS {
 
     /// El reproductor: el video en vertical, «Audio y subtítulos» (a la derecha en horizontal, bajo el video en vertical) y los controles.
     enum PlayerPanel {
-        /// «Saltar intro»: la raya de abajo que se llena mientras pasa la intro (cuánto falta, como en Netflix).
-        static let skipProgressHeight: CGFloat = 3
-        /// Cada cuánto avanza (lo que tarda el motor en dar la posición): la raya corre pareja, sin saltos.
+        /// «Saltar intro» se llena mientras pasa la intro: cada cuánto da la posición el motor (entre uno y otro avanza solo con
+        /// el reloj, hasta 4 de estos sin aviso antes de esperar).
         static let skipProgressStep: Double = 0.5
         /// «Audio y subtítulos» entra creciendo un poco desde su orilla (Fernando, 25 nov 2026: «no me encanta» cómo salía).
         static let dockEnterScale: CGFloat = 0.94
@@ -175,6 +170,8 @@ extension DS {
         static let menuWidth: CGFloat = 272
         /// «Siguiente episodio»: el ancho de la imagen del episodio y el anillo de la cuenta atrás en «Ver ahora».
         static let upNextThumb: CGFloat = 96, ring: CGFloat = 22, ringWidth: CGFloat = 2.5
+        /// El círculo del ×2: una línea fina, como el de X y como los demás anillos finos de Orbital (1.5, el del calendario).
+        static let speedRingWidth: CGFloat = 1.5
         /// El degradado oscuro de arriba (detrás del nombre y el episodio), para leerlos sobre un video claro.
         static let topScrimHeight: CGFloat = 170
         /// El cuadro que se guarda al irse a segundo plano (para tenerlo a la vista al volver): lo más grande que se guarda.
@@ -293,8 +290,9 @@ extension DS {
         static let searchDebounce = UInt64(DesignTokens.Timing.searchDebounce * 1e9), tick = UInt64(DesignTokens.Timing.tick * 1e9)
         static let longPressDelay = DesignTokens.Timing.longPressDelay
         /// ×2: cuánto mantener el dedo en la mitad derecha para que arranque (casi al instante, como YouTube).
-        /// Fijarlo es deslizar hacia abajo sin soltar; hacia arriba lo quita y vuelve a la velocidad previa.
         static let fastForwardStart = 0.3
+        /// Ya fijo, cuánto mantener el dedo para quitarlo (su círculo se vacía en ese rato).
+        static let fastForwardUnlockAfter = 1.5
         /// PO-A: el aviso del ×2 fijo se queda esto al soltar y se va; vuelve con los controles (Fernando, 3 dic 2026: «que
         /// solamente dure un par de segundos y que no tape mucho tiempo»).
         static let fastForwardNoticeFor: Duration = .seconds(2)

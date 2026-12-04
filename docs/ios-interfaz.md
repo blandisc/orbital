@@ -142,7 +142,7 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   sistema (`WindowMetrics.fold`, solo el activo, iOS 27.1) y se pregunta por `foldActive`, `foldAcross` (sobre la mesa) o
   `foldSideways` (de lado); nunca «Duo abierto de pie». Todo lo de abajo sobre mitades y pliegue vale **solo a medio abrir**.
   Lo que no es aire para el pliegue sigue con el Duo abierto (el encabezado en el renglón de la hora, el control y la ficha en
-  la mitad derecha). Lo cuida `DesignRulesTests.testTheFoldOnlyGetsRoomWhenHalfOpen`. Juegos todavía no (su pasada aparte).
+  la mitad derecha). Juegos también (4 dic 2026: «una sola columna que se hace ancha y no dos»): en el Duo la portada y la ficha de un juego son una columna, como Inicio y las películas. Lo cuida `DesignRulesTests.testTheFoldOnlyGetsRoomWhenHalfOpen`.
 - A medio abrir, ningún texto ni botón cruza el pliegue (≈ 40 pt en medio; `WindowMetrics.foldWidth`, `duoHalf`); el arte
   sí, sin franja vacía (FD1-B, Fernando, 30 nov 2026: las filas y cuadrículas corren como en el iPad, `DS.Fold.seam`).
   Por eso el nombre bajo un póster que toca el pliegue se recorre hasta salir de él (`DS.Fold.textInsets`, lo mide la
@@ -871,8 +871,9 @@ frente dice «Jugar aquí» o «Se juega en la TV»; las consolas van al final e
 con «Favoritos» al frente, que abre tus juegos con ese filtro (ya no es fila). Prueba: `testEachGameOnceAndFavoritesIsADoor`. Sin nada jugado, el frente es un juego de tu TV («De tu TV»). La ficha
 lleva el fondo grande con la caja encima y lo que se sabe en piezas con ícono (`GameFactTiles`: jugadores, género, estudio,
 tamaño, dónde se juega, cómo corre, año y tu partida); lo que no se sabe es una pieza menos, nunca un hueco. Acostado
-(más ancho que alto, salvo el Duo de pie), portada y ficha van en dos lados: el arte a la izquierda y lo tuyo a la
-derecha, con su propio desplazamiento; en el Duo abierto cada lado cae en una mitad. Pruebas:
+en un iPhone (más ancho que alto), portada y ficha van en dos lados: el arte a la izquierda y lo tuyo a la
+derecha, con su propio desplazamiento; en el Duo, una columna que se hace ancha (el arte arriba de orilla a orilla, «Jugar»
+del ancho de la columna de una película). Pruebas:
 `GamesPolishUITests.testHomeIsAShowcaseWithRowsByState`, `testFichaHasIconPiecesAndTwoSidesLyingDown`.
 **Las piezas de una ficha miden lo mismo** (3 dic 2026; Fernando, de la ficha de un juego: la de «En tu iPhone» «está más
 grande que las demás»): un dato corto no deja su pieza más chica que la de al lado; en películas y series, los mosaicos de

@@ -1,5 +1,5 @@
 diff --git a/Source/iOS/App/Common/AppDelegate.swift b/Source/iOS/App/Common/AppDelegate.swift
-index 0a08898..1d98780 100644
+index 0a08898..414b27a 100644
 --- a/Source/iOS/App/Common/AppDelegate.swift
 +++ b/Source/iOS/App/Common/AppDelegate.swift
 @@ -46,6 +46,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -11,6 +11,18 @@ index 0a08898..1d98780 100644
      TemporaryServerGame.removeAbandoned()
      // Reconnects remote-library game downloads that ran while iCube was suspended or ended.
      BackgroundGameDownloader.shared.activate()
+@@ -60,6 +62,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
+       } catch {
+         NSLog("Bundled controller skin could not be installed: %@", error.localizedDescription)
+       }
++      do {
++        try OrbitalControllerSkin.installIfNeeded()   // CT-A: el control de Orbital
++      } catch {
++        NSLog("Bundled controller skin could not be installed: %@", error.localizedDescription)
++      }
+     }
+     #endif
+     // No game is running at launch, so a Live Activity still on screen belongs to a run that was
 diff --git a/Source/iOS/App/Common/Orbital/OrbitalJugar.swift b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
 new file mode 100644
 index 0000000..58a8e80
@@ -407,6 +419,66 @@ index 0c537dd..bf5d427 100644
  		<!-- Sibling emulator apps (see Common/Ecosystem/EcosystemSchemes.swift):
  		     Provenance for gameInfo callbacks and the "Send to Provenance" probe,
  		     iFly for the Connected Apps settings leaf. -->
+diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/BundledControllerSkins.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/BundledControllerSkins.swift
+index cd7cc4a..16445d2 100644
+--- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/BundledControllerSkins.swift
++++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/BundledControllerSkins.swift
+@@ -93,4 +93,34 @@ enum BundledControllerSkins {
+     defaults.set(true, forKey: seedKey)
+   }
+ }
++
++// CT-A (Orbital, 3 dic 2026): el control de Orbital (botones sueltos y transparentes encima del juego, el mismo en todas las
++// consolas). Lo arma `ios/Engines/OrbitalDeltaMotor/Piel/piel-transparente.swift` en el repo de Orbital. Un juego que abrió
++// Orbital lo usa siempre; uno abierto desde iCube, lo que elegiste en iCube. (Aquí y no en su archivo: así no hay que volver
++// a generar el proyecto.)
++
++@MainActor
++enum OrbitalControllerSkin {
++  static let identifier = "mx.iracheta.orbital.piel.gamecube"
++  /// La versión instalada (la huella del archivo): si Orbital cambia el control, se vuelve a instalar.
++  static let installedKey = "orbital.controlDeOrbital.huella"
++
++  static func installIfNeeded(library: SkinLibrary = .shared, defaults: UserDefaults = .standard, bundle: Bundle = .main) throws {
++    guard let archive = bundle.url(forResource: "orbital-gamecube", withExtension: "manicskin", subdirectory: "BundledSkins") else { return }
++    let data = try Data(contentsOf: archive)
++    let huella = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
++    let installed = library.skins.first { $0.id == identifier }
++    guard installed == nil || defaults.string(forKey: installedKey) != huella else { return }
++    if let installed { try library.delete(installed) }
++    _ = try library.importSkin(from: archive)
++    defaults.set(huella, forKey: installedKey)
++  }
++
++  /// El control de Orbital si el juego lo abrió Orbital y es el control de GameCube.
++  static func override(for padKind: TouchOverlayPadKind, library: SkinLibrary) -> InstalledSkin? {
++    guard padKind == .gameCube, OrbitalJugar.juegoDeOrbital != nil else { return nil }
++    return library.skins.first { $0.id == identifier }
++  }
++}
++
+ #endif
+diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift
+index 034f203..5c04e91 100644
+--- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift
++++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift
+@@ -199,13 +199,15 @@ final class SkinLibrary: ObservableObject {
+   }
+ 
+   func selectedSkin(for padKind: TouchOverlayPadKind, orientation: TouchOverlayOrientation, family: SkinFamily? = nil) -> InstalledSkin? {
++    if family == nil, let orbital = OrbitalControllerSkin.override(for: padKind, library: self) { return orbital }   // CT-A
+     guard let id = selection[selectionKey(padKind, orientation, family)] else { return nil }
+     return skins.first { $0.id == id && SkinFamily(gameType: $0.gameType) == family && $0.gameType.padKinds.contains(padKind) }
+   }
+ 
+   /// Skip resolving the active pad if neither its family nor the default could have a pick.
+   func hasSelection(orientation: TouchOverlayOrientation, family: SkinFamily? = nil) -> Bool {
+-    TouchOverlayPadKind.allCases.contains {
++    if OrbitalControllerSkin.override(for: .gameCube, library: self) != nil { return true }   // CT-A
++    return TouchOverlayPadKind.allCases.contains {
+       selection[selectionKey($0, orientation, family)] != nil || selection[selectionKey($0, orientation, nil)] != nil
+     }
+   }
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCButton.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCButton.swift
 index cbaae71..afb5685 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCButton.swift

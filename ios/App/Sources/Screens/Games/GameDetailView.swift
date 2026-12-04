@@ -173,8 +173,10 @@ struct GameDetailView: View {
 
     /// El fondo ancho de la TV con su logo encima, como la ficha de una película (UX1-B); sin fondo, la portada.
     /// El Duo abierto y de pie (o a medio abrir): la portada llega hasta el pliegue.
-    /// Acostado en un iPhone (o el Duo abierto y acostado): dos lados (JH-A).
-    private var twoSides: Bool { WindowMetrics.column.width > WindowMetrics.column.height && !duoStand }
+    /// Acostado en un iPhone: dos lados (JH-A). El Duo abierto y acostado, como la ficha de una película (Fernando, 4 dic
+    /// 2026: «una sola columna que se hace ancha y no dos»): el fondo de orilla a orilla arriba y lo demás debajo; a medio
+    /// abrir, los botones y el texto se quedan en la mitad izquierda (`DS.Fold.half`), sin cruzar el pliegue.
+    private var twoSides: Bool { WindowMetrics.column.width > WindowMetrics.column.height && !WindowMetrics.duoInner }
 
     /// El nombre, la acción, tu partida, las piezas y de qué trata (de pie bajo el fondo; acostado, a la derecha).
     @ViewBuilder private func details(_ game: GameItem) -> some View {
@@ -186,7 +188,7 @@ struct GameDetailView: View {
                 DataLine(parts: game.dataParts, color: DS.textMuted)
             }
             VStack(alignment: .leading, spacing: DS.Space.s4) {
-                actions(game).frame(maxWidth: DS.Fold.splits ? DS.Fold.half : nil, alignment: .leading)   // los botones no cruzan el pliegue
+                actions(game)
                 cloudProblem(game)
                 if let phone = game.phoneGame, phone.partida != nil, game.place == .phone, game.playable {
                     // Fase 6 (PJ1-A cumplido): la fila abre tus partidas de verdad, con la foto de dónde te quedaste.
@@ -220,6 +222,7 @@ struct GameDetailView: View {
                 if let hint = game.versionHint { Text(hint).recipe(.footnote, color: DS.eyebrow) }
                 if game.place == .tv, game.downloadable { Text(Self.downloadNote(cloud: game.cloud?.ready == true, notifies: canNotify)).recipe(.footnote, color: DS.textMuted) }
             }
+            .frame(maxWidth: actionsWidth, alignment: .leading)
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 DSSectionHead(title: Text("Detalles"))
                 GameFactTiles(game: game, spansFold: !twoSides)   // JF-A: las piezas con ícono
@@ -231,6 +234,13 @@ struct GameDetailView: View {
                     .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)
             }
         }
+    }
+
+    /// Lo que se hace (la acción y lo que le pasa a tu partida), como la columna de la ficha de una película: a medio abrir, en
+    /// la mitad izquierda (no cruza el pliegue); en el Duo abierto, el ancho de la columna de la ficha ancha («Jugar» de
+    /// orilla a orilla en 951 pt se veía como una barra); en el iPhone, todo el ancho.
+    private var actionsWidth: CGFloat? {
+        DS.Fold.splits ? DS.Fold.half : WindowMetrics.duoInner ? DS.TitleAction.wideColumn : nil
     }
 
     private var duoStand: Bool { WindowMetrics.foldAcross }   // solo a medio abrir: abierto del todo, la pantalla entera

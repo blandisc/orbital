@@ -153,8 +153,10 @@ struct GamesHome: View {
         return (Array(catalog.visible.filter { $0.place == .tv && $0.playable && $0.art.hero != nil }.prefix(1)), true)
     }
 
-    /// Acostado en un iPhone (o el Duo abierto y acostado): dos lados (JH-A); a medio abrir, de pie, no.
-    private var twoSides: Bool { WindowMetrics.column.width > WindowMetrics.column.height && !WindowMetrics.foldAcross }
+    /// Acostado en un iPhone: dos lados (JH-A). En el Duo abierto, no (Fernando, 4 dic 2026: «que en modo abierto acostado se
+    /// vea igual que las otras pantallas, una sola columna que se hace ancha y no dos»): como Inicio, la portada de orilla a
+    /// orilla arriba y las filas debajo (abierto o a medio abrir, de pie o acostado).
+    private var twoSides: Bool { WindowMetrics.column.width > WindowMetrics.column.height && !WindowMetrics.duoInner }
 
     /// «Elegir por mí»: uno de los que se juegan aquí.
     private var pickable: [GameItem] { catalog.onPhone.filter(\.playable) }

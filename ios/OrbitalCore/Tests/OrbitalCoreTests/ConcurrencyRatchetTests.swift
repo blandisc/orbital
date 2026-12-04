@@ -31,3 +31,23 @@ final class ConcurrencyRatchetTests: XCTestCase {
         }
     }
 }
+
+/// Regla: lo que iOS avisa desde otro hilo no se cierra la app (Fernando, 4 dic 2026: Orbital se cerraba al salir del
+/// reproductor porque el aviso de error del giro llegaba fuera del hilo principal). Todo aviso de `requestGeometryUpdate`
+/// se marca `@Sendable` y vuelve al principal él mismo.
+final class SystemCallbackThreadTests: XCTestCase {
+    func testGeometryCallbacksAreSendable() throws {
+        var repo = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { repo.deleteLastPathComponent() }
+        let root = repo.appendingPathComponent("ios/App/Sources")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).allObjects
+        var offenders: [String] = []
+        for case let file as URL in files where file.pathExtension == "swift" {
+            for (i, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated()
+            where line.contains(".requestGeometryUpdate(") && line.contains("{") && !line.contains("@Sendable") {
+                offenders.append("\(file.lastPathComponent):\(i + 1)")
+            }
+        }
+        XCTAssertEqual(offenders, [], "El aviso de requestGeometryUpdate llega en otro hilo: márcalo `{ @Sendable _ in … }`")
+    }
+}

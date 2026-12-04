@@ -33,7 +33,9 @@ public struct GameEngine: Equatable, Sendable {
     /// (3004) y volvió el 3 dic 2026 por la noche, ya probado ahí con el motor 2 y su vigilante (Battlefront II, ~5 s).
     public static let dukex = GameEngine(id: "dukex", name: "DukeX", scheme: "dukex", ours: true, needsJIT: true,
                                          rapidBundleID: "mx.iracheta.orbital.xbox")
-    public static let icube = GameEngine(id: "icube", name: "iCube", scheme: "dolphinios", ours: true, needsJIT: true)
+    /// JT-B: GameCube también abre con el modo rápido de Orbital (Pikmin, probado en el iPhone de Fer el 3 dic, noche).
+    public static let icube = GameEngine(id: "icube", name: "iCube", scheme: "dolphinios", ours: true, needsJIT: true,
+                                         rapidBundleID: "mx.iracheta.orbital.gamecube")
     public static let olympus = GameEngine(id: "olympus", name: "Olympus", scheme: "mx.iracheta.orbital.olympus", ours: true, needsJIT: true)
     public static let marioParty = GameEngine(id: "mps", name: "Mario Party Superstars", scheme: "orbital-mps", ours: true,
                                               needsJIT: false, fromMac: true)
