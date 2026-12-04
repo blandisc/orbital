@@ -98,11 +98,13 @@ extension View {
 struct DSMoreMenu<Content: View>: View {
     /// TC-B: en una fila de teclas del control, «Más» es otra tecla (la misma `ActionTileLabel` de las teclas), no un círculo.
     var key = false
+    /// Entre las tarjetas de acción de una ficha (la de un juego, 4 dic 2026): otra tarjeta, no un círculo.
+    var tile = false
     @ViewBuilder var content: Content
 
     var body: some View {
-        if key {
-            Menu { content } label: { ActionTileLabel(style: .key, title: Text("Más"), symbol: "ellipsis") }
+        if key || tile {
+            Menu { content } label: { ActionTileLabel(style: key ? .key : .title, title: Text("Más"), symbol: "ellipsis") }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Más"))
         } else {

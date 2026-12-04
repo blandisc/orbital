@@ -9,6 +9,8 @@ struct GamesHome: View {
     let open: (GameRoute) -> Void
     /// Todos tus juegos con un filtro (Favoritos).
     var openAll: (GamesAllRoute) -> Void = { _ in }
+    /// Tus juegos en el iPhone (su renglón, cuando no sale la fila «En tu iPhone»).
+    var openPhone: () -> Void = {}
     @Environment(GamesCatalog.self) private var catalog
     @Environment(AppEnvironment.self) private var env
     @Environment(\.colorScheme) private var scheme
@@ -98,7 +100,7 @@ struct GamesHome: View {
                             }
                         }
                     }
-                    shortcuts
+                    shortcuts(phoneRow: phone.isEmpty)
                     consoles
                 }
                 .padding(.top, hero.games.isEmpty || sides ? DS.Layout.screenTop : 0)
@@ -120,23 +122,10 @@ struct GamesHome: View {
         .toolbarTitleDisplayMode(TopRow.tabsInLogoRow || !hero.games.isEmpty ? .inline : .inlineLarge)   // como Buscar: el título en el renglón de los botones, sin un renglón vacío arriba
         .toolbarBackground((hero.games.isEmpty || scrolled) && !sides ? .automatic : .hidden, for: .navigationBar)
         .toolbar {
-            // EJ-B (Fernando, 3 dic 2026: «la parte de arriba debería ser la misma también en juegos»): como Inicio, un botón
-            // propio y tu foto, que abre Ajustes (ahí viven los de juegos, AJ-A). El botón propio son tus juegos en el iPhone, a
-            // un toque haya algo bajado o no (DJ-A); el numerito dice cuántos bajan. «Elegir por mí» bajó a la tira de consolas.
-            ToolbarItem(placement: .topBarTrailing) {
-                HStack(spacing: DS.Space.s4) {
-                    NavigationLink(value: GamesPhoneRoute()) {
-                        Image(systemName: "arrow.down.circle").font(DS.TextRecipe.section.font)
-                            .overlay(alignment: .topTrailing) { if !catalog.downloading.isEmpty { DSCountBadge(count: catalog.downloading.count) } }
-                    }
-                    .accessibilityLabel(Text("Juegos en tu iPhone"))
-                    .accessibilityValue(catalog.downloading.isEmpty ? Text(verbatim: "") : Text("\(catalog.downloading.count) bajando"))
-                    .accessibilityIdentifier("games-downloads")
-                    ProfileButton()
-                }
-                .buttonStyle(.plain).foregroundStyle(DS.text)
-                .fixedSize()
-            }
+            // EJ-B (Fernando, 3 dic 2026): como Inicio, tu foto, que abre Ajustes (ahí viven los de juegos, AJ-A). Tus juegos en
+            // el iPhone ya no van aquí arriba (Fernando, 4 dic 2026: «hay que ponerlo abajo en el cuerpo principal»): los abre el
+            // encabezado de «En tu iPhone» o, si esa fila no sale, su renglón junto a «Favoritos» (DJ-A: siempre a un toque).
+            ToolbarItem(placement: .topBarTrailing) { ProfileButton().buttonStyle(.plain).foregroundStyle(DS.text).fixedSize() }
         }
         .fullScreenCover(item: $playing) { game in
             GameLaunchView(game: game) { _ in playing = nil }.environment(env).environment(catalog).duoBars()
@@ -157,6 +146,14 @@ struct GamesHome: View {
     /// vea igual que las otras pantallas, una sola columna que se hace ancha y no dos»): como Inicio, la portada de orilla a
     /// orilla arriba y las filas debajo (abierto o a medio abrir, de pie o acostado).
     private var twoSides: Bool { WindowMetrics.column.width > WindowMetrics.column.height && !WindowMetrics.duoInner }
+
+    /// Lo que dice el renglón de tus juegos en el iPhone: lo que baja, cuántos hay o qué se hace para tener alguno.
+    private var phoneDetail: Text {
+        let downloading = catalog.downloading.filter { !$0.shelf.halted }.count
+        if downloading > 0 { return Text("\(downloading) bajando") }
+        if !catalog.onPhone.isEmpty { return GameConsole.countText(catalog.onPhone.count) }
+        return Text("Baja uno de la TV y juégalo sin ella")
+    }
 
     /// «Elegir por mí»: uno de los que se juegan aquí.
     private var pickable: [GameItem] { catalog.onPhone.filter(\.playable) }
@@ -188,9 +185,16 @@ struct GamesHome: View {
 
     /// QJ-D (Fernando, 3 dic 2026: «en tus consolas quiero que nada más salgan consolas. Lo de favoritos y elegir para mí,
     /// ponlo en otro lugar»): dos renglones propios antes de las consolas. Abren algo (no repiten juegos de arriba, PJ-A).
-    @ViewBuilder private var shortcuts: some View {
-        if !catalog.favorites.isEmpty || !pickable.isEmpty {
+    /// `phoneRow`: la fila «En tu iPhone» no salió (nada bajado o ya está todo arriba), así que tus juegos en el iPhone van
+    /// aquí, en su renglón: se llega a un toque haya algo o no (DJ-A), sin un botón arriba (4 dic 2026).
+    @ViewBuilder private func shortcuts(phoneRow: Bool) -> some View {
+        if phoneRow || !catalog.favorites.isEmpty || !pickable.isEmpty {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
+                if phoneRow {
+                    DSRow(title: Text("Juegos en tu iPhone"), detail: phoneDetail, symbol: "arrow.down.circle", tint: DS.accent,
+                          accessory: .chevron) { openPhone() }
+                        .accessibilityIdentifier("games-downloads")
+                }
                 if !catalog.favorites.isEmpty {
                     DSRow(title: Text("Favoritos"), detail: GameConsole.countText(catalog.favorites.count), symbol: DS.Favorites.symbolFilled,
                           tint: DS.Favorites.filled, accessory: .chevron) { openAll(GamesAllRoute(filter: .favorites)) }
@@ -360,6 +364,7 @@ struct GamesPhoneRoute: Hashable {}
 /// abre desde la portada de Juegos.
 struct GamesPhoneView: View {
     @Environment(GamesCatalog.self) private var catalog
+    @Environment(AppEnvironment.self) private var env
     /// QJ-A (Fernando, 3 dic 2026: «en juegos descargados que también le puedas dar como a la derecha para eliminarlo»): el
     /// juego que deslizaste para quitar; se pregunta antes, porque volver a bajarlo tarda.
     @State private var removing: GameItem?
@@ -368,31 +373,37 @@ struct GamesPhoneView: View {
         let downloading = catalog.downloading + catalog.preparing.filter { $0.place != .phone }   // Switch: lo que tu Mac prepara
         let here = GameOrder.recent.apply(catalog.onPhone)
         let cloud = catalog.games.filter { $0.place == .tv && $0.downloadable && $0.playable }
-        let used = here.reduce(0) { $0 + $1.gigabytes }
         ScrollView {
-            VStack(alignment: .leading, spacing: DS.Layout.betweenSections) {
-                if used > 0 {
-                    Text("Ocupan \(GameItem.sizeText(used)) · te quedan \(catalog.freeGigabytes) GB libres").recipe(.footnote, color: DS.textMuted)
-                }
-                if !downloading.isEmpty {
-                    section(Text("Bajando"), eyebrow: nil, downloading)
-                }
-                if !here.isEmpty {
-                    section(Text("En tu iPhone"), eyebrow: Text("Juegas sin la TV"), here)
-                }
-                if !cloud.isEmpty {
-                    section(Text("Para bajar"), eyebrow: Text("Viven en la TV"), cloud)
-                }
-                if downloading.isEmpty, here.isEmpty, cloud.isEmpty {
-                    DSEmptyState(symbol: "arrow.down.circle", title: Text("Nada bajado todavía"),
-                                 message: Text("En la ficha de un juego, «Bajar de la TV»."), fills: false)
+            Group {
+                if DS.Fold.splits && !cloud.isEmpty {
+                    // A medio abrir y acostado, una mitad cada uno (como Descargas): a la izquierda lo tuyo, a la derecha lo que
+                    // se puede bajar; el pliegue cae entre las dos.
+                    FoldHalves(splits: true, alignment: .top) {
+                        mine(here: here, downloading: downloading)
+                    } trailing: {
+                        section(Text("Para bajar"), eyebrow: Text("Viven en la TV"), cloud)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: DS.Layout.betweenSections) {
+                        mine(here: here, downloading: downloading)
+                        if !cloud.isEmpty { section(Text("Para bajar"), eyebrow: Text("Viven en la TV"), cloud) }
+                    }
+                    // Una lista se lee en una columna: en pantallas anchas (el Duo abierto, el iPad) al centro, como Descargas
+                    // (Fernando, 4 dic 2026, del Duo abierto y acostado: «no se ve muy bien»; iba pegada a la izquierda).
+                    .frame(maxWidth: DS.TitleAction.wideReading)
+                    .frame(maxWidth: .infinity)
                 }
             }
             .padding(.horizontal, DS.Space.gutter)
             .padding(.top, DS.Layout.screenTop)
             .padding(.bottom, DS.Layout.screenBottom)
-            .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)   // una lista se lee en una columna
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .top) {
+                if downloading.isEmpty, here.isEmpty, cloud.isEmpty {
+                    DSEmptyState(symbol: "arrow.down.circle", title: Text("Nada bajado todavía"),
+                                 message: Text("En la ficha de un juego, «Bajar de la TV»."), fills: false)
+                        .padding(.top, DS.Layout.screenTop)
+                }
+            }
         }
         .swipesRows()
         .background(Backdrop())
@@ -414,6 +425,34 @@ struct GamesPhoneView: View {
     private func askDetail(_ game: GameItem?) -> Text {
         guard let game else { return Text(verbatim: "") }
         return Text("Liberas \(game.sizeText). Tu partida se queda en la TV; para volver a jugar aquí hay que bajarlo otra vez.")
+    }
+
+    /// Lo tuyo: el espacio (como Descargas, por consola en su color), lo que baja y lo que ya está aquí.
+    @ViewBuilder private func mine(here: [GameItem], downloading: [GameItem]) -> some View {
+        VStack(alignment: .leading, spacing: DS.Layout.betweenSections) {
+            if !here.isEmpty { storage(here) }
+            if !downloading.isEmpty { section(Text("Bajando"), eyebrow: nil, downloading) }
+            if !here.isEmpty { section(Text("En tu iPhone"), eyebrow: Text("Juegas sin la TV"), here) }
+        }
+    }
+
+    /// La barra de espacio de Descargas (`StorageBar`): tus juegos por consola, cada una en su color (las tres que más
+    /// ocupan; el resto, «Otras consolas»), lo de las otras apps y lo libre.
+    private func storage(_ here: [GameItem]) -> some View {
+        let gb: Double = 1_000_000_000
+        let byConsole = Dictionary(grouping: here, by: \.console.id).map { (id: $0.key, console: $0.value[0].console, bytes: $0.value.reduce(0) { $0 + $1.gigabytes }) }
+            .sorted { $0.bytes > $1.bytes }
+        var parts = byConsole.prefix(DS.Games.storageConsoles).map {
+            StorageBar.Part(id: $0.id, label: Text($0.console.name), bytes: Int64($0.bytes * gb), color: DS.Games.ConsoleTint.color($0.id))
+        }
+        let rest = byConsole.dropFirst(DS.Games.storageConsoles).reduce(0) { $0 + $1.bytes }
+        if rest > 0 { parts.append(.init(id: "otras", label: Text("Otras consolas"), bytes: Int64(rest * gb), color: DS.accent)) }
+        let free = Int64(catalog.freeGigabytes) * Int64(gb)
+        let total = catalog.live ? DiskSpace.totalBytes() : DS.Games.demoDiskBytes
+        return StorageBar(parts: parts, free: free, total: total, format: { ByteSize.text($0, locale: env.uiLocale) }, used: { Text("Tus juegos usan \($0)") })
+            .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s4)
+            .dsCard(.card)
+            .accessibilityIdentifier("games-phone-storage")
     }
 
     private func section(_ title: Text, eyebrow: Text?, _ games: [GameItem]) -> some View {

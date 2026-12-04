@@ -18,6 +18,8 @@ struct StorageBar: View {
     let free: Int64
     let total: Int64
     let format: (Int64) -> String
+    /// La cifra de arriba: «Orbital usa 7 GB» (Descargas) o «Tus juegos usan 7 GB» (Juegos en tu iPhone).
+    var used: (String) -> Text = { Text("Orbital usa \($0)") }
 
     /// Lo de Orbital (la suma de sus partes) y lo de las otras apps (lo que no es de Orbital ni está libre).
     private var mine: Int64 { parts.reduce(0) { $0 + $1.bytes } }
@@ -29,7 +31,7 @@ struct StorageBar: View {
             // Arriba, las dos cifras que importan: cuánto usa Orbital y cuánto queda (Fernando, 2 nov 2026, I1). Lo de Orbital
             // casi no se ve en la barra frente a todo el teléfono; dicho con su número, sí.
             HStack(alignment: .firstTextBaseline) {
-                Text("Orbital usa \(format(mine))").recipe(.cardTitle)
+                used(format(mine)).recipe(.cardTitle)
                 Spacer()
                 Text("\(format(free)) libres").recipe(.footnote, color: low ? DS.warning : DS.textMuted)
             }

@@ -28,6 +28,10 @@ extension DS {
         }
         /// El ancho de una caja en las tiras (Favoritos) y de la tarjeta ancha (Recientes).
         static let boxWidth: CGFloat = 104
+        /// La barra de espacio de «Juegos en tu iPhone»: las consolas que van con su color (las demás, juntas) y, en la
+        /// muestra, la capacidad de un iPhone de 256 GB.
+        static let storageConsoles = 3
+        static let demoDiskBytes: Int64 = 256_000_000_000
         /// La foto de dónde te quedaste en la fila «Partidas» de la ficha (fase 6), a lo ancho de dos dedos.
         static let savePhotoWidth: CGFloat = 88
         static let wideWidth: CGFloat = 248

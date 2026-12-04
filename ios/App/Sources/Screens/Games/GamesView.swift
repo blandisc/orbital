@@ -15,7 +15,7 @@ struct GamesTab: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            GamesHome(open: { path.append($0) }, openAll: { path.append($0) })
+            GamesHome(open: { path.append($0) }, openAll: { path.append($0) }, openPhone: { path.append(GamesPhoneRoute()) })
                 .navigationDestination(for: GameConsoleRoute.self) { GameConsoleView(console: $0.console) }
                 .navigationDestination(for: GamesAllRoute.self) { GameConsoleView(filter: $0.filter) }
                 .navigationDestination(for: GameRoute.self) { GameDetailView(id: $0.id, autoPlay: $0.play) }
@@ -54,7 +54,7 @@ struct GamesTab: View {
         if request == GameReady.downloadsRequest { path.append(GamesPhoneRoute()) } else { path.append(GameRoute(id: request, play: true)) }
     }
 
-    /// `-demo-game <id>` abre la ficha de un juego; `-demo-games-console <id>` una consola; `-demo-games-empty` la TV sin catálogo.
+    /// `-demo-game <id>` abre la ficha de un juego; `-demo-games-console <id>` una consola; `-demo-games-empty` la TV sin catálogo; `-demo-games-phone`, Juegos en tu iPhone.
     private func openDemo() {
         if Demo.has("-demo-games-empty") { catalog.games = []; catalog.reachable = false }
         if Demo.has("-demo-games-offline") { catalog.reachable = false }
@@ -76,6 +76,7 @@ struct GamesTab: View {
         if let id = Demo.value(after: "-demo-game") { path.append(GameRoute(id: id)) }
         if let id = Demo.value(after: "-demo-game-saves") { path.append(GameRoute(id: id)) }   // la ficha abre la hoja
         if Demo.has("-demo-games-settings") { path.append(SettingsRoute()) }   // Ajustes › Juegos (AJ-A): la abre `SettingsView`
+        if Demo.has("-demo-games-phone") { path.append(GamesPhoneRoute()) }   // Juegos en tu iPhone
     }
 }
 

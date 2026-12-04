@@ -36,6 +36,15 @@ extension DesignRulesTests {
             let line = try XCTUnwrap(file.lines.first { $0.contains("var twoSides: Bool") }, "\(name): sin `twoSides`")
             XCTAssertTrue(line.contains("!WindowMetrics.duoInner"), "\(name): acostado en el Duo abierto se parte en dos lados")
         }
+        // Una sola ficha (Fernando, 4 dic 2026: «más similar la ficha de los juegos a las películas para que se sienta la
+        // misma aplicación»): el arte en tarjeta que se hace ancho en oscuro y la fila de mosaicos bajo el botón principal,
+        // las mismas piezas en la de películas y la de juegos; nada de botones redondos sueltos junto a «Jugar».
+        for name in ["Screens/TitleView.swift", "Games/GameDetailView.swift"] {
+            let text = try XCTUnwrap(files.first { $0.path.hasSuffix(name) }, name).lines.joined(separator: "\n")
+            XCTAssertTrue(text.contains("BleedArt(") && text.contains("ActionTileRow"), "\(name): la ficha usa BleedArt y ActionTileRow")
+        }
+        let game = try XCTUnwrap(files.first { $0.path.hasSuffix("Games/GameDetailView.swift") }).lines.joined(separator: "\n")
+        XCTAssertFalse(game.contains("DSIconButton("), "La ficha de un juego no trae botones redondos: van en la fila de mosaicos")
         let imagery = try XCTUnwrap(files.first { $0.name == "Tokens+Imagery.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(imagery.contains("static var splits: Bool { WindowMetrics.foldSideways &&"),
                       "Partir en dos mitades solo a medio abrir (`foldSideways`), no con el Duo abierto del todo")

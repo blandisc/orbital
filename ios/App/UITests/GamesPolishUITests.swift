@@ -158,8 +158,9 @@ final class GamesPolishUITests: XCTestCase {
         XCTAssertTrue(text(app, "Halo 2, solo en la TV").exists)
     }
 
-    /// DS-A: «Bajando» y «En tu iPhone» son una sola fila; lo que baja va al frente. DJ-A: el botón de arriba abre «Juegos en
-    /// tu iPhone» aunque no haya nada bajando. DS-B: el destacado ya no dice «Seguir jugando» (esa es la fila de abajo).
+    /// DS-A: «Bajando» y «En tu iPhone» son una sola fila; lo que baja va al frente. «Juegos en tu iPhone» ya no es un botón
+    /// arriba junto a los ajustes (Fernando, 4 dic 2026): el encabezado de la fila lo abre. DS-B: el destacado ya no dice
+    /// «Seguir jugando» (esa es la fila de abajo).
     func testOneRowForYourPhoneAndADoorAlwaysThere() {
         let app = launch(["-demo-game-states"])
         let head = app.buttons["games-on-phone"]
@@ -167,9 +168,8 @@ final class GamesPolishUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Bajando"].exists, "ya no hay fila «Bajando» aparte")
         XCTAssertTrue(text(app, "1 bajando").exists, "solo cuenta lo que sí baja (lo detenido no)")
         XCTAssertTrue(text(app, "Lo último que jugaste").exists, "el destacado no repite «Seguir jugando»")
-        let door = app.buttons["games-downloads"]
-        XCTAssertTrue(door.exists, "la puerta a tus juegos en el iPhone, arriba")
-        door.tap()
+        XCTAssertFalse(app.navigationBars.buttons["games-downloads"].exists, "ya no hay botón arriba")
+        head.tap()
         XCTAssertTrue(app.navigationBars["Juegos en tu iPhone"].waitForExistence(timeout: 5))
     }
 

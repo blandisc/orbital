@@ -4969,6 +4969,17 @@
         }
       }
     },
+    "Baja uno de la TV y juégalo sin ella": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get one from the TV and play without it"
+          }
+        }
+      }
+    },
     "Bajando": {
       "extractionState": "manual",
       "localizations": {
@@ -16303,6 +16314,17 @@
         }
       }
     },
+    "Favorito": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorite"
+          }
+        }
+      }
+    },
     "Favoritos": {
       "extractionState": "manual",
       "localizations": {
@@ -18653,17 +18675,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The TV is requesting it with another account"
-          }
-        }
-      }
-    },
-    "La TV lo sube para que lo bajes fuera de casa": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your TV uploads it so you can download it away from home"
           }
         }
       }
@@ -26515,39 +26526,6 @@
         }
       }
     },
-    "Ocupan %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ used"
-          }
-        }
-      }
-    },
-    "Ocupan %@ · te quedan %@ GB libres": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Using %@ · %@ GB free"
-          }
-        }
-      }
-    },
-    "Ocupan %@ · te quedan %lld GB libres": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Using %@ · %lld GB free"
-          }
-        }
-      }
-    },
     "Olvidar": {
       "extractionState": "manual",
       "localizations": {
@@ -27121,6 +27099,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Other apps"
+          }
+        }
+      }
+    },
+    "Otras consolas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other consoles"
           }
         }
       }
@@ -42403,6 +42392,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your games"
+          }
+        }
+      }
+    },
+    "Tus juegos usan %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your games use %@"
           }
         }
       }

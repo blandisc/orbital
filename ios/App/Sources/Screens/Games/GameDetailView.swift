@@ -13,6 +13,9 @@ struct GameDetailView: View {
     /// CD-B: el juego acaba de quedar en tu iPhone (la palomita sobre su arte, la vibración de «listo»).
     @State private var celebrating = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
+    /// Lo alto del reloj y la barra: en oscuro el arte sube detrás (como la ficha de una película).
+    @State private var topInset: CGFloat = 0
     @Environment(GamesCatalog.self) private var catalog
     @Environment(AppEnvironment.self) private var env
     @State private var launching = false
@@ -58,14 +61,15 @@ struct GameDetailView: View {
                 } else {
                     ScrollView {
                         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                            hero(game)
+                            if movieHero { cardHero(game) } else { hero(game) }
                             details(game).padding(.horizontal, DS.Space.gutter)
                         }
                         .padding(.bottom, DS.Layout.screenBottom)
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
                 }
             }
-            .ignoresSafeArea(edges: twoSides ? [] : .top)
+            .ignoresSafeArea(edges: twoSides || movieHero ? [] : .top)
             .background(Backdrop())
             .navigationBarTitleDisplayMode(.inline)
             .fullScreenCover(isPresented: $launching) {
@@ -189,6 +193,7 @@ struct GameDetailView: View {
             }
             VStack(alignment: .leading, spacing: DS.Space.s4) {
                 actions(game)
+                tiles(game)
                 cloudProblem(game)
                 if let phone = game.phoneGame, phone.partida != nil, game.place == .phone, game.playable {
                     // Fase 6 (PJ1-A cumplido): la fila abre tus partidas de verdad, con la foto de dónde te quedaste.
@@ -223,16 +228,17 @@ struct GameDetailView: View {
                 if game.place == .tv, game.downloadable { Text(Self.downloadNote(cloud: game.cloud?.ready == true, notifies: canNotify)).recipe(.footnote, color: DS.textMuted) }
             }
             .frame(maxWidth: actionsWidth, alignment: .leading)
+            // Como la sinopsis de una película: de qué trata, justo bajo las acciones; «Detalles» al final.
+            if let about = game.about {
+                FoldingText(text: about, lines: DS.TitleAction.synopsisLines, identifier: "game-about-more")
+                    .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)
+            }
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 DSSectionHead(title: Text("Detalles"))
                 GameFactTiles(game: game, spansFold: !twoSides)   // JF-A: las piezas con ícono
                 facts(game)
             }
             .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)
-            if let about = game.about {
-                FoldingText(text: about, lines: DS.TitleAction.synopsisLines, identifier: "game-about-more")
-                    .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)
-            }
         }
     }
 
@@ -242,6 +248,10 @@ struct GameDetailView: View {
     private var actionsWidth: CGFloat? {
         DS.Fold.splits ? DS.Fold.half : WindowMetrics.duoInner ? DS.TitleAction.wideColumn : nil
     }
+
+    /// El arte de la ficha de una película (`cardHero`): en el iPhone de pie. El Duo (abierto o de pie) y lo ancho siguen con
+    /// el suyo, que mide su alto con la pantalla (en 951 pt, la proporción del iPhone dejaba el arte de pantalla y media).
+    private var movieHero: Bool { !twoSides && !WindowMetrics.duoInner && WindowMetrics.column.width <= DS.TitleAction.readableWidth }
 
     private var duoStand: Bool { WindowMetrics.foldAcross }   // solo a medio abrir: abierto del todo, la pantalla entera
 
@@ -254,45 +264,72 @@ struct GameDetailView: View {
             .overlay { LinearGradient(colors: [.clear, DS.bg], startPoint: .center, endPoint: .bottom) }
             // QJ-C (Fernando, 3 dic 2026: «me gustaría que el póster estuviera al lado izquierdo… y tal vez pones el icono del
             // juego del lado derecho»): la caja a la izquierda, donde empieza la lectura, y el logo a la derecha.
-            .overlay(alignment: .bottomTrailing) {
-                if let logo = game.art.logo {
-                    RemoteImage(url: logo, maxPoints: DS.Games.logoMaxPoints) { phase in
-                        if case .success(let image) = phase { image.resizable().scaledToFit() } else { Text(game.title).recipe(.title).multilineTextAlignment(.trailing) }
-                    }
-                    .frame(maxWidth: game.art.hero != nil && game.art.cover != nil ? DS.Games.logoBesideBox : DS.Games.logoMaxPoints,
-                           maxHeight: DS.Games.logoHeight, alignment: .bottomTrailing)
-                    .padding(.horizontal, DS.Space.gutter)
-                    .accessibilityElement().accessibilityLabel(Text(game.title)).accessibilityAddTraits(.isHeader)
-                }
-            }
-            .overlay(alignment: .bottomLeading) {
-                // JF-A: con fondo propio, su caja encima (como el hub de un juego en la consola); sin fondo, el arte ya es la caja.
-                if game.art.hero != nil, let cover = game.art.cover {
-                    GameArt(title: game.title, url: cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
-                        .aspectRatio(game.console.boxAspect, contentMode: .fit)
-                        .frame(width: DS.Games.fichaBox)
-                        .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
-                        // Ya bajado: la misma palomita que en las listas, en la esquina de su caja (en lugar de la pieza
-                        // «Dónde se juega», que no decía nada; Fernando, 3 dic 2026).
-                        .overlay(alignment: .bottomTrailing) {
-                            if game.place == .phone { GamePlaceGlyph(game: game).padding(DS.Space.s1) }
-                        }
-                        .shadow(DS.Elevation.medium)
-                        .padding(.horizontal, DS.Space.gutter)
-                        .accessibilityHidden(true)
-                }
-            }
+            .overlay(alignment: .bottomTrailing) { heroLogo(game).padding(.horizontal, DS.Space.gutter) }
+            .overlay(alignment: .bottomLeading) { heroBox(game).padding(.horizontal, DS.Space.gutter) }
             .opacity(game.playable ? 1 : DS.Games.unavailable)
-            .overlay {
-                // CD-B: la palomita de «listo» se dibuja sobre el arte, con la vibración (la de `WatchedMark`), y el arte sube un
-                // instante. Con «Reducir movimiento», la palomita aparece con un fundido y el arte no se mueve.
-                WatchedMark(watched: celebrating, tint: DS.paper)
-                    .scaleEffect(DS.Games.readyMarkScale)
-                    .padding(DS.Space.s4)
-                    .background { if celebrating { Circle().fill(DS.scrimStrong) } }
-                    .allowsHitTesting(false)
-            }
+            .overlay { readyMark }
             .scaleEffect(celebrating && !reduceMotion ? DS.Games.readyLift : 1)
+    }
+
+    /// QJ-C: el logo a la derecha del arte (sin logo, el nombre va debajo, en la ficha).
+    @ViewBuilder private func heroLogo(_ game: GameItem) -> some View {
+        if let logo = game.art.logo {
+            RemoteImage(url: logo, maxPoints: DS.Games.logoMaxPoints) { phase in
+                if case .success(let image) = phase { image.resizable().scaledToFit() } else { Text(game.title).recipe(.title).multilineTextAlignment(.trailing) }
+            }
+            .frame(maxWidth: game.art.hero != nil && game.art.cover != nil ? DS.Games.logoBesideBox : DS.Games.logoMaxPoints,
+                   maxHeight: DS.Games.logoHeight, alignment: .bottomTrailing)
+            .accessibilityElement().accessibilityLabel(Text(game.title)).accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    /// QJ-C: la caja a la izquierda, sobre el fondo (sin fondo, el arte ya es la caja).
+    @ViewBuilder private func heroBox(_ game: GameItem) -> some View {
+        // JF-A: con fondo propio, su caja encima (como el hub de un juego en la consola); sin fondo, el arte ya es la caja.
+        if game.art.hero != nil, let cover = game.art.cover {
+            GameArt(title: game.title, url: cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
+                .aspectRatio(game.console.boxAspect, contentMode: .fit)
+                .frame(width: DS.Games.fichaBox)
+                .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
+                // Ya bajado: la misma palomita que en las listas, en la esquina de su caja (en lugar de la pieza
+                // «Dónde se juega», que no decía nada; Fernando, 3 dic 2026).
+                .overlay(alignment: .bottomTrailing) {
+                    if game.place == .phone { GamePlaceGlyph(game: game).padding(DS.Space.s1) }
+                }
+                .shadow(DS.Elevation.medium)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// Como la ficha de una película (Fernando, 4 dic 2026: «más similar… para que se sienta la misma aplicación»): el arte es
+    /// el de las películas (`BleedArt`): en claro, una tarjeta con esquinas; en oscuro, de orilla a orilla detrás del reloj y
+    /// la barra, y al deslizar se recoge igual. Encima, la caja a la izquierda y el logo a la derecha (QJ-C).
+    private func cardHero(_ game: GameItem) -> some View {
+        let extra = scheme == .dark ? topInset : 0
+        let width = WindowMetrics.column.width
+        let aspect = extra > 0 && width > 0 ? width / (width / DS.TitleAction.heroAspect + extra) : DS.TitleAction.heroAspect
+        return BleedArt(url: (game.art.hero ?? game.art.cover)?.absoluteString, title: game.title, aspect: aspect, collapses: true,
+                        fallback: game.art.hero == nil ? nil : game.art.cover?.absoluteString, missingSymbol: "gamecontroller",
+                        fadesTop: false, raised: extra) {
+            HStack(alignment: .bottom, spacing: DS.Space.s4) {
+                heroBox(game)
+                Spacer(minLength: 0)
+                heroLogo(game)
+            }
+        }
+        .opacity(game.playable ? 1 : DS.Games.unavailable)
+        .overlay { readyMark }
+        .scaleEffect(celebrating && !reduceMotion ? DS.Games.readyLift : 1)
+        .padding(.top, -extra)
+    }
+
+    /// CD-B: la palomita de «listo» sobre el arte, con la vibración (la de `WatchedMark`); con «Reducir movimiento», un fundido.
+    private var readyMark: some View {
+        WatchedMark(watched: celebrating, tint: DS.paper)
+            .scaleEffect(DS.Games.readyMarkScale)
+            .padding(DS.Space.s4)
+            .background { if celebrating { Circle().fill(DS.scrimStrong) } }
+            .allowsHitTesting(false)
     }
 
     @ViewBuilder private func actions(_ game: GameItem) -> some View {
@@ -360,43 +397,66 @@ struct GameDetailView: View {
                     }
                 }
             }
-            if case .downloading = game.place {} else {
-                DSIconButton(symbol: game.favorite ? "heart.fill" : "heart", label: game.favorite ? "Quitar de Favoritos" : "Agregar a Favoritos", steady: true) {
-                    catalog.toggleFavorite(game.id)
-                }
-                DSMoreMenu {
-                    if game.place == .phone, GameDownloads.file(of: game) != nil, game.playable {
-                        Button("Jugar", systemImage: "play.fill", action: play)   // ya lo pasaste a su app: ábrelo directo
-                    }
-                    if let phone = game.phoneGame, InsideLaunch.ready(phone, console: game.console.id) { Button("Abrir en \(phone.engine.name)", systemImage: "arrow.up.forward.app") { inApp = true; launching = true } }   // no-es-título: la app de consola
-                    if catalog.removable(game) {
-                        Button("Quitar del iPhone", systemImage: "trash", role: .destructive) { confirmRemove = true }
-                    }
-                    if game.playable, GameSavesView.ready, game.phoneGame?.partida != nil { Button { showsSaves = true } label: { Label("Partidas", systemImage: "clock.arrow.circlepath") } }
-                    // Fase 8: la TV lo sube a tu OneDrive y lo bajas fuera de casa, con la TV apagada.
-                    if catalog.reachable, game.cloud != nil {
-                        Button("Quitar de tu OneDrive", systemImage: "icloud.slash") { confirmUncarry = true }   // PJ3-B: igual que la TV
-                    } else if catalog.reachable, game.cloudOk, game.tvFile || game.downloadable {
-                        Button { carry(game) } label: {
-                            Label { Text("Guardar copia en tu OneDrive"); Text("La TV lo sube para que lo bajes fuera de casa") } icon: { Image(systemName: "icloud.and.arrow.up") }
-                        }
-                    }
-                    NavigationLink { GamePlaySettings() } label: { Label("Ajustes para jugar", systemImage: "circle.grid.cross") }
-                }
-                .dsConfirm(Text("¿Quitar \(game.title) del iPhone?"), isPresented: $confirmRemove) {
-                    Button("Quitar del iPhone", role: .destructive) { catalog.perform(.quitar, game.id) }
-                    Button("Dejarlo", role: .cancel) {}
-                } message: {
-                    Text("Liberas \(game.sizeText). Tu partida se queda en la TV; para volver a jugar aquí hay que bajarlo otra vez.")
-                }
-                .dsConfirm(Text("¿Quitar \(game.title) de tu OneDrive?"), isPresented: $confirmUncarry) {
-                    Button("Dejarla", role: .cancel) {}
-                    Button("Quitar de tu OneDrive", role: .destructive) { Task { await catalog.carry(game.id, false, orbital: env.services.orbital) } }
-                } message: {
-                    Text("Se borra la copia de tu OneDrive. El juego se queda en la TV y en tu iPhone, y ya no se sube solo.")
-                }
+        }
+    }
+
+    /// Como las películas (Guardar · Descargar · Vista · Tráiler; Fernando, 4 dic 2026: «estilo de botones… que se sienta la
+    /// misma aplicación»): bajo la acción, las tarjetas de acción (`ActionTileLabel`), todas del mismo ancho. Antes eran un ♥ y
+    /// un «···» redondos junto a «Jugar». Lo que baja no las lleva (sus botones son pausar y cancelar).
+    @ViewBuilder private func tiles(_ game: GameItem) -> some View {
+        if case .downloading = game.place {} else {
+            ViewThatFits(in: .horizontal) {
+                ActionTileRow { tileItems(game) }
+                VStack(spacing: DS.Space.s2) { tileItems(game) }   // letra muy grande: una debajo de otra
+            }
+            .dsConfirm(Text("¿Quitar \(game.title) del iPhone?"), isPresented: $confirmRemove) {
+                Button("Quitar del iPhone", role: .destructive) { catalog.perform(.quitar, game.id) }
+                Button("Dejarlo", role: .cancel) {}
+            } message: {
+                Text("Liberas \(game.sizeText). Tu partida se queda en la TV; para volver a jugar aquí hay que bajarlo otra vez.")
+            }
+            .dsConfirm(Text("¿Quitar \(game.title) de tu OneDrive?"), isPresented: $confirmUncarry) {
+                Button("Dejarla", role: .cancel) {}
+                Button("Quitar de tu OneDrive", role: .destructive) { Task { await catalog.carry(game.id, false, orbital: env.services.orbital) } }
+            } message: {
+                Text("Se borra la copia de tu OneDrive. El juego se queda en la TV y en tu iPhone, y ya no se sube solo.")
             }
         }
+    }
+
+    /// Favorito · Partidas · OneDrive · Más, en ese orden; cada una solo si aplica (la fila se reparte sin hueco).
+    @ViewBuilder private func tileItems(_ game: GameItem) -> some View {
+        Button { catalog.toggleFavorite(game.id) } label: {
+            ActionTileLabel(title: Text("Favorito"), symbol: game.favorite ? "heart.fill" : "heart", active: game.favorite, tint: DS.Favorites.filled)
+        }
+        .buttonStyle(.plain).frame(maxWidth: .infinity)
+        .accessibilityLabel(game.favorite ? Text("Quitar de Favoritos") : Text("Agregar a Favoritos"))
+        .accessibilityIdentifier("game-favorite")
+        if game.playable, GameSavesView.ready, game.phoneGame?.partida != nil {
+            Button { showsSaves = true } label: { ActionTileLabel(title: Text("Partidas"), symbol: "clock.arrow.circlepath") }
+                .buttonStyle(.plain).frame(maxWidth: .infinity)
+                .accessibilityIdentifier("game-saves-tile")
+        }
+        // Fase 8: la TV lo sube a tu OneDrive y lo bajas fuera de casa, con la TV apagada (PJ3-B: las palabras de la TV).
+        if catalog.reachable, game.cloud != nil || (game.cloudOk && (game.tvFile || game.downloadable)) {
+            Button { if game.cloud != nil { confirmUncarry = true } else { carry(game) } } label: {
+                ActionTileLabel(title: Text(verbatim: "OneDrive"), symbol: game.cloud != nil ? "checkmark.icloud" : "icloud.and.arrow.up", active: game.cloud != nil)   // no-es-título: el nombre del servicio
+            }
+            .buttonStyle(.plain).frame(maxWidth: .infinity)
+            .accessibilityLabel(game.cloud != nil ? Text("Quitar de tu OneDrive") : Text("Guardar copia en tu OneDrive"))
+            .accessibilityIdentifier("game-onedrive")
+        }
+        DSMoreMenu(tile: true) {
+            if game.place == .phone, GameDownloads.file(of: game) != nil, game.playable {
+                Button("Jugar", systemImage: "play.fill", action: play)   // ya lo pasaste a su app: ábrelo directo
+            }
+            if let phone = game.phoneGame, InsideLaunch.ready(phone, console: game.console.id) { Button("Abrir en \(phone.engine.name)", systemImage: "arrow.up.forward.app") { inApp = true; launching = true } }   // no-es-título: la app de consola
+            if catalog.removable(game) {
+                Button("Quitar del iPhone", systemImage: "trash", role: .destructive) { confirmRemove = true }
+            }
+            NavigationLink { GamePlaySettings() } label: { Label("Ajustes para jugar", systemImage: "circle.grid.cross") }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     /// Lo que conviene saber antes de jugar, en renglones.
