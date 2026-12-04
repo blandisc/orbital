@@ -25,12 +25,13 @@
 
 /* EN6 · SG-B «Para terminar» (SagaPart, en el Inicio; 4 dic 2026): toda la saga en pósters dentro de su marco. Las vistas,
    apagadas con su palomita; la que sigue, con el filo turquesa y el ▶. La frase va debajo del nombre. */
-.home__saga-frame, .home__moment-frame { display: flex; flex-direction: column; gap: var(--layout-title-to-content); }
-/* La saga mide lo que sus partes piden (con 2, un marco chico; con 12, todo el ancho y se recorre de lado). */
-.home__saga-frame { align-self: flex-start; max-width: 100%; }
-.saga__head { display: flex; flex-direction: column; gap: var(--space-1); }
-.saga__phrase { margin: 0; font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking);
-  color: var(--color-text); text-shadow: var(--shadow-text-strong); }
+.home__moment-frame { display: flex; flex-direction: column; gap: var(--layout-title-to-content); }
+/* Pasada de diseño (4 dic 2026, Fernando: «hay que pulir muchísimo más esa entrada»): antes una tarjetita arrinconada con un
+   vacío a la derecha. Ahora el marco va a todo lo ancho como las demás filas, con dos columnas: a la izquierda, la frase en
+   grande y el nombre de la saga como su porqué; a la derecha, las partes más grandes (--saga-poster), en orden. */
+.home__saga-frame { display: grid; grid-template-columns: var(--saga-info-width) minmax(0, 1fr); align-items: center; column-gap: var(--space-8); }
+.saga__head .section-head__title { white-space: normal; text-wrap: balance; font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); line-height: var(--leading-title); }
+.saga__head { padding-left: var(--space-2); }
 .card--saga-seen .card__image { opacity: var(--saga-seen-opacity); }
 .card--saga-next { box-shadow: 0 0 0 var(--saga-next-edge) var(--color-ok); }
 .saga__mark { position: absolute; left: 50%; top: 50%; z-index: var(--z-above); transform: translate(-50%, -50%);
@@ -80,3 +81,9 @@
 .band__poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .band__poster--lit { opacity: 1; }
 .is-focused.band__poster { opacity: 1; transform: translateY(calc(-1 * var(--space-1))); box-shadow: var(--edge-strong); }
+/* La saga no es una caja sobre el arte: el paspartú es sólido donde va la frase y se desvanece hacia la derecha, donde se ve
+   el fondo de la que sigue (lo pone lo de arriba). El filo de un solo trazo se queda. */
+.home__saga-frame.art-frame {
+  background: linear-gradient(to right, var(--frame-paint) 0, color-mix(in oklab, var(--frame-paint) var(--saga-veil-mid), transparent) var(--saga-veil-stop), transparent 100%);
+  box-shadow: none;
+}

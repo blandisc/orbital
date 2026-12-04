@@ -77,10 +77,11 @@ export function sagaPhrase(saga) {
   return `Te faltan ${left}`;
 }
 
-/** El título de la saga: su nombre y, debajo, la frase tuya (`SagaMosaic`, 4 dic 2026: sin «1 de 2 vistas»; lo que llevas
- * lo dicen los pósters). «Para terminar» lo dice lo de arriba al enfocar una parte. */
+/** El título de la saga (pasada de diseño, 4 dic 2026): la frase tuya manda («Solo te falta una», en grande) y el nombre
+ * de la saga va arriba como su porqué; antes «Dune» y la frase competían y el nombre repetía el logo de arriba. Sin «1 de 2
+ * vistas»: lo que llevas lo dicen los pósters. Va en su columna, a la izquierda de las partes. */
 export function SagaHead(saga) {
-  return h("div", { class: "saga__head" }, SectionHead(sagaName(saga.name)), h("p", { class: "saga__phrase" }, sagaPhrase(saga)));
+  return SectionHead(sagaPhrase(saga), { reason: sagaName(saga.name), className: "saga__head" });
 }
 
 /** Las partes de la saga, todas en orden, como títulos (`saga.parts`): cada una sabe si es la que sigue. */

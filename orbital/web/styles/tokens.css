@@ -325,6 +325,11 @@
   --saga-seen-opacity: .45;
   --saga-next-edge: 3px;
   --saga-mark: 2.4rem;
+  /* Pasada de diseño (4 dic 2026): la columna de la frase y las partes 30 % más grandes que un póster de fila. */
+  --saga-info-width: 20rem;
+  --saga-poster: calc(var(--card-poster) * 1.3);
+  --saga-veil-mid: 70%; /* el paspartú de la saga a media pasada… */
+  --saga-veil-stop: 55%; /* …y dónde: de ahí a la derecha se desvanece y se ve el arte */
   --card-radius: var(--radius-sm);
   --row-heading-height: 3.2rem; /* título + espacio para la elevación y el anillo del foco */
   --row-height: calc(var(--row-heading-height) + var(--card-height) * var(--card-focus-scale) + var(--space-6));
