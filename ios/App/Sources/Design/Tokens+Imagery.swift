@@ -31,6 +31,8 @@ extension DS {
         /// (más era casi el triple de memoria por imagen en el iPad sin que se notara).
         static var bleed: CGFloat { ProcessInfo.onMac ? max(bleedPhone, WindowMetrics.column.width) : bleedPhone }
         static let bleedPhone: CGFloat = 800
+        /// Pixeles por punto con que se pide el arte a sangre (la pantalla del iPhone es 3×): se pide la versión que alcanza.
+        static let bleedScale: CGFloat = 3
         /// Una tarjeta ancha de lado a lado (la portada de un estreno, `CoverCard`): con `card` se pedía la versión chica (480 px).
         static var wide: CGFloat { ProcessInfo.onMac ? max(widePhone, WindowMetrics.column.width / 2) : widePhone }   // en la Mac la tarjeta crece con la columna
         static let widePhone: CGFloat = 420

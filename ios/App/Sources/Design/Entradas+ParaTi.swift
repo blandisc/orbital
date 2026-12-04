@@ -123,18 +123,22 @@ struct ComingSoonEntry: View {
     let toggle: () -> Void
     @Environment(\.locale) private var locale
     @Environment(\.titleName) private var titleName
+    @Environment(AppEnvironment.self) private var env
+    @State private var route: TitleRoute?
 
     var body: some View {
         let language = locale.language.languageCode?.identifier ?? "es"
         let days = release.daysLeft()
         let name = titleName(release.title, id: nil, kind: "movie")
         VStack(alignment: .leading, spacing: DS.Space.s1) {
-            PosterView(url: release.poster, title: name, fallback: release.backdrop).accessibilityHidden(true)
-                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-                .entradaEdge()
+            Group {
+                // Picarlo abre su ficha (Fernando, 3 dic 2026: «que cuando le piques al contenido te mande a su página»).
+                if let route { TitleNavigationLink(route: route) { poster(name) }.buttonStyle(.plain) } else { poster(name) }
+            }
                 .overlay(alignment: .topTrailing) {
+                    // Pedido, la campana se llena y se prende en turquesa y da un saltito: se sabe que sí te vamos a avisar.
                     DSIconButton(symbol: reminded ? "bell.fill" : "bell", label: reminded ? "Te aviso ese día" : "Avísame",
-                                 prominent: reminded, size: .small, action: toggle)
+                                 size: .small, kick: reminded ? 1 : 0, tint: reminded ? DS.eyebrow : nil, action: toggle)
                         .padding(DS.Space.s1)
                         .accessibilityIdentifier("coming-remind")
                 }
@@ -142,6 +146,21 @@ struct ComingSoonEntry: View {
             Text(verbatim: Self.when(release.date, days: days, language: language)).recipe(.data, color: reminded ? DS.eyebrow : DS.textMuted).lineLimit(1)
         }
         .frame(width: DS.Poster.railWidth)
+        .task(id: release.tmdbID) {
+            // Su ficha se abre por IMDb: TMDB lo dice una vez y ya.
+            guard route == nil else { return }
+            do {
+                if let imdb = try await env.services.tmdb.details(kind: "movie", tmdbID: release.tmdbID).imdb {
+                    route = TitleRoute(kind: "movie", metaID: imdb, title: release.title, poster: release.poster)
+                }
+            } catch { /* sin red: el póster no abre nada todavía */ }
+        }
+    }
+
+    private func poster(_ name: String) -> some View {
+        PosterView(url: release.poster, title: name, fallback: release.backdrop).accessibilityHidden(true)
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+            .entradaEdge()
     }
 
     /// «12 dic · en 9 días» («mañana», «hoy»): la fecha y cuánto falta, en un renglón.

@@ -125,6 +125,13 @@ public enum Artwork {
         if pixels > 600, url.contains("images.metahub.space/background/small/") {
             return url.replacingOccurrences(of: "/background/small/", with: "/background/medium/")
         }
+        // El arte grande de arriba (la portada a sangre, ~2400 px en un iPhone): el de TMDB en su tamaño original; con w780 o
+        // w1280 se veía estirado y suave (Fernando, 3 dic 2026: «las imágenes grandes que vienen arriba, de más alta resolución»).
+        if pixels > 1280 {
+            for small in ["/t/p/w342/", "/t/p/w500/", "/t/p/w780/", "/t/p/w1280/"] where url.contains("image.tmdb.org" + small) {
+                return url.replacingOccurrences(of: small, with: "/t/p/original/")
+            }
+        }
         for small in ["/t/p/w342/", "/t/p/w500/"] where url.contains("image.tmdb.org" + small) && pixels > 500 {
             return url.replacingOccurrences(of: small, with: "/t/p/w780/")
         }

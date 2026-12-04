@@ -30,7 +30,6 @@ private struct Entrance: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(shown ? 1 : 0)
-            .offset(y: shown || reduceMotion ? 0 : DS.Motion.entranceRise)
             .onAppear {
                 guard !shown else { return }
                 Self.seen.insert(id)

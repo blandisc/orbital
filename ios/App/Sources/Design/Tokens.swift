@@ -339,7 +339,7 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         /// Lo que se va de una fila (lo que terminaste de ver) se encoge a esto mientras se desvanece.
         static let leaveScale: CGFloat = 0.85
         /// Los estantes que llegan: suben esto, cada uno este tiempo después del anterior, y a partir del quinto ya no esperan más.
-        static let entranceRise: CGFloat = 16, entranceStep: Double = 0.06, entranceMax = 4
+        static let entranceStep: Double = 0.06, entranceMax = 4
         /// Pasado este rato desde lo primero de una pantalla, lo que aparece (deslizando) ya no entra escalonado.
         static let entranceWindow: CFTimeInterval = 1.2
         /// Cuánto hay que empujar más allá de la orilla de una fila para el golpe en la mano, y qué tan fuerte.

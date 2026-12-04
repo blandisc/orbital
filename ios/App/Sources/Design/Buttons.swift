@@ -143,13 +143,16 @@ struct DSIconButton: View {
     /// con «Reducir movimiento».
     var kick = 0
     let action: () -> Void
+    /// El color del ícono cuando dice un estado (la campana de «Llega pronto» se prende en turquesa: ya te avisamos).
+    var tint: Color? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Un dibujo del catálogo en vez de un símbolo (la dona de «Un Simpson al azar»), con sus colores.
     var asset: String?
 
     init(symbol: String, label: LocalizedStringKey, prominent: Bool = false, size: Size = .large, steady: Bool = false, repeats: Bool = false,
-         busy: Bool = false, kick: Int = 0, action: @escaping () -> Void) {
+         busy: Bool = false, kick: Int = 0, tint: Color? = nil, action: @escaping () -> Void) {
+        self.tint = tint
         self.symbol = symbol; self.label = label; self.prominent = prominent; self.size = size
         self.steady = steady; self.repeats = repeats; self.busy = busy; self.kick = kick; self.action = action
     }
@@ -164,6 +167,7 @@ struct DSIconButton: View {
         // veía chico y suelto (la dona de Canales, 22 nov 2026).
         Group {
             if let asset { Image(asset).renderingMode(.original).resizable().scaledToFit().frame(width: size.assetGlyph, height: size.assetGlyph) }
+            else if let tint { Image(systemName: symbol).foregroundStyle(tint) }
             else { Image(systemName: symbol) }
         }
             .symbolEffect(.bounce, options: .nonRepeating, value: reduceMotion ? 0 : kick)
