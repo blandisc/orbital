@@ -8,13 +8,16 @@ public final class ComingSoonModel: ObservableModel {
     /// Los que pediste que te avise (su id de TMDB).
     public private(set) var reminders: Set<Int> = [] { didSet { if reminders != oldValue { changed() } } }
     private let services: Services
-    static let key = "coming-soon-reminders"
+    static let key = "coming-soon-reminders", cacheKey = "coming-soon:last"
     /// Cuántos caben en la fila.
     public static let count = 10
 
     public init(_ services: Services) {
         self.services = services
         super.init()
+        // Lo último que llegó, al instante (la fila no aparece tarde); `load` lo pone al día.
+        items = services.kv.decoded([UpcomingRelease].self, Self.cacheKey)?
+            .filter { $0.daysLeft() >= 0 } ?? []
         if let data = services.kv.data(Self.key) {
             do { reminders = Set(try JSONDecoder().decode([Int].self, from: data)) } catch { reminders = [] }
         }
@@ -23,7 +26,10 @@ public final class ComingSoonModel: ObservableModel {
     public func load() async {
         guard services.hasTMDBKey else { return }
         let region = services.appSettings.region
-        do { items = Array(try await services.tmdb.upcomingMovies(region: region.isEmpty ? "MX" : region).prefix(Self.count)) }
+        do {
+            items = Array(try await services.tmdb.upcomingMovies(region: region.isEmpty ? "MX" : region).prefix(Self.count))
+            services.kv.setEncoded(Self.cacheKey, items)
+        }
         catch { /* sin red: la fila no se pinta */ }
     }
 

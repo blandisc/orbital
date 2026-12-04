@@ -88,11 +88,6 @@ struct StillCard: View {
     var width: CGFloat? = DS.Poster.stillWidth
     /// Si `art` no carga (`PosterView.fallback`).
     var fallback: String? = nil
-    /// EN3 (3 dic 2026): enfocada, dice a qué hora terminas y qué sigue («Después: T4 E4»).
-    var focused = false
-    var endsIn: Int?
-    var after: String?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View { bodyContent.pointerHover(.lift) }
     @ViewBuilder private var bodyContent: some View {
@@ -101,22 +96,14 @@ struct StillCard: View {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 PosterView(url: art, title: title, aspect: DS.Poster.stillAspect, fallback: fallback).accessibilityHidden(true)
                     .entradaEdge()
-                    .entradaFocus(focused)
                 if let progress { WatchedLine(fraction: progress) }
             }
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 Text(title).recipe(.cardTitle).lineLimit(1)
                 if !data.isEmpty { DataLine(parts: data) }
-                // DT-A (3 dic 2026): dos renglones bajo el título, no tres. La hora de terminar es el porqué (en turquesa);
-                // «Después: T2 E6» ya no se adelanta: el siguiente sale al terminar el capítulo.
-                if focused, let endsIn, endsIn > 0 {
-                    EndsAt(minutes: endsIn, tint: DS.eyebrow)
-                        .transition(DS.Motion.appear(reduceMotion))
-                }
             }
         }
         .frame(width: width)
-        .animation(DS.Motion.base(reduceMotion), value: focused)
         .accessibilityElement(children: .combine)
     }
 }

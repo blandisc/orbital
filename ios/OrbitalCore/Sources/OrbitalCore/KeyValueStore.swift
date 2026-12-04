@@ -12,6 +12,19 @@ public extension KeyValueStore {
     func keys(prefix: String) -> [String]? { nil }
 }
 
+extension KeyValueStore {
+    /// Un valor guardado como JSON; nil si no hay o si cambió de forma (se vuelve a armar).
+    public func decoded<T: Decodable>(_ type: T.Type, _ key: String) -> T? {
+        guard let data = data(key) else { return nil }
+        do { return try JSONDecoder().decode(type, from: data) } catch { return nil }
+    }
+    /// Lo guarda como JSON; nil lo borra.
+    public func setEncoded<T: Encodable>(_ key: String, _ value: T?) {
+        guard let value else { return set(key, data: nil) }
+        do { set(key, data: try JSONEncoder().encode(value)) } catch { set(key, data: nil) }
+    }
+}
+
 public final class InMemoryKeyValueStore: KeyValueStore, @unchecked Sendable {
     private let lock = NSLock()
     private var values: [String: Data] = [:]

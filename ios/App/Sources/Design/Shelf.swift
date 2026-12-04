@@ -39,7 +39,6 @@ struct Shelf<Content: View>: View {
             .scrollTargetBehavior(.viewAligned)
             .pagingArrows()   // C4: ‹ › con el puntero
             .edgeBump()   // al final de la fila, un golpe suave en la mano
-            .entradaFocusTracking()   // AR-1: la primera que se ve es la enfocada
         }
     }
 
@@ -125,20 +124,18 @@ struct PopularTodayShelf: View {
             .scrollTargetBehavior(.viewAligned)
             .pagingArrows()   // C4: ‹ › con el puntero
             .edgeBump()   // al final de la fila, un golpe suave en la mano, como los demás estantes
-            .entradaFocusTracking()   // EN4: la primera que se ve es la enfocada (su cifra se rellena)
         }
     }
 }
 
-/// Un puesto de «Lo más popular hoy» que sabe si es el enfocado de su fila (EN4).
+/// Un puesto de «Lo más popular hoy» (EN4: todas las cifras iguales; con el dedo no hay «enfocada»).
 private struct PopularRank: View {
     let rank: Int
     let id: String
     let title: String
     let poster: String?
     let zoom: TitleRoute
-    @Environment(\.entradaFocusID) private var focusID
-    var body: some View { RankedPosterCard(rank: rank, title: title, poster: poster, zoom: zoom, focused: focusID == id) }
+    var body: some View { RankedPosterCard(rank: rank, title: title, poster: poster, zoom: zoom) }
 }
 
 /// Un puesto del Top 10 al estilo Netflix: la cifra enorme en gris, parcialmente detrás del póster, que va encima a la derecha.
@@ -155,8 +152,6 @@ struct RankedPosterCard: View {
     /// La ficha que abre: el zoom sale solo del póster. Puesto en toda la tarjeta, la sombra del zoom pintaba una mancha
     /// negra detrás del número (Fernando, 1 nov 2026).
     var zoom: TitleRoute?
-    /// La enfocada (la del margen de la fila): su cifra se rellena y lleva el aro.
-    var focused = false
 
     var body: some View { bodyContent.pointerHover(.lift) }
     @ViewBuilder private var bodyContent: some View {
@@ -170,12 +165,11 @@ struct RankedPosterCard: View {
         // El póster tapa la misma parte de cada cifra (`RankNumber.tuck`): todas se leen enteras, del «1» al «10».
         HStack(alignment: .bottom, spacing: -RankNumber.tuck(rank)) {
             // EN4 (3 dic 2026): la cifra es un contorno que se rellena al enfocar (el color de la plataforma, si lo hay).
-            RankNumber(rank: rank, filled: focused, tint: tint)
+            RankNumber(rank: rank, tint: tint)
             Group {
                 if let zoom { PosterView(url: poster, title: title).accessibilityHidden(true).frame(width: width).entradaEdge().titleZoomSource(zoom) }
                 else { PosterView(url: poster, title: title).accessibilityHidden(true).frame(width: width).entradaEdge() }
             }
-            .entradaFocus(focused)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Puesto \(rank)")).accessibilityValue(Text(title))

@@ -68,7 +68,10 @@ final class FakeEngine: PlayerEngine, @unchecked Sendable {
         // llegó entre que empezó y que se quedó esperando, termina ya (antes se quedaba colgada para siempre y la CI de la
         // Mac se paraba a los 30 min en InstantSwitchingTests, 30 nov 2026).
         if hangLoads { try await hang(since: stopsAtStart) }
+        // Una carga lenta que sí termina bien (y no se entera del `stop`): como un archivo que tarda en abrir.
+        if let slowLoad { try? await Task.sleep(nanoseconds: UInt64(slowLoad * 1_000_000_000)); note("loaded") }
     }
+    var slowLoad: TimeInterval?
     private var stops = 0
     private func hang(since stopsAtStart: Int) async throws {
         try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in

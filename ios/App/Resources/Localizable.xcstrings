@@ -7377,6 +7377,17 @@
         }
       }
     },
+    "Colección ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collection "
+          }
+        }
+      }
+    },
     "Colección Criterion": {
       "extractionState": "manual",
       "localizations": {
@@ -27332,13 +27343,13 @@
         }
       }
     },
-    "Para terminar la saga": {
+    "Para terminar": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To finish the saga"
+            "value": "To finish"
           }
         }
       }

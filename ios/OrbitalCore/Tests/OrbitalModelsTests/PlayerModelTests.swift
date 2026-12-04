@@ -23,6 +23,19 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(rig.model.phase, .playing)
     }
 
+    /// «Atrás» mientras el video todavía abre: al terminar de abrir, el motor se calla (Fernando, 3 dic 2026: «le di para atrás
+    /// y se siguió reproduciendo en el fondo»).
+    func testClosingWhileItStillOpensLeavesItSilent() async throws {
+        let rig = try twoSources()
+        rig.engine.slowLoad = 0.3
+        let opening = Task { await rig.model.begin(rig.request()) }
+        while rig.engine.loads.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+        await rig.model.close()
+        await opening.value
+        XCTAssertEqual(rig.engine.calls.last, "stop", "lo último que oye el motor es «detente», no la carga que terminó tarde")
+        XCTAssertEqual(rig.model.phase, .closed)
+    }
+
     /// Desde Mi media: tu copia de OneDrive primero; si falla, Real-Debrid en el mismo punto.
     func testMiMediaPlaysYourOwnCopyFirstAndFallsBackToRealDebrid() async throws {
         let rig = try twoSources()
