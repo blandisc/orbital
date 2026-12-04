@@ -194,7 +194,8 @@ struct SagaMosaic: View {
     /// La frase tuya: lo que te falta dicho como lo diría alguien.
     static func phrase(_ saga: Saga) -> LocalizedStringKey {
         let left = saga.total - saga.watchedCount
-        if saga.watchedCount == 1 { return "Te quedaste en la primera" }
+        // Solo si la que viste es la primera (como la TV, `sagaPhrase`): con otra vista, «Te faltan N».
+        if saga.watchedCount == 1, saga.parts.first?.watched == true { return "Te quedaste en la primera" }
         if left == 1 { return "Solo te falta una" }
         return "Te faltan \(left)"
     }

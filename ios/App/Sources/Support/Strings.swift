@@ -165,13 +165,13 @@ enum Strings {
 
     // MARK: números y fechas (lenguaje de diseño: siempre en el idioma de la app, nunca con el formato del teléfono a mano)
 
-    /// Un conteo para leer: «26», «1000», «12 500». Sin separador hasta 9999 (como pide la RAE para cuatro cifras) y con
-    /// espacio fino de ahí en adelante; en inglés, con coma («12,500»). `DesignTests` no deja usar `.formatted()` en las pantallas.
+    /// Un conteo para leer: «26», «1,240», «12,500». Los miles con coma, igual que la TV (D-B, Fernando, 3 dic 2026).
+    /// `DesignTests` no deja usar `.formatted()` en las pantallas.
     static func count(_ n: Int, language: String) -> String {
-        guard abs(n) > 9999 else { return String(n) }
+        guard abs(n) >= 1000 else { return String(n) }
         let f = NumberFormatter()
         f.numberStyle = .decimal
-        f.groupingSeparator = language.hasPrefix("en") ? "," : "\u{202F}"
+        f.groupingSeparator = ","
         return f.string(from: NSNumber(value: n)) ?? String(n)
     }
 
