@@ -1397,27 +1397,83 @@ def test_coming_list_brings_the_next_movie_premieres_as_cards(make_foryou, net):
 
 
 def test_decide_quality_filters_like_the_iphone(make_foryou, monkeypatch):
-    """Fernando, 3 dic 2026: «Decide por mí» de la TV suma Calificación (IMDb y Letterboxd), «Qué tan conocida» y Premios,
-    con los rangos del iPhone. Letterboxd deja fuera las series; sin datos, no pasa."""
+    """Fernando, 3 dic 2026: «Decide por mí» de la TV suma Calificación (según IMDb, Trakt o TMDB: con que cumpla una basta),
+    Letterboxd, «Fama» y Premios (varios, cualquiera de ellos), como el iPhone. Letterboxd deja fuera las series; sin datos,
+    no pasa."""
     import orbital.foryou.home as home
 
     fy = make_foryou()
     pool = [{"meta_id": f"tt{i}", "kind": "movie" if i < 5 else "series", "title": str(i), "genres": ["drama"], "runtime": 90}
             for i in range(1, 7)]
+    pool[3]["rating"] = 8.4  # tt4: Trakt 8.4 (IMDb 6.5)
     monkeypatch.setattr(fy, "_decide_pool", lambda: pool)
     monkeypatch.setattr(fy, "watched_ids", list)
+    monkeypatch.setattr(type(fy.tmdb), "configured", property(lambda self: True))
     monkeypatch.setattr(fy, "_decide_details", lambda items: {i["meta_id"]: {"rating": 8.1 if i["meta_id"] in ("tt1", "tt5") else 6.5}
                                                               for i in items})
     monkeypatch.setattr(fy, "_decide_letterboxd", lambda imdb: {"tt1": 4.2, "tt2": 3.6}.get(imdb))
-    monkeypatch.setattr(fy, "_decide_fame", lambda imdb, kind: {"tt3": (7.4, 900), "tt6": (7.6, 900)}.get(imdb, (None, None)))
-    monkeypatch.setattr(home, "load_awards", lambda: [{"id": "oscar", "winners": [{"imdb": "tt2"}]}])
+    monkeypatch.setattr(fy, "_decide_tmdb", lambda imdb, kind: {"tt3": (7.4, 900), "tt6": (8.2, 900)}.get(imdb, (None, None)))
+    monkeypatch.setattr(home, "load_awards", lambda: [{"id": "oscar", "winners": [{"imdb": "tt2"}]},
+                                                      {"id": "emmy", "winners": [{"imdb": "tt6"}]}])
     ids = lambda **kw: sorted(p["meta_id"] for p in fy.decide("any", **kw)["picks"])  # noqa: E731
-    assert ids(rating=8.0) == ["tt1", "tt5"]
+    assert ids(rating=8.0) == ["tt1", "tt4", "tt5"]  # de entrada IMDb y Trakt: con una basta
+    assert ids(rating=8.0, sources=frozenset({"imdb"})) == ["tt1", "tt5"]
+    assert ids(rating=8.0, sources=frozenset({"tmdb"})) == ["tt6"]
     assert ids(letterboxd=3.5) == ["tt1", "tt2"]  # solo películas
     assert ids(fame="gems") == ["tt3", "tt6"]  # 7.2+ y 300–3000 votos (en series, 200)
     assert ids(fame="classics") == ["tt6"]  # serie: 7.5+ y 800 votos
-    assert ids(award="oscar") == ["tt2"]
-    assert fy.decide("any", rating=8.0)["rating"] == 8.0
+    assert ids(awards=["oscar"]) == ["tt2"]
+    assert ids(awards=["oscar", "emmy"]) == ["tt2", "tt6"]  # varios premios: cualquiera de ellos
+    out = fy.decide("any", rating=8.0, awards=["emmy"], sources=frozenset({"tmdb", "nada"}))
+    assert out["rating"] == 8.0 and out["awards"] == ["emmy"] and out["sources"] == ["tmdb"]
+
+
+def test_decide_quality_answers_within_its_budget_and_keeps_checking(make_foryou, monkeypatch):
+    """3 dic 2026: la primera búsqueda con Letterboxd tardaba ~40 s (cada página, hasta 15 s). Ahora se contesta al tope de
+    tiempo con lo que ya se sabe, y al juntar suficientes ya no se espera a las demás."""
+    import threading
+    import time as clock
+
+    from orbital import decide
+
+    fy = make_foryou()
+    pool = [{"meta_id": f"tt{i}", "kind": "movie", "title": str(i)} for i in range(1, 41)]
+    release = threading.Event()
+
+    def letterboxd(imdb):
+        if int(imdb[2:]) % 2:  # la mitad se cuelga (como una página de Letterboxd que no contesta)
+            release.wait(5)
+        return 4.0
+
+    monkeypatch.setattr(fy, "_decide_letterboxd", letterboxd)
+    started = clock.monotonic()
+    out = fy._decide_quality(pool, set(), None, rating=None, letterboxd=3.5, fame=None, budget=0.5)
+    took = clock.monotonic() - started
+    release.set()
+    assert took < 1.5, took
+    assert out and all(int(i["meta_id"][2:]) % 2 == 0 for i in out)  # las que ya se sabían
+    monkeypatch.setattr(fy, "_decide_letterboxd", lambda imdb: 4.0)
+    assert len(fy._decide_quality(pool, set(), None, rating=None, letterboxd=3.5, fame=None)) == decide.QUALITY_ENOUGH
+
+
+def test_decide_warm_runs_once_at_a_time(make_foryou, monkeypatch):
+    """Al elegir Letterboxd en «Filtros» se empieza a pedir en segundo plano; un segundo pedido mientras corre no abre otro."""
+    import threading
+
+    fy = make_foryou()
+    gate, seen = threading.Event(), []
+    monkeypatch.setattr(fy, "_decide_pool", lambda: [{"meta_id": "tt1", "kind": "movie"}])
+    monkeypatch.setattr(fy, "watched_ids", list)
+    monkeypatch.setattr(fy, "_decide_letterboxd", lambda imdb: (seen.append(imdb), gate.wait(2)))
+    assert fy.decide_warm() is False  # nada que calentar
+    assert fy.decide_warm(letterboxd=True) is True
+    assert fy.decide_warm(letterboxd=True) is False
+    gate.set()
+    for _ in range(100):
+        if not fy._decide_warming:
+            break
+        threading.Event().wait(0.02)
+    assert seen == ["tt1"] and fy._decide_warming is False
 
 
 def test_decide_endpoint_reads_only_the_iphone_steps():
@@ -1425,5 +1481,6 @@ def test_decide_endpoint_reads_only_the_iphone_steps():
 
     assert decide.step("7", decide.RATING_STEPS) == 7.0 and decide.step("5", decide.RATING_STEPS) is None
     assert decide.step("3.5", decide.LETTERBOXD_STEPS) == 3.5 and decide.step("x", decide.LETTERBOXD_STEPS) is None
+    assert decide.sources("tmdb,imdb,otra") == {"tmdb", "imdb"} and decide.sources("") == {"imdb", "trakt"}
     assert decide.fame_matches("niche", 6.6, 40, series=True) and not decide.fame_matches("niche", 6.6, 40, series=False)
     assert decide.fame_matches("blockbusters", 5.0, 3000, series=False) and not decide.fame_matches("gems", None, None, False)

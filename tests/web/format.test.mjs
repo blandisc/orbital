@@ -167,10 +167,28 @@ test("Decide: con «Cualquier duración» no promete que caben", async () => {
 
 test("Decide por mí suma «Qué tan buena» como el iPhone (3 dic 2026): con cualquiera de ellas ya no es el trío del día", async () => {
   const { hasFilters, filtersSummary } = await import("../../orbital/web/js/components/decide.js");
-  const base = { time: "any", mood: "", kind: "", rating: "", letterboxd: "", fame: "", award: "" };
+  const base = { time: "any", mood: "", kind: "", rating: "", sources: "imdb,trakt", letterboxd: "", fame: "", awards: "" };
   assert.equal(hasFilters(base), false);
-  for (const [key, value, text] of [["rating", "7", "IMDb 7+"], ["letterboxd", "3.5", "★★★½+"], ["fame", "gems", "Joyas ocultas"], ["award", "oscar", "Óscar"]]) {
+  assert.equal(hasFilters({ ...base, sources: "tmdb" }), false, "«según» sola no filtra");
+  // Las palabras de DecideWords.activeSummary del iPhone: «7+», «3,5★ Letterboxd», «Joyas ocultas», «Premios».
+  for (const [key, value, text] of [["rating", "7", "7+"], ["letterboxd", "3.5", "3,5★ Letterboxd"], ["fame", "gems", "Joyas ocultas"],
+    ["awards", "oscar,palm", "Premios"]]) {
     assert.equal(hasFilters({ ...base, [key]: value }), true, key);
     assert.deepEqual(filtersSummary({ ...base, [key]: value }), { count: 1, text });
   }
+});
+
+test("Decide por mí, como el iPhone (Fernando, 3 dic 2026): varios premios a la vez y la calificación según IMDb, Trakt o TMDB, al menos una", async () => {
+  const { toggle, warmFor } = await import("../../orbital/web/js/components/decide.js");
+  const awards = { id: "awards", multi: true, options: [["oscar"], ["emmy"], ["palm"]] };
+  assert.equal(toggle(awards, { awards: "" }, "palm"), "palm");
+  assert.equal(toggle(awards, { awards: "palm" }, "oscar"), "oscar,palm", "en el orden de las opciones");
+  assert.equal(toggle(awards, { awards: "oscar,palm" }, "oscar"), "palm");
+  assert.equal(toggle(awards, { awards: "palm" }, "palm"), "", "los premios sí se pueden quitar todos");
+  const sources = { id: "sources", multi: true, atLeastOne: true, options: [["imdb"], ["trakt"], ["tmdb"]] };
+  assert.equal(toggle(sources, { sources: "imdb,trakt" }, "tmdb"), "imdb,trakt,tmdb");
+  assert.equal(toggle(sources, { sources: "trakt" }, "trakt"), "trakt", "«Con que cumpla una basta»: al menos una");
+  assert.deepEqual(warmFor({ letterboxd: "4", sources: "imdb,trakt" }), { letterboxd: true, tmdb: false, imdb: false });
+  assert.deepEqual(warmFor({ rating: "7", sources: "trakt,tmdb" }), { letterboxd: false, tmdb: true, imdb: false });
+  assert.deepEqual(warmFor({ fame: "gems", sources: "imdb,trakt" }), { letterboxd: false, tmdb: true, imdb: false });
 });

@@ -215,6 +215,8 @@ class _Base:
     _logo_pool: ThreadPoolExecutor
     _studio_logos_busy: bool
     _logo_misses: dict[str, float]
+    _decide_warm_lock: threading.Lock
+    _decide_warming: bool
     gestor: Gestor
 
     def _key(self, name: str) -> str:

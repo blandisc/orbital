@@ -21,6 +21,12 @@ log = logging.getLogger(__name__)
 _REMINDERS_WATCHED = threading.Event()  # el vigía de «Llega pronto» ya corre en este proceso
 
 
+class DecideWarm(BaseModel):
+    letterboxd: bool = False
+    tmdb: bool = False
+    imdb: bool = False
+
+
 class DismissRequest(BaseModel):
     key: str
 
@@ -492,13 +498,20 @@ def router(d: Deps) -> APIRouter:
     @r.get("/decide")
     @slow
     def decide(time: str | None = None, mood: str | None = None, kind: str | None = None, genres: str = "",
-               watched: bool = False, rating: str = "", letterboxd: str = "", fame: str = "", award: str = "") -> dict:
+               watched: bool = False, rating: str = "", letterboxd: str = "", fame: str = "", awards: str = "",
+               sources: str = "") -> dict:
         """«¿Qué vemos?»: tres propuestas que caben en tu tiempo y tu ánimo, como el iPhone; con «Qué tan buena»
-        (IMDb 6/7/8, Letterboxd 3/3,5/4, fama y un premio), solo las que cumplen."""
+        (6/7/8 según IMDb, Trakt o TMDB; Letterboxd 3/3,5/4; fama y premios), solo las que cumplen."""
         return foryou.decide(time, mood, kind, [g for g in genres[:300].split(",") if g], watched,
                              rating=decide_api.step(rating, decide_api.RATING_STEPS),
                              letterboxd=decide_api.step(letterboxd, decide_api.LETTERBOXD_STEPS),
-                             fame=fame if fame in decide_api.FAMES else None, award=award[:20] or None)
+                             fame=fame if fame in decide_api.FAMES else None,
+                             awards=[a for a in awards[:120].split(",") if a][:10], sources=decide_api.sources(sources))
+
+    @r.post("/decide/warm")
+    def decide_warm(body: DecideWarm) -> dict:
+        """Al elegir Letterboxd, Fama o una calificación en «Filtros»: se empiezan a pedir ya, para que al cerrar estén."""
+        return {"started": foryou.decide_warm(letterboxd=body.letterboxd, tmdb=body.tmdb, imdb=body.imdb)}
 
     @r.post("/decide/skip")
     def decide_skip(body: DismissRequest) -> dict:

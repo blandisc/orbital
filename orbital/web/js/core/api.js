@@ -232,10 +232,11 @@ export const api = {
     }
     return decideToday;
   },
-  // Con «Qué tan buena» (calificación, Letterboxd, fama y premio; 3 dic 2026) el servidor pregunta a Letterboxd y TMDB: más tiempo.
-  forYouDecide: ({ time = "", mood = "", kind = "", rating = "", letterboxd = "", fame = "", award = "" } = {}) => request(
-    `/api/foryou/decide?${new URLSearchParams({ time, mood, kind, rating, letterboxd, fame, award })}`,
-    { timeout: rating || letterboxd || fame || award ? 40000 : 20000 }),
+  // Con «Qué tan buena» (3 dic 2026) el servidor pregunta a Letterboxd y TMDB, con tope: contesta en ~8 s con lo que ya sabe.
+  forYouDecide: ({ time = "", mood = "", kind = "", rating = "", sources = "", letterboxd = "", fame = "", awards = "" } = {}) => request(
+    `/api/foryou/decide?${new URLSearchParams({ time, mood, kind, rating, sources, letterboxd, fame, awards })}`, { timeout: 20000 }),
+  /** Al elegir Letterboxd, Fama o una calificación en «Filtros»: que el servidor empiece a pedirlas ya. */
+  forYouDecideWarm: (what) => post("/api/foryou/decide/warm", what),
   forYouDecideSkip: (imdb) => post("/api/foryou/decide/skip", { key: imdb }),
   forYouDecideUnskip: (imdb) => post("/api/foryou/decide/skip/undo", { key: imdb }),
   forYouCalendar: (month) => request(`/api/foryou/calendar?month=${encodeURIComponent(month)}`, { timeout: 20000 }),

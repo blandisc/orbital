@@ -336,3 +336,53 @@ def test_media_tools_never_leave_the_screen(browser, server):  # noqa: F811
     page.wait_for_timeout(600)
     assert not page.evaluate("document.querySelector('.hero__kinds').classList.contains('hero__kinds--tight')")
     assert not page.errors, page.errors
+
+
+# --- «Decide por mí» › Filtros como el iPhone: varios premios y «según» quién (Fernando, 3 dic 2026) ----------------------
+
+CURRENT_QUESTION = """() => { const q = document.querySelector('.decide__question.is-current'); return q && {
+  label: q.querySelector('.decide__label').textContent,
+  on: [...q.querySelectorAll('.pill[aria-checked="true"]')].map((p) => p.textContent.replace('✓ ', '')),
+  focused: q.querySelector('.pill.is-focused')?.textContent.replace('✓ ', '') }; }"""
+
+
+def test_decide_filters_pick_several_awards_and_rating_sources(browser, server):  # noqa: F811
+    """Con el mando: en «Premios» ◀ ▶ recorren y A marca o desmarca (varios a la vez); en «Con que cumpla una basta», IMDb y
+    Trakt de entrada y al menos una. Con el mouse, un clic marca o desmarca. El pie lo dice («A Marcar») y al cerrar se pide con
+    todos los premios elegidos."""
+    page = open_at(browser, server)
+    asked = []
+    page.on("request", lambda r: "/api/foryou/decide?" in r.url and asked.append(r.url))
+    to_media(page)
+    press(page, "q", "q", "q", wait=600)
+    page.wait_for_timeout(1200)
+    press(page, "x", wait=1500)
+    page.locator("section.decide:not([hidden])").wait_for(timeout=5000)
+    for _ in range(6):
+        if page.locator(".decide__strip .decide__filters[aria-label='Filtros'].is-focused").count():
+            break
+        press(page, "ArrowRight", wait=300)
+    press(page, "Enter", wait=600)
+    page.locator(".decide__panel:not([hidden])").wait_for(timeout=3000)
+    for _ in range(10):
+        if page.evaluate(CURRENT_QUESTION)["label"] == "Premios":
+            break
+        press(page, "ArrowDown", wait=250)
+    assert page.evaluate(CURRENT_QUESTION) == {"label": "Premios", "on": [], "focused": "Óscar"}
+    assert "Marcar" in page.locator(".hints").inner_text(), "el pie dice qué hace A en una pregunta de varias"
+    press(page, "Enter", "ArrowRight", "Enter", "ArrowRight", "ArrowRight", "Enter")
+    assert page.evaluate(CURRENT_QUESTION)["on"] == ["Óscar", "Emmy", "Cannes"]
+    page.locator(".decide__question.is-current .pill", has_text="Emmy").click()  # con el mouse: desmarca
+    page.wait_for_timeout(300)
+    assert page.evaluate(CURRENT_QUESTION)["on"] == ["Óscar", "Cannes"]
+    for _ in range(5):
+        if page.evaluate(CURRENT_QUESTION)["label"] == "Con que cumpla una basta":
+            break
+        press(page, "ArrowUp", wait=250)
+    assert page.evaluate(CURRENT_QUESTION)["on"] == ["IMDb", "Trakt"]
+    press(page, "Enter", "ArrowRight", "Enter")  # quita IMDb; Trakt, la última, se queda
+    assert page.evaluate(CURRENT_QUESTION)["on"] == ["Trakt"]
+    press(page, "Escape", wait=1500)
+    assert page.locator(".decide__panel:not([hidden])").count() == 0
+    assert asked and "awards=oscar%2Cpalm" in asked[-1] and "sources=trakt" in asked[-1], asked
+    assert not page.errors, page.errors

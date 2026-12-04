@@ -140,26 +140,49 @@ export function DecideInfo(p, { eyebrow, facts }) {
 }
 
 /* Las preguntas del panel «Filtros», en el orden y con las palabras del iPhone (DE2): el tipo, de «Esta noche» Duración y
-   Ánimo y (Fernando, 3 dic 2026, como el iPhone) de «Qué tan buena» la Calificación de IMDb, Letterboxd, la Fama y los Premios,
-   con los rangos de DecideModel.ratingSteps · letterboxdSteps, AdvancedFilter.Fame y AwardNames. Cada una empieza en
-   «cualquiera». En la TV un premio a la vez (el iPhone deja varios): ◀ ▶ y A, sin hoja aparte. «De dónde», solo del iPhone. */
+   Ánimo y (Fernando, 3 dic 2026: «como en el iPhone») de «Qué tan buena» la Calificación (6+ 7+ 8+) según IMDb, Trakt o TMDB
+   («Con que cumpla una basta»; de entrada IMDb y Trakt, al menos una), Letterboxd, la Fama y los Premios (varios a la vez,
+   cualquiera de ellos), con los rangos de DecideModel.ratingSteps · letterboxdSteps · RatingSource, AdvancedFilter.Fame y
+   AwardNames. Las de una respuesta empiezan en «cualquiera» y ◀ ▶ eligen; en las de varias (`multi`) ◀ ▶ recorren y A marca o
+   desmarca. «De dónde», solo del iPhone. */
 const QUESTIONS = [
   { id: "kind", label: "Qué tipo", options: [["", "Todo"], ["movie", "Películas"], ["series", "Series"]] },
   { id: "time", label: "Duración", options: [["any", "Cualquier duración"], ["short", "30 min"], ["hour", "1 h"], ["long", "2 h o más"]] },
   { id: "mood", label: "Ánimo", options: [["", "Cualquiera"], ["light", "Ligero"], ["intense", "Intenso"], ["think", "Para pensar"], ["together", "En pareja"]] },
-  { id: "rating", label: "Calificación", options: [["", "Cualquiera"], ["6", "IMDb 6+"], ["7", "IMDb 7+"], ["8", "IMDb 8+"]] },
+  { id: "rating", label: "Calificación", options: [["", "Cualquiera"], ["6", "6+"], ["7", "7+"], ["8", "8+"]] },
+  { id: "sources", label: "Con que cumpla una basta", multi: true, atLeastOne: true, summary: false,
+    options: [["imdb", "IMDb"], ["trakt", "Trakt"], ["tmdb", "TMDB"]] },
   { id: "letterboxd", label: "Letterboxd · solo películas", options: [["", "Cualquiera"], ["3", "★★★+"], ["3.5", "★★★½+"], ["4", "★★★★+"]] },
   { id: "fame", label: "Fama", options: [["", "Cualquiera"], ["gems", "Joyas ocultas"], ["classics", "Las de siempre"], ["niche", "Para pocos"], ["blockbusters", "Taquilleras"]] },
-  { id: "award", label: "Premios", options: [["", "Cualquiera"], ["oscar", "Óscar"], ["emmy", "Emmy"], ["globe", "Globos de Oro"], ["palm", "Cannes"], ["bafta", "BAFTA"], ["ariel", "Ariel"]] },
+  { id: "awards", label: "Premios", multi: true,
+    options: [["oscar", "Óscar"], ["emmy", "Emmy"], ["globe", "Globos de Oro"], ["palm", "Cannes"], ["bafta", "BAFTA"], ["ariel", "Ariel"]] },
 ];
-const DEFAULT = { time: "any", mood: "", kind: "", rating: "", letterboxd: "", fame: "", award: "" };
-/** ¿Algo elegido en «Filtros»? Sin nada, el trío del día (el mismo de las puertas). */
-export const hasFilters = (choice) => QUESTIONS.some((q) => (choice[q.id] || "") !== (DEFAULT[q.id] || ""));
-/** Lo elegido en «Filtros», para su tarjeta («1 h · Ligero»); sin nada, «Sin filtros». */
+const DEFAULT = { time: "any", mood: "", kind: "", rating: "", sources: "imdb,trakt", letterboxd: "", fame: "", awards: "" };
+/** Las respuestas marcadas de una pregunta de varias («imdb,trakt» → ["imdb", "trakt"]), en el orden de sus opciones. */
+const picked = (q, choice) => q.options.map(([v]) => v).filter((v) => (choice[q.id] || "").split(",").includes(v));
+/** Marca o desmarca una de varias; con `atLeastOne`, la última no se quita (como el iPhone con «según»). */
+export function toggle(q, choice, value) {
+  const now = picked(q, choice);
+  const next = now.includes(value) ? (q.atLeastOne && now.length === 1 ? now : now.filter((v) => v !== value)) : [...now, value];
+  return q.options.map(([v]) => v).filter((v) => next.includes(v)).join(",");
+}
+const changed = (q, choice) => (choice[q.id] ?? DEFAULT[q.id] ?? "") !== (DEFAULT[q.id] || "");
+/** ¿Algo elegido en «Filtros»? Sin nada, el trío del día (el mismo de las puertas). «Según» sola no filtra. */
+export const hasFilters = (choice) => QUESTIONS.some((q) => q.summary !== false && changed(q, choice));
+/** Lo elegido, en corto y con las palabras del iPhone (`DecideWords.activeSummary`): «1 h · Ligero · 7+ · 3,5★ Letterboxd ·
+ * Premios»; sin nada, «Sin filtros». */
 export function filtersSummary(choice) {
-  const picked = QUESTIONS.filter((q) => (choice[q.id] || "") !== (DEFAULT[q.id] || ""))
-    .map((q) => q.options.find(([v]) => v === choice[q.id])?.[1]).filter(Boolean);
-  return { count: picked.length, text: picked.length ? picked.join(" · ") : "Sin filtros" };
+  const words = QUESTIONS.filter((q) => q.summary !== false && changed(q, choice)).map((q) => {
+    if (q.id === "letterboxd") return `${String(choice.letterboxd).replace(".", ",")}★ Letterboxd`;
+    if (q.id === "awards") return "Premios";
+    return q.options.find(([v]) => v === choice[q.id])?.[1];
+  }).filter(Boolean);
+  return { count: words.length, text: words.length ? words.join(" · ") : "Sin filtros" };
+}
+/** Qué conviene empezar a pedir al elegir (como el iPhone: `fetchLetterboxdInBackground`, `fetchFameInBackground`). */
+export function warmFor(choice) {
+  const tmdb = !!choice.fame || (!!choice.rating && (choice.sources || "").includes("tmdb"));
+  return { letterboxd: !!choice.letterboxd, tmdb, imdb: !!choice.rating && (choice.sources ?? DEFAULT.sources).includes("imdb") };
 }
 
 /** Lo que dice arriba: si no caben todas en el tiempo que tienes, lo dice (antes «caben en media hora» con películas de casi
@@ -182,7 +205,7 @@ export function pickFacts(p) {
     p.imdb_rating ? `IMDb ${p.imdb_rating}` : "", genreNames(p.genres || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ");
 }
 
-export function createDecide({ load, skip, dismiss = null, unskip = null, undismiss = null, onPick, onPlay = null, onOptions = null, onMove, onClose, onDeck = null,
+export function createDecide({ load, skip, warm = null, dismiss = null, unskip = null, undismiss = null, onPick, onPlay = null, onOptions = null, onMove, onClose, onDeck = null,
   onChange = () => {}, glyphs = () => ({}) }) {
   const backdrop = DecideBackdrop();
   const modes = h("div", { class: "decide__modes", role: "tablist", "aria-label": "Cómo decidir" });
@@ -287,10 +310,13 @@ export function createDecide({ load, skip, dismiss = null, unskip = null, undism
       h("p", { class: "decide__panel-lead" }, "Al cerrar, te propongo otras tres con esto."),
       h("div", { class: "decide__panel-body" }, ...QUESTIONS.map((q, qi) => h("div", { class: ["decide__question", row === qi && "is-current"] },
         h("span", { class: "decide__label" }, q.label),
-        h("div", { class: "browse__filters", role: "tablist" }, q.options.map(([value, label], oi) => {
-          const on = (choice[q.id] || "") === value;
-          return Pill(on ? `✓ ${label}` : label, { on, tone: "outline", className: row === qi && on && "is-focused",
-            tabindex: "-1", role: "tab", onClick: () => { row = qi; option = oi; answer(); } });
+        h("div", { class: "browse__filters", role: q.multi ? "group" : "tablist" }, q.options.map(([value, label], oi) => {
+          const on = q.multi ? picked(q, choice).includes(value) : (choice[q.id] || "") === value;
+          // En las de una respuesta, el foco va en la elegida; en las de varias, en la que recorres con ◀ ▶.
+          const focused = row === qi && (q.multi ? option === oi : on);
+          return Pill(on ? `✓ ${label}` : label, { on, tone: "outline", className: focused && "is-focused", tabindex: "-1",
+            role: q.multi ? "checkbox" : "tab", "aria-checked": q.multi ? String(on) : null,
+            onClick: () => { row = qi; option = oi; answer(); } });
         })))),
       summary.count > 0 && h("div", { class: "decide__question" }, h("span", { class: "decide__label" }),
         h("div", { class: "browse__filters" }, Pill("Quitar filtros", { tone: "outline", className: row === QUESTIONS.length && "is-focused",
@@ -334,7 +360,12 @@ export function createDecide({ load, skip, dismiss = null, unskip = null, undism
   /** En el panel, A: elige esa respuesta (o «Quitar filtros»); la propuesta cambia al cerrarlo. */
   function answer() {
     if (row === QUESTIONS.length) { choice = { ...DEFAULT }; row = 0; option = 0; }
-    else choice = { ...choice, [QUESTIONS[row].id]: QUESTIONS[row].options[option][0] };
+    else {
+      const q = QUESTIONS[row];
+      choice = { ...choice, [q.id]: q.multi ? toggle(q, choice, q.options[option][0]) : q.options[option][0] };
+      const want = warmFor(choice);
+      if (warm && (want.letterboxd || want.tmdb || want.imdb)) warm(want); // al cerrar el panel ya estarán (o casi)
+    }
     onMove?.();
     paintStrip();
     paint();
@@ -443,18 +474,21 @@ export function createDecide({ load, skip, dismiss = null, unskip = null, undism
       if (action === "back") { onMove?.(); closePanel(); return true; }
       const rows = QUESTIONS.length + (filtersSummary(choice).count > 0 ? 1 : 0);
       const opts = row < QUESTIONS.length ? QUESTIONS[row].options.length : 1;
-      const at = (r) => (r < QUESTIONS.length ? Math.max(0, QUESTIONS[r].options.findIndex(([v]) => v === (choice[QUESTIONS[r].id] || ""))) : 0);
+      const at = (r) => (r < QUESTIONS.length && !QUESTIONS[r].multi
+        ? Math.max(0, QUESTIONS[r].options.findIndex(([v]) => v === (choice[QUESTIONS[r].id] || ""))) : 0);
+      const multi = row < QUESTIONS.length && QUESTIONS[row].multi;
       // Como el Filtro avanzado: ◀▶ eligen al instante (lo elegido lleva el foco); A pasa a la siguiente; en la última, cierra.
+      // En las de varias (según quién, premios): ◀▶ recorren y A marca o desmarca; ↓ pasa a la siguiente.
       if (action === "left" || action === "right") {
         if (row === QUESTIONS.length) return true;
-        const next = at(row) + (action === "right" ? 1 : -1);
+        const next = (multi ? option : at(row)) + (action === "right" ? 1 : -1);
         if (next < 0 || next >= opts) return true;
         option = next;
-        answer();
+        if (multi) { onMove?.(); paint(); } else answer();
         return true;
       }
       if (action === "select") {
-        if (row === QUESTIONS.length) { answer(); return true; }
+        if (row === QUESTIONS.length || multi) { answer(); return true; }
         if (row < rows - 1) { row++; option = at(row); onMove?.(); paint(); return true; }
         onMove?.();
         closePanel();
@@ -494,7 +528,9 @@ export function createDecide({ load, skip, dismiss = null, unskip = null, undism
   // El pie: lo que hacen A y Y ya lo dicen los botones de la izquierda (como el Inicio); aquí lo demás, con X «Otras tres»
   // (su tarjeta está en la fila; BL-16).
   const hints = (g) => (panelFrom != null
-    ? [{ glyph: g.sides, label: "Elegir" }, { glyph: g.select, label: "Siguiente pregunta" }, { glyph: g.back, label: "Listo", end: true }]
+    ? (row < QUESTIONS.length && QUESTIONS[row].multi
+      ? [{ glyph: g.sides, label: "Recorrer" }, { glyph: g.select, label: "Marcar" }, { glyph: g.down, label: "Siguiente pregunta" }, { glyph: g.back, label: "Listo", end: true }]
+      : [{ glyph: g.sides, label: "Elegir" }, { glyph: g.select, label: "Siguiente pregunta" }, { glyph: g.back, label: "Listo", end: true }])
     : onTabs ? [{ glyph: g.right, label: "Desliza y guarda" }, { glyph: g.down, label: "Volver" }, { glyph: g.back, label: "Atrás", end: true }]
     : [picks.length > 0 && { glyph: g.sides, label: "Otra" }, canReroll() && { glyph: g.alt, label: "Otras tres" }, { glyph: g.section, label: "Desliza y guarda" },
       current() && { glyph: g.menu, label: "Opciones" }, { glyph: g.back, label: "Atrás", end: true }]).filter(Boolean);
