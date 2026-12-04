@@ -258,3 +258,20 @@ test("Lo nuevo de lo tuyo: una línea de tiempo como el iPhone (lo que salió, h
   assert.equal(latestItem(ep("x", "2026-10-15", { label: "Hoy", today: true, time: "Desde la madrugada" }), "2026-10-15").extra.eyebrow, "Sale hoy");
   assert.equal(row.group, "nuevo");
 });
+
+test("cada fila abre con algo nuevo: lo que ya abrió una fila de arriba baja al final; el Top 10 no se toca (iPhone 849ee548)", async () => {
+  const { freshRows, FRESH_LEAD } = await plan();
+  const it = (id) => ({ meta_id: id });
+  const ids = (r) => r.items.map((i) => i.meta_id);
+  const lead = Array.from({ length: FRESH_LEAD }, (_, n) => `a${n}`);
+  const rows = freshRows([
+    { id: "trend", items: [...lead, "x"].map(it) },
+    { id: "top10", ranked: true, items: ["a0", "y"].map(it) },
+    { id: "popular", items: ["a0", "b", "a1", "c"].map(it) },
+    { id: "critics", items: ["b", "d"].map(it) },
+  ]);
+  assert.deepEqual(ids(rows[0]), [...lead, "x"]);
+  assert.deepEqual(ids(rows[1]), ["a0", "y"]);
+  assert.deepEqual(ids(rows[2]), ["b", "c", "a0", "a1"]);
+  assert.deepEqual(ids(rows[3]), ["d", "b"]);
+});

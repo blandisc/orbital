@@ -6,7 +6,7 @@ import { ICONS } from "../core/icons.js";
 import { sized } from "../core/images.js";
 import { reducedMotion, settler } from "../core/motion.js";
 import { ArtFit } from "./art-fit.js";
-import { Badge, PLATFORM_PILLS, PlatformBadge } from "./ui.js";
+import { Badge, CornerRibbon, PLATFORM_PILLS, PlatformBadge } from "./ui.js";
 import { dragArea, hoverArea } from "../core/swipe.js";
 import { tokenPx } from "../core/tokens.js";
 
@@ -172,8 +172,10 @@ export function createForYouMosaic({ onFocus, onPick, covered = () => false }) {
     const kind = h("span", { class: "foryou-mosaic__kind", "aria-hidden": "true" }, svg(ICONS[iconName(item)] || ICONS.apps));
     const logo = item.logo ? art(h("img", { class: "foryou-mosaic__logo", alt: item.title }), sized(trimmedLogo(item.logo), 320)) : name();
     if (item.logo) logo.addEventListener("error", () => logo.replaceWith(name()), { once: true });
+    // EN1 (NV-A, como `EntradaPoster` del iPhone): «Nuevo», el listón de la esquina, solo si el título es nuevo (entró esta
+    // semana a su Top 10 o tendencia: `new`). Sin «termina a las…» (Fernando, 3 dic 2026: «Eso no me gusta»).
     const node = h("div", { class: "foryou-mosaic__tile", role: "button", tabindex: "-1", "aria-label": item.title, onClick: () => tap(node) },
-      poster, capsule, kind,
+      poster, capsule, kind, item.new && item.kind !== "game" && CornerRibbon("Nuevo"),
       h("div", { class: "foryou-mosaic__info" },
         // Un solo renglón de texto (la insignia es flex: con pedazos sueltos se perdía el espacio, «enNetflix»).
         item.why && whyBadge(item.why), logo,

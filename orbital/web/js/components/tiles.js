@@ -4,7 +4,6 @@ import { kicker, platformColor, systemColor } from "../core/home.js";
 import { ICONS, isTitleItem, platformMark, systemIconName } from "../core/icons.js";
 import { alternativeRunner, isGame, isWatchable, needsInternet, primaryLabel } from "../core/library.js";
 import { Button } from "./button.js";
-import { endsAt } from "./decide.js";
 import { Badge, Eyebrow, PlatformMark, Progress } from "./ui.js";
 import { reasonOnly } from "../core/format.js";
 
@@ -43,19 +42,6 @@ export function detailOf(item, now = Date.now()) {
 }
 
 /**
- * EN3 (3 dic 2026, como `EndsAt` del iPhone): lo que dejaste a medias dice a qué hora termina si lo sigues ahora
- * («termina a las 9:40 p. m.»). Solo en Seguir viendo y con lo que falta medido (`extra.left`, segundos). DT-A (Fernando,
- * 3 dic): el capítulo que sigue no se adelanta («Después: T4 E4» ya no): sale al terminar este. EN6: la que sigue de una
- * saga dice a qué hora termina entera (`extra.ends`, minutos).
- */
-export function watchingNext(item, now = new Date()) {
-  if (item.extra?.ends) return [endsAt({ minutes: item.extra.ends }, now)];
-  if (item.category !== "continue") return [];
-  const left = Number(item.extra?.left) || 0;
-  return [left >= 60 && endsAt({ minutes: Math.round(left / 60) }, now)];
-}
-
-/**
  * El porqué sobre el título del destacado, como el `Eyebrow` del iPhone: «Seguir viendo» (a medias o el episodio que toca de
  * lo que sigues), «Seguir jugando», o el porqué que trae el título de su lista («En Mi lista», «En tendencia»). Lo abierto ya
  * lo dice su botón («Volver al juego»): sin rótulo. R2 (11 nov 2026): una serie de Mi lista que nunca empezaste decía
@@ -88,14 +74,11 @@ export function FeatureHero(item, { runningId = null, glyphs = {}, onAction, rea
   const press = (action) => (event) => { event.stopPropagation(); onAction?.(action); };
   const why = reason || eyebrowOf(item, runningId) || (open ? "Abierto ahora" : null);
   const detail = detailOf(item);
-  // DT-A (Fernando, 3 dic 2026): dos renglones, como el iPhone: el dato («T4 E3 · Quedan 40 min») y, abajo, la hora de terminar en
-  // turquesa. El que sigue no se adelanta.
-  const ends = watchingNext(item)[0];
+  // Sin «termina a las…» (DT-A quitado: Fernando, 3 dic 2026, «eso de que a qué hora acaba. Eso no me gusta»).
   return h("div", { class: ["feature-hero", needsInternet(item) && "needs-internet"] },
     Eyebrow(why, { className: "feature-hero__eyebrow" }),
     item.extra?.logo ? featureLogo(item.extra.logo, item.title) : h("h2", { class: "feature-hero__title" }, item.title),
     h("span", { class: "feature-hero__detail", style: tint(item) }, mark(item), [kicker(item), detail].filter(Boolean).join(" · ")),
-    ends && Eyebrow(ends, { className: "feature-hero__ends" }),
     Progress(item.progress, { className: "feature-hero__progress" }),
     h("span", { class: "button-row feature-hero__actions" },
       Button({ label: primaryLabel(item, runningId), glyph: glyphs.select, variant: "primary", onPress: press("select") }),

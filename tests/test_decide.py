@@ -109,6 +109,15 @@ def test_a_dark_logo_comes_back_white_and_a_colored_one_untouched():
     assert dark.getpixel((8, 5)) == (255, 255, 255, 255) and dark.getpixel((0, 0))[3] == 0
     red = png((220, 30, 30, 255))
     assert whiten_if_dark(red) == red
+    # Dune: un eclipse negro con las letras claras encima. En blanco, el disco tapaba la «U» y la «N»: se deja como viene.
+    eclipse = Image.new("RGBA", (40, 40), (0, 0, 0, 0))
+    for x in range(40):
+        for y in range(40):
+            if (x - 20) ** 2 + (y - 20) ** 2 < 300:
+                eclipse.putpixel((x, y), (235, 225, 210, 255) if 18 <= y <= 21 else (5, 5, 5, 255))
+    buf = io.BytesIO()
+    eclipse.save(buf, "PNG")
+    assert whiten_if_dark(buf.getvalue()) == buf.getvalue()
 
 
 def test_when_nothing_fits_the_shortest_come_first():

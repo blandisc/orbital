@@ -289,9 +289,6 @@
   --neon-idle: .45;
   --neon-near-blur: .35rem;
   --neon-far-blur: 1.2rem;
-  /* AR-1 (3 dic 2026): el aro blanco del foco y el aire entre el aro y el póster. */
-  --focus-ring-width: .16rem;
-  --focus-ring-air: .24rem;
   /* EN5 (3 dic 2026): el póster de un estreno, apagado mientras no se enfoca, y el ancho mínimo de su sello de fecha. */
   --coming-dim: .72;
   /* EX-A (3 dic 2026): medidas de acomodo que eran excepciones («geometría de una pieza dibujada») y no son dibujo. */

@@ -61,6 +61,5 @@
   text-shadow: var(--shadow-text-strong); }
 .band__count { font-variant-numeric: tabular-nums; }
 .band__now { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-2); }
-.band__ends { font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); color: var(--color-on-art-secondary); text-shadow: var(--shadow-text-strong); white-space: nowrap; }
 .band__track { --card-height: var(--card-poster); --card-focus-scale: 1.06; display: flex; align-items: center; gap: var(--space-6); min-width: 0; overflow: hidden; padding: var(--space-4) 0; }
 .band:not(.band--active) .band__card { opacity: var(--opacity-near); }

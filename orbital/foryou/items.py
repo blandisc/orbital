@@ -185,7 +185,8 @@ def game_item(described: dict, why: str) -> dict:
 
 def whiten_if_dark(png: bytes) -> bytes:
     """Un logo oscuro (negro sobre transparente, como el de Severance) en blanco: sobre los fondos de Orbital no se veía en
-    la ficha ni en el héroe. Los de color se dejan como vienen."""
+    la ficha ni en el héroe. Los de color se dejan como vienen, y también uno oscuro que ya trae partes claras: el de Dune
+    es un eclipse negro con las letras claras encima, y en blanco el disco se comía la «U» y la «N» (3 dic 2026)."""
     try:
         import io
 
@@ -196,6 +197,9 @@ def whiten_if_dark(png: bytes) -> bytes:
         small.thumbnail((96, 96))
         visible = [px[:3] for px in small.getdata() if isinstance(px, tuple) and len(px) == 4 and px[3] > 128]
         if not visible or sum(.2126 * r + .7152 * g + .0722 * b for r, g, b in visible) / len(visible) >= 64:
+            return png
+        light = sum(1 for r, g, b in visible if .2126 * r + .7152 * g + .0722 * b >= 160)
+        if light >= len(visible) * .03:  # ya se lee sobre lo oscuro: pintarlo de blanco tapa lo que trae dentro
             return png
         alpha = image.getchannel("A")
         white = Image.new("RGBA", image.size, (255, 255, 255, 255))

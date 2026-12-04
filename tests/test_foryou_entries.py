@@ -104,6 +104,7 @@ def saga_tmdb(released=("2021-09-15", "2024-02-28", "2026-12-18")):
 
 def test_saga_shows_the_next_one_when_one_or_two_are_missing():
     out = entries.saga(fake(saga_tmdb(), recent=[{"kind": "movie", "imdb": "tt1", "title": "Dune"}]), TODAY)
+    assert out is not None
     assert (out["name"], out["seen"], out["total"]) == ("Dune: colección", 1, 3)
     assert out["next"]["imdb"] == "tt2" and out["next"]["runtime"] == 166
     assert [p["seen"] for p in out["parts"]] == [True, False, False]
@@ -118,6 +119,7 @@ def test_saga_skips_one_that_is_complete_or_has_nothing_seen():
 def test_saga_counts_only_what_is_already_released():
     later = saga_tmdb(released=("2021-09-15", "2024-02-28", "2027-12-18"))
     out = entries.saga(fake(later, recent=[{"kind": "movie", "imdb": "tt1", "title": "Dune"}]), TODAY)
+    assert out is not None
     assert out["total"] == 2 and out["next"]["imdb"] == "tt2"
 
 
@@ -129,6 +131,8 @@ def test_band_takes_any_started_saga_and_prefers_another_than_home():
     """EN8 (BA-T2, VS-A): la banda cuenta por saga y acepta una a la que le falten varias."""
     tmdb = saga_tmdb()
     f = fake(tmdb, recent=[{"kind": "movie", "imdb": "tt1", "title": "Dune"}])
-    assert entries.saga(f, TODAY, missing=None)["seen"] == 1
+    band = entries.saga(f, TODAY, missing=None)
+    assert band is not None and band["seen"] == 1
     assert entries.saga(f, TODAY, missing=None, skip=10) is None  # la única es la del Inicio
     assert entries.saga(f, TODAY, missing=(5,)) is None
+

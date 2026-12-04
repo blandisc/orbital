@@ -2,25 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { comingCountdown, comingItem, keyOf, mediaRows } from "../../orbital/web/js/core/media-plan.js";
 import { isGame, primaryLabel } from "../../orbital/web/js/core/library.js";
-import { watchingNext } from "../../orbital/web/js/components/tiles.js";
 
 // Las entradas de recomendación en la TV (EN2, EN3, EN5, EN6; plan del motor, 3 dic 2026).
 
-const at = (h, m) => { const d = new Date(2026, 11, 3, h, m); return d; };
-
-test("EN3: lo que dejaste a medias dice a qué hora termina; el capítulo que sigue no se adelanta (DT-A)", () => {
-  const item = { category: "continue", extra: { left: 40 * 60, after: "T4 E4" } };
-  assert.deepEqual(watchingNext(item, at(21, 0)).filter(Boolean), ["termina a las 9:40 p. m."]);
-  // A la una dice «termina a la 1:05», como el iPhone.
-  assert.match(watchingNext({ category: "continue", extra: { left: 65 * 60 } }, at(0, 0))[0], /^termina a la 1:05/);
-  // Sin lo que falta medido (el episodio que sigue, sin empezar) no inventa una hora.
-  assert.deepEqual(watchingNext({ category: "continue", extra: { left: null } }, at(21, 0)).filter(Boolean), []);
-  // Fuera de Seguir viendo, nada.
-  assert.deepEqual(watchingNext({ category: "stremio", extra: { left: 600 } }), []);
-});
-
-test("EN6: la que sigue de una saga dice a qué hora termina entera", () => {
-  assert.deepEqual(watchingNext({ source: "cinemeta", extra: { ends: 166 } }, at(20, 0)), ["termina a las 10:46 p. m."]);
+test("DT-A quitado (Fernando, 3 dic 2026): ninguna entrada dice «termina a las…»", () => {
+  for (const f of ["js/components/tiles.js", "js/components/entradas.js", "js/components/foryou-mosaic.js"]) assert.doesNotMatch(web(f), /endsAt|__ends/);
 });
 
 test("EN5: un estreno es una tarjeta con su día, su cuenta atrás y su aviso; A pide el aviso, no abre ni juega", () => {
@@ -51,10 +37,6 @@ const web = (path) => readFileSync(new URL(`../../orbital/web/${path}`, import.m
 test("EC-A: un solo estilo de encabezado: el capítulo se escribe como una fila, sin línea hasta la orilla", () => {
   assert.doesNotMatch(web("js/components/ui.js"), /section-head__rule/);
   assert.match(web("styles/components/ui.css"), /\.section-head__label \{[^}]*font-size: var\(--type-section\)/);
-});
-
-test("DT-A: bajo lo de Seguir viendo, el dato y, en su renglón, la hora de terminar en turquesa (Eyebrow)", () => {
-  assert.match(web("js/components/tiles.js"), /ends && Eyebrow\(ends, \{ className: "feature-hero__ends" \}\)/);
 });
 
 test("NE-A: la cifra del Top 10 de una plataforma brilla con su color, más fuerte con el foco", () => {

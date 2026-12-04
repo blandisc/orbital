@@ -5,7 +5,6 @@ import { ICONS } from "../core/icons.js";
 import { comingCountdown } from "../core/media-plan.js";
 import { Card } from "./card.js";
 import { Button } from "./button.js";
-import { endsAt } from "./decide.js";
 import { Eyebrow, SectionHead } from "./ui.js";
 
 /**
@@ -44,7 +43,7 @@ export function sagaItems(saga) {
   const item = (p) => {
     const base = curatedItem({ meta_id: p.imdb, kind: "movie", title: p.title, image: p.poster, hero: p.backdrop, year: p.year,
       logo: logoUrl(p.imdb), why: "Para terminar la saga" });
-    return { ...base, extra: { ...base.extra, seen: p.seen, ends: p.seen ? null : p.runtime } };
+    return { ...base, extra: { ...base.extra, seen: p.seen } };
   };
   return [item(saga.next), ...saga.parts.filter((p) => p.seen).map(item)];
 }
@@ -75,7 +74,7 @@ export function AtmosphereBand(saga, { focused = -1, glyph = null, onPick = null
   const items = saga.parts.map((p) => {
     const base = curatedItem({ meta_id: p.imdb, kind: "movie", title: p.title, image: p.poster, hero: p.backdrop, year: p.year,
       logo: logoUrl(p.imdb), why: "Tu saga" });
-    return { ...base, extra: { ...base.extra, seen: p.seen, ends: p.runtime } };
+    return { ...base, extra: { ...base.extra, seen: p.seen } };
   });
   const at = focused >= 0 ? focused : Math.max(0, items.findIndex((i) => !i.extra.seen));
   const lit = items[at];
@@ -89,7 +88,6 @@ export function AtmosphereBand(saga, { focused = -1, glyph = null, onPick = null
     if (focused === i) card.classList.add("is-focused");
     return card;
   });
-  const ends = lit?.extra.ends ? endsAt({ minutes: lit.extra.ends }) : "";
   return h("section", { class: ["band", focused >= 0 && "band--active"], "aria-label": saga.name },
     lit?.hero && h("img", { class: "band__atmosphere", src: lit.hero, alt: "", decoding: "async" }),
     h("div", { class: "band__head" },
@@ -98,8 +96,7 @@ export function AtmosphereBand(saga, { focused = -1, glyph = null, onPick = null
       h("p", { class: "band__line" }, left === 1 ? "Te falta una para terminarla" : `Te faltan ${left} para terminarla`),
       h("span", { class: "band__count" }, `${saga.seen} de ${saga.total} vistas`),
       lit && h("span", { class: "band__now" },
-        Button({ label: "Ver", glyph: focused >= 0 ? glyph : null, variant: "primary", onPress: () => onWatch?.(lit) }),
-        ends && h("span", { class: "band__ends" }, ends))),
+        Button({ label: "Ver", glyph: focused >= 0 ? glyph : null, variant: "primary", onPress: () => onWatch?.(lit) }))),
     h("div", { class: "band__track", role: "group" }, cards));
 }
 

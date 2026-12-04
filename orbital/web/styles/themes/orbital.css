@@ -18,7 +18,6 @@
   --edge-hairline: inset 0 0 0 1px var(--color-hairline);
   --edge-strong: inset 0 0 0 1px var(--color-hairline-strong);
   --color-text: var(--palette-paper);
-  --color-focus-ring: var(--palette-paper); /* AR-1: el aro del foco, blanco */
   --color-text-muted: var(--palette-ink-250); /* un paso más claro: los datos en gris se leían poco (2 nov 2026) */
   /* La tercera tinta (TB-13, B9): gris opaco, el blanco al 50 % sobre el fondo ya mezclado (#868687, el mismo tertiaryLabel del
      iPhone), para que no cambie según lo que tenga atrás. ≥ 4,5:1 sobre el fondo, la superficie y la superficie alta (4,7 la

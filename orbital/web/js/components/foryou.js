@@ -88,8 +88,9 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
   function render() {
     if (!data) return;
     mosaic.setPool(data.mosaic || []);
-    // RS-A: lo que el mosaico pone al frente al abrir (sus primeras doce películas y series).
-    const front = (data.mosaic || []).filter((i) => i.key?.startsWith("video:")).slice(0, 12).map((i) => i.key.slice(6));
+    // RS-A: lo que el mosaico pone al frente al abrir: sus primeras tres películas y series, como «lo que abre» en el iPhone (3),
+    // para que los dos índices se comparen (el reacomodo de filas usa 5 en la tele: FRESH_LEAD).
+    const front = (data.mosaic || []).filter((i) => i.key?.startsWith("video:")).slice(0, 3).map((i) => i.key.slice(6));
     if (front.length) note("shown", front);
     mount(notice, !(data.mosaic || []).length && EmptyState({ icon: "spark", title: "Aún no hay nada que sugerirte", text: EMPTY, className: "foryou__message" }));
     paint();
