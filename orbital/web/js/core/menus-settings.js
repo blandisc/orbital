@@ -294,6 +294,8 @@ export function settingsCategory(id, settings, { voice = null, now = Date.now(),
       { icon: "play", label: "Guía de bienvenida", hint: "Lo esencial en 5 pantallas", command: { type: "tour", step: 0 } },
       { icon: "gamepad", label: "Qué hace cada botón", hint: "En un juego, en Orbital, viendo algo y con teclado", command: { type: "controls" } },
       { icon: "assistant", label: "Lo que puedes decir", hint: "Alexa, el iPhone y Siri", command: { type: "alexa-menu" } },
+      // F3 (como el iPhone): los avisos de la primera vez, desde cero.
+      { icon: "info", label: "Volver a ver los avisos", hint: "Los de la primera vez: la ficha, Buscar y Explorar", command: { type: "coach-reset" } },
     ] };
     case "system": return { title: "Sistema", lead: "Lo técnico, fuera del camino de todos los días.", options: [
       { icon: "check", label: "Tu consola", hint: "Qué encontré y qué falta", command: { type: "setup" } },

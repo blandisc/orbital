@@ -11,6 +11,7 @@ import { capHints, footerHints, gamesHints, homeHints, legendOf, tvHints } from 
 import { edenBuildMenu, emulatorMenu, playerMenu, playersMenu, playersRestartMenu } from "./core/menus.js";
 import { torrentioLanguageAddMenu, torrentioLanguageMenu, torrentioLanguagesMenu, torrentioMenu, torrentioProvidersMenu, torrentioQualitiesMenu } from "./core/menus.js";
 import { tokenMs } from "./core/tokens.js";
+import { coached, coachFor, COACH_RESET } from "./core/coach.js";
 import { failure, retry, serverDetail, triedTitle } from "./core/notices.js";
 import { cloudSay, debridConnectMenu, debridForm, debridCancelMenu, debridExpiryNotice, debridRemoteMenu, debridServiceMenu, debridSignupMenu, deviceMenu, deviceRemoveMenu, explainerMenu, moviesSetupMenu } from "./core/menus.js";
 import { isEditableList, listEditOptions } from "./core/menus.js";
@@ -745,6 +746,32 @@ function offerToastAction({ label, button, duration, run }) {
   return { action: { label, glyph: state.modality === "touch" ? "" : glyphs()[button], onPress: press } };
 }
 
+/** F3 · los avisos de la primera vez (como `LearnCoach` del iPhone): espera un momento a que veas la pantalla y, si sigue
+ *  ahí (`still`), dice qué hace. «Saltar avisos» con ☰ (o tocándolo) los apaga todos; se cierra solo. */
+function offerCoach(id, still, { used = false } = {}) {
+  setTimeout(() => {
+    const coach = coachFor(id, state.settings, { used });
+    if (!coach || !still() || boot.waiting || state.running || document.hidden || ui.sheet.isOpen) return;
+    coached();
+    state.settings[coach.key] = true; // ya salió: no se repite aunque lleguen otros ajustes antes de guardarse
+    api.setSettings({ [coach.key]: true }).catch(() => {});
+    const duration = tokenMs("--duration-notice-long");
+    ui.toast.show(coach.title, { tone: "info", detail: coach.detail, duration,
+      ...offerToastAction({ label: "Saltar avisos", button: "menu", duration, run: () => {
+        state.settings.coach_off = true;
+        api.setSettings({ coach_off: true }).catch(() => {});
+        ui.toast.show("Ya no salen avisos", { detail: "Vuelven en Ajustes › Aprende" });
+      } }) });
+  }, tokenMs("--duration-coach-wait"));
+}
+
+/** Ajustes › Aprende › «Volver a ver los avisos»: desde cero, como el iPhone. */
+function resetCoach() {
+  Object.assign(state.settings, COACH_RESET);
+  api.setSettings(COACH_RESET).catch(() => {});
+  ui.toast.show("Los avisos vuelven a salir", { tone: "success", detail: "Uno a la vez, la primera vez que entres a cada cosa" });
+}
+
 /** ¿En la pantalla de la consola (sin tele)? La de la Legion Go es 16:10 y una tele 16:9. Ahí las frases para Alexa junto a
  *  cada título sobran (estás con el mando en la mano): solo queda el botón de Alexa arriba a la derecha. */
 function onTheDevice() { return screen.width / screen.height < 1.7; }
@@ -765,8 +792,10 @@ function renderView() {
   ui.hero.el.classList.toggle("is-parked", !rows);
   ui.shelf.el.classList.toggle("is-parked", !rows);
   if (rows) paintMediaKinds();
-  if (inForYou()) ui.foryou.show();
-  else ui.foryou.hide();
+  if (inForYou()) {
+    ui.foryou.show();
+    offerCoach("explore", () => inForYou() && !ui.title.isOpen && !ui.search.isOpen);
+  } else ui.foryou.hide();
   if (inTv()) ui.tv.show();
   else ui.tv.hide();
   if (inHome()) {
@@ -1804,6 +1833,7 @@ function openTitle(item, restoreFocus = null) {
   sound.play("open");
   ui.title.open(ref, openingFrom(), restoreFocus);
   renderHints();
+  offerCoach("title-play", () => ui.title.isOpen && !ui.sources.isOpen);
 }
 
 /** De dónde se abre la ficha: la tarjeta enfocada en pantalla y su logo (el arte se abre desde ahí; el logo viaja). */
@@ -1849,6 +1879,7 @@ function openSearch(initial = "") {
   restoreSearchLayer();
   ui.search.open(initial);
   renderHints();
+  offerCoach("advanced-search", () => ui.search.isOpen);
 }
 
 /** Deslizar con el dedo: de lado recorre la fila, de arriba abajo cambia de fila. */
@@ -2003,6 +2034,9 @@ async function runCommand(command, context = null) {
         traktFrom = { context };
         ui.traktLink.open();
         return renderHints();
+      case "coach-reset": // F3: Ajustes › Aprende › «Volver a ver los avisos»
+        sound.play("select");
+        return resetCoach();
       case "rd-code": // RC1: un código para real-debrid.com/device, como Trakt (el aviso llega por SSE)
         sound.play("open");
         traktFrom = { context };

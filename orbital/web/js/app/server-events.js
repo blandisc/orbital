@@ -210,7 +210,7 @@ export function createServerEvents({ state, ui, openSearch, openTitle, goToSecti
       if (traktFrom()) traktFrom().done = true;
       ui.traktLink.close({ cancel: false });
       sound.play("select");
-      ui.toast.show("Listo: Real-Debrid conectado", { tone: "success", detail: event.name ? `Como ${event.name} · la llave se renueva sola` : "La llave se renueva sola" });
+      ui.toast.show("Real-Debrid conectado", { tone: "success", detail: event.name ? `Como ${event.name} · la llave se renueva sola` : "La llave se renueva sola" });
       api.settings().then(applySettings).catch(() => {});
       return;
     },

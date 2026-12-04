@@ -1032,7 +1032,7 @@ test("PA2: la guía de uso vive en Ajustes › Aprende, como el iPhone, y ya no 
   assert.ok(!mainMenu({ running: null, hiddenCount: 0 }).options.some((o) => o.label === "Cómo se usa"));
   const learn = settingsCategory("learn", {});
   assert.equal(learn.title, "Aprende");
-  assert.deepEqual(learn.options.map((o) => o.command.type), ["tour", "controls", "alexa-menu"]);
+  assert.deepEqual(learn.options.map((o) => o.command.type), ["tour", "controls", "alexa-menu", "coach-reset"]); // F3: «Volver a ver los avisos», como el iPhone
   // El camino visible de cada atajo del mando: Ajustes › Aprende › Qué hace cada botón.
   assert.equal(controlsMenu([]).title, "Qué hace cada botón");
   assert.match(tourMenu(4).subtitle, /Ajustes › Aprende/);
