@@ -32,7 +32,7 @@ struct Vista: View {
     private func correr(_ paso: @escaping (@escaping (String) -> Void) -> Void) {
         lineas = []; termino = false
         Thread.detachNewThread {
-            paso { linea in DispatchQueue.main.async { lineas.append(linea) } }
+            paso { linea in DispatchQueue.main.async { lineas.append(linea); Prueba.guardar(lineas) } }
             DispatchQueue.main.async { termino = true; Prueba.guardar(lineas) }
         }
     }

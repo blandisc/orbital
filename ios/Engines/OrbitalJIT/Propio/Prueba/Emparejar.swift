@@ -18,6 +18,9 @@ enum Emparejar {
     /// Corre en un hilo propio hasta que el iPhone se empareja, falla o pasan 5 minutos.
     static func correr(_ nota: @escaping (String) -> Void) {
         avisar = nota
+        hecho = false
+        var bien = false
+        defer { terminar(bien) }
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
         mantenerViva()
 
@@ -75,6 +78,7 @@ enum Emparejar {
         let pin: PairableHostPinCb = { pin, _ in
             let texto = pin.map { String(cString: $0) } ?? "?"
             Emparejar.avisar("PIN: \(texto)")
+            Emparejar.mostrarPIN(texto)
             Emparejar.notificar("PIN para emparejar: \(texto)")
         }
         if let e = pairable_host_accept_fd(manija, conexion, pin, nil, nil, &archivo) {
@@ -88,7 +92,8 @@ enum Emparejar {
         guard let bytes else { nota("FALLA: archivo vacío"); return }
         let datos = Data(bytes: bytes, count: Int(cuantos))
         idevice_data_free(bytes, cuantos)
-        nota(guardar(datos) ? "SALIÓ BIEN: emparejada sin Mac (\(datos.count) bytes en el llavero)" : "FALLA: no se guardó en el llavero")
+        bien = guardar(datos)
+        nota(bien ? "SALIÓ BIEN: emparejada sin Mac (\(datos.count) bytes en el llavero)" : "FALLA: no se guardó en el llavero")
     }
 
     private static func mensaje(_ e: UnsafeMutablePointer<IdeviceFfiError>) -> String {
@@ -124,13 +129,38 @@ enum Emparejar {
         do { try BGTaskScheduler.shared.submit(pedido) } catch { avisar("(sin tarea continua: \(error.localizedDescription))") }
     }
 
+    /// La tarea continua viva: iOS la cancela si no avisa avance, así que cada segundo suma uno (de 300, los 5 minutos) y
+    /// el PIN se pone en su título, en la burbuja de arriba.
+    nonisolated(unsafe) private static var actual: BGContinuedProcessingTask?
+    nonisolated(unsafe) private static var hecho = false
+
     private static func registrar() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: tarea, using: nil) { t in
             guard let t = t as? BGContinuedProcessingTask else { t.setTaskCompleted(success: false); return }
-            t.progress.totalUnitCount = 1
-            t.expirationHandler = { t.setTaskCompleted(success: false) }
-            DispatchQueue.global().asyncAfter(deadline: .now() + 300) { t.setTaskCompleted(success: true) }
+            actual = t
+            t.progress.totalUnitCount = 300
+            t.progress.completedUnitCount = 0
+            t.expirationHandler = { avisar("(iOS terminó la tarea continua)"); t.setTaskCompleted(success: false) }
+            Thread.detachNewThread {
+                while !hecho && t.progress.completedUnitCount < 299 {
+                    Thread.sleep(forTimeInterval: 1)
+                    t.progress.completedUnitCount += 1
+                }
+            }
         }
+    }
+
+    static func mostrarPIN(_ pin: String) {
+        actual?.updateTitle("PIN \(pin)", subtitle: "Escríbelo en Modo desarrollador")
+    }
+
+    static func terminar(_ bien: Bool) {
+        hecho = true
+        if let t = actual {
+            t.progress.completedUnitCount = t.progress.totalUnitCount
+            t.setTaskCompleted(success: bien)
+        }
+        actual = nil
     }
 
     static func guardar(_ datos: Data) -> Bool {
