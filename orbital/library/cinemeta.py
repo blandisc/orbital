@@ -452,6 +452,18 @@ def fame_lookup(client: Cinemeta, movies: list[dict], series: list[dict], limit:
     return {meta_id: value for meta_id, value in found.items() if value is not None}
 
 
+def other_script(text: object) -> bool:
+    """¿Está escrito sobre todo en otro alfabeto que el latino? (Como `OtherScript.isOther` del iPhone.)"""
+    latin = other = 0
+    for ch in str(text or ""):
+        if ch.isalpha():
+            if 0x41 <= ord(ch) <= 0x24F or 0x1E00 <= ord(ch) <= 0x1EFF:
+                latin += 1
+            else:
+                other += 1
+    return other > latin
+
+
 def search_results(query: str, movies: list[dict], series: list[dict], limit: int = 18,
                    popularity: dict[str, float] | None = None, fame: dict[str, float] | None = None) -> list[dict]:
     """Une películas y series alternando tipos (para que uno no tape al otro) y respetando el orden de
@@ -480,6 +492,9 @@ def search_results(query: str, movies: list[dict], series: list[dict], limit: in
     # Lo que no tiene dato de fama, por parecido (estable): lo que no trae ni una palabra de lo escrito, hasta abajo.
     first_unknown = next((i for i, km in enumerate(ordered) if str(km[1].get("id")) not in fame), len(ordered)) if fame else len(ordered)
     ordered = ordered[:first_unknown] + sorted(ordered[first_unknown:], key=lambda km: -relevance(query, km[1].get("name")))
+    # Idioma colado (revisión 2 del 11 nov, como `OtherScript` del iPhone): lo escrito en otro alfabeto («Бархан») al final.
+    ordered = ([km for km in ordered if not other_script(km[1].get("name"))]
+               + [km for km in ordered if other_script(km[1].get("name"))])
     seen, results = set(), []
     for kind, meta in ordered:
         if meta["id"] in seen:

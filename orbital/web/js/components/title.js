@@ -413,11 +413,11 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     mount(actions, buttons.flatMap((b, i) => [h("button", {
       class: ["title__action", b.primary ? "title__action--primary" : "title__action--icon", b.active && "title__action--on",
         zone === "actions" && i === action && !onVersion && "is-focused"],
-      type: "button", "data-id": b.id, "aria-label": b.label, title: b.label,
+      type: "button", "data-id": b.id, "aria-label": b.detail ? `${b.label} · ${b.detail}` : b.label, title: b.label,
       onClick: () => { zone = "actions"; action = i; onVersion = false; run(b); },
     }, b.primary
       ? [glyphs.select ? Glyph(glyphs.select, { small: true }) : svg(ICONS[b.icon] || ICONS.play), h("span", {}, b.label)]
-      : [h("span", { class: "title__action-tile" }, svg(ICONS[b.icon] || ICONS.play)), h("span", { class: "title__action-name" }, b.short || b.label)]),
+      : [h("span", { class: "title__action-tile" }, svg(ICONS[b.icon] || ICONS.play)), h("span", { class: "title__action-name" }, b.short || b.label, b.detail && h("small", {}, ` · ${b.detail}`))]),
     // El botón dice «Continuar la película» o «Ver» (Fernando, 2 nov, opción C; con su objeto desde TB-44, 24 nov); a su lado, cómo va a sonar y verse, en una cápsula
     // de vidrio que con Y (o tocándola) abre las versiones. El idioma va como su bandera, sin la palabra: «🇲🇽 · 1080p · CC».
     b.primary && (b.hint ? versionCapsule(b.hint) : searching && b.id === "play" && versionPending())]).filter(Boolean));

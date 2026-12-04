@@ -8,6 +8,7 @@ import re
 from datetime import date, datetime
 from typing import Any
 
+from ..library.localize import logo_fits
 from ..text import clock
 from .base import DAWN_HOUR, METAHUB, STEAM_ART, WEEKDAYS
 
@@ -67,7 +68,8 @@ def video_item(e: dict, why: str, *, title: str | None = None, poster: str | Non
         "facts": [[k, str(v)] for k, v in facts if v],
         "image": poster or METAHUB.format(kind="poster", imdb=imdb),
         "hero": wide or METAHUB.format(kind="background", imdb=imdb),
-        "logo": METAHUB.format(kind="logo", imdb=imdb),
+        # PU2-A: el logo de metahub dice el nombre de la fuente; si enseñamos otro («Tierra de Mafia»), el nombre en letra.
+        "logo": METAHUB.format(kind="logo", imdb=imdb) if logo_fits(e["title"], title or e["title"]) else None,
         "overview": overview or "", "video_id": video_id, "episode": episode, "action": action,
         # Para «Decide por mí» del iPhone (sin preguntarle a Cinemeta título por título): en inglés, como vienen.
         **({"genres": list(e["genres"])} if e.get("genres") else {}),

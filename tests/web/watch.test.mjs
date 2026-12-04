@@ -9,7 +9,7 @@ const seasons = [
 ];
 
 test("película: Ver, o Continuar con lo que queda y Desde el principio", () => {
-  assert.deepEqual(titleActions({ kind: "movie", resume: null }).map((a) => a.label), ["Ver", "Mi lista", "Versión"]);
+  assert.deepEqual(titleActions({ kind: "movie", resume: null }).map((a) => a.label), ["Ver", "Guardar", "Versión"]);
   const half = titleActions({ kind: "movie", resume: { position: 3600, duration: 7200 } });
   assert.deepEqual(half.map((a) => a.id), ["play", "status", "sources", "restart"]); // el orden del iPhone
   assert.equal(half[0].label, "Continuar la película"); // V1 (TB-44): con su objeto
@@ -73,7 +73,7 @@ test("qué hay disponible, antes de elegir", async () => {
 test("tráiler y el estado en la ficha (G1-A: «En Mi lista»)", async () => {
   const { titleActions } = await import("../../orbital/web/js/core/watch.js");
   const labels = titleActions({ kind: "movie", resume: null, trailer: "abc", in_library: true }).map((a) => a.label);
-  assert.deepEqual(labels, ["Ver", "En Mi lista", "Tráiler", "Versión"]);
+  assert.deepEqual(labels, ["Ver", "Guardar", "Tráiler", "Versión"]);
 });
 
 test("serie sin episodios: sin «Elegir versión» (no había nada que elegir)", () => {
@@ -84,7 +84,7 @@ test("ficha: «Enviar al iPhone» y «Descargar en el iPhone» solo con un iPhon
   const movie = { kind: "movie", resume: null };
   assert.ok(!titleActions(movie).some((a) => a.id === "phone"));
   // R2-8: un solo botón «Al iPhone» (abre «Enviar» y «Descargar»); sin cápsula de versión en «Ver», el botón «Versión».
-  assert.deepEqual(titleActions(movie, { phone: true }).map((a) => a.label), ["Ver", "Mi lista", "Versión", "Al iPhone"]);
+  assert.deepEqual(titleActions(movie, { phone: true }).map((a) => a.label), ["Ver", "Guardar", "Versión", "Al iPhone"]);
   // Con la cápsula al lado de «Ver» («🇲🇽 · 1080p · CC»), «Versión» no se repite en un botón.
   assert.ok(!titleActions(movie, { plays: { line: "Latino · 1080p" } }).some((a) => a.id === "sources"));
   // Una serie sin episodios no tiene qué mandar; con error, solo Reintentar.

@@ -82,7 +82,9 @@ export function Card(item, { onPress, onMore, onRatio, showAgo = false, caption 
   // Un nombre sobre el arte (Por género: «Terror»), como las tarjetas de Explora del iPhone.
   const label = item.label ? h("span", { class: "card__label" }, item.label) : null;
   // Ancha: el logo del título sobre el arte (sin él, el arte de fondo no dice qué es); si no carga, el nombre.
-  const logoUrl = item.extra?.logo || (/^tt\d+$/.test(item.meta_id ?? "") ? titleLogo(item.meta_id) : null);
+  // PU2-A: un logo en `null` (dice otro nombre que el que enseñamos) no se adivina por el id: va el nombre en letra.
+  const noLogo = item.logo === null || item.extra?.logo === null;
+  const logoUrl = noLogo ? null : item.extra?.logo || (/^tt\d+$/.test(item.meta_id ?? "") ? titleLogo(item.meta_id) : null);
   // Regla de toda tarjeta (P4, 10 nov 2026: The Office salía en blanco en «A continuación»): sin un logo que ya se vea, el
   // nombre va sobre el arte. El logo no se enseña hasta que cargó (`card--logo-ready` esconde el nombre); si tarda o no
   // llega, se queda el nombre: nunca una tarjeta muda.
@@ -186,7 +188,8 @@ export function RankedCard(item, options = {}) {
   // ranking sin puestos y enseñaba «null» gigante (y «Puesto null» al lector de pantalla): sin puesto, la portada de siempre.
   if (rankOf(item) == null) return { card: Card(item, options) };
   const card = Card(item, { ...options, ranked: true });
-  card.setAttribute("aria-label", `Puesto ${rankOf(item)}: ${item.title}`);
+  const move = trendOf(item)?.spoken;
+  card.setAttribute("aria-label", `Puesto ${rankOf(item)}: ${item.title}${move ? ` · ${move}` : ""}`);
   const brand = BRAND_COLORS.has(options.brand) ? options.brand : null;
   return { card, el: h("div", { class: ["card-ranked", brand && `card-ranked--${brand}`] },
     h("span", { class: "card-ranked__number", "aria-hidden": "true" }, String(rankOf(item))), card) };
