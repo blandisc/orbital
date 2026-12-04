@@ -199,6 +199,8 @@ export const api = {
   consoleOpened: (row) => post("/api/library/opened", { row }),
   stremioSources: (kind, id, video) =>
     request(`/api/stremio/sources?kind=${kind}&id=${encodeURIComponent(id)}${video ? `&video=${encodeURIComponent(video)}` : ""}`, SLOW),
+  /** LN1: «Reintentar» junto a «No contestó a tiempo»: la próxima búsqueda le pregunta otra vez a todos. */
+  sourcesRetry: (kind, id, video) => post("/api/stremio/sources/retry", { kind, id, video: video || null }),
   // Por qué no hay una versión que arranque ya, y «Pedirlo y avisarme» a Real-Debrid (orbital/rd_requests.py).
   stremioAvailability: (kind, id, video) =>
     request(`/api/stremio/availability?kind=${kind}&id=${encodeURIComponent(id)}${video ? `&video=${encodeURIComponent(video)}` : ""}`, SLOW),

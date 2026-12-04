@@ -10,7 +10,7 @@ from dataclasses import replace
 from urllib.parse import quote
 
 from ...net import NET_FAILURES
-from .. import addons, id_bridge, opensubtitles
+from .. import addons, debrid, id_bridge, opensubtitles
 from .. import subtitles as subtitle_lib
 from .languages import (
     Preferences,
@@ -61,6 +61,11 @@ class StreamFinder:
         self.internet_subtitles: Callable[[], bool] = lambda: True
         # La API oficial de OpenSubtitles (con la clave de la app): muchos más; el complemento queda de respaldo. La pone Watch.
         self.opensubtitles: opensubtitles.OpenSubtitles | None = None
+        # LN1 (como el iPhone, `StreamFinder+Ask`): quién no contestó a tiempo en cada video («No contestó a tiempo:
+        # Torrentio · Reintentar») y lo que llegó tarde, que no se pierde: se suma en cuanto llega y la próxima vez se usa.
+        self.quiet: dict[str, list[str]] = {}
+        self._late: dict[tuple[str, str, str], tuple[float, list[dict]]] = {}
+        self.on_late: Callable[[str, str, str], None] = lambda kind, video_id, name: None
 
     def addons(self) -> list[addons.Addon]:
         return self.registry.addons()
@@ -151,18 +156,33 @@ class StreamFinder:
         # hora (si todos están así, se prueban).
         alive = [a for a in serving if not self.health.skip(a.url)] or serving
         skipped = len(alive) < len(serving)
-        pool = ThreadPoolExecutor(max_workers=max(1, len(alive)))
-        futures = {pool.submit(self._fetch, a, kind, ids.get(a.url, video_id)): a for a in alive}
+        arrived = {a.url: hit for a in alive if (hit := self._late_hit(a.url, kind, video_id)) is not None}
+        asking = [a for a in alive if a.url not in arrived]
+        pool = ThreadPoolExecutor(max_workers=max(1, len(asking)))
+        futures = {pool.submit(self._fetch, a, kind, ids.get(a.url, video_id)): a for a in asking}
         # Plazo total: un complemento lento no deja al usuario mirando la pantalla de carga 45 s.
-        done, late = wait(futures, timeout=FIND_DEADLINE)
-        pool.shutdown(wait=False, cancel_futures=True)
-        results = []
+        done, late = wait(futures, timeout=FIND_DEADLINE) if futures else (set(), set())
+        pool.shutdown(wait=False, cancel_futures=False)  # el lento sigue: lo que traiga se suma en cuanto llega
+        results = [(a, arrived[a.url]) for a in alive if a.url in arrived]
+        quiet = []
         for future, addon in futures.items():
             streams = future.result() if future in done else None
+            if future in late:
+                quiet.append(addon.name)
+                future.add_done_callback(lambda f, a=addon: self._arrived_late(f, a, kind, video_id))
             if streams is None:
                 self.health.fail(addon.url)
                 log.info("%s no respondió a tiempo", addon.name)
+            elif streams and debrid.key_in(addon.url) and not any(is_link(x) or torrentio_notice(x) for x in streams):
+                # LN1 (7): puros torrents de un complemento que lleva tu nube no son «no hay»: no armó bien tu clave. Se
+                # rearma y se pregunta otra vez (no se recuerda como respuesta).
+                log.info("%s trajo %d torrents sin enlace con tu nube: se rearma y se pregunta otra vez", addon.name, len(streams))
+                forget = getattr(self.registry, "forget", None)
+                if callable(forget):
+                    forget()
+                streams = None
             results.append((addon, streams))
+        self.quiet[f"{kind}:{video_id}"] = quiet
         sources, seen = [], set()
         failed = skipped or any(streams is None for _, streams in results)
         try:
@@ -221,6 +241,41 @@ class StreamFinder:
             stamp = time.time() - (CACHE_SECONDS - RETRY_FAILED if failed else 0)
             self._cache[key] = (stamp, ranked)
         return ranked
+
+    def _late_hit(self, url: str, kind: str, video_id: str) -> list[dict] | None:
+        with self._lock:
+            hit = self._late.get((url, kind, video_id))
+        return hit[1] if hit and time.time() - hit[0] < CACHE_SECONDS else None
+
+    def _arrived_late(self, future, addon: addons.Addon, kind: str, video_id: str) -> None:
+        """El complemento lento por fin contestó: se guarda lo que trajo, se olvida la lista vieja y se avisa (Versión lo
+        suma)."""
+        try:
+            streams = future.result()
+        except Exception:  # noqa: BLE001 - un lento que al final falló: no hay nada que sumar
+            return
+        if not streams:
+            return
+        self.health.ok(addon.url, FIND_DEADLINE)
+        with self._lock:
+            self._late[(addon.url, kind, video_id)] = (time.time(), streams)
+        self.forget(kind, video_id)
+        log.info("%s llegó tarde con %d: se suma", addon.name, len(streams))
+        try:
+            self.on_late(kind, video_id, addon.name)
+        except Exception:  # noqa: BLE001
+            log.exception("No pude avisar de lo que llegó tarde")
+
+    def retry(self, kind: str, video_id: str) -> None:
+        """«Reintentar» junto a «No contestó a tiempo»: se le pregunta otra vez a todos (también a los que fallaban)."""
+        self.forget(kind, video_id)
+        with self._lock:
+            for key in [k for k in self._late if k[1:] == (kind, video_id)]:
+                del self._late[key]
+        for name in self.quiet.pop(f"{kind}:{video_id}", []):
+            addon = next((a for a in self.addons() if a.name == name), None)
+            if addon is not None:
+                self.health.ok(addon.url, 0)  # que no se lo salte por haber fallado
 
     def cached(self, kind: str, video_id: str, prefs: Preferences) -> list[Source]:
         """Las que ya se buscaron (sin ir a internet): para el reproductor, que no puede esperar. Si se buscaron con

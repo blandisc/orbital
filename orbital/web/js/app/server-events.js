@@ -200,6 +200,11 @@ export function createServerEvents({ state, ui, openSearch, openTitle, goToSecti
       api.onedrive().then((s) => applySettings({ ...state.settings, onedrive: s })).catch(() => {});
       return loadCuration();
     },
+    // LN1: un complemento lento llegó tarde: «Versión» lo suma si está abierta en ese video
+    "sources-late": (event) => {
+      ui.sources.late(event);
+      return;
+    },
     // RC1: aprobaste el código de Real-Debrid (real-debrid.com/device)
     "rd-linked": (event) => {
       if (traktFrom()) traktFrom().done = true;
