@@ -27,7 +27,8 @@
   transition: background var(--duration-fast) var(--ease-out);
 }
 .filter__row[data-hue="coral"] { --hue: var(--rainbow-coral); }
-.filter__row[data-hue="ambar"] { --hue: var(--rainbow-ambar); }
+.filter__row[data-hue="cielo"] { --hue: var(--rainbow-cielo); }
+.filter__row[data-hue="rosa"] { --hue: var(--rainbow-rosa); }
 .filter__row[data-hue="lima"] { --hue: var(--rainbow-lima); }
 .filter__row[data-hue="verde"] { --hue: var(--rainbow-verde); }
 .filter__row[data-hue="lavanda"] { --hue: var(--rainbow-lavanda); }

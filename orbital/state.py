@@ -298,11 +298,27 @@ class State:
                     del dismissed[old]
             self._save()
 
+    def undismiss(self, key: str) -> bool:
+        """«Deshacer» de «No me interesa»: vuelve a proponerse. False si no estaba."""
+        with self._lock:
+            if self._data["dismissed"].pop(key, None) is None:
+                return False
+            self._save()
+            return True
+
     # --- «Hoy no» de ¿Qué vemos?: no vuelve a proponerse en unas horas (ni tras reiniciar Orbital) -------------
     def skip_today(self, imdb: str, now: float | None = None) -> None:
         with self._lock:
             self._data["skipped"][imdb] = now or time.time()
             self._save()
+
+    def unskip_today(self, imdb: str) -> bool:
+        """«Deshacer» de «Hoy no». False si no estaba."""
+        with self._lock:
+            if self._data["skipped"].pop(imdb, None) is None:
+                return False
+            self._save()
+            return True
 
     def skipped(self, max_age: float, now: float | None = None) -> set[str]:
         """Lo que dijiste «Hoy no» hace menos de `max_age` segundos (lo viejo se olvida aquí mismo)."""

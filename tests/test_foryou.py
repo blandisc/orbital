@@ -390,6 +390,19 @@ def test_api_lists_details_dismiss_and_trakt(library, make_foryou):
         assert many[0]["items"] and many[1]["status"] == 500
         assert c.post("/api/foryou/dismiss", json={"key": "lo que sea"}).status_code == 422
         assert c.post("/api/foryou/dismiss", json={"key": data["mosaic"][0]["key"]}).json() == {"ok": True}
+        # DE1 (3 dic 2026, como el iPhone): «No me interesa» y «Hoy no» tienen su «Deshacer».
+        key = data["mosaic"][0]["key"]
+        state = library.foryou.services.state
+        assert key in state.dismissed()
+        assert c.post("/api/foryou/dismiss/undo", json={"key": key}).json() == {"ok": True, "undone": True}
+        assert key not in state.dismissed()
+        assert c.post("/api/foryou/dismiss/undo", json={"key": key}).json()["undone"] is False
+        assert c.post("/api/foryou/dismiss/undo", json={"key": "lo que sea"}).status_code == 422
+        assert c.post("/api/foryou/decide/skip", json={"key": "video:tt0386676"}).json() == {"ok": True}
+        assert "tt0386676" in state.skipped(3600)
+        assert c.post("/api/foryou/decide/skip/undo", json={"key": "video:tt0386676"}).json() == {"ok": True, "undone": True}
+        assert "tt0386676" not in state.skipped(3600)
+        assert c.post("/api/foryou/decide/skip/undo", json={"key": "nada"}).json()["undone"] is False
         assert c.post("/api/foryou/trakt/link").status_code == 409  # sin la aplicación de Trakt en config.yaml
         assert c.get("/api/foryou/details", params={"key": "nada"}).status_code == 404
 

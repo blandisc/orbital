@@ -114,10 +114,12 @@ export function endsAt(p, now = new Date()) {
   return p.kind === "series" ? `el episodio ${end}` : end;
 }
 
-/** Lo de arriba del bloque: si cabe en tu noche (o no) y a qué hora termina. */
-export function endsLine(p, now = new Date()) {
+/** Lo de arriba del bloque: si cabe en tu noche (o no) y a qué hora termina. Con «Cualquier duración» (`anyTime`, DE1) no
+ * promete que cabe: solo a qué hora termina. */
+export function endsLine(p, now = new Date(), { anyTime = false } = {}) {
   const end = endsAt(p, now);
   if (!end) return "";
+  if (anyTime) return end[0].toUpperCase() + end.slice(1);
   const hour = now.getHours();
   const fits = p.fits === false ? "Más largo de lo que pediste" : hour >= 18 || hour < 5 ? "Cabe en tu noche" : "Cabe hoy";
   return `${fits} · ${end}`;
@@ -141,7 +143,7 @@ export function DecideInfo(p, { eyebrow, facts }) {
    Ánimo. Cada una empieza en «cualquiera». «Qué tan buena» y «De dónde» son solo del iPhone. */
 const QUESTIONS = [
   { id: "kind", label: "Qué tipo", options: [["", "Todo"], ["movie", "Películas"], ["series", "Series"]] },
-  { id: "time", label: "Duración", options: [["any", "Cualquiera"], ["short", "30 min"], ["hour", "1 h"], ["long", "2 h o más"]] },
+  { id: "time", label: "Duración", options: [["any", "Cualquier duración"], ["short", "30 min"], ["hour", "1 h"], ["long", "2 h o más"]] },
   { id: "mood", label: "Ánimo", options: [["", "Cualquiera"], ["light", "Ligero"], ["intense", "Intenso"], ["think", "Para pensar"], ["together", "En pareja"]] },
 ];
 const DEFAULT = { time: "any", mood: "", kind: "" };
@@ -172,7 +174,7 @@ export function pickFacts(p) {
     p.imdb_rating ? `IMDb ${p.imdb_rating}` : "", genreNames(p.genres || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ");
 }
 
-export function createDecide({ load, skip, dismiss = null, onPick, onPlay = null, onOptions = null, onMove, onClose, onDeck = null,
+export function createDecide({ load, skip, dismiss = null, unskip = null, undismiss = null, onPick, onPlay = null, onOptions = null, onMove, onClose, onDeck = null,
   onChange = () => {}, glyphs = () => ({}) }) {
   const backdrop = DecideBackdrop();
   const modes = h("div", { class: "decide__modes", role: "tablist", "aria-label": "Cómo decidir" });
@@ -202,8 +204,10 @@ export function createDecide({ load, skip, dismiss = null, onPick, onPlay = null
   let ticking = 0;
   let cancelExit = () => {};
 
-  const REROLL = () => (picks.length ? picks.length : -1); // sin propuestas no hay «Otras tres»: solo «Filtros»
-  const FILTERS = () => (picks.length ? picks.length + 1 : 0);
+  // DE1 (como el iPhone): con una o dos opciones no hay a qué barajar: sin «Otras tres», y las que hay van centradas.
+  const canReroll = () => picks.length >= 3;
+  const REROLL = () => (canReroll() ? picks.length : -1); // sin propuestas no hay «Otras tres»: solo «Filtros»
+  const FILTERS = () => (canReroll() ? picks.length + 1 : picks.length);
   const onReroll = () => index === REROLL();
   const onFilters = () => index === FILTERS();
   const current = () => (onFilters() || onReroll() ? null : picks[index] || null);
@@ -211,9 +215,10 @@ export function createDecide({ load, skip, dismiss = null, onPick, onPlay = null
 
   function paintStrip() {
     const summary = filtersSummary(choice);
+    strip.classList.toggle("decide__strip--few", picks.length > 0 && !canReroll());
     mount(strip, ...picks.map((p, i) => {
       return Card({ ...curatedItem(p), rank: undefined, trend: undefined }, { wide: true, onPress: () => press(i), onMore: onOptions && (() => onOptions(p)) }); // clic derecho o dedo sostenido: lo de ☰
-    }), picks.length > 0 && h("button", { class: ["card", "decide__filters", "decide__reroll"], type: "button", tabindex: "-1",
+    }), canReroll() && h("button", { class: ["card", "decide__filters", "decide__reroll"], type: "button", tabindex: "-1",
       "aria-label": "Otras tres", style: { "--ratio": .9 }, onClick: () => press(REROLL()) },
       h("span", { class: "decide__filters-icon", "aria-hidden": "true" }, svg(ICONS.refresh)),
       h("span", { class: "decide__filters-name" }, "Otras tres"),
@@ -254,7 +259,7 @@ export function createDecide({ load, skip, dismiss = null, onPick, onPlay = null
     const p = current();
     // El porqué, una sola vez: en la etiqueta; si ahí va «Cabe en tu noche · termina a las…», abre la línea de datos (BL-15).
     // Sin «N.º 3 en Netflix» (TV más ligera, 30 nov 2026): el puesto no es un porqué.
-    const ends = endsLine(p);
+    const ends = endsLine(p, new Date(), { anyTime: (choice.time || "any") === "any" });
     const why = withoutRank(p.why);
     return mount(info, ...DecideInfo(p, { eyebrow: ends || why, facts: [ends && why, pickFacts(p)].filter(Boolean).join(" · ") }),
       // BL-16 (25 nov 2026): «Otras tres» una sola vez, su tarjeta en la fila (la que alcanza el control del teléfono); antes
@@ -355,22 +360,40 @@ export function createDecide({ load, skip, dismiss = null, onPick, onPlay = null
     return onPlay?.(current());
   }
 
-  /** «Hoy no» (☰): esa se va 24 horas y en su lugar llegan otras. */
+  /** «Hoy no» (☰): esa se va 24 horas y en su lugar llegan otras. Devuelve { title, undo } para su «Deshacer» (DE1). */
   async function notToday() {
     const p = current();
-    if (!p) return;
+    if (!p) return null;
+    const before = snapshot();
     await skip?.(p.meta_id).catch(() => {});
     forget(p);
     shuffle({ fresh: true });
+    return { title: p.title, undo: async () => { await unskip?.(p.meta_id); restore(before); } };
   }
 
-  /** «No me interesa» (☰): no vuelve nunca (lo mismo que en Explorar). */
+  /** «No me interesa» (☰): no vuelve nunca (lo mismo que en Explorar), salvo con «Deshacer» (DE1, como el iPhone). */
   async function notInterested() {
     const p = current();
-    if (!p) return;
+    if (!p) return null;
+    const before = snapshot();
     await dismiss?.(p.key).catch(() => {});
     forget(p);
     shuffle({ fresh: true });
+    return { title: p.title, undo: async () => { await undismiss?.(p.key); restore(before); } };
+  }
+
+  const snapshot = () => ({ picks, index, choice: { ...choice }, seen: new Map(seen) });
+
+  /** «Deshacer»: regresan los tres de antes, con la quitada enfocada (si Decide sigue abierta). */
+  function restore(before) {
+    if (el.hidden) return;
+    token++;
+    ({ picks, index } = before);
+    choice = before.choice;
+    seen = before.seen;
+    state = "ready";
+    paintStrip();
+    paint();
   }
 
   /** Tampoco regresa al volver a otro tipo. */
@@ -438,7 +461,7 @@ export function createDecide({ load, skip, dismiss = null, onPick, onPlay = null
     if (action === "search") return false;
     if (action === "menu") { const p = current(); if (p && onOptions) onOptions(p); return true; } // AD-5 (en «Filtros», nada)
     if (action === "nextsection" || action === "prevsection") { if (onDeck) onDeck(); return true; } // AD-11: LB/RB, «Desliza y guarda»
-    if (action === "alt") { reroll(); return true; }
+    if (action === "alt") { if (canReroll()) reroll(); return true; }
     if (onTabs) { // ◀ ▶ o A en «Desliza y guarda» la abren; ↓ regresa a las tarjetas
       if (action === "right" || action === "select") { if (onDeck) onDeck(); return true; }
       if (action !== "down") return true;
@@ -463,7 +486,7 @@ export function createDecide({ load, skip, dismiss = null, onPick, onPlay = null
   const hints = (g) => (panelFrom != null
     ? [{ glyph: g.sides, label: "Elegir" }, { glyph: g.select, label: "Siguiente pregunta" }, { glyph: g.back, label: "Listo", end: true }]
     : onTabs ? [{ glyph: g.right, label: "Desliza y guarda" }, { glyph: g.down, label: "Volver" }, { glyph: g.back, label: "Atrás", end: true }]
-    : [picks.length > 0 && { glyph: g.sides, label: "Otra" }, picks.length > 0 && { glyph: g.alt, label: "Otras tres" }, { glyph: g.section, label: "Desliza y guarda" },
+    : [picks.length > 0 && { glyph: g.sides, label: "Otra" }, canReroll() && { glyph: g.alt, label: "Otras tres" }, { glyph: g.section, label: "Desliza y guarda" },
       current() && { glyph: g.menu, label: "Opciones" }, { glyph: g.back, label: "Atrás", end: true }]).filter(Boolean);
 
   return { el, open, close, handle, hints, notToday, notInterested,
