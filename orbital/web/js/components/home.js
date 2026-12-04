@@ -42,7 +42,7 @@ export function emptyFeature(hasGames, hidden = 0, { glyph = null, onPress = nul
 const ROWS = [
   { key: "card", track: "home__track--upnext" },
   { key: "saga", track: "home__track--saga", icon: "movie" }, // EN6 · SG-B: la portada de la saga, si le faltan 1 o 2
-  { key: "moment", track: "home__track--moment", row: "home__moment", icon: "movie", frame: "keepsake", frameClass: "home__moment-frame" }, // MO-A: un momento
+  { key: "moment", track: "home__track--moment", row: "home__moment", icon: "movie", keepsake: true, frameClass: "home__moment-frame" }, // MO-A: un momento
   { key: "mine", track: "home__track--posters", icon: "list" },
   { key: "console", track: "home__track--consoles", row: "home__consoles", icon: "gamepad" },
 ];
@@ -52,12 +52,12 @@ const BAR = ["search", "alexa", "pads"];
 
 export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
   const hero = h("div", { class: "home__hero" });
-  const rows = ROWS.map(({ key, track: trackClass, row: rowClass, frame: frameStyle, frameClass }) => {
+  const rows = ROWS.map(({ key, track: trackClass, row: rowClass, keepsake, frameClass }) => {
     const head = h("div", { class: "home__row-head" });
     const track = h("div", { class: ["home__track", trackClass], role: "group" });
     const viewport = h("div", { class: ["home__viewport", `home__viewport--${key}`] }, track);
     // MO-A: un momento va dentro de su marco de recuerdo (art-frame), con su título adentro, como el iPhone.
-    const frame = frameStyle ? ArtFrame([head, viewport], { style: frameStyle, className: frameClass }) : null;
+    const frame = keepsake ? ArtFrame([head, viewport], { keepsake: true, className: frameClass }) : null;
     const row = h("div", { class: ["home__row", rowClass], hidden: true, "data-row": key }, ...(frame ? [frame] : [head, viewport]));
     // Con el dedo, como en el celular: las filas se deslizan de lado bajo el dedo.
     dragScroll(viewport, track, { axis: "x", onScroll: (s) => edges(viewport, track, s) });

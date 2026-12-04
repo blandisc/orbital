@@ -1,5 +1,6 @@
 import { dominantHue, paletteFor } from "../core/color.js";
 import { cssUrl, h } from "../core/dom.js";
+import { sized } from "../core/images.js";
 import { reducedMotion, settler } from "../core/motion.js";
 
 const SAMPLE = 24; // px: basta para el tono y es instantáneo
@@ -56,14 +57,6 @@ function remotePalette(url, done) {
   // metahub, cuando no tiene la imagen a la mano, responde con una redirección (307) SIN permiso CORS (el destino, live.,
   // sí lo tiene): pedida con CORS fallaba y dejaba un error en la consola. Se pide directo al destino.
   probe.src = url.replace(/^https:\/\/images\.metahub\.space\//, "https://live.metahub.space/");
-}
-
-/** Los dos colores de un arte (`{ tint, accent }`), para una pieza que se pinta con ellos (el marco artístico, art-frame.js).
- *  Sin arte o si no se deja leer, el grafito neutro del tema. */
-export function artPalette(url) {
-  if (!url) return Promise.resolve(paletteFor(null));
-  if (palettes.has(url)) return Promise.resolve(palettes.get(url));
-  return new Promise((done) => remotePalette(url, done));
 }
 
 /**
@@ -211,4 +204,19 @@ export function createBackdrop({ settle = 150 } = {}) {
   }
 
   return { el, show, parallax, light };
+}
+
+/**
+ * Los dos colores de una imagen (`{ tint, accent }`), para quien pinta con ellos fuera del fondo (`ArtFrame`). Se leen de su
+ * copia de 160 px servida por Orbital (mismo origen); sin poder leerla, el grafito neutro. Se recuerdan por imagen.
+ */
+export async function artPalette(url, tone = null) {
+  if (!url) return paletteFor(null);
+  const known = toneFor(url, tone);
+  if (known) return known;
+  const small = sized(url, 160, 1);
+  if (palettes.has(small)) return palettes.get(small);
+  const img = new Image();
+  img.src = small;
+  return (await paletteOf(img, small)) || paletteFor(null);
 }

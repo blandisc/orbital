@@ -147,3 +147,48 @@ def test_coming_item_with_imdb_opens_its_title():
     item = coming_item({"tmdb_id": 5, "title": "X", "release": "2026-12-10", "poster": "p", "backdrop": "b", "days": 7,
                         "reminded": False, "imdb": "tt1"})
     assert item["meta_id"] == "tt1"
+
+
+class Tonight:
+    """La fachada que necesita «Para esta noche»: sus listas y el mosaico."""
+
+    def __init__(self, lists: dict, mosaic=()) -> None:
+        self.lists, self._mosaic = lists, list(mosaic)
+
+    def list_items(self, list_id, kind=None):
+        return list(self.lists.get((list_id, kind), []))
+
+    def mosaic(self):
+        return list(self._mosaic)
+
+
+def trend(n, kind="movie", genres=("drama",), runtime=120):
+    return {"key": f"video:tt{kind}{n}", "kind": kind, "title": f"T{n}", "hero": f"h{n}", "genres": list(genres), "runtime": runtime}
+
+
+def test_tonight_skips_what_other_rows_show_and_picks_a_mood_by_day():
+    """EN8 (PV-A, como ForYouBand.pick del iPhone): sin lo que ya sale en otra fila, el ánimo del día primero, siempre llena."""
+    comedies = [trend(i, genres=("Comedy",)) for i in range(3)]
+    horror = [trend(10 + i, genres=("Horror",)) for i in range(3)]
+    shown = trend(99, genres=("Comedy",))
+    f = Tonight({("trend", "movie"): [shown, *comedies, *horror]}, mosaic=[shown])
+    day0 = date.fromordinal(738000 - 738000 % 2)  # par: el primero de los que alcanzan («Para reír»)
+    out = entries.tonight(f, day0)
+    assert out["mood"] == {"id": "laugh", "label": "Para reír"}
+    assert [i["key"] for i in out["items"][:3]] == [c["key"] for c in comedies]
+    assert shown not in out["items"] and len(out["items"]) == entries.BAND_COUNT
+    assert entries.tonight(f, date.fromordinal(day0.toordinal() + 1))["mood"]["label"] == "De miedo"
+
+
+def test_tonight_is_always_full_and_moodless_when_none_has_enough():
+    items = [trend(i) for i in range(3)]
+    f = Tonight({("trend", "movie"): items, ("recs", "movie"): items[:2]})
+    out = entries.tonight(f, date(2026, 12, 3))
+    assert out["mood"] is None
+    assert [i["key"] for i in out["items"]] == [items[2]["key"], items[0]["key"], items[1]["key"]]  # lo repetido, al final
+
+
+def test_short_mood_is_movies_under_ninety_minutes():
+    shorts = [trend(i, runtime=85) for i in range(3)] + [trend(9, kind="series", runtime=30)]
+    out = entries.tonight(Tonight({("trend", "movie"): shorts}), date(2026, 12, 3))
+    assert out["mood"]["label"] == "Cortas, de menos de hora y media"

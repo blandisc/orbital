@@ -120,3 +120,62 @@ def saga(foryou, today: date | None = None, missing: tuple[int, ...] | None = SA
         return {"id": found["id"], "name": found["name"], "total": len(details), "seen": len(seen),
                 "next": part(left[0]), "parts": [part(d) for d in details]}
     return None
+
+
+# EN8 «Para esta noche» (PV-A, Fernando, 3 dic 2026; como `ForYouBand.pick` del iPhone, 0b4cdc36): las tendencias que no
+# salen ya en otra fila, elegidas por estado de ánimo: de los que tienen suficientes, uno distinto cada día.
+BAND_COUNT = 5  # DS.Entrada.bandCount
+BAND_AVOID = 12  # DS.Entrada.bandAvoid: de cada otra fila, los que se ven al abrirla (del mosaico, todo)
+MOOD_MINIMUM = 3  # DS.Entrada.moodMinimum
+SHORT_MINUTES = 90  # DS.Entrada.shortMinutes
+# El orden es el del iPhone (`Mood.allCases`): el mismo día, el mismo ánimo en las dos.
+MOODS = (
+    ("laugh", "Para reír", lambda i: "comedy" in _genres(i)),
+    ("scare", "De miedo", lambda i: "horror" in _genres(i)),
+    ("short", "Cortas, de menos de hora y media", lambda i: i.get("kind") == "movie" and (i.get("runtime") or 10**6) <= SHORT_MINUTES),
+    ("thrill", "De acción", lambda i: bool({"action", "thriller"} & _genres(i))),
+)
+# Las otras filas que ya enseñan títulos (Películas y series en la TV es el Inicio del iPhone; Para ti, el mosaico).
+BAND_ELSEWHERE = (("recs", "movie"), ("recs", "series"), ("watchlist", None), ("mylist", None),
+                  ("chart:netflix", "movie"), ("chart:netflix", "series"))
+
+
+def _genres(item: dict) -> set[str]:
+    return {str(g).lower() for g in item.get("genres") or []}
+
+
+def _interleave(*lists: list[dict]) -> list[dict]:
+    out: list[dict] = []
+    for row in zip(*lists, strict=False):
+        out += row
+    for row in lists:
+        out += row[min(len(x) for x in lists):]
+    return out
+
+
+def tonight(foryou, today: date | None = None) -> dict:
+    """«Para esta noche»: {mood: {id, label} | None, items: [...]} (hasta `BAND_COUNT`). Siempre llena: si el ánimo no
+    alcanza, se completa con lo demás que no se repite y, al final, con lo que sí."""
+    def items(list_id: str, kind: str | None) -> list[dict]:
+        try:
+            return foryou.list_items(list_id, kind)
+        except (KeyError, *SERVICE_ERRORS):
+            return []
+
+    source = _interleave(items("trend", "movie"), items("trend", "series"))
+    if not source:  # sin Trakt: lo popular de Cinemeta, como el segundo estante del iPhone
+        source = _interleave(items("cinemeta", "movie"), items("cinemeta", "series"))
+    # El mosaico de Para ti se ve entero (va pasando solo): nada de él se repite en la banda.
+    taken = {i.get("key") for i in foryou.mosaic() or []}
+    for list_id, kind in BAND_ELSEWHERE:
+        taken |= {i.get("key") for i in items(list_id, kind)[:BAND_AVOID]}
+    all_ = [i for i in source if i.get("hero")]
+    fresh = [i for i in all_ if i.get("key") not in taken]
+    moods = [m for m in MOODS if sum(1 for i in fresh if m[2](i)) >= MOOD_MINIMUM]
+    day = (today or date.today()).toordinal()  # como Calendar.ordinality(of: .day, in: .era) del iPhone
+    mood = moods[day % len(moods)] if moods else None
+    first = [i for i in fresh if mood and mood[2](i)]
+    picked = (first + [i for i in fresh if i not in first])[:BAND_COUNT]
+    if len(picked) < BAND_COUNT:
+        picked += [i for i in all_ if i.get("key") in taken][:BAND_COUNT - len(picked)]
+    return {"mood": {"id": mood[0], "label": mood[1]} if mood else None, "items": picked}
