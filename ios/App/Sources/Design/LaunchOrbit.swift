@@ -106,7 +106,8 @@ struct LaunchSweep: View {
             // Entra y sale despacio, rápido a la mitad (la curva del barrido de la TV).
             let tail: Double = pow(2 - 2 * t, 2)   // aparte: con Xcode 26.3 (la CI) «/» era ambiguo en una sola línea
             let eased: Double = t < 0.5 ? 2 * t * t : 1 - tail / 2
-            let x = still ? (bar.width - lit) / 2 : -lit + (bar.width + lit) * eased
+            let centered: CGFloat = (bar.width - lit) / 2, swept: CGFloat = -lit + (bar.width + lit) * CGFloat(eased)   // CGFloat y Double separados: Xcode 26.3
+            let x = still ? centered : swept
             Capsule().fill(DS.paper.opacity(DS.Opacity.faint))
                 .overlay(alignment: .leading) {
                     Capsule().fill(LinearGradient(colors: [.clear, DS.paper, .clear], startPoint: .leading, endPoint: .trailing))
