@@ -16,4 +16,4 @@ pruebas en `RelevanceIndexTests`. Al cambiar el motor, se compara el número ant
 **En la TV (3 dic 2026):** `orbital/foryou/relevance.py` (`score`, `backtest`, `RelevanceLog`, `run_backtest`), en
 `GET /api/foryou/relevance` (el examen se recuerda un día) y `POST /api/foryou/relevance/note` («shown», «tapped», «played»,
 «dismissed»; cada «No me interesa» ya cuenta solo). Pruebas en `tests/test_foryou_relevance.py`. El uso de la TV se guarda
-en su estado (`relevance_log`) y no sale de ella; falta que la interfaz avise lo mostrado, tocado y visto.
+en su estado (`relevance_log`) y no sale de ella. Para ti avisa lo que el mosaico pone al frente (sus primeras doce), lo que abres y lo que pones, y la banda lo que pones (`foryou.js · note`).

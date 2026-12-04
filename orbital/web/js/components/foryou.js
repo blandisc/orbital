@@ -38,6 +38,7 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
   let bandGlyph = null;
   const watchPart = (i) => {
     const p = band.parts[i];
+    note("played");
     onWatch?.(playOf({ kind: "movie", meta_id: p.imdb, title: p.title }));
   };
   function renderBand() {
@@ -87,6 +88,9 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
   function render() {
     if (!data) return;
     mosaic.setPool(data.mosaic || []);
+    // RS-A: lo que el mosaico pone al frente al abrir (sus primeras doce películas y series).
+    const front = (data.mosaic || []).filter((i) => i.key?.startsWith("video:")).slice(0, 12).map((i) => i.key.slice(6));
+    if (front.length) note("shown", front);
     mount(notice, !(data.mosaic || []).length && EmptyState({ icon: "spark", title: "Aún no hay nada que sugerirte", text: EMPTY, className: "foryou__message" }));
     paint();
   }
@@ -130,10 +134,14 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
     if (info.logo_dark) mosaic.setLogoDark(item.key, true);
   }
 
+  /** RS-A: lo que pasa con lo recomendado se cuenta en la TV (no sale de ella). Un tropiezo no se nota. */
+  const note = (event, ids) => api.relevanceNote(event, ids).catch(() => {});
+
   /** A: ver o jugar lo enfocado. */
   function activate(item) {
     if (!item) return "edge";
     const what = primaryAction(item);
+    if (item.key?.startsWith("video:")) note(what === "watch" ? "played" : "tapped");
     if (what === "watch") onWatch?.(playOf(item));
     else if (what === "title") onTitle?.(titleOf(item));
     else if (what === "play") onLaunch?.(item.item);

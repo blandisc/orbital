@@ -215,6 +215,7 @@ export const api = {
   forYouLists: (lists) => post("/api/foryou/lists", { lists }, SLOW),
   forYouDetails: (key, kind = null) => request(`/api/foryou/details?key=${encodeURIComponent(key)}${kind ? `&kind=${kind}` : ""}`),
   forYouDismiss: (key) => post("/api/foryou/dismiss", { key }),
+  relevanceNote: (event, ids = []) => post("/api/foryou/relevance/note", { event, ids }),
   saga: ({ band = false } = {}) => request(`/api/foryou/saga${band ? "?band=true" : ""}`, SLOW),
   comingRemind: (tmdbId, title, release, on) => post("/api/foryou/coming-soon/remind", { tmdb_id: tmdbId, title, release, on }),
   forYouRatings: (items) => request(`/api/foryou/ratings?ids=${encodeURIComponent(items.map((i) => `${i.kind}:${i.meta_id}`).join(","))}`),
