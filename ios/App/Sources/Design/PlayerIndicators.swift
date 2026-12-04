@@ -154,13 +154,15 @@ struct DSSpeedPill: View {
             Text(verbatim: "2×").font(DS.TextRecipe.labelLarge.font).monospacedDigit()
             if holding || locked {
                 ZStack {
-                    Circle().stroke(DS.textFaint, lineWidth: DS.PlayerPanel.ringWidth)
+                    Circle().stroke(DS.textFaint, lineWidth: DS.PlayerPanel.speedRingWidth)
                     Circle().trim(from: 0, to: locked ? 1 : progress)
-                        .stroke(DS.text, style: StrokeStyle(lineWidth: DS.PlayerPanel.ringWidth, lineCap: .round))
+                        .stroke(DS.text, style: StrokeStyle(lineWidth: DS.PlayerPanel.speedRingWidth, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     if locked {
+                        // El candado fino y chico dentro de la línea fina (antes en negritas llenaba el círculo).
                         Image(systemName: "lock.fill")
-                            .font(DS.TextRecipe.badge.font)
+                            .font(DS.TextRecipe.caption.font)
+                            .imageScale(.small)
                             .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
                     }
                 }

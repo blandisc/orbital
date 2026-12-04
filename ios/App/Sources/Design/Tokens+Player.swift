@@ -169,6 +169,8 @@ extension DS {
         static let menuWidth: CGFloat = 272
         /// «Siguiente episodio»: el ancho de la imagen del episodio y el anillo de la cuenta atrás en «Ver ahora».
         static let upNextThumb: CGFloat = 96, ring: CGFloat = 22, ringWidth: CGFloat = 2.5
+        /// El círculo del ×2: una línea fina, como el de X y como los demás anillos finos de Orbital (1.5, el del calendario).
+        static let speedRingWidth: CGFloat = 1.5
         /// El degradado oscuro de arriba (detrás del nombre y el episodio), para leerlos sobre un video claro.
         static let topScrimHeight: CGFloat = 170
         /// El cuadro que se guarda al irse a segundo plano (para tenerlo a la vista al volver): lo más grande que se guarda.
