@@ -157,14 +157,12 @@ export const ICONS = {
   trophy: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.2a3 3 0 0 0 3 4M16 6h2.8a3 3 0 0 1-3 4M12 13v4M8.5 20.5h7M10 17h4"/><circle cx="12" cy="8" r="1.6" fill="currentColor" stroke="none"/></svg>',
 };
 
-/** La marca real de su plataforma (a color, la misma en todas las pantallas): el logo de Stremio para películas y
- * series, los de Steam y GeForce NOW, y la foto de la consola para un juego retro. null: va el ícono de líneas. */
+/** La marca real de su plataforma (a color, la misma en todas las pantallas): los logos de Steam y GeForce NOW, y la foto de la consola para un juego retro. null: va el ícono de líneas. */
 /**
- * ¿Es una película o una serie (no un juego ni una app)? Su origen no se marca (P4, Fernando, 10 nov 2026): Stremio ya no es la
- * base (Trakt sincroniza; Stremio es solo respaldo), así que su rombo junto a «Serie · T2 E3» no le decía nada a quien ve la
- * tele. Stremio solo se nombra donde se habla de él como servicio (Ajustes › Cuentas, las listas de Stremio).
+ * ¿Es una película o una serie (no un juego ni una app)? Su origen no se marca (P4, Fernando, 10 nov 2026; desde el 3 dic
+ * 2026 la TV ya no usa Stremio): «Serie · T2 E3» va solo con su texto.
  */
-export const isTitleItem = (item) => !!item && item.id !== "media:stremio"
+export const isTitleItem = (item) => !!item
   && (["stremio", "cinemeta", "trakt", "tmdb", "onedrive"].includes(item.source) || ["media", "continue", "cloud"].includes(item.category));
 
 export function platformMark(item) {

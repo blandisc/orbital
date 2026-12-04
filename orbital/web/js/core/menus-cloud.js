@@ -1,5 +1,5 @@
 /**
- * Los menús de la nube y de lo que da las versiones: Real-Debrid, Stremio, los complementos y Torrentio.
+ * Los menús de la nube y de lo que da las versiones: Real-Debrid, los complementos y Torrentio.
  * Parte de core/menus.js (que los vuelve a exportar todos): menús como datos, puros y probables.
  */
 import { sentenceAgo } from "./format.js";
@@ -36,7 +36,6 @@ export function inCloud(thing, service) {
   return out;
 }
 
-/** Stremio conectado: desconectar pide confirmar (y «Dejarlo conectado» va primero). */
 // --- Real-Debrid («La TV sin Stremio», corte S2) --------------------------------------------------------------------
 // Las palabras son las de design/vocabulario.json (las mismas que el iPhone).
 const DEBRID_PROBLEMS = {
@@ -515,38 +514,6 @@ export function readyLine(label = "") {
   const [first = "", ...rest] = String(label).split(" · ");
   if (!/^\p{Lu}\p{Ll}/u.test(first)) return String(label);
   return [`en ${first.charAt(0).toLowerCase()}${first.slice(1)}`, ...rest].join(" · ");
-}
-
-/** «¿Desconectar Stremio?» (TV-17): «Dejarlo conectado» primero. */
-export function stremioLogoutMenu(command = {}) {
-  return {
-    title: "¿Desconectar Stremio?",
-    subtitle: command.backup ? "No se pierde nada: lo tuyo ya está en Trakt." : "Dejarás de ver tu Seguir viendo y Mi lista de Stremio aquí.",
-    options: [
-      { icon: "close", label: "Dejarlo conectado", command: { type: "back" } },
-      { icon: "exit", label: "Desconectar Stremio", danger: true, command: { type: "stremio-logout" } },
-    ],
-  };
-}
-
-/** Stremio en Cuentas, solo si quedó conectada de antes (Fernando, 4 nov: «Crear una nueva lista en Trakt que se llame
- *  Mi lista Stremio. Pásalo todo y luego quítala»). Desde ahí Stremio es solo el respaldo para ver torrents. */
-export function stremioAccountMenu(settings = {}) {
-  const trakt = !!settings.trakt?.linked;
-  return {
-    title: "Stremio",
-    subtitle: "Stremio ya no se conecta: queda solo para ver torrents sin la nube. Tu Mi lista pasa a Trakt, sin borrar nada en Stremio.",
-    options: [
-      trakt
-        ? { icon: "download", label: "Pasar a Trakt y desconectar", hint: "A tu lista «Mi lista Stremio» · se desconecta solo si llegó todo",
-          command: { type: "stremio-to-trakt" } }
-        : { icon: "link", label: "Pasar a Trakt y desconectar", hint: "Primero conecta Trakt: ahí va tu lista", warn: true,
-          command: { type: settings.trakt?.configured ? "trakt-link" : "keys", ...(settings.trakt?.configured ? {} : { service: "trakt" }) } },
-      { icon: "exit", label: "Desconectar sin pasarla", danger: true, hint: "Dejarás de ver tu Mi lista y tu Seguir viendo de Stremio",
-        command: { type: "stremio-logout-ask", backup: false } },
-      { icon: "close", label: "Dejarlo conectado", command: { type: "close" } },
-    ],
-  };
 }
 
 /** Cómo le va a un complemento, en palabras (C1 del iPhone): «Contesta en 0,6 s», «Contesta lento · 4,2 s», «No contesta

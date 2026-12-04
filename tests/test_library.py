@@ -49,8 +49,6 @@ def test_launch_uri_vs_process(library):
     library.sessions.launch("steam:367520")
     assert library.launcher.opened == ["steam://rungameid/367520"]
     assert library.launcher.steam_appids == [367520]
-    library.sessions.launch("media:stremio")
-    assert library.launcher.ran == [["stremio-test"]]
 
 
 def test_config_rejects_unknown_and_duplicates():

@@ -66,7 +66,7 @@ class _Mine(_Base):
 
     def save_match(self, kind: str, imdb: str, add: bool) -> str:
         """«Guardar» en «¿Qué vemos hoy?»: con Trakt, en tu lista «Tu match perfecto» (se crea la primera vez); devuelve
-        «match». Sin Trakt, «none»: la interfaz lo guarda en Mi lista (tu biblioteca de Stremio)."""
+        «match». Sin Trakt, «none»: la interfaz lo guarda en Mi lista (que sin Trakt pide conectarlo)."""
         if not self.trakt.linked:
             return "none"
         list_id = self.trakt.named_list(self.MATCH_LIST, create=True)

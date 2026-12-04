@@ -10,16 +10,8 @@
         "icon": "watching",
         "id": "continue",
         "meta": "Lo que dejaste a medias",
-        "source": "Stremio",
+        "source": "Orbital",
         "title": "Seguir viendo"
-      },
-      {
-        "group": "video",
-        "icon": "library",
-        "id": "mylist",
-        "meta": "Tu biblioteca",
-        "source": "Stremio",
-        "title": "Mi lista"
       },
       {
         "group": "video",

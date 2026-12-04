@@ -10,9 +10,9 @@ import time
 from dataclasses import replace
 
 from .. import companion, flags, player, player_ui, remote_art
-from ..library import cinemeta, jumpscares, streams, stremio_api
+from ..library import cinemeta, jumpscares, streams, videos
 from ..library import trakt as trakt_api
-from .base import STREMIO_KEY, debrid_causes
+from .base import debrid_causes
 from .progress import _Progress
 from .versions import (
     FALLBACK_TRIES,
@@ -87,7 +87,7 @@ class _Playback(_Progress):
         player_ui.set_reduce_motion(bool(self.setting("reduce_motion", False)))  # B12: y «Reducir movimiento» (o el de Windows)
 
     def _channel_seen(self, meta: dict, position: float, duration: float, watched: float, finished: bool) -> None:
-        """V2: un episodio de un canal de Orbital. A medias, sale en Seguir viendo (sin tocar Trakt ni Stremio); terminado,
+        """V2: un episodio de un canal de Orbital. A medias, sale en Seguir viendo (sin tocar Trakt); terminado,
         queda visto en Trakt y Seguir viendo regresa a tu orden de antes (trakt_sync.ChannelDetours)."""
         imdb, video = meta.get("meta_id"), meta.get("video_id")
         store = self.trakt_library.channel
@@ -117,7 +117,7 @@ class _Playback(_Progress):
         return companion.SENT_TOAST[action]
 
     def _media_meta(self, kind: str, meta_id: str, video_id: str, title: str, source: streams.Source) -> dict:
-        """Lo que el reproductor necesita saber del video (y lo que se guarda en Stremio). En pausa
+        """Lo que el reproductor necesita saber del video (y lo que se le cuenta a Trakt). En pausa
         muestra también los datos y la sinopsis (del episodio, si la hay; si no, de la serie)."""
         detail, facts, description, poster, upcoming = "", "", "", None, ""
         try:
@@ -188,8 +188,7 @@ class _Playback(_Progress):
                     from_start: bool = False, prefs: streams.Preferences | None = None,
                     subtitles: str | None = None, sub_pick: dict | None = None, start_at: float | None = None,
                     asked: dict | None = None) -> str:
-        """Reproduce la fuente elegida: en el reproductor de Orbital (mpv, con el mando) o, si no
-        está o así se configuró, directo en el de Stremio (sin su lista de fuentes).
+        """Reproduce la fuente elegida en el reproductor de Orbital (mpv, con el mando).
         `prefs`/`subtitles`: idioma pedido para esta vez ("…en español"); si no, el de Ajustes. `asked`: lo pedido por voz
         para esta vez (audio, doblaje, subtítulos), que siguen el respaldo, otra versión y el siguiente episodio."""
         self.sessions.revealing = False
@@ -205,20 +204,18 @@ class _Playback(_Progress):
             source = self.streams.get(kind, video_id, prefs, index)
         if source is None:
             raise ValueError("Esa versión ya no está disponible; vuelve a abrir la lista")
-        mpv_exe = player.find_mpv() if self.config.stremio.player == "orbital" else None
+        mpv_exe = player.find_mpv()
+        if not mpv_exe:
+            raise ValueError("Falta el reproductor de Orbital: vuelve a instalar Orbital")
         # «Tu OneDrive»: Microsoft da una dirección temporal del archivo (se pide al momento de ver).
         url = self.onedrive.stream_url(source) if source.stream.get("onedrive") and self.onedrive is not None \
             else player.stream_url(source.stream)
-        if source.stream.get("onedrive") and not mpv_exe:
-            mpv_exe = player.find_mpv()  # Stremio no sabe abrir tu OneDrive: siempre el reproductor de Orbital
-        if mpv_exe and url:
-            self.play_native(mpv_exe, url, kind, meta_id, video_id, title, keep=keep, source=source,
-                             from_start=from_start, audio=prefs.audio, subtitles=subtitles, sub_pick=sub_pick,
-                             start_at=start_at, asked=asked)
-            return "orbital"
-        uri = streams.player_link(source, cinemeta.MANIFEST, kind, meta_id, video_id)
-        self.sessions.open_stremio(uri, title)
-        return uri
+        if not url:
+            raise ValueError("Esa versión no se puede ver aquí; elige otra")
+        self.play_native(mpv_exe, url, kind, meta_id, video_id, title, keep=keep, source=source,
+                         from_start=from_start, audio=prefs.audio, subtitles=subtitles, sub_pick=sub_pick,
+                         start_at=start_at, asked=asked)
+        return "orbital"
 
     def download_url(self, job: dict) -> tuple[str, str]:
         """Para Descargas: la dirección del archivo que se va a bajar (tu OneDrive; si no, una directa de 1080p)."""
@@ -257,27 +254,17 @@ class _Playback(_Progress):
         return True
 
     def resume_position(self, meta_id: str, video_id: str) -> float:
-        """Dónde ibas: lo más reciente entre Stremio y Trakt (lo que pausaste en el iPhone o en otra app), como el
-        iPhone. Sin Trakt, lo de Stremio. 0 si no se sabe."""
-        seconds, when, duration = 0.0, None, None
-        try:
-            raw = self.stremio_client.library_item(self.credentials.get(STREMIO_KEY) or "", meta_id)
-            seconds = stremio_api.resume_seconds(raw, video_id)
-            state = stremio_api.state_of(raw)
-            if state.get("video_id") == video_id:  # su fecha y su duración solo cuentan si son de este mismo video
-                when = stremio_api.watched_at(raw)
-                duration = stremio_api.as_int(state.get("duration")) / 1000 or None
-        except (stremio_api.StremioError, ValueError, TypeError, AttributeError, OverflowError) as exc:
-            log.info("No pude leer dónde ibas en Stremio: %s", exc)
+        """Dónde ibas según Trakt (lo que pausaste aquí, en el iPhone o en otra app), o en un canal de Orbital. 0 si no se
+        sabe."""
         trakt = self._trakt_playback(meta_id, video_id)
-        start = trakt_api.latest_resume(seconds, when, duration, trakt)
+        start = trakt_api.latest_resume(0.0, None, None, trakt)
         store = getattr(getattr(self, "trakt_library", None), "channel", None)
         channel = store.position(meta_id, video_id) if store else None
-        if channel and start < 1:  # V2: lo dejaste a medias en un canal (ni Stremio ni Trakt lo saben)
+        if channel and start < 1:  # V2: lo dejaste a medias en un canal (Trakt no lo sabe)
             log.info("Sigo donde lo dejaste en el canal: %.0f s", channel[0])
             return channel[0]
-        if trakt and start != seconds:
-            log.info("Sigo donde dice Trakt (%.0f %%): %.0f s (Stremio: %.0f s)", trakt["percent"], start, seconds)
+        if trakt:
+            log.info("Sigo donde dice Trakt (%.0f %%): %.0f s", trakt["percent"], start)
         return start
 
     def _trakt_playback(self, meta_id: str, video_id: str) -> dict | None:
@@ -289,7 +276,7 @@ class _Playback(_Progress):
             if trakt is None or not trakt.linked or key is None:
                 return None
             return trakt.playback().get(key)
-        except Exception as exc:  # noqa: BLE001 - TraktError, sin internet…: se sigue con Stremio
+        except Exception as exc:  # noqa: BLE001 - TraktError, sin internet…: desde el principio
             log.info("No pude leer el avance de Trakt: %s", exc)
             return None
 
@@ -303,7 +290,7 @@ class _Playback(_Progress):
                     keep: bool = False, source: streams.Source | None = None, from_start: bool = False,
                     audio: str | None = None, subtitles: str | None = None, sub_pick: dict | None = None,
                     own: bool = False, start_at: float | None = None, asked: dict | None = None) -> None:
-        """mpv a pantalla completa, desde donde te quedaste (según Stremio); con `start_at`, desde ese segundo (el que
+        """mpv a pantalla completa, desde donde te quedaste (según Trakt); con `start_at`, desde ese segundo (el que
         venía viendo el iPhone)."""
         if not from_start and self.player.starting(video_id, source.key if source else None):
             # Ya está cargando: Orbital sigue tapando hasta la primera imagen (el aviso del primer intento sigue en pie).
@@ -396,7 +383,7 @@ class _Playback(_Progress):
             prefs = self.asked_language(meta)[0]
             try:
                 found = [s for s in self.stream_sources(meta["kind"], meta["video_id"], prefs) if s.index not in tried]
-            except stremio_api.StremioError:
+            except videos.SourcesError:
                 found = []
             source = fallback_source(found, prefs.audio, self.native_player)
             if source is not None and len(tried) < FALLBACK_TRIES:
@@ -564,7 +551,7 @@ class _Playback(_Progress):
         if source is None:
             try:
                 found = self.stream_sources(meta["kind"], meta["video_id"], prefs)
-            except stremio_api.StremioError:
+            except videos.SourcesError:
                 return None
             source = next((s for s in found if s.index == index), None)
         return source
@@ -599,7 +586,7 @@ class _Playback(_Progress):
         try:  # que al llegar el momento ya esté buscada, y saber si arranca ya (RD-4)
             found = self.stream_sources("series", next_id, self.asked_language(meta)[0])
             ready = any(ready_now(s) for s in found) or (not found and self.streams.outcome.get(f"series:{next_id}") == "offline")
-        except stremio_api.StremioError:
+        except videos.SourcesError:
             pass
         requested = False
         if not ready and not meta.get("own") and self.setting("rd_auto_request", True):
@@ -695,11 +682,8 @@ class _Playback(_Progress):
         if audio and spanish_variant(audio):  # «es-419»: español latino
             spanish, audio = spanish or spanish_variant(audio), "es"
         spanish = spanish if audio == "es" and spanish in streams.SPANISH_VARIANTS else ""
-        if not self.native_player:
-            self.sessions.play_stremio(kind, meta_id, video_id, title)
-            if remember:
-                self.remember_title_language(meta_id, audio, spanish if audio else None, subtitles)
-            return None
+        if not self.native_player:  # sin complementos (o sin mpv) no hay con qué ponerlo
+            return videos.NO_ADDONS if not self.has_addons else "Falta el reproductor de Orbital"
         searched = threading.Event()
         problem: list[str] = []
         # Sin idioma pedido: el que recuerda ese título (el mismo con el que se listan sus fuentes).

@@ -63,8 +63,3 @@ def test_revealing_is_per_thread(library):
     assert library.revealing is True and seen == [False]  # la voz en segundo plano no pisa a la interfaz
 
 
-def test_closed_event_refreshes_stremio(library, monkeypatch):
-    refreshed = []
-    monkeypatch.setattr(library.watch, "refresh_stremio", lambda background=False: refreshed.append(background))
-    library.notify({"type": "closed", "id": "media:stremio", "title": "Stremio", "seconds": 60})
-    assert refreshed == [True]

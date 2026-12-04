@@ -22,8 +22,8 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 
-from .library import stremio_api
 from .library import trakt as trakt_api
+from .library import videos
 from .library.models import LibraryItem
 
 log = logging.getLogger(__name__)
@@ -68,8 +68,8 @@ def continue_item(base: LibraryItem | None, *, kind: str, meta_id: str, video_id
         return replace(base, category="continue", subtitle=subtitle, progress=progress, last_watched=when,
                        uri=f"stremio:///detail/{kind}/{meta_id}/{video_id}?autoPlay=true", extra=extra)
     return LibraryItem(id=f"stremio:{meta_id}", title=title, category="continue", source="stremio", subtitle=subtitle,
-                       image=stremio_api.METAHUB_POSTER.format(id=meta_id),
-                       hero=stremio_api.METAHUB_BACKGROUND.format(id=meta_id),
+                       image=videos.METAHUB_POSTER.format(id=meta_id),
+                       hero=videos.METAHUB_BACKGROUND.format(id=meta_id),
                        uri=f"stremio:///detail/{kind}/{meta_id}/{video_id}?autoPlay=true", progress=progress,
                        last_watched=when, extra=extra)
 
@@ -79,8 +79,8 @@ def list_item(entry: dict) -> LibraryItem:
     kind, meta_id = entry["kind"], entry["imdb"]
     return LibraryItem(id=f"stremio:{meta_id}", title=entry["title"], category="stremio", source="stremio",
                        subtitle="Película" if kind == "movie" else "Serie",
-                       image=stremio_api.METAHUB_POSTER.format(id=meta_id),
-                       hero=stremio_api.METAHUB_BACKGROUND.format(id=meta_id),
+                       image=videos.METAHUB_POSTER.format(id=meta_id),
+                       hero=videos.METAHUB_BACKGROUND.format(id=meta_id),
                        uri=f"stremio:///detail/{kind}/{meta_id}",
                        extra={"kind": kind, "meta_id": meta_id, "video_id": meta_id if kind == "movie" else None,
                               "in_library": True, "listed_at": entry.get("listed_at") or 0.0, "from_trakt": True,

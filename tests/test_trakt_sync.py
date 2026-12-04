@@ -214,7 +214,6 @@ def test_the_console_rows_and_title_page_read_trakt(library, monkeypatch):
     saved = []
     fake.set_watchlist = lambda kind, imdb, add: saved.append((kind, imdb, add))
     library.watch.trakt_library.trakt = lambda: fake
-    monkeypatch.setattr(library.watch, "refresh_stremio", lambda background=False: None)
     assert library.watch.refresh_trakt() is True
     rows = {r["id"]: r for r in library.grouped()}
     assert {i["id"] for i in rows["continue"]["items"]} == {"stremio:tt1", "stremio:tt9"}

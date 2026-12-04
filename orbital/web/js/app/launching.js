@@ -40,33 +40,32 @@ export function createLaunching({ state, ui, current, openMenu, openTitle, openS
   let inFlight = false;
 
   /**
-   * Ver algo. Sin `source`, Orbital elige la recomendada y arranca (sin lista de fuentes); con
-   * `source`, esa. Sin cuenta de Stremio vinculada, lo abre Stremio.
+   * Ver algo en el reproductor de Orbital. Sin `source`, Orbital elige la recomendada y arranca (sin lista de fuentes);
+   * con `source`, esa.
    */
   function watch(play, { confirmed = false } = {}) {
     const running = !confirmed && gameInTheWay(state.running, "media:player");
     if (running) return openMenu(switchMenu({ running, title: play.title, command: { type: "watch", play } }));
-    return playStremio(play);
+    return playVideo(play);
   }
 
-  async function playStremio(play) {
+  async function playVideo(play) {
     const { kind, id, video_id: videoId = null, title, item, source = null, keep = false, from_start: fromStart = false,
       own = false, file_id: fileId = null, remember = false } = play;
-    const again = () => playStremio(play);
+    const again = () => playVideo(play);
     const local = !!videoId && !!state.downloaded?.has(videoId); // lo descargaste: del disco, también sin internet
     if (!local && offlineBlock(title, again)) return;
     if (!takeLaunchLock(state)) return;
     sound.play("open");
     state.launchingId = "media:player";
-    const native = local || own || (state.player === "orbital" && state.stremioLinked);
-    ui.launch.show({ ...(item || {}), title }, native ? "" : "Se abre en Stremio");
+    ui.launch.show({ ...(item || {}), title }, "");
     // Fases honestas: primero se busca la fuente (hasta unos segundos), luego se conecta.
-    if (native && source === null) ui.launch.status(local ? "Tu descarga" : own ? "Tu copia en OneDrive" : "Buscando dónde verlo");
+    if (source === null) ui.launch.status(local ? "Tu descarga" : own ? "Tu copia en OneDrive" : "Buscando dónde verlo");
     // Mientras el servidor busca, la pantalla de carga se queda y no se puede abrir otra cosa encima
     // (antes se iba a los 8 s y un segundo Enter lanzaba otra reproducción).
     state.launchLockedUntil = Infinity;
     state.launchingTitle = title;
-    ui.launch.keep(40_000, { waiting: native }); // la ventana de mpv se lleva el foco antes de que el servidor conteste
+    ui.launch.keep(40_000, { waiting: true }); // la ventana de mpv se lleva el foco antes de que el servidor conteste
     try {
       // Si el servidor no contesta en 40 s, la pantalla se va y se dice la verdad: sigue abriéndose y saldrá
       // solo (antes decía «inténtalo de nuevo» y, si lo hacías, se abrían dos). A sigue diciendo «Todavía
@@ -94,7 +93,7 @@ export function createLaunching({ state, ui, current, openMenu, openTitle, openS
         ui.launch.hold();
         ui.launch.status("Cargando video");
       } else {
-        ui.launch.keep(native ? 1500 : 8000); // se abre en Stremio: unos segundos, como antes
+        ui.launch.keep(1500);
       }
       if (ui.sources.isOpen) ui.sources.close();
       pollStatus();
@@ -105,7 +104,7 @@ export function createLaunching({ state, ui, current, openMenu, openTitle, openS
       sound.play("error");
       const problem = playProblem(err, title);
       // La versión ya no está: la recomendada (sin `source`); si no, lo mismo otra vez.
-      const fix = problem.gone ? fixWith("Usar la recomendada", () => playStremio({ ...play, source: null })) : retry(again);
+      const fix = problem.gone ? fixWith("Usar la recomendada", () => playVideo({ ...play, source: null })) : retry(again);
       ui.toast.show(problem.title, failure(fix, { err: problem.detail ? null : err, detail: problem.detail }));
     }
   }
@@ -237,7 +236,7 @@ export function createLaunching({ state, ui, current, openMenu, openTitle, openS
         return openMenu(switchMenu({ running: state.running, title: item.title,
           command: { type: "watch", play: { kind: watchExtra.kind, id: watchExtra.meta_id, video_id: watchExtra.video_id, title: item.title, item } } }));
       }
-      return playStremio({ kind: watchExtra.kind, id: watchExtra.meta_id, video_id: watchExtra.video_id, title: item.title, item });
+      return playVideo({ kind: watchExtra.kind, id: watchExtra.meta_id, video_id: watchExtra.video_id, title: item.title, item });
     }
     if (isWatchable(item)) return openTitle(item); // del catálogo: primero la ficha
     const retryLaunch = () => launch(item, runner, { confirmed, keep, roomChecked, again });
@@ -299,5 +298,5 @@ export function createLaunching({ state, ui, current, openMenu, openTitle, openS
     return name ? `Revisa que ${name} siga instalado` : "Revisa que siga instalado";
   }
 
-  return { watch, trailer, playStremio, playChannel, resumeRunning, launch };
+  return { watch, trailer, playVideo, playChannel, resumeRunning, launch };
 }

@@ -197,8 +197,7 @@ class _Query(_Base):
             "steam": sum(1 for i in items if i.source == "steam") if self.steam_root else None,
             "emulators": systems,
             "esde": self.esde is not None,
-            "stremio": self.stremio_linked,
-            # Películas y series sin Stremio (corte S4): Real-Debrid y tus complementos.
+            # Películas y series: Real-Debrid y tus complementos.
             "realdebrid": bool(self.watch.rd_token()),
             "addons": sum(1 for e in self.watch.addon_list.entries() if e.on() and e.address),
             "trakt": self.foryou.status()["trakt"],

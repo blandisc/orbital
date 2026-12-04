@@ -1,6 +1,6 @@
-"""Películas y series: tu cuenta de Stremio, elegir la fuente y el reproductor de Orbital.
+"""Películas y series: lo tuyo en Trakt, elegir la fuente y el reproductor de Orbital.
 
-Seguir viendo y Mi lista (cuenta de Stremio), los populares de Cinemeta, buscar y ordenar fuentes,
+Seguir viendo y Mi lista (Trakt), los populares de Cinemeta, buscar y ordenar fuentes de tus complementos,
 reproducir en mpv con el mando (siguiente episodio, otra fuente si una falla) y guardar el avance.
 
 Es un paquete: cada pieza en su módulo (base, versions, items, library, accounts, sources, progress, playback,
@@ -21,7 +21,7 @@ from ..config import Config
 from ..credentials import Credentials
 from ..events import EventBus
 from ..launcher import Launcher
-from ..library import addon_list, addons, cinemeta, localize, opensubtitles, streams, stremio_api
+from ..library import addon_list, addons, cinemeta, localize, opensubtitles, streams
 from ..library import tmdb as tmdb_api
 from ..library.models import LibraryItem
 from ..rd_requests import RdRequests
@@ -32,11 +32,11 @@ from ..store import ItemStore
 from ..trakt_sync import ChannelDetours, TraktLibrary
 from .base import ADDONS_KEY as ADDONS_KEY
 from .base import DEBRID_CAUSES as DEBRID_CAUSES
+from .base import FORGOTTEN_STREMIO_KEY
+from .base import NOT_LINKED as NOT_LINKED
 from .base import RD_ACCOUNT as RD_ACCOUNT
 from .base import RD_KEY as RD_KEY
 from .base import RD_STATUS_TTL as RD_STATUS_TTL
-from .base import STREMIO_KEY as STREMIO_KEY
-from .base import STREMIO_STALE_SECONDS as STREMIO_STALE_SECONDS
 from .details import _Details
 from .items import _YOUTUBE_SEEN as _YOUTUBE_SEEN
 from .items import CONTINUE_MIN_PROGRESS as CONTINUE_MIN_PROGRESS
@@ -44,9 +44,6 @@ from .items import HeardTracks as HeardTracks
 from .items import ScareMaps
 from .items import addon_gives as addon_gives
 from .items import enrich_watch_item as enrich_watch_item
-from .items import expired_session as expired_session
-from .items import returning_item as returning_item
-from .items import stremio_item as stremio_item
 from .items import time_left as time_left
 from .items import trailer_id as trailer_id
 from .items import youtube_available as youtube_available
@@ -83,13 +80,11 @@ log = logging.getLogger("orbital.watch")  # el mismo nombre de siempre: los avis
 
 
 class Watch(_Details):
-    def __init__(self, config: Config, state: State, credentials: Credentials, stremio_client: stremio_api.StremioAPI,
-                 cinemeta_client: cinemeta.Cinemeta, store: ItemStore, events: EventBus, sessions: Sessions,
+    def __init__(self, config: Config, state: State, credentials: Credentials, cinemeta_client: cinemeta.Cinemeta, store: ItemStore, events: EventBus, sessions: Sessions,
                  launcher: Launcher) -> None:
         self.config = config
         self.state = state
         self.credentials = credentials
-        self.stremio_client = stremio_client
         self.cinemeta = cinemeta_client
         self.onedrive = None  # OneDriveLibrary (catalog.py la pone): «Tu OneDrive» como fuente
         self.downloads = None  # Downloads (catalog.py la pone): lo que bajaste para ver sin internet
@@ -99,23 +94,19 @@ class Watch(_Details):
         self.events = events
         self.sessions = sessions
         self.launcher = launcher
-        self.stremio_error: str | None = None
-        # La última biblioteca de Stremio, guardada: al arrancar, Seguir viendo y Continuar ya salen en su
-        # orden y no se reacomodan unos segundos después cuando llega la descarga nueva.
-        self._stremio_cache = (Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "orbital" / "cache"
-                               / "stremio-library.json") if config.source else None
-        self.stremio_items: list[LibraryItem] = self._load_stremio_cache()
-        # Lo tuyo de videos (Stremio + Trakt) como se publicó la última vez: el escaneo lo incluye y así «A continuación»
+        # 3 dic 2026 (Fernando): la TV ya no usa una cuenta de Stremio, como el iPhone (E1). La sesión que quedó guardada
+        # y su caché se olvidan; lo tuyo vive en Trakt.
+        if credentials.get(FORGOTTEN_STREMIO_KEY):
+            credentials.set(FORGOTTEN_STREMIO_KEY, None)
+        if config.source:
+            (Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "orbital" / "cache" / "stremio-library.json").unlink(missing_ok=True)
+        # Lo tuyo de videos (Trakt) como se publicó la última vez: el escaneo lo incluye y así «A continuación»
         # sale completo desde que abre Orbital, sin esperar a Trakt (library.py · _put_videos).
         self._videos_cache = (Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "orbital" / "cache"
                               / "videos-library.json") if config.source else None
         self.videos: list[LibraryItem] = self._load_videos_cache()
         self.cinemeta_items: list[LibraryItem] = []
-        self._stremio_fetched = 0.0
-        self._stremio_busy = threading.Lock()
-        self._stremio_again = False
-        self._stremio_generation = 0
-        self._stremio_publish = threading.Lock()
+        self._publish_lock = threading.Lock()
         # Trakt: lo que viste, pausaste o guardaste en el iPhone (o en otra app) también entra a Seguir viendo y Mi lista.
         self.trakt_library = TraktLibrary()  # catalog.py le da el Trakt de «Para ti» cuando ya existe
         self.trakt_library.dismissed = lambda imdb: self.state.prefs(f"stremio:{imdb}").get("dismissed")
@@ -123,21 +114,16 @@ class Watch(_Details):
         self.trakt_library.channel = ChannelDetours(lambda: self.state.settings().get("channel_detours"),
                                                     lambda value: self.state.set_setting("channel_detours", value))
         self._trakt_busy = threading.Lock()
-        self._saving = threading.Lock()
         self._dismissing: dict = {}  # «Quitar de Seguir viendo» con «Deshacer»: lo que aún no se borra de Trakt (library.py)
-        # Tus complementos: los de tu cuenta de Stremio o, ya traídos, tu lista de Orbital (Ajustes › Complementos).
+        # Tus complementos: tu lista de Orbital (Ajustes › Complementos).
         self.addon_list = addon_list.AddonList(self.credentials, legacy=self.own_addons,
                                                key=lambda: self.debrid_key(), on_key=self._rd_key_brought,
-                                               stremio=lambda: self.stremio_linked or bool(self.own_addons()),
                                                service=lambda: self.debrid_service)
         self.addon_list.adopt_torrentio()  # el Torrentio que ya habías traído de Stremio pasa al de Orbital (corte S3)
         self.addon_list.drop_local()  # 4 nov: sin el servidor de Stremio, «Archivos de la TV» ya no sirve
-        if self.addon_list.needs_copy:  # 4 nov: las fuentes salían de tu cuenta de Stremio; se copian una vez a tu lista
-            threading.Thread(target=self._copy_stremio_addons, daemon=True, name="addons-copy").start()
         self._removed_addons: dict[str, dict] = {}
         self.addons = addons.AddonRegistry(
-            self.stremio_client, auth=lambda: self.credentials.get(STREMIO_KEY), own=self.own_addons,
-            listing=self.addon_list,
+            own=self.own_addons, listing=self.addon_list,
             manifests=(Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "orbital" / "cache" / "manifiestos.json")
             if config.source else None)
         self.cinemeta.registry = self.addons

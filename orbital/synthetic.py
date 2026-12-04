@@ -29,7 +29,7 @@ from urllib.parse import quote
 
 from . import player
 from .atomic import atomic_write
-from .library import cinemeta, streams, stremio_api
+from .library import cinemeta, streams, videos
 
 if TYPE_CHECKING:
     from .tv import TvServices
@@ -320,7 +320,7 @@ class SyntheticTV:
                     continue
                 try:
                     found = bool(self.sources(channel, episode["id"]))
-                except stremio_api.StremioError:
+                except videos.SourcesError:
                     return checked  # sin complementos o sin cuenta: ya se revisará
                 self.coverage.record(episode["id"], found, self.clock())
                 checked += 1
@@ -393,7 +393,7 @@ class SyntheticTV:
                 raise LookupError(f"No encontré los episodios de {channel.name}.")
             cycle, place, offset, _ = self._tuned(channel, episodes, self.clock())
             picked = self._pick(channel, cycle, place)
-        except (cinemeta.CinemetaError, stremio_api.StremioError) as exc:
+        except (cinemeta.CinemetaError, videos.SourcesError) as exc:
             raise LookupError(f"No pude prender {channel.name}: {exc}") from exc
         finally:
             self.coverage.save()
@@ -462,7 +462,7 @@ class SyntheticTV:
             elif why == "ended" and offset < 90:
                 offset = 0.0  # el anterior se pasó de su espacio por poco: este desde el principio (sin cortarle el inicio)
             picked = self._pick(channel, cycle, place)
-        except (cinemeta.CinemetaError, stremio_api.StremioError) as exc:
+        except (cinemeta.CinemetaError, videos.SourcesError) as exc:
             log.warning("%s: no pude seguir con lo que va al aire: %s", channel.name, exc)
             return False
         finally:
@@ -502,7 +502,7 @@ class SyntheticTV:
             # fuente a veces no trae el latino y la de respaldo empezaba el episodio de cero (dejaba de ser «en vivo»).
             on_cycle, on_place, offset, _ = self._tuned(channel, episodes, self.clock()) if episodes else (-1, -1, 0.0, 0.0)
             start = offset if picked is not None and (picked[2], picked[3]) == (on_cycle, on_place) else 0.0
-        except (cinemeta.CinemetaError, stremio_api.StremioError, KeyError, ValueError) as exc:
+        except (cinemeta.CinemetaError, videos.SourcesError, KeyError, ValueError) as exc:
             log.warning("%s: no pude cambiar de fuente: %s", channel.name, exc)
             return False
         finally:

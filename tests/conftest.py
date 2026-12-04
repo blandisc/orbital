@@ -170,15 +170,19 @@ def _no_real_ytdlp(monkeypatch, tmp_path):
     monkeypatch.setattr(ytdlp, "which", lambda name: None)
 
 
-@pytest.fixture(autouse=True)
-def _no_real_stremio(monkeypatch):
-    """Ninguna prueba habla con Stremio de verdad (un login de prueba salía a internet)."""
-    from orbital.library import stremio_api
+def listed_registry(*entries):
+    """Tus complementos con su manifiesto ya leído: [{"transportUrl", "manifest"}] (lo que antes daba la cuenta de
+    Stremio). Nunca sale a internet; un manifiesto raro se salta como con uno de verdad."""
+    from orbital.library import addons
 
-    def offline(self, method, params):
-        raise stremio_api.StremioError("Sin conexión (pruebas)")
+    found = [e for e in entries if isinstance(e, dict) and isinstance(e.get("transportUrl"), str)]
+    manifests = {addons.manifest_url(e["transportUrl"]): e.get("manifest") for e in found}
 
-    monkeypatch.setattr(stremio_api.StremioAPI, "request", offline)
+    class Listed(addons.AddonRegistry):
+        def _manifest(self, url):
+            return manifests.get(url), True
+
+    return Listed(own=lambda: [e["transportUrl"] for e in found])
 
 
 class FakeLauncher:
@@ -276,14 +280,6 @@ def offline_cinemeta(monkeypatch):
     from orbital.watch import library as watch_library  # F6: la espera vive en la pieza de la biblioteca
 
     monkeypatch.setattr(watch_library, "RETRY_SECONDS", 0)
-
-
-@pytest.fixture(autouse=True)
-def no_installed_stremio(monkeypatch):
-    """Que las pruebas no dependan de si Stremio está instalado en esta máquina (abren el URI)."""
-    from orbital.library import stremio
-
-    monkeypatch.setattr(stremio, "find_stremio", lambda cfg: [cfg.executable] if cfg.executable else None)
 
 
 @pytest.fixture(autouse=True)

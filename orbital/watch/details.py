@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import logging
 import threading
-import time
 
 from .. import player, ytdlp
-from ..library import cinemeta, stremio_api
+from ..library import cinemeta
 from ..library import tmdb as tmdb_api
 from ..library import trakt as trakt_api
-from .base import STREMIO_KEY
+from .base import NOT_LINKED
 from .items import trailer_id
 from .playback import _Playback
 
@@ -29,43 +28,18 @@ class _Details(_Playback):
                    **cinemeta.credits(info)}
         if kind == "series":
             details["seasons"] = cinemeta.seasons(info)
-        resume = None
-        stremio_when = None
         details["watched"] = []
         details["in_library"] = False
-        auth = self.credentials.get(STREMIO_KEY)
-        if auth:
-            try:
-                raw = self.stremio_client.library_item(auth, meta_id)
-            except stremio_api.StremioError as exc:
-                log.info("No pude leer dónde ibas en %s: %s", meta_id, exc)
-                raw = None
-            raw = raw if isinstance(raw, dict) else None
-            state = stremio_api.state_of(raw)
-            stremio_when = stremio_api.watched_at(raw)
-            details["in_library"] = bool(raw) and not raw.get("removed") and not raw.get("temp")
-            if kind == "series":  # los vistos de verdad (no "todo lo anterior al que ibas")
-                ids = [v["id"] for v in info.get("videos") or [] if isinstance(v, dict) and v.get("id")]
-                details["watched"] = sorted(stremio_api.parse_watched(state.get("watched"), ids))
-            video_id = state.get("video_id") if isinstance(state.get("video_id"), str) else None
-            if video_id:
-                position = stremio_api.resume_seconds(raw, video_id)
-                duration = stremio_api.as_int(state.get("duration")) / 1000
-                label, name = self._episode_label(info, video_id) if kind == "series" else ("", "")
-                if position or (kind == "series" and video_id != meta_id):
-                    resume = {"video_id": video_id, "position": position, "duration": duration,
-                              "label": label, "episode_title": name}
-        details["resume"] = self._trakt_title(details, info, kind, meta_id, stremio_when, resume)
+        details["resume"] = self._trakt_title(details, info, kind, meta_id)
         video = trailer_id(info)
         details["trailer"] = video if video and self.trailer_available(video) else None  # «Tráiler» solo si se puede ver
         return details
 
-    def _trakt_title(self, details: dict, info: dict, kind: str, meta_id: str, stremio_when: float | None,
-                     resume: dict | None) -> dict | None:
-        """La ficha con lo de Trakt (lo que viste o pausaste en el iPhone): Mi lista es tu watchlist, los ✓ se suman y
-        «Continuar» va a lo más reciente entre Stremio y Trakt. Devuelve el «Continuar» que queda."""
+    def _trakt_title(self, details: dict, info: dict, kind: str, meta_id: str) -> dict | None:
+        """La ficha con lo de Trakt (lo que viste o pausaste aquí o en el iPhone): Mi lista es tu watchlist, los ✓ y
+        «Continuar» donde ibas. Devuelve el «Continuar» (None sin Trakt o sin avance)."""
         if not self.trakt_library.active:
-            return resume
+            return None
         listed = self.trakt_library.in_watchlist(meta_id)
         if listed is not None:
             details["in_library"] = listed
@@ -88,11 +62,11 @@ class _Details(_Playback):
             details["watched"] = sorted(set(details["watched"]) | (watched & ids))
             if nxt and nxt[0] in ids and (best is None or nxt[1] > best[0]):
                 best = (nxt[1], {"video_id": nxt[0], "position": 0, "duration": 0})
-        if best is None or (stremio_when is not None and stremio_when >= best[0]):
-            return resume
+        if best is None:
+            return None
         found = best[1]
         if found["position"] < 1 and (kind != "series" or found["video_id"] == meta_id):
-            return resume  # sin avance que sirva
+            return None  # sin avance que sirva
         label, name = self._episode_label(info, found["video_id"]) if kind == "series" else ("", "")
         return {**found, "position": round(found["position"]), "label": label, "episode_title": name}
 
@@ -133,35 +107,17 @@ class _Details(_Playback):
         return art
 
     def set_in_library(self, kind: str, meta_id: str, add: bool) -> None:
-        """Añadir o quitar de Mi lista: tu watchlist de Trakt (la del iPhone) y, mientras dura la prueba, una copia en tu
-        biblioteca de Stremio. Sin Trakt, solo Stremio, como antes."""
+        """Añadir o quitar de Mi lista: tu watchlist de Trakt (la del iPhone). Sin Trakt, LookupError con qué hacer."""
         trakt = self.trakt_library.client()
-        auth = self.credentials.get(STREMIO_KEY)
-        if trakt is None and not auth:
-            raise stremio_api.StremioError(stremio_api.NOT_LINKED)
-        if trakt is not None:
-            trakt.set_watchlist(kind, meta_id, add)  # TraktError: no se guardó en ningún lado (la API lo dice)
-            self.trakt_library.forget("watchlist")
-        if auth:
-            try:
-                try:
-                    info = self.cinemeta.meta(kind, meta_id, localized=False)  # Stremio guarda el título original
-                except cinemeta.CinemetaError:
-                    info = {}
-                raw = self.stremio_client.library_item(auth, meta_id)
-                item = stremio_api.library_toggled(raw, meta_id=meta_id, kind=kind, name=info.get("name") or meta_id,
-                                                   poster=info.get("poster"), add=add, now=time.time())
-                self._save_stremio(auth, item)
-            except stremio_api.StremioError as exc:
-                if trakt is None:
-                    raise
-                log.info("Mi lista: la copia en Stremio no se guardó: %s", exc)  # la de Trakt sí: es la que cuenta
-        # La biblioteca entera se vuelve a leer por detrás: la ficha ya cambió su botón (antes esperaba esta recarga,
-        # varios segundos, y «Guardar» parecía trabado).
+        if trakt is None:
+            raise LookupError(NOT_LINKED)
+        trakt.set_watchlist(kind, meta_id, add)  # TraktError: no se guardó (la API lo dice)
+        self.trakt_library.forget("watchlist")
+
+        # Mi lista se vuelve a leer por detrás: la ficha ya cambió su botón (antes esperaba esta recarga, varios segundos,
+        # y «Guardar» parecía trabado).
         def refresh() -> None:
-            self.refresh_stremio()
-            if trakt is not None:
-                self.refresh_trakt()
+            self.refresh_trakt()
             self.events.publish({"type": "library-changed"})
         threading.Thread(target=refresh, daemon=True, name="mi-lista").start()
 

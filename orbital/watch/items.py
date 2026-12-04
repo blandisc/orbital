@@ -9,20 +9,13 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import replace
 from pathlib import Path
 
 from ..atomic import atomic_write
-from ..library import addons, cinemeta, stremio_api
+from ..library import addons, cinemeta
 from ..library.models import LibraryItem
 
 log = logging.getLogger("orbital.watch")  # el mismo nombre de siempre: los avisos y la bitácora no cambian
-
-
-def expired_session(exc: Exception) -> bool:
-    """¿Stremio dice que la sesión ya no vale? (tienes que volver a conectar la cuenta)"""
-    text = str(exc).lower()
-    return any(w in text for w in ("session not found", "not authorized", "unauthorized", "invalid auth", "authkey"))
 
 
 def time_left(seconds: float) -> str:
@@ -43,46 +36,6 @@ def addon_gives(addon: addons.Addon | None) -> str:
         return ""
     names = {"stream": "Fuentes de video", "subtitles": "Subtítulos", "catalog": "Catálogos", "meta": "Fichas"}
     return " · ".join(names[r] for r in ("stream", "subtitles", "catalog", "meta") if r in addon.rules)
-
-
-def stremio_item(w: stremio_api.Watchable) -> LibraryItem:
-    season, episode = w.episode
-    if episode is not None:
-        detail = f"T{season} E{episode}" if season is not None else f"Episodio {episode}"
-    else:
-        detail = "Película" if w.type == "movie" else "Serie" if w.type == "series" else ""
-    left = (w.duration - w.time_offset) / 1000 if w.duration and w.time_offset > 0 else 0
-    # Terminaste un episodio y Stremio ya apunta al siguiente (sin avance): "Sigue: T8 E24".
-    next_up = w.type == "series" and w.time_offset <= 1 and not w.duration and episode is not None
-    subtitle = f"Sigue: {detail}" if next_up else " · ".join(filter(None, [detail, time_left(left)]))
-    barely = w.progress is not None and w.progress < CONTINUE_MIN_PROGRESS and not next_up
-    return LibraryItem(
-        id=f"stremio:{w.id}",
-        title=w.name,
-        # Solo "Seguir viendo" tiene fila; el resto de la biblioteca sirve para la voz.
-        category="continue" if w.in_continue and not barely else "stremio",
-        source="stremio",
-        subtitle=subtitle,
-        # Con id de IMDb, el póster de metahub (el de Amazon que guarda Stremio a veces ya no existe).
-        image=stremio_api.METAHUB_POSTER.format(id=w.id) if w.id.startswith("tt") else w.poster,
-        hero=w.background,
-        uri=w.deep_link,
-        progress=w.progress,
-        last_watched=w.last_watched,
-        # Para elegir la fuente en Orbital (Seguir viendo -> el mismo episodio).
-        extra={"kind": w.type, "meta_id": w.id, "video_id": w.video_id or (w.id if w.type == "movie" else None),
-               "in_library": w.in_library, "left": round(left) if left >= 60 else None,  # para «termina a las…»
-               "eyebrow": " · ".join(filter(None, ["Película" if w.type == "movie" else "Serie", detail if episode else ""]))},
-    )
-
-
-def returning_item(w: stremio_api.Watchable, video_id: str, released: float) -> LibraryItem:
-    """Ibas al día y ya salió el episodio que sigue: la serie vuelve a Seguir viendo («Nuevo: T38 E5»), en su lugar según
-    cuándo salió. En tu cuenta de Stremio no se escribe nada: se deduce cada vez."""
-    item = stremio_item(replace(w, video_id=video_id, time_offset=1, duration=0, last_watched=released, in_continue=True))
-    item.subtitle = item.subtitle.replace("Sigue:", "Nuevo:", 1)
-    item.extra["new_episode"] = True
-    return item
 
 
 def trailer_id(info: dict) -> str | None:

@@ -26,7 +26,7 @@ import uvicorn  # noqa: E402
 
 from orbital.catalog import Catalog  # noqa: E402
 from orbital.config import parse_config  # noqa: E402
-from orbital.library import cinemeta, geforcenow, stremio  # noqa: E402
+from orbital.library import cinemeta, geforcenow  # noqa: E402
 from orbital.server import create_app  # noqa: E402
 
 GAMES = {"367520": "Hollow Knight", "1145360": "Hades", "504230": "Celeste", "632360": "Risk of Rain 2",
@@ -294,7 +294,6 @@ def build(tmp: Path):
     # Sin internet ni programas de este equipo.
     no_side_effects()
     cinemeta.Cinemeta._get = demo_cinemeta
-    stremio.find_stremio = lambda cfg: None
     geforcenow.install_dir = lambda: None
     geforcenow.read_shortcuts = list
     catalog = Catalog(config, DryLauncher())

@@ -105,53 +105,26 @@ def print_diagnostics(catalog) -> None:
             print(f"    {ok if exe else bad}{name} [{role}, {origin}]: {exe or 'NO ENCONTRADO -> ' + each.executable}")
 
 
-def stremio_command(args, config) -> int:
-    from .catalog import STREMIO_KEY, Catalog
+def addons_command(args, config) -> int:
+    """Tus complementos propios desde la terminal (la lista de Orbital está en Ajustes › Complementos)."""
+    from .catalog import Catalog
     from .library.addons import redact
-    from .library.stremio_api import StremioError
 
     catalog = Catalog(config)
     try:
-        if args.action == "login":
-            import getpass
-
-            email = input("Correo de Stremio: ").strip()
-            password = getpass.getpass("Contraseña (no se guarda): ")
-            key = catalog.stremio_client.login(email, password)
-            count = catalog.watch.link_stremio(key)
-            print(f"Listo: cuenta vinculada, {count} títulos en tu biblioteca.")
-        elif args.action == "key":
-            count = catalog.watch.link_stremio(args.value)
-            print(f"Listo: clave guardada, {count} títulos en tu biblioteca.")
-        elif args.action == "logout":
-            catalog.watch.unlink_stremio()
-            print("Cuenta de Stremio desvinculada de Orbital.")
-        elif args.action == "add-addon":
+        if args.action == "add":
             addon = catalog.watch.add_addon(args.value)
             print(f"Listo: {addon.name} ({', '.join(addon.resources)}). Su dirección se guardó cifrada.")
-        elif args.action == "remove-addon":
+        elif args.action == "remove":
             print(f"Quitado: {catalog.watch.remove_addon(int(args.value))}")
-        elif args.action == "addons":
+        else:  # list
             own = catalog.watch.own_addons()
             if not own:
-                print("No tienes complementos propios. Agrega uno con: orbital stremio add-addon <url>")
+                print("No tienes complementos propios. Agrega uno con: orbital addons add <url>")
             # Solo el servidor: el resto de la dirección suele llevar tus claves.
             for number, url in enumerate(own, 1):
                 print(f"  {number}. {redact(url)}")
-        else:  # status
-            if not catalog.credentials.get(STREMIO_KEY):
-                print("Stremio no está vinculado. Usa: orbital stremio login")
-                return 1
-            catalog.watch.refresh_stremio()
-            if catalog.stremio_error:
-                print(f"!! {catalog.stremio_error}")
-                return 1
-            watching = [i for i in catalog.stremio_library() if i.category == "continue"]
-            print(f"OK Stremio vinculado: {len(catalog.stremio_library())} títulos, {len(watching)} en Seguir viendo")
-            for item in sorted(watching, key=lambda i: i.last_watched or 0, reverse=True)[:10]:
-                pct = f"{item.progress:.0%}" if item.progress else ""
-                print(f"   {item.title:<40} {item.subtitle:<22} {pct}")
-    except (StremioError, ValueError) as exc:
+    except ValueError as exc:
         print(f"!! {exc}")
         return 1
     return 0
@@ -327,7 +300,7 @@ def main(argv: list[str] | None = None) -> None:
     from . import supervisor
 
     raw_argv = list(sys.argv[1:] if argv is None else argv)
-    serving = not any(a in raw_argv for a in ("stremio", "alexa", "tv", "--list", "-h", "--help"))
+    serving = not any(a in raw_argv for a in ("addons", "alexa", "tv", "--list", "-h", "--help"))
     supervising = serving and not supervisor.is_child() and os.environ.get("ORBITAL_NO_SUPERVISOR") != "1"
     # El vigilante escribe en su propio archivo: el Orbital de verdad rota orbital.log al arrancar.
     log_path = ensure_streams("vigilante.log" if supervising else "orbital.log")
@@ -337,11 +310,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--list", action="store_true", help="Muestra la biblioteca detectada y sale")
     parser.add_argument("-v", "--verbose", action="store_true")
     sub = parser.add_subparsers(dest="command")
-    st = sub.add_parser("stremio", help="Vincular tu cuenta de Stremio (fila Seguir viendo)")
-    st.add_argument("action", choices=["login", "key", "status", "logout", "addons", "add-addon", "remove-addon"],
-                    help="login: correo y contraseña · key: pegar la clave de sesión · status · logout · "
-                         "addons: tus complementos · add-addon <url> · remove-addon <número>")
-    st.add_argument("value", nargs="?", help="la clave de sesión (key), la URL (add-addon) o el número (remove-addon)")
+    ad = sub.add_parser("addons", help="Tus complementos propios")
+    ad.add_argument("action", choices=["list", "add", "remove"], help="list · add <url> · remove <número>")
+    ad.add_argument("value", nargs="?", help="la URL (add) o el número (remove)")
     al = sub.add_parser("alexa", help="Configurar y comprobar Alexa")
     al.add_argument("action", choices=["setup", "check", "say", "protect-token", "rotate"],
                     help="setup: token y pasos · check: prueba el túnel · say: envía un comando de prueba · "
@@ -355,12 +326,10 @@ def main(argv: list[str] | None = None) -> None:
                     help="setup: busca la tele donde se ve Orbital y la guarda (y pone la regla de «red») · on: la prende en "
                          "la entrada de Orbital · red: deja que el iPhone baje juegos por la red de casa (regla del firewall)")
     args = parser.parse_args(argv)
-    if args.command == "stremio" and args.action == "key" and not args.value:
-        parser.error("falta la clave: orbital stremio key <clave>")
-    if args.command == "stremio" and args.action == "add-addon" and not args.value:
-        parser.error("falta la URL: orbital stremio add-addon https://…/manifest.json")
-    if args.command == "stremio" and args.action == "remove-addon" and not str(args.value or "").isdigit():
-        parser.error("falta el número: orbital stremio remove-addon <número> (míralo con: orbital stremio addons)")
+    if args.command == "addons" and args.action == "add" and not args.value:
+        parser.error("falta la URL: orbital addons add https://…/manifest.json")
+    if args.command == "addons" and args.action == "remove" and not str(args.value or "").isdigit():
+        parser.error("falta el número: orbital addons remove <número> (míralo con: orbital addons list)")
 
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -372,8 +341,8 @@ def main(argv: list[str] | None = None) -> None:
     from .runtime import log_paths, single_instance
     log_paths(config.source, log_path)
 
-    if args.command == "stremio":
-        raise SystemExit(stremio_command(args, config))
+    if args.command == "addons":
+        raise SystemExit(addons_command(args, config))
     if args.command == "alexa":
         try:
             raise SystemExit(alexa_command(args, config))

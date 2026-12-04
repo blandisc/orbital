@@ -16,7 +16,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from ..library import addon_list, debrid, stremio_api
+from ..library import addon_list, debrid
 from .deps import Deps
 
 
@@ -30,7 +30,7 @@ class RestoreRequest(BaseModel):
 
 
 class SourceRequest(BaseModel):
-    source: str = Field(pattern="^(own|stremio)$")
+    source: str = Field(pattern="^(own|stremio)$")  # «stremio» se rechaza con 422 (ya no hay cuenta)
 
 
 class CancelRequest(BaseModel):
@@ -132,39 +132,12 @@ def router(d: Deps, is_local: Callable[[Request], bool]) -> APIRouter:
             raise HTTPException(422, "Faltan las opciones de Torrentio")
         return watch.set_torrentio(options)
 
-    @r.post("/api/stremio/bring")
-    async def bring_stremio(request: Request) -> dict:
-        """«Traer de tu Stremio» (SS-8, corte S5): complementos y Mi lista, una vez; desde ahí Stremio es respaldo."""
-        local_only(request)
-        try:
-            done = await run_in_threadpool(watch.bring_from_stremio)
-        except ValueError as exc:
-            raise HTTPException(409, str(exc)) from exc
-        except stremio_api.StremioError as exc:
-            raise HTTPException(502, "No pude leer tu Stremio. Revisa Internet e inténtalo de nuevo.") from exc
-        return {**watch.addon_status(), "done": done}
-
-    @r.post("/api/stremio/to-trakt-list")
-    async def stremio_to_trakt_list(request: Request) -> dict:
-        """«Pasar a Trakt y desconectar» (Fernando, 4 nov): tu Mi lista de Stremio a la lista «Mi lista Stremio» de Trakt;
-        solo si llegó todo se desconecta la cuenta."""
-        local_only(request)
-        try:
-            done = await run_in_threadpool(watch.move_stremio_to_trakt_list)
-        except ValueError as exc:
-            raise HTTPException(409, str(exc)) from exc
-        except stremio_api.StremioError as exc:
-            raise HTTPException(502, "No pude leer tu Stremio. Revisa Internet e inténtalo de nuevo.") from exc
-        except Exception as exc:  # noqa: BLE001 — TraktError, sin internet: no se desconectó nada
-            raise HTTPException(502, f"No pude pasar tu lista a Trakt: {exc}") from exc
-        return {**watch.addon_status(), "done": done}
-
     @r.post("/api/addons/source")
     def source(body: SourceRequest, request: Request) -> dict:
         local_only(request)
         try:
             return watch.set_addon_source(body.source)
-        except ValueError as exc:  # 4 nov: ya no se regresa a los complementos de tu cuenta de Stremio
+        except ValueError as exc:  # tus complementos salen siempre de tu lista
             raise HTTPException(422, "Tus complementos ya salen siempre de tu lista") from exc
 
     # La libreta de pedidos a Real-Debrid (design/addons-contract.json, «requests»): la lee «Tus pedidos» y el iPhone.

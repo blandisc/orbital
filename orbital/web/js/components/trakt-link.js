@@ -12,7 +12,7 @@ const SERVICES = {
   trakt: {
     name: "Trakt", site: "trakt.tv/activate", qr: "/api/foryou/trakt/qr.svg", link: () => api.traktLink(), cancel: () => api.traktCancel(),
     bullets: ["Orbital podrá leer tus listas y lo que tienes pendiente", "Lo que has visto y tus calificaciones, para recomendarte",
-      "Stremio ya marca en Trakt lo que ves: Orbital no escribe nada"],
+      "Lo que ves en Orbital se marca en Trakt: Seguir viendo y Mi lista viajan con tu iPhone"],
   },
   onedrive: {
     name: "OneDrive", site: "microsoft.com/link", qr: "/api/onedrive/qr.svg", link: () => api.onedriveLink(), cancel: () => api.onedriveCancel(),

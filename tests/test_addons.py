@@ -1,4 +1,4 @@
-"""Complementos de Stremio: el protocolo sin depender de la app ni de la cuenta."""
+"""Complementos: el protocolo abierto (nació con Stremio), sin depender de ninguna app ni cuenta."""
 
 from orbital.library import addons, cinemeta, streams
 from orbital.library.addons import AddonRegistry, manifest_url, parse_manifest
@@ -27,49 +27,19 @@ def test_manifest_url_accepts_what_you_would_paste():
     assert manifest_url("C:/addon/manifest.json") is None
 
 
-def test_without_account_only_your_own_addons(monkeypatch):
-    monkeypatch.setattr(addons, "fetch_json", lambda url, timeout=0: {"name": "Mío", "resources": ["stream"]})
-    registry = AddonRegistry(None, own=lambda: ["https://mio.com"])
-    assert [a.name for a in registry.addons()] == ["Mío"]
-    assert addons.clean_urls(["https://a", "https://a/manifest.json", 5, "ftp://x"]) == ["https://a/manifest.json"]
-
-
-def test_account_first_then_local_without_repeats(monkeypatch):
-    class Account:
-        calls = 0
-
-        def request(self, method, params):
-            Account.calls += 1
-            return {"addons": [{"transportUrl": "https://a/manifest.json", "manifest": {"name": "A", "resources": ["stream"]}}]}
-
-    monkeypatch.setattr(addons, "fetch_json", lambda url, timeout=0: {"name": url, "resources": ["subtitles"]})
-    key, own = ["k"], ["https://a", "https://b"]
-    registry = AddonRegistry(Account(), auth=lambda: key[0], own=lambda: own)
+def test_your_own_addons_without_repeats_and_the_list_follows_your_changes(monkeypatch):
+    calls = []
+    monkeypatch.setattr(addons, "fetch_json", lambda url, timeout=0: calls.append(url) or {"name": url, "resources": ["subtitles"]})
+    own = ["https://a", "https://b", "https://a/manifest.json"]
+    registry = AddonRegistry(own=lambda: own)
     assert [a.url for a in registry.addons()] == ["https://a/manifest.json", "https://b/manifest.json"]
     registry.addons()
-    assert Account.calls == 1  # en caché
-    key[0] = None  # desconectaste la cuenta: se vuelve a armar, ya sin sus complementos
-    assert [a.name for a in registry.addons()] == ["https://a/manifest.json", "https://b/manifest.json"]
+    assert len(calls) == 2  # en caché
     assert registry.serving("stream", "movie", "tt1") == []
+    own.pop()
     own.pop()  # quitaste uno: no se espera a que caduque la lista
     assert [a.name for a in registry.addons()] == ["https://a/manifest.json"]
-
-
-def test_account_down_still_uses_local_but_alone_raises(monkeypatch):
-    from orbital.library.stremio_api import StremioUnreachable
-
-    class Down:
-        def request(self, method, params):
-            raise StremioUnreachable("sin internet")
-
-    monkeypatch.setattr(addons, "fetch_json", lambda url, timeout=0: {"name": "Mío", "resources": ["stream"]})
-    assert [a.name for a in AddonRegistry(Down(), auth=lambda: "k", own=lambda: ["https://mio"]).addons()] == ["Mío"]
-    try:
-        AddonRegistry(Down(), auth=lambda: "k").addons()
-    except StremioUnreachable:
-        pass
-    else:
-        raise AssertionError("sin complementos debe avisar del error de la cuenta")
+    assert addons.clean_urls(["https://a", "https://a/manifest.json", 5, "ftp://x"]) == ["https://a/manifest.json"]
 
 
 def test_sources_only_asked_to_addons_that_know_the_id(monkeypatch):

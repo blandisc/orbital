@@ -102,14 +102,14 @@ def test_onedrive_is_not_a_source_anymore_it_plays_from_mi_media(library, monkey
     import pytest as _pytest
 
     from orbital import player
-    from orbital.library import stremio_api
+    from orbital.library import videos
 
     lib = onedrive_library.OneDriveLibrary(FakeClient(), FakeCinemeta(), State())
     lib.state.data["onedrive_folder"] = "Películas"
     lib.scan()
     library.watch.onedrive = lib
-    with _pytest.raises(stremio_api.StremioError):
-        library.watch.stream_sources("movie", "tt15239678")  # sin complementos de Stremio: nada (ya no la tuya)
+    with _pytest.raises(videos.SourcesError):
+        library.watch.stream_sources("movie", "tt15239678")  # sin complementos: nada (ya no la tuya)
     played = []
     monkeypatch.setattr(player, "find_mpv", lambda: "mpv.exe")
     monkeypatch.setattr(library.watch, "play_native", lambda *a, **k: played.append((a, k)))

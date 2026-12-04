@@ -237,7 +237,7 @@ def test_ui_reload_only_allows_known_views(make_client):
 def test_setup_status_for_first_use(make_client):
     with make_client() as c:
         status = c.get("/api/setup").json()
-        assert {"games", "steam", "emulators", "esde", "stremio", "player", "alexa"} <= set(status)
+        assert {"games", "steam", "emulators", "esde", "player", "alexa"} <= set(status) and "stremio" not in status
         assert c.post("/api/settings", json={"welcomed": True}).json()["welcomed"] is True
 
 

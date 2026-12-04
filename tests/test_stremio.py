@@ -1,163 +1,143 @@
-import os
+"""Películas y series en la consola: Seguir viendo y Mi lista (de Trakt; desde el 3 dic 2026 la TV no usa Stremio, como
+el iPhone en E1), Cinemeta, la voz y el reproductor de Orbital. El nombre del archivo viene de cuando todo salía de Stremio."""
+
 import time
 
 import pytest
 from conftest import FakeLauncher
 
-from orbital.catalog import STREMIO_KEY, Catalog
+from orbital.catalog import Catalog
 from orbital.config import parse_config
 from orbital.credentials import Credentials
-from orbital.library import addons, cinemeta, stremio_api
+from orbital.library import addons, cinemeta, videos
 from orbital.voice import VoiceController
 
-# Formato real de LibraryItem (stremio-core/src/types/library/library_item.rs)
-LIBRARY = [
-    {"_id": "tt0944947", "name": "Game of Thrones", "type": "series", "poster": "https://p/got.jpg",
-     "removed": False, "temp": False,
-     "state": {"timeOffset": 1200000, "duration": 3600000, "video_id": "tt0944947:3:9",
-               "lastWatched": "2026-10-08T20:00:00Z", "timeWatched": 0, "flaggedWatched": 0, "timesWatched": 0}},
-    {"_id": "tt0816692", "name": "Interstellar", "type": "movie", "poster": "https://p/int.jpg",
-     "removed": False, "temp": False,
-     "state": {"timeOffset": 5400000, "duration": 10140000, "video_id": "tt0816692",
-               "lastWatched": "2026-10-07T21:00:00Z"}},
-    {"_id": "tt0386676", "name": "The Office", "type": "series", "removed": False, "temp": False,
-     "state": {"timeOffset": 0, "duration": 0, "lastWatched": "2026-01-01T00:00:00Z"}},
-    {"_id": "tt0111161", "name": "Borrada", "type": "movie", "removed": True, "temp": False,
-     "state": {"timeOffset": 100, "duration": 1000}},
-    {"_id": "kitsu:1", "name": "Anime temporal", "type": "series", "removed": True, "temp": True,
-     "state": {"timeOffset": 10, "duration": 100, "video_id": "kitsu:1:7", "lastWatched": "2026-10-01T00:00:00Z"}},
-    {"_id": "local:x", "name": "Otro", "type": "other", "removed": False, "temp": False, "state": {"timeOffset": 5}},
-]
+NOW = time.time()
 
 
-class FakeStremio:
-    def __init__(self, items=LIBRARY):
-        self.items = items
-        self.fail = False
-        self.calls = 0
+class FakeTrakt:
+    """Lo tuyo en Trakt: Game of Thrones a un tercio de T3 E9, Interstellar a la mitad y The Office en tu watchlist."""
+    linked = True
 
-    def library(self, auth_key):
-        self.calls += 1
-        if self.fail or auth_key != "clave-buena":
-            raise stremio_api.StremioError("Session not found")
-        return self.items
+    def __init__(self):
+        self.stamps = {"paused": "a", "watched": "a", "watchlist": "a", "hidden": "a"}
+        self.listed: list[tuple] = []
+        self.removed: list = []
 
-    def login(self, email, password):
-        return "clave-buena"
+    def last_activities(self):
+        return dict(self.stamps)
 
-    def library_item(self, auth_key, item_id):
-        return next((i for i in self.items if i["_id"] == item_id), None)
+    def hidden_shows(self):
+        return set()
 
-    def save_library_item(self, auth_key, item):
-        self.saved = getattr(self, "saved", []) + [item]
+    def playback_rows(self):
+        return [{"id": 1, "kind": "series", "meta_id": "tt0944947", "video_id": "tt0944947:3:9", "title": "Game of Thrones",
+                 "year": 2011, "percent": 100 / 3, "paused_at": NOW - 60, "runtime": 3600.0},
+                {"id": 2, "kind": "movie", "meta_id": "tt0816692", "video_id": "tt0816692", "title": "Interstellar",
+                 "year": 2014, "percent": 53.25, "paused_at": NOW - 3600, "runtime": 10140.0}]
 
+    def watchlist_rows(self):
+        return [{"kind": "series", "imdb": "tt0386676", "title": "The Office", "listed_at": NOW - 7200}]
 
-def test_parse_library_follows_stremio_rules():
-    items = stremio_api.parse_library(LIBRARY)
-    assert [w.name for w in items] == ["Game of Thrones", "Interstellar", "Anime temporal", "The Office", "Otro"]
-    got, interstellar, anime, office, other = items
-    assert got.in_continue and got.episode == (3, 9) and got.progress == pytest.approx(1 / 3)
-    assert got.deep_link == "stremio:///detail/series/tt0944947/tt0944947:3:9?autoPlay=true"
-    assert got.background == "https://images.metahub.space/background/medium/tt0944947/img"
-    assert interstellar.deep_link == "stremio:///detail/movie/tt0816692/tt0816692?autoPlay=true" and interstellar.episode == (None, None)
-    assert anime.in_continue and anime.episode == (None, 7) and anime.background is None
-    assert not office.in_continue and not other.in_continue  # sin progreso / tipo "other"
+    def watched_movies(self):
+        return {}
+
+    def recent_shows(self, limit):
+        return []
+
+    def show_progress(self, imdb):
+        return {}
+
+    def set_watchlist(self, kind, imdb, add):
+        self.listed.append((kind, imdb, add))
+
+    def remove_playback(self, row_id):
+        self.removed.append(row_id)
+
+    def playback(self):
+        return {}
 
 
 @pytest.fixture
 def linked(tmp_path):
-    cfg = parse_config({"steam": {"enabled": False}, "esde": {"enabled": False}, "detect": {"enabled": False},
-                        "stremio": {"executable": "stremio-test"}})
+    cfg = parse_config({"steam": {"enabled": False}, "esde": {"enabled": False}, "detect": {"enabled": False}})
     creds = Credentials(tmp_path / "secrets.json")
-    fake = FakeStremio()
-    cat = Catalog(cfg, FakeLauncher(), credentials=creds, stremio_client=fake)
-    cat.watch.link_stremio("clave-buena")
-    # 4 nov: las fuentes salen de tu lista (no de la cuenta de Stremio): con tu clave de Real-Debrid, el Torrentio de Orbital.
+    cat = Catalog(cfg, FakeLauncher(), credentials=creds)
+    # Las fuentes salen de tu lista: con tu clave de Real-Debrid, el Torrentio de Orbital.
     cat.watch.credentials.set("realdebrid_token", "KEY")
-    cat.refresh()
-    for _ in range(50):  # refresh() relanza la descarga en segundo plano
-        if fake.calls >= 3:
+    fake = FakeTrakt()
+    cat.watch.trakt_library.trakt = lambda: fake
+    cat.watch.scrobbler.trakt = lambda: fake
+    cat.fake_trakt = fake
+    cat.refresh()  # pide a Trakt por detrás
+    for _ in range(200):
+        if any(i.category == "continue" for i in cat.watch.videos) and not cat.watch._trakt_busy.locked():
             break
-        time.sleep(0.02)
-    # Que termine del todo (también su aviso library-changed) antes de que la prueba escuche eventos.
-    if cat.watch._stremio_busy.acquire(timeout=5):
-        cat.watch._stremio_busy.release()
-    time.sleep(0.05)
+        time.sleep(0.01)
+    time.sleep(0.05)  # que termine también su aviso library-changed
+    assert cat.watch.videos
     return cat
 
 
-def test_link_stores_key_privately(tmp_path):
-    cfg = parse_config({"detect": {"enabled": False}})
+def plays(catalog, monkeypatch) -> list:
+    """Lo que la voz pone, sin abrir el reproductor: (kind, meta_id, video_id, title)."""
+    played = []
+    monkeypatch.setattr(catalog.watch, "play_title",
+                        lambda kind, meta_id, video_id, title, **kw: played.append((kind, meta_id, video_id, title)) or None)
+    return played
+
+
+def test_a_stremio_session_left_from_before_is_forgotten(tmp_path):
+    """3 dic 2026 (Fernando): la TV ya no usa una cuenta de Stremio. La sesión que quedó guardada se olvida al arrancar."""
     creds = Credentials(tmp_path / "secrets.json")
-    cat = Catalog(cfg, FakeLauncher(), credentials=creds, stremio_client=FakeStremio())
-    with pytest.raises(stremio_api.StremioError):
-        cat.watch.link_stremio("clave-mala")
-    assert not cat.stremio_linked
-    cat.watch.link_stremio("clave-buena")
-    assert Credentials(tmp_path / "secrets.json").get(STREMIO_KEY) == "clave-buena"
-    if os.name != "nt":
-        assert oct((tmp_path / "secrets.json").stat().st_mode & 0o777) == "0o600"
-    cat.watch.unlink_stremio()
-    assert not cat.stremio_linked and cat.stremio_library() == []
+    creds.set("stremio_auth_key", "clave-vieja")
+    Catalog(parse_config({"detect": {"enabled": False}}), FakeLauncher(), credentials=creds)
+    assert Credentials(tmp_path / "secrets.json").get("stremio_auth_key") is None
 
 
 def test_continue_row(linked):
     rows = {r["id"]: r for r in linked.grouped()}
     row = rows["continue"]
     assert row["title"] == "Seguir viendo"
-    assert [i["title"] for i in row["items"]] == ["Game of Thrones", "Interstellar", "Anime temporal"]
+    assert [i["title"] for i in row["items"]] == ["Game of Thrones", "Interstellar"]
     got = row["items"][0]
     assert got["subtitle"] == "T3 E9 · quedan 40 min" and got["progress"] == pytest.approx(1 / 3)
     assert got["hero"].startswith("https://images.metahub.space") and got["last_played"] > 0
-    # The Office está en tu biblioteca sin avance: solo en "Mi lista", no en Seguir viendo.
+    # The Office está en tu watchlist sin avance: solo en "Mi lista", no en Seguir viendo.
     assert [r for r, row in rows.items() if "The Office" in [i["title"] for i in row["items"]]] == ["mylist"]
-    assert "recent" not in rows  # abrir algo de Stremio no ensucia "Jugado recientemente"
-    linked.sessions.launch("stremio:tt0816692")
-    # Con Stremio instalado se le pasa el enlace como argumento; sin él, se abre el URI.
-    assert sent(linked) == "stremio:///detail/movie/tt0816692/tt0816692?autoPlay=true"
-    assert "recent" not in {r["id"] for r in linked.grouped()}
+    assert "recent" not in rows
+    # Una película o serie no se «lanza» en otra app: se ve desde su ficha, en el reproductor de Orbital.
+    from orbital.sessions import NotLaunchable
+    with pytest.raises(NotLaunchable):
+        linked.sessions.launch("stremio:tt0816692")
+    assert not linked.launcher.ran and not linked.launcher.opened
 
 
-def test_failure_keeps_last_list_and_notifies_changes(linked):
-    events = []
-    linked.listeners.append(events.append)
-    linked.stremio_client.fail = True
-    assert linked.watch.refresh_stremio() is False and linked.stremio_error == "Session not found"
-    assert len(linked.grouped_items("continue")) == 3
-    linked.stremio_client.fail = False
-    linked.stremio_client.items = LIBRARY[:1]
-    assert linked.watch.refresh_stremio() is True
-    assert events == [{"type": "library-changed"}]
-    assert [i.title for i in linked.grouped_items("continue")] == ["Game of Thrones"]
-
-
-def sent(catalog) -> str:
-    """Último enlace que se mandó a Stremio: como argumento del ejecutable o como URI."""
-    ran = [argv[-1] for argv in catalog.launcher.ran if argv and str(argv[-1]).startswith("stremio:")]
-    return ran[-1] if ran else catalog.launcher.opened[-1]
-
-
-def test_voice_continue_and_search(linked):
+def test_voice_continue_and_search(linked, monkeypatch):
+    played = []
+    monkeypatch.setattr(linked.watch, "play_title", lambda *a, **k: played.append(a[:3]) or None)
     voice = VoiceController(linked)
     r = voice.handle_text("sigue viendo")
     assert r.ok and r.speech == "Continuando Game of Thrones, T3 E9."
-    assert sent(linked).endswith("tt0944947:3:9?autoPlay=true")
+    assert played[-1] == ("series", "tt0944947", "tt0944947:3:9")
     assert voice.handle_text("continua interstellar").speech == "Continuando Interstellar, Película."
-    # Buscar algo que ya está en tu biblioteca lo abre (una serie sin episodio pendiente: sus episodios).
-    office = voice.handle_text("busca the office en stremio")
+    # Buscar algo que ya está en lo tuyo lo abre (una serie sin episodio pendiente: sus episodios).
+    office = voice.handle_text("busca the office")
     assert office.speech == "Abriendo The Office. Elige el episodio."
     # Sin recargar la interfaz: se abre la vista y se ve qué entendió Alexa.
     assert office.events == [{"type": "open-view", "view": {"serie": "tt0386676"}, "message": "Abriendo The Office"}]
     # Sin coincidencia exacta: la búsqueda de Orbital ya escrita, para elegir con el mando.
-    result = voice.handle_text("busca dune en stremio")
+    result = voice.handle_text("busca dune")
     assert result.speech == "Buscando dune. Elige con el control."
     assert result.events == [{"type": "open-view", "view": {"buscar": "dune"}, "message": "Buscando «dune»"}]
     # "abre X" sirve también para series, pero los juegos tienen prioridad.
     assert voice.handle_text("abre the office").speech == "Abriendo The Office. Elige el episodio."
+    # «Abre Stremio» (la skill aún lo reconoce): Películas y series de Orbital.
+    assert voice.handle_text("abre stremio").speech == "Abriendo Películas y series."
 
 
-def test_voice_without_stremio_account(library):
-    assert "Ajustes" in VoiceController(library).handle_text("sigue viendo").speech
+def test_voice_without_trakt_has_nothing_to_continue(library):
+    assert VoiceController(library).handle_text("sigue viendo").speech == "No tienes nada a medias."
 
 
 def test_voice_launch_with_runner(tmp_path):
@@ -235,11 +215,11 @@ def test_voice_exact_title_plays_movie_or_opens_episodes(linked, monkeypatch):
     catalog = {"movie": [{"id": "tt15239678", "name": "Dune: Part Two"}],
                "series": [{"id": "tt0386676", "name": "The Office", "releaseInfo": "2005"}]}
     monkeypatch.setattr(cinemeta.Cinemeta, "search", lambda self, kind, q: catalog[kind])
+    played = plays(linked, monkeypatch)
     voice = VoiceController(linked)
-    assert voice.handle_text("busca dune part two en stremio").speech == "Poniendo Dune: Part Two."
-    assert sent(linked) == "stremio:///detail/movie/tt15239678/tt15239678?autoPlay=true"
-    # "abre X" que no es juego ni está en tu biblioteca: si es una serie, sus episodios en Orbital.
-    linked.watch.unlink_stremio()
+    assert voice.handle_text("busca dune part two").speech == "Poniendo Dune: Part Two."
+    assert played[-1][:3] == ("movie", "tt15239678", "tt15239678")
+    # "abre X" que no es juego: si es una serie, sus episodios en Orbital.
     result = voice.handle_text("abre the office")
     assert result.speech == "Abriendo The Office. Elige el episodio."
     assert result.events == [{"type": "open-view", "view": {"serie": "tt0386676"}, "message": "Abriendo The Office"}]
@@ -259,9 +239,11 @@ def test_sources_and_play_chosen_source_opens_player(linked, monkeypatch):
     with TestClient(create_app(linked.config, linked), base_url="http://127.0.0.1:8710", client=("127.0.0.1", 1)) as c:
         data = c.get("/api/stremio/sources", params={"kind": "series", "id": "tt1", "video": "tt1:1:1"}).json()
         assert data["sources"][0]["resolution"] == "1080p" and "SECRETKEY" not in str(data)  # nada de claves
-        assert c.post("/api/stremio/play", json={"kind": "series", "id": "tt1", "video_id": "tt1:1:1",
-                                                 "source": data["sources"][0]["id"], "title": "Show"}).json() == {"ok": True, "reveal": False}
-    assert sent(linked).startswith("stremio:///player/")  # directo al reproductor, sin la lista de Stremio
+        # Sin el reproductor de Orbital no hay con qué verla (ya no se abre en Stremio): lo dice.
+        res = c.post("/api/stremio/play", json={"kind": "series", "id": "tt1", "video_id": "tt1:1:1",
+                                                "source": data["sources"][0]["id"], "title": "Show"})
+        assert res.status_code == 409 and "reproductor de Orbital" in res.json()["detail"]
+    assert not linked.launcher.ran and not linked.launcher.opened
 
 
 def test_chosen_source_plays_in_orbital_player_from_where_you_left(linked, monkeypatch):
@@ -295,62 +277,25 @@ def test_chosen_source_plays_in_orbital_player_from_where_you_left(linked, monke
     assert linked.watch.play_source("movie", "tt0816692", "tt0816692", src.index, "Interstellar") == "orbital"
     exe, url, title, meta, options = played[0]
     assert url.endswith("SECRETKEY/abc") and meta["video_id"] == "tt0816692"
-    assert options["start"] == 5400 and options["audio"] == "en" and options["subtitles"] == "en"
+    assert options["start"] == 0 and options["audio"] == "en" and options["subtitles"] == "en"  # FakeTrakt.playback: nada
     assert linked.launcher.current["id"] == "media:player" and linked.launcher.current["runner"] == "Reproductor"
-    # Configurado para usar el reproductor de Stremio: como antes.
-    linked.config.stremio.player = "stremio"
-    linked.watch.play_source("movie", "tt0816692", "tt0816692", src.index, "Interstellar")
-    assert sent(linked).startswith("stremio:///player/")
 
 
-def test_player_saves_progress_to_stremio(linked):
-    linked.watch._player_finished({"kind": "movie", "meta_id": "tt0816692", "video_id": "tt0816692", "title": "Interstellar"},
-                            position=6000, duration=10140, watched=600)
-    saved = linked.stremio_client.saved[-1]
-    assert saved["_id"] == "tt0816692" and saved["state"]["timeOffset"] == 6_000_000
-    assert saved["poster"] == "https://p/int.jpg"  # el resto del item, tal cual
-    linked.watch._player_finished({"kind": "movie", "meta_id": "tt0816692", "video_id": "tt0816692", "title": "x"},
-                            position=30, duration=10140, watched=5)
-    assert len(linked.stremio_client.saved) == 1  # abrir y cerrar sin ver nada no toca tu biblioteca
+def test_continue_cards_say_what_is_left():
+    from orbital.catalog import enrich_watch_item, time_left
+    from orbital.trakt_sync import continue_item
 
-
-def test_continue_cards_say_what_is_left_and_skip_what_you_barely_opened():
-    from orbital.catalog import enrich_watch_item, stremio_item, time_left
-    from orbital.library.stremio_api import Watchable, dismissed
-
-    def w(**kw):
-        base = dict(id="tt1", type="series", name="The Simpsons", poster=None, video_id="tt1:8:23", time_offset=732_000,
-                    duration=1_368_000, last_watched=0, in_continue=True)
-        return Watchable(**{**base, **kw})
-
-    item = stremio_item(w())
+    item = continue_item(None, kind="series", meta_id="tt1", video_id="tt1:8:23", title="The Simpsons", when=0,
+                         percent=732 / 1368 * 100, runtime=1368)
     assert item.subtitle == "T8 E23 · quedan 10 min" and item.category == "continue"
     assert item.extra["left"] == 636  # para «termina a las…» en Inicio
-    assert stremio_item(w(time_offset=1, duration=0)).subtitle == "Sigue: T8 E23"  # el siguiente, listo
-    assert stremio_item(w(time_offset=1, duration=0)).extra["left"] is None
-    assert stremio_item(w(type="movie", video_id="tt1", time_offset=20_000, duration=6_000_000)).category == "stremio"  # 0,3 %
+    following = continue_item(None, kind="series", meta_id="tt1", video_id="tt1:8:23", title="The Simpsons", when=0,
+                              percent=None, runtime=None)
+    assert following.subtitle == "Sigue: T8 E23" and following.extra["left"] is None  # el siguiente, listo
     assert time_left(6000) == "quedan 1 h 40 min" and time_left(30) == ""
     enrich_watch_item(item, {"description": "Springfield.", "imdbRating": "8.6",
                              "videos": [{"id": "tt1:8:23", "season": 8, "episode": 23, "name": "Homer's Enemy"}]})
     assert item.extra["description"] == "Springfield." and item.extra["eyebrow"] == "Serie · T8 E23 · Homer's Enemy"
-    gone = dismissed({"_id": "tt1", "state": {"timeOffset": 732_000, "video_id": "tt1:8:23"}}, 0)
-    assert gone["state"]["timeOffset"] == 0 and gone["state"]["video_id"] == "tt1:8:23"
-
-
-def test_watched_episodes_like_stremio():
-    from orbital.library.stremio_api import encode_watched, parse_watched, with_progress
-    ids = [f"tt1:1:{n}" for n in range(1, 11)]
-    stored = encode_watched({"tt1:1:2", "tt1:1:3", "tt1:1:7"}, ids)
-    assert stored.startswith("tt1:1:7:7:")  # ancla = el último visto, largo = su posición + 1
-    assert parse_watched(stored, ids) == {"tt1:1:2", "tt1:1:3", "tt1:1:7"}
-    # El catálogo creció por delante (se agregaron especiales): el ancla realinea.
-    assert parse_watched(stored, ["tt1:0:1", "tt1:0:2", *ids]) == {"tt1:1:2", "tt1:1:3", "tt1:1:7"}
-    assert parse_watched("basura", ids) == set() and parse_watched(None, ids) == set()
-    # Terminar un episodio en Orbital lo marca como visto (antes solo se guardaba la posición).
-    item = with_progress({"_id": "tt1", "state": {"watched": stored, "video_id": "tt1:1:8"}}, meta_id="tt1", kind="series",
-                         name="X", poster=None, video_id="tt1:1:8", position=1300, duration=1320, watched=1300,
-                         next_video="tt1:1:9", now=0, video_ids=ids)
-    assert parse_watched(item["state"]["watched"], ids) == {"tt1:1:2", "tt1:1:3", "tt1:1:7", "tt1:1:8"}
 
 
 def test_voice_asks_which_when_two_share_the_name(linked, monkeypatch):
@@ -380,57 +325,34 @@ def test_voice_latest_episode(linked, monkeypatch):
     assert played == ["tt1:2:3"]
 
 
-def test_my_list_and_trailer_helpers():
+def test_my_list_is_trakt_and_trailer_helpers(linked, library):
     from orbital.catalog import trailer_id
-    from orbital.library.stremio_api import library_toggled
-    added = library_toggled(None, meta_id="tt1", kind="movie", name="Dune", poster=None, add=True, now=0)
-    assert added["removed"] is False and added["temp"] is False and added["state"] == {}
-    gone = library_toggled({**added, "state": {"timeOffset": 600}}, meta_id="tt1", kind="movie", name="Dune",
-                           poster=None, add=False, now=0)
-    assert gone["removed"] is True and gone["state"] == {"timeOffset": 600}  # el avance no se toca
+    linked.watch.set_in_library("movie", "tt1", True)
+    assert linked.fake_trakt.listed == [("movie", "tt1", True)]  # Mi lista es tu watchlist de Trakt
+    with pytest.raises(LookupError, match="conecta Trakt"):  # sin Trakt no hay dónde guardarla (ya no en Stremio)
+        library.watch.set_in_library("movie", "tt1", True)
     assert trailer_id({"trailerStreams": [{"ytId": "abc"}]}) == "abc"
     assert trailer_id({"trailers": [{"source": "xyz", "type": "Trailer"}]}) == "xyz"
     assert trailer_id({}) is None
 
 
-def test_continue_is_ready_at_startup_from_the_last_download(tmp_path, monkeypatch):
-    """Al arrancar, Seguir viendo sale de la última descarga guardada: no se reacomoda segundos después."""
-    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
-    cfg = parse_config({"steam": {"enabled": False}, "esde": {"enabled": False}, "detect": {"enabled": False},
-                        "stremio": {"executable": "stremio-test"}}, source=tmp_path / "config.yaml")
-    creds = Credentials(tmp_path / "secrets.json")
-    first = Catalog(cfg, FakeLauncher(), credentials=creds, stremio_client=FakeStremio())
-    first.watch.link_stremio("clave-buena")
-    offline = FakeStremio()
-    offline.fail = True  # el segundo arranque aún no descarga nada
-    again = Catalog(cfg, FakeLauncher(), credentials=creds, stremio_client=offline)
-    again.refresh()
-    assert [i.title for i in again.grouped_items("continue")] == ["Game of Thrones", "Interstellar", "Anime temporal"]
-    again.watch.unlink_stremio()
-    assert not (tmp_path / "orbital" / "cache" / "stremio-library.json").exists()
-
-
 def test_whats_on_is_ready_at_startup_without_waiting_for_trakt(tmp_path, monkeypatch):
-    """Arranque en frío (27 nov 2026): con Trakt al mando no hay copia de Stremio, y lo que estás viendo vivía solo en memoria
-    («A continuación» salía con 5 tarjetas hasta que Trakt contestaba, 10–37 s). Lo último que se publicó se guarda y el
-    escaneo del siguiente arranque ya lo trae, aunque todavía no conteste nadie."""
+    """Arranque en frío (27 nov 2026): lo que estás viendo vivía solo en memoria («A continuación» salía con 5 tarjetas
+    hasta que Trakt contestaba, 10–37 s). Lo último que se publicó se guarda y el escaneo del siguiente arranque ya lo
+    trae, aunque todavía no conteste nadie."""
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
-    cfg = parse_config({"steam": {"enabled": False}, "esde": {"enabled": False}, "detect": {"enabled": False},
-                        "stremio": {"executable": "stremio-test"}}, source=tmp_path / "config.yaml")
+    cfg = parse_config({"steam": {"enabled": False}, "esde": {"enabled": False}, "detect": {"enabled": False}},
+                       source=tmp_path / "config.yaml")
     creds = Credentials(tmp_path / "secrets.json")
-    first = Catalog(cfg, FakeLauncher(), credentials=creds, stremio_client=FakeStremio())
-    first.watch.link_stremio("clave-buena")
+    first = Catalog(cfg, FakeLauncher(), credentials=creds)
+    fake = FakeTrakt()
+    first.watch.trakt_library.trakt = lambda: fake
+    assert first.watch.refresh_trakt(force=True)
     cache = tmp_path / "orbital" / "cache"
     assert (cache / "videos-library.json").exists()
-    (cache / "stremio-library.json").unlink()  # como con Trakt al mando: no hay copia de Stremio
-    offline = FakeStremio()
-    offline.fail = True  # y nadie contesta todavía
-    again = Catalog(cfg, FakeLauncher(), credentials=creds, stremio_client=offline)
-    assert again.watch.stremio_items == []
+    again = Catalog(cfg, FakeLauncher(), credentials=creds)  # Trakt todavía no contesta (sin cuenta en esta prueba)
     again.refresh()
-    assert [i.title for i in again.grouped_items("continue")] == ["Game of Thrones", "Interstellar", "Anime temporal"]
-    again.watch.unlink_stremio()  # sin cuentas: el próximo arranque no enseña nada viejo
-    assert not (cache / "videos-library.json").exists()
+    assert [i.title for i in again.grouped_items("continue")] == ["Game of Thrones", "Interstellar"]
 
 
 def test_missing_title_is_404_not_a_network_error(make_client, library, monkeypatch):
@@ -478,9 +400,10 @@ def test_voice_puts_any_title_even_said_in_spanish(linked, monkeypatch):
     monkeypatch.setattr(type(tmdb), "configured", property(lambda self: True))
     monkeypatch.setattr(tmdb, "search", lambda kind, title, year=None:
                         {"imdb": "tt0245429", "title": "El viaje de Chihiro"} if kind == "movie" else None)
+    played = plays(linked, monkeypatch)
     voice = VoiceController(linked)
     assert voice.handle_text("pon el viaje de chihiro").speech == "Poniendo El viaje de Chihiro."
-    assert sent(linked) == "stremio:///detail/movie/tt0245429/tt0245429?autoPlay=true"
+    assert played[-1][:3] == ("movie", "tt0245429", "tt0245429")
     monkeypatch.setattr(type(tmdb), "configured", property(lambda self: False))
     assert voice.handle_text("pon spirited awey").speech == "Poniendo Spirited Away."  # casi igual en Cinemeta
     result = voice.handle_text("abre hollow night")  # un juego mal dicho no pone una película cualquiera
@@ -498,11 +421,12 @@ def test_voice_end_to_end_as_people_say_it(linked, monkeypatch):
     monkeypatch.setattr(type(tmdb), "configured", property(lambda self: True))
     monkeypatch.setattr(tmdb, "search", lambda kind, title, year=None:
                         {"imdb": "tt0245429", "title": "El viaje de Chihiro"} if kind == "movie" and "chihiro" in title else None)
+    plays(linked, monkeypatch)
     voice = VoiceController(linked)
     result = voice.handle_text("Dile a Orbital que ponga la película El viaje de Chihiro, por favor.")
     assert result.speech == "Poniendo El viaje de Chihiro." and result.as_dict()["intent"] == "LaunchGameIntent"
     assert result.as_dict()["heard"] == "ponga la pelicula el viaje de chihiro"
-    linked.watch.unlink_stremio()
+    linked.store.replace_source("stremio", [])  # sin The Office en Mi lista
     assert voice.handle_text("pon la serie the office").speech == "Abriendo The Office. Elige el episodio."
     assert voice.handle_text("abre el juego dune").speech == "No encontré el juego dune."
     lost = voice.handle_text("blablá")
@@ -548,57 +472,12 @@ def test_search_retries_cinemeta_and_then_falls_back_to_trakt(linked, monkeypatc
 
 
 def test_an_episode_counts_as_seen_only_in_its_last_stretch():
-    from orbital.library.stremio_api import finished, resume_seconds, with_progress
+    finished = videos.finished
     # Los Simpson (22 min): a 2 min del final (91 %) es la escena final, no los créditos.
     assert not finished(1200, 1320, "series") and finished(1255, 1320, "series")  # el último minuto (66 s)
     assert not finished(3400, 3600, "series") and finished(3515, 3600, "series")  # un episodio de una hora: 90 s
-    assert finished(9200, 10140, "movie") and not finished(9000, 10140, "movie")  # películas: 90 %, como Stremio
+    assert finished(9200, 10140, "movie") and not finished(9000, 10140, "movie")  # películas: 90 %
     assert not finished(100, 0, "series")
-    item = with_progress(None, meta_id="tt1", kind="series", name="X", poster=None, video_id="tt1:38:4", position=1200,
-                         duration=1320, watched=1200, next_video=None, now=0)
-    assert item["state"]["timeOffset"] == 1_200_000  # sigue en Seguir viendo, y se retoma ahí
-    assert resume_seconds(item, "tt1:38:4") == 1200
-
-
-def test_a_series_you_caught_up_with_comes_back_when_the_new_episode_airs(tmp_path, monkeypatch):
-    from datetime import UTC, datetime
-
-    from orbital.library import cinemeta
-    from orbital.library.stremio_api import encode_watched
-
-    now = time.time()
-
-    def iso(t):
-        return datetime.fromtimestamp(t, UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-
-    def show(meta_id, e5_at):
-        return {"id": meta_id, "name": meta_id, "videos": [
-            {"id": f"{meta_id}:38:{n}", "season": 38, "episode": n, "name": f"E{n}", "released": iso(at)}
-            for n, at in ((3, now - 20 * 86400), (4, now - 5 * 86400), (5, e5_at))]}
-
-    metas = {"tt1": show("tt1", now - 86400), "tt2": show("tt2", now + 5 * 86400), "tt3": show("tt3", now - 86400)}
-
-    def done(meta_id, watched=True):  # terminaste el E4 hace 3 días (ibas al día)
-        ids = [v["id"] for v in metas[meta_id]["videos"]]
-        return {"_id": meta_id, "name": meta_id, "type": "series", "removed": False, "temp": True,
-                "state": {"timeOffset": 0, "duration": 0, "video_id": f"{meta_id}:38:4", "lastWatched": iso(now - 3 * 86400),
-                          "watched": encode_watched({f"{meta_id}:38:4"} if watched else {f"{meta_id}:38:3"}, ids)}}
-
-    monkeypatch.setattr(cinemeta.Cinemeta, "meta", lambda self, kind, meta_id, localized=True: metas[meta_id])
-    fake = FakeStremio([done("tt1"), done("tt2"), done("tt3", watched=False)])
-    cfg = parse_config({"steam": {"enabled": False}, "esde": {"enabled": False}, "detect": {"enabled": False},
-                        "stremio": {"executable": "stremio-test"}})
-    cat = Catalog(cfg, FakeLauncher(), credentials=Credentials(tmp_path / "s.json"), stremio_client=fake)
-    cat.watch.link_stremio("clave-buena")
-    assert cat.watch.refresh_stremio()
-    row = {r["id"]: r for r in cat.grouped()}["continue"]["items"]
-    # tt1 vuelve con su E5 (ya salió); tt2 aún no (sale en 5 días); tt3 lo dejaste a medias (lo quitaste): no vuelve.
-    assert [(i["title"], i["subtitle"]) for i in row] == [("tt1", "Nuevo: T38 E5")]
-    back = next(i for i in cat.stremio_library() if i.id == "stremio:tt1")
-    assert back.extra["video_id"] == "tt1:38:5" and back.extra["new_episode"]
-    # «Quitar de Seguir viendo»: apunta al E5 para que no vuelva otra vez.
-    cat.watch.dismiss_continue("tt1")
-    assert fake.saved[-1]["state"]["video_id"] == "tt1:38:5" and fake.saved[-1]["state"]["timeOffset"] == 0
 
 
 def test_a_meta_missing_everywhere_is_not_asked_again_but_a_network_error_is():
@@ -627,6 +506,21 @@ def test_a_meta_missing_everywhere_is_not_asked_again_but_a_network_error_is():
     assert len(calls) == 3  # sin conexión: se vuelve a intentar
 
 
+def native(catalog, monkeypatch) -> None:
+    """El reproductor de Orbital «abre» al instante: lo que suena queda en `player.current` y en la barra de arriba."""
+    from types import SimpleNamespace
+
+    from orbital import player
+
+    monkeypatch.setattr(player, "find_mpv", lambda: "C:/mpv/mpv.exe")
+
+    def play_best(kind, meta_id, video_id, title, **kw):
+        catalog.watch.player.current = SimpleNamespace(title=title, meta={"meta_id": meta_id, "title": title})
+        catalog.launcher.track("media:player", title, None)
+        return {}
+    monkeypatch.setattr(catalog.watch, "play_best", play_best)
+
+
 def test_play_without_title_says_what_is_playing_not_stremio(linked, monkeypatch):
     """La voz o un atajo piden sin título: la barra de arriba y «Volver a…» dicen el nombre de lo que suena."""
     from fastapi.testclient import TestClient
@@ -636,8 +530,9 @@ def test_play_without_title_says_what_is_playing_not_stremio(linked, monkeypatch
     from orbital.server import create_app
 
     monkeypatch.setattr(cinemeta.Cinemeta, "meta", lambda self, kind, meta_id, localized=True: {"name": "Interstellar"})
+    native(linked, monkeypatch)
     with TestClient(create_app(linked.config, linked), base_url="http://127.0.0.1:8710", client=("127.0.0.1", 1)) as c:
-        assert c.post("/api/stremio/play", json={"kind": "movie", "id": "tt0816692"}).json() == {"ok": True}
+        assert c.post("/api/stremio/play", json={"kind": "movie", "id": "tt0816692"}).json() == {"ok": True, "reveal": False}
     assert linked.launcher.status()["title"] == "Interstellar"
 
     def offline(self, kind, meta_id, localized=True):
@@ -665,8 +560,9 @@ def test_play_does_not_wait_for_the_title_card_and_names_it_when_it_arrives(link
         return {"name": "Interstellar"}
 
     monkeypatch.setattr(cinemeta.Cinemeta, "meta", slow)
+    native(linked, monkeypatch)
     with TestClient(create_app(linked.config, linked), base_url="http://127.0.0.1:8710", client=("127.0.0.1", 1)) as c:
-        assert c.post("/api/stremio/play", json={"kind": "movie", "id": "tt0816692"}).json() == {"ok": True}
+        assert c.post("/api/stremio/play", json={"kind": "movie", "id": "tt0816692"}).json() == {"ok": True, "reveal": False}
         assert not card.is_set()  # contestó sin la ficha: si la esperara, esta línea llegaría hasta los 10 s
         assert linked.launcher.status()["title"] == "la película"  # mientras tanto
         card.set()

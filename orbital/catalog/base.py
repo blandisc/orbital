@@ -21,7 +21,6 @@ from ..library import (
     geforcenow,
     localize,
     steam_store,
-    stremio_api,
     wiki_games,
 )
 from ..library import onedrive as onedrive_api
@@ -90,7 +89,7 @@ def tone_path(item: LibraryItem) -> str | None:
 
 class _Base:
     def __init__(self, config: Config, launcher: Launcher | None = None, state: State | None = None,
-                 credentials: Credentials | None = None, stremio_client: stremio_api.StremioAPI | None = None,
+                 credentials: Credentials | None = None,
                  cinemeta_client: cinemeta.Cinemeta | None = None) -> None:
         self.config = config
         self.launcher = launcher or Launcher()
@@ -126,8 +125,7 @@ class _Base:
         self._refreshing = threading.Lock()  # un escaneo a la vez (arranque + botón "Actualizar")
         self.sessions = Sessions(config, self.state, self.launcher, self.store, self.events,
                                  runner_for=self.runner_for, last_end=lambda: self.watch.player.last_end)
-        self.watch = Watch(config, self.state, self.credentials, stremio_client or stremio_api.StremioAPI(),
-                           cinemeta_client or cinemeta.Cinemeta(), self.store, self.events, self.sessions,
+        self.watch = Watch(config, self.state, self.credentials, cinemeta_client or cinemeta.Cinemeta(), self.store, self.events, self.sessions,
                            self.launcher)
         if cache and isinstance(self.watch.cinemeta, cinemeta.Cinemeta):
             self.watch.cinemeta.keep_on_disk(cache / "cinemeta-fichas.json")  # sin internet, las fichas que ya abriste
@@ -181,19 +179,13 @@ class _Base:
                          lambda self, v: setattr(self.sessions, "revealing", v))
     streams = property(lambda self: self.watch.streams)
     cinemeta = property(lambda self: self.watch.cinemeta)
-    stremio_client = property(lambda self: self.watch.stremio_client)
-    stremio_error = property(lambda self: self.watch.stremio_error)
-    stremio_linked = property(lambda self: self.watch.stremio_linked)
     stream_prefs = property(lambda self: self.watch.stream_prefs)
     subtitles_lang = property(lambda self: self.watch.subtitles_lang)
     native_player = property(lambda self: self.watch.native_player)
 
     def _on_event(self, event: dict) -> None:
-        """Al cerrarse algo: Stremio refresca Seguir viendo; Steam relee sus horas (las guarda unos
-        segundos después de cerrar el juego)."""
+        """Al cerrarse algo: Steam relee sus horas (las guarda unos segundos después de cerrar el juego)."""
         if event.get("type") != "closed":
             return
-        if event.get("id") == "media:stremio":
-            self.watch.refresh_stremio(background=True)
-        elif str(event.get("id", "")).startswith("steam:"):
+        if str(event.get("id", "")).startswith("steam:"):
             threading.Timer(STEAM_STATS_DELAY, self.refresh_steam_stats).start()

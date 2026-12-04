@@ -10,13 +10,11 @@ export function createListEditing({ api, ui, sound, openMenu, renderHints, offer
   function saveMenu(s) {
     const row = (label, hint, on, where) => ({ icon: on ? "check" : "plus", label, hint, value: on ? "✓" : "", ok: on,
       command: { type: "save-toggle", where } });
-    // Como el iPhone (31 oct 2026): con Trakt, «Mi lista» es tu watchlist de Trakt y va primero; tu biblioteca de Stremio queda
-    // al final, de respaldo y con su nombre. Sin Trakt, «Mi lista» es la de Stremio.
-    const stremio = (label) => row(label, "Stremio", s.library, "library");
+    // Como el iPhone: «Mi lista» es tu watchlist de Trakt y va primero; luego tus favoritos y tus listas de Trakt.
     const options = [];
     // C5: qué pasó y «Reintentar», que las vuelve a pedir (A sobre la opción, o tocarla).
-    if (s.error) options.push(stremio("Mi lista"), { icon: "refresh", label: "Reintentar", hint: s.error, command: { type: "save-toggle", where: "retry" } });
-    else if (!s.trakt) options.push(stremio("Mi lista"), { icon: "refresh", label: "Buscando tus listas de Trakt…", command: { type: "stay" } });
+    if (s.error) options.push({ icon: "refresh", label: "Reintentar", hint: s.error, command: { type: "save-toggle", where: "retry" } });
+    else if (!s.trakt) options.push({ icon: "refresh", label: "Buscando tus listas de Trakt…", command: { type: "stay" } });
     else if (s.trakt.trakt) {
       // Tus favoritos de Trakt (el corazón del iPhone); Trakt guarda hasta 100.
       options.push(row("Mi lista", "Trakt", s.trakt.watchlist, "watchlist"), row("Favoritos", "Trakt", !!s.trakt.favorite, "favorites"),
@@ -27,8 +25,11 @@ export function createListEditing({ api, ui, sound, openMenu, renderHints, offer
           { icon: "plus", label: "Nueva lista", hint: "Se crea en Trakt (privada) y este título entra en ella", command: { type: "list-new", save: true } });
       }
       for (const l of s.trakt.lists) options.push(row(l.name, "", l.contains, `list:${l.id}`));
-      options.push({ heading: true, label: "Stremio" }, stremio("Biblioteca de Stremio"));
-    } else options.push(stremio("Mi lista"));
+    } else {
+      // Sin Trakt no hay dónde guardar (como el iPhone, lo tuyo viaja por Trakt): qué es y cómo conectarlo.
+      options.push({ icon: "link", label: "Conectar Trakt", hint: "Mi lista y tus listas se guardan en Trakt", warn: true,
+        command: { type: "trakt-link" } });
+    }
     return { title: "Guardar en…", subtitle: s.title, options, save: true };
   }
 
@@ -50,11 +51,11 @@ export function createListEditing({ api, ui, sound, openMenu, renderHints, offer
   function fetchLists(mine) {
     api.savedIn(mine.kind, mine.id)
       .then((res) => { mine.trakt = res; })
-      .catch(() => { mine.error = "No pude leer tus listas de Trakt; Mi lista de Stremio sigue a la mano"; })
+      .catch(() => { mine.error = "No pude leer tus listas de Trakt"; })
       .finally(() => { if (saving === mine) refreshSave(); });
   }
 
-  /** Una casilla de «Guardar en…»: cambia al instante (sin esperar a Stremio ni a Trakt) y, si falla, regresa y lo dice. */
+  /** Una casilla de «Guardar en…»: cambia al instante (sin esperar a Trakt) y, si falla, regresa y lo dice. */
   function toggleSave(where) {
     const s = saving;
     if (!s) return;

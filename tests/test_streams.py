@@ -3,8 +3,9 @@ import json
 import zlib
 from urllib.parse import unquote
 
+from conftest import listed_registry
+
 from orbital.library import streams
-from orbital.library.addons import AddonRegistry
 from orbital.library.streams import Preferences, parse, player_link, rank
 
 TORRENTIO = "https://torrentio.strem.fun/manifest.json"
@@ -85,7 +86,7 @@ def test_finder_asks_stream_addons_in_parallel_and_caches(monkeypatch):
     fetched = []
     monkeypatch.setattr(streams.StreamFinder, "_fetch",
                         lambda self, addon, kind, vid: fetched.append(addon.name) or INTERSTELLAR)
-    finder = streams.StreamFinder(AddonRegistry(Client(), auth=lambda: "key"))
+    finder = streams.StreamFinder(listed_registry(*Client().request("addonCollectionGet", {})["addons"]))
     found = finder.find("movie", "tt0816692", Preferences())
     assert fetched == ["Torrentio RD"] and len(found) == len(INTERSTELLAR)  # Cinemeta no da fuentes
     finder.find("movie", "tt0816692", Preferences())
@@ -98,7 +99,7 @@ def test_sin_complementos_de_fuentes_lo_dice():
         def request(self, method, params):
             return {"addons": [{"transportUrl": "https://cat/manifest.json", "manifest": {"name": "Cinemeta", "resources": ["catalog"]}}]}
 
-    finder = streams.StreamFinder(AddonRegistry(Client(), auth=lambda: "key"))
+    finder = streams.StreamFinder(listed_registry(*Client().request("addonCollectionGet", {})["addons"]))
     assert finder.find("movie", "tt0816692", Preferences()) == []
     assert finder.outcome["movie:tt0816692"] == "no-addons"
 
@@ -124,7 +125,7 @@ def test_un_complemento_muerto_no_hace_decir_sin_conexion(monkeypatch):
             ]}
 
     monkeypatch.setattr(streams.StreamFinder, "_fetch", lambda self, addon, kind, vid: [] if "Torrentio" in addon.name else None)
-    finder = streams.StreamFinder(AddonRegistry(Client(), auth=lambda: "key"))
+    finder = streams.StreamFinder(listed_registry(*Client().request("addonCollectionGet", {})["addons"]))
     assert finder.find("series", "tt1:1:7", Preferences()) == []
     assert finder.outcome["series:tt1:1:7"] == "ok"  # «no lo tienen», no «revisa Internet»
     monkeypatch.setattr(streams.StreamFinder, "_fetch", lambda self, addon, kind, vid: None)

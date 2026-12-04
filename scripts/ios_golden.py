@@ -14,7 +14,7 @@ import zlib
 from pathlib import Path
 
 from orbital.foryou import runtime_text
-from orbital.library import cinemeta, localize, streams, stremio_api, tmdb, trakt
+from orbital.library import cinemeta, localize, streams, tmdb, trakt
 from orbital.watch import time_left
 
 OUT = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "ios"
@@ -31,46 +31,6 @@ def zlib_cases() -> list[dict]:
     return [{"raw_b64": base64.b64encode(b).decode(), "zlib_b64": base64.b64encode(zlib.compress(b)).decode(),
              "zlib0_b64": base64.b64encode(zlib.compress(b, 0)).decode(),
              "zlib9_b64": base64.b64encode(zlib.compress(b, 9)).decode()} for b in blobs]
-
-
-def watched_cases() -> list[dict]:
-    ids = [f"tt0386676:1:{i}" for i in range(1, 11)] + [f"tt0386676:2:{i}" for i in range(1, 9)]
-    cases = []
-    for seen in ([], [ids[0]], [ids[2], ids[5]], ids[:10], [ids[17]], [ids[1], ids[16]]):
-        encoded = stremio_api.encode_watched(set(seen), ids)
-        cases.append({"video_ids": ids, "seen": sorted(seen), "encoded": encoded,
-                      "parsed": sorted(stremio_api.parse_watched(encoded, ids)) if encoded else []})
-    # El catálogo cambió de largo después de marcar: el ancla alinea.
-    shifted = ["tt0386676:0:1"] + ids
-    encoded = stremio_api.encode_watched({ids[2]}, ids)
-    cases.append({"video_ids": shifted, "seen": [], "encoded": encoded, "parsed": sorted(stremio_api.parse_watched(encoded, shifted))})
-    return cases
-
-
-def progress_cases() -> list[dict]:
-    ids = ["tt1:1:1", "tt1:1:2", "tt1:1:3"]
-    base = {"meta_id": "tt1", "kind": "series", "name": "Serie Original", "poster": "https://p/x.jpg", "now": NOW, "video_ids": ids}
-    existing = stremio_api.with_progress(None, video_id="tt1:1:1", position=60, duration=3000, watched=60, next_video="tt1:1:2", **base)
-    runs = [
-        dict(raw=None, video_id="tt1:1:1", position=600.5, duration=3000, watched=120, next_video="tt1:1:2"),
-        dict(raw=None, video_id="tt1:1:1", position=2750, duration=3000, watched=2700, next_video="tt1:1:2"),
-        dict(raw=None, video_id="tt1:1:3", position=2800, duration=3000, watched=2800, next_video=None),
-        dict(raw=existing, video_id="tt1:1:1", position=900, duration=3000, watched=30, next_video="tt1:1:2"),
-        dict(raw=existing, video_id="tt1:1:2", position=10, duration=3000, watched=10, next_video="tt1:1:3"),
-    ]
-    out = []
-    for run in runs:
-        raw = run.pop("raw")
-        result = stremio_api.with_progress(raw, **run, **base)
-        out.append({"raw": raw, "args": {**run, **{k: v for k, v in base.items() if k != "video_ids"}, "video_ids": ids}, "result": result})
-    return out
-
-
-def resume_cases() -> list[dict]:
-    raw = {"state": {"video_id": "tt1:1:2", "timeOffset": 600000, "duration": 3000000}}
-    done = {"state": {"video_id": "tt1:1:2", "timeOffset": 2800000, "duration": 3000000}}
-    return [{"raw": r, "video_id": v, "seconds": stremio_api.resume_seconds(r, v)}
-            for r, v in ((raw, "tt1:1:2"), (raw, "tt1:1:3"), (done, "tt1:1:2"), (None, "x"), ({"state": "raro"}, "x"))]
 
 
 def resume_trakt_cases() -> dict:
@@ -108,35 +68,6 @@ def resume_trakt_cases() -> dict:
     ]
     latest = [{**run, "seconds": trakt.latest_resume(**run)} for run in runs]
     return {"playback": parsed, "latest": latest}
-
-
-def toggle_cases() -> list[dict]:
-    args = dict(meta_id="tt9", kind="movie", name="Peli", poster=None, now=NOW)
-    added = stremio_api.library_toggled(None, add=True, **args)
-    return [{"raw": None, "add": True, "args": args, "result": added},
-            {"raw": added, "add": False, "args": args, "result": stremio_api.library_toggled(added, add=False, **args)},
-            {"raw": added, "now": NOW, "result": stremio_api.dismissed({**added, "state": {"timeOffset": 5000}}, NOW),
-             "dismiss_input": {**added, "state": {"timeOffset": 5000}}}]
-
-
-def parse_item_cases() -> list[dict]:
-    raws = [
-        {"_id": "tt1", "name": "Uno", "type": "series", "poster": "http://p", "state": {"video_id": "tt1:2:5", "timeOffset": 1000, "duration": 4000, "lastWatched": "2025-01-02T03:04:05.000Z"}},
-        {"_id": "tt2", "name": 1917, "type": "movie", "state": {}},
-        {"_id": "tt3", "name": "Quitada", "type": "movie", "removed": True, "temp": False},
-        {"_id": "tt4", "name": "Temp", "type": "movie", "removed": True, "temp": True, "state": {"video_id": "tt4", "timeOffset": 5}},
-        {"_id": "kitsu:1", "name": "Anime", "type": "series", "state": {"video_id": "kitsu:1:7", "timeOffset": 1, "duration": 0}},
-        {"_id": "", "name": "sin id"},
-        {"_id": "other", "name": "Otro", "type": "other", "state": {"timeOffset": 10}},
-    ]
-    out = []
-    for raw in raws:
-        w = stremio_api.parse_item(raw)
-        out.append({"raw": raw, "result": None if w is None else {
-            "id": w.id, "type": w.type, "name": w.name, "poster": w.poster, "video_id": w.video_id, "time_offset": w.time_offset,
-            "duration": w.duration, "last_watched": w.last_watched, "in_continue": w.in_continue, "in_library": w.in_library,
-            "progress": w.progress, "season": w.episode[0], "episode": w.episode[1]}})
-    return out
 
 
 SAMPLE_STREAMS = [
@@ -301,13 +232,10 @@ def vocabulary_cases() -> dict:
 
 
 def main() -> None:
+    # watched, progress, resume, toggle y parse_item (la biblioteca de Stremio) ya no se generan: desde el 3 dic 2026 la TV
+    # no usa Stremio. Sus JSON se quedan para el iPhone mientras sus pruebas los lean.
     write("zlib", zlib_cases())
-    write("watched", watched_cases())
-    write("progress", progress_cases())
-    write("resume", resume_cases())
     write("resume_trakt", resume_trakt_cases())
-    write("toggle", toggle_cases())
-    write("parse_item", parse_item_cases())
     write("streams", streams_cases())
     write("streams_spanish", spanish_cases())
     write("streams_rules", rules_cases())

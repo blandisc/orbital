@@ -13,7 +13,7 @@ import { sized } from "../core/images.js";
  *   logo?, brand?,              // plataforma: su logo y su color (el halo)
  *   statue?, tint?,             // premio: la estatuilla real y su halo (gold | silver | bronze)
  *   name, detail?, count?,      // lo que dice
- *   source?,                    // lista: su sello (trakt | stremio | orbital)
+ *   source?,                    // lista: su sello (trakt | addon | orbital)
  * }
  */
 
@@ -66,11 +66,11 @@ export function AwardWordmark(name, tint = "gold", extra = "") {
   return h("span", { class: [METAL[tint] || METAL.gold, extra], "aria-label": name }, wordmark(name));
 }
 
-/** El sello de origen junto a un título (Trakt, Letterboxd, Stremio o tu Orbital), como SourceBadge del iPhone: su logo en sus
+/** El sello de origen junto a un título (Trakt, Letterboxd, tus complementos o tu Orbital), como SourceBadge del iPhone: su logo en sus
  * colores, sin placa (Fernando, 2 nov: dice de dónde viene sin gritar). Orbital, su planeta en el azul de Orbital. */
 const SOURCE = {
   trakt: ["Trakt", "img/ratings/trakt.svg"], letterboxd: ["Letterboxd", "img/ratings/letterboxd.svg"],
-  stremio: ["Stremio", "img/consoles/stremio.svg"], orbital: ["Orbital", null],
+  addon: ["Tus complementos", null, "addon"], orbital: ["Orbital", null],
   realdebrid: ["Real-Debrid", null, "cloudDownload"], // sin logo propio: su nube (la de «Tus pedidos»)
   torbox: ["TorBox", null, "cloudDownload"], alldebrid: ["AllDebrid", null, "cloudDownload"], // 18 nov: las otras dos nubes
 };

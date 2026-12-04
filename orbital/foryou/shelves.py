@@ -42,13 +42,11 @@ class _Shelves(_Agenda):
     def lists(self) -> list[dict]:
         """El riel: una entrada por lista (solo las de los servicios que tienes)."""
         video: list[dict] = []
-        # Seguir viendo y Mi lista ya traen lo de Trakt (trakt_sync.py); sin Trakt, lo de tu Stremio, que no pide clave: así
-        # «Para ti» no se queda solo con juegos. Con Trakt, Mi lista es tu watchlist de Trakt (abajo, como el iPhone): no se repite.
-        mine = "Trakt" if self.trakt.linked else "Stremio"
+        # Seguir viendo trae lo de Trakt (trakt_sync.py) y lo que dejaste a medias en un canal de Orbital. Mi lista es tu
+        # watchlist de Trakt (abajo, como el iPhone): no se repite.
+        mine = "Trakt" if self.trakt.linked else "Orbital"
         if self._stremio("continue"):
             video.append({"id": "continue", "title": "Seguir viendo", "icon": "watching", "source": mine, "meta": "Lo que dejaste a medias"})
-        if not self.trakt.linked and self._stremio("mylist"):
-            video.append({"id": "mylist", "title": "Mi lista", "icon": "library", "source": "Stremio", "meta": "Tu biblioteca"})
         if self.trakt.linked:
             video += [
                 {"id": "recs", "title": "Recomendadas", "icon": "spark", "source": "Trakt", "meta": "Por lo que has visto", "split": True},

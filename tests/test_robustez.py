@@ -6,7 +6,7 @@ import json
 import pytest
 
 from orbital import capture, net, quick
-from orbital.library import addons, cinemeta, media, stremio_api
+from orbital.library import addons, cinemeta, media
 from orbital.state import State
 from orbital.voice import VoiceController
 
@@ -16,15 +16,6 @@ def test_truncated_images_have_no_size(tmp_path):
         path = tmp_path / name
         path.write_bytes(data)
         assert media.image_size(path) is None  # antes: struct.error y el escaneo entero se caía
-
-
-def test_one_bad_stremio_item_is_skipped():
-    good = {"_id": "tt1", "name": "Bien", "type": "movie", "state": {"timeOffset": 1000, "duration": 6000}}
-    bad = [{"_id": "tt2", "name": "Mal", "type": "movie", "state": {"timeOffset": "abc"}},
-           {"_id": "tt3", "name": "Fecha", "type": "movie", "state": {"lastWatched": "0001-01-01T00:00:00Z"}},
-           "no es un objeto", None]
-    items = stremio_api.parse_library([good, *bad])
-    assert "tt1" in [w.id for w in items]  # el bueno sobrevive aunque haya basura alrededor
 
 
 def test_cinemeta_odd_shapes_do_not_crash():
@@ -111,14 +102,12 @@ def test_odd_streams_and_addons_are_skipped():
         streams.parse(bad, "Addon", "https://a/manifest.json", 0)  # no lanza
     assert streams.parse(good, "Torrentio", "https://a/manifest.json", 0).resolution == "1080p"
 
-    class Client:
-        def request(self, *_a):
-            return {"addons": [None, "x", {"manifest": "x"}, {"manifest": {"resources": [["stream"]]}, "transportUrl": "https://b"},
-                               {"manifest": {"name": "Bueno", "resources": ["stream"], "types": ["movie", 5]},
-                                "transportUrl": "https://a/manifest.json"},
-                               {"manifest": {"resources": ["stream"]}, "transportUrl": "file:///C:/x"}]}
+    from conftest import listed_registry
 
-    found = streams.StreamFinder(addons.AddonRegistry(Client(), auth=lambda: "k")).addons()
+    found = streams.StreamFinder(listed_registry(
+        None, "x", {"manifest": "x"}, {"manifest": {"resources": [["stream"]]}, "transportUrl": "https://b"},
+        {"manifest": {"name": "Bueno", "resources": ["stream"], "types": ["movie", 5]}, "transportUrl": "https://a/manifest.json"},
+        {"manifest": {"resources": ["stream"]}, "transportUrl": "file:///C:/x"})).addons()
     assert [a.name for a in found] == ["Bueno"] and found[0].rules["stream"].types == ["movie"]
 
 
@@ -240,16 +229,6 @@ def test_next_episode_keeps_the_language_of_the_series(library, monkeypatch):
     assert loaded == ["https://cdn/0.mkv"]
 
 
-def test_odd_stremio_progress_is_zero_not_500():
-    for state in [{"video_id": "v", "timeOffset": "abc"}, {"video_id": "v", "timeOffset": 1e999},
-                  {"video_id": "v", "duration": "x", "timeOffset": 5000}, ["x"], "texto"]:
-        assert stremio_api.resume_seconds({"state": state}, "v") in (0.0, 5.0)
-    assert stremio_api.parse_watched(5, ["a"]) == set()
-    item = stremio_api.parse_item({"_id": "tt1", "name": 1917, "type": "movie"})
-    assert item is not None and item.name == "1917"
-    assert stremio_api.parse_item({"_id": ["x"], "name": "Peli", "type": "movie"}) is None
-
-
 def test_cinemeta_titles_must_be_text(monkeypatch):
     metas = [{"id": "tt1", "name": 1917}, {"id": ["tt2"], "name": "x"}, {"id": "tt3", "name": ["a"]}, {"id": "tt4", "name": "Bien"}]
     monkeypatch.setattr(cinemeta.Cinemeta, "_get", lambda self, path: {"metas": metas})
@@ -326,14 +305,6 @@ def test_odd_settings_in_state_do_not_stop_orbital(tmp_path):
     assert State(path).settings() == {"audio": "es"}
 
 
-def test_dismiss_survives_odd_state():
-    for state in ("xyz", [1, 2], 5):
-        item = stremio_api.parse_item({"_id": "tt1", "name": "Serie", "type": "series", "state": state})
-        assert item is not None
-    assert stremio_api.parse_item({"_id": "tt1", "name": "Serie", "type": "series",
-                                   "state": {"timeOffset": "abc", "duration": [1], "video_id": 5}}) is not None
-
-
 def test_cinemeta_odd_metas_and_posters(monkeypatch):
     for metas in (5, True, "x", None):
         monkeypatch.setattr(cinemeta.Cinemeta, "_get", lambda self, path, m=metas: {"metas": m})
@@ -356,27 +327,6 @@ def test_a_source_keeps_its_number_when_addons_answer_in_another_order(monkeypat
     order[0] = [b, a]
     again = {s.stream["url"]: s.index for s in streams.StreamFinder(None).find("movie", "tt1", streams.Preferences())}
     assert first == again
-
-
-def test_logging_out_mid_download_does_not_bring_the_list_back(library, monkeypatch):
-    import threading as th
-
-    library.credentials.set("stremio_auth_key", "k")
-    gate, started = th.Event(), th.Event()
-
-    def slow_library(key):
-        started.set()
-        gate.wait(5)
-        return [{"_id": "tt1", "name": "Serie", "type": "series", "state": {"timeOffset": 1000, "video_id": "tt1:1:1"}}]
-
-    monkeypatch.setattr(library.watch.stremio_client, "library", slow_library)
-    worker = th.Thread(target=library.watch.refresh_stremio)
-    worker.start()
-    started.wait(5)
-    library.watch.unlink_stremio()
-    gate.set()
-    worker.join(5)
-    assert library.watch.stremio_items == [] and not library.watch.stremio_linked
 
 
 def test_odd_language_prefs_do_not_block_a_title(library):

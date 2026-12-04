@@ -23,8 +23,8 @@ export function createState() {
     section: "home", // Inicio, Juegos, Películas y series, TV en vivo (LB/RB)
     sectionFocus: {}, // sección -> { rowId, itemId } donde te quedaste
     phone: false, // hay un iPhone conectado: se le puede enviar o hacer descargar (Y y la ficha)
-    stremioLinked: false, // con cuenta: Orbital elige la fuente (si no, Stremio)
-    player: "stremio", // "orbital": se ve en el reproductor de Orbital (mpv)
+    hasSources: false, // hay complementos que dan versiones (tu lista de Orbital)
+    player: "none", // "orbital": se ve en el reproductor de Orbital (mpv, con complementos)
     popId: null, // juego recién marcado como favorito (su estrella se anima)
     settings: {}, // Ajustes (los guarda el servidor)
   };

@@ -8,7 +8,7 @@ Junta tres servicios (todos opcionales) con lo que Orbital ya sabe de tus juegos
   * RAWG   — novedades, lo más popular y lo mejor calificado en juegos de PC (library/rawg.py)
   * Tus juegos — favoritos, los más jugados, los que nunca has abierto y uno al azar (lógica local)
   * Tus complementos de Stremio — sus catálogos que agregan algo (Prime Video, Apple TV+, Rotten
-             Tomatoes…) y, sin Trakt conectado, las listas de «Trakt Integration» (library/stremio_api.py)
+             Tomatoes…) y, sin Trakt conectado, las listas de «Trakt Integration» (library/videos.py)
 
 Dos formas de verlo en la interfaz: el mosaico (lo tuyo, mezclado) y las listas (un riel como el de
 Juegos). Cada sugerencia sale con una etiqueta corta («Recomendada», «Sin jugar»…) y un dato.

@@ -1,4 +1,4 @@
-"""Películas y series: buscar, fichas, fuentes, reproducir, cuenta de Stremio y Mi lista."""
+"""Películas y series: buscar, fichas, fuentes, reproducir y Mi lista."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from .. import player_ui, watch
-from ..library import cinemeta, stremio_api
+from ..library import cinemeta, videos
 from ..library import trakt as trakt_api
 from .deps import Deps
 from .slow import slow
@@ -56,7 +56,7 @@ class PlayRequest(BaseModel):
 
 def content_title(catalog, kind: str, meta_id: str) -> str:
     """El nombre de lo que se va a ver cuando quien lo pide no lo manda (la voz, un atajo): la barra de arriba y «Volver
-    a…» dicen «The Office», no «Stremio». Sin ficha (sin red), «la película» o «la serie»."""
+    a…» dicen «The Office», no «Películas y series». Sin ficha (sin red), «la película» o «la serie»."""
     try:
         name = (catalog.cinemeta.meta(kind, meta_id) or {}).get("name")
     except Exception:  # noqa: BLE001 — sin ficha no se deja de reproducir
@@ -129,23 +129,15 @@ def retitle(catalog, meta_id: str, old: str, new: str) -> None:
             if meta.get("title") == old:
                 meta["title"] = new
     launcher = getattr(catalog, "launcher", None)
-    # En el reproductor de Orbital, solo si es este mismo título; en Stremio (sin video nuestro), lo abierto en Stremio.
-    stremio = not getattr(player, "playing", False) \
-        and (getattr(launcher, "status", lambda: None)() or {}).get("id") == "media:stremio"
-    if (ours or stremio) and launcher is not None and hasattr(launcher, "retitle"):
+    # En el reproductor de Orbital, solo si es este mismo título.
+    if ours and launcher is not None and hasattr(launcher, "retitle"):
         launcher.retitle(old, new)
 
 
-def stremio_message(exc: Exception) -> str:
-    """El error de Stremio en palabras de la consola (no «Session not found»)."""
-    from ..watch import expired_session
-
-    if expired_session(exc):
-        return "Tu sesión de Stremio caducó: vuelve a conectarla en Ajustes › Cuentas."
+def sources_message(exc: Exception) -> str:
+    """El error de tus complementos en palabras de la consola (no un texto técnico en inglés)."""
     text = str(exc)
-    if text == stremio_api.NOT_LINKED:
-        return text
-    return text if any(c in text for c in "áéíóúñ¿") else f"Stremio no respondió bien ({text}). Inténtalo de nuevo."
+    return text if any(c in text for c in "áéíóúñ¿›") else f"Tus complementos no respondieron bien ({text}). Inténtalo de nuevo."
 
 
 def _title_ref(body: dict, missing: str) -> tuple[str, str]:
@@ -303,8 +295,8 @@ def router(d: Deps) -> APIRouter:
         try:
             found = catalog.watch.stream_sources(kind, video or id, prefs)
             found = found + catalog.watch.askable(kind, video or id, prefs, found)  # «Solo lo que ya está»: qué pedir
-        except stremio_api.StremioError as exc:
-            raise HTTPException(409, stremio_message(exc))
+        except videos.SourcesError as exc:
+            raise HTTPException(409, sources_message(exc))
         except Exception as exc:  # noqa: BLE001 - nunca «Internal Server Error» en la pantalla de fuentes
             log.exception("No pude buscar fuentes")
             raise HTTPException(502, "No pude conectar con tus complementos. Revisa Internet e inténtalo de nuevo.") from exc
@@ -387,25 +379,18 @@ def router(d: Deps) -> APIRouter:
                 if late is not None:
                     late.started()
                 return {"ok": True, "reveal": catalog.revealing, **chosen}
-        except stremio_api.StremioError as exc:
-            raise HTTPException(409, stremio_message(exc))
+        except videos.SourcesError as exc:
+            raise HTTPException(409, sources_message(exc))
         except LookupError as exc:  # no halló de dónde verlo esta vez: 409 (un 404 el iPhone lo leía como «versión anterior»)
             raise HTTPException(409, str(exc))
         except ValueError as exc:
-            raise HTTPException(409, stremio_message(exc))
+            raise HTTPException(409, sources_message(exc))
         except OSError as exc:  # el reproductor no abrió (falta, sin permiso…)
             raise HTTPException(500, f"No pude abrir el reproductor: {exc.strerror or exc}")
-        catalog.sessions.play_stremio(kind, meta_id, body.video_id, title)
-        if late is not None:
-            late.started()
-        return {"ok": True}
+        # Sin complementos que den versiones (o sin el reproductor): no hay con qué ponerlo.
+        raise HTTPException(409, videos.NO_ADDONS if not catalog.watch.has_addons else "Falta el reproductor de Orbital")
 
     d.extra["play_stremio"] = play  # «Ver en la TV» del iPhone entra por el puerto público (server.create_public_app)
-
-    @r.post("/logout")
-    def logout() -> dict:
-        catalog.watch.unlink_stremio()
-        return {"ok": True}
 
     @r.post("/library")
     def my_list(body: dict) -> dict:
@@ -415,8 +400,8 @@ def router(d: Deps) -> APIRouter:
             raise HTTPException(422, "Falta si añadir o quitar")
         try:
             catalog.watch.set_in_library(kind, meta_id, body["add"])
-        except stremio_api.StremioError as exc:
-            raise HTTPException(409, stremio_message(exc))
+        except LookupError as exc:  # sin Trakt: dónde conectarlo
+            raise HTTPException(409, str(exc))
         except trakt_api.TraktError as exc:
             raise HTTPException(409, str(exc))
         return {"ok": True, "in_library": body["add"]}
@@ -445,8 +430,6 @@ def router(d: Deps) -> APIRouter:
                 catalog.watch.dismiss_continue(meta_id, later=body.get("later") is True)
         except LookupError as exc:
             raise HTTPException(409, str(exc))
-        except stremio_api.StremioError as exc:
-            raise HTTPException(409, stremio_message(exc))
         except trakt_api.TraktError as exc:
             raise HTTPException(409, str(exc))
         return {"ok": True}
