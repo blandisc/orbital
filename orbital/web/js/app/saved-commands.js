@@ -9,7 +9,29 @@
  *    lista» en ☰ de Guardado. Todo eso necesita internet (como el iPhone).
  *  Las palabras son las del iPhone (`SavedSelectionBar`, `SavedMoveMenu`, `SavedListMenu`). */
 import { curatedItem } from "../core/curation.js";
+import { CLOUD_ROW, cloudRow } from "../core/menus-cloud.js";
 import { failure, openSettings, retry } from "../core/notices.js";
+import { storage } from "../core/storage.js";
+
+/** BI-TV (Fernando, 3 dic 2026: la Biblioteca del iPhone en la TV, BI1-A/BI2-A): el ícono «Biblioteca» de Películas y series
+ *  abre Descargas y lo Guardado en una sola pantalla. Sin «Mi media» (Fernando, 31 oct: en la TV no hay OneDrive). La TV no
+ *  anida pestañas: «Descargas» va primero y luego las de Guardado (Mi lista · Viendo · Vistas · Listas). Abre donde la
+ *  dejaste; la primera vez, Guardado (Mi lista), como el iPhone. */
+export const LIBRARY = "Biblioteca";
+export const DOWNLOADS_TAB = ["downloads", "Descargas"];
+const TAB_KEY = "orbital.library.tab";
+export const lastLibraryTab = () => storage.get(TAB_KEY, null) || "in_list";
+export const rememberLibraryTab = (tabId) => { if (tabId) storage.set(TAB_KEY, tabId === "dropped" ? "watched" : tabId === "stale" ? "watching" : tabId); };
+
+/** La pestaña Descargas: primero lo que pediste a la nube (lo que baja antes que lo listo, `cloudRow`) y luego lo que
+ *  bajaste a esta TV. Lo que aún baja en la nube abre su hoja («Tus pedidos»); lo listo, su ficha. */
+export function libraryDownloads(requests = [], downloads = [], { now = Date.now() } = {}) {
+  const cloud = (cloudRow(requests, { now })[0]?.items || []).map((item) => (item.request.state === "ready" ? item
+    : { ...item, command: { type: "rd-request-menu", hash: item.request.hash } }));
+  return [...cloud, ...downloads];
+}
+export const DOWNLOADS_EMPTY = { title: `Aquí sale ${CLOUD_ROW.toLowerCase()} y lo que bajes`,
+  text: "En una ficha, «Pedir a la nube» cuando todavía no está en la nube." };
 
 /** Los montones de Guardado, con su nombre. */
 export const PILES = [["in_list", "Mi lista"], ["watching", "Viendo"], ["watched", "Vistas"], ["dropped", "Las dejé"]];
@@ -121,7 +143,7 @@ export function listManageOptions(editable, { online = true } = {}) {
   ];
 }
 
-export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, undoable, openListForm, openCollectionList, traktLinked = () => false, savedInNewList = () => {} }) {
+export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, undoable, openListForm, openCollectionList, traktLinked = () => false, savedInNewList = () => {}, downloads = () => [] }) {
   let board = null; // lo último que trajo el tablero
   let lists = []; // tus listas de Trakt: { id, name, privacy, count }
 
@@ -140,13 +162,18 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
 
   /** Abre (o pone al día) Guardado, en la pestaña que tenías. */
   async function openSaved({ tab = null } = {}) {
+    tab ??= lastLibraryTab();
+    const requests = api.debridRequests ? api.debridRequests().then((r) => r.requests || []).catch(() => []) : Promise.resolve([]);
+    const downloadsTab = { id: DOWNLOADS_TAB[0], label: DOWNLOADS_TAB[1], noEdit: true, empty: DOWNLOADS_EMPTY, menuLabel: "Tus pedidos",
+      load: () => requests.then((reqs) => libraryDownloads(reqs, downloads())) };
     // Trakt puede tardar unos segundos: la pantalla se abre ya, con su esqueleto, y se llena al llegar (Fernando, 16 nov:
     // «Guardado no funciona», apretarlo no hacía nada mientras esperaba).
     const waiting = !ui.listScreen.isOpen && traktLinked();
     if (waiting) {
       sound.play("open");
-      ui.listScreen.open({ id: "saved", title: "Guardado", source: "trakt", media: {},
-        tabs: SAVED_TABS.map(([id, label]) => ({ id, label, load: () => new Promise(() => {}) })) });
+      ui.listScreen.open({ id: "saved", title: LIBRARY, source: "trakt", media: {},
+        tab: tab === "downloads" ? 0 : Math.max(0, SAVED_TABS.findIndex(([id]) => id === tab)) + 1,
+        tabs: [downloadsTab, ...SAVED_TABS.map(([id, label]) => ({ id, label, load: () => new Promise(() => {}) }))] });
       renderHints();
     }
     let found;
@@ -158,6 +185,15 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
     }
     if (waiting && !onBoard()) return; // la cerraste mientras cargaba
     if (!found.trakt) {
+      // Sin Trakt, Descargas igual se ve si hay algo; Guardado dice dónde se conecta.
+      const mine = await downloadsTab.load();
+      if (mine.length) {
+        if (!ui.listScreen.isOpen) sound.play("open");
+        ui.listScreen.open({ id: "saved", title: LIBRARY, media: {}, tabs: [{ ...downloadsTab, load: () => Promise.resolve(mine) }] });
+        renderHints();
+        return ui.toast.show("Guardado vive en Trakt", { tone: "info", detail: "Conéctalo en Ajustes › Cuentas y aquí ves también Mi lista, lo que estás viendo, lo que viste y tus listas",
+          fix: openSettings(() => { ui.settings.open("accounts"); renderHints(); }) });
+      }
       if (waiting) ui.listScreen.close();
       sound.play("error");
       return ui.toast.show("Lo que guardas vive en Trakt", { tone: "warn", detail: "Conéctalo en Ajustes › Cuentas y aquí ves Mi lista, lo que estás viendo, lo que viste y tus listas",
@@ -167,7 +203,7 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
     lists = found.lists || [];
     const items = (ids) => ids.flatMap((id) => found[id] || []).map((i) => ({ ...curatedItem(i), pile: i.pile }));
     const online = navigator.onLine !== false;
-    const tabs = SAVED_TABS.map(([id, label]) => {
+    const tabs = [downloadsTab, ...SAVED_TABS.map(([id, label]) => {
       if (id === "lists") {
         const tiles = listTiles(lists, { online, favorites: found.favorites ?? null });
         return { id, label: `${label} · ${lists.length + 1}`, noEdit: true, load: () => Promise.resolve(tiles),
@@ -178,11 +214,11 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
       return { id, label: `${label} · ${count}`, load: () => Promise.resolve(shown),
         ...(id === "watched" ? { piles: [["watched", "Vistas"], ["dropped", "Las dejé"]],
           tools: [{ label: "Historial", icon: "clock", command: { type: "history", page: 1 } }] } : {}) };
-    });
+    })];
     const pile = tab === "dropped" ? "dropped" : null; // «Las dejé» es Vistas con su montón
     const at = Math.max(0, tabs.findIndex((t) => t.id === (pile ? "watched" : tab)));
     if (!ui.listScreen.isOpen) sound.play("open");
-    ui.listScreen.open({ id: "saved", title: "Guardado", source: "trakt", media: {}, tab: at, pile,
+    ui.listScreen.open({ id: "saved", title: LIBRARY, source: "trakt", media: {}, tab: at, pile,
       editable: { where: "saved", name: "Guardado", add: false }, tabs });
     renderHints();
     const changes = found.changes || [];

@@ -55,7 +55,7 @@ import { systemCommands } from "./app/system-commands.js";
 import { accountCommands } from "./app/account-commands.js";
 import { libraryCommands } from "./app/library-commands.js";
 import { yoursCommands } from "./app/yours-commands.js";
-import { listManageOptions, savedCommands, savedMenuOptions } from "./app/saved-commands.js";
+import { listManageOptions, rememberLibraryTab, savedCommands, savedMenuOptions } from "./app/saved-commands.js";
 import { viewingsCommands } from "./app/viewings-commands.js";
 import { createListEditing } from "./app/list-editing.js";
 import { createShowcase } from "./components/showcase.js";
@@ -292,7 +292,7 @@ const ui = {
     onReorder: (screen, ids) => saveOrder(screen.editable, ids), // G4-A: ordenar a mano
     onAdd: () => addToList(ui.listScreen.sorter.editable),
     onTool: (command) => runCommand(command), // SG1: el reloj del Historial, ＋ Nueva lista
-    onChange: () => renderHints(),
+    onChange: () => { if (ui.listScreen.sorter.id === "saved") rememberLibraryTab(ui.listScreen.sorter.tabId); renderHints(); },
     onClose: (list) => { sound.play("back"); renderHints(); backFromPerson(list); },
     ratings: (items) => api.forYouRatings(items).then((r) => r.ratings || {}),
     watched: () => api.forYouWatched().then((r) => r.ids || []),
@@ -1116,7 +1116,8 @@ const MEDIA_TOOLS = [
   // NQ-2 (Fernando, 16 nov 2026): «Decide por mí» donde más se duda, con su nombre a la vista (es una puerta, no una herramienta).
   // PS-2 (16 nov): todos con su nombre a la vista, como las pestañas (antes solo el ícono, que se estiraba al enfocarlo).
   { id: "decide", icon: "dice", label: "Decide por mí", command: { type: "decide" } },
-  { id: "saved", icon: "bookmark", label: "Guardado", command: { type: "saved" } },
+  // BI-TV (Fernando, 3 dic 2026): «Biblioteca» como el iPhone: Descargas y lo Guardado (sin Mi media en la TV).
+  { id: "saved", icon: "bookmark", label: "Biblioteca", command: { type: "saved" } },
   { id: "collections", icon: "stack", label: "Colecciones", command: { type: "collections" } }, // PS-3: pilas, no el trofeo
   { id: "filter", icon: "sliders", label: "Búsqueda avanzada", command: { type: "filter" } },
 ];
@@ -1640,7 +1641,8 @@ function listSortMenu(s) {
   if (s.editable && !(s.id === "saved" && s.tabId === "lists")) options.push(...listEditOptions(s.editable, s.editing));
   if (s.id === "saved") options.push(...savedMenuOptions(s.tabId, savedTable().lists,
     { online: navigator.onLine !== false, stale: (s.items || []).filter((i) => i.pile === "stale").length, piles: s.piles(), pile: s.pile }));
-  if (s.id === "saved" && s.tabId === "lists") return { title: "Guardado", options }; // los mosaicos de listas no se ordenan ni filtran
+  if (s.id === "saved" && s.tabId === "lists") return { title: "Guardado", options };
+  if (s.id === "saved" && s.tabId === "downloads") return { title: "Descargas", options: [{ icon: "cloudDownload", label: "Tus pedidos", hint: "Ajustes › Cuentas › Tu nube", command: { type: "rd-requests" } }] }; // los mosaicos de listas no se ordenan ni filtran
   options.push(...listManageOptions(s.editable, { online: navigator.onLine !== false }));
   if (!s.ranked) {
     options.push({ heading: true, label: "Ordenar" },
@@ -2081,6 +2083,7 @@ const { openSave, toggleSave, removeFromList, addToList, restoreSearchLayer, sav
 let savedCommandsTable = null;
 function savedTable() {
   savedCommandsTable ??= savedCommands({ api, nested, openMenu, renderHints, sound, ui, undoable, openListForm, traktLinked, savedInNewList,
+    downloads: () => downloadsList.map(downloadItem),
     openCollectionList: ({ id, title }) => openCollection({ collection: { type: "list", source: "trakt", list: { id, title, meta: "Tu lista" } } }) });
   return savedCommandsTable;
 }

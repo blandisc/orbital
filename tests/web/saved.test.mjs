@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { batchActions, batchMenu, listManageOptions, moveMenu, moves, moveTargets, placeOf, privacyName, savedMenuOptions } from "../../orbital/web/js/app/saved-commands.js";
+import { createRequire } from "node:module";
+const require_ = () => createRequire(import.meta.url)("node:fs");
+import { batchActions, batchMenu, DOWNLOADS_EMPTY, DOWNLOADS_TAB, LIBRARY, libraryDownloads, listManageOptions, moveMenu, moves, moveTargets, placeOf, privacyName, savedMenuOptions } from "../../orbital/web/js/app/saved-commands.js";
 import { gameMenu, mainMenu } from "../../orbital/web/js/core/menus.js";
 
 // El gestor tipo Trakt en la TV (olas 1 y 2): las mismas reglas que `SavedModel.moves`, `batchActions` y el «···» del iPhone.
@@ -9,7 +11,29 @@ test("Guardado ya no está en ☰ (D5-A): su camino visible es el ícono de Pel�
   assert.ok(!mainMenu({ running: null, hiddenCount: 0 }).options.some((o) => o.label === "Guardado"));
   const { readFileSync } = await import("node:fs");
   const main = readFileSync(new URL("../../orbital/web/js/main.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
-  assert.match(main, /\{ id: "saved", icon: "bookmark", label: "Guardado", command: \{ type: "saved" \} \}/);
+  assert.match(main, /\{ id: "saved", icon: "bookmark", label: "Biblioteca", command: \{ type: "saved" \} \}/);
+});
+
+test("Biblioteca en la TV (BI-TV, 3 dic 2026): Descargas y Guardado, sin Mi media", () => {
+  assert.equal(LIBRARY, "Biblioteca");
+  assert.deepEqual(DOWNLOADS_TAB, ["downloads", "Descargas"]);
+  const requests = [
+    { hash: "a", meta_id: "tt1", title: "Lista", state: "ready", since: 10 },
+    { hash: "b", meta_id: "tt2", title: "Bajando", state: "downloading", percent: 42, since: 5 },
+    { hash: "c", meta_id: "tt3", title: "Se fue", state: "gone" },
+  ];
+  const local = [{ id: "download:1", title: "En la TV" }];
+  const items = libraryDownloads(requests, local, { now: 20_000 });
+  // Primero lo que baja (abre su hoja, como «Tus pedidos»), luego lo listo (su ficha) y al final lo bajado a la TV
+  assert.deepEqual(items.map((i) => i.title), ["Bajando", "Lista", "En la TV"]);
+  assert.deepEqual(items[0].command, { type: "rd-request-menu", hash: "b" });
+  assert.equal(items[1].command, undefined);
+  assert.match(items[0].subtitle, /Bajando en la nube · 42 %/);
+  assert.deepEqual(libraryDownloads([], []), []);
+  assert.match(DOWNLOADS_EMPTY.text, /Pedir a la nube/);
+  const { readFileSync } = require_();
+  const src = readFileSync(new URL("../../orbital/web/js/app/saved-commands.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /"Mi media"|api.onedrive/); // Fernando, 31 oct: en la TV no hay Mi media
 });
 
 test("«Mover a…» desde cada montón, como el iPhone", () => {

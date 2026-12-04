@@ -16,7 +16,9 @@ import { Badge, Chip, CornerRibbon, EmptyState, ErrorState, FilterChip, Pill, Po
  * con su nombre. ☰ abre «Ordenar y filtrar» (hoja); los filtros activos quedan como cápsulas arriba. Cada lista recuerda
  * cómo la ordenaste. Un ranking (Top 10) no se reordena.
  *
- * open({ id, title, meta, media: { statue?, logo? }, source?, person?, editable?, tabs: [{ id, label, load, ranked?, brand? }] })
+ * open({ id, title, meta, media: { statue?, logo? }, source?, person?, editable?, tabs: [{ id, label, load, ranked?, brand?, noEdit?, empty?, menuLabel? }] })
+ * `empty: { title, text }`: lo que dice una pestaña vacía (Biblioteca › Descargas) en lugar del texto de una lista;
+ * `menuLabel`: lo que dice ☰ en el pie cuando esa pestaña no se ordena (Descargas: «Tus pedidos»).
  * Una persona (`person`: foto, de dónde es y biografía, como PersonView del iPhone) va arriba de su filmografía; X
  * despliega la biografía.
  * Una lista tuya (`editable: { name, where }`: Mi lista, tus listas de Trakt y los montones de Guardado) se edita como el
@@ -326,6 +328,8 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
     if (!items.length || !activeFilters().length) {
       // C4: qué vas a tener aquí y un primer paso, sin culpar.
       const canAdd = list.editable && list.editable.add !== false && !current()?.noEdit;
+      const own = current()?.empty; // una pestaña que dice qué va ahí (Biblioteca › Descargas)
+      if (own && !items.length) return mount(status, EmptyState({ icon: own.icon || "list", title: own.title, text: own.text }));
       return mount(status, canAdd
         ? EmptyState({ icon: "list", title: `Lo que agregues a ${list.editable.name || "esta lista"} sale aquí`,
           text: "Busca una película o una serie y agrégala.", action: step("Agregar", () => onAdd?.()) })
@@ -612,7 +616,7 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
     list?.editable && !current()?.noEdit && { glyph: g.alt, label: "Editar" },
     bioMore() && { glyph: g.alt, label: bioOpen() ? "Ver menos" : "Leer la biografía" },
     // Cuántos hay puestos, también en el pie (las fichas de arriba dicen cuáles).
-    { glyph: g.menu, label: `${ranked() ? "Filtrar" : "Ordenar y filtrar"}${activeFilters().length ? ` · ${activeFilters().length}` : ""}` },
+    { glyph: g.menu, label: current()?.menuLabel || `${ranked() ? "Filtrar" : "Ordenar y filtrar"}${activeFilters().length ? ` · ${activeFilters().length}` : ""}` },
     list?.tabs.length > 1 && { glyph: g.section, label: "Cambiar" },
     { glyph: g.back, label: zone === "grid" && index >= columns() ? "Subir" : "Atrás", end: true },
   ]).filter(Boolean);
