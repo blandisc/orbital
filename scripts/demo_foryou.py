@@ -396,6 +396,10 @@ class DemoTmdb:
                  "disney": ["andor", "shogun", "bear", "mando", "loki", "inside2", "poor"],
                  "hbo": ["tlou", "hotd", "penguin", "lotus", "succession", "dune2", "batman", "dune1"]}
 
+    def stats(self, imdb, kind):  # «Qué tan conocida» de Decide por mí: calificación y votos de TMDB, fijos por título
+        n = int(imdb[2:] or 0)
+        return {"average": round(6.6 + (n % 15) / 10, 1), "votes": (150, 900, 2500, 8000)[n % 4]}
+
     LOGOS = {"netflix": "pbpMk2JmcoNnQwx5JGpXngfoWtp", "disney": "97yvRBw1GzX7fXprcF80er19ot", "hbo": "jbe4gVSfRlbPTdESXhEKpornsfu"}
 
     def platforms(self, region):  # los logos sí son los de TMDB (se ven al cargar, como en Orbital de verdad)

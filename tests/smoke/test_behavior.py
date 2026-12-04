@@ -151,6 +151,8 @@ def test_search_writes_filters_and_picks(browser, server):  # noqa: F811
     assert layout["sky"], layout
     heads = " · ".join(layout["heads"])
     assert "Seguir viendo" in heads and "Tus juegos" in heads and "Populares" not in heads, heads
+    # GB1 (Fernando, 3 dic 2026): sin «Por género», como el iPhone; el género vive en la búsqueda avanzada.
+    assert "Por género" not in heads, heads
     # Con el mando: A escribe la letra enfocada («A»), ▶ ▶ y A escriben «C»… hasta «ha» de Hades (H es la primera de la fila 2).
     press(page, "ArrowDown", "Enter", wait=300)  # H
     press(page, "ArrowUp", "Enter", wait=300)  # A

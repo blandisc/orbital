@@ -139,14 +139,22 @@ export function DecideInfo(p, { eyebrow, facts }) {
     p.overview && h("p", { class: "decide-info__overview" }, p.overview)];
 }
 
-/* Las preguntas del panel «Filtros», en el orden y con las palabras del iPhone (DE2): el tipo y, de «Esta noche», Duración y
-   Ánimo. Cada una empieza en «cualquiera». «Qué tan buena» y «De dónde» son solo del iPhone. */
+/* Las preguntas del panel «Filtros», en el orden y con las palabras del iPhone (DE2): el tipo, de «Esta noche» Duración y
+   Ánimo y (Fernando, 3 dic 2026, como el iPhone) de «Qué tan buena» la Calificación de IMDb, Letterboxd, la Fama y los Premios,
+   con los rangos de DecideModel.ratingSteps · letterboxdSteps, AdvancedFilter.Fame y AwardNames. Cada una empieza en
+   «cualquiera». En la TV un premio a la vez (el iPhone deja varios): ◀ ▶ y A, sin hoja aparte. «De dónde», solo del iPhone. */
 const QUESTIONS = [
   { id: "kind", label: "Qué tipo", options: [["", "Todo"], ["movie", "Películas"], ["series", "Series"]] },
   { id: "time", label: "Duración", options: [["any", "Cualquier duración"], ["short", "30 min"], ["hour", "1 h"], ["long", "2 h o más"]] },
   { id: "mood", label: "Ánimo", options: [["", "Cualquiera"], ["light", "Ligero"], ["intense", "Intenso"], ["think", "Para pensar"], ["together", "En pareja"]] },
+  { id: "rating", label: "Calificación", options: [["", "Cualquiera"], ["6", "IMDb 6+"], ["7", "IMDb 7+"], ["8", "IMDb 8+"]] },
+  { id: "letterboxd", label: "Letterboxd · solo películas", options: [["", "Cualquiera"], ["3", "★★★+"], ["3.5", "★★★½+"], ["4", "★★★★+"]] },
+  { id: "fame", label: "Fama", options: [["", "Cualquiera"], ["gems", "Joyas ocultas"], ["classics", "Las de siempre"], ["niche", "Para pocos"], ["blockbusters", "Taquilleras"]] },
+  { id: "award", label: "Premios", options: [["", "Cualquiera"], ["oscar", "Óscar"], ["emmy", "Emmy"], ["globe", "Globos de Oro"], ["palm", "Cannes"], ["bafta", "BAFTA"], ["ariel", "Ariel"]] },
 ];
-const DEFAULT = { time: "any", mood: "", kind: "" };
+const DEFAULT = { time: "any", mood: "", kind: "", rating: "", letterboxd: "", fame: "", award: "" };
+/** ¿Algo elegido en «Filtros»? Sin nada, el trío del día (el mismo de las puertas). */
+export const hasFilters = (choice) => QUESTIONS.some((q) => (choice[q.id] || "") !== (DEFAULT[q.id] || ""));
 /** Lo elegido en «Filtros», para su tarjeta («1 h · Ligero»); sin nada, «Sin filtros». */
 export function filtersSummary(choice) {
   const picked = QUESTIONS.filter((q) => (choice[q.id] || "") !== (DEFAULT[q.id] || ""))
@@ -190,7 +198,7 @@ export function createDecide({ load, skip, dismiss = null, unskip = null, undism
   // DE2 (13 nov 2026): cambiar de tipo no vuelve a barajar. Lo que ya viste con cada tipo (en el mismo tiempo y ánimo) se
   // guarda; regresar a ese tipo te devuelve esos tres. «Otras tres» y «Hoy no» sí traen otros.
   let seen = new Map();
-  const seenKey = (c) => `${c.time}|${c.mood}|${c.kind}`;
+  const seenKey = (c) => QUESTIONS.map((q) => c[q.id] || "").join("|");
   // La tarjeta enfocada: las propuestas, luego «Otras tres» (`picks.length`) y «Filtros» (`picks.length + 1`). «Otras tres»
   // es tarjeta (24 nov 2026): con el control del teléfono no hay X y no se veía cómo pedirlas.
   let index = 0;
@@ -252,7 +260,7 @@ export function createDecide({ load, skip, dismiss = null, unskip = null, undism
       const empty = !picks.length;
       return mount(info, empty && Eyebrow(state === "error" ? "No pude decidir ahora" : "No encontré nada con eso", { className: "decide-info__eyebrow" }),
         h("h2", { class: "decide-info__name" }, empty ? (state === "error" ? "Inténtalo de nuevo" : "Prueba con otros filtros") : "¿Qué se te antoja?"),
-        h("p", { class: "decide-info__facts" }, empty && state === "error" ? problem : "Qué tipo, cuánto dura y de qué ánimo"),
+        h("p", { class: "decide-info__facts" }, empty && state === "error" ? problem : "Qué tipo, cuánto dura, de qué ánimo y qué tan buena"),
         h("div", { class: "button-row decide__actions" },
           Button({ label: empty && state === "error" ? "Reintentar" : "Elegir filtros", glyph: g.select, variant: "primary", onPress: () => select() })));
     }
@@ -277,7 +285,7 @@ export function createDecide({ load, skip, dismiss = null, unskip = null, undism
     mount(panel,
       h("h2", { class: "decide__panel-title" }, "Filtros"),
       h("p", { class: "decide__panel-lead" }, "Al cerrar, te propongo otras tres con esto."),
-      ...QUESTIONS.map((q, qi) => h("div", { class: "decide__question" },
+      h("div", { class: "decide__panel-body" }, ...QUESTIONS.map((q, qi) => h("div", { class: ["decide__question", row === qi && "is-current"] },
         h("span", { class: "decide__label" }, q.label),
         h("div", { class: "browse__filters", role: "tablist" }, q.options.map(([value, label], oi) => {
           const on = (choice[q.id] || "") === value;
@@ -286,7 +294,9 @@ export function createDecide({ load, skip, dismiss = null, unskip = null, undism
         })))),
       summary.count > 0 && h("div", { class: "decide__question" }, h("span", { class: "decide__label" }),
         h("div", { class: "browse__filters" }, Pill("Quitar filtros", { tone: "outline", className: row === QUESTIONS.length && "is-focused",
-          tabindex: "-1", onClick: () => { row = QUESTIONS.length; answer(); } }))));
+          tabindex: "-1", onClick: () => { row = QUESTIONS.length; answer(); } })))));
+    // Con «Qué tan buena» (3 dic 2026) son siete preguntas: la lista se desliza y la enfocada siempre queda entera a la vista.
+    panel.querySelector(".decide__question.is-current, .decide__question:last-child:has(.is-focused)")?.scrollIntoView({ block: "nearest" });
   }
 
   function paint() {

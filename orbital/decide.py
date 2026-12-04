@@ -78,6 +78,41 @@ def runtime_minutes(text) -> int | None:
     return int(bare[1]) or None if bare else None
 
 
+# «Qué tan buena» de Decide por mí (Fernando, 3 dic 2026: como el iPhone; DecideModel.ratingSteps · letterboxdSteps).
+RATING_STEPS = (6.0, 7.0, 8.0)  # IMDb
+LETTERBOXD_STEPS = (3.0, 3.5, 4.0)  # estrellas de Letterboxd, solo películas
+FAMES = ("gems", "classics", "niche", "blockbusters")
+
+
+def fame_matches(fame: str | None, average: float | None, votes: int | None, series: bool) -> bool:
+    """¿Es de este «Qué tan conocida»? Los mismos rangos que el iPhone (`AdvancedFilter.Fame.matches`): la calificación y los
+    votos de TMDB. Sin fama elegida, siempre; sin datos, no."""
+    if fame not in FAMES:
+        return True
+    if average is None or votes is None:
+        return False
+
+    def floor(movie: int, tv: int) -> int:
+        return tv if series else movie
+
+    if fame == "gems":
+        return average >= 7.2 and floor(300, 200) <= votes <= 3000
+    if fame == "classics":
+        return average >= 7.5 and votes >= floor(3000, 800)
+    if fame == "niche":
+        return average >= 6.5 and floor(50, 30) <= votes <= 500
+    return votes >= floor(3000, 1000)
+
+
+def step(raw, steps: tuple[float, ...]) -> float | None:
+    """Un mínimo de la lista (lo que llega en la consulta); otro valor, sin mínimo."""
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return None
+    return value if value in steps else None
+
+
 def choose(pool: list[dict], *, time: str, mood: str | None = None, kind: str | None = None, genres: set[str] | None = None,
            exclude: set[str] | frozenset[str] = frozenset(), details: dict[str, dict] | None = None, rng: random.Random | None = None,
            count: int = TRIO) -> list[dict]:

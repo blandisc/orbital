@@ -146,7 +146,7 @@ Todo funciona igual con toques o con el control; Orbital cambia solo según lo q
 
 | Flujo | Cómo | Estado |
 |---|---|---|
-| Actualizar biblioteca, sonidos, mostrar ocultos | ☰ (desde el 10 nov, D5-A, ☰ es solo para el sistema: Panel rápido, Jugadores, Cómo se usa, Lo que puedes decir, Ajustes y Apagar; lo de ver vive en su pantalla) | ✅ |
+| Actualizar biblioteca, sonidos, mostrar ocultos | ☰ (desde el 10 nov, D5-A, ☰ es solo para el sistema: Panel rápido, Jugadores, Lo que puedes decir, Ajustes y Apagar (la guía, en Ajustes › Aprende desde el 3 dic 2026); lo de ver vive en su pantalla) | ✅ |
 | Salir al escritorio y volver | ☰ → Salir al escritorio; Home para volver | ✅ |
 | Suspender, reiniciar, apagar | ☰ → Apagar. Reiniciar y Apagar piden confirmar (Cancelar primero) y avisan si hay un juego abierto | ✅ |
 | Tu consola | La primera vez (y en ☰ → Ajustes → Mantenimiento → Tu consola): qué encontró Orbital (Steam, emuladores, ES-DE, Stremio, reproductor, Alexa) y cómo resolver lo que falta | ✅ (nuevo) |

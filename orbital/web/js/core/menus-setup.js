@@ -124,7 +124,7 @@ export function tourMenu(step, { legion = false, gamesir = false } = {}) {
   return {
     title: current.title, crumb: `Guía ${step + 1} de ${steps.length}`, progress: `Guía ${step + 1} de ${steps.length}`,
     // TB-36 (sin callejones): el final dice qué quedó aprendido, dónde vuelve a estar la guía y lo que sigue.
-    subtitle: last ? `${current.text}\n\nYa sabes lo esencial: jugar y volver, cerrar un juego, el Panel rápido, buscar y la voz. La guía sigue en ☰ › Cómo se usa.` : current.text,
+    subtitle: last ? `${current.text}\n\nYa sabes lo esencial: jugar y volver, cerrar un juego, el Panel rápido, buscar y la voz. La guía sigue en Ajustes › Aprende.` : current.text,
     options: [
       last ? { icon: "play", label: "Ir a Inicio", hint: "Tus juegos y lo que dejaste a medias", command: { type: "section", id: "home" } }
         : { icon: "play", label: steps[step + 1].next, command: { type: "tour", step: step + 1 } },
@@ -164,7 +164,7 @@ export function controlsMenu(controllers = []) {
   const legion = controllers.some((c) => c.kind === "legion") && !controllers.some((c) => c.kind !== "legion");
   const section = (title, rows) => [{ heading: true, label: title }, ...rows.map(([label, value]) => row(label, value))];
   return {
-    title: "Cómo se usa", crumb: "Cómo se usa",
+    title: "Qué hace cada botón", crumb: "Aprende",
     // Sin mando conectado, lo del teclado va primero (y Ctrl + Inicio es su Home).
     options: [...(controllers.length ? [] : section("Con teclado", KEYBOARD_ROWS)),
       // Cerrar depende de la marca (el GameSir no usa Home): el del primer mando que no es de la Legion.

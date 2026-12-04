@@ -627,6 +627,18 @@ class Tmdb:
         results = [r for r in data.get("results") or [] if isinstance(r, dict) and isinstance(r.get("id"), int)]
         return self.details(kind, results[0]["id"]) if results else None
 
+    def stats(self, imdb: str, kind: str) -> dict | None:
+        """La calificación y los votos de TMDB de un título de IMDb ({average, votes}; None si TMDB no lo tiene): lo que
+        decide «Qué tan conocida» en Decide por mí, como el iPhone."""
+        data = self._get(f"/find/{imdb}", external_source="imdb_id")
+        rows = data.get("movie_results" if kind == "movie" else "tv_results") or []
+        first = rows[0] if isinstance(rows, list) and rows and isinstance(rows[0], dict) else None
+        if not first:
+            return None
+        average, votes = first.get("vote_average"), first.get("vote_count")
+        return {"average": float(average) if isinstance(average, (int, float)) else None,
+                "votes": int(votes) if isinstance(votes, int) else None}
+
     def find(self, imdb: str, kind: str) -> dict | None:
         """La ficha en español de un título de IMDb (lo de Trakt llega con sinopsis en inglés)."""
         data = self._get(f"/find/{imdb}", external_source="imdb_id")
