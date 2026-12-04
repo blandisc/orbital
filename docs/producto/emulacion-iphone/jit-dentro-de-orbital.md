@@ -56,3 +56,47 @@ escrita. Se mide que la extensión aguante y que la API privada de `NSExtension`
 - https://github.com/StikDebug/StikDebug/blob/main/SUPPORTED_APPS.md
 - https://github.com/Leviidev/Henge
 - https://livecontainer.github.io/docs/guides/jit-support
+
+## Plan de la prueba GC-B y SD-A (Fernando eligió las dos el 4 dic 2026)
+
+Leído el código real de Henge, Husk, StikJIT e idevice (4 dic). Casi todo ya está en Orbital: la librería
+`ios/Vendor/idevice/libidevice_ffi.a` trae el túnel, el depurador y **también el emparejamiento sin Mac**
+(`pairable_host_prepare`, `pairable_host_accept_fd`, `rp_pairing_file_to_bytes`).
+
+**Licencias**: Henge y Husk son GPL-2.0: no se copia su código. Se escribe de cero con el `INTEGRATION.md` de StikJIT
+(MPL-2.0), que documenta el mismo diseño. `universal.js` se toma de StikJIT (MPL-2.0), no de StikDebug (AGPL).
+
+### GC-B: Orbital se da el modo rápido a sí misma
+
+1. **Extensión auxiliar** `OrbitalJITHelper` (bundle `<ultra>.JITHelper`, iOS 26+, sin entitlements ni grupo):
+   `CFBundlePackageType XPC!`, `NSExtensionPointIdentifier com.apple.ar.viewer`, `NSExtensionActivationRule
+   FALSEPREDICATE`, `XPCService {ServiceType: Application, _MultipleInstances: true, _ProcessType: App}`,
+   `NSBonjourServices [_remotepairing._tcp]`.
+2. **Orbital la arranca** con la API privada de `NSExtension` (ExtensionFoundation: `extensionWithIdentifier:error:`,
+   `beginExtensionRequestWithInputItems:completion:`, `pidForRequestIdentifier:`), y le pasa en `userInfo` del
+   `NSExtensionItem` su PID, el emparejamiento (del llavero compartido) y el puerto. No hace falta grupo.
+3. **La extensión** reusa del motor `OrbitalJIT`: túnel (`tunnel_create_rppairing`), `remote_server_connect_rsd`,
+   `debug_proxy_connect_rsd`, el guion y `PuertoRemoto`. No reusa lanzar ni el vigilante: la app depurada es Orbital, que
+   está al frente. Termina el pedido cuando el guion se suelta (así vive justo lo que dura el depurador).
+4. **Orbital, de su lado** (C y ensamblador nuevos): guarda contra `SIGTRAP`, espera `CS_DEBUGGED`, pide una región
+   (`brk #0xf00d`, x16=1), hace una vista de escritura (`vm_remap`), escribe `mov w0,#42; ret`, la corre y ve 42, y se
+   suelta (x16=0).
+5. **Sale bien si**: la extensión arranca con la firma del equipo, Orbital queda depurada, la función devuelve 42 y la
+   app sigue viva tras soltarse.
+
+Nuevo además: montar la imagen de desarrollo (DDI) tras un reinicio; hoy lo hace StikDebug. Sigue haciendo falta
+LocalDevVPN (Henge y Husk también la piden; una VPN propia queda sin probar).
+
+### SD-A: emparejar con PIN (iOS 27)
+
+`pairable_host_prepare` → anunciar `_remotepairing-pairable-host._tcp` con `DNSServiceRegister` (solo permiso de red
+local) → `pairable_host_accept_fd` → `rp_pairing_file_to_bytes` al llavero compartido. Fer toca el host «Orbital» en
+Ajustes › Privacidad › Modo desarrollador y escribe el PIN de 6 cifras que Orbital muestra (con
+`BGContinuedProcessingTask` y una notificación; 5 min). Ojo: cada emparejamiento nuevo invalida el anterior, incluido el
+de StikDebug si usa la misma identidad.
+
+### Riesgos
+
+- La API privada y el punto `com.apple.ar.viewer` se pueden cerrar en cualquier iOS (la 26.4 ya rompió el JIT una vez).
+- Sin probar: que iOS 27 arranque esa extensión con nuestro perfil.
+- Toda región se pide antes de soltarse: el motor reserva memoria de una vez (Henge, 0.5 a 1.5 GB).
