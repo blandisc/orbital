@@ -329,8 +329,8 @@ def test_my_list_is_trakt_and_trailer_helpers(linked, library):
     from orbital.catalog import trailer_id
     linked.watch.set_in_library("movie", "tt1", True)
     assert linked.fake_trakt.listed == [("movie", "tt1", True)]  # Mi lista es tu watchlist de Trakt
-    with pytest.raises(LookupError, match="conecta Trakt"):  # sin Trakt no hay dónde guardarla (ya no en Stremio)
-        library.watch.set_in_library("movie", "tt1", True)
+    library.watch.set_in_library("movie", "tt1", True)  # sin Trakt se guarda en la TV (3 dic 2026)
+    assert library.watch.trakt_library.in_watchlist("tt1") is True
     assert trailer_id({"trailerStreams": [{"ytId": "abc"}]}) == "abc"
     assert trailer_id({"trailers": [{"source": "xyz", "type": "Trailer"}]}) == "xyz"
     assert trailer_id({}) is None

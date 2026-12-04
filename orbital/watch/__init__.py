@@ -24,6 +24,8 @@ from ..launcher import Launcher
 from ..library import addon_list, addons, cinemeta, localize, opensubtitles, streams
 from ..library import tmdb as tmdb_api
 from ..library.models import LibraryItem
+from ..local_library import KEY as LOCAL_KEY
+from ..local_library import LocalLibrary
 from ..rd_requests import RdRequests
 from ..scrobble import TraktScrobbler
 from ..sessions import Sessions
@@ -113,6 +115,9 @@ class Watch(_Details):
         # V2: lo que dejaste a medias en un canal de Orbital (sale en Seguir viendo sin mover tu orden).
         self.trakt_library.channel = ChannelDetours(lambda: self.state.settings().get("channel_detours"),
                                                     lambda value: self.state.set_setting("channel_detours", value))
+        # Lo tuyo guardado en la TV (Mi lista, dónde ibas, lo visto): siempre, con o sin Trakt (3 dic 2026).
+        self.trakt_library.local = LocalLibrary(lambda: self.state.settings().get(LOCAL_KEY),
+                                                lambda value: self.state.set_setting(LOCAL_KEY, value))
         self._trakt_busy = threading.Lock()
         self._dismissing: dict = {}  # «Quitar de Seguir viendo» con «Deshacer»: lo que aún no se borra de Trakt (library.py)
         # Tus complementos: tu lista de Orbital (Ajustes › Complementos).

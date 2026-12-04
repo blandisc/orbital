@@ -26,9 +26,10 @@ export function createListEditing({ api, ui, sound, openMenu, renderHints, offer
       }
       for (const l of s.trakt.lists) options.push(row(l.name, "", l.contains, `list:${l.id}`));
     } else {
-      // Sin Trakt no hay dónde guardar (como el iPhone, lo tuyo viaja por Trakt): qué es y cómo conectarlo.
-      options.push({ icon: "link", label: "Conectar Trakt", hint: "Mi lista y tus listas se guardan en Trakt", warn: true,
-        command: { type: "trakt-link" } });
+      // Sin Trakt (3 dic 2026, como el iPhone): Mi lista vive en la TV; conectar Trakt va aparte y sube lo de aquí.
+      options.push(row("Mi lista", "En esta TV", !!s.trakt.watchlist, "library"),
+        { icon: "link", label: "Conectar Trakt", hint: "Tus listas y favoritos; lo de esta TV se sube al conectarlo",
+          command: { type: "trakt-link" } });
     }
     return { title: "Guardar en…", subtitle: s.title, options, save: true };
   }
@@ -66,10 +67,10 @@ export function createListEditing({ api, ui, sound, openMenu, renderHints, offer
       return fetchLists(s);
     }
     const list = where.startsWith("list:") ? s.trakt?.lists.find((l) => `list:${l.id}` === where) : null;
-    const get = () => (where === "library" ? s.library : where === "watchlist" ? s.trakt?.watchlist
+    const get = () => (where === "library" ? (s.trakt && !s.trakt.trakt ? s.trakt.watchlist : s.library) : where === "watchlist" ? s.trakt?.watchlist
       : where === "favorites" ? s.trakt?.favorite : list?.contains);
     const set = (value) => {
-      if (where === "library") s.library = value;
+      if (where === "library") { s.library = value; if (s.trakt && !s.trakt.trakt) s.trakt.watchlist = value; }
       else if (where === "watchlist" && s.trakt) s.trakt.watchlist = value;
       else if (where === "favorites" && s.trakt) s.trakt.favorite = value;
       else if (list) list.contains = value;
