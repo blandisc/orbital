@@ -10,5 +10,5 @@ Fer eligió GC-B: antes de meter GameCube o Xbox dentro de Orbital, probar que u
 
 Armar, instalar y leer el resultado: `ios/scripts/prueba-jit-propio.sh <udid>` y luego `… <udid> --leer`.
 
-Escrito de cero con el `INTEGRATION.md` de StikJIT (MPL-2.0); nada de Henge ni de Husk (GPL). Pendiente: tomar
-`universal.js` de StikJIT (MPL-2.0) en vez del de StikDebug (AGPL).
+Escrito de cero con el `INTEGRATION.md` de StikJIT (MPL-2.0); nada de Henge ni de Husk (GPL). `universal.js` ya es el de
+StikJIT (MPL-2.0), no el de StikDebug (AGPL).

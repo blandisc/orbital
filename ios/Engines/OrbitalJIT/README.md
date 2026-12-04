@@ -17,7 +17,7 @@ Regla: un juego nunca deja la pantalla negra esperando (`docs/ios-interfaz.md`).
 | `Contrato/` | El protocolo `@objc OrbitalModoRapido`. Lo compilan la app y el motor; no se renombra. |
 | `Sources/` | Lo que habla con el iPhone con la librería idevice de StikDebug: túnel, lanzar, depurador, latido. |
 | `Guion/` | Correr `universal.js` en JavaScriptCore y armar los comandos de memoria. Puro: se prueba sin iPhone. |
-| `Recursos/universal.js` | El guion de StikDebug (commit 63713ea), tal cual. |
+| `Recursos/universal.js` | El guion de StikJIT (commit a9ccad9, MPL-2.0; el mismo de StikDebug, que es AGPL), con la bitácora detallada. |
 | `Tests/` | El guion contra un depurador falso y el vigilante (`VigilanteTests`). La CI lo corre: `swift test --package-path ios/Engines/OrbitalJIT`. |
 
 ## Armarlo

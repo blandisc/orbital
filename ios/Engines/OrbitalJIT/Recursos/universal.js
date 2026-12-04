@@ -1,3 +1,6 @@
+// Tomado de StikJIT (https://github.com/StikDebug/StikJIT, Scripts/universal.js, commit a9ccad9), licencia MPL-2.0:
+// este archivo sigue bajo MPL-2.0 (https://mozilla.org/MPL/2.0/). Único cambio: logLevel en LOG_VERBOSE, para que el
+// motor guarde las respuestas del depurador al diagnosticar un fallo.
 // Universal JIT Script, last updated 2026-29-03 (YYYY-DD-MM)
 /*
  // JIT "syscalls"
