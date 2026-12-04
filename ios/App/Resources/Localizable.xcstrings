@@ -5323,7 +5323,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Move down"
+            "value": "Download"
           }
         }
       }
@@ -6146,6 +6146,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quieter"
+          }
+        }
+      }
+    },
+    "Bájalo para jugar aquí": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download it to play here"
           }
         }
       }
@@ -23886,6 +23897,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Engine"
+          }
+        }
+      }
+    },
+    "Mover abajo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move down"
           }
         }
       }

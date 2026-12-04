@@ -79,7 +79,7 @@ struct YourLanguagesView: View {
             Spacer(minLength: DS.Space.s2)
             Menu {
                 if canUp { Button("Subir", systemImage: "arrow.up") { move(-1) } }
-                if canDown { Button("Bajar", systemImage: "arrow.down") { move(1) } }
+                if canDown { Button("Mover abajo", systemImage: "arrow.down") { move(1) } }
                 if canRemove { Button("Quitar", systemImage: "minus.circle", role: .destructive, action: remove) }
             } label: {
                 Image(systemName: "ellipsis.circle").foregroundStyle(DS.textMuted).frame(minWidth: DS.Size.touchTarget, minHeight: DS.Size.touchTarget)
@@ -99,7 +99,7 @@ struct YourLanguagesView: View {
         .accessibilityElement(children: .combine)
         .accessibilityActions {
             if canUp { Button("Subir") { move(-1) } }
-            if canDown { Button("Bajar") { move(1) } }
+            if canDown { Button("Mover abajo") { move(1) } }
             if canRemove { Button("Quitar", action: remove) }
         }
         .swipeActions { if canRemove { Button("Quitar", role: .destructive, action: remove).tint(DS.danger) } }

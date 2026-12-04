@@ -64,9 +64,8 @@ final class GamesPolishUITests: XCTestCase {
         let left = play.frame.minX
         XCTAssertEqual(about.frame.minX, left, accuracy: 1, "de qué trata alinea con «Jugar»")
         XCTAssertEqual(details.frame.minX, left, accuracy: 1, "«Detalles» alinea con «Jugar»")
-        // El botón y el corazón llenan el renglón: lo que sobra a la derecha es el mismo margen de la izquierda.
-        let more = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Más")).allElementsBoundByIndex
-            .map(\.frame).filter { abs($0.midY - play.frame.midY) < 4 }.map(\.maxX).max() ?? play.frame.maxX
+        // «Jugar» llena el renglón (JD-C: las tarjetas van debajo): lo que sobra a la derecha es el mismo margen de la izquierda.
+        let more = play.frame.maxX
         let column = window.width > window.height ? window.midX : window.minX   // JH-A: acostado, lo tuyo va en la mitad derecha
         XCTAssertEqual(window.maxX - more, left - column, accuracy: 1, "márgenes iguales a los lados")
         let fold = app.buttons["game-about-more"]

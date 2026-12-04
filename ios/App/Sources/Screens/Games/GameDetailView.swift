@@ -195,6 +195,7 @@ struct GameDetailView: View {
                 actions(game)
                 tiles(game)
                 cloudProblem(game)
+                extraRows(game)
                 if let phone = game.phoneGame, phone.partida != nil, game.place == .phone, game.playable {
                     // Fase 6 (PJ1-A cumplido): la fila abre tus partidas de verdad, con la foto de dónde te quedaste.
                     Button { showsSaves = true } label: {
@@ -365,8 +366,10 @@ struct GameDetailView: View {
                             .dsPrimaryButton().dsControlSize(.large)
                     }
                 } else if game.playable {
-                    Button { download(game) } label: { Label("Bajar de la TV", systemImage: "arrow.down").frame(maxWidth: .infinity) }
-                        .dsPrimaryButton().dsControlSize(.large)
+                    // JD-C (Fernando, 4 dic 2026): como una película, «Jugar» arriba y «Bajar» entre las tarjetas; hasta bajarlo aquí no corre.
+                    Button(action: {}) { Label("Jugar", systemImage: "play.fill").frame(maxWidth: .infinity) }
+                        .dsPrimaryButton().dsControlSize(.large).disabled(true)
+                        .accessibilityHint(Text("Bájalo para jugar aquí"))
                 } else {
                     // E6-A: lo que no corre se puede intentar, pero no se ofrece como la acción principal.
                     Button { download(game) } label: { Label("Bajar para intentarlo", systemImage: "arrow.down").frame(maxWidth: .infinity) }
@@ -424,7 +427,7 @@ struct GameDetailView: View {
         }
     }
 
-    /// Favorito · Partidas · OneDrive · Más, en ese orden; cada una solo si aplica (la fila se reparte sin hueco).
+    /// Favorito · Partidas · OneDrive · Bajar, en ese orden; cada una solo si aplica (la fila se reparte sin hueco).
     @ViewBuilder private func tileItems(_ game: GameItem) -> some View {
         Button { catalog.toggleFavorite(game.id) } label: {
             ActionTileLabel(title: Text("Favorito"), symbol: game.favorite ? "heart.fill" : "heart", active: game.favorite, tint: DS.Favorites.filled)
@@ -446,17 +449,37 @@ struct GameDetailView: View {
             .accessibilityLabel(game.cloud != nil ? Text("Quitar de tu OneDrive") : Text("Guardar copia en tu OneDrive"))
             .accessibilityIdentifier("game-onedrive")
         }
-        DSMoreMenu(tile: true) {
-            if game.place == .phone, GameDownloads.file(of: game) != nil, game.playable {
-                Button("Jugar", systemImage: "play.fill", action: play)   // ya lo pasaste a su app: ábrelo directo
-            }
-            if let phone = game.phoneGame, InsideLaunch.ready(phone, console: game.console.id) { Button("Abrir en \(phone.engine.name)", systemImage: "arrow.up.forward.app") { inApp = true; launching = true } }   // no-es-título: la app de consola
-            if catalog.removable(game) {
-                Button("Quitar del iPhone", systemImage: "trash", role: .destructive) { confirmRemove = true }
-            }
-            NavigationLink { GamePlaySettings() } label: { Label("Ajustes para jugar", systemImage: "circle.grid.cross") }
+        // JD-C: la cuarta tarjeta es «Bajar» (lo que ya está en el iPhone dice «En el iPhone» y pregunta antes de quitarlo, como
+        // «Descargar» → «Lista» en una película). Sin archivo que bajar, no sale: la fila se reparte sin hueco.
+        if game.place == .tv, game.downloadable, game.downloadIssue == nil {
+            Button { download(game) } label: { ActionTileLabel(title: Text("Bajar"), symbol: DS.Symbol.download) }
+                .buttonStyle(.plain).frame(maxWidth: .infinity)
+                .accessibilityLabel(Text("Bajar de la TV"))
+                .accessibilityIdentifier("game-download")
+        } else if catalog.removable(game) {
+            Button { confirmRemove = true } label: { ActionTileLabel(title: Text("En el iPhone"), symbol: "checkmark.circle.fill", active: true) }
+                .buttonStyle(.plain).frame(maxWidth: .infinity)
+                .accessibilityLabel(Text("Quitar del iPhone"))
+                .accessibilityIdentifier("game-on-phone")
         }
-        .frame(maxWidth: .infinity)
+    }
+
+    /// Lo que antes vivía en «Más»: abrir en la app de consola y los ajustes para jugar, en renglones bajo la acción.
+    @ViewBuilder private func extraRows(_ game: GameItem) -> some View {
+        if let phone = game.phoneGame, InsideLaunch.ready(phone, console: game.console.id) {
+            Button { inApp = true; launching = true } label: { extraRow(Text("Abrir en \(phone.engine.name)"), "arrow.up.forward.app") }   // no-es-título: la app de consola
+                .buttonStyle(.plain)
+        }
+        NavigationLink { GamePlaySettings() } label: { extraRow(Text("Ajustes para jugar"), "circle.grid.cross") }.buttonStyle(.plain)
+    }
+
+    private func extraRow(_ title: Text, _ symbol: String) -> some View {
+        HStack(spacing: DS.Space.s2) {
+            Label { title } icon: { Image(systemName: symbol) }.recipe(.label, color: DS.textMuted)
+            Spacer(minLength: DS.Space.s2)
+            Image(systemName: "chevron.forward").font(DS.TextRecipe.caption.font).foregroundStyle(DS.textMuted)
+        }
+        .frame(minHeight: DS.Size.touchTarget).contentShape(.rect)
     }
 
     /// Lo que conviene saber antes de jugar, en renglones.
