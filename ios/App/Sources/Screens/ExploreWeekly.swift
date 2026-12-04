@@ -43,7 +43,7 @@ struct ExploreWeekly: View {
         let tint = award ? DS.Collections.gold : DS.Collections.artTint(art)
         let ambient = Self.hasAmbient(art: art, id: collection.id)
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
-            NavigationLink(value: RepisaCollectionRoute(id: collection.id)) {
+            NavigationLink(value: WeeklyListRoute(id: collection.id)) {
                 HStack(spacing: DS.Space.s2) {
                     CollectionIconEmblem(slug: art, name: name, size: DS.Collections.stripEmblem, glow: tint)
                     VStack(alignment: .leading, spacing: 0) {

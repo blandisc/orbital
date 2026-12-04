@@ -338,6 +338,11 @@ struct ComingSoonShelf: View {
         let language = env.services.appSettings.uiLanguage
         if model.model.toggle(r) {
             Task { await ComingSoonNotifier.schedule(r, language: language) }
+            // Que se note que quedó guardado (Fernando, 4 dic 2026: «debería parecer que se guardó, no sale»), con Deshacer.
+            env.notify("Te aviso cuando se estrene", detail: r.title, tone: .success, actionTitle: "Deshacer", actionSymbol: "arrow.uturn.backward") { [model] in
+                guard model.model.reminds(r), !model.model.toggle(r) else { return }
+                ComingSoonNotifier.cancel(r)
+            }
         } else {
             ComingSoonNotifier.cancel(r)
             env.notify("Ya no te aviso", detail: r.title, tone: .info, actionTitle: "Deshacer", actionSymbol: "arrow.uturn.backward") { [model] in

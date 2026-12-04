@@ -267,6 +267,7 @@ struct ListsView: View {
         .task { await env.repisa.loadWeekly() }   // «Esta semana» (la tabla, una vez al día)
         .navigationDestination(for: PopularRoute.self) { _ in PopularGridView(model: catalog.model) }
         .task { if catalog.model.popular.isEmpty, !catalog.model.isLoading { await catalog.model.load() } }   // casi siempre ya llegó
+        .navigationDestination(for: WeeklyListRoute.self) { route in WeeklyListView(id: route.id) }   // «Descubre» por dentro: una lista normal
         .navigationDestination(for: ShelfRoute.self) { route in
             ListGridView(observer: observer, collections: collections, shelfID: route.id)
         }

@@ -37147,6 +37147,17 @@
         }
       }
     },
+    "Te aviso cuando se estrene": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'll let you know when it opens"
+          }
+        }
+      }
+    },
     "Te aviso de episodios nuevos": {
       "extractionState": "manual",
       "localizations": {
@@ -44699,6 +44710,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Next story"
+          }
+        }
+      }
+    },
+    "Ver las %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See all %@"
           }
         }
       }
