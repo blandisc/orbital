@@ -76,9 +76,10 @@ def remind_due(foryou, today: date | None = None) -> list[dict]:
     return due
 
 
-def saga(foryou, today: date | None = None) -> dict | None:
+def saga(foryou, today: date | None = None, missing: tuple[int, ...] | None = SAGA_MISSING, skip: int | None = None) -> dict | None:
     """«Para terminar la saga»: la primera saga (de tus últimas películas) a la que le falten 1 o 2 de las ya estrenadas.
-    None si no hay ninguna (la fila no sale)."""
+    None si no hay ninguna (la fila no sale). EN8 (BA-T2, VS-A): la banda de Para ti pide cualquiera empezada
+    (`missing=None`: le falte una o varias), de preferencia otra que la del Inicio (`skip`)."""
     if not foryou.tmdb.configured:  # lo último que viste ya viene de Trakt: sin Trakt, no hay semillas
         return None
     year = (today or date.today()).year
@@ -88,7 +89,7 @@ def saga(foryou, today: date | None = None) -> dict | None:
     for seed in recent[:SAGA_SEEDS]:
         try:
             found = foryou.cache.get(f"saga:of:{seed['imdb']}", SLOW_TTL, lambda s=seed: foryou.tmdb.collection_of(s["imdb"]) or {})
-            if not found or found["id"] in seen_sagas:
+            if not found or found["id"] in seen_sagas or found["id"] == skip:
                 continue
             seen_sagas.add(found["id"])
             parts = foryou.cache.get(f"saga:parts:{found['id']}", SLOW_TTL, lambda f=found: foryou.tmdb.collection_parts(f["id"]))
@@ -100,12 +101,12 @@ def saga(foryou, today: date | None = None) -> dict | None:
             continue
         details = [d for d in details if d.get("imdb")]
         seen = [d for d in details if d["imdb"] in watched]
-        missing = [d for d in details if d["imdb"] not in watched]
-        if not seen or len(missing) not in SAGA_MISSING:
+        left = [d for d in details if d["imdb"] not in watched]
+        if not seen or not left or (missing is not None and len(left) not in missing):
             continue
         def part(d: dict) -> dict:
             return {"imdb": d["imdb"], "tmdb_id": d.get("tmdb_id"), "title": d["title"], "year": d.get("year"), "runtime": d.get("runtime"),
                     "poster": d.get("poster"), "backdrop": d.get("backdrop"), "seen": d["imdb"] in watched}
         return {"id": found["id"], "name": found["name"], "total": len(details), "seen": len(seen),
-                "next": part(missing[0]), "parts": [part(d) for d in details]}
+                "next": part(left[0]), "parts": [part(d) for d in details]}
     return None

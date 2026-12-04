@@ -43,3 +43,24 @@
 .saga__head .section-head__end { margin-left: var(--space-4); }
 .saga__count { font-size: var(--type-label); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking);
   color: var(--color-on-art-secondary); text-shadow: var(--shadow-text-strong); font-variant-numeric: tabular-nums; }
+
+/* EN8 «Banda con atmósfera» (AtmosphereBand): de fondo, la película enfocada, borrosa y oscura (sin color agregado), que se
+   desvanece arriba y abajo (FR-A); la cabeza a la izquierda y sus películas a la derecha, la enfocada abierta en paisaje. */
+.band { position: relative; display: grid; grid-template-columns: var(--band-head-width) minmax(0, 1fr); align-items: center; gap: var(--space-8);
+  height: 100%; padding: 0 var(--page-gutter); overflow: hidden; }
+.band__atmosphere { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
+  filter: blur(var(--band-blur)) brightness(var(--band-dim));
+  -webkit-mask-image: linear-gradient(to bottom, transparent, var(--mask-solid) var(--band-fade), var(--mask-solid) calc(100% - var(--band-fade)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, var(--mask-solid) var(--band-fade), var(--mask-solid) calc(100% - var(--band-fade)), transparent); }
+.band__head, .band__track { position: relative; z-index: var(--z-raised); }
+.band__head { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.band__reason { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.band__name { margin: 0; font-size: var(--type-heading); font-weight: var(--type-heading-weight); letter-spacing: var(--type-heading-tracking);
+  line-height: var(--leading-title); text-shadow: var(--shadow-text-strong); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.band__line, .band__count { margin: 0; font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); color: var(--color-on-art-secondary);
+  text-shadow: var(--shadow-text-strong); }
+.band__count { font-variant-numeric: tabular-nums; }
+.band__now { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-2); }
+.band__ends { font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); color: var(--color-on-art-secondary); text-shadow: var(--shadow-text-strong); white-space: nowrap; }
+.band__track { --card-height: var(--card-poster); --card-focus-scale: 1.06; display: flex; align-items: center; gap: var(--space-6); min-width: 0; overflow: hidden; padding: var(--space-4) 0; }
+.band:not(.band--active) .band__card { opacity: var(--opacity-near); }

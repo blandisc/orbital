@@ -4,7 +4,9 @@ import { logoUrl } from "../core/foryou.js";
 import { ICONS } from "../core/icons.js";
 import { comingCountdown } from "../core/media-plan.js";
 import { Card } from "./card.js";
-import { SectionHead } from "./ui.js";
+import { Button } from "./button.js";
+import { endsAt } from "./decide.js";
+import { Eyebrow, SectionHead } from "./ui.js";
 
 /**
  * Las entradas de recomendación que la TV no tenía (plan del motor, 2–3 dic 2026), como `Entradas*.swift` del iPhone. Cada
@@ -14,6 +16,7 @@ import { SectionHead } from "./ui.js";
  *   abajo, la cuenta atrás y la campana: «Avísame» o, ya pedido, «Te aviso ese día» en turquesa. A pide o quita el aviso.
  * - `sagaItems`, `SagaHead`, `SagaSeen` (EN6 «Para terminar la saga», en el Inicio): la que sigue en ancho con su logo y las
  *   vistas en chico con su palomita; el título de la fila con «2 de 3 vistas».
+ * - `AtmosphereBand` (EN8, la banda de Para ti, debajo del mosaico).
  */
 
 /** «Avísame» / «Te aviso ese día»: lo que dice la campana de un estreno (las palabras del iPhone). */
@@ -60,6 +63,48 @@ export function SagaSeen(item, options = {}) {
   card.append(h("span", { class: "saga__seen", "aria-hidden": "true" }, svg(ICONS.check)));
   return card;
 }
+
+/**
+ * EN8 «Banda con atmósfera» (BA-T2, VS-A; 3 dic 2026, como `AtmosphereBand` del iPhone): una franja fija debajo del mosaico de
+ * Para ti con una saga que llevas empezada. De fondo, la película enfocada, borrosa y oscura, que se desvanece arriba y abajo
+ * (FR-A); a la izquierda, el porqué en turquesa, el nombre de la saga, una frase y «2 de 5 vistas»; a la derecha sus películas
+ * en póster (las vistas, con su palomita) y la enfocada abierta en paisaje con su logo. Abajo de la cabeza, «Ver» y a qué hora
+ * termina. `focused`: el lugar enfocado, o -1 si el foco está en el mosaico (la banda sigue a la vista, sin foco).
+ */
+export function AtmosphereBand(saga, { focused = -1, glyph = null, onPick = null, onWatch = null } = {}) {
+  const items = saga.parts.map((p) => {
+    const base = curatedItem({ meta_id: p.imdb, kind: "movie", title: p.title, image: p.poster, hero: p.backdrop, year: p.year,
+      logo: logoUrl(p.imdb), why: "Tu saga" });
+    return { ...base, extra: { ...base.extra, seen: p.seen, ends: p.runtime } };
+  });
+  const at = focused >= 0 ? focused : Math.max(0, items.findIndex((i) => !i.extra.seen));
+  const lit = items[at];
+  const last = [...items].reverse().find((i) => i.extra.seen);
+  const left = items.filter((i) => !i.extra.seen).length;
+  const cards = items.map((item, i) => {
+    const open = i === at;
+    const card = open ? Card(item, { wide: true, onPress: () => onPick?.(i) }) : item.extra.seen ? SagaSeen(item, { onPress: () => onPick?.(i) })
+      : Card(item, { onPress: () => onPick?.(i) });
+    card.classList.add("band__card");
+    if (focused === i) card.classList.add("is-focused");
+    return card;
+  });
+  const ends = lit?.extra.ends ? endsAt({ minutes: lit.extra.ends }) : "";
+  return h("section", { class: ["band", focused >= 0 && "band--active"], "aria-label": saga.name },
+    lit?.hero && h("img", { class: "band__atmosphere", src: lit.hero, alt: "", decoding: "async" }),
+    h("div", { class: "band__head" },
+      Eyebrow(last ? `Porque viste ${last.title}` : "Tu saga", { className: "band__reason" }),
+      h("h2", { class: "band__name" }, saga.name),
+      h("p", { class: "band__line" }, left === 1 ? "Te falta una para terminarla" : `Te faltan ${left} para terminarla`),
+      h("span", { class: "band__count" }, `${saga.seen} de ${saga.total} vistas`),
+      lit && h("span", { class: "band__now" },
+        Button({ label: "Ver", glyph: focused >= 0 ? glyph : null, variant: "primary", onPress: () => onWatch?.(lit) }),
+        ends && h("span", { class: "band__ends" }, ends))),
+    h("div", { class: "band__track", role: "group" }, cards));
+}
+
+/** Las películas de la banda como títulos que se pueden abrir (para A y el clic). */
+export const bandItem = (saga, i) => sagaItems({ next: saga.parts[i], parts: [] })[0];
 
 /** Cambia la campana de una tarjeta ya puesta (sin rearmar la fila). */
 export function setReminded(card, item, on) {

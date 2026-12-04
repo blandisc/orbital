@@ -123,3 +123,12 @@ def test_saga_counts_only_what_is_already_released():
 
 def test_saga_needs_what_you_watched():
     assert entries.saga(fake(saga_tmdb(), recent=[]), TODAY) is None
+
+
+def test_band_takes_any_started_saga_and_prefers_another_than_home():
+    """EN8 (BA-T2, VS-A): la banda cuenta por saga y acepta una a la que le falten varias."""
+    tmdb = saga_tmdb()
+    f = fake(tmdb, recent=[{"kind": "movie", "imdb": "tt1", "title": "Dune"}])
+    assert entries.saga(f, TODAY, missing=None)["seen"] == 1
+    assert entries.saga(f, TODAY, missing=None, skip=10) is None  # la única es la del Inicio
+    assert entries.saga(f, TODAY, missing=(5,)) is None

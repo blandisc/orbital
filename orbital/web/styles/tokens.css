@@ -308,6 +308,13 @@
   --saga-height: var(--card-landscape); /* el de «A continuación» */
   --saga-seen-share: .62;
   --saga-check: 1.6rem;
+  /* EN8 (3 dic 2026): la banda con atmósfera de Para ti: su alto (cabe la película abierta en paisaje), lo ancho de su cabeza,
+     cuánto se desenfoca y oscurece el fondo (BA: DS.Entrada.bandBlur del iPhone) y cuánto se desvanece arriba y abajo (FR-A). */
+  --band-height: 15rem;
+  --band-head-width: 24rem;
+  --band-blur: 40px;
+  --band-dim: .45;
+  --band-fade: 3rem;
   --card-radius: var(--radius-sm);
   --row-heading-height: 3.2rem; /* título + espacio para la elevación y el anillo del foco */
   --row-height: calc(var(--row-heading-height) + var(--card-height) * var(--card-focus-scale) + var(--space-6));

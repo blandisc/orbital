@@ -541,9 +541,13 @@ def router(d: Deps) -> APIRouter:
 
     @r.get("/saga")
     @slow
-    def saga() -> dict:
-        """EN6 «Para terminar la saga»: {saga: None} si no hay una a la que le falten 1 o 2."""
-        return {"saga": entries.saga(foryou)}
+    def saga(band: bool = False) -> dict:
+        """EN6 «Para terminar la saga»: {saga: None} si no hay una a la que le falten 1 o 2. `band` (EN8, la banda de Para ti):
+        cualquier saga empezada, de preferencia otra que la del Inicio."""
+        if not band:
+            return {"saga": entries.saga(foryou)}
+        home = entries.saga(foryou)
+        return {"saga": entries.saga(foryou, missing=None, skip=home["id"] if home else None) or entries.saga(foryou, missing=None)}
 
     def tell_due() -> None:
         """Una vez por hora: el estreno que pediste se anuncia el día que sale (una sola vez)."""

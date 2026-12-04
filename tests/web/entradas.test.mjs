@@ -84,3 +84,13 @@ test("TM-A: las tarjetas de contenido vienen en tres tamaños (póster, paisaje,
     }
   }
 });
+
+test("EN8 (BA-T2): la banda va fija debajo del mosaico de Para ti, con su desvanecido (FR-A), y RT baja a ella", () => {
+  const foryou = web("js/components/foryou.js");
+  assert.match(foryou, /if \(action === "pageright" && band\) return enterBand\(\);/);
+  assert.match(foryou, /\["up", "pageleft", "back"\]\.includes\(action\)\) return leaveBand\(\)/);
+  assert.match(web("js/components/foryou-mosaic.js"), /mode === "focus" && !away/); // una sola pieza enfocada
+  const css = web("styles/components/entradas.css");
+  assert.match(css, /mask-image: linear-gradient\(to bottom, transparent, var\(--mask-solid\) var\(--band-fade\)/);
+  assert.match(css, /filter: blur\(var\(--band-blur\)\) brightness\(var\(--band-dim\)\)/);
+});
