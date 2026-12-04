@@ -3,10 +3,12 @@ import SwiftUI
 
 /// La portada de Juegos (GL1 + HR1 + IC2, 30 nov 2026; PJ-A, 2 dic 2026, Canvas 9tv4HjKMr9KTMten1XGyTm): arriba, a sangre, el
 /// arte ancho del último juego con su logo (se desliza entre los tres últimos) y «Jugar aquí» o «Se juega en la TV»; luego
-/// «Seguir jugando», «En tu iPhone» y «En la TV» sin repetir lo de arriba; al final la tira de consolas con «Favoritos». Al bajar, la barra de vidrio dice «Juegos».
+/// «Seguir jugando», «En tu iPhone» y «En la TV» sin repetir lo de arriba; luego «Favoritos» y «Elegir por mí» en dos renglones y al final la tira de consolas (QJ-D). Al bajar, la barra de vidrio dice «Juegos».
 /// Arriba a la derecha, como Inicio: tus juegos en el iPhone y tu foto (EJ-B).
 struct GamesHome: View {
     let open: (GameRoute) -> Void
+    /// Todos tus juegos con un filtro (Favoritos).
+    var openAll: (GamesAllRoute) -> Void = { _ in }
     @Environment(GamesCatalog.self) private var catalog
     @Environment(AppEnvironment.self) private var env
     @Environment(\.colorScheme) private var scheme
@@ -96,6 +98,7 @@ struct GamesHome: View {
                             }
                         }
                     }
+                    shortcuts
                     consoles
                 }
                 .padding(.top, hero.games.isEmpty || sides ? DS.Layout.screenTop : 0)
@@ -181,35 +184,32 @@ struct GamesHome: View {
         }
     }
 
-    /// «Tus consolas» (IC2): la foto de cada consola, como la TV; la más jugada primero. PJ-A: una tira de puertas chicas al
-    /// final, con «Favoritos» (que dejó de ser fila) al frente.
+    /// QJ-D (Fernando, 3 dic 2026: «en tus consolas quiero que nada más salgan consolas. Lo de favoritos y elegir para mí,
+    /// ponlo en otro lugar»): dos renglones propios antes de las consolas. Abren algo (no repiten juegos de arriba, PJ-A).
+    @ViewBuilder private var shortcuts: some View {
+        if !catalog.favorites.isEmpty || !pickable.isEmpty {
+            VStack(alignment: .leading, spacing: DS.Space.s2) {
+                if !catalog.favorites.isEmpty {
+                    DSRow(title: Text("Favoritos"), detail: GameConsole.countText(catalog.favorites.count), symbol: DS.Favorites.symbolFilled,
+                          tint: DS.Favorites.filled, accessory: .chevron) { openAll(GamesAllRoute(filter: .favorites)) }
+                        .accessibilityIdentifier("games-favorites")
+                }
+                if !pickable.isEmpty {
+                    DSRow(title: Text("Elegir por mí"), detail: Text("Uno de tu iPhone"), symbol: DS.Symbol.shuffle, tint: DS.accent,
+                          accessory: .chevron) { if let game = pickable.randomElement() { open(GameRoute(id: game.id)) } }
+                        .accessibilityIdentifier("games-pick")
+                }
+            }
+            .padding(.horizontal, DS.Space.gutter)
+            .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)
+        }
+    }
+
+    /// «Tus consolas» (IC2): la foto de cada consola, como la TV; la más jugada primero. Solo consolas (QJ-D).
     private var consoles: some View {
         strip {
             DSSectionHead(title: Text("Tus consolas"), eyebrow: Text("Todo lo que vive en la TV"))
         } content: {
-            if !catalog.favorites.isEmpty {
-                NavigationLink(value: GamesAllRoute(filter: .favorites)) {
-                    GameDoor(compact: true, title: Text("Favoritos"), detail: GameConsole.countText(catalog.favorites.count)) {
-                        Image(systemName: "heart.fill").font(DS.TextRecipe.title.font).foregroundStyle(DS.text)
-                            .frame(height: DS.Games.doorPhotoCompact, alignment: .leading)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("games-favorites")
-            }
-            // EJ-B: «Elegir por mí» dejó la barra de arriba; es una puerta más, junto a Favoritos (la misma pieza).
-            if !pickable.isEmpty {
-                Button { if let game = pickable.randomElement() { open(GameRoute(id: game.id)) } } label: {
-                    GameDoor(compact: true, title: Text("Elegir por mí"), detail: Text("Uno de tu iPhone")) {
-                        Image(systemName: DS.Symbol.shuffle).font(DS.TextRecipe.title.font).foregroundStyle(DS.text)
-                            .frame(height: DS.Games.doorPhotoCompact, alignment: .leading)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("games-pick")
-            }
             ForEach(catalog.consolesByPlay) { console in
                 NavigationLink(value: GameConsoleRoute(console: console)) {
                     ConsoleDoor(console: console, games: catalog.games(of: console), compact: true)
@@ -358,6 +358,9 @@ struct GamesPhoneRoute: Hashable {}
 /// abre desde la portada de Juegos.
 struct GamesPhoneView: View {
     @Environment(GamesCatalog.self) private var catalog
+    /// QJ-A (Fernando, 3 dic 2026: «en juegos descargados que también le puedas dar como a la derecha para eliminarlo»): el
+    /// juego que deslizaste para quitar; se pregunta antes, porque volver a bajarlo tarda.
+    @State private var removing: GameItem?
 
     var body: some View {
         let downloading = catalog.downloading + catalog.preparing.filter { $0.place != .phone }   // Switch: lo que tu Mac prepara
@@ -389,8 +392,26 @@ struct GamesPhoneView: View {
             .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)   // una lista se lee en una columna
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .swipesRows()
         .background(Backdrop())
         .dsInlineTitle("Juegos en tu iPhone")   // DS-C: «Descargas» ya es la de Biblioteca (películas y series)
+        .dsConfirm(askTitle(removing), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
+            Button("Quitar del iPhone", role: .destructive) { if let game = removing { catalog.perform(.quitar, game.id) }; removing = nil }
+            Button("Dejarlo", role: .cancel) { removing = nil }
+        } message: {
+            askDetail(removing)
+        }
+    }
+
+    /// La misma pregunta que la ficha («Quitar del iPhone»).
+    private func askTitle(_ game: GameItem?) -> Text {
+        guard let game else { return Text(verbatim: "") }
+        return Text("¿Quitar \(game.title) del iPhone?")
+    }
+
+    private func askDetail(_ game: GameItem?) -> Text {
+        guard let game else { return Text(verbatim: "") }
+        return Text("Liberas \(game.sizeText). Tu partida se queda en la TV; para volver a jugar aquí hay que bajarlo otra vez.")
     }
 
     private func section(_ title: Text, eyebrow: Text?, _ games: [GameItem]) -> some View {
@@ -430,6 +451,14 @@ struct GamesPhoneView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .contain)
+        // QJ-A: deslizar a la izquierda para quitarlo (iOS 27); en iOS 26, al mantener el dedo. La misma pregunta que la ficha.
+        .contextMenu { if catalog.removable(game) { Button("Quitar del iPhone", systemImage: "trash", role: .destructive) { removing = game } } }
+        .swipeActions {
+            if catalog.removable(game) {
+                Button("Quitar", systemImage: "trash", role: .destructive) { removing = game }.tint(DS.danger)
+            }
+        }
+        .accessibilityAction(named: Text("Quitar del iPhone")) { if catalog.removable(game) { removing = game } }
     }
 
     /// Lo que baja se pausa o se reanuda ahí mismo (con tu TV de verdad); lo demás dice dónde está.

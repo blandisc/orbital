@@ -239,17 +239,20 @@ struct GameDetailView: View {
                                      : min(WindowMetrics.column.width * DS.Games.heroShare, DS.Games.heroMax)))
             .clipped()
             .overlay { LinearGradient(colors: [.clear, DS.bg], startPoint: .center, endPoint: .bottom) }
-            .overlay(alignment: .bottomLeading) {
+            // QJ-C (Fernando, 3 dic 2026: «me gustaría que el póster estuviera al lado izquierdo… y tal vez pones el icono del
+            // juego del lado derecho»): la caja a la izquierda, donde empieza la lectura, y el logo a la derecha.
+            .overlay(alignment: .bottomTrailing) {
                 if let logo = game.art.logo {
                     RemoteImage(url: logo, maxPoints: DS.Games.logoMaxPoints) { phase in
-                        if case .success(let image) = phase { image.resizable().scaledToFit() } else { Text(game.title).recipe(.title) }
+                        if case .success(let image) = phase { image.resizable().scaledToFit() } else { Text(game.title).recipe(.title).multilineTextAlignment(.trailing) }
                     }
-                    .frame(maxWidth: DS.Games.logoMaxPoints, maxHeight: DS.Games.logoHeight, alignment: .bottomLeading)
+                    .frame(maxWidth: game.art.hero != nil && game.art.cover != nil ? DS.Games.logoBesideBox : DS.Games.logoMaxPoints,
+                           maxHeight: DS.Games.logoHeight, alignment: .bottomTrailing)
                     .padding(.horizontal, DS.Space.gutter)
                     .accessibilityElement().accessibilityLabel(Text(game.title)).accessibilityAddTraits(.isHeader)
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
+            .overlay(alignment: .bottomLeading) {
                 // JF-A: con fondo propio, su caja encima (como el hub de un juego en la consola); sin fondo, el arte ya es la caja.
                 if game.art.hero != nil, let cover = game.art.cover {
                     GameArt(title: game.title, url: cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)

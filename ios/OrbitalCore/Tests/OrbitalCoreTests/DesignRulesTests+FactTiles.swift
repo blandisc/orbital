@@ -1,18 +1,22 @@
 import XCTest
 
 /// Las piezas de una ficha miden lo mismo (Fernando, 3 dic 2026, de la ficha de un juego: la pieza de «En tu iPhone» «está más
-/// grande que las demás»). Cada pieza tomaba el alto de su dato: uno de dos renglones («Va bien (probado por ti)») dejaba más
-/// chica a la de al lado. Ahora el dato aparta sus dos renglones siempre, y los mosaicos de una película o serie siguen con el
-/// mismo alto (`ActionTileLabel`, con su alto mínimo).
+/// grande que las demás») y no dejan aire muerto ni se cortan (el mismo día, más tarde: «todas tienen un espacio blanco» y «donde
+/// dice dónde se juega se corta»). El dato y su nombre van en un renglón cada uno y se achican antes de cortarse; lo largo de
+/// «Cómo corre» va en el nombre. Los mosaicos de una película o serie siguen con el mismo alto (`ActionTileLabel`).
 extension DesignRulesTests {
     func testFichaPiecesAreAllTheSameSize() throws {
         let files = try sources(["Screens", "Design"])
         let tiles = try XCTUnwrap(files.first { $0.name == "GameFactTiles.swift" }).lines
         let values = tiles.filter { $0.contains("fact.value.recipe(") }
         XCTAssertFalse(values.isEmpty, "GameFactTiles pinta el dato de cada pieza")
-        for line in values {
-            XCTAssertTrue(line.contains("reservesSpace: true"), "el dato de una pieza aparta sus renglones: todas miden lo mismo")
+        let names = tiles.filter { $0.contains("fact.label.recipe(") }
+        for line in values + names {
+            XCTAssertTrue(line.contains("lineLimit(1)") && line.contains("minimumScaleFactor("),
+                          "el dato y el nombre de una pieza, un renglón cada uno y se achican antes de cortarse: todas miden lo mismo, sin aire muerto")
+            XCTAssertFalse(line.contains("reservesSpace"), "sin renglones apartados: dejaban un espacio blanco en cada pieza")
         }
+        XCTAssertFalse(tiles.contains { $0.contains("value: game.runsText") }, "en la pieza, «Cómo corre» sin quién lo probó (eso va en el nombre)")
         let label = try XCTUnwrap(files.first { $0.name == "TitleActions.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(label.contains("minHeight: metrics.minHeight"), "los mosaicos de una ficha de película o serie, con el mismo alto")
     }

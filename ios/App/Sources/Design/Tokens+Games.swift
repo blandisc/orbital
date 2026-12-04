@@ -50,6 +50,8 @@ extension DS {
         static let boxArtPoints: CGFloat = 240
         static let logoMaxPoints: CGFloat = 220
         static let logoHeight: CGFloat = 72
+        /// El logo a la derecha cuando la caja va a la izquierda (QJ-C): lo que queda del ancho de un iPhone chico.
+        static let logoBesideBox: CGFloat = 180
         /// La portada de Juegos (HR1): cuántos de tus últimos se deslizan y desde cuánto desplazamiento la barra dice «Juegos».
         static let heroCount = 3
         static let heroTitleAfter: CGFloat = 240
@@ -62,8 +64,11 @@ extension DS {
         /// JF-A: las piezas con ícono de la ficha (lo mínimo de ancho de cada una y su cuadro de color).
         static let factMin: CGFloat = 150
         static let factIcon: CGFloat = 36
+        /// Cuánto se achica el dato o el nombre de una pieza antes de cortarse (un renglón cada uno, QJ-B).
+        static let factShrink: CGFloat = 0.75
         /// JF-A: la caja del juego sobre su fondo, en la ficha.
-        static let fichaBox: CGFloat = 92
+        /// A la izquierda (QJ-C) no debe tocar el botón de atrás: 80 pt de ancho dejan aire bajo él en el 17 Pro y en el SE.
+        static let fichaBox: CGFloat = 80
         /// La portada chica de cada renglón de «En tu iPhone».
         static let listCover: CGFloat = 44
         /// «Seguir jugando» en Inicio (UX2-A): lo jugado en estos últimos días.

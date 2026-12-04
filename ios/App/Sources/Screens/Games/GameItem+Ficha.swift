@@ -42,8 +42,12 @@ extension GameItem {
 
     /// «Va bien», «Con fallas», con de dónde sale si es un dato real.
     var runsText: Text {
-        let base: Text = switch runs { case .good: Text("Va bien"); case .issues: Text("Con fallas"); case .notYet: Text("No corre todavía") }
-        if let runsSource { return Text("\(base) (\(Text(runsSource)))") }
-        return base
+        if let runsSource { return Text("\(runsShort) (\(Text(runsSource)))") }
+        return runsShort
+    }
+
+    /// Cómo corre, sin quién lo probó (en la pieza de la ficha eso va en su nombre).
+    var runsShort: Text {
+        switch runs { case .good: Text("Va bien"); case .issues: Text("Con fallas"); case .notYet: Text("No corre todavía") }
     }
 }

@@ -15,7 +15,7 @@ struct GamesTab: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            GamesHome { path.append($0) }
+            GamesHome(open: { path.append($0) }, openAll: { path.append($0) })
                 .navigationDestination(for: GameConsoleRoute.self) { GameConsoleView(console: $0.console) }
                 .navigationDestination(for: GamesAllRoute.self) { GameConsoleView(filter: $0.filter) }
                 .navigationDestination(for: GameRoute.self) { GameDetailView(id: $0.id, autoPlay: $0.play) }
@@ -62,6 +62,17 @@ struct GamesTab: View {
         if Demo.has("-demo-switch-prep") { catalog.demoPreps() }
         if let id = Demo.value(after: "-demo-games-console"), let console = GameConsole.all.first(where: { $0.id == id }) {
             path.append(GameConsoleRoute(console: console))
+        }
+        // `-demo-game-art <url>`: el arte de los juegos de la muestra sale de <url>/<id>-cover.jpg, -hero.jpg y -logo.png (en el
+        // simulador no hay arte de la TV; con un servidor local se revisa dónde caen la caja, el fondo y el logo). Lo que no
+        // esté ahí sale como sin arte.
+        if let raw = Demo.value(after: "-demo-game-art"), let base = URL(string: raw) {
+            for i in catalog.games.indices {
+                let id = catalog.games[i].id
+                catalog.games[i].art = GameArtwork(cover: base.appendingPathComponent("\(id)-cover.jpg"),
+                                                   hero: base.appendingPathComponent("\(id)-hero.jpg"),
+                                                   logo: base.appendingPathComponent("\(id)-logo.png"))
+            }
         }
         if let id = Demo.value(after: "-demo-game") { path.append(GameRoute(id: id)) }
         if let id = Demo.value(after: "-demo-game-saves") { path.append(GameRoute(id: id)); path.append(GameSavesRoute(id: id)) }

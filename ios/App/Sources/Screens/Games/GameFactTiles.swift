@@ -27,10 +27,12 @@ struct GameFactTiles: View {
                     HStack(alignment: .center, spacing: DS.Space.s2) {
                         DSIconTile(symbol: fact.symbol, tint: fact.tint, side: DS.Games.factIcon)
                         VStack(alignment: .leading, spacing: 0) {
-                            // Todas las piezas miden lo mismo: el dato aparta sus dos renglones aunque use uno (Fernando, 3 dic
-                            // 2026: la de «En tu iPhone» se veía más grande que las demás, porque su vecina cabía en uno).
-                            fact.value.recipe(.labelLarge, color: DS.text).lineLimit(2, reservesSpace: true).fixedSize(horizontal: false, vertical: true)
-                            fact.label.recipe(.caption, color: DS.textMuted).lineLimit(1)
+                            // Todas las piezas miden lo mismo y sin aire muerto: el dato y su nombre van en un renglón cada uno y
+                            // se achican un poco antes de cortarse (Fernando, 3 dic 2026: las piezas tenían «un espacio muerto y
+                            // blanco» por apartar dos renglones, y «Dónde se juega» se cortaba). Lo largo de «Cómo corre» (quién
+                            // lo probó) va en el nombre de la pieza, no en el dato.
+                            fact.value.recipe(.labelLarge, color: DS.text).lineLimit(1).minimumScaleFactor(DS.Games.factShrink)
+                            fact.label.recipe(.caption, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Games.factShrink)
                         }
                         Spacer(minLength: 0)
                     }
@@ -65,7 +67,8 @@ struct GameFactTiles: View {
                           value: game.place == .phone ? Text("En tu iPhone") : Text("En la TV"), label: Text("Dónde se juega")))
         if game.playable {
             facts.append(Fact(id: "runs", symbol: game.runs == .good ? "checkmark.seal.fill" : "exclamationmark.triangle.fill",
-                              tint: game.runs == .good ? DS.ListTint.list : DS.ListTint.flame, value: game.runsText, label: Text("Cómo corre")))
+                              tint: game.runs == .good ? DS.ListTint.list : DS.ListTint.flame, value: game.runsShort,
+                              label: game.runsSource.map { Text($0) } ?? Text("Cómo corre")))
         }
         if game.year > 0 {
             facts.append(Fact(id: "year", symbol: "calendar", tint: DS.ListTint.trend, value: Text(verbatim: String(game.year)), label: Text("Salió")))
