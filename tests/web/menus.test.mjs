@@ -221,7 +221,7 @@ test("diagnóstico: avisa si Windows redirige la configuración y enseña los ú
   }, { now: 1000 * 1000 });
   const byLabel = Object.fromEntries(menu.options.map((o) => [o.label, o]));
   assert.equal(byLabel["Configuración"].value, "⚠ Redirigida");
-  assert.equal(byLabel["Biblioteca"].value, "14 elementos");
+  assert.equal(byLabel["Tus juegos"].value, "14 elementos");
   assert.equal(byLabel["Memoria libre"].value, "2.0 GB");
   assert.equal(byLabel["Alexa"].hint, "Último comando: Hace 2 min");
   assert.equal(menu.options.at(-2).label, "Error"); // lo más reciente primero

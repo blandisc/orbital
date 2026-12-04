@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
 const require_ = () => createRequire(import.meta.url)("node:fs");
-import { batchActions, batchMenu, DOWNLOADS_EMPTY, DOWNLOADS_TAB, LIBRARY, libraryDownloads, listManageOptions, moveMenu, moves, moveTargets, placeOf, privacyName, savedMenuOptions } from "../../orbital/web/js/app/saved-commands.js";
+import { batchActions, batchMenu, boardStates, DOWNLOADS_EMPTY, DOWNLOADS_SECTIONS, DOWNLOADS_TAB, LIBRARY, libraryDownloads, listManageOptions, moveMenu, moves, moveTargets, placeOf, privacyName, savedMenuOptions } from "../../orbital/web/js/app/saved-commands.js";
 import { gameMenu, mainMenu } from "../../orbital/web/js/core/menus.js";
 
 // El gestor tipo Trakt en la TV (olas 1 y 2): las mismas reglas que `SavedModel.moves`, `batchActions` y el «···» del iPhone.
@@ -24,11 +24,14 @@ test("Biblioteca en la TV (BI-TV, 3 dic 2026): Descargas y Guardado, sin Mi medi
   ];
   const local = [{ id: "download:1", title: "En la TV" }];
   const items = libraryDownloads(requests, local, { now: 20_000 });
-  // Primero lo que baja (abre su hoja, como «Tus pedidos»), luego lo listo (su ficha) y al final lo bajado a la TV
-  assert.deepEqual(items.map((i) => i.title), ["Bajando", "Lista", "En la TV"]);
-  assert.deepEqual(items[0].command, { type: "rd-request-menu", hash: "b" });
-  assert.equal(items[1].command, undefined);
-  assert.match(items[0].subtitle, /Bajando en la nube · 42 %/);
+  // BI4 (3 dic 2026, como el iPhone): arriba «Para ver sin internet» (lo bajado a la TV) y abajo «Lo que pediste»: primero lo
+  // que baja (abre su hoja, como «Tus pedidos») y luego lo listo (su ficha). Cada uno en su renglón.
+  assert.deepEqual(items.map((i) => i.title), ["En la TV", "Bajando", "Lista"]);
+  assert.deepEqual(items.map((i) => i.section), ["device", "cloud", "cloud"]);
+  assert.deepEqual(DOWNLOADS_SECTIONS.map(([id, label]) => [id, label]), [["device", "Para ver sin internet"], ["cloud", "Lo que pediste"]]);
+  assert.deepEqual(items[1].command, { type: "rd-request-menu", hash: "b" });
+  assert.equal(items[2].command, undefined);
+  assert.match(items[1].subtitle, /Bajando en la nube · 42 %/);
   assert.deepEqual(libraryDownloads([], []), []);
   assert.match(DOWNLOADS_EMPTY.text, /Pedir a la nube/);
   const { readFileSync } = require_();
@@ -100,4 +103,19 @@ test("SG1: Guardado en cuatro partes; Las dejé dentro de Vistas, el Historial e
   assert.deepEqual(shown.slice(0, 3).map((o) => [o.label, o.value ?? ""]), [["Mostrar", ""], ["Vistas", ""], ["Las dejé", "✓"]]);
   assert.ok(shown.some((o) => o.label === "Historial")); // con el mando, el Historial también está en ☰
   assert.deepEqual(savedMenuOptions("lists", lists).map((o) => o.label), ["Listas", "Nueva lista"]);
+});
+
+test("BI3 (3 dic 2026, «hazlo como en el iPhone»): «Estado» Por ver · Viendo · Vistas, con la lógica de SavedModel.state(of:)", () => {
+  const board = { watching: [{ meta_id: "tt2" }], stale: [{ meta_id: "tt3" }], watched: [{ meta_id: "tt4" }] };
+  const states = boardStates(board, { watchedIds: ["tt5", "tt2"], started: ["tt6"] });
+  // Vista según Trakt (Vistas o lo que ya viste, como una película de Mi lista); a medias en Viendo o empezada en esta TV
+  assert.deepEqual(states, { tt2: "watching", tt3: "watching", tt6: "watching", tt4: "watched", tt5: "watched" });
+  assert.deepEqual(boardStates(null), {});
+  const { readFileSync } = require_();
+  const main = readFileSync(new URL("../../orbital/web/js/main.js", import.meta.url), "utf8");
+  const screen = readFileSync(new URL("../../orbital/web/js/components/list-screen.js", import.meta.url), "utf8");
+  // Con el mando: ☰ › «Estado» (en lugar de «Ocultar lo que ya vi», como el iPhone) y el pie lo nombra
+  assert.match(main, /label: "Estado", hint: "Por ver · Viendo · Vistas"/);
+  assert.match(screen, /"Estado, ordenar y filtrar"/);
+  assert.match(screen, /\["unwatched", "Por ver"\], \["watching", "Viendo"\], \["watched", "Vistas"\]/);
 });

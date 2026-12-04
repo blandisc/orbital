@@ -8,7 +8,7 @@ import { Button } from "./button.js";
 import { Card, RankedCard } from "./card.js";
 import { SourceBadge } from "./collection-card.js";
 import { PersonHead } from "./people.js";
-import { Badge, Chip, CornerRibbon, EmptyState, ErrorState, FilterChip, Pill, PosterSkeletons, SelectMark } from "./ui.js";
+import { Badge, Chip, CornerRibbon, EmptyState, ErrorState, FilterChip, Pill, PosterSkeletons, SectionHead, SelectMark } from "./ui.js";
 
 /**
  * Una lista abierta de Películas y series (como SortableGrid del iPhone): arriba la lista en grande (estatuilla o logo,
@@ -19,6 +19,11 @@ import { Badge, Chip, CornerRibbon, EmptyState, ErrorState, FilterChip, Pill, Po
  * open({ id, title, meta, media: { statue?, logo? }, source?, person?, editable?, tabs: [{ id, label, load, ranked?, brand?, noEdit?, empty?, menuLabel? }] })
  * `empty: { title, text }`: lo que dice una pestaña vacía (Biblioteca › Descargas) en lugar del texto de una lista;
  * `menuLabel`: lo que dice ☰ en el pie cuando esa pestaña no se ordena (Descargas: «Tus pedidos»).
+ * `sections: [[id, nombre, ícono]]`: la pestaña va en renglones con su rótulo (Descargas: «Para ver sin internet» y «Lo que
+ * pediste», como el iPhone); cada título dice el suyo en `section`. ↑ ↓ van al póster de arriba o de abajo más cercano.
+ * `states: () => Promise<{ meta_id: "unwatched" | "watching" | "watched" }>` (en la pestaña o en la lista): se sabe cómo
+ * vas con cada título y el filtro ofrece «Estado» (Por ver · Viendo · Vistas) en lugar de «Ocultar lo que ya vi», como
+ * `ListFilterMenu` del iPhone (Mi lista, Favoritos y tus listas).
  * Una persona (`person`: foto, de dónde es y biografía, como PersonView del iPhone) va arriba de su filmografía; X
  * despliega la biografía.
  * Una lista tuya (`editable: { name, where }`: Mi lista, tus listas de Trakt y los montones de Guardado) se edita como el
@@ -50,16 +55,26 @@ export const MIN_RATINGS = [6, 7, 8];
 export const ratingName = (r) => `De ${r} para arriba`;
 export const decadeName = (d) => (d >= 2000 ? `${d}s` : `${String(d % 100).padStart(2, "0")}s`);
 const KIND_LABEL = { series: "Series", movie: "Películas" };
+/** «Estado» (BI3-A del iPhone, `WatchStateName`): cómo vas con cada título. Las mismas palabras que el iPhone. */
+export const WATCH_STATES = [["unwatched", "Por ver"], ["watching", "Viendo"], ["watched", "Vistas"]];
+export const stateName = (id) => WATCH_STATES.find(([s]) => s === id)?.[1] || null;
+/** Como `SavedModel.state(of:)`: vista (Trakt), a medias (Trakt o el avance de esta TV) o por ver. */
+export function watchStates({ watched = [], watching = [] } = {}) {
+  const out = {};
+  for (const id of watching) out[id] = "watching";
+  for (const id of watched) out[id] = "watched";
+  return out;
+}
 const sortKey = (id) => `orbital.list.sort.${id}`;
 const filterKey = (id) => `orbital.list.filters.${id}`;
 /** Los filtros de una lista que sobreviven al reabrirla (P6), como su orden: tipo, género, calificación, década y «ocultar vistas». */
-const KEPT_FILTERS = ["kind", "genre", "genreLabel", "minRating", "decade", "hideWatched"];
+const KEPT_FILTERS = ["kind", "genre", "genreLabel", "minRating", "decade", "hideWatched", "state"];
 export function keptFilters(listId) {
   const saved = storage.get(filterKey(listId), null);
   if (!saved || typeof saved !== "object") return {};
   return Object.fromEntries(KEPT_FILTERS.filter((k) => k in saved).map((k) => [k, saved[k]]));
 }
-const NO_FILTERS = { kind: "all", genre: null, genreLabel: null, minRating: null, decade: null, hideWatched: false };
+const NO_FILTERS = { kind: "all", genre: null, genreLabel: null, minRating: null, decade: null, hideWatched: false, state: null };
 
 /** Elegir un orden: el que ya estaba puesto se quita (vuelve a «default»). Se recuerda lo que QUEDA puesto: antes se
  * guardaba el que se pidió, y al quitarlo y reabrir la lista volvía el que quitaste. */
@@ -96,7 +111,7 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
   let chosen = new Set(); // los elegidos (meta_id)
   let reordering = false; // ordenar a mano (G4-A)
   let grabbed = false; // con el póster tomado: las flechas lo mueven
-  let settings = { sort: "default", kind: "all", genre: null, minRating: null, decade: null, hideWatched: false, pile: null };
+  let settings = { sort: "default", kind: "all", genre: null, minRating: null, decade: null, hideWatched: false, state: null, pile: null };
   /** La calificación de un título juntando los servicios que la tengan (el promedio de IMDb y Trakt), como el iPhone. */
   const score = (i) => {
     const found = [imdb[i.meta_id], i.rating].filter((v) => v > 0);
@@ -109,6 +124,11 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
   }
   let imdb = {}; // IMDb → calificación (se pide al ordenar por IMDb)
   let seen = null; // lo que ya viste (Trakt), al pedir «Ocultar lo que ya vi»
+  let states = null; // cómo vas con cada título (meta_id → estado), al pedir «Estado»
+  const statesSource = () => current()?.states || list?.states || null;
+  async function needStates() {
+    if (!states && statesSource()) states = (await statesSource()().catch(() => ({}))) || {};
+  }
   let cancelExit = () => {};
 
   const current = () => list?.tabs[tab];
@@ -249,8 +269,11 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
       && (!use.genre || (i.genres || []).includes(use.genre))
       && (use.minRating == null || (score(i) ?? 0) >= use.minRating)
       && (use.decade == null || Math.floor((Number(i.year) || 0) / 10) * 10 === use.decade)
-      && (!use.hideWatched || !seen?.has(i.meta_id)));
+      && (!use.hideWatched || statesSource() || !seen?.has(i.meta_id))
+      && (!use.state || !statesSource() || (states?.[i.meta_id] || "unwatched") === use.state));
     if (ranked()) return out;
+    const sections = current()?.sections;
+    if (sections) return sections.flatMap(([id]) => out.filter((i) => i.section === id)); // en renglones: cada uno con lo suyo
     const by = {
       best: (a, b) => (score(b) ?? 0) - (score(a) ?? 0),
       imdb: (a, b) => (imdb[b.meta_id] ?? 0) - (imdb[a.meta_id] ?? 0),
@@ -273,7 +296,8 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
     settings.genre && { id: "genre", label: settings.genreLabel, without: { genre: null, genreLabel: null } },
     settings.minRating != null && { id: "minRating", label: ratingName(settings.minRating), without: { minRating: null } },
     settings.decade != null && { id: "decade", label: decadeName(settings.decade), without: { decade: null } },
-    settings.hideWatched && { id: "hideWatched", label: "Sin lo que ya viste", without: { hideWatched: false } },
+    settings.hideWatched && !statesSource() && { id: "hideWatched", label: "Sin lo que ya viste", without: { hideWatched: false } },
+    settings.state && statesSource() && { id: "state", label: stateName(settings.state), without: { state: null } },
   ].filter((f) => f && f.label);
 
   /** P6: los filtros se recuerdan por lista (el orden ya se recordaba, `chooseSort`). */
@@ -354,10 +378,35 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
     // V4: una lista de cientos (un género, tu historial) arma solo lo que está cerca de la vista (browse.js · windowCells). El
     // Top 10 no: son diez y cada uno va con su cifra.
     else if (ranked()) mount(grid, shown.map((item, i) => cell(item, i)));
+    else if (current()?.sections) mount(grid, sectioned());
     else mount(grid, windowCells(grid, shown.length, (i) => cell(shown[i], i), { focusIdOf: (i) => `item:${i}` }));
     grid.dataset.shift = "0";
     grid.style.transform = "";
     paintFocus();
+  }
+
+  /** Una pestaña en renglones (Descargas): el rótulo de cada uno arriba de sus pósters; un renglón vacío no sale. */
+  function sectioned() {
+    const out = [];
+    for (const [id, label, icon] of current().sections) {
+      if (!shown.some((i) => i.section === id)) continue;
+      out.push(SectionHead(label, { level: "section", icon, className: "list-screen__section" }));
+      shown.forEach((item, i) => { if (item.section === id) out.push(cell(item, i)); });
+    }
+    return out;
+  }
+
+  /** ↑ ↓ en renglones: el póster de la fila de arriba (o de abajo) que queda más cerca, aunque cambie de renglón. */
+  function verticalStep(dir) {
+    const cards = [...grid.querySelectorAll(":scope > .card")];
+    const from = cards[index];
+    if (!from) return index;
+    const rows = dir > 0 ? cards.filter((c) => c.offsetTop > from.offsetTop + 2) : cards.filter((c) => c.offsetTop < from.offsetTop - 2);
+    if (!rows.length) return dir > 0 ? index : -1;
+    const top = dir > 0 ? Math.min(...rows.map((c) => c.offsetTop)) : Math.max(...rows.map((c) => c.offsetTop));
+    const row = rows.filter((c) => Math.abs(c.offsetTop - top) <= 2);
+    const near = row.reduce((a, b) => (Math.abs(b.offsetLeft - from.offsetLeft) < Math.abs(a.offsetLeft - from.offsetLeft) ? b : a));
+    return cards.indexOf(near);
   }
 
   /** Una portada de la lista, con su foco, su nota y, editando, su marca. */
@@ -412,6 +461,7 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
       // P6: los filtros que volvieron al reabrir necesitan sus datos (las notas de IMDb, lo que ya viste).
       if (i === tab && (settings.minRating != null || settings.sort === "imdb" || settings.sort === "best")) await needImdb();
       if (i === tab && settings.hideWatched && !seen) seen = new Set(await watched?.().catch(() => []) ?? []);
+      if (i === tab && settings.state) await needStates();
       if (mine !== attempt || !list) return;
     } catch {
       if (mine !== attempt) return;
@@ -444,6 +494,7 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
     chosen = new Set();
     loaded.clear();
     failedTabs.clear();
+    states = null;
     // P6: al reabrir, el orden y los filtros que dejaste en esta lista.
     settings = { sort: storage.get(sortKey(list.id), "default"), ...NO_FILTERS, ...keptFilters(list.id), pile: next.pile || null };
     paintHead();
@@ -460,7 +511,7 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
 
   /** Columnas de la cuadrícula: las que caben en el primer renglón (se mide, no se adivina). */
   function columns() {
-    const cards = [...grid.children];
+    const cards = [...grid.children].filter((c) => !c.classList.contains("list-screen__section"));
     if (!cards.length) return 1;
     const top = cards[0].offsetTop;
     const n = cards.findIndex((c) => c.offsetTop > top + 2);
@@ -483,6 +534,7 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
     }
     const cols = columns();
     const moves = { left: -1, right: 1, up: -cols, down: cols, pageleft: -cols * 3, pageright: cols * 3 };
+    if (current()?.sections && (action === "up" || action === "down") && !(reordering && grabbed)) moves[action] = verticalStep(action === "down" ? 1 : -1) - index;
     if (action in moves && reordering && grabbed) { moveGrabbed(index + moves[action]); onMove?.(); return true; }
     if (action in moves) {
       const to = index + moves[action];
@@ -593,6 +645,16 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
       });
       refresh();
     },
+    /** ¿Se sabe cómo vas con cada título? Entonces el filtro ofrece «Estado» (y no «Ocultar lo que ya vi»). */
+    get hasStates() { return !!statesSource(); },
+    async setState(value) {
+      settings.state = value;
+      keepFilters();
+      if (value) await needStates();
+      index = 0;
+      refresh();
+      onChange?.();
+    },
     async setHideWatched(on) {
       settings.hideWatched = on;
       keepFilters();
@@ -616,7 +678,8 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
     list?.editable && !current()?.noEdit && { glyph: g.alt, label: "Editar" },
     bioMore() && { glyph: g.alt, label: bioOpen() ? "Ver menos" : "Leer la biografía" },
     // Cuántos hay puestos, también en el pie (las fichas de arriba dicen cuáles).
-    { glyph: g.menu, label: current()?.menuLabel || `${ranked() ? "Filtrar" : "Ordenar y filtrar"}${activeFilters().length ? ` · ${activeFilters().length}` : ""}` },
+    // BI3 (3 dic 2026): donde hay «Estado», el pie lo nombra: es su camino con el mando (☰ › Estado).
+    { glyph: g.menu, label: current()?.menuLabel || `${ranked() ? "Filtrar" : statesSource() ? "Estado, ordenar y filtrar" : "Ordenar y filtrar"}${activeFilters().length ? ` · ${activeFilters().length}` : ""}` },
     list?.tabs.length > 1 && { glyph: g.section, label: "Cambiar" },
     { glyph: g.back, label: zone === "grid" && index >= columns() ? "Subir" : "Atrás", end: true },
   ]).filter(Boolean);

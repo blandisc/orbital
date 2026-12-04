@@ -12,6 +12,7 @@ import { curatedItem } from "../core/curation.js";
 import { CLOUD_ROW, cloudRow } from "../core/menus-cloud.js";
 import { failure, openSettings, retry } from "../core/notices.js";
 import { storage } from "../core/storage.js";
+import { watchStates } from "../components/list-screen.js";
 
 /** BI-TV (Fernando, 3 dic 2026: la Biblioteca del iPhone en la TV, BI1-A/BI2-A): el ícono «Biblioteca» de Películas y series
  *  abre Descargas y lo Guardado en una sola pantalla. Sin «Mi media» (Fernando, 31 oct: en la TV no hay OneDrive). La TV no
@@ -23,12 +24,24 @@ const TAB_KEY = "orbital.library.tab";
 export const lastLibraryTab = () => storage.get(TAB_KEY, null) || "in_list";
 export const rememberLibraryTab = (tabId) => { if (tabId) storage.set(TAB_KEY, tabId === "dropped" ? "watched" : tabId === "stale" ? "watching" : tabId); };
 
-/** La pestaña Descargas: primero lo que pediste a la nube (lo que baja antes que lo listo, `cloudRow`) y luego lo que
- *  bajaste a esta TV. Lo que aún baja en la nube abre su hoja («Tus pedidos»); lo listo, su ficha. */
+/** BI4 (Fernando, 3 dic 2026, «como el iPhone»): Descargas en dos renglones, cada uno con su rótulo. Arriba «Para ver sin
+ *  internet» (lo que bajaste a esta TV) y abajo «Lo que pediste» (la nube), como `DownloadsView` del iPhone (Fernando, 4 nov). */
+export const DOWNLOADS_SECTIONS = [["device", "Para ver sin internet", "tv"], ["cloud", CLOUD_ROW, "cloud"]];
+
+/** La pestaña Descargas: lo que bajaste a esta TV y lo que pediste a la nube (lo que baja antes que lo listo, `cloudRow`),
+ *  cada uno con su renglón (`section`). Lo que aún baja en la nube abre su hoja («Tus pedidos»); lo listo, su ficha. */
 export function libraryDownloads(requests = [], downloads = [], { now = Date.now() } = {}) {
-  const cloud = (cloudRow(requests, { now })[0]?.items || []).map((item) => (item.request.state === "ready" ? item
-    : { ...item, command: { type: "rd-request-menu", hash: item.request.hash } }));
-  return [...cloud, ...downloads];
+  const cloud = (cloudRow(requests, { now })[0]?.items || []).map((item) => ({ ...(item.request.state === "ready" ? item
+    : { ...item, command: { type: "rd-request-menu", hash: item.request.hash } }), section: "cloud" }));
+  return [...downloads.map((item) => ({ ...item, section: "device" })), ...cloud];
+}
+
+/** «Estado» (Por ver · Viendo · Vistas) desde el tablero de Guardado, como `SavedModel.state(of:)`: vista si Trakt la da por
+ *  vista (Vistas, o una película de Mi lista que ya viste), a medias si va en Viendo o la empezaste en esta TV. */
+export function boardStates(board, { watchedIds = [], started = [] } = {}) {
+  const ids = (piles) => piles.flatMap((p) => (board?.[p] || []).map((i) => i.meta_id || i.id));
+  return watchStates({ watched: [...ids(["watched"]), ...watchedIds.filter((id) => !ids(["watching", "stale"]).includes(id))],
+    watching: [...ids(["watching", "stale"]), ...started] });
 }
 export const DOWNLOADS_EMPTY = { title: `Aquí sale ${CLOUD_ROW.toLowerCase()} y lo que bajes`,
   text: "En una ficha, «Pedir a la nube» cuando todavía no está en la nube." };
@@ -143,7 +156,7 @@ export function listManageOptions(editable, { online = true } = {}) {
   ];
 }
 
-export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, undoable, openListForm, openCollectionList, traktLinked = () => false, savedInNewList = () => {}, downloads = () => [] }) {
+export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, undoable, openListForm, openCollectionList, traktLinked = () => false, savedInNewList = () => {}, downloads = () => [], started = () => [] }) {
   let board = null; // lo último que trajo el tablero
   let lists = []; // tus listas de Trakt: { id, name, privacy, count }
 
@@ -155,6 +168,16 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
   const screen = () => ui.listScreen.sorter;
   const onBoard = () => ui.listScreen.isOpen && screen().id === "saved";
 
+  /** Cómo vas con cada título (para «Estado»): el tablero (lo pide si aún no está), lo que ya viste y lo empezado aquí. */
+  function stateLoader() {
+    let found = null;
+    return async () => {
+      found ??= boardStates(board || await api.board().catch(() => null),
+        { watchedIds: (await api.forYouWatched?.().catch(() => null))?.ids || [], started: started() });
+      return found;
+    };
+  }
+
   async function loadLists() {
     lists = (await api.myLists().catch(() => ({ lists }))).lists || lists;
     return lists;
@@ -164,7 +187,7 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
   async function openSaved({ tab = null } = {}) {
     tab ??= lastLibraryTab();
     const requests = api.debridRequests ? api.debridRequests().then((r) => r.requests || []).catch(() => []) : Promise.resolve([]);
-    const downloadsTab = { id: DOWNLOADS_TAB[0], label: DOWNLOADS_TAB[1], noEdit: true, empty: DOWNLOADS_EMPTY, menuLabel: "Tus pedidos",
+    const downloadsTab = { id: DOWNLOADS_TAB[0], label: DOWNLOADS_TAB[1], noEdit: true, empty: DOWNLOADS_EMPTY, menuLabel: "Tus pedidos", sections: DOWNLOADS_SECTIONS,
       load: () => requests.then((reqs) => libraryDownloads(reqs, downloads())) };
     // Trakt puede tardar unos segundos: la pantalla se abre ya, con su esqueleto, y se llena al llegar (Fernando, 16 nov:
     // «Guardado no funciona», apretarlo no hacía nada mientras esperaba).
@@ -203,6 +226,7 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
     lists = found.lists || [];
     const items = (ids) => ids.flatMap((id) => found[id] || []).map((i) => ({ ...curatedItem(i), pile: i.pile }));
     const online = navigator.onLine !== false;
+    const states = stateLoader();
     const tabs = [downloadsTab, ...SAVED_TABS.map(([id, label]) => {
       if (id === "lists") {
         const tiles = listTiles(lists, { online, favorites: found.favorites ?? null });
@@ -212,6 +236,7 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
       const shown = items(id === "watching" ? ["watching", "stale"] : id === "watched" ? ["watched", "dropped"] : [id]);
       const count = shown.filter((i) => id !== "watched" || i.pile !== "dropped").length;
       return { id, label: `${label} · ${count}`, load: () => Promise.resolve(shown),
+        ...(id === "in_list" ? { states } : {}), // BI3: «Estado» en Mi lista, como el iPhone (los montones ya son un estado)
         ...(id === "watched" ? { piles: [["watched", "Vistas"], ["dropped", "Las dejé"]],
           tools: [{ label: "Historial", icon: "clock", command: { type: "history", page: 1 } }] } : {}) };
     })];
@@ -436,6 +461,8 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
     /** Para ☰ de Guardado: tus listas y «Nueva lista». */
     get lists() { return lists; },
     get board() { return board; },
+    /** «Estado» de una lista tuya abierta (Favoritos o una de «Listas»). */
+    states: () => stateLoader(),
   };
   return commands;
 }
