@@ -30,10 +30,11 @@ export const rankOf = (item) => (Number.isInteger(item?.rank) && item.rank > 0 ?
  *  comparar (`movement` null: no se inventan flechas). `dir` para el color: arriba y nuevo claros, abajo tenue. */
 export function trendOf(item) {
   if (rankOf(item) == null) return null;
-  if (item.new === true) return { text: "Nuevo", dir: "new" };
+  if (item.new === true) return { text: "Nuevo", dir: "new", spoken: "Nuevo esta semana" };
   const m = item.movement;
   if (!Number.isInteger(m) || m === 0) return null;
-  return m > 0 ? { text: `▲ ${m}`, dir: "up" } : { text: `▼ ${-m}`, dir: "down" };
+  // I13: el lector de pantalla no lee «▲ 2»: «Sube 2 esta semana» (como el iPhone).
+  return m > 0 ? { text: `▲ ${m}`, dir: "up", spoken: `Sube ${m} esta semana` } : { text: `▼ ${-m}`, dir: "down", spoken: `Baja ${-m} esta semana` };
 }
 
 /** El ícono de su esquina: la consola de un juego, o serie / película. */

@@ -101,3 +101,13 @@ test("No recomendar por esta: sale de las semillas y, si era la del día, entra 
   assert.deepEqual(after.seeds.map((s) => s.meta_id), ["tt2"]);
   assert.equal(becauseSeed(because, null, ["tt1", "tt2"]).seed, null); // sin semillas: sin la fila
 });
+
+test("Un solo botón «Guardar» en la ficha: no cambia de nombre según el estado; el estado va aparte (como el iPhone)", () => {
+  const movie = { id: "tt1", title: "X", kind: "movie" };
+  for (const [status, detail] of [["none", null], ["in_list", "En Mi lista"], ["watching", "Viendo"], ["watched", "Vista"], ["dropped", "La dejé"]]) {
+    const b = titleActions(movie, { kind: "movie", status }).find((a) => a.id === "status");
+    assert.equal(b.label, "Guardar");
+    assert.equal(b.detail, detail);
+    assert.equal(b.icon, status === "none" ? "bookmark" : "bookmarkFill");
+  }
+});

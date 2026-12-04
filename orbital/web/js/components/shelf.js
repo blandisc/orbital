@@ -97,7 +97,7 @@ export function createShelf({ onPick, onMore, onSwipe }) {
       name.hidden = false;
       logo.hidden = true;
       logo.alt = item.title;
-      if (id) logo.src = logoUrl(id);
+      if (id && item.logo !== null) logo.src = logoUrl(id); // PU2-A: sin el logo que dice otro nombre
       dots && [...dots.children].forEach((dot, d) => dot.classList.toggle("on", d === i));
     };
     show();

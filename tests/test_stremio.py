@@ -762,3 +762,11 @@ def test_search_orders_by_fame():
     assert cinemeta.relevance("dune", "Dune: Part Two") == 2
     more = movies + [{"id": "tt1", "name": "Thunderbolts*"}, {"id": "tt2", "name": "Avengers"}]
     assert [r["meta_id"] for r in cinemeta.search_results("avengers", more, series, fame=fame)][-2:] == ["tt2", "tt1"]
+
+
+def test_search_puts_other_scripts_last():
+    """Idioma colado (como `OtherScript` del iPhone): «Бархан» va después de lo que se lee en tu alfabeto."""
+    movies = [{"id": "tt1", "name": "Бархан", "type": "movie"}, {"id": "tt2", "name": "Barján", "type": "movie"}]
+    names = [r["title"] for r in cinemeta.search_results("barkhan", movies, [])]
+    assert names.index("Barján") < names.index("Бархан")
+    assert cinemeta.other_script("Бархан") and not cinemeta.other_script("Amélie") and not cinemeta.other_script("2046")

@@ -119,6 +119,19 @@ class Localizer:
             return list(pool.map(one, metas))
 
 
+def _letters(text: object) -> str:
+    """Sin mayúsculas, acentos, espacios ni signos: «Spider-Man» y «SPIDERMAN» son el mismo letrero."""
+    import unicodedata
+
+    plain = unicodedata.normalize("NFKD", str(text or "")).casefold()
+    return "".join(c for c in plain if c.isalnum())
+
+
+def logo_fits(source: object, shown: object) -> bool:
+    """¿El logo (con el nombre de la fuente) dice lo mismo que el nombre que enseñamos? (PU2-A, como el iPhone.)"""
+    return _letters(source) == _letters(shown)
+
+
 def apply(meta: dict, found: dict) -> dict:
     """La ficha de Cinemeta con lo que TMDB tiene traducido; lo vacío se queda como estaba."""
     out = copy.copy(meta)
@@ -127,7 +140,9 @@ def apply(meta: dict, found: dict) -> dict:
             out[field] = value
     if found.get("genres"):
         out["genres"] = found["genres"]
-    if found.get("native") and found.get("title"):  # el logo de metahub viene en inglés: va el nombre en su idioma
+    # El logo de metahub dice el nombre de la fuente (casi siempre en inglés): si no es el que enseñamos, va el nombre en
+    # letra (PU2-A, 26 nov 2026, como `DisplayTitle.logoFits` del iPhone: «MOBLAND» sobre «Tierra de Mafia»).
+    if found.get("title") and (found.get("native") or not logo_fits(meta.get("name"), found["title"])):
         out["logo"] = None
     episodes = found.get("episodes") or {}
     if episodes and isinstance(meta.get("videos"), list):

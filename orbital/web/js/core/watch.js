@@ -100,7 +100,11 @@ export const STATUS_WORDS = {
   watched: { label: "Vista", icon: "checkCircle", verb: "¿Cómo vas?" },
   dropped: { label: "La dejé", icon: "hide", verb: "¿Cómo vas?" },
 };
-const statusAction = (status) => ({ id: "status", status, ...STATUS_WORDS[status], active: status !== "none" });
+/** El botón de la ficha (revisión 2 del 11 nov, como `ActionTileLabel(detail:)` del iPhone): siempre «Guardar», con el
+ *  marcador relleno si ya tiene estado; el estado («En Mi lista», «Viendo», «Vista», «La dejé») va aparte, en chico. */
+const statusAction = (status) => ({ id: "status", status, ...STATUS_WORDS[status], label: "Guardar",
+  icon: status === "none" ? "bookmark" : "bookmarkFill", detail: status === "none" ? null : STATUS_WORDS[status].label,
+  active: status !== "none" });
 
 export function titleActions(details, { kind = "movie", phone = false, download = undefined, own = null, plays = null, trakt = false, request = null, status = null } = {}) {
   if (!details) return [];

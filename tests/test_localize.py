@@ -126,3 +126,14 @@ def test_a_movie_in_the_app_language_keeps_its_own_title_and_drops_the_english_l
     monkeypatch.setattr(tmdb.Tmdb, "_get", lambda self, path, **params: {"title": "El padrino", "original_title": "The Godfather",
                                                                       "original_language": "en"})
     assert tmdb.Tmdb("k").translation("movie", 2, "es-MX")["title"] == "El padrino"  # lo de otro idioma, traducido
+
+
+def test_the_logo_goes_when_it_says_another_name():
+    """PU2-A (como `DisplayTitle.logoFits` del iPhone): «MOBLAND» sobre «Tierra de Mafia» → el nombre en letra; si el
+    letrero dice lo mismo (sin mayúsculas, acentos ni signos), el logo se queda."""
+    logo = "https://images.metahub.space/logo/medium/tt1/img"
+    other = apply({"name": "MobLand", "logo": logo}, {"title": "Tierra de Mafia"})
+    same = apply({"name": "Spider-Man", "logo": logo}, {"title": "SPIDERMAN"})
+    accent = apply({"name": "Amelie", "logo": logo}, {"title": "Amélie"})
+    assert other["logo"] is None and other["name"] == "Tierra de Mafia"
+    assert same["logo"] == logo and accent["logo"] == logo
