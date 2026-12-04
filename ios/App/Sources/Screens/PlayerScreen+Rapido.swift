@@ -2,7 +2,9 @@ import SwiftUI
 import OrbitalCore
 import OrbitalModels
 
-/// El ×2 del reproductor (VX-C · PO-A, 3 dic 2026): mantener, deslizar para fijar o quitar, y su aviso arriba sobre la imagen.
+/// El ×2 del reproductor, como el de X (Fernando, 3 dic 2026: «con el circulito que se llena y que se bloquea, pero exactamente
+/// igual»): mantener el dedo lo pone; mientras lo mantienes, el círculo del aviso se llena solo y, lleno, el ×2 se queda fijo
+/// (candado y vibración) aunque sueltes. Soltar antes vuelve a la velocidad de antes; fijo, un toque en el aviso lo quita.
 /// (Parte de `PlayerScreen`, separada por responsabilidad de los demás gestos, en `PlayerScreen+Gestos`.)
 extension PlayerScreen {
     /// El aviso «2×» se ve mientras mantienes el dedo; fijo, `DS.Timing.fastForwardNoticeFor` al soltar y luego solo con los
@@ -16,9 +18,10 @@ extension PlayerScreen {
     /// botones). En el Duo abierto y acostado, al centro de la mitad derecha: nunca sobre el pliegue.
     var speedPill: some View {
         GeometryReader { geo in
-            Button { if !drag.fastForwardHolding { endFastForward(holder.model, force: true) } } label: {
-                DSSpeedPill(locked: drag.fastForwardLocked, progress: fastForwardProgress, holding: drag.fastForwardHolding,
-                            unlocks: drag.fastForwardLockedAtStart)
+            // Tocar el aviso lo quita siempre: si tu dedo está en el aviso, ya no está manteniendo el video (antes, cuando iOS
+            // cancelaba el toque en vez de soltarlo, el ×2 creía que seguías manteniendo y el aviso no respondía).
+            Button { drag.fastForwardHolding = false; endFastForward(holder.model, force: true) } label: {
+                DSSpeedPill(locked: drag.fastForwardLocked, progress: fastForwardProgress, holding: drag.fastForwardHolding)
             }
             .buttonStyle(.plain)
             .frame(minHeight: DS.Size.touchTarget)
@@ -55,53 +58,38 @@ extension PlayerScreen {
         if drag.dragAxis == .vertical { drag.dragAxis = .undecided; drag.verticalKind = nil }
     }
 
-    /// ×2 como TikTok: mantener el dedo lo pone mientras dure. Hacia abajo se fija; hacia arriba vuelve a la velocidad previa.
+    /// ×2 como X: mantener el dedo lo pone mientras dure y llena el círculo; lleno, se fija.
     func holdFastForward(_ model: PlayerModel) {
         if movingVideo { cancelVideoMove() }
         // Mientras carga (al abrir, al saltar o cargando de nuevo) no hay ×2 (Fernando, 6 nov): no hay qué adelantar.
         guard drag.dragAxis == .undecided, model.phase == .playing, model.snapshot.state == .playing || model.snapshot.state == .paused else { return }
         drag.fastForwardOwnsTouch = true
         drag.fastForwardHolding = true
-        drag.fastForwardLockedAtStart = drag.fastForwardLocked
-        drag.fastForwardToggledThisHold = false
         drag.fastForwardLingerTask?.cancel()
         fastForwardProgress = 0
+        drag.fastForwardLockTask?.cancel()
         hideTask?.cancel()
         // En vertical la pantalla queda limpia mientras el dedo sigue puesto.
         if !landscape {
             withAnimation(DS.Motion.base(reduceMotion)) { controlsVisible = false }
         }
-        guard !drag.isFastForwarding else { return }   // ya iba fijo: mantener solo deja deslizar para quitarlo
+        guard !drag.isFastForwarding else { return }   // ya iba fijo: sigue fijo (se quita tocando el aviso)
         rateBeforeFastForward = model.rate
         withAnimation(DS.Motion.base(reduceMotion)) { drag.isFastForwarding = true }
         AccessibilityNotification.Announcement("Velocidad 2×").post()
         Task { await model.setRate(PlaybackRules.fastForwardRate) }
+        fillLockRing()
     }
 
-    /// Hacia abajo llena el anillo y, al completar la distancia, fija el ×2 (vibra). Hacia arriba lo quita al momento.
-    /// La distancia hacia abajo se acorta si el dedo empezó cerca del borde, pero no baja de `fastForwardLockDragMin`.
-    func fastForwardDrag(translationY: CGFloat, screenHeight: CGFloat, model: PlayerModel) {
-        guard drag.fastForwardHolding else { return }
-        let down = max(0, translationY)
-        let up = max(0, -translationY)
-        // Ya iba fijo: el anillo se vacía al subir (el mismo lenguaje que fijar, al revés).
-        if drag.fastForwardLockedAtStart { fastForwardProgress = Double(min(1, up / DS.Gesture.fastForwardLockDrag)) }
-        if up >= DS.Gesture.fastForwardLockDrag {
-            drag.fastForwardHolding = false
-            fastForwardProgress = 0
-            endFastForward(model, force: true)
-            return
+    /// El círculo se llena parejo mientras mantienes; al llenarse, el ×2 queda fijo.
+    func fillLockRing() {
+        withAnimation(DS.Motion.lockRing(reduceMotion)) { fastForwardProgress = 1 }
+        drag.fastForwardLockTask = Task {
+            do { try await Task.sleep(for: .seconds(DS.Timing.fastForwardLockAfter)) } catch { return }   // soltaste antes
+            guard drag.fastForwardHolding, drag.isFastForwarding, !drag.fastForwardLocked else { return }
+            withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = true }
+            AccessibilityNotification.Announcement("Velocidad 2×, fija").post()
         }
-        guard !drag.fastForwardLockedAtStart else { return }   // ya iba fijo: bajar no cambia nada
-        let room = max(0, screenHeight - (drag.touchStartY ?? 0))
-        let distance = CGFloat(PlayerGestures.fastForwardLockDistance(
-            roomBelow: Double(room), preferred: Double(DS.Gesture.fastForwardLockDrag), minimum: Double(DS.Gesture.fastForwardLockDragMin)))
-        guard distance > 0 else { return }
-        fastForwardProgress = Double(min(1, down / distance))
-        guard down >= distance, !drag.fastForwardToggledThisHold else { return }
-        drag.fastForwardToggledThisHold = true
-        withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = true }
-        AccessibilityNotification.Announcement("Velocidad 2×, fija").post()
     }
 
     /// Al soltar: si quedó fijo sigue en ×2 (y la píldora se va con los controles); si no, vuelve a la velocidad de antes.
@@ -109,7 +97,8 @@ extension PlayerScreen {
         let wasHolding = drag.fastForwardHolding
         drag.fastForwardHolding = false
         drag.fastForwardOwnsTouch = false
-        fastForwardProgress = 0
+        drag.fastForwardLockTask?.cancel()
+        withAnimation(nil) { fastForwardProgress = 0 }
         if wasHolding, !drag.fastForwardLocked { endFastForward(model, force: true) }
         // Fijo: el aviso se queda un par de segundos y se va; los controles no vuelven solos (de pie quedaron escondidos).
         if wasHolding, drag.fastForwardLocked { lingerSpeedPill() }

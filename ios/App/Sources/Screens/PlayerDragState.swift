@@ -20,19 +20,18 @@ final class PlayerDragState {
     var seekPositionAtDragStart: Double?
     var seekPreview: Double?
     var isFastForwarding = false
-    /// ×2 fijo: deslizaste hacia abajo hasta que vibró; sigue al soltar y un toque en la píldora lo quita.
+    /// ×2 fijo: mantuviste hasta que el círculo se llenó (vibró); sigue al soltar y un toque en la píldora lo quita.
     var fastForwardLocked = false
     /// El dedo sigue puesto después de la pulsación larga (el ×2 dura lo que dure el dedo, como TikTok).
     var fastForwardHolding = false
     /// El ×2 se quedó con este toque (aunque ya hayas deslizado hacia arriba para quitarlo): el arrastre del video no lo roba.
     var fastForwardOwnsTouch = false
-    /// Cómo estaba al empezar a mantener: si ya iba fijo, el aviso dice deslizar hacia arriba para quitarlo.
-    var fastForwardLockedAtStart = false
-    var fastForwardToggledThisHold = false
+    /// Lo que llena el círculo y, lleno, lo fija; se cancela al soltar.
+    var fastForwardLockTask: Task<Void, Never>?
     /// Al soltar un ×2 fijo el aviso se queda `DS.Timing.fastForwardNoticeFor` y se va (vuelve con los controles).
     var fastForwardLinger = false
     var fastForwardLingerTask: Task<Void, Never>?
-    /// Dónde empezó el toque (el ×2 es del lado derecho, como YouTube; hacia abajo se mide desde aquí).
+    /// Dónde empezó el toque (el ×2 es del lado derecho, como YouTube; de aquí sale el toque).
     var touchStartX: CGFloat?
     var touchStartY: CGFloat?
 }

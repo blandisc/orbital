@@ -152,7 +152,7 @@ struct PlayerScreen: View {
     @State var skipChainTask: Task<Void, Never>?
     @State var skipHaptic = 0
     @State var skipEdgeHaptic = 0
-    /// ×2: lo que lleva el anillo al deslizar hacia abajo, antes de quedarse fijo.
+    /// ×2: lo que lleva lleno el círculo mientras mantienes, antes de quedarse fijo.
     @State var fastForwardProgress: Double = 0
     /// Lo que mide la tarjeta de «Siguiente episodio» (para subir los subtítulos sobre ella).
     @State var upNextHeight: CGFloat = 0
