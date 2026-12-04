@@ -25,6 +25,8 @@ extension DS {
         static let skipChain: TimeInterval = 0.7
         /// Un arrastre cancelado se limpia este rato después (para que uno normal termine antes con `onEnded`).
         static let cancelSettle: Duration = .milliseconds(80)
+        /// ×2: cuánto mover el dedo (arriba o abajo, desde donde lo apoyaste) para llenar el círculo y fijarlo.
+        static let fastForwardLockDrag: CGFloat = 60
         /// A cuántos segundos del destino ya se da por llegado un salto (el pulgar vuelve a seguir el avance).
         static let seekArrived: Double = 2
         static let axisThreshold = CGFloat(DesignTokens.Gesture.axisThreshold)
@@ -290,8 +292,8 @@ extension DS {
         static let longPressDelay = DesignTokens.Timing.longPressDelay
         /// ×2: cuánto mantener el dedo en la mitad derecha para que arranque (casi al instante, como YouTube).
         static let fastForwardStart = 0.3
-        /// Como X: mantenido, su círculo tarda esto en llenarse y, lleno, el ×2 queda fijo.
-        static let fastForwardLockAfter = 3.0
+        /// Ya fijo, cuánto mantener el dedo para quitarlo (su círculo se vacía en ese rato).
+        static let fastForwardUnlockAfter = 2.0
         /// PO-A: el aviso del ×2 fijo se queda esto al soltar y se va; vuelve con los controles (Fernando, 3 dic 2026: «que
         /// solamente dure un par de segundos y que no tape mucho tiempo»).
         static let fastForwardNoticeFor: Duration = .seconds(2)

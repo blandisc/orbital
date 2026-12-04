@@ -132,13 +132,13 @@ struct DSSeekBubble: View {
     }
 }
 
-/// El aviso del ×2, como el de X (3 dic 2026): ícono y «2×»; mientras mantienes, a la derecha un círculo se llena solo y, lleno,
-/// se vuelve candado: el ×2 quedó fijo. Fijo, tocar el aviso lo quita. Las flechas de «adelantar» se encienden una tras otra
+/// El aviso del ×2, como el de X (3 dic 2026): ícono y «2×»; mientras mantienes, a la derecha un círculo se llena al mover el
+/// dedo y, lleno, lleva candado: el ×2 quedó fijo. Fijo y manteniendo, se vacía hasta quitarlo. Fijo, tocar el aviso lo quita. Las flechas de «adelantar» se encienden una tras otra
 /// mientras mantienes (quietas con «Reducir movimiento»).
 struct DSSpeedPill: View {
     /// Se quedó fijo en ×2 (el círculo se llenó).
     var locked = false
-    /// Mientras mantienes: cuánto lleva lleno el círculo (0…1).
+    /// Mientras mantienes: cuánto lleva lleno el círculo (0…1), al fijar o al quitar.
     var progress: Double = 0
     /// El dedo sigue puesto.
     var holding = false
@@ -155,7 +155,7 @@ struct DSSpeedPill: View {
             if holding || locked {
                 ZStack {
                     Circle().stroke(DS.textFaint, lineWidth: DS.PlayerPanel.speedRingWidth)
-                    Circle().trim(from: 0, to: locked ? 1 : progress)
+                    Circle().trim(from: 0, to: holding ? progress : (locked ? 1 : 0))
                         .stroke(DS.text, style: StrokeStyle(lineWidth: DS.PlayerPanel.speedRingWidth, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     if locked {

@@ -312,8 +312,8 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         static let tabSettle: Duration = .milliseconds(450)
         static func base(_ reduce: Bool) -> Animation? { reduce ? nil : .easeOut(duration: DesignTokens.Motion.base) }
         static func enter(_ reduce: Bool) -> Animation? { reduce ? nil : .easeOut(duration: DesignTokens.Motion.enter) }
-        /// El círculo del ×2 que se llena parejo mientras mantienes (como X); con «Reducir movimiento», sin animar.
-        static func lockRing(_ reduce: Bool) -> Animation? { reduce ? nil : .linear(duration: DS.Timing.fastForwardLockAfter) }
+        /// El círculo del ×2 fijo que se vacía parejo mientras mantienes para quitarlo; con «Reducir movimiento», sin animar.
+        static func unlockRing(_ reduce: Bool) -> Animation? { reduce ? nil : .linear(duration: DS.Timing.fastForwardUnlockAfter) }
         static func tint(_ reduce: Bool) -> Animation? { reduce ? nil : .easeInOut(duration: DesignTokens.Motion.tint) }
         /// AV1: el ícono de un aviso salta y la cápsula crece desde él, con rebote (los avisos ya no se piden sin «Reducir
         /// movimiento»: el aviso lo revisa antes).

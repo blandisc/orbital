@@ -114,8 +114,9 @@ extension PlayerScreen {
             // (no al soltar), y el ×2 se prendía y se apagaba casi a la vez.
             .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { value in
                 if drag.touchStartX == nil { drag.touchStartX = value.startLocation.x; drag.touchStartY = value.startLocation.y }
+                if drag.fastForwardHolding { fastForwardDrag(translationY: value.translation.height) }
             }.onEnded { _ in drag.touchStartX = nil; drag.touchStartY = nil; releaseFastForward(model) })
-            // ×2: casi al instante; mantenido, su círculo se llena y se fija (vibra), como en X.
+            // ×2: casi al instante; moviendo el dedo arriba o abajo su círculo se llena y se fija (vibra leve), como en X.
             // Simultánea: como gesto normal competía con los dobles toques de las orillas y casi nunca ganaba.
             // En cualquier lugar de la pantalla, no solo la mitad derecha (Fernando, 3 nov 2026: «que se pueda picar desde el
             // lado izquierdo, derecho, desde cualquier lugar»).
@@ -124,7 +125,7 @@ extension PlayerScreen {
             .dsFeedback(.impact, trigger: drag.isFastForwarding)
             .dsFeedback(.impact(weight: .light), trigger: skipHaptic)
             .dsFeedback(.impact(weight: .heavy), trigger: skipEdgeHaptic)
-            .dsFeedback(.success, trigger: drag.fastForwardLocked)
+            .dsFeedback(.impact(weight: .light), trigger: drag.fastForwardLocked)
             // La Mac (puntero): mover el ratón sobre el video muestra los controles, como en cualquier reproductor de la Mac
             // (antes había que hacer clic). Esconder el puntero (`pointerVisibility`) no existe en una app de iPad.
             .onContinuousHover { phase in if case .active = phase { pointerMoved() } }
@@ -148,7 +149,7 @@ extension PlayerScreen {
             // no llega y la burbuja de buscar se quedaba pegada en pantalla. Ver `.onChange(of: dragging)`.
             .updating($dragging) { _, state, _ in state = true }
             .onChanged { value in
-                // Con el ×2 puesto, deslizar no hace nada más: ni brillo, ni volumen, ni mover el video (aunque el dedo
+                // Con el ×2 puesto, deslizar llena su círculo: ni brillo, ni volumen, ni mover el video (aunque el dedo
                 // haya empezado en la agarradera). Si el video ya se había movido, se deshace.
                 if drag.fastForwardOwnsTouch { cancelVideoMove(); return }
                 let dx = Double(value.translation.width), dy = Double(value.translation.height)
