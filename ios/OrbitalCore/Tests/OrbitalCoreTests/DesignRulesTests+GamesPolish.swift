@@ -53,6 +53,20 @@ extension DesignRulesTests {
         let home = try XCTUnwrap(sources(["Screens"]).first { $0.name == "GamesHome.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(home.contains("DS.Games.heroAspect"), "la portada de Juegos perdió su proporción propia (más alta que la de Inicio)")
         XCTAssertFalse(home.contains("collapses: true"), "la portada de Juegos no se desvanece al desplazar")
-        XCTAssertFalse(home.contains("onScrollGeometryChange"), "la portada de Juegos no cambia con lo desplazado")
+        XCTAssertTrue(home.contains("heroScroll.distance = y"),
+                       "la barra de la portada ya no sigue lo desplazado")   // JH-B: lo desplazado solo alimenta la barra
+    }
+
+    /// JH-B (Fer, 5 dic 2026: «que no desaparezca cuando le des para abajo»): la portada de Juegos nunca sale de la pantalla;
+    /// al bajar queda una barra fija con su arte, su nombre y el mismo botón «Jugar». El botón es una sola pieza para las dos,
+    /// la barra se funde sin encoger con «Reducir movimiento» y no hay una copia por aparato.
+    func testGamesHeroNeverLeavesTheScreen() throws {
+        let home = try XCTUnwrap(sources(["Screens"]).first { $0.name == "GamesHome.swift" }).lines.joined(separator: "\n")
+        let bar = try XCTUnwrap(sources(["Screens"]).first { $0.name == "GamesHeroBar.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(home.contains("GamesHeroBar("), "la portada de Juegos ya no se vuelve una barra al bajar")
+        XCTAssertTrue(bar.contains("GamesHeroAction(game: game"), "la barra no usa el mismo botón que la portada")
+        XCTAssertTrue(bar.contains("reduceMotion ? 1"), "la barra se encoge aunque pidas reducir movimiento")
+        XCTAssertFalse(bar.contains("isPad") || bar.contains("isPhone"), "la barra no distingue aparatos")
+        XCTAssertTrue(bar.contains("games-hero-bar"), "la barra perdió su identificador")
     }
 }

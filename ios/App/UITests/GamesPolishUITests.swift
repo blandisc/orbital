@@ -186,6 +186,34 @@ final class GamesPolishUITests: XCTestCase {
         app.buttons["games-hero-info"].firstMatch.tap()
     }
 
+    /// JH-B (Fer, 5 dic 2026): la portada de Juegos nunca sale de la pantalla. De pie la grande se ve y la barra no; al bajar
+    /// queda la barra fija arriba con el nombre y «Jugar» legibles; al volver arriba regresa la grande.
+    func testHeroTurnsIntoABarWhenScrollingAndBack() {
+        let app = launch([])
+        let play = app.buttons["games-hero-play"].firstMatch, bar = app.otherElements["games-hero-bar"]
+        XCTAssertTrue(play.waitForExistence(timeout: 30))
+        XCTAssertFalse(app.buttons["games-hero-bar-play"].exists, "arriba, solo la portada grande")
+        app.swipeUp(); app.swipeUp()
+        let barPlay = app.buttons["games-hero-bar-play"].firstMatch
+        XCTAssertTrue(barPlay.waitForExistence(timeout: 5) && barPlay.frame.minY > 50, "al bajar, «Jugar» sigue a la vista en la barra")
+        XCTAssertTrue(bar.staticTexts["Luigi's Mansion 3"].exists, "la barra dice el nombre del juego")
+        XCTAssertLessThan(barPlay.frame.minY, 200, "la barra va fija arriba")
+        XCTAssertTrue(barPlay.isEnabled, "«Jugar» de la barra se puede tocar")
+        barPlay.tap()   // la muestra no abre el juego (ni con la grande): basta con que el toque llegue sin romper nada
+        XCTAssertTrue(app.buttons["games-hero-bar-play"].waitForExistence(timeout: 5), "la barra sigue ahí tras tocar «Jugar»")
+    }
+
+    func testHeroComesBackWhenScrollingToTheTop() {
+        let app = launch([])
+        XCTAssertTrue(app.buttons["games-hero-play"].waitForExistence(timeout: 30))
+        app.swipeUp(); app.swipeUp()
+        XCTAssertGreaterThan(app.buttons["games-hero-bar-play"].firstMatch.frame.minY, 50)
+        XCTAssertLessThan(app.buttons["games-hero-play"].firstMatch.frame.maxY, 0, "la grande ya subió")
+        for _ in 0..<4 { app.swipeDown() }
+        XCTAssertGreaterThan(app.buttons["games-hero-play"].firstMatch.frame.minY, 100, "arriba regresa la portada grande")
+        XCTAssertFalse(app.buttons["games-hero-bar-play"].firstMatch.exists, "y la barra se va")
+    }
+
     /// Todas las pastillas de la portada miden lo mismo (Fernando, 2 dic 2026): «Jugar» y la de la ficha, del mismo alto.
     func testHeroPillsAreTheSameHeight() {
         let app = launch([])

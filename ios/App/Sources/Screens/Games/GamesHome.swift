@@ -17,6 +17,8 @@ struct GamesHome: View {
     /// «Descartar» en el aviso de la TV: se va hasta que la app vuelva a abrirse.
     @State private var tvNoticeDismissed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// JH-B: lo desplazado y la página de la portada; solo la barra lo lee, así la pantalla no se repinta en cada cuadro.
+    @State private var heroScroll = GamesHeroScroll()
 
     var body: some View {
         let hero = heroGames
@@ -28,7 +30,7 @@ struct GamesHome: View {
             // Hasta arriba y la orilla, pero no bajo la barra de pestañas: acostado en el Duo la tarjeta y sus puntos quedaban
             // debajo de ella (Fernando, 2 dic 2026: «en el Duo abierto y horizontal no se ve bien»).
             GeometryReader { geo in
-                GamesHero(games: hero.games, firstTime: hero.firstTime, open: open, side: true, sideSize: geo.size) { playing = $0 }
+                GamesHero(games: hero.games, firstTime: hero.firstTime, open: open, side: true, sideSize: geo.size, slot: .constant(nil)) { playing = $0 }
             }
             .frame(width: WindowMetrics.column.width / 2)
             .ignoresSafeArea(edges: [.top, .leading])
@@ -48,7 +50,8 @@ struct GamesHome: View {
             } else {
                 VStack(alignment: .leading, spacing: DS.Layout.betweenSections) {
                     if !hero.games.isEmpty && !sides {
-                        GamesHero(games: hero.games, firstTime: hero.firstTime, open: open) { playing = $0 }
+                        GamesHero(games: hero.games, firstTime: hero.firstTime, open: open, slot: $heroScroll.slot) { playing = $0 }
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroScroll.heroHeight = $0 }
                     }
                     // Juegos avisa como Inicio (TV1-B): el mismo aviso, solo a quien ya tenía TV y con internet, con «Reintentar» y
                     // «Descartar». Quien nunca conectó una no ve nada.
@@ -107,6 +110,12 @@ struct GamesHome: View {
         // ⬇︎ ⤮ ⚙︎ y se leían encimadas (Duo abierto, 2 dic 2026). Ahora lo que sube se tapa a la altura de la barra, solo en la
         // columna de las filas.
         .scrollEdgeEffectStyle(sides ? .hard : .automatic, for: .top)
+        // JH-B (Fer, 5 dic 2026): «que no desaparezca al bajar». La portada sube con la página y, al salir, queda una barra fija
+        // arriba con su arte, su nombre y el mismo botón; al volver arriba, regresa la grande.
+        .onScrollGeometryChange(for: CGFloat.self) { max(0, $0.contentOffset.y + $0.contentInsets.top) } action: { _, y in heroScroll.distance = y }
+        .overlay(alignment: .top) {
+            if !sides, !hero.games.isEmpty { GamesHeroBar(games: hero.games, scroll: heroScroll, open: open) { playing = $0 } }
+        }
         }
         .background(Backdrop())
         .orbitalRefreshable { if !Demo.has("-demo-games") { await catalog.load(from: env.services.orbital) } }
@@ -235,8 +244,8 @@ private struct GamesHero: View {
     var side = false
     /// Acostado: lo que mide su lado, sin la barra de pestañas.
     var sideSize: CGSize? = nil
+    @Binding var slot: Int?
     let play: (GameItem) -> Void
-    @State private var slot: Int?
 
     var body: some View {
         let index = min(slot ?? 0, max(0, games.count - 1))
@@ -297,27 +306,7 @@ private struct GamesHeroSlide: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAction(named: Text("Ver ficha")) { open(GameRoute(id: game.id)) }
                 HeroActions {
-                    if game.place == .phone, game.playable {
-                        WithArtColors(url: art) { colors in
-                            Button { play(game) } label: { Label("Jugar aquí", systemImage: "play.fill").lineLimit(1).minimumScaleFactor(DS.Games.factShrink) }   // PJ-A: dice dónde
-                                .dsArtButton(colors)
-                                .accessibilityIdentifier("games-hero-play")
-                        }
-                    } else if game.shelf == .canDownload {   // la que falló no ofrece «Bajar» como si nunca se hubiera bajado
-                        // PJ4-A (Fernando, 30 nov 2026): lo que se puede bajar lo ofrece aquí mismo; si no cabe, la ficha lo
-                        // dice con «Ver qué quitar».
-                        WithArtColors(url: art) { colors in
-                            Button { download() } label: {
-                                Label("Bajar de la TV · \(game.sizeText)", systemImage: "arrow.down.circle").lineLimit(1).minimumScaleFactor(DS.Games.factShrink)
-                            }
-                            .dsArtButton(colors)
-                            .accessibilityIdentifier("games-hero-download")
-                        }
-                    } else {
-                        // EJ-A: lo que está pasando, con las mismas palabras de su caja («En pausa · 42 %», no «Bajando»).
-                        heroState.recipe(.label, color: DS.onArtSecondary)
-                            .accessibilityIdentifier("games-hero-state")
-                    }
+                    GamesHeroAction(game: game, art: art, compact: false, open: open, play: play)
                     // JP-A: la ficha a un toque, junto a «Jugar» (como «Información» en la portada de una consola).
                     DSIconButton(symbol: "info.circle", label: "Ficha", size: .large) { open(GameRoute(id: game.id)) }
                         .accessibilityIdentifier("games-hero-info")
@@ -330,28 +319,6 @@ private struct GamesHeroSlide: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { open(GameRoute(id: game.id)) }
-    }
-
-    /// La línea de la portada cuando no hay botón: cómo va la bajada, que falló o que todavía no corre aquí.
-    private var heroState: Label<Text, Image> {
-        let state = game.shelf
-        let n = Int((state.fraction ?? 0) * 100)
-        return switch state {
-        case .downloading: Label { Text("Bajando al iPhone · \(n)\u{00A0}%") } icon: { Image(systemName: "arrow.down.circle") }
-        case .preparing: Label("La TV está preparando el juego", systemImage: "hourglass")
-        case .paused: Label { Text("En pausa · \(n)\u{00A0}%") } icon: { Image(systemName: "pause.circle") }
-        case .waitsWifi: Label { Text("Sigue al tener wifi · \(n)\u{00A0}%") } icon: { Image(systemName: "wifi") }
-        case .offline: Label { Text("Sin red · \(n)\u{00A0}%") } icon: { Image(systemName: "wifi.slash") }
-        case .failed: Label("No se pudo bajar · ve la ficha", systemImage: "exclamationmark.circle")
-        case .notYet: Label("Todavía no corre en el iPhone", systemImage: "nosign")
-        case .tvOnly, .canDownload, .ready, .saveNeedsLook: Label("Se juega en la TV", systemImage: "tv")
-        }
-    }
-
-    private func download() {
-        // Sin lugar, o con datos (la ficha pregunta si esperar la wifi): a la ficha.
-        if game.neededGigabytes > Double(catalog.freeGigabytes) || GameDownloads.onCellular { open(GameRoute(id: game.id)); return }
-        catalog.perform(.bajar, game.id)
     }
 }
 
