@@ -77,7 +77,7 @@ struct GamesOnPhoneView: View {
                     }
                     .swipeActions {
                         if catalog.removable(game) {   // lo copiado a mano no lo quita Orbital: la misma condición que la ficha
-                            Button("Quitar", systemImage: "trash", role: .destructive) { removing = game }   // pregunta antes, como la ficha
+                            Button("Quitar", systemImage: "trash", role: .destructive) { removing = game }.tint(DS.danger)   // pregunta antes, como la ficha
                         }
                     }
                 }

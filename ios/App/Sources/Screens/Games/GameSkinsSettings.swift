@@ -106,7 +106,7 @@ struct GameSkinsSettings: View {
                     row(Text(verbatim: "Orbital"), selected: model.chosen == nil) { model.choose(nil) }
                     ForEach(model.skins) { skin in
                         row(Text(verbatim: skin.name), selected: model.chosen == skin.file.lastPathComponent) { model.choose(skin) }
-                            .swipeActions { Button("Quitar", role: .destructive) { model.remove(skin) } }
+                            .swipeActions { Button("Quitar", role: .destructive) { model.remove(skin) }.tint(DS.danger) }
                     }
                 } footer: {
                     if let problem = model.problem { Text(problem).foregroundStyle(DS.danger) } else {

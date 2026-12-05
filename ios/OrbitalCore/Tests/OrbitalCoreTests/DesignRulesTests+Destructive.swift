@@ -3,13 +3,10 @@ import XCTest
 /// «Lo que quita o borra se ve rojo» (`docs/ios-interfaz.md`, 4 dic 2026): el tinte de la app deja blanco el botón que sale al
 /// deslizar una fila, así que cada deslizable lleva `role: .destructive` y `.tint(DS.danger)` (Ajustes › Juegos › «Quitar»).
 extension DesignRulesTests {
-    /// Archivos de otra sesión que aún lo arreglan (4 dic 2026); vaciar la lista cuando entren.
-    static let pendingRedSwipes: Set<String> = ["GamesSettings.swift", "GameSkinsSettings.swift"]
-
     func testEverySwipeThatRemovesIsRed() throws {
         var found = 0
         var missing: [String] = []
-        for file in try sources(["Design", "Screens"]) where !Self.pendingRedSwipes.contains(file.name) {
+        for file in try sources(["Design", "Screens"]) {
             let text = file.lines.joined(separator: "\n")
             var from = text.startIndex
             while let hit = text.range(of: ".swipeActions", range: from..<text.endIndex) {
