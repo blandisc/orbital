@@ -30,6 +30,8 @@ final class PlayerDragState {
     var fastForwardLockTask: Task<Void, Never>?
     /// Dónde iba el dedo al empezar a contar el movimiento que fija el ×2 (al abrir el candado se vuelve a contar desde ahí).
     var fastForwardMoveStart: CGFloat?
+    /// Este toque empezó con el ×2 ya fijo: moverlo vacía el anillo (`FastForwardRing`).
+    var fastForwardDrains = false
     /// El último movimiento del dedo mientras mantiene (para saber desde dónde contar al abrir el candado).
     var fastForwardLastMove: CGFloat = 0
     /// Al soltar un ×2 fijo el aviso se queda `DS.Timing.fastForwardNoticeFor` y se va (vuelve con los controles).

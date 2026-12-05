@@ -76,6 +76,7 @@ extension PlayerScreen {
         if !landscape {
             withAnimation(DS.Motion.base(reduceMotion)) { controlsVisible = false }
         }
+        drag.fastForwardDrains = drag.isFastForwarding && drag.fastForwardLocked
         if drag.isFastForwarding { return emptyLockRing(model) }   // ya iba fijo: mantener lo quita
         rateBeforeFastForward = model.rate
         withAnimation(DS.Motion.base(reduceMotion)) { drag.isFastForwarding = true }
@@ -91,6 +92,7 @@ extension PlayerScreen {
         drag.fastForwardLockTask = Task {
             do { try await Task.sleep(for: .seconds(DS.Timing.fastForwardUnlockAfter)) } catch { return }   // soltaste antes
             guard drag.fastForwardHolding, drag.fastForwardLocked else { return }
+            drag.fastForwardDrains = false
             withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = false }
             drag.fastForwardMoveStart = drag.fastForwardLastMove   // para volver a fijarlo hay que mover desde aquí
             AccessibilityNotification.Announcement("Velocidad 2×, sin fijar").post()
@@ -101,29 +103,32 @@ extension PlayerScreen {
     func fastForwardDrag(translationY: CGFloat) {
         drag.fastForwardLastMove = translationY
         guard drag.fastForwardHolding, drag.isFastForwarding else { return }
-        if drag.fastForwardLocked {
-            // Fijo: mover el dedo en cualquier lugar lo vacía, igual que moverlo lo llenó (Fernando, 4 dic 2026).
-            let moved = abs(translationY) / DS.Gesture.fastForwardLockDrag
-            guard moved > 0 else { return }
-            drag.fastForwardLockTask?.cancel()
-            withAnimation(nil) { fastForwardProgress = Double(max(0, 1 - moved)) }
-            guard fastForwardProgress <= 0 else { return }
-            withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = false }
-            drag.fastForwardMoveStart = translationY
-            AccessibilityNotification.Announcement("Velocidad 2×, sin fijar").post()
-            return
-        }
         let start = drag.fastForwardMoveStart ?? 0   // desde donde apoyaste el dedo (o desde donde se abrió el candado)
-        fastForwardProgress = Double(min(1, abs(translationY - start) / DS.Gesture.fastForwardLockDrag))
-        guard fastForwardProgress >= 1 else { return }
-        withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = true }
-        AccessibilityNotification.Announcement("Velocidad 2×, fija").post()
+        switch FastForwardRing.step(locked: drag.fastForwardLocked, drains: drag.fastForwardDrains,
+                                    moved: Double(translationY - start), distance: Double(DS.Gesture.fastForwardLockDrag)) {
+        case .fill(let share): fastForwardProgress = share
+        case .lock:
+            fastForwardProgress = 1
+            withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = true }
+            AccessibilityNotification.Announcement("Velocidad 2×, fija").post()
+        case .drain(let share):
+            drag.fastForwardLockTask?.cancel()
+            withAnimation(nil) { fastForwardProgress = share }
+        case .unlock:
+            fastForwardProgress = 0
+            drag.fastForwardDrains = false
+            withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = false }
+            drag.fastForwardMoveStart = translationY   // para volver a fijarlo hay que mover desde aquí
+            AccessibilityNotification.Announcement("Velocidad 2×, sin fijar").post()
+        case nil: break
+        }
     }
 
     /// Al soltar: si quedó fijo sigue en ×2 (y la píldora se va con los controles); si no, vuelve a la velocidad de antes.
     func releaseFastForward(_ model: PlayerModel) {
         let wasHolding = drag.fastForwardHolding
         drag.fastForwardHolding = false
+        drag.fastForwardDrains = false
         drag.fastForwardOwnsTouch = false
         drag.fastForwardLockTask?.cancel()
         withAnimation(nil) { fastForwardProgress = drag.fastForwardLocked ? 1 : 0 }
