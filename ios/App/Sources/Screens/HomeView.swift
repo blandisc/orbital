@@ -42,10 +42,8 @@ struct HomeView: View {
     @State var homeTop: CGFloat = 0   // lo alto de la barra de arriba (el Duo de pie parte la portada en el pliegue)
     /// Ya se vio una vez: al volver, la recarga espera a que termine el cambio de pestaña.
     @State private var appeared = false
-    /// «Descartar» en el aviso de la TV que no contesta: se calla un rato, no para siempre (Fernando, 4 dic 2026). Vuelve
-    /// a las `tvNoticeSnooze` horas si la TV sigue sin contestar, o en cuanto la TV conteste y luego se vuelva a caer.
-    @AppStorage("tvNoticeHiddenUntil") private var tvNoticeHiddenUntil: Double = 0
-    static let tvNoticeSnooze: TimeInterval = 4 * 60 * 60
+    /// «Descartar» en el aviso de la TV calla 4 horas, no para siempre; vuelve antes si la TV contesta y se cae (Fernando, 4 dic 2026).
+    @AppStorage("tvNoticeHiddenUntil") private var tvNoticeHiddenUntil: Double = 0; static let tvNoticeSnooze: TimeInterval = 4 * 60 * 60
     private var tvNoticeDismissed: Bool { Date().timeIntervalSince1970 < tvNoticeHiddenUntil }
 
     init() {
@@ -58,7 +56,8 @@ struct HomeView: View {
     /// Lo de arriba: «Termina de preparar Orbital», sin internet, lo que se ve en la TV y lo que la TV te mandó. En partes: el compilador de la CI
     /// (Xcode 26.3) no alcanzaba a revisar todo Inicio de una vez.
     @ViewBuilder private func topCards(_ model: HomeModel) -> some View {
-        HomeLearnTop()   // «Termina de preparar Orbital» (las historias de «Aprende» viven solo en Ajustes desde el 18 nov)
+        HomeLearnTop().onChange(of: tvSilent) { _, silent in if !silent { tvNoticeHiddenUntil = 0 } }   // la TV contestó: la próxima caída se avisa.
+        // «Termina de preparar Orbital» (las historias de «Aprende» viven solo en Ajustes desde el 18 nov)
         if model.offline {
             // Sin internet: lo del teléfono sigue a la vista, y la salida es Descargas (más reintentar).
             DegradedNotice(state: .offline) { Task { await model.refresh() } }
@@ -69,8 +68,6 @@ struct HomeView: View {
                 .padding(.horizontal, DS.Space.gutter)
                 .transition(DS.Motion.appear(reduceMotion))
         }
-        Color.clear.frame(height: 0).accessibilityHidden(true)
-            .onChange(of: tvSilent) { _, silent in if !silent { tvNoticeHiddenUntil = 0 } }   // contestó: la próxima caída se avisa
         // Con iOS 26.1 lo que suena en la TV vive en el accesorio de la barra de pestañas (y su control remoto en una hoja);
         // antes, en esta tarjeta.
         if !Self.hasTabAccessory, let now = tvNow.model.now {
