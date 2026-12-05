@@ -556,6 +556,9 @@ struct TitleView: View {
         }
     }
 
+    /// Los episodios en tarjetas de lado: solo iPad y Mac con ventana ancha; el iPhone, aunque sea ancho (Duo abierto), va en lista.
+    var episodesAsCards: Bool { sizeClass == .regular && (ThisDevice.isPad || ThisDevice.isMac) }
+
     /// La versión de la serie (lo que recuerda: latino, castellano, inglés…); tocarla elige otra «desde aquí».
     @ViewBuilder private func episodes(_ model: TitleModel) -> some View {
         // Un solo renglón de controles: a la izquierda la temporada en lista desplegable (Fernando, 1 nov 2026: las cápsulas
@@ -572,8 +575,9 @@ struct TitleView: View {
             }
         }
         let _ = env.ratings.track()   // tus estrellas de cada capítulo: calificar uno vuelve a pintar la lista
-        if sizeClass == .regular {
-            // iPad y Mac (FE2-B): los episodios en una fila que sale por la orilla, como la TV.
+        if episodesAsCards {
+            // iPad y Mac (FE2-B): los episodios en una fila que sale por la orilla, como la TV. En el iPhone (también el Duo
+            // abierto) siempre es la lista de arriba abajo (Fernando, 4 dic 2026: «regreses a los episodios como estaban antes»).
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: DS.EpisodeRow.gap) {
                     ForEach(model.rows) { row in episodeRow(model, row, card: true) }
