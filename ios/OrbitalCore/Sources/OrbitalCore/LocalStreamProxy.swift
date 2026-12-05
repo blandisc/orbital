@@ -44,6 +44,16 @@ public final class LocalStreamProxy: @unchecked Sendable {
         return lock.withLock { streams.removeValue(forKey: id) }
     }
 
+    /// ¿Sigue contestando el servidor por este video? Tras una salida corta casi siempre sí (iOS no lo suspendió): entonces no
+    /// hace falta pedir el video de nuevo. Tras una suspensión queda «abierto» pero sordo y esto dice que no.
+    public func answers(_ url: URL, within seconds: TimeInterval = 1.5) async -> Bool {
+        guard stream(for: url) != nil else { return false }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: seconds)
+        request.httpMethod = "HEAD"
+        guard let (_, response) = try? await URLSession.shared.data(for: request) else { return false }
+        return ((response as? HTTPURLResponse)?.statusCode ?? 0) / 100 == 2
+    }
+
     /// Cierra el servidor; el siguiente video arranca otro (en otro puerto). Las direcciones dadas antes dejan de servir.
     public func restartListener() {
         let old = lock.withLock { () -> NWListener? in let l = listener; listener = nil; port = nil; return l }

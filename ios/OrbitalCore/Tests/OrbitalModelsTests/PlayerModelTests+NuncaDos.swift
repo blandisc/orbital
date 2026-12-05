@@ -75,4 +75,22 @@ extension PlayerModelTests {
         XCTAssertEqual(rig.engine.loads.last?.start, loads.last?.start, "en el mismo punto")
         XCTAssertTrue(rig.model.failedSources.isEmpty)
     }
+
+    /// Una salida de un segundo (el Centro de notificaciones, girar) con la carga a media apertura no la vuelve a pedir: se
+    /// mataba la carga buena y la versión quedaba tachada (Fer, 5 dic 2026, compilación 3201: la 4K pasó sola a una 1080p).
+    func testAShortExitDoesNotRestartALoadInFlight() async throws {
+        let rig = try twoSources()
+        rig.engine.hangLoads = true                                    // el motor se queda abriendo el archivo
+        let opening = Task { await rig.model.begin(rig.request()) }
+        for _ in 0..<500 where rig.engine.hungLoads < 1 { await Task.yield() }
+        XCTAssertEqual(rig.engine.hungLoads, 1)
+        let loads = rig.engine.loads.count
+        rig.model.appDidEnterBackgroundFully()
+        rig.clock.advance(1)
+        await rig.model.appDidBecomeActive()
+        for _ in 0..<200 { await Task.yield() }
+        XCTAssertEqual(rig.engine.loads.count, loads, "la carga sigue: no se pide otra vez")
+        XCTAssertTrue(rig.model.failedSources.isEmpty, "ni se tacha la versión")
+        await rig.model.close(); opening.cancel()
+    }
 }

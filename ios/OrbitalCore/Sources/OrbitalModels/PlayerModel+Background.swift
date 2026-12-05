@@ -51,8 +51,11 @@ extension PlayerModel {
                 return
             }
             // Una carga que no llegó a sonar y se quedó congelada fuera: se pide otra vez en el mismo punto, sin esperar el plazo.
+            // Solo si de verdad estuviste fuera un rato: una salida de un segundo (el Centro de notificaciones, girar) no la
+            // congela, y pedirla otra vez mataba la carga buena a media apertura y tachaba la versión (Fer, 5 dic 2026,
+            // compilación 3201: «sigue pasando que cuando me salgo se vuelve a cargar»; la 4K pasó sola a una 1080p).
             if !backgrounded, !hasPlayed, phase == .preparing, acceptingSnapshots, !retrying, source != nil,
-               !engineOpened || away >= Self.foregroundStallSeconds {
+               away >= Self.foregroundStallSeconds {
                 Self.note("la carga se quedó congelada \(Int(away)) s fuera: se pide otra vez en \(Int(loadTarget)) s")
                 startReload(at: loadTarget, resume: true)
                 return

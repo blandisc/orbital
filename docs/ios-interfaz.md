@@ -294,7 +294,9 @@ falle y que luego busques otra para que continúe. Es que esa no estaba disponib
 
 - **Nunca suenan dos** (5 dic 2026, compilación 3191: «se escuchaba el audio doble»): al cerrar o abrir otro video, toda carga,
   «otra versión» o reconexión del anterior queda sin efecto y su motor se detiene, y en segundo plano no se recarga ni se cambia
-  de versión (se hace al volver, en el mismo punto, sin contar el tiempo fuera contra la versión) (`PlayerModelTests+NuncaDos`).
+  de versión (se hace al volver, en el mismo punto, sin contar el tiempo fuera contra la versión). Una salida corta no pide el
+  video otra vez: ni la carga a medio abrir ni el 4K por varias conexiones, si su servidor sigue contestando (5 dic 2026,
+  compilación 3201: la 4K pasó sola a una 1080p) (`PlayerModelTests+NuncaDos`).
 
 `PlayerModelTests+Avisos.swift` y `RetryOnlyWhenItFailsTests.swift` lo cuidan. En la TV: pendiente de revisar si su aviso dice lo mismo (registro de paridad).
 - **Si el video no arranca, nada del reproductor tapa el aviso**: ni los controles, ni ±10, ni el iPod, ni «Audio y
@@ -844,6 +846,8 @@ en todos iPhones… más fácil mantener»). Se pide con `dsInlineTitle`; en el 
 debajo en otra letra, sin alinear con «‹» (Fernando, en el Duo: «la barra de arriba no está centrada y tiene tamaños de letra
 distintos»). Sin subtítulo en la barra: un dato de la página va en la página. Solo las pestañas y las pantallas con su
 encabezado grande (Lo que ves, Colecciones) usan el título del sistema. Prueba: `testPushedScreensSayOnlyTheirTitle`.
+**La portada de Juegos nunca sale de la pantalla (5 dic 2026, JH-B):** al bajar, se vuelve una barra fija arriba con su arte, su nombre y «Jugar»; al volver arriba, regresa la grande. Prueba: `testGamesHeroNeverLeavesTheScreen` y `testHeroTurnsIntoABarWhenScrollingAndBack`.
+
 **Toda pestaña enseña su título grande en reposo (4 dic 2026):** en Juegos el título «Juegos» solo salía al deslizar, porque la portada subía hasta arriba y lo escondía; en las demás pestañas se ve siempre. El título de una pestaña no depende de lo desplazado ni de que haya portada: la portada empieza debajo. Prueba: `testEveryTabShowsItsBigTitleAtRest`.
 
 ### La ficha de un juego dice lo mismo que la de la TV (1 dic 2026)

@@ -375,7 +375,11 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
         guard engine.sessionReloadRefusal == nil else { return false }
         // Iba por el intermediario (4K, varias conexiones): tras la suspensión su servidor ya no contesta y rearmar contra él se
         // quedaba cargando. Se pide otra vez con uno nuevo (el modelo lo hace en el mismo punto; 3 dic 2026).
-        if let local = proxied {
+        // Si el intermediario sigue contestando (una salida corta: iOS no lo suspendió), se rearma contra él como cualquier
+        // video, sin pedirlo de nuevo (Fer, 5 dic 2026: «sigue pasando que cuando me salgo se vuelve a cargar»).
+        if let local = proxied, await LocalStreamProxy.shared.answers(local) {
+            PlayerModel.note("al volver: el video por varias conexiones sigue sirviendo, no se pide de nuevo")
+        } else if let local = proxied {
             // Lo ya bajado alrededor de donde ibas se guarda: al pedirlo otra vez (el mismo enlace) se sirve desde el iPhone.
             if let origin = proxiedOrigin, let stream = LocalStreamProxy.shared.detach(local) { kept = (origin, stream) }
             proxied = nil
