@@ -196,8 +196,8 @@ struct GameDetailView: View {
                     // JF-B: antes de tocar «Jugar», que se sepa (ya no vive en «Detalles»).
                     GameStatusLine(symbol: "bolt.fill", text: Text("Pide modo rápido"))
                 }
+                oneDriveLine(game)   // OD-B: junto a «Bajar» y «Jugar», donde decides bajar
                 tiles(game)
-                cloudProblem(game)
                 extraRows(game)
                 if let phone = game.phoneGame, phone.partida != nil, game.place == .phone, game.playable {
                     // Fase 6 (PJ1-A cumplido): la fila abre tus partidas de verdad, con la foto de dónde te quedaste.
@@ -421,16 +421,16 @@ struct GameDetailView: View {
             } message: {
                 Text("Liberas \(game.sizeText). Tu partida se queda en la TV; para volver a jugar aquí hay que bajarlo otra vez.")
             }
-            .dsConfirm(Text("¿Quitar \(game.title) de tu OneDrive?"), isPresented: $confirmUncarry) {
-                Button("Dejarla", role: .cancel) {}
-                Button("Quitar de tu OneDrive", role: .destructive) { Task { await catalog.carry(game.id, false, orbital: env.services.orbital) } }
+            .dsConfirm(Text("¿No guardar \(game.title) en OneDrive?"), isPresented: $confirmUncarry) {
+                Button("Dejarlo", role: .cancel) {}
+                Button("No guardar en OneDrive", role: .destructive) { Task { await catalog.carry(game.id, false, orbital: env.services.orbital) } }
             } message: {
-                Text("Se borra la copia de tu OneDrive. El juego se queda en la TV y en tu iPhone, y ya no se sube solo.")
+                Text("Se borra la copia de tu OneDrive. El juego se queda en la TV y en tu iPhone. Fuera de casa no se podrá bajar.")
             }
         }
     }
 
-    /// Favorito · Partidas · OneDrive · Bajar, en ese orden; cada una solo si aplica (la fila se reparte sin hueco).
+    /// Favorito · Partidas · Más · Bajar, en ese orden; cada una solo si aplica (la fila se reparte sin hueco).
     @ViewBuilder private func tileItems(_ game: GameItem) -> some View {
         Button { catalog.toggleFavorite(game.id) } label: {
             ActionTileLabel(title: Text("Favorito"), symbol: game.favorite ? "heart.fill" : "heart", active: game.favorite, tint: DS.Favorites.filled)
@@ -443,17 +443,17 @@ struct GameDetailView: View {
                 .buttonStyle(.plain).frame(maxWidth: .infinity)
                 .accessibilityIdentifier("game-saves-tile")
         }
-        // Fase 8: la TV lo sube a tu OneDrive y lo bajas fuera de casa, con la TV apagada (PJ3-B: las palabras de la TV).
+        // OD-B: OneDrive ya no es una tarjeta (la TV lo guarda sola, y la tarjeta parecía un paso por hacer): su único ajuste vive en «Más».
         if catalog.reachable, game.cloud != nil || (game.cloudOk && (game.tvFile || game.downloadable)) {
-            Button { if game.cloud != nil { confirmUncarry = true } else { carry(game) } } label: {
-                // JF-B: la tarjeta dice cómo va la subida solo mientras sube o si falló; lista, solo su palomita.
-                ActionTileLabel(title: Self.oneDriveTitle(game.cloud), symbol: game.cloud != nil ? "checkmark.icloud" : "icloud.and.arrow.up",
-                                active: game.cloud != nil, progress: game.cloud?.state == "subiendo" ? game.cloud?.fraction : nil,
-                                tint: game.cloud?.state == "problema" ? DS.warning : DS.accent)
-            }
-            .buttonStyle(.plain).frame(maxWidth: .infinity)
-            .accessibilityLabel(game.cloud != nil ? Text("Quitar de tu OneDrive") : Text("Guardar copia en tu OneDrive"))
-            .accessibilityIdentifier("game-onedrive")
+            Menu {
+                if game.cloud != nil {
+                    Button("No guardar en OneDrive", systemImage: "icloud.slash", role: .destructive) { confirmUncarry = true }
+                } else {
+                    Button("Guardar en OneDrive", systemImage: "icloud.and.arrow.up") { carry(game) }
+                }
+            } label: { ActionTileLabel(title: Text("Más"), symbol: "ellipsis") }
+                .buttonStyle(.plain).frame(maxWidth: .infinity)
+                .accessibilityIdentifier("game-more")
         }
         // JD-C: la cuarta tarjeta es «Bajar» (lo que ya está en el iPhone dice «En el iPhone» y pregunta antes de quitarlo, como
         // «Descargar» → «Lista» en una película). Sin archivo que bajar, no sale: la fila se reparte sin hueco.
@@ -516,15 +516,6 @@ struct GameDetailView: View {
         }
     }
 
-    /// El nombre de la tarjeta de OneDrive (JF-B): «OneDrive»; subiendo o en fila, «Subiendo…»; si falló, «No se subió».
-    static func oneDriveTitle(_ cloud: OrbitalRemote.Cloud?) -> Text {
-        switch cloud?.state ?? "listo" {
-        case "listo": Text(verbatim: "OneDrive")   // no-es-título: el nombre del servicio
-        case "problema": Text("No se subió")
-        default: Text("Subiendo…")
-        }
-    }
-
     /// Cómo va la copia en tu OneDrive (fase 8), con las mismas palabras que la TV (`cloudValue` en menus-settings.js;
     /// design/vocabulario.json lo cuida). El porcentaje se trunca en los dos: nunca «100 %» antes de terminar.
     static func cloudText(_ cloud: OrbitalRemote.Cloud) -> Text {
@@ -547,15 +538,27 @@ struct GameDetailView: View {
         }
     }
 
-    /// Un problema con tu OneDrive trae su arreglo (fase 8): el de la TV al subir, o que «Llevar conmigo» no llegó.
-    @ViewBuilder private func cloudProblem(_ game: GameItem) -> some View {
+    /// OD-B: de OneDrive la ficha no dice nada cuando todo está bien (la TV lo guarda sola). Solo habla cuando cambia lo que puedes
+    /// hacer: fuera de casa no se podrá bajar (aún no termina, falló o lo apagaste). Junto a «Bajar», con palabras de persona.
+    @ViewBuilder private func oneDriveLine(_ game: GameItem) -> some View {
+        let outside = game.cloudOk && game.place == .tv && (game.tvFile || game.downloadable)
         if game.cloud?.state == "problema" || carryFailed {
-            DSProblem(title: carryFailed ? Text("La TV no pudo empezar a subirlo") : Text("No se pudo subir a tu OneDrive"),
-                      detail: carryFailed ? Text("Revisa que la TV esté prendida.") : game.cloud.flatMap { $0.how.isEmpty ? nil : Text(verbatim: $0.how) },
+            DSProblem(title: Text("Aún no se puede bajar fuera de casa"),
+                      detail: carryFailed ? Text("La TV no contestó. Revisa que esté prendida.")
+                                          : Text(verbatim: game.cloud.flatMap { $0.how.isEmpty ? nil : $0.how } ?? String(localized: "La TV no pudo guardarlo en tu OneDrive.")),
                       symbol: "icloud.slash") {
                 Button("Reintentar", systemImage: "arrow.clockwise") { carry(game) }.dsProblemFix(primary: true)
             }
             .transition(.opacity)
+        } else if outside, let cloud = game.cloud, !cloud.ready {
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                GameStatusLine(symbol: "clock", text: Text("Aún no se puede bajar fuera de casa"))
+                (cloud.state == "subiendo" ? Text("La TV lo está guardando en tu OneDrive · \(Int(cloud.fraction * 100))\u{00A0}%")
+                                           : Text("La TV lo guardará en tu OneDrive en cuanto pueda."))
+                    .recipe(.footnote, color: DS.textMuted)
+            }
+        } else if outside, game.cloud == nil {
+            GameStatusLine(symbol: "icloud.slash", text: Text("No se guarda en OneDrive · Fuera de casa no se podrá bajar"))
         }
     }
 

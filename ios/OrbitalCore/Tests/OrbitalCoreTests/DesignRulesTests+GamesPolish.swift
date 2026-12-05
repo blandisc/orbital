@@ -32,15 +32,27 @@ extension DesignRulesTests {
         }
     }
 
-    /// JF-B (Fernando, 4 dic 2026): el pie de la ficha de un juego no repite lo que ya dice otra parte. «Al abrir», «Fuera de casa»
-    /// y «Mando» no vuelven: el modo rápido se avisa junto a «Jugar», OneDrive lo dice su tarjeta solo si sube o falló y el mando
-    /// vive en Ajustes y en la pausa.
+    /// JF-B + OD-B (Fernando, 4 dic 2026): el pie de la ficha de un juego no repite lo que ya dice otra parte. «Al abrir», «Fuera
+    /// de casa» y «Mando» no vuelven: el modo rápido se avisa junto a «Jugar», OneDrive solo habla junto a «Bajar» cuando fuera de
+    /// casa no se podrá bajar, y el mando vive en Ajustes y en la pausa.
     func testGameDetailFooterDoesNotRepeatWhatTheRestSays() throws {
         let detail = try XCTUnwrap(sources(["Screens"]).first { $0.name == "GameDetailView.swift" }).lines.joined(separator: "\n")
         for row in ["GameFact(label: \"Al abrir\"", "GameFact(label: \"Fuera de casa\"", "GameFact(label: \"Mando\""] {
             XCTAssertFalse(detail.contains(row), "volvió la fila \(row) al pie de la ficha")
         }
         XCTAssertTrue(detail.contains("Text(\"Pide modo rápido\")"), "el modo rápido ya no se avisa junto a «Jugar»")
-        XCTAssertTrue(detail.contains("oneDriveTitle(game.cloud)"), "la tarjeta de OneDrive no dice cómo va la subida")
+        XCTAssertTrue(detail.contains("oneDriveLine(game)"), "la ficha ya no avisa de OneDrive junto a «Bajar»")
+        for phrase in ["Aún no se puede bajar fuera de casa", "No se guarda en OneDrive · Fuera de casa no se podrá bajar"] {
+            XCTAssertTrue(detail.contains(phrase), "falta el aviso «\(phrase)»")
+        }
+    }
+
+    /// Fer (4 dic 2026): «el póster más grande y que no desaparezca al bajar». La portada de Juegos de pie es más alta que la de
+    /// Inicio, no se desvanece ni se encoge al desplazar (sin `collapses`) y no depende de lo desplazado.
+    func testGamesHeroStaysBigAndDoesNotVanishOnScroll() throws {
+        let home = try XCTUnwrap(sources(["Screens"]).first { $0.name == "GamesHome.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(home.contains("DS.Games.heroAspect"), "la portada de Juegos perdió su proporción propia (más alta que la de Inicio)")
+        XCTAssertFalse(home.contains("collapses: true"), "la portada de Juegos no se desvanece al desplazar")
+        XCTAssertFalse(home.contains("onScrollGeometryChange"), "la portada de Juegos no cambia con lo desplazado")
     }
 }

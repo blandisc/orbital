@@ -267,7 +267,8 @@ private struct GamesHero: View {
         if side { return (WindowMetrics.column.width / 2) / max(1, WindowMetrics.column.height) }
         if HomeBoard.duo { return HomeBoard.duoHeroAspect }
         if WindowMetrics.foldAcross { return WindowMetrics.column.width / max(1, WindowMetrics.duoFoldTop - DS.TitleAction.duoFoldAir - DS.Size.touchTarget) }   // menos los puntos de abajo
-        return DS.HomeHero.current
+        let home = DS.HomeHero.current
+        return home == DS.HomeHero.aspect ? DS.Games.heroAspect : home   // iPhone de pie: más alta que la de Inicio
     }
 }
 
