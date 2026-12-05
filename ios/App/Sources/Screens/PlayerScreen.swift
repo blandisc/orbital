@@ -251,7 +251,7 @@ struct PlayerScreen: View {
             // ±10 en las orillas del video, con o sin controles (sin ellos, solo mientras dura el salto del doble toque).
             if model.phase != .preparing, !padlock.locked, !failed(model), !dockState.subtitleDock || dockPinned, ipod == nil { skipLayer(model, shown: controlsShown && !seekingByHand).opacity(seekingByHand && skipChain == nil ? 0 : 1) }
             // El aviso del ×2, arriba sobre la imagen (PO-A): encima de los controles.
-            if speedPillVisible { speedPill.transition(.opacity) }
+            if speedPillVisible { speedPill.transition(speedPillTransition) }
             // El iPod no se esconde (es el aparato): con la pantalla bloqueada se ve pero no se toca.
             if let face = ipod, !failed(model) { ipodChrome(model, face: face).transition(.opacity) }
             if (controlsShown || (ipod != nil && !padlock.locked)) && moreOpen { moreLayer(model) }
@@ -506,6 +506,7 @@ struct PlayerScreen: View {
             PlayerModel.note("giro a \(landscape ? "horizontal" : "vertical")")
             framing.rotatedAt = Date()
             Task { @MainActor in
+            fastForwardRotated()
                 try? await Task.sleep(nanoseconds: DS.Timing.rotationSettle)
                 holder.engine.setZoom(engineZoom)
                 PlayerModel.note("acomodo tras girar: \(geometryNote)")

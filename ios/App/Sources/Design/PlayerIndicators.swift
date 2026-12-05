@@ -144,24 +144,50 @@ struct DSSpeedPill: View {
     var holding = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var glass
 
-    /// X2-A (Fernando, 4 dic 2026): solo «2×», un poco más grande, de vidrio; el anillo turquesa recorre la orilla de la
-    /// cápsula y se nota; el candado entra solo al llenarse, y la cápsula se estira para hacerle lugar.
+    /// Vidrio nativo de iOS 26+ (X2-A, 4 dic 2026; pulido 5 dic): una cápsula con ícono y «2×», el anillo turquesa por su orilla
+    /// (se llena al deslizar, se vacía al quitar) y, al fijarse, el candado sale de la cápsula como una insignia de vidrio
+    /// aparte (`glassEffectID`: se parte y se junta, no se cambia una vista por otra). La cápsula no se mueve nunca: la
+    /// insignia tiene su lugar reservado a cada lado.
     var body: some View {
         let fill = holding ? progress : (locked ? 1 : 0)   // fijo y manteniendo: se ve vaciarse
-        HStack(spacing: DS.Space.s1) {
-            Text(verbatim: "2×").font(DS.TextRecipe.cardTitle.font).monospacedDigit()
-            if locked {
-                Image(systemName: "lock.fill").font(DS.TextRecipe.label.font).imageScale(.small)
-                    .transition(reduceMotion ? .opacity : .scale(scale: DS.PlayerPanel.speedLockPop).combined(with: .opacity))
+        GlassEffectContainer(spacing: DS.Space.s2) {
+            HStack(spacing: DS.Space.s2) {
+                Color.clear.frame(width: DS.PlayerPanel.speedBadge, height: DS.PlayerPanel.speedBadge)   // contrapeso: la cápsula queda al centro
+                capsule(fill: fill)
+                ZStack {
+                    Color.clear
+                    if locked {
+                        Image(systemName: "lock.fill").font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text)
+                            .frame(width: DS.PlayerPanel.speedBadge, height: DS.PlayerPanel.speedBadge)
+                            .glassEffect(.regular.tint(DS.accent.opacity(DS.PlayerPanel.speedBadgeTint)), in: Circle())
+                            .glassEffectID("lock", in: glass)
+                    }
+                }
+                .frame(width: DS.PlayerPanel.speedBadge, height: DS.PlayerPanel.speedBadge)
             }
+        }
+        .animation(DS.Motion.speedMorph(reduceMotion), value: locked)
+        .environment(\.colorScheme, .dark)   // vidrio oscuro siempre: sobre una escena clara el blanco se perdía (crítica del 3 dic)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Velocidad 2×"))
+        .accessibilityValue(locked ? Text("Fija") : Text(verbatim: ""))
+        .accessibilityHint(locked && !holding ? Text("Toca para volver a la velocidad normal") : Text(verbatim: ""))
+        .accessibilityIdentifier(locked ? "speed-pill-locked" : "speed-pill")
+    }
+
+    private func capsule(fill: Double) -> some View {
+        HStack(spacing: DS.Space.s1) {
+            Image(systemName: "forward.fill").font(DS.TextRecipe.label.font).imageScale(.small)
+            Text(verbatim: "2×").font(DS.TextRecipe.cardTitle.font).monospacedDigit()
         }
         .foregroundStyle(DS.text)
         .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s2)
-        // Vidrio oscuro siempre: sobre una escena clara el blanco se perdía (crítica del 3 dic), igual que los avisos sobre un juego.
-        .glassEffect(.regular.tint(DS.scrimStrong), in: Capsule())
+        .glassEffect(.regular.tint(DS.scrimStrong).interactive(locked && !holding), in: Capsule())
+        .glassEffectID("pill", in: glass)
         .overlay {
-            if holding || locked {
+            if holding {   // el anillo solo mientras el dedo está puesto; fijo y suelto, la insignia lo dice
                 ZStack {
                     Capsule().stroke(DS.textFaint.opacity(DS.PlayerPanel.speedTrack), lineWidth: DS.PlayerPanel.speedRingWidth)
                     Capsule().trim(from: 0, to: fill)
@@ -171,13 +197,6 @@ struct DSSpeedPill: View {
                 .transition(.opacity)
             }
         }
-        .animation(DS.Motion.base(reduceMotion), value: locked)
-        .environment(\.colorScheme, .dark)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Velocidad 2×"))
-        .accessibilityValue(locked ? Text("Fija") : Text(verbatim: ""))
-        .accessibilityHint(locked && !holding ? Text("Toca para volver a la velocidad normal") : Text(verbatim: ""))
-        .accessibilityIdentifier(locked ? "speed-pill-locked" : "speed-pill")
     }
 }
 

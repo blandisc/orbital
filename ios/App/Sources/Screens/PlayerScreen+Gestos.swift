@@ -63,6 +63,7 @@ extension PlayerScreen {
             .gesture(TwoFingerTap { twoFingerTap(model) })
             .gesture(VideoPinch(changed: { magnification in
                 guard landscape else { return }   // parado no hay zoom
+                if drag.fastForwardHolding { releaseFastForward(holder.model) }   // dos dedos no son un ×2
                 if framing.pinchStartedAt == nil { framing.pinchStartedAt = Date() }
                 // El video sigue a los dedos mientras pellizcas (antes no se movía hasta soltar y se sentía trabado), sin pasar
                 // de lo que mide lleno ni de lo que mide completo.
@@ -124,10 +125,13 @@ extension PlayerScreen {
             // lado izquierdo, derecho, desde cualquier lugar»).
             .simultaneousGesture(LongPressGesture(minimumDuration: DS.Timing.fastForwardStart, maximumDistance: DS.Gesture.axisThreshold)   // soltar-no-toca: no es botón
                 .onEnded { _ in holdFastForward(model) })
-            .dsFeedback(.impact, trigger: drag.isFastForwarding)
+            // Una sola vibración por cosa que haces: al empezar el ×2, un golpe seco al fijarlo y un toque leve al quitarlo con el
+            // dedo. Nada al soltar ni cuando se quita solo (giro, otro episodio).
+            .dsFeedback(.impact, trigger: drag.isFastForwarding, condition: { _, now in now })
             .dsFeedback(.impact(weight: .light), trigger: skipHaptic)
             .dsFeedback(.impact(weight: .heavy), trigger: skipEdgeHaptic)
-            .dsFeedback(.impact(weight: .light), trigger: drag.fastForwardLocked)
+            .dsFeedback(.impact(flexibility: .rigid), trigger: drag.fastForwardLocked, condition: { _, now in now && drag.fastForwardHolding })
+            .dsFeedback(.impact(weight: .light), trigger: drag.fastForwardLocked, condition: { _, now in !now && drag.isFastForwarding })
             // La Mac (puntero): mover el ratón sobre el video muestra los controles, como en cualquier reproductor de la Mac
             // (antes había que hacer clic). Esconder el puntero (`pointerVisibility`) no existe en una app de iPad.
             .onContinuousHover { phase in if case .active = phase { pointerMoved() } }

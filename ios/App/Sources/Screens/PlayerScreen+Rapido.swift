@@ -28,6 +28,21 @@ extension PlayerScreen {
         }
     }
 
+    /// Sale de arriba, con un resorte corto (escala y desvanecido desde el borde de arriba, como el de X) y se va rápido y sin
+    /// rebote. Con «Reducir movimiento», solo se desvanece.
+    var speedPillTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .scale(scale: DS.PlayerPanel.speedAppearScale, anchor: .top).combined(with: .offset(y: -DS.PlayerPanel.speedAppearDrop)).combined(with: .opacity),
+            removal: .scale(scale: 0.94, anchor: .top).combined(with: .opacity))
+    }
+
+    /// Giro de pantalla con el dedo puesto: iOS puede cancelar el toque sin avisar y el ×2 se quedaba pegado. Se suelta como si
+    /// hubieras levantado el dedo (fijo, sigue fijo).
+    func fastForwardRotated() {
+        if drag.fastForwardHolding { releaseFastForward(holder.model) }
+    }
+
     /// El centro del aviso, en coordenadas locales. De pie, al borde de arriba del video; acostado, en la hilera de ✕ (en el
     /// hueco al centro). En el Duo abierto y acostado, al centro y bajo esa hilera: ahí arriba están los
     /// botones (en la primera prueba los tapaba).
@@ -64,6 +79,8 @@ extension PlayerScreen {
     func holdFastForward(_ model: PlayerModel) {
         if movingVideo { cancelVideoMove() }
         // Mientras carga (al abrir, al saltar o cargando de nuevo) no hay ×2 (Fernando, 6 nov): no hay qué adelantar.
+        // Ni pellizcando ni buscando con el dedo: dos dedos quietos o un arrastre a medias no son un ×2.
+        guard !framing.pinching, !seekingByHand, !padlock.locked else { return }
         guard drag.dragAxis == .undecided, model.phase == .playing, model.snapshot.state == .playing || model.snapshot.state == .paused else { return }
         drag.fastForwardOwnsTouch = true
         drag.fastForwardHolding = true
@@ -79,7 +96,7 @@ extension PlayerScreen {
         drag.fastForwardDrains = drag.isFastForwarding && drag.fastForwardLocked
         if drag.isFastForwarding { return emptyLockRing(model) }   // ya iba fijo: mantener lo quita
         rateBeforeFastForward = model.rate
-        withAnimation(DS.Motion.base(reduceMotion)) { drag.isFastForwarding = true }
+        withAnimation(DS.Motion.speedAppear(reduceMotion)) { drag.isFastForwarding = true }
         AccessibilityNotification.Announcement("Velocidad 2×").post()
         Task { await model.setRate(PlaybackRules.fastForwardRate) }
     }

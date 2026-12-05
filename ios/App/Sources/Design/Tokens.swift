@@ -316,6 +316,9 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         static func enter(_ reduce: Bool) -> Animation? { reduce ? nil : .easeOut(duration: DesignTokens.Motion.enter) }
         /// El círculo del ×2 fijo que se vacía parejo mientras mantienes para quitarlo; con «Reducir movimiento», sin animar.
         static func unlockRing(_ reduce: Bool) -> Animation? { reduce ? nil : .linear(duration: DS.Timing.fastForwardUnlockAfter) }
+        /// El aviso del ×2 al aparecer: resorte con poco rebote; y el vidrio que se parte o se junta al fijar o soltar (más vivo).
+        static func speedAppear(_ reduce: Bool) -> Animation? { reduce ? nil : .spring(duration: 0.36, bounce: 0.18) }
+        static func speedMorph(_ reduce: Bool) -> Animation? { reduce ? nil : .spring(duration: 0.42, bounce: 0.22) }
         static func tint(_ reduce: Bool) -> Animation? { reduce ? nil : .easeInOut(duration: DesignTokens.Motion.tint) }
         /// AV1: el ícono de un aviso salta y la cápsula crece desde él, con rebote (los avisos ya no se piden sin «Reducir
         /// movimiento»: el aviso lo revisa antes).
