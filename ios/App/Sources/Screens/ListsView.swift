@@ -196,6 +196,7 @@ struct ListsView: View {
                         // La saga va antes de «Lo más popular hoy» si les toca el mismo estante: así el Top 10 queda entre la saga
                         // y «Llega pronto» (crítica del 4 dic 2026: con pocas filas salían pegadas).
                         if i == min(Self.popularAfter, rowShelves.count) - 1 { popularToday }
+                        if i == min(Self.popularAfter + 1, rowShelves.count - 1), i != min(Self.popularAfter, rowShelves.count) - 1 { HomeRetoma() }   // RU-1: entre filas, nunca pegada a otra entrada
                         // Las entradas de Inicio también aquí (Fernando, 4 dic 2026: «todas en Explorar»), cada una entre filas
                         // normales: nunca dos entradas seguidas.
                     }
