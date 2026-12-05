@@ -232,8 +232,8 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
                     "release_dates": ["results": [["iso_3166_1": "US", "release_dates": [["certification": "PG-13"]]]]],
                     "videos": ["results": [["site": "YouTube", "key": "LHOtME2DL4g", "type": "Trailer", "name": "Tráiler"],
                                            ["site": "YouTube", "key": "gO8N3L_aERg", "type": "Featurette", "name": "Así se hizo"]]],
-                    "recommendations": ["results": [["id": 8, "name": "Parks and Recreation", "first_air_date": "2009-04-09", "poster_path": "/p.jpg"],
-                                                    ["id": 10, "name": "Brooklyn Nine-Nine", "first_air_date": "2013-09-17", "poster_path": "/b.jpg"]]],
+                    "recommendations": ["results": [["id": 109, "name": "Succession", "first_air_date": "2018-06-03", "poster_path": "/p.jpg"],
+                                                    ["id": 110, "name": "Ted Lasso", "first_air_date": "2020-08-14", "poster_path": "/b.jpg"]]],
                     "watch/providers": ["results": ["MX": ["flatrate": [["provider_name": "Prime Video"], ["provider_name": "Netflix"]]]]]]
         }
         return HTTPResponse(status: 200, data: body.serialized())

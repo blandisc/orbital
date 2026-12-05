@@ -323,6 +323,9 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         /// Un resorte sin rebote, para lo que cambia de alto y de forma a la vez (el control al estirarse o encogerse, los
         /// sustos al abrirse): sigue a la hoja en lugar de ir por su lado.
         static func smooth(_ reduce: Bool) -> Animation? { reduce ? nil : .smooth(duration: DesignTokens.Motion.slow) }
+        /// Una hoja que ya abrió y se acomoda a lo que le llegó (la lista de «Versión»): sin rebote y pausada, para que el alto
+        /// cambie como lo hace la hoja al abrir y no de un brinco (Fernando, 4 dic 2026: «la hoja salta demasiado rápido»).
+        static func settle(_ reduce: Bool) -> Animation? { reduce ? nil : .smooth(duration: DesignTokens.Motion.enter) }
         /// La puerta entre Explorar y el mosaico: el mismo resorte suave, más pausado (23 nov 2026: «más suave»).
         static func door(_ reduce: Bool) -> Animation? { reduce ? nil : .smooth(duration: DS.ParaTiB.doorSeconds) }
         /// Lo que crece desde donde está y lo que viaja a su lugar (la pastilla de tipo, su círculo blanco): resorte que se

@@ -174,7 +174,7 @@ struct SourcesSheet: View {
     private func settle() {
         guard loaded, sheetHeight > 0 else { return }
         let height = min(max(DS.Size.touchTarget * 6, sheetHeight + listSlack), DS.Sheet.maxHeight)
-        withAnimation(DS.Motion.spring(reduceMotion)) { settled = height }
+        withAnimation(DS.Motion.settle(reduceMotion)) { settled = height }
     }
 
     var body: some View {
