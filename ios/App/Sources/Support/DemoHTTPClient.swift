@@ -22,6 +22,8 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
 
     /// `-net-latency`: las respuestas de mentira tardan 80–150 ms, como un servidor de verdad.
     private static let netLatency = Demo.has("-net-latency")
+    /// `-net-latency-ms 1500`: cada respuesta tarda eso (una red de verdad, lenta), para ver lo que pasa mientras llega.
+    private static let slowMs = Demo.value(after: "-net-latency-ms").flatMap(Int.init)
 
     func send(_ request: HTTPRequest) async throws -> HTTPResponse {
         let start = Perf.now()
@@ -30,7 +32,7 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
         do {
             let response: HTTPResponse
             if let fake = try await fake(request) {
-                if Self.netLatency { try? await Task.sleep(for: .milliseconds(Int.random(in: 80...150))) }
+                if Self.netLatency { try? await Task.sleep(for: .milliseconds(Self.slowMs ?? Int.random(in: 80...150))) }
                 response = fake
             } else {
                 response = try await real.send(request)
@@ -186,7 +188,10 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
                                                                                       "overview": "Sinopsis de demostración en español de España."]]]]
         } else if let id = Int(url.lastPathComponent), id >= 300, Self.demoSpanish.indices.contains(id - 300) {
             body = ["id": .int(id), "title": .string(Self.demoSpanish[id - 300].1), "name": .string(Self.demoSpanish[id - 300].1), "overview": "",
-                    "imdb_id": .string(Self.demoSpanish[id - 300].0), "runtime": 166, "belongs_to_collection": ["id": 9, "name": "Dune: colección"]]
+                    "imdb_id": .string(Self.demoSpanish[id - 300].0), "runtime": 166, "belongs_to_collection": ["id": 9, "name": "Dune: colección"],
+                    // «Más como esto» también aquí (Succession y Ted Lasso abren su ficha por su id 109/110): lo toca RelatedTitlesUITests.
+                    "recommendations": ["results": [["id": 109, "name": "Succession", "first_air_date": "2018-06-03", "poster_path": "/p.jpg"],
+                                                    ["id": 110, "name": "Ted Lasso", "first_air_date": "2020-08-14", "poster_path": "/b.jpg"]]]]
         } else if path.hasPrefix("/person/") {
             body = ["id": 1, "name": "Steve Carell", "birthday": "1962-08-16", "place_of_birth": "Concord, Massachusetts",
                     "biography": "Actor, comediante y productor estadounidense. Conocido por Michael Scott en The Office, y por Foxcatcher, Little Miss Sunshine y The Big Short.",
