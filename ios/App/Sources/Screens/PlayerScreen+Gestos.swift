@@ -113,20 +113,17 @@ extension PlayerScreen {
                 }
             }
             // Dónde empieza el dedo, sin quitarle nada a los demás gestos.
-            // Y cuándo lo levantas de verdad: el `onPressingChanged` de la pulsación larga avisa «ya no» en cuanto la reconoce
-            // (no al soltar), y el ×2 se prendía y se apagaba casi a la vez.
             .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { value in
                 if drag.touchStartX == nil { drag.touchStartX = value.startLocation.x; drag.touchStartY = value.startLocation.y }
-                if drag.fastForwardHolding { fastForwardDrag(translationY: value.translation.height) }
-            }.onEnded { _ in drag.touchStartX = nil; drag.touchStartY = nil; releaseFastForward(model) })
-            // ×2: casi al instante; moviendo el dedo arriba o abajo su círculo se llena y se fija (vibra leve), como en X.
-            // Simultánea: como gesto normal competía con los dobles toques de las orillas y casi nunca ganaba.
+            }.onEnded { _ in drag.touchStartX = nil; drag.touchStartY = nil })
+            // ×2: casi al instante; moviendo el dedo arriba o abajo su círculo se llena y se fija (vibra), como en X. Dura lo que
+            // el dedo siga puesto: el reconocedor de iOS solo avisa «terminó» al levantarlo (`FastForwardHold`), no a mitad.
             // En cualquier lugar de la pantalla, no solo la mitad derecha (Fernando, 3 nov 2026: «que se pueda picar desde el
             // lado izquierdo, derecho, desde cualquier lugar»).
-            .simultaneousGesture(LongPressGesture(minimumDuration: DS.Timing.fastForwardStart, maximumDistance: DS.Gesture.axisThreshold)   // soltar-no-toca: no es botón
-                .onEnded { _ in holdFastForward(model) })
-            // Una sola vibración por cosa que haces: al empezar el ×2, un golpe seco al fijarlo y un toque leve al quitarlo con el
-            // dedo. Nada al soltar ni cuando se quita solo (giro, otro episodio).
+            .gesture(FastForwardHold(minimumDuration: DS.Timing.fastForwardStart, allowableMovement: DS.Gesture.axisThreshold,
+                                     began: { holdFastForward(model) },
+                                     moved: { fastForwardDrag(translationY: $0) },
+                                     ended: { releaseFastForward(model) }))
             .dsFeedback(.impact, trigger: drag.isFastForwarding, condition: { _, now in now })
             .dsFeedback(.impact(weight: .light), trigger: skipHaptic)
             .dsFeedback(.impact(weight: .heavy), trigger: skipEdgeHaptic)

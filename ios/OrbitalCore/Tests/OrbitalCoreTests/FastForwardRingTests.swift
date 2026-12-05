@@ -31,12 +31,20 @@ final class FastForwardRingTests: XCTestCase {
         for forbidden in [".blur(", "Material", "UIVisualEffectView", ".ultraThin", ".thin"] {
             XCTAssertFalse(pill.contains(forbidden), "nada de desenfoque a mano en el aviso del ×2: \(forbidden)")
         }
+        // El candado y el anillo se ven sobre video claro y oscuro (Fer, 3201: candado blanco sobre vidrio blanco): turquesa
+        // de la marca sobre vidrio oscuro, nunca el papel (`DS.accent` es blanco en oscuro), y con ≥ 3:1 de contraste.
+        XCTAssertFalse(pill.contains("DS.accent"), "el anillo y el candado del ×2 son turquesa, no el color de acento (blanco)")
+        XCTAssertTrue(pill.contains("foregroundStyle(DS.live)") && pill.contains("CapsuleHalfPerimeter"), "candado turquesa y anillo desde arriba hacia los dos lados")
+        let glyph = try XCTUnwrap(DesignTokens.palette["teal-300"]), glass = try XCTUnwrap(DesignTokens.palette["ink-1000"])
+        XCTAssertGreaterThanOrEqual(DesignTokens.contrast(glyph, glass), 3, "el candado se lee sobre el vidrio oscuro")
         let motion = try read("Design/Tokens.swift")
         XCTAssertTrue(motion.contains("func speedAppear(") && motion.contains("func speedMorph("), "el movimiento del ×2 tiene nombre")
         let rapido = try read("Screens/PlayerScreen+Rapido.swift")
         XCTAssertTrue(rapido.contains("speedPillTransition") && rapido.contains("guard !reduceMotion else { return .opacity }"), "con «Reducir movimiento», solo se desvanece")
+        XCTAssertTrue(rapido.contains("`FastForwardHold` cuenta desde ahí"), "el anillo parte de 0 donde está el dedo al empezar")
         XCTAssertTrue(rapido.contains("!framing.pinching"), "pellizcar no es un ×2")
         let gestos = try read("Screens/PlayerScreen+Gestos.swift")
+        XCTAssertTrue(gestos.contains("FastForwardHold(") && !gestos.contains("LongPressGesture(minimumDuration: DS.Timing.fastForwardStart"), "el ×2 dura lo que el dedo siga puesto: reconocedor de iOS, no la pulsación larga de SwiftUI")
         XCTAssertTrue(gestos.contains("trigger: drag.isFastForwarding, condition: { _, now in now }"), "no vibra al soltar")
         XCTAssertTrue(gestos.contains("now && drag.fastForwardHolding"), "el golpe del candado es solo al fijarlo con el dedo")
     }

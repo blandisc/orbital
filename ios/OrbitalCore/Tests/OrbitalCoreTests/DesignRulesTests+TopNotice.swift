@@ -51,8 +51,11 @@ extension DesignRulesTests {
         XCTAssertEqual(words, [], "el aviso del ×2 no lleva instrucciones: ícono y número")
 
         let tokens = try XCTUnwrap(design.first { $0.name == "Tokens+Player.swift" }).lines.joined(separator: "\n")
-        let seconds = try XCTUnwrap(tokens.firstMatch(of: /fastForwardNoticeFor: Duration = \.seconds\((\d+)\)/)).1
-        XCTAssertLessThanOrEqual(Int(seconds) ?? 99, 3, "el aviso del ×2 fijo dura un par de segundos")
+        let millis = try XCTUnwrap(tokens.firstMatch(of: /fastForwardNoticeFor: Duration = \.(seconds|milliseconds)\((\d+)\)/)).output
+        let shown = (Double(millis.2) ?? 99) * (millis.1 == "seconds" ? 1000 : 1)
+        XCTAssertLessThanOrEqual(shown, 1000, "el aviso del ×2 fijo se va en cuanto sueltas (a lo más 1 s)")
+        let unlock = try XCTUnwrap(tokens.firstMatch(of: /fastForwardUnlockAfter = ([0-9.]+)/)).1
+        XCTAssertLessThanOrEqual(Double(unlock) ?? 99, 0.5, "quitar el ×2 fijo con el dedo es rápido")
 
         let screens = try sources(["Screens"])
         let gestures = try XCTUnwrap(screens.first { $0.name == "PlayerScreen+Rapido.swift" }).lines.joined(separator: "\n")

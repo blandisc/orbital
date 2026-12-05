@@ -56,6 +56,16 @@ extension PlayerScreen {
         return CGPoint(x: geo.size.width / 2, y: videoRect(in: geo.size).minY + DS.Size.touchTarget / 2 - DS.Space.s2)   // un poco más arriba (4 dic)
     }
 
+    /// Solo en pruebas: con `ORBITAL_SPEED_LOG=<archivo>` apunta cuándo empieza, se suelta y termina el ×2, para medir cuánto dura
+    /// con un dedo de verdad sin consultar la pantalla a la vez que se toca.
+    func speedLog(_ what: String) {
+        #if DEBUG
+        guard let path = ProcessInfo.processInfo.environment["ORBITAL_SPEED_LOG"], let data = "\(Date().timeIntervalSince1970) \(what)\n".data(using: .utf8) else { return }
+        if let handle = FileHandle(forWritingAtPath: path) { handle.seekToEndOfFile(); handle.write(data); try? handle.close() }
+        else { try? data.write(to: URL(fileURLWithPath: path)) }
+        #endif
+    }
+
     /// Al fijarlo o al soltar ya fijo: el aviso se queda un par de segundos y se va solo.
     func lingerSpeedPill() {
         drag.fastForwardLingerTask?.cancel()
@@ -84,8 +94,10 @@ extension PlayerScreen {
         guard drag.dragAxis == .undecided, model.phase == .playing, model.snapshot.state == .playing || model.snapshot.state == .paused else { return }
         drag.fastForwardOwnsTouch = true
         drag.fastForwardHolding = true
+        speedLog("start")
         drag.fastForwardLingerTask?.cancel()
         drag.fastForwardLockTask?.cancel()
+        // El anillo parte de 0 justo donde está el dedo al empezar el ×2: `FastForwardHold` cuenta desde ahí.
         drag.fastForwardMoveStart = nil; drag.fastForwardLastMove = 0
         fastForwardProgress = 0
         hideTask?.cancel()
@@ -144,11 +156,13 @@ extension PlayerScreen {
     /// Al soltar: si quedó fijo sigue en ×2 (y la píldora se va con los controles); si no, vuelve a la velocidad de antes.
     func releaseFastForward(_ model: PlayerModel) {
         let wasHolding = drag.fastForwardHolding
+        speedLog("release holding=\(wasHolding) locked=\(drag.fastForwardLocked)")
         drag.fastForwardHolding = false
         drag.fastForwardDrains = false
         drag.fastForwardOwnsTouch = false
         drag.fastForwardLockTask?.cancel()
-        withAnimation(nil) { fastForwardProgress = drag.fastForwardLocked ? 1 : 0 }
+        // Soltar antes del candado: el anillo se rebobina rápido mientras el aviso se va.
+        if drag.fastForwardLocked { withAnimation(nil) { fastForwardProgress = 1 } } else { withAnimation(DS.Motion.fast(reduceMotion)) { fastForwardProgress = 0 } }
         if wasHolding, !drag.fastForwardLocked { endFastForward(model, force: true) }
         // Fijo: el aviso se queda un par de segundos y se va; los controles no vuelven solos (de pie quedaron escondidos).
         if wasHolding, drag.fastForwardLocked { lingerSpeedPill() }
@@ -157,6 +171,7 @@ extension PlayerScreen {
 
     func endFastForward(_ model: PlayerModel, force: Bool = false) {
         guard drag.isFastForwarding, force || !drag.fastForwardLocked else { return }
+        speedLog("end")
         drag.fastForwardLingerTask?.cancel()
         withAnimation(DS.Motion.fast(reduceMotion)) {   // el aviso se va rápido (Fer, 5 dic 2026)
             drag.isFastForwarding = false; drag.fastForwardLocked = false; drag.fastForwardLinger = false

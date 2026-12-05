@@ -50,13 +50,13 @@ struct DSLoader: View {
             ZStack {
                 if showsTrack { Circle().stroke(DS.track, lineWidth: DS.Loader.ringWidth) }
                 Circle().trim(from: 0, to: trail)
-                    .stroke(AngularGradient(colors: [.clear, DS.brandMoon.opacity(DS.Loader.trailOpacity)], center: .center,
+                    .stroke(AngularGradient(colors: [.clear, DS.live.opacity(DS.Loader.trailOpacity)], center: .center,
                                             startAngle: .zero, endAngle: .degrees(360 * Double(trail))),
                             style: StrokeStyle(lineWidth: DS.Loader.trailWidth, lineCap: .round))
                     .rotationEffect(.radians(angle) - .degrees(360 * Double(trail)))   // la punta de la estela, justo en la luna
-                Circle().fill(DS.brandMoon)
+                Circle().fill(DS.live)
                     .frame(width: DS.Loader.moon, height: DS.Loader.moon)
-                    .glow(DS.brandMoon)
+                    .glow(DS.live)
                     .opacity(reduceMotion ? DS.Loader.pulseMin + (1 - DS.Loader.pulseMin) * abs(sin(t * .pi / DS.Loader.seconds)) : 1)
                     .offset(x: radius * cos(angle), y: radius * sin(angle))
             }
@@ -151,17 +151,19 @@ struct DSSpeedPill: View {
     /// aparte (`glassEffectID`: se parte y se junta, no se cambia una vista por otra). La cápsula no se mueve nunca: la
     /// insignia tiene su lugar reservado a cada lado.
     var body: some View {
-        let fill = holding ? progress : (locked ? 1 : 0)   // fijo y manteniendo: se ve vaciarse
         GlassEffectContainer(spacing: DS.Space.s2) {
             HStack(spacing: DS.Space.s2) {
                 Color.clear.frame(width: DS.PlayerPanel.speedBadge, height: DS.PlayerPanel.speedBadge)   // contrapeso: la cápsula queda al centro
-                capsule(fill: fill)
+                capsule
                 ZStack {
                     Color.clear
                     if locked {
-                        Image(systemName: "lock.fill").font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text)
+                        // Vidrio oscuro con el candado y el aro en turquesa (`live`, el turquesa de «lo que pasa ahora»): se lee sobre una
+                        // escena clara y sobre una oscura. Antes era blanco sobre vidrio blanco y no se veía (Fer, 3201).
+                        Image(systemName: "lock.fill").font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.live)
                             .frame(width: DS.PlayerPanel.speedBadge, height: DS.PlayerPanel.speedBadge)
-                            .glassEffect(.regular.tint(DS.accent.opacity(DS.PlayerPanel.speedBadgeTint)), in: Circle())
+                            .glassEffect(.regular.tint(DS.scrimStrong), in: Circle())
+                            .overlay { Circle().stroke(DS.live, lineWidth: DS.PlayerPanel.speedRingWidth) }
                             .glassEffectID("lock", in: glass)
                     }
                 }
@@ -177,7 +179,7 @@ struct DSSpeedPill: View {
         .accessibilityIdentifier(locked ? "speed-pill-locked" : "speed-pill")
     }
 
-    private func capsule(fill: Double) -> some View {
+    private var capsule: some View {
         HStack(spacing: DS.Space.s1) {
             Image(systemName: "forward.fill").font(DS.TextRecipe.label.font).imageScale(.small)
             Text(verbatim: "2×").font(DS.TextRecipe.cardTitle.font).monospacedDigit()
@@ -187,16 +189,36 @@ struct DSSpeedPill: View {
         .glassEffect(.regular.tint(DS.scrimStrong).interactive(locked && !holding), in: Capsule())
         .glassEffectID("pill", in: glass)
         .overlay {
-            if holding {   // el anillo solo mientras el dedo está puesto; fijo y suelto, la insignia lo dice
+            // El anillo está desde el primer cuadro con la cápsula. Parte del centro de arriba y crece hacia los dos lados a la
+            // vez, así el dedo lo llena parejo sin importar si deslizas hacia arriba o hacia abajo. Sigue al dedo sin
+            // suavizado (la cápsula no anima `progress`); al soltar antes del candado se rebobina rápido.
+            if holding || (!locked && progress > 0) {
                 ZStack {
                     Capsule().stroke(DS.textFaint.opacity(DS.PlayerPanel.speedTrack), lineWidth: DS.PlayerPanel.speedRingWidth)
-                    Capsule().trim(from: 0, to: fill)
-                        .stroke(DS.accent, style: StrokeStyle(lineWidth: DS.PlayerPanel.speedRingWidth, lineCap: .round))
-                        .shadow(color: DS.accent, radius: DS.PlayerPanel.speedRingGlow)
+                    ForEach([false, true], id: \.self) { mirrored in
+                        CapsuleHalfPerimeter().trim(from: 0, to: min(1, max(0, progress)))
+                            .stroke(DS.live, style: StrokeStyle(lineWidth: DS.PlayerPanel.speedRingWidth, lineCap: .round))
+                            .scaleEffect(x: mirrored ? -1 : 1, anchor: .center)
+                    }
                 }
-                .transition(.opacity)
+                .shadow(color: DS.live, radius: DS.PlayerPanel.speedRingGlow)
+                .transition(.identity)
             }
         }
+    }
+}
+
+/// La mitad derecha del contorno de una cápsula, del centro de arriba al centro de abajo (por la derecha). Dos copias, una
+/// espejada, dan el contorno entero desde arriba; cada una con `trim(0, p)` llena `p` de su mitad, o sea que con p = 1 cierra.
+struct CapsuleHalfPerimeter: Shape {
+    func path(in rect: CGRect) -> Path {
+        let r = rect.height / 2
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX - r, y: rect.minY))
+        path.addArc(center: CGPoint(x: rect.maxX - r, y: rect.midY), radius: r, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        return path
     }
 }
 

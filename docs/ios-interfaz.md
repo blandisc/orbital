@@ -1860,9 +1860,17 @@ forma. *Por qué:* al pellizcar, «Suelta para llenar la pantalla» salía encim
 
 El aviso del ×2 también cuenta (VX-C · PO-A, 3 dic 2026): va arriba sobre la imagen, en el mismo lugar de pie, acostado y en
 el Duo (abierto, en la mitad derecha, nunca sobre el pliegue); dice con ícono y número, sin instrucciones (la flecha y el
-candado dicen el gesto); al fijarlo se queda un par de segundos y se va solo, y vuelve con los controles. Mientras sale, no sale
+candado dicen el gesto); al soltar fijo se queda menos de 1 s (0,7) y se va solo; quitarlo con el dedo tarda 0,4 s, y vuelve con los controles. Mientras sale, no sale
 otro aviso. *Por qué:* «que solamente dure un par de segundos y que no tape mucho tiempo». `testSpeedNoticeIsShortIconOnlyAndAlone`
 lo vigila.
+
+El ×2 es vidrio nativo (5 dic 2026): una cápsula «⏩ 2×» con su anillo turquesa que parte del centro de arriba y crece a los dos lados
+pegado al dedo (de 0 donde lo tienes al empezar, a lleno justo en el umbral del candado); al fijarse, el candado sale como una insignia
+de vidrio oscuro con el candado y el aro turquesas (nunca un círculo claro) y se junta de nuevo al quitarlo. Dura exactamente lo que
+el dedo siga puesto: lo vigila un reconocedor de iOS (`FastForwardHold`) que solo avisa «terminó» al levantarlo (con la pulsación
+larga de SwiftUI se quitaba solo a la mitad de un segundo). Sale con un resorte corto, se va rápido y, con «Reducir movimiento», solo
+se desvanece. Vibra una vez por cosa que haces (empezar, fijar, quitar con el dedo), nunca al soltar ni cuando se quita solo.
+`FastForwardRingTests` y `PlayerSpeedPillUITests` lo vigilan.
 
 ### Lo que eliges en el reproductor se ve al tocar (23 nov 2026)
 

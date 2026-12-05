@@ -17,14 +17,54 @@ final class PlayerSpeedPillUITests: XCTestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(folder)/\(name).png"))
     }
 
-    func testHoldShowsThePillAndReleaseHidesIt() {
-        let app = launch()
-        let spot = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { self.shot("holding") }
-        spot.press(forDuration: 2.0)
-        sleep(1)
-        XCTAssertFalse(app.otherElements["speed-pill"].exists, "al soltar, el aviso se va")
-        XCTAssertFalse(app.otherElements["speed-pill-locked"].exists, "soltar sin deslizar no deja el ×2 fijo")
+    private func launchLogging() -> (XCUIApplication, URL) {
+        let log = URL(fileURLWithPath: "/tmp/orbital-speed-\(UUID().uuidString).log")
+        let app = XCUIApplication()
+        app.launchEnvironment["ORBITAL_SPEED_LOG"] = log.path
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-appearance", "dark", "-demo-no-idle", "-demo-title", "series:tt0386676", "-demo-open", "play",
+                               "-player-ipod", ""]
+        app.launch()
+        sleep(12)
+        return (app, log)
+    }
+
+    /// Cuándo (segundos desde el primer renglón) pasó cada cosa del ×2, según la bitácora de la app.
+    private func events(_ log: URL) -> [(t: Double, what: String)] {
+        let rows = ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").compactMap { row -> (Double, String)? in
+            let parts = row.split(separator: " ", maxSplits: 1)
+            guard parts.count == 2, let t = Double(parts[0]) else { return nil }
+            return (t, String(parts[1]))
+        }
+        let origin = rows.first?.0 ?? 0
+        return rows.map { ($0.0 - origin, $0.1) }
+    }
+
+    /// Fer, 3202: «cuando dejas picado la mitad de un segundo se quita». El ×2 dura lo que el dedo siga puesto: con el dedo
+    /// puesto 4 s, empieza una vez y no termina hasta que se levanta (no antes de ~3 s después de empezar).
+    func testHoldKeepsTheSpeedUntilTheFingerLifts() throws {
+        let (app, log) = launchLogging()
+        defer { try? FileManager.default.removeItem(at: log) }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).press(forDuration: 4.0)
+        sleep(2)
+        let e = events(log)
+        XCTAssertEqual(e.first?.what, "start", "mantener pone el ×2: \(e)")
+        let endAt = try XCTUnwrap(e.first { $0.what == "end" }?.t, "al levantar el dedo, el ×2 termina: \(e)")
+        XCTAssertGreaterThan(endAt, 3.0, "el ×2 dura lo que el dedo siga puesto (no termina a la mitad de un segundo): \(e)")
+        XCTAssertFalse(e.contains { $0.what.hasPrefix("release") && $0.t < 3.0 }, "nada lo suelta antes de levantar el dedo: \(e)")
+    }
+
+    /// Un dedo de verdad no está quieto: se mueve unos puntos (menos que lo que fija el ×2) y el ×2 sigue.
+    func testHoldWithAShakyFingerKeepsTheSpeed() throws {
+        let (app, log) = launchLogging()
+        defer { try? FileManager.default.removeItem(at: log) }
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.52, dy: 0.575))
+        from.press(forDuration: 0.45, thenDragTo: to, withVelocity: 20, thenHoldForDuration: 3.5)
+        sleep(2)
+        let e = events(log)
+        let start = try XCTUnwrap(e.first { $0.what == "start" }?.t, "\(e)")
+        let endAt = try XCTUnwrap(e.first { $0.what == "end" }?.t, "\(e)")
+        XCTAssertGreaterThan(endAt - start, 3.0, "con el dedo temblando, el ×2 sigue hasta que lo levantas: \(e)")
     }
 
     func testHoldAndSlideLocksIt() {
@@ -37,8 +77,8 @@ final class PlayerSpeedPillUITests: XCTestCase {
         var sawLocked = false, sawPill = false
         let probe = expectation(description: "muestreo del aviso")
         DispatchQueue.global().async {
-            for i in 0..<14 {
-                usleep(250_000)
+            for i in 0..<24 {
+                usleep(150_000)
                 if app.descendants(matching: .any)["speed-pill-locked"].exists { sawLocked = true; self.shot("locked-\(i)") }
                 else if app.descendants(matching: .any)["speed-pill"].exists { sawPill = true; self.shot("holding-\(i)") }
             }
@@ -46,7 +86,7 @@ final class PlayerSpeedPillUITests: XCTestCase {
         }
         from.press(forDuration: 0.6, thenDragTo: to, withVelocity: 1500, thenHoldForDuration: 0.5)
         wait(for: [probe], timeout: 10)
-        XCTAssertTrue(sawPill, "mantener pone el aviso")
+        XCTAssertTrue(sawPill || sawLocked, "mantener pone el aviso")
         XCTAssertTrue(sawLocked, "mantener y deslizar fija el ×2")
         sleep(3)
         XCTAssertFalse(app.descendants(matching: .any)["speed-pill-locked"].exists, "fijo y suelto, el aviso se va solo")

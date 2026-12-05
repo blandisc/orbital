@@ -40,3 +40,38 @@ struct VideoPinch: UIGestureRecognizerRepresentable {
         }
     }
 }
+
+/// El ×2 con el reconocedor de iOS (Fer, 3202: «cuando dejas picado la mitad de un segundo se quita»). Los gestos de SwiftUI
+/// (pulsación larga + arrastre sin distancia) se podían terminar solos al empezar otro arrastre con el dedo temblando, y el
+/// ×2 se iba aunque el dedo siguiera puesto. Este avisa «empezó» a los 0,3 s, sigue el movimiento del dedo desde donde estaba
+/// al empezar (el anillo parte de 0 ahí) y solo avisa «terminó» cuando el dedo de verdad se levanta (o iOS cancela el toque).
+struct FastForwardHold: UIGestureRecognizerRepresentable {
+    let minimumDuration: TimeInterval
+    let allowableMovement: CGFloat
+    let began: () -> Void
+    /// Cuánto se movió el dedo hacia abajo (negativo, hacia arriba) desde donde estaba al empezar el ×2.
+    let moved: (CGFloat) -> Void
+    let ended: () -> Void
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var startY: CGFloat = 0
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let press = UILongPressGestureRecognizer()
+        press.minimumPressDuration = minimumDuration
+        press.allowableMovement = allowableMovement   // antes de reconocerse; ya reconocido, el dedo se mueve libre
+        press.cancelsTouchesInView = false
+        press.delegate = context.coordinator
+        return press
+    }
+    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+        let y = recognizer.location(in: recognizer.view).y
+        switch recognizer.state {
+        case .began: context.coordinator.startY = y; began()
+        case .changed: moved(y - context.coordinator.startY)
+        case .ended, .cancelled, .failed: ended()
+        default: break
+        }
+    }
+}

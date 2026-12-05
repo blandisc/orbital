@@ -176,7 +176,7 @@ extension DS {
              speedLockPop: CGFloat = 0.4
         /// La insignia del candado: un círculo de vidrio aparte que sale de la cápsula al fijarse (se funde de vuelta al quitarlo);
         /// su tinte turquesa; cuánto crece la cápsula al aparecer (sale de arriba) y el aire que separa la insignia.
-        static let speedBadge: CGFloat = 36, speedBadgeTint: Double = 0.9, speedAppearScale: CGFloat = 0.82, speedAppearDrop: CGFloat = 10
+        static let speedBadge: CGFloat = 36, speedAppearScale: CGFloat = 0.82, speedAppearDrop: CGFloat = 10
         /// El degradado oscuro de arriba (detrás del nombre y el episodio), para leerlos sobre un video claro.
         static let topScrimHeight: CGFloat = 170
         /// El cuadro que se guarda al irse a segundo plano (para tenerlo a la vista al volver): lo más grande que se guarda.
@@ -297,10 +297,10 @@ extension DS {
         /// ×2: cuánto mantener el dedo en la mitad derecha para que arranque (casi al instante, como YouTube).
         static let fastForwardStart = 0.3
         /// Ya fijo, cuánto mantener el dedo para quitarlo (su círculo se vacía en ese rato).
-        static let fastForwardUnlockAfter = 0.8
+        static let fastForwardUnlockAfter = 0.4   // 5 dic 2026: «que sea más rápido que se quite el candado» (antes 0.8)
         /// PO-A: el aviso del ×2 fijo se queda esto al soltar y se va; vuelve con los controles (Fernando, 3 dic 2026: «que
         /// solamente dure un par de segundos y que no tape mucho tiempo»); 5 dic 2026: «dura mucho», a la mitad.
-        static let fastForwardNoticeFor: Duration = .seconds(1)
+        static let fastForwardNoticeFor: Duration = .milliseconds(700)   // 5 dic 2026: antes 1 s; Fer: «más rápido que se quite»
         /// Cada cuánto, como pronto, le pide iOS a la app mirar en segundo plano lo que dejó la TV (iOS decide si y cuándo corre).
         static let inboxRefresh: TimeInterval = 15 * 60
         /// Con la app abierta y algo bajando en Real-Debrid: cada cuánto se pregunta cuánto lleva (R10; la TV, igual: 20 s).
