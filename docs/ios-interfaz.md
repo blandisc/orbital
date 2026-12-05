@@ -292,6 +292,10 @@ falle y que luego busques otra para que continúe. Es que esa no estaba disponib
   cambian al instante y el video sigue donde iba, y volver a la app a los pocos segundos retoma en el mismo cuadro; solo
   «Versión», o un video que de verdad falló, lo piden otra vez (`PlayerModelTests+NoReload`, `testAddingSubtitlesNeverReloadsTheEngine`).
 
+- **Nunca suenan dos** (5 dic 2026, compilación 3191: «se escuchaba el audio doble»): al cerrar o abrir otro video, toda carga,
+  «otra versión» o reconexión del anterior queda sin efecto y su motor se detiene, y en segundo plano no se recarga ni se cambia
+  de versión (se hace al volver, en el mismo punto, sin contar el tiempo fuera contra la versión) (`PlayerModelTests+NuncaDos`).
+
 `PlayerModelTests+Avisos.swift` y `RetryOnlyWhenItFailsTests.swift` lo cuidan. En la TV: pendiente de revisar si su aviso dice lo mismo (registro de paridad).
 - **Si el video no arranca, nada del reproductor tapa el aviso**: ni los controles, ni ±10, ni el iPod, ni «Audio y
   subtítulos» fijo del iPad de pie. El aviso trae sus propios botones («Pedir a la nube», «Cerrar») y es la única salida.

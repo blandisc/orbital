@@ -11,6 +11,10 @@ extension PlayerModel {
 
     /// Abre un video y le pone la velocidad elegida (el motor empieza cada video en 1).
     func loadVideo(_ url: URL, at start: Double) async throws {
+        // La carga es de esta generación desde el primer instante (antes se tomaba justo antes de abrir: si cerrabas o cambiabas de
+        // versión mientras se resolvía el enlace, la carga se creía vigente y el motor abría y sonaba por detrás: audio doble,
+        // 5 dic 2026).
+        let mine = generation
         let src = source.map { "\($0.cached ? "en la nube" : ($0.debrid ? "la nube aún la baja" : "directa")) · \($0.qualitySummary.joined(separator: " "))" } ?? "archivo"
         Self.note("cargar desde \(url.host ?? "archivo") en \(Int(start)) s (\(src))")
         loadStartedAt = clock(); lastLoggedState = ""
@@ -38,12 +42,13 @@ extension PlayerModel {
             await engine.prepare(audioLanguages: audio, subtitleLanguages: subs, externalSubtitles: request.localSubtitles)
             await engine.prepare(titleKey: request.metaID)
         }
-        let mine = generation
+        guard mine == generation, !closing else { throw CancellationError() }   // alguien la dejó atrás mientras se preparaba: ni se abre
         do { try await engine.load(url: target, startAt: start) }
         catch where target != url && !(error is CancellationError) && mine == generation && !closing {
             // La dirección final no abrió (venció, la nube la movió): la del complemento, como antes.
             links.forget(url)
             Self.note("la dirección resuelta no abrió: con la del complemento")
+            guard mine == generation, !closing else { throw CancellationError() }
             try await engine.load(url: url, startAt: start)
         }
         // Mientras abría se pidió otra carga (cambiaste de versión dos veces seguidas): lo que diga el motor ya no es de esta.

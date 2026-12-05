@@ -22,6 +22,8 @@ extension PlayerModel {
 
     /// La app pasó a segundo plano de verdad (no solo el Centro de control): se recuerda si iba sonando.
     public func appDidEnterBackgroundFully() {
+        guard !closing else { return }
+        inBackground = true; backgroundAt = clock()
         guard hasPlayed, phase == .playing, !closing else { return }
         backgrounded = true
         resumeOnForeground = snapshot.state == .playing || snapshot.state == .buffering
@@ -32,6 +34,30 @@ extension PlayerModel {
     /// De vuelta al frente: el motor rearma su video (lo soltó en segundo plano); si no puede, o si el video no vuelve a
     /// avanzar, se vuelve a pedir la misma fuente en el mismo punto (con enlace nuevo si el de Real-Debrid caducó).
     public func appDidBecomeActive() async {
+        let away = backgroundAt.map { max(0, clock().timeIntervalSince($0)) } ?? 0
+        let wasAway = inBackground
+        inBackground = false; backgroundAt = nil
+        if wasAway, !closing {
+            // El tiempo fuera no cuenta contra la versión: el plazo de arranque corre desde que vuelves.
+            if let deadline = startupDeadline { startupDeadline = deadline.addingTimeInterval(away) }
+            if let check = foregroundCheck { foregroundCheck = (check.deadline.addingTimeInterval(away), check.position) }
+            bufferingSince = nil
+            if let recovery = pendingRecovery {
+                pendingRecovery = nil; backgrounded = false; foregroundPending = false
+                switch recovery {
+                case .reload(let position, let resume): startReload(at: position, resume: resume)
+                case .anotherSource(let why): _ = retryWithAnotherSource(why)
+                }
+                return
+            }
+            // Una carga que no llegó a sonar y se quedó congelada fuera: se pide otra vez en el mismo punto, sin esperar el plazo.
+            if !backgrounded, !hasPlayed, phase == .preparing, acceptingSnapshots, !retrying, source != nil,
+               !engineOpened || away >= Self.foregroundStallSeconds {
+                Self.note("la carga se quedó congelada \(Int(away)) s fuera: se pide otra vez en \(Int(loadTarget)) s")
+                startReload(at: loadTarget, resume: true)
+                return
+            }
+        }
         guard backgrounded else { return }
         Self.note("de vuelta a la app (sonaba: \(resumeOnForeground))")
         // Volviste justo mientras se cambiaba de versión: todavía no hay qué rearmar. Se queda pendiente y se revisa en cuanto la
@@ -78,6 +104,7 @@ extension PlayerModel {
     /// (con la lista renovada si ya caducó). Si tampoco abre, se prueba otra fuente como en cualquier corte.
     /// Pide el video otra vez sin esperar a que cargue (para el reloj: él tiene que seguir revisando el plazo).
     func startReload(at position: Double, resume: Bool) {
+        guard !inBackground else { pendingRecovery = .reload(at: position, resume: resume); return }   // al volver
         transition = Task { [weak self] in await self?.reloadCurrentSource(at: position, resume: resume) }
     }
 

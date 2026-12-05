@@ -107,7 +107,7 @@ extension PlayerModel {
             foregroundPending = false
             transition = Task { [weak self] in await self?.appDidBecomeActive() }
         }
-        if let deadline = startupDeadline, now >= deadline, !hasPlayed, phase == .preparing, !retrying {
+        if let deadline = startupDeadline, now >= deadline, !hasPlayed, phase == .preparing, !retrying, !inBackground {
             let why = "no arrancó en \(Int(PlaybackRules.startupTimeout)) s"
             Self.note(why)
             if goBackAfterSwitch() { return }
@@ -136,6 +136,7 @@ extension PlayerModel {
     @discardableResult
     func retryWithAnotherSource(_ why: String = "no volvió a abrir") -> Task<Void, Never>? {
         guard !retrying, !closing else { return transition }
+        guard !inBackground else { pendingRecovery = .anotherSource(why); return transition }   // se decide al volver, no a ciegas
         guard request?.localFile == nil else { fail("No pude abrir el archivo descargado.", .localFile); return nil }
         retrying = true; acceptingSnapshots = false; startupDeadline = nil
         markFailed(source, why)

@@ -347,7 +347,7 @@ public final class PlayerModel: ObservableModel {
             if startAt == nil && !request.fromStart { if let exact = request.startPosition { start = exact } else { start = await resumeStart(resume) } }
             guard mine == generation, !closing else { return }
             startLoading()
-            do { try await loadVideo(file, at: start) } catch { fail("No pude abrir el archivo descargado.", .localFile) }
+            do { try await loadVideo(file, at: start) } catch { guard mine == generation, !closing else { return }; fail("No pude abrir el archivo descargado.", .localFile) }
             return
         }
         let langs = titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular())
@@ -533,10 +533,12 @@ public final class PlayerModel: ObservableModel {
         guard !closing, phase != .closed else { return }
         closing = true
         generation += 1                       // cualquier carga o cambio de episodio en curso queda sin efecto
+        transition?.cancel(); pendingRecovery = nil   // ni «otra versión» ni «volver a pedirlo» siguen por detrás
         consuming?.cancel(); consuming = nil
         let finished = (reachedEnd && endIsReal) || LibraryRules.finished(position: snapshot.position, duration: snapshot.duration, kind: request?.kind)
         // Primero se calla (la pantalla ya se fue); guardar en la red puede tardar.
         await engine.pause()
+        await engine.stop()                   // ya: guardar en la red puede tardar y una carga a medias no debe abrirse mientras tanto
         if !finalReported { await report(.stopped(finished: finished)) }
         phase = .closed
         await engine.stop()
@@ -550,6 +552,13 @@ public final class PlayerModel: ObservableModel {
     public internal(set) var reconnecting = false { didSet { if oldValue != reconnecting { changed() } } }
     var backgrounded = false, playWantedWhileRestoring = false   // tocaste play mientras se rearmaba en pausa
     var foregroundPending = false
+    /// La app está en segundo plano (desde que pasó hasta que vuelve), suene o no: ahí no se recarga ni se cambia de versión
+    /// (el sistema congela el motor y el reloj; antes se recargaba a ciegas y el plazo de 45 s se cumplía 3 min tarde).
+    var inBackground = false
+    var backgroundAt: Date?
+    /// Lo que se quiso hacer estando en segundo plano y espera a que vuelvas.
+    enum Recovery { case reload(at: Double, resume: Bool), anotherSource(String) }
+    var pendingRecovery: Recovery?
     var backgroundPosition = 0.0
     var loadStartedAt = Date.distantPast, startup = StartupStages()
     /// Las direcciones finales de los complementos (`StreamLinks`): la de la app; las pruebas ponen la suya.
