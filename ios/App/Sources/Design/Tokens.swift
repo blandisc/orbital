@@ -311,6 +311,8 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         /// Lo que tarda el salto de la barra de pestañas: lo que se recarga al volver a una pestaña espera esto.
         static let tabSettle: Duration = .milliseconds(450)
         static func base(_ reduce: Bool) -> Animation? { reduce ? nil : .easeOut(duration: DesignTokens.Motion.base) }
+        /// Lo que se va y no debe estorbar (el aviso del ×2 al soltar): la mitad de rápido que `base`.
+        static func fast(_ reduce: Bool) -> Animation? { reduce ? nil : .easeOut(duration: DesignTokens.Motion.fast) }
         static func enter(_ reduce: Bool) -> Animation? { reduce ? nil : .easeOut(duration: DesignTokens.Motion.enter) }
         /// El círculo del ×2 fijo que se vacía parejo mientras mantienes para quitarlo; con «Reducir movimiento», sin animar.
         static func unlockRing(_ reduce: Bool) -> Animation? { reduce ? nil : .linear(duration: DS.Timing.fastForwardUnlockAfter) }

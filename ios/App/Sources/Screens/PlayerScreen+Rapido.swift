@@ -47,7 +47,7 @@ extension PlayerScreen {
         drag.fastForwardLinger = true
         drag.fastForwardLingerTask = Task {
             do { try await Task.sleep(for: DS.Timing.fastForwardNoticeFor) } catch { return }   // cancelada: otro ×2 la reemplazó
-            withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLinger = false }
+            withAnimation(DS.Motion.fast(reduceMotion)) { drag.fastForwardLinger = false }
         }
     }
 
@@ -141,7 +141,7 @@ extension PlayerScreen {
     func endFastForward(_ model: PlayerModel, force: Bool = false) {
         guard drag.isFastForwarding, force || !drag.fastForwardLocked else { return }
         drag.fastForwardLingerTask?.cancel()
-        withAnimation(DS.Motion.base(reduceMotion)) {
+        withAnimation(DS.Motion.fast(reduceMotion)) {   // el aviso se va rápido (Fer, 5 dic 2026)
             drag.isFastForwarding = false; drag.fastForwardLocked = false; drag.fastForwardLinger = false
         }
         AccessibilityNotification.Announcement("Velocidad normal").post()

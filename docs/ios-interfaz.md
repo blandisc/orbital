@@ -288,6 +288,9 @@ falle y que luego busques otra para que continúe. Es que esa no estaba disponib
 - Lo que ya suena no se cambia solo por otra versión salvo que de verdad falle: una duración corta de un momento (el motor
   abriendo el archivo) no es el aviso de Real-Debrid, «otra versión» nunca vuelve a cargar el mismo archivo (aunque venga
   de otro torrent) y toda versión que se da por fallida queda en la bitácora con su motivo (`markFailed`).
+- **Lo que eliges dentro del reproductor no lo recarga** (5 dic 2026): subtítulos (los de internet también), audio y velocidad
+  cambian al instante y el video sigue donde iba, y volver a la app a los pocos segundos retoma en el mismo cuadro; solo
+  «Versión», o un video que de verdad falló, lo piden otra vez (`PlayerModelTests+NoReload`, `testAddingSubtitlesNeverReloadsTheEngine`).
 
 `PlayerModelTests+Avisos.swift` y `RetryOnlyWhenItFailsTests.swift` lo cuidan. En la TV: pendiente de revisar si su aviso dice lo mismo (registro de paridad).
 - **Si el video no arranca, nada del reproductor tapa el aviso**: ni los controles, ni ±10, ni el iPod, ni «Audio y
@@ -305,6 +308,10 @@ arriba… porque no es muy consistente»; decidió «Me gusta la F1».
   hay: la fila se reparte sin hueco (tres o cuatro). Si los nombres no caben enteros en un renglón (SE con letra grande, letra
   de accesibilidad), pasan a 2×2; la letra no se achica para que quepan.
 - **Guardar** dice «Guardar» o, ya en alguna parte, «Guardada» (la palabra de la TV) con el marcador lleno y el color del arte.
+  Desde el 5 dic 2026 dice **dónde** está, con las palabras del menú «¿Cómo vas con…?»: «En Mi lista», «Viendo», «La dejé» (una
+  vista que sigue en Mi lista dice «En Mi lista»; si no, «Guardada»), igual en series y en películas. La campana de ese menú
+  («Avisarme de episodios nuevos») es un renglón con palomita como los demás, no un interruptor: apagarla quita la palomita al
+  momento y sale «Sin avisos…» con «Deshacer».
   En qué lista está («Viendo», «En Mi lista»…) se ve al tocarlo. «Vista» ya no va en ese menú cuando está su mosaico.
 - **Descargar** en una serie pregunta qué con el menú del sistema: este episodio, los siguientes, «Temporada N» con lo que
   pesa lo que falta (y si no cabe) y toda la serie; «Elegir versión…» aparte. Bajando o lista, el mismo menú suma la temporada y
@@ -1910,3 +1917,13 @@ Fernando eligió EC-A, NM-A, DT-A, TM-A y FR-A («vamos con tus recomendaciones�
 Lo vigilan `DesignRulesTests+OnArt` (`testTheNameIsSaidOnce`, `testCardsHaveNoFocusRingNorEndTime`, `testComingSoonIsPosters`,
 `testCardsComeInThreeSizes`, `testDarkBandsFadeIntoThePage`)
 y `testSelectorsShareOneSize`. La TV: en `docs/producto/paridad-registro.md`.
+
+## La vibración es de tu toque
+
+**Una vibración nunca sale de lo que llega al abrir la pantalla** (5 dic 2026, Fernando: abrir una serie ya guardada vibraba «como
+si la estuvieras guardando»). Lo guardado, lo visto, los favoritos y lo marcado en una lista cargan después de abrir y cambian de
+valor; si la vibración mira ese valor, suena sola. Por eso `dsFeedback` se dispara con un contador que sube en el toque de la
+persona (`saveBuzz` en el botón de estado, `taps` en `DSRow`, `marked` en el episodio), jamás con el estado. La palomita de «Visto»
+no vibra por sí misma. (Reemplaza la espera de 0,8 s tras cargar, que fallaba si el dato llegaba después.) Lo vigila
+`DesignRulesTests.testHapticsFireOnTapsNotOnLoadedState`; la campana y el mosaico de estado, `testTurningOffTheBellChangesItsRow` y
+`testStatusTileSaysWhereItIs`.

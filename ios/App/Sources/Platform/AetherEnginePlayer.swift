@@ -305,13 +305,10 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
     func setPictureInPictureActive(_ active: Bool) {
         engine.pictureInPictureActive = active
         if active { pipDuringBackground = true }
-        // Nunca se rearma con la ventana abierta: el rearme cambia la capa del video, la ventana de PiP se quedaba sin
-        // subtítulos (o se cerraba y se volvía a abrir sola) (Fernando, 25 nov 2026). Se rearma antes, ya en la app
-        // (`scheduleNativeSubtitleReload`).
-        if active { nativeReload?.cancel() } else if nativeReloadPending { scheduleNativeSubtitleReload() }
         // En la ventana de PiP el subtítulo que dibujamos encima del video no existe: AVKit dibuja el suyo (la pista de
         // texto nativa del motor) mientras la ventana está fuera, y al volver a la app se quita (vuelve el nuestro).
-        // No hay equivalente para subtítulos de imagen (PGS); los que se agregan después de cargar entran al rearmar (`addSubtitle`).
+        // Los subtítulos de internet sumados a media reproducción no salen en esa ventana: nunca se rearma el video por eso
+        // (Fernando, 5 dic 2026: «le puse subtítulos y recargó todo el capítulo»; y al volver a la app, recargaba solo).
         // Encender la pista nativa arranca la lectura de subtítulos del archivo: en el mismo instante en que la ventana se abre
         // sola al salir de la app, el video se trababa (Fernando, 25 nov 2026). Se enciende un momento después, ya abierta;
         // al cerrarla se apaga al instante.
@@ -350,33 +347,12 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
         engine.selectAudioTrack(index: id)
     }
     func selectSubtitle(_ id: Int?) async { if let id { engine.selectSubtitleTrack(index: id) } else { engine.clearSubtitle() } }
-    /// Un subtítulo sumado a media reproducción: el motor lo dibuja encima al instante. Antes se rearmaba la sesión en cada
-    /// uno (para que también saliera en la ventana de PiP) y probar varios trababa y reiniciaba el video; ahora se rearma una
-    /// sola vez y solo si abres la ventana de PiP (`setPictureInPictureActive`).
+    /// Un subtítulo sumado a media reproducción: el motor lo dibuja encima al instante y el video sigue donde iba. Nunca se
+    /// rearma la sesión por esto (antes, 6 s después de elegirlo —o al volver a la app— se recargaba el capítulo entero).
     func addSubtitle(url: URL, language: String?) async {
         let track = engine.addExternalSubtitleTrack(ExternalSubtitleTrack(url: url, name: language ?? "Externo", language: language))
         engine.selectSubtitleTrack(index: track.id)
-        scheduleNativeSubtitleReload()
     }
-    /// Los subtítulos de internet entran a la pista nativa (la que dibuja la ventana de PiP) rearmando la sesión en el mismo
-    /// punto, una sola vez y dentro de la app: cuando dejas de probar versiones unos segundos (probar varias ya no traba el
-    /// video) y nunca con la ventana de PiP abierta.
-    private var nativeReload: Task<Void, Never>?
-    private var nativeReloadPending = false
-    private func scheduleNativeSubtitleReload() {
-        nativeReload?.cancel()
-        nativeReloadPending = true
-        nativeReload = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(Self.nativeReloadQuiet))
-            guard let self, !Task.isCancelled, !self.engine.pictureInPictureActive, self.engine.sessionReloadRefusal == nil else { return }
-            let rate = self.currentRate
-            self.nativeReloadPending = false
-            try? await self.engine.reloadAtCurrentPosition()
-            if rate != 1 { self.engine.setRate(rate) }
-        }
-    }
-    /// Cuánto sin tocar los subtítulos antes de pasarlos a la pista nativa.
-    private static let nativeReloadQuiet: Double = 6
 
     /// En segundo plano y en pausa, pasada la ventana de gracia (la pide de 60 s, pero iOS solo presta ~30 s antes de suspender
     /// la app), AetherEngine suelta el decodificador y la conexión

@@ -51,3 +51,16 @@ extension DesignRulesTests {
         XCTAssertEqual(picker.components(separatedBy: ".buttonBorderShape(").count - 1, 1, "Temporadas: una sola forma para todas")
     }
 }
+
+extension DesignRulesTests {
+    /// Poner subtítulos (los de internet también) no recarga el video: el motor los dibuja encima y sigue donde iba. Solo
+    /// volver de segundo plano con el motor suelto puede rearmar la sesión (Fer, 5 dic 2026).
+    func testAddingSubtitlesNeverReloadsTheEngine() throws {
+        let file = try XCTUnwrap(try sources(["Platform"]).first { $0.name == "AetherEnginePlayer.swift" })
+        let text = file.lines.joined(separator: "\n")
+        let start = try XCTUnwrap(text.range(of: "func addSubtitle(url:"))
+        let body = String(text[start.lowerBound...].prefix(400))
+        XCTAssertFalse(body.contains("reloadAtCurrentPosition") || body.contains("scheduleNative"), "addSubtitle no rearma la sesión")
+        XCTAssertFalse(text.contains("scheduleNativeSubtitleReload"), "ningún temporizador recarga el video por los subtítulos")
+    }
+}

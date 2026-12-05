@@ -266,9 +266,6 @@ extension DS {
     enum Timing {
         /// Lo que cuenta minutos a la vista («Llevas 12 min»): se vuelve a pintar cada minuto, no antes.
         static let minute: TimeInterval = 60
-        /// Al abrir un título, lo que ya marcaste (Vista, En Mi lista) llega en cuanto carga: el botón de estado no vibra hasta
-        /// pasados estos segundos de cargada la ficha, para que solo vibre lo que cambias tú.
-        static let statusHapticSettle = 0.8
         /// Una imagen que falló se vuelve a pedir tras estos segundos mientras siga en pantalla (`RemoteImage`).
         static let imageRetries: [Double] = [3, 10, 30, 60]
         /// Rayas pintadas a los lados (`PictureBars`): cada cuánto se mira un cuadro del video que suena, y cuántas veces como mucho
@@ -299,8 +296,8 @@ extension DS {
         /// Ya fijo, cuánto mantener el dedo para quitarlo (su círculo se vacía en ese rato).
         static let fastForwardUnlockAfter = 0.8
         /// PO-A: el aviso del ×2 fijo se queda esto al soltar y se va; vuelve con los controles (Fernando, 3 dic 2026: «que
-        /// solamente dure un par de segundos y que no tape mucho tiempo»).
-        static let fastForwardNoticeFor: Duration = .seconds(2)
+        /// solamente dure un par de segundos y que no tape mucho tiempo»); 5 dic 2026: «dura mucho», a la mitad.
+        static let fastForwardNoticeFor: Duration = .seconds(1)
         /// Cada cuánto, como pronto, le pide iOS a la app mirar en segundo plano lo que dejó la TV (iOS decide si y cuándo corre).
         static let inboxRefresh: TimeInterval = 15 * 60
         /// Con la app abierta y algo bajando en Real-Debrid: cada cuánto se pregunta cuánto lleva (R10; la TV, igual: 20 s).
