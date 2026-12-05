@@ -262,8 +262,9 @@ struct PlayerScreen: View {
             // con los controles escondidos queda solo, abajo a la derecha, como en Netflix o Infuse. Con los controles a la
             // vista (en pausa, o con la ventana de PiP afuera) ya va dentro de ellos: antes salía dos veces.
             // En vertical va justo debajo del video, a la derecha (donde sale con los controles); antes quedaba al pie de la
-            // pantalla, lejos de la imagen. Con un error a la vista, no.
-            else if !controlsShown && !padlock.locked && ipod == nil && !failed(model) && model.skipIntroTo != nil {
+            // pantalla, lejos de la imagen. Con un error a la vista, no. Solo se queda unos segundos (`skipFloats`); luego se va y
+            // vuelve con los controles al tocar la pantalla.
+            else if !controlsShown && !padlock.locked && ipod == nil && !failed(model) && model.skipFloats {
                 if landscape {
                     VStack { Spacer(); HStack { Spacer(); skipIntro(model) } }.padding(DS.Space.s6).transition(.opacity)
                 } else {
@@ -505,8 +506,8 @@ struct PlayerScreen: View {
         .onChange(of: landscape) {
             PlayerModel.note("giro a \(landscape ? "horizontal" : "vertical")")
             framing.rotatedAt = Date()
-            Task { @MainActor in
             fastForwardRotated()
+            Task { @MainActor in
                 try? await Task.sleep(nanoseconds: DS.Timing.rotationSettle)
                 holder.engine.setZoom(engineZoom)
                 PlayerModel.note("acomodo tras girar: \(geometryNote)")
