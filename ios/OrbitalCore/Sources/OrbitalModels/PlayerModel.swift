@@ -69,7 +69,11 @@ public final class PlayerModel: ObservableModel {
     public internal(set) var source: Source? { didSet { if oldValue != source { changed() } } }
     public internal(set) var sourceChoices: [Source] = [] { didSet { if oldValue != sourceChoices { changed() } } }
     public internal(set) var upNext: UpNext? { didSet { if oldValue != upNext { changed() } } }
-    public internal(set) var skipIntroTo: Double? { didSet { if oldValue != skipIntroTo { changed() } } }
+    public internal(set) var skipIntroTo: Double? { didSet { if oldValue != skipIntroTo { changed(); startSkipFloat() } } }
+    /// «Saltar intro» solo, sin los controles: unos segundos de video y se va (con los controles a la vista sigue ahí).
+    public internal(set) var skipFloats = false { didSet { if oldValue != skipFloats { changed() } } }
+    var skipFloatEnd: Double?
+    var skipFloatUntil: Double = 0
     /// Qué se salta con el botón: la intro o el resumen («Anteriormente en…»).
     public enum SkipKind: Sendable, Equatable { case intro, recap }
     public internal(set) var skipKind: SkipKind = .intro { didSet { if oldValue != skipKind { changed() } } }
@@ -310,7 +314,7 @@ public final class PlayerModel: ObservableModel {
         failedSources = []; hasPlayed = false; playbackSettled = false; startupDeadline = nil; lastSnapshotAt = nil; watchedUnsaved = 0
         scrobbleStarted = false; scrobblePlaying = false; rescrobbleAfterSeek = false; lastGoodPosition = 0
         tracksApplied = false; addedExternalSubtitle = false; knownSubtitleIDs = []; preloadedNext = false
-        upNext = nil; upNextDeadline = nil; upNextDismissed = false; skipIntroTo = nil; skipAnchor = nil; skipLastPosition = nil; skipUserTarget = nil; skipPressedTo = nil; skipStart = nil; reachedEnd = false; finalReported = false
+        upNext = nil; upNextDeadline = nil; upNextDismissed = false; skipIntroTo = nil; skipFloatEnd = nil; skipAnchor = nil; skipLastPosition = nil; skipUserTarget = nil; skipPressedTo = nil; skipStart = nil; reachedEnd = false; finalReported = false
         pendingResumeFraction = nil
         notice = nil; attempts = 0; lastNotice = nil; debridHealth = nil; rd = PlayerDebridState(); lastSave = clock(); snapshot = EngineSnapshot(state: .loading); source = nil; sourceChoices = []; search = nil
         acceptingSnapshots = false; retrying = false; nextLocal = nil; choicesAt = .distantPast

@@ -30,6 +30,7 @@ extension PlayerModel {
 
     /// «Saltar intro» / «Saltar resumen»: primero los capítulos del archivo; si no los trae, las marcas de la comunidad.
     func updateSkipIntro(_ s: EngineSnapshot) {
+        defer { skipFloats = skipIntroTo != nil && skipIntroTo == skipFloatEnd && s.position < skipFloatUntil }
         if demoPinned { return }
         // Un salto atrás que no pediste es el motor rearmándose (al sumar un subtítulo de internet pasa un momento por 0:00), no
         // donde vas: como al volver a la app, hasta que la posición regresa a donde ibas no hay botón (Fernando, 29 nov 2026:
@@ -86,6 +87,18 @@ extension PlayerModel {
             r.map { "\(name) \(Int($0.lowerBound))–\(Int($0.upperBound))" }
         }
         return parts.isEmpty ? "ninguna" : parts.joined(separator: " · ")
+    }
+
+    /// Cuántos segundos de video se queda «Saltar intro» solo en pantalla (Fernando, 5 dic 2026: «que solamente dure en
+    /// pantalla unos segundos y después desaparezca»). Un tropiezo de carga a media intro no vuelve a empezar la cuenta: es
+    /// por tramo (su final), no por cada vez que el botón regresa.
+    public static let skipFloatSeconds: Double = 8
+
+    func startSkipFloat() {
+        guard let end = skipIntroTo, end != skipFloatEnd else { return }
+        skipFloatEnd = end
+        skipFloatUntil = snapshot.position + Self.skipFloatSeconds
+        skipFloats = true
     }
 
     /// Cuánto puede seguir puesta el ancla de «volver a la app» con el video ya sonando.
