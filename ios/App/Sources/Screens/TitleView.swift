@@ -559,7 +559,7 @@ struct TitleView: View {
     }
 
     /// Los episodios en tarjetas de lado: solo iPad y Mac con ventana ancha; el iPhone, aunque sea ancho (Duo abierto), va en lista.
-    var episodesAsCards: Bool { sizeClass == .regular && (ThisDevice.isPad || ThisDevice.isMac) }
+    var episodesAsCards: Bool { sizeClass == .regular && (ThisDevice.titleTabs || ThisDevice.isMac) }   // la ficha de tableta (iPad) y la Mac; el Duo abierto, lista
 
     /// La versión de la serie (lo que recuerda: latino, castellano, inglés…); tocarla elige otra «desde aquí».
     @ViewBuilder private func episodes(_ model: TitleModel) -> some View {

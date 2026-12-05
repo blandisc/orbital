@@ -7,7 +7,7 @@ extension DesignRulesTests {
         let files = try sources(["Screens"])
         let view = try XCTUnwrap(files.first { $0.path == "Screens/TitleView.swift" })
         let text = view.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
-        XCTAssertTrue(text.contains("var episodesAsCards: Bool { sizeClass == .regular && (ThisDevice.isPad || ThisDevice.isMac) }"),
+        XCTAssertTrue(text.contains("var episodesAsCards: Bool { sizeClass == .regular && (ThisDevice.titleTabs || ThisDevice.isMac) }"),
                       "las tarjetas de lado de los episodios son solo del iPad y la Mac")
         let start = try XCTUnwrap(text.range(of: "private func episodes("), "falta episodes(")
         let episodes = String(text[start.lowerBound...].prefix(2500))
