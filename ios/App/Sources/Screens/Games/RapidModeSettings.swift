@@ -10,6 +10,7 @@ struct RapidModeSection: View {
     @State private var state: RapidMode.State? = RapidModeProbe.quickState()
     @State private var importing = false
     @State private var pairing = false
+    @State private var showsInfo = false
     @State private var importFailed = false
     /// Sube al importar: vuelve a mirar el aparato dentro de `.task` (se cancela solo), sin un `Task` suelto.
     @State private var probeAgain = 0
@@ -21,7 +22,14 @@ struct RapidModeSection: View {
                 Section {
                     LabeledContent {
                         Text(Self.status(state)).foregroundStyle(state == .ready ? DS.accent : DS.textMuted)
-                    } label: { Label("Modo rápido", systemImage: "bolt") }
+                    } label: {
+                        HStack(spacing: 0) {
+                            Label("Modo rápido", systemImage: "bolt")
+                            DSInfoButton(label: "Qué es el modo rápido") { showsInfo = true }.accessibilityIdentifier("rapid-mode-info-button")
+                                .appSheet(isPresented: $showsInfo) { RapidModeInfoSheet() }
+                                .task { if Demo.isOn, Demo.has("-demo-rapid-info") { try? await Task.sleep(for: DS.Games.demoLaunch); showsInfo = true } }   // capturas de la ⓘ
+                        }
+                    }
                     if case .problem(let problem) = state {
                         Button { act(problem.fix) } label: { Label(Self.fixTitle(problem.fix), systemImage: Self.fixIcon(problem.fix)) }
                         // SD-A: con el PIN como arreglo, importar el archivo de StikDebug queda como segunda opción.

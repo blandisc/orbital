@@ -19,6 +19,21 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    # Vista previa del control (4 dic 2026).
+    "Vista previa del control": "Controller preview", "Con el mando, sin botones": "Using a controller, no buttons",
+    "Botones al %lld por ciento": "Buttons at %lld percent", "Sin botones": "No buttons",
+    # Modo rápido: la hoja de la ⓘ (4 dic 2026).
+    "Qué es el modo rápido": "What fast mode is", "Modo rápido": "Fast mode", "Qué hace y qué necesita": "What it does and what it needs",
+    "Los juegos de Xbox, GameCube y PS4 abren más rápido y sin saltar a StikDebug, porque Orbital prende por sí mismo el «modo rápido» del iPhone.": "Xbox, GameCube and PS4 games open faster and without jumping to StikDebug, because Orbital turns on the iPhone's own “fast mode” by itself.",
+    "Qué necesita": "What it needs", "Qué dice cada estado": "What each status means", "Cómo saber que funciona": "How to tell it works",
+    "Emparejar una vez con un PIN": "Pair once with a PIN", "Sin StikDebug. Solo la primera vez.": "No StikDebug. Only the first time.",
+    "La VPN local prendida": "The local VPN on", "Es la que deja a Orbital hablar con tu propio iPhone.": "It lets Orbital talk to your own iPhone.",
+    "Estar en wifi": "Be on Wi‑Fi", "Sin wifi, los juegos se abren con StikDebug, como antes.": "Without Wi‑Fi, games open with StikDebug, like before.",
+    "Todo está en orden: «Jugar» abre el juego directo.": "Everything is in order: “Play” opens the game directly.",
+    "Toca «Emparejar con PIN» y sigue los pasos.": "Tap “Pair with a PIN” and follow the steps.",
+    "Falta emparejar": "Needs pairing", "Falta la VPN": "VPN missing", "Falta wifi": "Wi‑Fi missing",
+    "Préndela en StikDebug y regresa.": "Turn it on in StikDebug and come back.", "Conéctate a una red wifi.": "Connect to a Wi‑Fi network.",
+    "Abre un juego de Xbox o GameCube": "Open an Xbox or GameCube game", "Desde Orbital: debe arrancar directo, sin abrir StikDebug.": "From Orbital: it should start directly, without opening StikDebug.",
     # SD-A (4 dic 2026): emparejar con PIN dentro de Orbital, sin StikDebug.
     "Emparejar con PIN": "Pair with a PIN", "Importar el archivo de StikDebug": "Import StikDebug's file",
     "Orbital se empareja con tu iPhone con un PIN, sin StikDebug. Se hace una sola vez. Si ya tienes el archivo de StikDebug, también puedes importarlo.": "Orbital pairs with your iPhone using a PIN, without StikDebug. You only do it once. If you already have StikDebug's file, you can import it too.",
@@ -2157,7 +2172,7 @@ TRANSLATIONS.update({
 # IJ-A / UJ-3 (3 dic 2026): los ajustes de jugar se eligen una vez para todas las consolas.
 TRANSLATIONS.update({
     "Ajustes para jugar": "Play settings", "GBA": "GBA", "Trayendo tus partidas…": "Getting your saves…", "Está tardando más de lo normal": "This is taking longer than usual",
-    "No abrir": "Don't open", "Tus juegos usan %@": "Your games use %@", "Favorito": "Favorite", "Otras: %@": "Other: %@", "Pide modo rápido": "Needs fast mode", "No se subió": "Not uploaded", "Subiendo…": "Uploading…", "Baja uno de la TV y juégalo sin ella": "Get one from the TV and play without it",
+    "No abrir": "Don't open", "Tus juegos usan %@": "Your games use %@", "Favorito": "Favorite", "Otras: %@": "Other: %@", "Pide modo rápido": "Needs fast mode", "Más": "More", "No guardar en OneDrive": "Don’t keep on OneDrive", "Guardar en OneDrive": "Keep on OneDrive", "¿No guardar %@ en OneDrive?": "Stop keeping %@ on OneDrive?", "Dejarlo": "Leave it", "Se borra la copia de tu OneDrive. El juego se queda en la TV y en tu iPhone. Fuera de casa no se podrá bajar.": "The copy on your OneDrive is deleted. The game stays on the TV and your iPhone. Away from home it won’t be downloadable.", "Aún no se puede bajar fuera de casa": "Can’t be downloaded away from home yet", "La TV no contestó. Revisa que esté prendida.": "The TV didn’t answer. Check that it’s on.", "La TV no pudo guardarlo en tu OneDrive.": "The TV couldn’t save it to your OneDrive.", "La TV lo está guardando en tu OneDrive · %lld\\u{00A0}%": "The TV is saving it to your OneDrive · %lld\\u{00A0}%", "La TV lo guardará en tu OneDrive en cuanto pueda.": "The TV will save it to your OneDrive as soon as it can.", "No se guarda en OneDrive · Fuera de casa no se podrá bajar": "Not kept on OneDrive · Can’t be downloaded away from home", "Baja uno de la TV y juégalo sin ella": "Get one from the TV and play without it",
     "Botones, sonido e idioma valen para todas tus consolas.": "Buttons, sound and language apply to all your consoles.",
     "Con un mando conectado se esconden solos.": "They hide on their own when a controller is connected.",
     "El idioma cambia en los juegos que dejan elegirlo en su consola.": "The language changes in games that let you pick it on their console.",

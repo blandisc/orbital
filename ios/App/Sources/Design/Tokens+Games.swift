@@ -58,6 +58,9 @@ extension DS {
         static let logoBesideBox: CGFloat = 180
         /// La portada de Juegos (HR1): cuántos de tus últimos se deslizan.
         static let heroCount = 3
+        /// La portada de Juegos de pie en el iPhone: más alta que la de Inicio (0.78), un póster casi completo; «Jugar» queda arriba
+        /// del pliegue (4 dic 2026, Fer: «el póster más grande»). Ancho entre alto.
+        static let heroAspect: CGFloat = 0.64
         /// La página de una consola: lo que se baja antes de que su nombre pase a la barra (la vitrina ya salió, PC-A) y hasta
         /// cuántos juegos son «pocos» (sin orden ni filtros, en 2 columnas, PB-A).
         static let consoleTitleAfter: CGFloat = 200
@@ -91,6 +94,18 @@ extension DS {
         static let padStick: CGFloat = 92
         static let padShoulder = CGSize(width: 76, height: 34)
         static let padSeeThrough = 0.45
+        /// La vista previa del control en Ajustes para jugar: un iPhone acostado (19.5 : 9) dibujado a esta escala del de verdad
+        /// (844 pt de ancho), así los botones guardan sus proporciones (`padButton`, `padDpad`, `padStick`, `padShoulder`).
+        static let previewAspect: CGFloat = 19.5 / 9, previewRefWidth: CGFloat = 844
+        /// El gatillo de abajo (LT/RT) es más corto que el bumper; la píldora «Orbital» y la de Start.
+        static let previewPill = CGSize(width: 96, height: 30)
+        /// Cuánto se achica un botón al tocarlo en la vista previa.
+        static let previewPressed: CGFloat = 0.88
+        /// Qué parte del tamaño de verdad ocupa el control en la vista previa (a escala completa se amontonaba) y cuánto se
+        /// separan A B X Y para que su vidrio no se funda en uno solo.
+        static let previewPadShare: CGFloat = 0.8, previewFaceSpread: CGFloat = 1.2
+        /// Lo más que se achica una letra del control para caber en su botón chico.
+        static let previewMinText: CGFloat = 0.6
         /// «Qué tanto se ven» en Ajustes › Juegos › Ajustes para jugar (UJ-3): de casi invisibles a sólidos, como `AjustesDeJuego.opacidad`.
         static let padOpacityRange = 0.2...1.0
         /// UJ-2: el arte que Orbital le deja a la app de consola para su telón: lo bastante para verse nítido a 240 pt, y ligero.

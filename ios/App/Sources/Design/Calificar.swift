@@ -246,7 +246,7 @@ struct RatingQueue: View {
                 Spacer(minLength: DS.Space.s2)
                 RatingStars(value: nil, size: DS.Rating.starTouch, gap: DS.Rating.gapTouch) { if let v = $0 { onRate(row.id, v) } }
             }
-            .swipeActions { Button("No calificar", role: .destructive) { onDismiss(row.id) } }
+            .swipeActions { Button("No calificar", role: .destructive) { onDismiss(row.id) }.tint(DS.danger) }
         }
         .overlay { if rows.isEmpty { DSEmptyState(symbol: "star", title: Text("Nada por calificar")) } }
         .dsInlineTitle("Por calificar")

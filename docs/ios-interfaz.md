@@ -681,6 +681,9 @@ solo «Guardar» tenía «Deshacer».
   deshacer; el segundo espera detrás del primero (`NoticeCenterTests`). «Deshacer» de «La dejé» con varias series regresa
   la campana de las que seguías (`FollowHideTests`), y borrar una descarga la pausa al momento: no sigue bajando mientras
   se puede deshacer, y «Deshacer» la reanuda (`DownloadsReviewTests`).
+- **Todo lo que quita o borra se ve rojo**: el botón que sale al deslizar una fila («Quitar», «Borrar», «Olvidar», «Esconder»)
+  lleva `role: .destructive` y `.tint(DS.danger)`; el tinte de la app lo dejaba blanco (Ajustes › Juegos, 4 dic 2026).
+  `DesignRulesTests+Destructive.swift` lo cuida.
 - **Todo «Quitar de …» de un título avisa con «Deshacer»** (Mi lista, una lista, favoritos y Seguir viendo). Si quitarlo borra
   algo que no se recupera al volver a agregarlo (tu avance en Trakt), sale de la pantalla al instante y del aparato hasta que
   el aviso ya se fue (`HomeModel.dismiss(_:undoWindow:)`, `DS.Timing.undoCommit`). Nació en el recorrido de la Mac del 16 nov
@@ -1134,6 +1137,16 @@ en el del sistema, que sobre el vidrio claro casi no se ve (`DesignRulesTests+Fi
 Si ya conectaste tu TV y hoy no contesta, Inicio lo dice arriba con el mismo aviso de «Sin internet»: «Tu Orbital no
 contesta · Reintentar». Quien nunca conectó una TV no ve nada, ni invitaciones a conectarla; sin internet basta el aviso de
 «Sin internet» (`DesignRulesTests+NoTV.swift`).
+
+### Juegos: se ven sin la TV y con las piezas de siempre (4 dic 2026, prueba de Fer en el iPhone)
+
+Un juego que ya está en el iPhone no pierde su arte ni sus datos porque la TV no conteste: el arte se guarda en archivos al
+abrir la app o Juegos (y, sin TV, con lo que el caché aún tenga), y el arte guardado manda sobre el de la TV. Juegos avisa de
+la TV con el mismo aviso que Inicio (`DegradedNotice`, «Reintentar» y «Descartar»), solo a quien ya tenía una y con internet.
+Toda lista de juegos lleva la línea de datos de la ficha (consola · año · género · tamaño · con qué app), la barra de espacio
+dice qué consolas son las «Otras», y no se arman barras de avance a mano (`DSProgress`). El pie de la ficha no repite lo de
+otra parte (JF-B): el modo rápido se avisa junto a «Jugar», OneDrive lo dice su tarjeta solo si sube o falló, y el mando vive
+en Ajustes y en la pausa. Las cuida `DesignRulesTests+GamesPolish.swift`.
 
 ### Sin conexión nunca se ve como vacío (13 nov 2026)
 
@@ -1891,13 +1904,3 @@ Fernando eligió EC-A, NM-A, DT-A, TM-A y FR-A («vamos con tus recomendaciones�
 Lo vigilan `DesignRulesTests+OnArt` (`testTheNameIsSaidOnce`, `testCardsHaveNoFocusRingNorEndTime`, `testComingSoonIsPosters`,
 `testCardsComeInThreeSizes`, `testDarkBandsFadeIntoThePage`)
 y `testSelectorsShareOneSize`. La TV: en `docs/producto/paridad-registro.md`.
-### Juegos: se ven sin la TV y con las piezas de siempre (4 dic 2026, prueba de Fer en el iPhone)
-
-Un juego que ya está en el iPhone no pierde su arte ni sus datos porque la TV no conteste: el arte se guarda en archivos al
-abrir la app o Juegos (y, sin TV, con lo que el caché aún tenga), y el arte guardado manda sobre el de la TV. Juegos avisa de
-la TV con el mismo aviso que Inicio (`DegradedNotice`, «Reintentar» y «Descartar»), solo a quien ya tenía una y con internet.
-Toda lista de juegos lleva la línea de datos de la ficha (consola · año · género · tamaño · con qué app), la barra de espacio
-dice qué consolas son las «Otras», y no se arman barras de avance a mano (`DSProgress`). El pie de la ficha no repite lo de
-otra parte (JF-B): el modo rápido se avisa junto a «Jugar», OneDrive lo dice su tarjeta solo si sube o falló, y el mando vive
-en Ajustes y en la pausa. Las cuida `DesignRulesTests+GamesPolish.swift`.
-

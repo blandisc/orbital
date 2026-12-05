@@ -19,6 +19,8 @@
   "PlayerMenuRow"
  ],
  "heredadas": [
+  "PinPairingSheet",
+  "RapidModeInfoSheet",
   "ActionTileRow",
   "AddToListSheet",
   "AdvancedFilterSheet",

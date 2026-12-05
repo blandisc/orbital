@@ -10,6 +10,7 @@ struct GamesSettingsView: View {
     static var showsUnfinished: Bool { Demo.isOn }
     @Environment(GamesCatalog.self) private var catalog
     @State private var pads = GamePads()
+    @State private var showsPlay = false   // `-demo-play-settings`: capturas de Ajustes para jugar
     @AppStorage("games.autoSync") private var autoSync = true
     @AppStorage("games.cellular") private var cellular = false
     @AppStorage("games.autoRemove") private var autoRemove = false
@@ -40,6 +41,8 @@ struct GamesSettingsView: View {
                 Text("Quitar un juego del iPhone no toca tus partidas: siguen en la TV.")
             }
         }
+        .navigationDestination(isPresented: $showsPlay) { GamePlaySettings() }
+        .task { if Demo.isOn, Demo.has("-demo-play-settings") { showsPlay = true } }
         .tint(DS.accent)
         .scrollContentBackground(.hidden).background(Backdrop())
         .dsInlineTitle("Juegos")
@@ -103,6 +106,9 @@ struct GamePlaySettings: View {
     var body: some View {
         Form {
             Section {
+                DSGamePadPreview(opacity: settings.opacidad, visible: settings.botones, vibrates: settings.vibracion)
+                    .listRowInsets(EdgeInsets(top: DS.Space.s2, leading: DS.Space.s2, bottom: DS.Space.s4, trailing: DS.Space.s2))
+                    .listRowBackground(Color.clear)
                 Toggle("Botones en pantalla", isOn: $settings.botones)
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
                     Text("Qué tanto se ven")

@@ -59,7 +59,7 @@ struct FollowedSeriesView: View {
         .accessibilityLabel(Text(verbatim: name))
         // Touch: deslizar. Puntero y teclado (iPad, Mac): el menú del renglón. VoiceOver: su acción.
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button("Esconder", systemImage: "eye.slash") { hide(follow, show.imdb) }.tint(DS.danger)   // rojo, como los demás deslizables
+            Button("Esconder", systemImage: "eye.slash", role: .destructive) { hide(follow, show.imdb) }.tint(DS.danger)   // rojo, como los demás deslizables
         }
         .contextMenu { Button("Esconder", systemImage: "eye.slash") { hide(follow, show.imdb) } }
         .accessibilityAction(named: Text("Esconder")) { hide(follow, show.imdb) }

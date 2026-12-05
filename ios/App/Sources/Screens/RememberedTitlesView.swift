@@ -22,7 +22,7 @@ struct RememberedTitlesView: View {
                         Text(verbatim: names[row.id] ?? row.id).recipe(.body)
                         Text.withFlagImages(row.line).recipe(.footnote)
                     }
-                    .swipeActions { Button("Olvidar", role: .destructive) { forget(row.id) } }
+                    .swipeActions { Button("Olvidar", role: .destructive) { forget(row.id) }.tint(DS.danger) }
                 }
             } footer: {
                 Text("Lo que elegiste viendo cada uno; vale aquí y en tu Orbital. Desliza para olvidarlo.")
