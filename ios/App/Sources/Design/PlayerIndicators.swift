@@ -148,7 +148,7 @@ struct DSSpeedPill: View {
     /// X2-A (Fernando, 4 dic 2026): solo «2×», un poco más grande, de vidrio; el anillo turquesa recorre la orilla de la
     /// cápsula y se nota; el candado entra solo al llenarse, y la cápsula se estira para hacerle lugar.
     var body: some View {
-        let fill = locked ? 1 : (holding ? progress : 0)
+        let fill = holding ? progress : (locked ? 1 : 0)   // fijo y manteniendo: se ve vaciarse
         HStack(spacing: DS.Space.s1) {
             Text(verbatim: "2×").font(DS.TextRecipe.cardTitle.font).monospacedDigit()
             if locked {
@@ -163,7 +163,7 @@ struct DSSpeedPill: View {
         .overlay {
             if holding || locked {
                 ZStack {
-                    Capsule().stroke(DS.textFaint, lineWidth: DS.PlayerPanel.speedRingWidth)
+                    Capsule().stroke(DS.textFaint.opacity(DS.PlayerPanel.speedTrack), lineWidth: DS.PlayerPanel.speedRingWidth)
                     Capsule().trim(from: 0, to: fill)
                         .stroke(DS.accent, style: StrokeStyle(lineWidth: DS.PlayerPanel.speedRingWidth, lineCap: .round))
                         .shadow(color: DS.accent, radius: DS.PlayerPanel.speedRingGlow)

@@ -38,7 +38,7 @@ extension PlayerScreen {
             return CGPoint(x: geo.size.width / 2, y: row + DS.Size.touchTarget + DS.Space.s6)
         }
         guard !landscape else { return CGPoint(x: geo.size.width / 2, y: row) }
-        return CGPoint(x: geo.size.width / 2, y: videoRect(in: geo.size).minY + DS.Space.s2 + DS.Size.touchTarget / 2)
+        return CGPoint(x: geo.size.width / 2, y: videoRect(in: geo.size).minY + DS.Size.touchTarget / 2 - DS.Space.s2)   // un poco más arriba (4 dic)
     }
 
     /// Al fijarlo o al soltar ya fijo: el aviso se queda un par de segundos y se va solo.
@@ -100,7 +100,19 @@ extension PlayerScreen {
     /// Manteniendo (sin fijar): moverte hacia arriba o hacia abajo desde donde apoyaste llena el círculo; lleno, se fija.
     func fastForwardDrag(translationY: CGFloat) {
         drag.fastForwardLastMove = translationY
-        guard drag.fastForwardHolding, drag.isFastForwarding, !drag.fastForwardLocked else { return }
+        guard drag.fastForwardHolding, drag.isFastForwarding else { return }
+        if drag.fastForwardLocked {
+            // Fijo: mover el dedo en cualquier lugar lo vacía, igual que moverlo lo llenó (Fernando, 4 dic 2026).
+            let moved = abs(translationY) / DS.Gesture.fastForwardLockDrag
+            guard moved > 0 else { return }
+            drag.fastForwardLockTask?.cancel()
+            withAnimation(nil) { fastForwardProgress = Double(max(0, 1 - moved)) }
+            guard fastForwardProgress <= 0 else { return }
+            withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = false }
+            drag.fastForwardMoveStart = translationY
+            AccessibilityNotification.Announcement("Velocidad 2×, sin fijar").post()
+            return
+        }
         let start = drag.fastForwardMoveStart ?? 0   // desde donde apoyaste el dedo (o desde donde se abrió el candado)
         fastForwardProgress = Double(min(1, abs(translationY - start) / DS.Gesture.fastForwardLockDrag))
         guard fastForwardProgress >= 1 else { return }

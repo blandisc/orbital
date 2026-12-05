@@ -172,7 +172,8 @@ extension DS {
         static let upNextThumb: CGFloat = 96, ring: CGFloat = 22, ringWidth: CGFloat = 2.5
         /// El anillo del ×2 por la orilla de la cápsula (X2-A, 4 dic 2026): más grueso y con brillo para que se note bajo el dedo;
         /// el candado entra con un pequeño rebote al fijarse.
-        static let speedRingWidth: CGFloat = 2.5, speedRingGlow: CGFloat = 3, speedLockPop: CGFloat = 0.4
+        static let speedRingWidth: CGFloat = 1.5, speedRingGlow: CGFloat = 1, speedTrack: Double = 0.5,   // más sutil (Fernando, 4 dic 2026)
+             speedLockPop: CGFloat = 0.4
         /// El degradado oscuro de arriba (detrás del nombre y el episodio), para leerlos sobre un video claro.
         static let topScrimHeight: CGFloat = 170
         /// El cuadro que se guarda al irse a segundo plano (para tenerlo a la vista al volver): lo más grande que se guarda.
