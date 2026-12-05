@@ -487,6 +487,8 @@ struct MainTabs: View {
         }
         // Desde una hoja (la «?» de «Versión») primero se cierra: antes Ajustes quedaba detrás de ella (revisión del 30 nov 2026).
         .onChange(of: ui.openSettings) { _, open in if open { ui.openSettings = false; afterCovers { titleHost.hide(); paths[currentTab].append(SettingsRoute()) } } }
+        // Una ficha pedida por una pantalla (`openingTitles`): siempre por la pila, así «Atrás» y las sugerencias no se cruzan.
+        .onChange(of: ui.pushTitle) { _, route in if let route { ui.pushTitle = nil; paths[currentTab].append(route) } }
         // Ajustes › Tus idiomas (N4-A): Ajustes encima y ella abre su página (y apaga la bandera).
         .onChange(of: ui.openLanguages) { _, open in if open { afterCovers { paths[currentTab].append(SettingsRoute()) } } }
         // «Un Simpson al azar» del Centro de control: a Inicio, que abre la ruleta (y apaga la bandera).

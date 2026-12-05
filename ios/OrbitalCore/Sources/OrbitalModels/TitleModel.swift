@@ -294,7 +294,11 @@ public final class TitleModel: ObservableModel {
     /// Lo de la ficha rica: TMDB (elenco, saga, tráiler…; la clasificación en la escala de `uiLanguage`) y la de Trakt, a la vez.
     public func loadExtras() async {
         guard metaID.hasPrefix("tt") else { return }
-        let tmdb = services.tmdb, trakt = services.trakt, kind = kind, metaID = metaID, region = services.appSettings.region, language = services.appSettings.titleLanguage
+        let trakt = services.trakt, kind = kind, metaID = metaID, region = services.appSettings.region, language = services.appSettings.titleLanguage
+        // En el idioma de las fichas (Fer, 5 dic 2026: con la app en inglés, el lema de Yellowjackets salía en español): el
+        // cliente de siempre pide en es-MX; el lema, «Más como esto», la saga y el tráiler siguen al idioma de los títulos.
+        var tmdb = services.tmdb
+        tmdb.language = Localizer.tmdbLanguage(language) ?? "en-US"
         // La calificación de Trakt: la misma que ya se enseñó en Inicio o en una lista (`TraktRatings`); solo se pide si no hay.
         let known = TraktRatings.known(metaID)
         if let known { traktRating = known }

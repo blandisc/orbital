@@ -38,7 +38,7 @@ Ajustes en tu foto, en la esquina derecha de Inicio (siempre a la derecha, en to
    - **Listas**: lo más popular en Netflix, Disney+ y HBO Max en tu país (TMDB), y la **zona de Trakt** (watchlist, tus listas, viendo, recomendadas, tendencia, popular), leída a través de tu Orbital.
 3. **Ficha**: Continuar, Mi lista, Descargar (serie o episodio), temporadas, episodios con estado
    (visto ✓ del bitfield de Stremio, a medias, descargado). Los episodios de una serie van de arriba abajo en el iPhone, también
-   con el Duo abierto; solo el iPad y la Mac los ponen en tarjetas de lado (`testSeriesEpisodesAreAListOnIPhone`). Tocar un título sugerido (saga, «Más como esto») abre su propia ficha y «Atrás» vuelve a la de origen, en iPhone, Duo y iPad (`RelatedTitlesUITests`, con toques; `testRelatedTitlesOpenTheirOwnFicha`).
+   con el Duo abierto; solo el iPad y la Mac los ponen en tarjetas de lado (`testSeriesEpisodesAreAListOnIPhone`). Tocar un título sugerido (saga, «Más como esto») abre su propia ficha y «Atrás» vuelve a la de origen, en iPhone, Duo y iPad (`RelatedTitlesUITests`, con toques; `testRelatedTitlesOpenTheirOwnFicha`). Toda ficha se abre por la pila de la pestaña, nunca con `navigationDestination(item:)`: así abierta, la sugerencia B volvía a poner A encima (Fer, 5 dic 2026; `testNoTitleOpensThroughAnItemDestination`). Lo que dice la ficha (lema, «Más como esto», saga) sale en el idioma de los títulos (`TitleExtrasLanguageTests`).
 4. **Fuentes**: hoja inferior con «Ver / Descargar». Solo fuentes `url` de Real-Debrid. La recomendada
    arranca sola al tocar Continuar; esta hoja es para elegir otra.
 5. **Descargas**: espacio usado, cola, listas para ver sin conexión, «reponer el siguiente».
