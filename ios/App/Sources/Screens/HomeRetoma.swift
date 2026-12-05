@@ -37,7 +37,7 @@ struct HomeRetoma: View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
             TitleLink(route: TitleRoute(kind: "series", metaID: s.id, title: s.name, poster: s.poster), progress: s.progress)
             Text(verbatim: titleName(s.name, id: s.id, kind: "series")).recipe(.footnote).lineLimit(1)
-            Text(where(s)).recipe(.caption, color: DS.textMuted).lineLimit(1)
+            Text(spot(s)).recipe(.caption, color: DS.textMuted).lineLimit(1)
         }
         .frame(width: DS.Poster.railWidth, alignment: .leading)
         .contextMenu {
@@ -46,7 +46,7 @@ struct HomeRetoma: View {
     }
 
     /// «T1 E6 · hace 8 meses».
-    private func where(_ s: DroppedSeries) -> LocalizedStringKey {
+    private func spot(_ s: DroppedSeries) -> LocalizedStringKey {
         let ago = Date(timeIntervalSince1970: s.lastWatched).formatted(.relative(presentation: .named))
         guard let season = s.season, let episode = s.episode else { return "\(ago)" }
         return "T\(String(season)) E\(String(episode)) · \(ago)"
