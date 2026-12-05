@@ -1148,6 +1148,11 @@ dice qué consolas son las «Otras», y no se arman barras de avance a mano (`DS
 otra parte (JF-B): el modo rápido se avisa junto a «Jugar», OneDrive lo dice su tarjeta solo si sube o falló, y el mando vive
 en Ajustes y en la pausa. Las cuida `DesignRulesTests+GamesPolish.swift`.
 
+OneDrive en la ficha (OD-B, 4 dic 2026): la TV guarda sola cada juego, así que la ficha no lo menciona cuando todo está bien y no hay
+tarjeta «OneDrive» en la fila de acciones (parecía un paso por hacer). Su ajuste vive en «Más» («No guardar en OneDrive» / «Guardar en
+OneDrive»). Solo habla, junto a «Jugar» y «Bajar», cuando fuera de casa no se podrá bajar: aún no termina, falló (con su razón y
+«Reintentar») o lo apagaste. La portada de Juegos de pie es más alta que la de Inicio y se desplaza con la página, sin desvanecerse.
+
 ### Sin conexión nunca se ve como vacío (13 nov 2026)
 
 Sin internet (o con Trakt sin contestar) una pantalla no dice «no tienes nada»: dice «Sin conexión» con «Reintentar»
