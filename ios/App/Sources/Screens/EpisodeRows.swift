@@ -25,6 +25,8 @@ struct EpisodeRowView: View {
     var viewings: (() -> Void)?
     @Environment(\.colorScheme) private var scheme
     @Environment(AppEnvironment.self) private var env
+    /// Las veces que TÚ marcaste este episodio como visto: lo único que vibra (que ya salga visto al cargar no vibra).
+    @State private var marked = 0
     private var uiLanguage: String { env.services.appSettings.uiLanguage }
 
     /// El que vas viendo (con avance y sin terminar): se distingue en la lista (O1).
@@ -75,6 +77,7 @@ struct EpisodeRowView: View {
         .frame(width: DS.EpisodeRow.cardWidth, alignment: .leading)
         .opacity(row.airs == nil ? 1 : DS.Opacity.dimmed)
         .contextMenu { if row.airs == nil { actions(download: true) } }
+        .dsFeedback(.success, trigger: marked)
     }
     @ViewBuilder private var bodyContent: some View {
         // El botón de descargar va junto, no dentro, del que reproduce: anidados, tocar la flecha ponía el episodio.
@@ -138,7 +141,7 @@ struct EpisodeRowView: View {
         // Ya visto: «Marcar como no visto» (sale de lo visto aquí y en Trakt).
         if row.watched, let viewings { Button("Tus vistas…", systemImage: "calendar", action: viewings) }
         if row.watched { Button("Marcar como no visto", systemImage: "circle", action: markWatched) }
-        else { Button("Marcar como visto", systemImage: "checkmark.circle", action: markWatched) }
+        else { Button("Marcar como visto", systemImage: "checkmark.circle") { marked += 1; markWatched() } }
         if let playOnTV { Button("Ver en la TV", systemImage: "tv.and.mediabox", action: playOnTV) }
     }
 

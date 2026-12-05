@@ -29,8 +29,9 @@ struct TitleView: View {
     @State var letterboxdInfo: LetterboxdFilmInfo?
     @State private var observer: ModelObserver<TitleModel>
     @State var tint = ArtTint()
-    /// El botón de estado ya puede vibrar: la ficha terminó de cargar (abrir una ya vista no vibra).
-    @State var statusHapticArmed = false
+    /// Cuenta las veces que TÚ guardaste algo desde esta ficha (un toque, no el estado que carga): es lo único que hace vibrar al
+    /// botón de estado. Abrir una ficha ya guardada o vista nunca vibra (5 dic 2026).
+    @State var saveBuzz = 0
     @State var sourcesFor: SourcesTarget?
     @State var rewatch: EpisodeRow?   // EV1: el visto que tocaste («Ya lo viste»)
     /// Elegiste otra fuente para algo que ya tienes descargado: ¿cambiarla?
@@ -509,6 +510,7 @@ struct TitleView: View {
         case .add(let destination):
             await model.toggle(destination)
             guard model.isSaved(in: destination) else { return }   // falló: lo dice el mensaje de la ficha
+            saveBuzz += 1
             env.notify(saved: destination) { saving = true }
         case .remove(let destination):
             await model.toggle(destination)

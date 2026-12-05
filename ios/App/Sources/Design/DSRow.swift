@@ -48,9 +48,12 @@ struct DSRow: View {
     var accessory: Accessory = .none
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// Cuenta tus toques en una fila con palomita: lo único que la hace vibrar. Que la palomita cambie porque llegó una lista o
+    /// se cargó lo guardado (abrir «Guardar en…») no vibra (5 dic 2026).
+    @State private var taps = 0
 
     var body: some View {
-        Button(action: action) {
+        Button { if case .check = accessory { taps += 1 }; action() } label: {
             HStack(spacing: DS.Space.s2) {
                 if let symbol { PanelIcon(symbol: symbol, color: tint) }
                 VStack(alignment: .leading, spacing: 0) {
@@ -67,7 +70,7 @@ struct DSRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(checked ? .isSelected : [])
-        .dsFeedback(.selection, trigger: checked)
+        .dsFeedback(.selection, trigger: taps)
     }
 
     private var checked: Bool { if case .check(true) = accessory { true } else { false } }

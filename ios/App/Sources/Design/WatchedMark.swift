@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// La palomita de «Visto». Al marcar algo como visto (no al aparecer ya visto) el círculo se cierra y la palomita se dibuja, con
-/// un toque de «listo» en la mano: es un pequeño logro y se siente. Con «Reducir movimiento», solo aparece con un fundido.
+/// La palomita de «Visto». Al marcar algo como visto (no al aparecer ya visto) el círculo se cierra y la palomita se dibuja.
+/// Con «Reducir movimiento», solo aparece con un fundido. **No vibra**: `watched` también cambia cuando llega lo que ya viste al
+/// cargar la pantalla, y eso nunca debe sentirse; quien la pone vibra en el toque de la persona (`dsFeedback` con su propio contador).
 struct WatchedMark: View {
     let watched: Bool
     var tint: Color = DS.good
@@ -24,7 +25,6 @@ struct WatchedMark: View {
         }
         .frame(width: DS.WatchedMark.size, height: DS.WatchedMark.size)
         .opacity(drawn > 0 ? 1 : 0)
-        .dsFeedback(.success, trigger: watched) { old, new in !old && new }
         .onChange(of: watched) { _, now in
             // Se dibuja con la entrada de siempre (sin resorte: un trazo que rebota se ve roto); quitarla, con un fundido.
             withAnimation(now ? DS.Motion.enter(reduceMotion) ?? DS.Motion.fade : DS.Motion.fade) { drawn = now ? 1 : 0 }

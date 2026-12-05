@@ -55,7 +55,6 @@ struct SaveView: View {
             DSRow(title: Text("Favoritos"), symbol: DS.Favorites.symbol, tint: DS.Favorites.filled, accessory: .check(m.isFavorite)) {
                 Task { _ = await m.toggleFavorite() }
             }
-            .dsFeedback(.success, trigger: m.isFavorite) { _, now in now }
             .accessibilityIdentifier("save-favorite")
         }
         if m.traktAvailable {

@@ -11,10 +11,12 @@ extension TitleView {
         let follow = env.follow
         let _ = follow.track()
         let status = model.status(dropped: follow.hidden.contains(model.metaID))
-        // F1 (Fernando, 12 nov 2026): «Guardar» o, ya en alguna parte, «Guardada» con el marcador lleno y el color del arte, en un
-        // solo renglón. Dónde está («Viendo», «En Mi lista») se ve al tocarlo; «Vista» es su propio mosaico (antes «Viendo» y
-        // «Vista» se confundían: «¿qué diferencia tiene viendo y vista?»).
-        let label = ActionTileLabel(title: status == .none ? Text("Guardar") : Text("Guardada"), symbol: status == .none ? DS.Symbol.save : DS.Symbol.saved,
+        // F1 (Fernando, 12 nov 2026): «Guardar» o, ya en alguna parte, el marcador lleno y el color del arte, en un solo renglón.
+        // 5 dic 2026 («abrí Lost y no me queda claro en qué está guardada»): el mosaico dice DÓNDE está («En Mi lista», «Viendo»,
+        // «La dejé»), con las mismas palabras del menú, en series y en películas. «Vista» es su propio mosaico (antes «Viendo» y
+        // «Vista» se confundían): una vista que sigue en Mi lista dice «En Mi lista»; si no, «Guardada».
+        let label = ActionTileLabel(title: Self.tileTitle(status, inList: model.inLibrary),
+                                    symbol: status == .none ? DS.Symbol.save : (status == .watching || status == .dropped ? Self.statusSymbol(status) : DS.Symbol.saved),
                                     active: status != .none, tint: artAccent)
         return Group {
             if status == .none {
@@ -25,15 +27,21 @@ extension TitleView {
             }
         }
         .menuStyle(.button).buttonStyle(.plain)
-        .dsFeedback(.success, trigger: status) { _, now in statusHapticArmed && now != .none }
-        .task(id: model.isLoading) {
-            guard !model.isLoading else { return }
-            try? await Task.sleep(for: .seconds(DS.Timing.statusHapticSettle))
-            if !Task.isCancelled { statusHapticArmed = true }
-        }
+        .dsFeedback(.success, trigger: saveBuzz)   // solo tu toque (guardar), nunca el estado que llega al cargar la ficha
         .animation(DS.Motion.base(reduceMotion), value: status)
         .accessibilityValue(status == .none ? Text(verbatim: "") : Self.statusTitle(status))
         .accessibilityIdentifier("title-status")
+    }
+
+    /// Lo que dice el mosaico de estado: dónde está guardada.
+    static func tileTitle(_ status: TitleStatus, inList: Bool) -> Text {
+        switch status {
+        case .none: Text("Guardar")
+        case .inList: Text("En Mi lista")
+        case .watching: Text("Viendo")
+        case .watched: inList ? Text("En Mi lista") : Text("Guardada")
+        case .dropped: Text("La dejé")
+        }
     }
 
     static func statusTitle(_ status: TitleStatus) -> Text {
@@ -83,9 +91,14 @@ extension TitleView {
         } header: { Text("¿Cómo vas con \(titleName(model.title, id: model.metaID, kind: model.kind))?") }
         if series, follow.available {
             Section {
-                Toggle(isOn: Binding(get: { follow.isFollowing(model.metaID) }, set: { on in Task { await setBell(model, follow, on) } })) {
-                    Label("Avisarme de episodios nuevos", systemImage: "bell")
+                // Un renglón como los de arriba (palomita si está prendido): el `Toggle` del sistema dejaba la campana turquesa y sin
+                // palomita al apagarlo, y parecía que seguía prendida (5 dic 2026: «le picas que ya no lo haga y no se quita»).
+                let following = follow.isFollowing(model.metaID)
+                Button { Task { await setBell(model, follow, !following) } } label: {
+                    Label { Text("Avisarme de episodios nuevos") } icon: { Image(systemName: following ? "checkmark" : "bell") }
                 }
+                .accessibilityAddTraits(following ? .isSelected : [])
+                .accessibilityIdentifier("title-bell")
                 .disabled(status == .dropped)
             }
         }
@@ -99,7 +112,7 @@ extension TitleView {
         if status == .dropped { _ = await follow.unhide(model.metaID) }
         let adding = !model.inLibrary
         await model.toggleLibrary()
-        if adding { env.notify(saved: model.saveDestination, undo: true) { Task { await model.toggleLibrary() } } }
+        if adding { saveBuzz += 1; env.notify(saved: model.saveDestination, undo: true) { Task { await model.toggleLibrary() } } }
         else { env.notify(removed: model.saveDestination) { Task { await model.toggleLibrary() } } }
     }
 
@@ -107,6 +120,7 @@ extension TitleView {
     private func showAgain(_ model: TitleModel, _ follow: FollowModel) async {
         guard follow.hidden.contains(model.metaID) else { return }
         if let problem = await follow.unhide(model.metaID, following: false) { env.notify(problem, tone: .error); return }
+        saveBuzz += 1
         env.notify("Otra vez en Seguir viendo", detail: model.title, tone: .info)
     }
 

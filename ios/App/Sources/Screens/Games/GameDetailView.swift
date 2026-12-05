@@ -327,13 +327,14 @@ struct GameDetailView: View {
         .padding(.top, -extra)
     }
 
-    /// CD-B: la palomita de «listo» sobre el arte, con la vibración (la de `WatchedMark`); con «Reducir movimiento», un fundido.
+    /// CD-B: la palomita de «listo» sobre el arte, con su vibración; con «Reducir movimiento», un fundido.
     private var readyMark: some View {
         WatchedMark(watched: celebrating, tint: DS.paper)
             .scaleEffect(DS.Games.readyMarkScale)
             .padding(DS.Space.s4)
             .background { if celebrating { Circle().fill(DS.scrimStrong) } }
             .allowsHitTesting(false)
+            .dsFeedback(.success, trigger: celebrating) { old, new in !old && new }   // llegó «listo» tras bajar el juego, no al abrir
     }
 
     @ViewBuilder private func actions(_ game: GameItem) -> some View {

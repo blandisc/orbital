@@ -6,14 +6,16 @@ import SwiftUI
 struct FavoriteButton: View {
     let isFavorite: Bool
     let action: () -> Void
+    /// Tus toques para agregar: lo único que hace vibrar (que el favorito llegue ya marcado al cargar no vibra).
+    @State private var added = 0
 
     var body: some View {
-        Button(action: action) {
+        Button { if !isFavorite { added += 1 }; action() } label: {
             Image(systemName: isFavorite ? DS.Favorites.symbolFilled : DS.Favorites.symbol)
                 .foregroundStyle(isFavorite ? AnyShapeStyle(DS.Favorites.filled) : AnyShapeStyle(.primary))
                 .contentTransition(.symbolEffect(.replace))
         }
-        .dsFeedback(.success, trigger: isFavorite) { _, now in now }
+        .dsFeedback(.success, trigger: added)
         .accessibilityLabel(isFavorite ? Text("Quitar de favoritos") : Text("Agregar a favoritos"))
         .accessibilityAddTraits(isFavorite ? .isSelected : [])
         .accessibilityIdentifier("title-favorite")
