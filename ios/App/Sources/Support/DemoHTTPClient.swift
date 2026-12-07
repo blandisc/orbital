@@ -215,9 +215,12 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
             let provider = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "with_watch_providers" }?.value
             let own = ranked ? nil : provider.flatMap { Self.demoProviderOffset[$0] }
             let offset = own ?? abs(url.query?.hashValue ?? 0) % Self.demoIMDb.count
-            body = ["results": .array((0..<(ranked ? Self.demoIMDb.count : own != nil ? 4 : 8)).map { i in
-                ["id": .int(100 + (offset + i) % Self.demoIMDb.count), "vote_average": .double(9 - Double(i) / 10), "popularity": .double(100 - Double(i))]
-            })]
+            let count: Int = ranked ? Self.demoIMDb.count : (own != nil ? 4 : 8)
+            let rows: [JSON] = (0..<count).map { (i: Int) -> JSON in
+                let id: Int = 100 + (offset + i) % Self.demoIMDb.count
+                return ["id": .int(id), "vote_average": .double(9 - Double(i) / 10), "popularity": .double(100 - Double(i))]
+            }
+            body = ["results": .array(rows)]
         } else if let id = Int(url.lastPathComponent), id >= 100, Self.demoIMDb.indices.contains(id - 100) {
             let pick = Self.demoIMDb[id - 100]
             body = ["id": .int(id), "title": .string(pick.1), "name": .string(pick.1), "imdb_id": .string(pick.0), "release_date": "2024-03-01", "first_air_date": "2024-03-01"]
