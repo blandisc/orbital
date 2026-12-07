@@ -500,8 +500,7 @@ public final class TitleModel: ObservableModel {
         guard continueVideoID != nil else { return nil }
         let duration = entry?.duration ?? 0, offset = entry?.position ?? 0
         if continueLabel.isResume, duration > offset, offset > 0 { return max(1, PlaybackRules.minutesLeft(duration - offset)) }
-        let runtime = Int(CinemetaParsing.runtimeSeconds(info.runtime) / 60)
-        return runtime > 0 ? runtime : nil
+        return CinemetaParsing.episodeMinutes(info.runtime, kind: kind, episodes: seasons.filter { !$0.isSpecials }.reduce(0) { $0 + $1.episodes.count })
     }
 
     /// Cuánto llevas visto de lo que pone el botón principal (0…1); nil si no ibas a medias.

@@ -313,6 +313,12 @@ falle y que luego busques otra para que continúe. Es que esa no estaba disponib
   subtítulos» fijo del iPad de pie. El aviso trae sus propios botones («Pedir a la nube», «Cerrar») y es la única salida.
   Nació en el recorrido de la Mac (16 nov 2026): en el iPad de pie, «Todavía no está en la nube» quedaba bajo el panel fijo,
   sin ✕ ni «Cerrar» a la vista. `DesignRulesTests+Quitar.swift` (`testNothingCoversThePlayerFailure`) lo cuida.
+### Una serie dice lo que dura un episodio, nunca toda (7 dic 2026)
+
+- Donde una serie dice cuánto dura («42 min por episodio» en «Decide por mí», «terminas a las…» en la ficha) es un episodio:
+  si el dato es de toda la serie (la miniserie «Orgullo y prejuicio» trae «327 min»), se reparte entre sus episodios o no
+  se dice. Lo cuida `CinemetaParsing.episodeMinutes`; `InfuseTests.testSeriesRuntimeIsPerEpisode` falla si se rompe.
+
 ### Las acciones de un título (12 nov 2026)
 
 Fernando, al ver la ficha del iPhone: «integrar los dos botones que están abajo, los de descargar y vista, a estos tres de ahí

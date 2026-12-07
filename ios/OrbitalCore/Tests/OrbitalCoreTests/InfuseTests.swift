@@ -51,4 +51,16 @@ final class InfuseTests: XCTestCase {
         XCTAssertEqual(CinemetaParsing.runtimeSeconds("90"), 5400)
         XCTAssertEqual(CinemetaParsing.runtimeSeconds(""), 0)
     }
+
+    /// Una serie nunca dice lo que dura toda como si fuera un episodio («Orgullo y prejuicio · 327 min por episodio»).
+    func testSeriesRuntimeIsPerEpisode() {
+        XCTAssertEqual(CinemetaParsing.episodeMinutes("327 min", kind: "series", episodes: 6), 54)
+        XCTAssertNil(CinemetaParsing.episodeMinutes("5h 27min", kind: "series", episodes: 0))
+        XCTAssertEqual(CinemetaParsing.episodeMinutes("42 min", kind: "series", episodes: 0), 42)
+        XCTAssertEqual(CinemetaParsing.episodeMinutes("327 min", kind: "movie", episodes: 0), 327)
+        XCTAssertNil(CinemetaParsing.episodeMinutes("", kind: "series", episodes: 6))
+        let meta = JSON.object(["runtime": .string("327 min"), "videos": .array((0...6).map { i in
+            JSON.object(["season": .int(i == 0 ? 0 : 1), "episode": .int(i)]) })])
+        XCTAssertEqual(CinemetaParsing.episodeMinutes(meta: meta, kind: "series"), 54)
+    }
 }
