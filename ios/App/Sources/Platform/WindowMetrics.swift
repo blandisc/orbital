@@ -188,7 +188,7 @@ final class WindowMetrics {
         size = new
         #if !WIDGET_EXTENSION
         // iPhone Duo: abrirlo suelta el giro y cerrarlo lo vuelve a fijar; UIKit vuelve a preguntar las orientaciones.
-        if Self.isLarge(new) != wasLarge { Orientation.refreshSupported() }
+        if Self.isLarge(new) != wasLarge { if Self.isLarge(new) { Orientation.release() } else { Orientation.refreshSupported() } }
         #endif
     }
 
