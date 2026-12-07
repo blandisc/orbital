@@ -18,6 +18,7 @@ debe correr los mismos JSON (M-A, docs/producto/paridad-registro.md).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterable, Sequence
 
 from ..decide import fnv_order
@@ -29,7 +30,7 @@ TURN_NAMES = {"manana": "mañana", "tarde": "tarde", "noche": "noche"}
 
 FATIGUE_RECENT = DAY  # nivel 2: en las 24 h antes de este turno
 FATIGUE_OLD = 7 * DAY  # más de 7 días: como nuevo
-TOP_SHARE = 0.3  # FR-4 A: Tops y tendencias, a lo más el 30 % de los videos del mosaico
+TOP_TENTHS = 3  # FR-4 A: Tops y tendencias, a lo más 3 de cada 10 videos del mosaico (en enteros: `tops * 10 <= 3 * n`)
 DISCOVERY_EVERY = 5  # FR-2 A: uno de cada cinco lugares
 MOSAIC_MIN_VIDEOS = 24  # con poco de lo tuyo (sin Trakt), el tope cede hasta tener esto de videos (un muro de puros juegos no)
 RANK_BUCKET = 8  # dentro del mismo cansancio, los mejores puestos de cada lista van primero (de 8 en 8)
@@ -38,21 +39,41 @@ SEED_REST_DAYS = 5  # sin repetir la de los últimos 5 días
 
 
 # ---------------------------------------------------------------- el día y el turno
-def day_number(t: float, utc_offset: float) -> int:
-    """El número de día de tu calendario (cambia a tu medianoche)."""
-    return int((t + utc_offset) // DAY)
+# La zona: un desfase fijo (segundos) o, en la TV, una función que da el desfase que rige en cada instante (la zona local, con
+# su cambio de horario: `impressions._offset`). El turno es el de la TV cuando hay TV (`/api/foryou` lo manda).
+Zone = float | Callable[[float], float]
 
 
-def turn_of(t: float, utc_offset: float) -> dict:
-    """{day, slot, number, start}: el día del motor (desde las 5:00), su franja, un número que sube de uno en uno con cada
-    turno (`day * 3 + franja`) y cuándo empezó (segundos, el mismo reloj que `t`)."""
-    local = t + utc_offset - TURN_START * 3600
+def offset_at(zone: Zone, t: float) -> float:
+    """El desfase (segundos) que rige en el instante `t`."""
+    return float(zone(t)) if callable(zone) else float(zone)
+
+
+def _instant(wall: float, zone: Zone) -> float:
+    """El instante de una hora de pared local (segundos «como si fuera UTC»), con el desfase de ese instante: dos pasos
+    bastan (5:00, 12:00 y 19:00 nunca caen en el hueco de un cambio de horario)."""
+    guess = wall - offset_at(zone, wall)
+    return wall - offset_at(zone, wall - offset_at(zone, guess))
+
+
+def day_number(t: float, utc_offset: Zone) -> int:
+    """El número de día de tu calendario (cambia a tu medianoche), con piso: `(t + desfase en t) // 86400`."""
+    return int((t + offset_at(utc_offset, t)) // DAY)
+
+
+def turn_of(t: float, zone: Zone) -> dict:
+    """{day, slot, number, start, ends}: el día del motor (desde las 5:00), su franja, un número que sube de uno en uno con
+    cada turno (`day * 3 + franja`), cuándo empezó y cuándo acaba (segundos, el mismo reloj que `t`). El desfase no es fijo:
+    la hora de ahora usa el de `t` y el principio y el fin, el de su propio instante, así la noche en que cambia el horario
+    empieza a las 19:00 de antes del cambio y acaba a las 5:00 de después."""
+    local = t + offset_at(zone, t) - TURN_START * 3600
     day = int(local // DAY)
     hour = (local - day * DAY) / 3600 + TURN_START
     index = next(i for i, (_, until) in enumerate(TURNS) if hour < until)
     begins = (TURN_START, *(until for _, until in TURNS[:-1]))[index]
-    start = day * DAY + begins * 3600 - utc_offset
-    return {"day": day, "slot": TURNS[index][0], "number": day * 3 + index, "start": start}
+    start = _instant(day * DAY + begins * 3600, zone)
+    ends = _instant(day * DAY + TURNS[index][1] * 3600, zone)
+    return {"day": day, "slot": TURNS[index][0], "number": day * 3 + index, "start": start, "ends": ends}
 
 
 # ---------------------------------------------------------------- el cansancio
@@ -72,46 +93,62 @@ def fatigue_map(records: dict[str, list], turn_start: float) -> dict[str, int]:
     return {k: level for k, r in records.items() if (level := fatigue_level(r, turn_start))}
 
 
-def _id(item: dict) -> str:
-    return str(item.get("meta_id") or item.get("key") or "")
+# ---------------------------------------------------------------- la llave de un título
+_IMDB = re.compile(r"tt[0-9]{1,12}")
+
+
+def title_id(item: dict | str) -> str:
+    """Una sola llave por título en todo el motor (lo visto, lo descartado, `fits`, el cansancio y las impresiones): su IMDb
+    («tt…»), de `meta_id`, `imdb` o de la clave («video:tt…», «movie:tt…»). Respaldo, solo si no tiene IMDb: la clave tal cual
+    («game:12»). La misma regla en `core/impressions.js` (`titleId`) y en la copia Swift."""
+    if isinstance(item, str):
+        item = {"key": item}
+    for raw in (item.get("meta_id"), item.get("imdb"), str(item.get("key") or "").rpartition(":")[2]):
+        if raw and _IMDB.fullmatch(str(raw)):
+            return str(raw)
+    return str(item.get("key") or "")
 
 
 def rotated(items: list[dict], turn: int, fatigue: dict[str, int], *, keep_rank: bool = True) -> list[dict]:
-    """El orden de un turno: lo menos cansado primero; con el mismo cansancio, los mejores puestos (de 8 en 8) y luego un
-    revuelto que cambia cada turno (FNV, el mismo del mazo del iPhone)."""
-    order = {id(i): n for n, i in enumerate(items)}
-    return sorted(items, key=lambda i: (fatigue.get(_id(i), 0), order[id(i)] // RANK_BUCKET if keep_rank else 0,
-                                        fnv_order(turn, _id(i))))
+    """El orden de un turno: lo menos cansado primero; con el mismo cansancio, los mejores puestos (de 8 en 8), luego un
+    revuelto que cambia cada turno (`fnv_order`: el `MatchDeckModel.hash` del iPhone sobre «día:id») y, al último, el lugar
+    original (explícito: Swift no garantiza un orden estable)."""
+    keyed = [((fatigue.get(title_id(i), 0), n // RANK_BUCKET if keep_rank else 0, fnv_order(turn, title_id(i)), n), i)
+             for n, i in enumerate(items)]
+    return [i for _, i in sorted(keyed, key=lambda pair: pair[0])]
 
 
 # ---------------------------------------------------------------- el mosaico
 def arrange_mosaic(batches: list[dict], games: list[dict], *, turn: int, fatigue: dict[str, int], watched: Iterable[str] = (),
                    hidden: Iterable[str] = (), discovery: Sequence[dict] = (), size: int = 96, per_source: int = 16) -> list[dict]:
     """El mosaico de un turno. `batches`: [{source, top, items}] (lo tuyo y los Tops, cada una en su orden); `games`: tus
-    juegos (ya elegidos); `discovery`: de dónde sale lo nuevo (crítica, joyas ocultas, nuevo en tus plataformas)."""
-    watched, hidden = set(watched), set(hidden)
+    juegos (ya elegidos); `discovery`: de dónde sale lo nuevo (crítica, joyas ocultas, nuevo en tus plataformas). `size`: cuántas
+    piezas (la TV usa 96; no depende de la pantalla: la pantalla solo decide cuántas se ven a la vez). Todo se compara por
+    `title_id` (lo visto, lo descartado y lo ya puesto): `watched` son IMDb y `hidden`, claves o IMDb."""
+    watched = set(watched)
+    hidden = {title_id(h) for h in hidden}
     seen: set[str] = set()
 
     def fits(item: dict) -> bool:
-        key = item.get("key")
-        return bool(key) and key not in hidden and key not in seen and item.get("meta_id") not in watched
+        key = title_id(item)
+        return bool(key) and key not in hidden and key not in seen and key not in watched
 
     def take(items: list[dict]) -> list[dict]:
         return rotated([i for i in items if fits(i)], turn, fatigue)[:per_source]
 
     # Un título tuyo que también está en un Top (tu watchlist y el N.º 1 de Netflix) cuenta como Top para el 30 %: va primero
     # en esa cola (es de lo tuyo), pero no se cuela por fuera del tope.
-    top_keys = {i.get("key") for b in batches if b.get("top") for i in b["items"]}
+    top_keys = {title_id(i) for b in batches if b.get("top") for i in b["items"]}
     mine = _interleave([take(b["items"]) for b in batches if not b.get("top")])
-    queues = {"mine": iter([i for i in mine if i["key"] not in top_keys]),
-              "tops": iter([i for i in mine if i["key"] in top_keys] + _interleave([take(b["items"]) for b in batches if b.get("top")])),
+    queues = {"mine": iter([i for i in mine if title_id(i) not in top_keys]),
+              "tops": iter([i for i in mine if title_id(i) in top_keys] + _interleave([take(b["items"]) for b in batches if b.get("top")])),
               "fresh": iter(_fresh_first(rotated([i for i in discovery if fits(i)], turn, fatigue, keep_rank=False), fatigue))}
     ahead: dict[str, dict | None] = {}
 
     def peek(name: str) -> dict | None:
         """La siguiente de esa cola que no haya salido ya (una misma película puede venir de dos listas)."""
         item = ahead.get(name)
-        while item is None or item["key"] in seen:
+        while item is None or title_id(item) in seen:
             item = next(queues[name], None)
             if item is None:
                 break
@@ -130,9 +167,10 @@ def arrange_mosaic(batches: list[dict], games: list[dict], *, turn: int, fatigue
         if slot % DISCOVERY_EVERY == DISCOVERY_EVERY - 1 and peek("fresh") is not None:
             item, source = pop("fresh"), "fresh"
         else:
-            room = top_count + 1 <= TOP_SHARE * (slot + 1)
+            # En enteros (sin 0.3 en coma flotante, igual en Swift): cabe un Top más si (tops + 1) * 10 <= 3 * (lugar + 1).
+            room = (top_count + 1) * 10 <= TOP_TENTHS * (slot + 1)
             # Los Tops repartidos: entran cuando les toca (su 30 %), no todos al principio.
-            if room and peek("tops") is not None and (peek("mine") is None or top_count < TOP_SHARE * slot):
+            if room and peek("tops") is not None and (peek("mine") is None or top_count * 10 < TOP_TENTHS * slot):
                 source = "tops"
             else:
                 source = next((n for n in ("mine", "fresh") if peek(n) is not None), "tops" if room else "")
@@ -140,18 +178,18 @@ def arrange_mosaic(batches: list[dict], games: list[dict], *, turn: int, fatigue
         if item is None:
             break
         top_count += source == "tops"
-        seen.add(item["key"])
+        seen.add(title_id(item))
         videos.append(item)
     # Con muy poco de lo tuyo (sin Trakt), el tope dejaría el mosaico sin videos: se completa con Tops hasta MOSAIC_MIN_VIDEOS.
     while len(videos) < MOSAIC_MIN_VIDEOS and (item := pop("tops")) is not None:
-        seen.add(item["key"])
+        seen.add(title_id(item))
         videos.append(item)
     return _mix(videos, [g for g in games if fits(g)], size)
 
 
 def _fresh_first(items: list[dict], fatigue: dict[str, int]) -> list[dict]:
     """El descubrimiento: lo nunca mostrado antes que lo ya visto en pantalla."""
-    return [i for i in items if not fatigue.get(_id(i))] + [i for i in items if fatigue.get(_id(i))]
+    return [i for i in items if not fatigue.get(title_id(i))] + [i for i in items if fatigue.get(title_id(i))]
 
 
 def _mix(videos: list[dict], games: list[dict], size: int) -> list[dict]:
@@ -164,8 +202,8 @@ def _mix(videos: list[dict], games: list[dict], size: int) -> list[dict]:
             for _ in range(count):
                 n = vi if pick is videos else gi
                 if n < len(pick):
-                    if pick[n]["key"] not in keys:
-                        keys.add(pick[n]["key"])
+                    if title_id(pick[n]) not in keys:
+                        keys.add(title_id(pick[n]))
                         out.append(pick[n])
                     if pick is videos:
                         vi += 1
@@ -201,10 +239,12 @@ def pick_mood(moods: list[str], turn: int) -> str | None:
     return round_of(turn // len(moods))[turn % len(moods)]
 
 
-def band_items(fits: list[dict], taken: set[str], turn: int, fatigue: dict[str, int], count: int) -> list[dict]:
-    """Los de la banda: primero lo que no sale en otra fila, cada grupo en el orden del turno (con el cansancio)."""
-    fresh = rotated([i for i in fits if i.get("key") not in taken], turn, fatigue, keep_rank=False)
-    rest = rotated([i for i in fits if i.get("key") in taken], turn, fatigue, keep_rank=False)
+def band_items(fits: list[dict], taken: Iterable[str], turn: int, fatigue: dict[str, int], count: int) -> list[dict]:
+    """Los de la banda: primero lo que no sale en otra fila (`taken`, por `title_id`), cada grupo en el orden del turno (con
+    el cansancio)."""
+    taken = {title_id(k) for k in taken}
+    fresh = rotated([i for i in fits if title_id(i) not in taken], turn, fatigue, keep_rank=False)
+    rest = rotated([i for i in fits if title_id(i) in taken], turn, fatigue, keep_rank=False)
     return (fresh + rest)[:count]
 
 
@@ -216,7 +256,9 @@ def pick_seed(seeds: list[dict], day: int, used: dict[str, int], has_related: Ca
     pool = [s for s in seeds[:SEEDS_MAX] if s.get("imdb")]
     if not pool:
         return None
-    order = sorted(pool, key=lambda s: fnv_order(day, s["imdb"]))
+    # Desempates explícitos (Swift no garantiza un orden estable): el lugar en tu lista va al último.
+    order = [s for _, _, s in sorted(((fnv_order(day, s["imdb"]), n, s) for n, s in enumerate(pool)), key=lambda x: x[:2])]
     rested = [s for s in order if day - used.get(s["imdb"], -10**6) > SEED_REST_DAYS or used.get(s["imdb"]) == day]
-    tired = sorted((s for s in order if s not in rested), key=lambda s: used.get(s["imdb"], 0))
+    tired = [s for _, _, s in sorted(((used.get(s["imdb"], 0), n, s) for n, s in enumerate(order) if s not in rested),
+                                    key=lambda x: x[:2])]
     return next((s for s in rested + tired if has_related(s)), order[0])

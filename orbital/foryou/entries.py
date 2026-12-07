@@ -173,12 +173,13 @@ def tonight(foryou, turn: dict | None = None) -> dict:
     if not source:  # sin Trakt: lo popular de Cinemeta, como el segundo estante del iPhone
         source = _interleave(items("cinemeta", "movie"), items("cinemeta", "series"))
     # El mosaico de Para ti se ve entero (va pasando solo): nada de él se repite en la banda.
-    taken = {i.get("key") for i in foryou.mosaic() or []}
+    # Una sola llave por título (`motor.title_id`: su IMDb; sin él, la clave), la misma del mosaico y de las impresiones.
+    taken = {motor.title_id(i) for i in foryou.mosaic() or []}
     for list_id, kind in BAND_ELSEWHERE:
-        taken |= {i.get("key") for i in items(list_id, kind)[:BAND_AVOID]}
+        taken |= {motor.title_id(i) for i in items(list_id, kind)[:BAND_AVOID]}
     watched = foryou._watched_known()
-    all_ = [i for i in source if i.get("hero") and i.get("meta_id") not in watched]
-    fresh = [i for i in all_ if i.get("key") not in taken]
+    all_ = [i for i in source if i.get("hero") and motor.title_id(i) not in watched]
+    fresh = [i for i in all_ if motor.title_id(i) not in taken]
     moods = [m for m in MOODS if sum(1 for i in fresh if m[2](i)) >= MOOD_MINIMUM
              and sum(1 for i in all_ if m[2](i)) >= BAND_COUNT]
     turn = turn or foryou.turn()

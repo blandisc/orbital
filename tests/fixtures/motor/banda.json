@@ -1,378 +1,122 @@
 {
- "about": "«Para esta noche»: el ánimo del turno (rondas FNV, nunca el del turno anterior) y sus cinco: sin lo que ya viste, primero lo que no sale en otra fila (`elsewhere`, `mosaic`), cada grupo por cansancio y revuelto del turno. Impresiones: {imdb: [primera, última, veces, abierto, previa]}.",
+ "about": {
+  "what": "«Para esta noche», la parte compartida: el ánimo de cada turno (pick_mood: rondas FNV, nunca el del turno anterior si hay otro) y los de la banda (band_items: primero lo que no sale en otra fila, `taken`, y cada grupo por cansancio y revuelto del turno). Qué ánimos alcanzan y el filtro del arte (entries.tonight) son de la TV, distintos a propósito: tests/fixtures/motor-tv/tonight.json.",
+  "format": {
+   "t": "segundos desde 1970 (Double en Swift); `start` y `ends` también",
+   "utc_offset": "el desfase en segundos que rige en ese `t` (no una zona): el número de día es floor((t + utc_offset) / 86400)",
+   "zone": "la zona del caso: {id (IANA), changes: [[desde, desfase], …]}; el turno usa el desfase de cada instante (su principio y su fin, el de su propio instante: la noche del cambio de horario empieza con el de antes)",
+   "turn": "{number, start}: number = día del motor × 3 + franja (mañana 0, tarde 1, noche 2), día del motor = floor((t + desfase − 5 h) / 86400); siempre sale de turn_of real",
+   "hash": "fnv_order(n, id) = FNV-1a de 64 bits sobre los bytes UTF-8 de f\"{n}:{id}\" (n en decimal, con «-» si es negativo) con la mezcla final x ^= x >> 33; x *= 0xff51afd7ed558ccd; x ^= x >> 33: el MatchDeckModel.hash del iPhone (no ChannelSchedule.fnv)",
+   "moods": "ids de la TV (laugh, scare, short, thrill), ordenados por sus bytes antes de usarlos",
+   "id": "una sola llave por título: su IMDb (meta_id, imdb o la clave «video:tt…»); sin IMDb, la clave tal cual",
+   "ties": "todo orden desempata al último por el lugar original (explícito: Swift no garantiza un orden estable)",
+   "top_cap": "en enteros: cabe un Top más si (tops + 1) × 10 <= 3 × (lugar + 1)",
+   "size": "cuántas piezas lleva el mosaico; no depende de la pantalla (la TV usa 96; la pantalla solo decide cuántas se ven)",
+   "impressions": "{id: [primera, última, veces, abierto, previa]} en segundos",
+   "expected": "igualdad exacta: mismas listas en el mismo orden"
+  }
+ },
  "cases": [
   {
-   "name": "un turno",
+   "name": "cuatro ánimos, doce turnos seguidos: nunca el mismo que el anterior",
    "input": {
-    "trend": [
-     {
-      "key": "video:tt5000",
-      "meta_id": "tt5000",
-      "kind": "movie",
-      "title": "T0",
-      "hero": "h0",
-      "genres": [
-       "comedy"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5001",
-      "meta_id": "tt5001",
-      "kind": "movie",
-      "title": "T1",
-      "hero": "h1",
-      "genres": [
-       "comedy"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5002",
-      "meta_id": "tt5002",
-      "kind": "movie",
-      "title": "T2",
-      "hero": "h2",
-      "genres": [
-       "comedy"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5003",
-      "meta_id": "tt5003",
-      "kind": "movie",
-      "title": "T3",
-      "hero": "h3",
-      "genres": [
-       "comedy"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5004",
-      "meta_id": "tt5004",
-      "kind": "movie",
-      "title": "T4",
-      "hero": "h4",
-      "genres": [
-       "comedy"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5005",
-      "meta_id": "tt5005",
-      "kind": "movie",
-      "title": "T5",
-      "hero": "h5",
-      "genres": [
-       "comedy"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5006",
-      "meta_id": "tt5006",
-      "kind": "movie",
-      "title": "T6",
-      "hero": "h6",
-      "genres": [
-       "comedy"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5007",
-      "meta_id": "tt5007",
-      "kind": "movie",
-      "title": "T7",
-      "hero": "h7",
-      "genres": [
-       "comedy"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5010",
-      "meta_id": "tt5010",
-      "kind": "movie",
-      "title": "T10",
-      "hero": "h10",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5011",
-      "meta_id": "tt5011",
-      "kind": "movie",
-      "title": "T11",
-      "hero": "h11",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5012",
-      "meta_id": "tt5012",
-      "kind": "movie",
-      "title": "T12",
-      "hero": "h12",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5013",
-      "meta_id": "tt5013",
-      "kind": "movie",
-      "title": "T13",
-      "hero": "h13",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5014",
-      "meta_id": "tt5014",
-      "kind": "movie",
-      "title": "T14",
-      "hero": "h14",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5015",
-      "meta_id": "tt5015",
-      "kind": "movie",
-      "title": "T15",
-      "hero": "h15",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5016",
-      "meta_id": "tt5016",
-      "kind": "movie",
-      "title": "T16",
-      "hero": "h16",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5017",
-      "meta_id": "tt5017",
-      "kind": "movie",
-      "title": "T17",
-      "hero": "h17",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5020",
-      "meta_id": "tt5020",
-      "kind": "series",
-      "title": "T20",
-      "hero": "h20",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5021",
-      "meta_id": "tt5021",
-      "kind": "series",
-      "title": "T21",
-      "hero": "h21",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5022",
-      "meta_id": "tt5022",
-      "kind": "series",
-      "title": "T22",
-      "hero": "h22",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5023",
-      "meta_id": "tt5023",
-      "kind": "series",
-      "title": "T23",
-      "hero": "h23",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5024",
-      "meta_id": "tt5024",
-      "kind": "series",
-      "title": "T24",
-      "hero": "h24",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5025",
-      "meta_id": "tt5025",
-      "kind": "series",
-      "title": "T25",
-      "hero": "h25",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5030",
-      "meta_id": "tt5030",
-      "kind": "movie",
-      "title": "T30",
-      "hero": "h30",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5031",
-      "meta_id": "tt5031",
-      "kind": "movie",
-      "title": "T31",
-      "hero": "h31",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5032",
-      "meta_id": "tt5032",
-      "kind": "movie",
-      "title": "T32",
-      "hero": "h32",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5033",
-      "meta_id": "tt5033",
-      "kind": "movie",
-      "title": "T33",
-      "hero": "h33",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5034",
-      "meta_id": "tt5034",
-      "kind": "movie",
-      "title": "T34",
-      "hero": "h34",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5035",
-      "meta_id": "tt5035",
-      "kind": "movie",
-      "title": "T35",
-      "hero": "h35",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     }
+    "moods": [
+     "thrill",
+     "laugh",
+     "short",
+     "scare"
     ],
-    "elsewhere": [
-     {
-      "key": "video:tt5000",
-      "meta_id": "tt5000",
-      "kind": "movie",
-      "title": "T0",
-      "hero": "h0",
-      "genres": [
-       "comedy"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5012",
-      "meta_id": "tt5012",
-      "kind": "movie",
-      "title": "T12",
-      "hero": "h12",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     }
-    ],
-    "mosaic": [
-     {
-      "key": "video:tt5001",
-      "meta_id": "tt5001",
-      "kind": "movie",
-      "title": "T1",
-      "hero": "h1",
-      "genres": [
-       "comedy"
-      ],
-      "runtime": 120
-     }
-    ],
-    "watched": [],
-    "impressions": {},
-    "turn": {
-     "number": 62380,
-     "start": 1765000000.0
-    }
+    "turns": [
+     62381,
+     62382,
+     62383,
+     62384,
+     62385,
+     62386,
+     62387,
+     62388,
+     62389,
+     62390,
+     62391,
+     62392
+    ]
    },
    "expected": {
-    "mood": "thrill",
-    "items": [
-     "video:tt5024",
-     "video:tt5025",
-     "video:tt5022",
-     "video:tt5021",
-     "video:tt5020"
+    "moods": [
+     "laugh",
+     "scare",
+     "short",
+     "laugh",
+     "short",
+     "thrill",
+     "scare",
+     "laugh",
+     "scare",
+     "short",
+     "thrill",
+     "laugh"
     ]
    }
   },
   {
-   "name": "el turno siguiente, otro ánimo",
+   "name": "dos ánimos se alternan",
    "input": {
-    "trend": [
+    "moods": [
+     "scare",
+     "laugh"
+    ],
+    "turns": [
+     62381,
+     62382,
+     62383,
+     62384
+    ]
+   },
+   "expected": {
+    "moods": [
+     "scare",
+     "laugh",
+     "scare",
+     "laugh"
+    ]
+   }
+  },
+  {
+   "name": "un ánimo",
+   "input": {
+    "moods": [
+     "short"
+    ],
+    "turns": [
+     62381,
+     62382
+    ]
+   },
+   "expected": {
+    "moods": [
+     "short",
+     "short"
+    ]
+   }
+  },
+  {
+   "name": "sin ánimos",
+   "input": {
+    "moods": [],
+    "turns": [
+     62381
+    ]
+   },
+   "expected": {
+    "moods": [
+     null
+    ]
+   }
+  },
+  {
+   "name": "los cinco de un turno: primero lo que no sale en otra fila",
+   "input": {
+    "fits": [
      {
       "key": "video:tt5000",
       "meta_id": "tt5000",
@@ -462,285 +206,42 @@
       "runtime": 120
      },
      {
-      "key": "video:tt5010",
-      "meta_id": "tt5010",
+      "key": "video:tt5008",
+      "meta_id": "tt5008",
       "kind": "movie",
-      "title": "T10",
-      "hero": "h10",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5011",
-      "meta_id": "tt5011",
-      "kind": "movie",
-      "title": "T11",
-      "hero": "h11",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5012",
-      "meta_id": "tt5012",
-      "kind": "movie",
-      "title": "T12",
-      "hero": "h12",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5013",
-      "meta_id": "tt5013",
-      "kind": "movie",
-      "title": "T13",
-      "hero": "h13",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5014",
-      "meta_id": "tt5014",
-      "kind": "movie",
-      "title": "T14",
-      "hero": "h14",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5015",
-      "meta_id": "tt5015",
-      "kind": "movie",
-      "title": "T15",
-      "hero": "h15",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5016",
-      "meta_id": "tt5016",
-      "kind": "movie",
-      "title": "T16",
-      "hero": "h16",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5017",
-      "meta_id": "tt5017",
-      "kind": "movie",
-      "title": "T17",
-      "hero": "h17",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5020",
-      "meta_id": "tt5020",
-      "kind": "series",
-      "title": "T20",
-      "hero": "h20",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5021",
-      "meta_id": "tt5021",
-      "kind": "series",
-      "title": "T21",
-      "hero": "h21",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5022",
-      "meta_id": "tt5022",
-      "kind": "series",
-      "title": "T22",
-      "hero": "h22",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5023",
-      "meta_id": "tt5023",
-      "kind": "series",
-      "title": "T23",
-      "hero": "h23",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5024",
-      "meta_id": "tt5024",
-      "kind": "series",
-      "title": "T24",
-      "hero": "h24",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5025",
-      "meta_id": "tt5025",
-      "kind": "series",
-      "title": "T25",
-      "hero": "h25",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5030",
-      "meta_id": "tt5030",
-      "kind": "movie",
-      "title": "T30",
-      "hero": "h30",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5031",
-      "meta_id": "tt5031",
-      "kind": "movie",
-      "title": "T31",
-      "hero": "h31",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5032",
-      "meta_id": "tt5032",
-      "kind": "movie",
-      "title": "T32",
-      "hero": "h32",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5033",
-      "meta_id": "tt5033",
-      "kind": "movie",
-      "title": "T33",
-      "hero": "h33",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5034",
-      "meta_id": "tt5034",
-      "kind": "movie",
-      "title": "T34",
-      "hero": "h34",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5035",
-      "meta_id": "tt5035",
-      "kind": "movie",
-      "title": "T35",
-      "hero": "h35",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     }
-    ],
-    "elsewhere": [
-     {
-      "key": "video:tt5000",
-      "meta_id": "tt5000",
-      "kind": "movie",
-      "title": "T0",
-      "hero": "h0",
-      "genres": [
-       "comedy"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5012",
-      "meta_id": "tt5012",
-      "kind": "movie",
-      "title": "T12",
-      "hero": "h12",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     }
-    ],
-    "mosaic": [
-     {
-      "key": "video:tt5001",
-      "meta_id": "tt5001",
-      "kind": "movie",
-      "title": "T1",
-      "hero": "h1",
+      "title": "T8",
+      "hero": "h8",
       "genres": [
        "comedy"
       ],
       "runtime": 120
      }
     ],
-    "watched": [],
+    "taken": [
+     "video:tt5000",
+     "tt5001"
+    ],
     "impressions": {},
     "turn": {
      "number": 62381,
-     "start": 1765025200.0
-    }
+     "start": 1796605200.0
+    },
+    "count": 5
    },
    "expected": {
-    "mood": "laugh",
     "items": [
      "video:tt5003",
      "video:tt5005",
      "video:tt5004",
-     "video:tt5002",
-     "video:tt5006"
+     "video:tt5008",
+     "video:tt5002"
     ]
    }
   },
   {
-   "name": "sin lo que ya viste",
+   "name": "el turno siguiente, otros cinco",
    "input": {
-    "trend": [
+    "fits": [
      {
       "key": "video:tt5000",
       "meta_id": "tt5000",
@@ -830,293 +331,42 @@
       "runtime": 120
      },
      {
-      "key": "video:tt5010",
-      "meta_id": "tt5010",
+      "key": "video:tt5008",
+      "meta_id": "tt5008",
       "kind": "movie",
-      "title": "T10",
-      "hero": "h10",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5011",
-      "meta_id": "tt5011",
-      "kind": "movie",
-      "title": "T11",
-      "hero": "h11",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5012",
-      "meta_id": "tt5012",
-      "kind": "movie",
-      "title": "T12",
-      "hero": "h12",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5013",
-      "meta_id": "tt5013",
-      "kind": "movie",
-      "title": "T13",
-      "hero": "h13",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5014",
-      "meta_id": "tt5014",
-      "kind": "movie",
-      "title": "T14",
-      "hero": "h14",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5015",
-      "meta_id": "tt5015",
-      "kind": "movie",
-      "title": "T15",
-      "hero": "h15",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5016",
-      "meta_id": "tt5016",
-      "kind": "movie",
-      "title": "T16",
-      "hero": "h16",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5017",
-      "meta_id": "tt5017",
-      "kind": "movie",
-      "title": "T17",
-      "hero": "h17",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5020",
-      "meta_id": "tt5020",
-      "kind": "series",
-      "title": "T20",
-      "hero": "h20",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5021",
-      "meta_id": "tt5021",
-      "kind": "series",
-      "title": "T21",
-      "hero": "h21",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5022",
-      "meta_id": "tt5022",
-      "kind": "series",
-      "title": "T22",
-      "hero": "h22",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5023",
-      "meta_id": "tt5023",
-      "kind": "series",
-      "title": "T23",
-      "hero": "h23",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5024",
-      "meta_id": "tt5024",
-      "kind": "series",
-      "title": "T24",
-      "hero": "h24",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5025",
-      "meta_id": "tt5025",
-      "kind": "series",
-      "title": "T25",
-      "hero": "h25",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5030",
-      "meta_id": "tt5030",
-      "kind": "movie",
-      "title": "T30",
-      "hero": "h30",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5031",
-      "meta_id": "tt5031",
-      "kind": "movie",
-      "title": "T31",
-      "hero": "h31",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5032",
-      "meta_id": "tt5032",
-      "kind": "movie",
-      "title": "T32",
-      "hero": "h32",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5033",
-      "meta_id": "tt5033",
-      "kind": "movie",
-      "title": "T33",
-      "hero": "h33",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5034",
-      "meta_id": "tt5034",
-      "kind": "movie",
-      "title": "T34",
-      "hero": "h34",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5035",
-      "meta_id": "tt5035",
-      "kind": "movie",
-      "title": "T35",
-      "hero": "h35",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     }
-    ],
-    "elsewhere": [
-     {
-      "key": "video:tt5000",
-      "meta_id": "tt5000",
-      "kind": "movie",
-      "title": "T0",
-      "hero": "h0",
-      "genres": [
-       "comedy"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5012",
-      "meta_id": "tt5012",
-      "kind": "movie",
-      "title": "T12",
-      "hero": "h12",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     }
-    ],
-    "mosaic": [
-     {
-      "key": "video:tt5001",
-      "meta_id": "tt5001",
-      "kind": "movie",
-      "title": "T1",
-      "hero": "h1",
+      "title": "T8",
+      "hero": "h8",
       "genres": [
        "comedy"
       ],
       "runtime": 120
      }
     ],
-    "watched": [
-     "tt5000",
-     "tt5003",
-     "tt5006",
-     "tt5011",
-     "tt5014",
-     "tt5017",
-     "tt5022"
+    "taken": [
+     "video:tt5000",
+     "tt5001"
     ],
     "impressions": {},
     "turn": {
-     "number": 62380,
-     "start": 1765000000.0
-    }
+     "number": 62382,
+     "start": 1796641200.0
+    },
+    "count": 5
    },
    "expected": {
-    "mood": "thrill",
     "items": [
-     "video:tt5024",
-     "video:tt5025",
-     "video:tt5021",
-     "video:tt5020",
-     "video:tt5023"
+     "video:tt5007",
+     "video:tt5005",
+     "video:tt5004",
+     "video:tt5006",
+     "video:tt5003"
     ]
    }
   },
   {
    "name": "lo mostrado ayer pasa atrás",
    "input": {
-    "trend": [
+    "fits": [
      {
       "key": "video:tt5000",
       "meta_id": "tt5000",
@@ -1206,321 +456,75 @@
       "runtime": 120
      },
      {
-      "key": "video:tt5010",
-      "meta_id": "tt5010",
+      "key": "video:tt5008",
+      "meta_id": "tt5008",
       "kind": "movie",
-      "title": "T10",
-      "hero": "h10",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5011",
-      "meta_id": "tt5011",
-      "kind": "movie",
-      "title": "T11",
-      "hero": "h11",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5012",
-      "meta_id": "tt5012",
-      "kind": "movie",
-      "title": "T12",
-      "hero": "h12",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5013",
-      "meta_id": "tt5013",
-      "kind": "movie",
-      "title": "T13",
-      "hero": "h13",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5014",
-      "meta_id": "tt5014",
-      "kind": "movie",
-      "title": "T14",
-      "hero": "h14",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5015",
-      "meta_id": "tt5015",
-      "kind": "movie",
-      "title": "T15",
-      "hero": "h15",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5016",
-      "meta_id": "tt5016",
-      "kind": "movie",
-      "title": "T16",
-      "hero": "h16",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5017",
-      "meta_id": "tt5017",
-      "kind": "movie",
-      "title": "T17",
-      "hero": "h17",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5020",
-      "meta_id": "tt5020",
-      "kind": "series",
-      "title": "T20",
-      "hero": "h20",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5021",
-      "meta_id": "tt5021",
-      "kind": "series",
-      "title": "T21",
-      "hero": "h21",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5022",
-      "meta_id": "tt5022",
-      "kind": "series",
-      "title": "T22",
-      "hero": "h22",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5023",
-      "meta_id": "tt5023",
-      "kind": "series",
-      "title": "T23",
-      "hero": "h23",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5024",
-      "meta_id": "tt5024",
-      "kind": "series",
-      "title": "T24",
-      "hero": "h24",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5025",
-      "meta_id": "tt5025",
-      "kind": "series",
-      "title": "T25",
-      "hero": "h25",
-      "genres": [
-       "action"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5030",
-      "meta_id": "tt5030",
-      "kind": "movie",
-      "title": "T30",
-      "hero": "h30",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5031",
-      "meta_id": "tt5031",
-      "kind": "movie",
-      "title": "T31",
-      "hero": "h31",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5032",
-      "meta_id": "tt5032",
-      "kind": "movie",
-      "title": "T32",
-      "hero": "h32",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5033",
-      "meta_id": "tt5033",
-      "kind": "movie",
-      "title": "T33",
-      "hero": "h33",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5034",
-      "meta_id": "tt5034",
-      "kind": "movie",
-      "title": "T34",
-      "hero": "h34",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     },
-     {
-      "key": "video:tt5035",
-      "meta_id": "tt5035",
-      "kind": "movie",
-      "title": "T35",
-      "hero": "h35",
-      "genres": [
-       "drama"
-      ],
-      "runtime": 85
-     }
-    ],
-    "elsewhere": [
-     {
-      "key": "video:tt5000",
-      "meta_id": "tt5000",
-      "kind": "movie",
-      "title": "T0",
-      "hero": "h0",
-      "genres": [
-       "comedy"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5012",
-      "meta_id": "tt5012",
-      "kind": "movie",
-      "title": "T12",
-      "hero": "h12",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     }
-    ],
-    "mosaic": [
-     {
-      "key": "video:tt5001",
-      "meta_id": "tt5001",
-      "kind": "movie",
-      "title": "T1",
-      "hero": "h1",
+      "title": "T8",
+      "hero": "h8",
       "genres": [
        "comedy"
       ],
       "runtime": 120
      }
     ],
-    "watched": [],
+    "taken": [],
+    "turn": {
+     "number": 62381,
+     "start": 1796605200.0
+    },
+    "count": 5,
     "impressions": {
-     "tt5020": [
-      1764990000.0,
-      1764990000.0,
+     "tt5000": [
+      1796533200.0,
+      1796533200.0,
       1,
       0,
       0
      ],
-     "tt5021": [
-      1764990000.0,
-      1764990000.0,
+     "tt5001": [
+      1796533200.0,
+      1796533200.0,
       1,
       0,
       0
      ],
-     "tt5022": [
-      1764990000.0,
-      1764990000.0,
+     "tt5002": [
+      1796533200.0,
+      1796533200.0,
       1,
       0,
       0
      ],
-     "tt5023": [
-      1764990000.0,
-      1764990000.0,
+     "tt5003": [
+      1796533200.0,
+      1796533200.0,
       1,
       0,
       0
      ],
-     "tt5024": [
-      1764990000.0,
-      1764990000.0,
+     "tt5004": [
+      1796533200.0,
+      1796533200.0,
       1,
       0,
       0
      ]
-    },
-    "turn": {
-     "number": 62380,
-     "start": 1765000000.0
     }
    },
    "expected": {
-    "mood": "thrill",
     "items": [
-     "video:tt5025",
-     "video:tt5024",
-     "video:tt5022",
-     "video:tt5021",
-     "video:tt5020"
+     "video:tt5005",
+     "video:tt5008",
+     "video:tt5006",
+     "video:tt5007",
+     "video:tt5000"
     ]
    }
   },
   {
-   "name": "sin ánimo que alcance: lo que todos están viendo",
+   "name": "lo mostrado en este turno no reacomoda nada",
    "input": {
-    "trend": [
+    "fits": [
      {
       "key": "video:tt5000",
       "meta_id": "tt5000",
@@ -1544,79 +548,134 @@
       "runtime": 120
      },
      {
-      "key": "video:tt5012",
-      "meta_id": "tt5012",
+      "key": "video:tt5002",
+      "meta_id": "tt5002",
       "kind": "movie",
-      "title": "T12",
-      "hero": "h12",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     },
-     {
-      "key": "video:tt5013",
-      "meta_id": "tt5013",
-      "kind": "movie",
-      "title": "T13",
-      "hero": "h13",
-      "genres": [
-       "horror"
-      ],
-      "runtime": 120
-     }
-    ],
-    "elsewhere": [
-     {
-      "key": "video:tt5000",
-      "meta_id": "tt5000",
-      "kind": "movie",
-      "title": "T0",
-      "hero": "h0",
+      "title": "T2",
+      "hero": "h2",
       "genres": [
        "comedy"
       ],
       "runtime": 120
      },
      {
-      "key": "video:tt5012",
-      "meta_id": "tt5012",
+      "key": "video:tt5003",
+      "meta_id": "tt5003",
       "kind": "movie",
-      "title": "T12",
-      "hero": "h12",
+      "title": "T3",
+      "hero": "h3",
       "genres": [
-       "horror"
+       "comedy"
       ],
       "runtime": 120
-     }
-    ],
-    "mosaic": [
+     },
      {
-      "key": "video:tt5001",
-      "meta_id": "tt5001",
+      "key": "video:tt5004",
+      "meta_id": "tt5004",
       "kind": "movie",
-      "title": "T1",
-      "hero": "h1",
+      "title": "T4",
+      "hero": "h4",
+      "genres": [
+       "comedy"
+      ],
+      "runtime": 120
+     },
+     {
+      "key": "video:tt5005",
+      "meta_id": "tt5005",
+      "kind": "movie",
+      "title": "T5",
+      "hero": "h5",
+      "genres": [
+       "comedy"
+      ],
+      "runtime": 120
+     },
+     {
+      "key": "video:tt5006",
+      "meta_id": "tt5006",
+      "kind": "movie",
+      "title": "T6",
+      "hero": "h6",
+      "genres": [
+       "comedy"
+      ],
+      "runtime": 120
+     },
+     {
+      "key": "video:tt5007",
+      "meta_id": "tt5007",
+      "kind": "movie",
+      "title": "T7",
+      "hero": "h7",
+      "genres": [
+       "comedy"
+      ],
+      "runtime": 120
+     },
+     {
+      "key": "video:tt5008",
+      "meta_id": "tt5008",
+      "kind": "movie",
+      "title": "T8",
+      "hero": "h8",
       "genres": [
        "comedy"
       ],
       "runtime": 120
      }
     ],
-    "watched": [],
-    "impressions": {},
+    "taken": [],
     "turn": {
-     "number": 62380,
-     "start": 1765000000.0
+     "number": 62381,
+     "start": 1796605200.0
+    },
+    "count": 5,
+    "impressions": {
+     "tt5000": [
+      1796608200.0,
+      1796608740.0,
+      2,
+      0,
+      0
+     ],
+     "tt5001": [
+      1796608200.0,
+      1796608740.0,
+      2,
+      0,
+      0
+     ],
+     "tt5002": [
+      1796608200.0,
+      1796608740.0,
+      2,
+      0,
+      0
+     ],
+     "tt5003": [
+      1796608200.0,
+      1796608740.0,
+      2,
+      0,
+      0
+     ],
+     "tt5004": [
+      1796608200.0,
+      1796608740.0,
+      2,
+      0,
+      0
+     ]
     }
    },
    "expected": {
-    "mood": null,
     "items": [
-     "video:tt5013",
      "video:tt5000",
-     "video:tt5012",
-     "video:tt5001"
+     "video:tt5003",
+     "video:tt5005",
+     "video:tt5004",
+     "video:tt5008"
     ]
    }
   }

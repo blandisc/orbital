@@ -2,7 +2,12 @@
 batería de casos que corren las dos»). Cada archivo de `tests/fixtures/motor/` trae sus casos: la entrada (el pool, lo que
 ya viste, las impresiones y el turno) y lo que cada entrada debe abrir. La copia Swift del iPhone corre los mismos JSON.
 
-Regenerar (solo si el cambio es a propósito, y avisando al lado Swift): ORBITAL_UPDATE_MOTOR=1 pytest tests/test_motor_fixtures.py
+Lo que entra: `motor.py` puro (turn_of, day_number, pick_seed, pick_mood, band_items, arrange_mosaic). Qué ánimos alcanzan y
+el filtro del arte de la banda (entries.tonight) son de la TV, distintos a propósito: `tests/test_motor_tonight.py`. El
+formato (bytes del hash, segundos, desfase, desempates, igualdad exacta) va en el `about` de cada JSON.
+
+Regenerar (solo si el cambio es a propósito, y avisando al lado Swift): `python scripts/motor_fixtures.py` (las entradas) y
+ORBITAL_UPDATE_MOTOR=1 pytest tests/test_motor_fixtures.py (lo esperado).
 """
 
 from __future__ import annotations
@@ -13,23 +18,28 @@ from pathlib import Path
 
 import pytest
 
-from orbital.foryou import entries, motor
-from orbital.foryou.impressions import Impressions
+from orbital.foryou import motor
 
 FIXTURES = Path(__file__).parent / "fixtures" / "motor"
 UPDATE = os.environ.get("ORBITAL_UPDATE_MOTOR") == "1"
 
 
-def load(name: str) -> dict:
-    return json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
+def load(name: str, folder: Path = FIXTURES) -> dict:
+    return json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
 
 
-def save(name: str, data: dict) -> None:
-    (FIXTURES / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+def save(name: str, data: dict, folder: Path = FIXTURES) -> None:
+    (folder / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
-def run_cases(name: str, solve) -> None:
-    data = load(name)
+def zone_of(zone: dict):
+    """La zona del caso: {id, changes: [[desde, desfase], …]} → el desfase que rige en cada instante."""
+    changes = zone["changes"]
+    return lambda t: float(next((off for since, off in reversed(changes) if t >= since), changes[0][1]))
+
+
+def run_cases(name: str, solve, folder: Path = FIXTURES) -> None:
+    data = load(name, folder)
     for case in data["cases"]:
         got = solve(case["input"])
         if UPDATE:
@@ -37,16 +47,28 @@ def run_cases(name: str, solve) -> None:
         else:
             assert got == case["expected"], f"{name} · {case['name']}"
     if UPDATE:
-        save(name, data)
+        save(name, data, folder)
 
 
 # ---------------------------------------------------------------- el número de día y el turno
 def test_turn_and_day_number():
     def solve(i):
-        turn = motor.turn_of(i["t"], i["utc_offset"])
+        zone = zone_of(i["zone"])
+        assert zone(i["t"]) == i["utc_offset"]  # utc_offset es el desfase en ese t
+        turn = motor.turn_of(i["t"], zone)
         return {"day_number": motor.day_number(i["t"], i["utc_offset"]), "turn_day": turn["day"], "slot": turn["slot"],
-                "turn": turn["number"], "turn_start": turn["start"]}
+                "turn": turn["number"], "turn_start": turn["start"], "turn_ends": turn["ends"]}
     run_cases("turno", solve)
+
+
+def test_every_turn_in_the_fixtures_is_a_real_turn():
+    """Cada `turn` {number, start} de los JSON es un turno de verdad (sale de turn_of en México), no dos números sueltos."""
+    for name in ("banda", "mosaico"):
+        for case in load(name)["cases"]:
+            turn = case["input"].get("turn")
+            if turn:
+                found = motor.turn_of(turn["start"], -6 * 3600.0)
+                assert (found["number"], found["start"]) == (turn["number"], turn["start"]), f"{name} · {case['name']}"
 
 
 # ---------------------------------------------------------------- «Porque viste»: la semilla del día
@@ -58,35 +80,21 @@ def test_because_seed():
     run_cases("semilla", solve)
 
 
-# ---------------------------------------------------------------- la banda «Para esta noche»
-class Band:
-    """La fachada que `entries.tonight` necesita, armada con la entrada del caso."""
-
-    def __init__(self, i: dict) -> None:
-        self.i = i
-        self.impressions = Impressions()
-        self.impressions.ids = {k: list(v) for k, v in i["impressions"].items()}
-
-    def list_items(self, list_id, kind=None):
-        """«trend»: las tendencias del caso; «recs»: lo que ya sale en otra fila; las demás, vacías."""
-        found = {"trend": self.i["trend"], "recs": self.i["elsewhere"]}.get(list_id, [])
-        return [x for x in found if x["kind"] == kind]
-
-    def mosaic(self):
-        return self.i["mosaic"]
-
-    def turn(self):
-        return self.i["turn"]
-
-    def _watched_known(self, raw=None):
-        return set(self.i["watched"])
-
-
+# ---------------------------------------------------------------- la banda «Para esta noche» (la parte compartida)
 def test_band():
     def solve(i):
-        out = entries.tonight(Band(i))
-        return {"mood": out["mood"]["id"] if out["mood"] else None, "items": [x["key"] for x in out["items"]]}
+        if "moods" in i:  # el ánimo de cada turno
+            return {"moods": [motor.pick_mood(i["moods"], n) for n in i["turns"]]}
+        fatigue = motor.fatigue_map(i["impressions"], i["turn"]["start"])
+        return {"items": [x["key"] for x in motor.band_items(i["fits"], i["taken"], i["turn"]["number"], fatigue, i["count"])]}
     run_cases("banda", solve)
+
+
+def test_the_mood_never_repeats_the_previous_turn():
+    for case in load("banda")["cases"]:
+        moods = (case["expected"] or {}).get("moods") or []
+        if len(set(case["input"].get("moods") or [])) > 1:
+            assert all(a != b for a, b in zip(moods, moods[1:], strict=False)), case["name"]
 
 
 # ---------------------------------------------------------------- el mosaico de Para ti
@@ -112,8 +120,8 @@ def test_mosaic_cases_keep_the_rules(case):
     assert len(keys) == len(set(keys))
     tops = sum(1 for k in videos if k in by_key and by_key[k][0] and k not in fresh)
     mine = sum(min(len(b["items"]), i["per_source"]) for b in i["batches"] if not b["top"]) + len(i["discovery"])
-    if mine >= (1 - motor.TOP_SHARE) * len(videos):  # con suficiente de lo tuyo; si no, el tope cede (sin Trakt)
-        assert tops <= motor.TOP_SHARE * len(videos) + 1
+    if mine * 10 >= (10 - motor.TOP_TENTHS) * len(videos):  # con suficiente de lo tuyo; si no, el tope cede (sin Trakt)
+        assert tops * 10 <= motor.TOP_TENTHS * len(videos) + 10
     if fresh:
         slots = videos[motor.DISCOVERY_EVERY - 1::motor.DISCOVERY_EVERY]
         assert sum(1 for k in slots if k in fresh) >= min(len(slots), len(fresh)) - 1

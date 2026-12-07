@@ -1,5 +1,21 @@
 {
- "about": "«Porque viste»: la semilla del día entre tus últimas 12, la primera del revuelto FNV del día que no se usó los últimos 5 días (`used`: {imdb: día}) y que tenga relacionados; si todas se usaron, la que lleva más sin usarse.",
+ "about": {
+  "what": "«Porque viste» (pick_seed): la semilla del día entre tus últimas 12, la primera del revuelto FNV del día que no se usó los últimos 5 días (`used`: {imdb: día}) y que tenga relacionados; si todas se usaron, la que lleva más sin usarse (desempate: su lugar en el revuelto).",
+  "format": {
+   "t": "segundos desde 1970 (Double en Swift); `start` y `ends` también",
+   "utc_offset": "el desfase en segundos que rige en ese `t` (no una zona): el número de día es floor((t + utc_offset) / 86400)",
+   "zone": "la zona del caso: {id (IANA), changes: [[desde, desfase], …]}; el turno usa el desfase de cada instante (su principio y su fin, el de su propio instante: la noche del cambio de horario empieza con el de antes)",
+   "turn": "{number, start}: number = día del motor × 3 + franja (mañana 0, tarde 1, noche 2), día del motor = floor((t + desfase − 5 h) / 86400); siempre sale de turn_of real",
+   "hash": "fnv_order(n, id) = FNV-1a de 64 bits sobre los bytes UTF-8 de f\"{n}:{id}\" (n en decimal, con «-» si es negativo) con la mezcla final x ^= x >> 33; x *= 0xff51afd7ed558ccd; x ^= x >> 33: el MatchDeckModel.hash del iPhone (no ChannelSchedule.fnv)",
+   "moods": "ids de la TV (laugh, scare, short, thrill), ordenados por sus bytes antes de usarlos",
+   "id": "una sola llave por título: su IMDb (meta_id, imdb o la clave «video:tt…»); sin IMDb, la clave tal cual",
+   "ties": "todo orden desempata al último por el lugar original (explícito: Swift no garantiza un orden estable)",
+   "top_cap": "en enteros: cabe un Top más si (tops + 1) × 10 <= 3 × (lugar + 1)",
+   "size": "cuántas piezas lleva el mosaico; no depende de la pantalla (la TV usa 96; la pantalla solo decide cuántas se ven)",
+   "impressions": "{id: [primera, última, veces, abierto, previa]} en segundos",
+   "expected": "igualdad exacta: mismas listas en el mismo orden"
+  }
+ },
  "cases": [
   {
    "name": "sin nada usado",
@@ -452,6 +468,59 @@
    },
    "expected": {
     "seed": "tt103"
+   }
+  },
+  {
+   "name": "todas usadas el mismo día: desempata el lugar en el revuelto",
+   "input": {
+    "seeds": [
+     {
+      "imdb": "tt100",
+      "kind": "series",
+      "title": "Semilla 0"
+     },
+     {
+      "imdb": "tt101",
+      "kind": "movie",
+      "title": "Semilla 1"
+     },
+     {
+      "imdb": "tt102",
+      "kind": "series",
+      "title": "Semilla 2"
+     },
+     {
+      "imdb": "tt103",
+      "kind": "movie",
+      "title": "Semilla 3"
+     }
+    ],
+    "day": 20793,
+    "used": {
+     "tt100": 20791,
+     "tt101": 20791,
+     "tt102": 20791,
+     "tt103": 20791
+    },
+    "with_related": [
+     "tt100",
+     "tt101",
+     "tt102",
+     "tt103",
+     "tt104",
+     "tt105",
+     "tt106",
+     "tt107",
+     "tt108",
+     "tt109",
+     "tt110",
+     "tt111",
+     "tt112",
+     "tt113"
+    ]
+   },
+   "expected": {
+    "seed": "tt100"
    }
   },
   {
