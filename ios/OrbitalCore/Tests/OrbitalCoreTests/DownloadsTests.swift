@@ -684,3 +684,60 @@ extension DownloadsTests {
         XCTAssertEqual(now?.writtenBytes, 400)
     }
 }
+
+/// Velocidad de las descargas (6 dic 2026): carril rápido desde 30 MB, fila de pedazos, escribir en su lugar y tope de conexiones.
+final class DownloadPlanTests: XCTestCase {
+    private func contiguous(_ chunks: [(start: Int64, end: Int64)], total: Int64) {
+        XCTAssertEqual(chunks.first?.start, 0)
+        XCTAssertEqual(chunks.last?.end, total - 1)
+        for (a, b) in zip(chunks, chunks.dropFirst()) { XCTAssertEqual(a.end + 1, b.start, "sin huecos ni encimados") }
+    }
+
+    func testSmallFilesGoFastInOneToFourPieces() {
+        XCTAssertLessThanOrEqual(DownloadPlan.fastLaneMinimum, 30_000_000, "lo chico no debe volver a la sesión de fondo (~1 MB/s)")
+        for total: Int64 in [1, 5_000_000, 30_000_000, 100_000_000, 192_000_000] {
+            let chunks = DownloadPlan.chunks(total: total)
+            XCTAssert((1...4).contains(chunks.count), "\(total): \(chunks.count) pedazos")
+            contiguous(chunks, total: total)
+        }
+    }
+
+    func testBigFilesAreAQueueOfChunks() {
+        let total: Int64 = 20_000_000_000
+        let chunks = DownloadPlan.chunks(total: total)
+        XCTAssertGreaterThan(chunks.count, 8, "ya no son 8 tramos fijos")
+        XCTAssert(chunks.dropLast().allSatisfy { (32_000_000...64_000_000).contains($0.end - $0.start + 1) })
+        contiguous(chunks, total: total)
+    }
+
+    func testConnectionBudgetIsSharedBetweenDownloads() {
+        XCTAssertLessThanOrEqual(DownloadPlan.connectionBudget, 10)
+        XCTAssertEqual(DownloadPlan.slots(mine: 0, total: 0, active: 1), DownloadPlan.connectionBudget)
+        XCTAssertEqual(DownloadPlan.slots(mine: 0, total: 0, active: 2), DownloadPlan.connectionBudget / 2)
+        XCTAssertEqual(DownloadPlan.slots(mine: 0, total: 8, active: 2), 0, "nunca más del tope entre todas")
+        XCTAssertEqual(DownloadPlan.slots(mine: 7, total: 7, active: 2), 0, "la que tiene de más no toma otra")
+    }
+
+    func testBackgroundGroupsPendingIntoFewRanges() {
+        XCTAssertEqual(DownloadPlan.backgroundRuns(pending: Array(10..<400)).count, DownloadPlan.backgroundGroups)
+        XCTAssertEqual(DownloadPlan.backgroundRuns(pending: [1, 2, 5, 6, 7], groups: 2), [1...2, 5...7], "un pedazo terminado corta el rango")
+        XCTAssertEqual(DownloadPlan.backgroundRuns(pending: [3], groups: 4), [3...3])
+        let runs = DownloadPlan.backgroundRuns(pending: Array(0..<100))
+        XCTAssertEqual(runs.flatMap { Array($0) }, Array(0..<100), "cubre todo sin repetir")
+    }
+
+    func testNoAssemblyReserve() {
+        XCTAssertEqual(Downloads.reserve(total: 8_000_000_000, remaining: 8_000_000_000), 8_400_000_000, "sin el 1/8 de juntar pedazos")
+    }
+
+    /// El transporte del iPhone escribe cada pedazo en su lugar y usa el plan (no vuelve a 8 tramos ni a juntar al final).
+    func testTransportWritesInPlace() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("App/Sources/Platform/BackgroundDownloadTransport.swift")
+        let source = try String(contentsOf: file, encoding: .utf8)
+        for needle in ["DownloadPlan.chunks", "DownloadPlan.backgroundRuns", "streamSlots(", "seek(toOffset: UInt64(part.start + have))",
+                       "httpMaximumConnectionsPerHost = DownloadPlan.connectionBudget", "layout: Self.inPlace", "startFastSingle("] {
+            XCTAssert(source.contains(needle), "falta \(needle)")
+        }
+    }
+}

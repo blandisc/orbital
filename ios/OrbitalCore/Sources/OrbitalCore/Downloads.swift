@@ -89,12 +89,10 @@ public actor Downloads {
     private func changed(persist: Bool = true) { let snapshot = all; if persist { onChange(snapshot) }; updatesHub.send(snapshot) }
 
     /// Lo que falta por bajar de las que ya están en marcha o en cola (para no prometer un espacio dos veces).
-    /// Cuánto espacio pide lo que falta de una descarga: lo que falta más 5 % y, si se baja por pedazos (la app junta 8 al
-    /// final), el pedazo más grande, que un momento está dos veces (30 nov 2026: una de 20 GB llegaba al 100 % y no cabía al
-    /// juntarse). Los pedazos los decide el transporte del iPhone a partir de `assemblyMinimum`.
-    public static let assemblyMinimum: Int64 = 200_000_000, assemblyParts: Int64 = 8
+    /// Cuánto espacio pide lo que falta de una descarga: lo que falta más 5 %. Ya no se junta nada al final (cada pedazo se
+    /// escribe en su lugar del archivo, `DownloadPlan`), así que no hace falta apartar un pedazo extra (6 dic 2026; antes 1/8).
     static func reserve(total: Int64, remaining: Int64) -> Int64 {
-        Int64(Double(max(0, remaining)) * 1.05) + (total >= assemblyMinimum ? total / assemblyParts + 1 : 0)
+        Int64(Double(max(0, remaining)) * 1.05)
     }
 
     private func pendingBytes(excluding id: String) -> Int64 {
@@ -503,5 +501,54 @@ final class UpdatesHub: @unchecked Sendable {
     func send(_ items: [DownloadItem]) {
         let targets = lock.withLock { last = items; return Array(continuations.values) }
         for continuation in targets { continuation.yield(items) }
+    }
+}
+
+/// Cómo se reparte una descarga entre conexiones (lo usa el transporte del iPhone; aquí para poder probarlo).
+///
+/// - Desde `fastLaneMinimum` (30 MB) un archivo que acepta pedazos va por el carril rápido; antes solo desde 200 MB, y lo más
+///   chico bajaba por la sesión de segundo plano (~1 MB/s) aunque la app estuviera abierta.
+/// - Los chicos se parten en 1–4 pedazos; los grandes, en una fila de pedazos de `chunkBytes` que van tomando los trabajadores
+///   conforme terminan: un pedazo lento ya no frena el archivo entero.
+/// - `connectionBudget`: tope de conexiones a la vez entre TODAS las descargas (antes 8 por descarga, 16 con dos, más las del
+///   reproductor). Cada descarga activa recibe su parte pareja.
+public enum DownloadPlan {
+    public static let fastLaneMinimum: Int64 = 30_000_000
+    public static let chunkBytes: Int64 = 48_000_000
+    public static let smallPieceBytes: Int64 = 8_000_000
+    public static let connectionBudget = 8
+    /// En segundo plano lo pendiente se agrupa en pocos rangos (iOS relanza la app por cada tarea que termina).
+    public static let backgroundGroups = 4
+
+    /// Los tramos (inicio, fin incluido) de un archivo de `total` bytes.
+    public static func chunks(total: Int64) -> [(start: Int64, end: Int64)] {
+        guard total > 0 else { return [] }
+        let size: Int64
+        if total <= 4 * chunkBytes {
+            let count = min(4, max(1, (total + smallPieceBytes - 1) / smallPieceBytes))
+            size = (total + count - 1) / count
+        } else { size = chunkBytes }
+        return stride(from: Int64(0), to: total, by: Int(size)).map { ($0, min(total, $0 + size) - 1) }
+    }
+
+    /// Cuántas conexiones más puede abrir una descarga que ya tiene `mine`, si entre todas hay `total` y `active` descargas
+    /// quieren bajar (contándola a ella).
+    public static func slots(mine: Int, total: Int, active: Int, budget: Int = connectionBudget) -> Int {
+        let share = max(1, budget / max(1, active))
+        return max(0, min(share - mine, budget - total))
+    }
+
+    /// Los pedazos pendientes (índices en orden) agrupados en rangos contiguos para la sesión de segundo plano: los huecos
+    /// (pedazos terminados) cortan un rango; si quedan menos de `groups`, se parten los más largos.
+    public static func backgroundRuns(pending: [Int], groups: Int = backgroundGroups) -> [ClosedRange<Int>] {
+        var runs: [ClosedRange<Int>] = []
+        for i in pending.sorted() {
+            if let last = runs.last, last.upperBound + 1 == i { runs[runs.count - 1] = last.lowerBound...i } else { runs.append(i...i) }
+        }
+        while runs.count < groups, let widest = runs.indices.max(by: { runs[$0].count < runs[$1].count }), runs[widest].count > 1 {
+            let run = runs[widest], middle = run.lowerBound + run.count / 2
+            runs.replaceSubrange(widest...widest, with: [run.lowerBound...(middle - 1), middle...run.upperBound])
+        }
+        return runs
     }
 }

@@ -78,43 +78,62 @@ extension BackgroundDownloadTransport {
         }
     }
 
-    /// Un pedazo terminó en segundo plano: se guarda aparte (hay que sacarlo antes de que el sistema lo borre; si el carril
-    /// rápido ya había bajado el principio, va detrás de eso) y, si era el último, se junta todo.
-    func finishPart(_ id: String, part: Int, location: URL, status: Int, parts: [Part]) {
+    /// Un pedazo (o, en el formato nuevo, un rango de pedazos) terminó en segundo plano. Formato nuevo: se copia a su lugar
+    /// del archivo `.descargando`. Viejo: se guarda aparte (si el carril rápido ya había bajado el principio, va detrás).
+    func finishPart(_ id: String, part: Int, location: URL, status: Int, parts given: [Part]) {
         let size = (try? FileManager.default.attributesOfItem(atPath: location.path)[.size] as? Int64) ?? 0
-        let token = lock.withLock { contexts[id]?.token }
+        guard let context = lock.withLock({ contexts[id] }) else { return }
+        let token = context.token
         // Justo al volver a la app ese pedazo ya lo baja el carril rápido: este resultado se tira (escribirían los dos el archivo).
         if lock.withLock({ streams[id]?[part] != nil }) { return }
+        let parts = context.parts ?? given
+        let inPlace = context.layout == Self.inPlace
+        let through = inPlace ? min(parts.count - 1, max(part, parts[part].through ?? part)) : part
         let have = min(parts[part].size, got(id, part))
+        let from = parts[part].start + have
         // Un 200 a una petición de pedazo trae el archivo entero (el servidor ignoró el Range): no sirve como pedazo.
-        guard status == 206, size == parts[part].size - have else {
+        guard status == 206, size == parts[through].end - from + 1 else {
             return failParts(id, token: token, status: nil, message: "El servidor no mandó el pedazo completo")
         }
         do {
-            try FileManager.default.createDirectory(at: partFolder(id), withIntermediateDirectories: true)
-            if have > 0 { try append(location, to: partFile(id, part)) }
+            if inPlace { try write(location, into: partial(context), at: from) }
             else {
-                try? FileManager.default.removeItem(at: partFile(id, part))
-                try FileManager.default.moveItem(at: location, to: partFile(id, part))
+                try FileManager.default.createDirectory(at: partFolder(id), withIntermediateDirectories: true)
+                if have > 0 { try append(location, to: partFile(id, part)) }
+                else {
+                    try? FileManager.default.removeItem(at: partFile(id, part))
+                    try FileManager.default.moveItem(at: location, to: partFile(id, part))
+                }
             }
         } catch {
             return failParts(id, token: token, status: nil, message: "No pude guardar el archivo: \(error.localizedDescription)")
         }
         try? FileManager.default.removeItem(at: resumeFile(id, part: part))
-        markPartDone(id, part: part)
+        markPartsDone(id, parts: part...through)
     }
 
-    /// Un pedazo completo (por cualquier carril): se anota y, si era el último, se junta todo.
-    func markPartDone(_ id: String, part: Int) {
+    /// Pedazos completos (por cualquier carril): se anotan y, si eran los últimos, se termina el video; si no, con la app a la
+    /// vista la conexión que se soltó toma el siguiente pedazo de la fila.
+    func markPartsDone(_ id: String, parts done: ClosedRange<Int>, fromStream: Bool = false) {
         let allDone = lock.withLock { () -> Bool in
-            throttled["\(id)#\(part)"] = nil
-            contexts[id]?.parts?[part].done = true
-            partWritten[id]?[part] = nil
-            backgroundBase[id]?[part] = nil
+            for part in done {
+                throttled["\(id)#\(part)"] = nil
+                contexts[id]?.parts?[part].done = true
+                if contexts[id]?.layout == Self.inPlace, let size = contexts[id]?.parts?[part].size { contexts[id]?.parts?[part].got = size }
+                contexts[id]?.parts?[part].through = nil
+                partWritten[id]?[part] = nil
+                backgroundBase[id]?[part] = nil
+            }
             saveContexts()
             return contexts[id]?.parts?.allSatisfy(\.done) ?? false
         }
-        if allDone { assemble(id) }
-        else if let context = lock.withLock({ contexts[id] }) { reportParts(id, context) }
+        if allDone { return assemble(id) }
+        guard let context = lock.withLock({ contexts[id] }) else { return }
+        reportParts(id, context)
+        // Solo si la soltó el carril rápido: una de segundo plano (sin red) no se duplica con conexiones rápidas.
+        if fromStream, lock.withLock({ inForeground }) {
+            lock.withLock { _ = hungry.insert(id) }
+            refill()
+        }
     }
 }
