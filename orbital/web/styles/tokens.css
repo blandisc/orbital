@@ -277,7 +277,13 @@
   --card-game: 10rem; /* aparte: las portadas de juegos (Juegos y «los demás de su consola»), como las consolas */
   --card-height: var(--card-featured); /* el ancho sale de la proporción de cada portada */
   --card-gap: var(--space-8); /* B1 (24 nov 2026): antes 1,85rem, fuera de la escala */
-  --card-focus-scale: 1.2;
+  /* Cuánto crece lo enfocado, por tamaño de pieza (A5, 6 dic 2026): lo chico crece un poco más y lo ancho un poco menos, para
+     que el salto se vea parecido. Antes cada pantalla escribía el suyo (1,2 en Películas y series, 1,1 a mano en el Inicio,
+     Juegos, Buscar y las listas, 1,12 en la página de un juego); `design-system.test.mjs` ya no deja escribir un número. */
+  --focus-scale-sm: 1.12; /* la portada de juego, la más angosta (Juegos, «Más de su consola») */
+  --focus-scale-md: 1.1; /* pósters y tarjetas de contenido (filas, cuadrículas, «A continuación») */
+  --focus-scale-lg: 1.08; /* casillas y piezas anchas (consolas, canales, episodios, el riel): la órbita */
+  --card-focus-scale: var(--focus-scale-md);
   /* La cifra del Top 10 (card-ranked__number): tantas veces el alto de la portada. Es un adorno (--color-decorative), no texto
      que se lee: por eso mide con el póster y no está en la escala de letra (TB-03). */
   --rank-figure: .82;
@@ -394,7 +400,7 @@
   --keyboard-width: 54rem;
   /* Tiles (pantallas nuevas: Inicio): radio grande, foco que crece poco, vecinos atenuados. */
   --tile-radius: var(--radius-lg);
-  --tile-focus-scale: 1.08; /* la órbita (D3-A): lo enfocado se levanta de verdad; antes 1.03 no se notaba a 3 m */
+  --tile-focus-scale: var(--focus-scale-lg); /* la órbita (D3-A): lo enfocado se levanta de verdad; antes 1.03 no se notaba a 3 m */
   /* El realce al enfocar: lo de dentro (la consola, el logo, la miniatura) crece y se levanta un poco, con resorte. */
   --pop-transform: scale(1.06) translateY(-.1rem);
   --tile-dim-opacity: .8;

@@ -47,7 +47,7 @@
 .games__actions { margin-top: var(--space-1); }
 
 /* Sus juegos: filtros y la cuadrícula, sin nombres (J-B, 30 nov 2026: el del enfocado lo dice su logo arriba). */
-.games__shelf { display: flex; flex-direction: column; gap: var(--space-2); min-height: 0; --card-height: var(--card-game); --card-focus-scale: 1.1; }
+.games__shelf { display: flex; flex-direction: column; gap: var(--space-2); min-height: 0; --card-height: var(--card-game); --card-focus-scale: var(--focus-scale-sm); }
 
 /* Al bajar (Fernando, 1 nov 2026, «el arte se queda»): las consolas y la barra de arriba se van (status-bar.css), pero el
    juego enfocado sigue: su arte de fondo y, arriba, una línea con su logo chico, sus datos y sus botones. Así la segunda fila

@@ -62,7 +62,7 @@ strong, b, h1, h2, h3 { font-weight: var(--weight-semibold); }
 [data-motion="reduce"] *, [data-motion="reduce"] *::before, [data-motion="reduce"] *::after {
   transition-duration: var(--duration-none) !important; animation-duration: var(--duration-none) !important; animation-iteration-count: 1 !important;
 }
-[data-motion="reduce"] { --card-focus-scale: 1.08; }
+[data-motion="reduce"] { --card-focus-scale: var(--focus-scale-lg); }
 /* Lo que solo se funde (no se mueve) sigue fundiéndose, corto: las pantallas que entran y salen y el fondo que cambia.
    Sin esto, todo aparecía y desaparecía de golpe (Apple hace lo mismo: el movimiento se vuelve un fundido). */
 @media (prefers-reduced-motion: reduce) {

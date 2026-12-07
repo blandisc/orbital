@@ -9,6 +9,7 @@ import { genres, LANGUAGE_NAMES, runtime, textLanguage } from "../core/format.js
 import { trimmedLogo } from "../core/foryou.js";
 import { ICONS } from "../core/icons.js";
 import { Glyph } from "./glyph.js";
+import { Button } from "./button.js";
 import { flight, motion, reducedMotion, rollNumber } from "../core/motion.js";
 import { learnName } from "../core/title-names.js";
 import { tokenMs, tokenPx } from "../core/tokens.js";
@@ -410,17 +411,27 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     action = Math.min(action, Math.max(0, buttons.length - 1));
     // Un renglón, como Apple TV: el principal con el botón del mando que lo hace (A / Enter) y, a su lado, los demás
     // redondos, solo con su ícono; el nombre sale debajo del enfocado, en su propio lugar (nada se mueve).
-    mount(actions, buttons.flatMap((b, i) => [h("button", {
-      class: ["title__action", b.primary ? "title__action--primary" : "title__action--icon", b.active && "title__action--on",
-        zone === "actions" && i === action && !onVersion && "is-focused"],
-      type: "button", "data-id": b.id, "aria-label": b.detail ? `${b.label} · ${b.detail}` : b.label, title: b.label,
-      onClick: () => { zone = "actions"; action = i; onVersion = false; run(b); },
-    }, b.primary
-      ? [glyphs.select ? Glyph(glyphs.select, { small: true }) : svg(ICONS[b.icon] || ICONS.play), h("span", {}, b.label)]
-      : [h("span", { class: "title__action-tile" }, svg(ICONS[b.icon] || ICONS.play)), h("span", { class: "title__action-name" }, b.short || b.label, b.detail && h("small", {}, ` · ${b.detail}`))]),
+    mount(actions, buttons.flatMap((b, i) => [actionButton(b, i),
     // El botón dice «Continuar la película» o «Ver» (Fernando, 2 nov, opción C; con su objeto desde TB-44, 24 nov); a su lado, cómo va a sonar y verse, en una cápsula
     // de vidrio que con Y (o tocándola) abre las versiones. El idioma va como su bandera, sin la palabra: «🇲🇽 · 1080p · CC».
     b.primary && (b.hint ? versionCapsule(b.hint) : searching && b.id === "play" && versionPending())]).filter(Boolean));
+  }
+
+  /** Un botón de la fila. El principal es el `Button` principal del catálogo en su tamaño grande (A4, 6 dic 2026: antes una
+   *  pieza aparte, con otra letra y otro relleno); los demás, los redondos de la ficha. */
+  function actionButton(b, i) {
+    const press = () => { zone = "actions"; action = i; onVersion = false; run(b); };
+    const ariaLabel = b.detail ? `${b.label} · ${b.detail}` : b.label;
+    const node = b.primary
+      ? Button({ label: b.label, glyph: glyphs.select, variant: "primary", size: "lg", ariaLabel, onPress: press })
+      : h("button", { class: ["title__action--icon", b.active && "title__action--on"], type: "button", "aria-label": ariaLabel, onClick: press },
+        h("span", { class: "title__action-tile" }, svg(ICONS[b.icon] || ICONS.play)), h("span", { class: "title__action-name" }, b.short || b.label, b.detail && h("small", {}, ` · ${b.detail}`)));
+    node.classList.add("title__action");
+    if (b.primary) { node.classList.add("title__action--primary"); node.removeAttribute("tabindex"); }
+    if (zone === "actions" && i === action && !onVersion) node.classList.add("is-focused");
+    node.dataset.id = b.id;
+    node.title = b.label;
+    return node;
   }
 
   /** Mientras se busca la versión (Fernando, 6 nov: «el parrafito sin info»): la cápsula de al lado de «Ver» en gris con su
