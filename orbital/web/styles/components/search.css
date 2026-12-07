@@ -4,8 +4,8 @@
 .search {
   /* La enfocada crece (scale) hacia arriba y a los lados: los resultados y cada grupo le dejan ese lugar. */
   --focus-grow: calc(var(--card-height) * (var(--card-focus-scale) - 1));
-  /* El tamaño de las portadas de una lista (--card-height del sistema, el foco crece 1.1): antes eran más chicas y de otro estilo. */
-  --card-focus-scale: 1.1; --key-height: min(2.75rem, 5vh); --keyboard-width: 24rem;
+  /* El tamaño de las portadas de una lista (--card-height del sistema, el foco crece --focus-scale-md): antes eran más chicas y de otro estilo. */
+  --key-height: min(2.75rem, 5vh); --keyboard-width: 24rem;
   display: grid; grid-template-columns: min(var(--keyboard-width), 44%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
   column-gap: var(--space-12); row-gap: var(--space-6); overflow: hidden;
   /* El cielo del sistema (P4): la luz del color del arte arriba a la derecha, sobre los resultados, y el fondo hondo (antes

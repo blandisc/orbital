@@ -2,7 +2,11 @@
    derecha, lo abierto, Alexa, Wi-Fi, la pila y la hora. Como Apple TV (31 oct 2026): las secciones y Buscar van en vidrio;
    la activa, en blanco con su nombre. */
 .status-bar {
-  position: relative; z-index: var(--z-above); display: flex; align-items: center; gap: var(--space-8); min-width: 0;
+  /* A3 (6 dic 2026): tres columnas, las de los lados del mismo ancho, así las secciones quedan en el centro de la pantalla
+     (antes, con flex y `margin: auto`, +47 px a 1920 y +29 a 1280). Si un lado no cabe en su mitad, crece y empuja: nada se
+     encima, y `fit` (status-bar.js) cede en pasos. */
+  position: relative; z-index: var(--z-above); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  gap: var(--space-8); min-width: 0;
   transition: opacity var(--duration-base) var(--ease-out), translate var(--duration-slow) var(--ease-out);
   height: var(--control-height); margin: calc(var(--space-6) + var(--safe-y)) var(--page-gutter) 0;
   font-size: var(--type-body); font-weight: var(--type-body-weight);
@@ -49,7 +53,7 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
 /* Las pestañas nunca se encogen (se recortaban: la «E» de junto a Apps desaparecía bajo lo que está
    abierto); cuando falta sitio, cede el nombre de lo abierto, con «…». */
 .status-bar__tabs {
-  position: relative; flex: none; display: flex; align-items: center; gap: var(--space-1); margin: 0 auto; padding: var(--space-1);
+  position: relative; flex: none; display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1);
   border-radius: var(--radius-pill); background: var(--color-glass-legible); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass);
 }
 /* La píldora de la sección activa: una sola, que se desliza de una pestaña a otra (status-bar.js). */
@@ -92,18 +96,22 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
    .85rem y .5rem: todo corrido ~1,4 px a la derecha y el círculo casi tocando la orilla). B1 (24 nov): el aire es --space-2
    (antes .4rem, fuera de la escala); el de la izquierda no es un paso sino una cuenta (el aire + media diferencia de tamaños),
    para que la lupa siga concéntrica.
+   A1 (6 dic 2026, lo pidió Fernando): la lupa mide lo mismo que la tecla (--glyph-size-sm) y las dos van centradas en su caja;
+   con eso el aire es el mismo a los cuatro lados (--space-2) y ya no hace falta la cuenta de media diferencia.
    IN3-A (Fernando, 26 nov 2026): en reposo, solo la lupa y su tecla (el atajo nunca se esconde); la palabra se abre de lado
    al enfocarlo o señalarlo, en --duration-base y sin rebote, y se cierra al irte. Con el dedo, un toque busca directo (sin
    abrirse antes). La lupa, del tamaño mediano y en blanco: chica y gris no se veía que ahí se busca. */
 .status-bar__search {
   display: inline-flex; align-items: center; gap: var(--space-2);
-  padding: var(--space-2) var(--space-2) var(--space-2) calc(var(--space-2) + (var(--glyph-size-sm) - var(--icon-md)) / 2); border-radius: var(--radius-pill);
+  padding: var(--space-2); border-radius: var(--radius-pill);
   background: var(--color-glass-legible); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass);
   color: var(--color-text-muted); font-size: var(--type-label-large); font-weight: var(--type-label-large-weight);
   transition: background var(--duration-base) var(--ease-out), color var(--duration-base) var(--ease-out);
 }
-.status-bar__search svg { width: var(--icon-md); height: var(--icon-md); color: var(--color-text); }
-.is-focused.status-bar__search svg { color: inherit; } /* sobre el foco blanco, la lupa en su tinta oscura (en blanco desaparecía) */
+.status-bar__search > svg { width: var(--glyph-size-sm); height: var(--glyph-size-sm); color: var(--color-text); }
+/* La tecla, una caja flexible: centrada con la lupa por su caja, no por la línea base del renglón (A1: quedaba 1,7 px abajo). */
+.status-bar__search-glyph { display: flex; }
+.is-focused.status-bar__search > svg { color: inherit; } /* sobre el foco blanco, la lupa en su tinta oscura (en blanco desaparecía) */
 /* IN3-A: Buscar vive en su hueco del tamaño plegado (status-bar.js · fit lo mide) y al abrirse crece encima del aire de su
    derecha: las secciones no se recorren cada vez que subes a Buscar. */
 .status-bar__search-slot { position: relative; flex: none; margin-left: calc(-1 * var(--space-2)); display: flex; align-items: center; height: 100%; }
@@ -145,15 +153,17 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
 .status-bar--tight-4 .status-bar__wordmark { display: none; }
 .status-bar--tight-5 .status-bar__tabs .glyph { display: none; }
 .status-bar--tight-6 .status-bar__tab { font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
-.status-bar--tight-6 .status-bar__clock { font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking); }
-.status-bar__right { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-6); color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
+.status-bar--tight-6 .status-bar__clock { font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking); }
+.status-bar__left { display: flex; align-items: center; gap: inherit; min-width: 0; height: 100%; }
+.status-bar__right { justify-self: end; min-width: 0; display: flex; align-items: center; gap: var(--space-6); color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
 .status-bar__right > * { flex: none; }
 .status-bar__right > .status-bar__playing { flex: 0 1 auto; }
-/* La hora cierra la barra: grande y separada del estado por una línea fina. */
+/* La hora cierra la barra, separada del estado por una línea fina. B1 (6 dic 2026): con la receta `section`, como el título de
+   una fila (antes `heading`, 40 px: competía con los títulos de la pantalla). */
 .status-bar__clock {
   padding-left: var(--space-6); border-left: 1px solid var(--color-hairline-strong);
-  color: var(--color-text); font-family: var(--font-sans); font-size: var(--type-heading); font-weight: var(--type-heading-weight);
-  letter-spacing: var(--tracking-tight); font-variant-numeric: tabular-nums; line-height: var(--leading-none);
+  color: var(--color-text); font-family: var(--font-sans); font-size: var(--type-section); font-weight: var(--type-section-weight);
+  letter-spacing: var(--type-section-tracking); font-variant-numeric: tabular-nums; line-height: var(--leading-none);
 }
 
 /* Alexa: anillo de asistente + nombre, en gris; azul y «Te escuché» justo después de oírte. */
@@ -249,7 +259,6 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
   .status-bar { gap: var(--space-4); }
   .status-bar__wordmark, .status-bar .assistant { display: none; }
   .status-bar__right { gap: var(--space-4); }
-  .status-bar__clock { font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking); }
 }
 @media (max-width: 760px) {
   .status-bar__tabs .glyph { display: none; }
@@ -260,6 +269,3 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
 [data-input="touch"] .status-bar__search-glyph { display: none; }
 [data-input="touch"] .status-bar__tab, [data-input="touch"] .status-bar__search, [data-input="touch"] .assistant, [data-input="touch"] .pad-lights { min-height: var(--touch-target); }
 [data-input="touch"] .status-bar__search, [data-input="touch"] .assistant { min-width: var(--touch-target); justify-content: center; }
-/* Sin la tecla a la derecha, «Buscar» va centrado en su pastilla con el mismo aire que la lupa del otro lado: guardaba el
-   relleno chico de junto al círculo y la palabra quedaba pegada a la orilla (18 px a la izquierda, 11 a la derecha). */
-[data-input="touch"] .status-bar__search, .status-bar__search:has(> .status-bar__search-glyph:empty) { padding-right: calc(var(--space-2) + (var(--glyph-size-sm) - var(--icon-md)) / 2); }

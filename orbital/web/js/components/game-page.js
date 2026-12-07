@@ -1,4 +1,4 @@
-import { h, hideAfterExit, mount } from "../core/dom.js";
+import { clampWords, h, hideAfterExit, mount } from "../core/dom.js";
 import { bytes, duration, genres, lastPlayed } from "../core/format.js";
 import { gameReason } from "../core/games.js";
 import { alternativeRunner, primaryLabel, systemRatio } from "../core/library.js";
@@ -59,17 +59,21 @@ export function createGamePage({ onAction, onShow, onMove, onClose }) {
     // empieza la lectura, y el logo a su derecha. Sin fondo propio, el arte ya es la caja: solo el logo.
     const box = it.hero && it.image ? h("img", { class: "game-page__box", src: coverSrc(it.image), alt: "", decoding: "async" }) : null;
     box?.addEventListener("error", () => box.remove(), { once: true });
+    // M5 (6 dic 2026): la sinopsis se corta en palabra entera y «…» (`clampWords`, como la ficha), no a media palabra con la
+    // «…» del navegador («…abres paso a golp…»).
+    const synopsis = extra.description ? h("p", { class: "game-page__synopsis" }) : null;
     mount(body,
       // TV más ligera (30 nov 2026): sin «Lo jugaste hace… · N h en total» arriba (lo dice el panel: Última vez, Jugado).
       Eyebrow(/^(Lo jugaste|Llevas)\b/.test(gameReason(it)) ? null : gameReason(it), { className: "game-page__reason" }),
       box ? h("div", { class: "game-page__head" }, box, logo || title) : logo || title,
       fitLine(h("p", { class: "game-page__facts" }, h("b", {}, it.subtitle || ""),
         ...[extra.year, genres(extra.genres || []).slice(0, 3).join(", "), extra.developer].filter(Boolean).map((f) => ` · ${f}`))),
-      extra.description && h("p", { class: "game-page__synopsis" }, extra.description),
+      synopsis,
       h("div", { class: "button-row" },
         Button({ label: primaryLabel(it, options.runningId), glyph: g.select, variant: "primary", onPress: () => onAction?.("select", it) }),
         alt && it.id !== options.runningId && Button({ label: alt.name, ariaLabel: `Abrir con ${alt.name}`, glyph: g.alt, yields: true, onPress: () => onAction?.("alt", it) }),
         Button({ label: "Opciones", glyph: g.options, icon: "more", onPress: () => onAction?.("options", it) })));
+    if (synopsis) clampWords(synopsis, extra.description);
     const stats = [
       ["Última vez", it.last_played ? lastPlayed(it.last_played).replace(/^Jugado /, "") : "Sin jugar"],
       ["Jugado", it.playtime >= 60 ? duration(it.playtime) : null],

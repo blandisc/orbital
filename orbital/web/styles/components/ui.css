@@ -46,6 +46,8 @@
 /* BL-10: cifras del mismo ancho («Mi lista · 8», «Viendo · 3»): al cambiar la cuenta, la pestaña no baila. */
 .pill--tab { position: relative; padding-inline: var(--space-2); background: transparent; box-shadow: none; color: var(--color-text); text-shadow: var(--shadow-text-strong); font-variant-numeric: tabular-nums; }
 .is-focused.pill--tab { text-shadow: none; }
+/* M2 (6 dic 2026): la primera pestaña lleva su texto al margen, alineado con lo de arriba (su relleno quedaba 8 px adentro). */
+.pill--tab:first-child { margin-inline-start: calc(-1 * var(--space-2)); }
 .pill--tab.pill--on { color: var(--color-text); font-weight: var(--weight-semibold); background: transparent; } /* D2-B: la marca la raya, no la negrita */
 .pill--tab.pill--on::after {
   content: ""; position: absolute; left: var(--space-2); right: var(--space-2); bottom: 0; height: var(--tab-mark);
@@ -147,7 +149,9 @@
 .section-head { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
 .section-head--reason { flex-wrap: wrap; row-gap: var(--space-1); }
 .section-head__reason { flex-basis: 100%; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.section-head__title { font-family: var(--font-sans); font-size: var(--type-heading); font-weight: var(--type-heading-weight); letter-spacing: var(--tracking-tight); white-space: nowrap; }
+/* M1 (6 dic 2026): el título de una fila es la receta `section` en toda la TV (antes `heading`, 40 px, en el Inicio, Buscar y la
+   ficha, y 32 en Películas y series). */
+.section-head__title { font-family: var(--font-sans); font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking); white-space: nowrap; }
 .section-head__end { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); font-variant-numeric: tabular-nums; }
 /* Sección: el rótulo (ícono en el azul de Orbital, el nombre y el dato). Antes en mayúsculas espaciadas (IN-1, 2 nov 2026: se
    veían «de IA»). EC-A (Fernando, 3 dic 2026, como el iPhone): un solo estilo de encabezado: el nombre se escribe como el título

@@ -3,14 +3,15 @@ import { ICONS } from "../core/icons.js";
 import { Glyph } from "./glyph.js";
 
 /**
- * Botón de acción. variant: "primary" | "ghost".
+ * Botón de acción. variant: "primary" | "ghost". size: "lg" (A4, 6 dic 2026): el grande, con la receta `section`, para el
+ * principal de la ficha; uno solo, el mismo blanco y el mismo relleno que los demás.
  * tabindex -1: con mando el foco vive en las tarjetas; estos botones son la leyenda
  * (glifo + acción) y se pulsan con ratón o táctil.
  * Estados (C1): `busy` (true o el texto de lo que hace: «Contando títulos…») espera al servidor sin cambiar de ancho, con su
  * ícono girando en lugar del glifo; `disabled`, apagado y sin responder. Ya montado, `setButtonBusy` y `setButtonDisabled`.
  */
-export function Button({ label, glyph, variant = "ghost", ariaLabel, onPress, yields = false, icon = null, busy = false, disabled = false }) {
-  const button = build({ label, glyph, variant, ariaLabel, onPress, yields, icon });
+export function Button({ label, glyph, variant = "ghost", size = null, ariaLabel, onPress, yields = false, icon = null, busy = false, disabled = false }) {
+  const button = build({ label, glyph, variant, size, ariaLabel, onPress, yields, icon });
   if (busy) setButtonBusy(button, true, typeof busy === "string" ? busy : null);
   if (disabled) setButtonDisabled(button, true);
   return button;
@@ -57,7 +58,7 @@ export function setButtonDisabled(button, on) {
   return button;
 }
 
-function build({ label, glyph, variant, ariaLabel, onPress, yields, icon }) {
+function build({ label, glyph, variant, size, ariaLabel, onPress, yields, icon }) {
   // icon: un secundario redondo, como el iPhone (DSIconButton): el ícono adentro y, debajo, el glifo del mando con su nombre
   // (la leyenda de qué hace sigue a la vista; montado en la orilla del círculo se veía amontonado). Uno sólido y los demás redondos.
   const round = icon && ICONS[icon] && variant !== "primary";
@@ -72,7 +73,7 @@ function build({ label, glyph, variant, ariaLabel, onPress, yields, icon }) {
   }
   return h("button", {
     // yields: en una fila apretada, este es el que se encoge (p. ej. «Con Ryujinx»); los demás quedan enteros.
-    class: ["button", variant === "primary" && "button--primary", yields && "button--yield"],
+    class: ["button", variant === "primary" && "button--primary", size === "lg" && "button--lg", yields && "button--yield"],
     type: "button",
     tabindex: "-1",
     "aria-label": ariaLabel,

@@ -1,7 +1,7 @@
 /* Riel lateral (js/components/rail.js): las categorías de Ajustes.
    Cerrado: una columna de casillas. Enfocado: se abre como pestaña, con el nombre y un dato de cada una. */
 /* Las medidas, también para Ajustes (settings.css): su lámina se recorre justo lo que se abre el riel. */
-:where(.settings, .rail) { --rail-width: 6.2rem; --rail-open: 21rem; --rail-tile: 3.6rem; --rail-tile-current: 4.4rem; } /* las ocho categorías caben sin cortar la última (revisión 2, 15) */
+:where(.settings, .rail) { --rail-width: 6.2rem; --rail-open: 21rem; --rail-tile: 3.6rem; --rail-tile-current: 4.4rem; --rail-fade: max(calc(var(--rail-tile-current) + var(--space-2)), calc((var(--type-card-title) + 2 * var(--type-footnote)) * var(--leading-title) + var(--space-2))); } /* las ocho categorías caben sin cortar la última (revisión 2, 15) */
 .rail {
   position: absolute; z-index: var(--z-above); left: 0; top: var(--space-2); bottom: var(--space-4); width: var(--rail-width);
   display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); min-height: 0;
@@ -16,13 +16,15 @@
 .rail--open { width: var(--rail-open); }
 .rail--open::before { opacity: 1; }
 
-/* La ventana: lo que no cabe se recorre; un desvanecido indica que hay más arriba o abajo. */
+/* La ventana: lo que no cabe se recorre; un desvanecido indica que hay más arriba o abajo. Mide lo que la fila más alta
+   (--rail-fade, M5, 6 dic 2026): la casilla con su aire o, con letra grande, el nombre y un dato en dos renglones. Con 2,5rem
+   (54 px) la de la orilla (78 px) se veía cortada en seco, no fundida. */
 .rail__window { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0 calc(-1 * var(--space-2)); padding: 0 var(--space-2); }
-.rail__window--more-up { -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) 2.5rem); mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) 2.5rem); }
-.rail__window--more-down { -webkit-mask-image: linear-gradient(0deg, transparent 0, var(--mask-solid) 2.5rem); mask-image: linear-gradient(0deg, transparent 0, var(--mask-solid) 2.5rem); }
+.rail__window--more-up { -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--rail-fade)); mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--rail-fade)); }
+.rail__window--more-down { -webkit-mask-image: linear-gradient(0deg, transparent 0, var(--mask-solid) var(--rail-fade)); mask-image: linear-gradient(0deg, transparent 0, var(--mask-solid) var(--rail-fade)); }
 .rail__window--more-up.rail__window--more-down {
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) 2.5rem, var(--mask-solid) calc(100% - 2.5rem), transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) 2.5rem, var(--mask-solid) calc(100% - 2.5rem), transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--rail-fade), var(--mask-solid) calc(100% - var(--rail-fade)), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--rail-fade), var(--mask-solid) calc(100% - var(--rail-fade)), transparent 100%);
 }
 .rail__track { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) 0; transition: transform var(--duration-slow) var(--ease-out); }
 
@@ -89,7 +91,9 @@
   color: var(--color-text-muted); font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking); line-height: var(--leading-title); padding-bottom: .1em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.rail__meta { color: var(--color-text-faint); font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* El dato de una categoría pasa a un segundo renglón si no cabe, nunca con «…» (M5, 6 dic 2026: con letra muy grande en la
+   Legion Go se cortaban «Se cierran tras 1 hora», «Voz: sin usar todavía», «2 de 3 conectadas», «Revisar y actualizar»). */
+.rail__meta { color: var(--color-text-faint); font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); line-height: var(--leading-title); text-wrap: balance; }
 .rail__item--current .rail__name { color: var(--color-text); }
 .is-focused.rail__item .rail__name { color: var(--color-text); } /* D2-B: el foco se ve por el color, sin negrita */
 .is-focused.rail__item .rail__meta { color: var(--color-text-muted); }

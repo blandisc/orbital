@@ -15,9 +15,10 @@ const DRAWN = {
   "↕": '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 2.5h3.6v4h4v3h-4v4H6.2v-4h-4v-3h4z" fill="currentColor" opacity=".35"/><path d="M8 3.3l1.4 1.8H6.6zM8 12.7l-1.4-1.8h2.8z" fill="currentColor"/></svg>',
 };
 
-/** Botón del mando o tecla: "A", "Esc"... Los botones de cara llevan su color con mando. */
+/** Botón del mando o tecla: "A", "Esc"... Los botones de cara llevan su color con mando. La letra va en su propia caja
+ *  (`glyph__text`), recortada a la mayúscula: así queda centrada de verdad en la tecla (A1, 6 dic 2026). */
 export const Glyph = (text, { small = false } = {}) =>
   h("span", {
     class: ["glyph", small && "glyph--sm", FACE_BUTTONS.has(text) && `glyph--${text.toLowerCase()}`, DRAWN[text] && "glyph--drawn"],
     "aria-hidden": "true",
-  }, DRAWN[text] ? svg(DRAWN[text]) : text);
+  }, DRAWN[text] ? svg(DRAWN[text]) : h("span", { class: "glyph__text" }, text));

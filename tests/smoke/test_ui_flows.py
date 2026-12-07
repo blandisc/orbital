@@ -794,6 +794,55 @@ def test_search_pill_is_centered(browser, server, modality, width, height):  # n
     page.close()
 
 
+GLYPH_ALIGN = (__import__("pathlib").Path(__file__).parent / "glyph_align.js").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("modality", ["gamepad", "keyboard"])
+@pytest.mark.parametrize(("width", "height"), [(1920, 1080), (1280, 720)])
+def test_keys_sit_centered(browser, server, modality, width, height):  # noqa: F811
+    """A1 (Fernando, 6 dic 2026: la «S» junto a la lupa de Buscar quedaba más abajo y más alta que la lupa). Toda tecla a la
+    vista lleva su letra centrada en su caja (±0,5 px) y, junto a un ícono, va centrada con él y del mismo alto: en el Inicio
+    (la barra y el pie) y en Ajustes (el riel), con mando y con teclado."""
+    page = browser.new_page(viewport={"width": width, "height": height})
+    page.add_init_script(f"localStorage.setItem('orbital.modality', JSON.stringify({modality!r}))")
+    page.goto(server)
+    ready(page)
+    seen = page.evaluate(GLYPH_ALIGN)
+    page.keyboard.press("m")
+    page.locator(".sheet__item", has_text="Ajustes").first.click()
+    page.wait_for_timeout(900)
+    seen += page.evaluate(GLYPH_ALIGN)
+    assert any(g["icon"] for g in seen), seen  # la tecla de Buscar se midió
+    assert any(g["letter"] is not None for g in seen), seen
+    off = [g for g in seen if (g["letter"] is not None and abs(g["letter"]) > .5)
+           or (g["icon"] and (abs(g["icon"]["dy"]) > .5 or abs(g["icon"]["dh"]) > .5))]
+    assert not off, off
+    page.close()
+
+
+@pytest.mark.parametrize("text_size", ["normal", "xlarge"])
+@pytest.mark.parametrize(("width", "height"), [(1920, 1080), (1280, 800)])
+def test_sections_sit_in_the_middle(browser, server, width, height, text_size):  # noqa: F811
+    """A3 (6 dic 2026): las secciones de arriba van en el centro de la pantalla (antes 47 px a la derecha a 1920 y 29 a 1280:
+    `margin: auto` entre la marca con Buscar y la hora, de distinto ancho), y nada se encima con ellas ni la hora se sale."""
+    body = json.dumps({"text_size": text_size}).encode()
+    urllib.request.urlopen(urllib.request.Request(f"{server}/api/settings", data=body, method="POST",
+                                                  headers={"Content-Type": "application/json"}), timeout=5)
+    try:
+        page = browser.new_page(viewport={"width": width, "height": height})
+        page.goto(server)
+        ready(page)
+        bar = page.evaluate("""() => { const r = (s) => document.querySelector(s).getBoundingClientRect();
+          const tabs = r('.status-bar__tabs'), search = r('.status-bar__search-slot'), right = r('.status-bar__right');
+          return { off: (tabs.left + tabs.right) / 2 - innerWidth / 2, gapLeft: tabs.left - search.right,
+                   gapRight: right.left - tabs.right, clock: r('.status-bar__clock').right - innerWidth }; }""")
+        assert abs(bar["off"]) <= 1 and bar["gapLeft"] > 0 and bar["gapRight"] > 0 and bar["clock"] <= 0, bar
+        page.close()
+    finally:
+        urllib.request.urlopen(urllib.request.Request(f"{server}/api/settings", data=json.dumps({"text_size": "normal"}).encode(),
+                                                      method="POST", headers={"Content-Type": "application/json"}), timeout=5)
+
+
 def test_live_tv_with_hundreds_of_channels_arms_only_what_is_near(browser, server):  # noqa: F811
     """R3-2 (V4 en TV en vivo): con 400 canales la cuadrícula no los arma todos (lejos de la vista son huecos del alto de un
     canal), y el foco, la vista previa del enfocado, el salto de categoría, la rueda y el dedo siguen como siempre."""

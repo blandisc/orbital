@@ -5,23 +5,27 @@
    Con teclado: teclas con volumen (para que no parezcan botones del mando). */
 .glyph {
   --glyph-ink: var(--color-text);
-  display: inline-grid; place-items: center; flex: none; box-sizing: border-box;
+  /* Caja flexible centrada y alineada al medio del renglón (A1, 6 dic 2026): antes inline-grid con vertical-align de línea
+     base, y junto a un ícono (la lupa de Buscar) la tecla quedaba 1,7 px más abajo. */
+  display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; flex: none; box-sizing: border-box;
   min-width: var(--glyph-size); height: var(--glyph-size); padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--glyph-bg); color: var(--glyph-ink); backdrop-filter: var(--filter-glass);
   box-shadow: var(--edge-glyph), inset 0 0 0 1.5px var(--glyph-ring);
-  font: var(--type-badge-weight) var(--type-badge) / 1 var(--font-text); letter-spacing: var(--tracking-label); /* la receta de placa (badge) */
-  /* La caja del texto queda baja: sube medio píxel para verse centrado en el círculo (medido con Segoe; con Inter, TF-B, se
-     revisó de cerca y sigue centrada). */
-  padding-bottom: .06em;
+  /* La receta de placa (badge), una sola para todas las teclas y botones, con mando o con teclado (A2). */
+  font: var(--type-badge-weight) var(--type-badge) / 1 var(--font-text); letter-spacing: var(--tracking-label);
 }
+/* La letra se recorta a su mayúscula (de la altura de la «H» a la línea base) y la caja flexible la centra: la mitad de la
+   mayúscula cae en el centro de la tecla con cualquier letra y cualquier tamaño (A1, 6 dic 2026). Antes un `.06em` de
+   relleno abajo, calibrado para Segoe, subía la letra de Inter 1–2,4 px. */
+.glyph__text { text-box: trim-both cap alphabetic; }
 /* Botones de cara: disco oscuro, letra y aro de su color (A verde, B rojo, X azul, Y amarillo). */
 [data-input="gamepad"] .glyph--a { --glyph-ink: var(--color-pad-a); --glyph-ring: color-mix(in oklab, var(--color-pad-a) 70%, transparent); }
 [data-input="gamepad"] .glyph--b { --glyph-ink: var(--color-pad-b); --glyph-ring: color-mix(in oklab, var(--color-pad-b) 70%, transparent); }
 [data-input="gamepad"] .glyph--x { --glyph-ink: var(--color-pad-x); --glyph-ring: color-mix(in oklab, var(--color-pad-x) 70%, transparent); }
 [data-input="gamepad"] .glyph--y { --glyph-ink: var(--color-pad-y); --glyph-ring: color-mix(in oklab, var(--color-pad-y) 70%, transparent); }
 [data-input="gamepad"] .glyph--a, [data-input="gamepad"] .glyph--b,
-[data-input="gamepad"] .glyph--x, [data-input="gamepad"] .glyph--y { width: var(--glyph-size); padding: 0 0 .06em; font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); }
+[data-input="gamepad"] .glyph--x, [data-input="gamepad"] .glyph--y { width: var(--glyph-size); padding: 0; }
 /* Teclado: tecla de cristal con borde y una sombra abajo (se ve "presionable"). */
 [data-input="keyboard"] .glyph, [data-input="touch"] .glyph {
   border-radius: var(--radius-sm);
@@ -29,7 +33,7 @@
 }
 /* Dentro de un botón: un poco más chico. Sobre lo claro (el botón principal, el foco invertido) el disco va sólido. */
 .glyph--sm { --glyph-size: var(--glyph-size-sm); }
-:is(.button--primary, .title__action--primary, .is-focused, .is-focused.pill) .glyph { --glyph-bg: var(--glyph-bg-solid); backdrop-filter: none; }
+:is(.button--primary, .is-focused, .is-focused.pill) .glyph { --glyph-bg: var(--glyph-bg-solid); backdrop-filter: none; }
 
 .glyph--drawn { padding: 0; width: var(--glyph-size); }
 .glyph--drawn svg { width: 68%; height: 68%; }

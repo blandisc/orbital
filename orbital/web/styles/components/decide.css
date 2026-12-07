@@ -64,11 +64,14 @@
 .decide__actions .button--round:has(.button__glyph) .button__name { display: inline-flex; }
 
 /* AD-7 / AD-8: abajo, las tres como tarjetas anchas (como «A continuación») y «Filtros» al final. */
-.decide__strip { --card-height: 10.25rem; display: flex; min-width: 0; align-items: flex-end; gap: var(--card-gap); padding-bottom: var(--space-2); } /* ds-exception: la tira de tres debe caber en 1280 */
+/* A5 (6 dic 2026): con todo («Otras tres» y «Filtros», ancho .9) y lo que empuja la enfocada, la tira medía más que la pantalla
+   (a 1280, «Filtros» quedaba fuera); ahora baja de 10,25rem lo que haga falta para caber: tres anchas (16:9) más lo que crece
+   la enfocada, dos de .9 y cuatro huecos. */
+.decide__strip { --card-height: min(10.25rem, (100vw - 2 * var(--page-gutter) - 4 * var(--card-gap)) / ((2 + var(--card-focus-scale)) * 16 / 9 + 1.8)); display: flex; min-width: 0; align-items: flex-end; gap: var(--card-gap); padding-bottom: var(--space-2); } /* ds-exception: la tira de tres debe caber en 1280 */
 .decide__strip--few { justify-content: center; } /* DE1: con una o dos opciones, centradas y sin «Otras tres» */
 .decide__filters {
   /* Ícono arriba; nombre y su línea juntos abajo (24 nov 2026: repartidos con space-between quedaban huecos raros). */
-  display: grid; grid-template-rows: 1fr auto auto; row-gap: var(--space-1); justify-items: start; padding: var(--space-6); text-align: left;
+  display: grid; grid-template-rows: 1fr auto auto; row-gap: var(--space-1); justify-items: start; padding: var(--space-4); text-align: left;
   background: var(--color-glass); box-shadow: var(--edge-glass-hairline); backdrop-filter: var(--filter-glass); color: var(--color-text);
 }
 .decide__filters-icon .icon { width: var(--icon-md); height: var(--icon-md); }
@@ -79,6 +82,9 @@
   font-variant-numeric: tabular-nums; /* B7: un contador no baila al cambiar */
 }
 .decide__filters-text { color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
+/* En la Legion Go las dos tarjetas chicas no dan para tres renglones: «Tres nuevas» repite lo que dice «Otras tres» (y el pie)
+   y se va; «Filtros» conserva lo que tienes elegido. Antes el texto se salía por abajo de la tarjeta. */
+@media (max-width: 1600px) { .decide__reroll .decide__filters-text { display: none; } }
 
 /* AD-9: el panel «Filtros», desde la derecha; lo de atrás se apaga. A elige (✓), B lo cierra y se vuelve a elegir. */
 .decide__panel {
