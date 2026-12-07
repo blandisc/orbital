@@ -54,6 +54,20 @@ test("un capítulo de una lista («Navidad Simpson») dice su nombre y «T7 E11�
   assert.equal(show.extra.video_id, undefined);
 });
 
+test("una serie de una fila (con el video_id que video_item le pone a toda serie) no es un capítulo: toma el nombre de la ficha", async () => {
+  // 7 dic 2026: «Stranger Things» seguía en Destacados después de que la ficha trajo «Stranger Things en español», porque toda
+  // serie trae `video_id` («tt…:1:1») y se tomaba por capítulo (sin nombre aprendido, «T1 E1» y la ficha en ese episodio).
+  const { curatedItem } = await import("../../orbital/web/js/core/curation.js");
+  const { learnName } = await import("../../orbital/web/js/core/title-names.js");
+  learnName("tt4574334", "Stranger Things en español", "Stranger Things");
+  const show = curatedItem({ key: "video:tt4574334", meta_id: "tt4574334", kind: "series", title: "Stranger Things", year: 2016,
+    video_id: "tt4574334:1:1" });
+  assert.deepEqual([show.title, show.subtitle, show.extra.video_id], ["Stranger Things en español", "Serie · 2016", undefined]);
+  const ep = curatedItem({ key: "video:tt0096697:7:11", meta_id: "tt0096697", kind: "series", title: "El bebé de mamá", year: 1995,
+    video_id: "tt0096697:7:11", detail: "T7 E11" });
+  assert.deepEqual([ep.title, ep.subtitle, ep.extra.video_id], ["El bebé de mamá", "T7 E11", "tt0096697:7:11"]);
+});
+
 test("ninguna lista de «Esta semana» va en gris en la TV: cada una tiene su ícono y su color", async () => {
   const { readFileSync, existsSync } = await import("node:fs");
   const { artEmblem, artHalo } = await import("../../orbital/web/js/components/collection-card.js");

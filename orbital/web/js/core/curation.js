@@ -18,7 +18,9 @@ export function curatedItem(item, { rowTitle = null } = {}) {
   const why = item.why && !(rowTitle && fold(rowTitle).startsWith(fold(item.why))) ? item.why : undefined;
   // Un capítulo (los especiales de Los Simpson de «Esta semana»): su nombre y «T7 E11», no el de la serie ni «Serie · 1995»,
   // y su ficha abre en ese capítulo (`extra.video_id`), como el iPhone.
-  const episode = item.video_id && item.video_id !== item.meta_id ? item.video_id : null;
+  // Solo un capítulo de verdad: toda serie trae `video_id` («tt…:1:1» o el que sigues, `video_item`), pero su `key` es la de
+  // la serie («video:tt…»); la de un capítulo de una lista es la del capítulo («video:tt0096697:7:11», `_canon_item`).
+  const episode = item.video_id && item.video_id !== item.meta_id && (!item.key || item.key === `video:${item.video_id}`) ? item.video_id : null;
   return {
     // R3-8: el nombre que trajo la ficha, si ya se sabe (core/title-names.js): el mismo en la fila y en la ficha.
     id: `cinemeta:${kind}:${item.meta_id}`, title: (!episode && knownName(item.meta_id)) || item.title, source: "cinemeta", kind, meta_id: item.meta_id,
