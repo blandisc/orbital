@@ -100,3 +100,22 @@ de la región y se filtra al leerlo (cambiarlas no pide nada a la red). Solo Net
 marcar → marcadas): Netflix + Disney+ 12,6 % → 5,4 % (lo de las tuyas 14,1 % → 20,5 %); solo HBO Max 19,6 % → 7,6 %; solo
 Prime Video 20,4 % → 7,0 %; las siete, igual que sin marcar. La repetición noche a noche (4,3 %) y lo visto (0) no cambian;
 los títulos distintos en 14 días bajan de 370 a 327–349 (lo de fuera sale menos).
+
+**La banda «Para esta noche» y «Decide por mí»** (7 dic 2026; primero el iPhone, la TV igual): la misma regla suave.
+`away = motor.away_in(listas, tus plataformas)` = `away_from(known_platforms(listas), plataformas, keep = lo de las listas que
+no son Top)`, con las listas que ya juntó Para ti (`home.platforms_away`, de la caché del mosaico: el Top 10, las tendencias y
+lo popular de cada plataforma dicen dónde está; la watchlist, tus series, las recomendadas y tus listas nunca bajan; sin el
+descubrimiento). La banda: `platforms_first(fresh + rest, away)` y luego se corta a cinco (`band_items(…, away)`); el ánimo se
+elige igual que antes, sin mirar plataformas. «Decide por mí»: cada revuelto (al abrir, «Otras tres» y al cambiar un filtro)
+pasa por `platforms_first` antes de elegir (`decide.choose(…, arrange)`); «Desliza y guarda» sigue igual. Sin plataformas,
+idéntico. Batería compartida: `tests/fixtures/motor/plataformas-banda.json` (8 casos, la escribió el iPhone; la TV la pasa tal
+cual). Sin red, nada al arrancar ni en reposo: se calcula al pedir la banda o una propuesta.
+
+Simulación de 14 días (las mismas listas reales, dos aperturas al día; el mosaico ya con tus plataformas; lo de fuera, hoy →
+con la regla): **la banda**, Netflix + Disney+ 21,4 % → 12,9 % de sus cinco (abre con algo de fuera 17,9 % → 0 %); solo HBO Max
+27,1 % → 15,7 % (25 % → 0 %); solo Prime Video 20,7 % → 14,3 % (25 % → 0 %); los conjuntos distintos y el ánimo de cada turno,
+iguales. **Decide por mí** casi no se mueve: sin filtro, las tres primeras son lo que sigues (series a medias, nunca de fuera:
+0 % antes y después); con «Película», la primera propuesta de fuera Netflix + Disney+ 8,3 % → 7,1 %, solo HBO Max 10,7 % → 8,3 %,
+solo Prime Video 10,7 % → 9,5 %. Poco, porque el tiempo de la hora se revisa después del revuelto y lo de los Tops de
+plataforma no trae duración (siempre «cabe»), mientras mucho de lo tuyo dura más de lo que hay; si se ordenara después de ese
+filtro, la primera de fuera bajaría a 0 % (pendiente de decidir con el iPhone, que hace lo mismo).
