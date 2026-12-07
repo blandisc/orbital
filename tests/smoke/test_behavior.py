@@ -28,6 +28,8 @@ TINT_SNAPSHOT = """async () => {
   const { TINTED } = await import('/js/components/backdrop.js');
   const all = [document.documentElement, ...document.querySelectorAll('body *')];
   const tinted = TINTED.join(', ');
+  // Cada elemento se recuerda por sí mismo (no por su lugar): un aviso que entra o sale no corre a los demás.
+  window.__tintBefore = new Map(all.map((el) => [el, [getComputedStyle(el).getPropertyValue('--art-accent').trim(), !!el.closest(tinted)]]));
   return { values: all.map((el) => getComputedStyle(el).getPropertyValue('--art-accent').trim()), tinted,
     inside: all.map((el) => !!el.closest(tinted)),
     // Cada pieza teñida saca su --color-accent de su propio --art-accent (si el tema no la nombrara, heredaría el de <html>).
@@ -36,10 +38,11 @@ TINT_SNAPSHOT = """async () => {
     root: document.documentElement.style.cssText };
 }"""
 
-TINT_CHANGED = """([before, tinted, inside]) => {
+TINT_CHANGED = """([, tinted]) => {
   const all = [document.documentElement, ...document.querySelectorAll('body *')];
-  const changed = all.filter((el, i) => getComputedStyle(el).getPropertyValue('--art-accent').trim() !== before[i]);
-  return { changed: changed.length, outside: changed.filter((el) => !el.closest(tinted) && !inside[all.indexOf(el)]).map((el) => el.tagName + '.' + el.className).slice(0, 10),
+  const seen = window.__tintBefore;  // lo nuevo desde la foto de antes no tenía color que cambiar
+  const changed = all.filter((el) => seen.has(el) && getComputedStyle(el).getPropertyValue('--art-accent').trim() !== seen.get(el)[0]);
+  return { changed: changed.length, outside: changed.filter((el) => !el.closest(tinted) && !seen.get(el)[1]).map((el) => el.tagName + '.' + el.className).slice(0, 10),
     rootChanged: changed.includes(document.documentElement),
     orbit: (() => { const f = document.querySelector('.is-focused.card'); if (!f) return null; const s = getComputedStyle(f);
       return [s.getPropertyValue('--orbit-color'), s.getPropertyValue('--art-accent').trim()]; })() };
