@@ -357,7 +357,7 @@
   --touch-target: 2.9rem; /* con el dedo: al menos ~44 px */
   --pill-height: 2.5rem; /* una píldora que se elige: filtro, pestaña, búsqueda reciente */
   --glyph-size: 1.75rem;
-  --glyph-size-sm: 1.45rem; /* la tecla chica (glyph--sm): la de Buscar en la barra */
+  --glyph-size-sm: 1.45rem; /* la tecla chica (glyph--sm) y la lupa de Buscar, del mismo alto (A1) */
   /* Íconos de línea dentro de un texto o un botón (los contenedores —círculos, marcas, casillas— llevan su propia medida). */
   --icon-xs: .85rem;
   --icon-sm: 1rem;

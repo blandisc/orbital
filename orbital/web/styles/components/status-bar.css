@@ -92,18 +92,22 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
    .85rem y .5rem: todo corrido ~1,4 px a la derecha y el círculo casi tocando la orilla). B1 (24 nov): el aire es --space-2
    (antes .4rem, fuera de la escala); el de la izquierda no es un paso sino una cuenta (el aire + media diferencia de tamaños),
    para que la lupa siga concéntrica.
+   A1 (6 dic 2026, lo pidió Fernando): la lupa mide lo mismo que la tecla (--glyph-size-sm) y las dos van centradas en su caja;
+   con eso el aire es el mismo a los cuatro lados (--space-2) y ya no hace falta la cuenta de media diferencia.
    IN3-A (Fernando, 26 nov 2026): en reposo, solo la lupa y su tecla (el atajo nunca se esconde); la palabra se abre de lado
    al enfocarlo o señalarlo, en --duration-base y sin rebote, y se cierra al irte. Con el dedo, un toque busca directo (sin
    abrirse antes). La lupa, del tamaño mediano y en blanco: chica y gris no se veía que ahí se busca. */
 .status-bar__search {
   display: inline-flex; align-items: center; gap: var(--space-2);
-  padding: var(--space-2) var(--space-2) var(--space-2) calc(var(--space-2) + (var(--glyph-size-sm) - var(--icon-md)) / 2); border-radius: var(--radius-pill);
+  padding: var(--space-2); border-radius: var(--radius-pill);
   background: var(--color-glass-legible); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass);
   color: var(--color-text-muted); font-size: var(--type-label-large); font-weight: var(--type-label-large-weight);
   transition: background var(--duration-base) var(--ease-out), color var(--duration-base) var(--ease-out);
 }
-.status-bar__search svg { width: var(--icon-md); height: var(--icon-md); color: var(--color-text); }
-.is-focused.status-bar__search svg { color: inherit; } /* sobre el foco blanco, la lupa en su tinta oscura (en blanco desaparecía) */
+.status-bar__search > svg { width: var(--glyph-size-sm); height: var(--glyph-size-sm); color: var(--color-text); }
+/* La tecla, una caja flexible: centrada con la lupa por su caja, no por la línea base del renglón (A1: quedaba 1,7 px abajo). */
+.status-bar__search-glyph { display: flex; }
+.is-focused.status-bar__search > svg { color: inherit; } /* sobre el foco blanco, la lupa en su tinta oscura (en blanco desaparecía) */
 /* IN3-A: Buscar vive en su hueco del tamaño plegado (status-bar.js · fit lo mide) y al abrirse crece encima del aire de su
    derecha: las secciones no se recorren cada vez que subes a Buscar. */
 .status-bar__search-slot { position: relative; flex: none; margin-left: calc(-1 * var(--space-2)); display: flex; align-items: center; height: 100%; }
@@ -260,6 +264,3 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
 [data-input="touch"] .status-bar__search-glyph { display: none; }
 [data-input="touch"] .status-bar__tab, [data-input="touch"] .status-bar__search, [data-input="touch"] .assistant, [data-input="touch"] .pad-lights { min-height: var(--touch-target); }
 [data-input="touch"] .status-bar__search, [data-input="touch"] .assistant { min-width: var(--touch-target); justify-content: center; }
-/* Sin la tecla a la derecha, «Buscar» va centrado en su pastilla con el mismo aire que la lupa del otro lado: guardaba el
-   relleno chico de junto al círculo y la palabra quedaba pegada a la orilla (18 px a la izquierda, 11 a la derecha). */
-[data-input="touch"] .status-bar__search, .status-bar__search:has(> .status-bar__search-glyph:empty) { padding-right: calc(var(--space-2) + (var(--glyph-size-sm) - var(--icon-md)) / 2); }
