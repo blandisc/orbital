@@ -211,6 +211,7 @@
   --duration-alive: 9s; /* «cobra vida»: quieto en una pieza, su arte se acerca despacio; y lo que flota apenas al abrir un juego */
   --duration-notice: 4s; /* un aviso a la vista (el mismo del iPhone: design/tokens.json) */
   --duration-notice-long: 6.5s; /* un error: se lee de lejos, en el sillón (solo la TV) */
+  --duration-coach-wait: 1.2s; /* F3: un aviso de la primera vez espera a que veas la pantalla (DS.Coach.wait del iPhone) */
   /* Cómo aparece un aviso (Fernando, 6 nov 2026): primero la alerta (el ícono, con un «pop»), luego la cajita crece desde
      el ícono y rebota un poco, y al final el texto. Lo mismo encima del juego (overlay.py usa estos valores; tests/test_overlay.py lo cuida). */
   --duration-notice-icon: 240ms; /* el ícono sale solo (--ease-pop) */

@@ -380,3 +380,40 @@ test("las excepciones al sistema son contadas y solo bajan", () => {
   assert.ok(count <= WEB_EXCEPTION_BUDGET, `Más excepciones al sistema (${count} > ${WEB_EXCEPTION_BUDGET}): usa una receta o un token`);
   assert.equal(count, WEB_EXCEPTION_BUDGET, `Quitaste excepciones: baja WEB_EXCEPTION_BUDGET a ${count}`);
 });
+
+// Aire parejo (Fernando, 11 nov 2026, en el iPhone: «"Guardar / Viendo" como que tiene muy poco espacio abajo… establecer una
+// regla para que ya no vuelva a pasar»; la TV, 4 dic 2026): todo contenedor con fondo (botón, tecla, cápsula, tarjeta, hoja)
+// tiene el mismo aire arriba y abajo de su contenido. Quedan fuera las pantallas que reservan abajo el pie de botones
+// (`--hints-room`), los degradados que oscurecen el arte (un velo, no una caja) y los ajustes ópticos de la letra en `em`.
+test("aire parejo: todo contenedor con fondo tiene el mismo aire arriba y abajo", () => {
+  const split = (value) => { // por espacios, sin partir lo de dentro de un calc(…)
+    const parts = [""]; let depth = 0;
+    for (const ch of value.trim()) {
+      if (ch === "(") depth++; else if (ch === ")") depth--;
+      if (/\s/.test(ch) && depth === 0) { if (parts.at(-1)) parts.push(""); } else parts[parts.length - 1] += ch;
+    }
+    return parts;
+  };
+  const problems = [];
+  for (const file of COMPONENT_CSS) {
+    const css = read(file).replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const background = body.match(/(?:^|[;\s])background(?:-color)?\s*:\s*([^;]+)/)?.[1]?.trim();
+      if (!background || /^(none|transparent)$/.test(background) || /gradient/.test(background)) continue;
+      let top, bottom;
+      for (const [, prop, raw] of body.matchAll(/(?:^|[;\s])(padding(?:-top|-bottom|-block)?)\s*:\s*([^;]+)/g)) {
+        const parts = split(raw);
+        if (prop === "padding") { top = parts[0]; bottom = parts[2] ?? parts[0]; }
+        else if (prop === "padding-block") { top = parts[0]; bottom = parts[1] ?? parts[0]; }
+        else if (prop === "padding-top") top = raw.trim();
+        else bottom = raw.trim();
+      }
+      if (top === undefined && bottom === undefined) continue;
+      if (/--hints-room/.test(bottom || "")) continue; // una pantalla: abajo va el pie de botones
+      const optical = (v) => v === undefined || v === "0" || /^[\d.]+em$/.test(v);
+      if ((top ?? "0") === (bottom ?? "0") || (optical(top) && optical(bottom))) continue;
+      problems.push(`${file.split(/[\/]/).pop()} · ${selector.trim().replace(/\s+/g, " ")}: arriba ${top ?? "0"}, abajo ${bottom ?? "0"}`);
+    }
+  }
+  assert.deepEqual(problems, [], "un contenedor con fondo lleva el mismo aire arriba y abajo (docs/sistema-de-diseno.md · Aire parejo)");
+});

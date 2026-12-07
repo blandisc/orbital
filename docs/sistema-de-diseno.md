@@ -962,6 +962,10 @@ pieza que lo cumple; lo demás baja de volumen. Si una pantalla nueva no cabe en
   sin botón; «No trae latino · Cambiar» queda para cuando la pista dice castellano u otro idioma. Prueba:
   `VersionQAModelFindingsTests.testLA1_UnspecifiedSpanishSaysTheDoubtWithoutSwitch`. La TV ya lo dice así en su lista
   («No dice si latino o castellano»); su reproductor no tiene este aviso.
+- **Aire parejo** (Fernando, 11 nov 2026 en el iPhone; la TV, 4 dic 2026): todo contenedor con fondo (botón, tecla, cápsula,
+  tarjeta, hoja) tiene **el mismo aire arriba y abajo** de su contenido, de un token, y crece con un renglón más (alto mínimo,
+  no fijo). Quedan fuera las pantallas que reservan abajo el pie de botones (`--hints-room`), los velos con degradado sobre el
+  arte y los ajustes ópticos de la letra en `em` (el glifo sube medio píxel). Prueba: `aire parejo` en `design-system.test.mjs`.
 - **Una etiqueta que llevan casi todos no se pone**: no distingue nada (el «24/7» de los canales de Orbital, TV-2).
 - Tamaños solo con `--text-*` o, mejor, una receta `--type-*` (escalan con Ajustes → Tamaño del texto).
 - Títulos con `line-clamp` o «…»: `-webkit-line-clamp` corta en el borde del último renglón, así que un `padding-bottom` no salva la cola de g, p, j, y. **Chicos** (tarjetas, riel, hojas): interlineado `--leading-title` (1,3). **Grandes** (héroe, ficha, destacado, mosaico): su interlineado de siempre y `overflow: clip; overflow-clip-margin: var(--clip-tail)`, que deja asomar la cola sin inflar el interlineado ni mover el diseño (con `clip` el elemento flex pide `min-width: 0` y `min-height: 0`).

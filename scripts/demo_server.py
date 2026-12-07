@@ -375,6 +375,12 @@ def demo_debrid(catalog) -> None:
         "premium": problem is None, "expires": expires,
         "days": None if problem == "expired" else days, "problem": problem, "ends_with": "3F2A"})
     watch.debrid_status = lambda fresh=False: watch._rd_status[2]  # «Revisar» la cuenta no sale a internet
+    # RC1: «Conectar con un código» enseña un código de mentira (nunca le pide uno a Real-Debrid) y espera para siempre.
+    watch.start_rd_link = lambda: {"code": "4IHF KYGV", "url": "real-debrid.com/device", "expires_in": 600}
+    watch.cancel_rd_link = lambda: None
+    # F3: los avisos de la primera vez tapan y roban el foco en las pruebas de humo: apagados, salvo ORBITAL_DEMO_COACH=1.
+    if not os.environ.get("ORBITAL_DEMO_COACH"):
+        watch.state.set_setting("coach_off", True)
     if cloud == "none":  # `ORBITAL_DEMO_CLOUD=none`: la bienvenida sin nube (elegir cualquiera de las tres)
         watch.credentials.set("realdebrid_token", None)
         watch.rd_token = lambda: None
@@ -405,6 +411,11 @@ def demo_sources(catalog) -> None:
     cualquier título (películas: Dune; series: Los Simpson; anime si el id es el de Frieren)."""
     from orbital.library import streams
 
+    if os.environ.get("ORBITAL_DEMO_QUIET"):  # LN1: «No contestó a tiempo: Torrentio» con «Reintentar» en toda «Versión»
+        class Quiet(dict):
+            def get(self, key, default=None):
+                return ["Torrentio"]
+        catalog.watch.streams.quiet = Quiet()
     fixture = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "streams" / "torrentio_rd_2026-10-20.json"
     titles = {t["video_id"].split(":")[0]: t for t in json.loads(fixture.read_text("utf-8"))["titles"]}
 

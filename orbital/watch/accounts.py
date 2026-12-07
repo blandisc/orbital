@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 import re
@@ -9,7 +10,7 @@ import threading
 import time
 from dataclasses import asdict
 
-from ..library import addons, debrid, torrentio
+from ..library import addons, debrid, rd_device, torrentio
 from ..net import NET_FAILURES
 from .base import ADDONS_KEY, DEBRID_SERVICE, RD_STATUS_TTL, account_pref
 from .items import addon_gives
@@ -45,8 +46,14 @@ class _Accounts(_Library):
         return self.debrid_status(fresh=True)
 
     def debrid_key(self, service: str | None = None) -> str | None:
-        """La clave guardada de esa nube (o de la tuya), sin mirar Torrentio."""
-        return self.credentials.get(debrid.KEYS[debrid.valid(service or self.debrid_service)])
+        """La clave guardada de esa nube (o de la tuya), sin mirar Torrentio. Si es la de Real-Debrid conectada con un
+        código y está por vencer, antes la renueva (RC1)."""
+        service = debrid.valid(service or self.debrid_service)
+        if service == "realdebrid" and self.credentials.get(rd_device.OAUTH_KEY):
+            renewed = self._renew_rd_code()
+            if renewed:
+                return renewed
+        return self.credentials.get(debrid.KEYS[service])
 
     def rd_token(self) -> str | None:
         """La clave de tu nube. La consola guarda la suya; la primera vez la toma de tu Torrentio y lo avisa (AD-2).
@@ -236,6 +243,8 @@ class _Accounts(_Library):
         self.check_rd_token(token, service)
         changed = self.debrid_key(service) != token or service != self.debrid_service
         self.credentials.set(debrid.KEYS[service], token)
+        if service == "realdebrid" and source != "codigo":  # pegada a mano o del celular: la conexión con código se olvida
+            self.credentials.set(rd_device.OAUTH_KEY, None)
         self.state.set_pref(account_pref(service), "source", source)
         self.state.set_setting(DEBRID_SERVICE, service)
         self._rd_status = (0.0, None, {})
@@ -247,6 +256,99 @@ class _Accounts(_Library):
         self.events.publish({"type": "settings-changed"})
         status = self.debrid_status(fresh=True)
         return {k: v for k, v in status.items() if k != "token"}
+
+    # --- RC1 · Real-Debrid con un código, como Trakt (lo mismo que el iPhone, `RealDebridDevice.swift`) ----------------
+    def start_rd_link(self) -> dict:
+        """Pide un código a Real-Debrid y espera (en segundo plano) a que lo apruebes en real-debrid.com/device. Avisa con
+        «rd-linked» o «rd-link-failed». Dos pedidos seguidos o cancelar mientras llega: solo cuenta el último."""
+        lock = self._rd_link_lock()
+        with lock:
+            self._rd_link_gen = gen = getattr(self, "_rd_link_gen", 0) + 1
+        code = rd_device.device_code(getattr(self, "rd_opener", None))
+        with lock:
+            if self._rd_link_gen != gen:
+                return code.public()
+            self._rd_link = code
+        threading.Thread(target=self._wait_rd_link, args=(code,), daemon=True, name="rd-link").start()
+        return code.public()
+
+    def cancel_rd_link(self) -> None:
+        with self._rd_link_lock():
+            self._rd_link_gen = getattr(self, "_rd_link_gen", 0) + 1
+            self._rd_link = None
+
+    def _rd_link_lock(self) -> threading.Lock:
+        if not hasattr(self, "_rd_link_mutex"):
+            self._rd_link_mutex = threading.Lock()
+        return self._rd_link_mutex
+
+    def _wait_rd_link(self, code, sleep=time.sleep) -> str:
+        opener = getattr(self, "rd_opener", None)
+        interval = max(1.0, code.interval)
+        while time.time() < code.expires_at:
+            sleep(interval)
+            with self._rd_link_lock():
+                if getattr(self, "_rd_link", None) is not code:  # cancelaste (B) o pediste otro código
+                    return "cancelled"
+            try:
+                creds = rd_device.credentials(code, opener)
+            except debrid.DebridError:
+                continue  # la red parpadeó: se sigue esperando
+            if creds is None:
+                continue
+            with self._rd_link_lock():
+                self._rd_link = None
+            try:
+                status = self.connect_rd_code(code.device_code, *creds)
+            except (debrid.DebridError, ValueError, ConnectionError):
+                self.events.publish({"type": "rd-link-failed", "message": "Real-Debrid no terminó de conectar. Pide otro código."})
+                return "failed"
+            if not status.get("premium"):
+                self.events.publish({"type": "rd-link-failed", "message": "Tu cuenta es gratuita: necesitas Premium para ver."})
+                return "free"
+            self.events.publish({"type": "rd-linked", "name": status.get("user") or ""})
+            return "linked"
+        with self._rd_link_lock():
+            if getattr(self, "_rd_link", None) is code:
+                self._rd_link = None
+        self.events.publish({"type": "rd-link-failed", "message": "El código caducó. Pide otro para conectar Real-Debrid."})
+        return "expired"
+
+    def connect_rd_code(self, device_code: str, client_id: str, client_secret: str) -> dict:
+        """Aprobaste el código: se cambia por la llave, se comprueba y se guarda como si la hubieras pegado (Torrentio se
+        arma con ella), con lo necesario para renovarla sola."""
+        fresh = rd_device.token(client_id, client_secret, device_code, getattr(self, "rd_opener", None))
+        self._store_rd_oauth(client_id, client_secret, fresh)
+        return self.set_rd_token(fresh.access, "TV", source="codigo", service="realdebrid")
+
+    def _store_rd_oauth(self, client_id: str, client_secret: str, fresh) -> None:
+        self.credentials.set(rd_device.OAUTH_KEY, json.dumps({"client_id": client_id, "client_secret": client_secret,
+                                                              "refresh": fresh.refresh, "expires_at": time.time() + fresh.expires_in}))
+
+    def rd_connected_by_code(self) -> bool:
+        return bool(self.credentials.get(rd_device.OAUTH_KEY))
+
+    def _renew_rd_code(self) -> str | None:
+        """Si la llave está por vencer (o ya venció), pide otra y pone al día Torrentio. La nueva, o None si no hizo falta
+        o no se pudo (se queda la de antes)."""
+        raw = self.credentials.get(rd_device.OAUTH_KEY)
+        try:
+            session = json.loads(raw) if isinstance(raw, str) else None
+        except ValueError:
+            session = None
+        if not isinstance(session, dict) or float(session.get("expires_at") or 0) - time.time() >= rd_device.RENEW_BEFORE:
+            return None
+        with self._rd_link_lock():
+            try:
+                fresh = rd_device.token(session["client_id"], session["client_secret"], session["refresh"],
+                                        getattr(self, "rd_opener", None))
+            except (debrid.DebridError, KeyError):
+                return None
+            self.credentials.set(debrid.KEYS["realdebrid"], fresh.access)
+            self._store_rd_oauth(session["client_id"], session["client_secret"], fresh)
+        self.addons.forget()  # Torrentio lleva la llave en su dirección: se arma con la nueva
+        self.streams.forget_all()
+        return fresh.access
 
     def _rd_key_brought(self, key: str, service: str = "realdebrid") -> None:
         """La clave que venía en el Torrentio que trajiste de Stremio: la consola la guarda como suya y lo dice. Si todavía

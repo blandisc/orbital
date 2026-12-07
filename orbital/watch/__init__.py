@@ -152,6 +152,9 @@ class Watch(_Details):
         self.heard = HeardTracks((Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "orbital" / "cache"
                                   / "pistas-de-audio.json") if config.source else None)
         self.streams.tracks = self.heard.get
+        # LN1: un complemento lento que llega tarde se suma a «Versión» en cuanto llega.
+        self.streams.on_late = lambda kind, video_id, name: self.events.publish(
+            {"type": "sources-late", "kind": kind, "video_id": video_id, "name": name})
         self.scare_maps = ScareMaps((Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "orbital" / "cache"
                                      / "sustos.json") if config.source else None)  # PA7-B (playback.py · _scares_for)
         self.streams.internet_subtitles = lambda: bool(self.setting("internet_subtitles", True))

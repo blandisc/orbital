@@ -129,6 +129,10 @@ body:has(.sources:not([hidden])) .toast { top: auto; bottom: calc(var(--space-6)
 /* Lo que trae la enfocada y cómo lo sabemos: una línea, para leer desde el sillón. */
 .sources__why { display: grid; gap: var(--space-1); min-height: 2.6rem; padding-inline: calc(var(--versions-language-width) + var(--space-6) + var(--space-2)) var(--space-2); } /* bajo las calidades */
 .sources__why:empty { display: none; }
+/* LN1: «No contestó a tiempo: Torrentio» con su «Reintentar», bajo el encabezado. */
+.sources__quiet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.sources__quiet[hidden] { display: none; }
+.sources__quiet-text { color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
 .sources__why-langs { font-size: var(--type-label-large); font-weight: var(--type-label-large-weight); }
 .sources__why-more { color: var(--color-text-muted); font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); }
 

@@ -143,12 +143,23 @@ class _Details(_Playback):
             self.events.publish({"type": "library-changed"})
         threading.Thread(target=refresh, daemon=True, name="mi-lista").start()
 
+    def trailer_for(self, kind: str, meta_id: str, info: dict) -> str | None:
+        """El tráiler en tu idioma primero (TMDB, como el iPhone: Cinemeta no dice el idioma del suyo); si TMDB no tiene
+        uno en tu idioma, el de Cinemeta."""
+        try:
+            mine = self.localizer.trailer(kind, meta_id)
+        except Exception:  # noqa: BLE001 - es un extra: sin TMDB se queda el de Cinemeta
+            mine = None
+        if mine and self.trailer_available(mine):
+            return mine
+        return trailer_id(info)
+
     def play_trailer(self, kind: str, meta_id: str, keep: bool = False) -> bool:
         """El tráiler dentro de Orbital: el mismo mpv de las películas, que abre el video de YouTube con yt-dlp (en tu idioma
         si trae doblaje). Es un «clip»: no guarda avance, no avisa a Trakt, sin versiones ni episodios. Al terminar o con B
         se regresa a la ficha. Devuelve si Orbital sigue tapando hasta la primera imagen."""
         info = self.cinemeta.meta(kind, meta_id)
-        video = trailer_id(info)
+        video = self.trailer_for(kind, meta_id, info)
         if not video or not self.trailer_available(video):
             raise LookupError("Este título no tiene tráiler")
         try:

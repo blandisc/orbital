@@ -19,6 +19,12 @@ const SERVICES = {
     bullets: ["Orbital solo lee: nunca cambia ni borra nada", "Solo mira la carpeta que elijas después",
       "Tus videos se ven directo, sin bajarlos completos"],
   },
+  // RC1 (como el iPhone, `DebridCodeConnect`): Real-Debrid con un código, sin copiar ni pegar su clave.
+  realdebrid: {
+    name: "Real-Debrid", site: "real-debrid.com/device", qr: "/api/realdebrid/link/qr.svg", link: () => api.debridLink(), cancel: () => api.debridLinkCancel(),
+    bullets: ["Escribes un código corto y listo, sin copiar ni pegar", "La llave se renueva sola; nunca se enseña",
+      "Lo que tu nube ya tiene arranca al instante"],
+  },
   // Fase 8 de los juegos: «Llevar conmigo» necesita guardar copias, solo en la carpeta propia de Orbital.
   "onedrive-write": {
     name: "OneDrive", title: "Guardar copias en OneDrive", site: "microsoft.com/link", qr: "/api/onedrive/qr.svg", link: () => api.onedriveLink(true), cancel: () => api.onedriveCancel(),

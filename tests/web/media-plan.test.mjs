@@ -259,6 +259,9 @@ test("Lo nuevo de lo tuyo: una línea de tiempo como el iPhone (lo que salió, h
   assert.equal(latestItem(ep("x", "2026-10-14", { label: "Ayer", released: true }), "2026-10-15").extra.eyebrow, "Salió ayer");
   assert.equal(latestItem(ep("x", "2026-10-15", { label: "Hoy", today: true, time: "Desde la madrugada" }), "2026-10-15").extra.eyebrow, "Sale hoy");
   assert.equal(row.group, "nuevo");
+  // I13 (como el iPhone): lo de hoy dice su hora, no «Hoy» otra vez (ya lo dice la marca); de madrugada, «Hoy».
+  assert.equal(latestItem(ep("x", "2026-10-15", { label: "Hoy", today: true, time: "9:00 p. m." }), "2026-10-15").when_label, "9:00 p. m.");
+  assert.equal(latestItem(ep("x", "2026-10-15", { label: "Hoy", today: true, time: "Desde la madrugada" }), "2026-10-15").when_label, "Hoy");
 });
 
 test("cada fila abre con algo nuevo: lo que ya abrió una fila de arriba baja al final; el Top 10 no se toca (iPhone 849ee548)", async () => {

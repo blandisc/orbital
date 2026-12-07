@@ -69,6 +69,18 @@ class Localizer:
             return None
         return self._remember(("facts", imdb, kind), lambda: self.tmdb.original(imdb, kind))
 
+    def trailer(self, kind: str, imdb: str) -> str | None:
+        """El tráiler en tu idioma (el de la app), si TMDB lo tiene; None si no (se queda el de Cinemeta, que no dice el suyo)."""
+        lang = str(self.language() or "").split("-")[0].lower()
+        if not self.tmdb.configured or not lang or lang == "en" or kind not in ("movie", "series") or not imdb.startswith("tt"):
+            return None
+
+        def fetch() -> dict | None:
+            found = self.tmdb.find_id(imdb, kind)
+            return {"key": self.tmdb.trailer(kind, found, lang) if found else None}
+
+        return (self._remember(("trailer", imdb, kind, lang), fetch) or {}).get("key")
+
     def _remember(self, key: tuple, fetch: Callable[[], dict | None]) -> dict | None:
         with self._lock:
             hit = self._cache.get(key)
