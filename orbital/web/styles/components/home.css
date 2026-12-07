@@ -67,6 +67,7 @@
    mide lo que su contenido pide (4 dic 2026: antes sobraba aire y aun así el año quedaba fuera de la pantalla). */
 .home__track--saga { --card-poster: var(--saga-poster); }
 .home__track--saga, .home__track--moment { --card-height: var(--card-poster); --card-focus-scale: 1.1; --caption-size: var(--type-caption); gap: var(--card-gap); padding-bottom: var(--caption-room-entry); }
+.home__track--saga { padding-bottom: var(--saga-caption-room); } /* la línea de lo que llevas y el nombre, en dos renglones */
 .home__track--saga .is-focused.card, .home__track--moment .is-focused.card { margin-right: 0; transform: scale(var(--card-focus-scale)); transform-origin: center bottom; }
 
 /* Seguir viendo y Mi lista: las portadas de Películas y series, un paso más bajas (lo de arriba ya dice cuál es). */

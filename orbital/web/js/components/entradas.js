@@ -80,31 +80,54 @@ export function sagaPhrase(saga) {
   return `Te faltan ${left}`;
 }
 
-/** El título de la saga (pasada de diseño, 4 dic 2026): la frase tuya manda («Solo te falta una», en grande) y el nombre
- * de la saga va arriba como su porqué; antes «Dune» y la frase competían y el nombre repetía el logo de arriba. Sin «1 de 2
- * vistas»: lo que llevas lo dicen los pósters. Va en su columna, a la izquierda de las partes. */
+/** El título de la saga, en un renglón como el de cualquier fila (6 dic 2026): su nombre y, al lado en turquesa, la frase tuya
+ * («Harry Potter  Te faltan 2»): el porqué de la fila. Antes la frase iba en grande con el nombre encima y el renglón de más
+ * empujaba los nombres de las partes fuera de la pantalla. Sin «1 de 2 vistas»: lo que llevas lo dice la línea. */
 export function SagaHead(saga) {
-  return SectionHead(sagaPhrase(saga), { reason: sagaName(saga.name), className: "saga__head" });
+  return SectionHead(sagaName(saga.name), { className: "saga__head", end: Eyebrow(sagaPhrase(saga)) });
 }
 
-/** Las partes de la saga, todas en orden, como títulos (`saga.parts`): cada una sabe si es la que sigue. */
+/** Las partes de la saga, todas en orden, como títulos (`saga.parts`): cada una sabe si ya la viste, si es la que sigue y si
+ * es la última (la línea de la secuencia termina en ella). */
 export function sagaParts(saga) {
-  return saga.parts.map((p) => ({ ...sagaItems({ next: p, parts: [] })[0], subtitle: p.year ? String(p.year) : "",
-    saga: { seen: !!p.seen, next: p.imdb === saga.next.imdb } }));
+  const name = sagaName(saga.name || "");
+  return saga.parts.map((p, i) => ({ ...sagaItems({ next: p, parts: [] })[0], subtitle: p.year ? String(p.year) : "",
+    saga: { seen: !!p.seen, next: p.imdb === saga.next.imdb, last: i === saga.parts.length - 1, short: sagaPartName(p.title, name) } }));
+}
+
+/**
+ * El nombre de una parte sin el de su saga, que ya va arriba de la fila (6 dic 2026: bajo cinco pósters se leía cinco veces
+ * «Harry Potter y la…» y el final, lo que las distingue, se cortaba): «Harry Potter y la piedra filosofal» → «La piedra
+ * filosofal», «El señor de los anillos: las dos torres» → «Las dos torres», «Dune: Parte dos» → «Parte dos». Si no queda nada
+ * propio («Dune», «Beetlejuice Beetlejuice»), el nombre entero.
+ */
+export function sagaPartName(title, name) {
+  const fold = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (!title || !name || !fold(title).startsWith(fold(name))) return title;
+  const rest = title.slice(name.length).replace(/^[\s:,.\-–—]+/, "").replace(/^(y|and)\s+/i, "").trim();
+  if (rest.length < 3 || fold(rest) === fold(name)) return title;
+  return rest[0].toUpperCase() + rest.slice(1);
 }
 
 /**
  * EN6 · SG-B «Para terminar» (Fernando, 4 dic 2026, `SagaMosaic` del iPhone desde f10d1fd1): toda la saga en pósters, lado
- * a lado, dentro del marco con los colores de la que sigue. Lo que llevas se entiende por el dibujo: las vistas apagadas con
- * su palomita; la que sigue con el filo turquesa y el ▶. Sin botón ni póster de fondo. Sirve con 2 o con 12 (la fila se
- * recorre de lado).
+ * a lado y en orden. Pasada del 6 dic 2026 («eso de Dune está horrible… dale una super pulida»): sin caja (el marco a todo lo
+ * ancho dejaba media pantalla vacía) y los pósters limpios, sin nada encima del arte; debajo, una línea los une como una
+ * secuencia: en cada póster su paso (✓ la que viste, ▶ turquesa la que sigue, un círculo vacío la que falta) y la línea
+ * turquesa hasta donde llevas. Las vistas se apagan con su color (no con transparencia, que las dejaba grises sobre el fondo);
+ * la que sigue ya no lleva filo turquesa, que peleaba con el foco. Sirve con 2 o con 12.
  */
 export function SagaPart(item, options = {}) {
-  const card = PosterWithName(item, options);
-  const { seen, next } = item.saga;
+  // Bajo el póster, solo su nombre propio (sin el de la saga ni el año: lo de arriba dice el año de la enfocada).
+  const card = PosterWithName({ ...item, title: item.saga.short, subtitle: "" }, options);
+  const { seen, next, last } = item.saga;
   card.classList.add("card--saga", ...[seen && "card--saga-seen", next && "card--saga-next"].filter(Boolean));
   card.setAttribute("aria-label", seen ? `${item.title}, vista` : next ? `${item.title}, la que sigue` : item.title);
-  if (seen || next) card.append(h("span", { class: ["saga__mark", next && "saga__mark--next"], "aria-hidden": "true" }, svg(seen ? ICONS.check : ICONS.play)));
+  card.append(...[
+    !last && h("span", { class: "saga__line", "aria-hidden": "true" }),
+    h("span", { class: ["saga__step", seen && "saga__step--seen", next && "saga__step--next"], "aria-hidden": "true" },
+      (seen || next) && svg(seen ? ICONS.check : ICONS.play)),
+  ].filter(Boolean));
   return card;
 }
 

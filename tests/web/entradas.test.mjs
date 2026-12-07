@@ -3,7 +3,7 @@ import test from "node:test";
 import { comingCountdown, comingItem, comingWhen, keyOf, mediaRows } from "../../orbital/web/js/core/media-plan.js";
 import { isGame, primaryLabel, remindAction } from "../../orbital/web/js/core/library.js";
 import { footerHints } from "../../orbital/web/js/core/hints.js";
-import { sagaName, sagaParts, sagaPhrase } from "../../orbital/web/js/components/entradas.js";
+import { sagaName, sagaPartName, sagaParts, sagaPhrase } from "../../orbital/web/js/components/entradas.js";
 
 // Las entradas de recomendación en la TV (EN2, EN3, EN5, EN6; plan del motor, 3 dic 2026).
 
@@ -61,6 +61,16 @@ test("SG-B: la saga dice una frase tuya, limpia el «Colección» y enseña siem
   // Nunca dos entradas especiales juntas: Mi lista entre la saga y el momento (o el momento al final).
   assert.ok(home.indexOf('key: "saga"') < home.indexOf('key: "mine"') && home.indexOf('key: "mine"') < home.indexOf('key: "moment"'));
   assert.doesNotMatch(web("js/components/home.js"), /SagaSeen/);
+  // 6 dic 2026: sin caja, y bajo cada póster solo el nombre propio de la parte (sin el de la saga, que va arriba).
+  assert.doesNotMatch(home, /key: "saga".*frame: true/);
+  assert.equal(sagaPartName("Harry Potter y la piedra filosofal", "Harry Potter"), "La piedra filosofal");
+  assert.equal(sagaPartName("El señor de los anillos: las dos torres", "El Señor de los Anillos"), "Las dos torres");
+  assert.equal(sagaPartName("Beetlejuice, el Superfantasma", "Beetlejuice"), "El Superfantasma");
+  assert.equal(sagaPartName("Dune: Parte dos", "Dune"), "Parte dos");
+  assert.equal(sagaPartName("Dune", "Dune"), "Dune");
+  assert.equal(sagaPartName("Beetlejuice Beetlejuice", "Beetlejuice"), "Beetlejuice Beetlejuice");
+  assert.equal(sagaPartName("Alien: el octavo pasajero", "Depredador"), "Alien: el octavo pasajero");
+  assert.deepEqual(shown.map((p) => p.saga.last), [...Array(11).fill(false), true]); // la línea termina en la última
 });
 
 test("MO-A: el momento va en el Inicio dentro de su marco de recuerdo, con las líneas de tele vieja quietas", () => {

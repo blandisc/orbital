@@ -41,7 +41,7 @@ export function emptyFeature(hasGames, hidden = 0, { glyph = null, onPress = nul
 /** Las filas del Inicio, de arriba abajo: la clave es el prefijo de su foco («card:3», «mine:0»…). */
 const ROWS = [
   { key: "card", track: "home__track--upnext" },
-  { key: "saga", track: "home__track--saga", row: "home__saga", icon: "movie", frame: true, frameClass: "home__saga-frame" }, // EN6 · SG-B: la saga, si le faltan 1 o 2
+  { key: "saga", track: "home__track--saga", row: "home__saga", icon: "movie" }, // EN6 · SG-B: la saga, si le faltan 1 o 2 (sin caja desde el 6 dic 2026)
   // Entre dos entradas especiales siempre va otra fila (Fernando, 4 dic 2026: «que no haya 2 entradas tuyas una tras otra»;
   // el iPhone pone el Top 10, que el Inicio de la TV no tiene: aquí va Mi lista).
   { key: "mine", track: "home__track--posters", icon: "list" },
@@ -61,7 +61,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     const head = h("div", { class: "home__row-head" });
     const track = h("div", { class: ["home__track", trackClass], role: "group" });
     const viewport = h("div", { class: ["home__viewport", `home__viewport--${key}`] }, track);
-    // La saga (SG-B) y el momento (MO-A) van dentro de su marco (art-frame; el momento, de recuerdo), con su título adentro.
+    // El momento (MO-A) va dentro de su marco (art-frame; el momento, de recuerdo), con su título adentro.
     const frame = framed ? ArtFrame([head, viewport], { keepsake, className: frameClass }) : null;
     const row = h("div", { class: ["home__row", rowClass], hidden: true, "data-row": key }, ...(frame ? [frame] : [head, viewport]));
     // Con el dedo, como en el celular: las filas se deslizan de lado bajo el dedo.
@@ -154,11 +154,10 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     const ahead = [...(saga ? sagaParts(saga) : []), ...(moment ? momentItems(moment) : [])];
     ahead.forEach((item) => { for (const src of [item.hero, item.extra?.logo]) if (src) new Image().src = src; });
 
-    // EN6 · SG-B «Para terminar» (4 dic 2026, `SagaMosaic` del iPhone): todas las partes lado a lado en su marco, con los
-    // colores de la que sigue. A pone la que sigue, enfoques la parte que enfoques (`play`); X abre la ficha de la enfocada.
+    // EN6 · SG-B «Para terminar» (4 dic 2026, `SagaMosaic` del iPhone): todas las partes lado a lado, unidas por la línea de
+    // lo que llevas (6 dic 2026: sin caja). A pone la que sigue, enfoques la parte que enfoques (`play`); X abre la ficha de la enfocada.
     const parts = saga ? sagaParts(saga) : [];
     const following = parts.find((p) => p.saga.next);
-    if (following) setFrameArt(rowOf.saga.frame, following.image);
     fill(rowOf.saga, parts.length > 0 && SagaHead(saga), parts.map((item, i) => {
       targets.set(`saga:${i}`, { kind: "item", item, play: following });
       const card = SagaPart(item, { onPress: pick(`saga:${i}`) });

@@ -322,16 +322,18 @@
   /* MO-A: las líneas de tele vieja de un recuerdo (ArtFrame con `keepsake`). */
   --art-frame-scanline: 1px;
   --art-frame-scanline-share: 6%;
-  /* SG-B (4 dic 2026): las partes vistas de la saga, apagadas (DS.Opacity.faint), el filo turquesa de la que sigue y el disco de
-     su palomita o su ▶. */
-  --saga-seen-opacity: .45;
-  --saga-next-edge: 3px;
-  --saga-mark: 2.4rem;
-  /* Pasada de diseño (4 dic 2026): la columna de la frase y las partes 30 % más grandes que un póster de fila. */
-  --saga-info-width: 20rem;
-  --saga-poster: calc(var(--card-poster) * 1.3);
-  --saga-veil-mid: 70%; /* el paspartú de la saga a media pasada… */
-  --saga-veil-stop: 55%; /* …y dónde: de ahí a la derecha se desvanece y se ve el arte */
+  /* SG-B (6 dic 2026): la secuencia de la saga. Las vistas se apagan con su color (un filtro quieto, no transparencia) y bajo
+     los pósters va la línea de lo que llevas con un paso por parte: ✓ mediano, el ▶ de la que sigue más grande y el círculo
+     chico de la que falta. */
+  --saga-seen-filter: saturate(.45) brightness(.62);
+  --saga-line: 3px;
+  --saga-step: 1.9rem;
+  --saga-step-seen: 1.35rem;
+  --saga-step-pending: 1rem;
+  --saga-play-nudge: .12rem; /* el ▶ se ve centrado un poco a la derecha de su centro geométrico */
+  --saga-step-room: calc(var(--gap-card-caption-loose) + var(--saga-step) + var(--space-1)); /* del póster a su nombre: la línea y su aire */
+  --saga-caption-room: calc(var(--saga-step-room) + 2 * var(--type-caption) * var(--leading-normal) * 1.1); /* la línea y el nombre en dos renglones */
+  --saga-poster: calc(var(--card-poster) * 1.15);
   --card-radius: var(--radius-sm);
   --row-heading-height: 3.2rem; /* título + espacio para la elevación y el anillo del foco */
   --row-height: calc(var(--row-heading-height) + var(--card-height) * var(--card-focus-scale) + var(--space-6));
@@ -349,7 +351,7 @@
      footnote), con lo que crece la enfocada: lo deja libre cada renglón de una lista (list-screen.css). */
   --caption-room-titled: calc((.55rem + 3 * var(--type-footnote) * var(--leading-normal)) * 1.1);
   /* El mismo pie bajo los pósters de una entrada (la saga, el momento): nombre en dos renglones y el año, en letra caption. */
-  --entry-logo-height: 5rem; /* el logo de arriba con la saga o el momento enfocados (home.css) */
+  --entry-logo-height: 4.2rem; /* el logo de arriba con la saga o el momento enfocados (home.css) */
   --caption-room-entry: calc((var(--gap-card-caption-loose) + 3 * var(--type-caption) * var(--leading-normal)) * 1.1);
   --status-room: calc(var(--space-6) + var(--safe-y) + var(--control-height)); /* lo que ocupa la barra de arriba con su margen */
   --control-sm: 2.75rem; /* una pestaña de la barra de arriba, una tecla del riel */

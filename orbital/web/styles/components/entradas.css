@@ -22,23 +22,29 @@
 /* Ya pedido: la fecha también en turquesa, el de lo que ya está bien (--color-ok; --color-reason es solo del porqué). */
 .coming__when--on, .coming__when--on .coming__day { color: var(--color-ok); }
 
-/* EN6 · SG-B «Para terminar» (SagaPart, en el Inicio; 4 dic 2026): toda la saga en pósters dentro de su marco. Las vistas,
-   apagadas con su palomita; la que sigue, con el filo turquesa y el ▶. La frase va debajo del nombre. */
+/* EN6 · SG-B «Para terminar» (SagaPart, en el Inicio). Pasada del 6 dic 2026 («eso de Dune está horrible»): sin caja, una fila
+   como las demás con la frase de título, y los pósters unidos por la línea de lo que llevas (debajo de ellos, nunca encima del
+   arte). Cada parte lleva su paso: ✓ la que viste (relleno turquesa), ▶ la que sigue (anillo turquesa, más grande), un
+   círculo vacío la que falta. La línea sale del paso de cada póster y llega al del siguiente: turquesa desde una vista, tenue
+   desde las demás. */
+.saga__head .section-head__end { margin-left: var(--space-4); }
 .home__moment-frame { display: flex; flex-direction: column; gap: var(--layout-title-to-content); }
-/* Pasada de diseño (4 dic 2026, Fernando: «hay que pulir muchísimo más esa entrada»): antes una tarjetita arrinconada con un
-   vacío a la derecha. Ahora el marco va a todo lo ancho como las demás filas, con dos columnas: a la izquierda, la frase en
-   grande y el nombre de la saga como su porqué; a la derecha, las partes más grandes (--saga-poster), en orden. */
-.home__saga-frame { display: grid; grid-template-columns: var(--saga-info-width) minmax(0, 1fr); align-items: center; column-gap: var(--space-8); }
-.saga__head .section-head__title { white-space: normal; text-wrap: balance; font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); line-height: var(--leading-title); }
-.saga__head { padding-left: var(--space-2); }
-.card--saga-seen .card__image { opacity: var(--saga-seen-opacity); }
-.card--saga-next { box-shadow: 0 0 0 var(--saga-next-edge) var(--color-ok); }
-.saga__mark { position: absolute; left: 50%; top: 50%; z-index: var(--z-above); transform: translate(-50%, -50%);
-  display: grid; place-items: center; width: var(--saga-mark); height: var(--saga-mark); border-radius: var(--radius-pill);
-  background: var(--color-glass); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass); color: var(--color-text); pointer-events: none; }
-.saga__mark--next { color: var(--color-ok); }
-.saga__mark svg { width: var(--icon-md); height: var(--icon-md); stroke: currentColor; fill: none; stroke-width: var(--stroke-regular); }
-.saga__mark--next svg { fill: currentColor; stroke: none; }
+.card--saga .card__caption { top: calc(100% + var(--saga-step-room)); align-items: center; text-align: center; } /* bajo su paso */
+.saga__step, .saga__line { position: absolute; top: calc(100% + var(--gap-card-caption-loose) + var(--saga-step) / 2); pointer-events: none; }
+.saga__line { left: 50%; width: calc(100% + var(--card-gap)); height: var(--saga-line); margin-top: calc(var(--saga-line) / -2);
+  border-radius: var(--radius-pill); background: var(--color-hairline-strong); }
+.card--saga-seen .saga__line { background: var(--color-ok); }
+.saga__step { left: 50%; z-index: var(--z-above); transform: translate(-50%, -50%); display: grid; place-items: center;
+  width: var(--saga-step-pending); height: var(--saga-step-pending); border-radius: var(--radius-pill);
+  background: var(--color-bg); box-shadow: inset 0 0 0 var(--saga-line) var(--color-hairline-strong); }
+.saga__step--seen { width: var(--saga-step-seen); height: var(--saga-step-seen); background: var(--color-ok); box-shadow: none; color: var(--color-on-primary); }
+.saga__step--next { width: var(--saga-step); height: var(--saga-step); color: var(--color-ok); box-shadow: inset 0 0 0 var(--saga-line) var(--color-ok); }
+.saga__step svg { width: var(--icon-xs); height: var(--icon-xs); stroke: currentColor; fill: none; stroke-width: var(--stroke-heavy); }
+.saga__step--next svg { width: var(--icon-sm); height: var(--icon-sm); fill: currentColor; stroke: none; margin-left: var(--saga-play-nudge); }
+/* Las vistas, apagadas con su color (ni grises ni transparentes sobre el fondo): se ven «ya pasadas»; enfocada, entera. */
+.card--saga-seen:not(.is-focused) .card__image { filter: var(--saga-seen-filter); }
+/* El nombre de la que sigue, en blanco; los de las demás, un paso abajo. */
+.card--saga:not(.card--saga-next) .card__caption strong { color: var(--color-on-art-secondary); }
 
 /* MO-A «momento» (en el Inicio): la fila va dentro de su marco de recuerdo, con su título adentro. */
 .moment__span { color: var(--color-on-art-secondary); font-size: var(--type-label); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking);
@@ -82,9 +88,3 @@
 .band__poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .band__poster--lit { opacity: 1; }
 .is-focused.band__poster { opacity: 1; transform: translateY(calc(-1 * var(--space-1))); box-shadow: var(--edge-strong); }
-/* La saga no es una caja sobre el arte: el paspartú es sólido donde va la frase y se desvanece hacia la derecha, donde se ve
-   el fondo de la que sigue (lo pone lo de arriba). El filo de un solo trazo se queda. */
-.home__saga-frame.art-frame {
-  background: linear-gradient(to right, var(--frame-paint) 0, color-mix(in oklab, var(--frame-paint) var(--saga-veil-mid), transparent) var(--saga-veil-stop), transparent 100%);
-  box-shadow: none;
-}

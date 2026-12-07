@@ -549,11 +549,19 @@ def test_saga_and_moment_names_fit_without_cuts(server):
                 page.wait_for_timeout(1200)
                 cuts = [c for c in page.evaluate(CLIPPED) if "card__caption" in c["where"] or "art-frame" in c["where"]]
                 assert not cuts, (width, row, cuts)
-                frame = page.locator(f".home__{row} .art-frame")
-                last = page.locator(f".home__{row} .card").last
-                fb, lb = frame.bounding_box(), last.bounding_box()
-                assert fb and lb
-                if row == "saga":  # mide lo que sus partes piden
-                    assert fb["x"] + fb["width"] < lb["x"] + lb["width"] + width * .1, (width, fb, lb)
+                if row == "saga":  # 6 dic 2026: sin caja; la línea une los pasos y el nombre queda a la vista, sobre el pie
+                    assert not page.locator(".home__saga .art-frame").count()
+                    steps = page.locator(".home__saga .saga__step").evaluate_all(
+                        "els => els.map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })")
+                    lines = page.locator(".home__saga .saga__line").evaluate_all(
+                        "els => els.map(e => { const r = e.getBoundingClientRect(); return [r.x, r.right, r.y + r.height / 2] })")
+                    assert len(lines) == len(steps) - 1, (width, steps, lines)
+                    for (x0, x1, y), (a, b) in zip(lines, zip(steps, steps[1:])):
+                        assert abs(x0 - a[0]) < 6 and abs(x1 - b[0]) < 24 and abs(y - a[1]) < 4, (width, a, b, (x0, x1, y))
+                    caps = page.locator(".home__saga .card__caption").evaluate_all("els => els.map(e => e.getBoundingClientRect().bottom)")
+                    rows = page.locator(".home__rows").bounding_box()
+                    assert rows and max(caps) <= rows["y"] + rows["height"], (width, caps, rows)
+                else:
+                    assert page.locator(f".home__{row} .art-frame").count()
             page.close()
         browser.close()
