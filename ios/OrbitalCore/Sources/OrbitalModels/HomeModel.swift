@@ -70,6 +70,15 @@ public final class HomeModel: ObservableModel {
     @Tracked public private(set) var loadingTop = false
     /// Hay algo de algún servicio (o se está trayendo): la fila se pinta.
     public var hasAnyTop: Bool { loadingTop || !topItems.isEmpty }
+    /// EN-6A (7 dic 2026): el puesto oficial, nunca renumerado. Solo si la fuente da el puesto de ese tipo (Netflix publica
+    /// series y películas por separado); con un ranking mezclado (JustWatch), el puesto dentro de lo que ves (1, 2, 3…): ahí
+    /// el de la lista mezclada parecería un hueco que no existe.
+    public nonisolated static func officialRanks(_ items: [Suggestion], perKind: Bool) -> [Int] {
+        let ranks = items.compactMap(\.rank)
+        let ordered = ranks.count == items.count && zip(ranks, ranks.dropFirst()).allSatisfy { $0 < $1 } && (ranks.last ?? 0) <= 10
+        return perKind && ordered ? ranks : Array(1...max(1, items.count)).prefix(items.count).map { $0 }
+    }
+
     public func top(kind: String) -> [Suggestion] { topItems["\(topBrand):\(kind)"] ?? [] }
     static let topBrandKey = "home-top-brand"
 
@@ -102,6 +111,20 @@ public final class HomeModel: ObservableModel {
     }
 
     /// Dónde va la marca HOY en la línea de tiempo: antes de lo primero que todavía no sale (al final si ya salió todo).
+    /// EN-2A (Fernando, 7 dic 2026, como la TV): en «Lo nuevo de lo tuyo» cada serie sale una sola vez: con su último episodio
+    /// ya disponible o, si no hay, con el próximo. En orden de tiempo.
+    public nonisolated static func onePerSeries(_ timeline: [Airing], now: Date) -> [Airing] {
+        var pick: [String: Airing] = [:]
+        for a in timeline {
+            let key = a.series.imdb
+            guard let had = pick[key] else { pick[key] = a; continue }
+            let hadOut = had.aired <= now, isOut = a.aired <= now
+            if isOut { if !hadOut || a.aired > had.aired { pick[key] = a } }
+            else if !hadOut, a.aired < had.aired { pick[key] = a }
+        }
+        return timeline.filter { a in pick[a.series.imdb]?.id == a.id }
+    }
+
     public nonisolated static func nowIndex(in timeline: [Airing], now: Date) -> Int {
         timeline.firstIndex { $0.aired > now } ?? timeline.count
     }

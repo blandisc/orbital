@@ -196,6 +196,10 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         static let xs = Mac.fit(DesignTokens.Radius.xs), sm = Mac.fit(DesignTokens.Radius.sm), md = Mac.fit(DesignTokens.Radius.md)
         static let lg = Mac.fit(DesignTokens.Radius.lg), xl = Mac.fit(DesignTokens.Radius.xl), xxl = Mac.fit(DesignTokens.Radius.xxl)
         static let pill = Mac.fit(DesignTokens.Radius.pill)
+        /// DS-2 (7 dic 2026): dos esquinas con nombre de papel. `card` (8) para pósters, tarjetas y renglones; `sheet` (16)
+        /// para hojas, portadas y arte grande. xs/sm/md valen lo mismo que `card` y lg/xl/xxl que `sheet` (vienen de
+        /// design/tokens.json, compartido con la TV: se quedan como alias hasta coordinar el renombre).
+        static let card = md, sheet = lg
         /// Las placas chicas de texto o ícono (calidad, fuente, «4K»): una sola esquina (antes 4, 5 y 7).
         static let tag = xs
         /// El logo de una app o plataforma: la esquina del ícono de iOS, en proporción a su lado (antes 4, 8 y 10 fijos).
@@ -302,9 +306,16 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
     /// grados, la perspectiva, lo que se encoge agarrado y el brillo (opacidad y lo que recorre). Sin hundido en los pósters:
     /// en iOS 27 un estilo de botón propio retenía el dedo y la fila no se deslizaba (HomePicksUITests, 2 nov 2026).
     enum Tilt {
-        static let hold: Double = 0.25, reach: CGFloat = 140, maxDegrees: Double = 9, perspective: CGFloat = 0.5, held: CGFloat = 0.98
+        static let hold: Double = 0.25, reach: CGFloat = 140, maxDegrees: Double = 9, perspective: CGFloat = 0.5, held = DS.Press.soft
         static let shine: Double = 0.28, shineTravel: CGFloat = 160
     }
+
+    /// DS-1 (Fernando, 7 dic 2026): un solo «al presionar», en tres fuerzas, y un solo «levantar». Antes había ocho valores
+    /// sueltos (0,98, 0,96, 0,94, 0,92, 0,88; 1,04, 1,05, 1,06). `soft`: superficies grandes (una puerta, un póster que se
+    /// agarra); `base`: tarjetas y botones; `firm`: teclas e íconos chicos. `DesignRulesTests+Press` falla si aparece otro.
+    enum Press { static let soft: CGFloat = 0.98, base: CGFloat = 0.96, firm: CGFloat = 0.92 }
+    /// Lo elegido o bajo el puntero crece: `sm` lo elegido, `md` lo que se levanta al pasar el puntero o en una escena.
+    enum Lift { static let sm: CGFloat = 1.04, md: CGFloat = 1.05 }
 
     // MARK: Movimiento (sin movimiento con «Reducir movimiento»)
     enum Motion {
@@ -317,8 +328,8 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         /// El círculo del ×2 fijo que se vacía parejo mientras mantienes para quitarlo; con «Reducir movimiento», sin animar.
         static func unlockRing(_ reduce: Bool) -> Animation? { reduce ? nil : .linear(duration: DS.Timing.fastForwardUnlockAfter) }
         /// El aviso del ×2 al aparecer: resorte con poco rebote; y el vidrio que se parte o se junta al fijar o soltar (más vivo).
-        static func speedAppear(_ reduce: Bool) -> Animation? { reduce ? nil : .spring(duration: 0.36, bounce: 0.18) }
-        static func speedMorph(_ reduce: Bool) -> Animation? { reduce ? nil : .spring(duration: 0.42, bounce: 0.22) }
+        static func speedAppear(_ reduce: Bool) -> Animation? { reduce ? nil : .spring(duration: DesignTokens.Motion.slow, bounce: 0.18) }
+        static func speedMorph(_ reduce: Bool) -> Animation? { reduce ? nil : .spring(duration: growDuration, bounce: 0.22) }
         static func tint(_ reduce: Bool) -> Animation? { reduce ? nil : .easeInOut(duration: DesignTokens.Motion.tint) }
         /// AV1: el ícono de un aviso salta y la cápsula crece desde él, con rebote (los avisos ya no se piden sin «Reducir
         /// movimiento»: el aviso lo revisa antes).

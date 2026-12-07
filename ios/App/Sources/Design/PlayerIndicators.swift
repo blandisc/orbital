@@ -230,11 +230,20 @@ struct DSToastPill: View {
     var detail: Text? = nil
     var symbol: String? = nil
     var action: Action? = nil
+    /// Un botón de ícono a la derecha (círculo de vidrio), p. ej. ↺ «Deshacer» en «Orbital ajustó la imagen» (DH-B, 6 dic 2026).
+    var iconAction: IconAction? = nil
     /// Sobre un juego: vidrio oscuro siempre, sin tomar el color del juego (la pausa es oscura; el aviso, igual).
     var dark = false
 
     struct Action {
         let title: LocalizedStringKey
+        let run: () -> Void
+    }
+
+    struct IconAction {
+        let symbol: String
+        let label: LocalizedStringKey
+        var identifier = ""
         let run: () -> Void
     }
 
@@ -249,16 +258,34 @@ struct DSToastPill: View {
                 Text(text).font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text).contentTransition(.numericText())
                 if let detail { detail.recipe(.caption).lineLimit(2) }
             }
+            // Con ↺, el aviso solo toma toques en su botón: el resto deja pasar el toque al video.
+            .allowsHitTesting(iconAction == nil)
             if let action {
                 Button(action.title, action: action.run)
                     .font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.accent)
                     .frame(minHeight: DS.Size.touchTarget)
             }
+            if let iconAction {
+                Button(action: iconAction.run) {
+                    Image(systemName: iconAction.symbol).font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text)
+                        .frame(width: DS.PlayerPanel.circle, height: DS.PlayerPanel.circle)
+                        .glassEffect(.regular.interactive(), in: Circle())
+                        .frame(minWidth: DS.Size.touchTarget, minHeight: DS.Size.touchTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(iconAction.label))
+                .accessibilityIdentifier(iconAction.identifier)
+            }
         }
-        .padding(.horizontal, DS.Space.s4).padding(.vertical, action == nil ? DS.Space.s2 : 0)
-        .glassEffect(dark ? .regular.tint(DS.scrimStrong) : .regular, in: Capsule())
+        .padding(.leading, DS.Space.s4).padding(.trailing, iconAction == nil ? DS.Space.s4 : DS.Space.s1)
+        .padding(.vertical, action == nil && iconAction == nil ? DS.Space.s2 : 0)
+        .background {
+            // El vidrio va detrás y no toma toques (con ↺, solo se toca el botón).
+            Capsule().fill(.clear).glassEffect(dark ? .regular.tint(DS.scrimStrong) : .regular, in: Capsule()).allowsHitTesting(false)
+        }
         .environment(\.colorScheme, dark ? .dark : colorScheme)
-        .accessibilityElement(children: action == nil ? .combine : .contain)
+        .accessibilityElement(children: action == nil && iconAction == nil ? .combine : .contain)
     }
 }
 

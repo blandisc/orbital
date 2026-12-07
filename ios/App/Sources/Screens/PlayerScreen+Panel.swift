@@ -301,6 +301,16 @@ extension PlayerScreen {
 
     /// El botón grande (solo cuando ya hay video: mientras busca fuente no hace nada). ±10 ya no va a su lado: vive en las
     /// orillas del video (`skipLayer`), donde también cae el doble toque.
+    /// El botón grande, siempre al centro del video: el único play/pausa del reproductor, con los controles y sin ellos (tras
+    /// pausar con dos dedos o con doble toque). `DesignRulesTests+PlayPause` falla si vuelve a haber otro.
+    func centerPlayPause(_ model: PlayerModel) -> some View {
+        GeometryReader { geo in
+            let rect = videoRect(in: geo.size)
+            transport(model).position(x: rect.midX, y: rect.midY)
+        }
+        .ignoresSafeArea(edges: landscape ? .all : [])
+    }
+
     func transport(_ model: PlayerModel) -> some View {
         // Cargando: la animación va dentro del botón grande, en el mismo punto que sin controles (LoadingSpinner).
         PlayPauseButton(playing: presentation.showsPlaying, loading: presentation.showsLoading) {

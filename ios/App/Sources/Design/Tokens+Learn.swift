@@ -119,7 +119,7 @@ extension DS {
         static let chapterBleed: CGFloat = 9
         /// Lo que llega nace de este tamaño junto a lo que ves (nunca de la nada: antes 0.4, un brinco); al apretar un ícono se
         /// hunde a `pressed` (tantito: es respuesta al dedo, no un golpe).
-        static let enterScale: CGFloat = 0.8, pressed: CGFloat = 0.92   // ds-exception: escalas
+        static let enterScale: CGFloat = 0.8, pressed = DS.Press.firm   // ds-exception: escala de entrada
         /// El ícono de series es más ancho que los otros dos; así se ven del mismo tamaño.
         static let seriesOptical: CGFloat = 0.86   // ds-exception: escala óptica
         /// Cada opción que llega entra este tiempo después de la anterior, empezando por la más cercana a lo que ves.
@@ -161,7 +161,7 @@ extension DS {
         /// Un compás: cada cuánto pasa lo siguiente dentro de la escena.
         static let beat: Duration = .milliseconds(900)
         /// Lo que se toca se hunde a esto; lo que se levanta crece a esto.
-        static let pressed: CGFloat = 0.94, lifted: CGFloat = 1.06   // ds-exception: escala del toque (física de la escena)
+        static let pressed = DS.Press.firm, lifted = DS.Lift.md
         /// Los renglones de texto fingido (las líneas grises de una ficha).
         static let line: CGFloat = 6
     }

@@ -163,7 +163,7 @@ extension DS {
         static let hintFrom = 0.15, hintRamp = 3.0
         /// Las de atrás: cuánto más chicas (desde su orilla de abajo) y cuánto asoma cada una por abajo; el giro al arrastrar.
         static let behindShrink: CGFloat = 0.05, behindPeek = DS.Space.s2, tiltDivisor = 22.0
-        static let threshold: CGFloat = 0.32, flyOut: Duration = .milliseconds(220)
+        static let threshold: CGFloat = 0.32, flyOut: Duration = .seconds(DesignTokens.Motion.base)
         /// La carta mide lo que el póster y cede el alto que haga falta a sus datos y a los botones; en el iPad y la Mac no
         /// pasa de este ancho.
         static let cardMax: CGFloat = 440
@@ -411,7 +411,7 @@ extension DS {
         static let genreTile: CGFloat = 60, eraTile: CGFloat = 80
         /// Elegir un mosaico o uno de los tres carteles: crece un poco (el mosaico, además, acerca su imagen, anillo con brillo y
         /// los demás pierden color; el cartel, solo crece desde abajo con su sombra).
-        static let chosenScale: CGFloat = 1.04, artZoom: CGFloat = 1.08, glowOpacity: Double = 0.55
+        static let chosenScale = DS.Lift.sm, artZoom: CGFloat = 1.08, glowOpacity: Double = 0.55
         static let dimSaturation: Double = 0.4, eraTracking: CGFloat = -0.5
     }
 
@@ -454,7 +454,7 @@ extension DS {
         /// «Porque viste» en mazo: la carta de arriba, cuánto se corre y gira cada una de abajo, y cuánto hay que arrastrar.
         static let deckPoster: CGFloat = 112, deckShift: CGFloat = 7, deckTurn: Double = 3, deckShrink: CGFloat = 0.05, deckThrow: CGFloat = 40, deckDepth = 3
         /// Aventar la carta: sale volando de lado en 0.22 s y las de abajo suben con un resorte ágil.
-        static let deckFly: Double = 0.22, deckFlyDistance: CGFloat = 340
+        static let deckFly = DesignTokens.Motion.base, deckFlyDistance: CGFloat = 340
         /// El alto del mazo (la carta y lo que se asoman las de abajo): la columna del nombre mide eso, sea corto o largo.
         static let deckHeight: CGFloat = deckPoster / DesignTokens.Aspect.poster + deckShift * CGFloat(deckDepth - 1)
         /// Lo más que se achica un nombre largo para caber en sus dos renglones.

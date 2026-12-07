@@ -123,7 +123,7 @@ extension DS {
         /// RF2: las reseñas de la ficha en la Mac, en columnas a lo ancho (como la tele, no una tira angosta a la izquierda).
         static let reviewColumns = 3
         /// RP2: el póster bajo el puntero crece un poco y lleva el marco crema del foco de la TV.
-        static let hoverScale: CGFloat = 1.05, hoverRing: CGFloat = 3
+        static let hoverScale = DS.Lift.md, hoverRing: CGFloat = 3
         /// Desde este ancho de póster salen ▶ y ＋ al pasar el puntero (los de un renglón, de 40 pt, solo llevan el marco).
         static let quickMinWidth: CGFloat = 120 * native
         /// RN2: desde este ancho de ventana la cápsula de pestañas va al centro con sus nombres; más angosta, junto al logo y

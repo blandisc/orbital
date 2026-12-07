@@ -18,16 +18,27 @@ extension HomeItem {
     }
 }
 
-/// EN6 en Inicio: la saga en mosaico, solo si te faltan una o dos (`Saga.pick`).
+/// SG-A en Inicio, justo después de «Seguir viendo» (SG-D1, Fernando, 7 dic 2026): la saga, solo si te faltan una o dos
+/// (`Saga.pick`).
 struct HomeSaga: View {
+    @Environment(AppEnvironment.self) private var env
     @State private var model = ModelObserver(SagaModel(AppEnvironment.shared.services))
     @Environment(\.titleName) private var titleName
     let onOpen: (TitleRoute) -> Void
+    /// «Ya no me interesa la saga» también con la de la demostración.
+    @State private var dismissed = false
 
     var body: some View {
         // Un VStack (no un Group): vacío sigue existiendo y su `.task` corre.
         VStack(spacing: 0) {
-            if let saga = Self.demoSaga ?? model.model.saga { SagaMosaic(saga: saga, open: { onOpen(route($0)) }) }
+            if let saga = (dismissed ? nil : Self.demoSaga) ?? model.model.saga {
+                SagaRow(saga: saga, open: { onOpen(route($0)) }, play: { p in Task { await env.play(suggestion(p)) } },
+                        markWatched: { p in Task { if await env.markWatched(suggestion(p)) { model.model.markedWatched(p.imdb) } } },
+                        dismiss: { dismissed = true; model.model.dismiss() }, wide: HomeBoard.duo)
+            } else {
+                // Sin saga, la fila no deja su aire entre «Seguir viendo» y lo de abajo (se veía un hueco doble).
+                Color.clear.frame(height: 0).padding(.top, -DS.Layout.betweenSections)
+            }
         }
         .task { await model.model.load() }
     }
@@ -41,6 +52,11 @@ struct HomeSaga: View {
             SagaPart(imdb: pool[i].0, title: pool[i].1, year: 2000 + i, watched: i < watched)
         }
         return Saga(name: "\(pool[0].1) - Colección", parts: parts, next: parts[min(watched, parts.count - 1)])
+    }
+
+    private func suggestion(_ p: SagaPart) -> Suggestion {
+        Suggestion(kind: "movie", imdb: p.imdb, title: p.title, year: p.year, runtime: p.runtime,
+                   poster: String(format: ForYou.metahubPoster, p.imdb), wide: String(format: ForYou.metahubBackground, p.imdb), reason: .watching)
     }
 
     private func route(_ p: SagaPart) -> TitleRoute {

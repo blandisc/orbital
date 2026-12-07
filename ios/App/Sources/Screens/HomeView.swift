@@ -25,7 +25,6 @@ struct HomeView: View {
     @State var rollingSimpsons = false
     /// Sale hoy › el mes completo.
     @State private var showingCalendar = false
-    /// El filtro avanzado (el cajón de la sesión de componentes), desde la franja de arriba.
     @Namespace private var simpsonsZoom
     @State private var continueSort: ListSort = .added
     @State private var continueKind = ""
@@ -104,13 +103,12 @@ struct HomeView: View {
             }
             .entrance("home:picks", order: 1)
         }
-        // La saga y el momento viven solo en Explorar (Fernando, 4 dic 2026: «si las tengo en Explorar, que no estén en Inicio»).
+        // El momento vive en Explorar; la saga volvió a Inicio bajo «Seguir viendo» (SG-D1, 7 dic 2026).
         if model.hasAnyTop { HomeTopTen(model: model, topMovies: $topMovies).entrance("home:top", order: 3) }
         HomeBecause(model: because.model, kind: kind).entrance("home:because", order: 4)
         if kind != "movie" {   // solo series; la dona de «Un Simpson al azar» va en su encabezado (I9)
             HomeChannels(model: channels.model, simpsons: env.services.capabilities.personal ? { rollingSimpsons = true } : nil, simpsonsZoom: simpsonsZoom).entrance("home:channels", order: 4)
         }
-        // El Top 10 de un servicio (Netflix, Disney+, HBO Max…), elegido con su pastilla: series o películas, cada una con su 1 al 10.
         if !pending.isEmpty { watchlist(model, items: pending).entrance("home:watchlist", order: 5) }
     }
 
@@ -137,9 +135,8 @@ struct HomeView: View {
         // Fernando, 22 nov 2026: «le sigo picando y todavía se tarda»).
         return ShelfStack(lazy: Self.lazyPage, spacing: DS.Layout.betweenSections) {
             topCards(model)
-            if board, !model.spotlight.isEmpty { boardTop(model, continuing: continuing, kind: kind) } else { cinema(model, continuing: continuing) }
+            if board, !model.spotlight.isEmpty { boardTop(model, continuing: continuing, kind: kind); HomeSaga(onOpen: { openTitle = $0 }) } else { cinema(model, continuing: continuing) }
             lowerRows(model, kind: kind, picks: picks, pending: pending)
-            // Tus favoritos viven en Para ti › Tuyo (Fernando, 30 oct 2026): Inicio termina en Mi lista.
         }
         // El ancho es el de la columna (I2, `WindowMetrics.column`): si una fila pide más (letra grande, el SE), no empuja la página.
         // Ni `containerRelativeFrame` ni medir el ScrollView: con el control abierto los dos cuentan el panel (docs/ios-interfaz.md).
@@ -175,6 +172,7 @@ struct HomeView: View {
             } else if !model.isLoading, model.spotlight.isEmpty, model.continueWatching.isEmpty, !model.offline {   // sin red, el aviso de arriba ya lo dice
                 DSEmptyState(symbol: "play.rectangle.on.rectangle", title: Text("Todavía nada"), message: Text("Aquí aparece lo que vas viendo, en el iPhone y en Orbital."))
             }
+            HomeSaga(onOpen: { openTitle = $0 })   // SG-D1 (7 dic 2026): la saga, justo después de «Seguir viendo»
             if GamesTab.isOn { HomeGamesSection() }   // UX2-A: tus juegos, debajo de «Seguir viendo» (solo si jugaste estas dos semanas)
             // «Decide por mí», la misma puerta de Explorar bajo «Seguir viendo» (DE2, 13 nov 2026). C6: con espacio, una tarjeta al
             // final de «Seguir viendo» (sola si no hay nada a medias).
@@ -221,7 +219,6 @@ struct HomeView: View {
             }
         }
     }
-
     /// Tablero (`HomeBoard`) o cine: la ventana acostada y ancha, sin letra de accesibilidad.
     private var board: Bool { HomeBoard.isOn(typeSize) }
 

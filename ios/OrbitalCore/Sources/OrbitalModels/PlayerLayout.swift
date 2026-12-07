@@ -110,3 +110,23 @@ public struct PlayerLayout: Sendable {
         return SideDock(panel: panel, video: CGRect(x: free.midX - width2 / 2, y: free.midY - height / 2, width: width2, height: height))
     }
 }
+
+/// PO-B (6 dic 2026), dónde va el aviso del ×2: una sola regla en todas las pantallas y posturas (iPhone, Duo cerrado y abierto,
+/// iPad, Mac; de pie y acostado; con o sin controles; con «Recortar»). Centrado a lo ancho de la parte del video que se ve y con
+/// su borde de arriba a `inset` del borde de arriba de esa parte. Si ahí tocaría un botón de la hilera de arriba (✕, subtítulos,
+/// «⋯», se vea o no la hilera), baja justo debajo de ella, a `belowRow`. Nunca se sale de la parte visible del video.
+/// Antes cada postura tenía su cálculo y en el Duo abierto de pie quedaba arriba, lejos de la imagen (Fernando, 6 dic 2026).
+public enum SpeedPillPlacement {
+    /// - Parameters:
+    ///   - video: el recuadro del video (puede ser más grande que la pantalla con el zoom).
+    ///   - visible: lo que se ve de la pantalla sin la isla ni el indicador de inicio (el área segura), en las mismas coordenadas.
+    ///   - pill: lo que mide el aviso.
+    ///   - buttons: los botones de la hilera de arriba, en las mismas coordenadas (vacío si no se han medido).
+    public static func frame(video: CGRect, visible: CGRect, pill: CGSize, buttons: [CGRect], inset: CGFloat, belowRow: CGFloat) -> CGRect {
+        let shown = video.intersection(visible).isNull ? visible : video.intersection(visible)
+        var frame = CGRect(x: shown.midX - pill.width / 2, y: shown.minY + inset, width: pill.width, height: pill.height)
+        let hit = buttons.filter { !$0.isEmpty && $0.intersects(frame) }
+        if let bottom = hit.map(\.maxY).max() { frame.origin.y = bottom + belowRow }
+        return frame
+    }
+}

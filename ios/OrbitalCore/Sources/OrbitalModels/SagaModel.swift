@@ -33,6 +33,35 @@ public struct Saga: Sendable, Equatable, Codable {
         guard released.contains(where: \.watched), (1...2).contains(missing.count), let next = missing.first else { return nil }
         return Saga(name: name, parts: released, next: next)
     }
+
+    /// La frase de arriba (la misma que la TV, `sagaPhrase` de entradas.js): «Te quedaste en la primera» solo si la única vista
+    /// es la primera; si no, «Solo te falta una» o «Te faltan N».
+    public enum Phrase: Equatable, Sendable { case stoppedAtFirst, oneLeft, left(Int) }
+    public var phrase: Phrase {
+        let left = total - watchedCount
+        if watchedCount == 1, parts.first?.watched == true { return .stoppedAtFirst }
+        return left == 1 ? .oneLeft : .left(left)
+    }
+
+    /// El nombre de la saga sin el «Colección» de TMDB («Dune - Colección» → «Dune»).
+    public static func cleanName(_ name: String) -> String {
+        for tail in [" - Colección", " – Colección", " Collection", " (Colección)"] where name.hasSuffix(tail) { return String(name.dropLast(tail.count)) }
+        if name.hasPrefix("Colección ") { return String(name.dropFirst("Colección ".count)) }
+        return name
+    }
+
+    /// Bajo cada póster, solo su nombre propio y sin año (`sagaPartName` de la TV): «Dune: Parte Dos» → «Parte Dos»; la
+    /// primera, que se llama como la saga, se queda entera.
+    public static func partName(_ title: String, saga: String) -> String {
+        var t = title.trimmingCharacters(in: .whitespaces)
+        if let r = t.range(of: #"\s*\((19|20)\d\d\)$"#, options: .regularExpression) { t.removeSubrange(r) }
+        let base = cleanName(saga)
+        for sep in [": ", " - ", " – ", " — ", " "] where t.count > base.count + sep.count && t.lowercased().hasPrefix((base + sep).lowercased()) {
+            let rest = String(t.dropFirst(base.count + sep.count)).trimmingCharacters(in: .whitespaces)
+            if !rest.isEmpty { return rest }
+        }
+        return t
+    }
 }
 
 /// EN6 en Inicio: de lo último que viste (películas), la primera saga a la que le faltan una o dos. Sin clave de TMDB o sin
@@ -52,6 +81,26 @@ public final class SagaModel: ObservableModel {
         self.services = services
         super.init()
         saga = services.kv.decoded(Saga.self, Self.cacheKey)
+    }
+
+    /// «Ya no me interesa la saga»: no vuelve a salir (se guarda su nombre en el teléfono).
+    static let dismissedKey = "saga:dismissed"
+    public func dismiss() {
+        guard let saga else { return }
+        var gone = services.kv.decoded([String].self, Self.dismissedKey) ?? []
+        gone.append(saga.name)
+        services.kv.setEncoded(Self.dismissedKey, gone)
+        self.saga = nil
+        services.kv.setEncoded(Self.cacheKey, Saga?.none)
+    }
+
+    /// «Marcar como vista» desde la saga: la parte se apaga al momento; si ya no falta ninguna, la saga se va.
+    public func markedWatched(_ imdb: String) {
+        guard let saga else { return }
+        let parts = saga.parts.map { p in var p = p; if p.imdb == imdb { p.watched = true }; return p }
+        let left = parts.filter { !$0.watched }
+        self.saga = left.first.map { Saga(name: saga.name, parts: parts, next: $0) }
+        services.kv.setEncoded(Self.cacheKey, self.saga)
     }
 
     public func load() async {
@@ -96,6 +145,7 @@ public final class SagaModel: ObservableModel {
                 for await r in group { all.append(r) }
                 return all.sorted { $0.0 < $1.0 }.compactMap(\.1)
             }
+            if (services.kv.decoded([String].self, Self.dismissedKey) ?? []).contains(collection.name.isEmpty ? found.name : collection.name) { continue }
             if let pick = Saga.pick(name: collection.name.isEmpty ? found.name : collection.name, parts: parts, thisYear: thisYear) { return pick }
         }
         return nil

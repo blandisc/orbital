@@ -49,8 +49,6 @@ extension DS {
     /// «Lo nuevo de lo tuyo»: el ancho de cada pieza, el renglón del día, la marca de hoy y lo apagado de lo que viene.
     enum HomeTimeline {
         static let width: CGFloat = 112, labelRow: CGFloat = 18, dot: CGFloat = 7
-        /// El punto de «Nuevo» en la esquina del póster (en vez del listón, que tapaba media portada).
-        static let newDot: CGFloat = 10
         /// Con letra grande la tarjeta crece con el texto hasta este múltiplo (más, y la línea ya no se recorre de un vistazo);
         /// la hora o el día se encoge a lo más hasta `labelShrink` antes de cortarse.
         static let maxGrowth: CGFloat = 1.5, labelShrink: CGFloat = 0.8
@@ -162,7 +160,7 @@ extension DS {
         /// vez): espera `doorHintDelay`, se queda derecha `doorHintHold` y regresa.
         /// La chapa «Pasea por tus 96»: cuánto baja de la orilla de abajo de la portada (MT4-A).
         static let badgeDrop: CGFloat = 12
-        static let doorPressed: CGFloat = 0.98
+        static let doorPressed = DS.Press.soft
         /// Cuántas pide la puerta de «Decide por mí» (Inicio y Explorar, la misma): en la Mac, también las de la tira que se asoma.
         static var doorFan: Int { matchFan + (WindowMetrics.roomy ? stripCount : 0) }
         static let doorHintDelay: Duration = .milliseconds(1200), doorHintHold: Duration = .milliseconds(650)

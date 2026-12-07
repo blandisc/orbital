@@ -52,9 +52,10 @@ struct HomeMoment: View {
                             TitleNavigationLink(route: TitleRoute(kind: "movie", metaID: imdb, title: name, poster: poster)) {
                                 VStack(alignment: .leading, spacing: DS.Space.s1) {
                                     PosterView(url: poster, title: name).accessibilityHidden(true)
-                                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-                                        .entradaEdge()
-                                    Text(verbatim: name).recipe(.caption, color: DS.text).lineLimit(1)
+                                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+                                        .entradaEdge(radius: DS.Radius.card)
+                                    // EN-4A (7 dic 2026, como la TV): el nombre siempre en dos renglones, así los años quedan al ras.
+                                    Text(verbatim: name).recipe(.caption, color: DS.text).lineLimit(2, reservesSpace: true)
                                     Text(verbatim: String(year)).recipe(.data, color: DS.textMuted)
                                 }
                                 .frame(width: DS.Entrada.momentPoster)
@@ -66,6 +67,9 @@ struct HomeMoment: View {
                     .scrollTargetLayout()
                 }
                 .scrollTargetBehavior(.viewAligned)
+                // EN-4A: el último póster se desvanece dentro del marco (invita a deslizar).
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 1 - DS.Entrada.momentFade),
+                                             .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
                 .rowEdge(.inCard)
                 .pagingArrows()   // C4: ‹ › con el puntero
                 .onArt()

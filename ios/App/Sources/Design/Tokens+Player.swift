@@ -61,10 +61,12 @@ extension DS {
         /// De la burbuja (su centro) al borde inferior: justo encima de la barra de avance (que vive dentro del
         /// `padding(DS.Space.s6)` de `controls`, con la hilera de tiempos debajo de la barra).
         static let seekBubbleBottomInset: CGFloat = 120   // ds-exception: sobre el video, arriba de la barra de avance
-        /// La píldora «2×» en horizontal va arriba al centro, lejos de los subtítulos (Fernando, 2 nov 2026: «mejor ponlo arriba
-        /// para que no estorbe con los subtítulos en absoluto»), a la altura de la hilera de ✕ y los botones (el `padding` de
-        /// `controls`), en el hueco entre ellos; antes iba debajo de la hilera (Fernando, 3 nov 2026).
-        static let fastForwardPillTopInset: CGFloat = DS.Space.s6
+        /// PO-B (6 dic 2026), la regla del aviso «2×» en todas las pantallas y posturas (`SpeedPillPlacement`): centrado sobre
+        /// la parte visible del video y con su borde de arriba a esta distancia del borde de arriba de esa parte (acostado en el
+        /// iPhone queda en el hueco de la hilera de ✕, que tiene el mismo `padding`; lejos de los subtítulos, que van abajo).
+        static let speedPillInset: CGFloat = DS.Space.s6
+        /// Si ahí tocaría un botón de la hilera de arriba (el Duo abierto), baja a esta distancia bajo esa hilera.
+        static let speedPillBelowRow: CGFloat = DS.Space.s2
         /// En horizontal, lo que ocupa abajo la barra de avance con sus tiempos (dentro del `padding` de `controls` +
         /// `scrubHit`) y su aire: el indicador de brillo o volumen no baja de ahí.
         static var aboveScrubInset: CGFloat {

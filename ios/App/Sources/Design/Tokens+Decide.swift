@@ -19,9 +19,9 @@ extension DS {
         /// Barajar: los carteles salen y entran de uno en uno (este tiempo entre uno y otro), desde este tamaño y esta altura,
         /// y lo que tardan en irse antes de pedir los nuevos.
         static let shuffleStagger: Double = 0.05, shuffleFrom: CGFloat = 0.9, shuffleRise = DS.Space.s4
-        static let leave: Duration = .milliseconds(180)
+        static let leave: Duration = .seconds(DesignTokens.Motion.fast)
         /// Un cartel apretado se hunde tantito: respuesta al dedo.
-        static let pressed: CGFloat = 0.96
+        static let pressed = DS.Press.base
         /// Cuánto se corre el contenido de una pestaña al entrar o salir de su lado.
         static let tabShift = DS.Space.s8
     }
@@ -31,7 +31,7 @@ extension DS {
     /// sale de la velocidad del dedo (entre `throwMin` y `throwMax`).
     enum MatchLive {
         static let litFill = 0.24, litGrow: CGFloat = 0.08, stampFrom: CGFloat = 0.75
-        static let throwMin = 0.14, throwMax = 0.34
+        static let throwMin = DesignTokens.Motion.fast, throwMax = DesignTokens.Motion.slow
     }
 }
 

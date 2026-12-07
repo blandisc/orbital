@@ -61,9 +61,14 @@ extension DesignRulesTests {
         let gestures = try XCTUnwrap(screens.first { $0.name == "PlayerScreen+Rapido.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(gestures.contains("drag.fastForwardLinger || controlsVisible"), "fijo, se va solo y vuelve con los controles")
         XCTAssertTrue(gestures.contains("if wasHolding, drag.fastForwardLocked { lingerSpeedPill() }"), "al soltar fijo, se va solo")
-        XCTAssertTrue(gestures.contains("WindowMetrics.halves"), "en el Duo abierto, en la mitad derecha y no sobre el pliegue")
-        // Ahí la mitad derecha de la hilera de arriba son botones: el aviso va debajo (la primera prueba los tapaba).
-        XCTAssertTrue(gestures.contains("y: row + DS.Size.touchTarget + DS.Space.s6"), "en el Duo abierto, bajo la hilera de botones")
+        // PO-B (6 dic 2026): una sola regla de lugar para todas las pantallas y posturas, sin casos por aparato.
+        XCTAssertTrue(gestures.contains("SpeedPillPlacement.frame("), "el ×2 se coloca con la regla común (SpeedPillPlacement)")
+        XCTAssertTrue(gestures.contains("DS.Gesture.speedPillInset"), "la distancia del ×2 es un token")
+        for special in ["WindowMetrics.halves", "if landscape", "guard !landscape", "isPad", "userInterfaceIdiom"] {
+            let place = try XCTUnwrap(gestures.range(of: "func speedPillFrame")).lowerBound
+            let body = gestures[place...].prefix(1400)
+            XCTAssertFalse(body.contains(special), "el lugar del ×2 no tiene casos por aparato ni postura: \(special)")
+        }
         let top = try XCTUnwrap(screens.first { $0.name == "PlayerTopNotice.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(top.contains("drag.fastForwardHolding || drag.fastForwardLinger"), "mientras sale el ×2, ningún otro aviso")
     }

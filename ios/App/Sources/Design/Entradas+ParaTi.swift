@@ -14,7 +14,7 @@ struct EntradaPoster: View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             PosterView(url: poster, title: title).accessibilityHidden(true)
                 .overlay(alignment: .topLeading) { if isNew { DSCornerRibbon(text: "Nuevo") } }
-                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
                 .entradaEdge()
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 Text(verbatim: title).recipe(.label).lineLimit(1)
@@ -41,14 +41,23 @@ struct AtmosphereBand: View {
             VStack(alignment: .leading, spacing: DS.Space.s4) {
                 DSSectionHead(title: title, eyebrow: eyebrow)
                 hero(current)
+                    // Deslizar el arte grande pasa entre las cinco (lo natural en el iPhone).
+                    .simultaneousGesture(DragGesture(minimumDistance: DS.Space.s6).onEnded { g in
+                        guard abs(g.translation.width) > abs(g.translation.height) else { return }
+                        index = g.translation.width < 0 ? min(shown.count - 1, index + 1) : max(0, index - 1)
+                    })
                 // Los cinco llenan el ancho (Fernando, 3 dic 2026: «solamente aparecen 1, 2, 3, 4, 5 abajo, no se llena todo»).
                 HStack(spacing: DS.Space.s2) {
                     ForEach(Array(shown.enumerated()), id: \.element.id) { i, s in
                         Button { index = i } label: {
+                            // EN-1A (7 dic 2026, como la TV): la elegida sube con sombra y las demás bajan; sin aro.
                             PosterView(url: s.poster, title: titleName(s.title, id: s.imdb, kind: s.kind)).accessibilityHidden(true)
                                 .frame(maxWidth: .infinity)
-                                .entradaEdge()
-                                .opacity(i == index ? 1 : DS.Opacity.dimmed)
+                                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+                                .entradaEdge(radius: DS.Radius.card)
+                                .opacity(i == index ? 1 : DS.Entrada.bandDim)
+                                .shadow(DS.Elevation.medium.color(i == index ? DS.scrim : .clear))
+                                .offset(y: i == index ? -DS.Entrada.bandLift : 0)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(verbatim: titleName(s.title, id: s.imdb, kind: s.kind)))
@@ -79,6 +88,8 @@ struct AtmosphereBand: View {
         }
     }
 
+    static func data(_ s: Suggestion) -> String? { yearAndRuntime(s.year, s.runtime) }
+
     private func hero(_ s: Suggestion) -> some View {
         let name = titleName(s.title, id: s.imdb, kind: s.kind)
         // Solo el arte, grande y a todo lo ancho (Fernando, 4 dic 2026: sin «Ver ahora» y sin el marco doble; tocarlo abre su
@@ -87,13 +98,17 @@ struct AtmosphereBand: View {
             ZStack(alignment: .bottomLeading) {
                 PosterView(url: s.wide, title: name, aspect: DS.Poster.stillAspect, fallback: s.poster).accessibilityHidden(true)
                 ArtVeil(kind: .bottom, at: 0.5, strength: .soft)
-                TitleLogo(url: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: name)
-                    .frame(maxWidth: DS.Entrada.landscapeWidth * DS.Entrada.logoWidthShare, maxHeight: DS.Entrada.logoHeight, alignment: .bottomLeading)
-                    .onArt()   // sin logo, el nombre va claro sobre el arte
-                    .padding(DS.Space.s4)
+                // EN-1A: «año · duración» junto al logo.
+                HStack(alignment: .bottom, spacing: DS.Space.s2) {
+                    TitleLogo(url: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: name)
+                        .frame(maxWidth: DS.Entrada.landscapeWidth * DS.Entrada.logoWidthShare, maxHeight: DS.Entrada.logoHeight, alignment: .bottomLeading)
+                    if let data = Self.data(s) { Text(verbatim: data).recipe(.data, color: DS.text).lineLimit(1) }
+                }
+                .onArt()   // sin logo, el nombre va claro sobre el arte
+                .padding(DS.Space.s4)
             }
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
-            .entradaEdge(radius: DS.Radius.lg)
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.sheet, style: .continuous))
+            .entradaEdge(radius: DS.Radius.sheet)
             .id(s.id)
             .transition(.opacity)
         }

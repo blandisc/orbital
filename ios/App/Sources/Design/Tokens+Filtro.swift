@@ -1,4 +1,5 @@
 import SwiftUI
+import OrbitalCore
 
 /// Los tokens del filtro avanzado y de «¿Cuándo la viste?» (aparte de Tokens+Screens para que ninguno pase de su tope).
 extension DS.Remote {
@@ -70,7 +71,7 @@ extension DS {
         static let thumbWidth: CGFloat = 44, thumbHeight: CGFloat = 26, star: CGFloat = 40
         static let starGap = DS.Space.s2
         /// Al cambiar de filtro: la pausa entre cerrar el de antes y abrir el nuevo, y cuándo se sube la lista para que se vea.
-        static let switchPause: Duration = .milliseconds(180), revealAfter: Duration = .milliseconds(320)
+        static let switchPause: Duration = .milliseconds(180), revealAfter: Duration = .seconds(DesignTokens.Motion.slow)
         static let tickFaint = DS.text.opacity(0.22), tickMid = DS.text.opacity(0.36), tickStrong = DS.text.opacity(0.62)   // ds-exception: las rayitas de la regla, de tenue a firme
         /// Un premio (su estatuilla), un estudio (su logo) y una bandera en el cajón.
         static let awardIcon: CGFloat = 40, studioLogoHeight: CGFloat = 24, logoTile: CGFloat = 64

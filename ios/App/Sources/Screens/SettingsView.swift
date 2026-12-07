@@ -25,6 +25,8 @@ struct SettingsView: View {
     @State var discards: ModelObserver<TraktDiscardsModel>
     @State var tmdbKey = ""
     @AppStorage("scare-marks") private var scareMarks = true
+    /// AJ-A: el mismo valor que el renglón del «⋯» del reproductor.
+    @AppStorage("strip-painted-bars") private var stripPaintedBars = true
     @State private var confirmUnlink = false
     @State private var editingAvatar = false
     @State private var showsYear = false
@@ -378,6 +380,9 @@ struct SettingsView: View {
                         isOn: Binding(get: { s.preferInfuse }, set: { v in model.update { $0.preferInfuse = v } }))
             DSToggleRow("Marcar los sustos en la barra", symbol: "bolt.heart", tint: DS.ListTint.flame, isOn: $scareMarks)
                 .accessibilityIdentifier("settings-scare-marks")
+            DSToggleRow("Quitar franjas negras", detail: "Si el video las trae pintadas a los lados", symbol: "rectangle.portrait.arrowtriangle.2.inward",
+                        tint: DS.ListTint.chart, isOn: $stripPaintedBars)
+                .accessibilityIdentifier("settings-strip-bars")
         } header: { Text("Reproductor") } footer: {
             Text("En las películas de terror, puntos rojos (fuertes) y ámbar (leves) en la barra de avance, de Where's The Jump.")
         }

@@ -5,6 +5,13 @@ import OrbitalModels
 /// El ×2 del reproductor, como el de X (Fernando, 3 dic 2026): mantener lo pone mientras dure el dedo; moverlo arriba o abajo
 /// llena el círculo y, lleno, lo fija; ya fijo, mantener un par de segundos lo quita (`holdFastForward`).
 /// (Parte de `PlayerScreen`, separada por responsabilidad de los demás gestos, en `PlayerScreen+Gestos`.)
+/// La hilera de arriba de los controles (✕ y los botones), medida en la pantalla, y el tamaño de pantalla en que se midió.
+struct PlayerTopButtons: Equatable {
+    var close: CGRect = .null
+    var buttons: CGRect = .null
+    var size: CGSize = .zero
+}
+
 extension PlayerScreen {
     /// El aviso «2×» se ve mientras mantienes el dedo; fijo, `DS.Timing.fastForwardNoticeFor` al soltar y luego solo con los
     /// controles (PO-A, 3 dic 2026). Bloqueada la pantalla, no.
@@ -12,11 +19,12 @@ extension PlayerScreen {
         drag.isFastForwarding && (drag.fastForwardHolding || drag.fastForwardLinger || controlsVisible) && !padlock.locked
     }
 
-    /// PO-A: arriba, sobre la imagen, en el mismo lugar de pie, acostado y en el Duo. De pie, al borde de arriba del video
-    /// (antes iba al pie de la pantalla, lejos de la imagen); acostado, a la altura de la hilera de ✕ (en el hueco entre los
-    /// botones). En el Duo abierto y acostado, al centro (Fernando, 4 dic 2026).
+    /// PO-B (6 dic 2026): la misma regla en todas las pantallas y posturas (`SpeedPillPlacement`): centrado sobre la parte
+    /// visible del video, a `DS.Gesture.speedPillInset` de su borde de arriba; si ahí tocaría un botón de la hilera de arriba,
+    /// justo debajo de ella. Acostado en el iPhone cae en el hueco de la hilera de ✕; en el Duo abierto, bajo sus botones.
     var speedPill: some View {
         GeometryReader { geo in
+            let frame = speedPillFrame(in: geo)
             // Tocar el aviso lo quita siempre: si tu dedo está en el aviso, ya no está manteniendo el video (antes, cuando iOS
             // cancelaba el toque en vez de soltarlo, el ×2 creía que seguías manteniendo y el aviso no respondía).
             Button { drag.fastForwardHolding = false; endFastForward(holder.model, force: true) } label: {
@@ -24,8 +32,12 @@ extension PlayerScreen {
             }
             .buttonStyle(.plain)
             .frame(minHeight: DS.Size.touchTarget)
-            .position(speedPillCenter(in: geo))
+            .fixedSize()
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { speedPillSize = $0 }
+            .position(x: frame.midX, y: frame.midY)
         }
+        // Las mismas coordenadas que el video (que acostado ignora el área segura).
+        .ignoresSafeArea(edges: landscape ? .all : [])
     }
 
     /// Sale de arriba, con un resorte corto (escala y desvanecido desde el borde de arriba, como el de X) y se va rápido y sin
@@ -43,24 +55,27 @@ extension PlayerScreen {
         if drag.fastForwardHolding { releaseFastForward(holder.model) }
     }
 
-    /// El centro del aviso, en coordenadas locales. De pie, al borde de arriba del video; acostado, en la hilera de ✕ (en el
-    /// hueco al centro). En el Duo abierto y acostado, al centro y bajo esa hilera: ahí arriba están los
-    /// botones (en la primera prueba los tapaba).
-    func speedPillCenter(in geo: GeometryProxy) -> CGPoint {
-        let row = DS.Gesture.fastForwardPillTopInset + DS.Size.touchTarget / 2
-        // Duo abierto y acostado: al centro, como en el iPhone (Fernando, 4 dic 2026), bajo la hilera de botones.
-        if let halves = WindowMetrics.halves, halves.first.maxX < halves.second.minX {
-            return CGPoint(x: geo.size.width / 2, y: row + DS.Size.touchTarget + DS.Space.s6)
-        }
-        guard !landscape else { return CGPoint(x: geo.size.width / 2, y: row) }
-        return CGPoint(x: geo.size.width / 2, y: videoRect(in: geo.size).minY + DS.Size.touchTarget / 2 - DS.Space.s2)   // un poco más arriba (4 dic)
+    /// Dónde va el aviso, en coordenadas locales (`SpeedPillPlacement`, PO-B).
+    func speedPillFrame(in geo: GeometryProxy) -> CGRect {
+        let size = geo.size, origin = geo.frame(in: .global).origin
+        // Lo visible: acostado, la pantalla sin la isla ni el indicador de inicio; de pie, este lector ya respeta el área segura.
+        let safe = landscape ? Self.windowSafeArea : UIEdgeInsets()
+        let visible = CGRect(x: safe.left, y: safe.top, width: max(0, size.width - safe.left - safe.right), height: max(0, size.height - safe.top - safe.bottom))
+        // La hilera solo cuenta si se midió en esta misma pantalla (tras girar, la medida vieja ya no sirve).
+        let buttons = topRow.size == layoutSize ? [topRow.close, topRow.buttons].map { $0.offsetBy(dx: -origin.x, dy: -origin.y) } : []
+        let pill = speedPillSize == .zero ? CGSize(width: DS.Size.touchTarget * 3, height: DS.Size.touchTarget) : speedPillSize
+        let frame = SpeedPillPlacement.frame(video: videoRect(in: size), visible: visible, pill: pill, buttons: buttons,
+                                             inset: DS.Gesture.speedPillInset, belowRow: DS.Gesture.speedPillBelowRow)
+        speedLog(String(format: "pill=%.0f,%.0f %.0fx%.0f visible=%.0f,%.0f %.0fx%.0f %@", frame.minX, frame.minY, frame.width, frame.height,
+                        visible.minX, visible.minY, visible.width, visible.height, geometryNote))
+        return frame
     }
 
     /// Solo en pruebas: con `ORBITAL_SPEED_LOG=<archivo>` apunta cuándo empieza, se suelta y termina el ×2, para medir cuánto dura
     /// con un dedo de verdad sin consultar la pantalla a la vez que se toca.
-    func speedLog(_ what: String) {
+    func speedLog(_ what: @autoclosure () -> String) {
         #if DEBUG
-        guard let path = ProcessInfo.processInfo.environment["ORBITAL_SPEED_LOG"], let data = "\(Date().timeIntervalSince1970) \(what)\n".data(using: .utf8) else { return }
+        guard let path = ProcessInfo.processInfo.environment["ORBITAL_SPEED_LOG"], let data = "\(Date().timeIntervalSince1970) \(what())\n".data(using: .utf8) else { return }
         if let handle = FileHandle(forWritingAtPath: path) { handle.seekToEndOfFile(); handle.write(data); try? handle.close() }
         else { try? data.write(to: URL(fileURLWithPath: path)) }
         #endif

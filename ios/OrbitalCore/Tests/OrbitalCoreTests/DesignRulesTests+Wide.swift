@@ -198,7 +198,7 @@ extension DesignRulesTests {
     /// todo se ve medio feo»). Y en la Mac los íconos del tipo van de línea (el rollo relleno se veía como bloque).
     func testMacGlassControlsHaveABase() throws {
         let files = try sources(["Design", "Screens"])
-        let player = ["PlayerControls.swift", "SubtitlePanel.swift"]
+        let player = ["PlayerControls.swift", "SubtitlePanel.swift", "PlayerIndicators.swift"]   // ↺ del aviso de la imagen: va sobre el video
         for file in files where !player.contains(file.name) {
             for (i, line) in file.lines.enumerated() where line.contains(".glassEffect(.regular.interactive(), in: Capsule())") || line.contains(".glassEffect(.regular.interactive(), in: Circle())") {
                 let next = i + 1 < file.lines.count ? file.lines[i + 1] : ""

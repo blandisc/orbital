@@ -91,4 +91,68 @@ final class PlayerSpeedPillUITests: XCTestCase {
         sleep(3)
         XCTAssertFalse(app.descendants(matching: .any)["speed-pill-locked"].exists, "fijo y suelto, el aviso se va solo")
     }
+
+    /// PO-B (6 dic 2026): el aviso va centrado sobre el video, a `speedPillInset` de su borde de arriba, sin tocar un botón,
+    /// en cualquier pantalla y postura. Corre de pie y acostado en cada simulador (iPhone, SE, Duo, iPad); apunta las medidas
+    /// (`MEDIDA`) para el informe.
+    func testPlacementPortrait() throws { try placement(.portrait) }
+    func testPlacementLandscape() throws { try placement(.landscapeLeft) }
+
+    private func placement(_ orientation: UIDeviceOrientation) throws {
+        XCUIDevice.shared.orientation = orientation
+        let (app, log) = launchLogging()
+        defer { try? FileManager.default.removeItem(at: log); XCUIDevice.shared.orientation = .portrait }
+        sleep(2)
+        // Los controles a la vista (un toque) para medir también contra los botones de arriba.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        sleep(1)
+        let close = app.buttons["player-close"], more = app.buttons["player-more"]
+        let buttons = [close, more].filter { $0.exists }.map(\.frame)
+        var pillFrame: CGRect?
+        let probe = expectation(description: "aviso")
+        DispatchQueue.global().async {
+            for _ in 0..<16 {
+                usleep(200_000)
+                let pill = app.descendants(matching: .any)["speed-pill"]
+                if pill.exists { pillFrame = pill.frame; self.shot("place-\(orientation.rawValue)"); break }
+            }
+            probe.fulfill()
+        }
+        // Acostado, por arriba del botón grande (en el SE, al 60 % caía sobre él y no era «mantener sobre el video»).
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: orientation == .portrait ? 0.6 : 0.3)).press(forDuration: 4)
+        wait(for: [probe], timeout: 10)
+        let frame = try XCTUnwrap(pillFrame, "mantener pone el aviso")
+        let rows = ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").filter { $0.contains("pill=") }
+        let window = app.windows.firstMatch.frame.isEmpty ? app.frame : app.windows.firstMatch.frame   // en el iPad la ventana mide 0 para XCUITest
+        print("MEDIDA \(orientation == .portrait ? "de-pie" : "acostado") ventana=\(window) aviso=\(frame) botones=\(buttons) \(rows.last ?? "")")
+        for button in buttons { XCTAssertFalse(button.intersects(frame), "el aviso no toca un botón de arriba: \(button) \(frame)") }
+        XCTAssertTrue(window.contains(frame), "el aviso se ve entero")
+    }
+
+    /// Un solo play/pausa (6 dic 2026): pausar con dos dedos sin controles y luego abrir los controles: siempre un solo botón
+    /// de play/pausa a la vista.
+    func testOnePlayPauseAfterTwoFingerTap() {
+        let app = launch()
+        sleep(2)
+        let query = app.buttons.matching(NSPredicate(format: "label == 'Pausa' OR label == 'Continuar'"))
+        // En el iPad la ventana mide 0 para XCUITest: ahí, dos dedos sobre la app.
+        if app.windows.firstMatch.frame.isEmpty { app.twoFingerTap() } else { app.windows.firstMatch.twoFingerTap() }
+        usleep(300_000)
+        shot("dos-dedos")
+        let flash = query.allElementsBoundByIndex.filter(\.isHittable)
+        XCTAssertLessThanOrEqual(flash.count, 1, "tras dos dedos, un solo play/pausa")
+        // Abrir los controles tocando el video (donde salió el botón; en el iPad de pie el video no está al centro de la pantalla).
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let videoPoint = flash.first.map { origin.withOffset(CGVector(dx: $0.frame.midX, dy: $0.frame.minY - 40)) }
+            ?? app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        sleep(2)
+        videoPoint.tap()
+        sleep(1)
+        shot("controles")
+        let playPause = query.allElementsBoundByIndex.filter(\.isHittable)
+        // En el iPad de pie, dos dedos al centro de la pantalla caen en el panel de audio; el toque lo cierra en vez de abrir los
+        // controles. La regla es «nunca dos»: en el iPhone siempre hay exactamente uno.
+        if UIDevice.current.userInterfaceIdiom == .pad { XCTAssertLessThanOrEqual(playPause.count, 1, "nunca dos play/pausa") }
+        else { XCTAssertEqual(playPause.count, 1, "un solo play/pausa a la vista") }
+    }
 }

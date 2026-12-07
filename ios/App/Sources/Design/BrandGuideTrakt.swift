@@ -181,7 +181,7 @@ struct GuideShowCard: View {
         }
         .padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 10))
         .frame(width: 168, height: 54, alignment: .leading)   // ds-exception: dibujo de la escena de la guía
-        .background(DS.surfaceRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(DS.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
         .shadow(color: .black.opacity(0.35 + lift * 0.25), radius: 5 + lift * 13, y: 4 + lift * 16)   // ds-exception: dibujo de la escena de la guía
     }
 }

@@ -24,4 +24,22 @@ final class SagaTests: XCTestCase {
         XCTAssertEqual(saga?.total, 2)
         XCTAssertEqual(saga?.next.imdb, "tt2")
     }
+
+    /// SG-A (7 dic 2026): las frases de la TV. «Te quedaste en la primera» solo si la única vista es la primera (Dune: si
+    /// viste la segunda, «Te faltan 2»).
+    func testThePhraseMatchesTheTV() {
+        let first = Saga(name: "D", parts: [part(1, watched: true), part(2, watched: false), part(3, watched: false)], next: part(2, watched: false))
+        XCTAssertEqual(first.phrase, .stoppedAtFirst)
+        let second = Saga(name: "D", parts: [part(1, watched: false), part(2, watched: true), part(3, watched: false)], next: part(1, watched: false))
+        XCTAssertEqual(second.phrase, .left(2))
+        let one = Saga(name: "D", parts: [part(1, watched: true), part(2, watched: true), part(3, watched: false)], next: part(3, watched: false))
+        XCTAssertEqual(one.phrase, .oneLeft)
+    }
+
+    func testUnderEachPosterOnlyItsOwnNameWithoutYear() {
+        XCTAssertEqual(Saga.partName("Dune: Parte Dos", saga: "Dune - Colección"), "Parte Dos")
+        XCTAssertEqual(Saga.partName("Dune", saga: "Dune - Colección"), "Dune")
+        XCTAssertEqual(Saga.partName("Beetlejuice Beetlejuice (2024)", saga: "Beetlejuice - Colección"), "Beetlejuice")
+        XCTAssertEqual(Saga.partName("Matrix Reloaded", saga: "Matrix"), "Reloaded")
+    }
 }
