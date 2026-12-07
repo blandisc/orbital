@@ -1,53 +1,70 @@
 /* Las entradas de recomendación (entradas.js, plan del motor 2–3 dic 2026), como Entradas*.swift del iPhone. */
 
-/* EN5 «Llega pronto» (3 dic 2026, ComingSoonEntry del iPhone): un póster como cualquiera. La campana de vidrio en la esquina
-   de arriba a la derecha (pedido el aviso, se rellena y se pone turquesa) y, abajo sobre su velo, «12 dic · en 9 días». */
+/* EN5 «Llega pronto» (3 dic 2026, ComingSoonEntry del iPhone): un póster como cualquiera. La campana en la esquina de arriba a
+   la derecha, en vidrio que se lee sobre cualquier arte (6 dic 2026: la de vidrio claro no se veía a 3 m); pedido el aviso, se
+   rellena y se pone turquesa. La fecha va arriba del póster, como el día de «Lo nuevo de lo tuyo». */
 .coming__bell {
   position: absolute; right: var(--inset-poster); top: var(--inset-poster); z-index: var(--z-above);
   display: grid; place-items: center; width: var(--coming-bell); height: var(--coming-bell); border-radius: var(--radius-pill);
-  background: var(--color-glass); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass); color: var(--color-text); cursor: pointer;
+  background: var(--color-glass-legible); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass); color: var(--color-text); cursor: pointer;
 }
-.coming__bell svg { width: var(--icon-sm); height: var(--icon-sm); stroke: currentColor; fill: none; stroke-width: var(--stroke-regular); }
+.coming__bell svg { width: var(--icon-md); height: var(--icon-md); stroke: currentColor; fill: none; stroke-width: var(--stroke-bold); }
 .coming__bell--on { color: var(--color-ok); }
 .coming__bell--on svg { fill: currentColor; }
-.coming__foot {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--z-raised);
-  padding: var(--space-6) var(--inset-poster) var(--inset-poster); background: var(--gradient-art-base);
-}
+/* «8 dic  en 2 días», arriba del póster (6 dic 2026: la placa gris de abajo tapaba el nombre impreso). Enfocada, se va. */
 .coming__when {
-  display: block; color: var(--color-on-art-secondary);
-  font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking);
-  line-height: var(--leading-title); text-shadow: var(--shadow-text-strong); font-variant-numeric: tabular-nums;
+  position: absolute; left: 0; bottom: calc(100% + var(--space-2)); display: flex; align-items: baseline; gap: var(--space-2);
+  max-width: calc(100% + var(--card-gap) - var(--space-2)); overflow: hidden; white-space: nowrap; text-shadow: var(--shadow-text-strong);
+  color: var(--color-text-muted); font-size: var(--type-label); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking);
+  font-variant-numeric: tabular-nums; transition: opacity var(--duration-fast) var(--ease-out);
 }
+.coming__day { color: var(--color-text); font-weight: var(--weight-semibold); }
+.is-focused.card--coming .coming__when { opacity: 0; }
 /* Ya pedido: la fecha también en turquesa, el de lo que ya está bien (--color-ok; --color-reason es solo del porqué). */
-.coming__when--on { color: var(--color-ok); }
-.coming__left { white-space: nowrap; }
+.coming__when--on, .coming__when--on .coming__day { color: var(--color-ok); }
 
-/* EN6 · SG-B «Para terminar» (SagaPart, en el Inicio; 4 dic 2026): toda la saga en pósters dentro de su marco. Las vistas,
-   apagadas con su palomita; la que sigue, con el filo turquesa y el ▶. La frase va debajo del nombre. */
-.home__saga-frame, .home__moment-frame { display: flex; flex-direction: column; gap: var(--layout-title-to-content); }
-.saga__head { display: flex; flex-direction: column; gap: var(--space-1); }
-.saga__phrase { margin: 0; font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking);
-  color: var(--color-text); text-shadow: var(--shadow-text-strong); }
-.card--saga-seen .card__image { opacity: var(--saga-seen-opacity); }
-.card--saga-next { box-shadow: 0 0 0 var(--saga-next-edge) var(--color-ok); }
-.saga__mark { position: absolute; left: 50%; top: 50%; z-index: var(--z-above); transform: translate(-50%, -50%);
-  display: grid; place-items: center; width: var(--saga-mark); height: var(--saga-mark); border-radius: var(--radius-pill);
-  background: var(--color-glass); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass); color: var(--color-text); pointer-events: none; }
-.saga__mark--next { color: var(--color-ok); }
-.saga__mark svg { width: var(--icon-md); height: var(--icon-md); stroke: currentColor; fill: none; stroke-width: var(--stroke-regular); }
-.saga__mark--next svg { fill: currentColor; stroke: none; }
+/* EN6 · SG-B «Para terminar» (SagaPart, en el Inicio). Pasada del 6 dic 2026 («eso de Dune está horrible»): sin caja, una fila
+   como las demás con la frase de título, y los pósters unidos por la línea de lo que llevas (debajo de ellos, nunca encima del
+   arte). Cada parte lleva su paso: ✓ la que viste (relleno turquesa), ▶ la que sigue (anillo turquesa, más grande), un
+   círculo vacío la que falta. La línea sale del paso de cada póster y llega al del siguiente: turquesa desde una vista, tenue
+   desde las demás. */
+.saga__head .section-head__end { margin-left: var(--space-4); }
+.home__moment-frame { display: flex; flex-direction: column; gap: var(--layout-title-to-content); }
+.card--saga .card__caption { top: calc(100% + var(--saga-step-room)); align-items: center; text-align: center; } /* bajo su paso */
+.saga__step, .saga__line { position: absolute; top: calc(100% + var(--gap-card-caption-loose) + var(--saga-step) / 2); pointer-events: none; }
+.saga__line { left: 50%; width: calc(100% + var(--card-gap)); height: var(--saga-line); margin-top: calc(var(--saga-line) / -2);
+  border-radius: var(--radius-pill); background: var(--color-hairline-strong); }
+.card--saga-seen .saga__line { background: var(--color-ok); }
+.saga__step { left: 50%; z-index: var(--z-above); transform: translate(-50%, -50%); display: grid; place-items: center;
+  width: var(--saga-step-pending); height: var(--saga-step-pending); border-radius: var(--radius-pill);
+  background: var(--color-bg); box-shadow: inset 0 0 0 var(--saga-line) var(--color-hairline-strong); }
+.saga__step--seen { width: var(--saga-step-seen); height: var(--saga-step-seen); background: var(--color-ok); box-shadow: none; color: var(--color-on-primary); }
+.saga__step--next { width: var(--saga-step); height: var(--saga-step); color: var(--color-ok); box-shadow: inset 0 0 0 var(--saga-line) var(--color-ok); }
+.saga__step svg { width: var(--icon-xs); height: var(--icon-xs); stroke: currentColor; fill: none; stroke-width: var(--stroke-heavy); }
+.saga__step--next svg { width: var(--icon-sm); height: var(--icon-sm); fill: currentColor; stroke: none; margin-left: var(--saga-play-nudge); }
+/* Las vistas, apagadas con su color (ni grises ni transparentes sobre el fondo): se ven «ya pasadas»; enfocada, entera. */
+.card--saga-seen:not(.is-focused) .card__image { filter: var(--art-dim-filter); }
+/* El nombre de la que sigue, en blanco; los de las demás, un paso abajo. */
+.card--saga:not(.card--saga-next) .card__caption strong { color: var(--color-on-art-secondary); }
 
 /* MO-A «momento» (en el Inicio): la fila va dentro de su marco de recuerdo, con su título adentro. */
 .moment__span { color: var(--color-on-art-secondary); font-size: var(--type-label); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking);
   text-shadow: var(--shadow-text-strong); font-variant-numeric: tabular-nums; }
 .moment__head .section-head__end { margin-left: var(--space-4); }
+/* Los años al ras (6 dic 2026): el nombre ocupa siempre sus dos renglones, aunque quepa en uno; antes «La bella y la bestia»
+   bajaba su año y la orilla de abajo salía dentada. */
+.home__track--moment .card__caption strong { min-height: calc(2 * var(--type-caption) * var(--leading-normal) / var(--fit-scale, 1)); } /* el zoom de fitLines también encoge su alto */
+/* Dentro del marco la fila se recorta en su orilla de adentro (no en la de la pantalla): el último póster ya no se sale del
+   marco cortado a la mitad, se desvanece hacia la derecha como en cualquier fila que sigue. */
+.art-frame .home__viewport { margin-inline: calc(-1 * var(--art-frame-mat)); padding-inline: var(--art-frame-mat); }
 
 
 /* EN8 «Para esta noche» (TonightBand): de fondo, la enfocada, borrosa y oscura (sin color agregado), que se desvanece arriba
    y abajo (FR-A); a la izquierda su marco (ArtFrame) con el paisaje, su logo y «Ver ahora» a todo lo ancho; a la derecha el
-   ánimo, el título y las cinco en póster llenando el ancho. Nada se mueve solo: la enfocada sube un poco, las demás se apagan. */
-.band { position: relative; display: grid; grid-template-columns: var(--band-frame-width) minmax(0, 1fr); align-items: stretch; gap: var(--space-8);
+   ánimo, el título y las cinco en póster enteros (2:3). Nada se mueve solo: la enfocada sube un poco, las demás se apagan. */
+/* Pasada de diseño (4 dic 2026): los pósters miden lo suyo (2:3) y el arte grande toma todo lo demás, de arriba abajo: antes
+   quedaba un hueco a la derecha de los pósters y el arte, chico, flotaba a media altura. */
+.band { position: relative; display: grid; grid-template-columns: minmax(var(--band-frame-width), 1fr) auto; align-items: stretch; gap: var(--space-8);
   height: 100%; padding: var(--space-4) var(--page-gutter); overflow: hidden; }
 .band__atmosphere { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
   filter: blur(var(--band-blur)) brightness(var(--band-dim));
@@ -55,7 +72,7 @@
   mask-image: linear-gradient(to bottom, transparent, var(--mask-solid) var(--band-fade), var(--mask-solid) calc(100% - var(--band-fade)), transparent); }
 .band__hero, .band__side { position: relative; z-index: var(--z-raised); min-width: 0; }
 /* Solo el arte, grande (4 dic 2026: sin marco doble). */
-.band__hero { display: block; width: 100%; align-self: center; aspect-ratio: 16 / 9; padding: 0; border: 0; overflow: hidden; cursor: pointer;
+.band__hero { display: block; width: 100%; height: 100%; align-self: stretch; padding: 0; border: 0; overflow: hidden; cursor: pointer;
   border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--edge-hairline); }
 .band__still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .band__hero::after { content: ""; position: absolute; inset: 0; background: var(--gradient-art-base); }
@@ -64,15 +81,21 @@
 .band__title { right: var(--space-2); text-align: left; font-size: var(--type-card-title); font-weight: var(--type-card-title-weight);
   letter-spacing: var(--type-card-title-tracking); line-height: var(--leading-title); color: var(--color-text); text-shadow: var(--shadow-text-strong);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.band__side { display: flex; flex-direction: column; gap: var(--space-2); }
+.band__side { display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-2); } /* los pósters terminan donde termina el arte */
 .band__head { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .band__reason { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .band__name { margin: 0; font-size: var(--type-heading); font-weight: var(--type-heading-weight); letter-spacing: var(--type-heading-tracking);
   line-height: var(--leading-title); text-shadow: var(--shadow-text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.band__track { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: var(--space-2); padding-top: var(--space-1); }
-.band__poster { position: relative; min-height: 0; padding: 0; border: 0; overflow: hidden; cursor: pointer; border-radius: var(--card-radius);
+/* Cada póster entero, en 2:3 (4 dic 2026: llenando el ancho, la caja era más ancha que el póster y el recorte se comía el
+   nombre impreso abajo: el tercero de «De miedo» quedaba como una silueta muda). */
+.band__track { --card-focus-scale: 1.1; flex: none; height: calc(var(--band-poster) + var(--band-focus-room)); display: flex; align-items: flex-end; gap: var(--space-4); padding-top: var(--band-focus-room); }
+.band__poster { position: relative; flex: none; height: var(--band-poster); aspect-ratio: 2 / 3; min-height: 0; padding: 0; border: 0; overflow: hidden; cursor: pointer; border-radius: var(--card-radius);
   background: var(--color-surface); box-shadow: var(--edge-hairline); opacity: var(--opacity-near);
   transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out); }
 .band__poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .band__poster--lit { opacity: 1; }
-.is-focused.band__poster { opacity: 1; transform: translateY(calc(-1 * var(--space-1))); box-shadow: var(--edge-strong); }
+/* El foco se ve (6 dic 2026: «el foco NO se ve»; antes solo subía 4 px): la enfocada crece desde abajo y flota con su sombra,
+   como cualquier póster enfocado de Orbital (sin aro), y con la banda activa las demás se apagan un paso más. */
+.band--active .band__poster:not(.is-focused) { opacity: var(--opacity-faint); }
+.is-focused.band__poster { opacity: 1; transform: scale(var(--card-focus-scale)); transform-origin: center bottom; z-index: var(--z-raised);
+  box-shadow: var(--focus-lift); transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-snap) var(--ease-pop); }

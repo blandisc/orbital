@@ -145,8 +145,12 @@ export function Card(item, { onPress, onMore, onRatio, showAgo = false, caption 
     const img = h("img", { class: "card__image", src: coverSrc(item.image), alt: "", decoding: "async" });
     // Ya cargada antes (volviste a esa consola o fila): se ve al instante, sin volver a fundirse.
     if (img.complete && img.naturalWidth) img.classList.add("card__image--loaded", "card__image--instant");
+    // Sin póster (metahub no lo tiene: «Rise of the Empress» en el Top 10 salía como un cuadro rosa), su escena recortada a la
+    // forma del póster con su nombre encima (`card--named`); si tampoco hay escena, el cuadro con su nombre de siempre.
+    let scene = false;
     img.addEventListener("load", () => {
       img.classList.add("card__image--loaded");
+      if (scene) return; // la escena va recortada a la forma del póster: no cambia la tarjeta
       const real = clampRatio(img.naturalWidth / img.naturalHeight);
       if (Math.abs(real - Number(card.dataset.ratio)) > .02) {
         setRatio(real);
@@ -154,9 +158,16 @@ export function Card(item, { onPress, onMore, onRatio, showAgo = false, caption 
       }
     }, { once: true });
     img.addEventListener("error", () => {
+      if (!scene && item.hero && item.hero !== item.image && !isStandInArt(item.hero)) {
+        scene = true;
+        card.classList.add("card--named");
+        img.src = coverSrc(item.hero);
+        return;
+      }
+      card.classList.remove("card--named");
       card.classList.replace("card--has-art", "card--no-art");
       img.replaceWith(fallback());
-    }, { once: true });
+    });
     card.append(img);
   } else {
     card.append(fallback());

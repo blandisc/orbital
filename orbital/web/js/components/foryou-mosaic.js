@@ -6,6 +6,7 @@ import { ICONS } from "../core/icons.js";
 import { sized } from "../core/images.js";
 import { reducedMotion, settler } from "../core/motion.js";
 import { ArtFit } from "./art-fit.js";
+import { isStandInArt } from "./card.js";
 import { Badge, CornerRibbon, PLATFORM_PILLS, PlatformBadge } from "./ui.js";
 import { dragArea, hoverArea } from "../core/swipe.js";
 import { tokenPx } from "../core/tokens.js";
@@ -141,7 +142,7 @@ export function createForYouMosaic({ onFocus, onPick, covered = () => false }) {
     const swap = (img, other) => {
       let tried = false;
       img.addEventListener("error", () => {
-        if (other && !tried) { tried = true; img.src = other; return; }
+        if (other && !tried && !isStandInArt(other)) { tried = true; img.src = other; return; } // el cielo genérico no dice qué es
         img.remove();
         if (!node.querySelector(".foryou-mosaic__art")) node.classList.add("foryou-mosaic__tile--bare");
       });
@@ -159,8 +160,11 @@ export function createForYouMosaic({ onFocus, onPick, covered = () => false }) {
     // fondo pensado para el logo encima, así que solo sale en la pieza enfocada, con el logo.
     const capsule = item.wide && h("img", { class: "foryou-mosaic__art foryou-mosaic__art--capsule", alt: "", decoding: "async" });
     if (capsule) capsule.addEventListener("error", () => capsule.remove(), { once: true });
+    // Con el arte de respaldo de Orbital (un juego sin portada: el cielo genérico), la pieza va «desnuda»: el color de su
+    // consola y su nombre a la vista (6 dic 2026: era un cuadro casi negro con un planeta, que parecía roto).
+    const standIn = isStandInArt(item.image || item.hero) && (!item.hero || isStandInArt(item.hero));
     const loadWide = () => {
-      if (!wide && (item.hero || item.image)) {
+      if (!wide && !standIn && !node.classList.contains("foryou-mosaic__tile--bare") && (item.hero || item.image)) {
         wide = ArtFit(sized(item.hero || item.image, WIDE_PX), { poster: !item.hero, ratio: 16 / 9, fallback: item.hero && item.image ? sized(item.image, WIDE_PX) : null,
           className: ["foryou-mosaic__art", "foryou-mosaic__art--wide"],
           onError: () => { if (!node.querySelector(".foryou-mosaic__art")) node.classList.add("foryou-mosaic__tile--bare"); } });
@@ -182,6 +186,7 @@ export function createForYouMosaic({ onFocus, onPick, covered = () => false }) {
         fact(item)));
     // Sin ninguna imagen, la pieza se llena del color de su plataforma o su consola (no un cuadro negro): el de su cápsula
     // («N.º 1 en HBO Max»), si no el de su consola, si no el de las películas y series.
+    if (standIn) { poster.remove(); node.classList.add("foryou-mosaic__tile--bare"); }
     const brand = brandParts(item.why).find((p) => p.brand)?.brand;
     node.style.setProperty("--tile-fill", item.kind === "game" ? systemColor(item.item?.system || (item.item?.source === "steam" ? "steam" : null))
       : PLATFORM_PILLS[brand] ? `var(--platform-${brand})` : "var(--system-media)");
