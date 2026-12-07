@@ -136,3 +136,13 @@ def test_cualquier_duracion_no_filtra_y_lo_que_cabe_va_primero():
     pool = [{"meta_id": "tt1", "kind": "movie", "runtime": 150}, {"meta_id": "tt2", "kind": "movie", "runtime": 30}]
     picks = choose(pool, time="short", count=2)
     assert [p["meta_id"] for p in picks] == ["tt2", "tt1"]  # las dos salen; la que cabe, primero
+
+
+def test_when_you_chose_the_time_what_does_not_fit_is_not_proposed():
+    """DT-A (Fernando, 7 dic 2026, como el iPhone): dijiste «media hora» y nada cabe: no te propone una de dos horas. Si el
+    tiempo lo puso la hora, sí van las más cercanas (la prueba de arriba)."""
+    pool = [{"meta_id": f"tt{n}", "kind": "movie", "runtime": minutes, "genres": ["Drama"]}
+            for n, minutes in ((1, 113), (2, 44), (3, 25), (4, 61))]
+    picks = decide.choose(pool, time="short", rng=random.Random(7), closest=False)
+    assert [p["runtime"] for p in picks] == [25]  # solo la que cabe
+    assert decide.choose([p for p in pool if p["runtime"] != 25], time="short", closest=False) == []

@@ -57,7 +57,7 @@ struct AdvancedFilterSheet: View {
                 }
             }
 
-            .safeAreaBar(edge: .bottom) {
+            .dsBottomBar {
                 actions(model)
             }
             .dsInlineTitle(model.filter.isEmpty ? Text("Filtros") : Text("Filtros · \(model.filter.activeCount)"))

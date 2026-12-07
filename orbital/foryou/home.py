@@ -443,7 +443,10 @@ class _Home(_Shelves):
         now = now or datetime.now().astimezone()
         # «Cualquier duración» (DE1 del iPhone, 13 nov 2026): no filtra; el tiempo de la hora solo ordena (lo que cabe, primero).
         anytime = time_choice == "any"
-        time_choice = time_choice if time_choice in decide_api.TIMES else decide_api.context_time(now)
+        # DT-A (Fernando, 7 dic 2026, como el iPhone): si el tiempo lo elegiste tú, no se propone lo que no cabe; si lo puso
+        # la hora (o «Cualquier duración»), lo más cercano sí.
+        chosen = time_choice in decide_api.TIMES
+        time_choice = time_choice if chosen else decide_api.context_time(now)
         mood = mood if mood in decide_api.MOODS else None
         kind = kind if kind in ("movie", "series") else None
         stamp = now.timestamp()
@@ -472,7 +475,8 @@ class _Home(_Shelves):
                 missing = [i for i in pool if i.get("meta_id") not in exclude and (not i.get("genres") or not i.get("runtime"))]
                 details = self._decide_details(missing)
             picks = decide_api.choose(pool, time=time_choice, mood=mood, kind=kind, genres=set(genres or ()),
-                                      exclude=exclude, details=details, arrange=lambda order: motor.platforms_first(order, away))
+                                      exclude=exclude, details=details, arrange=lambda order: motor.platforms_first(order, away),
+                                      closest=not chosen)
             if picks or not partial:
                 break
             # Con la reserva a medias no salió nada (con filtros, lo que llegó no cumplía): se espera a la completa.

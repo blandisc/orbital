@@ -38,8 +38,11 @@ struct PlatformsSettings: View {
         let _ = model.track()
         Form {
             Section {
-                ForEach(model.choices, id: \.brand) { choice in
-                    let on = model.chosen.contains(choice.brand)
+                // La palomita viaja en los datos del `ForEach` (marca + prendida), no se lee del modelo dentro de la fila: la
+                // lista de un `Form` no vuelve a armar una fila si sus datos son los mismos, y la palomita salía un toque
+                // atrasada (tocabas Paramount+ y se pintaba la anterior; 7 dic 2026). `DesignRulesTests.testMarkedListsUseOneCheck`.
+                ForEach(model.choices.map { MarkedChoice(choice: $0, on: model.chosen.contains($0.brand)) }, id: \.choice.brand) { row in
+                    let choice = row.choice, on = row.on
                     Button { taps += 1; change { await model.toggle(choice.brand) } } label: {
                         SettingsRow(title: LocalizedStringKey(choice.name), symbol: "play.tv", tint: DS.ListTint.trend,
                                     linked: false,
@@ -49,9 +52,6 @@ struct PlatformsSettings: View {
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
                     .accessibilityIdentifier("platform-\(choice.brand)")
-                    // Con su estado en la identidad: al «Quitar todas» se va la sección del botón y la lista no volvía a pintar
-                    // las filas (las palomitas se quedaban hasta salir de la página; 7 dic 2026, medido en el simulador).
-                    .id("\(choice.brand)-\(on)")
                 }
             } footer: { Text("Para ti te sugiere primero lo que puedes ver en ellas; lo demás no desaparece. Sin ninguna marcada, todo sigue igual.") }
             .listRowBackground(DS.surface)
@@ -72,6 +72,9 @@ struct PlatformsSettings: View {
         .dsFeedback(.selection, trigger: taps)
         .task { await model.load() }
     }
+
+    /// Una fila con su palomita: lo que la lista compara para saber si la vuelve a pintar.
+    private struct MarkedChoice: Equatable { let choice: OrbitalRemote.Platforms.Choice; let on: Bool }
 
     /// Guarda y vuelve a acomodar Para ti con las nuevas (como `foryou-changed` en la TV).
     private func change(_ save: @escaping () async -> Void) {

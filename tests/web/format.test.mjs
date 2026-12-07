@@ -123,6 +123,7 @@ test("¿Qué vemos? no dice que caben si no caben", async () => {
   assert.equal(decideLead([fit, long, long], "media hora"), "Una cabe en media hora; las otras, las más cortas.");
   assert.equal(decideLead([fit, fit, long], "una hora"), "Dos caben en una hora; la otra es la más corta.");
   assert.equal(decideLead([{}, {}], "media hora"), "Dos de tus sugerencias que caben en media hora."); // un Orbital sin «fits»
+  assert.equal(decideLead([], "media hora"), "Nada de lo tuyo cabe en media hora."); // DT-A: elegiste el tiempo y nada cabe
 });
 
 test("guiones suaves: las palabras largas se parten por sílaba (una tarjeta angosta de Explorar), las cortas no", () => {

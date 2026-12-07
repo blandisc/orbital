@@ -63,7 +63,7 @@ struct DecideFilters: View {
         }
         // «Ver N» flota abajo con el mismo margen de los lados; lo que pasa por debajo se funde (no queda un renglón a medias
         // tapado por el botón; regla «Un botón fijo abajo deja ver lo que pasa debajo»).
-        .safeAreaBar(edge: .bottom) {
+        .dsBottomBar {
             Button { done() } label: {
                 Text(count > 0 ? String(format: Strings.tr("Ver %lld", language: language), count)
                      : total.pending > 0 ? Strings.tr("Buscando opciones…", language: language) : Strings.tr("Sin opciones con eso", language: language))
@@ -74,7 +74,6 @@ struct DecideFilters: View {
             .padding(.horizontal, DS.Space.gutter).padding(.vertical, DS.Space.s2)
             .accessibilityIdentifier("decide-more-done")
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .dsInlineTitle("Filtros")
         .toolbar {
             // Discreto y solo cuando hay algo que quitar (antes un botón de vidrio grande, apagado casi siempre).
@@ -322,7 +321,7 @@ struct DecideListPicker: View {
         .scrollEdgeEffectStyle(.hard, for: .top)   // el buscador flota: lo de debajo se tapa, no se ve a través
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                     prompt: Text(verbatim: String(format: Strings.tr("Buscar entre tus %lld listas", language: language), all.count)))
-        .safeAreaBar(edge: .bottom) {
+        .dsBottomBar {
             Button {
                 let ids = selection
                 done()
@@ -336,7 +335,6 @@ struct DecideListPicker: View {
             .padding(.horizontal, DS.Space.gutter).padding(.vertical, DS.Space.s2)
             .accessibilityIdentifier("decide-lists-done")
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .readableListWidth()   // iPad y Mac: en su columna, como toda lista
         .dsInlineTitle("De qué listas")
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Todas") { selection = [] }.disabled(selection.isEmpty) } }

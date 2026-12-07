@@ -190,7 +190,7 @@ export function warmFor(choice) {
  * dos horas). `fits` llega del servidor; sin él (un Orbital anterior), se da por bueno. */
 export function decideLead(picks, time) {
   if (!time) return picks.length ? `${picks.length === 3 ? "Tres" : picks.length === 2 ? "Dos" : "Una"} de tus sugerencias para hoy.` : "Tres de tus sugerencias para hoy.";
-  if (!picks.length) return `Tres de tus sugerencias que caben en ${time}.`;
+  if (!picks.length) return `Nada de lo tuyo cabe en ${time}.`; // DT-A: elegiste el tiempo y no se propone lo que no cabe
   const fit = picks.filter((p) => p.fits !== false).length;
   if (fit === picks.length) return `${picks.length === 3 ? "Tres" : picks.length === 2 ? "Dos" : "Una"} de tus sugerencias que caben en ${time}.`;
   if (!fit) return `Nada de lo tuyo cabe en ${time}: estas son las más cortas.`;

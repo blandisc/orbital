@@ -133,8 +133,9 @@ def step(raw, steps: tuple[float, ...]) -> float | None:
 
 def choose(pool: list[dict], *, time: str, mood: str | None = None, kind: str | None = None, genres: set[str] | None = None,
            exclude: set[str] | frozenset[str] = frozenset(), details: dict[str, dict] | None = None, rng: random.Random | None = None,
-           count: int = TRIO, arrange: Callable[[list[dict]], list[dict]] | None = None) -> list[dict]:
-    """Las que caben, al azar (lo que sigues primero). Si ninguna cabe en el tiempo, las más cercanas del ánimo pedido.
+           count: int = TRIO, arrange: Callable[[list[dict]], list[dict]] | None = None, closest: bool = True) -> list[dict]:
+    """Las que caben, al azar (lo que sigues primero). Si faltan y `closest`, las más cercanas del ánimo pedido; sin `closest`
+    (el tiempo lo elegiste tú), solo las que caben.
     `arrange` reacomoda lo que cabe antes de elegir (FR-5 A: `motor.platforms_first`, lo de fuera de tus plataformas baja)."""
     rng = rng or random.Random()
     details = details or {}
@@ -153,29 +154,32 @@ def choose(pool: list[dict], *, time: str, mood: str | None = None, kind: str | 
     rest = [i for i in candidates if not i.get("episode")]
     rng.shuffle(following)
     rng.shuffle(rest)
-    return pick(following + rest, time=time, mood=mood, genres=genres, details=details, count=count, arrange=arrange)
+    return pick(following + rest, time=time, mood=mood, genres=genres, details=details, count=count, arrange=arrange,
+                closest=closest)
 
 
 def pick(order: list[dict], *, time: str, mood: str | None = None, genres: set[str] | None = None,
          details: dict[str, dict] | None = None, count: int = TRIO,
-         arrange: Callable[[list[dict]], list[dict]] | None = None) -> list[dict]:
+         arrange: Callable[[list[dict]], list[dict]] | None = None, closest: bool = True) -> list[dict]:
     """De un revuelto ya hecho: las del ánimo que caben en el tiempo, reacomodadas por `arrange`, y si faltan, las más
     cercanas. `arrange` va DESPUÉS del tiempo (FR-5 A, 7 dic 2026, con el iPhone): antes iba sobre todo el revuelto y lo de
     fuera de tus plataformas sin duración (los Tops no la traen) siempre «cabía» y quedaba adelante de lo tuyo que no cabía,
     así que casi no bajaba. Igual en el iPhone (`plataformas-banda.json`, casos «decide-time»)."""
     details = details or {}
-    fitting, closest = [], []
+    fitting, near = [], []
     for item in order:
         d = details.get(item["meta_id"], {})
         if not matches(item.get("genres") or d.get("genres") or [], mood, genres or set()):
             continue
-        (fitting if fits(item.get("runtime") or d.get("minutes"), time) else closest).append(item)
+        (fitting if fits(item.get("runtime") or d.get("minutes"), time) else near).append(item)
     picked = (arrange(fitting) if arrange else fitting)[:count]
+    if not closest:  # DT-A (Fernando, 7 dic 2026, como el iPhone): elegiste el tiempo; lo que no cabe no se propone
+        return picked
     # Las que no caben, de la más corta a la más larga (sin duración, al final): antes salían al azar y con «media hora»
     # aparecían películas de casi dos horas mientras el texto decía que cabían (regresión S2, 2026-10-30). También pasan por
     # `arrange` (con «Cualquier duración» la hora solo ordena y casi todo cae aquí); el orden por duración es estable.
-    closest = arrange(closest) if arrange else closest
-    closest.sort(key=lambda i: i.get("runtime") or details.get(i["meta_id"], {}).get("minutes") or 10_000)
-    return (picked + closest)[:count]
+    near = arrange(near) if arrange else near
+    near.sort(key=lambda i: i.get("runtime") or details.get(i["meta_id"], {}).get("minutes") or 10_000)
+    return (picked + near)[:count]
 
 
