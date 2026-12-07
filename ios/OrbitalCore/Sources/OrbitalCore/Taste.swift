@@ -29,6 +29,15 @@ public enum Taste {
         kv.set(platformsKey, data: brands.isEmpty ? nil : try? JSONEncoder().encode(brands))
     }
 
+    /// FR-5 A · las que se pueden marcar en Ajustes › Cuentas › Tus plataformas, en el orden de la TV (`PLATFORM_CHOICES`):
+    /// marca, nombre y logo de JustWatch (los mismos que manda `/api/foryou/platforms`). Sin TV, de aquí.
+    public static let platformChoices: [OrbitalRemote.Platforms.Choice] = [
+        ("netflix", "Netflix", "/icon/207360008/s100/netflix.png"), ("disney", "Disney+", "/icon/313118777/s100/disneyplus.png"),
+        ("hbo", "HBO Max", "/icon/332884837/s100/max.png"), ("prime", "Prime Video", "/icon/322992749/s100/amazonprimevideo.png"),
+        ("appletv", "Apple TV+", "/icon/338367329/s100/appletvplus.png"), ("paramount", "Paramount+", "/icon/242706661/s100/paramountplus.png"),
+        ("crunchyroll", "Crunchyroll", "/icon/324213205/s100/crunchyroll.png"),
+    ].map { c in .init(brand: c.0, name: c.1, logo: Charts.justWatchImages + c.2, fresh: Tmdb.platforms.contains { $0.brand == c.0 }) }
+
     /// Tus gustos como semillas de «Porque viste» (cuando Trakt aún no tiene historial).
     public static func seeds(_ kv: KeyValueStore) -> [TraktEntry] {
         likes(kv).map { TraktEntry(kind: $0.kind, imdb: $0.imdb, title: $0.title, year: $0.year, runtime: nil, episodes: nil, overview: "", traktID: nil, next: nil) }

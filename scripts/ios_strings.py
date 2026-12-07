@@ -2188,6 +2188,13 @@ TRANSLATIONS.update({
     "Jugaste %lld h %lld min": "You played %lld h %lld min",
 })
 
+TRANSLATIONS.update({  # FR-5 A · Ajustes › Cuentas › Tus plataformas
+    "Para ti te sugiere primero lo que puedes ver en ellas; lo demás no desaparece. Sin ninguna marcada, todo sigue igual.":
+        "For You suggests what you can watch on them first; the rest doesn’t go away. With none checked, nothing changes.",
+    "No pude guardarlas en tu Orbital. Quedan como estaban.": "Couldn’t save them on your Orbital. They stay as they were.",
+    "Quitar todas": "Remove all",
+})
+
 TRANSLATIONS.update(RUNTIME_KEYS)
 
 

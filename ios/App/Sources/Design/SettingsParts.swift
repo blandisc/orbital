@@ -13,6 +13,8 @@ struct SettingsRow: View {
     var linked = true
     /// `symbol` es un símbolo propio del catálogo de la app (la dona de Los Simpson), no uno del sistema.
     var custom = false
+    /// El logo de una plataforma en lugar del ícono (Tus plataformas).
+    var logo: String?
     @Environment(\.dynamicTypeSize) private var typeSize
     /// En la barra lateral de Ajustes (Mac y iPad ancho, AJ-A) cada renglón es solo su nombre: el valor lo dice la página.
     @Environment(\.settingsPane) private var pane
@@ -25,7 +27,7 @@ struct SettingsRow: View {
             if let value { value.lineLimit(typeSize.isAccessibilitySize ? nil : 2).multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
                 .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, alignment: .leading).padding(.trailing, linked ? 0 : DS.SettingsLook.chevronSlot) }
         } label: {
-            DSRowLabel(title: Text(title), symbol: symbol, custom: custom, tint: tint)
+            DSRowLabel(title: Text(title), symbol: symbol, custom: custom, tint: tint, logo: logo)
         }
     }
 }
