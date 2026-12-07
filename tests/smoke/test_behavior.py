@@ -396,14 +396,14 @@ def test_decide_filters_pick_several_awards_and_rating_sources(browser, server):
 TOP10_ROW = """() => { const row = [...document.querySelectorAll('.shelf__row')].find((r) => r.querySelector('.shelf__heading')?.textContent.includes('Top 10'));
   return row && { numbers: [...row.querySelectorAll('.card-ranked__number')].map((n) => n.textContent),
     labels: [...row.querySelectorAll('.card')].map((c) => c.getAttribute('aria-label')) }; }"""
-FOCUSED_HEADING = """() => { const f = document.querySelector('.shelf .is-focused'); return f?.closest('.shelf__row')?.querySelector('.shelf__heading')?.textContent || ''; }"""
-FOCUSED_CARD = "() => document.querySelector('.shelf .card.is-focused')?.getAttribute('aria-label') || null"
+TOP10_HEADING = """() => { const f = document.querySelector('.shelf .is-focused'); return f?.closest('.shelf__row')?.querySelector('.shelf__heading')?.textContent || ''; }"""
+TOP10_FOCUSED = "() => document.querySelector('.shelf .card.is-focused')?.getAttribute('aria-label') || null"
 
 
 def _to_top10(page):
     to_media(page)
     for _ in range(12):
-        if "Top 10" in page.evaluate(FOCUSED_HEADING):
+        if "Top 10" in page.evaluate(TOP10_HEADING):
             return
         press(page, "ArrowDown", wait=500)
     raise AssertionError("no llegué a la fila del Top 10")
@@ -419,7 +419,7 @@ def test_top10_keeps_every_rank_and_the_gap_searches_its_name(browser, server): 
     assert row["numbers"] == [str(n) for n in range(1, 11)], row
     assert row["labels"][3] == "Puesto 4: Monstruo: La historia de Ed Gein" and row["labels"][6].startswith("Puesto 7: Salish")
     press(page, "ArrowRight", "ArrowRight", "ArrowRight", wait=400)
-    assert page.evaluate(FOCUSED_CARD) == "Puesto 4: Monstruo: La historia de Ed Gein"
+    assert page.evaluate(TOP10_FOCUSED) == "Puesto 4: Monstruo: La historia de Ed Gein"
     assert "Sin jugar" not in page.locator(".hero").first.inner_text()
     press(page, "Enter", wait=1200)
     assert page.locator(".search__query").inner_text().lower() == "monstruo: la historia de ed gein"
