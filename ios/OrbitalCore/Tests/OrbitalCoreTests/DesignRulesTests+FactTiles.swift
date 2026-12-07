@@ -29,3 +29,43 @@ extension DesignRulesTests {
         XCTAssertEqual(cut, [], "en Juegos, un texto de un renglón se achica antes de cortarse (minimumScaleFactor)")
     }
 }
+
+/// A2 de la TV (7 dic 2026, «pruebas tan estrictas como las de la tele»): en toda la app, un texto de un renglón se achica
+/// antes de cortarse (`minimumScaleFactor`, en su renglón o en los dos siguientes) o dice por qué se corta a propósito
+/// (`.dsClamp("motivo")`). Lo heredado tiene tope y solo baja: al arreglar uno, baja `lineLimitHeredado`.
+extension DesignRulesTests {
+    static let lineLimitHeredado = 164
+
+    func lineLimitCuts(_ files: [Source]) -> [String] {
+        var out: [String] = []
+        for file in files {
+            for (i, line) in file.lines.enumerated() {
+                let code = line.trimmingCharacters(in: .whitespaces)
+                if code.hasPrefix("//") || line.contains("ds-exception:") { continue }
+                guard line.contains(".lineLimit(1)") else { continue }
+                let near = file.lines[i..<min(i + 3, file.lines.count)].joined(separator: " ")
+                if near.range(of: #"minimumScaleFactor\(|dsClamp\(""#, options: .regularExpression) != nil { continue }
+                out.append("\(file.path):\(i + 1)")
+            }
+        }
+        return out
+    }
+
+    func testOneLineTextsShrinkOrSayWhyTheyCut() throws {
+        let cuts = lineLimitCuts(try sources())
+        XCTAssertLessThanOrEqual(cuts.count, Self.lineLimitHeredado,
+            "texto de un renglón que se corta sin achicarse: agrega `.minimumScaleFactor(…)` o `.dsClamp(\"motivo\")` (\(cuts.count) contra un tope de \(Self.lineLimitHeredado)):\n" + cuts.joined(separator: "\n"))
+        XCTAssertGreaterThanOrEqual(cuts.count, Self.lineLimitHeredado,
+            "bien: ya hay \(cuts.count) cortes heredados; baja `lineLimitHeredado` a \(cuts.count) para que no vuelvan")
+    }
+
+    /// La autoprueba del medidor: tres cortes conocidos se detectan y sus arreglos no.
+    func testLineLimitMeterCatchesKnownCuts() {
+        let file = Source(path: "Prueba.swift", lines: [
+            "Text(a).lineLimit(1)", "Text(b).font(.title).lineLimit(1).padding()", "Text(c)", ".lineLimit(1)", "", "",
+            "Text(d).lineLimit(1).minimumScaleFactor(0.8)", "Text(e).lineLimit(1).dsClamp(\"un nombre largo se corta\")",
+            "Text(f).lineLimit(1)", "    .minimumScaleFactor(0.7)", "// Text(g).lineLimit(1)",
+        ])
+        XCTAssertEqual(lineLimitCuts([file]), ["Prueba.swift:1", "Prueba.swift:2", "Prueba.swift:4"])
+    }
+}
