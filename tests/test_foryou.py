@@ -272,7 +272,9 @@ def test_netflix_top10_keeps_the_rank_and_name_of_what_has_no_poster(make_foryou
     fy.services.state.dismiss("video:tt3")
     payload = fy.list_payload("chart:netflix", "series")
     assert [(i["rank"], i["title"]) for i in payload["items"]] == [(1, "Uno"), (4, "Cuatro")]
-    assert payload["gaps"] == [{"rank": 2, "title": "Sin ficha"}, {"rank": 3, "title": "Tres"}, {"rank": 5, "title": "Uno: Season 1"}]
+    # {rank, title, kind}: el puesto, su nombre y el tipo (el iPhone lo enseña igual, sin calcularlo).
+    assert payload["gaps"] == [{"rank": 2, "title": "Sin ficha", "kind": "series"}, {"rank": 3, "title": "Tres", "kind": "series"},
+                               {"rank": 5, "title": "Uno: Season 1", "kind": "series"}]
 
 
 def test_tmdb_platform_backup_always_comes_with_what_its_ranked_list_covers(make_foryou, net, monkeypatch):

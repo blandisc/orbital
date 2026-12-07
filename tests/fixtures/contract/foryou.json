@@ -262,6 +262,20 @@
         "year": 2019
       }
     ],
+    "motor": {
+      "because": {
+        "seed": null,
+        "seeds_used": {}
+      },
+      "day_number": 20427,
+      "turn": {
+        "day": 20427,
+        "ends": 1765018800.0,
+        "number": 61283,
+        "slot": "noche",
+        "start": 1764982800.0
+      }
+    },
     "status": {
       "letterboxd": null,
       "mdblist": false,

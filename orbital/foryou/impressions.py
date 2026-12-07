@@ -7,7 +7,14 @@ Un archivo propio en la carpeta de la caché (`impresiones.json`), nunca dentro 
     {"v": 1,
      "ids":   {imdb: [primera, última, veces, abierto, previa]},   # segundos; `previa`: la última antes de este turno
      "opens": {entrada: {día: [imdb, …]}},                          # lo que abrió cada entrada cada día (Jaccard)
-     "seeds": {imdb: día}}                                          # «Porque viste»: qué semilla se usó qué día
+     "seeds": {imdb: día},                                          # «Porque viste»: qué semilla se usó qué día
+     "lots":  {id: segundos}}                                       # lotes ya mezclados (el iPhone sin conexión)
+
+La llave de cada título es `motor.title_id`: su IMDb («tt…»; también llega como «video:tt…»). Respaldo, sin IMDb: la clave
+tal cual («game:12»), la misma en el mosaico, la banda, lo visto y lo descartado.
+
+El iPhone sin conexión junta lo que mostró y lo manda después en lote (`merge`): cada lote con su id y su momento; uno que ya
+llegó no cuenta dos veces (idempotente) y uno viejo no reacomoda lo de este turno.
 
 Con tope (`MAX_IDS` títulos, `MAX_AGE` días) y escrito agrupado: un cambio programa una sola escritura a los `SAVE_DELAY` s
 (como Cache.SAVE_DELAY); en reposo no queda ningún hilo. La interfaz junta lo mostrado y lo manda de vez en cuando (no en
@@ -36,7 +43,9 @@ OPEN_DAYS = 8  # lo que abrió cada entrada: los últimos 8 días (Jaccard de ho
 OPEN_MAX = 30  # títulos de una apertura
 SEED_DAYS = 14
 SAVE_DELAY = 5.0
+MAX_LOTS = 500  # lotes recordados (idempotencia), a lo más 30 días
 _IMDB = re.compile(r"tt[0-9]{1,12}")
+_RAW_ID = re.compile(r"[a-z]{1,12}:[A-Za-z0-9_.:-]{1,80}")  # el respaldo sin IMDb: una clave («game:12»)
 
 
 def _offset(t: float) -> float:
@@ -57,6 +66,7 @@ class Impressions:
         self.ids: dict[str, list] = {}
         self.opens: dict[str, dict[str, list[str]]] = {}
         self.seeds: dict[str, int] = {}
+        self.lots: dict[str, float] = {}
         if path is not None:
             self._load()
 
@@ -74,6 +84,7 @@ class Impressions:
         self.opens = {e: {d: [str(i) for i in ids][:OPEN_MAX] for d, ids in (days or {}).items() if isinstance(ids, list)}
                       for e, days in (raw.get("opens") or {}).items() if e in ENTRIES and isinstance(days, dict)}
         self.seeds = {k: int(v) for k, v in (raw.get("seeds") or {}).items() if isinstance(v, (int, float))}
+        self.lots = {str(k): float(v) for k, v in (raw.get("lots") or {}).items() if isinstance(v, (int, float))}
         self._trim(self.clock())
 
     def _trim(self, now: float) -> None:
@@ -86,6 +97,7 @@ class Impressions:
         for entry, days in self.opens.items():
             self.opens[entry] = {d: ids for d, ids in days.items() if d.lstrip("-").isdigit() and today - int(d) < OPEN_DAYS}
         self.seeds = {k: d for k, d in self.seeds.items() if today - d < SEED_DAYS}
+        self.lots = dict(sorted(((k, at) for k, at in self.lots.items() if now - at <= MAX_AGE), key=lambda kv: kv[1])[-MAX_LOTS:])
 
     def _schedule(self) -> None:
         """Con self._lock: una sola escritura dentro de SAVE_DELAY s, junte lo que junte."""
@@ -101,7 +113,8 @@ class Impressions:
             self._timer = None
             if self.path is None:
                 return
-            data = json.dumps({"v": 1, "ids": self.ids, "opens": self.opens, "seeds": self.seeds}, separators=(",", ":"))
+            data = json.dumps({"v": 1, "ids": self.ids, "opens": self.opens, "seeds": self.seeds, "lots": self.lots},
+                              separators=(",", ":"))
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             atomic_write(self.path, data, durable=False)  # se rehace sola: sin fsync
@@ -110,41 +123,66 @@ class Impressions:
 
     # ------------------------------------------------------------ anotar
     def note(self, shown: Mapping[str, Iterable[str]] | None = None, opens: Mapping[str, Iterable[str]] | None = None,
-             opened: Iterable[str] = ()) -> int:
+             opened: Iterable[str] = (), at: float | None = None) -> int:
         """Lo que la interfaz juntó: `shown` {entrada: [imdb]} (lo que estuvo en pantalla), `opens` {entrada: [imdb]} (con lo
-        que abrió; solo cuenta la primera del día) y `opened` (lo que abriste). Devuelve cuántos títulos se anotaron."""
+        que abrió; solo cuenta la primera del día) y `opened` (lo que abriste). `at`: cuándo pasó (un lote que llega tarde;
+        sin él, ahora). Devuelve cuántos títulos se anotaron."""
         now = self.clock()
-        turn = motor.turn_of(now, self.utc_offset(now))
-        today = str(motor.day_number(now, self.utc_offset(now)))
+        at = now if at is None else min(max(float(at), now - MAX_AGE), now)
+        turn_start = motor.turn_of(now, self.utc_offset)["start"]  # el cansancio se mide contra el turno de ahora
+        day = str(motor.day_number(at, self.utc_offset))
         count = 0
         with self._lock:
             for entry, ids in (shown or {}).items():
                 if entry not in ENTRIES:
                     continue
                 for imdb in _clean(ids):
-                    self._show(imdb, now, turn["start"])
+                    self._show(imdb, at, turn_start)
                     count += 1
             for entry, ids in (opens or {}).items():
                 found = _clean(ids)[:OPEN_MAX]
                 if entry in ENTRIES and found:
-                    self.opens.setdefault(entry, {}).setdefault(today, found)
+                    self.opens.setdefault(entry, {}).setdefault(day, found)
             for imdb in _clean(opened):
-                record = self.ids.get(imdb) or self._show(imdb, now, turn["start"])
+                record = self.ids.get(imdb) or self._show(imdb, at, turn_start)
                 record[3] += 1
             if count or opens or opened:
                 self._trim(now)
                 self._schedule()
         return count
 
-    def _show(self, imdb: str, now: float, turn_start: float) -> list:
+    def merge(self, lot: str, at: float, shown: Mapping[str, Iterable[str]] | None = None,
+              opens: Mapping[str, Iterable[str]] | None = None, opened: Iterable[str] = ()) -> bool:
+        """Un lote que el iPhone juntó sin conexión (FR-1 B): `lot` es su id (el mismo si lo reintenta) y `at`, cuándo se
+        mostró. Idempotente: un lote que ya llegó no se vuelve a contar. Devuelve si se mezcló (False: ya estaba)."""
+        lot = str(lot)[:80]
+        with self._lock:
+            if not lot or lot in self.lots:
+                return False
+            self.lots[lot] = min(float(at), self.clock())
+            self._schedule()
+        self.note(shown, opens, opened, at=at)
+        return True
+
+    def _show(self, imdb: str, at: float, turn_start: float) -> list:
+        """Anota una vez en pantalla en el momento `at` (`turn_start`: el principio del turno de ahora). `previa` es la
+        última vez antes de este turno, así lo que se muestra dentro del turno no reacomoda nada; un lote viejo que llega
+        tarde solo puede mover lo de antes del turno, nunca lo de este."""
         record = self.ids.get(imdb)
         if record is None:
-            record = self.ids[imdb] = [now, now, 0, 0, 0]
+            record = self.ids[imdb] = [at, at, 1, 0, 0]
+            return record
         if len(record) < 5:
             record += [0] * (5 - len(record))
-        if record[1] < turn_start:  # la primera vez en este turno: la de antes queda como `previa`
-            record[4] = record[1]
-        record[1] = now
+        record[0] = min(record[0], at)
+        if at >= turn_start:  # en este turno
+            if record[1] < turn_start:  # la primera vez en este turno: la de antes queda como `previa`
+                record[4] = record[1]
+            record[1] = max(record[1], at)
+        elif record[1] < turn_start:  # antes de este turno, y lo último también
+            record[1] = max(record[1], at)
+        else:  # antes de este turno, pero lo último ya es de este: solo puede mover `previa`
+            record[4] = max(record[4], at)
         record[2] += 1
         return record
 
@@ -170,11 +208,12 @@ class Impressions:
 
 
 def _clean(ids: Iterable[str]) -> list[str]:
+    """Cada id con la llave del motor (`motor.title_id`: «video:tt1» → «tt1»; sin IMDb, una clave que parezca clave)."""
     out: list[str] = []
     for raw in ids or ():
-        imdb = str(raw).removeprefix("video:")
-        if _IMDB.fullmatch(imdb) and imdb not in out:
-            out.append(imdb)
+        key = motor.title_id(str(raw))
+        if (_IMDB.fullmatch(key) or _RAW_ID.fullmatch(key)) and key not in out:
+            out.append(key)
     return out[:200]
 
 

@@ -75,10 +75,20 @@ class RelevanceNote(BaseModel):
     ids: list[str] = []
 
 
+class ImpressionsLot(BaseModel):
+    """Un lote juntado sin conexión (el iPhone): su id (el mismo si se reintenta) y cuándo se mostró (segundos)."""
+    id: str
+    at: float
+    shown: dict[str, list[str]] = {}
+    opens: dict[str, list[str]] = {}
+    opened: list[str] = []
+
+
 class ImpressionsNote(BaseModel):
     shown: dict[str, list[str]] = {}  # {entrada: [imdb]}: lo que estuvo en pantalla
     opens: dict[str, list[str]] = {}  # {entrada: [imdb]}: con lo que abrió (cuenta la primera del día)
     opened: list[str] = []  # lo que abriste
+    lots: list[ImpressionsLot] = []  # FR-1 B: lo que el iPhone juntó sin conexión, en lote y con sus marcas de tiempo
 
 
 class DropRequest(BaseModel):
@@ -657,10 +667,21 @@ def router(d: Deps) -> APIRouter:
     @r.post("/impressions")
     def impressions_note(body: ImpressionsNote) -> dict:
         """F0 del motor fresco: lo que de verdad se mostró en cada entrada, juntado por la interfaz (no en cada tecla). Se
-        guarda agrupado en su propio archivo (impresiones.json), nunca en state.json."""
-        shown = {k: v[:200] for k, v in list(body.shown.items())[:8]}
-        opens = {k: v[:40] for k, v in list(body.opens.items())[:8]}
-        return {"noted": foryou.impressions.note(shown, opens, body.opened[:20])}
+        guarda agrupado en su propio archivo (impresiones.json), nunca en state.json. FR-1 B: `lots` trae lo que el iPhone
+        juntó sin conexión, cada lote con su id y su momento; mezclarlo es idempotente (un lote repetido no cuenta dos veces)
+        y la respuesta dice cuáles entraron (`merged`) y cuáles ya estaban (`known`)."""
+        def trim(shown: dict, opens: dict) -> tuple[dict, dict]:
+            return {k: v[:200] for k, v in list(shown.items())[:8]}, {k: v[:40] for k, v in list(opens.items())[:8]}
+
+        shown, opens = trim(body.shown, body.opens)
+        out: dict = {"noted": foryou.impressions.note(shown, opens, body.opened[:20])}
+        if body.lots:
+            merged, known = [], []
+            for lot in body.lots[:100]:
+                lot_shown, lot_opens = trim(lot.shown, lot.opens)
+                (merged if foryou.impressions.merge(lot.id, lot.at, lot_shown, lot_opens, lot.opened[:20]) else known).append(lot.id[:80])
+            out |= {"merged": merged, "known": known}
+        return out
 
     @r.get("/today")
     @slow

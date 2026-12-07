@@ -25,11 +25,12 @@ def clock(t):
 def test_impressions_remember_what_was_shown_and_what_opened_each_entry(tmp_path):
     box, now = clock(T0)
     imp = Impressions(tmp_path / "impresiones.json", clock=now, utc_offset=lambda t: MX)
-    assert imp.note({"mosaic": ["video:tt1", "tt2", "game:hades", "tt2"]}, {"mosaic": ["tt1", "tt2"]}, ["tt2"]) == 2
+    # Una sola llave por título (motor.title_id): «video:tt1» es tt1; sin IMDb, el respaldo es la clave («game:hades»).
+    assert imp.note({"mosaic": ["video:tt1", "tt2", "game:hades", "tt2", "<basura>"]}, {"mosaic": ["tt1", "tt2"]}, ["tt2"]) == 3
     imp.note({"mosaic": ["tt3"]}, {"mosaic": ["tt3"]})  # con lo que abrió: solo la primera del día
     imp.save()
     data = json.loads((tmp_path / "impresiones.json").read_text(encoding="utf-8"))
-    assert set(data["ids"]) == {"tt1", "tt2"} | {"tt3"}
+    assert set(data["ids"]) == {"tt1", "tt2", "game:hades"} | {"tt3"}
     assert data["ids"]["tt2"][2:4] == [1, 1]  # una vez mostrada, una vez abierta
     today = str(motor.day_number(T0, MX))
     assert data["opens"] == {"mosaic": {today: ["tt1", "tt2"]}}
@@ -131,3 +132,80 @@ def test_discovery_comes_only_from_what_is_already_cached(make_foryou):  # noqa:
     fy.cache.put(home.MOSAIC_KEY, {"batches": [batch("recs", 1000, 30, False)], "games": []})
     ids = [i["meta_id"] for i in fy.mosaic()]
     assert sum(1 for i in ids[4::5] if i in found) >= 3  # uno de cada cinco lugares
+
+
+# ---------------------------------------------------------------- segunda vuelta (comentarios del iPhone, 7 dic 2026)
+def test_one_key_per_title_even_for_a_discovery_without_meta_id():
+    """Una sola llave por título (motor.title_id): el IMDb en lo visto, lo descartado, `fits`, el cansancio y las
+    impresiones; sin `meta_id`, se saca de la clave; sin IMDb, el respaldo es la clave."""
+    assert motor.title_id({"key": "video:tt7", "meta_id": "tt7"}) == "tt7"
+    assert motor.title_id({"key": "video:tt7"}) == "tt7"
+    assert motor.title_id("movie:tt7") == "tt7"
+    assert motor.title_id({"key": "game:hades"}) == "game:hades"
+    tired = {"key": "video:tt60"}  # descubrimiento sin meta_id, mostrado el turno anterior
+    new = {"key": "video:tt61", "meta_id": "tt61"}
+    out = motor.arrange_mosaic([], [], turn=1, fatigue={"tt60": 2}, discovery=[tired, new], size=10)
+    assert [i["key"] for i in out][:2] == ["video:tt61", "video:tt60"]
+    gone = motor.arrange_mosaic([], [], turn=1, fatigue={}, watched=["tt60"], hidden=["video:tt61"], discovery=[tired, new], size=10)
+    assert gone == []
+
+
+def test_ties_break_on_the_original_place_not_on_a_stable_sort():
+    """Swift no garantiza un orden estable: el lugar original es el último criterio, explícito."""
+    same = [{"key": "video:tt1", "meta_id": "tt1"}, {"key": "x:dup", "meta_id": "tt1"}]  # misma llave: mismo FNV
+    assert [i["key"] for i in motor.rotated(same, 5, {})] == ["video:tt1", "x:dup"]
+    assert [i["key"] for i in motor.rotated(same[::-1], 5, {})] == ["x:dup", "video:tt1"]
+
+
+def test_the_top_cap_is_whole_numbers():
+    """El 30 % se cuenta con enteros: en 10 lugares caben 3 Tops, no 3.0000000000000004."""
+    tops = {"source": "chart:netflix", "top": True, "items": [{"key": f"video:tt{9 + n}"} for n in range(20)]}
+    mine = {"source": "recs", "top": False, "items": [{"key": f"video:tt{100 + n}"} for n in range(7)]}
+    out = motor.arrange_mosaic([mine, tops], [], turn=0, fatigue={}, size=10)
+    assert sum(1 for i in out if int(i["key"][8:]) < 100) == 3
+
+
+def test_the_turn_uses_the_offset_of_each_instant_across_a_clock_change():
+    """Cambio de horario (Los Ángeles, 8 mar 2026 a las 2:00, de −8 a −7): la noche empezó a las 19:00 de antes (−8) y acaba
+    a las 5:00 de después (−7); con un desfase fijo, el principio salía una hora corrido."""
+    change = 1_772_964_000.0  # 2026-03-08 10:00 UTC = 2:00 PST
+    zone = lambda t: -8 * 3600.0 if t < change else -7 * 3600.0  # noqa: E731
+    t = change + 3600  # 4:00 PDT
+    turn = motor.turn_of(t, zone)
+    assert turn["slot"] == "noche"
+    assert turn["start"] == 1_772_938_800.0  # 2026-03-07 19:00 PST = 03:00 UTC del 8
+    assert turn["ends"] == 1_772_971_200.0  # 2026-03-08 05:00 PDT = 12:00 UTC
+    assert motor.turn_of(t, -7 * 3600.0)["start"] == 1_772_938_800.0 - 3600  # el error de antes
+
+
+def test_offline_lots_from_the_iphone_merge_once_with_their_own_time(library, make_foryou):  # noqa: F811
+    """FR-1 B: el iPhone sin conexión manda después sus impresiones en lote, cada una con su id y su momento; la TV las mezcla
+    una sola vez (idempotente) y un lote viejo no reacomoda lo de este turno."""
+    fy = make_foryou(trakt_keys=False)
+    box, now = clock(T0)
+    fy.impressions = Impressions(clock=now, utc_offset=lambda t: MX)
+    fy.impressions.note({"mosaic": ["tt1"]})  # en este turno
+    lot = {"id": "iphone-1", "at": T0 - 20 * 3600, "shown": {"mosaic": ["tt1", "video:tt2"]}, "opens": {"mosaic": ["tt2"]}}
+    with TestClient(create_app(library.config, library), base_url="http://127.0.0.1:8710", client=("127.0.0.1", 5000)) as c:
+        first = c.post("/api/foryou/impressions", json={"lots": [lot]}).json()
+        again = c.post("/api/foryou/impressions", json={"lots": [lot]}).json()
+    assert first == {"noted": 0, "merged": ["iphone-1"], "known": []}
+    assert again == {"noted": 0, "merged": [], "known": ["iphone-1"]}  # el reintento no cuenta dos veces
+    tt1, tt2 = fy.impressions.ids["tt1"], fy.impressions.ids["tt2"]
+    assert tt1[1] == T0 and tt1[4] == T0 - 20 * 3600 and tt1[2] == 2  # la de ayer, `previa`: no mueve la de este turno
+    assert tt2[:3] == [T0 - 20 * 3600, T0 - 20 * 3600, 1]
+    assert fy.impressions.fatigue(motor.turn_of(T0, MX)["start"]) == {"tt1": 2, "tt2": 2}
+    assert fy.impressions.opens == {"mosaic": {str(motor.day_number(T0 - 20 * 3600, MX)): ["tt2"]}}  # el día del lote
+
+
+def test_the_overview_sends_the_turn_and_the_because_seed(make_foryou):  # noqa: F811
+    """El iPhone conectado usa el turno y la semilla de «Porque viste» de la TV, no los calcula solo."""
+    fy = make_foryou(trakt_keys=False)
+    box, now = clock(T0)
+    fy.impressions = Impressions(clock=now, utc_offset=lambda t: MX)
+    fy.impressions.use_seed("tt42", motor.day_number(T0, MX))
+    found = fy.overview()["motor"]
+    turn = motor.turn_of(T0, MX)
+    assert found["turn"] == {k: turn[k] for k in ("number", "start", "ends", "day", "slot")}
+    assert found["day_number"] == motor.day_number(T0, MX)
+    assert found["because"] == {"seed": None, "seeds_used": {"tt42": motor.day_number(T0, MX)}}  # sin Trakt, sin semilla

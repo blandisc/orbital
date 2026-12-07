@@ -187,7 +187,8 @@ class _Shelves(_Agenda):
         key = f"charts:netflix:{kind}" if list_id == "chart:netflix" else f"charts:{list_id}:{kind}"
         entries = self.cache.peek(key) or []
         shown = {i["rank"] for i in items if isinstance(i.get("rank"), int)}
-        return charts_api.ranked_gaps([e for e in entries if isinstance(e, dict)], shown)
+        # {rank, title, kind}: el puesto, su nombre (el de la lista, en su idioma) y el tipo, para que el iPhone lo enseñe igual.
+        return [{**gap, "kind": kind} for gap in charts_api.ranked_gaps([e for e in entries if isinstance(e, dict)], shown)]
 
     def _list_heading(self, list_id: str) -> dict:
         if list_id.startswith("genre:"):

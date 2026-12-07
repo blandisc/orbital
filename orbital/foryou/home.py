@@ -59,13 +59,13 @@ class _Home(_Shelves):
     """El mosaico, «¿Qué vemos hoy?», el mazo de match y el filtro avanzado."""
 
     # --- el mosaico ----------------------------------------------------------------------------
-    def mosaic(self) -> list[dict]:
+    def mosaic(self, turn: dict | None = None) -> list[dict]:
         """El mosaico de este turno (motor fresco, Fernando, 6 dic 2026): lo que se juntó (de la caché, vencido o no, se renueva
         solo; solo la primera vez se espera a armarlo) acomodado por `motor.arrange_mosaic`, sin lo que ya viste (FR-6), con
         Tops y tendencias a lo más el 30 % (FR-4), uno de cada cinco de descubrimiento (FR-2) y renovado por turno (FR-3).
         Todo sobre lo que ya está en memoria: sin red."""
         raw = self.cache.get(MOSAIC_KEY, MINE_TTL, self._build_mosaic, stale=True)
-        turn = self.turn()
+        turn = turn or self.turn()
         items = motor.arrange_mosaic(raw.get("batches") or [], raw.get("games") or [], turn=turn["number"],
                                      fatigue=self.impressions.fatigue(turn["start"]), watched=self._watched_known(raw),
                                      hidden=self.services.state.dismissed(), discovery=self._discovery(),
@@ -89,7 +89,7 @@ class _Home(_Shelves):
     def turn(self) -> dict:
         """El turno de ahora (FR-3 B): el día del motor (desde las 5:00) y su franja, mañana, tarde o noche."""
         now = self.impressions.clock()
-        return motor.turn_of(now, self.impressions.utc_offset(now))
+        return motor.turn_of(now, self.impressions.utc_offset)  # la zona de la TV, con su cambio de horario
 
     def _watched_known(self, raw: dict | None = None) -> set[str]:
         """Lo que ya viste (FR-6): lo de la última vez que se armó el mosaico y lo que haya en la caché, sin preguntarle a
@@ -117,7 +117,8 @@ class _Home(_Shelves):
             if isinstance(stats, dict) and decide_api.fame_matches("gems", stats.get("average"), stats.get("votes"),
                                                                     series=item.get("kind") != "movie"):
                 found.append({**item, "why": "Joya oculta"})
-        return [i for i in found if i.get("key") and i.get("meta_id")]
+        # Con IMDb (de `meta_id` o de la clave «video:tt…»): un descubrimiento sin `meta_id` cansa igual (motor.title_id).
+        return [i for i in found if i.get("key") and motor.title_id(i).startswith("tt")]
 
     def warm(self, busy: Callable[[], bool] | None = None) -> None:
         """Al arrancar Orbital, arma el mosaico y las listas con puesto en segundo plano: la primera vez que la TV o el
@@ -194,7 +195,20 @@ class _Home(_Shelves):
                 "games": games, "watched": self.watched_ids(stale=True)}
 
     def overview(self) -> dict:
-        return {"status": self.status(), "lists": self.lists(), "mosaic": self.mosaic()}
+        lists = self.lists()
+        turn = self.turn()
+        return {"status": self.status(), "lists": lists, "mosaic": self.mosaic(turn), "motor": self.motor_now(turn, lists)}
+
+    def motor_now(self, turn: dict, lists: list[dict]) -> dict:
+        """Lo que el iPhone conectado usa en vez de calcularlo solo (el turno es el de la TV cuando hay TV): el turno con el
+        que se armó este mosaico ({number, start, ends, day, slot}, segundos), el día de tu calendario y la semilla de
+        «Porque viste» elegida hoy, con la memoria de semillas (`seeds_used`: {imdb: día}). De lo que ya se armó: no pide nada."""
+        now = self.impressions.clock()
+        row = next((r for r in lists if r.get("id") == "because"), None)
+        seed = ((row or {}).get("seed") or {}).get("meta_id")
+        return {"turn": {k: turn[k] for k in ("number", "start", "ends", "day", "slot")},
+                "day_number": motor.day_number(now, self.impressions.utc_offset),
+                "because": {"seed": seed, "seeds_used": self.impressions.seeds_used()}}
 
     # --- ¿Qué vemos? (como el iPhone) -------------------------------------------------------------
     def _decide_pool(self, budget: float | None = DECIDE_POOL_BUDGET) -> list[dict]:
