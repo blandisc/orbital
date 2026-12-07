@@ -321,3 +321,37 @@ def test_g4_self_check_sees_a_date_on_the_poster_and_a_name_twice():
     assert any("8 dic" in p for p in problems), (art, problems)
     assert any("Dune" in p and "dos veces" in p for p in problems), (art, problems)
     assert not any("Arrival" in p for p in problems), (art, problems)
+
+
+# ── G7 · Hojas y paneles a la medida (DesignRulesTests+Sheets) ─────────────────────────────────────────────────────────────
+SHEET_FIT = measurer("sheet_fit.js")
+PANELS = ".side-panel__panel, .decide__panel, .phone-link__box, .trakt-link__box"
+MEASURES["fit"] = lambda page: page.evaluate(SHEET_FIT, PANELS)
+
+
+def fit_problems(panels: list[dict]) -> list[str]:
+    """Un panel que deja más de un paso de la escala vacío al pie sin que su contenido se recorra."""
+    return [f"{p['where']} «{p['title']}»: {p['gap']:.1f} px vacíos al pie (más de un paso, {p['step']:.1f} px); que mida lo que trae"
+            for p in panels if p["gap"] > p["step"] and not p["scrolls"]]
+
+
+def test_g7_sheets_and_panels_fit_what_they_hold(walk):
+    """G7 · Un panel lateral, una hoja o un menú no deja hueco vacío al pie mayor que un paso de la escala (DS.Sheet del iPhone)."""
+    panels = [p for s in walk["seen"] for p in walk["fit"][s]]
+    assert len(panels) >= 4, panels
+    bad = _report(walk, "fit", fit_problems)
+    assert not bad, f"Hojas con hueco al pie en {walk['size']}:\n{json.dumps(bad, ensure_ascii=False, indent=1)}"
+
+
+def test_g7_self_check_sees_an_empty_foot():
+    """Un panel de 260 px con dos renglones (media hoja vacía): el medidor ve el hueco; uno de su alto pasa."""
+    html = """<style>
+      :root { --space-2: 8px; }
+      .side-panel__panel { position: absolute; top: 20px; width: 200px; padding: 16px; box-sizing: border-box; background: #234; }
+      .tall { left: 20px; height: 260px; }
+      .fit { left: 300px; }
+    </style><div class="side-panel__panel tall"><div>Orbital</div><div>Ajustes</div></div>
+    <div class="side-panel__panel fit"><div>Orbital</div><div>Ajustes</div></div>"""
+    fit = _self_check_page(html, lambda page: page.evaluate(SHEET_FIT, ".side-panel__panel"))
+    assert len(fit) == 2, fit
+    assert fit_problems(fit[:1]) and not fit_problems(fit[1:]), fit
