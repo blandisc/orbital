@@ -2,7 +2,8 @@
 
 G1 · aire parejo medido en píxeles (EvenAir.swift), G2 · lo que comparte renglón comparte centro y alto
 (DecidePolishUITests, GamesPolishUITests), G4 · los datos no van encima del arte y el nombre se dice una vez
-(DesignRulesTests+Decide/OnArt) y G7 · hojas y paneles a la medida (DesignRulesTests+Sheets). Las estáticas (G3, G5, G6) están
+(DesignRulesTests+Decide/OnArt), G7 · hojas y paneles a la medida (DesignRulesTests+Sheets) y G8 · lo que crece al enfocarse no
+choca con lo de arriba (Fernando, 7 dic 2026; su propio recorrido, con las flechas y con el dedo). Las estáticas (G3, G5, G6) están
 en tests/web/design-guards.test.mjs.
 
 Se recorren las pantallas una vez por tamaño (1920×1080 y 1280×720) y letra (normal y muy grande) y cada guardia revisa lo
@@ -11,6 +12,7 @@ suyo. Cada una tiene su autoprueba: una página hecha a mano que sabe fallar (co
 
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import urllib.request
@@ -18,7 +20,9 @@ from pathlib import Path
 
 import pytest
 from test_ui_flows import with_videos
-from test_ui_smoke import playwright, ready, server  # noqa: F401  (server es un fixture)
+from test_ui_smoke import fetch_retry, playwright, ready, server  # noqa: F401  (server es un fixture)
+
+from orbital.foryou.items import day_label
 
 HERE = Path(__file__).parent
 SIZES = [(1920, 1080, "normal"), (1280, 720, "normal"), (1920, 1080, "xlarge"), (1280, 720, "xlarge")]
@@ -355,3 +359,303 @@ def test_g7_self_check_sees_an_empty_foot():
     fit = _self_check_page(html, lambda page: page.evaluate(SHEET_FIT, ".side-panel__panel"))
     assert len(fit) == 2, fit
     assert fit_problems(fit[:1]) and not fit_problems(fit[1:]), fit
+
+
+# ── G8 · Lo que crece al enfocarse no choca con lo de arriba (Fernando, 7 dic 2026) ───────────────────────────────────────
+# «Checa que cuando crece un póster que lo seleccionas no choque con lo de arriba. Eso chécalo en todos casos que crece.» Se
+# recorre cada pantalla con las flechas (la primera pieza de cada fila y una de en medio) y con el dedo, y se mide la pieza
+# enfocada ya crecida y quieta (focus_room.js espera a que deje de moverse): ni se encima con lo de arriba (el título de su
+# fila, la línea de días, la fecha, las pestañas, el destacado, la barra, la fila anterior) ni la recorta un contenedor o un
+# fundido.
+FOCUS_ROOM = measurer("focus_room.js")
+FOCUS_SLACK = 1  # px
+FOCUS_HOSTS = ".card, .tile, .band__poster, .foryou-mosaic__tile, .calendar__cell, .person-chip, .episode, .rail__item, .title__review"
+# Qué pieza es la enfocada y en qué fila va (su lugar entre las de su renglón y el título de la fila).
+FOCUS_AT = """(hosts) => {
+  const on = (e) => e.getClientRects().length && !e.closest('[hidden], .is-parked');
+  const layer = (n) => { while (n && n.parentElement && n.parentElement !== document.body) n = n.parentElement; return n; };
+  const el = [...document.querySelectorAll('.is-focused')].filter((e) => e.matches(hosts) && on(e)).find((e) => {
+    const r = e.getBoundingClientRect();
+    const top = document.elementFromPoint(Math.min(Math.max((r.left + r.right) / 2, 1), innerWidth - 1),
+      Math.min(Math.max((r.top + r.bottom) / 2, 1), innerHeight - 1));
+    return !top || layer(top) === layer(e); });
+  if (!el) return null;
+  let row = el.parentElement;
+  while (row && row !== document.body && [...row.querySelectorAll(hosts)].filter(on).length < 2) row = row.parentElement;
+  const pieces = row && row !== document.body ? [...row.querySelectorAll(hosts)].filter(on) : [el];
+  let label = '';
+  for (let a = el.parentElement; a && a !== document.body && !label; a = a.parentElement) {
+    const head = a.querySelector(':scope > :is([class*="heading"], [class*="__head"], [class*="row-head"], h2, h3, .band__side)');
+    if (head && !head.contains(el)) label = (head.querySelector('h2, h3, [class*="title"], [class*="name"]') || head).textContent;
+    else if (a.getAttribute('aria-label') && a.matches('section, [role="group"], [class*="row"], [class*="band"]')) label = a.getAttribute('aria-label');
+  }
+  const top = el.getBoundingClientRect().top;
+  const line = pieces.filter((p) => Math.abs(p.getBoundingClientRect().top - top) < 40);
+  return { name: (el.getAttribute('aria-label') || el.textContent).trim().replace(/\\s+/g, ' ').slice(0, 40),
+    label: label.trim().replace(/\\s+/g, ' ').slice(0, 40), index: line.indexOf(el), count: line.length };
+}"""
+
+
+def _focus_at(page) -> dict | None:
+    return page.evaluate(FOCUS_AT, FOCUS_HOSTS)
+
+
+def _press(page, *keys, wait=350):
+    for key in keys:
+        page.keyboard.press(key)
+        page.wait_for_timeout(wait)
+
+
+def _to_first(page):
+    """A la primera pieza de su renglón (←, mientras haya una antes)."""
+    for _ in range(25):
+        at = _focus_at(page)
+        if not at or at["index"] <= 0:
+            return
+        _press(page, "ArrowLeft", wait=160)
+        if (_focus_at(page) or {}).get("index", -1) >= at["index"]:
+            return
+
+
+def _rows(page, screen: str, most: int = 16, down: str = "ArrowDown"):
+    """Fila por fila (↓): la primera pieza y una de en medio de cada una. Termina cuando ↓ ya no cambia de fila."""
+    seen: set = set()
+    for n in range(most):
+        at = _focus_at(page)
+        if not at or at["label"] + at["name"] in seen:
+            return
+        _to_first(page)
+        at = _focus_at(page) or at
+        row = at["label"] or f"fila {n + 1}"
+        seen.add(at["label"] + at["name"])
+        yield f"{screen} · {row} · la primera"
+        if at["count"] > 2:
+            _press(page, "ArrowRight", "ArrowRight", wait=200)
+            if (_focus_at(page) or {}).get("index", 0) > 0:
+                yield f"{screen} · {row} · en medio"
+        before = _focus_at(page) or {}
+        seen.add(before.get("label", "") + before.get("name", ""))
+        _press(page, down, wait=700)
+        after = _focus_at(page) or {}
+        if after.get("label") == before.get("label") and after.get("name") == before.get("name"):
+            return
+
+
+def _latest_lists(base: str):
+    """«Lo nuevo de lo tuyo» necesita Trakt (la demo no lo trae): la lista con días de la semana pasada, hoy y lo que viene, con
+    las series de «En tendencia»."""
+    def route_catalog(route):
+        res = fetch_retry(route)
+        data = res.json()
+        if not any(entry.get("id") == "nuevo" for entry in data.get("lists", [])):
+            data["lists"].insert(0, {"id": "nuevo", "title": "Lo nuevo de lo tuyo", "group": "video", "source": "Trakt"})
+        route.fulfill(response=res, json=data)
+
+    def route_lists(route):
+        res = fetch_retry(route)
+        data = res.json()
+        for entry in data.get("lists", []):
+            if entry.get("id") != "nuevo":
+                continue
+            body = json.dumps({"lists": [{"id": "trend", "kind": "series"}]}).encode()
+            with urllib.request.urlopen(urllib.request.Request(f"{base}/api/foryou/lists", data=body, method="POST",
+                                                               headers={"Content-Type": "application/json"}), timeout=10) as got:
+                series = json.load(got)["lists"][0]["items"][:7]
+            today = datetime.date.today()
+            entry["items"] = [{**s, "day": (today + datetime.timedelta(days=d)).isoformat(), "time": "9:00 p. m.",
+                               "day_label": day_label(today + datetime.timedelta(days=d), today)[0],
+                               "released": d < 0, "today": d == 0, "episode_label": f"T1 E{i + 1}"}
+                              for i, (s, d) in enumerate(zip(series, (-5, -3, -1, 0, 2, 4, 6), strict=False))]
+            entry.pop("error", None)
+            entry.pop("status", None)
+        route.fulfill(response=res, json=data)
+    return route_catalog, route_lists
+
+
+def _open(page, url: str, wait: int = 1500):
+    page.goto(url, timeout=90_000, wait_until="load")
+    ready(page)
+    page.wait_for_timeout(wait)
+
+
+def _focus_scenes(page, base: str):
+    """Cada lugar donde algo crece al enfocarse, con las flechas. Cede el nombre de cada parada."""
+    catalog, lists = _latest_lists(base)
+    page.route("**/api/foryou", catalog)
+    page.route("**/api/foryou/lists", lists)
+    _open(page, base, 900)
+    yield from _rows(page, "Inicio", most=8)
+    # Explorar: el mosaico y «Para esta noche».
+    _press(page, "q", wait=2200)
+    if not _focus_at(page):
+        _press(page, "ArrowRight")
+    yield "Explorar · el mosaico · la primera"
+    _press(page, "ArrowRight", "ArrowDown")
+    yield "Explorar · el mosaico · en medio"
+    _press(page, "PageDown", wait=900)
+    yield "Explorar · Para esta noche · la primera"
+    _press(page, "ArrowRight", "ArrowRight")
+    yield "Explorar · Para esta noche · en medio"
+    # Decide por mí y su mazo (la tarjeta del mazo no crece: se mide por si un día crece).
+    _press(page, "PageUp", "x", wait=900)
+    page.wait_for_timeout(1500)
+    yield "Decide por mí · la primera"
+    _press(page, "ArrowRight", "ArrowRight")
+    yield "Decide por mí · en medio"
+    _press(page, "ArrowRight", "ArrowRight")
+    yield "Decide por mí · Otras tres"
+    _press(page, "e", wait=2000)
+    yield "Desliza y guarda"
+    # Juegos: las recientes y la ficha de un juego («Más de su consola»).
+    _open(page, f"{base}/?seccion=games")
+    yield from _rows(page, "Juegos", most=4)
+    _press(page, "y", wait=700)
+    page.locator(".sheet__item", has_text="Ver ficha").first.click()
+    page.wait_for_timeout(1500)
+    _press(page, "ArrowDown", "ArrowDown", wait=600)
+    yield from _rows(page, "La ficha de un juego", most=3)
+    # Películas y series, fila por fila hasta «Llega pronto» (con «Lo nuevo de lo tuyo» y su línea de días).
+    _open(page, f"{base}/?seccion=media", 2500)
+    yield from _rows(page, "Películas y series", most=20)
+    # Una lista en cuadrícula con su Top 10 (Tus plataformas › Netflix) y Colecciones.
+    for _ in range(20):
+        at = _focus_at(page)
+        if at and at["label"] == "Tus plataformas":
+            break
+        _press(page, "ArrowUp", wait=450)
+    _to_first(page)
+    _press(page, "Enter", wait=2500)
+    yield from _rows(page, "Top 10 de Netflix", most=2)
+    _open(page, f"{base}/?seccion=media", 2500)
+    page.locator(".pill--tab", has_text="Colecciones").first.click()
+    page.wait_for_timeout(2500)
+    yield from _rows(page, "Colecciones", most=3)
+    _press(page, "Enter", wait=2500)
+    yield from _rows(page, "Una colección", most=2)
+    # TV en vivo.
+    _open(page, f"{base}/?seccion=media")
+    _press(page, "e", wait=1500)
+    _press(page, "ArrowRight", wait=600)
+    yield from _rows(page, "TV en vivo", most=3)
+    # Buscar: lo sugerido con la caja vacía y los resultados.
+    _open(page, base, 900)
+    _press(page, "s", wait=900)
+    _press(page, "PageDown", wait=700)
+    yield from _rows(page, "Buscar · sugerencias", most=3)
+    _open(page, f"{base}/?buscar=hades")
+    _press(page, "PageDown", wait=700)
+    yield from _rows(page, "Buscar · resultados", most=3)
+    # La ficha de una serie (temporadas y episodios, el reparto, más como esto) y la de una película.
+    for kind, imdb, name in (("serie", "tt0386676", "La ficha de una serie"), ("pelicula", "tt15239678", "La ficha de una película")):
+        _open(page, f"{base}/?{kind}={imdb}", 0)
+        page.locator("section.title:not([hidden])").wait_for(timeout=8000)
+        page.wait_for_timeout(1500)
+        if not _focus_at(page):
+            _press(page, "ArrowDown", wait=700)
+        yield from _rows(page, name, most=6)
+
+
+def _touch_scenes(page, base: str):
+    """Con el dedo: tocar una pieza que no tiene el foco la enfoca y crece (una fila del Inicio, Películas y series, Juegos y
+    «Para esta noche»)."""
+    def tap_piece(selector: str, nth: int):
+        box = page.locator(selector).nth(nth).bounding_box()
+        page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        page.wait_for_timeout(900)
+    _open(page, base, 900)
+    tap_piece(".home__track--upnext > .card", 2)
+    yield "Inicio · A continuación · tocada"
+    _open(page, f"{base}/?seccion=media", 2500)
+    tap_piece(".shelf__row--current .shelf__track .card", 1)
+    yield "Películas y series · Destacados · tocada"
+    _open(page, f"{base}/?seccion=games")
+    tap_piece(".games__grid > .card", 2)
+    yield "Juegos · tocada"
+    _open(page, base, 900)
+    _press(page, "q", wait=2200)
+    tap_piece(".band__poster", 2)
+    yield "Explorar · Para esta noche · tocada"
+
+
+@pytest.fixture(scope="module", params=SIZES, ids=lambda s: f"{s[0]}x{s[1]}-{s[2]}")
+def focus_walk(request, server):  # noqa: F811
+    """Recorre cada lugar donde algo crece, una vez por tamaño y letra, y mide la pieza enfocada en cada parada."""
+    width, height, size = request.param
+    _set_text_size(server, size)
+    found: dict[str, dict] = {}
+    errors: list[str] = []
+    shots = os.environ.get("ORBITAL_FOCUS_SHOTS")  # una carpeta: una captura por parada (para revisar a ojo)
+    try:
+        with playwright.sync_playwright() as p:
+            browser = p.chromium.launch(channel=os.environ.get("ORBITAL_SMOKE_BROWSER") or None)
+            for scenes in (_focus_scenes, _touch_scenes):
+                context = browser.new_context(viewport={"width": width, "height": height}, has_touch=scenes is _touch_scenes)
+                page = context.new_page()
+                with_videos(page)
+                page.on("pageerror", lambda exc: errors.append(str(exc)))
+                for scene in scenes(page, server):
+                    found[scene] = page.evaluate(FOCUS_ROOM)
+                    if shots:
+                        name = "".join(c if c.isalnum() else "-" for c in f"{width}x{height}-{size}-{scene}")
+                        page.screenshot(path=str(Path(shots) / f"{name}.png"))
+                context.close()
+            browser.close()
+    finally:
+        _set_text_size(server, "normal")
+    assert not errors, errors
+    return {"size": f"{width}×{height}, letra {size}", "found": found}
+
+
+def focus_problems(scene: str, size: str, m: dict) -> list[str]:
+    """Lo que choca con lo de arriba o queda cortado, en palabras: la pieza, la pantalla, el tamaño, cuánto y qué arreglar."""
+    out = []
+    for h in m["hits"]:
+        if h["px"] > FOCUS_SLACK:
+            out.append(f"{scene} ({size}): «{h['piece']}» ({h['kind']}) crecida choca {h['px']:.1f} px con {h['against']}. "
+                       "Arreglo: reserva arriba lo que crece (--focus-room de su escala) o separa el título de la fila.")
+    for c in m["cuts"]:
+        sides = ", ".join(c["sides"]) or "se sale"
+        out.append(f"{scene} ({size}): «{c['piece']}» ({c['kind']}) crecida queda cortada por {c['by']}: {sides}. "
+                   "Arreglo: que su contenedor deje el lugar de lo que crece (o que crezca hacia adentro) y que la fila se "
+                   "corra hasta que el fundido no la toque.")
+    return out
+
+
+def test_g8_focus_growth_never_hits_what_is_above(focus_walk):
+    """G8 · Lo enfocado, ya crecido y quieto, no se encima (más de 1 px) con nada de arriba ni lo corta su contenedor, en cada
+    pantalla donde algo crece: el Inicio, Explorar, Decide, Juegos, Películas y series (con «Lo nuevo de lo tuyo», «Llega
+    pronto» y el Top 10), Colecciones, TV en vivo, Buscar y las fichas; con las flechas y con el dedo (Fernando, 7 dic 2026)."""
+    found = focus_walk["found"]
+    measured = [s for s, m in found.items() if m["pieces"]]
+    must = ["Inicio · A continuación", "Explorar · Para esta noche", "Películas y series · Lo nuevo de lo tuyo",
+            "Películas y series · Llega pronto", "Top 10 de Netflix", "La ficha de una serie", "Buscar · resultados",
+            "TV en vivo", "Juegos", "tocada"]
+    missing = [m for m in must if not any(m in s for s in measured)]
+    assert not missing, f"Sin pieza enfocada que medir en {missing} ({focus_walk['size']}); medidas: {measured}"
+    bad = [p for scene, m in found.items() for p in focus_problems(scene, focus_walk["size"], m)]
+    assert not bad, "Lo enfocado choca o se corta:\n" + "\n".join(bad)
+
+
+def test_g8_self_check_sees_a_card_growing_over_its_title():
+    """Una fila con su título pegado a la tarjeta enfocada, que crece 1,1 desde el centro (choca con el título), y otra con lugar
+    arriba (no choca); y una tarjeta que crece dentro de un contenedor que la recorta: el medidor ve el choque y el corte."""
+    html = """<style>
+      .row { position: absolute; left: 40px; width: 600px; }
+      .row h2 { margin: 0; font-size: 24px; line-height: 30px; height: 30px; }
+      .track { display: flex; gap: 20px; align-items: flex-end; }
+      .card { width: 100px; height: 150px; background: #a33; border: 0; transition: transform .2s; }
+      .card.is-focused { transform: scale(1.1); }
+      .tight { top: 20px; }
+      .roomy { top: 220px; } .roomy .track { padding-top: 12px; }
+      .clip { position: absolute; left: 420px; top: 220px; width: 200px; height: 160px; overflow: hidden; padding-top: 5px; }
+    </style>
+    <section class="row tight"><h2>Destacados</h2><div class="track"><button class="card is-focused" aria-label="Dune"></button>
+      <button class="card" aria-label="Arrival"></button></div></section>
+    <section class="row roomy"><h2>En tendencia</h2><div class="track"><button class="card is-focused" aria-label="Severance"></button>
+      <button class="card" aria-label="Silo"></button></div></section>
+    <div class="clip"><button class="card is-focused" aria-label="Andor"></button></div>"""
+    got = _self_check_page(html, lambda page: page.evaluate(FOCUS_ROOM))
+    problems = focus_problems("Autoprueba", "700×500", got)
+    assert any("«Dune»" in p and "Destacados" in p and "choca" in p for p in problems), (got, problems)
+    assert not any("«Severance»" in p for p in problems), (got, problems)
+    assert any("«Andor»" in p and "cortada" in p for p in problems), (got, problems)
