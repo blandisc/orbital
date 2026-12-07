@@ -552,7 +552,7 @@ def test_saga_and_moment_names_fit_without_cuts(server):
                     lines = page.locator(".home__saga .saga__line").evaluate_all(
                         "els => els.map(e => { const r = e.getBoundingClientRect(); return [r.x, r.right, r.y + r.height / 2] })")
                     assert len(lines) == len(steps) - 1, (width, steps, lines)
-                    for (x0, x1, y), (a, b) in zip(lines, zip(steps, steps[1:])):
+                    for (x0, x1, y), (a, b) in zip(lines, zip(steps, steps[1:], strict=False), strict=True):
                         assert abs(x0 - a[0]) < 6 and abs(x1 - b[0]) < 24 and abs(y - a[1]) < 4, (width, a, b, (x0, x1, y))
                     caps = page.locator(".home__saga .card__caption").evaluate_all("els => els.map(e => e.getBoundingClientRect().bottom)")
                     rows = page.locator(".home__rows").bounding_box()
