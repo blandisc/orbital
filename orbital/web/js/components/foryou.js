@@ -92,6 +92,9 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
   let loading = null;
   let loads = 0;
   let failed = false; // no llegó: A (o el botón) lo vuelve a pedir
+  // Motor fresco (FR-3 B): el mosaico guardado no cambia bajo el dedo. Al acabar su turno (`motor.turn.ends`, de la TV) se
+  // renueva al salir de Para ti o la próxima vez que vuelves, nunca en vivo (como el iPhone).
+  const turnOver = () => Number(data?.motor?.turn?.ends) > 0 && Date.now() / 1000 >= Number(data.motor.turn.ends);
 
   function paint() {
     if (el.hidden || el.classList.contains("is-parked")) return; // oculta o estacionada: el mosaico no arranca
@@ -213,11 +216,11 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
 
   return {
     el, load, handle, hints, dismiss,
-    show: () => { el.hidden = false; el.classList.remove("is-parked"); if (!data) load(); paint(); },
+    show: () => { el.hidden = false; el.classList.remove("is-parked"); if (!data || (turnOver() && !loading)) load({ force: !!data }); paint(); },
     // Con Orbital quieta (main.js · prepareParked): de oculta a estacionada, para que su layout y sus imágenes se hagan en
     // tiempo libre y no al entrar. Al arrancar sigue oculta: sus ~50 imágenes competían con el Inicio.
     prepare: () => { el.hidden = false; },
-    hide: () => { mosaic.stop(); el.classList.add("is-parked"); }, // estacionada, no hidden: conserva su layout (base.css)
+    hide: () => { mosaic.stop(); el.classList.add("is-parked"); if (turnOver() && !loading) load({ force: true }); }, // estacionada, no hidden: conserva su layout (base.css); el turno nuevo se arma sin verse
     setGlyphs: () => paint(),
     wake: () => mosaic.wake(),
     /** Protector de pantalla: el mosaico (ya es lo único que hay). */

@@ -5,6 +5,9 @@
  * archivo (impresiones.json) y el motor no te repite lo que ya viste en pantalla.
  *
  * shown(entrada, ids) · opens(entrada, ids) (con lo que abrió; cuenta la primera del día) · opened(id) · flush()
+ *
+ * Una sola llave por título (`titleId`, como `motor.title_id` de la TV y la copia Swift): su IMDb («tt…», también de
+ * «video:tt…»); sin IMDb, la clave tal cual («game:12»).
  */
 import { api } from "./api.js";
 
@@ -15,7 +18,12 @@ const pending = { shown: new Map(), opens: new Map(), opened: new Set() };
 const openedToday = new Set(); // entrada: ya mandó con lo que abrió en esta página
 let timer = 0;
 
-const imdbOf = (id) => { const s = String(id ?? "").replace(/^video:/, ""); return /^tt\d+$/.test(s) ? s : null; };
+export function titleId(id) {
+  const s = String(id ?? "");
+  const tail = s.slice(s.lastIndexOf(":") + 1);
+  if (/^tt\d{1,12}$/.test(tail)) return tail;
+  return /^[a-z]{1,12}:[A-Za-z0-9_.:-]{1,80}$/.test(s) ? s : null; // el respaldo: una clave que parezca clave
+}
 
 function schedule() {
   if (!timer) timer = setTimeout(flush, FLUSH_MS); // solo hay temporizador mientras hay algo que mandar
@@ -26,7 +34,7 @@ export function shown(entry, ids) {
   if (!ENTRIES.includes(entry)) return;
   newDay();
   const set = pending.shown.get(entry) ?? new Set();
-  for (const id of ids || []) { const imdb = imdbOf(id); if (imdb) set.add(imdb); }
+  for (const id of ids || []) { const key = titleId(id); if (key) set.add(key); }
   if (!set.size) return;
   pending.shown.set(entry, set);
   if (!openedToday.has(entry)) { openedToday.add(entry); pending.opens.set(entry, [...set].slice(0, 30)); }
@@ -35,9 +43,9 @@ export function shown(entry, ids) {
 
 /** Lo que abriste de una entrada (A, el clic o el dedo). */
 export function opened(id) {
-  const imdb = imdbOf(id);
-  if (!imdb) return;
-  pending.opened.add(imdb);
+  const key = titleId(id);
+  if (!key) return;
+  pending.opened.add(key);
   schedule();
 }
 
