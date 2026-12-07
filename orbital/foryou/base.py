@@ -56,6 +56,13 @@ POPULAR_TTL = 6 * 3600
 
 SLOW_TTL = 24 * 3600
 
+# «Decide por mí»: las sugerencias de dónde sale (el mosaico, recomendaciones, watchlist, tendencia) se guardan juntas en
+# disco unas horas y se sirven al instante aunque hayan vencido (se renuevan detrás). Con nada guardado, se espera a lo
+# más DECIDE_POOL_BUDGET s y se contesta con lo que llegó (4 dic 2026: recién abierto tardaba ~11 s; meta, menos de 3).
+DECIDE_POOL_TTL = 6 * 3600
+DECIDE_POOL_BUDGET = 2.0
+DECIDE_WARM_DELAY = 20  # s tras armar el mosaico: se prepara una sola vez, si no hay un juego abierto
+
 POSTER_TTL = 30 * 24 * 3600  # el póster de TMDB de un título casi no cambia
 
 METAHUB_POSTER = re.compile(r"https://images\.metahub\.space/poster/[a-z]+/(tt[0-9]{1,12})/img")

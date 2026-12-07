@@ -239,6 +239,12 @@ class Cache:
                 self._drop(key)
         self._save()  # de inmediato: si no, lo borrado regresa del disco al reiniciar
 
+    def put(self, key: str, value: Any) -> None:
+        """Guarda `value` con la hora de ahora (lo que se armó afuera de `get`)."""
+        with self._lock:
+            self._put(key, self.clock(), value)
+        self._schedule_save()
+
     def peek(self, key: str) -> Any:
         """Lo último que se trajo para `key` (aunque ya venció), sin salir a internet; None si nunca."""
         with self._lock:

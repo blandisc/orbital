@@ -86,9 +86,11 @@ def test_launcher_watches_real_process():
     launcher = Launcher(on_exit=lambda *args: done.append(args))
     proc = launcher.run([sys.executable, "-c", "pass"])
     launcher.track("x", "Prueba", proc)
-    for _ in range(50):
-        if done:
-            break
+    # Con la máquina cargada, solo arrancar Python puede pasar de 2,5 s (el tope de antes): se espera a que el proceso
+    # termine y a que el vigilante lo note, con tope generoso.
+    proc.wait(timeout=60)
+    deadline = time.monotonic() + 30
+    while not done and time.monotonic() < deadline:
         time.sleep(0.05)
     assert done and done[0][:2] == ("x", "Prueba")
     assert launcher.status() is None

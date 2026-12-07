@@ -3,8 +3,10 @@ mando que no tenían prueba (F11). Mismo servidor de demostración y mismo naveg
 
 from __future__ import annotations
 
+import json
 import re
 import time
+import urllib.request
 
 import pytest
 from test_ui_smoke import fetch_retry, playwright, ready, server  # noqa: F401  (server es un fixture)
@@ -53,9 +55,35 @@ def open_at(browser, server, width=1920, height=1080, videos=True):  # noqa: F81
     page.errors = errors
     if videos:
         with_videos(page)
-    page.goto(server)
+    page.goto(server, timeout=90_000)  # con la máquina cargada, la primera carga pasaba de 30 s
     ready(page)
     return page
+
+
+def settled(page, script: str, timeout: float = 15.0):
+    """Lo que devuelve `script` cuando deja de cambiar (dos lecturas iguales seguidas): con la máquina cargada, los
+    desplazamientos suaves y las entradas tardan, y una medida a tiempo fijo podía caer a media animación."""
+    deadline = time.monotonic() + timeout
+    last = page.evaluate(script)
+    while time.monotonic() < deadline:
+        page.wait_for_timeout(250)
+        now = page.evaluate(script)
+        if now == last:
+            return now
+        last = now
+    return last
+
+
+def press_and_move(page, key: str, timeout: float = 10_000) -> bool:
+    """Oprime `key` y espera a que el foco cambie de pieza (False si no se movió: ya estaba en la orilla)."""
+    page.evaluate("() => { window.__smokeFocus = document.querySelector('.is-focused'); }")
+    page.keyboard.press(key)
+    try:
+        page.wait_for_function("() => { const f = document.querySelector('.is-focused'); return f && f !== window.__smokeFocus; }",
+                               timeout=timeout)
+    except playwright.TimeoutError:
+        return False
+    return True
 
 
 # Una tarjeta dice qué es: su logo ya visible, su nombre encima, su nombre debajo o un póster propio (que trae su título).
@@ -416,25 +444,29 @@ def _collection_and_stage(page):
     page.keyboard.press("e")
     page.keyboard.press("e")  # Películas y series
     page.locator(".shelf__stage").wait_for(state="attached", timeout=30000)
-    page.wait_for_timeout(800)
-    stage = None
+    # Con la máquina cargada, una flecha podía llegar después de la revisión y la siguiente pasaba de largo el escenario:
+    # cada flecha espera a que el foco se mueva antes de mirar.
+    stage_state = "() => { const s = document.querySelector('.shelf__stage'); return s && [s.classList.contains('is-focused'), !!s.querySelector(':scope > .orbit')]; }"
+    stage = page.evaluate(stage_state)
     for _ in range(8):
-        stage = page.evaluate("() => { const s = document.querySelector('.shelf__stage'); return s && [s.classList.contains('is-focused'), !!s.querySelector(':scope > .orbit')]; }")
         if stage and stage[0]:
             break
-        page.keyboard.press("ArrowDown")
-        page.wait_for_timeout(500)
+        press_and_move(page, "ArrowDown")
+        stage = page.evaluate(stage_state)
+    if stage and stage[0]:  # la órbita llega con el foco: se espera a que se ponga
+        page.wait_for_function(f"() => ({stage_state})()?.[1] === true", timeout=10000)
+        stage = page.evaluate(stage_state)
     assert stage == [True, True], stage
     page.locator("button.pill[aria-label=Colecciones]").click()
-    page.locator(".showcase__item").first.wait_for(timeout=5000)
-    page.wait_for_timeout(500)
+    page.locator(".showcase__item").first.wait_for(timeout=30000)
     page.locator(".showcase__item[aria-label^='Colección Criterion']").click()
     page.keyboard.press("Enter")
-    page.locator(".list-screen .card").first.wait_for(timeout=8000)
-    page.wait_for_timeout(800)
-    found = page.evaluate("""() => ({
+    page.locator(".list-screen .card").first.wait_for(timeout=30000)
+    found = settled(page, """() => ({
+      cards: document.querySelectorAll('.list-screen .card').length,
       nulls: [...document.querySelectorAll('.list-screen *')].filter((e) => !e.childElementCount && /^\\s*null\\s*$/.test(e.textContent)).length,
       labels: [...document.querySelectorAll('.list-screen [aria-label]')].map((e) => e.getAttribute('aria-label')).filter((l) => /null|undefined/.test(l)) })""")
+    del found["cards"]
     assert found == {"nulls": 0, "labels": []}, found
     assert not page.errors, page.errors
 
@@ -553,16 +585,22 @@ def test_choose_version_is_whole_and_the_notice_does_not_cover(browser, server, 
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.route("**/api/stremio/play", lambda r: r.fulfill(
         status=409, json={"detail": "Esa versión ya no está disponible; vuelve a abrir la lista"}))
-    page.goto(f"{server}/?pelicula=tt15239678")
+    with urllib.request.urlopen(f"{server}/api/settings", timeout=10) as res:
+        explained = json.load(res).get("learn_debrid_flow")  # «Así funciona» sale una sola vez por servidor
+    page.goto(f"{server}/?pelicula=tt15239678", timeout=90_000)
     ready(page)
-    page.locator("section.title:not([hidden])").wait_for(timeout=8000)
+    page.locator("section.title:not([hidden])").wait_for(timeout=30000)
     page.wait_for_timeout(1200)
     page.keyboard.press("y")
-    page.locator(".sources .version").first.wait_for(timeout=8000)
-    page.wait_for_timeout(800)
-    if page.locator(".sheet__title", has_text="Así funciona").is_visible():
+    page.locator(".sources .version").first.wait_for(timeout=30000)
+    # «Así funciona» se abre 600 ms después de las versiones si alguna es «Por pedir» y no se había visto. Con la máquina
+    # cargada llegaba después de mirar y las flechas iban a la hoja: se espera a que salga (si va a salir) y a que se vaya.
+    if not explained and page.locator(".versions__ask").count():
+        intro = page.locator(".sheet__title", has_text="Así funciona")
+        intro.wait_for(timeout=15000)
         page.keyboard.press("Enter")
-        page.wait_for_timeout(600)
+        intro.wait_for(state="hidden", timeout=15000)
+    page.locator(".sources .version.is-focused, .sources__list .is-focused").first.wait_for(timeout=15000)
     colors = page.evaluate("""() => {
       const probe = document.createElement('span'); probe.style.color = 'var(--color-reason)'; document.body.append(probe);
       const want = getComputedStyle(probe).color; probe.remove();
@@ -577,20 +615,22 @@ def test_choose_version_is_whole_and_the_notice_does_not_cover(browser, server, 
     for _ in range(12):
         page.keyboard.press("ArrowDown")
         page.wait_for_timeout(150)
-    page.wait_for_timeout(700)
-    end = page.evaluate(whole)
+    page.wait_for_function("() => document.querySelector('.sources__list .is-focused')?.textContent.trim().startsWith('Ver los demás')",
+                           timeout=15000)
+    end = settled(page, whole)  # el desplazamiento suave, ya quieto
     assert end["text"].startswith("Ver los demás"), end
     assert not end["down"] and end["top"] >= -1 and end["bottom"] >= -1, end
     for _ in range(12):
         page.keyboard.press("ArrowUp")
         page.wait_for_timeout(150)
-    page.wait_for_timeout(700)
-    start = page.evaluate(whole)
+    page.wait_for_function("() => { const l = document.querySelector('.sources__list'); return l && !l.classList.contains('sources__list--up'); }",
+                           timeout=15000)
+    start = settled(page, whole)
     assert not start["up"] and start["top"] >= -1 and start["bottom"] >= -1, start
     page.keyboard.press("Enter")
-    page.locator(".toast:not([hidden])").wait_for(timeout=5000)
+    page.locator(".toast:not([hidden])").wait_for(timeout=15000)
     page.wait_for_timeout(700)
-    toast = page.evaluate("""() => {
+    toast = settled(page, """() => {
       const t = document.querySelector('.toast').getBoundingClientRect();
       // Solo lo que se ve: una fila que la lista ya recortó (abajo de su borde) no cuenta, aunque el aviso pase encima.
       const L = document.querySelector('.sources__list').getBoundingClientRect();

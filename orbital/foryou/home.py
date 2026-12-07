@@ -7,7 +7,8 @@ import json
 import logging
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from collections.abc import Callable
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from concurrent.futures import TimeoutError as FuturesTimeout
 from datetime import date, datetime
 
@@ -16,6 +17,9 @@ from ..library import letterboxd as letterboxd_api
 from ..library import tmdb as tmdb_api
 from . import pools
 from .base import (
+    DECIDE_POOL_BUDGET,
+    DECIDE_POOL_TTL,
+    DECIDE_WARM_DELAY,
     JW_LIST_BRANDS,
     MINE_TTL,
     MOSAIC_SIZE,
@@ -29,6 +33,8 @@ from .base import (
 )
 from .items import series_only
 from .shelves import _Shelves
+
+DECIDE_POOL_KEY = "decide:pool"
 
 log = logging.getLogger("orbital.foryou")  # el mismo nombre de siempre: la bitácora no cambia
 
@@ -54,15 +60,21 @@ class _Home(_Shelves):
         return [self._with_art(series_only(i)) for i in self.cache.get("mosaic", MINE_TTL, self._build_mosaic, stale=True)
                 if i["key"] not in hidden]
 
-    def warm(self) -> None:
+    def warm(self, busy: Callable[[], bool] | None = None) -> None:
         """Al arrancar Orbital, arma el mosaico y las listas con puesto en segundo plano: la primera vez que la TV o el
         iPhone abren Para ti ya está (antes esperaban el Top 10 de Netflix, unos 30 s). Y sus primeros pósters y logos,
         ya bajados y reducidos: la primera vez que se veía el mosaico, cada imagen se bajaba en ese momento."""
         def run() -> None:
             items = self._safe(self.mosaic) or []
+            # «Decide por mí» (4 dic 2026): sus sugerencias, una sola vez y si no hay un juego abierto (`busy`); luego se
+            # renuevan solo cuando alguien lo abre. Lo ya guardado y vigente no se vuelve a pedir.
+            time.sleep(DECIDE_WARM_DELAY)
+            if not (busy and busy()):
+                self._safe(lambda: self._decide_pool(None))
+                self._safe(lambda: self.watched_ids())
+            time.sleep(max(0, PREFETCH_DELAY - DECIDE_WARM_DELAY))
             # Las imágenes, con calma: al arrancar Orbital ya escanea la biblioteca y el arte, y todo junto hacía que la
             # interfaz tardara segundos en contestar.
-            time.sleep(PREFETCH_DELAY)
             self._safe(lambda: self.prefetch_art(items))
 
         threading.Thread(target=run, daemon=True, name="foryou-warm").start()
@@ -142,16 +154,54 @@ class _Home(_Shelves):
         return {"status": self.status(), "lists": self.lists(), "mosaic": self.mosaic()}
 
     # --- ¿Qué vemos? (como el iPhone) -------------------------------------------------------------
-    def _decide_pool(self) -> list[dict]:
-        """De dónde salen las propuestas: el mosaico, tus recomendaciones, tu watchlist y lo que es tendencia."""
-        pool = [i for i in self.mosaic() if i.get("meta_id")]
-        for list_id in ("recs", "watchlist", "trend"):
-            try:
-                pool += self.list_items(list_id)
-            except (KeyError, *SERVICE_ERRORS):
-                continue
+    def _decide_pool(self, budget: float | None = DECIDE_POOL_BUDGET) -> list[dict]:
+        """De dónde salen las propuestas: el mosaico, tus recomendaciones, tu watchlist y lo que es tendencia.
+
+        Se guardan juntas en disco (`DECIDE_POOL_TTL`) y se sirven al instante, vencidas o no (se renuevan detrás): recién
+        abierto Orbital, juntarlas tardaba ~8 s (4 dic 2026). Sin nada guardado, las cuatro se piden a la vez y a los
+        `budget` s se contesta con las que llegaron; las otras terminan solas y quedan guardadas para la próxima."""
+        if self.cache.peek(DECIDE_POOL_KEY) is not None:
+            pool = self.cache.get(DECIDE_POOL_KEY, DECIDE_POOL_TTL, lambda: self._build_decide_pool(None), stale=True)
+        else:
+            pool = self._build_decide_pool(budget)
         hidden = self.services.state.dismissed()
         return [i for i in pool if i.get("key") not in hidden]
+
+    def _build_decide_pool(self, budget: float | None) -> list[dict]:
+        """Las cuatro fuentes a la vez. Completas, se guardan; con `budget` y alguna tarde, se contesta con lo que llegó (o,
+        si no llegó nada, con la primera que llegue) y se guardan cuando lleguen todas."""
+        parts = [self.mosaic, *(lambda list_id=list_id: self.list_items(list_id) for list_id in ("recs", "watchlist", "trend"))]
+
+        def safe(part) -> list[dict]:
+            try:
+                items = part()
+            except (KeyError, *SERVICE_ERRORS):
+                return []
+            return [i for i in items if i.get("meta_id")]  # sin ficha (juegos, entradas raras) no se puede proponer
+
+        workers = ThreadPoolExecutor(max_workers=len(parts), thread_name_prefix="decide-reserva")
+        futures = [workers.submit(safe, part) for part in parts]
+        workers.shutdown(wait=False)  # los hilos se acaban solos al terminar su parte: nada se queda corriendo
+
+        def joined(done) -> list[dict]:
+            return [i for f in futures if f in done and not f.exception() for i in f.result()]
+
+        done, pending = wait(futures, timeout=budget)
+        if not pending:
+            pool = joined(done)
+            self.cache.put(DECIDE_POOL_KEY, pool)
+            return pool
+
+        def finish() -> None:
+            wait(futures)
+            self.cache.put(DECIDE_POOL_KEY, joined(set(futures)))
+
+        threading.Thread(target=finish, name="decide-reserva-guardar", daemon=True).start()
+        while not joined(done) and pending:  # nada todavía: la primera que llegue
+            more, pending = wait(pending, return_when=FIRST_COMPLETED)
+            done |= more
+        log.info("Decide por mí: reserva a medias (%d de %d fuentes a los %.1f s)", len(done), len(futures), budget or 0)
+        return joined(done)
 
     def _decide_details(self, items: list[dict]) -> dict[str, dict]:
         """Género, duración y calificación de lo que no los trae (Cinemeta, varios a la vez; se recuerda un día)."""
@@ -291,7 +341,7 @@ class _Home(_Shelves):
 
         def run() -> None:
             try:
-                exclude = set(self.services.state.skipped(decide_api.SKIP_HOURS * 3600)) | set(self.watched_ids())
+                exclude = set(self.services.state.skipped(decide_api.SKIP_HOURS * 3600)) | set(self.watched_ids(stale=True))
                 items = self._decide_candidates(self._decide_pool(), exclude, None, letterboxd=None, awards=[])
 
                 def one(item: dict) -> None:
@@ -325,25 +375,34 @@ class _Home(_Shelves):
         kind = kind if kind in ("movie", "series") else None
         stamp = now.timestamp()
         exclude = self.services.state.skipped(decide_api.SKIP_HOURS * 3600, now=stamp)
-        if not include_watched:
-            exclude |= set(self.watched_ids())
+        # Lo que ya viste (Trakt) se pide a la par de la reserva: sin nada guardado, cada una tarda ~1-2 s.
+        helper = ThreadPoolExecutor(max_workers=1, thread_name_prefix="decide-vistas")
+        watched = helper.submit(lambda: [] if include_watched else self.watched_ids(stale=True))
+        helper.shutdown(wait=False)
         fame = fame if fame in decide_api.FAMES else None
         awards = [a for a in awards or [] if a]
         sources = frozenset(sources) & decide_api.RATING_SOURCES or decide_api.DEFAULT_SOURCES
         if not self.tmdb.configured:  # sin su clave, TMDB no cuenta (en el iPhone, «TMDB (falta su clave)» va apagada)
             sources = sources - {"tmdb"} or decide_api.DEFAULT_SOURCES
         began = time.monotonic()
-        pool = self._decide_pool()
-        # Si juntar la reserva ya tardó (Orbital recién abierto), a «Qué tan buena» le queda menos: el total no pasa de ~8 s.
-        budget = min(decide_api.QUALITY_BUDGET, max(2.0, decide_api.QUALITY_TOTAL - (time.monotonic() - began)))
-        pool = self._decide_quality(pool, exclude, kind, rating=rating, letterboxd=letterboxd, fame=fame, awards=awards,
-                                    sources=sources, budget=budget)
-        details: dict[str, dict] = {}
-        if mood or genres or (time_choice != "long" and not anytime):
-            missing = [i for i in pool if i.get("meta_id") not in exclude and (not i.get("genres") or not i.get("runtime"))]
-            details = self._decide_details(missing)
-        picks = decide_api.choose(pool, time=time_choice, mood=mood, kind=kind, genres=set(genres or ()), exclude=exclude,
-                                  details=details)
+        reserve = self._decide_pool()
+        exclude |= set(watched.result())
+        partial = self.cache.peek(DECIDE_POOL_KEY) is None  # sin nada guardado: la reserva pudo llegar a medias
+        while True:
+            # Si juntar la reserva ya tardó, a «Qué tan buena» le queda menos: el total no pasa de ~8 s.
+            budget = min(decide_api.QUALITY_BUDGET, max(2.0, decide_api.QUALITY_TOTAL - (time.monotonic() - began)))
+            pool = self._decide_quality(reserve, exclude, kind, rating=rating, letterboxd=letterboxd, fame=fame,
+                                        awards=awards, sources=sources, budget=budget)
+            details: dict[str, dict] = {}
+            if mood or genres or (time_choice != "long" and not anytime):
+                missing = [i for i in pool if i.get("meta_id") not in exclude and (not i.get("genres") or not i.get("runtime"))]
+                details = self._decide_details(missing)
+            picks = decide_api.choose(pool, time=time_choice, mood=mood, kind=kind, genres=set(genres or ()),
+                                      exclude=exclude, details=details)
+            if picks or not partial:
+                break
+            # Con la reserva a medias no salió nada (con filtros, lo que llegó no cumplía): se espera a la completa.
+            reserve, partial = self._decide_pool(None), False
         details.update(self._decide_details([p for p in picks if p["meta_id"] not in details]))
         out = []
         for p in picks:

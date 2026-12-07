@@ -143,12 +143,13 @@ class _Mine(_Base):
         self.cache.clear("trakt:watched")
         self.cache.clear("trakt:watched-state")  # el avance de tus series (Guardado) también cambió
 
-    def watched_ids(self) -> list[str]:
-        """Lo que ya viste en Trakt (sin Trakt, nada): «Ocultar lo que ya vi»."""
+    def watched_ids(self, *, stale: bool = False) -> list[str]:
+        """Lo que ya viste en Trakt (sin Trakt, nada): «Ocultar lo que ya vi». `stale`: lo de la última vez al instante
+        aunque haya vencido (se renueva detrás; «Decide por mí» no espera ~1 s a Trakt)."""
         if not self.trakt.linked:
             return []
         try:
-            return self.cache.get("trakt:watched", MINE_TTL, self.trakt.watched_ids)
+            return self.cache.get("trakt:watched", MINE_TTL, self.trakt.watched_ids, stale=stale)
         except SERVICE_ERRORS as exc:
             log.info("Para ti: no pude leer lo que ya viste: %s", exc)
             return []
