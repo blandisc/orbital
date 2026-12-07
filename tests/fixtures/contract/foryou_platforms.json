@@ -1,0 +1,59 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/foryou/platforms"
+  },
+  "response": {
+    "choices": [
+      {
+        "brand": "netflix",
+        "fresh": true,
+        "logo": "https://images.justwatch.com/icon/207360008/s100/netflix.png",
+        "name": "Netflix"
+      },
+      {
+        "brand": "disney",
+        "fresh": true,
+        "logo": "https://images.justwatch.com/icon/313118777/s100/disneyplus.png",
+        "name": "Disney+"
+      },
+      {
+        "brand": "hbo",
+        "fresh": true,
+        "logo": "https://images.justwatch.com/icon/332884837/s100/max.png",
+        "name": "HBO Max"
+      },
+      {
+        "brand": "prime",
+        "fresh": false,
+        "logo": "https://images.justwatch.com/icon/322992749/s100/amazonprimevideo.png",
+        "name": "Prime Video"
+      },
+      {
+        "brand": "appletv",
+        "fresh": false,
+        "logo": "https://images.justwatch.com/icon/338367329/s100/appletvplus.png",
+        "name": "Apple TV+"
+      },
+      {
+        "brand": "paramount",
+        "fresh": false,
+        "logo": "https://images.justwatch.com/icon/242706661/s100/paramountplus.png",
+        "name": "Paramount+"
+      },
+      {
+        "brand": "crunchyroll",
+        "fresh": false,
+        "logo": "https://images.justwatch.com/icon/324213205/s100/crunchyroll.png",
+        "name": "Crunchyroll"
+      }
+    ],
+    "fresh": [
+      "netflix",
+      "disney",
+      "hbo"
+    ],
+    "platforms": []
+  },
+  "status": 200
+}

@@ -276,6 +276,17 @@ def test_foryou_shapes(apps):
     call(public, "foryou_dismiss", "POST", "/api/foryou/dismiss", tmp, body={"key": "video:tt0386676"})
 
 
+def test_platforms_shapes(apps):
+    """FR-5 A: tus plataformas por el túnel (el iPhone las lee y las cambia; las mismas de Ajustes › Cuentas en la TV)."""
+    _, public, _, _, tmp = apps
+    empty = call(public, "foryou_platforms", "GET", "/api/foryou/platforms", tmp)
+    assert empty["platforms"] == [] and {c["brand"] for c in empty["choices"]} >= {"netflix", "disney", "hbo", "prime"}
+    saved = call(public, "foryou_platforms_put", "PUT", "/api/foryou/platforms", tmp, body={"platforms": ["hbo", "netflix"]})
+    assert saved["platforms"] == ["netflix", "hbo"] and saved["fresh"] == ["netflix", "hbo"]
+    assert public.put("/api/foryou/platforms", headers=TUNNEL, json={"platforms": ["mubi"]}).status_code == 422
+    assert public.put("/api/foryou/platforms", json={"platforms": []}).status_code in (401, 403)
+
+
 def test_voice_and_play_shapes(apps):
     _, public, _, _, tmp = apps
     call(public, "voice", "POST", "/api/voice", tmp, body={"text": "abre hades", "source": "iphone"})

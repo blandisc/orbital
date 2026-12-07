@@ -11,7 +11,6 @@ from ..library import tmdb as tmdb_api
 from .agenda import _Agenda
 from .base import (
     FIRST_YEAR,
-    FRESH_BRANDS,
     JW_LIST_BRANDS,
     LOGO_WARM,
     METAHUB,
@@ -142,7 +141,7 @@ class _Shelves(_Agenda):
                 out.append({"id": "because", "title": f"Porque viste {seed['title']}", "icon": "spark", "source": "Trakt",
                             "meta": "Lo que Trakt relaciona con algo que viste hace poco",
                             "seed": card(seed), "seeds": [card(s) for s in seeds]})
-        if self.tmdb.configured and any(b in self.platforms() for b in FRESH_BRANDS):
+        if self.tmdb.configured and any(b in self.platforms() for b in self.fresh_brands()):
             out.append({"id": "fresh", "title": "Nuevo en tus plataformas", "icon": "fresh", "source": "TMDB",
                         "meta": "Episodios de estas dos semanas y películas recién llegadas", "split": True})
         for a in load_awards():
@@ -275,7 +274,7 @@ class _Shelves(_Agenda):
             why = f"Porque viste {seed['title']}" if len(seed["title"]) <= 18 else "Porque viste algo parecido"
             return [video_item(e, why) for e in self._related(seed)]
         if list_id == "fresh":
-            return self.cache.get(f"tmdb:fresh:{kind}", POPULAR_TTL, lambda: self._fresh(kind), whole=True)
+            return self._only_mine(self.cache.get(f"tmdb:fresh:{kind}", POPULAR_TTL, lambda: self._fresh(kind), whole=True))
         if list_id.startswith("canon:"):
             return [self._canon_item(e, f"N.º {n} de la lista") for n, e in enumerate(self._canon(list_id.removeprefix("canon:")), start=1)]
         if list_id.startswith("award:"):

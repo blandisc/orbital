@@ -27,6 +27,7 @@ API_VERSION = 1
 CAPABILITIES: dict[str, tuple[tuple[str, str], ...]] = {
     "foryou": (("GET", "/api/foryou"), ("GET", "/api/foryou/list"), ("GET", "/api/foryou/details"),
                ("POST", "/api/foryou/dismiss")),
+    "platforms": (("GET", "/api/foryou/platforms"), ("PUT", "/api/foryou/platforms")),  # FR-5 A: tus plataformas
     "play_on_tv": (("POST", "/api/stremio/play"),),
     "versions": (("GET", "/api/stremio/sources"),),  # IV-A: «Cómo lo ves» del iPhone
     "voice": (("POST", "/api/voice"),),

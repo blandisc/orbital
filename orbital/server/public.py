@@ -997,6 +997,18 @@ def _foryou_public_routes(public: FastAPI, main_app: FastAPI) -> None:
             raise HTTPException(422, str(exc))
         return {"ok": True}
 
+    @public.get("/api/foryou/platforms")
+    def platforms() -> dict:
+        """FR-5 A: tus plataformas, las mismas de la TV (Ajustes › Cuentas › Tus plataformas)."""
+        return foryou_of().platforms_payload()
+
+    @public.put("/api/foryou/platforms")
+    def set_platforms(body: foryou.PlatformsRequest) -> dict:
+        try:
+            return foryou_of().set_my_platforms(body.platforms)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
+
     @public.post("/api/foryou/impressions")
     def impressions_lots(body: foryou.ImpressionsNote) -> dict:
         """FR-1 B por el túnel: el iPhone entrega en lote lo que mostró sin conexión. Solo `lots` (lo suelto de la pantalla

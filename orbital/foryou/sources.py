@@ -25,6 +25,7 @@ from .base import (
     GENERIC_CATALOGS,
     JW_LIST_BRANDS,
     MINE_TTL,
+    PLATFORM_CHOICES,
     RECS_TTL,
     SERVICE_ERRORS,
     SKIP_ADDONS,
@@ -51,6 +52,47 @@ class _Sources(_Mine):
         except SERVICE_ERRORS as exc:
             log.warning("Para ti: no pude leer las plataformas de TMDB: %s", exc)
             return {}
+
+    def my_platforms(self) -> list[str]:
+        """FR-5 A: las plataformas que marcaste (Ajustes › Cuentas › Tus plataformas), en el orden de `PLATFORM_CHOICES`.
+        Vacío: no marcaste ninguna y todo sigue como antes (las de tu región)."""
+        state = getattr(self.services, "state", None)
+        raw = state.settings().get("platforms") if state is not None else None
+        return [b for b in PLATFORM_CHOICES if isinstance(raw, list) and b in raw]
+
+    def platform_choices(self) -> list[dict]:
+        """Las que se pueden marcar: {brand, name, logo, fresh} (`fresh`: entra a «Nuevo en tus plataformas»). Sin red: el
+        logo de JustWatch (el mismo de sus tendencias)."""
+        from ..library import charts as charts_api
+        return [{"brand": b, "name": charts_api.JUSTWATCH_PACKAGES[b][1], "logo": charts_api.justwatch_logo(b),
+                 "fresh": b in FRESH_BRANDS} for b in PLATFORM_CHOICES]
+
+    def fresh_brands(self) -> list[str]:
+        """De qué plataformas sale «Nuevo en tus plataformas»: las tuyas si marcaste alguna; si no, las de tu región."""
+        mine = self.my_platforms()
+        return [b for b in FRESH_BRANDS if not mine or b in mine]
+
+    def platforms_payload(self) -> dict:
+        """Lo de `GET /api/foryou/platforms` (la TV y el iPhone): las tuyas, las que se pueden marcar y de cuáles sale «Nuevo
+        en tus plataformas». Sin red."""
+        return {"platforms": self.my_platforms(), "choices": self.platform_choices(), "fresh": self.fresh_brands()}
+
+    def set_my_platforms(self, brands: object) -> dict:
+        """Guarda las tuyas (FR-5 A; lista vacía: ninguna, todo como antes). Una marca que no se conoce no guarda nada
+        (ValueError). Para ti se vuelve a acomodar (`foryou-changed`): lo guardado no se vuelve a pedir."""
+        if not isinstance(brands, list) or len(brands) > len(PLATFORM_CHOICES) * 2 or any(b not in PLATFORM_CHOICES for b in brands):
+            raise ValueError("Esa plataforma no la conozco.")
+        chosen = [b for b in PLATFORM_CHOICES if b in brands]
+        self.services.state.set_setting("platforms", chosen or None)
+        self.publish({"type": "foryou-changed"})
+        return self.platforms_payload()
+
+    def _only_mine(self, items: list[dict]) -> list[dict]:
+        """Lo nuevo de una plataforma, solo de las tuyas (lo guardado trae las de la región: cambiar las tuyas no pide nada)."""
+        if not self.my_platforms():
+            return [i for i in items if isinstance(i, dict)]
+        brands = set(self.fresh_brands())
+        return [i for i in items if isinstance(i, dict) and i.get("brand") in brands]
 
     # --- tus complementos de Stremio -----------------------------------------------------------
     def addon_catalogs(self) -> list[dict]:

@@ -104,6 +104,9 @@ AWARDS_FILE = design_file("awards.json")  # compartido con el iPhone (también e
 AWARD_TINTS = ("gold", "silver", "bronze")
 
 FRESH_BRANDS = ("netflix", "disney", "hbo")  # «Nuevo en tus plataformas» las alterna, como el iPhone
+# FR-5 A (Fernando, 6 dic 2026): las que puedes marcar en Ajustes › Cuentas › Tus plataformas, en este orden. Las de JustWatch
+# (cada una con su logo y sus tendencias); las mismas marcas del iPhone (`Taste.platforms`: «netflix», «disney»…).
+PLATFORM_CHOICES = tuple(charts_api.JUSTWATCH_PACKAGES)
 
 FRESH_SERIES_DAYS, FRESH_MOVIE_DAYS = 14, 90
 

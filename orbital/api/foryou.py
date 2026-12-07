@@ -8,7 +8,7 @@ import time
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .. import companion
 from .. import decide as decide_api
@@ -68,6 +68,11 @@ class RemindRequest(BaseModel):
     title: str = ""
     release: str = ""
     on: bool = True
+
+
+class PlatformsRequest(BaseModel):
+    """FR-5 A: las marcas de tus plataformas («netflix», «disney»…); vacía, ninguna."""
+    platforms: list[str] = Field(default_factory=list, max_length=20)
 
 
 class RelevanceNote(BaseModel):
@@ -185,6 +190,18 @@ def router(d: Deps) -> APIRouter:
     @slow
     def items(id: str, kind: str | None = None) -> dict:
         return one(id, kind)
+
+    # FR-5 A: Ajustes › Cuentas › Tus plataformas (y el iPhone, por el túnel: server/public.py).
+    @r.get("/platforms")
+    def platforms() -> dict:
+        return foryou.platforms_payload()
+
+    @r.put("/platforms")
+    def set_platforms(body: PlatformsRequest) -> dict:
+        try:
+            return foryou.set_my_platforms(body.platforms)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
 
     @r.post("/lists")
     @slow

@@ -66,10 +66,12 @@ class _Home(_Shelves):
         Todo sobre lo que ya está en memoria: sin red."""
         raw = self.cache.get(MOSAIC_KEY, MINE_TTL, self._build_mosaic, stale=True)
         turn = turn or self.turn()
-        items = motor.arrange_mosaic(raw.get("batches") or [], raw.get("games") or [], turn=turn["number"],
+        # Lo popular de una plataforma en TMDB (sin Trakt) es de esa plataforma: su `brand` (FR-5 A, motor.brand_of).
+        batches = [{**b, "brand": b["source"]} if b.get("source") in tmdb_api.PLATFORMS else b for b in raw.get("batches") or []]
+        items = motor.arrange_mosaic(batches, raw.get("games") or [], turn=turn["number"],
                                      fatigue=self.impressions.fatigue(turn["start"]), watched=self._watched_known(raw),
                                      hidden=self.services.state.dismissed(), discovery=self._discovery(),
-                                     size=MOSAIC_SIZE, per_source=PER_SOURCE)
+                                     size=MOSAIC_SIZE, per_source=PER_SOURCE, platforms=self.my_platforms())
         # series_only también aquí: lo guardado antes de la regla no espera a que se vuelva a armar.
         return [self._with_art(series_only(i)) for i in items]
 
@@ -109,8 +111,8 @@ class _Home(_Shelves):
                 released = str(self.cache.peek(f"released:{e.get('imdb')}") or "")
                 if year < this_year or (year == this_year and released and released[:10] <= today):
                     found.append(video_item({**e, "kind": e.get("kind") or kind}, why, in_list=True))
-        for kind in ("movie", "series"):
-            found += [i for i in self.cache.peek(f"tmdb:fresh:{kind}") or [] if isinstance(i, dict)]
+        for kind in ("movie", "series"):  # FR-5 A: lo nuevo, solo de tus plataformas si marcaste alguna
+            found += self._only_mine(self.cache.peek(f"tmdb:fresh:{kind}") or [])
         for item in self.cache.peek(DECIDE_POOL_KEY) or []:
             imdb = item.get("meta_id")
             stats = self.cache.peek(f"decide:fame:{imdb}") if imdb else None
