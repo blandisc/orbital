@@ -11,7 +11,7 @@ import OrbitalModels
 
 extension View {
     /// El filo de luz de 1 px alrededor de una imagen.
-    func entradaEdge(radius: CGFloat = DS.Radius.md) -> some View {
+    func entradaEdge(radius: CGFloat = DS.Radius.card) -> some View {
         overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(DS.text.opacity(DS.Entrada.edgeOpacity), lineWidth: DS.Entrada.edge))
     }
 
@@ -124,7 +124,7 @@ struct EntradaLandscape: View {
             }
             .padding(DS.Space.s2)
         }
-        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
         .entradaEdge()
         .frame(width: width)
         .animation(DS.Motion.base(reduceMotion), value: focused)
@@ -134,77 +134,9 @@ struct EntradaLandscape: View {
     }
 }
 
-/// EN6 · SG-B: «Para terminar». Toda la saga en pósters, lado a lado, dentro del marco con los colores de la que sigue
-/// (`artFrame`). Lo que llevas se entiende por el dibujo, sin «1 de 2 vistas» (Fernando, 4 dic 2026): las vistas,
-/// apagadas con su palomita; la que sigue, encendida con el filo turquesa y el ▶. Sin botón y sin póster de fondo: tocar un
-/// póster lo abre. Sirve con 2 o con 12 (se ven las primeras `sagaThumbsMax`).
-struct SagaMosaic: View {
-    let saga: Saga
-    let open: (SagaPart) -> Void
-    @Environment(\.titleName) private var titleName
-
-    var body: some View {
-        let next = saga.next
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
-            DSSectionHead(title: Text(Self.title(saga)), eyebrow: Text("Saga para terminar"), quiet: true)
-                .padding(.horizontal, DS.Space.gutter)
-            VStack(alignment: .leading, spacing: DS.Space.s4) {
-                Text(Self.phrase(saga, next: name(next))).recipe(.body, color: DS.text)   // CR-2: un solo título (el de arriba); la frase, a voz de texto
-                HStack(alignment: .top, spacing: DS.Space.s4) {
-                    ForEach(saga.parts.prefix(DS.Entrada.sagaThumbsMax)) { part($0, isNext: $0.id == next.id) }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .onArt()   // el marco siempre es oscuro: letras claras también con la app en claro
-            .artFrame(String(format: ForYou.metahubPoster, next.imdb))
-            .padding(.horizontal, DS.Space.gutter)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("home-saga")
-    }
-
-    /// Una parte: su póster; vista, apagada con palomita; la que sigue, con filo turquesa y ▶.
-    private func part(_ p: SagaPart, isNext: Bool) -> some View {
-        Button { open(p) } label: {
-            VStack(alignment: .leading, spacing: DS.Space.s2) {
-                PosterView(url: String(format: ForYou.metahubPoster, p.imdb), title: name(p)).accessibilityHidden(true)
-                    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-                    .opacity(p.watched ? DS.Opacity.faint : 1)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                            .strokeBorder(isNext ? DS.eyebrow : DS.text.opacity(DS.Entrada.edgeOpacity), lineWidth: isNext ? DS.Entrada.watchedLine : DS.Entrada.edge)
-                    }
-                    .overlay {
-                        if p.watched || isNext {
-                            Image(systemName: p.watched ? "checkmark.circle.fill" : "play.circle.fill")
-                                .font(DS.TextRecipe.cardTitle.font).imageScale(.large)
-                                .foregroundStyle(p.watched ? DS.text : DS.eyebrow)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                Text(verbatim: name(p)).recipe(.caption, color: p.watched ? DS.textMuted : DS.text).lineLimit(2)
-            }
-            .frame(maxWidth: DS.Entrada.sagaPart, alignment: .leading)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(p.watched ? Text("\(name(p)), vista") : isNext ? Text("\(name(p)), la que sigue") : Text(verbatim: name(p)))
-        .accessibilityIdentifier(isNext ? "saga-play" : "saga-part")
-    }
-
-    /// «La saga de Beetlejuice»: dice que es una saga y no una película suelta.
-    static func title(_ saga: Saga) -> LocalizedStringKey { "La saga de \(cleanName(saga.name))" }
-
-    /// La frase tuya: cuántas llevas y cuál sigue («Viste 1 de 2 · sigue Beetlejuice Beetlejuice»).
-    static func phrase(_ saga: Saga, next: String) -> LocalizedStringKey {
-        "Viste \(String(saga.watchedCount)) de \(String(saga.total)) · sigue \(next)"
-    }
-
-    /// «Beetlejuice - Colección» → «Beetlejuice»: el «Colección» de TMDB sobra en «La saga de …».
-    static func cleanName(_ name: String) -> String {
-        for tail in [" - Colección", " – Colección", " Collection", " (Colección)"] where name.hasSuffix(tail) { return String(name.dropLast(tail.count)) }
-        if name.hasPrefix("Colección ") { return String(name.dropFirst("Colección ".count)) }
-        return name
-    }
-
-    private func name(_ p: SagaPart) -> String { titleName(p.title, id: p.imdb, kind: "movie") }
+/// El dato junto al logo de una entrada: «2021 · 2 h 35 min» (sin duración, solo el año; sin nada, nil).
+func yearAndRuntime(_ year: Int?, _ runtime: Int?) -> String? {
+    let time = runtime.map { $0 >= 60 ? ($0 % 60 == 0 ? "\($0 / 60) h" : "\($0 / 60) h \($0 % 60) min") : "\($0) min" }
+    let bits = [year.map(String.init), time].compactMap { $0 }
+    return bits.isEmpty ? nil : bits.joined(separator: " · ")
 }
