@@ -321,11 +321,14 @@ export function createForYouMosaic({ onFocus, onPick, covered = () => false }) {
     const t = col?.tiles[focus.row];
     if (!t) return;
     const { H } = size();
-    const pad = H * .08;
+    // Fuera del fundido de arriba y del de abajo (--mosaic-fade-*, con el aire del anillo): enfocada, entera (G8, 7 dic 2026).
+    const fade = (side) => H * parseFloat(getComputedStyle(el).getPropertyValue(`--mosaic-fade-${side}`) || 0) / 100 + ring();
+    const top = Math.max(H * .08, fade("top"));
+    const bottom = Math.max(H * .08, fade("bottom"));
     const before = col.offset;
-    if (focus.row === 0) col.offset = t.top - ring(); // la primera (tras podar, la primera que sigue viva): pegada arriba
-    else if (t.top - col.offset < pad) col.offset = Math.max(0, t.top - pad);
-    else if (t.top + t.h - col.offset > H - pad) col.offset = t.top + t.h - H + pad;
+    if (focus.row === 0) col.offset = t.top - fade("top"); // la primera (tras podar, la primera que sigue viva): arriba, fuera del fundido
+    else if (t.top - col.offset < top) col.offset = Math.max(0, t.top - top);
+    else if (t.top + t.h - col.offset > H - bottom) col.offset = t.top + t.h - H + bottom;
     if (together) {
       const delta = col.offset - before;
       columns.forEach((other, c) => {

@@ -1,9 +1,12 @@
 /* «Para ti» · mosaico (js/components/foryou-mosaic.js): columnas de imágenes; la enfocada crece.
    Arriba y abajo se desvanece: lo que sube se va con un fundido y lo nuevo llega igual. */
 .foryou-mosaic {
+  /* Cuánto se desvanece arriba y abajo: foryou-mosaic.js · reveal trae a la enfocada hasta fuera de ese fundido (G8, 7 dic
+     2026: la de arriba se veía al 47 % y la de abajo al 87 %). */
+  --mosaic-fade-top: 6%; --mosaic-fade-bottom: 10%;
   position: relative; min-height: 0; height: 100%; overflow: hidden;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) 6%, var(--mask-solid) 90%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) 6%, var(--mask-solid) 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--mosaic-fade-top), var(--mask-solid) calc(100% - var(--mosaic-fade-bottom)), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--mosaic-fade-top), var(--mask-solid) calc(100% - var(--mosaic-fade-bottom)), transparent 100%);
 }
 .foryou-mosaic__col { position: absolute; top: 0; bottom: 0; transition: left var(--duration-enter) var(--ease-out), width var(--duration-enter) var(--ease-out); }
 .foryou-mosaic__track { position: absolute; left: 0; right: 0; top: 0; will-change: transform; transition: transform var(--duration-enter) var(--ease-out); }
