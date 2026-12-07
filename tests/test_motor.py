@@ -10,7 +10,7 @@ from test_foryou import make_foryou  # noqa: F401  (fixture)
 
 from orbital.foryou import home, motor
 from orbital.foryou.impressions import MAX_IDS, Impressions, metrics
-from orbital.server import create_app
+from orbital.server import create_app, create_public_app
 
 T0 = 1_765_000_000.0  # un viernes de diciembre de 2026, en la tarde de México
 MX = -6 * 3600.0
@@ -196,6 +196,25 @@ def test_offline_lots_from_the_iphone_merge_once_with_their_own_time(library, ma
     assert tt2[:3] == [T0 - 20 * 3600, T0 - 20 * 3600, 1]
     assert fy.impressions.fatigue(motor.turn_of(T0, MX)["start"]) == {"tt1": 2, "tt2": 2}
     assert fy.impressions.opens == {"mosaic": {str(motor.day_number(T0 - 20 * 3600, MX)): ["tt2"]}}  # el día del lote
+
+
+def test_the_iphone_hands_its_lots_through_the_tunnel_too(library, make_foryou):  # noqa: F811
+    """FR-1 B por el puerto público: el iPhone fuera de casa entrega sus lotes igual que en la red de casa (con su token),
+    una sola vez, y sin token no entra nada."""
+    fy = make_foryou(trakt_keys=False)
+    box, now = clock(T0)
+    fy.impressions = Impressions(clock=now, utc_offset=lambda t: MX)
+    lot = {"id": "iphone-2", "at": T0 - 3600, "shown": {"mosaic": ["tt7"]}}
+    auth = {"Authorization": f"Bearer {library.config.server.token}"}
+    main = create_app(library.config, library)
+    with TestClient(main, base_url="http://127.0.0.1:8710", client=("127.0.0.1", 1)):
+        public = TestClient(create_public_app(library.config, main), base_url="https://legion.ts.net", client=("127.0.0.1", 2))
+        assert public.post("/api/foryou/impressions", json={"lots": [lot]}).status_code == 401
+        first = public.post("/api/foryou/impressions", json={"lots": [lot]}, headers=auth).json()
+        again = public.post("/api/foryou/impressions", json={"lots": [lot]}, headers=auth).json()
+    assert first == {"merged": ["iphone-2"], "known": []}
+    assert again == {"merged": [], "known": ["iphone-2"]}
+    assert fy.impressions.ids["tt7"][2] == 1
 
 
 def test_the_overview_sends_the_turn_and_the_because_seed(make_foryou):  # noqa: F811

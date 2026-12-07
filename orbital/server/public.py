@@ -997,6 +997,19 @@ def _foryou_public_routes(public: FastAPI, main_app: FastAPI) -> None:
             raise HTTPException(422, str(exc))
         return {"ok": True}
 
+    @public.post("/api/foryou/impressions")
+    def impressions_lots(body: foryou.ImpressionsNote) -> dict:
+        """FR-1 B por el túnel: el iPhone entrega en lote lo que mostró sin conexión. Solo `lots` (lo suelto de la pantalla
+        de la TV no viaja por aquí); mezclarlo es idempotente y la respuesta dice qué entró (`merged`) y qué ya estaba
+        (`known`), igual que la API local."""
+        impressions = foryou_of().impressions
+        merged, known = [], []
+        for lot in body.lots[:100]:
+            shown = {k: v[:200] for k, v in list(lot.shown.items())[:8]}
+            opens = {k: v[:40] for k, v in list(lot.opens.items())[:8]}
+            (merged if impressions.merge(lot.id[:80], lot.at, shown, opens, lot.opened[:20]) else known).append(lot.id[:80])
+        return {"merged": merged, "known": known}
+
 
 def byte_range(header: str | None, size: int) -> tuple[int, int] | str | None:
     """`Range: bytes=a-b` (un solo pedazo) → (inicio, fin sin incluir). None: entero; «fuera»: no cabe (416)."""
