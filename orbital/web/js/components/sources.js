@@ -2,6 +2,7 @@ import { api } from "../core/api.js";
 import { motion } from "../core/motion.js";
 import { Badge, Chip, EmptyState, ErrorState, Eyebrow, LineSkeleton } from "./ui.js";
 import { AddonMark } from "./addon-mark.js";
+import { Button } from "./button.js";
 import { bytes } from "../core/format.js";
 import { cloudLine, isOwnSource, languageLine, pendingRequest, plainFacts, versionGroups, versionRows, versionStart, versionStep,
   yoursAside } from "../core/watch.js";
@@ -72,8 +73,12 @@ export function createSources({ onPlay, onAsk, onFirstAsk, requests = () => [], 
   // FI-10 (24 nov): sin versiones o con error, las piezas del catálogo (EmptyState / ErrorState) con su siguiente paso; antes
   // un renglón ámbar suelto y un «Reintentar» aparte.
   const status = h("div", { class: "sources__status", hidden: true });
+  // LN1 (como `AddonQuietLine(retry:)` del iPhone): «No contestó a tiempo: Torrentio» con «Reintentar» (Y), que le pregunta
+  // otra vez a todos. Lo que el lento traiga después se suma solo (`late`).
+  const quietLine = h("div", { class: "sources__quiet", role: "status", hidden: true });
+  let quiet = [];
   const panel = h("div", { class: ["side-panel__panel", "sources__panel"] },
-    h("div", { class: "sources__head" }, heading, title, subtitle, scopeRow), status, list, why);
+    h("div", { class: "sources__head" }, heading, title, subtitle, scopeRow), quietLine, status, list, why);
   const el = h("section", { class: ["side-panel", "side-panel--bottom", "sources"], hidden: true, "aria-label": "Versión",
     onClick: (e) => e.target === el && close() }, panel);
 
@@ -288,8 +293,31 @@ export function createSources({ onPlay, onAsk, onFirstAsk, requests = () => [], 
     mount(scopeRow, isEpisode() ? [option(!fromHere, "Solo este episodio"), option(fromHere, "Desde aquí")] : []);
   }
 
+  function renderQuiet(names) {
+    quiet = names;
+    quietLine.hidden = !names.length;
+    mount(quietLine, names.length ? [h("span", { class: "sources__quiet-text" }, `No contestó a tiempo: ${names.join(", ")}`),
+      Button({ label: "Reintentar", glyph: glyphs().options, onPress: () => retry() })] : []);
+  }
+
+  /** «Reintentar»: se le pregunta otra vez a todos. */
+  async function retry() {
+    if (!request) return;
+    onMove?.();
+    await api.sourcesRetry(request.kind, request.id, request.video_id).catch(() => {});
+    if (request) open(request);
+  }
+
+  /** Un complemento lento llegó tarde con versiones (evento «sources-late»): «Versión» las suma, si es este video. */
+  function late(event) {
+    if (el.hidden || !request || cell) return;
+    if ((request.video_id || request.id) !== event?.video_id) return;
+    open(request);
+  }
+
   async function open(req) {
     request = req;
+    renderQuiet([]);
     fromHere = false;
     renderScope();
     failed = false;
@@ -314,6 +342,7 @@ export function createSources({ onPlay, onAsk, onFirstAsk, requests = () => [], 
       if (mine !== token) return;
       if (!Array.isArray(data?.sources)) throw new Error("No pude leer las versiones. Intenta de nuevo.");
       found = data.sources;
+      renderQuiet(Array.isArray(data.quiet) ? data.quiet : []);
       recommended = data.recommended?.id ?? null;
       if (!title.textContent && data.meta?.title) title.textContent = data.meta.title;
       const prefs = { audio: data.audio, spanish: data.spanish, plan: data.plan || [], recommended: data.recommended?.id }; // su SD nunca se esconde
@@ -377,7 +406,8 @@ export function createSources({ onPlay, onAsk, onFirstAsk, requests = () => [], 
       else if (action === "select") act(items[index], isAsk(cell.row));
       return true;
     }
-    if (action === "back" || action === "options") close();
+    if (action === "options" && quiet.length) retry(); // LN1: Y «Reintentar» mientras dice «No contestó a tiempo»
+    else if (action === "back" || action === "options") close();
     else if ((action === "prevsection" || action === "nextsection") && isEpisode()) {
       fromHere = action === "nextsection";
       renderScope();
@@ -412,8 +442,9 @@ export function createSources({ onPlay, onAsk, onFirstAsk, requests = () => [], 
       rows.some((r) => r.options.length > 1) && { glyph: g.sides, label: "Calidad" },
       many && { glyph: g.alt, label: sentence(seeAll(here)), secondary: true },
       isEpisode() && { glyph: g.section, label: fromHere ? "Desde aquí" : "Solo este episodio", secondary: true },
+      quiet.length && { glyph: g.options, label: "Reintentar", offscreen: true }, // el botón ya lo dice
       { glyph: g.back, label: "Atrás", end: true }].filter(Boolean);
   };
 
-  return { el, open, close, handle, hints, get isOpen() { return !el.hidden && !el.classList.contains("side-panel--leaving"); } };
+  return { el, open, close, handle, hints, late, get isOpen() { return !el.hidden && !el.classList.contains("side-panel--leaving"); } };
 }

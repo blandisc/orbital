@@ -199,6 +199,8 @@ export const api = {
   consoleOpened: (row) => post("/api/library/opened", { row }),
   stremioSources: (kind, id, video) =>
     request(`/api/stremio/sources?kind=${kind}&id=${encodeURIComponent(id)}${video ? `&video=${encodeURIComponent(video)}` : ""}`, SLOW),
+  /** LN1: «Reintentar» junto a «No contestó a tiempo»: la próxima búsqueda le pregunta otra vez a todos. */
+  sourcesRetry: (kind, id, video) => post("/api/stremio/sources/retry", { kind, id, video: video || null }),
   // Por qué no hay una versión que arranque ya, y «Pedirlo y avisarme» a Real-Debrid (orbital/rd_requests.py).
   stremioAvailability: (kind, id, video) =>
     request(`/api/stremio/availability?kind=${kind}&id=${encodeURIComponent(id)}${video ? `&video=${encodeURIComponent(video)}` : ""}`, SLOW),
@@ -254,6 +256,9 @@ export const api = {
   forYouToday: () => request("/api/foryou/today", SLOW),
   forYouKeys: (service, values, signal) => post("/api/foryou/keys", { service, values }, { signal, timeout: 20000 }),
   traktLink: () => post("/api/foryou/trakt/link"),
+  /** RC1: Real-Debrid con un código (real-debrid.com/device); «rd-linked» o «rd-link-failed» llegan por SSE. */
+  debridLink: () => post("/api/realdebrid/link"),
+  debridLinkCancel: () => post("/api/realdebrid/link/cancel"),
   traktCancel: () => post("/api/foryou/trakt/cancel"),
   // Escribir desde el celular: un código de un solo uso por formulario (remote_input.py).
   remoteInputStart: (title, fields, purpose) => post("/api/remote-input", { title, fields, purpose }),

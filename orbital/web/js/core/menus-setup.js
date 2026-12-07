@@ -87,7 +87,7 @@ export function moviesSetupMenu(settings = {}) {
       rd?.linked
         ? { icon: "bolt", label: `1 · ${rd.name || "Real-Debrid"}`, hint: "Tu nube: hace que los videos arranquen al instante", value: "✓ Conectada",
           ok: true, command: { type: "rd-account" } }
-        : { icon: "bolt", label: "1 · Tu nube", hint: "Real-Debrid, TorBox o AllDebrid: la que tengas, o elige una", value: "Conectar",
+        : { icon: "bolt", label: "1 · Tu nube", hint: "Real-Debrid, TorBox o AllDebrid · Real-Debrid se conecta con un código", value: "Conectar",
           command: { type: "rd-account" } },
       { icon: "addon", label: "2 · Complementos", hint: on.length ? on.join(" y ") : "Los recomendados ya vienen armados",
         value: on.length ? `✓ ${on.length} ${on.length === 1 ? "prendido" : "prendidos"}` : "Prender",

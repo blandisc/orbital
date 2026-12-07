@@ -153,8 +153,14 @@ export function latestItem(i, now = localDay()) {
   const when = whenLine({ ...i, episode_label: "" }, days);
   return { ...base, extra: { ...base.extra, eyebrow: when ? when[0].toUpperCase() + when.slice(1) : base.extra.eyebrow, episode: i.episode_label || undefined },
     subtitle: i.episode_label || "", left,
-    when_label: i.day_label || "", soon,
+    when_label: todayClock(i) || i.day_label || "", soon,
     fresh: !!i.today, today: false, day_label: undefined };
+}
+
+/** I13 (como el iPhone, `HomeTimeline.when`): lo de hoy dice su hora («9:00 p. m.»): «Hoy» ya lo dice la marca de la línea y
+ *  repetido en cada tarjeta sobraba. Sin hora conocida (de madrugada), «Hoy». */
+export function todayClock(i) {
+  return i.today && i.time && i.time !== "Desde la madrugada" ? i.time : "";
 }
 
 /** Cuánto tiempo algo de tu OneDrive cuenta como «Nuevo» (como el iPhone). */

@@ -320,7 +320,17 @@ def router(d: Deps) -> APIRouter:
             recommended.update(line="Tu descarga · sin internet", lang="")  # «Ver» la pone del disco
         return {"sources": [s.public() for s in found], "audio": prefs.audio, "spanish": prefs.spanish,
                 "plan": list(prefs.plan),  # N4-A: el resto de Tus idiomas («original» incluido): el orden de las filas
-                "quality": prefs.quality, "meta": info, "recommended": recommended}
+                "quality": prefs.quality, "meta": info, "recommended": recommended,
+                # LN1: quién no contestó a tiempo («No contestó a tiempo: Torrentio · Reintentar»); lo que traiga llega solo.
+                "quiet": catalog.watch.streams.quiet.get(f"{kind}:{video or id}", [])}
+
+    @r.post("/sources/retry")
+    def sources_retry(body: dict) -> dict:
+        """«Reintentar» junto a «No contestó a tiempo»: la próxima búsqueda le pregunta otra vez a todos."""
+        kind, meta_id = _title_ref(body, "Falta de qué título")
+        video = body.get("video") if isinstance(body.get("video"), str) and len(body["video"]) <= 120 else None
+        catalog.watch.streams.retry(kind, video or meta_id)
+        return {"ok": True}
 
     d.extra["stream_sources"] = sources  # «Cómo lo ves» del iPhone la pide por el puerto público (create_public_app)
 

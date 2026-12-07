@@ -257,6 +257,17 @@ def credit_people(raw: dict) -> list[dict]:
     return people
 
 
+def pick_trailer(videos: list, language: str) -> str | None:
+    """De los videos de TMDB, el de YouTube en `language`: el tráiler oficial y, si no hay, el avance."""
+    mine = [v for v in videos if isinstance(v, dict) and v.get("site") == "YouTube" and v.get("key")
+            and str(v.get("iso_639_1") or "").lower() == language]
+    for wanted in ("Trailer", "Teaser"):
+        hit = next((v for v in mine if v.get("type") == wanted), None)
+        if hit:
+            return str(hit["key"])
+    return None
+
+
 class Tmdb:
     def __init__(self, key: str, language: str | Callable[[], str] = "es-MX", timeout: float = 10) -> None:
         self.key = key
@@ -481,6 +492,15 @@ class Tmdb:
                 "languages": list(dict.fromkeys(languages))[:4], "studios": studios,
                 "collection": {"id": saga["id"], "name": str(saga.get("name") or "").strip()}
                 if isinstance(saga, dict) and isinstance(saga.get("id"), int) else None}
+
+    def trailer(self, kind: str, tmdb_id: int, language: str) -> str | None:
+        """El tráiler de YouTube en tu idioma (`language`: «es»), o None si TMDB no tiene uno en él. Primero el oficial
+        («Trailer»), luego el avance («Teaser»), aunque TMDB mande antes otro (como `Tmdb.parseExtras` del iPhone)."""
+        lang = str(language or "").split("-")[0].lower()
+        if not lang:
+            return None
+        raw = self._get(f"/{KINDS[kind]}/{int(tmdb_id)}/videos", language=lang, include_video_language=lang)
+        return pick_trailer(raw.get("results") or [], lang)
 
     def collection_parts(self, collection_id: int) -> list[dict]:
         """Las películas de una saga, en el orden en que salieron: [{kind, id}] (las que aún no tienen fecha, al final)."""
