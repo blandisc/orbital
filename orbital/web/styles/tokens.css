@@ -399,6 +399,7 @@
   --caption-room-entry: calc((var(--gap-card-caption-loose) + 3 * var(--type-caption) * var(--leading-normal)) * 1.1);
   --status-room: calc(var(--space-6) + var(--safe-y) + var(--control-height)); /* lo que ocupa la barra de arriba con su margen */
   --control-sm: 2.75rem; /* una pestaña de la barra de arriba, una tecla del riel */
+  --bar-height: calc(var(--control-sm) + 2 * var(--space-1)); /* G2: la barra de secciones y la cápsula de Buscar, del mismo alto */
   --menu-row-height: 3.6rem; /* una fila de un menú y el pie de controles */
   --touch-target: 2.9rem; /* con el dedo: al menos ~44 px */
   --pill-height: 2.5rem; /* una píldora que se elige: filtro, pestaña, búsqueda reciente */

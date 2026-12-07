@@ -224,3 +224,54 @@ def test_g1_self_check_sees_lopsided_air():
     assert even and not even_air_problems(even), air
     low = [m for m in air if m["top"] > m["bottom"] + 5]
     assert low and any("arriba" in p for p in even_air_problems(low)), air
+
+
+# ── G2 · Lo que comparte renglón comparte centro y alto (DecidePolishUITests, GamesPolishUITests) ────────────────────────────
+ROW_ALIGN = measurer("row_align.js")
+ROWS = [
+    ["los botones del destacado", ".button-row", ":scope > .button"],
+    ["las acciones de la ficha", ".title__actions", ":scope > button, :scope > .button"],
+    ["la barra de arriba", ".status-bar", ".status-bar__search, .status-bar__tabs"],
+    ["los filtros", ".browse__filters", ".pill"],
+    ["los tipos de Películas y series", ".hero__kinds", ".pill"],
+    ["las consolas", ".glass-switch", ".pill"],
+    ["el pie de atajos", ".hints", ".glyph"],
+    ["los modos de Decide por mí", ".decide__modes", "button"],
+    ["los botones del mazo", ".match__actions, .match__buttons", "button"],
+    ["el segmentado", ".segmented", ".segmented__item"],
+]
+ROW_SLACK = .5  # px
+MEASURES["rows"] = lambda page: page.evaluate(ROW_ALIGN, ROWS)
+
+
+def row_problems(rows: list[dict]) -> list[str]:
+    """Las filas cuyas piezas no miden lo mismo o no tienen el mismo centro."""
+    out = []
+    for r in rows:
+        hs = [i["height"] for i in r["items"]]
+        cs = [i["center"] for i in r["items"]]
+        if max(hs) - min(hs) > ROW_SLACK or max(cs) - min(cs) > ROW_SLACK:
+            parts = ", ".join(f"«{i['what']}» {i['height']:.1f} px de alto con centro en {i['center']:.1f}" for i in r["items"])
+            out.append(f"{r['row']}: {parts} (±{ROW_SLACK})")
+    return out
+
+
+def test_g2_what_shares_a_row_shares_center_and_height(walk):
+    """G2 · Los botones y las cápsulas de una misma fila: el mismo alto y el mismo centro (±0,5 px)."""
+    rows = [r["row"] for s in walk["seen"] for r in walk["rows"][s]]
+    assert {"los botones del destacado", "la barra de arriba", "el pie de atajos", "las acciones de la ficha"} <= set(rows), rows
+    bad = _report(walk, "rows", row_problems)
+    assert not bad, f"Filas que no cuadran en {walk['size']}:\n{json.dumps(bad, ensure_ascii=False, indent=1)}"
+
+
+def test_g2_self_check_sees_a_taller_button():
+    """Una fila con un botón de 40 px y otro de 52: el medidor lo ve; dos iguales pasan."""
+    html = """<style>
+      .button-row { display: flex; gap: 8px; align-items: flex-start; margin: 20px; }
+      .button { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; background: #345; }
+      .tall { height: 52px; }
+    </style><div class="button-row"><span class="button">Jugar</span><span class="button tall">Ficha</span></div>
+    <div class="button-row"><span class="button">Jugar</span><span class="button">Ficha</span></div>"""
+    rows = _self_check_page(html, lambda page: page.evaluate(ROW_ALIGN, [["fila", ".button-row", ".button"]]))
+    assert len(rows) == 2, rows
+    assert row_problems(rows[:1]) and not row_problems(rows[1:]), rows
