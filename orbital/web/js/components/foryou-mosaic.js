@@ -7,7 +7,7 @@ import { sized } from "../core/images.js";
 import { reducedMotion, settler } from "../core/motion.js";
 import { ArtFit } from "./art-fit.js";
 import { isStandInArt } from "./card.js";
-import { Badge, CornerRibbon, PLATFORM_PILLS, PlatformBadge } from "./ui.js";
+import { Badge, CornerRibbon, fitLines, PLATFORM_PILLS, PlatformBadge } from "./ui.js";
 import { dragArea, hoverArea } from "../core/swipe.js";
 import { tokenPx } from "../core/tokens.js";
 
@@ -172,7 +172,9 @@ export function createForYouMosaic({ onFocus, onPick, covered = () => false }) {
       }
       if (capsule && !capsule.getAttribute("src")) capsule.src = sized(item.wide, WIDE_PX);
     };
-    const name = () => h("strong", { class: "foryou-mosaic__name" }, softHyphens(item.title)); // angosta: parte con guion (format.js)
+    // Angosta: parte con guion (format.js). Regla 16: se achica antes de cortarse y se corta en palabra entera (QA 7 dic 2026:
+    // «STAR WARS Empire at War - Gold Pack» con la «…» del navegador).
+    const name = () => fitLines(h("strong", { class: "foryou-mosaic__name" }, softHyphens(item.title)));
     const kind = h("span", { class: "foryou-mosaic__kind", "aria-hidden": "true" }, svg(ICONS[iconName(item)] || ICONS.apps));
     const logo = item.logo ? art(h("img", { class: "foryou-mosaic__logo", alt: item.title }), sized(trimmedLogo(item.logo), 320)) : name();
     if (item.logo) logo.addEventListener("error", () => logo.replaceWith(name()), { once: true });

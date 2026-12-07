@@ -6,7 +6,7 @@ import { ICONS, systemIconName } from "../core/icons.js";
 import { sized } from "../core/images.js";
 import { clampRatio, coverRatio, isWatchable, needsInternet } from "../core/library.js";
 import { ArtFit } from "./art-fit.js";
-import { Badge, Chip, CornerRibbon, Progress, Veil } from "./ui.js";
+import { Badge, Chip, CornerRibbon, fitLines, Progress, Veil } from "./ui.js";
 
 /** Portada de un juego/app. Si no hay imagen (o falla), muestra el ícono de su tipo y el título. */
 /**
@@ -54,9 +54,11 @@ function delegate() {
 }
 
 export function Card(item, { onPress, onMore, onRatio, showAgo = false, caption = false, pop = false, ranked = false, wide = false } = {}) {
+  // El nombre sobre el arte y su dato: se achican antes de cortarse y se cortan en palabra entera, nunca a media palabra ni con
+  // la «…» del navegador (regla 16; QA 7 dic 2026: «Monstruo: La historia de Ed Gein», «Game Boy Advance», «2005–2013»).
   const meta = h("span", { class: "card__meta" },
-    h("strong", { class: "card__title" }, item.title),
-    h("small", { class: "card__subtitle" }, item.subtitle));
+    fitLines(h("strong", { class: "card__title" }, item.title)),
+    item.subtitle ? fitLines(h("small", { class: "card__subtitle" }, item.subtitle)) : h("small", { class: "card__subtitle" }));
   // Una esquina: tu favorito (estrella) o, en una lista de afuera (Para ti), que ya lo tienes (palomita).
   const badge = item.favorite ? h("span", { class: ["card__badge", "card__badge--favorite", pop && "card__badge--pop"], "aria-label": "Favorito" }, svg(ICONS.heartFill))
     : item.owned ? h("span", { class: "card__badge card__badge--owned", "aria-label": "Lo tienes" }, svg(ICONS.check))
@@ -74,8 +76,11 @@ export function Card(item, { onPress, onMore, onRatio, showAgo = false, caption 
   const ago = showAgo ? shortAgo(item.last_played) : null;
   // `caption`: título y "Serie · 2005" debajo (en la búsqueda no hay héroe que lo diga, y dos
   // portadas pueden ser casi iguales: The Office de EE. UU. y la británica).
+  // Regla 16 (QA 7 dic 2026: «Game Boy Advance», «Pokemon Emerald», «Bajando en la…» salían con «…» del navegador): el nombre y
+  // su dato se achican antes de cortarse y, si aun así no caben, se cortan en palabra entera (fitLines). Cuántos renglones lleva
+  // cada uno lo dice el CSS de quien la pone (card.css; dos el dato en las listas, list-screen.css).
   const chip = caption
-    ? h("span", { class: "card__caption" }, h("strong", {}, item.title), h("span", {}, item.subtitle))
+    ? h("span", { class: "card__caption" }, fitLines(h("strong", {}, item.title)), item.subtitle ? fitLines(h("span", {}, item.subtitle)) : h("span", {}))
     : ago ? Chip(ago, { plate: true, className: "card__chip" }) : null; // C10: en su placa, legible sobre cualquier fondo
   const progress = Progress(item.progress, { className: "card__progress" });
   // Un nombre sobre el arte (Por género: «Terror»), como las tarjetas de Explora del iPhone.

@@ -1,5 +1,6 @@
 import { h } from "../core/dom.js";
 import { sized } from "../core/images.js";
+import { fitLines } from "./ui.js";
 
 // Del tamaño en que se ven (core/images.js): la foto de una cara (--person-photo) y la grande de su ficha (--person-head-photo).
 const PHOTO_PX = 96;
@@ -23,7 +24,7 @@ export function PersonChip(person, { onPress } = {}) {
     : h("span", { class: "person-chip__photo person-chip__photo--initials", "aria-hidden": "true" }, initials(person.name));
   if (person.photo) photo.addEventListener("error", () => photo.replaceWith(h("span", { class: "person-chip__photo person-chip__photo--initials" }, initials(person.name))));
   return h("button", { class: "person-chip", type: "button", tabindex: "-1", "aria-label": `${person.name}${person.role ? `, ${person.role}` : ""}`, onClick: onPress },
-    photo, h("strong", { class: "person-chip__name" }, person.name), person.role ? h("span", { class: "person-chip__role" }, shortRole(person.role)) : null);
+    photo, fitLines(h("strong", { class: "person-chip__name" }, person.name)) /* regla 16: «Denis Villeneuve» se cortaba con letra muy grande */, person.role ? h("span", { class: "person-chip__role" }, shortRole(person.role)) : null);
 }
 
 /** La persona arriba de su filmografía (list-screen): foto grande, de dónde es y su biografía (X, un clic o el dedo la despliegan). */

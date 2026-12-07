@@ -33,9 +33,9 @@
    cifra en el mismo renglón (antes la cifra iba a la derecha del nombre y se lo comía: «Top 250 de IMDb» → «To…»). */
 .showcase__text { grid-column: 2 / 4; grid-row: 1; display: grid; gap: var(--space-1); min-width: 0; }
 .showcase__name { font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking); line-height: var(--leading-title);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: normal; } /* una palabra no se parte: fitLines la achica */
 .showcase__meta { color: var(--color-text-muted); font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); line-height: var(--leading-title);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: normal; } /* una palabra no se parte: fitLines la achica */
 .showcase__count { grid-column: 3; grid-row: 2; color: var(--color-text-muted); font-size: var(--type-data); font-weight: var(--type-data-weight); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Sin barra (aún sin contar lo que viste), la cifra ocupa el renglón entero. */
 .showcase__text + .showcase__count { grid-column: 2 / 4; }

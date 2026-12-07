@@ -40,7 +40,10 @@
 .collection__logo--mono { max-height: 2.2rem; filter: brightness(0) invert(1) drop-shadow(var(--drop-logo) color-mix(in oklab, var(--color-bg) 85%, transparent)); }
 .collection__name {
   font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); line-height: var(--leading-title); letter-spacing: var(--tracking-tight);
-  text-shadow: var(--shadow-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  text-shadow: var(--shadow-text); overflow: hidden; max-width: 100%;
+  /* Dos renglones; si no cabe, se achica y se corta en palabra entera (collection-card.js · fitLines; QA 7 dic 2026: «The 25 Best
+     Sci-Fi Movies of the 21st Century (So…»). */
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .collection__detail { color: var(--color-text-muted); font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking); line-height: var(--leading-snug); }
 /* Un género o una temporada: su ícono a color (img/collections, los del iPhone) tal cual, sin placa: un resplandor oscuro
    detrás para leerse sobre los pósters (como el iPhone) y el de su halo; su nombre debajo. */

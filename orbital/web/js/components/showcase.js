@@ -2,7 +2,7 @@ import { h, hideAfterExit, mount, svg } from "../core/dom.js";
 import { ICONS } from "../core/icons.js";
 import { measureFocusables, nextFocus } from "../core/spatial.js";
 import { artEmblem, artHalo } from "./collection-card.js";
-import { EmptyState, ErrorState, Progress, ScreenHead } from "./ui.js";
+import { EmptyState, ErrorState, fitLines, Progress, ScreenHead } from "./ui.js";
 
 /**
  * Colecciones (☰; como la vitrina y la repisa del iPhone, ola 3 de «Una sola Orbital»): los premios y las listas famosas,
@@ -78,7 +78,7 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
     h("span", { class: "showcase__icon", "aria-hidden": "true" }, artEmblem(c.art)
       ? h("img", { class: "showcase__emblem", src: artEmblem(c.art), alt: "", decoding: "async" })
       : svg(ICONS[c.family === "award" ? "trophy" : "list"])),
-    h("span", { class: "showcase__text" }, h("strong", { class: "showcase__name" }, c.title), c.meta && h("span", { class: "showcase__meta" }, c.meta)),
+    h("span", { class: "showcase__text" }, fitLines(h("strong", { class: "showcase__name" }, c.title)) /* regla 16 (QA 7 dic 2026) */, c.meta && h("span", { class: "showcase__meta" }, c.meta)),
     // Sin contar todavía: cuántos títulos tiene; la barra llega con la cuenta (y sin nada visto, vacía: BL-14).
     // BL-13 (25 nov 2026): la barra y la cifra en el mismo renglón, debajo del nombre (antes la cifra, a la derecha del
     // nombre, se lo comía: «Top 250 de IMDb» quedaba en «To…»).

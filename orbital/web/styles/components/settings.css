@@ -38,4 +38,8 @@
 .settings__help { display: flex; align-items: center; gap: var(--space-2); max-width: 66rem; padding-top: var(--space-2); box-shadow: var(--rule-top) var(--color-hairline);
   color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
 .settings__help .icon { flex: none; width: var(--icon-sm); height: var(--icon-sm); }
-.settings__help-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* La ayuda se lee entera (QA 7 dic 2026: con letra muy grande se cortaba a media frase en Idiomas y Reproducción): si no cabe en
+   un renglón pasa al segundo y el pie crece. Con letra grande el pie guarda dos renglones siempre: la lista no brinca al pasar
+   de una ayuda corta a una larga. */
+.settings__help-text { min-width: 0; text-wrap: pretty; }
+:is([data-text-size="large"], [data-text-size="xlarge"]) .settings__help-text { min-height: 2lh; align-content: center; }

@@ -29,11 +29,16 @@ export const Badge = (text, { className = null, large = false, plate = false } =
  */
 export const Veil = (...sides) => h("span", { class: ["veil", ...sides.map((s) => `veil--${s}`)], "aria-hidden": "true" });
 
+/** El botón de un vacío o un error con el foco del mando (`.is-focused.button`, button.css). */
+const focusedIf = (button, on) => { if (on) { button.classList.add("is-focused"); button.setAttribute("aria-current", "true"); } return button; };
+
 /**
  * Algo que no tiene nada, o un error (como DSEmptyState): su ícono, un título que dice qué vas a tener ahí (o qué pasó) y una
  * línea. Sin culpar: nunca «No has…» (C4). `action` (C4/C5): el primer paso, un botón del catálogo con su glifo
  * ({ label, glyph, onPress, variant }); con el mando lo hace la tecla de su glifo (quien lo monta la atiende en su `handle`),
- * con el dedo o el mouse se toca. `tone: "error"`: el ícono en el color de peligro (ErrorState).
+ * con el dedo o el mouse se toca. `tone: "error"`: el ícono en el color de peligro (ErrorState). `action.focused`: el botón lleva
+ * el foco del mando (`.is-focused`), cuando es lo único que se puede hacer en la pantalla (QA 7 dic 2026: Explorar, Películas y
+ * series y TV en vivo sin poder cargar se quedaban sin nada enfocado).
  */
 export const EmptyState = ({ icon = null, title, text = null, className = null, tone = null, action = null }) =>
   h("div", { class: ["empty-state", tone && `empty-state--${tone}`, className], role: tone === "error" ? "alert" : "status" },
@@ -41,16 +46,16 @@ export const EmptyState = ({ icon = null, title, text = null, className = null, 
     h("strong", { class: "empty-state__title" }, title),
     text && h("p", { class: "empty-state__text" }, text),
     action && h("div", { class: "button-row empty-state__action" },
-      Button({ label: action.label, glyph: action.glyph || null, variant: action.variant || "primary", icon: action.icon || null,
-        onPress: action.onPress })));
+      focusedIf(Button({ label: action.label, glyph: action.glyph || null, variant: action.variant || "primary", icon: action.icon || null,
+        onPress: action.onPress }), action.focused)));
 
 /**
  * El error de una pantalla, uno solo en el catálogo (C5, el gemelo de `failure()` de los avisos): qué pasó en palabras de
  * Orbital (`title`), qué no se perdió o qué revisar (`text`, nunca el mensaje crudo del servidor) y «Reintentar», que vuelve a
  * hacer lo mismo (`onRetry`). Con el mando, la tecla de `glyph` (la pantalla la atiende); con el dedo o el mouse, el botón.
  */
-export const ErrorState = ({ title, text = null, onRetry, glyph = null, label = "Reintentar", className = null }) =>
-  EmptyState({ icon: "warning", tone: "error", title, text, className, action: onRetry ? { label, glyph, onPress: onRetry } : null });
+export const ErrorState = ({ title, text = null, onRetry, glyph = null, label = "Reintentar", className = null, focused = false }) =>
+  EmptyState({ icon: "warning", tone: "error", title, text, className, action: onRetry ? { label, glyph, onPress: onRetry, focused } : null });
 
 /**
  * Un filtro puesto, como chip con su × (C7): tocarlo (o hacerle clic) lo quita. Con el mando, el mismo camino está en ☰ (la
@@ -319,7 +324,14 @@ function refitBlock(el) {
   if (!el.isConnected || !el.clientWidth || !overflows(el)) return;
   const min = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fit-line-min")) || 1;
   for (let scale = .95; scale > min - .001 && overflows(el); scale -= .05) el.style.setProperty("--fit-scale", String(Math.max(min, scale)));
-  const words = el.dataset.full.split(/\s+/);
+  // Una línea de datos con « · » suelta primero los datos del final, enteros (como `player_ui.fit` del reproductor): «Bajando en
+  // la nube · 42 %» en vez de «Bajando en la nube · 42 % · Lo…» (QA 7 dic 2026).
+  const parts = el.dataset.full.split(" · ");
+  while (overflows(el) && parts.length > 1) {
+    parts.pop();
+    el.textContent = parts.join(" · ");
+  }
+  const words = el.textContent.split(/\s+/);
   while (overflows(el) && words.length > 1) {
     words.pop();
     el.textContent = `${words.join(" ").replace(/[\s,.:;·–-]+$/, "")}…`;

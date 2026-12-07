@@ -1,5 +1,5 @@
 import { api } from "../core/api.js";
-import { Chip, LineSkeleton, Pill, Progress, SectionHead, Veil } from "./ui.js";
+import { Chip, fitLine, LineSkeleton, Pill, Progress, SectionHead, Veil } from "./ui.js";
 import { ArtFit } from "./art-fit.js";
 import { Card } from "./card.js";
 import { PersonChip } from "./people.js";
@@ -240,7 +240,7 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
       const hidden = r.spoiler && !revealed.has(i);
       return h("article", { class: ["title__review", r.mine && "title__review--mine"], onClick: () => pick("reviews", i) },
         h("header", { class: "title__review-head" },
-          h("strong", { class: "title__review-author" }, r.author),
+          fitLine(h("strong", { class: "title__review-author" }, r.author)), // regla 16: se achica antes de cortarse («Bryan Espitia»)
           r.rating > 0 && h("span", { class: "title__review-stars", "aria-label": `${r.rating} de 5` }, starsOf(r.rating)),
           r.liked && h("span", { class: "title__review-liked", "aria-label": "Te gustó" }, "♥"),
           r.likes > 0 && h("span", { class: "title__review-likes" }, `♥ ${compact.format(r.likes)}`)),

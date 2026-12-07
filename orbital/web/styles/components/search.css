@@ -37,7 +37,8 @@
 /* Vacío: el texto de ayuda empieza justo donde está el cursor (como un campo de iOS): antes empezaba un poco a la derecha y lo
    que escribías aparecía corrido a la izquierda. La caja vacía de lo escrito no ocupa lugar. */
 /* La ayuda en letra de encabezado: «Juego, película o serie» cabe entera en la columna del teclado compacto (P4). */
-.search__placeholder { font-size: var(--type-heading); font-weight: var(--type-heading-weight); letter-spacing: var(--type-heading-tracking); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-faint-on-art); margin-left: calc(var(--gap-caret) - var(--space-2)); } /* justo después del cursor, sin que lo tape (revisión 2, 16) */
+/* Con letra muy grande no cabe en un renglón: pasa al segundo, nunca «Juego, película o s…» (QA 7 dic 2026). */
+.search__placeholder { font-size: var(--type-heading); font-weight: var(--type-heading-weight); letter-spacing: var(--type-heading-tracking); line-height: var(--leading-tight); min-width: 0; overflow: hidden; text-wrap: balance; color: var(--color-text-faint-on-art); margin-left: calc(var(--gap-caret) - var(--space-2)); } /* justo después del cursor, sin que lo tape (revisión 2, 16) */
 .search__query:empty { display: none; }
 .search__query:empty + .search__caret { margin-left: 0; }
 /* Pegado al texto: el campo separa sus piezas (gap) y el cursor parecía un espacio después de lo escrito. */
@@ -54,14 +55,15 @@
   animation: search-sweep var(--duration-loop) var(--ease-sweep) infinite;
 }
 @keyframes search-sweep { from { background-position: -70% 0; } to { background-position: 170% 0; } }
-.search__hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
+/* La ayuda se lee entera: si no cabe, en dos renglones (QA 7 dic 2026: «Escribe el nombre y verás los result…»). */
+.search__hint { min-width: 0; text-wrap: pretty; color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
 
 /* Resultados: la misma tarjeta que en el inicio, a la derecha, en cuadrícula que baja (los grupos uno debajo del otro). */
 .search__results {
   grid-column: 2; grid-row: 1 / -1; min-height: 0;
   display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6);
-  /* Abajo: el pie de la enfocada entero (título en dos líneas + tipo, escalado como la portada), calculado desde la letra. */
-  --caption-room: calc((.55rem + .2rem + 3 * var(--caption-size) * var(--leading-normal)) * var(--card-focus-scale));
+  /* Abajo: el pie de la enfocada entero (título en dos líneas + su dato en otras dos, escalado como la portada), calculado desde la letra. */
+  --caption-room: calc((.55rem + .2rem + 4 * var(--caption-size) * var(--leading-normal)) * var(--card-focus-scale));
   /* Alrededor, lo que crece la enfocada y su anillo (crece desde su esquina de abajo a la izquierda). */
   padding: calc(var(--focus-grow) + var(--space-2)) calc(var(--focus-grow) / 2 + var(--space-2)) var(--space-6) var(--space-2);
   /* A la derecha, el aire de lo que crece sale del margen de la pantalla: la última columna termina donde el teclado empieza

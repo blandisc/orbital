@@ -108,7 +108,15 @@
    el nombre va en dos renglones, como ya iba en Buscar: «Blade Runner…», «Dune: Parte d…» no se distinguían. El nombre solo
    bajo la enfocada (Juegos) sigue en uno, a lo ancho que necesite. */
 .card:not(.card--name-on-focus) .card__caption strong { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: normal; } /* ni «Oppenheime / r»: una palabra no se parte (3 dic 2026) */
-.card__caption span { color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* El dato, en un renglón que se achica y luego se corta en palabra entera (card.js · fitLines); una cuadrícula le da dos (abajo). */
+.card__caption span { color: var(--color-text-muted); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; white-space: normal; overflow-wrap: normal; }
+/* En una cuadrícula el nombre guarda sus dos renglones aunque use uno: los datos de una misma fila quedan a la misma altura (QA 7
+   dic 2026: en Biblioteca los nombres de uno y dos renglones dejaban los datos a distinta altura). El zoom de fitLines encoge
+   también el alto: se compensa. */
+.card-grid .card:not(.card--name-on-focus) .card__caption strong { min-height: calc(2lh / var(--fit-scale, 1)); }
+/* Y el dato, hasta dos renglones (QA 7 dic 2026: «Bajando en la…», «Sin gente que…», «Game Boy Adv…» se cortaban justo en lo
+   útil). La cuadrícula le guarda su lugar: --caption-room-titled en las listas, --caption-room en Buscar. */
+.card-grid .card:not(.card--name-on-focus) .card__caption span { -webkit-line-clamp: 2; }
 /* En la enfocada, el héroe ya dice "Jugado hace…" en grande. */
 .is-focused.card .card__chip, .card--dimmed .card__chip { opacity: 0; } /* filas inactivas: no asoman */
 .card__chip { transition: opacity var(--duration-fast) var(--ease-out); }
@@ -156,8 +164,9 @@
 }
 .card__title {
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-  font-size: var(--type-label-large); font-weight: var(--type-label-large-weight); line-height: var(--leading-title); overflow-wrap: break-word; hyphens: auto; }
-.card__subtitle { color: var(--color-text-muted); font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* una línea: el nombre es lo que importa */
+  font-size: var(--type-label-large); font-weight: var(--type-label-large-weight); line-height: var(--leading-title); overflow-wrap: normal; } /* una palabra no se parte («Supersta / rs»): fitLines la achica */
+/* Un renglón (el nombre es lo que importa); si no cabe ni achicado, dos, y luego palabra entera (card.js · fitLines). */
+.card__subtitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--color-text-muted); font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking); }
 /* Lo que te falta de algo a medias («T2 E3 · quedan 12 min») sobre un póster con el nombre encima: entero
    (P4, pasada del 10 nov: «Seguir viendo» de Películas y series y Buscar decían «T2 E3 · queda…» y «quedan 1 h 10…»); en los
    renglones que necesite (hasta tres, en la portada chica de 1280 × 800). */

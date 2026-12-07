@@ -6,7 +6,7 @@ import { trimmedLogo } from "../core/foryou.js";
 import { comingCountdown } from "../core/media-plan.js";
 import { Button } from "./button.js";
 import { appIcon } from "./card.js";
-import { Eyebrow, Pill, PlatformMark } from "./ui.js";
+import { Eyebrow, fitLines, Pill, PlatformMark } from "./ui.js";
 import { eyebrowOf } from "./tiles.js";
 import { reasonOnly } from "../core/format.js";
 
@@ -115,9 +115,15 @@ export function createHero({ onAction, onKind = null, onTool = null }) {
 
   function fill(item, glyphs, runningId) {
     if (!item) {
+      // Sin nada enfocado (Películas y series cargando o sin poder cargar) el destacado queda vacío: antes decía «Orbital» y se
+      // quedaba con el logo de lo último que mostró (el de Hades, un juego, sobre las películas; QA 7 dic 2026).
       mount(eyebrow);
-      title.textContent = "Orbital";
+      title.textContent = "";
+      logo.hidden = true;
+      logo.removeAttribute("src");
       mount(facts);
+      description.textContent = "";
+      description.hidden = true;
       mount(actions);
       return;
     }
@@ -138,6 +144,8 @@ export function createHero({ onAction, onKind = null, onTool = null }) {
     title.classList.toggle("award-wordmark--silver", award === "silver");
     title.classList.toggle("award-wordmark--bronze", award === "bronze");
     if (award) title.textContent = wordmark(item.title);
+    if (title.dataset.long === "1" && !award) fitLines(title); // dos renglones y, si no cabe, palabra entera (hero.css)
+    else { delete title.dataset.fitLines; title.classList.remove("fit-line"); title.style.removeProperty("--fit-scale"); }
     title.hidden = false;
     logo.hidden = true;
     // El logo recortado y guardado por Orbital (/api/foryou/logo), no el original de internet: carga al instante.
@@ -180,7 +188,8 @@ export function createHero({ onAction, onKind = null, onTool = null }) {
       const c = item.collection || {};
       list.splice(0, list.length, ...[where, ...[c.detail, c.count != null && `${c.count} títulos`].filter(Boolean).map((text) => h("span", {}, text))].filter(Boolean));
     }
-    mount(facts, list.flatMap((node, i) => (i ? [h("span", { class: "hero__fact-sep", "aria-hidden": "true" }, "·"), node] : [node])));
+    // Cada dato con su «·» delante en una sola pieza: el renglón parte entre datos (hero.css · .hero__facts).
+    mount(facts, list.map((node, i) => (i ? h("span", { class: "hero__fact-pair" }, h("span", { class: "hero__fact-sep", "aria-hidden": "true" }, "·"), node) : node)));
 
     const alt = alternativeRunner(item);
     // Películas y series: X abre la ficha (episodios, desde el principio, elegir fuente). MN-A (Fernando, 27 nov 2026): sin su
