@@ -158,6 +158,7 @@ public final class DecideModel: ObservableModel {
         // Antes se esperaba a Trakt (hasta 4 s) antes de enseñar nada.
         watched = services.kv.data(Self.watchedKey).flatMap { try? JSONDecoder().decode([String].self, from: $0) }.map(Set.init)
         details = services.kv.data(Self.detailsKey).flatMap { try? JSONDecoder().decode([String: Detail].self, from: $0) } ?? [:]
+        if let saved = rememberedTime(), let t = saved { time = t; timeChosen = true }
         recentSourceIDs = services.kv.data(Self.recentKey).flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? []
         if let trakt = services.trakt, trakt.linked {
             let kv = services.kv

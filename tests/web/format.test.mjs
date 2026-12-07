@@ -193,3 +193,13 @@ test("Decide por mí, como el iPhone (Fernando, 3 dic 2026): varios premios a la
   assert.deepEqual(warmFor({ rating: "7", sources: "trakt,tmdb" }), { letterboxd: false, tmdb: true, imdb: false });
   assert.deepEqual(warmFor({ fame: "gems", sources: "imdb,trakt" }), { letterboxd: false, tmdb: true, imdb: false });
 });
+
+test("RT-B: Decide recuerda el tiempo elegido el resto del día; al siguiente, el de siempre", async () => {
+  const { rememberedTime } = await import("../../orbital/web/js/components/decide.js");
+  const now = new Date(2026, 11, 7, 22, 30);
+  assert.equal(rememberedTime({ time: "short", day: "2026-12-07" }, now), "short");
+  assert.equal(rememberedTime({ time: "any", day: "2026-12-07" }, now), "any"); // «Cualquier duración» elegida también cuenta
+  assert.equal(rememberedTime({ time: "short", day: "2026-12-06" }, now), "any"); // otro día: el de siempre
+  assert.equal(rememberedTime({ time: "raro", day: "2026-12-07" }, now), "any");
+  assert.equal(rememberedTime(null, now), "any");
+});

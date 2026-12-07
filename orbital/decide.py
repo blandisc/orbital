@@ -172,6 +172,10 @@ def pick(order: list[dict], *, time: str, mood: str | None = None, genres: set[s
         if not matches(item.get("genres") or d.get("genres") or [], mood, genres or set()):
             continue
         (fitting if fits(item.get("runtime") or d.get("minutes"), time) else near).append(item)
+    if time == "long":
+        # LG-A (Fernando, 7 dic 2026): «Sin prisa» no filtra, pero lo más largo va primero (orden estable; sin duración, al
+        # final). Las series cuentan por episodio. Antes de `arrange`, que solo baja lo de fuera de tus plataformas.
+        fitting.sort(key=lambda i: -(i.get("runtime") or details.get(i["meta_id"], {}).get("minutes") or 0))
     picked = (arrange(fitting) if arrange else fitting)[:count]
     if not closest:  # DT-A (Fernando, 7 dic 2026, como el iPhone): elegiste el tiempo; lo que no cabe no se propone
         return picked

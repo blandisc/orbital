@@ -87,7 +87,7 @@ extension DecideModel {
         case .kind: kind = nil
         case .decades: decades = []
         case .rating: minRating = 0
-        case .time(let t): time = t; timeChosen = true
+        case .time(let t): setTime(t)
         case .lists: sourceIDs = []
         case .letterboxd: minLetterboxd = 0
         case .fame: fame = .any
@@ -151,7 +151,8 @@ extension DecideModel {
             self.lead = nil
             let seen = includeWatched ? [] : (watched ?? [])
             if let s = pool.first(where: { $0.imdb == lead }), !notToday().contains(lead), !pendingDismissals.contains(lead),
-               !seen.contains(lead), kind == nil || s.kind == kind {
+               !seen.contains(lead), kind == nil || s.kind == kind,
+               !timeChosen || Self.fits(s.runtime ?? details[lead]?.minutes, time) {   // RT-B: con el tiempo recordado, solo si cabe
                 shown.insert(lead)
                 found = [s] + found.filter { $0.imdb != lead }.prefix(max(0, found.count - 1))
             }

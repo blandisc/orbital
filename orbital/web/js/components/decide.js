@@ -5,6 +5,7 @@ import { clock, duration, genres as genreNames, withoutRank } from "../core/form
 import { ICONS } from "../core/icons.js";
 import { sized } from "../core/images.js";
 import { settler } from "../core/motion.js";
+import { storage } from "../core/storage.js";
 import { tokenMs } from "../core/tokens.js";
 import { Button } from "./button.js";
 import { Card } from "./card.js";
@@ -148,7 +149,7 @@ export function DecideInfo(p, { eyebrow, facts }) {
    desmarca. «De dónde», solo del iPhone. */
 const QUESTIONS = [
   { id: "kind", label: "Qué tipo", options: [["", "Todo"], ["movie", "Películas"], ["series", "Series"]] },
-  { id: "time", label: "Duración", options: [["any", "Cualquier duración"], ["short", "30 min"], ["hour", "1 h"], ["long", "2 h o más"]] },
+  { id: "time", label: "Duración", options: [["any", "Cualquier duración"], ["short", "30 min"], ["hour", "1 h"], ["long", "Sin prisa"]] },
   { id: "mood", label: "Ánimo", options: [["", "Cualquiera"], ["light", "Ligero"], ["intense", "Intenso"], ["think", "Para pensar"], ["together", "En pareja"]] },
   { id: "rating", label: "Calificación", options: [["", "Cualquiera"], ["6", "6+"], ["7", "7+"], ["8", "8+"]] },
   { id: "sources", label: "Con que cumpla una basta", multi: true, atLeastOne: true, summary: false,
@@ -159,6 +160,14 @@ const QUESTIONS = [
     options: [["oscar", "Óscar"], ["emmy", "Emmy"], ["globe", "Globos de Oro"], ["palm", "Cannes"], ["bafta", "BAFTA"], ["ariel", "Ariel"]] },
 ];
 const DEFAULT = { time: "any", mood: "", kind: "", rating: "", sources: "imdb,trakt", letterboxd: "", fame: "", awards: "" };
+/** RT-B (Fernando, 7 dic 2026, como el iPhone): el tiempo que elegiste se queda el resto del día; al día siguiente, el de
+ * siempre. «Cualquier duración» elegida también cuenta. Se guarda solo en esta TV (es estado de cada app). */
+const TIME_KEY = "orbital.decide.time";
+const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export function rememberedTime(saved, now = new Date()) {
+  return saved && saved.day === today(now) && QUESTIONS.find((q) => q.id === "time").options.some(([v]) => v === saved.time) ? saved.time : DEFAULT.time;
+}
+const rememberTime = (time) => storage.set(TIME_KEY, { time, day: today() });
 /** Las respuestas marcadas de una pregunta de varias («imdb,trakt» → ["imdb", "trakt"]), en el orden de sus opciones. */
 const picked = (q, choice) => q.options.map(([v]) => v).filter((v) => (choice[q.id] || "").split(",").includes(v));
 /** Marca o desmarca una de varias; con `atLeastOne`, la última no se quita (como el iPhone con «según»). */
@@ -361,10 +370,11 @@ export function createDecide({ load, skip, warm = null, dismiss = null, unskip =
 
   /** En el panel, A: elige esa respuesta (o «Quitar filtros»); la propuesta cambia al cerrarlo. */
   function answer() {
-    if (row === QUESTIONS.length) { choice = { ...DEFAULT }; row = 0; option = 0; }
+    if (row === QUESTIONS.length) { choice = { ...DEFAULT }; rememberTime(choice.time); row = 0; option = 0; }
     else {
       const q = QUESTIONS[row];
       choice = { ...choice, [q.id]: q.multi ? toggle(q, choice, q.options[option][0]) : q.options[option][0] };
+      if (q.id === "time") rememberTime(choice.time);
       const want = warmFor(choice);
       if (warm && (want.letterboxd || want.tmdb || want.imdb)) warm(want); // al cerrar el panel ya estarán (o casi)
     }
@@ -449,7 +459,7 @@ export function createDecide({ load, skip, warm = null, dismiss = null, unskip =
 
   function open() {
     cancelExit();
-    choice = { ...DEFAULT };
+    choice = { ...DEFAULT, time: rememberedTime(storage.get(TIME_KEY, null)) };
     picks = [];
     seen = new Map();
     index = 0;

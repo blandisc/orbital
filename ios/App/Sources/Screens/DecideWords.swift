@@ -104,7 +104,7 @@ struct DecideWords {
     }
 
     func timeName(_ t: DecideModel.Time) -> String {
-        switch t { case .short: tr("30 min"); case .hour: tr("1 h"); case .long: tr("2 h o más") }
+        switch t { case .short: tr("30 min"); case .hour: tr("1 h"); case .long: tr("Sin prisa") }
     }
 
     /// La cápsula del tiempo: el que elegiste o «Cualquier duración» (F3: el de la hora no filtra y no se enseña puesto).
