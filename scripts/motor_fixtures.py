@@ -68,14 +68,24 @@ FORMAT = {
 }
 
 
-def dump(path: Path, what: str, cases: list[dict]) -> None:
+# FR-5 A: solo en plataformas.json (los otros JSON no cambian).
+PLATFORMS_FORMAT = {
+    "platforms": "FR-5 A: las marcas de tus plataformas («netflix», «disney», «hbo», «prime», «appletv», «paramount», "
+                 "«crunchyroll»); vacía, ninguna (todo como antes). Dónde está un título: la marca de su lista (`brand`, o "
+                 "«chart:<marca>» y «jw:<marca>» en `source`) y la `brand` del título; lo de fuera = en alguna lista de "
+                 "plataforma y en ninguna tuya, sin contar lo que sale en una lista tuya (`top: false`)",
+    "away_every": "en los Tops y el descubrimiento, de cada 3 lugares de la cola el tercero es de fuera (si queda de lo otro)",
+}
+
+
+def dump(path: Path, what: str, cases: list[dict], extra: dict | None = None) -> None:
     old = {}
     if path.exists():
         old = {c["name"]: c.get("expected") for c in json.loads(path.read_text(encoding="utf-8"))["cases"]}
     for c in cases:
         c["expected"] = old.get(c["name"])
     path.parent.mkdir(parents=True, exist_ok=True)
-    data = {"about": {"what": what, "format": FORMAT}, "cases": cases}
+    data = {"about": {"what": what, "format": {**FORMAT, **(extra or {})}}, "cases": cases}
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
@@ -211,4 +221,37 @@ dump(OUT / "mosaico.json", "El mosaico de Para ti de un turno (arrange_mosaic): 
      "descartado, Tops a lo más 3 de cada 10 videos (en enteros), uno de cada cinco de descubrimiento (lo nunca mostrado "
      "primero) y tres videos por cada dos juegos (`games` puede venir vacío). Cada lista rota por cansancio, puestos de 8 en 8, "
      "revuelto FNV del turno y, al último, su lugar.", cases)
+
+# ---------------------------------------------------------------- tus plataformas (FR-5 A)
+def fresh(n, brand=None):
+    item = v(8000 + n, "nuevo")
+    return {**item, "brand": brand} if brand else item
+
+
+plat_discovery = [fresh(0, "netflix"), fresh(1, "disney"), fresh(2), fresh(3, "hbo"), fresh(4, "netflix"), fresh(5, "disney"),
+                  fresh(6), fresh(7, "netflix")]
+plat_base = {**base, "discovery": plat_discovery, "platforms": []}
+# Lo tuyo que también está en un Top de fuera: tu watchlist trae el N.º 1 de Netflix.
+mine_in_top = batches_of()
+mine_in_top[1] = {**mine_in_top[1], "items": [v(4000, "watchlist"), *mine_in_top[1]["items"]]}
+cases = [
+    {"name": "sin plataformas: idéntico a hoy", "input": plat_base},
+    {"name": "con Disney+: lo de Netflix y HBO baja; lo de Disney+ y lo que no se sabe, no", "input": {**plat_base, "platforms": ["disney"]}},
+    {"name": "con Netflix y HBO Max", "input": {**plat_base, "platforms": ["netflix", "hbo"]}},
+    {"name": "con una que no trae listas (Prime Video): todo lo de plataforma es de fuera y baja suave, sin desaparecer",
+     "input": {**plat_base, "platforms": ["prime"]}},
+    {"name": "lo tuyo nunca baja (tu watchlist trae el N.º 1 de Netflix)", "input": {**plat_base, "batches": mine_in_top,
+                                                                                    "platforms": ["disney"]}},
+    {"name": "sin Trakt: el tope cede igual, con lo de tus plataformas primero", "input": {**plat_base, "batches": [
+        {"source": "continue", "top": False, "items": [v(7000 + n, "continuar") for n in range(3)]}, *batches_of()[3:]],
+        "platforms": ["hbo"]}},
+    {"name": "la marca de la lista en `brand` (lo popular de una plataforma en TMDB)", "input": {**plat_base, "batches": [
+        *batches_of()[:3], {"source": "netflix", "brand": "netflix", "top": True, "items": [v(4300 + n, "tmdb") for n in range(10)]},
+        *batches_of()[4:]], "platforms": ["netflix"]}},
+]
+dump(OUT / "plataformas.json", "Tus plataformas (FR-5 A) en el mosaico de Para ti: arrange_mosaic con `platforms`. Sin "
+     "plataformas, lo mismo que hoy (el primer caso es el de mosaico.json con otro descubrimiento). Con plataformas, lo que se "
+     "sabe que solo está en otras (`away`: known_platforms + away_from) baja en los Tops y el descubrimiento (platforms_first: "
+     "de cada tres lugares, uno de fuera); lo tuyo nunca baja. Lo esperado trae `keys` (el mosaico) y `away` (ordenadas).", cases,
+     PLATFORMS_FORMAT)
 print("ok")

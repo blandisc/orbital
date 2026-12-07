@@ -125,3 +125,48 @@ def test_mosaic_cases_keep_the_rules(case):
     if fresh:
         slots = videos[motor.DISCOVERY_EVERY - 1::motor.DISCOVERY_EVERY]
         assert sum(1 for k in slots if k in fresh) >= min(len(slots), len(fresh)) - 1
+
+
+# ---------------------------------------------------------------- tus plataformas (FR-5 A)
+def _platforms_solve(i):
+    fatigue = motor.fatigue_map(i["impressions"], i["turn"]["start"])
+    out = motor.arrange_mosaic(i["batches"], i["games"], turn=i["turn"]["number"], fatigue=fatigue, watched=i["watched"],
+                               hidden=i["hidden"], discovery=i["discovery"], size=i["size"], per_source=i["per_source"],
+                               platforms=i["platforms"])
+    away = motor.away_from(motor.known_platforms(i["batches"], i["discovery"]), i["platforms"],
+                           keep=[x for b in i["batches"] if not b["top"] for x in b["items"]])
+    return {"keys": [x["key"] for x in out], "away": sorted(away)}
+
+
+def test_platforms():
+    run_cases("plataformas", _platforms_solve)
+
+
+def test_without_platforms_the_mosaic_is_the_same_as_today():
+    """Sin plataformas marcadas, el mosaico es el de siempre: el mismo que sin el parámetro."""
+    for case in load("plataformas")["cases"]:
+        i = case["input"]
+        if i["platforms"]:
+            continue
+        fatigue = motor.fatigue_map(i["impressions"], i["turn"]["start"])
+        before = motor.arrange_mosaic(i["batches"], i["games"], turn=i["turn"]["number"], fatigue=fatigue, watched=i["watched"],
+                                      hidden=i["hidden"], discovery=i["discovery"], size=i["size"], per_source=i["per_source"])
+        assert case["expected"]["keys"] == [x["key"] for x in before] and case["expected"]["away"] == []
+
+
+@pytest.mark.parametrize("case", load("plataformas")["cases"], ids=lambda c: c["name"])
+def test_platforms_cases_keep_the_rules(case):
+    """Lo de fuera baja sin desaparecer, lo tuyo nunca es de fuera y las reglas del mosaico siguen (Tops ≤ 30 %)."""
+    i, keys, away = case["input"], case["expected"]["keys"], set(case["expected"]["away"])
+    mine = {motor.title_id(x) for b in i["batches"] if not b["top"] for x in b["items"]}
+    assert not away & mine
+    if not i["platforms"]:
+        assert not away
+        return
+    without = motor.arrange_mosaic(i["batches"], i["games"], turn=i["turn"]["number"], fatigue={}, watched=i["watched"],
+                                   hidden=i["hidden"], discovery=i["discovery"], size=i["size"], per_source=i["per_source"])
+    placed = lambda ks: [n for n, k in enumerate(ks) if motor.title_id({"key": k}) in away]  # noqa: E731
+    shown, before = placed(keys), placed([x["key"] for x in without])
+    assert len(shown) <= len(before), "lo de fuera no sale más que antes"
+    if before:
+        assert shown, "baja sin desaparecer"

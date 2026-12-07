@@ -14,6 +14,9 @@ debe correr los mismos JSON (M-A, docs/producto/paridad-registro.md).
   * La banda «Para esta noche»: el ánimo cambia por turno (nunca el mismo que el turno anterior, si hay otro) y dentro del
     ánimo rota con el cansancio, no siempre los primeros cinco.
   * «Porque viste»: la semilla del día entre hasta 12, saltando las usadas los últimos 5 días.
+  * Tus plataformas (FR-5 A): si marcaste las tuyas, lo que se sabe que solo está en otras baja, suave: en los Tops y el
+    descubrimiento, de cada tres lugares dos van a lo que sí puedes ver (o no se sabe dónde está) y uno a lo de fuera. Lo tuyo
+    (tus listas, tu biblioteca, lo que dejaste a medias) nunca baja. Sin plataformas marcadas, todo igual que antes.
 """
 
 from __future__ import annotations
@@ -36,6 +39,7 @@ MOSAIC_MIN_VIDEOS = 24  # con poco de lo tuyo (sin Trakt), el tope cede hasta te
 RANK_BUCKET = 8  # dentro del mismo cansancio, los mejores puestos de cada lista van primero (de 8 en 8)
 SEEDS_MAX = 12  # «Porque viste»: entre hasta 12 semillas
 SEED_REST_DAYS = 5  # sin repetir la de los últimos 5 días
+AWAY_EVERY = 3  # FR-5 A: lo de fuera de tus plataformas, a lo más uno de cada tres lugares de su cola (mientras haya de lo otro)
 
 
 # ---------------------------------------------------------------- el día y el turno
@@ -118,13 +122,74 @@ def rotated(items: list[dict], turn: int, fatigue: dict[str, int], *, keep_rank:
     return [i for _, i in sorted(keyed, key=lambda pair: pair[0])]
 
 
+# ---------------------------------------------------------------- tus plataformas (FR-5 A)
+def brand_of(batch: dict) -> str:
+    """La plataforma de una lista: su `brand`, o la de su id («chart:netflix», «jw:hbo» → «netflix», «hbo»). "" si no es de
+    una plataforma."""
+    brand = batch.get("brand")
+    if isinstance(brand, str) and brand:
+        return brand
+    head, _, tail = str(batch.get("source") or "").partition(":")
+    return tail if head in ("chart", "jw") and tail else ""
+
+
+def known_platforms(batches: Iterable[dict], discovery: Iterable[dict] = ()) -> dict[str, set[str]]:
+    """Dónde se sabe que está cada título ({title_id: {plataformas}}), de lo que ya está en las listas: el Top 10 o las
+    tendencias de una plataforma (`brand_of`) y lo que trae su `brand` (lo nuevo de una plataforma). Lo que no sale en
+    ninguna lista de plataforma no está: no se sabe dónde está."""
+    where: dict[str, set[str]] = {}
+    for b in batches:
+        brand = brand_of(b)
+        for i in b.get("items") or []:
+            for found in (brand, i.get("brand")):
+                if isinstance(found, str) and found:
+                    where.setdefault(title_id(i), set()).add(found)
+    for i in discovery:
+        if isinstance(i.get("brand"), str) and i["brand"]:
+            where.setdefault(title_id(i), set()).add(i["brand"])
+    return where
+
+
+def away_from(where: dict[str, set[str]], platforms: Iterable[str], keep: Iterable[str] = ()) -> set[str]:
+    """Los títulos que se sabe que solo están fuera de tus plataformas (en alguna lista de plataforma, en ninguna tuya),
+    menos `keep` (lo tuyo: siempre se puede ver). Sin plataformas marcadas, ninguno."""
+    mine = set(platforms)
+    if not mine:
+        return set()
+    keep = {title_id(k) for k in keep}
+    return {k for k, brands in where.items() if brands and not brands & mine and k not in keep}
+
+
+def platforms_first(items: list[dict], away: set[str]) -> list[dict]:
+    """FR-5 A, suave: lo de fuera de tus plataformas baja sin desaparecer. Cada uno en su orden; de cada `AWAY_EVERY` lugares,
+    el último es de fuera (si hay de lo otro); acabado lo otro, sigue lo de fuera. Sin `away`, la misma lista."""
+    if not away:
+        return items
+    inside = [i for i in items if title_id(i) not in away]
+    outside = [i for i in items if title_id(i) in away]
+    out: list[dict] = []
+    a = b = 0
+    while a < len(inside) or b < len(outside):
+        if b < len(outside) and (a >= len(inside) or len(out) % AWAY_EVERY == AWAY_EVERY - 1):
+            out.append(outside[b])
+            b += 1
+        else:
+            out.append(inside[a])
+            a += 1
+    return out
+
+
 # ---------------------------------------------------------------- el mosaico
 def arrange_mosaic(batches: list[dict], games: list[dict], *, turn: int, fatigue: dict[str, int], watched: Iterable[str] = (),
-                   hidden: Iterable[str] = (), discovery: Sequence[dict] = (), size: int = 96, per_source: int = 16) -> list[dict]:
+                   hidden: Iterable[str] = (), discovery: Sequence[dict] = (), size: int = 96, per_source: int = 16,
+                   platforms: Iterable[str] = ()) -> list[dict]:
     """El mosaico de un turno. `batches`: [{source, top, items}] (lo tuyo y los Tops, cada una en su orden); `games`: tus
     juegos (ya elegidos); `discovery`: de dónde sale lo nuevo (crítica, joyas ocultas, nuevo en tus plataformas). `size`: cuántas
     piezas (la TV usa 96; no depende de la pantalla: la pantalla solo decide cuántas se ven a la vez). Todo se compara por
-    `title_id` (lo visto, lo descartado y lo ya puesto): `watched` son IMDb y `hidden`, claves o IMDb."""
+    `title_id` (lo visto, lo descartado y lo ya puesto): `watched` son IMDb y `hidden`, claves o IMDb. `platforms`: las tuyas
+    (FR-5 A); en los Tops y el descubrimiento, lo que se sabe que solo está en otras baja (`platforms_first`)."""
+    away = away_from(known_platforms(batches, discovery), platforms,
+                     keep=[i for b in batches if not b.get("top") for i in b["items"]])
     watched = set(watched)
     hidden = {title_id(h) for h in hidden}
     seen: set[str] = set()
@@ -141,8 +206,10 @@ def arrange_mosaic(batches: list[dict], games: list[dict], *, turn: int, fatigue
     top_keys = {title_id(i) for b in batches if b.get("top") for i in b["items"]}
     mine = _interleave([take(b["items"]) for b in batches if not b.get("top")])
     queues = {"mine": iter([i for i in mine if title_id(i) not in top_keys]),
-              "tops": iter([i for i in mine if title_id(i) in top_keys] + _interleave([take(b["items"]) for b in batches if b.get("top")])),
-              "fresh": iter(_fresh_first(rotated([i for i in discovery if fits(i)], turn, fatigue, keep_rank=False), fatigue))}
+              "tops": iter(platforms_first([i for i in mine if title_id(i) in top_keys]
+                                           + _interleave([take(b["items"]) for b in batches if b.get("top")]), away)),
+              "fresh": iter(platforms_first(_fresh_first(rotated([i for i in discovery if fits(i)], turn, fatigue, keep_rank=False),
+                                                         fatigue), away))}
     ahead: dict[str, dict | None] = {}
 
     def peek(name: str) -> dict | None:
