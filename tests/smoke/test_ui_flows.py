@@ -211,9 +211,20 @@ def test_touched_piece_is_never_cut(browser, server):  # noqa: F811
         touch("touchEnd")
         page.wait_for_timeout(1500)
 
+    def still():
+        """La pantalla quieta: filas y foco en el mismo lugar cinco lecturas seguidas (en la CI de Windows las filas de Películas
+        y series seguían acomodándose después de los tiempos fijos y el póster tocado se movía 539 px; dic 2026)."""
+        page.wait_for_function("""() => { const s = document.querySelector('.screen:not([hidden])') || document.body;
+          const r = e => e ? Math.round(e.getBoundingClientRect().top) + ',' + Math.round(e.getBoundingClientRect().left) : '-';
+          const v = [scrollY, ...[...s.querySelectorAll('.shelf__row, .home__row')].slice(0, 4).map(r), r(document.querySelector('.is-focused'))].join('|');
+          if (window.__lay === v) window.__layN = (window.__layN || 0) + 1; else { window.__lay = v; window.__layN = 0; }
+          return window.__layN >= 5; }""", polling=100, timeout=10000)
+
     cuts = {}
     for name, x, y in [("Inicio · la orilla de A continuación", 1180, 520)]:
+        still()
         tap(x, y)
+        still()
         if found := page.evaluate(FOCUS_CLIP):
             cuts[name] = found
     # El Inicio sube con el dedo: las consolas, enteras y sin su asomo desvanecido. Con la saga (SG-B) y el momento (MO-A) hay
@@ -224,7 +235,9 @@ def test_touched_piece_is_never_cut(browser, server):  # noqa: F811
             break
     assert page.evaluate("() => !document.querySelector('.home').classList.contains('home--peek')")
     tap(784, 63, wait=2000)  # Películas y series
+    still()
     tap(1240, 560)
+    still()
     if found := page.evaluate(FOCUS_CLIP):
         cuts["Películas y series · la orilla de una fila"] = found
     page.keyboard.press("q")  # Juegos, en una tele chica (varias filas): bajar con el mando, regresar con el dedo
