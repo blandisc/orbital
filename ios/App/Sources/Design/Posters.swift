@@ -51,8 +51,8 @@ struct PosterView: View {
         else if bleed { art.clipped().accessibilityLabel(Text(title)) }
         else {
             art
-                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous).stroke(DS.hairline))
+                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous).stroke(DS.hairline))
                 .macPosterBounds()   // RP2: su enlace le dibuja el marco del foco de la TV y ▶ ＋ al pasar el puntero (solo Mac)
                 .accessibilityLabel(Text(title))
         }
@@ -130,7 +130,7 @@ struct PosterView: View {
                     }
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
             .accessibilityHidden(true)
     }
 
@@ -140,11 +140,11 @@ struct PosterView: View {
                 switch phase {
                 case .success(let image): image.resizable().scaledToFit()   // sin redondear: las esquinas del arte se ven completas
                 case .failure where !primaryFailed && fallback != nil:   // el arte de la TV no cargó: el póster de siempre
-                    frame.clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous)).onAppear { primaryFailed = true }
-                default: frame.clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous))
+                    frame.clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)).onAppear { primaryFailed = true }
+                default: frame.clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
                 }
             }
-        } else { frame.clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous)) }
+        } else { frame.clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)) }
     }
 
     /// El fondo marca el tamaño: con proporción, la del póster; sin ella, todo lo que le den.
@@ -216,9 +216,9 @@ struct PosterCard: View {
 
     var body: some View {
         #if MAC_DRIVE
-        if MacDrive.litePoster { bodyContent } else { bodyContent.pointerHover(.lift, radius: DS.Radius.md) }
+        if MacDrive.litePoster { bodyContent } else { bodyContent.pointerHover(.lift, radius: DS.Radius.card) }
         #else
-        bodyContent.pointerHover(.lift, radius: DS.Radius.md)
+        bodyContent.pointerHover(.lift, radius: DS.Radius.card)
         #endif
     }   // el realce sigue la esquina del póster (D14)
     @ViewBuilder private var bodyContent: some View {

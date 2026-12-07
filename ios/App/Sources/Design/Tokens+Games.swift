@@ -1,4 +1,5 @@
 import SwiftUI
+import OrbitalCore
 
 /// Las medidas de los juegos en el iPhone (Ultra; `docs/producto/emulacion-iphone/plan-pantallas.html`): portadas, mosaicos de
 /// consola, la ficha y los botones en pantalla. Todo lo demás sale de los tokens de siempre.
@@ -105,7 +106,7 @@ extension DS {
         /// El gatillo de abajo (LT/RT) es más corto que el bumper; la píldora «Orbital» y la de Start.
         static let previewPill = CGSize(width: 96, height: 30)
         /// Cuánto se achica un botón al tocarlo en la vista previa.
-        static let previewPressed: CGFloat = 0.88
+        static let previewPressed = DS.Press.firm
         /// Qué parte del tamaño de verdad ocupa el control en la vista previa (a escala completa se amontonaba) y cuánto se
         /// separan A B X Y para que su vidrio no se funda en uno solo.
         static let previewPadShare: CGFloat = 0.8, previewFaceSpread: CGFloat = 1.2
@@ -184,7 +185,7 @@ extension DS {
         /// Sin avance en este rato: «Está tardando más de lo normal» (como la TV, a los 8 s).
         static let launchSlowAfter: Duration = .seconds(8)
         /// Listo: la caja se acerca y se va, la órbita se abre y se apaga y todo se funde a negro; la app entra en ese negro.
-        static let launchReveal: Duration = .milliseconds(700)
+        static let launchReveal: Duration = .seconds(DesignTokens.Motion.tint)
         static let launchRevealScale: CGFloat = 1.06, launchRevealOrbitScale: CGFloat = 1.18
         static let launchFlashOpacity = 0.22
         /// El destello llega a lo más en este rato y luego se apaga.

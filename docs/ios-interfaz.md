@@ -58,6 +58,13 @@ Ajustes en tu foto, en la esquina derecha de Inicio (siempre a la derecha, en to
 - **Prueba automática** (`swift test`): los valores de `Palette` coinciden con `palette.json` (misma idea
   que la prueba que ya existe entre `tokens.css` y `player_ui.py`), y ningún archivo de pantalla escribe un
   color, tamaño o duración a mano.
+  **Un valor, un nombre** (DS-1 a DS-3, Fernando, 7 dic 2026): al tocar, todo se hunde con la misma escala
+  (`DS.Press.soft/base/firm`) y lo elegido crece con `DS.Lift.sm/md`; las animaciones duran lo de `DS.Motion` /
+  `DesignTokens.Motion` (una duración igual a un token se escribe con el token; una coreografía con rebote propio va en
+  `allowedTimings` con su motivo); las esquinas son por papel: `DS.Radius.card` (8) para pósters, tarjetas y entradas y
+  `DS.Radius.sheet` (16) para hojas y arte grande (xs…xxl quedan como alias de `design/tokens.json`, que comparte la TV).
+  Antes había ocho «al presionar», duraciones repetidas con otro nombre y pósters con `sm` o `md` al azar.
+  `DesignRulesTests+Press`, `+Timing` (`testLasDuracionesSalenDeDesignTokens`, `testUnValorUnNombre`) y `+Radius` lo vigilan.
 - El fondo toma el tono del título (como `--art-tint`), calculado del póster.
 - **Bordes** (I12, revisión del 10 nov 2026): todo cambio de interfaz se mira en tres condiciones antes de darlo por
   hecho: el iPhone grande normal, el iPhone SE, y el SE con letra de accesibilidad grande en modo claro. Nada cortado

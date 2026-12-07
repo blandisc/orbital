@@ -39,7 +39,7 @@ extension DS {
         /// «Cómo lo ves»: el póster de lo que suena, arriba.
         static let watchPoster: CGFloat = 60
         /// Al tocar: la tecla se hunde a esta escala y la flecha del pad que se mandó crece a esta.
-        static let keyPress: CGFloat = 0.94, arrowFlash: CGFloat = 1.3
+        static let keyPress = DS.Press.firm, arrowFlash: CGFloat = 1.3
         /// Desde qué ancho de ventana el control va en un panel fijo a la derecha (iPad horizontal, Mac) en vez de una
         /// tarjeta: el iPad de pie (de 820 a 1024 pt) se queda con la tarjeta, que no aprieta el contenido.
         /// El iPhone Duo abierto y acostado (951 pt) también lleva panel, aunque mida menos (DU4-A, 26 nov 2026: `duoBook`
