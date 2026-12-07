@@ -450,7 +450,7 @@ export function emulatorsMenu({ mode = "avisar", items = [], installing = false,
 export function phoneGamesMenu({ games = [], cloud } = {}) {
   // Plan de juegos integrados, fase 3: cada problema con su nombre, qué hacer y cómo volver a revisar.
   // Fase 8: con el permiso, todo juego listo sube solo a tu OneDrive (JM1-A) para bajarlo fuera de casa; la fila dice
-  // cómo va y «Quitar de tu OneDrive» lo saca (ya no vuelve a subir solo hasta «Llevar conmigo»).
+  // cómo va y «No guardar en OneDrive» lo saca (OD-B, 4 dic 2026: las palabras del iPhone; «guardar» y «bajar», sin «subir»).
   const VALUE = { huella: "Preparando", demasiados: "Demasiados archivos", mac: "Desde la Mac", preparar: "Falta preparar" };
   const HINT = { huella: "La TV revisa el juego una vez; en un momento queda listo" };
   const ready = games.filter((g) => g.state === "listo");
@@ -464,11 +464,11 @@ export function phoneGamesMenu({ games = [], cloud } = {}) {
     const c = g.cloud || {};
     if (c.carry) {
       return { icon: c.state === "problema" ? "warning" : "cloud", label: g.title, value: cloudValue(c),
-        hint: c.how || (c.state === "listo" ? "Fuera de casa se baja de tu OneDrive" : "Se sube a tu OneDrive"),
+        hint: c.how || (c.state === "listo" ? "Fuera de casa se baja de tu OneDrive" : "Se guarda en tu OneDrive"),
         command: { type: "phone-game-uncarry-ask", id: g.id, title: g.title, problem: c.state === "problema", how: c.how } };
     }
     return { icon: "check", label: g.title, value: bytes(g.size),
-      hint: `${g.prepared ? "Versión para iPhone" : "Se baja tal cual"}${extras(g)}${cloud?.write ? " · Guardar copia en tu OneDrive: para bajarlo fuera de casa" : ""}`,
+      hint: `${g.prepared ? "Versión para iPhone" : "Se baja tal cual"}${extras(g)}${cloud?.write ? " · Guardar en OneDrive: para bajarlo fuera de casa" : ""}`,
       command: cloud && allow ? allow.command : cloud ? { type: "phone-game-carry", id: g.id, carry: true } : { type: "stay" } };
   };
   // Fase 7: la actualización y lo descargable de Switch viajan con el juego (la TV los busca junto a él y en Ryujinx).
@@ -527,10 +527,10 @@ export function phoneGameUncarryMenu({ id, title, problem = false, how = "" }) {
     subtitle: problem ? (how || "No se pudo subir a tu OneDrive.") : "Está en tu OneDrive para bajarlo fuera de casa.",
     options: [
       problem
-        ? { icon: "refresh", label: "Reintentar", hint: "La TV lo vuelve a subir", command: { type: "phone-game-carry", id, carry: true } }
+        ? { icon: "refresh", label: "Reintentar", hint: "La TV lo vuelve a guardar", command: { type: "phone-game-carry", id, carry: true } }
         : { icon: "close", label: "Dejarla", command: { type: "back" } },
-      { icon: "minus", label: "Quitar de tu OneDrive", danger: true,
-        hint: "Se borra la copia de tu OneDrive. El juego se queda en la TV y en tu iPhone, y ya no se sube solo",
+      { icon: "minus", label: "No guardar en OneDrive", danger: true,
+        hint: "Se borra la copia de tu OneDrive. El juego se queda en la TV y en tu iPhone. Fuera de casa no se podrá bajar",
         command: { type: "phone-game-carry", id, carry: false } },
     ],
   };
