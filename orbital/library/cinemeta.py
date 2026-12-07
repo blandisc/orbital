@@ -201,8 +201,22 @@ def describe_meta(meta: dict) -> dict:
         "genres": [g for g in _list(meta.get("genres") or meta.get("genre")) if isinstance(g, str)][:3],
         "description": str(meta.get("description") or "").strip(),
         "logo": meta.get("logo") if isinstance(meta.get("logo"), str) else None,
-        "runtime": str(meta.get("runtime") or "").strip(),
+        "runtime": _episode_runtime(meta),
     }
+
+
+def _episode_runtime(meta: dict) -> str:
+    """Lo que dura: una película, tal cual; una serie, un episodio, nunca toda (`decide.episode_minutes`: «Orgullo y prejuicio»
+    trae 327 min, 54 por episodio; sin saber cuántos episodios, nada)."""
+    text = str(meta.get("runtime") or "").strip()
+    if meta.get("type") != "series":
+        return text
+    from ..decide import SERIES_RUNTIME_MAX, episode_minutes, runtime_minutes
+    minutes = runtime_minutes(text)
+    if not minutes or minutes <= SERIES_RUNTIME_MAX:
+        return text
+    per = episode_minutes(text, meta.get("videos"))
+    return f"{per} min" if per else ""
 
 
 def _usable(meta) -> bool:

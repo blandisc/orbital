@@ -193,11 +193,13 @@ export function createSettings({ load, onCommand, onMove, onClose }) {
       case "back": zone = "rail"; move(); return true;
       case "up": if (step(-1)) move(); return true;
       case "down": if (step(1)) move(); return true;
+      // AJ-A (Fernando, 7 dic 2026), una sola regla en todas las páginas: en un renglón con valor ← y → lo cambian; en uno que
+      // abre algo, ← regresa al riel. B siempre regresa. El pie lo dice en cada renglón.
       case "left":
-        if (adjustable(o)) run(o.adjust.left);
+        if (adjustable(o)) run(o.adjust?.left);
         else { zone = "rail"; move(); }
         return true;
-      case "right": if (adjustable(o)) run(o.adjust.right); return true;
+      case "right": if (adjustable(o)) run(o.adjust?.right); return true;
       case "select": run(o?.command); return true;
       default: return true;
     }
@@ -207,7 +209,7 @@ export function createSettings({ load, onCommand, onMove, onClose }) {
     if (zone === "rail") return [{ glyph: g.rows, label: "Categoría" }, { glyph: g.select, label: "Entrar" }, { glyph: g.back, label: "Atrás", end: true }]; // B se llama «Atrás» al salir (como «Atrás» con el dedo); «Listo» solo al terminar de editar
     const o = focused();
     return [
-      adjustable(o) && { glyph: g.rows === "↑↓" ? "← →" : "◀ ▶", label: "Cambiar" },
+      adjustable(o) ? { glyph: g.sides, label: "Cambiar" } : { glyph: g.left, label: "Categorías", secondary: true }, // AJ-A: qué hace ← aquí
       // El pie dice lo mismo que el botón del renglón («Ver qué ha oído», «Conectar Trakt»), si lo tiene (`action`).
       o?.command && o.command.type !== "stay" && { glyph: g.select, label: o.command.type === "setting" ? "Siguiente opción" : o.action || "Abrir" },
       { glyph: g.section, label: "Categoría", secondary: true },
