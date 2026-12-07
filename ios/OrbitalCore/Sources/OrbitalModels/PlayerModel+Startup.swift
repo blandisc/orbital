@@ -77,3 +77,40 @@ extension Double {
     /// Redondeo a décimas (los pasos de la sincronía no acumulan 0.30000000000000004).
     func rounded(toPlaces places: Int) -> Double { let f = pow(10, Double(places)); return (self * f).rounded() / f }
 }
+
+/// S1 (6 dic): al aparecer Inicio con Wi-Fi, el primero de «Seguir viendo» se deja listo como si abrieras su ficha: se buscan
+/// sus versiones (quedan en la caché del buscador), se resuelve el enlace de la que va a sonar y se bajan sus primeros MB
+/// (`StreamWarmup`). Solo el primero, una vez por episodio cada `again` s, y nunca con datos móviles. Tocarlo desde Inicio,
+/// Mi Media o la ruleta abre con lo ya calentado (la misma caché y el mismo enlace).
+@MainActor public enum HomeWarmup {
+    /// ¿Va por datos móviles? Lo pone la app al arrancar; sin él no se calienta nada (no gastar datos por error).
+    nonisolated(unsafe) public static var isCellular: (@Sendable () -> Bool)?
+    /// Lo mismo no se vuelve a calentar antes de esto (Inicio aparece muchas veces).
+    public static let again: TimeInterval = 600
+    private static var warmed: [String: Date] = [:]
+
+    /// ¿Toca calentar este? (Pura, para las pruebas.)
+    static func shouldWarm(_ item: HomeItem, cellular: Bool, last: Date?, now: Date) -> Bool {
+        guard !cellular, item.videoID != nil else { return false }
+        if let last, now.timeIntervalSince(last) < again { return false }
+        return true
+    }
+
+    public static func warmFirst(_ items: [HomeItem], services: Services, now: Date = Date()) {
+        guard let item = items.first, let videoID = item.videoID else { return }
+        let cellular = isCellular?() ?? true
+        let key = item.metaID + "|" + videoID
+        guard shouldWarm(item, cellular: cellular, last: warmed[key], now: now) else { return }
+        if warmed.count > 50 { warmed.removeAll() }
+        warmed[key] = now
+        let prefs = services.titlePrefs.languages(for: item.metaID, settings: services.appSettings, onCellular: false).prefs
+        let resume = services.titlePrefs.resumeChoice(metaID: item.metaID, videoID: videoID)?.source
+        let family = services.titlePrefs.lastChoice(metaID: item.metaID)?.binge
+        let finder = services.finder
+        Task(priority: .utility) {
+            guard let found = try? await finder.find(kind: item.kind, videoID: videoID, prefs: prefs, purpose: .watch),
+                  let (url, parallel) = PlayerModel.nextToWarm(found, resume: resume, family: family) else { return }
+            StreamWarmup.warm(url, parallel: parallel)
+        }
+    }
+}

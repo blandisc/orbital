@@ -201,6 +201,11 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
             }
             Task { await reuse.stream.close() }
         }
+        // S2: lo que la ficha ya bajó de este 4K (los primeros MB en disco) se adopta en vez de empezar de cero.
+        if !cellular, let warm = ParallelPrewarm.take(url), let local = LocalStreamProxy.shared.serve(warm, name: url.lastPathComponent.isEmpty ? "video" : url.lastPathComponent) {
+            PlayerModel.note("varias conexiones: se adopta el principio bajado desde la ficha")
+            return local
+        }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("stream-\(UUID().uuidString)", isDirectory: true)
         let stream = ParallelStream(url: url, config: cellular ? .cellular : .wifi, folder: folder,
                                     fetch: ParallelStream.urlSessionFetch(headers: headers))

@@ -257,9 +257,11 @@ public final class HomeModel: ObservableModel {
     /// «Seguir viendo» y «Mi lista»: primero lo del teléfono (al instante), luego lo que cambió en Trakt.
     private func loadLibrary() async {
         await showLibrary()
+        HomeWarmup.warmFirst(continueWatching, services: services)
         await services.syncLibrary()
         guard !Task.isCancelled else { return }
         await showLibrary()
+        HomeWarmup.warmFirst(continueWatching, services: services)   // S1: el primero de «Seguir viendo», listo para «Ver»
     }
 
     /// Lo del teléfono, con los nombres en tu idioma.

@@ -222,6 +222,9 @@ public final class PlayerModel: ObservableModel {
     var scrobblePlaying = false
     var knownSubtitleIDs = Set<Int>()
     var preloadedNext = false
+    /// S7: las versiones del siguiente episodio, buscadas 3 min antes del final; con la tarjeta se calienta la que va a sonar.
+    var nextSources: (videoID: String, found: [Source])?
+    var warmedNext: String?
     var upNextDeadline: Date?
     var lastTick: Date?
     /// «Audio y subtítulos» está abierto (la tarjeta de «Siguiente» no se ve y su cuenta se detiene).
@@ -234,6 +237,8 @@ public final class PlayerModel: ObservableModel {
     var finalReported = false
     /// Dónde seguir según Trakt cuando solo se sabe el porcentaje (sin la duración): se busca en cuanto el motor la dice.
     var pendingResumeFraction: Double?
+    /// S4: el segundo de Trakt que llegó después de abrir (sin porcentaje); se salta ahí una vez (`seekToPendingResume`).
+    var pendingResumeSeconds: Double?
     var generation = 0
     var acceptingSnapshots = false     // false mientras se elige y se carga una fuente (lo que el motor diga entonces es del video anterior)
     var retrying = false
@@ -313,9 +318,9 @@ public final class PlayerModel: ObservableModel {
         triedVersionIDs = []; askInSync = false; restoredDelay = nil; offsetVersionID = nil; stopBriefSubtitles()
         failedSources = []; returnRetried = false; hasPlayed = false; playbackSettled = false; startupDeadline = nil; lastSnapshotAt = nil; watchedUnsaved = 0
         scrobbleStarted = false; scrobblePlaying = false; rescrobbleAfterSeek = false; lastGoodPosition = 0
-        tracksApplied = false; addedExternalSubtitle = false; knownSubtitleIDs = []; preloadedNext = false
+        tracksApplied = false; addedExternalSubtitle = false; knownSubtitleIDs = []; preloadedNext = false; nextSources = nil; warmedNext = nil
         upNext = nil; upNextDeadline = nil; upNextDismissed = false; skipIntroTo = nil; skipFloatEnd = nil; skipAnchor = nil; skipLastPosition = nil; skipUserTarget = nil; skipPressedTo = nil; skipStart = nil; reachedEnd = false; finalReported = false
-        pendingResumeFraction = nil
+        pendingResumeFraction = nil; pendingResumeSeconds = nil
         notice = nil; attempts = 0; lastNotice = nil; debridHealth = nil; rd = PlayerDebridState(); lastSave = clock(); snapshot = EngineSnapshot(state: .loading); source = nil; sourceChoices = []; search = nil
         acceptingSnapshots = false; retrying = false; nextLocal = nil; choicesAt = .distantPast
         // Lo encontrado «En internet» y el mapa de sustos eran del video anterior.
@@ -348,7 +353,7 @@ public final class PlayerModel: ObservableModel {
         if startAt == nil && !request.fromStart { askOtherDevices(request) }
         if let file = request.localFile {
             var start = startAt ?? 0
-            if startAt == nil && !request.fromStart { if let exact = request.startPosition { start = exact } else { start = await resumeStart(resume) } }
+            if startAt == nil && !request.fromStart { if let exact = request.startPosition { start = exact } else { start = await resumeStart(resume, request: request, generation: mine) } }
             guard mine == generation, !closing else { return }
             startLoading()
             do { try await loadVideo(file, at: start) } catch { guard mine == generation, !closing else { return }; fail("No pude abrir el archivo descargado.", .localFile) }
@@ -363,7 +368,7 @@ public final class PlayerModel: ObservableModel {
                 guard mine == generation, !closing else { return }
                 source = own
                 var start = startAt ?? 0
-                if startAt == nil && !request.fromStart { if let exact = request.startPosition { start = exact } else { start = await resumeStart(resume) } }
+                if startAt == nil && !request.fromStart { if let exact = request.startPosition { start = exact } else { start = await resumeStart(resume, request: request, generation: mine) } }
                 guard mine == generation, !closing, let url = own.playbackURL else { markFailed(own, "tu copia sin enlace"); continue }
                 startLoading()
                 do { try await loadVideo(url, at: start); return }
@@ -414,7 +419,7 @@ public final class PlayerModel: ObservableModel {
             source = found
             noteChoice(found, prefs: langs.prefs, generation: mine); chose(found)   // en qué idioma quedó (y si se puede pedir); su enlace, ya
             var start = startAt ?? 0
-            if startAt == nil && !request.fromStart { if let exact = request.startPosition { start = exact } else { start = await resumeStart(resume) } }
+            if startAt == nil && !request.fromStart { if let exact = request.startPosition { start = exact } else { start = await resumeStart(resume, request: request, generation: mine) } }
             guard mine == generation, !closing else { return }
             guard let url = found.playbackURL else { markFailed(found, "sin enlace para el iPhone"); continue }
             // Ya se le pidió a Real-Debrid hace poco (se abrió y mandó su «descargando»): no se pide otra vez, se dice.
@@ -451,10 +456,33 @@ public final class PlayerModel: ObservableModel {
 
     /// El segundo donde empezar. Si Trakt solo dio un porcentaje (sin duración conocida) se empieza en 0 y se busca ese punto
     /// cuando el motor diga cuánto dura (`seekToPendingResume`).
-    private func resumeStart(_ resume: Task<ResumePoint, Never>?) async -> Double {
-        guard let point = await resume?.value else { return 0 }
-        pendingResumeFraction = point.fraction
-        return point.seconds
+    /// S4 (6 dic): a Trakt se le espera a lo más `resumeWaitLimit` (un archivo descargado, nada); si tarda, se abre con lo de
+    /// este teléfono y, cuando conteste, se salta a su punto (`applyLateResume`).
+    private func resumeStart(_ resume: Task<ResumePoint, Never>?, request: PlayRequest, generation mine: Int) async -> Double {
+        guard let resume else { return 0 }
+        let limit = request.localFile != nil ? PlaybackRules.resumeWaitLimitLocalFile : PlaybackRules.resumeWaitLimit
+        if let point = await ResumeWait.value(of: resume, within: limit) {
+            pendingResumeFraction = point.fraction
+            return point.seconds
+        }
+        let local = watch.localResumePoint(metaID: request.metaID, videoID: request.videoID)
+        Self.note("dónde ibas: Trakt tarda más de \(limit) s; abre con lo de aquí")
+        pendingResumeFraction = local.fraction
+        Task { [weak self] in
+            let late = await resume.value
+            await self?.applyLateResume(late, opened: local, generation: mine)
+        }
+        return local.seconds
+    }
+
+    /// Trakt contestó después de abrir: si dice otro punto, se salta ahí (una vez, con el mismo mecanismo de la fracción).
+    func applyLateResume(_ late: ResumePoint, opened: ResumePoint, generation mine: Int) async {
+        guard mine == generation, !closing, late != opened else { return }
+        if let fraction = late.fraction { pendingResumeFraction = fraction; pendingResumeSeconds = nil }
+        else if abs(late.seconds - opened.seconds) > PlaybackRules.lateResumeMinJump { pendingResumeSeconds = late.seconds; pendingResumeFraction = nil }
+        else { return }
+        Self.note("dónde ibas: Trakt llegó tarde; se salta a su punto")
+        if snapshot.duration > 0, snapshot.state == .playing || snapshot.state == .paused { await seekToPendingResume(snapshot) }
     }
 
     /// Los mensajes de los motores pueden traer la dirección del video (con tu clave): nunca llegan a la pantalla.

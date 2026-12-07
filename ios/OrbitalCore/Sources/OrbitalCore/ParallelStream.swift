@@ -104,6 +104,21 @@ public actor ParallelStream {
     /// Ese lector terminó (su respuesta se cerró).
     public func finished(reader: Int) { readers[reader] = nil }
 
+    /// S2: baja solo los primeros `bytes` (lo que pide un arranque), sin colchón: nadie lee todavía. Lo usa la ficha de un 4K
+    /// (`ParallelPrewarm`) para que «Ver» encuentre el principio ya en disco.
+    public func prefetch(bytes: Int) async {
+        let count = max(1, (bytes + config.chunkBytes - 1) / config.chunkBytes)
+        try? await wait(0)   // el primero dice el tamaño (y la dirección final)
+        let last = min(lastIndex, count - 1)
+        guard last >= 1 else { return }
+        await withTaskGroup(of: Void.self) { group in
+            for index in 1...last { group.addTask { try? await self.wait(index) } }
+        }
+    }
+
+    /// Para las pruebas: qué pedazos ya están en disco.
+    public var doneChunks: Set<Int> { done }
+
     /// Se acabó el video: se cancela lo que va en camino y se borran los pedazos.
     public func close() {
         closed = true
@@ -254,22 +269,80 @@ public enum StreamWarmup {
         // 23 nov: primero la redirección del complemento (`StreamLinks`, sin abrir el archivo) y luego se calienta la dirección
         // final, la misma que abrirá «Ver»: así el motor no vuelve a pasar por Torrentio aunque esto no termine a tiempo.
         if let resolving = links.start(url) {
-            Task { send(await resolving.value ?? url, parallel: parallel, session: session) }
+            Task { send(await resolving.value ?? url, original: url, parallel: parallel, session: session) }
             return true
         }
-        send(url, parallel: parallel, session: session)
+        send(url, original: url, parallel: parallel, session: session)
         return true
     }
 
     /// Dónde se resuelven las redirecciones (las pruebas ponen la suya).
     nonisolated(unsafe) static var links = StreamLinks.shared
 
-    private static func send(_ url: URL, parallel: Bool, session: URLSession) {
+    private static func send(_ url: URL, original: URL, parallel: Bool, session: URLSession) {
         if !parallel, let engineWarm = lock.withLock({ Self.engineWarm }) { engineWarm(url, PlaybackHeaders.headers(for: url)); return }
+        if parallel, ParallelPrewarm.start(url, aliases: [original]) { return }   // S2: un 4K con Wi-Fi, el principio al disco
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         for (k, v) in PlaybackHeaders.headers(for: url) { request.setValue(v, forHTTPHeaderField: k) }
         request.setValue("bytes=0-0", forHTTPHeaderField: "Range")
         session.dataTask(with: request).resume()
+    }
+}
+
+/// S2 (6 dic): el principio de un 4K desde la ficha. Los 4K van por el intermediario local (`ParallelStream`), que no
+/// aprovecha lo que calienta el motor; aquí se arma ese mismo `ParallelStream` y se bajan sus primeros `bytes` al disco. Al
+/// dar «Ver» del mismo enlace, el reproductor lo adopta (`take`) en vez de empezar de cero. Uno a la vez (el de la ficha que
+/// abriste al último); si nadie lo toma en `lifetime` s, se cierra y se borra. Solo con Wi-Fi (`allowed`, lo pone la app).
+public enum ParallelPrewarm {
+    /// Lo que se baja: lo mismo que calienta el motor para los demás (8 MB, `SourcePrewarmFetcher`).
+    public static let bytes = 8 << 20
+    /// Cuánto se guarda esperando el «Ver».
+    public static let lifetime: TimeInterval = 120
+    /// ¿Se vale bajar ahora? (Wi-Fi.) Sin la app, no: queda el saludo de un byte de siempre.
+    nonisolated(unsafe) public static var allowed: (@Sendable () -> Bool)?
+    /// Cómo se arma el `ParallelStream` (las pruebas ponen el suyo).
+    nonisolated(unsafe) static var make: @Sendable (URL) -> ParallelStream = { url in
+        ParallelStream(url: url, config: .wifi, folder: FileManager.default.temporaryDirectory.appendingPathComponent("warm-\(UUID().uuidString)", isDirectory: true),
+                       fetch: ParallelStream.urlSessionFetch(headers: PlaybackHeaders.headers(for: url)))
+    }
+
+    private struct Entry { var keys: Set<String>; var stream: ParallelStream; var at: Date; var id: UUID }
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var current: Entry?
+
+    /// Empieza a bajar el principio de `url`. false: no se vale ahora (datos móviles o sin la app).
+    @discardableResult
+    public static func start(_ url: URL, aliases: [URL] = [], now: Date = Date()) -> Bool {
+        guard allowed?() == true else { return false }
+        let stream = make(url), id = UUID()
+        let entry = Entry(keys: Set(([url] + aliases).map(\.absoluteString)), stream: stream, at: now, id: id)
+        let old: Entry? = lock.withLock { let o = current; current = entry; return o }
+        if let old { Task { await old.stream.close() } }
+        Task { await stream.prefetch(bytes: bytes) }
+        Task {
+            try? await Task.sleep(nanoseconds: UInt64(lifetime * 1_000_000_000))
+            let stale: Entry? = lock.withLock { guard current?.id == id else { return nil }; let e = current; current = nil; return e }
+            if let stale { await stale.stream.close() }
+        }
+        return true
+    }
+
+    /// Lo bajado para `url` (y deja de guardarse aquí: ya es del reproductor). nil si no hay o ya caducó.
+    public static func take(_ url: URL, now: Date = Date()) -> ParallelStream? {
+        let found: Entry? = lock.withLock {
+            guard let e = current, e.keys.contains(url.absoluteString) else { return nil }
+            current = nil
+            return e
+        }
+        guard let found else { return nil }
+        guard now.timeIntervalSince(found.at) < lifetime else { Task { await found.stream.close() }; return nil }
+        return found.stream
+    }
+
+    /// Se suelta lo que haya (al cerrar sesión, en las pruebas).
+    public static func drop() {
+        let old: Entry? = lock.withLock { let o = current; current = nil; return o }
+        if let old { Task { await old.stream.close() } }
     }
 }
 

@@ -42,6 +42,8 @@ enum EnginePrewarm {
     static let settleSeconds: Double = 0
 
     static func install() {
+        HomeWarmup.isCellular = { Connectivity.shared.isCellular }
+        ParallelPrewarm.allowed = { !Connectivity.shared.isCellular }   // S2: el principio de un 4K, solo con Wi-Fi   // S1: Inicio solo calienta con Wi-Fi
         StreamWarmup.engineWarm = { url, headers in
             Task { @MainActor in
                 guard !Connectivity.shared.isCellular else { return }
@@ -83,4 +85,7 @@ enum PlayerTiming {
     static let stillRetry: UInt64 = 8_000_000
     /// Al dar «Ver» con el principio del video aún bajando desde la ficha: cada cuánto se revisa si ya terminó.
     static let prewarmPoll: UInt64 = 50_000_000
+    /// S5: al reanudar con AVPlayer (respaldo), cuánto puede caer antes o después de donde ibas: el cuadro clave más cercano
+    /// abre sin decodificar desde el anterior. Un par de segundos no se notan al seguir viendo.
+    static let resumeSeekTolerance: Double = 2
 }

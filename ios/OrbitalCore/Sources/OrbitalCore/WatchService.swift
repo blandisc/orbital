@@ -75,6 +75,11 @@ public actor WatchService {
         return ResumePoint.latest(local: store.entry(metaID), videoID: videoID, trakt: paused)
     }
 
+    /// Dónde ibas según este teléfono, sin preguntar a Trakt (S4: lo que se usa si Trakt tarda o con un archivo descargado).
+    public nonisolated func localResumePoint(metaID: String, videoID: String) -> ResumePoint {
+        ResumePoint.latest(local: store.entry(metaID), videoID: videoID, trakt: nil)
+    }
+
     // MARK: lo que ves
     /// `scrobbleToTrakt: false` para Infuse, que ya avisa a Trakt con su propia conexión (así no se duplica).
     @discardableResult

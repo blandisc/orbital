@@ -10,6 +10,13 @@ public enum PlaybackRules {
     public static let rememberChoiceAfter: Double = 60       // s vistos: desde ahí se recuerda la fuente y las pistas (como la TV)
     /// Al abrir: lo más que se espera a tu Orbital para saber con qué lo viste en otro aparato (sin respuesta, lo de aquí).
     public static let resumeSyncTimeout: Double = 1.5
+    /// S4 (6 dic): lo más que se espera a Trakt para saber dónde ibas antes de abrir el video. Si contesta después, se abre con
+    /// lo de este teléfono y luego se salta al punto de Trakt (`pendingResumeFraction` / `pendingResumeSeconds`).
+    public static let resumeWaitLimit: Double = 1.0
+    /// Un archivo descargado en el iPhone no espera a Trakt: abre con lo de aquí y Trakt, si llega, salta después.
+    public static let resumeWaitLimitLocalFile: Double = 0
+    /// Si el punto tardío de Trakt queda a menos de esto de donde ya se abrió, no se salta (sería un brinco inútil).
+    public static let lateResumeMinJump: Double = 5
     public static let upNextLookahead: TimeInterval = 180    // s antes del final: se busca ya el siguiente episodio
     public static let upNextAt: TimeInterval = 30            // s antes del final (o al empezar los créditos): tarjeta
     public static let upNextCountdown: TimeInterval = 8
@@ -156,4 +163,27 @@ public enum PlaybackPhase: Sendable, Equatable {
 public struct ReportOutcome: Sendable, Equatable {
     /// Quedó guardado en el teléfono.
     public var saved = false
+}
+
+
+/// S4: el valor de una tarea si llega dentro de `seconds`; si no, nil (la tarea sigue y se puede leer después).
+public enum ResumeWait {
+    public static func value<T: Sendable>(of task: Task<T, Never>, within seconds: Double) async -> T? {
+        let gate = Gate<T>()
+        return await withCheckedContinuation { (done: CheckedContinuation<T?, Never>) in
+            gate.set(done)
+            Task { gate.finish(await task.value) }
+            Task { if seconds > 0 { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }; gate.finish(nil) }
+        }
+    }
+
+    private final class Gate<T: Sendable>: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<T?, Never>?
+        func set(_ c: CheckedContinuation<T?, Never>) { lock.withLock { continuation = c } }
+        func finish(_ value: T?) {
+            let c: CheckedContinuation<T?, Never>? = lock.withLock { let c = continuation; continuation = nil; return c }
+            c?.resume(returning: value)
+        }
+    }
 }

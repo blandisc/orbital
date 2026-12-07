@@ -180,9 +180,9 @@ extension PlayerModel {
 
     /// Ya se sabe la duración: se va al punto que dio Trakt (una vez). El aviso de «Viendo» a Trakt sale ya con ese avance.
     func seekToPendingResume(_ s: EngineSnapshot) async {
-        guard let fraction = pendingResumeFraction, s.duration > 0 else { return }
-        pendingResumeFraction = nil
-        let target = fraction * s.duration   // el punto exacto (D6-A)
+        guard pendingResumeFraction != nil || pendingResumeSeconds != nil, s.duration > 0 else { return }
+        let target = pendingResumeFraction.map { $0 * s.duration } ?? pendingResumeSeconds ?? 0   // el punto exacto (D6-A)
+        pendingResumeFraction = nil; pendingResumeSeconds = nil
         guard target > 5, abs(target - s.position) > 5 else { return }
         if !playbackSettled { startupPosition = target }   // los 2 s de arranque se cuentan desde donde va a seguir
         await engine.seek(to: target)

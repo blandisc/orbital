@@ -20,7 +20,7 @@ extension PlayerModel {
         settlePendingAudio(s, now: now)
         if s.state == .playing, s.position > 0 { lastGoodPosition = s.position }
         restoreOffsetIfVersionChanged()
-        if pendingResumeFraction != nil, s.state == .playing || s.state == .paused, !isPlaceholder(s) { await seekToPendingResume(s) }
+        if pendingResumeFraction != nil || pendingResumeSeconds != nil, s.state == .playing || s.state == .paused, !isPlaceholder(s) { await seekToPendingResume(s) }
 
         if case .failed(let message) = s.state {
             // Una fuente que se corta (antes o después de empezar) se cambia por otra en el mismo punto, como en Orbital.

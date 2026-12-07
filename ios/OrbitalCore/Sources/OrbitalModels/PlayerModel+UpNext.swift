@@ -152,6 +152,7 @@ extension PlayerModel {
             // Y si no arranca al instante, se le pide ya a Real-Debrid (R8, R9-B: 3 min antes del final, como la TV).
             Task { [weak self] in
                 let found = try? await finder.find(kind: request.kind, videoID: next, prefs: prefs)
+                if let found { await self?.rememberNextSources(next, found) }
                 await self?.requestNextIfNeeded(next, found: found, remaining: remaining, prefs: prefs)
             }
         }
@@ -168,6 +169,7 @@ extension PlayerModel {
             upNextDeadline = downloading == nil ? now.addingTimeInterval(PlaybackRules.upNextCountdown) : nil
             upNext = UpNext(videoID: next, label: label, title: title, secondsLeft: downloading == nil ? Int(PlaybackRules.upNextCountdown) : 0,
                             thumbnail: episodeThumbnail(next), downloading: downloading)
+            if downloading == nil { warmNextEpisode(next) }
         } else if var card = upNext, card.downloading != nil, card.downloading != nextDownloading(card.videoID) {
             card.downloading = nextDownloading(card.videoID)   // cuánto lleva, al día (o ya está: vuelve la cuenta atrás)
             if card.downloading == nil { upNextDeadline = now.addingTimeInterval(PlaybackRules.upNextCountdown); card.secondsLeft = Int(PlaybackRules.upNextCountdown) }
@@ -175,6 +177,29 @@ extension PlayerModel {
         } else if upNext != nil && !near && remaining > PlaybackRules.upNextAt + 5 {
             upNext = nil; upNextDeadline = nil          // retrocediste lejos del final: la tarjeta ya no aplica
         }
+    }
+
+    func rememberNextSources(_ next: String, _ found: [Source]) {
+        guard nextUp?.videoID == next else { return }
+        nextSources = (next, found)
+        if upNext?.videoID == next, upNext?.downloading == nil { warmNextEpisode(next) }   // la tarjeta salió antes que la búsqueda
+    }
+
+    /// S7 (6 dic): con la tarjeta «Siguiente episodio» en pantalla, se resuelve el enlace de la versión que va a sonar y se bajan
+    /// sus primeros MB (lo mismo que hace la ficha, `StreamWarmup`; solo con Wi-Fi, lo cuida `EnginePrewarm`). Una vez por episodio.
+    func warmNextEpisode(_ next: String) {
+        guard warmedNext != next, let request, request.localFile == nil, let sources = nextSources, sources.videoID == next else { return }
+        let resume = titlePrefs.resumeChoice(metaID: request.metaID, videoID: next)?.source
+        let family = titlePrefs.lastChoice(metaID: request.metaID)?.binge
+        guard let (url, parallel) = Self.nextToWarm(sources.found, resume: resume, family: family) else { return }
+        warmedNext = next
+        if StreamWarmup.warm(url, parallel: parallel) { Self.note("siguiente episodio: calentando su principio") }
+    }
+
+    /// Qué enlace calentar del siguiente episodio: la versión que elegiría el reproductor, solo si arranca al instante.
+    static func nextToWarm(_ found: [Source], resume: String?, family: String?) -> (URL, Bool)? {
+        guard let ready = SourcesModel.toPlay(found, resume: resume, family: family), ready.instant, let url = ready.playbackURL else { return nil }
+        return (url, ready.resolution == "4K")
     }
 
     /// Si el siguiente no arranca al instante y «Pedir solo el siguiente episodio» está prendido, se le pide a Real-Debrid

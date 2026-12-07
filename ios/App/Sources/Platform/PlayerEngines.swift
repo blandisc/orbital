@@ -227,7 +227,10 @@ final class AVPlayerEngine: VideoPlayerEngine, @unchecked Sendable {
         async let found = Self.chapters(of: asset)
         audioGroup = await audible; legibleGroup = await legible
         if let found = await found { chapters = found }
-        if startAt > 1 { await player.seek(to: CMTime(seconds: startAt, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) }
+        if startAt > 1 {   // S5: al reanudar basta el cuadro clave cercano (exacto obliga a decodificar desde el anterior)
+            let slack = CMTime(seconds: PlayerTiming.resumeSeekTolerance, preferredTimescale: 600)
+            await player.seek(to: CMTime(seconds: startAt, preferredTimescale: 600), toleranceBefore: slack, toleranceAfter: slack)
+        }
         await MainActor.run { player.play() }
         publish()
     }
