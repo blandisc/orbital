@@ -102,6 +102,7 @@ struct AtmosphereBand: View {
                 HStack(alignment: .bottom, spacing: DS.Space.s2) {
                     TitleLogo(url: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: name)
                         .frame(maxWidth: DS.Entrada.landscapeWidth * DS.Entrada.logoWidthShare, maxHeight: DS.Entrada.logoHeight, alignment: .bottomLeading)
+                        .onArt()
                     if let data = Self.data(s) { Text(verbatim: data).recipe(.data, color: DS.text).lineLimit(1) }
                 }
                 .onArt()   // sin logo, el nombre va claro sobre el arte
