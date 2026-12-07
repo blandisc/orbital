@@ -1,0 +1,333 @@
+{
+ "about": {
+  "what": "El número de día de tu calendario (cambia a medianoche) y el turno del motor (desde las 5:00: mañana 5–12, tarde 12–19, noche 19–5): turn = día del motor × 3 + franja; turn_start y turn_ends en segundos, con el desfase de cada instante (zone).",
+  "format": {
+   "t": "segundos desde 1970 (Double en Swift); `start` y `ends` también",
+   "utc_offset": "el desfase en segundos que rige en ese `t` (no una zona): el número de día es floor((t + utc_offset) / 86400)",
+   "zone": "la zona del caso: {id (IANA), changes: [[desde, desfase], …]}; el turno usa el desfase de cada instante (su principio y su fin, el de su propio instante: la noche del cambio de horario empieza con el de antes)",
+   "turn": "{number, start}: number = día del motor × 3 + franja (mañana 0, tarde 1, noche 2), día del motor = floor((t + desfase − 5 h) / 86400); siempre sale de turn_of real",
+   "hash": "fnv_order(n, id) = FNV-1a de 64 bits sobre los bytes UTF-8 de f\"{n}:{id}\" (n en decimal, con «-» si es negativo) con la mezcla final x ^= x >> 33; x *= 0xff51afd7ed558ccd; x ^= x >> 33: el MatchDeckModel.hash del iPhone (no ChannelSchedule.fnv)",
+   "moods": "ids de la TV (laugh, scare, short, thrill), ordenados por sus bytes antes de usarlos",
+   "id": "una sola llave por título: su IMDb (meta_id, imdb o la clave «video:tt…»); sin IMDb, la clave tal cual",
+   "ties": "todo orden desempata al último por el lugar original (explícito: Swift no garantiza un orden estable)",
+   "top_cap": "en enteros: cabe un Top más si (tops + 1) × 10 <= 3 × (lugar + 1)",
+   "size": "cuántas piezas lleva el mosaico; no depende de la pantalla (la TV usa 96; la pantalla solo decide cuántas se ven)",
+   "impressions": "{id: [primera, última, veces, abierto, previa]} en segundos",
+   "expected": "igualdad exacta: mismas listas en el mismo orden"
+  }
+ },
+ "cases": [
+  {
+   "name": "4:59 de la madrugada es la noche de ayer",
+   "input": {
+    "t": 1796554740.0,
+    "utc_offset": -21600.0,
+    "zone": {
+     "id": "America/Mexico_City",
+     "changes": [
+      [
+       0,
+       -21600
+      ]
+     ]
+    }
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20792,
+    "slot": "noche",
+    "turn": 62378,
+    "turn_start": 1796518800.0,
+    "turn_ends": 1796554800.0
+   }
+  },
+  {
+   "name": "5:00 empieza la mañana",
+   "input": {
+    "t": 1796554800.0,
+    "utc_offset": -21600.0,
+    "zone": {
+     "id": "America/Mexico_City",
+     "changes": [
+      [
+       0,
+       -21600
+      ]
+     ]
+    }
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20793,
+    "slot": "manana",
+    "turn": 62379,
+    "turn_start": 1796554800.0,
+    "turn_ends": 1796580000.0
+   }
+  },
+  {
+   "name": "11:59 sigue la mañana",
+   "input": {
+    "t": 1796579940.0,
+    "utc_offset": -21600.0,
+    "zone": {
+     "id": "America/Mexico_City",
+     "changes": [
+      [
+       0,
+       -21600
+      ]
+     ]
+    }
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20793,
+    "slot": "manana",
+    "turn": 62379,
+    "turn_start": 1796554800.0,
+    "turn_ends": 1796580000.0
+   }
+  },
+  {
+   "name": "12:00 empieza la tarde",
+   "input": {
+    "t": 1796580000.0,
+    "utc_offset": -21600.0,
+    "zone": {
+     "id": "America/Mexico_City",
+     "changes": [
+      [
+       0,
+       -21600
+      ]
+     ]
+    }
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20793,
+    "slot": "tarde",
+    "turn": 62380,
+    "turn_start": 1796580000.0,
+    "turn_ends": 1796605200.0
+   }
+  },
+  {
+   "name": "18:59 sigue la tarde",
+   "input": {
+    "t": 1796605140.0,
+    "utc_offset": -21600.0,
+    "zone": {
+     "id": "America/Mexico_City",
+     "changes": [
+      [
+       0,
+       -21600
+      ]
+     ]
+    }
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20793,
+    "slot": "tarde",
+    "turn": 62380,
+    "turn_start": 1796580000.0,
+    "turn_ends": 1796605200.0
+   }
+  },
+  {
+   "name": "19:00 empieza la noche",
+   "input": {
+    "t": 1796605200.0,
+    "utc_offset": -21600.0,
+    "zone": {
+     "id": "America/Mexico_City",
+     "changes": [
+      [
+       0,
+       -21600
+      ]
+     ]
+    }
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20793,
+    "slot": "noche",
+    "turn": 62381,
+    "turn_start": 1796605200.0,
+    "turn_ends": 1796641200.0
+   }
+  },
+  {
+   "name": "23:59 noche",
+   "input": {
+    "t": 1796623140.0,
+    "utc_offset": -21600.0,
+    "zone": {
+     "id": "America/Mexico_City",
+     "changes": [
+      [
+       0,
+       -21600
+      ]
+     ]
+    }
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20793,
+    "slot": "noche",
+    "turn": 62381,
+    "turn_start": 1796605200.0,
+    "turn_ends": 1796641200.0
+   }
+  },
+  {
+   "name": "0:30 sigue la noche de ayer; el día del calendario ya cambió",
+   "input": {
+    "t": 1796625000.0,
+    "utc_offset": -21600.0,
+    "zone": {
+     "id": "America/Mexico_City",
+     "changes": [
+      [
+       0,
+       -21600
+      ]
+     ]
+    }
+   },
+   "expected": {
+    "day_number": 20794,
+    "turn_day": 20793,
+    "slot": "noche",
+    "turn": 62381,
+    "turn_start": 1796605200.0,
+    "turn_ends": 1796641200.0
+   }
+  },
+  {
+   "name": "Madrid (+1), 13:00",
+   "input": {
+    "t": 1796558400.0,
+    "utc_offset": 3600.0,
+    "zone": {
+     "id": "Europe/Madrid",
+     "changes": [
+      [
+       0,
+       3600
+      ]
+     ]
+    }
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20793,
+    "slot": "tarde",
+    "turn": 62380,
+    "turn_start": 1796554800.0,
+    "turn_ends": 1796580000.0
+   }
+  },
+  {
+   "name": "cambio de horario (Los Ángeles, se adelanta): a las 4:00 la noche empezó a las 19:00 de antes del cambio",
+   "input": {
+    "t": 1772967600,
+    "utc_offset": -25200.0,
+    "zone": {
+     "id": "America/Los_Angeles",
+     "changes": [
+      [
+       0,
+       -28800
+      ],
+      [
+       1772964000,
+       -25200
+      ],
+      [
+       1793523600,
+       -28800
+      ]
+     ]
+    }
+   },
+   "expected": {
+    "day_number": 20520,
+    "turn_day": 20519,
+    "slot": "noche",
+    "turn": 61559,
+    "turn_start": 1772938800.0,
+    "turn_ends": 1772971200.0
+   }
+  },
+  {
+   "name": "cambio de horario (Los Ángeles, se adelanta): la mañana después empieza a las 5:00 nuevas",
+   "input": {
+    "t": 1772974800,
+    "utc_offset": -25200.0,
+    "zone": {
+     "id": "America/Los_Angeles",
+     "changes": [
+      [
+       0,
+       -28800
+      ],
+      [
+       1772964000,
+       -25200
+      ],
+      [
+       1793523600,
+       -28800
+      ]
+     ]
+    }
+   },
+   "expected": {
+    "day_number": 20520,
+    "turn_day": 20520,
+    "slot": "manana",
+    "turn": 61560,
+    "turn_start": 1772971200.0,
+    "turn_ends": 1772996400.0
+   }
+  },
+  {
+   "name": "cambio de horario (Los Ángeles, se atrasa): la 1:30 repetida sigue en la noche que empezó antes del cambio",
+   "input": {
+    "t": 1793525400,
+    "utc_offset": -28800.0,
+    "zone": {
+     "id": "America/Los_Angeles",
+     "changes": [
+      [
+       0,
+       -28800
+      ],
+      [
+       1772964000,
+       -25200
+      ],
+      [
+       1793523600,
+       -28800
+      ]
+     ]
+    }
+   },
+   "expected": {
+    "day_number": 20758,
+    "turn_day": 20757,
+    "slot": "noche",
+    "turn": 62273,
+    "turn_start": 1793498400.0,
+    "turn_ends": 1793538000.0
+   }
+  }
+ ]
+}

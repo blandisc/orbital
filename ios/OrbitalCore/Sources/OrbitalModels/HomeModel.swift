@@ -68,6 +68,9 @@ public final class HomeModel: ObservableModel {
     /// Lo que trajo cada servicio, por «marca:tipo» («netflix:series»).
     @Tracked public private(set) var topItems: [String: [Suggestion]] = [:]
     @Tracked public private(set) var loadingTop = false
+    /// T10-1 B: los puestos sin IMDb de cada Top 10 (marca:tipo), con su nombre: una tarjeta que lo busca.
+    @Tracked public private(set) var topGaps: [String: [ChartGap]] = [:]
+    public func gaps(kind: String) -> [ChartGap] { topGaps["\(topBrand):\(kind)"] ?? [] }
     /// Hay algo de algún servicio (o se está trayendo): la fila se pinta.
     public var hasAnyTop: Bool { loadingTop || !topItems.isEmpty }
     /// EN-6A (7 dic 2026): el puesto oficial, nunca renumerado. Solo si la fuente da el puesto de ese tipo (Netflix publica
@@ -77,6 +80,22 @@ public final class HomeModel: ObservableModel {
         let ranks = items.compactMap(\.rank)
         let ordered = ranks.count == items.count && zip(ranks, ranks.dropFirst()).allSatisfy { $0 < $1 } && (ranks.last ?? 0) <= 10
         return perKind && ordered ? ranks : Array(1...max(1, items.count)).prefix(items.count).map { $0 }
+    }
+
+    /// Un lugar de la fila del Top 10: un título o un hueco (T10-1 B), en el orden del puesto oficial.
+    public enum TopSlot: Identifiable, Equatable {
+        case title(Suggestion, index: Int, rank: Int), gap(ChartGap)
+        public var id: String { switch self { case .title(let s, _, _): s.id; case .gap(let g): "gap-\(g.rank)" } }
+        public var rank: Int { switch self { case .title(_, _, let r): r; case .gap(let g): g.rank } }
+    }
+
+    /// Los títulos con sus puestos y los huecos, por puesto. Con huecos, el puesto es el oficial (el de la fuente).
+    public nonisolated static func topSlots(_ items: [Suggestion], gaps: [ChartGap], perKind: Bool) -> [TopSlot] {
+        let ranks = officialRanks(items, perKind: perKind || !gaps.isEmpty)
+        let titles = zip(items, ranks).enumerated().map { TopSlot.title($1.0, index: $0, rank: $1.1) }
+        let shown = Set(ranks)
+        return (titles + gaps.filter { !shown.contains($0.rank) }.map(TopSlot.gap)).enumerated()
+            .sorted { ($0.element.rank, $0.offset) < ($1.element.rank, $1.offset) }.map(\.element)
     }
 
     public func top(kind: String) -> [Suggestion] { topItems["\(topBrand):\(kind)"] ?? [] }
@@ -271,8 +290,12 @@ public final class HomeModel: ObservableModel {
         loadingTop = top(kind: "series").isEmpty && top(kind: "movie").isEmpty
         defer { loadingTop = false }
         async let movies = try? forYou.items(listID: service.listID, kind: "movie"), series = try? forYou.items(listID: service.listID, kind: "series")
+        async let movieGaps = forYou.chartGaps(listID: service.listID, kind: "movie"), seriesGaps = forYou.chartGaps(listID: service.listID, kind: "series")
         let (m, sr) = await (movies, series)
+        let (mg, sg) = await (movieGaps, seriesGaps)
         guard !Task.isCancelled else { return }
+        topGaps["\(brand):movie"] = mg
+        topGaps["\(brand):series"] = sg
         if let sr, !sr.isEmpty { topItems["\(brand):series"] = Array(sr.prefix(10)) }
         if let m, !m.isEmpty { topItems["\(brand):movie"] = Array(m.prefix(10)) }
     }

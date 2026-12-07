@@ -1,5 +1,17 @@
 import Foundation
 
+/// `motor` de `GET /api/foryou`: el turno con el que la TV armó el mosaico, el día de tu calendario y la semilla de «Porque viste».
+public struct ConsoleMotor: Equatable, Sendable {
+    public var turn: Motor.Turn, dayNumber: Int, seed: String?, seedsUsed: [String: Int]
+    public init?(_ j: JSON?) {
+        guard let t = j?["turn"], let number = t["number"]?.intValue, let start = t["start"]?.doubleValue else { return nil }
+        turn = Motor.Turn(day: t["day"]?.intValue ?? 0, slot: t["slot"]?.string ?? "", number: number, start: start, ends: t["ends"]?.doubleValue ?? start)
+        dayNumber = j?["day_number"]?.intValue ?? 0
+        seed = j?["because"]?["seed"]?.string
+        seedsUsed = (j?["because"]?["seeds_used"]?.object ?? [:]).compactMapValues(\.intValue)
+    }
+}
+
 /// «Para ti» tomado de tu Orbital (la consola), por el puerto público: misma curaduría, misma caché que ve la TV.
 /// Convierte lo que contesta `/api/foryou*` en los mismos tipos que usa `ForYou` (local), para que la pantalla
 /// no tenga que saber de dónde vino cada sugerencia. Si la consola no contesta, quien llama decide caer a `ForYou`.
@@ -123,7 +135,7 @@ public actor RemoteForYou {
     }
 
     /// `video_id` trae «tt0386676:2:5» cuando hay episodio en curso (si no, la consola no manda «episode»).
-    private static func nextFrom(_ row: JSON) -> (season: Int, episode: Int)? {
+    static func nextFrom(_ row: JSON) -> (season: Int, episode: Int)? {
         guard row["episode"]?.string != nil, let videoID = row["video_id"]?.string else { return nil }
         let parts = videoID.split(separator: ":")
         guard parts.count == 3, let season = Int(parts[1]), let episode = Int(parts[2]) else { return nil }
@@ -136,6 +148,12 @@ public actor RemoteForYou {
         let rows = overview["mosaic"]?.array ?? []
         // El mosaico ya llega sin juegos (filtrado en la consola); por si acaso, se vuelve a filtrar aquí.
         return rows.compactMap { $0["kind"]?.string == "game" ? nil : suggestion($0, listID: "") }
+    }
+
+    // MARK: el motor fresco (con TV, el turno y la semilla son los de la TV)
+    public func motor() async throws -> ConsoleMotor? {
+        let overview = try await remember("overview", ttl: ForYou.mineTTL) { try await self.fetchOverview() }
+        return ConsoleMotor(overview["motor"])
     }
 
     // MARK: watchlist (para la etiqueta «En tu lista»)

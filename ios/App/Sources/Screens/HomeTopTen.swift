@@ -7,6 +7,7 @@ struct HomeTopTen: View {
     let model: HomeModel
     @Binding var topMovies: Bool
     @Environment(\.titleName) private var titleName
+    @Environment(AppEnvironment.self) private var env
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -81,12 +82,25 @@ struct HomeTopTen: View {
                     }
                     // EN-6A (7 dic 2026): el puesto oficial, nunca renumerado (`officialRanks`); con un ranking mezclado, el
                     // puesto dentro de lo que ves (antes, al quitar las películas, brincaba del 4 al 6: Fernando, 16 nov 2026).
-                    let ranks = HomeModel.officialRanks(items, perKind: service.weekly)
-                    ForEach(Array(items.enumerated()), id: \.element.id) { i, s in
-                        TitleNavigationLink(route: s.route) { RankedPosterCard(rank: ranks[i], title: titleName(s.title, id: s.imdb, kind: s.kind), poster: s.poster, fallback: s.wide, movement: s.movement, isNew: s.isNew, tint: DS.PlatformTint.color(service.brand), zoom: s.route) }
-                            .buttonStyle(.plain)
-                            // El Duo abierto: dos puestos por mitad y el pliegue entre los dos (cada puesto, del ancho de una tarjeta de Seguir viendo).
-                            .frame(width: DS.Fold.cardWidth(perHalf: 2), alignment: .leading)
+                    // T10-1 B: el puesto que la fuente publica pero no se encontró, con su nombre: tocarlo lo busca.
+                    let gaps = items.isEmpty ? [] : model.gaps(kind: movies ? "movie" : "series")
+                    let ranks = HomeModel.officialRanks(items, perKind: service.weekly || !gaps.isEmpty)
+                    ForEach(HomeModel.topSlots(items, gaps: gaps, perKind: service.weekly)) { slot in
+                        Group {
+                            switch slot {
+                            case .title(let s, let i, _):
+                                TitleNavigationLink(route: s.route) { RankedPosterCard(rank: ranks[i], title: titleName(s.title, id: s.imdb, kind: s.kind), poster: s.poster, fallback: s.wide, movement: s.movement, isNew: s.isNew, tint: DS.PlatformTint.color(service.brand), zoom: s.route) }
+                            case .gap(let g):
+                                Button { env.search(g.title) } label: {
+                                    RankedPosterCard(rank: g.rank, title: g.title, poster: nil, tint: DS.PlatformTint.color(service.brand))   // no-es-título: el puesto sin ficha solo trae su nombre
+                                }
+                                    .accessibilityLabel(Text("\(g.rank). \(g.title). Buscar"))   // no-es-título: sin ficha
+                                    .accessibilityIdentifier("top-gap-\(g.rank)")
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        // El Duo abierto: dos puestos por mitad y el pliegue entre los dos (cada puesto, del ancho de una tarjeta de Seguir viendo).
+                        .frame(width: DS.Fold.cardWidth(perHalf: 2), alignment: .leading)
                     }
                 }
                 .scrollTargetLayout()

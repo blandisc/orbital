@@ -43,7 +43,7 @@ final class ChartsTests: XCTestCase {
         XCTAssertEqual(found.first?.imdb, "tt9000001", "el n.º 1 resuelto a IMDb")
         XCTAssertEqual(found.first?.rank, 1)
         XCTAssertEqual(found.first?.title, "Below")
-        XCTAssertTrue(found.allSatisfy { $0.imdb.hasPrefix("tt") }, "los que no se encuentran se omiten")
+        XCTAssertTrue(found.allSatisfy { $0.isGap || $0.imdb.hasPrefix("tt") }, "los que no se encuentran quedan como hueco (T10-1 B)")
     }
 
     func testNetflixIsKeptOnDiskAndNotDownloadedAgain() async throws {
@@ -57,12 +57,12 @@ final class ChartsTests: XCTestCase {
         XCTAssertEqual(again.first?.imdb, "tt9000001")
     }
 
-    func testJustWatchKeepsOnlyTitlesWithIMDbAndRanksThemWithinThePlatform() throws {
+    func testJustWatchKeepsTheOfficialPlaceAndMarksTitlesWithoutIMDbAsGaps() throws {
         let entries = Charts.parseJustWatch(try Fixtures.json("charts/justwatch_disney_series.json"))
         XCTAssertFalse(entries.isEmpty)
         XCTAssertEqual(entries.map(\.rank), Array(1...entries.count), "el lugar en la plataforma, 1…n")
-        XCTAssertTrue(entries.allSatisfy { $0.imdb.hasPrefix("tt") })
-        XCTAssertFalse(entries.contains { $0.title == "Dragon Ball Super: Beerus" }, "sin IMDb, fuera")
+        XCTAssertTrue(entries.allSatisfy { $0.isGap || $0.imdb.hasPrefix("tt") })
+        XCTAssertTrue(entries.contains { $0.title == "Dragon Ball Super: Beerus" && $0.isGap }, "sin IMDb, hueco con su puesto (T10-1 B)")
     }
 
     func testJustWatchMovementComesFromYesterdaysSnapshot() {

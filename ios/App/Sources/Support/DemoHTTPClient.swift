@@ -102,6 +102,7 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
             return HTTPResponse(status: url.path == "/users/settings" ? 200 : 404, data: user.serialized())
         }
         if url.host == "api.themoviedb.org", Demo.tmdb { return tmdbDemo(url) }
+        if url.host == "apis.justwatch.com", Demo.topGap { return HTTPResponse(status: 200, data: Self.topGapDemo().serialized()) }
         if Demo.oneDrive != nil, url.host == "login.microsoftonline.com" || url.host == "graph.microsoft.com" { return Self.oneDriveDemo(url) }
         if let found = try await DemoTVAddons.shared.respond(request) { return found }   // `-demo-tv-addons`: tu lista y la de la TV
         if let found = DemoCX.respond(request) { return found }   // `-demo-cx`: CX4, CX5, CX8 y «Tu TV es nueva»
@@ -249,6 +250,15 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
                                                   ("tt0386676", "La Oficina"), ("tt0816692", "Interestelar")]
 
     /// Títulos reales para el TMDB de mentira (sus pósters salen de metahub).
+    /// `-demo-top-gap`: diez puestos; el 3 sin IMDb (el nombre tal cual de la lista).
+    static func topGapDemo() -> JSON {
+        let edges: [JSON] = demoIMDb.prefix(10).enumerated().map { i, pair in
+            let ids: JSON = i == 2 ? .object([:]) : .object(["imdbId": .string(pair.0)])
+            return .object(["node": .object(["content": .object(["title": .string(i == 2 ? "Un título que no se encontró" : pair.1), "externalIds": ids])])])
+        }
+        return .object(["data": .object(["streamingCharts": .object(["edges": .array(edges)])])])
+    }
+
     static let demoIMDb: [(String, String)] = [
         ("tt11280740", "Severance"), ("tt15239678", "Dune: Part Two"), ("tt6710474", "Everything Everywhere All at Once"), ("tt14452776", "The Bear"),
         ("tt5788792", "Moonlight"), ("tt13623632", "Alien: Romulus"), ("tt8111088", "The Mandalorian"), ("tt2560140", "Attack on Titan"),

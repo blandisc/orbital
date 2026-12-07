@@ -159,6 +159,8 @@ final class AppEnvironment {
     static let downloadsTab = 3
     /// Buscar (el vacío de Descargas lleva ahí).
     static let searchTab = 2
+    /// Abre Buscar con ese texto ya escrito.
+    func search(_ text: String) { ui.searchText = text; openTab = Self.searchTab }
     /// Explorar (el vacío de Guardado lleva ahí).
     static let exploreTab = 1
 

@@ -145,3 +145,8 @@ extension Airing {
         return .soon(days: max(0, calendar.dateComponents([.day], from: today, to: day).day ?? 0))
     }
 }
+
+/// La llave del motor fresco: su IMDb (`Motor.titleID`).
+extension Suggestion: MotorTitle {
+    public var motorID: String { Motor.titleID(key: imdb) }
+}

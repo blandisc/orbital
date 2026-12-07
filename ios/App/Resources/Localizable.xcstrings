@@ -1000,6 +1000,17 @@
         }
       }
     },
+    "%@, vista": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, watched"
+          }
+        }
+      }
+    },
     "%@. El servicio no contesta ahora; intenta en un rato.": {
       "extractionState": "manual",
       "localizations": {
@@ -1890,6 +1901,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld and a half stars"
+          }
+        }
+      }
+    },
+    "%lld. %@. Buscar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld. %@. Search"
           }
         }
       }
@@ -2985,6 +3007,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open in Orbital"
+          }
+        }
+      }
+    },
+    "Abrir ficha": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open details"
           }
         }
       }
@@ -20352,17 +20385,6 @@
         }
       }
     },
-    "La saga de %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The %@ saga"
-          }
-        }
-      }
-    },
     "La semana empezó el %@ y todavía no ves nada.": {
       "extractionState": "manual",
       "localizations": {
@@ -25578,6 +25600,17 @@
         }
       }
     },
+    "No emparejar ahora": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't pair now"
+          }
+        }
+      }
+    },
     "No encontré %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -26541,6 +26574,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "We couldn't play it"
+          }
+        }
+      }
+    },
+    "No pude retomar el video. La versión dejó de responder.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I couldn't resume the video. The version stopped responding."
           }
         }
       }
@@ -32600,17 +32644,6 @@
         }
       }
     },
-    "Saga para terminar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saga to finish"
-          }
-        }
-      }
-    },
     "Sal del juego": {
       "extractionState": "manual",
       "localizations": {
@@ -36444,6 +36477,17 @@
         }
       }
     },
+    "Solo te falta una": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just one left"
+          }
+        }
+      }
+    },
     "Solo tu iPhone o la TV pueden quitar otro aparato.": {
       "extractionState": "manual",
       "localizations": {
@@ -37629,6 +37673,17 @@
         }
       }
     },
+    "Te faltan %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld left"
+          }
+        }
+      }
+    },
     "Te faltan unos pasos de la guía.": {
       "extractionState": "manual",
       "localizations": {
@@ -37755,6 +37810,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "You'll be left without sources"
+          }
+        }
+      }
+    },
+    "Te quedaste en la primera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You stopped at the first one"
           }
         }
       }
@@ -45173,6 +45239,28 @@
         }
       }
     },
+    "Ver la que sigue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch the next one"
+          }
+        }
+      }
+    },
+    "Ver la que sigue: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch the next one: %@"
+          }
+        }
+      }
+    },
     "Ver la serie": {
       "extractionState": "manual",
       "localizations": {
@@ -46486,6 +46574,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No longer in your folder"
+          }
+        }
+      }
+    },
+    "Ya no me interesa la saga": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not interested in this saga"
           }
         }
       }

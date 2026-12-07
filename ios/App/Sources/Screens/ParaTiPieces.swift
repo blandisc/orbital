@@ -260,29 +260,32 @@ struct ForYouBand: View {
     /// una distinta cada día. Siempre llena, y bajo un ánimo solo van los suyos (4 dic 2026, con la TV: «De miedo» traía una
     /// comedia navideña de relleno): un ánimo sale si tiene `moodMinimum` nuevos y `bandCount` en total (los repetidos de
     /// otra fila, al final). Sin ánimo («Lo que todos están viendo»), lo que no se repite y, al final, lo que sí.
-    static func pick(_ model: ParaTiModel, plans: [ShelfPlan], day: Int = Calendar.current.ordinality(of: .day, in: .era, for: Date()) ?? 0) -> (mood: Mood?, items: [Suggestion]) {
+    ///
+    /// Motor fresco (MO, 7 dic 2026): sin lo que ya viste; el ánimo cambia por turno (`Motor.pickMood`, nunca el del turno
+    /// anterior) y dentro del ánimo rota con el cansancio (`Motor.bandItems`), no siempre los primeros cinco. El turno, el
+    /// cansancio y lo visto los calcula el modelo al cargar (con TV, el turno de la TV).
+    static func pick(_ model: ParaTiModel, plans: [ShelfPlan]) -> (mood: Mood?, items: [Suggestion]) {
         guard let source = source(plans) else { return (nil, []) }
         let elsewhere = model.visibleShelves.filter { $0.id != source.id }
         let taken = Set(elsewhere.flatMap { model.items(for: $0).prefix(DS.Entrada.bandAvoid).map(\.imdb) })
-        let all = model.items(for: source).filter { !$0.wide.isEmpty }
+        let all = model.items(for: source).filter { !$0.wide.isEmpty && !model.motorWatched.contains($0.motorID) }
         let fresh = all.filter { !taken.contains($0.imdb) }
         let moods = Mood.allCases.filter { m in
             fresh.filter(m.fits).count >= DS.Entrada.moodMinimum && all.filter(m.fits).count >= DS.Entrada.bandCount
         }
-        if !moods.isEmpty {
-            let mood = moods[day % moods.count]
-            let again = all.filter { taken.contains($0.imdb) && mood.fits($0) }
-            return (mood, Array((fresh.filter(mood.fits) + again).prefix(DS.Entrada.bandCount)))
+        let turn = model.motorTurn.number, fatigue = model.motorFatigue
+        if let id = Motor.pickMood(moods.map(\.id), turn: turn), let mood = moods.first(where: { $0.id == id }) {
+            return (mood, Motor.bandItems(all.filter(mood.fits), taken: taken, turn: turn, fatigue: fatigue, count: DS.Entrada.bandCount))
         }
-        let picked = Array(fresh.prefix(DS.Entrada.bandCount))
-        guard picked.count < DS.Entrada.bandCount else { return (nil, picked) }
-        return (nil, picked + all.filter { taken.contains($0.imdb) })
+        return (nil, Motor.bandItems(all, taken: taken, turn: turn, fatigue: fatigue, count: DS.Entrada.bandCount))
     }
     static func items(_ model: ParaTiModel, plans: [ShelfPlan]) -> [Suggestion] { pick(model, plans: plans).items }
 
     /// Los estados de ánimo de «Para esta noche»: lo que dice arriba y qué títulos caben.
     enum Mood: CaseIterable {
         case laugh, scare, short, thrill
+        /// El id de la TV (laugh, scare, short, thrill): el mismo ánimo en el mismo turno en los dos aparatos.
+        var id: String { "\(self)" }
         var eyebrow: Text {
             switch self {
             case .laugh: Text("Para reír")
@@ -307,6 +310,7 @@ struct ForYouBand: View {
         let (mood, items) = Self.pick(model, plans: plans)
         if items.count >= 2 {
             AtmosphereBand(items: items, eyebrow: mood?.eyebrow ?? Text("Lo que todos están viendo"), title: Text("Para esta noche"))
+                .onAppear { model.noteShown("band", ids: items.map(\.imdb)) }   // cansa para el siguiente turno
         }
     }
 }

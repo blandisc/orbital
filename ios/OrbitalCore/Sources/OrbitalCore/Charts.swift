@@ -2,6 +2,7 @@ import Foundation
 
 /// Un título de una lista con puesto (el Top 10 de Netflix o la tendencia de una plataforma en JustWatch), ya con su IMDb.
 public struct ChartEntry: Codable, Sendable, Equatable {
+    /// Vacío: un hueco (T10-1 B), un puesto que la fuente publica pero que no se encontró en IMDb.
     public var imdb: String
     public var title: String
     public var year: Int?
@@ -101,7 +102,7 @@ public actor Charts {
     public func netflix(kind: String) async throws -> [ChartEntry] {
         let kind = kind == "movie" ? "movie" : "series"
         let country = region().uppercased()
-        return try await cached("netflix2:\(country):\(kind)", ttl: Self.netflixTTL) {
+        return try await cached("netflix3:\(country):\(kind)", ttl: Self.netflixTTL) {
             let base = Self.netflixPage(country: country, kind: kind)
             let latest = try await page(base)
             guard !latest.rows.isEmpty else { return [] }
@@ -189,9 +190,14 @@ public actor Charts {
             return out
         }
         // Dos temporadas de la misma serie en el Top 10 son el mismo título: sale una vez, en su mejor puesto (antes, dos veces).
+        // T10-1 B (7 dic 2026): el que no se encuentra no se pierde ni renumera a los demás: queda como hueco (`isGap`, sin
+        // IMDb) con su puesto oficial y su nombre; la fila lo enseña con una tarjeta que lo busca.
         var seen = Set<String>()
         return marked.enumerated().compactMap { i, item in
-            guard let imdb = found[i], imdb.hasPrefix("tt"), seen.insert(imdb).inserted else { return nil }
+            guard let imdb = found[i], imdb.hasPrefix("tt") else {
+                return ChartEntry(imdb: "", title: Self.showTitle(item.row.title), rank: item.row.rank, weeks: item.row.weeks)
+            }
+            guard seen.insert(imdb).inserted else { return nil }
             return ChartEntry(imdb: imdb, title: Self.showTitle(item.row.title), rank: item.row.rank, weeks: item.row.weeks,
                               movement: item.movement, isNew: item.isNew)
         }
@@ -235,7 +241,7 @@ public actor Charts {
         let kind = kind == "movie" ? "movie" : "series"
         guard let platform = Self.justWatchPlatforms.first(where: { $0.brand == brand }) else { return [] }
         let country = region().uppercased()
-        return try await cached("jw:\(country):\(brand):\(kind)", ttl: Self.justWatchTTL) {
+        return try await cached("jw2:\(country):\(brand):\(kind)", ttl: Self.justWatchTTL) {
             var entries = try await justWatchChart(package: platform.shortName, kind: kind, country: country)
             if entries.isEmpty, let other = Self.justWatchAlternates[platform.shortName] {
                 entries = try await justWatchChart(package: other, kind: kind, country: country)
@@ -280,15 +286,15 @@ public actor Charts {
     }
     """
 
-    /// Los títulos de la respuesta, en orden, con su lugar en la plataforma (1-10). Sin IMDb, fuera.
+    /// Los títulos de la respuesta, en orden, con su lugar oficial en la plataforma (1-10, el de la respuesta: T10-1 B, nunca
+    /// renumerado). Sin IMDb, un hueco con su nombre (`isGap`); sin nombre, solo su puesto se salta.
     static func parseJustWatch(_ json: JSON) -> [ChartEntry] {
         var out: [ChartEntry] = []
-        for edge in json["data"]?["streamingCharts"]?["edges"]?.array ?? [] {
+        for (i, edge) in (json["data"]?["streamingCharts"]?["edges"]?.array ?? []).prefix(10).enumerated() {
             let content = edge["node"]?["content"]
-            guard let imdb = content?["externalIds"]?["imdbId"]?.string, imdb.range(of: #"^tt\d+$"#, options: .regularExpression) != nil,
-                  let title = content?["title"]?.string?.trimmingCharacters(in: .whitespaces), !title.isEmpty else { continue }
-            out.append(ChartEntry(imdb: imdb, title: title, year: content?["originalReleaseYear"]?.intValue, rank: out.count + 1))
-            if out.count >= 10 { break }
+            guard let title = content?["title"]?.string?.trimmingCharacters(in: .whitespaces), !title.isEmpty else { continue }
+            let imdb = content?["externalIds"]?["imdbId"]?.string.flatMap { $0.range(of: #"^tt\d+$"#, options: .regularExpression) != nil ? $0 : nil }
+            out.append(ChartEntry(imdb: imdb ?? "", title: title, year: content?["originalReleaseYear"]?.intValue, rank: i + 1))
         }
         return out
     }
@@ -311,13 +317,14 @@ final class ChartSnapshots: @unchecked Sendable {
             var days = kv.data(key).flatMap { try? JSONDecoder().decode([String: [String: Int]].self, from: $0) } ?? [:]
             let oldest = Self.dayString(today.addingTimeInterval(-Double(Self.keepDays) * 86_400))
             let before = days.keys.filter { $0 < day && $0 >= oldest }.max().flatMap { days[$0] }
-            days[day] = Dictionary(entries.map { ($0.imdb, $0.rank) }, uniquingKeysWith: { a, _ in a })
+            days[day] = Dictionary(entries.filter { !$0.isGap }.map { ($0.imdb, $0.rank) }, uniquingKeysWith: { a, _ in a })
             days = days.filter { $0.key >= oldest }
             kv.set(key, data: try? JSONEncoder().encode(days))
             return before
         }
         return entries.map { e in
             var e = e
+            guard !e.isGap else { return e }
             let was = previous?[e.imdb]
             e.movement = was.map { $0 - e.rank }
             e.isNew = previous != nil && was == nil
@@ -330,4 +337,15 @@ final class ChartSnapshots: @unchecked Sendable {
         f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
         return f.string(from: date)
     }
+}
+
+public extension ChartEntry {
+    /// Un puesto sin IMDb: se enseña con su nombre y lleva a Buscar (T10-1 B).
+    var isGap: Bool { imdb.isEmpty }
+}
+
+/// T10-1 B: un puesto del Top 10 que no se pudo abrir (sin IMDb), con su nombre: como `gaps` de `/api/foryou/list` en la TV.
+public struct ChartGap: Codable, Sendable, Equatable, Hashable {
+    public var rank: Int, title: String, kind: String
+    public init(rank: Int, title: String, kind: String) { self.rank = rank; self.title = title; self.kind = kind }
 }

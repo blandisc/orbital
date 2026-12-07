@@ -86,6 +86,8 @@ enum Demo {
     static var scrobble: Bool { has("-demo-scrobble") }
     /// `-demo-because`: Trakt de mentira con historial y relacionados, para ver «Porque viste» en Para ti.
     static var because: Bool { has("-demo-because") }
+    /// T10-1 B: el Top 10 de JustWatch de mentira, con un puesto sin IMDb (el 3) que lleva a Buscar.
+    static var topGap: Bool { has("-demo-top-gap") }
     /// `-demo-rate`: lo que terminaste hace poco y aún no calificas (Moonlight, Parásitos y una serie): la pastilla de calificar.
     static var rate: Bool { has("-demo-rate") }
     /// `-demo-trakt`: Trakt «conectado» con una watchlist y listas propias de mentira (unas recientes, otras viejas) que tardan
