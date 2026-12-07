@@ -304,7 +304,8 @@
    subía y «Detalles» asomaba media sinopsis cortada por el pie; así solo asoma su título, como antes. */
 .title__more-row {
   display: flex; gap: var(--card-gap); overflow-x: auto; scrollbar-width: none; align-items: flex-end;
-  padding: var(--space-2) calc(var(--page-gutter) + var(--space-2)) var(--space-16); margin: 0 calc(-1 * var(--page-gutter)) calc(var(--space-4) - var(--space-16));
+  /* M2 (6 dic 2026): la primera portada empieza en el margen, alineada con su título (antes 8 px adentro, con el título en el margen). */
+  padding: var(--space-2) calc(var(--page-gutter) + var(--space-2)) var(--space-16) var(--page-gutter); margin: 0 calc(-1 * var(--page-gutter)) calc(var(--space-4) - var(--space-16));
 }
 .title__more-row > .card { flex: none; }
 /* Hay más a la derecha: esa orilla se desvanece (como home.css · home__viewport--more y shelf.css · shelf__edge--more). */

@@ -153,16 +153,17 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
 .status-bar--tight-4 .status-bar__wordmark { display: none; }
 .status-bar--tight-5 .status-bar__tabs .glyph { display: none; }
 .status-bar--tight-6 .status-bar__tab { font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
-.status-bar--tight-6 .status-bar__clock { font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking); }
+.status-bar--tight-6 .status-bar__clock { font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking); }
 .status-bar__left { display: flex; align-items: center; gap: inherit; min-width: 0; height: 100%; }
 .status-bar__right { justify-self: end; min-width: 0; display: flex; align-items: center; gap: var(--space-6); color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
 .status-bar__right > * { flex: none; }
 .status-bar__right > .status-bar__playing { flex: 0 1 auto; }
-/* La hora cierra la barra: grande y separada del estado por una línea fina. */
+/* La hora cierra la barra, separada del estado por una línea fina. B1 (6 dic 2026): con la receta `section`, como el título de
+   una fila (antes `heading`, 40 px: competía con los títulos de la pantalla). */
 .status-bar__clock {
   padding-left: var(--space-6); border-left: 1px solid var(--color-hairline-strong);
-  color: var(--color-text); font-family: var(--font-sans); font-size: var(--type-heading); font-weight: var(--type-heading-weight);
-  letter-spacing: var(--tracking-tight); font-variant-numeric: tabular-nums; line-height: var(--leading-none);
+  color: var(--color-text); font-family: var(--font-sans); font-size: var(--type-section); font-weight: var(--type-section-weight);
+  letter-spacing: var(--type-section-tracking); font-variant-numeric: tabular-nums; line-height: var(--leading-none);
 }
 
 /* Alexa: anillo de asistente + nombre, en gris; azul y «Te escuché» justo después de oírte. */
@@ -258,7 +259,6 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
   .status-bar { gap: var(--space-4); }
   .status-bar__wordmark, .status-bar .assistant { display: none; }
   .status-bar__right { gap: var(--space-4); }
-  .status-bar__clock { font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking); }
 }
 @media (max-width: 760px) {
   .status-bar__tabs .glyph { display: none; }
