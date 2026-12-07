@@ -113,7 +113,7 @@ class Localizer:
         found = self._translation(kind, imdb, lang, episodes=kind == "series")
         if found and found.get("title") and self.on_name:
             self.on_name(imdb, found["title"], lang)
-        return apply(meta, found) if found else meta
+        return shown(meta, found) if found else meta
 
     def catalog(self, kind: str, metas: list[dict]) -> list[dict]:
         """Título y sinopsis de una fila (sin episodios: una consulta por título)."""
@@ -125,7 +125,7 @@ class Localizer:
             imdb = meta.get("id")
             found = self._translation(kind, imdb, lang, episodes=False) \
                 if isinstance(imdb, str) and imdb.startswith("tt") else None
-            return apply(meta, found) if found else meta
+            return shown(meta, found) if found else meta
 
         with ThreadPoolExecutor(max_workers=8) as pool:
             return list(pool.map(one, metas))
@@ -144,6 +144,18 @@ def logo_fits(source: object, shown: object) -> bool:
     return _letters(source) == _letters(shown)
 
 
+def shown(meta: dict, found: dict) -> dict:
+    """La ficha traducida tal como se enseña: `apply` (lo mismo que `Localizer.apply` del iPhone, tests/fixtures/ios/localize.json)
+    y, encima, el logo de metahub solo si dice el nombre que enseñamos. Su logo dice el nombre de la fuente (casi siempre en
+    inglés); si no es el que enseñamos, va el nombre en letra (PU2-A, 26 nov 2026). El iPhone lo decide al pintar
+    (`DisplayTitle.logoFits`, TitleModel.swift); por eso va aparte de `apply` (7 dic 2026: estaba dentro y el ejemplo compartido
+    con el iPhone ya no coincidía)."""
+    out = apply(meta, found)
+    if found.get("title") and (found.get("native") or not logo_fits(meta.get("name"), found["title"])):
+        out["logo"] = None
+    return out
+
+
 def apply(meta: dict, found: dict) -> dict:
     """La ficha de Cinemeta con lo que TMDB tiene traducido; lo vacío se queda como estaba."""
     out = copy.copy(meta)
@@ -152,10 +164,6 @@ def apply(meta: dict, found: dict) -> dict:
             out[field] = value
     if found.get("genres"):
         out["genres"] = found["genres"]
-    # El logo de metahub dice el nombre de la fuente (casi siempre en inglés): si no es el que enseñamos, va el nombre en
-    # letra (PU2-A, 26 nov 2026, como `DisplayTitle.logoFits` del iPhone: «MOBLAND» sobre «Tierra de Mafia»).
-    if found.get("title") and (found.get("native") or not logo_fits(meta.get("name"), found["title"])):
-        out["logo"] = None
     episodes = found.get("episodes") or {}
     if episodes and isinstance(meta.get("videos"), list):
         videos = []
