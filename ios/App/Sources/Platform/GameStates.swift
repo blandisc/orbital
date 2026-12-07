@@ -16,10 +16,7 @@ import OrbitalPartidas
 
     /// Vuelve a leer el llavero y las carpetas. Solo cambia (y repinta) lo que de verdad cambió.
     func refresh() async {
-        let read = await Task.detached(priority: .userInitiated) { () -> Snapshot in
-            let states = EngineLink.states()
-            return Snapshot(saves: states.saves, downloads: states.downloads, roms: Self.scanRoms())
-        }.value
+        let read = await Self.readSnapshot()
         if read.saves != saves { saves = read.saves }
         if read.downloads != downloads { downloads = read.downloads }
         if read.roms != romFiles { romFiles = read.roms }
@@ -35,6 +32,12 @@ import OrbitalPartidas
         let saves: [String: EngineLink.SaveState]
         let downloads: [String: EngineLink.DownloadState]
         let roms: [String: [URL]]
+    }
+
+    /// El llavero y las carpetas se leen fuera del hilo principal (`@concurrent`: sin tarea suelta que nadie cancela).
+    @concurrent nonisolated private static func readSnapshot() async -> Snapshot {
+        let states = EngineLink.states()
+        return Snapshot(saves: states.saves, downloads: states.downloads, roms: scanRoms())
     }
 
     nonisolated private static func scanRoms(fm: FileManager = .default) -> [String: [URL]] {

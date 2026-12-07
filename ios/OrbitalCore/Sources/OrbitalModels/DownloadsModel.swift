@@ -197,7 +197,7 @@ public final class DownloadsModel: ObservableModel {
     /// Donde se ponen los enlaces para compartir. Se vacía al borrar una descarga y al abrir la app: un enlace olvidado
     /// mantenía ocupados los gigas del archivo borrado.
     public static let sharedFolder = FileManager.default.temporaryDirectory.appendingPathComponent("Compartir", isDirectory: true)
-    public static func clearShared() { try? FileManager.default.removeItem(at: sharedFolder) }
+    public static func clearShared() { FileManager.default.discard(sharedFolder) }
 
     /// El archivo para compartir (AirDrop, Archivos, otra app) con un nombre que se entiende («Dune (1080p).mkv»): un enlace
     /// duro en la carpeta temporal, sin copiar los gigas.
@@ -209,7 +209,7 @@ public final class DownloadsModel: ObservableModel {
         let folder = Self.sharedFolder
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let link = folder.appendingPathComponent(name).appendingPathExtension(file.pathExtension)
-        try? FileManager.default.removeItem(at: link)
+        FileManager.default.discard(link)
         do { try FileManager.default.linkItem(at: file, to: link); return link } catch { return file }
     }
 

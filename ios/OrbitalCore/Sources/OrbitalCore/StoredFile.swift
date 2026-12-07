@@ -71,7 +71,7 @@ public enum StoredFile {
     static func setAside(_ url: URL) -> URL? {
         let aside = uniqueSibling(of: url, tag: "corrupt")
         guard (try? FileManager.default.moveItem(at: url, to: aside)) != nil else { return nil }
-        for old in asideCopies(url).dropLast(keptAside) { try? FileManager.default.removeItem(at: old) }
+        for old in asideCopies(url).dropLast(keptAside) { FileManager.default.discard(old) }
         return aside
     }
 

@@ -122,3 +122,37 @@ extension TitleView {
         return Text("\(what) · \(weight)")
     }
 }
+
+/// Guardar y bajar con un toque (separados de `TitleView.swift` el 7 dic 2026 por su tope).
+extension TitleView {
+    /// Un toque en el botón de estado sin estado (G1-A): la guarda en Mi lista, como el «Guardar» de antes.
+    func quickSave(_ model: TitleModel) async {
+        switch model.quickSave {
+        case .add(let destination):
+            await model.toggle(destination)
+            guard model.isSaved(in: destination) else { return }   // falló: lo dice el mensaje de la ficha
+            saveBuzz += 1
+            env.notify(saved: destination) { saving = true }
+        case .remove(let destination):
+            await model.toggle(destination)
+            env.notify(removed: destination) { Task { await model.toggle(destination) } }
+        case .choose:
+            saving = true   // está en varias listas: que elijas de cuál quitarla
+        }
+    }
+
+    /// Un toque: la recomendada (la mejor en calidad, idioma y tamaño), y un aviso que dice cuál y deja elegir otra.
+    func downloadRecommended(_ model: TitleModel, videoID: String? = nil) async {
+        guard let target = videoID ?? model.downloadTarget else { return }
+        let outcome = await model.download([target])
+        guard case .queued = outcome else { return await report(outcome, model, videoID: target) }
+        let item = await model.existingDownload(target)
+        let size = item?.expectedBytes.map { ByteSize.text($0, locale: env.uiLocale) }
+        let detail = [item?.quality, size].compactMap { $0 }.joined(separator: " · ")
+        let what = model.episodeLabel(target)
+        env.notify(what.map { String(format: Strings.tr("Bajando %@", language: env.services.appSettings.uiLanguage), $0) } ?? "Bajando la recomendada",
+                   detail: detail.isEmpty ? nil : detail, actionTitle: "Otra") {
+            sourcesFor = SourcesTarget(videoID: target, purpose: .download)
+        }
+    }
+}

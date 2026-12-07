@@ -37,7 +37,7 @@ struct HomeSaga: View {
                         dismiss: { dismissed = true; model.model.dismiss() }, wide: HomeBoard.duo)
             } else {
                 // Sin saga, la fila no deja su aire entre «Seguir viendo» y lo de abajo (se veía un hueco doble).
-                Color.clear.frame(height: 0).padding(.top, -DS.Layout.betweenSections)
+                Color.clear.frame(height: .zero).padding(.top, -DS.Layout.betweenSections)
             }
         }
         .task { await model.model.load() }

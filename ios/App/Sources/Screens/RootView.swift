@@ -217,7 +217,7 @@ struct RootView: View {
 
 /// La barra de pestañas nativa: en iOS 26 es de vidrio (Liquid Glass) y se encoge al deslizar.
 struct MainTabs: View {
-    @Environment(AppEnvironment.self) private var env
+    @Environment(AppEnvironment.self) var env
     private let ui = AppEnvironment.shared.ui   // la ficha o la pestaña que se pide abrir
     @State private var tvNow = ModelObserver(AppEnvironment.shared.tvNow)
     @State private var showRemote = false
@@ -236,7 +236,7 @@ struct MainTabs: View {
     @State private var finishedDownloads = 0
     /// Uno por pestaña, Juegos (`GamesTab.tab`, la 4) incluida: Juegos lleva su propio camino, pero lo que pide «la pestaña
     /// actual» (Ajustes, un aviso, ⌘[) lo busca aquí. Con 4, abrir algo estando en Juegos tronaba la app (1 dic 2026).
-    @State private var paths: [NavigationPath] = Array(repeating: NavigationPath(), count: GamesTab.tab + 1)
+    @State var paths: [NavigationPath] = Array(repeating: NavigationPath(), count: GamesTab.tab + 1)
     /// Primero se cierran las hojas encima (no la guía ni el reproductor) y luego se va (`openTab`, Ajustes).
     private func afterCovers(_ go: @escaping () -> Void) {
         if LinkCovers.clear(keep: ui.showingGuide || env.playing != nil) { Task { try? await Task.sleep(for: DS.Motion.tabSettle); go() } } else { go() }
@@ -245,7 +245,7 @@ struct MainTabs: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// La ficha de la Mac a la derecha, en su propia capa (`MacTitleHost`): tocar una serie o película la abre ahí, sobre lo
     /// que veías, sin volver a acomodar lo de atrás.
-    @State private var titleHost = MacTitleHost()
+    @State var titleHost = MacTitleHost()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init() {
@@ -279,7 +279,7 @@ struct MainTabs: View {
     /// Desde FE1 (4 nov 2026) la ficha del iPad se abre a pantalla completa, como en el iPhone. En la Mac con ventana ancha, a
     /// la derecha sobre lo que estabas viendo (FI-B, Fernando, 22 nov 2026: «que yo le pique y salga a la derecha»): revisas
     /// varias fichas seguidas sin perder la fila. Va encima, no como columna: así Inicio no se vuelve a acomodar al abrirla.
-    private var titleAsPanel: Bool { ThisDevice.isMac && remoteAsPanel }
+    var titleAsPanel: Bool { ThisDevice.isMac && remoteAsPanel }
     /// En el Duo abierto y acostado la ficha se abre a pantalla completa, como de pie (Fernando, 1 dic 2026: en la mitad derecha
     /// «se abre como si fuera otra aplicación»; antes DX1). El control sí sigue en la mitad derecha (DU4-A).
 
@@ -460,8 +460,8 @@ struct MainTabs: View {
     /// raíz. Antes cada clic pasaba por `tab` y la raíz entera se recalculaba: SwiftUI volvía a resolver letras y colores de las
     /// cuatro pantallas y la app se congelaba ~0.5 s en cada cambio, aunque la pestaña ya estuviera armada (24 nov 2026).
     private var deck: Bool { MacTabDeck<EmptyView, EmptyView, EmptyView, EmptyView>.isOn }
-    private var currentTab: Int { deck ? macTabs.current : tab }
-    private func setTab(_ new: Int) {
+    var currentTab: Int { deck ? macTabs.current : tab }
+    func setTab(_ new: Int) {
         if deck { macTabs.current = new } else { tab = new }
     }
 
@@ -548,33 +548,6 @@ struct MainTabs: View {
         env.pendingTitle = nil
         let show = { setTab(0); if titleAsPanel { titleHost.show(route) } else { paths[0].append(route) } }   // iPad y Mac: flotando
         if LinkCovers.clear(keep: ui.showingGuide || env.playing != nil) { Task { try? await Task.sleep(for: DS.Motion.tabSettle); show() } } else { show() }
-    }
-
-    /// Solo la pestaña (repetible: no abre nada encima dos veces).
-    private func forceDemoTab() {
-        #if DEBUG
-        if Demo.isOn { setTab(Demo.tab) } else if let start = Demo.startTab { setTab(start) }
-        #endif
-    }
-
-    private func openDemoScreen() {
-        #if DEBUG
-        guard Demo.isOn else { return }
-        setTab(Demo.tab)
-        // `-demo-open settings-avatar` (la hoja del avatar) también vive en Ajustes.
-        if Demo.open?.hasPrefix("settings") == true || Demo.open == "year" || Demo.open == "orbital-setup" { paths[currentTab].append(SettingsRoute()) }
-        if Demo.open == "repisa" { setTab(1); paths[1].append(RepisaRoute()) }   // `-demo-open repisa`: Colecciones
-        if Demo.open == "watching" { setTab(1); paths[1].append(WatchingRoute()) }   // `-demo-open watching`: Lo que ves
-        // `-demo-open history` / `vistas`: Guardado › Vistas › Historial o Vistas (capturas; la pestaña la elige `LibrarySavedView`).
-        if Demo.open == "history" || Demo.open == "vistas" { setTab(AppEnvironment.downloadsTab) }
-        if let id = Demo.repisa { setTab(1); paths[1].append(RepisaRoute()); paths[1].append(id) }   // `-demo-repisa oscar`: una colección
-        if let title = Demo.title {
-            let route = TitleRoute(kind: title.kind, metaID: title.id, title: "", poster: nil)
-            if titleAsPanel { titleHost.show(route) } else { paths[currentTab].append(route) }
-        }
-        if let id = Demo.mediaTitle { paths[currentTab].append(MiMediaTitleRoute(id: id)) }
-        if let id = Demo.playDownload { Task { await env.playDownloaded(metaID: String(id.split(separator: ":").first ?? ""), videoID: id) } }
-        #endif
     }
 }
 

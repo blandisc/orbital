@@ -165,7 +165,7 @@ public actor AddonRegistry {
         purgedOldFiles = true
         let names = (try? FileManager.default.contentsOfDirectory(atPath: disk.path)) ?? []
         for name in names where name.hasPrefix("addons-") && !name.hasPrefix(Self.diskPrefix) {
-            try? FileManager.default.removeItem(at: disk.appendingPathComponent(name))
+            FileManager.default.discard(disk.appendingPathComponent(name))
         }
     }
 
@@ -206,6 +206,6 @@ public actor AddonRegistry {
 
     public func invalidate() {
         cache = nil; loading = nil
-        if let disk { try? FileManager.default.removeItem(at: disk) }
+        if let disk { FileManager.default.discard(disk) }
     }
 }

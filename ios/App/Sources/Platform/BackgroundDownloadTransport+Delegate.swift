@@ -53,11 +53,11 @@ extension BackgroundDownloadTransport {
                 }
                 try append(location, to: destination)
             } else {
-                try? FileManager.default.removeItem(at: destination)
+                FileManager.default.discard(destination)
                 try FileManager.default.moveItem(at: location, to: destination)
             }
             excludeFromBackup(destination)
-            try? FileManager.default.removeItem(at: resumeFile(id))
+            FileManager.default.discard(resumeFile(id))
             continuation.yield(.finished(id: id))
         } catch {
             continuation.yield(.failed(id: id, status: nil, message: "No pude guardar el archivo: \(error.localizedDescription)"))
@@ -101,14 +101,14 @@ extension BackgroundDownloadTransport {
                 try FileManager.default.createDirectory(at: partFolder(id), withIntermediateDirectories: true)
                 if have > 0 { try append(location, to: partFile(id, part)) }
                 else {
-                    try? FileManager.default.removeItem(at: partFile(id, part))
+                    FileManager.default.discard(partFile(id, part))
                     try FileManager.default.moveItem(at: location, to: partFile(id, part))
                 }
             }
         } catch {
             return failParts(id, token: token, status: nil, message: "No pude guardar el archivo: \(error.localizedDescription)")
         }
-        try? FileManager.default.removeItem(at: resumeFile(id, part: part))
+        FileManager.default.discard(resumeFile(id, part: part))
         markPartsDone(id, parts: part...through)
     }
 

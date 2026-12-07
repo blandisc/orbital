@@ -297,7 +297,7 @@ final class AppEnvironment {
         // medir en el iPhone qué pasa al salir de la app (ver `DownloadTimeline`). `-diag-cleanup <imdb>` la borra.
         if let imdb = Demo.value(after: "-diag-download") {
             Task {
-                try? FileManager.default.removeItem(at: DownloadTimeline.file)
+                FileManager.default.discard(DownloadTimeline.file)
                 // El camino de siempre de «Descargar» (la fuente recomendada; si no da el video, la cola prueba otra).
                 _ = await services.queueDownload(kind: "movie", metaID: imdb, videoID: imdb, title: Demo.diagTitle, originalTitle: Demo.diagTitle,
                                                            subtitle: "", poster: nil)

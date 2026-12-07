@@ -67,7 +67,7 @@ enum Orientation {
     static func release() {
         guard isPhone, !isControlled, let scene = refreshSupported() else { return }
         generation += 1
-        scene.requestGeometryUpdate(.iOS(interfaceOrientations: .allButUpsideDown)) { _ in }
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: .allButUpsideDown)) { @Sendable _ in }   // iOS lo llama fuera del hilo principal
     }
 
     /// Permite girar otra vez (al quitar el bloqueo del reproductor).

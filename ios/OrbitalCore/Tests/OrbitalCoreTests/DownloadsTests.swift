@@ -339,8 +339,9 @@ final class DownloadsTests: XCTestCase {
         catch let error as DownloadError { if case .notEnoughSpace = error {} else { XCTFail("\(error)") } }
     }
 
-    /// Al reanudar o relanzar, cada una cuenta lo que les falta a las que ya bajan, y juntar los 8 pedazos cabe (30 nov 2026:
-    /// dos de 20 GB con 25 libres arrancaban las dos; una de 20 GB con 21.6 libres llegaba al 100 % y no cabía al juntarse).
+    /// Al reanudar o relanzar, cada una cuenta lo que les falta a las que ya bajan (30 nov 2026: dos de 20 GB con 25 libres
+    /// arrancaban las dos). Desde el 6 dic los pedazos se escriben en su lugar del archivo final y ya no se juntan: basta el
+    /// tamaño más el 5 % de margen, sin apartar 1/8 extra (una de 20 GB cabe con 21.6 libres y no con 20.5).
     func testResumingCountsWhatTheOthersStillNeedAndTheAssemblyFits() async throws {
         let transport = FakeTransport()
         let secrets = InMemorySecrets()
@@ -354,8 +355,11 @@ final class DownloadsTests: XCTestCase {
         }
         XCTAssertEqual(transport.starts.count, 1, "solo una arranca")
 
-        let tight = makeDownloads(FakeTransport(), free: 21_600_000_000)
-        do { try await tight.enqueue(item("tt1:2:1", size: 20_000_000_000), url: URL(string: "https://rd.example/3.mkv")!); XCTFail("no cabe al juntarse") }
+        let fits = makeDownloads(FakeTransport(), free: 21_600_000_000)
+        try await fits.enqueue(item("tt1:2:1", size: 20_000_000_000), url: URL(string: "https://rd.example/3.mkv")!)   // sin unión al final, cabe
+
+        let tight = makeDownloads(FakeTransport(), free: 20_500_000_000)
+        do { try await tight.enqueue(item("tt1:2:1", size: 20_000_000_000), url: URL(string: "https://rd.example/3.mkv")!); XCTFail("no cabe con su margen") }
         catch let error as DownloadError { if case .notEnoughSpace = error {} else { XCTFail("\(error)") } }
     }
 

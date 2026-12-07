@@ -168,7 +168,7 @@ public actor Downloads {
         await transport.discard(id: id)
         let folder = fileURL(item).deletingLastPathComponent()
         // Nunca se borra la carpeta de descargas entera ni nada fuera de ella.
-        if DownloadFiles.isStrictlyInside(folder, root: root) { try? FileManager.default.removeItem(at: folder) }
+        if DownloadFiles.isStrictlyInside(folder, root: root) { FileManager.default.discard(folder) }
         secrets.set(SecretKey.download(id), nil)
         changed()
         await pump()
@@ -286,7 +286,7 @@ public actor Downloads {
             let size = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int64) ?? 0
             // Un «200» con una página de error o un video de aviso es muy menor de lo esperado: no es el archivo.
             if let expected = item.expectedBytes, expected > 10_000_000, size * 2 < expected || Self.notTheVideo(size: size, advertised: expected) {
-                try? FileManager.default.removeItem(at: file)
+                FileManager.default.discard(file)
                 // Muy chico frente a lo esperado: esa fuente no da el video (Real-Debrid no la tiene lista). Se prueba otra en vez de
                 // insistir cinco veces con la misma.
                 if Self.notTheVideo(size: size, advertised: expected), await swapSource(id) { return }
@@ -303,7 +303,7 @@ public actor Downloads {
             Task { await self.saveSubtitles(for: id); self.changedAfterSubtitles() }
         case .failed(let id, let status, let message):
             guard let item = items[id], item.state == .downloading else { return }
-            if status == 416, let file = Optional(fileURL(item)) { try? FileManager.default.removeItem(at: file) }   // el parcial no cuadra: de nuevo desde cero
+            if status == 416, let file = Optional(fileURL(item)) { FileManager.default.discard(file) }   // el parcial no cuadra: de nuevo desde cero
             await fail(id, status: status, message: message)
         }
     }

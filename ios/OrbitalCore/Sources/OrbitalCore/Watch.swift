@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Constantes de reproducción (las mismas que `playback.py`).
 public enum PlaybackRules {
@@ -177,12 +178,11 @@ public enum ResumeWait {
         }
     }
 
-    private final class Gate<T: Sendable>: @unchecked Sendable {
-        private let lock = NSLock()
-        private var continuation: CheckedContinuation<T?, Never>?
-        func set(_ c: CheckedContinuation<T?, Never>) { lock.withLock { continuation = c } }
+    private final class Gate<T: Sendable>: Sendable {
+        private let continuation = OSAllocatedUnfairLock<CheckedContinuation<T?, Never>?>(initialState: nil)
+        func set(_ c: CheckedContinuation<T?, Never>) { continuation.withLock { $0 = c } }
         func finish(_ value: T?) {
-            let c: CheckedContinuation<T?, Never>? = lock.withLock { let c = continuation; continuation = nil; return c }
+            let c: CheckedContinuation<T?, Never>? = continuation.withLock { let c = $0; $0 = nil; return c }
             c?.resume(returning: value)
         }
     }

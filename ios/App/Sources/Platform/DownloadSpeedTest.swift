@@ -217,7 +217,7 @@ final class DownloadSpeedTest {
             meter.add(bytesWritten)
         }
         func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
-            try? FileManager.default.removeItem(at: location)
+            FileManager.default.discard(location)
         }
     }
 }

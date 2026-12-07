@@ -39,7 +39,7 @@ enum DownloadTimeline {
 
     nonisolated private static func write(_ text: String, to file: URL) {
         let size = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
-        if size > limit { try? FileManager.default.removeItem(at: file) }
+        if size > limit { FileManager.default.discard(file) }
         if !FileManager.default.fileExists(atPath: file.path) { FileManager.default.createFile(atPath: file.path, contents: nil) }
         guard let handle = try? FileHandle(forWritingTo: file) else { return }
         defer { try? handle.close() }

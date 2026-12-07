@@ -16,7 +16,8 @@
   "DSToggleRow",
   "FittedScrollSheet",
   "FittedSheet",
-  "PlayerMenuRow"
+  "PlayerMenuRow",
+  "SagaRow"
  ],
  "heredadas": [
   "PinPairingSheet",

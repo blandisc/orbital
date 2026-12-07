@@ -396,15 +396,18 @@ extension GamesCatalog {
         let ids = Set(items.filter { if case .tv = $0.place { $0.awayReady } else { true } }.map(\.id))
         let wanted = GamesMemory.artToKeep(found, ids: ids).filter { !$0.url.isFileURL }
         guard !wanted.isEmpty, !Demo.isOn else { return }
-        Task.detached(priority: .utility) {
-            for art in wanted {
-                let file = memory.artFile(id: art.id, kind: art.kind)
-                if let when = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
-                   Date().timeIntervalSince(when) < 3 * 86_400 { continue }   // ya la tengo; se refresca cada 3 días
-                guard let data = await ImagePipeline.shared.original(art.url), ImagePipeline.isImage(data) else { continue }
-                try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try? data.write(to: file, options: .atomic)
-            }
+        Task(priority: .utility) { await saveArt(wanted) }
+    }
+
+    /// Baja y guarda el arte fuera del hilo principal.
+    @concurrent nonisolated private static func saveArt(_ wanted: [(id: String, kind: String, url: URL)]) async {
+        for art in wanted {
+            let file = memory.artFile(id: art.id, kind: art.kind)
+            if let when = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+               Date().timeIntervalSince(when) < 3 * 86_400 { continue }   // ya la tengo; se refresca cada 3 días
+            guard let data = await ImagePipeline.shared.original(art.url), ImagePipeline.isImage(data) else { continue }
+            try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? data.write(to: file, options: .atomic)
         }
     }
 

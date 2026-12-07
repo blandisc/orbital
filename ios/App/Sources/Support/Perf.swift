@@ -104,7 +104,7 @@ enum BodyCount {
     @MainActor static func tick(_ name: String, why: () -> Void = {}) {
         guard isOn else { return }
         if explains { why() }
-        if counts.isEmpty { try? FileManager.default.removeItem(at: file) }
+        if counts.isEmpty { FileManager.default.discard(file) }
         counts[name, default: 0] += 1
         guard !writing else { return }
         writing = true
@@ -215,7 +215,7 @@ extension View {
         guard ProcessInfo.onMac || Self.simulator else { return }
         let request = tmp.appendingPathComponent("mac-check-request")
         guard let text = try? String(contentsOf: request, encoding: .utf8) else { return }
-        try? FileManager.default.removeItem(at: request)
+        FileManager.default.discard(request)
         try? await Task.sleep(for: .seconds(10))   // que Inicio termine de cargar
         for line in text.split(separator: "\n") {
             let words = line.split(separator: " ").map(String.init)
