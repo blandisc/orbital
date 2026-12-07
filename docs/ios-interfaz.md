@@ -701,7 +701,11 @@ solo «Guardar» tenía «Deshacer».
   guardado sale en Mi lista, tus listas y favoritas (`ForYou.isYours`, `ForYouTests.testDismissedStillShowsInYourOwnLists`).
 - **Lo que sale del aparato espera a que ya no se pueda deshacer**: a la TV se le avisa «No me interesa» al quitar otra o al
   cerrar la hoja (`DecideModel.commitDismissals`), nunca en el momento.
-- Los avisos de una hoja o pantalla completa van dentro de ella (`BannerView` con `coverShowsNotices`), no detrás.
+- Los avisos de una hoja o pantalla completa van dentro de ella (`BannerView` con `coverShowsNotices`), no detrás, y **nunca
+  tapan el botón principal**: en Decide van sobre los carteles, encima del nombre y de «Ver» (7 dic 2026: «Hoy no · Deshacer»
+  tapaba «Ver», que se leía a través). Lo cuida `testNoticeNeverCoversTheMainButton`.
+- Una hoja a la medida no cambia de alto al pasar de una propuesta a otra: un renglón reservado nunca queda vacío (7 dic
+  2026, «Otras tres» la subía y bajaba). Lo cuida `testDecideSheetKeepsItsHeight`.
 - El dado es solo «Decide por mí» (tabla de íconos).
 - **Dos «Deshacer» seguidos no se pisan** (30 nov 2026): quitas dos títulos y los dos avisos «Quitada de Mi lista» se pueden
   deshacer; el segundo espera detrás del primero (`NoticeCenterTests`). «Deshacer» de «La dejé» con varias series regresa
@@ -821,7 +825,9 @@ Lo cuidan `DecideCountsTests` (OrbitalModelsTests), `testFilterNumbersAreFreshAn
 
 «Ver 33» tapaba a medias los logos de «Según». **Un botón o barra fija al pie de algo que se desliza va en
 `safeAreaBar(edge: .bottom)`**: lo que pasa por debajo se funde y el último renglón se puede subir por encima. Nunca
-`safeAreaInset(edge: .bottom)`, salvo sobre algo que no se desliza (la cámara del lector QR, con `ds-exception`). Arreglados
+`safeAreaInset(edge: .bottom)`, salvo sobre algo que no se desliza (la cámara del lector QR, con `ds-exception`). En una
+lista va con `dsBottomBar`: lo que se desliza se desvanece justo arriba del botón (`DS.Size.bottomBarFade`) y nada queda
+cortado a la mitad detrás de él (7 dic 2026: «Ver 29» tapaba IMDb, Rotten y TMDB; el borde suave de iOS no salía en las hojas). Arreglados
 también la guía, el filtro avanzado, «De qué listas», la barra de elegir varios de Mi lista y la de «Lo que sigue» de la
 repisa. Lo cuida `testFixedBottomButtonLetsContentShowThrough`.
 

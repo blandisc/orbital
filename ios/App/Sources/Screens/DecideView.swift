@@ -141,9 +141,9 @@ struct DecideView: View {
         .fittedFormSizing(idealHeight: path.isEmpty && mode == .trio ? quickHeight : DS.Sheet.maxHeight)
         .presentationDragIndicator(.visible)
         .animation(DS.Motion.base(reduceMotion), value: m.pick?.imdb)
-        // «No me interesa · Deshacer» dentro de la hoja (la hoja tapa la raíz, que es donde van los avisos).
-        // En el mazo los avisos van sobre sus botones (los pone él).
-        .overlay(alignment: .bottom) { if mode == .trio { BannerView().padding(.bottom, DS.Space.s2) } }
+        // «No me interesa · Deshacer» dentro de la hoja (la hoja tapa la raíz, que es donde van los avisos): en las dos
+        // pestañas sobre los carteles, encima del nombre y de «Ver» (`trioNotices`, regla «Un aviso nunca tapa el botón
+        // principal»; antes, al pie de la hoja, tapaba «Ver» y se leía a través de él). En el mazo los pone él.
         .animation(DS.Motion.enter(reduceMotion), value: env.notices.current?.serial)
         .onAppear { env.ui.coverShowsNotices = true }
         .onDisappear { env.ui.coverShowsNotices = false }
@@ -349,8 +349,8 @@ struct DecideView: View {
                 FoldHalves(splits: bookSplit) {
                 VStack(alignment: .leading, spacing: DS.Space.s1) {
                     Text(verbatim: titleName(s.title, id: s.imdb, kind: s.kind)).recipe(.cardTitle).lineLimit(typeSize.isAccessibilitySize ? 2 : 1, reservesSpace: true)
-                    Text(verbatim: facts).recipe(.label, color: DS.accent).lineLimit(1, reservesSpace: true)
-                    Text(verbatim: words.pitch(s) ?? "").recipe(.footnote, color: DS.textMuted).lineLimit(2, reservesSpace: true)
+                    Text(verbatim: facts.isEmpty ? " " : facts).recipe(.label, color: DS.accent).lineLimit(1, reservesSpace: true)
+                    Text(verbatim: (words.pitch(s) ?? "").isEmpty ? " " : words.pitch(s) ?? " ").recipe(.footnote, color: DS.textMuted).lineLimit(2, reservesSpace: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentTransition(.opacity)
@@ -369,10 +369,10 @@ struct DecideView: View {
             if bookSplit {
                 // El Duo abierto y acostado (30 nov 2026, «mucho espacio muerto… haz más grandes los pósters»): la hoja a todo
                 // lo alto, los carteles tan grandes como quepan y debajo, en dos mitades, el nombre y los botones.
-                posters(m, s)
+                posters(m, s).overlay(alignment: .bottom) { trioNotices }
                 below(m, s)
             } else {
-                posters(m, s)
+                posters(m, s).overlay(alignment: .bottom) { trioNotices }
                 if duoTable {
                     Color.clear.frame(height: WindowMetrics.foldWidth + DS.TitleAction.duoFoldAir)   // DX3: el pliegue, entre ver y decidir
                     // Abajo, junto al pulgar, y centrado en su mitad (arriba, solo carteles; 30 nov 2026: «mucho espacio muerto»).
@@ -387,7 +387,7 @@ struct DecideView: View {
                 }
             }
         } else if let empty = m.empty {
-            nothing(m, empty)
+            nothing(m, empty).overlay(alignment: .top) { trioNotices }   // quitaste la última: el aviso arriba, «Reintentar» libre
         } else {
             DecideTrioLayout {
                 ForEach(0..<DecideModel.trio, id: \.self) { _ in
@@ -396,6 +396,11 @@ struct DecideView: View {
             }
             .overlay { DSLoadingState() }
         }
+    }
+
+    /// Los avisos de «Elige entre tres» sobre los carteles, nunca sobre «Ver» (como el mazo sobre sus botones).
+    private var trioNotices: some View {
+        BannerView().padding(.horizontal, -DS.Space.gutter).padding(.bottom, DS.Space.s2)
     }
 
     /// Ver · Barajar · ⋯ en un renglón del mismo alto, de margen a margen: «Ver» se estira y Barajar y «⋯» son círculos de la

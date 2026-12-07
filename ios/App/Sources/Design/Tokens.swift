@@ -425,6 +425,9 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         static let edgeFade: CGFloat = 28
         /// La orilla de una fila de pósters que sigue (`rowEdge`): ancha, para que la tarjeta cortada se funda y no parezca rota.
         static let rowFade: CGFloat = 72
+        /// Lo que se desvanece lo que se desliza justo arriba de un botón fijo abajo (`dsBottomBar`): nada queda cortado a la
+        /// mitad detrás del botón ni se lee a través de él.
+        static let bottomBarFade: CGFloat = 32
         /// La gota de los puntos de un carrusel: cuánto se alarga la activa y su resorte (respuesta y amortiguación).
         static let pageDotStretch: CGFloat = 2.6
         /// El logotipo arriba de Inicio (el tamaño de la letra de «orbital»).

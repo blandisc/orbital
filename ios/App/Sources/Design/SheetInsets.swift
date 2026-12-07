@@ -65,3 +65,32 @@ struct FittedScrollSheet: ViewModifier {
         return natural + DS.Space.sheetBottom > DS.Sheet.maxHeight ? DS.Space.sheetBottom : 0
     }
 }
+
+/// Receta: un botón o barra fija al pie de algo que se desliza (regla «Un botón fijo abajo no tapa lo que pasa debajo»). Va
+/// en `safeAreaBar`, así el último renglón sube por encima; además lo que se desliza se desvanece arriba del botón y no se ve
+/// detrás de él (antes «Ver 29» dejaba IMDb, Rotten y TMDB cortadas a la mitad bajo el botón, y lo de abajo se leía a los
+/// lados; el borde suave de iOS no aparecía en las hojas). La barra se mide: el desvanecido empieza justo arriba de ella.
+struct BottomBar<Bar: View>: ViewModifier {
+    let bar: Bar
+    @State private var barHeight: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .mask(alignment: .bottom) {
+                VStack(spacing: 0) {
+                    Rectangle()
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: DS.Size.bottomBarFade)
+                    Color.clear.frame(height: barHeight)
+                }
+                .ignoresSafeArea(.container, edges: .bottom)
+            }
+            .safeAreaBar(edge: .bottom) {
+                bar.onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.bottom } action: { barHeight = $0 }
+            }
+    }
+}
+
+extension View {
+    /// El botón o la barra fija al pie de una lista o una página que se desliza (ver `BottomBar`).
+    func dsBottomBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View { modifier(BottomBar(bar: bar())) }
+}

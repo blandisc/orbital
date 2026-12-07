@@ -168,8 +168,34 @@ extension DesignRulesTests {
     /// Un botón fijo abajo deja ver lo que pasa debajo: va en `safeAreaBar(edge: .bottom)` (lo que se desliza se funde detrás
     /// y el último renglón se puede subir por encima), nunca en `safeAreaInset`, que lo cortaba a medias («Ver 33» tapaba los
     /// logos de «Según»).
+    /// Y no tapa a medias (7 dic 2026, «Ver 29» sobre IMDb, Rotten y TMDB): toda lista con botón fijo usa `dsBottomBar`, que
+    /// además desvanece lo que se desliza justo arriba del botón.
     func testFixedBottomButtonLetsContentShowThrough() throws {
         check(hits(#"\.safeAreaInset\(edge: \.bottom"#, in: try sources()), "Un botón fijo abajo va en safeAreaBar(edge: .bottom)")
+        // La guía y las lecciones son páginas con fondo propio que baja detrás de sus botones, no listas.
+        let pages: Set<String> = ["SheetInsets.swift", "Guide.swift", "LessonView.swift"]
+        check(hits(#"\.safeAreaBar\(edge: \.bottom"#, in: try sources(), skip: { pages.contains($0.name) }),
+              "Un botón fijo abajo va con dsBottomBar (lo de detrás se desvanece, nada queda cortado a la mitad)")
+        let insets = try XCTUnwrap(try sources().first { $0.name == "SheetInsets.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(insets.contains("DS.Size.bottomBarFade"), "el desvanecido es un token")
+    }
+
+    /// Un aviso nunca tapa el botón principal (7 dic 2026: «Hoy no · Deshacer» tapaba «Ver» en Decide): en «Elige entre tres»
+    /// va sobre los carteles, como el mazo sobre sus botones; nunca al pie de toda la hoja.
+    func testNoticeNeverCoversTheMainButton() throws {
+        let decide = try XCTUnwrap(try sources().first { $0.name == "DecideView.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(decide.contains("posters(m, s).overlay(alignment: .bottom) { trioNotices }"), "el aviso va sobre los carteles")
+        XCTAssertFalse(decide.contains("if mode == .trio { BannerView()"), "el aviso no va al pie de la hoja, sobre «Ver»")
+    }
+
+    /// Una hoja a la medida no cambia de alto al pasar de una propuesta a otra (7 dic 2026: «Otras tres» la subía y bajaba):
+    /// lo que reserva renglones nunca queda vacío, porque un texto vacío no reserva nada.
+    func testDecideSheetKeepsItsHeight() throws {
+        let decide = try XCTUnwrap(try sources().first { $0.name == "DecideView.swift" }).lines.joined(separator: "\n")
+        for line in decide.components(separatedBy: "\n") where line.contains("reservesSpace: true") {
+            XCTAssertFalse(line.contains("?? \"\")") && !line.contains("isEmpty"), "un renglón reservado con texto vacío: \(line)")
+        }
+        XCTAssertTrue(decide.contains("facts.isEmpty ? \" \" : facts"), "la línea de datos reserva su renglón aunque no haya datos")
     }
 
     /// Ninguna tarea sobrevive a su vista (el abort de `completeFuture` tras el congelamiento): Barajar y la carta que vuela se
