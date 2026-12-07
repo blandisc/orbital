@@ -17,6 +17,7 @@ debe correr los mismos JSON (M-A, docs/producto/paridad-registro.md).
   * Tus plataformas (FR-5 A): si marcaste las tuyas, lo que se sabe que solo está en otras baja, suave y sin subir nunca: en
     los Tops y el descubrimiento, lo de fuera solo se adelanta a lo de dentro si ya iba antes y a lo más en uno de cada tres
     lugares. Lo tuyo (tus listas, tu biblioteca, lo que dejaste a medias) nunca baja. Sin plataformas, todo igual que antes.
+    La banda y «Decide por mí» usan la misma regla (`away_in`, `band_items(…, away)`, `platforms_first` sobre el revuelto).
 """
 
 from __future__ import annotations
@@ -160,7 +161,14 @@ def away_from(where: dict[str, set[str]], platforms: Iterable[str], keep: Iterab
     return {k for k, brands in where.items() if brands and not brands & mine and k not in keep}
 
 
-def platforms_first(items: list[dict], away: set[str]) -> list[dict]:
+def away_in(batches: list[dict], platforms: Iterable[str]) -> set[str]:
+    """Lo de fuera de tus plataformas según las listas que ya hay (`batches`, sin el descubrimiento): lo de las que no son
+    Top (lo tuyo) nunca baja. La banda «Para esta noche» y «Decide por mí» lo usan con las listas de Para ti (FR-5 A,
+    `plataformas-banda.json`; el `Motor.awayFrom(batches, platforms:)` del iPhone)."""
+    return away_from(known_platforms(batches), platforms, keep=[i for b in batches if not b.get("top") for i in b.get("items") or []])
+
+
+def platforms_first(items: list[dict], away: set[str] | frozenset[str]) -> list[dict]:
     """FR-5 A, suave: lo de fuera de tus plataformas baja sin desaparecer y nunca sube. Cada grupo en su orden; uno de fuera
     entra antes que el siguiente de dentro solo si ya iba antes que él y le toca su lugar (el último de cada `AWAY_EVERY`): así,
     donde casi todo es de fuera, lleva a lo más uno de cada tres, y donde es raro, se queda donde estaba o más atrás. Acabado
@@ -309,13 +317,15 @@ def pick_mood(moods: list[str], turn: int) -> str | None:
     return round_of(turn // len(moods))[turn % len(moods)]
 
 
-def band_items(fits: list[dict], taken: Iterable[str], turn: int, fatigue: dict[str, int], count: int) -> list[dict]:
+def band_items(fits: list[dict], taken: Iterable[str], turn: int, fatigue: dict[str, int], count: int,
+               away: set[str] | frozenset[str] = frozenset()) -> list[dict]:
     """Los de la banda: primero lo que no sale en otra fila (`taken`, por `title_id`), cada grupo en el orden del turno (con
-    el cansancio)."""
+    el cansancio). `away` (FR-5 A): lo que se sabe que solo está fuera de tus plataformas baja con `platforms_first` antes de
+    cortar; vacío, la banda de siempre."""
     taken = {title_id(k) for k in taken}
     fresh = rotated([i for i in fits if title_id(i) not in taken], turn, fatigue, keep_rank=False)
     rest = rotated([i for i in fits if title_id(i) in taken], turn, fatigue, keep_rank=False)
-    return (fresh + rest)[:count]
+    return platforms_first(fresh + rest, away)[:count]
 
 
 # ---------------------------------------------------------------- «Porque viste»

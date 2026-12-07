@@ -174,6 +174,39 @@ def test_platforms_cases_keep_the_rules(case):
         assert shown, "baja sin desaparecer"
 
 
+def _platforms_band_solve(i):
+    """FR-5 A en la banda «Para esta noche» y en «Decide por mí» (`plataformas-banda.json`, lo escribió primero el iPhone):
+    `away` sale de las listas (sin descubrimiento) y baja con `platforms_first` el revuelto de Decide o la banda antes de
+    cortar. `away` ordenada por bytes (como el `sorted` de Swift sobre UTF-8)."""
+    away = motor.away_in(i["batches"], i["platforms"])
+    ordered = sorted(away, key=lambda k: k.encode("utf-8"))
+    if i["kind"] == "decide":
+        return {"order": [x["key"] for x in motor.platforms_first([{"key": k} for k in i["order"]], away)], "away": ordered}
+    fatigue = motor.fatigue_map(i.get("impressions") or {}, i["turn"]["start"])
+    got = motor.band_items(i["fits"], i["taken"], i["turn"]["number"], fatigue, i["count"], away=away)
+    return {"items": [x["key"] for x in got], "away": ordered}
+
+
+def test_platforms_band_and_decide():
+    assert len(load("plataformas-banda")["cases"]) == 8
+    run_cases("plataformas-banda", _platforms_band_solve)
+
+
+def test_without_platforms_the_band_and_decide_are_the_same_as_today():
+    """Sin plataformas marcadas, la banda es `band_items` sin `away` y Decide, el revuelto tal cual."""
+    for case in load("plataformas-banda")["cases"]:
+        i = case["input"]
+        if i["platforms"]:
+            continue
+        assert case["expected"]["away"] == []
+        if i["kind"] == "decide":
+            assert case["expected"]["order"] == i["order"]
+        else:
+            fatigue = motor.fatigue_map(i.get("impressions") or {}, i["turn"]["start"])
+            got = motor.band_items(i["fits"], i["taken"], i["turn"]["number"], fatigue, i["count"])
+            assert case["expected"]["items"] == [x["key"] for x in got]
+
+
 def test_platforms_first_never_moves_what_is_outside_ahead():
     """Lo de fuera raro se queda donde estaba (no se promueve a uno de cada tres); donde casi todo es de fuera, a lo más uno
     de cada tres lugares."""
