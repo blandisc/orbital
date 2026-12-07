@@ -431,7 +431,6 @@ def test_long_grid_arms_only_what_is_near(browser, server):  # noqa: F811
 def test_collection_is_not_a_ranking_and_porque_viste_shows_focus(browser, server):  # noqa: F811
     """R2-3 y R2-4 (11 nov): la Colección Criterion no es un ranking (sus pósters no traen puesto): ningún «null» grande ni
     «Puesto null». Y el escenario de «Porque viste» lleva la órbita cuando el foco está en él, como cualquier póster."""
-    import urllib.request
     post = lambda path: urllib.request.urlopen(urllib.request.Request(f"{server}/api/foryou/trakt/{path}", method="POST"), timeout=10).read()  # noqa: E731
     post("link")  # «Porque viste» sale de tu historial de Trakt (la demostración trae uno)
     try:
@@ -511,7 +510,6 @@ def test_long_list_and_editing_your_list(browser, server):  # noqa: F811
     """V4 en una lista (revisión 2, 17d, 11 nov): Mi lista con 300 títulos arma solo lo cercano y la enfocada siempre está
     armada. Y editarla (lo que salió de main.js a app/list-editing.js): Y › «Quitar de esta lista» la quita al instante,
     «Deshacer» la regresa a su lugar; «Guardar en…» abre la hoja con tus listas de Trakt."""
-    import json
     import urllib.request
     post = lambda path: urllib.request.urlopen(urllib.request.Request(f"{server}/api/foryou/trakt/{path}", method="POST"), timeout=10).read()  # noqa: E731
     post("link")
@@ -585,22 +583,16 @@ def test_choose_version_is_whole_and_the_notice_does_not_cover(browser, server, 
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.route("**/api/stremio/play", lambda r: r.fulfill(
         status=409, json={"detail": "Esa versión ya no está disponible; vuelve a abrir la lista"}))
-    with urllib.request.urlopen(f"{server}/api/settings", timeout=10) as res:
-        explained = json.load(res).get("learn_debrid_flow")  # «Así funciona» sale una sola vez por servidor
-    page.goto(f"{server}/?pelicula=tt15239678", timeout=90_000)
+    page.goto(f"{server}/?pelicula=tt15239678")
     ready(page)
-    page.locator("section.title:not([hidden])").wait_for(timeout=30000)
+    page.locator("section.title:not([hidden])").wait_for(timeout=8000)
     page.wait_for_timeout(1200)
     page.keyboard.press("y")
-    page.locator(".sources .version").first.wait_for(timeout=30000)
-    # «Así funciona» se abre 600 ms después de las versiones si alguna es «Por pedir» y no se había visto. Con la máquina
-    # cargada llegaba después de mirar y las flechas iban a la hoja: se espera a que salga (si va a salir) y a que se vaya.
-    if not explained and page.locator(".versions__ask").count():
-        intro = page.locator(".sheet__title", has_text="Así funciona")
-        intro.wait_for(timeout=15000)
+    page.locator(".sources .version").first.wait_for(timeout=8000)
+    page.wait_for_timeout(800)
+    if page.locator(".sheet__title", has_text="Así funciona").is_visible():
         page.keyboard.press("Enter")
-        intro.wait_for(state="hidden", timeout=15000)
-    page.locator(".sources .version.is-focused, .sources__list .is-focused").first.wait_for(timeout=15000)
+        page.wait_for_timeout(600)
     colors = page.evaluate("""() => {
       const probe = document.createElement('span'); probe.style.color = 'var(--color-reason)'; document.body.append(probe);
       const want = getComputedStyle(probe).color; probe.remove();
@@ -615,22 +607,20 @@ def test_choose_version_is_whole_and_the_notice_does_not_cover(browser, server, 
     for _ in range(12):
         page.keyboard.press("ArrowDown")
         page.wait_for_timeout(150)
-    page.wait_for_function("() => document.querySelector('.sources__list .is-focused')?.textContent.trim().startsWith('Ver los demás')",
-                           timeout=15000)
-    end = settled(page, whole)  # el desplazamiento suave, ya quieto
+    page.wait_for_timeout(700)
+    end = page.evaluate(whole)
     assert end["text"].startswith("Ver los demás"), end
     assert not end["down"] and end["top"] >= -1 and end["bottom"] >= -1, end
     for _ in range(12):
         page.keyboard.press("ArrowUp")
         page.wait_for_timeout(150)
-    page.wait_for_function("() => { const l = document.querySelector('.sources__list'); return l && !l.classList.contains('sources__list--up'); }",
-                           timeout=15000)
-    start = settled(page, whole)
+    page.wait_for_timeout(700)
+    start = page.evaluate(whole)
     assert not start["up"] and start["top"] >= -1 and start["bottom"] >= -1, start
     page.keyboard.press("Enter")
-    page.locator(".toast:not([hidden])").wait_for(timeout=15000)
+    page.locator(".toast:not([hidden])").wait_for(timeout=5000)
     page.wait_for_timeout(700)
-    toast = settled(page, """() => {
+    toast = page.evaluate("""() => {
       const t = document.querySelector('.toast').getBoundingClientRect();
       // Solo lo que se ve: una fila que la lista ya recortó (abajo de su borde) no cuenta, aunque el aviso pase encima.
       const L = document.querySelector('.sources__list').getBoundingClientRect();
