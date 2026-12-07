@@ -321,6 +321,10 @@
   --focus-scale-md: 1.1; /* pósters y tarjetas de contenido (filas, cuadrículas, «A continuación») */
   --focus-scale-lg: 1.08; /* casillas y piezas anchas (consolas, canales, episodios, el riel): la órbita */
   --card-focus-scale: var(--focus-scale-md);
+  /* Lo que además se levanta la portada enfocada de una fila (card.css · .is-focused.card): la fila lo guarda arriba junto con
+     lo que crece (--row-height), así su título no queda debajo de ella (G8, Fernando, 7 dic 2026: «que no choque con lo de
+     arriba»; con la letra muy grande en 1280 la portada se montaba 5,6 px en el título de su fila). */
+  --focus-rise: .35rem;
   /* La cifra del Top 10 (card-ranked__number): tantas veces el alto de la portada. Es un adorno (--color-decorative), no texto
      que se lee: por eso mide con el póster y no está en la escala de letra (TB-03). */
   --rank-figure: .82;
@@ -345,7 +349,11 @@
   /* EN8 «Para esta noche» (PV-A, 3 dic 2026): la banda de Para ti: su alto (cabe el marco con la película en paisaje y
      «Ver ahora»), lo ancho del marco, cuánto se desenfoca y oscurece el fondo (BA: DS.Entrada.bandBlur del iPhone) y cuánto
      se desvanece arriba y abajo (FR-A). */
-  --band-height: 19rem;
+  /* Lo que mide «Para esta noche»: 19rem, o más si su título no deja lugar (la letra muy grande en 1280: la banda cortaba 5 px
+     de abajo a los pósters y a la enfocada; G8, 7 dic 2026). Arriba y abajo su relleno, el porqué y el título, y los pósters con
+     lo que crece la enfocada. */
+  --band-head: calc(var(--type-eyebrow) * var(--leading-tight) + var(--type-heading) * var(--leading-title) + var(--space-1));
+  --band-height: max(19rem, calc(2 * var(--space-4) + var(--band-head) + var(--space-2) + var(--band-focus-room) + var(--band-poster)));
   --band-frame-width: 22rem;
   --band-focus-room: 1.3rem; /* lo que crece hacia arriba la enfocada (--card-focus-scale de 11rem), para que no pise «Para esta noche» */
   --band-poster: 11rem; /* el alto de los cinco pósters (2:3, enteros): fijo para que su columna mida lo suyo */
@@ -379,8 +387,10 @@
   --saga-caption-room: calc(var(--saga-step-room) + 2 * var(--type-caption) * var(--leading-normal) * 1.1); /* la línea y el nombre en dos renglones */
   --saga-poster: calc(var(--card-poster) * 1.15);
   --card-radius: var(--radius-sm);
-  --row-heading-height: 3.2rem; /* título + espacio para la elevación y el anillo del foco */
-  --row-height: calc(var(--row-heading-height) + var(--card-height) * var(--card-focus-scale) + var(--space-6));
+  /* Título + espacio para la elevación y el anillo del foco. Crece con la letra (Ajustes › Tamaño del texto): fijo en 3,2rem, la
+     letra muy grande de 1280 llenaba el renglón y lo que crecía abajo lo tocaba (G8, 7 dic 2026). */
+  --row-heading-height: max(3.2rem, calc(var(--space-2) + var(--type-section) * var(--leading-title) + var(--space-2)));
+  --row-height: calc(var(--row-heading-height) + var(--card-height) * var(--card-focus-scale) + var(--focus-rise) + var(--space-6));
   --row-peek: 2.6rem; /* cuánto asoma la fila siguiente */
   --hints-room: calc(3.4rem + var(--space-4) + var(--safe-y)); /* lo que deja libre el pie de controles abajo */
   --control-height: 3rem; /* un botón, un aviso, la barra de arriba */
