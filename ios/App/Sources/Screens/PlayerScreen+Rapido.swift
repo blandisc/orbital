@@ -6,7 +6,7 @@ import OrbitalModels
 /// llena el círculo y, lleno, lo fija; ya fijo, mantener un par de segundos lo quita (`holdFastForward`).
 /// (Parte de `PlayerScreen`, separada por responsabilidad de los demás gestos, en `PlayerScreen+Gestos`.)
 /// La hilera de arriba de los controles (✕ y los botones), medida en la pantalla, y el tamaño de pantalla en que se midió.
-struct PlayerTopRow: Equatable {
+struct PlayerTopButtons: Equatable {
     var close: CGRect = .null
     var buttons: CGRect = .null
     var size: CGSize = .zero

@@ -14600,6 +14600,17 @@
         }
       }
     },
+    "Encendido": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        }
+      }
+    },
     "Encontrar qué ver": {
       "extractionState": "manual",
       "localizations": {
@@ -18465,6 +18476,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Picture"
+          }
+        }
+      }
+    },
+    "Imagen original": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original picture"
           }
         }
       }
@@ -30322,6 +30344,17 @@
         }
       }
     },
+    "Puedes apagarlo en Ajustes › Reproducción": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can turn it off in Settings › Playback"
+          }
+        }
+      }
+    },
     "Puedes guardar varias versiones del mismo título.": {
       "extractionState": "manual",
       "localizations": {
@@ -30931,6 +30964,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Clear filters"
+          }
+        }
+      }
+    },
+    "Quitar franjas negras": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove black bars"
           }
         }
       }
@@ -34448,6 +34492,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "If two use it at once, it cuts off."
+          }
+        }
+      }
+    },
+    "Si el video las trae pintadas a los lados": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the video has them baked in on the sides"
           }
         }
       }

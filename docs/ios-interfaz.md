@@ -1871,6 +1871,14 @@ y vuelve con los controles. Mientras sale, no sale otro aviso. *Por qué:* «que
 mucho tiempo»; en el Duo abierto de pie quedaba muy arriba, lejos de la imagen (6 dic). `testSpeedNoticeIsShortIconOnlyAndAlone`
 y `SpeedPillPlacementTests` lo vigilan.
 
+### Lo que Orbital ajusta solo se puede deshacer (6 dic 2026)
+
+Cuando Orbital quita sola las franjas negras pintadas a los lados, el aviso «Orbital ajustó la imagen» trae ↺ «Deshacer»
+(DH-B): regresan las franjas, el aviso dice «Imagen original» y en ese video ya no se ajusta sola. El ajuste se apaga con
+«Quitar franjas negras» en Ajustes › Reproducción y en el «⋯» del reproductor, el mismo interruptor (AJ-A). Acostado no hay
+aviso. *Por qué:* un cambio automático sin camino de vuelta se siente como una falla. `DesignRulesTests+FramedUndo` y
+`PlayerFramedUndoUITests` lo vigilan.
+
 ### Un solo play/pausa (6 dic 2026)
 
 El reproductor tiene un solo botón de play/pausa, el grande al centro del video: con los controles, y también el momento en

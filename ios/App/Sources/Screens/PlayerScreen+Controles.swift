@@ -284,6 +284,15 @@ extension PlayerScreen {
                     .accessibilityValue(Text(verbatim: Demo.isOn ? "pinch \(framing.lastPinch)" : ""))
                     #endif
             }
+            // AJ-A: el mismo interruptor que Ajustes › Reproducción. Apagarlo regresa las franjas de este video.
+            PlayerMenuRow(title: "Quitar franjas negras", symbol: "rectangle.portrait.arrowtriangle.2.inward",
+                          detail: stripPaintedBars ? Text("Sí") : Text("No")) {
+                stripPaintedBars.toggle()
+                if !stripPaintedBars { withAnimation(DS.Motion.spring(reduceMotion)) { pictureAspect = nil; framing.framedToast = false } }
+            }
+            .accessibilityValue(stripPaintedBars ? Text("Encendido") : Text("Apagado"))
+            .accessibilityHint(Text("Si el video las trae pintadas a los lados"))
+            .accessibilityIdentifier("player-strip-bars")
             if !landscape {
                 // Prender o apagar el iPod (y su color): no → blanco → negro → no.
                 PlayerMenuRow(title: "Modo iPod", symbol: "ipod", detail: Text(verbatim: Strings.tr(IPodFace.name(ipodFace), language: language))) {

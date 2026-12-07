@@ -26,9 +26,10 @@ extension PlayerScreen {
     }
 
     /// La píldora de arriba, la misma para todos los avisos breves (sin tocar su forma: `DSToastPill`).
-    func topPill(_ text: LocalizedStringKey, detail: Text? = nil) -> some View {
-        noticeSlot(DSToastPill(text: text, detail: detail), top: DS.Space.s16)
-            .transition(.opacity).allowsHitTesting(false).accessibilityHidden(true)
+    /// Con `iconAction` (↺ en «Orbital ajustó la imagen»), el aviso solo toma toques en ese botón y VoiceOver lo alcanza.
+    func topPill(_ text: LocalizedStringKey, detail: Text? = nil, iconAction: DSToastPill.IconAction? = nil) -> some View {
+        noticeSlot(DSToastPill(text: text, detail: detail, iconAction: iconAction), top: DS.Space.s16)
+            .transition(.opacity).allowsHitTesting(iconAction != nil).accessibilityHidden(iconAction == nil)
     }
 
     /// Dónde va un aviso: en horizontal (y en el iPod), arriba; en vertical, en el espacio libre de abajo. En vertical,

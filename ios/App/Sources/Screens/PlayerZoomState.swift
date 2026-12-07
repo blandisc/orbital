@@ -26,6 +26,11 @@ final class PlayerZoomState {
     /// «Orbital ajustó la imagen»: se quitaron las franjas pintadas a los lados (`PictureBars`). Dice que fue a propósito, para
     /// que el cambio de tamaño no parezca una falla (Fernando, 22 nov 2026).
     var framedToast = false
+    /// Tocaste ↺ en ese aviso: regresaron las franjas y ahora dice «Imagen original» (DH-B, 6 dic 2026).
+    var framedUndone = false
+    /// El video en que deshiciste el ajuste: en esa reproducción no se vuelve a ajustar solo.
+    var keepBarsFor: String?
+    var framedToastTask: Task<Void, Never>?
     var zoomToastTask: Task<Void, Never>?
 }
 

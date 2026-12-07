@@ -276,7 +276,13 @@ extension PlayerScreen {
         case .subtitle(let text)?:
             topPill(LocalizedStringKey(text))
         case .framed?:
-            topPill("Orbital ajustó la imagen", detail: Text("Este video traía franjas negras a los lados"))
+            // DH-B: ↺ a la derecha regresa las franjas; es lo único del aviso que se toca.
+            if framing.framedUndone {
+                topPill("Imagen original", detail: Text("Puedes apagarlo en Ajustes › Reproducción"))
+            } else {
+                topPill("Orbital ajustó la imagen", detail: Text("Este video traía franjas negras a los lados"),
+                        iconAction: .init(symbol: "arrow.uturn.backward", label: "Deshacer", identifier: "player-framed-undo") { undoPictureBars() })
+            }
         case nil:
             EmptyView()
         }

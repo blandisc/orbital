@@ -12,6 +12,18 @@ extension PlayerScreen {
 
     func watchPictureBars() async {
         pictureAspect = nil   // cada versión trae (o no) sus rayas
+        framing.framedUndone = false
+        // Apagado en Ajustes (AJ-A), o deshecho con ↺ en este video (DH-B): ni ajusta ni avisa.
+        guard stripPaintedBars, framing.keepBarsFor != current.videoID else { return }
+        #if DEBUG
+        // Solo en pruebas: `-demo-framed` hace como si el video trajera franjas 4:3 pintadas, para tocar ↺ de verdad.
+        if Demo.isOn, Demo.has("-demo-framed") {
+            guard (try? await Task.sleep(for: DS.Timing.pictureBarsGap)) != nil else { return }
+            withAnimation(DS.Motion.spring(reduceMotion)) { pictureAspect = 4.0 / 3.0; framing.framedToast = !landscape }
+            if !landscape { hideFramedToastLater() }
+            return
+        }
+        #endif
         var samples: [PictureBars.Sides] = []
         for _ in 0..<DS.Timing.pictureBarsTries {
             guard (try? await Task.sleep(for: DS.Timing.pictureBarsGap)) != nil else { return }
@@ -31,10 +43,27 @@ extension PlayerScreen {
                 withAnimation(DS.Motion.spring(reduceMotion)) { pictureAspect = aspect; framing.framedToast = visible }
                 guard visible else { return }
                 UIAccessibility.post(notification: .announcement, argument: Strings.tr("Orbital ajustó la imagen", language: env.services.appSettings.uiLanguage))
-                try? await Task.sleep(nanoseconds: DS.Timing.banner)
-                withAnimation(DS.Motion.base(reduceMotion)) { framing.framedToast = false }
+                hideFramedToastLater()
             }
             return
+        }
+    }
+
+    /// ↺ en «Orbital ajustó la imagen» (DH-B, 6 dic 2026): regresan las franjas con la misma animación, el aviso dice
+    /// «Imagen original» y se va tras el tiempo normal. En esta reproducción ya no se ajusta sola.
+    func undoPictureBars() {
+        framing.keepBarsFor = current.videoID
+        withAnimation(DS.Motion.spring(reduceMotion)) { pictureAspect = nil; framing.framedUndone = true }
+        UIAccessibility.post(notification: .announcement, argument: Strings.tr("Imagen original", language: env.services.appSettings.uiLanguage))
+        hideFramedToastLater()
+    }
+
+    /// El aviso de la imagen se va solo tras el tiempo normal de un aviso (vuelve a contar al deshacer).
+    func hideFramedToastLater() {
+        framing.framedToastTask?.cancel()
+        framing.framedToastTask = Task {
+            do { try await Task.sleep(nanoseconds: DS.Timing.banner) } catch { return }
+            withAnimation(DS.Motion.base(reduceMotion)) { framing.framedToast = false; framing.framedUndone = false }
         }
     }
 

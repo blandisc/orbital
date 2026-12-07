@@ -83,6 +83,8 @@ struct PlayerScreen: View {
     @State var pendingSeek: Double?
     /// Los sustos marcados en la barra (Ajustes › Reproductor) y cuántas veces ya se avisó qué son.
     @AppStorage("scare-marks") var scareMarks = true
+    /// AJ-A (6 dic 2026): quitar solas las franjas negras pintadas a los lados. El mismo valor en Ajustes › Reproducción y en «⋯».
+    @AppStorage("strip-painted-bars") var stripPaintedBars = true
     @AppStorage("scare-hint-seen") var scareHintSeen = 0
     @State var finished = false
     @State var pip = PictureInPicture()
@@ -155,7 +157,7 @@ struct PlayerScreen: View {
     /// ×2: lo que lleva lleno el círculo mientras mantienes, antes de quedarse fijo.
     @State var fastForwardProgress: Double = 0
     /// Dónde quedó la hilera de arriba (✕ y botones), en la pantalla, y en qué tamaño de pantalla se midió.
-    @State var topRow = PlayerTopRow()
+    @State var topRow = PlayerTopButtons()
     /// Lo que mide el aviso del ×2 (para no encimarlo en un botón).
     @State var speedPillSize: CGSize = .zero
     /// Lo que mide la tarjeta de «Siguiente episodio» (para subir los subtítulos sobre ella).
