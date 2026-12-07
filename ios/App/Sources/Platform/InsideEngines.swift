@@ -14,8 +14,32 @@ import UIKit
     static var delta: OrbitalMotorJuego? { load().motor }
     static var state: State { load().state }
 
-    /// Las consolas que abre el motor cargado (vacío sin motor).
-    static var consoles: Set<String> { Set(delta?.consolas ?? []) }
+    /// Las consolas que abre el motor de Delta, sin cargarlo (R1: la ficha preguntaba esto al pintarse y cargaba 40 MB de
+    /// motor). Debe ser igual a su `consolas` (`OrbitalDeltaMotor.swift`); DesignRulesTests lo compara.
+    static let deltaConsoles: Set<String> = ["gb", "gbc", "gba", "nds"]
+
+    /// Las consolas que abre el motor si viene en la app (vacío sin motor). Mirar que venga no lo carga.
+    static var consoles: Set<String> { included("OrbitalDeltaMotor") ? deltaConsoles : [] }
+
+    private static var present: [String: Bool] = [:]
+    private static func included(_ name: String) -> Bool {
+        if let known = present[name] { return known }
+        let found = frameworkURL(name).map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+        present[name] = found
+        return found
+    }
+
+    private static func frameworkURL(_ name: String) -> URL? {
+        guard Edition.bundled() == .ultra, !ProcessInfo.onMac else { return nil }
+        return Bundle.main.privateFrameworksURL?.appendingPathComponent("\(name).framework")
+    }
+
+    /// Carga el código del motor por detrás (al tocar «Jugar», mientras llega la partida): así crear su clase principal
+    /// en el hilo principal ya no espera a leer el framework del disco.
+    static func preload(_ name: String = "OrbitalDeltaMotor") async {
+        guard principals[name] == nil, let url = frameworkURL(name) else { return }
+        await Task.detached(priority: .userInitiated) { _ = Bundle(url: url)?.load() }.value
+    }
 
     static func plays(_ phone: PhoneGame, console: String) -> Bool {
         InsideGame.plays(engine: phone.engine.id, console: console, edition: Edition.bundled(),
@@ -46,9 +70,7 @@ import UIKit
     /// (`OrbitalMotorJuego` para los de juego; JT-B agrega el suyo). Se carga una vez por proceso.
     static func principal(of name: String) -> Result<NSObject, LoadError>? {
         if let cached = principals[name] { return cached }
-        guard Edition.bundled() == .ultra, !ProcessInfo.onMac,
-              let dir = Bundle.main.privateFrameworksURL?.appendingPathComponent("\(name).framework"),
-              let bundle = Bundle(url: dir) else { return nil }
+        guard let dir = frameworkURL(name), let bundle = Bundle(url: dir) else { return nil }
         let result: Result<NSObject, LoadError>
         do {
             try bundle.loadAndReturnError()

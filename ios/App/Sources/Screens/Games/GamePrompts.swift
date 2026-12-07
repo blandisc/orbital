@@ -14,7 +14,8 @@ enum GameProblem: String, Identifiable {
 struct GameProblemPrompt: View {
     let problem: GameProblem
     let game: GameItem
-    var free = 61
+    /// Los GB libres de verdad (`GamesCatalog.freeGigabytes`); antes valía 61 si nadie lo pasaba.
+    let free: Int
     /// Lo que hace el botón principal (fase 3): reintentar, ver qué quitar o jugar aquí. «Ahora no» siempre regresa a la ficha.
     var act: () -> Void = {}
     /// Una segunda salida, si el problema la tiene (con datos: «Bajar con datos»).

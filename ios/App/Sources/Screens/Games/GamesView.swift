@@ -40,6 +40,7 @@ struct GamesTab: View {
         }
         .task(id: catalog.isDownloading) {
             while !Task.isCancelled, catalog.live, catalog.isDownloading {
+                await GameStates.shared.refresh()   // el llavero, fuera del hilo principal
                 catalog.applyDownloads()
                 do { try await Task.sleep(for: DS.Games.downloadPoll) } catch { return }   // se fue de la pestaña
             }
@@ -538,6 +539,7 @@ struct HomeGamesSection: View {
             return   // sin la TV: se queda lo de antes
         }
         if let data = try? JSONEncoder().encode(library) { UserDefaults.standard.set(data, forKey: Self.libraryKey) }
+        await GameStates.shared.refresh()
         let fresh = Self.pick(library)
         if fresh != games { games = fresh }
     }
@@ -548,7 +550,7 @@ struct HomeGamesSection: View {
     }
 
     private static func pick(_ library: [OrbitalRemote.LibraryGame]) -> [GameItem] {
-        let states = EngineLink.saveStates()
+        let states = GameStates.shared.saves
         let now = Date.now
         // La última vez: la de la TV o la de su app de consola en este iPhone, la que sea más nueva.
         func last(_ g: OrbitalRemote.LibraryGame) -> Date? {

@@ -86,7 +86,7 @@ struct GameDetailView: View {
             .appSheet(isPresented: $showsSaves) { GameSavesView(id: game.id).environment(catalog) }
             .appSheet(isPresented: $crashed) { GameCrashPrompt(game: game) { again in crashed = false; if again { launching = true } } }
             .appSheet(isPresented: $firstTime) { GameFirstTimeGuide { firstTime = false; firstTimeDone = true; launching = true } }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { welcomeBack(game); readSavePhoto(game) } }
+            .onChange(of: scenePhase) { _, phase in if phase == .active { welcomeBack(game); readSavePhoto(game); Task { await GameStates.shared.refresh() } } }
             .onChange(of: game.place) { old, new in
                 guard case .downloading = old, new == .phone else { return }
                 withAnimation(DS.Motion.grow(reduceMotion)) { celebrating = true }
@@ -163,7 +163,7 @@ struct GameDetailView: View {
             while true {
                 // En el simulador no hay consola que escriba: «subiendo» un par de revisiones y luego «ya está».
                 now = Demo.has("-demo-engines") ? (clock.now - started > DS.Games.returnCheckEvery ? .reachedTV : .uploading)
-                                                 : GameSaveNews.from(EngineLink.saveStates()[partida], since: since)
+                                                 : GameSaveNews.from(GameStates.shared.saves[partida], since: since)
                 // AV-A: el mismo aviso, que se va poniendo al día; UJ-5: con cuánto jugaste (la foto ya está en la ficha).
                 if let note = GameNotice.news(now) { env.notify(note.text, detail: played, tone: note.tone) }
                 if now != .uploading || clock.now > deadline { break }
@@ -205,7 +205,7 @@ struct GameDetailView: View {
                         HStack(spacing: DS.Space.s2) {
                             if let photo = savePhoto { GameSavePhoto(url: photo, title: game.title).frame(width: DS.Games.savePhotoWidth) }
                             if game.downloadable || mustChoose { GameSaveLine(save: mustChoose ? .choose : game.save) }
-                            else { GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil), onArt: false) }
+                            else { GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { GameStates.shared.saves[$0] }, since: nil), onArt: false) }
                             Spacer(minLength: DS.Space.s2)
                             Image(systemName: "chevron.forward").font(DS.TextRecipe.caption.font).foregroundStyle(DS.textMuted)
                         }
@@ -216,7 +216,7 @@ struct GameDetailView: View {
                     .accessibilityIdentifier("game-saves-row")
                 } else if let phone = game.phoneGame, !game.downloadable {
                     // Lo que dejó su app de consola (UX1-B), la misma línea del telón.
-                    GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
+                    GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { GameStates.shared.saves[$0] }, since: nil),
                                  shares: phone.partida != nil, onArt: false)
                 } else if game.place == .phone, game.playable {
                     GameSaveLine(save: game.save)

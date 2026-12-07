@@ -140,7 +140,10 @@ struct RootView: View {
         // corre, así que tu TorBox del iPhone no llegaba hasta abrir la página de tu nube (23 nov 2026).
         .task(priority: .utility) { await env.services.refreshSharedDebrid() }
         // Fase 8: tus juegos de «Llevar conmigo» quedan guardados al abrir Orbital, no solo al abrir Juegos.
-        .task(priority: .utility) { EngineVersions.refresh(); GameDownloads.keepAwayFresh(orbital: env.services.orbital) }
+        .task(priority: .utility) {   // R6: después del primer cuadro
+            AppDelegate.afterFirstFrame()
+            EngineVersions.refresh(); GameDownloads.keepAwayFresh(orbital: env.services.orbital)
+        }
         // Tus pedidos a Real-Debrid: mientras la app está abierta y algo baja, cada 20 s (R10); al volver, en cuanto se abre.
         .task(id: scenePhase == .active) { if scenePhase == .active { await env.services.debridRequests.follow(every: DS.Timing.debridPoll) } }
         // Las colecciones (una para toda la app): lo visto se vuelve a preguntar y otra cuenta no hereda nada.

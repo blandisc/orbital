@@ -133,6 +133,10 @@ extension DS {
         static let undoFor: Duration = .seconds(6)
         static let momentNoticeFor: Duration = .seconds(3)
         static let momentQuality: CGFloat = 0.8
+        /// R3: hasta cuántos píxeles (el lado largo) se leen las fotos de los momentos y la de dónde te quedaste: miniaturas
+        /// hechas por detrás, no la foto entera decodificada al pintar.
+        static let momentThumbPixels = 480
+        static let savePhotoPixels = 1600
         /// El juego de una portátil parado: su proporción (GBA 3:2) y la de cada pantalla del DS (4:3).
         static let gbaAspect: CGFloat = 3.0 / 2.0
         static let dsAspect: CGFloat = 4.0 / 3.0

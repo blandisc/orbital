@@ -80,5 +80,28 @@ extension DesignRulesTests {
         let coach = try XCTUnwrap(try sources(["Design"]).first { $0.name == "CoachMark.swift" })
         XCTAssertTrue(coach.lines.contains { $0.contains("static let defaultValue: Anchor<CGRect>? = nil") },
                       "CoachAnchorKey lleva un solo ancla, no un diccionario de todas")
+    
+        // 8 · Juegos (R1–R3, 6 dic 2026): nada que se pinta lee el llavero, recorre carpetas, carga un motor ni decodifica una
+        // foto entera. Lo lee `GameStates` por detrás (llavero y ROM) y las fotos llegan como miniaturas
+        // (`ImagePipeline.thumbnail`). La ficha de un juego cargaba los 40 MB del motor al pintarse.
+        let banned = ["EngineLink.saveStates", "EngineLink.downloadStates", "EngineLink.states", "SecItem",
+                      "InsideEngines.principal", "UIImage(contentsOfFile", "UIImage(data:"]
+        var painting: [String] = []
+        for file in try sources(["Screens", "Design"]) {
+            for line in file.lines where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                for word in banned where line.contains(word) { painting.append("\(file.name): \(word)") }
+                if ["GameDetailView.swift", "GameLaunchView.swift", "GamesView.swift", "GameSavesView.swift",
+                    "GameItem+Ficha.swift", "GameDetailPieces.swift"].contains(file.name), line.contains("FileManager") {
+                    painting.append("\(file.name): FileManager")
+                }
+            }
+        }
+        XCTAssertEqual(painting, [], "Léelo una vez por detrás (GameStates, ImagePipeline.thumbnail): las pantallas solo consultan")
+        // Las consolas del motor se saben sin cargarlo: la lista fija de la app es la misma que dice el motor.
+        let engines = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Platform/InsideEngines.swift"), encoding: .utf8)
+        let motor = try String(contentsOf: repo.appendingPathComponent("ios/Engines/OrbitalDeltaMotor/Sources/OrbitalDeltaMotor.swift"), encoding: .utf8)
+        XCTAssertTrue(engines.contains(#"static let deltaConsoles: Set<String> = ["gb", "gbc", "gba", "nds"]"#)
+                      && motor.contains(#"public var consolas: [String] { ["gb", "gbc", "gba", "nds"] }"#),
+                      "InsideEngines.deltaConsoles debe decir lo mismo que OrbitalDeltaMotor.consolas")
     }
 }

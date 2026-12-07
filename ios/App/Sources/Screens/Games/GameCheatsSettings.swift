@@ -67,6 +67,8 @@ import SwiftUI
 
     /// El catálogo del DS, por el SHA-1 del ROM (como Delta). Se lee aparte: un ROM de DS pesa cientos de MB.
     func loadCatalog() async {
+        // El contrato del motor es del hilo principal; desde L2/R4 el motor abre el catálogo por partes (sin 23 MB en memoria)
+        // y solo la primera vez por versión.
         guard console == "nds", let db = InsideEngines.delta?.catalogoDeTrucos ?? nil else { return }
         catalog = await Self.findCatalog(rom: rom, db: db)
     }

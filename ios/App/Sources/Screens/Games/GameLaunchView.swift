@@ -164,7 +164,7 @@ struct GameLaunchView: View {
             } else {
                 LaunchSweep()
                 if slow { Text("Está tardando más de lo normal").recipe(.secondary, color: DS.onArtSecondary).transition(.opacity) }
-                GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { EngineLink.saveStates()[$0] }, since: nil),
+                GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { GameStates.shared.saves[$0] }, since: nil),
                              shares: phone.partida != nil)
                 // Fernando, 3 dic 2026: «cuando picas iniciar un juego sin querer… un botoncito de cancelar». Mientras el telón
                 // espera (antes de abrir la app), además de la ✕.
@@ -251,7 +251,9 @@ struct GameLaunchView: View {
     /// DL-A: trae la partida de la TV (hasta 5 s, como hacía Delta) y abre el juego dentro.
     private func openInside(_ phone: PhoneGame) async {
         let session = InsideLaunch.session(phone, console: game.console.id)
+        async let engine: Void = InsideEngines.preload()   // el motor se lee del disco mientras llega la partida
         await session?.partidas.antesDeJugar()
+        await engine
         do { try await Task.sleep(for: DS.Games.curtain) } catch { return }   // cerraste el telón
         guard let session, let open = InsideLaunch.open(session, onPause: { insidePaused = true }) else {
             missing = .engine(phone.engine); return   // el motor no lo abrió: el arreglo es la app de la consola

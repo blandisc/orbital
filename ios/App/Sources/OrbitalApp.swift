@@ -19,7 +19,6 @@ struct OrbitalApp: App {
         }
         MacStrings.install()   // en la Mac, los textos dicen «Mac» y «haz clic», no «iPad» y «toca»
         DiskSpace.warm()   // el espacio libre, medido por detrás: la ficha y Descargas nunca esperan al disco
-        EngineVersions.refresh()   // qué apps de consola ya leen la carpeta compartida, antes de pintar Juegos (fase 6)
         // Video con sonido aunque el teléfono esté en silencio (como cualquier reproductor).
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         StreamLinks.shared.enable()   // «Ver» abre la dirección final de Torrentio, resuelta desde la ficha (sin otra vuelta)

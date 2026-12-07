@@ -60,7 +60,7 @@ final class GameSaves {
     /// Lo del iPhone: el estado que dejó la app y la foto (sin red).
     func readLocal() {
         if let demo = DemoSaves.state(partida) { estado = demo.estado; tv = demo.tv; foto = demo.foto; fotoURL = demo.fotoURL; return }
-        estado = EngineLink.saveStates()[partida]
+        estado = GameStates.shared.saves[partida]   // en memoria: el llavero se lee por detrás
         foto = FotoDePartida.leer(partida: partida).flatMap { f in juego.map { f.es(de: $0) } ?? true ? f : nil }
         fotoURL = foto == nil ? nil : FotoDePartida.imagen(partida: partida)
     }

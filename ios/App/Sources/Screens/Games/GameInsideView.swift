@@ -85,11 +85,17 @@ struct GameInsideView: View {
         }
         // Pausa rápida: al mandar Orbital a segundo plano el juego se congela en ese instante (y lo guarda, por si iOS cierra
         // la app); al volver, la pausa espera a que sigas.
+        // Un solo camino (E3/E4): guarda el instante y la partida y luego la manda a la TV, con tiempo pedido a iOS.
         .onChange(of: scenePhase) { _, phase in
             guard phase == .background, !leaving else { return }
             paused = true
             playing.open.pausar()
+            let task = UIApplication.shared.beginBackgroundTask(withName: "Guardar el juego")
             InsideLaunch.keepInstant(playing)
+            Task {
+                await playing.session.partidas.alSalir()
+                UIApplication.shared.endBackgroundTask(task)
+            }
         }
         .task {
             loadMoments()
@@ -203,9 +209,13 @@ struct GameInsideView: View {
         let files = FileManager.default.enumerator(at: playing.session.states, includingPropertiesForKeys: nil,
                                                    options: [.skipsSubdirectoryDescendants])?.allObjects as? [URL] ?? []
         moments = InsideStates.slots(in: files)
-        photos = Dictionary(uniqueKeysWithValues: moments.compactMap { slot in
-            UIImage(contentsOfFile: slot.photo.path).map { (slot.photo, Image(uiImage: $0)) }
-        })
+        let wanted = moments.map(\.photo).filter { photos[$0] == nil }
+        photos = photos.filter { url, _ in moments.contains { $0.photo == url } }
+        Task {   // R3: miniaturas por detrás, no hasta 12 fotos enteras en el hilo principal
+            for url in wanted {
+                if let image = await ImagePipeline.thumbnail(file: url, maxPixel: DS.Games.momentThumbPixels) { photos[url] = Image(uiImage: image) }
+            }
+        }
     }
 
     private func saveMoment() {
@@ -284,106 +294,4 @@ private struct EngineScreen: UIViewControllerRepresentable {
     let controller: UIViewController
     func makeUIViewController(context: Context) -> UIViewController { controller }
     func updateUIViewController(_ controller: UIViewController, context: Context) {}
-}
-
-/// Un juego abierto dentro, con lo que hace falta para cerrarlo bien.
-struct InsideOpen {
-    let open: OrbitalJuegoAbierto
-    let session: InsideSession
-}
-
-/// Lo que se prepara antes de abrir: el ROM ya bajado, la partida junto a él y su juntar con la TV.
-struct InsideSession {
-    let engine: String
-    let game: String
-    let console: String
-    let rom: URL
-    let save: URL
-    let partida: Partida
-    let partidas: OrbitalPartidas
-    var maxSpeed: Double { InsideGame.maxSpeed(console: console) }
-    /// Los guardados rápidos de este juego (DL-3), junto al ROM.
-    var states: URL { rom.deletingLastPathComponent().appendingPathComponent(InsideStates.folder, isDirectory: true) }
-}
-
-@MainActor enum InsideLaunch {
-    /// El ROM de este juego en la carpeta compartida, si el motor lo puede abrir aquí.
-    static func rom(_ phone: PhoneGame, console: String) -> URL? {
-        guard InsideEngines.plays(phone, console: console),
-              let folder = CarpetaCompartida.de(motor: phone.engine.id)?.appendingPathComponent(phone.id, isDirectory: true),
-              let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil,
-                                                         options: [.skipsSubdirectoryDescendants])?.allObjects as? [URL]
-        else { return nil }
-        return InsideGame.rom(in: files, console: console)
-    }
-
-    /// ¿Se juega dentro? (motor en la app y juego bajado). Si no, la app de la consola, como antes.
-    static func ready(_ phone: PhoneGame, console: String) -> Bool { rom(phone, console: console) != nil }
-
-    /// Arranca el juntar con la TV de este juego: `<ROM>.sav` en la TV es el mismo archivo junto al ROM aquí (mGBA).
-    static func session(_ phone: PhoneGame, console: String) -> InsideSession? {
-        guard let rom = rom(phone, console: console) else { return nil }
-        let console = InsideGame.console(of: rom, fallback: console)   // un .gbc en «Game Boy Advance» se abre como GBC
-        let save = InsideGame.save(for: rom, console: console)
-        let partida = Partida(id: InsideGame.partidaID(phone), root: rom.deletingLastPathComponent(),
-                              folders: [.init(tv: save.lastPathComponent, here: save.lastPathComponent)])
-        return InsideSession(engine: phone.engine.id, game: phone.id, console: console, rom: rom, save: save,
-                             partida: partida, partidas: OrbitalPartidas.start([partida]))
-    }
-
-    static func open(_ s: InsideSession, onPause: @escaping @MainActor () -> Void) -> OrbitalJuegoAbierto? {
-        let open = InsideEngines.delta?.jugar(rom: s.rom, consola: s.console, partida: s.save, alPausar: onPause)
-        if let open {
-            continueFromInstant(s, open: open)
-            // UJ-3: los ajustes de jugar de Orbital, los mismos que leen las apps de consola.
-            let settings = AjustesDeJuego.leer()
-            open.ponerSonido?(settings.sonido)
-            open.ponerBotones?(settings.botones, opacidad: settings.opacidad, vibrar: settings.vibracion)
-            InsideCheatsModel.applySaved(folder: s.rom.deletingLastPathComponent(), to: open)
-            InsideSkinsModel.applySaved(console: s.console, to: open)
-        }
-        return open
-    }
-
-    // MARK: Pausa rápida (pedido de Fer, 2 dic 2026): `estados/continuar.state`, el instante en que dejaste el juego.
-
-    static func instant(_ s: InsideSession) -> URL {
-        s.states.appendingPathComponent(InsideStates.resume).appendingPathExtension("state")
-    }
-
-    /// Guarda el instante (y, con `saving`, también la partida, como al ir a segundo plano). true si quedó.
-    @discardableResult static func keepInstant(_ playing: InsideOpen, saving: Bool = true) -> Bool {
-        let url = instant(playing.session)
-        guard playing.open.responds(to: #selector(OrbitalJuegoAbierto.continuarDesde(_:))),
-              playing.open.guardarEstado(en: url) else { return false }
-        if saving { playing.open.guardar(); stampInstant(playing.session) }
-        return true
-    }
-
-    /// Marca el instante con la fecha de la partida: así se sabe si la TV trajo otra más nueva (`InsideStates.resumes`).
-    static func stampInstant(_ s: InsideSession) {
-        guard let date = modified(s.save) else { return }
-        do { try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: instant(s).path) } catch {
-            Self.log.error("Pausa rápida: no se marcó el instante (\(error.localizedDescription, privacy: .public))")
-        }
-    }
-
-    private static func continueFromInstant(_ s: InsideSession, open: OrbitalJuegoAbierto) {
-        let url = instant(s)
-        guard let date = modified(url) else { return }
-        if InsideStates.resumes(saveDate: modified(s.save), resumeDate: date) {
-            open.continuarDesde?(url)
-        } else {   // la TV trajo una partida más nueva: manda ella
-            do { try FileManager.default.removeItem(at: url) } catch {
-                Self.log.error("Pausa rápida: no se borró un instante viejo (\(error.localizedDescription, privacy: .public))")
-            }
-        }
-    }
-
-    private static func modified(_ url: URL) -> Date? {
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        do { return try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date } catch { return nil }
-    }
-
-    private static let log = Logger(subsystem: "mx.iracheta.orbital", category: "juegos")
 }

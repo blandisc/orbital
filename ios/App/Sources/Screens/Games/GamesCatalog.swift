@@ -257,12 +257,15 @@ final class GamesCatalog {
     var live = false
 
     /// Lo que dejó en el llavero quien baja cada juego (NB4); la ficha lo vuelve a leer cada segundo mientras baja.
-    func applyDownloads(_ downloads: [String: EngineLink.DownloadState] = EngineLink.downloadStates()) {
+    /// Lee lo que `GameStates` ya trajo del llavero (por detrás) y solo cambia los juegos que cambiaron: reasignar uno igual
+    /// repintaba toda la pestaña cada segundo mientras algo bajaba (R2).
+    func applyDownloads(_ downloads: [String: EngineLink.DownloadState] = GameStates.shared.downloads) {
         guard live else { return }
         for i in games.indices {
             guard let phone = games[i].phoneGame else { continue }
             let state = downloads[phone.id]
-            games[i] = games[i].placed(PhoneGame.placement(file: games[i].tvFile, state: state, byHand: phone.assumedCopiedByHand), state: state)
+            let placed = games[i].placed(PhoneGame.placement(file: games[i].tvFile, state: state, byHand: phone.assumedCopiedByHand), state: state)
+            if placed != games[i] { games[i] = placed }
         }
         trackSpeeds()
     }
@@ -281,7 +284,8 @@ final class GamesCatalog {
             return
         }
         Task { @MainActor in
-            await GameDownloads.perform(step, game) { self.applyDownloads() }
+            await GameDownloads.perform(step, game) { Task { await GameStates.shared.refresh(); self.applyDownloads() } }
+            await GameStates.shared.refresh()
             applyDownloads()
         }
     }
@@ -345,6 +349,7 @@ final class GamesCatalog {
 extension GamesCatalog {
     /// Pide tus juegos a la TV. Sin respuesta, se queda con lo que tenía y lo dice («La TV no responde»).
     func load(from orbital: OrbitalRemote) async {
+        await GameStates.shared.refresh()   // partidas, bajadas y ROM: fuera del hilo principal, una vez
         guard orbital.isConfigured else { restoreWithoutTV(); return }
         loading = true
         defer { loading = false }
@@ -357,7 +362,7 @@ extension GamesCatalog {
         let full = Self.memory.filled(found)
         Self.memory.save(full)
         // El arte guardado en el iPhone manda sobre la dirección de la TV (también con ella prendida: sale al instante).
-        games = Self.items(full.map(Self.memory.offline), states: EngineLink.saveStates(), downloads: EngineLink.downloadStates())
+        games = Self.items(full.map(Self.memory.offline), states: GameStates.shared.saves, downloads: GameStates.shared.downloads)
         live = true
         reachable = true
         Self.keepArt(full, items: games)
@@ -376,7 +381,7 @@ extension GamesCatalog {
             let away = (Self.savedAway() ?? []).filter { !known.contains($0.id) }   // tu OneDrive guardó los suyos antes
             let saved = (remembered + away).map(Self.memory.offline)
             if !saved.isEmpty {
-                games = Self.items(saved, states: EngineLink.saveStates(), downloads: EngineLink.downloadStates())
+                games = Self.items(saved, states: GameStates.shared.saves, downloads: GameStates.shared.downloads)
                 live = true
                 Self.keepArt(saved, items: games)   // sin TV, lo que el caché de imágenes aún tenga se guarda en archivos
             }
@@ -396,7 +401,7 @@ extension GamesCatalog {
                 let file = memory.artFile(id: art.id, kind: art.kind)
                 if let when = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
                    Date().timeIntervalSince(when) < 3 * 86_400 { continue }   // ya la tengo; se refresca cada 3 días
-                guard let data = await ImagePipeline.shared.original(art.url), UIImage(data: data) != nil else { continue }
+                guard let data = await ImagePipeline.shared.original(art.url), ImagePipeline.isImage(data) else { continue }
                 try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try? data.write(to: file, options: .atomic)
             }

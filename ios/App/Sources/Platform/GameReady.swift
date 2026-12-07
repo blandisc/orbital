@@ -101,12 +101,22 @@ final class GameReady {
         return true
     }
 
+    /// R5: se lee de UserDefaults una vez y vive en memoria; solo se escribe cuando cambia (antes se decodificaba en cada
+    /// acceso).
+    private static var memory: [String: Known]?
     private static var known: [String: Known] {
         get {
-            guard let data = UserDefaults.standard.data(forKey: knownKey) else { return [:] }
-            do { return try JSONDecoder().decode([String: Known].self, from: data) } catch { return [:] }   // de otra versión: de cero
+            if let memory { return memory }
+            var read: [String: Known] = [:]
+            if let data = UserDefaults.standard.data(forKey: knownKey) {
+                do { read = try JSONDecoder().decode([String: Known].self, from: data) } catch { read = [:] }   // de otra versión: de cero
+            }
+            memory = read
+            return read
         }
         set {
+            guard newValue != memory else { return }
+            memory = newValue
             do { UserDefaults.standard.set(try JSONEncoder().encode(newValue), forKey: knownKey) } catch { assertionFailure("\(error)") }
         }
     }

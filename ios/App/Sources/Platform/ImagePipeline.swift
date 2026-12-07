@@ -299,6 +299,21 @@ final class ImagePipeline: @unchecked Sendable {
         return UIImage(cgImage: cg, scale: 1, orientation: .up)
     }
 
+    /// Una foto del disco reducida a `maxPixel`, leída fuera del hilo principal (R3). Nil si no existe o no es imagen.
+    static func thumbnail(file: URL, maxPixel: Int) async -> UIImage? {
+        await Task.detached(priority: .userInitiated) {
+            guard let data = try? Data(contentsOf: file) else { return nil }
+            return downsample(data, maxPixel: maxPixel)
+        }.value
+    }
+
+    /// ¿Estos bytes son una imagen? Solo mira la cabecera (no la decodifica).
+    nonisolated static func isImage(_ data: Data) -> Bool {
+        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary)
+        else { return false }
+        return CGImageSourceGetType(source) != nil && CGImageSourceGetCount(source) > 0
+    }
+
     /// Los bytes de una imagen para otro uso (el widget): mismo caché y misma fila que las pantallas.
     func bytes(_ url: URL) async -> Data? { await posterData(url, urgent: false) }
 

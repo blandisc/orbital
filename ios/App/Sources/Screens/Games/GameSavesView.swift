@@ -125,15 +125,18 @@ struct GameSavesView: View {
 struct GameSavePhoto: View {
     let url: URL
     let title: String
+    /// R3: se lee por detrás y reducida; antes se leía del disco cada vez que se pintaba.
+    @State private var image: UIImage?
 
     var body: some View {
         Group {
-            if let image = UIImage(contentsOfFile: url.path) {
+            if let image {
                 Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
             } else {
                 GameArt(title: title, showsTitle: false)
             }
         }
+        .task(id: url) { image = await ImagePipeline.thumbnail(file: url, maxPixel: DS.Games.savePhotoPixels) }
         .aspectRatio(DS.Games.tvAspect, contentMode: .fit)
         .frame(maxWidth: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: DSCardLevel.row.radius, style: .continuous))

@@ -54,6 +54,13 @@ public enum EngineLink {
 
     public static func saveStates() -> [String: SaveState] { decode(sharedItems()) }
 
+    /// Partidas y bajadas con una sola lectura del llavero. Tarda (SecItem): se llama fuera del hilo principal, desde
+    /// `GameStates` de la app; las pantallas solo leen lo que este dejó en memoria.
+    public static func states() -> (saves: [String: SaveState], downloads: [String: DownloadState]) {
+        let items = sharedItems()
+        return (decode(items), decodeDownloads(items))
+    }
+
     /// NB4: cómo va la bajada de cada juego (`BajadaEstado` en ios/Engines/OrbitalPartidas), por id del iPhone
     /// (`PhoneGame.id`). La escribe la app de la consola que baja (o Orbital, para XeniOS y Delta).
     public struct DownloadState: Decodable, Equatable, Sendable {

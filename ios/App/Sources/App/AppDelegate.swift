@@ -11,7 +11,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         DS.Mac.styleBarTitles()   // en la Mac, el título de cada pantalla con la escala de la Mac (no el de iPhone)
         InboxBackgroundTask.register()
         ReleaseNotifier.register()
-        SiriPhrases.refresh()   // Siri vuelve a leer los títulos que conoce (Los Simpson, siempre)
         OpenRemoteIntent.open = { AppEnvironment.shared.ui.openRemote = true }   // el control del Centro de control abre el control
         OpenSimpsonsIntent.open = { AppEnvironment.shared.ui.openSimpsons = true }   // «Un Simpson al azar» del Centro de control
         // Los botones de los widgets: «Aquí» abre el enlace (reproducir donde ibas) y «En la TV» lo manda a tu Orbital sin abrir la app.
@@ -22,8 +21,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             do { try await AppEnvironment.shared.services.orbital.play(kind: kind, metaID: metaID, videoID: videoID, title: name); return true }
             catch { return false }
         }
-        // Que el Centro de control vuelva a pintar nuestros botones con el ícono de esta versión (su galería guardaba los viejos).
-        ControlCenter.shared.reloadAllControls()
         // Los botones de los avisos (estrenos, descargas fallidas y «Ya está T1 E2» de tus pedidos a Real-Debrid, R10).
         NotificationButtons.register(language: AppEnvironment.shared.services.appSettings.uiLanguage, tv: AppEnvironment.shared.services.orbitalOn)
         DebridRequestNotifier.connect(AppEnvironment.shared)
@@ -33,6 +30,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
         Task { await GameAlerts.refresh() }   // NT-A: si ya diste permiso, el buzón al día para la TV
         return true
+    }
+
+    /// R6: lo que no hace falta para el primer cuadro va después de él (lo llama `RootView` en su primera tarea).
+    @MainActor static func afterFirstFrame() {
+        SiriPhrases.refresh()   // Siri vuelve a leer los títulos que conoce (Los Simpson, siempre)
+        // Que el Centro de control vuelva a pintar nuestros botones con el ícono de esta versión (su galería guardaba los viejos).
+        ControlCenter.shared.reloadAllControls()
     }
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
