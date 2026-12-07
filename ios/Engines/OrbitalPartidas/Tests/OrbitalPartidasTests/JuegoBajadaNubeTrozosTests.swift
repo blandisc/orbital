@@ -1,0 +1,146 @@
+import CryptoKit
+import Foundation
+import XCTest
+@testable import OrbitalPartidas
+
+/// D4 y D6 (6 dic 2026): de tu OneDrive el juego también baja en trozos (4 a la vez), con el enlace renovado si caduca a
+/// mitad y de un tirón si OneDrive no acepta rangos; la huella se lleva mientras llegan los trozos. Un OneDrive de mentira
+/// (`TVPaquetes`), sin tocar el de verdad. Trozos de 1000 bytes; un archivo es grande desde 3000.
+final class JuegoBajadaNubeTrozosTests: XCTestCase {
+    var root: URL!
+    var bajada: JuegoBajada!
+    let notas = Notas()
+    let enlaces = Contador()
+    let grande = Data((0..<5500).map { UInt8($0 % 251) })
+
+    override func setUp() {
+        JuegoBajada.tamTrozo = 1000
+        JuegoBajada.minimoParaTrozos = 3000
+        JuegoBajada.protocolosDePrueba = [TVPaquetes.self]
+        URLProtocol.registerClass(TVPaquetes.self)
+        TVPaquetes.reset()
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("nube-trozos-\(UUID().uuidString)")
+        bajada = JuegoBajada(carpeta: root, identificador: "", defaults: UserDefaults(suiteName: "nube-trozos-\(UUID().uuidString)")!)
+        bajada.informa = false
+        bajada.enlaceTV = { nil }
+        let notas = self.notas, enlaces = self.enlaces
+        bajada.cambio = { estado, juego in notas.add(estado, de: juego) }
+        bajada.enlaceNube = { _, archivo in
+            enlaces.sumar()
+            return URL(string: "https://nube.falsa/\(archivo.onedrive!)?vez=\(enlaces.valor)")!
+        }
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: root)
+        JuegoBajada.tamTrozo = 128 << 20
+        JuegoBajada.minimoParaTrozos = 256 << 20
+        JuegoBajada.protocolosDePrueba = []
+        URLProtocol.unregisterClass(TVPaquetes.self)
+        TVPaquetes.reset()
+    }
+
+    func lista(sha: String? = nil) -> JuegoBajada.Pedido {
+        .init(juego: "g", tv: "emu:x:1", version: "v1",
+              archivos: [.init(path: "g.bin", size: Int64(grande.count),
+                               sha256: sha ?? SHA256.hash(data: grande).map { String(format: "%02x", $0) }.joined(), onedrive: "ID1")])
+    }
+
+    /// OneDrive de mentira. `sinRangos`: contesta todo entero (200). `caducaEn`: el primer enlace deja de servir para los
+    /// trozos desde ese byte. `tarda`: cada trozo tarda.
+    func nube(sinRangos: Bool = false, caducaEn: Int? = nil, tarda: TimeInterval? = nil) {
+        let grande = self.grande
+        TVPaquetes.responder = { req, _ in
+            let url = req.url!
+            guard url.host == "nube.falsa" else { return .completa(500, [:], Data()) }
+            XCTAssertNil(req.value(forHTTPHeaderField: "Authorization"), "a OneDrive no va la llave de la TV")
+            guard !sinRangos, let rango = req.value(forHTTPHeaderField: "Range") else { return .completa(200, [:], grande) }
+            let partes = rango.dropFirst(6).split(separator: "-")
+            let desde = Int(partes[0])!, hasta = Int(partes[1])!
+            if let caducaEn, desde >= caducaEn, url.query == "vez=1" { return .completa(403, [:], Data()) }
+            let h = ["Content-Range": "bytes \(desde)-\(hasta)/\(grande.count)"]
+            let r = TVPaquetes.Respuesta.completa(206, h, grande.subdata(in: desde..<(hasta + 1)))
+            return tarda.map { .tarde(r, $0) } ?? r
+        }
+    }
+
+    func esperar(_ nota: String) async throws {
+        let hasta = Date().addingTimeInterval(10)
+        while notas.last?.nota != nota, Date() < hasta { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(notas.last?.nota, nota, "\(notas.all.suffix(6))")
+    }
+
+    var rangos: [String] { TVPaquetes.peticiones.compactMap { $0.value(forHTTPHeaderField: "Range") } }
+
+    func testFromOneDriveABigFileComesInSlicesFourAtATime() async throws {
+        nube(tarda: 0.5)
+        bajada.guardarLista(lista())
+        try await bajada.bajar(juego: "g", tv: "emu:x:1", link: nil)
+        let corriendo = await bajada.todasLasTareas().filter { JuegoBajada.trozoDe($0) != nil && $0.state == .running }.count
+        XCTAssertEqual(corriendo, 4, "de la nube empieza con cuatro conexiones")
+        try await esperar("listo")
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("g/g.bin")), grande)
+        XCTAssertEqual(Set(rangos), ["bytes=0-999", "bytes=1000-1999", "bytes=2000-2999", "bytes=3000-3999",
+                                     "bytes=4000-4999", "bytes=5000-5499"])
+        XCTAssertEqual(enlaces.valor, 1, "todos los trozos comparten el mismo enlace")
+        XCTAssertEqual(bajada.pedido("g")?.deLaNube, true)
+    }
+
+    func testAnExpiredLinkMidwayIsRenewedAndTheFileArrives() async throws {
+        nube(caducaEn: 2000)
+        bajada.guardarLista(lista())
+        try await bajada.bajar(juego: "g", tv: "emu:x:1", link: nil)
+        try await esperar("listo")
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("g/g.bin")), grande)
+        XCTAssertEqual(enlaces.valor, 2, "un solo enlace nuevo aunque varios trozos tropezaran con el viejo")
+    }
+
+    func testWithoutRangesOneDriveFallsBackToOneConnection() async throws {
+        nube(sinRangos: true)
+        bajada.guardarLista(lista())
+        try await bajada.bajar(juego: "g", tv: "emu:x:1", link: nil)
+        try await esperar("listo")
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("g/g.bin")), grande)
+        XCTAssertEqual(bajada.pedido("g")?.nubeSinRangos, true)
+        XCTAssertNil(bajada.pedido("g")?.trozos)
+    }
+
+    func testSlicesWithAnotherFingerprintAreNotKept() async throws {
+        nube()
+        bajada.guardarLista(lista(sha: huella("otro")))
+        try await bajada.bajar(juego: "g", tv: "emu:x:1", link: nil)
+        try await esperar("cambió")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("g/g.bin").path))
+        XCTAssertEqual(bajada.pedido("g")?.siguiente, 0)
+    }
+
+    /// D6: la huella avanza con los trozos que van en orden; uno que llega antes espera a los de antes, y al final la huella
+    /// ya está sin releer el archivo.
+    func testTheFingerprintAdvancesWithTheSlicesInOrder() throws {
+        let parte = root.appendingPathComponent("p.part")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try grande.write(to: parte)
+        let size = Int64(grande.count)
+        bajada.avanzarHuella("g", archivo: 0, size: size, tam: 1000, hechos: [2], parte: parte)
+        XCTAssertNil(bajada.huellas["g"], "sin el primero no empieza")
+        bajada.avanzarHuella("g", archivo: 0, size: size, tam: 1000, hechos: [0, 2], parte: parte)
+        XCTAssertEqual(bajada.huellas["g"]?.hasta, 1000, "el tercero espera al segundo")
+        bajada.avanzarHuella("g", archivo: 0, size: size, tam: 1000, hechos: [0, 1, 2], parte: parte)
+        XCTAssertEqual(bajada.huellas["g"]?.hasta, 3000)
+        XCTAssertNil(bajada.huellaTerminada("g", archivo: 0, size: size), "a medias no hay huella (y se revisa aparte)")
+        bajada.avanzarHuella("g", archivo: 0, size: size, tam: 1000, hechos: Set(0..<6), parte: parte)
+        XCTAssertEqual(bajada.huellaTerminada("g", archivo: 0, size: size),
+                       SHA256.hash(data: grande).map { String(format: "%02x", $0) }.joined())
+    }
+
+    /// D6: de un tirón, la huella se revisa ya guardado el archivo; el juego no dice «listo» hasta que termine.
+    func testOneShotFingerprintIsCheckedAsideAndHoldsListo() async throws {
+        JuegoBajada.minimoParaTrozos = 1 << 40   // todo de un tirón
+        nube()
+        bajada.guardarLista(lista())
+        try await bajada.bajar(juego: "g", tv: "emu:x:1", link: nil)
+        try await esperar("listo")
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("g/g.bin")), grande)
+        XCTAssertTrue(bajada.lock.withLock { bajada.verificando.isEmpty })
+    }
+}
