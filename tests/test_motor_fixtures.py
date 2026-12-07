@@ -168,5 +168,19 @@ def test_platforms_cases_keep_the_rules(case):
     placed = lambda ks: [n for n, k in enumerate(ks) if motor.title_id({"key": k}) in away]  # noqa: E731
     shown, before = placed(keys), placed([x["key"] for x in without])
     assert len(shown) <= len(before), "lo de fuera no sale más que antes"
+    for size in range(1, len(keys) + 1):  # y nunca sube: en cualquier principio del mosaico hay lo mismo de fuera o menos
+        assert sum(1 for n in shown if n < size) <= sum(1 for n in before if n < size), size
     if before:
         assert shown, "baja sin desaparecer"
+
+
+def test_platforms_first_never_moves_what_is_outside_ahead():
+    """Lo de fuera raro se queda donde estaba (no se promueve a uno de cada tres); donde casi todo es de fuera, a lo más uno
+    de cada tres lugares."""
+    items = [{"key": f"video:tt{n}"} for n in range(12)]
+    order = lambda away: [i["key"][8:] for i in motor.platforms_first(items, away)]  # noqa: E731
+    assert order({"tt10"}) == ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "11", "10"]  # raro: se queda o baja
+    assert order({"tt0"}) == ["1", "2", "0", "3", "4", "5", "6", "7", "8", "9", "10", "11"]  # el primero: baja al tercer lugar
+    assert order({f"tt{n}" for n in range(0, 12, 2)}) == ["1", "3", "0", "5", "7", "2", "9", "11", "4", "6", "8", "10"]
+    assert order({f"tt{n}" for n in range(10)}) == ["10", "11", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    assert motor.platforms_first(items, set()) is items

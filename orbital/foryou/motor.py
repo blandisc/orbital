@@ -14,9 +14,9 @@ debe correr los mismos JSON (M-A, docs/producto/paridad-registro.md).
   * La banda «Para esta noche»: el ánimo cambia por turno (nunca el mismo que el turno anterior, si hay otro) y dentro del
     ánimo rota con el cansancio, no siempre los primeros cinco.
   * «Porque viste»: la semilla del día entre hasta 12, saltando las usadas los últimos 5 días.
-  * Tus plataformas (FR-5 A): si marcaste las tuyas, lo que se sabe que solo está en otras baja, suave: en los Tops y el
-    descubrimiento, de cada tres lugares dos van a lo que sí puedes ver (o no se sabe dónde está) y uno a lo de fuera. Lo tuyo
-    (tus listas, tu biblioteca, lo que dejaste a medias) nunca baja. Sin plataformas marcadas, todo igual que antes.
+  * Tus plataformas (FR-5 A): si marcaste las tuyas, lo que se sabe que solo está en otras baja, suave y sin subir nunca: en
+    los Tops y el descubrimiento, lo de fuera solo se adelanta a lo de dentro si ya iba antes y a lo más en uno de cada tres
+    lugares. Lo tuyo (tus listas, tu biblioteca, lo que dejaste a medias) nunca baja. Sin plataformas, todo igual que antes.
 """
 
 from __future__ import annotations
@@ -161,20 +161,23 @@ def away_from(where: dict[str, set[str]], platforms: Iterable[str], keep: Iterab
 
 
 def platforms_first(items: list[dict], away: set[str]) -> list[dict]:
-    """FR-5 A, suave: lo de fuera de tus plataformas baja sin desaparecer. Cada uno en su orden; de cada `AWAY_EVERY` lugares,
-    el último es de fuera (si hay de lo otro); acabado lo otro, sigue lo de fuera. Sin `away`, la misma lista."""
+    """FR-5 A, suave: lo de fuera de tus plataformas baja sin desaparecer y nunca sube. Cada grupo en su orden; uno de fuera
+    entra antes que el siguiente de dentro solo si ya iba antes que él y le toca su lugar (el último de cada `AWAY_EVERY`): así,
+    donde casi todo es de fuera, lleva a lo más uno de cada tres, y donde es raro, se queda donde estaba o más atrás. Acabado
+    lo de dentro, sigue lo de fuera. Sin `away`, la misma lista."""
     if not away:
         return items
-    inside = [i for i in items if title_id(i) not in away]
-    outside = [i for i in items if title_id(i) in away]
+    inside = [(n, i) for n, i in enumerate(items) if title_id(i) not in away]
+    outside = [(n, i) for n, i in enumerate(items) if title_id(i) in away]
     out: list[dict] = []
     a = b = 0
     while a < len(inside) or b < len(outside):
-        if b < len(outside) and (a >= len(inside) or len(out) % AWAY_EVERY == AWAY_EVERY - 1):
-            out.append(outside[b])
+        turn = len(out) % AWAY_EVERY == AWAY_EVERY - 1
+        if b < len(outside) and (a >= len(inside) or (turn and outside[b][0] < inside[a][0])):
+            out.append(outside[b][1])
             b += 1
         else:
-            out.append(inside[a])
+            out.append(inside[a][1])
             a += 1
     return out
 

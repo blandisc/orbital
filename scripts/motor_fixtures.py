@@ -74,7 +74,9 @@ PLATFORMS_FORMAT = {
                  "«crunchyroll»); vacía, ninguna (todo como antes). Dónde está un título: la marca de su lista (`brand`, o "
                  "«chart:<marca>» y «jw:<marca>» en `source`) y la `brand` del título; lo de fuera = en alguna lista de "
                  "plataforma y en ninguna tuya, sin contar lo que sale en una lista tuya (`top: false`)",
-    "away_every": "en los Tops y el descubrimiento, de cada 3 lugares de la cola el tercero es de fuera (si queda de lo otro)",
+    "away_every": "platforms_first: en los Tops y el descubrimiento, cada grupo (dentro, fuera) en su orden; el siguiente de "
+                  "fuera entra antes que el siguiente de dentro solo si su lugar original es menor y el lugar de salida es "
+                  "el 3.º de cada 3 (len(salida) % 3 == 2); sin nada de dentro, sigue lo de fuera",
 }
 
 
