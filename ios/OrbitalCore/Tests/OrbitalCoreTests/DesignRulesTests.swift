@@ -175,6 +175,22 @@ final class DesignRulesTests: XCTestCase {
         check(problems, "Botón armado a mano: DSIconButton, dsPrimaryButton(size:), dsSecondaryButton, dsGlassButton")
     }
 
+    /// A3 · BP-A (Fernando, 7 dic 2026): un solo botón principal, claro y sólido, igual en toda la app. Antes había cuatro
+    /// recetas (vidrio, vidrio chico, sólido negro y `dsArtButton`, que pintaba con el color del arte, cosa que la TV prohíbe).
+    /// Tope: una receta en el catálogo; nadie lo pinta con el color del arte ni le cambia el tinte encima.
+    func testThereIsOnePrimaryButton() throws {
+        let files = try sources()
+        let catalog = try XCTUnwrap(files.first { $0.name == "Buttons.swift" })
+        let recipes = catalog.lines.filter { $0.range(of: #"func ds\w*(Primary|Art)\w*Button\("#, options: .regularExpression) != nil }
+        XCTAssertEqual(recipes.count, 1, "Un solo botón principal (A3): \(recipes.count) recetas en Buttons.swift:\n" + recipes.joined(separator: "\n"))
+        // El catálogo solo pinta lleno el principal y el botón de un aviso sólido (`dsOnSolidButton`).
+        let prominent = catalog.lines.filter { $0.range(of: #"\.(borderedProminent|glassProminent)\b"#, options: .regularExpression) != nil }
+        XCTAssertLessThanOrEqual(prominent.count, 2, "Botón lleno nuevo en el catálogo: usa dsPrimaryButton")
+        var problems = hits(#"dsArtButton|dsSolidPrimaryButton|\.glassProminent"#, in: files)
+        problems += hits(#"dsPrimaryButton\([^)]*\)[^\n]*\.tint\("#, in: files)
+        check(problems, "Un solo botón principal (A3): dsPrimaryButton, claro y sólido; nunca del color del arte ni con otro tinte")
+    }
+
     // MARK: 6 · Una caja, una pieza
 
     /// También con ternario (`selected ? … : DS.surface`), `fillStrong`, esquinas desparejas, una forma guardada (`in: shape`)

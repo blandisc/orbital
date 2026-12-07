@@ -78,18 +78,18 @@ struct GamesHeroAction: View {
     var body: some View {
         let prefix = compact ? "games-hero-bar" : "games-hero"
         if game.place == .phone, game.playable {
-            WithArtColors(url: art) { colors in
+            Group {
                 Button { play(game) } label: { (compact ? Label("Jugar", systemImage: "play.fill") : Label("Jugar aquí", systemImage: "play.fill")).lineLimit(1).minimumScaleFactor(DS.Games.factShrink) }   // PJ-A: dice dónde
-                    .dsArtButton(colors)
+                    .dsPrimaryButton()
                     .accessibilityIdentifier("\(prefix)-play")
             }
         } else if game.shelf == .canDownload {   // la que falló no ofrece «Bajar» como si nunca se hubiera bajado
             // PJ4-A (Fernando, 30 nov 2026): lo que se puede bajar lo ofrece aquí mismo; si no cabe, la ficha lo dice con «Ver qué quitar».
-            WithArtColors(url: art) { colors in
+            Group {
                 Button { download() } label: {
                     (compact ? Label("Bajar", systemImage: "arrow.down.circle") : Label("Bajar de la TV · \(game.sizeText)", systemImage: "arrow.down.circle")).lineLimit(1).minimumScaleFactor(DS.Games.factShrink)
                 }
-                .dsArtButton(colors)
+                .dsPrimaryButton()
                 .accessibilityIdentifier("\(prefix)-download")
             }
         } else {

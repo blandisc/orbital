@@ -363,7 +363,7 @@ struct Toast: View {
                     // JD-A (Fernando, 3 dic 2026): lo que ya es tuyo (un juego que terminó de bajar, con su caja) lleva la salida
                     // en el color de Orbital: «Jugar» es la voz de la app, no un «Ver» más.
                     if celebrates { button.dsPrimaryButton() }
-                    else if prominent { button.dsSolidPrimaryButton(shape: .capsule) } else { button.dsSecondaryButton() }
+                    else if prominent { button.dsPrimaryButton(shape: .capsule) } else { button.dsSecondaryButton() }
                 }
                 .fixedSize()
                 .opacity(textIn ? 1 : 0)

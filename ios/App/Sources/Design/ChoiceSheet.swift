@@ -122,7 +122,7 @@ struct ChoiceSheet: View {
             }
             .frame(maxWidth: .infinity, minHeight: DS.TitleAction.primaryHeight - DS.Space.s2 * 2)
         }
-        .dsSolidPrimaryButton()
+        .dsPrimaryButton(shape: .roundedRectangle(radius: DS.Radius.lg))
         .accessibilityIdentifier(action.id)
     }
 }

@@ -320,7 +320,7 @@ final class DesignTests: XCTestCase {
                 // vacíos y el porqué salen del catálogo, no se arman en cada pantalla.
                 if relative.hasPrefix("Sources/Screens/") {
                     let pieces: [(String, String)] = [
-                        (#"\.buttonStyle\(\.(borderedProminent|bordered|glassProminent)\)"#, "botón armado a mano: dsPrimaryButton, dsSolidPrimaryButton o dsSecondaryButton"),
+                        (#"\.buttonStyle\(\.(borderedProminent|bordered|glassProminent)\)"#, "botón armado a mano: dsPrimaryButton o dsSecondaryButton"),
                         (#"\.pickerStyle\(\.segmented\)"#, "selector armado a mano: DSSelector (o DSKindFilter para el tipo)"),
                         (#"ContentUnavailableView\("#, "vacío armado a mano: DSEmptyState"),
                         (#"\.recipe\(\.eyebrow, color: (?!DS\.eyebrow\))"#, "porqué de otro color: el porqué va en turquesa (Eyebrow(reason: true) o DS.eyebrow)"),

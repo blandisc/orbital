@@ -344,8 +344,6 @@ struct MosaicCaption<More: View>: View {
     /// El logo del título (como en la pieza enfocada de la TV); si no carga, su nombre.
     var logo: String?
     let data: [String]
-    /// Los colores del arte de la pieza: «Ver» toma su color claro, como en la TV.
-    var accent: ArtColors?
     /// Una serie abre su ficha («Ver la serie»).
     var isSeries = false
     /// Tocar el logo o los datos abre la ficha (serie o película).
@@ -376,7 +374,7 @@ struct MosaicCaption<More: View>: View {
                 more
             }
             Button(action: watch) { Image(systemName: "play.fill") }   // como en toda la app (antes, una flecha en las series)
-                .dsArtButton(accent).buttonBorderShape(.circle).dsControlSize(.large)   // ds-exception: el ▶ toma el color del arte; DSIconButton no tiene versión de arte
+                .dsPrimaryButton(shape: .circle).dsControlSize(.large)   // el principal de la app (A3): claro y sólido, nunca del color del arte
                 .accessibilityLabel(isSeries ? Text("Ver la serie") : Text("Ver"))
         }
         .accessibilityElement(children: .contain)

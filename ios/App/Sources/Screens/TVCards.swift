@@ -153,11 +153,11 @@ struct FromTVCard: View {
     let onDismiss: () -> Void
 
     /// Lo que mandaste desde la TV, como un destacado chico (Proyección: el arte es la luz): el fondo del título con su velo,
-    /// «Desde la TV · hace 2 minutos», su logo, el dato (episodio o «Película»), «Ver» con el color de su arte y «Descargar»;
+    /// «Desde la TV · hace 2 minutos», su logo, el dato (episodio o «Película»), «Ver» (el principal de la app) y «Descargar»;
     /// descartarla es la ✕ discreta de la esquina.
     var body: some View {
         let background = item.metaID.hasPrefix("tt") ? String(format: ForYou.metahubBackground, item.metaID) : item.poster
-        WithArtColors(url: background) { colors in
+        Group {
             ZStack(alignment: .bottomLeading) {
                 PosterView(url: background, title: titleName(item.title, id: item.metaID, kind: item.kind), aspect: nil, bleed: true, maxPoints: DS.Image.bleed)
                     .overlay(ArtVeil(kind: .both, at: DS.Backdrop.scrimMid))
@@ -172,7 +172,7 @@ struct FromTVCard: View {
                     TitleLogo(url: titleName.logo(Artwork.logoURL(metaID: item.metaID), for: item.title, id: item.metaID, kind: item.kind), title: titleName(item.title, id: item.metaID, kind: item.kind))
                     DataLine(parts: [detail], color: DS.onArtSecondary)
                     HeroActions {
-                        Button(action: onWatch) { Label("Ver", systemImage: "play.fill").lineLimit(1) }.dsArtButton(colors).dsControlSize(.large)
+                        Button(action: onWatch) { Label("Ver", systemImage: "play.fill").lineLimit(1) }.dsPrimaryButton(size: .large)
                         Button(action: onDownload) { Label("Descargar", systemImage: "arrow.down.circle").lineLimit(1) }.dsGlassButton().dsControlSize(.large)
                     }
                     .padding(.top, DS.Space.s1)

@@ -15,6 +15,8 @@ struct ArtVeil: View {
         case full
         /// Oscuro a la izquierda (el texto va a la izquierda, sobre pósters a la derecha).
         case leading
+        /// La franja de abajo del destacado de Inicio (`DS.Backdrop.heroFootVeil`, VH-A): firme al pie, nada arriba.
+        case heroFoot
     }
     /// Qué tan oscuro: `strong` bajo un título, `soft` para un fondo que solo apaga, `deep` hasta el fondo de la sala.
     enum Strength { case soft, strong, deep }
@@ -40,6 +42,10 @@ struct ArtVeil: View {
             LinearGradient(colors: [DS.scrim, color], startPoint: .top, endPoint: .bottom)   // ds-exception: la pieza del velo
         case .leading:
             LinearGradient(colors: [color, .clear], startPoint: .leading, endPoint: .trailing)
+        case .heroFoot:
+            let v = DS.Backdrop.heroFootVeil
+            LinearGradient(stops: [.init(color: DS.backdropDeep.opacity(v.foot), location: 0), .init(color: DS.backdropDeep.opacity(v.mid), location: v.midAt),   // ds-exception: la pieza del velo
+                                   .init(color: .clear, location: v.clearAt)], startPoint: .bottom, endPoint: .top)
         }
     }
 
