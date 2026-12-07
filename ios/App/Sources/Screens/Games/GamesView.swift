@@ -490,7 +490,6 @@ extension GameItem {
 /// supo, en vez de aparecer un rato después que el resto de Inicio (Fernando, 6 dic 2026).
 struct HomeGamesSection: View {
     @Environment(AppEnvironment.self) private var env
-    @State private var playing: GameItem?
     private var store: HomeGamesStore { .shared }
 
     var body: some View {
@@ -500,7 +499,7 @@ struct HomeGamesSection: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: DS.Space.s2) {
                         ForEach(store.games) { game in
-                            Button { playing = game } label: { GameRecentCover(game: game) }.buttonStyle(.plain)
+                            Button { GameSession.shared.play(game) } label: { GameRecentCover(game: game) }.buttonStyle(.plain)
                                 .accessibilityHint(Text("Abre el juego"))
                         }
                     }
@@ -510,9 +509,6 @@ struct HomeGamesSection: View {
                 .contentMargins(.horizontal, DS.Space.gutter, for: .scrollContent)
                 .scrollTargetBehavior(.viewAligned)
                 .pagingArrows()
-            }
-            .fullScreenCover(item: $playing) { game in
-                GameLaunchView(game: game) { _ in playing = nil }.environment(env).duoBars()
             }
         }
     }

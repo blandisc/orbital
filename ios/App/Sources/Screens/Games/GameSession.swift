@@ -1,0 +1,122 @@
+import OrbitalCore
+import SwiftUI
+
+/// UP-A (Fernando, 7 dic 2026: «que se sienta como una experiencia única»): un juego se abre y se cierra igual venga de
+/// donde venga (la ficha, la portada de Juegos o «Seguir jugando» en Inicio). Antes, solo la ficha daba la guía de la
+/// primera vez, el aviso de cómo quedó tu partida y la hoja de «se cerró»; desde la portada e Inicio el regreso se perdía y
+/// la partida no se marcaba. Ahora todo vive aquí, montado una sola vez en la raíz (`gameSessionHost`), y el regreso de la
+/// app de consola se revisa aunque estés en otra pestaña.
+@MainActor @Observable final class GameSession {
+    static let shared = GameSession()
+
+    struct Open: Identifiable, Equatable {
+        let game: GameItem
+        /// DL-A: false con «Abrir en Delta» (el respaldo).
+        let inside: Bool
+        var id: String { game.id }
+    }
+
+    /// El juego abierto (el telón, el juego dentro o el paso a la app de consola).
+    var open: Open?
+    /// P10: la guía antes del primer juego, con el juego que se iba a abrir.
+    var firstTime: Open?
+    /// P24: el juego que se cerró solo.
+    var crashed: GameItem?
+    /// Sube cada vez que se cierra un juego: la ficha abierta vuelve a leer la foto de tu partida.
+    private(set) var closes = 0
+    /// Se fue a la app de consola: qué juego y desde cuándo (para «jugaste 40 min» y revisar la partida al volver).
+    private var away: (id: String, since: Date)?
+
+    static let firstTimeKey = "games.firstTimeDone"
+
+    private init() {
+        if Demo.has("-demo-game-first"), let game = GamesCatalog.shared.games.first { firstTime = Open(game: game, inside: true) }
+        if Demo.has("-demo-game-crash") { crashed = GamesCatalog.shared.games.first }
+    }
+
+    /// Lo único que llaman las pantallas al tocar «Jugar» o la portada de un juego.
+    func play(_ game: GameItem, inside: Bool = true) {
+        let open = Open(game: game, inside: inside)
+        if UserDefaults.standard.bool(forKey: Self.firstTimeKey) { self.open = open } else { firstTime = open }
+    }
+
+    func firstTimeDone() {
+        UserDefaults.standard.set(true, forKey: Self.firstTimeKey)
+        let next = firstTime
+        firstTime = nil
+        open = next
+    }
+
+    /// SA-A: al salir de un juego, el mismo aviso venga de dentro de Orbital o de la app de consola.
+    func finished(_ how: GameExit?, game: GameItem, env: AppEnvironment) {
+        open = nil
+        closes += 1
+        guard let how else { return }
+        switch how {
+        case .crashed: crashed = game
+        case .handedOff(let since):
+            away = (game.id, since)
+            if Demo.has("-demo-engines") { welcomeBack(env: env) }   // en el simulador no hay consola: se regresa luego luego
+        case .saved(let save):
+            GamesCatalog.shared.setSave(game.id, save)
+            // AV-A (3 dic 2026): el aviso de la app, el mismo de todas partes.
+            if let note = GameNotice.exit(how) { env.notify(note.text, tone: note.tone) }
+        }
+    }
+
+    /// Al volver de la app de la consola, en cualquier pestaña: se dice cómo va tu avance, revisando lo que deja la consola
+    /// hasta que llegue a la TV (o se rinda: «va a la TV en cuanto la alcance»). VE-A: nunca «ya está» sin prueba.
+    func welcomeBack(env: AppEnvironment) {
+        guard let (id, since) = away else { return }
+        away = nil
+        // VP-4: iOS deja una VPN a la vez; si la de Orbital apagó Tailscale (o la que fuera) al preparar el juego, se dice.
+        if LocalTunnel.replacedAnother {
+            LocalTunnel.forgetReplaced()
+            env.notify("Se apagó tu otra VPN para preparar el juego", detail: "Vuelve a prender Tailscale para llegar a la TV fuera de casa", tone: .info)
+        }
+        let catalog = GamesCatalog.shared
+        guard let partida = catalog.game(id)?.phoneGame?.partida else { return }
+        Task {
+            let clock = ContinuousClock(), started = clock.now, deadline = started + DS.Games.returnCheckFor
+            let played = GameNotice.played(Date().timeIntervalSince(since), language: env.services.appSettings.uiLanguage)
+            var now = GameSaveNews.uploading
+            while true {
+                // En el simulador no hay consola que escriba: «subiendo» un par de revisiones y luego «ya está».
+                now = Demo.has("-demo-engines") ? (clock.now - started > DS.Games.returnCheckEvery ? .reachedTV : .uploading)
+                                                 : GameSaveNews.from(GameStates.shared.saves[partida], since: since)
+                if let note = GameNotice.news(now) { env.notify(note.text, detail: played, tone: note.tone) }
+                if now != .uploading || clock.now > deadline { break }
+                try? await Task.sleep(for: DS.Games.returnCheckEvery)
+            }
+            if now == .uploading, let note = GameNotice.news(.waiting) { env.notify(note.text, detail: played, tone: note.tone) }
+            catalog.setSave(id, now == .reachedTV ? .synced : .pending)
+        }
+    }
+}
+
+/// Montado una sola vez en la raíz: el telón y el juego a pantalla completa, la guía de la primera vez y la hoja de «se
+/// cerró», para cualquier pantalla que abra un juego.
+private struct GameSessionHost: ViewModifier {
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.scenePhase) private var scenePhase
+    @Bindable private var session = GameSession.shared
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(item: $session.open) { open in
+                GameLaunchView(game: open.game, inside: open.inside) { how in session.finished(how, game: open.game, env: env) }
+                    .environment(env).environment(GamesCatalog.shared).duoBars()
+            }
+            .appSheet(item: $session.firstTime) { _ in GameFirstTimeGuide { session.firstTimeDone() } }
+            .appSheet(item: $session.crashed) { game in
+                GameCrashPrompt(game: game) { again in session.crashed = nil; if again { session.play(game) } }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { session.welcomeBack(env: env); Task { await GameStates.shared.refresh() } }
+            }
+    }
+}
+
+extension View {
+    func gameSessionHost() -> some View { modifier(GameSessionHost()) }
+}

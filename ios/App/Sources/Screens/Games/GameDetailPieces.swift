@@ -52,9 +52,10 @@ struct GameSaveLine: View {
         case .choose: Text("Jugaste aquí y en la TV · elige con cuál sigues")
         case .fromTV: Text("Al abrir el juego llega la de la TV")
         case .notYet: Text("Todavía no se junta con la TV")
+        case .nothingSaved: Text("Este juego todavía no guarda · hazlo desde su menú")
         }
     }
-    private var dot: Color { switch save { case .synced, .fromTV: DS.text; case .pending, .choose: DS.warning; case .failed, .notShared, .notYet: .clear } }
+    private var dot: Color { switch save { case .synced, .fromTV: DS.text; case .pending, .choose: DS.warning; case .nothingSaved: DS.warning; case .failed, .notShared, .notYet: .clear } }
     private var ring: Color { save == .failed ? DS.warning : DS.textMuted }
 }
 

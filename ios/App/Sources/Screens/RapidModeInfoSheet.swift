@@ -10,7 +10,7 @@ struct RapidModeInfoSheet: View {
 
     private static let needs: [Item] = [
         Item(symbol: "number.circle", heading: "Emparejar una vez con un PIN", detail: "Sin StikDebug. Solo la primera vez.", tint: DS.accent),
-        Item(symbol: "lock.shield", heading: "La VPN local prendida", detail: "Es la que deja a Orbital hablar con tu propio iPhone.", tint: DS.accent),
+        Item(symbol: "lock.shield", heading: "Una VPN local que Orbital prende sola", detail: "Solo unos segundos al tocar «Jugar»; la primera vez iOS te pide permiso. Mientras, Tailscale se apaga.", tint: DS.accent),
         Item(symbol: "wifi", heading: "Estar en wifi", detail: "Sin wifi, los juegos se abren con StikDebug, como antes.", tint: DS.accent),
     ]
 

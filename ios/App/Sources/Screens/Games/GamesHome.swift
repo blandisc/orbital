@@ -13,7 +13,6 @@ struct GamesHome: View {
     var openPhone: () -> Void = {}
     @Environment(GamesCatalog.self) private var catalog
     @Environment(AppEnvironment.self) private var env
-    @State private var playing: GameItem?
     /// «Descartar» en el aviso de la TV: se va hasta que la app vuelva a abrirse.
     @State private var tvNoticeDismissed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -30,7 +29,7 @@ struct GamesHome: View {
             // Hasta arriba y la orilla, pero no bajo la barra de pestañas: acostado en el Duo la tarjeta y sus puntos quedaban
             // debajo de ella (Fernando, 2 dic 2026: «en el Duo abierto y horizontal no se ve bien»).
             GeometryReader { geo in
-                GamesHero(games: hero.games, firstTime: hero.firstTime, open: open, side: true, sideSize: geo.size, slot: .constant(nil)) { playing = $0 }
+                GamesHero(games: hero.games, firstTime: hero.firstTime, open: open, side: true, sideSize: geo.size, slot: .constant(nil)) { GameSession.shared.play($0) }
             }
             .frame(width: WindowMetrics.column.width / 2)
             .ignoresSafeArea(edges: [.top, .leading])
@@ -50,7 +49,7 @@ struct GamesHome: View {
             } else {
                 VStack(alignment: .leading, spacing: DS.Layout.betweenSections) {
                     if !hero.games.isEmpty && !sides {
-                        GamesHero(games: hero.games, firstTime: hero.firstTime, open: open, slot: $heroScroll.slot) { playing = $0 }
+                        GamesHero(games: hero.games, firstTime: hero.firstTime, open: open, slot: $heroScroll.slot) { GameSession.shared.play($0) }
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroScroll.heroHeight = $0 }
                     }
                     // Juegos avisa como Inicio (TV1-B): el mismo aviso, solo a quien ya tenía TV y con internet, con «Reintentar» y
@@ -114,7 +113,7 @@ struct GamesHome: View {
         // arriba con su arte, su nombre y el mismo botón; al volver arriba, regresa la grande.
         .onScrollGeometryChange(for: CGFloat.self) { max(0, $0.contentOffset.y + $0.contentInsets.top) } action: { _, y in heroScroll.distance = y }
         .overlay(alignment: .top) {
-            if !sides, !hero.games.isEmpty { GamesHeroBar(games: hero.games, scroll: heroScroll, open: open) { playing = $0 } }
+            if !sides, !hero.games.isEmpty { GamesHeroBar(games: hero.games, scroll: heroScroll, open: open) { GameSession.shared.play($0) } }
         }
         }
         .background(Backdrop())
@@ -131,9 +130,6 @@ struct GamesHome: View {
             // el iPhone ya no van aquí arriba (Fernando, 4 dic 2026: «hay que ponerlo abajo en el cuerpo principal»): los abre el
             // encabezado de «En tu iPhone» o, si esa fila no sale, su renglón junto a «Favoritos» (DJ-A: siempre a un toque).
             ToolbarItem(placement: .topBarTrailing) { ProfileButton().buttonStyle(.plain).foregroundStyle(DS.text).fixedSize() }
-        }
-        .fullScreenCover(item: $playing) { game in
-            GameLaunchView(game: game) { _ in playing = nil }.environment(env).environment(catalog).duoBars()
         }
     }
 

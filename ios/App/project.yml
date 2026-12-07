@@ -41,6 +41,7 @@ targets:
       - path: ../Engines/OrbitalJIT/Contrato
     dependencies:
       - target: OrbitalWidgets               # la actividad en vivo de las descargas
+      - target: OrbitalVPN                   # VP-1: la VPN local del modo rápido (el paso de abajo la deja solo en Ultra y en el iPhone)
       - package: OrbitalCore
         product: OrbitalCore
       - package: OrbitalCore
@@ -95,6 +96,8 @@ targets:
         # IN1-A: el primero es el de siempre (las claves guardadas no se mueven); el segundo lo comparten las apps de cada
         # consola para saber dónde está tu TV (EngineLink › TVLink en ios/Engines/OrbitalPartidas).
         keychain-access-groups: [$(AppIdentifierPrefix)$(CFBundleIdentifier), $(AppIdentifierPrefix)mx.iracheta.orbital.partidas]
+        # VP-1: para prender y apagar la VPN local del modo rápido (la extensión OrbitalVPN, solo Ultra en el iPhone).
+        com.apple.developer.networking.networkextension: [packet-tunnel-provider]
     info:
       path: Build/Info.plist
       properties:
@@ -179,6 +182,17 @@ targets:
               codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" --timestamp=none "$FW_DIR/$(basename "$fw")"
             fi
           done
+      - name: "VPN local (solo Ultra, nunca la Mac)"
+        basedOnDependencyAnalysis: false
+        script: |
+          # VP-1: la VPN local del modo rápido solo sirve con el motor OrbitalJIT (Ultra, en el iPhone). En Plus, la App Store
+          # y la Mac se quita antes de firmar. VPNEditionTests cuida que este paso siga exigiendo las tres cosas.
+          APPEX="${TARGET_BUILD_DIR}/${PLUGINS_FOLDER_PATH}/OrbitalVPN.appex"
+          keep=yes
+          [ "${ORBITAL_EDITION}" = "ultra" ] || keep=no
+          [ "${IS_MACCATALYST}" = "YES" ] && keep=no
+          case "${PLATFORM_NAME}" in iphoneos|iphonesimulator) ;; *) keep=no ;; esac
+          [ "$keep" = "yes" ] || rm -rf "$APPEX"
       - name: "Orbital (App Store): solo https"
         basedOnDependencyAnalysis: false
         script: |
@@ -214,6 +228,34 @@ targets:
       testTargets: [OrbitalUITests]
 
   # Extensión de widgets: «Lo siguiente para ti» (Seguir viendo) y la actividad en vivo de las descargas.
+  # VP-1: la VPN local del modo rápido (NEPacketTunnelProvider). Solo regresa al iPhone lo que va a 10.7.0.1.
+  OrbitalVPN:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: VPN
+    entitlements:
+      path: Build/VPN.entitlements
+      properties:
+        com.apple.developer.networking.networkextension: [packet-tunnel-provider]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: mx.iracheta.orbital.vpn
+        DEVELOPMENT_TEAM: B7KRCF776Z
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "6.0"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: Build/VPN-Info.plist
+      properties:
+        CFBundleDisplayName: Orbital
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.networkextension.packet-tunnel
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PacketTunnelProvider
+
   OrbitalWidgets:
     type: app-extension
     platform: iOS
