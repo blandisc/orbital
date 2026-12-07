@@ -39,6 +39,9 @@ enum Demo {
     /// `-demo-coach`: como si ya hubieras hecho la guía, para que salgan los avisos sobre la pantalla (F3).
     static var coach: Bool { has("-demo-coach") }
     static var noTV: Bool { has("-demo-no-tv") }
+    /// `-demo-tv-address 127.0.0.1:8800`: la TV de la demo es un servidor de Orbital de verdad en la Mac (su puerto público,
+    /// token «demo»); `DemoHTTPClient.toRealTV` le manda lo de la TV. Para probar GET/PUT de punta a punta en el simulador.
+    static var tvAddress: String? { value(after: "-demo-tv-address") }
     /// `-demo-tv-now`: la tarjeta «Viendo en la TV» con datos de mentira (para verla en el simulador).
     static var tvNow: Bool { has("-demo-tv-now") || horror || has("-demo-tv-focus") }
     /// `-demo-tv-horror`: en la TV suena Insidious (con mapa de sustos de verdad) y la TV está en su reproductor.

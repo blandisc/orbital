@@ -13,6 +13,10 @@ struct SettingsRow: View {
     var linked = true
     /// `symbol` es un símbolo propio del catálogo de la app (la dona de Los Simpson), no uno del sistema.
     var custom = false
+    /// El logo de una plataforma en lugar del ícono (Tus plataformas).
+    var logo: String?
+    /// Una lista donde marcas varias (Tus plataformas): la casilla de la app a la derecha, en vez de `value`.
+    var check: Bool?
     @Environment(\.dynamicTypeSize) private var typeSize
     /// En la barra lateral de Ajustes (Mac y iPad ancho, AJ-A) cada renglón es solo su nombre: el valor lo dice la página.
     @Environment(\.settingsPane) private var pane
@@ -22,10 +26,10 @@ struct SettingsRow: View {
         LabeledContent {
             // Hasta dos renglones; con letra grande el valor baja bajo el nombre, completo y a la izquierda («Latino, Idioma ori…»
             // se cortaba, revisión 2).
-            if let value { value.lineLimit(typeSize.isAccessibilitySize ? nil : 2).multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
+            if let check { DSCheckMark(on: check) } else if let value { value.lineLimit(typeSize.isAccessibilitySize ? nil : 2).multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
                 .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, alignment: .leading).padding(.trailing, linked ? 0 : DS.SettingsLook.chevronSlot) }
         } label: {
-            DSRowLabel(title: Text(title), symbol: symbol, custom: custom, tint: tint)
+            DSRowLabel(title: Text(title), symbol: symbol, custom: custom, tint: tint, logo: logo)
         }
     }
 }

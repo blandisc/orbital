@@ -347,6 +347,17 @@ final class DesignRulesTests: XCTestCase {
         check(problems, "Cápsulas de temporada fuera del reproductor: usa DSSeasonMenu (lista desplegable)")
     }
 
+    // MARK: 14b · Una sola casilla de marcar
+
+    /// Fernando, 7 dic 2026 (Tus plataformas): la palomita de lo marcado salía distinta en cada lista (una palomita suelta en
+    /// Tus plataformas, el círculo en el color del texto en Decide por mí). Toda lista donde marcas varias usa `DSCheckMark`:
+    /// el mismo círculo lleno en el color de lo marcado. Lo que se ve encima de un póster (`DSSelectMark`) es otra pieza.
+    func testMarkedListsUseOneCheck() throws {
+        let files = try sources()
+        let problems = hits(#""checkmark\.circle\.fill" : "circle""#, in: files, skip: { $0.name == "DSRow.swift" || $0.name == "ListSelection.swift" })
+        check(problems, "Casilla de marcar pintada a mano: usa DSCheckMark")
+    }
+
     // MARK: 15 · Confirmaciones que cancelan algo
 
     /// Pasada de Real-Debrid (3 nov 2026): si lo que confirma una pregunta es «Cancelar pedido» (o «Cancelar …»), iOS pone su

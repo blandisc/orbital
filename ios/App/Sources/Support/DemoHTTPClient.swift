@@ -31,7 +31,9 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
         if Self.isDown(request.url) { return HTTPResponse(status: 503, data: Data()) }
         do {
             let response: HTTPResponse
-            if let fake = try await fake(request) {
+            if let real = Self.toRealTV(request) {
+                response = try await self.real.send(real)   // `-demo-tv-address`: tu Orbital de la demo es un servidor de verdad
+            } else if let fake = try await fake(request) {
                 if Self.netLatency { try? await Task.sleep(for: .milliseconds(Self.slowMs ?? Int.random(in: 80...150))) }
                 response = fake
             } else {
@@ -207,9 +209,13 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
         } else if path.hasPrefix("/discover/") {
             // Colecciones › Estudios y «Nuevo en tus plataformas»: ids 100+ que la ficha de abajo vuelve títulos reales.
             // «Lo mejor del género» y «Temporadas» piden 12 (con nota y popularidad): así llega a 10 al primer intento y el año es el de hoy.
-            let offset = abs(url.query?.hashValue ?? 0) % Self.demoIMDb.count
             let ranked = url.query?.contains("with_genres") == true || url.query?.contains("with_keywords") == true
-            body = ["results": .array((0..<(ranked ? Self.demoIMDb.count : 8)).map { i in
+            // Tus plataformas (FR-5 A): cada plataforma trae sus cuatro (Netflix, Disney+ y HBO Max sin repetirse), siempre los
+            // mismos, para ver que Para ti cambia de orden al marcarlas. Lo demás, como antes (un revuelto por consulta).
+            let provider = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "with_watch_providers" }?.value
+            let own = ranked ? nil : provider.flatMap { Self.demoProviderOffset[$0] }
+            let offset = own ?? abs(url.query?.hashValue ?? 0) % Self.demoIMDb.count
+            body = ["results": .array((0..<(ranked ? Self.demoIMDb.count : own != nil ? 4 : 8)).map { i in
                 ["id": .int(100 + (offset + i) % Self.demoIMDb.count), "vote_average": .double(9 - Double(i) / 10), "popularity": .double(100 - Double(i))]
             })]
         } else if let id = Int(url.lastPathComponent), id >= 100, Self.demoIMDb.indices.contains(id - 100) {
@@ -258,6 +264,9 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
         }
         return .object(["data": .object(["streamingCharts": .object(["edges": .array(edges)])])])
     }
+
+    /// Dónde empieza lo de cada plataforma de mentira en `demoIMDb` (Netflix 8, Disney+ 337, HBO Max 1899): cuatro cada una.
+    static let demoProviderOffset: [String: Int] = ["8": 0, "337": 4, "1899": 8]
 
     static let demoIMDb: [(String, String)] = [
         ("tt11280740", "Severance"), ("tt15239678", "Dune: Part Two"), ("tt6710474", "Everything Everywhere All at Once"), ("tt14452776", "The Bear"),

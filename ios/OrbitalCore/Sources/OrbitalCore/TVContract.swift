@@ -52,7 +52,7 @@ public struct TVContract: Sendable, Equatable {
         "api/companion/choices": "choices_sync", "api/companion/resume": "resume_sync", "api/companion/inbox/ack": "inbox",
         "api/companion/subtitles": "subtitle_choices",
         "api/devices": "device_keys", "api/realdebrid": "realdebrid_share",
-        "api/realdebrid/requests": "realdebrid_requests", "api/opensubtitles": "opensubtitles_share", "api/addons": "addons",
+        "api/realdebrid/requests": "realdebrid_requests", "api/opensubtitles": "opensubtitles_share", "api/addons": "addons", "api/foryou/platforms": "platforms",
     ]
     /// En orden: lo más largo primero.
     private static let prefixes: [(String, String)] = [

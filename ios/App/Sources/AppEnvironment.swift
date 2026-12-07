@@ -31,6 +31,8 @@ final class AppEnvironment {
     /// Lo que se sugiere en Explorar (`ParaTiModel`): uno para toda la app. Explorar lo pinta y «Decide por mí» lo usa desde
     /// cualquier puerta (Explorar o Inicio) sin cargarlo dos veces ni abrirse vacío.
     @ObservationIgnored lazy var paraTi = ModelObserver(ParaTiModel(self.services))
+    /// Tus plataformas (FR-5 A): una para toda la app (el renglón de Cuentas y su página).
+    @ObservationIgnored lazy var platforms = ModelObserver(PlatformsModel(self.services))
     /// Lo que ves y el Wrapped: uno para toda la app (el historial se trae una vez y se cuenta por periodo).
     @ObservationIgnored lazy var watching: WatchingModel = {
         let model = WatchingModel(services)

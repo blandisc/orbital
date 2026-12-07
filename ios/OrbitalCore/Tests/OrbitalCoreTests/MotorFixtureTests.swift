@@ -5,12 +5,14 @@ import XCTest
 /// `tests/test_motor_fixtures.py`): la copia Swift da exactamente lo mismo que `orbital/foryou/motor.py`.
 final class MotorFixtureTests: XCTestCase {
     struct Item: MotorTitle {
-        let key: String, id: String
+        let key: String, id: String, brand: String?
         init(_ j: JSON) {
             key = j["key"]?.string ?? ""
             id = Motor.titleID(key: key, metaID: j["meta_id"]?.string, imdb: j["imdb"]?.string)
+            brand = j["brand"]?.string
         }
         var motorID: String { id }
+        var motorBrand: String? { brand }
     }
 
     func cases(_ name: String) throws -> [(String, JSON, JSON)] {
@@ -68,15 +70,59 @@ final class MotorFixtureTests: XCTestCase {
 
     func testMosaico() throws {
         for (name, i, e) in try cases("mosaico") {
-            let fatigue = Motor.fatigueMap(impressions(i["impressions"]), turnStart: i["turn"]?["start"]?.doubleValue ?? 0)
-            let batches = (i["batches"]?.array ?? []).map { Motor.Batch(top: $0["top"]?.bool ?? false, items: ($0["items"]?.array ?? []).map(Item.init)) }
-            let got = Motor.arrangeMosaic(batches, games: (i["games"]?.array ?? []).map(Item.init), turn: i["turn"]?["number"]?.intValue ?? 0,
-                                          fatigue: fatigue, watched: Set((i["watched"]?.array ?? []).compactMap(\.string)),
-                                          hidden: (i["hidden"]?.array ?? []).compactMap(\.string),
-                                          discovery: (i["discovery"]?.array ?? []).map(Item.init),
-                                          size: i["size"]?.intValue ?? 96, perSource: i["per_source"]?.intValue ?? 16)
-            XCTAssertEqual(got.map(\.key), (e["keys"]?.array ?? []).compactMap(\.string), name)
+            XCTAssertEqual(mosaic(i).map(\.key), (e["keys"]?.array ?? []).compactMap(\.string), name)
         }
+    }
+
+    /// FR-5 A: `plataformas.json` (7 casos): el mosaico (`keys`) y lo de fuera (`away`, ordenado por bytes).
+    func testPlataformas() throws {
+        let all = try cases("plataformas")
+        XCTAssertEqual(all.count, 7)
+        for (name, i, e) in all {
+            XCTAssertEqual(mosaic(i).map(\.key), (e["keys"]?.array ?? []).compactMap(\.string), name)
+            let batches = Self.batches(i), discovery = (i["discovery"]?.array ?? []).map(Item.init)
+            let away = Motor.awayFrom(Motor.knownPlatforms(batches, discovery: discovery), platforms: Self.platforms(i),
+                                      keep: Set(batches.filter { !$0.top }.flatMap { $0.items.map(\.motorID) }))
+            XCTAssertEqual(away.sorted { Array($0.utf8).lexicographicallyPrecedes(Array($1.utf8)) },
+                           (e["away"]?.array ?? []).compactMap(\.string), name)
+        }
+    }
+
+    /// FR-5 A en la banda «Para esta noche» y en «Decide por mí» (`plataformas-banda.json`, lo escribió primero el iPhone).
+    func testPlataformasBandaYDecide() throws {
+        let all = try cases("plataformas-banda")
+        XCTAssertEqual(all.count, 8)
+        for (name, i, e) in all {
+            let away = Motor.awayFrom(Self.batches(i), platforms: Self.platforms(i))
+            XCTAssertEqual(away.sorted { Array($0.utf8).lexicographicallyPrecedes(Array($1.utf8)) }, (e["away"]?.array ?? []).compactMap(\.string), name)
+            if i["kind"]?.string == "decide" {
+                let order = (i["order"]?.array ?? []).map { Item(.object(["key": $0])) }
+                XCTAssertEqual(Motor.platformsFirst(order, away: away).map(\.key), (e["order"]?.array ?? []).compactMap(\.string), name)
+                continue
+            }
+            let fatigue = Motor.fatigueMap(impressions(i["impressions"]), turnStart: i["turn"]?["start"]?.doubleValue ?? 0)
+            let got = Motor.bandItems((i["fits"]?.array ?? []).map(Item.init), taken: Set((i["taken"]?.array ?? []).compactMap(\.string)),
+                                      turn: i["turn"]?["number"]?.intValue ?? 0, fatigue: fatigue, count: i["count"]?.intValue ?? 0, away: away)
+            XCTAssertEqual(got.map(\.key), (e["items"]?.array ?? []).compactMap(\.string), name)
+        }
+    }
+
+    static func platforms(_ i: JSON) -> [String] { (i["platforms"]?.array ?? []).compactMap(\.string) }
+
+    static func batches(_ i: JSON) -> [Motor.Batch<Item>] {
+        (i["batches"]?.array ?? []).map {
+            Motor.Batch(top: $0["top"]?.bool ?? false, items: ($0["items"]?.array ?? []).map(Item.init),
+                        brand: $0["brand"]?.string ?? "", source: $0["source"]?.string ?? "")
+        }
+    }
+
+    func mosaic(_ i: JSON) -> [Item] {
+        let fatigue = Motor.fatigueMap(impressions(i["impressions"]), turnStart: i["turn"]?["start"]?.doubleValue ?? 0)
+        return Motor.arrangeMosaic(Self.batches(i), games: (i["games"]?.array ?? []).map(Item.init), turn: i["turn"]?["number"]?.intValue ?? 0,
+                                   fatigue: fatigue, watched: Set((i["watched"]?.array ?? []).compactMap(\.string)),
+                                   hidden: (i["hidden"]?.array ?? []).compactMap(\.string),
+                                   discovery: (i["discovery"]?.array ?? []).map(Item.init),
+                                   size: i["size"]?.intValue ?? 96, perSource: i["per_source"]?.intValue ?? 16, platforms: Self.platforms(i))
     }
 
     /// El hash es el mismo del mazo (MatchDeckModel.hash) y el de la TV: un valor conocido.
