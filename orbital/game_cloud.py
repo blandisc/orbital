@@ -113,7 +113,7 @@ class GameCloud:
 
     # --- lo que pide la TV o el iPhone -----------------------------------------------------------------------------
     def carry(self, item: LibraryItem, on: bool) -> dict:
-        """«Guardar copia en tu OneDrive»: marcar sube el juego; desmarcar lo borra de la nube (la copia de la TV no se
+        """«Guardar en OneDrive»: marcar sube el juego; desmarcar lo borra de la nube (la copia de la TV no se
         toca). Marcar otra vez es «Reintentar»: el problema de ese juego se olvida y vuelve a la fila, para que se vea."""
         with self.lock:
             if on:

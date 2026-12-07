@@ -63,7 +63,7 @@ test("Fase 8: «Llevar conmigo» dice cómo va en OneDrive, pide permiso si falt
 
 test("Fase 8: dejar de llevar un juego pregunta antes y lo que se queda va primero", () => {
   const menu = phoneGameUncarryMenu({ id: "b", title: "Pokemon - Esmeralda" });
-  assert.deepEqual(menu.options.map((o) => o.label), ["Dejarla", "Quitar de tu OneDrive"]);
+  assert.deepEqual(menu.options.map((o) => o.label), ["Dejarla", "No guardar en OneDrive"]);
   assert.deepEqual(menu.options[1].command, { type: "phone-game-carry", id: "b", carry: false });
   assert.ok(menu.options[1].danger);
   const broken = phoneGameUncarryMenu({ id: "c", title: "Pikmin", problem: true, how: "Tu OneDrive está lleno" });

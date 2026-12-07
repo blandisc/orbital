@@ -23,7 +23,7 @@ TRANSLATIONS = {
     "Vista previa del control": "Controller preview", "Con el mando, sin botones": "Using a controller, no buttons",
     "Botones al %lld por ciento": "Buttons at %lld percent", "Sin botones": "No buttons",
     # Modo rápido: la hoja de la ⓘ (4 dic 2026).
-    "Qué es el modo rápido": "What fast mode is", "Modo rápido": "Fast mode", "Qué hace y qué necesita": "What it does and what it needs",
+    "Qué es el modo rápido": "What fast mode is", "Qué hace y qué necesita": "What it does and what it needs",
     "Los juegos de Xbox, GameCube y PS4 abren más rápido y sin saltar a StikDebug, porque Orbital prende por sí mismo el «modo rápido» del iPhone.": "Xbox, GameCube and PS4 games open faster and without jumping to StikDebug, because Orbital turns on the iPhone's own “fast mode” by itself.",
     "Qué necesita": "What it needs", "Qué dice cada estado": "What each status means", "Cómo saber que funciona": "How to tell it works",
     "Emparejar una vez con un PIN": "Pair once with a PIN", "Sin StikDebug. Solo la primera vez.": "No StikDebug. Only the first time.",
@@ -31,7 +31,6 @@ TRANSLATIONS = {
     "Estar en wifi": "Be on Wi‑Fi", "Sin wifi, los juegos se abren con StikDebug, como antes.": "Without Wi‑Fi, games open with StikDebug, like before.",
     "Todo está en orden: «Jugar» abre el juego directo.": "Everything is in order: “Play” opens the game directly.",
     "Toca «Emparejar con PIN» y sigue los pasos.": "Tap “Pair with a PIN” and follow the steps.",
-    "Falta emparejar": "Needs pairing", "Falta la VPN": "VPN missing", "Falta wifi": "Wi‑Fi missing",
     "Préndela en StikDebug y regresa.": "Turn it on in StikDebug and come back.", "Conéctate a una red wifi.": "Connect to a Wi‑Fi network.",
     "Abre un juego de Xbox o GameCube": "Open an Xbox or GameCube game", "Desde Orbital: debe arrancar directo, sin abrir StikDebug.": "From Orbital: it should start directly, without opening StikDebug.",
     # SD-A (4 dic 2026): emparejar con PIN dentro de Orbital, sin StikDebug.
@@ -81,6 +80,9 @@ TRANSLATIONS = {
     # JT-1 (modo rápido, 2 dic 2026): Ajustes › Juegos dice si Orbital ya prepara Switch y Xbox sin StikDebug.
     "Modo rápido": "Fast mode", "Switch y Xbox": "Switch and Xbox", "Falta emparejar": "Needs pairing",
     "Falta wifi": "Needs Wi‑Fi", "Falta la VPN": "Needs the VPN", "Importar el emparejamiento": "Import pairing file",
+    # SB-1 (6 dic 2026): el botón de la hoja del PIN dice qué hace, no «Cancelar»; y el aviso del reproductor al volver.
+    "No emparejar ahora": "Don't pair now",
+    "No pude retomar el video. La versión dejó de responder.": "I couldn't resume the video. The version stopped responding.",
     "Ese archivo no es de emparejamiento. Búscalo en StikDebug, en la sección Emparejamiento.": "That isn't a pairing file. Find it in StikDebug, in the Pairing section.",
     "Al tocar «Jugar», Orbital prepara el juego y lo abre, sin pasar por StikDebug.": "When you tap “Play”, Orbital gets the game ready and opens it, without going through StikDebug.",
     "Orbital necesita el archivo de emparejamiento de StikDebug. Se pide una sola vez.": "Orbital needs StikDebug's pairing file. It's only asked for once.",

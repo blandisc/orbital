@@ -40,7 +40,7 @@ struct PinPairingSheet: View {
                 Button { UIApplication.shared.open(url) } label: { Text("Abrir Ajustes").frame(maxWidth: .infinity) }
                     .dsPrimaryButton().dsControlSize(.large)
             }
-            Button { runner.cancel() } label: { Text("Cancelar").frame(maxWidth: .infinity) }.dsGlassButton().dsControlSize(.large)
+            Button { runner.cancel() } label: { Text("No emparejar ahora").frame(maxWidth: .infinity) }.dsGlassButton().dsControlSize(.large)
                 .disabled(runner.step == .saving)
         }
     }
