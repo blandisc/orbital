@@ -73,3 +73,30 @@ semillas de «Porque viste», 5 → 10 distintas y ninguna repetida en 5 días (
   de antes del turno (`previa`), nunca la de este: nada se reacomoda a media franja.
 * El mosaico guardado no cambia bajo el dedo: al cambiar de turno se renueva al salir de Para ti o la próxima vez que vuelves
   (`motor.turn.ends`), en la TV y en el iPhone.
+
+## Tus plataformas (FR-5 A, Fernando, 6 dic 2026)
+
+Se marcan en Ajustes › Cuentas › Tus plataformas (la TV) y viajan por `GET/PUT /api/foryou/platforms` (el iPhone, también por
+el túnel). Sin ninguna marcada, todo es igual que antes (`plataformas.json`, primer caso, y las otras cuatro baterías sin cambios).
+
+**Dónde está un título** sale de lo que ya trae el mosaico, sin pedir nada: la marca de la lista (`brand`, o «chart:netflix»,
+«jw:hbo» en `source`) y la `brand` de lo nuevo de una plataforma (`known_platforms`). Lo que no sale en ninguna lista de
+plataforma no se sabe dónde está y no se toca.
+
+**Qué baja**: lo que se sabe que está en alguna plataforma y en ninguna tuya (`away_from`), menos lo que sale en una lista
+tuya (`top: false`: tu watchlist, tus listas, tu Stremio, lo que dejaste a medias).
+
+**Por qué suave**: Orbital Ultra reproduce casi todo con tu nube (Real-Debrid, TorBox, AllDebrid) y tus complementos, así que
+«no lo pagas» no es «no lo puedes ver». La señal solo reordena los Tops y el descubrimiento (`platforms_first`): lo de fuera
+nunca se adelanta a lo de dentro que iba antes y, donde casi todo es de fuera, sale a lo más en uno de cada tres lugares. Nada
+desaparece, el tope de Tops (30 %) y el descubrimiento (uno de cada cinco) siguen igual, y lo tuyo nunca baja.
+
+**«Nuevo en tus plataformas»** (y su parte del descubrimiento) usa las tuyas en vez de las de la región: lo guardado trae las
+de la región y se filtra al leerlo (cambiarlas no pide nada a la red). Solo Netflix, Disney+ y HBO Max lo tienen por ahora.
+
+**Ligereza**: nada nuevo al arrancar ni en reposo; todo se calcula al armar el mosaico, sobre lo que ya está en memoria.
+
+**Simulación de 14 días** (las listas reales del 7 dic 2026, dos aperturas al día; lo de fuera en los primeros 58 videos, sin
+marcar → marcadas): Netflix + Disney+ 12,6 % → 5,4 % (lo de las tuyas 14,1 % → 20,5 %); solo HBO Max 19,6 % → 7,6 %; solo
+Prime Video 20,4 % → 7,0 %; las siete, igual que sin marcar. La repetición noche a noche (4,3 %) y lo visto (0) no cambian;
+los títulos distintos en 14 días bajan de 370 a 327–349 (lo de fuera sale menos).
