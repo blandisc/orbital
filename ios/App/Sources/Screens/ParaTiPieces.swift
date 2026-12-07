@@ -359,8 +359,8 @@ struct ComingSoonShelf: View {
 }
 
 /// EN5: «Llega pronto» (en Screens: lee el modelo de recordatorios, cosa de pantalla, no del catálogo). Un póster como el de cualquier fila (Fernando, 3 dic 2026: «me gustaría que fueran pósters, no la
-/// imagen esta horizontal»); la campana en la esquina del póster (se prende en turquesa cuando ya te avisamos) y, abajo, el
-/// nombre y la fecha en un solo renglón: «12 dic · en 9 días».
+/// imagen esta horizontal»); arriba la fecha (EN-5A), la campana de vidrio en la esquina del póster (se prende en turquesa
+/// cuando ya te avisamos, con «Te aviso cuando se estrene · Deshacer») y, abajo, el nombre.
 struct ComingSoonEntry: View {
     let release: UpcomingRelease
     /// La campana lee el modelo ella misma (Fernando, 4 dic 2026: al picarla se guardaba pero no cambiaba de color, porque
@@ -378,6 +378,9 @@ struct ComingSoonEntry: View {
         let days = release.daysLeft()
         let name = titleName(release.title, id: nil, kind: "movie")
         VStack(alignment: .leading, spacing: DS.Space.s1) {
+            // EN-5A (7 dic 2026, como la TV): la fecha va arriba del póster («10 dic · en 4 días»; a más de una semana, solo la
+            // fecha), en turquesa si ya lo pediste; abajo, solo el nombre.
+            Text(verbatim: Self.when(release.date, days: days, language: language)).recipe(.data, color: reminded ? DS.eyebrow : DS.textMuted).lineLimit(1)
             Group {
                 // Picarlo abre su ficha (Fernando, 3 dic 2026: «que cuando le piques al contenido te mande a su página»).
                 if let route { TitleNavigationLink(route: route) { poster(name) }.buttonStyle(.plain) } else { poster(name) }
@@ -390,7 +393,6 @@ struct ComingSoonEntry: View {
                         .accessibilityIdentifier("coming-remind")
                 }
             Text(verbatim: name).recipe(.label).lineLimit(1)
-            Text(verbatim: Self.when(release.date, days: days, language: language)).recipe(.data, color: reminded ? DS.eyebrow : DS.textMuted).lineLimit(1)
         }
         .frame(width: DS.Poster.railWidth)
         .dsFeedback(.impact(weight: .light), trigger: reminded)   // guardar y sacar vibran leve
@@ -407,8 +409,8 @@ struct ComingSoonEntry: View {
 
     private func poster(_ name: String) -> some View {
         PosterView(url: release.poster, title: name, fallback: release.backdrop).accessibilityHidden(true)
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-            .entradaEdge()
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+            .entradaEdge(radius: DS.Radius.card)
     }
 
     /// «12 dic · en 5 días» («mañana», «hoy»): la fecha y cuánto falta, en un renglón. A más de una semana, solo la fecha

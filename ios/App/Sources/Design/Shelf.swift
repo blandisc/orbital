@@ -143,6 +143,8 @@ struct RankedPosterCard: View {
     let rank: Int
     let title: String
     let poster: String?
+    /// EN-6A: si el póster no carga, la escena del título recortada (el nombre lo pone `PosterView` sin imagen).
+    var fallback: String?
     var width: CGFloat = DS.Poster.railWidth
     /// Cuánto se movió y si es nuevo (el Top 10 real de la TV): va bajo el póster.
     var movement: Int?
@@ -167,8 +169,8 @@ struct RankedPosterCard: View {
             // EN4 (3 dic 2026): la cifra es un contorno que se rellena al enfocar (el color de la plataforma, si lo hay).
             RankNumber(rank: rank, tint: tint)
             Group {
-                if let zoom { PosterView(url: poster, title: title).accessibilityHidden(true).frame(width: width).entradaEdge().titleZoomSource(zoom) }
-                else { PosterView(url: poster, title: title).accessibilityHidden(true).frame(width: width).entradaEdge() }
+                if let zoom { PosterView(url: poster, title: title, fallback: fallback).accessibilityHidden(true).frame(width: width).entradaEdge().titleZoomSource(zoom) }
+                else { PosterView(url: poster, title: title, fallback: fallback).accessibilityHidden(true).frame(width: width).entradaEdge() }
             }
         }
         .accessibilityElement(children: .ignore)

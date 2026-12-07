@@ -32,4 +32,23 @@ final class HomeTimelineTests: XCTestCase {
         let today = airing("tt1", "A", daysFromNow: 0)
         XCTAssertEqual(HomeModel.timeline(recent: [today], upcoming: [today]).count, 1)
     }
+
+    /// EN-2A (7 dic 2026): cada serie una sola vez, con su último episodio ya disponible o, si no hay, el próximo.
+    func testCadaSerieUnaSolaVez() {
+        let line = [airing("tt1", "A", daysFromNow: -3), airing("tt1", "A", daysFromNow: -1), airing("tt2", "B", daysFromNow: 2),
+                    airing("tt1", "A", daysFromNow: 4), airing("tt2", "B", daysFromNow: 6)]
+        let one = HomeModel.onePerSeries(line, now: Date())
+        XCTAssertEqual(one.map(\.series.imdb), ["tt1", "tt2"])
+        XCTAssertEqual(one[0].id, line[1].id, "de A, el último ya disponible")
+        XCTAssertEqual(one[1].id, line[2].id, "de B, sin nada disponible, el próximo")
+    }
+
+    /// EN-6A: el Top 10 de Netflix lleva su puesto oficial (si falta el 5, el 6 sigue siendo 6); uno mezclado se cuenta.
+    func testElTopDiezNoSeRenumera() {
+        func s(_ r: Int?) -> Suggestion { Suggestion(kind: "series", imdb: "tt\(r ?? 0)", title: "", poster: "", wide: "", reason: .popular, rank: r) }
+        XCTAssertEqual(HomeModel.officialRanks([s(1), s(2), s(4), s(6)], perKind: true), [1, 2, 4, 6])
+        XCTAssertEqual(HomeModel.officialRanks([s(1), s(3), s(4)], perKind: false), [1, 2, 3])
+        XCTAssertEqual(HomeModel.officialRanks([s(1), s(nil)], perKind: true), [1, 2])
+        XCTAssertEqual(HomeModel.officialRanks([], perKind: true), [])
+    }
 }

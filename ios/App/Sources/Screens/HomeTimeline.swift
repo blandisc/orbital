@@ -3,8 +3,8 @@ import OrbitalCore
 import OrbitalModels
 
 /// «Lo nuevo de lo tuyo» (Inicio, docs/producto/inicio-benchmark/): lo que ya salió de tus series en los últimos días y lo
-/// que viene, en una sola línea de tiempo con la marca HOY entre los dos (por hora: lo de hoy más tarde va después). Lo que ya
-/// salió va con su punto turquesa (`DS.fresh`) (ya se puede ver; lo de hoy, «Nuevo»); lo que viene, más apagado y con cuánto falta. Abre en HOY (lo de antes a la izquierda). El calendario del mes
+/// que viene, en una sola línea de tiempo con la píldora «Hoy» entre los dos (por hora: lo de hoy más tarde va después). Cada serie
+/// una vez (EN-2A). Lo que ya salió va con su punto turquesa (`DS.fresh`) junto al día; lo que viene, apagado pero legible. Abre en HOY (lo de antes a la izquierda). El calendario del mes
 /// completo, en el botón del encabezado.
 struct ReleaseTimeline: View {
     @Environment(\.titleName) var titleName
@@ -30,6 +30,8 @@ struct ReleaseTimeline: View {
     }
 
     private func line(now: Date) -> some View {
+        // EN-2A (7 dic 2026, como la TV): cada serie una vez, con su último episodio disponible o, si no hay, el próximo.
+        let airings = HomeModel.onePerSeries(airings, now: now)
         let nowIndex = HomeModel.nowIndex(in: airings, now: now)
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
             // Con letra de accesibilidad el mes baja bajo el título (al lado no cabía y se salía de la pantalla).
@@ -51,9 +53,9 @@ struct ReleaseTimeline: View {
                     // perezosa medida así se volvía a acomodar sin parar (Inicio quieto gastaba un núcleo entero en la Mac,
                     // 22 nov 2026).
                     if inset == nil {
-                        LazyHStack(alignment: .top, spacing: DS.Space.s2) { items(nowIndex: nowIndex, now: now) }.scrollTargetLayout()
+                        LazyHStack(alignment: .top, spacing: DS.Space.s2) { items(airings, nowIndex: nowIndex, now: now) }.scrollTargetLayout()
                     } else {
-                        HStack(alignment: .top, spacing: DS.Space.s2) { items(nowIndex: nowIndex, now: now) }.scrollTargetLayout()
+                        HStack(alignment: .top, spacing: DS.Space.s2) { items(airings, nowIndex: nowIndex, now: now) }.scrollTargetLayout()
                     }
                 }
                 // Suelta, llega a la orilla de la pantalla; en el panel, nada se sale de sus lados.
@@ -72,7 +74,7 @@ struct ReleaseTimeline: View {
         }
     }
 
-    @ViewBuilder private func items(nowIndex: Int, now: Date) -> some View {
+    @ViewBuilder private func items(_ airings: [Airing], nowIndex: Int, now: Date) -> some View {
         ForEach(Array(airings.enumerated()), id: \.element.id) { i, a in
             if i == nowIndex { todayMark.id(Self.today) }
             card(a, moment: a.moment(now: now))
@@ -113,16 +115,8 @@ struct ReleaseTimeline: View {
                 }
                 .frame(minHeight: scaledLabelRow, alignment: .leading)
                 PosterView(url: a.series.poster, title: titleName(a.series.title, id: a.series.imdb, kind: "series"))
-                    .overlay(alignment: .topLeading) {
-                        // Un punto, no el listón: en pósters de este tamaño hasta el chico tapaba media portada (Fernando, 22 nov
-                        // 2026: «el ribbon de nuevo sigue siendo demasiado grande»). La línea de arriba ya dice cuándo salió.
-                        if moment == .new {
-                            Circle().fill(DS.fresh).frame(width: DS.HomeTimeline.newDot, height: DS.HomeTimeline.newDot)
-                                .overlay(Circle().strokeBorder(DS.backdropDeep, lineWidth: DS.Stroke.regular))
-                                .padding(DS.Space.s1)
-                                .accessibilityLabel(Text("Nuevo"))
-                        }
-                    }
+                    // EN-3A (7 dic 2026): lo de hoy no lleva «Nuevo» ni punto: «Nuevo» es solo para lo que llega (entra al Top
+                    // 10, llega a tu OneDrive); «Hoy» es una fecha y ya lo dice la píldora del hilo. Nada encima del arte.
                     // Sin «en 3 días» encima del póster: la línea de arriba ya dice el día («Miércoles») y la placa tapaba media
                     // portada (Fernando, 22 nov 2026: «el texto en 3 días se ve muy grande»).
                     .opacity(soon ? DS.Opacity.dimmed : 1)
