@@ -624,6 +624,8 @@ export function createForYouMosaic({ onFocus, onPick, covered = () => false }) {
 
   return {
     el, setPool, handle, wake, start, stop, removeItem, setLogoDark, relayout: () => pool.length && paint(),
+    /** F0 del motor fresco: las piezas que están en pantalla ahora (sus claves). */
+    onScreen: () => [...onScreenKeys()],
     /** EN8: el foco bajó a la banda de abajo (true) o regresó al mosaico (false). Una sola pieza enfocada en la pantalla. */
     away: (on) => { away = !!on; if (pool.length) paint(); },
     /** Con el protector de pantalla, la deriva sigue a pasos (SAVER_REST_MS); sin él, se detiene a los AMBIENT_MS. */

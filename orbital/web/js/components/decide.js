@@ -1,4 +1,5 @@
 import { curatedItem } from "../core/curation.js";
+import * as impressions from "../core/impressions.js";
 import { h, hideAfterExit, mount, svg } from "../core/dom.js";
 import { clock, duration, genres as genreNames, withoutRank } from "../core/format.js";
 import { ICONS } from "../core/icons.js";
@@ -247,6 +248,7 @@ export function createDecide({ load, skip, warm = null, dismiss = null, unskip =
   function paintStrip() {
     const summary = filtersSummary(choice);
     strip.classList.toggle("decide__strip--few", picks.length > 0 && !canReroll());
+    impressions.shown("decide", picks.map((p) => p.meta_id)); // F0 del motor fresco: los tres que se ven
     mount(strip, ...picks.map((p, i) => {
       return Card({ ...curatedItem(p), rank: undefined, trend: undefined }, { wide: true, onPress: () => press(i), onMore: onOptions && (() => onOptions(p)) }); // clic derecho o dedo sostenido: lo de ☰
     }), canReroll() && h("button", { class: ["card", "decide__filters", "decide__reroll"], type: "button", tabindex: "-1",

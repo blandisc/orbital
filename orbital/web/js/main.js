@@ -64,9 +64,10 @@ import { createFilterPanel } from "./components/filter-panel.js";
 import { createState } from "./core/store.js";
 import { createDeferred } from "./core/deferred.js";
 import { storage } from "./core/storage.js";
+import * as impressions from "./core/impressions.js";
 import { curatedItem, GENRE_SHELVES, genreRows, pickArt, spotlightRow, withRankGaps } from "./core/curation.js";
 import { namedRows, onNameLearned } from "./core/title-names.js";
-import { becauseSeed, fetchPlan, GROUPS, groupJump, itemsOf, keyOf, unkeyOf, mediaRows, miMediaItem, stageJump, stageSide } from "./core/media-plan.js";
+import { becauseSeed, FRESH_LEAD, fetchPlan, GROUPS, groupJump, itemsOf, keyOf, unkeyOf, mediaRows, miMediaItem, stageJump, stageSide } from "./core/media-plan.js";
 import { genres as genreNames } from "./core/format.js";
 import { trimmedLogo } from "./core/foryou.js";
 import { sized } from "./core/images.js";
@@ -964,6 +965,7 @@ function goToSection(id, direction = 0) {
   state.section = id;
   state.rows = sectionRows(state.allRows, id);
   renderView();
+  noteMediaShown(state.rows);
   // Sin internet, al entrar a lo que vive en línea: qué se ve y qué no (una vez por sección hasta que vuelva la conexión).
   if (state.online === false && ["media", "tv"].includes(id) && !state.offlineToldFor?.has(id)) {
     (state.offlineToldFor ??= new Set()).add(id);
@@ -1246,6 +1248,17 @@ function refreshBecauseRow() {
   state.rows = swap(state.rows);
   ui.shelf.updateRow(at, next);
   setFocus(state.focus.r, state.focus.c, { silent: true });
+  noteMediaShown([next]);
+}
+
+/** F0 del motor fresco: con Películas y series a la vista, lo que abre «Porque viste» (sus primeras sugerencias, las que se ven
+ * sin moverte) y los tres de «¿No sabes qué ver?» cuentan como mostrados (se juntan y se mandan de vez en cuando). */
+function noteMediaShown(rows) {
+  if (state.section !== "media") return;
+  const because = rows.find((row) => row.id === "curated:because");
+  if (because) impressions.shown("because", because.items.slice(because.stage?.seeds ?? 0, (because.stage?.seeds ?? 0) + FRESH_LEAD).map((i) => i.meta_id));
+  const decide = rows.find((row) => row.id === "curated:decide");
+  if (decide) impressions.shown("decide", decide.items.map((i) => i.meta_id));
 }
 
 const mediaHeads = {}; // título de verdad de un género o una temporada (el año puede no ser el de hoy)
@@ -1729,6 +1742,7 @@ function applyCuration(rows) {
   const { r, c } = restoreFocus(state.rows, { rowId, itemId, ...state.focus });
   state.focus = { r, c };
   renderView();
+  noteMediaShown(state.rows);
   setFocus(r, c, { silent: true });
 }
 setInterval(() => (curationAsked && onScreen() ? loadCuration() : null), 30 * 60_000); // con un juego al frente, nada

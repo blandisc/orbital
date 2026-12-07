@@ -217,6 +217,7 @@ export const api = {
   forYouDismiss: (key) => post("/api/foryou/dismiss", { key }),
   forYouUndismiss: (key) => post("/api/foryou/dismiss/undo", { key }),
   relevanceNote: (event, ids = []) => post("/api/foryou/relevance/note", { event, ids }),
+  impressions: (body) => post("/api/foryou/impressions", body), // F0 del motor fresco: lo mostrado, junto (core/impressions.js)
   saga: ({ band = false } = {}) => request(`/api/foryou/saga${band ? "?band=true" : ""}`, SLOW),
   tonight: () => request("/api/foryou/tonight", SLOW), // EN8 «Para esta noche» (PV-A)
   comingRemind: (tmdbId, title, release, on) => post("/api/foryou/coming-soon/remind", { tmdb_id: tmdbId, title, release, on }),

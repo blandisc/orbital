@@ -1,3 +1,4 @@
+import * as impressions from "../core/impressions.js";
 import { h, mount } from "../core/dom.js";
 import { dragArea, dragScroll } from "../core/swipe.js";
 import { buildHome } from "../core/home.js";
@@ -69,6 +70,12 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     return { key, head, track, viewport, row, frame };
   });
   const rowOf = Object.fromEntries(rows.map((r) => [r.key, r]));
+  // F0 del motor fresco: la saga y el momento cuentan como mostrados cuando la mitad de su fila está en pantalla (sin sondear).
+  const showing = { saga: [], moment: [] };
+  const onScreen = typeof IntersectionObserver === "function" ? new IntersectionObserver((seen) => {
+    for (const e of seen) if (e.isIntersecting && showing[e.target.dataset.row]?.length) impressions.shown(e.target.dataset.row, showing[e.target.dataset.row]);
+  }, { threshold: .5 }) : null;
+  ["saga", "moment"].forEach((key) => onScreen?.observe(rowOf[key].row));
   const scroller = h("div", { class: "home__scroll" }, ...rows.map((r) => r.row));
   const box = h("div", { class: "home__rows" }, scroller);
   // IN1-A (Fernando, 26 nov 2026): en «A continuación» lo de abajo no asoma; abajo al centro, la señal de que hay más (el
@@ -157,6 +164,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     // EN6 · SG-B «Para terminar» (4 dic 2026, `SagaMosaic` del iPhone): todas las partes lado a lado, unidas por la línea de
     // lo que llevas (6 dic 2026: sin caja). A pone la que sigue, enfoques la parte que enfoques (`play`); X abre la ficha de la enfocada.
     const parts = saga ? sagaParts(saga) : [];
+    showing.saga = parts.map((p) => p.meta_id);
     const following = parts.find((p) => p.saga.next);
     fill(rowOf.saga, parts.length > 0 && SagaHead(saga), parts.map((item, i) => {
       targets.set(`saga:${i}`, { kind: "item", item, play: following });
@@ -171,6 +179,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     // especiales juntas).
     placeMoment(!parts.length || model.mylist.length > 0 || !model.consoles.length);
     const moments = moment ? momentItems(moment) : [];
+    showing.moment = moments.map((m) => m.meta_id);
     if (moment) setFrameArt(rowOf.moment.frame, momentArt(moment));
     fill(rowOf.moment, moments.length > 0 && MomentHead(moment), moments.map((item, i) => {
       targets.set(`moment:${i}`, { kind: "item", item });

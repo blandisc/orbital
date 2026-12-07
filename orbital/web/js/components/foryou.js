@@ -1,4 +1,5 @@
 import { api } from "../core/api.js";
+import * as impressions from "../core/impressions.js";
 import { h, mount } from "../core/dom.js";
 import { playOf, primaryAction, titleOf } from "../core/foryou.js";
 import { createForYouMosaic } from "./foryou-mosaic.js";
@@ -15,12 +16,21 @@ import { EmptyState, ErrorState } from "./ui.js";
  * onWatch(play) · onTitle(ref) · onLaunch(item) · onMore(sugerencia) · onFocus(sugerencia | null) · onEdge()
  */
 const EMPTY = "Agrega juegos o conecta Trakt (Ajustes › Cuentas).";
+const SAMPLE_MS = 5000; // F0: cada cuánto se mira qué está en pantalla (no en cada tecla)
 
 export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onFocus, onEdge, onChange, covered = () => false, glyphs = () => ({}) }) {
   const notice = h("div", { class: "foryou__notice", role: "status" });
   const details = new Map(); // clave → { overview, facts, logo_dark }
   let detailTimer = 0;
+  // F0 del motor fresco: lo que el mosaico tiene en pantalla, a lo más cada SAMPLE_MS (al abrir, al moverte y en la deriva).
+  let sampledAt = 0;
+  const sample = (force = false) => {
+    if (el.hidden || el.classList.contains("is-parked") || (!force && Date.now() - sampledAt < SAMPLE_MS)) return;
+    sampledAt = Date.now();
+    impressions.shown("mosaic", mosaic.onScreen().filter((key) => key.startsWith("video:")));
+  };
   const focused = (item) => {
+    sample();
     onFocus?.(item);
     clearTimeout(detailTimer);
     if (item?.key) detailTimer = setTimeout(() => fetchDetails(item), 250);
@@ -41,12 +51,14 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
     const item = bandItems()[i];
     if (!item) return;
     note("tapped", [item.meta_id]);
+    impressions.opened(item.meta_id);
     onTitle?.(titleOf(item));
   };
   function renderBand() {
     bandBox.hidden = !band;
     el.classList.toggle("foryou--band", !!band);
     if (!band) return mount(bandBox);
+    if (!el.hidden && !el.classList.contains("is-parked")) impressions.shown("band", bandItems().map((i) => i.meta_id)); // F0
     mount(bandBox, TonightBand(band, { focused: bandAt,
       onPick: (i) => enterBand(i), onTitle: () => openPart(Math.max(0, bandAt)) }));
   }
@@ -85,6 +97,7 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
     if (el.hidden || el.classList.contains("is-parked")) return; // oculta o estacionada: el mosaico no arranca
     mosaic.start();
     focused(mosaic.current);
+    requestAnimationFrame(() => { sample(true); if (band) impressions.shown("band", bandItems().map((i) => i.meta_id)); }); // F0: lo que abre
   }
 
   function render() {
@@ -144,7 +157,7 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
   function activate(item) {
     if (!item) return "edge";
     const what = primaryAction(item);
-    if (item.key?.startsWith("video:")) note(what === "watch" ? "played" : "tapped");
+    if (item.key?.startsWith("video:")) { note(what === "watch" ? "played" : "tapped"); impressions.opened(item.meta_id); }
     if (what === "watch") onWatch?.(playOf(item));
     else if (what === "title") onTitle?.(titleOf(item));
     else if (what === "play") onLaunch?.(item.item);
