@@ -92,7 +92,9 @@ final class GameSaves {
     }
 
     /// Hay que elegir y la app cumple lo que elijas aquí (las de antes preguntan ellas mismas al abrir).
-    var mustChoose: Bool { junta == .elegir && EngineVersions.sabe("eleccion", motor: motor) && chosen == nil }
+    var mustChoose: Bool { junta == .elegir && (insideOrbital || EngineVersions.sabe("eleccion", motor: motor)) && chosen == nil }
+    /// DL-2: se juega dentro de Orbital, que siempre cumple la elección (OrbitalPartidas la lee al abrir).
+    var insideOrbital = false
 
     /// Lo que elegiste en esta pantalla (observado: la vista cambia al elegir; el archivo de la elección no se observa).
     private var picked: Eleccion?

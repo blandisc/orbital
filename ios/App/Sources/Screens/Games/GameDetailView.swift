@@ -140,9 +140,10 @@ struct GameDetailView: View {
             }
             VStack(alignment: .leading, spacing: DS.Space.s4) {
                 actions(game)
-                if game.needsFastMode, game.playable {
-                    // JF-B: antes de tocar «Jugar», que se sepa (ya no vive en «Detalles»).
-                    GameStatusLine(symbol: "bolt.fill", text: Text("Pide modo rápido"))
+                // JF-B y pulido del 7 dic 2026: Orbital ya prepara sola el modo rápido (PIN y su VPN), así que solo se dice algo
+                // cuando falta un paso, con el mismo nombre que en Ajustes › Juegos › Modo rápido.
+                if game.needsFastMode, game.playable, case .problem(let missing) = RapidModeProbe.quickState() {
+                    GameStatusLine(symbol: "bolt.slash", text: Text("Modo rápido: \(Text(RapidModeSection.status(.problem(missing))))"))
                 }
                 oneDriveLine(game)   // OD-B: junto a «Bajar» y «Jugar», donde decides bajar
                 tiles(game)
@@ -396,9 +397,9 @@ struct GameDetailView: View {
         if catalog.reachable, game.cloud != nil || (game.cloudOk && (game.tvFile || game.downloadable)) {
             Menu {
                 if game.cloud != nil {
-                    Button("No guardar en OneDrive", systemImage: "icloud.slash", role: .destructive) { confirmUncarry = true }
+                    Button("No guardar en OneDrive", systemImage: "externaldrive.badge.xmark", role: .destructive) { confirmUncarry = true }
                 } else {
-                    Button("Guardar en OneDrive", systemImage: "icloud.and.arrow.up") { carry(game) }
+                    Button("Guardar en OneDrive", systemImage: "externaldrive.badge.plus") { carry(game) }
                 }
             } label: { ActionTileLabel(title: Text("Más"), symbol: "ellipsis") }
                 .buttonStyle(.plain).frame(maxWidth: .infinity)
@@ -495,7 +496,7 @@ struct GameDetailView: View {
             DSProblem(title: Text("Aún no se puede bajar fuera de casa"),
                       detail: carryFailed ? Text("La TV no contestó. Revisa que esté prendida.")
                                           : Text(verbatim: game.cloud.flatMap { $0.how.isEmpty ? nil : $0.how } ?? String(localized: "La TV no pudo guardarlo en tu OneDrive.")),
-                      symbol: "icloud.slash") {
+                      symbol: "externaldrive.badge.xmark") {
                 Button("Reintentar", systemImage: "arrow.clockwise") { carry(game) }.dsProblemFix(primary: true)
             }
             .transition(.opacity)
@@ -507,7 +508,7 @@ struct GameDetailView: View {
                     .recipe(.footnote, color: DS.textMuted)
             }
         } else if outside, game.cloud == nil {
-            GameStatusLine(symbol: "icloud.slash", text: Text("No se guarda en OneDrive · Fuera de casa no se podrá bajar"))
+            GameStatusLine(symbol: "externaldrive.badge.xmark", text: Text("No se guarda en OneDrive · Fuera de casa no se podrá bajar"))
         }
     }
 

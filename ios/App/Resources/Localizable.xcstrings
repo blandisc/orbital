@@ -15681,6 +15681,17 @@
         }
       }
     },
+    "Esta Orbital no trae su propia VPN: prende la de StikDebug y regresa. Mientras, los juegos se abren con StikDebug, como antes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Orbital doesn't have its own VPN: turn on StikDebug's and come back. Meanwhile, games open with StikDebug, as before."
+          }
+        }
+      }
+    },
     "Esta carpeta está vacía.": {
       "extractionState": "manual",
       "localizations": {
@@ -24065,6 +24076,17 @@
         }
       }
     },
+    "Modo rápido: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast mode: %@"
+          }
+        }
+      }
+    },
     "Momento de %@": {
       "extractionState": "manual",
       "localizations": {
@@ -29106,17 +29128,6 @@
         }
       }
     },
-    "Pide modo rápido": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needs fast mode"
-          }
-        }
-      }
-    },
     "Pidiendo a tu nube…": {
       "extractionState": "manual",
       "localizations": {
@@ -29806,17 +29817,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn on Orbital on the TV. What already downloaded stays."
-          }
-        }
-      }
-    },
-    "Prende la VPN en StikDebug y regresa. Mientras, los juegos se abren con StikDebug, como antes.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Turn on the VPN in StikDebug and come back. Meanwhile, games open with StikDebug, as before."
           }
         }
       }

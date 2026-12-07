@@ -1,4 +1,4 @@
-# Juegos en el iPhone: dónde vamos y qué sigue (traspaso del 30 nov 2026)
+# Juegos en el iPhone: dónde vamos y qué sigue (traspaso del 30 nov 2026, al día el 7 dic)
 
 Lee esto primero. Luego `nativo-2026-11-27.md` (por qué así), `partidas-mecanismo.md` (cómo viajan las partidas) y
 `dia-de-prueba-2026-11-28.md` (cómo se armó y se instaló cada app de consola en su iPhone).
@@ -26,6 +26,23 @@ Solo en **Orbital Ultra** (la suya). Nunca en la versión de la App Store; iPad 
 - **En su iPhone (28–30 nov)**: Delta (GBA), Mario Party Superstars (nxnative), Pikmin (iCube con StikDebug + LocalDevVPN),
   God of War III (Olympus, 51 GB), Black Ops II (XeniOS), Battlefront II (DukeX). Copiados a mano desde la Mac; el iPhone se
   llenó. Esperan espacio: Dante's Inferno (`/var/tmp/orbital-motores/juegos/dante.iso`).
+
+## Una sola experiencia: UP-A, VE-A, VPN propia y pulido (7 dic 2026)
+
+- **UP-A**: todo juego se abre con `GameSession.shared.play(_:inside:)` (`Screens/Games/GameSession.swift`), montado una vez en
+  `RootView` con `.gameSessionHost()`: telón, guía de la primera vez, «se cerró» y regreso viven ahí. Prueba
+  `testAGameOpensOnlyThroughGameSession`.
+- **VE-A**: al salir sin archivo de partida se dice «Este juego no ha guardado; hazlo desde su menú» (`Save.nothingSaved`).
+- **VPN dentro de Orbital** (extensión `OrbitalVPN`, solo Ultra en iPhone): reemplaza LocalDevVPN. Plan en
+  `vpn-dentro-de-orbital.md`. **Sin probar en el iPhone.**
+- **Pulido**: la ficha solo dice «Modo rápido: …» cuando falta algo; con el modo rápido de Orbital listo ya no se pide StikDebug;
+  «Revisar el modo rápido» abre la sección ahí mismo; los textos ya no mandan a StikDebug ni a LocalDevVPN (regla y prueba
+  `testGamesTextDoesNotSendYouToOtherApps`). Iconos de OneDrive con `externaldrive.*`.
+- **DL-2**: dentro de Orbital también se elige partida antes de jugar si la TV y el iPhone avanzaron por separado
+  (`GameSaves.insideOrbital`; OrbitalPartidas cumple la elección al abrir).
+- **PS4**: `olympus.patch` con JT-3, compilada en `/var/tmp/dd-olympus/…/gow3ios.app`, **sin instalar**; falta prender
+  `rapidBundleID: "mx.iracheta.orbital.olympus"` tras probarla. **Xbox 360 no se puede** (XeniOS es solo un .ipa).
+- Falta con el iPhone: probar la VPN propia, el modo rápido de PS4 y la elección de partida dentro de Orbital.
 
 ## Consolas dentro de Orbital: GC-B, SD-A, PX-A (Fernando, 4 dic 2026)
 
