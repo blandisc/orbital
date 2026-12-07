@@ -84,7 +84,11 @@ extension Double {
 /// Mi Media o la ruleta abre con lo ya calentado (la misma caché y el mismo enlace).
 @MainActor public enum HomeWarmup {
     /// ¿Va por datos móviles? Lo pone la app al arrancar; sin él no se calienta nada (no gastar datos por error).
-    nonisolated(unsafe) public static var isCellular: (@Sendable () -> Bool)?
+    nonisolated public static var isCellular: (@Sendable () -> Bool)? {
+        get { isCellularBox.withLock { $0 } }
+        set { isCellularBox.withLock { $0 = newValue } }
+    }
+    nonisolated private static let isCellularBox = OSAllocatedUnfairLock<(@Sendable () -> Bool)?>(initialState: nil)
     /// Lo mismo no se vuelve a calentar antes de esto (Inicio aparece muchas veces).
     public static let again: TimeInterval = 600
     private static var warmed: [String: Date] = [:]
@@ -112,5 +116,39 @@ extension Double {
                   let (url, parallel) = PlayerModel.nextToWarm(found, resume: resume, family: family) else { return }
             StreamWarmup.warm(url, parallel: parallel)
         }
+    }
+}
+
+/// Dónde empezar: lo que dice Trakt, con su espera corta (separado de `PlayerModel.swift` el 7 dic 2026 por su tope).
+extension PlayerModel {
+    /// El segundo donde empezar. Si Trakt solo dio un porcentaje (sin duración conocida) se empieza en 0 y se busca ese punto
+    /// cuando el motor diga cuánto dura (`seekToPendingResume`).
+    /// S4 (6 dic): a Trakt se le espera a lo más `resumeWaitLimit` (un archivo descargado, nada); si tarda, se abre con lo de
+    /// este teléfono y, cuando conteste, se salta a su punto (`applyLateResume`).
+    func resumeStart(_ resume: Task<ResumePoint, Never>?, request: PlayRequest, generation mine: Int) async -> Double {
+        guard let resume else { return 0 }
+        let limit = request.localFile != nil ? PlaybackRules.resumeWaitLimitLocalFile : PlaybackRules.resumeWaitLimit
+        if let point = await ResumeWait.value(of: resume, within: limit) {
+            pendingResumeFraction = point.fraction
+            return point.seconds
+        }
+        let local = watch.localResumePoint(metaID: request.metaID, videoID: request.videoID)
+        Self.note("dónde ibas: Trakt tarda más de \(limit) s; abre con lo de aquí")
+        pendingResumeFraction = local.fraction
+        Task { [weak self] in
+            let late = await resume.value
+            await self?.applyLateResume(late, opened: local, generation: mine)
+        }
+        return local.seconds
+    }
+
+    /// Trakt contestó después de abrir: si dice otro punto, se salta ahí (una vez, con el mismo mecanismo de la fracción).
+    func applyLateResume(_ late: ResumePoint, opened: ResumePoint, generation mine: Int) async {
+        guard mine == generation, !closing, late != opened else { return }
+        if let fraction = late.fraction { pendingResumeFraction = fraction; pendingResumeSeconds = nil }
+        else if abs(late.seconds - opened.seconds) > PlaybackRules.lateResumeMinJump { pendingResumeSeconds = late.seconds; pendingResumeFraction = nil }
+        else { return }
+        Self.note("dónde ibas: Trakt llegó tarde; se salta a su punto")
+        if snapshot.duration > 0, snapshot.state == .playing || snapshot.state == .paused { await seekToPendingResume(snapshot) }
     }
 }

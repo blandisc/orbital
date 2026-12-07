@@ -1,5 +1,6 @@
 import BackgroundTasks
 import Foundation
+import os
 import OrbitalCore
 import UIKit
 import UserNotifications
@@ -15,7 +16,11 @@ import UserNotifications
 
     private(set) var step: PinPairing.Step = .idle
     /// En la demo no hay llavero: «Listo» solo cambia la sección (`RapidModeProbe` lo lee).
-    nonisolated(unsafe) static var demoPaired = false
+    nonisolated static var demoPaired: Bool {
+        get { demoPairedBox.withLock { $0 } }
+        set { demoPairedBox.withLock { $0 = newValue } }
+    }
+    private nonisolated static let demoPairedBox = OSAllocatedUnfairLock(initialState: false)
 
     /// Debe estar en `BGTaskSchedulerPermittedIdentifiers` de `project.yml` (y empezar con el id de la app).
     nonisolated static let identifier = "mx.iracheta.orbital.pairing.pin"

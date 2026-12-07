@@ -38,8 +38,11 @@ import UIKit
     /// en el hilo principal ya no espera a leer el framework del disco.
     static func preload(_ name: String = "OrbitalDeltaMotor") async {
         guard principals[name] == nil, let url = frameworkURL(name) else { return }
-        await Task.detached(priority: .userInitiated) { _ = Bundle(url: url)?.load() }.value
+        await loadBundle(url)
     }
+
+    /// Lee el framework del disco fuera del hilo principal.
+    @concurrent nonisolated private static func loadBundle(_ url: URL) async { _ = Bundle(url: url)?.load() }
 
     static func plays(_ phone: PhoneGame, console: String) -> Bool {
         InsideGame.plays(engine: phone.engine.id, console: console, edition: Edition.bundled(),

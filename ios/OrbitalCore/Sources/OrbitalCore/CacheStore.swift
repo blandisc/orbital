@@ -101,7 +101,7 @@ actor CacheWriter {
         guard let (stamp, encode) = store.latest(key) else { return }   // otro turno ya lo escribió
         defer { store.release(key, stamp) }
         guard let data = encode() else {
-            try? FileManager.default.removeItem(at: file)
+            FileManager.default.discard(file)
             legacy.set(key, data: nil)
             return
         }

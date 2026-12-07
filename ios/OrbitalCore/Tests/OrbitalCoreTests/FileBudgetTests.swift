@@ -18,7 +18,7 @@ final class FileBudgetTests: XCTestCase {
     /// 25 nov 2026: seis crecieron en las tandas del 24–25 nov (Mac, mosaico, guía). 27 nov 2026: se partieron (Tokens+Imagery,
     /// MacDrive, TitleTypes, OrbitalRemote+Choices, Routes, TitleMeasure, ContinueSortMenu, HomeView+Flags); quedan dos, con su tamaño nuevo.
     static let pending: [String: Int] = [
-        "App/Sources/Screens/TitleView.swift": 655,
+        "App/Sources/Screens/TitleView.swift": 625,   // 7 dic 2026: guardar y bajar con un toque pasaron a TitleView+Descargas
     ]
 
     func testNoSwiftFileOutgrowsItsBudget() throws {

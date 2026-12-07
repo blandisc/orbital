@@ -5,7 +5,7 @@ import XCTest
 /// solo deja que bajen. Al quitar algunos, baja el tope aquí. Las tareas de una pantalla van en `.task` (se cancelan solas).
 final class ConcurrencyRatchetTests: XCTestCase {
     static let ceilings: [String: Int] = [
-        "try?": 1019,
+        "try?": 1014,   // 7 dic 2026: los borrados de archivos van por `FileManager.discard` (anota lo que no sea «no existe»)
         "@unchecked Sendable": 57,
         "nonisolated(unsafe)": 34,
         "Task.detached": 21,

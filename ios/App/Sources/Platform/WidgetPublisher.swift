@@ -90,7 +90,7 @@ enum WidgetPublisher {
     private static func clean(keeping: Set<String>) {
         guard let directory = WidgetStore.directory, let files = try? FileManager.default.contentsOfDirectory(atPath: directory.path) else { return }
         for file in files where (file.hasSuffix(".jpg") || file.hasSuffix(".png")) && !keeping.contains(file) && !file.hasPrefix("activity-") && !file.hasPrefix("tv-") {
-            try? FileManager.default.removeItem(at: directory.appendingPathComponent(file))
+            FileManager.default.discard(directory.appendingPathComponent(file))
         }
     }
 }

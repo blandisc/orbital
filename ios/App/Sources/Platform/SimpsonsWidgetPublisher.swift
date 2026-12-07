@@ -44,7 +44,7 @@ enum SimpsonsWidgetPublisher {
         // Las imágenes de episodios que ya no están en la tanda se van.
         let kept = Set(week.episodes.compactMap(\.imageFile))
         for file in (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? [] where file.hasSuffix(".jpg") && !kept.contains(file) {
-            try? FileManager.default.removeItem(at: directory.appendingPathComponent(file))
+            FileManager.default.discard(directory.appendingPathComponent(file))
         }
         if week != stored, WidgetStore.saveSimpsons(week) { WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.simpsonsKind) }
         else if rebuilt { WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.simpsonsKind) }

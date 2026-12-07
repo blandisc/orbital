@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// ST6 (Fernando, 5 nov 2026): el video se baja como las descargas, en pedazos y con varias conexiones a la vez, delante de
 /// lo que estás viendo. Medido en su iPhone: Real-Debrid da 15.8 MB/s con una conexión y 50 MB/s con ocho; el reproductor
@@ -126,7 +127,7 @@ public actor ParallelStream {
         inflight = [:]
         for (_, list) in waiters { for c in list { c.resume(throwing: Failure.closed) } }
         waiters = [:]
-        try? FileManager.default.removeItem(at: folder)
+        FileManager.default.discard(folder)
     }
 
     /// La app estuvo congelada (segundo plano): lo que iba en camino se quedó colgado en conexiones que iOS ya cortó, y quien
@@ -228,7 +229,7 @@ public actor ParallelStream {
         let keep = readers.values.map { r in ((r.at - config.behindBytes) / chunk)...((r.at + ahead) / chunk + 1) }
         for index in done where !keep.contains(where: { $0.contains(index) }) && waiters[index] == nil {
             done.remove(index)
-            try? FileManager.default.removeItem(at: file(index))
+            FileManager.default.discard(file(index))
         }
     }
 }
@@ -299,16 +300,23 @@ public enum ParallelPrewarm {
     /// Cuánto se guarda esperando el «Ver».
     public static let lifetime: TimeInterval = 120
     /// ¿Se vale bajar ahora? (Wi-Fi.) Sin la app, no: queda el saludo de un byte de siempre.
-    nonisolated(unsafe) public static var allowed: (@Sendable () -> Bool)?
+    public static var allowed: (@Sendable () -> Bool)? {
+        get { allowedBox.withLock { $0 } }
+        set { allowedBox.withLock { $0 = newValue } }
+    }
+    private static let allowedBox = OSAllocatedUnfairLock<(@Sendable () -> Bool)?>(initialState: nil)
     /// Cómo se arma el `ParallelStream` (las pruebas ponen el suyo).
-    nonisolated(unsafe) static var make: @Sendable (URL) -> ParallelStream = { url in
+    private static let makeBox = OSAllocatedUnfairLock<@Sendable (URL) -> ParallelStream>(initialState: { url in
         ParallelStream(url: url, config: .wifi, folder: FileManager.default.temporaryDirectory.appendingPathComponent("warm-\(UUID().uuidString)", isDirectory: true),
                        fetch: ParallelStream.urlSessionFetch(headers: PlaybackHeaders.headers(for: url)))
+    })
+    static var make: @Sendable (URL) -> ParallelStream {
+        get { makeBox.withLock { $0 } }
+        set { makeBox.withLock { $0 = newValue } }
     }
 
-    private struct Entry { var keys: Set<String>; var stream: ParallelStream; var at: Date; var id: UUID }
-    private static let lock = NSLock()
-    nonisolated(unsafe) private static var current: Entry?
+    private struct Entry: Sendable { var keys: Set<String>; var stream: ParallelStream; var at: Date; var id: UUID }
+    private static let lock = OSAllocatedUnfairLock<Entry?>(initialState: nil)
 
     /// Empieza a bajar el principio de `url`. false: no se vale ahora (datos móviles o sin la app).
     @discardableResult
@@ -316,12 +324,12 @@ public enum ParallelPrewarm {
         guard allowed?() == true else { return false }
         let stream = make(url), id = UUID()
         let entry = Entry(keys: Set(([url] + aliases).map(\.absoluteString)), stream: stream, at: now, id: id)
-        let old: Entry? = lock.withLock { let o = current; current = entry; return o }
+        let old: Entry? = lock.withLock { current in let o = current; current = entry; return o }
         if let old { Task { await old.stream.close() } }
         Task { await stream.prefetch(bytes: bytes) }
         Task {
             try? await Task.sleep(nanoseconds: UInt64(lifetime * 1_000_000_000))
-            let stale: Entry? = lock.withLock { guard current?.id == id else { return nil }; let e = current; current = nil; return e }
+            let stale: Entry? = lock.withLock { current in guard current?.id == id else { return nil }; let e = current; current = nil; return e }
             if let stale { await stale.stream.close() }
         }
         return true
@@ -329,7 +337,7 @@ public enum ParallelPrewarm {
 
     /// Lo bajado para `url` (y deja de guardarse aquí: ya es del reproductor). nil si no hay o ya caducó.
     public static func take(_ url: URL, now: Date = Date()) -> ParallelStream? {
-        let found: Entry? = lock.withLock {
+        let found: Entry? = lock.withLock { current in
             guard let e = current, e.keys.contains(url.absoluteString) else { return nil }
             current = nil
             return e
@@ -341,7 +349,7 @@ public enum ParallelPrewarm {
 
     /// Se suelta lo que haya (al cerrar sesión, en las pruebas).
     public static func drop() {
-        let old: Entry? = lock.withLock { let o = current; current = nil; return o }
+        let old: Entry? = lock.withLock { current in let o = current; current = nil; return o }
         if let old { Task { await old.stream.close() } }
     }
 }

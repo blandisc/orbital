@@ -300,11 +300,9 @@ final class ImagePipeline: @unchecked Sendable {
     }
 
     /// Una foto del disco reducida a `maxPixel`, leída fuera del hilo principal (R3). Nil si no existe o no es imagen.
-    static func thumbnail(file: URL, maxPixel: Int) async -> UIImage? {
-        await Task.detached(priority: .userInitiated) {
-            guard let data = try? Data(contentsOf: file) else { return nil }
-            return downsample(data, maxPixel: maxPixel)
-        }.value
+    @concurrent static func thumbnail(file: URL, maxPixel: Int) async -> UIImage? {
+        guard let data = try? Data(contentsOf: file) else { return nil }
+        return downsample(data, maxPixel: maxPixel)
     }
 
     /// ¿Estos bytes son una imagen? Solo mira la cabecera (no la decodifica).

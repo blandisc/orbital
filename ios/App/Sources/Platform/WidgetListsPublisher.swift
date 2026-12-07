@@ -72,7 +72,7 @@ enum WidgetListsPublisher {
         guard !Task.isCancelled else { return }
         let kept = Set(model.lists.flatMap { $0.posters.compactMap(\.imageFile) })
         for file in (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? [] where file.hasSuffix(".jpg") && !kept.contains(file) {
-            try? FileManager.default.removeItem(at: directory.appendingPathComponent(file))
+            FileManager.default.discard(directory.appendingPathComponent(file))
         }
     }
 

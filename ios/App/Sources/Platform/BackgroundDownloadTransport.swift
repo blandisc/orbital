@@ -95,17 +95,17 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
     var contexts: [String: Context] = [:]
     /// El enlace de cada descarga mientras la app está abierta (en disco va solo su huella, `Context.url`).
     var links: [String: URL] = [:]
-    private var lastProgress: [String: Date] = [:]
+    var lastProgress: [String: Date] = [:]
     /// Lo bajado de cada pedazo en marcha (para el avance de todo el archivo).
     var partWritten: [String: [Int: Int64]] = [:]
     /// Ya se avisó el fallo de esta tanda (varios pedazos pueden fallar a la vez: un solo aviso).
-    private var failedTokens = Set<String>()
+    var failedTokens = Set<String>()
     /// Cuántas veces el servidor dijo «espera» (429/503) a cada pedazo: se reintenta solo ese, sin tirar los demás.
     var throttled: [String: Int] = [:]
     static let throttleRetries = 8
     var session: URLSession!
     /// El carril rápido: dentro de la app, con la app a la vista.
-    private var foregroundSession: URLSession!
+    var foregroundSession: URLSession!
     var inForeground = false
     /// Un pedazo que se baja dentro de la app: su tarea, su archivo abierto y cuánto lleva escrito.
     final class Stream {
@@ -119,13 +119,13 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
     var backgroundBase: [String: [Int: Int64]] = [:]
     /// Descargas que se quedaron con menos conexiones de las que les tocan: al soltarse una, se les da (D5).
     var hungry = Set<String>()
-    private var lastSaved: [String: Date] = [:]
+    var lastSaved: [String: Date] = [:]
     let continuation: AsyncStream<DownloadEvent>.Continuation
     let events: AsyncStream<DownloadEvent>
-    private let defaults: UserDefaults
-    private let root: URL
-    private let resumeFolder: URL
-    private let partsFolder: URL
+    let defaults: UserDefaults
+    let root: URL
+    let resumeFolder: URL
+    let partsFolder: URL
     var allowsCellular: @Sendable () -> Bool = { false }
     /// Lo guarda `AppDelegate.application(_:handleEventsForBackgroundURLSession:)`.
     var backgroundCompletion: (() -> Void)?
@@ -171,9 +171,9 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
     }
 
     // MARK: archivos
-    private func relative(_ file: URL) -> String { file.path.hasPrefix(root.path + "/") ? String(file.path.dropFirst(root.path.count + 1)) : file.path }
+    func relative(_ file: URL) -> String { file.path.hasPrefix(root.path + "/") ? String(file.path.dropFirst(root.path.count + 1)) : file.path }
     func absolute(_ path: String) -> URL { path.hasPrefix("/") ? URL(fileURLWithPath: path) : root.appendingPathComponent(path) }
-    private func safe(_ id: String) -> String { Data(id.utf8).base64EncodedString().replacingOccurrences(of: "/", with: "_") }
+    func safe(_ id: String) -> String { Data(id.utf8).base64EncodedString().replacingOccurrences(of: "/", with: "_") }
     func resumeFile(_ id: String, part: Int? = nil) -> URL { resumeFolder.appendingPathComponent(safe(id) + (part.map { "-\($0)" } ?? "")) }
     func partFolder(_ id: String) -> URL { partsFolder.appendingPathComponent(safe(id), isDirectory: true) }
     func partFile(_ id: String, _ part: Int) -> URL { partFolder(id).appendingPathComponent("\(part)") }
@@ -186,7 +186,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         return (try? FileManager.default.attributesOfItem(atPath: partFile(id, part).path)[.size] as? Int64) ?? 0
     }
     func removeResumeFiles(_ id: String, count: Int) {
-        for i in 0..<max(count, Self.legacyParts) { try? FileManager.default.removeItem(at: resumeFile(id, part: i)) }
+        for i in 0..<max(count, Self.legacyParts) { FileManager.default.discard(resumeFile(id, part: i)) }
     }
     func saveContexts() { defaults.set(try? JSONEncoder().encode(contexts), forKey: "orbital.download-contexts") }
 
@@ -218,8 +218,8 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
                 if context.layout == Self.inPlace { for i in old.indices { context.parts?[i].through = nil } }
             } else {
                 context.parts = Self.split(probe.total)
-                try? FileManager.default.removeItem(at: partFolder(id))
-                try? FileManager.default.removeItem(at: partial(context))
+                FileManager.default.discard(partFolder(id))
+                FileManager.default.discard(partial(context))
             }
             for task in tasks { task.cancel() }
             removeResumeFiles(id, count: existing?.parts?.count ?? 0)   // atados al enlace viejo
@@ -253,7 +253,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
     }
 
     /// Formato nuevo: el archivo `.descargando` existe y mide el total. Si desapareció, lo anotado ya no vale: todo desde cero.
-    private func preparePartial(_ id: String) -> Context? {
+    func preparePartial(_ id: String) -> Context? {
         guard let context = lock.withLock({ contexts[id] }), let total = context.total else { return nil }
         let file = partial(context)
         if FileManager.default.fileExists(atPath: file.path) { return context }
@@ -273,7 +273,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
     }
 
     /// Cuántas conexiones más le tocan a esta descarga en el carril rápido (tope entre todas: `DownloadPlan`).
-    private func streamSlots(_ id: String) -> Int {
+    func streamSlots(_ id: String) -> Int {
         lock.withLock {
             let busy = streams.filter { !$0.value.isEmpty }
             let active = Set(busy.keys).union(hungry).union([id]).count
@@ -293,7 +293,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
 
     /// Cuánto mide de verdad y si el servidor da pedazos: un `Range: bytes=0-0` (sigue la redirección de Torrentio a
     /// Real-Debrid; ese enlace final es el que piden los pedazos).
-    private func probe(_ url: URL) async -> (total: Int64, resolved: URL)? {
+    func probe(_ url: URL) async -> (total: Int64, resolved: URL)? {
         var request = URLRequest(url: url, timeoutInterval: 15)
         Self.addLinkHeaders(&request, for: url)
         request.setValue("bytes=0-0", forHTTPHeaderField: "Range")
@@ -402,8 +402,8 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
     }
 
     /// Una tarea de segundo plano para el pedazo `head` (y, en el formato nuevo, hasta `through`).
-    private func startBackground(id: String, head: Int, through: Int?, have: Int64, task: URLSessionDownloadTask, token: String) {
-        try? FileManager.default.removeItem(at: resumeFile(id, part: head))
+    func startBackground(id: String, head: Int, through: Int?, have: Int64, task: URLSessionDownloadTask, token: String) {
+        FileManager.default.discard(resumeFile(id, part: head))
         lock.withLock {
             backgroundBase[id, default: [:]][head] = have
             if let through { contexts[id]?.parts?[head].through = through; saveContexts() }
@@ -413,7 +413,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
     }
 
     /// Un pedazo dentro de la app: desde lo que ya tiene su archivo hasta el final de su tramo, escribiendo conforme llega.
-    private func startStream(id: String, part i: Int, range part: Part, have: Int64, token: String, target: URL, inPlace: Bool, context: Context) {
+    func startStream(id: String, part i: Int, range part: Part, have: Int64, token: String, target: URL, inPlace: Bool, context: Context) {
         let handle: FileHandle
         do {
             if inPlace {
@@ -431,7 +431,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         } catch {
             return failParts(id, token: token, status: nil, message: "No pude guardar el archivo: \(error.localizedDescription)")
         }
-        try? FileManager.default.removeItem(at: resumeFile(id, part: i))   // atados a un punto que ya pasó
+        FileManager.default.discard(resumeFile(id, part: i))   // atados a un punto que ya pasó
         var request = URLRequest(url: target)
         if let link = lock.withLock({ links[id] }) { Self.addLinkHeaders(&request, for: link) }
         request.allowsCellularAccess = allowsCellular()
@@ -448,7 +448,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
 
     /// Suelta los pedazos que se bajan dentro de la app (lo escrito se queda en sus archivos; en el formato nuevo se anota
     /// cuánto lleva cada uno).
-    private func stopStreams(_ id: String) {
+    func stopStreams(_ id: String) {
         let stopped = lock.withLock { () -> [Stream] in
             let all = streams[id] ?? [:]
             streams[id] = nil
@@ -463,7 +463,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
     }
 
     /// De una pieza por el carril rápido (el servidor no da pedazos o el archivo es chico): una conexión al `.descargando`.
-    private func startFastSingle(id: String, url: URL, target: URL, file: URL) {
+    func startFastSingle(id: String, url: URL, target: URL, file: URL) {
         let token = UUID().uuidString
         let context = Context(file: relative(file), url: Self.fingerprint(url), token: token, fastSingle: true)
         let destination = partial(context)
@@ -476,7 +476,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
             continuation.yield(.failed(id: id, status: nil, message: "No pude guardar el archivo: \(error.localizedDescription)"))
             return
         }
-        try? FileManager.default.removeItem(at: resumeFile(id))
+        FileManager.default.discard(resumeFile(id))
         var request = URLRequest(url: target)
         Self.addLinkHeaders(&request, for: url)
         request.allowsCellularAccess = allowsCellular()
@@ -491,9 +491,9 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
     }
 
     /// La de una pieza rápida pasa a la sesión de segundo plano (al irte o sin red): sin `Range`, desde el principio.
-    private func fallBackSingle(_ id: String, _ context: Context) {
+    func fallBackSingle(_ id: String, _ context: Context) {
         stopStreams(id)
-        try? FileManager.default.removeItem(at: partial(context))
+        FileManager.default.discard(partial(context))
         guard let link = lock.withLock({ links[id] }) else {
             continuation.yield(.failed(id: id, status: nil, message: "Se perdió la descarga; se vuelve a pedir"))
             return
@@ -525,7 +525,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         }
     }
 
-    private func startSingle(id: String, url: URL, target: URL, resumeFrom: Int64, file: URL, existing: Context?) {
+    func startSingle(id: String, url: URL, target: URL, resumeFrom: Int64, file: URL, existing: Context?) {
         let resumeURL = resumeFile(id)
         let sameLink = existing?.url == Self.fingerprint(url)
         let task: URLSessionDownloadTask
@@ -534,7 +534,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
             task = session.downloadTask(withResumeData: data)
             usedResume = true
         } else {
-            try? FileManager.default.removeItem(at: resumeURL)     // enlace nuevo: lo bajado con el viejo no sirve
+            FileManager.default.discard(resumeURL)     // enlace nuevo: lo bajado con el viejo no sirve
             var request = URLRequest(url: target)
             Self.addLinkHeaders(&request, for: url)
             request.allowsCellularAccess = allowsCellular()
@@ -545,7 +545,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         let token = UUID().uuidString
         task.taskDescription = "\(id)#\(token)"
         lock.withLock { contexts[id] = Context(file: relative(file), url: Self.fingerprint(url), usedResumeData: usedResume, token: token); saveContexts() }
-        try? FileManager.default.removeItem(at: resumeURL)
+        FileManager.default.discard(resumeURL)
         task.resume()
     }
 
@@ -570,272 +570,11 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         stopStreams(id)
         let tasks = await session.allTasks
         for task in tasks where Self.parse(task.taskDescription)?.id == id { task.cancel() }
-        try? FileManager.default.removeItem(at: resumeFile(id))
+        FileManager.default.discard(resumeFile(id))
         let context = lock.withLock { contexts[id] }
         removeResumeFiles(id, count: context?.parts?.count ?? 0)
-        try? FileManager.default.removeItem(at: partFolder(id))
-        if let context { try? FileManager.default.removeItem(at: partial(context)) }
+        FileManager.default.discard(partFolder(id))
+        if let context { FileManager.default.discard(partial(context)) }
         lock.withLock { contexts[id] = nil; lastProgress[id] = nil; partWritten[id] = nil; backgroundBase[id] = nil; saveContexts() }
-    }
-
-    // MARK: avance
-    func written(_ id: String, _ context: Context) -> Int64 {
-        guard let parts = context.parts else { return 0 }
-        let live = lock.withLock { partWritten[id] ?? [:] }
-        let inPlace = context.layout == Self.inPlace
-        var sum: Int64 = 0, i = 0
-        while i < parts.count {
-            let part = parts[i]
-            if part.done { sum += part.size; i += 1; continue }
-            // Una tarea de segundo plano que cubre varios pedazos: lo que lleva cuenta desde el inicio del primero.
-            if inPlace, let through = part.through, through > i, through < parts.count, let run = live[i] {
-                sum += min(run, parts[through].end - part.start + 1); i = through + 1; continue
-            }
-            sum += min(part.size, live[i] ?? (inPlace ? part.got ?? 0 : got(id, i))); i += 1
-        }
-        return sum
-    }
-
-    /// El avance de todo el archivo por pedazos, como mucho cada medio segundo (contarlo lee el tamaño de los pedazos).
-    func reportParts(_ id: String, _ context: Context) {
-        let now = Date()
-        let due = lock.withLock { () -> Bool in
-            if let last = lastProgress[id], now.timeIntervalSince(last) < 0.5 { return false }
-            lastProgress[id] = now; return true
-        }
-        if due { continuation.yield(.progress(id: id, written: written(id, context), total: context.total)) }
-        // Formato nuevo: cada ~2 s se anota cuánto lleva cada pedazo del carril rápido (al relanzar, se sigue desde ahí).
-        if due, context.layout == Self.inPlace {
-            lock.withLock {
-                if let last = lastSaved[id], now.timeIntervalSince(last) < 2 { return }
-                lastSaved[id] = now
-                for (i, stream) in streams[id] ?? [:] where i >= 0 { contexts[id]?.parts?[i].got = stream.got }
-                saveContexts()
-            }
-        }
-    }
-
-    func report(_ id: String, written: Int64, total: Int64?) {
-        let now = Date()
-        let due = lock.withLock { () -> Bool in
-            if let last = lastProgress[id], now.timeIntervalSince(last) < 0.5 { return false }
-            lastProgress[id] = now; return true
-        }
-        if due { continuation.yield(.progress(id: id, written: written, total: total)) }
-    }
-
-    // MARK: URLSessionDownloadDelegate
-
-    // MARK: carril rápido (URLSessionDataDelegate)
-    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
-                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
-        guard let (id, part, context) = current(dataTask), let part else { return completionHandler(.cancel) }
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        if part == -1 {   // de una pieza: sin `Range`, la respuesta buena es un 200
-            if (200..<300).contains(status) { return completionHandler(.allow) }
-            completionHandler(.cancel)
-            dropStream(id, part: part, task: dataTask)
-            continuation.yield(.failed(id: id, status: status, message: DownloadMessages.forStatus(status))); return
-        }
-        if status == 206 { return completionHandler(.allow) }
-        completionHandler(.cancel)
-        dropStream(id, part: part, task: dataTask)
-        if status == 429 || status == 503 { return retryPart(id, part: part, token: context.token) }
-        failParts(id, token: context.token, status: status, message: DownloadMessages.forStatus(status))
-    }
-
-    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-        guard let (id, part, context) = current(dataTask), let part,
-              let stream = lock.withLock({ streams[id]?[part] }), stream.task === dataTask else { return }
-        do { try stream.handle.write(contentsOf: data) } catch {
-            // Lo soltamos justo mientras escribía (pausa o cambio de carril): no es una falla.
-            guard lock.withLock({ streams[id]?[part] === stream }) else { return }
-            dropStream(id, part: part, task: dataTask)
-            return failParts(id, token: context.token, status: nil, message: "No pude guardar el archivo: \(error.localizedDescription)")
-        }
-        lock.withLock { stream.got += Int64(data.count); partWritten[id, default: [:]][part] = stream.got }
-        if part == -1 {
-            let expected = dataTask.response?.expectedContentLength ?? -1
-            return report(id, written: stream.got, total: expected > 0 ? expected : nil)
-        }
-        reportParts(id, context)
-    }
-
-    /// Se acabó la tarea de un pedazo del carril rápido: completo, se anota; cortado, la cola reintenta desde lo que hay.
-    private func finishStream(_ task: URLSessionTask, error: Error?) {
-        if let (id, part, context) = current(task), part == -1 { return finishSingle(task, id: id, context: context, error: error) }
-        guard let (id, part, context) = current(task), let part, let parts = context.parts, part < parts.count else { return }
-        guard let stream = dropStream(id, part: part, task: task) else { return }   // lo soltamos nosotros (pausa, cambio de carril)
-        defer { refill() }   // se soltó una conexión: la toma quien se quedó con menos
-        if let error, (error as NSError).code == NSURLErrorCancelled { return }
-        if stream.got >= parts[part].size { return markPartsDone(id, parts: part...part, fromStream: true) }
-        if let error, Self.offlineCodes.contains((error as NSError).code) { return waitForNetwork(id, context) }
-        let status = (task.response as? HTTPURLResponse)?.statusCode
-        failParts(id, token: context.token, status: status, message: error?.localizedDescription ?? "El servidor cortó el pedazo")
-    }
-
-    /// Terminó la de una pieza rápida: completa, se renombra al video; sin red, sigue por la sesión de segundo plano.
-    private func finishSingle(_ task: URLSessionTask, id: String, context: Context, error: Error?) {
-        guard dropStream(id, part: -1, task: task) != nil else { return }
-        if let error {
-            let code = (error as NSError).code
-            if code == NSURLErrorCancelled { return }
-            if Self.offlineCodes.contains(code) { fallBackSingle(id, context); continuation.yield(.waiting(id: id)); return }
-            continuation.yield(.failed(id: id, status: (task.response as? HTTPURLResponse)?.statusCode, message: error.localizedDescription)); return
-        }
-        let destination = absolute(context.file)
-        do {
-            try? FileManager.default.removeItem(at: destination)
-            try FileManager.default.moveItem(at: partial(context), to: destination)
-            excludeFromBackup(destination)
-            lock.withLock { contexts[id] = nil; saveContexts() }
-            continuation.yield(.finished(id: id))
-        } catch {
-            continuation.yield(.failed(id: id, status: nil, message: "No pude guardar el archivo: \(error.localizedDescription)"))
-        }
-    }
-
-    /// Sin red (o sin la que permites): no cuenta como intento. El carril rápido no espera a la red, así que una grande se
-    /// gastaba sus reintentos en segundos y quedaba «Falló» para siempre al salir del Wi‑Fi; ahora sigue por el de segundo
-    /// plano, que espera la red y continúa desde lo que hay (revisión del 27 nov 2026).
-    static let offlineCodes: Set<Int> = [NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorDataNotAllowed,
-                                         NSURLErrorInternationalRoamingOff]
-    private func waitForNetwork(_ id: String, _ context: Context) {
-        guard let token = context.token, lock.withLock({ failedTokens.insert(token).inserted }) else { return }   // una vez por archivo
-        stopStreams(id)
-        startParts(id: id, context: context, live: [], background: true)
-        continuation.yield(.waiting(id: id))
-    }
-
-    /// Quita un pedazo del carril rápido (si sigue siendo esa tarea) y cierra su archivo.
-    @discardableResult private func dropStream(_ id: String, part: Int, task: URLSessionTask) -> Stream? {
-        let stream = lock.withLock { () -> Stream? in
-            guard let stream = streams[id]?[part], stream.task === task else { return nil }
-            streams[id]?[part] = nil
-            if part >= 0, contexts[id]?.layout == Self.inPlace, contexts[id]?.parts?[part].done == false {
-                contexts[id]?.parts?[part].got = stream.got; saveContexts()
-            }
-            return stream
-        }
-        try? stream?.handle.close()
-        return stream
-    }
-
-    /// Junta los pedazos en el video, en orden. Se anota cada pedazo ya puesto: si la app se cierra a media unión, se sigue
-    /// desde ahí (el archivo se recorta al inicio del pedazo que faltaba antes de agregarlo otra vez).
-    func assemble(_ id: String) {
-        guard let context = lock.withLock({ contexts[id] }), let parts = context.parts else { return }
-        let destination = absolute(context.file)
-        if context.layout == Self.inPlace { return finalize(id, context: context, destination: destination) }
-        do {
-            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-            var next = (context.assembled ?? -1) + 1
-            if next == 0 {
-                // El primer pedazo ya se movió y la app se cerró antes de anotarlo: el video ya lo tiene (antes se borraba).
-                let moved = !FileManager.default.fileExists(atPath: partFile(id, 0).path) && FileManager.default.fileExists(atPath: destination.path)
-                if !moved {
-                    try? FileManager.default.removeItem(at: destination)
-                    try FileManager.default.moveItem(at: partFile(id, 0), to: destination)
-                }
-                lock.withLock { contexts[id]?.assembled = 0; saveContexts() }
-                next = 1
-            }
-            for i in next..<parts.count {
-                let handle = try FileHandle(forWritingTo: destination)
-                try handle.truncate(atOffset: UInt64(parts[i].start))
-                try handle.close()
-                try append(partFile(id, i), to: destination)
-                // Se anota antes de borrar el pedazo: cerrar la app entre las dos cosas dejaba la descarga «falló» al 100 %.
-                lock.withLock { contexts[id]?.assembled = i; saveContexts() }
-                try? FileManager.default.removeItem(at: partFile(id, i))
-            }
-            try? FileManager.default.removeItem(at: partFolder(id))
-            excludeFromBackup(destination)
-            lock.withLock { contexts[id] = nil; partWritten[id] = nil; backgroundBase[id] = nil; saveContexts() }
-            continuation.yield(.finished(id: id))
-        } catch {
-            continuation.yield(.failed(id: id, status: nil, message: "No pude guardar el archivo: \(error.localizedDescription)"))
-        }
-    }
-
-    /// Formato nuevo: todo ya está en su lugar; solo se renombra (si la app se cerró justo después, el video ya está).
-    private func finalize(_ id: String, context: Context, destination: URL) {
-        let source = partial(context)
-        do {
-            if FileManager.default.fileExists(atPath: source.path) {
-                try? FileManager.default.removeItem(at: destination)
-                try FileManager.default.moveItem(at: source, to: destination)
-            } else if !FileManager.default.fileExists(atPath: destination.path) {
-                throw CocoaError(.fileNoSuchFile)
-            }
-            excludeFromBackup(destination)
-            removeResumeFiles(id, count: context.parts?.count ?? 0)
-            try? FileManager.default.removeItem(at: partFolder(id))
-            lock.withLock { contexts[id] = nil; partWritten[id] = nil; backgroundBase[id] = nil; lastSaved[id] = nil; saveContexts() }
-            continuation.yield(.finished(id: id))
-        } catch {
-            continuation.yield(.failed(id: id, status: nil, message: "No pude guardar el archivo: \(error.localizedDescription)"))
-        }
-        refill()
-    }
-
-    /// Copia lo que bajó una tarea de segundo plano a su lugar del archivo (fuera de la cola del carril rápido).
-    func write(_ source: URL, into destination: URL, at offset: Int64) throws {
-        let handle = try FileHandle(forWritingTo: destination)
-        defer { try? handle.close() }
-        try handle.seek(toOffset: UInt64(offset))
-        let reader = try FileHandle(forReadingFrom: source)
-        defer { try? reader.close() }
-        while let chunk = try reader.read(upToCount: 8 << 20), !chunk.isEmpty { try handle.write(contentsOf: chunk) }
-    }
-
-    func append(_ source: URL, to destination: URL) throws {
-        let handle = try FileHandle(forWritingTo: destination)
-        defer { try? handle.close() }
-        try handle.seekToEnd()
-        let reader = try FileHandle(forReadingFrom: source)
-        defer { try? reader.close() }
-        while let chunk = try reader.read(upToCount: 8 << 20), !chunk.isEmpty { try handle.write(contentsOf: chunk) }
-    }
-
-    func excludeFromBackup(_ file: URL) {
-        var excluded = URLResourceValues(); excluded.isExcludedFromBackup = true
-        var mutable = file; try? mutable.setResourceValues(excluded)
-    }
-
-    /// Un pedazo falló: se detienen los demás (guardando lo que llevan) y se avisa una sola vez; la cola reintenta y los pedazos
-    /// siguen donde iban.
-    func failParts(_ id: String, token: String?, status: Int?, message: String) {
-        guard let token, lock.withLock({ failedTokens.insert(token).inserted }) else { return }
-        Task {
-            await cancel(id: id)
-            continuation.yield(.failed(id: id, status: status, message: message))
-        }
-    }
-
-    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        if session === foregroundSession { return finishStream(task, error: error) }
-        guard let (id, part, context) = current(task) else { return }   // una tarea vieja: ni borra el contexto de la nueva ni la marca fallida
-        guard let error else {
-            if context.parts == nil { lock.withLock { contexts[id] = nil; saveContexts() } }
-            return
-        }
-        let nsError = error as NSError
-        // Un corte (sin red, tiempo agotado) trae datos para continuar: se guardan.
-        if let data = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data { try? data.write(to: resumeFile(id, part: part), options: .atomic) }
-        if nsError.code == NSURLErrorCancelled { return }   // lo cancelamos nosotros (pausa, borrar u otro pedazo falló)
-        let status = (task.response as? HTTPURLResponse)?.statusCode
-        if context.parts != nil { return failParts(id, token: context.token, status: status, message: error.localizedDescription) }
-        continuation.yield(.failed(id: id, status: status, message: error.localizedDescription))
-    }
-
-    /// Sin la red que pide (con «Solo con Wi‑Fi», sin Wi‑Fi): se dice «Esperando Wi‑Fi» en vez de parecer que baja.
-    func urlSession(_ session: URLSession, taskIsWaitingForConnectivity task: URLSessionTask) {
-        guard let (id, _, _) = current(task) else { return }
-        continuation.yield(.waiting(id: id))
-    }
-
-    func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
-        DispatchQueue.main.async { [weak self] in self?.backgroundCompletion?(); self?.backgroundCompletion = nil }
     }
 }

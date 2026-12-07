@@ -454,37 +454,6 @@ public final class PlayerModel: ObservableModel {
         }
     }
 
-    /// El segundo donde empezar. Si Trakt solo dio un porcentaje (sin duración conocida) se empieza en 0 y se busca ese punto
-    /// cuando el motor diga cuánto dura (`seekToPendingResume`).
-    /// S4 (6 dic): a Trakt se le espera a lo más `resumeWaitLimit` (un archivo descargado, nada); si tarda, se abre con lo de
-    /// este teléfono y, cuando conteste, se salta a su punto (`applyLateResume`).
-    private func resumeStart(_ resume: Task<ResumePoint, Never>?, request: PlayRequest, generation mine: Int) async -> Double {
-        guard let resume else { return 0 }
-        let limit = request.localFile != nil ? PlaybackRules.resumeWaitLimitLocalFile : PlaybackRules.resumeWaitLimit
-        if let point = await ResumeWait.value(of: resume, within: limit) {
-            pendingResumeFraction = point.fraction
-            return point.seconds
-        }
-        let local = watch.localResumePoint(metaID: request.metaID, videoID: request.videoID)
-        Self.note("dónde ibas: Trakt tarda más de \(limit) s; abre con lo de aquí")
-        pendingResumeFraction = local.fraction
-        Task { [weak self] in
-            let late = await resume.value
-            await self?.applyLateResume(late, opened: local, generation: mine)
-        }
-        return local.seconds
-    }
-
-    /// Trakt contestó después de abrir: si dice otro punto, se salta ahí (una vez, con el mismo mecanismo de la fracción).
-    func applyLateResume(_ late: ResumePoint, opened: ResumePoint, generation mine: Int) async {
-        guard mine == generation, !closing, late != opened else { return }
-        if let fraction = late.fraction { pendingResumeFraction = fraction; pendingResumeSeconds = nil }
-        else if abs(late.seconds - opened.seconds) > PlaybackRules.lateResumeMinJump { pendingResumeSeconds = late.seconds; pendingResumeFraction = nil }
-        else { return }
-        Self.note("dónde ibas: Trakt llegó tarde; se salta a su punto")
-        if snapshot.duration > 0, snapshot.state == .playing || snapshot.state == .paused { await seekToPendingResume(snapshot) }
-    }
-
     /// Los mensajes de los motores pueden traer la dirección del video (con tu clave): nunca llegan a la pantalla.
     func fail(_ message: String, _ kind: Failure) {
         Self.note("falló \(String(describing: kind)): \(stripURLs(message))")
