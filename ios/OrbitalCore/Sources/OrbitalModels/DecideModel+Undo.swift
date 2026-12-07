@@ -67,6 +67,23 @@ extension DecideModel {
     /// Lo mismo sin barajar todavía (la hoja de filtros aplica todo junto al salir).
     public func setTime(_ t: Time?) {
         if let t { time = t; timeChosen = true } else { time = Self.contextTime(services.now()); timeChosen = false }
+        rememberTime(t)
+    }
+
+    /// RT-B: el tiempo que elegiste se queda el resto del día («Cualquier duración» también); al día siguiente vuelve el de la hora.
+    static let timeKey = "decide-time"
+    func rememberTime(_ t: Time?) {
+        services.kv.set(Self.timeKey, data: try? JSONEncoder().encode([Self.dayKey(services.now()), t?.rawValue ?? "any"]))
+    }
+    /// El tiempo guardado hoy: nil si no hay; `.some(nil)` si fue «Cualquier duración».
+    func rememberedTime() -> Time?? {
+        guard let saved = services.kv.data(Self.timeKey).flatMap({ try? JSONDecoder().decode([String].self, from: $0) }),
+              saved.count == 2, saved[0] == Self.dayKey(services.now()) else { return nil }
+        return .some(Time(rawValue: saved[1]))
+    }
+    nonisolated static func dayKey(_ d: Date, calendar: Calendar = .current) -> String {
+        let c = calendar.dateComponents([.year, .month, .day], from: d)
+        return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
     }
 
     /// «Quitar filtros»: todo menos el tipo (que se ve en su pastilla), igual en las dos pestañas. Sin barajar: quien llama
