@@ -205,24 +205,29 @@ extension PlayerScreen {
         HStack(alignment: .center, spacing: DS.Space.s2) {
             PlayerCircleButton(symbol: "xmark", label: "Cerrar") { Task { await close() } }
                 .accessibilityIdentifier("player-close")
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { topRow.close = $0; topRow.size = layoutSize }
             Spacer(minLength: 0)
-            // «Episodios», solo el ícono (en una serie): la lista de la temporada sin parar el video.
-            if current.kind == "series", current.meta != nil {
-                PlayerCircleButton(symbol: "rectangle.stack", label: "Episodios") { openEpisodes(model) }
-                    .accessibilityIdentifier("player-episodes")
+            HStack(alignment: .center, spacing: DS.Space.s2) {
+                // «Episodios», solo el ícono (en una serie): la lista de la temporada sin parar el video.
+                if current.kind == "series", current.meta != nil {
+                    PlayerCircleButton(symbol: "rectangle.stack", label: "Episodios") { openEpisodes(model) }
+                        .accessibilityIdentifier("player-episodes")
+                }
+                SubtitleButton(code: currentSubtitleCode(model), state: subtitleState(model), loading: model.loadingSubtitle,
+                               open: { openDock() },
+                               toggle: { toggleSubtitles(model) })
+                    .accessibilityIdentifier("player-next-subtitle")
+                AirPlayButton().frame(width: DS.PlayerPanel.circle, height: DS.PlayerPanel.circle).glassEffect(.regular, in: Circle())
+                    .accessibilityLabel(Text("AirPlay"))
+                // Un globo propio (no un `Menu` del sistema): así se sabe cuándo está abierto y los controles no se esconden debajo de
+                // él. Se dibuja en `moreLayer` (antes un `popover`: la esquina junto a su colita quedaba recta y las otras tres no).
+                PlayerCircleButton(symbol: "ellipsis", label: "Más opciones") {
+                    hideTask?.cancel(); withAnimation(DS.Motion.base(reduceMotion)) { moreOpen.toggle() }
+                }
+                .accessibilityIdentifier("player-more")
             }
-            SubtitleButton(code: currentSubtitleCode(model), state: subtitleState(model), loading: model.loadingSubtitle,
-                           open: { openDock() },
-                           toggle: { toggleSubtitles(model) })
-                .accessibilityIdentifier("player-next-subtitle")
-            AirPlayButton().frame(width: DS.PlayerPanel.circle, height: DS.PlayerPanel.circle).glassEffect(.regular, in: Circle())
-                .accessibilityLabel(Text("AirPlay"))
-            // Un globo propio (no un `Menu` del sistema): así se sabe cuándo está abierto y los controles no se esconden debajo de
-            // él. Se dibuja en `moreLayer` (antes un `popover`: la esquina junto a su colita quedaba recta y las otras tres no).
-            PlayerCircleButton(symbol: "ellipsis", label: "Más opciones") {
-                hideTask?.cancel(); withAnimation(DS.Motion.base(reduceMotion)) { moreOpen.toggle() }
-            }
-            .accessibilityIdentifier("player-more")
+            // Dónde quedan los botones: el aviso del ×2 no se les encima (`speedPillFrame`).
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { topRow.buttons = $0; topRow.size = layoutSize }
         }
     }
 

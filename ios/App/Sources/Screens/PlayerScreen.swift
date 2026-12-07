@@ -154,6 +154,10 @@ struct PlayerScreen: View {
     @State var skipEdgeHaptic = 0
     /// ×2: lo que lleva lleno el círculo mientras mantienes, antes de quedarse fijo.
     @State var fastForwardProgress: Double = 0
+    /// Dónde quedó la hilera de arriba (✕ y botones), en la pantalla, y en qué tamaño de pantalla se midió.
+    @State var topRow = PlayerTopRow()
+    /// Lo que mide el aviso del ×2 (para no encimarlo en un botón).
+    @State var speedPillSize: CGSize = .zero
     /// Lo que mide la tarjeta de «Siguiente episodio» (para subir los subtítulos sobre ella).
     @State var upNextHeight: CGFloat = 0
     @State var rateBeforeFastForward: Float = 1
@@ -237,16 +241,14 @@ struct PlayerScreen: View {
                     controls(model)
                     // ±10 y el botón grande, siempre al centro del video (en vertical también, encima de la imagen): el mismo punto
                     // donde está la imagen del episodio al abrir y donde se ve la carga.
-                    if model.phase != .preparing {
-                        GeometryReader { geo in
-                            let rect = videoRect(in: geo.size)
-                            transport(model).position(x: rect.midX, y: rect.midY)
-                                .opacity(seekingByHand ? 0 : 1)
-                        }
-                        .ignoresSafeArea(edges: landscape ? .all : [])
-                    }
+                    if model.phase != .preparing { centerPlayPause(model).opacity(seekingByHand ? 0 : 1) }
                 }
                 .transition(.opacity)
+            } else if notices.playPauseFlash, model.phase != .preparing, !padlock.locked, ipod == nil {
+                // Sin controles, tras pausar o seguir con un gesto: el mismo botón grande en el mismo punto, un momento (nunca
+                // los dos: es la otra rama del mismo `if`). Solo se ve; el toque sigue siendo del video.
+                centerPlayPause(model).allowsHitTesting(false).accessibilityHidden(true)
+                    .transition(.scale(scale: DS.PlayerPanel.lockScale).combined(with: .opacity))
             }
             // ±10 en las orillas del video, con o sin controles (sin ellos, solo mientras dura el salto del doble toque).
             if model.phase != .preparing, !padlock.locked, !failed(model), !dockState.subtitleDock || dockPinned, ipod == nil { skipLayer(model, shown: controlsShown && !seekingByHand).opacity(seekingByHand && skipChain == nil ? 0 : 1) }

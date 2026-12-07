@@ -25,7 +25,8 @@ final class PlayerNoticeState {
     var heldNotices = HeldNotices<PlayerScreen.QueuedNotice>()
     var heldDrain: Task<Void, Never>?
     var heldDrainGeneration = 0
-    /// El ícono que aparece un momento al centro tras un doble toque (pausa, ±10 s).
-    var flashSymbol: String?
+    /// Sin controles, tras pausar o seguir con un gesto (doble toque al centro, toque con dos dedos): el botón grande
+    /// (`PlayPauseButton`, el mismo de los controles y en el mismo lugar) se ve un momento. Nunca a la vez que los controles.
+    var playPauseFlash = false
     var flashTask: Task<Void, Never>?
 }

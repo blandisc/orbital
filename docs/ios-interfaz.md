@@ -1861,11 +1861,21 @@ acabas de hacer (el zoom) y al final lo que solo informa (subtítulos, «Orbital
 forma. *Por qué:* al pellizcar, «Suelta para llenar la pantalla» salía encima de otro aviso y chocaban.
 `DesignRulesTests+TopNotice` falla si un aviso de arriba vuelve a pintarse por su cuenta o con otra píldora.
 
-El aviso del ×2 también cuenta (VX-C · PO-A, 3 dic 2026): va arriba sobre la imagen, en el mismo lugar de pie, acostado y en
-el Duo (abierto, en la mitad derecha, nunca sobre el pliegue); dice con ícono y número, sin instrucciones (la flecha y el
-candado dicen el gesto); al soltar fijo se queda menos de 1 s (0,7) y se va solo; quitarlo con el dedo tarda 0,4 s, y vuelve con los controles. Mientras sale, no sale
-otro aviso. *Por qué:* «que solamente dure un par de segundos y que no tape mucho tiempo». `testSpeedNoticeIsShortIconOnlyAndAlone`
-lo vigila.
+El aviso del ×2 también cuenta (VX-C · PO-A, 3 dic 2026; lugar PO-B, 6 dic 2026): **va siempre centrado sobre lo que se ve
+del video, a la misma distancia de su borde de arriba (`DS.Gesture.speedPillInset`), y si ahí tocaría un botón de la hilera de
+✕ baja justo debajo de ella**: la misma regla en el iPhone, el Duo cerrado y abierto, el iPad y la Mac, de pie y acostado, con
+o sin controles y con «Recortar» (`SpeedPillPlacement`, sin casos por aparato). Acostado en el iPhone cae en el hueco de la
+hilera de ✕; en el Duo abierto y acostado, bajo sus botones. Lejos de los subtítulos y de la barra, que van abajo. Dice con
+ícono y número, sin instrucciones; al soltar fijo se queda menos de 1 s (0,7) y se va solo; quitarlo con el dedo tarda 0,4 s,
+y vuelve con los controles. Mientras sale, no sale otro aviso. *Por qué:* «que solamente dure un par de segundos y que no tape
+mucho tiempo»; en el Duo abierto de pie quedaba muy arriba, lejos de la imagen (6 dic). `testSpeedNoticeIsShortIconOnlyAndAlone`
+y `SpeedPillPlacementTests` lo vigilan.
+
+### Un solo play/pausa (6 dic 2026)
+
+El reproductor tiene un solo botón de play/pausa, el grande al centro del video: con los controles, y también el momento en
+que se ve tras pausar o seguir con dos dedos o con doble toque. Nunca se ven dos. *Por qué:* el del gesto era otra pieza, en
+otro lugar, y a veces chocaba con el de los controles. `DesignRulesTests+PlayPause` falla si vuelve otro.
 
 El ×2 es vidrio nativo (5 dic 2026): una cápsula «⏩ 2×» con su anillo turquesa que parte del centro de arriba y crece a los dos lados
 pegado al dedo (de 0 donde lo tienes al empezar, a lleno justo en el umbral del candado); al fijarse, el candado sale como una insignia

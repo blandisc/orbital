@@ -91,4 +91,55 @@ final class PlayerSpeedPillUITests: XCTestCase {
         sleep(3)
         XCTAssertFalse(app.descendants(matching: .any)["speed-pill-locked"].exists, "fijo y suelto, el aviso se va solo")
     }
+
+    /// PO-B (6 dic 2026): el aviso va centrado sobre el video, a `speedPillInset` de su borde de arriba, sin tocar un botón,
+    /// en cualquier pantalla y postura. Corre de pie y acostado en cada simulador (iPhone, SE, Duo, iPad); apunta las medidas
+    /// (`MEDIDA`) para el informe.
+    func testPlacementPortrait() throws { try placement(.portrait) }
+    func testPlacementLandscape() throws { try placement(.landscapeLeft) }
+
+    private func placement(_ orientation: UIDeviceOrientation) throws {
+        XCUIDevice.shared.orientation = orientation
+        let (app, log) = launchLogging()
+        defer { try? FileManager.default.removeItem(at: log); XCUIDevice.shared.orientation = .portrait }
+        sleep(2)
+        // Los controles a la vista (un toque) para medir también contra los botones de arriba.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        sleep(1)
+        let close = app.buttons["player-close"], more = app.buttons["player-more"]
+        let buttons = [close, more].filter { $0.exists }.map(\.frame)
+        var pillFrame: CGRect?
+        let probe = expectation(description: "aviso")
+        DispatchQueue.global().async {
+            for _ in 0..<16 {
+                usleep(200_000)
+                let pill = app.descendants(matching: .any)["speed-pill"]
+                if pill.exists { pillFrame = pill.frame; self.shot("place-\(orientation.rawValue)"); break }
+            }
+            probe.fulfill()
+        }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(forDuration: 4)
+        wait(for: [probe], timeout: 10)
+        let frame = try XCTUnwrap(pillFrame, "mantener pone el aviso")
+        let rows = ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").filter { $0.contains("pill=") }
+        print("MEDIDA \(orientation == .portrait ? "de-pie" : "acostado") ventana=\(app.windows.firstMatch.frame) aviso=\(frame) botones=\(buttons) \(rows.last ?? "")")
+        for button in buttons { XCTAssertFalse(button.intersects(frame), "el aviso no toca un botón de arriba: \(button) \(frame)") }
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(frame), "el aviso se ve entero")
+    }
+
+    /// Un solo play/pausa (6 dic 2026): pausar con dos dedos sin controles y luego abrir los controles: siempre un solo botón
+    /// de play/pausa a la vista.
+    func testOnePlayPauseAfterTwoFingerTap() {
+        let app = launch()
+        sleep(2)
+        let center = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        app.windows.firstMatch.twoFingerTap()
+        usleep(300_000)
+        shot("dos-dedos")
+        center.tap()
+        sleep(1)
+        shot("controles")
+        let playPause = app.buttons.matching(NSPredicate(format: "label == 'Pausa' OR label == 'Continuar'")).allElementsBoundByIndex.filter(\.isHittable)
+        XCTAssertEqual(playPause.count, 1, "un solo play/pausa a la vista")
+    }
 }

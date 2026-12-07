@@ -13,7 +13,7 @@ extension PlayerScreen {
         // Si ya venías sumando de ese lado, el doble toque cuenta como dos toques (+20 s).
         if location.x < third { skip(model, forward: false, taps: 2) }
         else if location.x > width - third { skip(model, forward: true, taps: 2) }
-        else { userTogglePlay(model); flash(model.snapshot.state == .playing ? "pause.fill" : "play.fill") }
+        else { userTogglePlay(model); flashPlayPause() }
     }
 
     /// Un toque: sigue sumando en la orilla, cierra los subtítulos rápidos o muestra/esconde los controles.
@@ -26,7 +26,7 @@ extension PlayerScreen {
         if Date().timeIntervalSince(twoFingerTapAt) < DS.Gesture.twoFingerTapGuard { return }
         singleTapAt = Date()
         // El aviso de pausa se va en seco antes de que salgan los controles: si no, se cruzaba con su botón grande.
-        if notices.flashSymbol != nil { notices.flashTask?.cancel(); var still = Transaction(); still.disablesAnimations = true; withTransaction(still) { notices.flashSymbol = nil } }
+        if notices.playPauseFlash { notices.flashTask?.cancel(); var still = Transaction(); still.disablesAnimations = true; withTransaction(still) { notices.playPauseFlash = false } }
         // Un toque justo mientras se desvanecen los vuelve a mostrar (no los alterna: «toqué y no salió nada»).
         if !controlsVisible || Date().timeIntervalSince(controlsHiddenAt) < DS.Timing.controlsFadeGrace { controlsVisible = true } else { controlsVisible = false }
         if controlsVisible { scheduleHide() }
@@ -46,7 +46,7 @@ extension PlayerScreen {
         // Si el mismo toque ya alcanzó a contar como uno de un dedo, se deshace lo que hizo con los controles.
         if Date().timeIntervalSince(singleTapAt) < DS.Gesture.twoFingerTapGuard { controlsVisible.toggle(); singleTapAt = .distantPast }
         userTogglePlay(model)
-        flash(model.snapshot.state == .playing ? "pause.fill" : "play.fill")
+        flashPlayPause()
     }
 
     // MARK: gestos
@@ -280,17 +280,6 @@ extension PlayerScreen {
         case nil:
             EmptyView()
         }
-        if let flashSymbol = notices.flashSymbol, !controlsVisible {
-            // Al centro del video (donde va el botón grande), no de la pantalla: en vertical quedaba debajo de la imagen.
-            GeometryReader { geo in
-                let rect = videoRect(in: geo.size)
-                Image(systemName: flashSymbol).font(DS.TextRecipe.display.font).foregroundStyle(DS.text)
-                    .frame(width: DS.Size.touchTarget * 2, height: DS.Size.touchTarget * 2)
-                    .glassEffect(.regular, in: Circle())
-                    .position(x: rect.midX, y: rect.midY)
-            }
-            .transition(.scale.combined(with: .opacity)).allowsHitTesting(false).accessibilityHidden(true)
-        }
     }
 
     /// La burbuja de buscar, justo encima de la barra de avance, en la x del tiempo destino (sin salirse de los bordes).
@@ -474,17 +463,17 @@ extension PlayerScreen {
         return nil
     }
 
-    /// Un ícono grande que aparece y se va (el doble toque se nota sin abrir los controles).
-    /// Solo con los controles escondidos del todo: con ellos a la vista (o desvaneciéndose) ya está el botón grande, y los
-    /// dos se veían uno sobre otro, un poco corridos (Fernando, 4 dic 2026).
-    func flash(_ symbol: String) {
+    /// Pausar o seguir con un gesto, sin controles: el botón grande se ve un momento (el mismo `PlayPauseButton`, en el mismo
+    /// punto, lo dibuja `stage`). Antes era otra pieza, un ícono en un círculo de otro tamaño, y a veces se veían los dos uno
+    /// sobre otro (Fernando, 4 y 6 dic 2026). Con los controles a la vista (o desvaneciéndose) ya está el botón: no hace nada.
+    func flashPlayPause() {
         guard !controlsVisible, Date().timeIntervalSince(controlsHiddenAt) > DS.Timing.controlsFadeGrace else { return }
         notices.flashTask?.cancel()
-        withAnimation(DS.Motion.base(reduceMotion)) { notices.flashSymbol = symbol }
+        withAnimation(DS.Motion.base(reduceMotion)) { notices.playPauseFlash = true }
         notices.flashTask = Task {
             try? await Task.sleep(nanoseconds: DS.Timing.gestureIndicatorHold)
             guard !Task.isCancelled else { return }
-            withAnimation(DS.Motion.base(reduceMotion)) { notices.flashSymbol = nil }
+            withAnimation(DS.Motion.base(reduceMotion)) { notices.playPauseFlash = false }
         }
     }
 
