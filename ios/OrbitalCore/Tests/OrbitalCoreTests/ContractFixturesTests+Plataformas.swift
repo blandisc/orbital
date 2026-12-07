@@ -9,8 +9,8 @@ extension ContractFixturesTests {
         XCTAssertEqual(got?.choices.map(\.brand), ["netflix", "disney", "hbo", "prime", "appletv", "paramount", "crunchyroll"])
         XCTAssertEqual(got?.choices.first?.name, "Netflix")
         XCTAssertEqual(got?.choices.first?.logo?.hasPrefix("https://images.justwatch.com/"), true)
-        XCTAssertEqual(got?.choices.filter(\.fresh).map(\.brand), ["netflix", "disney", "hbo"])
-        XCTAssertEqual(got?.fresh, ["netflix", "disney", "hbo"])
+        XCTAssertEqual(got?.choices.filter(\.fresh).map(\.brand), ["netflix", "disney", "hbo", "paramount"])
+        XCTAssertEqual(got?.fresh, ["netflix", "disney", "hbo", "paramount"])  // Paramount+ en «Nuevo en…» desde ff61e08b
         XCTAssertEqual(TVContract.capability(for: "api/foryou/platforms"), "platforms")
     }
 
