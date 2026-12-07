@@ -84,6 +84,10 @@ saves:
 - La foto dice de qué juego es cuando la partida la comparten varios (`FotoDePartida.juego`; DukeX: el disco `xbox-disco`),
   y Orbital solo la enseña como «dónde te quedaste» si no es más vieja que los archivos de la partida (5 min de margen).
 - La corrida de al abrir la app respeta el plazo de `antesDeJugar`: pasado ese momento ya no cambia la partida de aquí.
+- **Con el juego abierto nadie escribe la partida** (6 dic 2026, juego de adentro): solo «Jugar» trae la de la TV, con plazo
+  (`start(…, juntarAlAbrir: false, escucharSalida: false)`); al ir a segundo plano hay un solo camino (guardar y luego
+  `alSalir`, con tiempo pedido a iOS), y `alSalir` espera lo que ya se estaba juntando en vez de irse sin mandar.
+  Los instantes se escriben a un temporal y se cambian de un golpe; uno que no carga se borra. `BuzonTests`.
 
 Pruebas: `tests/test_saves.py` (TV), `swift test` en `ios/Engines/OrbitalPartidas` (con `ORBITAL_PARTIDAS_TV` apunta a una TV
 de prueba y hace ida, vuelta y conflicto de verdad) y `EngineLinkTests`.

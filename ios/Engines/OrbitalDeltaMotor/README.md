@@ -22,8 +22,9 @@ Game Boy, Game Boy Color, GBA y DS se juegan **dentro** de Orbital Ultra en el i
 ios/scripts/motor-delta.sh            # usa /var/tmp/orbital-motores/delta (con sus submódulos)
 ```
 
-Necesita Xcode y `xcodegen`. Tarda ~5 min y pesa ~40 MB por plataforma (30 MB son la piel estándar del DS, que trae
-las del Duo). Compila en `/tmp/dd-motor-delta` y espera turno si ya hay dos `xcodebuild` en la Mac.
+Necesita Xcode y `xcodegen`. Tarda ~5 min. La piel estándar del DS (30 MB, trae las del Duo) se cambia por la de
+Orbital al copiar el núcleo (L1): queda de respaldo con la misma forma y el motor baja unos 30 MB por plataforma. Compila
+en `/tmp/dd-motor-delta` y espera turno si ya hay dos `xcodebuild` en la Mac.
 
 ## Probarlo en el simulador
 

@@ -84,6 +84,12 @@ for sdk in iphoneos iphonesimulator; do
     rm -rf "$SALIDA/$sdk/$fw.framework/"{Modules,Headers,PrivateHeaders,_CodeSignature}
     find "$SALIDA/$sdk/$fw.framework" -maxdepth 1 -name "*.inl" -delete   # cabeceras de SFML que el núcleo de GBA copia como recurso
   done
+  # L1: la piel estándar del DS pesa 30 MB (trae las del Duo) y casi no se usa: Orbital usa la suya (Orbital-nds). Queda
+  # solo de respaldo (`standardControllerSkin`), así que en su lugar va la de Orbital, que tiene los mismos lugares de
+  # toque y posturas: el respaldo sigue dando piel y el motor baja ~30 MB.
+  find "$SALIDA/$sdk/MelonDSDeltaCore.framework" -name "Standard.deltaskin" | while read -r estandar; do
+    cp "$REC/Orbital-nds.deltaskin" "$estandar"
+  done
 done
 
 {

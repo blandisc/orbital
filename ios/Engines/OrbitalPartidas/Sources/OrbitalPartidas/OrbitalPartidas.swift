@@ -209,19 +209,29 @@ public final class OrbitalPartidas {
         observers = []
     }
 
+    /// `juntarAlAbrir` y `escucharSalida` en false para el juego de adentro (DL-A): ahí el emulador abre el `.sav` en
+    /// cuanto empieza, así que solo `antesDeJugar` (con plazo) puede traer la de la TV, y la pantalla del juego es la que
+    /// decide cuándo guardar y mandar (un solo camino al ir a segundo plano: guarda y luego `alSalir`).
     @discardableResult
-    public static func start(_ partidas: [Partida]) -> OrbitalPartidas {
+    public static func start(_ partidas: [Partida], juntarAlAbrir: Bool = true, escucharSalida: Bool = true) -> OrbitalPartidas {
         shared?.detener()
         let me = OrbitalPartidas(partidas)
         shared = me
         #if canImport(UIKit)
-        let center = NotificationCenter.default
-        me.observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil,
-                                               queue: .main) { _ in Task { @MainActor in await me.alSalir() } })
+        if escucharSalida {
+            let center = NotificationCenter.default
+            me.observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil,
+                                                   queue: .main) { _ in Task { @MainActor in await me.alSalir() } })
+        }
         #endif
-        Task { @MainActor in await me.alAbrir() }
+        if juntarAlAbrir { Task { @MainActor in await me.alAbrir() } }
         return me
     }
+
+    /// Cuánto espera `alSalir` a que termine lo que ya se estaba juntando antes de mandar (así la partida sí sube).
+    public static let esperaAlSalir: Duration = .seconds(8)
+    /// Cada cuánto se mira si ya terminó lo que se estaba juntando.
+    static let sondeo: Duration = .milliseconds(100)
 
     private func acordada(_ id: String) -> String? { defaults.string(forKey: "OrbitalPartidas.\(id)") }
     private func acordar(_ id: String, _ hash: String) { defaults.set(hash, forKey: "OrbitalPartidas.\(id)") }
@@ -243,7 +253,7 @@ public final class OrbitalPartidas {
         plazo = hasta
         let listo = Bandera()
         Task { @MainActor in
-            while self.trabajando, ContinuousClock.now < hasta { try? await Task.sleep(for: .milliseconds(100)) }
+            while self.trabajando, ContinuousClock.now < hasta { try? await Task.sleep(for: Self.sondeo) }
             await self.alAbrir(tv: tv, hasta: hasta)
             listo.poner()
         }
@@ -251,14 +261,19 @@ public final class OrbitalPartidas {
     }
 
     /// Al salir: solo se manda lo que cambió aquí (nunca se escribe mientras el juego puede seguir abierto).
-    public func alSalir(tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }) async {
-        guard let tv, !trabajando, !detenida else { return }
-        trabajando = true
-        defer { trabajando = false }
+    /// Si ya se estaba juntando (el `alAbrir` de antes de jugar, o el guardado al ir a segundo plano), espera a que
+    /// termine, como mucho `espera`; antes se salía sin mandar y la partida no llegaba a la TV.
+    public func alSalir(tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }, espera: Duration = esperaAlSalir) async {
+        guard let tv, !detenida else { return }
         #if canImport(UIKit)
         let task = UIApplication.shared.beginBackgroundTask(withName: "Partidas con la TV")
         defer { UIApplication.shared.endBackgroundTask(task) }
         #endif
+        let hasta = ContinuousClock.now + espera
+        while trabajando, ContinuousClock.now < hasta { try? await Task.sleep(for: Self.sondeo) }
+        guard !trabajando, !detenida else { return }
+        trabajando = true
+        defer { trabajando = false }
         for partida in partidas { await juntar(partida, tv, alAbrir: false) }
     }
 
@@ -361,15 +376,26 @@ public final class OrbitalPartidas {
         acordar(partida.id, PartidaHash.of(files))
     }
 
-    /// Antes de cambiar la de aquí, una copia (las últimas 10) en Library de esta app.
-    static func respaldar(_ partida: Partida, _ files: [String: Data], fm: FileManager = .default) {
-        guard !files.isEmpty, let lib = fm.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
+    /// Cuántas copias y cuántos bytes en total se guardan por partida (L4): una partida de Switch o GameCube pesa decenas de
+    /// MB y diez copias se comían medio GB. La más nueva se queda siempre, aunque sola pase el tope.
+    static let respaldosMaximos = 10
+    static let respaldosTope: Int64 = 100 * 1024 * 1024
+
+    /// Antes de cambiar la de aquí, una copia (las últimas 10, sin pasar de `respaldosTope`) en Library de esta app.
+    static func respaldar(_ partida: Partida, _ files: [String: Data], fm: FileManager = .default, raiz: URL? = nil,
+                          tope: Int64 = respaldosTope) {
+        guard !files.isEmpty, let lib = raiz ?? fm.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
         let folder = lib.appendingPathComponent("OrbitalPartidas/\(partida.id)")
         try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
         try? StoredZip.make(files).write(to: folder.appendingPathComponent("\(stamp)-\(PartidaHash.of(files)).zip"))
         let all = ((try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []).sorted { $0.path < $1.path }
-        for old in all.dropLast(10) { try? fm.removeItem(at: old) }
+        for old in all.dropLast(respaldosMaximos) { try? fm.removeItem(at: old) }
+        var total: Int64 = 0
+        for (i, copia) in all.suffix(respaldosMaximos).reversed().enumerated() {   // de la más nueva a la más vieja
+            total += Int64((try? copia.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+            if i > 0, total > tope { try? fm.removeItem(at: copia) }
+        }
     }
 
     static func fecha(_ partida: Partida, fm: FileManager = .default) -> Date? {

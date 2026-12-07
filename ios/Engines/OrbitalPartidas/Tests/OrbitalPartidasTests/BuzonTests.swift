@@ -80,4 +80,73 @@ final class BuzonTests: XCTestCase {
         await sync.alAbrir(tv: tv)
         XCTAssertEqual(try partida.read()["0/hs_save_data"], Data("de la tv".utf8))
     }
+
+    /// E1 (juego de adentro): la TV tarda más que el plazo de «Jugar»; cuando por fin contesta, el emulador ya abrió el
+    /// `.sav` y no se escribe nada encima.
+    @MainActor func testASlowTVWritesNothingAfterTheLimit() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("lenta-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let partida = Partida(id: "mps", root: root, folders: [.init(tv: "0", here: "save")])
+        try partida.write(["0/hs_save_data": Data("de aqui".utf8)])
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [TVFalsa.self]
+        let tv = PartidasTV(link: TVLink(base: "https://tv.falsa", key: "llave"), session: URLSession(configuration: config))
+        let deLaTV = ["0/hs_save_data": Data("de la tv".utf8)]
+        TVFalsa.responder = { req in
+            if req.url!.path.hasSuffix("/bundle") { Thread.sleep(forTimeInterval: 6); return (200, [:], StoredZip.make(deLaTV)) }
+            return (200, ["Content-Type": "application/json"], Data(#"{"hash":"\#(PartidaHash.of(deLaTV))"}"#.utf8))
+        }
+        defer { TVFalsa.responder = { _ in (404, [:], Data()) } }
+        let sync = OrbitalPartidas([partida], defaults: UserDefaults(suiteName: "lenta-\(UUID().uuidString)")!)
+        sync.informa = false
+        sync.preguntar = { _, _, _ in true }   // eliges la de la TV, pero llega tarde
+        let antes = ContinuousClock.now
+        await sync.antesDeJugar(espera: .milliseconds(500), tv: tv)
+        XCTAssertLessThan(ContinuousClock.now - antes, .seconds(2))   // «Jugar» no esperó a la TV
+        try await Task.sleep(for: .seconds(7))
+        XCTAssertEqual(try partida.read()["0/hs_save_data"], Data("de aqui".utf8))
+        XCTAssertEqual(sync.ultimo["mps"], "pendiente: se pregunta la próxima vez")
+    }
+
+    /// E2: si al salir todavía se estaba juntando, `alSalir` espera y sí manda (antes se iba sin mandar).
+    @MainActor func testLeavingWaitsForTheWorkInProgressAndSends() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("salir-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let partida = Partida(id: "mps", root: root, folders: [.init(tv: "0", here: "save")])
+        try partida.write(["0/hs_save_data": Data("igual".utf8)])
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [TVFalsa.self]
+        let tv = PartidasTV(link: TVLink(base: "https://tv.falsa", key: "llave"), session: URLSession(configuration: config))
+        let igual = PartidaHash.of(["0/hs_save_data": Data("igual".utf8)])
+        TVFalsa.responder = { req in
+            if req.httpMethod == "PUT" || req.httpMethod == "POST" { return (200, ["Content-Type": "application/json"], Data(#"{"hash":"nuevo"}"#.utf8)) }
+            Thread.sleep(forTimeInterval: 0.8)
+            return (200, ["Content-Type": "application/json"], Data(#"{"hash":"\#(igual)"}"#.utf8))
+        }
+        defer { TVFalsa.responder = { _ in (404, [:], Data()) } }
+        let sync = OrbitalPartidas([partida], defaults: UserDefaults(suiteName: "salir-\(UUID().uuidString)")!)
+        sync.informa = false
+        let abrir = Task { await sync.alAbrir(tv: tv) }
+        try await Task.sleep(for: .milliseconds(200))
+        try partida.write(["0/hs_save_data": Data("jugada nueva".utf8)])   // jugaste mientras la TV contestaba
+        await sync.alSalir(tv: tv, espera: .seconds(5))
+        await abrir.value
+        XCTAssertEqual(sync.ultimo["mps"], "mandada a la TV")
+    }
+
+    /// L4: las copias de una partida no pasan del tope en bytes (la más nueva se queda siempre).
+    @MainActor func testBackupsStayUnderTheSizeCap() throws {
+        let raiz = FileManager.default.temporaryDirectory.appendingPathComponent("respaldos-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: raiz) }
+        let partida = Partida(id: "grande", root: raiz, folders: [.init(tv: "0", here: "save")])
+        for n in 0..<5 {
+            OrbitalPartidas.respaldar(partida, ["0/s": Data(repeating: UInt8(n), count: 400_000)], raiz: raiz, tope: 1_000_000)
+            Thread.sleep(forTimeInterval: 1.1)   // el nombre lleva la hora: una por segundo
+        }
+        let copias = try FileManager.default.contentsOfDirectory(at: raiz.appendingPathComponent("OrbitalPartidas/grande"),
+                                                                 includingPropertiesForKeys: [.fileSizeKey])
+        let total = try copias.reduce(0) { $0 + (try $1.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) }
+        XCTAssertEqual(copias.count, 2)
+        XCTAssertLessThanOrEqual(total, 1_000_000)
+    }
 }

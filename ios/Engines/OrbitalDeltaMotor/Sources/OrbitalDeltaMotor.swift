@@ -1,5 +1,6 @@
 import UIKit
 import AVFoundation
+import Compression
 import DeltaCore
 import GBADeltaCore
 import GBCDeltaCore
@@ -25,24 +26,43 @@ import MelonDSDeltaCore
     public var consolas: [String] { ["gb", "gbc", "gba", "nds"] }
 
     /// El catálogo de trucos del DS: viene comprimido en el motor (`trucos-ds.lzfse`, 3 MB; abierto pesa 23 MB) y se abre
-    /// una vez en Caches. Lo arma `motor-delta.sh` desde el CheatBase de Delta.
+    /// una vez en Caches. Lo arma `motor-delta.sh` desde el CheatBase de Delta. Orbital lo pide fuera del hilo principal
+    /// (R4) y se abre por partes de `parte` bytes, sin tener los 23 MB en memoria. Con otra versión del motor, la copia
+    /// abierta de antes se borra primero (L2): si abrir la nueva falla no se queda ocupando espacio.
     public var catalogoDeTrucos: URL? {
         guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first,
               let comprimido = Bundle(for: OrbitalDeltaMotor.self).url(forResource: "trucos-ds", withExtension: "lzfse")
         else { return nil }
+        let fm = FileManager.default
         let abierto = caches.appendingPathComponent("trucos-ds.sqlite")
         let marca = caches.appendingPathComponent("trucos-ds.version")
         let version = version
-        if FileManager.default.fileExists(atPath: abierto.path), (try? String(contentsOf: marca, encoding: .utf8)) == version {
+        if fm.fileExists(atPath: abierto.path), (try? String(contentsOf: marca, encoding: .utf8)) == version {
             return abierto
         }
+        try? fm.removeItem(at: abierto)
+        try? fm.removeItem(at: marca)
+        let temporal = caches.appendingPathComponent("trucos-ds.\(UUID().uuidString).parcial")
         do {
-            let datos = try (Data(contentsOf: comprimido) as NSData).decompressed(using: .lzfse) as Data
-            try datos.write(to: abierto, options: .atomic)
+            guard fm.createFile(atPath: temporal.path, contents: nil) else { return nil }
+            let salida = try FileHandle(forWritingTo: temporal)
+            defer { try? salida.close() }
+            let entrada = try FileHandle(forReadingFrom: comprimido)
+            defer { try? entrada.close() }
+            let filtro = try OutputFilter(.decompress, using: .lzfse) { datos in if let datos { try salida.write(contentsOf: datos) } }
+            while let parte = try entrada.read(upToCount: Self.parte), !parte.isEmpty { try filtro.write(parte) }
+            try filtro.finalize()
+            try fm.moveItem(at: temporal, to: abierto)
             try version.write(to: marca, atomically: true, encoding: .utf8)
             return abierto
-        } catch { return nil }
+        } catch {
+            try? fm.removeItem(at: temporal)
+            return nil
+        }
     }
+
+    /// De a cuánto se lee el catálogo comprimido al abrirlo.
+    static let parte = 1 << 20
 
     static func tipo(_ consola: String) -> GameType? {
         switch consola {
@@ -259,16 +279,33 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
         core.stop()
     }
 
+    /// E5: se escribe a un temporal y luego se cambia por el de antes de un golpe; si iOS cierra la app a la mitad queda el
+    /// instante anterior entero, nunca uno a medias.
     func guardarEstado(en url: URL) -> Bool {
         guard let core = vista.emulatorCore else { return false }
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let estado = core.saveSaveState(to: url)
-        return FileManager.default.fileExists(atPath: estado.fileURL.path)
+        let fm = FileManager.default
+        try? fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let temporal = url.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString).\(url.pathExtension)")
+        let estado = core.saveSaveState(to: temporal)
+        guard fm.fileExists(atPath: estado.fileURL.path) else { return false }
+        do {
+            if fm.fileExists(atPath: url.path) { _ = try fm.replaceItemAt(url, withItemAt: estado.fileURL) }
+            else { try fm.moveItem(at: estado.fileURL, to: url) }
+            return true
+        } catch {
+            try? fm.removeItem(at: estado.fileURL)
+            return false
+        }
     }
 
+    /// Si el instante no se deja cargar (roto o de otra versión del núcleo) se borra: la próxima vez se abre la partida, sin
+    /// tropezar otra vez con él.
     func cargarEstado(de url: URL) -> Bool {
         guard let core = vista.emulatorCore, FileManager.default.fileExists(atPath: url.path) else { return false }
-        do { try core.load(SaveState(fileURL: url, gameType: juego.type)); return true } catch { return false }
+        do { try core.load(SaveState(fileURL: url, gameType: juego.type)); return true } catch {
+            try? FileManager.default.removeItem(at: url)
+            return false
+        }
     }
 
     var velocidad: Double {
