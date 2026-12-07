@@ -56,7 +56,8 @@ test("SG-B: la saga dice una frase tuya, limpia el «Colección» y enseña siem
   assert.doesNotMatch(entradas, /Ver la que sigue|vistas`|saga-cover/);
   const home = web("js/components/home.js");
   assert.match(home, /targets\.set\(`saga:\$\{i\}`, \{ kind: "item", item, play: following \}\)/); // A pone la que sigue
-  assert.match(web("js/app/home-screen.js"), /if \(action === "select" && target\.play\) return launch\(target\.play\);/);
+  // A reproduce la que sigue (QA 7 dic 2026: `launch` de una película del catálogo abría su ficha, lo mismo que X).
+  assert.match(web("js/app/home-screen.js"), /if \(action === "select" && target\.play\) \{[\s\S]{0,120}return watch\(\{ kind: "movie", id: next\.meta_id, video_id: next\.meta_id/);
   assert.match(web("js/core/hints.js"), /target\?\.kind === "item" && play/); // el pie lo dice
   // Nunca dos entradas especiales juntas: Mi lista entre la saga y el momento (o el momento al final).
   assert.ok(home.indexOf('key: "saga"') < home.indexOf('key: "mine"') && home.indexOf('key: "mine"') < home.indexOf('key: "moment"'));

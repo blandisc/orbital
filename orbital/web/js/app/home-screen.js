@@ -29,7 +29,7 @@ export function homeMyList(lists, items, trakt) {
 }
 
 export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems, traktLinked, renderHints, runCommand, goToSection,
-  stepSection, openSearch, openTitle, openMenu, launch, loadLibrary, wantConsole }) {
+  stepSection, openSearch, openTitle, openMenu, launch, watch, loadLibrary, wantConsole }) {
   let door = null; // NQ-1: { picks } de la puerta de «Decide por mí»
   let doorAt = 0;
   function renderHome() {
@@ -117,7 +117,12 @@ export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems
       return goToSection("games", 1);
     }
     const item = target.item;
-    if (action === "select" && target.play) return launch(target.play); // SG-B: A pone la que sigue, enfoques la que enfoques
+    // SG-B: A pone la que sigue, enfoques la que enfoques. Es una película del catálogo: `launch` la mandaba a su ficha (lo mismo
+    // que X; QA 7 dic 2026). Ahora se reproduce; si no se puede, lo dice el aviso de siempre (no cae callado en la ficha).
+    if (action === "select" && target.play) {
+      const next = target.play;
+      return watch({ kind: "movie", id: next.meta_id, video_id: next.meta_id, title: next.title, item: next });
+    }
     if (action === "options") return openMenu(gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked(), list: target.list ?? null }));
     if (action === "alt") {
       if (isWatchable(item)) return openTitle(item);
@@ -142,7 +147,7 @@ export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems
       case "prevsection": return stepSection(-1);
       case "nextsection": return stepSection(1);
       case "search": return openSearch();
-      case "menu": return openMenu(mainMenu({ running: state.running, hiddenCount: state.hidden, canExit: state.canExit, alexa: state.alexa }));
+      case "menu": return openMenu(mainMenu({ running: state.running, hiddenCount: state.hidden, canExit: state.canExit, alexa: state.alexa, glyphs: glyphs() }));
       case "refresh": return loadLibrary({ refresh: true });
     }
   }

@@ -8,7 +8,7 @@ import { mainMenu, mineChannelMenu } from "../core/menus.js";
 import { failure, retry } from "../core/notices.js";
 import { sound } from "../core/sound.js";
 
-export function createTvScreen({ state, ui, inTv, renderHints, goToSection, stepSection, openSearch, openMenu, traktLinked, resumeRunning,
+export function createTvScreen({ state, ui, glyphs, inTv, renderHints, goToSection, stepSection, openSearch, openMenu, traktLinked, resumeRunning,
   playChannel }) {
   /** El fondo es el espacio del Inicio; lo único que cambia al enfocar es el pie (Ver / Elegir). */
   function tvFocused() {
@@ -51,7 +51,7 @@ export function createTvScreen({ state, ui, inTv, renderHints, goToSection, step
     if (moved === "edge") return;
     if (moved === "exit") return goToSection("home", -1);
     switch (action) {
-      case "select": return tvActivate(ui.tv.current);
+      case "select": return ui.tv.failed ? (sound.play("select"), ui.tv.load({ force: true })) : tvActivate(ui.tv.current); // el error: su botón enfocado
       case "alt": return ui.tv.failed ? (sound.play("select"), ui.tv.load({ force: true })) : tvRefresh(); // con el error a la vista, X es su «Reintentar»
       case "options": { // Y en uno de «Tus canales»: ver la serie o quitarlo (con Trakt); en los demás, nada
         const channel = ui.tv.current?.channel;
@@ -62,7 +62,7 @@ export function createTvScreen({ state, ui, inTv, renderHints, goToSection, step
       case "prevsection": return stepSection(-1); // LB/RB: siempre la sección de al lado
       case "nextsection": return stepSection(1);
       case "search": return openSearch();
-      case "menu": return openMenu(mainMenu({ running: state.running, hiddenCount: state.hidden, canExit: state.canExit, alexa: state.alexa }));
+      case "menu": return openMenu(mainMenu({ running: state.running, hiddenCount: state.hidden, canExit: state.canExit, alexa: state.alexa, glyphs: glyphs() }));
       case "refresh": return tvRefresh();
     }
   }

@@ -136,7 +136,8 @@ export function createTv({ onFocus, onPick, onRefresh }) {
   /** El vacío o el error del catálogo (C4/C5) con su botón; con el mando lo hace X (tv-screen.js), con el dedo se toca. */
   function emptyPiece(empty) {
     if (empty.tone === "error") {
-      return ErrorState({ title: empty.title, text: empty.text, glyph: glyphs.alt, onRetry: () => load({ force: true }), className: "tv__message" });
+      // «Reintentar» lleva el foco (A o X lo hacen; QA 7 dic 2026: no había nada enfocado) y el pie dice su X.
+      return ErrorState({ title: empty.title, text: empty.text, glyph: glyphs.alt, onRetry: () => load({ force: true }), className: "tv__message", focused: true });
     }
     const action = empty.action === "refresh" && onRefresh ? { label: "Buscar canales", glyph: glyphs.alt, onPress: () => onRefresh() } : null;
     return EmptyState({ icon: "tv", title: empty.title, text: empty.text, className: "tv__message", action });

@@ -150,7 +150,8 @@ test("el pie de TV en vivo dice qué hace cada botón ahí", () => {
   const empty = tvHints(g, null, { empty: true, categories: 1 });
   assert.ok(!labels(empty).includes("Ver"));
   assert.deepEqual(empty.find((x) => x.glyph === "X"), { glyph: "X", label: "Buscar canales", offscreen: true });
-  assert.equal(tvHints(g, null, { empty: true, failed: true, categories: 1 }).find((x) => x.glyph === "X").label, "Reintentar");
+  // Con el error, «Reintentar» va enfocado y el pie sí dice su X (QA 7 dic 2026: callaba y no había foco).
+  assert.deepEqual(tvHints(g, null, { empty: true, failed: true, categories: 1 }).find((x) => x.glyph === "X"), { glyph: "X", label: "Reintentar" });
 });
 
 test("un canal de Orbital dice qué episodio va y a qué hora termina", async () => {

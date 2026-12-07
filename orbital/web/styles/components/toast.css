@@ -24,6 +24,9 @@
    más una cápsula de vidrio (control-height y su space-1 por lado); el aviso queda a space-3 de él. */
 body[data-view="games"]:not([data-game-page]) .toast {
   top: calc(var(--status-room) + var(--space-2) + var(--control-height) + 2 * var(--space-1) + var(--space-2)); }
+/* En Películas y series, bajo la barra van «Todo · Películas · Series» y las puertas (Colecciones, Búsqueda avanzada): el aviso
+   baja un piso, como en Juegos, y queda bajo ellas (QA 7 dic 2026: «Tu consola» tapaba «Colecciones» y «Búsqueda avanzada»). */
+body[data-view="rows"] .toast { top: calc(var(--status-room) + var(--space-4) + var(--pill-height) + var(--space-4)); }
 /* Dos renglones o portada: menos redonda (una píldora alta se ve rara). */
 .toast--two-line { border-radius: var(--radius-lg); }
 

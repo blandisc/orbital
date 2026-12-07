@@ -170,12 +170,20 @@ export function artConfirmMenu(command) {
 /**
  * Menú (☰): solo lo del sistema (D5-A). Lo técnico vive en Ajustes → Mantenimiento; lo de ver, en su pantalla.
  */
-export function mainMenu({ running, hiddenCount, canExit = false, alexa = false }) {
+/** Los atajos que ☰ dice (con el mando o con el teclado; con el dedo no hay teclas y la pista no sale: `keyHint`). */
+const SHORTCUT_KEYS = { search: "⧉", decide: "R3", home: "Home" };
+
+export function mainMenu({ running, hiddenCount, canExit = false, alexa = false, glyphs = SHORTCUT_KEYS }) {
+  const keys = { ...SHORTCUT_KEYS, ...glyphs };
   const options = [
     { icon: "bolt", label: "Panel rápido", hint: "Volumen, brillo y energía", command: { type: "quick" } },
+    // Los atajos del mando que valen desde cualquier sección, con su camino visible y su tecla (regla de las cuatro
+    // superficies, § 5: «un atajo siempre tiene camino visible en el menú, y el menú lo dice»; QA 7 dic 2026: ☰ no los decía).
+    { icon: "search", label: "Buscar", hint: `También con ${keys.search}`, keyHint: true, command: { type: "search" } },
+    { icon: "dice", label: "Decide por mí", hint: `También con ${keys.decide}`, keyHint: true, command: { type: "decide" } },
   ];
   // Lo que hace Home en el mando, con su camino visible: el pie ya no siempre lo enseña (tres pistas como mucho).
-  if (running?.title) options.unshift({ icon: "play", label: `Volver a ${running.title}`, hint: "Home en el mando", command: { type: "resume" } });
+  if (running?.title) options.unshift({ icon: "play", label: `Volver a ${running.title}`, hint: `También con ${keys.home}`, keyHint: true, command: { type: "resume" } });
   if (running?.managed) {
     options.push({ icon: "stop", label: `Cerrar ${running.title}`, danger: true,
       command: { type: "confirm-stop", title: running.title, runner: running.runner } });
@@ -183,8 +191,9 @@ export function mainMenu({ running, hiddenCount, canExit = false, alexa = false 
   if (hiddenCount) {
     options.push({ icon: "show", label: "Mostrar juegos ocultos", hint: String(hiddenCount), command: { type: "unhide-all" } });
   }
-  // D5-A (revisión del 10 nov): ☰ es solo para el sistema. Guardado, Colecciones y Filtro avanzado viven a la vista en
+  // D5-A (revisión del 10 nov): ☰ es para el sistema. Guardado, Colecciones y Filtro avanzado viven a la vista en
   // Películas y series (junto a Todo · Películas · Series); «Decide por mí» (con «Desliza y guarda», el mazo) en Explorar (X).
+  // Buscar y «Decide por mí» sí están arriba, porque son atajos de cualquier sección (⧉ y R3) y el menú los dice.
   options.push({ icon: "gamepad", label: "Jugadores", hint: "Quién es el Jugador 1, 2…", command: { type: "players" } });
   if (alexa) options.push({ icon: "assistant", label: "Lo que puedes decir", hint: "Alexa, el iPhone y Siri", command: { type: "alexa-menu" } });
   options.push({ icon: "settings", label: "Ajustes", command: { type: "settings" } });
@@ -392,7 +401,8 @@ export function playersMenu({ players = [], game = null, others = [] }) {
   others.forEach(() => options.push({ icon: "gamepad", info: true, label: "Otro control (DInput)",
     hint: "No tiene número de jugador: algunos juegos no lo leen" }));
   if (!options.length) {
-    options.push({ icon: "gamepad", label: "No hay controles conectados", hint: "Conecta uno: entra como el siguiente jugador", command: { type: "stay" } });
+    // Solo informa (QA 7 dic 2026: era un renglón enfocable que no hacía nada); el foco va a «Volver».
+    options.push({ icon: "gamepad", info: true, label: "No hay controles conectados", hint: "Conecta uno: entra como el siguiente jugador" });
   }
   if (game && !game.live_join && players.length) {
     options.push({ icon: "restart", label: `Reiniciar ${game.title} con estos jugadores`, hint: "Lo no guardado se pierde",
