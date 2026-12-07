@@ -49,3 +49,27 @@ La copia Swift del iPhone debe correr los mismos JSON.
 conjuntos distintos (10 → 26 títulos); lo que abre el mosaico, 100 % → 4 % de repetición contra el día anterior; Tops, 62 %
 → 30 % del mosaico (54 % → 29 % de lo que abre); lo visto que aparecía, 14 → 0; títulos distintos en 7 días, 34 → 147;
 semillas de «Porque viste», 5 → 10 distintas y ninguna repetida en 5 días (antes, 9 veces).
+
+**Segunda vuelta (7 dic 2026, comentarios de la sesión del iPhone).** Para que la copia Swift dé lo mismo bit por bit:
+
+* Desempates explícitos: `rotated` y el orden de las semillas cansadas en `pick_seed` terminan en el lugar original (Python
+  ordena estable; Swift no lo garantiza).
+* El tope de Tops en enteros: cabe uno más si `(tops + 1) × 10 ≤ 3 × (lugar + 1)` (`TOP_TENTHS = 3`; nada de 0.3).
+* El turno con la zona, no con un desfase fijo: `turn_of(t, zona)` usa el desfase de `t` para saber la hora y el de su propio
+  instante para el principio y el fin (`start`, `ends`). La noche del cambio de horario empieza a las 19:00 de antes del cambio
+  y acaba a las 5:00 de después. Cuando hay TV, el turno es el de la TV: `GET /api/foryou` lo manda en `motor.turn`.
+* Una sola llave por título: `motor.title_id` (Python) y `titleId` (`core/impressions.js`): el IMDb («tt…») de `meta_id`,
+  `imdb` o de la clave («video:tt…»); sin IMDb, el respaldo es la clave tal cual («game:12»), igual en lo visto, lo
+  descartado, `fits`, el cansancio y las impresiones. Un descubrimiento sin `meta_id` cansa igual.
+* El tamaño del mosaico (`size`) no depende de la pantalla: la TV usa 96 y la pantalla solo decide cuántas se ven a la vez.
+  El mosaico del iPhone solo trae películas y series (`games: []`).
+* La batería: `scripts/motor_fixtures.py` arma las entradas (cada turno sale de `turn_of` real; las zonas van escritas en el
+  JSON como `{id, changes: [[desde, desfase], …]}`) y cada JSON trae `about.format`. `banda.json` prueba solo `pick_mood` y
+  `band_items`; lo de `entries.tonight` es de la TV (distinto a propósito, `tests/fixtures/motor-tv/tonight.json`).
+* `GET /api/foryou` trae `motor`: `turn` {number, start, ends, day, slot}, `day_number` y `because` {seed, seeds_used} (la
+  semilla de «Porque viste» elegida hoy y la memoria de semillas), para que el iPhone conectado use los mismos.
+* FR-1 B sin conexión: `POST /api/foryou/impressions` acepta `lots` [{id, at, shown, opens, opened}]; cada lote entra una
+  sola vez (la TV recuerda sus ids 30 días, a lo más 500) y contesta `merged` y `known`. Un lote viejo solo puede mover la vez
+  de antes del turno (`previa`), nunca la de este: nada se reacomoda a media franja.
+* El mosaico guardado no cambia bajo el dedo: al cambiar de turno se renueva al salir de Para ti o la próxima vez que vuelves
+  (`motor.turn.ends`), en la TV y en el iPhone.
