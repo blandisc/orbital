@@ -18,7 +18,7 @@ def fresh(n: int, brand: str) -> dict:
 
 def test_nothing_marked_is_how_it_was(make_foryou):  # noqa: F811
     fy = make_foryou(trakt_keys=False)
-    assert fy.my_platforms() == [] and fy.fresh_brands() == ["netflix", "disney", "hbo"]
+    assert fy.my_platforms() == [] and fy.fresh_brands() == ["netflix", "disney", "hbo", "paramount"]  # Paramount+ como el iPhone
     assert [c["brand"] for c in fy.platform_choices()][:4] == ["netflix", "disney", "hbo", "prime"]
     assert all(c["logo"].startswith("https://images.justwatch.com/") for c in fy.platform_choices())
 

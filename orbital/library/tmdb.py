@@ -143,6 +143,7 @@ PLATFORMS = {
     "netflix": ("Netflix", ("netflix",)),
     "disney": ("Disney+", ("disney plus", "disney+")),
     "hbo": ("HBO Max", ("hbo max", "max")),
+    "paramount": ("Paramount+", ("paramount plus", "paramount+")),  # como el iPhone (alias por nombre, no ids fijos)
 }
 
 

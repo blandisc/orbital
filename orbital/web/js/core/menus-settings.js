@@ -721,7 +721,7 @@ export function platformsMenu({ choices = [], platforms = [] } = {}) {
       ...choices.map((c) => {
         const on = mine.has(c.brand);
         return { icon: "tv", mark: c.logo || undefined, label: c.name, value: on ? "Sí" : "No", ok: on,
-          hint: c.fresh ? undefined : "Sin «Nuevo en…» por ahora", // «Nuevo en tus plataformas» trae Netflix, Disney+ y HBO Max
+          hint: c.fresh ? undefined : "Sin «Nuevo en…» por ahora", // «Nuevo en tus plataformas» trae Netflix, Disney+, HBO Max y Paramount+
           command: { type: "platforms-toggle", brand: c.brand, name: c.name, on: !on } };
       }),
       mine.size > 0 && { icon: "close", label: "Quitar todas", hint: "Para ti vuelve a ser como antes",

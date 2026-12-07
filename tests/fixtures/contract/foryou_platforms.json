@@ -37,7 +37,7 @@
       },
       {
         "brand": "paramount",
-        "fresh": false,
+        "fresh": true,
         "logo": "https://images.justwatch.com/icon/242706661/s100/paramountplus.png",
         "name": "Paramount+"
       },
@@ -51,7 +51,8 @@
     "fresh": [
       "netflix",
       "disney",
-      "hbo"
+      "hbo",
+      "paramount"
     ],
     "platforms": []
   },
