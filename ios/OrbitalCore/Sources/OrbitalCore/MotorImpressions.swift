@@ -1,10 +1,11 @@
 import Foundation
+import os
 
 /// Las impresiones del motor fresco en el iPhone (FR-1 B, 7 dic 2026): qué se te mostró de verdad en cada entrada, para que el
 /// motor no repita de más. Sin TV, el iPhone las guarda (mismo formato que `impresiones.json` de la TV: {id: [primera, última,
 /// veces, abierto, previa]}, tope de 2000 títulos y 30 días) y junta lotes; al volver la TV, los manda en una sola petición
 /// (`POST /api/foryou/impressions` con `lots`), idempotente por el id del lote.
-public final class MotorImpressions: @unchecked Sendable {
+public final class MotorImpressions: Sendable {
     public static let entries = ["mosaic", "band", "saga", "moment", "because", "decide"]
     static let maxIDs = 2000, maxAge = 30 * Motor.day, maxLots = 100
     static let key = "motor-impressions"
@@ -20,16 +21,18 @@ public final class MotorImpressions: @unchecked Sendable {
         }
     }
 
-    struct Saved: Codable { var ids: [String: [Double]] = [:]; var seeds: [String: Int] = [:]; var lots: [Lot] = [] }
+    struct Saved: Codable, Sendable { var ids: [String: [Double]] = [:]; var seeds: [String: Int] = [:]; var lots: [Lot] = [] }
 
     private let kv: KeyValueStore
-    private let lock = NSLock()
-    private var saved: Saved
-    private var openedToday: [String: Int] = [:]   // entrada → día en que ya mandó con lo que abrió
+    struct State: Sendable {
+        var saved: Saved
+        var openedToday: [String: Int] = [:]   // entrada → día en que ya mandó con lo que abrió
+    }
+    private let state: OSAllocatedUnfairLock<State>
 
     public init(kv: KeyValueStore) {
         self.kv = kv
-        saved = kv.decoded(Saved.self, Self.key) ?? Saved()
+        state = OSAllocatedUnfairLock(initialState: State(saved: kv.decoded(Saved.self, Self.key) ?? Saved()))
     }
 
     /// Lo que estuvo en pantalla en una entrada. `turnStart`: lo mostrado dentro del turno guarda la vez anterior (`previa`).
@@ -37,59 +40,65 @@ public final class MotorImpressions: @unchecked Sendable {
         guard Self.entries.contains(entry) else { return }
         let keys = Array(Set(ids.map { Motor.titleID(key: $0) }.filter { !$0.isEmpty })).sorted()
         guard !keys.isEmpty else { return }
-        lock.withLock {
+        state.withLock { st in
             for k in keys {
-                var r = saved.ids[k] ?? [now, 0, 0, 0, 0]
+                var r = st.saved.ids[k] ?? [now, 0, 0, 0, 0]
                 if r.count < 5 { r += Array(repeating: 0, count: 5 - r.count) }
                 if r[1] < turnStart { r[4] = r[1] }
                 r[1] = now; r[2] += 1
-                saved.ids[k] = r
+                st.saved.ids[k] = r
             }
             // Lo de la última hora va en el mismo lote (sin TV un día entero no llena el tope de lotes).
-            var lot = saved.lots.last.flatMap { now - $0.at < 3600 ? $0 : nil } ?? Lot(id: UUID().uuidString, at: now)
-            if lot.id == saved.lots.last?.id { saved.lots.removeLast() }
+            var lot = st.saved.lots.last.flatMap { now - $0.at < 3600 ? $0 : nil } ?? Lot(id: UUID().uuidString, at: now)
+            if lot.id == st.saved.lots.last?.id { st.saved.lots.removeLast() }
             lot.shown[entry] = Array(Set((lot.shown[entry] ?? []) + keys)).sorted()
-            if openedToday[entry] != day { openedToday[entry] = day; lot.opens[entry] = Array(keys.prefix(30)) }
-            saved.lots.append(lot)
-            trim(now: now)
-            save()
+            if st.openedToday[entry] != day { st.openedToday[entry] = day; lot.opens[entry] = Array(keys.prefix(30)) }
+            st.saved.lots.append(lot)
+            Self.trim(&st.saved, now: now)
+            save(st.saved)
         }
     }
 
     /// «Porque viste»: qué semilla se usó qué día (la del iPhone sin TV).
     public func usedSeed(_ imdb: String, day: Int) {
-        lock.withLock {
-            saved.seeds[imdb] = day
-            saved.seeds = saved.seeds.filter { day - $0.value <= 14 }
-            save()
+        state.withLock { st in
+            st.saved.seeds[imdb] = day
+            st.saved.seeds = st.saved.seeds.filter { day - $0.value <= 14 }
+            save(st.saved)
         }
     }
 
-    public var seedsUsed: [String: Int] { lock.withLock { saved.seeds } }
-    public func fatigue(turnStart: Double) -> [String: Int] { lock.withLock { Motor.fatigueMap(saved.ids, turnStart: turnStart) } }
-    public var pendingLots: [Lot] { lock.withLock { saved.lots } }
+    public var seedsUsed: [String: Int] { state.withLock { st in st.saved.seeds } }
+    public func fatigue(turnStart: Double) -> [String: Int] { state.withLock { st in Motor.fatigueMap(st.saved.ids, turnStart: turnStart) } }
+    public var pendingLots: [Lot] { state.withLock { st in st.saved.lots } }
 
     /// Los lotes que la TV ya tiene (`merged` y `known`): se olvidan.
     public func delivered(_ ids: Set<String>) {
-        lock.withLock { saved.lots.removeAll { ids.contains($0.id) }; save() }
+        state.withLock { st in st.saved.lots.removeAll { ids.contains($0.id) }; save(st.saved) }
     }
 
     /// Manda lo pendiente a la TV. Idempotente: si se corta, se reintenta con los mismos ids.
     public func flush(to remote: OrbitalRemote) async {
         let lots = pendingLots
-        guard !lots.isEmpty, let answer = try? await remote.foryouImpressions(lots: lots) else { return }
+        guard !lots.isEmpty else { return }
+        let reply: JSON?
+        do { reply = try await remote.foryouImpressions(lots: lots) } catch {
+            Log.network.info("impresiones: la TV no las recibió, se reintenta luego: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        guard let answer = reply else { return }
         let done = Set(((answer["merged"]?.array ?? []) + (answer["known"]?.array ?? [])).compactMap(\.string))
         delivered(done)
     }
 
-    private func trim(now: Double) {
-        saved.ids = saved.ids.filter { now - ($0.value.count > 1 ? $0.value[1] : 0) <= Self.maxAge }
-        if saved.ids.count > Self.maxIDs {
-            let keep = saved.ids.sorted { ($0.value[1], $0.key) > ($1.value[1], $1.key) }.prefix(Self.maxIDs)
+    private static func trim(_ saved: inout Saved, now: Double) {
+        saved.ids = saved.ids.filter { now - ($0.value.count > 1 ? $0.value[1] : 0) <= maxAge }
+        if saved.ids.count > maxIDs {
+            let keep = saved.ids.sorted { ($0.value[1], $0.key) > ($1.value[1], $1.key) }.prefix(maxIDs)
             saved.ids = Dictionary(uniqueKeysWithValues: keep.map { ($0.key, $0.value) })
         }
-        saved.lots = saved.lots.filter { now - $0.at <= Self.maxAge }.suffix(Self.maxLots)
+        saved.lots = saved.lots.filter { now - $0.at <= maxAge }.suffix(maxLots)
     }
 
-    private func save() { kv.setEncoded(Self.key, saved) }
+    private func save(_ saved: Saved) { kv.setEncoded(Self.key, saved) }
 }

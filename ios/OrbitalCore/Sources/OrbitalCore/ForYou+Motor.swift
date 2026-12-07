@@ -32,7 +32,7 @@ extension ForYou {
     /// Lo que ya viste (IMDb), del historial de Trakt (guardado un rato): el motor no te lo vuelve a proponer. Sin Trakt, nada.
     public func motorWatched() async -> Set<String> {
         guard let trakt, trakt.linked else { return [] }
-        return (try? await remember("trakt:watched-ids", ttl: Self.recsTTL) { try await trakt.watchedIDs() }) ?? []
+        return await Self.orEmpty("lo visto en Trakt") { try await remember("trakt:watched-ids", ttl: Self.recsTTL) { try await trakt.watchedIDs() } }
     }
 
     /// El turno del iPhone sin TV (con TV, el de la TV: `ConsoleMotor.turn`).
@@ -40,12 +40,20 @@ extension ForYou {
         Motor.turn(of: now.timeIntervalSince1970, zone: Motor.zone(timeZone))
     }
 
+    /// Una lista que no llegó se queda vacía, pero se anota en la bitácora (en vez de tragarse el error con `try?`).
+    static func orEmpty<C: ExpressibleByArrayLiteral & Sendable>(_ what: String, isolation: isolated (any Actor)? = #isolation, _ op: () async throws -> C) async -> C {
+        do { return try await op() } catch {
+            Log.network.info("\(what, privacy: .public) no llegó: \(error.localizedDescription, privacy: .public)")
+            return []
+        }
+    }
+
     /// T10-1 B: los puestos de un Top 10 que no se encontraron (sin IMDb), con su nombre y su puesto oficial.
     public func chartGaps(listID: String, kind: String) async -> [ChartGap] {
         let kind = kind == "movie" ? "movie" : "series"
         var entries: [ChartEntry] = []
-        if let charts, listID == "chart:netflix" { entries = (try? await charts.netflix(kind: kind)) ?? [] }
-        if let charts, let p = Charts.justWatchPlatforms.first(where: { "jw:\($0.brand)" == listID }) { entries = (try? await charts.justWatch(brand: p.brand, kind: kind)) ?? [] }
+        if let charts, listID == "chart:netflix" { entries = await Self.orEmpty("Top 10 de Netflix") { try await charts.netflix(kind: kind) } }
+        if let charts, let p = Charts.justWatchPlatforms.first(where: { "jw:\($0.brand)" == listID }) { entries = await Self.orEmpty("Top de \(p.brand)") { try await charts.justWatch(brand: p.brand, kind: kind) } }
         return entries.filter(\.isGap).map { ChartGap(rank: $0.rank, title: $0.title, kind: kind) }
     }
 }

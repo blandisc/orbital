@@ -505,7 +505,7 @@ public actor ForYou {
         }
         let batches = await withTaskGroup(of: (Int, [Suggestion]).self) { group in
             for (i, source) in sources.enumerated() {
-                group.addTask { (i, (try? await self.suggestions(listID: source.0, kind: source.1)) ?? []) }
+                group.addTask { (i, await Self.orEmpty("la lista \(source.0)") { try await self.suggestions(listID: source.0, kind: source.1) }) }
             }
             var out = [[Suggestion]](repeating: [], count: sources.count)
             for await (i, b) in group { out[i] = b }
