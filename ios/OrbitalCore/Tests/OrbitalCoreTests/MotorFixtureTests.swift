@@ -91,7 +91,7 @@ final class MotorFixtureTests: XCTestCase {
     /// FR-5 A en la banda «Para esta noche» y en «Decide por mí» (`plataformas-banda.json`, lo escribió primero el iPhone).
     func testPlataformasBandaYDecide() throws {
         let all = try cases("plataformas-banda")
-        XCTAssertEqual(all.count, 10)
+        XCTAssertEqual(all.count, 11)
         for (name, i, e) in all {
             let away = Motor.awayFrom(Self.batches(i), platforms: Self.platforms(i))
             XCTAssertEqual(away.sorted { Array($0.utf8).lexicographicallyPrecedes(Array($1.utf8)) }, (e["away"]?.array ?? []).compactMap(\.string), name)
@@ -109,7 +109,7 @@ final class MotorFixtureTests: XCTestCase {
                     return time == "short" ? m <= 35 : time == "hour" ? m <= 75 : true
                 }
                 let got = Motor.decidePick(order, minutes: { minutes?[$0.key]?.intValue }, fits: fits,
-                                           count: i["count"]?.intValue ?? 0, away: away)
+                                           count: i["count"]?.intValue ?? 0, away: away, longest: time == "long")
                 XCTAssertEqual(got.map(\.key), (e["picks"]?.array ?? []).compactMap(\.string), name)
                 continue
             }

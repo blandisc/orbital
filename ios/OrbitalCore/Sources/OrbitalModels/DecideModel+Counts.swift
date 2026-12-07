@@ -234,7 +234,9 @@ extension DecideModel {
         // Las plataformas van DESPUÉS del tiempo (FR-5 A, 7 dic 2026; `Motor.decidePick`, `decide.pick` de la TV): de lo que
         // ya se sabe que cumple y cabe, la siguiente de `platformsFirst`, empezando en el lugar de esta vuelta (`slot`).
         func next(_ pool: [Suggestion]) -> Suggestion? {
-            let fitting = pool.filter { verdict($0).map { $0.matches && $0.fits } == true }
+            var fitting = pool.filter { verdict($0).map { $0.matches && $0.fits } == true }
+            // LG-A (7 dic 2026, como la TV): con «Sin prisa», de lo más largo a lo más corto, antes de las plataformas.
+            if f.time == .long { fitting = Motor.longestFirst(fitting, minutes: { $0.runtime ?? self.details[$0.imdb]?.minutes }) }
             return Motor.platformsFirst(fitting, away: away, from: slot).first
         }
         // 1) Lo que ya se sabe, sin red.

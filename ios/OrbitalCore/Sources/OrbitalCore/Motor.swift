@@ -174,10 +174,23 @@ public enum Motor {
     /// del revuelto ya filtrado por ánimo, lo que cabe pasa por `platformsFirst` y se corta a `count`; si faltan, lo que no
     /// cabe también pasa por `platformsFirst` y luego va de la más corta a la más larga (estable; sin duración, al final).
     /// Las plataformas van DESPUÉS del tiempo: antes lo de fuera sin duración (los Tops) «cabía» y se quedaba adelante.
+    /// `longest` (LG-A, 7 dic 2026; «Sin prisa»): lo que cabe va antes de lo más largo a lo más corto (`longestFirst`).
     public static func decidePick<T: MotorTitle>(_ order: [T], minutes: (T) -> Int?, fits: (Int?) -> Bool, count: Int,
-                                                 away: Set<String>) -> [T] {
-        let picked = Array(platformsFirst(order.filter { fits(minutes($0)) }, away: away).prefix(count))
+                                                 away: Set<String>, longest: Bool = false) -> [T] {
+        let fitting = order.filter { fits(minutes($0)) }
+        let picked = Array(platformsFirst(longest ? longestFirst(fitting, minutes: minutes) : fitting, away: away).prefix(count))
         return Array((picked + closestFirst(order.filter { !fits(minutes($0)) }, minutes: minutes, away: away)).prefix(count))
+    }
+
+    /// LG-A (7 dic 2026, `decide.pick` de la TV con «long»): de lo más largo a lo más corto, estable; sin duración cuenta
+    /// como 0 y va al final. Va ANTES de `platformsFirst`.
+    public static func longestFirst<T>(_ items: [T], minutes: (T) -> Int?) -> [T] {
+        items.enumerated()
+            .sorted { a, b in
+                let x = minutes(a.element) ?? 0, y = minutes(b.element) ?? 0
+                return x != y ? x > y : a.offset < b.offset
+            }
+            .map(\.element)
     }
 
     /// Lo que no cabe: `platformsFirst` y luego de la más corta a la más larga (sin duración = 10000; empate, su lugar).
