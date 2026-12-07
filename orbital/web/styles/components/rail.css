@@ -93,7 +93,7 @@
 }
 /* El dato de una categoría pasa a un segundo renglón si no cabe, nunca con «…» (M5, 6 dic 2026: con letra muy grande en la
    Legion Go se cortaban «Se cierran tras 1 hora», «Voz: sin usar todavía», «2 de 3 conectadas», «Revisar y actualizar»). */
-.rail__meta { color: var(--color-text-faint); font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); line-height: var(--leading-title); text-wrap: balance; }
+.rail__meta { color: var(--color-text-faint-on-art); font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); line-height: var(--leading-title); text-wrap: balance; }
 .rail__item--current .rail__name { color: var(--color-text); }
 .is-focused.rail__item .rail__name { color: var(--color-text); } /* D2-B: el foco se ve por el color, sin negrita */
 .is-focused.rail__item .rail__meta { color: var(--color-text-muted); }

@@ -97,7 +97,7 @@ solo, por tamaño (su tracking óptico): por eso no hay token allá.
 | Fondo | `--color-bg`, `--color-tinted-bg` (el tono del arte) | Grafito; el color lo pone lo enfocado |
 | Superficie | `--color-surface`, `--color-surface-raised` | Paneles de una pantalla completa (Ajustes, el calendario); sobre el arte, vidrio |
 | Vidrio | `--color-glass`, `--color-glass-legible`, `--color-glass-hover`, `--color-glass-selected`, `--color-glass-strong`, `--edge-glass`, `--edge-glass-hairline`, `--edge-glass-selected` | Ver la receta. `--color-glass-legible` (P4): el vidrio que lleva nombres encima del arte (la barra de secciones y el selector de consolas), más oscuro debajo para que se lean (AA) sobre un arte claro |
-| Texto | `--color-text`, `--color-text-muted`, `--color-text-faint`, `--color-on-art-secondary` | Tres tintas (TB-13, sistema base B9): el papel, el gris de los datos (ink-250) y el tenue, un gris opaco (#868687, el blanco al 50 % ya mezclado sobre el fondo: el `tertiaryLabel` del iPhone), que se lee (≥ 4,5:1 sobre el fondo, la superficie y la superficie alta; 4,7 la más clara). El blanco al 62 % (`--color-text-faint-strong`) se fue a `--color-text-muted`. Sobre el arte, `on-art-secondary` con su sombra |
+| Texto | `--color-text`, `--color-text-muted`, `--color-text-faint`, `--color-on-art-secondary` | Tres tintas (TB-13, sistema base B9): el papel, el gris de los datos (ink-250) y el tenue, un gris opaco (#868687, el blanco al 50 % ya mezclado sobre el fondo: el `tertiaryLabel` del iPhone), que se lee (≥ 4,5:1 sobre el fondo, la superficie y la superficie alta; 4,7 la más clara). El blanco al 62 % (`--color-text-faint-strong`) se fue a `--color-text-muted`. Sobre el arte, `on-art-secondary` con su sombra. La tenue y el rojo de peligro, como texto, solo sobre el grafito opaco; sobre el color del arte o el vidrio, `--color-text-faint-on-art` y `--color-danger-text` (G3, 7 dic 2026) |
 | Principal | `--color-primary` / `--color-on-primary` | Blanco con letra negra; también el foco invertido |
 | Porqué | `--color-reason` | Turquesa; solo porqués |
 | Lo de Orbital | `--color-orbital` (la luna) | El ícono de un rótulo de sección |
@@ -755,6 +755,17 @@ ficha, el empujón, el destello, el hundido, los números que ruedan y el fondo 
 
 Globales: `--z-overlay`, `--z-hints`, `--z-launch`, `--z-toast`. Dentro de un componente:
 `--z-behind`, `--z-raised`, `--z-above`, `--z-panel`.
+
+### Guardias del iPhone (7 dic 2026)
+
+Lo que el iPhone vigilaba y la TV no (registro de paridad, «Guardias del sistema de diseño en el iPhone»). Cada guardia tiene su
+prueba y su falla dice en español qué arreglar, en qué pieza y con qué medida. Las estáticas están en
+`tests/web/design-guards.test.mjs`; las que se miden en pantalla, en `tests/smoke/test_design_guards.py` (cada una con su
+autoprueba: un caso hecho a mano que sabe fallar).
+
+| Guardia | Qué pide | Prueba | Lo que encontró y se arregló |
+|---|---|---|---|
+| **G3 · contraste con tokens** (iPhone: `DesignTests.testMutedTextIsReadableOnEveryArtTint`, `testBothAppearancesHaveReadableContrast`) | Cada tinta de texto pasa AA (4,5:1; 3:1 los íconos) calculada con los valores de los tokens, sin navegador: sobre el fondo, la superficie y la superficie alta, sobre una hoja (`--color-glass-strong`, en la orilla más clara de su degradado) y sobre **el fondo teñido de cualquier arte** (cada tono de 0 a 355° y cada saturación de `color.js · paletteFor`, el mismo cálculo que `art_tone.py`); lo de encima del blanco (principal, foco invertido) y la letra oscura sobre el acento. La tenue (`--color-text-faint`) y el rojo de peligro (`--color-danger`) solo llegan a 4,5:1 sobre el grafito opaco: como texto van solo ahí (lista contada en la prueba); sobre el arte o el vidrio, sus versiones `--color-text-faint-on-art` (ink-300) y `--color-danger-text` (el rojo con 20 % de papel), como el `PhoneRole.faintOnArt` del iPhone. La TV tiene un solo tema (oscuro): no hay par claro | estática | La tenue daba 3,5:1 en una hoja sobre un arte amarillo y 3,9 en una pantalla (el pie de botones, la sugerencia de Buscar, los días del calendario, el dato del riel de Ajustes, los rótulos de la ficha, «Escanea el código»); el rojo de un error en «Conectar» y la pila baja, 3,7. Pasaron a las tintas sobre el arte. Las estrellas en el foco invertido (`--color-rating-on-light`, 4,3) son ícono (3:1) |
 
 ---
 
