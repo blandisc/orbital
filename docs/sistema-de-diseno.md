@@ -790,6 +790,10 @@ Globales: `--z-overlay`, `--z-hints`, `--z-launch`, `--z-toast`. Dentro de un co
 
 ## 3. Tarjetas y tiles (`card`, `tiles`)
 
+Sin póster (6 dic 2026, el Top 10 enseñaba un cuadro rosa con «Rise of the Empress»): si el póster de una tarjeta no carga y
+el título trae su escena (`hero`), la tarjeta usa la escena recortada a la forma del póster con su nombre encima
+(`card--named`); solo si tampoco hay escena queda el cuadro con su nombre de siempre (`card--no-art`).
+
 | Pieza | Para qué |
 |---|---|
 | `Card(item, { caption, showAgo, pop })` (`card`) | Portada de un juego o video en filas y cuadrículas (`caption: "focus"`: el nombre solo bajo la enfocada). Sin arte: el respaldo con su nombre; apps: su ícono (`appIcon`). **Ninguna tarjeta muda** (P4, 10 nov 2026): una ancha lleva su nombre y su dato sobre el arte hasta que su logo ya se ve (`card--logo-ready`; si tarda o no llega, se queda el nombre) y un póster que es el arte de respaldo (`img/placeholders/`, `isStandInArt`) lleva su nombre encima (`card--named`), como «Mario Party Superstars». Y ningún nombre dos veces: en el iPhone, el arte de fondo sin imagen (un destacado, el encabezado de una ficha) no escribe el nombre que ya va encima (`PosterStandIn(named:)`, prueba `testBleedStandInIsUnnamed`). Prueba: `tests/smoke/test_ui_flows.py · test_every_card_says_what_it_is`. Esquina: estrella si es favorito (`item.favorite`), palomita si ya lo tienes en una lista de afuera (`item.owned`); la otra esquina, el puesto del Top 10 (`item.rank`, Netflix o lo más visto de una plataforma) con la misma placa oscura. Lo que te falta de algo a medias («T2 E3 · quedan 12 min») se lee entero sobre el póster con nombre (hasta tres renglones), no «queda…». **C10 (24 nov 2026)**: ningún texto va sobre un arte que no controlas sin su pieza: el nombre de una ancha y el de una con nombre encima («Terror») van sobre `Veil("bottom")` (`card__veil`, antes solo sombra o un degradado a mano), y el «hace 2 días» de abajo va en su placa (`Chip(…, { plate: true })`). |
