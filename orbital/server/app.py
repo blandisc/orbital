@@ -105,7 +105,7 @@ def create_app(config: Config, catalog: Catalog | None = None, kiosk=None, short
             # Con la biblioteca del último arranque, la interfaz entra ya; si no, espera el escaneo.
             catalog.scanning = not catalog.load_snapshot()  # antes de que la interfaz pregunte
             catalog.tv.start()  # revisa los canales de TV con calma (y cada ~6 h)
-            catalog.foryou.warm()  # Para ti listo antes de que la TV o el iPhone lo pidan
+            catalog.foryou.warm(busy=lambda: catalog.launcher.status() is not None)  # Para ti listo antes de que la TV o el iPhone lo pidan (lo de «Decide por mí», solo sin un juego abierto)
             d.extra["emulator_updates"].start()  # versiones nuevas de los emuladores: avisa o instala (según Ajustes)
             catalog.watch.ytdlp.start()  # yt-dlp (los tráilers): se baja solo y se mantiene al día
             # Un solo volumen: el reproductor mueve el de Windows (el de Ajustes rápidos y Alexa). Solo aquí, en la Orbital de

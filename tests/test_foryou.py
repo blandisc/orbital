@@ -1219,8 +1219,8 @@ def test_match_deck_is_shuffled_per_day_without_what_you_watched(make_foryou, mo
 
     fy = make_foryou()
     pool = [{"meta_id": f"tt{i}", "kind": "movie", "title": str(i), "genres": ["comedy" if i % 2 else "horror"]} for i in range(1, 9)]
-    monkeypatch.setattr(fy, "_decide_pool", lambda: pool + pool[:2])
-    monkeypatch.setattr(fy, "watched_ids", lambda: ["tt1"])
+    monkeypatch.setattr(fy, "_decide_pool", lambda *_, **__: pool + pool[:2])
+    monkeypatch.setattr(fy, "watched_ids", lambda *_, **__: ["tt1"])
     deck = fy.match_deck(now=86400 * 20000, utc_offset=0)
     ids = [c["meta_id"] for c in deck]
     assert "tt1" not in ids and len(ids) == len(set(ids)) == 7
@@ -1246,7 +1246,7 @@ def test_collections_count_what_you_watched(make_foryou, net, monkeypatch):
     monkeypatch.setattr(foryou_mod, "load_awards", lambda: [{"id": "oscar", "title": "Óscar", "kind": "movie", "tint": "gold",
                                                             "winners": [{"imdb": "tt1", "title": "A", "award_year": 2020}, {"imdb": "tt2", "title": "B", "award_year": 2021}]}])
     fy = make_foryou(linked=True)
-    monkeypatch.setattr(fy, "watched_ids", lambda: ["tt1", "tt7"])
+    monkeypatch.setattr(fy, "watched_ids", lambda *_, **__: ["tt1", "tt7"])
     monkeypatch.setattr(fy, "_weekly", list)  # «Esta semana» rota con la fecha: su prueba va aparte
     monkeypatch.setattr(fy.mdblist, "list_items", lambda ref, limit=60: [{"imdb": "tt7", "kind": "movie", "title": "C"}, {"imdb": "tt8", "kind": "movie", "title": "D"}] if "criterion" in ref else (_ for _ in ()).throw(foryou_mod.mdblist_api.MdbListError("no")))
     net.on("GET", r"/users/me/lists$", (200, []))
@@ -1262,7 +1262,7 @@ def test_weekly_episode_lists_open_their_series_and_count_progress(make_foryou, 
 
     monkeypatch.setattr(foryou_mod, "load_awards", list)
     fy = make_foryou(linked=True)
-    monkeypatch.setattr(fy, "watched_ids", list)
+    monkeypatch.setattr(fy, "watched_ids", lambda *_, **__: [])
     monkeypatch.setattr(fy, "_canon", lambda cid: [] if cid != "simpsons-navidad" else [
         {"imdb": "tt0096697:1:1", "kind": "episode", "title": "Especial de Navidad", "year": 1989},
         {"imdb": "tt0096697:7:11", "kind": "episode", "title": "El bebé de mamá", "year": 1995}])
@@ -1312,7 +1312,7 @@ def test_advanced_search_length_and_hiding_what_you_saw_like_the_iphone(make_for
     monkeypatch.setattr(fy.tmdb, "discover_page", lambda kind, **params: (rows, 4))
     monkeypatch.setattr(fy.tmdb, "details", lambda kind, n: {"kind": kind, "imdb": fichas[n][0], "title": str(n), "year": 2020,
                                                               "runtime": fichas[n][1], "overview": "", "poster": None, "backdrop": None})
-    monkeypatch.setattr(fy, "watched_ids", lambda: ["tt4"])
+    monkeypatch.setattr(fy, "watched_ids", lambda *_, **__: ["tt4"])
     got = fy.filtered("series", {"length": "short", "unseen": "hide"})["items"]
     assert [i["meta_id"] for i in got] == ["tt1", "tt3"]  # tt2 dura 55; tt3 sin dato se queda; tt4 ya la viste
 
@@ -1406,8 +1406,8 @@ def test_decide_quality_filters_like_the_iphone(make_foryou, monkeypatch):
     pool = [{"meta_id": f"tt{i}", "kind": "movie" if i < 5 else "series", "title": str(i), "genres": ["drama"], "runtime": 90}
             for i in range(1, 7)]
     pool[3]["rating"] = 8.4  # tt4: Trakt 8.4 (IMDb 6.5)
-    monkeypatch.setattr(fy, "_decide_pool", lambda: pool)
-    monkeypatch.setattr(fy, "watched_ids", list)
+    monkeypatch.setattr(fy, "_decide_pool", lambda *_, **__: pool)
+    monkeypatch.setattr(fy, "watched_ids", lambda *_, **__: [])
     monkeypatch.setattr(type(fy.tmdb), "configured", property(lambda self: True))
     monkeypatch.setattr(fy, "_decide_details", lambda items: {i["meta_id"]: {"rating": 8.1 if i["meta_id"] in ("tt1", "tt5") else 6.5}
                                                               for i in items})
@@ -1462,8 +1462,8 @@ def test_decide_warm_runs_once_at_a_time(make_foryou, monkeypatch):
 
     fy = make_foryou()
     gate, seen = threading.Event(), []
-    monkeypatch.setattr(fy, "_decide_pool", lambda: [{"meta_id": "tt1", "kind": "movie"}])
-    monkeypatch.setattr(fy, "watched_ids", list)
+    monkeypatch.setattr(fy, "_decide_pool", lambda *_, **__: [{"meta_id": "tt1", "kind": "movie"}])
+    monkeypatch.setattr(fy, "watched_ids", lambda *_, **__: [])
     monkeypatch.setattr(fy, "_decide_letterboxd", lambda imdb: (seen.append(imdb), gate.wait(2)))
     assert fy.decide_warm() is False  # nada que calentar
     assert fy.decide_warm(letterboxd=True) is True
@@ -1484,3 +1484,62 @@ def test_decide_endpoint_reads_only_the_iphone_steps():
     assert decide.sources("tmdb,imdb,otra") == {"tmdb", "imdb"} and decide.sources("") == {"imdb", "trakt"}
     assert decide.fame_matches("niche", 6.6, 40, series=True) and not decide.fame_matches("niche", 6.6, 40, series=False)
     assert decide.fame_matches("blockbusters", 5.0, 3000, series=False) and not decide.fame_matches("gems", None, None, False)
+
+
+def test_decide_pool_is_kept_and_served_at_once(make_foryou, monkeypatch):
+    """«Decide por mí» recién abierto (4 dic 2026: ~11 s): las sugerencias se guardan juntas y, guardadas, salen al instante
+    aunque hayan vencido (se renuevan detrás); lo que dijiste «No me interesa» no sale."""
+    fy = make_foryou()
+    calls = []
+    monkeypatch.setattr(fy, "mosaic", lambda: [{"key": "video:tt1", "meta_id": "tt1"}, {"key": "game:x"}])
+    monkeypatch.setattr(fy, "list_items", lambda list_id, kind=None: calls.append(list_id) or [{"key": f"video:{list_id}", "meta_id": list_id}])
+    first = fy._decide_pool()
+    assert [i["meta_id"] for i in first] == ["tt1", "recs", "watchlist", "trend"]  # en orden; el juego sin ficha no entra
+    assert fy.cache.peek("decide:pool") == first
+    monkeypatch.setattr(fy, "list_items", lambda *a, **k: pytest.fail("guardada: no se vuelve a pedir"))
+    fy.services.state.dismiss("video:recs")
+    assert [i["meta_id"] for i in fy._decide_pool()] == ["tt1", "watchlist", "trend"]
+
+
+def test_decide_pool_answers_with_what_arrived_within_its_budget(make_foryou, monkeypatch):
+    """Sin nada guardado, una fuente lenta no detiene a las demás: a los `budget` s se contesta con lo que llegó, y la
+    reserva completa se guarda cuando llega la lenta."""
+    import threading
+
+    fy = make_foryou()
+    gate = threading.Event()
+    monkeypatch.setattr(fy, "mosaic", lambda: [{"key": "video:tt1", "meta_id": "tt1"}])
+
+    def items(list_id, kind=None):
+        if list_id == "trend":
+            gate.wait(5)
+        return [{"key": f"video:{list_id}", "meta_id": list_id}]
+    monkeypatch.setattr(fy, "list_items", items)
+    started = time.monotonic()
+    assert [i["meta_id"] for i in fy._decide_pool(budget=0.3)] == ["tt1", "recs", "watchlist"]
+    assert time.monotonic() - started < 2 and fy.cache.peek("decide:pool") is None
+    gate.set()
+    for _ in range(200):
+        if fy.cache.peek("decide:pool") is not None:
+            break
+        time.sleep(0.02)
+    assert [i["meta_id"] for i in fy.cache.peek("decide:pool")] == ["tt1", "recs", "watchlist", "trend"]
+
+
+def test_warm_prepares_decide_only_without_a_game(make_foryou, monkeypatch):
+    """Al arrancar, la reserva de «Decide por mí» se prepara una sola vez, y no si hay un juego abierto."""
+    import threading
+
+    from orbital.foryou import home
+
+    monkeypatch.setattr(home, "DECIDE_WARM_DELAY", 0)
+    monkeypatch.setattr(home, "PREFETCH_DELAY", 0)
+    for busy, expected in ((lambda: True, []), (lambda: False, ["pool"])):
+        fy = make_foryou()
+        done, asked = threading.Event(), []
+        monkeypatch.setattr(fy, "mosaic", list)
+        monkeypatch.setattr(fy, "_decide_pool", lambda *a, asked=asked, **k: asked.append("pool"))
+        monkeypatch.setattr(fy, "prefetch_art", lambda items, done=done: done.set())
+        fy.warm(busy=busy)
+        assert done.wait(5)
+        assert asked == expected
