@@ -46,6 +46,21 @@ Aplica a cualquier pantalla o pieza que se toque en `ios/App`.
    tope de 600 renglones por archivo) viven en suites distintas y la CI las corre todas.
    *Por qué:* el 18 nov la guía nueva subió con solo `DesignRulesTests` y la CI quedó en rojo cuatro veces seguidas.
 
+9. **Las pruebas de diseño estrictas, las mismas de la TV** (7 dic 2026). Las estáticas corren en la CI con `swift test`:
+   un texto de un renglón se achica (`minimumScaleFactor`) o dice por qué se corta (`.dsClamp("motivo")`), con un tope de
+   lo heredado que solo baja (`testOneLineTextsShrinkOrSayWhyTheyCut`), y en Inicio nunca van dos entradas especiales
+   seguidas (`testHomeNeverTwoSpecialEntriesInARow`). Las de interfaz (la CI solo las compila) se corren en la Mac antes de
+   decir «listo», con tiempo límite:
+   - A1 `ContrasteSobreArteUITests`: texto sobre arte ≥ 4,5:1 contra el 5 % más claro del arte (`-ds-sin-texto`).
+   - A2 `TextoCortadoUITests`: ningún texto cortado (medidor `-ds-medir-cortes`, con su autoprueba de tres cortes).
+   - B1 `TeclasCentradasUITests`: la tinta de cada glifo al centro de su placa ±0,5 pt (galería `-ds-galeria-glifos`).
+   - B3/B7 `RitmoUITests`: del título de la fila (`row-head`) a lo primero (`row-body`) lo mismo en todas (≤ 1 pt), y lo
+     primero en el margen del título (±0,5 pt).
+   - B4 `CentradoUITests`: lo casi centrado va al centro ±1 pt. B6 `EncimadosUITests`: nada que se toca, encimado a medias.
+   Variantes: 17 Pro iOS 27, SE y «Orbital QA Duo» cerrado (`-destination`); en el SE, letra L, XXXL y AX-XL
+   (`TEST_RUNNER_DS_LETRA=L|XXXL|AX-XL`); claro y oscuro (`TEST_RUNNER_DS_MODO=light|dark`); siempre con `-demo`. Si una
+   prueba encuentra un defecto, se arregla o queda en su lista de heredados que solo baja; nunca se sube un tope.
+
 Lo que se corrige y puede repetirse se vuelve regla del repo con su prueba (regla 16 de la casa); las reglas de diseño
 viven en `docs/ios-interfaz.md`. Para quien dirige agentes: todo en primer plano con tiempo límite y, a lo más, tres
 agentes con simulador a la vez.

@@ -118,9 +118,11 @@ struct DSChapterHead<Accessory: View>: View {
             }
             if let title { title.recipe(.title).lineLimit(2).accessibilityAddTraits(.isHeader) }
         }
-        .padding(.horizontal, DS.Space.gutter)
-        // Solo el rótulo (y su título) se leen juntos; un control al lado se toca por su cuenta.
+        // Solo el rótulo (y su título) se leen juntos; un control al lado se toca por su cuenta. Antes del margen: el cuadro
+        // que lee RitmoUITests empieza donde empieza el rótulo (B7), no en la orilla.
         .accessibilityElement(children: Accessory.self == EmptyView.self ? .combine : .contain)
+        .accessibilityIdentifier("row-head")
+        .padding(.horizontal, DS.Space.gutter)
     }
 }
 

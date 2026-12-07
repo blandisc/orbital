@@ -7,8 +7,17 @@ import OrbitalCore
 extension Text {
     /// Aplica una receta de texto con su color por omisión.
     func recipe(_ recipe: DS.TextRecipe, color: Color? = nil) -> some View {
-        font(recipe.font).foregroundStyle(color ?? recipe.defaultColor)
+        // Con `-ds-sin-texto` (A1) el texto queda transparente; con `-ds-medir-cortes` (A2), medido (`DSCutMeter`).
+        font(recipe.font).foregroundStyle(DSCutMeter.hideText ? Color.clear : color ?? recipe.defaultColor)
+            .modifier(DSCutMeasure(text: font(recipe.font)))
     }
+}
+
+extension View {
+    /// Un texto de un renglón que se corta a propósito, sin achicarse (un nombre de archivo, una ruta): el motivo queda escrito
+    /// junto al corte y `DesignRulesTests.testOneLineTextsShrinkOrSayWhyTheyCut` lo acepta. No cambia nada de lo que se ve.
+    /// Con el medidor de cortes (`-ds-medir-cortes`), ese texto no cuenta como cortado.
+    func dsClamp(_ reason: String) -> some View { environment(\.dsClamped, true) }
 }
 
 extension DS.TextRecipe {
@@ -558,6 +567,7 @@ struct FoldingText: View {
     var body: some View {
         VStack(alignment: alignment, spacing: DS.Space.s1) {
             Text(verbatim: text).recipe(recipe, color: color).lineLimit(open ? nil : lines)
+                .dsClamp("se pliega a propósito; «más» la abre")
                 .multilineTextAlignment(alignment == .center ? .center : .leading)
                 .background(alignment: .topLeading) {
                     Text(verbatim: text).recipe(recipe).fixedSize(horizontal: false, vertical: true).hidden()

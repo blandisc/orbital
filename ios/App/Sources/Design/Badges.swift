@@ -233,6 +233,7 @@ struct DSSectionHead: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("row-head")
     }
 
     private var sectionTitle: some View { sectionTitle(chevron: chevron) }
@@ -294,6 +295,7 @@ struct DSSectionHead: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("row-head")   // B3/B7: RitmoUITests mide del título a lo primero de su fila
     }
 }
 

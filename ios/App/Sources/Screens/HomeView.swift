@@ -88,14 +88,14 @@ struct HomeView: View {
     }
 
     /// Las filas de abajo, escalonadas: lo que sale de tus series, sugerencias, «Porque viste», canales, Top 10 y Mi lista.
-    @ViewBuilder private func lowerRows(_ model: HomeModel, kind: String?, picks: [Suggestion], pending: [Suggestion]) -> some View {
-        // Lo que sale de tus series (solo series: con «Películas» en la barra, no se pinta). En el tablero va en el panel, bajo
-        // «Seguir viendo» (Fernando, 22 nov 2026).
+    @ViewBuilder private func lowerRows(_ model: HomeModel, kind: String?, picks: [Suggestion], pending: [Suggestion], continuing: [HomeItem]) -> some View {
+        let after = board /* «Decide por mí» tras la primera fila que se pinta (`HomeDecideSlot`) */ || !(!WindowMetrics.roomy || continuing.isEmpty || HomeBoard.duo) ? -1 : kind != "movie" && !model.timeline.isEmpty ? 0 : !picks.isEmpty ? 1 : model.hasAnyTop ? 3 : 4
+        // Lo que sale de tus series (solo series). En el tablero va en el panel, bajo «Seguir viendo» (Fernando, 22 nov 2026).
         if kind != "movie", !model.timeline.isEmpty, !board {
             ReleaseTimeline(airings: model.timeline, onOpen: { openTitle = $0 }, onCalendar: { showingCalendar = true })
                 .entrance("home:timeline", order: 0)   // las filas de abajo entran escalonadas
         }
-        // Tus recomendaciones de Trakt.
+        if after == 0 { HomeDecideSlot { openTitle = $0 } }
         if !picks.isEmpty {
             Rail(title: "Sugerencias para ti", route: HomeListRoute(id: "foryou"), eyebrow: Text("Recomendadas por Trakt"), quiet: true) {
                 // Mantener el dedo abre el menú, como en Explorar (antes no había menú: al soltar se abría la ficha).
@@ -103,9 +103,12 @@ struct HomeView: View {
             }
             .entrance("home:picks", order: 1)
         }
+        if after == 1 { HomeDecideSlot { openTitle = $0 } }
         // El momento vive en Explorar; la saga volvió a Inicio bajo «Seguir viendo» (SG-D1, 7 dic 2026).
         if model.hasAnyTop { HomeTopTen(model: model, topMovies: $topMovies).entrance("home:top", order: 3) }
+        if after == 3 { HomeDecideSlot { openTitle = $0 } }
         HomeBecause(model: because.model, kind: kind).entrance("home:because", order: 4)
+        if after == 4 { HomeDecideSlot { openTitle = $0 } }
         if kind != "movie" {   // solo series; la dona de «Un Simpson al azar» va en su encabezado (I9)
             HomeChannels(model: channels.model, simpsons: env.services.capabilities.personal ? { rollingSimpsons = true } : nil, simpsonsZoom: simpsonsZoom).entrance("home:channels", order: 4)
         }
@@ -136,7 +139,7 @@ struct HomeView: View {
         return ShelfStack(lazy: Self.lazyPage, spacing: DS.Layout.betweenSections) {
             topCards(model)
             if board, !model.spotlight.isEmpty { boardTop(model, continuing: continuing, kind: kind); HomeSaga(onOpen: { openTitle = $0 }) } else { cinema(model, continuing: continuing) }
-            lowerRows(model, kind: kind, picks: picks, pending: pending)
+            lowerRows(model, kind: kind, picks: picks, pending: pending, continuing: continuing)
         }
         // El ancho es el de la columna (I2, `WindowMetrics.column`): si una fila pide más (letra grande, el SE), no empuja la página.
         // Ni `containerRelativeFrame` ni medir el ScrollView: con el control abierto los dos cuentan el panel (docs/ios-interfaz.md).
@@ -174,9 +177,6 @@ struct HomeView: View {
             }
             HomeSaga(onOpen: { openTitle = $0 })   // SG-D1 (7 dic 2026): la saga, justo después de «Seguir viendo»
             if GamesTab.isOn { HomeGamesSection() }   // UX2-A: tus juegos, debajo de «Seguir viendo» (solo si jugaste estas dos semanas)
-            // «Decide por mí», la misma puerta de Explorar bajo «Seguir viendo» (DE2, 13 nov 2026). C6: con espacio, una tarjeta al
-            // final de «Seguir viendo» (sola si no hay nada a medias).
-            if !WindowMetrics.roomy || continuing.isEmpty || HomeBoard.duo { DecideHomeRow(compact: WindowMetrics.roomy && !HomeBoard.duo) { openTitle = $0 }.frame(maxWidth: HomeBoard.duo ? nil : WindowMetrics.roomy ? DS.HomeBoard.decideWidth + 2 * DS.Space.gutter : nil, alignment: .leading).padding(.horizontal, WindowMetrics.roomy && !HomeBoard.duo ? DS.Space.gutter : 0) }   // el Duo abierto: a lo ancho, partida en el pliegue (`DecideDoor`)
     }
 
     /// MI2 · II1 (`HomeBoard`): la portada en dos tercios y, a su derecha, lo tuyo: lo que tienes a medias, lo nuevo de tus series y «Decide por mí».

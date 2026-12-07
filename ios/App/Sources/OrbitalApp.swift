@@ -30,6 +30,7 @@ struct OrbitalApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .overlay { DSCutProbe() }   // A1/A2: el medidor de texto cortado (solo con sus banderas de prueba)
                 .environment(env)
                 .environment(\.locale, env.uiLocale)
                 .environment(\.debridTVNotices, env.services.debridRequests.notifiesTVRequests)   // R14-B: «¿Qué es esto?» lo dice

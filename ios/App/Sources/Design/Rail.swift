@@ -29,6 +29,7 @@ struct Rail<Content: View>: View {
                 if let route {
                     NavigationLink(value: route) { DSSectionHead(title: Text(title), trailing: trailing.map { Text($0) }, count: count, chevron: true, source: source, eyebrow: eyebrow, quiet: quiet) }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("row-head")   // el enlace se queda con el id del encabezado de adentro
                 } else {
                     DSSectionHead(title: Text(title), trailing: trailing.map { Text($0) }, count: count, source: source, eyebrow: eyebrow, quiet: quiet)
                 }
@@ -42,6 +43,7 @@ struct Rail<Content: View>: View {
             .scrollTargetBehavior(.viewAligned)
             .pagingArrows()   // C4: ‹ › con el puntero
             .edgeBump()   // al final de la fila, un golpe suave en la mano
+            .accessibilityElement(children: .contain).accessibilityIdentifier("row-body")   // B3/B7: lo primero de la fila (RitmoUITests)
         }
     }
 }
