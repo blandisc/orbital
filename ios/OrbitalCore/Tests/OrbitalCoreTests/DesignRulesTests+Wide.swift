@@ -145,8 +145,8 @@ extension DesignRulesTests {
         XCTAssertTrue(screens.contains("static var emblem: CGFloat { 70 * PlatformFan.scale }"), "El emblema crece con su tarjeta")
         XCTAssertTrue(try code("ListsView.swift").contains("await model.loadRankings(hub)"), "Cada plataforma pide su ranking si llega vacía (Prime Video salía en blanco)")
         XCTAssertTrue(home.contains("static func width(count: Int) -> CGFloat {"), "Canales llena el renglón en la Mac")
-        // El puesto es el de lo que ves: con el del ranking mezclado, al quedarse con las series brincaba del 4 al 6.
-        XCTAssertTrue(try code("HomeTopTen.swift").contains("RankedPosterCard(rank: i + 1,"), "El Top 10 se numera dentro de lo que ves")
+        // EN-6A (7 dic 2026): el puesto oficial de Netflix (por tipo) no se renumera; uno mezclado se cuenta (HomeModel.officialRanks).
+        XCTAssertTrue(try code("HomeTopTen.swift").contains("RankedPosterCard(rank: ranks[i],"), "El Top 10 lleva el puesto de HomeModel.officialRanks")
         XCTAssertTrue(try code("DecideDoor.swift").contains("struct DecideStrip: View"), "La entrada de «Decide por mí» se asoma en la Mac")
         // «Ver todas» solo cuando ya no caben (Fernando, 22 nov 2026: «hay más espacio y todavía sale ver todas»): la repisa de
         // Colecciones cuenta los lugares a lo ancho y no se desliza.

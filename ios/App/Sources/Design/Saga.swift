@@ -26,8 +26,7 @@ struct SagaRow: View {
                 if !wide { playButton }
             }
             .padding(.horizontal, DS.Space.gutter)
-            if wide { SagaNextHero(part: saga.next, name: name(saga.next),
-                                    logo: titleName.logo(String(format: ForYou.metahubLogo, saga.next.imdb), for: saga.next.title, id: saga.next.imdb, kind: "movie"), play: { play(saga.next) }).padding(.horizontal, DS.Space.gutter) }
+            if wide { SagaNextHero(part: saga.next, name: name(saga.next), play: { play(saga.next) }).padding(.horizontal, DS.Space.gutter) }
             posters
         }
         .accessibilityElement(children: .contain)
@@ -69,6 +68,8 @@ struct SagaRow: View {
                 .scrollTargetLayout()
                 .padding(.horizontal, DS.Space.gutter)
             }
+            .pagingArrows()
+            .rowEdge(.bleeds)
             .onAppear { proxy.scrollTo(scrollStart, anchor: .leading) }
             }
         }
@@ -135,7 +136,7 @@ struct SagaSteps: View {
                         .stroke(DS.text.opacity(DS.Entrada.stepTrackOpacity), lineWidth: DS.Entrada.stepLine)
                     if reached > 0 {
                         Path { p in p.move(to: CGPoint(x: x(0), y: y)); p.addLine(to: CGPoint(x: x(reached), y: y)) }
-                            .stroke(DS.eyebrow, lineWidth: DS.Entrada.stepLine)
+                            .stroke(DS.fresh, lineWidth: DS.Entrada.stepLine)
                     }
                 }
                 ForEach(Array(parts.enumerated()), id: \.element.id) { i, p in
@@ -151,11 +152,11 @@ struct SagaSteps: View {
         let d = DS.Entrada.stepDot
         if p.watched {
             Image(systemName: "checkmark").font(DS.TextRecipe.badge.font).foregroundStyle(DS.onSolidPrimary)
-                .frame(width: d, height: d).background(Circle().fill(DS.eyebrow))
+                .frame(width: d, height: d).background(Circle().fill(DS.fresh))
         } else if p.id == next.id {
-            Image(systemName: "play.fill").font(DS.TextRecipe.badge.font).foregroundStyle(DS.eyebrow)
+            Image(systemName: "play.fill").font(DS.TextRecipe.badge.font).foregroundStyle(DS.fresh)
                 .frame(width: d, height: d).background(Circle().fill(DS.bg))
-                .overlay(Circle().strokeBorder(DS.eyebrow, lineWidth: DS.Entrada.stepLine))
+                .overlay(Circle().strokeBorder(DS.fresh, lineWidth: DS.Entrada.stepLine))
         } else {
             Circle().strokeBorder(DS.text.opacity(DS.Entrada.stepTrackOpacity), lineWidth: DS.Entrada.stepLine)
                 .background(Circle().fill(DS.bg)).frame(width: d, height: d)
@@ -167,9 +168,8 @@ struct SagaSteps: View {
 struct SagaNextHero: View {
     let part: SagaPart
     let name: String
-    /// El logo solo si dice lo mismo que el nombre en tu idioma (`titleName.logo`): nada de logo en inglés sobre un nombre en español.
-    let logo: String?
     let play: () -> Void
+    @Environment(\.titleName) private var titleName
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             PosterView(url: String(format: ForYou.metahubBackground, part.imdb), title: name, aspect: DS.Poster.stillAspect,
@@ -177,8 +177,9 @@ struct SagaNextHero: View {
             ArtVeil(kind: .bottom, at: 0.4, strength: .soft)
             HStack(alignment: .bottom, spacing: DS.Space.s4) {
                 VStack(alignment: .leading, spacing: DS.Space.s1) {
-                    TitleLogo(url: logo, title: name)
+                    TitleLogo(url: titleName.logo(String(format: ForYou.metahubLogo, part.imdb), for: part.title, id: part.imdb, kind: "movie"), title: name)  // el logo solo si dice tu nombre
                         .frame(maxWidth: DS.Entrada.landscapeWidth * DS.Entrada.logoWidthShare, maxHeight: DS.Entrada.logoHeight, alignment: .bottomLeading)
+                        .onArt()
                     if let data = Self.data(part) { Text(verbatim: data).recipe(.data, color: DS.text) }
                 }
                 Spacer(minLength: 0)
