@@ -133,6 +133,11 @@ struct BrowseView: View {
         // ya con texto, no se veía qué buscaste. Al bajar por los resultados se va con la barra de arriba y vuelve al subir.
         .systemSearch($query, isPresented: $searching, focused: $typing)
         .onTabHidden { hidden in if hidden, typing { typing = false } }   // la baraja de la Mac: escondida suelta el cursor (lo que escribes en otra pestaña caía aquí)
+        .onChange(of: ui.searchText, initial: true) { _, text in
+            guard let text else { return }
+            ui.searchText = nil
+            query = text
+        }
         .onChange(of: ui.focusSearch, initial: true) { _, wants in
             guard wants else { return }
             ui.focusSearch = false

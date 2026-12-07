@@ -122,9 +122,7 @@ public final class MatchDeckModel: ObservableModel {
     }
 
     nonisolated static func hash(_ s: String) -> UInt64 {
-        var x = s.utf8.reduce(14_695_981_039_346_656_037) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }   // FNV-1a
-        x ^= x >> 33; x = x &* 0xff51_afd7_ed55_8ccd; x ^= x >> 33   // mezcla final: un día distinto cambia todo el orden
-        return x
+        Motor.hash(s)   // FNV-1a con mezcla final: el mismo del motor fresco y de `fnv_order` en la TV
     }
 
     private func rebuild() {

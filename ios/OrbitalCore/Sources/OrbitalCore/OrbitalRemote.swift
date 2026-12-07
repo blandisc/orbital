@@ -175,6 +175,11 @@ public struct OrbitalRemote: Sendable {
             "token": .string(token), "language": .string(language), "sandbox": .bool(sandbox)]).serialized())
     }
 
+    /// FR-1 B: lo que el iPhone mostró sin TV, en lotes con su id y su momento (idempotente: la TV dice `merged` y `known`).
+    public func foryouImpressions(lots: [MotorImpressions.Lot]) async throws -> JSON? {
+        try await send("api/foryou/impressions", method: "POST", body: JSON.object(["lots": .array(lots.map(\.json))]).serialized())
+    }
+
     public func foryouDismiss(key: String) async throws {
         _ = try await send("api/foryou/dismiss", method: "POST", body: JSON.object(["key": .string(key)]).serialized())
     }

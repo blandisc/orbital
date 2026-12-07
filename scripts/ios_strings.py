@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    # T10-1 B: el puesto del Top 10 sin IMDb lleva a Buscar (7 dic 2026).
+    "%lld. %@. Buscar": "%lld. %@. Search",
     # Vista previa del control (4 dic 2026).
     "Vista previa del control": "Controller preview", "Con el mando, sin botones": "Using a controller, no buttons",
     "Botones al %lld por ciento": "Buttons at %lld percent", "Sin botones": "No buttons",

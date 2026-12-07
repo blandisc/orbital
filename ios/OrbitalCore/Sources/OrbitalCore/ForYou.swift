@@ -20,12 +20,14 @@ public actor ForYou {
     let trakt: Trakt?   // ForYou+Relevance
     private let tmdb: Tmdb?
     /// Las listas con puesto (Top 10 de Netflix, tendencias de JustWatch), calculadas en el iPhone.
-    private let charts: Charts?
+    let charts: Charts?   // ForYou+Motor
     /// Tus complementos de Stremio (sus catálogos son estantes) y con qué pedir cada catálogo.
     private let addons: AddonRegistry?
     let http: HTTPClient?
     private let region: @Sendable () -> String
     let kv: KeyValueStore
+    /// Lo que el motor fresco ya te mostró (sin TV lo guarda el iPhone y lo manda en lote al volver la TV).
+    public nonisolated let impressions: MotorImpressions
     let clock: @Sendable () -> Date   // ForYou+Relevance
     private var cache: [String: (expires: Date, value: Any)] = [:]
     /// Lo que ya se está pidiendo: otra llamada igual espera esa misma respuesta (el actor atiende otra llamada mientras
@@ -39,6 +41,7 @@ public actor ForYou {
                 region: @escaping @Sendable () -> String, kv: KeyValueStore, clock: @escaping @Sendable () -> Date = { Date() }) {
         self.trakt = trakt; self.tmdb = tmdb; self.charts = charts; self.addons = addons; self.http = http
         self.region = region; self.kv = kv; self.clock = clock
+        impressions = MotorImpressions(kv: kv)
         dismissed = Set(kv.data("foryou-dismissed").flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? [])
         unseeded = Set(kv.data("foryou-unseeded").flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? [])
     }
@@ -211,23 +214,6 @@ public actor ForYou {
         listID == "watchlist" || listID == favoritesList || listID.hasPrefix("list:")
     }
 
-    /// «Porque viste X»: lo último que viste (película o serie) y lo que Trakt relaciona con él, sin lo que ya descartaste.
-    ///
-    /// Sin elegir, cambia solo: cada día con otro de lo último que viste (antes era siempre lo más reciente, y si veías la
-    /// misma serie varios días se quedaba clavado). `seed` (un id de IMDb): «Porque vi esto», el que elegiste tú.
-    public func becauseYouWatched(seed chosen: String? = nil, calendar: Calendar = .current) async -> (seed: TraktEntry, items: [Suggestion])? {
-        let seeds = await recentSeeds()
-        guard !seeds.isEmpty else { return nil }
-        let start: Int
-        if let chosen, let i = seeds.firstIndex(where: { $0.imdb == chosen }) { start = i }
-        else { start = (calendar.ordinality(of: .day, in: .era, for: clock()) ?? 0) % min(seeds.count, Self.becauseRotation) }
-        // Si el elegido no tiene relacionados, el siguiente.
-        for seed in seeds[start...] + seeds[..<start] {
-            if let found = await related(to: seed) { return found }
-        }
-        return nil
-    }
-
     /// Lo último que viste (títulos distintos): de dónde sale «Porque viste» y lo que se puede elegir.
     public func recentSeeds() async -> [TraktEntry] {
         // Sin historial en Trakt (o sin Trakt): lo que te gusta según la guía (H1).
@@ -296,9 +282,9 @@ public actor ForYou {
         if listID.hasPrefix("addon:"), let entry = await addonCatalogs().first(where: { $0.id == listID }) {
             return try await remember("\(listID):\(kind)", ttl: Self.recsTTL) { try await self.addonItems(entry, kind: kind) }
         }
-        if let charts, listID == "chart:netflix" { return try await charts.netflix(kind: kind).map { chartSuggestion($0, kind: kind, platform: "Netflix") } }
+        if let charts, listID == "chart:netflix" { return try await charts.netflix(kind: kind).filter { !$0.isGap }.map { chartSuggestion($0, kind: kind, platform: "Netflix") } }
         if let charts, listID.hasPrefix("jw:"), let p = Charts.justWatchPlatforms.first(where: { "jw:\($0.brand)" == listID }) {
-            return try await charts.justWatch(brand: p.brand, kind: kind).map { chartSuggestion($0, kind: kind, platform: p.name) }
+            return try await charts.justWatch(brand: p.brand, kind: kind).filter { !$0.isGap }.map { chartSuggestion($0, kind: kind, platform: p.name) }
         }
         throw TraktError.invalid("Lista desconocida")
     }
@@ -519,13 +505,18 @@ public actor ForYou {
         }
         let batches = await withTaskGroup(of: (Int, [Suggestion]).self) { group in
             for (i, source) in sources.enumerated() {
-                group.addTask { (i, Array(((try? await self.suggestions(listID: source.0, kind: source.1)) ?? []).prefix(Self.mosaicPerSource))) }
+                group.addTask { (i, (try? await self.suggestions(listID: source.0, kind: source.1)) ?? []) }
             }
             var out = [[Suggestion]](repeating: [], count: sources.count)
             for await (i, b) in group { out[i] = b }
             return out
         }
-        let mosaic = Self.interleave(batches, limit: Self.mosaicSize)
+        // Motor fresco: sin lo que ya viste, Tops y tendencias a lo más el 30 %, rotado por turno y por cansancio.
+        let turn = Self.localTurn(clock())
+        let watched = await motorWatched()
+        let motorBatches = zip(sources, batches).map { Motor.Batch(top: !Self.isOwnSource($0.0.0), items: $0.1) }
+        let mosaic = Motor.arrangeMosaic(motorBatches, games: [], turn: turn.number, fatigue: impressions.fatigue(turnStart: turn.start),
+                                         watched: watched, hidden: Array(dismissed), size: Self.mosaicSize, perSource: Self.mosaicPerSource)
         if !mosaic.isEmpty { kv.set(Self.mosaicKey, data: try? JSONEncoder().encode(mosaic.map(SavedSuggestion.init))) }
         return mosaic
     }
@@ -544,6 +535,9 @@ public actor ForYou {
     }
 
     static let mosaicKey = "foryou-mosaic"
+
+    /// Lo tuyo (recomendaciones, watchlist, lo que sigues, tus listas); lo demás (tendencias, plataformas) cuenta como Top.
+    static func isOwnSource(_ listID: String) -> Bool { ["recs", "watchlist", "mine"].contains(listID) || listID.hasPrefix("list:") }
 
     /// Una lista de sugerencias para guardar en el teléfono (Inicio la enseña al abrir mientras llega la nueva).
     public static func encode(_ list: [Suggestion]) -> Data? { try? JSONEncoder().encode(list.map(SavedSuggestion.init)) }

@@ -30,6 +30,8 @@ final class AppUI {
     /// dos veces y VoiceOver los leería dos veces).
     var coverShowsNotices = false
     var openTab: Int?
+    /// T10-1 B: lo que Buscar escribe al abrirse (el nombre de un puesto del Top 10 que no se pudo abrir).
+    var searchText: String?
     /// Un aviso de descargas, «Ver en Descargas» o «Tus pedidos»: Biblioteca abre en su parte «Descargas» (no donde la dejaste).
     var showDownloads = false
     /// Tocaste el aviso «Ya está…» o «Sigue sin bajar» de un pedido a Real-Debrid: Biblioteca › Descargas abre con la hoja de

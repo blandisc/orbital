@@ -19,7 +19,7 @@ public final class ParaTiModel: ObservableModel {
     public enum Source: Equatable, Sendable { case console, phone }
 
     /// Abre en Listas (lo que más se usa); el mosaico, con el botón de arriba.
-    public var mode: Mode = .lists { didSet { if mode != oldValue { changed() } } }
+    public var mode: Mode = .lists { didSet { if mode != oldValue { modeChanged() } } }
     public private(set) var mosaic: [Suggestion] = [] { didSet { if mosaic != oldValue { changed() } } }
     public private(set) var lists: [ForYouList] = [] { didSet { if lists != oldValue { hubsMemo = nil; changed() } } }
     /// Los estantes del feed de Listas, en su orden (`ShelfPlanner`). Los vacíos se descartan al terminar de cargar.
@@ -38,6 +38,7 @@ public final class ParaTiModel: ObservableModel {
     /// relacionados). «Por lo que viste», con su mazo para elegir, vive en Inicio (`BecauseModel`).
     public private(set) var because: (seed: TraktEntry, items: [Suggestion])? { didSet { if because?.seed.imdb != oldValue?.seed.imdb || because?.items != oldValue?.items { changed() } } }
     /// «Nuevo en tus plataformas» (TMDB): series con episodios recientes y películas recién llegadas, de tus plataformas.
+    var motor = MotorState() { didSet { if motor != oldValue { changed() } } }   // motor fresco (ParaTiModel+Motor.swift)
     public private(set) var newOnPlatforms: [Suggestion] = [] { didSet { if newOnPlatforms != oldValue { changed() } } }
     /// El porqué de cada título en un póster (lo más fuerte: que sale pronto, o su puesto en una plataforma), por IMDb.
     public private(set) var badges: [String: PosterBadge] = [:] { didSet { if oldValue != badges { changed() } } }
@@ -46,7 +47,7 @@ public final class ParaTiModel: ObservableModel {
     public private(set) var isGeneric = false { didSet { if isGeneric != oldValue { changed() } } }
     /// De dónde vino lo que se ve ahora: la pantalla lo enseña en un pie discreto.
     public private(set) var source: Source = .phone { didSet { if source != oldValue { changed() } } }
-    private let services: Services
+    let services: Services
 
     public init(_ services: Services) {
         self.services = services
@@ -224,7 +225,7 @@ public final class ParaTiModel: ObservableModel {
         // Tus listas de Letterboxd las lee el iPhone (la consola no las conoce): van con las de la consola.
         let newLists = consoleLists + (await forYou.letterboxdLists())
         async let fetchedKeys = try? remote.watchlistKeys()
-        async let fetchedBecause = forYou.becauseYouWatched()
+        async let fetchedBecause = consoleBecause(remote, forYou)
         async let fetchedAirings = try? forYou.calendar()   // el calendario sale de tu Trakt (la consola trae la lista «estrenos», que aquí no se pinta como estante)
         if source != .console, !railItems.isEmpty { railItems = [:] }   // venía del iPhone: los estantes de la otra fuente no se mezclan
         source = .console
@@ -332,7 +333,7 @@ public final class ParaTiModel: ObservableModel {
         }
     }
 
-    private func phoneBecause(_ forYou: ForYou) async { because = await forYou.becauseYouWatched() }
+    private func phoneBecause(_ forYou: ForYou) async { await refreshMotor(forYou, console: nil); because = await forYou.becauseYouWatched() }
 
     /// Con pocas sugerencias el mosaico repetía la misma portada en toda la pantalla: se completa con lo que ya
     /// trajeron los estantes (alternados, sin repetir) y, si aún faltan, con lo que está en tendencia en Trakt.
