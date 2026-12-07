@@ -88,7 +88,7 @@
   line-height: var(--leading-title); text-shadow: var(--shadow-text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Cada póster entero, en 2:3 (4 dic 2026: llenando el ancho, la caja era más ancha que el póster y el recorte se comía el
    nombre impreso abajo: el tercero de «De miedo» quedaba como una silueta muda). */
-.band__track { --card-focus-scale: 1.1; flex: none; height: calc(var(--band-poster) + var(--band-focus-room)); display: flex; align-items: flex-end; gap: var(--space-4); padding-top: var(--band-focus-room); }
+.band__track { --card-focus-scale: var(--focus-scale-md); flex: none; height: calc(var(--band-poster) + var(--band-focus-room)); display: flex; align-items: flex-end; gap: var(--space-4); padding-top: var(--band-focus-room); }
 .band__poster { position: relative; flex: none; height: var(--band-poster); aspect-ratio: 2 / 3; min-height: 0; padding: 0; border: 0; overflow: hidden; cursor: pointer; border-radius: var(--card-radius);
   background: var(--color-surface); box-shadow: var(--edge-hairline); opacity: var(--opacity-near);
   transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out); }
