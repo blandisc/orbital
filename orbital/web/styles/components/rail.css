@@ -66,7 +66,7 @@
   --rail-tile: var(--rail-tile-current); opacity: 1; color: var(--color-text);
   /* Sin color propio (las listas), un tono apagado: el blanco es solo del foco. */
   background: radial-gradient(circle at 50% 30%, color-mix(in oklab, var(--glow, var(--color-text-muted)) 30%, transparent), var(--color-surface-raised) 75%);
-  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--glow, var(--color-hairline-strong)) 50%, var(--color-hairline-strong));
+  box-shadow: var(--ring-mid) color-mix(in oklab, var(--glow, var(--color-hairline-strong)) 50%, var(--color-hairline-strong));
 }
 .is-focused.rail__item .rail__tile { opacity: 1; color: var(--color-text); box-shadow: var(--focus-lift); transform: scale(var(--tile-focus-scale)); }
 .rail--open .rail__tile { opacity: var(--opacity-text); }
@@ -93,7 +93,7 @@
 }
 /* El dato de una categoría pasa a un segundo renglón si no cabe, nunca con «…» (M5, 6 dic 2026: con letra muy grande en la
    Legion Go se cortaban «Se cierran tras 1 hora», «Voz: sin usar todavía», «2 de 3 conectadas», «Revisar y actualizar»). */
-.rail__meta { color: var(--color-text-faint); font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); line-height: var(--leading-title); text-wrap: balance; }
+.rail__meta { color: var(--color-text-faint-on-art); font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); line-height: var(--leading-title); text-wrap: balance; }
 .rail__item--current .rail__name { color: var(--color-text); }
 .is-focused.rail__item .rail__name { color: var(--color-text); } /* D2-B: el foco se ve por el color, sin negrita */
 .is-focused.rail__item .rail__meta { color: var(--color-text-muted); }

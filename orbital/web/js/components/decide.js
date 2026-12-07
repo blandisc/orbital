@@ -254,12 +254,12 @@ export function createDecide({ load, skip, warm = null, dismiss = null, unskip =
     }), canReroll() && h("button", { class: ["card", "decide__filters", "decide__reroll"], type: "button", tabindex: "-1",
       "aria-label": "Otras tres", style: { "--ratio": .9 }, onClick: () => press(REROLL()) },
       h("span", { class: "decide__filters-icon", "aria-hidden": "true" }, svg(ICONS.refresh)),
-      h("span", { class: "decide__filters-name" }, "Otras tres"),
+      h("span", { class: "decide__filters-name" }, h("span", { class: "decide__filters-word" }, "Otras tres")),
       h("small", { class: "decide__filters-text" }, "Tres nuevas")),
     h("button", { class: ["card", "decide__filters"], type: "button", tabindex: "-1", "aria-label": "Filtros", style: { "--ratio": .9 },
       onClick: () => press(FILTERS()) },
       h("span", { class: "decide__filters-icon", "aria-hidden": "true" }, svg(ICONS.sliders)),
-      h("span", { class: "decide__filters-name" }, "Filtros", summary.count > 0 && h("span", { class: "decide__filters-count" }, String(summary.count))),
+      h("span", { class: "decide__filters-name" }, h("span", { class: "decide__filters-word" }, "Filtros"), summary.count > 0 && h("span", { class: "decide__filters-count" }, String(summary.count))),
       h("small", { class: "decide__filters-text" }, summary.text)));
   }
 

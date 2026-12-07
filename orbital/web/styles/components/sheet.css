@@ -5,8 +5,13 @@
 .sheet__panel {
   display: flex; flex-direction: column;
   width: min(var(--sheet-width), 100vw); overflow-y: auto;
-  padding: var(--space-8) var(--space-6) var(--space-6);
+  padding: var(--space-6);
 }
+/* G1 (7 dic 2026): lo primero de la hoja empieza en la mayúscula, así el aire de arriba es el de los lados y el de abajo (antes
+   --space-8 más el interlineado: 54 px arriba contra 44 abajo a 1080). La migaja se recorta a su mayúscula; el título, que
+   recorta sus renglones (line-clamp) y no puede recortarse sin cortar los acentos, sube lo que guarda sobre ella. */
+.sheet__back { text-box: trim-start cap alphabetic; }
+.sheet__back[hidden] + .sheet__title { margin-top: calc(-1 * var(--cap-room-title)); }
 /* «¿Qué es esto?» (paridad con DSExplainerCard/DSIconTile del iPhone): cada idea con su cuadro de color, el símbolo en su
    color sobre ese color al 18 %, más grande que el ícono de siempre y centrado con el título y la explicación. */
 [data-tint="library"] { --tint: var(--tint-library); }
@@ -93,6 +98,11 @@
 .sheet__icon .icon, .sheet__icon svg { width: var(--row-glyph); height: var(--row-glyph); max-width: 100%; }
 .sheet__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .sheet__label { min-width: 0; line-height: var(--leading-snug); }
+/* G1: el nombre y su ayuda se centran en el renglón por su tinta (de la mayúscula de arriba a la base de abajo); antes la ayuda,
+   más chica, dejaba 3 px más abajo que arriba. */
+.sheet__text > :first-child { text-box: trim-start cap alphabetic; }
+.sheet__text > :last-child { text-box: trim-end cap alphabetic; }
+.sheet__text { padding-block: var(--space-1); } /* lo que el recorte quita, de vuelta y parejo: el renglón no se aprieta */
 .sheet__hint { margin-left: auto; padding-left: var(--space-4); color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Una pista que es una tecla («También con X», MN-A): con el dedo no hay teclas, no se enseña. */
 [data-input="touch"] .sheet__hint--key { display: none; }

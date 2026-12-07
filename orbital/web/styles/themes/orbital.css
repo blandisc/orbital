@@ -23,6 +23,12 @@
      iPhone), para que no cambie según lo que tenga atrás. ≥ 4,5:1 sobre el fondo, la superficie y la superficie alta (4,7 la
      más clara). Antes había cinco tintas: el blanco al 62 % (faint-strong) se fue a --color-text-muted. */
   --color-text-faint: #868687;
+  /* G3 (7 dic 2026): la tenue y el rojo de peligro, como texto, sobre el color del arte o el vidrio (las pantallas, el pie,
+     las hojas). Los de arriba solo llegan a 4,5:1 sobre el grafito opaco (la tenue daba 3,5 en una hoja sobre un arte
+     amarillo; el rojo, 3,7). Como el iPhone (PhoneRole.faintOnArt), sobre el arte van unos más claros;
+     tests/web/design-guards.test.mjs los calcula con cada tono de color.js. */
+  --color-text-faint-on-art: var(--palette-ink-300);
+  --color-danger-text: color-mix(in oklab, var(--color-danger) 80%, var(--palette-paper));
   --color-decorative: var(--palette-ink-500); /* solo adornos, nunca texto que leer: la cifra grande del Top 10 */
   --color-on-art-secondary: color-mix(in oklab, var(--palette-paper) 82%, transparent); /* rótulo sobre el arte (iPhone: onArtSecondary) */
   --art-tint-neutral: rgb(24 24 28); /* sin color en la portada: grafito */

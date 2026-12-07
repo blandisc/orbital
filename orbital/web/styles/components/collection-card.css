@@ -11,7 +11,7 @@
 }
 .is-focused.card .collection__glow { opacity: var(--opacity-solid); }
 /* El foco de .card (anillo y brillo), con el halo de su color si tiene; sin esto la sombra de arriba le ganaba. */
-.is-focused.card--collection.card { box-shadow: var(--focus-lift), 0 1.4rem 3.2rem -.6rem color-mix(in oklab, var(--halo, var(--art-accent)) 55%, transparent); }
+.is-focused.card--collection.card { box-shadow: var(--focus-lift), var(--glow-lift) color-mix(in oklab, var(--halo, var(--art-accent)) 55%, transparent); }
 
 /* El abanico (FanCard): tres pósters, el del medio al frente y los de los lados inclinados detrás. */
 .collection__fan { position: absolute; left: 50%; top: 10%; width: 0; height: 64%; }
@@ -34,10 +34,10 @@
   display: flex; flex-direction: column; align-items: center; gap: var(--space-1); text-align: center;
 }
 .collection__foot--start { align-items: flex-start; text-align: left; right: 38%; }
-.collection__logo { display: block; max-width: 70%; max-height: 2rem; object-fit: contain; filter: drop-shadow(0 0 .9rem var(--halo, transparent)); }
+.collection__logo { display: block; max-width: 70%; max-height: 2rem; object-fit: contain; filter: drop-shadow(var(--glow-logo) var(--halo, transparent)); }
 /* El logo de un estudio (TMDB los da en sus colores, casi siempre oscuros): en blanco y con sombra para leerse sobre
    los pósters (sin placa: el filtro también la pintaría de blanco). */
-.collection__logo--mono { max-height: 2.2rem; filter: brightness(0) invert(1) drop-shadow(0 .15rem .5rem color-mix(in oklab, var(--color-bg) 85%, transparent)); }
+.collection__logo--mono { max-height: 2.2rem; filter: brightness(0) invert(1) drop-shadow(var(--drop-logo) color-mix(in oklab, var(--color-bg) 85%, transparent)); }
 .collection__name {
   font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); line-height: var(--leading-title); letter-spacing: var(--tracking-tight);
   text-shadow: var(--shadow-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
@@ -46,7 +46,7 @@
    detrás para leerse sobre los pósters (como el iPhone) y el de su halo; su nombre debajo. */
 .collection__emblem {
   display: block; width: 4.4rem; height: 4.4rem; object-fit: contain;
-  filter: drop-shadow(0 0 .9rem color-mix(in oklab, var(--color-bg) 80%, transparent)) drop-shadow(0 0 1.1rem color-mix(in oklab, var(--halo, transparent) 55%, transparent));
+  filter: drop-shadow(var(--glow-logo) color-mix(in oklab, var(--color-bg) 80%, transparent)) drop-shadow(var(--glow-logo-wide) color-mix(in oklab, var(--halo, transparent) 55%, transparent));
 }
 /* Un estudio: su nombre en cápsula al frente (como el iPhone). */
 .collection__capsule {
@@ -56,7 +56,7 @@
 /* Un premio: la estatuilla real recortada al frente, abajo a la derecha, con su halo. */
 .collection__statue {
   position: absolute; right: 4%; bottom: 0; z-index: var(--z-above); height: 82%; width: auto;
-  filter: drop-shadow(0 .4rem .8rem color-mix(in oklab, var(--color-bg) 70%, transparent)) drop-shadow(0 0 1.1rem var(--halo, transparent));
+  filter: drop-shadow(var(--drop-logo-lift) color-mix(in oklab, var(--color-bg) 70%, transparent)) drop-shadow(var(--glow-logo-wide) var(--halo, transparent));
 }
 
 /* Por año (YearCard): cuatro pósters en mosaico y el número grande encima. */
@@ -91,7 +91,7 @@
   background: linear-gradient(180deg, color-mix(in oklab, var(--metal) 45%, var(--color-text)) 0%, var(--metal) 55%,
     color-mix(in oklab, var(--metal) 70%, var(--color-bg)) 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
-  filter: drop-shadow(0 .1em .25em color-mix(in oklab, var(--color-bg) 70%, transparent));
+  filter: drop-shadow(var(--drop-text) color-mix(in oklab, var(--color-bg) 70%, transparent));
 }
 .award-wordmark--gold { --metal: var(--color-award-gold); }
 .award-wordmark--silver { --metal: var(--color-award-silver); }

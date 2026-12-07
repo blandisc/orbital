@@ -81,7 +81,7 @@
 .home__track--consoles { --console-size: 9.6rem; --console-grow: 1.4rem; height: calc(var(--console-size) + var(--console-grow)); }
 .home__track--consoles > .tile--console {
   flex: 0 0 calc((100% - 7 * var(--tile-gap)) / 7.35); height: var(--console-size);
-  transition: height var(--duration-base) var(--ease-spring), box-shadow var(--duration-base) var(--ease-out);
+  transition: height var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out);
 }
 .home__track--consoles > .is-focused.tile--console.tile { height: calc(var(--console-size) + var(--console-grow)); transform: none; }
 /* Arriba, las consolas solo asoman y se desvanecen hacia abajo: al bajar a ellas (o al subir el Inicio con el dedo) se ven

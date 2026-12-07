@@ -75,7 +75,7 @@
 .launch__cover {
   position: relative; z-index: var(--z-raised); height: 17rem; width: calc(17rem * var(--ratio, .667)); border-radius: var(--radius-lg);
   overflow: hidden; background: var(--gradient-card); transform-origin: 50% 50%;
-  box-shadow: var(--shadow-overlay), 0 0 6rem -1rem color-mix(in oklab, var(--art-accent) 45%, transparent);
+  box-shadow: var(--shadow-overlay), var(--glow-cover) color-mix(in oklab, var(--art-accent) 45%, transparent);
   transition: transform var(--duration-enter-long) var(--ease-launch), opacity var(--duration-enter) var(--ease-in);
 }
 .launch__poster { position: absolute; inset: 0; opacity: 0; transition: opacity var(--duration-enter) var(--ease-out); }
@@ -99,7 +99,7 @@
 .launch__spinner { position: absolute; inset: 0; animation: launch-spin var(--duration-launch-orbit) linear infinite; }
 .launch__satellite {
   position: absolute; left: 50%; top: 0; width: 10px; height: 10px; margin: calc(10px / -2) 0 0 calc(10px / -2); border-radius: 50%; /* ds-exception: geometría de una pieza dibujada */
-  background: var(--color-star); box-shadow: 0 0 .7rem .18rem color-mix(in oklab, var(--art-accent) 70%, var(--color-star));
+  background: var(--color-star); box-shadow: var(--glow-star) color-mix(in oklab, var(--art-accent) 70%, var(--color-star));
   animation: launch-counter var(--duration-launch-orbit) linear infinite;
 }
 /* Profundidad: al pasar por detrás de la portada el satélite se aleja (más chico y tenue); enfrente se acerca y brilla.
@@ -130,7 +130,7 @@
 .launch--no-cover .launch__stage::before {
   content: ""; position: absolute; width: 6rem; height: 6rem; border-radius: 50%;
   background: var(--gradient-launch-planet);
-  box-shadow: 0 0 4rem -.5rem color-mix(in oklab, var(--art-accent) 55%, transparent);
+  box-shadow: var(--glow-planet) color-mix(in oklab, var(--art-accent) 55%, transparent);
 }
 
 /* --- Qué está pasando -------------------------------------------------------------------------------------------- */

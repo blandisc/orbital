@@ -53,7 +53,7 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
 /* Las pestañas nunca se encogen (se recortaban: la «E» de junto a Apps desaparecía bajo lo que está
    abierto); cuando falta sitio, cede el nombre de lo abierto, con «…». */
 .status-bar__tabs {
-  position: relative; flex: none; display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1);
+  position: relative; flex: none; display: flex; align-items: center; gap: var(--space-1); min-height: var(--bar-height); padding: var(--space-1);
   border-radius: var(--radius-pill); background: var(--color-glass-legible); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass);
 }
 /* La píldora de la sección activa: una sola, que se desliza de una pestaña a otra (status-bar.js). */
@@ -101,9 +101,11 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
    IN3-A (Fernando, 26 nov 2026): en reposo, solo la lupa y su tecla (el atajo nunca se esconde); la palabra se abre de lado
    al enfocarlo o señalarlo, en --duration-base y sin rebote, y se cierra al irte. Con el dedo, un toque busca directo (sin
    abrirse antes). La lupa, del tamaño mediano y en blanco: chica y gris no se veía que ahí se busca. */
+/* G2 (7 dic 2026): del alto de la barra de secciones, que va en el mismo renglón (antes 53 px contra 70 a 1080); la lupa y la
+   tecla siguen concéntricas con sus puntas: el mismo aire a los cuatro lados. */
 .status-bar__search {
   display: inline-flex; align-items: center; gap: var(--space-2);
-  padding: var(--space-2); border-radius: var(--radius-pill);
+  height: var(--bar-height); padding: 0 calc((var(--bar-height) - var(--glyph-size-sm)) / 2); border-radius: var(--radius-pill);
   background: var(--color-glass-legible); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass);
   color: var(--color-text-muted); font-size: var(--type-label-large); font-weight: var(--type-label-large-weight);
   transition: background var(--duration-base) var(--ease-out), color var(--duration-base) var(--ease-out);
@@ -181,10 +183,10 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
 .assistant--live .assistant__ring { color: color-mix(in oklab, var(--assistant-accent) 55%, var(--color-text-muted)); }
 .assistant__label { transition: color var(--duration-slow) var(--ease-out); }
 .assistant--heard { color: var(--color-text); }
-.assistant--heard .assistant__ring { color: var(--assistant-accent); filter: drop-shadow(0 0 6px color-mix(in oklab, var(--assistant-accent) 70%, transparent)); }
+.assistant--heard .assistant__ring { color: var(--assistant-accent); filter: drop-shadow(var(--glow-icon) color-mix(in oklab, var(--assistant-accent) 70%, transparent)); }
 .assistant--heard .assistant__ring::after {
   content: ""; position: absolute; inset: -.3rem; border-radius: 50%;
-  box-shadow: 0 0 0 1.5px var(--assistant-accent); opacity: 0; animation: assistant-heard var(--duration-pulse) var(--ease-out);
+  box-shadow: var(--ring-out) var(--assistant-accent); opacity: 0; animation: assistant-heard var(--duration-pulse) var(--ease-out);
 }
 @keyframes assistant-heard { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(1.5); } }
 
@@ -206,10 +208,10 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
 }
 .battery__body::after { content: ""; position: absolute; right: -4.5px; top: 30%; width: 2.5px; height: 40%; background: var(--color-text); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
 .battery__level { position: absolute; inset: 1.5px auto 1.5px 1.5px; width: calc(var(--battery-level, 0%) - 4px); background: var(--color-text); border-radius: var(--radius-sm); transition: width var(--duration-slow) var(--ease-out); } /* ds-exception: geometría de una pieza dibujada */
-.battery__body .icon--fill { position: relative; width: var(--icon-xs); height: var(--icon-xs); color: var(--color-text); filter: drop-shadow(0 0 2px var(--color-art-shade)); }
+.battery__body .icon--fill { position: relative; width: var(--icon-xs); height: var(--icon-xs); color: var(--color-text); filter: drop-shadow(var(--glow-edge) var(--color-art-shade)); }
 .battery__percent { color: var(--color-text); }
-.battery--low { color: var(--color-danger); }
-.battery--low .battery__percent { color: var(--color-danger); }
+.battery--low { color: var(--color-danger-text); }
+.battery--low .battery__percent { color: var(--color-danger-text); }
 .battery--low .battery__body { border-color: var(--color-danger); }
 .battery--low .battery__level { background: var(--color-danger); }
 .battery--charging .battery__level { background: var(--color-text-faint); }
@@ -240,9 +242,9 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
   width: var(--pad-light); height: var(--pad-light); border-radius: 50%; background: color-mix(in oklab, var(--color-text-faint) 55%, transparent);
   transition: background var(--duration-slow) var(--ease-out), box-shadow var(--duration-slow) var(--ease-out);
 }
-.pad-lights__light--on { background: var(--color-orbital); box-shadow: 0 0 .3rem color-mix(in oklab, var(--color-orbital) 65%, transparent); }
-.pad-lights__light--low { background: var(--color-warning); box-shadow: 0 0 .3rem color-mix(in oklab, var(--color-warning) 65%, transparent); }
-.pad-lights__light--empty { background: var(--color-danger); box-shadow: 0 0 .3rem color-mix(in oklab, var(--color-danger) 65%, transparent); }
+.pad-lights__light--on { background: var(--color-orbital); box-shadow: var(--glow-dot) color-mix(in oklab, var(--color-orbital) 65%, transparent); }
+.pad-lights__light--low { background: var(--color-warning); box-shadow: var(--glow-dot) color-mix(in oklab, var(--color-warning) 65%, transparent); }
+.pad-lights__light--empty { background: var(--color-danger); box-shadow: var(--glow-dot) color-mix(in oklab, var(--color-danger) 65%, transparent); }
 /* Su nombre, en una etiqueta de vidrio debajo (no al lado: abrirse en la barra recorría las secciones). */
 .pad-lights__label {
   position: absolute; top: calc(100% + var(--space-2)); right: 0; padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill);

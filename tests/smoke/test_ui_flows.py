@@ -628,11 +628,11 @@ def test_choose_version_is_whole_and_the_notice_does_not_cover(browser, server, 
         for _ in range(40):
             if page.evaluate(done):
                 break
-            before = page.evaluate("() => document.querySelector('.sources__list .is-focused')?.textContent || ''")
+            # El elemento mismo, no su texto: dos versiones seguidas pueden decir lo mismo («1080p · Al instante · 5,9 GB»).
+            page.evaluate("() => { window.__was = document.querySelector('.sources__list .is-focused'); }")
             page.keyboard.press(key)
             try:
-                page.wait_for_function("(b) => (document.querySelector('.sources__list .is-focused')?.textContent || '') !== b",
-                                       arg=before, timeout=2000)
+                page.wait_for_function("() => document.querySelector('.sources__list .is-focused') !== window.__was", timeout=2000)
             except Exception:
                 break  # ya no se mueve: está en el borde
         # y que el desplazamiento quede quieto antes de medir (cinco lecturas iguales seguidas)

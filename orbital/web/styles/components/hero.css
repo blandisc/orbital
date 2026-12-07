@@ -111,7 +111,7 @@
 .hero__kinds { display: flex; align-items: center; align-self: flex-start; flex-shrink: 0; gap: var(--space-1); margin: 0 0 var(--space-2); } /* la primera pestaña ya lleva su texto al margen (ui.css, M2) */
 /* D5-A: después de las pestañas, Guardado, Colecciones y Filtro avanzado como íconos (lo que antes vivía en ☰). Una rayita los
    separa: las pestañas cambian lo que ves; los íconos abren otra pantalla. */
-.hero__kinds-gap { flex: none; align-self: stretch; margin: var(--space-2) var(--space-2); box-shadow: -1px 0 0 var(--color-hairline-strong); }
+.hero__kinds-gap { flex: none; align-self: stretch; margin: var(--space-2) var(--space-2); box-shadow: var(--rule-start) var(--color-hairline-strong); }
 /* Si no caben a lo ancho (hero.js · fitKinds: letra grande en 1280), las herramientas quedan en su ícono y su nombre se abre al
    enfocarlas o señalarlas, en --duration-base y sin rebote, como Buscar (IN3-A). Las pestañas (Todo · Películas · Series) no
    ceden: son lo que ves. Con el dedo, un toque abre la herramienta directo. */

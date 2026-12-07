@@ -1,7 +1,7 @@
 """Fichas en el idioma de Orbital (TMDB traduce lo que Cinemeta da en inglés)."""
 
 from orbital.library import cinemeta, tmdb
-from orbital.library.localize import Localizer, apply, tmdb_language
+from orbital.library.localize import Localizer, apply, shown, tmdb_language
 
 SERIES = {"id": "tt0386676", "name": "The Office", "description": "A mockumentary.", "genres": ["Comedy"],
           "videos": [{"id": "tt0386676:1:1", "season": 1, "episode": 1, "name": "Pilot", "overview": "Meet the staff."},
@@ -101,8 +101,8 @@ def test_a_movie_in_the_app_language_keeps_its_own_title_and_drops_the_english_l
         "overview": "Un grupo de estudiantes…", "genres": []})
     found = tmdb.Tmdb("k").translation("movie", 1, "es-MX")
     assert found["title"] == "Hasta el viento tiene miedo" and found["native"]
-    from orbital.library.localize import apply
-    out = apply({"name": "Even the Wind Is Afraid", "logo": "https://images.metahub.space/logo/x.png"}, found)
+    from orbital.library.localize import shown
+    out = shown({"name": "Even the Wind Is Afraid", "logo": "https://images.metahub.space/logo/x.png"}, found)
     assert out["name"] == "Hasta el viento tiene miedo" and out["logo"] is None
     monkeypatch.setattr(tmdb.Tmdb, "_get", lambda self, path, **params: {"title": "El padrino", "original_title": "The Godfather",
                                                                       "original_language": "en"})
@@ -113,8 +113,8 @@ def test_the_logo_goes_when_it_says_another_name():
     """PU2-A (como `DisplayTitle.logoFits` del iPhone): «MOBLAND» sobre «Tierra de Mafia» → el nombre en letra; si el
     letrero dice lo mismo (sin mayúsculas, acentos ni signos), el logo se queda."""
     logo = "https://images.metahub.space/logo/medium/tt1/img"
-    other = apply({"name": "MobLand", "logo": logo}, {"title": "Tierra de Mafia"})
-    same = apply({"name": "Spider-Man", "logo": logo}, {"title": "SPIDERMAN"})
+    other = shown({"name": "MobLand", "logo": logo}, {"title": "Tierra de Mafia"})
+    same = shown({"name": "Spider-Man", "logo": logo}, {"title": "SPIDERMAN"})
     accent = apply({"name": "Amelie", "logo": logo}, {"title": "Amélie"})
     assert other["logo"] is None and other["name"] == "Tierra de Mafia"
     assert same["logo"] == logo and accent["logo"] == logo

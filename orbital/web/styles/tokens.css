@@ -169,6 +169,12 @@
   --leading-title: 1.3;
   --leading-normal: 1.35;
   --leading-relaxed: 1.5;
+  /* G1 (7 dic 2026): el aire se mide desde la tinta (de lo alto de la mayúscula a la línea base). En Inter, el renglón sin
+     interlineado mide 1,21 em y sobre la mayúscula quedan 0,242 em (lo mismo que baja la cola de la g: por eso Inter centra
+     por la mayúscula). Lo que un título de dos renglones con recorte (line-clamp) guarda sobre su mayúscula: */
+  --font-content: 1.21;
+  --font-over-cap: .242;
+  --cap-room-title: calc(((var(--leading-title) - var(--font-content)) / 2 + var(--font-over-cap)) * 1em);
   --tracking-display: -.035em;
   --tracking-tight: -.015em;
   --tracking-label: .025em; /* letras chicas y en negrita: glifos, «Abierto» */
@@ -177,6 +183,37 @@
   --tracking-rank: -.08em; /* la cifra grande del Top 10: el «10» no se abre de más */
   --blur-case: 32px; /* el fondo del estuche: la portada de una caja, tan desenfocada que solo queda su color */
   --blur-glass: 22px; /* vidrio: lo que flota sobre el arte (íconos del mosaico, el selector, Atrás táctil) */
+
+  /* G5 (7 dic 2026): la forma de una sombra (desplazamiento, desenfoque, extensión) también es un token, como DS.Elevation y
+     DS.Glow del iPhone. El color lo pone quien la usa (`box-shadow: var(--ring-fine)` y luego el color de la pieza), porque cambia por pieza
+     (el arte, el halo de una colección). tests/web/design-guards.test.mjs no deja escribir una a mano. */
+  /* Un aro por dentro, del grueso de su nombre. */
+  --ring-fine: inset 0 0 0 1px;
+  --ring-mid: inset 0 0 0 1.5px;
+  --ring-bold: inset 0 0 0 2px;
+  --ring-heavy: inset 0 0 0 3px;
+  --ring-out: 0 0 0 1.5px; /* el mismo aro, por fuera (Alexa te escuchó) */
+  --ring-chosen-gap: 0 0 0 .16rem; /* lo elegido sin foco: una línea del fondo… */
+  --ring-chosen: 0 0 0 .3rem; /* …y el aro del color del arte por fuera */
+  /* Una raya de un lado (un separador sin borde que ocupe lugar). */
+  --rule-start: -1px 0 0;
+  --rule-top: 0 -1px 0;
+  /* Halos: una luz del color de la pieza a su alrededor. */
+  --glow-lift: 0 1.4rem 3.2rem -.6rem; /* bajo lo enfocado, del color de su arte (portadas, colecciones) */
+  --glow-halo: 0 0 1.2rem -.2rem; /* alrededor de una casilla con su color (Colecciones) */
+  --glow-dot: 0 0 .3rem; /* un foquito encendido (los mandos de arriba) */
+  --glow-edge: 0 0 2px; /* el contorno de un ícono chico sobre la luz */
+  --glow-icon: 0 0 6px; /* un ícono que se enciende (Alexa) */
+  --glow-logo: 0 0 .9rem; /* detrás del logo de una colección */
+  --glow-logo-wide: 0 0 1.1rem;
+  --glow-emblem: 0 0 1.6rem; /* la estatuilla o el emblema de una lista */
+  --glow-cover: 0 0 6rem -1rem; /* la portada que se abre (pantalla de carga) */
+  --glow-planet: 0 0 4rem -.5rem; /* el planeta de la pantalla de carga */
+  --glow-star: 0 0 .7rem .18rem; /* el satélite que gira */
+  /* Sombras que caen (drop-shadow sigue la silueta). */
+  --drop-logo: 0 .15rem .5rem;
+  --drop-logo-lift: 0 .4rem .8rem;
+  --drop-text: 0 .1em .25em; /* bajo letras sobre el arte: crece con la letra */
 
   /* Movimiento: entradas desaceleran, salidas aceleran y son más cortas */
   --duration-none: 0s; /* movimiento reducido: sin transición */
@@ -362,6 +399,7 @@
   --caption-room-entry: calc((var(--gap-card-caption-loose) + 3 * var(--type-caption) * var(--leading-normal)) * 1.1);
   --status-room: calc(var(--space-6) + var(--safe-y) + var(--control-height)); /* lo que ocupa la barra de arriba con su margen */
   --control-sm: 2.75rem; /* una pestaña de la barra de arriba, una tecla del riel */
+  --bar-height: calc(var(--control-sm) + 2 * var(--space-1)); /* G2: la barra de secciones y la cápsula de Buscar, del mismo alto */
   --menu-row-height: 3.6rem; /* una fila de un menú y el pie de controles */
   --touch-target: 2.9rem; /* con el dedo: al menos ~44 px */
   --pill-height: 2.5rem; /* una píldora que se elige: filtro, pestaña, búsqueda reciente */

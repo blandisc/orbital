@@ -16,10 +16,10 @@
 .keyboard__key--wide { font-size: var(--type-body); font-weight: var(--type-body-weight); color: var(--color-text-muted); }
 .keyboard__key--action { color: var(--color-text-muted); }
 .keyboard__key--go { background: var(--color-glass-selected); color: var(--color-text); font-weight: var(--weight-semibold); }
-.keyboard__key--on { color: var(--color-accent); box-shadow: inset 0 0 0 2px var(--color-hairline-strong); }
+.keyboard__key--on { color: var(--color-accent); box-shadow: var(--ring-bold) var(--color-hairline-strong); }
 /* Dictando: la tecla «Escuchando…» respira con el acento, como la línea del campo. */
 .keyboard__key--on:has(.icon) { color: var(--color-accent); animation: listening-key var(--duration-breathe) var(--ease-float) infinite; }
-@keyframes listening-key { 50% { box-shadow: inset 0 0 0 2px var(--color-accent); } }
+@keyframes listening-key { 50% { box-shadow: var(--ring-bold) var(--color-accent); } }
 .is-focused.keyboard__key, .is-focused.keyboard__key:hover {
   background: var(--inverse-bg); color: var(--inverse-fg); transform: scale(var(--inverse-scale));
 }

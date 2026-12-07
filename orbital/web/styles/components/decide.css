@@ -71,7 +71,8 @@
 .decide__strip--few { justify-content: center; } /* DE1: con una o dos opciones, centradas y sin «Otras tres» */
 .decide__filters {
   /* Ícono arriba; nombre y su línea juntos abajo (24 nov 2026: repartidos con space-between quedaban huecos raros). */
-  display: grid; grid-template-rows: 1fr auto auto; row-gap: var(--space-1); justify-items: start; padding: var(--space-4); text-align: left;
+  /* G1: los renglones de abajo, solo los que hay (en la Legion Go «Tres nuevas» se va y su renglón vacío dejaba un hueco). */
+  display: grid; grid-template-rows: 1fr; grid-auto-rows: auto; row-gap: var(--space-1); justify-items: start; padding: var(--space-4); text-align: left;
   background: var(--color-glass); box-shadow: var(--edge-glass-hairline); backdrop-filter: var(--filter-glass); color: var(--color-text);
 }
 .decide__filters-icon .icon { width: var(--icon-md); height: var(--icon-md); }
@@ -82,9 +83,15 @@
   font-variant-numeric: tabular-nums; /* B7: un contador no baila al cambiar */
 }
 .decide__filters-text { color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
+/* G1 (7 dic 2026): lo de abajo termina en su línea base, así el aire de abajo es el de arriba y el de los lados (antes 6 px más). */
+.decide__filters-word { display: block; text-box: trim-start cap alphabetic; }
+.decide__filters-text { text-box: trim-end cap alphabetic; }
 /* En la Legion Go las dos tarjetas chicas no dan para tres renglones: «Tres nuevas» repite lo que dice «Otras tres» (y el pie)
    y se va; «Filtros» conserva lo que tienes elegido. Antes el texto se salía por abajo de la tarjeta. */
-@media (max-width: 1600px) { .decide__reroll .decide__filters-text { display: none; } }
+@media (max-width: 1600px) {
+  .decide__reroll .decide__filters-text { display: none; }
+  .decide__reroll .decide__filters-word { text-box: trim-both cap alphabetic; } /* G1: sin su línea, el nombre es lo de abajo */
+}
 
 /* AD-9: el panel «Filtros», desde la derecha; lo de atrás se apaga. A elige (✓), B lo cierra y se vuelve a elegir. */
 .decide__panel {

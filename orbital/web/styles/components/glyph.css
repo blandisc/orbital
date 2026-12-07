@@ -11,7 +11,7 @@
   min-width: var(--glyph-size); height: var(--glyph-size); padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--glyph-bg); color: var(--glyph-ink); backdrop-filter: var(--filter-glass);
-  box-shadow: var(--edge-glyph), inset 0 0 0 1.5px var(--glyph-ring);
+  box-shadow: var(--edge-glyph), var(--ring-mid) var(--glyph-ring);
   /* La receta de placa (badge), una sola para todas las teclas y botones, con mando o con teclado (A2). */
   font: var(--type-badge-weight) var(--type-badge) / 1 var(--font-text); letter-spacing: var(--tracking-label);
 }
@@ -29,7 +29,7 @@
 /* Teclado: tecla de cristal con borde y una sombra abajo (se ve "presionable"). */
 [data-input="keyboard"] .glyph, [data-input="touch"] .glyph {
   border-radius: var(--radius-sm);
-  box-shadow: var(--edge-glyph), inset 0 0 0 1px var(--glyph-ring), var(--shadow-keycap);
+  box-shadow: var(--edge-glyph), var(--ring-fine) var(--glyph-ring), var(--shadow-keycap);
 }
 /* Dentro de un botón: un poco más chico. Sobre lo claro (el botón principal, el foco invertido) el disco va sólido. */
 .glyph--sm { --glyph-size: var(--glyph-size-sm); }
