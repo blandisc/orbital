@@ -2305,13 +2305,13 @@
         }
       }
     },
-    "2 h o más": {
+    "Sin prisa": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "2 h or more"
+            "value": "No rush"
           }
         }
       }
