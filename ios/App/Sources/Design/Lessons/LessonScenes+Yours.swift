@@ -97,9 +97,7 @@ struct LessonEpisodes: View {
                 let on = i < 2 || (i == 2 && marked), n = i + 1
                 LessonRow(title: Text("Episodio \(n)"), detail: on ? Text("Visto") : Text(verbatim: "51 min")) { EmptyView() } trailing: {
                     Button { if i == 2 { mark?() } } label: {
-                        Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                            .font(DS.TextRecipe.section.font).foregroundStyle(on ? DS.fresh : DS.textFaint)
-                            .contentTransition(.symbolEffect(.replace))
+                        DSCheckMark(on: on)
                             .scaleEffect(i == 2 && on ? CGFloat(LessonMotion.lerp(0.6, 1, pop)) : 1)
                             .frame(minWidth: DS.Size.touchTarget, minHeight: DS.Size.touchTarget)
                             .overlay { if tryMode && i == 2 && !marked { LessonTryRing(round: true).padding(DS.Space.s1) } }

@@ -42,13 +42,16 @@ struct PlatformsSettings: View {
                     let on = model.chosen.contains(choice.brand)
                     Button { taps += 1; change { await model.toggle(choice.brand) } } label: {
                         SettingsRow(title: LocalizedStringKey(choice.name), symbol: "play.tv", tint: DS.ListTint.trend,
-                                    value: on ? Text(Image(systemName: "checkmark")).foregroundStyle(DS.accent) : nil, linked: false,
-                                    logo: choice.logo)
+                                    linked: false,
+                                    logo: choice.logo, check: on)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
                     .accessibilityIdentifier("platform-\(choice.brand)")
+                    // Con su estado en la identidad: al «Quitar todas» se va la sección del botón y la lista no volvía a pintar
+                    // las filas (las palomitas se quedaban hasta salir de la página; 7 dic 2026, medido en el simulador).
+                    .id("\(choice.brand)-\(on)")
                 }
             } footer: { Text("Para ti te sugiere primero lo que puedes ver en ellas; lo demás no desaparece. Sin ninguna marcada, todo sigue igual.") }
             .listRowBackground(DS.surface)

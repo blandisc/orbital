@@ -1,0 +1,1439 @@
+{
+ "about": {
+  "what": "Tus plataformas (FR-5 A) en la banda «Para esta noche» y en «Decide por mí» (lo hizo primero el iPhone, 7 dic 2026; la TV aún no). Misma regla suave del mosaico: away = away_from(known_platforms(batches), platforms, keep = lo de los batches que no son top). Banda: platforms_first(fresh + rest, away)[:count], donde fresh y rest son los de band_items antes de cortar (el ánimo se elige igual que hoy, sin mirar plataformas). Decide por mí: platforms_first(order, away) sobre el revuelto de la vuelta (`order`, aquí fijo). Sin plataformas, idéntico a hoy. `kind` dice cuál; lo esperado trae `items` (banda) u `order` (Decide) y `away` (ordenadas por bytes).",
+  "format": {
+   "t": "segundos desde 1970 (Double en Swift); `start` y `ends` también",
+   "utc_offset": "el desfase en segundos que rige en ese `t` (no una zona): el número de día es floor((t + utc_offset) / 86400)",
+   "zone": "la zona del caso: {id (IANA), changes: [[desde, desfase], …]}; el turno usa el desfase de cada instante (su principio y su fin, el de su propio instante: la noche del cambio de horario empieza con el de antes)",
+   "turn": "{number, start}: number = día del motor × 3 + franja (mañana 0, tarde 1, noche 2), día del motor = floor((t + desfase − 5 h) / 86400); siempre sale de turn_of real",
+   "hash": "fnv_order(n, id) = FNV-1a de 64 bits sobre los bytes UTF-8 de f\"{n}:{id}\" (n en decimal, con «-» si es negativo) con la mezcla final x ^= x >> 33; x *= 0xff51afd7ed558ccd; x ^= x >> 33: el MatchDeckModel.hash del iPhone (no ChannelSchedule.fnv)",
+   "moods": "ids de la TV (laugh, scare, short, thrill), ordenados por sus bytes antes de usarlos",
+   "id": "una sola llave por título: su IMDb (meta_id, imdb o la clave «video:tt…»); sin IMDb, la clave tal cual",
+   "ties": "todo orden desempata al último por el lugar original (explícito: Swift no garantiza un orden estable)",
+   "top_cap": "en enteros: cabe un Top más si (tops + 1) × 10 <= 3 × (lugar + 1)",
+   "size": "cuántas piezas lleva el mosaico; no depende de la pantalla (la TV usa 96; la pantalla solo decide cuántas se ven)",
+   "impressions": "{id: [primera, última, veces, abierto, previa]} en segundos",
+   "expected": "igualdad exacta: mismas listas en el mismo orden"
+  }
+ },
+ "cases": [
+  {
+   "name": "banda sin plataformas: la de hoy (band_items tal cual)",
+   "input": {
+    "kind": "band",
+    "fits": [
+     {
+      "key": "video:tt6000",
+      "meta_id": "tt6000",
+      "kind": "movie",
+      "title": "P0"
+     },
+     {
+      "key": "video:tt6001",
+      "meta_id": "tt6001",
+      "kind": "movie",
+      "title": "P1"
+     },
+     {
+      "key": "video:tt6002",
+      "meta_id": "tt6002",
+      "kind": "movie",
+      "title": "P2"
+     },
+     {
+      "key": "video:tt6003",
+      "meta_id": "tt6003",
+      "kind": "movie",
+      "title": "P3"
+     },
+     {
+      "key": "video:tt6004",
+      "meta_id": "tt6004",
+      "kind": "movie",
+      "title": "P4"
+     },
+     {
+      "key": "video:tt6005",
+      "meta_id": "tt6005",
+      "kind": "movie",
+      "title": "P5"
+     },
+     {
+      "key": "video:tt6006",
+      "meta_id": "tt6006",
+      "kind": "movie",
+      "title": "P6"
+     },
+     {
+      "key": "video:tt6007",
+      "meta_id": "tt6007",
+      "kind": "movie",
+      "title": "P7"
+     },
+     {
+      "key": "video:tt6008",
+      "meta_id": "tt6008",
+      "kind": "movie",
+      "title": "P8"
+     },
+     {
+      "key": "video:tt6009",
+      "meta_id": "tt6009",
+      "kind": "movie",
+      "title": "P9"
+     },
+     {
+      "key": "video:tt6010",
+      "meta_id": "tt6010",
+      "kind": "movie",
+      "title": "P10"
+     },
+     {
+      "key": "video:tt6011",
+      "meta_id": "tt6011",
+      "kind": "movie",
+      "title": "P11"
+     }
+    ],
+    "taken": [],
+    "turn": {
+     "number": 62385,
+     "start": 1765080000
+    },
+    "count": 5,
+    "batches": [
+     {
+      "top": true,
+      "source": "chart:netflix",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6000",
+        "meta_id": "tt6000",
+        "kind": "movie",
+        "title": "P0"
+       },
+       {
+        "key": "video:tt6001",
+        "meta_id": "tt6001",
+        "kind": "movie",
+        "title": "P1"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "jw:hbo",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6003",
+        "meta_id": "tt6003",
+        "kind": "movie",
+        "title": "P3"
+       },
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       },
+       {
+        "key": "video:tt6005",
+        "meta_id": "tt6005",
+        "kind": "movie",
+        "title": "P5"
+       },
+       {
+        "key": "video:tt6006",
+        "meta_id": "tt6006",
+        "kind": "movie",
+        "title": "P6"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "disney",
+      "brand": "disney",
+      "items": [
+       {
+        "key": "video:tt6007",
+        "meta_id": "tt6007",
+        "kind": "movie",
+        "title": "P7"
+       },
+       {
+        "key": "video:tt6008",
+        "meta_id": "tt6008",
+        "kind": "movie",
+        "title": "P8"
+       }
+      ]
+     },
+     {
+      "top": false,
+      "source": "watchlist",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       }
+      ]
+     }
+    ],
+    "platforms": []
+   },
+   "expected": {
+    "items": [
+     "video:tt6001",
+     "video:tt6004",
+     "video:tt6002",
+     "video:tt6003",
+     "video:tt6008"
+    ],
+    "away": []
+   }
+  },
+  {
+   "name": "banda con Netflix: lo que solo está en HBO o Disney+ baja (uno de cada tres lugares a lo más)",
+   "input": {
+    "kind": "band",
+    "fits": [
+     {
+      "key": "video:tt6000",
+      "meta_id": "tt6000",
+      "kind": "movie",
+      "title": "P0"
+     },
+     {
+      "key": "video:tt6001",
+      "meta_id": "tt6001",
+      "kind": "movie",
+      "title": "P1"
+     },
+     {
+      "key": "video:tt6002",
+      "meta_id": "tt6002",
+      "kind": "movie",
+      "title": "P2"
+     },
+     {
+      "key": "video:tt6003",
+      "meta_id": "tt6003",
+      "kind": "movie",
+      "title": "P3"
+     },
+     {
+      "key": "video:tt6004",
+      "meta_id": "tt6004",
+      "kind": "movie",
+      "title": "P4"
+     },
+     {
+      "key": "video:tt6005",
+      "meta_id": "tt6005",
+      "kind": "movie",
+      "title": "P5"
+     },
+     {
+      "key": "video:tt6006",
+      "meta_id": "tt6006",
+      "kind": "movie",
+      "title": "P6"
+     },
+     {
+      "key": "video:tt6007",
+      "meta_id": "tt6007",
+      "kind": "movie",
+      "title": "P7"
+     },
+     {
+      "key": "video:tt6008",
+      "meta_id": "tt6008",
+      "kind": "movie",
+      "title": "P8"
+     },
+     {
+      "key": "video:tt6009",
+      "meta_id": "tt6009",
+      "kind": "movie",
+      "title": "P9"
+     },
+     {
+      "key": "video:tt6010",
+      "meta_id": "tt6010",
+      "kind": "movie",
+      "title": "P10"
+     },
+     {
+      "key": "video:tt6011",
+      "meta_id": "tt6011",
+      "kind": "movie",
+      "title": "P11"
+     }
+    ],
+    "taken": [],
+    "turn": {
+     "number": 62385,
+     "start": 1765080000
+    },
+    "count": 5,
+    "batches": [
+     {
+      "top": true,
+      "source": "chart:netflix",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6000",
+        "meta_id": "tt6000",
+        "kind": "movie",
+        "title": "P0"
+       },
+       {
+        "key": "video:tt6001",
+        "meta_id": "tt6001",
+        "kind": "movie",
+        "title": "P1"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "jw:hbo",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6003",
+        "meta_id": "tt6003",
+        "kind": "movie",
+        "title": "P3"
+       },
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       },
+       {
+        "key": "video:tt6005",
+        "meta_id": "tt6005",
+        "kind": "movie",
+        "title": "P5"
+       },
+       {
+        "key": "video:tt6006",
+        "meta_id": "tt6006",
+        "kind": "movie",
+        "title": "P6"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "disney",
+      "brand": "disney",
+      "items": [
+       {
+        "key": "video:tt6007",
+        "meta_id": "tt6007",
+        "kind": "movie",
+        "title": "P7"
+       },
+       {
+        "key": "video:tt6008",
+        "meta_id": "tt6008",
+        "kind": "movie",
+        "title": "P8"
+       }
+      ]
+     },
+     {
+      "top": false,
+      "source": "watchlist",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       }
+      ]
+     }
+    ],
+    "platforms": [
+     "netflix"
+    ]
+   },
+   "expected": {
+    "items": [
+     "video:tt6001",
+     "video:tt6004",
+     "video:tt6002",
+     "video:tt6009",
+     "video:tt6011"
+    ],
+    "away": [
+     "tt6003",
+     "tt6005",
+     "tt6006",
+     "tt6007",
+     "tt6008"
+    ]
+   }
+  },
+  {
+   "name": "banda con Netflix y algo repetido en otra fila: lo nuevo sigue antes",
+   "input": {
+    "kind": "band",
+    "fits": [
+     {
+      "key": "video:tt6000",
+      "meta_id": "tt6000",
+      "kind": "movie",
+      "title": "P0"
+     },
+     {
+      "key": "video:tt6001",
+      "meta_id": "tt6001",
+      "kind": "movie",
+      "title": "P1"
+     },
+     {
+      "key": "video:tt6002",
+      "meta_id": "tt6002",
+      "kind": "movie",
+      "title": "P2"
+     },
+     {
+      "key": "video:tt6003",
+      "meta_id": "tt6003",
+      "kind": "movie",
+      "title": "P3"
+     },
+     {
+      "key": "video:tt6004",
+      "meta_id": "tt6004",
+      "kind": "movie",
+      "title": "P4"
+     },
+     {
+      "key": "video:tt6005",
+      "meta_id": "tt6005",
+      "kind": "movie",
+      "title": "P5"
+     },
+     {
+      "key": "video:tt6006",
+      "meta_id": "tt6006",
+      "kind": "movie",
+      "title": "P6"
+     },
+     {
+      "key": "video:tt6007",
+      "meta_id": "tt6007",
+      "kind": "movie",
+      "title": "P7"
+     },
+     {
+      "key": "video:tt6008",
+      "meta_id": "tt6008",
+      "kind": "movie",
+      "title": "P8"
+     },
+     {
+      "key": "video:tt6009",
+      "meta_id": "tt6009",
+      "kind": "movie",
+      "title": "P9"
+     },
+     {
+      "key": "video:tt6010",
+      "meta_id": "tt6010",
+      "kind": "movie",
+      "title": "P10"
+     },
+     {
+      "key": "video:tt6011",
+      "meta_id": "tt6011",
+      "kind": "movie",
+      "title": "P11"
+     }
+    ],
+    "taken": [
+     "video:tt6000",
+     "video:tt6009"
+    ],
+    "turn": {
+     "number": 62385,
+     "start": 1765080000
+    },
+    "count": 5,
+    "batches": [
+     {
+      "top": true,
+      "source": "chart:netflix",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6000",
+        "meta_id": "tt6000",
+        "kind": "movie",
+        "title": "P0"
+       },
+       {
+        "key": "video:tt6001",
+        "meta_id": "tt6001",
+        "kind": "movie",
+        "title": "P1"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "jw:hbo",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6003",
+        "meta_id": "tt6003",
+        "kind": "movie",
+        "title": "P3"
+       },
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       },
+       {
+        "key": "video:tt6005",
+        "meta_id": "tt6005",
+        "kind": "movie",
+        "title": "P5"
+       },
+       {
+        "key": "video:tt6006",
+        "meta_id": "tt6006",
+        "kind": "movie",
+        "title": "P6"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "disney",
+      "brand": "disney",
+      "items": [
+       {
+        "key": "video:tt6007",
+        "meta_id": "tt6007",
+        "kind": "movie",
+        "title": "P7"
+       },
+       {
+        "key": "video:tt6008",
+        "meta_id": "tt6008",
+        "kind": "movie",
+        "title": "P8"
+       }
+      ]
+     },
+     {
+      "top": false,
+      "source": "watchlist",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       }
+      ]
+     }
+    ],
+    "platforms": [
+     "netflix"
+    ]
+   },
+   "expected": {
+    "items": [
+     "video:tt6001",
+     "video:tt6004",
+     "video:tt6002",
+     "video:tt6011",
+     "video:tt6010"
+    ],
+    "away": [
+     "tt6003",
+     "tt6005",
+     "tt6006",
+     "tt6007",
+     "tt6008"
+    ]
+   }
+  },
+  {
+   "name": "banda con HBO: lo que está en HBO y Netflix es tuyo; lo de tu watchlist nunca baja",
+   "input": {
+    "kind": "band",
+    "fits": [
+     {
+      "key": "video:tt6000",
+      "meta_id": "tt6000",
+      "kind": "movie",
+      "title": "P0"
+     },
+     {
+      "key": "video:tt6001",
+      "meta_id": "tt6001",
+      "kind": "movie",
+      "title": "P1"
+     },
+     {
+      "key": "video:tt6002",
+      "meta_id": "tt6002",
+      "kind": "movie",
+      "title": "P2"
+     },
+     {
+      "key": "video:tt6003",
+      "meta_id": "tt6003",
+      "kind": "movie",
+      "title": "P3"
+     },
+     {
+      "key": "video:tt6004",
+      "meta_id": "tt6004",
+      "kind": "movie",
+      "title": "P4"
+     },
+     {
+      "key": "video:tt6005",
+      "meta_id": "tt6005",
+      "kind": "movie",
+      "title": "P5"
+     },
+     {
+      "key": "video:tt6006",
+      "meta_id": "tt6006",
+      "kind": "movie",
+      "title": "P6"
+     },
+     {
+      "key": "video:tt6007",
+      "meta_id": "tt6007",
+      "kind": "movie",
+      "title": "P7"
+     },
+     {
+      "key": "video:tt6008",
+      "meta_id": "tt6008",
+      "kind": "movie",
+      "title": "P8"
+     },
+     {
+      "key": "video:tt6009",
+      "meta_id": "tt6009",
+      "kind": "movie",
+      "title": "P9"
+     },
+     {
+      "key": "video:tt6010",
+      "meta_id": "tt6010",
+      "kind": "movie",
+      "title": "P10"
+     },
+     {
+      "key": "video:tt6011",
+      "meta_id": "tt6011",
+      "kind": "movie",
+      "title": "P11"
+     }
+    ],
+    "taken": [],
+    "turn": {
+     "number": 62385,
+     "start": 1765080000
+    },
+    "count": 5,
+    "batches": [
+     {
+      "top": true,
+      "source": "chart:netflix",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6000",
+        "meta_id": "tt6000",
+        "kind": "movie",
+        "title": "P0"
+       },
+       {
+        "key": "video:tt6001",
+        "meta_id": "tt6001",
+        "kind": "movie",
+        "title": "P1"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "jw:hbo",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6003",
+        "meta_id": "tt6003",
+        "kind": "movie",
+        "title": "P3"
+       },
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       },
+       {
+        "key": "video:tt6005",
+        "meta_id": "tt6005",
+        "kind": "movie",
+        "title": "P5"
+       },
+       {
+        "key": "video:tt6006",
+        "meta_id": "tt6006",
+        "kind": "movie",
+        "title": "P6"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "disney",
+      "brand": "disney",
+      "items": [
+       {
+        "key": "video:tt6007",
+        "meta_id": "tt6007",
+        "kind": "movie",
+        "title": "P7"
+       },
+       {
+        "key": "video:tt6008",
+        "meta_id": "tt6008",
+        "kind": "movie",
+        "title": "P8"
+       }
+      ]
+     },
+     {
+      "top": false,
+      "source": "watchlist",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       }
+      ]
+     }
+    ],
+    "platforms": [
+     "hbo"
+    ]
+   },
+   "expected": {
+    "items": [
+     "video:tt6004",
+     "video:tt6002",
+     "video:tt6001",
+     "video:tt6003",
+     "video:tt6009"
+    ],
+    "away": [
+     "tt6000",
+     "tt6001",
+     "tt6007",
+     "tt6008"
+    ]
+   }
+  },
+  {
+   "name": "banda con una plataforma de la que no se sabe nada: todo lo conocido es de fuera y lo que no se sabe dónde está sube",
+   "input": {
+    "kind": "band",
+    "fits": [
+     {
+      "key": "video:tt6000",
+      "meta_id": "tt6000",
+      "kind": "movie",
+      "title": "P0"
+     },
+     {
+      "key": "video:tt6001",
+      "meta_id": "tt6001",
+      "kind": "movie",
+      "title": "P1"
+     },
+     {
+      "key": "video:tt6002",
+      "meta_id": "tt6002",
+      "kind": "movie",
+      "title": "P2"
+     },
+     {
+      "key": "video:tt6003",
+      "meta_id": "tt6003",
+      "kind": "movie",
+      "title": "P3"
+     },
+     {
+      "key": "video:tt6004",
+      "meta_id": "tt6004",
+      "kind": "movie",
+      "title": "P4"
+     },
+     {
+      "key": "video:tt6005",
+      "meta_id": "tt6005",
+      "kind": "movie",
+      "title": "P5"
+     },
+     {
+      "key": "video:tt6006",
+      "meta_id": "tt6006",
+      "kind": "movie",
+      "title": "P6"
+     },
+     {
+      "key": "video:tt6007",
+      "meta_id": "tt6007",
+      "kind": "movie",
+      "title": "P7"
+     },
+     {
+      "key": "video:tt6008",
+      "meta_id": "tt6008",
+      "kind": "movie",
+      "title": "P8"
+     },
+     {
+      "key": "video:tt6009",
+      "meta_id": "tt6009",
+      "kind": "movie",
+      "title": "P9"
+     },
+     {
+      "key": "video:tt6010",
+      "meta_id": "tt6010",
+      "kind": "movie",
+      "title": "P10"
+     },
+     {
+      "key": "video:tt6011",
+      "meta_id": "tt6011",
+      "kind": "movie",
+      "title": "P11"
+     }
+    ],
+    "taken": [],
+    "turn": {
+     "number": 62385,
+     "start": 1765080000
+    },
+    "count": 5,
+    "batches": [
+     {
+      "top": true,
+      "source": "chart:netflix",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6000",
+        "meta_id": "tt6000",
+        "kind": "movie",
+        "title": "P0"
+       },
+       {
+        "key": "video:tt6001",
+        "meta_id": "tt6001",
+        "kind": "movie",
+        "title": "P1"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "jw:hbo",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6003",
+        "meta_id": "tt6003",
+        "kind": "movie",
+        "title": "P3"
+       },
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       },
+       {
+        "key": "video:tt6005",
+        "meta_id": "tt6005",
+        "kind": "movie",
+        "title": "P5"
+       },
+       {
+        "key": "video:tt6006",
+        "meta_id": "tt6006",
+        "kind": "movie",
+        "title": "P6"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "disney",
+      "brand": "disney",
+      "items": [
+       {
+        "key": "video:tt6007",
+        "meta_id": "tt6007",
+        "kind": "movie",
+        "title": "P7"
+       },
+       {
+        "key": "video:tt6008",
+        "meta_id": "tt6008",
+        "kind": "movie",
+        "title": "P8"
+       }
+      ]
+     },
+     {
+      "top": false,
+      "source": "watchlist",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       }
+      ]
+     }
+    ],
+    "platforms": [
+     "apple"
+    ]
+   },
+   "expected": {
+    "items": [
+     "video:tt6004",
+     "video:tt6009",
+     "video:tt6001",
+     "video:tt6011",
+     "video:tt6010"
+    ],
+    "away": [
+     "tt6000",
+     "tt6001",
+     "tt6002",
+     "tt6003",
+     "tt6005",
+     "tt6006",
+     "tt6007",
+     "tt6008"
+    ]
+   }
+  },
+  {
+   "name": "Decide por mí sin plataformas: el revuelto tal cual",
+   "input": {
+    "kind": "decide",
+    "order": [
+     "video:tt6005",
+     "video:tt6003",
+     "video:tt6000",
+     "video:tt6009",
+     "video:tt6006",
+     "video:tt6001",
+     "video:tt6004",
+     "video:tt6011",
+     "video:tt6007",
+     "video:tt6002",
+     "video:tt6008",
+     "video:tt6010"
+    ],
+    "batches": [
+     {
+      "top": true,
+      "source": "chart:netflix",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6000",
+        "meta_id": "tt6000",
+        "kind": "movie",
+        "title": "P0"
+       },
+       {
+        "key": "video:tt6001",
+        "meta_id": "tt6001",
+        "kind": "movie",
+        "title": "P1"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "jw:hbo",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6003",
+        "meta_id": "tt6003",
+        "kind": "movie",
+        "title": "P3"
+       },
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       },
+       {
+        "key": "video:tt6005",
+        "meta_id": "tt6005",
+        "kind": "movie",
+        "title": "P5"
+       },
+       {
+        "key": "video:tt6006",
+        "meta_id": "tt6006",
+        "kind": "movie",
+        "title": "P6"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "disney",
+      "brand": "disney",
+      "items": [
+       {
+        "key": "video:tt6007",
+        "meta_id": "tt6007",
+        "kind": "movie",
+        "title": "P7"
+       },
+       {
+        "key": "video:tt6008",
+        "meta_id": "tt6008",
+        "kind": "movie",
+        "title": "P8"
+       }
+      ]
+     },
+     {
+      "top": false,
+      "source": "watchlist",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       }
+      ]
+     }
+    ],
+    "platforms": []
+   },
+   "expected": {
+    "order": [
+     "video:tt6005",
+     "video:tt6003",
+     "video:tt6000",
+     "video:tt6009",
+     "video:tt6006",
+     "video:tt6001",
+     "video:tt6004",
+     "video:tt6011",
+     "video:tt6007",
+     "video:tt6002",
+     "video:tt6008",
+     "video:tt6010"
+    ],
+    "away": []
+   }
+  },
+  {
+   "name": "Decide por mí con Netflix: lo de fuera baja, lo de dentro y lo que no se sabe dónde está suben en su orden",
+   "input": {
+    "kind": "decide",
+    "order": [
+     "video:tt6005",
+     "video:tt6003",
+     "video:tt6000",
+     "video:tt6009",
+     "video:tt6006",
+     "video:tt6001",
+     "video:tt6004",
+     "video:tt6011",
+     "video:tt6007",
+     "video:tt6002",
+     "video:tt6008",
+     "video:tt6010"
+    ],
+    "batches": [
+     {
+      "top": true,
+      "source": "chart:netflix",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6000",
+        "meta_id": "tt6000",
+        "kind": "movie",
+        "title": "P0"
+       },
+       {
+        "key": "video:tt6001",
+        "meta_id": "tt6001",
+        "kind": "movie",
+        "title": "P1"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "jw:hbo",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6003",
+        "meta_id": "tt6003",
+        "kind": "movie",
+        "title": "P3"
+       },
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       },
+       {
+        "key": "video:tt6005",
+        "meta_id": "tt6005",
+        "kind": "movie",
+        "title": "P5"
+       },
+       {
+        "key": "video:tt6006",
+        "meta_id": "tt6006",
+        "kind": "movie",
+        "title": "P6"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "disney",
+      "brand": "disney",
+      "items": [
+       {
+        "key": "video:tt6007",
+        "meta_id": "tt6007",
+        "kind": "movie",
+        "title": "P7"
+       },
+       {
+        "key": "video:tt6008",
+        "meta_id": "tt6008",
+        "kind": "movie",
+        "title": "P8"
+       }
+      ]
+     },
+     {
+      "top": false,
+      "source": "watchlist",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       }
+      ]
+     }
+    ],
+    "platforms": [
+     "netflix"
+    ]
+   },
+   "expected": {
+    "order": [
+     "video:tt6000",
+     "video:tt6009",
+     "video:tt6005",
+     "video:tt6001",
+     "video:tt6004",
+     "video:tt6003",
+     "video:tt6011",
+     "video:tt6002",
+     "video:tt6006",
+     "video:tt6010",
+     "video:tt6007",
+     "video:tt6008"
+    ],
+    "away": [
+     "tt6003",
+     "tt6005",
+     "tt6006",
+     "tt6007",
+     "tt6008"
+    ]
+   }
+  },
+  {
+   "name": "Decide por mí con Disney+ y HBO: lo de tu watchlist (tt6004) no baja y lo de fuera que ya iba en el 3.º lugar se queda",
+   "input": {
+    "kind": "decide",
+    "order": [
+     "video:tt6005",
+     "video:tt6003",
+     "video:tt6000",
+     "video:tt6009",
+     "video:tt6006",
+     "video:tt6001",
+     "video:tt6004",
+     "video:tt6011",
+     "video:tt6007",
+     "video:tt6002",
+     "video:tt6008",
+     "video:tt6010"
+    ],
+    "batches": [
+     {
+      "top": true,
+      "source": "chart:netflix",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6000",
+        "meta_id": "tt6000",
+        "kind": "movie",
+        "title": "P0"
+       },
+       {
+        "key": "video:tt6001",
+        "meta_id": "tt6001",
+        "kind": "movie",
+        "title": "P1"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "jw:hbo",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6003",
+        "meta_id": "tt6003",
+        "kind": "movie",
+        "title": "P3"
+       },
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       },
+       {
+        "key": "video:tt6005",
+        "meta_id": "tt6005",
+        "kind": "movie",
+        "title": "P5"
+       },
+       {
+        "key": "video:tt6006",
+        "meta_id": "tt6006",
+        "kind": "movie",
+        "title": "P6"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "disney",
+      "brand": "disney",
+      "items": [
+       {
+        "key": "video:tt6007",
+        "meta_id": "tt6007",
+        "kind": "movie",
+        "title": "P7"
+       },
+       {
+        "key": "video:tt6008",
+        "meta_id": "tt6008",
+        "kind": "movie",
+        "title": "P8"
+       }
+      ]
+     },
+     {
+      "top": false,
+      "source": "watchlist",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       }
+      ]
+     }
+    ],
+    "platforms": [
+     "disney",
+     "hbo"
+    ]
+   },
+   "expected": {
+    "order": [
+     "video:tt6005",
+     "video:tt6003",
+     "video:tt6000",
+     "video:tt6009",
+     "video:tt6006",
+     "video:tt6001",
+     "video:tt6004",
+     "video:tt6011",
+     "video:tt6007",
+     "video:tt6002",
+     "video:tt6008",
+     "video:tt6010"
+    ],
+    "away": [
+     "tt6000",
+     "tt6001"
+    ]
+   }
+  }
+ ]
+}

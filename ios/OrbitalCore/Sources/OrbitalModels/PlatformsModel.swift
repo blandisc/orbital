@@ -43,13 +43,23 @@ public final class PlatformsModel: ObservableModel {
 
     public func clear() async { await save([]) }
 
+    /// Cuántos guardados van: con toques seguidos, solo la respuesta del último manda. Antes una respuesta vieja que llegaba
+    /// después desmarcaba lo que acababas de marcar (7 dic 2026: tres toques rápidos con la TV de la demo dejaban dos
+    /// palomitas y la TV con tres).
+    private var saves = 0
+
     private func save(_ brands: [String]) async {
         let next = ordered(brands), before = chosen
         chosen = next; problem = false
         guard let tv else { Taste.setPlatforms(next, kv); return }
+        saves += 1
+        let mine = saves
         do {
-            if let got = try await tv.setForyouPlatforms(next) { take(got) } else { Taste.setPlatforms(next, kv) }
+            let got = try await tv.setForyouPlatforms(next)
+            guard mine == saves else { return }
+            if let got { take(got) } else { Taste.setPlatforms(next, kv) }
         } catch {
+            guard mine == saves else { return }
             chosen = before; problem = true
         }
     }

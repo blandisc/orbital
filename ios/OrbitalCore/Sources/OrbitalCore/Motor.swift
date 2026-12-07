@@ -143,6 +143,13 @@ public enum Motor {
         return Set(where_.filter { !$0.value.isEmpty && $0.value.isDisjoint(with: mine) && !keep.contains($0.key) }.keys)
     }
 
+    /// Lo de fuera de tus plataformas según las listas que ya hay (`batches`): lo de las que no son Top (lo tuyo) nunca baja.
+    /// La banda y «Decide por mí» lo usan igual que el mosaico.
+    public static func awayFrom<T: MotorTitle>(_ batches: [Batch<T>], platforms: [String]) -> Set<String> {
+        guard !platforms.isEmpty else { return [] }
+        return awayFrom(knownPlatforms(batches), platforms: platforms, keep: Set(batches.filter { !$0.top }.flatMap { $0.items.map(\.motorID) }))
+    }
+
     /// Lo de fuera baja sin desaparecer y nunca sube: cada grupo en su orden; uno de fuera entra antes que el siguiente de
     /// dentro solo si ya iba antes y le toca el 3.º de cada 3 lugares. Acabado lo de dentro, sigue lo de fuera.
     public static func platformsFirst<T: MotorTitle>(_ items: [T], away: Set<String>) -> [T] {
@@ -253,11 +260,14 @@ public enum Motor {
         return o[mod(turn, moods.count)]
     }
 
-    public static func bandItems<T: MotorTitle>(_ fits: [T], taken: Set<String>, turn: Int, fatigue: [String: Int], count: Int) -> [T] {
+    /// `away` (FR-5 A, 7 dic 2026): lo que se sabe que solo está fuera de tus plataformas baja con `platformsFirst` antes de
+    /// cortar (`tests/fixtures/motor/plataformas-banda.json`). Vacío, la banda de siempre.
+    public static func bandItems<T: MotorTitle>(_ fits: [T], taken: Set<String>, turn: Int, fatigue: [String: Int], count: Int,
+                                                away: Set<String> = []) -> [T] {
         let t = Set(taken.map { titleID(key: $0) })
         let fresh = rotated(fits.filter { !t.contains($0.motorID) }, turn: turn, fatigue: fatigue, keepRank: false)
         let rest = rotated(fits.filter { t.contains($0.motorID) }, turn: turn, fatigue: fatigue, keepRank: false)
-        return Array((fresh + rest).prefix(count))
+        return Array(platformsFirst(fresh + rest, away: away).prefix(count))
     }
 
     // MARK: «Porque viste»

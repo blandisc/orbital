@@ -70,4 +70,37 @@ final class PlatformsModelTests: XCTestCase {
         XCTAssertTrue(model.problem)
         XCTAssertEqual(Taste.platforms(kv), [])
     }
+
+    /// Contesta cada PUT con lo que le mandaron; el primero tarda (una red lenta) y llega después del segundo.
+    final class SlowFirstPut: HTTPClient, @unchecked Sendable {
+        var puts = 0
+        func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+            puts += 1
+            if puts == 1 { try await Task.sleep(for: .milliseconds(300)) }
+            let sent = JSON.parse(request.body ?? Data())?["platforms"] ?? .array([])
+            return HTTPResponse(status: 200, data: JSON.object(["platforms": sent, "choices": .array([])]).serialized())
+        }
+    }
+
+    /// Tres toques seguidos con la TV: la respuesta vieja que llega tarde no desmarca lo que marcaste después (7 dic 2026).
+    /// Y «Quitar todas» quita las palomitas al instante, sin esperar a la TV.
+    func testALateAnswerNeverUndoesTheLastTap() async throws {
+        let kv = InMemoryKeyValueStore(), http = SlowFirstPut()
+        let book = TVContractBook()
+        var remote = OrbitalRemote(http: http, address: "tv.example", token: "x")
+        remote.contracts = book
+        book.record(TVContract(api: 1, capabilities: ["platforms"]), for: remote.base)
+        let model = PlatformsModel(kv: kv) { remote }
+        let first = Task { await model.toggle("netflix") }
+        await Task.yield()
+        await model.toggle("hbo")
+        await first.value
+        XCTAssertEqual(model.chosen, ["netflix", "hbo"])
+        XCTAssertEqual(Taste.platforms(kv), ["netflix", "hbo"])
+        let clearing = Task { await model.clear() }
+        await Task.yield()
+        XCTAssertEqual(model.chosen, [], "las palomitas se van antes de que conteste la TV")
+        await clearing.value
+        XCTAssertEqual(model.chosen, [])
+    }
 }

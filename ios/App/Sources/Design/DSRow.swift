@@ -83,11 +83,22 @@ struct DSRow: View {
         switch accessory {
         case .none: EmptyView()
         case .chevron: Image(systemName: "chevron.right").font(DS.TextRecipe.footnote.font).foregroundStyle(DS.textFaint)
-        case .check(let on):
-            Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                .font(DS.TextRecipe.title.font.weight(DS.Weight.plain))   // ds-exception: la casilla del sistema va en peso regular, como en Ajustes de iOS
-                .foregroundStyle(on ? DS.accent : DS.textFaint)
-                .contentTransition(.symbolEffect(.replace))
+        case .check(let on): DSCheckMark(on: on)
         }
+    }
+}
+
+/// La casilla de una lista donde marcas varias («Guardar en…», Tus plataformas en Ajustes y en la guía, la lista de Decide
+/// por mí, las lecciones): llena en el turquesa de lo prendido (el de la guía al elegir plataformas y el de los interruptores,
+/// J3) o vacía en tenue. Fernando, 7 dic 2026: la palomita de Tus plataformas salía blanca y cada lista marcaba con otro color
+/// (papel, texto, turquesa). Una sola pieza: ninguna lista pinta su palomita a mano (`DesignRulesTests.testMarkedListsUseOneCheck`).
+struct DSCheckMark: View {
+    let on: Bool
+    var body: some View {
+        Image(systemName: on ? "checkmark.circle.fill" : "circle")
+            .font(DS.TextRecipe.title.font.weight(DS.Weight.plain))   // ds-exception: la casilla del sistema va en peso regular, como en Ajustes de iOS
+            .foregroundStyle(on ? DS.fresh : DS.textFaint)   // `fresh`: el turquesa que se lee en los dos modos
+            .contentTransition(.symbolEffect(.replace))
+            .accessibilityHidden(true)
     }
 }

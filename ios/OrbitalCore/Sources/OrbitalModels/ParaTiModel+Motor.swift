@@ -43,3 +43,22 @@ extension ParaTiModel {
                                           day: Motor.dayNumber(now.timeIntervalSince1970, offset: Double(TimeZone.current.secondsFromGMT(for: now))))
     }
 }
+
+/// FR-5 A en la banda «Para esta noche» y en «Decide por mí» (7 dic 2026, la misma regla del mosaico): lo que se sabe que
+/// solo está fuera de tus plataformas, según las listas que ya cargó Para ti (el Top 10 de Netflix, las tendencias de cada
+/// plataforma, lo popular de TMDB). Lo de tus listas (watchlist, tus series, recomendadas, tus listas de Trakt) nunca baja.
+/// Sin plataformas marcadas, nada.
+extension ParaTiModel {
+    public var platformsAway: Set<String> {
+        let platforms = Taste.platforms(services.kv)
+        guard !platforms.isEmpty else { return [] }
+        let own: Set<String> = ["recs", "watchlist", "mine"]
+        let batches = lists.map { list in
+            let items = railItems.filter { $0.key.hasPrefix(list.id + ":") }.flatMap(\.value)
+                + rankingItems.filter { $0.key.hasPrefix(list.id + ":") }.flatMap(\.value)
+            let yours = list.group == .mine || own.contains(list.id) || list.id.hasPrefix("list:")
+            return Motor.Batch(top: !yours, items: items, brand: list.brand ?? "", source: list.id)
+        }
+        return Motor.awayFrom(batches, platforms: platforms)
+    }
+}

@@ -88,6 +88,25 @@ final class MotorFixtureTests: XCTestCase {
         }
     }
 
+    /// FR-5 A en la banda «Para esta noche» y en «Decide por mí» (`plataformas-banda.json`, lo escribió primero el iPhone).
+    func testPlataformasBandaYDecide() throws {
+        let all = try cases("plataformas-banda")
+        XCTAssertEqual(all.count, 8)
+        for (name, i, e) in all {
+            let away = Motor.awayFrom(Self.batches(i), platforms: Self.platforms(i))
+            XCTAssertEqual(away.sorted { Array($0.utf8).lexicographicallyPrecedes(Array($1.utf8)) }, (e["away"]?.array ?? []).compactMap(\.string), name)
+            if i["kind"]?.string == "decide" {
+                let order = (i["order"]?.array ?? []).map { Item(.object(["key": $0])) }
+                XCTAssertEqual(Motor.platformsFirst(order, away: away).map(\.key), (e["order"]?.array ?? []).compactMap(\.string), name)
+                continue
+            }
+            let fatigue = Motor.fatigueMap(impressions(i["impressions"]), turnStart: i["turn"]?["start"]?.doubleValue ?? 0)
+            let got = Motor.bandItems((i["fits"]?.array ?? []).map(Item.init), taken: Set((i["taken"]?.array ?? []).compactMap(\.string)),
+                                      turn: i["turn"]?["number"]?.intValue ?? 0, fatigue: fatigue, count: i["count"]?.intValue ?? 0, away: away)
+            XCTAssertEqual(got.map(\.key), (e["items"]?.array ?? []).compactMap(\.string), name)
+        }
+    }
+
     static func platforms(_ i: JSON) -> [String] { (i["platforms"]?.array ?? []).compactMap(\.string) }
 
     static func batches(_ i: JSON) -> [Motor.Batch<Item>] {
