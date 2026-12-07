@@ -356,6 +356,17 @@ final class DesignRulesTests: XCTestCase {
         let files = try sources()
         let problems = hits(#""checkmark\.circle\.fill" : "circle""#, in: files, skip: { $0.name == "DSRow.swift" || $0.name == "ListSelection.swift" })
         check(problems, "Casilla de marcar pintada a mano: usa DSCheckMark")
+        // Y en la lista de un `Form` la palomita llega en los datos del `ForEach`: si la fila la lee del modelo, la lista no la
+        // vuelve a pintar y sale un toque atrasada (Tus plataformas, 7 dic 2026).
+        var stale: [String] = []
+        for file in try sources() {
+            for (i, line) in file.lines.enumerated() where line.contains("SettingsRow(") || line.contains("check: ") && line.contains("logo:") {
+                guard line.contains("check:") || file.lines[i..<min(file.lines.count, i + 3)].contains(where: { $0.contains("check:") }) else { continue }
+                let before = file.lines[max(0, i - 8)..<i]
+                if let each = before.last(where: { $0.contains("ForEach(") }), !each.contains("on:") { stale.append("\(file.path):\(i + 1)") }
+            }
+        }
+        check(stale, "Palomita leída del modelo dentro de la fila de una lista: pásala en los datos del ForEach (on:)")
     }
 
     // MARK: 15 · Confirmaciones que cancelan algo

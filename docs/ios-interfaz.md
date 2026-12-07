@@ -484,6 +484,8 @@ en dos filas desalineadas, medían distinto y los «−» «+» no eran del mism
   mismo dentro de un texto). Nunca la bandera pegada al nombre en un renglón y suelta en otro.
 - Todo está a la vista: tocar un idioma lo pone; tocar el puesto abre sus versiones (no recarga); solo ‹ › cambian de versión.
   En horizontal, en el SE o con letra grande, la lista se desplaza por dentro y «Listo» se queda fijo arriba a la derecha.
+- Al tocar un renglón, su palomita cambia en ese instante. En una lista de Ajustes (`Form`), si la palomita sale un toque
+  atrasada es que la fila la leía del modelo: va en los datos de la lista (`DesignRulesTests.testMarkedListsUseOneCheck`, 7 dic 2026).
 - Los botones que van en pareja («−» «+», ‹ ›) usan `DSIconButton(…, steady: true)`: el símbolo va en un marco fijo
   (`DS.IconButton.steadyGlyph`) y los dos miden lo mismo aunque «−» sea más angosto que «+». Mantener presionado repite
   (`repeats: true`) y sin vibrar: el reproductor no vibra mientras ves. Vale para toda la app: las flechas de «Colecciones» y de «Tu año» también van con marco fijo. Y los íconos de un mismo renglón de una lista (ordenar, filtrar, seleccionar en Guardado) van del mismo tamaño, el de `ListBarIcon` (`DesignRulesTests.testListRowIconsShareOneSize`).
