@@ -98,8 +98,8 @@
 .shelf__heading--section .section-head { flex: 1; }
 
 /* «Lo nuevo de lo tuyo» (como el iPhone, Fernando, 2 nov 2026): una línea de tiempo. Arriba de cada póster su día con un punto
-   (lo que ya salió en el color de lo nuevo; lo que viene, gris y con «en 3 días»); sobre el póster, su episodio; lo que viene,
-   apagado; y antes del primero de hoy, una línea con «Hoy». Todo va encima de la tarjeta (absoluto): la fila no cambia de
+   (lo que ya salió en el color de lo nuevo; lo que viene, gris); debajo del póster, su episodio; el arte de lo que viene,
+   apagado (una vez cada serie: media-plan.js · oncePerSeries); y antes del primero de hoy, una línea con «Hoy». Todo va encima de la tarjeta (absoluto): la fila no cambia de
    alto ni de ancho. En la enfocada el día se va: el destacado de arriba ya dice cuándo sale y qué episodio es. */
 .shelf__dated { --today-room: 3.4rem; position: relative; flex: none; }
 .shelf__day {
@@ -113,14 +113,18 @@
 .shelf__dot { flex: none; width: .5rem; height: .5rem; border-radius: var(--radius-pill); background: var(--color-new); }
 .shelf__dated--soon .shelf__day { color: var(--color-text-muted); }
 .shelf__dated--soon .shelf__dot { background: var(--color-text-muted); }
-.shelf__dated--soon:not(:has(.is-focused.card)) { opacity: var(--opacity-soft); }
-.shelf__marks {
-  position: absolute; left: var(--inset-poster); right: var(--inset-poster); bottom: var(--inset-poster); z-index: var(--z-above);
-  display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); pointer-events: none;
+/* Lo que viene: su arte apagado con su color (6 dic 2026: con transparencia, el día y el episodio no se leían sobre arte claro). */
+.shelf__dated--soon:not(:has(.is-focused.card)) .card__image { filter: var(--art-dim-filter); }
+/* El episodio, debajo del póster (nunca encima del arte); en la enfocada se va, como el día: lo de arriba lo dice. */
+.shelf__episode {
+  position: absolute; left: 0; top: calc(100% + var(--gap-card-caption)); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--color-text-muted); font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking);
+  font-variant-numeric: tabular-nums; text-shadow: var(--shadow-text-strong); transition: opacity var(--duration-fast) var(--ease-out);
 }
+.shelf__dated:has(.is-focused.card) .shelf__episode { opacity: 0; }
 .shelf__dated--today { padding-left: var(--today-room); } /* la marca «Hoy» con su propio lugar (no se encima con los días) */
 .shelf__dated--today > .shelf__day { left: var(--today-room); }
-.shelf__dated--today > .shelf__marks { left: calc(var(--today-room) + var(--inset-poster)); }
+.shelf__dated--today > .shelf__episode { left: var(--today-room); }
 .shelf__today {
   position: absolute; top: 0; bottom: 0; left: calc((var(--today-room) - var(--card-gap)) / 2); width: .15rem; translate: -50% 0;
   border-radius: var(--radius-pill); background: var(--color-new);

@@ -250,10 +250,15 @@ test("Lo nuevo de lo tuyo: una línea de tiempo como el iPhone (lo que salió, h
   assert.equal(row.timeline, true);
   assert.equal(row.seal, undefined); // Trakt va en el porqué, no como logo junto al título
   assert.match(row.reason, /de tus series en Trakt/);
-  assert.deepEqual(row.items.map((i) => [i.when_label, !!i.fresh, !!i.soon]), [["Viernes 9", false, false], ["Ayer", false, false],
+  assert.deepEqual(row.items.map((i) => [i.when_label, !!i.airsToday, !!i.soon]), [["Viernes 9", false, false], ["Ayer", false, false],
     ["Hoy", true, false], ["Domingo 18", false, true]]);
-  assert.equal(latestItem(ep("x", "2026-10-18", { label: "Domingo 18" }), "2026-10-15").left, "en 3 días");
-  assert.equal(latestItem(ep("x", "2026-10-16", { label: "Mañana" }), "2026-10-15").left, "");
+  // 6 dic 2026: lo de hoy no lleva el listón «Nuevo» (la marca «Hoy» de la línea ya lo dice) ni «en 3 días» encima del arte.
+  assert.ok(row.items.every((i) => !i.fresh && !("left" in i)));
+  // Una vez cada serie: su último episodio ya disponible; si no tiene, el próximo.
+  all[keyOf("nuevo", null)].push(ep("hoy", "2026-10-22", { label: "Jueves 22" }), ep("luego", "2026-10-25", { label: "Domingo 25" }),
+    ep("ayer", "2026-10-11", { label: "Domingo 11", released: true }));
+  const once = mediaRows([{ id: "nuevo", title: "Lo nuevo de lo tuyo" }], all).find((r) => r.id === "curated:nuevo");
+  assert.deepEqual(once.items.map((i) => [i.meta_id, i.when_label]), [["pasado-lejos", "Viernes 9"], ["ayer", "Ayer"], ["hoy", "Hoy"], ["luego", "Domingo 18"]]);
   // NU-7: el destacado dice el episodio y cuándo.
   assert.equal(latestItem(ep("x", "2026-10-18", { label: "Domingo 18", time: "9:00 p. m." }), "2026-10-15").extra.eyebrow, "Sale el domingo 18 a las 9:00 p. m.");
   assert.equal(latestItem(ep("x", "2026-10-14", { label: "Ayer", released: true }), "2026-10-15").extra.eyebrow, "Salió ayer");

@@ -103,14 +103,16 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
     return { el, show };
   }
 
-  /** «Lo nuevo de lo tuyo» como en el iPhone: arriba el día con su punto (turquesa: ya salió; gris: viene), sobre el póster su
-   * episodio, lo que viene apagado y, antes del primero de hoy, la marca «Hoy». */
+  /** «Lo nuevo de lo tuyo» como en el iPhone: arriba el día con su punto (turquesa: ya salió; gris: viene), debajo del póster
+   * su episodio, el arte de lo que viene apagado y, antes del primero de hoy, la marca «Hoy». */
   function Dated(item, card, todayMark) {
     const el = h("div", { class: ["shelf__dated", item.soon && "shelf__dated--soon", todayMark && "shelf__dated--today"] },
       todayMark && h("span", { class: "shelf__today", "aria-hidden": "true" }, Badge("Hoy", { className: "shelf__today-chip", plate: true })),
       h("span", { class: "shelf__day" }, h("i", { class: "shelf__dot", "aria-hidden": "true" }), item.when_label),
       card,
-      h("span", { class: "shelf__marks" }, item.left && Badge(item.left, { plate: true }), item.subtitle && Badge(item.subtitle, { plate: true })));
+      // 6 dic 2026: el episodio va debajo del póster, nunca encima del arte (las placas «T4 E8» y «en 4 días» tapaban el nombre
+      // impreso); cuánto falta ya lo dice el día de arriba.
+      item.subtitle && h("span", { class: "shelf__episode" }, item.subtitle));
     return { el, card };
   }
 

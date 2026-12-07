@@ -145,16 +145,18 @@ export function whenLine(i, days) {
 export function latestItem(i, now = localDay()) {
   const soon = !i.released && !i.today;
   const days = i.day ? Math.round((Date.parse(i.day) - Date.parse(now)) / 864e5) : null;
-  // El día arriba, corto («Jueves 5»); cuánto falta, en la placa del episodio sobre el póster («T4 E4 · en 3 días»), como el iPhone.
-  const left = soon && days >= 2 ? `en ${days} días` : "";
+  // El día arriba, corto («Jueves 5»), y el episodio debajo del póster (6 dic 2026: sin «en 3 días» encima del arte; el día ya
+  // dice cuándo).
   const base = curatedItem(i, { rowTitle: "Lo nuevo de lo tuyo" });
   // R2 (11 nov 2026): arriba, solo el porqué («Sale el jueves 5 a las 9:00 p. m.», «Salió ayer»); el episodio («T1 E3») va en la
   // línea de datos (`extra.episode`), no en la etiqueta turquesa.
   const when = whenLine({ ...i, episode_label: "" }, days);
   return { ...base, extra: { ...base.extra, eyebrow: when ? when[0].toUpperCase() + when.slice(1) : base.extra.eyebrow, episode: i.episode_label || undefined },
-    subtitle: i.episode_label || "", left,
+    subtitle: i.episode_label || "",
     when_label: todayClock(i) || i.day_label || "", soon,
-    fresh: !!i.today, today: false, day_label: undefined };
+    // Sale hoy (la fila abre aquí). No es `fresh`: el listón «Nuevo» es de lo que entró a un Top 10 o a tu OneDrive; aquí lo
+    // de hoy lo dice la marca «Hoy» de la línea, una sola vez (6 dic 2026: la misma tarjeta llevaba cuatro marcas).
+    airsToday: !!i.today, today: false, day_label: undefined };
 }
 
 /** I13 (como el iPhone, `HomeTimeline.when`): lo de hoy dice su hora («9:00 p. m.»): «Hoy» ya lo dice la marca de la línea y
@@ -176,6 +178,22 @@ export function miMediaItem(t, now = Date.now() / 1000) {
   subtitle: kind === "series" ? `${t.episodes} ${t.episodes === 1 ? "episodio" : "episodios"} tuyos` : String(t.year || "Película") };
 }
 
+/**
+ * «Lo nuevo de lo tuyo», una vez cada serie (6 dic 2026: Los Simpson salían tres veces). De cada serie queda su episodio más
+ * reciente ya disponible (lo que puedes ver ya) y, si no tiene, el próximo que viene. `dated`: [{ i, key }] en orden.
+ */
+export function oncePerSeries(dated) {
+  const pick = new Map();
+  for (const entry of dated) {
+    const id = entry.i.meta_id || entry.i.id || entry.i.title;
+    const had = pick.get(id);
+    const out = entry.i.released || entry.i.today;
+    if (!had || (out && (had.i.released || had.i.today))) pick.set(id, entry); // el último que ya salió gana
+  }
+  const keep = new Set(pick.values());
+  return dated.filter((entry) => keep.has(entry));
+}
+
 export function mediaRows(lists = [], itemsById = {}, { filter = "all", years = {}, becauseChoice = null, unseeded = [] } = {}) {
   const byId = Object.fromEntries(lists.filter((l) => l?.id).map((l) => [l.id, l]));
   const rows = [];
@@ -186,15 +204,15 @@ export function mediaRows(lists = [], itemsById = {}, { filter = "all", years = 
   // Lo nuevo de lo tuyo (como el Inicio del iPhone): una línea de tiempo. A la izquierda lo que ya salió, la marca «Hoy» y
   // a la derecha lo que viene; la fila abre en lo de hoy (`startAt`). De dónde viene, en su porqué (no el logo de Trakt
   // junto al título: regla del 2 nov 2026).
-  const dated = itemsOf(itemsById, byId.nuevo, filter)
+  const dated = oncePerSeries(itemsOf(itemsById, byId.nuevo, filter)
     .map((i) => ({ i, key: `${i.day || ""} ${i.time || ""}` }))
-    .sort((a, b) => a.key.localeCompare(b.key));
+    .sort((a, b) => a.key.localeCompare(b.key)));
   const past = dated.filter(({ i }) => i.released);
   const latest = [...past.slice(-8), ...dated.filter(({ i }) => !i.released)].slice(0, 20).map(({ i }) => latestItem(i));
   if (latest.length) {
-    const startAt = Math.max(0, latest.findIndex((i) => i.fresh || i.soon));
+    const startAt = Math.max(0, latest.findIndex((i) => i.airsToday || i.soon));
     rows.push({ id: "curated:nuevo", title: "Lo nuevo de lo tuyo", reason: "Disponible y lo que viene · de tus series en Trakt",
-      group: "nuevo", timeline: true, startAt: latest.some((i) => i.fresh || i.soon) ? startAt : latest.length - 1, items: latest });
+      group: "nuevo", timeline: true, startAt: latest.some((i) => i.airsToday || i.soon) ? startAt : latest.length - 1, items: latest });
   }
   const because = byId.because;
   if (because?.seed && becauseSeed(because, becauseChoice, unseeded).seed) {
