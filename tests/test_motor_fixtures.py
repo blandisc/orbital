@@ -193,7 +193,7 @@ def _platforms_band_solve(i):
 
 
 def test_platforms_band_and_decide():
-    assert len(load("plataformas-banda")["cases"]) == 9
+    assert len(load("plataformas-banda")["cases"]) == 10
     run_cases("plataformas-banda", _platforms_band_solve)
 
 

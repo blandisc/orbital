@@ -172,7 +172,9 @@ def pick(order: list[dict], *, time: str, mood: str | None = None, genres: set[s
         (fitting if fits(item.get("runtime") or d.get("minutes"), time) else closest).append(item)
     picked = (arrange(fitting) if arrange else fitting)[:count]
     # Las que no caben, de la más corta a la más larga (sin duración, al final): antes salían al azar y con «media hora»
-    # aparecían películas de casi dos horas mientras el texto decía que cabían (regresión S2, 2026-10-30).
+    # aparecían películas de casi dos horas mientras el texto decía que cabían (regresión S2, 2026-10-30). También pasan por
+    # `arrange` (con «Cualquier duración» la hora solo ordena y casi todo cae aquí); el orden por duración es estable.
+    closest = arrange(closest) if arrange else closest
     closest.sort(key=lambda i: i.get("runtime") or details.get(i["meta_id"], {}).get("minutes") or 10_000)
     return (picked + closest)[:count]
 
