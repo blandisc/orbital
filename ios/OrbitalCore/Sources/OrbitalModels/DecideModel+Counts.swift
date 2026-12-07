@@ -185,8 +185,8 @@ extension DecideModel {
     /// `briefly` en falso (Barajar sin trío preparado): los carteles bajan por su lado y los tres se enseñan ya.
     func trio(waitForPosters: Bool, briefly: Bool = true) async -> [Suggestion] {
         var found: [Suggestion] = []
-        for _ in 0..<Self.trio {
-            guard !Task.isCancelled, let p = await search(), !found.contains(where: { $0.imdb == p.imdb }) else { break }
+        for n in 0..<Self.trio {
+            guard !Task.isCancelled, let p = await search(slot: n), !found.contains(where: { $0.imdb == p.imdb }) else { break }
             found.append(p)
         }
         guard !Task.isCancelled, let warm = warmPosters else { return found }
@@ -212,7 +212,7 @@ extension DecideModel {
     }
 
     /// La siguiente candidata que cabe (y la marca como enseñada); nil: no hay ninguna.
-    func search(retried: Bool = false) async -> Suggestion? {
+    func search(retried: Bool = false, slot: Int = 0) async -> Suggestion? {
         let started = services.now()
         let skipped = notToday()
         let seen = includeWatched ? [] : (watched ?? [])
@@ -224,35 +224,38 @@ extension DecideModel {
         var candidates = available()
         // Ya se enseñó todo lo que cabe: se da otra vuelta (antes se quedaba en «No encontré» sin botones).
         if candidates.isEmpty, !shown.isEmpty { shown = []; candidates = available() }
-        var closest: Suggestion?   // de lo que pediste, aunque dure más: mejor eso que nada
         let f = filters
         func verdict(_ s: Suggestion) -> (matches: Bool, fits: Bool)? { self.verdict(s, f) }
         func take(_ s: Suggestion) -> Suggestion {
             shown.insert(s.imdb)
             return s
         }
-        // 1) Lo que ya se sabe, sin red.
-        for s in candidates {
-            guard let v = verdict(s) else { continue }
-            if v.matches && v.fits { return take(s) }
-            if v.matches, closest == nil { closest = s }
+        // Las plataformas van DESPUÉS del tiempo (FR-5 A, 7 dic 2026; `Motor.decidePick`, `decide.pick` de la TV): de lo que
+        // ya se sabe que cumple y cabe, la siguiente de `platformsFirst`, empezando en el lugar de esta vuelta (`slot`).
+        func next(_ pool: [Suggestion]) -> Suggestion? {
+            let fitting = pool.filter { verdict($0).map { $0.matches && $0.fits } == true }
+            return Motor.platformsFirst(fitting, away: away, from: slot).first
         }
+        // 1) Lo que ya se sabe, sin red.
+        if let s = next(candidates) { return take(s) }
         // 2) Lo demás, de 12 en 12, mientras haya tiempo.
         let unknown = candidates.filter { verdict($0) == nil }
         for chunk in stride(from: 0, to: unknown.count, by: Self.chunk).map({ Array(unknown[$0..<min($0 + Self.chunk, unknown.count)]) }) {
             if Task.isCancelled || services.now().timeIntervalSince(started) > Self.budget { break }
             await describe(chunk)
-            for s in chunk {
-                guard let v = verdict(s) else { continue }
-                if v.matches && v.fits { return take(s) }
-                if v.matches, closest == nil { closest = s }
-            }
+            if let s = next(candidates) { return take(s) }
         }
         // La más cercana (aunque dure más de lo que tienes), solo si el tiempo no lo elegiste tú: si dijiste «30 min», no se
-        // propone una de dos horas. Solo esa cuenta como enseñada, no todas las revisadas.
-        if let closest, !timeChosen { return take(closest) }
+        // propone una de dos horas. Lo que no cabe también baja lo de fuera y luego va de la más corta a la más larga
+        // (`Motor.closestFirst`). Solo esa cuenta como enseñada, no todas las revisadas.
+        if !timeChosen {
+            let near = candidates.filter { verdict($0).map { $0.matches && !$0.fits } == true }
+            if let closest = Motor.closestFirst(near, minutes: { $0.runtime ?? self.details[$0.imdb]?.minutes }, away: away).first {
+                return take(closest)
+            }
+        }
         // Con un filtro, las que cumplen ya salieron todas: otra vuelta desde el principio (una vez), no «No encontré».
-        if !retried, !shown.isEmpty { shown = []; return await search(retried: true) }
+        if !retried, !shown.isEmpty { shown = []; return await search(retried: true, slot: slot) }
         return nil
     }
 
@@ -351,7 +354,7 @@ extension DecideModel {
         let others = picks.filter { $0.imdb != current.imdb }
         dropUpcoming()   // los preparados ya no cuentan (se piden otros abajo, sin esperar a los viejos)
         var replacement: String?
-        if let fresh = await search(), !others.contains(where: { $0.imdb == fresh.imdb }) {
+        if let fresh = await search(slot: index), !others.contains(where: { $0.imdb == fresh.imdb }) {
             await describe([fresh])
             await warmPosters?([fresh.poster].compactMap { $0 })
             picks = picks.map { $0.imdb == current.imdb ? fresh : $0 }
