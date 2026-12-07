@@ -7,7 +7,7 @@ import { ICONS } from "../core/icons.js";
 import { ArtFrame } from "./art-frame.js";
 import { Card } from "./card.js";
 import { Button } from "./button.js";
-import { Chip, Eyebrow, fitLine, fitLines, SectionHead } from "./ui.js";
+import { Eyebrow, fitLine, fitLines, SectionHead } from "./ui.js";
 
 /**
  * Las entradas de recomendación que la TV no tenía (plan del motor, 2–3 dic 2026), como `Entradas*.swift` del iPhone. Cada
@@ -25,8 +25,8 @@ export const remindLabel = (on) => (on ? "Te aviso ese día" : "Avísame");
 
 /**
  * EN5 «Llega pronto» (Fernando, 3 dic 2026, como `ComingSoonEntry` del iPhone): un póster como el de cualquier fila, no un
- * paisaje. La campana va en la esquina del póster (pedido el aviso, se rellena y se pone turquesa) y, abajo sobre su velo,
- * la fecha y cuánto falta en un renglón: «12 dic · en 9 días» («mañana», «hoy»). A, el clic o el toque abren su ficha; la
+ * paisaje. La campana va en la esquina del póster, en vidrio que se lee sobre cualquier arte (pedido el aviso, se rellena y
+ * se pone turquesa) y, arriba del póster, la fecha y cuánto falta: «12 dic  en 9 días» («mañana», «hoy»). A, el clic o el toque abren su ficha; la
  * campana se pide con Y (o tocándola, o con el clic). `onRemind`: lo que hace la campana con el clic o el dedo.
  */
 export function ComingCard(item, options = {}) {
@@ -38,12 +38,12 @@ export function ComingCard(item, options = {}) {
     svg(ICONS.bell));
   // Una pieza de adentro que no abre la tarjeta: detiene su clic (card.js · delegate).
   bell.addEventListener("click", (event) => { event.stopPropagation(); options.onRemind?.(); });
-  // Pasada de diseño (4 dic 2026): la fecha en su placa oscura (Chip), como una hoja de calendario: el día en blanco y, debajo,
-  // cuánto falta. Antes iba en dos renglones grises sobre un velo («6 dic ·» / «en 2 días», con el punto colgando) encima del
-  // nombre impreso del póster.
-  card.append(bell, h("span", { class: "coming__foot" },
-    Chip([fitLine(h("b", { class: "coming__day" }, `${c.day} ${c.month}`)), fitLine(h("span", { class: "coming__left" }, c.left))],
-      { plate: true, className: ["coming__when", c.reminded && "coming__when--on"].filter(Boolean).join(" ") })));
+  // Pasada del 6 dic 2026: la fecha va arriba del póster, como el día de «Lo nuevo de lo tuyo»: «8 dic» en blanco y «en 2 días»
+  // tenue, en un renglón. Antes iba en una placa gris sobre el arte y tapaba el nombre impreso del póster. Enfocada, se va: lo
+  // de arriba ya dice la fecha entera.
+  // En un renglón que se achica antes de cortarse (regla 16): «22 dic  en 16 días» no cabe en un póster de 1280.
+  card.append(bell, fitLine(h("span", { class: ["coming__when", c.reminded && "coming__when--on"] },
+    h("b", { class: "coming__day" }, `${c.day} ${c.month}`), h("span", { class: "coming__left" }, c.left))));
   return card;
 }
 

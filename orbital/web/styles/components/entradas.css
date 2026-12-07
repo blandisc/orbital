@@ -1,24 +1,25 @@
 /* Las entradas de recomendación (entradas.js, plan del motor 2–3 dic 2026), como Entradas*.swift del iPhone. */
 
-/* EN5 «Llega pronto» (3 dic 2026, ComingSoonEntry del iPhone): un póster como cualquiera. La campana de vidrio en la esquina
-   de arriba a la derecha (pedido el aviso, se rellena y se pone turquesa) y, abajo sobre su velo, «12 dic · en 9 días». */
+/* EN5 «Llega pronto» (3 dic 2026, ComingSoonEntry del iPhone): un póster como cualquiera. La campana en la esquina de arriba a
+   la derecha, en vidrio que se lee sobre cualquier arte (6 dic 2026: la de vidrio claro no se veía a 3 m); pedido el aviso, se
+   rellena y se pone turquesa. La fecha va arriba del póster, como el día de «Lo nuevo de lo tuyo». */
 .coming__bell {
   position: absolute; right: var(--inset-poster); top: var(--inset-poster); z-index: var(--z-above);
   display: grid; place-items: center; width: var(--coming-bell); height: var(--coming-bell); border-radius: var(--radius-pill);
-  background: var(--color-glass); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass); color: var(--color-text); cursor: pointer;
+  background: var(--color-glass-legible); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass); color: var(--color-text); cursor: pointer;
 }
-.coming__bell svg { width: var(--icon-sm); height: var(--icon-sm); stroke: currentColor; fill: none; stroke-width: var(--stroke-regular); }
+.coming__bell svg { width: var(--icon-md); height: var(--icon-md); stroke: currentColor; fill: none; stroke-width: var(--stroke-bold); }
 .coming__bell--on { color: var(--color-ok); }
 .coming__bell--on svg { fill: currentColor; }
-.coming__foot {
-  position: absolute; left: var(--inset-poster); right: var(--inset-poster); bottom: var(--inset-poster); z-index: var(--z-raised);
-  display: flex; min-width: 0;
+/* «8 dic  en 2 días», arriba del póster (6 dic 2026: la placa gris de abajo tapaba el nombre impreso). Enfocada, se va. */
+.coming__when {
+  position: absolute; left: 0; bottom: calc(100% + var(--space-2)); display: flex; align-items: baseline; gap: var(--space-2);
+  max-width: calc(100% + var(--card-gap) - var(--space-2)); overflow: hidden; white-space: nowrap; text-shadow: var(--shadow-text-strong);
+  color: var(--color-text-muted); font-size: var(--type-label); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking);
+  font-variant-numeric: tabular-nums; transition: opacity var(--duration-fast) var(--ease-out);
 }
-/* La fecha en su placa oscura (chip--plate), un renglón: el día en blanco y cuánto falta, tenue. */
-.coming__when.chip--plate { display: flex; flex-direction: column; align-items: flex-start; gap: 0; border-radius: var(--radius-sm); max-width: 100%; height: auto; line-height: var(--leading-title);
-  font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking); color: var(--color-on-art-secondary); font-variant-numeric: tabular-nums; }
-.coming__day, .coming__left { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .coming__day { color: var(--color-text); font-weight: var(--weight-semibold); }
+.is-focused.card--coming .coming__when { opacity: 0; }
 /* Ya pedido: la fecha también en turquesa, el de lo que ya está bien (--color-ok; --color-reason es solo del porqué). */
 .coming__when--on, .coming__when--on .coming__day { color: var(--color-ok); }
 
@@ -42,7 +43,7 @@
 .saga__step svg { width: var(--icon-xs); height: var(--icon-xs); stroke: currentColor; fill: none; stroke-width: var(--stroke-heavy); }
 .saga__step--next svg { width: var(--icon-sm); height: var(--icon-sm); fill: currentColor; stroke: none; margin-left: var(--saga-play-nudge); }
 /* Las vistas, apagadas con su color (ni grises ni transparentes sobre el fondo): se ven «ya pasadas»; enfocada, entera. */
-.card--saga-seen:not(.is-focused) .card__image { filter: var(--saga-seen-filter); }
+.card--saga-seen:not(.is-focused) .card__image { filter: var(--art-dim-filter); }
 /* El nombre de la que sigue, en blanco; los de las demás, un paso abajo. */
 .card--saga:not(.card--saga-next) .card__caption strong { color: var(--color-on-art-secondary); }
 
