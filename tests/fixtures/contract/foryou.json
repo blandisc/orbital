@@ -163,60 +163,6 @@
             "2019"
           ]
         ],
-        "hero": "https://images.metahub.space/background/medium/tt901/img",
-        "id": "cinemeta:series:tt901",
-        "image": "https://images.metahub.space/poster/medium/tt901/img",
-        "key": "video:tt901",
-        "kind": "series",
-        "logo": "https://images.metahub.space/logo/medium/tt901/img",
-        "meta_id": "tt901",
-        "overview": "Sinopsis",
-        "runtime": 148,
-        "source": "cinemeta",
-        "title": "Popular 1",
-        "video_id": "tt901:1:1",
-        "why": "Popular",
-        "year": 2019
-      },
-      {
-        "action": "Ver",
-        "detail": "2 h 28 min",
-        "episode": null,
-        "facts": [
-          [
-            "Duración",
-            "2 h 28 min"
-          ],
-          [
-            "Año",
-            "2019"
-          ]
-        ],
-        "hero": "https://images.metahub.space/background/medium/tt900/img",
-        "id": "cinemeta:movie:tt900",
-        "image": "https://images.metahub.space/poster/medium/tt900/img",
-        "key": "video:tt900",
-        "kind": "movie",
-        "logo": "https://images.metahub.space/logo/medium/tt900/img",
-        "meta_id": "tt900",
-        "overview": "Sinopsis",
-        "runtime": 148,
-        "source": "cinemeta",
-        "title": "Popular 0",
-        "video_id": "tt900",
-        "why": "Popular",
-        "year": 2019
-      },
-      {
-        "action": "Ver la serie",
-        "detail": "2019",
-        "episode": null,
-        "facts": [
-          [
-            "Año",
-            "2019"
-          ]
-        ],
         "hero": "https://images.metahub.space/background/medium/tt903/img",
         "id": "cinemeta:series:tt903",
         "image": "https://images.metahub.space/poster/medium/tt903/img",
@@ -258,6 +204,60 @@
         "source": "cinemeta",
         "title": "Popular 2",
         "video_id": "tt902",
+        "why": "Popular",
+        "year": 2019
+      },
+      {
+        "action": "Ver la serie",
+        "detail": "2019",
+        "episode": null,
+        "facts": [
+          [
+            "Año",
+            "2019"
+          ]
+        ],
+        "hero": "https://images.metahub.space/background/medium/tt901/img",
+        "id": "cinemeta:series:tt901",
+        "image": "https://images.metahub.space/poster/medium/tt901/img",
+        "key": "video:tt901",
+        "kind": "series",
+        "logo": "https://images.metahub.space/logo/medium/tt901/img",
+        "meta_id": "tt901",
+        "overview": "Sinopsis",
+        "runtime": 148,
+        "source": "cinemeta",
+        "title": "Popular 1",
+        "video_id": "tt901:1:1",
+        "why": "Popular",
+        "year": 2019
+      },
+      {
+        "action": "Ver",
+        "detail": "2 h 28 min",
+        "episode": null,
+        "facts": [
+          [
+            "Duración",
+            "2 h 28 min"
+          ],
+          [
+            "Año",
+            "2019"
+          ]
+        ],
+        "hero": "https://images.metahub.space/background/medium/tt900/img",
+        "id": "cinemeta:movie:tt900",
+        "image": "https://images.metahub.space/poster/medium/tt900/img",
+        "key": "video:tt900",
+        "kind": "movie",
+        "logo": "https://images.metahub.space/logo/medium/tt900/img",
+        "meta_id": "tt900",
+        "overview": "Sinopsis",
+        "runtime": 148,
+        "source": "cinemeta",
+        "title": "Popular 0",
+        "video_id": "tt900",
         "why": "Popular",
         "year": 2019
       }

@@ -15,7 +15,7 @@ from datetime import date, datetime
 from .. import decide as decide_api
 from ..library import letterboxd as letterboxd_api
 from ..library import tmdb as tmdb_api
-from . import pools
+from . import impressions, motor, pools
 from .base import (
     DECIDE_POOL_BUDGET,
     DECIDE_POOL_TTL,
@@ -31,10 +31,16 @@ from .base import (
     TRAKT_ADDON,
     load_awards,
 )
-from .items import series_only
+from .items import series_only, video_item
 from .shelves import _Shelves
 
 DECIDE_POOL_KEY = "decide:pool"
+MOSAIC_KEY = "mosaic:v2"  # {batches, games, watched}: lo juntado; el acomodo es de cada turno (antes «mosaic», ya acomodado)
+
+
+def is_top(source: str) -> bool:
+    """FR-4 A: ¿la lista es un Top o una tendencia (lo popular de todos, no lo tuyo)?"""
+    return source in ("trend", "popular", "cinemeta") or source.startswith(("chart:", "jw:")) or source in tmdb_api.PLATFORMS
 
 log = logging.getLogger("orbital.foryou")  # el mismo nombre de siempre: la bitácora no cambia
 
@@ -54,11 +60,64 @@ class _Home(_Shelves):
 
     # --- el mosaico ----------------------------------------------------------------------------
     def mosaic(self) -> list[dict]:
-        """El mosaico de la caché (vencido o no, se renueva solo); solo la primera vez se espera a armarlo."""
-        hidden = self.services.state.dismissed()
+        """El mosaico de este turno (motor fresco, Fernando, 6 dic 2026): lo que se juntó (de la caché, vencido o no, se renueva
+        solo; solo la primera vez se espera a armarlo) acomodado por `motor.arrange_mosaic`, sin lo que ya viste (FR-6), con
+        Tops y tendencias a lo más el 30 % (FR-4), uno de cada cinco de descubrimiento (FR-2) y renovado por turno (FR-3).
+        Todo sobre lo que ya está en memoria: sin red."""
+        raw = self.cache.get(MOSAIC_KEY, MINE_TTL, self._build_mosaic, stale=True)
+        turn = self.turn()
+        items = motor.arrange_mosaic(raw.get("batches") or [], raw.get("games") or [], turn=turn["number"],
+                                     fatigue=self.impressions.fatigue(turn["start"]), watched=self._watched_known(raw),
+                                     hidden=self.services.state.dismissed(), discovery=self._discovery(),
+                                     size=MOSAIC_SIZE, per_source=PER_SOURCE)
         # series_only también aquí: lo guardado antes de la regla no espera a que se vuelva a armar.
-        return [self._with_art(series_only(i)) for i in self.cache.get("mosaic", MINE_TTL, self._build_mosaic, stale=True)
-                if i["key"] not in hidden]
+        return [self._with_art(series_only(i)) for i in items]
+
+    def motor_metrics(self) -> dict:
+        """F0: cómo va el motor fresco, de las impresiones (repetición por entrada de hoy contra el día anterior, cobertura a
+        7 días y parte de lo popular), más el turno de ahora. De lo que hay en memoria: no arma nada ni pide nada."""
+        raw = self.cache.peek(MOSAIC_KEY) or {}
+        batches = raw.get("batches") or []
+        pool = {i["meta_id"] for b in batches for i in b.get("items") or [] if i.get("meta_id")}
+        pool |= {i["meta_id"] for i in self._discovery()}
+        popular = {i["meta_id"] for b in batches if b.get("top") for i in b.get("items") or [] if i.get("meta_id")}
+        now = self.impressions.clock()
+        found = impressions.metrics(self.impressions.snapshot(), now, self.impressions.utc_offset(now), pool=pool, popular=popular)
+        turn = self.turn()
+        return {**found, "turn": {"day": turn["day"], "slot": motor.TURN_NAMES[turn["slot"]], "number": turn["number"]}}
+
+    def turn(self) -> dict:
+        """El turno de ahora (FR-3 B): el día del motor (desde las 5:00) y su franja, mañana, tarde o noche."""
+        now = self.impressions.clock()
+        return motor.turn_of(now, self.impressions.utc_offset(now))
+
+    def _watched_known(self, raw: dict | None = None) -> set[str]:
+        """Lo que ya viste (FR-6): lo de la última vez que se armó el mosaico y lo que haya en la caché, sin preguntarle a
+        Trakt (el mosaico no espera a la red)."""
+        return set((raw or {}).get("watched") or ()) | set(self.cache.peek("trakt:watched") or ())
+
+    def _discovery(self) -> list[dict]:
+        """FR-2 A: de dónde sale lo nuevo del mosaico, solo de lo que ya está en caché (Películas y series y «Decide por mí» lo
+        traen; aquí no se pide nada): «Aprobadas por la crítica», «Nuevo en tus plataformas» y las joyas ocultas (buena
+        calificación y pocos votos en TMDB, `fame=gems`) de la reserva de «Decide por mí»."""
+        found: list[dict] = []
+        this_year, today = date.today().year, date.today().isoformat()
+        for kind, (service, name) in self._critics_refs().items():
+            why = "Certified Fresh" if kind == "movie" else "Fresh en Rotten Tomatoes"
+            for e in self.cache.peek(f"critics:{service}:{name}") or []:
+                year = e.get("year") or this_year
+                released = str(self.cache.peek(f"released:{e.get('imdb')}") or "")
+                if year < this_year or (year == this_year and released and released[:10] <= today):
+                    found.append(video_item({**e, "kind": e.get("kind") or kind}, why, in_list=True))
+        for kind in ("movie", "series"):
+            found += [i for i in self.cache.peek(f"tmdb:fresh:{kind}") or [] if isinstance(i, dict)]
+        for item in self.cache.peek(DECIDE_POOL_KEY) or []:
+            imdb = item.get("meta_id")
+            stats = self.cache.peek(f"decide:fame:{imdb}") if imdb else None
+            if isinstance(stats, dict) and decide_api.fame_matches("gems", stats.get("average"), stats.get("votes"),
+                                                                    series=item.get("kind") != "movie"):
+                found.append({**item, "why": "Joya oculta"})
+        return [i for i in found if i.get("key") and i.get("meta_id")]
 
     def warm(self, busy: Callable[[], bool] | None = None) -> None:
         """Al arrancar Orbital, arma el mosaico y las listas con puesto en segundo plano: la primera vez que la TV o el
@@ -95,10 +154,11 @@ class _Home(_Shelves):
 
         return sum(pools.WARM.map(one, items[:limit], at_most=2))
 
-    def _build_mosaic(self) -> list[dict]:
-        """Lo tuyo, mezclado: tus recomendaciones, tu watchlist, tus listas, tus series y tus juegos.
-        Sin Trakt conectado: lo que dejaste a medias, más lo que está en tendencia (o lo popular en tus plataformas, o en
-        Cinemeta si no hay claves)."""
+    def _build_mosaic(self) -> dict:
+        """De dónde sale el mosaico (lo que pide a internet; el acomodo de cada turno es `mosaic`): tus recomendaciones, tu
+        watchlist, tus listas, tus series y tus juegos. Sin Trakt conectado: lo que dejaste a medias, más lo que está en
+        tendencia (o lo popular en tus plataformas, o en Cinemeta si no hay claves). Cada lista con lo doble de lo que entra
+        en un turno (`PER_SOURCE`): de ahí rota. {batches: [{source, top, items}], games, watched}."""
         sources: list[tuple[str, str | None]] = []
         if self.trakt.linked:
             sources = [("recs", "series"), ("recs", "movie"), ("watchlist", None), ("mine", None)]
@@ -122,33 +182,16 @@ class _Home(_Shelves):
 
         def fetch(source):
             try:
-                return self.list_items(*source)[:PER_SOURCE]
+                return [series_only(i) for i in self.list_items(*source)[:PER_SOURCE * 2]]
             except (KeyError, *SERVICE_ERRORS) as exc:
                 log.warning("Para ti: %s no respondió: %s", source[0], exc)
                 return []
 
         batches = pools.SOURCES.map(fetch, sources, at_most=4)
-        videos = self._interleave(batches)
         # El mosaico es de imágenes: sin arte, no entra. Y lleva más «Al azar» que la lista (hay lugar).
         games = [g for g in self.local_games(lucky=24) if not g["placeholder"]]
-        mixed, seen = [], set()
-        # Tres videos por cada dos juegos, más o menos (lo que haya de cada uno).
-        vi = gi = 0
-        while len(mixed) < MOSAIC_SIZE and (vi < len(videos) or gi < len(games)):
-            for _ in range(3):
-                if vi < len(videos):
-                    mixed.append(videos[vi])
-                    vi += 1
-            for _ in range(2):
-                if gi < len(games):
-                    mixed.append(games[gi])
-                    gi += 1
-        out = []
-        for item in mixed:
-            if item["key"] not in seen:
-                seen.add(item["key"])
-                out.append(series_only(item))
-        return out[:MOSAIC_SIZE]
+        return {"batches": [{"source": s[0], "top": is_top(s[0]), "items": b} for s, b in zip(sources, batches, strict=True)],
+                "games": games, "watched": self.watched_ids(stale=True)}
 
     def overview(self) -> dict:
         return {"status": self.status(), "lists": self.lists(), "mosaic": self.mosaic()}

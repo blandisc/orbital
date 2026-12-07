@@ -947,8 +947,10 @@ def test_because_you_watched_follows_the_iphone_rotation_and_lets_you_pick(make_
         fy.list_items("because:tt0000001")  # solo de tus últimos títulos
     seeds = [{"imdb": f"tt{n}", "title": str(n)} for n in range(1, 13)]
     monkeypatch.setattr(fy, "_related", lambda s: [{"imdb": "x"}])
-    days = [fy._seed_of_day(seeds, foryou_mod.date.fromordinal(n))["imdb"] for n in range(738000, 738006)]
-    assert len(set(days[:5])) == 5 and days[5] == days[0] and all(int(d[2:]) <= 5 for d in days)  # rota entre los primeros 5
+    days = [fy._seed_of_day(seeds, foryou_mod.date.fromordinal(n))["imdb"] for n in range(738000, 738014)]
+    # Motor fresco: entre las 12 y sin repetir la de los últimos 5 días (antes, día % 5 entre las primeras cinco).
+    assert all(d not in days[max(0, n - 5):n] for n, d in enumerate(days)) and len(set(days)) >= 8
+    assert fy._seed_of_day(seeds, foryou_mod.date.fromordinal(738013))["imdb"] == days[-1]  # el mismo día, la misma
 
 
 def test_para_ti_remembers_on_disk_what_it_brought_for_when_there_is_no_internet(tmp_path):

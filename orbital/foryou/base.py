@@ -165,6 +165,7 @@ if TYPE_CHECKING:
     from ..state import State
     from ..watch import Watch
     from .cache import Cache
+    from .impressions import Impressions
 
 
 class Services:
@@ -202,6 +203,7 @@ class _Base:
     services: Services  # lo que «Para ti» usa de Orbital: credenciales, avisos, biblioteca y Watch (arriba)
     region: Any
     cache: Cache  # dueño: cache.py (tiene su propio candado)
+    impressions: Impressions  # dueño: impressions.py (su candado y su archivo)
     snapshots: charts_api.ChartSnapshots
     # Los clientes de cada servicio: los arma _build (y se rehacen al cambiar una clave).
     trakt: trakt_api.Trakt

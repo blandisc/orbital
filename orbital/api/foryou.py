@@ -75,6 +75,12 @@ class RelevanceNote(BaseModel):
     ids: list[str] = []
 
 
+class ImpressionsNote(BaseModel):
+    shown: dict[str, list[str]] = {}  # {entrada: [imdb]}: lo que estuvo en pantalla
+    opens: dict[str, list[str]] = {}  # {entrada: [imdb]}: con lo que abrió (cuenta la primera del día)
+    opened: list[str] = []  # lo que abriste
+
+
 class DropRequest(BaseModel):
     kind: str
     id: str
@@ -647,6 +653,14 @@ def router(d: Deps) -> APIRouter:
         except ValueError as exc:
             raise HTTPException(422, str(exc))
         return {"shown": entry.shown}
+
+    @r.post("/impressions")
+    def impressions_note(body: ImpressionsNote) -> dict:
+        """F0 del motor fresco: lo que de verdad se mostró en cada entrada, juntado por la interfaz (no en cada tecla). Se
+        guarda agrupado en su propio archivo (impresiones.json), nunca en state.json."""
+        shown = {k: v[:200] for k, v in list(body.shown.items())[:8]}
+        opens = {k: v[:40] for k, v in list(body.opens.items())[:8]}
+        return {"noted": foryou.impressions.note(shown, opens, body.opened[:20])}
 
     @r.get("/today")
     @slow

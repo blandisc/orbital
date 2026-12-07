@@ -14,7 +14,7 @@ from ..library import mdblist as mdblist_api
 from ..library import tmdb as tmdb_api
 from ..library import videos
 from ..net import NET_FAILURES, http_json, read_json, request, urlopen
-from . import pools, weekly
+from . import motor, pools, weekly
 from .base import (
     CANON,
     CANON_TTL,
@@ -142,8 +142,6 @@ class _Sources(_Mine):
             log.info("Para ti: no pude leer lo último que viste: %s", exc)
             return []
 
-    ROTATION = 5  # la semilla del día rota entre los primeros cinco (becauseRotation del iPhone)
-
     def _related(self, seed: dict) -> list[dict]:
         """Lo que Trakt relaciona con esa semilla (15, en su orden; sin ella misma)."""
         try:
@@ -154,14 +152,20 @@ class _Sources(_Mine):
         return [e for e in found if e.get("imdb") != seed.get("imdb")]
 
     def _seed_of_day(self, seeds: list[dict], today: date | None = None) -> dict | None:
-        """El de hoy: uno distinto cada día entre los primeros cinco (día % 5, como el iPhone). Si ese no tiene
-        relacionados, el siguiente."""
+        """La de hoy (motor fresco, Fernando, 6 dic 2026): entre tus últimas 12, la primera del revuelto del día que no se usó
+        los últimos 5 días y que tenga relacionados (`motor.pick_seed`); antes rotaba entre las primeras cinco (día % 5) y se
+        repetía cada cinco días. Lo usado lo recuerdan las impresiones (en la TV)."""
         if not seeds:
             return None
-        span = min(self.ROTATION, len(seeds))
-        start = (today or date.today()).toordinal() % span
-        order = [seeds[(start + i) % span] for i in range(span)] + seeds[span:]
-        return next((s for s in order if self._related(s)), order[0])
+        if today is None:
+            now = self.impressions.clock()
+            day = motor.day_number(now, self.impressions.utc_offset(now))
+        else:
+            day = (today - date(1970, 1, 1)).days
+        seed = motor.pick_seed(seeds, day, self.impressions.seeds_used(), has_related=lambda s: bool(self._related(s)))
+        if seed:
+            self.impressions.use_seed(seed["imdb"], day)
+        return seed
 
     def _critics_refs(self) -> dict[str, tuple[str, str]]:
         """Las listas de «Aprobadas por la crítica» por tipo: {"movie": ("mdblist", "usuario/lista"), …}."""

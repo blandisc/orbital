@@ -6,6 +6,7 @@ from datetime import date
 from types import SimpleNamespace
 
 from orbital.foryou import entries
+from orbital.foryou.impressions import Impressions
 from orbital.foryou.shelves import coming_item
 
 
@@ -150,10 +151,12 @@ def test_coming_item_with_imdb_opens_its_title():
 
 
 class Tonight:
-    """La fachada que necesita «Para esta noche»: sus listas y el mosaico."""
+    """La fachada que necesita «Para esta noche»: sus listas, el mosaico, el turno, lo que ya viste y las impresiones."""
 
-    def __init__(self, lists: dict, mosaic=()) -> None:
-        self.lists, self._mosaic = lists, list(mosaic)
+    def __init__(self, lists: dict, mosaic=(), watched=(), turn: int = 60000) -> None:
+        self.lists, self._mosaic, self._watched = lists, list(mosaic), set(watched)
+        self.impressions = Impressions()
+        self._turn = {"number": turn, "start": 0.0, "day": turn // 3, "slot": "noche"}
 
     def list_items(self, list_id, kind=None):
         return list(self.lists.get((list_id, kind), []))
@@ -161,31 +164,63 @@ class Tonight:
     def mosaic(self):
         return list(self._mosaic)
 
+    def turn(self):
+        return self._turn
+
+    def _watched_known(self, raw=None):
+        return self._watched
+
 
 def trend(n, kind="movie", genres=("drama",), runtime=120):
-    return {"key": f"video:tt{kind}{n}", "kind": kind, "title": f"T{n}", "hero": f"h{n}", "genres": list(genres), "runtime": runtime}
+    return {"key": f"video:tt{kind}{n}", "meta_id": f"tt{9000 + n}{'1' if kind == 'series' else '0'}", "kind": kind,
+            "title": f"T{n}", "hero": f"h{n}", "genres": list(genres), "runtime": runtime}
 
 
-def test_tonight_skips_what_other_rows_show_and_picks_a_mood_by_day():
-    """EN8 (PV-A, como ForYouBand.pick del iPhone): sin lo que ya sale en otra fila, el ánimo del día primero, siempre llena."""
+def keys(items):
+    return [i["key"] for i in items]
+
+
+def test_tonight_skips_what_other_rows_show_and_changes_mood_by_turn():
+    """EN8 (PV-A) con el motor fresco (FR-3 B): sin lo que ya sale en otra fila, el ánimo del turno (nunca el mismo que el turno
+    anterior si hay otro), siempre llena."""
     comedies = [trend(i, genres=("Comedy",)) for i in range(5)]
     horror = [trend(10 + i, genres=("Horror",)) for i in range(5)]
     shown = trend(99, genres=("Comedy",))
     f = Tonight({("trend", "movie"): [shown, *comedies, *horror]}, mosaic=[shown])
-    day0 = date.fromordinal(738000 - 738000 % 2)  # par: el primero de los que alcanzan («Para reír»)
-    out = entries.tonight(f, day0)
-    assert out["mood"] == {"id": "laugh", "label": "Para reír"}
-    assert [i["key"] for i in out["items"]] == [c["key"] for c in comedies]
+    out = entries.tonight(f)
+    assert out["mood"]["id"] in ("laugh", "scare")
+    mine = comedies if out["mood"]["id"] == "laugh" else horror
+    assert sorted(keys(out["items"])) == sorted(keys(mine))
     assert shown not in out["items"] and len(out["items"]) == entries.BAND_COUNT
-    assert entries.tonight(f, date.fromordinal(day0.toordinal() + 1))["mood"]["label"] == "De miedo"
+    after = entries.tonight(Tonight(f.lists, mosaic=[shown], turn=60001))
+    assert after["mood"]["id"] != out["mood"]["id"]  # el turno siguiente, el otro ánimo
 
 
 def test_tonight_is_always_full_and_moodless_when_none_has_enough():
     items = [trend(i) for i in range(3)]
     f = Tonight({("trend", "movie"): items, ("recs", "movie"): items[:2]})
-    out = entries.tonight(f, date(2026, 12, 3))
+    out = entries.tonight(f)
     assert out["mood"] is None
-    assert [i["key"] for i in out["items"]] == [items[2]["key"], items[0]["key"], items[1]["key"]]  # lo repetido, al final
+    assert keys(out["items"])[0] == items[2]["key"] and sorted(keys(out["items"])[1:]) == sorted(keys(items[:2]))  # lo repetido, al final
+
+
+def test_tonight_leaves_out_what_you_watched():
+    """FR-6 A (Fernando, 6 dic 2026): lo que ya viste no sale en la banda."""
+    items = [trend(i) for i in range(6)]
+    out = entries.tonight(Tonight({("trend", "movie"): items}, watched=[items[0]["meta_id"], items[3]["meta_id"]]))
+    assert items[0]["key"] not in keys(out["items"]) and items[3]["key"] not in keys(out["items"])
+    assert len(out["items"]) == 4
+
+
+def test_tonight_rotates_inside_the_mood_with_what_was_shown():
+    """La banda no toma siempre los primeros cinco: lo que se te mostró el turno anterior pasa atrás (cansancio)."""
+    comedies = [trend(i, genres=("Comedy",)) for i in range(10)]
+    f = Tonight({("trend", "movie"): comedies})
+    first = entries.tonight(f)
+    f.impressions.ids = {i["meta_id"]: [1.0, 1.0, 1, 0, 0] for i in first["items"]}
+    f._turn = {**f._turn, "number": f._turn["number"] + 1, "start": 3600.0}
+    second = entries.tonight(f)
+    assert not set(keys(first["items"])) & set(keys(second["items"]))
 
 
 def test_a_mood_never_carries_filler():
@@ -193,16 +228,16 @@ def test_a_mood_never_carries_filler():
     de los suyos (los repetidos de otra fila cuentan, al final); si no, no hay ánimo y la banda es «Lo que todos están viendo»."""
     horror = [trend(i, genres=("Horror",)) for i in range(3)]
     other = [trend(10 + i, genres=("Comedy", "Family")) for i in range(1)] + [trend(20 + i) for i in range(3)]
-    out = entries.tonight(Tonight({("trend", "movie"): [*horror, *other]}), date(2026, 12, 3))
+    out = entries.tonight(Tonight({("trend", "movie"): [*horror, *other]}))
     assert out["mood"] is None and len(out["items"]) == entries.BAND_COUNT
     seen_elsewhere = [trend(30 + i, genres=("Horror",)) for i in range(2)]
     f = Tonight({("trend", "movie"): [*horror, *other, *seen_elsewhere], ("recs", "movie"): seen_elsewhere})
-    out = entries.tonight(f, date(2026, 12, 3))
+    out = entries.tonight(f)
     assert out["mood"]["label"] == "De miedo"
-    assert [i["key"] for i in out["items"]] == [i["key"] for i in [*horror, *seen_elsewhere]]
+    assert sorted(keys(out["items"])[:3]) == sorted(keys(horror)) and sorted(keys(out["items"])[3:]) == sorted(keys(seen_elsewhere))
 
 
 def test_short_mood_is_movies_under_ninety_minutes():
     shorts = [trend(i, runtime=85) for i in range(5)] + [trend(9, kind="series", runtime=30)]
-    out = entries.tonight(Tonight({("trend", "movie"): shorts}), date(2026, 12, 3))
+    out = entries.tonight(Tonight({("trend", "movie"): shorts}))
     assert out["mood"]["label"] == "Cortas, de menos de hora y media"

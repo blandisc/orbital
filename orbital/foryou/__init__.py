@@ -79,6 +79,7 @@ from .cache import _build as _build
 from .cache import _has_items as _has_items
 from .cache import _mark_partial as _mark_partial
 from .home import _Home
+from .impressions import Impressions
 from .items import calendar_item as calendar_item
 from .items import day_label as day_label
 from .items import fold as fold
@@ -101,6 +102,8 @@ class ForYou(_Home):
         folder = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "orbital" / "cache" if getattr(config, "source", None) else None
         self.cache = Cache(path=folder / "foryou-cache.json" if folder else None)
         self.snapshots = charts_api.ChartSnapshots(folder / "charts.sqlite" if folder else None)
+        # F0 del motor fresco (FR-1 B): lo que se te mostró, en su propio archivo (nunca en state.json).
+        self.impressions = Impressions(folder / "impresiones.json" if folder else None)
         self._build()
         self._link: trakt_api.DeviceCode | None = None
         self._link_lock = threading.Lock()

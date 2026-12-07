@@ -161,4 +161,6 @@ def relevance(foryou) -> dict:
     found = foryou.cache.get("relevance:backtest:v2", SLOW_TTL, measure) if foryou.trakt.linked else {"value": None, "info": {}}
     test = found["value"]
     return {"score": score(test, entry.use, entry.keep), "backtest": test, "backtest_info": found.get("info") or {},
-            "use": entry.use, "keep": entry.keep, "freshness": entry.freshness, "shown": entry.shown}
+            "use": entry.use, "keep": entry.keep, "freshness": entry.freshness, "shown": entry.shown,
+            # F0 del motor fresco (6 dic 2026): lo que de verdad se mostró en cada entrada (impresiones.json).
+            "motor": foryou.motor_metrics()}

@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 from datetime import date
 
+from . import motor
 from .base import SERVICE_ERRORS, SLOW_TTL
 
 log = logging.getLogger("orbital.foryou")
@@ -153,11 +154,15 @@ def _interleave(*lists: list[dict]) -> list[dict]:
     return out
 
 
-def tonight(foryou, today: date | None = None) -> dict:
+def tonight(foryou, turn: dict | None = None) -> dict:
     """«Para esta noche»: {mood: {id, label} | None, items: [...]} (hasta `BAND_COUNT`). Siempre llena. Bajo un ánimo van
     solo títulos de ese ánimo (4 dic 2026: «De miedo» traía una comedia navideña de relleno): un ánimo sale solo si tiene
     `MOOD_MINIMUM` nuevos y `BAND_COUNT` en total (primero los nuevos, luego los que ya salen en otra fila). Sin ánimo, «Lo
-    que todos están viendo»: lo que no se repite y, al final, lo que sí."""
+    que todos están viendo»: lo que no se repite y, al final, lo que sí.
+
+    Motor fresco (Fernando, 6 dic 2026): sin lo que ya viste (FR-6); el ánimo y los cinco cambian por turno (FR-3: mañana,
+    tarde y noche, `motor.pick_mood`, nunca el mismo ánimo que el turno anterior si hay otro) y, dentro del ánimo, rotan con el
+    cansancio de lo ya mostrado (`motor.band_items`), no siempre los primeros cinco."""
     def items(list_id: str, kind: str | None) -> list[dict]:
         try:
             return foryou.list_items(list_id, kind)
@@ -171,16 +176,15 @@ def tonight(foryou, today: date | None = None) -> dict:
     taken = {i.get("key") for i in foryou.mosaic() or []}
     for list_id, kind in BAND_ELSEWHERE:
         taken |= {i.get("key") for i in items(list_id, kind)[:BAND_AVOID]}
-    all_ = [i for i in source if i.get("hero")]
+    watched = foryou._watched_known()
+    all_ = [i for i in source if i.get("hero") and i.get("meta_id") not in watched]
     fresh = [i for i in all_ if i.get("key") not in taken]
     moods = [m for m in MOODS if sum(1 for i in fresh if m[2](i)) >= MOOD_MINIMUM
              and sum(1 for i in all_ if m[2](i)) >= BAND_COUNT]
-    day = (today or date.today()).toordinal()  # como Calendar.ordinality(of: .day, in: .era) del iPhone
-    mood = moods[day % len(moods)] if moods else None
-    if mood:
-        fits = [i for i in fresh if mood[2](i)] + [i for i in all_ if i.get("key") in taken and mood[2](i)]
-        return {"mood": {"id": mood[0], "label": mood[1]}, "items": fits[:BAND_COUNT]}
-    picked = fresh[:BAND_COUNT]
-    if len(picked) < BAND_COUNT:
-        picked += [i for i in all_ if i.get("key") in taken][:BAND_COUNT - len(picked)]
-    return {"mood": None, "items": picked}
+    turn = turn or foryou.turn()
+    fatigue = foryou.impressions.fatigue(turn["start"])
+    mood_id = motor.pick_mood([m[0] for m in moods], turn["number"])
+    mood = next((m for m in moods if m[0] == mood_id), None)
+    fits = [i for i in all_ if mood[2](i)] if mood else all_
+    picked = motor.band_items(fits, taken, turn["number"], fatigue, BAND_COUNT)
+    return {"mood": {"id": mood[0], "label": mood[1]} if mood else None, "items": picked}

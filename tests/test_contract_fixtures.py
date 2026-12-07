@@ -266,6 +266,9 @@ def test_foryou_shapes(apps):
         stremio_title("tt1375666", "Inception", kind="movie", last=9)])
     library.store.replace_source("cinemeta", [stremio_title(f"tt{900 + i}", f"Popular {i}", kind=("movie", "series")[i % 2],
                                                             source="cinemeta") for i in range(4)])
+    # El mosaico se acomoda por turno (motor fresco, 6 dic 2026): un reloj fijo para que la muestra no cambie con la hora.
+    library.foryou.impressions.clock = lambda: 1_765_000_000.0
+    library.foryou.impressions.utc_offset = lambda t: -6 * 3600.0
     call(public, "foryou", "GET", "/api/foryou", tmp)
     call(public, "foryou_list", "GET", "/api/foryou/list", tmp, params={"id": "cinemeta", "kind": "series"})
     call(public, "foryou_list_continue", "GET", "/api/foryou/list", tmp, params={"id": "continue"})
