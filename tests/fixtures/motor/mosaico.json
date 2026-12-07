@@ -1,0 +1,2174 @@
+{
+ "about": "El mosaico de Para ti de un turno: lo tuyo y los Tops (`top`), sin lo visto ni lo descartado, Tops a lo más el 30 % de los videos, uno de cada cinco de descubrimiento (lo nunca mostrado primero) y tres videos por cada dos juegos. Cada lista rota por cansancio, puestos de 8 en 8 y revuelto FNV del turno.",
+ "cases": [
+  {
+   "name": "con Trakt: lo tuyo, Tops a lo más 30 % y descubrimiento",
+   "input": {
+    "batches": [
+     {
+      "source": "recs",
+      "top": false,
+      "items": [
+       {
+        "key": "video:tt1000",
+        "meta_id": "tt1000",
+        "kind": "movie",
+        "title": "recs 1000"
+       },
+       {
+        "key": "video:tt1001",
+        "meta_id": "tt1001",
+        "kind": "movie",
+        "title": "recs 1001"
+       },
+       {
+        "key": "video:tt1002",
+        "meta_id": "tt1002",
+        "kind": "movie",
+        "title": "recs 1002"
+       },
+       {
+        "key": "video:tt1003",
+        "meta_id": "tt1003",
+        "kind": "movie",
+        "title": "recs 1003"
+       },
+       {
+        "key": "video:tt1004",
+        "meta_id": "tt1004",
+        "kind": "movie",
+        "title": "recs 1004"
+       },
+       {
+        "key": "video:tt1005",
+        "meta_id": "tt1005",
+        "kind": "movie",
+        "title": "recs 1005"
+       },
+       {
+        "key": "video:tt1006",
+        "meta_id": "tt1006",
+        "kind": "movie",
+        "title": "recs 1006"
+       },
+       {
+        "key": "video:tt1007",
+        "meta_id": "tt1007",
+        "kind": "movie",
+        "title": "recs 1007"
+       },
+       {
+        "key": "video:tt1008",
+        "meta_id": "tt1008",
+        "kind": "movie",
+        "title": "recs 1008"
+       },
+       {
+        "key": "video:tt1009",
+        "meta_id": "tt1009",
+        "kind": "movie",
+        "title": "recs 1009"
+       },
+       {
+        "key": "video:tt1010",
+        "meta_id": "tt1010",
+        "kind": "movie",
+        "title": "recs 1010"
+       },
+       {
+        "key": "video:tt1011",
+        "meta_id": "tt1011",
+        "kind": "movie",
+        "title": "recs 1011"
+       },
+       {
+        "key": "video:tt1012",
+        "meta_id": "tt1012",
+        "kind": "movie",
+        "title": "recs 1012"
+       },
+       {
+        "key": "video:tt1013",
+        "meta_id": "tt1013",
+        "kind": "movie",
+        "title": "recs 1013"
+       },
+       {
+        "key": "video:tt1014",
+        "meta_id": "tt1014",
+        "kind": "movie",
+        "title": "recs 1014"
+       },
+       {
+        "key": "video:tt1015",
+        "meta_id": "tt1015",
+        "kind": "movie",
+        "title": "recs 1015"
+       }
+      ]
+     },
+     {
+      "source": "watchlist",
+      "top": false,
+      "items": [
+       {
+        "key": "video:tt2000",
+        "meta_id": "tt2000",
+        "kind": "movie",
+        "title": "watchlist 2000"
+       },
+       {
+        "key": "video:tt2001",
+        "meta_id": "tt2001",
+        "kind": "movie",
+        "title": "watchlist 2001"
+       },
+       {
+        "key": "video:tt2002",
+        "meta_id": "tt2002",
+        "kind": "movie",
+        "title": "watchlist 2002"
+       },
+       {
+        "key": "video:tt2003",
+        "meta_id": "tt2003",
+        "kind": "movie",
+        "title": "watchlist 2003"
+       },
+       {
+        "key": "video:tt2004",
+        "meta_id": "tt2004",
+        "kind": "movie",
+        "title": "watchlist 2004"
+       },
+       {
+        "key": "video:tt2005",
+        "meta_id": "tt2005",
+        "kind": "movie",
+        "title": "watchlist 2005"
+       },
+       {
+        "key": "video:tt2006",
+        "meta_id": "tt2006",
+        "kind": "movie",
+        "title": "watchlist 2006"
+       },
+       {
+        "key": "video:tt2007",
+        "meta_id": "tt2007",
+        "kind": "movie",
+        "title": "watchlist 2007"
+       },
+       {
+        "key": "video:tt2008",
+        "meta_id": "tt2008",
+        "kind": "movie",
+        "title": "watchlist 2008"
+       },
+       {
+        "key": "video:tt2009",
+        "meta_id": "tt2009",
+        "kind": "movie",
+        "title": "watchlist 2009"
+       }
+      ]
+     },
+     {
+      "source": "list:1",
+      "top": false,
+      "items": [
+       {
+        "key": "video:tt3000",
+        "meta_id": "tt3000",
+        "kind": "movie",
+        "title": "lista 3000"
+       },
+       {
+        "key": "video:tt3001",
+        "meta_id": "tt3001",
+        "kind": "movie",
+        "title": "lista 3001"
+       },
+       {
+        "key": "video:tt3002",
+        "meta_id": "tt3002",
+        "kind": "movie",
+        "title": "lista 3002"
+       },
+       {
+        "key": "video:tt3003",
+        "meta_id": "tt3003",
+        "kind": "movie",
+        "title": "lista 3003"
+       },
+       {
+        "key": "video:tt3004",
+        "meta_id": "tt3004",
+        "kind": "movie",
+        "title": "lista 3004"
+       },
+       {
+        "key": "video:tt3005",
+        "meta_id": "tt3005",
+        "kind": "movie",
+        "title": "lista 3005"
+       }
+      ]
+     },
+     {
+      "source": "chart:netflix",
+      "top": true,
+      "items": [
+       {
+        "key": "video:tt4000",
+        "meta_id": "tt4000",
+        "kind": "movie",
+        "title": "top 4000"
+       },
+       {
+        "key": "video:tt4001",
+        "meta_id": "tt4001",
+        "kind": "movie",
+        "title": "top 4001"
+       },
+       {
+        "key": "video:tt4002",
+        "meta_id": "tt4002",
+        "kind": "movie",
+        "title": "top 4002"
+       },
+       {
+        "key": "video:tt4003",
+        "meta_id": "tt4003",
+        "kind": "movie",
+        "title": "top 4003"
+       },
+       {
+        "key": "video:tt4004",
+        "meta_id": "tt4004",
+        "kind": "movie",
+        "title": "top 4004"
+       },
+       {
+        "key": "video:tt4005",
+        "meta_id": "tt4005",
+        "kind": "movie",
+        "title": "top 4005"
+       },
+       {
+        "key": "video:tt4006",
+        "meta_id": "tt4006",
+        "kind": "movie",
+        "title": "top 4006"
+       },
+       {
+        "key": "video:tt4007",
+        "meta_id": "tt4007",
+        "kind": "movie",
+        "title": "top 4007"
+       },
+       {
+        "key": "video:tt4008",
+        "meta_id": "tt4008",
+        "kind": "movie",
+        "title": "top 4008"
+       },
+       {
+        "key": "video:tt4009",
+        "meta_id": "tt4009",
+        "kind": "movie",
+        "title": "top 4009"
+       }
+      ]
+     },
+     {
+      "source": "jw:hbo",
+      "top": true,
+      "items": [
+       {
+        "key": "video:tt4100",
+        "meta_id": "tt4100",
+        "kind": "movie",
+        "title": "jw 4100"
+       },
+       {
+        "key": "video:tt4101",
+        "meta_id": "tt4101",
+        "kind": "movie",
+        "title": "jw 4101"
+       },
+       {
+        "key": "video:tt4102",
+        "meta_id": "tt4102",
+        "kind": "movie",
+        "title": "jw 4102"
+       },
+       {
+        "key": "video:tt4103",
+        "meta_id": "tt4103",
+        "kind": "movie",
+        "title": "jw 4103"
+       },
+       {
+        "key": "video:tt4104",
+        "meta_id": "tt4104",
+        "kind": "movie",
+        "title": "jw 4104"
+       },
+       {
+        "key": "video:tt4105",
+        "meta_id": "tt4105",
+        "kind": "movie",
+        "title": "jw 4105"
+       },
+       {
+        "key": "video:tt4106",
+        "meta_id": "tt4106",
+        "kind": "movie",
+        "title": "jw 4106"
+       },
+       {
+        "key": "video:tt4107",
+        "meta_id": "tt4107",
+        "kind": "movie",
+        "title": "jw 4107"
+       },
+       {
+        "key": "video:tt4108",
+        "meta_id": "tt4108",
+        "kind": "movie",
+        "title": "jw 4108"
+       },
+       {
+        "key": "video:tt4109",
+        "meta_id": "tt4109",
+        "kind": "movie",
+        "title": "jw 4109"
+       }
+      ]
+     },
+     {
+      "source": "jw:disney",
+      "top": true,
+      "items": [
+       {
+        "key": "video:tt4200",
+        "meta_id": "tt4200",
+        "kind": "movie",
+        "title": "jw 4200"
+       },
+       {
+        "key": "video:tt4201",
+        "meta_id": "tt4201",
+        "kind": "movie",
+        "title": "jw 4201"
+       },
+       {
+        "key": "video:tt4202",
+        "meta_id": "tt4202",
+        "kind": "movie",
+        "title": "jw 4202"
+       },
+       {
+        "key": "video:tt4203",
+        "meta_id": "tt4203",
+        "kind": "movie",
+        "title": "jw 4203"
+       },
+       {
+        "key": "video:tt4204",
+        "meta_id": "tt4204",
+        "kind": "movie",
+        "title": "jw 4204"
+       },
+       {
+        "key": "video:tt4205",
+        "meta_id": "tt4205",
+        "kind": "movie",
+        "title": "jw 4205"
+       },
+       {
+        "key": "video:tt4206",
+        "meta_id": "tt4206",
+        "kind": "movie",
+        "title": "jw 4206"
+       },
+       {
+        "key": "video:tt4207",
+        "meta_id": "tt4207",
+        "kind": "movie",
+        "title": "jw 4207"
+       },
+       {
+        "key": "video:tt4208",
+        "meta_id": "tt4208",
+        "kind": "movie",
+        "title": "jw 4208"
+       },
+       {
+        "key": "video:tt4209",
+        "meta_id": "tt4209",
+        "kind": "movie",
+        "title": "jw 4209"
+       },
+       {
+        "key": "video:tt1003",
+        "meta_id": "tt1003",
+        "kind": "movie",
+        "title": "repetida 1003"
+       }
+      ]
+     }
+    ],
+    "games": [
+     {
+      "key": "game:0",
+      "kind": "game",
+      "title": "Juego 0"
+     },
+     {
+      "key": "game:1",
+      "kind": "game",
+      "title": "Juego 1"
+     },
+     {
+      "key": "game:2",
+      "kind": "game",
+      "title": "Juego 2"
+     },
+     {
+      "key": "game:3",
+      "kind": "game",
+      "title": "Juego 3"
+     },
+     {
+      "key": "game:4",
+      "kind": "game",
+      "title": "Juego 4"
+     },
+     {
+      "key": "game:5",
+      "kind": "game",
+      "title": "Juego 5"
+     },
+     {
+      "key": "game:6",
+      "kind": "game",
+      "title": "Juego 6"
+     },
+     {
+      "key": "game:7",
+      "kind": "game",
+      "title": "Juego 7"
+     },
+     {
+      "key": "game:8",
+      "kind": "game",
+      "title": "Juego 8"
+     },
+     {
+      "key": "game:9",
+      "kind": "game",
+      "title": "Juego 9"
+     },
+     {
+      "key": "game:10",
+      "kind": "game",
+      "title": "Juego 10"
+     },
+     {
+      "key": "game:11",
+      "kind": "game",
+      "title": "Juego 11"
+     }
+    ],
+    "discovery": [
+     {
+      "key": "video:tt6000",
+      "meta_id": "tt6000",
+      "kind": "movie",
+      "title": "descubrimiento 6000"
+     },
+     {
+      "key": "video:tt6001",
+      "meta_id": "tt6001",
+      "kind": "movie",
+      "title": "descubrimiento 6001"
+     },
+     {
+      "key": "video:tt6002",
+      "meta_id": "tt6002",
+      "kind": "movie",
+      "title": "descubrimiento 6002"
+     },
+     {
+      "key": "video:tt6003",
+      "meta_id": "tt6003",
+      "kind": "movie",
+      "title": "descubrimiento 6003"
+     },
+     {
+      "key": "video:tt6004",
+      "meta_id": "tt6004",
+      "kind": "movie",
+      "title": "descubrimiento 6004"
+     },
+     {
+      "key": "video:tt6005",
+      "meta_id": "tt6005",
+      "kind": "movie",
+      "title": "descubrimiento 6005"
+     },
+     {
+      "key": "video:tt6006",
+      "meta_id": "tt6006",
+      "kind": "movie",
+      "title": "descubrimiento 6006"
+     },
+     {
+      "key": "video:tt6007",
+      "meta_id": "tt6007",
+      "kind": "movie",
+      "title": "descubrimiento 6007"
+     }
+    ],
+    "watched": [],
+    "hidden": [],
+    "impressions": {},
+    "turn": {
+     "number": 62380,
+     "start": 1765000000.0
+    },
+    "size": 40,
+    "per_source": 8
+   },
+   "expected": {
+    "keys": [
+     "video:tt1002",
+     "video:tt2002",
+     "video:tt3001",
+     "game:0",
+     "game:1",
+     "video:tt1003",
+     "video:tt6005",
+     "video:tt1007",
+     "game:2",
+     "game:3",
+     "video:tt4002",
+     "video:tt2001",
+     "video:tt3005",
+     "game:4",
+     "game:5",
+     "video:tt6002",
+     "video:tt4104",
+     "video:tt1001",
+     "game:6",
+     "game:7",
+     "video:tt2007",
+     "video:tt4206",
+     "video:tt6006",
+     "game:8",
+     "game:9",
+     "video:tt3000",
+     "video:tt4005",
+     "video:tt1000",
+     "game:10",
+     "game:11",
+     "video:tt2000",
+     "video:tt6001",
+     "video:tt4106",
+     "video:tt3003",
+     "video:tt2003",
+     "video:tt4201",
+     "video:tt6004",
+     "video:tt3004",
+     "video:tt4004",
+     "video:tt1004"
+    ]
+   }
+  },
+  {
+   "name": "el turno siguiente, con lo de antes ya mostrado",
+   "input": {
+    "batches": [
+     {
+      "source": "recs",
+      "top": false,
+      "items": [
+       {
+        "key": "video:tt1000",
+        "meta_id": "tt1000",
+        "kind": "movie",
+        "title": "recs 1000"
+       },
+       {
+        "key": "video:tt1001",
+        "meta_id": "tt1001",
+        "kind": "movie",
+        "title": "recs 1001"
+       },
+       {
+        "key": "video:tt1002",
+        "meta_id": "tt1002",
+        "kind": "movie",
+        "title": "recs 1002"
+       },
+       {
+        "key": "video:tt1003",
+        "meta_id": "tt1003",
+        "kind": "movie",
+        "title": "recs 1003"
+       },
+       {
+        "key": "video:tt1004",
+        "meta_id": "tt1004",
+        "kind": "movie",
+        "title": "recs 1004"
+       },
+       {
+        "key": "video:tt1005",
+        "meta_id": "tt1005",
+        "kind": "movie",
+        "title": "recs 1005"
+       },
+       {
+        "key": "video:tt1006",
+        "meta_id": "tt1006",
+        "kind": "movie",
+        "title": "recs 1006"
+       },
+       {
+        "key": "video:tt1007",
+        "meta_id": "tt1007",
+        "kind": "movie",
+        "title": "recs 1007"
+       },
+       {
+        "key": "video:tt1008",
+        "meta_id": "tt1008",
+        "kind": "movie",
+        "title": "recs 1008"
+       },
+       {
+        "key": "video:tt1009",
+        "meta_id": "tt1009",
+        "kind": "movie",
+        "title": "recs 1009"
+       },
+       {
+        "key": "video:tt1010",
+        "meta_id": "tt1010",
+        "kind": "movie",
+        "title": "recs 1010"
+       },
+       {
+        "key": "video:tt1011",
+        "meta_id": "tt1011",
+        "kind": "movie",
+        "title": "recs 1011"
+       },
+       {
+        "key": "video:tt1012",
+        "meta_id": "tt1012",
+        "kind": "movie",
+        "title": "recs 1012"
+       },
+       {
+        "key": "video:tt1013",
+        "meta_id": "tt1013",
+        "kind": "movie",
+        "title": "recs 1013"
+       },
+       {
+        "key": "video:tt1014",
+        "meta_id": "tt1014",
+        "kind": "movie",
+        "title": "recs 1014"
+       },
+       {
+        "key": "video:tt1015",
+        "meta_id": "tt1015",
+        "kind": "movie",
+        "title": "recs 1015"
+       }
+      ]
+     },
+     {
+      "source": "watchlist",
+      "top": false,
+      "items": [
+       {
+        "key": "video:tt2000",
+        "meta_id": "tt2000",
+        "kind": "movie",
+        "title": "watchlist 2000"
+       },
+       {
+        "key": "video:tt2001",
+        "meta_id": "tt2001",
+        "kind": "movie",
+        "title": "watchlist 2001"
+       },
+       {
+        "key": "video:tt2002",
+        "meta_id": "tt2002",
+        "kind": "movie",
+        "title": "watchlist 2002"
+       },
+       {
+        "key": "video:tt2003",
+        "meta_id": "tt2003",
+        "kind": "movie",
+        "title": "watchlist 2003"
+       },
+       {
+        "key": "video:tt2004",
+        "meta_id": "tt2004",
+        "kind": "movie",
+        "title": "watchlist 2004"
+       },
+       {
+        "key": "video:tt2005",
+        "meta_id": "tt2005",
+        "kind": "movie",
+        "title": "watchlist 2005"
+       },
+       {
+        "key": "video:tt2006",
+        "meta_id": "tt2006",
+        "kind": "movie",
+        "title": "watchlist 2006"
+       },
+       {
+        "key": "video:tt2007",
+        "meta_id": "tt2007",
+        "kind": "movie",
+        "title": "watchlist 2007"
+       },
+       {
+        "key": "video:tt2008",
+        "meta_id": "tt2008",
+        "kind": "movie",
+        "title": "watchlist 2008"
+       },
+       {
+        "key": "video:tt2009",
+        "meta_id": "tt2009",
+        "kind": "movie",
+        "title": "watchlist 2009"
+       }
+      ]
+     },
+     {
+      "source": "list:1",
+      "top": false,
+      "items": [
+       {
+        "key": "video:tt3000",
+        "meta_id": "tt3000",
+        "kind": "movie",
+        "title": "lista 3000"
+       },
+       {
+        "key": "video:tt3001",
+        "meta_id": "tt3001",
+        "kind": "movie",
+        "title": "lista 3001"
+       },
+       {
+        "key": "video:tt3002",
+        "meta_id": "tt3002",
+        "kind": "movie",
+        "title": "lista 3002"
+       },
+       {
+        "key": "video:tt3003",
+        "meta_id": "tt3003",
+        "kind": "movie",
+        "title": "lista 3003"
+       },
+       {
+        "key": "video:tt3004",
+        "meta_id": "tt3004",
+        "kind": "movie",
+        "title": "lista 3004"
+       },
+       {
+        "key": "video:tt3005",
+        "meta_id": "tt3005",
+        "kind": "movie",
+        "title": "lista 3005"
+       }
+      ]
+     },
+     {
+      "source": "chart:netflix",
+      "top": true,
+      "items": [
+       {
+        "key": "video:tt4000",
+        "meta_id": "tt4000",
+        "kind": "movie",
+        "title": "top 4000"
+       },
+       {
+        "key": "video:tt4001",
+        "meta_id": "tt4001",
+        "kind": "movie",
+        "title": "top 4001"
+       },
+       {
+        "key": "video:tt4002",
+        "meta_id": "tt4002",
+        "kind": "movie",
+        "title": "top 4002"
+       },
+       {
+        "key": "video:tt4003",
+        "meta_id": "tt4003",
+        "kind": "movie",
+        "title": "top 4003"
+       },
+       {
+        "key": "video:tt4004",
+        "meta_id": "tt4004",
+        "kind": "movie",
+        "title": "top 4004"
+       },
+       {
+        "key": "video:tt4005",
+        "meta_id": "tt4005",
+        "kind": "movie",
+        "title": "top 4005"
+       },
+       {
+        "key": "video:tt4006",
+        "meta_id": "tt4006",
+        "kind": "movie",
+        "title": "top 4006"
+       },
+       {
+        "key": "video:tt4007",
+        "meta_id": "tt4007",
+        "kind": "movie",
+        "title": "top 4007"
+       },
+       {
+        "key": "video:tt4008",
+        "meta_id": "tt4008",
+        "kind": "movie",
+        "title": "top 4008"
+       },
+       {
+        "key": "video:tt4009",
+        "meta_id": "tt4009",
+        "kind": "movie",
+        "title": "top 4009"
+       }
+      ]
+     },
+     {
+      "source": "jw:hbo",
+      "top": true,
+      "items": [
+       {
+        "key": "video:tt4100",
+        "meta_id": "tt4100",
+        "kind": "movie",
+        "title": "jw 4100"
+       },
+       {
+        "key": "video:tt4101",
+        "meta_id": "tt4101",
+        "kind": "movie",
+        "title": "jw 4101"
+       },
+       {
+        "key": "video:tt4102",
+        "meta_id": "tt4102",
+        "kind": "movie",
+        "title": "jw 4102"
+       },
+       {
+        "key": "video:tt4103",
+        "meta_id": "tt4103",
+        "kind": "movie",
+        "title": "jw 4103"
+       },
+       {
+        "key": "video:tt4104",
+        "meta_id": "tt4104",
+        "kind": "movie",
+        "title": "jw 4104"
+       },
+       {
+        "key": "video:tt4105",
+        "meta_id": "tt4105",
+        "kind": "movie",
+        "title": "jw 4105"
+       },
+       {
+        "key": "video:tt4106",
+        "meta_id": "tt4106",
+        "kind": "movie",
+        "title": "jw 4106"
+       },
+       {
+        "key": "video:tt4107",
+        "meta_id": "tt4107",
+        "kind": "movie",
+        "title": "jw 4107"
+       },
+       {
+        "key": "video:tt4108",
+        "meta_id": "tt4108",
+        "kind": "movie",
+        "title": "jw 4108"
+       },
+       {
+        "key": "video:tt4109",
+        "meta_id": "tt4109",
+        "kind": "movie",
+        "title": "jw 4109"
+       }
+      ]
+     },
+     {
+      "source": "jw:disney",
+      "top": true,
+      "items": [
+       {
+        "key": "video:tt4200",
+        "meta_id": "tt4200",
+        "kind": "movie",
+        "title": "jw 4200"
+       },
+       {
+        "key": "video:tt4201",
+        "meta_id": "tt4201",
+        "kind": "movie",
+        "title": "jw 4201"
+       },
+       {
+        "key": "video:tt4202",
+        "meta_id": "tt4202",
+        "kind": "movie",
+        "title": "jw 4202"
+       },
+       {
+        "key": "video:tt4203",
+        "meta_id": "tt4203",
+        "kind": "movie",
+        "title": "jw 4203"
+       },
+       {
+        "key": "video:tt4204",
+        "meta_id": "tt4204",
+        "kind": "movie",
+        "title": "jw 4204"
+       },
+       {
+        "key": "video:tt4205",
+        "meta_id": "tt4205",
+        "kind": "movie",
+        "title": "jw 4205"
+       },
+       {
+        "key": "video:tt4206",
+        "meta_id": "tt4206",
+        "kind": "movie",
+        "title": "jw 4206"
+       },
+       {
+        "key": "video:tt4207",
+        "meta_id": "tt4207",
+        "kind": "movie",
+        "title": "jw 4207"
+       },
+       {
+        "key": "video:tt4208",
+        "meta_id": "tt4208",
+        "kind": "movie",
+        "title": "jw 4208"
+       },
+       {
+        "key": "video:tt4209",
+        "meta_id": "tt4209",
+        "kind": "movie",
+        "title": "jw 4209"
+       },
+       {
+        "key": "video:tt1003",
+        "meta_id": "tt1003",
+        "kind": "movie",
+        "title": "repetida 1003"
+       }
+      ]
+     }
+    ],
+    "games": [
+     {
+      "key": "game:0",
+      "kind": "game",
+      "title": "Juego 0"
+     },
+     {
+      "key": "game:1",
+      "kind": "game",
+      "title": "Juego 1"
+     },
+     {
+      "key": "game:2",
+      "kind": "game",
+      "title": "Juego 2"
+     },
+     {
+      "key": "game:3",
+      "kind": "game",
+      "title": "Juego 3"
+     },
+     {
+      "key": "game:4",
+      "kind": "game",
+      "title": "Juego 4"
+     },
+     {
+      "key": "game:5",
+      "kind": "game",
+      "title": "Juego 5"
+     },
+     {
+      "key": "game:6",
+      "kind": "game",
+      "title": "Juego 6"
+     },
+     {
+      "key": "game:7",
+      "kind": "game",
+      "title": "Juego 7"
+     },
+     {
+      "key": "game:8",
+      "kind": "game",
+      "title": "Juego 8"
+     },
+     {
+      "key": "game:9",
+      "kind": "game",
+      "title": "Juego 9"
+     },
+     {
+      "key": "game:10",
+      "kind": "game",
+      "title": "Juego 10"
+     },
+     {
+      "key": "game:11",
+      "kind": "game",
+      "title": "Juego 11"
+     }
+    ],
+    "discovery": [
+     {
+      "key": "video:tt6000",
+      "meta_id": "tt6000",
+      "kind": "movie",
+      "title": "descubrimiento 6000"
+     },
+     {
+      "key": "video:tt6001",
+      "meta_id": "tt6001",
+      "kind": "movie",
+      "title": "descubrimiento 6001"
+     },
+     {
+      "key": "video:tt6002",
+      "meta_id": "tt6002",
+      "kind": "movie",
+      "title": "descubrimiento 6002"
+     },
+     {
+      "key": "video:tt6003",
+      "meta_id": "tt6003",
+      "kind": "movie",
+      "title": "descubrimiento 6003"
+     },
+     {
+      "key": "video:tt6004",
+      "meta_id": "tt6004",
+      "kind": "movie",
+      "title": "descubrimiento 6004"
+     },
+     {
+      "key": "video:tt6005",
+      "meta_id": "tt6005",
+      "kind": "movie",
+      "title": "descubrimiento 6005"
+     },
+     {
+      "key": "video:tt6006",
+      "meta_id": "tt6006",
+      "kind": "movie",
+      "title": "descubrimiento 6006"
+     },
+     {
+      "key": "video:tt6007",
+      "meta_id": "tt6007",
+      "kind": "movie",
+      "title": "descubrimiento 6007"
+     }
+    ],
+    "watched": [],
+    "hidden": [],
+    "impressions": {
+     "tt1000": [
+      1764990000.0,
+      1764990000.0,
+      1,
+      0,
+      0
+     ],
+     "tt1001": [
+      1764990000.0,
+      1764990000.0,
+      1,
+      0,
+      0
+     ],
+     "tt1002": [
+      1764990000.0,
+      1764990000.0,
+      1,
+      0,
+      0
+     ],
+     "tt1003": [
+      1764990000.0,
+      1764990000.0,
+      1,
+      0,
+      0
+     ],
+     "tt1004": [
+      1764990000.0,
+      1764990000.0,
+      1,
+      0,
+      0
+     ],
+     "tt1005": [
+      1764990000.0,
+      1764990000.0,
+      1,
+      0,
+      0
+     ],
+     "tt1006": [
+      1764990000.0,
+      1764990000.0,
+      1,
+      0,
+      0
+     ],
+     "tt1007": [
+      1764990000.0,
+      1764990000.0,
+      1,
+      0,
+      0
+     ]
+    },
+    "turn": {
+     "number": 62381,
+     "start": 1765025200.0
+    },
+    "size": 40,
+    "per_source": 8
+   },
+   "expected": {
+    "keys": [
+     "video:tt1012",
+     "video:tt2001",
+     "video:tt3004",
+     "game:0",
+     "game:1",
+     "video:tt4000",
+     "video:tt6006",
+     "video:tt1008",
+     "game:2",
+     "game:3",
+     "video:tt4101",
+     "video:tt2006",
+     "video:tt3005",
+     "game:4",
+     "game:5",
+     "video:tt6003",
+     "video:tt4207",
+     "video:tt1010",
+     "game:6",
+     "game:7",
+     "video:tt2003",
+     "video:tt4005",
+     "video:tt6007",
+     "game:8",
+     "game:9",
+     "video:tt3003",
+     "video:tt4106",
+     "video:tt1013",
+     "game:10",
+     "game:11",
+     "video:tt2005",
+     "video:tt6004",
+     "video:tt4200",
+     "video:tt3002",
+     "video:tt1015",
+     "video:tt4002",
+     "video:tt6005",
+     "video:tt2007",
+     "video:tt4104",
+     "video:tt3001"
+    ]
+   }
+  },
+  {
+   "name": "sin lo visto ni lo descartado",
+   "input": {
+    "batches": [
+     {
+      "source": "recs",
+      "top": false,
+      "items": [
+       {
+        "key": "video:tt1000",
+        "meta_id": "tt1000",
+        "kind": "movie",
+        "title": "recs 1000"
+       },
+       {
+        "key": "video:tt1001",
+        "meta_id": "tt1001",
+        "kind": "movie",
+        "title": "recs 1001"
+       },
+       {
+        "key": "video:tt1002",
+        "meta_id": "tt1002",
+        "kind": "movie",
+        "title": "recs 1002"
+       },
+       {
+        "key": "video:tt1003",
+        "meta_id": "tt1003",
+        "kind": "movie",
+        "title": "recs 1003"
+       },
+       {
+        "key": "video:tt1004",
+        "meta_id": "tt1004",
+        "kind": "movie",
+        "title": "recs 1004"
+       },
+       {
+        "key": "video:tt1005",
+        "meta_id": "tt1005",
+        "kind": "movie",
+        "title": "recs 1005"
+       },
+       {
+        "key": "video:tt1006",
+        "meta_id": "tt1006",
+        "kind": "movie",
+        "title": "recs 1006"
+       },
+       {
+        "key": "video:tt1007",
+        "meta_id": "tt1007",
+        "kind": "movie",
+        "title": "recs 1007"
+       },
+       {
+        "key": "video:tt1008",
+        "meta_id": "tt1008",
+        "kind": "movie",
+        "title": "recs 1008"
+       },
+       {
+        "key": "video:tt1009",
+        "meta_id": "tt1009",
+        "kind": "movie",
+        "title": "recs 1009"
+       },
+       {
+        "key": "video:tt1010",
+        "meta_id": "tt1010",
+        "kind": "movie",
+        "title": "recs 1010"
+       },
+       {
+        "key": "video:tt1011",
+        "meta_id": "tt1011",
+        "kind": "movie",
+        "title": "recs 1011"
+       },
+       {
+        "key": "video:tt1012",
+        "meta_id": "tt1012",
+        "kind": "movie",
+        "title": "recs 1012"
+       },
+       {
+        "key": "video:tt1013",
+        "meta_id": "tt1013",
+        "kind": "movie",
+        "title": "recs 1013"
+       },
+       {
+        "key": "video:tt1014",
+        "meta_id": "tt1014",
+        "kind": "movie",
+        "title": "recs 1014"
+       },
+       {
+        "key": "video:tt1015",
+        "meta_id": "tt1015",
+        "kind": "movie",
+        "title": "recs 1015"
+       }
+      ]
+     },
+     {
+      "source": "watchlist",
+      "top": false,
+      "items": [
+       {
+        "key": "video:tt2000",
+        "meta_id": "tt2000",
+        "kind": "movie",
+        "title": "watchlist 2000"
+       },
+       {
+        "key": "video:tt2001",
+        "meta_id": "tt2001",
+        "kind": "movie",
+        "title": "watchlist 2001"
+       },
+       {
+        "key": "video:tt2002",
+        "meta_id": "tt2002",
+        "kind": "movie",
+        "title": "watchlist 2002"
+       },
+       {
+        "key": "video:tt2003",
+        "meta_id": "tt2003",
+        "kind": "movie",
+        "title": "watchlist 2003"
+       },
+       {
+        "key": "video:tt2004",
+        "meta_id": "tt2004",
+        "kind": "movie",
+        "title": "watchlist 2004"
+       },
+       {
+        "key": "video:tt2005",
+        "meta_id": "tt2005",
+        "kind": "movie",
+        "title": "watchlist 2005"
+       },
+       {
+        "key": "video:tt2006",
+        "meta_id": "tt2006",
+        "kind": "movie",
+        "title": "watchlist 2006"
+       },
+       {
+        "key": "video:tt2007",
+        "meta_id": "tt2007",
+        "kind": "movie",
+        "title": "watchlist 2007"
+       },
+       {
+        "key": "video:tt2008",
+        "meta_id": "tt2008",
+        "kind": "movie",
+        "title": "watchlist 2008"
+       },
+       {
+        "key": "video:tt2009",
+        "meta_id": "tt2009",
+        "kind": "movie",
+        "title": "watchlist 2009"
+       }
+      ]
+     },
+     {
+      "source": "list:1",
+      "top": false,
+      "items": [
+       {
+        "key": "video:tt3000",
+        "meta_id": "tt3000",
+        "kind": "movie",
+        "title": "lista 3000"
+       },
+       {
+        "key": "video:tt3001",
+        "meta_id": "tt3001",
+        "kind": "movie",
+        "title": "lista 3001"
+       },
+       {
+        "key": "video:tt3002",
+        "meta_id": "tt3002",
+        "kind": "movie",
+        "title": "lista 3002"
+       },
+       {
+        "key": "video:tt3003",
+        "meta_id": "tt3003",
+        "kind": "movie",
+        "title": "lista 3003"
+       },
+       {
+        "key": "video:tt3004",
+        "meta_id": "tt3004",
+        "kind": "movie",
+        "title": "lista 3004"
+       },
+       {
+        "key": "video:tt3005",
+        "meta_id": "tt3005",
+        "kind": "movie",
+        "title": "lista 3005"
+       }
+      ]
+     },
+     {
+      "source": "chart:netflix",
+      "top": true,
+      "items": [
+       {
+        "key": "video:tt4000",
+        "meta_id": "tt4000",
+        "kind": "movie",
+        "title": "top 4000"
+       },
+       {
+        "key": "video:tt4001",
+        "meta_id": "tt4001",
+        "kind": "movie",
+        "title": "top 4001"
+       },
+       {
+        "key": "video:tt4002",
+        "meta_id": "tt4002",
+        "kind": "movie",
+        "title": "top 4002"
+       },
+       {
+        "key": "video:tt4003",
+        "meta_id": "tt4003",
+        "kind": "movie",
+        "title": "top 4003"
+       },
+       {
+        "key": "video:tt4004",
+        "meta_id": "tt4004",
+        "kind": "movie",
+        "title": "top 4004"
+       },
+       {
+        "key": "video:tt4005",
+        "meta_id": "tt4005",
+        "kind": "movie",
+        "title": "top 4005"
+       },
+       {
+        "key": "video:tt4006",
+        "meta_id": "tt4006",
+        "kind": "movie",
+        "title": "top 4006"
+       },
+       {
+        "key": "video:tt4007",
+        "meta_id": "tt4007",
+        "kind": "movie",
+        "title": "top 4007"
+       },
+       {
+        "key": "video:tt4008",
+        "meta_id": "tt4008",
+        "kind": "movie",
+        "title": "top 4008"
+       },
+       {
+        "key": "video:tt4009",
+        "meta_id": "tt4009",
+        "kind": "movie",
+        "title": "top 4009"
+       }
+      ]
+     },
+     {
+      "source": "jw:hbo",
+      "top": true,
+      "items": [
+       {
+        "key": "video:tt4100",
+        "meta_id": "tt4100",
+        "kind": "movie",
+        "title": "jw 4100"
+       },
+       {
+        "key": "video:tt4101",
+        "meta_id": "tt4101",
+        "kind": "movie",
+        "title": "jw 4101"
+       },
+       {
+        "key": "video:tt4102",
+        "meta_id": "tt4102",
+        "kind": "movie",
+        "title": "jw 4102"
+       },
+       {
+        "key": "video:tt4103",
+        "meta_id": "tt4103",
+        "kind": "movie",
+        "title": "jw 4103"
+       },
+       {
+        "key": "video:tt4104",
+        "meta_id": "tt4104",
+        "kind": "movie",
+        "title": "jw 4104"
+       },
+       {
+        "key": "video:tt4105",
+        "meta_id": "tt4105",
+        "kind": "movie",
+        "title": "jw 4105"
+       },
+       {
+        "key": "video:tt4106",
+        "meta_id": "tt4106",
+        "kind": "movie",
+        "title": "jw 4106"
+       },
+       {
+        "key": "video:tt4107",
+        "meta_id": "tt4107",
+        "kind": "movie",
+        "title": "jw 4107"
+       },
+       {
+        "key": "video:tt4108",
+        "meta_id": "tt4108",
+        "kind": "movie",
+        "title": "jw 4108"
+       },
+       {
+        "key": "video:tt4109",
+        "meta_id": "tt4109",
+        "kind": "movie",
+        "title": "jw 4109"
+       }
+      ]
+     },
+     {
+      "source": "jw:disney",
+      "top": true,
+      "items": [
+       {
+        "key": "video:tt4200",
+        "meta_id": "tt4200",
+        "kind": "movie",
+        "title": "jw 4200"
+       },
+       {
+        "key": "video:tt4201",
+        "meta_id": "tt4201",
+        "kind": "movie",
+        "title": "jw 4201"
+       },
+       {
+        "key": "video:tt4202",
+        "meta_id": "tt4202",
+        "kind": "movie",
+        "title": "jw 4202"
+       },
+       {
+        "key": "video:tt4203",
+        "meta_id": "tt4203",
+        "kind": "movie",
+        "title": "jw 4203"
+       },
+       {
+        "key": "video:tt4204",
+        "meta_id": "tt4204",
+        "kind": "movie",
+        "title": "jw 4204"
+       },
+       {
+        "key": "video:tt4205",
+        "meta_id": "tt4205",
+        "kind": "movie",
+        "title": "jw 4205"
+       },
+       {
+        "key": "video:tt4206",
+        "meta_id": "tt4206",
+        "kind": "movie",
+        "title": "jw 4206"
+       },
+       {
+        "key": "video:tt4207",
+        "meta_id": "tt4207",
+        "kind": "movie",
+        "title": "jw 4207"
+       },
+       {
+        "key": "video:tt4208",
+        "meta_id": "tt4208",
+        "kind": "movie",
+        "title": "jw 4208"
+       },
+       {
+        "key": "video:tt4209",
+        "meta_id": "tt4209",
+        "kind": "movie",
+        "title": "jw 4209"
+       },
+       {
+        "key": "video:tt1003",
+        "meta_id": "tt1003",
+        "kind": "movie",
+        "title": "repetida 1003"
+       }
+      ]
+     }
+    ],
+    "games": [
+     {
+      "key": "game:0",
+      "kind": "game",
+      "title": "Juego 0"
+     },
+     {
+      "key": "game:1",
+      "kind": "game",
+      "title": "Juego 1"
+     },
+     {
+      "key": "game:2",
+      "kind": "game",
+      "title": "Juego 2"
+     },
+     {
+      "key": "game:3",
+      "kind": "game",
+      "title": "Juego 3"
+     },
+     {
+      "key": "game:4",
+      "kind": "game",
+      "title": "Juego 4"
+     },
+     {
+      "key": "game:5",
+      "kind": "game",
+      "title": "Juego 5"
+     },
+     {
+      "key": "game:6",
+      "kind": "game",
+      "title": "Juego 6"
+     },
+     {
+      "key": "game:7",
+      "kind": "game",
+      "title": "Juego 7"
+     },
+     {
+      "key": "game:8",
+      "kind": "game",
+      "title": "Juego 8"
+     },
+     {
+      "key": "game:9",
+      "kind": "game",
+      "title": "Juego 9"
+     },
+     {
+      "key": "game:10",
+      "kind": "game",
+      "title": "Juego 10"
+     },
+     {
+      "key": "game:11",
+      "kind": "game",
+      "title": "Juego 11"
+     }
+    ],
+    "discovery": [
+     {
+      "key": "video:tt6000",
+      "meta_id": "tt6000",
+      "kind": "movie",
+      "title": "descubrimiento 6000"
+     },
+     {
+      "key": "video:tt6001",
+      "meta_id": "tt6001",
+      "kind": "movie",
+      "title": "descubrimiento 6001"
+     },
+     {
+      "key": "video:tt6002",
+      "meta_id": "tt6002",
+      "kind": "movie",
+      "title": "descubrimiento 6002"
+     },
+     {
+      "key": "video:tt6003",
+      "meta_id": "tt6003",
+      "kind": "movie",
+      "title": "descubrimiento 6003"
+     },
+     {
+      "key": "video:tt6004",
+      "meta_id": "tt6004",
+      "kind": "movie",
+      "title": "descubrimiento 6004"
+     },
+     {
+      "key": "video:tt6005",
+      "meta_id": "tt6005",
+      "kind": "movie",
+      "title": "descubrimiento 6005"
+     },
+     {
+      "key": "video:tt6006",
+      "meta_id": "tt6006",
+      "kind": "movie",
+      "title": "descubrimiento 6006"
+     },
+     {
+      "key": "video:tt6007",
+      "meta_id": "tt6007",
+      "kind": "movie",
+      "title": "descubrimiento 6007"
+     }
+    ],
+    "watched": [
+     "tt1000",
+     "tt2001",
+     "tt4000"
+    ],
+    "hidden": [
+     "video:tt1001",
+     "game:0"
+    ],
+    "impressions": {},
+    "turn": {
+     "number": 62380,
+     "start": 1765000000.0
+    },
+    "size": 40,
+    "per_source": 8
+   },
+   "expected": {
+    "keys": [
+     "video:tt1008",
+     "video:tt2002",
+     "video:tt3001",
+     "game:1",
+     "game:2",
+     "video:tt1003",
+     "video:tt6005",
+     "video:tt1009",
+     "game:3",
+     "game:4",
+     "video:tt4002",
+     "video:tt2007",
+     "video:tt3005",
+     "game:5",
+     "game:6",
+     "video:tt6002",
+     "video:tt4104",
+     "video:tt1002",
+     "game:7",
+     "game:8",
+     "video:tt2008",
+     "video:tt4206",
+     "video:tt6006",
+     "game:9",
+     "game:10",
+     "video:tt3000",
+     "video:tt4005",
+     "video:tt1007",
+     "game:11",
+     "video:tt2000",
+     "video:tt6001",
+     "video:tt4106",
+     "video:tt3003",
+     "video:tt2003",
+     "video:tt4201",
+     "video:tt6004",
+     "video:tt3004",
+     "video:tt4004",
+     "video:tt1004",
+     "video:tt2006"
+    ]
+   }
+  },
+  {
+   "name": "sin Trakt: pocas tuyas, el tope cede hasta 24 videos",
+   "input": {
+    "batches": [
+     {
+      "source": "continue",
+      "top": false,
+      "items": [
+       {
+        "key": "video:tt7000",
+        "meta_id": "tt7000",
+        "kind": "movie",
+        "title": "continuar 7000"
+       },
+       {
+        "key": "video:tt7001",
+        "meta_id": "tt7001",
+        "kind": "movie",
+        "title": "continuar 7001"
+       },
+       {
+        "key": "video:tt7002",
+        "meta_id": "tt7002",
+        "kind": "movie",
+        "title": "continuar 7002"
+       }
+      ]
+     },
+     {
+      "source": "chart:netflix",
+      "top": true,
+      "items": [
+       {
+        "key": "video:tt4000",
+        "meta_id": "tt4000",
+        "kind": "movie",
+        "title": "top 4000"
+       },
+       {
+        "key": "video:tt4001",
+        "meta_id": "tt4001",
+        "kind": "movie",
+        "title": "top 4001"
+       },
+       {
+        "key": "video:tt4002",
+        "meta_id": "tt4002",
+        "kind": "movie",
+        "title": "top 4002"
+       },
+       {
+        "key": "video:tt4003",
+        "meta_id": "tt4003",
+        "kind": "movie",
+        "title": "top 4003"
+       },
+       {
+        "key": "video:tt4004",
+        "meta_id": "tt4004",
+        "kind": "movie",
+        "title": "top 4004"
+       },
+       {
+        "key": "video:tt4005",
+        "meta_id": "tt4005",
+        "kind": "movie",
+        "title": "top 4005"
+       },
+       {
+        "key": "video:tt4006",
+        "meta_id": "tt4006",
+        "kind": "movie",
+        "title": "top 4006"
+       },
+       {
+        "key": "video:tt4007",
+        "meta_id": "tt4007",
+        "kind": "movie",
+        "title": "top 4007"
+       },
+       {
+        "key": "video:tt4008",
+        "meta_id": "tt4008",
+        "kind": "movie",
+        "title": "top 4008"
+       },
+       {
+        "key": "video:tt4009",
+        "meta_id": "tt4009",
+        "kind": "movie",
+        "title": "top 4009"
+       }
+      ]
+     },
+     {
+      "source": "jw:hbo",
+      "top": true,
+      "items": [
+       {
+        "key": "video:tt4100",
+        "meta_id": "tt4100",
+        "kind": "movie",
+        "title": "jw 4100"
+       },
+       {
+        "key": "video:tt4101",
+        "meta_id": "tt4101",
+        "kind": "movie",
+        "title": "jw 4101"
+       },
+       {
+        "key": "video:tt4102",
+        "meta_id": "tt4102",
+        "kind": "movie",
+        "title": "jw 4102"
+       },
+       {
+        "key": "video:tt4103",
+        "meta_id": "tt4103",
+        "kind": "movie",
+        "title": "jw 4103"
+       },
+       {
+        "key": "video:tt4104",
+        "meta_id": "tt4104",
+        "kind": "movie",
+        "title": "jw 4104"
+       },
+       {
+        "key": "video:tt4105",
+        "meta_id": "tt4105",
+        "kind": "movie",
+        "title": "jw 4105"
+       },
+       {
+        "key": "video:tt4106",
+        "meta_id": "tt4106",
+        "kind": "movie",
+        "title": "jw 4106"
+       },
+       {
+        "key": "video:tt4107",
+        "meta_id": "tt4107",
+        "kind": "movie",
+        "title": "jw 4107"
+       },
+       {
+        "key": "video:tt4108",
+        "meta_id": "tt4108",
+        "kind": "movie",
+        "title": "jw 4108"
+       },
+       {
+        "key": "video:tt4109",
+        "meta_id": "tt4109",
+        "kind": "movie",
+        "title": "jw 4109"
+       }
+      ]
+     },
+     {
+      "source": "jw:disney",
+      "top": true,
+      "items": [
+       {
+        "key": "video:tt4200",
+        "meta_id": "tt4200",
+        "kind": "movie",
+        "title": "jw 4200"
+       },
+       {
+        "key": "video:tt4201",
+        "meta_id": "tt4201",
+        "kind": "movie",
+        "title": "jw 4201"
+       },
+       {
+        "key": "video:tt4202",
+        "meta_id": "tt4202",
+        "kind": "movie",
+        "title": "jw 4202"
+       },
+       {
+        "key": "video:tt4203",
+        "meta_id": "tt4203",
+        "kind": "movie",
+        "title": "jw 4203"
+       },
+       {
+        "key": "video:tt4204",
+        "meta_id": "tt4204",
+        "kind": "movie",
+        "title": "jw 4204"
+       },
+       {
+        "key": "video:tt4205",
+        "meta_id": "tt4205",
+        "kind": "movie",
+        "title": "jw 4205"
+       },
+       {
+        "key": "video:tt4206",
+        "meta_id": "tt4206",
+        "kind": "movie",
+        "title": "jw 4206"
+       },
+       {
+        "key": "video:tt4207",
+        "meta_id": "tt4207",
+        "kind": "movie",
+        "title": "jw 4207"
+       },
+       {
+        "key": "video:tt4208",
+        "meta_id": "tt4208",
+        "kind": "movie",
+        "title": "jw 4208"
+       },
+       {
+        "key": "video:tt4209",
+        "meta_id": "tt4209",
+        "kind": "movie",
+        "title": "jw 4209"
+       },
+       {
+        "key": "video:tt1003",
+        "meta_id": "tt1003",
+        "kind": "movie",
+        "title": "repetida 1003"
+       }
+      ]
+     }
+    ],
+    "games": [
+     {
+      "key": "game:0",
+      "kind": "game",
+      "title": "Juego 0"
+     },
+     {
+      "key": "game:1",
+      "kind": "game",
+      "title": "Juego 1"
+     },
+     {
+      "key": "game:2",
+      "kind": "game",
+      "title": "Juego 2"
+     },
+     {
+      "key": "game:3",
+      "kind": "game",
+      "title": "Juego 3"
+     },
+     {
+      "key": "game:4",
+      "kind": "game",
+      "title": "Juego 4"
+     },
+     {
+      "key": "game:5",
+      "kind": "game",
+      "title": "Juego 5"
+     },
+     {
+      "key": "game:6",
+      "kind": "game",
+      "title": "Juego 6"
+     },
+     {
+      "key": "game:7",
+      "kind": "game",
+      "title": "Juego 7"
+     },
+     {
+      "key": "game:8",
+      "kind": "game",
+      "title": "Juego 8"
+     },
+     {
+      "key": "game:9",
+      "kind": "game",
+      "title": "Juego 9"
+     },
+     {
+      "key": "game:10",
+      "kind": "game",
+      "title": "Juego 10"
+     },
+     {
+      "key": "game:11",
+      "kind": "game",
+      "title": "Juego 11"
+     }
+    ],
+    "discovery": [],
+    "watched": [],
+    "hidden": [],
+    "impressions": {},
+    "turn": {
+     "number": 62380,
+     "start": 1765000000.0
+    },
+    "size": 40,
+    "per_source": 8
+   },
+   "expected": {
+    "keys": [
+     "video:tt7000",
+     "video:tt7001",
+     "video:tt7002",
+     "game:0",
+     "game:1",
+     "video:tt4002",
+     "video:tt4104",
+     "video:tt4206",
+     "game:2",
+     "game:3",
+     "video:tt4005",
+     "video:tt4106",
+     "video:tt4201",
+     "game:4",
+     "game:5",
+     "video:tt4004",
+     "video:tt4101",
+     "video:tt4205",
+     "game:6",
+     "game:7",
+     "video:tt4006",
+     "video:tt4103",
+     "video:tt4203",
+     "game:8",
+     "game:9",
+     "video:tt4003",
+     "video:tt4107",
+     "video:tt4207",
+     "game:10",
+     "game:11",
+     "video:tt4000",
+     "video:tt4100",
+     "video:tt4200",
+     "video:tt4007",
+     "video:tt4102",
+     "video:tt4202"
+    ]
+   }
+  }
+ ]
+}

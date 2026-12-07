@@ -1,0 +1,131 @@
+{
+ "about": "El número de día de tu calendario (cambia a medianoche) y el turno del motor (desde las 5:00: mañana 5–12, tarde 12–19, noche 19–5). `turn` sube de uno en uno (día del motor × 3 + franja); `turn_start` en segundos.",
+ "cases": [
+  {
+   "name": "4:59 de la madrugada es la noche de ayer",
+   "input": {
+    "t": 1796554740.0,
+    "utc_offset": -21600.0
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20792,
+    "slot": "noche",
+    "turn": 62378,
+    "turn_start": 1796518800.0
+   }
+  },
+  {
+   "name": "5:00 empieza la mañana",
+   "input": {
+    "t": 1796554800.0,
+    "utc_offset": -21600.0
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20793,
+    "slot": "manana",
+    "turn": 62379,
+    "turn_start": 1796554800.0
+   }
+  },
+  {
+   "name": "11:59 sigue la mañana",
+   "input": {
+    "t": 1796579940.0,
+    "utc_offset": -21600.0
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20793,
+    "slot": "manana",
+    "turn": 62379,
+    "turn_start": 1796554800.0
+   }
+  },
+  {
+   "name": "12:00 empieza la tarde",
+   "input": {
+    "t": 1796580000.0,
+    "utc_offset": -21600.0
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20793,
+    "slot": "tarde",
+    "turn": 62380,
+    "turn_start": 1796580000.0
+   }
+  },
+  {
+   "name": "18:59 sigue la tarde",
+   "input": {
+    "t": 1796605140.0,
+    "utc_offset": -21600.0
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20793,
+    "slot": "tarde",
+    "turn": 62380,
+    "turn_start": 1796580000.0
+   }
+  },
+  {
+   "name": "19:00 empieza la noche",
+   "input": {
+    "t": 1796605200.0,
+    "utc_offset": -21600.0
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20793,
+    "slot": "noche",
+    "turn": 62381,
+    "turn_start": 1796605200.0
+   }
+  },
+  {
+   "name": "23:59 noche",
+   "input": {
+    "t": 1796623140.0,
+    "utc_offset": -21600.0
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20793,
+    "slot": "noche",
+    "turn": 62381,
+    "turn_start": 1796605200.0
+   }
+  },
+  {
+   "name": "0:30 sigue la noche de ayer; el día del calendario ya cambió",
+   "input": {
+    "t": 1796625000.0,
+    "utc_offset": -21600.0
+   },
+   "expected": {
+    "day_number": 20794,
+    "turn_day": 20793,
+    "slot": "noche",
+    "turn": 62381,
+    "turn_start": 1796605200.0
+   }
+  },
+  {
+   "name": "Madrid (+1), 13:00",
+   "input": {
+    "t": 1796558400.0,
+    "utc_offset": 3600.0
+   },
+   "expected": {
+    "day_number": 20793,
+    "turn_day": 20793,
+    "slot": "tarde",
+    "turn": 62380,
+    "turn_start": 1796554800.0
+   }
+  }
+ ]
+}

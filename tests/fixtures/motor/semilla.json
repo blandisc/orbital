@@ -1,0 +1,629 @@
+{
+ "about": "«Porque viste»: la semilla del día entre tus últimas 12, la primera del revuelto FNV del día que no se usó los últimos 5 días (`used`: {imdb: día}) y que tenga relacionados; si todas se usaron, la que lleva más sin usarse.",
+ "cases": [
+  {
+   "name": "sin nada usado",
+   "input": {
+    "seeds": [
+     {
+      "imdb": "tt100",
+      "kind": "series",
+      "title": "Semilla 0"
+     },
+     {
+      "imdb": "tt101",
+      "kind": "movie",
+      "title": "Semilla 1"
+     },
+     {
+      "imdb": "tt102",
+      "kind": "series",
+      "title": "Semilla 2"
+     },
+     {
+      "imdb": "tt103",
+      "kind": "movie",
+      "title": "Semilla 3"
+     },
+     {
+      "imdb": "tt104",
+      "kind": "series",
+      "title": "Semilla 4"
+     },
+     {
+      "imdb": "tt105",
+      "kind": "movie",
+      "title": "Semilla 5"
+     },
+     {
+      "imdb": "tt106",
+      "kind": "series",
+      "title": "Semilla 6"
+     },
+     {
+      "imdb": "tt107",
+      "kind": "movie",
+      "title": "Semilla 7"
+     },
+     {
+      "imdb": "tt108",
+      "kind": "series",
+      "title": "Semilla 8"
+     },
+     {
+      "imdb": "tt109",
+      "kind": "movie",
+      "title": "Semilla 9"
+     },
+     {
+      "imdb": "tt110",
+      "kind": "series",
+      "title": "Semilla 10"
+     },
+     {
+      "imdb": "tt111",
+      "kind": "movie",
+      "title": "Semilla 11"
+     },
+     {
+      "imdb": "tt112",
+      "kind": "series",
+      "title": "Semilla 12"
+     },
+     {
+      "imdb": "tt113",
+      "kind": "movie",
+      "title": "Semilla 13"
+     }
+    ],
+    "day": 20793,
+    "used": {},
+    "with_related": [
+     "tt100",
+     "tt101",
+     "tt102",
+     "tt103",
+     "tt104",
+     "tt105",
+     "tt106",
+     "tt107",
+     "tt108",
+     "tt109",
+     "tt110",
+     "tt111",
+     "tt112",
+     "tt113"
+    ]
+   },
+   "expected": {
+    "seed": "tt111"
+   }
+  },
+  {
+   "name": "lo usado los últimos 5 días no se repite (la primera del día se usó antier)",
+   "input": {
+    "seeds": [
+     {
+      "imdb": "tt100",
+      "kind": "series",
+      "title": "Semilla 0"
+     },
+     {
+      "imdb": "tt101",
+      "kind": "movie",
+      "title": "Semilla 1"
+     },
+     {
+      "imdb": "tt102",
+      "kind": "series",
+      "title": "Semilla 2"
+     },
+     {
+      "imdb": "tt103",
+      "kind": "movie",
+      "title": "Semilla 3"
+     },
+     {
+      "imdb": "tt104",
+      "kind": "series",
+      "title": "Semilla 4"
+     },
+     {
+      "imdb": "tt105",
+      "kind": "movie",
+      "title": "Semilla 5"
+     },
+     {
+      "imdb": "tt106",
+      "kind": "series",
+      "title": "Semilla 6"
+     },
+     {
+      "imdb": "tt107",
+      "kind": "movie",
+      "title": "Semilla 7"
+     },
+     {
+      "imdb": "tt108",
+      "kind": "series",
+      "title": "Semilla 8"
+     },
+     {
+      "imdb": "tt109",
+      "kind": "movie",
+      "title": "Semilla 9"
+     },
+     {
+      "imdb": "tt110",
+      "kind": "series",
+      "title": "Semilla 10"
+     },
+     {
+      "imdb": "tt111",
+      "kind": "movie",
+      "title": "Semilla 11"
+     },
+     {
+      "imdb": "tt112",
+      "kind": "series",
+      "title": "Semilla 12"
+     },
+     {
+      "imdb": "tt113",
+      "kind": "movie",
+      "title": "Semilla 13"
+     }
+    ],
+    "day": 20793,
+    "used": {
+     "tt111": 20791,
+     "tt100": 20788
+    },
+    "with_related": [
+     "tt100",
+     "tt101",
+     "tt102",
+     "tt103",
+     "tt104",
+     "tt105",
+     "tt106",
+     "tt107",
+     "tt108",
+     "tt109",
+     "tt110",
+     "tt111",
+     "tt112",
+     "tt113"
+    ]
+   },
+   "expected": {
+    "seed": "tt102"
+   }
+  },
+  {
+   "name": "la de hoy se queda todo el día",
+   "input": {
+    "seeds": [
+     {
+      "imdb": "tt100",
+      "kind": "series",
+      "title": "Semilla 0"
+     },
+     {
+      "imdb": "tt101",
+      "kind": "movie",
+      "title": "Semilla 1"
+     },
+     {
+      "imdb": "tt102",
+      "kind": "series",
+      "title": "Semilla 2"
+     },
+     {
+      "imdb": "tt103",
+      "kind": "movie",
+      "title": "Semilla 3"
+     },
+     {
+      "imdb": "tt104",
+      "kind": "series",
+      "title": "Semilla 4"
+     },
+     {
+      "imdb": "tt105",
+      "kind": "movie",
+      "title": "Semilla 5"
+     },
+     {
+      "imdb": "tt106",
+      "kind": "series",
+      "title": "Semilla 6"
+     },
+     {
+      "imdb": "tt107",
+      "kind": "movie",
+      "title": "Semilla 7"
+     },
+     {
+      "imdb": "tt108",
+      "kind": "series",
+      "title": "Semilla 8"
+     },
+     {
+      "imdb": "tt109",
+      "kind": "movie",
+      "title": "Semilla 9"
+     },
+     {
+      "imdb": "tt110",
+      "kind": "series",
+      "title": "Semilla 10"
+     },
+     {
+      "imdb": "tt111",
+      "kind": "movie",
+      "title": "Semilla 11"
+     },
+     {
+      "imdb": "tt112",
+      "kind": "series",
+      "title": "Semilla 12"
+     },
+     {
+      "imdb": "tt113",
+      "kind": "movie",
+      "title": "Semilla 13"
+     }
+    ],
+    "day": 20793,
+    "used": {
+     "tt111": 20791,
+     "tt100": 20793
+    },
+    "with_related": [
+     "tt100",
+     "tt101",
+     "tt102",
+     "tt103",
+     "tt104",
+     "tt105",
+     "tt106",
+     "tt107",
+     "tt108",
+     "tt109",
+     "tt110",
+     "tt111",
+     "tt112",
+     "tt113"
+    ]
+   },
+   "expected": {
+    "seed": "tt100"
+   }
+  },
+  {
+   "name": "usada hace 6 días ya puede volver",
+   "input": {
+    "seeds": [
+     {
+      "imdb": "tt100",
+      "kind": "series",
+      "title": "Semilla 0"
+     },
+     {
+      "imdb": "tt101",
+      "kind": "movie",
+      "title": "Semilla 1"
+     },
+     {
+      "imdb": "tt102",
+      "kind": "series",
+      "title": "Semilla 2"
+     },
+     {
+      "imdb": "tt103",
+      "kind": "movie",
+      "title": "Semilla 3"
+     },
+     {
+      "imdb": "tt104",
+      "kind": "series",
+      "title": "Semilla 4"
+     },
+     {
+      "imdb": "tt105",
+      "kind": "movie",
+      "title": "Semilla 5"
+     },
+     {
+      "imdb": "tt106",
+      "kind": "series",
+      "title": "Semilla 6"
+     },
+     {
+      "imdb": "tt107",
+      "kind": "movie",
+      "title": "Semilla 7"
+     },
+     {
+      "imdb": "tt108",
+      "kind": "series",
+      "title": "Semilla 8"
+     },
+     {
+      "imdb": "tt109",
+      "kind": "movie",
+      "title": "Semilla 9"
+     },
+     {
+      "imdb": "tt110",
+      "kind": "series",
+      "title": "Semilla 10"
+     },
+     {
+      "imdb": "tt111",
+      "kind": "movie",
+      "title": "Semilla 11"
+     },
+     {
+      "imdb": "tt112",
+      "kind": "series",
+      "title": "Semilla 12"
+     },
+     {
+      "imdb": "tt113",
+      "kind": "movie",
+      "title": "Semilla 13"
+     }
+    ],
+    "day": 20793,
+    "used": {
+     "tt111": 20787
+    },
+    "with_related": [
+     "tt100",
+     "tt101",
+     "tt102",
+     "tt103",
+     "tt104",
+     "tt105",
+     "tt106",
+     "tt107",
+     "tt108",
+     "tt109",
+     "tt110",
+     "tt111",
+     "tt112",
+     "tt113"
+    ]
+   },
+   "expected": {
+    "seed": "tt111"
+   }
+  },
+  {
+   "name": "todas usadas: la que lleva más sin usarse",
+   "input": {
+    "seeds": [
+     {
+      "imdb": "tt100",
+      "kind": "series",
+      "title": "Semilla 0"
+     },
+     {
+      "imdb": "tt101",
+      "kind": "movie",
+      "title": "Semilla 1"
+     },
+     {
+      "imdb": "tt102",
+      "kind": "series",
+      "title": "Semilla 2"
+     },
+     {
+      "imdb": "tt103",
+      "kind": "movie",
+      "title": "Semilla 3"
+     }
+    ],
+    "day": 20793,
+    "used": {
+     "tt100": 20792,
+     "tt101": 20790,
+     "tt102": 20791,
+     "tt103": 20789
+    },
+    "with_related": [
+     "tt100",
+     "tt101",
+     "tt102",
+     "tt103",
+     "tt104",
+     "tt105",
+     "tt106",
+     "tt107",
+     "tt108",
+     "tt109",
+     "tt110",
+     "tt111",
+     "tt112",
+     "tt113"
+    ]
+   },
+   "expected": {
+    "seed": "tt103"
+   }
+  },
+  {
+   "name": "sin relacionados se salta",
+   "input": {
+    "seeds": [
+     {
+      "imdb": "tt100",
+      "kind": "series",
+      "title": "Semilla 0"
+     },
+     {
+      "imdb": "tt101",
+      "kind": "movie",
+      "title": "Semilla 1"
+     },
+     {
+      "imdb": "tt102",
+      "kind": "series",
+      "title": "Semilla 2"
+     },
+     {
+      "imdb": "tt103",
+      "kind": "movie",
+      "title": "Semilla 3"
+     },
+     {
+      "imdb": "tt104",
+      "kind": "series",
+      "title": "Semilla 4"
+     },
+     {
+      "imdb": "tt105",
+      "kind": "movie",
+      "title": "Semilla 5"
+     },
+     {
+      "imdb": "tt106",
+      "kind": "series",
+      "title": "Semilla 6"
+     },
+     {
+      "imdb": "tt107",
+      "kind": "movie",
+      "title": "Semilla 7"
+     },
+     {
+      "imdb": "tt108",
+      "kind": "series",
+      "title": "Semilla 8"
+     },
+     {
+      "imdb": "tt109",
+      "kind": "movie",
+      "title": "Semilla 9"
+     },
+     {
+      "imdb": "tt110",
+      "kind": "series",
+      "title": "Semilla 10"
+     },
+     {
+      "imdb": "tt111",
+      "kind": "movie",
+      "title": "Semilla 11"
+     },
+     {
+      "imdb": "tt112",
+      "kind": "series",
+      "title": "Semilla 12"
+     },
+     {
+      "imdb": "tt113",
+      "kind": "movie",
+      "title": "Semilla 13"
+     }
+    ],
+    "day": 20793,
+    "used": {},
+    "with_related": [
+     "tt105"
+    ]
+   },
+   "expected": {
+    "seed": "tt105"
+   }
+  },
+  {
+   "name": "solo cuentan las primeras 12",
+   "input": {
+    "seeds": [
+     {
+      "imdb": "tt100",
+      "kind": "series",
+      "title": "Semilla 0"
+     },
+     {
+      "imdb": "tt101",
+      "kind": "movie",
+      "title": "Semilla 1"
+     },
+     {
+      "imdb": "tt102",
+      "kind": "series",
+      "title": "Semilla 2"
+     },
+     {
+      "imdb": "tt103",
+      "kind": "movie",
+      "title": "Semilla 3"
+     },
+     {
+      "imdb": "tt104",
+      "kind": "series",
+      "title": "Semilla 4"
+     },
+     {
+      "imdb": "tt105",
+      "kind": "movie",
+      "title": "Semilla 5"
+     },
+     {
+      "imdb": "tt106",
+      "kind": "series",
+      "title": "Semilla 6"
+     },
+     {
+      "imdb": "tt107",
+      "kind": "movie",
+      "title": "Semilla 7"
+     },
+     {
+      "imdb": "tt108",
+      "kind": "series",
+      "title": "Semilla 8"
+     },
+     {
+      "imdb": "tt109",
+      "kind": "movie",
+      "title": "Semilla 9"
+     },
+     {
+      "imdb": "tt110",
+      "kind": "series",
+      "title": "Semilla 10"
+     },
+     {
+      "imdb": "tt111",
+      "kind": "movie",
+      "title": "Semilla 11"
+     },
+     {
+      "imdb": "tt112",
+      "kind": "series",
+      "title": "Semilla 12"
+     },
+     {
+      "imdb": "tt113",
+      "kind": "movie",
+      "title": "Semilla 13"
+     }
+    ],
+    "day": 20793,
+    "used": {},
+    "with_related": [
+     "tt112",
+     "tt113"
+    ]
+   },
+   "expected": {
+    "seed": "tt111"
+   }
+  }
+ ]
+}
