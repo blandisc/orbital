@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import random
 import re
+from collections.abc import Callable
 from datetime import datetime
 
 TIMES = ("short", "hour", "long")
@@ -132,8 +133,9 @@ def step(raw, steps: tuple[float, ...]) -> float | None:
 
 def choose(pool: list[dict], *, time: str, mood: str | None = None, kind: str | None = None, genres: set[str] | None = None,
            exclude: set[str] | frozenset[str] = frozenset(), details: dict[str, dict] | None = None, rng: random.Random | None = None,
-           count: int = TRIO) -> list[dict]:
-    """Las que caben, al azar (lo que sigues primero). Si ninguna cabe en el tiempo, las más cercanas del ánimo pedido."""
+           count: int = TRIO, arrange: Callable[[list[dict]], list[dict]] | None = None) -> list[dict]:
+    """Las que caben, al azar (lo que sigues primero). Si ninguna cabe en el tiempo, las más cercanas del ánimo pedido.
+    `arrange` reacomoda el revuelto antes de elegir (FR-5 A: `motor.platforms_first`, lo de fuera de tus plataformas baja)."""
     rng = rng or random.Random()
     details = details or {}
     genres = {normalized(g) for g in genres or ()}
@@ -152,7 +154,8 @@ def choose(pool: list[dict], *, time: str, mood: str | None = None, kind: str | 
     rng.shuffle(following)
     rng.shuffle(rest)
     picked, closest = [], []
-    for item in following + rest:
+    order = following + rest
+    for item in arrange(order) if arrange else order:
         d = details.get(item["meta_id"], {})
         if not matches(item.get("genres") or d.get("genres") or [], mood, genres):
             continue

@@ -153,8 +153,8 @@ def test_coming_item_with_imdb_opens_its_title():
 class Tonight:
     """La fachada que necesita «Para esta noche»: sus listas, el mosaico, el turno, lo que ya viste y las impresiones."""
 
-    def __init__(self, lists: dict, mosaic=(), watched=(), turn: int = 60000) -> None:
-        self.lists, self._mosaic, self._watched = lists, list(mosaic), set(watched)
+    def __init__(self, lists: dict, mosaic=(), watched=(), turn: int = 60000, away=()) -> None:
+        self.lists, self._mosaic, self._watched, self._away = lists, list(mosaic), set(watched), set(away)
         self.impressions = Impressions()
         self._turn = {"number": turn, "start": 0.0, "day": turn // 3, "slot": "noche"}
 
@@ -169,6 +169,9 @@ class Tonight:
 
     def _watched_known(self, raw=None):
         return self._watched
+
+    def platforms_away(self):
+        return self._away
 
 
 def trend(n, kind="movie", genres=("drama",), runtime=120):
@@ -194,6 +197,22 @@ def test_tonight_skips_what_other_rows_show_and_changes_mood_by_turn():
     assert shown not in out["items"] and len(out["items"]) == entries.BAND_COUNT
     after = entries.tonight(Tonight(f.lists, mosaic=[shown], turn=60001))
     assert after["mood"]["id"] != out["mood"]["id"]  # el turno siguiente, el otro ánimo
+
+
+def test_tonight_lowers_what_is_only_outside_your_platforms_and_keeps_the_mood():
+    """FR-5 A en la banda (como el iPhone): lo de fuera de tus plataformas baja antes de cortar a cinco (a lo más uno de cada
+    tres lugares), sin cambiar el ánimo; sin plataformas, la banda de siempre."""
+    comedies = [trend(i, genres=("Comedy",)) for i in range(8)]
+    horror = [trend(10 + i, genres=("Horror",)) for i in range(5)]
+    lists = {("trend", "movie"): [*comedies, *horror]}
+    before = entries.tonight(Tonight(lists))
+    mine = comedies if before["mood"]["id"] == "laugh" else horror
+    away = {x["meta_id"] for x in before["items"][:3]}
+    after = entries.tonight(Tonight(lists, away=away))
+    assert after["mood"] == before["mood"]  # el ánimo no mira plataformas
+    assert len(after["items"]) == entries.BAND_COUNT and {x["key"] for x in after["items"]} <= {x["key"] for x in mine}
+    assert sum(1 for x in after["items"] if x["meta_id"] in away) < 3
+    assert entries.tonight(Tonight(lists, away=set())) == before
 
 
 def test_tonight_is_always_full_and_moodless_when_none_has_enough():

@@ -162,7 +162,8 @@ def tonight(foryou, turn: dict | None = None) -> dict:
 
     Motor fresco (Fernando, 6 dic 2026): sin lo que ya viste (FR-6); el ánimo y los cinco cambian por turno (FR-3: mañana,
     tarde y noche, `motor.pick_mood`, nunca el mismo ánimo que el turno anterior si hay otro) y, dentro del ánimo, rotan con el
-    cansancio de lo ya mostrado (`motor.band_items`), no siempre los primeros cinco."""
+    cansancio de lo ya mostrado (`motor.band_items`), no siempre los primeros cinco. Tus plataformas (FR-5 A, 7 dic 2026):
+    lo que se sabe que solo está fuera de ellas baja (`foryou.platforms_away`, de las listas de Para ti ya juntadas)."""
     def items(list_id: str, kind: str | None) -> list[dict]:
         try:
             return foryou.list_items(list_id, kind)
@@ -187,5 +188,6 @@ def tonight(foryou, turn: dict | None = None) -> dict:
     mood_id = motor.pick_mood([m[0] for m in moods], turn["number"])
     mood = next((m for m in moods if m[0] == mood_id), None)
     fits = [i for i in all_ if mood[2](i)] if mood else all_
-    picked = motor.band_items(fits, taken, turn["number"], fatigue, BAND_COUNT)
+    # FR-5 A (como el iPhone): lo que se sabe que solo está fuera de tus plataformas baja; el ánimo no lo mira.
+    picked = motor.band_items(fits, taken, turn["number"], fatigue, BAND_COUNT, away=foryou.platforms_away())
     return {"mood": {"id": mood[0], "label": mood[1]} if mood else None, "items": picked}

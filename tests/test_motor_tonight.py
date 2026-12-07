@@ -40,6 +40,9 @@ class Band:
     def _watched_known(self, raw=None):
         return set(self.i["watched"])
 
+    def platforms_away(self):
+        return set()  # sin plataformas: la banda de siempre (FR-5 A va en plataformas-banda.json)
+
 
 def test_tonight_on_the_tv():
     def solve(i):

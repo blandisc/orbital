@@ -66,14 +66,28 @@ class _Home(_Shelves):
         Todo sobre lo que ya está en memoria: sin red."""
         raw = self.cache.get(MOSAIC_KEY, MINE_TTL, self._build_mosaic, stale=True)
         turn = turn or self.turn()
-        # Lo popular de una plataforma en TMDB (sin Trakt) es de esa plataforma: su `brand` (FR-5 A, motor.brand_of).
-        batches = [{**b, "brand": b["source"]} if b.get("source") in tmdb_api.PLATFORMS else b for b in raw.get("batches") or []]
-        items = motor.arrange_mosaic(batches, raw.get("games") or [], turn=turn["number"],
+        items = motor.arrange_mosaic(self._mosaic_batches(raw), raw.get("games") or [], turn=turn["number"],
                                      fatigue=self.impressions.fatigue(turn["start"]), watched=self._watched_known(raw),
                                      hidden=self.services.state.dismissed(), discovery=self._discovery(),
                                      size=MOSAIC_SIZE, per_source=PER_SOURCE, platforms=self.my_platforms())
         # series_only también aquí: lo guardado antes de la regla no espera a que se vuelva a armar.
         return [self._with_art(series_only(i)) for i in items]
+
+    @staticmethod
+    def _mosaic_batches(raw: dict) -> list[dict]:
+        """Las listas de Para ti, con la plataforma de cada una: lo popular de una plataforma en TMDB (sin Trakt) es de esa
+        plataforma, su `brand` (FR-5 A, motor.brand_of)."""
+        return [{**b, "brand": b["source"]} if b.get("source") in tmdb_api.PLATFORMS else b for b in raw.get("batches") or []]
+
+    def platforms_away(self) -> set[str]:
+        """FR-5 A en la banda y en «Decide por mí» (como `ParaTiModel.platformsAway` del iPhone): lo que se sabe que solo está
+        fuera de tus plataformas, según las listas que ya juntó Para ti (el Top 10, las tendencias y lo popular de cada
+        plataforma dicen dónde está; tu watchlist, tus series, las recomendadas y tus listas nunca bajan). De lo que ya está en
+        memoria: sin red. Sin plataformas marcadas, nada."""
+        platforms = self.my_platforms()
+        if not platforms:
+            return set()
+        return motor.away_in(self._mosaic_batches(self.cache.peek(MOSAIC_KEY) or {}), platforms)
 
     def motor_metrics(self) -> dict:
         """F0: cómo va el motor fresco, de las impresiones (repetición por entrada de hoy contra el día anterior, cobertura a
@@ -445,6 +459,7 @@ class _Home(_Shelves):
             sources = sources - {"tmdb"} or decide_api.DEFAULT_SOURCES
         began = time.monotonic()
         reserve = self._decide_pool()
+        away = self.platforms_away()  # FR-5 A: cada revuelto baja lo de fuera de tus plataformas (como el iPhone)
         exclude |= set(watched.result())
         partial = self.cache.peek(DECIDE_POOL_KEY) is None  # sin nada guardado: la reserva pudo llegar a medias
         while True:
@@ -457,7 +472,7 @@ class _Home(_Shelves):
                 missing = [i for i in pool if i.get("meta_id") not in exclude and (not i.get("genres") or not i.get("runtime"))]
                 details = self._decide_details(missing)
             picks = decide_api.choose(pool, time=time_choice, mood=mood, kind=kind, genres=set(genres or ()),
-                                      exclude=exclude, details=details)
+                                      exclude=exclude, details=details, arrange=lambda order: motor.platforms_first(order, away))
             if picks or not partial:
                 break
             # Con la reserva a medias no salió nada (con filtros, lo que llegó no cumplía): se espera a la completa.
