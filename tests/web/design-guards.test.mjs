@@ -270,3 +270,112 @@ test("G5 · sombras: box-shadow, text-shadow y drop-shadow solo con tokens (sin 
   }
   assert.deepEqual(offenders, [], `Sombras a mano (usa un token de tokens.css: --ring-*, --glow-*, --drop-*, o la sombra entera):\n${offenders.join("\n")}`);
 });
+
+// ── G6 · Movimiento: sin rebote, y cerrar más rápido que abrir ───────────────────────────────────────────────────────────
+// Como el iPhone (DesignRulesTests+Motion.swift: «lo que crece no choca»; grow casi no se pasa y fold, cerrar, es más corto).
+/** Cuánto se pasa una curva de su destino (y se va abajo de su inicio), en fracción del recorrido. */
+export function overshoot(value) {
+  const bezier = value.match(/^cubic-bezier\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)$/);
+  if (bezier) {
+    const [, , y1, , y2] = bezier.map(Number);
+    let hi = 1, lo = 0;
+    for (let t = 0; t <= 1; t += .001) {
+      const y = 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t ** 2 * y2 + t ** 3;
+      hi = Math.max(hi, y); lo = Math.min(lo, y);
+    }
+    return Math.max(hi - 1, -lo);
+  }
+  const linear = value.match(/^linear\((.*)\)$/s);
+  if (linear) {
+    const ys = linear[1].split(",").map((p) => parseFloat(p));
+    return Math.max(Math.max(...ys) - 1, -Math.min(...ys), 0);
+  }
+  return 0; // ease, linear…: no se pasan
+}
+const EASES = [...TOKENS].filter(([name]) => name.startsWith("--ease-"));
+// Las que rebasan a propósito, contadas (como el tope de excepciones: solo bajan). Cada una con su porqué y su medida tope.
+const BOUNCE_ON_PURPOSE = {
+  "--ease-pop": [.05, "el foco que «salta» y se asienta (Apple TV, 31 oct 2026): portadas, caras, el ícono de un aviso"],
+  "--ease-spring": [.06, "lo enfocado de una casilla, una tecla o un botón crece y se asienta; con la escala de 1,08 se pasa medio píxel"],
+  "--ease-snappy": [.01, "DS.Motion.snap del iPhone: el hundido de A y el empujón del foco; un rebote que no se ve (0,6 %)"],
+  "--ease-brand-moon": [.13, "la luna del arranque cae con su rebote, como la del iPhone (OrbitalWordmark): solo al abrir Orbital"],
+};
+const LAYOUT = /^(height|width|max-height|max-width|min-height|min-width|margin[\w-]*|padding[\w-]*|top|left|right|bottom|inset[\w-]*|flex(-basis)?|grid-template[\w-]*|gap)$/;
+
+test("G6 · movimiento: las curvas no se pasan de su destino (salvo las contadas a propósito, y nunca más de su tope)", () => {
+  const problems = [];
+  for (const [name, value] of EASES) {
+    const over = overshoot(value);
+    const allowed = BOUNCE_ON_PURPOSE[name];
+    if (over > 1e-3 && !allowed) problems.push(`${name} se pasa ${(over * 100).toFixed(1)} % (${value.slice(0, 40)}): usa puntos de control con y entre 0 y 1`);
+    if (allowed && over > allowed[0]) problems.push(`${name} se pasa ${(over * 100).toFixed(1)} %, más que su tope a propósito (${allowed[0] * 100} %)`);
+    if (allowed && over <= 1e-3) problems.push(`${name} ya no rebota: quítala de BOUNCE_ON_PURPOSE`);
+  }
+  for (const name of Object.keys(BOUNCE_ON_PURPOSE)) if (!TOKENS.has(name)) problems.push(`${name} ya no existe: quítala de BOUNCE_ON_PURPOSE`);
+  assert.deepEqual(problems, [], problems.join("\n"));
+  assert.ok(Object.keys(BOUNCE_ON_PURPOSE).length <= 4, "Más curvas con rebote: usa --ease-out o --ease-smooth (sin rebote)");
+});
+
+test("G6 · movimiento: lo que crece junto a otra cosa no rebota (un rebote en el alto, el ancho o el margen empuja a las vecinas)", () => {
+  const bouncy = new Set(Object.keys(BOUNCE_ON_PURPOSE));
+  const offenders = [];
+  for (const file of STYLE_FILES) {
+    const css = stripComments(read(file));
+    for (const m of css.matchAll(/(?:^|[;{\s])transition\s*:\s*([^;}]+)/g)) {
+      for (const part of args(m[1])) {
+        const [prop] = part.split(/\s+/);
+        const ease = part.match(/var\((--ease-[\w-]+)\)/)?.[1];
+        if (LAYOUT.test(prop) && bouncy.has(ease)) {
+          offenders.push(`${short(file)}:${css.slice(0, m.index).split("\n").length} ${part.trim()}: «${prop}» con una curva que rebota mueve a lo de al lado → usa --ease-out`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], offenders.join("\n"));
+});
+
+const ms = (value) => {
+  const v = resolve(value);
+  const m = v.match(/^([\d.]+)(ms|s)$/);
+  assert.ok(m, `duración que la prueba no sabe leer: ${value} → ${v}`);
+  return Number(m[1]) * (m[2] === "s" ? 1000 : 1);
+};
+
+test("G6 · movimiento: cerrar dura lo mismo o menos que abrir (los pares de tokens)", () => {
+  const pairs = [
+    ["--duration-enter", "--duration-exit", "algo que aparece y se va"],
+    ["--duration-base", "--duration-exit", "una capa que se funde (las pantallas, el velo de un panel)"],
+    ["--duration-slow", "--duration-exit", "un panel lateral que entra de lado"],
+    ["--duration-enter-long", "--duration-launch-out", "la pantalla de carga de un juego"],
+  ];
+  const bad = pairs.filter(([enter, exit]) => ms(`var(${exit})`) > ms(`var(${enter})`))
+    .map(([enter, exit, what]) => `${what}: ${exit} (${ms(`var(${exit})`)} ms) dura más que ${enter} (${ms(`var(${enter})`)} ms)`);
+  assert.deepEqual(bad, [], bad.join("\n"));
+});
+
+// Una pieza que se va (`--leaving`, `--returning`, `--fading`, `--closing`) no tarda más que lo que tardó en llegar: se compara con
+// la regla de la misma pieza sin ese estado, en el mismo archivo (si no hay, con --duration-enter). El arranque (#boot) no cuenta:
+// es la marca que viaja a la barra, lenta a propósito (§ Movimiento, «Fuera de la regla»).
+test("G6 · movimiento: cada salida dura lo mismo o menos que su entrada (en el CSS de cada pieza)", () => {
+  const LEAVING = /--(leaving|returning|fading|closing)\b/;
+  const durations = (body) => [...body.matchAll(/(?:^|[;\s])(?:animation|transition)(?:-duration)?\s*:\s*([^;]+)/g)]
+    .flatMap((m) => [...m[1].matchAll(/var\((--duration-[\w-]+)\)/g)].map((d) => [d[1], ms(`var(${d[1]})`)]))
+    .filter(([name]) => name !== "--duration-none");
+  const last = (sel) => sel.trim().split(/\s+|>/).filter(Boolean).at(-1);
+  const problems = [];
+  for (const file of STYLE_FILES) {
+    const rules = [...stripComments(read(file)).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim().replace(/\s+/g, " "), body: m[2] }));
+    // (Sin el arranque ni las reglas de «movimiento reducido», que valen igual para la pieza que llega y la que se va.)
+    for (const r of rules.filter((x) => LEAVING.test(x.sel) && !/#boot|:is\(/.test(x.sel))) {
+      const out = durations(r.body);
+      if (!out.length) continue;
+      const [outName, outMs] = out.sort((a, b) => b[1] - a[1])[0];
+      const keys = r.sel.split(",").map((p) => last(p).replace(/--(leaving|returning|fading|closing)\b/g, ""));
+      const enter = rules.filter((x) => !LEAVING.test(x.sel) && x.sel.split(",").some((p) => keys.includes(last(p))))
+        .flatMap((x) => durations(x.body));
+      const [inName, inMs] = enter.length ? enter.sort((a, b) => b[1] - a[1])[0] : ["--duration-enter", ms("var(--duration-enter)")];
+      if (outMs > inMs) problems.push(`${short(file)} · ${r.sel}: sale en ${outName} (${outMs} ms) y entra en ${inName} (${inMs} ms) → la salida, más corta (--duration-exit)`);
+    }
+  }
+  assert.deepEqual(problems, [], problems.join("\n"));
+});
