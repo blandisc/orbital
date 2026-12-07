@@ -211,9 +211,20 @@ def test_touched_piece_is_never_cut(browser, server):  # noqa: F811
         touch("touchEnd")
         page.wait_for_timeout(1500)
 
+    def still():
+        """La pantalla quieta: filas y foco en el mismo lugar cinco lecturas seguidas (en la CI de Windows las filas de Películas
+        y series seguían acomodándose después de los tiempos fijos y el póster tocado se movía 539 px; dic 2026)."""
+        page.wait_for_function("""() => { const s = document.querySelector('.screen:not([hidden])') || document.body;
+          const r = e => e ? Math.round(e.getBoundingClientRect().top) + ',' + Math.round(e.getBoundingClientRect().left) : '-';
+          const v = [scrollY, ...[...s.querySelectorAll('.shelf__row, .home__row')].slice(0, 4).map(r), r(document.querySelector('.is-focused'))].join('|');
+          if (window.__lay === v) window.__layN = (window.__layN || 0) + 1; else { window.__lay = v; window.__layN = 0; }
+          return window.__layN >= 5; }""", polling=100, timeout=10000)
+
     cuts = {}
     for name, x, y in [("Inicio · la orilla de A continuación", 1180, 520)]:
+        still()
         tap(x, y)
+        still()
         if found := page.evaluate(FOCUS_CLIP):
             cuts[name] = found
     # El Inicio sube con el dedo: las consolas, enteras y sin su asomo desvanecido. Con la saga (SG-B) y el momento (MO-A) hay
@@ -224,7 +235,9 @@ def test_touched_piece_is_never_cut(browser, server):  # noqa: F811
             break
     assert page.evaluate("() => !document.querySelector('.home').classList.contains('home--peek')")
     tap(784, 63, wait=2000)  # Películas y series
+    still()
     tap(1240, 560)
+    still()
     if found := page.evaluate(FOCUS_CLIP):
         cuts["Películas y series · la orilla de una fila"] = found
     page.keyboard.press("q")  # Juegos, en una tele chica (varias filas): bajar con el mando, regresar con el dedo
@@ -604,17 +617,38 @@ def test_choose_version_is_whole_and_the_notice_does_not_cover(browser, server, 
       const up = list.classList.contains('sources__list--up'), down = list.classList.contains('sources__list--down');
       return { text: el.textContent.trim().slice(0, 20), up, down,
                top: b.top - a.top - (up ? fade : 0), bottom: a.bottom - b.bottom - (down ? fade : 0) }; }"""
-    for _ in range(12):
-        page.keyboard.press("ArrowDown")
-        page.wait_for_timeout(150)
-    page.wait_for_timeout(700)
+    # Una flecha a la vez y esperando a que el foco se mueva: en la CI (Windows, más lenta) 12 flechas con tiempos fijos no
+    # llegaban al final y el foco se quedaba a media lista (dic 2026). Se llega hasta el borde, con tope.
+    # La lista crece mientras llegan las versiones «Por pedir» (debajo de «Ver los demás»): se espera a que deje de crecer.
+    page.wait_for_function("""() => { const n = document.querySelectorAll('.sources__list .version, .sources__list [data-focus-id]').length;
+      if (window.__rows === n) window.__rowsN = (window.__rowsN || 0) + 1; else { window.__rows = n; window.__rowsN = 0; }
+      return window.__rowsN >= 15; }""", polling=100, timeout=15000)
+
+    def walk(key: str, done: str) -> None:
+        for _ in range(40):
+            if page.evaluate(done):
+                break
+            before = page.evaluate("() => document.querySelector('.sources__list .is-focused')?.textContent || ''")
+            page.keyboard.press(key)
+            try:
+                page.wait_for_function("(b) => (document.querySelector('.sources__list .is-focused')?.textContent || '') !== b",
+                                       arg=before, timeout=2000)
+            except Exception:
+                break  # ya no se mueve: está en el borde
+        # y que el desplazamiento quede quieto antes de medir (cinco lecturas iguales seguidas)
+        page.wait_for_function("""() => { const l = document.querySelector('.sources__list');
+          const v = l.scrollTop + ':' + l.querySelector('.is-focused')?.getBoundingClientRect().top;
+          if (window.__still === v) window.__stillN = (window.__stillN || 0) + 1; else { window.__still = v; window.__stillN = 0; }
+          return window.__stillN >= 5; }""", polling=100, timeout=8000)
+
+    walk("ArrowDown", "() => (document.querySelector('.sources__list .is-focused')?.textContent || '').trim().startsWith('Ver los demás')")
     end = page.evaluate(whole)
     assert end["text"].startswith("Ver los demás"), end
-    assert not end["down"] and end["top"] >= -1 and end["bottom"] >= -1, end
-    for _ in range(12):
-        page.keyboard.press("ArrowUp")
-        page.wait_for_timeout(150)
-    page.wait_for_timeout(700)
+    # Entera y fuera del velo; al final de la lista solo si no hay nada debajo (las versiones «Por pedir» van después).
+    below = page.evaluate("""() => { const l = document.querySelector('.sources__list'), f = l.querySelector('.is-focused');
+      return [...l.querySelectorAll('.version, [data-focus-id]')].some(e => e !== f && !f.contains(e) && (f.compareDocumentPosition(e) & 4)); }""")
+    assert (below or not end["down"]) and end["top"] >= -1 and end["bottom"] >= -1, (end, below)
+    walk("ArrowUp", "() => false")  # hasta que el foco ya no suba: la primera tarjeta
     start = page.evaluate(whole)
     assert not start["up"] and start["top"] >= -1 and start["bottom"] >= -1, start
     page.keyboard.press("Enter")

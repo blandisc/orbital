@@ -63,7 +63,7 @@ struct GamePause<Moments: View, Extras: View>: View {
             Label("Seguir", systemImage: "play.fill").font(DS.TextRecipe.cardTitle.font)
                 .frame(maxWidth: .infinity, minHeight: DS.Games.pauseResume)
         }
-        .dsSolidPrimaryButton(shape: .capsule)
+        .dsPrimaryButton(shape: .capsule)
         .accessibilityIdentifier("pause-resume")
     }
 

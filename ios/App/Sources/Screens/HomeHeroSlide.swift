@@ -19,7 +19,7 @@ struct HomeHeroSlide: View {
     var body: some View {
         // La portada abre la ficha con su propio toque; «Ver» va aparte (un botón dentro de un NavigationLink puede abrir la
         // ficha en vez de reproducir).
-        BleedArt(url: s.wide, title: titleName(s.title, id: s.imdb, kind: s.kind), aspect: aspect, fallback: s.poster, tall: TallArtKey(imdb: s.imdb, kind: s.kind), tile: tile) {
+        BleedArt(url: s.wide, title: titleName(s.title, id: s.imdb, kind: s.kind), aspect: aspect, fallback: s.poster, tall: TallArtKey(imdb: s.imdb, kind: s.kind), tile: tile, footVeil: true) {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
                     if let reason = Self.reasonText(s.reason) { Eyebrow(text: reason, onArt: true, reason: true) }
@@ -45,13 +45,13 @@ struct HomeHeroSlide: View {
     }
 
     @ViewBuilder private var buttons: some View {
-        WithArtColors(url: s.wide) { colors in
+        Group {
             Button {
                 if s.kind == "series" { open(s.route) } else { Task { await env.play(s) } }
             } label: {
                 Label { s.kind == "series" ? Text("Ver la serie") : Text("Ver") } icon: { Image(systemName: "play.fill") }.lineLimit(1)
             }
-            .dsArtButton(colors)
+            .dsPrimaryButton()
         }
         if env.services.orbital.isConfigured {
             // Un toque lo explica («¿Ver en la TV?»), el segundo lo manda: solo el ícono no decía qué hacía.

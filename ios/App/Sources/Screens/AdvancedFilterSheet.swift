@@ -182,7 +182,7 @@ struct AdvancedFilterSheet: View {
                 resultsLabel(model.preview).frame(maxWidth: .infinity)
                     .contentTransition(.numericText()).animation(DS.Motion.base(reduceMotion), value: model.preview)
             }
-            .dsSolidPrimaryButton().dsControlSize(.large)   // el principal sólido de la app: se lee siempre
+            .dsPrimaryButton(shape: .roundedRectangle(radius: DS.Radius.lg)).dsControlSize(.large)   // el principal sólido de la app: se lee siempre
             .disabled(model.preview?.count.total == 0)
             .accessibilityIdentifier("filter-results")
             .task { model.schedulePreview() }

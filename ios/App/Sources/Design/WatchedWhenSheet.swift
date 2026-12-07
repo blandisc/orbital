@@ -82,7 +82,7 @@ struct WatchedWhenSheet: View {
                             Button { choose(.day(day)) } label: {
                                 Text("Listo · \(Strings.date(day, .dayMonthShort, language: language))").frame(maxWidth: .infinity)
                             }
-                            .dsSolidPrimaryButton().dsControlSize(.large)
+                            .dsPrimaryButton(shape: .roundedRectangle(radius: DS.Radius.lg)).dsControlSize(.large)
                             .accessibilityIdentifier("watched-when-done")
                         }
                         .padding(DS.Space.s2)

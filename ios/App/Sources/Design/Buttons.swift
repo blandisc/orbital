@@ -14,25 +14,13 @@ extension View {
     /// (`DS.Mac.control`), en iPhone y iPad es el mismo. `DesignRulesTests` lo cuida.
     func dsControlSize(_ size: ControlSize) -> some View { controlSize(DS.Mac.control(size)) }
 
-    /// El botón principal: vidrio nativo con el tinte de Orbital (papel) y la letra oscura encima. Sin esto, iOS pone letra
-    /// blanca sobre el tinte claro y no se lee.
-    func dsPrimaryButton() -> some View { buttonStyle(.glassProminent).foregroundStyle(DS.onPrimary) }
-
-    /// El botón principal chico (Listo, Usar, Cambiar): el mismo vidrio con el tinte de Orbital, en tamaño chico.
-    func dsPrimaryButton(size: ControlSize) -> some View {
-        buttonStyle(.glassProminent).dsControlSize(size).tint(DS.primary).foregroundStyle(DS.onPrimary)
-    }
-
-    /// El botón principal de un título con arte (Ver, Continuar): toma el color claro del arte, con texto oscuro, como
-    /// `--color-primary-art` en la TV. Sin colores, el neutro casi papel de la TV.
-    func dsArtButton(_ colors: ArtColors?) -> some View { modifier(ArtButton(colors: colors)) }
-
-    /// El botón principal sólido: negro en claro y blanco en oscuro (`DS.solidPrimary`). A todo lo ancho (Ver, Continuar, Ver
-    /// resultados, Ver tu Wrapped) con esquinas de tarjeta; `shape: .circle` para el principal de una fila de íconos (el ▶
-    /// del mazo). El nativo `.borderedProminent` con otro tinte: sin estilo propio.
-    func dsSolidPrimaryButton(shape: ButtonBorderShape = .roundedRectangle(radius: DS.Radius.lg)) -> some View {
-        buttonStyle(.borderedProminent).buttonBorderShape(shape)
-            .tint(DS.solidPrimary).foregroundStyle(DS.onSolidPrimary)
+    /// El botón principal (A3 · BP-A, Fernando, 7 dic 2026): una sola receta en toda la app, claro y sólido (`DS.primary`,
+    /// el papel casi blanco) con la letra oscura (`DS.onPrimary`), en cápsula: «Ver», «Jugar», «Reproducir», «Listo». Nunca toma
+    /// el color del arte (la TV lo prohíbe: el tono pálido del arte dejaba el botón deslavado y distinto en cada título). Antes
+    /// había cuatro (vidrio, vidrio chico, sólido negro y el del arte). `size` lo pone igual que `dsControlSize`; `shape`, para
+    /// el ▶ redondo de una fila de íconos o el botón partido de la ficha. `DesignRulesTests · testThereIsOnePrimaryButton` lo cuida.
+    func dsPrimaryButton(size: ControlSize? = nil, shape: ButtonBorderShape = .capsule) -> some View {
+        modifier(PrimaryButton(size: size, shape: shape))
     }
 
     /// El botón secundario: con borde, en cápsula y del color del texto (Corregir, Más recientes, Desde el principio). Uno solo
@@ -72,12 +60,14 @@ extension EnvironmentValues {
     }
 }
 
-private struct ArtButton: ViewModifier {
-    let colors: ArtColors?
+/// La única receta del botón principal (ver `dsPrimaryButton`). Sólido siempre: el vidrio dejaba pasar el arte y el botón se
+/// veía deslavado.
+private struct PrimaryButton: ViewModifier {
+    let size: ControlSize?
+    let shape: ButtonBorderShape
     func body(content: Content) -> some View {
-        // Sólido siempre: el vidrio dejaba pasar el arte y el botón se veía deslavado (texto oscuro sobre un tono pálido y
-        // translúcido). Lleno, el color del arte con el texto oscuro guarda el contraste mínimo.
-        content.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint((colors ?? .neutral).accent).foregroundStyle(DS.backdropDeep)
+        let look = content.buttonStyle(.borderedProminent).buttonBorderShape(shape).tint(DS.primary).foregroundStyle(DS.onPrimary)
+        if let size { look.dsControlSize(size) } else { look }
     }
 }
 
