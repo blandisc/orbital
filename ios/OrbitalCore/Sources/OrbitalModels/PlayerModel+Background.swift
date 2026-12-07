@@ -5,6 +5,15 @@ import OrbitalCore
 extension PlayerModel {
     // MARK: volver de segundo plano
     static let foregroundStallSeconds: TimeInterval = 8
+    /// El motor está rearmando el video en el mismo punto (lo dice «cargando»): se le da este rato más antes de pedirlo de nuevo.
+    static let foregroundRearmSeconds: TimeInterval = 12
+    /// El reloj corre cada segundo mientras la app vive: un hueco así de largo estando fuera es que iOS la congeló.
+    static let frozenGapSeconds: TimeInterval = 5
+
+    func noteIfFrozenAway(now: Date) {
+        guard inBackground, !frozenAway, let last = lastTick, now.timeIntervalSince(last) >= Self.frozenGapSeconds else { return }
+        frozenAway = true
+    }
 
     /// Ya sonaba y se detuvo a esperar datos (Real-Debrid o la red se atoraron): pasado este tiempo se pide otra vez en el mismo
     /// punto. Antes se quedaba cargando para siempre; si la nueva petición tampoco arranca, su plazo prueba otra versión.
@@ -36,7 +45,9 @@ extension PlayerModel {
     public func appDidBecomeActive() async {
         let away = backgroundAt.map { max(0, clock().timeIntervalSince($0)) } ?? 0
         let wasAway = inBackground
-        inBackground = false; backgroundAt = nil
+        if wasAway { noteIfFrozenAway(now: clock()) }   // antes de soltar `inBackground`: el reloj puede no haber corrido aún
+        let frozen = frozenAway
+        inBackground = false; backgroundAt = nil; frozenAway = false
         if wasAway, !closing {
             // El tiempo fuera no cuenta contra la versión: el plazo de arranque corre desde que vuelves.
             if let deadline = startupDeadline { startupDeadline = deadline.addingTimeInterval(away) }
@@ -45,8 +56,14 @@ extension PlayerModel {
             if let recovery = pendingRecovery {
                 pendingRecovery = nil; backgrounded = false; foregroundPending = false
                 switch recovery {
-                case .reload(let position, let resume): startReload(at: position, resume: resume)
-                case .anotherSource(let why): _ = retryWithAnotherSource(why)
+                case .reload(let position, let resume): startReload(at: position, resume: resume, returning: true)
+                case .anotherSource(let why):
+                    // Ya sonaba y se cortó estando fuera (iOS congela la app y corta sus conexiones): eso no dice nada de la
+                    // versión. Se pide la misma en el mismo punto; solo lo que nunca llegó a sonar prueba otra.
+                    if hasPlayed {
+                        Self.note("al volver: se cortó estando fuera (\(stripURLs(why).prefix(60))); se pide la misma versión, sin tacharla")
+                        startReload(at: max(snapshot.position, backgroundPosition, lastGoodPosition), resume: true, returning: true)
+                    } else { _ = retryWithAnotherSource(why) }
                 }
                 return
             }
@@ -57,12 +74,12 @@ extension PlayerModel {
             if !backgrounded, !hasPlayed, phase == .preparing, acceptingSnapshots, !retrying, source != nil,
                away >= Self.foregroundStallSeconds {
                 Self.note("la carga se quedó congelada \(Int(away)) s fuera: se pide otra vez en \(Int(loadTarget)) s")
-                startReload(at: loadTarget, resume: true)
+                startReload(at: loadTarget, resume: true, returning: true)
                 return
             }
         }
         guard backgrounded else { return }
-        Self.note("de vuelta a la app (sonaba: \(resumeOnForeground))")
+        Self.note("de vuelta a la app (sonaba: \(resumeOnForeground)\(frozen ? ", la app estuvo congelada" : ""), \(Int(away)) s fuera)")
         // Volviste justo mientras se cambiaba de versión: todavía no hay qué rearmar. Se queda pendiente y se revisa en cuanto la
         // versión nueva esté lista (`tick`); antes se olvidaba y la pantalla quedaba negra con el play sin responder.
         if !closing, !acceptingSnapshots || retrying { foregroundPending = true; return }
@@ -81,12 +98,12 @@ extension PlayerModel {
         // entonces sí se enseña la carga (ya querías verlo) y suena en cuanto el video está listo.
         playWantedWhileRestoring = false
         restoringQuietly = !resume
-        let restored = await engine.restoreAfterBackground(resume: resume)
+        let restored = await engine.restoreAfterBackground(resume: resume, frozen: frozen)
         restoringQuietly = false
         let wanted = playWantedWhileRestoring
         playWantedWhileRestoring = false
         guard mine == generation, !closing else { return }
-        if !restored { foregroundCheck = nil; return await reloadCurrentSource(at: position, resume: resume || wanted || playRequest != nil) }
+        if !restored { foregroundCheck = nil; return await reloadCurrentSource(at: position, resume: resume || wanted || playRequest != nil, returning: true) }
         // El motor terminó de rearmar en pausa y tocaste play mientras: suena sin otro toque. Aunque el aviso de «ya avanza»
         // haya borrado `playRequest` a media carga (antes se perdía y había que tocar dos veces).
         if !resume, wanted || playRequest != nil { await engine.play() }
@@ -99,20 +116,52 @@ extension PlayerModel {
         if snapshot.state == .paused { foregroundCheck = nil; reconnecting = false; return }   // lo pausaste tú
         if snapshot.state == .playing, snapshot.position > check.position + 0.5 { foregroundCheck = nil; reconnecting = false; return }
         guard now >= check.deadline else { return }
-        foregroundCheck = nil
-        startReload(at: max(check.position, snapshot.position, backgroundPosition), resume: true)
+        // El motor está rearmando el video ahí mismo (tras congelarse la app): pedirlo de nuevo ahora mataría ese rearmado a
+        // medias. Se le da un rato más, una sola vez; si tampoco, entonces sí.
+        if snapshot.state == .loading, !rearmExtended {
+            rearmExtended = true
+            foregroundCheck = (now.addingTimeInterval(Self.foregroundRearmSeconds), check.position)
+            return
+        }
+        foregroundCheck = nil; rearmExtended = false
+        Self.note("al volver: el video no avanzó en \(Int(Self.foregroundStallSeconds)) s, se pide de nuevo")
+        startReload(at: max(check.position, snapshot.position, backgroundPosition), resume: true, returning: true)
+    }
+
+    /// Una carga por haber vuelto a la app que no abrió: se intenta una vez más la misma versión; si tampoco, se dice que se
+    /// cortó y tú decides (reintentar). Nunca se tacha ni se pasa sola a otra: salir y volver no dice nada de la versión
+    /// (Fer, 5 dic 2026, compilación 3201: la 4K pasó sola a una 1080p latina).
+    func retrySameAfterReturn(_ why: String) -> Task<Void, Never>? {
+        startupDeadline = nil
+        guard !returnRetried else {
+            returnReload = false; returnRetried = false
+            Self.note("al volver: la misma versión no abrió dos veces (\(stripURLs(why).prefix(60))); no se tacha ni se cambia sola")
+            generation += 1; acceptingSnapshots = false   // la carga colgada ya no cuenta: al soltarla no prueba otra versión
+            let engine = engine
+            Task { await engine.stop() }
+            fail("No pude retomar el video. La versión dejó de responder.", .sourceDied)
+            return nil
+        }
+        returnRetried = true
+        Self.note("al volver: no abrió (\(stripURLs(why).prefix(60))); se intenta otra vez la misma versión, sin tacharla")
+        let position = max(loadTarget, snapshot.position, backgroundPosition)
+        let task = Task { [weak self] in await self?.reloadCurrentSource(at: position, resume: true, returning: true) ?? () }
+        transition = task
+        return task
     }
 
     /// Vuelve a abrir la fuente que sonaba en el mismo punto: la descarga, tu copia (enlace nuevo) o la de Real-Debrid
     /// (con la lista renovada si ya caducó). Si tampoco abre, se prueba otra fuente como en cualquier corte.
     /// Pide el video otra vez sin esperar a que cargue (para el reloj: él tiene que seguir revisando el plazo).
-    func startReload(at position: Double, resume: Bool) {
+    func startReload(at position: Double, resume: Bool, returning: Bool = false) {
         guard !inBackground else { pendingRecovery = .reload(at: position, resume: resume); return }   // al volver
-        transition = Task { [weak self] in await self?.reloadCurrentSource(at: position, resume: resume) }
+        transition = Task { [weak self] in await self?.reloadCurrentSource(at: position, resume: resume, returning: returning) }
     }
 
-    func reloadCurrentSource(at position: Double, resume: Bool) async {
+    /// `returning`: se pide por haber vuelto a la app (no porque fallara sonando); si no abre, no se tacha (`retrySameAfterReturn`).
+    func reloadCurrentSource(at position: Double, resume: Bool, returning: Bool = false) async {
         guard let request, !closing else { return }
+        if !returning { returnRetried = false }
         reconnecting = true
         generation += 1
         let mine = generation
@@ -135,6 +184,7 @@ extension PlayerModel {
         await engine.stop()   // suelta lo que el motor estuviera abriendo (si se colgó, la carga nueva no queda detrás)
         guard mine == generation, !closing else { return }
         startLoading()
+        returnReload = returning
         phase = .preparing
         restoringInPlace = !resume
         guard let url else { await retryWithAnotherSource()?.value; return }

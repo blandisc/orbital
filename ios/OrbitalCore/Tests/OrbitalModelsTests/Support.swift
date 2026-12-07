@@ -91,8 +91,11 @@ final class FakeEngine: PlayerEngine, @unchecked Sendable {
     /// Lo que contesta al volver de segundo plano (false: no pudo rearmar el video).
     var restores = true
     var hangRestore = false
-    func restoreAfterBackground(resume: Bool) async -> Bool {
-        let stopsAtStart = lock.withLock { _calls.append("restore \(resume)"); return stops }
+    /// Si a la última vuelta se le dijo que la app estuvo congelada.
+    var restoredFrozen: Bool? { lock.withLock { _restoredFrozen } }
+    private var _restoredFrozen: Bool?
+    func restoreAfterBackground(resume: Bool, frozen: Bool) async -> Bool {
+        let stopsAtStart = lock.withLock { _calls.append("restore \(resume)"); _restoredFrozen = frozen; return stops }
         if hangRestore { try? await hang(since: stopsAtStart) }
         return restores
     }

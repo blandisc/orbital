@@ -122,6 +122,83 @@ final class ParallelStreamTests: XCTestCase {
         XCTAssertEqual(data, origin.bytes)
         proxy.release(second)
     }
+
+    /// Fer, 5 dic 2026 (compilación 3202, Downsizing en 4K): «me salgo, un minuto, regreso y me pide y carga de nuevo la
+    /// película». iOS congela la app y el servidor local deja de contestar; antes la única salida era pedir el video entero
+    /// otra vez. Ahora se levanta en el mismo puerto: la dirección que ya tiene el reproductor vuelve a servir, y lo ya
+    /// bajado sale del aparato sin volver a la red.
+    func testADeafServerComesBackOnTheSamePortAndTheSameAddressServesWhatWasAlreadyDownloaded() async throws {
+        let origin = Origin(size: 6 << 20)
+        let stream = ParallelStream(url: URL(string: "https://o.example/v")!, config: small, folder: folder(), fetch: origin.fetch)
+        let proxy = LocalStreamProxy()
+        let url = try XCTUnwrap(proxy.serve(stream, name: "Downsizing.mkv"))
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
+        request.setValue("bytes=1000000-1999999", forHTTPHeaderField: "Range")
+        let (before, _) = try await URLSession.shared.data(for: request)
+        XCTAssertEqual(before, origin.bytes.subdata(in: 1_000_000..<2_000_000))
+        // El colchón termina de bajar (el archivo es chico) y ya no se le pide nada más a la red.
+        var asked = -1
+        for _ in 0..<50 { let now = origin.lock.withLock { origin.open == 0 ? origin.ranges.count : -2 }; if now == asked { break }; asked = now; try? await Task.sleep(nanoseconds: 150_000_000) }
+
+        proxy.goDeafForTesting()
+        var answers = true
+        for _ in 0..<40 where answers { answers = await proxy.answers(url, within: 0.3); if answers { try? await Task.sleep(nanoseconds: 25_000_000) } }
+        XCTAssertFalse(answers, "sordo: la dirección ya no contesta")
+
+        let revived = await proxy.revive()
+        XCTAssertTrue(revived, "se levanta otra vez en el mismo puerto")
+        let back = await proxy.answers(url)
+        XCTAssertTrue(back, "la misma dirección vuelve a contestar")
+        let (after, response) = try await URLSession.shared.data(for: request)
+        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 206)
+        XCTAssertEqual(after, before, "los mismos bytes, en la misma dirección")
+        XCTAssertEqual(origin.lock.withLock { origin.ranges.count }, asked, "lo ya bajado sale del aparato: no se vuelve a pedir a la red")
+
+        // Y aunque el de antes siguiera abierto (sordo de verdad, como lo deja iOS): se cierra y el mismo puerto sirve.
+        let again = await proxy.revive()
+        XCTAssertTrue(again)
+        let (third, _) = try await URLSession.shared.data(for: request)
+        XCTAssertEqual(third, before)
+        XCTAssertEqual(proxy.serve(ParallelStream(url: URL(string: "https://o.example/w")!, config: small, folder: folder(), fetch: origin.fetch))?.port, url.port,
+                       "con un video servido, el servidor no se cambia de puerto")
+        proxy.release(url)
+    }
+
+    /// Lo que iba en camino al congelarse la app se queda colgado en una conexión que iOS ya cortó: al volver se suelta y se
+    /// pide otra vez de inmediato (antes, quien lo esperaba se quedaba hasta 20 s sin nada).
+    func testRearmAsksAgainForWhatWasHanging() async throws {
+        let origin = Origin(size: 40 << 20)
+        let hanging = Flag(), calls = Counter()
+        let fetch: ParallelStream.Fetch = { url, range in
+            calls.add()
+            if hanging.isOn { try? await Task.sleep(nanoseconds: 60_000_000_000); throw ParallelStream.Failure.empty }
+            return try await origin.fetch(url, range)
+        }
+        let stream = ParallelStream(url: URL(string: "https://o.example/v")!, config: small, folder: folder(), fetch: fetch)
+        let first = try await stream.read(offset: 0, maxLength: 100, reader: 1)
+        XCTAssertEqual(first, origin.bytes.subdata(in: 0..<100))
+        await stream.finished(reader: 1)
+        for _ in 0..<100 { if origin.lock.withLock({ origin.open }) == 0 { break }; try? await Task.sleep(nanoseconds: 20_000_000) }
+        hanging.isOn = true
+        let far = 35 << 20 + 7
+        let waiting = Task { try await stream.read(offset: far, maxLength: 100, reader: 2) }
+        try? await Task.sleep(nanoseconds: 150_000_000)   // ya está pedido y colgado
+        hanging.isOn = false
+        let before = calls.value
+        await stream.rearm()
+        let piece = try await waiting.value
+        XCTAssertEqual(piece, origin.bytes.subdata(in: far..<(far + 100)), "quien esperaba recibe lo suyo")
+        XCTAssertGreaterThan(calls.value, before, "se pidió otra vez")
+        let again = try await stream.read(offset: far, maxLength: 100, reader: 3)
+        XCTAssertEqual(again, piece, "y lo bajado sigue ahí")
+        await stream.close()
+    }
+
+    final class Flag: @unchecked Sendable { private let lock = NSLock(); private var on = false
+        var isOn: Bool { get { lock.withLock { on } } set { lock.withLock { on = newValue } } } }
+    final class Counter: @unchecked Sendable { private let lock = NSLock(); private var n = 0
+        func add() { lock.withLock { n += 1 } }
+        var value: Int { lock.withLock { n } } }
 }
 
 /// Con un origen real por la red (solo con ORBITAL_LIVE_STREAM=<dirección>): un servidor que, como Real-Debrid, da los

@@ -33,13 +33,19 @@ extension DesignRulesTests {
     }
 
     /// Volver a la app con un 4K (varias conexiones): no se rearma contra el servidor local que iOS dejó sordo, y si por él no
-    /// abre pronto se va directo en vez de esperar los 45 s y tachar la versión (Fernando, 3 dic 2026).
+    /// abre pronto se va directo en vez de esperar los 45 s y tachar la versión (Fernando, 3 dic 2026). Desde el 5 dic
+    /// (compilación 3202: «me salgo, un minuto, regreso y me pide y carga de nuevo la película»): el servidor sordo se
+    /// levanta en el mismo lugar y el video sigue con lo ya bajado, también si iba sonando; pedirlo de nuevo es lo último.
     func testBackFromBackgroundNeverWaitsOnADeafLocalServer() throws {
         let files = try sources(["Platform"])
         let aether = try XCTUnwrap(files.first { $0.name == "AetherEnginePlayer.swift" }).lines.joined(separator: "\n")
         let restore = try XCTUnwrap(aether.components(separatedBy: "func restoreAfterBackground").last)
-        XCTAssertTrue(restore.prefix(2500).contains("if let local = proxied {"), "al volver con el intermediario se pide otra vez, no se rearma contra él")
-        XCTAssertTrue(restore.prefix(2500).contains("LocalStreamProxy.shared.detach(local)"), "y lo ya bajado se guarda para servirlo otra vez")
+        let early = try XCTUnwrap(restore.components(separatedBy: "guard torn else").first)
+        XCTAssertTrue(early.contains("if torn || frozen"), "el servidor del 4K se revisa también cuando el video iba sonando y la app estuvo congelada")
+        XCTAssertTrue(early.contains("localServerBack("), "antes de decidir si el video sigue entero")
+        XCTAssertTrue(restore.contains("LocalStreamProxy.shared.revive()"), "sordo: se levanta en el mismo lugar, sin pedir el video de nuevo")
+        XCTAssertTrue(restore.contains("LocalStreamProxy.shared.detach(local)"), "y si no se puede, lo ya bajado se guarda para servirlo otra vez")
+        XCTAssertTrue(restore.contains("return await rearmInPlace(resume: true, torn: false)"), "congelada y sin avanzar: se rearma ahí mismo, sin esperar al modelo")
         XCTAssertTrue(aether.contains("reuse.origin == url"), "el mismo enlace reusa lo bajado")
         XCTAssertTrue(aether.contains("proxyOpenLimit"), "por el intermediario hay tope antes de ir directo")
         XCTAssertTrue(aether.contains("proxyOpenLimit: Double = 15"), "el tope (15 s) llega antes que los 45 s que tachan la versión")

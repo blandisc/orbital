@@ -48,12 +48,12 @@ extension PlayerModel {
             lastLoggedState = "\(s.state)"
             Self.note(String(format: "motor: %@ (%.1f s)", lastLoggedState, clock().timeIntervalSince(loadStartedAt)))
         }
-        if s.state == .playing && !hasPlayed { Self.note(String(format: "suena en %d s (%.1f s desde que empezó a cargar)", Int(s.position), clock().timeIntervalSince(loadStartedAt))); markStartup(.playing); hasPlayed = true; startupPosition = s.position; startupDeadline = nil; phase = .playing; switchBack = nil }
+        if s.state == .playing && !hasPlayed { Self.note(String(format: "suena en %d s (%.1f s desde que empezó a cargar)", Int(s.position), clock().timeIntervalSince(loadStartedAt))); markStartup(.playing); hasPlayed = true; startupPosition = s.position; startupDeadline = nil; phase = .playing; switchBack = nil; returnReload = false; returnRetried = false }
         if let request = playRequest, s.state == .playing, s.position > request.position + 0.3 { playRequest = nil }   // ya avanza
         // Rearmando el mismo video en pausa (al volver de segundo plano): en pausa también es «ya está». Antes se esperaba a que
         // sonara, se quedaba en «preparando» sin botones y a los 45 s cambiaba de fuente y arrancaba solo.
         if restoringInPlace, !hasPlayed, s.state == .paused, s.duration > 0 {
-            hasPlayed = true; startupDeadline = nil; phase = .playing; restoringInPlace = false
+            hasPlayed = true; startupDeadline = nil; phase = .playing; restoringInPlace = false; returnReload = false; returnRetried = false
         }
         if hasPlayed, !playbackSettled, s.state == .paused || s.state == .ended || (s.state == .playing && s.position >= startupPosition + Self.startupSettleSeconds) {
             playbackSettled = true
@@ -97,6 +97,7 @@ extension PlayerModel {
         guard phase != .closed, !closing else { return }
         let now = clock()
         defer { lastTick = now }
+        noteIfFrozenAway(now: now)
         // El reloj nunca se queda esperando una carga: si el motor se colgaba abriendo el archivo, `tick` no volvía, nadie revisaba
         // el plazo y la pantalla cargaba para siempre (44 min en el iPhone el 29 oct). Lo largo corre aparte (`transition`).
         settlePendingAudio(snapshot, now: now)   // en pausa el motor no avisa: el plazo de la palomita corre aquí
@@ -111,6 +112,7 @@ extension PlayerModel {
             let why = "no arrancó en \(Int(PlaybackRules.startupTimeout)) s"
             Self.note(why)
             if goBackAfterSwitch() { return }
+            if returnReload { returnRetried = true }   // colgada 45 s al volver: no se espera otro plazo entero, se dice ya
             _ = retryWithAnotherSource(why)   // corre aparte: el reloj sigue revisando
             return
         }
@@ -137,6 +139,7 @@ extension PlayerModel {
     func retryWithAnotherSource(_ why: String = "no volvió a abrir") -> Task<Void, Never>? {
         guard !retrying, !closing else { return transition }
         guard !inBackground else { pendingRecovery = .anotherSource(why); return transition }   // se decide al volver, no a ciegas
+        if returnReload { return retrySameAfterReturn(why) }   // volver a la app nunca tacha una versión ni la cambia por otra
         guard request?.localFile == nil else { fail("No pude abrir el archivo descargado.", .localFile); return nil }
         retrying = true; acceptingSnapshots = false; startupDeadline = nil
         markFailed(source, why)

@@ -124,7 +124,9 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertTrue(rig.model.reconnecting, "y la pantalla enseña la carga")
     }
 
-    func testAReloadThatNeverStartsTriesAnotherVersionInsteadOfLoadingForever() async throws {
+    /// Y sin tachar la versión ni pasar sola a otra: salir y volver no dice nada de la versión (Fer, 5 dic 2026, compilación
+    /// 3201: la 4K pasó sola a una 1080p latina). Se dice que se cortó y tú decides.
+    func testAReloadThatNeverStartsStopsWithAnErrorInsteadOfLoadingForeverOrSwitchingVersion() async throws {
         let rig = try twoSources()
         await rig.model.begin(rig.request())
         await rig.model.handle(rig.playing(300))
@@ -137,8 +139,9 @@ final class PlayerModelTests: XCTestCase {
         rig.clock.advance(PlaybackRules.startupTimeout + 1)
         await rig.model.tick()
         await rig.model.waitForTransition()
-        XCTAssertGreaterThan(rig.engine.loads.count, before, "pasado el plazo prueba otra versión (antes: cargando para siempre)")
-        XCTAssertEqual(rig.engine.loads.last?.url.absoluteString, "https://rd.example/second.mkv")
+        XCTAssertEqual(rig.engine.loads.count, before, "pasado el plazo no pasa sola a otra versión")
+        XCTAssertEqual(rig.model.failure, .sourceDied, "se dice que se cortó (antes: cargando para siempre)")
+        XCTAssertTrue(rig.model.failedSources.isEmpty, "y la versión no queda tachada")
     }
 
     func testBackFromBackgroundReloadsIfItDoesNotMoveIn8Seconds() async throws {
@@ -941,7 +944,7 @@ final class PlayerModelTests: XCTestCase {
 
     /// El caso del iPhone el 29 oct: volviste a la app, el video no avanzó, se pidió otra vez… y el motor se colgó abriendo el
     /// archivo. Antes el reloj se quedaba esperando esa carga, nadie revisaba el plazo y cargaba para siempre.
-    func testAHungEngineNeverFreezesTheClockAndAnotherVersionIsTried() async throws {
+    func testAHungEngineNeverFreezesTheClockAndTheVersionIsNotCrossedOut() async throws {
         let rig = try twoSources()
         await rig.model.begin(rig.request())
         await rig.model.handle(rig.playing(300))
@@ -955,10 +958,11 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(rig.engine.hungLoads, 1, "el motor quedó abriendo el archivo")
         XCTAssertEqual(rig.engine.loads.last?.start ?? 0, 300, accuracy: 1, "en el punto donde ibas")
         rig.clock.advance(PlaybackRules.startupTimeout + 1)
-        await rig.model.tick()                                // el plazo se revisa: se suelta esa carga y se prueba otra versión
+        await rig.model.tick()                                // el plazo se revisa: se suelta esa carga y se dice que se cortó
         try await Task.sleep(nanoseconds: 200_000_000)
-        XCTAssertEqual(rig.engine.loads.last?.url.absoluteString, "https://rd.example/second.mkv", "probó otra versión")
-        XCTAssertEqual(rig.engine.loads.last?.start ?? 0, 300, accuracy: 1)
+        XCTAssertEqual(rig.model.failure, .sourceDied, "el plazo se revisó: ya no carga para siempre")
+        XCTAssertEqual(rig.engine.loads.last?.url.absoluteString, "https://rd.example/best.mkv", "sin pasar sola a otra versión por haber salido y vuelto")
+        XCTAssertTrue(rig.model.failedSources.isEmpty, "ni tacharla")
         await rig.engine.stop()                               // suelta la que quedó colgada para terminar la prueba
     }
 

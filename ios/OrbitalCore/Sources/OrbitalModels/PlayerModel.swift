@@ -311,7 +311,7 @@ public final class PlayerModel: ObservableModel {
     private func resetForNewVideo() {
         failure = nil
         triedVersionIDs = []; askInSync = false; restoredDelay = nil; offsetVersionID = nil; stopBriefSubtitles()
-        failedSources = []; hasPlayed = false; playbackSettled = false; startupDeadline = nil; lastSnapshotAt = nil; watchedUnsaved = 0
+        failedSources = []; returnRetried = false; hasPlayed = false; playbackSettled = false; startupDeadline = nil; lastSnapshotAt = nil; watchedUnsaved = 0
         scrobbleStarted = false; scrobblePlaying = false; rescrobbleAfterSeek = false; lastGoodPosition = 0
         tracksApplied = false; addedExternalSubtitle = false; knownSubtitleIDs = []; preloadedNext = false
         upNext = nil; upNextDeadline = nil; upNextDismissed = false; skipIntroTo = nil; skipFloatEnd = nil; skipAnchor = nil; skipLastPosition = nil; skipUserTarget = nil; skipPressedTo = nil; skipStart = nil; reachedEnd = false; finalReported = false
@@ -328,7 +328,7 @@ public final class PlayerModel: ObservableModel {
     func startLoading() {
         loadSegmentsIfNeeded()
         acceptingSnapshots = true; retrying = false; hasPlayed = false; playbackSettled = false; tracksApplied = false; restoringInPlace = false; playRequest = nil
-        engineOpened = false
+        engineOpened = false; returnReload = false
         // Toda carga tiene su plazo (abrir, volver a pedirla al regresar a la app, cambiar de versión): antes solo la primera; si el
         // motor se quedaba abriendo el archivo al volver a la app, la pantalla cargaba para siempre (3 min en el iPhone el 29 oct).
         startupDeadline = clock().addingTimeInterval(PlaybackRules.startupTimeout)
@@ -560,6 +560,11 @@ public final class PlayerModel: ObservableModel {
     /// (el sistema congela el motor y el reloj; antes se recargaba a ciegas y el plazo de 45 s se cumplía 3 min tarde).
     var inBackground = false
     var backgroundAt: Date?
+    /// iOS congeló la app estando fuera: el reloj (`tick`, cada segundo) dejó de correr un rato. Se le dice al motor al volver.
+    var frozenAway = false
+    /// La carga de ahora es por haber vuelto a la app (no porque la versión fallara sonando): si no abre, no se tacha ni se
+    /// cambia sola por otra. Se apaga en cuanto vuelve a sonar.
+    var returnReload = false, returnRetried = false
     /// Lo que se quiso hacer estando en segundo plano y espera a que vuelvas.
     enum Recovery { case reload(at: Double, resume: Bool), anotherSource(String) }
     var pendingRecovery: Recovery?
@@ -570,7 +575,8 @@ public final class PlayerModel: ObservableModel {
     var lastLoggedState = ""
     var resumeOnForeground = false
     /// Tras volver: si iba sonando y en este plazo no avanzó, el video se pide otra vez en el mismo punto.
-    var foregroundCheck: (deadline: Date, position: Double)?
+    var foregroundCheck: (deadline: Date, position: Double)? { didSet { if foregroundCheck == nil { rearmExtended = false } } }
+    var rearmExtended = false
     var bufferingSince: Date?
     /// Rearmando en pausa al volver de segundo plano: el video se vuelve a pedir sin enseñar la carga (se ve el cuadro guardado
     /// y el play). Antes, tras un rato fuera, volvías a una ruedita aunque solo quisieras ver dónde ibas.

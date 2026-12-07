@@ -358,35 +358,91 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
     /// la app), AetherEngine suelta el decodificador y la conexión
     /// (`releaseVideoPipelineForBackground`) y deja al anfitrión el rearmado: `needsForegroundVideoRestore` lo avisa y
     /// `reloadAtCurrentPosition` lo hace. Sin esto, al volver la capa quedaba sin video (negro) para siempre.
-    func restoreAfterBackground(resume: Bool) async -> Bool {
+    func restoreAfterBackground(resume: Bool, frozen: Bool) async -> Bool {
         var broken = false
         if case .error = engine.state { broken = true }
-        guard engine.needsForegroundVideoRestore || broken else {
+        let torn = engine.needsForegroundVideoRestore || broken
+        if torn, engine.sessionReloadRefusal != nil { pipDuringBackground = false; return false }
+        // El 4K va por un servidor dentro del iPhone (varias conexiones). Si iOS congeló la app, ese servidor queda «abierto»
+        // pero sordo: se levanta otra vez en el mismo lugar y el video sigue con lo ya bajado. Antes, sonando, nadie lo
+        // revisaba: el video se quedaba 8 s congelado y se pedía la película entera otra vez (Fer, 5 dic 2026, compilación
+        // 3202: «me salgo, un minuto, regreso y me pide y carga de nuevo la película»).
+        var wasDeaf = false
+        if torn || frozen {
+            switch await localServerBack(quick: !torn) {
+            case .answers: break
+            case .revived: wasDeaf = true
+            case .gone: pipDuringBackground = false; return false
+            }
+        }
+        guard torn else {
             if resume, engine.state == .paused { engine.play() }
             // Siguió sonando en segundo plano (sin ventana de PiP): el motor dejó de dibujar y, al volver, esperaba al siguiente
             // cuadro clave para enseñar imagen (en un MKV, varios segundos con la imagen congelada). Pedir el punto actual otra
             // vez la trae al instante desde el cuadro clave anterior.
             let wasInPiP = pipDuringBackground
             pipDuringBackground = false
-            if engine.state == .playing, !wasInPiP { await engine.seek(to: engine.currentTime) }
-            return true
+            guard frozen, resume, !wasInPiP else {
+                if engine.state == .playing, !wasInPiP { await engine.seek(to: engine.currentTime) }
+                return true
+            }
+            // La app estuvo congelada y el motor cree que el video sigue entero: sus conexiones pueden estar cortadas. Si el
+            // servidor del 4K estaba sordo, lo están seguro; si no, se prueba un momento y, si no avanza, se rearma ahí mismo
+            // (sin pedir el enlace de nuevo ni esperar los 8 s del modelo).
+            if !wasDeaf, engine.state == .playing {
+                let from = engine.currentTime
+                let nudge = Task { @MainActor [engine] in await engine.seek(to: from) }
+                if await advances(from: from) { return true }
+                nudge.cancel()
+            }
+            PlayerModel.note("al volver: la app estuvo congelada y el video no avanzaba; se rearma en el mismo punto, sin pedirlo de nuevo")
+            return await rearmInPlace(resume: true, torn: false)
         }
         pipDuringBackground = false
-        guard engine.sessionReloadRefusal == nil else { return false }
-        // Iba por el intermediario (4K, varias conexiones): tras la suspensión su servidor ya no contesta y rearmar contra él se
-        // quedaba cargando. Se pide otra vez con uno nuevo (el modelo lo hace en el mismo punto; 3 dic 2026).
-        // Si el intermediario sigue contestando (una salida corta: iOS no lo suspendió), se rearma contra él como cualquier
-        // video, sin pedirlo de nuevo (Fer, 5 dic 2026: «sigue pasando que cuando me salgo se vuelve a cargar»).
-        if let local = proxied, await LocalStreamProxy.shared.answers(local) {
-            PlayerModel.note("al volver: el video por varias conexiones sigue sirviendo, no se pide de nuevo")
-        } else if let local = proxied {
-            // Lo ya bajado alrededor de donde ibas se guarda: al pedirlo otra vez (el mismo enlace) se sirve desde el iPhone.
-            if let origin = proxiedOrigin, let stream = LocalStreamProxy.shared.detach(local) { kept = (origin, stream) }
-            proxied = nil
-            LocalStreamProxy.shared.restartListener()
-            PlayerModel.note("al volver: el video iba por varias conexiones, se pide de nuevo\(kept == nil ? "" : " con lo ya bajado")")
-            return false
+        return await rearmInPlace(resume: resume, torn: engine.needsForegroundVideoRestore)
+    }
+
+    private enum LocalServer { case answers, revived, gone }
+
+    /// El servidor del 4K al volver: contesta, se levantó otra vez en el mismo lugar, o ya no hay forma (se pide el video de
+    /// nuevo, guardando lo ya bajado). Sin 4K por varias conexiones, «contesta».
+    private func localServerBack(quick: Bool) async -> LocalServer {
+        guard let local = proxied else { return .answers }
+        if await LocalStreamProxy.shared.answers(local, within: quick ? Self.proxyQuickAnswer : 1.5) {
+            if !quick { PlayerModel.note("al volver: el video por varias conexiones sigue sirviendo, no se pide de nuevo") }
+            return .answers
         }
+        if await LocalStreamProxy.shared.revive(), await LocalStreamProxy.shared.answers(local) {
+            PlayerModel.note("al volver: el servidor del 4K en el iPhone ya no contestaba; se levantó en el mismo lugar y sigue con lo ya bajado")
+            return .revived
+        }
+        // Lo ya bajado alrededor de donde ibas se guarda: al pedirlo otra vez (el mismo enlace) se sirve desde el iPhone.
+        if let origin = proxiedOrigin, let stream = LocalStreamProxy.shared.detach(local) { kept = (origin, stream) }
+        proxied = nil
+        LocalStreamProxy.shared.restartListener()
+        PlayerModel.note("al volver: el video iba por varias conexiones, se pide de nuevo\(kept == nil ? "" : " con lo ya bajado")")
+        return .gone
+    }
+
+    /// Con la app recién descongelada: cuánto se espera al servidor del 4K (contesta en milésimas si está vivo).
+    static let proxyQuickAnswer: TimeInterval = 0.5
+    /// Y cuánto al video para ver que de verdad avanza antes de rearmarlo.
+    static let frozenAdvanceWait: TimeInterval = 3
+
+    /// ¿El video avanza de verdad? (El reloj del motor pasa de donde iba.)
+    private func advances(from: Double) async -> Bool {
+        let until = Date().addingTimeInterval(Self.frozenAdvanceWait)
+        while Date() < until {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            if case .error = engine.state { return false }
+            if engine.state == .playing, !engine.isBuffering, engine.currentTime > from + 0.4 { return true }
+        }
+        return false
+    }
+
+    /// Rearma el video en el mismo punto, contra la misma dirección (sin pedir el enlace otra vez). `torn`: el motor lo soltó en
+    /// segundo plano; si no, lo tenía entero pero ya no servía (la app estuvo congelada, o el motor dio error).
+    private func rearmInPlace(resume: Bool, torn: Bool) async -> Bool {
         // Mientras se rearma, «hay video» es mentira: la marca del primer cuadro se queda puesta de antes (no la baja soltar
         // el video en segundo plano) y la pantalla quitaba el cuadro guardado antes de tiempo (y se veía negro).
         rearming = true
@@ -395,7 +451,7 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
         do {
             // Soltado en segundo plano: se rearma como lo dejaste. En pausa ya no arranca solo (antes sonaba un momento, le
             // quitaba el sonido a otra app y luego se pausaba). Si tocas play a media carga, el motor lo guarda y suena al abrir.
-            if engine.needsForegroundVideoRestore { try await engine.reloadAtCurrentPosition { $0.autoplay = resume } }
+            if torn { try await engine.reloadAtCurrentPosition { $0.autoplay = resume } }
             else { try await engine.reloadAtCurrentPosition() }
         } catch { return false }
         // Ya abrió: un momento para que el primer cuadro llegue a la pantalla. Si tocaste play mientras, suena ya, sin esa espera

@@ -71,14 +71,16 @@ public protocol PlayerEngine: AnyObject, Sendable {
     /// Al volver de segundo plano: rearma lo que el sistema le quitó al video (el motor suelta el decodificador y la conexión
     /// al irse a segundo plano en pausa) en el mismo punto, y sigue sonando si `resume`. `false`: no pudo (la fuente ya no
     /// contesta o su enlace caducó) y hay que volver a pedir el video.
-    func restoreAfterBackground(resume: Bool) async -> Bool
+    /// `frozen`: iOS tuvo la app congelada mientras estabas fuera (no solo en segundo plano): aunque el motor crea que el video
+    /// sigue entero, sus conexiones pueden estar cortadas; le toca comprobarlo y rearmarlo en el mismo punto, sin esperar.
+    func restoreAfterBackground(resume: Bool, frozen: Bool) async -> Bool
     /// La imagen chiquita de ese minuto mientras arrastras la barra, sacada de lo que ya se bajó (lo visto y un poco más
     /// adelante): nunca abre otra conexión (Real-Debrid no aguanta dos). nil: ese tramo no está bajado; se ve solo el minuto.
     func scrubStill(at seconds: Double, maxWidth: Int) async -> CGImage?
 }
 
 public extension PlayerEngine {
-    func restoreAfterBackground(resume: Bool) async -> Bool { true }
+    func restoreAfterBackground(resume: Bool, frozen: Bool) async -> Bool { true }
     func scrubStill(at seconds: Double, maxWidth: Int) async -> CGImage? { nil }
     func setRate(_ rate: Float) async {}
     func prepare(audioLanguages: [String], subtitleLanguages: [String], externalSubtitles: [URL]) async {}

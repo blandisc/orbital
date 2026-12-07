@@ -245,7 +245,7 @@ final class AVPlayerEngine: VideoPlayerEngine, @unchecked Sendable {
 
     func play() async { await MainActor.run { player.play() } }
     /// AVPlayer se rearma solo; lo que no recupera es un elemento que falló (la conexión se cortó estando suspendida).
-    func restoreAfterBackground(resume: Bool) async -> Bool {
+    func restoreAfterBackground(resume: Bool, frozen: Bool) async -> Bool {
         await MainActor.run {
             guard let item = player.currentItem, item.status != .failed, player.error == nil else { return false }
             if resume { player.play() }

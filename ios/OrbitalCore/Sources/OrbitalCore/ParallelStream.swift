@@ -54,6 +54,8 @@ public actor ParallelStream {
     /// Dónde va cada lector y cuánto ha leído (el principal es el que más).
     private var readers: [Int: (at: Int, read: Int)] = [:]
     private var closed = false
+    /// Sube con cada `rearm`: lo pedido antes ya no cuenta (ni sus fallos).
+    private var epoch = 0
     /// Para el diagnóstico (y las pruebas): cuántos pedazos se pidieron a la red.
     public private(set) var fetched = 0
 
@@ -112,6 +114,17 @@ public actor ParallelStream {
         try? FileManager.default.removeItem(at: folder)
     }
 
+    /// La app estuvo congelada (segundo plano): lo que iba en camino se quedó colgado en conexiones que iOS ya cortó, y quien
+    /// lo esperaba podía quedarse hasta 20 s sin nada. Se suelta y se pide otra vez ya; lo bajado se conserva y quien espera
+    /// sigue esperando lo suyo. Los lectores de antes (respuestas a conexiones muertas) se olvidan: el que llegue manda.
+    public func rearm() {
+        guard !closed else { return }
+        epoch += 1
+        for task in Set(inflight.values) { task.cancel() }
+        inflight = [:]; tries = [:]; readers = [:]
+        schedule()
+    }
+
     private func file(_ index: Int) -> URL { folder.appendingPathComponent("\(index).part") }
     private var lastIndex: Int { total.map { max(0, ($0 - 1) / config.chunkBytes) } ?? Int.max }
 
@@ -158,10 +171,11 @@ public actor ParallelStream {
     private func run(_ indices: ClosedRange<Int>) async {
         let chunk = config.chunkBytes, low = indices.lowerBound * chunk, index = indices.lowerBound
         let high = (total.map { min($0, (indices.upperBound + 1) * chunk) } ?? (indices.upperBound + 1) * chunk) - 1
+        let mine = epoch
         do {
             fetched += 1
             let piece = try await fetch(url, low...high)
-            if closed { return }
+            if closed || mine != epoch { return }   // de antes de `rearm`: ya se pidió otra vez
             guard !piece.data.isEmpty else { throw Failure.empty }
             if let final = piece.finalURL { url = final }
             if let size = piece.total { total = size }
@@ -173,6 +187,7 @@ public actor ParallelStream {
                 for c in waiters.removeValue(forKey: i) ?? [] { c.resume() }
             }
         } catch {
+            if mine != epoch { return }   // lo soltó `rearm`: ni cuenta como fallo ni pisa lo que se pidió después
             for i in indices { inflight[i] = nil }
             if closed { return }
             // Real-Debrid dice «demasiadas»: se baja a la mitad (como mucho hasta una conexión) en vez de insistir.

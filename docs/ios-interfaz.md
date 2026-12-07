@@ -296,7 +296,10 @@ falle y que luego busques otra para que continúe. Es que esa no estaba disponib
   «otra versión» o reconexión del anterior queda sin efecto y su motor se detiene, y en segundo plano no se recarga ni se cambia
   de versión (se hace al volver, en el mismo punto, sin contar el tiempo fuera contra la versión). Una salida corta no pide el
   video otra vez: ni la carga a medio abrir ni el 4K por varias conexiones, si su servidor sigue contestando (5 dic 2026,
-  compilación 3201: la 4K pasó sola a una 1080p) (`PlayerModelTests+NuncaDos`).
+  compilación 3201: la 4K pasó sola a una 1080p). Salir y volver, aunque sean minutos, sigue el video donde iba sin pedir la
+  película otra vez: si iOS congeló la app, el video se rearma ahí mismo con lo ya bajado (5 dic 2026, compilación 3202: «me
+  salgo, un minuto, regreso y me pide y carga de nuevo la película»). Y nunca tacha una versión ni la cambia sola por otra:
+  si de plano no abre, se dice que se cortó y tú decides (`PlayerModelTests+NuncaDos`, `ParallelStreamTests`).
 
 `PlayerModelTests+Avisos.swift` y `RetryOnlyWhenItFailsTests.swift` lo cuidan. En la TV: pendiente de revisar si su aviso dice lo mismo (registro de paridad).
 - **Si el video no arranca, nada del reproductor tapa el aviso**: ni los controles, ni ±10, ni el iPod, ni «Audio y

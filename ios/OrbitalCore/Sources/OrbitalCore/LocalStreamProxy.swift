@@ -60,6 +60,35 @@ public final class LocalStreamProxy: @unchecked Sendable {
         old?.cancel()
     }
 
+    /// Levanta el servidor otra vez **en el mismo puerto**, con los mismos videos: la dirección que ya tiene el reproductor
+    /// vuelve a contestar y lo ya bajado se sirve desde el aparato. Es lo que hace falta al volver a la app: iOS congeló la
+    /// app, dejó el servidor «abierto» pero sordo, y antes la única salida era pedir la película entera otra vez (Fer, 5 dic
+    /// 2026, compilación 3202: «me salgo, un minuto, regreso y me pide y carga de nuevo la película»). `false`: el puerto ya
+    /// no se pudo tomar (se pide el video de nuevo, como antes).
+    public func revive() async -> Bool {
+        let (old, wanted) = lock.withLock { () -> (NWListener?, UInt16?) in let l = listener; listener = nil; return (l, port) }
+        old?.cancel()
+        guard let wanted else { return false }
+        // El puerto se libera un instante después de cerrar el de antes: se insiste un momento.
+        for attempt in 0..<20 {
+            if attempt > 0 { try? await Task.sleep(nanoseconds: 50_000_000) }
+            guard let fresh = Self.listen(on: wanted, queue: queue, owner: self) else { continue }
+            let taken = lock.withLock { () -> Bool in
+                guard listener == nil, port == wanted else { return false }   // mientras, alguien arrancó otro o lo soltó todo
+                listener = fresh; return true
+            }
+            guard taken else { fresh.cancel(); return lock.withLock { listener != nil && port == wanted } }
+            // Lo que cada video tenía pidiéndole a la red se quedó colgado con la app congelada: se pide de nuevo ya.
+            for stream in lock.withLock({ Array(streams.values) }) { await stream.rearm() }
+            return true
+        }
+        lock.withLock { if listener == nil { port = nil } }
+        return false
+    }
+
+    /// Solo para pruebas: el servidor se apaga sin avisarle a nadie (la dirección deja de contestar), como tras congelarse la app.
+    func goDeafForTesting() { lock.withLock { listener }?.cancel() }
+
     public func stream(for url: URL) -> ParallelStream? { Self.id(url.path).flatMap { id in lock.withLock { streams[id] } } }
 
     static func id(_ path: String) -> String? {
@@ -68,29 +97,38 @@ public final class LocalStreamProxy: @unchecked Sendable {
     }
 
     private func startIfNeeded() -> UInt16? {
-        if let port = lock.withLock({ port }) { return port }
+        if let port = lock.withLock({ listener == nil ? nil : port }) { return port }
+        // Con videos servidos y sin servidor (iOS lo apagó): en el mismo puerto, para que sus direcciones sigan sirviendo.
+        let same = lock.withLock { streams.isEmpty ? nil : port }
+        guard let listener = same.flatMap({ Self.listen(on: $0, queue: queue, owner: self) }) ?? Self.listen(on: nil, queue: queue, owner: self),
+              let port = listener.port?.rawValue else { return nil }
+        lock.withLock { self.listener = listener; self.port = port }
+        return port
+    }
+
+    /// Un servidor escuchando en 127.0.0.1 (en `port`, o en el que toque); nil si no arrancó en 2 s.
+    private static func listen(on port: UInt16?, queue: DispatchQueue, owner: LocalStreamProxy) -> NWListener? {
         let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: .any)
+        parameters.requiredLocalEndpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: port.flatMap { NWEndpoint.Port(rawValue: $0) } ?? .any)
         parameters.allowLocalEndpointReuse = true
         guard let listener = try? NWListener(using: parameters) else { return nil }
         let ready = DispatchSemaphore(value: 0)
         nonisolated(unsafe) var failed = false
-        listener.stateUpdateHandler = { [weak self] state in
+        listener.stateUpdateHandler = { [weak owner] state in
             switch state {
             case .ready: ready.signal()
             case .failed, .cancelled:
                 failed = true; ready.signal()
-                // iOS puede apagarlo en segundo plano: el siguiente video arranca otro (lo de ahora lo reabre el reproductor).
-                self?.lock.withLock { if self?.listener === listener { self?.listener = nil; self?.port = nil } }
+                // iOS puede apagarlo en segundo plano: se suelta, pero el puerto se recuerda (`revive` lo levanta ahí mismo).
+                owner?.lock.withLock { if owner?.listener === listener { owner?.listener = nil } }
                 listener.cancel()
             default: break
             }
         }
-        listener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
+        listener.newConnectionHandler = { [weak owner] connection in owner?.accept(connection) }
         listener.start(queue: queue)
-        guard ready.wait(timeout: .now() + 2) == .success, !failed, let port = listener.port?.rawValue else { listener.cancel(); return nil }
-        lock.withLock { self.listener = listener; self.port = port }
-        return port
+        guard ready.wait(timeout: .now() + 2) == .success, !failed, listener.port != nil else { listener.cancel(); return nil }
+        return listener
     }
 
     private func accept(_ connection: NWConnection) {
