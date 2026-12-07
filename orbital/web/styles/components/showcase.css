@@ -9,6 +9,8 @@
   /* Cada tarjeta mide lo que su texto: una tarjeta recorta (`.tile`), así que sin esto la fila se encogía para caber y su
      segundo renglón quedaba partido (la Legion Go con la letra más grande); lo que no cabe se desliza y se desvanece abajo. */
   grid-auto-rows: max-content;
+  /* La enfocada se trae hasta antes del desvanecido de abajo (G8, 7 dic 2026: la última fila quedaba al 8 % en el fundido). */
+  scroll-padding-block: var(--space-4) var(--space-6);
   -webkit-mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-6)), transparent 100%);
   mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-6)), transparent 100%);
 }

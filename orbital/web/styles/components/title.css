@@ -227,8 +227,10 @@
 .title__episodes {
   --episode-width: 16rem;
   display: flex; gap: var(--space-6); overflow-x: auto; scrollbar-width: none;
-  /* Arriba y a los lados, el lugar del anillo y del crecer del enfocado (si no, se cortaban). */
-  padding: var(--space-4) var(--space-2) var(--space-2); margin: 0 calc(-1 * var(--space-2));
+  /* Arriba y a los lados, el lugar del anillo y del crecer del enfocado (si no, se cortaban). A los lados, al menos lo que crece
+     de cada lado (G8, 7 dic 2026: con --space-2 el primero se cortaba 1–2 px a la izquierda en 1280). */
+  --episode-room: max(var(--space-2), calc(var(--episode-width) * (var(--tile-focus-scale) - 1) / 2));
+  padding: var(--space-4) var(--episode-room) var(--space-2); margin: 0 calc(-1 * var(--episode-room));
   position: relative; /* offsetLeft de los episodios, relativo a la fila */
 }
 /* Se desvanece solo el lado donde hay más episodios (title.js · markEpisodeEdges): el último de la temporada se ve entero. */
