@@ -146,3 +146,11 @@ def test_when_you_chose_the_time_what_does_not_fit_is_not_proposed():
     picks = decide.choose(pool, time="short", rng=random.Random(7), closest=False)
     assert [p["runtime"] for p in picks] == [25]  # solo la que cabe
     assert decide.choose([p for p in pool if p["runtime"] != 25], time="short", closest=False) == []
+
+
+def test_sin_prisa_puts_the_longest_first_without_filtering():
+    """LG-A (Fernando, 7 dic 2026): «Sin prisa» («long») no deja fuera nada, pero lo más largo va primero; sin duración, al
+    final."""
+    pool = [{"meta_id": f"tt{n}", "kind": "movie", "runtime": minutes} for n, minutes in ((1, 95), (2, 22), (3, None), (4, 151))]
+    picks = decide.choose(pool, time="long", count=4, rng=random.Random(3))
+    assert [p["runtime"] for p in picks] == [151, 95, 22, None]
