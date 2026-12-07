@@ -92,6 +92,29 @@ final class DecidePolishTests: XCTestCase {
         model.stop()
     }
 
+    /// «Hoy no» y «Ya no me la sugieras» con «Deshacer», en cualquiera de los tres lugares: la propuesta vuelve a `picks` y
+    /// el número de arriba vuelve al de antes (en el simulador se vio 161 en vez de 162, 7 dic 2026).
+    func testDeshacerRegresaLaPropuestaYElConteo() async throws {
+        for dismissed in [false, true] {
+            for slot in 0..<3 {
+                let rig = try ServicesRig()
+                let model = DecideModel(rig.services, pool: (1...12).map { movie("tt\($0)", minutes: 90) })
+                await model.quick()
+                let before = model.count()
+                let target = model.picks[slot]
+                model.select(target)
+                if dismissed { await model.notInterested() } else { await model.skipToday() }
+                XCTAssertFalse(model.picks.contains { $0.imdb == target.imdb })
+                XCTAssertEqual(model.count(), before - 1, "apartada, cuenta una menos")
+                await model.undoRemoval()
+                XCTAssertEqual(model.picks.firstIndex { $0.imdb == target.imdb }, slot, "vuelve a su lugar (dismissed: \(dismissed))")
+                XCTAssertEqual(model.picks.count, 3)
+                XCTAssertEqual(model.count(), before, "el número vuelve (dismissed: \(dismissed), lugar \(slot))")
+                model.stop()
+            }
+        }
+    }
+
     /// Dos «Hoy no» casi a la vez: el segundo no corre mientras se busca el reemplazo del primero (dejaba una fuera del trío
     /// y «Deshacer» no la regresaba, 30 nov 2026).
     func testDosHoyNoSeguidosApartanUnaSola() async throws {
