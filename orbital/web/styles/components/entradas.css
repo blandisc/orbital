@@ -11,24 +11,26 @@
 .coming__bell--on { color: var(--color-ok); }
 .coming__bell--on svg { fill: currentColor; }
 .coming__foot {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--z-raised);
-  padding: var(--space-6) var(--inset-poster) var(--inset-poster); background: var(--gradient-art-base);
+  position: absolute; left: var(--inset-poster); right: var(--inset-poster); bottom: var(--inset-poster); z-index: var(--z-raised);
+  display: flex; min-width: 0;
 }
-.coming__when {
-  display: block; color: var(--color-on-art-secondary);
-  font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking);
-  line-height: var(--leading-title); text-shadow: var(--shadow-text-strong); font-variant-numeric: tabular-nums;
-}
+/* La fecha en su placa oscura (chip--plate), un renglón: el día en blanco y cuánto falta, tenue. */
+.coming__when.chip--plate { display: flex; flex-direction: column; align-items: flex-start; gap: 0; border-radius: var(--radius-sm); max-width: 100%; height: auto; line-height: var(--leading-title);
+  font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking); color: var(--color-on-art-secondary); font-variant-numeric: tabular-nums; }
+.coming__day, .coming__left { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.coming__day { color: var(--color-text); font-weight: var(--weight-semibold); }
 /* Ya pedido: la fecha también en turquesa, el de lo que ya está bien (--color-ok; --color-reason es solo del porqué). */
-.coming__when--on { color: var(--color-ok); }
-.coming__left { white-space: nowrap; }
+.coming__when--on, .coming__when--on .coming__day { color: var(--color-ok); }
 
 /* EN6 · SG-B «Para terminar» (SagaPart, en el Inicio; 4 dic 2026): toda la saga en pósters dentro de su marco. Las vistas,
    apagadas con su palomita; la que sigue, con el filo turquesa y el ▶. La frase va debajo del nombre. */
-.home__saga-frame, .home__moment-frame { display: flex; flex-direction: column; gap: var(--layout-title-to-content); }
-.saga__head { display: flex; flex-direction: column; gap: var(--space-1); }
-.saga__phrase { margin: 0; font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking);
-  color: var(--color-text); text-shadow: var(--shadow-text-strong); }
+.home__moment-frame { display: flex; flex-direction: column; gap: var(--layout-title-to-content); }
+/* Pasada de diseño (4 dic 2026, Fernando: «hay que pulir muchísimo más esa entrada»): antes una tarjetita arrinconada con un
+   vacío a la derecha. Ahora el marco va a todo lo ancho como las demás filas, con dos columnas: a la izquierda, la frase en
+   grande y el nombre de la saga como su porqué; a la derecha, las partes más grandes (--saga-poster), en orden. */
+.home__saga-frame { display: grid; grid-template-columns: var(--saga-info-width) minmax(0, 1fr); align-items: center; column-gap: var(--space-8); }
+.saga__head .section-head__title { white-space: normal; text-wrap: balance; font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); line-height: var(--leading-title); }
+.saga__head { padding-left: var(--space-2); }
 .card--saga-seen .card__image { opacity: var(--saga-seen-opacity); }
 .card--saga-next { box-shadow: 0 0 0 var(--saga-next-edge) var(--color-ok); }
 .saga__mark { position: absolute; left: 50%; top: 50%; z-index: var(--z-above); transform: translate(-50%, -50%);
@@ -46,8 +48,10 @@
 
 /* EN8 «Para esta noche» (TonightBand): de fondo, la enfocada, borrosa y oscura (sin color agregado), que se desvanece arriba
    y abajo (FR-A); a la izquierda su marco (ArtFrame) con el paisaje, su logo y «Ver ahora» a todo lo ancho; a la derecha el
-   ánimo, el título y las cinco en póster llenando el ancho. Nada se mueve solo: la enfocada sube un poco, las demás se apagan. */
-.band { position: relative; display: grid; grid-template-columns: var(--band-frame-width) minmax(0, 1fr); align-items: stretch; gap: var(--space-8);
+   ánimo, el título y las cinco en póster enteros (2:3). Nada se mueve solo: la enfocada sube un poco, las demás se apagan. */
+/* Pasada de diseño (4 dic 2026): los pósters miden lo suyo (2:3) y el arte grande toma todo lo demás, de arriba abajo: antes
+   quedaba un hueco a la derecha de los pósters y el arte, chico, flotaba a media altura. */
+.band { position: relative; display: grid; grid-template-columns: minmax(var(--band-frame-width), 1fr) auto; align-items: stretch; gap: var(--space-8);
   height: 100%; padding: var(--space-4) var(--page-gutter); overflow: hidden; }
 .band__atmosphere { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
   filter: blur(var(--band-blur)) brightness(var(--band-dim));
@@ -55,7 +59,7 @@
   mask-image: linear-gradient(to bottom, transparent, var(--mask-solid) var(--band-fade), var(--mask-solid) calc(100% - var(--band-fade)), transparent); }
 .band__hero, .band__side { position: relative; z-index: var(--z-raised); min-width: 0; }
 /* Solo el arte, grande (4 dic 2026: sin marco doble). */
-.band__hero { display: block; width: 100%; align-self: center; aspect-ratio: 16 / 9; padding: 0; border: 0; overflow: hidden; cursor: pointer;
+.band__hero { display: block; width: 100%; height: 100%; align-self: stretch; padding: 0; border: 0; overflow: hidden; cursor: pointer;
   border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--edge-hairline); }
 .band__still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .band__hero::after { content: ""; position: absolute; inset: 0; background: var(--gradient-art-base); }
@@ -64,15 +68,23 @@
 .band__title { right: var(--space-2); text-align: left; font-size: var(--type-card-title); font-weight: var(--type-card-title-weight);
   letter-spacing: var(--type-card-title-tracking); line-height: var(--leading-title); color: var(--color-text); text-shadow: var(--shadow-text-strong);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.band__side { display: flex; flex-direction: column; gap: var(--space-2); }
+.band__side { display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-2); } /* los pósters terminan donde termina el arte */
 .band__head { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .band__reason { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .band__name { margin: 0; font-size: var(--type-heading); font-weight: var(--type-heading-weight); letter-spacing: var(--type-heading-tracking);
   line-height: var(--leading-title); text-shadow: var(--shadow-text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.band__track { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: var(--space-2); padding-top: var(--space-1); }
-.band__poster { position: relative; min-height: 0; padding: 0; border: 0; overflow: hidden; cursor: pointer; border-radius: var(--card-radius);
+/* Cada póster entero, en 2:3 (4 dic 2026: llenando el ancho, la caja era más ancha que el póster y el recorte se comía el
+   nombre impreso abajo: el tercero de «De miedo» quedaba como una silueta muda). */
+.band__track { flex: none; height: var(--band-poster); display: flex; gap: var(--space-2); padding-top: var(--space-1); }
+.band__poster { position: relative; flex: none; height: 100%; aspect-ratio: 2 / 3; min-height: 0; padding: 0; border: 0; overflow: hidden; cursor: pointer; border-radius: var(--card-radius);
   background: var(--color-surface); box-shadow: var(--edge-hairline); opacity: var(--opacity-near);
   transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out); }
 .band__poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .band__poster--lit { opacity: 1; }
 .is-focused.band__poster { opacity: 1; transform: translateY(calc(-1 * var(--space-1))); box-shadow: var(--edge-strong); }
+/* La saga no es una caja sobre el arte: el paspartú es sólido donde va la frase y se desvanece hacia la derecha, donde se ve
+   el fondo de la que sigue (lo pone lo de arriba). El filo de un solo trazo se queda. */
+.home__saga-frame.art-frame {
+  background: linear-gradient(to right, var(--frame-paint) 0, color-mix(in oklab, var(--frame-paint) var(--saga-veil-mid), transparent) var(--saga-veil-stop), transparent 100%);
+  box-shadow: none;
+}

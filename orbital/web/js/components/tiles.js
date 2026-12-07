@@ -4,7 +4,7 @@ import { kicker, platformColor, systemColor } from "../core/home.js";
 import { ICONS, isTitleItem, platformMark, systemIconName } from "../core/icons.js";
 import { alternativeRunner, isGame, isWatchable, needsInternet, primaryLabel } from "../core/library.js";
 import { Button } from "./button.js";
-import { Badge, Eyebrow, PlatformMark, Progress } from "./ui.js";
+import { Badge, Eyebrow, fitLine, PlatformMark, Progress } from "./ui.js";
 import { reasonOnly } from "../core/format.js";
 
 /**
@@ -20,10 +20,14 @@ const art = (src, className) => {
 };
 
 /** Logotipo del destacado; si no carga, su lugar lo toma el título en texto. */
+/** El logo, o el nombre mientras llega (4 dic 2026: «Tu infancia» enseñaba un hueco mudo mientras bajaba el logo de La
+ * sirenita, como la regla de toda tarjeta, P4): si ya está a la mano va directo; si no, el nombre y al llegar, el logo. */
 function featureLogo(src, title) {
   const img = h("img", { class: "feature-hero__logo", src, alt: title, decoding: "async" });
-  img.addEventListener("error", () => img.replaceWith(h("h2", { class: "feature-hero__title" }, title)), { once: true });
-  return img;
+  if (img.complete && img.naturalWidth) return img;
+  const name = h("h2", { class: "feature-hero__title" }, title);
+  img.addEventListener("load", () => { if (img.naturalWidth && name.isConnected) name.replaceWith(img); }, { once: true });
+  return name;
 }
 
 /** Dato debajo del título: lo que queda (videos) o cuándo jugaste (juegos). */
@@ -122,7 +126,8 @@ export function ConsoleTile(system, { focusId, index = 0, onPress }) {
   h("span", { class: "tile--console__media" },
     system.photo ? art(system.photo, system.logo ? "tile--console__logo" : "tile--console__photo") : art(system.cover, "tile--console__cover")),
   h("span", { class: "tile--console__text" },
-    h("strong", { class: "tile--console__name", style: { "--name-chars": String(Math.max(8, [...system.name].length)) } }, system.name),
+    // Regla 16: si aun así no cabe («GameCu…» en 1280), se achica antes de cortarse (clipped_text.js ya ve la «…», 4 dic 2026).
+    fitLine(h("strong", { class: "tile--console__name", style: { "--name-chars": String(Math.max(8, [...system.name].length)) } }, system.name)),
     h("span", { class: "tile--console__count" }, `${system.count} juego${system.count === 1 ? "" : "s"}`)));
 }
 

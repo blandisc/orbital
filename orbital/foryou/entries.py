@@ -154,8 +154,10 @@ def _interleave(*lists: list[dict]) -> list[dict]:
 
 
 def tonight(foryou, today: date | None = None) -> dict:
-    """«Para esta noche»: {mood: {id, label} | None, items: [...]} (hasta `BAND_COUNT`). Siempre llena: si el ánimo no
-    alcanza, se completa con lo demás que no se repite y, al final, con lo que sí."""
+    """«Para esta noche»: {mood: {id, label} | None, items: [...]} (hasta `BAND_COUNT`). Siempre llena. Bajo un ánimo van
+    solo títulos de ese ánimo (4 dic 2026: «De miedo» traía una comedia navideña de relleno): un ánimo sale solo si tiene
+    `MOOD_MINIMUM` nuevos y `BAND_COUNT` en total (primero los nuevos, luego los que ya salen en otra fila). Sin ánimo, «Lo
+    que todos están viendo»: lo que no se repite y, al final, lo que sí."""
     def items(list_id: str, kind: str | None) -> list[dict]:
         try:
             return foryou.list_items(list_id, kind)
@@ -171,11 +173,14 @@ def tonight(foryou, today: date | None = None) -> dict:
         taken |= {i.get("key") for i in items(list_id, kind)[:BAND_AVOID]}
     all_ = [i for i in source if i.get("hero")]
     fresh = [i for i in all_ if i.get("key") not in taken]
-    moods = [m for m in MOODS if sum(1 for i in fresh if m[2](i)) >= MOOD_MINIMUM]
+    moods = [m for m in MOODS if sum(1 for i in fresh if m[2](i)) >= MOOD_MINIMUM
+             and sum(1 for i in all_ if m[2](i)) >= BAND_COUNT]
     day = (today or date.today()).toordinal()  # como Calendar.ordinality(of: .day, in: .era) del iPhone
     mood = moods[day % len(moods)] if moods else None
-    first = [i for i in fresh if mood and mood[2](i)]
-    picked = (first + [i for i in fresh if i not in first])[:BAND_COUNT]
+    if mood:
+        fits = [i for i in fresh if mood[2](i)] + [i for i in all_ if i.get("key") in taken and mood[2](i)]
+        return {"mood": {"id": mood[0], "label": mood[1]}, "items": fits[:BAND_COUNT]}
+    picked = fresh[:BAND_COUNT]
     if len(picked) < BAND_COUNT:
         picked += [i for i in all_ if i.get("key") in taken][:BAND_COUNT - len(picked)]
-    return {"mood": {"id": mood[0], "label": mood[1]} if mood else None, "items": picked}
+    return {"mood": None, "items": picked}

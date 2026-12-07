@@ -499,3 +499,61 @@ def test_special_situations_look_like_the_rest(page, server):
     look("Abriendo un juego")
     _stop(server)
     assert not cuts, f"Texto partido: {json.dumps(cuts, ensure_ascii=False, indent=1)}"
+
+
+SAGA_AS_IT_WAS = """<!doctype html><meta charset="utf-8"><style>
+  body { margin: 0; font: 16px/1.35 sans-serif; }
+  .frame { position: absolute; left: 20px; top: 20px; width: 400px; height: 210px; overflow: hidden; }
+  .card { position: relative; width: 100px; height: 150px; background: #345; }
+  .caption { position: absolute; left: 0; right: 0; top: calc(100% + 8px); display: flex; flex-direction: column; }
+  .caption strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .one { position: absolute; left: 20px; top: 260px; width: 80px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side { position: absolute; left: 20px; top: 300px; width: 90px; overflow: hidden; white-space: nowrap; }
+</style>
+<div class="frame"><div class="card"><span class="caption"><strong>Beetlejuice, el súper fantasma</strong><span>1988</span></span></div></div>
+<div class="one">El jorobado de Notre Dame</div>
+<div class="side"><span>Pocahontas: una leyenda india</span></div>"""
+
+
+def test_clipped_text_sees_ellipses_and_side_cuts():
+    """4 dic 2026: clipped_text.js dijo «sin cortes» con «Beetlejui… el…» (line-clamp), «El jorobado…» (text-overflow) y el
+    año de la saga partido por el marco. Ahora los ve los tres, y uno que se sale de lado de un overflow hidden."""
+    with playwright.sync_playwright() as p:
+        browser = p.chromium.launch(channel=os.environ.get("ORBITAL_SMOKE_BROWSER") or None)
+        page = browser.new_page(viewport={"width": 600, "height": 400})
+        page.set_content(SAGA_AS_IT_WAS)
+        found = page.evaluate(CLIPPED)
+        browser.close()
+    kinds = {(f["kind"], f["text"][:11]) for f in found}
+    assert ("elipsis", "Beetlejuice") in kinds, found
+    assert ("elipsis", "El jorobado") in kinds, found
+    assert ("mitad", "1988") in kinds, found
+    assert ("lado", "Pocahontas:") in kinds, found
+
+
+def test_saga_and_moment_names_fit_without_cuts(server):
+    """La saga y el momento del Inicio (4 dic 2026): los nombres caben (fitLines: dos renglones, se achican y si no, se cortan
+    en palabra entera), el año queda dentro del marco y el marco no pasa del ancho que piden sus partes."""
+    with playwright.sync_playwright() as p:
+        browser = p.chromium.launch(channel=os.environ.get("ORBITAL_SMOKE_BROWSER") or None)
+        for width, height in ((1280, 800), (1920, 1080)):
+            page = browser.new_page(viewport={"width": width, "height": height})
+            page.goto(server)
+            page.locator('.home [data-focus-id="saga:0"]').wait_for(timeout=10000)
+            for row in ("saga", "moment"):
+                for _ in range(6):  # con ↓, fila por fila, hasta la suya
+                    if page.locator(f'.home .is-focused[data-focus-id^="{row}:"]').count():
+                        break
+                    page.keyboard.press("ArrowDown")
+                    page.wait_for_timeout(700)
+                page.wait_for_timeout(1200)
+                cuts = [c for c in page.evaluate(CLIPPED) if "card__caption" in c["where"] or "art-frame" in c["where"]]
+                assert not cuts, (width, row, cuts)
+                frame = page.locator(f".home__{row} .art-frame")
+                last = page.locator(f".home__{row} .card").last
+                fb, lb = frame.bounding_box(), last.bounding_box()
+                assert fb and lb
+                if row == "saga":  # mide lo que sus partes piden
+                    assert fb["x"] + fb["width"] < lb["x"] + lb["width"] + width * .1, (width, fb, lb)
+            page.close()
+        browser.close()

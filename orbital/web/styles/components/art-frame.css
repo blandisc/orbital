@@ -3,8 +3,10 @@
    «tienen un doble marco… elimina el que es como esquinas duras»). */
 .art-frame {
   --frame-tint: var(--art-tint-neutral); --frame-accent: var(--art-accent-neutral);
+  /* El tono del arte apagado con el fondo (4 dic 2026: el verde de Beetlejuice salía muy saturado). */
+  --frame-paint: color-mix(in oklab, var(--frame-tint) var(--art-frame-calm), var(--color-bg));
   position: relative; padding: var(--art-frame-mat); border-radius: var(--art-frame-radius);
-  background: linear-gradient(to bottom, var(--frame-tint), color-mix(in oklab, var(--frame-tint) var(--art-frame-sink), var(--color-bg)));
+  background: linear-gradient(to bottom, var(--frame-paint), color-mix(in oklab, var(--frame-paint) var(--art-frame-sink), var(--color-bg)));
   box-shadow: 0 0 var(--art-frame-glow) color-mix(in oklab, var(--frame-accent) var(--art-frame-glow-share), transparent);
   transition: background var(--duration-slow) var(--ease-out), box-shadow var(--duration-slow) var(--ease-out);
 }
@@ -21,5 +23,5 @@
   background:
     repeating-linear-gradient(to bottom, color-mix(in oklab, var(--color-text) var(--art-frame-scanline-share), transparent) 0 var(--art-frame-scanline),
       transparent var(--art-frame-scanline) calc(var(--art-frame-scanline) * 3)),
-    linear-gradient(to bottom, var(--frame-tint), color-mix(in oklab, var(--frame-tint) var(--art-frame-sink), var(--color-bg)));
+    linear-gradient(to bottom, var(--frame-paint), color-mix(in oklab, var(--frame-paint) var(--art-frame-sink), var(--color-bg)));
 }

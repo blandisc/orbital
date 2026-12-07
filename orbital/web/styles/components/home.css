@@ -61,8 +61,12 @@
 .home__track--upnext .is-focused.card { margin-right: 0; transform: scale(var(--card-focus-scale)); transform-origin: center bottom; }
 /* EN6 · SG-B y MO-A: las partes de la saga y los pósters del momento, con su nombre y su año debajo (el aire de abajo es
    para ellos). */
-.home__viewport--saga, .home__viewport--moment { --row-grow: calc(var(--card-poster) * .1); padding-bottom: var(--space-16); }
-.home__track--saga, .home__track--moment { --card-height: var(--card-poster); --card-focus-scale: 1.1; --caption-size: var(--type-caption); gap: var(--card-gap); padding-bottom: calc(var(--space-16) + var(--space-2)); }
+.home__viewport--saga { --card-poster: var(--saga-poster); }
+.home__viewport--saga, .home__viewport--moment { --row-grow: calc(var(--card-poster) * .1); padding-bottom: var(--space-2); margin-bottom: 0; }
+/* El pie mide lo que piden dos renglones del nombre y el año, con lo que crece la enfocada (--caption-room-entry): el marco
+   mide lo que su contenido pide (4 dic 2026: antes sobraba aire y aun así el año quedaba fuera de la pantalla). */
+.home__track--saga { --card-poster: var(--saga-poster); }
+.home__track--saga, .home__track--moment { --card-height: var(--card-poster); --card-focus-scale: 1.1; --caption-size: var(--type-caption); gap: var(--card-gap); padding-bottom: var(--caption-room-entry); }
 .home__track--saga .is-focused.card, .home__track--moment .is-focused.card { margin-right: 0; transform: scale(var(--card-focus-scale)); transform-origin: center bottom; }
 
 /* Seguir viendo y Mi lista: las portadas de Películas y series, un paso más bajas (lo de arriba ya dice cuál es). */
@@ -101,3 +105,6 @@
    (ScrollCue, scroll-cue.css). Aquí solo su lugar. */
 .home--cue .home__row:not([data-row="card"]) { opacity: 0; pointer-events: none; }
 .home__cue { bottom: var(--space-4); }
+/* Con la saga o el momento enfocados (su marco es más alto que una fila), el logo de arriba cede un poco: si no, en 1280 × 800
+   el año de abajo quedaba fuera de la pantalla (4 dic 2026). */
+.home--scrolled:has(.home__saga .is-focused, .home__moment .is-focused) .feature-hero__logo { max-height: var(--entry-logo-height); }

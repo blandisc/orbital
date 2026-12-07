@@ -7,7 +7,7 @@ import { ICONS } from "../core/icons.js";
 import { ArtFrame } from "./art-frame.js";
 import { Card } from "./card.js";
 import { Button } from "./button.js";
-import { Eyebrow, SectionHead } from "./ui.js";
+import { Chip, Eyebrow, fitLine, fitLines, SectionHead } from "./ui.js";
 
 /**
  * Las entradas de recomendación que la TV no tenía (plan del motor, 2–3 dic 2026), como `Entradas*.swift` del iPhone. Cada
@@ -38,9 +38,12 @@ export function ComingCard(item, options = {}) {
     svg(ICONS.bell));
   // Una pieza de adentro que no abre la tarjeta: detiene su clic (card.js · delegate).
   bell.addEventListener("click", (event) => { event.stopPropagation(); options.onRemind?.(); });
+  // Pasada de diseño (4 dic 2026): la fecha en su placa oscura (Chip), como una hoja de calendario: el día en blanco y, debajo,
+  // cuánto falta. Antes iba en dos renglones grises sobre un velo («6 dic ·» / «en 2 días», con el punto colgando) encima del
+  // nombre impreso del póster.
   card.append(bell, h("span", { class: "coming__foot" },
-    // En un póster angosto, «en 9 días» baja entero al segundo renglón en vez de cortarse (nada se corta, § 6).
-    h("span", { class: ["coming__when", c.reminded && "coming__when--on"] }, `${c.day} ${c.month} · `, h("span", { class: "coming__left" }, c.left))));
+    Chip([fitLine(h("b", { class: "coming__day" }, `${c.day} ${c.month}`)), fitLine(h("span", { class: "coming__left" }, c.left))],
+      { plate: true, className: ["coming__when", c.reminded && "coming__when--on"].filter(Boolean).join(" ") })));
   return card;
 }
 
@@ -77,10 +80,11 @@ export function sagaPhrase(saga) {
   return `Te faltan ${left}`;
 }
 
-/** El título de la saga: su nombre y, debajo, la frase tuya (`SagaMosaic`, 4 dic 2026: sin «1 de 2 vistas»; lo que llevas
- * lo dicen los pósters). «Para terminar» lo dice lo de arriba al enfocar una parte. */
+/** El título de la saga (pasada de diseño, 4 dic 2026): la frase tuya manda («Solo te falta una», en grande) y el nombre
+ * de la saga va arriba como su porqué; antes «Dune» y la frase competían y el nombre repetía el logo de arriba. Sin «1 de 2
+ * vistas»: lo que llevas lo dicen los pósters. Va en su columna, a la izquierda de las partes. */
 export function SagaHead(saga) {
-  return h("div", { class: "saga__head" }, SectionHead(sagaName(saga.name)), h("p", { class: "saga__phrase" }, sagaPhrase(saga)));
+  return SectionHead(sagaPhrase(saga), { reason: sagaName(saga.name), className: "saga__head" });
 }
 
 /** Las partes de la saga, todas en orden, como títulos (`saga.parts`): cada una sabe si es la que sigue. */
@@ -96,11 +100,20 @@ export function sagaParts(saga) {
  * recorre de lado).
  */
 export function SagaPart(item, options = {}) {
-  const card = Card(item, { ...options, caption: true });
+  const card = PosterWithName(item, options);
   const { seen, next } = item.saga;
   card.classList.add("card--saga", ...[seen && "card--saga-seen", next && "card--saga-next"].filter(Boolean));
   card.setAttribute("aria-label", seen ? `${item.title}, vista` : next ? `${item.title}, la que sigue` : item.title);
   if (seen || next) card.append(h("span", { class: ["saga__mark", next && "saga__mark--next"], "aria-hidden": "true" }, svg(seen ? ICONS.check : ICONS.play)));
+  return card;
+}
+
+/** El póster de una entrada (la saga, el momento) con su nombre y su año debajo: el nombre en dos renglones que se achica
+ * antes de cortarse y, si aun así no cabe, se corta en palabra entera (regla 16, `fitLines`; `SagaMosaic` del iPhone:
+ * `.lineLimit(2)`). */
+export function PosterWithName(item, options = {}) {
+  const card = Card(item, { ...options, caption: true });
+  fitLines(card.querySelector(".card__caption strong"));
   return card;
 }
 
@@ -130,7 +143,7 @@ export const BAND_COUNT = 5; // DS.Entrada.bandCount
  * fija debajo del mosaico de Para ti con cinco tendencias que no salen en otra fila, elegidas por el ánimo del día
  * (`/api/foryou/tonight`). De fondo, la enfocada borrosa y oscura que se desvanece arriba y abajo (FR-A); a la izquierda, solo
  * su arte grande en paisaje con su logo (Fernando, 4 dic 2026: sin «Ver ahora» y sin marco doble; A, el clic o el toque abren
- * su ficha, donde está «Ver»); a la derecha el ánimo en turquesa, «Para esta noche» y las cinco en póster llenando el ancho (la enfocada entera, las
+ * su ficha, donde está «Ver»); a la derecha el ánimo en turquesa, «Para esta noche» y las cinco en póster enteros, en 2:3 (la enfocada entera, las
  * demás apagadas). `focused`: el lugar enfocado, o -1 si el foco está en el mosaico (la banda se ve, sin foco).
  */
 export function TonightBand(tonight, { focused = -1, onPick = null, onTitle = null } = {}) {

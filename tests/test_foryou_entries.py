@@ -168,14 +168,14 @@ def trend(n, kind="movie", genres=("drama",), runtime=120):
 
 def test_tonight_skips_what_other_rows_show_and_picks_a_mood_by_day():
     """EN8 (PV-A, como ForYouBand.pick del iPhone): sin lo que ya sale en otra fila, el ánimo del día primero, siempre llena."""
-    comedies = [trend(i, genres=("Comedy",)) for i in range(3)]
-    horror = [trend(10 + i, genres=("Horror",)) for i in range(3)]
+    comedies = [trend(i, genres=("Comedy",)) for i in range(5)]
+    horror = [trend(10 + i, genres=("Horror",)) for i in range(5)]
     shown = trend(99, genres=("Comedy",))
     f = Tonight({("trend", "movie"): [shown, *comedies, *horror]}, mosaic=[shown])
     day0 = date.fromordinal(738000 - 738000 % 2)  # par: el primero de los que alcanzan («Para reír»)
     out = entries.tonight(f, day0)
     assert out["mood"] == {"id": "laugh", "label": "Para reír"}
-    assert [i["key"] for i in out["items"][:3]] == [c["key"] for c in comedies]
+    assert [i["key"] for i in out["items"]] == [c["key"] for c in comedies]
     assert shown not in out["items"] and len(out["items"]) == entries.BAND_COUNT
     assert entries.tonight(f, date.fromordinal(day0.toordinal() + 1))["mood"]["label"] == "De miedo"
 
@@ -188,7 +188,21 @@ def test_tonight_is_always_full_and_moodless_when_none_has_enough():
     assert [i["key"] for i in out["items"]] == [items[2]["key"], items[0]["key"], items[1]["key"]]  # lo repetido, al final
 
 
+def test_a_mood_never_carries_filler():
+    """4 dic 2026: con tres de miedo, «De miedo» salía con una comedia navideña de relleno. Ahora un ánimo sale solo con cinco
+    de los suyos (los repetidos de otra fila cuentan, al final); si no, no hay ánimo y la banda es «Lo que todos están viendo»."""
+    horror = [trend(i, genres=("Horror",)) for i in range(3)]
+    other = [trend(10 + i, genres=("Comedy", "Family")) for i in range(1)] + [trend(20 + i) for i in range(3)]
+    out = entries.tonight(Tonight({("trend", "movie"): [*horror, *other]}), date(2026, 12, 3))
+    assert out["mood"] is None and len(out["items"]) == entries.BAND_COUNT
+    seen_elsewhere = [trend(30 + i, genres=("Horror",)) for i in range(2)]
+    f = Tonight({("trend", "movie"): [*horror, *other, *seen_elsewhere], ("recs", "movie"): seen_elsewhere})
+    out = entries.tonight(f, date(2026, 12, 3))
+    assert out["mood"]["label"] == "De miedo"
+    assert [i["key"] for i in out["items"]] == [i["key"] for i in [*horror, *seen_elsewhere]]
+
+
 def test_short_mood_is_movies_under_ninety_minutes():
-    shorts = [trend(i, runtime=85) for i in range(3)] + [trend(9, kind="series", runtime=30)]
+    shorts = [trend(i, runtime=85) for i in range(5)] + [trend(9, kind="series", runtime=30)]
     out = entries.tonight(Tonight({("trend", "movie"): shorts}), date(2026, 12, 3))
     assert out["mood"]["label"] == "Cortas, de menos de hora y media"

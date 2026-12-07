@@ -304,6 +304,7 @@
      se desvanece arriba y abajo (FR-A). */
   --band-height: 19rem;
   --band-frame-width: 22rem;
+  --band-poster: 11rem; /* el alto de los cinco pósters (2:3, enteros): fijo para que su columna mida lo suyo */
   --band-blur: 40px;
   --band-dim: .45;
   --band-fade: 3rem;
@@ -315,6 +316,7 @@
   --art-frame-rule: .1rem;
   --art-frame-faint: 35%;
   --art-frame-sink: 55%;
+  --art-frame-calm: 45%; /* cuánto del color del arte lleva el paspartú (el resto es el fondo): que no grite (4 dic 2026) */
   --art-frame-glow: 1.6rem;
   --art-frame-glow-share: 35%;
   /* MO-A: las líneas de tele vieja de un recuerdo (ArtFrame con `keepsake`). */
@@ -325,6 +327,11 @@
   --saga-seen-opacity: .45;
   --saga-next-edge: 3px;
   --saga-mark: 2.4rem;
+  /* Pasada de diseño (4 dic 2026): la columna de la frase y las partes 30 % más grandes que un póster de fila. */
+  --saga-info-width: 20rem;
+  --saga-poster: calc(var(--card-poster) * 1.3);
+  --saga-veil-mid: 70%; /* el paspartú de la saga a media pasada… */
+  --saga-veil-stop: 55%; /* …y dónde: de ahí a la derecha se desvanece y se ve el arte */
   --card-radius: var(--radius-sm);
   --row-heading-height: 3.2rem; /* título + espacio para la elevación y el anillo del foco */
   --row-height: calc(var(--row-heading-height) + var(--card-height) * var(--card-focus-scale) + var(--space-6));
@@ -341,6 +348,9 @@
   /* BL-5 (25 nov 2026): el pie de un póster de cuadrícula con el nombre en dos renglones y su dato debajo (tres renglones de
      footnote), con lo que crece la enfocada: lo deja libre cada renglón de una lista (list-screen.css). */
   --caption-room-titled: calc((.55rem + 3 * var(--type-footnote) * var(--leading-normal)) * 1.1);
+  /* El mismo pie bajo los pósters de una entrada (la saga, el momento): nombre en dos renglones y el año, en letra caption. */
+  --entry-logo-height: 5rem; /* el logo de arriba con la saga o el momento enfocados (home.css) */
+  --caption-room-entry: calc((var(--gap-card-caption-loose) + 3 * var(--type-caption) * var(--leading-normal)) * 1.1);
   --status-room: calc(var(--space-6) + var(--safe-y) + var(--control-height)); /* lo que ocupa la barra de arriba con su margen */
   --control-sm: 2.75rem; /* una pestaña de la barra de arriba, una tecla del riel */
   --menu-row-height: 3.6rem; /* una fila de un menú y el pie de controles */

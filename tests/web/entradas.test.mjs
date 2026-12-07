@@ -144,7 +144,8 @@ test("EN8 «Para esta noche» (PV-A): la banda va fija debajo del mosaico de Par
   assert.doesNotMatch(band, /label: "Ver ahora"|band__watch|className: "band__frame"/);
   assert.match(foryou, /if \(action === "select"\) \{ openPart\(bandAt\); return true; \}/);
   assert.match(foryou, /label: "Ficha" \}/);
-  assert.match(css, /\.band__track \{[^}]*grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
+  // Cada póster entero en 2:3 (4 dic 2026: llenando el ancho, el recorte se comía el nombre impreso abajo).
+  assert.match(css, /\.band__poster \{[^}]*aspect-ratio: 2 \/ 3/);
   assert.match(foryou, /label: "Para esta noche", secondary: true/); // el pie dice cómo llegar (RT)
 });
 
