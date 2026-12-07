@@ -61,10 +61,13 @@ export function createStatusBar({ onBrand, onSection, onSearch, onAlexa, onPads 
   const time = h("span", { class: "status-bar__clock" });
 
   const tabs = h("nav", { class: "status-bar__tabs", "aria-label": "Secciones" });
+  // A3 (6 dic 2026): tres columnas (lo de la izquierda, las secciones, lo de la derecha) para que las secciones queden en el
+  // centro de la pantalla; antes, con `margin: auto` entre dos lados de distinto ancho, quedaban 47 px a la derecha.
   const el = h("header", { class: "status-bar" },
-    h("button", { class: "status-bar__brand", type: "button", "aria-label": "Orbital: menú", onClick: onBrand },
-      svg(ICONS.mark), h("span", { class: "status-bar__wordmark" }, "orbital", h("i", { class: "status-bar__moon", "aria-hidden": "true" }))),
-    searchSlot,
+    h("div", { class: "status-bar__left" },
+      h("button", { class: "status-bar__brand", type: "button", "aria-label": "Orbital: menú", onClick: onBrand },
+        svg(ICONS.mark), h("span", { class: "status-bar__wordmark" }, "orbital", h("i", { class: "status-bar__moon", "aria-hidden": "true" }))),
+      searchSlot),
     tabs,
     h("div", { class: "status-bar__right" }, playing, alexa, offline, wifi, battery, padsSlot, time));
 

@@ -830,6 +830,29 @@ def test_keys_sit_centered(browser, server, modality, width, height):  # noqa: F
     page.close()
 
 
+@pytest.mark.parametrize("text_size", ["normal", "xlarge"])
+@pytest.mark.parametrize(("width", "height"), [(1920, 1080), (1280, 800)])
+def test_sections_sit_in_the_middle(browser, server, width, height, text_size):  # noqa: F811
+    """A3 (6 dic 2026): las secciones de arriba van en el centro de la pantalla (antes 47 px a la derecha a 1920 y 29 a 1280:
+    `margin: auto` entre la marca con Buscar y la hora, de distinto ancho), y nada se encima con ellas ni la hora se sale."""
+    body = json.dumps({"text_size": text_size}).encode()
+    urllib.request.urlopen(urllib.request.Request(f"{server}/api/settings", data=body, method="POST",
+                                                  headers={"Content-Type": "application/json"}), timeout=5)
+    try:
+        page = browser.new_page(viewport={"width": width, "height": height})
+        page.goto(server)
+        ready(page)
+        bar = page.evaluate("""() => { const r = (s) => document.querySelector(s).getBoundingClientRect();
+          const tabs = r('.status-bar__tabs'), search = r('.status-bar__search-slot'), right = r('.status-bar__right');
+          return { off: (tabs.left + tabs.right) / 2 - innerWidth / 2, gapLeft: tabs.left - search.right,
+                   gapRight: right.left - tabs.right, clock: r('.status-bar__clock').right - innerWidth }; }""")
+        assert abs(bar["off"]) <= 1 and bar["gapLeft"] > 0 and bar["gapRight"] > 0 and bar["clock"] <= 0, bar
+        page.close()
+    finally:
+        urllib.request.urlopen(urllib.request.Request(f"{server}/api/settings", data=json.dumps({"text_size": "normal"}).encode(),
+                                                      method="POST", headers={"Content-Type": "application/json"}), timeout=5)
+
+
 def test_live_tv_with_hundreds_of_channels_arms_only_what_is_near(browser, server):  # noqa: F811
     """R3-2 (V4 en TV en vivo): con 400 canales la cuadrícula no los arma todos (lejos de la vista son huecos del alto de un
     canal), y el foco, la vista previa del enfocado, el salto de categoría, la rueda y el dedo siguen como siempre."""

@@ -2,7 +2,11 @@
    derecha, lo abierto, Alexa, Wi-Fi, la pila y la hora. Como Apple TV (31 oct 2026): las secciones y Buscar van en vidrio;
    la activa, en blanco con su nombre. */
 .status-bar {
-  position: relative; z-index: var(--z-above); display: flex; align-items: center; gap: var(--space-8); min-width: 0;
+  /* A3 (6 dic 2026): tres columnas, las de los lados del mismo ancho, así las secciones quedan en el centro de la pantalla
+     (antes, con flex y `margin: auto`, +47 px a 1920 y +29 a 1280). Si un lado no cabe en su mitad, crece y empuja: nada se
+     encima, y `fit` (status-bar.js) cede en pasos. */
+  position: relative; z-index: var(--z-above); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  gap: var(--space-8); min-width: 0;
   transition: opacity var(--duration-base) var(--ease-out), translate var(--duration-slow) var(--ease-out);
   height: var(--control-height); margin: calc(var(--space-6) + var(--safe-y)) var(--page-gutter) 0;
   font-size: var(--type-body); font-weight: var(--type-body-weight);
@@ -49,7 +53,7 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
 /* Las pestañas nunca se encogen (se recortaban: la «E» de junto a Apps desaparecía bajo lo que está
    abierto); cuando falta sitio, cede el nombre de lo abierto, con «…». */
 .status-bar__tabs {
-  position: relative; flex: none; display: flex; align-items: center; gap: var(--space-1); margin: 0 auto; padding: var(--space-1);
+  position: relative; flex: none; display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1);
   border-radius: var(--radius-pill); background: var(--color-glass-legible); box-shadow: var(--edge-glass); backdrop-filter: var(--filter-glass);
 }
 /* La píldora de la sección activa: una sola, que se desliza de una pestaña a otra (status-bar.js). */
@@ -150,7 +154,8 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
 .status-bar--tight-5 .status-bar__tabs .glyph { display: none; }
 .status-bar--tight-6 .status-bar__tab { font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
 .status-bar--tight-6 .status-bar__clock { font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking); }
-.status-bar__right { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-6); color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
+.status-bar__left { display: flex; align-items: center; gap: inherit; min-width: 0; height: 100%; }
+.status-bar__right { justify-self: end; min-width: 0; display: flex; align-items: center; gap: var(--space-6); color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
 .status-bar__right > * { flex: none; }
 .status-bar__right > .status-bar__playing { flex: 0 1 auto; }
 /* La hora cierra la barra: grande y separada del estado por una línea fina. */
