@@ -273,11 +273,11 @@ struct ForYouBand: View {
         let moods = Mood.allCases.filter { m in
             fresh.filter(m.fits).count >= DS.Entrada.moodMinimum && all.filter(m.fits).count >= DS.Entrada.bandCount
         }
-        let turn = model.motorTurn.number, fatigue = model.motorFatigue
+        let turn = model.motorTurn.number, fatigue = model.motorFatigue, away = model.platformsAway   // FR-5 A: lo de fuera baja
         if let id = Motor.pickMood(moods.map(\.id), turn: turn), let mood = moods.first(where: { $0.id == id }) {
-            return (mood, Motor.bandItems(all.filter(mood.fits), taken: taken, turn: turn, fatigue: fatigue, count: DS.Entrada.bandCount))
+            return (mood, Motor.bandItems(all.filter(mood.fits), taken: taken, turn: turn, fatigue: fatigue, count: DS.Entrada.bandCount, away: away))
         }
-        return (nil, Motor.bandItems(all, taken: taken, turn: turn, fatigue: fatigue, count: DS.Entrada.bandCount))
+        return (nil, Motor.bandItems(all, taken: taken, turn: turn, fatigue: fatigue, count: DS.Entrada.bandCount, away: away))
     }
     static func items(_ model: ParaTiModel, plans: [ShelfPlan]) -> [Suggestion] { pick(model, plans: plans).items }
 

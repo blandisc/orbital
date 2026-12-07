@@ -101,17 +101,18 @@ struct DecideView: View {
     var reload: (() async -> (pool: [Suggestion], sources: [DecideModel.Source]))?
 
     init(pool: [Suggestion], sources: [DecideModel.Source] = [], reload: (() async -> (pool: [Suggestion], sources: [DecideModel.Source]))? = nil,
-         lead: String? = nil, open: @escaping (TitleRoute) -> Void) {
+         lead: String? = nil, away: Set<String> = [], open: @escaping (TitleRoute) -> Void) {
         // El modelo se arma una sola vez, al usarse (adentro del cierre): antes cada repintado de quien abre la hoja creaba uno
         // nuevo que se tiraba, leyendo 1500 fichas y pidiendo lo visto a Trakt cada vez (revisión del 28 nov 2026).
-        _observer = State(wrappedValue: ModelObserver(Self.makeModel(pool: pool, sources: sources, lead: lead)))
+        _observer = State(wrappedValue: ModelObserver(Self.makeModel(pool: pool, sources: sources, lead: lead, away: away)))
         self.reload = reload
         self.open = open
     }
 
-    private static func makeModel(pool: [Suggestion], sources: [DecideModel.Source], lead: String?) -> DecideModel {
+    private static func makeModel(pool: [Suggestion], sources: [DecideModel.Source], lead: String?, away: Set<String>) -> DecideModel {
         let model = DecideModel(AppEnvironment.shared.services, pool: pool, sources: sources)
         model.lead = lead
+        model.away = away   // FR-5 A: lo de fuera de tus plataformas baja
         return model
     }
 

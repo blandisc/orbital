@@ -228,8 +228,7 @@ struct DecideListRow: View {
                     if !detail.isEmpty { Text(verbatim: detail).recipe(.caption).lineLimit(1) }
                 }
                 Spacer(minLength: DS.Space.s2)
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    .font(DS.TextRecipe.section.font).foregroundStyle(selected ? DS.text : DS.textFaint)
+                DSCheckMark(on: selected)
             }
             .padding(.vertical, DS.Space.s1)
             .contentShape(Rectangle())

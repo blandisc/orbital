@@ -26447,6 +26447,17 @@
         }
       }
     },
+    "No pude guardarlas en tu Orbital. Quedan como estaban.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t save them on your Orbital. They stay as they were."
+          }
+        }
+      }
+    },
     "No pude hablar con %@. Revisa tu conexión.": {
       "extractionState": "manual",
       "localizations": {
@@ -28378,6 +28389,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "For You"
+          }
+        }
+      }
+    },
+    "Para ti te sugiere primero lo que puedes ver en ellas; lo demás no desaparece. Sin ninguna marcada, todo sigue igual.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For You suggests what you can watch on them first; the rest doesn’t go away. With none checked, nothing changes."
           }
         }
       }
@@ -30574,6 +30596,17 @@
         }
       }
     },
+    "Quedan %lld min": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min left"
+          }
+        }
+      }
+    },
     "Quedarme con el de Orbital": {
       "extractionState": "manual",
       "localizations": {
@@ -31052,6 +31085,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unmute"
+          }
+        }
+      }
+    },
+    "Quitar todas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove all"
           }
         }
       }

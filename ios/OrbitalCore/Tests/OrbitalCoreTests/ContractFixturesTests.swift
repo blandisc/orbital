@@ -57,10 +57,10 @@ final class ContractFixturesTests: XCTestCase {
             "companion_subtitles_apply_video", "companion_subtitles_delay", "companion_subtitles_notice", "companion_subtitles_offline",
             "companion_subtitles_reject", "companion_subtitles_reject_no_more", "companion_text", "devices", "devices_key_required", "devices_pair", "devices_upgrade",
             "devices_upgrade_denied", "devices_upgrade_gone", "devices_upgrade_ok", "devices_upgrade_waiting", "foryou",
-            "foryou_details", "foryou_dismiss", "foryou_list", "foryou_list_continue", "ping", "realdebrid", "realdebrid_requests",
+            "foryou_details", "foryou_dismiss", "foryou_list", "foryou_list_continue", "foryou_platforms", "foryou_platforms_put", "ping", "realdebrid", "realdebrid_requests",
             "stremio_play", "voice", "voice_hints",
         ]
-        XCTAssertEqual(names.count, 45)
+        XCTAssertEqual(names.count, 47)
         XCTAssertEqual(names, covered, "ejemplo nuevo o quitado en tests/fixtures/contract: súmale (o quítale) su prueba")
     }
 
@@ -77,7 +77,7 @@ final class ContractFixturesTests: XCTestCase {
                      "api/companion/player", "api/companion/game", "api/companion/console", "api/companion/choices", "api/companion/resume",
                      "api/companion/inbox/ack", "api/companion/subtitles", "api/devices", "api/devices/abc", "api/devices/upgrade",
                      "api/devices/upgrade/x", "api/realdebrid", "api/realdebrid/requests", "api/opensubtitles", "api/addons", "api/foryou",
-                     "api/foryou/list", "api/foryou/details", "api/foryou/dismiss", "api/art/tt1"]
+                     "api/foryou/list", "api/foryou/details", "api/foryou/dismiss", "api/foryou/platforms", "api/art/tt1"]
         for path in paths {
             let capability = try XCTUnwrap(TVContract.capability(for: path), path)
             XCTAssertTrue(contract.capabilities?.contains(capability) == true, "«\(capability)» (\(path)) ya no está en /api/ping")

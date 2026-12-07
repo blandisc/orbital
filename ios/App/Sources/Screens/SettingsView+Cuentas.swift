@@ -41,6 +41,7 @@ extension SettingsView {
         } header: { Text("Trakt · principal") } footer: { Text("Guarda dónde te quedaste, lo que viste y Mi lista, para todos tus aparatos.") }
         .listRowBackground(DS.surface)
         .onAppear { discards.model.reload() }   // la cola pudo descartar algo mientras tanto
+        platformsSection   // FR-5 A, debajo de Trakt (como en la TV)
         // Tus películas y series de OneDrive como una fuente más (como en la TV, que la tiene en Cuentas).
         Section {
             PaneLink(Text(verbatim: "OneDrive")) { OneDriveSettings() } label: {

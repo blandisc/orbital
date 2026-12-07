@@ -3,6 +3,12 @@ import Foundation
 /// Un título para el motor: su llave única (`Motor.titleID`).
 public protocol MotorTitle {
     var motorID: String { get }
+    /// La plataforma del título si se sabe («netflix»…): lo nuevo de una plataforma (FR-5 A). Por omisión, ninguna.
+    var motorBrand: String? { get }
+}
+
+public extension MotorTitle {
+    var motorBrand: String? { nil }
 }
 
 /// El motor fresco (Fernando, 6–7 dic 2026; MO-1A a MO-5A): la copia Swift de `orbital/foryou/motor.py`. Funciones puras, sin
@@ -15,6 +21,8 @@ public enum Motor {
     static let fatigueRecent = day, fatigueOld = 7 * day
     static let topTenths = 3, discoveryEvery = 5, mosaicMinVideos = 24, rankBucket = 8
     public static let seedsMax = 12, seedRestDays = 5
+    /// FR-5 A: lo de fuera de tus plataformas, a lo más uno de cada tres lugares de su cola (mientras haya de lo otro).
+    static let awayEvery = 3
 
     /// Desfase (segundos) que rige en cada instante. En la app, `TimeZone.secondsFromGMT(for:)`.
     public typealias Zone = (Double) -> Double
@@ -97,16 +105,77 @@ public enum Motor {
         .map(\.4)
     }
 
-    // MARK: el mosaico
-
     public struct Batch<T: MotorTitle> {
         public var top: Bool, items: [T]
-        public init(top: Bool, items: [T]) { self.top = top; self.items = items }
+        /// La plataforma de la lista (`brandOf`); "" si no es de una plataforma.
+        public var brand: String
+        public init(top: Bool, items: [T], brand: String = "", source: String = "") {
+            self.top = top; self.items = items; self.brand = Motor.brandOf(brand: brand, source: source)
+        }
     }
 
+    // MARK: tus plataformas (FR-5 A)
+
+    /// La plataforma de una lista: su `brand`, o la de su id («chart:netflix», «jw:hbo» → «netflix», «hbo»). "" si no es de una.
+    public static func brandOf(brand: String?, source: String?) -> String {
+        if let brand, !brand.isEmpty { return brand }
+        let parts = (source ?? "").split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+        guard parts.count == 2, parts[0] == "chart" || parts[0] == "jw", !parts[1].isEmpty else { return "" }
+        return String(parts[1])
+    }
+
+    /// Dónde se sabe que está cada título ({titleID: plataformas}): la marca de su lista y la `motorBrand` del título.
+    public static func knownPlatforms<T: MotorTitle>(_ batches: [Batch<T>], discovery: [T] = []) -> [String: Set<String>] {
+        var where_: [String: Set<String>] = [:]
+        for b in batches {
+            for i in b.items {
+                for found in [b.brand, i.motorBrand ?? ""] where !found.isEmpty { where_[i.motorID, default: []].insert(found) }
+            }
+        }
+        for i in discovery { if let b = i.motorBrand, !b.isEmpty { where_[i.motorID, default: []].insert(b) } }
+        return where_
+    }
+
+    /// Lo que se sabe que solo está fuera de tus plataformas, menos `keep` (lo tuyo). Sin plataformas, nada.
+    public static func awayFrom(_ where_: [String: Set<String>], platforms: [String], keep: Set<String> = []) -> Set<String> {
+        let mine = Set(platforms)
+        guard !mine.isEmpty else { return [] }
+        return Set(where_.filter { !$0.value.isEmpty && $0.value.isDisjoint(with: mine) && !keep.contains($0.key) }.keys)
+    }
+
+    /// Lo de fuera de tus plataformas según las listas que ya hay (`batches`): lo de las que no son Top (lo tuyo) nunca baja.
+    /// La banda y «Decide por mí» lo usan igual que el mosaico.
+    public static func awayFrom<T: MotorTitle>(_ batches: [Batch<T>], platforms: [String]) -> Set<String> {
+        guard !platforms.isEmpty else { return [] }
+        return awayFrom(knownPlatforms(batches), platforms: platforms, keep: Set(batches.filter { !$0.top }.flatMap { $0.items.map(\.motorID) }))
+    }
+
+    /// Lo de fuera baja sin desaparecer y nunca sube: cada grupo en su orden; uno de fuera entra antes que el siguiente de
+    /// dentro solo si ya iba antes y le toca el 3.º de cada 3 lugares. Acabado lo de dentro, sigue lo de fuera.
+    public static func platformsFirst<T: MotorTitle>(_ items: [T], away: Set<String>) -> [T] {
+        guard !away.isEmpty else { return items }
+        let all = Array(items.enumerated())
+        let inside = all.filter { !away.contains($0.element.motorID) }, outside = all.filter { away.contains($0.element.motorID) }
+        var out: [T] = [], a = 0, b = 0
+        while a < inside.count || b < outside.count {
+            let turn = out.count % awayEvery == awayEvery - 1
+            if b < outside.count, a >= inside.count || (turn && outside[b].offset < inside[a].offset) {
+                out.append(outside[b].element); b += 1
+            } else {
+                out.append(inside[a].element); a += 1
+            }
+        }
+        return out
+    }
+
+    // MARK: el mosaico
+
+    /// `platforms`: las tuyas (FR-5 A); en los Tops y el descubrimiento, lo que se sabe que solo está en otras baja.
     public static func arrangeMosaic<T: MotorTitle>(_ batches: [Batch<T>], games: [T], turn: Int, fatigue: [String: Int],
                                                     watched: Set<String> = [], hidden: [String] = [], discovery: [T] = [],
-                                                    size: Int = 96, perSource: Int = 16) -> [T] {
+                                                    size: Int = 96, perSource: Int = 16, platforms: [String] = []) -> [T] {
+        let away = awayFrom(knownPlatforms(batches, discovery: discovery), platforms: platforms,
+                            keep: Set(batches.filter { !$0.top }.flatMap { $0.items.map(\.motorID) }))
         let hiddenIDs = Set(hidden.map { titleID(key: $0) })
         var seen = Set<String>()
         func fits(_ i: T) -> Bool { let k = i.motorID; return !k.isEmpty && !hiddenIDs.contains(k) && !seen.contains(k) && !watched.contains(k) }
@@ -117,8 +186,9 @@ public enum Motor {
         let fresh = rotated(discovery.filter(fits), turn: turn, fatigue: fatigue, keepRank: false)
         let queues: [String: [T]] = [
             "mine": mine.filter { !topKeys.contains($0.motorID) },
-            "tops": mine.filter { topKeys.contains($0.motorID) } + interleave(batches.filter(\.top).map { take($0.items) }),
-            "fresh": fresh.filter { fatigue[$0.motorID] == nil } + fresh.filter { fatigue[$0.motorID] != nil },
+            "tops": platformsFirst(mine.filter { topKeys.contains($0.motorID) } + interleave(batches.filter(\.top).map { take($0.items) }),
+                                   away: away),
+            "fresh": platformsFirst(fresh.filter { fatigue[$0.motorID] == nil } + fresh.filter { fatigue[$0.motorID] != nil }, away: away),
         ]
         var cursor: [String: Int] = ["mine": 0, "tops": 0, "fresh": 0]
         func peek(_ name: String) -> T? {
@@ -190,11 +260,14 @@ public enum Motor {
         return o[mod(turn, moods.count)]
     }
 
-    public static func bandItems<T: MotorTitle>(_ fits: [T], taken: Set<String>, turn: Int, fatigue: [String: Int], count: Int) -> [T] {
+    /// `away` (FR-5 A, 7 dic 2026): lo que se sabe que solo está fuera de tus plataformas baja con `platformsFirst` antes de
+    /// cortar (`tests/fixtures/motor/plataformas-banda.json`). Vacío, la banda de siempre.
+    public static func bandItems<T: MotorTitle>(_ fits: [T], taken: Set<String>, turn: Int, fatigue: [String: Int], count: Int,
+                                                away: Set<String> = []) -> [T] {
         let t = Set(taken.map { titleID(key: $0) })
         let fresh = rotated(fits.filter { !t.contains($0.motorID) }, turn: turn, fatigue: fatigue, keepRank: false)
         let rest = rotated(fits.filter { t.contains($0.motorID) }, turn: turn, fatigue: fatigue, keepRank: false)
-        return Array((fresh + rest).prefix(count))
+        return Array(platformsFirst(fresh + rest, away: away).prefix(count))
     }
 
     // MARK: «Porque viste»

@@ -269,7 +269,7 @@ struct ScenePayPlans: View {
                     Text(verbatim: cloud.site).recipe(.footnote, color: DS.textMuted)
                     ForEach(["15", "30", "90"], id: \.self) { days in
                         SceneRow(title: Text("\(days) días"), lit: days == "15" && step >= 1) {
-                            Image(systemName: days == "15" && step >= 1 ? "checkmark.circle.fill" : "circle").foregroundStyle(DS.fresh)
+                            DSCheckMark(on: days == "15" && step >= 1)
                         }
                     }
                     Spacer(minLength: 0)

@@ -140,10 +140,7 @@ struct OnboardingPlatforms: View {
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { logoFrames[brand] = $0 }
                 Text(verbatim: name).recipe(.label, color: DS.text).lineLimit(1).minimumScaleFactor(DS.Size.statScale)
                 Spacer(minLength: 0)
-                Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                    .symbolRenderingMode(.palette).foregroundStyle(on ? DS.onPrimary : DS.textMuted, DS.brandMoon)
-                    .font(DS.styled(.body))
-                    .contentTransition(.symbolEffect(.replace))
+                DSCheckMark(on: on)
             }
             .padding(.horizontal, DS.Space.s2)
             .frame(minHeight: DS.Guide.platformTile)

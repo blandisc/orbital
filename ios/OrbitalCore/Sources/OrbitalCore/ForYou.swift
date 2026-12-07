@@ -514,9 +514,14 @@ public actor ForYou {
         // Motor fresco: sin lo que ya viste, Tops y tendencias a lo más el 30 %, rotado por turno y por cansancio.
         let turn = Self.localTurn(clock())
         let watched = await motorWatched()
-        let motorBatches = zip(sources, batches).map { Motor.Batch(top: !Self.isOwnSource($0.0.0), items: $0.1) }
+        // FR-5 A: lo popular de una plataforma en TMDB es de esa plataforma (su `brand`), y Tus plataformas bajan lo de fuera.
+        let tmdbBrands = Set(Tmdb.platforms.map(\.brand))
+        let motorBatches = zip(sources, batches).map {
+            Motor.Batch(top: !Self.isOwnSource($0.0.0), items: $0.1, brand: tmdbBrands.contains($0.0.0) ? $0.0.0 : "", source: $0.0.0)
+        }
         let mosaic = Motor.arrangeMosaic(motorBatches, games: [], turn: turn.number, fatigue: impressions.fatigue(turnStart: turn.start),
-                                         watched: watched, hidden: Array(dismissed), size: Self.mosaicSize, perSource: Self.mosaicPerSource)
+                                         watched: watched, hidden: Array(dismissed), size: Self.mosaicSize, perSource: Self.mosaicPerSource,
+                                         platforms: Taste.platforms(kv))
         if !mosaic.isEmpty { kv.set(Self.mosaicKey, data: try? JSONEncoder().encode(mosaic.map(SavedSuggestion.init))) }
         return mosaic
     }
