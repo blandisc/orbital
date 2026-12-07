@@ -130,8 +130,9 @@ public final class DecideModel: ObservableModel {
     var shown = Set<String>()
     /// Las candidatas en el orden de esta vuelta.
     var order: [Suggestion] = []
-    /// FR-5 A (7 dic 2026): lo que se sabe que solo está fuera de tus plataformas (`ParaTiModel.platformsAway`). Cada revuelto
-    /// lo baja con `Motor.platformsFirst`, como el mosaico: no desaparece y lo tuyo nunca baja. Vacío, el revuelto de siempre.
+    /// FR-5 A (7 dic 2026): lo que se sabe que solo está fuera de tus plataformas (`ParaTiModel.platformsAway`). Baja con
+    /// `Motor.platformsFirst` DESPUÉS del tiempo (`search`, como `Motor.decidePick` y `decide.pick` de la TV): primero lo que
+    /// cabe, y entre eso lo tuyo adelante. No desaparece y lo tuyo nunca baja. Vacío, el revuelto de siempre.
     public var away: Set<String> = []
     /// Lo que tu historial de Trakt dice que ya viste (se pide una vez por hoja).
     var watched: Set<String>?
@@ -277,7 +278,7 @@ public final class DecideModel: ObservableModel {
     public func quick() async {
         kindMemory = [:]
         let following = pool.filter { $0.reason == .watching }.shuffled()
-        order = Motor.platformsFirst(following + pool.filter { $0.reason != .watching }.shuffled(), away: away)
+        order = following + pool.filter { $0.reason != .watching }.shuffled()
         // Los carteles de las primeras candidatas empiezan a bajar ya (mientras se decide).
         if let warm = warmPosters { let first = order.prefix(Self.trio * 3).map(\.poster); Task { await warm(first) } }
         await prepare()
@@ -469,7 +470,7 @@ public final class DecideModel: ObservableModel {
         dropUpcoming()
         shown = []
         exhausted = false
-        order = Motor.platformsFirst(candidatesPool.shuffled(), away: away)
+        order = candidatesPool.shuffled()
         if filters.minRating > 0, filters.ratingSources.contains(.tmdb) { rateWithTMDBInBackground(order) }
         if fame != .any { fetchFameInBackground() }
         if minLetterboxd > 0 { fetchLetterboxdInBackground() }

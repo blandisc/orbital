@@ -91,13 +91,26 @@ final class MotorFixtureTests: XCTestCase {
     /// FR-5 A en la banda «Para esta noche» y en «Decide por mí» (`plataformas-banda.json`, lo escribió primero el iPhone).
     func testPlataformasBandaYDecide() throws {
         let all = try cases("plataformas-banda")
-        XCTAssertEqual(all.count, 8)
+        XCTAssertEqual(all.count, 10)
         for (name, i, e) in all {
             let away = Motor.awayFrom(Self.batches(i), platforms: Self.platforms(i))
             XCTAssertEqual(away.sorted { Array($0.utf8).lexicographicallyPrecedes(Array($1.utf8)) }, (e["away"]?.array ?? []).compactMap(\.string), name)
             if i["kind"]?.string == "decide" {
                 let order = (i["order"]?.array ?? []).map { Item(.object(["key": $0])) }
                 XCTAssertEqual(Motor.platformsFirst(order, away: away).map(\.key), (e["order"]?.array ?? []).compactMap(\.string), name)
+                continue
+            }
+            if i["kind"]?.string == "decide-time" {   // el tiempo primero, las plataformas después (7 dic 2026)
+                let order = (i["order"]?.array ?? []).map { Item(.object(["key": $0])) }
+                let minutes = i["minutes"]
+                let time = i["time"]?.string ?? ""
+                func fits(_ m: Int?) -> Bool {
+                    guard let m, m > 0 else { return time != "short" }
+                    return time == "short" ? m <= 35 : time == "hour" ? m <= 75 : true
+                }
+                let got = Motor.decidePick(order, minutes: { minutes?[$0.key]?.intValue }, fits: fits,
+                                           count: i["count"]?.intValue ?? 0, away: away)
+                XCTAssertEqual(got.map(\.key), (e["picks"]?.array ?? []).compactMap(\.string), name)
                 continue
             }
             let fatigue = Motor.fatigueMap(impressions(i["impressions"]), turnStart: i["turn"]?["start"]?.doubleValue ?? 0)

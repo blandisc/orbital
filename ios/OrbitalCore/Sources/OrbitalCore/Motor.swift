@@ -152,13 +152,15 @@ public enum Motor {
 
     /// Lo de fuera baja sin desaparecer y nunca sube: cada grupo en su orden; uno de fuera entra antes que el siguiente de
     /// dentro solo si ya iba antes y le toca el 3.º de cada 3 lugares. Acabado lo de dentro, sigue lo de fuera.
-    public static func platformsFirst<T: MotorTitle>(_ items: [T], away: Set<String>) -> [T] {
+    /// `from`: el lugar donde empieza (Decide elige de uno en uno: `platformsFirst(resto, from: k).first` es el k-ésimo de
+    /// `platformsFirst(todo)` si los k primeros ya salieron).
+    public static func platformsFirst<T: MotorTitle>(_ items: [T], away: Set<String>, from: Int = 0) -> [T] {
         guard !away.isEmpty else { return items }
         let all = Array(items.enumerated())
         let inside = all.filter { !away.contains($0.element.motorID) }, outside = all.filter { away.contains($0.element.motorID) }
         var out: [T] = [], a = 0, b = 0
         while a < inside.count || b < outside.count {
-            let turn = out.count % awayEvery == awayEvery - 1
+            let turn = (from + out.count) % awayEvery == awayEvery - 1
             if b < outside.count, a >= inside.count || (turn && outside[b].offset < inside[a].offset) {
                 out.append(outside[b].element); b += 1
             } else {
@@ -166,6 +168,26 @@ public enum Motor {
             }
         }
         return out
+    }
+
+    /// «Decide por mí» (FR-5 A con tiempo, 7 dic 2026; `decide.pick` de la TV, casos «decide-time» de plataformas-banda.json):
+    /// del revuelto ya filtrado por ánimo, lo que cabe pasa por `platformsFirst` y se corta a `count`; si faltan, lo que no
+    /// cabe también pasa por `platformsFirst` y luego va de la más corta a la más larga (estable; sin duración, al final).
+    /// Las plataformas van DESPUÉS del tiempo: antes lo de fuera sin duración (los Tops) «cabía» y se quedaba adelante.
+    public static func decidePick<T: MotorTitle>(_ order: [T], minutes: (T) -> Int?, fits: (Int?) -> Bool, count: Int,
+                                                 away: Set<String>) -> [T] {
+        let picked = Array(platformsFirst(order.filter { fits(minutes($0)) }, away: away).prefix(count))
+        return Array((picked + closestFirst(order.filter { !fits(minutes($0)) }, minutes: minutes, away: away)).prefix(count))
+    }
+
+    /// Lo que no cabe: `platformsFirst` y luego de la más corta a la más larga (sin duración = 10000; empate, su lugar).
+    public static func closestFirst<T: MotorTitle>(_ items: [T], minutes: (T) -> Int?, away: Set<String>) -> [T] {
+        platformsFirst(items, away: away).enumerated()
+            .sorted { a, b in
+                let x = minutes(a.element).flatMap { $0 > 0 ? $0 : nil } ?? 10_000, y = minutes(b.element).flatMap { $0 > 0 ? $0 : nil } ?? 10_000
+                return x != y ? x < y : a.offset < b.offset
+            }
+            .map(\.element)
     }
 
     // MARK: el mosaico
