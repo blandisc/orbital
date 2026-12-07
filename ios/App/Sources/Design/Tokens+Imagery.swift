@@ -12,6 +12,10 @@ extension DS {
         /// Dónde empieza el velo sobre el arte, dónde llega a medio y (al pie) a fondo.
         static let scrimStart = DesignTokens.Backdrop.scrimStart, scrimMid = DesignTokens.Backdrop.scrimMid
         static let artFadeStart = DesignTokens.Backdrop.artFadeStart
+        /// VH-A (Fernando, 7 dic 2026): el velo del pie del destacado de Inicio, contado desde abajo. Solo la franja del texto se
+        /// oscurece (0,88 al pie, 0,55 al 32 %, nada desde el 62 %); la parte de arriba del arte queda igual. Con el velo parejo
+        /// el porqué y los datos quedaban en 4,24:1 sobre pósters claros (A1 pide 4,5). Como el pie del destacado de la TV.
+        static let heroFootVeil = (foot: 0.88, mid: 0.55, midAt: 0.32, clearAt: 0.62)
         /// Un segundo brillo del mismo tono, abajo a un lado: lo de debajo del destacado no queda en negro liso.
         static let lowGlow: Double = 0.22
         static let lowGlowCenter = UnitPoint(x: 0.85, y: 0.75)

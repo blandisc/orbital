@@ -297,7 +297,7 @@ struct RepisaCollectionView: View {
             Spacer(minLength: 0)
             // «Ver» la reproduce; tocar el resto del renglón abre su ficha (Fernando, 31 oct 2026).
             Button { watch(item) } label: { Label("Ver", systemImage: "play.fill").fontWeight(DS.Weight.strong) }
-                .dsSolidPrimaryButton(shape: .capsule)   // en línea, dentro de un renglón: cápsula
+                .dsPrimaryButton(shape: .capsule)   // en línea, dentro de un renglón: cápsula
         }
         .contentShape(Rectangle())
         .onTapGesture { onOpenTitle(route(item)) }
@@ -335,7 +335,7 @@ struct RepisaCollectionView: View {
             .accessibilityIdentifier("repisa-open-title")
             HStack(spacing: DS.Space.s2) {
                 Button { picked = nil; watch(item) } label: { Label("Ver", systemImage: "play.fill").fontWeight(DS.Weight.strong).frame(maxWidth: .infinity) }
-                    .dsSolidPrimaryButton().dsControlSize(.large)
+                    .dsPrimaryButton(shape: .roundedRectangle(radius: DS.Radius.lg)).dsControlSize(.large)
                 if !seen, item.episode == nil {   // un capítulo no se marca desde aquí: aún no se cuenta su avance
                     Button { askNext = suggestion(item); picked = nil } label: { Text("Ya la vi").frame(maxWidth: .infinity) }
                         .dsGlassButton().buttonBorderShape(.capsule).dsControlSize(.large)

@@ -45,7 +45,7 @@ struct ContinueAction: View {
                 SplitPlayButton(title: label, version: version, enabled: enabled, play: play)
             } else {
                 Button(action: play) { label }
-                    .dsSolidPrimaryButton().disabled(!enabled)
+                    .dsPrimaryButton(shape: .roundedRectangle(radius: DS.Radius.lg)).disabled(!enabled)
                     .accessibilityIdentifier("title-play")
                     .coachAnchor("title-play")   // F3: el aviso con foco de la ficha señala este botón
             }

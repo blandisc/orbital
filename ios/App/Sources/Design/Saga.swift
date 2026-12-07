@@ -184,7 +184,7 @@ struct SagaNextHero: View {
                 }
                 Spacer(minLength: 0)
                 Button(action: play) { Label("Ver la que sigue", systemImage: "play.fill") }
-                    .dsSolidPrimaryButton(shape: .capsule)
+                    .dsPrimaryButton(shape: .capsule)
                     .accessibilityIdentifier("saga-play")
             }
             .onArt()

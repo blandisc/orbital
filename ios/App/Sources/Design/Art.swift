@@ -46,6 +46,8 @@ struct BleedArt<Content: View>: View {
     /// Un fondo ancho en un marco alto va completo arriba, sin recortarse hacia una orilla (`ArtFit.wholeTop`): el panel de la
     /// ficha en la Mac.
     var keepsWide = false
+    /// El destacado de Inicio: la franja del texto, más oscura (VH-A, `ArtVeil(kind: .heroFoot)`).
+    var footVeil = false
     @ViewBuilder var content: Content
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -99,6 +101,7 @@ struct BleedArt<Content: View>: View {
         // El velo sube hasta donde empieza el texto: rótulo, logo y datos se leen aunque el arte sea claro.
         breathing(aspect: aspect)
             .overlay(ArtVeil(at: DS.Backdrop.scrimStart))
+            .overlay { if footVeil { ArtVeil(kind: .heroFoot).allowsHitTesting(false).accessibilityHidden(true) } }
             .overlay(alignment: .top) {
                 if !fadesTop { ArtVeil(kind: .top, at: 1).frame(height: DS.TitleHero.topVeil).allowsHitTesting(false).accessibilityHidden(true) }
             }

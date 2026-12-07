@@ -7,11 +7,9 @@ final class ContrasteSobreArteUITests: XCTestCase {
 
     /// Defectos heredados (7 dic 2026), «pantalla · pieza»: no hacen fallar la prueba mientras se arreglan; la lista solo baja.
     /// Al arreglar uno, se quita de aquí. Nunca se agrega uno nuevo para callar la prueba.
-    /// - Inicio: el porqué turquesa de la portada sobre el arte (4,24 y 4,35:1), defecto real.
     /// - Mosaico y Juegos: medición dudosa (el mosaico se mueve entre las dos aperturas y «Pasea por tus 96» no usa receta, así
     ///   que no se esconde); hay que darle a esas piezas `-ds-sin-texto` antes de juzgarlas.
     static let heredados: Set<String> = [
-        "Inicio · portada · En tendencia esta semana, Duna, Película", "Inicio · portada · En tendencia esta semana",
         "Para ti · puerta del mosaico · Explorar", "Para ti · puerta del mosaico · Pasea por tus 96",
         "Juegos · portada · Lo último que jugaste, Luigi's Mansion 3",
     ]

@@ -27,7 +27,7 @@ struct SplitPlayButton<Title: View>: View {
     private func row(_ shown: Text) -> some View {
         HStack(spacing: 0) {
             Button(action: play) { title.frame(maxHeight: .infinity) }
-                .dsSolidPrimaryButton(shape: .roundedRectangle(radius: .zero)).disabled(!enabled)
+                .dsPrimaryButton(shape: .roundedRectangle(radius: .zero)).disabled(!enabled)
                 .accessibilityIdentifier("title-play")
                 .coachAnchor("title-play")   // F3: el aviso con foco de la ficha señala este lado
             Button(action: version.open) {
@@ -44,7 +44,7 @@ struct SplitPlayButton<Title: View>: View {
             }
             // Mientras se busca no se apaga (apagado, el sistema la pintaba de otro gris): el toque no hace nada todavía.
             // Los dos lados se apagan juntos: uno gris y otro blanco se ve roto (regla «Un botón, un estado»).
-            .dsSolidPrimaryButton(shape: .roundedRectangle(radius: .zero)).disabled(!enabled)
+            .dsPrimaryButton(shape: .roundedRectangle(radius: .zero)).disabled(!enabled)
             .accessibilityLabel(version.accessibilityLabel)
             .accessibilityIdentifier("title-sources")
             .overlay(alignment: .leading) { divider }
