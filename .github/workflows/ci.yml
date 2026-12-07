@@ -49,9 +49,14 @@ jobs:
         run: node --test tests/web/*.test.mjs
 
       - name: Pruebas de humo en un navegador (Playwright)
+        # Con Edge, el navegador de la TV (su kiosco es Edge), no con el Chromium 130 de Playwright 1.48: ese no entiende
+        # `text-box` (Chromium 133+), que recorta la letra de las teclas a su mayúscula, y las guardias de aire (G1) fallaban
+        # solo aquí (dic 2026). windows-latest trae Edge.
+        env:
+          ORBITAL_SMOKE_BROWSER: msedge
         run: |
           python -m pip install playwright==1.48.0
-          python -m playwright install chromium
+          (Get-Item "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe").VersionInfo.ProductVersion
           python -m pytest -q tests/smoke
 
       - name: Ejemplos compartidos Python a Swift al día (tests/fixtures/ios)
