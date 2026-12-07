@@ -169,6 +169,12 @@
   --leading-title: 1.3;
   --leading-normal: 1.35;
   --leading-relaxed: 1.5;
+  /* G1 (7 dic 2026): el aire se mide desde la tinta (de lo alto de la mayúscula a la línea base). En Inter, el renglón sin
+     interlineado mide 1,21 em y sobre la mayúscula quedan 0,242 em (lo mismo que baja la cola de la g: por eso Inter centra
+     por la mayúscula). Lo que un título de dos renglones con recorte (line-clamp) guarda sobre su mayúscula: */
+  --font-content: 1.21;
+  --font-over-cap: .242;
+  --cap-room-title: calc(((var(--leading-title) - var(--font-content)) / 2 + var(--font-over-cap)) * 1em);
   --tracking-display: -.035em;
   --tracking-tight: -.015em;
   --tracking-label: .025em; /* letras chicas y en negrita: glifos, «Abierto» */
