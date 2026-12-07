@@ -96,14 +96,18 @@ def test_resolve_imdb_without_tmdb_uses_cinemeta():
     assert charts.resolve_imdb("Unabomber", "movie", tmdb=None, cinemeta=None) is None  # sin ninguna fuente
 
 
-def test_netflix_entries_only_keeps_what_resolves_to_imdb():
+def test_netflix_entries_keep_every_rank_even_the_unidentified():
+    """T10-1 B (Fernando, 6 dic 2026: nunca renumerar): lo que no se identifica se queda con su nombre y sin IMDb."""
     class FakeCinemeta:
         def search(self, kind, query):
             return [{"id": "tt9999001", "name": "Below"}] if query == "Below" else []  # el resto no se encuentra
 
     entries = charts.netflix_entries("MX", "series", open_url=_pages(), cinemeta=FakeCinemeta())
-    assert [e["title"] for e in entries] == ["Below"]  # se busca sin «: Limited Series»
-    assert entries[0]["imdb"] == "tt9999001" and entries[0]["rank"] == 1
+    found = [e for e in entries if e["imdb"]]
+    assert [e["title"] for e in found] == ["Below"]  # se busca sin «: Limited Series»
+    assert found[0]["imdb"] == "tt9999001" and found[0]["rank"] == 1
+    assert [e["rank"] for e in entries] == list(range(1, len(entries) + 1))  # los diez puestos, con su número
+    assert all(e["title"] for e in entries)
 
 
 # ---------------------------------------------------------------- JustWatch
@@ -208,4 +212,15 @@ def test_netflix_entries_list_a_series_once_in_its_best_rank(monkeypatch):
     monkeypatch.setattr(charts, "fetch_netflix_top10", lambda region, kind, open_url=None: rows)
     monkeypatch.setattr(charts, "resolve_imdb", lambda title, kind, **kw: "tt1" if title.startswith("Wednesday") else "tt2")
     entries = charts.netflix_entries("MX", "series")
-    assert [(e["imdb"], e["rank"]) for e in entries] == [("tt1", 1), ("tt2", 2)]
+    assert [(e["imdb"], e["rank"], bool(e.get("repeat"))) for e in entries] == [("tt1", 1, False), ("tt2", 2, False), ("tt1", 3, True)]
+
+
+def test_ranked_gaps_keep_the_official_number_and_the_name():
+    """T10-1 B: los puestos sin póster (sin identificar, otra temporada o «No me interesa») llevan su número y su nombre; la
+    otra temporada, con su temporada («Wednesday: Season 1»)."""
+    entries = [{"title": "A", "rank": 1, "imdb": "tt1"}, {"title": "Monstruo", "rank": 2, "imdb": None},
+               {"title": "Wednesday", "full_title": "Wednesday: Season 1", "rank": 3, "imdb": "tt1", "repeat": True},
+               {"title": "Quitada", "rank": 4, "imdb": "tt4"}, {"title": "B", "rank": 5, "imdb": "tt5"}]
+    assert charts.ranked_gaps(entries, {1, 5}) == [{"rank": 2, "title": "Monstruo"}, {"rank": 3, "title": "Wednesday: Season 1"},
+                                                  {"rank": 4, "title": "Quitada"}]
+    assert charts.ranked_gaps(entries, {1, 2, 3, 4, 5}) == []

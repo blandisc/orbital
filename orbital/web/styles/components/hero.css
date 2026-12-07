@@ -102,6 +102,9 @@
 .hero--steady .hero__content { flex: 0 1 auto; max-height: none; }
 .hero--steady .hero__content > .hero__title { flex-shrink: 1; min-height: calc(var(--type-hero) * var(--leading-tight)); } /* sin logo, el nombre cede igual */
 .hero--steady .hero__title { height: 6rem; margin: var(--space-2) 0 var(--space-4); display: -webkit-box; align-content: end; }
+/* Un nombre largo sin logo (un puesto del Top 10 sin póster, T10-1 B) no cabe en dos renglones en esa caja: asomaba la punta del
+   segundo. Va en uno, con «…» (completo en su tarjeta y en la búsqueda). */
+.hero--steady .hero__title--long { display: block; white-space: nowrap; text-overflow: ellipsis; }
 .hero--steady .hero__facts:empty::before { content: "\200b"; } /* sin datos: el renglón queda, vacío */
 :is([data-text-size="large"], [data-text-size="xlarge"]) .hero--steady :is(.hero__logo, .hero__title) { height: 5rem; margin: var(--space-2) 0; }
 /* Todo · Películas · Series (pestañas de texto) arriba del porqué, como la franja del Inicio del iPhone. */

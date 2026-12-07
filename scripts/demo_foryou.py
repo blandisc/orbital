@@ -597,13 +597,18 @@ def install(catalog) -> None:
     fy._season_bundle = season_bundle
 
     # El Top 10 de Netflix y lo más visto por plataforma (JustWatch), sin internet: puestos, sube y baja y «Nuevo».
+    # T10-1 B: un puesto que no se pudo identificar (sin IMDb) llega con su nombre y sin `imdb`, como de Netflix de verdad.
     def chart(keys, kind):
         pool = S if kind == "series" else M
         moves = [None, 2, -1, 0, 3, -2, None, 1, 0, -4]
-        return [{**pool[k], "rank": n + 1, "movement": moves[n] if moves[n] is not None else None, "new": moves[n] is None}
-                for n, k in enumerate(keys) if k in pool][:10]
+        return [{**(pool[k] if k in pool else {"title": k, "imdb": None}), "rank": n + 1, "movement": moves[n], "new": moves[n] is None}
+                for n, k in enumerate(keys)][:10]
 
-    top = {"series": ["stranger", "wednesday", "squid", "blackmirror", "dark", "andor", "shogun", "bear", "silo", "tlou"],
+    # El 4 y el 7 de series no se identifican (como en la TV el 6 dic 2026): sus huecos llevan su nombre.
+    top = {"series": ["stranger", "wednesday", "squid", "Monstruo: La historia de Ed Gein", "dark", "andor",
+                      "Salish's 12 Games of Christmas", "bear", "silo", "tlou"],
            "movie": ["glass", "dune2", "oppen", "inside2", "batman", "past", "spider", "poor", "br", "inter"]}
     charts_api.netflix_entries = lambda region, kind, **_: chart(top[kind], kind)
-    charts_api.fetch_justwatch_chart = lambda brand, region, kind, **_: chart(list(reversed(top[kind])), kind)
+    # JustWatch trae su IMDb: lo que no lo tiene no entra y el puesto es el lugar dentro de la plataforma (sin huecos).
+    charts_api.fetch_justwatch_chart = lambda brand, region, kind, **_: [
+        {**e, "rank": n + 1} for n, e in enumerate(e for e in chart(list(reversed(top[kind])), kind) if e.get("imdb"))]

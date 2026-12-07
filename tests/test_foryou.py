@@ -260,6 +260,21 @@ def test_netflix_top10_and_justwatch_lists_bring_rank_and_why(make_foryou, monke
     assert fy.list_items("jw:disney", "series") == []  # esa plataforma no trajo series: queda vacía, no tumba nada
 
 
+def test_netflix_top10_keeps_the_rank_and_name_of_what_has_no_poster(make_foryou, monkeypatch):
+    """T10-1 B (Fernando, 6 dic 2026): el Top 10 nunca se renumera. Lo que no se identificó, otra temporada de una serie que ya
+    está y lo que quitaste con «No me interesa» dejan su puesto con su nombre (`gaps`); lo que ya viste se queda (el Top 10 es
+    de afuera: «lo visto fuera» es del mosaico y la banda)."""
+    fy = make_foryou(trakt_keys=False)
+    monkeypatch.setattr(charts, "netflix_entries", lambda region, kind, **kw: [
+        {"imdb": "tt1", "title": "Uno", "rank": 1, "weeks": 1}, {"imdb": None, "title": "Sin ficha", "rank": 2, "weeks": 1},
+        {"imdb": "tt3", "title": "Tres", "rank": 3, "weeks": 1}, {"imdb": "tt4", "title": "Cuatro", "rank": 4, "weeks": 1},
+        {"imdb": "tt1", "title": "Uno", "full_title": "Uno: Season 1", "rank": 5, "weeks": 1, "repeat": True}])
+    fy.services.state.dismiss("video:tt3")
+    payload = fy.list_payload("chart:netflix", "series")
+    assert [(i["rank"], i["title"]) for i in payload["items"]] == [(1, "Uno"), (4, "Cuatro")]
+    assert payload["gaps"] == [{"rank": 2, "title": "Sin ficha"}, {"rank": 3, "title": "Tres"}, {"rank": 5, "title": "Uno: Season 1"}]
+
+
 def test_tmdb_platform_backup_always_comes_with_what_its_ranked_list_covers(make_foryou, net, monkeypatch):
     """El respaldo de TMDB va siempre (si JustWatch trae películas pero no series, con «Series» no quedaba nada de la
     plataforma), con `fallback_for` y `covered`: lo que su lista con puesto ya trae, sin salir a internet."""

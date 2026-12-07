@@ -105,7 +105,7 @@ export const isSeries = (item) => item?.source === "cinemeta" && String(item?.id
 
 /** Las apps y la multimedia no muestran "Sin jugar todavía". */
 export const isGame = (item) => !!item && !isWatchable(item) && item.category !== "media" && item.category !== "apps" && item.source !== "genre"
-  && item.source !== "collection" && item.source !== "coming";
+  && item.source !== "collection" && item.source !== "coming" && item.source !== "search"; // «Buscar» (y un puesto del Top 10 sin póster) no es un juego
 
 /** EN5: lo que hace la campana de un estreno: «Avísame» o, ya pedido, «Quitar el aviso». */
 export const remindAction = (item) => (item?.coming?.reminded ? "Quitar el aviso" : "Avísame");

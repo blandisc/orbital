@@ -36,6 +36,26 @@ export function curatedItem(item, { rowTitle = null } = {}) {
 }
 
 /**
+ * T10-1 B (Fernando, 6 dic 2026): un puesto del Top 10 sin póster (Orbital no lo identificó, es otra temporada de una serie que
+ * ya está o lo quitaste con «No me interesa») conserva su número oficial y lleva una tarjeta con su nombre; A (el clic o el
+ * dedo) lo busca. Nunca se renumera: 1, 2, 3, 4 (el nombre), 5…
+ */
+export function rankGapItem(gap, { kind = "series", list = "top10" } = {}) {
+  return {
+    id: `search:${list}:${kind}:${gap.rank}`, source: "search", query: gap.title, title: gap.title, rank: gap.rank, kind,
+    subtitle: "Buscar", gap: true,
+    extra: { kind, eyebrow: `N.º ${gap.rank}`, description: "No lo encontré en el catálogo: búscalo por su nombre." },
+  };
+}
+
+/** Un ranking con sus huecos (T10-1 B): los títulos y las tarjetas con nombre, en el orden de sus puestos (hasta `limit`). */
+export function withRankGaps(items, gaps = [], { kind, list, limit = 10 } = {}) {
+  const taken = new Set(items.map((i) => i.rank).filter(Number.isInteger));
+  const holes = (gaps || []).filter((g) => Number.isInteger(g?.rank) && g.title && !taken.has(g.rank)).map((g) => rankGapItem(g, { kind, list }));
+  return [...items, ...holes].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity)).slice(0, limit);
+}
+
+/**
  * Estantes por género (lo más visto de cada uno en el catálogo de Stremio), al final de la curaduría. Los mismos 19 del
  * iPhone en su orden (31 oct 2026: antes 10); «Musical» solo va en el iPhone, porque el catálogo de Stremio no lo tiene.
  */

@@ -34,7 +34,8 @@ export function gameMenu(item, { running = null, phone = false, page = false, tr
   if (!item) return null;
   const isOpen = running?.id === item.id;
   if (item.source === "search") {
-    return { title: item.title, options: [{ icon: "search", label: "Buscar", command: { type: "launch", id: item.id } }] };
+    // T10-1 B: un puesto del Top 10 sin póster busca su nombre (lo mismo que A).
+    return { title: item.title, options: [{ icon: "search", label: "Buscar", command: item.query ? { type: "search", query: item.query } : { type: "launch", id: item.id } }] };
   }
   const options = isOpen
     ? [

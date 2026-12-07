@@ -285,3 +285,30 @@ test("cada fila abre con algo nuevo: lo que ya abrió una fila de arriba baja al
   assert.deepEqual(ids(rows[2]), ["b", "c", "a0", "a1"]);
   assert.deepEqual(ids(rows[3]), ["d", "b"]);
 });
+
+test("T10-1 B: el Top 10 nunca se renumera; un puesto sin póster lleva su nombre y A lo busca", async () => {
+  const { mediaRows, keyOf } = await plan();
+  const all = items(keyOf);
+  all[keyOf("chart:netflix", "series")] = [v("n1", "series", { rank: 1 }), v("n2", "series", { rank: 2 }), v("n3", "series", { rank: 3 }),
+    v("n5", "series", { rank: 5 })];
+  const gaps = { [keyOf("chart:netflix", "series")]: [{ rank: 4, title: "Monstruo: La historia de Ed Gein" }, { rank: 2, title: "Repetido" }] };
+  const row = mediaRows(LISTS, all, { gaps }).find((r) => r.id === "curated:top10");
+  assert.deepEqual(row.items.map((i) => i.rank), [1, 2, 3, 4, 5]); // el 2 ya tiene póster: su hueco no entra
+  const hole = row.items[3];
+  assert.equal(hole.title, "Monstruo: La historia de Ed Gein");
+  assert.equal(hole.source, "search"); // A, el clic o el dedo: lo busca (launching.js · gameMenu)
+  assert.equal(hole.query, "Monstruo: La historia de Ed Gein");
+  assert.equal(hole.image, undefined); // sin póster: la tarjeta con su nombre
+  // Sin huecos, la fila es la de siempre.
+  assert.deepEqual(mediaRows(LISTS, items(keyOf)).find((r) => r.id === "curated:top10").items.map((i) => i.rank), [1, 2, 3]);
+});
+
+test("T10-1 B: en Opciones, un puesto sin póster también busca su nombre", async () => {
+  const { gameMenu } = await import("../../orbital/web/js/core/menus.js");
+  const { rankGapItem } = await import("../../orbital/web/js/core/curation.js");
+  const { primaryLabel, isGame } = await import("../../orbital/web/js/core/library.js");
+  const hole = rankGapItem({ rank: 7, title: "Salish's 12 Games of Christmas" });
+  assert.deepEqual(gameMenu(hole).options.map((o) => o.command), [{ type: "search", query: "Salish's 12 Games of Christmas" }]);
+  assert.equal(primaryLabel(hole), "Buscar");
+  assert.equal(isGame(hole), false); // el destacado no dice «Sin jugar todavía»
+});

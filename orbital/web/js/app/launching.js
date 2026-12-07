@@ -228,7 +228,7 @@ export function createLaunching({ state, ui, current, openMenu, openTitle, openS
       return;
     }
     if (inFlight) return sound.play("error"); // ya se está abriendo algo: un «no» suave, no silencio
-    if (item.source === "search") return openSearch();
+    if (item.source === "search") return openSearch(item.query || ""); // T10-1 B: un puesto del Top 10 sin póster busca su nombre
     // Seguir viendo: A pone el episodio en el que ibas, directo (como Netflix). Y abre la ficha.
     const watchExtra = item.extra;
     if (item.source === "stremio" && watchExtra?.video_id && ["movie", "series"].includes(watchExtra.kind)) {

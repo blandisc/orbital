@@ -64,7 +64,7 @@ import { createFilterPanel } from "./components/filter-panel.js";
 import { createState } from "./core/store.js";
 import { createDeferred } from "./core/deferred.js";
 import { storage } from "./core/storage.js";
-import { curatedItem, GENRE_SHELVES, genreRows, pickArt, spotlightRow } from "./core/curation.js";
+import { curatedItem, GENRE_SHELVES, genreRows, pickArt, spotlightRow, withRankGaps } from "./core/curation.js";
 import { namedRows, onNameLearned } from "./core/title-names.js";
 import { becauseSeed, fetchPlan, GROUPS, groupJump, itemsOf, keyOf, unkeyOf, mediaRows, miMediaItem, stageJump, stageSide } from "./core/media-plan.js";
 import { genres as genreNames } from "./core/format.js";
@@ -1128,6 +1128,7 @@ function wantCuration() {
 }
 let mediaLists = [];
 const mediaItems = {}; // keyOf(lista, tipo) → títulos
+const mediaGaps = {}; // T10-1 B: keyOf(lista, tipo) → [{rank, title}] (los puestos de un ranking sin póster, con su nombre)
 const mediaYears = {}; // year:AAAA → películas de ese año (se piden al verlas)
 let mediaGenres = {};
 let yearsLoaded = 0;
@@ -1235,7 +1236,7 @@ function chooseBecause(imdb) {
 
 /** Solo la fila de «Porque viste»: rehacer toda la biblioteca por cada título que recorrías era lo que volvía lento el carrusel. */
 function refreshBecauseRow() {
-  const next = mediaRows(mediaLists, mediaItems, { filter: mediaFilter, years: mediaYears, becauseChoice: becauseChoice(), unseeded: unseeded() })
+  const next = mediaRows(mediaLists, mediaItems, { filter: mediaFilter, years: mediaYears, becauseChoice: becauseChoice(), unseeded: unseeded(), gaps: mediaGaps })
     .find((row) => row.id === "curated:because");
   const at = state.rows?.findIndex((row) => row.id === "curated:because") ?? -1;
   if (!next || at < 0 || state.section !== "media") return buildCuration();
@@ -1251,6 +1252,7 @@ const mediaHeads = {}; // título de verdad de un género o una temporada (el a�
 const fetchList = async (id, kind) => {
   const res = await api.forYouList(id, kind).catch(() => ({ items: [] }));
   if (res?.title) mediaHeads[id] = { title: res.title, meta: res.meta || "" };
+  if (res?.gaps) mediaGaps[keyOf(id, kind)] = res.gaps; // T10-1 B
   return res?.items || [];
 };
 /** Varias listas en una sola petición (antes, una por estante: ~70 al arrancar). `key` dice dónde va cada una. */
@@ -1260,6 +1262,7 @@ async function fetchMany(wanted, into = mediaItems, key = (l) => keyOf(l.id, l.k
   for (const l of res.lists || []) {
     if (l.title) mediaHeads[l.id] = { title: l.title, meta: l.meta || "" };
     into[key(l)] = l.items || [];
+    if (into === mediaItems) mediaGaps[key(l)] = l.gaps || []; // T10-1 B: los puestos del Top 10 sin póster
   }
 }
 /** Lo de arriba primero (Destacados, lo general, Porque viste, lo nuevo, las plataformas); las colecciones, después. */
@@ -1324,7 +1327,7 @@ function buildCuration() {
   const spotlight = spotlightRow(spot, Object.fromEntries(spot.map((l) => [l.id, itemsOf(mediaItems, l)])));
   const genres = genreRows(mediaGenres)[0];
   // Sin la fila «Lo que pediste» (Fernando, 24 nov 2026: «no sirve ahí»); lo pedido sigue en Ajustes › Cuentas › «Tus pedidos».
-  applyCuration([...downloadsRow(), ...(spotlight ? [{ ...spotlight, group: "spotlight" }] : []), ...decideRow(), ...mediaRows(mediaLists, mediaItems, { filter: mediaFilter, years: mediaYears, becauseChoice: becauseChoice(), unseeded: unseeded() }),
+  applyCuration([...downloadsRow(), ...(spotlight ? [{ ...spotlight, group: "spotlight" }] : []), ...decideRow(), ...mediaRows(mediaLists, mediaItems, { filter: mediaFilter, years: mediaYears, becauseChoice: becauseChoice(), unseeded: unseeded(), gaps: mediaGaps }),
     ...(genres?.id === "curated:genres" ? [{ ...genres, group: "genres" }] : [])]);
 }
 
@@ -1358,7 +1361,10 @@ function openCollection(item) {
   if (c.type === "platform") {
     ui.listScreen.open({ id: `platform:${c.brand}`, title: c.name, meta: "Lo más visto de la semana y de hoy", media: { logo: c.logo },
       tabs: c.hub.rankings.map((r) => ({ id: `${r.listId}:${r.kind}`, label: r.label, ranked: r.ranked, brand: c.brand,
-        load: () => cached(r.listId, r.kind).then((items) => items.map(curatedItem)) })) });
+        // T10-1 B: un ranking abierto también conserva sus puestos sin póster, con su nombre.
+        load: () => cached(r.listId, r.kind).then((items) => (r.ranked
+          ? withRankGaps(items.map(curatedItem), mediaGaps[keyOf(r.listId, r.kind)], { kind: r.kind, list: r.listId })
+          : items.map(curatedItem))) })) });
     return renderHints();
   }
   const l = c.list || {};
@@ -1644,6 +1650,7 @@ async function openListItem(item) {
     }
     return;
   }
+  if (item.source === "search") return openSearch(item.query || ""); // T10-1 B: un puesto sin póster busca su nombre
   if (item.meta_id || !item.tmdb_id) return openTitle(item);
   try {
     const { imdb } = await api.forYouTmdbImdb(item.kind, item.tmdb_id);

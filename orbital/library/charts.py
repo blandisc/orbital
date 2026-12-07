@@ -184,7 +184,7 @@ def fetch_netflix_top10(region: str, kind: str, *, open_url: Callable[[str], Any
     out = []
     for r in rows:
         was = None if before is None else before.get(_fold(r["title"]))
-        out.append({"title": show_title(r["title"]), "rank": r["rank"], "weeks": r["weeks"],
+        out.append({"title": show_title(r["title"]), "full_title": r["title"], "rank": r["rank"], "weeks": r["weeks"],
                     "movement": was - r["rank"] if was is not None else None,
                     "new": r["weeks"] == 1 or (before is not None and was is None), "week": weeks[-1] if weeks else None})
     return out
@@ -214,27 +214,45 @@ def _best_match(title: str, metas: list[dict]) -> dict | None:
 
 def netflix_entries(region: str, kind: str, *, open_url: Callable[[str], Any] | None = None,
                      tmdb: Tmdb | None = None, cinemeta: cinemeta_api.Cinemeta | None = None) -> list[dict]:
-    """El Top 10 de Netflix de ese tipo, ya con `imdb` (los que no se pudieron resolver, fuera)."""
+    """El Top 10 de Netflix de ese tipo, los diez puestos con su `imdb`. T10-1 B (Fernando, 6 dic 2026: nunca renumerar):
+    el que no se pudo identificar se queda con `imdb` en None y su nombre, para que su puesto no desaparezca (la tele le pone
+    una tarjeta con su nombre que lo busca). Dos temporadas de la misma serie («Wednesday: Season 2» y «Season 1») llevan al
+    mismo IMDb: la serie va en su mejor puesto (vienen en orden), como el iPhone, y la otra temporada queda como `repeat`
+    (también es un hueco con su nombre: «Wednesday: Season 1»)."""
     rows = fetch_netflix_top10(region, kind, open_url=open_url)
 
-    def resolve(row: dict) -> dict | None:
+    def resolve(row: dict) -> dict:
         try:
             imdb = resolve_imdb(row["title"], kind, tmdb=tmdb, cinemeta=cinemeta)
         except NET_FAILURES:
-            return None
-        return {**row, "imdb": imdb} if imdb else None
+            imdb = None
+        return {**row, "imdb": imdb or None}
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         resolved = list(pool.map(resolve, rows))
-    # Dos temporadas de la misma serie («Wednesday: Season 2» y «Season 1») llevan al mismo IMDb: sale una vez, en su
-    # mejor puesto (vienen en orden), como el iPhone.
     seen: set[str] = set()
     out = []
     for r in resolved:
-        if r and r["imdb"] not in seen:
+        if r["imdb"] in seen:
+            r = {**r, "repeat": True}
+        elif r["imdb"]:
             seen.add(r["imdb"])
-            out.append(r)
+        out.append(r)
     return out
+
+
+def ranked_gaps(entries: list[dict], shown_ranks: set[int], limit: int = 10) -> list[dict]:
+    """T10-1 B: los puestos de un ranking que no se enseñan con su póster (no se identificó, es otra temporada de una serie que
+    ya está, o lo quitaste con «No me interesa»): {rank, title}, cada uno en su puesto oficial y con su nombre."""
+    gaps = []
+    for e in entries:
+        rank = e.get("rank")
+        if not isinstance(rank, int) or not 0 < rank <= limit or rank in shown_ranks or not e.get("title"):
+            continue
+        name = e.get("full_title") if e.get("repeat") and e.get("full_title") else e["title"]
+        gaps.append({"rank": rank, "title": str(name)})
+        shown_ranks = shown_ranks | {rank}
+    return sorted(gaps, key=lambda g: g["rank"])
 
 
 # ---------------------------------------------------------------- JustWatch

@@ -389,3 +389,46 @@ def test_decide_filters_pick_several_awards_and_rating_sources(browser, server):
     assert page.locator(".decide__panel:not([hidden])").count() == 0
     assert asked and "awards=oscar%2Cpalm" in asked[-1] and "sources=trakt" in asked[-1], asked
     assert not page.errors, page.errors
+
+
+# --- T10-1 B (Fernando, 6 dic 2026): el Top 10 nunca se renumera; el puesto sin póster lleva su nombre y A lo busca ----------
+
+TOP10_ROW = """() => { const row = [...document.querySelectorAll('.shelf__row')].find((r) => r.querySelector('.shelf__heading')?.textContent.includes('Top 10'));
+  return row && { numbers: [...row.querySelectorAll('.card-ranked__number')].map((n) => n.textContent),
+    labels: [...row.querySelectorAll('.card')].map((c) => c.getAttribute('aria-label')) }; }"""
+FOCUSED_HEADING = """() => { const f = document.querySelector('.shelf .is-focused'); return f?.closest('.shelf__row')?.querySelector('.shelf__heading')?.textContent || ''; }"""
+FOCUSED_CARD = "() => document.querySelector('.shelf .card.is-focused')?.getAttribute('aria-label') || null"
+
+
+def _to_top10(page):
+    to_media(page)
+    for _ in range(12):
+        if "Top 10" in page.evaluate(FOCUSED_HEADING):
+            return
+        press(page, "ArrowDown", wait=500)
+    raise AssertionError("no llegué a la fila del Top 10")
+
+
+def test_top10_keeps_every_rank_and_the_gap_searches_its_name(browser, server):  # noqa: F811
+    """En el demo, el 4 y el 7 de series no se identifican: la fila dice 1 a 10 sin saltarse ninguno, el 4 es una tarjeta con su
+    nombre, el destacado no dice «Sin jugar todavía» y A (Enter) abre la búsqueda con ese nombre escrito. Con el mouse, el
+    segundo clic hace lo mismo."""
+    page = open_at(browser, server)
+    _to_top10(page)
+    row = page.evaluate(TOP10_ROW)
+    assert row["numbers"] == [str(n) for n in range(1, 11)], row
+    assert row["labels"][3] == "Puesto 4: Monstruo: La historia de Ed Gein" and row["labels"][6].startswith("Puesto 7: Salish")
+    press(page, "ArrowRight", "ArrowRight", "ArrowRight", wait=400)
+    assert page.evaluate(FOCUSED_CARD) == "Puesto 4: Monstruo: La historia de Ed Gein"
+    assert "Sin jugar" not in page.locator(".hero").first.inner_text()
+    press(page, "Enter", wait=1200)
+    assert page.locator(".search__query").inner_text().lower() == "monstruo: la historia de ed gein"
+    press(page, "Escape", wait=800)
+    # Con el mouse: el primer clic enfoca, el segundo busca.
+    gap = page.locator('.shelf .card[aria-label^="Puesto 7:"]')
+    gap.click()
+    page.wait_for_timeout(500)
+    gap.click()
+    page.wait_for_timeout(1200)
+    assert "salish" in page.locator(".search__query").inner_text().lower()
+    assert not page.errors, page.errors

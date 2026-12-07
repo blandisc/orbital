@@ -172,7 +172,22 @@ class _Shelves(_Agenda):
     # --- el contenido de cada lista ----------------------------------------------------------
     def list_payload(self, list_id: str, kind: str | None = None) -> dict:
         """Lo que pide la tele: los títulos y, en género o temporada, el título de la pantalla (el año de verdad)."""
-        return {"items": self.list_items(list_id, kind), **self._list_heading(list_id)}
+        items = self.list_items(list_id, kind)
+        gaps = self._ranked_gaps(list_id, kind, items)
+        return {"items": items, **({"gaps": gaps} if gaps else {}), **self._list_heading(list_id)}
+
+    def _ranked_gaps(self, list_id: str, kind: str | None, items: list[dict]) -> list[dict]:
+        """T10-1 B (Fernando, 6 dic 2026): en un ranking (el Top 10 de Netflix, las tendencias de JustWatch) los puestos sin
+        póster conservan su número y su nombre: lo que no se identificó, otra temporada de una serie que ya está o lo que
+        quitaste con «No me interesa». Nunca se renumera. Lo que ya viste sigue en su puesto (un ranking es de afuera: «lo
+        visto fuera» es del mosaico y la banda). De lo que ya está en caché: no pide nada."""
+        if list_id != "chart:netflix" and not list_id.startswith("jw:"):
+            return []
+        kind = kind if kind in ("movie", "series") else "series"
+        key = f"charts:netflix:{kind}" if list_id == "chart:netflix" else f"charts:{list_id}:{kind}"
+        entries = self.cache.peek(key) or []
+        shown = {i["rank"] for i in items if isinstance(i.get("rank"), int)}
+        return charts_api.ranked_gaps([e for e in entries if isinstance(e, dict)], shown)
 
     def _list_heading(self, list_id: str) -> dict:
         if list_id.startswith("genre:"):
@@ -237,7 +252,8 @@ class _Shelves(_Agenda):
         if list_id == "chart:netflix":
             entries = self.cache.get(f"charts:netflix:{kind}", SLOW_TTL, stale=True, load=lambda: charts_api.netflix_entries(
                 self.region, kind, tmdb=self.tmdb if self.tmdb.configured else None, cinemeta=self.services.cinemeta))
-            return [self._chart_item(e, kind, "Netflix") for e in entries]
+            # Sin identificar u otra temporada de la misma serie: su puesto queda como hueco con nombre (`list_payload`).
+            return [self._chart_item(e, kind, "Netflix") for e in entries if e.get("imdb") and not e.get("repeat")]
         if list_id.startswith("jw:"):
             brand = list_id.removeprefix("jw:")
             if brand not in charts_api.JUSTWATCH_PACKAGES:

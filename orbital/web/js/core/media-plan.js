@@ -9,7 +9,7 @@
  *   Por año → Próximos estrenos →
  *   Listas de Trakt → De tus complementos → (Por género y los lanzadores, al final: la tele no tiene la pestaña Buscar).
  */
-import { curatedItem } from "./curation.js";
+import { curatedItem, withRankGaps } from "./curation.js";
 import { tonightPick } from "./tonight.js";
 
 /** Las filas de tarjetas que se centran (como el carrusel centrado del iPhone). */
@@ -194,7 +194,7 @@ export function oncePerSeries(dated) {
   return dated.filter((entry) => keep.has(entry));
 }
 
-export function mediaRows(lists = [], itemsById = {}, { filter = "all", years = {}, becauseChoice = null, unseeded = [] } = {}) {
+export function mediaRows(lists = [], itemsById = {}, { filter = "all", years = {}, becauseChoice = null, unseeded = [], gaps = {} } = {}) {
   const byId = Object.fromEntries(lists.filter((l) => l?.id).map((l) => [l.id, l]));
   const rows = [];
   // El rótulo de cada título no repite el nombre de su fila (en «En tendencia», cada tarjeta decía «En tendencia»).
@@ -234,10 +234,11 @@ export function mediaRows(lists = [], itemsById = {}, { filter = "all", years = 
   }
   // El Top 10 de Netflix (como el Inicio del iPhone: series por omisión, películas con ese filtro), con la cifra grande.
   const topKind = filter === "movie" ? "movie" : "series";
+  // T10-1 B: los puestos sin póster van con su número y su nombre (`gaps`); nunca se renumera.
   const top10 = (itemsById[keyOf("chart:netflix", topKind)] || []).filter((i) => i?.meta_id).slice(0, 10);
   if (byId["chart:netflix"] && top10.length) {
     rows.push({ id: "curated:top10", title: `Top 10 en Netflix · ${topKind === "movie" ? "Películas" : "Series"}`, group: "top10", ranked: true, brand: "netflix",
-      items: top10.map((i) => curatedItem(i, { rowTitle: "Top 10" })) });
+      items: withRankGaps(top10.map((i) => curatedItem(i, { rowTitle: "Top 10" })), gaps[keyOf("chart:netflix", topKind)], { kind: topKind }) });
   }
   // Mi lista: tu watchlist de Trakt, como el iPhone (decisión del 31 oct 2026).
   const pending = byId.watchlist ? ["watchlist", "trakt"] : null;
