@@ -177,7 +177,8 @@ Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
   Faltan PS4 (Olympus) y Xbox 360 (XeniOS): sus apps no leen `ORBITAL_JUGAR` todavía.
   **7 dic: Olympus ya trae JT-3 en `parches/olympus.patch`** (`OrbitalOlympus.swift`): con `ORBITAL_JUGAR=1` toma el pedido
   del buzón al arrancar, espera al depurador de Orbital como mucho 5 s y, si llegó, `activarJit` usa su ayudante sin abrir
-  StikDebug; si no, lo dice en el telón y sigue con StikDebug. Sin probar en el iPhone: `GameEngine.olympus` sigue sin
+  StikDebug; si no, lo dice en el telón y sigue con StikDebug. Firmada, BUILD SUCCEEDED (7 dic) en
+  `/var/tmp/dd-olympus/Build/Products/Release-iphoneos/gow3ios.app`, sin instalar. Sin probar en el iPhone: `GameEngine.olympus` sigue sin
   `rapidBundleID` (RapidModeTests). Para prenderla: instalar la Olympus nueva, poner
   `rapidBundleID: "mx.iracheta.orbital.olympus"`, actualizar RapidModeTests y probar God of War III con Fer.
   **XeniOS no se puede**: es solo un .ipa de terceros (`/var/tmp/orbital-motores/xenios-out`), sin código que parchar; sigue
