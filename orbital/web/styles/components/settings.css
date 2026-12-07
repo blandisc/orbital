@@ -35,7 +35,7 @@
 .settings__row--warn .sheet__icon { color: var(--color-warning); background: color-mix(in oklab, var(--color-warning) 18%, transparent); }
 .is-focused.settings__row--warn.sheet__item .sheet__icon { color: inherit; background: var(--on-light-fill-strong); }
 /* La ayuda de la fila enfocada: una sola línea, al pie, sobre el pie de controles. */
-.settings__help { display: flex; align-items: center; gap: var(--space-2); max-width: 66rem; padding-top: var(--space-2); box-shadow: 0 -1px 0 var(--color-hairline);
+.settings__help { display: flex; align-items: center; gap: var(--space-2); max-width: 66rem; padding-top: var(--space-2); box-shadow: var(--rule-top) var(--color-hairline);
   color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
 .settings__help .icon { flex: none; width: var(--icon-sm); height: var(--icon-sm); }
 .settings__help-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -247,3 +247,26 @@ test("G3 · contraste: la tinta tenue y el rojo de peligro, como texto, solo sob
   }
   assert.deepEqual(offenders, [], offenders.join("\n"));
 });
+
+// ── G5 · Sombras solo de tokens ──────────────────────────────────────────────────────────────────────────────────────────
+// Como el iPhone (`.shadow(DS.Elevation.…)` o `.glow(color, …)`; testShadowsComeFromElevationOrGlow): una sombra de caja, de
+// texto o un drop-shadow se arma con tokens. design-system.test.mjs ya pide que el color sea un token; aquí, además, que su
+// forma (desplazamiento, desenfoque, extensión) también lo sea: --shadow-*, --edge-*, --ring-*, --glow-*, --drop-*, sin un
+// número suelto en px, rem o em (el 0 no cuenta).
+test("G5 · sombras: box-shadow, text-shadow y drop-shadow solo con tokens (sin desplazamientos ni desenfoques a mano)", () => {
+  const offenders = [];
+  for (const file of STYLE_FILES) {
+    const css = stripComments(read(file));
+    for (const m of css.matchAll(/(?:^|[;{\s])((?:box-shadow|text-shadow|-webkit-filter|filter)\s*:)\s*([^;}]+)/g)) {
+      const [, prop, value] = m;
+      if (/filter/.test(prop) && !/drop-shadow\(/.test(value)) continue;
+      let rest = value, before;
+      do { before = rest; rest = rest.replace(/var\(--[\w-]+(?:\s*,[^()]*(?:\([^()]*\))?[^()]*)?\)/g, "T"); } while (rest !== before);
+      const loose = rest.match(/(?<![\w.#-])-?\d*\.?\d+(?:px|rem|em)\b/g);
+      if (!loose) continue;
+      const line = css.slice(0, m.index).split("\n").length;
+      offenders.push(`${short(file)}:${line} ${prop} ${value.trim().slice(0, 90)} → ${loose.join(" ")} a mano`);
+    }
+  }
+  assert.deepEqual(offenders, [], `Sombras a mano (usa un token de tokens.css: --ring-*, --glow-*, --drop-*, o la sombra entera):\n${offenders.join("\n")}`);
+});

@@ -178,6 +178,37 @@
   --blur-case: 32px; /* el fondo del estuche: la portada de una caja, tan desenfocada que solo queda su color */
   --blur-glass: 22px; /* vidrio: lo que flota sobre el arte (íconos del mosaico, el selector, Atrás táctil) */
 
+  /* G5 (7 dic 2026): la forma de una sombra (desplazamiento, desenfoque, extensión) también es un token, como DS.Elevation y
+     DS.Glow del iPhone. El color lo pone quien la usa (`box-shadow: var(--ring-fine)` y luego el color de la pieza), porque cambia por pieza
+     (el arte, el halo de una colección). tests/web/design-guards.test.mjs no deja escribir una a mano. */
+  /* Un aro por dentro, del grueso de su nombre. */
+  --ring-fine: inset 0 0 0 1px;
+  --ring-mid: inset 0 0 0 1.5px;
+  --ring-bold: inset 0 0 0 2px;
+  --ring-heavy: inset 0 0 0 3px;
+  --ring-out: 0 0 0 1.5px; /* el mismo aro, por fuera (Alexa te escuchó) */
+  --ring-chosen-gap: 0 0 0 .16rem; /* lo elegido sin foco: una línea del fondo… */
+  --ring-chosen: 0 0 0 .3rem; /* …y el aro del color del arte por fuera */
+  /* Una raya de un lado (un separador sin borde que ocupe lugar). */
+  --rule-start: -1px 0 0;
+  --rule-top: 0 -1px 0;
+  /* Halos: una luz del color de la pieza a su alrededor. */
+  --glow-lift: 0 1.4rem 3.2rem -.6rem; /* bajo lo enfocado, del color de su arte (portadas, colecciones) */
+  --glow-halo: 0 0 1.2rem -.2rem; /* alrededor de una casilla con su color (Colecciones) */
+  --glow-dot: 0 0 .3rem; /* un foquito encendido (los mandos de arriba) */
+  --glow-edge: 0 0 2px; /* el contorno de un ícono chico sobre la luz */
+  --glow-icon: 0 0 6px; /* un ícono que se enciende (Alexa) */
+  --glow-logo: 0 0 .9rem; /* detrás del logo de una colección */
+  --glow-logo-wide: 0 0 1.1rem;
+  --glow-emblem: 0 0 1.6rem; /* la estatuilla o el emblema de una lista */
+  --glow-cover: 0 0 6rem -1rem; /* la portada que se abre (pantalla de carga) */
+  --glow-planet: 0 0 4rem -.5rem; /* el planeta de la pantalla de carga */
+  --glow-star: 0 0 .7rem .18rem; /* el satélite que gira */
+  /* Sombras que caen (drop-shadow sigue la silueta). */
+  --drop-logo: 0 .15rem .5rem;
+  --drop-logo-lift: 0 .4rem .8rem;
+  --drop-text: 0 .1em .25em; /* bajo letras sobre el arte: crece con la letra */
+
   /* Movimiento: entradas desaceleran, salidas aceleran y son más cortas */
   --duration-none: 0s; /* movimiento reducido: sin transición */
   --duration-instant: 180ms; /* TB-19: lo más corto que se ve (antes 90) */

@@ -51,7 +51,7 @@ body[data-view="games"]:not([data-game-page]) .toast {
 .toast--success { --toast-tone: var(--color-text); }
 .toast--warn { --toast-tone: var(--color-warning); }
 .toast--error { --toast-tone: var(--color-danger); }
-.toast--error .toast__glass { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-danger) 45%, transparent); }
+.toast--error .toast__glass { box-shadow: var(--ring-fine) color-mix(in oklab, var(--color-danger) 45%, transparent); }
 .toast--voice { --toast-tone: var(--assistant-accent); }
 
 .toast__icon {
