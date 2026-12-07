@@ -485,49 +485,70 @@ extension GameItem {
 /// «Seguir jugando» en Inicio (UX2-A, 30 nov 2026): debajo de «Seguir viendo», los juegos de este iPhone que jugaste en las
 /// últimas dos semanas (en la TV o aquí, por lo que dejó su app de consola). Sin ninguno, no aparece. Un toque abre el telón y
 /// el juego, como «Seguir viendo» sigue la serie.
+/// La lista vive en `HomeGamesStore` (no en la vista): al volver del reproductor o abrir la app ya está, con lo último que se
+/// supo, en vez de aparecer un rato después que el resto de Inicio (Fernando, 6 dic 2026).
 struct HomeGamesSection: View {
     @Environment(AppEnvironment.self) private var env
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var games: [GameItem] = []
     @State private var playing: GameItem?
+    private var store: HomeGamesStore { .shared }
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            if !games.isEmpty {
-                VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                    DSSectionHead(title: Text("Seguir jugando"), eyebrow: Text("En tu iPhone")).padding(.horizontal, DS.Space.gutter)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(alignment: .top, spacing: DS.Space.s2) {
-                            ForEach(games) { game in
-                                Button { playing = game } label: { GameRecentCover(game: game) }.buttonStyle(.plain)
-                                    .accessibilityHint(Text("Abre el juego"))
-                            }
+        if !store.games.isEmpty {
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                DSSectionHead(title: Text("Seguir jugando"), eyebrow: Text("En tu iPhone")).padding(.horizontal, DS.Space.gutter)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: DS.Space.s2) {
+                        ForEach(store.games) { game in
+                            Button { playing = game } label: { GameRecentCover(game: game) }.buttonStyle(.plain)
+                                .accessibilityHint(Text("Abre el juego"))
                         }
-                        .scrollTargetLayout()
                     }
-                    .rowEdge(.bleeds)
-                    .contentMargins(.horizontal, DS.Space.gutter, for: .scrollContent)
-                    .scrollTargetBehavior(.viewAligned)
-                    .pagingArrows()
+                    .scrollTargetLayout()
                 }
+                .rowEdge(.bleeds)
+                .contentMargins(.horizontal, DS.Space.gutter, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
+                .pagingArrows()
             }
-            Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)   // ds-exception: el ancla invisible de la carga (sin juegos la fila no existe)
-                .task(id: scenePhase == .active) { if scenePhase == .active { await load() } }
+            .fullScreenCover(item: $playing) { game in
+                GameLaunchView(game: game) { _ in playing = nil }.environment(env).duoBars()
+            }
         }
-        .fullScreenCover(item: $playing) { game in
-            GameLaunchView(game: game) { _ in playing = nil }.environment(env).duoBars()
+    }
+}
+
+/// Los juegos de «Seguir jugando», fuera de la vista: se arman al momento con la biblioteca guardada de la última vez y
+/// `HomeView` los refresca a la par de lo demás de Inicio (no después).
+@MainActor @Observable final class HomeGamesStore {
+    static let shared = HomeGamesStore()
+    private static let libraryKey = "home.games.library"
+    private(set) var games: [GameItem] = []
+
+    private init() {
+        if Demo.has("-demo-games") { games = Self.demoGames(); return }
+        if let data = UserDefaults.standard.data(forKey: Self.libraryKey),
+           let library = try? JSONDecoder().decode([OrbitalRemote.LibraryGame].self, from: data) {
+            games = Self.pick(library)
         }
     }
 
-    private func load() async {
-        let states = EngineLink.saveStates()
-        let recent = DS.Games.continueWithin
-        if Demo.has("-demo-games") {
-            games = GamesCatalog.demo().games.filter { $0.phoneGame != nil && ($0.lastPlayedDays ?? .max) <= recent }
-                .sorted { ($0.lastPlayedDays ?? .max) < ($1.lastPlayedDays ?? .max) }
-            return
+    func load(_ orbital: OrbitalRemote) async {
+        if Demo.has("-demo-games") { games = Self.demoGames(); return }
+        guard orbital.isConfigured, let library = try? await orbital.games() else {
+            return   // sin la TV: se queda lo de antes
         }
-        guard env.services.orbital.isConfigured, let library = try? await env.services.orbital.games() else { return }
+        if let data = try? JSONEncoder().encode(library) { UserDefaults.standard.set(data, forKey: Self.libraryKey) }
+        let fresh = Self.pick(library)
+        if fresh != games { games = fresh }
+    }
+
+    private static func demoGames() -> [GameItem] {
+        GamesCatalog.demo().games.filter { $0.phoneGame != nil && ($0.lastPlayedDays ?? .max) <= DS.Games.continueWithin }
+            .sorted { ($0.lastPlayedDays ?? .max) < ($1.lastPlayedDays ?? .max) }
+    }
+
+    private static func pick(_ library: [OrbitalRemote.LibraryGame]) -> [GameItem] {
+        let states = EngineLink.saveStates()
         let now = Date.now
         // La última vez: la de la TV o la de su app de consola en este iPhone, la que sea más nueva.
         func last(_ g: OrbitalRemote.LibraryGame) -> Date? {
@@ -536,10 +557,10 @@ struct HomeGamesSection: View {
         }
         let picked = library.filter { g in
             guard PhoneGame.matching(tvTitle: g.title) != nil, let when = last(g) else { return false }
-            return now.timeIntervalSince(when) <= Double(recent) * 86_400
+            return now.timeIntervalSince(when) <= Double(DS.Games.continueWithin) * 86_400
         }
         .sorted { (last($0) ?? .distantPast) > (last($1) ?? .distantPast) }
-        games = GamesCatalog.items(picked, states: states, now: now)
+        return GamesCatalog.items(picked, states: states, now: now)
     }
 }
 

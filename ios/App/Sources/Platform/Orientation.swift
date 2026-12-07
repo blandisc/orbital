@@ -55,9 +55,19 @@ enum Orientation {
     /// si no, la petición se ignora y el video se queda en vertical.
     static func rotate(allowed: UIInterfaceOrientationMask, to target: UIInterfaceOrientationMask) {
         mask = allowed
-        guard isControlled, let scene = refreshSupported() else { return }
+        guard isControlled else { release(); return }
+        guard let scene = refreshSupported() else { return }
         generation += 1
         requestGeometry(scene, target, attemptsLeft: 10, generation: generation)
+    }
+
+    /// Donde la app no manda (el Duo abierto, el iPad): suelta la última orientación que se pidió, que se queda pegada. Sin
+    /// esto, al cerrar el reproductor (pide vertical) o al abrir el Duo, Inicio seguía en vertical con la pantalla acostada y
+    /// ya no giraba (Fernando, 6 dic 2026).
+    static func release() {
+        guard isPhone, !isControlled, let scene = refreshSupported() else { return }
+        generation += 1
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: .allButUpsideDown)) { _ in }
     }
 
     /// Permite girar otra vez (al quitar el bloqueo del reproductor).

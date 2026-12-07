@@ -322,12 +322,15 @@ struct HomeView: View {
     private func reload(ifStale: Bool = false) async {
         // De vuelta de una ficha o de otra pestaña, con lo de hace menos de un minuto: nada que pedir (antes «Por lo que
         // viste» y el tono se volvían a pedir siempre y repintaban Inicio entera justo al regresar).
-        if ifStale, !home.model.isStale() { return }
+        // «Seguir jugando» se pide siempre (como antes): al volver de un juego cambia su fecha. Ya no deja la fila vacía mientras.
+        async let games: Void = GamesTab.isOn ? HomeGamesStore.shared.load(env.services.orbital) : ()
+        if ifStale, !home.model.isStale() { await games; return }
         async let related: Void = because.model.load()   // a la par (Trakt lo guarda: volver a pedirlo es barato)
         if ifStale { await home.model.refreshIfStale() } else { await home.model.refresh() }
         Perf.mark("home.done")
         await tint.load(currentHero?.wide)
         await related
+        await games
     }
 
     /// Cuánto se encima «Seguir viendo» sobre la portada: solo en oscuro (en claro la portada es una tarjeta y no se leería).

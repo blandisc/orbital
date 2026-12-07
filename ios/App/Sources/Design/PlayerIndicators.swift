@@ -132,9 +132,9 @@ struct DSSeekBubble: View {
     }
 }
 
-/// El aviso del ×2, como el de X (3 dic 2026): ícono y «2×»; mientras mantienes, a la derecha un círculo se llena al mover el
-/// dedo y, lleno, lleva candado: el ×2 quedó fijo. Fijo y manteniendo, se vacía hasta quitarlo. Fijo, tocar el aviso lo quita. Las flechas de «adelantar» se encienden una tras otra
-/// mientras mantienes (quietas con «Reducir movimiento»).
+/// El aviso del ×2, como el de X (3 dic 2026): solo «2×» y el candado, sin flechas de adelantar (Fer, 6 dic 2026); mientras
+/// mantienes, el anillo se llena al mover el dedo y, lleno, sale el candado: el ×2 quedó fijo. Fijo y manteniendo, el candado
+/// se abre y el anillo se vacía hasta quitarlo. Fijo, tocar el aviso lo quita.
 struct DSSpeedPill: View {
     /// Se quedó fijo en ×2 (el círculo se llenó).
     var locked = false
@@ -160,7 +160,9 @@ struct DSSpeedPill: View {
                     if locked {
                         // Vidrio oscuro con el candado y el aro en turquesa (`live`, el turquesa de «lo que pasa ahora»): se lee sobre una
                         // escena clara y sobre una oscura. Antes era blanco sobre vidrio blanco y no se veía (Fer, 3201).
-                        Image(systemName: "lock.fill").font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.live)
+                        // Con el dedo puesto para quitarlo, el candado se abre (C3): dice qué va a pasar antes de que pase.
+                        Image(systemName: holding ? "lock.open.fill" : "lock.fill").font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.live)
+                            .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
                             .frame(width: DS.PlayerPanel.speedBadge, height: DS.PlayerPanel.speedBadge)
                             .glassEffect(.regular.tint(DS.scrimStrong), in: Circle())
                             .overlay { Circle().stroke(DS.live, lineWidth: DS.PlayerPanel.speedRingWidth) }
@@ -180,10 +182,7 @@ struct DSSpeedPill: View {
     }
 
     private var capsule: some View {
-        HStack(spacing: DS.Space.s1) {
-            Image(systemName: "forward.fill").font(DS.TextRecipe.label.font).imageScale(.small)
-            Text(verbatim: "2×").font(DS.TextRecipe.cardTitle.font).monospacedDigit()
-        }
+        Text(verbatim: "2×").font(DS.TextRecipe.cardTitle.font).monospacedDigit()
         .foregroundStyle(DS.text)
         .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s2)
         .glassEffect(.regular.tint(DS.scrimStrong).interactive(locked && !holding), in: Capsule())
