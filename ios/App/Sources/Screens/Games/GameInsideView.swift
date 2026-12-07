@@ -90,7 +90,7 @@ struct GameInsideView: View {
             guard phase == .background, !leaving else { return }
             paused = true
             playing.open.pausar()
-            let task = UIApplication.shared.beginBackgroundTask(withName: "Guardar el juego")
+            let task = UIApplication.shared.beginBackgroundTask(withName: "orbital.guardarJuego")
             InsideLaunch.keepInstant(playing)
             Task {
                 await playing.session.partidas.alSalir()
