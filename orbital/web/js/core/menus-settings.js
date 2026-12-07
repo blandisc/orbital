@@ -2,7 +2,7 @@
  * Los menús de Ajustes: cada ajuste y sus valores, las categorías, las cuentas, los emuladores, Diagnóstico y los aparatos.
  * Parte de core/menus.js (que los vuelve a exportar todos): menús como datos, puros y probables.
  */
-import { bytes, lastPlayed, sentenceAgo } from "./format.js";
+import { bytes, lastPlayed, PLATFORM_NAMES as SERVICE_NAMES, sentenceAgo } from "./format.js";
 import { addonRows, addonsMeta, debridRow, inCloud } from "./menus-cloud.js";
 import { langName, LANGUAGES_LEAD, languagesLine } from "./menus-languages.js";
 import { sinceVoice, VOICE_SOURCE_NAMES } from "./menus-voice.js";
@@ -132,6 +132,7 @@ function accountRows(settings) {
       hint: settings.trakt.linked ? scrobbleHint(settings.trakt.scrobble) : "Listas y recomendaciones" }
       : settings.trakt && { icon: "link", mark: "img/ratings/trakt.svg", label: "Trakt", value: "Configurar", hint: "Primero, la clave de Trakt (abajo)",
         command: { type: "keys", service: "trakt" } },
+    platformsRow(settings.platforms),
     ...phoneRows(settings),
     onedriveRow(settings.onedrive),
     opensubtitlesRow(settings.opensubtitles),
@@ -234,7 +235,7 @@ export function settingsMeta(id, settings, { voice = null, now = Date.now() } = 
     case "voice": return voice ? `Voz: ${sinceVoice(lastVoice(voice), now).toLowerCase()}` : "La tele, Alexa y el iPhone";
     case "display": return `Texto ${settingLabel("text_size", settings.text_size ?? "normal").toLowerCase()}`;
     case "accounts": {
-      const rows = accountRows(settings).filter((r) => !r.heading && !["phone-link", "keys", "device-menu"].includes(r.command?.type));
+      const rows = accountRows(settings).filter((r) => !r.heading && !["phone-link", "keys", "device-menu", "platforms"].includes(r.command?.type));
       return `${rows.filter((r) => r.ok).length} de ${rows.length} conectadas`;
     }
     case "learn": return "Los botones y la guía";
@@ -689,6 +690,43 @@ export function rememberedMenu(titles = []) {
     options: titles.length
       ? titles.map((t) => ({ icon: "play", label: t.title, value: t.line, command: { type: "remembered-forget", id: t.id, title: t.title } }))
       : [{ icon: "info", label: "Ningún título recuerda nada todavía", hint: "Se llena al elegir audio o subtítulos viendo algo", inert: true }],
+  };
+}
+
+/** Lo que hace marcar tus plataformas, y lo que pasa si no marcas ninguna (FR-5 A; se dice donde importa, no en un chat). */
+export const PLATFORMS_LEAD = "Para ti te sugiere primero lo que puedes ver en ellas; lo demás no desaparece. Sin ninguna marcada, todo sigue igual.";
+
+/** «Netflix, Disney+» · «Netflix y 2 más» · «Ninguna»: el valor del renglón de Cuentas. */
+export function platformsLine(platforms = []) {
+  const names = (platforms || []).map((b) => SERVICE_NAMES[b] || b);
+  if (!names.length) return "Ninguna";
+  return names.length <= 2 ? names.join(", ") : `${names[0]} y ${names.length - 1} más`;
+}
+
+/** Ajustes › Cuentas › «Tus plataformas» (FR-5 A): el renglón que abre la lista. */
+function platformsRow(platforms = []) {
+  const any = (platforms || []).length > 0;
+  return { icon: "tv", label: "Tus plataformas", value: platformsLine(platforms), ok: any,
+    hint: any ? "Para ti te sugiere primero lo que puedes ver" : "Márcalas y Para ti te sugiere primero lo que puedes ver",
+    help: "Sin ninguna marcada, Para ti sigue igual que hoy. Lo cambias también desde tu iPhone.", command: { type: "platforms" } };
+}
+
+/** Ajustes › Cuentas › «Tus plataformas»: cada una con su logo; A la marca o la desmarca y la lista se queda abierta. */
+export function platformsMenu({ choices = [], platforms = [] } = {}) {
+  const mine = new Set(platforms || []);
+  return {
+    title: "Tus plataformas",
+    subtitle: PLATFORMS_LEAD,
+    options: [
+      ...choices.map((c) => {
+        const on = mine.has(c.brand);
+        return { icon: "tv", mark: c.logo || undefined, label: c.name, value: on ? "Sí" : "No", ok: on,
+          hint: c.fresh ? undefined : "Sin «Nuevo en…» por ahora", // «Nuevo en tus plataformas» trae Netflix, Disney+ y HBO Max
+          command: { type: "platforms-toggle", brand: c.brand, name: c.name, on: !on } };
+      }),
+      mine.size > 0 && { icon: "close", label: "Quitar todas", hint: "Para ti vuelve a ser como antes",
+        command: { type: "platforms-clear" } },
+    ].filter(Boolean),
   };
 }
 

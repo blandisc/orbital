@@ -75,6 +75,10 @@ test("Tus plataformas: una tarjeta por marca con su top 3 en abanico; el ranking
   assert.deepEqual(hubs[1].rankings.map((r) => r.listId), ["jw:hbo", "jw:hbo"]); // HBO tiene tendencias: su TMDB sobra
   assert.deepEqual(hubs[2].rankings.map((r) => [r.listId, r.ranked]), [["disney", false], ["disney", false]]);
   assert.equal(hubs[0].rankings[0].label, "Top 10 · Series");
+  // FR-5 A: las que marcaste en Ajustes › Cuentas › Tus plataformas van primero; las demás siguen en su orden (no se esconden).
+  assert.deepEqual(platformHubs(LISTS, ["disney"]).map((h) => [h.brand, h.mine]), [["disney", true], ["netflix", false], ["hbo", false]]);
+  assert.deepEqual(mediaRows(LISTS, items(keyOf), { platforms: ["hbo"] }).find((r) => r.id === "curated:platforms").items
+    .map((c) => c.collection.brand).slice(0, 2), ["hbo", "netflix"]);
   const cards = mediaRows(LISTS, items(keyOf)).find((r) => r.id === "curated:platforms").items;
   const netflix = cards.find((c) => c.collection.brand === "netflix");
   assert.deepEqual(netflix.collection.posters, ["p/n1", "p/n2", "p/n3"]);

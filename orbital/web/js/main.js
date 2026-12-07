@@ -1238,7 +1238,7 @@ function chooseBecause(imdb) {
 
 /** Solo la fila de «Porque viste»: rehacer toda la biblioteca por cada título que recorrías era lo que volvía lento el carrusel. */
 function refreshBecauseRow() {
-  const next = mediaRows(mediaLists, mediaItems, { filter: mediaFilter, years: mediaYears, becauseChoice: becauseChoice(), unseeded: unseeded(), gaps: mediaGaps })
+  const next = mediaRows(mediaLists, mediaItems, { filter: mediaFilter, years: mediaYears, becauseChoice: becauseChoice(), unseeded: unseeded(), gaps: mediaGaps, platforms: state.settings?.platforms || [] })
     .find((row) => row.id === "curated:because");
   const at = state.rows?.findIndex((row) => row.id === "curated:because") ?? -1;
   if (!next || at < 0 || state.section !== "media") return buildCuration();
@@ -1340,7 +1340,7 @@ function buildCuration() {
   const spotlight = spotlightRow(spot, Object.fromEntries(spot.map((l) => [l.id, itemsOf(mediaItems, l)])));
   const genres = genreRows(mediaGenres)[0];
   // Sin la fila «Lo que pediste» (Fernando, 24 nov 2026: «no sirve ahí»); lo pedido sigue en Ajustes › Cuentas › «Tus pedidos».
-  applyCuration([...downloadsRow(), ...(spotlight ? [{ ...spotlight, group: "spotlight" }] : []), ...decideRow(), ...mediaRows(mediaLists, mediaItems, { filter: mediaFilter, years: mediaYears, becauseChoice: becauseChoice(), unseeded: unseeded(), gaps: mediaGaps }),
+  applyCuration([...downloadsRow(), ...(spotlight ? [{ ...spotlight, group: "spotlight" }] : []), ...decideRow(), ...mediaRows(mediaLists, mediaItems, { filter: mediaFilter, years: mediaYears, becauseChoice: becauseChoice(), unseeded: unseeded(), gaps: mediaGaps, platforms: state.settings?.platforms || [] }),
     ...(genres?.id === "curated:genres" ? [{ ...genres, group: "genres" }] : [])]);
 }
 

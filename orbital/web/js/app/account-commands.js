@@ -1,4 +1,4 @@
-import { followedMenu, languageAddMenu, languageMenu, languagesMenu } from "../core/menus.js";
+import { followedMenu, languageAddMenu, languageMenu, languagesMenu, platformsMenu } from "../core/menus.js";
 import { failure, retry } from "../core/notices.js";
 
 /** Comandos de cuentas y servicios: Trakt, OneDrive, el iPhone, claves y lo recordado.
@@ -6,6 +6,18 @@ import { failure, retry } from "../core/notices.js";
 export function accountCommands({ UNDO_MS, openSources, cloudSay, debridConnectMenu, debridLogin, debridServiceMenu, debridSignupMenu, renderHints, debridCancelMenu, deviceMenu, deviceRemoveMenu, explainerMenu, addonMenu, api, applySettings, moviesSetupMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, keysMenu, torrentioMenus, loadCuration, loadLibrary, nested, onedriveFolderMenu, onedriveMenu, openMenu, rememberedMenu, sound, state, traktAccountMenu, ui }) {
   const addons = (status) => applySettings({ ...state.settings, addons: status });
   const torrentioEntry = () => (state.settings?.addons?.entries || []).find((e) => e.template === "torrentio");
+  async function savePlatforms(platforms, said, context, command) {
+    let res;
+    try { res = await api.setPlatforms(platforms); } catch (err) {
+      sound.play("error");
+      return ui.toast.show("No pude guardar tus plataformas", failure(retry(() => commands[command.type](command, context)), { err }));
+    }
+    applySettings({ ...state.settings, platforms: res.platforms || [] });
+    sound.play("select");
+    ui.toast.show(said, { detail: res.platforms?.length ? "Para ti te sugiere primero lo que puedes ver" : "Para ti sigue igual que antes" });
+    loadCuration?.(); // Películas y series: las tuyas primero y «Nuevo en tus plataformas» solo de ellas
+    return openMenu(platformsMenu(res), context);
+  }
   const commands = {
     // Ajustes › Complementos («La TV sin Stremio», S1)
     "addon-menu": async (command, context) => {
@@ -173,6 +185,22 @@ export function accountCommands({ UNDO_MS, openSources, cloudSay, debridConnectM
       const res = await api.followed().catch(() => ({ series: [] }));
       return openMenu(followedMenu(res.series || []), context);
     },
+    // Ajustes › Cuentas › «Tus plataformas» (FR-5 A): A marca o desmarca y la lista se queda abierta; Para ti se vuelve a
+    // acomodar solo (la TV avisa «foryou-changed») y Películas y series pone las tuyas primero.
+    "platforms": async (command, context) => {
+      const res = await api.platforms().catch((err) => ({ error: err }));
+      if (res.error) {
+        sound.play("error");
+        return ui.toast.show("No pude leer tus plataformas", failure(retry(() => commands.platforms(command, context)), { err: res.error }));
+      }
+      return openMenu(platformsMenu(res), nested(context));
+    },
+    "platforms-toggle": async (command, context) => {
+      const now = state.settings?.platforms || [];
+      const next = command.on ? [...now, command.brand] : now.filter((b) => b !== command.brand);
+      return savePlatforms(next, command.on ? `Marqué ${command.name}` : `Quité ${command.name}`, context, command);
+    },
+    "platforms-clear": async (command, context) => savePlatforms([], "Quité tus plataformas", context, command),
     "remembered": async (command, context) => {
       return openMenu(rememberedMenu((await api.remembered()).titles || []), nested(context));
     },

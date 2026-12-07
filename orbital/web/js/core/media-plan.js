@@ -10,6 +10,7 @@
  *   Listas de Trakt → De tus complementos → (Por género y los lanzadores, al final: la tele no tiene la pestaña Buscar).
  */
 import { curatedItem, withRankGaps } from "./curation.js";
+import { PLATFORM_NAMES } from "./format.js";
 import { tonightPick } from "./tonight.js";
 
 /** Las filas de tarjetas que se centran (como el carrusel centrado del iPhone). */
@@ -40,8 +41,9 @@ export const keyOf = (id, kind) => `${id}:${kind ?? ""}`;
 /** Al revés: «chart:netflix:movie» → { id: "chart:netflix", kind: "movie" } (el tipo va después del último «:»). */
 export const unkeyOf = (key) => { const at = key.lastIndexOf(":"); return { id: key.slice(0, at), kind: key.slice(at + 1) || null }; };
 
-/** Las plataformas con sus rankings (como PlatformPlanner del iPhone): el Top 10 o la tendencia; TMDB solo si no hay. */
-export function platformHubs(lists = []) {
+/** Las plataformas con sus rankings (como PlatformPlanner del iPhone): el Top 10 o la tendencia; TMDB solo si no hay.
+ * `mine`: las que marcaste (Ajustes › Cuentas › Tus plataformas, FR-5 A) van primero; las demás siguen, en su orden. */
+export function platformHubs(lists = [], mine = []) {
   const order = [];
   const ranked = {};
   const popular = {};
@@ -57,8 +59,9 @@ export function platformHubs(lists = []) {
     const rows = ["series", "movie"].map((kind) => ({ listId: l.id, kind, ranked: isRanked, label: `${label} · ${kind === "series" ? "Series" : "Películas"}` }));
     (isRanked ? ranked : popular)[l.brand] = [...((isRanked ? ranked : popular)[l.brand] || []), ...rows];
   }
-  const NAMES = { netflix: "Netflix", disney: "Disney+", hbo: "HBO Max", prime: "Prime Video", appletv: "Apple TV+", paramount: "Paramount+" };
-  return order.map((brand) => ({ brand, name: NAMES[brand] || names[brand] || brand, logo: logos[brand] || null, rankings: ranked[brand] || popular[brand] || [] }))
+  const first = [...order.filter((b) => mine.includes(b)), ...order.filter((b) => !mine.includes(b))];
+  return first.map((brand) => ({ brand, name: PLATFORM_NAMES[brand] || names[brand] || brand, logo: logos[brand] || null,
+    rankings: ranked[brand] || popular[brand] || [], mine: mine.includes(brand) }))
     .filter((p) => p.rankings.length);
 }
 
@@ -194,7 +197,7 @@ export function oncePerSeries(dated) {
   return dated.filter((entry) => keep.has(entry));
 }
 
-export function mediaRows(lists = [], itemsById = {}, { filter = "all", years = {}, becauseChoice = null, unseeded = [], gaps = {} } = {}) {
+export function mediaRows(lists = [], itemsById = {}, { filter = "all", years = {}, becauseChoice = null, unseeded = [], gaps = {}, platforms = [] } = {}) {
   const byId = Object.fromEntries(lists.filter((l) => l?.id).map((l) => [l.id, l]));
   const rows = [];
   // El rótulo de cada título no repite el nombre de su fila (en «En tendencia», cada tarjeta decía «En tendencia»).
@@ -252,7 +255,7 @@ export function mediaRows(lists = [], itemsById = {}, { filter = "all", years = 
   }
   if (byId.fresh) plain("fresh", byId.fresh.title, itemsOf(itemsById, byId.fresh, filter), { seal: "orbital", group: "fresh" });
 
-  const hubs = platformHubs(lists).map((p) => {
+  const hubs = platformHubs(lists, platforms).map((p) => {
     const pick = p.rankings.find((r) => filter === "all" || r.kind === filter) || p.rankings[0];
     const top = (itemsById[keyOf(pick.listId, pick.kind)] || []).filter((i) => i?.meta_id);
     return card(`collection:platform:${p.brand}`, p.name, { type: "platform", brand: p.brand, logo: p.logo, name: p.name,

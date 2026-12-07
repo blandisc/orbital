@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cloudRow, CLOUD_ROW, debridCancelMenu, debridRemoteMenu, languageAddMenu, languageMenu, languagesMenu, moviesSetupMenu, torrentioHidden, torrentioLanguageMenu, torrentioLanguagesMenu, torrentioMenu, torrentioProvidersMenu, torrentioQualitiesMenu, torrentioSummary } from "../../orbital/web/js/core/menus.js";
+import { platformsMenu, cloudRow, CLOUD_ROW, debridCancelMenu, debridRemoteMenu, languageAddMenu, languageMenu, languagesMenu, moviesSetupMenu, torrentioHidden, torrentioLanguageMenu, torrentioLanguagesMenu, torrentioMenu, torrentioProvidersMenu, torrentioQualitiesMenu, torrentioSummary } from "../../orbital/web/js/core/menus.js";
 import { addonHealth, addonMenu, addonRows, cloudSay, debridForm, debridServiceMenu, debridSignupMenu, explainerMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, debridRow, requestedBy, requestLabel, stepSetting } from "../../orbital/web/js/core/menus.js";
 import { alexaMenu, artMenu, capturesMenu, memoryMenu, controlsMenu, diagnosticsMenu, exitMenu, foldersMenu, forYouMenu, gameMenu, keysMenu, mainMenu, nextSetting, powerConfirmMenu, powerMenu, quickMenu, runnerMenu, scrobbleHint, segmentable, settingLabel, SETTINGS_CATEGORIES, settingsCategory, settingsMeta, settingsMissing, setupMenu, stopMenu, switchMenu, tourMenu, tvSetupMenu, updateMenu, windowsMenu } from "../../orbital/web/js/core/menus.js";
 
@@ -133,18 +133,45 @@ test("ajustes: nombres de sofá, cada opción con su valor y A pasa al siguiente
   assert.ok(languageAddMenu(languages).options.every((o) => !languages.includes(o.command.languages.at(-1)) && o.command.languages.length === 5));
   assert.equal(nextSetting("subtitles", ""), "en"); // da la vuelta
   const accounts = settingsCategory("accounts", {});
-  assert.deepEqual(accounts.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Conectar un aparato", ""]]); // 3 dic 2026: sin Stremio
+  // FR-5 A: «Tus plataformas» después de Trakt (las dos le dicen a Para ti qué sugerirte); sin ninguna marcada, «Ninguna».
+  assert.deepEqual(accounts.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Tus plataformas", "Ninguna"], ["Conectar un aparato", ""]]); // 3 dic 2026: sin Stremio
   assert.deepEqual(accounts.options[0].command, { type: "rd-account" }); // Real-Debrid primero (SS-1); sin cuenta, primero eliges tu nube (18 nov)
-  assert.deepEqual(accounts.options[1].command, { type: "phone-link" }); // un QR para la cámara del iPhone
+  assert.deepEqual(accounts.options[1].command, { type: "platforms" });
+  assert.deepEqual(accounts.options[2].command, { type: "phone-link" }); // un QR para la cámara del iPhone
   const keys = settingsCategory("accounts", { stremio_linked: true, trakt: { configured: false }, // una TV vieja que aún lo diga: ya no sale
     para_ti: { trakt: { configured: false }, tmdb: true, rawg: false, saved: ["tmdb"] } });
-  assert.deepEqual(keys.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Trakt", "Configurar"], ["Conectar un aparato", ""], ["Claves de Explorar", undefined],
+  assert.deepEqual(keys.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Trakt", "Configurar"], ["Tus plataformas", "Ninguna"], ["Conectar un aparato", ""], ["Claves de Explorar", undefined],
     // AJ-8 (25 nov 2026, V1): «Agregar clave» (y en Letterboxd, que es tu usuario, «Agregar usuario»), no «Agregar» a secas.
     ["TMDB", "✓ Guardada"], ["RAWG", "Agregar clave"], ["MDBList", "Agregar clave"], ["SteamGridDB", "Agregar clave"], ["Letterboxd", "Agregar usuario"], ["Clave de Trakt", "Agregar clave"]]);
-  assert.deepEqual(keys.options[4].command, { type: "keys-menu", service: "tmdb" });
+  assert.deepEqual(keys.options[5].command, { type: "keys-menu", service: "tmdb" });
   assert.deepEqual(keys.options[1].command, { type: "keys", service: "trakt" }); // sin la aplicación, Trakt lleva a escribirla
-  assert.deepEqual(keys.options[5].command, { type: "keys", service: "rawg" });
+  assert.deepEqual(keys.options[6].command, { type: "keys", service: "rawg" });
   assert.deepEqual(keysMenu("tmdb").options.map((o) => o.command.type), ["close", "keys", "keys-remove"]);
+});
+
+test("ajustes › Cuentas › Tus plataformas (FR-5 A): qué hace marcarlas y qué pasa sin ninguna, dicho en la pantalla", () => {
+  const row = (platforms) => settingsCategory("accounts", { platforms }).options.find((o) => o.label === "Tus plataformas");
+  assert.equal(row([]).value, "Ninguna");
+  assert.match(row([]).help, /Sin ninguna marcada, Para ti sigue igual/);
+  assert.equal(row(["netflix", "disney"]).value, "Netflix, Disney+");
+  assert.equal(row(["netflix", "disney", "prime"]).value, "Netflix y 2 más");
+  assert.equal(row(["hbo"]).ok, true);
+  assert.equal(settingsMeta("accounts", { platforms: ["hbo"] }), settingsMeta("accounts", {})); // no es una cuenta que se conecte
+  const choices = [{ brand: "netflix", name: "Netflix", logo: "https://x/n.png", fresh: true },
+    { brand: "prime", name: "Prime Video", logo: null, fresh: false }];
+  const none = platformsMenu({ choices, platforms: [] });
+  assert.equal(none.title, "Tus plataformas");
+  assert.match(none.subtitle, /te sugiere primero lo que puedes ver en ellas; lo demás no desaparece/);
+  assert.match(none.subtitle, /Sin ninguna marcada, todo sigue igual/);
+  assert.deepEqual(none.options.map((o) => [o.label, o.value]), [["Netflix", "No"], ["Prime Video", "No"]]); // sin «Quitar todas»
+  assert.equal(none.options[0].mark, "https://x/n.png");
+  assert.equal(none.options[1].mark, undefined); // sin logo, su ícono
+  assert.match(none.options[1].hint, /Sin «Nuevo en…» por ahora/);
+  assert.deepEqual(none.options[0].command, { type: "platforms-toggle", brand: "netflix", name: "Netflix", on: true });
+  const some = platformsMenu({ choices, platforms: ["netflix"] });
+  assert.deepEqual(some.options.map((o) => [o.label, o.value]), [["Netflix", "Sí"], ["Prime Video", "No"], ["Quitar todas", undefined]]);
+  assert.equal(some.options[0].command.on, false);
+  assert.deepEqual(some.options.at(-1).command, { type: "platforms-clear" });
 });
 
 test("ajustes › Cuentas › Trakt: último scrobble en palabras, o el error", () => {

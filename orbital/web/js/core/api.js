@@ -177,6 +177,9 @@ export const api = {
   following: (id) => request(`/api/foryou/follow?id=${encodeURIComponent(id)}`),
   setFollowing: (id, following) => post("/api/foryou/follow", { id, following }),
   followed: () => request("/api/foryou/followed"), // Ajustes › Avisos › «Series que sigues»
+  // FR-5 A: Ajustes › Cuentas › Tus plataformas (las mismas del iPhone)
+  platforms: () => request("/api/foryou/platforms"),
+  setPlatforms: (platforms) => request("/api/foryou/platforms", { method: "PUT", body: JSON.stringify({ platforms }) }),
   // El gestor tipo Trakt (G1–G4, como el iPhone): «La dejé», el tablero de Guardado, varios a la vez y tus listas.
   setDropped: (kind, id, dropped = true, following = false) => post("/api/foryou/drop", { kind, id, dropped, following }),
   board: () => request("/api/foryou/board", LONG),

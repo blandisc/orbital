@@ -181,6 +181,10 @@ const COMMON = {
   en: ["the", "and", "is", "it", "of", "to", "a", "this", "that", "was", "but", "with", "for", "you", "his", "he", "i", "my", "so", "not", "be", "if"],
   pt: ["o", "os", "um", "uma", "não", "é", "muito", "mais", "isso", "esse", "você", "mas", "com", "pra"],
 };
+/** Cómo se llama cada plataforma (sus marcas: las de JustWatch y las de `Taste.platforms` del iPhone). */
+export const PLATFORM_NAMES = { netflix: "Netflix", disney: "Disney+", hbo: "HBO Max", prime: "Prime Video", appletv: "Apple TV+",
+  paramount: "Paramount+", crunchyroll: "Crunchyroll" };
+
 export const LANGUAGE_NAMES = { es: "español", en: "inglés", pt: "portugués" };
 export function textLanguage(text) {
   const words = String(text ?? "").toLowerCase().match(/[a-záéíóúñãõç]+/g) || [];
