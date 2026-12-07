@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from orbital import decide as decide_api
 from orbital.foryou import motor
 
 FIXTURES = Path(__file__).parent / "fixtures" / "motor"
@@ -182,13 +183,17 @@ def _platforms_band_solve(i):
     ordered = sorted(away, key=lambda k: k.encode("utf-8"))
     if i["kind"] == "decide":
         return {"order": [x["key"] for x in motor.platforms_first([{"key": k} for k in i["order"]], away)], "away": ordered}
+    if i["kind"] == "decide-time":  # lo que cabe primero; después, lo de fuera baja (7 dic 2026)
+        items = [{"key": k, "meta_id": k.removeprefix("video:"), "runtime": i["minutes"][k]} for k in i["order"]]
+        got = decide_api.pick(items, time=i["time"], count=i["count"], arrange=lambda order: motor.platforms_first(order, away))
+        return {"picks": [x["key"] for x in got], "away": ordered}
     fatigue = motor.fatigue_map(i.get("impressions") or {}, i["turn"]["start"])
     got = motor.band_items(i["fits"], i["taken"], i["turn"]["number"], fatigue, i["count"], away=away)
     return {"items": [x["key"] for x in got], "away": ordered}
 
 
 def test_platforms_band_and_decide():
-    assert len(load("plataformas-banda")["cases"]) == 8
+    assert len(load("plataformas-banda")["cases"]) == 9
     run_cases("plataformas-banda", _platforms_band_solve)
 
 
@@ -201,7 +206,7 @@ def test_without_platforms_the_band_and_decide_are_the_same_as_today():
         assert case["expected"]["away"] == []
         if i["kind"] == "decide":
             assert case["expected"]["order"] == i["order"]
-        else:
+        elif i["kind"] == "band":
             fatigue = motor.fatigue_map(i.get("impressions") or {}, i["turn"]["start"])
             got = motor.band_items(i["fits"], i["taken"], i["turn"]["number"], fatigue, i["count"])
             assert case["expected"]["items"] == [x["key"] for x in got]

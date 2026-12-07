@@ -1,6 +1,6 @@
 {
  "about": {
-  "what": "Tus plataformas (FR-5 A) en la banda «Para esta noche» y en «Decide por mí» (lo hizo primero el iPhone, 7 dic 2026; la TV aún no). Misma regla suave del mosaico: away = away_from(known_platforms(batches), platforms, keep = lo de los batches que no son top). Banda: platforms_first(fresh + rest, away)[:count], donde fresh y rest son los de band_items antes de cortar (el ánimo se elige igual que hoy, sin mirar plataformas). Decide por mí: platforms_first(order, away) sobre el revuelto de la vuelta (`order`, aquí fijo). Sin plataformas, idéntico a hoy. `kind` dice cuál; lo esperado trae `items` (banda) u `order` (Decide) y `away` (ordenadas por bytes).",
+  "what": "Tus plataformas (FR-5 A) en la banda «Para esta noche» y en «Decide por mí» (lo hizo primero el iPhone, 7 dic 2026; la TV aún no). Misma regla suave del mosaico: away = away_from(known_platforms(batches), platforms, keep = lo de los batches que no son top). Banda: platforms_first(fresh + rest, away)[:count], donde fresh y rest son los de band_items antes de cortar (el ánimo se elige igual que hoy, sin mirar plataformas). Decide por mí: platforms_first(order, away) sobre el revuelto de la vuelta (`order`, aquí fijo). Sin plataformas, idéntico a hoy. `kind` dice cuál; lo esperado trae `items` (banda) u `order` (Decide) y `away` (ordenadas por bytes). Caso «decide-time» (7 dic 2026, TV e iPhone): `pick` toma del revuelto lo que cabe en `time` (fits: sin duración no cabe solo en «short»; «hour» ≤ 75; «long» todo), le aplica platforms_first, corta a `count` y, si faltan, sigue con lo que no cabe de la más corta a la más larga (sin duración al final). Lo esperado trae `picks` y `away`.",
   "format": {
    "t": "segundos desde 1970 (Double en Swift); `start` y `ends` también",
    "utc_offset": "el desfase en segundos que rige en ese `t` (no una zona): el número de día es floor((t + utc_offset) / 86400)",
@@ -1432,6 +1432,155 @@
     "away": [
      "tt6000",
      "tt6001"
+    ]
+   }
+  },
+  {
+   "name": "Decide por mí con tiempo («hour»): primero lo que cabe y DESPUÉS lo de fuera baja (antes lo de fuera sin duración siempre «cabía» y quedaba adelante)",
+   "input": {
+    "kind": "decide-time",
+    "order": [
+     "video:tt6005",
+     "video:tt6003",
+     "video:tt6000",
+     "video:tt6009",
+     "video:tt6006",
+     "video:tt6001",
+     "video:tt6004",
+     "video:tt6011",
+     "video:tt6007",
+     "video:tt6002",
+     "video:tt6008",
+     "video:tt6010"
+    ],
+    "minutes": {
+     "video:tt6005": null,
+     "video:tt6003": 95,
+     "video:tt6000": 140,
+     "video:tt6009": null,
+     "video:tt6006": 140,
+     "video:tt6001": 95,
+     "video:tt6004": null,
+     "video:tt6011": 95,
+     "video:tt6007": 140,
+     "video:tt6002": null,
+     "video:tt6008": 140,
+     "video:tt6010": 95
+    },
+    "time": "hour",
+    "count": 3,
+    "batches": [
+     {
+      "top": true,
+      "source": "chart:netflix",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6000",
+        "meta_id": "tt6000",
+        "kind": "movie",
+        "title": "P0"
+       },
+       {
+        "key": "video:tt6001",
+        "meta_id": "tt6001",
+        "kind": "movie",
+        "title": "P1"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "jw:hbo",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6003",
+        "meta_id": "tt6003",
+        "kind": "movie",
+        "title": "P3"
+       },
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       },
+       {
+        "key": "video:tt6005",
+        "meta_id": "tt6005",
+        "kind": "movie",
+        "title": "P5"
+       },
+       {
+        "key": "video:tt6006",
+        "meta_id": "tt6006",
+        "kind": "movie",
+        "title": "P6"
+       },
+       {
+        "key": "video:tt6002",
+        "meta_id": "tt6002",
+        "kind": "movie",
+        "title": "P2"
+       }
+      ]
+     },
+     {
+      "top": true,
+      "source": "disney",
+      "brand": "disney",
+      "items": [
+       {
+        "key": "video:tt6007",
+        "meta_id": "tt6007",
+        "kind": "movie",
+        "title": "P7"
+       },
+       {
+        "key": "video:tt6008",
+        "meta_id": "tt6008",
+        "kind": "movie",
+        "title": "P8"
+       }
+      ]
+     },
+     {
+      "top": false,
+      "source": "watchlist",
+      "brand": "",
+      "items": [
+       {
+        "key": "video:tt6004",
+        "meta_id": "tt6004",
+        "kind": "movie",
+        "title": "P4"
+       }
+      ]
+     }
+    ],
+    "platforms": [
+     "netflix"
+    ]
+   },
+   "expected": {
+    "picks": [
+     "video:tt6009",
+     "video:tt6004",
+     "video:tt6005"
+    ],
+    "away": [
+     "tt6003",
+     "tt6005",
+     "tt6006",
+     "tt6007",
+     "tt6008"
     ]
    }
   }
