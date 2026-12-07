@@ -50,6 +50,12 @@
 .moment__span { color: var(--color-on-art-secondary); font-size: var(--type-label); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking);
   text-shadow: var(--shadow-text-strong); font-variant-numeric: tabular-nums; }
 .moment__head .section-head__end { margin-left: var(--space-4); }
+/* Los años al ras (6 dic 2026): el nombre ocupa siempre sus dos renglones, aunque quepa en uno; antes «La bella y la bestia»
+   bajaba su año y la orilla de abajo salía dentada. */
+.home__track--moment .card__caption strong { min-height: calc(2 * var(--type-caption) * var(--leading-normal) / var(--fit-scale, 1)); } /* el zoom de fitLines también encoge su alto */
+/* Dentro del marco la fila se recorta en su orilla de adentro (no en la de la pantalla): el último póster ya no se sale del
+   marco cortado a la mitad, se desvanece hacia la derecha como en cualquier fila que sigue. */
+.art-frame .home__viewport { margin-inline: calc(-1 * var(--art-frame-mat)); padding-inline: var(--art-frame-mat); }
 
 
 /* EN8 «Para esta noche» (TonightBand): de fondo, la enfocada, borrosa y oscura (sin color agregado), que se desvanece arriba

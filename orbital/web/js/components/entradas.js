@@ -140,9 +140,10 @@ export function PosterWithName(item, options = {}) {
   return card;
 }
 
-/** MO-A: el título del momento, dentro de su marco: «Tu infancia» arriba, el nombre y los años («1989–1999») al lado. */
+/** MO-A: el título del momento, dentro de su marco: el nombre y los años al lado («Los clásicos de Disney  1989–1999»). «Tu
+ * infancia» ya lo dice lo de arriba en turquesa con un póster enfocado (6 dic 2026: salía dos veces, arriba y en el marco). */
 export function MomentHead(moment) {
-  return SectionHead(moment.heading, { reason: moment.eyebrow, className: "moment__head",
+  return SectionHead(moment.heading, { className: "moment__head",
     end: h("span", { class: "moment__span" }, momentSpan(moment)) });
 }
 
