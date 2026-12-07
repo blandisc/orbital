@@ -275,3 +275,49 @@ def test_g2_self_check_sees_a_taller_button():
     rows = _self_check_page(html, lambda page: page.evaluate(ROW_ALIGN, [["fila", ".button-row", ".button"]]))
     assert len(rows) == 2, rows
     assert row_problems(rows[:1]) and not row_problems(rows[1:]), rows
+
+
+# ── G4 · Los datos no van encima del arte y el nombre se dice una vez (DesignRulesTests+Decide/OnArt) ───────────────────────
+ON_ART = measurer("on_art.js")
+# Lo que sí puede ir sobre el arte, contado (solo baja): el nombre de la pieza (texto o logo) y estas clases, con su porqué.
+ON_ART_ALLOWED = {
+    "card-ranked__number": "la cifra del Top 10: un adorno que mide con la portada (§ Escala de texto)",
+    "award-wordmark": "el logotipo de un premio (ÓSCAR) en su tarjeta: es el nombre de la lista",
+}
+MEASURES["art"] = lambda page: page.evaluate(ON_ART)
+
+
+def art_problems(found: dict) -> list[str]:
+    """Datos encima del arte (salvo el nombre y lo contado) y el nombre dicho dos veces."""
+    out = [f"«{o['name']}» ({o['piece']}): «{o['text']}» ({o['where']}) va encima del arte; los datos van debajo"
+           for o in found["over"] if o["where"] not in ON_ART_ALLOWED and o["text"].casefold() != o["name"].casefold()]
+    out += [f"«{t['name']}» ({t['piece']}) dice su nombre dos veces: {', '.join(t['where'])}" for t in found["twice"]]
+    return sorted(set(out))
+
+
+def test_g4_data_stays_off_the_art_and_the_name_is_said_once(walk):
+    """G4 · En tarjetas y entradas, ningún dato (fecha, episodio, «en N días») va encima del arte salvo lo contado, y una pieza
+    no repite su nombre (la TV lo arregló a mano el 6 dic: «Llega pronto», «Lo nuevo de lo tuyo», «Tu infancia» dos veces)."""
+    assert len(ON_ART_ALLOWED) <= 2, "Más excepciones sobre el arte: los datos van debajo del póster"
+    bad = _report(walk, "art", art_problems)
+    assert not bad, f"Sobre el arte en {walk['size']}:\n{json.dumps(bad, ensure_ascii=False, indent=1)}"
+
+
+def test_g4_self_check_sees_a_date_on_the_poster_and_a_name_twice():
+    """Un póster con «8 dic» encima y su nombre dos veces: el medidor ve los dos; el nombre una vez sobre el arte pasa."""
+    html = """<style>
+      .card { position: absolute; left: 20px; top: 20px; width: 120px; height: 180px; }
+      .card + .card { left: 200px; }
+      .card__image { width: 120px; height: 180px; display: block; background: #a33; }
+      .card__date { position: absolute; left: 8px; bottom: 8px; }
+      .card__title { position: absolute; left: 8px; top: 8px; }
+    </style>
+    <div class="card" aria-label="Dune"><img class="card__image" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+      <span class="card__date">8 dic</span><span class="card__title">Dune</span><span class="card__title">Dune</span></div>
+    <div class="card" aria-label="Arrival"><img class="card__image" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+      <span class="card__title">Arrival</span></div>"""
+    art = _self_check_page(html, lambda page: page.evaluate(ON_ART))
+    problems = art_problems(art)
+    assert any("8 dic" in p for p in problems), (art, problems)
+    assert any("Dune" in p and "dos veces" in p for p in problems), (art, problems)
+    assert not any("Arrival" in p for p in problems), (art, problems)
