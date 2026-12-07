@@ -41,9 +41,12 @@ export function ComingCard(item, options = {}) {
   // Pasada del 6 dic 2026: la fecha va arriba del póster, como el día de «Lo nuevo de lo tuyo»: «8 dic» en blanco y «en 2 días»
   // tenue, en un renglón. Antes iba en una placa gris sobre el arte y tapaba el nombre impreso del póster. Enfocada, se va: lo
   // de arriba ya dice la fecha entera.
-  // En un renglón que se achica antes de cortarse (regla 16): «22 dic  en 16 días» no cabe en un póster de 1280.
-  card.append(bell, fitLine(h("span", { class: ["coming__when", c.reminded && "coming__when--on"] },
-    h("b", { class: "coming__day" }, `${c.day} ${c.month}`), h("span", { class: "coming__left" }, c.left))));
+  // QA 7 dic 2026: del ancho de su póster, en un renglón que se achica antes de cortarse (regla 16); si «22 dic  en 16 días» ni
+  // así cabe, «en 16 días» se va entero (entradas.css).
+  const left = h("span", { class: "coming__left" }, c.left);
+  const when = fitLine(h("span", { class: ["coming__when", c.reminded && "coming__when--on"] }, h("b", { class: "coming__day" }, `${c.day} ${c.month}`), left));
+  card.append(bell, when);
+  requestAnimationFrame(() => { left.hidden = !!when.clientWidth && when.scrollWidth > when.clientWidth + 1; }); // después de fitLine
   return card;
 }
 

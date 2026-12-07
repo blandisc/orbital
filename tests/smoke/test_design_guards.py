@@ -441,9 +441,9 @@ def _rows(page, screen: str, most: int = 16, down: str = "ArrowDown"):
             return
 
 
-def _latest_lists(base: str):
+def _latest_lists(base: str, days=(-5, -3, -1, 0, 2, 4, 6)):
     """«Lo nuevo de lo tuyo» necesita Trakt (la demo no lo trae): la lista con días de la semana pasada, hoy y lo que viene, con
-    las series de «En tendencia»."""
+    las series de «En tendencia» (repetidas si `days` pide más de las que hay)."""
     def route_catalog(route):
         res = fetch_retry(route)
         data = res.json()
@@ -460,12 +460,14 @@ def _latest_lists(base: str):
             body = json.dumps({"lists": [{"id": "trend", "kind": "series"}]}).encode()
             with urllib.request.urlopen(urllib.request.Request(f"{base}/api/foryou/lists", data=body, method="POST",
                                                                headers={"Content-Type": "application/json"}), timeout=10) as got:
-                series = json.load(got)["lists"][0]["items"][:7]
+                series = json.load(got)["lists"][0]["items"]
             today = datetime.date.today()
-            entry["items"] = [{**s, "day": (today + datetime.timedelta(days=d)).isoformat(), "time": "9:00 p. m.",
+            # Cada uno es otra serie (una vez cada serie: media-plan.js · oncePerSeries): las repetidas llevan otro imdb.
+            entry["items"] = [{**s, **({"meta_id": f"{s['meta_id']}{i}", "id": f"{s.get('id')}{i}"} if i >= len(series) else {}),
+                               "day": (today + datetime.timedelta(days=d)).isoformat(), "time": "9:00 p. m.",
                                "day_label": day_label(today + datetime.timedelta(days=d), today)[0],
-                               "released": d < 0, "today": d == 0, "episode_label": f"T1 E{i + 1}"}
-                              for i, (s, d) in enumerate(zip(series, (-5, -3, -1, 0, 2, 4, 6), strict=False))]
+                               "released": d < 0, "today": d == 0, "episode_label": f"T{1 + i // 9} E{i + 1}"}
+                              for i, (s, d) in enumerate(zip((series * 3)[:len(days)], days, strict=False))]
             entry.pop("error", None)
             entry.pop("status", None)
         route.fulfill(response=res, json=data)
@@ -577,6 +579,83 @@ def _touch_scenes(page, base: str):
     yield "Explorar · Para esta noche · tocada"
 
 
+DATED_LINES = """() => {
+  // Las líneas de fecha de la fila actual («Lo nuevo de lo tuyo»: el día arriba y el episodio abajo; «Llega pronto»: la fecha):
+  // ninguna se monta en el título de su fila, ninguna queda bajo el fundido de abajo, no se pegan entre sí y no se cortan.
+  const row = document.querySelector('.shelf__row--current');
+  if (!row) return null;
+  const px = (v) => { const p = document.createElement('div'); p.style.cssText = `position:absolute;visibility:hidden;height:${v}`;
+    document.body.append(p); const h = p.getBoundingClientRect().height; p.remove(); return h; };
+  const head = row.querySelector('.shelf__heading').getBoundingClientRect();
+  const clip = document.querySelector('.shelf__clip').getBoundingClientRect();
+  const solid = clip.bottom - px('var(--row-peek)') - px('var(--space-2)');
+  const seen = (el) => { const s = getComputedStyle(el); const r = el.getBoundingClientRect();
+    return r.width > 1 && s.visibility !== 'hidden' && +s.opacity > .05 && r.left >= 0 && r.right <= innerWidth; };
+  const name = (el) => (el.textContent || '').trim();
+  const lines = [...row.querySelectorAll('.shelf__day, .coming__when, .shelf__episode')].filter(seen);
+  const out = [];
+  for (const el of lines) {
+    const r = el.getBoundingClientRect();
+    if (r.top < head.bottom - 1) out.push(`«${name(el)}» se monta ${(head.bottom - r.top).toFixed(1)} px en el título de la fila`);
+    if (r.bottom > solid + 1) out.push(`«${name(el)}» queda ${(r.bottom - solid).toFixed(1)} px bajo el fundido de abajo`);
+    if (el.scrollWidth > el.clientWidth + 1) out.push(`«${name(el)}» se corta (${el.scrollWidth} de ${el.clientWidth} px)`);
+  }
+  for (const cls of ['shelf__day', 'coming__when', 'shelf__episode']) {
+    const same = lines.filter((el) => el.classList.contains(cls)).map((el) => [el, el.getBoundingClientRect()]).sort((a, b) => a[1].left - b[1].left);
+    for (let i = 1; i < same.length; i++) {
+      const [a, ra] = same[i - 1], [b, rb] = same[i];
+      const air = rb.left - ra.right, overlapY = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (overlapY > 1 && air < 4) out.push(`«${name(a)}» y «${name(b)}» quedan pegadas (${air.toFixed(1)} px entre ellas)`);
+    }
+  }
+  return { title: row.querySelector('.shelf__heading').textContent, lines: lines.length, problems: out };
+}"""
+
+# Como la tele de Fernando (7 dic 2026): 14 episodios con «Hoy» y uno lejano que ya dice el mes, y siete estrenos (la demo).
+TV_LIKE_DAYS = (-6, -5, -4, -3, -2, -1, 0, 0, 1, 2, 4, 6, 10, 30)
+
+
+@pytest.mark.parametrize("size", SIZES, ids=lambda s: f"{s[0]}x{s[1]}-{s[2]}")
+def test_g8_dated_rows_keep_their_lines(server, size):  # noqa: F811
+    """G8 · Las filas con fechas («Lo nuevo de lo tuyo» y «Llega pronto») tienen su propio alto (tokens.css · --row-height-timeline,
+    --row-height-coming): la línea del día no se monta en el título, el episodio de abajo no lo corta el fundido y las fechas no
+    se pegan ni se cortan, con la pieza enfocada al principio, en medio y al final (QA 7 dic 2026, medido en la tele: 4 px del
+    porqué, «T1 E7» partido, «10 dic en 3 días10 dic en 3 días» y «18 día:»)."""
+    width, height, text = size
+    _set_text_size(server, text)
+    problems, checked = [], set()
+    try:
+        with playwright.sync_playwright() as p:
+            browser = p.chromium.launch(channel=os.environ.get("ORBITAL_SMOKE_BROWSER") or None)
+            page = browser.new_page(viewport={"width": width, "height": height})
+            with_videos(page)
+            catalog, lists = _latest_lists(server, TV_LIKE_DAYS)
+            page.route("**/api/foryou", catalog)
+            page.route("**/api/foryou/lists", lists)
+            _open(page, f"{server}/?seccion=media", 2500)
+            for _ in range(40):
+                _press(page, "ArrowDown", wait=500)
+                title = page.evaluate("document.querySelector('.shelf__row--current .shelf__heading')?.textContent || ''")
+                kind = "Lo nuevo de lo tuyo" if "Lo nuevo de lo tuyo" in title else "Llega pronto" if "Llega pronto" in title else None
+                if not kind or kind in checked:
+                    continue
+                checked.add(kind)
+                for step in range(16):
+                    got = page.evaluate(DATED_LINES)
+                    problems += [f"{kind}, pieza {step + 1} ({width}×{height}, letra {text}): {x}" for x in got["problems"]]
+                    before = _focus_at(page)
+                    _press(page, "ArrowRight", wait=450)
+                    if _focus_at(page) == before:
+                        break
+                if len(checked) == 2:
+                    break
+            browser.close()
+    finally:
+        _set_text_size(server, "normal")
+    assert checked == {"Lo nuevo de lo tuyo", "Llega pronto"}, f"No llegué a las dos filas con fechas: {checked}"
+    assert not problems, "Las líneas de fecha chocan, se cortan o se pegan: " + " | ".join(sorted(set(problems)))
+
+
 @pytest.fixture(scope="module", params=SIZES, ids=lambda s: f"{s[0]}x{s[1]}-{s[2]}")
 def focus_walk(request, server):  # noqa: F811
     """Recorre cada lugar donde algo crece, una vez por tamaño y letra, y mide la pieza enfocada en cada parada."""
@@ -659,3 +738,41 @@ def test_g8_self_check_sees_a_card_growing_over_its_title():
     assert any("«Dune»" in p and "Destacados" in p and "choca" in p for p in problems), (got, problems)
     assert not any("«Severance»" in p for p in problems), (got, problems)
     assert any("«Andor»" in p and "cortada" in p for p in problems), (got, problems)
+
+
+CUE_ROOM = measurer("cue_room.js")
+
+
+@pytest.mark.parametrize("size", SIZES, ids=lambda s: f"{s[0]}x{s[1]}-{s[2]}")
+def test_g8_nothing_of_the_focused_row_goes_under_the_cue(server, size):  # noqa: F811
+    """G8 · En Películas y series y en el Inicio, lo de la fila enfocada (pósters, su pie, el día y el episodio de «Lo nuevo de lo
+    tuyo», la fecha de «Llega pronto») nunca queda bajo la señal de abajo que anuncia el grupo siguiente ni dentro de su fundido,
+    bajando fila por fila con ↓ y subiendo de grupo en grupo con RePág, con datos como los de la tele (14 episodios con «Hoy» y
+    siete estrenos). QA 7 dic 2026: los «T1 E7» de abajo salían partidos por el fundido y a 1280 bajo «Top 10 en Netflix ⌄»."""
+    width, height, text = size
+    _set_text_size(server, text)
+    problems, rows = set(), []
+    try:
+        with playwright.sync_playwright() as p:
+            browser = p.chromium.launch(channel=os.environ.get("ORBITAL_SMOKE_BROWSER") or None)
+            page = browser.new_page(viewport={"width": width, "height": height})
+            with_videos(page)
+            catalog, lists = _latest_lists(server, TV_LIKE_DAYS)
+            page.route("**/api/foryou", catalog)
+            page.route("**/api/foryou/lists", lists)
+            _open(page, f"{server}/?seccion=media", 2500)
+            for key in ["ArrowDown"] * 30 + ["PageUp"] * 12:
+                _press(page, key, wait=750)
+                got = page.evaluate(CUE_ROOM)
+                if got["row"] and got["row"] not in rows:
+                    rows.append(got["row"])
+                problems.update(got["problems"])
+            _open(page, server, 900)
+            for _ in range(6):
+                _press(page, "ArrowDown", wait=750)
+                problems.update(page.evaluate(CUE_ROOM)["problems"])
+            browser.close()
+    finally:
+        _set_text_size(server, "normal")
+    assert any("Lo nuevo de lo tuyo" in r for r in rows) and any("Llega pronto" in r for r in rows), rows
+    assert not problems, f"Lo de la fila enfocada queda bajo la señal o su fundido ({width}×{height}, letra {text}): " + " | ".join(sorted(problems))

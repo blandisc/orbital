@@ -9,7 +9,7 @@ import { Card, RankedCard } from "./card.js";
 import { CollectionCard, SourceBadge } from "./collection-card.js";
 import { DecideDoor } from "./decide.js";
 import { ComingCard } from "./entradas.js";
-import { Badge, EmptyState, Eyebrow, PosterSkeletons, SectionHead } from "./ui.js";
+import { Badge, EmptyState, ErrorState, Eyebrow, fitLine, PosterSkeletons, SectionHead } from "./ui.js";
 import { ScrollCue } from "./scroll-cue.js";
 
 /** El ícono del rótulo de cada sección de tarjetas (en el azul de Orbital). */
@@ -108,7 +108,7 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
   function Dated(item, card, todayMark) {
     const el = h("div", { class: ["shelf__dated", item.soon && "shelf__dated--soon", todayMark && "shelf__dated--today"] },
       todayMark && h("span", { class: "shelf__today", "aria-hidden": "true" }, Badge("Hoy", { className: "shelf__today-chip", plate: true })),
-      h("span", { class: "shelf__day" }, h("i", { class: "shelf__dot", "aria-hidden": "true" }), item.when_label),
+      fitLine(h("span", { class: "shelf__day" }, h("i", { class: "shelf__dot", "aria-hidden": "true" }), item.when_label)), // regla 16: «Miércoles 9» se achica antes de cortarse
       card,
       // 6 dic 2026: el episodio va debajo del póster, nunca encima del arte (las placas «T4 E8» y «en 4 días» tapaban el nombre
       // impreso); cuánto falta ya lo dice el día de arriba.
@@ -157,7 +157,8 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
       ? h("div", { class: "shelf__heading shelf__heading--section" },
         SectionHead(row.title, { level: "section", icon: SECTION_ICONS[row.group] || "grid" }))
       : h("h2", { class: "shelf__heading" }, logo, row.title, seal, reason);
-    const rowEl = h("div", { class: ["shelf__row", row.centered && "shelf__row--centered"] },
+    // Las filas con fechas (la línea del día arriba del póster y el episodio abajo) tienen su propio alto (shelf.css).
+    const rowEl = h("div", { class: ["shelf__row", row.centered && "shelf__row--centered", row.timeline && "shelf__row--timeline", row.coming && "shelf__row--coming"] },
       heading, stage ? h("div", { class: "shelf__stage-row" }, stage.el, rest) : track);
     // `measured`: el ancho de cada pieza se mide (el Top 10 con su cifra, la marca «Hoy» con su lugar), no se calcula del póster.
     return { rowEl, track, cards, els, dots, measured: !!row.ranked || !!row.timeline, centered: !!row.centered, seeds, rest, stage };
@@ -169,7 +170,9 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
   const same = (a, b) => a && a.length === b.length && a.every((row, i) => row.id === b[i].id && row.title === b[i].title
     && row.meta === b[i].meta && row.items.length === b[i].items.length && row.items.every((item, j) => item === b[i].items[j]));
 
-  function setRows(rows, { emptyTitle, emptyText, emptyAction = null, loading = false, popId } = {}) {
+  /** `error` ({ title, text, onRetry, glyph }): no llegaron las filas; el error del catálogo con «Reintentar» enfocado (QA 7 dic
+   *  2026: antes quedaban los esqueletos para siempre, sin aviso ni foco). */
+  function setRows(rows, { emptyTitle, emptyText, emptyAction = null, loading = false, error = null, popId } = {}) {
     cancelPrepare();
     if (rows.length && !popId && same(shown, rows)) return setFocus(focus.r, focus.c);
     shown = rows.length ? rows : null;
@@ -179,7 +182,9 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
       cueFor = undefined;
       rowsEl.style.transform = ""; // si estabas en la fila 3, el aviso quedaba fuera de pantalla
       // Cargando: la forma de las filas que vienen (esqueleto, como ShelfSkeleton del iPhone); vacía: su estado vacío.
-      mount(rowsEl, loading
+      mount(rowsEl, error
+        ? h("div", { class: "shelf__row shelf__row--current" }, ErrorState({ ...error, focused: true }))
+        : loading
         ? [0, 1].map((i) => h("div", { class: ["shelf__row", i === 0 && "shelf__row--current"], role: "status", "aria-label": emptyTitle },
           h("span", { class: "skeleton skeleton--heading", "aria-hidden": "true" }), h("div", { class: "shelf__track" }, PosterSkeletons(9))))
         : h("div", { class: "shelf__row shelf__row--current" }, EmptyState({ icon: "movie", title: emptyTitle, text: emptyText, action: emptyAction })));
@@ -240,7 +245,9 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
     focus = { r, c };
     if (!rowEls.length) return;
     if (!metrics) measure();
-    rowsEl.style.transform = `translateY(${-r * metrics.rowHeight}px)`;
+    // Cada tipo de fila mide lo suyo (las de fechas, más: QA 7 dic 2026), así que se sube hasta donde empieza la fila, no r × alto.
+    const top = rowEls[r] ? rowEls[r].rowEl.offsetTop - rowEls[0].rowEl.offsetTop : r * metrics.rowHeight;
+    rowsEl.style.transform = `translateY(${-top}px)`;
     const before = applied?.r < rowEls.length ? applied : null;
     if (!before) rowEls.forEach((_, index) => paintRow(index, r, c));
     else if (before.r === r) paintRow(r, r, c, [...new Set([before.c, c])]);

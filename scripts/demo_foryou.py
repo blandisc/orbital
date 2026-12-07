@@ -437,7 +437,9 @@ class DemoTmdb:
         import datetime as dt
 
         day = lambda n: (dt.date.today() + dt.timedelta(days=n)).isoformat()  # noqa: E731
-        picks = [("oppen", 2, "Odisea"), ("arrival", 9, "Proyecto Fin del Mundo"), ("br", 16, "La sustancia"), ("inter", 30, "Avatar: Fuego y ceniza")]
+        # Siete, como la tele (QA 7 dic 2026): dos el mismo día y uno a más de dos semanas, que alargan la fecha («18 días»).
+        picks = [("oppen", 2, "Odisea"), ("arrival", 3, "Proyecto Fin del Mundo"), ("br", 3, "La sustancia"), ("inter", 4, "Avatar: Fuego y ceniza"),
+                 ("inception", 8, "Marty Supremo"), ("dune2", 11, "Hamnet"), ("parasite", 18, "Wicked: Por siempre")]
         return [{"tmdb_id": 900 + n, "title": title, "release": day(days),
                  "poster": f"https://images.metahub.space/poster/medium/{M[k]['imdb']}/img",
                  "backdrop": f"https://images.metahub.space/background/medium/{M[k]['imdb']}/img"} for n, (k, days, title) in enumerate(picks)]

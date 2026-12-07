@@ -16,6 +16,13 @@
 .shelf__cue { bottom: 0; }
 .shelf__rows { transition: transform var(--duration-slow) var(--ease-out); will-change: transform; }
 .shelf__row { height: var(--row-height); padding: 0 var(--page-gutter); }
+/* Las filas con fechas, con su alto (tokens.css · --row-height-timeline, --row-height-coming): lo de más va arriba del póster (el
+   día) y, en «Lo nuevo de lo tuyo», abajo (el episodio). Con una de ellas al frente la franja de filas crece: el destacado de
+   arriba cede (su logo), nunca lo de la fila. */
+.shelf__row--timeline { --row-above: var(--row-day-room); height: var(--row-height-timeline); }
+.shelf__row--coming { --row-above: calc(var(--row-height-coming) - var(--row-height)); height: var(--row-height-coming); }
+.shelf:has(.shelf__row--current.shelf__row--timeline) { height: calc(var(--row-height-timeline) + var(--row-peek)); }
+.shelf:has(.shelf__row--current.shelf__row--coming) { height: calc(var(--row-height-coming) + var(--row-peek)); }
 .shelf__heading {
   display: flex; align-items: baseline; gap: var(--space-2); padding-top: var(--space-2); height: var(--row-heading-height);
   font-family: var(--font-sans); font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--tracking-tight);
@@ -40,7 +47,7 @@
 }
 .shelf__track {
   display: flex; align-items: flex-end; gap: var(--card-gap);
-  height: calc(var(--row-height) - var(--row-heading-height) - var(--space-6));
+  height: calc(var(--row-height) - var(--row-heading-height) - var(--space-6) + var(--row-above, 0rem));
   transition: transform var(--duration-slow) var(--ease-out);
 }
 /* Cambio de sección: las filas entran desde el lado hacia el que vas. */
@@ -109,7 +116,9 @@
   white-space: nowrap; color: var(--color-text); font-size: var(--type-label); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking);
   transition: opacity var(--duration-fast) var(--ease-out);
 }
-.shelf__dated:has(.is-focused.card) .shelf__day { opacity: 0; }
+/* En la enfocada el día se queda a la vista (QA 7 dic 2026): sube lo que crece y se levanta el póster, sin taparse. */
+.shelf__dated:has(.is-focused.card) .shelf__day { translate: 0 calc(-1 * (var(--card-height) * (var(--card-focus-scale) - 1) + var(--focus-rise))); }
+.shelf__day { transition: opacity var(--duration-fast) var(--ease-out), translate var(--duration-snap) var(--ease-pop); }
 .shelf__dot { flex: none; width: .5rem; height: .5rem; border-radius: var(--radius-pill); background: var(--color-new); }
 .shelf__dated--soon .shelf__day { color: var(--color-text-muted); }
 .shelf__dated--soon .shelf__dot { background: var(--color-text-muted); }
