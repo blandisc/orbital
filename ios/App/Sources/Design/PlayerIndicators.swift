@@ -162,10 +162,14 @@ struct DSSpeedPill: View {
                         // escena clara y sobre una oscura. Antes era blanco sobre vidrio blanco y no se veía (Fer, 3201).
                         // Con el dedo puesto para quitarlo, el candado se abre (C3): dice qué va a pasar antes de que pase.
                         Image(systemName: holding ? "lock.open.fill" : "lock.fill").font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.live)
-                            .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                            .contentTransition(DS.Motion.lockSymbol(reduceMotion))
                             .frame(width: DS.PlayerPanel.speedBadge, height: DS.PlayerPanel.speedBadge)
                             .glassEffect(.regular.tint(DS.scrimStrong), in: Circle())
                             .overlay { Circle().stroke(DS.live, lineWidth: DS.PlayerPanel.speedRingWidth) }
+                            // El arco sube y la insignia da un salto corto con rebote; al soltar a medias, el resorte vuelve
+                            // desde donde iba. Sin vibración: el video sigue corriendo.
+                            .scaleEffect(holding && !reduceMotion ? DS.PlayerPanel.speedLockOpenScale : 1)
+                            .animation(DS.Motion.lockOpen(reduceMotion), value: holding)
                             .glassEffectID("lock", in: glass)
                     }
                 }

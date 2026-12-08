@@ -48,4 +48,22 @@ final class FastForwardRingTests: XCTestCase {
         XCTAssertTrue(gestos.contains("trigger: drag.isFastForwarding, condition: { _, now in now }"), "no vibra al soltar")
         XCTAssertTrue(gestos.contains("now && drag.fastForwardHolding"), "el golpe del candado es solo al fijarlo con el dedo")
     }
+
+    /// El candado que se abre (Fer, 8 dic 2026): usa los tokens con nombre, respeta «Reducir movimiento» (solo fundido, sin salto)
+    /// y no vibra (el video sigue corriendo).
+    func testLockOpensWithTokensAndRespectsReduceMotion() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("App/Sources")
+        let indicators = try String(contentsOf: root.appendingPathComponent("Design/PlayerIndicators.swift"), encoding: .utf8)
+        let start = try XCTUnwrap(indicators.range(of: "struct DSSpeedPill"))
+        let end = try XCTUnwrap(indicators.range(of: "private var capsule", range: start.upperBound..<indicators.endIndex))
+        let badge = String(indicators[start.lowerBound..<end.lowerBound])
+        for needed in ["DS.Motion.lockSymbol(reduceMotion)", "DS.Motion.lockOpen(reduceMotion)", "holding && !reduceMotion", "lock.open.fill"] {
+            XCTAssertTrue(badge.contains(needed), "el candado del ×2 se abre con tokens y respeta Reducir movimiento: falta \(needed)")
+        }
+        XCTAssertFalse(badge.contains("Haptic") || badge.contains("sensoryFeedback"), "el candado no vibra mientras ves")
+        let tokens = try String(contentsOf: root.appendingPathComponent("Design/Tokens.swift"), encoding: .utf8)
+        XCTAssertTrue(tokens.contains("lockSymbol(_ reduce: Bool) -> ContentTransition { reduce ? .opacity"), "con Reducir movimiento, solo fundido")
+        XCTAssertTrue(tokens.contains("lockOpen(_ reduce: Bool) -> Animation? { reduce ? nil"), "con Reducir movimiento, sin resorte")
+    }
 }

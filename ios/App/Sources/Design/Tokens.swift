@@ -330,6 +330,11 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         /// El aviso del ×2 al aparecer: resorte con poco rebote; y el vidrio que se parte o se junta al fijar o soltar (más vivo).
         static func speedAppear(_ reduce: Bool) -> Animation? { reduce ? nil : .spring(duration: DesignTokens.Motion.slow, bounce: 0.18) }
         static func speedMorph(_ reduce: Bool) -> Animation? { reduce ? nil : .spring(duration: growDuration, bounce: 0.22) }
+        /// El candado del ×2 que se abre al poner el dedo para quitarlo (Fer, 8 dic 2026): el arco sube y gira con el reemplazo
+        /// «magic» de SF Symbols y la insignia da un salto corto con rebote (`speedLockPop`). Interrumpible: si sueltas a medias,
+        /// el resorte regresa desde donde va. Con «Reducir movimiento», solo un fundido del símbolo y nada se mueve.
+        static func lockOpen(_ reduce: Bool) -> Animation? { reduce ? nil : .spring(duration: DesignTokens.Motion.slow, bounce: DS.PlayerPanel.speedLockPop) }
+        static func lockSymbol(_ reduce: Bool) -> ContentTransition { reduce ? .opacity : .symbolEffect(.replace.magic(fallback: .replace.downUp.byLayer)) }
         static func tint(_ reduce: Bool) -> Animation? { reduce ? nil : .easeInOut(duration: DesignTokens.Motion.tint) }
         /// AV1: el ícono de un aviso salta y la cápsula crece desde él, con rebote (los avisos ya no se piden sin «Reducir
         /// movimiento»: el aviso lo revisa antes).
