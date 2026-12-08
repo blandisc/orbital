@@ -20,6 +20,12 @@ const STAGE_PX = 640; // «Porque viste»: el panel mide --because-stage-width (
  * Filas de tarjetas. Muestra una fila a la vez (abajo, la señal con el nombre de la siguiente) y desplaza la
  * fila actual para que la tarjeta enfocada quede a la izquierda con una de contexto.
  */
+/** La forma corta de un día o una hora de «Lo nuevo de lo tuyo»: «Miércoles 9» → «Mié 9», «9:00 p. m.» → «9 p. m.» (los minutos
+ *  solo se van si son en punto); «Hoy», «Mañana» y lo demás, igual. */
+export function shortWhen(label) {
+  return String(label).replace(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo)(?=\s)/, (w) => w.slice(0, 3)).replace(/:00(?=\s*[ap]\.)/, "");
+}
+
 export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
   const rowsEl = h("div", { class: "shelf__rows" });
   // MN-A (Fernando, 27 nov 2026), como IN1-A en el Inicio: la fila siguiente ya no asoma desvanecida encima del pie; en su
@@ -103,15 +109,14 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
     return { el, show };
   }
 
-  /** El día nunca pasa del ancho de su póster (QA 7 dic 2026: «• Miércoles 9 • Viernes 11» se pegaban): si no cabe, el día de la
-   *  semana va corto («Mié 9»), nunca con «…» ni encimado. Sin achicarlo: todos los días de la fila con la misma letra. */
-  function shortDay(day) {
+  /** El día nunca pasa del ancho de su póster (QA 7 dic 2026: «• Miércoles 9 • Viernes 11» se pegaban): si uno de la fila no cabe,
+   *  TODA la fila va en la forma corta («Mié 9», «9 p. m.»), así se lee pareja; nunca con «…» ni encimado, y sin achicar la letra. */
+  function shortDays(track) {
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!day.clientWidth || day.scrollWidth <= day.clientWidth + 1) return;
-      const text = day.lastElementChild;
-      text.textContent = text.textContent.replace(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo)\b/, (w) => w.slice(0, 3)).replace(/:00(?=\s*[ap]\.)/, ""); // «Mié 9», «9 p. m.»
+      const days = [...track.querySelectorAll(".shelf__day")];
+      if (!days.some((d) => d.clientWidth && d.scrollWidth > d.clientWidth + 1)) return;
+      for (const d of days) d.lastElementChild.textContent = shortWhen(d.lastElementChild.textContent);
     }));
-    return day;
   }
 
   /** «Lo nuevo de lo tuyo» como en el iPhone: arriba el día con su punto (turquesa: ya salió; gris: viene), debajo del póster
@@ -119,7 +124,7 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
   function Dated(item, card, todayMark) {
     const el = h("div", { class: ["shelf__dated", item.soon && "shelf__dated--soon", todayMark && "shelf__dated--today"] },
       todayMark && h("span", { class: "shelf__today", "aria-hidden": "true" }, Badge("Hoy", { className: "shelf__today-chip", plate: true })),
-      shortDay(h("span", { class: "shelf__day" }, h("i", { class: "shelf__dot", "aria-hidden": "true" }), h("span", {}, item.when_label))),
+      h("span", { class: "shelf__day" }, h("i", { class: "shelf__dot", "aria-hidden": "true" }), h("span", {}, item.when_label)),
       card,
       // 6 dic 2026: el episodio va debajo del póster, nunca encima del arte (las placas «T4 E8» y «en 4 días» tapaban el nombre
       // impreso); cuánto falta ya lo dice el día de arriba.
@@ -151,6 +156,7 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
     // las primeras tarjetas de la fila) y lo relacionado a la derecha, que se recorre sin tapar el escenario.
     const seeds = row.stage ? Math.min(row.stage.seeds, els.length) : 0;
     const track = h("div", { class: "shelf__track", role: "group" }, els.slice(seeds));
+    if (row.timeline) shortDays(track);
     const stage = row.stage && Stage(row.stage, row.items.slice(0, seeds), els.slice(0, seeds), { more: els.length > seeds });
     const rest = stage && h("div", { class: "shelf__stage-rest" }, track);
     // Sin contador «1 / 3» (P-A, Fernando, 30 nov 2026): el foco ya dice dónde vas.
