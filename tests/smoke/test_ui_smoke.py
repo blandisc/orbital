@@ -561,3 +561,125 @@ def test_saga_and_moment_names_fit_without_cuts(server):
                     assert page.locator(f".home__{row} .art-frame").count()
             page.close()
         browser.close()
+
+
+SAGA_PARTS = [("tt0241527", "Harry Potter y la piedra filosofal", 2001), ("tt0295297", "Harry Potter y la cámara secreta", 2002),
+              ("tt0304141", "Harry Potter y el prisionero de Azkaban", 2004), ("tt0330373", "Harry Potter y el cáliz de fuego", 2005),
+              ("tt0373889", "Harry Potter y la Orden del Fénix", 2007)]
+
+
+def _saga(n: int) -> dict:
+    seen = max(1, n // 2)
+    parts = [{"imdb": i, "tmdb_id": k, "title": t, "year": y, "runtime": 150, "seen": k < seen,
+              "poster": f"https://images.metahub.space/poster/medium/{i}/img",
+              "backdrop": f"https://images.metahub.space/background/medium/{i}/img"} for k, (i, t, y) in enumerate(SAGA_PARTS[:n])]
+    return {"saga": {"id": 1, "name": "Harry Potter - Colección", "total": n, "seen": seen, "next": parts[seen], "parts": parts}}
+
+
+def _serve(body: str):
+    """Responde siempre con `body` (un solo argumento: con dos, Playwright le pasa también la petición)."""
+    return lambda route: route.fulfill(status=200, content_type="application/json", body=body)
+
+
+SAGA_STEPS = """() => [...document.querySelectorAll('.home__saga .card--saga')].map((card) => {
+  const p = card.querySelector('.card__image').getBoundingClientRect(), s = card.querySelector('.saga__step').getBoundingClientRect();
+  const line = card.querySelector('.saga__line'), l = line?.getBoundingClientRect();
+  return { seen: card.classList.contains('card--saga-seen'), poster: p.x + p.width / 2, step: [s.x + s.width / 2, s.y + s.height / 2],
+    line: l && [l.x, l.right, l.y + l.height / 2], color: line && getComputedStyle(line).backgroundColor,
+    ok: getComputedStyle(document.querySelector('.home__saga .saga__step--seen')).backgroundColor };
+})"""
+
+
+def test_saga_steps_sit_under_their_posters(server):
+    """La línea de la saga (7 dic 2026, como `SagaStep` del iPhone, fd83c9ae): cada punto (✓ ▶ ○) cae centrado bajo su póster
+    (±1 px) y la línea va de centro a centro, a la altura de los puntos, turquesa desde cada vista. Con 2, 3 y 5 partes, en
+    1920 y 1280, con letra normal y muy grande, y con la primera o la última enfocadas (crecen): antes el tramo de la enfocada
+    crecía con ella y se pasaba 20 px del centro de la siguiente (13 en 1280)."""
+    with playwright.sync_playwright() as p:
+        browser = p.chromium.launch(channel=os.environ.get("ORBITAL_SMOKE_BROWSER") or None)
+        for width, height in ((1920, 1080), (1280, 720)):
+            for size in ("normal", "xlarge"):
+                for n in (2, 3, 5):
+                    page = browser.new_page(viewport={"width": width, "height": height})
+                    page.route("**/api/foryou/saga*", _serve(json.dumps(_saga(n))))
+                    page.goto(server, timeout=90_000)
+                    page.evaluate(f"document.documentElement.dataset.textSize = '{size}'")
+                    page.locator('.home [data-focus-id="saga:0"]').wait_for(timeout=15000)
+                    for _ in range(8):  # con ↓, hasta la saga
+                        if page.locator('.home .is-focused[data-focus-id^="saga:"]').count():
+                            break
+                        page.keyboard.press("ArrowDown")
+                        page.wait_for_timeout(600)
+                    for focus in ("first", "last"):
+                        if focus == "last":
+                            for _ in range(n - 1):
+                                page.keyboard.press("ArrowRight")
+                                page.wait_for_timeout(200)
+                        page.wait_for_timeout(1000)  # que el foco termine de crecer
+                        parts = page.evaluate(SAGA_STEPS)
+                        where = (width, size, n, focus)
+                        assert len(parts) == n, (where, parts)
+                        for part in parts:
+                            assert abs(part["step"][0] - part["poster"]) <= 1, (where, part)
+                        for a, b in zip(parts, parts[1:], strict=False):
+                            x0, x1, y = a["line"]
+                            assert abs(x0 - a["step"][0]) <= 1 and abs(x1 - b["step"][0]) <= 1, (where, a, b)
+                            assert abs(y - a["step"][1]) <= 1 and abs(y - b["step"][1]) <= 1, (where, a, b)
+                            assert (a["color"] == a["ok"]) == a["seen"], (where, a)
+                        assert parts[-1]["line"] is None, (where, parts[-1])
+                    page.close()
+        browser.close()
+
+
+BAND_LOGO = """() => {
+  const hero = document.querySelector('.band__hero'), h = hero.getBoundingClientRect();
+  const el = hero.querySelector('.band__logo, .band__title'); let r = el.getBoundingClientRect();
+  if (el.tagName === 'IMG') { // lo que se pinta (object-fit: contain, pegado abajo al centro), no la caja
+    const k = Math.min(r.width / el.naturalWidth, r.height / el.naturalHeight), w = el.naturalWidth * k, hh = el.naturalHeight * k;
+    r = new DOMRect(r.x + (r.width - w) / 2, r.bottom - hh, w, hh);
+  }
+  const side = document.querySelector('.band__side').getBoundingClientRect();
+  return { tag: el.tagName, loaded: el.tagName !== 'IMG' || el.naturalWidth > 0, off: (r.x + r.width / 2) - (h.x + h.width / 2),
+    w: r.width / h.width, h: r.height / h.height, inside: r.left >= h.left && r.right <= h.right && r.top >= h.top && r.bottom <= h.bottom,
+    hitsSide: r.right > side.left && r.left < side.right && r.bottom > side.top && r.top < side.bottom,
+    cut: el.tagName === 'SPAN' && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1 || el.textContent.endsWith('…')),
+    others: [...hero.children].filter((n) => n !== el && !n.matches('.band__still')).map((n) => n.textContent) };
+}"""
+
+
+def test_tonight_band_logo_centered_at_the_bottom(server):
+    """«Para esta noche» (7 dic 2026, como el iPhone en fd83c9ae): sobre el arte solo el logo, sin año ni duración, centrado
+    abajo (±1 px) y hasta el 55 % del ancho y el 32 % del alto del arte; sin logo, el nombre en el mismo lugar y sin cortarse.
+    Nunca se sale del arte ni pisa el lado de los pósters, con la banda quieta y con su pieza enfocada."""
+    tonight = json.loads(urllib.request.urlopen(f"{server}/api/foryou/tonight", timeout=10).read())
+    nameless = json.loads(json.dumps(tonight))
+    nameless["items"][0].update(logo=None, title="Lo que el viento se llevó: edición especial del aniversario")
+    with playwright.sync_playwright() as p:
+        browser = p.chromium.launch(channel=os.environ.get("ORBITAL_SMOKE_BROWSER") or None)
+        for width, height in ((1920, 1080), (1280, 720)):
+            for size in ("normal", "xlarge"):
+                for variant in ("logo", "name"):
+                    page = browser.new_page(viewport={"width": width, "height": height})
+                    if variant == "name":
+                        page.route("**/api/foryou/tonight*", _serve(json.dumps(nameless)))
+                    page.goto(server, timeout=90_000)
+                    page.evaluate(f"document.documentElement.dataset.textSize = '{size}'")
+                    ready(page)
+                    page.keyboard.press("q")  # a Explorar: el mosaico y, abajo, la banda
+                    page.locator(".band__hero").wait_for(timeout=15000)
+                    for state in ("quieta", "enfocada"):
+                        if state == "enfocada":
+                            page.keyboard.press("PageDown")
+                            page.locator(".band__poster.is-focused").wait_for(timeout=5000)
+                        page.wait_for_function("() => { const i = document.querySelector('.band__logo'); return !i || i.complete }")
+                        page.wait_for_timeout(600)
+                        m = page.evaluate(BAND_LOGO)
+                        where = (width, size, variant, state, m)
+                        assert m["tag"] == ("IMG" if variant == "logo" else "SPAN") and m["loaded"], where
+                        assert abs(m["off"]) <= 1 and m["inside"] and not m["hitsSide"] and not m["others"], where
+                        if variant == "logo":
+                            assert m["w"] <= .551 and m["h"] <= .321 and (m["w"] >= .549 or m["h"] >= .319), where
+                        else:
+                            assert not m["cut"], where
+                    page.close()
+        browser.close()

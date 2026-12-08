@@ -360,6 +360,10 @@
   --band-blur: 40px;
   --band-dim: .45;
   --band-fade: 3rem;
+  /* El logo de la enfocada sobre su arte (7 dic 2026, DS.Entrada.bandLogo* del iPhone, fd83c9ae): centrado abajo, hasta esta
+     parte del ancho y del alto del arte, así crece con él. Sin logo, su nombre, centrado en el mismo lugar. */
+  --band-logo-width: 55%;
+  --band-logo-height: 32%;
   /* ArtFrame (3 dic 2026, DS.ArtFrame del iPhone): el marco de las entradas especiales. Su esquina, el paspartú, dónde va la
      línea de galería, el grueso del filo y de la línea, lo largo de las marcas de esquina, qué tan tenue va el segundo tono,
      cuánto se hunde el paspartú hacia abajo y el brillo del color del arte. */
