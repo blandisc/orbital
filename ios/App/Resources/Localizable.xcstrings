@@ -3110,6 +3110,17 @@
         }
       }
     },
+    "Acomodar solo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync automatically"
+          }
+        }
+      }
+    },
     "Activa los subtítulos": {
       "extractionState": "manual",
       "localizations": {
@@ -4823,6 +4834,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Year"
+          }
+        }
+      }
+    },
+    "Año en que naciste": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Year you were born"
           }
         }
       }
@@ -11480,6 +11502,17 @@
         }
       }
     },
+    "Domingo de clásico": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunday classic"
+          }
+        }
+      }
+    },
     "Dos iPhones con la misma cuenta: el segundo se corta": {
       "extractionState": "manual",
       "localizations": {
@@ -12512,6 +12545,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The suggestion mosaic; one lifts up with its reason"
+          }
+        }
+      }
+    },
+    "El motor de la TV no llegó: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The TV engine did not answer: %@"
           }
         }
       }
@@ -15327,6 +15371,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Type it in Developer Mode"
+          }
+        }
+      }
+    },
+    "Escuchando… sigue viendo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listening… keep watching"
           }
         }
       }
@@ -20617,6 +20672,17 @@
         }
       }
     },
+    "Las mejores de la historia": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The greatest of all time"
+          }
+        }
+      }
+    },
     "Las más compartidas primero": {
       "extractionState": "manual",
       "localizations": {
@@ -22430,6 +22496,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "What you watch and your Wrapped."
+          }
+        }
+      }
+    },
+    "Lo que veías a los 15": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you watched at 15"
           }
         }
       }
@@ -24511,6 +24588,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shortest first"
+          }
+        }
+      }
+    },
+    "Más de %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More from %@"
           }
         }
       }
@@ -27331,6 +27419,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "OneDrive · your files"
+          }
+        }
+      }
+    },
+    "Opcional: para traerte lo que veías a los 15.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional: to bring back what you watched at 15."
           }
         }
       }
@@ -35527,6 +35626,17 @@
         }
       }
     },
+    "Sin decir": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rather not say"
+          }
+        }
+      }
+    },
     "Sin descargar, sin esperar.": {
       "extractionState": "manual",
       "localizations": {
@@ -36846,6 +36956,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Subtitles"
+          }
+        }
+      }
+    },
+    "Subtítulos ajustados a tu copia (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtitles matched to your copy (%@)"
           }
         }
       }
@@ -40233,6 +40354,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Every winner since %@"
+          }
+        }
+      }
+    },
+    "Todas las listas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All lists"
           }
         }
       }
@@ -44373,6 +44505,17 @@
         }
       }
     },
+    "Una de Cahiers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One from Cahiers"
+          }
+        }
+      }
+    },
     "Una de cada década, de 1950 a hoy": {
       "extractionState": "manual",
       "localizations": {
@@ -45456,6 +45599,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "See all"
+          }
+        }
+      }
+    },
+    "Ver todas las listas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See all lists"
           }
         }
       }
@@ -46814,6 +46968,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "now: %@ · %@"
+          }
+        }
+      }
+    },
+    "ajustado solo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "adjusted automatically"
           }
         }
       }
@@ -49255,50 +49420,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "−5 in the row"
-          }
-        }
-      }
-    },
-    "Subtítulos ajustados a tu copia (%@)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Subtitles matched to your copy (%@)"
-          }
-        }
-      }
-    },
-    "ajustado solo": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "adjusted automatically"
-          }
-        }
-      }
-    },
-    "Acomodar solo": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sync automatically"
-          }
-        }
-      }
-    },
-    "Escuchando… sigue viendo": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listening… keep watching"
           }
         }
       }

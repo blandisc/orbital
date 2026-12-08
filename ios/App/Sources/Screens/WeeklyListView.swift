@@ -14,9 +14,11 @@ struct WeeklyListView: View {
     var body: some View {
         let model = env.repisa
         let _ = model.track()
-        let collection = model.weekly.first { $0.id == id }
+        let collection = model.weekly.first { $0.id == id } ?? model.extra[id]
         let items = collection?.items ?? []
-        let name = model.weeklyList(id)?.words(env.services.appSettings.uiLanguage).title ?? id
+        // Una receta («hoy-»): su nombre («Para reírte a carcajadas»); una lista, qué es («Las mejores de la historia»).
+        let words = model.weeklyList(id)?.words(env.services.appSettings.uiLanguage)
+        let name = (id.hasPrefix(RepisaModel.todayPrefix) ? words?.eyebrow : nil) ?? words?.title ?? id
         ScrollView {
             if !items.isEmpty, items.allSatisfy({ ExploreWeekly.still($0) != nil }) {
                 // Como «Todo lo que sigues»: dos por renglón (más a lo ancho y nunca sobre el pliegue del Duo).
@@ -43,7 +45,7 @@ struct WeeklyListView: View {
         .scrollEdgeEffectStyle(.hard, for: .top)   // el título no queda encima de los pósters
         .background(Backdrop())
         .dsInlineTitle(Text(verbatim: name))
-        .task { await model.loadWeekly() }
+        .task { await model.loadWeekly(); await model.loadList(id) }
     }
 
     static func suggestion(_ item: CanonCollection.Item) -> Suggestion {

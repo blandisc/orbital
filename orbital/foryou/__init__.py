@@ -150,7 +150,11 @@ class ForYou(_Home):
                 out.append({"id": f"canon:{canon_id}", "title": title, "meta": "", "family": "list", "total": len(ids),
                             "seen": len(ids & watched) if counts else None})
         # «Esta semana» (weekly.py): las de temporada y las que rotan, después de las fijas. Los capítulos cuentan con tu avance.
-        for entry in self._weekly():
+        # LR-A (7 dic 2026): las del turno y luego, tras «Ver todas las listas», las demás que rotan (`more`). LN-A: el porqué
+        # (`eyebrow`, turquesa), qué es (`title`) y la fuente (`meta`, dato gris).
+        now = self._weekly()
+        rest = [e for e in self._table_lists() if e["id"] not in {n["id"] for n in now}]
+        for entry, more in [*((e, False) for e in now), *((e, True) for e in rest)]:
             try:
                 items = self._canon(entry["id"])
             except (*SERVICE_ERRORS, KeyError):
@@ -158,6 +162,7 @@ class ForYou(_Home):
             if items:
                 ids = {e["imdb"] for e in items}
                 seen = len(ids & (watched | self._episodes_seen(items))) if counts else None
-                out.append({"id": f"canon:{entry['id']}", "title": entry.get("title") or entry["id"], "meta": entry.get("about") or "",
-                            "family": "list", "art": weekly.art(entry), "total": len(ids), "seen": seen})
+                words = weekly.words(entry)
+                out.append({"id": f"canon:{entry['id']}", "title": words["title"], "eyebrow": words["eyebrow"], "meta": words["source"],
+                            "family": "list", "art": weekly.art(entry), "total": len(ids), "seen": seen, "more": more})
         return out

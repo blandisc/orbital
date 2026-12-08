@@ -36,7 +36,7 @@ from . import motor
 
 log = logging.getLogger("orbital.foryou")
 
-ENTRIES = ("mosaic", "band", "saga", "moment", "because", "decide")
+ENTRIES = ("mosaic", "band", "saga", "moment", "because", "decide", "lists")
 MAX_IDS = 2000
 MAX_AGE = 30 * motor.DAY
 OPEN_DAYS = 8  # lo que abrió cada entrada: los últimos 8 días (Jaccard de hoy contra ayer y la semana)

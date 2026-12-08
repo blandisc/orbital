@@ -9,6 +9,7 @@ import { systemColor } from "../core/home.js";
 import { alternativeRunner, isSeries, isWatchable } from "../core/library.js";
 import { itemsOf } from "../core/media-plan.js";
 import { gameMenu, mainMenu } from "../core/menus.js";
+import { resolveMoment } from "../core/moments.js";
 import { sound } from "../core/sound.js";
 
 /** X en el Inicio: la ficha (videos) o el otro emulador (juegos). */
@@ -36,9 +37,27 @@ export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems
     const mine = homeMyList(getLists(), getItems(), traktLinked());
     loadDoor();
     loadSaga();
+    loadMoment();
     ui.home.render(state.allRows, { runningId: state.running?.id, glyphs: glyphs(), hidden: state.hidden, airing: state.airing,
       offline: state.online === false, mylist: mine.items, mylistEdit: mine.edit, decide: state.online === false ? null : door,
-      saga: state.online === false ? null : saga });
+      saga: state.online === false ? null : saga, ...(moment ? { moment } : {}) });
+  }
+
+  /** ME-A (7 dic 2026): el momento del turno lo elige el servidor con el motor; se vuelve a pedir al acabar el turno (a las
+   * 5, 12 y 19) o, como mucho, cada hora. Mientras llega (o sin red), Disney. */
+  let moment = null;
+  let momentUntil = 0;
+  function loadMoment() {
+    if (Date.now() < momentUntil) return;
+    momentUntil = Date.now() + 60 * 60_000;
+    api.moment().then((res) => {
+      const ends = Number(res?.moment?.turn?.ends) * 1000;
+      if (ends > Date.now()) momentUntil = Math.min(momentUntil, ends + 1000);
+      const next = resolveMoment(res?.moment);
+      if (!next || JSON.stringify(next) === JSON.stringify(moment)) return;
+      moment = next;
+      if (inHome()) renderHome();
+    }, () => { momentUntil = 0; });
   }
 
   /** EN6 «Para terminar la saga» (3 dic 2026): de tus últimas películas, una saga a la que le falten 1 o 2. Cada hora; sin

@@ -144,7 +144,7 @@ export function PosterWithName(item, options = {}) {
  * infancia» ya lo dice lo de arriba en turquesa con un póster enfocado (6 dic 2026: salía dos veces, arriba y en el marco). */
 export function MomentHead(moment) {
   return SectionHead(moment.heading, { className: "moment__head",
-    end: h("span", { class: "moment__span" }, momentSpan(moment)) });
+    end: h("span", { class: "moment__span" }, moment.progress || momentSpan(moment)) }); // ME-A: «12 de 100» si trae avance
 }
 
 /** MO-A: las películas de un momento como títulos (el póster y el fondo de metahub, como el iPhone). */

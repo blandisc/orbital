@@ -256,4 +256,84 @@ dump(OUT / "plataformas.json", "Tus plataformas (FR-5 A) en el mosaico de Para t
      "sabe que solo está en otras (`away`: known_platforms + away_from) baja en los Tops y el descubrimiento (platforms_first: "
      "de cada tres lugares, uno de fuera); lo tuyo nunca baja. Lo esperado trae `keys` (el mosaico) y `away` (ordenadas).", cases,
      PLATFORMS_FORMAT)
+
+# ---------------------------------------------------------------- Descubre y los momentos (LR-A, ME-A)
+WHEEL = ["sight-sound", "sight-sound-directores", "tspdt-1000", "tspdt-siglo-xxi", "letterboxd-250", "cahiers",
+         "1001-peliculas", "afi-100"]
+
+
+def turn_full(zone: dict, t: float) -> dict:
+    found = motor.turn_of(t, offset_fn(zone))
+    prev = motor.turn_of(found["start"] - 1, offset_fn(zone))
+    return {"number": found["number"], "start": found["start"], "previous_start": prev["start"], "day": found["day"],
+            "slot": found["slot"]}
+
+
+base_t = at(MEXICO, 2026, 12, 7, 9)
+cases = [{"name": f"sin memoria, turno {k}: la rueda", "input": {"ids": WHEEL, "turn": turn_full(MEXICO, base_t + k * 8 * 3600)}}
+         for k in range(14)]
+tf = turn_full(MEXICO, at(MEXICO, 2026, 12, 7, 13))
+s0 = tf["start"]
+cases += [
+    {"name": "la que se mostró el turno anterior y no abriste no vuelve", "input": {"ids": WHEEL, "turn": tf, "records": {
+        "cahiers": [s0 - 9000, s0 - 9000, 1, 0, 0], "afi-100": [s0 - 9000, s0 - 9000, 1, 0, 0]}}},
+    {"name": "cansadas: las mostradas ayer sin abrir bajan", "input": {"ids": WHEEL, "turn": tf, "records": {
+        i: [s0 - 80000, s0 - 80000, 1, 0, 0] for i in WHEEL[:5]}}},
+    {"name": "la que abriste no se cansa", "input": {"ids": WHEEL, "turn": tf, "records": {
+        **{i: [s0 - 80000, s0 - 80000, 1, 0, 0] for i in WHEEL[:5]}, "sight-sound": [s0 - 80000, s0 - 80000, 1, 1, 0]}}},
+    {"name": "lo mostrado en este turno cuenta con su vez anterior", "input": {"ids": WHEEL, "turn": tf, "records": {
+        "tspdt-1000": [s0 + 600, s0 + 600, 1, 0, 0]}}},
+    {"name": "dos listas: las dos", "input": {"ids": WHEEL[:2], "turn": tf}},
+]
+dump(OUT / "descubre.json", "Descubre (LR-A, rotation.pick_lists): de las listas que rotan, 2 por turno. Sin memoria, la rueda "
+     "(turn_slice: rondas de len//2 turnos, cada una un revuelto fnv_order(ronda, id), cortado en tajadas de 2; la primera "
+     "tajada cambia las de la última tajada de la ronda anterior por las primeras libres de la segunda). Con memoria "
+     "(`records`: {id: [primera, última, veces, abierto, previa]}), nunca una del turno anterior (la de la rueda ni la que se "
+     "mostró entre previous_start y start), la cansada y no abierta baja (list_fatigue) y luego el lugar en la rueda.", cases,
+     {"previous_start": "el principio del turno anterior (turn_of(start − 1))",
+      "list_fatigue": "motor.fatigue_level, salvo si `abierto` (cuántas veces) es mayor que 0: entonces 0"})
+
+MOMENT_IDS = ["disney-childhood", "director", "sight-sound", "decade", "cahiers-sunday"]
+mt = turn_full(MEXICO, at(MEXICO, 2026, 12, 6, 15))  # domingo en la tarde
+m0 = mt["start"]
+cases = [{"name": f"sin memoria, turno {k}", "input": {"candidates": MOMENT_IDS[:4], "turn": turn_full(MEXICO, base_t + k * 8 * 3600)}}
+         for k in range(9)]
+cases += [
+    {"name": "solo Disney", "input": {"candidates": MOMENT_IDS[:1], "turn": mt}},
+    {"name": "el del turno anterior no repite", "input": {"candidates": MOMENT_IDS, "turn": mt, "records": {
+        "sight-sound": [m0 - 3600, m0 - 3600, 1, 0, 0]}}},
+    {"name": "sin repetir en dos semanas mientras haya otro", "input": {"candidates": MOMENT_IDS, "turn": mt, "records": {
+        "disney-childhood": [m0 - 5 * 86400, m0 - 5 * 86400, 1, 0, 0], "director": [m0 - 3 * 86400, m0 - 3 * 86400, 1, 0, 0],
+        "sight-sound": [m0 - 13 * 86400, m0 - 13 * 86400, 1, 0, 0], "decade": [m0 - 15 * 86400, m0 - 15 * 86400, 1, 0, 0]}}},
+    {"name": "todos salieron: el que lleva más sin salir", "input": {"candidates": MOMENT_IDS[:3], "turn": mt, "records": {
+        "disney-childhood": [m0 - 5 * 86400, m0 - 5 * 86400, 1, 0, 0], "director": [m0 - 9 * 86400, m0 - 9 * 86400, 1, 0, 0],
+        "sight-sound": [m0 - 2 * 86400, m0 - 2 * 86400, 1, 0, 0]}}},
+    {"name": "director: el que más se repite en lo visto", "input": {"fn": "director_of", "watched": [
+        {"title": "Oppenheimer", "directors": ["Christopher Nolan"]}, {"title": "Barbie", "directors": ["Greta Gerwig"]},
+        {"title": "Dune: Parte dos", "directors": ["Denis Villeneuve"]}, {"title": "Tenet", "directors": ["Christopher Nolan"]},
+        {"title": "La llegada", "directors": ["Denis Villeneuve"]}, {"title": "Interestelar", "directors": ["Christopher Nolan"]}]}},
+    {"name": "director: empate, gana el de lo más reciente", "input": {"fn": "director_of", "watched": [
+        {"title": "Dune: Parte dos", "directors": ["Denis Villeneuve"]}, {"title": "Tenet", "directors": ["Christopher Nolan"]},
+        {"title": "La llegada", "directors": ["Denis Villeneuve"]}, {"title": "Interestelar", "directors": ["Christopher Nolan"]}]}},
+    {"name": "director: con una sola de cada uno, no hay", "input": {"fn": "director_of", "watched": [
+        {"title": "Barbie", "directors": ["Greta Gerwig"]}, {"title": "Tenet", "directors": ["Christopher Nolan"]},
+        {"title": "Sin director", "directors": []}]}},
+    {"name": "década: 1985 → los 2000", "input": {"fn": "decade_of", "birth_year": 1985}},
+    {"name": "década: 1974 → los 80", "input": {"fn": "decade_of", "birth_year": 1974}},
+    {"name": "década: 1996 → los 2010", "input": {"fn": "decade_of", "birth_year": 1996}},
+    {"name": "década: sin año, no hay", "input": {"fn": "decade_of", "birth_year": None}},
+    {"name": "domingo en la tarde", "input": {"fn": "sunday_afternoon", "turn": mt}},
+    {"name": "domingo en la noche, no", "input": {"fn": "sunday_afternoon", "turn": turn_full(MEXICO, at(MEXICO, 2026, 12, 6, 21))}},
+    {"name": "sábado en la tarde, no", "input": {"fn": "sunday_afternoon", "turn": turn_full(MEXICO, at(MEXICO, 2026, 12, 5, 15))}},
+    {"name": "los que se pueden armar el domingo en la tarde", "input": {"fn": "eligible_moments", "director": True,
+        "sight_sound_left": 87, "decade": True, "cahiers": True, "turn": mt}},
+    {"name": "los que se pueden armar sin nada", "input": {"fn": "eligible_moments", "director": False, "sight_sound_left": 0,
+        "decade": False, "cahiers": True, "turn": turn_full(MEXICO, at(MEXICO, 2026, 12, 7, 15))}},
+]
+dump(OUT / "momento.json", "Los momentos del Inicio (ME-A, rotation.pick_moment): uno por turno entre los que se pueden armar "
+     "(`candidates`, en el orden de la tabla). Nunca el del turno anterior (el de la rueda turn_slice(…, 1) ni el que se mostró "
+     "entre previous_start y start); luego el que no salió en 14 días; si todos salieron, el que lleva más sin salir; luego "
+     "el lugar en la rueda. `extras`: eligible_moments, director_of, decade_of/decade_label y sunday_afternoon.", cases,
+     {"records": "{id: [primera, última, veces, abierto, previa]} en segundos"})
+
 print("ok")

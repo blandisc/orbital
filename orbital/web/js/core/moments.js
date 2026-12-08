@@ -1,6 +1,8 @@
 /**
  * MO-A (Fernando, 3 dic 2026: «nostalgia de tu niñez, aquí te pongo las películas viejitas de Disney y con un marco
- * personalizado»): los «momentos» del Inicio. Uno a la vez y cambia cada semana entre los que hay. La misma lista que
+ * personalizado»): los «momentos» del Inicio. Uno a la vez. ME-A (7 dic 2026): ya no hay uno fijo; el servidor arma los que se
+ * pueden con lo tuyo y elige el del turno con el motor (`entries.moment`, `rotation.pick_moment`, la misma cuenta que el
+ * iPhone); Disney es un candidato más y sus películas viven aquí (`resolveMoment`). Mientras llega, Disney. La misma lista que
  * `Moment.all` del iPhone (HomeMoment.swift) y que tests/fixtures/momentos/momentos.json (tests/web/moments.test.mjs cuida
  * que digan lo mismo). Para sumar otro momento basta agregarlo aquí, en el JSON y en el iPhone.
  */
@@ -13,19 +15,15 @@ export const MOMENTS = [
   ] },
 ];
 
-/** La semana del año (ISO 8601): el momento de hoy cambia cada lunes. */
-export function weekOfYear(date = new Date()) {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const day = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - day);
-  const start = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  return Math.ceil(((d - start) / 86400000 + 1) / 7);
+/** Lo que manda el servidor (`/api/foryou/moment`) como momento para pintar: uno de aquí si solo trae su id (Disney). */
+export function resolveMoment(sent, moments = MOMENTS) {
+  if (!sent?.id) return null;
+  if (Array.isArray(sent.titles) && sent.titles.length) return sent;
+  return moments.find((m) => m.id === sent.id) ?? null;
 }
 
-/** El de hoy: cambia cada semana entre los que hay (`Moment.current` del iPhone). null si no hay ninguno. */
-export function currentMoment(week = weekOfYear(), moments = MOMENTS) {
-  return moments.length ? moments[week % moments.length] : null;
-}
+/** La llave de un momento en la memoria del motor (no repetir uno en dos semanas). */
+export const momentKey = (moment) => (moment?.id ? `momento:${moment.id}` : null);
 
 /** «1989–1999» (un solo año si todas son del mismo). */
 export function momentSpan(moment) {

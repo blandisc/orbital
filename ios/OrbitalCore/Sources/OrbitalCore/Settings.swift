@@ -42,6 +42,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var becauseStyle = "posters"        // «Porque viste» (Para ti): «posters» (mini pósters) | «deck» (mazo de cartas)
     public var avatar = "planet"               // tu avatar (Assets › Avatars)
     public var displayName = ""                // cómo te saluda Inicio («Hola, Fer»); vacío: el de tu Trakt
+    /// Tu año de nacimiento (opcional, ME-A): con él, Inicio puede traer «Lo que veías a los 15». nil: no lo pusiste.
+    public var birthYear: Int?
     public var oneDriveClientID = ""           // el «ID de la aplicación» de Microsoft Entra (no es secreto; la sesión va en el Keychain)
     public var oneDriveFolder = ""             // la carpeta de OneDrive con tus películas y series («Videos/Películas»)
     public var videoZoom = VideoZoom.fit.rawValue   // cómo llena la pantalla el video del reproductor (`VideoZoom`); se recuerda
@@ -90,6 +92,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         releaseAlerts = try c.decodeIfPresent(Bool.self, forKey: .releaseAlerts) ?? releaseAlerts
         avatar = try c.decodeIfPresent(String.self, forKey: .avatar) ?? avatar
         displayName = try c.decodeIfPresent(String.self, forKey: .displayName) ?? displayName
+        birthYear = try c.decodeIfPresent(Int.self, forKey: .birthYear)
         oneDriveClientID = try c.decodeIfPresent(String.self, forKey: .oneDriveClientID) ?? oneDriveClientID
         oneDriveFolder = try c.decodeIfPresent(String.self, forKey: .oneDriveFolder) ?? oneDriveFolder
         videoZoom = try c.decodeIfPresent(String.self, forKey: .videoZoom) ?? videoZoom
@@ -104,7 +107,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case deleteWhenWatched, warnCellularOverGB, region, regionChosen, preferInfuse, traktClientID, subtitleSize, orbitalAddress, appearance
         case avatar, displayName, latinSpanish, castilianSpanish, becauseStyle, releaseAlerts, oneDriveClientID, oneDriveFolder, videoZoom, simpsonsSeasons
         case subtitleBackground, subtitlePosition, subtitlesOnSkipBack, forcedForForeignAudio, subtitleSystemStyle, orbitalEnabled
-        case autoRequestNextEpisode, internetSubtitles, languages, metadataLanguage
+        case autoRequestNextEpisode, internetSubtitles, languages, metadataLanguage, birthYear
     }
 
     /// Alto de la letra de los subtítulos como fracción del alto del video (lo que usan los reproductores de TV).

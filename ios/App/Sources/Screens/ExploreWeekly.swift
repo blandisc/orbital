@@ -21,7 +21,40 @@ struct ExploreWeekly: View {
             DSChapterHead(label: CollectionSection.weekly.title, symbol: CollectionSection.weekly.symbol)
             VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
                 ForEach(ready, id: \.id) { collection in strip(collection) }
+                // LR-A: al final de Descubre siempre queda «Ver todas las listas» (las que no tocan en este turno, también).
+                if !model.wheelLists.isEmpty {
+                    NavigationLink(value: AllListsRoute()) {
+                        HStack(spacing: DS.Space.s2) {
+                            Text("Ver todas las listas").recipe(.label, color: DS.accent)
+                            Image(systemName: "chevron.right").font(DS.TextRecipe.label.font).foregroundStyle(DS.accent).accessibilityHidden(true)
+                        }
+                        .padding(.horizontal, DS.Space.gutter)
+                        .frame(minHeight: DS.Size.touchTarget, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("weekly-all-lists")
+                }
             }
+        }
+        // Lo que estuvo en pantalla cansa para el siguiente turno si no lo abres (LR-A).
+        .onAppear { model.noteListsShown(ready.map(\.id)) }
+        // El turno cambia con Explorar abierto (a las 12:00 y a las 19:00): las listas del turno nuevo sin salir.
+        .task(id: model.turn?.number) {
+            guard model.turn != nil else { return }
+            do { try await Task.sleep(for: .seconds(model.secondsToTurnEnd + 1)) } catch { return }
+            await model.turnOver()
+        }
+    }
+
+    /// LN-A (7 dic 2026): el porqué en turquesa, qué es como título y la fuente como dato gris. Sin porqué (las de temporada),
+    /// el nombre y de qué se trata, como antes.
+    static func header(_ words: ExploreList.Words?, list: ExploreList?, fallback: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let eyebrow = words?.eyebrow, !eyebrow.isEmpty { Text(verbatim: eyebrow).recipe(.eyebrow, color: DS.eyebrow).lineLimit(1) }
+            Text(verbatim: words?.title ?? fallback).recipe(.cardTitle, color: DS.text).lineLimit(2)
+            if let source = list?.source, !source.isEmpty { Text(verbatim: source).recipe(.data, color: DS.textMuted).lineLimit(1) }
+            else if let about = words?.about, !about.isEmpty { Text(verbatim: about).recipe(.footnote, color: DS.textMuted).lineLimit(1) }
         }
     }
 
@@ -49,10 +82,7 @@ struct ExploreWeekly: View {
             NavigationLink(value: WeeklyListRoute(id: collection.id)) {
                 HStack(spacing: DS.Space.s2) {
                     CollectionIconEmblem(slug: art, name: name, size: DS.Collections.stripEmblem, glow: tint)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(verbatim: name).recipe(.cardTitle, color: DS.text).lineLimit(2)
-                        if let about = words?.about, !about.isEmpty { Text(verbatim: about).recipe(.footnote, color: DS.textMuted).lineLimit(1) }
-                    }
+                    Self.header(words, list: list, fallback: name)
                     Spacer(minLength: DS.Space.s2)
                     Text("Ver las \(String(collection.total))").recipe(.label, color: DS.accent).fixedSize()
                 }
@@ -60,6 +90,7 @@ struct ExploreWeekly: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .simultaneousGesture(TapGesture().onEnded { env.repisa.noteListOpened(collection.id) })
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: DS.Space.s2) {
                     ForEach(collection.items.prefix(DS.Collections.stripShown)) { item in
@@ -93,5 +124,45 @@ struct ExploreWeekly: View {
             }
         }
         .accessibilityIdentifier("weekly-strip-\(collection.id)")
+    }
+}
+
+/// «Ver todas las listas» (LR-A, 7 dic 2026): las ocho que rotan, con su porqué, qué son y su fuente. Tocar una la abre aunque
+/// no toque en este turno.
+struct AllListsRoute: Hashable {}
+
+struct AllListsView: View {
+    @Environment(AppEnvironment.self) private var env
+
+    var body: some View {
+        let model = env.repisa
+        let _ = model.track()
+        let ui = env.services.appSettings.uiLanguage
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: DS.Space.s2) {
+                ForEach(model.wheelLists) { list in
+                    let art = DS.Collections.art(list.art, id: list.id)
+                    NavigationLink(value: WeeklyListRoute(id: list.id)) {
+                        HStack(spacing: DS.Space.s2) {
+                            CollectionIconEmblem(slug: art, name: list.words(ui).title, size: DS.Collections.stripEmblem, glow: DS.Collections.artTint(art))
+                            ExploreWeekly.header(list.words(ui), list: list, fallback: list.title)
+                            Spacer(minLength: DS.Space.s2)
+                            Image(systemName: "chevron.right").font(DS.TextRecipe.label.font).foregroundStyle(DS.textMuted).accessibilityHidden(true)
+                        }
+                        .padding(.horizontal, DS.Space.gutter)
+                        .frame(minHeight: DS.Size.touchTarget)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .simultaneousGesture(TapGesture().onEnded { model.noteListOpened(list.id) })
+                    .accessibilityIdentifier("all-lists-\(list.id)")
+                }
+            }
+            .padding(.top, DS.Space.s2)
+            .padding(.bottom, DS.Layout.screenBottom)
+        }
+        .background(Backdrop())
+        .dsInlineTitle("Todas las listas")
+        .task { await model.loadWeekly() }
     }
 }

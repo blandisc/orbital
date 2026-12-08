@@ -64,47 +64,47 @@ final class ExploreListsTests: XCTestCase {
         XCTAssertEqual(Set(afi.map(\.id)).count, 100)
     }
 
+    func thisTurn(_ table: ExploreTable, _ date: Date, turn n: Int = 62000) -> [ExploreList] {
+        table.thisTurn(date, turn: Motor.Turn(day: n / 3, slot: "manana", number: n, start: Double(n) * 28800, ends: Double(n + 1) * 28800),
+                       previousStart: Double(n - 1) * 28800, calendar: utc)
+    }
+
     func testLasDeTemporadaSalenEnSuTemporadaYPrimero() throws {
         let table = try repoTable()
-        let october = table.thisWeek(day("2026-10-15"), calendar: utc).map(\.id)
+        let october = thisTurn(table, day("2026-10-15")).map(\.id)
         XCTAssertEqual(october.first, "simpsons-halloween")
         XCTAssertFalse(october.contains("simpsons-navidad"))
         // Cruza el año: del 1 de diciembre al 6 de enero.
-        XCTAssertTrue(table.thisWeek(day("2027-01-03"), calendar: utc).map(\.id).contains("simpsons-navidad"))
-        XCTAssertFalse(table.thisWeek(day("2026-11-23"), calendar: utc).contains { $0.dated })
+        XCTAssertTrue(thisTurn(table, day("2027-01-03")).map(\.id).contains("simpsons-navidad"))
+        XCTAssertFalse(thisTurn(table, day("2026-11-23")).contains { $0.dated })
     }
 
-    func testLasDemasRotanYPasanTodasAntesDeRepetir() {
-        let wheel = (1...6).map { ExploreList(id: "l\($0)", title: "L\($0)", about: "x", mdblist: "u/l\($0)") }
-        let table = ExploreTable(rotate: 4, lists: wheel)
-        let monday = day("2026-11-23")
-        let thisWeek = table.thisWeek(monday, calendar: utc).map(\.id)
-        XCTAssertEqual(thisWeek.count, 4)
-        XCTAssertEqual(table.thisWeek(monday.addingTimeInterval(6 * 86400), calendar: utc).map(\.id), thisWeek, "igual toda la semana")
-        let next = table.thisWeek(monday.addingTimeInterval(7 * 86400), calendar: utc).map(\.id)
-        XCTAssertNotEqual(next, thisWeek)
-        XCTAssertEqual(Set(thisWeek + next), Set(wheel.map(\.id)), "en dos semanas pasan las seis")
+    /// LR-A (7 dic 2026): 2 por turno, nunca una del turno anterior, y en unos turnos pasan todas (la TV: tests/test_weekly.py).
+    func testLasDemasRotanPorTurnoSinRepetirElAnterior() {
+        let wheel = (0..<8).map { ExploreList(id: "l\($0)", title: "L\($0)", about: "x", mdblist: "u/l\($0)") }
+        let table = ExploreTable(rotate: 2, lists: wheel)
+        var seen = Set<String>()
+        for n in 62000..<62012 {
+            let now = thisTurn(table, day("2026-11-23"), turn: n).map(\.id)
+            XCTAssertEqual(now.count, 2)
+            XCTAssertTrue(Set(now).isDisjoint(with: thisTurn(table, day("2026-11-23"), turn: n - 1).map(\.id)))
+            seen.formUnion(now)
+        }
+        XCTAssertEqual(seen, Set(wheel.map(\.id)))
     }
 
-    /// La misma rueda que la TV (`tests/test_weekly.py`): el lunes 23 nov 2026 es la semana 2968 → empieza en la quinta.
-    func testIgualQueLaTV() {
-        let table = ExploreTable(rotate: 4, lists: (0..<6).map { ExploreList(id: "l\($0)", title: "L", about: "x", mdblist: "u/l") })
-        XCTAssertEqual(table.thisWeek(day("2026-11-23"), calendar: utc).map(\.id), ["l4", "l5", "l0", "l1"])
-    }
-
-    /// La rueda avanza el lunes a tu medianoche, como la TV (que cuenta con su fecha local): en México ya no cambia el domingo
-    /// a las 18:00 (revisión del 29 nov 2026).
-    func testLaSemanaCambiaElLunesATuMedianoche() {
-        var mexico = Calendar(identifier: .gregorian)
-        mexico.timeZone = TimeZone(identifier: "America/Mexico_City")!
-        let table = ExploreTable(rotate: 4, lists: (0..<6).map { ExploreList(id: "l\($0)", title: "L", about: "x", mdblist: "u/l") })
-        func at(_ text: String) -> Date { ISO8601DateFormatter().date(from: text)! }
-        let sundayMorning = table.thisWeek(at("2026-11-29T16:00:00Z"), calendar: mexico).map(\.id)   // domingo 10:00 en México
-        let sundayNight = table.thisWeek(at("2026-11-30T03:00:00Z"), calendar: mexico).map(\.id)     // domingo 21:00 (lunes en UTC)
-        let monday = table.thisWeek(at("2026-11-30T06:30:00Z"), calendar: mexico).map(\.id)          // lunes 00:30
-        XCTAssertEqual(sundayNight, sundayMorning, "el domingo en la noche sigue siendo esta semana")
-        XCTAssertNotEqual(monday, sundayNight)
-        XCTAssertEqual(sundayMorning, ["l4", "l5", "l0", "l1"], "la semana del lunes 23, igual que la TV")
+    /// LN-A: el porqué, qué es y la fuente de cada lista que rota; las recetas, su nombre como porqué.
+    func testLosNombresDeLN_A() throws {
+        let table = try repoTable()
+        let sight = try XCTUnwrap(table.lists.first { $0.id == "sight-sound" })
+        XCTAssertEqual(sight.eyebrow, "Las que nunca fallan")
+        XCTAssertEqual(sight.title, "Las mejores de la historia")
+        XCTAssertEqual(sight.source, "Sight & Sound, 1639 críticos")
+        XCTAssertEqual(table.wheel.count, 8)
+        XCTAssertTrue(table.wheel.allSatisfy { $0.eyebrow != nil && $0.source != nil && $0.en?.eyebrow != nil })
+        let laugh = try XCTUnwrap(table.recipes?.first { $0.id == "animo-reir" }?.list)
+        XCTAssertEqual(laugh.eyebrow, "Para reírte a carcajadas")
+        XCTAssertEqual(laugh.title, "Comedia pura, sin dramas")
     }
 
     func testUnCapituloAbreSuSerieYLlevaSuPoster() {

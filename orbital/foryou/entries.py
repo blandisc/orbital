@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 from datetime import date
 
-from . import motor
+from . import motor, rotation, weekly
 from .base import SERVICE_ERRORS, SLOW_TTL
 
 log = logging.getLogger("orbital.foryou")
@@ -191,3 +191,53 @@ def tonight(foryou, turn: dict | None = None) -> dict:
     # FR-5 A (como el iPhone): lo que se sabe que solo está fuera de tus plataformas baja; el ánimo no lo mira.
     picked = motor.band_items(fits, taken, turn["number"], fatigue, BAND_COUNT, away=foryou.platforms_away())
     return {"mood": {"id": mood[0], "label": mood[1]} if mood else None, "items": picked}
+
+
+# ME-A (Fernando, 7 dic 2026): los momentos del Inicio se arman solos con lo tuyo y rotan con el motor (`rotation.pick_moment`,
+# la misma cuenta que el iPhone): uno por turno, nunca el del turno anterior y sin repetir uno en dos semanas mientras haya
+# otro. Disney es un candidato más (sus películas las trae la interfaz, `core/moments.js`).
+MOMENT_KEY = "momento:"  # la memoria de cada momento en las impresiones
+MOMENT_SHOWN = 10
+BIRTH_YEAR = "birth_year"  # en el estado de la TV (opcional): «Lo que veías a los 15»
+
+
+def _unseen(items: list[dict], watched: set[str]) -> list[list]:
+    return [[e["imdb"], e.get("title") or "", e.get("year") or 0] for e in items
+            if str(e.get("imdb") or "").startswith("tt") and e["imdb"] not in watched]
+
+
+def moment(foryou, turn: dict | None = None) -> dict:
+    """El momento del turno: {id, eyebrow?, heading?, titles?, progress?}. Disney va solo con su id."""
+    turn = turn or weekly.turn_now()
+    watched = set(foryou.watched_ids()) if foryou.trakt.linked else set()
+
+    def items(list_id: str) -> list[dict]:
+        try:
+            return foryou._canon(list_id)
+        except (*SERVICE_ERRORS, KeyError) as exc:
+            log.info("Momento: no pude leer %s: %s", list_id, exc)
+            return []
+
+    found: dict[str, dict] = {"disney-childhood": {"id": "disney-childhood"}}
+    sight = items("sight-sound")
+    left = _unseen(sight, watched)
+    if left:
+        found["sight-sound"] = {"id": "sight-sound", "eyebrow": f"Te faltan {len(left)}", "heading": "Las mejores de la historia",
+                                "titles": left[:MOMENT_SHOWN], "progress": f"{len(sight) - len(left)} de {len(sight)}"}
+    decade = rotation.decade_of(foryou.services.state.settings().get(BIRTH_YEAR))
+    if decade is not None:
+        pool = [t for t in _unseen(items("1001-peliculas"), watched) if decade <= int(t[2] or 0) < decade + 10]
+        if pool:
+            found["decade"] = {"id": "decade", "eyebrow": "Lo que veías a los 15", "heading": rotation.decade_label(decade),
+                               "titles": pool[:MOMENT_SHOWN]}
+    if rotation.sunday_afternoon(turn):
+        cahiers = _unseen(items("cahiers"), watched)
+        if cahiers:
+            found["cahiers-sunday"] = {"id": "cahiers-sunday", "eyebrow": "Domingo de clásico", "heading": "Una de Cahiers",
+                                       "titles": cahiers[:MOMENT_SHOWN]}
+    candidates = rotation.eligible_moments(sight_sound_left=len(left), decade="decade" in found,
+                                           cahiers="cahiers-sunday" in found, turn=turn)
+    ids = foryou.impressions.snapshot().get("ids") or {}
+    records = {k.removeprefix(MOMENT_KEY): v for k, v in ids.items() if k.startswith(MOMENT_KEY)}
+    pick = rotation.pick_moment(candidates, turn["number"], turn["start"], turn["previous_start"], records)
+    return {**found.get(pick or "", found["disney-childhood"]), "turn": {"number": turn["number"], "ends": turn["ends"]}}

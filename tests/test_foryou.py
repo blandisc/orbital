@@ -1269,7 +1269,7 @@ def test_collections_count_what_you_watched(make_foryou, net, monkeypatch):
     monkeypatch.setattr(fy, "_weekly", list)  # «Esta semana» rota con la fecha: su prueba va aparte
     monkeypatch.setattr(fy.mdblist, "list_items", lambda ref, limit=60: [{"imdb": "tt7", "kind": "movie", "title": "C"}, {"imdb": "tt8", "kind": "movie", "title": "D"}] if "criterion" in ref else (_ for _ in ()).throw(foryou_mod.mdblist_api.MdbListError("no")))
     net.on("GET", r"/users/me/lists$", (200, []))
-    got = {c["id"]: (c["seen"], c["total"]) for c in fy.collections()}
+    got = {c["id"]: (c["seen"], c["total"]) for c in fy.collections() if not c.get("more")}  # sin «Ver todas las listas» (LR-A)
     assert got == {"award:oscar": (1, 2), "canon:criterion": (1, 2)}
     assert [i["meta_id"] for i in fy.list_items("canon:criterion", None)] == ["tt7", "tt8"]
 

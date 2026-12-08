@@ -1,0 +1,567 @@
+{
+ "about": {
+  "what": "Los momentos del Inicio (ME-A, rotation.pick_moment): uno por turno entre los que se pueden armar (`candidates`, en el orden de la tabla). Nunca el del turno anterior (el de la rueda turn_slice(…, 1) ni el que se mostró entre previous_start y start); luego el que no salió en 14 días; si todos salieron, el que lleva más sin salir; luego el lugar en la rueda. `extras`: eligible_moments, director_of, decade_of/decade_label y sunday_afternoon.",
+  "format": {
+   "t": "segundos desde 1970 (Double en Swift); `start` y `ends` también",
+   "utc_offset": "el desfase en segundos que rige en ese `t` (no una zona): el número de día es floor((t + utc_offset) / 86400)",
+   "zone": "la zona del caso: {id (IANA), changes: [[desde, desfase], …]}; el turno usa el desfase de cada instante (su principio y su fin, el de su propio instante: la noche del cambio de horario empieza con el de antes)",
+   "turn": "{number, start}: number = día del motor × 3 + franja (mañana 0, tarde 1, noche 2), día del motor = floor((t + desfase − 5 h) / 86400); siempre sale de turn_of real",
+   "hash": "fnv_order(n, id) = FNV-1a de 64 bits sobre los bytes UTF-8 de f\"{n}:{id}\" (n en decimal, con «-» si es negativo) con la mezcla final x ^= x >> 33; x *= 0xff51afd7ed558ccd; x ^= x >> 33: el MatchDeckModel.hash del iPhone (no ChannelSchedule.fnv)",
+   "moods": "ids de la TV (laugh, scare, short, thrill), ordenados por sus bytes antes de usarlos",
+   "id": "una sola llave por título: su IMDb (meta_id, imdb o la clave «video:tt…»); sin IMDb, la clave tal cual",
+   "ties": "todo orden desempata al último por el lugar original (explícito: Swift no garantiza un orden estable)",
+   "top_cap": "en enteros: cabe un Top más si (tops + 1) × 10 <= 3 × (lugar + 1)",
+   "size": "cuántas piezas lleva el mosaico; no depende de la pantalla (la TV usa 96; la pantalla solo decide cuántas se ven)",
+   "impressions": "{id: [primera, última, veces, abierto, previa]} en segundos",
+   "expected": "igualdad exacta: mismas listas en el mismo orden",
+   "records": "{id: [primera, última, veces, abierto, previa]} en segundos"
+  }
+ },
+ "cases": [
+  {
+   "name": "sin memoria, turno 0",
+   "input": {
+    "candidates": [
+     "disney-childhood",
+     "director",
+     "sight-sound",
+     "decade"
+    ],
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0,
+     "previous_start": 1796605200.0,
+     "day": 20794,
+     "slot": "manana"
+    }
+   },
+   "expected": "decade"
+  },
+  {
+   "name": "sin memoria, turno 1",
+   "input": {
+    "candidates": [
+     "disney-childhood",
+     "director",
+     "sight-sound",
+     "decade"
+    ],
+    "turn": {
+     "number": 62383,
+     "start": 1796666400.0,
+     "previous_start": 1796641200.0,
+     "day": 20794,
+     "slot": "tarde"
+    }
+   },
+   "expected": "disney-childhood"
+  },
+  {
+   "name": "sin memoria, turno 2",
+   "input": {
+    "candidates": [
+     "disney-childhood",
+     "director",
+     "sight-sound",
+     "decade"
+    ],
+    "turn": {
+     "number": 62384,
+     "start": 1796691600.0,
+     "previous_start": 1796666400.0,
+     "day": 20794,
+     "slot": "noche"
+    }
+   },
+   "expected": "sight-sound"
+  },
+  {
+   "name": "sin memoria, turno 3",
+   "input": {
+    "candidates": [
+     "disney-childhood",
+     "director",
+     "sight-sound",
+     "decade"
+    ],
+    "turn": {
+     "number": 62385,
+     "start": 1796727600.0,
+     "previous_start": 1796691600.0,
+     "day": 20795,
+     "slot": "manana"
+    }
+   },
+   "expected": "director"
+  },
+  {
+   "name": "sin memoria, turno 4",
+   "input": {
+    "candidates": [
+     "disney-childhood",
+     "director",
+     "sight-sound",
+     "decade"
+    ],
+    "turn": {
+     "number": 62386,
+     "start": 1796752800.0,
+     "previous_start": 1796727600.0,
+     "day": 20795,
+     "slot": "tarde"
+    }
+   },
+   "expected": "disney-childhood"
+  },
+  {
+   "name": "sin memoria, turno 5",
+   "input": {
+    "candidates": [
+     "disney-childhood",
+     "director",
+     "sight-sound",
+     "decade"
+    ],
+    "turn": {
+     "number": 62387,
+     "start": 1796778000.0,
+     "previous_start": 1796752800.0,
+     "day": 20795,
+     "slot": "noche"
+    }
+   },
+   "expected": "decade"
+  },
+  {
+   "name": "sin memoria, turno 6",
+   "input": {
+    "candidates": [
+     "disney-childhood",
+     "director",
+     "sight-sound",
+     "decade"
+    ],
+    "turn": {
+     "number": 62388,
+     "start": 1796814000.0,
+     "previous_start": 1796778000.0,
+     "day": 20796,
+     "slot": "manana"
+    }
+   },
+   "expected": "director"
+  },
+  {
+   "name": "sin memoria, turno 7",
+   "input": {
+    "candidates": [
+     "disney-childhood",
+     "director",
+     "sight-sound",
+     "decade"
+    ],
+    "turn": {
+     "number": 62389,
+     "start": 1796839200.0,
+     "previous_start": 1796814000.0,
+     "day": 20796,
+     "slot": "tarde"
+    }
+   },
+   "expected": "decade"
+  },
+  {
+   "name": "sin memoria, turno 8",
+   "input": {
+    "candidates": [
+     "disney-childhood",
+     "director",
+     "sight-sound",
+     "decade"
+    ],
+    "turn": {
+     "number": 62390,
+     "start": 1796864400.0,
+     "previous_start": 1796839200.0,
+     "day": 20796,
+     "slot": "noche"
+    }
+   },
+   "expected": "sight-sound"
+  },
+  {
+   "name": "solo Disney",
+   "input": {
+    "candidates": [
+     "disney-childhood"
+    ],
+    "turn": {
+     "number": 62380,
+     "start": 1796580000.0,
+     "previous_start": 1796554800.0,
+     "day": 20793,
+     "slot": "tarde"
+    }
+   },
+   "expected": "disney-childhood"
+  },
+  {
+   "name": "el del turno anterior no repite",
+   "input": {
+    "candidates": [
+     "disney-childhood",
+     "director",
+     "sight-sound",
+     "decade",
+     "cahiers-sunday"
+    ],
+    "turn": {
+     "number": 62380,
+     "start": 1796580000.0,
+     "previous_start": 1796554800.0,
+     "day": 20793,
+     "slot": "tarde"
+    },
+    "records": {
+     "sight-sound": [
+      1796576400.0,
+      1796576400.0,
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   "expected": "director"
+  },
+  {
+   "name": "sin repetir en dos semanas mientras haya otro",
+   "input": {
+    "candidates": [
+     "disney-childhood",
+     "director",
+     "sight-sound",
+     "decade",
+     "cahiers-sunday"
+    ],
+    "turn": {
+     "number": 62380,
+     "start": 1796580000.0,
+     "previous_start": 1796554800.0,
+     "day": 20793,
+     "slot": "tarde"
+    },
+    "records": {
+     "disney-childhood": [
+      1796148000.0,
+      1796148000.0,
+      1,
+      0,
+      0
+     ],
+     "director": [
+      1796320800.0,
+      1796320800.0,
+      1,
+      0,
+      0
+     ],
+     "sight-sound": [
+      1795456800.0,
+      1795456800.0,
+      1,
+      0,
+      0
+     ],
+     "decade": [
+      1795284000.0,
+      1795284000.0,
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   "expected": "cahiers-sunday"
+  },
+  {
+   "name": "todos salieron: el que lleva más sin salir",
+   "input": {
+    "candidates": [
+     "disney-childhood",
+     "director",
+     "sight-sound"
+    ],
+    "turn": {
+     "number": 62380,
+     "start": 1796580000.0,
+     "previous_start": 1796554800.0,
+     "day": 20793,
+     "slot": "tarde"
+    },
+    "records": {
+     "disney-childhood": [
+      1796148000.0,
+      1796148000.0,
+      1,
+      0,
+      0
+     ],
+     "director": [
+      1795802400.0,
+      1795802400.0,
+      1,
+      0,
+      0
+     ],
+     "sight-sound": [
+      1796407200.0,
+      1796407200.0,
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   "expected": "disney-childhood"
+  },
+  {
+   "name": "director: el que más se repite en lo visto",
+   "input": {
+    "fn": "director_of",
+    "watched": [
+     {
+      "title": "Oppenheimer",
+      "directors": [
+       "Christopher Nolan"
+      ]
+     },
+     {
+      "title": "Barbie",
+      "directors": [
+       "Greta Gerwig"
+      ]
+     },
+     {
+      "title": "Dune: Parte dos",
+      "directors": [
+       "Denis Villeneuve"
+      ]
+     },
+     {
+      "title": "Tenet",
+      "directors": [
+       "Christopher Nolan"
+      ]
+     },
+     {
+      "title": "La llegada",
+      "directors": [
+       "Denis Villeneuve"
+      ]
+     },
+     {
+      "title": "Interestelar",
+      "directors": [
+       "Christopher Nolan"
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "director": "Christopher Nolan",
+    "because": "Oppenheimer",
+    "seen": 3
+   }
+  },
+  {
+   "name": "director: empate, gana el de lo más reciente",
+   "input": {
+    "fn": "director_of",
+    "watched": [
+     {
+      "title": "Dune: Parte dos",
+      "directors": [
+       "Denis Villeneuve"
+      ]
+     },
+     {
+      "title": "Tenet",
+      "directors": [
+       "Christopher Nolan"
+      ]
+     },
+     {
+      "title": "La llegada",
+      "directors": [
+       "Denis Villeneuve"
+      ]
+     },
+     {
+      "title": "Interestelar",
+      "directors": [
+       "Christopher Nolan"
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "director": "Denis Villeneuve",
+    "because": "Dune: Parte dos",
+    "seen": 2
+   }
+  },
+  {
+   "name": "director: con una sola de cada uno, no hay",
+   "input": {
+    "fn": "director_of",
+    "watched": [
+     {
+      "title": "Barbie",
+      "directors": [
+       "Greta Gerwig"
+      ]
+     },
+     {
+      "title": "Tenet",
+      "directors": [
+       "Christopher Nolan"
+      ]
+     },
+     {
+      "title": "Sin director",
+      "directors": []
+     }
+    ]
+   },
+   "expected": null
+  },
+  {
+   "name": "década: 1985 → los 2000",
+   "input": {
+    "fn": "decade_of",
+    "birth_year": 1985
+   },
+   "expected": {
+    "decade": 2000,
+    "label": "Los 2000"
+   }
+  },
+  {
+   "name": "década: 1974 → los 80",
+   "input": {
+    "fn": "decade_of",
+    "birth_year": 1974
+   },
+   "expected": {
+    "decade": 1980,
+    "label": "Los 80"
+   }
+  },
+  {
+   "name": "década: 1996 → los 2010",
+   "input": {
+    "fn": "decade_of",
+    "birth_year": 1996
+   },
+   "expected": {
+    "decade": 2010,
+    "label": "Los 2010"
+   }
+  },
+  {
+   "name": "década: sin año, no hay",
+   "input": {
+    "fn": "decade_of",
+    "birth_year": null
+   },
+   "expected": null
+  },
+  {
+   "name": "domingo en la tarde",
+   "input": {
+    "fn": "sunday_afternoon",
+    "turn": {
+     "number": 62380,
+     "start": 1796580000.0,
+     "previous_start": 1796554800.0,
+     "day": 20793,
+     "slot": "tarde"
+    }
+   },
+   "expected": true
+  },
+  {
+   "name": "domingo en la noche, no",
+   "input": {
+    "fn": "sunday_afternoon",
+    "turn": {
+     "number": 62381,
+     "start": 1796605200.0,
+     "previous_start": 1796580000.0,
+     "day": 20793,
+     "slot": "noche"
+    }
+   },
+   "expected": false
+  },
+  {
+   "name": "sábado en la tarde, no",
+   "input": {
+    "fn": "sunday_afternoon",
+    "turn": {
+     "number": 62377,
+     "start": 1796493600.0,
+     "previous_start": 1796468400.0,
+     "day": 20792,
+     "slot": "tarde"
+    }
+   },
+   "expected": false
+  },
+  {
+   "name": "los que se pueden armar el domingo en la tarde",
+   "input": {
+    "fn": "eligible_moments",
+    "director": true,
+    "sight_sound_left": 87,
+    "decade": true,
+    "cahiers": true,
+    "turn": {
+     "number": 62380,
+     "start": 1796580000.0,
+     "previous_start": 1796554800.0,
+     "day": 20793,
+     "slot": "tarde"
+    }
+   },
+   "expected": [
+    "disney-childhood",
+    "director",
+    "sight-sound",
+    "decade",
+    "cahiers-sunday"
+   ]
+  },
+  {
+   "name": "los que se pueden armar sin nada",
+   "input": {
+    "fn": "eligible_moments",
+    "director": false,
+    "sight_sound_left": 0,
+    "decade": false,
+    "cahiers": true,
+    "turn": {
+     "number": 62383,
+     "start": 1796666400.0,
+     "previous_start": 1796641200.0,
+     "day": 20794,
+     "slot": "tarde"
+    }
+   },
+   "expected": [
+    "disney-childhood"
+   ]
+  }
+ ]
+}

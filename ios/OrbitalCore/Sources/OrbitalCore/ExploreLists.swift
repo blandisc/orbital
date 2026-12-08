@@ -4,7 +4,7 @@ import OrbitalAddons
 /// «Esta semana» en Explorar (Fernando, 23 nov 2026: ED-B y ED-C de docs/producto/explorar-listas-2026-11-23/): una tabla en
 /// el repositorio (`listas/explorar.json`) que la app lee una vez al día. Las listas con fechas (los especiales de Halloween de
 /// Los Simpson, lo de Navidad) salen en su temporada y van primero; las demás (listas famosas de MDBList o Trakt) rotan cada
-/// semana. Cambiar la tabla en `main` cambia Explorar sin instalar nada. La TV lee la misma tabla (`orbital/foryou/weekly.py`).
+/// turno (LR-A). Cambiar la tabla en `main` cambia Explorar sin instalar nada. La TV lee la misma tabla (`orbital/foryou/weekly.py`).
 public struct ExploreList: Sendable, Equatable, Codable, Identifiable {
     /// Un título escrito en la tabla: un id de IMDb o un capítulo («tt0096697:2:3», serie:temporada:episodio).
     public struct Entry: Sendable, Equatable, Codable {
@@ -15,6 +15,8 @@ public struct ExploreList: Sendable, Equatable, Codable, Identifiable {
     public var id: String
     /// El nombre corto (la tarjeta), el completo (su pantalla) y de qué se trata.
     public var title: String, full: String, about: String
+    /// LN-A (7 dic 2026): el porqué (rótulo turquesa) y la fuente (dato gris) de las listas que rotan. Sin ellos, solo el nombre.
+    public var eyebrow: String?, source: String?
     /// «MM-DD»: desde y hasta cuándo sale (puede cruzar el año: «12-01» a «01-06»). Sin fechas, rota.
     public var from: String?, to: String?
     /// De dónde sale: MDBList («usuario/lista»), Trakt («usuario/lista») o escrita en la tabla.
@@ -28,13 +30,16 @@ public struct ExploreList: Sendable, Equatable, Codable, Identifiable {
     public var en: Words?
     public struct Words: Sendable, Equatable, Codable {
         public var title: String, full: String, about: String
-        public init(title: String, full: String, about: String) { self.title = title; self.full = full; self.about = about }
+        public var eyebrow: String?
+        public init(title: String, full: String, about: String, eyebrow: String? = nil) {
+            self.title = title; self.full = full; self.about = about; self.eyebrow = eyebrow
+        }
     }
 
     /// Sus palabras en el idioma de la app.
     public func words(_ ui: String) -> Words {
         if ui == "en", let en { return en }
-        return Words(title: title, full: full, about: about)
+        return Words(title: title, full: full, about: about, eyebrow: eyebrow)
     }
 
     public init(id: String, title: String, full: String? = nil, about: String = "", from: String? = nil, to: String? = nil,
@@ -75,9 +80,12 @@ public struct ExploreRecipe: Sendable, Equatable, Codable, Identifiable {
         self.id = id; self.title = title; self.about = about; self.art = art; self.filter = filter
     }
     /// Como lista de Explorar (su tarjeta y su pantalla usan lo mismo que las listas famosas). Su id lleva «hoy-».
+    /// LN-A: «Para reírte a carcajadas · Comedia pura, sin dramas»: su nombre es el porqué (turquesa) y su «de qué se trata»,
+    /// qué es; la pantalla de la lista sigue llevando el nombre completo.
     public var list: ExploreList {
-        var l = ExploreList(id: "hoy-\(id)", title: title, full: full ?? title, about: about, art: art)
-        l.en = en
+        var l = ExploreList(id: "hoy-\(id)", title: about, full: full ?? title, about: "", art: art)
+        l.eyebrow = title
+        l.en = en.map { ExploreList.Words(title: $0.about, full: $0.full, about: "", eyebrow: $0.title) }
         return l
     }
 }
@@ -116,19 +124,22 @@ public struct ExploreTable: Sendable, Equatable, Codable {
 
     public static func parse(_ data: Data) -> ExploreTable? { try? JSONDecoder().decode(ExploreTable.self, from: data) }
 
-    /// Las de esta semana: primero las de temporada que van hoy, luego `rotate` de las demás. Cada lunes a tu medianoche avanza
-    /// la rueda (como la TV, que cuenta con su fecha local); todas pasan antes de que se repita una.
-    public func thisWeek(_ date: Date, calendar: Calendar = .current) -> [ExploreList] {
+    /// Las listas que rotan (sin fechas), en el orden de la tabla: «Ver todas las listas».
+    public var wheel: [ExploreList] { lists.filter { !$0.dated } }
+
+    /// Las de este turno (LR-A, 7 dic 2026): primero las de temporada que van hoy, luego `rotate` de las demás con el motor
+    /// (`Motor.pickLists`: 2 por turno, nunca una del turno anterior; con `records`, la que se mostró y no abriste baja). La
+    /// misma cuenta que la TV (`weekly.this_week`) y la batería `tests/fixtures/motor/descubre.json`.
+    public func thisTurn(_ date: Date, turn: Motor.Turn, previousStart: Double, records: [String: [Double]] = [:],
+                         calendar: Calendar = .current) -> [ExploreList] {
         let parts = calendar.dateComponents([.month, .day], from: date)
         let today = MonthDay(parts.month ?? 1, parts.day ?? 1)
         let seasonal = lists.filter { $0.dated && $0.inSeason(today) }
-        let wheel = lists.filter { !$0.dated }
+        let wheel = wheel
         guard !wheel.isEmpty, rotate > 0 else { return seasonal }
-        if wheel.count <= rotate { return seasonal + wheel }
-        // Semanas desde el lunes 5 ene 1970 (el 1 fue jueves): así la rueda cambia el lunes y no a media semana.
-        let week = Int(floor(Double(ISODates.dayNumber(date, calendar: calendar) - 4) / 7))
-        let start = ((week * rotate) % wheel.count + wheel.count) % wheel.count
-        return seasonal + (0..<rotate).map { wheel[(start + $0) % wheel.count] }
+        let picked = Motor.pickLists(wheel.map(\.id), turn: turn.number, turnStart: turn.start, previousStart: previousStart,
+                                     records: records, count: rotate)
+        return seasonal + picked.compactMap { id in wheel.first { $0.id == id } }
     }
 
     /// La tabla de verdad: en `main`, en GitHub (el repositorio es público).

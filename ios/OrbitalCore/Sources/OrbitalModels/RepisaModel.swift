@@ -25,19 +25,83 @@ public final class RepisaModel: ObservableModel {
 
     private let services: Services
     private let watchedSource: @MainActor () async -> Set<String>?
-    private let clock: @Sendable () -> Date
+    private let clockOverride: (@Sendable () -> Date)?
+    /// El reloj de la app (`services.now()`: con `-demo-turn-ends-in`, adelantado), salvo el de las pruebas.
+    private func clock() -> Date { clockOverride?() ?? services.now() }
 
     /// `watched`: lo que ya viste (por IMDb), el mismo de toda la app (`CollectionsModel.knownWatchedIDs`); nil: Trakt no contestó.
-    public init(_ services: Services, watched: @escaping @MainActor () async -> Set<String>?, clock: @escaping @Sendable () -> Date = { Date() }) {
-        self.services = services; self.watchedSource = watched; self.clock = clock
+    public init(_ services: Services, watched: @escaping @MainActor () async -> Set<String>?, clock: (@Sendable () -> Date)? = nil) {
+        self.services = services; self.watchedSource = watched; self.clockOverride = clock
         collections = Canon.awards() + Canon.lists.map { CanonCollection(id: $0.id, family: .list, grouping: $0.grouping, items: [], total: $0.total) }
         super.init()
         for list in Canon.lists { if let items = cached(list.id, fresh: false) { replace(list.id, items) } }
         if let table = savedTable(fresh: false) { arrange(table) }
     }
 
-    public func collection(_ id: String) -> CanonCollection? { collections.first { $0.id == id } ?? weekly.first { $0.id == id } }
-    public func weeklyList(_ id: String) -> ExploreList? { weeklyLists.first { $0.id == id } }
+    public func collection(_ id: String) -> CanonCollection? {
+        collections.first { $0.id == id } ?? weekly.first { $0.id == id } ?? extra[id]
+    }
+    public func weeklyList(_ id: String) -> ExploreList? { weeklyLists.first { $0.id == id } ?? wheelLists.first { $0.id == id } }
+
+    /// «Ver todas las listas» (LR-A): todas las que rotan, en el orden de la tabla.
+    public private(set) var wheelLists: [ExploreList] = [] { didSet { changed() } }
+    /// Las que abriste desde «Ver todas las listas» y no tocan en este turno.
+    public private(set) var extra: [String: CanonCollection] = [:] { didSet { changed() } }
+
+    // MARK: el turno (LR-A)
+
+    /// El turno con el que se armó Descubre (mañana, tarde o noche, en tu zona).
+    public private(set) var turn: Motor.Turn?
+    func currentTurn() -> Motor.Turn { Motor.turn(of: clock().timeIntervalSince1970, zone: Motor.zone()) }
+    /// Segundos para que acabe el turno de Descubre (la vista espera eso y llama a `turnOver`).
+    public var secondsToTurnEnd: TimeInterval { max(0, (turn?.ends ?? 0) - clock().timeIntervalSince1970) }
+    /// Acabó el turno con Explorar abierto: Descubre trae las listas del turno nuevo sin salir.
+    public func turnOver() async {
+        guard let turn, clock().timeIntervalSince1970 >= turn.ends else { return }
+        weeklyAt = nil
+        await loadWeekly()
+    }
+    static let listKey = "lista:"
+    /// Lo que estuvo en pantalla de Descubre (cansa para el siguiente turno si no lo abres).
+    public func noteListsShown(_ ids: [String]) {
+        let ids = ids.filter { !$0.hasPrefix(Self.todayPrefix) }
+        guard !ids.isEmpty, let turn else { return }
+        let now = clock().timeIntervalSince1970
+        services.forYou.impressions.shown("lists", ids: ids.map { Self.listKey + $0 }, at: now, turnStart: turn.start,
+                                          day: Motor.dayNumber(now, offset: Motor.zone()(now)))
+    }
+    /// La abriste: ya no se cansa.
+    public func noteListOpened(_ id: String) {
+        guard !id.hasPrefix(Self.todayPrefix) else { return }
+        services.forYou.impressions.opened(Self.listKey + id, at: clock().timeIntervalSince1970)
+    }
+
+    /// Los títulos de una lista de la tabla (los de Descubre, los guardados o, si no, se piden): para «Ver todas las listas» y
+    /// los momentos de Inicio (Sight & Sound, Cahiers, 1001).
+    public func listItems(_ id: String) async -> [CanonCollection.Item] {
+        if let c = collection(id), !c.items.isEmpty { return c.items }
+        if let items = cached(id, fresh: false), !items.isEmpty { return items }
+        guard let table = savedTable(fresh: false), let list = table.lists.first(where: { $0.id == id }) else { return [] }
+        if let written = list.written { return written }
+        let parts = (list.mdblist ?? list.trakt ?? "").split(separator: "/").map(String.init)
+        guard parts.count == 2 else { return [] }
+        let items: [CanonCollection.Item]?
+        if list.mdblist != nil { items = try? await Canon.list(http: services.http, user: parts[0], slug: parts[1]) }
+        else if let trakt = services.trakt { items = try? await Canon.list(trakt: trakt, user: parts[0], slug: parts[1]) }
+        else { items = nil }
+        guard let items, !items.isEmpty else { return [] }
+        save(id, items)
+        return items
+    }
+
+    /// Abre una lista que no toca en este turno («Ver todas las listas»).
+    public func loadList(_ id: String) async {
+        guard collection(id)?.items.isEmpty ?? true else { return }
+        let items = await listItems(id)
+        if !items.isEmpty, weekly.first(where: { $0.id == id }) == nil {
+            extra[id] = CanonCollection(id: id, family: .list, grouping: .rank, items: items)
+        }
+    }
 
     /// Cuánto vale la tabla de «Esta semana» antes de volver a pedirla.
     public nonisolated static let tableTTL: TimeInterval = 86400
@@ -53,7 +117,7 @@ public final class RepisaModel: ObservableModel {
     /// disco en el hilo de la pantalla, las volvía a poner (repintando Explorar) y le pedía a Trakt tu avance (~0.2 s de
     /// pantalla congelada en cada visita en la Mac, 23 nov 2026).
     public func loadWeekly() async {
-        if let weeklyAt, clock().timeIntervalSince(weeklyAt) < Self.weeklyMaxAge, !weekly.isEmpty { return }
+        if let weeklyAt, clock().timeIntervalSince(weeklyAt) < Self.weeklyMaxAge, !weekly.isEmpty, turn?.number == currentTurn().number { return }
         var table = savedTable(fresh: true)
         if table == nil, let response = try? await services.http.send(HTTPRequest(url: ExploreTable.url, headers: ["User-Agent": "Orbital"], timeout: 15)),
            response.status == 200, let fetched = ExploreTable.parse(response.data) {
@@ -142,7 +206,13 @@ public final class RepisaModel: ObservableModel {
     private func arrange(_ table: ExploreTable) {
         let todayLists = weeklyLists.filter { $0.id.hasPrefix(Self.todayPrefix) }
         let todayItems = weekly.filter { $0.id.hasPrefix(Self.todayPrefix) }
-        weeklyLists = table.thisWeek(clock())
+        let now = currentTurn()
+        let previousStart = Motor.turn(of: now.start - 1, zone: Motor.zone()).start
+        // La memoria del turno: lo mostrado dentro de él cuenta con su vez anterior, así no se reacomoda a media franja.
+        weeklyLists = table.thisTurn(clock(), turn: now, previousStart: previousStart,
+                                     records: services.forYou.impressions.records(prefix: Self.listKey))
+        wheelLists = table.wheel
+        turn = now
         weekly = weeklyLists.map { list in
             let items = list.written ?? cached(list.id, fresh: false) ?? []
             return CanonCollection(id: list.id, family: .list, grouping: .rank, items: items)

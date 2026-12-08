@@ -1,6 +1,6 @@
 {
- "_": "Las listas de «Descubre» en Explorar (iPhone, iPad, Mac y la TV). Las que tienen fechas (MM-DD, de from a to) salen en su temporada y van primero; las demás rotan: cada semana salen «rotate» distintas, en el orden de esta tabla. Una lista sale de MDBList («usuario/lista»), de Trakt («trakt»: «usuario/lista») o va escrita aquí («items»: id de IMDb, o «serie:temporada:episodio» para un capítulo). «art» es el ícono y el color de su tarjeta (uno de Temporadas o Géneros: halloween, navidad, terror, drama…). Cambiar esta tabla en main cambia Explorar en un día, sin instalar nada. Ver docs/producto/explorar-listas-2026-11-23/. «en» lleva el nombre, el completo y el «de qué se trata» en inglés, para quien usa la app en inglés. Las recetas «animo-…» son grupos por ánimo («Para cuando andas triste»): cada día sale primero una de ellas y luego las demás (Fernando, 26 nov 2026).",
- "rotate": 4,
+ "_": "Las listas de «Descubre» en Explorar (iPhone, iPad, Mac y la TV). Las que tienen fechas (MM-DD, de from a to) salen en su temporada y van primero; las demás rotan con el motor (LR-A, 7 dic 2026): «rotate» por turno (mañana, tarde y noche), nunca la misma del turno anterior, y la que se muestra y no abres baja. Cada lista que rota lleva su porqué («eyebrow», en turquesa), qué es («title») y su fuente («source», dato gris) (LN-A). Una lista sale de MDBList («usuario/lista»), de Trakt («trakt»: «usuario/lista») o va escrita aquí («items»: id de IMDb, o «serie:temporada:episodio» para un capítulo). «art» es el ícono y el color de su tarjeta (uno de Temporadas o Géneros: halloween, navidad, terror, drama…). Cambiar esta tabla en main cambia Explorar en un día, sin instalar nada. Ver docs/producto/explorar-listas-2026-11-23/. «en» lleva el nombre, el completo y el «de qué se trata» en inglés, para quien usa la app en inglés. Las recetas «animo-…» son grupos por ánimo («Para cuando andas triste»): cada día sale primero una de ellas y luego las demás (Fernando, 26 nov 2026).",
+ "rotate": 2,
  "lists": [
   {
    "id": "simpsons-halloween",
@@ -366,11 +366,14 @@
   },
   {
    "id": "sight-sound",
-   "title": "Sight & Sound",
+   "eyebrow": "Las que nunca fallan",
+   "title": "Las mejores de la historia",
    "full": "Las mejores según Sight & Sound",
    "about": "La encuesta de 1,639 críticos del BFI, 2022",
+   "source": "Sight & Sound, 1639 críticos",
    "en": {
-    "title": "Sight & Sound",
+    "eyebrow": "The ones that never miss",
+    "title": "The greatest of all time",
     "full": "The greatest according to Sight & Sound",
     "about": "The BFI poll of 1,639 critics, 2022"
    },
@@ -379,11 +382,14 @@
   },
   {
    "id": "sight-sound-directores",
-   "title": "Las de los directores",
+   "eyebrow": "Lo que ven los que hacen cine",
+   "title": "Las favoritas de los directores",
    "full": "Las favoritas de los directores",
    "about": "Sight & Sound 2022: votan los cineastas",
+   "source": "Sight & Sound 2022",
    "en": {
-    "title": "Directors' picks",
+    "eyebrow": "What filmmakers watch",
+    "title": "Directors' favorites",
     "full": "The directors' favorites",
     "about": "Sight & Sound 2022: the filmmakers vote"
    },
@@ -392,11 +398,14 @@
   },
   {
    "id": "tspdt-1000",
-   "title": "Las 1,000",
+   "eyebrow": "Para ir de una en una",
+   "title": "Mil películas esenciales",
    "full": "Las 1,000 más grandes del cine",
    "about": "El canon de They Shoot Pictures, Don't They",
+   "source": "They Shoot Pictures",
    "en": {
-    "title": "The 1,000",
+    "eyebrow": "One at a time",
+    "title": "A thousand essential films",
     "full": "The 1,000 greatest films",
     "about": "The canon from They Shoot Pictures, Don't They"
    },
@@ -405,11 +414,14 @@
   },
   {
    "id": "tspdt-siglo-xxi",
-   "title": "Siglo XXI",
+   "eyebrow": "Lo mejor de tu tiempo",
+   "title": "Lo más grande desde el 2000",
    "full": "Lo más aclamado del siglo XXI",
    "about": "Según la crítica, de They Shoot Pictures, Don't They",
+   "source": "They Shoot Pictures",
    "en": {
-    "title": "21st century",
+    "eyebrow": "The best of your time",
+    "title": "The greatest since 2000",
     "full": "The most acclaimed of the 21st century",
     "about": "According to critics, from They Shoot Pictures, Don't They"
    },
@@ -418,11 +430,14 @@
   },
   {
    "id": "letterboxd-250",
-   "title": "Letterboxd 250",
+   "eyebrow": "Lo que aman los fans",
+   "title": "Las favoritas de la comunidad",
    "full": "Top 250 de Letterboxd",
    "about": "Las mejor calificadas por la comunidad de Letterboxd",
+   "source": "Letterboxd",
    "en": {
-    "title": "Letterboxd 250",
+    "eyebrow": "What fans love",
+    "title": "The community's favorites",
     "full": "Letterboxd Top 250",
     "about": "The highest rated by the Letterboxd community"
    },
@@ -431,11 +446,14 @@
   },
   {
    "id": "cahiers",
-   "title": "Cahiers du Cinéma",
+   "eyebrow": "Lo que eligió la crítica francesa",
+   "title": "Las mejores de cada año",
    "full": "Los top 10 de Cahiers du Cinéma",
    "about": "Lo mejor de cada año según la revista francesa",
+   "source": "Cahiers du Cinéma",
    "en": {
-    "title": "Cahiers du Cinéma",
+    "eyebrow": "Picked by French critics",
+    "title": "The best of every year",
     "full": "Cahiers du Cinéma top 10s",
     "about": "The best of each year according to the French magazine"
    },
@@ -444,11 +462,14 @@
   },
   {
    "id": "1001-peliculas",
-   "title": "1001 películas",
+   "eyebrow": "Antes de que se acabe el tiempo",
+   "title": "1001 que hay que ver",
    "full": "1001 películas que ver antes de morir",
    "about": "El libro de Steven Jay Schneider, todas sus ediciones",
+   "source": "El libro de Schneider",
    "en": {
-    "title": "1001 movies",
+    "eyebrow": "Before time runs out",
+    "title": "1001 you must see",
     "full": "1001 Movies You Must See Before You Die",
     "about": "Steven Jay Schneider's book, every edition"
    },
@@ -457,11 +478,14 @@
   },
   {
    "id": "afi-100",
-   "title": "AFI 100",
+   "eyebrow": "Lo mejor de Hollywood",
+   "title": "Las 100 clásicas de Estados Unidos",
    "full": "Las 100 de AFI",
    "about": "Las grandes del cine estadounidense, edición 2007",
+   "source": "AFI, 2007",
    "en": {
-    "title": "AFI 100",
+    "eyebrow": "The best of Hollywood",
+    "title": "America's 100 classics",
     "full": "AFI's 100 greatest",
     "about": "The great American films, 2007 edition"
    },

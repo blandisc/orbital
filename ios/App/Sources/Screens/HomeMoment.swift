@@ -1,16 +1,21 @@
 import SwiftUI
 import OrbitalCore
+import OrbitalModels
 
 /// MO-A (Fernando, 3 dic 2026: «nos faltan más entradas que se sientan distintas… nostalgia de tu niñez, aquí te pongo las
-/// películas viejitas de Disney y con un marco personalizado»): un «momento» en Inicio. Uno a la vez, cada uno bien hecho,
-/// dentro del marco de recuerdo (`artFrame(.keepsake)`) con los colores de su primera película. Para sumar otro momento
-/// basta agregarlo a `Moment.all`.
+/// películas viejitas de Disney y con un marco personalizado»): un «momento». Uno a la vez, cada uno bien hecho, dentro del
+/// marco de recuerdo (`artFrame(.keepsake)`) con los colores de su primera película.
+/// ME-A (7 dic 2026): ya no hay uno fijo. Los momentos se arman solos con lo tuyo y rotan con el motor (`Motor.pickMoment`,
+/// la misma cuenta que la TV y `tests/fixtures/motor/momento.json`): uno por turno, nunca el del turno anterior y sin repetir
+/// uno en dos semanas mientras haya otro. Disney es un candidato más.
 struct Moment: Identifiable {
     let id: String
     let eyebrow: LocalizedStringKey
     let heading: LocalizedStringKey
     /// (IMDb, nombre, año), en orden.
     let titles: [(String, String, Int)]
+    /// Lo de la derecha del título: el avance («12 de 100») o, sin él, los años.
+    var progress: String?
 
     @MainActor static let all: [Moment] = [
         Moment(id: "disney-childhood", eyebrow: "Tu infancia", heading: "Los clásicos de Disney", titles: [
@@ -21,67 +26,184 @@ struct Moment: Identifiable {
         ]),
     ]
 
-    /// El de hoy: cambia cada semana ISO entre los que hay (la misma cuenta que la TV, `Motor.isoWeek`).
-    @MainActor static func current(week: Int = Motor.isoWeek(AppEnvironment.shared.services.now())) -> Moment? {
-        all.isEmpty ? nil : all[week % all.count]
-    }
-
     /// «1989–1999».
     var span: String {
-        let years = titles.map(\.2)
+        let years = titles.map(\.2).filter { $0 > 0 }
         guard let a = years.min(), let b = years.max() else { return "" }
         return a == b ? String(a) : "\(a)–\(b)"
     }
 }
 
+/// ME-A: los momentos que se pueden armar ahora y el del turno. Uno para toda la app (`AppEnvironment.moments`).
+@MainActor
+@Observable
+final class HomeMoments {
+    static let shown = 10
+    static let key = "momento:"
+    private(set) var current: Moment? = Moment.all.first
+    private(set) var turn: Motor.Turn?
+    @ObservationIgnored private unowned let env: AppEnvironment
+    @ObservationIgnored private var director: (day: Int, moment: Moment?)?
+
+    init(_ env: AppEnvironment) { self.env = env }
+
+    private var services: Services { env.services }
+    private func now() -> Double { services.now().timeIntervalSince1970 }
+
+    var secondsToTurnEnd: TimeInterval { max(0, (turn?.ends ?? 0) - now()) }
+
+    /// Arma los candidatos (lo que haga falta de red queda guardado) y elige el del turno.
+    func load() async {
+        let zone = Motor.zone()
+        let turn = Motor.turn(of: now(), zone: zone)
+        let previousStart = Motor.turn(of: turn.start - 1, zone: zone).start
+        let watched = await env.collections.knownWatchedIDs() ?? env.repisa.watched
+        func unseen(_ items: [CanonCollection.Item]) -> [(String, String, Int)] {
+            items.filter { !watched.contains($0.imdb) && $0.imdb.hasPrefix("tt") }.map { ($0.imdb, $0.title, $0.year ?? 0) }
+        }
+        var found: [String: Moment] = [:]
+        if let disney = Moment.all.first { found[disney.id] = disney }
+        // «Te faltan N · Las mejores de la historia»: Sight & Sound sin lo visto, con el avance.
+        let sight = await env.repisa.listItems("sight-sound")
+        let sightLeft = unseen(sight)
+        if !sightLeft.isEmpty {
+            found["sight-sound"] = Moment(id: "sight-sound", eyebrow: "Te faltan \(sightLeft.count)", heading: "Las mejores de la historia",
+                                          titles: Array(sightLeft.prefix(Self.shown)), progress: "\(sight.count - sightLeft.count) de \(sight.count)")
+        }
+        // «Lo que veías a los 15 · Los 90»: solo si pusiste tu año (Ajustes › Tu perfil).
+        if let decade = Motor.decade(birthYear: services.appSettings.birthYear) {
+            let pool = unseen(await env.repisa.listItems("1001-peliculas")).filter { (decade..<decade + 10).contains($0.2) }
+            if !pool.isEmpty {
+                found["decade"] = Moment(id: "decade", eyebrow: "Lo que veías a los 15", heading: "\(Motor.decadeLabel(decade))",
+                                         titles: Array(pool.prefix(Self.shown)))
+            }
+        }
+        // «Domingo de clásico · Una de Cahiers»: solo domingos en la tarde.
+        if Motor.sundayAfternoon(turn) {
+            let cahiers = unseen(await env.repisa.listItems("cahiers"))
+            if !cahiers.isEmpty {
+                found["cahiers-sunday"] = Moment(id: "cahiers-sunday", eyebrow: "Domingo de clásico", heading: "Una de Cahiers",
+                                                 titles: Array(cahiers.prefix(Self.shown)))
+            }
+        }
+        // «Porque te gustó X · Más de <director>»: con TMDB, una vez al día.
+        if director?.day != turn.day { director = (turn.day, await directorMoment(watched: watched)) }
+        if let d = director?.moment { found[d.id] = d }
+
+        let candidates = Motor.eligibleMoments(director: found["director"] != nil, sightSoundLeft: sightLeft.count,
+                                               decade: found["decade"] != nil, cahiers: found["cahiers-sunday"] != nil,
+                                               day: turn.day, slot: turn.slot)
+        let pick = Motor.pickMoment(candidates, turn: turn.number, turnStart: turn.start, previousStart: previousStart,
+                                    records: services.forYou.impressions.records(prefix: Self.key))
+        self.turn = turn
+        let next = pick.flatMap { found[$0] } ?? Moment.all.first
+        if next?.id != current?.id || next?.titles.map(\.0) != current?.titles.map(\.0) { current = next }
+    }
+
+    /// Acabó el turno con la pantalla abierta: el momento del turno nuevo.
+    func turnOver() async {
+        guard let turn, now() >= turn.ends else { return }
+        await load()
+    }
+
+    /// Se vio: el momento (para no repetirlo en dos semanas). Sus pósters los anota quien lo pinta (`onShown`).
+    func noteShown(_ moment: Moment) {
+        guard let turn else { return }
+        let t = now()
+        services.forYou.impressions.shown("moment", ids: [Self.key + moment.id], at: t, turnStart: turn.start,
+                                          day: Motor.dayNumber(t, offset: Motor.zone()(t)))
+    }
+
+    private func directorMoment(watched: Set<String>) async -> Moment? {
+        let tmdb = services.tmdb
+        guard tmdb.configured else { return nil }
+        let region = services.appSettings.region
+        let recent = await services.forYou.recentSeeds().filter { $0.kind == "movie" }.prefix(Motor.seedsMax)
+        var seen: [(title: String, directors: [String])] = [], ids: [String: Int] = [:]
+        for entry in recent {
+            guard let id = try? await tmdb.findID(imdb: entry.imdb, kind: "movie"),
+                  let extras = try? await tmdb.extras(kind: "movie", tmdbID: id, region: region) else { continue }
+            let crew = extras.crew.filter { $0.role == "Director" }
+            for c in crew { ids[c.name] = c.personID }
+            seen.append((entry.title, crew.map(\.name)))
+        }
+        guard let pick = Motor.directorOf(seen), let personID = ids[pick.director],
+              let person = try? await tmdb.person(personID) else { return nil }
+        var titles: [(String, String, Int)] = []
+        for credit in person.credits where credit.kind == "movie" && credit.role == "Director" && titles.count < Self.shown {
+            guard let details = try? await tmdb.details(kind: "movie", tmdbID: credit.tmdbID),
+                  let imdb = details.imdb, !watched.contains(imdb) else { continue }
+            titles.append((imdb, details.title, details.year ?? credit.year ?? 0))
+        }
+        guard !titles.isEmpty else { return nil }
+        return Moment(id: "director", eyebrow: "Porque te gustó \(pick.because)", heading: "Más de \(pick.director)",
+                      titles: titles.sorted { $0.2 < $1.2 })
+    }
+}
+
 struct HomeMoment: View {
     @Environment(\.titleName) private var titleName
-    var moment: Moment? = Moment.current()
+    @Environment(AppEnvironment.self) private var env
     /// Al verse: lo anota como impresión «moment» (como la TV), para que canse en el siguiente turno.
     var onShown: ([String]) -> Void = { _ in }
 
     var body: some View {
-        if let moment, let first = moment.titles.first {
-            // CR-3: el título afuera del marco, como la saga (la misma familia); adentro, solo los pósters.
-            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                DSSectionHead(title: Text(moment.heading), trailing: Text(verbatim: moment.span).monospacedDigit(), eyebrow: Text(moment.eyebrow), quiet: true)
-                    .padding(.horizontal, DS.Space.gutter)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: DS.Space.s2) {
-                        ForEach(moment.titles, id: \.0) { imdb, title, year in
-                            let name = titleName(title, id: imdb, kind: "movie")
-                            let poster = String(format: ForYou.metahubPoster, imdb)
-                            TitleNavigationLink(route: TitleRoute(kind: "movie", metaID: imdb, title: name, poster: poster)) {
-                                VStack(alignment: .leading, spacing: DS.Space.s1) {
-                                    PosterView(url: poster, title: name).accessibilityHidden(true)
-                                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
-                                        .entradaEdge(radius: DS.Radius.card)
-                                    // EN-4A (7 dic 2026, como la TV): el nombre siempre en dos renglones, así los años quedan al ras.
-                                    Text(verbatim: name).recipe(.caption, color: DS.text).lineLimit(2, reservesSpace: true)
-                                    Text(verbatim: String(year)).recipe(.data, color: DS.textMuted)
+        let moments = env.moments
+        Group {
+            if let moment = moments.current, let first = moment.titles.first {
+                // CR-3: el título afuera del marco, como la saga (la misma familia); adentro, solo los pósters.
+                VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                    DSSectionHead(title: Text(moment.heading), trailing: Text(verbatim: moment.progress ?? moment.span).monospacedDigit(),
+                                  eyebrow: Text(moment.eyebrow), quiet: true)
+                        .padding(.horizontal, DS.Space.gutter)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(alignment: .top, spacing: DS.Space.s2) {
+                            ForEach(moment.titles, id: \.0) { imdb, title, year in
+                                let name = titleName(title, id: imdb, kind: "movie")
+                                let poster = String(format: ForYou.metahubPoster, imdb)
+                                TitleNavigationLink(route: TitleRoute(kind: "movie", metaID: imdb, title: name, poster: poster)) {
+                                    VStack(alignment: .leading, spacing: DS.Space.s1) {
+                                        PosterView(url: poster, title: name).accessibilityHidden(true)
+                                            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+                                            .entradaEdge(radius: DS.Radius.card)
+                                        // EN-4A (7 dic 2026, como la TV): el nombre siempre en dos renglones, así los años quedan al ras.
+                                        Text(verbatim: name).recipe(.caption, color: DS.text).lineLimit(2, reservesSpace: true)
+                                        Text(verbatim: year > 0 ? String(year) : " ").recipe(.data, color: DS.textMuted)
+                                    }
+                                    .frame(width: DS.Entrada.momentPoster)
                                 }
-                                .frame(width: DS.Entrada.momentPoster)
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(Text(verbatim: year > 0 ? "\(name), \(year)" : name))
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(Text(verbatim: "\(name), \(year)"))
                         }
+                        .scrollTargetLayout()
                     }
-                    .scrollTargetLayout()
+                    .scrollTargetBehavior(.viewAligned)
+                    // EN-4A: el último póster se desvanece dentro del marco (invita a deslizar).
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 1 - DS.Entrada.momentFade),
+                                                 .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
+                    .rowEdge(.inCard)
+                    .pagingArrows()   // C4: ‹ › con el puntero
+                    .onArt()
+                    .artFrame(String(format: ForYou.metahubBackground, first.0), style: .keepsake)
+                    .clipShape(RoundedRectangle(cornerRadius: DS.ArtFrame.radius, style: .continuous))
+                    .padding(.horizontal, DS.Space.gutter)
                 }
-                .scrollTargetBehavior(.viewAligned)
-                // EN-4A: el último póster se desvanece dentro del marco (invita a deslizar).
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 1 - DS.Entrada.momentFade),
-                                             .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
-                .rowEdge(.inCard)
-                .pagingArrows()   // C4: ‹ › con el puntero
-                .onArt()
-                .artFrame(String(format: ForYou.metahubBackground, first.0), style: .keepsake)
-                .clipShape(RoundedRectangle(cornerRadius: DS.ArtFrame.radius, style: .continuous))
-                .padding(.horizontal, DS.Space.gutter)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("home-moment")
+                .accessibilityValue(Text(verbatim: moment.id))
+                .onAppear {
+                    moments.noteShown(moment)
+                    onShown(moment.titles.map(\.0))
+                }
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("home-moment")
-            .onAppear { onShown(moment.titles.map(\.0)) }
+        }
+        .task { await moments.load() }
+        // El turno cambia con la pantalla abierta (a las 12:00 y a las 19:00): el momento del turno nuevo sin salir.
+        .task(id: moments.turn?.number) {
+            guard moments.turn != nil else { return }
+            do { try await Task.sleep(for: .seconds(moments.secondsToTurnEnd + 1)) } catch { return }
+            await moments.turnOver()
         }
     }
 }
