@@ -59,7 +59,9 @@ import UIKit
         defer { endKeep() }
         // VP-2: sin VPN prendida, Orbital prende la suya solo mientras prepara el juego (ya no hace falta LocalDevVPN).
         let ownTunnel = !RapidModeProbe.vpnUp() && LocalTunnel.available
-        if ownTunnel, !(await LocalTunnel.up()) { return .fallback("sin-vpn") }
+        trace("inicio \(bundle) vpn-ajena=\(RapidModeProbe.vpnUp()) vpn-propia=\(ownTunnel)")
+        if ownTunnel, !(await LocalTunnel.up()) { trace("la VPN de Orbital no prendió"); return .fallback("sin-vpn") }
+        if ownTunnel { trace("VPN de Orbital prendida") }
         defer { if ownTunnel { Task { await LocalTunnel.down() } } }
         let answered = OSAllocatedUnfairLock(initialState: false)
         let error: String? = await withCheckedContinuation { done in
@@ -68,15 +70,26 @@ import UIKit
                 done.resume(returning: error)
             }
             engine.preparar(bundleID: bundle, entorno: ["ORBITAL_JUGAR": "1"], emparejamiento: pairing, tope: longestWait - 10,
-                            paso: { @Sendable _ in }, terminado: { @Sendable error in finish(error) })
+                            paso: { @Sendable paso in Task { @MainActor in trace("paso \(paso)") } },
+                            terminado: { @Sendable error in Task { @MainActor in trace("terminó \(error ?? "bien")") }; finish(error) })
             // Si el motor nunca contesta, Orbital no se queda esperando: sigue como antes.
             Task {
                 do { try await Task.sleep(for: .seconds(longestWait)) } catch { return }
-                finish("tiempo")
+                trace("se acabó el tiempo"); finish("tiempo")
             }
         }
         guard let error else { return .ready }
         return .fallback(error)
+    }
+
+    /// Rastro del modo rápido (`Library/Caches/modo-rapido.log`; se lee desde la Mac con `devicectl`). Se recorta a 64 KB.
+    static func trace(_ text: String) {
+        guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
+        let file = caches.appendingPathComponent("modo-rapido.log")
+        if let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size > 64 << 10 { try? FileManager.default.removeItem(at: file) }
+        let line = Data("\(ISO8601DateFormatter().string(from: Date())) \(text)\n".utf8)
+        if let handle = try? FileHandle(forWritingTo: file) { _ = try? handle.seekToEnd(); try? handle.write(contentsOf: line); try? handle.close() }
+        else { try? line.write(to: file) }
     }
 
     private static func fake(_ demo: String) async -> Outcome {
