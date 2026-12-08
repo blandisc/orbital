@@ -101,8 +101,8 @@ struct PinPairingSheet: View {
         case .cancelled: "No se guardó nada. Puedes intentarlo otra vez cuando quieras."
         case .network: "Revisa que Orbital tenga permiso de red local (en Ajustes, abre Orbital), y que estés en wifi."
         case .notSaved: "El iPhone se emparejó, pero Orbital no pudo guardar el archivo. Intenta otra vez."
-        case .noEngine: "Esta instalación de Orbital no trae el motor. Importa el archivo de emparejamiento de StikDebug."
-        case .other: "Intenta otra vez. Si sigue igual, importa el archivo de emparejamiento de StikDebug."
+        case .noEngine: "Esta versión de Orbital no empareja con PIN. Importa un archivo de emparejamiento."
+        case .other: "Intenta otra vez. Si sigue igual, importa un archivo de emparejamiento."
         }
     }
 }

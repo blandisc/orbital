@@ -40,7 +40,8 @@ extension DesignRulesTests {
         for row in ["GameFact(label: \"Al abrir\"", "GameFact(label: \"Fuera de casa\"", "GameFact(label: \"Mando\""] {
             XCTAssertFalse(detail.contains(row), "volvió la fila \(row) al pie de la ficha")
         }
-        XCTAssertTrue(detail.contains("Text(\"Pide modo rápido\")"), "el modo rápido ya no se avisa junto a «Jugar»")
+        XCTAssertTrue(detail.contains("Text(\"Modo rápido: "), "lo que le falta al modo rápido se avisa junto a «Jugar»")
+        XCTAssertTrue(detail.contains("case .problem(let missing) = RapidModeProbe.quickState()"), "con el modo rápido listo no se dice nada")
         XCTAssertTrue(detail.contains("oneDriveLine(game)"), "la ficha ya no avisa de OneDrive junto a «Bajar»")
         for phrase in ["Aún no se puede bajar fuera de casa", "No se guarda en OneDrive · Fuera de casa no se podrá bajar"] {
             XCTAssertTrue(detail.contains(phrase), "falta el aviso «\(phrase)»")

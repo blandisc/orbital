@@ -1,4 +1,4 @@
-# Juegos en el iPhone: dónde vamos y qué sigue (traspaso del 30 nov 2026)
+# Juegos en el iPhone: dónde vamos y qué sigue (traspaso del 30 nov 2026, al día el 7 dic)
 
 Lee esto primero. Luego `nativo-2026-11-27.md` (por qué así), `partidas-mecanismo.md` (cómo viajan las partidas) y
 `dia-de-prueba-2026-11-28.md` (cómo se armó y se instaló cada app de consola en su iPhone).
@@ -26,6 +26,23 @@ Solo en **Orbital Ultra** (la suya). Nunca en la versión de la App Store; iPad 
 - **En su iPhone (28–30 nov)**: Delta (GBA), Mario Party Superstars (nxnative), Pikmin (iCube con StikDebug + LocalDevVPN),
   God of War III (Olympus, 51 GB), Black Ops II (XeniOS), Battlefront II (DukeX). Copiados a mano desde la Mac; el iPhone se
   llenó. Esperan espacio: Dante's Inferno (`/var/tmp/orbital-motores/juegos/dante.iso`).
+
+## Una sola experiencia: UP-A, VE-A, VPN propia y pulido (7 dic 2026)
+
+- **UP-A**: todo juego se abre con `GameSession.shared.play(_:inside:)` (`Screens/Games/GameSession.swift`), montado una vez en
+  `RootView` con `.gameSessionHost()`: telón, guía de la primera vez, «se cerró» y regreso viven ahí. Prueba
+  `testAGameOpensOnlyThroughGameSession`.
+- **VE-A**: al salir sin archivo de partida se dice «Este juego no ha guardado; hazlo desde su menú» (`Save.nothingSaved`).
+- **VPN dentro de Orbital** (extensión `OrbitalVPN`, solo Ultra en iPhone): reemplaza LocalDevVPN. Plan en
+  `vpn-dentro-de-orbital.md`. **Sin probar en el iPhone.**
+- **Pulido**: la ficha solo dice «Modo rápido: …» cuando falta algo; con el modo rápido de Orbital listo ya no se pide StikDebug;
+  «Revisar el modo rápido» abre la sección ahí mismo; los textos ya no mandan a StikDebug ni a LocalDevVPN (regla y prueba
+  `testGamesTextDoesNotSendYouToOtherApps`). Iconos de OneDrive con `externaldrive.*`.
+- **DL-2**: dentro de Orbital también se elige partida antes de jugar si la TV y el iPhone avanzaron por separado
+  (`GameSaves.insideOrbital`; OrbitalPartidas cumple la elección al abrir).
+- **PS4**: `olympus.patch` con JT-3, compilada en `/var/tmp/dd-olympus/…/gow3ios.app`, **sin instalar**; falta prender
+  `rapidBundleID: "mx.iracheta.orbital.olympus"` tras probarla. **Xbox 360 no se puede** (XeniOS es solo un .ipa).
+- Falta con el iPhone: probar la VPN propia, el modo rápido de PS4 y la elección de partida dentro de Orbital.
 
 ## Consolas dentro de Orbital: GC-B, SD-A, PX-A (Fernando, 4 dic 2026)
 
@@ -175,6 +192,14 @@ Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
   larga la VPN dentro de Orbital (sin LocalDevVPN).
   **GameCube también** (3 dic, noche): Pikmin abrió directo desde Orbital, sin StikDebug (iCube con su parche JT-3 instalada).
   Faltan PS4 (Olympus) y Xbox 360 (XeniOS): sus apps no leen `ORBITAL_JUGAR` todavía.
+  **7 dic: Olympus ya trae JT-3 en `parches/olympus.patch`** (`OrbitalOlympus.swift`): con `ORBITAL_JUGAR=1` toma el pedido
+  del buzón al arrancar, espera al depurador de Orbital como mucho 5 s y, si llegó, `activarJit` usa su ayudante sin abrir
+  StikDebug; si no, lo dice en el telón y sigue con StikDebug. Firmada, BUILD SUCCEEDED (7 dic) en
+  `/var/tmp/dd-olympus/Build/Products/Release-iphoneos/gow3ios.app`, sin instalar. Sin probar en el iPhone: `GameEngine.olympus` sigue sin
+  `rapidBundleID` (RapidModeTests). Para prenderla: instalar la Olympus nueva, poner
+  `rapidBundleID: "mx.iracheta.orbital.olympus"`, actualizar RapidModeTests y probar God of War III con Fer.
+  **XeniOS no se puede**: es solo un .ipa de terceros (`/var/tmp/orbital-motores/xenios-out`), sin código que parchar; sigue
+  con StikDebug hasta que haya fuentes.
 - **JT-2 y JT-3 construidos, sin probar en el Duo** (2 dic, noche): motor `ios/Engines/OrbitalJIT` (README ahí) armado con
   `ios/scripts/motor-jit.sh` (35 MB, solo iPhone). Al tocar «Jugar» en un juego de Xbox, Orbital Ultra deja el pedido en el
   buzón, abre DukeX en pausa con `ORBITAL_JUGAR=1`, se le pega con `universal.js` y espera a que se suelte (~20 s, sostenido

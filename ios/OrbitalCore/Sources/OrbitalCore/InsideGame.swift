@@ -54,6 +54,11 @@ public enum InsideGame {
 
     /// Cómo quedó tu partida al salir, según la nota de `OrbitalPartidas.ultimo` (el texto que deja al juntar con la TV):
     /// el nombre del caso de `GameItem.Save` que dice el aviso de la ficha.
+    public static func saveOutcome(note: String?, saveOnDisk: Bool) -> String {
+        // VE-A (7 dic 2026): sin archivo de partida no hay nada que decir «guardado» ni que juntar con la TV.
+        saveOnDisk ? saveOutcome(note: note) : "nothingSaved"
+    }
+
     public static func saveOutcome(note: String?) -> String {
         guard let note else { return "pending" }   // no hubo con quién juntar: va al llegar a casa
         if ["al día", "mandada a la TV", "elegiste la de aquí", "traída de la TV", "elegiste la de la TV"].contains(note) { return "synced" }

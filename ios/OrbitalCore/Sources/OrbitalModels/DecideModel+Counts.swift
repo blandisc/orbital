@@ -388,8 +388,7 @@ extension DecideModel {
             for s in missing {
                 group.addTask {
                     guard let meta = try? await cinemeta.meta(kind: s.kind, id: s.imdb) else { return (s.imdb, [], nil, nil, nil) }
-                    let info = CinemetaParsing.describe(meta)
-                    let seconds = CinemetaParsing.runtimeSeconds(info.runtime); let minutes = seconds > 0 ? Int(seconds / 60) : nil
+                    let minutes = CinemetaParsing.episodeMinutes(meta: meta, kind: s.kind)   // una serie: por episodio, nunca toda
                     let rating = (meta["imdbRating"]?.string).flatMap(Double.init) ?? meta["imdbRating"]?.doubleValue
                     let year = (meta["year"]?.string).flatMap { Int($0.prefix(4)) } ?? meta["year"]?.intValue
                     return (s.imdb, (meta["genres"]?.array ?? meta["genre"]?.array ?? []).compactMap(\.string), minutes, rating, year)

@@ -75,6 +75,8 @@ enum GameNotice {
         case .saved(.choose): ("Jugaste aquí y en la TV: elige en Partidas", .warn)
         case .saved(.fromTV): ("Al abrir el juego llega la de la TV", .info)
         case .saved(.notYet): ("Guardado en este iPhone; se junta con la TV después", .info)
+        // VE-A (7 dic 2026): sin su archivo no se dice «Guardado»; el emulador solo guarda lo que el juego guardó.
+        case .saved(.nothingSaved): ("Este juego no ha guardado; hazlo desde su menú", .warn)
         case .crashed, .handedOff: nil   // se cerró: su hoja; te fuiste a jugar: al volver habla `news`
         }
     }

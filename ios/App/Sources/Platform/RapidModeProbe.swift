@@ -11,7 +11,7 @@ enum RapidModeProbe {
         if let demo = Demo.value(after: "-demo-rapid") {
             return RapidMode.Conditions(paired: demo != "sin-emparejar" || PinPairingRunner.demoPaired, vpn: demo != "sin-vpn", wifi: demo != "sin-wifi")
         }
-        return RapidMode.Conditions(paired: RapidMode.pairingFile() != nil, vpn: vpnUp(), wifi: await wifi())
+        return RapidMode.Conditions(paired: RapidMode.pairingFile() != nil, vpn: vpnUp() || LocalTunnel.available, wifi: await wifi())
     }
 
     /// Sin esperar: sin wifi todavía (se supone que sí). Lo que pinta la sección de inmediato.
@@ -20,7 +20,7 @@ enum RapidModeProbe {
         if let demo = Demo.value(after: "-demo-rapid") {
             conditions = RapidMode.Conditions(paired: demo != "sin-emparejar" || PinPairingRunner.demoPaired, vpn: demo != "sin-vpn", wifi: demo != "sin-wifi")
         } else {
-            conditions = RapidMode.Conditions(paired: RapidMode.pairingFile() != nil, vpn: vpnUp(), wifi: true)
+            conditions = RapidMode.Conditions(paired: RapidMode.pairingFile() != nil, vpn: vpnUp() || LocalTunnel.available, wifi: true)
         }
         return RapidMode.state(edition: Edition.bundled(), onMac: ProcessInfo.onMac, conditions: conditions)
     }
@@ -29,6 +29,7 @@ enum RapidModeProbe {
         RapidMode.state(edition: Edition.bundled(), onMac: ProcessInfo.onMac, conditions: await conditions())
     }
 
+    /// VP-2: con la VPN propia de Orbital (`LocalTunnel`) la VPN ya no falta: Orbital la prende al jugar.
     /// La VPN de StikDebug (LocalDevVPN) es una interfaz `utun` encendida con dirección IPv4, como la revisa StikDebug.
     static func vpnUp() -> Bool {
         var first: UnsafeMutablePointer<ifaddrs>?

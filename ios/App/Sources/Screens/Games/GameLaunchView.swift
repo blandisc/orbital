@@ -16,6 +16,7 @@ struct GameLaunchView: View {
     @State private var missing: GameMissing?
     /// Fase 5: elegiste «Jugar así» aunque la última vez abrió lento.
     @State private var slowOK = false
+    @State private var rapidSheet = false
     /// Fase 6: jugaste aquí y en la TV sin juntarlas; antes de abrir se elige con cuál sigues (con sus fotos).
     @State private var saves: GameSaves?
     @State private var choosing = false
@@ -98,6 +99,10 @@ struct GameLaunchView: View {
         }
         .task { await tint.load((game.art.cover ?? game.art.hero)?.absoluteString) }
         .task { await open(phone) }
+        // El modo rápido se revisa aquí mismo, sin salir del juego ni ir a otra app.
+        .appSheet(isPresented: $rapidSheet) {
+            NavigationStack { Form { RapidModeSection() }.dsInlineTitle("Modo rápido") }
+        }
         // Sin cambio de fase en 8 s: «Está tardando más de lo normal» (como la TV), que no parezca colgada.
         .task(id: "\(rapid)\(rapidFailed)\(missing == nil)") {
             slow = false
@@ -143,9 +148,9 @@ struct GameLaunchView: View {
         VStack(spacing: DS.Space.s4) {
             if let missing, case .slow = missing {
                 GameMissingNote(missing: missing)
-                // Fase 5: se avisa antes de abrir un juego lentísimo. StikDebug da el modo rápido; o se juega así.
+                // Fase 5: se avisa antes de abrir un juego lentísimo. Ajustes › Juegos › Modo rápido lo arregla; o se juega así.
                 VStack(spacing: DS.Space.s2) {
-                    Button { GameMissing.openStikDebug() } label: { Label("Abrir StikDebug", systemImage: "bolt").frame(maxWidth: .infinity) }
+                    Button { rapidSheet = true } label: { Label("Revisar el modo rápido", systemImage: "bolt").frame(maxWidth: .infinity) }
                         .dsPrimaryButton().dsControlSize(.large)
                     Button { self.missing = nil; slowOK = true; Task { await open(phone) } } label: { Text("Jugar así").frame(maxWidth: .infinity) }
                         .dsSecondaryButton().dsControlSize(.large)
@@ -186,6 +191,7 @@ struct GameLaunchView: View {
         // abrir). Se le pregunta a la TV como mucho 3 s: si no contesta, se abre y la app junta como siempre.
         if let partida = phone.partida, !chose {
             let found = saves ?? GameSaves(partida: partida, motor: phone.engine.id, juego: phone.id)
+            found.insideOrbital = here
             saves = found
             await found.load(espera: .seconds(3))
             // Solo con la TV contestando: sin ella la app tampoco podría cumplir la elección.
@@ -299,7 +305,9 @@ enum GameMissing: Equatable {
         if Demo.has("-demo-engines") { return nil }
         guard UIApplication.shared.canOpenURL(phone.openURL) else { return .engine(phone.engine) }
         // Solo las apps que necesitan el modo rápido (iCube, DukeX, Olympus, XeniOS): Mario Party es nativo y Delta no lo necesita.
-        if phone.engine.needsJIT, !GameEngine.stikDebugSchemes.contains(where: { URL(string: "\($0)://").map(UIApplication.shared.canOpenURL) ?? false }) {
+        // Con el modo rápido de Orbital listo no hace falta StikDebug.
+        let rapidReady: Bool = { if case .ready = RapidModeProbe.quickState() { return true }; return false }()
+        if phone.engine.needsJIT, !rapidReady, !GameEngine.stikDebugSchemes.contains(where: { URL(string: "\($0)://").map(UIApplication.shared.canOpenURL) ?? false }) {
             return .stikDebug
         }
         if phone.engine.needsJIT, !slowOK, MotorInfo.leer(motor: phone.engine.id)?.sinRapidoHace() == true { return .slow(phone.engine) }
@@ -337,7 +345,7 @@ private struct GameMissingNote: View {
         case .engine(let engine) where engine.fromMac: Text("En su ficha, «Bajar al iPhone»: tu Mac lo arma y te lo instala. Tu partida se queda en la TV.")
         case .engine: Text("Se instala desde la Mac, con el iPhone cerca. Tu partida se queda en la TV.")
         case .stikDebug: Text("Es la app que hace que los juegos corran rápido; sin ella, este no abre.")
-        case .slow: Text("Le faltó el modo rápido. En StikDebug, revisa que LocalDevVPN esté prendido y vuelve a jugar.")
+        case .slow: Text("Le faltó el modo rápido. Revísalo aquí y vuelve a jugar.")
         }
     }
 }

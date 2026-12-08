@@ -76,17 +76,17 @@ struct RapidModeSection: View {
 
     static func footer(_ state: RapidMode.State) -> LocalizedStringKey {
         switch state {
-        case .ready, .notIncluded: "Al tocar «Jugar», Orbital prepara el juego y lo abre, sin pasar por StikDebug."
-        case .problem(.notPaired): "Orbital se empareja con tu iPhone con un PIN, sin StikDebug. Se hace una sola vez. Si ya tienes el archivo de StikDebug, también puedes importarlo."
-        case .problem(.noWiFi): "El modo rápido necesita wifi. Mientras, los juegos se abren con StikDebug, como antes."
-        case .problem(.noVPN): "Prende la VPN en StikDebug y regresa. Mientras, los juegos se abren con StikDebug, como antes."
+        case .ready, .notIncluded: "Al tocar «Jugar», Orbital prepara el juego y lo abre rápido, sin otras apps."
+        case .problem(.notPaired): "Orbital se empareja con tu iPhone con un PIN. Se hace una sola vez. Si ya tienes un archivo de emparejamiento, también puedes importarlo."
+        case .problem(.noWiFi): "El modo rápido necesita wifi. Mientras, los juegos abren más lento."
+        case .problem(.noVPN): "Esta versión de Orbital no trae su propia VPN. Mientras, los juegos abren más lento."
         }
     }
 
     static func fixTitle(_ fix: RapidMode.Fix) -> LocalizedStringKey {
         switch fix {
         case .pairWithPIN: "Emparejar con PIN"
-        case .importPairing: "Importar el archivo de StikDebug"
+        case .importPairing: "Importar archivo de emparejamiento"
         case .openWiFi: "Abrir Ajustes"
         case .openStikDebug: "Abrir StikDebug"
         }

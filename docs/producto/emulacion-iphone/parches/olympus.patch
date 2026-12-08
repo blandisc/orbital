@@ -756,7 +756,7 @@ new file mode 100644
 index 0000000..ce30498
 --- /dev/null
 +++ b/app/modules/gow3-core/ios/Orbital/OrbitalOlympus.swift
-@@ -0,0 +1,237 @@
+@@ -0,0 +1,268 @@
 +// SPDX-License-Identifier: GPL-3.0-or-later
 +// Orbital (fases 2, 4, 5 y 6; reconstruido el 4 dic 2026 tras perderse la carpeta): Olympus junto a Orbital.
 +// - Al abrir: junta la partida de God of War III con la TV (`OrbitalPartidas`) y dice su versión a Orbital (`MotorInfo`).
@@ -764,12 +764,18 @@ index 0000000..ce30498
 +//   «Enable JIT» y arranca como «Play». Si el JIT no se consigue, se queda en el lanzador con el motivo.
 +// - «Volver a Orbital» (en el lanzador): la foto de dónde te quedaste, abre Orbital y, si el juego corría, Olympus se
 +//   cierra sola al quedar en segundo plano, tras juntar la partida (el cargador no se puede detener).
++// - Modo rápido de Orbital (JT-3, 7 dic 2026; como DukeX e iCube): si la abrió el motor OrbitalJIT de Orbital Ultra
++//   (`ORBITAL_JUGAR=1`, con su depurador pegado), toma el pedido del buzón al arrancar y no va a StikDebug. Espera al
++//   depurador como mucho 5 s; si no llegó, lo dice y sigue como siempre, con StikDebug.
 +import ExpoModulesCore
 +import ImageIO
 +import UIKit
 +
 +@_silgen_name("gow3_request_screenshot")
 +private func gow3_request_screenshot()
++
++@_silgen_name("gow3_jit_debugger_attached")
++private func gow3_jit_debugger_attached() -> Int32
 +
 +/// Lo registra Expo en `ExpoModulesProvider` (expo-module.config.json › appDelegateSubscribers): así vive en el módulo
 +/// y `expo prebuild --clean` no lo borra.
@@ -795,6 +801,22 @@ index 0000000..ce30498
 +  nonisolated static let juego = "gow3"
 +  /// El lugar de su partida en la TV (`config.yaml › saves`). Olympus es una app de un solo juego.
 +  nonisolated static let lugar = "god-of-war-3"
++
++  /// JT-3: Orbital la abrió ya con el modo rápido (su motor OrbitalJIT la lanzó con `ORBITAL_JUGAR=1` y se le pega como
++  /// depurador). Entonces toma el pedido del buzón al arrancar y no va a StikDebug.
++  nonisolated static let preparadoPorOrbital = ProcessInfo.processInfo.environment["ORBITAL_JUGAR"] == "1"
++  /// Un juego nunca deja la pantalla negra esperando: se espera al depurador de Orbital como mucho esto; si no llegó,
++  /// se sigue con StikDebug.
++  nonisolated static let esperaDelModoRapido: TimeInterval = 5
++
++  /// Espera al depurador de Orbital hasta `esperaDelModoRapido` sin detener la pantalla. true si llegó.
++  static func esperarModoRapido() async -> Bool {
++    let limite = Date().addingTimeInterval(esperaDelModoRapido)
++    while gow3_jit_debugger_attached() == 0, Date() < limite {
++      do { try await Task.sleep(nanoseconds: 100_000_000) } catch { return false }
++    }
++    return gow3_jit_debugger_attached() != 0
++  }
 +
 +  /// La partida: el cargador escribe siempre en `--user` = Documents/gow3/user (también con el juego en la carpeta
 +  /// compartida, que es solo lectura), así que es la misma en los dos casos.
@@ -846,6 +868,10 @@ index 0000000..ce30498
 +      // Volviste antes de que se cerrara: ya no se cierra.
 +      MainActor.assumeIsolated { cerrarAlIrse = false }
 +    })
++    // JT-3: abierta por el modo rápido de Orbital no llega ninguna dirección; el pedido se toma del buzón al arrancar.
++    if preparadoPorOrbital {
++      DispatchQueue.main.async { tomarPedido() }
++    }
 +  }
 +
 +  // MARK: El buzón (fase 2)
@@ -879,6 +905,11 @@ index 0000000..ce30498
 +        TelonOrbital.quitar()
 +        avisar("Falta el juego: bájalo desde Orbital o cópialo a Olympus › gow3.")
 +        return
++      }
++      // JT-3: con el depurador de Orbital pegado, `activarJit` usa el ayudante propio y no abre StikDebug.
++      if preparadoPorOrbital, !(await esperarModoRapido()) {
++        NSLog("[Orbital] El modo rápido de Orbital no llegó en %.0f s; sigue con StikDebug", esperaDelModoRapido)
++        avisar("El modo rápido de Orbital no llegó; se sigue con StikDebug…")
 +      }
 +      Gow3CoreModule.activarJit { motivo in
 +        MainActor.assumeIsolated {

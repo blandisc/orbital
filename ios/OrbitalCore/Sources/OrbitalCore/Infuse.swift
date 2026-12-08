@@ -75,6 +75,25 @@ extension CinemetaParsing {
     private static let hoursPattern = try? NSRegularExpression(pattern: #"(\d+)\s*h"#)
     private static let minutesPattern = try? NSRegularExpression(pattern: #"(\d+)\s*m"#)
 
+    /// Lo que dura un episodio de una serie (o la película), en minutos; nil si no se sabe. Cinemeta a veces da en una serie
+    /// lo que dura TODA (la miniserie «Orgullo y prejuicio» dice «327 min»): más de `seriesEpisodeCap` minutos no es un
+    /// episodio, así que se reparte entre sus episodios (6 → 54 min) y, si no se saben, se queda sin dato.
+    public static let seriesEpisodeCap = 150
+    public static func episodeMinutes(_ runtime: String, kind: String, episodes: Int) -> Int? {
+        let minutes = Int(runtimeSeconds(runtime) / 60)
+        guard minutes > 0 else { return nil }
+        guard kind == "series", minutes > seriesEpisodeCap else { return minutes }
+        guard episodes > 0 else { return nil }
+        let each = minutes / episodes
+        return each > 0 && each <= seriesEpisodeCap ? each : nil
+    }
+
+    /// Lo mismo leyendo la ficha de Cinemeta (los episodios son sus `videos` con temporada, sin los especiales).
+    public static func episodeMinutes(meta: JSON, kind: String) -> Int? {
+        let episodes = (meta["videos"]?.array ?? []).filter { ($0["season"]?.intValue ?? 0) > 0 }.count
+        return episodeMinutes(describe(meta).runtime, kind: kind, episodes: episodes)
+    }
+
     /// «22 min», «2h 46min», «1 h 40 min» → segundos (0 si no se entiende).
     public static func runtimeSeconds(_ text: String) -> Double {
         let lower = text.lowercased()

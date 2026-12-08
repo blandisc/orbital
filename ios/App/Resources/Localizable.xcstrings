@@ -2305,17 +2305,6 @@
         }
       }
     },
-    "Sin prisa": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No rush"
-          }
-        }
-      }
-    },
     "30 días": {
       "localizations": {
         "en": {
@@ -14895,71 +14884,6 @@
         }
       }
     },
-    "Es la que deja a Orbital hablar con tu propio iPhone.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It lets Orbital talk to your own iPad."
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It lets Orbital talk to your own iPhone."
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It lets Orbital talk to your own Mac."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It lets Orbital talk to your own iPhone."
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Es la que deja a Orbital hablar con tu propio iPad."
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Es la que deja a Orbital hablar con tu propio iPhone."
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Es la que deja a Orbital hablar con tu propio Mac."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Es la que deja a Orbital hablar con tu propio iPhone."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Es la que hace que los videos arranquen al instante. Orbital funciona con estas tres; tú pagas la que elijas en su página.": {
       "extractionState": "manual",
       "localizations": {
@@ -15757,6 +15681,17 @@
         }
       }
     },
+    "Esta Orbital no trae su propia VPN: prende la de StikDebug y regresa. Mientras, los juegos se abren con StikDebug, como antes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Orbital doesn't have its own VPN: turn on StikDebug's and come back. Meanwhile, games open with StikDebug, as before."
+          }
+        }
+      }
+    },
     "Esta carpeta está vacía.": {
       "extractionState": "manual",
       "localizations": {
@@ -16406,6 +16341,28 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Este juego no ha guardado; hazlo desde su menú": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This game hasn't saved; save from its menu"
+          }
+        }
+      }
+    },
+    "Este juego todavía no guarda · hazlo desde su menú": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This game hasn't saved yet · save from its menu"
           }
         }
       }
@@ -19353,17 +19310,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your TV doesn't keep this save yet: it needs adding on the TV"
-          }
-        }
-      }
-    },
-    "La VPN local prendida": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The local VPN on"
           }
         }
       }
@@ -24126,6 +24072,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fast mode"
+          }
+        }
+      }
+    },
+    "Modo rápido: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast mode: %@"
           }
         }
       }
@@ -29171,17 +29128,6 @@
         }
       }
     },
-    "Pide modo rápido": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needs fast mode"
-          }
-        }
-      }
-    },
     "Pidiendo a tu nube…": {
       "extractionState": "manual",
       "localizations": {
@@ -29871,17 +29817,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn on Orbital on the TV. What already downloaded stays."
-          }
-        }
-      }
-    },
-    "Prende la VPN en StikDebug y regresa. Mientras, los juegos se abren con StikDebug, como antes.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Turn on the VPN in StikDebug and come back. Meanwhile, games open with StikDebug, as before."
           }
         }
       }
@@ -32984,6 +32919,17 @@
         }
       }
     },
+    "Se apagó tu otra VPN para preparar el juego": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your other VPN turned off to get the game ready"
+          }
+        }
+      }
+    },
     "Se arma en tu Mac como su propia app": {
       "extractionState": "manual",
       "localizations": {
@@ -35855,6 +35801,17 @@
         }
       }
     },
+    "Sin prisa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No rush"
+          }
+        }
+      }
+    },
     "Sin probar todavía": {
       "extractionState": "manual",
       "localizations": {
@@ -36560,6 +36517,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only you"
+          }
+        }
+      }
+    },
+    "Solo unos segundos al tocar «Jugar»; la primera vez iOS te pide permiso. Mientras, Tailscale se apaga.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only for a few seconds when you tap “Play”; the first time iOS asks for permission. Meanwhile, Tailscale turns off."
           }
         }
       }
@@ -44362,6 +44330,17 @@
         }
       }
     },
+    "Una VPN local que Orbital prende sola": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A local VPN Orbital turns on by itself"
+          }
+        }
+      }
+    },
     "Una cuenta por persona": {
       "extractionState": "manual",
       "localizations": {
@@ -46279,6 +46258,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Goes back to this moment"
+          }
+        }
+      }
+    },
+    "Vuelve a prender Tailscale para llegar a la TV fuera de casa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn Tailscale back on to reach the TV away from home"
           }
         }
       }

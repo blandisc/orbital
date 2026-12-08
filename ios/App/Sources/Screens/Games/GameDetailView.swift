@@ -18,16 +18,9 @@ struct GameDetailView: View {
     @State private var topInset: CGFloat = 0
     @Environment(GamesCatalog.self) private var catalog
     @Environment(AppEnvironment.self) private var env
-    @State private var launching = false
-    @State private var inApp = false   // DL-A: «Abrir en Delta» (el respaldo) en lugar de jugar dentro
     @State private var problem: GameProblem?
     /// Fase 2: los días que le quedan al permiso de Apple de su app de consola (lo deja la app al abrir). Se lee una vez.
     @State private var engineDaysLeft: Int?
-    @State private var crashed = Demo.has("-demo-game-crash")
-    @AppStorage("games.firstTimeDone") private var firstTimeDone = false
-    @State private var firstTime = Demo.has("-demo-game-first")
-    /// Te fuiste a jugar a la app de la consola a esta hora (UX1-B): al volver, Orbital dice cómo quedó tu avance.
-    @State private var playedSince: Date?
     /// «Ver qué quitar» (no cabe): la lista de lo que tienes en el iPhone, y de regreso a esta ficha.
     @State private var showOnPhone = false
     @State private var confirmUncarry = false
@@ -71,22 +64,14 @@ struct GameDetailView: View {
             .ignoresSafeArea(edges: twoSides || movieHero ? [] : .top)
             .background(Backdrop())
             .navigationBarTitleDisplayMode(.inline)
-            .fullScreenCover(isPresented: $launching) {
-                GameLaunchView(game: game, inside: !inApp) { how in
-                    launching = false; inApp = false; readSavePhoto(game)   // jugando dentro no se sale de la app: la foto nueva
-                    if let how { finished(how) }
-                }
-                .environment(env).duoBars()
-            }
             .appSheet(item: $problem) { found in
                 GameProblemPrompt(problem: found, game: game, free: catalog.freeGigabytes, act: { solve(found, game) },
                                   other: found == .cellular ? { problem = nil; catalog.perform(.bajarConDatos, game.id) } : nil) { problem = nil }
             }
             .navigationDestination(isPresented: $showOnPhone) { GamesPhoneView() }
             .appSheet(isPresented: $showsSaves) { GameSavesView(id: game.id).environment(catalog) }
-            .appSheet(isPresented: $crashed) { GameCrashPrompt(game: game) { again in crashed = false; if again { launching = true } } }
-            .appSheet(isPresented: $firstTime) { GameFirstTimeGuide { firstTime = false; firstTimeDone = true; launching = true } }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { welcomeBack(game); readSavePhoto(game); Task { await GameStates.shared.refresh() } } }
+            .onChange(of: scenePhase) { _, phase in if phase == .active { readSavePhoto(game) } }
+            .onChange(of: GameSession.shared.closes) { readSavePhoto(game) }   // UP-A: el regreso lo lleva GameSession
             .onChange(of: game.place) { old, new in
                 guard case .downloading = old, new == .phone else { return }
                 withAnimation(DS.Motion.grow(reduceMotion)) { celebrating = true }
@@ -111,14 +96,14 @@ struct GameDetailView: View {
                 engineDaysLeft = Demo.value(after: "-demo-motor-vence").flatMap(Int.init) ?? MotorInfo.leer(motor: engine.id)?.diasQueQuedan()
             }
             .onAppear {
-                if let raw = Demo.value(after: "-demo-game-toast") { finished(.saved(GameItem.Save(rawValue: raw) ?? .synced)) }
+                if let raw = Demo.value(after: "-demo-game-toast") { GameSession.shared.finished(.saved(GameItem.Save(rawValue: raw) ?? .synced), game: game, env: env) }
                 if let raw = Demo.value(after: "-demo-game-sheet") { problem = GameProblem(rawValue: raw) }
                 if Demo.has("-demo-game-downloading") { catalog.downloadSample(game.id) }
                 // Fase 3 en el simulador: `-demo-game-issue «sin red»|cambió|…` (lo que dejaría quien baja) y
                 // `-demo-game-tvproblem mac|demasiados|preparar` (lo que diría la TV).
                 if let nota = Demo.value(after: "-demo-game-issue") { catalog.demoDownload(game.id, nota: nota) }
                 if let why = Demo.value(after: "-demo-game-tvproblem") { catalog.demoTVProblem(game.id, why) }
-                if Demo.has("-demo-game-launch") { launching = true }   // con -demo-game-hold o -demo-game-play
+                if Demo.has("-demo-game-launch") { GameSession.shared.open = .init(game: game, inside: true) }   // con -demo-game-hold o -demo-game-play
                 // Fase 8 en el simulador: `-demo-game-cloud listo|subiendo|"en cola"|preparando|problema`.
                 if let state = Demo.value(after: "-demo-game-cloud") { catalog.demoCloud(game.id, state) }
             }
@@ -134,45 +119,8 @@ struct GameDetailView: View {
         mustChoose = saves.mustChoose
     }
 
-    /// La primera vez, antes del primer juego, qué pasa con tus partidas y el mando (P10); después, directo.
-    private func play() { if firstTimeDone { launching = true } else { firstTime = true } }
-
-    /// Al salir de un juego se regresa a su ficha (S1-A) con cómo quedó tu partida (P23), o la hoja de «se cerró» (P24).
-    private func finished(_ how: GameExit) {
-        if how == .crashed { crashed = true; return }
-        if case .handedOff(let since) = how {
-            playedSince = since
-            if Demo.has("-demo-engines") { welcomeBack(catalog.game(id)) }   // en el simulador no hay consola: se regresa luego luego
-            return
-        }
-        if case .saved(let save) = how { catalog.setSave(id, save) }
-        // AV-A (Fernando, 3 dic 2026): el aviso de la app, el mismo de todas partes (antes, una cápsula propia de la ficha).
-        if let note = GameNotice.exit(how) { env.notify(note.text, tone: note.tone) }
-    }
-
-    /// Al volver de la app de la consola: se apaga «Jugando» y se dice cómo va tu avance, revisando el estado que deja la
-    /// consola hasta que llegue a la TV (o se rinda: entonces «va a la TV en cuanto la alcance»). Nunca «ya está» sin prueba.
-    private func welcomeBack(_ game: GameItem?) {
-        guard let since = playedSince, let game else { return }
-        playedSince = nil
-        guard let partida = game.phoneGame?.partida else { return }
-        Task {
-            let clock = ContinuousClock(), started = clock.now, deadline = started + DS.Games.returnCheckFor
-            let played = GameNotice.played(Date().timeIntervalSince(since), language: env.services.appSettings.uiLanguage)
-            var now = GameSaveNews.uploading
-            while true {
-                // En el simulador no hay consola que escriba: «subiendo» un par de revisiones y luego «ya está».
-                now = Demo.has("-demo-engines") ? (clock.now - started > DS.Games.returnCheckEvery ? .reachedTV : .uploading)
-                                                 : GameSaveNews.from(GameStates.shared.saves[partida], since: since)
-                // AV-A: el mismo aviso, que se va poniendo al día; UJ-5: con cuánto jugaste (la foto ya está en la ficha).
-                if let note = GameNotice.news(now) { env.notify(note.text, detail: played, tone: note.tone) }
-                if now != .uploading || clock.now > deadline { break }
-                try? await Task.sleep(for: DS.Games.returnCheckEvery)
-            }
-            if now == .uploading, let note = GameNotice.news(.waiting) { env.notify(note.text, detail: played, tone: note.tone) }
-            catalog.setSave(game.id, now == .reachedTV ? .synced : .pending)
-        }
-    }
+    /// UP-A: abrir, la guía de la primera vez (P10) y el regreso (P23, P24) son los mismos desde cualquier pantalla.
+    private func play() { if let game = catalog.game(id) { GameSession.shared.play(game) } }
 
     /// El fondo ancho de la TV con su logo encima, como la ficha de una película (UX1-B); sin fondo, la portada.
     /// El Duo abierto y de pie (o a medio abrir): la portada llega hasta el pliegue.
@@ -192,9 +140,10 @@ struct GameDetailView: View {
             }
             VStack(alignment: .leading, spacing: DS.Space.s4) {
                 actions(game)
-                if game.needsFastMode, game.playable {
-                    // JF-B: antes de tocar «Jugar», que se sepa (ya no vive en «Detalles»).
-                    GameStatusLine(symbol: "bolt.fill", text: Text("Pide modo rápido"))
+                // JF-B y pulido del 7 dic 2026: Orbital ya prepara sola el modo rápido (PIN y su VPN), así que solo se dice algo
+                // cuando falta un paso, con el mismo nombre que en Ajustes › Juegos › Modo rápido.
+                if game.needsFastMode, game.playable, case .problem(let missing) = RapidModeProbe.quickState() {
+                    GameStatusLine(symbol: "bolt.slash", text: Text("Modo rápido: \(Text(RapidModeSection.status(.problem(missing))))"))
                 }
                 oneDriveLine(game)   // OD-B: junto a «Bajar» y «Jugar», donde decides bajar
                 tiles(game)
@@ -448,9 +397,9 @@ struct GameDetailView: View {
         if catalog.reachable, game.cloud != nil || (game.cloudOk && (game.tvFile || game.downloadable)) {
             Menu {
                 if game.cloud != nil {
-                    Button("No guardar en OneDrive", systemImage: "icloud.slash", role: .destructive) { confirmUncarry = true }
+                    Button("No guardar en OneDrive", systemImage: "externaldrive.badge.xmark", role: .destructive) { confirmUncarry = true }
                 } else {
-                    Button("Guardar en OneDrive", systemImage: "icloud.and.arrow.up") { carry(game) }
+                    Button("Guardar en OneDrive", systemImage: "externaldrive.badge.plus") { carry(game) }
                 }
             } label: { ActionTileLabel(title: Text("Más"), symbol: "ellipsis") }
                 .buttonStyle(.plain).frame(maxWidth: .infinity)
@@ -474,7 +423,7 @@ struct GameDetailView: View {
     /// Lo que antes vivía en «Más»: abrir en la app de consola y los ajustes para jugar, en renglones bajo la acción.
     @ViewBuilder private func extraRows(_ game: GameItem) -> some View {
         if let phone = game.phoneGame, InsideLaunch.ready(phone, console: game.console.id) {
-            Button { inApp = true; launching = true } label: { extraRow(Text("Abrir en \(phone.engine.name)"), "arrow.up.forward.app") }   // no-es-título: la app de consola
+            Button { if let game = catalog.game(id) { GameSession.shared.play(game, inside: false) } } label: { extraRow(Text("Abrir en \(phone.engine.name)"), "arrow.up.forward.app") }   // no-es-título: la app de consola
                 .buttonStyle(.plain)
         }
         NavigationLink { GamePlaySettings() } label: { extraRow(Text("Ajustes para jugar"), "circle.grid.cross") }.buttonStyle(.plain)
@@ -547,7 +496,7 @@ struct GameDetailView: View {
             DSProblem(title: Text("Aún no se puede bajar fuera de casa"),
                       detail: carryFailed ? Text("La TV no contestó. Revisa que esté prendida.")
                                           : Text(verbatim: game.cloud.flatMap { $0.how.isEmpty ? nil : $0.how } ?? String(localized: "La TV no pudo guardarlo en tu OneDrive.")),
-                      symbol: "icloud.slash") {
+                      symbol: "externaldrive.badge.xmark") {
                 Button("Reintentar", systemImage: "arrow.clockwise") { carry(game) }.dsProblemFix(primary: true)
             }
             .transition(.opacity)
@@ -559,7 +508,7 @@ struct GameDetailView: View {
                     .recipe(.footnote, color: DS.textMuted)
             }
         } else if outside, game.cloud == nil {
-            GameStatusLine(symbol: "icloud.slash", text: Text("No se guarda en OneDrive · Fuera de casa no se podrá bajar"))
+            GameStatusLine(symbol: "externaldrive.badge.xmark", text: Text("No se guarda en OneDrive · Fuera de casa no se podrá bajar"))
         }
     }
 

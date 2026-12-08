@@ -73,11 +73,11 @@ extension DecideModel {
     /// RT-B: el tiempo que elegiste se queda el resto del día («Cualquier duración» también); al día siguiente vuelve el de la hora.
     static let timeKey = "decide-time"
     func rememberTime(_ t: Time?) {
-        services.kv.set(Self.timeKey, data: try? JSONEncoder().encode([Self.dayKey(services.now()), t?.rawValue ?? "any"]))
+        services.kv.set(Self.timeKey, data: Data("\(Self.dayKey(services.now()))|\(t?.rawValue ?? "any")".utf8))   // «día|tiempo»: sin JSON, nada que pueda fallar
     }
     /// El tiempo guardado hoy: nil si no hay; `.some(nil)` si fue «Cualquier duración».
     func rememberedTime() -> Time?? {
-        guard let saved = services.kv.data(Self.timeKey).flatMap({ try? JSONDecoder().decode([String].self, from: $0) }),
+        guard let saved = services.kv.data(Self.timeKey).map({ String(decoding: $0, as: UTF8.self).components(separatedBy: "|") }),
               saved.count == 2, saved[0] == Self.dayKey(services.now()) else { return nil }
         return .some(Time(rawValue: saved[1]))
     }

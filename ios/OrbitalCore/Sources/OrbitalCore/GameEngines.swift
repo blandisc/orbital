@@ -36,6 +36,8 @@ public struct GameEngine: Equatable, Sendable {
     /// JT-B: GameCube también abre con el modo rápido de Orbital (Pikmin, probado en el iPhone de Fer el 3 dic, noche).
     public static let icube = GameEngine(id: "icube", name: "iCube", scheme: "dolphinios", ours: true, needsJIT: true,
                                          rapidBundleID: "mx.iracheta.orbital.gamecube")
+    /// JT-3 listo en el parche (7 dic 2026, `parches/olympus.patch`): con `ORBITAL_JUGAR=1` toma el buzón y no va a
+    /// StikDebug. Falta probarla en el iPhone; hasta entonces sin `rapidBundleID` (sería "mx.iracheta.orbital.olympus").
     public static let olympus = GameEngine(id: "olympus", name: "Olympus", scheme: "mx.iracheta.orbital.olympus", ours: true, needsJIT: true)
     public static let marioParty = GameEngine(id: "mps", name: "Mario Party Superstars", scheme: "orbital-mps", ours: true,
                                               needsJIT: false, fromMac: true)
@@ -43,6 +45,7 @@ public struct GameEngine: Equatable, Sendable {
     /// te instala; «Bajar al iPhone» se lo pide a la Mac por la TV (`SwitchPrep`). Los conocidos tienen su app con nombre
     /// (`lm3App`, `mk8App`); este es el de los demás, mientras la Mac no lo haya armado.
     public static let nxApp = GameEngine(id: "nx", name: "Switch", scheme: "mx.iracheta.orbital.nx", ours: false, needsJIT: false, fromMac: true)
+    /// Sin modo rápido de Orbital: XeniOS es solo un .ipa (sin código nuestro), así que no puede leer `ORBITAL_JUGAR`.
     public static let xenios = GameEngine(id: "xenios", name: "XeniOS", scheme: "xenios", ours: false, needsJIT: true, opensIn: true)
     public static let delta = GameEngine(id: "delta", name: "Delta", scheme: "delta", ours: true, needsJIT: false, opensIn: true)
     /// Juegos de Switch convertidos en su propia app (nxnative, JT-C, 2 dic 2026): corren sin emulador ni modo rápido. Su

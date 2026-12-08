@@ -358,6 +358,7 @@ struct MainTabs: View {
         .modifier(TabStyle())
         // Como Apple (TV, Música): la barra arriba también acostado; la lateral, a un toque del botón de la barra (DK1, 4 nov 2026).
         .modifier(TabBarFirst())
+        .gameSessionHost()   // UP-A: un juego se abre y se cierra igual desde cualquier pantalla
         // El control como panel fijo a la derecha en ventana ancha (el inspector de SwiftUI); si la ventana se angosta con
         // el panel abierto, pasa solo a la tarjeta (`remoteAsPanel`).
         // y la ficha (iPad, Mac): tocar una serie o película la abre ahí, con el diseño del iPhone. Un solo panel: abrir uno

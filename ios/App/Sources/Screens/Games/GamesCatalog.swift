@@ -74,7 +74,7 @@ struct GameItem: Identifiable, Hashable {
     /// Cómo va tu partida con la TV (S1-A).
     /// `choose` (fase 6): jugaste aquí y en la TV sin juntarlas; hay que elegir con cuál sigues. `fromTV`: la de la TV es
     /// más nueva y la app la trae al abrir. `notYet`: la consola comparte, pero esta partida aún no se ha juntado nunca.
-    enum Save: String, Hashable { case synced, pending, failed, notShared, choose, fromTV, notYet }
+    enum Save: String, Hashable { case synced, pending, failed, notShared, choose, fromTV, notYet, nothingSaved }
 
     let id: String
     let title: String

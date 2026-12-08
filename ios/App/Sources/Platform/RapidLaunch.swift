@@ -57,6 +57,10 @@ import UIKit
         }
         keep = UIApplication.shared.beginBackgroundTask(withName: "orbital.modoRapido") { endKeep() }
         defer { endKeep() }
+        // VP-2: sin VPN prendida, Orbital prende la suya solo mientras prepara el juego (ya no hace falta LocalDevVPN).
+        let ownTunnel = !RapidModeProbe.vpnUp() && LocalTunnel.available
+        if ownTunnel, !(await LocalTunnel.up()) { return .fallback("sin-vpn") }
+        defer { if ownTunnel { Task { await LocalTunnel.down() } } }
         let answered = OSAllocatedUnfairLock(initialState: false)
         let error: String? = await withCheckedContinuation { done in
             @Sendable func finish(_ error: String?) {

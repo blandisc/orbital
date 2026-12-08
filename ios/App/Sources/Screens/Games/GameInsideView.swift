@@ -285,7 +285,9 @@ struct GameInsideView: View {
         await s.partidas.alSalir()
         let note = s.partidas.ultimo[s.partida.id]
         s.partidas.detener()
-        exit(.saved(GameItem.Save(rawValue: InsideGame.saveOutcome(note: note)) ?? .notYet))
+        // VE-A: «Guardado» solo con el archivo de la partida en el iPhone; si no existe, se dice cómo guardar.
+        let outcome = InsideGame.saveOutcome(note: note, saveOnDisk: FileManager.default.fileExists(atPath: s.save.path))
+        exit(.saved(GameItem.Save(rawValue: outcome) ?? .notYet))
     }
 }
 

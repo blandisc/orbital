@@ -43,6 +43,13 @@ struct InsideGameTests {
         #expect(InsideGame.maxSpeed(console: "nds") == 3)
     }
 
+    /// VE-A: nunca «Guardado» sin el archivo de la partida.
+    @Test func noSaveFileNeverSaysSaved() {
+        #expect(InsideGame.saveOutcome(note: "mandada a la TV", saveOnDisk: false) == "nothingSaved")
+        #expect(InsideGame.saveOutcome(note: nil, saveOnDisk: false) == "nothingSaved")
+        #expect(InsideGame.saveOutcome(note: "al día", saveOnDisk: true) == "synced")
+    }
+
     @Test func saveOutcomeReadsTheNote() {
         #expect(InsideGame.saveOutcome(note: "mandada a la TV") == "synced")
         #expect(InsideGame.saveOutcome(note: "al día") == "synced")
