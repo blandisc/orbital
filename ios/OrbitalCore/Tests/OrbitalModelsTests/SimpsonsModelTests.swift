@@ -96,6 +96,32 @@ final class SimpsonsModelTests: XCTestCase {
         XCTAssertTrue(draw?.reel.allSatisfy { $0.season == 37 } == true)
     }
 
+    /// Fer, 8 dic 2026: «cada vez que salgo de la app y regreso, cambia de episodio». En el iPhone Duo iOS arma la ruleta de
+    /// nuevo al salir de la app; la pantalla nueva pedía otro al azar. El elegido se queda hasta que cierras o pides otro.
+    func testTheChosenEpisodeStaysOnAirUntilYouCloseOrAskForAnother() async throws {
+        let (_, model) = try rig(seasons: Array(1...30))
+        let firstMaybe = await model.tune()
+        let first = try XCTUnwrap(firstMaybe)
+        XCTAssertTrue(first.fresh, "la primera vez gira")
+        for _ in 0..<5 {   // la pantalla vuelve a aparecer (o iOS la arma de nuevo): el mismo, sin girar
+            let againMaybe = await model.tune()
+            let again = try XCTUnwrap(againMaybe)
+            XCTAssertFalse(again.fresh, "ya hay uno al aire: no se tira el azar otra vez")
+            XCTAssertEqual(again.draw.chosen.episode.id, first.draw.chosen.episode.id, "el episodio no cambia al volver a la app")
+        }
+        XCTAssertFalse(model.request(first.draw, resuming: true).fromStart, "y sigue donde iba, no desde el principio")
+        model.signOff()   // lo cerraste, o tocaste la dona otra vez
+        var changed = false
+        for _ in 0..<8 where !changed {
+            let nextMaybe = await model.tune()
+            let next = try XCTUnwrap(nextMaybe)
+            XCTAssertTrue(next.fresh, "pedir otro sí gira")
+            changed = next.draw.chosen.episode.id != first.draw.chosen.episode.id
+            model.signOff()
+        }
+        XCTAssertTrue(changed, "y entonces sí puede salir otro")
+    }
+
     func testRequestStartsFromTheBeginningStandingUpWithTheEpisodeLabel() async throws {
         let (rig, model) = try rig()
         rig.services.episodeLabel = { "T\($0) · E\($1)" }

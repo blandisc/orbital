@@ -31,6 +31,24 @@ extension DesignRulesTests {
         XCTAssertEqual(missing, [], "Cubierta sin `.environment(env)` (en la Mac la app truena) o sin `.duoBars()` (en el Duo)")
     }
 
+    /// «Un Simpson al azar» no cambia de episodio al salir de la app y volver (Fer, 8 dic 2026, iPhone Duo): la ruleta la abre
+    /// la raíz, como el reproductor (lo que abre una pestaña iOS 27.2 lo arma de nuevo al ir a segundo plano, y la ruleta
+    /// nueva giraba otra vez), gira una sola vez y le pide el episodio a `SimpsonsModel.tune`, que lo deja fijo.
+    func testTheSimpsonsRouletteIsOpenedByTheRootAndRollsOnce() throws {
+        let root = repo.appendingPathComponent("ios/App/Sources")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).allObjects
+        var openers: [String] = []
+        var roulette = ""
+        for case let file as URL in files where file.pathExtension == "swift" {
+            let code = try String(contentsOf: file, encoding: .utf8)
+            if file.lastPathComponent == "SimpsonsRoulette.swift" { roulette = code } else if code.contains("SimpsonsRoulette(") { openers.append(file.lastPathComponent) }
+        }
+        XCTAssertEqual(openers, ["RootView.swift"], "la ruleta se abre desde la raíz, no desde una pestaña")
+        XCTAssertTrue(roulette.contains("env.simpsons.tune()"), "el episodio lo fija el modelo, no la pantalla")
+        XCTAssertFalse(roulette.contains("env.simpsons.take()") || roulette.contains("env.simpsons.draw("), "la pantalla no tira el azar por su cuenta")
+        XCTAssertTrue(roulette.contains("guard !rolled"), "y gira una sola vez aunque el sistema la haga aparecer de nuevo")
+    }
+
     /// Lo que muestra la cubierta: la función que nombra con `content:` o su cierre `{ … }`.
     private static func coverContent(in code: String, after start: String.Index) -> Substring? {
         let lineEnd = code[start...].firstIndex(of: "\n") ?? code.endIndex

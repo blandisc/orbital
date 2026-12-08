@@ -29,6 +29,8 @@ struct SimpsonsRoulette: View {
     @State private var playing: PlayRequest?
     /// El episodio ya se cerró: la ruleta se va; nada vuelve a girar en lo que desaparece.
     @State private var finished = false
+    /// Esta pantalla ya giró: no vuelve a girar aunque el sistema la haga «aparecer» otra vez.
+    @State private var rolled = false
     /// Dónde va el video en el reproductor vertical: la imagen crece hasta ahí (no a toda la pantalla).
     @AppStorage(PlayerScreen.portraitCenterKey) private var portraitCenter = Double(DS.PlayerPanel.portraitCenter)
 
@@ -56,7 +58,8 @@ struct SimpsonsRoulette: View {
             .dsFeedback(.success, trigger: landed, condition: justLanded)
             // Gira una vez. Esta vista vuelve a «aparecer» con el episodio ya encima (al mandar el video a la ventana de PiP o salir
             // de la app lo vuelve a presentar el sistema), y antes cada vez giraba otra vez y abría otro episodio al azar debajo.
-            .task { guard playing == nil, !finished else { return }; await roll() }
+            // Y si iOS arma la pantalla de nuevo (estado en blanco), `SimpsonsModel.tune` le da el mismo episodio, donde iba.
+            .task { guard !rolled, playing == nil, !finished else { return }; rolled = true; await roll() }
             .onDisappear { run?.cancel() }
             // Al cerrar el reproductor, la ruleta ya cumplió: se va también, sin animación (debajo está Inicio, como siempre).
             .fullScreenCover(item: $playing, onDismiss: closeQuietly, content: playerCover)
@@ -69,6 +72,7 @@ struct SimpsonsRoulette: View {
 
     private func closeQuietly() {
         finished = true
+        env.simpsons.signOff()
         var quiet = Transaction(); quiet.disablesAnimations = true
         withTransaction(quiet) { dismiss() }
     }
@@ -91,7 +95,7 @@ struct SimpsonsRoulette: View {
             tv
             caption.opacity(expanded ? 0 : 1)
             Spacer(minLength: 0)
-            Button("Cancelar") { run?.cancel(); dismiss() }.dsGlassButton().shownKeyboardShortcut(.cancelAction).opacity(expanded ? 0 : 1)
+            Button("Cancelar") { run?.cancel(); env.simpsons.signOff(); dismiss() }.dsGlassButton().shownKeyboardShortcut(.cancelAction).opacity(expanded ? 0 : 1)
         }
         .padding(.vertical, DS.Space.s8)
     }
@@ -213,8 +217,14 @@ struct SimpsonsRoulette: View {
 
     private func roll() async {
         run?.cancel()
-        guard let found = await env.simpsons.take() else { dismiss(); return }
+        guard let turn = await env.simpsons.tune() else { dismiss(); return }
+        let found = turn.draw
         draw = found; channel = 0; landed = false; expanded = false
+        // El episodio ya estaba elegido (iOS armó esta pantalla de nuevo): sin girar, el mismo y donde iba.
+        if !turn.fresh {
+            shown = true; staticOn = false; channel = found.reel.count - 1; landed = true; expanded = true
+            start(resuming: true); return
+        }
         if reduceMotion {
             shown = true; staticOn = false; channel = found.reel.count - 1; landed = true
             try? await Task.sleep(nanoseconds: UInt64(DS.Simpsons.hold * 1_000_000_000))
@@ -262,11 +272,18 @@ struct SimpsonsRoulette: View {
 
     /// El reproductor entra encima de la ruleta, sin animación: la imagen que creció queda bajo su negro de carga y el
     /// episodio arranca ahí mismo. Antes la ruleta se cerraba primero y entre las dos se veía Inicio un instante.
-    private func start() {
+    private func start(resuming: Bool = false) {
         run?.cancel()
         guard let draw, playing == nil, !finished else { return }   // ya hay un episodio encima: no se cambia por otro
         var quiet = Transaction(); quiet.disablesAnimations = true
-        withTransaction(quiet) { playing = env.simpsons.request(draw) }
+        withTransaction(quiet) { playing = env.simpsons.request(draw, resuming: resuming) }
+    }
+}
+
+extension View {
+    /// La tele sale de la dona de Inicio (si se abrió desde ahí).
+    @ViewBuilder func simpsonsZoom(in zoom: Namespace.ID?) -> some View {
+        if let zoom { navigationTransition(.zoom(sourceID: "simpsons", in: zoom)) } else { self }
     }
 }
 

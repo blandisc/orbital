@@ -89,12 +89,30 @@ public final class SimpsonsModel: ObservableModel {
         return await draw()
     }
 
+    /// El episodio que está al aire: el que eligió la ruleta, fijo hasta que la cierras o pides otro. Vive aquí y no en la
+    /// pantalla: si iOS la arma de nuevo (al salir de la app y volver), no se tira el azar otra vez (Fer, 8 dic 2026: «cada
+    /// vez que salgo de la app y regreso, cambia de episodio»).
+    public private(set) var onAir: Draw?
+
+    /// Para la ruleta al aparecer: el episodio que ya está al aire (`fresh` false: sin girar) o uno nuevo.
+    public func tune() async -> (draw: Draw, fresh: Bool)? {
+        if let onAir { return (onAir, false) }
+        guard let draw = await take() else { return nil }
+        if let onAir { return (onAir, false) }   // otra pantalla lo pidió a la vez: el mismo para las dos
+        onAir = draw
+        return (draw, true)
+    }
+
+    /// Cerraste la ruleta o su episodio, o pediste otro: la próxima vez se elige de nuevo.
+    public func signOff() { onAir = nil }
+
     /// Lo que se reproduce del elegido: en el iPhone, desde el principio y de pie (sale de la tele vertical, sin girar).
-    public func request(_ draw: Draw) -> PlayRequest {
+    /// `resuming`: la pantalla se armó de nuevo con el episodio ya empezado; sigue donde iba, no desde el principio.
+    public func request(_ draw: Draw, resuming: Bool = false) -> PlayRequest {
         let (season, episode) = draw.chosen
         let label = services.episodeLabel(season, episode.episode) + (episode.hasTitle ? " · \(episode.title)" : "")
         var request = PlayRequest(kind: "series", metaID: Self.seriesID, videoID: episode.id, originalTitle: draw.name, displayTitle: draw.name, episodeLabel: label,
-                                  poster: String(format: ForYou.metahubPoster, Self.seriesID), meta: draw.meta, fromStart: true)
+                                  poster: String(format: ForYou.metahubPoster, Self.seriesID), meta: draw.meta, fromStart: !resuming)
         request.startPortrait = true
         request.offTheRecord = true   // V2: un episodio al azar no desordena la serie; a medias, se retoma
         return request

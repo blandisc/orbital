@@ -1,0 +1,123 @@
+import XCTest
+
+/// Salir de la app y volver, con la app de verdad y un MKV largo servido desde la Mac (`scripts/ios_video_server.py`, con
+/// `DEMO_VIDEO` apuntando a él; sin `DEMO_VIDEO` no corre). Fer, 8 dic 2026: «salgo de la app, vuelvo, le doy reproducir y se
+/// vuelve a cargar» y, con «Un Simpson al azar» en el iPhone Duo, «cada vez que salgo y regreso, cambia de episodio».
+final class PlayerReturnUITests: XCTestCase {
+    private var env: [String: String] { ProcessInfo.processInfo.environment }
+    /// Cuánto se está fuera: más que lo que iOS deja vivo el video en pausa (~30 s), para que el motor lo suelte.
+    private var away: UInt32 { UInt32(env["AWAY"] ?? "") ?? 45 }
+
+    private func launch(_ open: [String]) throws -> XCUIApplication {
+        let video = try XCTUnwrap(env["DEMO_VIDEO"], "sin DEMO_VIDEO: sirve un MKV largo con scripts/ios_video_server.py")
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-appearance", "dark", "-demo-no-idle", "-demo-video", video] + open
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        return app
+    }
+
+    private func note(_ text: String) {
+        print("[volver] \(text)")
+        guard let folder = env["SHOTS"] else { return }
+        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        let file = "\(folder)/volver.txt"
+        let old = (try? String(contentsOfFile: file, encoding: .utf8)) ?? ""
+        try? (old + text + "\n").write(toFile: file, atomically: true, encoding: .utf8)
+    }
+
+    private func shot(_ name: String) {
+        guard let folder = env["SHOTS"] else { return }
+        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(folder)/\(name).png"))
+    }
+
+    /// El botón grande, con los controles a la vista (se esconden solos: un toque los trae).
+    private func bigButton(_ app: XCUIApplication, _ label: String) -> XCUIElement {
+        let b = app.buttons[label]
+        for _ in 0..<3 where !(b.exists && b.isHittable) { app.tap(); _ = b.waitForExistence(timeout: 2) }
+        return b
+    }
+
+    /// «12:34 / 25:00» → 754.
+    private func position(_ app: XCUIApplication) -> Double? {
+        guard let value = app.descendants(matching: .any)["player-scrub"].value as? String,
+              let shown = value.components(separatedBy: " / ").first else { return nil }
+        let parts = shown.split(separator: ":").compactMap { Double($0) }
+        guard !parts.isEmpty else { return nil }
+        return parts.reduce(0) { $0 * 60 + $1 }
+    }
+
+    /// En pausa, un rato largo fuera (el motor suelta el video) y de vuelta: tocar play suena en el mismo punto, sin pasar por la
+    /// pantalla de carga ni volver a empezar.
+    func testPlayRightAfterALongTimeAwayGoesOnAtTheSamePoint() throws {
+        let app = try launch(["-demo-title", "series:tt0386676", "-demo-open", "play", "-demo-player-portrait"])
+        sleep(9)
+        bigButton(app, "Pausa").tap()
+        XCTAssertTrue(app.buttons["Continuar"].waitForExistence(timeout: 5), "en pausa")
+        let before = try XCTUnwrap(position(app), "se lee dónde va")
+        XCUIDevice.shared.press(.home)
+        sleep(away)
+        app.activate()
+        let back = Date()
+        let play = bigButton(app, "Continuar")
+        XCTAssertTrue(play.exists, "al volver está el play, no una pantalla de carga")
+        shot("volver-1-de-vuelta")
+        play.tap()
+        let tapped = Date()
+        // Suena cuando el punto avanza (no cuando el botón cambia: eso es al instante).
+        var moved: Date?, sawLoading = false, last = before
+        while moved == nil, Date().timeIntervalSince(tapped) < 20 {
+            if app.buttons["Cargando"].exists { sawLoading = true }
+            if let now = position(app) { last = now; if now >= before + 1 { moved = Date() } }
+        }
+        shot("volver-2-sonando")
+        let wait = (moved ?? Date()).timeIntervalSince(tapped)
+        note(String(format: "fuera %d s · iba en %.0f s · del regreso al toque %.1f s · del toque a avanzar un segundo %.1f s · quedó en %.0f s · carga a la vista: %@",
+                    away, before, tapped.timeIntervalSince(back), wait, last, sawLoading ? "sí" : "no"))
+        XCTAssertNotNil(moved, "tras tocar play el video avanza")
+        XCTAssertLessThan(last, before + 15, "sigue donde iba (no brinca ni vuelve a empezar)")
+        XCTAssertGreaterThanOrEqual(last, before, "y no regresa al principio")
+        XCTAssertLessThan(wait, 4, "y suena pronto: un segundo de video más lo que tarda el motor en rearmarlo")
+    }
+
+    /// «Un Simpson al azar»: salir y volver deja el mismo episodio, sonando donde iba.
+    func testTheRandomSimpsonsEpisodeStaysWhenYouLeaveAndComeBack() throws {
+        let app = try launch(["-demo-free-tabs", "-demo-open", "control-simpsons"])
+        let title = app.descendants(matching: .any)["player-title"]
+        for _ in 0..<10 where !title.exists { sleep(2); if !title.exists { app.tap() } }
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "el episodio al azar ya suena")
+        let episode = title.label
+        sleep(4)
+        _ = bigButton(app, "Pausa")
+        let before = try XCTUnwrap(position(app))
+        XCUIDevice.shared.press(.home)
+        sleep(min(away, 15))
+        app.activate()
+        sleep(3)
+        _ = bigButton(app, "Pausa")
+        shot("simpson-de-vuelta")
+        XCTAssertTrue(title.exists, "el reproductor sigue abierto")
+        XCTAssertEqual(title.label, episode, "el mismo episodio: no se tira el azar otra vez")
+        let after = try XCTUnwrap(position(app))
+        note(String(format: "Simpson: «%@» · iba en %.0f s · al volver %.0f s", episode, before, after))
+        XCTAssertGreaterThanOrEqual(after, before, "sigue donde iba, no desde el principio")
+        XCTAssertFalse(app.buttons["Cargando"].exists, "sin pantalla de carga")
+    }
+
+    /// Cerrar el episodio al azar regresa a Inicio y ahí se queda: ni vuelve a abrir el mismo ni gira otro.
+    func testClosingTheRandomEpisodeGoesBackHomeAndStaysThere() throws {
+        let app = try launch(["-demo-free-tabs", "-demo-open", "control-simpsons"])
+        let title = app.descendants(matching: .any)["player-title"]
+        for _ in 0..<10 where !title.exists { sleep(2); if !title.exists { app.tap() } }
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "el episodio al azar ya suena")
+        let close = app.buttons["player-close"].firstMatch
+        if !(close.exists && close.isHittable) { app.tap() }
+        close.tap()
+        sleep(8)   // más de lo que tarda la ruleta en girar y abrir otro
+        shot("simpson-cerrado")
+        XCTAssertFalse(title.exists, "el reproductor se cerró y no se abrió otro")
+        XCTAssertFalse(app.buttons["Cancelar"].exists, "y la ruleta se fue con él")
+        XCTAssertTrue(app.tabBars.firstMatch.exists || app.buttons["Inicio"].exists, "de vuelta en Inicio")
+    }
+}

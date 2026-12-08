@@ -480,6 +480,10 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
         rearming = true
         rearmIntent = nil
         defer { rearming = false; rearmIntent = nil }
+        // Cuánto tardó, a la bitácora: es la espera que ves al volver tras un rato fuera (8 dic 2026: sin esto no se podía saber
+        // desde la Mac si «se vuelve a cargar» era esto o una carga entera).
+        let began = Date()
+        defer { PlayerModel.note(String(format: "al volver: rearmar el video tomó %.1f s (%@)", Date().timeIntervalSince(began), torn ? "lo soltó estando fuera" : "seguía entero")) }
         do {
             // Soltado en segundo plano: se rearma como lo dejaste. En pausa ya no arranca solo (antes sonaba un momento, le
             // quitaba el sonido a otra app y luego se pausaba). Si tocas play a media carga, el motor lo guarda y suena al abrir.

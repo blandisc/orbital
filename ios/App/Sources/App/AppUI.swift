@@ -62,6 +62,13 @@ final class AppUI {
     func newWindow() -> Int { lastWindow += 1; return lastWindow }
     /// El Centro de control pidió «Un Simpson al azar»: Inicio abre la ruleta.
     var openSimpsons = false
+    /// La ruleta de «Un Simpson al azar» a la vista. La abre la raíz, como el reproductor, y no Inicio: lo que abre una pestaña
+    /// iOS lo arma de nuevo al mandar la app a segundo plano (iPhone Duo, iOS 27.2), y la ruleta nueva giraba otra vez y
+    /// ponía otro episodio (Fer, 8 dic 2026: «cada vez que salgo de la app y regreso, cambia de episodio»).
+    var rollingSimpsons = false
+    /// De dónde sale la tele (la dona de Inicio) y sobre qué fondo: los pone Inicio al abrirla.
+    @ObservationIgnored var simpsonsZoom: Namespace.ID?
+    @ObservationIgnored var simpsonsTint: ArtColors?
     /// Abrir Ajustes (desde un aviso, como «Tu sesión de Trakt se cerró · Conectar»).
     var openSettings = false
     /// Una ficha que pidió una pantalla (`openingTitles`): la raíz la pone encima de la pila de la pestaña y la apaga.

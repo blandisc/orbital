@@ -52,13 +52,25 @@ struct RootView: View {
 
     /// Lo que se abre a pantalla completa: el reproductor, la guía y las historias (una pieza por cubierta).
     private func withCovers<V: View>(_ content: V) -> some View {
-        withStories(withGuide(withPlayer(content)))
+        withStories(withGuide(withSimpsons(withPlayer(content))))
     }
 
     /// El reproductor crece desde la tarjeta que se tocó y, al cerrar, se encoge de vuelta a ella (con su avance al día).
     private func withPlayer<V: View>(_ content: V) -> some View {
         @Bindable var env = env
         return content.fullScreenCover(item: $env.playing, onDismiss: { ui.playerSource = nil }, content: playerCover)
+    }
+
+    /// «Un Simpson al azar»: la ruleta y, encima de ella, su episodio. Desde la raíz, como el reproductor: lo que abre una
+    /// pestaña iOS lo vuelve a armar al salir de la app (`AppUI.rollingSimpsons`).
+    private func withSimpsons<V: View>(_ content: V) -> some View {
+        @Bindable var ui = ui
+        return content.fullScreenCover(isPresented: $ui.rollingSimpsons, content: simpsonsCover)
+    }
+
+    private func simpsonsCover() -> some View {
+        SimpsonsRoulette(tint: ui.simpsonsTint).simpsonsZoom(in: ui.simpsonsZoom)
+            .environment(env).duoBars()
     }
 
     private func playerCover(_ request: PlayRequest) -> some View {

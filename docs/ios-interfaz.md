@@ -544,6 +544,15 @@ y un solo toque basta.**
   cuanto abre: nunca se pierde ni se toma como pausa; la carga solo se asoma si tarda (`PlayerPresentation`, `.soon`).
 - Si el motor no puede rearmar (el enlace caducó), se pide otra vez donde ibas, se ve la carga y, si ya tocaste play, suena
   solo al abrir.
+- El tiempo fuera no cuenta contra nada (8 dic 2026, compilación 3368): ni contra la versión ni contra el play que tocaste
+  justo antes de salir otra vez. Antes ese plazo se cumplía estando fuera y, al regresar, se pedía la película entera con la
+  pantalla de carga (`testAPlayTappedJustBeforeLeavingNeverReloadsTheVideoOnReturn`). Cuánto tardó el motor en rearmar
+  queda en la bitácora («al volver: rearmar el video tomó…»).
+- Lo que está sonando es lo mismo al volver (8 dic 2026, Fer en el iPhone Duo: «cada vez que salgo de la app y regreso,
+  cambia de episodio»): lo que abre un video se abre desde la raíz de la app, no desde una pestaña (iOS 27.2 arma de nuevo lo
+  que abre una pestaña al ir a segundo plano), y lo que se eligió al azar lo guarda el modelo, no la pantalla
+  (`SimpsonsModel.tune`). `DesignRulesTests.testTheSimpsonsRouletteIsOpenedByTheRootAndRollsOnce`,
+  `SimpsonsModelTests.testTheChosenEpisodeStaysOnAirUntilYouCloseOrAskForAnother` y `PlayerReturnUITests` lo cuidan.
 - `PlayerModelTests` («volver a la app nunca te hace esperar») lo cuida. En la TV no aplica (no hay segundo plano).
 - Juegos que se juegan dentro (2 dic 2026, Fer: «que se quede congelado hasta que vuelves a entrar en el instante en el que
   estás jugando»): al salir o ir a segundo plano el juego guarda ese instante y al volver sigue ahí, salvo que la TV haya

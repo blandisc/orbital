@@ -97,7 +97,7 @@ extension PlayerModel {
     }
 
     func checkPlayRequest(now: Date) {
-        guard let request = playRequest else { return }
+        guard let request = playRequest, !inBackground else { return }   // fuera de la app nada avanza: no dice nada del video
         if snapshot.state == .playing, snapshot.position > request.position + 0.3 { playRequest = nil; return }   // ya suena
         guard now.timeIntervalSince(request.at) >= Self.foregroundStallSeconds, !reconnecting, !retrying else { return }
         playRequest = nil

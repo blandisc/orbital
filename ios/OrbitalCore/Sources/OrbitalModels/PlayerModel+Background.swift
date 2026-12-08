@@ -52,6 +52,10 @@ extension PlayerModel {
             // El tiempo fuera no cuenta contra la versión: el plazo de arranque corre desde que vuelves.
             if let deadline = startupDeadline { startupDeadline = deadline.addingTimeInterval(away) }
             if let check = foregroundCheck { foregroundCheck = (check.deadline.addingTimeInterval(away), check.position) }
+            // Tampoco contra el play que tocaste justo antes de salir: su plazo corre desde que vuelves (8 dic 2026, compilación
+            // 3368: play al volver, 4 s y otra vez fuera; el plazo se cumplió estando fuera y al regresar se pidió la película
+            // entera otra vez, con la pantalla de carga).
+            if let request = playRequest { playRequest = (request.at.addingTimeInterval(away), request.position) }
             bufferingSince = nil
             if let recovery = pendingRecovery {
                 pendingRecovery = nil; backgrounded = false; foregroundPending = false

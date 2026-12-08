@@ -13,7 +13,7 @@ struct HomeView: View {
     @State private var because = ModelObserver(BecauseModel(AppEnvironment.shared.services))
     /// Canales: tus series siempre al aire.
     @State private var channels = ModelObserver(ChannelsModel(AppEnvironment.shared.services))
-    @State private var tint = ArtTint()
+    @State var tint = ArtTint()
     @State private var openTitle: TitleRoute?
     /// Las sugerencias que marcaste «No me interesa» (se van ya; Trakt y tu Orbital lo saben al momento).
     @State private var dismissedPicks: Set<String> = []
@@ -21,11 +21,9 @@ struct HomeView: View {
     @State private var heroSlot: Int?
     /// El Top 10 de Netflix: series (por omisión) o películas.
     @State private var topMovies = false
-    /// La ruleta de «Un Simpson al azar».
-    @State var rollingSimpsons = false
     /// Sale hoy › el mes completo.
     @State private var showingCalendar = false
-    @Namespace private var simpsonsZoom
+    @Namespace var simpsonsZoom
     @State private var continueSort: ListSort = .added
     @State private var continueKind = ""
     /// El alto de cada renglón de «Tu watchlist», que crece con el tamaño de letra.
@@ -110,7 +108,7 @@ struct HomeView: View {
         HomeBecause(model: because.model, kind: kind).entrance("home:because", order: 4)
         if after == 4 { HomeDecideSlot { openTitle = $0 } }
         if kind != "movie" {   // solo series; la dona de «Un Simpson al azar» va en su encabezado (I9)
-            HomeChannels(model: channels.model, simpsons: env.services.capabilities.personal ? { rollingSimpsons = true } : nil, simpsonsZoom: simpsonsZoom).entrance("home:channels", order: 4)
+            HomeChannels(model: channels.model, simpsons: env.services.capabilities.personal ? { rollSimpsons() } : nil, simpsonsZoom: simpsonsZoom).entrance("home:channels", order: 4)
         }
         if !pending.isEmpty { watchlist(model, items: pending).entrance("home:watchlist", order: 5) }
     }
@@ -258,11 +256,10 @@ struct HomeView: View {
         .background(Backdrop(tint: tint.colors))
         // Sin título: arriba van el ícono y «Orbital» (el carácter de la app), también al bajar.
         .navigationTitle(Text(verbatim: "")).toolbarTitleDisplayMode(.inline)
-        .fullScreenCover(isPresented: $rollingSimpsons) { SimpsonsRoulette(tint: tint.colors).navigationTransition(.zoom(sourceID: "simpsons", in: simpsonsZoom)).environment(env).duoBars() }
         .onChange(of: env.ui.openSimpsons, initial: true) { _, wants in
             guard wants else { return }
             env.ui.openSimpsons = false
-            rollingSimpsons = true
+            rollSimpsons()
         }
         .appSheet(isPresented: $showingCalendar) {
             ReleaseCalendarView { route in showingCalendar = false; openTitle = route }
