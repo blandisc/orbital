@@ -407,6 +407,10 @@ volando»; «tu nota… ocupa mucho espacio innecesario»; y de «Desde el princ
 - El aviso que solo informa («Sin versiones por ahora») va en su propio renglón debajo, en gris, y la otra salida de
   Real-Debrid («Verlo en inglés al instante», «Cancelar pedido») a su derecha, con su nombre (dice qué hace).
 - Con letra de accesibilidad, lo que no quepa baja de renglón entero («quedan…» bajo la barra), nunca cortado.
+- **Lo que marca algo va pegado a lo que marca** (7 dic 2026, la saga en el Duo abierto: el ✓ caía a media película y el ▶
+  fuera de su póster): un punto de una línea de avance vive en la columna de su póster y queda centrado bajo él en cualquier
+  ancho y con cualquier número de partes; la línea une los centros y mide lo que la fila. Nunca se dibuja aparte con anchos
+  calculados (`SagaStep`, `DesignRulesTests+StepUnderItsItem.swift`).
 - Lo cuida `DesignRulesTests+Actions.swift`.
 
 ### Tu idioma, aunque haya que pedirlo (12 nov 2026)

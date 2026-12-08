@@ -88,8 +88,6 @@ struct AtmosphereBand: View {
         }
     }
 
-    static func data(_ s: Suggestion) -> String? { yearAndRuntime(s.year, s.runtime) }
-
     private func hero(_ s: Suggestion) -> some View {
         let name = titleName(s.title, id: s.imdb, kind: s.kind)
         // Solo el arte, grande y a todo lo ancho (Fernando, 4 dic 2026: sin «Ver ahora» y sin el marco doble; tocarlo abre su
@@ -98,12 +96,14 @@ struct AtmosphereBand: View {
             ZStack(alignment: .bottomLeading) {
                 PosterView(url: s.wide, title: name, aspect: DS.Poster.stillAspect, fallback: s.poster).accessibilityHidden(true)
                 ArtVeil(kind: .bottom, at: 0.5, strength: .soft)
-                // EN-1A: «año · duración» junto al logo.
-                HStack(alignment: .bottom, spacing: DS.Space.s2) {
+                // Solo el logo, grande y centrado abajo (Fernando, 7 dic 2026: sin año ni duración; antes iba chico a la izquierda
+                // con «2021 · 23 min»). Mide una parte del arte, así crece con él en el Duo abierto y el iPad.
+                GeometryReader { geo in
                     TitleLogo(url: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: name)
-                        .frame(maxWidth: DS.Entrada.landscapeWidth * DS.Entrada.logoWidthShare, maxHeight: DS.Entrada.logoHeight, alignment: .bottomLeading)
+                        .frame(maxWidth: geo.size.width * DS.Entrada.bandLogoWidthShare,
+                               maxHeight: geo.size.height * DS.Entrada.bandLogoHeightShare, alignment: .bottom)
                         .onArt()
-                    if let data = Self.data(s) { Text(verbatim: data).recipe(.data, color: DS.text).lineLimit(1) }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 }
                 .onArt()   // sin logo, el nombre va claro sobre el arte
                 .padding(DS.Space.s4)
