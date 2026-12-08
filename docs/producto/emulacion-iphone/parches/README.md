@@ -10,7 +10,9 @@ nxnative que Mario Party, con su lugar fijo; LM3 bajó la partida de Mario Party
 
 **Regla: el control llena la pantalla, también la del iPhone Duo abierto.** En una pantalla más ancha que la piel, los
 botones se reparten a todo el ancho con su tamaño y, parado, el juego crece hasta el ancho sin tapar los botones (nunca una
-franja al centro con negro a los lados). Prueba: `tests/test_parches_pantalla.py` (7 dic 2026).
+franja al centro con negro a los lados). Vale también para los juegos de dentro de Orbital (GBA, GB/GBC y DS con Delta):
+si la piel no trae acomodo para el Duo, la de Orbital lo arma (`ios/Engines/OrbitalDeltaMotor/Piel/hacer-piel.swift`).
+Prueba: `tests/test_parches_pantalla.py` (7 dic 2026).
 
 ## DukeX (Xbox original, Battlefront II)
 
