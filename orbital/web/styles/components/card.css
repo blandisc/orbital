@@ -113,8 +113,7 @@
 /* En una cuadrícula el nombre guarda sus dos renglones aunque use uno: los datos de una misma fila quedan a la misma altura (QA 7
    dic 2026: en Biblioteca y Buscar los nombres de uno y dos renglones, o achicados, dejaban los datos a distinta altura). El
    renglón lo mide el pie (sin el zoom de fitLines del nombre). */
-.card-grid .card:not(.card--name-on-focus, .card--named, .card--no-art) .card__caption { display: grid; grid-template-rows: 2lh auto; align-content: start;
-  right: calc(-1 * var(--space-4)); } /* y toma parte del hueco hasta la vecina (más que esto): una palabra larga se achica menos */
+.card-grid .card:not(.card--name-on-focus, .card--named, .card--no-art) .card__caption { display: grid; grid-template-rows: 2lh auto; align-content: start; }
 .card-grid .card:not(.card--name-on-focus) .card__caption strong { align-self: start; }
 /* Y el dato, hasta dos renglones (QA 7 dic 2026: «Bajando en la…», «Sin gente que…», «Game Boy Adv…» se cortaban justo en lo
    útil). La cuadrícula le guarda su lugar: --caption-room-titled en las listas, --caption-room en Buscar. */

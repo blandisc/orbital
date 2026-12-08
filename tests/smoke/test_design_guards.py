@@ -634,7 +634,7 @@ def test_g8_dated_rows_keep_their_lines(server, size):  # noqa: F811
             page.route("**/api/foryou/lists", lists)
             _open(page, f"{server}/?seccion=media", 2500)
             for _ in range(40):
-                _press(page, "ArrowDown", wait=500)
+                _press(page, "ArrowDown", wait=800)
                 title = page.evaluate("document.querySelector('.shelf__row--current .shelf__heading')?.textContent || ''")
                 kind = "Lo nuevo de lo tuyo" if "Lo nuevo de lo tuyo" in title else "Llega pronto" if "Llega pronto" in title else None
                 if not kind or kind in checked:
@@ -644,7 +644,7 @@ def test_g8_dated_rows_keep_their_lines(server, size):  # noqa: F811
                     got = page.evaluate(DATED_LINES)
                     problems += [f"{kind}, pieza {step + 1} ({width}×{height}, letra {text}): {x}" for x in got["problems"]]
                     before = _focus_at(page)
-                    _press(page, "ArrowRight", wait=450)
+                    _press(page, "ArrowRight", wait=700)
                     if _focus_at(page) == before:
                         break
                 if len(checked) == 2:

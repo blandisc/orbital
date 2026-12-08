@@ -40,6 +40,7 @@
 /* Entre renglones, lugar para el nombre y el año que van bajo cada póster. */
 /* La enfocada crece 10 % (como en Juegos): con 20 % tapaba a su vecina, porque el espacio entre portadas es menor que lo que crecía. */
 /* BL-5: el nombre bajo el póster va en dos renglones y su dato en el tercero; entre renglones, ese pie entero (--caption-room-titled). */
+.list-screen__viewport.browse--end { -webkit-mask-image: none; mask-image: none; } /* el último renglón: nada abajo que desvanecer (browse.js) */
 .list-screen__grid { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; gap: calc(var(--caption-room-titled) + var(--space-2)) var(--space-6); transition: transform var(--duration-slow) var(--ease-out); }
 /* El año del premio o el día del estreno, en una placa sobre el póster (como bajo el póster en el iPhone). */
 .list-screen__note {
