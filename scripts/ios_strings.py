@@ -252,7 +252,7 @@ TRANSLATIONS = {
     'Todavía no hay. En la pausa, «Guardado rápido».': 'None yet. In the pause menu, “Quick save”.', 'Trayendo tu partida de la TV…': 'Bringing your save from the TV…',
     'Tu partida está a salvo hasta tu último guardado. Si vuelve a pasar, revisa «Qué se sabe» en la ficha.': "Your progress is safe up to your last save. If it happens again, check “What's known” on the game page.",
     'Tu partida se manda al llegar a casa': 'Your save is sent when you get home', 'Tu partida viaja sola': 'Your save travels on its own',
-    'Tu partida ya está en la TV': 'Your save is on the TV now', 'Tus consolas': 'Your consoles', 'Tus juegos viven en la TV': 'Your games live on the TV',
+    'Tu partida ya está en la TV': 'Your save is on the TV now', 'Tus juegos viven en la TV': 'Your games live on the TV',
     'Tus partidas se quedan en la TV aunque quites el juego.': 'Your saves stay on the TV even if you remove the game.', 'Tus partidas': 'Your saves',
     'Un reporte en iPhone': 'One iPhone report', 'Va a la TV cuando vuelvas a casa': 'Goes to the TV when you get home', 'Va a la TV': 'Goes to the TV',
     'Va bien': 'Runs well', 'Ver qué quitar': 'See what to remove', 'Vibrar al tocarlos': 'Vibrate on touch', 'Volver a abrir': 'Open again',
