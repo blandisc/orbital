@@ -419,3 +419,22 @@ test("aire parejo: todo contenedor con fondo tiene el mismo aire arriba y abajo"
   }
   assert.deepEqual(problems, [], "un contenedor con fondo lleva el mismo aire arriba y abajo (docs/sistema-de-diseno.md · Aire parejo)");
 });
+
+// Receta «Cápsula» (docs/sistema-de-diseno.md § «Recetas»): botón, píldora, GlassSwitch y Segmented van en cápsula.
+test("cápsula: el botón, la píldora, el selector de vidrio y el segmentado llevan --radius-pill", () => {
+  const ui = stripCssComments(read(join(STYLES, "components", "ui.css")));
+  const button = stripCssComments(read(join(STYLES, "components", "button.css")));
+  const body = (css, sel) => css.match(new RegExp(`(?:^|\\n)${sel.replace(".", "\\.")}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+  const problems = [[button, ".button"], [ui, ".pill"], [ui, ".glass-switch"], [ui, ".segmented"]]
+    .filter(([css, sel]) => !/border-radius:\s*var\(--radius-pill\)/.test(body(css, sel))).map(([, sel]) => sel);
+  assert.deepEqual(problems, [], "border-radius: var(--radius-pill)");
+});
+
+// M2 (6 dic 2026): lo primero de una fila empieza en el margen (la portada de la ficha y la primera pestaña de texto).
+test("lo primero de una fila empieza en el margen: la fila de la ficha y la primera pestaña de texto", () => {
+  const ui = stripCssComments(read(join(STYLES, "components", "ui.css")));
+  const title = stripCssComments(read(join(STYLES, "components", "title.css")));
+  assert.match(ui, /\.pill--tab:first-child\s*\{\s*margin-inline-start:\s*calc\(-1 \* var\(--space-2\)\)/, "la primera pestaña recupera su relleno");
+  assert.match(title, /\.title__more-row\s*\{[^}]*padding:[^;]*var\(--page-gutter\);\s*margin:\s*0 calc\(-1 \* var\(--page-gutter\)\)/,
+    "la fila de la ficha empieza en el margen de la página (sin --space-2 de más a la izquierda)");
+});
