@@ -17,8 +17,10 @@ jobs:
   windows:
     runs-on: windows-latest
     # 30: cuando pasa tarda ~19 min (las pruebas de humo con navegador son lo más largo) y con 20 se cortaba a la mitad
-    # (27 nov 2026: tres corridas seguidas «canceladas» sin ningún error).
-    timeout-minutes: 30
+    # (27 nov 2026: tres corridas seguidas «canceladas» sin ningún error). 60 desde el 8 dic 2026: con las guardias G1–G8 las
+    # pruebas de humo solas pasan de 30 min (44 de 112 en 22 min); una prueba colgada la corta su límite (--timeout) y tres
+    # fallas detienen el paso (--maxfail), así que una falla ya no se come el job.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
 
