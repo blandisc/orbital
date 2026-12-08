@@ -50,6 +50,7 @@ final class DynamicMomentsTests: XCTestCase {
         let m = ConsoleMoment(j)
         XCTAssertEqual(m?.heading, "Los clásicos de Pixar")
         XCTAssertEqual(m?.titles.map(\.imdb), ["tt0114709"])
+        XCTAssertEqual(ConsoleMoment(JSON.parse(Data(#"{"moment":{"id":"disney-childhood","turn":{"number":1}}}"#.utf8)))?.id, "disney-childhood")
         XCTAssertNil(ConsoleMoment(JSON.parse(Data("{}".utf8))))
     }
 }

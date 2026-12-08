@@ -16,7 +16,8 @@ public struct ConsoleMotor: Equatable, Sendable {
 public struct ConsoleMoment: Equatable, Sendable {
     public var id: String, eyebrow: String?, heading: String?, progress: String?
     public var titles: [(imdb: String, title: String, year: Int)]
-    public init?(_ j: JSON?) {
+    public init?(_ raw: JSON?) {
+        let j = raw?["moment"] ?? raw   // la TV lo manda dentro de `moment`
         guard let id = j?["id"]?.nonEmptyString else { return nil }
         self.id = id
         eyebrow = j?["eyebrow"]?.nonEmptyString; heading = j?["heading"]?.nonEmptyString; progress = j?["progress"]?.nonEmptyString

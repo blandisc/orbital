@@ -25,7 +25,7 @@ from ..api.live import VoiceRequest
 from ..api.play import humane_error  # noqa: F401 - se importa desde aquí
 from ..api.ui import SETTINGS  # noqa: F401
 from ..config import Config
-from ..foryou import SERVICE_ERRORS, TV_ONLY_PREFIXES
+from ..foryou import SERVICE_ERRORS, TV_ONLY_PREFIXES, entries
 from ..library import debrid, trakt
 from .base import FailedTokens, invalid_request, log, token_ok
 from .phone import (
@@ -962,6 +962,14 @@ def _foryou_public_routes(public: FastAPI, main_app: FastAPI) -> None:
         data["lists"] = [row for row in data["lists"] if not _is_game_list(row["id"]) and not row["id"].startswith(TV_ONLY_PREFIXES)]
         data["mosaic"] = [item for item in data["mosaic"] if item.get("kind") != "game"]
         return data
+
+    @public.get("/api/foryou/moment")
+    def moment() -> dict:
+        """ME-A y MO-A dinámico: el momento del turno que eligió la TV, para el Explorar del iPhone (Fernando, 7 dic 2026, 2A)."""
+        try:
+            return {"moment": entries.moment(foryou_of())}
+        except SERVICE_ERRORS:
+            raise HTTPException(502, "No pude armar el momento. Inténtalo de nuevo.")
 
     @public.get("/api/foryou/list")
     def items(id: str, kind: str | None = None) -> dict:
