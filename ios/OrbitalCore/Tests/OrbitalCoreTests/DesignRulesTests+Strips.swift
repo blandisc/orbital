@@ -79,3 +79,21 @@ extension DesignRulesTests {
         XCTAssertTrue(code.contains(".accessibilityValue(Text(share, format: .percent"), "VoiceOver lee el nombre y su parte: «Comedia, 34 %»")
     }
 }
+
+/// El desvanecido solo avisa que hay más (Fernando, 7 dic 2026: el marco de «Te faltan N» desvanecía la última película aunque
+/// todas cabían). Una máscara que desvanece a lo ancho (`.mask` con `startPoint: .leading`) depende de si queda algo de ese lado (un `?`), como en
+/// `rowEdge` y `edgeFade`; nunca va fijo. Regla en `docs/ios-interfaz.md` § «Lo que se desplaza a lo ancho».
+extension DesignRulesTests {
+    func testHorizontalFadesOnlyWhenThereIsMore() throws {
+        var problems: [String] = []
+        for file in try sources(["Design", "Screens"]) {
+            for (i, line) in file.lines.enumerated() where line.contains("startPoint: .leading") {
+                let window = file.lines[max(0, i - 2)...i].joined(separator: " ")
+                if window.contains(".mask") && window.contains("LinearGradient(") && !window.contains("?") {
+                    problems.append("\(file.path):\(i + 1): \(line.trimmingCharacters(in: .whitespaces).prefix(120))")
+                }
+            }
+        }
+        check(problems, "Desvanecido a lo ancho fijo: que dependa de si hay más de ese lado (`.rowEdge`, `.edgeFade()`)")
+    }
+}

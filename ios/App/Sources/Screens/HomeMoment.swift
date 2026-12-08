@@ -212,9 +212,7 @@ struct HomeMoment: View {
                         .scrollTargetLayout()
                     }
                     .scrollTargetBehavior(.viewAligned)
-                    // EN-4A: el último póster se desvanece dentro del marco (invita a deslizar).
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 1 - DS.Entrada.momentFade),
-                                                 .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
+                    // El desvanecido solo avisa que hay más (7 dic 2026): lo pone `rowEdge` cuando la fila no cabe; si todas caben, nada.
                     .rowEdge(.inCard)
                     .pagingArrows()   // C4: ‹ › con el puntero
                     .onArt()

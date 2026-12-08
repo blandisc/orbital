@@ -55,15 +55,13 @@ extension DS.Entrada {
     static let artDim = 0.45
     /// La línea de pasos de la saga (`SagaStep`): el punto (✓, ▶ o vacío), el grosor de la línea y lo tenue de lo que falta.
     /// El logo del destacado de «Para esta noche»: centrado abajo, hasta esta parte del ancho y del alto del arte.
-    static let bandLogoWidthShare: CGFloat = 0.55, bandLogoHeightShare: CGFloat = 0.32
+    static let bandLogoWidthShare: CGFloat = 0.75, bandLogoHeightShare: CGFloat = 0.45
     static let stepDot: CGFloat = 20, stepLine: CGFloat = 2, stepTrackOpacity = 0.3
     /// CR-1 (crítica del 4 dic 2026): el ancho tope de cada parte; con dos, los pósters a media pantalla hacían la saga
     /// más alta que la pantalla.
     static let sagaPart: CGFloat = 132
     /// MO-A: el ancho de cada póster de un momento.
     static let momentPoster: CGFloat = 104
-    /// EN-4A: qué parte del ancho del momento se desvanece a la derecha.
-    static let momentFade = 0.14
 }
 
 extension DS.Entrada {
