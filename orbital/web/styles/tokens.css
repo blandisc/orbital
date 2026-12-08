@@ -365,6 +365,7 @@
      cuánto se hunde el paspartú hacia abajo y el brillo del color del arte. */
   --art-frame-radius: 1.5rem; /* el radio de tarjeta y medio (rem: la prueba de esquinas anidadas hace la cuenta) */
   --art-frame-mat: var(--space-4);
+  --moment-frame-inset: var(--space-8); /* a los lados del momento: la primera película, crecida, con aire hasta el filo */
   --art-frame-rule: .1rem;
   --art-frame-faint: 35%;
   --art-frame-sink: 55%;
