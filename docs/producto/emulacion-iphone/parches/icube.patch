@@ -458,117 +458,6 @@ index cd7cc4a..16445d2 100644
 +}
 +
  #endif
-diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
-index 70a9880..5720dfb 100644
---- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
-+++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
-@@ -8,6 +8,10 @@ struct SkinLayout {
-   let skinRect: CGRect
-   let gameRect: CGRect?
-   let items: [(item: SkinItem, drawFrame: CGRect, hitFrame: CGRect)]
-+  /// Orbital (8 dic 2026): con la piel repartida, el fondo (donde una piel suele traer dibujados los botones) no se pinta
-+  /// entero: cada botón lleva su pedazo, dibujado a `artScale` y recortado en `artFrames[i]` (mismo orden que `items`).
-+  var artScale: CGFloat? = nil
-+  var artFrames: [CGRect] = []
- 
-   static func make(_ rep: SkinRepresentation, canvas: CGSize) -> SkinLayout {
-     // Guard against zero mapping size
-@@ -37,23 +41,31 @@ struct SkinLayout {
-     let skinOrigin = CGPoint(x: skinX, y: skinY)
-     let skinRect = CGRect(origin: skinOrigin, size: scaledSize)
- 
-+    // Orbital (7 dic 2026): en una pantalla más ancha que la piel (el iPhone Duo abierto) los botones se reparten a todo el
-+    // ancho con su tamaño de siempre, en vez de quedarse en una franja al centro con negro a los lados.
-+    let spreadX: CGFloat? = canvas.width > scaledSize.width + 1 ? canvas.width / rep.mappingSize.width : nil
-+    // Orbital (8 dic 2026, Fer en el Duo: «se sigue viendo apachurrado por los lados»): parado, el control baja como un bloque
-+    // y se achica lo justo (nunca menos de `minControlScale`, el tamaño de un iPhone mini) para que el juego quepa a todo el ancho.
-+    let itemScale = spreadX != nil && isPortrait ? controlScale(rep, canvas: canvas, scale: scale) : scale
-+
-     // Map items
-     var mappedItems: [(item: SkinItem, drawFrame: CGRect, hitFrame: CGRect)] = []
-     for item in rep.items {
--      let scaledFrame = item.frame.applying(CGAffineTransform(scaleX: scale, y: scale))
-+      let scaledFrame = item.frame.applying(CGAffineTransform(scaleX: itemScale, y: itemScale))
-       let drawFrame = CGRect(
--        x: skinOrigin.x + scaledFrame.origin.x,
--        y: skinOrigin.y + scaledFrame.origin.y,
-+        x: spreadX.map { (item.frame.midX) * $0 - scaledFrame.width / 2 } ?? skinOrigin.x + scaledFrame.origin.x,
-+        y: spreadX != nil && isPortrait ? canvas.height - (rep.mappingSize.height - item.frame.minY) * itemScale
-+                                        : skinOrigin.y + scaledFrame.origin.y,
-         width: scaledFrame.width,
-         height: scaledFrame.height
-       )
- 
-       // Calculate hit frame: outset by scaled extended edges
-       let scaledEdges = UIEdgeInsets(
--        top: item.extendedEdges.top * scale,
--        left: item.extendedEdges.left * scale,
--        bottom: item.extendedEdges.bottom * scale,
--        right: item.extendedEdges.right * scale
-+        top: item.extendedEdges.top * itemScale,
-+        left: item.extendedEdges.left * itemScale,
-+        bottom: item.extendedEdges.bottom * itemScale,
-+        right: item.extendedEdges.right * itemScale
-       )
-       let hitFrame = CGRect(
-         x: drawFrame.origin.x - scaledEdges.left,
-@@ -69,17 +81,54 @@ struct SkinLayout {
-     let gameRect: CGRect?
-     if let firstScreen = rep.screens.first {
-       let scaledOutputFrame = firstScreen.outputFrame.applying(CGAffineTransform(scaleX: scale, y: scale))
--      gameRect = CGRect(
-+      let screen = CGRect(
-         x: skinOrigin.x + scaledOutputFrame.origin.x,
-         y: skinOrigin.y + scaledOutputFrame.origin.y,
-         width: scaledOutputFrame.width,
-         height: scaledOutputFrame.height
-       )
-+      gameRect = widened(screen, canvas: canvas, spread: spreadX != nil, controlsTop: mappedItems.map(\.drawFrame.minY).min())
-     } else {
-       gameRect = nil
-     }
- 
--    return SkinLayout(skinRect: skinRect, gameRect: gameRect, items: mappedItems)
-+    var layout = SkinLayout(skinRect: skinRect, gameRect: gameRect, items: mappedItems)
-+    if spreadX != nil {
-+      layout.artScale = itemScale
-+      layout.artFrames = rep.items.map { artFrame($0.frame, in: rep.mappingSize).applying(CGAffineTransform(scaleX: itemScale, y: itemScale)) }
-+    }
-+    return layout
-+  }
-+
-+  /// Lo más chico que queda el control parado (puntos por punto de la piel, hecha para iPhone de 375): como en un iPhone mini.
-+  static let minControlScale: CGFloat = 0.8
-+  /// El aire entre el juego y el primer botón.
-+  static let gameToControls: CGFloat = 8
-+
-+  /// Parado y repartido: el tamaño de los botones para que debajo de un juego a todo el ancho quepa el control entero.
-+  static func controlScale(_ rep: SkinRepresentation, canvas: CGSize, scale: CGFloat) -> CGFloat {
-+    guard let screen = rep.screens.first?.outputFrame, screen.width > 0, screen.height > 0,
-+          let top = rep.items.map(\.frame.minY).min(), top < rep.mappingSize.height else { return scale }
-+    let gameBottom = screen.minY * scale + canvas.width * screen.height / screen.width + gameToControls
-+    let wanted = (canvas.height - gameBottom) / (rep.mappingSize.height - top)
-+    return min(scale, max(wanted, minControlScale))
-+  }
-+
-+  /// El pedazo del fondo que va con un botón: su cuadro con un poco de aire para la sombra, sin salirse de la piel.
-+  static func artFrame(_ frame: CGRect, in mapping: CGSize) -> CGRect {
-+    let pad = max(frame.width, frame.height) * 0.12
-+    return frame.insetBy(dx: -pad, dy: -pad).intersection(CGRect(origin: .zero, size: mapping))
-+  }
-+
-+  /// Orbital (7 dic 2026): parado y con la piel repartida, el juego crece con su forma hasta el ancho de la pantalla sin tapar
-+  /// los botones; acostado se queda como estaba (ya ocupa todo el alto).
-+  static func widened(_ screen: CGRect, canvas: CGSize, spread: Bool, controlsTop: CGFloat?) -> CGRect {
-+    guard spread, canvas.height > canvas.width, screen.width > 0, screen.height > 0 else { return screen }
-+    let aspect = screen.width / screen.height
-+    var width = canvas.width
-+    if let top = controlsTop, top > screen.minY { width = min(width, (top - screen.minY) * aspect) }
-+    width = max(width, screen.width)
-+    return CGRect(x: (canvas.width - width) / 2, y: screen.minY, width: width, height: width / aspect)
-   }
- }
- #endif
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift
 index 034f203..5c04e91 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift
@@ -590,39 +479,6 @@ index 034f203..5c04e91 100644
        selection[selectionKey($0, orientation, family)] != nil || selection[selectionKey($0, orientation, nil)] != nil
      }
    }
-diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayView.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayView.swift
-index 5a1e9bc..c2d264b 100644
---- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayView.swift
-+++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayView.swift
-@@ -140,7 +140,27 @@ private struct SkinArtLayer: View {
- 
-   var body: some View {
-     ZStack(alignment: .topLeading) {
--      if let name = representation.background?.backgroundName,
-+      if let artScale = layout.artScale, let name = representation.background?.backgroundName,
-+         let image = SkinAssetRenderer.image(named: name, in: directory,
-+                                             size: CGSize(width: representation.mappingSize.width * artScale,
-+                                                          height: representation.mappingSize.height * artScale),
-+                                             scale: displayScale) {
-+        // Orbital (8 dic 2026): repartida a lo ancho (el iPhone Duo abierto), cada botón lleva su pedazo del fondo, sin estirar
-+        // nada; pintado entero, el dibujo se quedaba en una franja al centro y no coincidía con los toques ni con la palanca.
-+        ForEach(layout.items.indices, id: \.self) { index in
-+          let crop = layout.artFrames[index]
-+          let entry = layout.items[index]
-+          let origin = CGPoint(x: entry.item.frame.minX * artScale, y: entry.item.frame.minY * artScale)
-+          Image(uiImage: image)
-+            .resizable()
-+            .frame(width: representation.mappingSize.width * artScale, height: representation.mappingSize.height * artScale)
-+            .offset(x: -crop.minX, y: -crop.minY)
-+            .frame(width: crop.width, height: crop.height, alignment: .topLeading)
-+            .clipped()
-+            .position(x: entry.drawFrame.minX + (crop.midX - origin.x), y: entry.drawFrame.minY + (crop.midY - origin.y))
-+            .opacity(controlOpacity)
-+        }
-+      } else if let name = representation.background?.backgroundName,
-          let image = SkinAssetRenderer.image(named: name, in: directory, size: layout.skinRect.size, scale: displayScale) {
-         Image(uiImage: image)
-           .resizable()
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCButton.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCButton.swift
 index cbaae71..afb5685 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCButton.swift
@@ -659,37 +515,211 @@ index 5b65d49..fd753fa 100644
          isPressed = true
        }
 diff --git a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
-index 8c7098c..16a0145 100644
+index 8c7098c..b266b16 100644
 --- a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
 +++ b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
-@@ -24,6 +24,27 @@ final class SkinLayoutTests: XCTestCase {
+@@ -24,6 +24,29 @@ final class SkinLayoutTests: XCTestCase {
      XCTAssertEqual(layout.gameRect, CGRect(x: 0, y: 112 + 120, width: 780, height: 584))
    }
  
-+  /// Orbital (8 dic 2026): el iPhone Duo abierto y parado (669 × 951) con el control de Orbital (375 × 812): el juego llena el
-+  /// ancho con su forma, los botones se reparten y bajan sin deformarse, y cada uno lleva su pedazo del fondo.
-+  func testTheDuoOpenFillsTheWidthWithoutSquashing() {
-+    let quick = SkinItem(inputs: .buttons(["quickSave"]), frame: CGRect(x: 75, y: 372, width: 50, height: 16),
-+                         extendedEdges: .zero, asset: nil, thumbstick: nil)
++  /// Orbital (8 dic 2026): el iPhone Duo abierto y parado (669 × 951) con el control de Orbital (375 × 812). La piel se queda a
++  /// su tamaño y al centro (los botones donde se dibujan) y solo el juego crece con su forma, sin tapar los botones.
++  func testTheDuoOpenKeepsTheSkinAndTheGameWhereTheSkinDrawsThem() {
 +    let stick = SkinItem(inputs: .buttons(["a"]), frame: CGRect(x: 36, y: 515, width: 100, height: 100),
 +                         extendedEdges: .zero, asset: nil, thumbstick: nil)
-+    let layout = SkinLayout.make(rep(mapping: CGSize(width: 375, height: 812), items: [quick, stick],
++    let quick = SkinItem(inputs: .buttons(["quickSave"]), frame: CGRect(x: 75, y: 372, width: 50, height: 16),
++                         extendedEdges: .zero, asset: nil, thumbstick: nil)
++    let layout = SkinLayout.make(rep(mapping: CGSize(width: 375, height: 812), items: [stick, quick],
 +                                     screen: CGRect(x: 0, y: 67, width: 375, height: 281.25)),
 +                                 canvas: CGSize(width: 669, height: 951))
++    let scale = layout.skinRect.width / 375
++    XCTAssertEqual(layout.items[0].drawFrame.minX, layout.skinRect.minX + 36 * scale, accuracy: 0.001, "el botón, donde lo dibuja la piel")
++    XCTAssertEqual(layout.items[0].drawFrame.width, 100 * scale, accuracy: 0.001)
++    XCTAssertEqual(layout.items[0].hitFrame, layout.items[0].drawFrame, "se toca donde se ve")
++    // El juego va en el hueco que la piel le deja: la piel de Orbital es negra alrededor, así que un juego más grande
++    // quedaría medio tapado (8 dic 2026).
 +    let game = try! XCTUnwrap(layout.gameRect)
-+    XCTAssertEqual(game.width, 669, accuracy: 0.5, "el juego llena el ancho")
-+    XCTAssertEqual(game.width / game.height, 4.0 / 3.0, accuracy: 0.001, "sin apachurrar")
-+    let frames = layout.items.map(\.drawFrame)
-+    XCTAssertGreaterThanOrEqual(frames.map(\.minY).min()!, game.maxY, "los botones empiezan debajo del juego")
-+    XCTAssertEqual(frames[1].width, frames[1].height, accuracy: 0.001, "la palanca sigue redonda")
-+    XCTAssertGreaterThanOrEqual(frames[1].width, 100 * SkinLayout.minControlScale - 0.001)
-+    XCTAssertEqual(frames[1].maxY, 951 - (812 - 615) * layout.artScale!, accuracy: 0.5, "el control va abajo")
-+    XCTAssertEqual(layout.artFrames.count, 2, "cada botón lleva su pedazo del fondo")
++    XCTAssertEqual(game.minX, layout.skinRect.minX, accuracy: 0.001)
++    XCTAssertEqual(game.minY, layout.skinRect.minY + 67 * scale, accuracy: 0.001)
++    XCTAssertEqual(game.width, 375 * scale, accuracy: 0.001)
++    XCTAssertEqual(layout.skinRect.midX, 669 / 2, accuracy: 0.5, "al centro")
 +  }
 +
    func testCentresInLandscapeAndHasNoGameRectWithoutScreens() {
      let layout = SkinLayout.make(rep(mapping: CGSize(width: 844, height: 390), items: [], screen: nil),
                                   canvas: CGSize(width: 1000, height: 390))
+@@ -31,4 +54,171 @@ final class SkinLayoutTests: XCTestCase {
+     XCTAssertNil(layout.gameRect)
+   }
+ }
++
++/// Orbital (8 dic 2026): el control de GameCube de Orbital, tocado de verdad en cada pantalla. Cada botón
++/// se toca en el centro de su dibujo y tiene que responder ese botón; la cruz en sus cuatro lados; los dos
++/// sticks hasta el borde. También deja una imagen de cada caso (fondo, juego y cada toque) en la carpeta
++/// de `ORBITAL_CAPTURAS`, si la hay.
++@MainActor
++final class OrbitalSkinTouchTests: XCTestCase {
++  private struct Screen {
++    let name: String
++    let canvas: CGSize
++    var orientation: TouchOverlayOrientation { canvas.height > canvas.width ? .portrait : .landscape }
++  }
++
++  private static let screens = [
++    Screen(name: "duo-abierto-de-pie", canvas: CGSize(width: 669, height: 951)),
++    Screen(name: "duo-abierto-acostado", canvas: CGSize(width: 951, height: 669)),
++    Screen(name: "iphone-17-pro-de-pie", canvas: CGSize(width: 402, height: 874)),
++    Screen(name: "iphone-17-pro-acostado", canvas: CGSize(width: 874, height: 402)),
++    Screen(name: "duo-cerrado-de-pie", canvas: CGSize(width: 466, height: 678)),
++    Screen(name: "duo-cerrado-acostado", canvas: CGSize(width: 678, height: 466)),
++  ]
++
++  /// Lo que dice cada botón en el control de Orbital (Z es `r1`, L y R son los gatillos).
++  private static let names = ["a": "A", "b": "B", "x": "X", "y": "Y", "r1": "Z", "l2": "L", "r2": "R", "start": "Start"]
++
++  private var root: URL!
++
++  override func setUpWithError() throws {
++    root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++  }
++
++  override func tearDownWithError() throws {
++    try? FileManager.default.removeItem(at: root)
++  }
++
++  func testEveryControlAnswersWhereItIsDrawnOnEveryScreen() throws {
++    let archive = try XCTUnwrap(Bundle(for: AppDelegate.self).url(forResource: "orbital-gamecube", withExtension: "manicskin",
++                                                                  subdirectory: "BundledSkins"))
++    let skin = try SkinLibrary(rootURL: root).importSkin(from: archive)
++    let info = try SkinInfo.load(directory: skin.directory)
++    for screen in Self.screens {
++      let rep = try XCTUnwrap(SkinOverlayInput.representation(info: info, isPad: false, orientation: screen.orientation), screen.name)
++      let layout = SkinLayout.make(rep, canvas: screen.canvas)
++      let input = SkinOverlayInput(layout: layout, padKind: .gameCube)
++      let bounds = CGRect(origin: .zero, size: screen.canvas)
++      let game = try XCTUnwrap(layout.gameRect, screen.name)
++      var taps: [(CGPoint, String, Bool)] = []
++
++      // El dibujo de la piel y cada control, en el mismo lugar: la piel va a su tamaño, sin repartir nada.
++      let scale = layout.skinRect.width / rep.mappingSize.width
++      XCTAssertEqual(layout.skinRect.height / rep.mappingSize.height, scale, accuracy: 0.001, screen.name)
++      for entry in layout.items {
++        let expected = CGRect(x: layout.skinRect.minX + entry.item.frame.minX * scale, y: layout.skinRect.minY + entry.item.frame.minY * scale,
++                              width: entry.item.frame.width * scale, height: entry.item.frame.height * scale)
++        XCTAssertEqual(entry.drawFrame.minX, expected.minX, accuracy: 0.5, screen.name)
++        XCTAssertEqual(entry.drawFrame.minY, expected.minY, accuracy: 0.5, screen.name)
++        XCTAssertEqual(entry.drawFrame.width, expected.width, accuracy: 0.5, screen.name)
++        XCTAssertTrue(bounds.insetBy(dx: -0.5, dy: -0.5).contains(entry.drawFrame), "\(screen.name): \(entry.item.inputs) se sale de la pantalla")
++      }
++      // El juego con su forma de siempre (4:3), en el hueco que le deja la piel (nada del fondo lo tapa).
++      let output = try XCTUnwrap(rep.screens.first?.outputFrame)
++      let hole = CGRect(x: layout.skinRect.minX + output.minX * scale, y: layout.skinRect.minY + output.minY * scale,
++                        width: output.width * scale, height: output.height * scale)
++      XCTAssertEqual(game.minX, hole.minX, accuracy: 0.5, screen.name)
++      XCTAssertEqual(game.minY, hole.minY, accuracy: 0.5, screen.name)
++      XCTAssertEqual(game.width, hole.width, accuracy: 0.5, screen.name)
++      XCTAssertEqual(game.width / game.height, output.width / output.height, accuracy: 0.01, screen.name)
++      XCTAssertTrue(bounds.insetBy(dx: -0.5, dy: -0.5).contains(game), screen.name)
++
++      var seen = Set<String>()
++      for (index, entry) in layout.items.enumerated() {
++        switch entry.item.inputs {
++        case .buttons(let raw):
++          guard let name = raw.first, let label = Self.names[name] else { continue }
++          let point = CGPoint(x: entry.drawFrame.midX, y: entry.drawFrame.midY)
++          let hits = input.hits(at: point, previous: [])
++          let ok = hits == [.item(index)] && !input.keys(of: hits).isEmpty
++          XCTAssertTrue(ok, "\(screen.name): tocar \(label) no llega a \(label) (\(hits))")
++          XCTAssertNotNil(SkinInputMap.action(for: [name], padKind: .gameCube), "\(screen.name): \(label)")
++          taps.append((point, label, ok))
++          seen.insert(label)
++        case .directional(let up, _, _, _) where up == "up":
++          let frame = entry.drawFrame
++          let sides: [(String, CGPoint, SkinOverlayInput.Direction)] = [
++            ("↑", CGPoint(x: frame.midX, y: frame.minY + frame.height * 0.15), .up),
++            ("↓", CGPoint(x: frame.midX, y: frame.maxY - frame.height * 0.15), .down),
++            ("←", CGPoint(x: frame.minX + frame.width * 0.15, y: frame.midY), .left),
++            ("→", CGPoint(x: frame.maxX - frame.width * 0.15, y: frame.midY), .right),
++          ]
++          for (label, point, direction) in sides {
++            let hits = input.hits(at: point, previous: [])
++            let ok = hits == [.direction(item: index, direction)] && input.keys(of: hits).count == 1
++            XCTAssertTrue(ok, "\(screen.name): la cruz \(label) no responde (\(hits))")
++            taps.append((point, label, ok))
++          }
++          seen.insert("cruz")
++        case .directional(let up, _, _, _):
++          let label = up.hasPrefix("left") ? "stick" : "C"
++          let stick = try XCTUnwrap(input.sticks.first { $0.itemIndex == index }, "\(screen.name): \(label) sin superficie")
++          XCTAssertEqual(stick.drawFrame, entry.drawFrame, "\(screen.name): \(label) no se toca donde se dibuja")
++          XCTAssertEqual(input.hits(at: CGPoint(x: entry.drawFrame.midX, y: entry.drawFrame.midY), previous: []), [],
++                         "\(screen.name): un botón le roba el toque al \(label)")
++          // Empujar hasta el borde derecho y hasta arriba mueve el eje entero.
++          let right = stick.axes(touch: CGPoint(x: stick.center.x + entry.drawFrame.width, y: stick.center.y))
++          let top = stick.axes(touch: CGPoint(x: stick.center.x, y: stick.center.y - entry.drawFrame.height))
++          let ok = right.x > 0.95 && abs(right.y) < 0.05 && top.y < -0.95 && abs(top.x) < 0.05 && !stick.writes(touch: stick.center).isEmpty
++          XCTAssertTrue(ok, "\(screen.name): el \(label) no se mueve (\(right), \(top))")
++          if let thumb = stick.thumbSize {
++            XCTAssertLessThanOrEqual(max(thumb.width, thumb.height), min(entry.drawFrame.width, entry.drawFrame.height) + 0.5,
++                                     "\(screen.name): la palanca del \(label) es más grande que su base")
++          }
++          taps.append((CGPoint(x: entry.drawFrame.midX, y: entry.drawFrame.midY), label, ok))
++          seen.insert(label)
++        }
++      }
++      XCTAssertEqual(seen, ["A", "B", "X", "Y", "Z", "L", "R", "Start", "cruz", "stick", "C"], screen.name)
++      // Los dos sticks mandan a lugares distintos: el izquierdo no es el C.
++      XCTAssertEqual(Set(input.sticks.map(\.baseId)).count, 2, screen.name)
++      try capture(screen: screen, layout: layout, rep: rep, directory: skin.directory, input: input, taps: taps)
++    }
++  }
++
++  /// Dibuja lo que vería el jugador (fondo de la piel y palancas, el juego en gris) y encima cada toque:
++  /// verde si llegó a su botón, rojo si no.
++  private func capture(screen: Screen, layout: SkinLayout, rep: SkinRepresentation, directory: URL, input: SkinOverlayInput,
++                       taps: [(CGPoint, String, Bool)]) throws {
++    guard let folder = ProcessInfo.processInfo.environment["ORBITAL_CAPTURAS"] else { return }
++    let format = UIGraphicsImageRendererFormat()
++    format.scale = 2
++    let image = UIGraphicsImageRenderer(size: screen.canvas, format: format).image { context in
++      UIColor.black.setFill()
++      context.fill(CGRect(origin: .zero, size: screen.canvas))
++      if let game = layout.gameRect {
++        UIColor(white: 0.32, alpha: 1).setFill()
++        context.fill(game)
++        ("juego" as NSString).draw(at: CGPoint(x: game.midX - 22, y: game.midY - 10),
++                                   withAttributes: [.font: UIFont.boldSystemFont(ofSize: 18), .foregroundColor: UIColor.white])
++      }
++      if let name = rep.background?.backgroundName,
++         let background = SkinAssetRenderer.image(named: name, in: directory, size: layout.skinRect.size, scale: 2) {
++        background.draw(in: layout.skinRect)
++      }
++      for entry in layout.items {
++        if let name = entry.item.asset?.normal,
++           let art = SkinAssetRenderer.image(named: name, in: directory, size: entry.drawFrame.size, scale: 2) {
++          art.draw(in: entry.drawFrame)
++        }
++      }
++      for stick in input.sticks {
++        if let name = stick.knobName, let size = stick.thumbSize,
++           let knob = SkinAssetRenderer.image(named: name, in: directory, size: size, scale: 2) {
++          knob.draw(in: CGRect(x: stick.drawFrame.midX - size.width / 2, y: stick.drawFrame.midY - size.height / 2,
++                               width: size.width, height: size.height))
++        }
++      }
++      for (point, label, ok) in taps {
++        (ok ? UIColor.systemGreen : UIColor.systemRed).setFill()
++        context.cgContext.fillEllipse(in: CGRect(x: point.x - 5, y: point.y - 5, width: 10, height: 10))
++        (label as NSString).draw(at: CGPoint(x: point.x + 6, y: point.y - 8),
++                                 withAttributes: [.font: UIFont.boldSystemFont(ofSize: 12),
++                                                  .foregroundColor: ok ? UIColor.systemGreen : UIColor.systemRed])
++      }
++    }
++    let url = URL(fileURLWithPath: folder).appendingPathComponent("icube-\(screen.name).png")
++    try XCTUnwrap(image.pngData()).write(to: url)
++  }
++}
+ #endif
 diff --git a/Source/iOS/App/Project.swift b/Source/iOS/App/Project.swift
 index 8ff00ee..db85e26 100644
 --- a/Source/iOS/App/Project.swift

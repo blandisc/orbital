@@ -34,11 +34,11 @@ func rect(_ d: Any?) -> CGRect? {
 func dict(_ r: CGRect) -> [String: Double] { ["x": r.minX, "y": r.minY, "width": r.width, "height": r.height] }
 
 /// El botón de menú como «◉ Orbital»: crece hacia el lado libre sin tocar otro botón ni una pantalla.
-func menuGrande(_ r: CGRect, otros: [CGRect], tam: CGSize) -> CGRect {
+func menuGrande(_ r: CGRect, otros: [CGRect], tam: CGSize, aire: CGFloat = aireDelMenu) -> CGRect {
     let alto = max(r.height, min(30, tam.height * 0.09)), ancho = anchoOrbital(alto: alto)
     let y = r.midY - alto / 2
     func libre(_ c: CGRect) -> Bool {
-        c.minX >= 2 && c.maxX <= tam.width - 2 && c.minY >= 0 && c.maxY <= tam.height && !otros.contains { $0.insetBy(dx: -6, dy: -6).intersects(c) }
+        c.minX >= 2 && c.maxX <= tam.width - 2 && c.minY >= 0 && c.maxY <= tam.height && !otros.contains { $0.insetBy(dx: -aire, dy: -aire).intersects(c) }
     }
     for c in [CGRect(x: r.minX - 4, y: y, width: ancho, height: alto),               // hacia la derecha
               CGRect(x: r.midX - ancho / 2, y: y, width: ancho, height: alto),        // centrado
@@ -77,6 +77,12 @@ let nombres: [String: [String: String]] = [
              "start": "Start", "select": "Back"],
     "gamecube": ["a": "A", "b": "B", "x": "X", "y": "Y", "r1": "Z", "l2": "L", "r2": "R", "start": "Start"],
 ]
+/// Los colores de los botones en la consola de verdad (Fer, 8 dic 2026). GameCube: A verde, B roja, X y Y grises, Z morada y
+/// la palanca C amarilla. Xbox (el control Duke): A verde, B roja, X azul, Y amarilla. Lo que no está aquí va en vidrio sin color.
+let colores: [String: [String: UInt32]] = [
+    "gamecube": ["a": 0x28a55b, "b": 0xd8343f, "x": 0xc9c7c2, "y": 0xc9c7c2, "r1": 0x6c5bd4, "palancaC": 0xf5c000],
+    "xbox": ["a": 0x3aae4a, "b": 0xd9302c, "x": 0x2f6fd6, "y": 0xecc423],
+]
 
 /// El juego: acostado, todo el alto de la pantalla con su forma (4:3), al centro; parado, a lo ancho arriba, donde estaba.
 func pantallaGrande(_ r: CGRect, tam: CGSize, acostado: Bool) -> CGRect {
@@ -114,15 +120,17 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize) -> [
     let lugar: [String: CGRect] = consola == "gamecube" ? [
         "l2": en(izq, 8, 10, ci - 16, 38),
         "r1": en(der, 8, 10, hd, 38), "r2": en(der, cd - 8 - hd, 10, hd, 38),
-        "y": centro(der, 4, 76, 1).insetBy(dx: -32, dy: -16), "a": centro(der, 4, 142, 62),
-        "x": centro(der, 4 + 52, 120, 40), "b": centro(der, 4 - 56, 172, 40),
+        // 8 dic (revisión): la X a más de 12 de la orilla y la Y a 16 de Z y R.
+        "y": centro(der, 0, 84, 1).insetBy(dx: -32, dy: -16), "a": centro(der, 0, 148, 62),
+        "x": centro(der, 54, 126, 40), "b": centro(der, -56, 178, 40),
         "start": en(der, cd / 2 - 25, 340, 50, 26),
         "menu": en(izq, ci / 2 - 47, 372, 94, 30),
     ] : [
         "l2": en(izq, 8, 10, hi, 34), "l1": en(izq, ci - 8 - hi, 10, hi, 34),
         "r1": en(der, 8, 10, hd, 34), "r2": en(der, cd - 8 - hd, 10, hd, 34),
-        "y": centro(der, 0, 118 - 50, boton), "a": centro(der, 0, 118 + 50, boton),
-        "x": centro(der, -paso, 118, boton), "b": centro(der, paso, 118, boton),
+        // 8 dic (revisión): el rombo baja para que la Y no quede a 4 puntos de RB y RT (al apretar Y se iba un gatillo).
+        "y": centro(der, 0, 136 - 50, boton), "a": centro(der, 0, 136 + 50, boton),
+        "x": centro(der, -paso, 136, boton), "b": centro(der, paso, 136, boton),
         "select": en(izq, ci / 2 - 58, 333, 50, 26), "l3": en(izq, ci / 2 + 12, 329, 34, 34),
         "r3": en(der, cd / 2 - 46, 329, 34, 34), "start": en(der, cd / 2 + 8, 333, 50, 26),
         "menu": en(izq, ci / 2 - 47, 372, 94, 30),
@@ -186,7 +194,11 @@ func revisarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize) {
     }
 }
 
-func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acostado: Bool, destino: URL) -> ([[String: Any]], [[String: Any]]) {
+/// Lo que mide la bolita de la palanca contra su base: dibujada (76 % de su lado) ocupa poco más de la mitad del aro y le
+/// queda camino para moverse sin salirse.
+let bolitaEnElAro: CGFloat = 0.72
+
+func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acostado: Bool, destino: URL, tipo: String) -> ([[String: Any]], [[String: Any]]) {
     let tamD = rep["mappingSize"] as! [String: Double]
     let tam = CGSize(width: tamD["width"]!, height: tamD["height"]!)
     var screens = rep["screens"] as? [[String: Any]] ?? []
@@ -199,6 +211,12 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
     } else if consola == "xbox", let juego = pantallas.first {
         items = parado(items, tam: tam)
         revisarAcostado(items, juego: juego, tam: tam)
+    }
+    // Regla (8 dic 2026, la X de GameCube cortada en la orilla derecha): ningún botón se sale de la pantalla. La piel original
+    // trae la X parada medio fuera; se recorta lo que sobra, así se ve y se toca entera sin pisar la A.
+    let dentro = CGRect(origin: .zero, size: tam).insetBy(dx: 4, dy: 4)
+    for n in items.indices {
+        if let r = rect(items[n]["frame"]), !dentro.contains(r) { items[n]["frame"] = dict(r.intersection(dentro)) }
     }
     // Para el menú: sin tocar otro botón. Acostado el juego queda debajo de los botones (es lo que pidió Fer).
     let marcos = items.compactMap { i -> CGRect? in (i["inputs"] as? [String]) == ["menu"] ? nil : rect(i["frame"]) }
@@ -219,7 +237,8 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
         var dibujados: Set<String> = []   // un botón repetido (la piel de Xbox trae RT dos veces) se toca, pero se dibuja una vez
         for item in items {
             guard let r = rect(item["frame"]) else { continue }
-            let v = Vidrio(presionado: presionado, sobreJuego: acostado && pantallas.contains { $0.intersects(r) })
+            var v = Vidrio(presionado: presionado, sobreJuego: acostado && pantallas.contains { $0.intersects(r) })
+            if let i = item["inputs"] as? [String], i.count == 1 { v.tinte = colores[consola]?[i[0]] }
             if let d = item["inputs"] as? [String: String], d["up"] != nil {
                 if item["thumbstick"] != nil { aro(ctx, r, v) } else { cruz(ctx, r, v) }
             } else if let inputs = item["inputs"] as? [String] {
@@ -246,12 +265,22 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
         items[n]["asset"] = nil      // todo va en el fondo
         if var palanca = items[n]["thumbstick"] as? [String: Any] {
             // La bolita de la palanca (del tamaño que tenía la de la piel original), siempre encendida: es lo que el dedo mueve.
-            let nombre = "orbital-palanca.pdf"
-            bolita(en: destino.appendingPathComponent(nombre), lado: 200, Vidrio(sobreJuego: acostado))
+            // La palanca C de GameCube, amarilla como la de verdad; la izquierda, en vidrio.
+            let esC = consola == "gamecube" && ((items[n]["inputs"] as? [String: String])?["up"]?.hasPrefix("right") ?? false)
+            let nombre = esC ? "orbital-palanca-c.pdf" : "orbital-palanca.pdf"
+            var vb = Vidrio(sobreJuego: acostado); if esC { vb.tinte = colores["gamecube"]?["palancaC"] }
+            bolita(en: destino.appendingPathComponent(nombre), lado: 200, vb)
             palanca["name"] = nombre
+            // Regla (8 dic 2026, «el stick está mal dibujado»): la bolita cabe en su aro. La de la piel original medía casi el
+            // doble de la base y tapaba la L y el juego; así se mueve dentro del aro y nunca se sale de él.
+            if let base = rect(items[n]["frame"]) {
+                let lado = min(base.width, base.height) * bolitaEnElAro
+                palanca["width"] = Double(lado); palanca["height"] = Double(lado)
+            }
             items[n]["thumbstick"] = palanca
         }
     }
+    agrandarToques(&items, tam: tam, minimo: minimoDeToque(tipo: tipo, tam: tam), base: rep["extendedEdges"] as? [String: Double], evitar: pantallas)
     return (items, screens)
 }
 
@@ -268,7 +297,7 @@ for (pantalla, valor) in iphone {
         let acostado = postura == "landscape"
         let (items, screens) = dibujar(rep, en: destino.appendingPathComponent(archivo),
                                       apretado: destino.appendingPathComponent(archivo.replacingOccurrences(of: ".pdf", with: "_pressed.pdf")),
-                                      acostado: acostado, destino: destino)
+                                      acostado: acostado, destino: destino, tipo: pantalla)
         rep["items"] = items
         if !screens.isEmpty { rep["screens"] = screens }
         rep["assets"] = ["resizable": archivo]

@@ -37,11 +37,11 @@ func rect(_ d: Any?) -> CGRect? {
 func dict(_ r: CGRect) -> [String: Double] { ["x": r.minX, "y": r.minY, "width": r.width, "height": r.height] }
 
 /// El botón de menú como «◉ Orbital»: crece hacia el lado libre sin tocar otro botón ni una pantalla.
-func menuGrande(_ r: CGRect, otros: [CGRect], tam: CGSize) -> CGRect {
+func menuGrande(_ r: CGRect, otros: [CGRect], tam: CGSize, aire: CGFloat = aireDelMenu) -> CGRect {
     let alto = max(r.height, min(30, tam.height * 0.09)), ancho = anchoOrbital(alto: alto)
     let y = r.midY - alto / 2
     func libre(_ c: CGRect) -> Bool {
-        c.minX >= 2 && c.maxX <= tam.width - 2 && c.minY >= 0 && c.maxY <= tam.height && !otros.contains { $0.insetBy(dx: -6, dy: -6).intersects(c) }
+        c.minX >= 2 && c.maxX <= tam.width - 2 && c.minY >= 0 && c.maxY <= tam.height && !otros.contains { $0.insetBy(dx: -aire, dy: -aire).intersects(c) }
     }
     for c in [CGRect(x: r.minX - 4, y: y, width: ancho, height: alto),               // hacia la derecha
               CGRect(x: r.midX - ancho / 2, y: y, width: ancho, height: alto),        // centrado
@@ -75,6 +75,12 @@ func pantallaDelJuego(_ rep: [String: Any], tam: CGSize, acostado: Bool) -> [CGR
 }
 
 let nombres: [String: String] = ["a": "A", "b": "B", "x": "X", "y": "Y", "l": "L", "r": "R", "start": "Start", "select": "Select"]
+/// Los colores de los botones en la consola de verdad (Fer, 8 dic 2026): el Game Boy con A y B magenta, el GBA con A y B
+/// morado grisáceo. El DS los traía sin color (gris y negro): va en vidrio.
+let colores: [String: [String: UInt32]] = [
+    "gbc": ["a": 0xb0245f, "b": 0xb0245f],
+    "gba": ["a": 0x6a5ea6, "b": 0x6a5ea6],
+]
 
 /// El área de toque mínima de un botón chico (Start, Select, el menú), en puntos de la piel. Apple pide 44 en pantalla; la
 /// piel se estira al ancho del iPhone (×1.2 a ×1.4), así que 36 aquí ya son más de 44 allá.
@@ -103,12 +109,17 @@ func agrandarToque(_ item: inout [String: Any], _ r: CGRect, dibujo: CGRect, bas
 }
 
 /// Dibuja una postura dos veces (en reposo y apretada, «_pressed») y devuelve sus botones (el menú agrandado).
-func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acostado: Bool) -> [[String: Any]] {
+func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acostado: Bool, tipo: String) -> [[String: Any]] {
     let tamD = rep["mappingSize"] as! [String: Double]
     let tam = CGSize(width: tamD["width"]!, height: tamD["height"]!)
     let pantallas = (rep["screens"] as? [[String: Any]] ?? []).compactMap { rect($0["outputFrame"]) }
     let juego = pantallas + pantallaDelJuego(rep, tam: tam, acostado: acostado)
     var items = rep["items"] as? [[String: Any]] ?? []
+    // Ningún botón se sale de la pantalla (la R del DS en el Duo cerrado salía medio fuera, 8 dic): se recorta lo que sobra.
+    let dentro = CGRect(origin: .zero, size: tam)
+    for n in items.indices where (items[n]["inputs"] as? [String: String])?["x"] == nil {
+        if let r = rect(items[n]["frame"]), !dentro.contains(r) { items[n]["frame"] = dict(r.intersection(dentro)) }
+    }
     let marcos = items.compactMap { i -> CGRect? in
         let inputs = i["inputs"] as? [String]
         return inputs == ["menu"] || (i["inputs"] as? [String: String])?["x"] == "touchScreenX" ? nil : rect(i["frame"])
@@ -116,7 +127,9 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
     // El menú crece hasta abarcar «◉ Orbital». Regla (3 dic): nunca tapa el juego; si no cabe fuera, la piel no se arma.
     for (n, item) in items.enumerated() where (item["inputs"] as? [String]) == ["menu"] {
         guard let r = rect(item["frame"]) else { continue }
-        let grande = menuGrande(r, otros: marcos, tam: tam)
+        var grande = menuGrande(r, otros: marcos, tam: tam)
+        // Sin lugar con todo su aire (GBA en el Duo abierto acostado): con el aire de antes, antes que tapar el juego.
+        if juego.contains(where: { $0.intersects(grande) }) { grande = menuGrande(r, otros: marcos, tam: tam, aire: 6) }
         if juego.contains(where: { $0.intersects(grande) }) {
             FileHandle.standardError.write("El botón «Orbital» taparía el juego en \(consola) \(Int(tam.width))×\(Int(tam.height))\n".data(using: .utf8)!)
             exit(1)
@@ -206,7 +219,8 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
         for item in items {
             guard let r = rect(item["frame"]) else { continue }
             // Sombra solo si el botón pisa el juego: sobre negro (el DS acostado, las orillas) ensuciaba la pantalla de al lado.
-            let v = Vidrio(presionado: presionado, sobreJuego: acostado && juego.contains { $0.intersects(r) })
+            var v = Vidrio(presionado: presionado, sobreJuego: acostado && juego.contains { $0.intersects(r) })
+            if let i = item["inputs"] as? [String], i.count == 1 { v.tinte = colores[consola]?[i[0]] }
             if let d = item["inputs"] as? [String: String] {
                 if d["up"] != nil { cruz(ctx, r, v) }           // la cruz; la pantalla táctil del DS no se dibuja
             } else if let inputs = item["inputs"] as? [String] {
@@ -233,6 +247,7 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
         items[n]["asset"] = nil      // todo va en el fondo
         if let i = items[n]["inputs"] as? [String], [["a"], ["b"], ["x"], ["y"]].contains(i) { items[n]["mask"] = "circle" }
     }
+    agrandarToques(&items, tam: tam, minimo: minimoDeToque(tipo: tipo, tam: tam), base: rep["extendedEdges"] as? [String: Double], evitar: juego)
     return items
 }
 
@@ -330,7 +345,7 @@ for (pantalla, valor) in iphone {
         let archivo = "\(pantalla)_\(postura).pdf"
         rep["items"] = dibujar(rep, en: destino.appendingPathComponent(archivo),
                               apretado: destino.appendingPathComponent(archivo.replacingOccurrences(of: ".pdf", with: "_pressed.pdf")),
-                              acostado: postura == "landscape")
+                              acostado: postura == "landscape", tipo: pantalla)
         rep["assets"] = ["resizable": archivo]
         rep["translucent"] = nil
         posturas[postura] = rep

@@ -1,22 +1,53 @@
-"""El control de las apps de consola llena la pantalla del iPhone, también la del Duo abierto (regla en parches/README.md,
-7 dic 2026: Pikmin y Battlefront II se veían en una franja al centro con negro a los lados)."""
+"""El juego llena la pantalla del iPhone, también la del Duo abierto, y el control se toca donde se dibuja (regla en
+parches/README.md, 7 y 8 dic 2026)."""
 
 from pathlib import Path
 
 PARCHES = Path(__file__).resolve().parents[1] / "docs" / "producto" / "emulacion-iphone" / "parches"
 
 
-def test_la_piel_se_reparte_a_lo_ancho() -> None:
+def test_la_piel_se_queda_a_su_tamano_con_el_juego_en_su_hueco() -> None:
+    """8 dic 2026: repartir los botones y cortar el dibujo en pedazos dejó cuadros negros, X y Y cortadas y sticks que no
+    respondían en iCube; agrandar el juego lo dejaba medio tapado por el negro de la piel. Prioridad: que funcione. En iCube
+    y DukeX la piel va a su tamaño y al centro, y el juego en el hueco que ella le deja."""
     for motor in ("dukex", "icube"):
-        parche = (PARCHES / f"{motor}.patch").read_text(encoding="utf-8")
-        assert "+" in parche and "spreadX" in parche, f"{motor}: los botones deben repartirse a todo el ancho"
-        assert "func widened" in parche, f"{motor}: el juego debe crecer a lo ancho sin tapar los botones"
-        # 8 dic 2026 (Fer en el Duo: «apachurrado por los lados» y «el stick está mal dibujado»): parado, el control baja y se
-        # achica lo justo para que el juego llene el ancho, y el dibujo del fondo va en pedazos con cada botón (sin estirar).
-        assert "func controlScale" in parche and "minControlScale: CGFloat = 0.8" in parche, (
-            f"{motor}: parado, el juego debe llenar el ancho con el control debajo")
-        assert ("artFrames" if motor == "icube" else "artCrops") in parche, (
-            f"{motor}: el dibujo de la piel debe ir con cada botón, no en una franja al centro")
+        agregado = "\n".join(l for l in (PARCHES / f"{motor}.patch").read_text(encoding="utf-8").splitlines() if l.startswith("+"))
+        for prohibido in ("spreadX", "artFrames", "artCrops", "controlScale", "func widened"):
+            assert prohibido not in agregado, f"{motor}: la piel no se reparte, no se corta y el juego no crece ({prohibido})"
+    icube = (PARCHES / "icube.patch").read_text(encoding="utf-8")
+    assert "OrbitalSkinTouchTests" in icube, "iCube: cada botón se toca donde se dibuja, en el Duo y en el 17 Pro"
+
+
+PIEL = Path(__file__).resolve().parents[1] / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "piel-transparente.swift"
+
+
+def test_el_control_de_orbital_cabe_y_la_palanca_en_su_aro() -> None:
+    """8 dic 2026: la X de GameCube salía cortada en la orilla y la bolita de la palanca medía casi el doble de su aro."""
+    piel = PIEL.read_text(encoding="utf-8")
+    assert "!dentro.contains(r)" in piel, "ningún botón se sale de la pantalla"
+    assert "let bolitaEnElAro: CGFloat = 0.72" in piel and "min(base.width, base.height) * bolitaEnElAro" in piel, (
+        "la bolita de la palanca cabe en su aro")
+
+
+VIDRIO = PIEL.parent / "vidrio.swift"
+HACER = PIEL.parent / "hacer-piel.swift"
+
+
+def test_cada_boton_con_su_color_y_su_dedo() -> None:
+    """Fer, 8 dic 2026: «pon los colores que tenía la consola en los botones» y «cheques botones, cheques todo». Los botones
+    llevan el color de la consola de verdad y cada uno se toca en al menos 44 puntos en la pantalla más chica donde se ve
+    (el Duo cerrado achica la piel), sin meterse en el área de otro. El botón «Orbital» guarda aire de lo que se aprieta."""
+    vidrio = VIDRIO.read_text(encoding="utf-8")
+    assert "var tinte: UInt32?" in vidrio and "func esClaro" in vidrio, "el vidrio se tiñe y la letra se lee en claros"
+    assert "func agrandarToques" in vidrio and "return 44 / (escalas.min() ?? 1)" in vidrio, "44 puntos de dedo"
+    assert "let aireDelMenu: CGFloat = 14" in vidrio
+    for archivo, consolas in ((PIEL, ('"gamecube": ["a": 0x', '"xbox": ["a": 0x')), (HACER, ('"gbc": ["a": 0x', '"gba": ["a": 0x'))):
+        texto = archivo.read_text(encoding="utf-8")
+        assert "agrandarToques(&items" in texto, f"{archivo.name}: cada botón crece hasta el dedo"
+        assert "v.tinte = colores[consola]" in texto, f"{archivo.name}: cada botón con su color"
+        for consola in consolas:
+            assert consola in texto, f"{archivo.name}: faltan los colores de {consola}"
+    assert (PIEL.parent / "revisar-control.swift").exists(), "el revisor de cada consola en cada pantalla"
 
 
 PIEL_DELTA = Path(__file__).resolve().parents[1] / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "hacer-piel.swift"

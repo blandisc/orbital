@@ -17,11 +17,17 @@ func rgb(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
 let papel: UInt32 = 0xf5f4f0
 let fondoParado = rgb(0x070708)    // ink-1000: parado, el juego va arriba y los botones abajo, sobre negro
 let luna = rgb(0x5fd6c6)           // teal-300, la luna de la marca
+/// El aire alrededor del botón «Orbital» (abre la pausa): lejos de lo que se aprieta sin mirar (revisión del 8 dic: quedaba a
+/// 9 puntos de R, de Start y de la palanca).
+let aireDelMenu: CGFloat = 14
 
 /// Cómo se dibuja un control: sobre el juego (acostado) lleva sombra para leerse sobre cualquier color; apretado, se enciende.
 struct Vidrio {
     var presionado = false
     var sobreJuego = false
+    /// El color del botón en la consola de verdad (Fer, 8 dic 2026: «pon los colores que tenía la consola en los botones»):
+    /// A verde y B roja en GameCube, A B X Y de colores en Xbox, A y B magenta en Game Boy… nil = vidrio sin color.
+    var tinte: UInt32? = nil
 
     // Medidas del vidrio (alfas sobre papel). Apretado sube todo; sobre el juego, un poco más de cuerpo para leerse.
     /// Para piezas que piden su propio cuerpo (el pozo de la palanca, casi vacío).
@@ -35,13 +41,18 @@ struct Vidrio {
     var filoClaro: CGFloat { presionado ? 0.95 : 0.75 }
     var filoTenue: CGFloat { presionado ? 0.35 : 0.1 }
     var reflejo: CGFloat { presionado ? 0.6 : 0.36 }
-    var letra: CGColor { rgb(papel, presionado ? 1 : 0.94) }
+    var letra: CGColor { tinte.map(esClaro) == true ? rgb(0x1a1a1c, 0.92) : rgb(papel, presionado ? 1 : 0.94) }
+    /// Cuánto color lleva el cuerpo de un botón con tinte: se lee como el botón de la consola sin dejar de ser vidrio.
+    var colorArriba: CGFloat { presionado ? 0.97 : (sobreJuego ? 0.88 : 0.84) }
+    var colorAbajo: CGFloat { presionado ? 0.84 : (sobreJuego ? 0.72 : 0.68) }
+    /// La letra de un botón de color va más gruesa: delgada, sobre el gris o el amarillo, se veía rota (revisión del 8 dic).
+    var peso: NSFont.Weight { tinte == nil ? .semibold : .bold }
     var letraTenue: CGColor { rgb(papel, presionado ? 0.9 : 0.62) }
 }
 
 /// Pinta papel con la opacidad que `dibujo` deja en una máscara gris (blanco = papel entero). Un PDF no guarda la
 /// transparencia de un degradado (sale opaco: así se vio la primera vuelta, 4 dic), pero sí la de una máscara.
-func pintarPapel(_ ctx: CGContext, _ caja: CGRect, _ dibujo: (CGContext) -> Void) {
+func pintarPapel(_ ctx: CGContext, _ caja: CGRect, color: UInt32 = papel, _ dibujo: (CGContext) -> Void) {
     let s: CGFloat = 4, caja = caja.integral
     let g = CGContext(data: nil, width: Int(caja.width * s), height: Int(caja.height * s), bitsPerComponent: 8, bytesPerRow: 0,
                       space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)!
@@ -51,8 +62,14 @@ func pintarPapel(_ ctx: CGContext, _ caja: CGRect, _ dibujo: (CGContext) -> Void
     dibujo(g)
     ctx.saveGState()
     ctx.clip(to: caja, mask: g.makeImage()!)
-    ctx.setFillColor(rgb(papel)); ctx.fill(caja)
+    ctx.setFillColor(rgb(color)); ctx.fill(caja)
     ctx.restoreGState()
+}
+
+/// Un color claro (el amarillo, el gris de la X de GameCube) lleva la letra oscura para leerse.
+func esClaro(_ hex: UInt32) -> Bool {
+    let r = CGFloat(hex >> 16 & 0xff), g = CGFloat(hex >> 8 & 0xff), b = CGFloat(hex & 0xff)
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62
 }
 
 func gris(_ valores: [(CGFloat, CGFloat)], _ lugares: [CGFloat]) -> CGGradient {
@@ -74,6 +91,14 @@ func vidrio(_ ctx: CGContext, _ figura: CGPath, _ v: Vidrio) {
         ctx.restoreGState()
     }
     let filo = figura.copy(strokingWithWidth: grosor, lineCap: .round, lineJoin: .round, miterLimit: 10)
+    // 1b. El color de la consola: el cuerpo teñido, debajo del brillo y del filo de papel.
+    if let tinte = v.tinte {
+        pintarPapel(ctx, caja, color: tinte) { g in
+            g.addPath(figura); g.clip()
+            g.drawLinearGradient(gris([(v.colorArriba, 1), (v.colorAbajo, 1)], [0, 1]),
+                                 start: CGPoint(x: caja.midX, y: caja.minY), end: CGPoint(x: caja.midX, y: caja.maxY), options: [])
+        }
+    }
     pintarPapel(ctx, caja.insetBy(dx: -grosor, dy: -grosor)) { g in
         // 2. El cuerpo: se aclara hacia arriba.
         g.saveGState()
@@ -171,7 +196,7 @@ func disco(_ ctx: CGContext, _ r: CGRect, _ letra: String, _ v: Vidrio) {
     let lado = min(r.width, r.height) * 0.92
     let d = CGRect(x: r.midX - lado / 2, y: r.midY - lado / 2, width: lado, height: lado)
     vidrio(ctx, CGPath(ellipseIn: d, transform: nil), v)
-    texto(ctx, letra, centro: CGPoint(x: d.midX, y: d.midY), alto: lado * (letra.count > 1 ? 0.3 : 0.4), color: v.letra, sombra: v.sobreJuego)
+    texto(ctx, letra, centro: CGPoint(x: d.midX, y: d.midY), alto: lado * (letra.count > 1 ? 0.3 : 0.4), color: v.letra, peso: v.peso, sombra: v.sobreJuego)
 }
 
 /// Un gatillo u hombro (L, R, Z, LB…). No es la barra a lo ancho de antes: una cápsula compacta pegada a la orilla de su
@@ -255,7 +280,7 @@ func cruz(_ ctx: CGContext, _ r: CGRect, _ v: Vidrio) {
 func capsulaConLetra(_ ctx: CGContext, _ r: CGRect, _ letra: String, _ v: Vidrio) {
     let c = r.insetBy(dx: r.width * 0.04, dy: r.height * 0.06)
     vidrio(ctx, capsula(c), v)
-    texto(ctx, letra, centro: CGPoint(x: c.midX, y: c.midY), alto: c.height * 0.42, color: v.letra, sombra: v.sobreJuego)
+    texto(ctx, letra, centro: CGPoint(x: c.midX, y: c.midY), alto: c.height * 0.42, color: v.letra, peso: v.peso, sombra: v.sobreJuego)
 }
 
 /// Start, Select, Back: una cápsula chica con su nombre adentro (antes iba afuera, tenue y suelto).
@@ -310,7 +335,7 @@ func anchoOrbital(alto: CGFloat) -> CGFloat { alto * 0.24 + alto * 0.74 + alto *
 func aro(_ ctx: CGContext, _ r: CGRect, _ v: Vidrio) {
     let lado = min(r.width, r.height) * 0.94
     let a = CGRect(x: r.midX - lado / 2, y: r.midY - lado / 2, width: lado, height: lado)
-    var pozo = v; pozo.presionado = false
+    var pozo = v; pozo.presionado = false; pozo.tinte = nil   // el pozo va sin color; el color es de la bolita
     pozo.cuerpoArribaFijo = 0.05; pozo.cuerpoAbajoFijo = 0.02
     vidrio(ctx, CGPath(ellipseIn: a, transform: nil), pozo)
     let guia = a.insetBy(dx: lado * 0.2, dy: lado * 0.2)
@@ -326,4 +351,67 @@ func bolita(en url: URL, lado: CGFloat, _ v: Vidrio) {
     var fuerte = v; fuerte.presionado = true
     vidrio(ctx, CGPath(ellipseIn: caja.insetBy(dx: lado * 0.12, dy: lado * 0.12), transform: nil), fuerte)
     ctx.endPDFPage(); ctx.closePDF()
+}
+
+// MARK: El área de toque
+
+/// Regla (Fer, 8 dic 2026, «cheques botones, cheques todo»): cada botón se toca en al menos 44 puntos, aunque se vea más
+/// chico (las píldoras de Start y Select, los hombros delgados). El área crece hacia el espacio libre, sin meterse en la de
+/// otro botón (Delta aprieta todos los que tienen el dedo) ni salirse de la piel. `minimo` va en puntos de la piel: más que
+/// 44 cuando la piel se ve más chica que su tamaño (el Duo cerrado la achica).
+func agrandarToques(_ items: inout [[String: Any]], tam: CGSize, minimo: CGFloat, base: [String: Double]? = nil, evitar: [CGRect] = []) {
+    func bordes(_ i: [String: Any]) -> (t: CGFloat, l: CGFloat, b: CGFloat, r: CGFloat) {
+        let e = i["extendedEdges"] as? [String: Double] ?? base ?? [:]
+        return (CGFloat(e["top"] ?? 0), CGFloat(e["left"] ?? 0), CGFloat(e["bottom"] ?? 0), CGFloat(e["right"] ?? 0))
+    }
+    func toque(_ i: [String: Any]) -> CGRect? {
+        guard let f = rect(i["frame"]) else { return nil }
+        let e = bordes(i)
+        return CGRect(x: f.minX - e.l, y: f.minY - e.t, width: f.width + e.l + e.r, height: f.height + e.t + e.b)
+    }
+    let piel = CGRect(origin: .zero, size: tam)
+    // Todos crecen por turnos, un punto por lado a la vez, para que el primero no se quede con el espacio del de al lado.
+    var toques = items.map(toque)
+    let crecen = items.indices.filter { n in
+        items[n]["thumbstick"] == nil && (items[n]["inputs"] as? [String: String])?["x"] == nil && toques[n] != nil   // ni palanca ni pantalla táctil
+    }
+    for _ in 0..<80 {
+        var creció = false
+        for n in crecen {
+            guard var t = toques[n], let f = rect(items[n]["frame"]) else { continue }
+            let falta = (w: t.width < minimo, h: t.height < minimo)
+            if !falta.w && !falta.h { continue }
+            let otros = toques.indices.filter { $0 != n }.compactMap { toques[$0] } + evitar.filter { !$0.intersects(f) }
+            for (dx, dy, dw, dh) in [(-1.0, 0.0, 1.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.0, -1.0, 0.0, 1.0), (0.0, 0.0, 0.0, 1.0)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
+                if (dw > 0 && t.width >= minimo) || (dh > 0 && t.height >= minimo) { continue }
+                let prueba = CGRect(x: t.minX + dx, y: t.minY + dy, width: t.width + dw, height: t.height + dh)
+                if piel.contains(prueba) && !otros.contains(where: { $0.intersects(prueba) }) { t = prueba; creció = true }
+            }
+            toques[n] = t
+        }
+        if !creció { break }
+    }
+    for n in crecen {
+        guard let t = toques[n], let f = rect(items[n]["frame"]) else { continue }
+        items[n]["extendedEdges"] = ["top": Double(f.minY - t.minY), "left": Double(f.minX - t.minX),
+                                     "bottom": Double(t.maxY - f.maxY), "right": Double(t.maxX - f.maxX)]
+    }
+}
+
+/// Dónde se ve cada acomodo de la piel, parado (acostado, girado): el iPhone más chico que lo usa y el Duo cerrado, que
+/// achica la piel de iPhone. De ahí sale cuánto mide el dedo (44 puntos) en puntos de la piel.
+let pantallasDelAcomodo: [String: [CGSize]] = [
+    "edgeToEdge": [CGSize(width: 375, height: 812), CGSize(width: 466, height: 678), CGSize(width: 402, height: 874)],
+    "standard": [CGSize(width: 375, height: 667)],
+    "inner": [CGSize(width: 669, height: 951)],
+    "outer": [CGSize(width: 466, height: 678)],
+]
+
+func minimoDeToque(tipo: String, tam: CGSize) -> CGFloat {
+    let acostado = tam.width > tam.height
+    let escalas = (pantallasDelAcomodo[tipo] ?? [CGSize(width: 375, height: 812)]).map { p -> CGFloat in
+        let c = acostado ? CGSize(width: p.height, height: p.width) : p
+        return min(c.width / tam.width, c.height / tam.height)
+    }
+    return 44 / (escalas.min() ?? 1)
 }
