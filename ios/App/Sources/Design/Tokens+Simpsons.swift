@@ -31,6 +31,8 @@ extension DS {
         static let appearScale: CGFloat = 0.82, tvBehind: CGFloat = 1.15, ghost: Double = 0.35, flash: Double = 0.35, osdGlow: CGFloat = 6
         static let staticLine: CGFloat = 3, captionHeight: CGFloat = 96, glow: CGFloat = 420
         static let amarillo = Color(red: 1, green: 0.85, blue: 0.12)    // el amarillo de Los Simpson
+        /// NS-A: la tinta de la portada amarilla de Navidad en Springfield (el turquesa y el blanco no se leen sobre amarillo).
+        static let coverInk = Palette.color("ink-1000")
         static let tvBody = Color(red: 0.6, green: 0.42, blue: 0.74)    // la tele morada de la sala
         static let tvShade = Color(red: 0.42, green: 0.27, blue: 0.55)
         static let knob = Color(red: 0.3, green: 0.18, blue: 0.4)

@@ -85,12 +85,13 @@ final class HomeMoments {
         }
         var found: [String: Moment] = [:]
         if let disney = Moment.all.first { found[disney.id] = disney }
-        // «Te faltan N · Las mejores de la historia»: Sight & Sound sin lo visto, con el avance.
+        // «Las que nunca fallan · Las mejores de la historia»: Sight & Sound sin lo visto. OE-A (8 dic 2026): opciones, no
+        // conteo; lo que falta y el avance viven solo en Colecciones (como la TV, `entries.SIGHT_EYEBROW`).
         let sight = await env.repisa.listItems("sight-sound")
         let sightLeft = unseen(sight)
         if !sightLeft.isEmpty {
-            found["sight-sound"] = Moment(id: "sight-sound", eyebrow: "Te faltan \(sightLeft.count)", heading: "Las mejores de la historia",
-                                          titles: Array(sightLeft.prefix(Self.shown)), progress: "\(sight.count - sightLeft.count) de \(sight.count)")
+            found["sight-sound"] = Moment(id: "sight-sound", eyebrow: "Las que nunca fallan", heading: "Las mejores de la historia",
+                                          titles: Array(sightLeft.prefix(Self.shown)))
         }
         // «Lo que veías a los 15 · Los 90»: solo si pusiste tu año (Ajustes › Tu perfil).
         if let decade = Motor.decade(birthYear: services.appSettings.birthYear) {
@@ -191,7 +192,8 @@ struct HomeMoment: View {
                         .padding(.horizontal, DS.Space.gutter)
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(alignment: .top, spacing: DS.Space.s2) {
-                            ForEach(moment.titles, id: \.0) { imdb, title, year in
+                            // OE-A: nunca una película que ya enseña una entrada de arriba (Temporada, Para hoy o Descubre).
+                            ForEach(moment.titles.filter { !env.repisa.exploreTaken.contains($0.0) }, id: \.0) { imdb, title, year in
                                 let name = titleName(title, id: imdb, kind: "movie")
                                 let poster = String(format: ForYou.metahubPoster, imdb)
                                 TitleNavigationLink(route: TitleRoute(kind: "movie", metaID: imdb, title: name, poster: poster)) {

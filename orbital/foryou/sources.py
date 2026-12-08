@@ -444,6 +444,22 @@ class _Sources(_Mine):
         impresiones: la que no abres baja)."""
         return weekly.this_week(self._explore_table(), date.today(), records=self._list_records())
 
+    def _today_recipes(self) -> list[dict]:
+        """«Para hoy» (OE-A): dos recetas de ánimo por turno, con la misma memoria que Descubre."""
+        return weekly.today_recipes(self._explore_table(), weekly.turn_now(), self._list_records())
+
+    def _recipe_items(self, f: dict) -> list[dict]:
+        """Una receta del iPhone con el filtro avanzado de la TV: su primer género, su calificación y lo de su época."""
+        years = f.get("years") or []
+        decade = str(years[0] // 10 * 10) if years and years[0] >= 1980 else ("old" if years else None)
+        rating = f.get("minRating")
+        tv = {"genre": (f.get("genres") or [None])[0], "decade": decade,
+              "rating": None if rating is None else str(min(8, max(6, int(rating)))), "unseen": "hide"}
+        kind = "series" if f.get("format") == "series" else "movie"
+        filtered = getattr(self, "filtered")  # noqa: B009 (de `_Home`, la otra mitad de ForYou)
+        items = filtered(kind, {k: v for k, v in tv.items() if v}).get("items") or []
+        return [{"imdb": i["meta_id"], "kind": i["kind"], "title": i["title"], "year": i.get("year")} for i in items if i.get("meta_id")]
+
     def _table_lists(self) -> list[dict]:
         """«Ver todas las listas»: todas las que rotan."""
         return weekly.everything(self._explore_table())
@@ -456,9 +472,15 @@ class _Sources(_Mine):
         """Los títulos de una lista famosa, en su orden (una semana guardada). KeyError si no existe."""
         found = next((c for c in CANON if c[0] == canon_id), None)
         if found is None:
-            entry = next((e for e in [*self._weekly(), *self._table_lists()] if e.get("id") == canon_id), None)
+            entry = next((e for e in [*self._weekly(), *self._table_lists(), *self._today_recipes()] if e.get("id") == canon_id), None)
             if entry is None:
                 raise KeyError(canon_id)
+            if entry.get("filter") is not None:  # una receta de «Para hoy» (OE-A): el filtro avanzado, lo visto fuera
+                return self.cache.get(f"canon:{canon_id}", RECS_TTL, lambda: self._recipe_items(entry["filter"]))
+            if entry.get("season"):  # una de temporada que se arma sola (NS-A): Temporadas de TMDB
+                return self.cache.get(f"canon:{canon_id}", RECS_TTL, lambda: [
+                    {"imdb": i["meta_id"], "kind": i["kind"], "title": i["title"], "year": i.get("year")}
+                    for i in self._season_bundle(entry["season"])["items"] if i.get("meta_id")])
             if entry.get("items") is not None:
                 return weekly.written(entry)
             if entry.get("mdblist"):

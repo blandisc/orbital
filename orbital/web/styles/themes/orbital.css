@@ -144,6 +144,7 @@
   --color-pad-b: var(--palette-pad-red);
   --color-pad-x: var(--palette-pad-blue);
   --color-pad-y: var(--palette-pad-yellow);
+  --color-cover-simpsons: var(--palette-simpsons-yellow); /* NS-A: la portada de Navidad en Springfield */
   /* Íconos de botón (glyph.css): disco/tecla oscuros con un aro fino, iguales en toda la app. */
   /* Los glifos del mando y las teclas (LB, RB, LT, RT, A…) son de cristal, como los botones (Fernando, 1 nov 2026): la misma
      luz que baja, un filo claro arriba y, debajo, un oscuro apenas para leerse sobre un arte claro. Sobre algo blanco (el

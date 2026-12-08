@@ -135,6 +135,41 @@ def test_tv_moment_rotates_between_what_it_can_build():
     want = rotation.pick_moment(["disney-childhood", "sight-sound", "decade"], turn["number"], turn["start"], turn["previous_start"])
     assert got["id"] == want
     if want == "sight-sound":
-        assert (got["eyebrow"], got["progress"], len(got["titles"])) == ("Te faltan 12", "0 de 12", 10)
+        assert (got["eyebrow"], got.get("progress"), len(got["titles"])) == ("Las que nunca fallan", None, 10)  # OE-A: sin conteo
     if want == "decade":
         assert (got["eyebrow"], got["heading"]) == ("Lo que veías a los 15", "Los 90")
+
+
+def _explore(i: dict):
+    t = i["turn"]
+    if i["fn"] == "pick_season":
+        return rotation.pick_season(i["ids"], t["number"], t["start"], t["previous_start"], i.get("records"))
+    return rotation.explore_picks(i["entries"], i["watched"], t["number"], {})
+
+
+def test_explore_fixture():
+    """OE-A: Explorar nunca repite una película (`explorar-sin-repetir.json`, la misma batería que el iPhone y node)."""
+    _check("explorar-sin-repetir", _explore)
+    for case in _load("explorar-sin-repetir")["cases"]:
+        got = case["expected"]
+        if case["input"]["fn"] == "explore_picks":
+            flat = [k for row in got for k in row]
+            assert len(flat) == len(set(flat)), case["name"]
+            assert not set(flat) & set(case["input"]["watched"]), case["name"]
+            assert all(len(row) <= rotation.ENTRY_COUNT for row in got)
+
+
+def test_season_never_repeats_the_previous_turn():
+    ids = ["simpsons-navidad", "navidad-100", "temporada:navidad"]
+    for turn in range(62000, 62300):
+        assert rotation.pick_season(ids, turn, 0, 0) != rotation.pick_season(ids, turn - 1, 0, 0)
+
+
+def test_season_follows_what_was_really_shown():
+    """Con dos de temporada, la que de verdad salió el turno anterior no repite (antes la tajada de la rueda y lo mostrado
+    sumaban las dos y salía la misma)."""
+    ids = ["simpsons-navidad", "navidad-100"]
+    for turn in range(62000, 62100):
+        start, prev_start = turn * 1000.0, (turn - 1) * 1000.0
+        shown = rotation.pick_season(ids, turn - 1, prev_start, prev_start - 1000)[0]
+        assert rotation.pick_season(ids, turn, start, prev_start, {shown: [prev_start + 1, prev_start + 1, 1, 0, 0]}) != [shown]

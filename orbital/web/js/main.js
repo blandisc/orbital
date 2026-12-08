@@ -1652,6 +1652,14 @@ function openShowcase() {
 
 /** Una de Colecciones abierta: sus títulos en cuadrícula, con cuánto llevas arriba (un premio, con su metal). */
 function openShowcaseItem(c) {
+  // OE-A: el momento de Colecciones abre sus películas (las mismas que enseña), no una lista guardada.
+  if (c.family === "moment") {
+    sound.play("open");
+    ui.listScreen.open({ id: c.id, title: c.title, meta: c.eyebrow || "", source: "orbital", media: {},
+      tabs: [{ id: "all", label: "", load: () => Promise.resolve((c.picks || []).map(curatedItem)) }] });
+    renderHints();
+    return;
+  }
   const cached = (id) => (mediaItems[keyOf(id, null)] ? Promise.resolve(mediaItems[keyOf(id, null)]) : fetchList(id, null));
   sound.play("open");
   ui.listScreen.open({ id: c.id, title: c.title, meta: [c.meta, c.total && c.seen != null ? `${c.seen} de ${c.total} vistas` : ""].filter(Boolean).join(" · "),

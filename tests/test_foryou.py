@@ -1285,10 +1285,13 @@ def test_weekly_episode_lists_open_their_series_and_count_progress(make_foryou, 
     monkeypatch.setattr(fy, "_canon", lambda cid: [] if cid != "simpsons-navidad" else [
         {"imdb": "tt0096697:1:1", "kind": "episode", "title": "Especial de Navidad", "year": 1989},
         {"imdb": "tt0096697:7:11", "kind": "episode", "title": "El bebé de mamá", "year": 1995}])
-    monkeypatch.setattr(fy, "_weekly", lambda: [{"id": "simpsons-navidad", "title": "Navidad Simpson", "about": "x", "art": "navidad"}])
+    monkeypatch.setattr(fy, "_weekly", lambda: [{"id": "simpsons-navidad", "title": "Navidad Simpson", "about": "x", "art": "navidad", "from": "12-01", "to": "01-06"}])
     monkeypatch.setattr(fy.trakt, "show_progress", lambda imdb: {"watched": {(1, 1)}, "next": None, "last_watched": None})
-    got = {c["id"]: (c["seen"], c["total"], c.get("art")) for c in fy.collections()}
-    assert got["canon:simpsons-navidad"] == (1, 2, "navidad")  # con su ícono y su color (ninguna tarjeta gris)
+    got = {c["id"]: c for c in fy.collections()}["canon:simpsons-navidad"]
+    # OE-A: una entrada da opciones, no conteo: lo que no has visto (el capítulo visto, según Trakt, no sale), cuántos tiene
+    # y su ícono y su color (ninguna tarjeta gris).
+    assert (got["seen"], got["total"], got["art"], got["unit"], got["section"]) == (None, 2, "navidad", "capítulos", "season")
+    assert [p["video_id"] for p in got["picks"]] == ["tt0096697:7:11"]
     items = fy.list_items("canon:simpsons-navidad", None)
     assert [(i["meta_id"], i["video_id"], i["title"], i["detail"]) for i in items] == [
         ("tt0096697", "tt0096697:1:1", "Especial de Navidad", "T1 E1"), ("tt0096697", "tt0096697:7:11", "El bebé de mamá", "T7 E11")]
@@ -1562,3 +1565,26 @@ def test_warm_prepares_decide_only_without_a_game(make_foryou, monkeypatch):
         fy.warm(busy=busy)
         assert done.wait(5)
         assert asked == expected
+
+
+def test_explore_entries_never_repeat_a_movie(make_foryou, monkeypatch):
+    """OE-A (8 dic 2026): en Colecciones, la TV arma las entradas de arriba abajo (Temporada, Para hoy, Descubre) con unas 6
+    sin ver cada una, y ninguna película sale en dos entradas; Colecciones (con su avance) va al final."""
+    from orbital import foryou as foryou_mod
+    from orbital.foryou import entries as entries_api
+
+    monkeypatch.setattr(foryou_mod, "load_awards", list)
+    fy = make_foryou(linked=True)
+    monkeypatch.setattr(fy, "watched_ids", lambda *_, **__: ["tt3"])
+    lists = {"afi-100": [f"tt{n}" for n in range(1, 13)], "tspdt-1000": [f"tt{n}" for n in range(1, 4)] + [f"tt{n}" for n in range(20, 26)]}
+    monkeypatch.setattr(fy, "_canon", lambda cid: [{"imdb": i, "kind": "movie", "title": i} for i in lists.get(cid, [])])
+    monkeypatch.setattr(fy, "_weekly", lambda: [{"id": k, "eyebrow": "x", "title": k} for k in lists])
+    monkeypatch.setattr(fy, "_today_recipes", list)
+    monkeypatch.setattr(fy, "_table_lists", list)
+    monkeypatch.setattr(entries_api, "moment", lambda *_: {"id": "x", "heading": "M", "eyebrow": "E", "titles": [["tt1", "A", 1], ["tt30", "B", 2]]})
+    got = [c for c in fy.collections() if c.get("picks")]
+    flat = [p["meta_id"] for c in got for p in c["picks"]]
+    assert len(flat) == len(set(flat)) and "tt3" not in flat
+    assert [c["section"] for c in got] == ["discover", "discover", "moment"]
+    assert all(len(c["picks"]) <= 6 for c in got) and all(c["seen"] is None for c in got)
+    assert "tt30" in [p["meta_id"] for p in got[-1]["picks"]]  # el momento elige de lo que nadie enseñó arriba

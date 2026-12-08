@@ -3,6 +3,7 @@ import { ICONS } from "../core/icons.js";
 import { opened as noteOpened, shown as noteShown } from "../core/impressions.js";
 import { measureFocusables, nextFocus } from "../core/spatial.js";
 import { artEmblem, artHalo } from "./collection-card.js";
+import { ListEntry } from "./list-entry.js";
 import { EmptyState, ErrorState, Eyebrow, fitLines, Progress, ScreenHead } from "./ui.js";
 
 /**
@@ -22,10 +23,31 @@ import { EmptyState, ErrorState, Eyebrow, fitLines, Progress, ScreenHead } from 
  */
 export const MORE_LISTS = { id: "more:lists", family: "more", title: "Ver todas las listas" };
 
-/** Lo que se pinta: sin «Ver todas», las del turno y la tarjeta «Ver todas las listas» al final de las listas. */
+/** OE-A (Fernando, 8 dic 2026), el orden de Explorar, igual que el iPhone: Temporada, Para hoy, Descubre, el momento,
+ * «Ver todas las listas» y al final Colecciones, con su avance. */
+export const SECTIONS = ["season", "today", "discover", "moment", "all-lists", "collections"];
+/** El rótulo de cada parte (Temporada y el momento traen su propio porqué). */
+export const SECTION_TITLES = { today: "Para hoy", discover: "Descubre", collections: "Colecciones" };
+
+/** Lo que se pinta: las entradas, «Ver todas las listas» (o, abierta, las demás que rotan) y luego Colecciones. */
 export function visibleCollections(items, showMore) {
-  if (showMore || !items.some((c) => c.more)) return items.filter((c) => showMore || !c.more);
-  return [...items.filter((c) => !c.more), MORE_LISTS];
+  const rank = (c) => SECTIONS.indexOf(c.section || (c.more ? "all-lists" : "discover"));
+  const ordered = items.map((c, n) => [c, n]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([c]) => c);
+  if (showMore || !items.some((c) => c.more)) return ordered.filter((c) => showMore || !c.more);
+  const at = ordered.findIndex((c) => c.more);
+  return [...ordered.slice(0, at).filter((c) => !c.more), MORE_LISTS, ...ordered.slice(at).filter((c) => !c.more)];
+}
+
+/** «Nunca la misma película dos veces en la pantalla» (OE-A): lo que enseña cada entrada no se repite en otra. */
+export function repeatedPicks(items) {
+  const seen = new Set();
+  const repeated = [];
+  for (const c of items) for (const p of c.picks || []) {
+    const id = p.video_id || p.meta_id || p.key;
+    if (seen.has(id)) repeated.push(id);
+    seen.add(id);
+  }
+  return repeated;
 }
 
 /** «canon:sight-sound» → «lista:sight-sound» (la llave de la memoria de Descubre). */
@@ -92,7 +114,17 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
 
   function render({ keep = false } = {}) {
     if (!keep) focusId = "col:0";
-    mount(grid, items.map((c, i) => h("div", {
+    let section = null;
+    const heading = (c) => {
+      const now = c.section || (c.more || c.family === "more" ? "all-lists" : "discover");
+      if (now === section) return null;
+      section = now;
+      return SECTION_TITLES[now] ? h("h2", { class: "showcase__section" }, SECTION_TITLES[now]) : null;
+    };
+    mount(grid, items.flatMap((c, i) => [heading(c), c.picks ? ListEntry(c, {
+      role: "button", tabindex: "-1", "data-focus-id": `col:${i}`,
+      onClick: () => (focusId === `col:${i}` ? choose(c) : (focusId = `col:${i}`, paint(), onMove?.())),
+    }) : h("div", {
       class: ["tile", "showcase__item", `showcase__item--${c.family}`, artEmblem(c.art) && "showcase__item--art"], role: "button",
       tabindex: "-1", "data-focus-id": `col:${i}`, "data-tint": c.tint || null, style: artHalo(c.art) ? { "--halo": artHalo(c.art) } : null, "aria-label": c.family === "more" ? c.title : c.seen == null ? `${c.title}: ${c.total} títulos` : `${c.title}: ${c.seen} de ${c.total}`,
       onClick: () => (focusId === `col:${i}` ? choose(c) : (focusId = `col:${i}`, paint(), onMove?.())),
@@ -108,7 +140,7 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
     // nombre, se lo comía: «Top 250 de IMDb» quedaba en «To…»).
     Progress(c.total && c.seen != null ? c.seen / c.total : null, { className: "showcase__progress", label: "Cuánto llevas", zero: true }),
     // C8: la cifra con su veredicto («3 de 12 · te faltan 9»; toda vista, «12 de 12 · completa»).
-    c.family === "more" ? null : h("span", { class: "showcase__count" }, c.seen == null ? `${c.total} títulos` : collectionVerdict(c.seen, c.total)))));
+    c.family === "more" ? null : h("span", { class: "showcase__count" }, c.seen == null ? `${c.total} títulos` : collectionVerdict(c.seen, c.total)))]).filter(Boolean));
     noteShown("lists", items.map(listKey).filter(Boolean));
     paint();
   }
@@ -128,7 +160,7 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
   }
 
   function paint() {
-    for (const node of grid.children) node.classList.toggle("is-focused", node.dataset.focusId === focusId);
+    for (const node of grid.children) node.classList.toggle("is-focused", !!node.dataset.focusId && node.dataset.focusId === focusId);
     grid.querySelector(".tile.is-focused")?.scrollIntoView({ block: "nearest" });
   }
 

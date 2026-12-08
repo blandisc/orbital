@@ -77,4 +77,27 @@ final class MotorRotationFixtureTests: XCTestCase {
         }
         XCTAssertEqual(seen, Set(ids))
     }
+
+    /// OE-A: Explorar nunca repite una película; las de temporada rotan por turno (`explorar-sin-repetir.json`).
+    func testExplorarSinRepetir() throws {
+        let all = try cases("explorar-sin-repetir")
+        XCTAssertFalse(all.isEmpty)
+        for (name, i, e) in all {
+            let t = i["turn"]
+            if i["fn"]?.string == "pick_season" {
+                let got = Motor.pickSeason((i["ids"]?.array ?? []).compactMap(\.string), turn: t?["number"]?.intValue ?? 0,
+                                           turnStart: t?["start"]?.doubleValue ?? 0, previousStart: t?["previous_start"]?.doubleValue ?? 0,
+                                           records: records(i["records"]))
+                XCTAssertEqual(got, (e.array ?? []).compactMap(\.string), name)
+                continue
+            }
+            let entries = (i["entries"]?.array ?? []).map { (id: $0.array?[0].string ?? "", items: ($0.array?[1].array ?? []).compactMap(\.string)) }
+            let got = Motor.explorePicks(entries, watched: Set((i["watched"]?.array ?? []).compactMap(\.string)),
+                                         turn: t?["number"]?.intValue ?? 0, fatigue: [:])
+            XCTAssertEqual(got, (e.array ?? []).map { ($0.array ?? []).compactMap(\.string) }, name)
+            let flat = got.flatMap { $0 }
+            XCTAssertEqual(flat.count, Set(flat).count, "\(name): una película repetida en Explorar")
+        }
+    }
 }
+

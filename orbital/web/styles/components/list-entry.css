@@ -1,0 +1,21 @@
+/* La entrada de una lista (js/components/list-entry.js, OE-A): a todo lo ancho de Colecciones, con sus pósters y el botón común. */
+.list-entry { grid-column: 1 / -1; display: grid; gap: var(--space-2); padding: var(--inset-card); background: var(--color-surface-raised); }
+.list-entry__text { display: grid; gap: var(--space-1); min-width: 0; }
+.list-entry__eyebrow { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-entry__name { font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking); line-height: var(--leading-title); }
+.list-entry__meta { color: var(--color-text-muted); font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); }
+.list-entry__count { color: var(--color-text-muted); font-size: var(--type-data); font-weight: var(--type-data-weight); font-variant-numeric: tabular-nums; }
+.list-entry__row { display: flex; gap: var(--space-2); overflow: hidden; }
+.list-entry__poster { width: var(--list-entry-poster); aspect-ratio: 2 / 3; object-fit: cover; border-radius: var(--card-radius); }
+.list-entry__more { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); }
+.list-entry__more-label { color: var(--color-text); font-weight: var(--type-card-title-weight); }
+.list-entry__count { white-space: nowrap; }
+/* NS-A: la portada de Navidad en Springfield (o la Casita del horror), amarilla, con sus capítulos en cápsulas. */
+.list-entry--cover { background: var(--color-cover-simpsons); color: var(--color-on-primary); }
+.list-entry--cover .list-entry__meta { color: var(--color-on-primary); }
+/* En la portada, el porqué va en tinta (el turquesa no se lee sobre amarillo): no es la receta Eyebrow, es su dato. */
+.list-entry__kicker { font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); }
+.list-entry__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.list-entry__chip { padding: var(--space-1) var(--space-4); border-radius: var(--radius-pill); background: var(--color-scrim); color: var(--color-text); }
+.is-focused.list-entry.tile { background: var(--inverse-bg); color: var(--inverse-fg); transform: none; }
+.is-focused.list-entry.tile :is(.list-entry__meta, .list-entry__count, .list-entry__more-label) { color: var(--inverse-fg); opacity: var(--opacity-near); }

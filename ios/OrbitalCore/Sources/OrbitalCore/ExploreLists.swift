@@ -25,6 +25,12 @@ public struct ExploreList: Sendable, Equatable, Codable, Identifiable {
     /// Su ícono y su color en la tarjeta: uno de los de Temporadas y Géneros («halloween», «navidad», «drama»…). Sin él, uno
     /// fijo según su id, para que ninguna tarjeta quede gris.
     public var art: String?
+    /// NS-A (Fernando, 8 dic 2026): una portada propia (la de Navidad en Springfield, amarilla, con sus capítulos en cápsulas
+    /// que abren el capítulo directo) en lugar de la entrada de lista.
+    public var cover: Bool?
+    /// Una de temporada que se arma sola con Temporadas de TMDB («navidad», «halloween»): lo que hay de esa temporada y no
+    /// has visto, por la palabra clave de TMDB (christmas, halloween).
+    public var season: String?
     /// El nombre, el completo y de qué se trata en inglés, para quien usa la app en inglés (24 nov 2026: «los nombres de las
     /// listas… deberían de cambiar de idioma»). Sin él, en español.
     public var en: Words?
@@ -134,12 +140,29 @@ public struct ExploreTable: Sendable, Equatable, Codable {
                          calendar: Calendar = .current) -> [ExploreList] {
         let parts = calendar.dateComponents([.month, .day], from: date)
         let today = MonthDay(parts.month ?? 1, parts.day ?? 1)
-        let seasonal = lists.filter { $0.dated && $0.inSeason(today) }
         let wheel = wheel
-        guard !wheel.isEmpty, rotate > 0 else { return seasonal }
+        guard !wheel.isEmpty, rotate > 0 else { return season(today, turn: turn, previousStart: previousStart, records: records) }
         let picked = Motor.pickLists(wheel.map(\.id), turn: turn.number, turnStart: turn.start, previousStart: previousStart,
                                      records: records, count: rotate)
-        return seasonal + picked.compactMap { id in wheel.first { $0.id == id } }
+        return season(today, turn: turn, previousStart: previousStart, records: records)
+            + picked.compactMap { id in wheel.first { $0.id == id } }
+    }
+
+    /// Temporada (NS-A, 8 dic 2026: «ninguna entrada estática»): de las de temporada que van hoy, una por turno con el motor
+    /// (`Motor.pickSeason`), nunca la del turno anterior si hay otra. La misma cuenta que la TV (`weekly.season`).
+    public func season(_ today: MonthDay, turn: Motor.Turn, previousStart: Double, records: [String: [Double]] = [:]) -> [ExploreList] {
+        let seasonal = lists.filter { $0.dated && $0.inSeason(today) }
+        let picked = Motor.pickSeason(seasonal.map(\.id), turn: turn.number, turnStart: turn.start, previousStart: previousStart, records: records)
+        return picked.compactMap { id in seasonal.first { $0.id == id } }
+    }
+
+    /// «Para hoy» (OE-A, 8 dic 2026): las recetas de ánimo («animo-…»), dos por turno con el motor (`Motor.pickLists`), nunca
+    /// una del turno anterior. La misma cuenta que la TV (`weekly.today`).
+    public func recipesThisTurn(turn: Motor.Turn, previousStart: Double, records: [String: [Double]] = [:]) -> [ExploreRecipe] {
+        let moods = (recipes ?? []).filter { $0.id.hasPrefix(Self.moodPrefix) }
+        let picked = Motor.pickLists(moods.map(\.list.id), turn: turn.number, turnStart: turn.start, previousStart: previousStart,
+                                     records: records, count: Motor.todayPerTurn)
+        return picked.compactMap { id in moods.first { $0.list.id == id } }
     }
 
     /// La tabla de verdad: en `main`, en GitHub (el repositorio es público).

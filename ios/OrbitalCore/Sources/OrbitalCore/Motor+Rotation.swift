@@ -136,4 +136,50 @@ extension Motor {
         for id in extra where !out.contains(id) { out.append(id) }
         return out
     }
+
+    // MARK: Explorar (OE-A y NS-A, Fernando, 8 dic 2026)
+
+    /// «Unas 6 sin ver» en cada entrada de lista.
+    public static let entryCount = 6
+    /// La entrada de temporada del turno (una a la vez: ninguna es fija).
+    public static let seasonPerTurn = 1
+    /// «Para hoy»: dos recetas de ánimo por turno.
+    public static let todayPerTurn = 2
+
+    /// Las de temporada que tocan hoy rotan por turno como Descubre (`pick_season` de la TV).
+    public static func pickSeason(_ ids: [String], turn: Int, turnStart: Double, previousStart: Double,
+                                  records: [String: [Double]] = [:]) -> [String] {
+        // Lo que de verdad se mostró manda sobre la tajada de la rueda: con dos de temporada, sumar las dos las empataría.
+        var seen = Set<String>()
+        let ids = ids.filter { seen.insert($0).inserted }
+        if ids.count <= seasonPerTurn { return ids }
+        let shown = previous(ids, records, turnStart: turnStart, previousStart: previousStart)
+        let prev = shown.isEmpty ? Set(turnSlice(ids, turn: turn - 1, count: seasonPerTurn)) : shown
+        let fatigue = listFatigue(records, turnStart: turnStart)
+        let rank = wheelRank(ids, turn: turn, count: seasonPerTurn)
+        func key(_ n: Int, _ i: String) -> [Int] { [prev.contains(i) ? 1 : 0, fatigue[i] ?? 0, rank[i] ?? 0, n] }
+        return ids.enumerated().sorted { key($0.offset, $0.element).lexicographicallyPrecedes(key($1.offset, $1.element)) }
+            .prefix(seasonPerTurn).map(\.element)
+    }
+
+    struct ExploreKey: MotorTitle {
+        let key: String
+        var motorID: String { Motor.titleID(key: key) }
+    }
+
+    /// «Nunca la misma película dos veces en Explorar» (`explore_picks` de la TV): las entradas se arman de arriba abajo; cada
+    /// una elige `count` sin ver con el motor (`bandItems`) entre las que ninguna de arriba enseñó.
+    public static func explorePicks(_ entries: [(id: String, items: [String])], watched: Set<String>, turn: Int,
+                                    fatigue: [String: Int], count: Int = entryCount) -> [[String]] {
+        let seen = Set(watched.map { titleID(key: $0) })
+        var taken = Set<String>()
+        return entries.map { entry in
+            var once = Set<String>()
+            let fits = entry.items.filter { once.insert($0).inserted }
+                .filter { !seen.contains(titleID(key: $0)) && !taken.contains(titleID(key: $0)) }.map(ExploreKey.init)
+            let picked = bandItems(fits, taken: [], turn: turn, fatigue: fatigue, count: count).map(\.key)
+            taken.formUnion(picked.map { titleID(key: $0) })
+            return picked
+        }
+    }
 }

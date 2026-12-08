@@ -203,6 +203,7 @@ def tonight(foryou, turn: dict | None = None) -> dict:
 # otro. Disney es un candidato más (sus películas las trae la interfaz, `core/moments.js`).
 MOMENT_KEY = "momento:"  # la memoria de cada momento en las impresiones
 MOMENT_SHOWN = 10
+SIGHT_EYEBROW = "Las que nunca fallan"  # el porqué de Sight & Sound, el mismo de su lista (OE-A: opciones, no conteo)
 BIRTH_YEAR = "birth_year"  # en el estado de la TV (opcional): «Lo que veías a los 15»
 
 
@@ -227,8 +228,9 @@ def moment(foryou, turn: dict | None = None) -> dict:
     sight = items("sight-sound")
     left = _unseen(sight, watched)
     if left:
-        found["sight-sound"] = {"id": "sight-sound", "eyebrow": f"Te faltan {len(left)}", "heading": "Las mejores de la historia",
-                                "titles": left[:MOMENT_SHOWN], "progress": f"{len(sight) - len(left)} de {len(sight)}"}
+        # OE-A (8 dic 2026): opciones, no conteo (lo que falta y el avance viven solo en Colecciones).
+        found["sight-sound"] = {"id": "sight-sound", "eyebrow": SIGHT_EYEBROW, "heading": "Las mejores de la historia",
+                                "titles": left[:MOMENT_SHOWN]}
     decade = rotation.decade_of(foryou.services.state.settings().get(BIRTH_YEAR))
     if decade is not None:
         pool = [t for t in _unseen(items("1001-peliculas"), watched) if decade <= int(t[2] or 0) < decade + 10]

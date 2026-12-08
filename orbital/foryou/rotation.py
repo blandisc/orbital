@@ -178,3 +178,42 @@ def eligible_moments(*, director: bool = False, sight_sound_left: int = 0, decad
     if cahiers and turn is not None and sunday_afternoon(turn):
         out.append("cahiers-sunday")
     return out + [i for i in dict.fromkeys(extra) if i not in out]
+
+
+# ---------------------------------------------------------------- Explorar (OE-A, NS-A; Fernando, 8 dic 2026)
+ENTRY_COUNT = 6  # «unas 6 sin ver» en cada entrada de lista
+SEASON_PER_TURN = 1  # la entrada de temporada del turno (Navidad en Springfield, Las 100 de Navidad, otra que se arma sola)
+TODAY_PER_TURN = 2  # «Para hoy»: dos recetas de ánimo por turno
+SECTIONS = ("season", "today", "discover", "moment", "all-lists", "collections")  # OE-A, el orden de Explorar
+
+
+def pick_season(ids: Sequence[str], turn: int, turn_start: float, previous_start: float,
+                records: Mapping[str, Sequence[float]] | None = None) -> list[str]:
+    """Las entradas de temporada que tocan hoy rotan por turno como Descubre (`pick_lists`), una a la vez: ninguna es fija y
+    nunca sale la del turno anterior si hay otra. Lo que de verdad se mostró manda sobre la tajada de la rueda: con dos de
+    temporada, sumar las dos las empataría y saldría la misma."""
+    ids = list(dict.fromkeys(ids))
+    if len(ids) <= SEASON_PER_TURN:
+        return ids
+    records = records or {}
+    prev = _previous(ids, records, turn_start, previous_start) or set(turn_slice(ids, turn - 1, SEASON_PER_TURN))
+    fatigue = list_fatigue(records, turn_start)
+    rank = _rank(ids, turn, SEASON_PER_TURN)
+    keyed = sorted((i in prev, fatigue.get(i, 0), rank[i], n, i) for n, i in enumerate(ids))
+    return [k[-1] for k in keyed[:SEASON_PER_TURN]]
+
+
+def explore_picks(entries: Sequence[Sequence], watched: Iterable[str], turn: int, fatigue: Mapping[str, int],
+                  count: int = ENTRY_COUNT) -> list[list[str]]:
+    """«Nunca la misma película dos veces en Explorar»: las entradas ([id, [títulos]]) se arman de arriba abajo; cada una
+    elige `count` sin ver con el motor (`motor.band_items`: cansancio y revuelto del turno) entre las que ninguna entrada de
+    arriba enseñó. La primera que enseña una película se la queda."""
+    seen = {motor.title_id(w) for w in watched}
+    taken: set[str] = set()
+    out = []
+    for _, items in entries:
+        fits = [{"key": k} for k in dict.fromkeys(items) if motor.title_id(k) not in seen and motor.title_id(k) not in taken]
+        picked = [i["key"] for i in motor.band_items(fits, (), turn, dict(fatigue), count)]
+        taken.update(motor.title_id(k) for k in picked)
+        out.append(picked)
+    return out

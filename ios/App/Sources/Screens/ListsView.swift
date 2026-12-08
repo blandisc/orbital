@@ -264,6 +264,13 @@ struct ListsView: View {
         .navigationDestination(item: $demoCollection) { route in CollectionGridView(collections: collections, route: route) }
         .task { await collections.model.loadMyList() }
         .task { await env.repisa.loadWeekly() }   // «Esta semana» (la tabla, una vez al día)
+        // El cambio de turno con Explorar abierto (12:00 y 19:00): Temporada, Para hoy y Descubre traen las del turno nuevo sin
+        // salir. Fuera de la lista perezosa, para que corra aunque no se vea ninguna de ellas.
+        .task(id: env.repisa.turn?.number) {
+            guard env.repisa.turn != nil else { return }
+            do { try await Task.sleep(for: .seconds(env.repisa.secondsToTurnEnd + 1)) } catch { return }
+            await env.repisa.turnOver()
+        }
         .navigationDestination(for: PopularRoute.self) { _ in PopularGridView(model: catalog.model) }
         .task { if catalog.model.popular.isEmpty, !catalog.model.isLoading { await catalog.model.load() } }   // casi siempre ya llegó
         .navigationDestination(for: WeeklyListRoute.self) { route in WeeklyListView(id: route.id) }
@@ -300,8 +307,19 @@ struct ListsView: View {
     /// uno que aún no se ha armado (dentro de una caja, `scrollTo` no lo encontraba y «Temporadas» no bajaba).
     @ViewBuilder private var rest: some View {
                     // «Esta semana»: listas famosas que rotan y especiales de temporada (ED-B y ED-C, Fernando, 23 nov 2026).
-                    if !env.repisa.weekly.isEmpty { ExploreWeekly().modifier(SectionSpy(section: .weekly, tracker: activeSection)) }
+                    // OE-A (Fernando, 8 dic 2026), igual en la TV: Temporada, Para hoy, Descubre, el momento, «Ver todas las
+                    // listas» y Colecciones (con su avance). Ninguna película se repite entre ellas (`RepisaModel.exploreEntries`).
+                    ExploreWeekly(section: .season)
+                    ExploreWeekly(section: .today)
+                    ExploreWeekly(section: .discover).modifier(SectionSpy(section: .weekly, tracker: activeSection))
                     HomeMoment(onShown: { model.noteShown("moment", ids: $0) })   // el momento, después de «Descubre»: lejos de la saga (entre ellas, filas normales)
+                    AllListsLink()
+                    if collections.model.traktLinked {
+                        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                            DSChapterHead(label: Text("Colecciones"), symbol: "books.vertical")
+                            CollectionsCardLoader()   // su fila trae su margen: con otro aquí, empezaba más adentro que todo lo demás (22 nov 2026)
+                        }
+                    }
                     if !model.platformHubs.isEmpty { platforms.modifier(SectionSpy(section: .platforms, tracker: activeSection)) }
                     if collections.model.tmdbReady {
                         studiosSection.modifier(SectionSpy(section: .studios, tracker: activeSection))
@@ -309,13 +327,6 @@ struct ListsView: View {
                         genresSection.modifier(SectionSpy(section: .genres, tracker: activeSection))
                     }
                     awards.modifier(SectionSpy(section: .awards, tracker: activeSection))
-                    // Colecciones (la repisa del canon), entre Premios y Años (Fernando, 31 oct 2026), con el mismo rótulo.
-                    if collections.model.traktLinked {
-                        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                            DSChapterHead(label: Text("Colecciones"), symbol: "books.vertical")
-                            CollectionsCardLoader()   // su fila trae su margen: con otro aquí, empezaba más adentro que todo lo demás (22 nov 2026)
-                        }
-                    }
                     if collections.model.traktLinked { yearsSection.modifier(SectionSpy(section: .years, tracker: activeSection)) }
                     // La puerta de «Lo que ves», al final, justo antes de tus listas (Fernando, 31 oct 2026).
                     if collections.model.traktLinked {

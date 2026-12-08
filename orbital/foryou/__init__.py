@@ -135,11 +135,27 @@ class ForYou(_Home):
         watched = set(self.watched_ids()) if counts and self.trakt.linked else set()
         awards = {a["id"]: a for a in load_awards()}
         out = []
+        # OE-A (Fernando, 8 dic 2026), el orden de Explorar en las dos: Temporada (una por turno), Para hoy (dos recetas de
+        # ánimo), Descubre (dos famosas), el momento, «Ver todas las listas» y al final Colecciones, con su avance. Las
+        # entradas dan opciones, no conteo: unas 6 sin ver cada una (`picks`), y ninguna película se repite en la pantalla
+        # (`rotation.explore_picks`, de arriba abajo; la batería `tests/fixtures/motor/explorar-sin-repetir.json`).
+        out.extend(self._explore_entries(watched))
+        now_ids = {e["id"] for e in self._weekly()}
+        for entry in [e for e in self._table_lists() if e["id"] not in now_ids]:  # «Ver todas las listas» (`more`)
+            try:
+                items = self._canon(entry["id"])
+            except (*SERVICE_ERRORS, KeyError):
+                continue
+            if items:
+                words = weekly.words(entry)
+                out.append({"id": f"canon:{entry['id']}", "title": words["title"], "eyebrow": words["eyebrow"], "meta": words["source"],
+                            "family": "list", "art": weekly.art(entry), "total": len({e["imdb"] for e in items}), "seen": None,
+                            "more": True, "section": "all-lists"})
         for award_id in [*AWARD_ORDER, *(a for a in awards if a not in AWARD_ORDER)]:
             a = awards.get(award_id)
             if a:
                 ids = {w["imdb"] for w in a["winners"]}
-                out.append({"id": f"award:{award_id}", "title": a["title"], "meta": a.get("category") or "", "family": "award",
+                out.append({"section": "collections", "id": f"award:{award_id}", "title": a["title"], "meta": a.get("category") or "", "family": "award",
                             "tint": a["tint"], "kind": a["kind"], "total": len(ids), "seen": len(ids & watched) if counts else None})
         for canon_id, title, _, _total in CANON:
             try:
@@ -148,22 +164,48 @@ class ForYou(_Home):
                 continue
             if items:
                 ids = {e["imdb"] for e in items}
-                out.append({"id": f"canon:{canon_id}", "title": title, "meta": "", "family": "list", "total": len(ids),
+                out.append({"section": "collections", "id": f"canon:{canon_id}", "title": title, "meta": "", "family": "list", "total": len(ids),
                             "seen": len(ids & watched) if counts else None})
-        # «Esta semana» (weekly.py): las de temporada y las que rotan, después de las fijas. Los capítulos cuentan con tu avance.
-        # LR-A (7 dic 2026): las del turno y luego, tras «Ver todas las listas», las demás que rotan (`more`). LN-A: el porqué
-        # (`eyebrow`, turquesa), qué es (`title`) y la fuente (`meta`, dato gris).
-        now = self._weekly()
-        rest = [e for e in self._table_lists() if e["id"] not in {n["id"] for n in now}]
-        for entry, more in [*((e, False) for e in now), *((e, True) for e in rest)]:
+        return out
+
+    def _explore_entries(self, watched: set[str]) -> list[dict]:
+        """Las entradas de Explorar con sus películas (OE-A): Temporada, Para hoy, Descubre y el momento, de arriba abajo."""
+        from . import entries as entries_api
+        from . import rotation
+        turn = weekly.turn_now()
+        rows: list[tuple[dict, list[dict]]] = []
+        for entry in [*self._weekly(), *self._today_recipes()]:
             try:
                 items = self._canon(entry["id"])
             except (*SERVICE_ERRORS, KeyError):
                 continue
             if items:
-                ids = {e["imdb"] for e in items}
-                seen = len(ids & (watched | self._episodes_seen(items))) if counts else None
-                words = weekly.words(entry)
-                out.append({"id": f"canon:{entry['id']}", "title": words["title"], "eyebrow": words["eyebrow"], "meta": words["source"],
-                            "family": "list", "art": weekly.art(entry), "total": len(ids), "seen": seen, "more": more})
-        return out
+                rows.append((entry, items))
+        order = {"season": 0, "today": 1, "discover": 2}
+        rows.sort(key=lambda r: order[weekly.section_of(r[0])])
+        try:
+            moment = entries_api.moment(self, turn)
+        except Exception:  # noqa: BLE001 (el momento es de adorno: sin él, Explorar sigue)
+            moment = None
+        moment_items = [{"imdb": t[0], "kind": "movie", "title": t[1], "year": t[2]} for t in (moment or {}).get("titles") or []]
+        seen = watched | self._episodes_seen([i for _, items in rows for i in items])
+        fatigue = self.impressions.fatigue(turn["start"])
+        lists = [(e["id"], [i["imdb"] for i in items]) for e, items in rows] + ([("moment", [i["imdb"] for i in moment_items])] if moment_items else [])
+        picks = rotation.explore_picks(lists, seen, turn["number"], fatigue)
+        out = []
+        for (entry, items), ids in zip(rows, picks[:len(rows)], strict=True):
+            by_id = {i["imdb"]: i for i in items}
+            words = weekly.words(entry)
+            episodes = all(weekly.episode(i["imdb"]) for i in items)
+            out.append({"id": f"canon:{entry['id']}", "title": words["title"], "eyebrow": words["eyebrow"], "meta": words["source"],
+                        "family": "list", "art": weekly.art(entry), "total": len({i["imdb"] for i in items}), "seen": None,
+                        "unit": "capítulos" if episodes else "películas", "section": weekly.section_of(entry),
+                        "cover": bool(entry.get("cover")), "picks": [self._canon_item(by_id[k], words["title"]) for k in ids if k in by_id]})
+        if moment and moment_items and len(picks) > len(rows):
+            ids = picks[len(rows)]
+            by_id = {i["imdb"]: i for i in moment_items}
+            if ids:
+                out.append({"id": f"moment:{moment['id']}", "title": moment.get("heading") or "", "eyebrow": moment.get("eyebrow") or "",
+                            "meta": "", "family": "moment", "section": "moment", "total": len(ids), "seen": None,
+                            "picks": [self._canon_item(by_id[k], moment.get("heading") or "") for k in ids]})
+        return [e for e in out if e["picks"]]

@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    # OE-A y NS-A: Explorar con una entrada por lista (8 dic 2026).
+    "Ver la lista completa": "See the full list", "%@ capítulos": "%@ episodes",
+    "Las que nunca fallan": "The ones that never miss", "T%@ · %@": "S%@ · %@",
     # T10-1 B: el puesto del Top 10 sin IMDb lleva a Buscar (7 dic 2026).
     "%lld. %@. Buscar": "%lld. %@. Search",
     # Vista previa del control (4 dic 2026).

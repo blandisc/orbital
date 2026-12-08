@@ -143,6 +143,14 @@ public final class RepisaModel: ObservableModel {
                 if let i = weekly.firstIndex(where: { $0.id == id }) { weekly[i].items = items; weekly[i].total = items.count }
             }
         }
+        // NS-A: las de temporada que se arman solas (Temporadas de TMDB: «christmas», «halloween»), guardadas un día.
+        for list in weeklyLists where list.season != nil && list.items == nil && cached(list.id, fresh: true, ttl: 86400) == nil {
+            let found = await services.forYou.seasonItems(slug: list.season ?? "")
+            let items = found.enumerated().map { n, s in CanonCollection.Item(imdb: s.imdb, kind: s.kind, title: s.title, year: s.year, rank: n + 1) }
+            guard !items.isEmpty else { continue }
+            save(list.id, items)
+            if let i = weekly.firstIndex(where: { $0.id == list.id }) { weekly[i].items = items; weekly[i].total = items.count }
+        }
         // Nunca una tarjeta vacía: la que no llegó y no tiene copia guardada no sale.
         await loadToday(table)
         weekly.removeAll { $0.items.isEmpty }
@@ -178,9 +186,13 @@ public final class RepisaModel: ObservableModel {
         let hide: ([CanonCollection.Item]) -> [CanonCollection.Item] = { items in
             Array(items.filter { !watchedNow.contains($0.imdb) }.prefix(Self.todayCount)).enumerated().map { i, it in var x = it; x.rank = i + 1; return x }
         }
+        // OE-A (8 dic 2026): «Para hoy» son las de ánimo, dos por turno con el motor (antes, por día).
+        let now = turn ?? currentTurn()
+        let recipes = table.recipesThisTurn(turn: now, previousStart: Motor.turn(of: now.start - 1, zone: Motor.zone()).start,
+                                            records: services.forYou.impressions.records(prefix: Self.listKey))
         do { let tmdb = services.tmdb
             await withTaskGroup(of: (String, [CanonCollection.Item]?).self) { group in
-                for recipe in table.recipesToday(clock()) where cached(recipe.list.id, fresh: true, ttl: 86400) == nil {
+                for recipe in recipes where cached(recipe.list.id, fresh: true, ttl: 86400) == nil {
                     group.addTask {
                         guard let rows = try? await tmdb.discover(recipe.filter) else { return (recipe.list.id, nil) }
                         let found = await ForYou.suggestions(rows, reason: .popular, tmdb: tmdb)
@@ -190,7 +202,7 @@ public final class RepisaModel: ObservableModel {
                 for await (id, items) in group { if let items, !items.isEmpty { save(id, items) } }
             }
         }
-        let today: [(ExploreList, [CanonCollection.Item])] = table.recipesToday(clock()).compactMap { r in
+        let today: [(ExploreList, [CanonCollection.Item])] = recipes.compactMap { r in
             let items = hide(cached(r.list.id, fresh: false) ?? [])
             return items.isEmpty ? nil : (r.list, items)
         }
@@ -221,6 +233,39 @@ public final class RepisaModel: ObservableModel {
         weeklyLists.insert(contentsOf: todayLists, at: at)
         weekly.insert(contentsOf: todayItems, at: min(at, weekly.count))
     }
+
+    // MARK: Explorar (OE-A, 8 dic 2026)
+
+    /// Dónde va una entrada en Explorar: Temporada, Para hoy o Descubre.
+    public enum ExploreSection: Sendable { case season, today, discover }
+    /// Una entrada de lista: su lista, su lugar y las ~6 sin ver que eligió el motor (nunca una que ya enseñó otra de arriba).
+    public struct ExploreEntry: Identifiable, Sendable {
+        public let list: ExploreList, section: ExploreSection, picks: [CanonCollection.Item], total: Int
+        public var id: String { list.id }
+    }
+    private var exploreMemo: (key: [String], entries: [ExploreEntry])?
+
+    /// Las entradas de Explorar de arriba abajo con sus películas (`Motor.explorePicks`: lo visto no sale y ninguna película
+    /// se repite en la pantalla; el cansancio y el revuelto del turno eligen cuáles).
+    public var exploreEntries: [ExploreEntry] {
+        let lists = weeklyLists.compactMap { l in weekly.first { $0.id == l.id }.map { (l, $0) } }.filter { !$0.1.items.isEmpty }
+        let key = lists.map { "\($0.0.id):\($0.1.items.count)" } + ["w\(watched.count)", "t\(turn?.number ?? 0)"]
+        if let exploreMemo, exploreMemo.key == key { return exploreMemo.entries }
+        let start = turn?.start ?? 0
+        let picks = Motor.explorePicks(lists.map { (id: $0.0.id, items: $0.1.items.map(\.imdb)) }, watched: watched,
+                                       turn: turn?.number ?? 0, fatigue: services.forYou.impressions.fatigue(turnStart: start))
+        let entries = zip(lists, picks).map { pair, ids in
+            let (list, collection) = pair
+            let section: ExploreSection = list.dated ? .season : list.id.hasPrefix(Self.todayPrefix) ? .today : .discover
+            let byID = Dictionary(collection.items.map { ($0.imdb, $0) }, uniquingKeysWith: { a, _ in a })
+            return ExploreEntry(list: list, section: section, picks: ids.compactMap { byID[$0] }, total: collection.total)
+        }.filter { !$0.picks.isEmpty }
+        exploreMemo = (key, entries)
+        return entries
+    }
+
+    /// Lo que ya enseñan las entradas: el momento, que va abajo, elige de lo demás (nunca la misma película dos veces).
+    public var exploreTaken: Set<String> { Set(exploreEntries.flatMap { $0.picks.map(\.imdb) }) }
 
     private func savedTable(fresh: Bool) -> ExploreTable? {
         guard let data = services.caches.data(Self.tableKey), let saved = try? JSONDecoder().decode(SavedTable.self, from: data) else { return nil }

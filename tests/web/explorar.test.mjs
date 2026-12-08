@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { MORE_LISTS, repeatedPicks, SECTIONS, visibleCollections } from "../../orbital/web/js/components/showcase.js";
+import { entryCount, LIST_MORE } from "../../orbital/web/js/components/list-entry.js";
+
+// OE-A y NS-A (Fernando, 8 dic 2026): Explorar en el mismo orden en la TV y en el iPhone, y nunca la misma película dos
+// veces en la pantalla. La batería común del motor (`explorar-sin-repetir.json`) la corren pytest, swift test y node.
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+const fixture = JSON.parse(read("tests/fixtures/motor/explorar-sin-repetir.json"));
+
+test("la batería común: ninguna entrada repite una película de otra, ni lo visto, y cada una trae a lo más 6", () => {
+  const picks = fixture.cases.filter((c) => c.input.fn === "explore_picks");
+  assert.ok(picks.length >= 3);
+  for (const c of picks) {
+    const flat = c.expected.flat();
+    assert.equal(flat.length, new Set(flat).size, c.name);
+    assert.ok(!flat.some((id) => c.input.watched.includes(id)), c.name);
+    assert.ok(c.expected.every((row) => row.length <= 6), c.name);
+    c.expected.forEach((row, n) => assert.ok(row.every((id) => c.input.entries[n][1].includes(id)), c.name));
+  }
+});
+
+test("NS-A: las de temporada rotan por turno; nunca la del turno anterior", () => {
+  const dec = fixture.cases.filter((c) => c.input.fn === "pick_season" && c.name.startsWith("diciembre, turno"));
+  assert.ok(dec.length >= 3);
+  dec.slice(1).forEach((c, n) => assert.notDeepEqual(c.expected, dec[n].expected, c.name));
+  assert.equal(new Set(dec.map((c) => c.expected[0])).size, 3, "las tres de diciembre salen");
+});
+
+test("OE-A: Temporada, Para hoy, Descubre, el momento, «Ver todas las listas» y Colecciones; igual en el iPhone", () => {
+  assert.deepEqual(SECTIONS, ["season", "today", "discover", "moment", "all-lists", "collections"]);
+  const items = [
+    { id: "award:oscar", section: "collections" }, { id: "moment:x", section: "moment", picks: [] },
+    { id: "canon:afi", section: "discover", picks: [] }, { id: "canon:hoy-animo-reir", section: "today", picks: [] },
+    { id: "canon:navidad-100", section: "season", picks: [] }, { id: "canon:cahiers", more: true, section: "all-lists" },
+  ];
+  assert.deepEqual(visibleCollections(items, false).map((c) => c.id),
+    ["canon:navidad-100", "canon:hoy-animo-reir", "canon:afi", "moment:x", MORE_LISTS.id, "award:oscar"]);
+  const swift = read("ios/App/Sources/Screens/ListsView.swift");
+  const order = ["ExploreWeekly(section: .season)", "ExploreWeekly(section: .today)", "ExploreWeekly(section: .discover)", "HomeMoment(", "AllListsLink()", "CollectionsCardLoader()"]
+    .map((s) => swift.indexOf(s));
+  assert.ok(order.every((n) => n >= 0), `faltan partes de OE-A en el iPhone: ${order}`);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), "el iPhone no va en el orden de OE-A");
+});
+
+test("una entrada da opciones, no conteo: «Ver la lista completa ›» y cuántas tiene, sin «Te faltan»", () => {
+  assert.equal(LIST_MORE, "Ver la lista completa");
+  assert.equal(entryCount({ total: 299 }), "299 películas");
+  assert.equal(entryCount({ total: 14, unit: "capítulos" }), "14 capítulos");
+  assert.ok(!/Te faltan/.test(read("orbital/web/js/components/list-entry.js")));
+  assert.ok(read("ios/App/Sources/Design/ListEntry.swift").includes("Ver la lista completa"));
+  assert.ok(!/Te faltan/.test(read("orbital/foryou/entries.py")), "el momento de Sight & Sound ya no cuenta");
+});
+
+test("regla 16: una película repetida en la pantalla se detecta", () => {
+  assert.deepEqual(repeatedPicks([{ picks: [{ meta_id: "tt1" }] }, { picks: [{ meta_id: "tt2" }] }]), []);
+  assert.deepEqual(repeatedPicks([{ picks: [{ meta_id: "tt1" }] }, { picks: [{ meta_id: "tt1" }] }]), ["tt1"]);
+});

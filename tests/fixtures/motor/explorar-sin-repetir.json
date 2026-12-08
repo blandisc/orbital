@@ -1,0 +1,509 @@
+{
+ "about": {
+  "what": "Explorar (OE-A y NS-A, Fernando, 8 dic 2026). explore_picks: las entradas ([id, [títulos]]) se arman de arriba abajo y cada una elige 6 sin ver con motor.band_items (cansancio y revuelto del turno) entre las que ninguna de arriba enseñó: nunca la misma película dos veces en la pantalla. pick_season: las entradas de temporada que tocan hoy rotan por turno, una a la vez (pick_lists con count 1), nunca la del turno anterior si hay otra. La leen pytest (tests/test_rotation.py), swift test (MotorRotationFixtureTests) y node (tests/web/explorar.test.mjs).",
+  "format": {
+   "t": "segundos desde 1970 (Double en Swift); `start` y `ends` también",
+   "utc_offset": "el desfase en segundos que rige en ese `t` (no una zona): el número de día es floor((t + utc_offset) / 86400)",
+   "zone": "la zona del caso: {id (IANA), changes: [[desde, desfase], …]}; el turno usa el desfase de cada instante (su principio y su fin, el de su propio instante: la noche del cambio de horario empieza con el de antes)",
+   "turn": "{number, start}: number = día del motor × 3 + franja (mañana 0, tarde 1, noche 2), día del motor = floor((t + desfase − 5 h) / 86400); siempre sale de turn_of real",
+   "hash": "fnv_order(n, id) = FNV-1a de 64 bits sobre los bytes UTF-8 de f\"{n}:{id}\" (n en decimal, con «-» si es negativo) con la mezcla final x ^= x >> 33; x *= 0xff51afd7ed558ccd; x ^= x >> 33: el MatchDeckModel.hash del iPhone (no ChannelSchedule.fnv)",
+   "moods": "ids de la TV (laugh, scare, short, thrill), ordenados por sus bytes antes de usarlos",
+   "id": "una sola llave por título: su IMDb (meta_id, imdb o la clave «video:tt…»); sin IMDb, la clave tal cual",
+   "ties": "todo orden desempata al último por el lugar original (explícito: Swift no garantiza un orden estable)",
+   "top_cap": "en enteros: cabe un Top más si (tops + 1) × 10 <= 3 × (lugar + 1)",
+   "size": "cuántas piezas lleva el mosaico; no depende de la pantalla (la TV usa 96; la pantalla solo decide cuántas se ven)",
+   "impressions": "{id: [primera, última, veces, abierto, previa]} en segundos",
+   "expected": "igualdad exacta: mismas listas en el mismo orden",
+   "previous_start": "el principio del turno anterior (turn_of(start − 1))",
+   "list_fatigue": "motor.fatigue_level, salvo si `abierto` (cuántas veces) es mayor que 0: entonces 0"
+  }
+ },
+ "cases": [
+  {
+   "name": "sin repetir: Ciudadano Kane está en AFI 100 y en Las 1000; arriba se la queda, abajo elige otra",
+   "input": {
+    "fn": "explore_picks",
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0,
+     "previous_start": 1796605200.0,
+     "day": 20794,
+     "slot": "manana"
+    },
+    "watched": [],
+    "entries": [
+     [
+      "afi-100",
+      [
+       "tt0000100",
+       "tt0000101",
+       "tt0000102",
+       "tt0000103",
+       "tt0000104",
+       "tt0000105",
+       "tt0000106",
+       "tt0000107",
+       "tt0000108",
+       "tt0000109",
+       "tt0000110",
+       "tt0000111"
+      ]
+     ],
+     [
+      "tspdt-1000",
+      [
+       "tt0000100",
+       "tt0000103",
+       "tt0000105",
+       "tt0000200",
+       "tt0000201",
+       "tt0000202",
+       "tt0000203",
+       "tt0000204",
+       "tt0000205",
+       "tt0000206",
+       "tt0000207",
+       "tt0000208",
+       "tt0000209"
+      ]
+     ]
+    ]
+   },
+   "expected": [
+    [
+     "tt0000100",
+     "tt0000103",
+     "tt0000102",
+     "tt0000104",
+     "tt0000109",
+     "tt0000105"
+    ],
+    [
+     "tt0000203",
+     "tt0000207",
+     "tt0000209",
+     "tt0000202",
+     "tt0000204",
+     "tt0000200"
+    ]
+   ]
+  },
+  {
+   "name": "sin repetir y sin lo visto: tres entradas que comparten títulos",
+   "input": {
+    "fn": "explore_picks",
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0,
+     "previous_start": 1796605200.0,
+     "day": 20794,
+     "slot": "manana"
+    },
+    "watched": [
+     "tt0000101",
+     "tt0000200"
+    ],
+    "entries": [
+     [
+      "hoy-animo-reir",
+      [
+       "tt0000100",
+       "tt0000101",
+       "tt0000102",
+       "tt0000103",
+       "tt0000104",
+       "tt0000105",
+       "tt0000106",
+       "tt0000107"
+      ]
+     ],
+     [
+      "sight-sound",
+      [
+       "tt0000104",
+       "tt0000105",
+       "tt0000106",
+       "tt0000107",
+       "tt0000108",
+       "tt0000109",
+       "tt0000110",
+       "tt0000111",
+       "tt0000112",
+       "tt0000113",
+       "tt0000114",
+       "tt0000115"
+      ]
+     ],
+     [
+      "momento:sight-sound",
+      [
+       "tt0000100",
+       "tt0000101",
+       "tt0000102",
+       "tt0000103",
+       "tt0000104",
+       "tt0000105",
+       "tt0000106",
+       "tt0000107",
+       "tt0000108",
+       "tt0000109",
+       "tt0000110",
+       "tt0000111",
+       "tt0000112",
+       "tt0000113",
+       "tt0000114",
+       "tt0000115",
+       "tt0000116",
+       "tt0000117",
+       "tt0000118",
+       "tt0000119"
+      ]
+     ]
+    ]
+   },
+   "expected": [
+    [
+     "tt0000100",
+     "tt0000103",
+     "tt0000102",
+     "tt0000104",
+     "tt0000105",
+     "tt0000106"
+    ],
+    [
+     "tt0000114",
+     "tt0000109",
+     "tt0000112",
+     "tt0000110",
+     "tt0000107",
+     "tt0000111"
+    ],
+    [
+     "tt0000119",
+     "tt0000116",
+     "tt0000118",
+     "tt0000117",
+     "tt0000108",
+     "tt0000115"
+    ]
+   ]
+  },
+  {
+   "name": "una lista corta da lo que le queda (sin rellenar con repetidas)",
+   "input": {
+    "fn": "explore_picks",
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0,
+     "previous_start": 1796605200.0,
+     "day": 20794,
+     "slot": "manana"
+    },
+    "watched": [],
+    "entries": [
+     [
+      "a",
+      [
+       "tt0000001",
+       "tt0000002",
+       "tt0000003",
+       "tt0000004",
+       "tt0000005",
+       "tt0000006",
+       "tt0000007"
+      ]
+     ],
+     [
+      "b",
+      [
+       "tt0000001",
+       "tt0000002",
+       "tt0000003",
+       "tt0000008"
+      ]
+     ]
+    ]
+   },
+   "expected": [
+    [
+     "tt0000005",
+     "tt0000001",
+     "tt0000002",
+     "tt0000007",
+     "tt0000006",
+     "tt0000004"
+    ],
+    [
+     "tt0000008",
+     "tt0000003"
+    ]
+   ]
+  },
+  {
+   "name": "capítulos de Los Simpson (serie:temporada:episodio) y películas, sin repetir",
+   "input": {
+    "fn": "explore_picks",
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0,
+     "previous_start": 1796605200.0,
+     "day": 20794,
+     "slot": "manana"
+    },
+    "watched": [
+     "tt0096697:1:13"
+    ],
+    "entries": [
+     [
+      "simpsons-navidad",
+      [
+       "tt0096697:1:13",
+       "tt0096697:7:11",
+       "tt0096697:9:10"
+      ]
+     ],
+     [
+      "navidad-100",
+      [
+       "tt0000300",
+       "tt0000301",
+       "tt0000302",
+       "tt0000303",
+       "tt0000304",
+       "tt0000305",
+       "tt0000306",
+       "tt0000307",
+       "tt0000308",
+       "tt0000309"
+      ]
+     ],
+     [
+      "temporada:navidad",
+      [
+       "tt0000305",
+       "tt0000306",
+       "tt0000307",
+       "tt0000308",
+       "tt0000309",
+       "tt0000310",
+       "tt0000311",
+       "tt0000312",
+       "tt0000313",
+       "tt0000314"
+      ]
+     ]
+    ]
+   },
+   "expected": [
+    [
+     "tt0096697:9:10",
+     "tt0096697:7:11"
+    ],
+    [
+     "tt0000303",
+     "tt0000306",
+     "tt0000309",
+     "tt0000301",
+     "tt0000308",
+     "tt0000302"
+    ],
+    [
+     "tt0000314",
+     "tt0000312",
+     "tt0000311",
+     "tt0000307",
+     "tt0000313",
+     "tt0000310"
+    ]
+   ]
+  },
+  {
+   "name": "diciembre, turno 0: una de temporada por turno, nunca la del anterior",
+   "input": {
+    "fn": "pick_season",
+    "ids": [
+     "simpsons-navidad",
+     "navidad-100",
+     "temporada:navidad"
+    ],
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0,
+     "previous_start": 1796616000.0
+    }
+   },
+   "expected": [
+    "navidad-100"
+   ]
+  },
+  {
+   "name": "diciembre, turno 1: una de temporada por turno, nunca la del anterior",
+   "input": {
+    "fn": "pick_season",
+    "ids": [
+     "simpsons-navidad",
+     "navidad-100",
+     "temporada:navidad"
+    ],
+    "turn": {
+     "number": 62383,
+     "start": 1796666400.0,
+     "previous_start": 1796641200.0
+    }
+   },
+   "expected": [
+    "simpsons-navidad"
+   ]
+  },
+  {
+   "name": "diciembre, turno 2: una de temporada por turno, nunca la del anterior",
+   "input": {
+    "fn": "pick_season",
+    "ids": [
+     "simpsons-navidad",
+     "navidad-100",
+     "temporada:navidad"
+    ],
+    "turn": {
+     "number": 62384,
+     "start": 1796691600.0,
+     "previous_start": 1796666400.0
+    }
+   },
+   "expected": [
+    "temporada:navidad"
+   ]
+  },
+  {
+   "name": "diciembre, turno 3: una de temporada por turno, nunca la del anterior",
+   "input": {
+    "fn": "pick_season",
+    "ids": [
+     "simpsons-navidad",
+     "navidad-100",
+     "temporada:navidad"
+    ],
+    "turn": {
+     "number": 62385,
+     "start": 1796716800.0,
+     "previous_start": 1796691600.0
+    }
+   },
+   "expected": [
+    "simpsons-navidad"
+   ]
+  },
+  {
+   "name": "diciembre con memoria: la que salió el turno anterior no repite",
+   "input": {
+    "fn": "pick_season",
+    "ids": [
+     "simpsons-navidad",
+     "navidad-100",
+     "temporada:navidad"
+    ],
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0,
+     "previous_start": 1796605200.0
+    },
+    "records": {
+     "navidad-100": [
+      1796600000.0,
+      1796610000.0,
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   "expected": [
+    "simpsons-navidad"
+   ]
+  },
+  {
+   "name": "octubre, turno 0: Casita del horror, Las 100 de terror y la de terror que se arma sola",
+   "input": {
+    "fn": "pick_season",
+    "ids": [
+     "simpsons-halloween",
+     "terror-letterboxd",
+     "temporada:terror"
+    ],
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0,
+     "previous_start": 1796616000.0
+    }
+   },
+   "expected": [
+    "simpsons-halloween"
+   ]
+  },
+  {
+   "name": "octubre, turno 1: Casita del horror, Las 100 de terror y la de terror que se arma sola",
+   "input": {
+    "fn": "pick_season",
+    "ids": [
+     "simpsons-halloween",
+     "terror-letterboxd",
+     "temporada:terror"
+    ],
+    "turn": {
+     "number": 62383,
+     "start": 1796666400.0,
+     "previous_start": 1796641200.0
+    }
+   },
+   "expected": [
+    "terror-letterboxd"
+   ]
+  },
+  {
+   "name": "octubre, turno 2: Casita del horror, Las 100 de terror y la de terror que se arma sola",
+   "input": {
+    "fn": "pick_season",
+    "ids": [
+     "simpsons-halloween",
+     "terror-letterboxd",
+     "temporada:terror"
+    ],
+    "turn": {
+     "number": 62384,
+     "start": 1796691600.0,
+     "previous_start": 1796666400.0
+    }
+   },
+   "expected": [
+    "temporada:terror"
+   ]
+  },
+  {
+   "name": "dos de temporada: la que se mostró el turno anterior no repite aunque la rueda diga otra",
+   "input": {
+    "fn": "pick_season",
+    "ids": [
+     "simpsons-navidad",
+     "navidad-100"
+    ],
+    "turn": {
+     "number": 62383,
+     "start": 1796666400.0,
+     "previous_start": 1796641200.0
+    },
+    "records": {
+     "navidad-100": [
+      1796650000.0,
+      1796650000.0,
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   "expected": [
+    "simpsons-navidad"
+   ]
+  }
+ ]
+}

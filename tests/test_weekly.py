@@ -17,8 +17,17 @@ def test_la_tabla_del_repositorio_se_lee():
 def test_las_de_temporada_salen_en_su_temporada_y_primero():
     table = weekly.local_table()
     october = [e["id"] for e in weekly.this_week(table, date(2026, 10, 15))]
-    assert october[0] == "simpsons-halloween"
+    assert october[0] in ("simpsons-halloween", "terror-letterboxd", "temporada-terror")  # NS-A: una por turno, primero
     assert "simpsons-navidad" not in october
+    # NS-A (8 dic 2026): ninguna es fija; en diciembre rotan Navidad en Springfield, Las 100 de Navidad y la que se arma sola.
+    seen, before = set(), None
+    for n in range(62000, 62012):
+        turn = {"number": n, "start": n * 28800.0, "previous_start": n * 28800.0 - 28800}
+        first = weekly.this_week(table, date(2026, 12, 8), turn)[0]["id"]
+        assert first != before
+        seen.add(first)
+        before = first
+    assert seen == {"simpsons-navidad", "navidad-100", "temporada-navidad"}
     assert "simpsons-navidad" in [e["id"] for e in weekly.this_week(table, date(2027, 1, 3))]  # cruza el año
     assert not any(weekly.dated(e) for e in weekly.this_week(table, date(2026, 11, 23)))
 

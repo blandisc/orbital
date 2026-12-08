@@ -8,42 +8,32 @@ import OrbitalModels
 /// colección, la misma pantalla que Criterion o el Top 250. Sin tabla ni copia guardada, la sección no sale.
 struct ExploreWeekly: View {
     @Environment(AppEnvironment.self) private var env
+    /// OE-A (Fernando, 8 dic 2026): Explorar va Temporada, Para hoy, Descubre, el momento, «Ver todas las listas» y Colecciones,
+    /// igual en la TV. Cada parte es una de estas: sus entradas de lista (`ListEntry`; la de Navidad en Springfield, su portada
+    /// `SeasonCover`, NS-A), con sus películas sin repetir ninguna en la pantalla (`RepisaModel.exploreEntries`).
+    let section: RepisaModel.ExploreSection
 
-    /// DS-A · DS-B (Fernando, 4 dic 2026): «Descubre» son tiras de ~10 pósters que se deslizan; tocar el encabezado abre la
-    /// colección entera. Cada tira entra con su emblema y su nombre (DS-A); las de temporada y de premios llevan además un
-    /// fondo de ambiente de orilla a orilla con su color (DS-B). Ya no hay tarjetas con palomitas en blanco y negro.
     var body: some View {
         let model = env.repisa
         let _ = model.track()
-        let ready = model.weekly.filter { !$0.items.isEmpty }   // nunca una tira vacía mientras llegan sus pósters
-        // Del rótulo a la primera tira, `titleToContent`; entre tiras, siempre `betweenSubsections`, con fondo o sin él.
-        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-            DSChapterHead(label: CollectionSection.weekly.title, symbol: CollectionSection.weekly.symbol)
-            VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
-                ForEach(ready, id: \.id) { collection in strip(collection) }
-                // LR-A: al final de Descubre siempre queda «Ver todas las listas» (las que no tocan en este turno, también).
-                if !model.wheelLists.isEmpty {
-                    NavigationLink(value: AllListsRoute()) {
-                        HStack(spacing: DS.Space.s2) {
-                            Text("Ver todas las listas").recipe(.label, color: DS.accent)
-                            Image(systemName: "chevron.right").font(DS.TextRecipe.label.font).foregroundStyle(DS.accent).accessibilityHidden(true)
-                        }
-                        .padding(.horizontal, DS.Space.gutter)
-                        .frame(minHeight: DS.Size.touchTarget, alignment: .leading)
-                        .contentShape(Rectangle())
+        let entries = model.exploreEntries.filter { $0.section == section }
+        if !entries.isEmpty {
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                switch section {
+                case .season: EmptyView()   // la de temporada trae su porqué («Cada diciembre», «Para esta temporada»)
+                case .today: DSChapterHead(label: Text("Para hoy"), symbol: CollectionSection.weekly.symbol)
+                case .discover: DSChapterHead(label: CollectionSection.weekly.title, symbol: CollectionSection.weekly.symbol)
+                }
+                VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
+                    ForEach(entries) { entry in
+                        if entry.list.cover == true { SeasonCover(entry: entry) } else { ListEntry(entry: entry) }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("weekly-all-lists")
                 }
             }
-        }
-        // Lo que estuvo en pantalla cansa para el siguiente turno si no lo abres (LR-A).
-        .onAppear { model.noteListsShown(ready.map(\.id)) }
-        // El turno cambia con Explorar abierto (a las 12:00 y a las 19:00): las listas del turno nuevo sin salir.
-        .task(id: model.turn?.number) {
-            guard model.turn != nil else { return }
-            do { try await Task.sleep(for: .seconds(model.secondsToTurnEnd + 1)) } catch { return }
-            await model.turnOver()
+            // Lo que estuvo en pantalla cansa para el siguiente turno si no lo abres (LR-A).
+            .onAppear { model.noteListsShown(entries.map(\.id)) }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("explore-\(String(describing: section))")
         }
     }
 
@@ -58,78 +48,44 @@ struct ExploreWeekly: View {
         }
     }
 
-    /// Temporadas (Navidad, Halloween…) y premios: con ambiente (DS-B). Lo demás, solo con su emblema (DS-A).
-    static func hasAmbient(art: String, id: String) -> Bool {
-        DS.Collections.season(art) != DS.Collections.studio || DS.Collections.awardWords.contains { id.lowercased().contains($0) }
-    }
-
     /// La imagen de un capítulo («serie:temporada:episodio»), la misma fuente que el resto de los capítulos.
     static func still(_ item: CanonCollection.Item) -> String? {
         let parts = item.imdb.split(separator: ":")
         guard parts.count == 3 else { return nil }
         return "https://episodes.metahub.space/\(parts[0])/\(parts[1])/\(parts[2])/w780.jpg"
     }
-
-    private func strip(_ collection: CanonCollection) -> some View {
-        let list = env.repisa.weeklyList(collection.id)
-        let words = list?.words(env.services.appSettings.uiLanguage)
-        let name = words?.title ?? collection.id
-        let art = DS.Collections.art(list?.art, id: collection.id)
-        let award = DS.Collections.awardWords.contains { collection.id.lowercased().contains($0) }
-        let tint = award ? DS.Collections.gold : DS.Collections.artTint(art)
-        let ambient = Self.hasAmbient(art: art, id: collection.id)
-        return VStack(alignment: .leading, spacing: DS.Space.s2) {
-            NavigationLink(value: WeeklyListRoute(id: collection.id)) {
-                HStack(spacing: DS.Space.s2) {
-                    CollectionIconEmblem(slug: art, name: name, size: DS.Collections.stripEmblem, glow: tint)
-                    Self.header(words, list: list, fallback: name)
-                    Spacer(minLength: DS.Space.s2)
-                    Text("Ver las \(String(collection.total))").recipe(.label, color: DS.accent).fixedSize()
-                }
-                .padding(.horizontal, DS.Space.gutter)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .simultaneousGesture(TapGesture().onEnded { env.repisa.noteListOpened(collection.id) })
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: DS.Space.s2) {
-                    ForEach(collection.items.prefix(DS.Collections.stripShown)) { item in
-                        if let still = Self.still(item) {
-                            // Un capítulo (los especiales de Los Simpson): su imagen y su nombre, no el póster de la serie repetido.
-                            TitleNavigationLink(route: RepisaCollectionView.titleRoute(item)) {
-                                StillCard(title: item.title, art: still, data: item.year.map { [String($0)] } ?? [], fallback: item.poster)   // no-es-título: el nombre de un capítulo de la colección, no el de la serie
-                            }
-                            .buttonStyle(.plain)
-                        } else {
-                            TitleLink(route: RepisaCollectionView.titleRoute(item), detail: item.year.map { Text(verbatim: String($0)) })
-                        }
-                    }
-                }
-                .scrollTargetLayout()
-                .environment(\.posterCaptions, false)
-            }
-            .rowEdge(.bleeds)
-            .contentMargins(.horizontal, DS.Space.gutter, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .pagingArrows()
-            .edgeBump()
-        }
-        .background {
-            if ambient {
-                // DS-B: el color de la temporada o el dorado del premio, de arriba hacia el fondo, de orilla a orilla. El fondo
-                // sale por fuera de la tira sin moverla: el hueco entre tiras es el mismo con fondo o sin él.
-                LinearGradient(colors: [tint.opacity(DS.Collections.ambientTop), tint.opacity(DS.Collections.ambientBottom)],
-                               startPoint: .top, endPoint: .bottom)
-                    .padding(.vertical, -DS.Collections.ambientBleed)
-            }
-        }
-        .accessibilityIdentifier("weekly-strip-\(collection.id)")
-    }
 }
 
 /// «Ver todas las listas» (LR-A, 7 dic 2026): las ocho que rotan, con su porqué, qué son y su fuente. Tocar una la abre aunque
 /// no toque en este turno.
 struct AllListsRoute: Hashable {}
+
+/// «Ver todas las listas» (OE-A: después del momento y antes de Colecciones). El cambio de turno vive en `ListsView`, fuera de
+/// la lista perezosa (aquí abajo no corría si no habías bajado hasta él).
+struct AllListsLink: View {
+    @Environment(AppEnvironment.self) private var env
+
+    var body: some View {
+        let model = env.repisa
+        let _ = model.track()
+        Group {
+            if !model.wheelLists.isEmpty {
+                NavigationLink(value: AllListsRoute()) {
+                    HStack(spacing: DS.Space.s2) {
+                        Text("Ver todas las listas").recipe(.label, color: DS.accent)
+                        Image(systemName: "chevron.right").font(DS.TextRecipe.label.font).foregroundStyle(DS.accent).accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, DS.Space.gutter)
+                    .frame(minHeight: DS.Size.touchTarget, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("weekly-all-lists")
+            }
+        }
+
+    }
+}
 
 struct AllListsView: View {
     @Environment(AppEnvironment.self) private var env

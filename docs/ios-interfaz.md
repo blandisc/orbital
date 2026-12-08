@@ -1994,6 +1994,17 @@ el final del gesto no cuenta como otro gesto. Tocar una carta abre lo que muestr
 `DesignRulesTests.testVideoModeChangesDoNotAnimateOnTheirOwn`, `PlayerPinchUITests` y `testBecauseCardOpensItsTitle`
 (Fernando, 1 dic 2026).
 
+## Explorar: una entrada por lista, sin repetir (OE-A y NS-A, 8 dic 2026)
+
+- **Regla (regla 16):** una película nunca sale dos veces en la misma pantalla de Explorar; la entrada de más arriba se la
+  queda y las de abajo eligen otra de su lista. Lo prueban `MotorRotationFixtureTests.testExplorarSinRepetir`,
+  `tests/test_rotation.py::test_explore_fixture` y `tests/web/explorar.test.mjs` con la batería común
+  `tests/fixtures/motor/explorar-sin-repetir.json`.
+- El orden, igual en la TV: Temporada (una por turno entre las de fechas que tocan: Navidad en Springfield con su portada
+  `SeasonCover`, Las 100 de Navidad y la que se arma sola con Temporadas de TMDB), Para hoy (dos recetas de ánimo por turno),
+  Descubre (dos famosas por turno), el momento, «Ver todas las listas» y Colecciones (el único lugar con avance).
+- Cada lista entra con `ListEntry`: porqué, qué es, fuente, ~6 sin ver y «Ver la lista completa ›» con cuántas tiene.
+
 ## Una sola manera de armar una fila (3 dic 2026)
 
 Fernando eligió EC-A, NM-A, DT-A, TM-A y FR-A («vamos con tus recomendaciones»). Una fila nueva no se diseña: se llena.

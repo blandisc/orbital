@@ -58,8 +58,12 @@ extension DemoHTTPClient {
                  "source": .string(source), "mdblist": .string("demo/\(id)"), "art": .string(art)]
             }
             return json(["rotate": 2, "lists": [
-                ["id": "simpsons-navidad", "title": "Navidad Simpson", "full": "Los Simpson en Navidad", "about": "Los capítulos de Navidad, desde el primero de todos",
-                 "from": "01-01", "to": "12-31", "items": .array(xmas), "art": "navidad"],
+                // NS-A (8 dic 2026): la portada de Navidad en Springfield y Las 100 de Navidad rotan por turno (todo el año en la demo).
+                ["id": "simpsons-navidad", "eyebrow": "Cada diciembre", "title": "Navidad en Springfield", "full": "Los Simpson en Navidad",
+                 "about": "Los capítulos de Navidad, desde el primero de todos", "from": "01-01", "to": "12-31", "items": .array(xmas), "art": "navidad", "cover": true],
+                ["id": "navidad-100", "eyebrow": "Para esta temporada", "title": "Las 100 de Navidad", "full": "Las 100 mejores de Navidad",
+                 "about": "Clásicos navideños según la crítica", "source": "Clásicos navideños según la crítica", "from": "01-01", "to": "12-31",
+                 "mdblist": "demo/navidad-100", "art": "familia"],
                 famous("sight-sound", "Las que nunca fallan", "Las mejores de la historia", "Sight & Sound, 1639 críticos", "drama"),
                 famous("sight-sound-directores", "Lo que ven los que hacen cine", "Las favoritas de los directores", "Sight & Sound 2022", "drama"),
                 famous("tspdt-1000", "Para ir de una en una", "Mil películas esenciales", "They Shoot Pictures", "misterio"),
@@ -68,10 +72,19 @@ extension DemoHTTPClient {
                 famous("cahiers", "Lo que eligió la crítica francesa", "Las mejores de cada año", "Cahiers du Cinéma", "romance"),
                 famous("1001-peliculas", "Antes de que se acabe el tiempo", "1001 que hay que ver", "El libro de Schneider", "aventura"),
                 famous("afi-100", "Lo mejor de Hollywood", "Las 100 clásicas de Estados Unidos", "AFI, 2007", "accion"),
+            ], "recipes": [   // OE-A: «Para hoy», dos de ánimo por turno (con `-demo-tmdb` traen títulos)
+                ["id": "animo-reir", "title": "Para reírte a carcajadas", "about": "Comedia pura, sin dramas", "art": "comedia", "filter": ["format": "movie", "genres": ["comedia"]]],
+                ["id": "animo-familia", "title": "Para toda la familia", "about": "Para verla con los niños", "art": "familia", "filter": ["format": "movie", "genres": ["familia"]]],
+                ["id": "animo-ideas", "title": "Para pensar un rato", "about": "Ideas grandes", "art": "ciencia-ficcion", "filter": ["format": "movie", "genres": ["ciencia-ficcion"]]],
             ]])
         }
         if url.host == "mdblist.com" {
-            return json(.array(titles.filter { $0.kind == "movie" }.map { ["imdb_id": .string($0.imdb), "title": .string($0.title), "mediatype": "movie", "release_year": .int($0.year)] }))
+            // OE-A: cada lista trae doce de `demoIMDb` desde su propio lugar (se enciman con las de al lado: así se ve que Explorar
+            // nunca repite una película entre entradas).
+            let pool = Self.demoCanon, start = abs(url.path.unicodeScalars.reduce(0) { $0 &* 31 &+ Int($1.value) }) % pool.count
+            return json(.array((0..<12).map { pool[(start + $0) % pool.count] }.enumerated().map { i, t in
+                ["imdb_id": .string(t.0), "title": .string(t.1), "mediatype": "movie", "release_year": .int(2000 + i)]
+            }))
         }
         guard url.host == "api.trakt.tv" else { return nil }
         let path = url.path, kind = path.hasPrefix("/movies/") ? "movie" : "series", key = kind == "movie" ? "movie" : "show"
@@ -90,6 +103,20 @@ extension DemoHTTPClient {
         }
         return nil
     }
+
+    /// Las listas famosas de la demo (OE-A): cuarenta clásicos de verdad (sus pósters salen de metahub).
+    static let demoCanon: [(String, String)] = [
+        ("tt0111161", "Sueño de fuga"), ("tt0068646", "El padrino"), ("tt0071562", "El padrino II"), ("tt0468569", "Batman: El caballero de la noche"),
+        ("tt0050083", "12 hombres en pugna"), ("tt0108052", "La lista de Schindler"), ("tt0167260", "El retorno del rey"), ("tt0110912", "Tiempos violentos"),
+        ("tt0060196", "El bueno, el malo y el feo"), ("tt0137523", "El club de la pelea"), ("tt0109830", "Forrest Gump"), ("tt1375666", "El origen"),
+        ("tt0080684", "El imperio contraataca"), ("tt0133093", "Matrix"), ("tt0099685", "Buenos muchachos"), ("tt0073486", "Atrapado sin salida"),
+        ("tt0114369", "Seven"), ("tt0038650", "¡Qué bello es vivir!"), ("tt0047478", "Los siete samuráis"), ("tt0102926", "El silencio de los inocentes"),
+        ("tt0120815", "Rescatando al soldado Ryan"), ("tt0317248", "Ciudad de Dios"), ("tt0118799", "La vida es bella"), ("tt0245429", "El viaje de Chihiro"),
+        ("tt0120689", "Milagros inesperados"), ("tt0076759", "La guerra de las galaxias"), ("tt0816692", "Interestelar"), ("tt0054215", "Psicosis"),
+        ("tt0034583", "Casablanca"), ("tt0033467", "El ciudadano Kane"), ("tt0052357", "Vértigo"), ("tt0062622", "2001: Odisea del espacio"),
+        ("tt0043014", "El ocaso de una vida"), ("tt0057012", "Dr. Insólito"), ("tt0081505", "El resplandor"), ("tt0078788", "Apocalipsis ahora"),
+        ("tt0082971", "Los cazadores del arca perdida"), ("tt0095327", "La tumba de las luciérnagas"), ("tt0056172", "Lawrence de Arabia"), ("tt0053125", "Intriga internacional"),
+    ]
 
     /// Real-Debrid de mentira (`-demo-rd`): `GET /rest/1.0/user` con la cuenta que se pidió.
     static func realDebridDemo(_ url: URL) -> HTTPResponse? {

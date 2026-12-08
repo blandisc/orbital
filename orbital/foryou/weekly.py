@@ -47,16 +47,52 @@ def this_week(table: dict, today: date, turn: dict | None = None, records: dict 
     (`rotation.pick_lists`: por turno, nunca la misma del turno anterior; con `records`, la que se mostró y no abriste baja).
     `turn`: {number, start, previous_start} (`turn_now`); sin él, el de ahora en la zona de la TV."""
     lists = [e for e in table.get("lists") or [] if isinstance(e, dict) and e.get("id")]
-    seasonal = [e for e in lists if dated(e) and in_season(e, today)]
+    turn = turn or turn_now()
+    seasonal = season(table, today, turn, records)
     wheel = [e for e in lists if not dated(e)]
     rotate = int(table.get("rotate") or 0)
     if not wheel or rotate <= 0:
         return seasonal
-    turn = turn or turn_now()
     picked = rotation.pick_lists([e["id"] for e in wheel], turn["number"], turn["start"], turn["previous_start"], records,
                                  count=rotate)
     by_id = {e["id"]: e for e in wheel}
     return seasonal + [by_id[i] for i in picked]
+
+
+def season(table: dict, today: date, turn: dict, records: dict | None = None) -> list[dict]:
+    """Temporada (NS-A, 8 dic 2026: «ninguna entrada estática»): de las de fechas que van hoy, una por turno con el motor
+    (`rotation.pick_season`), nunca la del turno anterior si hay otra. La misma cuenta que el iPhone (`ExploreTable.season`)."""
+    lists = [e for e in table.get("lists") or [] if isinstance(e, dict) and e.get("id") and dated(e) and in_season(e, today)]
+    picked = rotation.pick_season([e["id"] for e in lists], turn["number"], turn["start"], turn["previous_start"], records)
+    by_id = {e["id"]: e for e in lists}
+    return [by_id[i] for i in picked]
+
+
+TODAY_PREFIX = "hoy-"  # el id de una receta como lista, como el iPhone (`ExploreRecipe.list`)
+MOOD_PREFIX = "animo-"
+
+
+def recipe_list(recipe: dict) -> dict:
+    """Una receta como lista: su nombre es el porqué y su «de qué se trata», qué es (LN-A, como el iPhone)."""
+    return {"id": TODAY_PREFIX + recipe["id"], "eyebrow": recipe.get("title") or "", "title": recipe.get("about") or "",
+            "source": "", "art": recipe.get("art"), "filter": recipe.get("filter") or {}}
+
+
+def today_recipes(table: dict, turn: dict, records: dict | None = None) -> list[dict]:
+    """«Para hoy» (OE-A, 8 dic 2026): las recetas de ánimo («animo-…»), dos por turno con el motor (`rotation.pick_lists`),
+    nunca una del turno anterior. La misma cuenta que el iPhone (`ExploreTable.recipesThisTurn`)."""
+    moods = [recipe_list(r) for r in table.get("recipes") or [] if isinstance(r, dict) and str(r.get("id", "")).startswith(MOOD_PREFIX)]
+    picked = rotation.pick_lists([m["id"] for m in moods], turn["number"], turn["start"], turn["previous_start"], records,
+                                 count=rotation.TODAY_PER_TURN)
+    by_id = {m["id"]: m for m in moods}
+    return [by_id[i] for i in picked]
+
+
+def section_of(entry: dict) -> str:
+    """Dónde va una entrada en Explorar (OE-A): «season», «today» o «discover»."""
+    if dated(entry):
+        return "season"
+    return "today" if str(entry.get("id", "")).startswith(TODAY_PREFIX) else "discover"
 
 
 def turn_now(now: float | None = None) -> dict:

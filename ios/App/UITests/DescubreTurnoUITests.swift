@@ -21,7 +21,8 @@ final class DescubreTurnoUITests: XCTestCase {
     }
 
     private var strips: XCUIElementQuery {
-        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'weekly-strip-'"))
+        // OE-A (8 dic 2026): las de Descubre son entradas de lista (`list-entry-<id>`); sin las de temporada ni las de «Para hoy».
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'list-entry-' AND NOT identifier CONTAINS 'navidad' AND NOT identifier CONTAINS 'hoy-'"))
     }
 
     private func stripIDs() -> [String] {

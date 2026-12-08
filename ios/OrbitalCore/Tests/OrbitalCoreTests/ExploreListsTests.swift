@@ -27,7 +27,7 @@ final class ExploreListsTests: XCTestCase {
         let canon = Set(Canon.lists.map(\.id) + Canon.awards().map(\.id))
         for list in table.lists {
             XCTAssertFalse(canon.contains(list.id), "\(list.id) choca con una colección")
-            let sources = [list.mdblist != nil, list.trakt != nil, list.items != nil].filter { $0 }.count
+            let sources = [list.mdblist != nil, list.trakt != nil, list.items != nil, list.season != nil].filter { $0 }.count
             XCTAssertEqual(sources, 1, "\(list.id): una sola fuente")
             if let s = list.mdblist ?? list.trakt { XCTAssertEqual(s.split(separator: "/").count, 2, "\(list.id): usuario/lista") }
             XCTAssertEqual(list.from == nil, list.to == nil, "\(list.id): las dos fechas o ninguna")
@@ -72,10 +72,18 @@ final class ExploreListsTests: XCTestCase {
     func testLasDeTemporadaSalenEnSuTemporadaYPrimero() throws {
         let table = try repoTable()
         let october = thisTurn(table, day("2026-10-15")).map(\.id)
-        XCTAssertEqual(october.first, "simpsons-halloween")
+        XCTAssertTrue(["simpsons-halloween", "terror-letterboxd", "temporada-terror"].contains(october.first ?? ""))
         XCTAssertFalse(october.contains("simpsons-navidad"))
+        // NS-A (8 dic 2026): ninguna es fija; una por turno, nunca la del turno anterior, y en unos turnos salen las tres.
         // Cruza el año: del 1 de diciembre al 6 de enero.
-        XCTAssertTrue(thisTurn(table, day("2027-01-03")).map(\.id).contains("simpsons-navidad"))
+        var seen = Set<String>(), before: String?
+        for n in 62000..<62012 {
+            let first = thisTurn(table, day("2027-01-03"), turn: n).first { $0.dated }?.id
+            XCTAssertNotEqual(first, before)
+            if let first { seen.insert(first) }
+            before = first
+        }
+        XCTAssertEqual(seen, ["simpsons-navidad", "navidad-100", "temporada-navidad"])
         XCTAssertFalse(thisTurn(table, day("2026-11-23")).contains { $0.dated })
     }
 

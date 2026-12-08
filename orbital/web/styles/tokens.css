@@ -43,6 +43,7 @@
   --palette-pad-red: #e2514a;
   --palette-pad-blue: #4a8ae8;
   --palette-pad-yellow: #eec03a;
+  --palette-simpsons-yellow: #ffd91f; /* el amarillo de Los Simpson (DS.Simpsons.amarillo del iPhone): la portada NS-A */
 
   /* Espaciado (múltiplos de 4 px a 16 px/rem) */
   --space-1: .25rem;
@@ -309,6 +310,7 @@
   /* TM-A (3 dic 2026, como DS.Poster del iPhone): tres tamaños de tarjeta de contenido, nada más. Póster (filas como Mi lista),
      paisaje («A continuación», la saga) y destacado (las filas de Películas y series). Las consolas van aparte. */
   --card-poster: 9.6rem;
+  --list-entry-poster: 6.4rem; /* los pósters de una entrada de lista (OE-A): seis caben a lo ancho de Colecciones */
   --card-landscape: 11.6rem;
   --card-featured: 12.6rem;
   --card-game: 10rem; /* aparte: las portadas de juegos (Juegos y «los demás de su consola»), como las consolas */

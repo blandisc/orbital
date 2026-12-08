@@ -1,5 +1,5 @@
 {
- "_": "Las listas de «Descubre» en Explorar (iPhone, iPad, Mac y la TV). Las que tienen fechas (MM-DD, de from a to) salen en su temporada y van primero; las demás rotan con el motor (LR-A, 7 dic 2026): «rotate» por turno (mañana, tarde y noche), nunca la misma del turno anterior, y la que se muestra y no abres baja. Cada lista que rota lleva su porqué («eyebrow», en turquesa), qué es («title») y su fuente («source», dato gris) (LN-A). Una lista sale de MDBList («usuario/lista»), de Trakt («trakt»: «usuario/lista») o va escrita aquí («items»: id de IMDb, o «serie:temporada:episodio» para un capítulo). «art» es el ícono y el color de su tarjeta (uno de Temporadas o Géneros: halloween, navidad, terror, drama…). Cambiar esta tabla en main cambia Explorar en un día, sin instalar nada. Ver docs/producto/explorar-listas-2026-11-23/. «en» lleva el nombre, el completo y el «de qué se trata» en inglés, para quien usa la app en inglés. Las recetas «animo-…» son grupos por ánimo («Para cuando andas triste»): cada día sale primero una de ellas y luego las demás (Fernando, 26 nov 2026).",
+ "_": "Las listas de «Descubre» en Explorar (iPhone, iPad, Mac y la TV). Las que tienen fechas (MM-DD, de from a to) salen en su temporada y van primero; las demás rotan con el motor (LR-A, 7 dic 2026): «rotate» por turno (mañana, tarde y noche), nunca la misma del turno anterior, y la que se muestra y no abres baja. Cada lista que rota lleva su porqué («eyebrow», en turquesa), qué es («title») y su fuente («source», dato gris) (LN-A). Una lista sale de MDBList («usuario/lista»), de Trakt («trakt»: «usuario/lista») o va escrita aquí («items»: id de IMDb, o «serie:temporada:episodio» para un capítulo). «art» es el ícono y el color de su tarjeta (uno de Temporadas o Géneros: halloween, navidad, terror, drama…). Cambiar esta tabla en main cambia Explorar en un día, sin instalar nada. Ver docs/producto/explorar-listas-2026-11-23/. «en» lleva el nombre, el completo y el «de qué se trata» en inglés, para quien usa la app en inglés. Las recetas «animo-…» son grupos por ánimo («Para cuando andas triste»): cada día sale primero una de ellas y luego las demás (Fernando, 26 nov 2026). OE-A y NS-A (8 dic 2026): Explorar va Temporada (una por turno entre las de fechas que tocan; «cover» es una portada propia, «season» una que se arma sola con Temporadas de TMDB), Para hoy (dos recetas «animo-…» por turno), Descubre (dos por turno), el momento, «Ver todas las listas» y Colecciones; ninguna película se repite en la pantalla.",
  "rotate": 2,
  "lists": [
   {
@@ -10,7 +10,8 @@
    "en": {
     "title": "Treehouse of Horror",
     "full": "The Simpsons: Treehouse of Horror",
-    "about": "Every Halloween special, from the first to the newest"
+    "about": "Every Halloween special, from the first to the newest",
+    "eyebrow": "Every October"
    },
    "from": "10-01",
    "to": "10-31",
@@ -232,17 +233,20 @@
      "year": 2024
     }
    ],
-   "art": "halloween"
+   "art": "halloween",
+   "eyebrow": "Cada octubre",
+   "cover": true
   },
   {
    "id": "simpsons-navidad",
-   "title": "Navidad Simpson",
+   "title": "Navidad en Springfield",
    "full": "Los Simpson en Navidad",
    "about": "Los capítulos de Navidad, desde el primero de todos",
    "en": {
-    "title": "Simpsons Christmas",
+    "title": "Christmas in Springfield",
     "full": "The Simpsons at Christmas",
-    "about": "The Christmas episodes, starting with the very first"
+    "about": "The Christmas episodes, starting with the very first",
+    "eyebrow": "Every December"
    },
    "from": "12-01",
    "to": "01-06",
@@ -332,7 +336,9 @@
      "year": 2020
     }
    ],
-   "art": "navidad"
+   "art": "navidad",
+   "eyebrow": "Cada diciembre",
+   "cover": true
   },
   {
    "id": "terror-letterboxd",
@@ -342,12 +348,15 @@
    "en": {
     "title": "Top 100 horror",
     "full": "The 100 best horror films",
-    "about": "The best of the genre according to Letterboxd"
+    "about": "The best of the genre according to Letterboxd",
+    "eyebrow": "For the season"
    },
    "from": "10-01",
    "to": "10-31",
    "mdblist": "smccrack/letterboxd-100-best-horror-movies",
-   "art": "terror"
+   "art": "terror",
+   "eyebrow": "Para esta temporada",
+   "source": "Letterboxd"
   },
   {
    "id": "navidad-100",
@@ -357,12 +366,51 @@
    "en": {
     "title": "Top 100 Christmas",
     "full": "The 100 best Christmas films",
-    "about": "Holiday classics according to critics"
+    "about": "Holiday classics according to critics",
+    "eyebrow": "For the season"
    },
    "from": "12-01",
    "to": "01-06",
    "mdblist": "hthighway/movie-100-best-christmas-films",
-   "art": "familia"
+   "art": "familia",
+   "eyebrow": "Para esta temporada",
+   "source": "Clásicos navideños según la crítica"
+  },
+  {
+   "id": "temporada-terror",
+   "eyebrow": "Para esta temporada",
+   "title": "Terror que no has visto",
+   "full": "Terror que no has visto",
+   "about": "Lo de Halloween que te falta, armado solo",
+   "source": "Lo que no has visto de la temporada",
+   "en": {
+    "eyebrow": "For the season",
+    "title": "Horror you haven't seen",
+    "full": "Horror you haven't seen",
+    "about": "The Halloween ones you're missing, picked for you"
+   },
+   "from": "10-01",
+   "to": "10-31",
+   "season": "halloween",
+   "art": "halloween"
+  },
+  {
+   "id": "temporada-navidad",
+   "eyebrow": "Clásicos de diciembre",
+   "title": "Navidad que no has visto",
+   "full": "Navidad que no has visto",
+   "about": "Las de Navidad que te faltan, armadas solas",
+   "source": "Lo que no has visto de la temporada",
+   "en": {
+    "eyebrow": "December classics",
+    "title": "Christmas you haven't seen",
+    "full": "Christmas you haven't seen",
+    "about": "The Christmas ones you're missing, picked for you"
+   },
+   "from": "12-01",
+   "to": "01-06",
+   "season": "navidad",
+   "art": "navidad"
   },
   {
    "id": "sight-sound",
@@ -1393,9 +1441,9 @@
    }
   },
   {
-   "id": "ciencia-ficcion",
-   "title": "Ciencia ficción para pensar",
-   "about": "Ideas grandes, de las que te quedas pensando",
+   "id": "animo-ideas",
+   "title": "Para pensar un rato",
+   "about": "Ideas grandes",
    "art": "ciencia-ficcion",
    "filter": {
     "format": "movie",
@@ -1406,9 +1454,9 @@
     "sort": "rating"
    },
    "en": {
-    "title": "Sci-fi to think about",
+    "title": "To think for a while",
     "full": "Sci-fi to think about",
-    "about": "Big ideas that stay with you"
+    "about": "Big ideas"
    }
   },
   {
@@ -1584,9 +1632,9 @@
    }
   },
   {
-   "id": "familia",
-   "title": "Para ver en familia",
-   "about": "Que gustan a chicos y grandes",
+   "id": "animo-familia",
+   "title": "Para toda la familia",
+   "about": "Para verla con los niños",
    "art": "familia",
    "filter": {
     "format": "movie",
@@ -1596,9 +1644,9 @@
     "minRating": 7.0
    },
    "en": {
-    "title": "Family night",
+    "title": "For the whole family",
     "full": "Family night",
-    "about": "Loved by kids and grown-ups"
+    "about": "To watch with the kids"
    }
   },
   {

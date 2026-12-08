@@ -87,6 +87,17 @@
         }
       }
     },
+    "%@ capítulos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ episodes"
+          }
+        }
+      }
+    },
     "%@ contestó algo raro. Intenta otra vez.": {
       "localizations": {
         "en": {
@@ -20749,6 +20760,17 @@
         }
       }
     },
+    "Las que nunca fallan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ones that never miss"
+          }
+        }
+      }
+    },
     "Las series se marcan por capítulo en su ficha": {
       "extractionState": "manual",
       "localizations": {
@@ -37344,6 +37366,17 @@
         }
       }
     },
+    "T%@ · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S%@ · %@"
+          }
+        }
+      }
+    },
     "T%lld": {
       "extractionState": "manual",
       "localizations": {
@@ -45405,6 +45438,17 @@
         }
       }
     },
+    "Ver la lista completa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the full list"
+          }
+        }
+      }
+    },
     "Ver la que sigue": {
       "extractionState": "manual",
       "localizations": {
@@ -45445,17 +45489,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Next story"
-          }
-        }
-      }
-    },
-    "Ver las %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See all %@"
           }
         }
       }
