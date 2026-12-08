@@ -438,6 +438,7 @@
   --row-glyph: var(--icon-md);
   /* Regla 16: un texto de un renglón se achica hasta este tanto antes de cortarse (minimumScaleFactor del iPhone, ui.js · fitLine). */
   --fit-line-min: .8;
+  --fit-word-min: .65; /* una sola palabra más ancha que su caja: se achica hasta aquí antes de cortarse (ui.js · fitLines) */
   --explain-step: 3.75rem; /* y el de cada uno de los tres pasos (56 pt en el iPhone) */
   --ribbon-corner: 4.6rem; /* el listón «Nuevo»: el cuadro de la esquina del póster que lo recorta (DS.Ribbon.corner del iPhone, a escala de TV) */
   --ribbon-length: 8rem; /* su largo, de orilla a orilla en diagonal */

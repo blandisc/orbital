@@ -324,6 +324,10 @@ function refitBlock(el) {
   if (!el.isConnected || !el.clientWidth || !overflows(el)) return;
   const min = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fit-line-min")) || 1;
   for (let scale = .95; scale > min - .001 && overflows(el); scale -= .05) el.style.setProperty("--fit-scale", String(Math.max(min, scale)));
+  // Una palabra más ancha que su caja («Oppenheimer» bajo un póster con letra muy grande) no se puede cortar en palabra entera
+  // ni partir: se achica un poco más, hasta `--fit-word-min` (QA 7 dic 2026: salía «Oppenhei…»).
+  const wordMin = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fit-word-min")) || min;
+  for (let scale = min - .05; scale > wordMin - .001 && el.scrollWidth > el.clientWidth + 1; scale -= .05) el.style.setProperty("--fit-scale", String(Math.max(wordMin, scale)));
   // Una línea de datos con « · » suelta primero los datos del final, enteros (como `player_ui.fit` del reproductor): «Bajando en
   // la nube · 42 %» en vez de «Bajando en la nube · 42 % · Lo…» (QA 7 dic 2026).
   const parts = el.dataset.full.split(" · ");

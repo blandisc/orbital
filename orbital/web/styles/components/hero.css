@@ -109,6 +109,10 @@
    renglones un paso más chico (`title`); si aun así no cabe, se corta en palabra entera (hero.js · fitLines). Antes iba en uno
    con «…» a media palabra («Andr…», QA 7 dic 2026). */
 .hero--steady .hero__title--long { font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); }
+/* Los botones nunca a medias (hero.js · fitControls): si no caben, primero se va el renglón de datos y, si aun así no, los
+   botones enteros (el pie dice lo que hacían). */
+.hero--no-facts .hero__facts { display: none; }
+.hero--no-buttons .hero__row { display: none; }
 .hero--steady .hero__facts:empty::before { content: "\200b"; } /* sin datos: el renglón queda, vacío */
 :is([data-text-size="large"], [data-text-size="xlarge"]) .hero--steady :is(.hero__logo, .hero__title) { height: 5rem; margin: var(--space-2) 0; }
 /* Con una fila de fechas al frente («Lo nuevo de lo tuyo», «Llega pronto»: más altas, tokens.css · --row-height-timeline) el

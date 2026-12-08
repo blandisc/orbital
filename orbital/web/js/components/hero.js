@@ -48,7 +48,7 @@ export function episodeOf(item) {
   return [`T${ep[1]} E${ep[2]}`, !plain && name].filter(Boolean);
 }
 
-export function createHero({ onAction, onKind = null, onTool = null }) {
+export function createHero({ onAction, onKind = null, onTool = null, onLayout = null }) {
   // Todo · Películas · Series a la vista (como la franja del Inicio del iPhone): pestañas de texto que filtran toda la
   // sección. Con el mando, ☰ › Mostrar; con el dedo o el mouse, aquí mismo. Solo en Películas y series (setKinds).
   const kinds = h("div", { class: "hero__kinds", role: "tablist", "aria-label": "Mostrar", hidden: true });
@@ -74,6 +74,32 @@ export function createHero({ onAction, onKind = null, onTool = null }) {
    * baja a una línea, luego se va, y al final el título queda en una línea.
    */
   function fit() {
+    fitText();
+    fitControls();
+  }
+
+  /**
+   * Los botones nunca salen recortados (QA 7 dic 2026: con una fila de fechas al frente, más alta, «Ver la serie» salía partido).
+   * Si no caben enteros, primero se va el renglón de datos (`hero--no-facts`); si aun así no caben, se van los botones enteros
+   * (`hero--no-buttons`) y el pie dice lo que hacían (main.js lee `buttonsShown`).
+   */
+  let buttonsShown = true;
+  function fitControls() {
+    el.classList.remove("hero--no-facts", "hero--no-buttons");
+    if (!el.isConnected || !el.clientHeight || !row.offsetParent) return report(true);
+    const floor = () => el.getBoundingClientRect().bottom - parseFloat(getComputedStyle(el).paddingBottom) + 1;
+    const cut = () => row.getBoundingClientRect().bottom > floor();
+    if (cut()) el.classList.add("hero--no-facts");
+    if (cut()) el.classList.add("hero--no-buttons");
+    report(!el.classList.contains("hero--no-buttons"));
+  }
+  function report(shown) {
+    if (shown === buttonsShown) return;
+    buttonsShown = shown;
+    onLayout?.();
+  }
+
+  function fitText() {
     description.classList.remove("hero__description--short");
     title.classList.remove("hero__title--short");
     title.classList.toggle("hero__title--long", title.dataset.long === "1");
@@ -245,5 +271,5 @@ export function createHero({ onAction, onKind = null, onTool = null }) {
     [...kinds.querySelectorAll(".pill")].forEach((pill, i) => pill.classList.toggle("is-focused", i === index));
   }
 
-  return { el, update, setKinds, focusKind };
+  return { el, update, setKinds, focusKind, get buttonsShown() { return buttonsShown; } };
 }

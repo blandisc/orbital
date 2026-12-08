@@ -10,7 +10,8 @@
  * pie no los repite: solo enseña cómo moverse y cómo volver.
  */
 export function footerHints(glyphs, { sheetOpen = false, adjustable = false, inert = false, atHome = true, atTop = true, longRow = false, groups = false, running = null, rows = 2,
-  primary = null, alt = null, remind = null, heroButtons = false, stage = null, kinds = null, kindAction = null, status = null, retry = false } = {}) {
+  primary = null, alt = null, remind = null, heroButtons = false, stage = null, kinds = null, kindAction = null, status = null, retry = false,
+  options = false } = {}) {
   if (sheetOpen) {
     // Una fila que solo informa («Cómo se usa», ejemplos de Alexa): A no hace nada, no se ofrece.
     if (inert) return [{ glyph: glyphs.back, label: "Atrás" }];
@@ -36,6 +37,8 @@ export function footerHints(glyphs, { sheetOpen = false, adjustable = false, ine
     primary && { glyph: glyphs.select, label: primary, offscreen: heroButtons },
     // EN5 «Llega pronto» (3 dic 2026): la campana va con Y; el pie siempre lo dice (es el único camino del mando a ella).
     remind && { glyph: glyphs.options, label: remind },
+    // Sin lugar para los botones del destacado (una fila de fechas al frente con letra muy grande): Y dice lo suyo aquí.
+    options && !remind && { glyph: glyphs.options, label: "Opciones" },
     alt && glyphs.alt && { glyph: glyphs.alt, label: alt, secondary: true, offscreen: heroButtons && !SHEET_ALTS.has(alt) },
     rows > 1 && { glyph: glyphs.rows, label: "Cambiar de fila", offscreen: true },
     glyphs.search && { glyph: glyphs.search, label: "Buscar", offscreen: true },

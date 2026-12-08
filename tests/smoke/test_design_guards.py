@@ -776,3 +776,71 @@ def test_g8_nothing_of_the_focused_row_goes_under_the_cue(server, size):  # noqa
         _set_text_size(server, "normal")
     assert any("Lo nuevo de lo tuyo" in r for r in rows) and any("Llega pronto" in r for r in rows), rows
     assert not problems, f"Lo de la fila enfocada queda bajo la señal o su fundido ({width}×{height}, letra {text}): " + " | ".join(sorted(problems))
+
+
+WHOLE = measurer("whole_pieces.js")
+
+
+def _whole_scenes(page, base: str):
+    """Las pantallas donde la revisión del 7 dic encontró controles recortados, pies bajo la orilla o palabras partidas."""
+    catalog, lists = _latest_lists(base, TV_LIKE_DAYS)
+    page.route("**/api/foryou", catalog)
+    page.route("**/api/foryou/lists", lists)
+    _open(page, base, 900)
+    yield "Inicio"
+    _press(page, "ArrowDown", wait=800)
+    yield "Inicio · la saga"
+    _press(page, "q", wait=2200)
+    yield "Explorar"
+    _open(page, f"{base}/?seccion=media", 2500)
+    yield "Películas y series"
+    for _ in range(30):
+        _press(page, "ArrowDown", wait=500)
+        title = page.evaluate("document.querySelector('.shelf__row--current .shelf__heading')?.textContent || ''")
+        if "Lo nuevo de lo tuyo" in title:
+            page.wait_for_timeout(500)
+            yield "Películas y series · Lo nuevo de lo tuyo"
+        if "Llega pronto" in title:
+            page.wait_for_timeout(500)
+            yield "Películas y series · Llega pronto"
+            break
+    _open(page, f"{base}/?seccion=media", 1500)
+    page.locator('.hero__kinds .pill[aria-label="Biblioteca"]').click()
+    page.wait_for_timeout(2000)
+    yield "Biblioteca"
+    _open(page, base, 900)
+    _press(page, "s", wait=1200)
+    yield "Buscar"
+    page.keyboard.type("dune")
+    page.wait_for_timeout(2500)
+    yield "Buscar con resultados"
+    _open(page, f"{base}/?serie=tt0386676", 1800)
+    yield "La ficha de una serie"
+    _press(page, "ArrowDown", "ArrowDown", wait=700)
+    yield "La ficha · abajo"
+    _open(page, f"{base}/?seccion=tv", 1800)
+    yield "TV en vivo"
+
+
+@pytest.mark.parametrize("size", SIZES, ids=lambda s: f"{s[0]}x{s[1]}-{s[2]}")
+def test_controls_texts_and_words_are_whole(server, size):  # noqa: F811
+    """Lo que se ve está entero (QA 7 dic 2026, segunda revisión): ningún control (botón, tecla, cápsula, opción) recortado por
+    la orilla o por lo que lo contiene, ni el enfocado dentro de un fundido; ningún texto de la pieza enfocada o de su fila bajo
+    la orilla, recortado o dentro del fundido; ninguna palabra partida en dos renglones sin guion. A 1920 y 1280, letra normal
+    y muy grande, con datos como los de la tele."""
+    width, height, text = size
+    _set_text_size(server, text)
+    found: dict[str, list] = {}
+    try:
+        with playwright.sync_playwright() as p:
+            browser = p.chromium.launch(channel=os.environ.get("ORBITAL_SMOKE_BROWSER") or None)
+            page = browser.new_page(viewport={"width": width, "height": height})
+            with_videos(page)
+            for scene in _whole_scenes(page, server):
+                got = page.evaluate(WHOLE)
+                if got:
+                    found[scene] = got
+            browser.close()
+    finally:
+        _set_text_size(server, "normal")
+    assert not found, f"Algo no se ve entero ({width}×{height}, letra {text}): " + json.dumps(found, ensure_ascii=False)[:4000]

@@ -68,7 +68,11 @@ export function keepInView(grid, viewport, focusId) {
   const bottom = node.offsetHeight + (below ? below + rem * .75 : 0); // y un respiro bajo el pie
   let next = shift;
   if (top + bottom - shift > room) next = top;
-  if (top < next) next = top; // el borde de arriba de la enfocada siempre gana
+  if (top < next) next = top; // el borde de arriba de la enfocada siempre gana…
+  // …salvo que la fila con su pie no quepa (letra muy grande en una pantalla baja): entonces sube lo que falta, usando el aire
+  // de arriba (el relleno del visor) antes de dejar el pie bajo el fundido (QA 7 dic 2026).
+  const end = node.offsetTop + bottom; // el pie de la enfocada (bajo su rótulo, si lo lleva)
+  if (end - next > room) next = Math.min(end - room, node.offsetTop + parseFloat(style.paddingTop));
   grid.dataset.shift = String(Math.max(0, next));
   grid.style.transform = `translateY(${-Math.max(0, next)}px)`;
   markAbove(grid, Math.max(0, next));

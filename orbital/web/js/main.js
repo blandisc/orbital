@@ -113,6 +113,7 @@ const ui = {
   backdrop: createBackdrop(),
   status: createStatusBar({ onBrand: () => handleAction("menu"), onSection: (id) => goToSection(id), onSearch: () => openSearch(), onAlexa: () => runCommand({ type: "alexa-menu" }), onPads: () => runCommand({ type: "players" }) }),
   hero: createHero({ onAction: (action) => handleAction(action), onKind: (value) => runCommand({ type: "media-filter", value }),
+    onLayout: () => renderHints(), // sin lugar para sus botones, el pie los dice
     // R2-9 también con el mouse o el dedo (QA 7 dic 2026): al cerrar lo que abrió, el foco regresa a ese ícono (el toque lo
     // había quitado de las pestañas y Esc caía en la fila, cada vez en otro lugar).
     onTool: (id) => { focusTool(id); return runCommand(MEDIA_TOOLS.find((t) => t.id === id).command); } }),
@@ -585,7 +586,8 @@ function renderHints() {
     stage: state.section === "media" ? stageSide(state.rows[r], c) : null,
     running: state.running?.managed ? state.running : null,
     rows: state.rows.length,
-    heroButtons: !!item, // el héroe enseña los botones de lo enfocado
+    heroButtons: !!item && ui.hero.buttonsShown, // el héroe enseña los botones de lo enfocado (si caben enteros; si no, el pie)
+    options: !!item && !ui.hero.buttonsShown && item.source !== "genre" && item.source !== "collection" && item.source !== "coming",
     kinds: state.section === "media" ? (kindFocus != null ? "on" : r === 0 ? "above" : null) : null, // T5
     kindAction: kindAction(), // D5-A: «Mostrar» en una pestaña; en un ícono, su nombre («Guardado»)
     status: kindFocus == null && item?.state_big ? item.state_label : null, // T9: el estado de un pedido, con palabras

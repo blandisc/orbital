@@ -21,6 +21,7 @@
    arriba cede (su logo), nunca lo de la fila. */
 .shelf__row--timeline { --row-above: var(--row-day-room); height: var(--row-height-timeline); }
 .shelf__row--coming { --row-above: calc(var(--row-height-coming) - var(--row-height)); height: var(--row-height-coming); }
+.shelf { transition: height var(--duration-slow) var(--ease-out); } /* crece y se encoge con la transición del sistema, sin brinco */
 .shelf:has(.shelf__row--current.shelf__row--timeline) { height: calc(var(--row-height-timeline) + var(--row-peek)); }
 .shelf:has(.shelf__row--current.shelf__row--coming) { height: calc(var(--row-height-coming) + var(--row-peek)); }
 .shelf__heading {
