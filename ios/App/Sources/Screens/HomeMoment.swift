@@ -41,7 +41,7 @@ struct HomeMoment: View {
     var body: some View {
         if let moment, let first = moment.titles.first {
             // CR-3: el título afuera del marco, como la saga (la misma familia); adentro, solo los pósters.
-            VStack(alignment: .leading, spacing: DS.Space.s2) {
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 DSSectionHead(title: Text(moment.heading), trailing: Text(verbatim: moment.span).monospacedDigit(), eyebrow: Text(moment.eyebrow), quiet: true)
                     .padding(.horizontal, DS.Space.gutter)
                 ScrollView(.horizontal, showsIndicators: false) {

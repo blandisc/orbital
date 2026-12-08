@@ -432,7 +432,7 @@ struct HomeView: View {
     /// «Seguir viendo»: lo que dejaste a medias (o el siguiente episodio), en piezas anchas con su avance. Tocar una sigue
     /// donde ibas; mantenerla: la ficha, la TV o quitarla.
     private func continueRail(_ model: HomeModel, items: [HomeItem]) -> some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             NavigationLink(value: HomeListRoute(id: "continue")) {
                 DSSectionHead(title: Text("Seguir viendo"), count: items.count, chevron: true, eyebrow: Text("Lo que tienes a medias"))
             }

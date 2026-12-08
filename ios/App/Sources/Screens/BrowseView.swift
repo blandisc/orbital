@@ -333,7 +333,7 @@ struct BrowseView: View {
 
     /// Lo que buscaste, en cápsulas bajo el título (un toque lo vuelve a buscar); «Borrar» al final.
     private var recent: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             // El mismo encabezado de subsección que «Por género» (y que la TV en su caja vacía), no una nota gris.
             DSSectionHead(title: Text("Buscaste hace poco")).padding(.horizontal, DS.Space.gutter)
             ScrollView(.horizontal, showsIndicators: false) {   // sin flechas: cápsulas de lo que buscaste

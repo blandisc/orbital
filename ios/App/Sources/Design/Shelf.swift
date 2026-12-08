@@ -101,7 +101,7 @@ struct PopularTodayShelf: View {
     static let count = 10
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             NavigationLink(value: PopularRoute()) {
                 DSSectionHead(title: "Lo más popular hoy", chevron: true, meta: Text("Lo más visto hoy en Trakt"))
             }

@@ -38,7 +38,7 @@ struct AtmosphereBand: View {
     var body: some View {
         let shown = Array(items.prefix(DS.Entrada.bandCount))
         if let current = shown.indices.contains(index) ? shown[index] : shown.first {
-            VStack(alignment: .leading, spacing: DS.Space.s4) {
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 DSSectionHead(title: title, eyebrow: eyebrow)
                 hero(current)
                     // Deslizar el arte grande pasa entre las cinco (lo natural en el iPhone).

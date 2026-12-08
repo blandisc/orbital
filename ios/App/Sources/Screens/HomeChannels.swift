@@ -24,7 +24,7 @@ struct HomeChannels: View {
 
     var body: some View {
         let _ = model.track()
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             HStack(alignment: .sectionTitle) {
                 DSSectionHead(title: Text("Canales"), eyebrow: Text("Siempre hay un episodio al aire"))
                 Spacer(minLength: DS.Space.s2)
@@ -199,7 +199,7 @@ struct ChannelsSheet: View {
 
     /// De qué temporadas sale la dona (antes en Ajustes; revisión del 11 nov: vive con la dona, junto a los canales).
     private var simpsonsSeasons: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: Text("Un Simpson al azar"), level: .section)
             NavigationLink { SimpsonsSeasonsPage() } label: {
                 HStack(spacing: DS.Space.s2) {
@@ -225,7 +225,7 @@ struct ChannelsSheet: View {
     private var suggested: [ChannelsModel.Pick] { model.suggestions.filter { s in !yours.contains { $0.id == s.id } } }
 
     private func section(_ title: Text, _ picks: [ChannelsModel.Pick], note: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: title, level: .section)
             LazyVGrid(columns: DS.Fold.grid(DS.HomeChannels.gridColumns, spacing: DS.Space.s2, alignment: nil), spacing: DS.Space.s2) {
                 ForEach(picks) { pick in

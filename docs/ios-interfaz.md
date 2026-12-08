@@ -96,6 +96,10 @@ Fernando: «"Guardar / Viendo" como que tiene muy poco espacio abajo… establec
 - **Todo contenedor con fondo** (tarjeta, botón, cápsula, hoja) tiene **el mismo aire arriba y abajo** de su contenido, y
   ese aire sale de un token (`DS.Space.*` o el de su pieza), nunca de un número suelto. Se escribe con un solo
   `padding(.vertical, …)` (o `padding(…)`), no con un `.top` y un `.bottom` distintos.
+- **Entre secciones y entre listas el aire es siempre el mismo token, sin sumas a mano** (Fernando, 7 dic 2026: las listas de
+  Explorar e Inicio «muy juntas»). Todo stack que abre con un rótulo (`DSSectionHead`, `DSChapterHead`) separa con
+  `DS.Layout` (8 del rótulo a lo suyo, 24 entre listas, 32 entre secciones); una fila con fondo lo dibuja hacia fuera
+  (`DS.Collections.ambientBleed`) en vez de sumar relleno al hueco. `DesignRulesTests.testEverySectionStackUsesTheLayoutRhythm`.
 - **Si el contenido puede tener un renglón más** (un nombre que parte en dos), el contenedor lo contempla: crece con su aire
   intacto (alto *mínimo*, no fijo).
 - **Tarjeta de acción** (ícono + nombre, **en un solo renglón**): una sola pieza, `ActionTileLabel` (`Design/TitleActions.swift`),

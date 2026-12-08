@@ -111,7 +111,7 @@ struct LetterboxdPublicReviews: View {
     @State private var revealed: Set<String> = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             // Como los demás encabezados de la ficha (dos niveles): el título y su porqué turquesa arriba (revisión del 11 nov:
             // era el único con el sello al lado y sin porqué).
             DSSectionHead(title: Text("Reseñas"), eyebrow: Text("Lo que dicen en Letterboxd"))

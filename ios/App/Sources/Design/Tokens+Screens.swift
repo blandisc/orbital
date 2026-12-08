@@ -433,6 +433,8 @@ extension DS {
         /// «Descubre» en tiras (DS-A · DS-B, 4 dic 2026): cuántos pósters enseña cada tira, el emblema del encabezado y lo fuerte
         /// del ambiente de las de temporada y premios (arriba y abajo).
         static let stripShown = 10, stripEmblem: CGFloat = 32, ambientTop = 0.32, ambientBottom = 0.06
+        /// Cuánto sale el fondo de ambiente por arriba y por abajo de su tira, sin mover nada: cabe en `DS.Layout.titleToContent`.
+        static let ambientBleed = DS.Layout.titleToContent
         /// Lo que en el id de una lista dice que es de premios (va en dorado y con ambiente).
         static let awardWords = ["oscar", "premio", "award", "emmy", "globo", "bafta", "cannes"]
         /// «Por lo que viste» en Inicio (`BecauseCard(artBackdrop:)`): cuánto se desenfoca el póster de fondo y cuánto se ve.
