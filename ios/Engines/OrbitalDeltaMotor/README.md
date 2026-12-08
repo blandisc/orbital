@@ -8,7 +8,9 @@ Game Boy, Game Boy Color, GBA y DS se juegan **dentro** de Orbital Ultra en el i
 - `Contrato/OrbitalMotorJuego.swift`: el contrato. Lo compilan la app y el motor; se unen por el nombre de Objective-C.
 - `Sources/OrbitalDeltaMotor.swift`: el adaptador (clase principal del framework).
 - `Piel/hacer-piel.swift`: la piel de Orbital (la estándar). Toma el `info.json` de la estándar de cada núcleo (mismos
-  lugares de toque, todas las posturas y el Duo) y dibuja arte propio; el botón de menú es la marca «◉ Orbital». La corre
+  lugares de toque, todas las posturas y el Duo) y dibuja arte propio; el botón de menú es la marca «◉ Orbital». GBA y
+  GB/GBC no traen acomodo para el Duo abierto: se arma aquí (parado, juego y control a todo el ancho; acostado, el juego
+  grande con los botones en las orillas); en el DS crece la pantalla de arriba. La corre
   `motor-delta.sh` y deja `Orbital-{gba,gbc,nds}.deltaskin` en `Recursos/` (no va a git).
 - `ios/scripts/motor-delta.sh` arma todo una vez (no lo hace la compilación de Orbital ni la CI) y lo deja en
   `ios/Vendor/motores/delta/{iphoneos,iphonesimulator}/` con `manifiesto.txt` (commits y sha256). `ios/Vendor` no va a git.
@@ -24,7 +26,8 @@ ios/scripts/motor-delta.sh            # usa /var/tmp/orbital-motores/delta (con 
 
 Necesita Xcode y `xcodegen`. Tarda ~5 min. La piel estándar del DS (30 MB, trae las del Duo) se cambia por la de
 Orbital al copiar el núcleo (L1): queda de respaldo con la misma forma y el motor baja unos 30 MB por plataforma. Compila
-en `/tmp/dd-motor-delta` y espera turno si ya hay dos `xcodebuild` en la Mac.
+en `/tmp/dd-motor-delta` y espera turno si ya hay dos `xcodebuild` en la Mac. Si otra sesión arma el motor a la vez,
+usa tus carpetas: `MOTOR_TRABAJO=/var/tmp/motor-delta-work-<algo> MOTOR_DD=/tmp/dd-motor-delta-<algo>`.
 
 ## Probarlo en el simulador
 

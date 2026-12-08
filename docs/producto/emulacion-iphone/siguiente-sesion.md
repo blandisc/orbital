@@ -169,6 +169,22 @@ Cómo se arma y se prueba: `ios/Engines/OrbitalDeltaMotor/README.md`.
   renglón de `/api/companion/games` y `PhoneGame.forTV(…, partida:)` la usa (manda sobre la tabla, Esmeralda incluida;
   sin ella, como antes). El juego dentro ya traía antes de abrir (`antesDeJugar`) y mandaba al salir (`alSalir`) con ese
   id. Los dos .sav de Kirby en la TV (KB-A/KB-B) los decide Fer: no se tocan.
+- **Duo abierto sin franjas negras (7 dic, rama `claude/duo-delta-pantalla`; como iCube/DukeX)**: la estándar de GBA y
+  GB/GBC no trae acomodo para la pantalla grande del Duo y caía a la de iPhone (franja al centro, negro a los lados).
+  `hacer-piel.swift` ahora arma el `inner`: parado, juego y control a todo el ancho (GBA 669×446); acostado, el juego casi
+  a todo el alto (GBA 879×585, GBC 651×585) con los botones en las orillas y «Orbital» en la franja de arriba. En el DS,
+  que sí traía `inner`, la pantalla de arriba crece hasta casi todo el ancho (623×466). Además, al girar o cambiar de
+  postura el motor vuelve a poner la piel (`acomodarPiel`): dentro de SwiftUI no llega `viewWillTransition` y se quedaba
+  el dibujo de la postura anterior. Prueba: `tests/test_parches_pantalla.py`. `motor-delta.sh` acepta `MOTOR_TRABAJO` y
+  `MOTOR_DD` para que dos sesiones lo armen a la vez.
+  - **Comprobado con toques** (simulador «Orbital QA Duo», iOS 27.2, ROMs propios): GBA abierto parado y acostado; girar
+    de ida y vuelta cambia la piel; A y B llegan al juego donde se dibujan; un toque a «Orbital» abre la pausa. DS abierto
+    parado (pantalla de arriba a lo ancho) y acostado; «Orbital» abre la pausa; cerrado (piel de la pantalla de afuera) y
+    medio abierto.
+  - **Hecho sin comprobar**: GBC en el Duo (mismo camino que GBA); que los botones del DS lleguen al juego en el Duo (el
+    ROM de prueba del DS no cambia con botones); el iPhone normal (17 Pro) tras el cambio de girar; iPhone de verdad.
+  - **Visto de paso, no hecho**: en el Duo abierto acostado, la ficha del juego deja la tira «Jugando en la consola» y la
+    barra de pestañas encima de «Jugar».
 - **No hecho**: DL-7 (revisión por un agente que no escribió el código, guías). `ios/scripts/catalyst_proyecto.py`
   sigue roto (de antes).
 - Motor: hay que volver a armarlo con `ios/scripts/motor-delta.sh` (trae el catálogo y los métodos nuevos, todos

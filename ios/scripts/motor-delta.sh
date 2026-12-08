@@ -11,8 +11,9 @@ AQUI=${0:A:h}
 IOS=${AQUI:h}
 DELTA=${1:-/var/tmp/orbital-motores/delta}
 CORES=$DELTA/Cores
-TRABAJO=/var/tmp/motor-delta-work
-DD=/tmp/dd-motor-delta
+# Dos sesiones a la vez (cada una en su copia del repo) no comparten carpeta de trabajo: MOTOR_TRABAJO y MOTOR_DD.
+TRABAJO=${MOTOR_TRABAJO:-/var/tmp/motor-delta-work}
+DD=${MOTOR_DD:-/tmp/dd-motor-delta}
 SALIDA=$IOS/Vendor/motores/delta
 
 [ -d "$CORES/DeltaCore" ] || { echo "No encuentro DeltaCore en $CORES" >&2; exit 1; }
