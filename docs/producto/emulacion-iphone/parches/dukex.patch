@@ -844,7 +844,7 @@ index b48244f..740953d 100644
          exitButton.isEnabled = true
          cancelButton.isEnabled = true
 diff --git a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
-index 43cfffd..df3c755 100644
+index 43cfffd..ee6e42c 100644
 --- a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
 +++ b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
 @@ -23,6 +23,11 @@ struct ManicSkin {
@@ -859,6 +859,49 @@ index 43cfffd..df3c755 100644
      init?(baseURL: URL) {
          let resources = ManicSkinResourceProvider(baseURL: baseURL)
          do {
+@@ -85,8 +90,31 @@ struct ManicSkin {
+             return nil
+         }
+ 
+-        let skinFrame = AVMakeRect(aspectRatio: designSize, insideRect: bounds)
+-        let scale = min(skinFrame.width / designSize.width, skinFrame.height / designSize.height)
++        var skinFrame = AVMakeRect(aspectRatio: designSize, insideRect: bounds)
++        var scale = min(skinFrame.width / designSize.width, skinFrame.height / designSize.height)
++        // Orbital (8 dic 2026, Fer: «En modo dúo parado no llena la pantalla»): standing on a screen wider than the skin (the
++        // iPhone Duo), only the band with the controls counts. The whole skin grows uniformly toward the screen width while
++        // the game keeps at least its fitted size above that band; 24 points stay above the game (status bar), 16 under the
++        // controls (home indicator) and 8 skin points between them (the Orbital skin is black from there down). Nothing is
++        // split or cropped; the skin is transparent above its controls.
++        var wideGame: CGRect?
++        let frames = representation.items.compactMap(\.frame)
++        if bounds.height > bounds.width, bounds.width / bounds.height > designSize.width / designSize.height + 0.01,
++           let hole = representation.screens?.compactMap(\.outputFrame).first, hole.width > 0, hole.height > 0,
++           let top = frames.map(\.y).min(), let bottom = frames.map({ $0.y + $0.height }).max(), bottom > top {
++            let band = bottom - top + 8
++            let free = bounds.height - 24 - 16
++            let grown = min(bounds.width / designSize.width, (free - hole.height * scale) / band)
++            if grown > scale {
++                scale = grown
++                skinFrame = CGRect(x: bounds.midX - designSize.width * grown / 2, y: bounds.maxY - 16 - bottom * grown,
++                                   width: designSize.width * grown, height: designSize.height * grown)
++                let room = free - band * grown
++                let width = min(bounds.width, room * hole.width / hole.height)
++                let height = width * hole.height / hole.width
++                wideGame = CGRect(x: bounds.midX - width / 2, y: bounds.minY + 24 + (room - height) / 2, width: width, height: height)
++            }
++        }
+         func transformedFrame(_ frame: ManicSkinFrame) -> CGRect {
+             CGRect(
+                 x: skinFrame.minX + frame.x * scale,
+@@ -163,7 +191,7 @@ struct ManicSkin {
+                 scale: scale
+             )
+         }
+-        let screenFrame = representation.screens?
++        let screenFrame = wideGame ?? representation.screens?
+             .compactMap(\.outputFrame)
+             .map(transformedFrame)
+             .first
 diff --git a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift b/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift
 index 945c23b..6571954 100644
 --- a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift

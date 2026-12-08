@@ -229,10 +229,12 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
         let ctx = CGContext(destinoPDF as CFURL, mediaBox: &caja, nil)!
         ctx.beginPDFPage(nil)
         ctx.translateBy(x: 0, y: tam.height); ctx.scaleBy(x: 1, y: -1)   // como la piel: y hacia abajo
-        // Parado: negro alrededor del juego, con el hueco del juego abierto (la piel va encima de él).
+        // Parado: negro solo de la franja de botones para abajo (8 puntos de la piel arriba del primero); arriba, transparente.
+        // En una pantalla más ancha que la piel (el Duo) la app usa solo esa franja y la crece hasta el ancho, con el juego
+        // arriba (Fer, 8 dic 2026: «no llena la pantalla»); un negro desde el hueco taparía el juego.
         if !acostado {
-            ctx.addRect(caja); for p in pantallas { ctx.addRect(p) }
-            ctx.setFillColor(fondoParado); ctx.fillPath(using: .evenOdd)
+            let pie = max(0, (items.compactMap { rect($0["frame"]) }.map(\.minY).min() ?? 0) - 8)
+            ctx.setFillColor(fondoParado); ctx.fill(CGRect(x: 0, y: pie, width: tam.width, height: tam.height - pie))
         }
         var dibujados: Set<String> = []   // un botón repetido (la piel de Xbox trae RT dos veces) se toca, pero se dibuja una vez
         for item in items {

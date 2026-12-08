@@ -8,9 +8,12 @@ el Title ID del juego), nunca fijo en un código que comparten varios juegos; un
 `tests/test_parches_partidas.py`. (2 dic 2026: las apps convertidas de Luigi's Mansion 3 y Mario Kart 8 salieron del mismo
 nxnative que Mario Party, con su lugar fijo; LM3 bajó la partida de Mario Party a su carpeta.)
 
-**Regla: cada botón se ve y se toca entero donde está dibujado, con el color de su consola.** En iCube y DukeX la piel va a
-su tamaño y al centro, también en el iPhone Duo abierto, y el juego va en el hueco que ella le deja (la piel es negra
-alrededor: un juego más grande queda medio tapado). Nunca se reparten los botones ni se corta el dibujo en pedazos; ningún
+**Regla: cada botón se ve y se toca entero donde está dibujado, con el color de su consola.** En iCube y DukeX la piel crece
+entera y por igual, nunca por pedazos. En una pantalla más ancha que la piel, parada (el Duo), cuenta solo la franja de los
+botones: crece hasta el ancho mientras el juego guarde al menos su tamaño, y el juego, con su forma, llena lo que queda
+arriba (la piel es negra solo de los botones para abajo). Así Xbox llena el Duo abierto; GameCube, con más botones a lo alto,
+crece hasta donde no achica el juego (Fer, 8 dic 2026: «no llena la pantalla»). Si no, la piel va a su tamaño y el juego en
+el hueco que ella le deja. Nunca se reparten los botones ni se corta el dibujo en pedazos; ningún
 botón se sale de la pantalla, la bolita de la palanca cabe en su aro, cada botón se toca en al menos 44 puntos donde haya
 espacio (sin meterse en el área de otro: Delta aprieta todos los que tienen el dedo) y «Orbital» guarda aire de lo que se
 aprieta sin mirar (8 dic 2026: cuadros negros, X y Y cortadas, palanca al doble, sticks que no respondían; «que funcione,

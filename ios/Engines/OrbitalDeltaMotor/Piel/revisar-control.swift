@@ -85,13 +85,31 @@ for par in args.dropFirst(2) {
             let mapa = rep["mappingSize"] as! [String: Double]
             let m = CGSize(width: mapa["width"]!, height: mapa["height"]!)
             // Como la acomoda la app: a su forma, lo más grande que quepa; parado, abajo; acostado, al centro.
-            let s = min(tam.width / m.width, tam.height / m.height)
-            let piel = CGRect(x: (tam.width - m.width * s) / 2, y: acostado ? (tam.height - m.height * s) / 2 : tam.height - m.height * s,
+            var s = min(tam.width / m.width, tam.height / m.height)
+            var piel = CGRect(x: (tam.width - m.width * s) / 2, y: acostado ? (tam.height - m.height * s) / 2 : tam.height - m.height * s,
                               width: m.width * s, height: m.height * s)
+            // iCube y DukeX, parados en una pantalla más ancha que la piel (el Duo, 8 dic 2026): cuenta solo la franja de los
+            // botones; la piel entera crece por igual hacia el ancho mientras el juego guarde su alto encima. 24 puntos arriba del
+            // juego, 16 abajo de los botones y 8 de la piel entre los dos (como SkinLayout.wideStandingGame de iCube).
+            var juegoAncho: CGRect?
+            let marcos = ((rep["items"] as? [[String: Any]]) ?? []).compactMap { rect($0["frame"]) }
+            if manic, !acostado, tam.width / tam.height > m.width / m.height + 0.01,
+               let hueco = ((rep["screens"] as? [[String: Any]]) ?? []).compactMap({ rect($0["outputFrame"]) }).first,
+               let arriba = marcos.map(\.minY).min(), let abajo = marcos.map(\.maxY).max() {
+                let franja = abajo - arriba + 8, libre = tam.height - 24 - 16
+                let crece = min(tam.width / m.width, (libre - hueco.height * s) / franja)
+                if crece > s {
+                    s = crece
+                    piel = CGRect(x: (tam.width - m.width * s) / 2, y: tam.height - 16 - abajo * s, width: m.width * s, height: m.height * s)
+                    let sobra = libre - franja * s
+                    let w = min(tam.width, sobra * hueco.width / hueco.height), h = w * hueco.height / hueco.width
+                    juegoAncho = CGRect(x: (tam.width - w) / 2, y: 24 + (sobra - h) / 2, width: w, height: h)
+                }
+            }
             func aPantalla(_ r: CGRect) -> CGRect {
                 CGRect(x: piel.minX + r.minX * s, y: piel.minY + r.minY * s, width: r.width * s, height: r.height * s)
             }
-            var juegos = ((rep["screens"] as? [[String: Any]]) ?? []).compactMap { rect($0["outputFrame"]) }.map(aPantalla)
+            var juegos = juegoAncho.map { [$0] } ?? ((rep["screens"] as? [[String: Any]]) ?? []).compactMap { rect($0["outputFrame"]) }.map(aPantalla)
             if let g = rect(rep["gameScreenFrame"]), juegos.isEmpty { juegos = [aPantalla(g)] }
             if juegos.isEmpty, let f = forma[consola] {   // sin pantalla en la piel: el juego arriba (parado) o al centro
                 let zona = acostado ? CGRect(origin: .zero, size: tam) : CGRect(x: 0, y: 0, width: tam.width, height: piel.minY)

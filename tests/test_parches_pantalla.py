@@ -18,6 +18,22 @@ def test_la_piel_se_queda_a_su_tamano_con_el_juego_en_su_hueco() -> None:
     assert "OrbitalSkinTouchTests" in icube, "iCube: cada botón se toca donde se dibuja, en el Duo y en el 17 Pro"
 
 
+def test_en_el_duo_parado_la_piel_entera_crece_hasta_el_ancho() -> None:
+    """Fer, 8 dic 2026: «Xbox… sigue apretado de los lados. En modo dúo parado no llena la pantalla». Cuenta la franja de
+    los botones: la piel crece por igual hasta el ancho sin achicar el juego, que llena lo de arriba; la piel es negra solo
+    de los botones para abajo, para no tapar el juego."""
+    icube = (PARCHES / "icube.patch").read_text(encoding="utf-8")
+    assert "static func wideStandingGame" in icube and "let band = bottom - top + bandGap" in icube
+    assert "testTheDuoGrowsTheWholeSkinToTheWidthAndTheGameAboveTheControls" in icube
+    dukex = (PARCHES / "dukex.patch").read_text(encoding="utf-8")
+    assert "let band = bottom - top + 8" in dukex, "DukeX: la misma franja que iCube"
+    piel = PIEL.read_text(encoding="utf-8")
+    assert 'let pie = max(0, (items.compactMap { rect($0["frame"]) }.map(\\.minY).min() ?? 0) - 8)' in piel, (
+        "negro solo de los botones para abajo")
+    assert "let franja = abajo - arriba + 8" in (PIEL.parent / "revisar-control.swift").read_text(encoding="utf-8"), (
+        "el revisor acomoda la piel igual que las apps")
+
+
 PIEL = Path(__file__).resolve().parents[1] / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "piel-transparente.swift"
 
 

@@ -458,6 +458,84 @@ index cd7cc4a..16445d2 100644
 +}
 +
  #endif
+diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
+index 70a9880..f3fbb74 100644
+--- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
++++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
+@@ -16,18 +16,27 @@ struct SkinLayout {
+     }
+ 
+     // Calculate scale: fit the mapping to the canvas while maintaining aspect ratio
+-    let scale = min(canvas.width / rep.mappingSize.width, canvas.height / rep.mappingSize.height)
+-
+-    // Calculate scaled skin size
+-    let scaledSize = CGSize(width: rep.mappingSize.width * scale, height: rep.mappingSize.height * scale)
++    var scale = min(canvas.width / rep.mappingSize.width, canvas.height / rep.mappingSize.height)
+ 
+     // Determine if portrait (canvas taller than wide)
+     let isPortrait = canvas.height > canvas.width
+ 
++    // Orbital (8 dic 2026, Fer: «En modo dúo parado no llena la pantalla»): standing on a screen wider than the skin (the
++    // iPhone Duo), only the band with the controls counts. The whole skin grows uniformly toward the screen width while the
++    // game keeps at least its fitted size above that band. Nothing is split or cropped; the skin is transparent above its
++    // controls.
++    let wideGame = Self.wideStandingGame(rep, canvas: canvas, fitScale: scale)
++    if let wide = wideGame { scale = wide.scale }
++
++    // Calculate scaled skin size
++    let scaledSize = CGSize(width: rep.mappingSize.width * scale, height: rep.mappingSize.height * scale)
++
+     // Calculate skin origin
+     let skinX = (canvas.width - scaledSize.width) / 2 // Always centered horizontally
+     let skinY: CGFloat
+-    if isPortrait {
++    if let wide = wideGame {
++      skinY = wide.skinY
++    } else if isPortrait {
+       // Bottom-anchored in portrait
+       skinY = canvas.height - scaledSize.height
+     } else {
+@@ -67,7 +76,9 @@ struct SkinLayout {
+ 
+     // Map game rect from first screen's outputFrame
+     let gameRect: CGRect?
+-    if let firstScreen = rep.screens.first {
++    if let wide = wideGame {
++      gameRect = wide.game
++    } else if let firstScreen = rep.screens.first {
+       let scaledOutputFrame = firstScreen.outputFrame.applying(CGAffineTransform(scaleX: scale, y: scale))
+       gameRect = CGRect(
+         x: skinOrigin.x + scaledOutputFrame.origin.x,
+@@ -81,5 +92,29 @@ struct SkinLayout {
+ 
+     return SkinLayout(skinRect: skinRect, gameRect: gameRect, items: mappedItems)
+   }
++
++  /// Room kept above the game (status bar) and under the controls (home indicator), in points, and the skin's own gap (in
++  /// skin points) between the game and the first control. The Orbital skin is black from that gap down.
++  static let wideTop: CGFloat = 24, wideBottom: CGFloat = 16, bandGap: CGFloat = 8
++
++  /// Standing on a screen wider than the skin: the uniform scale that makes the band of controls as wide as the screen, or as
++  /// wide as it can be while the game keeps its fitted height above it; the game, centered in the room left above the band
++  /// (as wide as the screen at most); and where the skin starts so its last control sits just above the home indicator.
++  static func wideStandingGame(_ rep: SkinRepresentation, canvas: CGSize, fitScale: CGFloat)
++    -> (game: CGRect, scale: CGFloat, skinY: CGFloat)? {
++    let map = rep.mappingSize
++    guard canvas.height > canvas.width, canvas.width / canvas.height > map.width / map.height + 0.01,
++          let hole = rep.screens.first?.outputFrame, hole.width > 0, hole.height > 0,
++          let top = rep.items.map(\.frame.minY).min(), let bottom = rep.items.map(\.frame.maxY).max(), bottom > top else { return nil }
++    let band = bottom - top + bandGap
++    let free = canvas.height - wideTop - wideBottom
++    let scale = min(canvas.width / map.width, (free - hole.height * fitScale) / band)
++    guard scale > fitScale else { return nil }
++    let room = free - band * scale
++    let width = min(canvas.width, room * hole.width / hole.height)
++    let height = width * hole.height / hole.width
++    let game = CGRect(x: (canvas.width - width) / 2, y: wideTop + (room - height) / 2, width: width, height: height)
++    return (game, scale, canvas.height - wideBottom - bottom * scale)
++  }
+ }
+ #endif
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift
 index 034f203..5c04e91 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift
@@ -515,16 +593,17 @@ index 5b65d49..fd753fa 100644
          isPressed = true
        }
 diff --git a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
-index 8c7098c..b266b16 100644
+index 8c7098c..b4358c8 100644
 --- a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
 +++ b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
-@@ -24,6 +24,29 @@ final class SkinLayoutTests: XCTestCase {
+@@ -24,6 +24,32 @@ final class SkinLayoutTests: XCTestCase {
      XCTAssertEqual(layout.gameRect, CGRect(x: 0, y: 112 + 120, width: 780, height: 584))
    }
  
-+  /// Orbital (8 dic 2026): el iPhone Duo abierto y parado (669 × 951) con el control de Orbital (375 × 812). La piel se queda a
-+  /// su tamaño y al centro (los botones donde se dibujan) y solo el juego crece con su forma, sin tapar los botones.
-+  func testTheDuoOpenKeepsTheSkinAndTheGameWhereTheSkinDrawsThem() {
++  /// Orbital (8 dic 2026, Fer: «En modo dúo parado no llena la pantalla»): el iPhone Duo abierto y parado (669 × 951) con
++  /// el control de Orbital (375 × 812). Cuenta solo la franja de los botones: la piel entera crece por igual hasta el ancho (sin
++  /// repartir nada, los botones donde se dibujan) y el juego, con su forma, llena lo que queda arriba sin encimarse.
++  func testTheDuoGrowsTheWholeSkinToTheWidthAndTheGameAboveTheControls() {
 +    let stick = SkinItem(inputs: .buttons(["a"]), frame: CGRect(x: 36, y: 515, width: 100, height: 100),
 +                         extendedEdges: .zero, asset: nil, thumbstick: nil)
 +    let quick = SkinItem(inputs: .buttons(["quickSave"]), frame: CGRect(x: 75, y: 372, width: 50, height: 16),
@@ -533,22 +612,24 @@ index 8c7098c..b266b16 100644
 +                                     screen: CGRect(x: 0, y: 67, width: 375, height: 281.25)),
 +                                 canvas: CGSize(width: 669, height: 951))
 +    let scale = layout.skinRect.width / 375
++    XCTAssertEqual(layout.skinRect.width, 669, accuracy: 0.5, "la piel llena el ancho")
++    XCTAssertEqual(layout.skinRect.height / 812, scale, accuracy: 0.001, "crece por igual")
 +    XCTAssertEqual(layout.items[0].drawFrame.minX, layout.skinRect.minX + 36 * scale, accuracy: 0.001, "el botón, donde lo dibuja la piel")
 +    XCTAssertEqual(layout.items[0].drawFrame.width, 100 * scale, accuracy: 0.001)
 +    XCTAssertEqual(layout.items[0].hitFrame, layout.items[0].drawFrame, "se toca donde se ve")
-+    // El juego va en el hueco que la piel le deja: la piel de Orbital es negra alrededor, así que un juego más grande
-+    // quedaría medio tapado (8 dic 2026).
++    XCTAssertEqual(layout.items[0].drawFrame.maxY, 951 - SkinLayout.wideBottom, accuracy: 0.5, "el último botón, arriba de la raya de inicio")
 +    let game = try! XCTUnwrap(layout.gameRect)
-+    XCTAssertEqual(game.minX, layout.skinRect.minX, accuracy: 0.001)
-+    XCTAssertEqual(game.minY, layout.skinRect.minY + 67 * scale, accuracy: 0.001)
-+    XCTAssertEqual(game.width, 375 * scale, accuracy: 0.001)
-+    XCTAssertEqual(layout.skinRect.midX, 669 / 2, accuracy: 0.5, "al centro")
++    XCTAssertEqual(game.width / game.height, 375 / 281.25, accuracy: 0.01, "el juego con su forma")
++    XCTAssertGreaterThan(game.width, 375 * 1.17, "el juego no se achica")
++    XCTAssertLessThanOrEqual(game.maxY, layout.skinRect.minY + (372 - SkinLayout.bandGap) * scale + 0.5, "nada lo tapa")
++    XCTAssertGreaterThanOrEqual(game.minY, SkinLayout.wideTop - 0.5)
++    XCTAssertEqual(game.midX, 669 / 2, accuracy: 0.5, "al centro")
 +  }
 +
    func testCentresInLandscapeAndHasNoGameRectWithoutScreens() {
      let layout = SkinLayout.make(rep(mapping: CGSize(width: 844, height: 390), items: [], screen: nil),
                                   canvas: CGSize(width: 1000, height: 390))
-@@ -31,4 +54,171 @@ final class SkinLayoutTests: XCTestCase {
+@@ -31,4 +57,181 @@ final class SkinLayoutTests: XCTestCase {
      XCTAssertNil(layout.gameRect)
    }
  }
@@ -611,13 +692,23 @@ index 8c7098c..b266b16 100644
 +        XCTAssertEqual(entry.drawFrame.width, expected.width, accuracy: 0.5, screen.name)
 +        XCTAssertTrue(bounds.insetBy(dx: -0.5, dy: -0.5).contains(entry.drawFrame), "\(screen.name): \(entry.item.inputs) se sale de la pantalla")
 +      }
-+      // El juego con su forma de siempre (4:3), en el hueco que le deja la piel (nada del fondo lo tapa).
++      // El juego con su forma de siempre (4:3), en el hueco que le deja la piel (nada del fondo lo tapa). En una pantalla más
++      // ancha que la piel (el Duo parado), arriba de la franja de los botones, donde la piel de Orbital ya es transparente.
 +      let output = try XCTUnwrap(rep.screens.first?.outputFrame)
-+      let hole = CGRect(x: layout.skinRect.minX + output.minX * scale, y: layout.skinRect.minY + output.minY * scale,
-+                        width: output.width * scale, height: output.height * scale)
-+      XCTAssertEqual(game.minX, hole.minX, accuracy: 0.5, screen.name)
-+      XCTAssertEqual(game.minY, hole.minY, accuracy: 0.5, screen.name)
-+      XCTAssertEqual(game.width, hole.width, accuracy: 0.5, screen.name)
++      if let firstControl = rep.items.map(\.frame.minY).min(),
++         SkinLayout.wideStandingGame(rep, canvas: screen.canvas,
++                                     fitScale: min(screen.canvas.width / rep.mappingSize.width, screen.canvas.height / rep.mappingSize.height)) != nil {
++        XCTAssertLessThanOrEqual(game.maxY, layout.skinRect.minY + (firstControl - SkinLayout.bandGap) * scale + 0.5, screen.name)
++        XCTAssertGreaterThanOrEqual(game.width, output.width * min(screen.canvas.width / rep.mappingSize.width,
++                                                                   screen.canvas.height / rep.mappingSize.height) - 0.5,
++                                    "\(screen.name): el juego no se achica")
++      } else {
++        let hole = CGRect(x: layout.skinRect.minX + output.minX * scale, y: layout.skinRect.minY + output.minY * scale,
++                          width: output.width * scale, height: output.height * scale)
++        XCTAssertEqual(game.minX, hole.minX, accuracy: 0.5, screen.name)
++        XCTAssertEqual(game.minY, hole.minY, accuracy: 0.5, screen.name)
++        XCTAssertEqual(game.width, hole.width, accuracy: 0.5, screen.name)
++      }
 +      XCTAssertEqual(game.width / game.height, output.width / output.height, accuracy: 0.01, screen.name)
 +      XCTAssertTrue(bounds.insetBy(dx: -0.5, dy: -0.5).contains(game), screen.name)
 +
