@@ -440,13 +440,16 @@ class _Sources(_Mine):
             return weekly.local_table()
 
     def _weekly(self) -> list[dict]:
-        """Descubre (`weekly.py`, LR-A): las de temporada y las 2 del turno, con la memoria de lo mostrado («lista:<id>» en las
-        impresiones: la que no abres baja)."""
-        return weekly.this_week(self._explore_table(), date.today(), records=self._list_records())
+        """Las candidatas de Temporada y Descubre (`weekly.py`, LR-A): las de temporada que van hoy en su orden del turno y
+        toda la rueda. Explorar elige de aquí las que traen algo sin ver (`_explore_entries`, con la memoria de lo mostrado,
+        «lista:<id>» en las impresiones: la que no abres baja)."""
+        table = self._explore_table()
+        turn = weekly.turn_now()
+        return weekly.season(table, date.today(), turn, self._list_records()) + weekly.everything(table)
 
     def _today_recipes(self) -> list[dict]:
-        """«Para hoy» (OE-A): dos recetas de ánimo por turno, con la misma memoria que Descubre."""
-        return weekly.today_recipes(self._explore_table(), weekly.turn_now(), self._list_records())
+        """Las candidatas de «Para hoy» (OE-A): todas las recetas de ánimo; Explorar elige dos que traigan algo."""
+        return weekly.mood_lists(self._explore_table())
 
     def _recipe_items(self, f: dict) -> list[dict]:
         """Una receta del iPhone con el filtro avanzado de la TV: su primer género, su calificación y lo de su época."""

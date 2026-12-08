@@ -1,6 +1,6 @@
 {
  "about": {
-  "what": "Explorar (OE-A y NS-A, Fernando, 8 dic 2026). explore_picks: las entradas ([id, [títulos]]) se arman de arriba abajo y cada una elige 6 sin ver con motor.band_items (cansancio y revuelto del turno) entre las que ninguna de arriba enseñó: nunca la misma película dos veces en la pantalla. pick_season: las entradas de temporada que tocan hoy rotan por turno, una a la vez (pick_lists con count 1), nunca la del turno anterior si hay otra. La leen pytest (tests/test_rotation.py), swift test (MotorRotationFixtureTests) y node (tests/web/explorar.test.mjs).",
+  "what": "Explorar (OE-A y NS-A, Fernando, 8 dic 2026). explore_picks: las entradas ([id, [títulos]]) se arman de arriba abajo y cada una elige 6 sin ver con motor.band_items (cansancio y revuelto del turno) entre las que ninguna de arriba enseñó: nunca la misma película dos veces en la pantalla. pick_season: las entradas de temporada que tocan hoy rotan por turno, una a la vez (pick_lists con count 1), nunca la del turno anterior si hay otra. La leen pytest (tests/test_rotation.py), swift test (MotorRotationFixtureTests) y node (tests/web/explorar.test.mjs). Con `filled` (las de temporada que traen algo sin ver), pick_season da la primera de su orden que trae algo: si la del turno llegó vacía, entra la siguiente; nunca queda sin ninguna mientras alguna traiga algo.",
   "format": {
    "t": "segundos desde 1970 (Double en Swift); `start` y `ends` también",
    "utc_offset": "el desfase en segundos que rige en ese `t` (no una zona): el número de día es floor((t + utc_offset) / 86400)",
@@ -503,6 +503,202 @@
    },
    "expected": [
     "simpsons-navidad"
+   ]
+  },
+  {
+   "name": "diciembre, la del turno llega vacía (navidad-100): entra la siguiente",
+   "input": {
+    "fn": "pick_season",
+    "ids": [
+     "simpsons-navidad",
+     "navidad-100",
+     "temporada:navidad"
+    ],
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0,
+     "previous_start": 1796616000.0
+    },
+    "filled": [
+     "simpsons-navidad",
+     "temporada:navidad"
+    ]
+   },
+   "expected": [
+    "temporada:navidad"
+   ]
+  },
+  {
+   "name": "diciembre, la del turno llega vacía (simpsons-navidad): entra la siguiente",
+   "input": {
+    "fn": "pick_season",
+    "ids": [
+     "simpsons-navidad",
+     "navidad-100",
+     "temporada:navidad"
+    ],
+    "turn": {
+     "number": 62383,
+     "start": 1796666400.0,
+     "previous_start": 1796641200.0
+    },
+    "filled": [
+     "navidad-100",
+     "temporada:navidad"
+    ]
+   },
+   "expected": [
+    "temporada:navidad"
+   ]
+  },
+  {
+   "name": "diciembre, la del turno llega vacía (temporada:navidad): entra la siguiente",
+   "input": {
+    "fn": "pick_season",
+    "ids": [
+     "simpsons-navidad",
+     "navidad-100",
+     "temporada:navidad"
+    ],
+    "turn": {
+     "number": 62384,
+     "start": 1796691600.0,
+     "previous_start": 1796666400.0
+    },
+    "filled": [
+     "simpsons-navidad",
+     "navidad-100"
+    ]
+   },
+   "expected": [
+    "navidad-100"
+   ]
+  },
+  {
+   "name": "diciembre, solo una trae algo: sale esa aunque no le tocara",
+   "input": {
+    "fn": "pick_season",
+    "ids": [
+     "simpsons-navidad",
+     "navidad-100",
+     "temporada:navidad"
+    ],
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0,
+     "previous_start": 1796616000.0
+    },
+    "filled": [
+     "simpsons-navidad"
+    ]
+   },
+   "expected": [
+    "simpsons-navidad"
+   ]
+  },
+  {
+   "name": "diciembre, ninguna trae nada: no sale ninguna",
+   "input": {
+    "fn": "pick_season",
+    "ids": [
+     "simpsons-navidad",
+     "navidad-100",
+     "temporada:navidad"
+    ],
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0,
+     "previous_start": 1796616000.0
+    },
+    "filled": []
+   },
+   "expected": []
+  },
+  {
+   "name": "Descubre sin filled: las 2 del turno",
+   "input": {
+    "fn": "pick_lists",
+    "ids": [
+     "afi-100",
+     "tspdt-1000",
+     "letterboxd-250",
+     "imdb-top",
+     "criterion",
+     "sight-sound-lista",
+     "ebert",
+     "cahiers-lista"
+    ],
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0,
+     "previous_start": 1796616000.0
+    },
+    "count": 2
+   },
+   "expected": [
+    "afi-100",
+    "cahiers-lista"
+   ]
+  },
+  {
+   "name": "Descubre: afi-100 llega vacía (sin Trakt, sin red): entra la siguiente y siguen siendo 2",
+   "input": {
+    "fn": "pick_lists",
+    "ids": [
+     "afi-100",
+     "tspdt-1000",
+     "letterboxd-250",
+     "imdb-top",
+     "criterion",
+     "sight-sound-lista",
+     "ebert",
+     "cahiers-lista"
+    ],
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0,
+     "previous_start": 1796616000.0
+    },
+    "count": 2,
+    "filled": [
+     "tspdt-1000",
+     "letterboxd-250",
+     "imdb-top",
+     "criterion",
+     "sight-sound-lista",
+     "ebert",
+     "cahiers-lista"
+    ]
+   },
+   "expected": [
+    "cahiers-lista",
+    "criterion"
+   ]
+  },
+  {
+   "name": "Para hoy: las dos del turno llegan vacías: entran otras dos",
+   "input": {
+    "fn": "pick_lists",
+    "ids": [
+     "animo-reir",
+     "animo-llorar",
+     "animo-miedo",
+     "animo-pensar"
+    ],
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0,
+     "previous_start": 1796616000.0
+    },
+    "count": 2,
+    "filled": [
+     "animo-llorar",
+     "animo-miedo"
+    ]
+   },
+   "expected": [
+    "animo-miedo",
+    "animo-llorar"
    ]
   }
  ]

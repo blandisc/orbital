@@ -57,3 +57,20 @@ test("regla 16: una película repetida en la pantalla se detecta", () => {
   assert.deepEqual(repeatedPicks([{ picks: [{ meta_id: "tt1" }] }, { picks: [{ meta_id: "tt2" }] }]), []);
   assert.deepEqual(repeatedPicks([{ picks: [{ meta_id: "tt1" }] }, { picks: [{ meta_id: "tt1" }] }]), ["tt1"]);
 });
+
+test("regla 16: una parte de Explorar nunca queda vacía mientras alguna candidata traiga algo", () => {
+  // Fer, 8 dic 2026: en diciembre no salía ninguna de Navidad. Temporada, Para hoy y Descubre eligen en el orden del motor
+  // entre las que traen algo sin ver (`filled`): la que llegó vacía cede su lugar a la siguiente.
+  const cases = fixture.cases.filter((c) => c.input.filled);
+  assert.ok(cases.some((c) => c.input.fn === "pick_season") && cases.some((c) => c.input.fn === "pick_lists"));
+  for (const c of cases) {
+    const want = c.input.fn === "pick_season" ? 1 : c.input.count;
+    assert.ok(c.expected.every((id) => c.input.filled.includes(id)), c.name);
+    assert.equal(c.expected.length, Math.min(want, c.input.filled.length), c.name);
+  }
+  const swift = read("ios/OrbitalCore/Sources/OrbitalModels/RepisaModel.swift");
+  assert.ok(swift.split("filled: filled").length - 1 >= 3, "el iPhone no usa `filled` en Temporada, Para hoy y Descubre");
+  assert.ok(read("orbital/foryou/__init__.py").split("filled").length - 1 >= 4, "la TV no usa `filled`");
+  assert.ok(!/prefix\(Self\.shown\)\)\)\n/.test(read("ios/App/Sources/Screens/HomeMoment.swift").split("func choose")[0]),
+    "el momento recorta antes de quitar lo que ya enseña Explorar");
+});

@@ -1581,10 +1581,61 @@ def test_explore_entries_never_repeat_a_movie(make_foryou, monkeypatch):
     monkeypatch.setattr(fy, "_weekly", lambda: [{"id": k, "eyebrow": "x", "title": k} for k in lists])
     monkeypatch.setattr(fy, "_today_recipes", list)
     monkeypatch.setattr(fy, "_table_lists", list)
-    monkeypatch.setattr(entries_api, "moment", lambda *_: {"id": "x", "heading": "M", "eyebrow": "E", "titles": [["tt1", "A", 1], ["tt30", "B", 2]]})
+    monkeypatch.setattr(entries_api, "moment", lambda *_, **__: {"id": "x", "heading": "M", "eyebrow": "E", "titles": [["tt1", "A", 1], ["tt30", "B", 2]]})
     got = [c for c in fy.collections() if c.get("picks")]
     flat = [p["meta_id"] for c in got for p in c["picks"]]
     assert len(flat) == len(set(flat)) and "tt3" not in flat
     assert [c["section"] for c in got] == ["discover", "discover", "moment"]
     assert all(len(c["picks"]) <= 6 for c in got) and all(c["seen"] is None for c in got)
     assert "tt30" in [p["meta_id"] for p in got[-1]["picks"]]  # el momento elige de lo que nadie enseñó arriba
+
+
+def test_explore_season_falls_to_the_next_when_the_turns_one_is_empty(make_foryou, monkeypatch):
+    """Regla de Temporada (Fer, 8 dic 2026: en diciembre no salía ninguna de Navidad): sale una por turno, pero la primera
+    que trae algo sin ver. Si la del turno llegó vacía o ya la viste toda, entra la siguiente; nunca queda sin ninguna
+    mientras alguna traiga algo. La misma regla en el iPhone (`RepisaModel.exploreEntries`)."""
+    from orbital import foryou as foryou_mod
+    from orbital.foryou import entries as entries_api
+    from orbital.foryou import rotation, weekly
+
+    monkeypatch.setattr(foryou_mod, "load_awards", list)
+    fy = make_foryou(linked=True)
+    season = [{"id": k, "title": k, "from": "12-01", "to": "01-06"} for k in ("simpsons-navidad", "navidad-100", "temporada-navidad")]
+    turn = weekly.turn_now()
+    first = rotation.rank_season([e["id"] for e in season], turn["number"], turn["start"], turn["previous_start"], fy._list_records())[0]
+    lists = {"simpsons-navidad": ["tt1", "tt2"], "navidad-100": ["tt3", "tt4"], "temporada-navidad": ["tt5", "tt6"]}
+    watched = lists[first]  # la del turno: ya la viste toda
+    monkeypatch.setattr(fy, "watched_ids", lambda *_, **__: watched)
+    monkeypatch.setattr(fy, "_canon", lambda cid: [{"imdb": i, "kind": "movie", "title": i} for i in lists.get(cid, [])])
+    monkeypatch.setattr(fy, "_weekly", lambda: season)
+    monkeypatch.setattr(fy, "_today_recipes", list)
+    monkeypatch.setattr(fy, "_table_lists", list)
+    monkeypatch.setattr(entries_api, "moment", lambda *_, **__: None)
+    got = [c for c in fy.collections() if c.get("section") == "season"]
+    assert len(got) == 1 and got[0]["id"] != f"canon:{first}"
+    lists = {first: lists[first]}  # solo la del turno trae algo, y ya la viste: no sale ninguna
+    assert [c for c in fy.collections() if c.get("section") == "season"] == []
+
+
+def test_explore_discover_and_today_fill_their_places_when_one_comes_back_empty(make_foryou, monkeypatch):
+    """La misma regla en Descubre y en «Para hoy»: se recorre el orden del motor hasta juntar las que tocan con algo sin ver.
+    Antes, una lista que no cargó (sin Trakt, sin red) o una receta vacía dejaba su lugar sin nadie."""
+    from orbital import foryou as foryou_mod
+    from orbital.foryou import entries as entries_api
+
+    monkeypatch.setattr(foryou_mod, "load_awards", list)
+    fy = make_foryou(linked=True)
+    monkeypatch.setattr(fy, "watched_ids", lambda *_, **__: [])
+    wheel = [{"id": f"lista-{n}", "title": str(n)} for n in range(5)]
+    moods = [{"id": f"hoy-animo-{n}", "title": str(n), "filter": {}} for n in range(4)]
+    full = {e["id"]: [f"tt{n}{k}" for k in range(3)] for n, e in enumerate([*wheel, *moods])}
+    for empty in ("lista-0", "lista-1", "lista-2", "hoy-animo-0", "hoy-animo-1"):  # tres de la rueda y dos recetas, vacías
+        full[empty] = []
+    monkeypatch.setattr(fy, "_canon", lambda cid: [{"imdb": i, "kind": "movie", "title": i} for i in full.get(cid, [])])
+    monkeypatch.setattr(fy, "_weekly", lambda: wheel)
+    monkeypatch.setattr(fy, "_today_recipes", lambda: moods)
+    monkeypatch.setattr(fy, "_table_lists", list)
+    monkeypatch.setattr(entries_api, "moment", lambda *_, **__: None)
+    got = [c for c in fy.collections() if c.get("picks")]
+    assert [c["section"] for c in got] == ["today", "today", "discover", "discover"]
+    assert {c["id"] for c in got} == {"canon:hoy-animo-2", "canon:hoy-animo-3", "canon:lista-3", "canon:lista-4"}

@@ -139,8 +139,9 @@ class ForYou(_Home):
         # ánimo), Descubre (dos famosas), el momento, «Ver todas las listas» y al final Colecciones, con su avance. Las
         # entradas dan opciones, no conteo: unas 6 sin ver cada una (`picks`), y ninguna película se repite en la pantalla
         # (`rotation.explore_picks`, de arriba abajo; la batería `tests/fixtures/motor/explorar-sin-repetir.json`).
-        out.extend(self._explore_entries(watched))
-        now_ids = {e["id"] for e in self._weekly()}
+        shown = self._explore_entries(watched)
+        out.extend(shown)
+        now_ids = {e["id"].removeprefix("canon:") for e in shown}
         for entry in [e for e in self._table_lists() if e["id"] not in now_ids]:  # «Ver todas las listas» (`more`)
             try:
                 items = self._canon(entry["id"])
@@ -171,27 +172,46 @@ class ForYou(_Home):
     def _explore_entries(self, watched: set[str]) -> list[dict]:
         """Las entradas de Explorar con sus películas (OE-A): Temporada, Para hoy, Descubre y el momento, de arriba abajo."""
         from . import entries as entries_api
-        from . import rotation
+        from . import motor, rotation
         turn = weekly.turn_now()
-        rows: list[tuple[dict, list[dict]]] = []
+        pool: list[tuple[dict, list[dict]]] = []
         for entry in [*self._weekly(), *self._today_recipes()]:
             try:
                 items = self._canon(entry["id"])
             except (*SERVICE_ERRORS, KeyError):
                 continue
             if items:
-                rows.append((entry, items))
+                pool.append((entry, items))
+        seen = watched | self._episodes_seen([i for _, items in pool for i in items])
+        seen_ids = {motor.title_id(w) for w in seen}
+        # Regla de Explorar (Fer, 8 dic 2026: en diciembre no salía ninguna de Navidad): cada parte elige en el orden del motor
+        # entre las que traen algo sin ver. Una que llegó vacía, o que ya viste toda, cede su lugar a la siguiente; nunca
+        # queda una parte vacía mientras alguna candidata traiga algo. Temporada una (`pick_season`), Para hoy dos y
+        # Descubre `rotate` (`pick_lists`), con `filled`. La misma cuenta que el iPhone (`RepisaModel.exploreEntries`).
+        filled = [e["id"] for e, items in pool if any(motor.title_id(i["imdb"]) not in seen_ids for i in items)]
+        records = self._list_records()
+        by_section: dict[str, list[str]] = {}
+        for e, _ in pool:
+            by_section.setdefault(weekly.section_of(e), []).append(e["id"])
+        args = (turn["number"], turn["start"], turn["previous_start"], records)
+        keep = set(rotation.pick_season(by_section.get("season", []), *args, filled))
+        keep |= set(rotation.pick_lists(by_section.get("today", []), *args, count=rotation.TODAY_PER_TURN, filled=filled))
+        keep |= set(rotation.pick_lists(by_section.get("discover", []), *args,
+                                        count=weekly.rotate(self._explore_table()) or rotation.LISTS_PER_TURN, filled=filled))
         order = {"season": 0, "today": 1, "discover": 2}
-        rows.sort(key=lambda r: order[weekly.section_of(r[0])])
+        rows = sorted((r for r in pool if r[0]["id"] in keep), key=lambda r: order[weekly.section_of(r[0])])
+        fatigue = self.impressions.fatigue(turn["start"])
+        lists = [(e["id"], [i["imdb"] for i in items]) for e, items in rows]
+        picks = rotation.explore_picks(lists, seen, turn["number"], fatigue)
+        # El momento va después: elige de lo que ninguna entrada enseñó, y si al suyo no le queda nada, entra otro.
+        taken = {k for row in picks for k in row}
         try:
-            moment = entries_api.moment(self, turn)
+            moment = entries_api.moment(self, turn, taken=taken | seen)
         except Exception:  # noqa: BLE001 (el momento es de adorno: sin él, Explorar sigue)
             moment = None
         moment_items = [{"imdb": t[0], "kind": "movie", "title": t[1], "year": t[2]} for t in (moment or {}).get("titles") or []]
-        seen = watched | self._episodes_seen([i for _, items in rows for i in items])
-        fatigue = self.impressions.fatigue(turn["start"])
-        lists = [(e["id"], [i["imdb"] for i in items]) for e, items in rows] + ([("moment", [i["imdb"] for i in moment_items])] if moment_items else [])
-        picks = rotation.explore_picks(lists, seen, turn["number"], fatigue)
+        if moment_items:
+            picks = rotation.explore_picks([*lists, ("moment", [i["imdb"] for i in moment_items])], seen, turn["number"], fatigue)
         out = []
         for (entry, items), ids in zip(rows, picks[:len(rows)], strict=True):
             by_id = {i["imdb"]: i for i in items}

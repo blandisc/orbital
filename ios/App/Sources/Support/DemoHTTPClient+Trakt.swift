@@ -57,12 +57,23 @@ extension DemoHTTPClient {
                 ["id": .string(id), "eyebrow": .string(eyebrow), "title": .string(title), "full": .string(title), "about": .string(title),
                  "source": .string(source), "mdblist": .string("demo/\(id)"), "art": .string(art)]
             }
-            return json(["rotate": 2, "lists": [
+            // `-demo-empty simpsons-navidad,afi-100,animo-reir`: esas llegan vacías (como sin red o sin Trakt), y la Navidad va
+            // con sus fechas de verdad (12-01 a 01-06): así se ve que entra la siguiente (regla de Explorar, 8 dic 2026).
+            let empty = Set((Demo.value(after: "-demo-empty") ?? "").split(separator: ",").map(String.init))
+            let (from, to): (JSON, JSON) = empty.isEmpty ? ("01-01", "12-31") : ("12-01", "01-06")
+            func emptied(_ list: JSON) -> JSON {
+                guard case .object(var o) = list, let id = o["id"]?.string, empty.contains(id) else { return list }
+                if o["items"] != nil { o["items"] = .array([]) }
+                if o["mdblist"] != nil { o["mdblist"] = "demo/empty" }
+                if o["filter"] != nil { o["filter"] = ["format": "movie", "minRating": .double(9.9)] }   // el discover de la demo no trae nada
+                return .object(o)
+            }
+            return json(["rotate": 2, "lists": .array(([
                 // NS-A (8 dic 2026): la portada de Navidad en Springfield y Las 100 de Navidad rotan por turno (todo el año en la demo).
                 ["id": "simpsons-navidad", "eyebrow": "Cada diciembre", "title": "Navidad en Springfield", "full": "Los Simpson en Navidad",
-                 "about": "Los capítulos de Navidad, desde el primero de todos", "from": "01-01", "to": "12-31", "items": .array(xmas), "art": "navidad", "cover": true],
+                 "about": "Los capítulos de Navidad, desde el primero de todos", "from": from, "to": to, "items": .array(xmas), "art": "navidad", "cover": true],
                 ["id": "navidad-100", "eyebrow": "Para esta temporada", "title": "Las 100 de Navidad", "full": "Las 100 mejores de Navidad",
-                 "about": "Clásicos navideños según la crítica", "source": "Clásicos navideños según la crítica", "from": "01-01", "to": "12-31",
+                 "about": "Clásicos navideños según la crítica", "source": "Clásicos navideños según la crítica", "from": from, "to": to,
                  "mdblist": "demo/navidad-100", "art": "familia"],
                 famous("sight-sound", "Las que nunca fallan", "Las mejores de la historia", "Sight & Sound, 1639 críticos", "drama"),
                 famous("sight-sound-directores", "Lo que ven los que hacen cine", "Las favoritas de los directores", "Sight & Sound 2022", "drama"),
@@ -72,13 +83,14 @@ extension DemoHTTPClient {
                 famous("cahiers", "Lo que eligió la crítica francesa", "Las mejores de cada año", "Cahiers du Cinéma", "romance"),
                 famous("1001-peliculas", "Antes de que se acabe el tiempo", "1001 que hay que ver", "El libro de Schneider", "aventura"),
                 famous("afi-100", "Lo mejor de Hollywood", "Las 100 clásicas de Estados Unidos", "AFI, 2007", "accion"),
-            ], "recipes": [   // OE-A: «Para hoy», dos de ánimo por turno (con `-demo-tmdb` traen títulos)
+            ] as [JSON]).map(emptied)), "recipes": .array(([   // OE-A: «Para hoy», dos de ánimo por turno (con `-demo-tmdb` traen títulos)
                 ["id": "animo-reir", "title": "Para reírte a carcajadas", "about": "Comedia pura, sin dramas", "art": "comedia", "filter": ["format": "movie", "genres": ["comedia"]]],
                 ["id": "animo-familia", "title": "Para toda la familia", "about": "Para verla con los niños", "art": "familia", "filter": ["format": "movie", "genres": ["familia"]]],
                 ["id": "animo-ideas", "title": "Para pensar un rato", "about": "Ideas grandes", "art": "ciencia-ficcion", "filter": ["format": "movie", "genres": ["ciencia-ficcion"]]],
-            ]])
+            ] as [JSON]).map(emptied))])
         }
         if url.host == "mdblist.com" {
+            if url.path.contains("/demo/empty/") { return json(.array([])) }
             // OE-A: cada lista trae doce de `demoIMDb` desde su propio lugar (se enciman con las de al lado: así se ve que Explorar
             // nunca repite una película entre entradas).
             let pool = Self.demoCanon, start = abs(url.path.unicodeScalars.reduce(0) { $0 &* 31 &+ Int($1.value) }) % pool.count

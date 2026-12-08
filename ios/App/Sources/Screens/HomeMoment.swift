@@ -76,6 +76,7 @@ final class HomeMoments {
         if services.orbital.isConfigured, let c = try? await services.forYouRemote.moment(), let m = Moment(console: c) {
             self.turn = turn
             if m.id != current?.id || m.titles.map(\.0) != current?.titles.map(\.0) { current = m }
+            pool = nil
             return
         }
         let previousStart = Motor.turn(of: turn.start - 1, zone: zone).start
@@ -91,14 +92,14 @@ final class HomeMoments {
         let sightLeft = unseen(sight)
         if !sightLeft.isEmpty {
             found["sight-sound"] = Moment(id: "sight-sound", eyebrow: "Las que nunca fallan", heading: "Las mejores de la historia",
-                                          titles: Array(sightLeft.prefix(Self.shown)))
+                                          titles: sightLeft)
         }
         // «Lo que veías a los 15 · Los 90»: solo si pusiste tu año (Ajustes › Tu perfil).
         if let decade = Motor.decade(birthYear: services.appSettings.birthYear) {
             let pool = unseen(await env.repisa.listItems("1001-peliculas")).filter { (decade..<decade + 10).contains($0.2) }
             if !pool.isEmpty {
                 found["decade"] = Moment(id: "decade", eyebrow: "Lo que veías a los 15", heading: "\(Motor.decadeLabel(decade))",
-                                         titles: Array(pool.prefix(Self.shown)))
+                                         titles: pool)
             }
         }
         // «Domingo de clásico · Una de Cahiers»: solo domingos en la tarde.
@@ -106,7 +107,7 @@ final class HomeMoments {
             let cahiers = unseen(await env.repisa.listItems("cahiers"))
             if !cahiers.isEmpty {
                 found["cahiers-sunday"] = Moment(id: "cahiers-sunday", eyebrow: "Domingo de clásico", heading: "Una de Cahiers",
-                                                 titles: Array(cahiers.prefix(Self.shown)))
+                                                 titles: cahiers)
             }
         }
         // «Porque te gustó X · Más de <director>»: con TMDB, una vez al día.
@@ -127,11 +128,29 @@ final class HomeMoments {
                                                day: turn.day, slot: turn.slot, extra: extra.map(\.id).filter { $0 != "director" })
         // `-demo-moment <id>` (solo la demostración): ese momento si se pudo armar, para verlo sin esperar su turno.
         let forced = Demo.isOn ? Demo.value(after: "-demo-moment").flatMap { found[$0] != nil ? $0 : nil } : nil
-        let pick = forced ?? Motor.pickMoment(candidates, turn: turn.number, turnStart: turn.start, previousStart: previousStart,
-                                    records: services.forYou.impressions.records(prefix: Self.key))
         self.turn = turn
-        let next = pick.flatMap { found[$0] } ?? Moment.all.first
+        pool = (found, forced.map { [$0] } ?? candidates, previousStart)
+        let next = choose(taken: [])
         if next?.id != current?.id || next?.titles.map(\.0) != current?.titles.map(\.0) { current = next }
+    }
+
+    /// Los momentos armados (con todos sus títulos sin ver), los candidatos y el principio del turno anterior.
+    @ObservationIgnored private var pool: (found: [String: Moment], candidates: [String], previousStart: Double)?
+
+    /// Regla de Explorar (Fer, 8 dic 2026): el momento quita lo que ya enseñan las entradas de arriba (`taken`) antes de
+    /// recortar a `shown`, y uno al que no le queda nada cede su lugar al siguiente (`Motor.pickMoment` con `filled`, como la
+    /// TV, `entries.moment(taken:)`). Antes se recortaba primero y podía salir el título con la fila vacía.
+    func choose(taken: Set<String>) -> Moment? {
+        func trim(_ m: Moment) -> Moment {
+            Moment(id: m.id, eyebrow: m.eyebrow, heading: m.heading, titles: Array(m.titles.filter { !taken.contains($0.0) }.prefix(Self.shown)),
+                   progress: m.progress)
+        }
+        guard let pool, let turn else { return current.map(trim).flatMap { $0.titles.isEmpty ? nil : $0 } }
+        let trimmed = pool.found.mapValues(trim)
+        let filled = Set(trimmed.filter { !$0.value.titles.isEmpty }.keys)
+        let pick = Motor.pickMoment(pool.candidates, turn: turn.number, turnStart: turn.start, previousStart: pool.previousStart,
+                                    records: services.forYou.impressions.records(prefix: Self.key), filled: filled)
+        return pick.flatMap { trimmed[$0] } ?? Moment.all.first.map(trim).flatMap { $0.titles.isEmpty ? nil : $0 }
     }
 
     /// Acabó el turno con la pantalla abierta: el momento del turno nuevo.
@@ -183,8 +202,9 @@ struct HomeMoment: View {
 
     var body: some View {
         let moments = env.moments
+        let _ = moments.current   // se repinta cuando llega el del turno
         Group {
-            if let moment = moments.current, let first = moment.titles.first {
+            if let moment = moments.choose(taken: env.repisa.exploreTaken), let first = moment.titles.first {
                 // CR-3: el título afuera del marco, como la saga (la misma familia); adentro, solo los pósters.
                 VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                     DSSectionHead(title: Text(moment.heading), trailing: Text(verbatim: moment.progress ?? moment.span).monospacedDigit(),
@@ -192,8 +212,8 @@ struct HomeMoment: View {
                         .padding(.horizontal, DS.Space.gutter)
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(alignment: .top, spacing: DS.Space.s2) {
-                            // OE-A: nunca una película que ya enseña una entrada de arriba (Temporada, Para hoy o Descubre).
-                            ForEach(moment.titles.filter { !env.repisa.exploreTaken.contains($0.0) }, id: \.0) { imdb, title, year in
+                            // OE-A: nunca una película que ya enseña una entrada de arriba (ya quitadas en `choose`).
+                            ForEach(moment.titles, id: \.0) { imdb, title, year in
                                 let name = titleName(title, id: imdb, kind: "movie")
                                 let poster = String(format: ForYou.metahubPoster, imdb)
                                 TitleNavigationLink(route: TitleRoute(kind: "movie", metaID: imdb, title: name, poster: poster)) {

@@ -93,27 +93,33 @@ def _previous(ids: Sequence[str], records: Mapping[str, Sequence[float]], turn_s
 
 # ---------------------------------------------------------------- Descubre (LR-A)
 def pick_lists(ids: Sequence[str], turn: int, turn_start: float, previous_start: float,
-               records: Mapping[str, Sequence[float]] | None = None, count: int = LISTS_PER_TURN) -> list[str]:
+               records: Mapping[str, Sequence[float]] | None = None, count: int = LISTS_PER_TURN,
+               filled: Iterable[str] | None = None) -> list[str]:
     """Las listas del turno: nunca una del turno anterior (la de la rueda y la que de verdad se mostró), lo menos cansado
-    primero y luego el lugar en la rueda. Sin memoria, la tajada de la rueda tal cual."""
+    primero y luego el lugar en la rueda. Sin memoria, la tajada de la rueda tal cual. Con `filled` (las que sí traen algo
+    sin ver), se recorre ese orden hasta juntar `count` que traigan algo: una que llegó vacía cede su lugar a la siguiente
+    (Fer, 8 dic 2026)."""
     ids = list(dict.fromkeys(ids))
+    keep = None if filled is None else set(filled)
     if len(ids) <= count:
-        return ids
+        return [i for i in ids if keep is None or i in keep]
     records = records or {}
     prev = set(turn_slice(ids, turn - 1, count)) | _previous(ids, records, turn_start, previous_start)
     fatigue = list_fatigue(records, turn_start)
     rank = _rank(ids, turn, count)
     keyed = sorted((i in prev, fatigue.get(i, 0), rank[i], n, i) for n, i in enumerate(ids))
-    return [k[-1] for k in keyed[:count]]
+    return [k[-1] for k in keyed if keep is None or k[-1] in keep][:count]
 
 
 # ---------------------------------------------------------------- los momentos (ME-A)
 def pick_moment(candidates: Sequence[str], turn: int, turn_start: float, previous_start: float,
-                records: Mapping[str, Sequence[float]] | None = None) -> str | None:
+                records: Mapping[str, Sequence[float]] | None = None, filled: Iterable[str] | None = None) -> str | None:
     """El momento del turno entre los que se pueden armar: nunca el del turno anterior; luego, el que no salió en dos
-    semanas; si todos salieron, el que lleva más tiempo sin salir; luego el lugar en la rueda."""
+    semanas; si todos salieron, el que lleva más tiempo sin salir; luego el lugar en la rueda. Con `filled` (los que traen
+    algo que mostrar), el primero de ese orden que trae algo: uno vacío cede su lugar al siguiente."""
     ids = list(dict.fromkeys(candidates))
-    if not ids:
+    keep = None if filled is None else set(filled)
+    if not ids or (keep is not None and not keep & set(ids)):
         return None
     records = records or {}
     prev = set(turn_slice(ids, turn - 1, 1)) | _previous(ids, records, turn_start, previous_start)
@@ -124,7 +130,7 @@ def pick_moment(candidates: Sequence[str], turn: int, turn_start: float, previou
         recent = last >= turn_start - MOMENT_REST and last > 0
         return (i in prev, recent, last if recent else 0.0, rank[i], n)
 
-    return min(((key(n, i), i) for n, i in enumerate(ids)))[1]
+    return min(((key(n, i), i) for n, i in enumerate(ids) if keep is None or i in keep))[1]
 
 
 def sunday_afternoon(turn: Mapping) -> bool:
@@ -187,20 +193,32 @@ TODAY_PER_TURN = 2  # «Para hoy»: dos recetas de ánimo por turno
 SECTIONS = ("season", "today", "discover", "moment", "all-lists", "collections")  # OE-A, el orden de Explorar
 
 
-def pick_season(ids: Sequence[str], turn: int, turn_start: float, previous_start: float,
+def rank_season(ids: Sequence[str], turn: int, turn_start: float, previous_start: float,
                 records: Mapping[str, Sequence[float]] | None = None) -> list[str]:
-    """Las entradas de temporada que tocan hoy rotan por turno como Descubre (`pick_lists`), una a la vez: ninguna es fija y
-    nunca sale la del turno anterior si hay otra. Lo que de verdad se mostró manda sobre la tajada de la rueda: con dos de
-    temporada, sumar las dos las empataría y saldría la misma."""
+    """Las de temporada que tocan hoy, en el orden en que les toca salir este turno (la primera es la del turno): rotan como
+    Descubre (`pick_lists`), nunca primero la del turno anterior si hay otra. Lo que de verdad se mostró manda sobre la tajada
+    de la rueda: con dos de temporada, sumar las dos las empataría y saldría la misma."""
     ids = list(dict.fromkeys(ids))
-    if len(ids) <= SEASON_PER_TURN:
+    if len(ids) <= 1:
         return ids
     records = records or {}
     prev = _previous(ids, records, turn_start, previous_start) or set(turn_slice(ids, turn - 1, SEASON_PER_TURN))
     fatigue = list_fatigue(records, turn_start)
     rank = _rank(ids, turn, SEASON_PER_TURN)
     keyed = sorted((i in prev, fatigue.get(i, 0), rank[i], n, i) for n, i in enumerate(ids))
-    return [k[-1] for k in keyed[:SEASON_PER_TURN]]
+    return [k[-1] for k in keyed]
+
+
+def pick_season(ids: Sequence[str], turn: int, turn_start: float, previous_start: float,
+                records: Mapping[str, Sequence[float]] | None = None, filled: Iterable[str] | None = None) -> list[str]:
+    """La entrada de temporada del turno, una a la vez: ninguna es fija. Con `filled` (las que sí traen algo sin ver), sale la
+    primera de `rank_season` que trae algo: si la del turno llegó vacía, entra la siguiente, y nunca queda sin ninguna mientras
+    alguna traiga algo (Fer, 8 dic 2026: en diciembre no salía ninguna de Navidad)."""
+    ranked = rank_season(ids, turn, turn_start, previous_start, records)
+    if filled is not None:
+        keep = set(filled)
+        ranked = [i for i in ranked if i in keep]
+    return ranked[:SEASON_PER_TURN]
 
 
 def explore_picks(entries: Sequence[Sequence], watched: Iterable[str], turn: int, fatigue: Mapping[str, int],

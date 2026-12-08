@@ -60,12 +60,14 @@ def this_week(table: dict, today: date, turn: dict | None = None, records: dict 
 
 
 def season(table: dict, today: date, turn: dict, records: dict | None = None) -> list[dict]:
-    """Temporada (NS-A, 8 dic 2026: «ninguna entrada estática»): de las de fechas que van hoy, una por turno con el motor
-    (`rotation.pick_season`), nunca la del turno anterior si hay otra. La misma cuenta que el iPhone (`ExploreTable.season`)."""
+    """Temporada (NS-A, 8 dic 2026: «ninguna entrada estática»): todas las de fechas que van hoy, en el orden en que les toca
+    salir este turno (`rotation.rank_season`). Sale una: la primera que trae algo sin ver (`rotation.pick_season` con
+    `filled`, en Explorar), así una que llegó vacía no deja Explorar sin temporada. La misma cuenta que el iPhone
+    (`ExploreTable.season`)."""
     lists = [e for e in table.get("lists") or [] if isinstance(e, dict) and e.get("id") and dated(e) and in_season(e, today)]
-    picked = rotation.pick_season([e["id"] for e in lists], turn["number"], turn["start"], turn["previous_start"], records)
+    ranked = rotation.rank_season([e["id"] for e in lists], turn["number"], turn["start"], turn["previous_start"], records)
     by_id = {e["id"]: e for e in lists}
-    return [by_id[i] for i in picked]
+    return [by_id[i] for i in ranked]
 
 
 TODAY_PREFIX = "hoy-"  # el id de una receta como lista, como el iPhone (`ExploreRecipe.list`)
@@ -76,6 +78,16 @@ def recipe_list(recipe: dict) -> dict:
     """Una receta como lista: su nombre es el porqué y su «de qué se trata», qué es (LN-A, como el iPhone)."""
     return {"id": TODAY_PREFIX + recipe["id"], "eyebrow": recipe.get("title") or "", "title": recipe.get("about") or "",
             "source": "", "art": recipe.get("art"), "filter": recipe.get("filter") or {}}
+
+
+def mood_lists(table: dict) -> list[dict]:
+    """Todas las recetas de ánimo («animo-…») como listas, en el orden de la tabla."""
+    return [recipe_list(r) for r in table.get("recipes") or [] if isinstance(r, dict) and str(r.get("id", "")).startswith(MOOD_PREFIX)]
+
+
+def rotate(table: dict) -> int:
+    """Cuántas de Descubre salen por turno."""
+    return int(table.get("rotate") or 0)
 
 
 def today_recipes(table: dict, turn: dict, records: dict | None = None) -> list[dict]:

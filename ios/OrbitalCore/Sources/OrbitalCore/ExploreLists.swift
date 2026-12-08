@@ -148,12 +148,14 @@ public struct ExploreTable: Sendable, Equatable, Codable {
             + picked.compactMap { id in wheel.first { $0.id == id } }
     }
 
-    /// Temporada (NS-A, 8 dic 2026: «ninguna entrada estática»): de las de temporada que van hoy, una por turno con el motor
-    /// (`Motor.pickSeason`), nunca la del turno anterior si hay otra. La misma cuenta que la TV (`weekly.season`).
+    /// Temporada (NS-A, 8 dic 2026: «ninguna entrada estática»): todas las de temporada que van hoy, en el orden en que les toca
+    /// salir este turno (`Motor.rankSeason`). Sale una: la primera que trae algo sin ver (`RepisaModel.exploreEntries` con
+    /// `Motor.pickSeason(filled:)`), así una que llegó vacía no deja Explorar sin temporada. La misma cuenta que la TV
+    /// (`weekly.season`).
     public func season(_ today: MonthDay, turn: Motor.Turn, previousStart: Double, records: [String: [Double]] = [:]) -> [ExploreList] {
         let seasonal = lists.filter { $0.dated && $0.inSeason(today) }
-        let picked = Motor.pickSeason(seasonal.map(\.id), turn: turn.number, turnStart: turn.start, previousStart: previousStart, records: records)
-        return picked.compactMap { id in seasonal.first { $0.id == id } }
+        let ranked = Motor.rankSeason(seasonal.map(\.id), turn: turn.number, turnStart: turn.start, previousStart: previousStart, records: records)
+        return ranked.compactMap { id in seasonal.first { $0.id == id } }
     }
 
     /// «Para hoy» (OE-A, 8 dic 2026): las recetas de ánimo («animo-…»), dos por turno con el motor (`Motor.pickLists`), nunca
@@ -164,6 +166,17 @@ public struct ExploreTable: Sendable, Equatable, Codable {
                                      records: records, count: Motor.todayPerTurn)
         return picked.compactMap { id in moods.first { $0.list.id == id } }
     }
+
+    /// Las candidatas de Explorar de este turno: las de temporada que van hoy en su orden del turno y toda la rueda. Explorar
+    /// elige de aquí las que traen algo sin ver (`RepisaModel.exploreEntries`), como la TV (`ForYou._weekly`).
+    public func candidates(_ date: Date, turn: Motor.Turn, previousStart: Double, records: [String: [Double]] = [:],
+                           calendar: Calendar = .current) -> [ExploreList] {
+        let parts = calendar.dateComponents([.month, .day], from: date)
+        return season(MonthDay(parts.month ?? 1, parts.day ?? 1), turn: turn, previousStart: previousStart, records: records) + wheel
+    }
+
+    /// Todas las recetas de ánimo: «Para hoy» elige dos que traigan algo (`weekly.mood_lists` de la TV).
+    public var moodRecipes: [ExploreRecipe] { (recipes ?? []).filter { $0.id.hasPrefix(Self.moodPrefix) } }
 
     /// La tabla de verdad: en `main`, en GitHub (el repositorio es público).
     public static let url = URL(string: "https://raw.githubusercontent.com/blandisc/orbital/main/listas/explorar.json")!

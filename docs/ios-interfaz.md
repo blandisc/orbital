@@ -227,6 +227,15 @@ que llega después de abrir) y cortaba una semana a la mitad en la orilla.
   (`DS.orbitalBlue`); el largo dice cuánto. VoiceOver lee «Comedia, 34 %».
 - Lo cuida `DesignRulesTests+Strips.swift`. En la TV: el registro de paridad dice qué pasa allá.
 
+### Una parte que rota nunca se queda vacía si alguna candidata trae algo (8 dic 2026)
+
+Fer, el 8 dic: en Explorar no salía ninguna lista de Navidad. Lo que rota por turno (Temporada, «Para hoy», Descubre y el
+momento) elige en el orden del motor entre las candidatas que traen algo sin ver: la que no cargó (sin red, sin Trakt), la que
+ya viste toda o la que se quedó sin nada porque una de arriba ya enseña lo suyo, cede su lugar a la siguiente. Se quita lo que
+no va antes de recortar, nunca después. Igual en la TV. Lo cuidan los casos con `filled` de
+`tests/fixtures/motor/explorar-sin-repetir.json` (pytest, swift test y node) y
+`test_explore_season_falls_to_the_next_when_the_turns_one_is_empty`.
+
 ### Un panel alto no deja el fondo vacío (11 nov 2026)
 
 Fernando, sobre el control de la TV abierto como columna a la derecha del iPad: «no tiene caso tener todo ese espacio vacío

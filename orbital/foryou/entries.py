@@ -212,10 +212,14 @@ def _unseen(items: list[dict], watched: set[str]) -> list[list]:
             if str(e.get("imdb") or "").startswith("tt") and e["imdb"] not in watched]
 
 
-def moment(foryou, turn: dict | None = None) -> dict:
-    """El momento del turno: {id, eyebrow?, heading?, titles?, progress?}. Disney va solo con su id."""
+def moment(foryou, turn: dict | None = None, taken: set[str] | None = None) -> dict:
+    """El momento del turno: {id, eyebrow?, heading?, titles?, progress?}. Disney va solo con su id. Con `taken` (Explorar: lo
+    que ya enseñan las entradas de arriba), cada momento quita eso antes de recortar a `MOMENT_SHOWN`, y uno al que no le queda
+    nada cede su lugar al siguiente (regla de Explorar, Fer, 8 dic 2026)."""
     turn = turn or weekly.turn_now()
     watched = set(foryou.watched_ids()) if foryou.trakt.linked else set()
+    if taken:
+        watched = watched | {motor.title_id(t) for t in taken}
 
     def items(list_id: str) -> list[dict]:
         try:
@@ -252,5 +256,6 @@ def moment(foryou, turn: dict | None = None) -> dict:
                                            extra=[i for i in built if i != "director"])
     ids = foryou.impressions.snapshot().get("ids") or {}
     records = {k.removeprefix(MOMENT_KEY): v for k, v in ids.items() if k.startswith(MOMENT_KEY)}
-    pick = rotation.pick_moment(candidates, turn["number"], turn["start"], turn["previous_start"], records)
+    filled = [k for k, m in found.items() if m.get("titles") is None or m["titles"]]
+    pick = rotation.pick_moment(candidates, turn["number"], turn["start"], turn["previous_start"], records, filled)
     return {**found.get(pick or "", found["disney-childhood"]), "turn": {"number": turn["number"], "ends": turn["ends"]}}

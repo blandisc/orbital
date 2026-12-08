@@ -111,6 +111,8 @@ public final class RepisaModel: ObservableModel {
     /// Cuánto vale lo de «Esta semana» ya armado antes de volver a revisarlo al regresar a Explorar.
     public nonisolated static let weeklyMaxAge: TimeInterval = 600
     private var weeklyAt: Date?
+    /// Cuántas de Descubre salen por turno (`rotate` de la tabla).
+    private var rotate = Motor.listsPerTurn
 
     /// La tabla (guardada un día; sin red, la última que llegó) y las listas que tocan esta semana, con sus títulos.
     /// Con lo de hace menos de diez minutos no hace nada: antes cada visita a Explorar volvía a leer la tabla y cada lista del
@@ -186,10 +188,9 @@ public final class RepisaModel: ObservableModel {
         let hide: ([CanonCollection.Item]) -> [CanonCollection.Item] = { items in
             Array(items.filter { !watchedNow.contains($0.imdb) }.prefix(Self.todayCount)).enumerated().map { i, it in var x = it; x.rank = i + 1; return x }
         }
-        // OE-A (8 dic 2026): «Para hoy» son las de ánimo, dos por turno con el motor (antes, por día).
-        let now = turn ?? currentTurn()
-        let recipes = table.recipesThisTurn(turn: now, previousStart: Motor.turn(of: now.start - 1, zone: Motor.zone()).start,
-                                            records: services.forYou.impressions.records(prefix: Self.listKey))
+        // OE-A (8 dic 2026): «Para hoy» son las de ánimo, dos por turno con el motor. Se piden todas: `exploreEntries` elige dos
+        // que traigan algo (una vacía cede su lugar, Fer, 8 dic 2026).
+        let recipes = table.moodRecipes
         do { let tmdb = services.tmdb
             await withTaskGroup(of: (String, [CanonCollection.Item]?).self) { group in
                 for recipe in recipes where cached(recipe.list.id, fresh: true, ttl: 86400) == nil {
@@ -221,8 +222,10 @@ public final class RepisaModel: ObservableModel {
         let now = currentTurn()
         let previousStart = Motor.turn(of: now.start - 1, zone: Motor.zone()).start
         // La memoria del turno: lo mostrado dentro de él cuenta con su vez anterior, así no se reacomoda a media franja.
-        weeklyLists = table.thisTurn(clock(), turn: now, previousStart: previousStart,
-                                     records: services.forYou.impressions.records(prefix: Self.listKey))
+        // Las candidatas (las de temporada en su orden y toda la rueda): `exploreEntries` elige las que traen algo sin ver.
+        weeklyLists = table.candidates(clock(), turn: now, previousStart: previousStart,
+                                       records: services.forYou.impressions.records(prefix: Self.listKey))
+        rotate = table.rotate
         wheelLists = table.wheel
         turn = now
         weekly = weeklyLists.map { list in
@@ -244,19 +247,40 @@ public final class RepisaModel: ObservableModel {
         public var id: String { list.id }
     }
     private var exploreMemo: (key: [String], entries: [ExploreEntry])?
+    static func section(of list: ExploreList) -> ExploreSection {
+        list.dated ? .season : list.id.hasPrefix(todayPrefix) ? .today : .discover
+    }
+    static func order(_ s: ExploreSection) -> Int { switch s { case .season: 0; case .today: 1; case .discover: 2 } }
 
     /// Las entradas de Explorar de arriba abajo con sus películas (`Motor.explorePicks`: lo visto no sale y ninguna película
     /// se repite en la pantalla; el cansancio y el revuelto del turno eligen cuáles).
     public var exploreEntries: [ExploreEntry] {
-        let lists = weeklyLists.compactMap { l in weekly.first { $0.id == l.id }.map { (l, $0) } }.filter { !$0.1.items.isEmpty }
+        var lists = weeklyLists.compactMap { l in weekly.first { $0.id == l.id }.map { (l, $0) } }.filter { !$0.1.items.isEmpty }
         let key = lists.map { "\($0.0.id):\($0.1.items.count)" } + ["w\(watched.count)", "t\(turn?.number ?? 0)"]
         if let exploreMemo, exploreMemo.key == key { return exploreMemo.entries }
         let start = turn?.start ?? 0
+        // Regla de Explorar (Fer, 8 dic 2026: en diciembre no salía ninguna de Navidad): cada parte elige en el orden del motor
+        // entre las que traen algo sin ver. Una que llegó vacía (sin red, sin Trakt) o que ya viste toda cede su lugar a la
+        // siguiente; nunca queda una parte vacía mientras alguna candidata traiga algo. Temporada una (`pickSeason`), Para hoy
+        // dos y Descubre `rotate` (`pickLists`), con `filled`. La misma cuenta que la TV (`ForYou._explore_entries`).
+        let seen = Set(watched.map { Motor.titleID(key: $0) })
+        let filled = Set(lists.filter { $0.1.items.contains { !seen.contains(Motor.titleID(key: $0.imdb)) } }.map(\.0.id))
+        let now = turn ?? currentTurn()
+        let previousStart = Motor.turn(of: now.start - 1, zone: Motor.zone()).start
+        let records = services.forYou.impressions.records(prefix: Self.listKey)
+        func ids(_ s: ExploreSection) -> [String] { lists.filter { Self.section(of: $0.0) == s }.map(\.0.id) }
+        var keep = Set(Motor.pickSeason(ids(.season), turn: now.number, turnStart: now.start, previousStart: previousStart,
+                                        records: records, filled: filled))
+        keep.formUnion(Motor.pickLists(ids(.today), turn: now.number, turnStart: now.start, previousStart: previousStart,
+                                       records: records, count: Motor.todayPerTurn, filled: filled))
+        keep.formUnion(Motor.pickLists(ids(.discover), turn: now.number, turnStart: now.start, previousStart: previousStart,
+                                       records: records, count: rotate, filled: filled))
+        lists = lists.filter { keep.contains($0.0.id) }.sorted { Self.order(Self.section(of: $0.0)) < Self.order(Self.section(of: $1.0)) }
         let picks = Motor.explorePicks(lists.map { (id: $0.0.id, items: $0.1.items.map(\.imdb)) }, watched: watched,
                                        turn: turn?.number ?? 0, fatigue: services.forYou.impressions.fatigue(turnStart: start))
         let entries = zip(lists, picks).map { pair, ids in
             let (list, collection) = pair
-            let section: ExploreSection = list.dated ? .season : list.id.hasPrefix(Self.todayPrefix) ? .today : .discover
+            let section = Self.section(of: list)
             let byID = Dictionary(collection.items.map { ($0.imdb, $0) }, uniquingKeysWith: { a, _ in a })
             return ExploreEntry(list: list, section: section, picks: ids.compactMap { byID[$0] }, total: collection.total)
         }.filter { !$0.picks.isEmpty }

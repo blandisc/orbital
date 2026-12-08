@@ -216,6 +216,8 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
         } else if path.hasSuffix("/external_ids"), let id = Int(url.deletingLastPathComponent().lastPathComponent), id >= 100,
                   Self.demoIMDb.indices.contains(id - 100) {
             body = ["imdb_id": .string(Self.demoIMDb[id - 100].0)]
+        } else if path.hasPrefix("/discover/"), url.query?.contains("vote_average.gte=9.9") == true {
+            body = ["results": [], "total_results": 0]   // `-demo-empty` con una receta: llega vacía
         } else if path.hasPrefix("/discover/") {
             // Colecciones › Estudios y «Nuevo en tus plataformas»: ids 100+ que la ficha de abajo vuelve títulos reales.
             // «Lo mejor del género» y «Temporadas» piden 12 (con nota y popularidad): así llega a 10 al primer intento y el año es el de hoy.

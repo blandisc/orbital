@@ -143,7 +143,9 @@ def test_tv_moment_rotates_between_what_it_can_build():
 def _explore(i: dict):
     t = i["turn"]
     if i["fn"] == "pick_season":
-        return rotation.pick_season(i["ids"], t["number"], t["start"], t["previous_start"], i.get("records"))
+        return rotation.pick_season(i["ids"], t["number"], t["start"], t["previous_start"], i.get("records"), i.get("filled"))
+    if i["fn"] == "pick_lists":
+        return rotation.pick_lists(i["ids"], t["number"], t["start"], t["previous_start"], i.get("records"), i["count"], i.get("filled"))
     return rotation.explore_picks(i["entries"], i["watched"], t["number"], {})
 
 
@@ -173,3 +175,12 @@ def test_season_follows_what_was_really_shown():
         start, prev_start = turn * 1000.0, (turn - 1) * 1000.0
         shown = rotation.pick_season(ids, turn - 1, prev_start, prev_start - 1000)[0]
         assert rotation.pick_season(ids, turn, start, prev_start, {shown: [prev_start + 1, prev_start + 1, 1, 0, 0]}) != [shown]
+
+
+def test_pick_moment_skips_one_left_empty():
+    """El momento de Explorar: si al del turno no le queda nada (lo enseñan las entradas de arriba), entra otro."""
+    ids = ["disney-childhood", "sight-sound", "decade"]
+    first = rotation.pick_moment(ids, 62382, 0, 0)
+    other = rotation.pick_moment(ids, 62382, 0, 0, filled=[i for i in ids if i != first])
+    assert other and other != first
+    assert rotation.pick_moment(ids, 62382, 0, 0, filled=[]) is None

@@ -87,7 +87,16 @@ final class MotorRotationFixtureTests: XCTestCase {
             if i["fn"]?.string == "pick_season" {
                 let got = Motor.pickSeason((i["ids"]?.array ?? []).compactMap(\.string), turn: t?["number"]?.intValue ?? 0,
                                            turnStart: t?["start"]?.doubleValue ?? 0, previousStart: t?["previous_start"]?.doubleValue ?? 0,
-                                           records: records(i["records"]))
+                                           records: records(i["records"]),
+                                           filled: i["filled"].map { Set(($0.array ?? []).compactMap(\.string)) })
+                XCTAssertEqual(got, (e.array ?? []).compactMap(\.string), name)
+                continue
+            }
+            if i["fn"]?.string == "pick_lists" {
+                let got = Motor.pickLists((i["ids"]?.array ?? []).compactMap(\.string), turn: t?["number"]?.intValue ?? 0,
+                                          turnStart: t?["start"]?.doubleValue ?? 0, previousStart: t?["previous_start"]?.doubleValue ?? 0,
+                                          records: records(i["records"]), count: i["count"]?.intValue ?? Motor.listsPerTurn,
+                                          filled: i["filled"].map { Set(($0.array ?? []).compactMap(\.string)) })
                 XCTAssertEqual(got, (e.array ?? []).compactMap(\.string), name)
                 continue
             }
