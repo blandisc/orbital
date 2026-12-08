@@ -1,0 +1,1408 @@
+{
+ "about": {
+  "what": "El momento del Inicio (MO-A dinámico, 7 dic 2026): uno por turno entre los que alcanzan. `kind: pick` (pick_moment, por turno), `fits` (moment_fits), `used` (moments_used, de las impresiones) y `moment` (todo junto: moment_fits con `watched`, moments_used, pick_moment y moment_items; sin ninguno, «disney-childhood»). Qué momentos hay (estudio × década, directores, colecciones, género × década, «Hace N años») lo arma la TV con TMDB y Trakt (orbital/foryou/moments.py) y lo manda en `motor.moment` de GET /api/foryou.",
+  "format": {
+   "t": "segundos desde 1970 (Double en Swift); `start` y `ends` también",
+   "utc_offset": "el desfase en segundos que rige en ese `t` (no una zona): el número de día es floor((t + utc_offset) / 86400)",
+   "zone": "la zona del caso: {id (IANA), changes: [[desde, desfase], …]}; el turno usa el desfase de cada instante (su principio y su fin, el de su propio instante: la noche del cambio de horario empieza con el de antes)",
+   "turn": "{number, start}: number = día del motor × 3 + franja (mañana 0, tarde 1, noche 2), día del motor = floor((t + desfase − 5 h) / 86400); siempre sale de turn_of real",
+   "hash": "fnv_order(n, id) = FNV-1a de 64 bits sobre los bytes UTF-8 de f\"{n}:{id}\" (n en decimal, con «-» si es negativo) con la mezcla final x ^= x >> 33; x *= 0xff51afd7ed558ccd; x ^= x >> 33: el MatchDeckModel.hash del iPhone (no ChannelSchedule.fnv)",
+   "moods": "ids de la TV (laugh, scare, short, thrill), ordenados por sus bytes antes de usarlos",
+   "id": "una sola llave por título: su IMDb (meta_id, imdb o la clave «video:tt…»); sin IMDb, la clave tal cual",
+   "ties": "todo orden desempata al último por el lugar original (explícito: Swift no garantiza un orden estable)",
+   "top_cap": "en enteros: cabe un Top más si (tops + 1) × 10 <= 3 × (lugar + 1)",
+   "size": "cuántas piezas lleva el mosaico; no depende de la pantalla (la TV usa 96; la pantalla solo decide cuántas se ven)",
+   "impressions": "{id: [primera, última, veces, abierto, previa]} en segundos",
+   "expected": "igualdad exacta: mismas listas en el mismo orden",
+   "moment_ids": "ids de momento (texto); en las impresiones van como «moment:<id>» junto a sus títulos (entrada «moment»)",
+   "used": "{id: turno} de la última vez que se mostró ANTES de este turno (moments_used: `última` si es de antes del turno; si no, `previa`; el turno de ese instante con turn_of); un turno igual o posterior al de ahora no cuenta",
+   "pick": "pick_moment: `ids` sin repetir y ordenados por sus bytes; en rondas como pick_mood (ronda = turn // len(ids): el revuelto fnv_order(ronda, id); si empezaría con el último de la ronda anterior, sus dos primeros se cambian) y, desde el lugar turn % len(ids) de su ronda (dando la vuelta), el primero sin mostrarse en los últimos 42 turnos (turn − used > 42); si todos se mostraron, el de `used` más chico (desempate: su lugar en esa vuelta) que no sea el del turno anterior (salvo que sea el único); sin ids, null → el respaldo «disney-childhood»",
+   "fits": "moment_fits: de los títulos con IMDb, `image` y `hero`, al menos 6 sin ver y no más de la mitad vistos (vistos × 2 <= con arte)",
+   "items": "moment_items: los que tienen arte y no viste, por band_items (taken vacío, cansancio, revuelto del turno, a lo más 10) y luego por año (desempate: su lugar en la lista de títulos con arte sin ver)",
+   "simulate": "true: los turnos van seguidos y cada elegido se anota en `used` con su turno antes del siguiente"
+  }
+ },
+ "cases": [
+  {
+   "name": "rota por turno: tres al día, sin nada mostrado",
+   "input": {
+    "kind": "pick",
+    "ids": [
+     "studio-0",
+     "studio-1",
+     "studio-2",
+     "studio-3",
+     "studio-4",
+     "studio-5",
+     "studio-6",
+     "studio-7"
+    ],
+    "used": {},
+    "turns": [
+     62382,
+     62383,
+     62384,
+     62385,
+     62386,
+     62387
+    ]
+   },
+   "expected": {
+    "moments": [
+     "studio-5",
+     "studio-3",
+     "studio-5",
+     "studio-1",
+     "studio-6",
+     "studio-0"
+    ]
+   }
+  },
+  {
+   "name": "14 días seguidos con 50 posibles: 42 distintos, ninguno repetido",
+   "input": {
+    "kind": "pick",
+    "ids": [
+     "studio-0",
+     "studio-1",
+     "studio-2",
+     "studio-3",
+     "studio-4",
+     "studio-5",
+     "studio-6",
+     "studio-7",
+     "studio-8",
+     "studio-9",
+     "studio-10",
+     "studio-11",
+     "studio-12",
+     "studio-13",
+     "studio-14",
+     "studio-15",
+     "studio-16",
+     "studio-17",
+     "studio-18",
+     "studio-19",
+     "studio-20",
+     "studio-21",
+     "studio-22",
+     "studio-23",
+     "studio-24",
+     "studio-25",
+     "studio-26",
+     "studio-27",
+     "studio-28",
+     "studio-29",
+     "director-0",
+     "director-1",
+     "director-2",
+     "director-3",
+     "director-4",
+     "director-5",
+     "director-6",
+     "director-7",
+     "director-8",
+     "director-9",
+     "director-10",
+     "director-11",
+     "genre-0",
+     "genre-1",
+     "genre-2",
+     "genre-3",
+     "genre-4",
+     "ago-1",
+     "ago-2",
+     "collection-1"
+    ],
+    "used": {},
+    "simulate": true,
+    "turns": [
+     62382,
+     62383,
+     62384,
+     62385,
+     62386,
+     62387,
+     62388,
+     62389,
+     62390,
+     62391,
+     62392,
+     62393,
+     62394,
+     62395,
+     62396,
+     62397,
+     62398,
+     62399,
+     62400,
+     62401,
+     62402,
+     62403,
+     62404,
+     62405,
+     62406,
+     62407,
+     62408,
+     62409,
+     62410,
+     62411,
+     62412,
+     62413,
+     62414,
+     62415,
+     62416,
+     62417,
+     62418,
+     62419,
+     62420,
+     62421,
+     62422,
+     62423
+    ]
+   },
+   "expected": {
+    "moments": [
+     "studio-0",
+     "director-8",
+     "director-1",
+     "studio-21",
+     "director-10",
+     "director-3",
+     "studio-28",
+     "ago-2",
+     "director-6",
+     "studio-2",
+     "studio-3",
+     "director-5",
+     "director-11",
+     "studio-20",
+     "genre-2",
+     "studio-4",
+     "studio-26",
+     "studio-13",
+     "studio-1",
+     "studio-25",
+     "genre-4",
+     "studio-22",
+     "studio-7",
+     "director-4",
+     "studio-15",
+     "studio-11",
+     "studio-19",
+     "genre-1",
+     "genre-3",
+     "director-9",
+     "director-7",
+     "studio-12",
+     "studio-27",
+     "director-2",
+     "studio-16",
+     "studio-17",
+     "collection-1",
+     "ago-1",
+     "studio-10",
+     "director-0",
+     "studio-5",
+     "studio-29"
+    ]
+   }
+  },
+  {
+   "name": "con 5 posibles en 14 días: nunca el del turno anterior",
+   "input": {
+    "kind": "pick",
+    "ids": [
+     "studio-0",
+     "studio-1",
+     "studio-2",
+     "studio-3",
+     "studio-4"
+    ],
+    "used": {},
+    "simulate": true,
+    "turns": [
+     62382,
+     62383,
+     62384,
+     62385,
+     62386,
+     62387,
+     62388,
+     62389,
+     62390,
+     62391,
+     62392,
+     62393,
+     62394,
+     62395,
+     62396
+    ]
+   },
+   "expected": {
+    "moments": [
+     "studio-2",
+     "studio-1",
+     "studio-0",
+     "studio-3",
+     "studio-4",
+     "studio-2",
+     "studio-1",
+     "studio-0",
+     "studio-3",
+     "studio-4",
+     "studio-2",
+     "studio-1",
+     "studio-0",
+     "studio-3",
+     "studio-4"
+    ]
+   }
+  },
+  {
+   "name": "el mostrado hace menos de 14 días no sale; el de hace 15 sí",
+   "input": {
+    "kind": "pick",
+    "ids": [
+     "a",
+     "b",
+     "c"
+    ],
+    "turns": [
+     62382
+    ],
+    "used": {
+     "a": 62379,
+     "b": 62340,
+     "c": 62337
+    }
+   },
+   "expected": {
+    "moments": [
+     "c"
+    ]
+   }
+  },
+  {
+   "name": "todos mostrados: el que lleva más sin salir",
+   "input": {
+    "kind": "pick",
+    "ids": [
+     "a",
+     "b",
+     "c"
+    ],
+    "turns": [
+     62382
+    ],
+    "used": {
+     "a": 62381,
+     "b": 62362,
+     "c": 62375
+    }
+   },
+   "expected": {
+    "moments": [
+     "b"
+    ]
+   }
+  },
+  {
+   "name": "solo uno, mostrado en el turno anterior: sale igual",
+   "input": {
+    "kind": "pick",
+    "ids": [
+     "a"
+    ],
+    "turns": [
+     62382
+    ],
+    "used": {
+     "a": 62381
+    }
+   },
+   "expected": {
+    "moments": [
+     "a"
+    ]
+   }
+  },
+  {
+   "name": "lo mostrado en este turno no lo cambia",
+   "input": {
+    "kind": "pick",
+    "ids": [
+     "studio-0",
+     "studio-1",
+     "studio-2",
+     "studio-3",
+     "studio-4",
+     "studio-5",
+     "studio-6",
+     "studio-7"
+    ],
+    "turns": [
+     62382
+    ],
+    "used": {
+     "studio-0": 62382,
+     "studio-1": 62383
+    }
+   },
+   "expected": {
+    "moments": [
+     "studio-5"
+    ]
+   }
+  },
+  {
+   "name": "sin candidatos: el respaldo",
+   "input": {
+    "kind": "pick",
+    "ids": [],
+    "used": {},
+    "turns": [
+     62382
+    ]
+   },
+   "expected": {
+    "moments": [
+     "disney-childhood"
+    ]
+   }
+  },
+  {
+   "name": "filtro: 6 con póster y fondo alcanzan",
+   "input": {
+    "kind": "fits",
+    "titles": [
+     {
+      "imdb": "tt9000",
+      "title": "Película 0",
+      "year": 1990,
+      "image": "https://img/p0.jpg",
+      "hero": "https://img/b0.jpg"
+     },
+     {
+      "imdb": "tt9001",
+      "title": "Película 1",
+      "year": 1991,
+      "image": "https://img/p1.jpg",
+      "hero": "https://img/b1.jpg"
+     },
+     {
+      "imdb": "tt9002",
+      "title": "Película 2",
+      "year": 1992,
+      "image": "https://img/p2.jpg",
+      "hero": "https://img/b2.jpg"
+     },
+     {
+      "imdb": "tt9003",
+      "title": "Película 3",
+      "year": 1993,
+      "image": "https://img/p3.jpg",
+      "hero": "https://img/b3.jpg"
+     },
+     {
+      "imdb": "tt9004",
+      "title": "Película 4",
+      "year": 1994,
+      "image": "https://img/p4.jpg",
+      "hero": "https://img/b4.jpg"
+     },
+     {
+      "imdb": "tt9005",
+      "title": "Película 5",
+      "year": 1995,
+      "image": "https://img/p5.jpg",
+      "hero": "https://img/b5.jpg"
+     },
+     {
+      "imdb": "tt9006",
+      "title": "Película 6",
+      "year": 1996,
+      "image": null,
+      "hero": null
+     },
+     {
+      "imdb": "tt9007",
+      "title": "Película 7",
+      "year": 1997,
+      "image": null,
+      "hero": null
+     }
+    ],
+    "watched": []
+   },
+   "expected": {
+    "fits": true
+   }
+  },
+  {
+   "name": "filtro: 5 con arte no alcanzan",
+   "input": {
+    "kind": "fits",
+    "titles": [
+     {
+      "imdb": "tt9000",
+      "title": "Película 0",
+      "year": 1990,
+      "image": "https://img/p0.jpg",
+      "hero": "https://img/b0.jpg"
+     },
+     {
+      "imdb": "tt9001",
+      "title": "Película 1",
+      "year": 1991,
+      "image": "https://img/p1.jpg",
+      "hero": "https://img/b1.jpg"
+     },
+     {
+      "imdb": "tt9002",
+      "title": "Película 2",
+      "year": 1992,
+      "image": "https://img/p2.jpg",
+      "hero": "https://img/b2.jpg"
+     },
+     {
+      "imdb": "tt9003",
+      "title": "Película 3",
+      "year": 1993,
+      "image": "https://img/p3.jpg",
+      "hero": "https://img/b3.jpg"
+     },
+     {
+      "imdb": "tt9004",
+      "title": "Película 4",
+      "year": 1994,
+      "image": "https://img/p4.jpg",
+      "hero": "https://img/b4.jpg"
+     },
+     {
+      "imdb": "tt9005",
+      "title": "Película 5",
+      "year": 1995,
+      "image": null,
+      "hero": null
+     },
+     {
+      "imdb": "tt9006",
+      "title": "Película 6",
+      "year": 1996,
+      "image": null,
+      "hero": null
+     },
+     {
+      "imdb": "tt9007",
+      "title": "Película 7",
+      "year": 1997,
+      "image": null,
+      "hero": null
+     },
+     {
+      "imdb": "tt9008",
+      "title": "Película 8",
+      "year": 1998,
+      "image": null,
+      "hero": null
+     }
+    ],
+    "watched": []
+   },
+   "expected": {
+    "fits": false
+   }
+  },
+  {
+   "name": "filtro: sin IMDb no cuenta",
+   "input": {
+    "kind": "fits",
+    "titles": [
+     {
+      "imdb": "tt9000",
+      "title": "Película 0",
+      "year": 1990,
+      "image": "https://img/p0.jpg",
+      "hero": "https://img/b0.jpg"
+     },
+     {
+      "imdb": "tt9001",
+      "title": "Película 1",
+      "year": 1991,
+      "image": "https://img/p1.jpg",
+      "hero": "https://img/b1.jpg"
+     },
+     {
+      "imdb": "tt9002",
+      "title": "Película 2",
+      "year": 1992,
+      "image": "https://img/p2.jpg",
+      "hero": "https://img/b2.jpg"
+     },
+     {
+      "imdb": "tt9003",
+      "title": "Película 3",
+      "year": 1993,
+      "image": "https://img/p3.jpg",
+      "hero": "https://img/b3.jpg"
+     },
+     {
+      "imdb": "tt9004",
+      "title": "Película 4",
+      "year": 1994,
+      "image": "https://img/p4.jpg",
+      "hero": "https://img/b4.jpg"
+     },
+     {
+      "imdb": null,
+      "title": "Película 7",
+      "year": 1997,
+      "image": "https://img/p7.jpg",
+      "hero": "https://img/b7.jpg"
+     }
+    ],
+    "watched": []
+   },
+   "expected": {
+    "fits": false
+   }
+  },
+  {
+   "name": "filtro: 6 sin ver de 12, la mitad vista, alcanza",
+   "input": {
+    "kind": "fits",
+    "titles": [
+     {
+      "imdb": "tt9000",
+      "title": "Película 0",
+      "year": 1990,
+      "image": "https://img/p0.jpg",
+      "hero": "https://img/b0.jpg"
+     },
+     {
+      "imdb": "tt9001",
+      "title": "Película 1",
+      "year": 1991,
+      "image": "https://img/p1.jpg",
+      "hero": "https://img/b1.jpg"
+     },
+     {
+      "imdb": "tt9002",
+      "title": "Película 2",
+      "year": 1992,
+      "image": "https://img/p2.jpg",
+      "hero": "https://img/b2.jpg"
+     },
+     {
+      "imdb": "tt9003",
+      "title": "Película 3",
+      "year": 1993,
+      "image": "https://img/p3.jpg",
+      "hero": "https://img/b3.jpg"
+     },
+     {
+      "imdb": "tt9004",
+      "title": "Película 4",
+      "year": 1994,
+      "image": "https://img/p4.jpg",
+      "hero": "https://img/b4.jpg"
+     },
+     {
+      "imdb": "tt9005",
+      "title": "Película 5",
+      "year": 1995,
+      "image": "https://img/p5.jpg",
+      "hero": "https://img/b5.jpg"
+     },
+     {
+      "imdb": "tt9006",
+      "title": "Película 6",
+      "year": 1996,
+      "image": "https://img/p6.jpg",
+      "hero": "https://img/b6.jpg"
+     },
+     {
+      "imdb": "tt9007",
+      "title": "Película 7",
+      "year": 1997,
+      "image": "https://img/p7.jpg",
+      "hero": "https://img/b7.jpg"
+     },
+     {
+      "imdb": "tt9008",
+      "title": "Película 8",
+      "year": 1998,
+      "image": "https://img/p8.jpg",
+      "hero": "https://img/b8.jpg"
+     },
+     {
+      "imdb": "tt9009",
+      "title": "Película 9",
+      "year": 1999,
+      "image": "https://img/p9.jpg",
+      "hero": "https://img/b9.jpg"
+     },
+     {
+      "imdb": "tt9010",
+      "title": "Película 10",
+      "year": 1990,
+      "image": "https://img/p10.jpg",
+      "hero": "https://img/b10.jpg"
+     },
+     {
+      "imdb": "tt9011",
+      "title": "Película 11",
+      "year": 1991,
+      "image": "https://img/p11.jpg",
+      "hero": "https://img/b11.jpg"
+     }
+    ],
+    "watched": [
+     "tt9000",
+     "tt9001",
+     "tt9002",
+     "tt9003",
+     "tt9004",
+     "tt9005"
+    ]
+   },
+   "expected": {
+    "fits": true
+   }
+  },
+  {
+   "name": "filtro: más de la mitad vista, fuera",
+   "input": {
+    "kind": "fits",
+    "titles": [
+     {
+      "imdb": "tt9000",
+      "title": "Película 0",
+      "year": 1990,
+      "image": "https://img/p0.jpg",
+      "hero": "https://img/b0.jpg"
+     },
+     {
+      "imdb": "tt9001",
+      "title": "Película 1",
+      "year": 1991,
+      "image": "https://img/p1.jpg",
+      "hero": "https://img/b1.jpg"
+     },
+     {
+      "imdb": "tt9002",
+      "title": "Película 2",
+      "year": 1992,
+      "image": "https://img/p2.jpg",
+      "hero": "https://img/b2.jpg"
+     },
+     {
+      "imdb": "tt9003",
+      "title": "Película 3",
+      "year": 1993,
+      "image": "https://img/p3.jpg",
+      "hero": "https://img/b3.jpg"
+     },
+     {
+      "imdb": "tt9004",
+      "title": "Película 4",
+      "year": 1994,
+      "image": "https://img/p4.jpg",
+      "hero": "https://img/b4.jpg"
+     },
+     {
+      "imdb": "tt9005",
+      "title": "Película 5",
+      "year": 1995,
+      "image": "https://img/p5.jpg",
+      "hero": "https://img/b5.jpg"
+     },
+     {
+      "imdb": "tt9006",
+      "title": "Película 6",
+      "year": 1996,
+      "image": "https://img/p6.jpg",
+      "hero": "https://img/b6.jpg"
+     },
+     {
+      "imdb": "tt9007",
+      "title": "Película 7",
+      "year": 1997,
+      "image": "https://img/p7.jpg",
+      "hero": "https://img/b7.jpg"
+     },
+     {
+      "imdb": "tt9008",
+      "title": "Película 8",
+      "year": 1998,
+      "image": "https://img/p8.jpg",
+      "hero": "https://img/b8.jpg"
+     },
+     {
+      "imdb": "tt9009",
+      "title": "Película 9",
+      "year": 1999,
+      "image": "https://img/p9.jpg",
+      "hero": "https://img/b9.jpg"
+     },
+     {
+      "imdb": "tt9010",
+      "title": "Película 10",
+      "year": 1990,
+      "image": "https://img/p10.jpg",
+      "hero": "https://img/b10.jpg"
+     },
+     {
+      "imdb": "tt9011",
+      "title": "Película 11",
+      "year": 1991,
+      "image": "https://img/p11.jpg",
+      "hero": "https://img/b11.jpg"
+     },
+     {
+      "imdb": "tt9012",
+      "title": "Película 12",
+      "year": 1992,
+      "image": "https://img/p12.jpg",
+      "hero": "https://img/b12.jpg"
+     }
+    ],
+    "watched": [
+     "tt9000",
+     "tt9001",
+     "tt9002",
+     "tt9003",
+     "tt9004",
+     "tt9005",
+     "tt9006"
+    ]
+   },
+   "expected": {
+    "fits": false
+   }
+  },
+  {
+   "name": "filtro: 10 con arte y 5 vistos: quedan 5, fuera",
+   "input": {
+    "kind": "fits",
+    "titles": [
+     {
+      "imdb": "tt9000",
+      "title": "Película 0",
+      "year": 1990,
+      "image": "https://img/p0.jpg",
+      "hero": "https://img/b0.jpg"
+     },
+     {
+      "imdb": "tt9001",
+      "title": "Película 1",
+      "year": 1991,
+      "image": "https://img/p1.jpg",
+      "hero": "https://img/b1.jpg"
+     },
+     {
+      "imdb": "tt9002",
+      "title": "Película 2",
+      "year": 1992,
+      "image": "https://img/p2.jpg",
+      "hero": "https://img/b2.jpg"
+     },
+     {
+      "imdb": "tt9003",
+      "title": "Película 3",
+      "year": 1993,
+      "image": "https://img/p3.jpg",
+      "hero": "https://img/b3.jpg"
+     },
+     {
+      "imdb": "tt9004",
+      "title": "Película 4",
+      "year": 1994,
+      "image": "https://img/p4.jpg",
+      "hero": "https://img/b4.jpg"
+     },
+     {
+      "imdb": "tt9005",
+      "title": "Película 5",
+      "year": 1995,
+      "image": "https://img/p5.jpg",
+      "hero": "https://img/b5.jpg"
+     },
+     {
+      "imdb": "tt9006",
+      "title": "Película 6",
+      "year": 1996,
+      "image": "https://img/p6.jpg",
+      "hero": "https://img/b6.jpg"
+     },
+     {
+      "imdb": "tt9007",
+      "title": "Película 7",
+      "year": 1997,
+      "image": "https://img/p7.jpg",
+      "hero": "https://img/b7.jpg"
+     },
+     {
+      "imdb": "tt9008",
+      "title": "Película 8",
+      "year": 1998,
+      "image": "https://img/p8.jpg",
+      "hero": "https://img/b8.jpg"
+     },
+     {
+      "imdb": "tt9009",
+      "title": "Película 9",
+      "year": 1999,
+      "image": "https://img/p9.jpg",
+      "hero": "https://img/b9.jpg"
+     }
+    ],
+    "watched": [
+     "tt9000",
+     "tt9001",
+     "tt9002",
+     "tt9003",
+     "tt9004"
+    ]
+   },
+   "expected": {
+    "fits": false
+   }
+  },
+  {
+   "name": "lo usado sale de las impresiones (con `previa` dentro del turno)",
+   "input": {
+    "kind": "used",
+    "zone": {
+     "id": "America/Mexico_City",
+     "changes": [
+      [
+       0,
+       -21600
+      ]
+     ]
+    },
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0
+    },
+    "impressions": {
+     "moment:a": [
+      1796533200.0,
+      1796533200.0,
+      1,
+      0,
+      0
+     ],
+     "moment:b": [
+      1795863600.0,
+      1796641800.0,
+      3,
+      0,
+      1796468400.0
+     ],
+     "moment:c": [
+      1796641260.0,
+      1796641260.0,
+      1,
+      0,
+      0
+     ],
+     "tt9001": [
+      1796637600.0,
+      1796637600.0,
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   "expected": {
+    "used": {
+     "a": 62378,
+     "b": 62376
+    }
+   }
+  },
+  {
+   "name": "el del turno completo: filtro, lo usado, el revuelto y sus títulos sin lo visto, por año",
+   "input": {
+    "kind": "moment",
+    "zone": {
+     "id": "America/Mexico_City",
+     "changes": [
+      [
+       0,
+       -21600
+      ]
+     ]
+    },
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0
+    },
+    "moments": [
+     {
+      "id": "studio-6125-1990",
+      "titles": [
+       {
+        "imdb": "tt9000",
+        "title": "Película 0",
+        "year": 1990,
+        "image": "https://img/p0.jpg",
+        "hero": "https://img/b0.jpg"
+       },
+       {
+        "imdb": "tt9001",
+        "title": "Película 1",
+        "year": 1991,
+        "image": "https://img/p1.jpg",
+        "hero": "https://img/b1.jpg"
+       },
+       {
+        "imdb": "tt9002",
+        "title": "Película 2",
+        "year": 1992,
+        "image": "https://img/p2.jpg",
+        "hero": "https://img/b2.jpg"
+       },
+       {
+        "imdb": "tt9003",
+        "title": "Película 3",
+        "year": 1993,
+        "image": "https://img/p3.jpg",
+        "hero": "https://img/b3.jpg"
+       },
+       {
+        "imdb": "tt9004",
+        "title": "Película 4",
+        "year": 1994,
+        "image": "https://img/p4.jpg",
+        "hero": "https://img/b4.jpg"
+       },
+       {
+        "imdb": "tt9005",
+        "title": "Película 5",
+        "year": 1995,
+        "image": "https://img/p5.jpg",
+        "hero": "https://img/b5.jpg"
+       },
+       {
+        "imdb": "tt9006",
+        "title": "Película 6",
+        "year": 1996,
+        "image": "https://img/p6.jpg",
+        "hero": "https://img/b6.jpg"
+       },
+       {
+        "imdb": "tt9007",
+        "title": "Película 7",
+        "year": 1997,
+        "image": "https://img/p7.jpg",
+        "hero": "https://img/b7.jpg"
+       },
+       {
+        "imdb": "tt9008",
+        "title": "Película 8",
+        "year": 1998,
+        "image": "https://img/p8.jpg",
+        "hero": "https://img/b8.jpg"
+       },
+       {
+        "imdb": "tt9009",
+        "title": "Película 9",
+        "year": 1999,
+        "image": "https://img/p9.jpg",
+        "hero": "https://img/b9.jpg"
+       },
+       {
+        "imdb": "tt9010",
+        "title": "Película 10",
+        "year": 1990,
+        "image": "https://img/p10.jpg",
+        "hero": "https://img/b10.jpg"
+       },
+       {
+        "imdb": "tt9011",
+        "title": "Película 11",
+        "year": 1991,
+        "image": "https://img/p11.jpg",
+        "hero": "https://img/b11.jpg"
+       }
+      ]
+     },
+     {
+      "id": "director-525",
+      "titles": [
+       {
+        "imdb": "tt9020",
+        "title": "Película 20",
+        "year": 1990,
+        "image": "https://img/p20.jpg",
+        "hero": "https://img/b20.jpg"
+       },
+       {
+        "imdb": "tt9021",
+        "title": "Película 21",
+        "year": 1991,
+        "image": "https://img/p21.jpg",
+        "hero": "https://img/b21.jpg"
+       },
+       {
+        "imdb": "tt9022",
+        "title": "Película 22",
+        "year": 1992,
+        "image": "https://img/p22.jpg",
+        "hero": "https://img/b22.jpg"
+       },
+       {
+        "imdb": "tt9023",
+        "title": "Película 23",
+        "year": 1993,
+        "image": "https://img/p23.jpg",
+        "hero": "https://img/b23.jpg"
+       },
+       {
+        "imdb": "tt9024",
+        "title": "Película 24",
+        "year": 1994,
+        "image": "https://img/p24.jpg",
+        "hero": "https://img/b24.jpg"
+       },
+       {
+        "imdb": "tt9025",
+        "title": "Película 25",
+        "year": 1995,
+        "image": null,
+        "hero": null
+       },
+       {
+        "imdb": "tt9026",
+        "title": "Película 26",
+        "year": 1996,
+        "image": null,
+        "hero": null
+       },
+       {
+        "imdb": "tt9027",
+        "title": "Película 27",
+        "year": 1997,
+        "image": null,
+        "hero": null
+       },
+       {
+        "imdb": "tt9028",
+        "title": "Película 28",
+        "year": 1998,
+        "image": null,
+        "hero": null
+       }
+      ]
+     },
+     {
+      "id": "genre-878-1990",
+      "titles": [
+       {
+        "imdb": "tt9040",
+        "title": "Película 40",
+        "year": 1990,
+        "image": "https://img/p40.jpg",
+        "hero": "https://img/b40.jpg"
+       },
+       {
+        "imdb": "tt9041",
+        "title": "Película 41",
+        "year": 1991,
+        "image": "https://img/p41.jpg",
+        "hero": "https://img/b41.jpg"
+       },
+       {
+        "imdb": "tt9042",
+        "title": "Película 42",
+        "year": 1992,
+        "image": "https://img/p42.jpg",
+        "hero": "https://img/b42.jpg"
+       },
+       {
+        "imdb": "tt9043",
+        "title": "Película 43",
+        "year": 1993,
+        "image": "https://img/p43.jpg",
+        "hero": "https://img/b43.jpg"
+       },
+       {
+        "imdb": "tt9044",
+        "title": "Película 44",
+        "year": 1994,
+        "image": "https://img/p44.jpg",
+        "hero": "https://img/b44.jpg"
+       },
+       {
+        "imdb": "tt9045",
+        "title": "Película 45",
+        "year": 1995,
+        "image": "https://img/p45.jpg",
+        "hero": "https://img/b45.jpg"
+       },
+       {
+        "imdb": "tt9046",
+        "title": "Película 46",
+        "year": 1996,
+        "image": "https://img/p46.jpg",
+        "hero": "https://img/b46.jpg"
+       },
+       {
+        "imdb": "tt9047",
+        "title": "Película 47",
+        "year": 1997,
+        "image": "https://img/p47.jpg",
+        "hero": "https://img/b47.jpg"
+       },
+       {
+        "imdb": "tt9048",
+        "title": "Película 48",
+        "year": 1998,
+        "image": "https://img/p48.jpg",
+        "hero": "https://img/b48.jpg"
+       },
+       {
+        "imdb": "tt9049",
+        "title": "Película 49",
+        "year": 1999,
+        "image": "https://img/p49.jpg",
+        "hero": "https://img/b49.jpg"
+       },
+       {
+        "imdb": "tt9050",
+        "title": "Película 50",
+        "year": 1990,
+        "image": "https://img/p50.jpg",
+        "hero": "https://img/b50.jpg"
+       },
+       {
+        "imdb": "tt9051",
+        "title": "Película 51",
+        "year": 1991,
+        "image": "https://img/p51.jpg",
+        "hero": "https://img/b51.jpg"
+       },
+       {
+        "imdb": "tt9052",
+        "title": "Película 52",
+        "year": 1992,
+        "image": "https://img/p52.jpg",
+        "hero": "https://img/b52.jpg"
+       },
+       {
+        "imdb": "tt9053",
+        "title": "Película 53",
+        "year": 1993,
+        "image": "https://img/p53.jpg",
+        "hero": "https://img/b53.jpg"
+       }
+      ]
+     },
+     {
+      "id": "ago-157336",
+      "titles": [
+       {
+        "imdb": "tt9060",
+        "title": "Película 60",
+        "year": 1990,
+        "image": "https://img/p60.jpg",
+        "hero": "https://img/b60.jpg"
+       },
+       {
+        "imdb": "tt9061",
+        "title": "Película 61",
+        "year": 1991,
+        "image": "https://img/p61.jpg",
+        "hero": "https://img/b61.jpg"
+       },
+       {
+        "imdb": "tt9062",
+        "title": "Película 62",
+        "year": 1992,
+        "image": "https://img/p62.jpg",
+        "hero": "https://img/b62.jpg"
+       },
+       {
+        "imdb": "tt9063",
+        "title": "Película 63",
+        "year": 1993,
+        "image": "https://img/p63.jpg",
+        "hero": "https://img/b63.jpg"
+       },
+       {
+        "imdb": "tt9064",
+        "title": "Película 64",
+        "year": 1994,
+        "image": "https://img/p64.jpg",
+        "hero": "https://img/b64.jpg"
+       },
+       {
+        "imdb": "tt9065",
+        "title": "Película 65",
+        "year": 1995,
+        "image": "https://img/p65.jpg",
+        "hero": "https://img/b65.jpg"
+       },
+       {
+        "imdb": "tt9066",
+        "title": "Película 66",
+        "year": 1996,
+        "image": "https://img/p66.jpg",
+        "hero": "https://img/b66.jpg"
+       },
+       {
+        "imdb": "tt9067",
+        "title": "Película 67",
+        "year": 1997,
+        "image": "https://img/p67.jpg",
+        "hero": "https://img/b67.jpg"
+       }
+      ]
+     }
+    ],
+    "watched": [
+     "tt9040",
+     "tt9041",
+     "tt9042",
+     "tt9043",
+     "tt9044",
+     "tt9045",
+     "tt9046",
+     "tt9047",
+     "tt9001"
+    ],
+    "impressions": {
+     "moment:ago-157336": [
+      1796626800.0,
+      1796626800.0,
+      1,
+      0,
+      0
+     ],
+     "tt9003": [
+      1796637600.0,
+      1796637600.0,
+      2,
+      0,
+      0
+     ]
+    }
+   },
+   "expected": {
+    "moment": "studio-6125-1990",
+    "items": [
+     "tt9000",
+     "tt9010",
+     "tt9011",
+     "tt9002",
+     "tt9004",
+     "tt9005",
+     "tt9006",
+     "tt9007",
+     "tt9008",
+     "tt9009"
+    ]
+   }
+  },
+  {
+   "name": "sin nada que alcance: el respaldo",
+   "input": {
+    "kind": "moment",
+    "zone": {
+     "id": "America/Mexico_City",
+     "changes": [
+      [
+       0,
+       -21600
+      ]
+     ]
+    },
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0
+    },
+    "moments": [
+     {
+      "id": "director-525",
+      "titles": [
+       {
+        "imdb": "tt9020",
+        "title": "Película 20",
+        "year": 1990,
+        "image": "https://img/p20.jpg",
+        "hero": "https://img/b20.jpg"
+       },
+       {
+        "imdb": "tt9021",
+        "title": "Película 21",
+        "year": 1991,
+        "image": "https://img/p21.jpg",
+        "hero": "https://img/b21.jpg"
+       },
+       {
+        "imdb": "tt9022",
+        "title": "Película 22",
+        "year": 1992,
+        "image": "https://img/p22.jpg",
+        "hero": "https://img/b22.jpg"
+       },
+       {
+        "imdb": "tt9023",
+        "title": "Película 23",
+        "year": 1993,
+        "image": "https://img/p23.jpg",
+        "hero": "https://img/b23.jpg"
+       },
+       {
+        "imdb": "tt9024",
+        "title": "Película 24",
+        "year": 1994,
+        "image": "https://img/p24.jpg",
+        "hero": "https://img/b24.jpg"
+       },
+       {
+        "imdb": "tt9025",
+        "title": "Película 25",
+        "year": 1995,
+        "image": null,
+        "hero": null
+       },
+       {
+        "imdb": "tt9026",
+        "title": "Película 26",
+        "year": 1996,
+        "image": null,
+        "hero": null
+       },
+       {
+        "imdb": "tt9027",
+        "title": "Película 27",
+        "year": 1997,
+        "image": null,
+        "hero": null
+       },
+       {
+        "imdb": "tt9028",
+        "title": "Película 28",
+        "year": 1998,
+        "image": null,
+        "hero": null
+       }
+      ]
+     }
+    ],
+    "watched": [],
+    "impressions": {}
+   },
+   "expected": {
+    "moment": "disney-childhood",
+    "items": []
+   }
+  }
+ ]
+}

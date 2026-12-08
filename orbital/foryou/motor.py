@@ -342,3 +342,78 @@ def pick_seed(seeds: list[dict], day: int, used: dict[str, int], has_related: Ca
     tired = [s for _, _, s in sorted(((used.get(s["imdb"], 0), n, s) for n, s in enumerate(order) if s not in rested),
                                     key=lambda x: x[:2])]
     return next((s for s in rested + tired if has_related(s)), order[0])
+
+
+# ---------------------------------------------------------------- el momento del Inicio (MO-A dinámico)
+MOMENT_MIN = 6  # un momento sale con al menos 6 títulos con póster y fondo que no hayas visto
+MOMENT_COUNT = 10  # los que lleva su fila
+MOMENT_REST_TURNS = 14 * len(TURNS)  # un momento que se mostró no vuelve en 14 días (42 turnos)
+MOMENT_PREFIX = "moment:"  # su llave en las impresiones: «moment:<id>», junto a sus títulos (entrada «moment»)
+MOMENT_FALLBACK = "disney-childhood"  # sin candidatos (sin red, sin TMDB): el de siempre, «Tu infancia · Los clásicos de Disney»
+
+
+def moment_titles(titles: list[dict]) -> list[dict]:
+    """Los títulos de un momento que pueden salir: con IMDb, póster y fondo (`image` y `hero`)."""
+    return [t for t in titles if title_id(t).startswith("tt") and t.get("image") and t.get("hero")]
+
+
+def moment_fits(titles: list[dict], watched: Iterable[str]) -> bool:
+    """¿Alcanza el momento? Con arte, al menos `MOMENT_MIN` que no hayas visto (lo visto no sale) y, de todos los que tienen
+    arte, no más de la mitad ya vistos (si ya viste casi todo, no es un momento para ti)."""
+    watched = set(watched)
+    art = moment_titles(titles)
+    seen = sum(1 for t in art if title_id(t) in watched)
+    return len(art) - seen >= MOMENT_MIN and seen * 2 <= len(art)
+
+
+def moments_used(records: dict[str, list], turn_start: float, zone: Zone) -> dict[str, int]:
+    """{id del momento: turno en que se mostró por última vez antes de este}, de las impresiones (`moment:<id>`). Lo que se
+    mostró dentro de este turno cuenta con la vez anterior (`previa`, como el cansancio): así el del turno no se cambia solo
+    por haberse visto."""
+    used: dict[str, int] = {}
+    for key, record in records.items():
+        if not key.startswith(MOMENT_PREFIX) or not record:
+            continue
+        last = record[1] if record[1] < turn_start else (record[4] if len(record) > 4 else 0)
+        if last:
+            used[key[len(MOMENT_PREFIX):]] = turn_of(last, zone)["number"]
+    return used
+
+
+def _round(ids: list[str], n: int) -> list[str]:
+    """La ronda `n` de una lista ya ordenada (como `pick_mood`): el revuelto FNV de la ronda; si empezaría con el último de
+    la ronda anterior, sus dos primeros se cambian."""
+    order = sorted(ids, key=lambda i: fnv_order(n, i))
+    before = sorted(ids, key=lambda i: fnv_order(n - 1, i))[-1]
+    return [order[1], order[0], *order[2:]] if len(order) > 1 and order[0] == before else order
+
+
+def pick_moment(ids: list[str], turn: int, used: dict[str, int]) -> str | None:
+    """El momento del turno entre los que alcanzan (`ids`), como `pick_mood`: en rondas (una ronda = uno de cada uno, cada
+    ronda en otro revuelto FNV), así sin nada guardado tampoco se repite el del turno anterior. Desde el lugar del turno en
+    su ronda, el primero que no se mostró los últimos `MOMENT_REST_TURNS` turnos (`used`: {id: turno}; un turno igual o
+    posterior a este no cuenta). Si todos se mostraron, el que lleva más sin mostrarse, nunca el del turno anterior si hay
+    otro. None sin ninguno (el respaldo, `MOMENT_FALLBACK`)."""
+    if not ids:
+        return None
+    ids = sorted(set(ids))
+    before = {k: n for k, n in used.items() if n < turn}
+    order = _round(ids, turn // len(ids))
+    at = turn % len(ids)
+    order = order[at:] + order[:at]
+    rested = [i for i in order if i not in before or turn - before[i] > MOMENT_REST_TURNS]
+    if rested:
+        return rested[0]
+    tired = sorted(order, key=lambda i: (before[i], order.index(i)))
+    return next((i for i in tired if before[i] != turn - 1), tired[0])
+
+def moment_items(titles: list[dict], watched: Iterable[str], turn: int, fatigue: dict[str, int],
+                 away: set[str] | frozenset[str] = frozenset()) -> list[dict]:
+    """Los de la fila del momento: los que tienen arte y no viste, elegidos como la banda (`band_items`: el cansancio, el
+    revuelto del turno y FR-5 A) y puestos por año (el momento se lee de izquierda a derecha, como su rango de años;
+    desempate: su lugar original)."""
+    watched = set(watched)
+    fits = [t for t in moment_titles(titles) if title_id(t) not in watched]
+    picked = band_items(fits, (), turn, fatigue, MOMENT_COUNT, away)
+    place = {id(t): n for n, t in enumerate(fits)}
+    return sorted(picked, key=lambda t: (t.get("year") or 0, place[id(t)]))
