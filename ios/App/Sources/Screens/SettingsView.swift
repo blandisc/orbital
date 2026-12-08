@@ -165,8 +165,9 @@ struct SettingsView: View {
                 .listRowBackground(DS.surface)
                 // ME-A (7 dic 2026): opcional. Con él, Inicio puede traer «Lo que veías a los 15».
                 Section {
-                    Picker("Año en que naciste", selection: Binding(get: { settings.model.settings.birthYear ?? 0 },
-                                                                     set: { v in settings.model.update { $0.birthYear = v == 0 ? nil : v } })) {
+                    SettingsMenuRow(title: "Año en que naciste", symbol: "birthday.cake", tint: DS.ListTint.calendar,
+                                    selection: Binding(get: { settings.model.settings.birthYear ?? 0 },
+                                                       set: { v in settings.model.update { $0.birthYear = v == 0 ? nil : v } })) {
                         Text("Sin decir").tag(0)
                         ForEach(Array((1940...2015).reversed()), id: \.self) { Text(verbatim: String($0)).tag($0) }
                     }
