@@ -470,7 +470,7 @@ extension GamesCatalog {
                             place: phone == nil ? .tv : .phone, minutesPlayed: Int(g.playtimeSeconds / 60),
                             runs: phone == nil ? .notYet : .good, needsFastMode: phone?.engine.needsJIT ?? false, save: save,
                             favorite: g.favorite,
-                            lastPlayedDays: g.lastPlayed.map { max(0, Calendar.current.dateComponents([.day], from: $0, to: now).day ?? 0) },
+                            lastPlayedDays: [g.lastPlayed, PlayedHere.date(g.id)].compactMap { $0 }.max().map { max(0, Calendar.current.dateComponents([.day], from: $0, to: now).day ?? 0) },
                             addedDays: index, art: GameArtwork(cover: g.cover, hero: g.hero, logo: g.logo), phone: phone?.id,
                             downloadable: false, tvFile: g.file && phone?.canDownload == true, engineGame: phone, tvProblem: g.problem,
                             cloud: g.cloud, cloudOk: g.cloudOk == true, withUpdate: g.update != nil, extras: g.extras ?? 0,

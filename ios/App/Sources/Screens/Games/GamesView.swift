@@ -551,7 +551,7 @@ struct HomeGamesSection: View {
         // La última vez: la de la TV o la de su app de consola en este iPhone, la que sea más nueva.
         func last(_ g: OrbitalRemote.LibraryGame) -> Date? {
             let here = PhoneGame.matching(tvTitle: g.title)?.partida.flatMap { states[$0] }.map { Date(timeIntervalSince1970: $0.fecha) }
-            return [g.lastPlayed, here].compactMap { $0 }.max()
+            return [g.lastPlayed, here, PlayedHere.date(g.id)].compactMap { $0 }.max()   // o la vez que lo abriste aquí
         }
         let picked = library.filter { g in
             guard PhoneGame.matching(tvTitle: g.title) != nil, let when = last(g) else { return false }

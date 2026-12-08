@@ -37,6 +37,7 @@ import SwiftUI
     /// Lo único que llaman las pantallas al tocar «Jugar» o la portada de un juego.
     func play(_ game: GameItem, inside: Bool = true) {
         let open = Open(game: game, inside: inside)
+        PlayedHere.mark(game.id)   // «Seguir jugando» lo cuenta aunque la app de consola no deje fecha (Pikmin en iCube, 8 dic 2026)
         if UserDefaults.standard.bool(forKey: Self.firstTimeKey) { self.open = open } else { firstTime = open }
     }
 
@@ -119,4 +120,18 @@ private struct GameSessionHost: ViewModifier {
 
 extension View {
     func gameSessionHost() -> some View { modifier(GameSessionHost()) }
+}
+
+/// Cuándo abriste un juego desde este iPhone. iCube y DukeX no escriben la fecha de tu partida, así que sin esto Pikmin no
+/// salía en «Seguir jugando» aunque lo acabaras de jugar (Fernando, 8 dic 2026). Se guarda por el id del juego de la TV.
+enum PlayedHere {
+    private static let key = "games.playedHere"
+    static func mark(_ id: String, at date: Date = .now) {
+        var all = UserDefaults.standard.dictionary(forKey: key) as? [String: Double] ?? [:]
+        all[id] = date.timeIntervalSince1970
+        UserDefaults.standard.set(all, forKey: key)
+    }
+    static func date(_ id: String) -> Date? {
+        (UserDefaults.standard.dictionary(forKey: key) as? [String: Double])?[id].map { Date(timeIntervalSince1970: $0) }
+    }
 }

@@ -206,8 +206,10 @@ struct GameDetailView: View {
     /// orilla a orilla en 951 pt se veía como una barra); en el iPhone, todo el ancho.
     /// El Duo abierto y de pie: el nombre, sus datos y «Jugar» al centro en la columna de la ficha ancha de una película
     /// (`DS.TitleAction.wideColumn`), como «Ver» (Fernando, 8 dic 2026: «sigue sin estar centrado como en las películas»).
-    /// Acostado, a la izquierda, como la película (su columna va a la izquierda del escenario); en el iPhone, como siempre.
-    private var centered: Bool { WindowMetrics.duoInner && !WindowMetrics.duoBook && !DS.Fold.splits }
+    /// Acostado también al centro (Fernando, 8 dic 2026, en su iPhone: «siguen sin corregir la landing page de los juegos…
+    /// que esté centrada»): a la izquierda dejaba media pantalla vacía. A medio abrir, en la mitad izquierda (no cruza el
+    /// pliegue); en el iPhone, como siempre.
+    private var centered: Bool { WindowMetrics.duoInner && !DS.Fold.splits }
 
     private var actionsWidth: CGFloat? {
         DS.Fold.splits ? DS.Fold.half : WindowMetrics.duoInner ? DS.TitleAction.wideColumn : nil
@@ -281,7 +283,10 @@ struct GameDetailView: View {
     private func cardHero(_ game: GameItem) -> some View {
         let extra = scheme == .dark ? topInset : 0
         let width = WindowMetrics.column.width
-        let aspect = extra > 0 && width > 0 ? width / (width / DS.TitleAction.heroAspect + extra) : DS.TitleAction.heroAspect
+        // En el teléfono ancho y bajo (el Duo cerrado) el arte cede, como en la ficha de una película: si no, «Jugar» quedaba
+        // tapado por la tira «Jugando en la consola» y las pestañas (8 dic 2026).
+        let base = WindowMetrics.shortPhone ? DS.TitleAction.heroAspectMax : DS.TitleAction.heroAspect
+        let aspect = extra > 0 && width > 0 ? width / (width / base + extra) : base
         return BleedArt(url: (game.art.hero ?? game.art.cover)?.absoluteString, title: game.title, aspect: aspect, collapses: true,
                         fallback: game.art.hero == nil ? nil : game.art.cover?.absoluteString, missingSymbol: "gamecontroller",
                         fadesTop: false, raised: extra) {

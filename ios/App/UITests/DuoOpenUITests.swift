@@ -163,8 +163,13 @@ extension DuoOpenUITests {
 
     /// De pie (8 dic 2026, Fer: «sigue sin estar centrado como en las películas»): la ficha de un juego y la de una película
     /// ponen su botón principal al centro y del mismo ancho.
-    func testTheGameHeadIsCenteredLikeAMovieStanding() throws {
-        let app = try launch(["-demo-games", "-demo-tab", "4", "-demo-game", "emerald"], standing: true)
+    func testTheGameHeadIsCenteredLikeAMovieStanding() throws { try assertGameHeadCentered(standing: true) }
+
+    /// Acostado también al centro (Fernando, 8 dic 2026: «que esté centrada»; a la izquierda dejaba media pantalla vacía).
+    func testTheGameHeadIsCenteredLyingDown() throws { try assertGameHeadCentered(standing: false) }
+
+    private func assertGameHeadCentered(standing: Bool) throws {
+        let app = try launch(["-demo-games", "-demo-tab", "4", "-demo-game", "emerald"], standing: standing)
         let play = app.buttons["Jugar"].firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 30), "abre la ficha del juego")
         let mid = app.windows.firstMatch.frame.midX
@@ -217,5 +222,25 @@ extension DuoOpenUITests {
         XCTAssertGreaterThanOrEqual(results.frame.minX, fold(app).upperBound, "«Ver resultados» no cae en el pliegue")
         results.tap()
         XCTAssertTrue(panel.waitForNonExistence(timeout: 5), "«Ver resultados» cierra el panel")
+    }
+}
+
+/// El Duo cerrado (466 × 678, un teléfono ancho y bajo), 8 dic 2026: la portada de la ficha de un juego dejaba «Jugar» tapado
+/// por la tira «Jugando en la consola» y las pestañas. Solo corre ahí.
+final class DuoClosedGameUITests: XCTestCase {
+    func testThePlayButtonOfAGameIsVisibleClosed() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "solo en iPhone")
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-free-tabs", "-demo-appearance", "dark",
+                               "-demo-games", "-demo-tab", "4", "-demo-game", "emerald"]
+        app.launch()
+        let f = app.windows.firstMatch.frame
+        try XCTSkipUnless(f.height < 700 && f.width > 430 && f.width < f.height, "solo el Duo cerrado de pie")
+        let play = app.buttons["Jugar"].firstMatch
+        XCTAssertTrue(play.waitForExistence(timeout: 30), "abre la ficha del juego")
+        var top = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : f.maxY
+        let strip = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Jugando en' OR label BEGINSWITH 'En pausa en'")).firstMatch
+        if strip.exists { top = min(top, strip.frame.minY - 12) }
+        XCTAssertLessThanOrEqual(play.frame.maxY, top, "«Jugar» a la vista, sobre la tira y las pestañas, sin deslizar")
     }
 }
