@@ -81,6 +81,45 @@ final class PlayerReturnUITests: XCTestCase {
         XCTAssertLessThan(wait, 4, "y suena pronto: un segundo de video más lo que tarda el motor en rearmarlo")
     }
 
+    /// En pausa más de lo que el motor aguanta (~30 s fuera): al volver, el video se reabre en silencio donde iba y se queda en
+    /// pausa (no arranca solo); tocar play un rato después suena de inmediato, sin la pantalla de carga (Fer, 8 dic 2026).
+    func testALongPauseAwayReopensQuietlyAndStaysPaused() throws {
+        let app = try launch(["-demo-title", "series:tt0386676", "-demo-open", "play", "-demo-player-portrait"])
+        sleep(9)
+        bigButton(app, "Pausa").tap()
+        XCTAssertTrue(app.buttons["Continuar"].waitForExistence(timeout: 5), "en pausa")
+        let before = try XCTUnwrap(position(app), "se lee dónde va")
+        XCUIDevice.shared.press(.home)
+        sleep(max(away, 35))
+        app.activate()
+        // El rearmado en silencio: ni carga a la vista ni arranque solo mientras se reabre.
+        var sawLoading = false
+        let back = Date()
+        while Date().timeIntervalSince(back) < 6 {
+            if app.buttons["Cargando"].exists { sawLoading = true }
+            usleep(200_000)
+        }
+        let play = bigButton(app, "Continuar")
+        XCTAssertTrue(play.exists, "sigue en pausa: no arrancó solo")
+        let still = try XCTUnwrap(position(app))
+        XCTAssertLessThan(abs(still - before), 2, "y en el mismo punto")
+        shot("pausa-larga-1-de-vuelta")
+        play.tap()
+        let tapped = Date()
+        var moved: Date?
+        while moved == nil, Date().timeIntervalSince(tapped) < 20 {
+            if app.buttons["Cargando"].exists { sawLoading = true }
+            if let now = position(app), now >= before + 1 { moved = Date() }
+        }
+        shot("pausa-larga-2-sonando")
+        let wait = (moved ?? Date()).timeIntervalSince(tapped)
+        note(String(format: "pausa larga: fuera %d s · iba en %.0f s · del toque a avanzar un segundo %.1f s · carga a la vista: %@",
+                    max(away, 35), before, wait, sawLoading ? "sí" : "no"))
+        XCTAssertNotNil(moved, "tras tocar play el video avanza")
+        XCTAssertFalse(sawLoading, "sin pantalla de carga al volver ni al tocar play")
+        XCTAssertLessThan(wait, 2.5, "ya estaba reabierto: suena al instante")
+    }
+
     /// «Un Simpson al azar»: salir y volver deja el mismo episodio, sonando donde iba.
     func testTheRandomSimpsonsEpisodeStaysWhenYouLeaveAndComeBack() throws {
         let app = try launch(["-demo-free-tabs", "-demo-open", "control-simpsons"])

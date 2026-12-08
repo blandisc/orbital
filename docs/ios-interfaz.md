@@ -542,6 +542,8 @@ y un solo toque basta.**
   conservarlo en pausa). Se rearma en cuanto vuelves, en pausa (no arranca solo ni le quita el sonido a otra app), con el
   cuadro donde ibas y el play a la vista. Si tocas play a media carga, ese toque llega al motor en ese momento y suena en
   cuanto abre: nunca se pierde ni se toma como pausa; la carga solo se asoma si tarda (`PlayerPresentation`, `.soon`).
+  La prueba `PlayerReturnUITests.testALongPauseAwayReopensQuietlyAndStaysPaused` lo mide con toques (8 dic 2026): 45 s
+  fuera en pausa, sin carga a la vista ni arranque solo, y play avanza en 0.2 s.
 - Si el motor no puede rearmar (el enlace caducó), se pide otra vez donde ibas, se ve la carga y, si ya tocaste play, suena
   solo al abrir.
 - El tiempo fuera no cuenta contra nada (8 dic 2026, compilación 3368): ni contra la versión ni contra el play que tocaste
