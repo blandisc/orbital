@@ -12,6 +12,24 @@ public struct ConsoleMotor: Equatable, Sendable {
     }
 }
 
+/// `GET /api/foryou/moment`: el momento del turno de la TV. Disney llega solo con su id (lo pinta el iPhone con lo suyo).
+public struct ConsoleMoment: Equatable, Sendable {
+    public var id: String, eyebrow: String?, heading: String?, progress: String?
+    public var titles: [(imdb: String, title: String, year: Int)]
+    public init?(_ j: JSON?) {
+        guard let id = j?["id"]?.nonEmptyString else { return nil }
+        self.id = id
+        eyebrow = j?["eyebrow"]?.nonEmptyString; heading = j?["heading"]?.nonEmptyString; progress = j?["progress"]?.nonEmptyString
+        titles = (j?["titles"]?.array ?? []).compactMap { row in
+            guard let a = row.array, let imdb = a.first?.string, imdb.hasPrefix("tt") else { return nil }
+            return (imdb, a.count > 1 ? a[1].string ?? "" : "", a.count > 2 ? a[2].intValue ?? 0 : 0)
+        }
+    }
+    public static func == (a: ConsoleMoment, b: ConsoleMoment) -> Bool {
+        a.id == b.id && a.eyebrow == b.eyebrow && a.heading == b.heading && a.progress == b.progress && a.titles.map(\.imdb) == b.titles.map(\.imdb)
+    }
+}
+
 /// «Para ti» tomado de tu Orbital (la consola), por el puerto público: misma curaduría, misma caché que ve la TV.
 /// Convierte lo que contesta `/api/foryou*` en los mismos tipos que usa `ForYou` (local), para que la pantalla
 /// no tenga que saber de dónde vino cada sugerencia. Si la consola no contesta, quien llama decide caer a `ForYou`.
@@ -154,6 +172,12 @@ public actor RemoteForYou {
     public func motor() async throws -> ConsoleMotor? {
         let overview = try await remember("overview", ttl: ForYou.mineTTL) { try await self.fetchOverview() }
         return ConsoleMotor(overview["motor"])
+    }
+
+    /// El momento del turno de la TV (sin guardar: la TV ya lo guarda y lo rota por turno).
+    public func moment() async throws -> ConsoleMoment? {
+        guard let json = try await remote().foryouMoment() else { throw OrbitalRemote.Failure.unreachable }
+        return ConsoleMoment(json)
     }
 
     // MARK: watchlist (para la etiqueta «En tu lista»)

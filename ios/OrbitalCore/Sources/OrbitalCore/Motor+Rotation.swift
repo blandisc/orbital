@@ -124,13 +124,16 @@ extension Motor {
         return DirectorPick(director: best, because: first[best]?.1 ?? "", seen: c)
     }
 
-    /// Los momentos que se pueden armar ahora, en el orden de la tabla. Disney, siempre.
-    public static func eligibleMoments(director: Bool, sightSoundLeft: Int, decade: Bool, cahiers: Bool, day: Int, slot: String) -> [String] {
+    /// Los momentos que se pueden armar ahora, en el orden de la tabla. Disney, siempre. `extra` (MO-A dinámico, 7 dic 2026):
+    /// los armados con TMDB y tu Trakt que ya alcanzan, después de los de la tabla y sin repetir.
+    public static func eligibleMoments(director: Bool, sightSoundLeft: Int, decade: Bool, cahiers: Bool, day: Int, slot: String,
+                                       extra: [String] = []) -> [String] {
         var out = ["disney-childhood"]
         if director { out.append("director") }
         if sightSoundLeft > 0 { out.append("sight-sound") }
         if decade { out.append("decade") }
         if cahiers, sundayAfternoon(day: day, slot: slot) { out.append("cahiers-sunday") }
+        for id in extra where !out.contains(id) { out.append(id) }
         return out
     }
 }

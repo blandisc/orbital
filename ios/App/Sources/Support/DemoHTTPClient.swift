@@ -206,6 +206,16 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
             // «Temporadas»: la palabra clave de cada una (cualquiera sirve: el discover de abajo no la mira).
             let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "query" }?.value ?? ""
             body = ["results": [["id": .int(1 + query.unicodeScalars.reduce(0) { $0 + Int($1.value) } % 997), "name": .string(query)]]]   // una por temporada: listas distintas
+        } else if path.hasPrefix("/discover/movie"), url.query?.contains("with_companies=10342") == true, url.query?.contains("vote_count.desc") == true {
+            // MO-A dinámico (sin TV): Studio Ghibli en los 80 alcanza un momento («Una década · Los clásicos de Studio Ghibli»),
+            // ocho de `demoIMDb` con año, póster y fondo. Los demás estudios no traen fechas: no alcanzan.
+            body = ["total_pages": 1, "results": .array(Self.demoIMDb.prefix(8).enumerated().map { i, pick in
+                ["id": .int(100 + i), "title": .string(pick.1), "release_date": .string("\(1981 + i)-07-01"), "poster_path": "/p.jpg",
+                 "backdrop_path": "/b.jpg", "vote_count": .int(1000 - i)]
+            })]
+        } else if path.hasSuffix("/external_ids"), let id = Int(url.deletingLastPathComponent().lastPathComponent), id >= 100,
+                  Self.demoIMDb.indices.contains(id - 100) {
+            body = ["imdb_id": .string(Self.demoIMDb[id - 100].0)]
         } else if path.hasPrefix("/discover/") {
             // Colecciones › Estudios y «Nuevo en tus plataformas»: ids 100+ que la ficha de abajo vuelve títulos reales.
             // «Lo mejor del género» y «Temporadas» piden 12 (con nota y popularidad): así llega a 10 al primer intento y el año es el de hoy.

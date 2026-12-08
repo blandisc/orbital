@@ -156,6 +156,11 @@ public struct OrbitalRemote: Sendable {
         try await send("api/foryou", method: "GET", body: nil, timeout: Self.forYouTimeout)
     }
 
+    /// ME-A y MO-A dinámico: el momento del turno que eligió la TV ({id, eyebrow, heading, titles: [[imdb, nombre, año]], progress?, turn}).
+    public func foryouMoment() async throws -> JSON? {
+        try await send("api/foryou/moment", method: "GET", body: nil, timeout: Self.forYouTimeout)
+    }
+
     public func foryouList(id: String, kind: String?) async throws -> JSON? {
         var query = [URLQueryItem(name: "id", value: id)]
         if let kind { query.append(URLQueryItem(name: "kind", value: kind)) }

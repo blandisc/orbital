@@ -277,6 +277,7 @@ enum Demo {
     /// `-demo-appearance light|dark`: fuerza el modo claro u oscuro (para las capturas de los dos).
     static var appearance: String? { value(after: "-demo-appearance") }
     static var console: Bool { has("-demo-console") }
+    /// `-demo-moment studio-10342-1980` (con `-demo-tmdb`): Explorar enseña ese momento (MO-A dinámico) en vez del del turno.
     /// `-demo-tmdb`: TMDB de mentira (elenco, saga, tráiler, dónde verlo) para ver la ficha rica sin clave.
     static var tmdb: Bool { has("-demo-tmdb") }
     /// `-demo-mosaic-focus 3`: en «Para ti» › Mosaico, enfoca esa sugerencia (su índice en `model.mosaic`) al abrir.

@@ -17,6 +17,22 @@ struct Moment: Identifiable {
     /// Lo de la derecha del título: el avance («12 de 100») o, sin él, los años.
     var progress: String?
 
+    /// Uno armado con TMDB (MO-A dinámico) o el que mandó la TV: sus textos ya vienen hechos.
+    init(id: String, eyebrowText eyebrow: String, headingText heading: String, titles: [(String, String, Int)], progress: String? = nil) {
+        self.init(id: id, eyebrow: LocalizedStringKey(eyebrow), heading: LocalizedStringKey(heading), titles: titles, progress: progress)
+    }
+
+    init(id: String, eyebrow: LocalizedStringKey, heading: LocalizedStringKey, titles: [(String, String, Int)], progress: String? = nil) {
+        self.id = id; self.eyebrow = eyebrow; self.heading = heading; self.titles = titles; self.progress = progress
+    }
+
+    /// El de la TV (`/api/foryou/moment`); Disney llega solo con su id. nil si no se puede pintar.
+    @MainActor init?(console c: ConsoleMoment) {
+        if c.titles.isEmpty, let own = Moment.all.first(where: { $0.id == c.id }) { self = own; return }
+        guard !c.titles.isEmpty, let eyebrow = c.eyebrow, let heading = c.heading else { return nil }
+        self.init(id: c.id, eyebrowText: eyebrow, headingText: heading, titles: c.titles.map { ($0.imdb, $0.title, $0.year) }, progress: c.progress)
+    }
+
     @MainActor static let all: [Moment] = [
         Moment(id: "disney-childhood", eyebrow: "Tu infancia", heading: "Los clásicos de Disney", titles: [
             ("tt0097757", "La sirenita", 1989), ("tt0101414", "La bella y la bestia", 1991), ("tt0103639", "Aladdín", 1992),
@@ -52,10 +68,16 @@ final class HomeMoments {
 
     var secondsToTurnEnd: TimeInterval { max(0, (turn?.ends ?? 0) - now()) }
 
-    /// Arma los candidatos (lo que haga falta de red queda guardado) y elige el del turno.
+    /// Arma los candidatos (lo que haga falta de red queda guardado) y elige el del turno. Con TV, el que eligió la TV
+    /// (`/api/foryou/moment`, Fernando, 7 dic 2026, 2A); si no contesta, el del iPhone.
     func load() async {
         let zone = Motor.zone()
         let turn = Motor.turn(of: now(), zone: zone)
+        if services.orbital.isConfigured, let c = try? await services.forYouRemote.moment(), let m = Moment(console: c) {
+            self.turn = turn
+            if m.id != current?.id || m.titles.map(\.0) != current?.titles.map(\.0) { current = m }
+            return
+        }
         let previousStart = Motor.turn(of: turn.start - 1, zone: zone).start
         let watched = await env.collections.knownWatchedIDs() ?? env.repisa.watched
         func unseen(_ items: [CanonCollection.Item]) -> [(String, String, Int)] {
@@ -90,10 +112,21 @@ final class HomeMoments {
         if director?.day != turn.day { director = (turn.day, await directorMoment(watched: watched)) }
         if let d = director?.moment { found[d.id] = d }
 
+        // MO-A dinámico (2A): sin TV, el iPhone arma los de la TV (estudio × década, colecciones, género × década, «Hace N
+        // años») con TMDB y tu Trakt, guardados 24 h; salen los que alcanzan, con sus títulos por el motor y por año.
+        let built = await DynamicMoments.load(LiveMomentSources(tmdb: services.tmdb, trakt: services.trakt), store: services.caches,
+                                              now: services.now())
+        let extra = DynamicMoments.turnMoments(built, watched: watched, turn: turn.number,
+                                               fatigue: services.forYou.impressions.fatigue(turnStart: turn.start))
+        for m in extra where found[m.id] == nil {
+            found[m.id] = Moment(id: m.id, eyebrowText: m.eyebrow, headingText: m.title, titles: m.titles.map { ($0.imdb ?? "", $0.title, $0.year ?? 0) })
+        }
         let candidates = Motor.eligibleMoments(director: found["director"] != nil, sightSoundLeft: sightLeft.count,
                                                decade: found["decade"] != nil, cahiers: found["cahiers-sunday"] != nil,
-                                               day: turn.day, slot: turn.slot)
-        let pick = Motor.pickMoment(candidates, turn: turn.number, turnStart: turn.start, previousStart: previousStart,
+                                               day: turn.day, slot: turn.slot, extra: extra.map(\.id).filter { $0 != "director" })
+        // `-demo-moment <id>` (solo la demostración): ese momento si se pudo armar, para verlo sin esperar su turno.
+        let forced = Demo.isOn ? Demo.value(after: "-demo-moment").flatMap { found[$0] != nil ? $0 : nil } : nil
+        let pick = forced ?? Motor.pickMoment(candidates, turn: turn.number, turnStart: turn.start, previousStart: previousStart,
                                     records: services.forYou.impressions.records(prefix: Self.key))
         self.turn = turn
         let next = pick.flatMap { found[$0] } ?? Moment.all.first
