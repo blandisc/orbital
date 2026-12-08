@@ -8,7 +8,7 @@ import json
 import os
 from pathlib import Path
 
-from orbital.foryou import rotation, weekly
+from orbital.foryou import motor, rotation, weekly
 
 FIXTURES = Path(__file__).parent / "fixtures" / "motor"
 UPDATE = os.environ.get("ORBITAL_UPDATE_MOTOR") == "1"
@@ -39,7 +39,12 @@ def _moment(i: dict):
         return rotation.sunday_afternoon(i["turn"])
     if fn == "eligible_moments":
         return rotation.eligible_moments(director=i["director"], sight_sound_left=i["sight_sound_left"], decade=i["decade"],
-                                         cahiers=i["cahiers"], turn=i["turn"])
+                                         cahiers=i["cahiers"], turn=i["turn"], extra=i.get("extra") or ())
+    if fn == "moment_fits":  # MO-A dinámico: los momentos que arma la TV
+        return motor.moment_fits(i["titles"], i["watched"])
+    if fn == "moment_items":
+        fatigue = motor.fatigue_map(i["impressions"], i["turn"]["start"])
+        return [t["imdb"] for t in motor.moment_items(i["titles"], i["watched"], i["turn"]["number"], fatigue)]
     t = i["turn"]
     return rotation.pick_moment(i["candidates"], t["number"], t["start"], t["previous_start"], i.get("records"))
 
@@ -103,7 +108,13 @@ class _Stub:
         self._lists, self.ids = lists, ids or {}
         self.trakt = type("T", (), {"linked": False})()
         self.services = type("S", (), {"state": type("St", (), {"settings": lambda _s: {"birth_year": birth_year}})()})()
-        self.impressions = type("I", (), {"snapshot": lambda _s: {"ids": self.ids}})()
+        self.impressions = type("I", (), {"snapshot": lambda _s: {"ids": self.ids}, "fatigue": lambda _s, _t: {}})()
+        # MO-A dinámico: sin momentos armados por la TV (la caché vacía y al día: no se arma nada aquí).
+        self.cache = type("C", (), {"peek": lambda _s, _k: None, "fresh": lambda _s, _k, _t: True})()
+        self._busy = None
+
+    def platforms_away(self):
+        return set()
 
     def watched_ids(self):
         return []

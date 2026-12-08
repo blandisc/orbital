@@ -63,3 +63,9 @@ test("LR-A y LN-A: Descubre rota las ocho de la tabla, cada una con su porqué y
   assert.equal(listKey(items[0]), "lista:sight-sound");
 });
 
+
+test("MO-A dinámico: un momento nuevo nunca cambia bajo el dedo (si estás en su fila, espera)", () => {
+  const screen = read("orbital/web/js/app/home-screen.js");
+  assert.match(screen, /if \(onMomentRow\(\)\) \{ waiting = next; return; \}/);
+  assert.match(screen, /if \(waiting && !onMomentRow\(\)\) \{ moment = waiting; waiting = null; \}/);
+});

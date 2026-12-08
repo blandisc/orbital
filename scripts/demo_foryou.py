@@ -612,3 +612,31 @@ def install(catalog) -> None:
     # JustWatch trae su IMDb: lo que no lo tiene no entra y el puesto es el lugar dentro de la plataforma (sin huecos).
     charts_api.fetch_justwatch_chart = lambda brand, region, kind, **_: [
         {**e, "rank": n + 1} for n, e in enumerate(e for e in chart(list(reversed(top[kind])), kind) if e.get("imdb"))]
+
+    # MO-A dinámico (7 dic 2026): los momentos del Inicio, ya armados como los dejaría el calentamiento (sin TMDB ni Trakt
+    # de verdad): ids de IMDb reales, el arte de metahub. Uno por turno; para ver otro, se marca el de ahora como mostrado
+    # en el turno anterior (POST /api/foryou/impressions con `lots`).
+    from orbital.foryou import moments as moments_api
+
+    def moment(mid, eyebrow, title, rows):
+        return {"id": mid, "eyebrow": eyebrow, "title": title, "titles": [
+            {"imdb": imdb, "title": name, "year": year, "image": foryou.METAHUB.format(kind="poster", imdb=imdb),
+             "hero": foryou.METAHUB.format(kind="background", imdb=imdb)} for imdb, name, year in rows]}
+
+    fy.cache.put(moments_api.KEY, {"moments": [
+        moment("studio-10342-1990", "Una década", "Los clásicos de Studio Ghibli", [
+            ("tt0102587", "Recuerdos del ayer", 1991), ("tt0104652", "Porco Rosso", 1992), ("tt0110008", "Pompoko", 1994),
+            ("tt0113824", "Susurros del corazón", 1995), ("tt0119698", "La princesa Mononoke", 1997),
+            ("tt0206013", "Mis vecinos los Yamada", 1999)]),
+        moment("studio-3-2000", "Una década", "Lo mejor de Pixar", [
+            ("tt0198781", "Monsters, Inc.", 2001), ("tt0266543", "Buscando a Nemo", 2003), ("tt0317705", "Los Increíbles", 2004),
+            ("tt0317219", "Cars", 2006), ("tt0382932", "Ratatouille", 2007), ("tt0910970", "WALL·E", 2008), ("tt1049413", "Up", 2009)]),
+        moment("director-525", "Viste 4 de sus películas", "Lo que te falta de Christopher Nolan", [
+            ("tt0154506", "Following", 1998), ("tt0209144", "Memento", 2000), ("tt0278504", "Insomnio", 2002),
+            ("tt0482571", "El gran truco", 2006), ("tt1375666", "El origen", 2010), ("tt5013056", "Dunkerque", 2017),
+            ("tt6723592", "Tenet", 2020)]),
+        moment("genre-878-1980", "Lo que más ves", "Ciencia ficción", [
+            ("tt0083658", "Blade Runner", 1982), ("tt0083866", "E.T., el extraterrestre", 1982), ("tt0088247", "Terminator", 1984),
+            ("tt0088763", "Volver al futuro", 1985), ("tt0090605", "Aliens: el regreso", 1986), ("tt0093870", "RoboCop", 1987),
+            ("tt0093773", "Depredador", 1987)]),
+    ]})

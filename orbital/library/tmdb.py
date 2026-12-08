@@ -171,6 +171,23 @@ def _year(text) -> int | None:
     return int(text[:4]) if isinstance(text, str) and text[:4].isdigit() else None
 
 
+def movie_rows(rows) -> list[dict]:
+    """Películas de TMDB (discover, créditos, colecciones, recomendaciones) → {tmdb_id, title, year, poster, backdrop,
+    votes}, sin repetir y sin las que no tienen nombre ni año."""
+    out, seen = [], set()
+    for r in rows or []:
+        if not isinstance(r, dict) or not isinstance(r.get("id"), int) or r["id"] in seen:
+            continue
+        title = str(r.get("title") or "").strip()
+        year = _year(r.get("release_date"))
+        if not title or not year:
+            continue
+        seen.add(r["id"])
+        out.append({"tmdb_id": r["id"], "title": title, "year": year, "poster": image(r.get("poster_path"), "w342"),
+                    "backdrop": image(r.get("backdrop_path"), BACKDROP), "votes": int(r.get("vote_count") or 0)})
+    return out
+
+
 def match_platforms(rows) -> dict[str, dict]:
     """De la lista de plataformas de TMDB: Netflix, Disney+ y HBO Max (por nombre exacto, sin acentos ni mayúsculas)."""
     found: dict[str, dict] = {}
@@ -560,6 +577,54 @@ class Tmdb:
         if not isinstance(part, dict) or not isinstance(part.get("id"), int):
             return None
         return {"id": part["id"], "name": str(part.get("name") or "").strip()}
+
+    # --- los momentos del Inicio (MO-A dinámico): películas sueltas con su arte, sin pedir su ficha una por una ---------
+    def company_movies(self, company_id: int, pages: int = 3) -> list[dict]:
+        """Las películas de un estudio, las más votadas primero (hasta `pages` páginas de 20; ya estrenadas)."""
+        rows: list[dict] = []
+        for page in range(1, pages + 1):
+            data = self._get("/discover/movie", with_companies=int(company_id), sort_by="vote_count.desc", page=page,
+                             **{"vote_count.gte": 30, "primary_release_date.lte": date.today().isoformat()})
+            found = data.get("results") or []
+            rows += found
+            if page >= int(data.get("total_pages") or 1) or not found:
+                break
+        return movie_rows(rows)
+
+    def genre_movies(self, genre_id: int, first_year: int, last_year: int) -> list[dict]:
+        """Las más votadas de un género entre dos años (una página de 20)."""
+        data = self._get("/discover/movie", with_genres=int(genre_id), sort_by="vote_count.desc", page=1,
+                         **{"vote_count.gte": 200, "primary_release_date.gte": f"{int(first_year)}-01-01",
+                            "primary_release_date.lte": min(f"{int(last_year)}-12-31", date.today().isoformat())})
+        return movie_rows(data.get("results") or [])
+
+    def movie_links(self, tmdb_id: int) -> dict:
+        """De una película que viste: quién la dirigió y de qué colección es. {directors: [{id, name}], collection}."""
+        raw = self._get(f"/movie/{int(tmdb_id)}", append_to_response="credits")
+        crew = (raw.get("credits") or {}).get("crew") if isinstance(raw.get("credits"), dict) else None
+        directors = [{"id": c["id"], "name": str(c.get("name") or "").strip()} for c in crew or []
+                     if isinstance(c, dict) and c.get("job") == "Director" and isinstance(c.get("id"), int) and c.get("name")]
+        part = raw.get("belongs_to_collection")
+        collection = ({"id": part["id"], "name": str(part.get("name") or "").strip()}
+                      if isinstance(part, dict) and isinstance(part.get("id"), int) else None)
+        return {"directors": directors, "collection": collection}
+
+    def director_movies(self, person_id: int) -> list[dict]:
+        """Las películas que dirigió una persona (ya estrenadas)."""
+        raw = self._get(f"/person/{int(person_id)}/movie_credits")
+        today = date.today().isoformat()
+        return movie_rows([c for c in raw.get("crew") or [] if isinstance(c, dict) and c.get("job") == "Director"
+                           and str(c.get("release_date") or "9999") <= today])
+
+    def collection_movies(self, collection_id: int) -> list[dict]:
+        """Las películas de una colección (ya estrenadas), con su arte."""
+        raw = self._get(f"/collection/{int(collection_id)}")
+        today = date.today().isoformat()
+        return movie_rows([p for p in raw.get("parts") or [] if isinstance(p, dict) and str(p.get("release_date") or "9999") <= today])
+
+    def recommended_movies(self, tmdb_id: int) -> list[dict]:
+        """Lo que TMDB recomienda para quien vio esa película (una página)."""
+        return movie_rows(self._get(f"/movie/{int(tmdb_id)}/recommendations", page=1).get("results") or [])
 
     def imdb_of(self, kind: str, tmdb_id: int) -> str | None:
         """El IMDb de un título de TMDB (para abrir su ficha desde la filmografía de una persona)."""

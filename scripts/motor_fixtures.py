@@ -293,6 +293,16 @@ dump(OUT / "descubre.json", "Descubre (LR-A, rotation.pick_lists): de las listas
      {"previous_start": "el principio del turno anterior (turn_of(start − 1))",
       "list_fatigue": "motor.fatigue_level, salvo si `abierto` (cuántas veces) es mayor que 0: entonces 0"})
 
+
+def moment_title(n, art=True):
+    """Un título de un momento de la TV: {imdb, title, year, image, hero} (sin arte: `image` y `hero` nulos)."""
+    return {"imdb": f"tt{9000 + n}", "title": f"Película {n}", "year": 1990 + (n * 7) % 10,
+            "image": f"https://img/p{n}.jpg" if art else None, "hero": f"https://img/b{n}.jpg" if art else None}
+
+
+def moment_of(start, count, art=None):
+    return [moment_title(start + i, art=(art is None or i < art)) for i in range(count)]
+
 MOMENT_IDS = ["disney-childhood", "director", "sight-sound", "decade", "cahiers-sunday"]
 mt = turn_full(MEXICO, at(MEXICO, 2026, 12, 6, 15))  # domingo en la tarde
 m0 = mt["start"]
@@ -329,11 +339,40 @@ cases += [
         "sight_sound_left": 87, "decade": True, "cahiers": True, "turn": mt}},
     {"name": "los que se pueden armar sin nada", "input": {"fn": "eligible_moments", "director": False, "sight_sound_left": 0,
         "decade": False, "cahiers": True, "turn": turn_full(MEXICO, at(MEXICO, 2026, 12, 7, 15))}},
+    # MO-A dinámico (7 dic 2026): los que arma la TV con TMDB y Trakt entran como momentos más (`extra`), y si alcanzan y qué
+    # títulos llevan es moment_fits / moment_items de motor.py.
+    {"name": "los de la TV van después de los de la tabla, sin repetir", "input": {"fn": "eligible_moments", "director": True,
+        "sight_sound_left": 3, "decade": False, "cahiers": False, "turn": mt,
+        "extra": ["studio-3-2000", "collection-10", "studio-3-2000", "director", "genre-878-1990", "ago-157336"]}},
+    {"name": "con los de la TV: los de la tabla ya salieron esta semana, sale uno de la TV", "input": {"candidates": [
+        *MOMENT_IDS[:3], "studio-3-2000", "studio-10342-1990", "collection-10", "genre-878-1990", "ago-157336"], "turn": mt,
+        "records": {"studio-10342-1990": [m0 - 3600, m0 - 3600, 1, 0, 0], "disney-childhood": [m0 - 86400, m0 - 86400, 1, 0, 0],
+                    "director": [m0 - 2 * 86400, m0 - 2 * 86400, 1, 0, 0], "sight-sound": [m0 - 4 * 86400, m0 - 4 * 86400, 1, 0, 0]}}},
+    {"name": "alcanza: 6 con póster y fondo", "input": {"fn": "moment_fits", "titles": moment_of(0, 8, art=6), "watched": []}},
+    {"name": "no alcanza: 5 con arte", "input": {"fn": "moment_fits", "titles": moment_of(0, 9, art=5), "watched": []}},
+    {"name": "no alcanza: sin IMDb no cuenta", "input": {"fn": "moment_fits", "titles": [
+        *moment_of(0, 5), {**moment_title(7), "imdb": None}], "watched": []}},
+    {"name": "alcanza: 6 sin ver de 12, la mitad vista", "input": {"fn": "moment_fits", "titles": moment_of(0, 12),
+        "watched": [f"tt{9000 + n}" for n in range(6)]}},
+    {"name": "no alcanza: más de la mitad vista", "input": {"fn": "moment_fits", "titles": moment_of(0, 13),
+        "watched": [f"tt{9000 + n}" for n in range(7)]}},
+    {"name": "no alcanza: 10 con arte y 5 vistas (quedan 5)", "input": {"fn": "moment_fits", "titles": moment_of(0, 10),
+        "watched": [f"tt{9000 + n}" for n in range(5)]}},
+    {"name": "sus títulos: sin lo visto, con cansancio, a lo más 10 y por año", "input": {"fn": "moment_items",
+        "titles": moment_of(0, 14), "watched": ["tt9001", "tt9004"], "turn": mt, "impressions": {
+            "tt9003": [m0 - 3600, m0 - 3600, 2, 0, 0], "tt9005": [m0 - 3 * 86400, m0 - 3 * 86400, 1, 0, 0]}}},
 ]
 dump(OUT / "momento.json", "Los momentos del Inicio (ME-A, rotation.pick_moment): uno por turno entre los que se pueden armar "
      "(`candidates`, en el orden de la tabla). Nunca el del turno anterior (el de la rueda turn_slice(…, 1) ni el que se mostró "
      "entre previous_start y start); luego el que no salió en 14 días; si todos salieron, el que lleva más sin salir; luego "
      "el lugar en la rueda. `extras`: eligible_moments, director_of, decade_of/decade_label y sunday_afternoon.", cases,
-     {"records": "{id: [primera, última, veces, abierto, previa]} en segundos"})
+     {"records": "{id: [primera, última, veces, abierto, previa]} en segundos",
+      "extra": "eligible_moments: los que arma la TV (estudio × década, colecciones, género × década, «Hace N años») y "
+               "alcanzan, después de los de la tabla, sin repetir ni repetir uno de la tabla",
+      "moment_fits": "de los títulos con IMDb, `image` y `hero`, al menos 6 sin ver y no más de la mitad vistos "
+                     "(vistos × 2 <= con arte)",
+      "moment_items": "los que tienen arte y no viste, por band_items (taken vacío, cansancio de `impressions` al empezar el "
+                      "turno, revuelto del turno, a lo más 10) y luego por año (desempate: su lugar en la lista con arte sin ver); "
+                      "devuelve sus IMDb"})
 
 print("ok")

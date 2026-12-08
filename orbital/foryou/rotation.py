@@ -164,8 +164,10 @@ def director_of(watched: Iterable[Mapping]) -> dict | None:
 
 
 def eligible_moments(*, director: bool = False, sight_sound_left: int = 0, decade: bool = False, cahiers: bool = False,
-                     turn: Mapping | None = None) -> list[str]:
-    """Los momentos que se pueden armar ahora, en el orden de la tabla. Disney, siempre."""
+                     turn: Mapping | None = None, extra: Sequence[str] = ()) -> list[str]:
+    """Los momentos que se pueden armar ahora, en el orden de la tabla. Disney, siempre. `extra` (MO-A dinámico, 7 dic 2026):
+    los que arma la TV con TMDB y tu Trakt (estudio × década, colecciones, género × década, «Hace N años») y ya alcanzan,
+    después de los de la tabla, sin repetir; vacío, lo de siempre."""
     out = ["disney-childhood"]
     if director:
         out.append("director")
@@ -175,4 +177,4 @@ def eligible_moments(*, director: bool = False, sight_sound_left: int = 0, decad
         out.append("decade")
     if cahiers and turn is not None and sunday_afternoon(turn):
         out.append("cahiers-sunday")
-    return out
+    return out + [i for i in dict.fromkeys(extra) if i not in out]

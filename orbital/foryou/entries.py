@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 from datetime import date
 
-from . import motor, rotation, weekly
+from . import moments, motor, rotation, weekly
 from .base import SERVICE_ERRORS, SLOW_TTL
 
 log = logging.getLogger("orbital.foryou")
@@ -235,8 +235,14 @@ def moment(foryou, turn: dict | None = None) -> dict:
         if cahiers:
             found["cahiers-sunday"] = {"id": "cahiers-sunday", "eyebrow": "Domingo de clásico", "heading": "Una de Cahiers",
                                        "titles": cahiers[:MOMENT_SHOWN]}
-    candidates = rotation.eligible_moments(sight_sound_left=len(left), decade="decade" in found,
-                                           cahiers="cahiers-sunday" in found, turn=turn)
+    # MO-A dinámico (7 dic 2026): los que la TV ya armó con TMDB y tu Trakt (`moments.py`, en el calentamiento) y alcanzan
+    # (6 sin ver con póster y fondo, no más de la mitad vistos), con sus títulos por `band_items` y por año. De la caché.
+    moments.refresh_later(foryou, foryou._busy)  # vencidos: se renuevan detrás, en un hilo que se acaba
+    built = moments.turn_moments(foryou, turn, watched)
+    found.update(built)
+    candidates = rotation.eligible_moments(director="director" in found, sight_sound_left=len(left), decade="decade" in found,
+                                           cahiers="cahiers-sunday" in found, turn=turn,
+                                           extra=[i for i in built if i != "director"])
     ids = foryou.impressions.snapshot().get("ids") or {}
     records = {k.removeprefix(MOMENT_KEY): v for k, v in ids.items() if k.startswith(MOMENT_KEY)}
     pick = rotation.pick_moment(candidates, turn["number"], turn["start"], turn["previous_start"], records)

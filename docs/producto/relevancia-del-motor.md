@@ -119,3 +119,45 @@ iguales. **Decide por mí** casi no se mueve: sin filtro, las tres primeras son 
 solo Prime Video 10,7 % → 9,5 %. Poco, porque el tiempo de la hora se revisa después del revuelto y lo de los Tops de
 plataforma no trae duración (siempre «cabe»), mientras mucho de lo tuyo dura más de lo que hay; si se ordenara después de ese
 filtro, la primera de fuera bajaría a 0 % (pendiente de decidir con el iPhone, que hace lo mismo).
+
+## Los momentos del Inicio, dinámicos (MO-A, 7 dic 2026), dentro de ME-A
+
+ME-A (la sesión del iPhone, 7 dic 2026) ya hace rotar el momento del Inicio por turno con un solo motor,
+`rotation.pick_moment` (y `Motor+Rotation.swift`): Disney, «Te faltan N · Las mejores de la historia», «Lo que veías a los 15»
+(con el año de Tu perfil), «Domingo de clásico · Una de Cahiers» y «Porque te gustó X · Más de <director>» (2 o más vistas).
+La TV suma, como momentos más de esa tabla (`rotation.eligible_moments(…, extra=…)`), los que arma con TMDB y tu Trakt
+(`orbital/foryou/moments.py`, sin listas escritas a mano):
+
+- **Estudio × década** (discover de TMDB, las más votadas): Walt Disney Animation (6125; el 2 es Walt Disney Pictures, que
+  también trae las de actores y las de Pixar), Pixar (3), Studio Ghibli (10342), DreamWorks Animation (521), Amblin (56) y A24
+  (41077). «Una década · Los clásicos de Pixar» (la década acabó hace 20 años o más) o «Lo mejor de A24».
+- **Tus colecciones** que no son una saga a medias (a la que le faltan 1 o 2 ya es «Para terminar la saga»): «Viste 3 de 25 ·
+  La colección de James Bond».
+- **El género × década que más ves** (los cinco primeros, con 3 o más vistas): «Lo que más ves · Ciencia ficción».
+- **«Hace N años, por estas fechas»** (lo que viste a 7 días de hoy en otro año): «Si te gustó Interstellar», con lo que TMDB
+  recomienda para ella.
+- **El `director` de la tabla**, ya en la TV: `rotation.director_of` sobre tus últimas 150 películas (2 o más vistas).
+
+El nombre: el porqué en turquesa (`eyebrow`), el título y, al lado, el rango de años de los que van en su fila; el título nunca
+repite la década ni el porqué. «Tu infancia» con tu año es el «Lo que veías a los 15» de ME-A.
+
+**Filtro** (`motor.moment_fits`): de sus títulos con IMDb, póster y fondo, al menos 6 que no hayas visto y no más de la mitad
+vistos. **Sus títulos** (`motor.moment_items`): sin lo visto, por `band_items` (cansancio, revuelto del turno y FR-5 A), a lo
+más 10 y puestos por año. **La rotación** es la de ME-A sin cambios (nunca el del turno anterior, sin repetir en dos semanas
+mientras haya otro; memoria `momento:<id>` en las impresiones). **El Inicio** no lo cambia bajo el dedo: si estás en su fila,
+el nuevo espera a la siguiente vez que se pinta el Inicio (`app/home-screen.js`).
+
+**Ligereza**: armar los posibles pide red, así que va al final del calentamiento de Para ti (`warm`, después del arte, nunca
+con un juego abierto) y se guarda 24 h (`moments:v1`), servido aunque esté vencido: GET /api/foryou/moment lo renueva en un
+hilo que se acaba al terminar (ninguno en reposo, tampoco con un juego abierto). Cada título lleva su IMDb (una llamada por
+título, guardada 30 días) y solo para los 16 más votados con arte de cada momento; el director y la colección de cada película
+vista, también 30 días. Elegir los del turno es puro y O(n) sobre lo guardado (`moments.turn_moments`).
+
+**API**: la de ME-A, GET /api/foryou/moment, sin cambio de forma: {id, eyebrow, heading, titles: [[imdb, nombre, año]],
+progress?, turn}; los de la TV llegan con su `id` («studio-3-2000», «collection-10», «genre-878-1990», «ago-157336»,
+«director»). Batería: la común, `tests/fixtures/motor/momento.json` (`fn`: eligible_moments con `extra`, moment_fits y
+moment_items).
+
+Simulación de 14 días (42 turnos) con `rotation.pick_moment`, cada elegido anotado como mostrado: con 42 posibles o más, 42
+distintos y ninguno repetido; con menos, todos salen una vez antes de repetir (5 → el primero vuelve en el turno 6; 30 → en
+el 31), y nunca dos turnos seguidos el mismo.

@@ -29,7 +29,10 @@
    círculo vacío la que falta. La línea sale del paso de cada póster y llega al del siguiente: turquesa desde una vista, tenue
    desde las demás. */
 .saga__head .section-head__end { margin-left: var(--space-4); }
-.home__moment-frame { display: flex; flex-direction: column; gap: var(--layout-title-to-content); }
+/* El marco del momento mide lo que sus películas (Fernando, 7 dic 2026: «que sea del tamaño del número de películas que haya
+   adentro»), nunca más que la pantalla; a los lados, más aire para que la primera, al crecer, no toque el filo. */
+.art-frame.home__moment-frame { display: flex; flex-direction: column; gap: var(--layout-title-to-content);
+  width: fit-content; max-width: 100%; padding-inline: var(--moment-frame-inset); }
 .card--saga .card__caption { top: calc(100% + var(--saga-step-room)); align-items: center; text-align: center; } /* bajo su paso */
 .saga__step, .saga__line { position: absolute; top: calc(100% + var(--gap-card-caption-loose) + var(--saga-step) / 2); pointer-events: none; }
 .saga__line { left: 50%; width: calc(100% + var(--card-gap)); height: var(--saga-line); margin-top: calc(var(--saga-line) / -2);

@@ -379,6 +379,21 @@ class _History(_Lists):
                 found[imdb] = when
         return found
 
+    def watched_movies_full(self) -> list[dict]:
+        """Las películas que viste, en una sola llamada, para los momentos del Inicio: [{imdb, tmdb, title, year, genres
+        (los de Trakt: «science-fiction»), last (segundos)}], lo último primero."""
+        rows = self._get("/sync/watched/movies", extended="full")
+        found: list[dict] = []
+        for row in rows if isinstance(rows, list) else []:
+            movie = _dict(_dict(row).get("movie"))
+            ids = _dict(movie.get("ids"))
+            imdb, tmdb, when = ids.get("imdb"), ids.get("tmdb"), _when(_dict(row).get("last_watched_at"))
+            if isinstance(imdb, str) and imdb.startswith("tt") and isinstance(tmdb, int) and when is not None:
+                found.append({"imdb": imdb, "tmdb": tmdb, "title": str(movie.get("title") or "").strip(),
+                              "year": movie.get("year") if isinstance(movie.get("year"), int) else None,
+                              "genres": [g for g in movie.get("genres") or [] if isinstance(g, str)], "last": when})
+        return sorted(found, key=lambda m: -m["last"])
+
     def add_history(self, target: dict, watched_at: float | str | None = None) -> None:
         """Marca visto (una película o un episodio). No es idempotente: dos envíos son dos vistas."""
         self._send("POST", "/sync/history", history_body(target, watched_at))

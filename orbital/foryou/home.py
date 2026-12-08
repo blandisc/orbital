@@ -15,7 +15,7 @@ from datetime import date, datetime
 from .. import decide as decide_api
 from ..library import letterboxd as letterboxd_api
 from ..library import tmdb as tmdb_api
-from . import impressions, motor, pools
+from . import impressions, moments, motor, pools
 from .base import (
     DECIDE_POOL_BUDGET,
     DECIDE_POOL_TTL,
@@ -140,6 +140,8 @@ class _Home(_Shelves):
         """Al arrancar Orbital, arma el mosaico y las listas con puesto en segundo plano: la primera vez que la TV o el
         iPhone abren Para ti ya está (antes esperaban el Top 10 de Netflix, unos 30 s). Y sus primeros pósters y logos,
         ya bajados y reducidos: la primera vez que se veía el mosaico, cada imagen se bajaba en ese momento."""
+        self._busy = busy  # los momentos vencidos se renuevan desde /api/foryou/moment, tampoco con un juego abierto
+
         def run() -> None:
             items = self._safe(self.mosaic) or []
             # «Decide por mí» (4 dic 2026): sus sugerencias, una sola vez y si no hay un juego abierto (`busy`); luego se
@@ -152,6 +154,9 @@ class _Home(_Shelves):
             # Las imágenes, con calma: al arrancar Orbital ya escanea la biblioteca y el arte, y todo junto hacía que la
             # interfaz tardara segundos en contestar.
             self._safe(lambda: self.prefetch_art(items))
+            # Los momentos del Inicio (MO-A dinámico): con TMDB y tu Trakt, al último del calentamiento (no en el arranque, que
+            # ya trae la biblioteca y el arte), guardados 24 h; nunca con un juego abierto.
+            moments.refresh(self, busy)
 
         threading.Thread(target=run, daemon=True, name="foryou-warm").start()
 

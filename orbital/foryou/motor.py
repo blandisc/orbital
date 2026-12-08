@@ -342,3 +342,36 @@ def pick_seed(seeds: list[dict], day: int, used: dict[str, int], has_related: Ca
     tired = [s for _, _, s in sorted(((used.get(s["imdb"], 0), n, s) for n, s in enumerate(order) if s not in rested),
                                     key=lambda x: x[:2])]
     return next((s for s in rested + tired if has_related(s)), order[0])
+
+
+# ---------------------------------------------------------------- los títulos de un momento del Inicio (MO-A dinámico)
+# Cuál sale en cada turno lo elige `rotation.pick_moment` (ME-A, la misma cuenta que el iPhone); aquí, solo si alcanza y
+# qué títulos lleva.
+MOMENT_MIN = 6  # un momento sale con al menos 6 títulos con póster y fondo que no hayas visto
+MOMENT_COUNT = 10  # los que lleva su fila
+
+
+def moment_titles(titles: list[dict]) -> list[dict]:
+    """Los títulos de un momento que pueden salir: con IMDb, póster y fondo (`image` y `hero`)."""
+    return [t for t in titles if title_id(t).startswith("tt") and t.get("image") and t.get("hero")]
+
+
+def moment_fits(titles: list[dict], watched: Iterable[str]) -> bool:
+    """¿Alcanza el momento? Con arte, al menos `MOMENT_MIN` que no hayas visto (lo visto no sale) y, de todos los que tienen
+    arte, no más de la mitad ya vistos (si ya viste casi todo, no es un momento para ti)."""
+    watched = set(watched)
+    art = moment_titles(titles)
+    seen = sum(1 for t in art if title_id(t) in watched)
+    return len(art) - seen >= MOMENT_MIN and seen * 2 <= len(art)
+
+
+def moment_items(titles: list[dict], watched: Iterable[str], turn: int, fatigue: dict[str, int],
+                 away: set[str] | frozenset[str] = frozenset()) -> list[dict]:
+    """Los de la fila del momento: los que tienen arte y no viste, elegidos como la banda (`band_items`: el cansancio, el
+    revuelto del turno y FR-5 A) y puestos por año (el momento se lee de izquierda a derecha, como su rango de años;
+    desempate: su lugar original)."""
+    watched = set(watched)
+    fits = [t for t in moment_titles(titles) if title_id(t) not in watched]
+    picked = band_items(fits, (), turn, fatigue, MOMENT_COUNT, away)
+    place = {id(t): n for n, t in enumerate(fits)}
+    return sorted(picked, key=lambda t: (t.get("year") or 0, place[id(t)]))

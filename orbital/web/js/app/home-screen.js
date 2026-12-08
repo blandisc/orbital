@@ -37,6 +37,7 @@ export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems
     const mine = homeMyList(getLists(), getItems(), traktLinked());
     loadDoor();
     loadSaga();
+    if (waiting && !onMomentRow()) { moment = waiting; waiting = null; }
     loadMoment();
     ui.home.render(state.allRows, { runningId: state.running?.id, glyphs: glyphs(), hidden: state.hidden, airing: state.airing,
       offline: state.online === false, mylist: mine.items, mylistEdit: mine.edit, decide: state.online === false ? null : door,
@@ -55,10 +56,16 @@ export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems
       if (ends > Date.now()) momentUntil = Math.min(momentUntil, ends + 1000);
       const next = resolveMoment(res?.moment);
       if (!next || JSON.stringify(next) === JSON.stringify(moment)) return;
+      // Nunca bajo el dedo (MO-A dinámico, 7 dic 2026): si estás en su fila, el nuevo espera a la siguiente vez que se
+      // pinta el Inicio contigo en otro lado.
+      if (onMomentRow()) { waiting = next; return; }
       moment = next;
+      waiting = null;
       if (inHome()) renderHome();
     }, () => { momentUntil = 0; });
   }
+  let waiting = null; // el momento nuevo que espera a que salgas de su fila
+  const onMomentRow = () => inHome() && String(ui.home?.focusId || "").startsWith("moment:");
 
   /** EN6 «Para terminar la saga» (3 dic 2026): de tus últimas películas, una saga a la que le falten 1 o 2. Cada hora; sin
    * Trakt o sin TMDB, el servidor dice que no hay (la fila no sale). */
