@@ -6,6 +6,10 @@ import Security
 /// StikDebug en el llavero compartido, o se importa en Ajustes › Juegos), la VPN local de StikDebug prendida y wifi.
 /// Aquí vive qué falta y cuál es su arreglo; quien mira el aparato (la app) solo responde las preguntas.
 public enum RapidMode {
+    /// Si una dirección IPv4 (en orden normal, 10.7.0.1 = 0x0A070001) es la de la VPN del modo rápido: StikDebug y Orbital
+    /// usan 10.7.0.x. Otras VPN o interfaces del sistema no cuentan.
+    public static func isRapidTunnel(ipv4: UInt32) -> Bool { ipv4 & 0xFFFF_FF00 == 0x0A07_0000 }
+
     /// Lo que la app averigua del aparato.
     public struct Conditions: Equatable, Sendable {
         public var paired: Bool
