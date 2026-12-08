@@ -112,4 +112,14 @@ final class PlayerLayoutTests: XCTestCase {
             }
         }
     }
+
+    /// El Duo cerrado y de lado (562 × 466) cuenta como acostado: si no, el video no llena la pantalla ni se pellizca.
+    func testAPhoneWindowWiderThanTallIsLandscape() {
+        XCTAssertTrue(PlayerLayout.isLandscape(verticalCompact: false, horizontalRegular: false, phone: true, window: CGSize(width: 562, height: 466)))
+        XCTAssertFalse(PlayerLayout.isLandscape(verticalCompact: false, horizontalRegular: false, phone: true, window: CGSize(width: 466, height: 562)))
+        XCTAssertTrue(PlayerLayout.isLandscape(verticalCompact: true, horizontalRegular: false, phone: true, window: CGSize(width: 874, height: 402)))
+        // iPad: igual que antes (ancho regular y ventana ancha).
+        XCTAssertTrue(PlayerLayout.isLandscape(verticalCompact: false, horizontalRegular: true, phone: false, window: CGSize(width: 1180, height: 820)))
+        XCTAssertFalse(PlayerLayout.isLandscape(verticalCompact: false, horizontalRegular: true, phone: false, window: CGSize(width: 820, height: 1180)))
+    }
 }

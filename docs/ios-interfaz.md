@@ -512,6 +512,7 @@ en dos filas desalineadas, medían distinto y los «−» «+» no eran del mism
 - Los botones que van en pareja («−» «+», ‹ ›) usan `DSIconButton(…, steady: true)`: el símbolo va en un marco fijo
   (`DS.IconButton.steadyGlyph`) y los dos miden lo mismo aunque «−» sea más angosto que «+». Mantener presionado repite
   (`repeats: true`) y sin vibrar: el reproductor no vibra mientras ves. Vale para toda la app: las flechas de «Colecciones» y de «Tu año» también van con marco fijo. Y los íconos de un mismo renglón de una lista (ordenar, filtrar, seleccionar en Guardado) van del mismo tamaño, el de `ListBarIcon` (`DesignRulesTests.testListRowIconsShareOneSize`).
+- Los pasos ‹ › y − + del panel van un poco más chicos que un botón suelto, para que no le ganen al renglón que cambian, y se tocan igual en 44 pt (`size: .regular`, SP-A, 8 dic 2026; `DesignRulesTests.testSubtitleStepsAreNotLarge`).
 - Donde sí quedan cápsulas (filtros, temporadas «T1, T2…»), las de una misma fila miden lo mismo: `FlowChips` da a cada una el
   alto de su línea y `PanelChip` lo llena; el selector de temporada usa el mismo tamaño y forma para la elegida y las demás.
 - Abierto el panel, el video no se tapa: en vertical se acomoda justo arriba del panel (`PlayerLayout.portraitRect(abovePanel:)`,

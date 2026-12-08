@@ -130,3 +130,12 @@ public enum SpeedPillPlacement {
         return frame
     }
 }
+
+public extension PlayerLayout {
+    /// ¿El reproductor está acostado? Con alto compacto, sí. En un teléfono (o con ancho regular, como el iPad), lo dice la forma
+    /// de la ventana: más ancha que alta. La pantalla de afuera del Duo acostada (562 × 466) no tiene alto compacto ni ancho
+    /// regular, y sin esto el video no llenaba la pantalla ni se podía pellizcar (8 dic 2026).
+    static func isLandscape(verticalCompact: Bool, horizontalRegular: Bool, phone: Bool, window: CGSize) -> Bool {
+        verticalCompact || ((horizontalRegular || phone) && window.width > window.height)
+    }
+}

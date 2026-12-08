@@ -80,7 +80,8 @@ extension PlayerScreen {
     var dockPinned: Bool { horizontalSize == .regular && !landscape && ipod == nil && !WindowMetrics.phoneLayout && !ThisDevice.isMac }
 
     var landscape: Bool {
-        verticalSize == .compact || (horizontalSize == .regular && WindowMetrics.size.width > WindowMetrics.size.height)   // ds-exception: el reproductor ocupa la ventana entera
+        PlayerLayout.isLandscape(verticalCompact: verticalSize == .compact, horizontalRegular: horizontalSize == .regular,
+                                 phone: WindowMetrics.phoneLayout, window: WindowMetrics.size)   // el Duo cerrado de lado también
     }
 
     /// Dónde va el video. Horizontal: toda la pantalla (o a la izquierda de «Audio y subtítulos»). Vertical: arriba, a todo lo

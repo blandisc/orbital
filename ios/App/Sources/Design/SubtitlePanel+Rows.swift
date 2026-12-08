@@ -167,13 +167,13 @@ struct SubtitleSteps: View {
 
     var body: some View {
         HStack(spacing: DS.Space.s2) {
-            DSIconButton(symbol: back, label: backLabel, steady: true, repeats: repeats) { step(-1) }
+            DSIconButton(symbol: back, label: backLabel, size: .regular, steady: true, repeats: repeats) { step(-1) }
                 .disabled(!canBack).accessibilityIdentifier(backID ?? "")
             if let value {
                 value.recipe(.footnote, color: DS.text).monospacedDigit().lineLimit(1).fixedSize()
                     .frame(minWidth: DS.Size.touchTarget)
             }
-            DSIconButton(symbol: forward, label: forwardLabel, steady: true, repeats: repeats) { step(1) }
+            DSIconButton(symbol: forward, label: forwardLabel, size: .regular, steady: true, repeats: repeats) { step(1) }
                 .disabled(!canForward).accessibilityIdentifier(forwardID ?? "")
         }
     }
