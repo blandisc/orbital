@@ -28,7 +28,7 @@ enum AppComposition {
             let services = Services(http: DemoHTTPClient(), secrets: Demo.secrets(), kv: kv, pending: pending,
                                     downloadTransport: transport, downloadsRoot: Demo.demoDownloadsRoot,
                                     savedDownloads: Demo.downloads, freeSpace: { DiskSpace.freeBytes() },
-                                    cacheRoot: Demo.persist ? AppFiles.swrCache.appendingPathComponent("demo") : nil,
+                                    cacheRoot: Demo.persist ? AppFiles.swrCache.appendingPathComponent("demo") : nil, clock: Demo.clock,
                                     deviceName: ThisDevice.name, platform: ThisDevice.platform, capabilities: ThisDevice.capabilities,
                                     // La demostración no escribe en la memoria de TMDB de tu iPhone (era global hasta el 31 oct 2026).
                                     detailsMemo: Demo.persist ? TmdbDetailsMemo(file: AppFiles.swrCache.appendingPathComponent("demo/tmdb-details.json")) : nil)

@@ -157,6 +157,12 @@ struct ParaTiView: View {
         // El widget «Mosaico de una lista»: tus listas de Explorar con sus pósters (cuando cambian los estantes que se ven).
         // MP3 (25 nov 2026, «el mosaico se sigue tardando mucho»): sus pósters se piden en cuanto llega la lista, todos a la vez,
         // no columna por columna mientras se arma el muro (`coverColumnStep`). Misma imagen y mismo tamaño que pinta el mosaico.
+        // Lo que depende del turno se vuelve a acomodar al cambiar el turno, también con la app abierta (`turnOver` de la TV):
+        // a las 12:00 o a las 19:00 la banda y el mosaico pasan al turno nuevo sin tener que salir y volver.
+        .task(id: m.motorTurn.number) {
+            do { try await Task.sleep(for: .seconds(m.secondsToTurnEnd + 1)) } catch { return }
+            await m.turnOver()
+        }
         .task(id: m.mosaic.count) { ImagePipeline.shared.prefetchPosters(m.mosaic.map(\.poster), maxPoints: DS.Image.mosaic) }
         // La clave lleva el idioma y los títulos (no solo cuántos): uno que entra y otro que sale, o la app en inglés, se publican.
         .task(id: [env.services.appSettings.uiLanguage] + m.visibleShelves.map { "\($0.id):" + m.items(for: $0).map(\.imdb).joined(separator: ",") }) {

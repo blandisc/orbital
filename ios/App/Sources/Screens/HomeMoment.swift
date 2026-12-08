@@ -21,8 +21,8 @@ struct Moment: Identifiable {
         ]),
     ]
 
-    /// El de hoy: cambia cada semana entre los que hay.
-    @MainActor static func current(week: Int = Calendar.current.component(.weekOfYear, from: Date())) -> Moment? {
+    /// El de hoy: cambia cada semana ISO entre los que hay (la misma cuenta que la TV, `Motor.isoWeek`).
+    @MainActor static func current(week: Int = Motor.isoWeek(AppEnvironment.shared.services.now())) -> Moment? {
         all.isEmpty ? nil : all[week % all.count]
     }
 
@@ -37,6 +37,8 @@ struct Moment: Identifiable {
 struct HomeMoment: View {
     @Environment(\.titleName) private var titleName
     var moment: Moment? = Moment.current()
+    /// Al verse: lo anota como impresión «moment» (como la TV), para que canse en el siguiente turno.
+    var onShown: ([String]) -> Void = { _ in }
 
     var body: some View {
         if let moment, let first = moment.titles.first {
@@ -79,6 +81,7 @@ struct HomeMoment: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("home-moment")
+            .onAppear { onShown(moment.titles.map(\.0)) }
         }
     }
 }

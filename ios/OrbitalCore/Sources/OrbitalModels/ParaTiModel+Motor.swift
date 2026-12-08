@@ -3,9 +3,12 @@ import OrbitalCore
 
 /// Motor fresco en Para ti (MO, 7 dic 2026): el turno (con TV, el de la TV), el cansancio al empezarlo y lo que ya viste. Se
 /// calculan al cargar (una vez por turno), no en el cuerpo de las vistas; la banda y el mosaico los leen de aquí.
+/// Lo que depende del turno se vuelve a acomodar al cambiar el turno, también con la app abierta (`turnOver`, como la TV).
 extension ParaTiModel {
     struct MotorState: Equatable {
-        var turn: Motor.Turn = ForYou.localTurn(Date()), fatigue: [String: Int] = [:], watched = Set<String>()
+        var turn: Motor.Turn, fatigue: [String: Int] = [:], watched = Set<String>()
+        /// Con TV, su diferencia con UTC (nil: la del iPhone). Un solo reloj (`services.now()`) y una sola zona por turno.
+        var consoleOffset: Double?
     }
     static let mosaicShownCount = 30
 
@@ -18,9 +21,31 @@ extension ParaTiModel {
         changed()
     }
 
+    /// La zona del turno: con TV, la de la TV; sin TV, la del iPhone.
+    var motorZone: Motor.Zone {
+        if let offset = motor.consoleOffset { return { _ in offset } }
+        return Motor.zone()
+    }
+
+    /// El turno de este momento, con el reloj de la app.
+    func currentTurn() -> Motor.Turn { Motor.turn(of: services.now().timeIntervalSince1970, zone: motorZone) }
+
+    /// Segundos para que acabe el turno que se ve (la vista espera eso y llama a `turnOver`).
+    public var secondsToTurnEnd: TimeInterval { max(0, motor.turn.ends - services.now().timeIntervalSince1970) }
+
+    /// Acabó el turno con la app abierta (`turnOver` de la TV): se vuelve a acomodar todo lo que depende de él.
+    public func turnOver() async {
+        guard services.now().timeIntervalSince1970 >= motor.turn.ends else { return }
+        await load()
+    }
+
     func refreshMotor(_ forYou: ForYou, console: ConsoleMotor?) async {
         var next = motor
-        next.turn = console?.turn ?? ForYou.localTurn(services.now())
+        next.consoleOffset = console?.turn.utcOffset
+        // El de la TV mientras siga vigente; si ya acabó (respuesta guardada), el siguiente con su misma zona.
+        let now = services.now().timeIntervalSince1970
+        if let console, now < console.turn.ends { next.turn = console.turn }
+        else { next.turn = Motor.turn(of: now, zone: next.consoleOffset.map { o in { _ in o } } ?? Motor.zone()) }
         next.fatigue = forYou.impressions.fatigue(turnStart: next.turn.start)
         next.watched = await forYou.motorWatched()
         motor = next
@@ -29,7 +54,7 @@ extension ParaTiModel {
     /// Con TV, el turno y la semilla de «Porque viste» son los de la TV (`motor` de /api/foryou); lo que el iPhone mostró sin
     /// TV se le manda en lote (idempotente).
     func consoleBecause(_ remote: RemoteForYou, _ forYou: ForYou) async -> (seed: TraktEntry, items: [Suggestion])? {
-        let console = try? await remote.motor()
+        let console = await services.consoleMotor(remote)
         await refreshMotor(forYou, console: console)
         let orbital = services.orbital
         Task(priority: .utility) { await forYou.impressions.flush(to: orbital) }
@@ -40,7 +65,18 @@ extension ParaTiModel {
     public func noteShown(_ entry: String, ids: [String]) {
         let now = services.now()
         services.forYou.impressions.shown(entry, ids: ids, at: now.timeIntervalSince1970, turnStart: motor.turn.start,
-                                          day: Motor.dayNumber(now.timeIntervalSince1970, offset: Double(TimeZone.current.secondsFromGMT(for: now))))
+                                          day: Motor.dayNumber(now.timeIntervalSince1970, offset: motorZone(now.timeIntervalSince1970)))
+    }
+}
+
+extension Services {
+    /// El `motor` de la TV (turno, día y semilla de «Porque viste»), si Para ti viene de la TV; nil sin TV o si no contesta.
+    func consoleMotor(_ remote: RemoteForYou? = nil) async -> ConsoleMotor? {
+        guard forYouFromConsole, orbital.isConfigured else { return nil }
+        do { return try await (remote ?? forYouRemote).motor() } catch {
+            Log.network.info("El motor de la TV no llegó: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
     }
 }
 

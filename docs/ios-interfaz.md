@@ -964,6 +964,13 @@ repintado). Y una pieza que envuelve contenido (una hoja, una tarjeta, una fila)
 después: así SwiftUI no la volvía a pintar y «Cómo lo ves» se quedaba con la palomita de antes al cambiar el idioma (30 nov
 2026). Solo lo que se abre después (el destino de un enlace, una hoja) sigue como función. Lo cuida `DesignRulesTests+Repaint`.
 
+### Lo que depende del turno se acomoda al cambiar el turno (7 dic 2026)
+
+Lo que depende del turno del motor (mañana 5–12, tarde 12–19, noche 19–5) se vuelve a acomodar al cambiar el turno, también
+con la app abierta: Para ti espera hasta el fin del turno (`secondsToTurnEnd`, `turnOver`, como `turnOver` de la TV) y lo
+guardado de otro turno no se enseña al abrir. Un solo reloj (`services.now()`) y, con TV, su turno, su zona y su semilla de
+«Porque viste», también en Inicio. Lo cuida `MotorTurnTests`; `-demo-turn-ends-in 20` adelanta el reloj para verlo.
+
 ### Ninguna tarea sobrevive a su vista (13 nov 2026)
 
 Tras el congelamiento de «Desliza y guarda» el registro traía un segundo cierre (`swift::AsyncTask::completeFuture` →

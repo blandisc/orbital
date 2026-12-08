@@ -300,7 +300,7 @@ struct ListsView: View {
     @ViewBuilder private var rest: some View {
                     // «Esta semana»: listas famosas que rotan y especiales de temporada (ED-B y ED-C, Fernando, 23 nov 2026).
                     if !env.repisa.weekly.isEmpty { ExploreWeekly().modifier(SectionSpy(section: .weekly, tracker: activeSection)) }
-                    HomeMoment()   // el momento, después de «Descubre»: lejos de la saga (entre ellas, filas normales)
+                    HomeMoment(onShown: { model.noteShown("moment", ids: $0) })   // el momento, después de «Descubre»: lejos de la saga (entre ellas, filas normales)
                     if !model.platformHubs.isEmpty { platforms.modifier(SectionSpy(section: .platforms, tracker: activeSection)) }
                     if collections.model.tmdbReady {
                         studiosSection.modifier(SectionSpy(section: .studios, tracker: activeSection))

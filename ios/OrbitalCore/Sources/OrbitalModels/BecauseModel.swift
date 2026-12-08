@@ -31,7 +31,9 @@ public final class BecauseModel: ObservableModel {
     public func load() async {
         let forYou = services.forYou
         let asked = chosen
-        async let found = forYou.becauseYouWatched(seed: asked)
+        // Con TV, la semilla del día es la de la TV (igual que Para ti): el iPhone no elige otra ni la anota como suya.
+        let console = await services.consoleMotor()
+        async let found = forYou.becauseYouWatched(seed: asked, console: console)
         async let recent = forYou.recentSeeds()
         let (top, history) = await (found, recent)
         guard !Task.isCancelled else { return }
