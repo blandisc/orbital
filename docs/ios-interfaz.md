@@ -302,6 +302,9 @@ falle y que luego busques otra para que continúe. Es que esa no estaba disponib
 - **Lo que eliges dentro del reproductor no lo recarga** (5 dic 2026): subtítulos (los de internet también), audio y velocidad
   cambian al instante y el video sigue donde iba, y volver a la app a los pocos segundos retoma en el mismo cuadro; solo
   «Versión», o un video que de verdad falló, lo piden otra vez (`PlayerModelTests+NoReload`, `testAddingSubtitlesNeverReloadsTheEngine`).
+- **Si no está seguro, la sincronía automática no toca el subtítulo** (1A, 7 dic 2026): un desfase de más de 30 s, un empate
+  en la orilla de lo buscado o un empate flojo lo dejan como venía y ofrecen «Acomodar solo» y el ajuste a mano; nunca un
+  ajuste a medias. Igual en la TV (casos «40 s» y «29 s» de `tests/fixtures/subsync/casos.json`, `testSharedCasesMatchTheTV`).
 
 - **Nunca suenan dos** (5 dic 2026, compilación 3191: «se escuchaba el audio doble»): al cerrar o abrir otro video, toda carga,
   «otra versión» o reconexión del anterior queda sin efecto y su motor se detiene, y en segundo plano no se recarga ni se cambia

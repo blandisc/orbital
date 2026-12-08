@@ -6,7 +6,12 @@ import Foundation
 /// `tests/fixtures/subsync/casos.json`). Lógica pura: sin AVFoundation, se prueba en Linux.
 public enum SubtitleAutoSync {
     public static let step = 0.1          // s por casilla
-    public static let maxOffset = 30.0    // s que se busca hacia cada lado
+    public static let maxOffset = 30.0    // s que se corrige como mucho hacia cada lado
+    /// 1A (Fernando, 7 dic 2026): se busca más allá de lo que se corrige, para reconocer un desfase fuera de rango. Si el
+    /// mejor empate cae fuera de ±`maxOffset` o en la orilla de la búsqueda, no se toca nada (antes, con 40 s de desfase,
+    /// dejaba un ajuste a medias de +26,3 s).
+    public static let searchOffset = 45.0
+    public static let edge = 1.0          // s: un empate a menos de esto de la orilla de la búsqueda no se cree
     public static let listen = 150.0      // s de video oído seguido antes de decidir
     public static let giveUp = 900.0      // s reales sin poder decidir: se deja como venía
     public static let minShift = 0.4      // s: menos que esto ya se ve a tiempo
@@ -35,7 +40,7 @@ public enum SubtitleAutoSync {
 
     /// El retraso (s, lo que se suma a la sincronía) con que las frases caen mejor sobre la voz oída en `heard`, y cuánto
     /// mejor que sin moverlo (0–1). nil si no hay con qué decidir. Igual que `best_offset` de la TV.
-    public static func bestOffset(speech: [Span], heard: Span, subs: [Span], maxOffset: Double = maxOffset) -> (shift: Double, gain: Double)? {
+    public static func bestOffset(speech: [Span], heard: Span, subs: [Span], maxOffset: Double = searchOffset) -> (shift: Double, gain: Double)? {
         let lo = heard.start, hi = heard.end
         guard hi - lo >= 30 else { return nil }
         let n = Int((hi - lo) / step) + 1
@@ -69,7 +74,8 @@ public enum SubtitleAutoSync {
 
     /// Lo que se hace con lo encontrado: el retraso, o nil si no se toca (ya va a tiempo o el empate no es claro).
     public static func decide(_ found: (shift: Double, gain: Double)?) -> Double? {
-        guard let found, abs(found.shift) >= minShift, found.gain >= minGain else { return nil }
+        guard let found, abs(found.shift) >= minShift, found.gain >= minGain,
+              abs(found.shift) <= maxOffset, abs(found.shift) < searchOffset - edge else { return nil }
         return found.shift
     }
 }
@@ -171,7 +177,8 @@ public struct SubtitleSyncListener: Sendable {
         guard let start, let last, last - start >= SubtitleAutoSync.listen else { return nil }
         let found = SubtitleAutoSync.bestOffset(speech: ears.speech, heard: .init(start, last), subs: subs)
         guard let found else { restart(); return nil }   // una parte sin diálogo: se oye otro rato
-        return SubtitleAutoSync.decide(found).map(Outcome.fix) ?? (abs(found.shift) < SubtitleAutoSync.minShift ? .inSync : .unsure)
+        if let shift = SubtitleAutoSync.decide(found) { return .fix(shift) }
+        return abs(found.shift) < SubtitleAutoSync.minShift && found.gain < SubtitleAutoSync.minGain ? .inSync : .unsure
     }
 
     private mutating func restart() {
