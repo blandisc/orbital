@@ -301,9 +301,12 @@ export function fitLines(el) {
   el.dataset.full = el.textContent;
   if (!el.title) el.title = el.textContent;
   // Se mide cuando lo que lo contiene ya tiene ancho (una fila que estaba escondida, la ventana que cambia).
-  if (el.parentElement) blockWatch()?.observe(el.parentElement);
+  // Casi siempre se llama antes de que el texto entre a su caja (h(..., fitLines(...))): la caja se vigila cuando ya existe. Sin
+  // esto, una tarjeta que cambia después (la portada que no llega y pasa a la foto de su consola) no volvía a medirse.
+  const watch = () => el.parentElement && blockWatch()?.observe(el.parentElement);
+  watch();
   if (el.isConnected) refit(el);
-  else requestAnimationFrame(() => refit(el));
+  else requestAnimationFrame(() => { watch(); refit(el); });
   return el;
 }
 
@@ -346,12 +349,16 @@ function equalize(row) {
     if (!roles.has(role)) roles.set(role, []);
     roles.get(role).push(el);
   }
+  // Se iguala la letra que se ve (su tamaño por su escala), no solo la escala: en una fila, una tarjeta más ancha puede tener otro
+  // tamaño de base (la foto de consola de un juego de GBA junto a uno de Switch; CI de Windows, 8 dic 2026).
+  const base = (el) => parseFloat(getComputedStyle(el).fontSize) || 0;
   for (const els of roles.values()) {
     if (els.length < 2) continue;
-    const min = Math.min(...els.map(scaleOf));
+    const min = Math.min(...els.map((el) => base(el) * scaleOf(el)));
     for (const el of els) {
-      if (scaleOf(el) === min) continue;
-      el.style.setProperty("--fit-scale", String(min));
+      const want = base(el) ? Math.min(scaleOf(el), min / base(el)) : scaleOf(el);
+      if (Math.abs(want - scaleOf(el)) < .005) continue;
+      el.style.setProperty("--fit-scale", String(want));
       if (el.textContent !== el.dataset.full) { // a este tamaño quizá ya cabe entero
         const cut = el.textContent;
         el.textContent = el.dataset.full;
