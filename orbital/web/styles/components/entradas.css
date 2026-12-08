@@ -110,3 +110,6 @@
 .band--active .band__poster:not(.is-focused) { opacity: var(--opacity-faint); }
 .is-focused.band__poster { opacity: 1; transform: scale(var(--card-focus-scale)); transform-origin: center bottom; z-index: var(--z-raised);
   box-shadow: var(--focus-lift); transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-snap) var(--ease-pop); }
+/* El último de la banda crece hacia adentro (G8 / A5: lo que está en la orilla no pasa el margen; con «center bottom» se salía
+   ~8 px a la derecha, 7 dic 2026). */
+.is-focused.band__poster:last-child { transform-origin: right bottom; }
