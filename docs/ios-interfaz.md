@@ -618,6 +618,7 @@ haya caracteres de texto usados como ícono.
 | Ordenar y filtrar, o «nada con estos filtros» | `line.3.horizontal.decrease.circle` / `.fill` puesto (`DS.Symbol.sortFilter`, `sortFilterOn`) | La barra de arriba (`ListFilterGlyph`) y los vacíos por filtro |
 | Aprende | `graduationcap` (`DS.Symbol.learn`) | Ajustes › Aprende y la portada de Aprende; antes el destello, que es de Explorar (AJ-A, 20 nov 2026; `testSparklesOnlyMeansDiscover`) |
 | La versión recomendada | `sparkles` (`DS.Symbol.recommended`) | «Versión»; la leyenda de la primera vez lo explica |
+| Acomodar los subtítulos escuchando la voz | `waveform` (`DS.Symbol.autoSync`) | Panel de subtítulos: «Acomodar solo» |
 | Lista al instante (ya en la nube) | `bolt.fill` (`DS.Symbol.instant`) | «Versión», reproductor; la leyenda lo explica |
 | ¿Otro título? (el nombre dice otro año) | `questionmark.circle` (`DS.Symbol.otherTitle`) | «Ver todas las versiones»: explicado una vez arriba |
 | Cambiar de versión para oír ese idioma | `arrow.triangle.swap` (`DS.Symbol.switchVersion`) | Reproductor › Audio, los idiomas de otra versión |
