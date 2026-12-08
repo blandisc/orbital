@@ -8,6 +8,10 @@ el Title ID del juego), nunca fijo en un código que comparten varios juegos; un
 `tests/test_parches_partidas.py`. (2 dic 2026: las apps convertidas de Luigi's Mansion 3 y Mario Kart 8 salieron del mismo
 nxnative que Mario Party, con su lugar fijo; LM3 bajó la partida de Mario Party a su carpeta.)
 
+**Regla: el control llena la pantalla, también la del iPhone Duo abierto.** En una pantalla más ancha que la piel, los
+botones se reparten a todo el ancho con su tamaño y, parado, el juego crece hasta el ancho sin tapar los botones (nunca una
+franja al centro con negro a los lados). Prueba: `tests/test_parches_pantalla.py` (7 dic 2026).
+
 ## DukeX (Xbox original, Battlefront II)
 
 `MaftyManicEMU/DukeX` en `56898d11be3eca4d50961fba4f5e12b27eddb634`, más `dukex.patch` (`git apply`). Luego:
