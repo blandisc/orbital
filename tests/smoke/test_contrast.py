@@ -62,7 +62,7 @@ def all_of(page, sel, limit=8):
     return out
 
 
-@pytest.mark.parametrize("width,height", [(1920, 1080), (1280, 800)])
+@pytest.mark.parametrize("width,height", [(1920, 1080), (1280, 720)])
 def test_text_on_art_passes_strict_contrast(browser, server, width, height):  # noqa: F811
     page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
     with_videos(page)

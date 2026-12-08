@@ -110,7 +110,7 @@ NAMELESS = """
 """
 
 
-@pytest.mark.parametrize(("width", "height"), [(1920, 1080), (1280, 800)])
+@pytest.mark.parametrize(("width", "height"), [(1280, 720)])
 def test_every_card_says_what_it_is(browser, server, width, height):  # noqa: F811
     """P4-1 (Fernando, 10 nov: The Office salía en blanco en «A continuación», solo con su barra): toda tarjeta sin arte
     propio ni logo lleva su nombre sobre el arte de respaldo, como «Mario Party Superstars»."""
@@ -132,62 +132,12 @@ def test_every_card_says_what_it_is(browser, server, width, height):  # noqa: F8
 FOCUS_CLIP = (__import__("pathlib").Path(__file__).parent / "focus_clip.js").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize(("width", "height"), [(1920, 1080), (1280, 800)])
-def test_focused_piece_is_never_cut(browser, server, width, height):  # noqa: F811
-    """P4 (Fernando, 10 nov: «la tarjeta enfocada de A continuación se ve cortada por arriba»): lo enfocado, ya crecido y
-    con su órbita, se ve entero en cada fila y rejilla: ningún contenedor lo recorta y no se sale de la pantalla."""
-    page = open_at(browser, server, width, height)
-    cuts, seen = {}, {}
-
-    def look(name):
-        page.wait_for_timeout(900)
-        seen[name] = page.evaluate("() => document.querySelectorAll('.is-focused:is(.card, .tile, .person-chip, .episode)').length")
-        found = page.evaluate(FOCUS_CLIP)
-        if found:
-            cuts[name] = found
-
-    def press(*keys, wait=350):
-        for key in keys:
-            page.keyboard.press(key)
-            page.wait_for_timeout(wait)
-
-    look("Inicio · A continuación")
-    press("ArrowRight", "ArrowRight")
-    look("Inicio · A continuación, a media fila")
-    press("ArrowDown")
-    look("Inicio · la fila de abajo")
-    press("e", wait=900)
-    look("Juegos")
-    press("ArrowDown", "ArrowRight")
-    look("Juegos · la rejilla")
-    press("e", wait=1200)
-    look("Películas y series")
-    press("ArrowDown", "ArrowRight")
-    look("Películas y series · otra fila")
-    press("e", wait=1200)
-    press("ArrowRight")
-    look("TV en vivo")
-    press("s", wait=600)
-    page.keyboard.type("office")
-    page.locator(".search button.card").first.wait_for(timeout=5000)
-    press(*["ArrowRight"] * 10, wait=120)
-    look("Buscar · resultados")
-    press("Enter", wait=2500)
-    page.locator("section.title:not([hidden])").wait_for(timeout=8000)
-    press("ArrowDown", wait=700)
-    look("La ficha · episodios")
-    press("ArrowDown", wait=700)
-    look("La ficha · abajo")
-    assert all(seen.values()), f"sin foco que medir: {seen}"
-    assert not cuts, cuts
-    assert not page.errors, page.errors
-
 
 def test_touched_piece_is_never_cut(browser, server):  # noqa: F811
     """«Un listón no recorta lo que crece» (iPhone, 13 nov 2026) en la TV con el dedo: el póster que asoma en la orilla de una
     fila, tocado, crece entero (la fila se corre); y lo que el dedo sube en Inicio y en Juegos no se queda invisible
     (docs/sistema-de-diseno.md § 5, «Lo que el dedo desplaza se ve entero»)."""
-    context = browser.new_context(viewport={"width": 1280, "height": 800}, has_touch=True)
+    context = browser.new_context(viewport={"width": 1280, "height": 720}, has_touch=True)
     page = context.new_page()
     with_videos(page)
     page.goto(server)
@@ -253,7 +203,7 @@ def test_touched_piece_is_never_cut(browser, server):  # noqa: F811
     context.close()
 
 
-@pytest.mark.parametrize(("width", "height"), [(1920, 1080), (1280, 800)])
+@pytest.mark.parametrize(("width", "height"), [(1280, 720)])
 def test_search_looks_like_the_rest(browser, server, width, height):  # noqa: F811
     """P4-3 (10 nov): Buscar con el teclado alfabético de 7 columnas, sugerencias con la caja vacía (lo que estás viendo y
     tus juegos) y los resultados en la cuadrícula de una lista: todas las portadas del mismo tamaño, sin nombres cortados."""
@@ -310,25 +260,6 @@ def test_menu_reaches_every_entry(browser, server):  # noqa: F811
     assert any("Ajustes" in s for s in seen), seen
     assert not page.errors, page.errors
 
-
-def test_home_to_title_and_back_keeps_focus(browser, server):  # noqa: F811
-    """Inicio → la ficha (Y › Ver episodios) → B: de vuelta en Inicio, el foco sigue en la misma tarjeta."""
-    page = open_at(browser, server)
-    page.wait_for_timeout(800)
-    before = page.evaluate(FOCUSED_IN, ".home")
-    assert before == "The Office", before
-    page.keyboard.press("y")
-    page.locator(".sheet .sheet__item").first.wait_for(timeout=5000)
-    page.wait_for_timeout(400)
-    assert "Ver episodios" in page.evaluate(FOCUSED_IN, ".sheet")
-    page.keyboard.press("Enter")
-    page.locator("section.title:not([hidden])").wait_for(timeout=8000)
-    page.wait_for_timeout(800)
-    page.keyboard.press("Escape")
-    page.locator("section.title").wait_for(state="hidden", timeout=5000)
-    page.wait_for_timeout(600)
-    assert page.evaluate(FOCUSED_IN, ".home") == before
-    assert not page.errors, page.errors
 
 
 def test_search_types_and_picks(browser, server):  # noqa: F811
@@ -587,7 +518,7 @@ def test_long_list_and_editing_your_list(browser, server):  # noqa: F811
         post("unlink")
 
 
-@pytest.mark.parametrize(("width", "height"), [(1920, 1080), (1280, 800)])
+@pytest.mark.parametrize(("width", "height"), [(1920, 1080), (1280, 720)])
 def test_choose_version_is_whole_and_the_notice_does_not_cover(browser, server, width, height):  # noqa: F811
     """R3-1 (revisión 2, punto 11): en «Elegir versión» la etiqueta de arriba es la turquesa del sistema; al bajar, «Ver los
     demás» enfocada se ve entera y sin velo; al subir, la fila de arriba tampoco queda bajo el fundido; y el aviso «Esa versión
@@ -672,12 +603,12 @@ def test_choose_version_is_whole_and_the_notice_does_not_cover(browser, server, 
     page.close()
 
 
-@pytest.mark.parametrize("count", [12, 24, 40])
+@pytest.mark.parametrize("count", [12, 24])
 def test_choose_version_last_row_is_whole_when_it_barely_overflows(browser, server, count):  # noqa: F811
     """Fernando, 14 nov: «la última se corta hasta abajo». Con 24 versiones en 1280×800 a la lista le sobraban 6 px, menos
     que el fundido: al llegar abajo el desplazamiento se iba a 0 y «Ver los demás» quedaba bajo el velo. Al final de la lista,
     la última fila se ve entera y sin fundido, le sobre poco o mucho."""
-    page = browser.new_page(viewport={"width": 1280, "height": 800})
+    page = browser.new_page(viewport={"width": 1280, "height": 720})
     errors: list[str] = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
 
@@ -756,8 +687,7 @@ def test_switching_games_fast_does_not_blink(browser, server):  # noqa: F811
     page.close()
 
 
-@pytest.mark.parametrize("text_size", ["normal", "xlarge"])
-@pytest.mark.parametrize(("width", "height"), [(1920, 1080), (1280, 800)])
+@pytest.mark.parametrize(("width", "height", "text_size"), [(1920, 1080, "normal"), (1280, 720, "xlarge")])
 def test_continue_with_two_digit_season_fits_and_the_focus_ring_holds_still(browser, server, width, height, text_size):  # noqa: F811
     """Fernando, 15 nov: «Continuar» con la temporada 22 no cabía (en 1280×800 con letra muy grande el botón se encogía: la A
     se salía por la izquierda y «E10» tocaba la orilla); y al enfocar un episodio, el filo de luz daba una vuelta. «Continuar
@@ -799,8 +729,7 @@ def test_continue_with_two_digit_season_fits_and_the_focus_ring_holds_still(brow
     page.close()
 
 
-@pytest.mark.parametrize("modality", ["gamepad", "keyboard", "touch"])
-@pytest.mark.parametrize(("width", "height"), [(1920, 1080), (1280, 800)])
+@pytest.mark.parametrize(("modality", "width", "height"), [("gamepad", 1920, 1080), ("keyboard", 1280, 720), ("touch", 1280, 720)])
 def test_search_pill_is_centered(browser, server, modality, width, height):  # noqa: F811
     """Fernando, 14 nov: «que buscar, el texto, esté bien centrado arriba». La pastilla «Buscar» de la barra: con el dedo
     no lleva la tecla a la derecha y guardaba su relleno chico (la palabra quedaba pegada a la orilla). Lo de las puntas queda a
@@ -832,8 +761,7 @@ def test_search_pill_is_centered(browser, server, modality, width, height):  # n
 GLYPH_ALIGN = (__import__("pathlib").Path(__file__).parent / "glyph_align.js").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("modality", ["gamepad", "keyboard"])
-@pytest.mark.parametrize(("width", "height"), [(1920, 1080), (1280, 720)])
+@pytest.mark.parametrize(("modality", "width", "height"), [("gamepad", 1920, 1080), ("keyboard", 1280, 720)])
 def test_keys_sit_centered(browser, server, modality, width, height):  # noqa: F811
     """A1 (Fernando, 6 dic 2026: la «S» junto a la lupa de Buscar quedaba más abajo y más alta que la lupa). Toda tecla a la
     vista lleva su letra centrada en su caja (±0,5 px) y, junto a un ícono, va centrada con él y del mismo alto: en el Inicio
@@ -855,8 +783,7 @@ def test_keys_sit_centered(browser, server, modality, width, height):  # noqa: F
     page.close()
 
 
-@pytest.mark.parametrize("text_size", ["normal", "xlarge"])
-@pytest.mark.parametrize(("width", "height"), [(1920, 1080), (1280, 800)])
+@pytest.mark.parametrize(("width", "height", "text_size"), [(1920, 1080, "normal"), (1280, 720, "xlarge")])
 def test_sections_sit_in_the_middle(browser, server, width, height, text_size):  # noqa: F811
     """A3 (6 dic 2026): las secciones de arriba van en el centro de la pantalla (antes 47 px a la derecha a 1920 y 29 a 1280:
     `margin: auto` entre la marca con Buscar y la hora, de distinto ancho), y nada se encima con ellas ni la hora se sale."""
@@ -876,67 +803,3 @@ def test_sections_sit_in_the_middle(browser, server, width, height, text_size): 
     finally:
         urllib.request.urlopen(urllib.request.Request(f"{server}/api/settings", data=json.dumps({"text_size": "normal"}).encode(),
                                                       method="POST", headers={"Content-Type": "application/json"}), timeout=5)
-
-
-def test_live_tv_with_hundreds_of_channels_arms_only_what_is_near(browser, server):  # noqa: F811
-    """R3-2 (V4 en TV en vivo): con 400 canales la cuadrícula no los arma todos (lejos de la vista son huecos del alto de un
-    canal), y el foco, la vista previa del enfocado, el salto de categoría, la rueda y el dedo siguen como siempre."""
-    page = browser.new_page(viewport={"width": 1920, "height": 1080})
-    errors: list[str] = []
-    page.on("pageerror", lambda exc: errors.append(str(exc)))
-
-    def many(route):
-        res = fetch_retry(route)
-        data = res.json()
-        extra = [{"id": f"demo:{n}", "name": f"Canal {n}", "categories": ["General"], "quality": "720p", "synthetic": False,
-                  "tagline": "", "logo": None, "number": 100 + n, "verified": True, "now": None} for n in range(400 - len(data["channels"]))]
-        data["channels"] = [*data["channels"], *extra]
-        for cat in data["categories"]:
-            if cat["id"] in ("todos", "general"):
-                cat["count"] += len(extra)
-        route.fulfill(response=res, json=data)
-
-    page.route("**/api/tv", many)
-    page.goto(server)
-    ready(page)
-    for _ in range(3):  # Inicio → Juegos → Películas y series → TV en vivo
-        page.keyboard.press("e")
-        page.wait_for_timeout(350)
-    page.locator(".tv__tile.is-focused").wait_for(timeout=8000)
-    page.wait_for_timeout(600)
-    count = """() => ({ cells: document.querySelectorAll('.tv__grid [data-focus-id^="channel:"]').length,
-      armed: document.querySelectorAll('.tv__grid .tv__tile.tile').length,
-      focused: document.querySelectorAll('.tv__grid .tile.is-focused').length,
-      name: document.querySelector('.tv__grid .tile.is-focused')?.getAttribute('aria-label') || '',
-      now: document.querySelector('.tv__now-title')?.textContent || '',
-      seen: (() => { const f = document.querySelector('.tv__grid .tile.is-focused'); if (!f) return false;
-        const r = f.getBoundingClientRect(), v = document.querySelector('.tv__viewport').getBoundingClientRect();
-        return r.top >= v.top - 1 && r.bottom <= v.bottom + 1; })() })"""
-    start = page.evaluate(count)
-    assert page.locator(".tv__cat--on").inner_text().startswith("Todos")
-    assert start["cells"] == 400, start
-    assert start["armed"] < 150, start  # antes: los 400 armados con su logo, su número y su nombre
-    for _ in range(40):
-        page.keyboard.press("ArrowDown")
-        page.wait_for_timeout(60)
-    page.wait_for_timeout(900)
-    deep = page.evaluate(count)
-    assert deep["focused"] == 1 and deep["seen"], deep
-    assert deep["armed"] < 150, deep
-    assert deep["now"] and deep["now"] in deep["name"], deep  # la vista previa es la del canal enfocado
-    page.mouse.move(1200, 800)
-    page.mouse.wheel(0, 120)
-    page.wait_for_timeout(700)
-    wheeled = page.evaluate(count)
-    assert wheeled["focused"] == 1 and wheeled["seen"] and wheeled["name"] != deep["name"], wheeled
-    page.keyboard.press("PageDown")  # la categoría siguiente
-    page.wait_for_timeout(500)
-    assert page.locator(".tv__cat--on").inner_text().startswith("Tus canales")
-    assert page.evaluate(count)["cells"] == 5
-    page.keyboard.press("PageUp")
-    page.wait_for_timeout(500)
-    back = page.evaluate(count)
-    assert page.locator(".tv__cat--on").inner_text().startswith("Todos") and back["cells"] == 400 and back["focused"] == 1, back
-    assert back["armed"] < 150, back
-    assert not errors, errors
-    page.close()

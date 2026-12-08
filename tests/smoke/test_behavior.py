@@ -325,7 +325,7 @@ KINDS_RIGHT = "() => Math.round(document.querySelector('.hero__kinds').getBoundi
 def test_media_tools_never_leave_the_screen(browser, server):  # noqa: F811
     """1280 con letra muy grande: «Búsqueda avanzada» se salía por la derecha. Si no caben, las herramientas quedan en su
     ícono y la señalada (o enfocada) dice su nombre, sin salirse; con la letra normal van completas."""
-    page = open_at(browser, server, width=1280, height=800)
+    page = open_at(browser, server, width=1280, height=800)  # la Legion Go en la mano: a 720 las herramientas sí caben
     page.evaluate("document.documentElement.dataset.textSize = 'xlarge'")
     to_media(page)
     assert page.evaluate(KINDS_RIGHT) <= 1280

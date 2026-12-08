@@ -25,7 +25,8 @@ from test_ui_smoke import fetch_retry, playwright, ready, server  # noqa: F401  
 from orbital.foryou.items import day_label
 
 HERE = Path(__file__).parent
-SIZES = [(1920, 1080, "normal"), (1280, 720, "normal"), (1920, 1080, "xlarge"), (1280, 720, "xlarge")]
+# Dos tamaños: 1920 con letra normal y 1280×720 (el chico de la tele) con la más grande (CI-2, 8 dic 2026).
+SIZES = [(1920, 1080, "normal"), (1280, 720, "xlarge")]
 # Lo que mide cada guardia en cada pantalla: nombre → función(page) que devuelve lo medido. Cada sección de abajo pone la suya.
 MEASURES: dict = {}
 

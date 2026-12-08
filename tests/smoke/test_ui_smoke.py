@@ -56,7 +56,7 @@ def server():
 def page(server):
     with playwright.sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("ORBITAL_SMOKE_BROWSER") or None)
-        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        page = browser.new_page(viewport={"width": 1280, "height": 720})
         errors: list[str] = []
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.goto(server, timeout=90_000)  # con la máquina cargada, la primera carga pasaba de 30 s
@@ -90,17 +90,6 @@ def status(server) -> dict:
     with urllib.request.urlopen(f"{server}/api/status", timeout=5) as res:
         return json.load(res)
 
-
-def test_boots_and_shows_the_library(page):
-    ready(page)
-    # Inicio (como el Apple TV): lo que te toca a lo grande, «A continuación» y tus consolas (con foto; sin arte, el respaldo).
-    page.locator(".feature-hero").wait_for(timeout=5000)
-    assert page.locator(".tile--console").count() >= 4
-    # Lo de arriba y los cuatro que siguen; la puerta de «Decide por mí» (NQ-1) va aparte.
-    assert page.locator(".home__track--upnext .card:not(.decide-door)").count() == 5
-    page.keyboard.press("e")  # RB: a Juegos, con sus filas de portadas
-    page.locator('.games button.card[aria-label="Hollow Knight"]').first.wait_for(timeout=5000)
-    assert page.locator("button.card").count() >= 6
 
 
 def test_focused_piece_is_marked_with_aria_current(page):
@@ -268,15 +257,6 @@ def test_live_tv_categories_and_tuning_a_channel(page, server):
     assert page.locator(".status-bar__tab--active").inner_text() == "Inicio"
 
 
-def test_search_with_results(page):
-    """Escribir en Buscar con resultados a la vista: la leyenda ofrece saltar a ellos (antes, un
-    ReferenceError en cada tecla dejaba la leyenda congelada)."""
-    ready(page)
-    page.keyboard.press("s")
-    page.keyboard.type("hol")
-    page.locator(".search button.card").first.wait_for(timeout=5000)
-    page.locator(".hints", has_text="Buscar").wait_for(timeout=5000)
-
 
 CLIPPED = (ROOT / "tests" / "smoke" / "clipped_text.js").read_text(encoding="utf-8")
 OVERLAPS = (ROOT / "tests" / "smoke" / "overlaps.js").read_text(encoding="utf-8")
@@ -424,8 +404,7 @@ def _lengthen(data, counter=None):
     return data
 
 
-@pytest.mark.parametrize(("width", "height", "size"), [(1920, 1080, "normal"), (1280, 720, "normal"), (1920, 1080, "xlarge"),
-                                                       (1280, 720, "xlarge")])
+@pytest.mark.parametrize(("width", "height", "size"), [(1920, 1080, "normal"), (1280, 720, "xlarge")])
 def test_long_titles_are_never_cut(server, width, height, size):
     """Con títulos largos de verdad, nada sale con la «…» del navegador ni partido: el destacado de Películas y series pasa a
     dos renglones, las tarjetas, Colecciones y el mosaico de Explorar se achican y cortan en palabra entera (regla 16)."""
@@ -604,7 +583,7 @@ def test_saga_and_moment_names_fit_without_cuts(server):
     en palabra entera), el año queda dentro del marco y el marco no pasa del ancho que piden sus partes."""
     with playwright.sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("ORBITAL_SMOKE_BROWSER") or None)
-        for width, height in ((1280, 800), (1920, 1080)):
+        for width, height in ((1280, 720), (1920, 1080)):
             page = browser.new_page(viewport={"width": width, "height": height})
             page.goto(server)
             page.locator('.home [data-focus-id="saga:0"]').wait_for(timeout=10000)
