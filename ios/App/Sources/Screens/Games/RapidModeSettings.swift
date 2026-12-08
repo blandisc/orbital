@@ -37,7 +37,7 @@ struct RapidModeSection: View {
                             Button { act(.importPairing) } label: { Label(Self.fixTitle(.importPairing), systemImage: Self.fixIcon(.importPairing)) }
                         }
                     }
-                } header: { Text("Switch y Xbox") } footer: {
+                } header: { Text("Tus consolas") } footer: {
                     Text(importFailed ? "Ese archivo no es de emparejamiento. Búscalo en StikDebug, en la sección Emparejamiento."
                                       : Self.footer(state))
                 }

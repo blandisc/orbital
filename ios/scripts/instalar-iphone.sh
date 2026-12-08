@@ -18,6 +18,10 @@ DERIVED=/tmp/dd-orbital-release
 PRODUCTS="$DERIVED/Build/Products/Release-iphoneos"
 
 case "$EDITION" in ultra|plus|orbital) ;; *) echo "Edición desconocida: $EDITION (ultra, plus u orbital)" >&2; exit 1 ;; esac
+# Ultra sin el motor del modo rápido sale «Listo» en Ajustes pero abre los juegos sin él (7 dic 2026): no se instala así.
+if [[ "$EDITION" == ultra ]] && ! ls "$REPO"/ios/Vendor/motores/jit/iphoneos/OrbitalJIT.framework >/dev/null 2>&1; then
+  echo "Falta ios/Vendor/motores/jit (fuera de git): cópialo de /var/tmp/orbital-inst o ármalo con ios/scripts/motor-jit.sh." >&2; exit 1
+fi
 [[ -f "$REPO/ios/App/Secrets.xcconfig" ]] || { echo "Falta ios/App/Secrets.xcconfig (cópialo de Secrets.example.xcconfig)" >&2; exit 1; }
 running=$( (pgrep -x xcodebuild || true) | wc -l | tr -d ' ')   # sin ninguna, pgrep sale con 1 y pipefail cortaba el script en silencio
 (( running < 2 )) || { echo "Ya hay $running compilaciones en la Mac: espera a que termine una." >&2; exit 1; }

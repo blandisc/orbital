@@ -3714,13 +3714,13 @@
         }
       }
     },
-    "Al tocar «Jugar», Orbital prepara el juego y lo abre, sin pasar por StikDebug.": {
+    "Al tocar «Jugar», Orbital prepara el juego y lo abre rápido, sin otras apps.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When you tap “Play”, Orbital gets the game ready and opens it, without going through StikDebug."
+            "value": "When you tap “Play”, Orbital gets the game ready and opens it fast, with no other apps."
           }
         }
       }
@@ -12483,24 +12483,24 @@
         }
       }
     },
-    "El modo rápido necesita wifi. Mientras, los juegos se abren con StikDebug, como antes.": {
+    "El modo rápido necesita wifi. Mientras, los juegos abren más lento.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fast mode needs Wi‑Fi. Meanwhile, games open with StikDebug, as before."
+            "value": "Fast mode needs Wi‑Fi. Meanwhile, games open slower."
           }
         }
       }
     },
-    "El modo rápido ya puede preparar tus juegos de Switch y Xbox.": {
+    "El modo rápido ya puede preparar tus juegos.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fast mode can now get your Switch and Xbox games ready."
+            "value": "Fast mode can now get your games ready."
           }
         }
       }
@@ -15681,17 +15681,6 @@
         }
       }
     },
-    "Esta Orbital no trae su propia VPN: prende la de StikDebug y regresa. Mientras, los juegos se abren con StikDebug, como antes.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This Orbital doesn't have its own VPN: turn on StikDebug's and come back. Meanwhile, games open with StikDebug, as before."
-          }
-        }
-      }
-    },
     "Esta carpeta está vacía.": {
       "extractionState": "manual",
       "localizations": {
@@ -15721,17 +15710,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "This copy of the app doesn't include the Trakt app: connect it later in Settings."
-          }
-        }
-      }
-    },
-    "Esta instalación de Orbital no trae el motor. Importa el archivo de emparejamiento de StikDebug.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This Orbital install doesn't include the engine. Import StikDebug's pairing file."
           }
         }
       }
@@ -15845,12 +15823,34 @@
         }
       }
     },
+    "Esta versión de Orbital no empareja con PIN. Importa un archivo de emparejamiento.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of Orbital can't pair with a PIN. Import a pairing file."
+          }
+        }
+      }
+    },
     "Esta versión de Orbital no trae la clave de OpenSubtitles": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This version of Orbital doesn't include the OpenSubtitles key"
+          }
+        }
+      }
+    },
+    "Esta versión de Orbital no trae su propia VPN. Mientras, los juegos abren más lento.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of Orbital doesn't have its own VPN. Meanwhile, games open slower."
           }
         }
       }
@@ -18481,13 +18481,13 @@
         }
       }
     },
-    "Importar el archivo de StikDebug": {
+    "Importar archivo de emparejamiento": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Import StikDebug's file"
+            "value": "Import pairing file"
           }
         }
       }
@@ -18710,13 +18710,13 @@
         }
       }
     },
-    "Intenta otra vez. Si sigue igual, importa el archivo de emparejamiento de StikDebug.": {
+    "Intenta otra vez. Si sigue igual, importa un archivo de emparejamiento.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try again. If it keeps failing, import StikDebug's pairing file."
+            "value": "Try again. If it keeps failing, import a pairing file."
           }
         }
       }
@@ -20782,13 +20782,13 @@
         }
       }
     },
-    "Le faltó el modo rápido. En StikDebug, revisa que LocalDevVPN esté prendido y vuelve a jugar.": {
+    "Le faltó el modo rápido. Revísalo aquí y vuelve a jugar.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It didn't get fast mode. In StikDebug, check that LocalDevVPN is on and play again."
+            "value": "It didn't get fast mode. Check it here and play again."
           }
         }
       }
@@ -27507,7 +27507,7 @@
         }
       }
     },
-    "Orbital se empareja con tu iPhone con un PIN, sin StikDebug. Se hace una sola vez. Si ya tienes el archivo de StikDebug, también puedes importarlo.": {
+    "Orbital se empareja con tu iPhone con un PIN. Se hace una sola vez. Si ya tienes un archivo de emparejamiento, también puedes importarlo.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -27516,25 +27516,25 @@
               "ipad": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Orbital pairs with your iPad using a PIN, without StikDebug. You only do it once. If you already have StikDebug's file, you can import it too."
+                  "value": "Orbital pairs with your iPad using a PIN. You only do it once. If you already have a pairing file, you can import it too."
                 }
               },
               "iphone": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Orbital pairs with your iPhone using a PIN, without StikDebug. You only do it once. If you already have StikDebug's file, you can import it too."
+                  "value": "Orbital pairs with your iPhone using a PIN. You only do it once. If you already have a pairing file, you can import it too."
                 }
               },
               "mac": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Orbital pairs with your Mac using a PIN, without StikDebug. You only do it once. If you already have StikDebug's file, you can import it too."
+                  "value": "Orbital pairs with your Mac using a PIN. You only do it once. If you already have a pairing file, you can import it too."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Orbital pairs with your iPhone using a PIN, without StikDebug. You only do it once. If you already have StikDebug's file, you can import it too."
+                  "value": "Orbital pairs with your iPhone using a PIN. You only do it once. If you already have a pairing file, you can import it too."
                 }
               }
             }
@@ -27546,25 +27546,25 @@
               "ipad": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Orbital se empareja con tu iPad con un PIN, sin StikDebug. Se hace una sola vez. Si ya tienes el archivo de StikDebug, también puedes importarlo."
+                  "value": "Orbital se empareja con tu iPad con un PIN. Se hace una sola vez. Si ya tienes un archivo de emparejamiento, también puedes importarlo."
                 }
               },
               "iphone": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Orbital se empareja con tu iPhone con un PIN, sin StikDebug. Se hace una sola vez. Si ya tienes el archivo de StikDebug, también puedes importarlo."
+                  "value": "Orbital se empareja con tu iPhone con un PIN. Se hace una sola vez. Si ya tienes un archivo de emparejamiento, también puedes importarlo."
                 }
               },
               "mac": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Orbital se empareja con tu Mac con un PIN, sin StikDebug. Se hace una sola vez. Si ya tienes el archivo de StikDebug, también puedes importarlo."
+                  "value": "Orbital se empareja con tu Mac con un PIN. Se hace una sola vez. Si ya tienes un archivo de emparejamiento, también puedes importarlo."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Orbital se empareja con tu iPhone con un PIN, sin StikDebug. Se hace una sola vez. Si ya tienes el archivo de StikDebug, también puedes importarlo."
+                  "value": "Orbital se empareja con tu iPhone con un PIN. Se hace una sola vez. Si ya tienes un archivo de emparejamiento, también puedes importarlo."
                 }
               }
             }
@@ -32535,6 +32535,17 @@
         }
       }
     },
+    "Revisar el modo rápido": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check fast mode"
+          }
+        }
+      }
+    },
     "Reviso una vez al día, hasta el %@": {
       "extractionState": "manual",
       "localizations": {
@@ -37088,17 +37099,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scares, witches and pumpkins"
-          }
-        }
-      }
-    },
-    "Switch y Xbox": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Switch and Xbox"
           }
         }
       }

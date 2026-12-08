@@ -51,6 +51,7 @@ TRANSLATIONS = {
     "En Modo desarrollador, donde tocaste «Orbital». También te llegó en una notificación.": "In Developer Mode, where you tapped “Orbital”. It also arrived as a notification.",
     "Guardando…": "Saving…", "Ya casi.": "Almost there.", "Emparejado": "Paired",
     "El modo rápido ya puede preparar tus juegos de Switch y Xbox.": "Fast mode can now get your Switch and Xbox games ready.",
+    "El modo rápido ya puede preparar tus juegos.": "Fast mode can now get your games ready.",
     "Intentar otra vez": "Try again", "Pasaron 5 minutos": "5 minutes went by", "Lo cancelaste": "You cancelled",
     "Orbital no pudo anunciarse": "Orbital couldn't announce itself", "No se pudo guardar": "Couldn't save it",
     "Falta el motor del modo rápido": "The fast mode engine is missing", "No se pudo emparejar": "Couldn't pair",
@@ -86,7 +87,7 @@ TRANSLATIONS = {
     "No cupo en tu iPhone: faltan 4 GB": "It didn't fit on your iPhone: 4 GB short",
     "Paso %@ de %lld": "Step %@ of %lld", "%@ en tu iPhone": "%@ on your iPhone",
     # JT-1 (modo rápido, 2 dic 2026): Ajustes › Juegos dice si Orbital ya prepara Switch y Xbox sin StikDebug.
-    "Modo rápido": "Fast mode", "Switch y Xbox": "Switch and Xbox", "Falta emparejar": "Needs pairing",
+    "Modo rápido": "Fast mode", "Switch y Xbox": "Switch and Xbox", "Tus consolas": "Your consoles", "Falta emparejar": "Needs pairing",
     "Falta wifi": "Needs Wi‑Fi", "Falta la VPN": "Needs the VPN", "Importar el emparejamiento": "Import pairing file",
     # SB-1 (6 dic 2026): el botón de la hoja del PIN dice qué hace, no «Cancelar»; y el aviso del reproductor al volver.
     "No emparejar ahora": "Don't pair now",

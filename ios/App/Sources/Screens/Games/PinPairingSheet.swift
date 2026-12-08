@@ -79,7 +79,7 @@ struct PinPairingSheet: View {
         case .waitingForSettings: "En Ajustes, abre Privacidad y seguridad, luego Modo desarrollador. Orbital sigue esperando aunque salgas de la app."
         case .pin: "En Modo desarrollador, donde tocaste «Orbital». También te llegó en una notificación."
         case .saving: "Ya casi."
-        case .done: "El modo rápido ya puede preparar tus juegos de Switch y Xbox."
+        case .done: "El modo rápido ya puede preparar tus juegos."
         case .failed(let failure): Self.failureDetail(failure)
         }
     }
