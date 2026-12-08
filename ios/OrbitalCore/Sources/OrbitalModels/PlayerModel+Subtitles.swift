@@ -69,6 +69,7 @@ extension PlayerModel {
     }
 
     func apply(_ version: SubtitleVersion) async {
+        stopAutoSync()   // SU-A: lo que oía era del subtítulo anterior
         // El ajuste de tiempo que ya le habías dado a esta versión (o ninguno).
         let saved = request.flatMap { subtitleOffsets?.offset(metaID: $0.metaID, versionID: offsetKey(version.id)) } ?? 0
         subtitleDelay = saved
@@ -77,7 +78,11 @@ extension PlayerModel {
         switch version.origin {
         case .embedded(let track): await engine.selectSubtitle(track.id)
         case .internet(let option):
-            if let id = addedTracks[option.url] { await engine.selectSubtitle(id); return }
+            if let id = addedTracks[option.url] {
+                await engine.selectSubtitle(id)
+                if saved == 0, let file = autoSyncFiles[option.url] { startAutoSync(url: file, ticket: subtitleTicket) }   // SU-A: al volver a ponerlo
+                return
+            }
             let ticket = subtitleTicket, mine = generation
             // La carga se ve al tocar (antes, nada hasta que contestaba OpenSubtitles).
             pendingSubtitleURL = option.url; addedSubtitleTicket = ticket
@@ -91,6 +96,9 @@ extension PlayerModel {
             addedExternalSubtitle = true
             pendingSubtitleURL = option.url
             await engine.addSubtitle(url: real, language: option.language)
+            // SU-A: uno de internet se pone a tiempo solo (si no tenías ya tu ajuste para él: tu sincronía manda).
+            autoSyncFiles[option.url] = real
+            if saved == 0 { startAutoSync(url: real, ticket: ticket) }
         }
     }
 

@@ -18,6 +18,10 @@ extension PlayerScreen {
             let name = VersionText.inline(code == "es" ? VersionText.spanish(ui) : Streams.versionLanguageName(code, in: ui), ui)
             return PlayerNotice(title: String(format: Strings.tr("No está en %@ al instante", language: ui), name),
                                 detail: Strings.tr("Se puede pedir a la nube", language: ui), tone: .info, opensVersion: true)
+        case .subtitlesAdjusted(let shift)?:
+            // SU-A: el mismo texto que la TV (ST2), con la coma decimal en español.
+            return PlayerNotice(title: String(format: Strings.tr("Subtítulos ajustados a tu copia (%@)", language: ui), SubtitleSyncWords.amount(shift, ui)),
+                                detail: nil, tone: .success)
         case .spanishUnspecified?:
             return PlayerNotice(title: Strings.tr("No dice si es latino", language: ui), detail: Strings.tr("La pista solo dice «español»", language: ui), tone: .info)
         default: return nil

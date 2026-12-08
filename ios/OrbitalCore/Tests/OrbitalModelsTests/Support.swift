@@ -109,6 +109,12 @@ final class FakeEngine: PlayerEngine, @unchecked Sendable {
     func selectSubtitle(_ id: Int?) async { note("sub \(id.map(String.init) ?? "none")") }
     func addSubtitle(url: URL, language: String?) async { lock.withLock { _subs.append(url) }; note("addsub \(language ?? "")") }
     func setRate(_ rate: Float) async { note("rate \(rate)") }
+    /// SU-A: el audio que «suena» (nil: como AVPlayer, sin audio que oír). Cada pedido entrega todo y se cierra.
+    var voice: [VoiceChunk]?
+    func voiceTap() async -> AsyncStream<VoiceChunk>? {
+        guard let chunks = lock.withLock({ voice }) else { return nil }
+        return AsyncStream { c in for chunk in chunks { c.yield(chunk) }; c.finish() }
+    }
 }
 
 let stremioGet = "https://api.strem.io/api/datastoreGet", stremioPut = "https://api.strem.io/api/datastorePut"

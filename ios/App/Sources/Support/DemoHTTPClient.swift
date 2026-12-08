@@ -499,7 +499,9 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
             ("ger", "Elephants.Dream.WEBRip-GER", 120, false, false), ("por", "Elephants.Dream.1080p.WEB-DL-NTb", 480, false, false),
         ]
         return ["subtitles": .array(rows.enumerated().map { i, r in
-            ["id": .string("\(i)"), "url": .string("https://demo.orbital.invalid/sub/\(i).srt"), "lang": .string(r.0), "release": .string(r.1),
+            // `-demo-subsync-srt <file:///…>`: todas apuntan a ese archivo (SU-A: un subtítulo atrasado a propósito, con
+            // `-demo-video` de un video con voz; así se prueba la sincronía automática en el simulador).
+            ["id": .string("\(i)"), "url": .string(Demo.value(after: "-demo-subsync-srt").map { "\($0)?v=\(i)" } ?? "https://demo.orbital.invalid/sub/\(i).srt"), "lang": .string(r.0), "release": .string(r.1),
              "downloads": .int(r.2), "hearing_impaired": .bool(r.3), "foreign_parts_only": .bool(r.4)]
         })]
     }
