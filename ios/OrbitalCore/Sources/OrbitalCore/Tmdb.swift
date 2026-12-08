@@ -36,6 +36,9 @@ public struct TmdbDetails: Sendable, Equatable, Codable {
     /// Su nombre en inglés si está hecho en inglés (el que dice el logo de metahub); nil si no se sabe. `title` llega en tu
     /// idioma: compararlo consigo mismo dejaba pasar el logo en inglés («The Lord of the Rings» junto a «El Señor de los Anillos»).
     public var englishTitle: String? = nil
+    /// Su logo de TMDB en tu idioma (o uno sin texto); nil si no hay. Va cuando el de metahub, en inglés, no dice tu nombre
+    /// (7 dic 2026: «El Señor de los Anillos», el anime). Como `local_logo` de la TV.
+    public var localLogo: String? = nil
 }
 
 /// TMDB (themoviedb.org): lo más popular en cada plataforma de tu país y fichas en tu idioma.
@@ -161,7 +164,7 @@ public struct Tmdb: Sendable {
     /// saber su IMDb, y eran ~260 peticiones en cada arranque (Fernando, 31 oct 2026: «está muy lenta»).
     /// `urgent`: lo pediste tú (abrir una ficha): no hace fila detrás de lo que se carga de fondo (auditoría, 31 oct 2026).
     public func details(kind: String, tmdbID: Int, urgent: Bool = false) async throws -> TmdbDetails {
-        let memoKey = "\(language):\(kind):\(tmdbID)"
+        let memoKey = "logo:\(language):\(kind):\(tmdbID)"   // «logo:»: las de antes no traían `localLogo`
         if let memo, let hit = await memo.get(memoKey) { return hit }
         let fresh = urgent ? try await fetchDetails(kind: kind, tmdbID: tmdbID)
             : try await gate.details(memoKey) { try await fetchDetails(kind: kind, tmdbID: tmdbID) }
@@ -170,7 +173,9 @@ public struct Tmdb: Sendable {
     }
 
     private func fetchDetails(kind: String, tmdbID: Int) async throws -> TmdbDetails {
-        let raw = try await get("/\(Tmdb.kinds[kind] ?? "movie")/\(tmdbID)", [("append_to_response", "external_ids")])
+        // Las imágenes en tu idioma y las sin texto, en la misma consulta: de ahí sale el logo en tu idioma.
+        let raw = try await get("/\(Tmdb.kinds[kind] ?? "movie")/\(tmdbID)", [("append_to_response", "external_ids,images"),
+                                                                              ("include_image_language", "\(Tmdb.baseLanguage(language)),null")])
         let imdb = raw["imdb_id"]?.nonEmptyString ?? raw["external_ids"]?["imdb_id"]?.nonEmptyString
         func year(_ s: String?) -> Int? { s.flatMap { $0.count >= 4 ? Int($0.prefix(4)) : nil } }
         func positive(_ j: JSON?) -> Int? { j?.intValue.flatMap { $0 > 0 ? $0 : nil } }
@@ -182,7 +187,24 @@ public struct Tmdb: Sendable {
             // siempre quedaba sin duración y «Series · Corta» dejaba pasar dramas de una hora).
             runtime: positive(raw["runtime"]) ?? positive(raw["episode_run_time"]?.array?.first) ?? positive(raw["last_episode_to_air"]?["runtime"]), seasons: raw["number_of_seasons"]?.intValue, episodes: raw["number_of_episodes"]?.intValue,
             poster: Tmdb.image(raw["poster_path"]), backdrop: Tmdb.image(raw["backdrop_path"], size: "w1280"),
-            englishTitle: Tmdb.englishTitle(raw))
+            englishTitle: Tmdb.englishTitle(raw), localLogo: Tmdb.localLogo(raw, language: language))
+    }
+
+    static func baseLanguage(_ language: String) -> String {
+        language.split(separator: "-").first.map { String($0).lowercased() } ?? language.lowercased()
+    }
+
+    /// El logo de `images.logos` en tu idioma, o el sin texto (sin idioma), el mejor votado; nil si no hay. Como `local_logo` de la TV.
+    static func localLogo(_ raw: JSON, language: String) -> String? {
+        let rows = (raw["images"]?["logos"]?.array ?? []).filter { $0["file_path"]?.string?.hasPrefix("/") == true }
+        for lang in [Optional(baseLanguage(language)), nil] {
+            let found = rows.filter { $0["iso_639_1"]?.nonEmptyString?.lowercased() == lang }
+            let best = found.max { a, b in
+                (a["vote_average"]?.doubleValue ?? 0, a["vote_count"]?.intValue ?? 0) < (b["vote_average"]?.doubleValue ?? 0, b["vote_count"]?.intValue ?? 0)
+            }
+            if let best { return image(best["file_path"]) }
+        }
+        return nil
     }
 
     /// El título original si es inglés (`original_language` «en»): lo que dice el logo de metahub. nil si es de otro idioma.

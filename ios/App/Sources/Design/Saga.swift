@@ -170,7 +170,8 @@ struct SagaNextHero: View {
             ArtVeil(kind: .bottom, at: 0.4, strength: .soft)
             HStack(alignment: .bottom, spacing: DS.Space.s4) {
                 VStack(alignment: .leading, spacing: DS.Space.s1) {
-                    TitleLogo(url: Artwork.logoURL(metaID: part.imdb, says: part.englishTitle, shown: name), title: name)  // el logo solo si dice tu nombre (su nombre de TMDB ya viene traducido)
+                    TitleLogo(url: Artwork.logoURL(metaID: part.imdb, says: part.englishTitle, shown: name,
+                                                  local: Artwork.sameLetters(name, part.title) ? part.localLogo : nil), title: name)  // metahub si dice tu nombre; si no, el de TMDB en tu idioma
                         .frame(maxWidth: DS.Entrada.landscapeWidth * DS.Entrada.logoWidthShare, maxHeight: DS.Entrada.logoHeight, alignment: .bottomLeading)
                         .onArt()
                     if let data = Self.data(part) { Text(verbatim: data).recipe(.data, color: DS.text) }

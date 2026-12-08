@@ -111,8 +111,8 @@ final class ForYouTests: XCTestCase {
         http.json["https://api.themoviedb.org/3/watch/providers/tv?watch_region=MX&api_key=K&language=es-MX"] = ["results": []]
         http.json["https://api.themoviedb.org/3/discover/tv?with_watch_providers=8&watch_region=MX&sort_by=popularity.desc&with_watch_monetization_types=flatrate&page=1&api_key=K&language=es-MX"] =
             ["results": [["id": 1], ["id": 2], ["id": 3]]]
-        http.json["https://api.themoviedb.org/3/tv/1?append_to_response=external_ids&api_key=K&language=es-MX"] = ["id": 1, "name": "Uno", "external_ids": ["imdb_id": "tt1"], "poster_path": "/p.jpg"]
-        http.json["https://api.themoviedb.org/3/tv/2?append_to_response=external_ids&api_key=K&language=es-MX"] = ["id": 2, "name": "Sin IMDb", "external_ids": [:]]
+        http.json["https://api.themoviedb.org/3/tv/1?append_to_response=external_ids,images&include_image_language=es,null&api_key=K&language=es-MX"] = ["id": 1, "name": "Uno", "external_ids": ["imdb_id": "tt1"], "poster_path": "/p.jpg"]
+        http.json["https://api.themoviedb.org/3/tv/2?append_to_response=external_ids,images&include_image_language=es,null&api_key=K&language=es-MX"] = ["id": 2, "name": "Sin IMDb", "external_ids": [:]]
         // el 3 no responde: se salta
         let items = try await makeForYou(http, linked: false, tmdbKey: "K").items(listID: "netflix", kind: "series")
         XCTAssertEqual(items.map(\.imdb), ["tt1"])
@@ -125,7 +125,7 @@ final class ForYouTests: XCTestCase {
         http.json["https://api.themoviedb.org/3/watch/providers/movie?watch_region=MX&api_key=K&language=es-MX"] = ["results": [["provider_id": 8, "provider_name": "Netflix"]]]
         http.json["https://api.themoviedb.org/3/watch/providers/tv?watch_region=MX&api_key=K&language=es-MX"] = ["results": []]
         http.json["https://api.themoviedb.org/3/discover/tv?with_watch_providers=8&watch_region=MX&sort_by=popularity.desc&with_watch_monetization_types=flatrate&page=1&api_key=K&language=es-MX"] = ["results": [["id": 1]]]
-        http.json["https://api.themoviedb.org/3/tv/1?append_to_response=external_ids&api_key=K&language=es-MX"] = ["id": 1, "name": "Uno", "external_ids": ["imdb_id": "tt1"]]
+        http.json["https://api.themoviedb.org/3/tv/1?append_to_response=external_ids,images&include_image_language=es,null&api_key=K&language=es-MX"] = ["id": 1, "name": "Uno", "external_ids": ["imdb_id": "tt1"]]
         let secrets = InMemorySecrets()
         let forYou = ForYou(trakt: Trakt(http: http, secrets: secrets, clientID: ""), tmdb: Tmdb(http: http, key: "K"), region: { "MX" }, kv: InMemoryKeyValueStore())
         let items = await forYou.mosaic()

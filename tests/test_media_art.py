@@ -36,7 +36,7 @@ def test_las_filas_de_tmdb_usan_el_fondo_sin_texto_en_la_misma_consulta(monkeypa
 
     monkeypatch.setattr(t, "_get", get)
     assert t.details("movie", 1)["backdrop"] == "https://image.tmdb.org/t/p/original/sin-texto-a.jpg"
-    assert len(asked) == 1 and "images" in asked[0]["append_to_response"] and asked[0]["include_image_language"] == "null"
+    assert len(asked) == 1 and "images" in asked[0]["append_to_response"] and asked[0]["include_image_language"].endswith(",null")
     # Sin fondos sin texto, el de siempre.
     monkeypatch.setattr(t, "_get", lambda path, **p: {"id": 1, "title": "Dune", "backdrop_path": "/con-titulo.jpg", "images": {"backdrops": []}})
     assert t.details("movie", 1)["backdrop"] == "https://image.tmdb.org/t/p/original/con-titulo.jpg"

@@ -11,9 +11,11 @@ public struct SagaPart: Sendable, Equatable, Identifiable, Codable {
     public var runtime: Int?
     /// Su nombre en inglés si está hecha en inglés (lo que dice el logo de metahub); `title` ya viene en tu idioma.
     public var englishTitle: String?
+    /// Su logo de TMDB en tu idioma (o sin texto): va si el de metahub no dice `title`.
+    public var localLogo: String?
     public var id: String { imdb }
-    public init(imdb: String, title: String, year: Int?, watched: Bool, runtime: Int? = nil, englishTitle: String? = nil) {
-        self.imdb = imdb; self.title = title; self.year = year; self.watched = watched; self.runtime = runtime; self.englishTitle = englishTitle
+    public init(imdb: String, title: String, year: Int?, watched: Bool, runtime: Int? = nil, englishTitle: String? = nil, localLogo: String? = nil) {
+        self.imdb = imdb; self.title = title; self.year = year; self.watched = watched; self.runtime = runtime; self.englishTitle = englishTitle; self.localLogo = localLogo
     }
 }
 
@@ -140,7 +142,7 @@ public final class SagaModel: ObservableModel {
                         let details: TmdbDetails
                         do { details = try await tmdb.details(kind: "movie", tmdbID: p.tmdbID) } catch { return (i, nil) }   // una parte que no llega no tumba la saga
                         guard let imdb = details.imdb else { return (i, nil) }
-                        return (i, SagaPart(imdb: imdb, title: p.title, year: p.year, watched: seen.contains(imdb), runtime: details.runtime, englishTitle: details.englishTitle))
+                        return (i, SagaPart(imdb: imdb, title: p.title, year: p.year, watched: seen.contains(imdb), runtime: details.runtime, englishTitle: details.englishTitle, localLogo: details.localLogo))
                     }
                 }
                 var all: [(Int, SagaPart?)] = []

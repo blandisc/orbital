@@ -71,8 +71,10 @@ def video_item(e: dict, why: str, *, title: str | None = None, poster: str | Non
         # PU2-A: el logo de metahub dice el nombre de la fuente; si enseñamos otro («Tierra de Mafia»), el nombre en letra.
         # Un nombre que ya llegó traducido (TMDB en español, el Top 10 de tu país) trae `english_title` (None si no se sabe):
         # el logo dice ese, no el traducido (7 dic 2026: «The Lord of the Rings» junto a «El Señor de los Anillos»).
+        # Si no dice tu nombre, el logo de TMDB en tu idioma (o sin texto), si lo hay y enseñamos el nombre de TMDB.
         "logo": METAHUB.format(kind="logo", imdb=imdb)
-        if (says := e.get("english_title") if "english_title" in e or "tmdb_id" in e else e["title"]) and logo_fits(says, title or e["title"]) else None,
+        if (says := e.get("english_title") if "english_title" in e or "tmdb_id" in e else e["title"]) and logo_fits(says, title or e["title"])
+        else (e.get("local_logo") if logo_fits(e["title"], title or e["title"]) else None),
         "overview": overview or "", "video_id": video_id, "episode": episode, "action": action,
         # Para «Decide por mí» del iPhone (sin preguntarle a Cinemeta título por título): en inglés, como vienen.
         **({"genres": list(e["genres"])} if e.get("genres") else {}),

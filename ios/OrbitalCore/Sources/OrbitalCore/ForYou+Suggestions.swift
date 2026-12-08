@@ -18,7 +18,7 @@ extension ForYou {
             guard let d, let imdb = d.imdb, !d.title.isEmpty else { return nil }
             return Suggestion(kind: kind, imdb: imdb, title: d.title, year: d.year, runtime: d.runtime, overview: d.overview,
                               poster: d.poster ?? String(format: metahubPoster, imdb), wide: d.backdrop ?? String(format: metahubBackground, imdb),
-                              logo: Artwork.logoURL(metaID: imdb, says: d.englishTitle, shown: d.title), reason: reason, next: nil)
+                              logo: Artwork.logoURL(metaID: imdb, says: d.englishTitle, shown: d.title, local: d.localLogo), reason: reason, next: nil)
         }
     }
 
@@ -27,7 +27,7 @@ extension ForYou {
         guard let imdb = d.imdb, !d.title.isEmpty else { return nil }
         var s = Suggestion(kind: d.kind, imdb: imdb, title: d.title, year: d.year, runtime: d.runtime, overview: d.overview,
                            poster: d.poster ?? String(format: metahubPoster, imdb), wide: d.backdrop ?? String(format: metahubBackground, imdb),
-                           logo: Artwork.logoURL(metaID: imdb, says: d.englishTitle, shown: d.title), reason: reason, next: nil)
+                           logo: Artwork.logoURL(metaID: imdb, says: d.englishTitle, shown: d.title, local: d.localLogo), reason: reason, next: nil)
         s.tmdbRating = row.voteAverage > 0 ? row.voteAverage : nil
         return s
     }

@@ -167,6 +167,21 @@ def _textless(raw: dict, group: str) -> str | None:
     return best["file_path"] if best else None
 
 
+def local_logo(raw: dict, language: str) -> str | None:
+    """El logo de TMDB en el idioma que se enseña (`images.logos` con `iso_639_1` igual), o uno sin texto (sin idioma), el
+    mejor votado; None si no hay. Va en lugar del nombre en letra cuando el de metahub (en inglés) no dice tu nombre (7 dic
+    2026: «El Señor de los Anillos», el anime). Como `Tmdb.localLogo` del iPhone."""
+    base = str(language or "").split("-")[0].lower()
+    rows = (raw.get("images") or {}).get("logos") if isinstance(raw.get("images"), dict) else None
+    rows = [r for r in rows or [] if isinstance(r, dict) and str(r.get("file_path") or "").startswith("/")]
+    for lang in (base, None):
+        found = [r for r in rows if (str(r.get("iso_639_1")).lower() if r.get("iso_639_1") else None) == lang]
+        if found:
+            best = max(found, key=lambda r: (float(r.get("vote_average") or 0), int(r.get("vote_count") or 0)))
+            return image(best["file_path"], "w500")
+    return None
+
+
 def _year(text) -> int | None:
     return int(text[:4]) if isinstance(text, str) and text[:4].isdigit() else None
 
@@ -461,7 +476,10 @@ class Tmdb:
         """Lo que hace falta para la ficha, en español; con su id de IMDb (None si TMDB no lo tiene). El fondo, el mejor sin
         texto (TMDB marca sin idioma los que no traen el título impreso; encima ya va el logo), pedido en la misma consulta;
         si no hay, el de siempre."""
-        raw = self._get(f"/{KINDS[kind]}/{int(tmdb_id)}", append_to_response="external_ids,images", include_image_language="null")
+        # Las imágenes en tu idioma y las sin texto: el fondo usa las sin texto; el logo, el de tu idioma (o sin texto).
+        language = self.language
+        raw = self._get(f"/{KINDS[kind]}/{int(tmdb_id)}", append_to_response="external_ids,images",
+                        include_image_language=f"{language.split('-')[0].lower()},null")
         external = raw.get("external_ids") if isinstance(raw.get("external_ids"), dict) else {}
         imdb = raw.get("imdb_id") or external.get("imdb_id")
         return {
@@ -470,6 +488,8 @@ class Tmdb:
             "title": str(raw.get("title") or raw.get("name") or "").strip(),
             # Su nombre en inglés si está hecho en inglés: lo que dice el logo de metahub (`title` ya viene en español).
             "english_title": english_title(raw),
+            # Su logo en tu idioma (o sin texto): va cuando el de metahub, en inglés, no dice el nombre que se enseña.
+            "local_logo": local_logo(raw, language),
             "year": _year(raw.get("release_date") or raw.get("first_air_date")),
             "overview": str(raw.get("overview") or "").strip(),
             # En una serie, lo que dura el capítulo (TMDB casi nunca llena `episode_run_time`: el último capítulo lo dice).

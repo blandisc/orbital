@@ -16,7 +16,7 @@ from datetime import date
 
 from ..library.localize import logo_fits
 from . import moments, motor, rotation, weekly
-from .base import SERVICE_ERRORS, SLOW_TTL
+from .base import METAHUB, SERVICE_ERRORS, SLOW_TTL
 
 log = logging.getLogger("orbital.foryou")
 
@@ -120,7 +120,9 @@ def saga(foryou, today: date | None = None, missing: tuple[int, ...] | None = SA
             return {"imdb": d["imdb"], "tmdb_id": d.get("tmdb_id"), "title": d["title"], "year": d.get("year"), "runtime": d.get("runtime"),
                     "poster": d.get("poster"), "backdrop": d.get("backdrop"), "seen": d["imdb"] in watched,
                     # El logo de metahub dice el nombre en inglés; el de TMDB ya viene en español: solo si dicen lo mismo.
-                    "logo": bool(d.get("english_title")) and logo_fits(d.get("english_title"), d["title"])}
+                    # Si no, su logo de TMDB en tu idioma (o sin texto); None: el nombre en letra.
+                    "logo": METAHUB.format(kind="logo", imdb=d["imdb"]) if d.get("english_title") and logo_fits(d["english_title"], d["title"])
+                    else d.get("local_logo")}
         return {"id": found["id"], "name": found["name"], "total": len(details), "seen": len(seen),
                 "next": part(left[0]), "parts": [part(d) for d in details]}
     return None

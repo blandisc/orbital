@@ -34,4 +34,27 @@ final class TranslatedTitleLogoTests: XCTestCase {
         let chart = try XCTUnwrap(foryou.range(of: "func chartSuggestion")).upperBound
         XCTAssertFalse(foryou[chart...].prefix(600).contains("metahubLogo"), "el Top 10 trae el nombre de tu país: sin logo en inglés")
     }
+
+    /// Con el nombre traducido (o una obra que no es en inglés, como el anime): el logo de TMDB en tu idioma o sin texto.
+    func testTranslatedTitleUsesTheLocalLogo() {
+        let row = TmdbRow(kind: "movie", id: 120)
+        var lotr = details(title: "El Señor de los Anillos", english: "The Lord of the Rings")
+        lotr.localLogo = "https://image.tmdb.org/t/p/w500/es.png"
+        XCTAssertEqual(ForYou.suggestion(lotr, row: row, reason: .recommended)?.logo, "https://image.tmdb.org/t/p/w500/es.png")
+        var anime = details(title: "El viaje de Chihiro", english: nil)
+        anime.localLogo = "https://image.tmdb.org/t/p/w500/null.png"
+        XCTAssertEqual(ForYou.suggestion(anime, row: row, reason: .recommended)?.logo, "https://image.tmdb.org/t/p/w500/null.png")
+        var oppen = details(title: "Oppenheimer", english: "Oppenheimer")
+        oppen.localLogo = "https://image.tmdb.org/t/p/w500/es.png"
+        XCTAssertEqual(ForYou.suggestion(oppen, row: row, reason: .recommended)?.logo, Artwork.logoURL(metaID: "tt0120737"))
+    }
+
+    func testLocalLogoPicksYourLanguageThenTextless() throws {
+        let all = #"{"images":{"logos":[{"file_path":"/en.png","iso_639_1":"en","vote_average":9},{"file_path":"/null.png","iso_639_1":null,"vote_average":5},{"file_path":"/es.png","iso_639_1":"es","vote_average":3}]}}"#
+        let noEs = #"{"images":{"logos":[{"file_path":"/en.png","iso_639_1":"en"},{"file_path":"/null.png","iso_639_1":null}]}}"#
+        let onlyEn = #"{"images":{"logos":[{"file_path":"/en.png","iso_639_1":"en"}]}}"#
+        XCTAssertEqual(Tmdb.localLogo(try XCTUnwrap(JSON.parse(Data(all.utf8))), language: "es-MX"), Tmdb.image(.string("/es.png")))
+        XCTAssertEqual(Tmdb.localLogo(try XCTUnwrap(JSON.parse(Data(noEs.utf8))), language: "es-MX"), Tmdb.image(.string("/null.png")))
+        XCTAssertNil(Tmdb.localLogo(try XCTUnwrap(JSON.parse(Data(onlyEn.utf8))), language: "es-MX"))
+    }
 }

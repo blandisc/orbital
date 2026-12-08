@@ -59,8 +59,8 @@ const metahub = (kind, imdb) => `https://images.metahub.space/${kind}/medium/${i
 export function sagaItems(saga) {
   const item = (p) => {
     const base = curatedItem({ meta_id: p.imdb, kind: "movie", title: p.title, image: p.poster, hero: p.backdrop, year: p.year,
-      // El logo dice el nombre en inglés y el de la parte ya viene en español: solo si dicen lo mismo (`p.logo`, 7 dic 2026).
-      logo: p.logo ? logoUrl(p.imdb) : null, why: "Para terminar" });
+      // `p.logo` ya es la dirección: el de metahub si dice su nombre en español, si no el de TMDB en tu idioma (7 dic 2026).
+      logo: p.logo || null, why: "Para terminar" });
     return { ...base, extra: { ...base.extra, seen: p.seen } };
   };
   return [item(saga.next), ...saga.parts.filter((p) => p.seen).map(item)];

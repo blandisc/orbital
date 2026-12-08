@@ -4,7 +4,7 @@ TranslatedTitleLogoTests del iPhone."""
 from pathlib import Path
 
 from orbital.foryou.items import video_item
-from orbital.library.tmdb import english_title
+from orbital.library.tmdb import Tmdb, english_title, local_logo
 
 
 def _detail(title, english):
@@ -38,4 +38,41 @@ def test_chart_and_saga_do_not_guess_the_logo():
     sources = (root / "orbital/foryou/sources.py").read_text(encoding="utf-8")
     assert '"english_title": None' in sources.split("def _chart_item", 1)[1][:900]
     entradas = (root / "orbital/web/js/components/entradas.js").read_text(encoding="utf-8")
-    assert "logo: p.logo ? logoUrl(p.imdb) : null" in entradas
+    assert "logo: p.logo || null" in entradas
+
+
+# Con el nombre traducido (o una obra que no es en inglés, como el anime), el logo de TMDB en tu idioma o sin texto.
+_LOCAL = "https://image.tmdb.org/t/p/w500/es.png"
+
+
+def test_translated_title_uses_the_local_logo():
+    lotr = {**_detail("El Señor de los Anillos", "The Lord of the Rings"), "local_logo": _LOCAL}
+    assert video_item(lotr, "x", title=lotr["title"])["logo"] == _LOCAL
+    anime = {**_detail("El viaje de Chihiro", None), "local_logo": _LOCAL}
+    assert video_item(anime, "x", title=anime["title"])["logo"] == _LOCAL
+    assert video_item({**_detail("Oppenheimer", "Oppenheimer"), "local_logo": _LOCAL}, "x", title="Oppenheimer")["logo"].startswith(
+        "https://images.metahub.space/logo/")
+    assert video_item(lotr, "x", title="Otro nombre")["logo"] is None, "el logo de TMDB dice su nombre, no otro"
+
+
+def test_local_logo_picks_your_language_then_textless():
+    logos = [{"file_path": "/en.png", "iso_639_1": "en", "vote_average": 9},
+             {"file_path": "/null.png", "iso_639_1": None, "vote_average": 5},
+             {"file_path": "/es.png", "iso_639_1": "es", "vote_average": 3}]
+    assert local_logo({"images": {"logos": logos}}, "es-MX").endswith("/es.png")
+    assert local_logo({"images": {"logos": logos[:2]}}, "es-MX").endswith("/null.png")
+    assert local_logo({"images": {"logos": logos[:1]}}, "es-MX") is None
+
+
+def test_details_asks_images_in_your_language(monkeypatch):
+    seen = {}
+
+    def fake(path, headers=None, timeout=None):
+        seen["url"] = path
+        return 200, {"id": 120, "title": "El Señor de los Anillos", "original_language": "en", "original_title": "The Lord of the Rings",
+                     "images": {"logos": [{"file_path": "/es.png", "iso_639_1": "es"}]}}
+
+    monkeypatch.setattr("orbital.library.tmdb.http_json", fake)
+    d = Tmdb("k", language="es-MX").details("movie", 120)
+    assert "include_image_language=es%2Cnull" in seen["url"]
+    assert d["local_logo"].endswith("/es.png")
