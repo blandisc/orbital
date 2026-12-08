@@ -319,7 +319,48 @@ export function refitLines(root = document) {
 
 const overflows = (el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
 
+/** Una fila de nombres bajo pósters (la saga, el momento, una cuadrícula, una fila): un solo tamaño para todos, el que necesite el
+ *  nombre más difícil (QA 7 dic 2026: «Terminator» y «Depredador» quedaban más chicos que «Blade Runner» y la fila se veía
+ *  dispareja). Se iguala por papel (el nombre con los nombres, el dato con los datos) después de medir cada uno. */
+const FIT_ROWS = ".shelf__track, .home__track, .card-grid, .band__track, .title__more-row, .search__set-cards, .list-screen__grid";
+const pendingRows = new Set();
+let rowsFrame = 0;
+function equalizeSoon(el) {
+  const row = el.closest(FIT_ROWS);
+  if (!row) return;
+  pendingRows.add(row);
+  rowsFrame ||= requestAnimationFrame(() => {
+    rowsFrame = 0;
+    for (const r of pendingRows) equalize(r);
+    pendingRows.clear();
+  });
+}
+const scaleOf = (el) => parseFloat(el.style.getPropertyValue("--fit-scale")) || 1;
+function equalize(row) {
+  const roles = new Map();
+  for (const el of row.querySelectorAll("[data-fit-lines]")) {
+    if (!el.isConnected || !el.clientWidth) continue;
+    const role = `${el.tagName}.${String(el.className).replace("fit-line", "").trim()}`;
+    if (!roles.has(role)) roles.set(role, []);
+    roles.get(role).push(el);
+  }
+  for (const els of roles.values()) {
+    if (els.length < 2) continue;
+    const min = Math.min(...els.map(scaleOf));
+    for (const el of els) {
+      if (scaleOf(el) === min) continue;
+      el.style.setProperty("--fit-scale", String(min));
+      if (el.textContent !== el.dataset.full) { // a este tamaño quizá ya cabe entero
+        const cut = el.textContent;
+        el.textContent = el.dataset.full;
+        if (overflows(el)) el.textContent = cut;
+      }
+    }
+  }
+}
+
 function refitBlock(el) {
+  equalizeSoon(el);
   el.textContent = el.dataset.full;
   if (!el.isConnected || !el.clientWidth || !overflows(el)) return;
   const min = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fit-line-min")) || 1;

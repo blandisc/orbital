@@ -41,11 +41,15 @@
 /* La enfocada crece 10 % (como en Juegos): con 20 % tapaba a su vecina, porque el espacio entre portadas es menor que lo que crecía. */
 /* BL-5: el nombre bajo el póster va en dos renglones y su dato en el tercero; entre renglones, ese pie entero (--caption-room-titled). */
 .list-screen__viewport.browse--end { -webkit-mask-image: none; mask-image: none; } /* el último renglón: nada abajo que desvanecer (browse.js) */
-.list-screen__grid { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; gap: calc(var(--caption-room-titled) + var(--space-2)) var(--space-6); transition: transform var(--duration-slow) var(--ease-out); }
+/* El lugar del pie va bajo cada póster (su margen), no entre renglones: así el rótulo de un renglón (Descargas, «Lo que pediste»)
+   queda a lo que crece la enfocada de sus pósters y no al alto de un pie (QA 7 dic 2026: ~110 px vacíos que, con letra muy
+   grande a 1280, sacaban el rótulo de la pantalla). */
+.list-screen__grid > :not(.list-screen__section) { margin-bottom: calc(var(--caption-room-titled) + var(--space-2)); }
+.list-screen__grid { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0 var(--space-6); transition: transform var(--duration-slow) var(--ease-out); }
 /* El año del premio o el día del estreno, en una placa sobre el póster (como bajo el póster en el iPhone). */
 .list-screen__note {
   position: absolute; top: var(--inset-poster); left: var(--inset-poster); z-index: var(--z-raised);
 }
 [data-input="touch"] .list-screen__head { padding-right: var(--touch-back-room); } /* «Atrás» (arriba a la derecha) no lo tapa */
 /* BI4: el rótulo de un renglón (Descargas) ocupa la fila entera y queda pegado a sus pósters (sin el aire del pie de arriba). */
-.list-screen__grid > .list-screen__section { flex-basis: 100%; margin-bottom: calc(-1 * var(--caption-room-titled)); }
+.list-screen__grid > .list-screen__section { flex-basis: 100%; margin-bottom: calc(var(--space-2) + var(--card-height) * (var(--card-focus-scale) - 1) + var(--focus-rise)); }

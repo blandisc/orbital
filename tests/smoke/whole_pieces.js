@@ -97,5 +97,24 @@
       if (rects.length > 1 && Math.abs(rects[0].top - rects[rects.length - 1].top) > 2) out.push(`palabra «${m[0]}» partida en dos renglones (${name(n.parentElement)})`);
     }
   }
+  // Un solo tamaño de nombre por fila (QA 7 dic 2026: en el momento, «Terminator» y «Depredador» más chicos que los demás): los
+  // nombres que se achican (fitLines) de una misma fila y el mismo papel, con la misma letra.
+  for (const row of document.querySelectorAll('.shelf__track, .home__track, .card-grid, .band__track, .title__more-row, .search__set-cards, .list-screen__grid')) {
+    if (!shown(row)) continue;
+    const roles = new Map();
+    for (const el of row.querySelectorAll('[data-fit-lines]')) {
+      if (!shown(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.right < 0 || r.left > vw || r.bottom < 0 || r.top > vh) continue;
+      const role = `${el.tagName}.${String(el.className).replace('fit-line', '').trim()}`;
+      const size = parseFloat(getComputedStyle(el).fontSize) * (parseFloat(getComputedStyle(el).zoom) || 1);
+      if (!roles.has(role)) roles.set(role, []);
+      roles.get(role).push([el, size]);
+    }
+    for (const list of roles.values()) {
+      const sizes = list.map(([, s]) => s);
+      if (Math.max(...sizes) - Math.min(...sizes) > .6) out.push(`nombres de una misma fila con distinta letra: ${list.map(([el, s]) => `«${el.textContent.slice(0, 20)}» ${s.toFixed(1)}`).join(', ')}`);
+    }
+  }
   return [...new Set(out)];
 }

@@ -9,7 +9,7 @@ import { Card, RankedCard } from "./card.js";
 import { CollectionCard, SourceBadge } from "./collection-card.js";
 import { DecideDoor } from "./decide.js";
 import { ComingCard } from "./entradas.js";
-import { Badge, EmptyState, ErrorState, Eyebrow, fitLine, PosterSkeletons, SectionHead } from "./ui.js";
+import { Badge, EmptyState, ErrorState, Eyebrow, PosterSkeletons, SectionHead } from "./ui.js";
 import { ScrollCue } from "./scroll-cue.js";
 
 /** El ícono del rótulo de cada sección de tarjetas (en el azul de Orbital). */
@@ -103,12 +103,23 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
     return { el, show };
   }
 
+  /** El día nunca pasa del ancho de su póster (QA 7 dic 2026: «• Miércoles 9 • Viernes 11» se pegaban): si no cabe, el día de la
+   *  semana va corto («Mié 9»), nunca con «…» ni encimado. Sin achicarlo: todos los días de la fila con la misma letra. */
+  function shortDay(day) {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!day.clientWidth || day.scrollWidth <= day.clientWidth + 1) return;
+      const text = day.lastElementChild;
+      text.textContent = text.textContent.replace(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo)\b/, (w) => w.slice(0, 3)).replace(/:00(?=\s*[ap]\.)/, ""); // «Mié 9», «9 p. m.»
+    }));
+    return day;
+  }
+
   /** «Lo nuevo de lo tuyo» como en el iPhone: arriba el día con su punto (turquesa: ya salió; gris: viene), debajo del póster
    * su episodio, el arte de lo que viene apagado y, antes del primero de hoy, la marca «Hoy». */
   function Dated(item, card, todayMark) {
     const el = h("div", { class: ["shelf__dated", item.soon && "shelf__dated--soon", todayMark && "shelf__dated--today"] },
       todayMark && h("span", { class: "shelf__today", "aria-hidden": "true" }, Badge("Hoy", { className: "shelf__today-chip", plate: true })),
-      fitLine(h("span", { class: "shelf__day" }, h("i", { class: "shelf__dot", "aria-hidden": "true" }), item.when_label)), // regla 16: «Miércoles 9» se achica antes de cortarse
+      shortDay(h("span", { class: "shelf__day" }, h("i", { class: "shelf__dot", "aria-hidden": "true" }), h("span", {}, item.when_label))),
       card,
       // 6 dic 2026: el episodio va debajo del póster, nunca encima del arte (las placas «T4 E8» y «en 4 días» tapaban el nombre
       // impreso); cuánto falta ya lo dice el día de arriba.

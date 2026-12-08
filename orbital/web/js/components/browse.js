@@ -78,10 +78,17 @@ export function keepInView(grid, viewport, focusId) {
   // enfocada quede arriba del todo, antes de dejar el pie bajo el fundido (QA 7 dic 2026; su rótulo se desvanece).
   const end = node.offsetTop + bottom; // el pie de la enfocada (bajo su rótulo, si lo lleva)
   // Hasta su borde de arriba, nunca más (lo de más arriba se desvanece: `markAbove`), así le queda el relleno para crecer (G8).
-  if (end - next > room) next = Math.max(next, Math.min(end - room, node.offsetTop));
+  // Si lo que falta cabe en el relleno de arriba, el rótulo de la fila se queda a la vista en él (QA 7 dic 2026: en Biblioteca a
+  // 1280 con letra muy grande «Lo que pediste» se iba aunque arriba sobraba lugar).
+  let keep = Infinity; // desde dónde se desvanece lo de arriba
+  if (end - next > room) {
+    const want = end - room;
+    if (want - top <= parseFloat(style.paddingTop)) { next = want; keep = top; }
+    else next = Math.max(next, Math.min(want, node.offsetTop));
+  }
   grid.dataset.shift = String(Math.max(0, next));
   grid.style.transform = `translateY(${-Math.max(0, next)}px)`;
-  markAbove(grid, Math.max(0, next));
+  markAbove(grid, Math.max(0, Math.min(next, keep)));
   fillWindow(grid, viewport);
 }
 

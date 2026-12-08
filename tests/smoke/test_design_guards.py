@@ -589,6 +589,7 @@ DATED_LINES = """() => {
   const head = row.querySelector('.shelf__heading').getBoundingClientRect();
   const clip = document.querySelector('.shelf__clip').getBoundingClientRect();
   const solid = clip.bottom - px('var(--row-peek)') - px('var(--space-2)');
+  const step = px('var(--space-1)'); // dos etiquetas vecinas, al menos un paso de la escala entre ellas
   const seen = (el) => { const s = getComputedStyle(el); const r = el.getBoundingClientRect();
     return r.width > 1 && s.visibility !== 'hidden' && +s.opacity > .05 && r.left >= 0 && r.right <= innerWidth; };
   const name = (el) => (el.textContent || '').trim();
@@ -605,7 +606,7 @@ DATED_LINES = """() => {
     for (let i = 1; i < same.length; i++) {
       const [a, ra] = same[i - 1], [b, rb] = same[i];
       const air = rb.left - ra.right, overlapY = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
-      if (overlapY > 1 && air < 4) out.push(`«${name(a)}» y «${name(b)}» quedan pegadas (${air.toFixed(1)} px entre ellas)`);
+      if (overlapY > 1 && air < step) out.push(`«${name(a)}» y «${name(b)}» quedan pegadas (${air.toFixed(1)} px entre ellas; mínimo un paso, ${step.toFixed(1)} px)`);
     }
   }
   return { title: row.querySelector('.shelf__heading').textContent, lines: lines.length, problems: out };
