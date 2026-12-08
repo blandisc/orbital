@@ -166,7 +166,8 @@ export const BAND_COUNT = 5; // DS.Entrada.bandCount
  * EN8 «Para esta noche» (PV-A, Fernando, 3 dic 2026; como `AtmosphereBand` + `ForYouBand` del iPhone, 0b4cdc36): una franja
  * fija debajo del mosaico de Para ti con cinco tendencias que no salen en otra fila, elegidas por el ánimo del día
  * (`/api/foryou/tonight`). De fondo, la enfocada borrosa y oscura que se desvanece arriba y abajo (FR-A); a la izquierda, solo
- * su arte grande en paisaje con su logo (Fernando, 4 dic 2026: sin «Ver ahora» y sin marco doble; A, el clic o el toque abren
+ * su arte grande en paisaje con su logo, grande y centrado abajo, sin año ni duración (Fernando, 7 dic 2026, como el iPhone en
+ * fd83c9ae; sin logo, su nombre en el mismo lugar) (Fernando, 4 dic 2026: sin «Ver ahora» y sin marco doble; A, el clic o el toque abren
  * su ficha, donde está «Ver»); a la derecha el ánimo en turquesa, «Para esta noche» y las cinco en póster enteros, en 2:3 (la enfocada entera, las
  * demás apagadas). `focused`: el lugar enfocado, o -1 si el foco está en el mosaico (la banda se ve, sin foco).
  */
@@ -175,7 +176,7 @@ export function TonightBand(tonight, { focused = -1, onPick = null, onTitle = nu
   const at = Math.min(Math.max(0, focused), items.length - 1);
   const lit = items[at];
   const logo = lit?.logo ? trimmedLogo(lit.logo) : null;
-  const name = () => h("span", { class: "band__title" }, lit?.title);
+  const name = () => fitLines(h("span", { class: "band__title" }, lit?.title)); // centrado abajo, sin cortarse (regla 16)
   const hero = h("button", { class: "band__hero", type: "button", tabindex: "-1", "aria-label": lit?.title, onClick: () => onTitle?.(lit) },
     lit?.hero && h("img", { class: "band__still", src: sized(lit.hero, innerWidth * 0.4), alt: "", decoding: "async" }),
     logo ? h("img", { class: "band__logo", src: logo, alt: lit.title, decoding: "async", onError: (e) => e.target.replaceWith(name()) }) : name());
