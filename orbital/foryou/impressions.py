@@ -201,6 +201,11 @@ class Impressions:
         with self._lock:
             return motor.fatigue_map(self.ids, turn_start)
 
+    def moments_used(self, turn_start: float) -> dict[str, int]:
+        """Los momentos del Inicio ya mostrados: {id: turno de la última vez antes de este} (`motor.moments_used`)."""
+        with self._lock:
+            return motor.moments_used(self.ids, turn_start, self.utc_offset)
+
     def snapshot(self) -> dict:
         with self._lock:
             return {"ids": {k: list(v) for k, v in self.ids.items()}, "opens": {e: dict(d) for e, d in self.opens.items()},

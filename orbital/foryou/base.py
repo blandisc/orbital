@@ -10,6 +10,7 @@ import json
 import logging
 import re
 import threading
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
@@ -229,6 +230,7 @@ class _Base:
     _logo_misses: dict[str, float]
     _decide_warm_lock: threading.Lock
     _decide_warming: bool
+    _busy: Callable[[], bool] | None  # ¿hay un juego abierto? (lo da `warm`; los momentos no se arman con uno)
     gestor: Gestor
 
     def _key(self, name: str) -> str:

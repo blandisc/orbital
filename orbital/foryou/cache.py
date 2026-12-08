@@ -250,3 +250,9 @@ class Cache:
         with self._lock:
             hit = self._data.get(key)
         return hit[1] if hit else None
+
+    def fresh(self, key: str, ttl: float) -> bool:
+        """¿Hay algo para `key` traído hace menos de `ttl` segundos? Sin salir a internet."""
+        with self._lock:
+            hit = self._data.get(key)
+        return bool(hit) and self.clock() - hit[0] < ttl
