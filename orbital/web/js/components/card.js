@@ -133,10 +133,13 @@ export function Card(item, { onPress, onMore, onRatio, showAgo = false, caption 
     card.style.setProperty("--ratio", String(ratio));
   };
   setRatio(wide ? WIDE_RATIO : coverRatio(item));
-  if (standIn) {
+  const standInArt = () => {
     card.style.setProperty("--glow", systemColor(systemOf(item)));
-    card.append(h("span", { class: "card__stand-in", "aria-hidden": "true" },
-      h("img", { class: "card__stand-in-photo", src: `img/consoles/${SYSTEMS[systemOf(item)].photo}`, alt: "", decoding: "async" })));
+    return h("span", { class: "card__stand-in", "aria-hidden": "true" },
+      h("img", { class: "card__stand-in-photo", src: `img/consoles/${SYSTEMS[systemOf(item)].photo}`, alt: "", decoding: "async" }));
+  };
+  if (standIn) {
+    card.append(standInArt());
   } else if ((item.hero || item.image) && wide) {
     // Ancha (Destacados, «A continuación»): siempre 16:9 y, si hay, su escena (el mismo fondo ancho que lo enfocado pone
     // arriba): una sola imagen limpia con su logo, como el Apple TV y las tarjetas del iPhone. Sin escena, el póster va
@@ -169,8 +172,15 @@ export function Card(item, { onPress, onMore, onRatio, showAgo = false, caption 
         img.src = coverSrc(item.hero);
         return;
       }
-      card.classList.remove("card--named");
       card.classList.replace("card--has-art", "card--no-art");
+      // Un juego cuya portada no llegó (libretro caído) se ve como uno sin portada: la foto de su consola y su nombre con la
+      // misma letra que los demás de la fila, no el cuadro de color con otra letra (G6 en la CI de Windows, 8 dic 2026).
+      if (!wide && SYSTEMS[systemOf(item)]?.photo) {
+        card.classList.add("card--named", "card--stand-in");
+        img.replaceWith(standInArt());
+        return;
+      }
+      card.classList.remove("card--named");
       img.replaceWith(fallback());
     });
     card.append(img);
