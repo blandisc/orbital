@@ -678,6 +678,8 @@ def focus_walk(request, server):  # noqa: F811
                     if shots:
                         name = "".join(c if c.isalnum() else "-" for c in f"{width}x{height}-{size}-{scene}")
                         page.screenshot(path=str(Path(shots) / f"{name}.png"))
+                # Un pedido interceptado que sigue en vuelo al cerrar tiraba la siguiente vuelta (TargetClosedError, CI de Windows).
+                page.unroute_all(behavior="ignoreErrors")
                 context.close()
             browser.close()
     finally:
