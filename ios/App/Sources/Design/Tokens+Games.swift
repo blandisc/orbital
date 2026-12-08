@@ -49,6 +49,8 @@ extension DS {
         /// La portada de la ficha: su alto, parte del ancho de la columna, con tope para el Duo abierto.
         static let heroShare: CGFloat = 0.62
         static let heroMax: CGFloat = 420
+        /// En el Duo abierto y acostado, el alto de la portada como parte del alto (669 pt): con 420 «Jugar» quedaba bajo la barra.
+        static let duoBookHeroShare: CGFloat = 0.42
         /// El arte que llega de la TV se baja a lo más grande que se ve (la ficha en el Duo abierto) y el logo, a su ancho.
         static let artMaxPoints: CGFloat = 1400   // el fondo a lo ancho del Duo abierto, sin achicarlo de más (1 dic 2026)
         /// Una portada en una caja chica (rejilla, tiras, la puerta de la consola): basta su ancho en el Duo abierto.

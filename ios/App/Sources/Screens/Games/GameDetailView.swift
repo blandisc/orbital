@@ -212,6 +212,7 @@ struct GameDetailView: View {
         GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false, whole: game.art.hero == nil)   // sin fondo, la caja completa
             .frame(height: height ?? (duoStand ? WindowMetrics.duoFoldTop + WindowMetrics.foldWidth + DS.TitleAction.duoFoldAir - DS.Layout.titleToContent   // de pie: el título empieza después del pliegue, sin medir (al deslizar se quedaba pegado)
                      : HomeBoard.duo ? WindowMetrics.column.width / HomeBoard.duoHeroAspect   // el Duo abierto: la portada baja de Juegos; si no, «Jugar» quedaba bajo la barra
+                                     : WindowMetrics.duoBook ? WindowMetrics.column.height * DS.Games.duoBookHeroShare   // abierto y acostado: «Jugar» arriba de la barra sin deslizar (7 dic 2026)
                                      : min(WindowMetrics.column.width * DS.Games.heroShare, DS.Games.heroMax)))
             .clipped()
             .overlay { LinearGradient(colors: [.clear, DS.bg], startPoint: .center, endPoint: .bottom) }

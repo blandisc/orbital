@@ -145,10 +145,29 @@ extension DuoOpenUITests {
         XCTAssertTrue(play.waitForExistence(timeout: 15), "abre su ficha")
         XCTAssertFalse(app.buttons["title-panel-close"].exists, "no en un panel aparte")
         XCTAssertFalse(posters.firstMatch.isHittable, "la ficha tapa la lista: es la pantalla, no media")
+        XCTAssertLessThanOrEqual(play.frame.maxY, barTop(app), "«Ver» se ve arriba de la barra sin deslizar")
         let back = app.navigationBars.buttons.firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 5))
         back.tap()
         XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 10), "«Atrás» regresa a la lista")
+    }
+
+    /// La ficha de un juego (7 dic 2026): con la portada de 420 pt, «Jugar» quedaba bajo la barra y la tira de lo que se juega.
+    func testThePlayButtonOfAGameSitsAboveTheBar() throws {
+        let app = try launch(["-demo-games", "-demo-tab", "4", "-demo-game", "emerald"])
+        let play = app.buttons["Jugar"].firstMatch
+        XCTAssertTrue(play.waitForExistence(timeout: 30), "abre la ficha del juego")
+        XCTAssertLessThanOrEqual(play.frame.maxY, barTop(app), "«Jugar» se ve arriba de la barra sin deslizar")
+        XCTAssertTrue(play.isHittable)
+    }
+
+    /// Donde empieza lo que flota abajo: la barra de pestañas o, si está, la tira de lo que se juega o se ve.
+    private func barTop(_ app: XCUIApplication) -> CGFloat {
+        let bar = app.tabBars.firstMatch
+        var top = bar.exists ? bar.frame.minY : app.windows.firstMatch.frame.maxY
+        let strip = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Jugando en' OR label BEGINSWITH 'Viendo en'")).firstMatch
+        if strip.exists { top = min(top, strip.frame.minY - 12) }   // la tira es más alta que su texto
+        return top
     }
 
     /// Las hojas (Versión, Filtros) se abren en la mitad derecha, no centradas encima del pliegue; a la medida de lo que traen
