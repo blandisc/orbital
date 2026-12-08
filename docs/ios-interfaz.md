@@ -99,7 +99,9 @@ Fernando: «"Guardar / Viendo" como que tiene muy poco espacio abajo… establec
 - **Entre secciones y entre listas el aire es siempre el mismo token, sin sumas a mano** (Fernando, 7 dic 2026: las listas de
   Explorar e Inicio «muy juntas»). Todo stack que abre con un rótulo (`DSSectionHead`, `DSChapterHead`) separa con
   `DS.Layout` (8 del rótulo a lo suyo, 24 entre listas, 32 entre secciones); una fila con fondo lo dibuja hacia fuera
-  (`DS.Collections.ambientBleed`) en vez de sumar relleno al hueco. `DesignRulesTests.testEverySectionStackUsesTheLayoutRhythm`.
+  (`DS.Collections.ambientBleed`) en vez de sumar relleno al hueco; una fila que va más cerca de la de arriba (en Inicio,
+  «Seguir viendo» bajo la portada) va con ella en un bloque sin aire propio y usa su token directo, nunca restando el del
+  stack. `DesignRulesTests.testEverySectionStackUsesTheLayoutRhythm`.
 - **Si el contenido puede tener un renglón más** (un nombre que parte en dos), el contenedor lo contempla: crece con su aire
   intacto (alto *mínimo*, no fijo).
 - **Tarjeta de acción** (ícono + nombre, **en un solo renglón**): una sola pieza, `ActionTileLabel` (`Design/TitleActions.swift`),
@@ -302,6 +304,9 @@ falle y que luego busques otra para que continúe. Es que esa no estaba disponib
 - **Lo que eliges dentro del reproductor no lo recarga** (5 dic 2026): subtítulos (los de internet también), audio y velocidad
   cambian al instante y el video sigue donde iba, y volver a la app a los pocos segundos retoma en el mismo cuadro; solo
   «Versión», o un video que de verdad falló, lo piden otra vez (`PlayerModelTests+NoReload`, `testAddingSubtitlesNeverReloadsTheEngine`).
+- **Si no está seguro, la sincronía automática no toca el subtítulo** (1A, 7 dic 2026): un desfase de más de 30 s, un empate
+  en la orilla de lo buscado o un empate flojo lo dejan como venía y ofrecen «Acomodar solo» y el ajuste a mano; nunca un
+  ajuste a medias. Igual en la TV (casos «40 s» y «29 s» de `tests/fixtures/subsync/casos.json`, `testSharedCasesMatchTheTV`).
 
 - **Nunca suenan dos** (5 dic 2026, compilación 3191: «se escuchaba el audio doble»): al cerrar o abrir otro video, toda carga,
   «otra versión» o reconexión del anterior queda sin efecto y su motor se detiene, y en segundo plano no se recarga ni se cambia
@@ -677,6 +682,11 @@ cápsula se salía de su margen. La regla, para todo lo que se abre junto a otra
   que su lugar (`DS.KindPill.markInset`) y la pastilla recorta: nunca se asoma por la orilla (Fernando, 13 nov 2026).
 - **Todo se interrumpe.** Los resortes retoman desde donde van y un cierre que espera (`Task.sleep`) se cancela con el
   siguiente toque. Al apretar responde ya (`DS.Motion.press`). Con «Reducir movimiento», solo fundidos.
+
+- **El subtítulo nunca se encima con los controles ni con el nombre del título** (7 dic 2026: una vez quedó sobre el
+  nombre, arriba). Los controles miden en pantalla dónde termina lo de arriba y dónde empieza lo de abajo (y la tarjeta de
+  «Siguiente episodio»), y el subtítulo, de texto o de imagen, arriba o abajo, baja o sube lo justo para quedar a
+  `DS.Subtitle.controlsGap` de ellos (`SubtitleClearance`); nunca con un número supuesto. `SubtitleClearanceTests`.
 
 `DesignRulesTests+Motion.swift` lo cuida: `grow` con rebote ≤ 0.1 y más lento que `fold`, `enterScale` ≥ 0.75, y el selector
 de tipo (`KindPill`, la misma pieza en Inicio, Explorar y las listas) y la cápsula de Inicio sin resortes con rebote.

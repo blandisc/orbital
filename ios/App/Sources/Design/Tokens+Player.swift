@@ -9,6 +9,8 @@ extension DS {
         /// Con la píldora «2×» a la vista en horizontal: la línea queda justo por encima de ella (el video va a
         /// sangre y la píldora, dentro del área segura).
         static let liftWithSpeedPill: CGFloat = 120
+        /// El aire mínimo entre la línea y los controles o el nombre del título (`SubtitleClearance`).
+        static let controlsGap = Space.s2
         static let lineGap = CGFloat(DesignTokens.Subtitle.lineGap), edgeMargin = CGFloat(DesignTokens.Subtitle.edgeMargin)
         static let shadowRadius = CGFloat(DesignTokens.Subtitle.shadowRadius), outlineWidth = CGFloat(DesignTokens.Subtitle.outlineWidth)
         static let raisedMargin = CGFloat(DesignTokens.Subtitle.raisedMargin)

@@ -54,4 +54,12 @@ final class RapidModeTests: XCTestCase {
             XCTAssertTrue(engine.needsJIT && engine.ours, "\(engine.id): solo apps nuestras que necesitan el modo rápido")
         }
     }
+
+    /// 8 dic 2026: con todo apagado, una utun del sistema contaba como VPN y Orbital nunca prendía la suya.
+    func testOnlyTheRapidTunnelCountsAsVPN() {
+        XCTAssertTrue(RapidMode.isRapidTunnel(ipv4: 0x0A07_0000))   // 10.7.0.0
+        XCTAssertTrue(RapidMode.isRapidTunnel(ipv4: 0x0A07_0001))   // 10.7.0.1
+        XCTAssertFalse(RapidMode.isRapidTunnel(ipv4: 0x6440_0001))  // 100.64.0.1 (Tailscale)
+        XCTAssertFalse(RapidMode.isRapidTunnel(ipv4: 0xC0A8_0001))  // 192.168.0.1
+    }
 }

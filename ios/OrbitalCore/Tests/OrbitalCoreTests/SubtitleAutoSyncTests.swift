@@ -13,7 +13,7 @@ final class SubtitleAutoSyncTests: XCTestCase {
         let data = try Data(contentsOf: root.appendingPathComponent("tests/fixtures/subsync/casos.json"))
         let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         let cases = try XCTUnwrap(json["casos"] as? [[String: Any]])
-        XCTAssertEqual(cases.count, 6)
+        XCTAssertEqual(cases.count, 8)
         func spans(_ v: Any?) throws -> [Span] { try XCTUnwrap(v as? [[Double]]).map { Span($0[0], $0[1]) } }
         for c in cases {
             let name = c["nombre"] as? String ?? "?"

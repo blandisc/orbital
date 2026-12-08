@@ -44,10 +44,10 @@ import os
                 if manager.connection.status == .connected { return true }
                 try await Task.sleep(for: .milliseconds(250))
             }
-            log.error("La VPN de Orbital no conectó a tiempo")
+            log.error("La VPN de Orbital no conectó a tiempo"); RapidLaunch.trace("VPN de Orbital: no conectó en 8 s (estado \(manager.connection.status.rawValue))")
             return false
         } catch {
-            log.error("La VPN de Orbital no prendió: \(error.localizedDescription, privacy: .public)")
+            log.error("La VPN de Orbital no prendió: \(error.localizedDescription, privacy: .public)"); RapidLaunch.trace("VPN de Orbital: error \(error.localizedDescription)")
             return false
         }
         #endif

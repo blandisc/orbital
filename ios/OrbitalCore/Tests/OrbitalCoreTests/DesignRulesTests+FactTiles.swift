@@ -34,7 +34,7 @@ extension DesignRulesTests {
 /// antes de cortarse (`minimumScaleFactor`, en su renglón o en los dos siguientes) o dice por qué se corta a propósito
 /// (`.dsClamp("motivo")`). Lo heredado tiene tope y solo baja: al arreglar uno, baja `lineLimitHeredado`.
 extension DesignRulesTests {
-    static let lineLimitHeredado = 162
+    static let lineLimitHeredado = 161
 
     func lineLimitCuts(_ files: [Source]) -> [String] {
         var out: [String] = []

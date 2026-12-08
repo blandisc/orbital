@@ -39,7 +39,12 @@ enum RapidModeProbe {
         while let interface = current {
             defer { current = interface.pointee.ifa_next }
             if String(cString: interface.pointee.ifa_name).hasPrefix("utun"), interface.pointee.ifa_flags & UInt32(IFF_UP) != 0,
-               let address = interface.pointee.ifa_addr, address.pointee.sa_family == UInt8(AF_INET) { return true }
+               let address = interface.pointee.ifa_addr, address.pointee.sa_family == UInt8(AF_INET) {
+                // Solo cuenta la VPN del modo rápido (la de StikDebug o la de Orbital, ambas en 10.7.0.x): iOS trae otras
+                // interfaces utun con IPv4 (8 dic 2026: con todo apagado contaba como prendida y Orbital no prendía la suya).
+                let ipv4 = address.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee.sin_addr.s_addr }
+                if RapidMode.isRapidTunnel(ipv4: UInt32(bigEndian: ipv4)) { return true }
+            }
         }
         return false
     }

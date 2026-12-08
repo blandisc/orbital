@@ -160,8 +160,11 @@ struct PlayerScreen: View {
     @State var topRow = PlayerTopButtons()
     /// Lo que mide el aviso del ×2 (para no encimarlo en un botón).
     @State var speedPillSize: CGSize = .zero
-    /// Lo que mide la tarjeta de «Siguiente episodio» (para subir los subtítulos sobre ella).
-    @State var upNextHeight: CGFloat = 0
+    /// Dónde empieza la tarjeta de «Siguiente episodio» en pantalla (los subtítulos quedan sobre ella).
+    @State var upNextTop: CGFloat?
+    /// Dónde termina la barra de arriba (el nombre, ✕) y empieza lo de abajo (el nombre y la barra de tiempo), en pantalla:
+    /// el subtítulo nunca se encima con ellos (`SubtitleClearance`).
+    @State var controlsBand = SubtitleClearance.none
     @State var rateBeforeFastForward: Float = 1
 
     /// Lo que suena ahora: cambia al pasar solo al siguiente episodio (el `request` es solo con el que se abrió).
@@ -198,9 +201,10 @@ struct PlayerScreen: View {
                         // Mientras buscas arrastrando, el subtítulo se quita: la burbuja ya dice el tiempo y no hay con qué encimarlo.
                         // Sube con los controles solo en horizontal (en vertical los controles van fuera del video: si subía,
                         // quedaba a media imagen).
-                        holder.engine.subtitleOverlay(lifted: controlsVisible && landscape, speedPill: false, look: SubtitleLook(settings: env.services.appSettings), delay: model.subtitleDelay)
-                            // Con la tarjeta de «Siguiente episodio» (abajo a la derecha, en horizontal) la línea sube sobre ella.
-                            .offset(y: landscape && model.upNext != nil && !padlock.locked && !dockState.subtitleDock ? -(upNextHeight + DS.Space.s6) : 0)
+                        // Nunca encima de la barra de arriba (el nombre del título), de lo de abajo ni de la tarjeta de «Siguiente
+                        // episodio» (abajo a la derecha, en horizontal): sube o baja lo justo.
+                        holder.engine.subtitleOverlay(lifted: controlsVisible && landscape, speedPill: false, clear: subtitleClear(model),
+                                                      look: SubtitleLook(settings: env.services.appSettings), delay: model.subtitleDelay)
                             .transition(.opacity)
                     }
                 }
@@ -289,7 +293,7 @@ struct PlayerScreen: View {
             if let up = model.upNext, !padlock.locked, !dockState.subtitleDock, !model.phase.isFailed, model.phase != .preparing, !model.stillWatchingPrompt {
                 if landscape {
                     // Cinta pegada al borde derecho (Fernando, 26 nov 2026, igual que la TV): sin aire a la derecha.
-                    VStack { Spacer(); HStack { Spacer(); upNextCard(model, up, edge: true).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { upNextHeight = $0 } } }
+                    VStack { Spacer(); HStack { Spacer(); upNextCard(model, up, edge: true).onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { upNextTop = $0 } } }
                         .padding(.leading, DS.Space.s6)
                         .padding(.bottom, controlsVisible ? DS.Space.s6 + DS.Size.touchTarget * 2 : DS.Space.s6)
                 } else if ipod != nil {

@@ -95,9 +95,7 @@ def test_shared_cases_match_the_iphone():
     data = json.loads((Path(__file__).parent / "fixtures" / "subsync" / "casos.json").read_text("utf-8"))
     for case in data["casos"]:
         found = subsync.best_offset([tuple(x) for x in case["voz"]], tuple(case["oido"]), [tuple(x) for x in case["frases"]])
-        fixed = None
-        if found is not None and abs(found[0]) >= subsync.MIN_SHIFT and found[1] >= subsync.MIN_GAIN:
-            fixed = found[0]
+        fixed = subsync.decide(found)
         if case["espera"] is None:
             assert fixed is None, case["nombre"]
         else:

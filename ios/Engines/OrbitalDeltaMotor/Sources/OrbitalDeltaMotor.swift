@@ -114,10 +114,17 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
         let traits = ControllerSkin.Traits.defaults(for: window)
         let quiere: ControllerSkin? = [pielElegida, Self.pielDeOrbital(tipo)].compactMap { $0 }
             .first { $0.supportedTraits(for: traits) != nil } ?? ControllerSkin.standardControllerSkin(for: tipo)
-        guard let quiere, controllerView.controllerSkin?.identifier != quiere.identifier else { return }
+        // Al girar también se pone de nuevo (7 dic 2026): dentro de SwiftUI, DeltaCore no recibe `viewWillTransition` y se
+        // quedaba con el dibujo de la postura anterior (acostado, la piel de parado encima del juego; parado, la de acostado),
+        // aunque los toques ya fueran los de la nueva.
+        let giro = traits != postura
+        postura = traits
+        guard let quiere, giro || controllerView.controllerSkin?.identifier != quiere.identifier else { return }
         controllerView.controllerSkin = quiere
         view.setNeedsLayout()
     }
+    /// La pantalla para la que se puso la piel la última vez (dispositivo, tipo de pantalla y postura).
+    private var postura: ControllerSkin.Traits?
 
     /// La piel estándar de Orbital (dice «Orbital», no «Delta»; su botón de menú es la marca): la arma motor-delta.sh con
     /// Piel/hacer-piel.swift desde la estándar de cada núcleo. Sin ella (un motor viejo), la de Delta.

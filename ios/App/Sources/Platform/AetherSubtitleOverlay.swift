@@ -21,6 +21,8 @@ struct AetherSubtitleOverlay: View {
     let lifted: Bool
     /// La píldora «2×» está a la vista: la línea sube por encima de ella.
     var speedPill = false
+    /// Lo que no se tapa (la barra de arriba con el nombre, lo de abajo), en pantalla: la línea baja o sube lo justo.
+    var clear: SubtitleClearance = .none
     let look: SubtitleLook
     let fills: Bool
     /// La sincronía elegida (s): con +1 cada línea sale un segundo después.
@@ -29,14 +31,15 @@ struct AetherSubtitleOverlay: View {
     var body: some View {
         GeometryReader { geo in
             let video = videoRect(in: geo.size)
+            let clear = clear.local(origin: geo.frame(in: .global).minY)
             let now = clock.sourceTime - delay
             let active = engine.subtitleCues.filter { $0.startTime <= now && now < $0.endTime }
             ZStack(alignment: .topLeading) {
                 ForEach(active.filter { if case .image = $0.body { true } else { false } }) { cue in
-                    if case .image(let image) = cue.body { bitmap(image, in: video) }
+                    if case .image(let image) = cue.body { bitmap(image, in: video, clear: clear) }
                 }
                 let texts = active.filter { if case .image = $0.body { false } else { true } }
-                if !texts.isEmpty { textBlock(texts, video: video, screen: geo.size) }
+                if !texts.isEmpty { textBlock(texts, video: video, screen: geo.size, clear: clear) }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             .animation(nil, value: now)
@@ -61,7 +64,7 @@ struct AetherSubtitleOverlay: View {
         return CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h)
     }
 
-    private func textBlock(_ cues: [SubtitleCue], video: CGRect, screen: CGSize) -> some View {
+    private func textBlock(_ cues: [SubtitleCue], video: CGRect, screen: CGSize, clear: SubtitleClearance) -> some View {
         // La parte del video que se ve (con «llenar pantalla» el video se sale por los lados).
         let visible = video.intersection(CGRect(origin: .zero, size: screen))
         let fontSize = max(DS.Subtitle.minFont, visible.height * look.heightFraction)
@@ -74,9 +77,16 @@ struct AetherSubtitleOverlay: View {
         .multilineTextAlignment(.center)
         .padding(.horizontal, fontSize)
         // El margen va por dentro del rectángulo del video (si no, en un video que llena el alto la línea se sale por abajo).
-        .padding(top ? .top : .bottom, visible.height * (look.raised && !top ? DS.Subtitle.raisedMargin : DS.Subtitle.edgeMargin) + lift)
+        // Nunca encima de los controles ni del nombre del título: baja (arriba) o sube (abajo) lo justo (`SubtitleClearance`).
+        .padding(top ? .top : .bottom, margin(visible.height * (look.raised && !top ? DS.Subtitle.raisedMargin : DS.Subtitle.edgeMargin) + lift,
+                                              top: top, visible: visible, clear: clear))
         .frame(width: visible.width, height: visible.height, alignment: top ? .top : .bottom)
         .offset(x: visible.minX, y: visible.minY)
+    }
+
+    private func margin(_ base: CGFloat, top: Bool, visible: CGRect, clear: SubtitleClearance) -> CGFloat {
+        let gap = Double(DS.Subtitle.controlsGap)
+        return CGFloat(top ? clear.topMargin(Double(base), edge: visible.minY, gap: gap) : clear.bottomMargin(Double(base), edge: visible.maxY, gap: gap))
     }
 
     private func line(_ cue: SubtitleCue, size: CGFloat) -> some View {
@@ -115,7 +125,7 @@ struct AetherSubtitleOverlay: View {
     }
 
     /// Una imagen PGS/DVB: su lienzo se acomoda a lo ancho del video, centrado (como lo pide AetherEngine).
-    private func bitmap(_ image: SubtitleImage, in video: CGRect) -> some View {
+    private func bitmap(_ image: SubtitleImage, in video: CGRect, clear: SubtitleClearance) -> some View {
         var canvas = video
         if image.canvasSize.width > 0, image.canvasSize.height > 0 {
             let h = video.width * image.canvasSize.height / image.canvasSize.width
@@ -125,7 +135,7 @@ struct AetherSubtitleOverlay: View {
                            width: image.position.width * canvas.width, height: image.position.height * canvas.height)
         return Image(decorative: image.cgImage, scale: 1).resizable()
             .frame(width: frame.width, height: frame.height)
-            .offset(x: frame.minX, y: frame.minY - subtitleLift)
+            .offset(x: frame.minX, y: CGFloat(clear.place(y: Double(frame.minY - subtitleLift), height: Double(frame.height), gap: Double(DS.Subtitle.controlsGap))))
     }
 
     /// Con los controles, un poco; con la píldora «2×», lo bastante para que la línea quede por encima de ella.

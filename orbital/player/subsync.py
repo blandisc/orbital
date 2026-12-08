@@ -23,7 +23,10 @@ log = logging.getLogger(__name__)
 LABEL = "orbsync"
 FILTER = f"@{LABEL}:lavfi=[silencedetect=noise=-32dB:d=0.35]"
 STEP = 0.1  # s por casilla
-MAX_OFFSET = 30.0  # s que se busca hacia cada lado
+MAX_OFFSET = 30.0  # s que se corrige como mucho hacia cada lado
+# 1A (7 dic 2026): se busca más allá, para reconocer un desfase fuera de rango; fuera de ±MAX_OFFSET o en la orilla no se toca.
+SEARCH_OFFSET = 45.0
+EDGE = 1.0  # s: un empate a menos de esto de la orilla de la búsqueda no se cree
 LISTEN = 150.0  # s de video oído antes de decidir
 GIVE_UP = 900.0  # s reales sin poder decidir: se deja como venía
 MIN_SHIFT = 0.4  # s: menos que esto ya se ve a tiempo
@@ -48,7 +51,7 @@ def cues(text: str) -> list[tuple[float, float]]:
 
 
 def best_offset(speech: list[tuple[float, float]], heard: tuple[float, float], subs: list[tuple[float, float]],
-                max_offset: float = MAX_OFFSET) -> tuple[float, float] | None:
+                max_offset: float = SEARCH_OFFSET) -> tuple[float, float] | None:
     """El retraso (s, lo que se le pone a `sub-delay`) con que los renglones caen mejor sobre la voz oída en `heard`, y
     cuánto mejor que sin moverlo (0–1). None si no hay con qué decidir."""
     lo, hi = heard
@@ -84,6 +87,17 @@ def best_offset(speech: list[tuple[float, float]], heard: tuple[float, float], s
     span = sum(voiced(s, e)[1] for s, e in inside) or 1
     gain = (scores[best] - scores[0]) / span
     return round(best * STEP, 1), gain
+
+
+def decide(found: tuple[float, float] | None) -> float | None:
+    """El retraso que se pone, o None si no se toca: ya va a tiempo, el empate es flojo, o cae fuera de ±MAX_OFFSET o en
+    la orilla de la búsqueda (1A: si no está seguro, el subtítulo se queda como venía). Igual que `decide` del iPhone."""
+    if found is None:
+        return None
+    shift, gain = found
+    if abs(shift) < MIN_SHIFT or gain < MIN_GAIN or abs(shift) > MAX_OFFSET or abs(shift) >= SEARCH_OFFSET - EDGE:
+        return None
+    return shift
 
 
 class Listener:
@@ -160,9 +174,10 @@ def listen_and_fix(path: str, get: Callable[[str], object], command: Callable[..
                     continue
                 shift, gain = found
                 log.info("Sincronía de %s: %+.1f s (mejora %.0f %%)", Path(path).name, shift, gain * 100)
-                if abs(shift) >= MIN_SHIFT and gain >= MIN_GAIN and still():
-                    apply(shift)
-                    return shift
+                fix = decide(found)
+                if fix is not None and still():
+                    apply(fix)
+                    return fix
                 return None
             sleep(0.2)
         return None

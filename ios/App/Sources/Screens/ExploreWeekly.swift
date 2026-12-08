@@ -51,10 +51,10 @@ struct ExploreWeekly: View {
     /// el nombre y de qué se trata, como antes.
     static func header(_ words: ExploreList.Words?, list: ExploreList?, fallback: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let eyebrow = words?.eyebrow, !eyebrow.isEmpty { Text(verbatim: eyebrow).recipe(.eyebrow, color: DS.eyebrow).lineLimit(1) }
+            if let eyebrow = words?.eyebrow, !eyebrow.isEmpty { Text(verbatim: eyebrow).recipe(.eyebrow, color: DS.eyebrow).lineLimit(1).minimumScaleFactor(DS.Size.titleShrink) }
             Text(verbatim: words?.title ?? fallback).recipe(.cardTitle, color: DS.text).lineLimit(2)
-            if let source = list?.source, !source.isEmpty { Text(verbatim: source).recipe(.data, color: DS.textMuted).lineLimit(1) }
-            else if let about = words?.about, !about.isEmpty { Text(verbatim: about).recipe(.footnote, color: DS.textMuted).lineLimit(1) }
+            if let source = list?.source, !source.isEmpty { Text(verbatim: source).recipe(.data, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.titleShrink) }
+            else if let about = words?.about, !about.isEmpty { Text(verbatim: about).recipe(.footnote, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.titleShrink) }
         }
     }
 
@@ -139,7 +139,7 @@ struct AllListsView: View {
         let _ = model.track()
         let ui = env.services.appSettings.uiLanguage
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: DS.Space.s2) {
+            LazyVStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 ForEach(model.wheelLists) { list in
                     let art = DS.Collections.art(list.art, id: list.id)
                     NavigationLink(value: WeeklyListRoute(id: list.id)) {
