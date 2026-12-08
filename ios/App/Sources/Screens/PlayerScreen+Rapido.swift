@@ -28,7 +28,8 @@ extension PlayerScreen {
             // Tocar el aviso lo quita siempre: si tu dedo está en el aviso, ya no está manteniendo el video (antes, cuando iOS
             // cancelaba el toque en vez de soltarlo, el ×2 creía que seguías manteniendo y el aviso no respondía).
             Button { drag.fastForwardHolding = false; endFastForward(holder.model, force: true) } label: {
-                DSSpeedPill(locked: drag.fastForwardLocked, progress: fastForwardProgress, holding: drag.fastForwardHolding)
+                DSSpeedPill(locked: drag.fastForwardLocked, progress: fastForwardProgress, holding: drag.fastForwardHolding,
+                            unlocking: drag.fastForwardHolding && drag.fastForwardDrains)
             }
             .buttonStyle(.plain)
             .frame(minHeight: DS.Size.touchTarget)

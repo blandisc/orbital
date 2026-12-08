@@ -92,6 +92,31 @@ final class PlayerSpeedPillUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["speed-pill-locked"].exists, "fijo y suelto, el aviso se va solo")
     }
 
+    /// El candado que se abre (Fer, 8 dic 2026): con el ×2 fijo, poner el dedo abre el candado; un toque cortado a medias no
+    /// lo quita ni lo deja trabado (sigue fijo y el candado vuelve a cerrarse). `ORBITAL_SPEED_SHOTS` deja capturas.
+    func testLockOpensOnHoldAndAHalfHoldKeepsItLocked() {
+        let app = launch()
+        sleep(2)
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        from.press(forDuration: 0.6, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)), withVelocity: 1500, thenHoldForDuration: 0.3)
+        sleep(2)
+        let empty = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.62))   // lejos de play y de los botones
+        var sawOpen = false
+        let probe = expectation(description: "muestreo")
+        DispatchQueue.global().async {
+            for i in 0..<10 {
+                usleep(120_000)
+                if app.descendants(matching: .any)["speed-pill-locked"].exists { sawOpen = true; self.shot("open-\(i)") }
+            }
+            probe.fulfill()
+        }
+        empty.press(forDuration: 0.5)   // a medias: menos de lo que tarda en quitarse (`fastForwardUnlockAfter`)
+        XCTAssertTrue(app.descendants(matching: .any)["speed-pill-locked"].waitForExistence(timeout: 2), "tras soltar a medias sigue fijo en ×2")
+        wait(for: [probe], timeout: 10)
+        XCTAssertTrue(sawOpen, "con el dedo puesto se ve el aviso fijo con el candado")
+        shot("after-half")
+    }
+
     /// PO-B (6 dic 2026): el aviso va centrado sobre el video, a `speedPillInset` de su borde de arriba, sin tocar un botón,
     /// en cualquier pantalla y postura. Corre de pie y acostado en cada simulador (iPhone, SE, Duo, iPad); apunta las medidas
     /// (`MEDIDA`) para el informe.

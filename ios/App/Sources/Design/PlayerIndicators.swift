@@ -142,6 +142,9 @@ struct DSSpeedPill: View {
     var progress: Double = 0
     /// El dedo sigue puesto.
     var holding = false
+    /// Ya estaba fijo y pusiste el dedo para quitarlo: el candado se abre. (Al fijarlo el dedo sigue puesto, pero el candado
+    /// llega cerrado: por eso no basta con `holding`.)
+    var unlocking = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var glass
@@ -161,15 +164,15 @@ struct DSSpeedPill: View {
                         // Vidrio oscuro con el candado y el aro en turquesa (`live`, el turquesa de «lo que pasa ahora»): se lee sobre una
                         // escena clara y sobre una oscura. Antes era blanco sobre vidrio blanco y no se veía (Fer, 3201).
                         // Con el dedo puesto para quitarlo, el candado se abre (C3): dice qué va a pasar antes de que pase.
-                        Image(systemName: holding ? "lock.open.fill" : "lock.fill").font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.live)
+                        Image(systemName: unlocking ? "lock.open.fill" : "lock.fill").font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.live)
                             .contentTransition(DS.Motion.lockSymbol(reduceMotion))
                             .frame(width: DS.PlayerPanel.speedBadge, height: DS.PlayerPanel.speedBadge)
                             .glassEffect(.regular.tint(DS.scrimStrong), in: Circle())
                             .overlay { Circle().stroke(DS.live, lineWidth: DS.PlayerPanel.speedRingWidth) }
                             // El arco sube y la insignia da un salto corto con rebote; al soltar a medias, el resorte vuelve
                             // desde donde iba. Sin vibración: el video sigue corriendo.
-                            .scaleEffect(holding && !reduceMotion ? DS.PlayerPanel.speedLockOpenScale : 1)
-                            .animation(DS.Motion.lockOpen(reduceMotion), value: holding)
+                            .scaleEffect(unlocking && !reduceMotion ? DS.PlayerPanel.speedLockOpenScale : 1)
+                            .animation(DS.Motion.lockOpen(reduceMotion), value: unlocking)
                             .glassEffectID("lock", in: glass)
                     }
                 }
@@ -188,6 +191,11 @@ struct DSSpeedPill: View {
     private var capsule: some View {
         Text(verbatim: "2×").font(DS.TextRecipe.cardTitle.font).monospacedDigit()
         .foregroundStyle(DS.text)
+        // Al poner el dedo con el ×2 fijo, el «2×» se aparta y vuelve justo después de que el candado se abrió: primero se
+        // ve el candado abrirse, luego qué velocidad quitarás. Solo cuando ya estaba fijo (al fijar no parpadea).
+        .id(unlocking)
+        .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: reduceMotion ? 1 : DS.PlayerPanel.speedFollowScale))
+            .animation(DS.Motion.lockFollow(reduceMotion)), removal: .opacity.animation(DS.Motion.fast(reduceMotion))))
         .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s2)
         .glassEffect(.regular.tint(DS.scrimStrong).interactive(locked && !holding), in: Capsule())
         .glassEffectID("pill", in: glass)

@@ -56,9 +56,9 @@ final class FastForwardRingTests: XCTestCase {
             .deletingLastPathComponent().appendingPathComponent("App/Sources")
         let indicators = try String(contentsOf: root.appendingPathComponent("Design/PlayerIndicators.swift"), encoding: .utf8)
         let start = try XCTUnwrap(indicators.range(of: "struct DSSpeedPill"))
-        let end = try XCTUnwrap(indicators.range(of: "private var capsule", range: start.upperBound..<indicators.endIndex))
+        let end = try XCTUnwrap(indicators.range(of: "/// Un aviso breve", range: start.upperBound..<indicators.endIndex))
         let badge = String(indicators[start.lowerBound..<end.lowerBound])
-        for needed in ["DS.Motion.lockSymbol(reduceMotion)", "DS.Motion.lockOpen(reduceMotion)", "holding && !reduceMotion", "lock.open.fill"] {
+        for needed in ["DS.Motion.lockSymbol(reduceMotion)", "DS.Motion.lockOpen(reduceMotion)", "unlocking && !reduceMotion", "lock.open.fill", "DS.Motion.lockFollow(reduceMotion)"] {
             XCTAssertTrue(badge.contains(needed), "el candado del ×2 se abre con tokens y respeta Reducir movimiento: falta \(needed)")
         }
         XCTAssertFalse(badge.contains("Haptic") || badge.contains("sensoryFeedback"), "el candado no vibra mientras ves")
