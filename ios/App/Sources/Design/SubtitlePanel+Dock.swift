@@ -177,12 +177,13 @@ struct SubtitleDock: View {
         }
     }
 
-    /// «Sincronía»: el valor abajo («A tiempo», «+1.0 s») y «−» «+» de 0.5 s (mantener presionado repite). Con ajuste, tocar el
+    /// «Sincronía»: el valor abajo («A tiempo», «+1,0 s», con la coma de `SubtitleSyncWords` en los tres casos: antes «recordado
+    /// para esta versión» decía «+4.9 s» y «ajustado solo» «+4,9 s») y «−» «+» de 0.5 s (mantener presionado repite). Con ajuste, tocar el
     /// valor lo regresa a cero; si lo puso solo («recordado para esta versión») lo dice ahí, sin tarjeta aparte.
     private func syncRow(_ value: Double) -> some View {
-        let amount = String(format: "%+.1f s", value)
+        let amount = SubtitleSyncWords.amount(value, language)
         let detail: Text = value == 0 ? Text("A tiempo")
-            : autoAdjusted ? Text(verbatim: "\(SubtitleSyncWords.amount(value, language)) · \(Strings.tr("ajustado solo", language: language))")
+            : autoAdjusted ? Text(verbatim: "\(amount) · \(Strings.tr("ajustado solo", language: language))")
             : restored ? Text(verbatim: "\(amount) · \(Strings.tr("recordado para esta versión", language: language))")
             : Text("\(Text(verbatim: amount + " · "))\(Image(systemName: DS.Symbol.resetDelay)) \(Text("Volver a cero"))")
         let limit = PlayerModel.subtitleMaxDelay

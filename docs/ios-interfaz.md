@@ -1896,6 +1896,11 @@ primero la guía del pellizco mientras tienes los dedos puestos, luego el aviso 
 acabas de hacer (el zoom) y al final lo que solo informa (subtítulos, «Orbital ajustó la imagen»). Cada uno conserva su
 forma. *Por qué:* al pellizcar, «Suelta para llenar la pantalla» salía encima de otro aviso y chocaban.
 `DesignRulesTests+TopNotice` falla si un aviso de arriba vuelve a pintarse por su cuenta o con otra píldora.
+Acostado con el panel «Audio y subtítulos» abierto, el aviso sale sobre el video, nunca debajo del panel, y su título baja
+a un segundo renglón en vez de cortarse (7 dic 2026:
+«Subtítulos ajustados a tu copia» se leía cortado). `testPlayerNoticesNeverCoverTheLoadingButton` lo vigila.
+Los segundos de la sincronía de subtítulos se escriben igual en todo el panel, con coma en español («+4,9 s»), como la TV:
+antes «ajustado solo» decía «+4,9 s» y al reabrir «recordado para esta versión» «+4.9 s». `testSubtitleSyncSecondsUseOneFormat`.
 
 El aviso del ×2 también cuenta (VX-C · PO-A, 3 dic 2026; lugar PO-B, 6 dic 2026): **va siempre centrado sobre lo que se ve
 del video, a la misma distancia de su borde de arriba (`DS.Gesture.speedPillInset`), y si ahí tocaría un botón de la hilera de

@@ -32,12 +32,21 @@ extension PlayerScreen {
             .transition(.opacity).allowsHitTesting(iconAction != nil).accessibilityHidden(iconAction == nil)
     }
 
+    /// Lo que tapa el panel a la derecha (acostado y abierto): el aviso se corre para quedar sobre el video. Se mide con la
+    /// ventana, sin `GeometryReader` (envolver el aviso en uno cerraba la app al copiar su texto).
+    private var dockCover: CGFloat {
+        guard landscape, dockState.subtitleDock, let screen = AppWindows.keyWindow?.bounds.size else { return 0 }
+        return max(0, screen.width - Self.sideDock(in: screen).panel.minX)
+    }
+
     /// Dónde va un aviso: en horizontal (y en el iPod), arriba; en vertical, en el espacio libre de abajo. En vertical,
     /// arriba caía sobre el video y se encimaba con la ruedita de carga y el botón grande (Fernando, 26 nov 2026: «Probando
     /// otra versión» tapaba la carga). Regla: un aviso nunca tapa un botón ni la carga.
+    /// Acostado con el panel abierto, el aviso va sobre el video (lo que queda a la izquierda del panel): centrado en toda la
+    /// pantalla quedaba debajo del panel y se leía «Subtítulos ajustados a tu c…» (SU-A con una película real, 7 dic 2026).
     @ViewBuilder func noticeSlot(_ content: some View, top: CGFloat) -> some View {
         if landscape || ipod != nil {
-            VStack { content; Spacer() }.padding(.top, top)
+            VStack { content; Spacer() }.padding(.top, top).padding(.trailing, dockCover)
         } else {
             VStack { Spacer(); content }.padding(.bottom, DS.Space.s16)
         }

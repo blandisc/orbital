@@ -344,8 +344,9 @@ struct Toast: View {
             }
             .scaleEffect(iconIn ? 1 : DS.Toast.iconStart)
             VStack(alignment: .leading, spacing: 0) {
-                title.recipe(.footnote, color: DS.text).fontWeight(DS.Weight.strong).lineLimit(1)
-                // El dato en dos renglones si hace falta (en un iPhone angosto se cortaba justo lo que importa).
+                // El título y el dato, en dos renglones si hace falta: en un iPhone angosto, o junto al panel abierto, se cortaba
+                // justo lo que importa («Subtítulos ajustados a tu…», 7 dic 2026).
+                title.recipe(.footnote, color: DS.text).fontWeight(DS.Weight.strong).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 if let detail { detail.recipe(.caption).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

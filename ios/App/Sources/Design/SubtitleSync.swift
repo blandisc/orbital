@@ -10,6 +10,12 @@ enum SubtitleSyncWords {
         let text = String(format: "%+.1f s", seconds)
         return language.hasPrefix("en") ? text : text.replacingOccurrences(of: ".", with: ",")
     }
+
+    /// Solo el número, sin signo ni «s» («Listo: subtítulos 2,5 s antes»).
+    static func number(_ seconds: Double, _ language: String) -> String {
+        let text = String(format: "%.1f", seconds)
+        return language.hasPrefix("en") ? text : text.replacingOccurrences(of: ".", with: ",")
+    }
 }
 
 /// «Sincronizar con una línea»: tres frases que vienen; tocas la que escuchas en el momento en que la oyes y el tiempo se
@@ -72,7 +78,7 @@ struct SubtitleSyncView: View {
     private func resultTitle(_ value: Double) -> String {
         if abs(value) < 0.05 { return Strings.tr("Listo: ya iban a tiempo", language: language) }
         let key = value > 0 ? "Listo: subtítulos %@ s después" : "Listo: subtítulos %@ s antes"
-        return String(format: Strings.tr(key, language: language), String(format: "%.1f", abs(value)))
+        return String(format: Strings.tr(key, language: language), SubtitleSyncWords.number(abs(value), language))
     }
 
     private func answer(_ title: Text, primary: Bool, action: @escaping () -> Void) -> some View {
