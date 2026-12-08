@@ -324,7 +324,7 @@ def test_no_text_is_cut_in_half(server, width, height, size):
             # D5-A: Búsqueda avanzada y Colecciones son íconos de Películas y series (ya no están en ☰).
             page.keyboard.press("e")  # de Juegos a Películas y series
             page.wait_for_timeout(800)
-            for screen, ready_sel in (("Búsqueda avanzada", ".filter__row"), ("Colecciones", ".showcase__item, .showcase .empty-state")):
+            for screen, ready_sel in (("Búsqueda avanzada", ".filter__row"), ("Colecciones", ".showcase [data-focus-id^='col:'], .showcase .empty-state")):
                 page.locator(f'.hero__kinds .pill[aria-label="{screen}"]').click()  # PS-2: con su nombre, ya no solo ícono
                 page.locator(ready_sel).first.wait_for(timeout=10000)
                 look(screen)
@@ -465,7 +465,7 @@ def test_long_titles_are_never_cut(server, width, height, size):
             ready(page)
             page.wait_for_timeout(1500)
             page.locator('.hero__kinds .pill[aria-label="Colecciones"]').click()
-            page.locator(".showcase__item, .showcase .empty-state").first.wait_for(timeout=10000)
+            page.locator(".showcase [data-focus-id^='col:'], .showcase .empty-state").first.wait_for(timeout=10000)
             look("Colecciones")
             browser.close()
     finally:
@@ -721,7 +721,7 @@ BAND_LOGO = """() => {
 
 def test_tonight_band_logo_centered_at_the_bottom(server):
     """«Para esta noche» (7 dic 2026, como el iPhone en fd83c9ae): sobre el arte solo el logo, sin año ni duración, centrado
-    abajo (±1 px) y hasta el 55 % del ancho y el 32 % del alto del arte; sin logo, el nombre en el mismo lugar y sin cortarse.
+    abajo (±1 px) y hasta el 75 % del ancho y el 45 % del alto del arte; sin logo, el nombre en el mismo lugar y sin cortarse.
     Nunca se sale del arte ni pisa el lado de los pósters, con la banda quieta y con su pieza enfocada."""
     tonight = json.loads(urllib.request.urlopen(f"{server}/api/foryou/tonight", timeout=10).read())
     nameless = json.loads(json.dumps(tonight))
@@ -750,7 +750,7 @@ def test_tonight_band_logo_centered_at_the_bottom(server):
                         assert m["tag"] == ("IMG" if variant == "logo" else "SPAN") and m["loaded"], where
                         assert abs(m["off"]) <= 1 and m["inside"] and not m["hitsSide"] and not m["others"], where
                         if variant == "logo":
-                            assert m["w"] <= .551 and m["h"] <= .321 and (m["w"] >= .549 or m["h"] >= .319), where
+                            assert m["w"] <= .751 and m["h"] <= .451 and (m["w"] >= .749 or m["h"] >= .449), where  # 75 % × 45 % (3b228247, 8 dic 2026)
                         else:
                             assert not m["cut"], where
                     page.close()

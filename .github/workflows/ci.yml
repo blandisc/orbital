@@ -57,7 +57,9 @@ jobs:
         run: |
           python -m pip install playwright==1.48.0
           (Get-Item "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe").VersionInfo.ProductVersion
-          python -m pytest -q tests/smoke
+          # Un límite por prueba (pytest-timeout, en el lockfile): una prueba colgada falla sola en vez de comerse los 30 min del
+          # job (8 dic 2026: siete pruebas de Colecciones esperaban la pieza vieja y el job se cortaba sin decir cuáles).
+          python -m pytest -q tests/smoke --timeout 480
 
       - name: Ejemplos compartidos Python a Swift al día (tests/fixtures/ios)
         shell: bash

@@ -89,8 +89,10 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
       all = res.collections || [];
       showMore = false;
       items = visibleCollections(all, showMore);
-      mount(status, res.trakt ? h("p", { class: "showcase__counting", role: "status" }, "Contando lo que viste…")
-        : EmptyState({ icon: "info", title: "Con Trakt, cuánto llevas de cada una", text: "Conecta Trakt en Ajustes › Cuentas para ver qué ya viste." }));
+      // Sin Trakt, un renglón y no un aviso grande: con la letra muy grande en 1280×720 el aviso dejaba la cuadrícula más baja
+      // que una entrada de lista (OE-A) y la enfocada quedaba en el fundido (G8, 8 dic 2026).
+      mount(status, h("p", { class: "showcase__counting", role: "status" },
+        res.trakt ? "Contando lo que viste…" : "Conecta Trakt en Ajustes › Cuentas para ver cuánto llevas de cada una."));
       render();
       onMove?.();
       if (!res.trakt) return;

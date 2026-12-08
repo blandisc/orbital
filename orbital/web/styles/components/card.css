@@ -136,7 +136,8 @@
 .card--wide.card--logo-ready .card__meta { display: none; }
 /* C10: el nombre de una ancha va sobre su velo (.card__veil), no solo con sombra. */
 .card--wide .card__title { -webkit-line-clamp: 2; font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking); text-shadow: var(--shadow-text-strong); }
-.card--wide .card__subtitle { color: var(--color-on-art-secondary); text-shadow: var(--shadow-text-strong); }
+/* G4 (8 dic 2026): sin logo, sobre el arte va solo el nombre; su dato («Serie · 2016») no se monta en el arte (con logo ya no se veía). */
+.card--wide .card__subtitle { display: none; }
 .card__logo { opacity: 0; }
 .card--logo-ready .card__logo { opacity: 1; }
 /* Respaldo genérico: el nombre sí va encima (si no, todas se verían iguales). */
