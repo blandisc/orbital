@@ -1,8 +1,10 @@
 /**
  * MO-A (Fernando, 3 dic 2026: «nostalgia de tu niñez, aquí te pongo las películas viejitas de Disney y con un marco
- * personalizado»): los «momentos» del Inicio. Uno a la vez y cambia cada semana entre los que hay. La misma lista que
- * `Moment.all` del iPhone (HomeMoment.swift) y que tests/fixtures/momentos/momentos.json (tests/web/moments.test.mjs cuida
- * que digan lo mismo). Para sumar otro momento basta agregarlo aquí, en el JSON y en el iPhone.
+ * personalizado»): los «momentos» del Inicio. Desde el 7 dic 2026 los arma el motor de la TV (orbital/foryou/moments.py:
+ * estudio × década, tus directores, tus colecciones, lo que más ves, «Hace N años…») y llega uno por turno en `motor.moment`
+ * de GET /api/foryou (`motorMoment`). Esta lista es solo el respaldo de siempre (sin red, sin TMDB o mientras llega): la
+ * misma que `Moment.all` del iPhone (HomeMoment.swift), que tests/fixtures/momentos/momentos.json y que `moments.FALLBACK`
+ * de la TV (tests/web/moments.test.mjs y tests/test_moments.py cuidan que digan lo mismo).
  */
 export const MOMENTS = [
   { id: "disney-childhood", eyebrow: "Tu infancia", heading: "Los clásicos de Disney", titles: [
@@ -27,10 +29,19 @@ export function currentMoment(week = weekOfYear(), moments = MOMENTS) {
   return moments.length ? moments[week % moments.length] : null;
 }
 
-/** «1989–1999» (un solo año si todas son del mismo). */
+/** «1989–1999» (un solo año si todas son del mismo). El del motor ya lo trae (`span`, de los títulos que van en su fila). */
 export function momentSpan(moment) {
+  if (moment.span) return moment.span;
   const years = moment.titles.map((t) => t[2]);
   const a = Math.min(...years);
   const b = Math.max(...years);
   return a === b ? String(a) : `${a}–${b}`;
+}
+
+/** El momento del turno que manda la TV (`motor.moment`: {id, eyebrow, title, span, items}) en la forma de esta lista
+ * (`heading`), con sus títulos ya armados (`items`). null si no trae uno que se pueda pintar. */
+export function motorMoment(moment) {
+  if (!moment?.id || !moment.title || !Array.isArray(moment.items) || !moment.items.length) return null;
+  return { id: String(moment.id), eyebrow: String(moment.eyebrow || ""), heading: String(moment.title), span: String(moment.span || ""),
+    items: moment.items, fallback: !!moment.fallback };
 }

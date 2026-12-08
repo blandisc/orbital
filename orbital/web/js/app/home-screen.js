@@ -5,6 +5,7 @@
  */
 import { api } from "../core/api.js";
 import { curatedItem } from "../core/curation.js";
+import { motorMoment } from "../core/moments.js";
 import { systemColor } from "../core/home.js";
 import { alternativeRunner, isSeries, isWatchable } from "../core/library.js";
 import { itemsOf } from "../core/media-plan.js";
@@ -36,9 +37,34 @@ export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems
     const mine = homeMyList(getLists(), getItems(), traktLinked());
     loadDoor();
     loadSaga();
+    freshMoment();
     ui.home.render(state.allRows, { runningId: state.running?.id, glyphs: glyphs(), hidden: state.hidden, airing: state.airing,
       offline: state.online === false, mylist: mine.items, mylistEdit: mine.edit, decide: state.online === false ? null : door,
-      saga: state.online === false ? null : saga });
+      saga: state.online === false ? null : saga, moment: moment ?? undefined });
+  }
+
+  /** MO-A dinámico (7 dic 2026): el momento del turno lo elige el motor de la TV y llega con lo de Para ti (`motor.moment`).
+   * Hasta que llega (o sin red), el de siempre (`currentMoment`). Uno nuevo nunca cambia bajo el dedo: si estás en su fila,
+   * espera a la siguiente vez que se pinta el Inicio contigo en otro lado. Al acabar el turno se pide lo nuevo, sin verse. */
+  let moment = null; // el que se ve
+  let nextMoment = null; // el que llegó y espera
+  let momentEnds = 0; // cuándo acaba su turno (segundos, de la TV)
+  let askedTurn = false;
+  const onMomentRow = () => inHome() && String(ui.home.focusId || "").startsWith("moment:");
+  ui.foryou?.watchMotor?.((motor) => {
+    askedTurn = false;
+    momentEnds = Number(motor?.turn?.ends) || 0;
+    const next = motorMoment(motor?.moment);
+    if (!next || (moment && JSON.stringify(next) === JSON.stringify(moment))) return;
+    nextMoment = next;
+    if (!onMomentRow()) { moment = nextMoment; nextMoment = null; if (inHome()) renderHome(); }
+  });
+  function freshMoment() {
+    if (nextMoment && !onMomentRow()) { moment = nextMoment; nextMoment = null; }
+    if (!askedTurn && momentEnds > 0 && Date.now() / 1000 >= momentEnds && ui.foryou && !ui.foryou.loading) {
+      askedTurn = true; // una vez por turno: lo de Para ti se vuelve a armar detrás (sin verse) y trae el momento nuevo
+      ui.foryou.load({ force: true });
+    }
   }
 
   /** EN6 «Para terminar la saga» (3 dic 2026): de tus últimas películas, una saga a la que le falten 1 o 2. Cada hora; sin

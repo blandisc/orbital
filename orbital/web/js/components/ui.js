@@ -312,7 +312,9 @@ export function refitLines(root = document) {
   for (const el of root.querySelectorAll(".fit-line")) refit(el);
 }
 
-const overflows = (el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+// De lado, sin holgura: scrollWidth es entero y el navegador ya pone «…» con una fracción de píxel de más («Recuerdos del
+// ayer» medía 98 en 97 y salía «Recuerd…» con letra muy grande, 7 dic 2026).
+const overflows = (el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth;
 
 function refitBlock(el) {
   el.textContent = el.dataset.full;

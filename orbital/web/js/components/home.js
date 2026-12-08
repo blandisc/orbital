@@ -179,7 +179,8 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     // especiales juntas).
     placeMoment(!parts.length || model.mylist.length > 0 || !model.consoles.length);
     const moments = moment ? momentItems(moment) : [];
-    showing.moment = moments.map((m) => m.meta_id);
+    // Con sus títulos va el momento mismo («moment:<id>»): así el motor sabe cuál se vio y no lo repite en 14 días.
+    showing.moment = moments.length ? [...moments.map((m) => m.meta_id), `moment:${moment.id}`] : [];
     if (moment) setFrameArt(rowOf.moment.frame, momentArt(moment));
     fill(rowOf.moment, moments.length > 0 && MomentHead(moment), moments.map((item, i) => {
       targets.set(`moment:${i}`, { kind: "item", item });
