@@ -12,14 +12,17 @@
 .coming__bell--on { color: var(--color-ok); }
 .coming__bell--on svg { fill: currentColor; }
 /* «8 dic  en 2 días», arriba del póster (6 dic 2026: la placa gris de abajo tapaba el nombre impreso). Enfocada, se va. */
+/* QA 7 dic 2026: la fecha no pasa del ancho de su póster («23 dic en 16 días 6 ene en 30 días» se pegaban): se achica antes
+   (fitLine) y, si aun así no cabe, «en 16 días» se va (el destacado de arriba lo dice). Enfocada se queda: crece con el póster
+   (la fila le guarda el lugar: --row-height-coming). */
 .coming__when {
   position: absolute; left: 0; bottom: calc(100% + var(--space-2)); display: flex; align-items: baseline; gap: var(--space-2);
-  max-width: calc(100% + var(--card-gap) - var(--space-2)); overflow: hidden; white-space: nowrap; text-shadow: var(--shadow-text-strong);
+  max-width: 100%; overflow: hidden; white-space: nowrap; line-height: var(--leading-title); text-shadow: var(--shadow-text-strong);
   color: var(--color-text-muted); font-size: var(--type-label); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking);
   font-variant-numeric: tabular-nums; transition: opacity var(--duration-fast) var(--ease-out);
 }
 .coming__day { color: var(--color-text); font-weight: var(--weight-semibold); }
-.is-focused.card--coming .coming__when { opacity: 0; }
+.coming__left[hidden] { display: none; } /* si no cabe ni achicada, se va entera (nunca «en 16 d…»; entradas.js) */
 /* Ya pedido: la fecha también en turquesa, el de lo que ya está bien (--color-ok; --color-reason es solo del porqué). */
 .coming__when--on, .coming__when--on .coming__day { color: var(--color-ok); }
 

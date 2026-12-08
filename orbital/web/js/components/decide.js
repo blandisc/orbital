@@ -16,9 +16,12 @@ import { serverDetail } from "../core/notices.js";
  * «Decide por mí» · «Elige entre tres» (AD-1…AD-12, Fernando, 16 nov 2026: «pulir muchísimo más las pantallas de adentro:
  * fondo, forma, todo»). Se ve y se maneja como el Inicio: el arte de la enfocada a pantalla completa con el velo de Orbital
  * (AD-1), arriba el encabezado compacto con sus pestañas y el reloj (AD-2), a la izquierda por qué cabe, su logo, sus datos y
- * su sinopsis (AD-3) con «Ver ya» (A) y «Ficha» (Y) (AD-4), y abajo las tres como tarjetas anchas (AD-7) con «Otras tres»
- * (también X; BL-16: una sola vez, ya no como botón junto a «Ver ya») y «Filtros» al final (AD-8), que abre su panel (AD-9). «Hoy no» y «No me interesa» van en ☰ (AD-5).
- *   ◀ ▶ propuesta (y «Otras tres», «Filtros») · ↑ pestañas · A ver ya · Y ficha · X otras tres · ☰ opciones · LB/RB «Desliza y guarda» (AD-11) · B cerrar
+ * su sinopsis (AD-3) con «Ver ya» (A) y «Ficha» (X) (AD-4), y abajo las tres como tarjetas anchas (AD-7) con «Otras tres»
+ * (BL-16: una sola vez, su tarjeta al final de la fila) y «Filtros» al final (AD-8), que abre su panel (AD-9). «Hoy no» y «No me
+ * interesa» van en Opciones (Y).
+ * TD-A (Fernando, 7 dic 2026): las teclas como en el resto de Orbital: X la ficha, Y Opciones y ☰ el menú (antes Y era la ficha, ☰
+ * las opciones y X «Otras tres», que ya no tiene tecla propia).
+ *   ◀ ▶ propuesta (y «Otras tres», «Filtros») · ↑ pestañas · A ver ya · X ficha · Y opciones · ☰ menú · LB/RB «Desliza y guarda» (AD-11) · B cerrar
  *
  * load({ time, mood, kind }) → { time, mood, kind, picks } · skip(imdb) · dismiss(key) · onPick(item) · onPlay(item) ·
  * onOptions(item) · onMove() · onClose() · onDeck() · glyphs()
@@ -181,14 +184,27 @@ const changed = (q, choice) => (choice[q.id] ?? DEFAULT[q.id] ?? "") !== (DEFAUL
 export const hasFilters = (choice) => QUESTIONS.some((q) => q.summary !== false && changed(q, choice));
 /** Lo elegido, en corto y con las palabras del iPhone (`DecideWords.activeSummary`): «1 h · Ligero · 7+ · 3,5★ Letterboxd ·
  * Premios»; sin nada, «Sin filtros». */
+const summaryWords = (choice) => QUESTIONS.filter((q) => q.summary !== false && changed(q, choice)).map((q) => {
+  if (q.id === "letterboxd") return `${String(choice.letterboxd).replace(".", ",")}★ Letterboxd`;
+  if (q.id === "awards") return "Premios";
+  return q.options.find(([v]) => v === choice[q.id])?.[1];
+}).filter(Boolean);
 export function filtersSummary(choice) {
-  const words = QUESTIONS.filter((q) => q.summary !== false && changed(q, choice)).map((q) => {
-    if (q.id === "letterboxd") return `${String(choice.letterboxd).replace(".", ",")}★ Letterboxd`;
-    if (q.id === "awards") return "Premios";
-    return q.options.find(([v]) => v === choice[q.id])?.[1];
-  }).filter(Boolean);
+  const words = summaryWords(choice);
   return { count: words.length, text: words.length ? words.join(" · ") : "Sin filtros" };
 }
+/** DF (Fernando, 7 dic 2026, las palabras del iPhone: `DecideWords.activeSummary` y `relaxName`): «Nada con 30 min + Ligero»
+ * y, para cada filtro que se puede quitar, «Con 1 h · 3», «Cualquier duración · 12», «Cualquier ánimo · 5». */
+export function nothingWith(choice) {
+  const words = summaryWords(choice);
+  return words.length ? `Nada con ${words.join(" + ")}` : "Nada por ahora";
+}
+export function relaxLabel(r) {
+  const name = r.what === "mood" ? "Cualquier ánimo" : r.value === "any" ? "Cualquier duración"
+    : `Con ${QUESTIONS.find((q) => q.id === "time").options.find(([v]) => v === r.value)?.[1] || r.value}`;
+  return `${name} · ${r.count}`;
+}
+
 /** Qué conviene empezar a pedir al elegir (como el iPhone: `fetchLetterboxdInBackground`, `fetchFameInBackground`). */
 export function warmFor(choice) {
   const tmdb = !!choice.fame || (!!choice.rating && (choice.sources || "").includes("tmdb"));
@@ -241,6 +257,7 @@ export function createDecide({ load, skip, warm = null, dismiss = null, unskip =
   let panelFrom = null; // lo elegido al abrir el panel (al cerrarlo, si cambió, se vuelve a elegir)
   let state = "loading"; // "loading" | "ready" | "error"
   let problem = "";
+  let relax = []; // DF: sin nada que quepa, qué filtro quitar y cuántas abre ({ what, value, count }; el servidor, sin red nueva)
   let token = 0;
   let ticking = 0;
   let cancelExit = () => {};
@@ -272,6 +289,14 @@ export function createDecide({ load, skip, warm = null, dismiss = null, unskip =
       h("small", { class: "decide__filters-text" }, summary.text)));
   }
 
+  /** DF: quita ese filtro (o da otro tiempo) y vuelve a elegir. */
+  function relaxBy(r) {
+    if (r.what === "time") { choice = { ...choice, time: r.value }; rememberTime(r.value); }
+    else if (r.what === "mood") choice = { ...choice, mood: "" };
+    onMove?.();
+    shuffle();
+  }
+
   /** Un toque o un clic: el primero enfoca, el segundo hace lo de A. */
   function press(i) {
     if (index === i) return select();
@@ -288,6 +313,14 @@ export function createDecide({ load, skip, warm = null, dismiss = null, unskip =
         h("p", { class: "decide-info__facts" }, "Te propongo tres distintas con los mismos filtros"),
         h("div", { class: "button-row decide__actions" },
           Button({ label: "Otras tres", glyph: g.select, variant: "primary", icon: "refresh", onPress: reroll })));
+    }
+    if (!picks.length && state === "ready" && relax.length) {
+      // DF (como el iPhone): qué filtros dejaron todo fuera y los dos que más abren, con cuántas quedarías.
+      return mount(info, h("h2", { class: "decide-info__name" }, nothingWith(choice)),
+        h("p", { class: "decide-info__facts" }, "Prueba quitando un filtro."),
+        h("div", { class: "button-row decide__actions" },
+          ...relax.map((r, i) => Button({ label: relaxLabel(r), glyph: i ? g.alt : g.select, variant: i ? "ghost" : "primary", onPress: () => relaxBy(r) })),
+          Button({ label: "Elegir filtros", glyph: g.options, icon: "sliders", onPress: () => openPanel() })));
     }
     if (onFilters() || !picks.length) {
       // AD-8: con el foco en «Filtros», la izquierda dice qué hace A; sin propuestas, por qué y qué hacer.
@@ -308,7 +341,7 @@ export function createDecide({ load, skip, warm = null, dismiss = null, unskip =
       // también era un botón redondo aquí. X sigue pidiéndolas (el pie lo dice).
       h("div", { class: "button-row decide__actions" },
         Button({ label: "Ver ya", glyph: g.select, variant: "primary", onPress: () => onPlay?.(p) }),
-        Button({ label: "Ficha", glyph: g.options, icon: "info", onPress: () => onPick?.(p) })));
+        Button({ label: "Ficha", glyph: g.alt, icon: "info", onPress: () => onPick?.(p) })));
   }
 
   function paintPanel() {
@@ -355,11 +388,13 @@ export function createDecide({ load, skip, warm = null, dismiss = null, unskip =
       const res = await load(choice, { fresh });
       if (mine !== token || el.hidden) return;
       picks = (res.picks || []).slice(0, 3);
+      relax = picks.length ? [] : (res.relax || []).slice(0, 2);
       state = "ready";
       if (picks.length) seen.set(seenKey(choice), picks);
     } catch (err) {
       if (mine !== token) return;
       picks = [];
+      relax = [];
       state = "error";
       problem = serverDetail(err) || "Revisa tu conexión."; // C5: el detalle; qué pasó y «Reintentar» ya van arriba
     }
@@ -514,10 +549,16 @@ export function createDecide({ load, skip, warm = null, dismiss = null, unskip =
       return true;
     }
     if (action === "back") { close(); return true; }
+    // DF: sin nada, A quita el filtro que más abre, X el otro y Y abre «Filtros» (los botones de la izquierda lo dicen).
+    if (!picks.length && state === "ready" && relax.length && panelFrom == null && !onTabs) {
+      if (action === "select") { relaxBy(relax[0]); return true; }
+      if (action === "alt") { if (relax[1]) relaxBy(relax[1]); return true; }
+      if (action === "options") { openPanel(); return true; }
+    }
     if (action === "search") return false;
-    if (action === "menu") { const p = current(); if (p && onOptions) onOptions(p); return true; } // AD-5 (en «Filtros», nada)
+    if (action === "menu") return false; // TD-A: ☰ es el menú, como en todas partes
     if (action === "nextsection" || action === "prevsection") { if (onDeck) onDeck(); return true; } // AD-11: LB/RB, «Desliza y guarda»
-    if (action === "alt") { if (canReroll()) reroll(); return true; }
+    if (action === "alt") { const p = current(); if (p) onPick?.(p); return true; } // TD-A: X, la ficha (en «Filtros», nada)
     if (onTabs) { // ◀ ▶ o A en «Desliza y guarda» la abren; ↓ regresa a las tarjetas
       if (action === "right" || action === "select") { if (onDeck) onDeck(); return true; }
       if (action !== "down") return true;
@@ -526,7 +567,7 @@ export function createDecide({ load, skip, warm = null, dismiss = null, unskip =
       paint();
       return true;
     }
-    if (action === "options") { const p = current(); if (p) onPick?.(p); return true; }
+    if (action === "options") { const p = current(); if (p && onOptions) onOptions(p); return true; } // TD-A: Y, «Hoy no» · «No me interesa»
     if (action === "select") { select(); return true; }
     if (action === "up") onTabs = true;
     else if (action === "left" && index > 0) index--;
@@ -537,15 +578,16 @@ export function createDecide({ load, skip, warm = null, dismiss = null, unskip =
     return true;
   }
 
-  // El pie: lo que hacen A y Y ya lo dicen los botones de la izquierda (como el Inicio); aquí lo demás, con X «Otras tres»
-  // (su tarjeta está en la fila; BL-16).
+  // El pie: lo que hacen A y X ya lo dicen los botones de la izquierda (como el Inicio); aquí lo demás. «Otras tres» ya no tiene
+  // tecla (TD-A): es su tarjeta al final de la fila.
   const hints = (g) => (panelFrom != null
     ? (row < QUESTIONS.length && QUESTIONS[row].multi
       ? [{ glyph: g.sides, label: "Recorrer" }, { glyph: g.select, label: "Marcar" }, { glyph: g.down, label: "Siguiente pregunta" }, { glyph: g.back, label: "Listo", end: true }]
       : [{ glyph: g.sides, label: "Elegir" }, { glyph: g.select, label: "Siguiente pregunta" }, { glyph: g.back, label: "Listo", end: true }])
     : onTabs ? [{ glyph: g.right, label: "Desliza y guarda" }, { glyph: g.down, label: "Volver" }, { glyph: g.back, label: "Atrás", end: true }]
-    : [picks.length > 0 && { glyph: g.sides, label: "Otra" }, canReroll() && { glyph: g.alt, label: "Otras tres" }, { glyph: g.section, label: "Desliza y guarda" },
-      current() && { glyph: g.menu, label: "Opciones" }, { glyph: g.back, label: "Atrás", end: true }]).filter(Boolean);
+    : [picks.length > 0 && { glyph: g.sides, label: "Otra" }, current() && { glyph: g.alt, label: "Ficha", offscreen: true }, // el botón lo dice
+      current() && { glyph: g.options, label: "Opciones" }, { glyph: g.section, label: "Desliza y guarda" },
+      { glyph: g.back, label: "Atrás" }, { glyph: g.menu, label: "Menú", end: true, collapsible: true }]).filter(Boolean);
 
   return { el, open, close, handle, hints, notToday, notInterested,
     get isOpen() { return !el.hidden && !el.classList.contains("screen--leaving"); } };

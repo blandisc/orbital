@@ -56,12 +56,15 @@
   max-width: var(--measure-text); margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--type-body); font-weight: var(--type-body-weight); line-height: var(--leading-relaxed);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
+/* El renglón de datos parte entre datos, nunca a la mitad de uno (QA 7 dic 2026: «Visto hace 18 h» se salía por un lado con
+   letra muy grande; como el iPhone): cada dato va con su «·» delante y, si no cabe, baja entero al siguiente renglón. */
 .hero__facts {
-  display: flex; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; max-width: 100%; align-items: center; gap: var(--space-2) var(--space-2);
+  display: flex; flex-wrap: wrap; white-space: nowrap; max-width: 100%; align-items: center; gap: 0 var(--space-2);
   min-height: 1.5rem; color: var(--color-text-muted); font-size: var(--type-body); font-weight: var(--type-body-weight);
   font-variant-numeric: tabular-nums;
 }
 .hero__fact-sep { opacity: var(--opacity-faint); }
+.hero__fact-pair { display: inline-flex; align-items: center; gap: var(--space-2); }
 .hero__fact--warning { color: var(--color-warning); }
 .hero__fact--favorite { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-favorite); }
 .hero__fact--favorite .icon { width: var(--icon-sm); height: var(--icon-sm); }
@@ -102,13 +105,28 @@
 .hero--steady .hero__content { flex: 0 1 auto; max-height: none; }
 .hero--steady .hero__content > .hero__title { flex-shrink: 1; min-height: calc(var(--type-hero) * var(--leading-tight)); } /* sin logo, el nombre cede igual */
 .hero--steady .hero__title { height: 6rem; margin: var(--space-2) 0 var(--space-4); display: -webkit-box; align-content: end; }
-/* Un nombre largo sin logo (un puesto del Top 10 sin póster, T10-1 B) no cabe en dos renglones en esa caja: asomaba la punta del
-   segundo. Va en uno, con «…» (completo en su tarjeta y en la búsqueda). */
-.hero--steady .hero__title--long { display: block; white-space: nowrap; text-overflow: ellipsis; }
+/* Un nombre largo sin logo (un puesto del Top 10 sin póster, T10-1 B; «Guerra y paz, Parte I: Andrei Bolkonsky») va en dos
+   renglones un paso más chico (`title`); si aun así no cabe, se corta en palabra entera (hero.js · fitLines). Antes iba en uno
+   con «…» a media palabra («Andr…», QA 7 dic 2026). */
+.hero--steady .hero__title--long { font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); }
+/* Los botones nunca a medias (hero.js · fitControls): si no caben, primero se va el renglón de datos y, si aun así no, los
+   botones enteros (el pie dice lo que hacían). */
+.hero--no-facts .hero__facts { display: none; }
+.hero--no-buttons .hero__row { display: none; }
 .hero--steady .hero__facts:empty::before { content: "\200b"; } /* sin datos: el renglón queda, vacío */
 :is([data-text-size="large"], [data-text-size="xlarge"]) .hero--steady :is(.hero__logo, .hero__title) { height: 5rem; margin: var(--space-2) 0; }
+/* Con una fila de fechas al frente («Lo nuevo de lo tuyo», «Llega pronto»: más altas, tokens.css · --row-height-timeline) el
+   destacado cede lo de su nombre: un renglón, un paso menos de letra (`title`) y menos aire (QA 7 dic 2026: con letra muy grande se cortaban sus botones). */
+.hero--steady:has(~ .shelf .shelf__row--current:is(.shelf__row--timeline, .shelf__row--coming)) .hero__title { height: auto; -webkit-line-clamp: 1; margin: var(--space-1) 0;
+  min-height: calc(var(--type-title) * var(--leading-tight)); font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); }
+.hero--steady:has(~ .shelf .shelf__row--current:is(.shelf__row--timeline, .shelf__row--coming)) .hero__logo { margin: var(--space-1) 0; min-height: var(--space-8); }
+.hero--steady:has(~ .shelf .shelf__row--current:is(.shelf__row--timeline, .shelf__row--coming)) .hero__kinds { margin-bottom: var(--space-2); }
+.hero--steady:has(~ .shelf .shelf__row--current:is(.shelf__row--timeline, .shelf__row--coming)) .hero__row { margin-top: var(--space-1); }
+.hero--steady:has(~ .shelf .shelf__row--current:is(.shelf__row--timeline, .shelf__row--coming)) { padding-bottom: var(--space-2); }
 /* Todo · Películas · Series (pestañas de texto) arriba del porqué, como la franja del Inicio del iPhone. */
-.hero__kinds { display: flex; align-items: center; align-self: flex-start; flex-shrink: 0; gap: var(--space-1); margin: 0 0 var(--space-2); } /* la primera pestaña ya lleva su texto al margen (ui.css, M2) */
+/* De las pestañas al porqué del destacado, el aire entre piezas de los demás destacados (--space-6; QA 7 dic 2026: con --space-2
+   quedaba apretado a ~25 px). Si no cabe, cede el logo (abajo). */
+.hero__kinds { display: flex; align-items: center; align-self: flex-start; flex-shrink: 0; gap: var(--space-1); margin: 0 0 var(--space-6); } /* la primera pestaña ya lleva su texto al margen (ui.css, M2) */
 /* D5-A: después de las pestañas, Guardado, Colecciones y Filtro avanzado como íconos (lo que antes vivía en ☰). Una rayita los
    separa: las pestañas cambian lo que ves; los íconos abren otra pantalla. */
 .hero__kinds-gap { flex: none; align-self: stretch; margin: var(--space-2) var(--space-2); box-shadow: var(--rule-start) var(--color-hairline-strong); }

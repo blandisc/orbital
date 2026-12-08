@@ -79,6 +79,21 @@ def runtime_minutes(text) -> int | None:
     return int(bare[1]) or None if bare else None
 
 
+# Una serie dice lo que dura un episodio, nunca toda (docs/ios-interfaz.md; el iPhone, `CinemetaParsing.episodeMinutes`, c49df3ef):
+# Cinemeta manda en `runtime` la serie completa en algunas miniseries («Orgullo y prejuicio», 327 min).
+SERIES_RUNTIME_MAX = 150
+
+
+def episode_minutes(runtime, videos=None, *, series: bool = True) -> int | None:
+    """Lo que dura un episodio. Más de `SERIES_RUNTIME_MAX` en una serie es la serie completa: se reparte entre sus episodios
+    sin los especiales (temporada > 0; 327 / 6 = 54); si no se sabe cuántos son, no hay duración. Una película, tal cual."""
+    minutes = runtime_minutes(runtime)
+    if not series or not minutes or minutes <= SERIES_RUNTIME_MAX:
+        return minutes
+    episodes = sum(1 for v in videos or [] if isinstance(v, dict) and isinstance(v.get("season"), int) and v["season"] > 0)
+    return round(minutes / episodes) if episodes else None
+
+
 # «Qué tan buena» de Decide por mí (Fernando, 3 dic 2026: como el iPhone; DecideModel.ratingSteps · letterboxdSteps).
 RATING_STEPS = (6.0, 7.0, 8.0)  # IMDb
 LETTERBOXD_STEPS = (3.0, 3.5, 4.0)  # estrellas de Letterboxd, solo películas
@@ -156,6 +171,44 @@ def choose(pool: list[dict], *, time: str, mood: str | None = None, kind: str | 
     rng.shuffle(rest)
     return pick(following + rest, time=time, mood=mood, genres=genres, details=details, count=count, arrange=arrange,
                 closest=closest)
+
+
+def count_fitting(pool: list[dict], *, time: str | None, mood: str | None = None, genres: set[str] | None = None,
+                  exclude: set[str] | frozenset[str] = frozenset(), details: dict[str, dict] | None = None) -> int:
+    """Cuántas cumplirían (las mismas reglas que `choose`): del ánimo o los géneros y, con `time`, que quepan; sin `time`
+    («Cualquier duración»), todas. Para «Nada con…» (DF, Fernando, 7 dic 2026, como `DecideModel.relaxations` del iPhone):
+    cuántas abre quitar un filtro, con lo que ya hay (sin pedir nada nuevo)."""
+    details = details or {}
+    genres = {normalized(g) for g in genres or ()}
+    seen: set[str] = set()
+    n = 0
+    for item in pool:
+        imdb = item.get("meta_id")
+        if not imdb or imdb in seen or imdb in exclude or item.get("kind") not in ("movie", "series"):
+            continue
+        seen.add(imdb)
+        d = details.get(imdb, {})
+        if not matches(item.get("genres") or d.get("genres") or [], mood, genres):
+            continue
+        if time is None or fits(item.get("runtime") or d.get("minutes"), time):
+            n += 1
+    return n
+
+
+def relaxations(pool: list[dict], *, time: str, chosen: bool, mood: str | None, genres: set[str] | None,
+                exclude: set[str] | frozenset[str], details: dict[str, dict] | None) -> list[dict]:
+    """Nada cumple: qué filtro quitar (u otro tiempo) y con cuántas quedarías; los dos que más abren (como el iPhone). Solo lo
+    que se puede contar con lo que ya hay: el tiempo y el ánimo (el tipo y «Qué tan buena» pedirían red nueva)."""
+    out = []
+    if chosen:
+        for t in (*TIMES, "any"):
+            if t != time:
+                out.append({"what": "time", "value": t, "count": count_fitting(pool, time=None if t == "any" else t, mood=mood,
+                                                                              genres=genres, exclude=exclude, details=details)})
+    if mood:
+        out.append({"what": "mood", "value": "", "count": count_fitting(pool, time=time if chosen else None, mood=None, genres=genres,
+                                                                        exclude=exclude, details=details)})
+    return sorted((r for r in out if r["count"] > 0), key=lambda r: -r["count"])[:2]
 
 
 def pick(order: list[dict], *, time: str, mood: str | None = None, genres: set[str] | None = None,

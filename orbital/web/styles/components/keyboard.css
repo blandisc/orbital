@@ -11,6 +11,8 @@
   transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-spring);
 }
 .keyboard__key .icon { width: var(--icon-md); height: var(--icon-md); }
+.keyboard__key { min-width: 0; overflow: hidden; }
+.keyboard__key--bare .glyph { display: none; } /* no cabe con su atajo: lo dice el pie (keyboard.js · fitKeys) */
 .keyboard__key:hover { background: var(--color-glass-hover); }
 .keyboard__key:active { transform: scale(var(--press-scale)); }
 .keyboard__key--wide { font-size: var(--type-body); font-weight: var(--type-body-weight); color: var(--color-text-muted); }

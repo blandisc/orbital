@@ -34,14 +34,14 @@ test("opciones de un juego favorito y sin alternativas", () => {
 
 test("menú ☰: solo el sistema (D5-A); lo técnico en Ajustes → Mantenimiento", () => {
   const basic = mainMenu({ running: null, hiddenCount: 0 });
-  assert.deepEqual(basic.options.map((o) => o.label), ["Panel rápido", "Jugadores", "Ajustes", "Apagar"]);
+  assert.deepEqual(basic.options.map((o) => o.label), ["Panel rápido", "Buscar", "Decide por mí", "Jugadores", "Ajustes", "Apagar"]);
   assert.deepEqual(mainMenu({ running: null, hiddenCount: 0, alexa: true }).options.map((o) => o.label),
-    ["Panel rápido", "Jugadores", "Lo que puedes decir", "Ajustes", "Apagar"]);
+    ["Panel rápido", "Buscar", "Decide por mí", "Jugadores", "Lo que puedes decir", "Ajustes", "Apagar"]);
   const full = mainMenu({ running: { title: "Zelda", managed: true }, hiddenCount: 3 });
   assert.deepEqual(full.options.map((o) => o.label),
-    ["Volver a Zelda", "Panel rápido", "Cerrar Zelda", "Mostrar juegos ocultos", "Jugadores", "Ajustes", "Apagar"]);
+    ["Volver a Zelda", "Panel rápido", "Buscar", "Decide por mí", "Cerrar Zelda", "Mostrar juegos ocultos", "Jugadores", "Ajustes", "Apagar"]);
   // Volver a lo abierto (Home en el mando) siempre tiene su camino en ☰: el pie no siempre lo enseña (tres pistas).
-  assert.deepEqual(full.options[0], { icon: "play", label: "Volver a Zelda", hint: "Home en el mando", command: { type: "resume" } });
+  assert.deepEqual(full.options[0], { icon: "play", label: "Volver a Zelda", hint: "También con Home", keyHint: true, command: { type: "resume" } });
   // Un juego de Steam (no gestionado por Orbital) no se puede cerrar desde aquí.
   assert.ok(!mainMenu({ running: { title: "Hades", managed: false } }).options.some((o) => o.label === "Cerrar Hades"));
   // Ajustes: siete categorías en el riel; lo técnico en Sistema, lo de tus juegos en Jugar.
@@ -610,6 +610,7 @@ test("jugadores: quién es quién; con un juego de Switch, reiniciar con estos j
   assert.ok(!gc.options.some((o) => o.command.type === "players-restart-confirm")); // Dolphin lo toma solo
   assert.deepEqual(playerMenu({ slot: 0, name: "Legion Go", player: 2 }).options[0].command, { type: "player-first", slot: 0 });
   assert.equal(playersMenu({ players: [], game: null }).options[0].label, "No hay controles conectados");
+  assert.equal(playersMenu({ players: [], game: null }).options[0].info, true); // solo informa: el foco no se queda en algo que no hace nada (QA 7 dic 2026)
 });
 
 test("Emuladores: la versión de Eden se elige con A o ◀/▶ y luego se ofrece instalarla", async () => {

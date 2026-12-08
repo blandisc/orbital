@@ -54,16 +54,18 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
     impressions.opened(item.meta_id);
     onTitle?.(titleOf(item));
   };
+  // Sin el mosaico (no llegó: el error con «Reintentar» al centro) la banda no sale: se encimaba con el aviso (QA 7 dic 2026).
+  const bandShown = () => !!band && !(failed && !data);
   function renderBand() {
-    bandBox.hidden = !band;
-    el.classList.toggle("foryou--band", !!band);
-    if (!band) return mount(bandBox);
+    bandBox.hidden = !bandShown();
+    el.classList.toggle("foryou--band", bandShown());
+    if (!bandShown()) return mount(bandBox);
     if (!el.hidden && !el.classList.contains("is-parked")) impressions.shown("band", bandItems().map((i) => i.meta_id)); // F0
     mount(bandBox, TonightBand(band, { focused: bandAt,
       onPick: (i) => enterBand(i), onTitle: () => openPart(Math.max(0, bandAt)) }));
   }
   function enterBand(i = null) {
-    if (!band) return false;
+    if (!bandShown()) return false;
     mosaic.wake();
     bandAt = i ?? 0;
     mosaic.away(true);
@@ -130,8 +132,10 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
       if (mine === loads && !data) {
         // C5: qué pasó y qué no se perdió, con «Reintentar» que lo vuelve a pedir (A o el botón), no «Vuelve a entrar».
         failed = true;
+        // «Reintentar» es lo único que se puede hacer: lleva el foco (A lo hace) y el pie lo dice.
         mount(notice, ErrorState({ title: "No pude traer Explorar", text: "Tus juegos y tus listas siguen aquí. Revisa tu internet y vuelve a intentarlo.",
-          glyph: glyphs().select, onRetry: () => load({ force: true }), className: "foryou__message" }));
+          glyph: glyphs().select, onRetry: () => load({ force: true }), className: "foryou__message", focused: true }));
+        renderBand();
         onChange?.();
       }
     }).finally(() => { if (mine === loads) loading = null; });
@@ -195,7 +199,7 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
   /** Pistas del pie. */
   function hints(g) {
     const end = { glyph: g.menu, label: "Menú", end: true, collapsible: true }; // como en todas las pantallas base (las secciones ya las enseña la barra de arriba)
-    if (!data) return [failed && { glyph: g.select, label: "Reintentar", offscreen: true }, end].filter(Boolean); // el botón ya lo dice
+    if (!data) return [failed && { glyph: g.select, label: "Reintentar" }, end].filter(Boolean); // el botón enfocado y el pie lo dicen
     const decide = onDecide && { glyph: g.alt, label: "Decide por mí" }; // D5-A: la entrada de Explorar, siempre a la vista
     const pages = String(g.page || "").split(" ");
     // En la banda manda la banda (antes el pie seguía en «Explorar» si el mosaico estaba en ambiente).

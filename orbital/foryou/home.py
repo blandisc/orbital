@@ -297,7 +297,8 @@ class _Home(_Shelves):
                 except (TypeError, ValueError):
                     score = None
                 return {"genres": list(meta.get("genres") or meta.get("genre") or []),
-                        "minutes": decide_api.runtime_minutes(meta.get("runtime")), "rating": score}
+                        "minutes": decide_api.episode_minutes(meta.get("runtime"), meta.get("videos"), series=kind == "series"),
+                        "rating": score}
             return imdb, self.cache.get(f"decide:{imdb}", SLOW_TTL, load) or {}
 
         return dict(pools.DETAILS.map(one, items[:60], at_most=12))
@@ -486,6 +487,9 @@ class _Home(_Shelves):
                 break
             # Con la reserva a medias no salió nada (con filtros, lo que llegó no cumplía): se espera a la completa.
             reserve, partial = self._decide_pool(None), False
+        # DF (Fernando, 7 dic 2026, como el iPhone): nada cumple; cuántas abriría quitar cada filtro, con lo que ya hay.
+        relax = [] if picks else decide_api.relaxations(pool, time=time_choice, chosen=chosen, mood=mood, genres=set(genres or ()),
+                                                        exclude=exclude, details=details)
         details.update(self._decide_details([p for p in picks if p["meta_id"] not in details]))
         out = []
         for p in picks:
@@ -493,7 +497,7 @@ class _Home(_Shelves):
             minutes = p.get("runtime") or d.get("minutes")
             out.append({**p, "minutes": minutes, "imdb_rating": d.get("rating"), "genres": p.get("genres") or d.get("genres") or [],
                         "fits": anytime or decide_api.fits(minutes, time_choice)})  # ¿cabe? (si no, es de las más cortas)
-        return {"time": "any" if anytime else time_choice, "mood": mood, "kind": kind, "picks": out,
+        return {"time": "any" if anytime else time_choice, "mood": mood, "kind": kind, "picks": out, "relax": relax,
                 "rating": rating, "letterboxd": letterboxd, "fame": fame, "awards": awards,
                 "sources": sorted(sources)}
 

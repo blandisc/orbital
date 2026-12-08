@@ -1,7 +1,7 @@
 /**
  * Los avisos de la primera vez (F3, Fernando, 3 nov 2026; como `LearnModel.CoachID` y `LearnCoach` del iPhone): la primera
  * vez que entras a algo propio de Orbital, un aviso dice qué hace. Cada uno sale una sola vez, uno por arranque, nunca si
- * ya usaste la función, y «Saltar avisos» (☰ o tocándolo) los apaga todos. Ajustes › Aprende › «Volver a ver los avisos»
+ * ya usaste la función, y «Saltar avisos» (Y o tocándolo) los apaga todos. Ajustes › Aprende › «Volver a ver los avisos»
  * los regresa.
  *
  * Distinto a propósito: en la TV es el aviso de siempre (abajo, sin velo ni anillo), porque el foco del mando ya señala lo

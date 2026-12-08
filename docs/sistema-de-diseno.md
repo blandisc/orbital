@@ -124,7 +124,7 @@ Una medida para cada cosa, repetida en toda la app, en la TV y en el iPhone:
 | Esquina de tarjeta: pósters, tarjetas, hojas, menús | `--radius-lg` (antes también `--radius-xl` y `--radius-2xl`) | `DS.Radius.lg` … `.xxl` | 1rem · 16 pt |
 | Lo redondo | `--radius-pill` | `DS.Radius.pill` | cápsula |
 | Entre secciones | `--layout-between-sections` | `DS.Layout.betweenSections` | 2rem · 32 pt |
-| Alto de fila | `--row-height` | — | uno para todas las filas |
+| Alto de fila | `--row-height`; las de fechas, `--row-height-timeline` («Lo nuevo de lo tuyo») y `--row-height-coming` («Llega pronto») | — | uno por tipo de fila (QA 7 dic 2026: la línea del día y el episodio no cabían en el de todas) |
 
 Los nombres viejos se quedan como alias para no tocar cada componente, pero solo valen esas dos medidas. Las esquinas
 de adentro (`--radius-inner-*`, abajo) y los dibujos de aparatos (`ds-exception`) siguen aparte.
@@ -194,6 +194,18 @@ Trakt y Stremio, Actualizar Orbital, y el reproductor (reproduciendo, en pausa, 
 Las pantallas que recorre la prueba de texto partido: las cinco secciones, la ficha de un juego, el mazo, Decide por mí, el Filtro
 avanzado, Colecciones, Panel rápido, Jugadores, Buscar con resultados y las siete categorías de Ajustes, en la tele y en la Legion Go
 con la letra más grande.
+
+### Revisión pantalla por pantalla (QA, 7 dic 2026)
+
+| Regla | Dónde vive | Prueba |
+|---|---|---|
+| **Un error de pantalla lleva el foco en «Reintentar»** y el pie lo dice: Explorar, Películas y series y TV en vivo sin poder cargar (`ErrorState({ focused: true })`; antes no había nada enfocado, los esqueletos de Películas y series se quedaban para siempre y la banda «Para esta noche» se encimaba con el aviso). Sin nada enfocado, el destacado queda vacío (no «Orbital» ni el logo de lo último que mostró) | `ui.js · ErrorState`, `foryou.js`, `shelf.js · setRows({ error })`, `tv.js`, `main.js · emptyFor` | `tv.test.mjs`; humo |
+| **☰ dice los atajos del mando** que valen desde cualquier sección: «Buscar · También con ⧉/S», «Decide por mí · También con R3/D», «Volver a… · También con Home/Ctrl Inicio» (regla de las cuatro superficies) | `menus.js · mainMenu({ glyphs })` | `menu-paths.test.mjs` |
+| **La acción de un aviso va en Y** («Ver» de «Tu consola», «Renovar», «Saltar avisos»), como «Reintentar» y «Deshacer»: ☰ siempre es el menú. En Películas y series el aviso baja un piso y no tapa las pestañas | `main.js · offerToastAction`, `toast.css` | — |
+| **El dato bajo un póster de cuadrícula** va hasta en dos renglones, el nombre guarda sus dos (los datos de una fila quedan a la misma altura) y todo nombre o dato que no cabe se achica y luego se corta en palabra entera, soltando primero los datos del final enteros («Bajando en la nube · 42 %», no «… · Lo…») | `card.js`, `card.css`, `ui.js · fitLines`, `--caption-room-titled` (cuatro renglones) | humo · `test_long_titles_are_never_cut` (títulos como los de la tele) |
+| **Las filas con fechas** tienen su alto: el día se ve también en la enfocada (sube con ella), nunca se monta en el título, el episodio de abajo no lo toca el fundido ni la señal del grupo siguiente; con una de ellas al frente el destacado cede (un renglón, letra `title`, menos aire) y nunca sus botones. La fecha de «Llega pronto» no pasa del ancho de su póster | `tokens.css · --row-height-timeline`, `--row-height-coming`, `shelf.css`, `entradas.css`, `hero.css` | humo · `test_g8_dated_rows_keep_their_lines`, `test_g8_nothing_of_the_focused_row_goes_under_the_cue` |
+| La ayuda de Ajustes y la de Buscar se leen enteras: con letra grande pasan a dos renglones | `settings.css`, `search.css` | humo · `test_no_text_is_cut_in_half` |
+| En Ajustes (AJ-A, Fernando, 7 dic 2026): en un renglón con valor ← y → lo cambian; en uno que abre algo ← regresa al riel; B siempre regresa; el pie dice qué hace ← en cada renglón | `settings.js` | — |
 
 ### Juegos, TV en vivo y conectar (JT, 25 nov 2026)
 

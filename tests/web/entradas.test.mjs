@@ -56,7 +56,8 @@ test("SG-B: la saga dice una frase tuya, limpia el «Colección» y enseña siem
   assert.doesNotMatch(entradas, /Ver la que sigue|vistas`|saga-cover/);
   const home = web("js/components/home.js");
   assert.match(home, /targets\.set\(`saga:\$\{i\}`, \{ kind: "item", item, play: following \}\)/); // A pone la que sigue
-  assert.match(web("js/app/home-screen.js"), /if \(action === "select" && target\.play\) return launch\(target\.play\);/);
+  // A reproduce la que sigue (QA 7 dic 2026: `launch` de una película del catálogo abría su ficha, lo mismo que X).
+  assert.match(web("js/app/home-screen.js"), /if \(action === "select" && target\.play\) \{[\s\S]{0,120}return watch\(\{ kind: "movie", id: next\.meta_id, video_id: next\.meta_id/);
   assert.match(web("js/core/hints.js"), /target\?\.kind === "item" && play/); // el pie lo dice
   // Nunca dos entradas especiales juntas: Mi lista entre la saga y el momento (o el momento al final).
   assert.ok(home.indexOf('key: "saga"') < home.indexOf('key: "mine"') && home.indexOf('key: "mine"') < home.indexOf('key: "moment"'));
@@ -166,4 +167,19 @@ test("ArtFrame: el marco toma los colores del arte, con un solo filo de dos tono
   assert.match(css, /box-shadow: 0 0 var\(--art-frame-glow\)/);
   assert.doesNotMatch(css, /animation|@keyframes/); // Orbital ligera: nada se mueve solo
   assert.match(web("js/components/art-frame.js"), /artPalette\(art, tone\)/);
+});
+
+// QA 7 dic 2026: en «Lo nuevo de lo tuyo» el día nunca pasa del ancho de su póster; si uno de la fila no cabe, toda la fila va en
+// la forma corta (shelf.js · shortDays), así nunca salen «9:00 p. m.» y «9 p. m.» o «Viernes 11» y «Mié 9» juntos.
+test("la forma corta de un día: «Mié 9», «9 p. m.»; «Hoy» y «Mañana» igual", async () => {
+  const { shortWhen } = await import("../../orbital/web/js/components/shelf.js");
+  assert.equal(shortWhen("Miércoles 9"), "Mié 9");
+  assert.equal(shortWhen("Viernes 11"), "Vie 11");
+  assert.equal(shortWhen("Sábado 15"), "Sáb 15");
+  assert.equal(shortWhen("9:00 p. m."), "9 p. m.");
+  assert.equal(shortWhen("9:30 p. m."), "9:30 p. m.");
+  assert.equal(shortWhen("Mañana"), "Mañana");
+  assert.equal(shortWhen("Hoy"), "Hoy");
+  const src = web("js/components/shelf.js");
+  assert.match(src, /if \(!days\.some\(\(d\) => d\.clientWidth && d\.scrollWidth > d\.clientWidth \+ 1\)\) return;\s+for \(const d of days\)/); // toda la fila
 });

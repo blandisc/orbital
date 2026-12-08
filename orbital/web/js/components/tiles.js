@@ -128,6 +128,6 @@ export function ConsoleTile(system, { focusId, index = 0, onPress }) {
   h("span", { class: "tile--console__text" },
     // Regla 16: si aun así no cabe («GameCu…» en 1280), se achica antes de cortarse (clipped_text.js ya ve la «…», 4 dic 2026).
     fitLine(h("strong", { class: "tile--console__name", style: { "--name-chars": String(Math.max(8, [...system.name].length)) } }, system.name)),
-    h("span", { class: "tile--console__count" }, `${system.count} juego${system.count === 1 ? "" : "s"}`)));
+    fitLine(h("span", { class: "tile--console__count" }, `${system.count} juego${system.count === 1 ? "" : "s"}`)))); // regla 16: «116 juegos» con letra muy grande
 }
 

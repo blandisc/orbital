@@ -343,7 +343,7 @@ def test_no_text_is_cut_in_half(server, width, height, size):
             look("¿Qué vemos hoy?")
             page.keyboard.press("Escape")  # del mazo a Decide por mí
             page.wait_for_timeout(500)
-            page.keyboard.press("Escape")  # y de Decide a Explorar: ahí ☰ es del sistema (en Decide abre las opciones del título)
+            page.keyboard.press("Escape")  # y de Decide a Explorar (desde TD-A, ☰ también es el menú en Decide)
             page.wait_for_timeout(500)
             for sheet in ("Panel rápido", "Jugadores"):
                 page.keyboard.press("m")
@@ -400,6 +400,78 @@ if ((PerformanceObserver.supportedEntryTypes || []).includes("long-animation-fra
   }).observe({ type: "long-animation-frame" });
 }
 """
+
+# Títulos como los de la tele de Fernando (QA 7 dic 2026, recorrido con datos reales): la demo los trae cortos y no se veía que
+# el destacado, las tarjetas, Colecciones y el mosaico los cortaban con «…» a media palabra.
+LONG_TITLES = ("Guerra y paz, Parte I: Andrei Bolkonsky", "WWE Survivor Series: 2026 - Survivor Series: WarGames",
+               "The 25 Best Sci-Fi Movies of the 21st Century (So Far)", "STAR WARS Empire at War - Gold Pack",
+               "Monstruo: La historia de Ed Gein")
+
+
+def _lengthen(data, counter=None):
+    """Cambia los títulos (los que acompañan a un id) por los largos, en todo lo que contesta el servidor."""
+    counter = counter if counter is not None else [0]
+    if isinstance(data, dict):
+        for key, value in data.items():
+            if key in ("title", "name") and isinstance(value, str) and any(k in data for k in ("meta_id", "imdb", "id", "key")):
+                data[key] = LONG_TITLES[counter[0] % len(LONG_TITLES)]
+                counter[0] += 1
+            else:
+                _lengthen(value, counter)
+    elif isinstance(data, list):
+        for value in data:
+            _lengthen(value, counter)
+    return data
+
+
+@pytest.mark.parametrize(("width", "height", "size"), [(1920, 1080, "normal"), (1280, 720, "normal"), (1920, 1080, "xlarge"),
+                                                       (1280, 720, "xlarge")])
+def test_long_titles_are_never_cut(server, width, height, size):
+    """Con títulos largos de verdad, nada sale con la «…» del navegador ni partido: el destacado de Películas y series pasa a
+    dos renglones, las tarjetas, Colecciones y el mosaico de Explorar se achican y cortan en palabra entera (regla 16)."""
+    _set_text_size(server, size)
+
+    def longer(route):
+        res = fetch_retry(route)
+        try:
+            route.fulfill(response=res, json=_lengthen(res.json()))
+        except ValueError:
+            route.fulfill(response=res)
+    try:
+        with playwright.sync_playwright() as p:
+            browser = p.chromium.launch(channel=os.environ.get("ORBITAL_SMOKE_BROWSER") or None)
+            page = browser.new_page(viewport={"width": width, "height": height})
+            for path in ("**/api/foryou", "**/api/foryou/lists", "**/api/foryou/list/**", "**/api/foryou/collections**"):
+                page.route(path, longer)
+            cuts: dict[str, list] = {}
+
+            def look(name: str) -> None:
+                page.wait_for_timeout(900)
+                found = [c for c in page.evaluate(CLIPPED) if c.get("text") in LONG_TITLES or any(t[:12] in c.get("text", "") for t in LONG_TITLES)]
+                if found:
+                    cuts[name] = found
+            page.goto(f"{server}/?seccion=media")
+            ready(page)
+            page.wait_for_timeout(2500)
+            for row in range(6):
+                look(f"Películas y series · fila {row + 1}")
+                page.keyboard.press("ArrowDown")
+            page.goto(server)
+            ready(page)
+            page.keyboard.press("q")
+            page.wait_for_timeout(2200)
+            look("Explorar")
+            page.goto(f"{server}/?seccion=media")
+            ready(page)
+            page.wait_for_timeout(1500)
+            page.locator('.hero__kinds .pill[aria-label="Colecciones"]').click()
+            page.locator(".showcase__item, .showcase .empty-state").first.wait_for(timeout=10000)
+            look("Colecciones")
+            browser.close()
+    finally:
+        _set_text_size(server, "normal")
+    assert not cuts, f"Títulos largos cortados ({width}×{height}, letra {size}): {json.dumps(cuts, ensure_ascii=False)[:2500]}"
+
 
 # Topes en unidades de `calib` (PERF). En la Mac de desarrollo una unidad son ~2 ms: mover el foco cuesta ~2 unidades y el
 # tope de 50 unidades equivale a los 100 ms de siempre; un cuadro con 25 unidades de JavaScript (~50 ms) es uno trabado.

@@ -222,3 +222,19 @@ def test_platforms_first_never_moves_what_is_outside_ahead():
     assert order({f"tt{n}" for n in range(0, 12, 2)}) == ["1", "3", "0", "5", "7", "2", "9", "11", "4", "6", "8", "10"]
     assert order({f"tt{n}" for n in range(10)}) == ["10", "11", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
     assert motor.platforms_first(items, set()) is items
+
+
+def _series_minutes_solve(i):
+    """Una serie dice lo que dura un episodio, nunca toda (`duracion-serie.json`, el iPhone la corre igual)."""
+    videos = [{"season": s, "episode": e} for s, n in i["seasons"] for e in range(1, n + 1)]
+    minutes = decide_api.episode_minutes(i["runtime"], videos, series=i["series"])
+    return {"minutes": minutes, "fits": decide_api.fits(minutes, i["time"])}
+
+
+def test_a_series_says_what_one_episode_lasts():
+    data = load("duracion-serie")
+    assert len(data["cases"]) == 7
+    run_cases("duracion-serie", _series_minutes_solve)
+    by_name = {c["name"][:24]: c["expected"] for c in load("duracion-serie")["cases"]}
+    assert by_name["«Orgullo y prejuicio» (1"]["minutes"] == 54
+    assert by_name["Una serie de 400 min sin"]["minutes"] is None

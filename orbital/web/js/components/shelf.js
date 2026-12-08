@@ -9,7 +9,7 @@ import { Card, RankedCard } from "./card.js";
 import { CollectionCard, SourceBadge } from "./collection-card.js";
 import { DecideDoor } from "./decide.js";
 import { ComingCard } from "./entradas.js";
-import { Badge, EmptyState, Eyebrow, PosterSkeletons, SectionHead } from "./ui.js";
+import { Badge, EmptyState, ErrorState, Eyebrow, PosterSkeletons, SectionHead } from "./ui.js";
 import { ScrollCue } from "./scroll-cue.js";
 
 /** El ícono del rótulo de cada sección de tarjetas (en el azul de Orbital). */
@@ -20,6 +20,12 @@ const STAGE_PX = 640; // «Porque viste»: el panel mide --because-stage-width (
  * Filas de tarjetas. Muestra una fila a la vez (abajo, la señal con el nombre de la siguiente) y desplaza la
  * fila actual para que la tarjeta enfocada quede a la izquierda con una de contexto.
  */
+/** La forma corta de un día o una hora de «Lo nuevo de lo tuyo»: «Miércoles 9» → «Mié 9», «9:00 p. m.» → «9 p. m.» (los minutos
+ *  solo se van si son en punto); «Hoy», «Mañana» y lo demás, igual. */
+export function shortWhen(label) {
+  return String(label).replace(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo)(?=\s)/, (w) => w.slice(0, 3)).replace(/:00(?=\s*[ap]\.)/, "");
+}
+
 export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
   const rowsEl = h("div", { class: "shelf__rows" });
   // MN-A (Fernando, 27 nov 2026), como IN1-A en el Inicio: la fila siguiente ya no asoma desvanecida encima del pie; en su
@@ -103,12 +109,22 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
     return { el, show };
   }
 
+  /** El día nunca pasa del ancho de su póster (QA 7 dic 2026: «• Miércoles 9 • Viernes 11» se pegaban): si uno de la fila no cabe,
+   *  TODA la fila va en la forma corta («Mié 9», «9 p. m.»), así se lee pareja; nunca con «…» ni encimado, y sin achicar la letra. */
+  function shortDays(track) {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const days = [...track.querySelectorAll(".shelf__day")];
+      if (!days.some((d) => d.clientWidth && d.scrollWidth > d.clientWidth + 1)) return;
+      for (const d of days) d.lastElementChild.textContent = shortWhen(d.lastElementChild.textContent);
+    }));
+  }
+
   /** «Lo nuevo de lo tuyo» como en el iPhone: arriba el día con su punto (turquesa: ya salió; gris: viene), debajo del póster
    * su episodio, el arte de lo que viene apagado y, antes del primero de hoy, la marca «Hoy». */
   function Dated(item, card, todayMark) {
     const el = h("div", { class: ["shelf__dated", item.soon && "shelf__dated--soon", todayMark && "shelf__dated--today"] },
       todayMark && h("span", { class: "shelf__today", "aria-hidden": "true" }, Badge("Hoy", { className: "shelf__today-chip", plate: true })),
-      h("span", { class: "shelf__day" }, h("i", { class: "shelf__dot", "aria-hidden": "true" }), item.when_label),
+      h("span", { class: "shelf__day" }, h("i", { class: "shelf__dot", "aria-hidden": "true" }), h("span", {}, item.when_label)),
       card,
       // 6 dic 2026: el episodio va debajo del póster, nunca encima del arte (las placas «T4 E8» y «en 4 días» tapaban el nombre
       // impreso); cuánto falta ya lo dice el día de arriba.
@@ -140,6 +156,7 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
     // las primeras tarjetas de la fila) y lo relacionado a la derecha, que se recorre sin tapar el escenario.
     const seeds = row.stage ? Math.min(row.stage.seeds, els.length) : 0;
     const track = h("div", { class: "shelf__track", role: "group" }, els.slice(seeds));
+    if (row.timeline) shortDays(track);
     const stage = row.stage && Stage(row.stage, row.items.slice(0, seeds), els.slice(0, seeds), { more: els.length > seeds });
     const rest = stage && h("div", { class: "shelf__stage-rest" }, track);
     // Sin contador «1 / 3» (P-A, Fernando, 30 nov 2026): el foco ya dice dónde vas.
@@ -157,7 +174,8 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
       ? h("div", { class: "shelf__heading shelf__heading--section" },
         SectionHead(row.title, { level: "section", icon: SECTION_ICONS[row.group] || "grid" }))
       : h("h2", { class: "shelf__heading" }, logo, row.title, seal, reason);
-    const rowEl = h("div", { class: ["shelf__row", row.centered && "shelf__row--centered"] },
+    // Las filas con fechas (la línea del día arriba del póster y el episodio abajo) tienen su propio alto (shelf.css).
+    const rowEl = h("div", { class: ["shelf__row", row.centered && "shelf__row--centered", row.timeline && "shelf__row--timeline", row.coming && "shelf__row--coming"] },
       heading, stage ? h("div", { class: "shelf__stage-row" }, stage.el, rest) : track);
     // `measured`: el ancho de cada pieza se mide (el Top 10 con su cifra, la marca «Hoy» con su lugar), no se calcula del póster.
     return { rowEl, track, cards, els, dots, measured: !!row.ranked || !!row.timeline, centered: !!row.centered, seeds, rest, stage };
@@ -169,7 +187,9 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
   const same = (a, b) => a && a.length === b.length && a.every((row, i) => row.id === b[i].id && row.title === b[i].title
     && row.meta === b[i].meta && row.items.length === b[i].items.length && row.items.every((item, j) => item === b[i].items[j]));
 
-  function setRows(rows, { emptyTitle, emptyText, emptyAction = null, loading = false, popId } = {}) {
+  /** `error` ({ title, text, onRetry, glyph }): no llegaron las filas; el error del catálogo con «Reintentar» enfocado (QA 7 dic
+   *  2026: antes quedaban los esqueletos para siempre, sin aviso ni foco). */
+  function setRows(rows, { emptyTitle, emptyText, emptyAction = null, loading = false, error = null, popId } = {}) {
     cancelPrepare();
     if (rows.length && !popId && same(shown, rows)) return setFocus(focus.r, focus.c);
     shown = rows.length ? rows : null;
@@ -179,7 +199,9 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
       cueFor = undefined;
       rowsEl.style.transform = ""; // si estabas en la fila 3, el aviso quedaba fuera de pantalla
       // Cargando: la forma de las filas que vienen (esqueleto, como ShelfSkeleton del iPhone); vacía: su estado vacío.
-      mount(rowsEl, loading
+      mount(rowsEl, error
+        ? h("div", { class: "shelf__row shelf__row--current" }, ErrorState({ ...error, focused: true }))
+        : loading
         ? [0, 1].map((i) => h("div", { class: ["shelf__row", i === 0 && "shelf__row--current"], role: "status", "aria-label": emptyTitle },
           h("span", { class: "skeleton skeleton--heading", "aria-hidden": "true" }), h("div", { class: "shelf__track" }, PosterSkeletons(9))))
         : h("div", { class: "shelf__row shelf__row--current" }, EmptyState({ icon: "movie", title: emptyTitle, text: emptyText, action: emptyAction })));
@@ -240,7 +262,9 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
     focus = { r, c };
     if (!rowEls.length) return;
     if (!metrics) measure();
-    rowsEl.style.transform = `translateY(${-r * metrics.rowHeight}px)`;
+    // Cada tipo de fila mide lo suyo (las de fechas, más: QA 7 dic 2026), así que se sube hasta donde empieza la fila, no r × alto.
+    const top = rowEls[r] ? rowEls[r].rowEl.offsetTop - rowEls[0].rowEl.offsetTop : r * metrics.rowHeight;
+    rowsEl.style.transform = `translateY(${-top}px)`;
     const before = applied?.r < rowEls.length ? applied : null;
     if (!before) rowEls.forEach((_, index) => paintRow(index, r, c));
     else if (before.r === r) paintRow(r, r, c, [...new Set([before.c, c])]);

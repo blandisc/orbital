@@ -24,6 +24,12 @@
    más una cápsula de vidrio (control-height y su space-1 por lado); el aviso queda a space-3 de él. */
 body[data-view="games"]:not([data-game-page]) .toast {
   top: calc(var(--status-room) + var(--space-2) + var(--control-height) + 2 * var(--space-1) + var(--space-2)); }
+/* En Películas y series, bajo la barra van «Todo · Películas · Series» y las puertas (Colecciones, Búsqueda avanzada): el aviso
+   baja un piso, como en Juegos, y queda bajo ellas (QA 7 dic 2026: «Tu consola» tapaba «Colecciones» y «Búsqueda avanzada»). */
+body[data-view="rows"] .toast { top: calc(var(--status-room) + var(--space-4) + var(--pill-height) + var(--space-4)); }
+/* Una lista (Biblioteca, Mi lista, una colección): sin barra arriba, el aviso sube al renglón de su título, a la derecha, y no tapa
+   los pósters (QA 7 dic 2026: «Guardado vive en Trakt» tapaba la primera fila con letra muy grande). */
+body:has(.list-screen:not([hidden])) .toast { top: calc(var(--space-6) + var(--safe-y)); }
 /* Dos renglones o portada: menos redonda (una píldora alta se ve rara). */
 .toast--two-line { border-radius: var(--radius-lg); }
 
@@ -77,9 +83,10 @@ body[data-view="games"]:not([data-game-page]) .toast {
 .toast__body { display: grid; gap: 0; min-width: 0; padding-block: var(--space-1); line-height: var(--leading-title); }
 /* El título cabe en dos renglones si hace falta (un nombre largo de juego): nunca se corta con «…». */
 .toast__title { font-weight: var(--weight-semibold); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* El detalle, hasta tres renglones: con letra muy grande en 1280 uno de dos terminaba en «…» (QA 7 dic 2026). */
 .toast__detail {
   color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight);
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
 }
 
 /* La acción, como el «Ver ›» del iPhone: en el color de acento, con el botón del mando que la hace. */

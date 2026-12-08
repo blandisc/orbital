@@ -70,3 +70,25 @@ test("DE1: «Cualquier duración», sin prometer que cabe; con una o dos, sin «
   const api = read("orbital/web/js/core/api.js");
   assert.ok(api.includes('"/api/foryou/dismiss/undo"') && api.includes('"/api/foryou/decide/skip/undo"'));
 });
+
+// DF (Fernando, 7 dic 2026, como el iPhone): sin nada que quepa, «Nada con …», «Prueba quitando un filtro.» y los dos filtros
+// que más abren con cuántas («Con 1 h · 3», «Cualquier duración · 12», «Cualquier ánimo · 5»).
+test("DF: «Nada con 30 min + Ligero» y cada filtro que se puede quitar con cuántas abre", async () => {
+  const { nothingWith, relaxLabel } = await import("../../orbital/web/js/components/decide.js");
+  assert.equal(nothingWith({ time: "short", mood: "light", kind: "", rating: "", sources: "imdb,trakt", letterboxd: "", fame: "", awards: "" }), "Nada con 30 min + Ligero");
+  assert.equal(relaxLabel({ what: "time", value: "hour", count: 3 }), "Con 1 h · 3");
+  assert.equal(relaxLabel({ what: "time", value: "any", count: 12 }), "Cualquier duración · 12");
+  assert.equal(relaxLabel({ what: "mood", value: "", count: 5 }), "Cualquier ánimo · 5");
+  const src = read("orbital/web/js/components/decide.js");
+  assert.match(src, /"Prueba quitando un filtro\."/);
+});
+
+// TD-A (Fernando, 7 dic 2026): las teclas de «Decide por mí» como en el resto de Orbital: X la ficha, Y Opciones, ☰ el menú.
+test("TD-A: en Decide X es la ficha, Y Opciones y ☰ el menú; «Otras tres» sin tecla", () => {
+  const src = read("orbital/web/js/components/decide.js");
+  assert.match(src, /if \(action === "menu"\) return false;/);
+  assert.match(src, /if \(action === "alt"\) \{ const p = current\(\); if \(p\) onPick\?\.\(p\);/);
+  assert.match(src, /if \(action === "options"\) \{ const p = current\(\); if \(p && onOptions\) onOptions\(p\);/);
+  assert.match(src, /Button\(\{ label: "Ficha", glyph: g\.alt/);
+  assert.doesNotMatch(src, /glyph: g\.alt, label: "Otras tres"/);
+});

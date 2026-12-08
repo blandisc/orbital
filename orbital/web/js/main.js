@@ -78,6 +78,7 @@ import { captureErrors, createErrorReporter } from "./core/errors.js";
 const reportError = createErrorReporter({ send: (entries) => api.traceInput(entries) });
 captureErrors(window, reportError);
 
+let curationFailed = false; // Para ti no contestó y no había filas: Películas y series enseña el error con «Reintentar»
 const state = createState();
 // La Gamepad API no enseña el mando hasta la primera pulsación: se arranca con la última forma de
 // usarla (o con el mando, que es lo normal en la TV), no con teclas de teclado que nadie tiene.
@@ -112,7 +113,10 @@ const ui = {
   backdrop: createBackdrop(),
   status: createStatusBar({ onBrand: () => handleAction("menu"), onSection: (id) => goToSection(id), onSearch: () => openSearch(), onAlexa: () => runCommand({ type: "alexa-menu" }), onPads: () => runCommand({ type: "players" }) }),
   hero: createHero({ onAction: (action) => handleAction(action), onKind: (value) => runCommand({ type: "media-filter", value }),
-    onTool: (id) => runCommand(MEDIA_TOOLS.find((t) => t.id === id).command) }),
+    onLayout: () => renderHints(), // sin lugar para sus botones, el pie los dice
+    // R2-9 también con el mouse o el dedo (QA 7 dic 2026): al cerrar lo que abrió, el foco regresa a ese ícono (el toque lo
+    // había quitado de las pestañas y Esc caía en la fila, cada vez en otro lugar).
+    onTool: (id) => { focusTool(id); return runCommand(MEDIA_TOOLS.find((t) => t.id === id).command); } }),
   home: createHome({
     // Buscar, Alexa y los controles (arriba) también se alcanzan con ↑
     outside: () => [ui.status.searchButton, ui.status.alexaButton, ui.status.padsButton],
@@ -364,7 +368,7 @@ const ui = {
 // Inicio (app/home-screen.js): «A continuación», Mi lista y Tus consolas, el destacado que sigue al foco y sus botones.
 const { renderHome, loadAiring, homeFocused, homeActivate, handleHome } = createHomeScreen({ state, ui, glyphs, inHome,
   getLists: () => mediaLists, getItems: () => mediaItems, traktLinked: () => traktLinked(), renderHints, runCommand, goToSection,
-  stepSection, openSearch, openTitle, openMenu, launch: (...args) => launch(...args), loadLibrary, wantConsole: (id) => { wantedConsole = id; } });
+  stepSection, openSearch, openTitle, openMenu, launch: (...args) => launch(...args), watch: (...args) => watch(...args), loadLibrary, wantConsole: (id) => { wantedConsole = id; } });
 
 // Con el dedo no hay botón B ni ☰: «Atrás» sobre las vistas encima y «Menú» en las pantallas de siempre.
 const { back: touchBack, menu: touchMenu } = createTouchBack({ onBack: () => handleAction("back"), onMenu: () => handleAction("menu") });
@@ -582,11 +586,13 @@ function renderHints() {
     stage: state.section === "media" ? stageSide(state.rows[r], c) : null,
     running: state.running?.managed ? state.running : null,
     rows: state.rows.length,
-    heroButtons: !!item, // el héroe enseña los botones de lo enfocado
+    heroButtons: !!item && ui.hero.buttonsShown, // el héroe enseña los botones de lo enfocado (si caben enteros; si no, el pie)
+    options: !!item && !ui.hero.buttonsShown && item.source !== "genre" && item.source !== "collection" && item.source !== "coming",
     kinds: state.section === "media" ? (kindFocus != null ? "on" : r === 0 ? "above" : null) : null, // T5
     kindAction: kindAction(), // D5-A: «Mostrar» en una pestaña; en un ícono, su nombre («Guardado»)
     status: kindFocus == null && item?.state_big ? item.state_label : null, // T9: el estado de un pedido, con palabras
     remind: item?.source === "coming" && item.coming.imdb ? remindAction(item) : null, // EN5: la campana, con Y
+    retry: state.section === "media" && !state.rows.length && curationFailed, // el error de Películas y series: A reintenta
   }));
 }
 
@@ -735,7 +741,7 @@ function warnDebridExpiry(settings) {
   api.setSettings({ rd_expiry_notice: notice.key }).catch(() => {});
   const duration = tokenMs("--duration-notice-long"); // se lee entero
   ui.toast.show(notice.message, { tone: "warn", detail: notice.detail, duration,
-    ...offerToastAction({ label: "Renovar", button: "menu", duration, run: () => runCommand({ type: "rd-account" }) }) });
+    ...offerToastAction({ label: "Renovar", button: "options", duration, run: () => runCommand({ type: "rd-account" }) }) });
 }
 
 /** La acción de un aviso, con las cuatro superficies: con el dedo o el mouse se toca; con el mando o el teclado, el botón
@@ -748,7 +754,7 @@ function offerToastAction({ label, button, duration, run }) {
 }
 
 /** F3 · los avisos de la primera vez (como `LearnCoach` del iPhone): espera un momento a que veas la pantalla y, si sigue
- *  ahí (`still`), dice qué hace. «Saltar avisos» con ☰ (o tocándolo) los apaga todos; se cierra solo. */
+ *  ahí (`still`), dice qué hace. «Saltar avisos» con Y (o tocándolo) los apaga todos; se cierra solo. */
 function offerCoach(id, still, { used = false } = {}) {
   setTimeout(() => {
     const coach = coachFor(id, state.settings, { used });
@@ -758,7 +764,7 @@ function offerCoach(id, still, { used = false } = {}) {
     api.setSettings({ [coach.key]: true }).catch(() => {});
     const duration = tokenMs("--duration-notice-long");
     ui.toast.show(coach.title, { tone: "info", detail: coach.detail, duration,
-      ...offerToastAction({ label: "Saltar avisos", button: "menu", duration, run: () => {
+      ...offerToastAction({ label: "Saltar avisos", button: "options", duration, run: () => {
         state.settings.coach_off = true;
         api.setSettings({ coach_off: true }).catch(() => {});
         ui.toast.show("Ya no salen avisos", { detail: "Vuelven en Ajustes › Aprende" });
@@ -840,7 +846,7 @@ function handleForYou(action, { repeat = false } = {}) {
     case "prevsection": return stepSection(-1);
     case "nextsection": return stepSection(1);
     case "search": return openSearch();
-    case "menu": return openMenu(mainMenu({ running: state.running, hiddenCount: state.hidden, canExit: state.canExit, alexa: state.alexa }));
+    case "menu": return openMenu(mainMenu({ running: state.running, hiddenCount: state.hidden, canExit: state.canExit, alexa: state.alexa, glyphs: glyphs() }));
     case "refresh": return ui.foryou.load({ force: true });
   }
 }
@@ -937,7 +943,7 @@ function handleGames(action, { repeat = false } = {}) {
     case "prevsection": return stepSection(-1);
     case "nextsection": return stepSection(1);
     case "search": return openSearch();
-    case "menu": return openMenu(mainMenu({ running: state.running, hiddenCount: state.hidden, canExit: state.canExit, alexa: state.alexa }));
+    case "menu": return openMenu(mainMenu({ running: state.running, hiddenCount: state.hidden, canExit: state.canExit, alexa: state.alexa, glyphs: glyphs() }));
     case "refresh": return loadLibrary({ refresh: true });
   }
 }
@@ -950,6 +956,12 @@ function renderSections() {
 /** Cambia de sección (LB/RB) recordando dónde estabas en la que dejas. */
 /** Qué dice una sección vacía: Películas y series, mientras llega su curaduría, que está cargando. */
 function emptyFor(section, fallback = null) {
+  // No llegaron (Para ti contestó con error y no había nada guardado): el error del catálogo con «Reintentar» enfocado, como
+  // Explorar y TV en vivo (QA 7 dic 2026: antes los esqueletos se quedaban para siempre).
+  if (section === "media" && curationFailed) {
+    return { error: { title: "No pude traer películas y series", text: "Tu biblioteca y lo que guardaste siguen aquí. Revisa tu internet y vuelve a intentarlo.",
+      glyph: glyphs().select, onRetry: () => retryCuration() } };
+  }
   if (section === "media") return { emptyTitle: "Cargando películas y series…", emptyText: "La primera vez tarda unos segundos.", loading: true };
   return fallback ?? {};
 }
@@ -1025,10 +1037,12 @@ let libraryRetry = 0;
 // ---------------------------------------------------------------- arranque y regreso
 sound.warm(); // abrir el audio cuesta ~200 ms: mientras se ve la entrada, no en el primer botón
 const boot = createBoot({ state, applySettings: (settings) => applySettings(settings), openMenu: (menu) => openMenu(menu),
-  // T6: la primera vez, «Tu consola» es un aviso que no tapa Inicio; ☰ / M (o tocarlo) abre la hoja de siempre.
+  // T6: la primera vez, «Tu consola» es un aviso que no tapa Inicio; Y (o tocarlo) abre la hoja de siempre. QA 7 dic 2026: antes
+  // era ☰ / M y, mientras se veía, M abría su hoja en vez del menú: la acción de un aviso va en Y, como «Reintentar» y
+  // «Deshacer» (§ Avisos), y ☰ siempre es el menú.
   notify: ({ heading, message }, open) => {
     const duration = tokenMs("--duration-notice-long");
-    ui.toast.show(message, { heading, duration, ...offerToastAction({ label: "Ver", button: "menu", duration, run: open }) });
+    ui.toast.show(message, { heading, duration, ...offerToastAction({ label: "Ver", button: "options", duration, run: open }) });
   },
   busy: () => ui.launch.visible || ui.sheet.isOpen || !!topOverlay() });
 
@@ -1167,6 +1181,11 @@ function enterKinds() {
   sound.play("move");
   renderHints();
 }
+function focusTool(id) {
+  kindFocus = MEDIA_KINDS.length + MEDIA_TOOLS.findIndex((t) => t.id === id);
+  ui.hero.focusKind(kindFocus);
+  ui.shelf.rest(true);
+}
 function leaveKinds() {
   if (kindFocus == null) return;
   kindFocus = null;
@@ -1288,6 +1307,20 @@ async function loadYears(count = 6) {
   return years.length;
 }
 
+/** «Reintentar» del error de Películas y series: vuelve a los esqueletos y lo pide otra vez. */
+function retryCuration() {
+  sound.play("select");
+  curationFailed = false;
+  showMediaEmpty();
+  loadCuration();
+}
+/** Películas y series sin filas: lo que dice (cargando o el error), si está a la vista. */
+function showMediaEmpty() {
+  if (state.section !== "media" || document.body.dataset.view !== "rows" || state.rows?.length) return;
+  ui.shelf.setRows(state.rows || [], emptyFor("media"));
+  ui.hero.update(null, glyphs(), { immediate: true });
+  renderHints();
+}
 async function loadCuration() {
   if (curating) return curating;
   curating = (async () => {
@@ -1307,8 +1340,9 @@ async function loadCuration() {
       }));
       mediaGenres = byGenre;
       buildCuration();
-    } catch { /* sin Para ti: la sección sigue con lo que tenía */ }
-    finally { curating = null; }
+    } catch { // sin Para ti: la sección sigue con lo que tenía; si no tenía nada, lo dice y ofrece «Reintentar»
+      if (!mediaLists.length) { curationFailed = true; showMediaEmpty(); }
+    } finally { curating = null; }
   })();
   return curating;
 }
@@ -1721,7 +1755,7 @@ function listSortMenu(s) {
 
 /** ☰ en Películas y series: «Ir a…» y «Mostrar» (los botones de la barra del iPhone), luego el menú de siempre. */
 function mediaMenu() {
-  const base = mainMenu({ running: state.running, hiddenCount: state.hidden, canExit: state.canExit, alexa: state.alexa });
+  const base = mainMenu({ running: state.running, hiddenCount: state.hidden, canExit: state.canExit, alexa: state.alexa, glyphs: glyphs() });
   const here = state.rows?.[state.focus.r]?.group;
   return { ...base, options: [
     { icon: "list", label: "Ir a…", hint: GROUPS.find((g) => g.id === here)?.label || "", command: { type: "media-goto" } },
@@ -2003,7 +2037,8 @@ async function runCommand(command, context = null) {
         return openGamePage(findItem(command.id));
       case "title-ref":
         return openTitle(command.ref);
-      case "search":
+      case "search": // también ☰ › Buscar: la hoja se cierra y queda Buscar
+        ui.sheet.close();
         return openSearch(command.query || "");
       case "media-goto": { // Ir a…: los grupos de la sección, con una palomita en el que estás
         const here = state.rows?.[state.focus.r]?.group;
@@ -2030,7 +2065,7 @@ async function runCommand(command, context = null) {
       case "decide":
         ui.sheet.close();
         return openDecide();
-      case "decide-not-today": // AD-5: ☰ de «Elige entre tres»
+      case "decide-not-today": // Opciones (Y) de «Elige entre tres» (TD-A; antes ☰, AD-5)
         ui.sheet.close();
         // DE1 (como el iPhone): «Hoy no · Deshacer» y «Ya no te la sugiero · Deshacer».
         return decideScreens.decide.notToday().then((done) => done && undoable("Hoy no", done.title, done.undo));
@@ -2278,7 +2313,7 @@ function handleAction(action, { repeat = false } = {}) {
   }
   // 1: ☰ en la ficha o en Fuentes abre el menú (antes pasaba a la búsqueda de abajo, que dictaba).
   if (action === "menu" && !ui.sheet.isOpen && (ui.title.isOpen || ui.sources.isOpen) && !ui.launch.visible) {
-    return openMenu(mainMenu({ running: state.running, hiddenCount: state.hidden, canExit: state.canExit, alexa: state.alexa }));
+    return openMenu(mainMenu({ running: state.running, hiddenCount: state.hidden, canExit: state.canExit, alexa: state.alexa, glyphs: glyphs() }));
   }
   if (ui.launch.visible) {
     if (action === "back") { // B: cancelar, por si lo abriste sin querer (antes solo escondía la pantalla y se abría igual)
@@ -2332,6 +2367,7 @@ function menuStillLoading(action) {
 /** Las filas de portadas (Películas y series). */
 function handleRows(action, { repeat = false } = {}) {
   if (kindFocus != null) return handleKinds(action);
+  if (action === "select" && state.section === "media" && !state.rows.length && curationFailed) return retryCuration(); // su botón enfocado
   const { r, c } = state.focus;
   const item = current();
   switch (action) {
@@ -2384,7 +2420,7 @@ function handleRows(action, { repeat = false } = {}) {
         list: state.rows[r]?.group === "milista" && mediaLists.some((l) => l.id === "watchlist") ? { where: "watchlist", name: "Mi lista" } : null }));
     case "menu":
       if (state.section === "media") return openMenu(mediaMenu());
-      return openMenu(mainMenu({ running: state.running, hiddenCount: state.hidden, canExit: state.canExit, alexa: state.alexa }));
+      return openMenu(mainMenu({ running: state.running, hiddenCount: state.hidden, canExit: state.canExit, alexa: state.alexa, glyphs: glyphs() }));
     case "back":
     case "home": // B: al principio de la sección; si ya estás ahí, a la sección Inicio
       if (r || c) { sound.play("back"); setFocus(0, 0, { silent: true }); }
@@ -2396,7 +2432,7 @@ function handleRows(action, { repeat = false } = {}) {
 
 /** Botones en el Inicio: moverse por posición (spatial), A/X/Y sobre lo enfocado, lo demás igual. */
 // TV en vivo, los botones (app/tv-screen.js).
-const { tvFocused, tvActivate, handleTv, tvRefresh } = createTvScreen({ state, ui, inTv, renderHints, goToSection, stepSection, openSearch,
+const { tvFocused, tvActivate, handleTv, tvRefresh } = createTvScreen({ state, ui, glyphs, inTv, renderHints, goToSection, stepSection, openSearch,
   openMenu, traktLinked, resumeRunning, playChannel });
 
 // ---------------------------------------------------------------- eventos del servidor (app/server-events.js)

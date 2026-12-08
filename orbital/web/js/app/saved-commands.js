@@ -214,7 +214,7 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
         if (!ui.listScreen.isOpen) sound.play("open");
         ui.listScreen.open({ id: "saved", title: LIBRARY, media: {}, tabs: [{ ...downloadsTab, load: () => Promise.resolve(mine) }] });
         renderHints();
-        return ui.toast.show("Guardado vive en Trakt", { tone: "info", detail: "Conéctalo en Ajustes › Cuentas y aquí ves también Mi lista, lo que estás viendo, lo que viste y tus listas",
+        return ui.toast.show("Guardado vive en Trakt", { tone: "info", detail: "Conéctalo en Ajustes › Cuentas para ver aquí Mi lista, lo que ves y tus listas", // corto: con letra muy grande cabe (QA 7 dic 2026)
           fix: openSettings(() => { ui.settings.open("accounts"); renderHints(); }) });
       }
       if (waiting) ui.listScreen.close();

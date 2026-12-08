@@ -1,0 +1,123 @@
+{
+ "about": {
+  "what": "Una serie dice lo que dura un episodio, nunca toda (docs/ios-interfaz.md; el iPhone, CinemetaParsing.episodeMinutes, c49df3ef; la TV, decide.episode_minutes, 7 dic 2026). Cinemeta manda en `runtime` la serie completa en algunas miniseries. Si una serie trae más de 150 min, se reparten entre sus episodios sin los especiales (temporada > 0), redondeado; si no se sabe cuántos son, sin duración (null). Una película, tal cual.",
+  "format": "input.runtime: el texto de Cinemeta («327 min», «2h 49min»); input.seasons: [[temporada, episodios], …] (los `videos` de Cinemeta, uno por episodio); input.time: short | hour | long. expected.minutes: lo que dura un episodio (o la película), o null; expected.fits: `fits(minutes, time)` de Decide por mí (sin dato: no para «30 min»). Igualdad exacta."
+ },
+ "cases": [
+  {
+   "name": "«Orgullo y prejuicio» (1995): Cinemeta trae 327 min (la serie completa) y 6 episodios: 54 por episodio, cabe en «1 h»",
+   "input": {
+    "runtime": "327 min",
+    "series": true,
+    "seasons": [
+     [
+      1,
+      6
+     ]
+    ],
+    "time": "hour"
+   },
+   "expected": {
+    "minutes": 54,
+    "fits": true
+   }
+  },
+  {
+   "name": "Los especiales (temporada 0) no cuentan: 327 min entre 6 episodios, con 2 especiales",
+   "input": {
+    "runtime": "327 min",
+    "series": true,
+    "seasons": [
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      6
+     ]
+    ],
+    "time": "hour"
+   },
+   "expected": {
+    "minutes": 54,
+    "fits": true
+   }
+  },
+  {
+   "name": "Una serie de 400 min sin episodios: sin duración (no se sabe entre cuántos repartirla); con «30 min» no cabe",
+   "input": {
+    "runtime": "400 min",
+    "series": true,
+    "seasons": [],
+    "time": "short"
+   },
+   "expected": {
+    "minutes": null,
+    "fits": false
+   }
+  },
+  {
+   "name": "Una serie de 400 min sin episodios con «1 h»: sin duración, se da por buena (como cualquier título sin dato)",
+   "input": {
+    "runtime": "400 min",
+    "series": true,
+    "seasons": [],
+    "time": "hour"
+   },
+   "expected": {
+    "minutes": null,
+    "fits": true
+   }
+  },
+  {
+   "name": "Una serie de 45 min por episodio (de 150 para abajo): tal cual, sin repartir",
+   "input": {
+    "runtime": "45 min",
+    "series": true,
+    "seasons": [
+     [
+      1,
+      10
+     ]
+    ],
+    "time": "hour"
+   },
+   "expected": {
+    "minutes": 45,
+    "fits": true
+   }
+  },
+  {
+   "name": "Justo 150 min en una serie: tal cual (el tope es «más de 150»)",
+   "input": {
+    "runtime": "150 min",
+    "series": true,
+    "seasons": [
+     [
+      1,
+      3
+     ]
+    ],
+    "time": "hour"
+   },
+   "expected": {
+    "minutes": 150,
+    "fits": false
+   }
+  },
+  {
+   "name": "Una película de 169 min no se reparte: dura eso y con «1 h» no cabe",
+   "input": {
+    "runtime": "2h 49min",
+    "series": false,
+    "seasons": [],
+    "time": "hour"
+   },
+   "expected": {
+    "minutes": 169,
+    "fits": false
+   }
+  }
+ ]
+}

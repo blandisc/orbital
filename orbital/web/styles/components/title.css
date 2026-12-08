@@ -289,10 +289,14 @@
   mask-image: linear-gradient(180deg, transparent, var(--mask-solid) 22%);
 }
 /* Llega a las orillas de la pantalla, como las filas de Películas y series (antes cortaba la última tarjeta en el margen). */
-.title__more-clip { flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0 calc(-1 * var(--page-gutter)); padding: 0 var(--page-gutter); }
+/* Lo que sigue abajo se funde, no se corta en seco (QA 7 dic 2026: con letra muy grande el título «Detalles» asomaba partido a la
+   mitad bajo «Más como esto»). Desplazada, también lo de arriba. */
+.title__more-clip { flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0 calc(-1 * var(--page-gutter)); padding: 0 var(--page-gutter);
+  -webkit-mask-image: linear-gradient(0deg, transparent 0, var(--mask-solid) var(--space-8));
+  mask-image: linear-gradient(0deg, transparent 0, var(--mask-solid) var(--space-8)); }
 .title__more-clip--scrolled {
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-8));
-  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-8));
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-8), var(--mask-solid) calc(100% - var(--space-8)), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-8), var(--mask-solid) calc(100% - var(--space-8)), transparent 100%);
 }
 .title__more-track { display: grid; gap: var(--layout-between-sections); transition: transform var(--duration-slow) var(--ease-out); }
 .title__more-section { display: grid; gap: var(--layout-title-to-content); min-width: 0; }

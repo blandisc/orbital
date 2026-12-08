@@ -31,7 +31,19 @@ export function createKeyboard({ onPress, label = "Teclado" }) {
     }, cell.icon && svg(ICONS[cell.icon]), !cell.iconOnly && cell.label, cell.glyph && Glyph(cell.glyph, { small: true }))));
     mount(el, nodes.flat());
     paint();
+    requestAnimationFrame(fitKeys);
   }
+
+  /** Una tecla con su atajo («Buscar AvPág») que no cabe con letra grande suelta el atajo, entera: el pie ya lo dice (QA 7 dic
+   *  2026: «AvPág» se salía de la tecla). Se vuelve a medir al cambiar de tamaño. */
+  function fitKeys() {
+    for (const node of nodes.flat()) {
+      if (!node.querySelector(".glyph")) continue;
+      node.classList.remove("keyboard__key--bare");
+      if (node.clientWidth && node.scrollWidth > node.clientWidth + 1) node.classList.add("keyboard__key--bare");
+    }
+  }
+  addEventListener("resize", () => requestAnimationFrame(fitKeys));
 
   function paint() {
     nodes.forEach((cells, r) => cells.forEach((node, c) => {

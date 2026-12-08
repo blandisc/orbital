@@ -2,6 +2,7 @@ import { wordmark } from "../core/format.js";
 import { h, svg } from "../core/dom.js";
 import { ICONS } from "../core/icons.js";
 import { sized } from "../core/images.js";
+import { fitLines } from "./ui.js";
 
 /**
  * Tarjetas de colección de Películas y series (las mismas del iPhone: FanCard, AwardCard, YearCard, ListCard, BecauseCard).
@@ -117,7 +118,7 @@ function body(c) {
       const emblem = emblemOf(c);
       return [h("span", { class: "collection__glow", "aria-hidden": "true" }), fan(posters),
         h("span", { class: "collection__foot" }, emblem
-          ? [h("img", { class: "collection__emblem", src: emblem, alt: "", decoding: "async" }), h("span", { class: "collection__name" }, c.name)]
+          ? [h("img", { class: "collection__emblem", src: emblem, alt: "", decoding: "async" }), fitLines(h("span", { class: "collection__name" }, c.name))]
           : h("span", { class: "collection__capsule" }, c.name))];
     }
     case "award":
@@ -131,11 +132,11 @@ function body(c) {
     case "list":
       return [h("span", { class: "collection__stack", "aria-hidden": "true" }, posters.slice(0, 2).reverse().map((url, i) => poster(url, i))),
         h("span", { class: "collection__text" },
-          h("span", { class: "collection__name" }, c.name),
+          fitLines(h("span", { class: "collection__name" }, c.name)),
           h("span", { class: "collection__meta" }, SourceBadge(c.source), c.count != null && h("span", { class: "collection__count" }, String(c.count))))];
     case "seed":
       return [posters[0] && poster(posters[0], 0),
-        h("span", { class: "collection__text" }, h("span", { class: "collection__detail" }, "Porque viste"), h("span", { class: "collection__name" }, c.name),
+        h("span", { class: "collection__text" }, h("span", { class: "collection__detail" }, "Porque viste"), fitLines(h("span", { class: "collection__name" }, c.name)),
           c.detail && h("span", { class: "collection__detail" }, c.detail))];
     default:
       return [];

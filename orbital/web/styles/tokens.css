@@ -396,6 +396,15 @@
      letra muy grande de 1280 llenaba el renglón y lo que crecía abajo lo tocaba (G8, 7 dic 2026). */
   --row-heading-height: max(3.2rem, calc(var(--space-2) + var(--type-section) * var(--leading-title) + var(--space-2)));
   --row-height: calc(var(--row-heading-height) + var(--card-height) * var(--card-focus-scale) + var(--focus-rise) + var(--space-6));
+  /* Un alto por tipo de fila (QA 7 dic 2026, pendiente de G8: con letra muy grande la línea de días de «Lo nuevo de lo tuyo» y
+     «Llega pronto» se montaba en el porqué del título y el «T1 E1» de abajo lo cortaba el fundido). Arriba del póster, el renglón
+     del día con su aire, que también se ve en la enfocada (sube con ella); en «Lo nuevo de lo tuyo», abajo el episodio (lo que
+     no cabe en el aire de abajo de la fila, --space-6, menos el del fundido, --space-2). En «Llega pronto» la fecha va dentro del
+     póster y crece con él. */
+  --row-day-room: calc(var(--type-label) * var(--leading-title) + var(--space-4)); /* su renglón, su aire hasta el póster (--space-2) y otro tanto hasta el título */
+  --row-episode-room: calc(var(--gap-card-caption) + var(--type-caption) * var(--leading-title));
+  --row-height-timeline: calc(var(--row-height) + var(--row-day-room) + max(0rem, var(--row-episode-room) - var(--space-4)));
+  --row-height-coming: calc(var(--row-height) + var(--row-day-room) * var(--card-focus-scale));
   --row-peek: 2.6rem; /* cuánto asoma la fila siguiente */
   --hints-room: calc(3.4rem + var(--space-4) + var(--safe-y)); /* lo que deja libre el pie de controles abajo */
   --control-height: 3rem; /* un botón, un aviso, la barra de arriba */
@@ -406,9 +415,10 @@
   --match-stamp-line: 3px; /* el borde del sello (DS.Match.stampLine) */
   --match-stamp-tilt: 12deg; /* el giro del sello y de la carta al salir (DS.Match.stampTilt) */
   --caption-room: calc((.65rem + 2.8 * var(--type-footnote)) * 1.15);
-  /* BL-5 (25 nov 2026): el pie de un póster de cuadrícula con el nombre en dos renglones y su dato debajo (tres renglones de
-     footnote), con lo que crece la enfocada: lo deja libre cada renglón de una lista (list-screen.css). */
-  --caption-room-titled: calc((.55rem + 3 * var(--type-footnote) * var(--leading-normal)) * 1.1);
+  /* BL-5 (25 nov 2026): el pie de un póster de cuadrícula con el nombre en dos renglones y su dato debajo, con lo que crece la
+     enfocada: lo deja libre cada renglón de una lista (list-screen.css). Desde el 7 dic 2026 el dato lleva hasta dos renglones
+     (cuatro de footnote): «Bajando en la nube · 42 %» se cortaba. */
+  --caption-room-titled: calc((.55rem + 4 * var(--type-footnote) * var(--leading-normal)) * 1.1);
   /* El mismo pie bajo los pósters de una entrada (la saga, el momento): nombre en dos renglones y el año, en letra caption. */
   --entry-logo-height: 4.2rem; /* el logo de arriba con la saga o el momento enfocados (home.css) */
   --caption-room-entry: calc((var(--gap-card-caption-loose) + 3 * var(--type-caption) * var(--leading-normal)) * 1.1);
@@ -433,6 +443,7 @@
   --row-glyph: var(--icon-md);
   /* Regla 16: un texto de un renglón se achica hasta este tanto antes de cortarse (minimumScaleFactor del iPhone, ui.js · fitLine). */
   --fit-line-min: .8;
+  --fit-word-min: .65; /* una sola palabra más ancha que su caja: se achica hasta aquí antes de cortarse (ui.js · fitLines) */
   --explain-step: 3.75rem; /* y el de cada uno de los tres pasos (56 pt en el iPhone) */
   --ribbon-corner: 4.6rem; /* el listón «Nuevo»: el cuadro de la esquina del póster que lo recorta (DS.Ribbon.corner del iPhone, a escala de TV) */
   --ribbon-length: 8rem; /* su largo, de orilla a orilla en diagonal */

@@ -36,7 +36,7 @@ export function createDecideScreens({ ui, glyphs, openTitle, watch, renderHints,
     glyphs,
     onPick: (item) => openTitle(item),
     onPlay: (item) => item && play(item),
-    // AD-5: «Hoy no» y «No me interesa», en ☰ (antes «Hoy no» era Y).
+    // «Hoy no» y «No me interesa»: Opciones, con Y (TD-A, 7 dic 2026; desde AD-5 iban en ☰).
     onOptions: (item) => openMenu({ title: item.title, options: [
       { icon: "clock", label: "Hoy no", hint: "Vuelve mañana", command: { type: "decide-not-today" } },
       { icon: "hide", label: "No me interesa", hint: "No te la vuelvo a proponer", command: { type: "decide-dismiss" } },

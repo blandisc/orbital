@@ -10,7 +10,8 @@
  * pie no los repite: solo enseña cómo moverse y cómo volver.
  */
 export function footerHints(glyphs, { sheetOpen = false, adjustable = false, inert = false, atHome = true, atTop = true, longRow = false, groups = false, running = null, rows = 2,
-  primary = null, alt = null, remind = null, heroButtons = false, stage = null, kinds = null, kindAction = null, status = null } = {}) {
+  primary = null, alt = null, remind = null, heroButtons = false, stage = null, kinds = null, kindAction = null, status = null, retry = false,
+  options = false } = {}) {
   if (sheetOpen) {
     // Una fila que solo informa («Cómo se usa», ejemplos de Alexa): A no hace nada, no se ofrece.
     if (inert) return [{ glyph: glyphs.back, label: "Atrás" }];
@@ -19,6 +20,9 @@ export function footerHints(glyphs, { sheetOpen = false, adjustable = false, ine
       { glyph: glyphs.back, label: "Atrás" }];
   }
   // T5: en las pestañas Todo · Películas · Series, A elige y ↓ regresa a la fila. D5-A: en un ícono, A dice qué abre.
+  // Películas y series no pudo cargar: «Reintentar» va enfocado y A lo hace (QA 7 dic 2026).
+  if (retry && kinds !== "on") return capHints([{ glyph: glyphs.select, label: "Reintentar" }, kinds === "above" && { glyph: glyphs.up, label: "Mostrar y Guardado", secondary: true },
+    { glyph: glyphs.menu, label: "Menú", end: true, collapsible: true }].filter(Boolean), glyphs);
   if (kinds === "on") return capHints([{ glyph: glyphs.select, label: kindAction || "Mostrar" }, { glyph: glyphs.down, label: "Volver a la fila", secondary: true },
     { glyph: glyphs.menu, label: "Menú", end: true, collapsible: true }], glyphs);
   return capHints([
@@ -33,6 +37,8 @@ export function footerHints(glyphs, { sheetOpen = false, adjustable = false, ine
     primary && { glyph: glyphs.select, label: primary, offscreen: heroButtons },
     // EN5 «Llega pronto» (3 dic 2026): la campana va con Y; el pie siempre lo dice (es el único camino del mando a ella).
     remind && { glyph: glyphs.options, label: remind },
+    // Sin lugar para los botones del destacado (una fila de fechas al frente con letra muy grande): Y dice lo suyo aquí.
+    options && !remind && { glyph: glyphs.options, label: "Opciones" },
     alt && glyphs.alt && { glyph: glyphs.alt, label: alt, secondary: true, offscreen: heroButtons && !SHEET_ALTS.has(alt) },
     rows > 1 && { glyph: glyphs.rows, label: "Cambiar de fila", offscreen: true },
     glyphs.search && { glyph: glyphs.search, label: "Buscar", offscreen: true },
@@ -173,7 +179,8 @@ export function tvHints(glyphs, target, { empty = false, failed = false, categor
   if (!empty && categories > 1 && glyphs.page) list.push({ glyph: glyphs.page, label: "Categoría" });
   if (mine && target?.kind === "channel") list.push({ glyph: glyphs.options, label: "Opciones" }); // uno de «Tus canales»
   // Sin canales, X es el botón del vacío («Reintentar» o «Buscar canales», JT-1): la tele ya lo dibuja; el iPhone lo rotula.
-  if (empty) list.push({ glyph: glyphs.alt, label: failed ? "Reintentar" : "Buscar canales", offscreen: true });
+  // Con el error, «Reintentar» va enfocado y el pie dice su X (QA 7 dic 2026: antes callaba y no había foco).
+  if (empty) list.push(failed ? { glyph: glyphs.alt, label: "Reintentar" } : { glyph: glyphs.alt, label: "Buscar canales", offscreen: true });
   else list.push({ glyph: glyphs.alt, label: "Actualizar", secondary: true });
   if (glyphs.search) list.push({ glyph: glyphs.search, label: "Buscar", offscreen: true });
   list.push({ glyph: glyphs.back, label: "Atrás", secondary: true }); // de los canales, B vuelve a las categorías; de ahí, al Inicio

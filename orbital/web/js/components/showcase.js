@@ -3,7 +3,7 @@ import { ICONS } from "../core/icons.js";
 import { opened as noteOpened, shown as noteShown } from "../core/impressions.js";
 import { measureFocusables, nextFocus } from "../core/spatial.js";
 import { artEmblem, artHalo } from "./collection-card.js";
-import { EmptyState, ErrorState, Eyebrow, Progress, ScreenHead } from "./ui.js";
+import { EmptyState, ErrorState, Eyebrow, fitLines, Progress, ScreenHead } from "./ui.js";
 
 /**
  * Colecciones (☰; como la vitrina y la repisa del iPhone, ola 3 de «Una sola Orbital»): los premios y las listas famosas,
@@ -101,7 +101,7 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
       ? h("img", { class: "showcase__emblem", src: artEmblem(c.art), alt: "", decoding: "async" })
       : svg(ICONS[c.family === "award" ? "trophy" : "list"])),
     h("span", { class: "showcase__text" }, c.eyebrow && Eyebrow(c.eyebrow, { className: "showcase__eyebrow" }),
-      h("strong", { class: "showcase__name" }, c.title), c.meta && h("span", { class: "showcase__meta" }, c.meta)),
+      fitLines(h("strong", { class: "showcase__name" }, c.title)) /* regla 16 (QA 7 dic 2026) */, c.meta && h("span", { class: "showcase__meta" }, c.meta)),
     c.family === "more" ? null :
     // Sin contar todavía: cuántos títulos tiene; la barra llega con la cuenta (y sin nada visto, vacía: BL-14).
     // BL-13 (25 nov 2026): la barra y la cifra en el mismo renglón, debajo del nombre (antes la cifra, a la derecha del
