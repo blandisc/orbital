@@ -4,6 +4,14 @@ import OrbitalModels
 
 /// Sincronizar los subtítulos con una línea del video y la vista previa del subtítulo.
 
+/// Cómo se dice un ajuste de sincronía: «+2,5 s» en español (coma decimal, como la TV) y «+2.5 s» en inglés.
+enum SubtitleSyncWords {
+    static func amount(_ seconds: Double, _ language: String) -> String {
+        let text = String(format: "%+.1f s", seconds)
+        return language.hasPrefix("en") ? text : text.replacingOccurrences(of: ".", with: ",")
+    }
+}
+
 /// «Sincronizar con una línea»: tres frases que vienen; tocas la que escuchas en el momento en que la oyes y el tiempo se
 /// ajusta solo (se recuerda para esa versión). Luego, «¿Ya van bien?»: Sí, u Otra vez con las siguientes.
 struct SubtitleSyncView: View {

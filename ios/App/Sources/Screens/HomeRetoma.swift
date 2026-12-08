@@ -11,7 +11,7 @@ struct HomeRetoma: View {
 
     var body: some View {
         // Un VStack (no un Group): vacío sigue existiendo y su `.task` corre.
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             if !model.model.series.isEmpty {
                 DSSectionHead(title: Text("Retoma tus series"), eyebrow: Text("Las dejaste a medias"))
                     .padding(.horizontal, DS.Space.gutter)

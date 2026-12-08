@@ -75,7 +75,7 @@ extension TitleView {
     @ViewBuilder func details(_ model: TitleModel) -> some View {
         let rows = detailRows(model)
         if !rows.isEmpty {
-            VStack(alignment: .leading, spacing: DS.Space.s2) {
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 DSSectionHead(title: "Detalles", eyebrow: Text("Los datos de la ficha"))
                 Grid(alignment: .leading, horizontalSpacing: DS.Space.s4, verticalSpacing: DS.Space.s2) {
                     ForEach(rows, id: \.0) { label, value in
@@ -144,7 +144,7 @@ extension TitleView {
     }
 
     func section<Content: View>(title: LocalizedStringKey, meta: Text, count: Int? = nil, headed: Bool = true, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             if headed { DSSectionHead(title: title, count: count, meta: meta).padding(.horizontal, side) }
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: DS.Space.s2) { content() }.scrollTargetLayout().environment(\.posterCaptions, false)

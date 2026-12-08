@@ -49258,6 +49258,50 @@
           }
         }
       }
+    },
+    "Subtítulos ajustados a tu copia (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtitles matched to your copy (%@)"
+          }
+        }
+      }
+    },
+    "ajustado solo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "adjusted automatically"
+          }
+        }
+      }
+    },
+    "Acomodar solo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync automatically"
+          }
+        }
+      }
+    },
+    "Escuchando… sigue viendo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listening… keep watching"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

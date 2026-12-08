@@ -33,7 +33,7 @@ struct YearView: View {
                         stat(r.longestStreak == 1 ? Text("1 día") : Text("\(r.longestStreak) días"), Text("racha más larga"))
                         stat(Text(verbatim: genreName(r.topGenre)), Text("tu género"))
                     }
-                    VStack(alignment: .leading, spacing: DS.Space.s2) {
+                    VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                         // La cuenta bajo el título, no a su lado: a la derecha se cortaba («272 episodi…», revisión 2 del 11 nov).
                         VStack(alignment: .leading, spacing: DS.Space.s1) {
                             DSSectionHead(title: Text("Día por día"), level: .section, symbol: "calendar")
@@ -49,7 +49,7 @@ struct YearView: View {
                     .padding(DS.Space.s4)
                     .dsCard(.card)
                     if !r.top.isEmpty {
-                        VStack(alignment: .leading, spacing: DS.Space.s2) {
+                        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                             DSSectionHead(title: "Lo que más viste", level: .section, symbol: "flame")
                             ScrollView(.horizontal, showsIndicators: false) {
                                 LazyHStack(alignment: .top, spacing: DS.Space.s2) {

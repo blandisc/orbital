@@ -91,7 +91,10 @@ public final class PlayerModel: ObservableModel {
     public func nudgeSubtitles(by seconds: Double) { setSubtitleDelay(subtitleDelay + seconds) }
     public func resetSubtitleDelay() { setSubtitleDelay(0) }
     /// Un ajuste exacto (lo usa «Sincronizar con una línea»): se guarda para la versión puesta.
-    public func setSubtitleDelay(_ value: Double) {
+    public func setSubtitleDelay(_ value: Double) { setSubtitleDelay(value, automatic: false) }
+    func setSubtitleDelay(_ value: Double, automatic: Bool) {
+        // SU-A: tu sincronía manda: si la mueves tú, la automática se calla (deja de oír o deja de decir «ajustado solo»).
+        if !automatic, autoSync != .idle, autoSync != .unsure { autoSyncTask?.cancel(); autoSync = .idle }
         subtitleDelay = max(-Self.subtitleMaxDelay, min(Self.subtitleMaxDelay, value.rounded(toPlaces: 1)))
         restoredDelay = nil
         if let request, let id = selectedVersionID { subtitleOffsets?.remember(metaID: request.metaID, versionID: offsetKey(id), subtitleDelay) }
@@ -105,6 +108,17 @@ public final class PlayerModel: ObservableModel {
     /// El ajuste que se puso solo al volver a una versión (para decir «Usamos tu ajuste de +1.5 s»).
     public internal(set) var restoredDelay: Double? { didSet { if oldValue != restoredDelay { changed() } } }
     public var subtitleOffsets: SubtitleOffsets?
+    /// SU-A: la sincronía automática del subtítulo de internet puesto (`PlayerModel+AutoSync.swift`).
+    public internal(set) var autoSync: SubtitleAutoSyncState = .idle { didSet { if oldValue != autoSync { changed() } } }
+    var autoSyncTask: Task<Void, Never>?
+    /// Oye otra vez porque tocaste «Acomodar solo» (Ajustes enseña «Escuchando… sigue viendo» con su raya).
+    public internal(set) var autoSyncRetrying = false { didSet { if oldValue != autoSyncRetrying { changed() } } }
+    /// El subtítulo de internet que se puso al último (para «Acomodar solo»): su archivo y el turno en que se puso.
+    var autoSyncSource: (url: URL, ticket: Int)?
+    /// De dónde se bajó cada subtítulo de internet ya sumado (para volver a oír si lo vuelves a poner).
+    var autoSyncFiles: [URL: URL] = [:]
+    /// Cómo se lee el archivo de un subtítulo (las pruebas ponen el suyo).
+    public var subtitleText: @Sendable (URL) async -> String? = PlayerModel.downloadSubtitleText
     /// La versión a la que ya se le puso su ajuste (las que pone el arranque solo, sin pasar por `apply`, también).
     var offsetVersionID: String?
     func restoreOffsetIfVersionChanged() {
@@ -326,6 +340,7 @@ public final class PlayerModel: ObservableModel {
         // Lo encontrado «En internet» y el mapa de sustos eran del video anterior.
         foundSubtitles = nil; addedSubtitleURLs = []; subtitleSearchFailed = false; subtitlesOffline = false; searchTask = nil; scares = nil
         addedTracks = [:]; pendingSubtitleURL = nil; tryingSubtitles = nil
+        stopAutoSync(); autoSyncFiles = [:]
         Task { [weak self] in await self?.loadScares() }
     }
 

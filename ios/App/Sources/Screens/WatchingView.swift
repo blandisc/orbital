@@ -166,7 +166,7 @@ struct WatchingView: View {
 
     @ViewBuilder private func content(_ s: WatchingStats, _ model: WatchingModel, _ language: String) -> some View {
         // Lo que más viste, como el Top 10 de la app: su número grande detrás del póster.
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: Text("Lo que más viste"), level: .section, symbol: "flame")
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .bottom, spacing: DS.Space.s2) {
@@ -357,7 +357,7 @@ struct WatchingRatedView: View {
                 ForEach((stars == 0 ? Array((1...5).reversed()) : [stars]), id: \.self) { star in
                     let group = items.filter { $0.stars == star }
                     if !group.isEmpty {
-                        VStack(alignment: .leading, spacing: DS.Space.s2) {
+                        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                             DSSectionHead(title: Text(verbatim: String(repeating: "★", count: star)), count: group.count, level: .section)
                             DSPosterGrid(items: group) { item, width in   // ds-exception: filtro propio (las estrellas de arriba eligen el grupo)
                                 Button {

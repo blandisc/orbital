@@ -300,7 +300,7 @@ struct ListsView: View {
     @ViewBuilder private var rest: some View {
                     // «Esta semana»: listas famosas que rotan y especiales de temporada (ED-B y ED-C, Fernando, 23 nov 2026).
                     if !env.repisa.weekly.isEmpty { ExploreWeekly().modifier(SectionSpy(section: .weekly, tracker: activeSection)) }
-                    HomeMoment()   // el momento, después de «Descubre»: lejos de la saga (entre ellas, filas normales)
+                    HomeMoment(onShown: { model.noteShown("moment", ids: $0) })   // el momento, después de «Descubre»: lejos de la saga (entre ellas, filas normales)
                     if !model.platformHubs.isEmpty { platforms.modifier(SectionSpy(section: .platforms, tracker: activeSection)) }
                     if collections.model.tmdbReady {
                         studiosSection.modifier(SectionSpy(section: .studios, tracker: activeSection))
@@ -310,7 +310,7 @@ struct ListsView: View {
                     awards.modifier(SectionSpy(section: .awards, tracker: activeSection))
                     // Colecciones (la repisa del canon), entre Premios y Años (Fernando, 31 oct 2026), con el mismo rótulo.
                     if collections.model.traktLinked {
-                        VStack(alignment: .leading, spacing: DS.Space.s2) {
+                        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                             DSChapterHead(label: Text("Colecciones"), symbol: "books.vertical")
                             CollectionsCardLoader()   // su fila trae su margen: con otro aquí, empezaba más adentro que todo lo demás (22 nov 2026)
                         }
@@ -338,7 +338,7 @@ struct ListsView: View {
     // MARK: tus plataformas
     /// Cada plataforma, una tarjeta con su top 3 en abanico; tocarla abre sus rankings.
     private var platforms: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSChapterHead(label: Text("Plataformas"), symbol: CollectionSection.platforms.symbol)
             CenteredCarousel(items: model.platformHubs, id: \.id, cardWidth: DS.PlatformFan.width) { hub in
                 NavigationLink(value: PlatformRoute(brand: hub.brand)) {
@@ -394,7 +394,7 @@ struct ListsView: View {
         let order = Canon.awardOrder
         let all = collections.model.awards.sorted { (order.firstIndex(of: $0.id) ?? order.count) < (order.firstIndex(of: $1.id) ?? order.count) }
         if !all.isEmpty {
-            VStack(alignment: .leading, spacing: DS.Space.s2) {
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 DSChapterHead(label: Text("Premios"), symbol: CollectionSection.awards.symbol)
                 CenteredCarousel(items: all, id: \.id, cardWidth: DS.PlatformFan.width) { award in
                     NavigationLink(value: CollectionRoute(kind: .award, id: award.id)) { AwardCard(award: award) }
@@ -523,7 +523,7 @@ struct ListsView: View {
 
     /// Por año: cada año con cuatro de sus películas (las premiadas, y si faltan, lo más popular).
     private var yearsSection: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSChapterHead(label: Text("Años"), symbol: CollectionSection.years.symbol)
             CenteredCarousel(items: collections.model.years, id: \.self, cardWidth: DS.Collections.yearWidth) { year in
                 NavigationLink(value: CollectionRoute(kind: .year, id: String(year))) {

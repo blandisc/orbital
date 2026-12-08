@@ -359,6 +359,31 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
         engine.selectSubtitleTrack(index: track.id)
     }
 
+    /// SU-A: el audio que suena, para oír dónde hay voz (`installAudioTap` de AetherEngine: mono, 48 kHz, con los tiempos de la
+    /// película). El motor cierra el flujo al recargar (cambio de audio o de subtítulo); el modelo pide otro. Sin sesión todavía
+    /// (cargando) el flujo se acaba enseguida y el modelo vuelve a pedirlo al rato.
+    func voiceTap() async -> AsyncStream<VoiceChunk>? {
+        taps += 1
+        let mine = taps, source = engine.installAudioTap()
+        return AsyncStream { continuation in
+            let task = Task { @MainActor in
+                for await piece in source {
+                    let buffer = piece.buffer
+                    guard let channel = buffer.floatChannelData else { continue }
+                    let samples = Array(UnsafeBufferPointer(start: channel[0], count: Int(buffer.frameLength)))
+                    continuation.yield(VoiceChunk(samples: samples, time: piece.sourceTime, discontinuity: piece.discontinuity, sampleRate: buffer.format.sampleRate))
+                }
+                continuation.finish()
+            }
+            // Quien oía ya no quiere más (decidió o moviste la sincronía): se quita el tap, si sigue siendo el suyo.
+            continuation.onTermination = { [weak self] _ in
+                task.cancel()
+                Task { @MainActor in if let self, self.taps == mine { self.engine.removeAudioTap() } }
+            }
+        }
+    }
+    private var taps = 0
+
     /// En segundo plano y en pausa, pasada la ventana de gracia (la pide de 60 s, pero iOS solo presta ~30 s antes de suspender
     /// la app), AetherEngine suelta el decodificador y la conexión
     /// (`releaseVideoPipelineForBackground`) y deja al anfitrión el rearmado: `needsForegroundVideoRestore` lo avisa y

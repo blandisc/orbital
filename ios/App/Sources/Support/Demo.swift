@@ -260,6 +260,13 @@ enum Demo {
     static var search: String? { value(after: "-demo-search") }
     /// `-demo-open settings|sources|play`: lo que se abre encima de la ficha o de Inicio.
     static var open: String? { value(after: "-demo-open") }
+    /// `-demo-turn-ends-in 20`: el reloj de la app adelantado para que el turno del motor acabe en 20 s (ver que la banda y
+    /// el mosaico cambian de turno con la app abierta). Sin la bandera, la hora de verdad.
+    static let clock: @Sendable () -> Date = {
+        guard let seconds = value(after: "-demo-turn-ends-in").flatMap(Double.init) else { return { Date() } }
+        let shift = ForYou.localTurn(Date()).ends - seconds - Date().timeIntervalSince1970
+        return { Date().addingTimeInterval(shift) }
+    }()
     /// `-demo-repisa oscar`: abre Colecciones en esa colección (oscar, palm, criterion, top250…).
     static var repisa: String? { value(after: "-demo-repisa") }
     /// `-demo-gesture brightness|volume|seek|fastforward|fastforward-locked`: simula el gesto a medio camino

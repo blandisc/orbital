@@ -76,6 +76,9 @@ public enum PlayerNotice: Sendable, Equatable {
     case yoursOnlyByRequest(language: String)
     /// Un subtítulo de la API de OpenSubtitles no se pudo bajar (sin cuenta, sin cuota de hoy o sin respuesta).
     case openSubtitles(String)
+    /// SU-A (como ST2 en la TV): el subtítulo de internet iba corrido y se puso a tiempo solo: «Subtítulos ajustados a tu copia
+    /// (+2,5 s)». El valor es lo que se movió.
+    case subtitlesAdjusted(Double)
 }
 
 /// Un idioma de audio que solo trae otra versión (otro archivo): a cuál iría y qué tan seguro es que lo trae.

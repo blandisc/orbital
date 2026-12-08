@@ -16,9 +16,12 @@ struct ExploreWeekly: View {
         let model = env.repisa
         let _ = model.track()
         let ready = model.weekly.filter { !$0.items.isEmpty }   // nunca una tira vacía mientras llegan sus pósters
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        // Del rótulo a la primera tira, `titleToContent`; entre tiras, siempre `betweenSubsections`, con fondo o sin él.
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSChapterHead(label: CollectionSection.weekly.title, symbol: CollectionSection.weekly.symbol)
-            ForEach(ready, id: \.id) { collection in strip(collection) }
+            VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
+                ForEach(ready, id: \.id) { collection in strip(collection) }
+            }
         }
     }
 
@@ -80,12 +83,13 @@ struct ExploreWeekly: View {
             .pagingArrows()
             .edgeBump()
         }
-        .padding(.vertical, ambient ? DS.Space.s4 : DS.Space.s2)
         .background {
             if ambient {
-                // DS-B: el color de la temporada o el dorado del premio, de arriba hacia el fondo, de orilla a orilla.
+                // DS-B: el color de la temporada o el dorado del premio, de arriba hacia el fondo, de orilla a orilla. El fondo
+                // sale por fuera de la tira sin moverla: el hueco entre tiras es el mismo con fondo o sin él.
                 LinearGradient(colors: [tint.opacity(DS.Collections.ambientTop), tint.opacity(DS.Collections.ambientBottom)],
                                startPoint: .top, endPoint: .bottom)
+                    .padding(.vertical, -DS.Collections.ambientBleed)
             }
         }
         .accessibilityIdentifier("weekly-strip-\(collection.id)")

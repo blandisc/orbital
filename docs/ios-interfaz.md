@@ -96,6 +96,10 @@ Fernando: «"Guardar / Viendo" como que tiene muy poco espacio abajo… establec
 - **Todo contenedor con fondo** (tarjeta, botón, cápsula, hoja) tiene **el mismo aire arriba y abajo** de su contenido, y
   ese aire sale de un token (`DS.Space.*` o el de su pieza), nunca de un número suelto. Se escribe con un solo
   `padding(.vertical, …)` (o `padding(…)`), no con un `.top` y un `.bottom` distintos.
+- **Entre secciones y entre listas el aire es siempre el mismo token, sin sumas a mano** (Fernando, 7 dic 2026: las listas de
+  Explorar e Inicio «muy juntas»). Todo stack que abre con un rótulo (`DSSectionHead`, `DSChapterHead`) separa con
+  `DS.Layout` (8 del rótulo a lo suyo, 24 entre listas, 32 entre secciones); una fila con fondo lo dibuja hacia fuera
+  (`DS.Collections.ambientBleed`) en vez de sumar relleno al hueco. `DesignRulesTests.testEverySectionStackUsesTheLayoutRhythm`.
 - **Si el contenido puede tener un renglón más** (un nombre que parte en dos), el contenedor lo contempla: crece con su aire
   intacto (alto *mínimo*, no fijo).
 - **Tarjeta de acción** (ícono + nombre, **en un solo renglón**): una sola pieza, `ActionTileLabel` (`Design/TitleActions.swift`),
@@ -959,6 +963,13 @@ de una pantalla se arma dentro de su `State(wrappedValue:)`, no antes (28 nov 20
 repintado). Y una pieza que envuelve contenido (una hoja, una tarjeta, una fila) lo recibe ya armado, no como función que llama
 después: así SwiftUI no la volvía a pintar y «Cómo lo ves» se quedaba con la palomita de antes al cambiar el idioma (30 nov
 2026). Solo lo que se abre después (el destino de un enlace, una hoja) sigue como función. Lo cuida `DesignRulesTests+Repaint`.
+
+### Lo que depende del turno se acomoda al cambiar el turno (7 dic 2026)
+
+Lo que depende del turno del motor (mañana 5–12, tarde 12–19, noche 19–5) se vuelve a acomodar al cambiar el turno, también
+con la app abierta: Para ti espera hasta el fin del turno (`secondsToTurnEnd`, `turnOver`, como `turnOver` de la TV) y lo
+guardado de otro turno no se enseña al abrir. Un solo reloj (`services.now()`) y, con TV, su turno, su zona y su semilla de
+«Porque viste», también en Inicio. Lo cuida `MotorTurnTests`; `-demo-turn-ends-in 20` adelanta el reloj para verlo.
 
 ### Ninguna tarea sobrevive a su vista (13 nov 2026)
 

@@ -59,6 +59,8 @@ extension DS {
         /// del botón de subtítulos con ellos apagados.
         static let subtitlesOff = "character.bubble", otherLanguage = "magnifyingglass", offline = "wifi.slash"
         static let subtitleSync = "timer", syncWithLine = "text.line.first.and.arrowtriangle.forward", resetDelay = "0.circle"
+        /// SU-A: «Acomodar solo» (oír la película y poner los subtítulos a tiempo).
+        static let autoSync = "waveform"
         static let subtitleSize = "textformat.size", audioTrack = "speaker.wave.2", videoVersion = "square.stack"
         /// Las versiones de subtítulos para sordos y las de solo lo que no se entiende (forzados): ícono y palabra.
         static let hearingImpaired = "ear", forcedSubtitles = "quote.bubble", subtitleVersion = "captions.bubble"
