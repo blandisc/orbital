@@ -81,7 +81,7 @@ extension PlayerScreen {
 
     var landscape: Bool {
         PlayerLayout.isLandscape(verticalCompact: verticalSize == .compact, horizontalRegular: horizontalSize == .regular,
-                                 phone: WindowMetrics.phoneLayout, window: WindowMetrics.size)   // el Duo cerrado de lado también
+                                 phone: WindowMetrics.phoneLayout, window: WindowMetrics.size)   // ds-exception: el reproductor va a pantalla completa (el Duo cerrado de lado también)
     }
 
     /// Dónde va el video. Horizontal: toda la pantalla (o a la izquierda de «Audio y subtítulos»). Vertical: arriba, a todo lo
