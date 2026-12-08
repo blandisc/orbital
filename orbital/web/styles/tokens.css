@@ -43,7 +43,7 @@
   --palette-pad-red: #e2514a;
   --palette-pad-blue: #4a8ae8;
   --palette-pad-yellow: #eec03a;
-  --palette-simpsons-yellow: #ffd91f; /* el amarillo de Los Simpson (DS.Simpsons.amarillo del iPhone): la portada NS-A */
+  --palette-simpsons-yellow: #ffd91f;
 
   /* Espaciado (múltiplos de 4 px a 16 px/rem) */
   --space-1: .25rem;

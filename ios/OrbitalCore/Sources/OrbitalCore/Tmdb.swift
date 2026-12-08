@@ -199,9 +199,13 @@ public struct Tmdb: Sendable {
         let rows = (raw["images"]?["logos"]?.array ?? []).filter { $0["file_path"]?.string?.hasPrefix("/") == true }
         for lang in [Optional(baseLanguage(language)), nil] {
             let found = rows.filter { $0["iso_639_1"]?.nonEmptyString?.lowercased() == lang }
-            let best = found.max { a, b in
-                (a["vote_average"]?.doubleValue ?? 0, a["vote_count"]?.intValue ?? 0) < (b["vote_average"]?.doubleValue ?? 0, b["vote_count"]?.intValue ?? 0)
+            // En dos pasos: la tupla en una sola expresión rebasa el tiempo del compilador en Release (CI, 8 dic 2026).
+            func rank(_ row: JSON) -> (Double, Int) {
+                let average: Double = row["vote_average"]?.doubleValue ?? 0
+                let count: Int = row["vote_count"]?.intValue ?? 0
+                return (average, count)
             }
+            let best = found.max { a, b in rank(a) < rank(b) }
             if let best { return image(best["file_path"]) }
         }
         return nil
