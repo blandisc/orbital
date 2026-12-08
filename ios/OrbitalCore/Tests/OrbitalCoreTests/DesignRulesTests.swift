@@ -283,6 +283,9 @@ final class DesignRulesTests: XCTestCase {
         }
         // El aire de una tira con fondo no se suma al hueco (antes, «Descubre»: 24 entre tiras, 32 con fondo).
         problems += hits(#"\.padding\(\.vertical,\s*ambient\s*\?"#, in: files, skip: { self.isPlayer($0) })
+        // Ni se resta el aire del stack para acomodar una fila (antes, Inicio: `betweenSubsections - betweenSections` bajo la
+        // portada y `-betweenSections` sin saga): la fila va en un bloque sin aire propio y usa su token directo.
+        problems += hits(#"-\s*DS\.Layout\.between(Sections|Subsections)\b"#, in: files, unless: "ds-exception:")
         check(problems, "Stack con rótulo de sección sin DS.Layout, o aire sumado a mano entre listas")
     }
 

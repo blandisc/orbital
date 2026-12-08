@@ -243,8 +243,8 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
 
     /// AetherEngine no pinta subtítulos: entrega las líneas y la app las dibuja encima del video (su README: «your UI paints them»).
     var drawsSubtitles: Bool { true }
-    func subtitleOverlay(lifted: Bool, speedPill: Bool, look: SubtitleLook, delay: Double) -> AnyView {
-        AnyView(AetherSubtitleOverlay(engine: engine, clock: engine.clock, lifted: lifted, speedPill: speedPill, look: look, fills: fills, delay: delay))
+    func subtitleOverlay(lifted: Bool, speedPill: Bool, clear: SubtitleClearance, look: SubtitleLook, delay: Double) -> AnyView {
+        AnyView(AetherSubtitleOverlay(engine: engine, clock: engine.clock, lifted: lifted, speedPill: speedPill, clear: clear, look: look, fills: fills, delay: delay))
     }
     @MainActor func subtitleLines(from seconds: Double, count: Int) -> [SubtitleLine] {
         engine.subtitleCues.sorted { $0.startTime < $1.startTime }.lazy.filter { $0.startTime >= seconds }.compactMap { cue -> SubtitleLine? in

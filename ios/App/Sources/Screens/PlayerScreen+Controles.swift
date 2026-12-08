@@ -89,6 +89,15 @@ extension PlayerScreen {
     /// Horizontal: arriba los botones, al centro ±10 y el botón grande, abajo el nombre («Saltar intro» a su derecha) y la barra.
     /// Vertical: los botones arriba; bajo el video el nombre y la barra. Con el video hasta arriba, los botones bajan debajo de la
     /// barra (arriba ya no hay lugar). Nada tapa la imagen ni los subtítulos.
+    /// Lo que el subtítulo no tapa ahora: los controles si están a la vista y la tarjeta de «Siguiente episodio» en horizontal.
+    func subtitleClear(_ model: PlayerModel) -> SubtitleClearance {
+        let shown = (controlsVisible || model.phase == .preparing) && !padlock.locked && !failed(model) && !dockState.subtitleDock && ipod == nil
+        let clear = shown ? controlsBand : .none
+        let card = landscape && model.upNext != nil && !padlock.locked && !dockState.subtitleDock && !model.phase.isFailed
+            && model.phase != .preparing && !model.stillWatchingPrompt
+        return clear.below(card ? upNextTop.map { Double($0) } : nil)
+    }
+
     func controls(_ model: PlayerModel) -> some View {
         GeometryReader { geo in
             if landscape {
@@ -96,7 +105,7 @@ extension PlayerScreen {
                     ArtVeil(kind: .both, strength: .soft).ignoresSafeArea().allowsHitTesting(false)
                     topScrim
                     VStack(spacing: DS.Space.s2) {
-                        topBar(model)
+                        topBar(model).onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { controlsBand.top = $0 }
                         Spacer()
                         // El nombre sobre la barra y, a su derecha, «Saltar intro» y «Siguiente» (encima de la barra, no a su lado:
                         // antes la barra se encogía al aparecer, con el punto brincando bajo el dedo).
@@ -110,6 +119,7 @@ extension PlayerScreen {
                             .opacity(seekingByHand ? 0 : 1)   // arrastrando: la burbuja y su imagen van ahí
                             if model.snapshot.duration > 0 { scrubber(model) }
                         }
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { controlsBand.bottom = $0 }
                     }
                     .padding(DS.Space.s6)
                 }
@@ -118,7 +128,11 @@ extension PlayerScreen {
                 ZStack(alignment: .top) {
                     // El velo de arriba se apaga conforme el video sube (antes oscurecía la parte de arriba del video al subirlo).
                     topScrim.opacity(min(1, max(0, rect.minY / DS.PlayerPanel.portraitTopClearance)))
-                    if !raisedPortrait(rect) { topBar(model).padding(.horizontal, DS.Space.gutter).padding(.top, DS.Space.s2).transition(.opacity) }
+                    if !raisedPortrait(rect) {
+                        topBar(model).padding(.horizontal, DS.Space.gutter).padding(.top, DS.Space.s2).transition(.opacity)
+                            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { controlsBand.top = $0 }
+                            .onDisappear { controlsBand.top = -.infinity }   // con el video hasta arriba baja con lo de abajo
+                    }
                     // La agarradera, montada en el borde de abajo del video: se ve dónde va el dedo para subirlo o bajarlo (se pidió
                     // que fuera evidente, 29 oct). El arrastre lo lee la capa de gestos (desde la agarradera o desde lo negro).
                     // Para VoiceOver trae «Subir el video» y «Bajar el video».
@@ -152,6 +166,7 @@ extension PlayerScreen {
                     // Lo que miden de verdad: con «Siguiente episodio», «Saltar intro» y la barra de ✕ a la vez (o letra grande) no
                     // cabían en el lugar de abajo y se salían de la pantalla; entonces suben lo justo, sobre el borde del video.
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controlsNeed = $0 }
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { controlsBand.bottom = $0 }
                     Spacer(minLength: 0)
                     }
                     .padding(.horizontal, DS.Space.gutter)

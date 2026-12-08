@@ -24,6 +24,8 @@ struct HomeSaga: View {
     @Environment(AppEnvironment.self) private var env
     @State private var model = ModelObserver(SagaModel(AppEnvironment.shared.services))
     @Environment(\.titleName) private var titleName
+    /// El aire sobre la saga (`DS.Layout.betweenSections`, o 0 si no hay nada arriba): va en un bloque sin aire propio.
+    var lead: CGFloat = DS.Layout.betweenSections
     let onOpen: (TitleRoute) -> Void
     /// «Ya no me interesa la saga» también con la de la demostración.
     @State private var dismissed = false
@@ -35,10 +37,9 @@ struct HomeSaga: View {
                 SagaRow(saga: saga, open: { onOpen(route($0)) }, play: { p in Task { await env.play(suggestion(p)) } },
                         markWatched: { p in Task { if await env.markWatched(suggestion(p)) { model.model.markedWatched(p.imdb) } } },
                         dismiss: { dismissed = true; model.model.dismiss() }, wide: HomeBoard.duo)
-            } else {
-                // Sin saga, la fila no deja su aire entre «Seguir viendo» y lo de abajo (se veía un hueco doble).
-                Color.clear.frame(height: .zero).padding(.top, -DS.Layout.betweenSections)
+                    .padding(.top, lead)
             }
+            // Sin saga no hay nada: el bloque que la contiene no tiene aire propio, así que no queda un hueco doble.
         }
         .task { await model.model.load() }
     }

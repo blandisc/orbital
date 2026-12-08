@@ -54,8 +54,6 @@ extension HomeView {
     var duoStandAspect: CGFloat {
         WindowMetrics.column.width / max(1, WindowMetrics.duoFoldTop - DS.TitleAction.duoFoldAir - homeTop - DS.Space.s2)
     }
-    /// Lo que baja «Seguir viendo» para empezar después del pliegue (el aire de las secciones ya está).
-    var duoStandRailTop: CGFloat { DS.TitleAction.duoFoldGap - DS.Layout.betweenSections }
 
     @ViewBuilder var heroKind: some View {
         if Self.kindOnHero {

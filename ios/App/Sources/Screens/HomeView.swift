@@ -138,7 +138,10 @@ struct HomeView: View {
         // Fernando, 22 nov 2026: «le sigo picando y todavía se tarda»).
         return ShelfStack(lazy: Self.lazyPage, spacing: DS.Layout.betweenSections) {
             topCards(model)
-            if board, !model.spotlight.isEmpty { boardTop(model, continuing: continuing, kind: kind); HomeSaga(onOpen: { openTitle = $0 }) } else { cinema(model, continuing: continuing) }
+            if board, !model.spotlight.isEmpty {
+                // La saga va pegada a su bloque (sin el aire del stack) y trae su propio aire: sin saga no queda hueco.
+                VStack(alignment: .leading, spacing: 0) { boardTop(model, continuing: continuing, kind: kind); HomeSaga(lead: DS.Layout.betweenSections, onOpen: { openTitle = $0 }) }
+            } else { cinema(model, continuing: continuing) }
             lowerRows(model, kind: kind, picks: picks, pending: pending, continuing: continuing)
         }
         // El ancho es el de la columna (I2, `WindowMetrics.column`): si una fila pide más (letra grande, el SE), no empuja la página.
@@ -158,24 +161,28 @@ struct HomeView: View {
     @ViewBuilder private func cinema(_ model: HomeModel, continuing: [HomeItem]) -> some View {
             // Abre con «Destacado» (lo que se está viendo esta semana, para ti); lo que dejaste a medias va justo debajo, encimado
             // en su borde, como «A continuación» en la tele (RI2 en la Mac, 16 nov 2026).
-            if !model.spotlight.isEmpty { spotlightPart(model) }
-            if model.spotlight.isEmpty, model.continueWatching.isEmpty, model.isLoading {
-                HeroSkeleton()   // la primera vez: el lugar ya reservado mientras llega
+            // Un solo bloque sin aire propio: la fila de abajo se acomoda contra la portada con su token, sin restar el del stack.
+            VStack(alignment: .leading, spacing: 0) {
+                if !model.spotlight.isEmpty { spotlightPart(model) }
+                if model.spotlight.isEmpty, model.continueWatching.isEmpty, model.isLoading {
+                    HeroSkeleton()   // la primera vez: el lugar ya reservado mientras llega
+                }
+                // El orden del Inicio nuevo (docs/producto/inicio-benchmark/): lo tuyo primero, luego lo que sale de tus series,
+                // tus sugerencias, el Top 10 y Mi lista.
+                if !continuing.isEmpty {
+                    continueRail(model, items: continuing).perfTag("home.rail")
+                        // En oscuro, encimado en el borde de abajo de la portada (que se funde con el fondo): lo que tienes a
+                        // medias se ve sin bajar. En claro la portada es una tarjeta y su título no se leería encima.
+                        .padding(.top, model.spotlight.isEmpty ? 0 : railTop)
+                } else if WindowMetrics.roomy, spotlightItems(model).count > 1 {
+                    // RI2: en la Mac, sin nada a medias, lo que sigue en la portada va en esa misma fila encimada (como la tele).
+                    upNextRail(model).padding(.top, railTop)
+                } else if !model.isLoading, model.spotlight.isEmpty, model.continueWatching.isEmpty, !model.offline {   // sin red, el aviso de arriba ya lo dice
+                    DSEmptyState(symbol: "play.rectangle.on.rectangle", title: Text("Todavía nada"), message: Text("Aquí aparece lo que vas viendo, en el iPhone y en Orbital."))
+                }
+                // SG-D1 (7 dic 2026): la saga, justo después de «Seguir viendo»; sin nada arriba, sin aire.
+                HomeSaga(lead: cinemaHasTop(model, continuing: continuing) ? DS.Layout.betweenSections : 0, onOpen: { openTitle = $0 })
             }
-            // El orden del Inicio nuevo (docs/producto/inicio-benchmark/): lo tuyo primero, luego lo que sale de tus series,
-            // tus sugerencias, el Top 10 y Mi lista.
-            if !continuing.isEmpty {
-                continueRail(model, items: continuing).perfTag("home.rail")
-                    // En oscuro, encimado en el borde de abajo de la portada (que se funde con el fondo): lo que tienes a
-                    // medias se ve sin bajar. En claro la portada es una tarjeta y su título no se leería encima.
-                    .padding(.top, model.spotlight.isEmpty ? 0 : duoStandHome ? duoStandRailTop : (scheme == .dark ? -heroLift : DS.Layout.betweenSubsections - DS.Layout.betweenSections))   // en claro, 24 de la tarjeta (antes 0: se tocaban)
-            } else if WindowMetrics.roomy, spotlightItems(model).count > 1 {
-                // RI2: en la Mac, sin nada a medias, lo que sigue en la portada va en esa misma fila encimada (como la tele).
-                upNextRail(model).padding(.top, scheme == .dark ? -heroLift : DS.Layout.betweenSubsections - DS.Layout.betweenSections)
-            } else if !model.isLoading, model.spotlight.isEmpty, model.continueWatching.isEmpty, !model.offline {   // sin red, el aviso de arriba ya lo dice
-                DSEmptyState(symbol: "play.rectangle.on.rectangle", title: Text("Todavía nada"), message: Text("Aquí aparece lo que vas viendo, en el iPhone y en Orbital."))
-            }
-            HomeSaga(onOpen: { openTitle = $0 })   // SG-D1 (7 dic 2026): la saga, justo después de «Seguir viendo»
             if GamesTab.isOn { HomeGamesSection() }   // UX2-A: tus juegos, debajo de «Seguir viendo» (solo si jugaste estas dos semanas)
     }
 
@@ -332,9 +339,19 @@ struct HomeView: View {
 
     /// Cuánto se encima «Seguir viendo» sobre la portada: solo en oscuro (en claro la portada es una tarjeta y no se leería).
     private var heroOverlap: CGFloat { scheme == .dark && !board && !duoStandHome && !HomeBoard.duo ? DS.HomeHero.overlap : 0 }
-    /// Cuánto sube la fila de abajo sobre la portada (en oscuro). Con puntero (Mac, iPad ancho) los puntos van en su renglón bajo
-    /// la portada: subir lo mismo los tapaba con «Lo que tienes a medias» (27 nov 2026); ahí sube solo hasta quedar bajo ellos.
-    private var heroLift: CGFloat { WindowMetrics.roomy ? DS.Layout.betweenSections - DS.Space.s2 : DS.Layout.betweenSections + heroOverlap }
+    /// Dónde empieza la fila de abajo respecto a la portada. En oscuro se encima `heroOverlap`; con puntero (Mac, iPad ancho)
+    /// los puntos van en su renglón bajo la portada: encimarla los tapaba (27 nov 2026); ahí queda a `s2` de ellos.
+    private var railTop: CGFloat {
+        if duoStandHome { return DS.TitleAction.duoFoldGap }   // empieza después del pliegue
+        guard scheme == .dark else { return DS.Layout.betweenSubsections }   // en claro, 24 de la tarjeta
+        return WindowMetrics.roomy ? DS.Space.s2 : -heroOverlap
+    }
+    /// Si el bloque de la portada ya enseña algo antes de la saga (la saga solo deja su aire si hay algo arriba).
+    private func cinemaHasTop(_ model: HomeModel, continuing: [HomeItem]) -> Bool {
+        if !model.spotlight.isEmpty || !continuing.isEmpty { return true }
+        guard model.continueWatching.isEmpty else { return false }
+        return model.isLoading || !model.offline
+    }
 
     /// Al dejar picado un título de una de tus listas: ver, descargar, en la TV, marcar como vista y quitarlo de la lista.
     @ViewBuilder private func listActions(_ s: Suggestion, in list: SaveDestination) -> some View {
