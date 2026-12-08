@@ -161,6 +161,27 @@ extension DuoOpenUITests {
         XCTAssertTrue(play.isHittable)
     }
 
+    /// De pie (8 dic 2026, Fer: «sigue sin estar centrado como en las películas»): la ficha de un juego y la de una película
+    /// ponen su botón principal al centro y del mismo ancho.
+    func testTheGameHeadIsCenteredLikeAMovieStanding() throws {
+        let app = try launch(["-demo-games", "-demo-tab", "4", "-demo-game", "emerald"], standing: true)
+        let play = app.buttons["Jugar"].firstMatch
+        XCTAssertTrue(play.waitForExistence(timeout: 30), "abre la ficha del juego")
+        let mid = app.windows.firstMatch.frame.midX
+        XCTAssertEqual(play.frame.midX, mid, accuracy: 2, "«Jugar» al centro")
+        XCTAssertLessThanOrEqual(play.frame.maxY, barTop(app), "y a la vista sin deslizar")
+        let title = app.staticTexts["Pokémon Esmeralda"].firstMatch
+        if title.exists { XCTAssertEqual(title.frame.midX, mid, accuracy: 2, "el nombre al centro") }
+        // Todo en la misma columna (la captura de Pikmin del 8 dic: los mosaicos a la izquierda, la descripción a lo ancho y la
+        // línea de datos bajo la pestaña de la orilla).
+        let favorite = app.buttons["game-favorite"].firstMatch
+        XCTAssertTrue(favorite.waitForExistence(timeout: 5))
+        XCTAssertEqual(favorite.frame.minX, play.frame.minX, accuracy: 1, "los mosaicos empiezan donde «Jugar»")
+        XCTAssertGreaterThan(play.frame.minX, 60, "lejos de la orilla (la pestaña lateral no tapa nada)")
+        let about = app.buttons["game-about-more"].firstMatch
+        if about.exists { XCTAssertGreaterThanOrEqual(about.frame.minX, play.frame.minX - 1, "la descripción, en la misma columna") }
+    }
+
     /// Donde empieza lo que flota abajo: la barra de pestañas o, si está, la tira de lo que se juega o se ve.
     private func barTop(_ app: XCUIApplication) -> CGFloat {
         let bar = app.tabBars.firstMatch

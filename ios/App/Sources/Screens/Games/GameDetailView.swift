@@ -134,10 +134,11 @@ struct GameDetailView: View {
         // Como la ficha de una película (pulido de Juegos, 1 dic 2026): el nombre y su línea de datos, la acción con
         // lo que le pasa a tu partida, de qué trata y, al final, «Detalles». Entre grupos, el aire de subsección.
         VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
-            VStack(alignment: .leading, spacing: DS.Space.s2) {
-                if game.art.logo == nil { Text(game.title).recipe(.title) }
+            VStack(alignment: centered ? .center : .leading, spacing: DS.Space.s2) {
+                if game.art.logo == nil { Text(game.title).recipe(.title).multilineTextAlignment(centered ? .center : .leading) }
                 DataLine(parts: game.dataParts, color: DS.textMuted)
             }
+            .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
             VStack(alignment: .leading, spacing: DS.Space.s4) {
                 actions(game)
                 // JF-B y pulido del 7 dic 2026: Orbital ya prepara sola el modo rápido (PIN y su VPN), así que solo se dice algo
@@ -181,6 +182,7 @@ struct GameDetailView: View {
                 if game.place == .tv, game.downloadable { Text(Self.downloadNote(cloud: game.cloud?.ready == true, notifies: canNotify)).recipe(.footnote, color: DS.textMuted) }
             }
             .frame(maxWidth: actionsWidth, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)   // en el Duo abierto, al centro como «Ver»
             // Como la sinopsis de una película: de qué trata, justo bajo las acciones; «Detalles» al final.
             if let about = game.about {
                 FoldingText(text: about, lines: DS.TitleAction.synopsisLines, identifier: "game-about-more")
@@ -193,11 +195,20 @@ struct GameDetailView: View {
             }
             .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)
         }
+        // En el Duo abierto y de pie, todo en la misma columna al centro (8 dic 2026, la captura de Pikmin: los botones a la
+        // izquierda con hueco a la derecha y la descripción a todo lo ancho; la línea de datos bajo la pestaña de la orilla).
+        .frame(maxWidth: centered ? DS.TitleAction.wideColumn : nil, alignment: .leading)
+        .frame(maxWidth: centered ? .infinity : nil)
     }
 
     /// Lo que se hace (la acción y lo que le pasa a tu partida), como la columna de la ficha de una película: a medio abrir, en
     /// la mitad izquierda (no cruza el pliegue); en el Duo abierto, el ancho de la columna de la ficha ancha («Jugar» de
     /// orilla a orilla en 951 pt se veía como una barra); en el iPhone, todo el ancho.
+    /// El Duo abierto y de pie: el nombre, sus datos y «Jugar» al centro en la columna de la ficha ancha de una película
+    /// (`DS.TitleAction.wideColumn`), como «Ver» (Fernando, 8 dic 2026: «sigue sin estar centrado como en las películas»).
+    /// Acostado, a la izquierda, como la película (su columna va a la izquierda del escenario); en el iPhone, como siempre.
+    private var centered: Bool { WindowMetrics.duoInner && !WindowMetrics.duoBook && !DS.Fold.splits }
+
     private var actionsWidth: CGFloat? {
         DS.Fold.splits ? DS.Fold.half : WindowMetrics.duoInner ? DS.TitleAction.wideColumn : nil
     }
@@ -218,8 +229,17 @@ struct GameDetailView: View {
             .overlay { LinearGradient(colors: [.clear, DS.bg], startPoint: .center, endPoint: .bottom) }
             // QJ-C (Fernando, 3 dic 2026: «me gustaría que el póster estuviera al lado izquierdo… y tal vez pones el icono del
             // juego del lado derecho»): la caja a la izquierda, donde empieza la lectura, y el logo a la derecha.
-            .overlay(alignment: .bottomTrailing) { heroLogo(game).padding(.horizontal, DS.Space.gutter) }
-            .overlay(alignment: .bottomLeading) { heroBox(game).padding(.horizontal, DS.Space.gutter) }
+            .overlay(alignment: .bottom) {
+                // QJ-C dentro de la columna: la caja a su izquierda y el logo a su derecha; en el Duo de pie, la columna al
+                // centro (antes cada uno en su orilla, lejos).
+                HStack(alignment: .bottom, spacing: DS.Space.s2) {
+                    heroBox(game)
+                    Spacer(minLength: 0)
+                    heroLogo(game)
+                }
+                .frame(maxWidth: centered ? DS.TitleAction.wideColumn : nil)
+                .padding(.horizontal, DS.Space.gutter)
+            }
             .opacity(game.playable ? 1 : DS.Games.unavailable)
             .overlay { readyMark }
             .scaleEffect(celebrating && !reduceMotion ? DS.Games.readyLift : 1)

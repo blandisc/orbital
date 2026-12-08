@@ -11,6 +11,12 @@ def test_la_piel_se_reparte_a_lo_ancho() -> None:
         parche = (PARCHES / f"{motor}.patch").read_text(encoding="utf-8")
         assert "+" in parche and "spreadX" in parche, f"{motor}: los botones deben repartirse a todo el ancho"
         assert "func widened" in parche, f"{motor}: el juego debe crecer a lo ancho sin tapar los botones"
+        # 8 dic 2026 (Fer en el Duo: «apachurrado por los lados» y «el stick está mal dibujado»): parado, el control baja y se
+        # achica lo justo para que el juego llene el ancho, y el dibujo del fondo va en pedazos con cada botón (sin estirar).
+        assert "func controlScale" in parche and "minControlScale: CGFloat = 0.8" in parche, (
+            f"{motor}: parado, el juego debe llenar el ancho con el control debajo")
+        assert ("artFrames" if motor == "icube" else "artCrops") in parche, (
+            f"{motor}: el dibujo de la piel debe ir con cada botón, no en una franja al centro")
 
 
 PIEL_DELTA = Path(__file__).resolve().parents[1] / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "hacer-piel.swift"

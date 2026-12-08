@@ -844,7 +844,7 @@ index b48244f..740953d 100644
          exitButton.isEnabled = true
          cancelButton.isEnabled = true
 diff --git a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
-index 43cfffd..7b38d6e 100644
+index 43cfffd..6733a14 100644
 --- a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
 +++ b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
 @@ -23,6 +23,11 @@ struct ManicSkin {
@@ -859,13 +859,17 @@ index 43cfffd..7b38d6e 100644
      init?(baseURL: URL) {
          let resources = ManicSkinResourceProvider(baseURL: baseURL)
          do {
-@@ -87,13 +92,13 @@ struct ManicSkin {
+@@ -87,13 +92,22 @@ struct ManicSkin {
  
          let skinFrame = AVMakeRect(aspectRatio: designSize, insideRect: bounds)
          let scale = min(skinFrame.width / designSize.width, skinFrame.height / designSize.height)
 +        // Orbital (7 dic 2026): en una pantalla más ancha que la piel (el iPhone Duo abierto) los botones se reparten a todo
 +        // el ancho con su tamaño de siempre, en vez de quedarse en una franja al centro con negro a los lados.
 +        let spreadX: CGFloat? = bounds.width > skinFrame.width + 1 ? bounds.width / designSize.width : nil
++        // Orbital (8 dic 2026, Fer en el Duo: «apachurrado por los lados»): parado y repartido, el control baja como un bloque y
++        // se achica lo justo (nunca menos que en un iPhone mini) para que el juego quepa a todo el ancho.
++        let portraitSpread = spreadX != nil && bounds.height > bounds.width
++        let itemScale = portraitSpread ? Self.controlScale(representation, designSize: designSize, bounds: bounds, scale: scale) : scale
          func transformedFrame(_ frame: ManicSkinFrame) -> CGRect {
 -            CGRect(
 -                x: skinFrame.minX + frame.x * scale,
@@ -873,24 +877,116 @@ index 43cfffd..7b38d6e 100644
 -                width: frame.width * scale,
 -                height: frame.height * scale
 -            )
-+            let width = frame.width * scale
++            let width = frame.width * itemScale
 +            let x = spreadX.map { bounds.minX + (frame.x + frame.width / 2) * $0 - width / 2 } ?? skinFrame.minX + frame.x * scale
-+            return CGRect(x: x, y: skinFrame.minY + frame.y * scale, width: width, height: frame.height * scale)
++            let y = portraitSpread ? bounds.maxY - (designSize.height - frame.y) * itemScale : skinFrame.minY + frame.y * scale
++            return CGRect(x: x, y: y, width: width, height: frame.height * itemScale)
++        }
++        func screenFrame(_ frame: ManicSkinFrame) -> CGRect {
++            CGRect(x: skinFrame.minX + frame.x * scale, y: skinFrame.minY + frame.y * scale,
++                   width: frame.width * scale, height: frame.height * scale)
          }
  
          let resolvedItems = representation.items.enumerated().compactMap { index, item -> ManicSkinResolvedItem? in
-@@ -167,6 +172,7 @@ struct ManicSkin {
+@@ -104,11 +118,11 @@ struct ManicSkin {
+             let transformedFrame = transformedFrame(frame)
+             let extendedEdges = item.extendedEdges ?? .zero
+             let hitFrame = transformedFrame.insetBy(
+-                dx: -(extendedEdges.left + extendedEdges.right) * scale * 0.5,
+-                dy: -(extendedEdges.top + extendedEdges.bottom) * scale * 0.5
++                dx: -(extendedEdges.left + extendedEdges.right) * itemScale * 0.5,
++                dy: -(extendedEdges.top + extendedEdges.bottom) * itemScale * 0.5
+             ).offsetBy(
+-                dx: (extendedEdges.right - extendedEdges.left) * scale * 0.5,
+-                dy: (extendedEdges.bottom - extendedEdges.top) * scale * 0.5
++                dx: (extendedEdges.right - extendedEdges.left) * itemScale * 0.5,
++                dy: (extendedEdges.bottom - extendedEdges.top) * itemScale * 0.5
+             )
+ 
+             if let thumbstick = item.thumbstick,
+@@ -117,7 +131,7 @@ struct ManicSkin {
+                 let visualFrame = Self.thumbstickVisualFrame(
+                     in: transformedFrame,
+                     thumbstick: thumbstick,
+-                    scale: scale
++                    scale: itemScale
+                 )
+                 return ManicSkinResolvedItem(
+                     id: index,
+@@ -126,7 +140,7 @@ struct ManicSkin {
+                     frame: transformedFrame,
+                     visualFrame: visualFrame,
+                     hitFrame: hitFrame,
+-                    scale: scale
++                    scale: itemScale
+                 )
+             }
+ 
+@@ -144,7 +158,7 @@ struct ManicSkin {
+                         frame: transformedFrame,
+                         visualFrame: transformedFrame,
+                         hitFrame: hitFrame,
+-                        scale: scale
++                        scale: itemScale
+                     )
+                 }
+                 inputs = Set(mappedInputs.values).sorted()
+@@ -160,23 +174,64 @@ struct ManicSkin {
+                 frame: transformedFrame,
+                 visualFrame: transformedFrame,
+                 hitFrame: hitFrame,
+-                scale: scale
++                scale: itemScale
+             )
+         }
+-        let screenFrame = representation.screens?
++        let gameFrame = representation.screens?
              .compactMap(\.outputFrame)
-             .map(transformedFrame)
+-            .map(transformedFrame)
++            .map(screenFrame)
              .first
 +            .map { Self.widened($0, in: bounds, spread: spreadX != nil, controlsTop: resolvedItems.map(\.frame.minY).min()) }
++
++        // Orbital (8 dic 2026): repartida, el fondo (donde la piel de Orbital trae dibujados los botones) va en pedazos, uno
++        // por botón, donde quedó cada uno; pintado entero se quedaba en una franja al centro y no coincidía con los toques.
++        let artCrops: [ManicSkinArtCrop] = spreadX == nil ? [] : representation.items.compactMap { item in
++            guard let frame = item.frame else { return nil }
++            let pad = max(frame.width, frame.height) * 0.12
++            let design = CGRect(x: frame.x, y: frame.y, width: frame.width, height: frame.height)
++            let crop = design.insetBy(dx: -pad, dy: -pad).intersection(CGRect(origin: .zero, size: designSize))
++            let at = transformedFrame(frame)
++            return ManicSkinArtCrop(crop: crop.applying(CGAffineTransform(scaleX: itemScale, y: itemScale)),
++                                    at: CGRect(x: at.minX + (crop.minX - design.minX) * itemScale,
++                                               y: at.minY + (crop.minY - design.minY) * itemScale,
++                                               width: crop.width * itemScale, height: crop.height * itemScale))
++        }
  
          return ManicSkinResolvedRepresentation(
              key: "\(deviceKey)-\(styleKey)-\(orientationKey)",
-@@ -177,6 +183,17 @@ struct ManicSkin {
+             skinFrame: skinFrame,
+             background: backgroundResource,
+-            screenFrame: screenFrame,
+-            items: resolvedItems
++            screenFrame: gameFrame,
++            items: resolvedItems,
++            artScale: spreadX == nil ? nil : itemScale,
++            artSize: CGSize(width: designSize.width * itemScale, height: designSize.height * itemScale),
++            artCrops: artCrops
          )
      }
  
++    /// Lo más chico que queda el control parado (puntos por punto de la piel, hecha para iPhone de 375): como en un iPhone mini.
++    static let minControlScale: CGFloat = 0.8
++
++    /// Parado y repartido: el tamaño de los botones para que debajo de un juego a todo el ancho quepa el control entero.
++    static func controlScale(_ representation: ManicSkinRepresentation, designSize: CGSize, bounds: CGRect, scale: CGFloat) -> CGFloat {
++        guard let screen = representation.screens?.compactMap(\.outputFrame).first, screen.width > 0, screen.height > 0,
++              let top = representation.items.compactMap({ $0.frame?.y }).min(), top < designSize.height else { return scale }
++        let gameBottom = screen.y * scale + bounds.width * screen.height / screen.width + 8
++        let wanted = (bounds.height - gameBottom) / (designSize.height - top)
++        return min(scale, max(wanted, minControlScale))
++    }
++
 +    /// Orbital (7 dic 2026): parado y con la piel repartida, el juego crece con su forma hasta el ancho de la pantalla sin
 +    /// tapar los botones; acostado se queda como estaba (ya ocupa todo el alto).
 +    static func widened(_ screen: CGRect, in bounds: CGRect, spread: Bool, controlsTop: CGFloat?) -> CGRect {
@@ -905,6 +1001,91 @@ index 43cfffd..7b38d6e 100644
      func previewAspectRatio(
          for orientation: ManicSkinPreviewOrientation,
          traitCollection: UITraitCollection? = nil,
+@@ -484,6 +539,16 @@ struct ManicSkinResolvedRepresentation {
+     let background: ManicSkinResource?
+     let screenFrame: CGRect?
+     let items: [ManicSkinResolvedItem]
++    /// Orbital (8 dic 2026): con la piel repartida, el fondo se dibuja a `artSize` y va en pedazos (`artCrops`).
++    var artScale: CGFloat? = nil
++    var artSize: CGSize = .zero
++    var artCrops: [ManicSkinArtCrop] = []
++}
++
++/// Un pedazo del fondo: `crop` en el fondo dibujado a `artSize`, puesto en `at` (en la pantalla).
++struct ManicSkinArtCrop {
++    let crop: CGRect
++    let at: CGRect
+ }
+ 
+ struct ManicSkinResolvedItem {
+diff --git a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinTouchControlsView.swift b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinTouchControlsView.swift
+index 7b58201..72ccbbc 100644
+--- a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinTouchControlsView.swift
++++ b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinTouchControlsView.swift
+@@ -26,6 +26,8 @@ final class ManicSkinTouchControlsView: UIView {
+     private let controllerBridge: ManicSkinVirtualControllerBridge
+     private let hapticFeedbackPerformer = TouchHapticFeedbackPerformer.shared
+     private let backgroundImageView = UIImageView()
++    /// Orbital (8 dic 2026): los pedazos del fondo, uno por botón, con la piel repartida (el iPhone Duo abierto).
++    private var artCropViews: [UIImageView] = []
+     private var itemImageViews: [Int: UIImageView] = [:]
+     private var resolvedRepresentation: ManicSkinResolvedRepresentation?
+     private var lastLayoutSignature = ""
+@@ -434,6 +436,8 @@ final class ManicSkinTouchControlsView: UIView {
+         ) else {
+             self.resolvedRepresentation = nil
+             backgroundImageView.image = nil
++            artCropViews.forEach { $0.removeFromSuperview() }
++            artCropViews = []
+             clearItemViews()
+             notifyViewportChanged()
+             NativeMetalDiagnostics.log("SKIN_REBUILD_RESULT", "resolved=0")
+@@ -441,13 +445,38 @@ final class ManicSkinTouchControlsView: UIView {
+         }
+ 
+         self.resolvedRepresentation = resolvedRepresentation
+-        backgroundImageView.frame = resolvedRepresentation.skinFrame
+-        backgroundImageView.image = resolvedRepresentation.background.flatMap {
+-            ManicSkinPDFRenderer.image(
+-                for: $0,
+-                targetSize: resolvedRepresentation.skinFrame.size,
+-                scale: window?.screen.scale ?? UIScreen.main.scale
+-            )
++        artCropViews.forEach { $0.removeFromSuperview() }
++        artCropViews = []
++        if resolvedRepresentation.artScale != nil {
++            backgroundImageView.image = nil
++            let art = resolvedRepresentation.background.flatMap {
++                ManicSkinPDFRenderer.image(for: $0, targetSize: resolvedRepresentation.artSize,
++                                           scale: window?.screen.scale ?? UIScreen.main.scale)
++            }
++            if let art {
++                for piece in resolvedRepresentation.artCrops where piece.crop.width > 0 && piece.crop.height > 0 {
++                    let format = UIGraphicsImageRendererFormat.preferred()
++                    format.scale = art.scale
++                    let image = UIGraphicsImageRenderer(size: piece.crop.size, format: format).image { _ in
++                        art.draw(in: CGRect(x: -piece.crop.minX, y: -piece.crop.minY,
++                                            width: resolvedRepresentation.artSize.width, height: resolvedRepresentation.artSize.height))
++                    }
++                    let view = UIImageView(image: image)
++                    view.isUserInteractionEnabled = false
++                    view.frame = piece.at
++                    insertSubview(view, aboveSubview: backgroundImageView)
++                    artCropViews.append(view)
++                }
++            }
++        } else {
++            backgroundImageView.frame = resolvedRepresentation.skinFrame
++            backgroundImageView.image = resolvedRepresentation.background.flatMap {
++                ManicSkinPDFRenderer.image(
++                    for: $0,
++                    targetSize: resolvedRepresentation.skinFrame.size,
++                    scale: window?.screen.scale ?? UIScreen.main.scale
++                )
++            }
+         }
+ 
+         rebuildItemViews(for: resolvedRepresentation)
 diff --git a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift b/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift
 index 945c23b..6571954 100644
 --- a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift

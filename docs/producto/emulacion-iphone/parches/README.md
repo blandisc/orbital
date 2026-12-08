@@ -9,8 +9,10 @@ el Title ID del juego), nunca fijo en un código que comparten varios juegos; un
 nxnative que Mario Party, con su lugar fijo; LM3 bajó la partida de Mario Party a su carpeta.)
 
 **Regla: el control llena la pantalla, también la del iPhone Duo abierto.** En una pantalla más ancha que la piel, los
-botones se reparten a todo el ancho con su tamaño y, parado, el juego crece hasta el ancho sin tapar los botones (nunca una
-franja al centro con negro a los lados). Vale también para los juegos de dentro de Orbital (GBA, GB/GBC y DS con Delta):
+botones se reparten a todo el ancho con su tamaño y, parado, el juego llena el ancho: el control baja como un bloque y se
+achica lo justo (nunca más chico que en un iPhone mini) para caber debajo (nunca una franja al centro con negro a los
+lados). Nada se deforma: el dibujo de la piel va en pedazos con cada botón, no estirado ni en una franja aparte de los
+toques (8 dic 2026, «apachurrado por los lados» y «el stick está mal dibujado» en iCube). Vale también para los juegos de dentro de Orbital (GBA, GB/GBC y DS con Delta):
 si la piel no trae acomodo para el Duo, la de Orbital lo arma (`ios/Engines/OrbitalDeltaMotor/Piel/hacer-piel.swift`).
 Prueba: `tests/test_parches_pantalla.py` (7 dic 2026).
 
