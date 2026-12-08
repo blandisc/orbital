@@ -90,7 +90,6 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
 
   let data = null;
   let loading = null;
-  const motorWatchers = new Set(); // MO-A: el Inicio pinta el momento del turno que trae `motor` (home-screen.js)
   let loads = 0;
   let failed = false; // no llegó: A (o el botón) lo vuelve a pedir
   // Motor fresco (FR-3 B): el mosaico guardado no cambia bajo el dedo. Al acabar su turno (`motor.turn.ends`, de la TV) se
@@ -127,7 +126,6 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
       data = res;
       mount(notice);
       render();
-      for (const fn of motorWatchers) fn(data?.motor ?? null);
     }, (err) => {
       if (mine === loads && !data) {
         // C5: qué pasó y qué no se perdió, con «Reintentar» que lo vuelve a pedir (A o el botón), no «Vuelve a entrar».
@@ -227,11 +225,6 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
     wake: () => mosaic.wake(),
     /** Protector de pantalla: el mosaico (ya es lo único que hay). */
     screensaver: (on) => { mosaic.saver(on); mosaic.relayout(); paint(); }, // con o sin protector cambian los márgenes y la deriva
-    /** MO-A: `fn(motor)` cada vez que llega lo de Para ti (el Inicio toma de ahí el momento del turno); devuelve cómo dejar de oír. */
-    watchMotor: (fn) => { motorWatchers.add(fn); if (data) fn(data.motor ?? null); return () => motorWatchers.delete(fn); },
-    /** ¿Ya acabó el turno con el que se armó lo que hay? (FR-3 B; el Inicio pide el momento nuevo sin verse). */
-    turnOver: () => turnOver(),
-    get loading() { return !!loading; },
     get current() { return bandAt >= 0 ? null : mosaic.current; },
     get loaded() { return !!data; },
   };

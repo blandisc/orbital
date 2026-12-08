@@ -38,6 +38,11 @@ struct SubtitleDock: View {
     /// ya lo habías ajustado para esta versión.
     let delay: Double?
     var restored = false
+    /// SU-A: la sincronía la puso sola la app («+2,5 s · ajustado solo»).
+    var autoAdjusted = false
+    /// SU-A: «Acomodar solo» (no pudo decidir sola): vuelve a oír. `listening`: cuánto lleva oído (0–1) mientras escucha.
+    var listenAgain: (() -> Void)?
+    var listening: Double?
     let nudge: (Double) -> Void
     let resetDelay: () -> Void
     /// nil: esta versión no trae frases de texto (PGS) o el motor no lo permite.
@@ -156,6 +161,7 @@ struct SubtitleDock: View {
 
     @ViewBuilder private var settings: some View {
         if let delay, version != nil { syncRow(delay) }
+        if version != nil, listenAgain != nil || listening != nil { autoSyncRow }
         if let sync, version != nil {
             DSListRow(lead: .symbol(DS.Symbol.syncWithLine), title: Text("Sincronizar con una línea"), mark: .opens,
                         identifier: "subtitle-dock-sync", action: sync)
@@ -176,6 +182,7 @@ struct SubtitleDock: View {
     private func syncRow(_ value: Double) -> some View {
         let amount = String(format: "%+.1f s", value)
         let detail: Text = value == 0 ? Text("A tiempo")
+            : autoAdjusted ? Text(verbatim: "\(SubtitleSyncWords.amount(value, language)) · \(Strings.tr("ajustado solo", language: language))")
             : restored ? Text(verbatim: "\(amount) · \(Strings.tr("recordado para esta versión", language: language))")
             : Text("\(Text(verbatim: amount + " · "))\(Image(systemName: DS.Symbol.resetDelay)) \(Text("Volver a cero"))")
         let limit = PlayerModel.subtitleMaxDelay
@@ -186,6 +193,15 @@ struct SubtitleDock: View {
                                                            canBack: value > -limit, canForward: value < limit, repeats: true, step: nudgeStep)),
                            spoken: value == 0 ? Strings.tr("A tiempo", language: language) : amount,
                            hint: value == 0 ? nil : "Volver a cero", adjust: nudgeStep)
+    }
+
+    /// «Acomodar solo»: oye la película otra vez y pone los subtítulos a tiempo; mientras oye, «Escuchando… sigue viendo» y
+    /// una raya de avance.
+    private var autoSyncRow: some View {
+        DSListRow(lead: .symbol(DS.Symbol.autoSync), title: Text("Acomodar solo"),
+                  detail: listening == nil ? nil : Text("Escuchando… sigue viendo"), identifier: "subtitle-dock-autosync",
+                  action: listening == nil ? listenAgain : nil,
+                  below: listening.map { AnyView(DSProgress(fraction: $0)) })
     }
 
     private var sizeRow: some View {

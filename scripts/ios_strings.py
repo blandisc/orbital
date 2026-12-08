@@ -1429,6 +1429,12 @@ TRANSLATIONS = {
     "Por género": "By genre", "Reproducción": "Playback", "Siempre": "Always", "Sin conectar": "Not connected", "Tu avatar": "Your avatar",
     "Tu perfil": "Your profile", "Ver el mosaico": "Show the mosaic", "Ver las listas": "Show the lists", "Voz y Siri": "Voice and Siri",
     "Ícono de la app": "App icon",
+    # LR-A, LN-A y ME-A (7 dic 2026): Descubre por turno, «Ver todas las listas» y los momentos que se arman solos
+    "El motor de la TV no llegó: %@": "The TV engine did not answer: %@",
+    "Ver todas las listas": "See all lists", "Todas las listas": "All lists", "Las mejores de la historia": "The greatest of all time",
+    "Lo que veías a los 15": "What you watched at 15", "Domingo de clásico": "Sunday classic", "Una de Cahiers": "One from Cahiers",
+    "Más de %@": "More from %@", "Año en que naciste": "Year you were born", "Sin decir": "Rather not say",
+    "Opcional: para traerte lo que veías a los 15.": "Optional: to bring back what you watched at 15.",
     # Proyección: modo claro y oscuro
     "Falta el archivo parcial": "The partial file is missing", "No se pudo reproducir": "Could not play",
     "Puesto %lld": "No. %lld", "Puesto %@": "No. %@", "Control remoto": "Remote control", "Esta semana en México": "This week in Mexico", "Las que estás viendo": "Shows you're watching", "Tendencia en JustWatch · México": "JustWatch trend · Mexico",

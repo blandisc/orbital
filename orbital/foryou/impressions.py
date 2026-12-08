@@ -36,7 +36,7 @@ from . import motor
 
 log = logging.getLogger("orbital.foryou")
 
-ENTRIES = ("mosaic", "band", "saga", "moment", "because", "decide")
+ENTRIES = ("mosaic", "band", "saga", "moment", "because", "decide", "lists")
 MAX_IDS = 2000
 MAX_AGE = 30 * motor.DAY
 OPEN_DAYS = 8  # lo que abrió cada entrada: los últimos 8 días (Jaccard de hoy contra ayer y la semana)
@@ -200,11 +200,6 @@ class Impressions:
     def fatigue(self, turn_start: float) -> dict[str, int]:
         with self._lock:
             return motor.fatigue_map(self.ids, turn_start)
-
-    def moments_used(self, turn_start: float) -> dict[str, int]:
-        """Los momentos del Inicio ya mostrados: {id: turno de la última vez antes de este} (`motor.moments_used`)."""
-        with self._lock:
-            return motor.moments_used(self.ids, turn_start, self.utc_offset)
 
     def snapshot(self) -> dict:
         with self._lock:

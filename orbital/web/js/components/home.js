@@ -8,7 +8,7 @@ import { Card } from "./card.js";
 import { DecideDoor, DecideDoorHero } from "./decide.js";
 import { ArtFrame, setFrameArt } from "./art-frame.js";
 import { MomentHead, PosterWithName, SagaHead, SagaPart, momentArt, momentItems, sagaParts } from "./entradas.js";
-import { currentMoment } from "../core/moments.js";
+import { MOMENTS, momentKey } from "../core/moments.js";
 import { ScrollCue } from "./scroll-cue.js";
 import { ConsoleHero, ConsoleTile, FeatureHero } from "./tiles.js";
 import { EmptyState, SectionHead } from "./ui.js";
@@ -116,7 +116,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
   const visibleRows = () => rows.filter((r) => !r.row.hidden);
 
   function render(libraryRows, { runningId = null, glyphs = {}, hidden = 0, airing = {}, offline = false, mylist = [], mylistEdit = null,
-    decide = null, saga = null, moment = currentMoment() } = {}) {
+    decide = null, saga = null, moment = MOMENTS[0] ?? null } = {}) {
     options = { runningId, glyphs, airing: airing || {}, mylistEdit, decide };
     hiddenCount = hidden;
     staged = undefined; // se vuelve a pintar con los datos nuevos
@@ -179,8 +179,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     // especiales juntas).
     placeMoment(!parts.length || model.mylist.length > 0 || !model.consoles.length);
     const moments = moment ? momentItems(moment) : [];
-    // Con sus títulos va el momento mismo («moment:<id>»): así el motor sabe cuál se vio y no lo repite en 14 días.
-    showing.moment = moments.length ? [...moments.map((m) => m.meta_id), `moment:${moment.id}`] : [];
+    showing.moment = [...moments.map((m) => m.meta_id), momentKey(moment)].filter(Boolean);
     if (moment) setFrameArt(rowOf.moment.frame, momentArt(moment));
     fill(rowOf.moment, moments.length > 0 && MomentHead(moment), moments.map((item, i) => {
       targets.set(`moment:${i}`, { kind: "item", item });

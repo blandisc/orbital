@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from orbital.foryou import weekly
 
@@ -23,21 +23,25 @@ def test_las_de_temporada_salen_en_su_temporada_y_primero():
     assert not any(weekly.dated(e) for e in weekly.this_week(table, date(2026, 11, 23)))
 
 
-def test_las_demas_rotan_el_lunes_y_pasan_todas():
-    table = {"rotate": 4, "lists": [{"id": f"l{n}"} for n in range(6)]}
-    monday = date(2026, 11, 23)
-    week = [e["id"] for e in weekly.this_week(table, monday)]
-    assert len(week) == 4
-    assert [e["id"] for e in weekly.this_week(table, monday + timedelta(days=6))] == week
-    following = [e["id"] for e in weekly.this_week(table, monday + timedelta(days=7))]
-    assert following != week
-    assert set(week + following) == {f"l{n}" for n in range(6)}
+def test_las_demas_rotan_por_turno_con_el_motor():
+    # LR-A (7 dic 2026): 2 por turno con rotation.pick_lists, la misma cuenta que el iPhone (tests/fixtures/motor/descubre.json).
+    table = {"rotate": 2, "lists": [{"id": f"l{n}"} for n in range(8)]}
+    seen = set()
+    for n in range(62000, 62012):
+        turn = {"number": n, "start": n * 28800.0, "previous_start": n * 28800.0 - 28800}
+        now = [e["id"] for e in weekly.this_week(table, date(2026, 11, 23), turn)]
+        before = [e["id"] for e in weekly.this_week(table, date(2026, 11, 23), {**turn, "number": n - 1})]
+        assert len(now) == 2 and not set(now) & set(before)
+        seen |= set(now)
+    assert seen == {f"l{n}" for n in range(8)}
 
 
-def test_igual_que_el_iphone_el_lunes_23_nov():
-    # ExploreTable.thisWeek (OrbitalCore): semana 2968 desde el lunes 5 ene 1970 → empieza en (2968 * 4) % 6 = 4.
-    table = {"rotate": 4, "lists": [{"id": f"l{n}"} for n in range(6)]}
-    assert [e["id"] for e in weekly.this_week(table, date(2026, 11, 23))] == ["l4", "l5", "l0", "l1"]
+def test_ln_a_el_porque_que_es_y_la_fuente():
+    sight = {"id": "sight-sound", "eyebrow": "Las que nunca fallan", "title": "Las mejores de la historia",
+             "source": "Sight & Sound, 1639 críticos", "about": "x"}
+    assert weekly.words(sight) == {"eyebrow": "Las que nunca fallan", "title": "Las mejores de la historia",
+                                   "source": "Sight & Sound, 1639 críticos"}
+    assert [e["id"] for e in weekly.everything(weekly.local_table())][:2] == ["sight-sound", "sight-sound-directores"]
 
 
 def test_los_capitulos_salen_y_abren_su_serie_en_ese_capitulo():

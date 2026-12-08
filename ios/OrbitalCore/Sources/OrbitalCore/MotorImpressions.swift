@@ -6,7 +6,7 @@ import os
 /// veces, abierto, previa]}, tope de 2000 títulos y 30 días) y junta lotes; al volver la TV, los manda en una sola petición
 /// (`POST /api/foryou/impressions` con `lots`), idempotente por el id del lote.
 public final class MotorImpressions: Sendable {
-    public static let entries = ["mosaic", "band", "saga", "moment", "because", "decide"]
+    public static let entries = ["mosaic", "band", "saga", "moment", "because", "decide", "lists"]
     static let maxIDs = 2000, maxAge = 30 * Motor.day, maxLots = 100
     static let key = "motor-impressions"
 
@@ -65,6 +65,32 @@ public final class MotorImpressions: Sendable {
             st.saved.seeds[imdb] = day
             st.saved.seeds = st.saved.seeds.filter { day - $0.value <= 14 }
             save(st.saved)
+        }
+    }
+
+    /// Lo abriste (una lista de Descubre, LR-A): `abierto` sube y ya no se cansa. Va en el lote como en la TV (`opened`).
+    public func opened(_ id: String, at now: Double) {
+        let key = Motor.titleID(key: id)
+        guard !key.isEmpty else { return }
+        state.withLock { st in
+            var r = st.saved.ids[key] ?? [now, now, 1, 0, 0]
+            if r.count < 5 { r += Array(repeating: 0, count: 5 - r.count) }
+            r[3] += 1
+            st.saved.ids[key] = r
+            var lot = st.saved.lots.last.flatMap { now - $0.at < 3600 ? $0 : nil } ?? Lot(id: UUID().uuidString, at: now)
+            if lot.id == st.saved.lots.last?.id { st.saved.lots.removeLast() }
+            if !lot.opened.contains(key) { lot.opened.append(key) }
+            st.saved.lots.append(lot)
+            save(st.saved)
+        }
+    }
+
+    /// Los registros cuyo id empieza con `prefix` («lista:», «momento:»), sin él: lo que leen `Motor.pickLists` y `pickMoment`.
+    public func records(prefix: String) -> [String: [Double]] {
+        state.withLock { st in
+            var out: [String: [Double]] = [:]
+            for (k, v) in st.saved.ids where k.hasPrefix(prefix) { out[String(k.dropFirst(prefix.count))] = v }
+            return out
         }
     }
 

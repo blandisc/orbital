@@ -1,0 +1,610 @@
+{
+ "about": {
+  "what": "Descubre (LR-A, rotation.pick_lists): de las listas que rotan, 2 por turno. Sin memoria, la rueda (turn_slice: rondas de len//2 turnos, cada una un revuelto fnv_order(ronda, id), cortado en tajadas de 2; la primera tajada cambia las de la última tajada de la ronda anterior por las primeras libres de la segunda). Con memoria (`records`: {id: [primera, última, veces, abierto, previa]}), nunca una del turno anterior (la de la rueda ni la que se mostró entre previous_start y start), la cansada y no abierta baja (list_fatigue) y luego el lugar en la rueda.",
+  "format": {
+   "t": "segundos desde 1970 (Double en Swift); `start` y `ends` también",
+   "utc_offset": "el desfase en segundos que rige en ese `t` (no una zona): el número de día es floor((t + utc_offset) / 86400)",
+   "zone": "la zona del caso: {id (IANA), changes: [[desde, desfase], …]}; el turno usa el desfase de cada instante (su principio y su fin, el de su propio instante: la noche del cambio de horario empieza con el de antes)",
+   "turn": "{number, start}: number = día del motor × 3 + franja (mañana 0, tarde 1, noche 2), día del motor = floor((t + desfase − 5 h) / 86400); siempre sale de turn_of real",
+   "hash": "fnv_order(n, id) = FNV-1a de 64 bits sobre los bytes UTF-8 de f\"{n}:{id}\" (n en decimal, con «-» si es negativo) con la mezcla final x ^= x >> 33; x *= 0xff51afd7ed558ccd; x ^= x >> 33: el MatchDeckModel.hash del iPhone (no ChannelSchedule.fnv)",
+   "moods": "ids de la TV (laugh, scare, short, thrill), ordenados por sus bytes antes de usarlos",
+   "id": "una sola llave por título: su IMDb (meta_id, imdb o la clave «video:tt…»); sin IMDb, la clave tal cual",
+   "ties": "todo orden desempata al último por el lugar original (explícito: Swift no garantiza un orden estable)",
+   "top_cap": "en enteros: cabe un Top más si (tops + 1) × 10 <= 3 × (lugar + 1)",
+   "size": "cuántas piezas lleva el mosaico; no depende de la pantalla (la TV usa 96; la pantalla solo decide cuántas se ven)",
+   "impressions": "{id: [primera, última, veces, abierto, previa]} en segundos",
+   "expected": "igualdad exacta: mismas listas en el mismo orden",
+   "previous_start": "el principio del turno anterior (turn_of(start − 1))",
+   "list_fatigue": "motor.fatigue_level, salvo si `abierto` (cuántas veces) es mayor que 0: entonces 0"
+  }
+ },
+ "cases": [
+  {
+   "name": "sin memoria, turno 0: la rueda",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62382,
+     "start": 1796641200.0,
+     "previous_start": 1796605200.0,
+     "day": 20794,
+     "slot": "manana"
+    }
+   },
+   "expected": [
+    "1001-peliculas",
+    "tspdt-1000"
+   ]
+  },
+  {
+   "name": "sin memoria, turno 1: la rueda",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62383,
+     "start": 1796666400.0,
+     "previous_start": 1796641200.0,
+     "day": 20794,
+     "slot": "tarde"
+    }
+   },
+   "expected": [
+    "sight-sound-directores",
+    "afi-100"
+   ]
+  },
+  {
+   "name": "sin memoria, turno 2: la rueda",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62384,
+     "start": 1796691600.0,
+     "previous_start": 1796666400.0,
+     "day": 20794,
+     "slot": "noche"
+    }
+   },
+   "expected": [
+    "sight-sound",
+    "tspdt-1000"
+   ]
+  },
+  {
+   "name": "sin memoria, turno 3: la rueda",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62385,
+     "start": 1796727600.0,
+     "previous_start": 1796691600.0,
+     "day": 20795,
+     "slot": "manana"
+    }
+   },
+   "expected": [
+    "afi-100",
+    "1001-peliculas"
+   ]
+  },
+  {
+   "name": "sin memoria, turno 4: la rueda",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62386,
+     "start": 1796752800.0,
+     "previous_start": 1796727600.0,
+     "day": 20795,
+     "slot": "tarde"
+    }
+   },
+   "expected": [
+    "cahiers",
+    "sight-sound-directores"
+   ]
+  },
+  {
+   "name": "sin memoria, turno 5: la rueda",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62387,
+     "start": 1796778000.0,
+     "previous_start": 1796752800.0,
+     "day": 20795,
+     "slot": "noche"
+    }
+   },
+   "expected": [
+    "tspdt-siglo-xxi",
+    "letterboxd-250"
+   ]
+  },
+  {
+   "name": "sin memoria, turno 6: la rueda",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62388,
+     "start": 1796814000.0,
+     "previous_start": 1796778000.0,
+     "day": 20796,
+     "slot": "manana"
+    }
+   },
+   "expected": [
+    "1001-peliculas",
+    "sight-sound-directores"
+   ]
+  },
+  {
+   "name": "sin memoria, turno 7: la rueda",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62389,
+     "start": 1796839200.0,
+     "previous_start": 1796814000.0,
+     "day": 20796,
+     "slot": "tarde"
+    }
+   },
+   "expected": [
+    "tspdt-siglo-xxi",
+    "tspdt-1000"
+   ]
+  },
+  {
+   "name": "sin memoria, turno 8: la rueda",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62390,
+     "start": 1796864400.0,
+     "previous_start": 1796839200.0,
+     "day": 20796,
+     "slot": "noche"
+    }
+   },
+   "expected": [
+    "cahiers",
+    "afi-100"
+   ]
+  },
+  {
+   "name": "sin memoria, turno 9: la rueda",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62391,
+     "start": 1796900400.0,
+     "previous_start": 1796864400.0,
+     "day": 20797,
+     "slot": "manana"
+    }
+   },
+   "expected": [
+    "sight-sound",
+    "letterboxd-250"
+   ]
+  },
+  {
+   "name": "sin memoria, turno 10: la rueda",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62392,
+     "start": 1796925600.0,
+     "previous_start": 1796900400.0,
+     "day": 20797,
+     "slot": "tarde"
+    }
+   },
+   "expected": [
+    "afi-100",
+    "tspdt-1000"
+   ]
+  },
+  {
+   "name": "sin memoria, turno 11: la rueda",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62393,
+     "start": 1796950800.0,
+     "previous_start": 1796925600.0,
+     "day": 20797,
+     "slot": "noche"
+    }
+   },
+   "expected": [
+    "sight-sound",
+    "cahiers"
+   ]
+  },
+  {
+   "name": "sin memoria, turno 12: la rueda",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62394,
+     "start": 1796986800.0,
+     "previous_start": 1796950800.0,
+     "day": 20798,
+     "slot": "manana"
+    }
+   },
+   "expected": [
+    "1001-peliculas",
+    "tspdt-siglo-xxi"
+   ]
+  },
+  {
+   "name": "sin memoria, turno 13: la rueda",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62395,
+     "start": 1797012000.0,
+     "previous_start": 1796986800.0,
+     "day": 20798,
+     "slot": "tarde"
+    }
+   },
+   "expected": [
+    "letterboxd-250",
+    "sight-sound-directores"
+   ]
+  },
+  {
+   "name": "la que se mostró el turno anterior y no abriste no vuelve",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62383,
+     "start": 1796666400.0,
+     "previous_start": 1796641200.0,
+     "day": 20794,
+     "slot": "tarde"
+    },
+    "records": {
+     "cahiers": [
+      1796657400.0,
+      1796657400.0,
+      1,
+      0,
+      0
+     ],
+     "afi-100": [
+      1796657400.0,
+      1796657400.0,
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   "expected": [
+    "sight-sound-directores",
+    "sight-sound"
+   ]
+  },
+  {
+   "name": "cansadas: las mostradas ayer sin abrir bajan",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62383,
+     "start": 1796666400.0,
+     "previous_start": 1796641200.0,
+     "day": 20794,
+     "slot": "tarde"
+    },
+    "records": {
+     "sight-sound": [
+      1796586400.0,
+      1796586400.0,
+      1,
+      0,
+      0
+     ],
+     "sight-sound-directores": [
+      1796586400.0,
+      1796586400.0,
+      1,
+      0,
+      0
+     ],
+     "tspdt-1000": [
+      1796586400.0,
+      1796586400.0,
+      1,
+      0,
+      0
+     ],
+     "tspdt-siglo-xxi": [
+      1796586400.0,
+      1796586400.0,
+      1,
+      0,
+      0
+     ],
+     "letterboxd-250": [
+      1796586400.0,
+      1796586400.0,
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   "expected": [
+    "afi-100",
+    "cahiers"
+   ]
+  },
+  {
+   "name": "la que abriste no se cansa",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62383,
+     "start": 1796666400.0,
+     "previous_start": 1796641200.0,
+     "day": 20794,
+     "slot": "tarde"
+    },
+    "records": {
+     "sight-sound": [
+      1796586400.0,
+      1796586400.0,
+      1,
+      1,
+      0
+     ],
+     "sight-sound-directores": [
+      1796586400.0,
+      1796586400.0,
+      1,
+      0,
+      0
+     ],
+     "tspdt-1000": [
+      1796586400.0,
+      1796586400.0,
+      1,
+      0,
+      0
+     ],
+     "tspdt-siglo-xxi": [
+      1796586400.0,
+      1796586400.0,
+      1,
+      0,
+      0
+     ],
+     "letterboxd-250": [
+      1796586400.0,
+      1796586400.0,
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   "expected": [
+    "afi-100",
+    "sight-sound"
+   ]
+  },
+  {
+   "name": "lo mostrado en este turno cuenta con su vez anterior",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores",
+     "tspdt-1000",
+     "tspdt-siglo-xxi",
+     "letterboxd-250",
+     "cahiers",
+     "1001-peliculas",
+     "afi-100"
+    ],
+    "turn": {
+     "number": 62383,
+     "start": 1796666400.0,
+     "previous_start": 1796641200.0,
+     "day": 20794,
+     "slot": "tarde"
+    },
+    "records": {
+     "tspdt-1000": [
+      1796667000.0,
+      1796667000.0,
+      1,
+      0,
+      0
+     ]
+    }
+   },
+   "expected": [
+    "sight-sound-directores",
+    "afi-100"
+   ]
+  },
+  {
+   "name": "dos listas: las dos",
+   "input": {
+    "ids": [
+     "sight-sound",
+     "sight-sound-directores"
+    ],
+    "turn": {
+     "number": 62383,
+     "start": 1796666400.0,
+     "previous_start": 1796641200.0,
+     "day": 20794,
+     "slot": "tarde"
+    }
+   },
+   "expected": [
+    "sight-sound",
+    "sight-sound-directores"
+   ]
+  }
+ ]
+}

@@ -85,3 +85,20 @@ def test_your_own_sync_wins(tmp_path):
     out = subsync.listen_and_fix(str(path), lambda p: 1.0, lambda *a: None, lambda: False, applied.append,
                                  sleep=lambda dt: None, clock=lambda: 0.0)
     assert out is None and applied == []
+
+
+def test_shared_cases_match_the_iphone():
+    """SU-A: los mismos casos que prueba el iPhone (tests/fixtures/subsync/casos.json) dan lo mismo en la TV."""
+    import json
+    from pathlib import Path
+
+    data = json.loads((Path(__file__).parent / "fixtures" / "subsync" / "casos.json").read_text("utf-8"))
+    for case in data["casos"]:
+        found = subsync.best_offset([tuple(x) for x in case["voz"]], tuple(case["oido"]), [tuple(x) for x in case["frases"]])
+        fixed = None
+        if found is not None and abs(found[0]) >= subsync.MIN_SHIFT and found[1] >= subsync.MIN_GAIN:
+            fixed = found[0]
+        if case["espera"] is None:
+            assert fixed is None, case["nombre"]
+        else:
+            assert fixed is not None and abs(fixed - case["espera"]) <= 0.2, case["nombre"]

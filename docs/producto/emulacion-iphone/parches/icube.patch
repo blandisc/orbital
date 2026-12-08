@@ -458,6 +458,59 @@ index cd7cc4a..16445d2 100644
 +}
 +
  #endif
+diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
+index 70a9880..eeeb2bf 100644
+--- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
++++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
+@@ -37,12 +37,16 @@ struct SkinLayout {
+     let skinOrigin = CGPoint(x: skinX, y: skinY)
+     let skinRect = CGRect(origin: skinOrigin, size: scaledSize)
+ 
++    // Orbital (7 dic 2026): en una pantalla más ancha que la piel (el iPhone Duo abierto) los botones se reparten a todo el
++    // ancho con su tamaño de siempre, en vez de quedarse en una franja al centro con negro a los lados.
++    let spreadX: CGFloat? = canvas.width > scaledSize.width + 1 ? canvas.width / rep.mappingSize.width : nil
++
+     // Map items
+     var mappedItems: [(item: SkinItem, drawFrame: CGRect, hitFrame: CGRect)] = []
+     for item in rep.items {
+       let scaledFrame = item.frame.applying(CGAffineTransform(scaleX: scale, y: scale))
+       let drawFrame = CGRect(
+-        x: skinOrigin.x + scaledFrame.origin.x,
++        x: spreadX.map { (item.frame.midX) * $0 - scaledFrame.width / 2 } ?? skinOrigin.x + scaledFrame.origin.x,
+         y: skinOrigin.y + scaledFrame.origin.y,
+         width: scaledFrame.width,
+         height: scaledFrame.height
+@@ -69,17 +73,29 @@ struct SkinLayout {
+     let gameRect: CGRect?
+     if let firstScreen = rep.screens.first {
+       let scaledOutputFrame = firstScreen.outputFrame.applying(CGAffineTransform(scaleX: scale, y: scale))
+-      gameRect = CGRect(
++      let screen = CGRect(
+         x: skinOrigin.x + scaledOutputFrame.origin.x,
+         y: skinOrigin.y + scaledOutputFrame.origin.y,
+         width: scaledOutputFrame.width,
+         height: scaledOutputFrame.height
+       )
++      gameRect = widened(screen, canvas: canvas, spread: spreadX != nil, controlsTop: mappedItems.map(\.drawFrame.minY).min())
+     } else {
+       gameRect = nil
+     }
+ 
+     return SkinLayout(skinRect: skinRect, gameRect: gameRect, items: mappedItems)
+   }
++
++  /// Orbital (7 dic 2026): parado y con la piel repartida, el juego crece con su forma hasta el ancho de la pantalla sin tapar
++  /// los botones; acostado se queda como estaba (ya ocupa todo el alto).
++  static func widened(_ screen: CGRect, canvas: CGSize, spread: Bool, controlsTop: CGFloat?) -> CGRect {
++    guard spread, canvas.height > canvas.width, screen.width > 0, screen.height > 0 else { return screen }
++    let aspect = screen.width / screen.height
++    var width = canvas.width
++    if let top = controlsTop, top > screen.minY { width = min(width, (top - screen.minY) * aspect) }
++    width = max(width, screen.width)
++    return CGRect(x: (canvas.width - width) / 2, y: screen.minY, width: width, height: width / aspect)
++  }
+ }
+ #endif
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift
 index 034f203..5c04e91 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift

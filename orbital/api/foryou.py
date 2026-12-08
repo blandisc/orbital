@@ -605,6 +605,12 @@ def router(d: Deps) -> APIRouter:
         home = entries.saga(foryou)
         return {"saga": entries.saga(foryou, missing=None, skip=home["id"] if home else None) or entries.saga(foryou, missing=None)}
 
+    @r.get("/moment")
+    @slow
+    def moment() -> dict:
+        """ME-A: el momento del turno del Inicio (se arma solo con lo tuyo y rota con el motor, como el iPhone)."""
+        return {"moment": entries.moment(foryou)}
+
     @r.get("/tonight")
     @slow
     def tonight() -> dict:

@@ -5,11 +5,11 @@
  */
 import { api } from "../core/api.js";
 import { curatedItem } from "../core/curation.js";
-import { motorMoment } from "../core/moments.js";
 import { systemColor } from "../core/home.js";
 import { alternativeRunner, isSeries, isWatchable } from "../core/library.js";
 import { itemsOf } from "../core/media-plan.js";
 import { gameMenu, mainMenu } from "../core/menus.js";
+import { resolveMoment } from "../core/moments.js";
 import { sound } from "../core/sound.js";
 
 /** X en el Inicio: la ficha (videos) o el otro emulador (juegos). */
@@ -37,35 +37,35 @@ export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems
     const mine = homeMyList(getLists(), getItems(), traktLinked());
     loadDoor();
     loadSaga();
-    freshMoment();
+    if (waiting && !onMomentRow()) { moment = waiting; waiting = null; }
+    loadMoment();
     ui.home.render(state.allRows, { runningId: state.running?.id, glyphs: glyphs(), hidden: state.hidden, airing: state.airing,
       offline: state.online === false, mylist: mine.items, mylistEdit: mine.edit, decide: state.online === false ? null : door,
-      saga: state.online === false ? null : saga, moment: moment ?? undefined });
+      saga: state.online === false ? null : saga, ...(moment ? { moment } : {}) });
   }
 
-  /** MO-A dinámico (7 dic 2026): el momento del turno lo elige el motor de la TV y llega con lo de Para ti (`motor.moment`).
-   * Hasta que llega (o sin red), el de siempre (`currentMoment`). Uno nuevo nunca cambia bajo el dedo: si estás en su fila,
-   * espera a la siguiente vez que se pinta el Inicio contigo en otro lado. Al acabar el turno se pide lo nuevo, sin verse. */
-  let moment = null; // el que se ve
-  let nextMoment = null; // el que llegó y espera
-  let momentEnds = 0; // cuándo acaba su turno (segundos, de la TV)
-  let askedTurn = false;
-  const onMomentRow = () => inHome() && String(ui.home.focusId || "").startsWith("moment:");
-  ui.foryou?.watchMotor?.((motor) => {
-    askedTurn = false;
-    momentEnds = Number(motor?.turn?.ends) || 0;
-    const next = motorMoment(motor?.moment);
-    if (!next || (moment && JSON.stringify(next) === JSON.stringify(moment))) return;
-    nextMoment = next;
-    if (!onMomentRow()) { moment = nextMoment; nextMoment = null; if (inHome()) renderHome(); }
-  });
-  function freshMoment() {
-    if (nextMoment && !onMomentRow()) { moment = nextMoment; nextMoment = null; }
-    if (!askedTurn && momentEnds > 0 && Date.now() / 1000 >= momentEnds && ui.foryou && !ui.foryou.loading) {
-      askedTurn = true; // una vez por turno: lo de Para ti se vuelve a armar detrás (sin verse) y trae el momento nuevo
-      ui.foryou.load({ force: true });
-    }
+  /** ME-A (7 dic 2026): el momento del turno lo elige el servidor con el motor; se vuelve a pedir al acabar el turno (a las
+   * 5, 12 y 19) o, como mucho, cada hora. Mientras llega (o sin red), Disney. */
+  let moment = null;
+  let momentUntil = 0;
+  function loadMoment() {
+    if (Date.now() < momentUntil) return;
+    momentUntil = Date.now() + 60 * 60_000;
+    api.moment().then((res) => {
+      const ends = Number(res?.moment?.turn?.ends) * 1000;
+      if (ends > Date.now()) momentUntil = Math.min(momentUntil, ends + 1000);
+      const next = resolveMoment(res?.moment);
+      if (!next || JSON.stringify(next) === JSON.stringify(moment)) return;
+      // Nunca bajo el dedo (MO-A dinámico, 7 dic 2026): si estás en su fila, el nuevo espera a la siguiente vez que se
+      // pinta el Inicio contigo en otro lado.
+      if (onMomentRow()) { waiting = next; return; }
+      moment = next;
+      waiting = null;
+      if (inHome()) renderHome();
+    }, () => { momentUntil = 0; });
   }
+  let waiting = null; // el momento nuevo que espera a que salgas de su fila
+  const onMomentRow = () => inHome() && String(ui.home?.focusId || "").startsWith("moment:");
 
   /** EN6 «Para terminar la saga» (3 dic 2026): de tus últimas películas, una saga a la que le falten 1 o 2. Cada hora; sin
    * Trakt o sin TMDB, el servidor dice que no hay (la fila no sale). */

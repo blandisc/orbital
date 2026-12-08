@@ -77,11 +77,26 @@ public protocol PlayerEngine: AnyObject, Sendable {
     /// La imagen chiquita de ese minuto mientras arrastras la barra, sacada de lo que ya se bajó (lo visto y un poco más
     /// adelante): nunca abre otra conexión (Real-Debrid no aguanta dos). nil: ese tramo no está bajado; se ve solo el minuto.
     func scrubStill(at seconds: Double, maxWidth: Int) async -> CGImage?
+    /// SU-A: el audio que va sonando (mono, con los tiempos de la película), para oír dónde hay voz. nil si el motor no lo da
+    /// (AVPlayer). El flujo se acaba cuando el motor recarga (cambio de audio o de subtítulo): se pide otro si sigue aplicando.
+    func voiceTap() async -> AsyncStream<VoiceChunk>?
+}
+
+/// Un trozo del audio que suena: sus muestras (mono), dónde empieza en la película y si no sigue al anterior (un salto).
+public struct VoiceChunk: Sendable {
+    public let samples: [Float]
+    public let time: Double
+    public let discontinuity: Bool
+    public let sampleRate: Double
+    public init(samples: [Float], time: Double, discontinuity: Bool, sampleRate: Double = 48_000) {
+        self.samples = samples; self.time = time; self.discontinuity = discontinuity; self.sampleRate = sampleRate
+    }
 }
 
 public extension PlayerEngine {
     func restoreAfterBackground(resume: Bool, frozen: Bool) async -> Bool { true }
     func scrubStill(at seconds: Double, maxWidth: Int) async -> CGImage? { nil }
+    func voiceTap() async -> AsyncStream<VoiceChunk>? { nil }
     func setRate(_ rate: Float) async {}
     func prepare(audioLanguages: [String], subtitleLanguages: [String], externalSubtitles: [URL]) async {}
     func prepare(titleKey: String) async {}

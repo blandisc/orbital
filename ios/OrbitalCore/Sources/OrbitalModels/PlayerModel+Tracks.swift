@@ -159,6 +159,7 @@ extension PlayerModel {
         if let text = sub.url, let url = URL(string: text), url.scheme == "https" || url.scheme == "http" {
             addedExternalSubtitle = true; addedSubtitleTicket = subtitleTicket
             await engine.addSubtitle(url: url, language: sub.language)
+            if subtitleDelay == 0 { startAutoSync(url: url, ticket: subtitleTicket) }   // SU-A
             return true
         }
         if let language = PlaybackRules.languageCode(sub.language) { await addExternalSubtitle(language: language); return true }
@@ -222,6 +223,8 @@ extension PlayerModel {
         guard ticket == subtitleTicket, mine == generation else { return }
         Self.note("subtítulos de internet en \(language): \(url.host ?? "archivo")")
         pendingSubtitleURL = url; addedSubtitleTicket = ticket; await engine.addSubtitle(url: real, language: language)
+        // SU-A: solo uno bajado de internet (no el guardado con la descarga).
+        if url.scheme == "https" || url.scheme == "http", subtitleDelay == 0 { startAutoSync(url: real, ticket: ticket) }
     }
 
     public func loadScares() async {

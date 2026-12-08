@@ -1,21 +1,16 @@
-"""Los momentos del Inicio, dinámicos (MO-A, Fernando, 7 dic 2026: «que roten con el motor, uno por turno»).
-
-Antes había uno solo escrito a mano («Tu infancia · Los clásicos de Disney»). Ahora el motor arma los posibles con TMDB y tu
-Trakt, sin listas escritas a mano, y cada turno (mañana, tarde y noche) elige uno (`motor.pick_moment`):
+"""Los momentos del Inicio que arma la TV con TMDB y tu Trakt (MO-A dinámico, Fernando, 7 dic 2026), como momentos más de
+la tabla de ME-A: cuál sale en cada turno lo elige `rotation.pick_moment` (la misma cuenta que el iPhone) en `entries.moment`.
 
   * estudio × década (discover de TMDB): Walt Disney Animation, Pixar, Studio Ghibli, DreamWorks Animation, Amblin y A24;
-  * los directores de tu Trakt con 3 o más vistas («Lo que te falta de…»);
   * las colecciones de tu historial que no son una saga a medias (a la que le faltan 1 o 2: esa es la saga del Inicio);
   * el género × década que más ves;
-  * «Hace N años, por estas fechas»: lo que TMDB recomienda para lo que viste esa semana hace N años.
-
-«Tu infancia» necesita tu año de nacimiento y Orbital no lo tiene (ni Trakt ni Ajustes lo guardan): no se inventa. Queda solo
-en el respaldo de siempre (`FALLBACK`, el mismo de `tests/fixtures/momentos/momentos.json`), que sale sin red o sin TMDB.
+  * «Hace N años, por estas fechas»: lo que TMDB recomienda para lo que viste esa semana hace N años;
+  * «Porque te gustó X · Más de <director>» (el `director` de la tabla, con `rotation.director_of`: 2 o más vistas).
 
 Ligereza (docs/metricas.md): armar los posibles pide red, así que va en el calentamiento de Para ti (`_Home.warm`, nunca con
 un juego abierto) y se guarda 24 h en la caché, servido aunque esté vencido (se renueva detrás, sin hilos en reposo). Elegir
-el del turno es puro y O(n) sobre lo guardado (`moment_now`). Cada título lleva su IMDb (una llamada por título, guardada 30
-días): solo los `TOP` más votados de cada momento y solo los que tienen póster y fondo.
+el del turno es puro y O(n) sobre lo guardado (`turn_moments`). Cada título lleva su IMDb (una llamada por título, guardada
+30 días): solo los `TOP` más votados de cada momento y solo los que tienen póster y fondo.
 """
 
 from __future__ import annotations
@@ -27,17 +22,16 @@ from collections import Counter
 from datetime import date, datetime
 
 from ..library import tmdb as tmdb_api
-from . import motor, pools
+from . import motor, pools, rotation
 from .base import POSTER_TTL, SERVICE_ERRORS, SLOW_TTL
-from .items import video_item
 
 log = logging.getLogger("orbital.foryou")
 
 KEY = "moments:v1"  # {moments: [{id, eyebrow, title, titles: [{imdb, title, year, image, hero}]}]}
 TOP = 16  # de cada momento, los más votados que se guardan (con su IMDb)
 LINKS_RECENT = 150  # de tus películas vistas, las últimas que se revisan (director y colección; guardado 30 días)
-DIRECTOR_MIN = 3  # «Lo que te falta de…»: con 3 o más vistas
 GENRES_TOP = 5  # los cinco género × década que más ves
+GENRE_MIN = 3  # …con 3 o más vistas
 AGO_WINDOW = 7  # «Hace N años, por estas fechas»: vista a 7 días de hoy (en otro año)
 AGO_MAX = 3
 CLASSIC_AGE = 20  # una década que acabó hace 20 años o más: «Los clásicos de…»; si no, «Lo mejor de…»
@@ -50,14 +44,6 @@ STUDIOS = ((6125, "Disney", 1930), (3, "Pixar", 1990), (10342, "Studio Ghibli", 
 TRAKT_GENRES = {"action": "accion", "adventure": "aventura", "animation": "animacion", "comedy": "comedia", "crime": "crimen",
                 "documentary": "documental", "drama": "drama", "family": "familia", "fantasy": "fantasia", "horror": "terror",
                 "mystery": "misterio", "romance": "romance", "science-fiction": "ciencia-ficcion", "thriller": "suspenso"}
-
-# El de siempre (MO-A, 3 dic 2026): sin red, sin TMDB o sin ninguno que alcance. El mismo de core/moments.js, del iPhone
-# (`Moment.all`) y de tests/fixtures/momentos/momentos.json (tests/test_moments.py lo cuida).
-FALLBACK = {"id": motor.MOMENT_FALLBACK, "eyebrow": "Tu infancia", "heading": "Los clásicos de Disney", "titles": [
-    ["tt0097757", "La sirenita", 1989], ["tt0101414", "La bella y la bestia", 1991], ["tt0103639", "Aladdín", 1992],
-    ["tt0110357", "El rey león", 1994], ["tt0114709", "Toy Story", 1995], ["tt0114148", "Pocahontas", 1995],
-    ["tt0116583", "El jorobado de Notre Dame", 1996], ["tt0119282", "Hércules", 1997], ["tt0120762", "Mulán", 1998],
-    ["tt0120855", "Tarzán", 1999]]}
 
 _building = threading.Lock()
 
@@ -139,20 +125,21 @@ def _from_history(foryou, history: list[dict], guard, this_year: int) -> list[di
                                                              lambda: tmdb.movie_links(movie["tmdb"])), {}) or {}
 
     found = pools.WARM.map(links, recent, at_most=2)
-    # Los directores con 3 o más vistas: «Lo que te falta de…».
-    directors: Counter = Counter()
-    names: dict[int, str] = {}
-    for got in found:
+    # «Porque te gustó X · Más de <director>» (el `director` de ME-A, `rotation.director_of`: el que más se repite en lo
+    # visto, lo más reciente primero, con 2 o más). Uno solo, como en el iPhone.
+    ids: dict[str, int] = {}
+    seen_rows = []
+    for movie, got in zip(recent, found, strict=True):
         for d in got.get("directors") or []:
-            directors[d["id"]] += 1
-            names[d["id"]] = d["name"]
-    for person, count in directors.most_common():
-        if count < DIRECTOR_MIN:
-            break
-        rows = guard(names[person], lambda p=person: foryou.cache.get(f"moments:director:{p}", SLOW_TTL,
-                                                                       lambda: tmdb.director_movies(p)), [])
-        out.append({"id": f"director-{person}", "eyebrow": f"Viste {count} de sus películas",
-                    "title": f"Lo que te falta de {names[person]}", "rows": rows})
+            ids.setdefault(d["name"], d["id"])
+        seen_rows.append({"title": movie["title"], "directors": [d["name"] for d in got.get("directors") or []]})
+    pick = rotation.director_of(seen_rows)
+    if pick and pick["director"] in ids:
+        person = ids[pick["director"]]
+        rows = guard(pick["director"], lambda: foryou.cache.get(f"moments:director:{person}", SLOW_TTL,
+                                                                lambda: tmdb.director_movies(person)), [])
+        out.append({"id": "director", "eyebrow": f"Porque te gustó {pick['because']}", "title": f"Más de {pick['director']}",
+                    "rows": rows})
     # Las colecciones de lo que viste que no son la saga del Inicio (a la que le faltan 1 o 2).
     collections = {}
     for got in found:
@@ -174,7 +161,7 @@ def _from_history(foryou, history: list[dict], guard, this_year: int) -> list[di
                 if g in TRAKT_GENRES:
                     combos[(TRAKT_GENRES[g], m["year"] // 10 * 10)] += 1
     for (slug, decade), count in combos.most_common(GENRES_TOP):
-        if count < DIRECTOR_MIN:
+        if count < GENRE_MIN:
             break
         genre = tmdb_api.GENRE_BY_SLUG[slug]
         rows = guard(genre.title, lambda g=genre, d=decade: foryou.cache.get(
@@ -236,32 +223,19 @@ def refresh_later(foryou, busy=None) -> None:
     threading.Thread(target=refresh, args=(foryou, busy), daemon=True, name="momentos").start()
 
 
-# ---------------------------------------------------------------- el del turno (puro, sobre lo guardado)
-def moment_now(foryou, turn: dict) -> dict:
-    """El momento del turno para `motor.moment` de GET /api/foryou: {id, eyebrow, title, span, years, items}. Sin ninguno
-    que alcance, el de siempre (`FALLBACK`)."""
+# ---------------------------------------------------------------- los del turno (puro, sobre lo guardado)
+def turn_moments(foryou, turn: dict, watched: set[str]) -> dict[str, dict]:
+    """{id: momento} de los posibles ya armados que alcanzan (`motor.moment_fits`), en la forma de `entries.moment` ({id,
+    eyebrow, heading, titles: [[imdb, nombre, año]]}): sus títulos sin lo visto, por `band_items` (cansancio y FR-5 A) y por
+    año. De la caché: no pide nada."""
     data = foryou.cache.peek(KEY) or {}
-    watched = foryou._watched_known()
-    fitting = [m for m in data.get("moments") or [] if motor.moment_fits(m["titles"], watched)]
-    used = foryou.impressions.moments_used(turn["start"])
-    picked = motor.pick_moment([m["id"] for m in fitting], turn["number"], used)
-    moment = next((m for m in fitting if m["id"] == picked), None)
-    if moment is None:
-        return fallback()
+    found: dict[str, dict] = {}
     fatigue = foryou.impressions.fatigue(turn["start"])
-    titles = motor.moment_items(moment["titles"], watched, turn["number"], fatigue, foryou.platforms_away())
-    items = [video_item({"imdb": t["imdb"], "kind": "movie", "title": t["title"], "year": t["year"]}, moment["eyebrow"],
-                        poster=t["image"], wide=t["hero"]) for t in titles]
-    years = [t["year"] for t in titles]
-    return {"id": moment["id"], "eyebrow": moment["eyebrow"], "title": moment["title"], "span": span(years),
-            "years": [min(years), max(years)], "items": items}
-
-
-def fallback() -> dict:
-    """El de siempre, en la forma de `motor.moment` (su arte, el de metahub, como hoy)."""
-    titles = FALLBACK["titles"]
-    years = [y for _, _, y in titles]
-    items = [video_item({"imdb": imdb, "kind": "movie", "title": name, "year": year}, FALLBACK["eyebrow"])
-             for imdb, name, year in titles]
-    return {"id": FALLBACK["id"], "eyebrow": FALLBACK["eyebrow"], "title": FALLBACK["heading"], "span": span(years),
-            "years": [min(years), max(years)], "items": items, "fallback": True}
+    away = foryou.platforms_away()
+    for m in data.get("moments") or []:
+        if not motor.moment_fits(m["titles"], watched):
+            continue
+        titles = motor.moment_items(m["titles"], watched, turn["number"], fatigue, away)
+        found[m["id"]] = {"id": m["id"], "eyebrow": m["eyebrow"], "heading": m["title"],
+                          "titles": [[t["imdb"], t["title"], t["year"]] for t in titles]}
+    return found

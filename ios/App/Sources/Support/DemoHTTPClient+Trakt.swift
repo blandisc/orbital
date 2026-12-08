@@ -52,15 +52,22 @@ extension DemoHTTPClient {
         if url.host == "raw.githubusercontent.com", url.path.hasSuffix("/listas/explorar.json") {
             let xmas: [JSON] = [("1:1", "Especial de Navidad", 1989), ("7:11", "El bebé de mamá", 1995), ("9:10", "Milagro en la avenida Siempreviva", 1997)]
                 .map { ["id": .string("tt0096697:\($0.0)"), "kind": "episode", "title": .string($0.1), "year": .int($0.2)] }
-            func famous(_ id: String, _ title: String, _ about: String, _ art: String) -> JSON {
-                ["id": .string(id), "title": .string(title), "full": .string(title), "about": .string(about), "mdblist": .string("demo/\(id)"), "art": .string(art)]
+            // LR-A y LN-A (7 dic 2026): las ocho que rotan, con su porqué, qué son y su fuente (como `listas/explorar.json`).
+            func famous(_ id: String, _ eyebrow: String, _ title: String, _ source: String, _ art: String) -> JSON {
+                ["id": .string(id), "eyebrow": .string(eyebrow), "title": .string(title), "full": .string(title), "about": .string(title),
+                 "source": .string(source), "mdblist": .string("demo/\(id)"), "art": .string(art)]
             }
-            return json(["rotate": 3, "lists": [
+            return json(["rotate": 2, "lists": [
                 ["id": "simpsons-navidad", "title": "Navidad Simpson", "full": "Los Simpson en Navidad", "about": "Los capítulos de Navidad, desde el primero de todos",
                  "from": "01-01", "to": "12-31", "items": .array(xmas), "art": "navidad"],
-                famous("sight-sound", "Sight & Sound", "La encuesta de 1,639 críticos del BFI, 2022", "drama"),
-                famous("letterboxd-250", "Letterboxd 250", "Las mejor calificadas por la comunidad de Letterboxd", "comedia"),
-                famous("afi-100", "AFI 100", "Las grandes del cine estadounidense, edición 2007", "accion"),
+                famous("sight-sound", "Las que nunca fallan", "Las mejores de la historia", "Sight & Sound, 1639 críticos", "drama"),
+                famous("sight-sound-directores", "Lo que ven los que hacen cine", "Las favoritas de los directores", "Sight & Sound 2022", "drama"),
+                famous("tspdt-1000", "Para ir de una en una", "Mil películas esenciales", "They Shoot Pictures", "misterio"),
+                famous("tspdt-siglo-xxi", "Lo mejor de tu tiempo", "Lo más grande desde el 2000", "They Shoot Pictures", "ciencia-ficcion"),
+                famous("letterboxd-250", "Lo que aman los fans", "Las favoritas de la comunidad", "Letterboxd", "comedia"),
+                famous("cahiers", "Lo que eligió la crítica francesa", "Las mejores de cada año", "Cahiers du Cinéma", "romance"),
+                famous("1001-peliculas", "Antes de que se acabe el tiempo", "1001 que hay que ver", "El libro de Schneider", "aventura"),
+                famous("afi-100", "Lo mejor de Hollywood", "Las 100 clásicas de Estados Unidos", "AFI, 2007", "accion"),
             ]])
         }
         if url.host == "mdblist.com" {

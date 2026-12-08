@@ -38,7 +38,7 @@ public final class ParaTiModel: ObservableModel {
     /// relacionados). «Por lo que viste», con su mazo para elegir, vive en Inicio (`BecauseModel`).
     public private(set) var because: (seed: TraktEntry, items: [Suggestion])? { didSet { if because?.seed.imdb != oldValue?.seed.imdb || because?.items != oldValue?.items { changed() } } }
     /// «Nuevo en tus plataformas» (TMDB): series con episodios recientes y películas recién llegadas, de tus plataformas.
-    var motor = MotorState() { didSet { if motor != oldValue { changed() } } }   // motor fresco (ParaTiModel+Motor.swift)
+    var motor: MotorState { didSet { if motor != oldValue { changed() } } }   // motor fresco (ParaTiModel+Motor.swift)
     public private(set) var newOnPlatforms: [Suggestion] = [] { didSet { if newOnPlatforms != oldValue { changed() } } }
     /// El porqué de cada título en un póster (lo más fuerte: que sale pronto, o su puesto en una plataforma), por IMDb.
     public private(set) var badges: [String: PosterBadge] = [:] { didSet { if oldValue != badges { changed() } } }
@@ -51,6 +51,7 @@ public final class ParaTiModel: ObservableModel {
 
     public init(_ services: Services) {
         self.services = services
+        motor = MotorState(turn: ForYou.localTurn(services.now()))   // un solo reloj: el de la app
         super.init()
         account = currentAccount
         restoreSnapshot()
@@ -214,7 +215,7 @@ public final class ParaTiModel: ObservableModel {
         // Mientras contesta la consola, el mosaico de la última vez (guardado en el teléfono) aparece al instante.
         var showedSaved = false
         if mosaic.isEmpty {
-            let saved = await forYou.cachedMosaic()
+            let saved = await forYou.cachedMosaic(turn: currentTurn().number)   // el de otro turno no: se arma el de este
             if !saved.isEmpty { mosaic = saved; showedSaved = true }
         }
         async let fetchedLists = try? remote.lists()
@@ -237,7 +238,7 @@ public final class ParaTiModel: ObservableModel {
         async let platformsLoaded: Void = loadNewOnPlatforms()
         // El mosaico, cuando llegue: se guarda para la próxima vez; si ya se veía el guardado, no se cambia bajo tu dedo.
         if let newMosaic = await fetchedMosaic {
-            await forYou.saveMosaic(newMosaic)
+            await forYou.saveMosaic(newMosaic, turn: currentTurn().number)
             if !showedSaved || mosaic.isEmpty { mosaic = newMosaic }
         }
         error = mosaic.isEmpty && lists.isEmpty ? "Tu Orbital no tiene sugerencias todavía." : nil
@@ -266,7 +267,7 @@ public final class ParaTiModel: ObservableModel {
         // reemplaza en ese momento (lo movería bajo tu dedo): queda guardado para la próxima vez; «Actualizar» lo trae ya.
         var showedSaved = false
         if mosaic.isEmpty {
-            let saved = await forYou.cachedMosaic()
+            let saved = await forYou.cachedMosaic(turn: currentTurn().number)   // el de otro turno no: se arma el de este
             if !saved.isEmpty { mosaic = saved; showedSaved = true }
         }
         let keepSaved = showedSaved

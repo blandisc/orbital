@@ -257,86 +257,122 @@ dump(OUT / "plataformas.json", "Tus plataformas (FR-5 A) en el mosaico de Para t
      "de cada tres lugares, uno de fuera); lo tuyo nunca baja. Lo esperado trae `keys` (el mosaico) y `away` (ordenadas).", cases,
      PLATFORMS_FORMAT)
 
-# ---------------------------------------------------------------- el momento del Inicio (MO-A dinámico)
-MOMENT_FORMAT = {
-    "moment_ids": "ids de momento (texto); en las impresiones van como «moment:<id>» junto a sus títulos (entrada «moment»)",
-    "used": "{id: turno} de la última vez que se mostró ANTES de este turno (moments_used: `última` si es de antes del turno; "
-            "si no, `previa`; el turno de ese instante con turn_of); un turno igual o posterior al de ahora no cuenta",
-    "pick": "pick_moment: `ids` sin repetir y ordenados por sus bytes; en rondas como pick_mood (ronda = turn // len(ids): "
-            "el revuelto fnv_order(ronda, id); si empezaría con el último de la ronda anterior, sus dos primeros se cambian) "
-            "y, desde el lugar turn % len(ids) de su ronda (dando la vuelta), el primero sin mostrarse en los últimos 42 "
-            "turnos (turn − used > 42); si todos se mostraron, el de `used` más chico (desempate: su lugar en esa vuelta) que "
-            "no sea el del turno anterior (salvo que sea el único); sin ids, null → el respaldo «disney-childhood»",
-    "fits": "moment_fits: de los títulos con IMDb, `image` y `hero`, al menos 6 sin ver y no más de la mitad vistos "
-            "(vistos × 2 <= con arte)",
-    "items": "moment_items: los que tienen arte y no viste, por band_items (taken vacío, cansancio, revuelto del turno, "
-             "a lo más 10) y luego por año (desempate: su lugar en la lista de títulos con arte sin ver)",
-    "simulate": "true: los turnos van seguidos y cada elegido se anota en `used` con su turno antes del siguiente",
-}
+# ---------------------------------------------------------------- Descubre y los momentos (LR-A, ME-A)
+WHEEL = ["sight-sound", "sight-sound-directores", "tspdt-1000", "tspdt-siglo-xxi", "letterboxd-250", "cahiers",
+         "1001-peliculas", "afi-100"]
 
 
-def moment_title(n, art=True, year=None):
-    return {"imdb": f"tt{9000 + n}", "title": f"Película {n}", "year": year or 1990 + n % 10,
+def turn_full(zone: dict, t: float) -> dict:
+    found = motor.turn_of(t, offset_fn(zone))
+    prev = motor.turn_of(found["start"] - 1, offset_fn(zone))
+    return {"number": found["number"], "start": found["start"], "previous_start": prev["start"], "day": found["day"],
+            "slot": found["slot"]}
+
+
+base_t = at(MEXICO, 2026, 12, 7, 9)
+cases = [{"name": f"sin memoria, turno {k}: la rueda", "input": {"ids": WHEEL, "turn": turn_full(MEXICO, base_t + k * 8 * 3600)}}
+         for k in range(14)]
+tf = turn_full(MEXICO, at(MEXICO, 2026, 12, 7, 13))
+s0 = tf["start"]
+cases += [
+    {"name": "la que se mostró el turno anterior y no abriste no vuelve", "input": {"ids": WHEEL, "turn": tf, "records": {
+        "cahiers": [s0 - 9000, s0 - 9000, 1, 0, 0], "afi-100": [s0 - 9000, s0 - 9000, 1, 0, 0]}}},
+    {"name": "cansadas: las mostradas ayer sin abrir bajan", "input": {"ids": WHEEL, "turn": tf, "records": {
+        i: [s0 - 80000, s0 - 80000, 1, 0, 0] for i in WHEEL[:5]}}},
+    {"name": "la que abriste no se cansa", "input": {"ids": WHEEL, "turn": tf, "records": {
+        **{i: [s0 - 80000, s0 - 80000, 1, 0, 0] for i in WHEEL[:5]}, "sight-sound": [s0 - 80000, s0 - 80000, 1, 1, 0]}}},
+    {"name": "lo mostrado en este turno cuenta con su vez anterior", "input": {"ids": WHEEL, "turn": tf, "records": {
+        "tspdt-1000": [s0 + 600, s0 + 600, 1, 0, 0]}}},
+    {"name": "dos listas: las dos", "input": {"ids": WHEEL[:2], "turn": tf}},
+]
+dump(OUT / "descubre.json", "Descubre (LR-A, rotation.pick_lists): de las listas que rotan, 2 por turno. Sin memoria, la rueda "
+     "(turn_slice: rondas de len//2 turnos, cada una un revuelto fnv_order(ronda, id), cortado en tajadas de 2; la primera "
+     "tajada cambia las de la última tajada de la ronda anterior por las primeras libres de la segunda). Con memoria "
+     "(`records`: {id: [primera, última, veces, abierto, previa]}), nunca una del turno anterior (la de la rueda ni la que se "
+     "mostró entre previous_start y start), la cansada y no abierta baja (list_fatigue) y luego el lugar en la rueda.", cases,
+     {"previous_start": "el principio del turno anterior (turn_of(start − 1))",
+      "list_fatigue": "motor.fatigue_level, salvo si `abierto` (cuántas veces) es mayor que 0: entonces 0"})
+
+
+def moment_title(n, art=True):
+    """Un título de un momento de la TV: {imdb, title, year, image, hero} (sin arte: `image` y `hero` nulos)."""
+    return {"imdb": f"tt{9000 + n}", "title": f"Película {n}", "year": 1990 + (n * 7) % 10,
             "image": f"https://img/p{n}.jpg" if art else None, "hero": f"https://img/b{n}.jpg" if art else None}
 
 
-def moment_of(mid, start, count=8, art=None):
-    return {"id": mid, "titles": [moment_title(start + i, art=(art is None or i < art)) for i in range(count)]}
+def moment_of(start, count, art=None):
+    return [moment_title(start + i, art=(art is None or i < art)) for i in range(count)]
 
-
-T0 = turn(MEXICO, at(MEXICO, 2026, 12, 7, 9))  # lunes 7 dic 2026, mañana
-FIFTY = [f"studio-{n}" for n in range(30)] + [f"director-{n}" for n in range(12)] + [f"genre-{n}" for n in range(5)] + ["ago-1", "ago-2", "collection-1"]
-cases = [
-    {"name": "rota por turno: tres al día, sin nada mostrado", "input": {"kind": "pick", "ids": FIFTY[:8], "used": {},
-                                                                          "turns": [T0["number"] + n for n in range(6)]}},
-    {"name": "14 días seguidos con 50 posibles: 42 distintos, ninguno repetido", "input": {
-        "kind": "pick", "ids": FIFTY, "used": {}, "simulate": True, "turns": [T0["number"] + n for n in range(42)]}},
-    {"name": "con 5 posibles en 14 días: nunca el del turno anterior", "input": {
-        "kind": "pick", "ids": FIFTY[:5], "used": {}, "simulate": True, "turns": [T0["number"] + n for n in range(15)]}},
-    {"name": "el mostrado hace menos de 14 días no sale; el de hace 15 sí", "input": {
-        "kind": "pick", "ids": ["a", "b", "c"], "turns": [T0["number"]],
-        "used": {"a": T0["number"] - 3, "b": T0["number"] - 42, "c": T0["number"] - 45}}},
-    {"name": "todos mostrados: el que lleva más sin salir", "input": {
-        "kind": "pick", "ids": ["a", "b", "c"], "turns": [T0["number"]],
-        "used": {"a": T0["number"] - 1, "b": T0["number"] - 20, "c": T0["number"] - 7}}},
-    {"name": "solo uno, mostrado en el turno anterior: sale igual", "input": {
-        "kind": "pick", "ids": ["a"], "turns": [T0["number"]], "used": {"a": T0["number"] - 1}}},
-    {"name": "lo mostrado en este turno no lo cambia", "input": {
-        "kind": "pick", "ids": FIFTY[:8], "turns": [T0["number"]], "used": {FIFTY[0]: T0["number"], FIFTY[1]: T0["number"] + 1}}},
-    {"name": "sin candidatos: el respaldo", "input": {"kind": "pick", "ids": [], "used": {}, "turns": [T0["number"]]}},
-    {"name": "filtro: 6 con póster y fondo alcanzan", "input": {"kind": "fits", "titles": moment_of("m", 0, 8, art=6)["titles"],
-                                                                "watched": []}},
-    {"name": "filtro: 5 con arte no alcanzan", "input": {"kind": "fits", "titles": moment_of("m", 0, 9, art=5)["titles"],
-                                                          "watched": []}},
-    {"name": "filtro: sin IMDb no cuenta", "input": {"kind": "fits", "titles": [
-        *moment_of("m", 0, 5)["titles"], {**moment_title(7), "imdb": None}], "watched": []}},
-    {"name": "filtro: 6 sin ver de 12, la mitad vista, alcanza", "input": {"kind": "fits", "titles": moment_of("m", 0, 12)["titles"],
-                                                                           "watched": [f"tt{9000 + n}" for n in range(6)]}},
-    {"name": "filtro: más de la mitad vista, fuera", "input": {"kind": "fits", "titles": moment_of("m", 0, 13)["titles"],
-                                                               "watched": [f"tt{9000 + n}" for n in range(7)]}},
-    {"name": "filtro: 10 con arte y 5 vistos: quedan 5, fuera", "input": {"kind": "fits", "titles": moment_of("m", 0, 10)["titles"],
-                                                                          "watched": [f"tt{9000 + n}" for n in range(5)]}},
-    {"name": "lo usado sale de las impresiones (con `previa` dentro del turno)", "input": {
-        "kind": "used", "zone": MEXICO, "turn": T0, "impressions": {
-            "moment:a": [T0["start"] - 30 * 3600, T0["start"] - 30 * 3600, 1, 0, 0],
-            "moment:b": [T0["start"] - 9 * 86400, T0["start"] + 600, 3, 0, T0["start"] - 2 * 86400],
-            "moment:c": [T0["start"] + 60, T0["start"] + 60, 1, 0, 0],
-            "tt9001": [T0["start"] - 3600, T0["start"] - 3600, 1, 0, 0]}}},
-    {"name": "el del turno completo: filtro, lo usado, el revuelto y sus títulos sin lo visto, por año", "input": {
-        "kind": "moment", "zone": MEXICO, "turn": T0,
-        "moments": [moment_of("studio-6125-1990", 0, 12), moment_of("director-525", 20, 9, art=5),
-                    moment_of("genre-878-1990", 40, 14), moment_of("ago-157336", 60, 8)],
-        "watched": ["tt9040", "tt9041", "tt9042", "tt9043", "tt9044", "tt9045", "tt9046", "tt9047", "tt9001"],
-        "impressions": {"moment:ago-157336": [T0["start"] - 4 * 3600, T0["start"] - 4 * 3600, 1, 0, 0],
-                        "tt9003": [T0["start"] - 3600, T0["start"] - 3600, 2, 0, 0]}}},
-    {"name": "sin nada que alcance: el respaldo", "input": {
-        "kind": "moment", "zone": MEXICO, "turn": T0, "moments": [moment_of("director-525", 20, 9, art=5)], "watched": [],
-        "impressions": {}}},
+MOMENT_IDS = ["disney-childhood", "director", "sight-sound", "decade", "cahiers-sunday"]
+mt = turn_full(MEXICO, at(MEXICO, 2026, 12, 6, 15))  # domingo en la tarde
+m0 = mt["start"]
+cases = [{"name": f"sin memoria, turno {k}", "input": {"candidates": MOMENT_IDS[:4], "turn": turn_full(MEXICO, base_t + k * 8 * 3600)}}
+         for k in range(9)]
+cases += [
+    {"name": "solo Disney", "input": {"candidates": MOMENT_IDS[:1], "turn": mt}},
+    {"name": "el del turno anterior no repite", "input": {"candidates": MOMENT_IDS, "turn": mt, "records": {
+        "sight-sound": [m0 - 3600, m0 - 3600, 1, 0, 0]}}},
+    {"name": "sin repetir en dos semanas mientras haya otro", "input": {"candidates": MOMENT_IDS, "turn": mt, "records": {
+        "disney-childhood": [m0 - 5 * 86400, m0 - 5 * 86400, 1, 0, 0], "director": [m0 - 3 * 86400, m0 - 3 * 86400, 1, 0, 0],
+        "sight-sound": [m0 - 13 * 86400, m0 - 13 * 86400, 1, 0, 0], "decade": [m0 - 15 * 86400, m0 - 15 * 86400, 1, 0, 0]}}},
+    {"name": "todos salieron: el que lleva más sin salir", "input": {"candidates": MOMENT_IDS[:3], "turn": mt, "records": {
+        "disney-childhood": [m0 - 5 * 86400, m0 - 5 * 86400, 1, 0, 0], "director": [m0 - 9 * 86400, m0 - 9 * 86400, 1, 0, 0],
+        "sight-sound": [m0 - 2 * 86400, m0 - 2 * 86400, 1, 0, 0]}}},
+    {"name": "director: el que más se repite en lo visto", "input": {"fn": "director_of", "watched": [
+        {"title": "Oppenheimer", "directors": ["Christopher Nolan"]}, {"title": "Barbie", "directors": ["Greta Gerwig"]},
+        {"title": "Dune: Parte dos", "directors": ["Denis Villeneuve"]}, {"title": "Tenet", "directors": ["Christopher Nolan"]},
+        {"title": "La llegada", "directors": ["Denis Villeneuve"]}, {"title": "Interestelar", "directors": ["Christopher Nolan"]}]}},
+    {"name": "director: empate, gana el de lo más reciente", "input": {"fn": "director_of", "watched": [
+        {"title": "Dune: Parte dos", "directors": ["Denis Villeneuve"]}, {"title": "Tenet", "directors": ["Christopher Nolan"]},
+        {"title": "La llegada", "directors": ["Denis Villeneuve"]}, {"title": "Interestelar", "directors": ["Christopher Nolan"]}]}},
+    {"name": "director: con una sola de cada uno, no hay", "input": {"fn": "director_of", "watched": [
+        {"title": "Barbie", "directors": ["Greta Gerwig"]}, {"title": "Tenet", "directors": ["Christopher Nolan"]},
+        {"title": "Sin director", "directors": []}]}},
+    {"name": "década: 1985 → los 2000", "input": {"fn": "decade_of", "birth_year": 1985}},
+    {"name": "década: 1974 → los 80", "input": {"fn": "decade_of", "birth_year": 1974}},
+    {"name": "década: 1996 → los 2010", "input": {"fn": "decade_of", "birth_year": 1996}},
+    {"name": "década: sin año, no hay", "input": {"fn": "decade_of", "birth_year": None}},
+    {"name": "domingo en la tarde", "input": {"fn": "sunday_afternoon", "turn": mt}},
+    {"name": "domingo en la noche, no", "input": {"fn": "sunday_afternoon", "turn": turn_full(MEXICO, at(MEXICO, 2026, 12, 6, 21))}},
+    {"name": "sábado en la tarde, no", "input": {"fn": "sunday_afternoon", "turn": turn_full(MEXICO, at(MEXICO, 2026, 12, 5, 15))}},
+    {"name": "los que se pueden armar el domingo en la tarde", "input": {"fn": "eligible_moments", "director": True,
+        "sight_sound_left": 87, "decade": True, "cahiers": True, "turn": mt}},
+    {"name": "los que se pueden armar sin nada", "input": {"fn": "eligible_moments", "director": False, "sight_sound_left": 0,
+        "decade": False, "cahiers": True, "turn": turn_full(MEXICO, at(MEXICO, 2026, 12, 7, 15))}},
+    # MO-A dinámico (7 dic 2026): los que arma la TV con TMDB y Trakt entran como momentos más (`extra`), y si alcanzan y qué
+    # títulos llevan es moment_fits / moment_items de motor.py.
+    {"name": "los de la TV van después de los de la tabla, sin repetir", "input": {"fn": "eligible_moments", "director": True,
+        "sight_sound_left": 3, "decade": False, "cahiers": False, "turn": mt,
+        "extra": ["studio-3-2000", "collection-10", "studio-3-2000", "director", "genre-878-1990", "ago-157336"]}},
+    {"name": "con los de la TV: los de la tabla ya salieron esta semana, sale uno de la TV", "input": {"candidates": [
+        *MOMENT_IDS[:3], "studio-3-2000", "studio-10342-1990", "collection-10", "genre-878-1990", "ago-157336"], "turn": mt,
+        "records": {"studio-10342-1990": [m0 - 3600, m0 - 3600, 1, 0, 0], "disney-childhood": [m0 - 86400, m0 - 86400, 1, 0, 0],
+                    "director": [m0 - 2 * 86400, m0 - 2 * 86400, 1, 0, 0], "sight-sound": [m0 - 4 * 86400, m0 - 4 * 86400, 1, 0, 0]}}},
+    {"name": "alcanza: 6 con póster y fondo", "input": {"fn": "moment_fits", "titles": moment_of(0, 8, art=6), "watched": []}},
+    {"name": "no alcanza: 5 con arte", "input": {"fn": "moment_fits", "titles": moment_of(0, 9, art=5), "watched": []}},
+    {"name": "no alcanza: sin IMDb no cuenta", "input": {"fn": "moment_fits", "titles": [
+        *moment_of(0, 5), {**moment_title(7), "imdb": None}], "watched": []}},
+    {"name": "alcanza: 6 sin ver de 12, la mitad vista", "input": {"fn": "moment_fits", "titles": moment_of(0, 12),
+        "watched": [f"tt{9000 + n}" for n in range(6)]}},
+    {"name": "no alcanza: más de la mitad vista", "input": {"fn": "moment_fits", "titles": moment_of(0, 13),
+        "watched": [f"tt{9000 + n}" for n in range(7)]}},
+    {"name": "no alcanza: 10 con arte y 5 vistas (quedan 5)", "input": {"fn": "moment_fits", "titles": moment_of(0, 10),
+        "watched": [f"tt{9000 + n}" for n in range(5)]}},
+    {"name": "sus títulos: sin lo visto, con cansancio, a lo más 10 y por año", "input": {"fn": "moment_items",
+        "titles": moment_of(0, 14), "watched": ["tt9001", "tt9004"], "turn": mt, "impressions": {
+            "tt9003": [m0 - 3600, m0 - 3600, 2, 0, 0], "tt9005": [m0 - 3 * 86400, m0 - 3 * 86400, 1, 0, 0]}}},
 ]
-dump(OUT / "momento.json", "El momento del Inicio (MO-A dinámico, 7 dic 2026): uno por turno entre los que alcanzan. "
-     "`kind: pick` (pick_moment, por turno), `fits` (moment_fits), `used` (moments_used, de las impresiones) y `moment` (todo "
-     "junto: moment_fits con `watched`, moments_used, pick_moment y moment_items; sin ninguno, «disney-childhood»). Qué "
-     "momentos hay (estudio × década, directores, colecciones, género × década, «Hace N años») lo arma la TV con TMDB y "
-     "Trakt (orbital/foryou/moments.py) y lo manda en `motor.moment` de GET /api/foryou.", cases, MOMENT_FORMAT)
+dump(OUT / "momento.json", "Los momentos del Inicio (ME-A, rotation.pick_moment): uno por turno entre los que se pueden armar "
+     "(`candidates`, en el orden de la tabla). Nunca el del turno anterior (el de la rueda turn_slice(…, 1) ni el que se mostró "
+     "entre previous_start y start); luego el que no salió en 14 días; si todos salieron, el que lleva más sin salir; luego "
+     "el lugar en la rueda. `extras`: eligible_moments, director_of, decade_of/decade_label y sunday_afternoon.", cases,
+     {"records": "{id: [primera, última, veces, abierto, previa]} en segundos",
+      "extra": "eligible_moments: los que arma la TV (estudio × década, colecciones, género × década, «Hace N años») y "
+               "alcanzan, después de los de la tabla, sin repetir ni repetir uno de la tabla",
+      "moment_fits": "de los títulos con IMDb, `image` y `hero`, al menos 6 sin ver y no más de la mitad vistos "
+                     "(vistos × 2 <= con arte)",
+      "moment_items": "los que tienen arte y no viste, por band_items (taken vacío, cansancio de `impressions` al empezar el "
+                      "turno, revuelto del turno, a lo más 10) y luego por año (desempate: su lugar en la lista con arte sin ver); "
+                      "devuelve sus IMDb"})
 
 print("ok")

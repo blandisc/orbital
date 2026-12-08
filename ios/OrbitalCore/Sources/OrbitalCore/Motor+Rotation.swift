@@ -1,0 +1,136 @@
+import Foundation
+
+/// La rotación de Descubre y de los momentos de Inicio (LR-A y ME-A, Fernando, 7 dic 2026): la copia Swift de
+/// `orbital/foryou/rotation.py`, con la misma batería (`tests/fixtures/motor/descubre.json` y `momento.json`).
+/// Descubre: 2 listas por turno (mañana, tarde y noche), nunca una del turno anterior, la que se mostró y no abriste baja.
+/// Momentos: uno por turno entre los que se pueden armar, sin repetir en dos semanas mientras haya otro.
+extension Motor {
+    public static let listsPerTurn = 2
+    public static let momentRest = 14 * day
+    public static let directorMin = 2
+    /// El orden de la tabla de momentos.
+    public static let moments = ["disney-childhood", "director", "sight-sound", "decade", "cahiers-sunday"]
+
+    static func floorDiv(_ a: Int, _ b: Int) -> (Int, Int) {
+        let q = Int(floor(Double(a) / Double(b)))
+        return (q, a - q * b)
+    }
+
+    static func roundOrder(_ ids: [String], _ n: Int) -> [String] {
+        ids.enumerated().map { (fnvOrder(n, $0.element), $0.offset, $0.element) }
+            .sorted { ($0.0, $0.1) < ($1.0, $1.1) }.map(\.2)
+    }
+
+    /// Las `count` del turno en la rueda (ver `turn_slice` de la TV).
+    public static func turnSlice(_ ids: [String], turn: Int, count: Int) -> [String] {
+        guard count > 0 else { return [] }
+        if ids.count <= count { return ids }
+        let k = ids.count / count
+        let (r, s) = floorDiv(turn, k)
+        var order = roundOrder(ids, r)
+        if k >= 3 {
+            let before = Set(roundOrder(ids, r - 1)[(k - 1) * count ..< k * count])
+            for j in 0..<count where before.contains(order[j]) {
+                if let m = (count..<2 * count).first(where: { !before.contains(order[$0]) }) { order.swapAt(j, m) }
+            }
+        }
+        return Array(order[s * count ..< (s + 1) * count])
+    }
+
+    static func wheelRank(_ ids: [String], turn: Int, count: Int) -> [String: Int] {
+        var out: [String: Int] = [:]
+        let k = max(1, ids.count / max(1, count))
+        for j in 0...k { for i in turnSlice(ids, turn: turn + j, count: count) where out[i] == nil { out[i] = out.count } }
+        for i in ids where out[i] == nil { out[i] = out.count }
+        return out
+    }
+
+    /// Cuándo se mostró por última vez antes de este turno.
+    public static func shownBefore(_ r: [Double]?, turnStart: Double) -> Double {
+        guard let r, r.count > 1 else { return 0 }
+        return r[1] < turnStart ? r[1] : (r.count > 4 ? r[4] : 0)
+    }
+
+    /// «La que no abres baja»: el cansancio del motor, salvo las que abriste.
+    public static func listFatigue(_ records: [String: [Double]], turnStart: Double) -> [String: Int] {
+        records.compactMapValues { r in
+            if r.count > 3, r[3] > 0 { return nil }
+            let l = fatigueLevel(r, turnStart: turnStart)
+            return l == 0 ? nil : l
+        }
+    }
+
+    static func previous(_ ids: [String], _ records: [String: [Double]], turnStart: Double, previousStart: Double) -> Set<String> {
+        Set(ids.filter { let t = shownBefore(records[$0], turnStart: turnStart); return t >= previousStart && t < turnStart })
+    }
+
+    /// Las listas del turno (`pick_lists` de la TV).
+    public static func pickLists(_ ids: [String], turn: Int, turnStart: Double, previousStart: Double,
+                                 records: [String: [Double]] = [:], count: Int = listsPerTurn) -> [String] {
+        var seen = Set<String>()
+        let ids = ids.filter { seen.insert($0).inserted }
+        if ids.count <= count { return ids }
+        let prev = Set(turnSlice(ids, turn: turn - 1, count: count)).union(previous(ids, records, turnStart: turnStart, previousStart: previousStart))
+        let fatigue = listFatigue(records, turnStart: turnStart)
+        let rank = wheelRank(ids, turn: turn, count: count)
+        func key(_ n: Int, _ i: String) -> [Int] { [prev.contains(i) ? 1 : 0, fatigue[i] ?? 0, rank[i] ?? 0, n] }
+        return ids.enumerated().sorted { key($0.offset, $0.element).lexicographicallyPrecedes(key($1.offset, $1.element)) }
+            .prefix(count).map(\.element)
+    }
+
+    /// El momento del turno (`pick_moment` de la TV).
+    public static func pickMoment(_ candidates: [String], turn: Int, turnStart: Double, previousStart: Double,
+                                  records: [String: [Double]] = [:]) -> String? {
+        var seen = Set<String>()
+        let ids = candidates.filter { seen.insert($0).inserted }
+        guard !ids.isEmpty else { return nil }
+        let prev = Set(turnSlice(ids, turn: turn - 1, count: 1)).union(previous(ids, records, turnStart: turnStart, previousStart: previousStart))
+        let rank = wheelRank(ids, turn: turn, count: 1)
+        func key(_ n: Int, _ i: String) -> (Int, Int, Double, Int, Int) {
+            let last = shownBefore(records[i], turnStart: turnStart)
+            let recent = last > 0 && last >= turnStart - momentRest
+            return (prev.contains(i) ? 1 : 0, recent ? 1 : 0, recent ? last : 0, rank[i] ?? 0, n)
+        }
+        return ids.enumerated().min { key($0.offset, $0.element) < key($1.offset, $1.element) }?.element
+    }
+
+    /// «Domingo de clásico»: la tarde de un domingo (el día del motor 0 fue jueves).
+    public static func sundayAfternoon(_ turn: Turn) -> Bool { sundayAfternoon(day: turn.day, slot: turn.slot) }
+    public static func sundayAfternoon(day: Int, slot: String) -> Bool { ((day + 4) % 7 + 7) % 7 == 0 && slot == "tarde" }
+
+    /// «Lo que veías a los 15»: la década de cuando tenías 15.
+    public static func decade(birthYear: Int?) -> Int? {
+        guard let y = birthYear, (1900...2100).contains(y) else { return nil }
+        return (y + 15) / 10 * 10
+    }
+    /// «Los 80», «Los 2000».
+    public static func decadeLabel(_ d: Int) -> String { d < 2000 ? "Los \(String(format: "%02d", d % 100))" : "Los \(d)" }
+
+    public struct DirectorPick: Equatable, Sendable { public var director: String, because: String, seen: Int }
+
+    /// «Porque te gustó X · Más de <director>»: el que más se repite en lo visto (lo más reciente primero).
+    public static func directorOf(_ watched: [(title: String, directors: [String])]) -> DirectorPick? {
+        var count: [String: Int] = [:], first: [String: (Int, String)] = [:]
+        for (n, w) in watched.enumerated() {
+            var seen = Set<String>()
+            for d in w.directors where !d.isEmpty && seen.insert(d).inserted {
+                count[d, default: 0] += 1
+                if first[d] == nil { first[d] = (n, w.title) }
+            }
+        }
+        guard let best = count.keys.min(by: { a, b in
+            (-(count[a] ?? 0), first[a]?.0 ?? 0, a) < (-(count[b] ?? 0), first[b]?.0 ?? 0, b)
+        }), let c = count[best], c >= directorMin else { return nil }
+        return DirectorPick(director: best, because: first[best]?.1 ?? "", seen: c)
+    }
+
+    /// Los momentos que se pueden armar ahora, en el orden de la tabla. Disney, siempre.
+    public static func eligibleMoments(director: Bool, sightSoundLeft: Int, decade: Bool, cahiers: Bool, day: Int, slot: String) -> [String] {
+        var out = ["disney-childhood"]
+        if director { out.append("director") }
+        if sightSoundLeft > 0 { out.append("sight-sound") }
+        if decade { out.append("decade") }
+        if cahiers, sundayAfternoon(day: day, slot: slot) { out.append("cahiers-sunday") }
+        return out
+    }
+}

@@ -144,23 +144,18 @@ export function PosterWithName(item, options = {}) {
  * infancia» ya lo dice lo de arriba en turquesa con un póster enfocado (6 dic 2026: salía dos veces, arriba y en el marco). */
 export function MomentHead(moment) {
   return SectionHead(moment.heading, { className: "moment__head",
-    end: h("span", { class: "moment__span" }, momentSpan(moment)) });
+    end: h("span", { class: "moment__span" }, moment.progress || momentSpan(moment)) }); // ME-A: «12 de 100» si trae avance
 }
 
-/** MO-A: las películas de un momento como títulos: las del motor ya armadas (su póster y su fondo de TMDB); las del respaldo,
- * con el póster y el fondo de metahub, como el iPhone. */
+/** MO-A: las películas de un momento como títulos (el póster y el fondo de metahub, como el iPhone). */
 export function momentItems(moment) {
   // Debajo de cada póster, su nombre y su año (no «Película · 1989»: aquí todas son películas).
-  if (moment.items) {
-    return moment.items.map((i) => ({ ...curatedItem({ ...i, logo: trimmedLogo(i.logo), why: moment.eyebrow }), subtitle: String(i.year ?? "") }));
-  }
   return moment.titles.map(([imdb, title, year]) => ({ ...curatedItem({ meta_id: imdb, kind: "movie", title, year,
     image: metahub("poster", imdb), hero: metahub("background", imdb), logo: logoUrl(imdb), why: moment.eyebrow }), subtitle: String(year) }));
 }
 
 /** MO-A: el arte del marco de un momento: el fondo de su primera película (sus colores pintan el marco). */
-export const momentArt = (moment) => (moment.items ? moment.items[0]?.hero ?? null
-  : moment.titles[0] ? metahub("background", moment.titles[0][0]) : null);
+export const momentArt = (moment) => (moment.titles[0] ? metahub("background", moment.titles[0][0]) : null);
 
 /** Lo que dice arriba de «Para esta noche»: el ánimo del día o, sin uno, lo de siempre (las palabras del iPhone). */
 export const tonightEyebrow = (tonight) => tonight?.mood?.label || "Lo que todos están viendo";

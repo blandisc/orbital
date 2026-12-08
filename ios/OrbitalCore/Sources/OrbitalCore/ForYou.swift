@@ -522,24 +522,28 @@ public actor ForYou {
         let mosaic = Motor.arrangeMosaic(motorBatches, games: [], turn: turn.number, fatigue: impressions.fatigue(turnStart: turn.start),
                                          watched: watched, hidden: Array(dismissed), size: Self.mosaicSize, perSource: Self.mosaicPerSource,
                                          platforms: Taste.platforms(kv))
-        if !mosaic.isEmpty { kv.set(Self.mosaicKey, data: try? JSONEncoder().encode(mosaic.map(SavedSuggestion.init))) }
+        saveMosaic(mosaic, turn: turn.number)
         return mosaic
     }
 
     /// El último mosaico, guardado en el teléfono: al abrir la app se pinta al instante mientras llega el nuevo (sin red,
     /// se queda ese). Sin lo que marcaste «No me interesa» desde entonces.
     /// Guarda un mosaico que llegó de otra fuente (tu Orbital): la próxima vez aparece al instante, como el del iPhone.
-    public func saveMosaic(_ mosaic: [Suggestion]) {
+    /// `turn`: el número del turno con el que se armó (el guardado de otro turno no se enseña al abrir).
+    public func saveMosaic(_ mosaic: [Suggestion], turn: Int? = nil) {
         guard !mosaic.isEmpty else { return }
         kv.set(Self.mosaicKey, data: try? JSONEncoder().encode(mosaic.map(SavedSuggestion.init)))
+        kv.set(Self.mosaicTurnKey, data: turn.map { Data(String($0).utf8) })
     }
 
-    public func cachedMosaic() -> [Suggestion] {
+    /// `turn`: solo si se guardó en ese turno (el de otro turno ya no vale: al abrir se arma el del turno actual).
+    public func cachedMosaic(turn: Int? = nil) -> [Suggestion] {
+        if let turn, kv.data(Self.mosaicTurnKey).flatMap({ Int(String(decoding: $0, as: UTF8.self)) }) != turn { return [] }
         guard let data = kv.data(Self.mosaicKey), let saved = try? JSONDecoder().decode([SavedSuggestion].self, from: data) else { return [] }
         return saved.map(\.suggestion).filter { !dismissed.contains($0.imdb) }
     }
 
-    static let mosaicKey = "foryou-mosaic"
+    static let mosaicKey = "foryou-mosaic", mosaicTurnKey = "foryou-mosaic-turn"
 
     /// Lo tuyo (recomendaciones, watchlist, lo que sigues, tus listas); lo demás (tendencias, plataformas) cuenta como Top.
     static func isOwnSource(_ listID: String) -> Bool { ["recs", "watchlist", "mine"].contains(listID) || listID.hasPrefix("list:") }

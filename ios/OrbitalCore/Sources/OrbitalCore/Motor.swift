@@ -40,12 +40,27 @@ public enum Motor {
     }
     public static func fnvOrder(_ n: Int, _ id: String) -> UInt64 { hash("\(n):\(id)") }
 
+    /// La semana ISO 8601 (de lunes a domingo, la 1 es la del primer jueves), la de `weekOfYear` de la TV
+    /// (`core/moments.js`): no depende de la región del iPhone.
+    public static func isoWeek(_ date: Date, timeZone: TimeZone = .current) -> Int {
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.timeZone = timeZone
+        return calendar.component(.weekOfYear, from: date)
+    }
+
     public static func dayNumber(_ t: Double, offset: Double) -> Int { Int(floor((t + offset) / day)) }
 
     public struct Turn: Equatable, Sendable {
         public var day: Int, slot: String, number: Int, start: Double, ends: Double
         public init(day: Int, slot: String, number: Int, start: Double, ends: Double) {
             self.day = day; self.slot = slot; self.number = number; self.start = start; self.ends = ends
+        }
+        /// La diferencia con UTC de quien armó el turno (la TV): su inicio cae a las 5, 12 o 19 de su día. Sirve para seguir
+        /// contando los turnos de la TV con la app abierta sin volver a preguntarle.
+        public var utcOffset: Double {
+            let index = Motor.turns.firstIndex { $0.slot == slot } ?? 0
+            let begins = index == 0 ? Motor.turnStartHour : Motor.turns[index - 1].until
+            return Double(day) * Motor.day + begins * 3600 - start
         }
     }
 

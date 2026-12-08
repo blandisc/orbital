@@ -84,7 +84,7 @@ struct LibraryHome: View {
 
     /// Lo que vive fuera de Trakt: lo que bajas y tu nube.
     private var places: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: Text("Para ver sin internet y en tu nube"), level: .section, symbol: "externaldrive")
             HStack(alignment: .top, spacing: DS.Fold.splits ? DS.Fold.seam : DS.Space.s2) {   // en el Duo abierto, una por pantalla
                 place(.phone, symbol: "arrow.down.circle", tint: DS.primary, title: Text("Descargas"),

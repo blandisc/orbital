@@ -158,7 +158,7 @@ struct MiMediaView<Top: View>: View {
 
     /// Lo que no se reconoció por su nombre: corrígelo a mano y se recuerda.
     private func unmatched(_ model: MiMediaModel) -> some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: Text("Sin ficha"), count: model.unmatched.count, level: .section)
             Text("No los reconocí por su nombre: elige cuál es.").recipe(.footnote, color: DS.textMuted)
             ForEach(model.unmatched, id: \.id) { file in
@@ -292,7 +292,7 @@ struct MiMediaTitleView: View {
 
     /// Una película: sus versiones (la de la TV y la de bajar) y lo que dice cada archivo.
     private func versions(_ t: OneDriveLibrary.Title, _ model: MiMediaModel) -> some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: t.entries.count > 1 ? Text("Versiones en tu carpeta") : Text("El archivo"), level: .section)
             ForEach(t.entries, id: \.file.id) { e in
                 let d = e.details

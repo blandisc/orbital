@@ -1,5 +1,5 @@
 """«Esta semana» (Fernando, 23 nov 2026, ED-B y ED-C): la tabla `listas/explorar.json` del repositorio, la misma que lee el
-iPhone (`ExploreTable` en OrbitalCore). Las listas con fechas salen en su temporada y van primero; las demás rotan cada lunes.
+iPhone (`ExploreTable` en OrbitalCore). Las listas con fechas salen en su temporada y van primero; las demás rotan por turno (LR-A).
 
 En la TV salen en Colecciones (☰), junto a Criterion y el Top 250. Un capítulo (los especiales de Los Simpson) abre la ficha
 de su serie en ese capítulo, como en el iPhone.
@@ -9,8 +9,11 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import UTC, date, datetime
+import time
+from datetime import date
 from pathlib import Path
+
+from . import motor, rotation
 
 TABLE_URL = "https://raw.githubusercontent.com/blandisc/orbital/main/listas/explorar.json"
 TABLE_TTL = 86400  # s: la tabla se vuelve a pedir una vez al día (como el iPhone)
@@ -39,21 +42,43 @@ def in_season(entry: dict, today: date) -> bool:
     return start <= now <= end if start <= end else (now >= start or now <= end)
 
 
-def this_week(table: dict, today: date) -> list[dict]:
-    """Las de esta semana: las de temporada que van hoy y luego `rotate` de las demás (igual que el iPhone: semanas desde el
-    lunes 5 ene 1970, así cambian el lunes)."""
+def this_week(table: dict, today: date, turn: dict | None = None, records: dict | None = None) -> list[dict]:
+    """Las de este turno (LR-A, 7 dic 2026): las de temporada que van hoy y luego `rotate` de las demás con el motor
+    (`rotation.pick_lists`: por turno, nunca la misma del turno anterior; con `records`, la que se mostró y no abriste baja).
+    `turn`: {number, start, previous_start} (`turn_now`); sin él, el de ahora en la zona de la TV."""
     lists = [e for e in table.get("lists") or [] if isinstance(e, dict) and e.get("id")]
     seasonal = [e for e in lists if dated(e) and in_season(e, today)]
     wheel = [e for e in lists if not dated(e)]
     rotate = int(table.get("rotate") or 0)
     if not wheel or rotate <= 0:
         return seasonal
-    if len(wheel) <= rotate:
-        return seasonal + wheel
-    midnight = datetime(today.year, today.month, today.day, tzinfo=UTC).timestamp()
-    week = int((midnight - 4 * 86400) // (7 * 86400))
-    start = (week * rotate) % len(wheel)
-    return seasonal + [wheel[(start + i) % len(wheel)] for i in range(rotate)]
+    turn = turn or turn_now()
+    picked = rotation.pick_lists([e["id"] for e in wheel], turn["number"], turn["start"], turn["previous_start"], records,
+                                 count=rotate)
+    by_id = {e["id"]: e for e in wheel}
+    return seasonal + [by_id[i] for i in picked]
+
+
+def turn_now(now: float | None = None) -> dict:
+    """El turno de ahora en la zona de la TV, con el principio del anterior (lo que pide `rotation`)."""
+    from .impressions import _offset
+
+    t = time.time() if now is None else now
+    found = motor.turn_of(t, _offset)
+    return {**found, "previous_start": motor.turn_of(found["start"] - 1, _offset)["start"]}
+
+
+def everything(table: dict) -> list[dict]:
+    """«Ver todas las listas»: todas las que rotan, en el orden de la tabla."""
+    return [e for e in table.get("lists") or [] if isinstance(e, dict) and e.get("id") and not dated(e)]
+
+
+def words(entry: dict) -> dict:
+    """LN-A: el porqué (turquesa), qué es y la fuente (dato gris). Una receta («Para reírte a carcajadas · Comedia pura, sin
+    dramas») igual: su nombre es el porqué y su «de qué se trata», qué es."""
+    if entry.get("eyebrow"):
+        return {"eyebrow": entry["eyebrow"], "title": entry.get("title") or entry["id"], "source": entry.get("source") or ""}
+    return {"eyebrow": "", "title": entry.get("title") or entry["id"], "source": entry.get("about") or ""}
 
 
 def written(entry: dict) -> list[dict]:

@@ -76,7 +76,7 @@ struct VoiceGuideView: View {
     }
 
     private var essentials: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: Text("Lo esencial"), level: .section)
             // De dos en dos; si quedan impares, la última va a lo ancho. Con letra muy grande, una por renglón.
             let items = essentialPhrases
@@ -94,7 +94,7 @@ struct VoiceGuideView: View {
     // MARK: Dónde hablarle
 
     private var whereToSpeak: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: Text("Dónde hablarle"), level: .section)
             let tiles = [
                 WhereTile(symbol: "mic.fill", tint: DS.ListTint.spark, title: Text("Aquí"), detail: Text("Toca el micrófono del control")),
@@ -300,7 +300,7 @@ private struct VoiceTopic<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: title, level: .section)
             if let meta { meta.recipe(.footnote, color: DS.textMuted) }
             VStack(alignment: .leading, spacing: DS.Space.s2) { content }

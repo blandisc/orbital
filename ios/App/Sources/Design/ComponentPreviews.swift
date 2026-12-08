@@ -10,7 +10,7 @@ private struct CatalogSample: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: DS.Space.s4) {
+            VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
                 DSSectionHead(title: "Seguir viendo", chevron: true, eyebrow: Text("Lo que dejaste pendiente"))
                 DSSectionHead(title: "Descargas", count: 3)
                 HStack(spacing: DS.Space.s2) {

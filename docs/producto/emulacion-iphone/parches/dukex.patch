@@ -844,7 +844,7 @@ index b48244f..740953d 100644
          exitButton.isEnabled = true
          cancelButton.isEnabled = true
 diff --git a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
-index 43cfffd..df3c755 100644
+index 43cfffd..7b38d6e 100644
 --- a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
 +++ b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
 @@ -23,6 +23,11 @@ struct ManicSkin {
@@ -859,6 +859,52 @@ index 43cfffd..df3c755 100644
      init?(baseURL: URL) {
          let resources = ManicSkinResourceProvider(baseURL: baseURL)
          do {
+@@ -87,13 +92,13 @@ struct ManicSkin {
+ 
+         let skinFrame = AVMakeRect(aspectRatio: designSize, insideRect: bounds)
+         let scale = min(skinFrame.width / designSize.width, skinFrame.height / designSize.height)
++        // Orbital (7 dic 2026): en una pantalla más ancha que la piel (el iPhone Duo abierto) los botones se reparten a todo
++        // el ancho con su tamaño de siempre, en vez de quedarse en una franja al centro con negro a los lados.
++        let spreadX: CGFloat? = bounds.width > skinFrame.width + 1 ? bounds.width / designSize.width : nil
+         func transformedFrame(_ frame: ManicSkinFrame) -> CGRect {
+-            CGRect(
+-                x: skinFrame.minX + frame.x * scale,
+-                y: skinFrame.minY + frame.y * scale,
+-                width: frame.width * scale,
+-                height: frame.height * scale
+-            )
++            let width = frame.width * scale
++            let x = spreadX.map { bounds.minX + (frame.x + frame.width / 2) * $0 - width / 2 } ?? skinFrame.minX + frame.x * scale
++            return CGRect(x: x, y: skinFrame.minY + frame.y * scale, width: width, height: frame.height * scale)
+         }
+ 
+         let resolvedItems = representation.items.enumerated().compactMap { index, item -> ManicSkinResolvedItem? in
+@@ -167,6 +172,7 @@ struct ManicSkin {
+             .compactMap(\.outputFrame)
+             .map(transformedFrame)
+             .first
++            .map { Self.widened($0, in: bounds, spread: spreadX != nil, controlsTop: resolvedItems.map(\.frame.minY).min()) }
+ 
+         return ManicSkinResolvedRepresentation(
+             key: "\(deviceKey)-\(styleKey)-\(orientationKey)",
+@@ -177,6 +183,17 @@ struct ManicSkin {
+         )
+     }
+ 
++    /// Orbital (7 dic 2026): parado y con la piel repartida, el juego crece con su forma hasta el ancho de la pantalla sin
++    /// tapar los botones; acostado se queda como estaba (ya ocupa todo el alto).
++    static func widened(_ screen: CGRect, in bounds: CGRect, spread: Bool, controlsTop: CGFloat?) -> CGRect {
++        guard spread, bounds.height > bounds.width, screen.width > 0, screen.height > 0 else { return screen }
++        let aspect = screen.width / screen.height
++        var width = bounds.width
++        if let top = controlsTop, top > screen.minY { width = min(width, (top - screen.minY) * aspect) }
++        width = max(width, screen.width)
++        return CGRect(x: bounds.midX - width / 2, y: screen.minY, width: width, height: width / aspect)
++    }
++
+     func previewAspectRatio(
+         for orientation: ManicSkinPreviewOrientation,
+         traitCollection: UITraitCollection? = nil,
 diff --git a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift b/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift
 index 945c23b..6571954 100644
 --- a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift

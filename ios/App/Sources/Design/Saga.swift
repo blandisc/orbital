@@ -5,8 +5,8 @@ import OrbitalModels
 /// SG-A «Para terminar» (Fernando, 7 dic 2026, la «Saga A» de la TV): la saga es una fila como cualquiera, sin caja ni marco.
 /// Arriba, la frase en turquesa como porqué («Solo te falta una») y el nombre de la saga, con un ▶ redondo que pone la que
 /// sigue. Los pósters van limpios (nada encima); las vistas se apagan con su propio color (`DS.Entrada.artDim`, no gris) y la
-/// que sigue no lleva filo. Debajo de cada uno, solo su nombre propio sin año (`Saga.partName`), y bajo la fila la línea de
-/// pasos (`SagaSteps`). Con 2 o 3 partes llenan el ancho; con 4 o más se desliza y abre con la que sigue a la vista. En el Duo
+/// que sigue no lleva filo. Debajo de cada uno, solo su nombre propio sin año (`Saga.partName`), y entre póster y nombre su paso
+/// de la línea (`SagaStep`). Con 2 o 3 partes llenan el ancho; con 4 o más se desliza y abre con la que sigue a la vista. En el Duo
 /// abierto caben todas, y arriba va el arte de la que sigue con «Ver la que sigue» (ahí el ▶ del título sobra).
 struct SagaRow: View {
     let saga: Saga
@@ -53,7 +53,6 @@ struct SagaRow: View {
                 HStack(alignment: .top, spacing: DS.Space.s2) {
                     ForEach(parts) { part($0).frame(maxWidth: wide ? .infinity : DS.Entrada.sagaPart) }
                 }
-                SagaSteps(parts: parts, next: saga.next, width: nil)
             }
             .padding(.horizontal, DS.Space.gutter)
         } else {
@@ -63,7 +62,6 @@ struct SagaRow: View {
                     HStack(alignment: .top, spacing: DS.Space.s2) {
                         ForEach(parts) { part($0).frame(width: DS.Entrada.sagaPartScroll).id($0.id) }
                     }
-                    SagaSteps(parts: parts, next: saga.next, width: DS.Entrada.sagaPartScroll)
                 }
                 .scrollTargetLayout()
                 .padding(.horizontal, DS.Space.gutter)
@@ -88,6 +86,8 @@ struct SagaRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
                     .entradaEdge(radius: DS.Radius.card)
                     .opacity(p.watched ? DS.Entrada.artDim : 1)   // apagada con su propio color, no gris
+                // El paso vive en la columna de su póster: cae centrado bajo él en cualquier ancho y con cualquier número de partes.
+                SagaStep(parts: saga.parts, index: saga.parts.firstIndex(where: { $0.id == p.id }) ?? 0, next: saga.next)
                 Text(verbatim: Saga.partName(name(p), saga: saga.name))
                     .recipe(.caption, color: p.watched ? DS.textMuted : DS.text).lineLimit(1)
             }
@@ -114,38 +114,31 @@ struct SagaRow: View {
     private func name(_ p: SagaPart) -> String { titleName(p.title, id: p.imdb, kind: "movie") }
 }
 
-/// La línea de pasos bajo la saga: ✓ turquesa relleno = vista, ▶ en anillo turquesa = la que sigue, círculo vacío = faltan;
-/// la línea va turquesa hasta donde llevas. Cada paso queda centrado bajo su póster (`width`: el de cada póster; nil = llenan
-/// el ancho a partes iguales).
-struct SagaSteps: View {
+/// Un paso de la línea bajo la saga: ✓ turquesa relleno = vista, ▶ en anillo turquesa = la que sigue, círculo vacío = faltan;
+/// la línea va turquesa hasta donde llevas. Va dentro de la columna de su póster (centrado bajo él por construcción) y su tramo
+/// de línea cruza medio hueco a cada lado, así los tramos se unen de centro a centro y la línea mide lo que la fila de pósters.
+/// Antes se dibujaba aparte con anchos calculados y los puntos no caían bajo sus pósters (Fernando, 7 dic 2026, Duo abierto).
+struct SagaStep: View {
     let parts: [SagaPart]
+    let index: Int
     let next: SagaPart
-    /// El ancho de cada póster; nil = llenan el ancho a partes iguales.
-    var width: CGFloat?
+    /// El hueco entre pósters (el `spacing` de la fila).
+    var gap: CGFloat = DS.Space.s2
     var body: some View {
         // Hasta dónde llevas: la que sigue (o la última vista, si la que sigue va antes).
         let reached = parts.lastIndex(where: { $0.id == next.id || $0.watched }) ?? 0
-        GeometryReader { geo in
-            let n = CGFloat(parts.count), gap = DS.Space.s2
-            let cell = width ?? (geo.size.width - gap * (n - 1)) / max(1, n)
-            let x = { (i: Int) in CGFloat(i) * (cell + gap) + cell / 2 }
-            let y = geo.size.height / 2
-            ZStack(alignment: .topLeading) {
-                if parts.count > 1 {
-                    Path { p in p.move(to: CGPoint(x: x(0), y: y)); p.addLine(to: CGPoint(x: x(parts.count - 1), y: y)) }
-                        .stroke(DS.text.opacity(DS.Entrada.stepTrackOpacity), lineWidth: DS.Entrada.stepLine)
-                    if reached > 0 {
-                        Path { p in p.move(to: CGPoint(x: x(0), y: y)); p.addLine(to: CGPoint(x: x(reached), y: y)) }
-                            .stroke(DS.fresh, lineWidth: DS.Entrada.stepLine)
-                    }
-                }
-                ForEach(Array(parts.enumerated()), id: \.element.id) { i, p in
-                    dot(p).position(x: x(i), y: y)
-                }
-            }
+        HStack(spacing: 0) {
+            segment(index > 0, fresh: index <= reached).padding(.leading, -gap / 2)
+            dot(parts[index])
+            segment(index < parts.count - 1, fresh: index < reached).padding(.trailing, -gap / 2)
         }
-        .frame(width: width.map { $0 * CGFloat(parts.count) + DS.Space.s2 * CGFloat(max(0, parts.count - 1)) }, height: DS.Entrada.stepDot)
+        .frame(maxWidth: .infinity, minHeight: DS.Entrada.stepDot, maxHeight: DS.Entrada.stepDot)
         .accessibilityHidden(true)
+    }
+
+    private func segment(_ shown: Bool, fresh: Bool) -> some View {
+        Rectangle().fill(shown ? (fresh ? DS.fresh : DS.text.opacity(DS.Entrada.stepTrackOpacity)) : .clear)
+            .frame(maxWidth: .infinity, maxHeight: DS.Entrada.stepLine)
     }
 
     @ViewBuilder private func dot(_ p: SagaPart) -> some View {

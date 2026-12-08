@@ -140,7 +140,7 @@ class _Home(_Shelves):
         """Al arrancar Orbital, arma el mosaico y las listas con puesto en segundo plano: la primera vez que la TV o el
         iPhone abren Para ti ya está (antes esperaban el Top 10 de Netflix, unos 30 s). Y sus primeros pósters y logos,
         ya bajados y reducidos: la primera vez que se veía el mosaico, cada imagen se bajaba en ese momento."""
-        self._busy = busy  # los momentos vencidos se renuevan desde /api/foryou, tampoco con un juego abierto
+        self._busy = busy  # los momentos vencidos se renuevan desde /api/foryou/moment, tampoco con un juego abierto
 
         def run() -> None:
             items = self._safe(self.mosaic) or []
@@ -150,12 +150,13 @@ class _Home(_Shelves):
             if not (busy and busy()):
                 self._safe(lambda: self._decide_pool(None))
                 self._safe(lambda: self.watched_ids())
-            # Los momentos del Inicio (MO-A dinámico): con TMDB y tu Trakt, guardados 24 h; nunca con un juego abierto.
-            moments.refresh(self, busy)
             time.sleep(max(0, PREFETCH_DELAY - DECIDE_WARM_DELAY))
             # Las imágenes, con calma: al arrancar Orbital ya escanea la biblioteca y el arte, y todo junto hacía que la
             # interfaz tardara segundos en contestar.
             self._safe(lambda: self.prefetch_art(items))
+            # Los momentos del Inicio (MO-A dinámico): con TMDB y tu Trakt, al último del calentamiento (no en el arranque, que
+            # ya trae la biblioteca y el arte), guardados 24 h; nunca con un juego abierto.
+            moments.refresh(self, busy)
 
         threading.Thread(target=run, daemon=True, name="foryou-warm").start()
 
@@ -222,16 +223,13 @@ class _Home(_Shelves):
     def motor_now(self, turn: dict, lists: list[dict]) -> dict:
         """Lo que el iPhone conectado usa en vez de calcularlo solo (el turno es el de la TV cuando hay TV): el turno con el
         que se armó este mosaico ({number, start, ends, day, slot}, segundos), el día de tu calendario y la semilla de
-        «Porque viste» elegida hoy, con la memoria de semillas (`seeds_used`: {imdb: día}), y el momento del Inicio de este
-        turno (`moments.moment_now`). De lo que ya se armó: no pide nada (los momentos vencidos se renuevan detrás)."""
+        «Porque viste» elegida hoy, con la memoria de semillas (`seeds_used`: {imdb: día}). De lo que ya se armó: no pide nada."""
         now = self.impressions.clock()
         row = next((r for r in lists if r.get("id") == "because"), None)
         seed = ((row or {}).get("seed") or {}).get("meta_id")
-        moments.refresh_later(self, self._busy)  # vencidos: detrás, en un hilo que se acaba
         return {"turn": {k: turn[k] for k in ("number", "start", "ends", "day", "slot")},
                 "day_number": motor.day_number(now, self.impressions.utc_offset),
-                "because": {"seed": seed, "seeds_used": self.impressions.seeds_used()},
-                "moment": moments.moment_now(self, turn)}
+                "because": {"seed": seed, "seeds_used": self.impressions.seeds_used()}}
 
     # --- ¿Qué vemos? (como el iPhone) -------------------------------------------------------------
     def _decide_pool(self, budget: float | None = DECIDE_POOL_BUDGET) -> list[dict]:

@@ -265,6 +265,27 @@ final class DesignRulesTests: XCTestCase {
         check(problems, "Primer stack de una pantalla sin DS.Layout (titleToContent, betweenSubsections, betweenSections)")
     }
 
+    /// Entre secciones y entre listas el aire es siempre el mismo token, sin sumas a mano: todo stack que abre con un rótulo de
+    /// sección (`DSSectionHead`, `DSChapterHead`) en sus primeros renglones separa con `DS.Layout`, en todas las pantallas y
+    /// piezas, no solo el primero de la pantalla. Y ningún relleno vertical de una fila suma aire al hueco entre listas.
+    func testEverySectionStackUsesTheLayoutRhythm() throws {
+        let files = try sources()
+        var problems: [String] = []
+        for file in files where !isPlayer(file) && !isArt(file) {
+            for (i, line) in file.lines.enumerated() where line.range(of: #"^\s*(Lazy)?VStack\("#, options: .regularExpression) != nil {
+                // `DS.Space.s1`: el rótulo y su cuenta pegados (una sola pieza), no el aire entre listas.
+                guard !line.contains("ds-exception:"), !line.contains("DS.Layout."), !line.contains("spacing: DS.Space.s1") else { continue }
+                let next = file.lines[(i + 1)..<min(file.lines.count, i + 4)]
+                if next.contains(where: { $0.contains("DSSectionHead(") || $0.contains("DSChapterHead(") }) {
+                    problems.append("\(file.path):\(i + 1): \(line.trimmingCharacters(in: .whitespaces).prefix(110))")
+                }
+            }
+        }
+        // El aire de una tira con fondo no se suma al hueco (antes, «Descubre»: 24 entre tiras, 32 con fondo).
+        problems += hits(#"\.padding\(\.vertical,\s*ambient\s*\?"#, in: files, skip: { self.isPlayer($0) })
+        check(problems, "Stack con rótulo de sección sin DS.Layout, o aire sumado a mano entre listas")
+    }
+
     // MARK: 12 · Hojas, cerrar y mayúsculas
 
     /// Toda hoja con encabezado propio usa `DSSheetHeader`; el ✕ de cerrar solo vive en `DSIconButton`; ningún texto se

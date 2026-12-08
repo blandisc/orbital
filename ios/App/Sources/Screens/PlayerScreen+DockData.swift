@@ -59,6 +59,8 @@ extension PlayerScreen {
             version: version, loading: !off && (at == nil || model.loadingSubtitle), step: step,
             allVersions: { dockState.dockVersions = true },
             delay: holder.engine.drawsSubtitles ? model.subtitleDelay : nil, restored: model.restoredDelay != nil,
+            autoAdjusted: model.autoAdjusted, listenAgain: holder.engine.drawsSubtitles && model.autoSync == .unsure ? { model.listenAgain() } : nil,
+            listening: model.autoSyncRetrying ? model.autoSyncProgress : nil,
             nudge: { model.nudgeSubtitles(by: $0) }, resetDelay: { model.resetSubtitleDelay() },
             // Un subtítulo de imagen (PGS) no trae frases: la vista de sincronizar lo dice y deja Antes/Después.
             sync: holder.engine.drawsSubtitles ? { withAnimation(DS.Motion.base(reduceMotion)) { startSync(model) } } : nil,

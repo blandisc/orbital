@@ -12,7 +12,7 @@
 import { api } from "./api.js";
 
 export const FLUSH_MS = 60_000;
-export const ENTRIES = ["mosaic", "band", "saga", "moment", "because", "decide"];
+export const ENTRIES = ["mosaic", "band", "saga", "moment", "because", "decide", "lists"];
 
 const pending = { shown: new Map(), opens: new Map(), opened: new Set() };
 const openedToday = new Set(); // entrada: ya mandó con lo que abrió en esta página
