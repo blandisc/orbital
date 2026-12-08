@@ -50,7 +50,25 @@ jobs:
       - name: Pruebas de la interfaz
         run: node --test tests/web/*.test.mjs
 
+      # Las pruebas de humo (40 min en Windows) solo cuando el cambio toca la interfaz de la TV o lo que las corre (CI-1, 8 dic
+      # 2026): un cambio solo del iPhone o de docs no las espera.
+      - name: ¿El cambio toca la TV?
+        id: tv
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            humo:
+              - 'orbital/**'
+              - 'scripts/demo_server.py'
+              - 'tests/smoke/**'
+              - 'tests/conftest.py'
+              - 'tests/fixtures/**'
+              - 'pyproject.toml'
+              - 'requirements-dev.lock'
+              - '.github/workflows/ci.yml'
+
       - name: Pruebas de humo en un navegador (Playwright)
+        if: steps.tv.outputs.humo == 'true'
         # Con Edge, el navegador de la TV (su kiosco es Edge), no con el Chromium 130 de Playwright 1.48: ese no entiende
         # `text-box` (Chromium 133+), que recorta la letra de las teclas a su mayúscula, y las guardias de aire (G1) fallaban
         # solo aquí (dic 2026). windows-latest trae Edge.
