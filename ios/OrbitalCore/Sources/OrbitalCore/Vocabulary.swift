@@ -154,4 +154,20 @@ public enum Artwork {
     public static func logoURL(metaID: String) -> String? {
         metaID.hasPrefix("tt") ? "https://images.metahub.space/logo/medium/\(metaID)/img" : nil
     }
+
+    /// El logo de metahub solo si el nombre que dice (`says`, el de la fuente en inglés) es el que se enseña (`shown`). Un
+    /// nombre que ya llegó traducido (el Top 10 de tu país, las fichas de TMDB en tu idioma) no dice qué trae el logo: sin
+    /// `says`, nil y va el nombre en letra (7 dic 2026: «The Lord of the Rings» junto a «El Señor de los Anillos»).
+    public static func logoURL(metaID: String, says: String?, shown: String) -> String? {
+        guard let says, sameLetters(says, shown) else { return nil }
+        return logoURL(metaID: metaID)
+    }
+
+    /// Sin mayúsculas, acentos, espacios ni signos: «Spider-Man» y «SPIDERMAN» son el mismo letrero.
+    public static func sameLetters(_ a: String, _ b: String) -> Bool { letters(a) == letters(b) }
+
+    private static func letters(_ s: String) -> String {
+        String(s.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            .unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(Character.init))
+    }
 }

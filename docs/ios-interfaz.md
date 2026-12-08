@@ -2016,3 +2016,7 @@ persona (`saveBuzz` en el botón de estado, `taps` en `DSRow`, `marked` en el ep
 no vibra por sí misma. (Reemplaza la espera de 0,8 s tras cargar, que fallaba si el dato llegaba después.) Lo vigila
 `DesignRulesTests.testHapticsFireOnTapsNotOnLoadedState`; la campana y el mosaico de estado, `testTurningOffTheBellChangesItsRow` y
 `testStatusTileSaysWhereItIs`.
+
+- **El logo dice el nombre que se lee, también cuando el nombre llegó traducido** (7 dic 2026): el logo de metahub está en
+  inglés; junto a un nombre que ya vino en tu idioma (TMDB, el Top 10 de tu país, la saga) solo va si su nombre en inglés
+  es el mismo; si no se sabe, el nombre en letra (`Artwork.logoURL(metaID:says:shown:)`; `TranslatedTitleLogoTests`).

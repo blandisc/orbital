@@ -23,12 +23,7 @@ public enum DisplayTitle {
     /// Si no, va el nombre en letra (PU2-A, Fernando, 26 nov 2026: el póster decía «Tierra de Mafia» y la ficha «MOBLAND»).
     /// Se comparan sin mayúsculas, acentos, espacios ni signos: «Spider-Man» y «SPIDERMAN» son el mismo letrero.
     public static func logoFits(source: String, shown: String) -> Bool {
-        letters(source) == letters(shown)
-    }
-
-    private static func letters(_ s: String) -> String {
-        String(s.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
-            .unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(Character.init))
+        Artwork.sameLetters(source, shown)
     }
 
     /// «movie»/«series» (y lo que mandan Trakt y la TV: «show», «episode», «tv»); nil si no se sabe.

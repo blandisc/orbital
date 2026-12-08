@@ -171,6 +171,14 @@ def _year(text) -> int | None:
     return int(text[:4]) if isinstance(text, str) and text[:4].isdigit() else None
 
 
+def english_title(raw: dict) -> str | None:
+    """El título original si está hecho en inglés (lo que dice el logo de metahub); None si es de otro idioma. Como
+    `Tmdb.englishTitle` del iPhone."""
+    if str(raw.get("original_language") or "").lower() != "en":
+        return None
+    return str(raw.get("original_title") or raw.get("original_name") or "").strip() or None
+
+
 def movie_rows(rows) -> list[dict]:
     """Películas de TMDB (discover, créditos, colecciones, recomendaciones) → {tmdb_id, title, year, poster, backdrop,
     votes}, sin repetir y sin las que no tienen nombre ni año."""
@@ -460,6 +468,8 @@ class Tmdb:
             "kind": kind, "tmdb_id": raw.get("id"),
             "imdb": imdb if isinstance(imdb, str) and imdb.startswith("tt") else None,
             "title": str(raw.get("title") or raw.get("name") or "").strip(),
+            # Su nombre en inglés si está hecho en inglés: lo que dice el logo de metahub (`title` ya viene en español).
+            "english_title": english_title(raw),
             "year": _year(raw.get("release_date") or raw.get("first_air_date")),
             "overview": str(raw.get("overview") or "").strip(),
             # En una serie, lo que dura el capítulo (TMDB casi nunca llena `episode_run_time`: el último capítulo lo dice).

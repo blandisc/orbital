@@ -345,7 +345,7 @@ public actor ForYou {
     private func chartSuggestion(_ e: ChartEntry, kind: String, platform: String) -> Suggestion {
         var s = Suggestion(kind: kind, imdb: e.imdb, title: e.title, year: e.year, runtime: nil, overview: "",
                            poster: String(format: Self.metahubPoster, e.imdb), wide: String(format: Self.metahubBackground, e.imdb),
-                           logo: String(format: Self.metahubLogo, e.imdb), reason: .onPlatform(platform), next: nil, rank: e.rank)
+                           logo: nil, reason: .onPlatform(platform), next: nil, rank: e.rank)   // su nombre, ya en tu idioma: el logo en inglés no le queda
         s.movement = e.movement
         s.isNew = e.isNew
         return s

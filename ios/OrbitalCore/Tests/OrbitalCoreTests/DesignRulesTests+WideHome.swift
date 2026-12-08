@@ -35,7 +35,7 @@ extension DesignRulesTests {
             for (i, line) in file.lines.enumerated()
             where (line.contains("TitleLogo(") || line.contains(" logo: ")) && (line.contains("titleName(") || line.contains("title: name")) {
                 checked += 1
-                XCTAssertTrue(line.contains("titleName.logo(") || line.contains("logoFits(") || line.contains(".logo(shown:"),
+                XCTAssertTrue(line.contains("titleName.logo(") || line.contains("logoFits(") || line.contains(".logo(shown:") || line.contains("says:"),
                               "\(file.name):\(i + 1): el logo junto a un nombre pasa por `titleName.logo(` (PU2-A)")
             }
         }

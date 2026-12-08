@@ -33,6 +33,9 @@ public struct PlatformInfo: Sendable, Equatable { public var id: Int; public var
 public struct TmdbDetails: Sendable, Equatable, Codable {
     public var kind: String, tmdbID: Int?, imdb: String?, title: String, year: Int?, overview: String
     public var runtime: Int?, seasons: Int?, episodes: Int?, poster: String?, backdrop: String?
+    /// Su nombre en inglés si está hecho en inglés (el que dice el logo de metahub); nil si no se sabe. `title` llega en tu
+    /// idioma: compararlo consigo mismo dejaba pasar el logo en inglés («The Lord of the Rings» junto a «El Señor de los Anillos»).
+    public var englishTitle: String? = nil
 }
 
 /// TMDB (themoviedb.org): lo más popular en cada plataforma de tu país y fichas en tu idioma.
@@ -178,7 +181,14 @@ public struct Tmdb: Sendable {
             // Una serie no trae `runtime`: lo que dura un capítulo viene en `episode_run_time` o en el último que salió (antes
             // siempre quedaba sin duración y «Series · Corta» dejaba pasar dramas de una hora).
             runtime: positive(raw["runtime"]) ?? positive(raw["episode_run_time"]?.array?.first) ?? positive(raw["last_episode_to_air"]?["runtime"]), seasons: raw["number_of_seasons"]?.intValue, episodes: raw["number_of_episodes"]?.intValue,
-            poster: Tmdb.image(raw["poster_path"]), backdrop: Tmdb.image(raw["backdrop_path"], size: "w1280"))
+            poster: Tmdb.image(raw["poster_path"]), backdrop: Tmdb.image(raw["backdrop_path"], size: "w1280"),
+            englishTitle: Tmdb.englishTitle(raw))
+    }
+
+    /// El título original si es inglés (`original_language` «en»): lo que dice el logo de metahub. nil si es de otro idioma.
+    static func englishTitle(_ raw: JSON) -> String? {
+        guard raw["original_language"]?.string?.lowercased() == "en" else { return nil }
+        return (raw["original_title"]?.nonEmptyString ?? raw["original_name"]?.nonEmptyString)?.trimmingCharacters(in: .whitespaces)
     }
 
     /// Título (sin año: el Top 10 de Netflix no lo trae) → id de IMDb del resultado más popular. Como `tmdb.search` de la TV.

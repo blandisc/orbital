@@ -367,7 +367,8 @@ class _Sources(_Mine):
     def _chart_item(self, entry: dict, kind: str, platform_name: str) -> dict:
         """Un título de Netflix (Top 10) o JustWatch (tendencia) en forma de video_item: «N.º 3 en Netflix», con `rank`,
         `movement` (+2 subió dos, −1 bajó uno, 0 igual, None sin con qué comparar) y `new` (entró esta semana / hoy)."""
-        e = {"imdb": entry["imdb"], "kind": kind, "title": entry["title"], "year": entry.get("year")}
+        # El nombre es el de la lista de tu país (en tu idioma): no se sabe qué dice el logo en inglés, va el nombre en letra.
+        e = {"imdb": entry["imdb"], "kind": kind, "title": entry["title"], "year": entry.get("year"), "english_title": None}
         item = video_item(e, f"N.º {entry['rank']} en {platform_name}", title=entry["title"])
         item["rank"] = entry["rank"]
         item["movement"] = entry.get("movement")
