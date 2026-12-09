@@ -23,9 +23,9 @@ import { EmptyState, ErrorState, Eyebrow, fitLines, Progress, ScreenHead } from 
  */
 export const MORE_LISTS = { id: "more:lists", family: "more", title: "Ver todas las listas" };
 
-/** OE-A (Fernando, 8 dic 2026), el orden de Explorar, igual que el iPhone: Temporada, Para hoy, Descubre, el momento,
+/** OE-A (Fernando, 8 dic 2026), el orden de Explorar, igual que el iPhone: Temporada, la saga (SG-E, 9 dic 2026), Para hoy, Descubre, el momento,
  * «Ver todas las listas» y al final Colecciones, con su avance. */
-export const SECTIONS = ["season", "today", "discover", "moment", "all-lists", "collections"];
+export const SECTIONS = ["season", "saga", "today", "discover", "moment", "all-lists", "collections"];
 /** El rótulo de cada parte (Temporada y el momento traen su propio porqué). */
 export const SECTION_TITLES = { today: "Para hoy", discover: "Descubre", collections: "Colecciones" };
 
@@ -144,6 +144,7 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
     // C8: la cifra con su veredicto («3 de 12 · te faltan 9»; toda vista, «12 de 12 · completa»).
     c.family === "more" ? null : h("span", { class: "showcase__count" }, c.seen == null ? `${c.total} títulos` : collectionVerdict(c.seen, c.total)))]).filter(Boolean));
     noteShown("lists", items.map(listKey).filter(Boolean));
+    noteShown("saga", items.filter((c) => c.family === "saga").flatMap((c) => c.picks.map((p) => p.meta_id)));
     paint();
   }
 

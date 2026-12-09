@@ -28,8 +28,8 @@ test("NS-A: las de temporada rotan por turno; nunca la del turno anterior", () =
   assert.equal(new Set(dec.map((c) => c.expected[0])).size, 3, "las tres de diciembre salen");
 });
 
-test("OE-A: Temporada, Para hoy, Descubre, el momento, «Ver todas las listas» y Colecciones; igual en el iPhone", () => {
-  assert.deepEqual(SECTIONS, ["season", "today", "discover", "moment", "all-lists", "collections"]);
+test("OE-A y SG-E: Temporada, la saga, Para hoy, Descubre, el momento, «Ver todas las listas» y Colecciones; igual en el iPhone", () => {
+  assert.deepEqual(SECTIONS, ["season", "saga", "today", "discover", "moment", "all-lists", "collections"]);
   const items = [
     { id: "award:oscar", section: "collections" }, { id: "moment:x", section: "moment", picks: [] },
     { id: "canon:afi", section: "discover", picks: [] }, { id: "canon:hoy-animo-reir", section: "today", picks: [] },

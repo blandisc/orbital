@@ -190,7 +190,7 @@ def eligible_moments(*, director: bool = False, sight_sound_left: int = 0, decad
 ENTRY_COUNT = 6  # «unas 6 sin ver» en cada entrada de lista
 SEASON_PER_TURN = 1  # la entrada de temporada del turno (Navidad en Springfield, Las 100 de Navidad, otra que se arma sola)
 TODAY_PER_TURN = 2  # «Para hoy»: dos recetas de ánimo por turno
-SECTIONS = ("season", "today", "discover", "moment", "all-lists", "collections")  # OE-A, el orden de Explorar
+SECTIONS = ("season", "saga", "today", "discover", "moment", "all-lists", "collections")  # OE-A, el orden de Explorar
 
 
 def rank_season(ids: Sequence[str], turn: int, turn_start: float, previous_start: float,

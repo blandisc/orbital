@@ -32,7 +32,7 @@ import { createSearch } from "./components/search.js";
 import { createSheet } from "./components/sheet.js";
 import { createSources } from "./components/sources.js";
 import { createShelf } from "./components/shelf.js";
-import { setReminded } from "./components/entradas.js";
+import { sagaEntry, sagaParts, setReminded } from "./components/entradas.js";
 import { createStatusBar } from "./components/status-bar.js";
 import { createLogin } from "./components/login.js";
 import { createTitle, titleRef } from "./components/title.js";
@@ -324,7 +324,12 @@ const ui = {
   match: decideScreens.match,
   // Colecciones (como la repisa del iPhone): los premios y las listas famosas, con cuánto llevas.
   showcase: createShowcase({
-    load: (options) => api.forYouCollections(options),
+    // SG-E (9 dic 2026): la saga, si le faltan 1 o 2, como entrada de Explorar (ya no en el Inicio).
+    load: async (options) => {
+      const [res, saga] = await Promise.all([api.forYouCollections(options), api.saga().catch(() => null)]);
+      const entry = state.online === false ? null : sagaEntry(saga?.saga);
+      return entry ? { ...res, collections: [...(res.collections || []), entry] } : res;
+    },
     glyphs, onChange: () => renderHints(),
     onOpen: (c) => openShowcaseItem(c),
     onMove: () => { sound.play("move"); renderHints(); },
@@ -1652,6 +1657,14 @@ function openShowcase() {
 
 /** Una de Colecciones abierta: sus títulos en cuadrícula, con cuánto llevas arriba (un premio, con su metal). */
 function openShowcaseItem(c) {
+  // SG-E: la saga abre sus partes, en orden (la que sigue, marcada en la ficha por «Para terminar»).
+  if (c.family === "saga") {
+    sound.play("open");
+    ui.listScreen.open({ id: c.id, title: c.title, meta: c.eyebrow || "", source: "orbital", media: {},
+      tabs: [{ id: "all", label: "", load: () => Promise.resolve(sagaParts(c.saga)) }] });
+    renderHints();
+    return;
+  }
   // OE-A: el momento de Colecciones abre sus películas (las mismas que enseña), no una lista guardada.
   if (c.family === "moment") {
     sound.play("open");

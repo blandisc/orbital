@@ -66,6 +66,15 @@ export function sagaItems(saga) {
   return [item(saga.next), ...saga.parts.filter((p) => p.seen).map(item)];
 }
 
+/** SG-E (Fernando, 9 dic 2026): la saga vive en Explorar, después de la temporada y antes de «Para hoy», como una entrada
+ * más (su nombre, la frase tuya en turquesa y sus partes). Sin la que sigue, no hay entrada. */
+export function sagaEntry(saga) {
+  if (!saga?.next || !saga.parts?.length) return null;
+  return { id: `saga:${saga.next.imdb}`, family: "saga", section: "saga", title: sagaName(saga.name || ""), eyebrow: sagaPhrase(saga),
+    meta: "Para terminar", total: saga.parts.length, unit: "películas",
+    picks: saga.parts.map((p) => ({ meta_id: p.imdb, kind: "movie", title: p.title, image: p.poster })), saga };
+}
+
 /** «Beetlejuice - Colección» → «Beetlejuice»: el «Colección» de TMDB sobra junto a «Para terminar» (`SagaMosaic.cleanName`). */
 export function sagaName(name) {
   for (const tail of [" - Colección", " – Colección", " Collection", " (Colección)", ": colección", ": Colección"]) {
