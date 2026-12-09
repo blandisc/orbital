@@ -3,16 +3,17 @@ import OrbitalCore
 
 // El control completo de tu Orbital (la hoja de «Viendo en la TV» estirada hacia arriba): piezas del catálogo.
 
-/// El pad táctil, como el del control del Apple TV: deslizar = flechas (una por cada `DS.Remote.swipeStep`, con toque
-/// háptico; al seguir deslizando se repite), tocar = A (elegir). Se usa sin mirar.
+/// El pad táctil, como el del control del Apple TV: deslizar = flechas (con fricción: `SwipeStepper` y `DS.Remote.swipe`;
+/// un toque háptico por flecha y uno firme al llegar al tope del gesto), tocar = A (elegir). Se usa sin mirar.
 struct TouchPad: View {
     /// Lo que hace tocar (la A) en la pantalla de la TV ahora («Ver», «Escribir», «Jugar»…), de su leyenda; nil: «A».
     var selectLabel: String?
     let onAction: (OrbitalRemote.InputAction) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var origin: CGPoint?
+    @State private var stepper: SwipeStepper?
     @State private var gestureStart: CGPoint?
-    @State private var moved = false
+    @State private var padSize: CGSize = .zero
+    @State private var capHits = 0
     @State private var touch: CGPoint?
     @State private var ticks = 0
     /// La flecha que se acaba de mandar: se enciende un instante en su orilla (sabes a dónde fue sin mirar la TV).
@@ -33,7 +34,9 @@ struct TouchPad: View {
             .frame(minHeight: DS.Remote.padHeightFitted)
             .contentShape(RoundedRectangle(cornerRadius: DS.Radius.xxl, style: .continuous))
             .gesture(padGesture)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { padSize = $0 }
             .dsFeedback(.selection, trigger: ticks)
+            .dsFeedback(.impact(flexibility: .rigid), trigger: capHits)
             .modifier(PadAccessibility(selectLabel: selectLabel, onAction: onAction))
     }
 
@@ -43,22 +46,36 @@ struct TouchPad: View {
             .onChanged { value in
                 // Un toque nuevo empieza de cero: si la hoja canceló el anterior (sin `onEnded`), su origen viejo
                 // convertía este toque en flecha y la A no llegaba («le toco varias veces y no abre»).
-                if gestureStart != value.startLocation { gestureStart = value.startLocation; origin = nil; moved = false }
+                if gestureStart != value.startLocation || stepper == nil {
+                    gestureStart = value.startLocation
+                    stepper = SwipeStepper(padWidth: padSize.width, padHeight: padSize.height,
+                                           startX: value.startLocation.x, startY: value.startLocation.y,
+                                           startTime: value.time.timeIntervalSinceReferenceDate, config: DS.Remote.swipe)
+                }
                 touch = value.location
-                let start = origin ?? value.startLocation
-                if origin == nil { origin = start }
-                let dx = value.location.x - start.x, dy = value.location.y - start.y
-                guard max(abs(dx), abs(dy)) >= DS.Remote.swipeStep else { return }
-                moved = true
-                fire(abs(dx) > abs(dy) ? (dx > 0 ? .right : .left) : (dy > 0 ? .down : .up))
-                origin = value.location   // la siguiente flecha cuenta desde aquí: seguir deslizando repite
+                guard var s = stepper else { return }
+                let out = s.move(x: value.location.x, y: value.location.y)
+                stepper = s
+                for step in out.steps { fire(Self.action(step)) }
+                if out.reachedCap { capHits += 1 }
             }
             .onEnded { value in
-                let total = hypot(value.translation.width, value.translation.height)
-                if !moved, total < DS.Remote.tapSlop { fire(.select) }
-                origin = nil; moved = false; gestureStart = nil
+                if var s = stepper {
+                    let tapped = s.end(x: value.location.x, y: value.location.y, time: value.time.timeIntervalSinceReferenceDate)
+                    if tapped { fire(.select) }
+                }
+                stepper = nil; gestureStart = nil
                 withAnimation(DS.Motion.base(reduceMotion)) { touch = nil }
             }
+    }
+
+    private static func action(_ step: SwipeStepper.Direction) -> OrbitalRemote.InputAction {
+        switch step {
+        case .up: .up
+        case .down: .down
+        case .left: .left
+        case .right: .right
+        }
     }
 
     // Sin inercia (Fernando, 2 dic 2026: «quítale al cien»): al soltar no sigue mandando flechas; la del 24 nov se fue.
