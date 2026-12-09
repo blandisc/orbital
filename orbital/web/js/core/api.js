@@ -176,7 +176,7 @@ export const api = {
   rate: (kind, id, stars) => post("/api/foryou/rating", { kind, id, stars }),
   following: (id) => request(`/api/foryou/follow?id=${encodeURIComponent(id)}`),
   setFollowing: (id, following) => post("/api/foryou/follow", { id, following }),
-  followed: () => request("/api/foryou/followed"), // Ajustes › Avisos › «Series que sigues»
+  followed: () => request("/api/foryou/followed"), // Ajustes › Para ti › «Series que sigues»
   // FR-5 A: Ajustes › Cuentas › Tus plataformas (las mismas del iPhone)
   platforms: () => request("/api/foryou/platforms"),
   setPlatforms: (platforms) => request("/api/foryou/platforms", { method: "PUT", body: JSON.stringify({ platforms }) }),
@@ -211,7 +211,7 @@ export const api = {
   focusWindow: (id) => post("/api/windows/focus", { id }),
   // «Para ti»
   voiceCommands: () => request("/api/voice/commands"),
-  voice: (text) => post("/api/voice", { text }, SLOW), // una frase, como si se dijera (Ajustes › Tele y voz › Probar)
+  voice: (text) => post("/api/voice", { text }, SLOW), // una frase, como si se dijera (Ajustes › Aparatos y voz › Probar)
   voiceStatus: () => request("/api/voice/status"), // por dónde llegó la última orden y las últimas que llegaron
   forYou: () => request("/api/foryou", SLOW),
   forYouList: (id, kind = null) => request(`/api/foryou/list?id=${encodeURIComponent(id)}${kind ? `&kind=${kind}` : ""}`, SLOW),

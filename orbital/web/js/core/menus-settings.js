@@ -127,7 +127,8 @@ function settingRow(key, settings, category) {
   };
 }
 
-/** Cuentas: Real-Debrid, Trakt, cada iPhone, OneDrive y las claves de Para ti. */
+/** Cuentas (AJ-B, 8 dic 2026): solo las cuentas de afuera que se conectan, Real-Debrid, Trakt y OneDrive. La clave de Trakt
+ *  vive en la hoja de Trakt; los aparatos, en Aparatos y voz; las claves y OpenSubtitles, en Fuentes y claves. */
 function accountRows(settings) {
   return [
     debridRow(settings.realdebrid),
@@ -136,15 +137,23 @@ function accountRows(settings) {
       ok: !!settings.trakt.linked,
       command: { type: settings.trakt.linked ? "trakt-account" : "trakt-link" },
       hint: settings.trakt.linked ? scrobbleHint(settings.trakt.scrobble) : "Listas y recomendaciones" }
-      : settings.trakt && { icon: "link", mark: "img/ratings/trakt.svg", label: "Trakt", value: "Configurar", hint: "Primero, la clave de Trakt (abajo)",
-        command: { type: "keys", service: "trakt" } },
-    platformsRow(settings.platforms),
-    settingRow("birth_year", settings, "accounts"),
-    ...phoneRows(settings),
+      : settings.trakt && { icon: "link", mark: "img/ratings/trakt.svg", label: "Trakt", value: "Configurar", hint: "Primero, la clave de Trakt",
+        help: "Abre la clave de Trakt: cómo sacarla en developer.trakt.tv.", command: { type: "keys", service: "trakt" } },
     onedriveRow(settings.onedrive),
-    opensubtitlesRow(settings.opensubtitles),
+  ].filter(Boolean);
+}
+
+/** Fuentes y claves (AJ-B): de dónde salen las versiones y los subtítulos (tus complementos y OpenSubtitles) y las claves
+ *  gratuitas de Explorar. Lo técnico que se arregla una vez, al final del riel. */
+function sourceRows(settings) {
+  const subtitles = opensubtitlesRow(settings.opensubtitles); // sin la clave de la app no sale: tampoco su encabezado
+  return [
+    // Los complementos, con su encabezado de siempre dicho completo: «Complementos: se preguntan en este orden».
+    ...addonRows(settings.addons, Date.now(), settings.realdebrid?.service)
+      .map((r) => (r.heading && r.label === "Se preguntan en este orden" ? { ...r, label: "Complementos: se preguntan en este orden" } : r)),
+    subtitles && { heading: true, label: "Subtítulos" }, subtitles,
     settings.para_ti && { heading: true, label: "Claves de Explorar" },
-    ...(settings.para_ti ? Object.keys(KEY_FORMS).filter((s) => s !== "onedrive").map((service) => keyRow(service, settings.para_ti)) : []),
+    ...(settings.para_ti ? Object.keys(KEY_FORMS).filter((s) => s !== "onedrive" && s !== "trakt").map((service) => keyRow(service, settings.para_ti)) : []),
   ].filter(Boolean);
 }
 
@@ -186,16 +195,16 @@ export function settingsMissing(settings, { voice = null, now = Date.now() } = {
   const addons = settings.addons?.entries;
   if (addons && !addons.some((e) => e.on && e.template !== "opensubtitles")) {
     missing.push({ icon: "addon", label: "No tienes complementos prendidos", hint: "Sin ellos no hay versiones de nada", value: "Ver complementos", warn: true,
-      help: "Abre Complementos para prender los que vienen con Orbital.", command: { type: "settings", page: "addons" } });
+      help: "Abre Fuentes y claves para prender los que vienen con Orbital.", command: { type: "settings", page: "sources" } });
   } else if (addons?.some((e) => e.template === "torrentio" && e.on && e.health?.state === "down")) {
-    missing.push({ icon: "addon", label: "Torrentio no contesta", hint: "Mientras, se salta · Ajustes › Complementos", value: "Ver complementos", warn: true,
-      help: "Abre Complementos: cómo le va a cada uno y en qué orden se preguntan.", command: { type: "settings", page: "addons" } });
+    missing.push({ icon: "addon", label: "Torrentio no contesta", hint: "Mientras, se salta · Ajustes › Fuentes y claves", value: "Ver complementos", warn: true,
+      help: "Abre Fuentes y claves: cómo le va a cada complemento y en qué orden se preguntan.", command: { type: "settings", page: "sources" } });
   }
   if (settings.trakt?.configured && !settings.trakt.linked) {
     missing.push({ icon: "link", label: "Trakt sin conectar", hint: "Para tus listas, lo que viste y «Porque viste»", value: "Conectar Trakt", warn: true,
       help: "Abre el código para conectar Trakt desde tu celular.", command: { type: "trakt-link" } });
   }
-  if (!phones && !rd?.linked) { // AU2-A: con Real-Debrid ya se usa sin iPhone; se sigue ofreciendo en Cuentas
+  if (!phones && !rd?.linked) { // AU2-A: con Real-Debrid ya se usa sin iPhone; se sigue ofreciendo en Aparatos y voz
     missing.push({ icon: "phone", label: "Sin iPhone", hint: "Te oye desde el sillón y es tu control a distancia", value: "Conectar iPhone", warn: true,
       help: "Abre el código QR para conectar tu iPhone o iPad.", command: { type: "phone-link" } });
   }
@@ -207,45 +216,51 @@ export function settingsMissing(settings, { voice = null, now = Date.now() } = {
 export const footerHelp = (o) => (o?.help && o.help !== o.hint && o.help !== o.label ? o.help : "");
 
 /** Las categorías de Ajustes, en el riel (pantalla `settings`). */
-// PA1-A (Fernando, 23 nov 2026: «Vamos con P1, construirlo»): el mismo esqueleto que Ajustes del iPhone, el iPad y la Mac.
-// Primero lo que se usa en las dos apps y en el mismo orden (Idiomas · Reproducción · Avisos · Cuentas · Complementos);
-// después lo de esta consola. «Ver» se partió en «Idiomas» y «Reproducción».
+// AJ-B (8 dic 2026, revisión con teclado): de 11 categorías a 10, sin destinos repetidos ni categorías de un renglón. Ver junta
+// Idiomas y Reproducción; Para ti, lo que le dice qué sugerirte y de qué avisarte; Cuentas, solo las cuentas; Aparatos y voz,
+// los aparatos, la tele y dónde hablarle; Fuentes y claves, lo técnico que se arregla una vez; Aprende, las guías largas.
 export const SETTINGS_CATEGORIES = [
   { id: "summary", title: "Resumen", icon: "check" },
-  { id: "languages", title: "Idiomas", icon: "captions" },
-  { id: "playback", title: "Reproducción", icon: "play" },
-  { id: "alerts", title: "Avisos", icon: "bell" },
+  { id: "watch", title: "Ver", icon: "play" },
+  { id: "foryou", title: "Para ti", icon: "sliders" },
   { id: "accounts", title: "Cuentas", icon: "account" },
-  { id: "addons", title: "Complementos", icon: "addon" },
+  { id: "devices", title: "Aparatos y voz", icon: "phone" },
   { id: "play", title: "Jugar", icon: "gamepad" },
-  { id: "voice", title: "Tele y voz", icon: "tv" },
   { id: "display", title: "Pantalla y sonido", icon: "display" },
   { id: "system", title: "Sistema", icon: "wrench" },
+  { id: "sources", title: "Fuentes y claves", icon: "addon" },
   // PA2 (Fernando, 3 dic 2026: «la guía de uso se muda a Ajustes como el iPhone»): Aprende, al final, como en el iPhone.
   { id: "learn", title: "Aprende", icon: "info" },
 ];
 
+/** Las páginas de antes (un aviso, un comando o un aparato que todavía las nombre) llevan a donde quedó lo suyo. */
+const SETTINGS_PAGE_MOVED = { languages: "watch", playback: "watch", alerts: "foryou", voice: "devices", addons: "sources" };
+export const settingsPage = (id) => SETTINGS_PAGE_MOVED[id] || id;
+
 /** El dato de cada categoría en el riel abierto: «2 cosas por hacer», «Español latino · 1080p»… */
 export function settingsMeta(id, settings, { voice = null, now = Date.now() } = {}) {
   settings ??= {};
-  switch (id) {
+  switch (settingsPage(id)) {
     case "summary": {
       const n = settingsMissing(settings, { voice, now }).length;
       return n ? `${n} ${n === 1 ? "cosa" : "cosas"} por hacer` : "Todo listo";
     }
-    case "languages": return langName((settings.languages || [])[0] || settings.audio) || "Tus idiomas";
-    case "playback": return `Calidad ${settingLabel("quality", settings.quality)}`;
-    case "alerts": return settings.trakt?.linked ? "Las series que sigues" : "Con Trakt";
-    case "addons": return addonsMeta(settings.addons);
+    case "watch": return `${langName((settings.languages || [])[0] || settings.audio) || "Tus idiomas"} · ${settingLabel("quality", settings.quality)}`;
+    case "foryou": return (settings.platforms || []).length ? platformsLine(settings.platforms) : "Tus plataformas";
+    case "sources": return addonsMeta(settings.addons);
     // Corto, para que quepa entero en el riel (revisión 2, 15: «En pausa, se cierran en 1 ho…»).
     case "play": return settings.game_idle_minutes ? `Se cierran tras ${settingLabel("game_idle_minutes", settings.game_idle_minutes)}` : "No se cierran solos";
-    case "voice": return voice ? `Voz: ${sinceVoice(lastVoice(voice), now).toLowerCase()}` : "La tele, Alexa y el iPhone";
+    case "devices": {
+      if (voice) return `Voz: ${sinceVoice(lastVoice(voice), now).toLowerCase()}`;
+      const n = (settings.paired_devices || []).length;
+      return n ? `${n} ${n === 1 ? "aparato" : "aparatos"}` : "La tele, Alexa y el iPhone";
+    }
     case "display": return `Texto ${settingLabel("text_size", settings.text_size ?? "normal").toLowerCase()}`;
     case "accounts": {
-      const rows = accountRows(settings).filter((r) => !r.heading && !["phone-link", "keys", "device-menu", "platforms", "setting"].includes(r.command?.type));
+      const rows = accountRows(settings).filter((r) => r.command?.type !== "keys");
       return `${rows.filter((r) => r.ok).length} de ${rows.length} conectadas`;
     }
-    case "learn": return "Los botones y la guía";
+    case "learn": return "Los botones, la voz y la guía";
     default: return "Revisar y actualizar";
   }
 }
@@ -257,26 +272,31 @@ export function settingsMeta(id, settings, { voice = null, now = Date.now() } = 
  */
 export function settingsCategory(id, settings, { voice = null, now = Date.now(), canExit = false } = {}) {
   settings ??= {};
+  id = settingsPage(id);
   const row = (key) => settingRow(key, settings, id);
   switch (id) {
-    // Idiomas y subtítulos juntos (Fernando, 4 nov: «que sea fácil configurar los subtítulos y los idiomas»), en el orden
-    // de Ajustes › Idiomas del iPhone: lo que oyes, los subtítulos y su letra, lo que recuerda cada título.
-    case "languages": return { title: "Idiomas", lead: "En qué idioma oyes y lees las películas y series.", options: [
+    // Ver (AJ-B): Idiomas y Reproducción, dos grupos de una misma página. Idiomas y subtítulos juntos (Fernando, 4 nov: «que sea
+    // fácil configurar los subtítulos y los idiomas»), en el orden de Ajustes › Idiomas del iPhone.
+    case "watch": return { title: "Ver", lead: "En qué idioma oyes y lees las películas y series, y cómo se ven.", options: [
+      { heading: true, label: "Idiomas" },
       settingRow("title_language", { title_language: "es", ...settings }, id),  // sin el dato aún: español, como la app
       { icon: "sound", label: "Tus idiomas", value: languagesLine(settings.languages), help: LANGUAGES_LEAD,
         command: { type: "languages" } },
       row("subtitles"), row("internet_subtitles"), row("sub_scale"),
       { icon: "list", label: "Lo que recuerda cada título", hint: "El idioma y los subtítulos que elegiste viendo", command: { type: "remembered" } },
-    ] };
-    case "playback": return { title: "Reproducción", lead: "Cómo se ven y se cierran los videos.", options: [
+      { heading: true, label: "Reproducción" },
       row("quality"), row("video_idle_minutes"), row("video_home"), row("rd_auto_request"), row("scare_marks"),
     ] };
-    case "alerts": return { title: "Avisos", lead: "Lo nuevo de tus series sale en Inicio y en «Lo nuevo de lo tuyo».", options: [
+    // Para ti (AJ-B): lo que le dice qué sugerirte (tus plataformas, tu año) y de qué series avisarte (antes «Avisos», de un renglón).
+    case "foryou": return { title: "Para ti", lead: "Lo que te sugiere y de qué series te avisa.", options: [
+      platformsRow(settings.platforms),
+      row("birth_year"),
       settings.trakt?.linked
         ? { icon: "bell", label: "Series que sigues", hint: "Elige de cuáles quieres saber cuando salga algo",
           help: "Apagada, una serie ya no sale en tus estrenos ni en Lo nuevo de lo tuyo. Lo que viste se queda.",
           command: { type: "followed-series" } }
-        : { icon: "link", mark: "img/ratings/trakt.svg", label: "Conectar Trakt", hint: "Para elegir qué series sigues",
+        : { icon: "bell", label: "Series que sigues", value: "Conectar Trakt", hint: "Con Trakt eliges de cuáles te aviso",
+          help: settings.trakt?.configured ? "Abre el código para conectar Trakt desde tu celular." : "Abre la clave de Trakt: cómo sacarla en developer.trakt.tv.",
           command: { type: settings.trakt?.configured ? "trakt-link" : "keys", ...(settings.trakt?.configured ? {} : { service: "trakt" }) } },
     ] };
     case "play": return { title: "Jugar", lead: "Qué se cierra solo y cómo corren los juegos.", options: [
@@ -288,16 +308,16 @@ export function settingsCategory(id, settings, { voice = null, now = Date.now(),
       { icon: "refresh", label: "Buscar juegos nuevos", hint: "Lo que copiaste desde la última vez", command: { type: "refresh" } },
     ] };
     // AJ-3 (25 nov 2026): «La tele se prende sola» solo si ya se prende (antes lo decía también cuando no).
-    case "voice": return { title: "Tele y voz", lead: settings.tv?.configured ? "La tele se prende sola; tú le hablas desde el iPhone, Alexa o Siri."
-      : "Le hablas desde el iPhone, Alexa o Siri; con una Roku TV, también se prende sola.", options: voiceRows(settings, voice, now) };
+    case "devices": return { title: "Aparatos y voz", lead: settings.tv?.configured ? "Tus aparatos, la tele que se prende sola y dónde hablarle."
+      : "Tus aparatos y dónde hablarle; con una Roku TV, la tele también se prende sola.", options: deviceRows(settings, voice, now) };
     case "display": return { title: "Pantalla y sonido", lead: "Lo que se ve y se oye en la consola.", options: [
       row("text_size"), row("safe_area"), row("reduce_motion"), row("sounds"), row("screensaver_minutes"),
     ] };
-    case "accounts": return { title: "Cuentas", lead: "Lo que Orbital usa de afuera.", options: accountRows(settings) };
-    case "addons": return { title: "Complementos", lead: "De dónde salen las versiones y los subtítulos. Se preguntan en este orden.",
-      options: addonRows(settings.addons, Date.now(), settings.realdebrid?.service) };
-    // PA2: lo que antes era ☰ › «Cómo se usa»; aquí, como Ajustes › Aprende del iPhone (la guía de bienvenida, qué hace cada
-    // botón y lo que puedes decir). Los atajos del mando siguen teniendo su camino visible: Ajustes › Aprende › Qué hace cada botón.
+    case "accounts": return { title: "Cuentas", lead: "Las cuentas de afuera que usa Orbital.", options: accountRows(settings) };
+    case "sources": return { title: "Fuentes y claves", lead: "De dónde salen las versiones y los subtítulos, y las claves de Explorar.",
+      options: sourceRows(settings) };
+    // PA2: lo que antes era ☰ › «Cómo se usa»; aquí, como Ajustes › Aprende del iPhone. AJ-B: el único hogar de las guías largas
+    // («Lo que puedes decir» ya no se repite en la voz). Los atajos del mando tienen su camino visible: Aprende › Qué hace cada botón.
     case "learn": return { title: "Aprende", lead: "Cómo se usa Orbital: el mando, el teclado y la voz.", options: [
       { icon: "play", label: "Guía de bienvenida", hint: "Lo esencial en 5 pantallas", command: { type: "tour", step: 0 } },
       { icon: "gamepad", label: "Qué hace cada botón", hint: "En un juego, en Orbital, viendo algo y con teclado", command: { type: "controls" } },
@@ -317,36 +337,33 @@ export function settingsCategory(id, settings, { voice = null, now = Date.now(),
   }
 }
 
-/** Resumen: lo que falta primero; lo que ya está bien, en verde. Cada renglón de «Ya está bien» lleva su segunda línea (que
- *  la lista se lea pareja) y su `help` dice qué abre. */
+/** Resumen (AJ-B): lo que falta y, abajo, atajos que se llaman como su destino (Cuentas, Aparatos y voz, Fuentes y claves, Tu
+ *  consola), cada uno con lo que ya está bien en verde. Un atajo a otra categoría salta ahí y B regresa aquí, a ese renglón. */
 function summary(settings, voice, now) {
   const missing = settingsMissing(settings, { voice, now });
   const last = lastVoice(voice);
-  const rd = settings.realdebrid;
   const sources = (settings.addons?.entries || []).filter((e) => e.on && !e.needs_key && e.template !== "opensubtitles");
   const devices = settings.paired_devices || [];
   const tv = settings.tv || {};
-  const fine = [
-    rd?.linked && !rd.problem && !rd.loading && { ...debridRow(rd), ok: true, help: "Abre Tu nube: tu cuenta, tu plan y cuándo vence." },
-    sources.length > 0 && { icon: "addon", label: "Complementos", value: `✓ ${sources.map((e) => e.name).join(", ")}`, ok: true,
-      hint: answeringHint(sources), help: "Abre Complementos: cuáles se preguntan y en qué orden.", command: { type: "settings", page: "addons" } },
-    devices.length > 0 && { icon: "phone", label: "Aparatos conectados", value: `✓ ${devices.length} ${devices.length === 1 ? "aparato" : "aparatos"}`, ok: true,
-      hint: devicesHint(devices), help: "Abre Cuentas: tus aparatos, quitar uno o conectar otro.", command: { type: "settings", page: "accounts" } },
-    settings.trakt?.linked && { icon: "link", mark: "img/ratings/trakt.svg", label: "Trakt", value: "✓ Conectada", ok: true,
-      hint: scrobbleHint(settings.trakt.scrobble, now), help: "Abre tu cuenta de Trakt: lo que le cuenta la consola y desconectarla.", command: { type: "trakt-account" } },
-    tv.configured && { icon: "tv", label: "La tele", value: "✓ Se prende con Orbital", ok: true,
-      hint: TV_INPUTS[tv.input] ? `Y cambia sola a ${TV_INPUTS[tv.input]}` : "Roku TV, en la misma red",
-      help: "Abre Tele y voz: cómo se prende la tele y dónde hablarle.", command: { type: "settings", page: "voice" } },
-    last && now / 1000 - last <= 2 * DAY && { icon: "assistant", label: "La voz", value: `✓ ${sinceVoice(last, now)}`, ok: true,
-      hint: voiceFromHint(voice, last), help: "Abre lo último que llegó por voz y de dónde vino.", command: { type: "voice-log" } },
-  ].filter(Boolean);
+  const linked = accountRows(settings).filter((r) => r.ok).map((r) => r.label);
+  const heard = last && now / 1000 - last <= 2 * DAY;
   const n = missing.length;
   return { title: "Resumen", lead: n ? `${n === 1 ? "Falta 1 cosa" : `Faltan ${n} cosas`}. Lo demás ya está bien.` : "Todo está listo.", options: [
     n && { heading: true, label: "Lo que falta" }, ...missing,
-    fine.length && { heading: true, label: "Ya está bien" }, ...fine,
-    // «Tu consola» (T6): lo que salía encima de Inicio la primera vez, siempre aquí.
-    { heading: true, label: "Tu consola" },
-    { icon: "check", label: "Qué encontré", hint: "Tus juegos, Películas y series y lo que falta",
+    { heading: true, label: "Atajos" },
+    { icon: "account", label: "Cuentas", value: linked.length ? `✓ ${linked.length} ${linked.length === 1 ? "conectada" : "conectadas"}` : "Ninguna conectada", ok: linked.length > 0,
+      hint: linked.length ? linked.join(" · ") : "Real-Debrid, Trakt y OneDrive", // los nombres abajo: a la derecha partían «Real-Debrid» a 1280
+      help: "Abre Cuentas; B regresa aquí.", command: { type: "settings", page: "accounts" } },
+    { icon: "phone", label: "Aparatos y voz", value: devices.length ? `✓ ${devices.length} ${devices.length === 1 ? "aparato" : "aparatos"}` : "Conectar iPhone",
+      ok: devices.length > 0,
+      hint: [devices.length ? devicesHint(devices) : "Tu iPhone, la tele, Alexa y Siri", tv.configured && "la tele se prende sola",
+        heard && voiceFromHint(voice, last)].filter(Boolean).join(" · "),
+      help: "Abre Aparatos y voz; B regresa aquí.", command: { type: "settings", page: "devices" } },
+    { icon: "addon", label: "Fuentes y claves", value: sources.length ? `✓ ${sources.map((e) => e.name).join(", ")}` : "Revisar", ok: sources.length > 0,
+      hint: sources.length ? answeringHint(sources) : "Complementos, subtítulos y claves", help: "Abre Fuentes y claves; B regresa aquí.",
+      command: { type: "settings", page: "sources" } },
+    // «Tu consola» (T6): lo que salía encima de Inicio la primera vez; el mismo nombre que en Sistema.
+    { icon: "check", label: "Tu consola", hint: "Tus juegos, Películas y series y lo que falta",
       help: "Abre «Tu consola»: lo que encontré en esta consola, paso por paso.", command: { type: "setup" } },
   ].filter(Boolean) };
 }
@@ -372,13 +389,15 @@ function voiceFromHint(voice, last) {
 
 const TV_INPUTS = { hdmi1: "HDMI 1", hdmi2: "HDMI 2", hdmi3: "HDMI 3", hdmi4: "HDMI 4" };
 
-/** Tele y voz: la tele (Roku), dónde hablarle (con cuándo llegó lo último de cada lado) y la ayuda. */
-function voiceRows(settings, voice, now) {
+/** Aparatos y voz (AJ-B): tus aparatos (iPhone, iPad), la tele (Roku), dónde hablarle (con cuándo llegó lo último de cada
+ *  lado; cada uno abre lo suyo) y la ayuda. Antes repartido entre Cuentas y Tele y voz. */
+function deviceRows(settings, voice, now) {
   const seen = voice?.sources || {};
   const when = (source) => (voice ? sinceVoice(seen[source], now) : undefined);
   const stale = (source) => !!voice && (!seen[source] || now / 1000 - seen[source] > 2 * DAY);
   const tv = settings.tv || {};
   return [
+    { heading: true, label: "Tus aparatos" }, ...phoneRows(settings, now).filter((r) => !r.heading),
     { heading: true, label: "La tele" },
     tv.configured
       ? { icon: "tv", label: "Se prende con Orbital", value: "✓ Roku TV", ok: true, hint: TV_INPUTS[tv.input] ? `Y cambia sola a ${TV_INPUTS[tv.input]}` : undefined,
@@ -393,17 +412,16 @@ function voiceRows(settings, voice, now) {
     { icon: "phone", label: "iPhone: el micrófono del control", value: when("iphone"), ok: !stale("iphone"), command: { type: "voice-place", place: "iphone" },
       help: "Abre la app de Orbital y toca «Dile a Orbital». Es el que mejor te oye: el de la consola queda junto a la tele." },
     settings.alexa
-      ? { icon: "assistant", label: "Alexa: «pídele a mi consola que…»", value: when("alexa"), ok: !stale("alexa"), warn: stale("alexa"), command: { type: "voice-place", place: "alexa" },
-        help: "Empieza siempre con «Alexa, pídele a mi consola que…»; sin eso, Alexa intenta hacerlo sola." }
+      ? { icon: "assistant", label: "Alexa: «pídele a mi consola que…»", value: when("alexa"), ok: !stale("alexa"), warn: stale("alexa"),
+        command: { type: "voice-place", place: "alexa" }, help: "Empieza siempre con «Alexa, pídele a mi consola que…»; sin eso, Alexa intenta hacerlo sola." }
       : { icon: "assistant", label: "Alexa", value: "Sin configurar", command: { type: "voice-place", place: "alexa" },
         help: "La función «mi consola» se activa en la app Alexa; mientras, usa el iPhone." },
     { icon: "mic", label: "Siri: «Oye Siri, pausa en Orbital»", command: { type: "voice-place", place: "siri" },
       help: "Siri entiende las frases esenciales y los títulos de «Seguir viendo». Llega como el iPhone." },
     { heading: true, label: "Ayuda" },
     { icon: "pulse", label: "Qué ha oído la consola", hint: "Lo último que llegó y qué entendió", command: { type: "voice-log" } },
-    { icon: "list", label: "Lo que puedes decir", hint: "Las esenciales y el resto por tema", command: { type: "alexa-menu" } },
-    { icon: "info", label: "Si no funciona", command: { type: "voice-help" } },
-    settingRow("voice_tips", settings, "voice"),
+    { icon: "info", label: "Si no funciona", hint: "Lo que más pasa, de los tres lados", command: { type: "voice-help" } },
+    settingRow("voice_tips", settings, "devices"),
   ].filter(Boolean);
 }
 

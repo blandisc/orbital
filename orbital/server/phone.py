@@ -140,7 +140,7 @@ def _companion_routes(app: FastAPI, config: Config) -> None:
 
     def full() -> dict | None:
         if len(app.state.devices.listing()) >= devices.MAX_DEVICES:
-            return {"ready": False, "reason": "Ya hay 10 aparatos conectados. Quita uno en Ajustes › Cuentas y vuelve a intentar."}
+            return {"ready": False, "reason": "Ya hay 10 aparatos conectados. Quita uno en Ajustes › Aparatos y voz y vuelve a intentar."}
         return None
 
     @app.get("/api/companion/pair")

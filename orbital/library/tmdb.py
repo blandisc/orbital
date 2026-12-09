@@ -339,7 +339,7 @@ class Tmdb:
         except NET_FAILURES as exc:
             raise TmdbError(f"No pude conectar con TMDB: {exc}") from exc
         if status == 401:
-            raise TmdbKeyError("TMDB no aceptó la clave. Revísala en Ajustes › Cuentas.")
+            raise TmdbKeyError("TMDB no aceptó la clave. Revísala en Ajustes › Fuentes y claves.")
         if status != 200 or not isinstance(data, dict):
             raise TmdbError(f"TMDB respondió HTTP {status}")
         return data

@@ -77,7 +77,7 @@ test("en Ajustes, Trakt es la cadena (link), nunca el destello de Explorar", () 
       if (/Trakt/.test(o.label || "")) assert.equal(o.icon, "link", `${id} › ${o.label}`);
     }
   }
-  const linked = settingsCategory("summary", { trakt: { configured: true, linked: true } }).options.find((o) => o.label === "Trakt");
+  const linked = settingsCategory("accounts", { trakt: { configured: true, linked: true } }).options.find((o) => o.label === "Trakt"); // AJ-B: Trakt vive en Cuentas
   assert.equal(linked.icon, "link");
 });
 

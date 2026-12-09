@@ -325,7 +325,7 @@ class _Titles(_Sources):
     def person(self, person_id: int) -> dict:
         """Foto, biografía y filmografía de alguien del reparto (TMDB). Se recuerda un día."""
         if not self.tmdb.configured:
-            raise ValueError("Para ver a esta persona falta la clave de TMDB (Ajustes › Cuentas).")
+            raise ValueError("Para ver a esta persona falta la clave de TMDB (Ajustes › Fuentes y claves).")
         return self.cache.get(f"person:{int(person_id)}", SLOW_TTL, lambda: self.tmdb.person(int(person_id)))
 
     def tmdb_imdb(self, kind: str, tmdb_id: int) -> str | None:

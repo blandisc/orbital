@@ -86,19 +86,18 @@ test("cada renglón de Resumen dice qué abre al pie", () => {
   }
 });
 
-test("«Ya está bien» se lee parejo: cada renglón con su segunda línea", () => {
+test("los atajos de Resumen se leen parejo y se llaman como su destino (AJ-B)", () => {
   const options = settingsCategory("summary", FULL, { voice: VOICE, now }).options;
-  const start = options.findIndex((o) => o.heading && o.label === "Ya está bien");
-  const end = options.findIndex((o, i) => i > start && o.heading);
-  const fine = options.slice(start + 1, end);
-  assert.deepEqual(fine.map((o) => o.label), ["Real-Debrid", "Complementos", "Aparatos conectados", "Trakt", "La tele", "La voz"]);
+  const start = options.findIndex((o) => o.heading && o.label === "Atajos");
+  const fine = options.slice(start + 1);
+  assert.deepEqual(fine.map((o) => o.label), ["Cuentas", "Aparatos y voz", "Fuentes y claves", "Tu consola"]);
   for (const o of fine) assert.ok(o.hint, `${o.label}: le falta su segunda línea`);
   const by = Object.fromEntries(fine.map((o) => [o.label, o]));
-  assert.equal(by["Aparatos conectados"].value, "✓ 2 aparatos");
-  assert.equal(by["Aparatos conectados"].hint, "iPhone de Fer · iPad");
-  assert.equal(by.Complementos.hint, "1 de 1 contesta");
-  assert.equal(by["La tele"].hint, "Y cambia sola a HDMI 2");
-  assert.equal(by["La voz"].hint, "Lo último, desde Alexa");
+  assert.equal(by.Cuentas.value, "✓ 2 conectadas");
+  assert.equal(by.Cuentas.hint, "Real-Debrid · Trakt");
+  assert.equal(by["Aparatos y voz"].value, "✓ 2 aparatos");
+  assert.equal(by["Aparatos y voz"].hint, "iPhone de Fer · iPad · la tele se prende sola · Lo último, desde Alexa");
+  assert.equal(by["Fuentes y claves"].hint, "1 de 1 contesta");
   const single = settingsCategory("summary", { paired_devices: [{ device_id: "a", platform: "iphone" }] }, { now }).options;
-  assert.equal(single.find((o) => o.label === "Aparatos conectados").value, "✓ 1 aparato");
+  assert.equal(single.find((o) => o.label === "Aparatos y voz").value, "✓ 1 aparato");
 });

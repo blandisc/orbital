@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { platformsMenu, cloudRow, CLOUD_ROW, debridCancelMenu, debridRemoteMenu, languageAddMenu, languageMenu, languagesMenu, moviesSetupMenu, torrentioHidden, torrentioLanguageMenu, torrentioLanguagesMenu, torrentioMenu, torrentioProvidersMenu, torrentioQualitiesMenu, torrentioSummary } from "../../orbital/web/js/core/menus.js";
 import { addonHealth, addonMenu, addonRows, cloudSay, debridForm, debridServiceMenu, debridSignupMenu, explainerMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, debridRow, requestedBy, requestLabel, stepSetting } from "../../orbital/web/js/core/menus.js";
-import { alexaMenu, artMenu, capturesMenu, memoryMenu, controlsMenu, diagnosticsMenu, exitMenu, foldersMenu, forYouMenu, gameMenu, keysMenu, mainMenu, nextSetting, SETTING_VALUES, powerConfirmMenu, powerMenu, quickMenu, runnerMenu, scrobbleHint, segmentable, settingLabel, SETTINGS_CATEGORIES, settingsCategory, settingsMeta, settingsMissing, setupMenu, stopMenu, switchMenu, tourMenu, tvSetupMenu, updateMenu, windowsMenu } from "../../orbital/web/js/core/menus.js";
+import { alexaMenu, artMenu, capturesMenu, memoryMenu, controlsMenu, diagnosticsMenu, exitMenu, foldersMenu, forYouMenu, gameMenu, keysMenu, mainMenu, nextSetting, SETTING_VALUES, powerConfirmMenu, powerMenu, quickMenu, runnerMenu, scrobbleHint, segmentable, settingLabel, SETTINGS_CATEGORIES, settingsCategory, settingsMeta, settingsMissing, setupMenu, stopMenu, switchMenu, tourMenu, tvSetupMenu, updateMenu, voicePlaceMenu, windowsMenu } from "../../orbital/web/js/core/menus.js";
 
 const zelda = {
   id: "emu:switch:1", title: "Zelda", favorite: false, runner: "switch", system: "switch",
@@ -45,7 +45,8 @@ test("menú ☰: solo el sistema (D5-A); lo técnico en Ajustes → Mantenimient
   // Un juego de Steam (no gestionado por Orbital) no se puede cerrar desde aquí.
   assert.ok(!mainMenu({ running: { title: "Hades", managed: false } }).options.some((o) => o.label === "Cerrar Hades"));
   // Ajustes: siete categorías en el riel; lo técnico en Sistema, lo de tus juegos en Jugar.
-  assert.deepEqual(SETTINGS_CATEGORIES.map((c) => c.title), ["Resumen", "Idiomas", "Reproducción", "Avisos", "Cuentas", "Complementos", "Jugar", "Tele y voz", "Pantalla y sonido", "Sistema", "Aprende"]);
+  // AJ-B (8 dic 2026): de 11 a 10, sin destinos repetidos ni categorías de un renglón.
+  assert.deepEqual(SETTINGS_CATEGORIES.map((c) => c.title), ["Resumen", "Ver", "Para ti", "Cuentas", "Aparatos y voz", "Jugar", "Pantalla y sonido", "Sistema", "Fuentes y claves", "Aprende"]);
   assert.deepEqual(settingsCategory("system", {}).options.map((o) => o.command.type), ["setup", "update-check", "diagnostics", "windows", "power-menu"]);
   assert.deepEqual(settingsCategory("system", {}, { canExit: true }).options.at(-1).command, { type: "confirm-exit" });
   assert.deepEqual(settingsCategory("play", {}).options.filter((o) => o.command && o.command.type !== "setting").map((o) => o.command.type),
@@ -106,22 +107,26 @@ test("confirmar apagar: «Dejarla prendida» primero y aviso si hay un juego abi
 test("ajustes: nombres de sofá, cada opción con su valor y A pasa al siguiente", () => {
   const languages = ["es-419", "original", "en", "es-ES"];
   const settings = { languages, subtitles: "forced", quality: "1080p", sub_scale: 1 };
-  const page = settingsCategory("languages", settings);
-  // Fernando, 4 nov: idiomas y subtítulos juntos y arriba; «Tus idiomas» es una sola lista en orden (N4-A). PA1-A (23 nov):
-  // «Ver» se partió en «Idiomas» y «Reproducción», como Ajustes del iPhone.
+  const page = settingsCategory("watch", settings);
+  // Fernando, 4 nov: idiomas y subtítulos juntos y arriba; «Tus idiomas» es una sola lista en orden (N4-A). AJ-B (8 dic 2026):
+  // «Ver» vuelve a juntar Idiomas y Reproducción, como dos grupos con encabezado (antes dos categorías).
   // ID-A (22 nov): «Títulos y sinopsis» aparte, como el iPhone; sin el dato, español.
   assert.deepEqual(page.options.map((o) => [o.label, o.value]), [
+    ["Idiomas", undefined],
     ["Títulos y sinopsis", "Español"],
     ["Tus idiomas", "Latino, Idioma original, Inglés, Castellano"],
     ["Subtítulos", "Solo traducciones en pantalla"], ["Buscar subtítulos en internet", "—"], ["Letra de los subtítulos", "Normal"],
-    ["Lo que recuerda cada título", undefined]]);
-  assert.deepEqual(page.options[1].command, { type: "languages" });
-  assert.match(page.options[1].help, /En este orden busca versiones/);
-  const english = settingsCategory("languages", { ...settings, title_language: "en" }).options[0];
-  assert.equal(english.value, "English");
-  assert.deepEqual(english.command, { type: "setting", key: "title_language", value: "es", page: "languages" });
-  assert.deepEqual(settingsCategory("playback", settings).options.map((o) => [o.label, o.value]), [["Calidad", "1080p"],
+    ["Lo que recuerda cada título", undefined],
+    ["Reproducción", undefined], ["Calidad", "1080p"],
     ["Cerrar videos olvidados en pausa", "—"], ["Home durante un video", "—"], ["Pedir solo el siguiente episodio", "—"], ["Marcar los sustos en la barra", "—"]]);
+  assert.deepEqual(page.options[2].command, { type: "languages" });
+  assert.match(page.options[2].help, /En este orden busca versiones/);
+  // Las páginas de antes («languages», «playback») llevan a Ver.
+  assert.deepEqual(settingsCategory("languages", settings).options, page.options);
+  assert.deepEqual(settingsCategory("playback", settings).title, "Ver");
+  const english = settingsCategory("watch", { ...settings, title_language: "en" }).options[1];
+  assert.equal(english.value, "English");
+  assert.deepEqual(english.command, { type: "setting", key: "title_language", value: "es", page: "watch" });
   // La lista: subir, bajar, quitar y agregar; «Idioma original» nunca queda primero.
   const list = languagesMenu(languages);
   assert.deepEqual(list.options.map((o) => o.label), ["1. Latino", "2. Idioma original", "3. Inglés", "4. Castellano", "Agregar idioma"]);
@@ -132,32 +137,43 @@ test("ajustes: nombres de sofá, cada opción con su valor y A pasa al siguiente
   assert.deepEqual(languageMenu(languages, "en").options[0].command, { type: "languages-set", languages: ["es-419", "en", "original", "es-ES"], back: true });
   assert.ok(languageAddMenu(languages).options.every((o) => !languages.includes(o.command.languages.at(-1)) && o.command.languages.length === 5));
   assert.equal(nextSetting("subtitles", ""), "en"); // da la vuelta
+  // AJ-B (8 dic 2026): Cuentas, solo las cuentas (Real-Debrid, Trakt, OneDrive); tus plataformas y tu año, en Para ti; los
+  // aparatos, en Aparatos y voz; las claves, en Fuentes y claves.
   const accounts = settingsCategory("accounts", {});
-  // FR-5 A: «Tus plataformas» después de Trakt (las dos le dicen a Para ti qué sugerirte); sin ninguna marcada, «Ninguna».
-  assert.deepEqual(accounts.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Tus plataformas", "Ninguna"], ["Año en que naciste", "Sin decir"], ["Conectar un aparato", ""]]); // 3 dic 2026: sin Stremio
+  assert.deepEqual(accounts.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"]]); // 3 dic 2026: sin Stremio
   assert.deepEqual(accounts.options[0].command, { type: "rd-account" }); // Real-Debrid primero (SS-1); sin cuenta, primero eliges tu nube (18 nov)
-  assert.deepEqual(accounts.options[1].command, { type: "platforms" });
-  assert.deepEqual(accounts.options[2].command, { type: "setting", key: "birth_year", value: 2015, page: "accounts" }); // ME-A
-  assert.deepEqual(accounts.options[3].command, { type: "phone-link" }); // un QR para la cámara del iPhone
-  const keys = settingsCategory("accounts", { stremio_linked: true, trakt: { configured: false }, // una TV vieja que aún lo diga: ya no sale
-    para_ti: { trakt: { configured: false }, tmdb: true, rawg: false, saved: ["tmdb"] } });
-  assert.deepEqual(keys.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Trakt", "Configurar"], ["Tus plataformas", "Ninguna"], ["Año en que naciste", "Sin decir"], ["Conectar un aparato", ""], ["Claves de Explorar", undefined],
+  const forYou = settingsCategory("foryou", {});
+  assert.deepEqual(forYou.options.map((o) => [o.label, o.value]), [["Tus plataformas", "Ninguna"], ["Año en que naciste", "Sin decir"], ["Series que sigues", "Conectar Trakt"]]);
+  assert.deepEqual(forYou.options[0].command, { type: "platforms" });
+  assert.deepEqual(forYou.options[1].command, { type: "setting", key: "birth_year", value: 2015, page: "foryou" }); // ME-A
+  assert.deepEqual(settingsCategory("alerts", {}).title, "Para ti"); // la página de antes («Avisos») lleva aquí
+  const devices = settingsCategory("devices", {});
+  assert.deepEqual(devices.options.slice(0, 2).map((o) => o.label), ["Tus aparatos", "Conectar un aparato"]);
+  assert.deepEqual(devices.options[1].command, { type: "phone-link" }); // un QR para la cámara del iPhone
+  const old = { stremio_linked: true, trakt: { configured: false }, // una TV vieja que aún lo diga: ya no sale
+    para_ti: { trakt: { configured: false }, tmdb: true, rawg: false, saved: ["tmdb"] } };
+  assert.deepEqual(settingsCategory("accounts", old).options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Trakt", "Configurar"]]);
+  assert.deepEqual(settingsCategory("accounts", old).options[1].command, { type: "keys", service: "trakt" }); // sin la aplicación, Trakt lleva a escribirla
+  const keys = settingsCategory("sources", old);
+  assert.deepEqual(keys.options.map((o) => [o.label, o.value]), [["Cargando tus complementos…", undefined], ["Claves de Explorar", undefined],
     // AJ-8 (25 nov 2026, V1): «Agregar clave» (y en Letterboxd, que es tu usuario, «Agregar usuario»), no «Agregar» a secas.
-    ["TMDB", "✓ Guardada"], ["RAWG", "Agregar clave"], ["MDBList", "Agregar clave"], ["SteamGridDB", "Agregar clave"], ["Letterboxd", "Agregar usuario"], ["Clave de Trakt", "Agregar clave"]]);
-  assert.deepEqual(keys.options[6].command, { type: "keys-menu", service: "tmdb" });
-  assert.deepEqual(keys.options[1].command, { type: "keys", service: "trakt" }); // sin la aplicación, Trakt lleva a escribirla
-  assert.deepEqual(keys.options[7].command, { type: "keys", service: "rawg" });
+    // AJ-B: la clave de Trakt ya no está aquí: vive con Trakt (Cuentas).
+    ["TMDB", "✓ Guardada"], ["RAWG", "Agregar clave"], ["MDBList", "Agregar clave"], ["SteamGridDB", "Agregar clave"], ["Letterboxd", "Agregar usuario"]]);
+  assert.deepEqual(keys.options[2].command, { type: "keys-menu", service: "tmdb" });
+  assert.deepEqual(keys.options[3].command, { type: "keys", service: "rawg" });
+  assert.equal(keys.options.find((o) => o.label === "SteamGridDB").icon, "gamepad"); // un juego, no un teléfono
   assert.deepEqual(keysMenu("tmdb").options.map((o) => o.command.type), ["close", "keys", "keys-remove"]);
 });
 
 test("ajustes › Cuentas › Tus plataformas (FR-5 A): qué hace marcarlas y qué pasa sin ninguna, dicho en la pantalla", () => {
-  const row = (platforms) => settingsCategory("accounts", { platforms }).options.find((o) => o.label === "Tus plataformas");
+  const row = (platforms) => settingsCategory("foryou", { platforms }).options.find((o) => o.label === "Tus plataformas");
   assert.equal(row([]).value, "Ninguna");
   assert.match(row([]).help, /Sin ninguna marcada, Para ti sigue igual/);
   assert.equal(row(["netflix", "disney"]).value, "Netflix, Disney+");
   assert.equal(row(["netflix", "disney", "prime"]).value, "Netflix y 2 más");
   assert.equal(row(["hbo"]).ok, true);
   assert.equal(settingsMeta("accounts", { platforms: ["hbo"] }), settingsMeta("accounts", {})); // no es una cuenta que se conecte
+  assert.equal(settingsMeta("foryou", { platforms: ["hbo"] }), "HBO Max"); // el riel de Para ti las dice
   const choices = [{ brand: "netflix", name: "Netflix", logo: "https://x/n.png", fresh: true },
     { brand: "prime", name: "Prime Video", logo: null, fresh: false }];
   const none = platformsMenu({ choices, platforms: [] });
@@ -176,8 +192,8 @@ test("ajustes › Cuentas › Tus plataformas (FR-5 A): qué hace marcarlas y qu
 });
 
 test("ajustes › Cuentas › «Año en que naciste» (ME-A, como Tu perfil del iPhone): opcional, de 2015 a 1940", () => {
-  const row = (s) => settingsCategory("accounts", s).options.find((o) => o.label === "Año en que naciste");
-  assert.deepEqual([row({}).value, row({}).command], ["Sin decir", { type: "setting", key: "birth_year", value: 2015, page: "accounts" }]);
+  const row = (s) => settingsCategory("foryou", s).options.find((o) => o.label === "Año en que naciste");
+  assert.deepEqual([row({}).value, row({}).command], ["Sin decir", { type: "setting", key: "birth_year", value: 2015, page: "foryou" }]);
   assert.equal(row({ birth_year: 1985 }).value, "1985");
   assert.match(row({}).help, /lo que veías a los 15/);
   assert.equal(settingsMeta("accounts", { birth_year: 1985 }), settingsMeta("accounts", {})); // no es una cuenta que se conecte
@@ -187,9 +203,9 @@ test("ajustes › Cuentas › «Año en que naciste» (ME-A, como Tu perfil del 
   assert.deepEqual(SETTING_VALUES.birth_year.slice(0, 2).map(([, t]) => t), ["Sin decir", "2015"]);
   assert.equal(SETTING_VALUES.birth_year.at(-1)[1], "1940");
   assert.deepEqual([r.adjust.left.value, r.adjust.right.value, r.adjust.pageleft.value, r.adjust.pageright.value], [1986, 1984, 1995, 1975]);
-  assert.deepEqual(r.command, { type: "setting", key: "birth_year", value: 1984, page: "accounts" });
+  assert.deepEqual(r.command, { type: "setting", key: "birth_year", value: 1984, page: "foryou" });
   assert.equal(r.choices, undefined); // no caben a la vista
-  assert.deepEqual(row({}).adjust.left, { type: "setting", key: "birth_year", value: null, page: "accounts", edge: true });
+  assert.deepEqual(row({}).adjust.left, { type: "setting", key: "birth_year", value: null, page: "foryou", edge: true });
   assert.equal(row({}).adjust.pageright.value, 2006);
   assert.equal(row({ birth_year: 1945 }).adjust.pageright.value, 1940); // el tope, no más allá
 });
@@ -660,14 +676,17 @@ test("Ajustes › Resumen: lo que falta primero (la voz que no llega, cuentas), 
   const settings = { alexa: true, stremio_linked: true, trakt: { configured: true, linked: false }, companion_devices: [{ seen: 1 }], tv: { configured: true } };
   assert.deepEqual(settingsMissing(settings, { voice, now }).map((o) => o.label), ["La voz no ha llegado en 8 días", "Trakt sin conectar"]);
   const page = settingsCategory("summary", settings, { voice, now });
-  assert.deepEqual(page.options.map((o) => o.label), ["Lo que falta", "La voz no ha llegado en 8 días", "Trakt sin conectar", "Ya está bien", "La tele", "Tu consola", "Qué encontré"]);
+  // AJ-B (8 dic 2026): abajo, atajos que se llaman como su destino («Tu consola», no «Qué encontré»).
+  assert.deepEqual(page.options.map((o) => o.label), ["Lo que falta", "La voz no ha llegado en 8 días", "Trakt sin conectar", "Atajos", "Cuentas", "Aparatos y voz", "Fuentes y claves", "Tu consola"]);
+  assert.deepEqual(page.options.filter((o) => o.command?.type === "settings").map((o) => o.command.page), ["accounts", "devices", "sources"]);
+  assert.ok(page.options.filter((o) => o.command?.type === "settings").every((o) => SETTINGS_CATEGORIES.find((c) => c.id === o.command.page)?.title === o.label));
   assert.equal(settingsMeta("summary", settings, { voice, now }), "2 cosas por hacer");
   // Sin saber de la voz (el servidor no contestó), no se inventa que falla.
   assert.deepEqual(settingsMissing(settings, { now }).map((o) => o.label), ["Trakt sin conectar"]);
   assert.equal(settingsCategory("summary", { stremio_linked: true, companion_devices: [{}] }).lead, "Todo está listo.");
 });
 
-test("Ajustes › Tele y voz: la tele, dónde hablarle con su última orden, la ayuda y «Frases en pantalla»", () => {
+test("Ajustes › Aparatos y voz: la tele, dónde hablarle con su última orden (cada uno abre lo suyo), la ayuda y «Frases en pantalla»", () => {
   const now = Date.UTC(2026, 9, 29, 12);
   const voice = { sources: { alexa: now / 1000 - 8 * 86400, iphone: now / 1000 - 300 } };
   const page = settingsCategory("voice", { alexa: true, voice_tips: true, tv: { configured: true, input: "hdmi1" } }, { voice, now });
@@ -677,6 +696,17 @@ test("Ajustes › Tele y voz: la tele, dónde hablarle con su última orden, la 
   assert.equal(by("iPhone").value, "Hace 5 min");
   assert.ok(by("Alexa").warn && by("Alexa").value === "Hace 8 días");
   assert.deepEqual(by("Frases en pantalla").choices.map((c) => c.on), [true, false]);
+  // Cada lado abre lo suyo (antes los tres abrían «Si no funciona», que ya es su propio renglón).
+  assert.deepEqual(["iPhone", "Alexa", "Siri"].map((l) => by(l).command), ["iphone", "alexa", "siri"].map((place) => ({ type: "voice-place", place })));
+  assert.deepEqual(by("Si no funciona").command, { type: "voice-help" });
+  assert.ok(!page.options.some((o) => o.label === "Lo que puedes decir")); // la guía vive en Aprende
+  assert.equal(page.title, "Aparatos y voz"); // «voice», la página de antes, lleva aquí
+  const alexa = voicePlaceMenu("alexa", voice, { alexa: true, now });
+  assert.equal(alexa.title, "Alexa");
+  assert.match(alexa.options[0].label, /hace 8 días/);
+  assert.equal(voicePlaceMenu("siri", voice, { now }).title, "Siri");
+  assert.match(voicePlaceMenu("iphone", voice, { now }).options[0].label, /hace 5 min/);
+  assert.equal(voicePlaceMenu("alexa", null, { alexa: false, now }).options[0].label, "Sin configurar");
   // Sin tele configurada: no hay «Probar», y la fila dice cómo se hace.
   const bare = settingsCategory("voice", {});
   assert.ok(!bare.options.some((o) => o.label.startsWith("Probar")));

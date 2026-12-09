@@ -5,12 +5,15 @@
 import { hasPhone } from "./menus-settings.js";
 
 /** Trakt conectado: desconectar pide confirmar (y «Dejarla conectada», lo que protege, va primero; OT-4). */
-export function traktAccountMenu() {
+export function traktAccountMenu({ keySaved = false } = {}) {
   return {
     title: "Cuenta de Trakt",
     subtitle: "Explorar dejará de enseñar tus listas y recomendaciones.",
     options: [
       { icon: "close", label: "Dejarla conectada", command: { type: "close" } },
+      // AJ-B (8 dic 2026): la clave de Trakt vive aquí, con su cuenta (antes en «Claves de Explorar», lejos de Trakt).
+      { icon: "link", mark: "img/ratings/trakt.svg", label: "Clave de Trakt", value: "✓ Guardada", ok: true, hint: "La de tu aplicación en developer.trakt.tv",
+        command: keySaved ? { type: "keys-menu", service: "trakt" } : { type: "keys", service: "trakt" } },
       { icon: "exit", label: "Desconectar Trakt", danger: true, command: { type: "trakt-unlink" } }, // AJ-9: con su objeto
     ],
   };
@@ -91,7 +94,7 @@ export function moviesSetupMenu(settings = {}) {
           command: { type: "rd-account" } },
       { icon: "addon", label: "2 · Complementos", hint: on.length ? on.join(" y ") : "Los recomendados ya vienen armados",
         value: on.length ? `✓ ${on.length} ${on.length === 1 ? "prendido" : "prendidos"}` : "Prender",
-        ok: on.length > 0, command: { type: "settings", page: "addons" } },
+        ok: on.length > 0, command: { type: "settings", page: "sources" } },
       { icon: "link", label: "3 · Trakt", hint: "Tu avance, lo visto y Mi lista", value: settings.trakt?.linked ? "✓ Conectada" : "Conectar",
         ok: !!settings.trakt?.linked, command: { type: settings.trakt?.configured ? "trakt-link" : "keys", ...(settings.trakt?.configured ? {} : { service: "trakt" }) } },
       { icon: "phone", label: "Tu iPhone · opcional", hint: "Configuras ahí y la TV lo toma", value: phones ? "✓ Conectado" : "Conectar",

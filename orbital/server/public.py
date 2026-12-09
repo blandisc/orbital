@@ -461,7 +461,7 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         if full:
             out["token"] = watch.rd_token()
             watch.events.publish({"type": "toast", "message": f"«{device['name']}» tomó la clave de {watch.debrid_name}",
-                                  "detail": "Si no fuiste tú, quítalo en Ajustes › Cuentas"})
+                                  "detail": "Si no fuiste tú, quítalo en Ajustes › Aparatos y voz"})
         return JSONResponse(out, headers={"Cache-Control": "no-store"})
 
     @public.put("/api/realdebrid")

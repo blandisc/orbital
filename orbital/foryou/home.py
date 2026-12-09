@@ -583,7 +583,7 @@ class _Home(_Shelves):
     def filtered(self, kind: str, f: dict, count_only: bool = False) -> dict:
         """El filtro avanzado: {total, items} (sin items si solo cuenta). Sin clave de TMDB: TmdbError en palabras."""
         if not self.tmdb.configured:
-            raise tmdb_api.TmdbError("El filtro avanzado usa TMDB: agrega su clave en Ajustes › Cuentas.")
+            raise tmdb_api.TmdbError("El filtro avanzado usa TMDB: agrega su clave en Ajustes › Fuentes y claves.")
         kind = "series" if kind == "series" else "movie"
         params = self.filter_params(kind, f)
         if params is None:

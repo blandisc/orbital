@@ -91,7 +91,7 @@ class _Details(_Playback):
         """Los pósters y fondos que se pueden elegir (de TMDB) y los que tiene ahora. LookupError en palabras si no hay."""
         tmdb = self.localizer.tmdb
         if not tmdb.configured:
-            raise LookupError("Para elegir otro arte hace falta la clave de TMDB (Ajustes › Cuentas).")
+            raise LookupError("Para elegir otro arte hace falta la clave de TMDB (Ajustes › Fuentes y claves).")
         try:
             tmdb_id = tmdb.find_id(meta_id, kind)
             found = tmdb.images(kind, tmdb_id) if tmdb_id else {"posters": [], "backgrounds": []}

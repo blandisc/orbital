@@ -452,7 +452,7 @@ def test_without_an_iphone_it_is_a_409_in_words_and_nothing_is_queued(library):
     main = create_app(library.config, library)
     with TestClient(main, base_url="http://127.0.0.1:8710", client=("127.0.0.1", 1)) as c:
         r = c.post("/api/companion/send", json={"action": "open", "kind": "movie", "meta_id": "tt1"})
-        assert r.status_code == 409 and "Ajustes › Cuentas" in r.json()["detail"]
+        assert r.status_code == 409 and "Ajustes › Aparatos y voz" in r.json()["detail"]
     assert library.state.inbox() == []
 
 

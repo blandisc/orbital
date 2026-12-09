@@ -162,7 +162,7 @@ class Devices:
 
     def _check_room(self, mine: str | None) -> None:
         if mine is None and len(self._all()) >= MAX_DEVICES:
-            raise PairError(409, "Ya hay 10 aparatos. Quita uno en Ajustes › Cuentas de la TV.")
+            raise PairError(409, "Ya hay 10 aparatos. Quita uno en Ajustes › Aparatos y voz de la TV.")
 
     def _issue(self, name: object, kind: str, now: float, mine: str | None = None) -> dict:
         """Una llave nueva (con el lock tomado). Con `mine`, el mismo renglón con otro secreto."""

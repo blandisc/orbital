@@ -152,7 +152,7 @@ export function accountCommands({ UNDO_MS, openSources, cloudSay, debridConnectM
       return openMenu(keysMenu(command.service), nested(context));
     },
     "trakt-account": async (command, context) => {
-      return openMenu(traktAccountMenu(), nested(context));
+      return openMenu(traktAccountMenu({ keySaved: (state.settings?.para_ti?.saved || []).includes("trakt") }), nested(context));
     },
     // Ajustes › Idiomas › Tus idiomas (N4-A): cada cambio se guarda al hacerlo y regresa a la lista.
     "languages": async (command, context) => openMenu(languagesMenu(state.settings?.languages || []), nested(context)),

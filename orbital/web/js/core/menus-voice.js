@@ -145,7 +145,7 @@ export function tvSetupMenu() {
       step("tv", "1. Una Roku TV en la misma red", "La tele y la consola, conectadas al mismo internet de tu casa"),
       step("power", "2. Prende solo esa tele, en la entrada de Orbital", "Así sé cuál es: la que está prendida mostrando la consola"),
       step("windows", "3. En la consola, escribe «orbital tv setup»", "En una ventana de comandos de Windows (con un teclado); la encuentra y la guarda"),
-      step("restart", "4. Reinicia Orbital", "Desde ahí, «prende la tele» por voz o en Ajustes › Tele y voz"),
+      step("restart", "4. Reinicia Orbital", "Desde ahí, «prende la tele» por voz o en Ajustes › Aparatos y voz"),
       step("sun", "Si no prende estando apagada", "En la tele: Configuración › Sistema › Energía › Inicio rápido de TV"),
     ],
   };

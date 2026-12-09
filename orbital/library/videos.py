@@ -13,7 +13,7 @@ METAHUB_BACKGROUND = "https://images.metahub.space/background/medium/{id}/img"
 METAHUB_POSTER = "https://images.metahub.space/poster/medium/{id}/img"
 
 # Sin complementos que den versiones: qué hacer, en una frase (se muestra tal cual).
-NO_ADDONS = "No tienes complementos prendidos · Ajustes › Complementos"
+NO_ADDONS = "No tienes complementos prendidos · Ajustes › Fuentes y claves"
 
 WATCHED_AT = 0.9  # películas: a partir de aquí se da por vista
 # Episodios: visto solo en el último tramo (el 5 %, entre 45 s y 90 s). El 90 % de un episodio de Los Simpson (22 min) son

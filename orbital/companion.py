@@ -406,7 +406,7 @@ INBOX_ACTIONS = {"open", "download"}
 # Lo que dice la TV tras mandarlo (honesto: el iPhone lo hace cuando abres Orbital ahí, o antes si iOS lo permite).
 SENT_TOAST = {"open": "Enviado al iPhone: se abre cuando tengas Orbital a la mano",
               "download": "Se descargará en el iPhone en cuanto abras Orbital ahí (o en segundo plano si iOS lo permite)"}
-NOT_CONNECTED = "Conecta tu iPhone en Ajustes › Cuentas"
+NOT_CONNECTED = "Conecta tu iPhone en Ajustes › Aparatos y voz"
 
 
 class PhoneNotConnected(ValueError):

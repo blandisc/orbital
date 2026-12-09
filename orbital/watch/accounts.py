@@ -252,7 +252,7 @@ class _Accounts(_Library):
         self.streams.forget_all()
         if changed and source == "iphone":  # lo de la TV y el celular lo confirmaste en la TV: ahí se dice
             self.events.publish({"type": "toast", "ok": True, "message": f"«{by}» cambió la clave de {debrid.name(service)}",
-                                 "detail": "Si no fuiste tú, quítalo en Ajustes › Cuentas"})
+                                 "detail": "Si no fuiste tú, quítalo en Ajustes › Aparatos y voz"})
         self.events.publish({"type": "settings-changed"})
         status = self.debrid_status(fresh=True)
         return {k: v for k, v in status.items() if k != "token"}

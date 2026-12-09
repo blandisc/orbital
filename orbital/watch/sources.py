@@ -217,7 +217,7 @@ class _Sources(_Accounts):
                     "detail": "Revisa Internet e inténtalo de nuevo"}
         if outcome == "no-addons":
             return {**out, "why": "no-addons", "message": "No tienes complementos prendidos",
-                    "detail": "Ajustes › Complementos"}
+                    "detail": "Ajustes › Fuentes y claves"}
         if self.rd.client() is None:
             # Sin clave no hay qué pedir ni cómo saber si alguien lo tiene: la salida es conectar tu nube, nunca
             # «Nadie lo tiene» sin salida (análisis de fondo con el iPhone, escenario 16).
@@ -395,5 +395,5 @@ class _Sources(_Accounts):
         if why == "offline":
             return "No pude conectar con tus complementos. Revisa Internet e inténtalo de nuevo."
         if why == "no-addons":
-            return "No tienes complementos prendidos. Ajustes › Complementos."
+            return "No tienes complementos prendidos. Ajustes › Fuentes y claves."
         return "No encontré dónde ver esto: tus complementos no lo tienen."

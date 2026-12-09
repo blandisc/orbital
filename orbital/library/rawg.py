@@ -83,7 +83,7 @@ class Rawg:
         except NET_FAILURES as exc:
             raise RawgError(f"No pude conectar con RAWG: {exc}") from exc
         if status in (401, 403):
-            raise RawgKeyError("RAWG no aceptó la clave. Revísala en Ajustes › Cuentas.")
+            raise RawgKeyError("RAWG no aceptó la clave. Revísala en Ajustes › Fuentes y claves.")
         if status != 200 or not isinstance(data, dict):
             raise RawgError(f"RAWG respondió HTTP {status}")
         return data
