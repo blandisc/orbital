@@ -37,7 +37,7 @@ struct RapidModeSection: View {
                             Button { act(.importPairing) } label: { Label(Self.fixTitle(.importPairing), systemImage: Self.fixIcon(.importPairing)) }
                         }
                     }
-                } header: { Text("Tus consolas") } footer: {
+                } header: { Text("Tus consolas") } footer: {   // edición: el modo rápido solo existe en Ultra (con `.notIncluded` la sección no sale)
                     Text(importFailed ? "Ese archivo no es de emparejamiento. Búscalo en StikDebug, en la sección Emparejamiento."
                                       : Self.footer(state))
                 }

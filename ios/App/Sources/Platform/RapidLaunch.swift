@@ -1,4 +1,5 @@
 import Foundation
+import OrbitalAddons
 import OrbitalCore
 import os
 import UIKit
@@ -87,7 +88,7 @@ import UIKit
         guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
         let file = caches.appendingPathComponent("modo-rapido.log")
         if let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size > 64 << 10 { try? FileManager.default.removeItem(at: file) }
-        let line = Data("\(ISO8601DateFormatter().string(from: Date())) \(text)\n".utf8)
+        let line = Data("\(ISODates.string(Date())) \(text)\n".utf8)
         if let handle = try? FileHandle(forWritingTo: file) { _ = try? handle.seekToEnd(); try? handle.write(contentsOf: line); try? handle.close() }
         else { try? line.write(to: file) }
     }
