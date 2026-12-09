@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { birthYearIndex, birthYearMenu, platformsMenu, cloudRow, CLOUD_ROW, debridCancelMenu, debridRemoteMenu, languageAddMenu, languageMenu, languagesMenu, moviesSetupMenu, torrentioHidden, torrentioLanguageMenu, torrentioLanguagesMenu, torrentioMenu, torrentioProvidersMenu, torrentioQualitiesMenu, torrentioSummary } from "../../orbital/web/js/core/menus.js";
+import { platformsMenu, cloudRow, CLOUD_ROW, debridCancelMenu, debridRemoteMenu, languageAddMenu, languageMenu, languagesMenu, moviesSetupMenu, torrentioHidden, torrentioLanguageMenu, torrentioLanguagesMenu, torrentioMenu, torrentioProvidersMenu, torrentioQualitiesMenu, torrentioSummary } from "../../orbital/web/js/core/menus.js";
 import { addonHealth, addonMenu, addonRows, cloudSay, debridForm, debridServiceMenu, debridSignupMenu, explainerMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, debridRow, requestedBy, requestLabel, stepSetting } from "../../orbital/web/js/core/menus.js";
-import { alexaMenu, artMenu, capturesMenu, memoryMenu, controlsMenu, diagnosticsMenu, exitMenu, foldersMenu, forYouMenu, gameMenu, keysMenu, mainMenu, nextSetting, powerConfirmMenu, powerMenu, quickMenu, runnerMenu, scrobbleHint, segmentable, settingLabel, SETTINGS_CATEGORIES, settingsCategory, settingsMeta, settingsMissing, setupMenu, stopMenu, switchMenu, tourMenu, tvSetupMenu, updateMenu, windowsMenu } from "../../orbital/web/js/core/menus.js";
+import { alexaMenu, artMenu, capturesMenu, memoryMenu, controlsMenu, diagnosticsMenu, exitMenu, foldersMenu, forYouMenu, gameMenu, keysMenu, mainMenu, nextSetting, SETTING_VALUES, powerConfirmMenu, powerMenu, quickMenu, runnerMenu, scrobbleHint, segmentable, settingLabel, SETTINGS_CATEGORIES, settingsCategory, settingsMeta, settingsMissing, setupMenu, stopMenu, switchMenu, tourMenu, tvSetupMenu, updateMenu, windowsMenu } from "../../orbital/web/js/core/menus.js";
 
 const zelda = {
   id: "emu:switch:1", title: "Zelda", favorite: false, runner: "switch", system: "switch",
@@ -137,7 +137,7 @@ test("ajustes: nombres de sofá, cada opción con su valor y A pasa al siguiente
   assert.deepEqual(accounts.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Tus plataformas", "Ninguna"], ["Año en que naciste", "Sin decir"], ["Conectar un aparato", ""]]); // 3 dic 2026: sin Stremio
   assert.deepEqual(accounts.options[0].command, { type: "rd-account" }); // Real-Debrid primero (SS-1); sin cuenta, primero eliges tu nube (18 nov)
   assert.deepEqual(accounts.options[1].command, { type: "platforms" });
-  assert.deepEqual(accounts.options[2].command, { type: "birth-year" }); // ME-A
+  assert.deepEqual(accounts.options[2].command, { type: "setting", key: "birth_year", value: 2015, page: "accounts" }); // ME-A
   assert.deepEqual(accounts.options[3].command, { type: "phone-link" }); // un QR para la cámara del iPhone
   const keys = settingsCategory("accounts", { stremio_linked: true, trakt: { configured: false }, // una TV vieja que aún lo diga: ya no sale
     para_ti: { trakt: { configured: false }, tmdb: true, rawg: false, saved: ["tmdb"] } });
@@ -177,19 +177,21 @@ test("ajustes › Cuentas › Tus plataformas (FR-5 A): qué hace marcarlas y qu
 
 test("ajustes › Cuentas › «Año en que naciste» (ME-A, como Tu perfil del iPhone): opcional, de 2015 a 1940", () => {
   const row = (s) => settingsCategory("accounts", s).options.find((o) => o.label === "Año en que naciste");
-  assert.deepEqual([row({}).value, row({}).ok, row({}).command], ["Sin decir", false, { type: "birth-year" }]);
-  assert.deepEqual([row({ birth_year: 1985 }).value, row({ birth_year: 1985 }).ok], ["1985", true]);
+  assert.deepEqual([row({}).value, row({}).command], ["Sin decir", { type: "setting", key: "birth_year", value: 2015, page: "accounts" }]);
+  assert.equal(row({ birth_year: 1985 }).value, "1985");
   assert.match(row({}).help, /lo que veías a los 15/);
   assert.equal(settingsMeta("accounts", { birth_year: 1985 }), settingsMeta("accounts", {})); // no es una cuenta que se conecte
-  const menu = birthYearMenu(1985);
-  assert.equal(menu.options.length, 77);
-  assert.deepEqual(menu.options.slice(0, 2).map((o) => o.label), ["Sin decir", "2015"]);
-  assert.equal(menu.options.at(-1).label, "1940");
-  assert.equal(menu.options[birthYearIndex(1985)].label, "1985");
-  assert.equal(menu.options.filter((o) => o.ok).map((o) => o.label).join(), "1985");
-  assert.deepEqual(menu.options[0].command, { type: "birth-year-set", year: null });
-  assert.equal(birthYearIndex(null), 0);
-  assert.equal(birthYearMenu(null).options[0].ok, true);
+  // Un renglón de valor (antes una hoja de 77 años): «Sin decir» y de 2015 a 1940; ◀/▶ de a uno, LT/RT de 10 en 10.
+  const r = row({ birth_year: 1985 });
+  assert.equal(SETTING_VALUES.birth_year.length, 77);
+  assert.deepEqual(SETTING_VALUES.birth_year.slice(0, 2).map(([, t]) => t), ["Sin decir", "2015"]);
+  assert.equal(SETTING_VALUES.birth_year.at(-1)[1], "1940");
+  assert.deepEqual([r.adjust.left.value, r.adjust.right.value, r.adjust.pageleft.value, r.adjust.pageright.value], [1986, 1984, 1995, 1975]);
+  assert.deepEqual(r.command, { type: "setting", key: "birth_year", value: 1984, page: "accounts" });
+  assert.equal(r.choices, undefined); // no caben a la vista
+  assert.deepEqual(row({}).adjust.left, { type: "setting", key: "birth_year", value: null, page: "accounts", edge: true });
+  assert.equal(row({}).adjust.pageright.value, 2006);
+  assert.equal(row({ birth_year: 1945 }).adjust.pageright.value, 1940); // el tope, no más allá
 });
 
 test("ajustes › Cuentas › Trakt: último scrobble en palabras, o el error", () => {

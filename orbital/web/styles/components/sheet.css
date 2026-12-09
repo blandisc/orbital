@@ -57,6 +57,15 @@
   -webkit-mask-image: linear-gradient(to bottom, var(--mask-solid) calc(100% - var(--space-12)), transparent);
   mask-image: linear-gradient(to bottom, var(--mask-solid) calc(100% - var(--space-12)), transparent);
 }
+/* …y si ya bajaste, la orilla de arriba también (8 dic 2026: el renglón de arriba quedaba partido a la mitad). */
+.sheet__panel--above {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, var(--mask-solid) var(--space-12));
+  mask-image: linear-gradient(to bottom, transparent, var(--mask-solid) var(--space-12));
+}
+.sheet__panel--above.sheet__panel--more {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-12)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-12)), transparent);
+}
 /* Nada de la hoja se aplasta: si no cabe, el panel se desplaza (y la opción enfocada se mantiene a la vista). */
 .sheet__panel > * { flex-shrink: 0; }
 /* Con un video en pequeño (abajo a la derecha, encima de todo) las opciones de abajo no quedan detrás: el panel termina
@@ -82,7 +91,9 @@
   font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking); text-align: left; color: var(--color-text);
   transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
-.sheet__item:hover { background: var(--color-glass); }
+/* Mouse + teclado (8 dic 2026): el resaltado del puntero solo mientras el ratón se mueve (input.js · data-pointer, que una
+   tecla o el mando quitan al momento): antes quedaban dos renglones resaltados, el del puntero y el del foco. */
+body[data-pointer] .sheet__item:hover { background: var(--color-glass); }
 .sheet__item--info, .sheet__item--info:hover { background: transparent; cursor: default; } /* PT12: solo informa, no se marca */
 /* Ícono en su casilla redondeada (se lee como un botón de consola, no como un dibujo suelto). */
 .sheet__icon {

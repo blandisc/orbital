@@ -1,4 +1,4 @@
-import { birthYearIndex, birthYearMenu, followedMenu, languageAddMenu, languageMenu, languagesMenu, platformsMenu } from "../core/menus.js";
+import { followedMenu, languageAddMenu, languageMenu, languagesMenu, platformsMenu } from "../core/menus.js";
 import { failure, retry } from "../core/notices.js";
 
 /** Comandos de cuentas y servicios: Trakt, OneDrive, el iPhone, claves y lo recordado.
@@ -201,21 +201,6 @@ export function accountCommands({ UNDO_MS, openSources, cloudSay, debridConnectM
       return savePlatforms(next, command.on ? `Marqué ${command.name}` : `Quité ${command.name}`, context, command);
     },
     "platforms-clear": async (command, context) => savePlatforms([], "Quité tus plataformas", context, command),
-    // ME-A: «Año en que naciste» (Cuentas, junto a Tus plataformas); elegir uno guarda y vuelve a Cuentas
-    "birth-year": async (command, context) => {
-      const year = state.settings?.birth_year ?? null;
-      return openMenu(birthYearMenu(year), { ...nested(context), index: birthYearIndex(year) });
-    },
-    "birth-year-set": async (command, context) => {
-      try { applySettings(await api.setSettings({ birth_year: command.year })); } catch (err) {
-        sound.play("error");
-        return ui.toast.show("No pude guardar tu año", failure(retry(() => commands[command.type](command, context)), { err }));
-      }
-      sound.play("select");
-      ui.toast.show(command.year ? `Naciste en ${command.year}` : "Quité tu año", { detail: command.year ? "Explorar puede traerte lo que veías a los 15" : undefined });
-      loadCuration?.();
-      return ui.sheet.close();
-    },
     "remembered": async (command, context) => {
       return openMenu(rememberedMenu((await api.remembered()).titles || []), nested(context));
     },

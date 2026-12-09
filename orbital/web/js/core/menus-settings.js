@@ -31,6 +31,9 @@ export const SETTING_VALUES = {
   game_resolution: [["lower", "1080p"], ["native", "La de la pantalla"]],
   emulator_updates: [["avisar", "Avisarme"], ["auto", "Automático"], ["nunca", "No revisar"]],
   screensaver_minutes: [[5, "5 min"], [10, "10 min"], [20, "20 min"], [30, "30 min"], [0, "Nunca"]],
+  // «Año en que naciste» (ME-A): un renglón de valor como los demás (antes, una hoja de 77 años). ◀/▶ de un año en un año;
+  // LT/RT (RePág/AvPág) de 10 en 10. null = «Sin decir»; /api/settings acepta None o 1940–2015.
+  birth_year: [[null, "Sin decir"], ...Array.from({ length: 2015 - 1940 + 1 }, (_, i) => [2015 - i, String(2015 - i)])],
 };
 
 export const settingLabel = (key, value) => SETTING_VALUES[key]?.find(([v]) => v === value)?.[1] ?? otherValue(key, value);
@@ -70,7 +73,7 @@ const SETTING_ICONS = {
   audio: "sound", subtitles: "captions", quality: "hd", sub_scale: "text", text_size: "text", safe_area: "wide",
   reduce_motion: "moon", voice_tips: "assistant", sounds: "sound", game_idle_minutes: "gamepad",
   video_idle_minutes: "play", close_previous: "swap", screensaver_minutes: "grid", video_home: "wide", rd_auto_request: "cloudDownload", internet_subtitles: "captions", scare_marks: "warning", title_language: "text",
-  game_mode: "memory", game_resolution: "hd",
+  game_mode: "memory", game_resolution: "hd", birth_year: "calendar",
 };
 
 /** Cada ajuste: su nombre y, en una línea, para qué sirve (la ayuda al pie de Ajustes mientras está enfocado). */
@@ -95,6 +98,7 @@ const SETTING_TEXT = {
   reduce_motion: ["Reducir movimiento", "Cambios directos, sin deslizar ni acercar."],
   sounds: ["Sonidos", "Los sonidos al moverte y elegir."],
   screensaver_minutes: ["Protector de pantalla", "El mosaico de Explorar después de ese rato sin usarla."],
+  birth_year: ["Año en que naciste", "Opcional: para traerte lo que veías a los 15. Se queda en tu consola."],
   voice_tips: ["Frases en pantalla", "Al pedir algo por voz, el aviso dice qué más puedes decir en ese momento."],
 };
 
@@ -108,7 +112,7 @@ export function segmentable(key) {
 /** Una fila de ajuste: su valor y cómo se cambia (A el siguiente, ◀/▶ el de al lado, o tocar uno de los segmentos). */
 function settingRow(key, settings, category) {
   const [label, help] = SETTING_TEXT[key];
-  const value = settings[key];
+  const value = key === "birth_year" ? settings[key] ?? null : settings[key]; // sin decir todavía: «Sin decir»
   return {
     icon: SETTING_ICONS[key] || "settings", label, help, value: settingLabel(key, value),
     valueFlag: key === "audio" || key === "subtitles" ? value : undefined, // su banderita (Flag)
@@ -117,7 +121,9 @@ function settingRow(key, settings, category) {
       : undefined,
     command: { type: "setting", key, value: nextSetting(key, value), page: category },
     // ◀ baja y ▶ sube (antes las dos avanzaban)
-    adjust: { left: edgeAware(key, value, -1, category), right: edgeAware(key, value, 1, category) },
+    adjust: { left: edgeAware(key, value, -1, category), right: edgeAware(key, value, 1, category),
+      // Una lista larga (los años): LT/RT saltan de 10 en 10, y el pie lo dice.
+      ...(SETTING_VALUES[key].length > 12 ? { pageleft: edgeAware(key, value, -10, category), pageright: edgeAware(key, value, 10, category) } : {}) },
   };
 }
 
@@ -133,7 +139,7 @@ function accountRows(settings) {
       : settings.trakt && { icon: "link", mark: "img/ratings/trakt.svg", label: "Trakt", value: "Configurar", hint: "Primero, la clave de Trakt (abajo)",
         command: { type: "keys", service: "trakt" } },
     platformsRow(settings.platforms),
-    birthYearRow(settings.birth_year),
+    settingRow("birth_year", settings, "accounts"),
     ...phoneRows(settings),
     onedriveRow(settings.onedrive),
     opensubtitlesRow(settings.opensubtitles),
@@ -236,7 +242,7 @@ export function settingsMeta(id, settings, { voice = null, now = Date.now() } = 
     case "voice": return voice ? `Voz: ${sinceVoice(lastVoice(voice), now).toLowerCase()}` : "La tele, Alexa y el iPhone";
     case "display": return `Texto ${settingLabel("text_size", settings.text_size ?? "normal").toLowerCase()}`;
     case "accounts": {
-      const rows = accountRows(settings).filter((r) => !r.heading && !["phone-link", "keys", "device-menu", "platforms", "birth-year"].includes(r.command?.type));
+      const rows = accountRows(settings).filter((r) => !r.heading && !["phone-link", "keys", "device-menu", "platforms", "setting"].includes(r.command?.type));
       return `${rows.filter((r) => r.ok).length} de ${rows.length} conectadas`;
     }
     case "learn": return "Los botones y la guía";
@@ -384,14 +390,14 @@ function voiceRows(settings, voice, now) {
       help: "Hace lo mismo que decírselo: prende la tele y cambia a la entrada de Orbital. Queda en «Qué ha oído la consola».",
       command: { type: "voice-try", text: "prende la tele" } },
     { heading: true, label: "Dónde hablarle" },
-    { icon: "phone", label: "iPhone: el micrófono del control", value: when("iphone"), ok: !stale("iphone"), command: { type: "voice-help" },
+    { icon: "phone", label: "iPhone: el micrófono del control", value: when("iphone"), ok: !stale("iphone"), command: { type: "voice-place", place: "iphone" },
       help: "Abre la app de Orbital y toca «Dile a Orbital». Es el que mejor te oye: el de la consola queda junto a la tele." },
     settings.alexa
-      ? { icon: "assistant", label: "Alexa: «pídele a mi consola que…»", value: when("alexa"), ok: !stale("alexa"), warn: stale("alexa"), command: { type: "voice-help" },
+      ? { icon: "assistant", label: "Alexa: «pídele a mi consola que…»", value: when("alexa"), ok: !stale("alexa"), warn: stale("alexa"), command: { type: "voice-place", place: "alexa" },
         help: "Empieza siempre con «Alexa, pídele a mi consola que…»; sin eso, Alexa intenta hacerlo sola." }
-      : { icon: "assistant", label: "Alexa", value: "Sin configurar", command: { type: "voice-help" },
+      : { icon: "assistant", label: "Alexa", value: "Sin configurar", command: { type: "voice-place", place: "alexa" },
         help: "La función «mi consola» se activa en la app Alexa; mientras, usa el iPhone." },
-    { icon: "mic", label: "Siri: «Oye Siri, pausa en Orbital»", command: { type: "voice-help" },
+    { icon: "mic", label: "Siri: «Oye Siri, pausa en Orbital»", command: { type: "voice-place", place: "siri" },
       help: "Siri entiende las frases esenciales y los títulos de «Seguir viendo». Llega como el iPhone." },
     { heading: true, label: "Ayuda" },
     { icon: "pulse", label: "Qué ha oído la consola", hint: "Lo último que llegó y qué entendió", command: { type: "voice-log" } },
@@ -731,29 +737,6 @@ export function platformsMenu({ choices = [], platforms = [] } = {}) {
   };
 }
 
-/** «Año en que naciste» (ME-A, como Tu perfil del iPhone): opcional; con él, Explorar puede traer «Lo que veías a los 15». */
-export const BIRTH_YEAR_LEAD = "Opcional: para traerte lo que veías a los 15. Se queda en tu consola.";
-
-function birthYearRow(year) {
-  return { icon: "calendar", label: "Año en que naciste", value: year ? String(year) : "Sin decir", ok: !!year,
-    hint: year ? "Para traerte lo que veías a los 15" : "Opcional: para traerte lo que veías a los 15",
-    help: BIRTH_YEAR_LEAD, command: { type: "birth-year" } };
-}
-
-/** El renglón del año elegido en birthYearMenu (0 = «Sin decir»), para abrir la lista ahí. */
-export const birthYearIndex = (year) => (year >= 1940 && year <= 2015 ? 2015 - year + 1 : 0);
-
-/** La lista de años, del más nuevo al más viejo, con «Sin decir» primero; el elegido, marcado. */
-export function birthYearMenu(year = null) {
-  const years = Array.from({ length: 2015 - 1940 + 1 }, (_, i) => 2015 - i);
-  return {
-    title: "Año en que naciste",
-    subtitle: BIRTH_YEAR_LEAD,
-    options: [null, ...years].map((y) => ({ icon: y === year || (!y && !year) ? "check" : "calendar", label: y ? String(y) : "Sin decir",
-      ok: y === year || (!y && !year), command: { type: "birth-year-set", year: y } })),
-  };
-}
-
 /** Ajustes › Avisos › «Series que sigues» (PA1-A, como el iPhone): cada serie que viste, con su campana. A la cambia. */
 export function followedMenu(series = []) {
   return {
@@ -793,7 +776,7 @@ export const KEY_FORMS = {
     fields: [{ name: "key", label: "Clave de MDBList", secret: true }],
   },
   steamgriddb: {
-    service: "steamgriddb", label: "SteamGridDB", icon: "cover", hint: "Más portadas y fondos para tus juegos",
+    service: "steamgriddb", label: "SteamGridDB", icon: "gamepad", hint: "Más portadas y fondos para tus juegos",
     title: "Clave de SteamGridDB", submitLabel: "Guardar clave",
     lead: "En steamgriddb.com entra con tu cuenta de Steam, ve a Preferences › API y copia la clave (API Key).",
     fields: [{ name: "key", label: "Clave de SteamGridDB", secret: true }],

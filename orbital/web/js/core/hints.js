@@ -14,7 +14,8 @@ export function footerHints(glyphs, { sheetOpen = false, adjustable = false, ine
   options = false } = {}) {
   if (sheetOpen) {
     // Una fila que solo informa («Cómo se usa», ejemplos de Alexa): A no hace nada, no se ofrece.
-    if (inert) return [{ glyph: glyphs.back, label: "Atrás" }];
+    // En una hoja larga de solo lectura («Qué hace cada botón», «Lo que puedes decir»), ↑↓ recorren la lista: el pie lo dice.
+    if (inert) return [{ glyph: glyphs.rows, label: "Recorrer" }, { glyph: glyphs.back, label: "Atrás" }];
     // En un ajuste (‹ Grande ›) lo que se hace es cambiarlo: ◀ ▶ (A también pasa al siguiente).
     return [adjustable ? { glyph: glyphs.sides, label: "Cambiar" } : { glyph: glyphs.select, label: "Elegir" },
       { glyph: glyphs.back, label: "Atrás" }];

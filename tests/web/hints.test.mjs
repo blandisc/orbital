@@ -48,7 +48,7 @@ test("frase para Alexa según lo enfocado", async () => {
 
 
 test("en una hoja que solo se lee (ejemplos de Alexa), el pie no ofrece «Elegir»", () => {
-  assert.deepEqual(footerHints(GLYPHS.gamepad, { sheetOpen: true, inert: true }).map((i) => i.label), ["Atrás"]);
+  assert.deepEqual(footerHints(GLYPHS.gamepad, { sheetOpen: true, inert: true }).map((i) => i.label), ["Recorrer", "Atrás"]); // ↑↓ recorren (8 dic 2026)
 });
 
 test("la leyenda del pie, como {acción: texto}, para el control del iPhone", async () => {

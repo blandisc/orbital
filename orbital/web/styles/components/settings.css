@@ -19,10 +19,17 @@
 /* La lista se desplaza sola con el foco (y con la rueda o el dedo); sin barra a la vista. */
 .settings__list { display: flex; flex-direction: column; gap: var(--space-1); min-height: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: var(--space-4);
   /* AJ-1 (25 nov 2026): al bajar, la fila enfocada se queda arriba del desvanecido (antes quedaba debajo, a medio ver). */
-  scroll-padding-bottom: var(--space-12); }
+  scroll-padding-block: var(--space-12); } /* y arriba: lo enfocado nunca bajo el desvanecido de arriba */
 .settings__list > * { flex-shrink: 0; }
 /* Si hay más abajo, el último renglón se desvanece (settings.js · settings__list--more): antes quedaba partido a la mitad. */
 .settings__list--more { -webkit-mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-12)), transparent); mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-12)), transparent); }
+/* Y si bajaste, el de arriba (8 dic 2026: en Cuentas quedaba un renglón partido bajo la entradilla). */
+.settings__list--above { -webkit-mask-image: linear-gradient(180deg, transparent, var(--mask-solid) var(--space-12)); mask-image: linear-gradient(180deg, transparent, var(--mask-solid) var(--space-12)); }
+.settings__list--above.settings__list--more { -webkit-mask-image: linear-gradient(180deg, transparent, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-12)), transparent);
+  mask-image: linear-gradient(180deg, transparent, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-12)), transparent); }
+/* Con una hoja abierta encima, la entradilla y la ayuda del pie quedaban cortadas bajo ella (8 dic 2026): se esconden (sin mover
+   nada: el lugar se guarda) y vuelven al cerrarla. Lo que importa en ese momento está en la hoja. */
+body:has(.sheet:not([hidden])) :is(.settings__lead, .settings__help) { visibility: hidden; }
 .settings__row { cursor: pointer; }
 /* Con el riel abierto, la lámina es una vista previa: atenuada hasta entrar. */
 .settings[data-zone="rail"] .settings__list { opacity: var(--opacity-near); }

@@ -41,6 +41,8 @@ export function createSettings({ load, onCommand, onMove, onClose }) {
   let options = [];
   let token = 0;
   let cancelExit = () => {};
+  // Un atajo de Resumen («Complementos», «Aparatos conectados») salta a otra categoría: B regresa a Resumen, a ese renglón.
+  let returnTo = null; // { category, row }
 
   const id = () => SETTINGS_CATEGORIES[category].id;
   const focusable = (i) => options[i] && !options[i].heading;
@@ -106,15 +108,17 @@ export function createSettings({ load, onCommand, onMove, onClose }) {
     requestAnimationFrame(moreBelow);
   }
 
-  /** ¿Queda algo abajo? El último renglón a la vista se desvanece en vez de quedar partido. */
+  /** ¿Queda algo abajo (o arriba)? El renglón de la orilla se desvanece en vez de quedar partido bajo la entradilla o el pie. */
   function moreBelow() {
     list.classList.toggle("settings__list--more", list.scrollTop + list.clientHeight < list.scrollHeight - 2);
+    list.classList.toggle("settings__list--above", list.scrollTop > 2);
   }
 
   function move() { paint(); onMove?.(); } // primero se pinta: el pie (hints) lee la fila ya elegida
 
   function setCategory(i, { enter = false } = {}) {
     if (i < 0 || i >= SETTINGS_CATEGORIES.length) return false;
+    returnTo = null;
     category = i;
     row = -1;
     if (enter) zone = "list";
@@ -138,11 +142,20 @@ export function createSettings({ load, onCommand, onMove, onClose }) {
 
   function run(command) {
     if (!command || command.type === "stay") return;
+    // Un atajo a otra categoría (desde Resumen): se salta aquí mismo y B regresa al renglón de donde saliste.
+    const to = command.type === "settings" ? SETTINGS_CATEGORIES.findIndex((c) => c.id === command.page) : -1;
+    if (to >= 0) {
+      const from = { category, row };
+      setCategory(to, { enter: true });
+      returnTo = from;
+      return;
+    }
     onCommand?.(command);
   }
 
   async function open(page = null) {
     cancelExit();
+    returnTo = null;
     const at = SETTINGS_CATEGORIES.findIndex((c) => c.id === page);
     category = at >= 0 ? at : 0;
     zone = at >= 0 ? "list" : "rail";
@@ -190,7 +203,9 @@ export function createSettings({ load, onCommand, onMove, onClose }) {
     }
     const o = options[row];
     switch (action) {
-      case "back": zone = "rail"; move(); return true;
+      case "back":
+        if (returnTo) { ({ category, row } = returnTo); returnTo = null; move(); return true; }
+        zone = "rail"; move(); return true;
       case "up": if (step(-1)) move(); return true;
       case "down": if (step(1)) move(); return true;
       // AJ-A (Fernando, 7 dic 2026), una sola regla en todas las páginas: en un renglón con valor ← y → lo cambian; en uno que
@@ -200,6 +215,8 @@ export function createSettings({ load, onCommand, onMove, onClose }) {
         else { zone = "rail"; move(); }
         return true;
       case "right": if (adjustable(o)) run(o.adjust?.right); return true;
+      // LT/RT (RePág/AvPág): en una lista larga de valores (los años), de 10 en 10.
+      case "pageleft": case "pageright": if (o?.adjust?.[action]) run(o.adjust[action]); return true;
       case "select": run(o?.command); return true;
       default: return true;
     }
@@ -209,11 +226,14 @@ export function createSettings({ load, onCommand, onMove, onClose }) {
     if (zone === "rail") return [{ glyph: g.rows, label: "Categoría" }, { glyph: g.select, label: "Entrar" }, { glyph: g.back, label: "Atrás", end: true }]; // B se llama «Atrás» al salir (como «Atrás» con el dedo); «Listo» solo al terminar de editar
     const o = focused();
     return [
-      adjustable(o) ? { glyph: g.sides, label: "Cambiar" } : { glyph: g.left, label: "Categorías", secondary: true }, // AJ-A: qué hace ← aquí
+      // AJ-A: qué hace ← aquí. En un renglón que abre algo, ← y B hacen lo mismo (volver a las categorías): el pie lo dice una
+      // vez, con B al final (antes «← Categorías» y «Esc Categorías», repetido).
+      adjustable(o) && { glyph: g.sides, label: o.adjust?.pageleft ? "Un año" : "Cambiar" },
+      o?.adjust?.pageleft && { glyph: g.page, label: "De 10 en 10" },
       // El pie dice lo mismo que el botón del renglón («Ver qué ha oído», «Conectar Trakt»), si lo tiene (`action`).
       o?.command && o.command.type !== "stay" && { glyph: g.select, label: o.command.type === "setting" ? "Siguiente opción" : o.action || "Abrir" },
       { glyph: g.section, label: "Categoría", secondary: true },
-      { glyph: g.back, label: "Categorías", end: true },
+      { glyph: g.back, label: returnTo ? SETTINGS_CATEGORIES[returnTo.category].title : "Categorías", end: true },
     ].filter(Boolean);
   };
 

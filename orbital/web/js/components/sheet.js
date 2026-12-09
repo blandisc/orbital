@@ -31,7 +31,11 @@ export function createSheet({ onCommand, onMove, onClose }) {
   const panel = h("div", { class: ["side-panel__panel", "sheet__panel"] }, back, title, subtitle, qr, meter, steps, list);
   const el = h("div", { class: ["side-panel", "sheet"], hidden: true, onClick: (e) => e.target === el && cancel() }, panel);
   // AU4-A (Fernando, 3 nov): si hay más abajo, la orilla se difumina en vez de partir el último renglón a la mitad.
-  const more = () => panel.classList.toggle("sheet__panel--more", panel.scrollTop + panel.clientHeight < panel.scrollHeight - 2);
+  // 8 dic 2026: y arriba también (al bajar por «Qué hace cada botón», el renglón de arriba quedaba partido sin desvanecido).
+  const more = () => {
+    panel.classList.toggle("sheet__panel--more", panel.scrollTop + panel.clientHeight < panel.scrollHeight - 2);
+    panel.classList.toggle("sheet__panel--above", panel.scrollTop > 2);
+  };
   panel.addEventListener("scroll", more, { passive: true });
   addEventListener("resize", () => menu && more());
   let menu = null;

@@ -151,6 +151,44 @@ export function tvSetupMenu() {
   };
 }
 
+/**
+ * Ajustes › Tele y voz › iPhone, Alexa o Siri: cada uno abre lo suyo (antes los tres abrían «Si no funciona», que ya es su
+ * propio renglón): cuándo llegó su última orden, cómo se le habla y qué hacer si no contesta.
+ */
+export function voicePlaceMenu(place, status = null, { alexa = false, now = Date.now() } = {}) {
+  const seen = status?.sources || {};
+  const info = (icon, label, hint) => ({ icon, label, hint, info: true, command: { type: "stay" } });
+  const last = (source, name) => {
+    const at = seen[source];
+    const quiet = !at || now / 1000 - at > 2 * 86400;
+    return { icon: quiet ? "warning" : "check", label: at ? `Su última orden llegó ${sinceVoice(at, now).toLowerCase()}` : `A la consola no le ha llegado nada desde ${name}`,
+      hint: quiet ? "Si le hablas y no llega, lo que falla está antes de Orbital: abajo, qué revisar." : undefined, ok: !quiet, info: true, command: { type: "stay" } };
+  };
+  const tail = [
+    { icon: "pulse", label: "Qué ha oído la consola", hint: "Lo último que llegó y qué entendió", command: { type: "voice-log" } },
+    { icon: "info", label: "Si no funciona", hint: "Lo que más pasa, de los tres lados", command: { type: "voice-help" } },
+  ];
+  if (place === "alexa") {
+    return { title: "Alexa", crumb: "Alexa", subtitle: "«Alexa, pídele a mi consola que…» y lo que quieras.", options: [
+      alexa ? last("alexa", "Alexa") : info("warning", "Sin configurar", "La función «mi consola» se activa en la app Alexa; mientras, usa el iPhone."),
+      info("assistant", "Empieza con «pídele a mi consola que…»", "Sin eso, Alexa intenta hacerlo ella sola. El nombre es «mi consola»: el Echo no oye bien «Orbital»."),
+      info("search", "Revisa qué oyó", "En la app Alexa › Más › Actividad está lo que transcribió. Si no dice «mi consola», no abrió la función."),
+      ...tail] };
+  }
+  if (place === "siri") {
+    return { title: "Siri", crumb: "Siri", subtitle: "Siri entiende las frases esenciales y los títulos de «Seguir viendo». Llega como el iPhone.", options: [
+      last("iphone", "el iPhone o Siri"),
+      info("mic", "«Oye Siri, pausa en Orbital»", "O «Oye Siri, habla con Orbital» y luego la orden."),
+      info("phone", "Necesita la app de Orbital", "Siri usa la app del iPhone: si el iPhone no alcanza la consola, Siri tampoco."),
+      ...tail] };
+  }
+  return { title: "iPhone", crumb: "iPhone", subtitle: "El micrófono del control: es el que mejor te oye (el de la consola queda junto a la tele).", options: [
+    last("iphone", "el iPhone"),
+    info("phone", "Toca «Dile a Orbital»", "Abre la app de Orbital, estira el control hacia arriba y di «pon la tele». Enseña «Entendí: …»."),
+    info("wifi", "Si dice «Tu Orbital no contesta»", "Fuera de casa entra por el túnel de Tailscale; si se traba, en la consola apágalo y préndelo (Tailscale › Funnel)."),
+    ...tail] };
+}
+
 /** Si la voz no funciona: lo que más pasa, en la tele, con lo que la consola sabe (si llegó algo y cuándo). */
 export function voiceHelpMenu(status = null, { now = Date.now() } = {}) {
   const seen = status?.sources || {};
