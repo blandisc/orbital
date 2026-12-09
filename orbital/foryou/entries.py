@@ -53,6 +53,24 @@ def coming_soon(foryou, today: date | None = None) -> dict:
     return {"items": [{**i, "imdb": _imdb_of(foryou, i["tmdb_id"])} for i in items[:COMING_LIMIT]]}
 
 
+def not_out_yet(foryou, today: date | None = None) -> set[str]:
+    """Lo que aún no se estrena (Fer, 8 dic 2026: Endgame, que vuelve a cines, salía en «Para esta noche»): solo sale en
+    «Llega pronto». Los IMDb de los próximos estrenos que ya están en memoria (sin red)."""
+    day = (today or date.today()).isoformat()
+    cache = getattr(foryou, "cache", None)  # las fachadas de prueba de la banda no siempre la traen
+    if cache is None:
+        return set()
+    rows = cache.peek(f"tmdb:upcoming:{foryou.region}") or []
+    return {imdb for r in rows if str(r.get("release") or "") > day
+            for imdb in [cache.peek(f"tmdb:imdb:movie:{r.get('tmdb_id')}")] if imdb}
+
+
+def unreleased(item: dict, today: date | None = None) -> bool:
+    """Un título con fecha de estreno después de hoy."""
+    released = str(item.get("released") or item.get("release") or "")[:10]
+    return len(released) == 10 and released > (today or date.today()).isoformat()
+
+
 def _imdb_of(foryou, tmdb_id: int) -> str | None:
     """EN5: su IMDb, para que A, el clic o el toque abran su ficha (como `ComingSoonEntry` del iPhone). TMDB no siempre lo
     tiene todavía: sin él, el póster no abre nada y queda la campana."""
@@ -184,7 +202,9 @@ def tonight(foryou, turn: dict | None = None) -> dict:
     for list_id, kind in BAND_ELSEWHERE:
         taken |= {motor.title_id(i) for i in items(list_id, kind)[:BAND_AVOID]}
     watched = foryou._watched_known()
-    all_ = [i for i in source if i.get("hero") and motor.title_id(i) not in watched]
+    soon = not_out_yet(foryou)  # lo que no ha salido solo va en «Llega pronto»
+    all_ = [i for i in source if i.get("hero") and motor.title_id(i) not in watched
+            and motor.title_id(i) not in soon and not unreleased(i)]
     fresh = [i for i in all_ if motor.title_id(i) not in taken]
     moods = [m for m in MOODS if sum(1 for i in fresh if m[2](i)) >= MOOD_MINIMUM
              and sum(1 for i in all_ if m[2](i)) >= BAND_COUNT]

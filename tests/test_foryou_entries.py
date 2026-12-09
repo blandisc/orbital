@@ -150,10 +150,21 @@ def test_coming_item_with_imdb_opens_its_title():
     assert item["meta_id"] == "tt1"
 
 
+class Peek:
+    """Una caché de la que solo se lee lo que ya hay (`peek`)."""
+
+    def __init__(self, data: dict) -> None:
+        self.data = data
+
+    def peek(self, key):
+        return self.data.get(key)
+
+
 class Tonight:
     """La fachada que necesita «Para esta noche»: sus listas, el mosaico, el turno, lo que ya viste y las impresiones."""
 
-    def __init__(self, lists: dict, mosaic=(), watched=(), turn: int = 60000, away=()) -> None:
+    def __init__(self, lists: dict, mosaic=(), watched=(), turn: int = 60000, away=(), cache=None) -> None:
+        self.cache, self.region = cache or Peek({}), "MX"
         self.lists, self._mosaic, self._watched, self._away = lists, list(mosaic), set(watched), set(away)
         self.impressions = Impressions()
         self._turn = {"number": turn, "start": 0.0, "day": turn // 3, "slot": "noche"}
@@ -260,3 +271,15 @@ def test_short_mood_is_movies_under_ninety_minutes():
     shorts = [trend(i, runtime=85) for i in range(5)] + [trend(9, kind="series", runtime=30)]
     out = entries.tonight(Tonight({("trend", "movie"): shorts}))
     assert out["mood"]["label"] == "Cortas, de menos de hora y media"
+
+
+def test_what_is_not_out_yet_only_goes_in_coming_soon():
+    """Fer, 8 dic 2026: Endgame (vuelve a cines, está en «Llega pronto») salía en «Para esta noche». Lo que no ha salido
+    (en los próximos estrenos o con fecha después de hoy) solo va en «Llega pronto»."""
+    items = [trend(i) for i in range(7)]
+    future = {**items[1], "released": "2999-01-01"}
+    cache = Peek({"tmdb:upcoming:MX": [{"tmdb_id": 299534, "release": "2999-01-01"}],
+                  "tmdb:imdb:movie:299534": items[0]["meta_id"]})
+    out = entries.tonight(Tonight({("trend", "movie"): [items[0], future, *items[2:]]}, cache=cache))
+    assert items[0]["key"] not in keys(out["items"]) and future["key"] not in keys(out["items"])
+    assert len(out["items"]) == entries.BAND_COUNT

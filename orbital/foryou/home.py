@@ -15,7 +15,7 @@ from datetime import date, datetime
 from .. import decide as decide_api
 from ..library import letterboxd as letterboxd_api
 from ..library import tmdb as tmdb_api
-from . import impressions, moments, motor, pools
+from . import entries, impressions, moments, motor, pools
 from .base import (
     DECIDE_POOL_BUDGET,
     DECIDE_POOL_TTL,
@@ -71,7 +71,9 @@ class _Home(_Shelves):
                                      hidden=self.services.state.dismissed(), discovery=self._discovery(),
                                      size=MOSAIC_SIZE, per_source=PER_SOURCE, platforms=self.my_platforms())
         # series_only también aquí: lo guardado antes de la regla no espera a que se vuelva a armar.
-        return [self._with_art(series_only(i)) for i in items]
+        soon = entries.not_out_yet(self)  # lo que no ha salido solo va en «Llega pronto»
+        return [self._with_art(series_only(i)) for i in items
+                if motor.title_id(i) not in soon and not entries.unreleased(i)]
 
     @staticmethod
     def _mosaic_batches(raw: dict) -> list[dict]:
