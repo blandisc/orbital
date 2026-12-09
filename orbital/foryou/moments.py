@@ -209,11 +209,39 @@ def refresh(foryou, busy=None) -> None:
     if (busy and busy()) or not _building.acquire(blocking=False):
         return
     try:
-        foryou.cache.get(KEY, SLOW_TTL, lambda: build(foryou))
+        data = foryou.cache.get(KEY, SLOW_TTL, lambda: build(foryou))
+        if not (busy and busy()):
+            warm_posters(foryou, data)
     except SERVICE_ERRORS as exc:
         log.info("Momentos: no pude armarlos: %s", exc)
     finally:
         _building.release()
+
+
+# Fer, 8 dic 2026 («que los pósters se carguen más rápido, sobre todo ahí»): el mosaico ya dejaba sus pósters bajados y
+# reducidos al arrancar, los momentos no: cada póster de Amblin o Disney se bajaba hasta que lo veías. Ahora se bajan
+# detrás, una vez (quedan en disco: los días siguientes no se pide nada). Los primeros de cada momento, que son los que salen.
+WARM_PER_MOMENT = 12
+WARM_TOTAL = 400
+
+
+def warm_items(data: dict) -> list[dict]:
+    """Los pósters por calentar: los primeros `WARM_PER_MOMENT` de cada momento, sin repetir, hasta `WARM_TOTAL`. La misma
+    dirección que pide la interfaz (`momentItems` de entradas.js)."""
+    seen: set[str] = set()
+    out: list[dict] = []
+    for m in data.get("moments") or []:
+        for t in m.get("titles", [])[:WARM_PER_MOMENT]:
+            imdb = t.get("imdb") if isinstance(t, dict) else None
+            if imdb and imdb not in seen:
+                seen.add(imdb)
+                out.append({"meta_id": imdb, "image": f"https://images.metahub.space/poster/medium/{imdb}/img"})
+    return out[:WARM_TOTAL]
+
+
+def warm_posters(foryou, data: dict) -> int:
+    items = warm_items(data)
+    return foryou.prefetch_art(items, limit=len(items)) if items and hasattr(foryou, "prefetch_art") else 0
 
 
 def refresh_later(foryou, busy=None) -> None:

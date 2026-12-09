@@ -165,3 +165,23 @@ def test_they_enter_me_a_as_more_moments_of_the_table(make_foryou):  # noqa: F81
     # Se mostró en el turno anterior: este turno sale otro.
     fy.impressions.note({"moment": [f"momento:{found['id']}"]}, at=turn["start"] - 60)
     assert entries.moment(fy, turn)["id"] != found["id"]
+
+
+def test_moment_posters_are_warmed_behind_like_the_mosaic():
+    """Fer, 8 dic 2026: los pósters de los momentos (Amblin, Disney…) quedan bajados antes de verlos, con la misma dirección que
+    pide la interfaz, sin repetir y con tope."""
+    data = {"moments": [{"titles": [{"imdb": f"tt{i}"} for i in range(30)]}, {"titles": [{"imdb": "tt1"}, {"imdb": "tt99"}]}]}
+    found = moments.warm_items(data)
+    ids = [i["meta_id"] for i in found]
+    assert ids == [f"tt{i}" for i in range(moments.WARM_PER_MOMENT)] + ["tt99"]
+    assert found[0]["image"] == "https://images.metahub.space/poster/medium/tt0/img"  # entradas.js · momentItems
+
+    class Fake:
+        asked: list = []
+
+        def prefetch_art(self, items, limit):
+            self.asked = items
+            return len(items)
+
+    fake = Fake()
+    assert moments.warm_posters(fake, data) == len(found) and fake.asked == found
