@@ -30,6 +30,8 @@ class _Cards(SubtitleChoices):
     def _show_card(self, card: dict, now: float | None = None) -> None:
         card.setdefault("shown", time.monotonic())
         self._card = card
+        if self.menu is None:
+            self._lift_subs(True, self.SUBS_OVER_CARD)  # que no queden debajo de la tarjeta
         self._draw_card(now)
         self._animate_card()
 
@@ -132,6 +134,9 @@ class _Cards(SubtitleChoices):
         """Quita la tarjeta (ya no cuenta para A ni B) y, a la vista, se desvanece en CARD_OUT."""
         with self._card_paint:
             card, self._card = self._card, None
+            if card is not None and self.menu is None:  # los subtítulos vuelven: encima de la barra si se ve, si no abajo
+                hud = getattr(self, "_hud_visible", False) and not getattr(self, "_pause_drawn", False)
+                self._lift_subs(hud, self.SUBS_OVER_HUD)
             last = getattr(self, "_card_last", None)
             if card is None or last is None or not self.CARD_FRAME or self.menu is not None:
                 self._overlay(self.CARD, None)

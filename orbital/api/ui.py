@@ -42,6 +42,7 @@ SETTINGS = {
     "emulator_updates": {"avisar", "auto", "nunca"},
     "screensaver_minutes": {0, 5, 10, 20, 30},  # protector de pantalla: el mosaico de Para ti tras ese rato sin tocar nada  # versiones nuevas de los emuladores (emulator_updates.py)  # ya vio "Tu consola" (la pantalla de primer uso)
 }
+BIRTH_YEARS = (1940, 2015)  # los mismos que el iPhone (SettingsView, Tu perfil)
 VIEWS = ("buscar", "serie", "seccion", "fuentes")
 
 
@@ -52,6 +53,8 @@ def valid_setting(key, value) -> bool:
         return isinstance(value, str) and re.fullmatch(r"\d{1,12}:(14|3|0)", value) is not None
     if key == "cloud_row_hidden":  # «Ocultar esta fila» (Fernando, 4 nov): cuándo la ocultaste (segundos), o 0 si se ve
         return isinstance(value, int) and not isinstance(value, bool) and 0 <= value < 10 ** 11
+    if key == "birth_year":  # ME-A: «Año en que naciste» (como Tu perfil del iPhone), None = «Sin decir»
+        return value is None or (isinstance(value, int) and not isinstance(value, bool) and BIRTH_YEARS[0] <= value <= BIRTH_YEARS[1])
     if key == "languages":  # N4-A: tu orden de idiomas (una lista)
         from ..library.streams import valid_languages
         return valid_languages(value)

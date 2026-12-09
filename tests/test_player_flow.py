@@ -232,6 +232,28 @@ def test_the_card_shows_the_episode_still_and_moves_smoothly():
     assert ("overlay-remove", p.STILL_OVERLAY) in mpv.sent  # se va con su tarjeta
 
 
+def test_subtitles_rise_over_the_next_episode_card():
+    """La tarjeta de «Siguiente episodio» (de 664 a 870 de 1080): los subtítulos suben encima mientras está, la barra no
+    los baja hasta ella, y al irse la tarjeta vuelven a su lugar (8 dic 2026)."""
+    p, mpv = series_player(**{"time-pos": 5980.0, "duration": 6000.0})
+    p.CARD_FRAME = 0
+    segment = p.segment
+    p.tick(segment, 0, False)
+    segment.upnext = {"label": "T1 E2", "title": "Diversity Day", "play": lambda: None}
+    p._show_card({"kind": "next", "segment": segment})
+    assert mpv.sent[-1] == ("set_property", "sub-pos", p.SUBS_OVER_CARD)
+    sent = len(mpv.sent)
+    p.show_hud()  # la barra encima de la tarjeta: los subtítulos no bajan a 83
+    assert ("set_property", "sub-pos", p.SUBS_OVER_HUD) not in mpv.sent[sent:]
+    p._hide_card()  # con la barra todavía a la vista: encima de la barra
+    assert [c for c in mpv.sent if c[:2] == ("set_property", "sub-pos")][-1] == ("set_property", "sub-pos", p.SUBS_OVER_HUD)
+    p.hide_hud()
+    assert [c for c in mpv.sent if c[:2] == ("set_property", "sub-pos")][-1] == ("set_property", "sub-pos", 100)
+    p._show_card({"kind": "next", "segment": segment})
+    p._hide_card()  # sin barra: abajo, donde estaban
+    assert [c for c in mpv.sent if c[:2] == ("set_property", "sub-pos")][-1] == ("set_property", "sub-pos", 100)
+
+
 def test_b_on_the_card_stays_in_the_credits():
     p, mpv = series_player(**{"time-pos": 5980.0, "duration": 6000.0})
     p.next_provider = lambda meta: {"label": "T1 E2", "title": "", "play": lambda: None}

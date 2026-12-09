@@ -157,7 +157,9 @@ export function createSheet({ onCommand, onMove, onClose }) {
     if (!node) return;
     // La primera opción: arriba del todo, con el título a la vista (al dar la vuelta quedaba cortado).
     if (!menu.options.slice(0, index).some((o) => !skips(o))) return panel.scrollTo({ top: 0, behavior });
-    const top = node.offsetTop - panel.offsetTop;
+    // Medido contra la hoja (antes node.offsetTop − panel.offsetTop: la opción ya se mide desde la hoja, así que se restaban
+    // 58 px de más y al bajar por una lista larga la enfocada quedaba bajo el desvanecido de abajo; 8 dic 2026).
+    const top = node.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
     const room = panel.clientHeight;
     const pad = 96;
     if (top + node.offsetHeight > panel.scrollTop + room - pad) panel.scrollTo({ top: top + node.offsetHeight - room + pad, behavior });

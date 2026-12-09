@@ -18,3 +18,14 @@ def test_cloud_row_hidden_valido():
     assert not valid_setting("cloud_row_hidden", True)
     assert not valid_setting("cloud_row_hidden", -1)
     assert not valid_setting("cloud_row_hidden", "1800000000")
+
+
+def test_birth_year_valido():
+    """ME-A: «Año en que naciste», los mismos años que el iPhone; None lo quita («Sin decir»)."""
+    assert valid_setting("birth_year", 1985)
+    assert valid_setting("birth_year", None)
+    assert valid_setting("birth_year", 1940) and valid_setting("birth_year", 2015)
+    assert not valid_setting("birth_year", 1939)
+    assert not valid_setting("birth_year", 2016)
+    assert not valid_setting("birth_year", True)
+    assert not valid_setting("birth_year", "1985")

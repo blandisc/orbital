@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { platformsMenu, cloudRow, CLOUD_ROW, debridCancelMenu, debridRemoteMenu, languageAddMenu, languageMenu, languagesMenu, moviesSetupMenu, torrentioHidden, torrentioLanguageMenu, torrentioLanguagesMenu, torrentioMenu, torrentioProvidersMenu, torrentioQualitiesMenu, torrentioSummary } from "../../orbital/web/js/core/menus.js";
+import { birthYearIndex, birthYearMenu, platformsMenu, cloudRow, CLOUD_ROW, debridCancelMenu, debridRemoteMenu, languageAddMenu, languageMenu, languagesMenu, moviesSetupMenu, torrentioHidden, torrentioLanguageMenu, torrentioLanguagesMenu, torrentioMenu, torrentioProvidersMenu, torrentioQualitiesMenu, torrentioSummary } from "../../orbital/web/js/core/menus.js";
 import { addonHealth, addonMenu, addonRows, cloudSay, debridForm, debridServiceMenu, debridSignupMenu, explainerMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, debridRow, requestedBy, requestLabel, stepSetting } from "../../orbital/web/js/core/menus.js";
 import { alexaMenu, artMenu, capturesMenu, memoryMenu, controlsMenu, diagnosticsMenu, exitMenu, foldersMenu, forYouMenu, gameMenu, keysMenu, mainMenu, nextSetting, powerConfirmMenu, powerMenu, quickMenu, runnerMenu, scrobbleHint, segmentable, settingLabel, SETTINGS_CATEGORIES, settingsCategory, settingsMeta, settingsMissing, setupMenu, stopMenu, switchMenu, tourMenu, tvSetupMenu, updateMenu, windowsMenu } from "../../orbital/web/js/core/menus.js";
 
@@ -134,18 +134,19 @@ test("ajustes: nombres de sofá, cada opción con su valor y A pasa al siguiente
   assert.equal(nextSetting("subtitles", ""), "en"); // da la vuelta
   const accounts = settingsCategory("accounts", {});
   // FR-5 A: «Tus plataformas» después de Trakt (las dos le dicen a Para ti qué sugerirte); sin ninguna marcada, «Ninguna».
-  assert.deepEqual(accounts.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Tus plataformas", "Ninguna"], ["Conectar un aparato", ""]]); // 3 dic 2026: sin Stremio
+  assert.deepEqual(accounts.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Tus plataformas", "Ninguna"], ["Año en que naciste", "Sin decir"], ["Conectar un aparato", ""]]); // 3 dic 2026: sin Stremio
   assert.deepEqual(accounts.options[0].command, { type: "rd-account" }); // Real-Debrid primero (SS-1); sin cuenta, primero eliges tu nube (18 nov)
   assert.deepEqual(accounts.options[1].command, { type: "platforms" });
-  assert.deepEqual(accounts.options[2].command, { type: "phone-link" }); // un QR para la cámara del iPhone
+  assert.deepEqual(accounts.options[2].command, { type: "birth-year" }); // ME-A
+  assert.deepEqual(accounts.options[3].command, { type: "phone-link" }); // un QR para la cámara del iPhone
   const keys = settingsCategory("accounts", { stremio_linked: true, trakt: { configured: false }, // una TV vieja que aún lo diga: ya no sale
     para_ti: { trakt: { configured: false }, tmdb: true, rawg: false, saved: ["tmdb"] } });
-  assert.deepEqual(keys.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Trakt", "Configurar"], ["Tus plataformas", "Ninguna"], ["Conectar un aparato", ""], ["Claves de Explorar", undefined],
+  assert.deepEqual(keys.options.map((o) => [o.label, o.value]), [["Tu nube", "Conectar"], ["Trakt", "Configurar"], ["Tus plataformas", "Ninguna"], ["Año en que naciste", "Sin decir"], ["Conectar un aparato", ""], ["Claves de Explorar", undefined],
     // AJ-8 (25 nov 2026, V1): «Agregar clave» (y en Letterboxd, que es tu usuario, «Agregar usuario»), no «Agregar» a secas.
     ["TMDB", "✓ Guardada"], ["RAWG", "Agregar clave"], ["MDBList", "Agregar clave"], ["SteamGridDB", "Agregar clave"], ["Letterboxd", "Agregar usuario"], ["Clave de Trakt", "Agregar clave"]]);
-  assert.deepEqual(keys.options[5].command, { type: "keys-menu", service: "tmdb" });
+  assert.deepEqual(keys.options[6].command, { type: "keys-menu", service: "tmdb" });
   assert.deepEqual(keys.options[1].command, { type: "keys", service: "trakt" }); // sin la aplicación, Trakt lleva a escribirla
-  assert.deepEqual(keys.options[6].command, { type: "keys", service: "rawg" });
+  assert.deepEqual(keys.options[7].command, { type: "keys", service: "rawg" });
   assert.deepEqual(keysMenu("tmdb").options.map((o) => o.command.type), ["close", "keys", "keys-remove"]);
 });
 
@@ -172,6 +173,23 @@ test("ajustes › Cuentas › Tus plataformas (FR-5 A): qué hace marcarlas y qu
   assert.deepEqual(some.options.map((o) => [o.label, o.value]), [["Netflix", "Sí"], ["Prime Video", "No"], ["Quitar todas", undefined]]);
   assert.equal(some.options[0].command.on, false);
   assert.deepEqual(some.options.at(-1).command, { type: "platforms-clear" });
+});
+
+test("ajustes › Cuentas › «Año en que naciste» (ME-A, como Tu perfil del iPhone): opcional, de 2015 a 1940", () => {
+  const row = (s) => settingsCategory("accounts", s).options.find((o) => o.label === "Año en que naciste");
+  assert.deepEqual([row({}).value, row({}).ok, row({}).command], ["Sin decir", false, { type: "birth-year" }]);
+  assert.deepEqual([row({ birth_year: 1985 }).value, row({ birth_year: 1985 }).ok], ["1985", true]);
+  assert.match(row({}).help, /lo que veías a los 15/);
+  assert.equal(settingsMeta("accounts", { birth_year: 1985 }), settingsMeta("accounts", {})); // no es una cuenta que se conecte
+  const menu = birthYearMenu(1985);
+  assert.equal(menu.options.length, 77);
+  assert.deepEqual(menu.options.slice(0, 2).map((o) => o.label), ["Sin decir", "2015"]);
+  assert.equal(menu.options.at(-1).label, "1940");
+  assert.equal(menu.options[birthYearIndex(1985)].label, "1985");
+  assert.equal(menu.options.filter((o) => o.ok).map((o) => o.label).join(), "1985");
+  assert.deepEqual(menu.options[0].command, { type: "birth-year-set", year: null });
+  assert.equal(birthYearIndex(null), 0);
+  assert.equal(birthYearMenu(null).options[0].ok, true);
 });
 
 test("ajustes › Cuentas › Trakt: último scrobble en palabras, o el error", () => {

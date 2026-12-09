@@ -40,6 +40,9 @@ class SubtitleTrial:
     TRY_PRELOAD_WAIT = 1.0  # s sin moverte antes de bajar el siguiente de internet
     SUBS_OVER_PANEL = 46  # sub-pos (% del alto) con el panel X abierto: los subtítulos se ven encima del panel (desde 520)
     SUBS_OVER_HUD = 83  # con la barra a la vista (desde 930 de 1080): suben encima de ella, como el Apple TV, y bajan al irse
+    # Con la tarjeta de «Siguiente episodio» (de 664 a 870 de 1080, a la derecha): dos líneas con letra normal llegaban al 871
+    # y con «Grande» o tres líneas quedaban debajo de ella (8 dic 2026). Mientras está, suben encima; la barra no los baja.
+    SUBS_OVER_CARD = 60
 
     _try: dict | None = None
     _subs_lifted: float | None = None  # el sub-pos de antes de subirlos (panel X o barra; None: no se movieron)
@@ -53,6 +56,8 @@ class SubtitleTrial:
     def _lift_subs(self, on: bool, to: float | None = None) -> None:
         if on:
             to = self.SUBS_OVER_PANEL if to is None else to
+            if getattr(self, "_card", None) is not None:
+                to = min(to, self.SUBS_OVER_CARD)  # la tarjeta sigue a la vista: más abajo chocarían con ella
             if self._subs_lifted is None:
                 before = self.mpv.get("sub-pos")
                 ok = isinstance(before, (int, float)) and not isinstance(before, bool)

@@ -133,6 +133,7 @@ function accountRows(settings) {
       : settings.trakt && { icon: "link", mark: "img/ratings/trakt.svg", label: "Trakt", value: "Configurar", hint: "Primero, la clave de Trakt (abajo)",
         command: { type: "keys", service: "trakt" } },
     platformsRow(settings.platforms),
+    birthYearRow(settings.birth_year),
     ...phoneRows(settings),
     onedriveRow(settings.onedrive),
     opensubtitlesRow(settings.opensubtitles),
@@ -235,7 +236,7 @@ export function settingsMeta(id, settings, { voice = null, now = Date.now() } = 
     case "voice": return voice ? `Voz: ${sinceVoice(lastVoice(voice), now).toLowerCase()}` : "La tele, Alexa y el iPhone";
     case "display": return `Texto ${settingLabel("text_size", settings.text_size ?? "normal").toLowerCase()}`;
     case "accounts": {
-      const rows = accountRows(settings).filter((r) => !r.heading && !["phone-link", "keys", "device-menu", "platforms"].includes(r.command?.type));
+      const rows = accountRows(settings).filter((r) => !r.heading && !["phone-link", "keys", "device-menu", "platforms", "birth-year"].includes(r.command?.type));
       return `${rows.filter((r) => r.ok).length} de ${rows.length} conectadas`;
     }
     case "learn": return "Los botones y la guía";
@@ -727,6 +728,29 @@ export function platformsMenu({ choices = [], platforms = [] } = {}) {
       mine.size > 0 && { icon: "close", label: "Quitar todas", hint: "Para ti vuelve a ser como antes",
         command: { type: "platforms-clear" } },
     ].filter(Boolean),
+  };
+}
+
+/** «Año en que naciste» (ME-A, como Tu perfil del iPhone): opcional; con él, Explorar puede traer «Lo que veías a los 15». */
+export const BIRTH_YEAR_LEAD = "Opcional: para traerte lo que veías a los 15. Se queda en tu consola.";
+
+function birthYearRow(year) {
+  return { icon: "calendar", label: "Año en que naciste", value: year ? String(year) : "Sin decir", ok: !!year,
+    hint: year ? "Para traerte lo que veías a los 15" : "Opcional: para traerte lo que veías a los 15",
+    help: BIRTH_YEAR_LEAD, command: { type: "birth-year" } };
+}
+
+/** El renglón del año elegido en birthYearMenu (0 = «Sin decir»), para abrir la lista ahí. */
+export const birthYearIndex = (year) => (year >= 1940 && year <= 2015 ? 2015 - year + 1 : 0);
+
+/** La lista de años, del más nuevo al más viejo, con «Sin decir» primero; el elegido, marcado. */
+export function birthYearMenu(year = null) {
+  const years = Array.from({ length: 2015 - 1940 + 1 }, (_, i) => 2015 - i);
+  return {
+    title: "Año en que naciste",
+    subtitle: BIRTH_YEAR_LEAD,
+    options: [null, ...years].map((y) => ({ icon: y === year || (!y && !year) ? "check" : "calendar", label: y ? String(y) : "Sin decir",
+      ok: y === year || (!y && !year), command: { type: "birth-year-set", year: y } })),
   };
 }
 
