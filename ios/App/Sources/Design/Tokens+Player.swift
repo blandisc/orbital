@@ -123,7 +123,7 @@ extension DS {
         /// El globo del «⋯» entra un poco más chico.
         static let lockScale: CGFloat = 0.9
         /// El aviso de pantalla bloqueada: el círculo al que se encoge el candado, y cuánto sube al irse.
-        static let lockNoticeIcon: CGFloat = 36, lockNoticeRise: CGFloat = 28
+        static let lockNoticeIcon: CGFloat = 36, lockNoticeGlyph: CGFloat = 16, lockUnlockPop: CGFloat = 1.04, lockNoticeRise: CGFloat = 28
         /// El ancho del panel: en la Mac y el iPad crece con los controles (en la Mac, con 420, los renglones se partían en tres).
         static var width: CGFloat { big(420) }
         static let radius = DS.Radius.xxl, rowRadius = DS.Radius.lg, icon: CGFloat = 32
@@ -179,7 +179,7 @@ extension DS {
         static let speedRingWidth: CGFloat = 1.5, speedRingGlow: CGFloat = 1, speedTrack: Double = 0.5,   // más sutil (Fernando, 4 dic 2026)
              speedLockPop: Double = 0.25,
              /// Cuánto crece la insignia mientras el candado se abre (vuelve a 1 al soltar o al quitarse el ×2).
-             speedLockOpenScale: CGFloat = 1.08, speedFollowScale: CGFloat = 0.96
+             speedLockOpenScale: CGFloat = 1.08, speedLockTilt: Double = -12, speedLockDrop: CGFloat = 1.35, speedBadgeBirth: CGFloat = 0.3, speedFollowScale: CGFloat = 0.96
         /// La insignia del candado: un círculo de vidrio aparte que sale de la cápsula al fijarse (se funde de vuelta al quitarlo);
         /// su tinte turquesa; cuánto crece la cápsula al aparecer (sale de arriba) y el aire que separa la insignia.
         static let speedBadge: CGFloat = 36, speedAppearScale: CGFloat = 0.82, speedAppearDrop: CGFloat = 10
@@ -229,6 +229,8 @@ extension DS {
         static let statusHeight: CGFloat = 26, infoHeight: CGFloat = 92, progressHeight: CGFloat = 10, line: CGFloat = 1
         /// La rueda nunca baja de este ancho (en veces el del teléfono): hasta ahí puede crecer el video.
         static let wheelMinShare: CGFloat = 0.52
+        /// El video del iPod nunca se hace más chico que esto (aunque la rueda pida más).
+        static let minVideo: CGFloat = 120
         /// …y nunca aparta más que esto: en una pantalla ancha (el Duo abierto de pie) el 52 % se comía el video 4:3 (1 dic 2026).
         static let wheelMinMax: CGFloat = 220
         /// La rueda: qué parte del ancho ocupa, el botón del centro (parte del diámetro) y dónde van las letras (desde la orilla).
@@ -324,6 +326,8 @@ extension DS {
         static var lockNoticeRise: UInt64 { UInt64(DS.Motion.lockRiseDuration * 1_000_000_000) }
         /// Tras un toque con la pantalla bloqueada: la cápsula con «Desbloquear» antes de encogerse.
         static let unlockPrompt: UInt64 = 3_000_000_000
+        /// Cuánto se queda «Desbloqueada» antes de subir.
+        static let unlockedNotice: UInt64 = 700_000_000
         /// Cuánto se queda a la vista el indicador de brillo o volumen tras soltar, antes de desvanecerse.
         static let gestureIndicatorHold = UInt64(DesignTokens.Timing.gestureIndicatorHold * 1e9)
         /// Quieto en el mosaico: a los 30 s el ambiente despierta solo; sobre una pieza, a los 2,2 s cobra vida.

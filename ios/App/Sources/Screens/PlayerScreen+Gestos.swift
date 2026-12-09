@@ -332,7 +332,7 @@ extension PlayerScreen {
         case "fastforward": holdFastForward(model)
         case "controls": hideTask?.cancel(); controlsVisible = true
         case "skip": skip(model, forward: true); skip(model, forward: true); skip(model, forward: true); skipChainTask?.cancel()
-        case "fastforward-padlock.locked":
+        case "fastforward-locked":
             hideTask?.cancel()
             rateBeforeFastForward = model.rate
             drag.fastForwardLocked = true
@@ -341,6 +341,42 @@ extension PlayerScreen {
             fastForwardProgress = 0
             withAnimation(DS.Motion.base(reduceMotion)) { drag.isFastForwarding = true; controlsVisible = true }
             Task { await model.setRate(PlaybackRules.fastForwardRate) }
+        case "fastforward-story":
+            // La historia completa del ×2, sin dedo (para revisarla cuadro por cuadro): mantener, deslizar hasta fijarlo, soltar,
+            // volver a mantener para quitarlo (el candado se abre) y soltar. Se repite cada pocos segundos.
+            hideTask?.cancel(); controlsVisible = false
+            Task { @MainActor in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(1))
+                    holdFastForward(model)
+                    try? await Task.sleep(for: .seconds(0.6))
+                    let distance = DS.Gesture.fastForwardLockDrag
+                    for step in 1...30 {
+                        fastForwardDrag(translationY: -distance * CGFloat(step) / 28)
+                        try? await Task.sleep(for: .milliseconds(18))
+                    }
+                    try? await Task.sleep(for: .seconds(0.7))
+                    releaseFastForward(model)
+                    try? await Task.sleep(for: .seconds(1.4))
+                    holdFastForward(model)
+                    try? await Task.sleep(for: .seconds(1.0))
+                    releaseFastForward(model)
+                    try? await Task.sleep(for: .seconds(2.5))
+                }
+            }
+        case "lock-story":
+            // Bloquear, tocar para ver «Desbloquear», desbloquear; se repite (para revisarlo cuadro por cuadro).
+            Task { @MainActor in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(1))
+                    lock()
+                    try? await Task.sleep(for: .seconds(2.6))
+                    showUnlockPrompt()
+                    try? await Task.sleep(for: .seconds(1.4))
+                    unlock()
+                    try? await Task.sleep(for: .seconds(2.5))
+                }
+            }
         case "fastforward-linger":
             // Recién fijado y soltado, sin controles: el aviso solo, como queda los dos segundos (PO-A).
             hideTask?.cancel()

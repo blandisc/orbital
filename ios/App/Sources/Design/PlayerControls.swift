@@ -36,33 +36,55 @@ struct PlayerLockNotice: View {
     var showsUnlock: Bool
     var collapsed: Bool
     var risen: Bool
+    /// Acabas de desbloquear: el candado se abre con un salto y la cápsula dice «Desbloqueada» antes de irse.
+    var unlocked = false
     let unlock: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Pulido cuadro por cuadro (9 dic 2026): al encogerse, primero se va el texto (un desvanecido corto) y después la
+    /// cápsula se cierra en el círculo del candado; antes se encogía con el texto adentro y se veía «Pantalla bloquea…».
     var body: some View {
         HStack(spacing: DS.Space.s2) {
-            Image(systemName: "lock.fill").font(DS.TextRecipe.footnote.font.weight(DS.Weight.bold))
+            Image(systemName: unlocked ? "lock.open.fill" : "lock.fill").font(DS.TextRecipe.footnote.font.weight(DS.Weight.bold))
+                .foregroundStyle(unlocked ? DS.live : DS.text)
+                .contentTransition(DS.Motion.lockSymbol(reduceMotion))
+                .symbolEffect(.bounce.up, options: .nonRepeating, value: unlocked)
+                .frame(width: DS.PlayerPanel.lockNoticeGlyph)
             if !collapsed {
-                Text("Pantalla bloqueada").font(DS.TextRecipe.footnote.font.weight(DS.Weight.strong))
-                if showsUnlock {
+                Group {
+                    if unlocked {
+                        Text("Desbloqueada").font(DS.TextRecipe.footnote.font.weight(DS.Weight.strong))
+                    } else {
+                        Text("Pantalla bloqueada").font(DS.TextRecipe.footnote.font.weight(DS.Weight.strong))
+                    }
+                }
+                .fixedSize()
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: -DS.Space.s1)).animation(.easeOut(duration: DesignTokens.Motion.fast * 0.7)))
+                if showsUnlock && !unlocked {
                     Button(action: unlock) {
                         Text("Desbloquear").font(DS.TextRecipe.footnote.font.weight(DS.Weight.strong))
                     }
                     .dsPrimaryButton(size: .small)
                     .accessibilityIdentifier("player-unlock")
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: DS.PlayerPanel.lockScale, anchor: .leading)))
                 }
             }
         }
         .foregroundStyle(DS.text)
-        .padding(.horizontal, collapsed ? DS.Space.s2 : DS.Space.s2)
+        .padding(.horizontal, DS.Space.s2)
         .padding(.vertical, DS.Space.s2)
         .frame(width: collapsed ? DS.PlayerPanel.lockNoticeIcon : nil, height: collapsed ? DS.PlayerPanel.lockNoticeIcon : nil)
         .glassEffect(.regular, in: Capsule())
+        // La cápsula se cierra un instante después de que el texto se fue.
+        .animation(reduceMotion ? nil : .spring(duration: DesignTokens.Motion.base, bounce: 0.2).delay(collapsed ? DesignTokens.Motion.fast * 0.6 : 0), value: collapsed)
+        .animation(reduceMotion ? nil : .spring(duration: DesignTokens.Motion.base, bounce: 0.3), value: showsUnlock)
+        .animation(reduceMotion ? nil : .spring(duration: DesignTokens.Motion.base, bounce: 0.35), value: unlocked)
+        .scaleEffect(unlocked && !reduceMotion ? DS.PlayerPanel.lockUnlockPop : 1)
         .offset(y: risen && !reduceMotion ? -DS.PlayerPanel.lockNoticeRise : 0)
         .opacity(risen ? 0 : 1)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("player-lock-notice")
-        .allowsHitTesting(showsUnlock && !collapsed && !risen)
+        .allowsHitTesting(showsUnlock && !collapsed && !risen && !unlocked)
     }
 }
 

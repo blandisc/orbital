@@ -15,15 +15,20 @@ extension PlayerScreen {
                 .onTapGesture { showUnlockPrompt() }
                 .gesture(DragGesture(minimumDistance: 0).onEnded { _ in showUnlockPrompt() })
                 .accessibilityHidden(true)
-            if padlock.lockNoticeVisible {
-                VStack {
-                    PlayerLockNotice(showsUnlock: padlock.lockNoticeShowsUnlock, collapsed: padlock.lockNoticeCollapsed, risen: padlock.lockNoticeRisen, unlock: unlock)
-                    Spacer(minLength: 0)
-                }
-                .padding(.top, DS.Space.s2)
-            }
+            lockNoticeLayer
         }
         .accessibilityElement(children: .contain)
+    }
+
+    /// La cápsula de arriba. Vive aparte de la capa bloqueada: al desbloquear se queda un momento («Desbloqueada»).
+    @ViewBuilder var lockNoticeLayer: some View {
+        if padlock.lockNoticeVisible {
+            VStack {
+                PlayerLockNotice(showsUnlock: padlock.lockNoticeShowsUnlock, collapsed: padlock.lockNoticeCollapsed, risen: padlock.lockNoticeRisen, unlocked: padlock.lockNoticeUnlocked, unlock: unlock)
+                Spacer(minLength: 0)
+            }
+            .padding(.top, DS.Space.s2)
+        }
     }
 
     func lock() {
@@ -45,6 +50,7 @@ extension PlayerScreen {
         padlock.lockNoticeGeneration += 1
         let generation = padlock.lockNoticeGeneration
         padlock.lockNoticeShowsUnlock = withUnlock
+        padlock.lockNoticeUnlocked = false
         withAnimation(DS.Motion.lockNoticeIn()) {
             padlock.lockNoticeCollapsed = false
             padlock.lockNoticeRisen = false
@@ -86,17 +92,30 @@ extension PlayerScreen {
         framing.zoomToast = nil
     }
 
+    /// Desbloquear: la cápsula se queda un momento con el candado abierto y «Desbloqueada» (dice qué pasó), luego sube y se va
+    /// mientras vuelven los controles.
     func unlock() {
         padlock.unlockHide?.cancel()
         padlock.lockNoticeGeneration += 1
-        padlock.lockNoticeVisible = false
-        padlock.lockNoticeCollapsed = false
-        padlock.lockNoticeRisen = false
+        let generation = padlock.lockNoticeGeneration
+        padlock.lockNoticeUnlocked = true
         padlock.lockNoticeShowsUnlock = false
-        withAnimation(DS.Motion.base(reduceMotion)) { padlock.locked = false; controlsVisible = true }
+        withAnimation(DS.Motion.base(reduceMotion)) { padlock.locked = false }
         Orientation.allowAll()
-        scheduleHide()
-        flushHeldNotices()
+        padlock.unlockHide = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: DS.Timing.unlockedNotice)
+            guard !Task.isCancelled, generation == padlock.lockNoticeGeneration else { return }
+            withAnimation(DS.Motion.lockRise(reduceMotion)) { padlock.lockNoticeRisen = true }
+            withAnimation(DS.Motion.base(reduceMotion)) { controlsVisible = true }
+            scheduleHide()
+            try? await Task.sleep(nanoseconds: DS.Timing.lockNoticeRise)
+            guard generation == padlock.lockNoticeGeneration else { return }
+            padlock.lockNoticeVisible = false
+            padlock.lockNoticeCollapsed = false
+            padlock.lockNoticeRisen = false
+            padlock.lockNoticeUnlocked = false
+            flushHeldNotices()
+        }
     }
 
     /// La cápsula del candado está en pantalla, o todavía salen los avisos que esperaron detrás de ella.

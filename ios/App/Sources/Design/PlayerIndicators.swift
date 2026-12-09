@@ -161,19 +161,8 @@ struct DSSpeedPill: View {
                 ZStack {
                     Color.clear
                     if locked {
-                        // Vidrio oscuro con el candado y el aro en turquesa (`live`, el turquesa de «lo que pasa ahora»): se lee sobre una
-                        // escena clara y sobre una oscura. Antes era blanco sobre vidrio blanco y no se veía (Fer, 3201).
-                        // Con el dedo puesto para quitarlo, el candado se abre (C3): dice qué va a pasar antes de que pase.
-                        Image(systemName: unlocking ? "lock.open.fill" : "lock.fill").font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.live)
-                            .contentTransition(DS.Motion.lockSymbol(reduceMotion))
-                            .frame(width: DS.PlayerPanel.speedBadge, height: DS.PlayerPanel.speedBadge)
-                            .glassEffect(.regular.tint(DS.scrimStrong), in: Circle())
-                            .overlay { Circle().stroke(DS.live, lineWidth: DS.PlayerPanel.speedRingWidth) }
-                            // El arco sube y la insignia da un salto corto con rebote; al soltar a medias, el resorte vuelve
-                            // desde donde iba. Sin vibración: el video sigue corriendo.
-                            .scaleEffect(unlocking && !reduceMotion ? DS.PlayerPanel.speedLockOpenScale : 1)
-                            .animation(DS.Motion.lockOpen(reduceMotion), value: unlocking)
-                            .glassEffectID("lock", in: glass)
+                        SpeedLockBadge(unlocking: unlocking)
+                            .transition(SpeedLockBadge.transition(reduceMotion))
                     }
                 }
                 .frame(width: DS.PlayerPanel.speedBadge, height: DS.PlayerPanel.speedBadge)
@@ -215,6 +204,56 @@ struct DSSpeedPill: View {
                 .shadow(color: DS.live, radius: DS.PlayerPanel.speedRingGlow)
                 .transition(.identity)
             }
+        }
+    }
+}
+
+/// La insignia del candado del ×2 (pulida cuadro por cuadro, 9 dic 2026): ya no se parte del vidrio de la cápsula (dejaba una
+/// mancha al nacer y un aro vacío flotando al irse). Nace pegada al «2×» y crece hacia afuera con rebote; el aro se dibuja de
+/// arriba hacia los dos lados, como el anillo de la cápsula que acaba de llenarse; el candado cae un instante después con
+/// un golpe. Al quitarlo, el arco se abre con un giro breve y la insignia se recoge hacia el «2×», aro incluido.
+struct SpeedLockBadge: View {
+    var unlocking: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var drawn = false
+    @State private var landed = false
+
+    static func transition(_ reduce: Bool) -> AnyTransition {
+        guard !reduce else { return .opacity }
+        return .asymmetric(
+            insertion: .scale(scale: DS.PlayerPanel.speedBadgeBirth, anchor: .leading).combined(with: .opacity)
+                .animation(.spring(duration: DesignTokens.Motion.base, bounce: DS.PlayerPanel.speedLockPop)),
+            removal: .scale(scale: DS.PlayerPanel.speedBadgeBirth, anchor: .leading).combined(with: .opacity)
+                .combined(with: .offset(x: -DS.Space.s2))
+                .animation(.easeIn(duration: DesignTokens.Motion.fast)))
+    }
+
+    var body: some View {
+        ZStack {
+            ForEach([false, true], id: \.self) { mirrored in
+                Circle().trim(from: 0, to: drawn ? 0.5 : 0)
+                    .stroke(DS.live, style: StrokeStyle(lineWidth: DS.PlayerPanel.speedRingWidth, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .scaleEffect(x: mirrored ? -1 : 1)
+            }
+            .shadow(color: DS.live.opacity(drawn ? 0 : 0.8), radius: DS.PlayerPanel.speedRingGlow * 4)
+            Image(systemName: unlocking ? "lock.open.fill" : "lock.fill").font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.live)
+                .contentTransition(DS.Motion.lockSymbol(reduceMotion))
+                .rotationEffect(.degrees(unlocking && !reduceMotion ? DS.PlayerPanel.speedLockTilt : 0), anchor: .bottom)
+                .scaleEffect(landed ? (unlocking && !reduceMotion ? DS.PlayerPanel.speedLockOpenScale : 1) : DS.PlayerPanel.speedLockDrop)
+                .opacity(landed ? 1 : 0)
+                .offset(y: landed ? 0 : -DS.Space.s1)
+                .animation(DS.Motion.lockOpen(reduceMotion), value: unlocking)
+        }
+        .frame(width: DS.PlayerPanel.speedBadge, height: DS.PlayerPanel.speedBadge)
+        .glassEffect(.regular.tint(DS.scrimStrong), in: Circle())
+        .task {
+            // Si vuelve a salir para quitarlo (el aviso se había ido), el candado ya estaba puesto: no repite su entrada.
+            guard !reduceMotion, !unlocking else { drawn = true; landed = true; return }
+            try? await Task.sleep(for: .milliseconds(16))   // un cuadro: que la insignia exista antes de dibujar
+            withAnimation(.easeOut(duration: DesignTokens.Motion.base)) { drawn = true }
+            try? await Task.sleep(for: .seconds(DesignTokens.Motion.fast * 0.6))
+            withAnimation(.spring(duration: DesignTokens.Motion.base, bounce: 0.45)) { landed = true }
         }
     }
 }

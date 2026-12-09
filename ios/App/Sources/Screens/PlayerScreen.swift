@@ -219,7 +219,10 @@ struct PlayerScreen: View {
             .onGeometryChange(for: CGSize.self) { $0.size } action: { layoutSize = $0 }
             // En horizontal, los gestos llegan hasta las orillas, como el video (antes respetaban el margen de la isla y la orilla
             // curva: presionar pegado a la derecha no ponía el ×2; Fernando, 2 nov 2026).
-            if padlock.locked { lockLayer } else { gestureLayer(model).ignoresSafeArea(edges: landscape ? .horizontal : []) }
+            if padlock.locked { lockLayer } else {
+                gestureLayer(model).ignoresSafeArea(edges: landscape ? .horizontal : [])
+                lockNoticeLayer.allowsHitTesting(false)   // «Desbloqueada», un momento antes de irse
+            }
             SystemVolumeControl(volume: systemVolume) { showHardwareVolume($0) }
                 .frame(width: DS.Gesture.indicatorBarWidth, height: DS.Gesture.indicatorBarWidth)
                 .allowsHitTesting(false).accessibilityHidden(true)
@@ -401,7 +404,7 @@ struct PlayerScreen: View {
                     // `retry-notice`: el aviso «Probando otra versión» mientras carga (para revisar que no se encime en vertical).
                     if state == "retry-notice" {
                         show(PlayerNotice(title: "Probando otra versión (2 de 3)…", detail: "Esa no abrió. Sigue en el mismo punto.", tone: .info))
-                    } else if state == "padlock.locked" { lock() } else if !demoQuestion(state, model) { model.demoState(state) }
+                    } else if state == "locked" { lock() } else if !demoQuestion(state, model) { model.demoState(state) }
                 }
                 if Demo.isOn, let gesture = Demo.gesture {
                     try? await Task.sleep(nanoseconds: DS.Timing.controlsHide / 4)

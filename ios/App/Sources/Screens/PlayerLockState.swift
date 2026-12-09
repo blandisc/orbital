@@ -16,6 +16,8 @@ final class PlayerLockState {
     var lockNoticeShowsUnlock = false
     var lockNoticeCollapsed = false
     var lockNoticeRisen = false
+    /// Recién desbloqueada: la cápsula dice «Desbloqueada» con el candado abierto antes de irse.
+    var lockNoticeUnlocked = false
     var lockNoticeGeneration = 0
     var unlockHide: Task<Void, Never>?
 }

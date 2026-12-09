@@ -63,10 +63,15 @@ struct IPodLayout {
         let inner = max(0, width - DS.IPod.bezel * 2)
         let chrome = DS.IPod.bezel * 2 + DS.IPod.statusHeight + DS.IPod.infoHeight
         let roomy = size.height - top - chrome - DS.Space.s4 * 2 - min(size.width * DS.IPod.wheelMinShare, DS.IPod.wheelMinMax)
-        let videoHeight = max(0, min(inner / CGFloat(max(aspect, 0.1)), max(roomy, inner / DS.Poster.stillAspect)))
+        // En una pantalla chaparra (el Duo cerrado, 9 dic 2026) la rueda manda: la pantalla del iPod se angosta y conserva la
+        // forma del video, en vez de comerse el alto y dejar la rueda diminuta contra la orilla.
+        let ratio = CGFloat(max(aspect, 0.1))
+        let videoHeight = max(DS.IPod.minVideo, min(inner / ratio, roomy))
+        let videoWidth = min(inner, videoHeight * ratio)
         let height = DS.IPod.bezel * 2 + DS.IPod.statusHeight + videoHeight + DS.IPod.infoHeight
-        screen = CGRect(x: DS.IPod.inset, y: top, width: width, height: height)
-        video = CGRect(x: screen.minX + DS.IPod.bezel, y: screen.minY + DS.IPod.bezel + DS.IPod.statusHeight, width: inner, height: videoHeight)
+        let screenWidth = videoWidth + DS.IPod.bezel * 2
+        screen = CGRect(x: (size.width - screenWidth) / 2, y: top, width: screenWidth, height: height)
+        video = CGRect(x: screen.minX + DS.IPod.bezel, y: screen.minY + DS.IPod.bezel + DS.IPod.statusHeight, width: videoWidth, height: videoHeight)
         let free = CGRect(x: 0, y: screen.maxY + DS.Space.s4, width: size.width, height: max(0, size.height - screen.maxY - DS.Space.s4 * 2))
         let diameter = min(size.width * DS.IPod.wheelShare, free.height)
         wheel = CGRect(x: free.midX - diameter / 2, y: free.midY - diameter / 2, width: diameter, height: diameter)
