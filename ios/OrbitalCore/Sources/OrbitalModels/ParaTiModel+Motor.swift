@@ -47,7 +47,7 @@ extension ParaTiModel {
         if let console, now < console.turn.ends { next.turn = console.turn }
         else { next.turn = Motor.turn(of: now, zone: next.consoleOffset.map { o in { _ in o } } ?? Motor.zone()) }
         next.fatigue = forYou.impressions.fatigue(turnStart: next.turn.start)
-        next.watched = await forYou.motorWatched()
+        next.watched = await forYou.motorWatched().union(forYou.notOutYet())   // lo que no ha salido solo va en «Llega pronto»
         motor = next
     }
 

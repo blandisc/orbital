@@ -94,6 +94,9 @@ public final class MotorImpressions: Sendable {
         }
     }
 
+    /// El registro de un título ([primera, última, veces, abierto, previa]) o nil si nunca salió.
+    public func record(_ id: String) -> [Double]? { state.withLock { st in st.saved.ids[id] } }
+
     public var seedsUsed: [String: Int] { state.withLock { st in st.saved.seeds } }
     public func fatigue(turnStart: Double) -> [String: Int] { state.withLock { st in Motor.fatigueMap(st.saved.ids, turnStart: turnStart) } }
     public var pendingLots: [Lot] { state.withLock { st in st.saved.lots } }

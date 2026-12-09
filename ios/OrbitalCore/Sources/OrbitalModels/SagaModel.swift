@@ -107,6 +107,14 @@ public final class SagaModel: ObservableModel {
         services.kv.setEncoded(Self.cacheKey, self.saga)
     }
 
+    /// Se vio la saga: la que sigue cuenta como mostrada (para que se canse, `Motor.sagaTired`), como en la TV.
+    public func noteShown() {
+        guard let saga else { return }
+        let t = services.now().timeIntervalSince1970, zone = Motor.zone()
+        services.forYou.impressions.shown("saga", ids: [saga.next.imdb], at: t, turnStart: Motor.turn(of: t, zone: zone).start,
+                                          day: Motor.dayNumber(t, offset: zone(t)))
+    }
+
     public func load() async {
         let found = await find()
         guard !Task.isCancelled else { return }
@@ -150,7 +158,8 @@ public final class SagaModel: ObservableModel {
                 return all.sorted { $0.0 < $1.0 }.compactMap(\.1)
             }
             if (services.kv.decoded([String].self, Self.dismissedKey) ?? []).contains(collection.name.isEmpty ? found.name : collection.name) { continue }
-            if let pick = Saga.pick(name: collection.name.isEmpty ? found.name : collection.name, parts: parts, thisYear: thisYear) { return pick }
+            if let pick = Saga.pick(name: collection.name.isEmpty ? found.name : collection.name, parts: parts, thisYear: thisYear),
+               !Motor.sagaTired(services.forYou.impressions.record(pick.next.imdb), now: services.now().timeIntervalSince1970) { return pick }
         }
         return nil
     }

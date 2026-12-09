@@ -38,6 +38,7 @@ struct HomeSaga: View {
                         markWatched: { p in Task { if await env.markWatched(suggestion(p)) { model.model.markedWatched(p.imdb) } } },
                         dismiss: { dismissed = true; model.model.dismiss() }, wide: HomeBoard.duo)
                     .padding(.top, lead)
+                    .onAppear { if !dismissed, Self.demoSaga == nil { model.model.noteShown() } }   // la saga se cansa (Motor.sagaTired)
             }
             // Sin saga no hay nada: el bloque que la contiene no tiene aire propio, así que no queda un hueco doble.
         }

@@ -221,6 +221,15 @@ public enum Motor {
     // MARK: el mosaico
 
     /// `platforms`: las tuyas (FR-5 A); en los Tops y el descubrimiento, lo que se sabe que solo está en otras baja.
+    /// La saga también se cansa (Fer, 8 dic 2026, «ya van varios días con la entrada de Beetlejuice»; `saga_tired` de la TV):
+    /// la que sigue lleva `sagaPatience` en pantalla, nunca la abriste y salió hace menos de `sagaRest`. Entonces pasa a la
+    /// siguiente saga empezada (o la fila no sale) y regresa tras el descanso.
+    public static let sagaPatience: Double = 3 * 86_400, sagaRest: Double = 7 * 86_400
+    public static func sagaTired(_ record: [Double]?, now: Double) -> Bool {
+        guard let r = record, r.count >= 4, r[3] == 0 else { return false }
+        return r[1] - r[0] >= sagaPatience && now - r[1] < sagaRest
+    }
+
     public static func arrangeMosaic<T: MotorTitle>(_ batches: [Batch<T>], games: [T], turn: Int, fatigue: [String: Int],
                                                     watched: Set<String> = [], hidden: [String] = [], discovery: [T] = [],
                                                     size: Int = 96, perSource: Int = 16, platforms: [String] = []) -> [T] {

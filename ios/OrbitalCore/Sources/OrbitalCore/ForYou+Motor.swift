@@ -35,6 +35,11 @@ extension ForYou {
         return await Self.orEmpty("lo visto en Trakt") { try await remember("trakt:watched-ids", ttl: Self.recsTTL) { try await trakt.watchedIDs() } }
     }
 
+    /// Lo que aún no se estrena (Fer, 8 dic 2026: Endgame, que vuelve a cines, salía en «Para esta noche»): solo sale en
+    /// «Llega pronto». Los IMDb de sus estrenos, que deja `ComingSoonModel` al cargar; el motor los trata como vistos.
+    public static let notOutYetKey = "coming-soon:imdb"
+    public nonisolated func notOutYet() -> Set<String> { Set(kv.decoded([String].self, Self.notOutYetKey) ?? []) }
+
     /// El turno del iPhone sin TV (con TV, el de la TV: `ConsoleMotor.turn`).
     public nonisolated static func localTurn(_ now: Date, timeZone: TimeZone = .current) -> Motor.Turn {
         Motor.turn(of: now.timeIntervalSince1970, zone: Motor.zone(timeZone))

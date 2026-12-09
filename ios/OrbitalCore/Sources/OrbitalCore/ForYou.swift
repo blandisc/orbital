@@ -513,7 +513,7 @@ public actor ForYou {
         }
         // Motor fresco: sin lo que ya viste, Tops y tendencias a lo más el 30 %, rotado por turno y por cansancio.
         let turn = Self.localTurn(clock())
-        let watched = await motorWatched()
+        let watched = await motorWatched().union(notOutYet())   // lo que no ha salido solo va en «Llega pronto»
         // FR-5 A: lo popular de una plataforma en TMDB es de esa plataforma (su `brand`), y Tus plataformas bajan lo de fuera.
         let tmdbBrands = Set(Tmdb.platforms.map(\.brand))
         let motorBatches = zip(sources, batches).map {

@@ -29,11 +29,33 @@ public final class ComingSoonModel: ObservableModel {
         do {
             items = Array(try await services.tmdb.upcomingMovies(region: region.isEmpty ? "MX" : region).prefix(Self.count))
             services.kv.setEncoded(Self.cacheKey, items)
+            await rememberIMDb(items)
         }
         catch { /* sin red: la fila no se pinta */ }
     }
 
     /// Modo demostración: estrenos de ejemplo (en la Mac no hay clave de TMDB y la fila no salía).
+    /// Los IMDb de los estrenos, para que el motor no los ponga en otra entrada (`ForYou.notOutYet`). Los que TMDB no
+    /// tiene todavía no cuentan; los ya conocidos se recuerdan con su id de TMDB y no se vuelven a pedir.
+    func rememberIMDb(_ items: [UpcomingRelease]) async {
+        let known = services.kv.decoded([String: String].self, "coming-soon:imdb-of") ?? [:]
+        let tmdb = services.tmdb
+        let found = await withTaskGroup(of: (Int, String?).self) { group in
+            for r in items {
+                let id = r.tmdbID
+                if let imdb = known[String(id)] { group.addTask { (id, imdb) }; continue }
+                group.addTask {
+                    do { return (id, try await tmdb.details(kind: "movie", tmdbID: id).imdb) } catch { return (id, nil) }
+                }
+            }
+            var out: [String: String] = [:]
+            for await (id, imdb) in group { if let imdb { out[String(id)] = imdb } }
+            return out
+        }
+        services.kv.setEncoded("coming-soon:imdb-of", found)
+        services.kv.setEncoded(ForYou.notOutYetKey, found.values.sorted())
+    }
+
     public func showDemo(_ items: [UpcomingRelease]) { if self.items.isEmpty { self.items = items } }
 
     public func reminds(_ r: UpcomingRelease) -> Bool { reminders.contains(r.tmdbID) }
