@@ -17,7 +17,7 @@ from ..library import rawg as rawg_api
 from ..library import tmdb as tmdb_api
 from ..net import NET_FAILURES
 from . import pools
-from .base import LOGO_RETRY, METAHUB, METAHUB_POSTER, POSTER_TTL, RECS_TTL, SERVICE_ERRORS, SLOW_TTL
+from .base import LOGO_RETRY, METAHUB, METAHUB_POSTER, POSTER_CARD_PX, POSTER_TTL, RECS_TTL, SERVICE_ERRORS, SLOW_TTL
 from .items import runtime_text, video_item, whiten_if_dark
 from .sources import _Sources
 
@@ -197,8 +197,20 @@ class _Titles(_Sources):
         """Baja en segundo plano (uno a la vez) los logos recortados de los primeros títulos de una lista: cuando el héroe
         de la tele los pide ya están en disco (antes una serie nueva tardaba en enseñar su título estilizado)."""
         wanted = [i["meta_id"] for i in items if isinstance(i.get("meta_id"), str) and i["meta_id"].startswith("tt")]
-        if wanted:
-            self._logo_pool.submit(lambda: [self.trimmed_logo(imdb) for imdb in wanted])
+        # Y sus pósters (Fer, 8 dic 2026: «que en general los pósters se carguen más rápido»): bajados y reducidos al ancho de
+        # la tarjeta antes de que la fila llegue a la pantalla, como el mosaico. Lo ya bajado no se vuelve a pedir.
+        posters = [i["image"] for i in items if isinstance(i.get("image"), str) and i["image"].startswith("https://")]
+        if wanted or posters:
+            self._logo_pool.submit(lambda: ([self.trimmed_logo(imdb) for imdb in wanted], self._warm_posters(posters)))
+
+    def _warm_posters(self, urls: list[str]) -> int:
+        from .. import remote_art
+
+        done = 0
+        for url in urls:
+            if remote_art.allowed(url):
+                done += remote_art.sized(self.poster_source(url), POSTER_CARD_PX) is not None
+        return done
 
     def _with_art(self, item: dict) -> dict:
         """El póster o fondo que elegiste para ese título («Cambiar el arte»), en lugar del de siempre."""

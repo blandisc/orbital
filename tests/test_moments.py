@@ -185,3 +185,21 @@ def test_moment_posters_are_warmed_behind_like_the_mosaic():
 
     fake = Fake()
     assert moments.warm_posters(fake, data) == len(found) and fake.asked == found
+
+
+def test_each_row_warms_its_first_posters(monkeypatch):
+    """Fer, 8 dic 2026: los pósters de cualquier fila se bajan y reducen al ancho de la tarjeta antes de llegar a la pantalla."""
+    from orbital import remote_art
+    from orbital.foryou.base import POSTER_CARD_PX
+    from orbital.foryou.titles import _Titles
+
+    asked = []
+    monkeypatch.setattr(remote_art, "sized", lambda url, width: asked.append((url, width)) or "ok")
+
+    class Fake:
+        def poster_source(self, url):
+            return url
+
+    urls = ["https://images.metahub.space/poster/medium/tt1/img", "https://ejemplo.invalido/x.jpg"]
+    assert _Titles._warm_posters(Fake(), urls) == 1  # solo lo de un sitio permitido
+    assert asked == [(urls[0], POSTER_CARD_PX)]

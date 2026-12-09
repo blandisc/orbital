@@ -35,7 +35,8 @@ PREFETCH_DELAY = 45  # s tras armar el mosaico, antes de bajar sus imágenes (qu
 
 LOGO_RETRY = 30 * 60  # un logo que no se pudo bajar (o que no existe) no se vuelve a pedir en media hora
 
-LOGO_WARM = 12  # de cada lista, los logos que se bajan antes de que se pidan
+LOGO_WARM = 12  # de cada lista, los logos (y los pósters) que se bajan antes de que se pidan
+POSTER_CARD_PX = 240  # el ancho de una tarjeta de fila (card.js · coverSrc): el póster se reduce ahí
 
 STEAM_ART = "https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/{file}"
 
