@@ -67,6 +67,10 @@ extension DS {
         /// la parte visible del video y con su borde de arriba a esta distancia del borde de arriba de esa parte (acostado en el
         /// iPhone queda en el hueco de la hilera de ✕, que tiene el mismo `padding`; lejos de los subtítulos, que van abajo).
         static let speedPillInset: CGFloat = DS.Space.s6
+        /// En una pantalla de pie y chaparra (el Duo cerrado): más pegado al borde de arriba del video.
+        static let speedPillInsetSquat: CGFloat = DS.Space.s2
+        /// Ancho entre alto a partir del cual una pantalla de pie cuenta como chaparra (un iPhone ronda 0.46; el Duo cerrado, 0.69).
+        static let squatScreen: CGFloat = 0.6
         /// Si ahí tocaría un botón de la hilera de arriba (el Duo abierto), baja a esta distancia bajo esa hilera.
         static let speedPillBelowRow: CGFloat = DS.Space.s2
         /// En horizontal, lo que ocupa abajo la barra de avance con sus tiempos (dentro del `padding` de `controls` +

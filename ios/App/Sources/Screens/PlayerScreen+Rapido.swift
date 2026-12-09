@@ -66,10 +66,17 @@ extension PlayerScreen {
         let buttons = topRow.size == layoutSize ? [topRow.close, topRow.buttons].map { $0.offsetBy(dx: -origin.x, dy: -origin.y) } : []
         let pill = speedPillSize == .zero ? CGSize(width: DS.Size.touchTarget * 3, height: DS.Size.touchTarget) : speedPillSize
         let frame = SpeedPillPlacement.frame(video: videoRect(in: size), visible: visible, pill: pill, buttons: buttons,
-                                             inset: DS.Gesture.speedPillInset, belowRow: DS.Gesture.speedPillBelowRow)
+                                             inset: speedPillInset(size), belowRow: DS.Gesture.speedPillBelowRow)
         speedLog(String(format: "pill=%.0f,%.0f %.0fx%.0f visible=%.0f,%.0f %.0fx%.0f %@", frame.minX, frame.minY, frame.width, frame.height,
                         visible.minX, visible.minY, visible.width, visible.height, geometryNote))
         return frame
+    }
+
+    /// En el Duo cerrado (de pie y chaparra) el aviso va más pegado al borde de arriba del video (Fer, 9 dic 2026: «un poquito
+    /// más arriba»): ahí el video es bajito y a la distancia de siempre tapaba el centro de la imagen.
+    func speedPillInset(_ size: CGSize) -> CGFloat {
+        let squat = !landscape && size.height > 0 && size.width / size.height > DS.Gesture.squatScreen
+        return squat ? DS.Gesture.speedPillInsetSquat : DS.Gesture.speedPillInset
     }
 
     /// Solo en pruebas: con `ORBITAL_SPEED_LOG=<archivo>` apunta cuándo empieza, se suelta y termina el ×2, para medir cuánto dura
