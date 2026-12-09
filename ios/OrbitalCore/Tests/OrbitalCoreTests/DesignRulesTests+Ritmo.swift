@@ -35,7 +35,11 @@ extension DesignRulesTests {
         let home = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "HomeView.swift" })
         let order = homeOrder(home.lines).filter { !Self.filasQuePuedenFaltar.contains($0) }
             .map { $0 == "HomeDecideSlot(" ? "DecideHomeRow(" : $0 }
-        XCTAssertTrue(order.contains("HomeSaga("), "Inicio pinta la saga en la portada «Cine»")
+        // SG-E (Fer, 9 dic 2026): Inicio es lo tuyo (Seguir viendo, Seguir jugando, lo nuevo, «Decide por mí», «Sugerencias
+        // para ti»); la saga vive en Explorar.
+        XCTAssertFalse(order.contains("HomeSaga("), "la saga vive en Explorar, no en Inicio")
+        let explore = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "ListsView.swift" })
+        XCTAssertTrue(explore.lines.contains { $0.contains("HomeSaga(") }, "Explorar pinta la saga")
         for (a, b) in zip(order, order.dropFirst()) {
             XCTAssertFalse(Self.entradasEspeciales.contains(a) && Self.entradasEspeciales.contains(b),
                            "en Inicio, «\(a.dropLast())» va seguida de «\(b.dropLast())»: entre dos entradas especiales siempre va otra fila (orden: \(order))")

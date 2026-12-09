@@ -32,6 +32,7 @@ struct ListsView: View {
     @State private var jumps = 0
     /// Modo demostración (`-demo-collection`): la lista que se abre sola para las capturas.
     @State private var demoCollection: CollectionRoute?
+    @State private var openSaga: TitleRoute?   // una parte de la saga (SG-E)
     /// Lo de abajo (plataformas, colecciones, premios, años, tus listas) se arma cuando ya se ve lo de arriba, al deslizar o
     /// al saltar a una sección: armarlo todo de golpe con la primera pantalla ocupaba el hilo principal (y pedía sus
     /// estantes y pósters) justo cuando Para ti debía aparecer (Fernando, 31 oct 2026: tardaba ~5 s en verse).
@@ -262,6 +263,7 @@ struct ListsView: View {
         }
         .navigationDestination(for: CollectionRoute.self) { route in CollectionGridView(collections: collections, route: route) }
         .navigationDestination(item: $demoCollection) { route in CollectionGridView(collections: collections, route: route) }
+        .navigationDestination(item: $openSaga) { TitleView(route: $0) }
         .task { await collections.model.loadMyList() }
         .task { await env.repisa.loadWeekly() }   // «Esta semana» (la tabla, una vez al día)
         // El cambio de turno con Explorar abierto (12:00 y 19:00): Temporada, Para hoy y Descubre traen las del turno nuevo sin
@@ -310,6 +312,8 @@ struct ListsView: View {
                     // OE-A (Fernando, 8 dic 2026), igual en la TV: Temporada, Para hoy, Descubre, el momento, «Ver todas las
                     // listas» y Colecciones (con su avance). Ninguna película se repite entre ellas (`RepisaModel.exploreEntries`).
                     ExploreWeekly(section: .season)
+                    // SG-E (Fer, 9 dic 2026): la saga salió de Inicio y vive aquí, entre dos listas y lejos del momento.
+                    HomeSaga(lead: 0, onOpen: { openSaga = $0 })
                     ExploreWeekly(section: .today)
                     ExploreWeekly(section: .discover).modifier(SectionSpy(section: .weekly, tracker: activeSection))
                     HomeMoment(onShown: { model.noteShown("moment", ids: $0) })   // el momento, después de «Descubre»: lejos de la saga (entre ellas, filas normales)

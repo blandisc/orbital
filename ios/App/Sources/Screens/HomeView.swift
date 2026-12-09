@@ -102,7 +102,7 @@ struct HomeView: View {
             .entrance("home:picks", order: 1)
         }
         if after == 1 { HomeDecideSlot { openTitle = $0 } }
-        // El momento vive en Explorar; la saga volvió a Inicio bajo «Seguir viendo» (SG-D1, 7 dic 2026).
+        // El momento y la saga viven en Explorar (SG-E, 9 dic 2026).
         if model.hasAnyTop { HomeTopTen(model: model, topMovies: $topMovies).entrance("home:top", order: 3) }
         if after == 3 { HomeDecideSlot { openTitle = $0 } }
         HomeBecause(model: because.model, kind: kind).entrance("home:because", order: 4)
@@ -138,7 +138,7 @@ struct HomeView: View {
             topCards(model)
             if board, !model.spotlight.isEmpty {
                 // La saga va pegada a su bloque (sin el aire del stack) y trae su propio aire: sin saga no queda hueco.
-                VStack(alignment: .leading, spacing: 0) { boardTop(model, continuing: continuing, kind: kind); HomeSaga(lead: DS.Layout.betweenSections, onOpen: { openTitle = $0 }) }
+                boardTop(model, continuing: continuing, kind: kind)
             } else { cinema(model, continuing: continuing) }
             lowerRows(model, kind: kind, picks: picks, pending: pending, continuing: continuing)
         }
@@ -178,8 +178,8 @@ struct HomeView: View {
                 } else if !model.isLoading, model.spotlight.isEmpty, model.continueWatching.isEmpty, !model.offline {   // sin red, el aviso de arriba ya lo dice
                     DSEmptyState(symbol: "play.rectangle.on.rectangle", title: Text("Todavía nada"), message: Text("Aquí aparece lo que vas viendo, en el iPhone y en Orbital."))
                 }
-                // SG-D1 (7 dic 2026): la saga, justo después de «Seguir viendo»; sin nada arriba, sin aire.
-                HomeSaga(lead: cinemaHasTop(model, continuing: continuing) ? DS.Layout.betweenSections : 0, onOpen: { openTitle = $0 })
+                // SG-E (Fer, 9 dic 2026): la saga ya no va aquí; vive en Explorar. Inicio: Seguir viendo, Seguir jugando,
+                // lo nuevo de lo tuyo, «Decide por mí» y «Sugerencias para ti».
             }
             if GamesTab.isOn { HomeGamesSection() }   // UX2-A: tus juegos, debajo de «Seguir viendo» (solo si jugaste estas dos semanas)
     }
@@ -342,12 +342,6 @@ struct HomeView: View {
         if duoStandHome { return DS.TitleAction.duoFoldGap }   // empieza después del pliegue
         guard scheme == .dark else { return DS.Layout.betweenSubsections }   // en claro, 24 de la tarjeta
         return WindowMetrics.roomy ? DS.Space.s2 : -heroOverlap
-    }
-    /// Si el bloque de la portada ya enseña algo antes de la saga (la saga solo deja su aire si hay algo arriba).
-    private func cinemaHasTop(_ model: HomeModel, continuing: [HomeItem]) -> Bool {
-        if !model.spotlight.isEmpty || !continuing.isEmpty { return true }
-        guard model.continueWatching.isEmpty else { return false }
-        return model.isLoading || !model.offline
     }
 
     /// Al dejar picado un título de una de tus listas: ver, descargar, en la TV, marcar como vista y quitarlo de la lista.
