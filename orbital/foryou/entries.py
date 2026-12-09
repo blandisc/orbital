@@ -24,6 +24,11 @@ COMING_LIMIT = 10  # los primeros diez, como ComingSoonModel
 REMINDERS = "coming_soon_reminders"  # [{tmdb_id, title, release, told}] en el estado de la TV
 SAGA_SEEDS = 4  # cuántas películas recientes se revisan (SagaModel)
 SAGA_MISSING = (1, 2)  # solo si faltan una o dos
+# La saga también se cansa (Fer, 8 dic 2026: «ya van varios días con la entrada de Beetlejuice»): si la que sigue lleva
+# `SAGA_PATIENCE` días en pantalla sin que la abras, pasa a la siguiente saga empezada (o la fila no sale) y regresa cuando
+# lleva `SAGA_REST` días sin salir.
+SAGA_PATIENCE = 3 * 86400
+SAGA_REST = 7 * 86400
 
 
 def _reminders(foryou) -> list[dict]:
@@ -106,6 +111,18 @@ def remind_due(foryou, today: date | None = None) -> list[dict]:
     return due
 
 
+def saga_tired(foryou, imdb: str) -> bool:
+    """La que sigue de una saga ya cansó: lleva `SAGA_PATIENCE` en pantalla, nunca la abriste y salió hace menos de `SAGA_REST`."""
+    found = getattr(foryou, "impressions", None)
+    if found is None or not hasattr(found, "record"):
+        return False
+    record = found.record(imdb)
+    if not record or record[3]:
+        return False
+    first, last = record[0], record[1]
+    return last - first >= SAGA_PATIENCE and found.clock() - last < SAGA_REST
+
+
 def saga(foryou, today: date | None = None, missing: tuple[int, ...] | None = SAGA_MISSING, skip: int | None = None) -> dict | None:
     """«Para terminar la saga»: la primera saga (de tus últimas películas) a la que le falten 1 o 2 de las ya estrenadas.
     None si no hay ninguna (la fila no sale). EN8 (BA-T2, VS-A): la banda de Para ti pide cualquiera empezada
@@ -133,6 +150,8 @@ def saga(foryou, today: date | None = None, missing: tuple[int, ...] | None = SA
         seen = [d for d in details if d["imdb"] in watched]
         left = [d for d in details if d["imdb"] not in watched]
         if not seen or not left or (missing is not None and len(left) not in missing):
+            continue
+        if saga_tired(foryou, left[0]["imdb"]):
             continue
         def part(d: dict) -> dict:
             return {"imdb": d["imdb"], "tmdb_id": d.get("tmdb_id"), "title": d["title"], "year": d.get("year"), "runtime": d.get("runtime"),

@@ -283,3 +283,20 @@ def test_what_is_not_out_yet_only_goes_in_coming_soon():
     out = entries.tonight(Tonight({("trend", "movie"): [items[0], future, *items[2:]]}, cache=cache))
     assert items[0]["key"] not in keys(out["items"]) and future["key"] not in keys(out["items"])
     assert len(out["items"]) == entries.BAND_COUNT
+
+
+def test_saga_tires_after_days_on_screen_and_comes_back_after_a_rest():
+    """Fer, 8 dic 2026 («ya van varios días con la entrada de Beetlejuice»): la saga cuya siguiente lleva 3 días en pantalla
+    sin abrirse deja su lugar; regresa tras 7 días sin salir; si la abriste, se queda."""
+    day = 86400.0
+    clock = {"now": 100 * day}
+    f = fake(saga_tmdb(), recent=[{"kind": "movie", "imdb": "tt1", "title": "Dune"}])
+    f.impressions = Impressions(clock=lambda: clock["now"])
+    f.impressions.note({"saga": ["tt2"]}, at=96 * day)
+    f.impressions.note({"saga": ["tt2"]}, at=99.5 * day)
+    assert entries.saga(f, TODAY) is None  # cansada: la fila no sale (no hay otra saga empezada)
+    clock["now"] = 107 * day
+    assert entries.saga(f, TODAY)["next"]["imdb"] == "tt2"  # descansó: regresa
+    clock["now"] = 100 * day
+    f.impressions.note(opened=["tt2"], at=99.6 * day)
+    assert entries.saga(f, TODAY)["next"]["imdb"] == "tt2"  # la abriste: se queda

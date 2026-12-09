@@ -197,6 +197,12 @@ class Impressions:
         with self._lock:
             return dict(self.seeds)
 
+    def record(self, imdb: str) -> list | None:
+        """El registro de un título ([primera, última, veces, abierto, previa]) o None si nunca salió."""
+        with self._lock:
+            found = self.ids.get(imdb)
+            return list(found) if found else None
+
     def fatigue(self, turn_start: float) -> dict[str, int]:
         with self._lock:
             return motor.fatigue_map(self.ids, turn_start)
