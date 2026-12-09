@@ -178,13 +178,13 @@ struct MarqueeText: View {
         guard distance > 1 else { return }
         let travel = Double(distance) / DS.Marquee.speed
         while !Task.isCancelled {
-            try? await Task.sleep(for: DS.Marquee.rest)
+            await Task.nap(for: DS.Marquee.rest)
             guard !Task.isCancelled else { return }
             withAnimation(DS.Marquee.travel(travel)) { shift = -distance }
-            try? await Task.sleep(for: .seconds(travel) + DS.Marquee.hold)
+            await Task.nap(for: .seconds(travel) + DS.Marquee.hold)
             guard !Task.isCancelled else { return }
             withAnimation(DS.Marquee.travel(travel)) { shift = 0 }
-            try? await Task.sleep(for: .seconds(travel))
+            await Task.nap(for: .seconds(travel))
         }
     }
 }

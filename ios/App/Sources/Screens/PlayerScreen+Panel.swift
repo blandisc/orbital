@@ -240,7 +240,7 @@ extension PlayerScreen {
     func revealSubtitle(_ text: String) async {
         withAnimation(DS.Motion.base(reduceMotion)) { notices.subtitleToast = text }
         UIAccessibility.post(notification: .announcement, argument: text)
-        try? await Task.sleep(nanoseconds: DS.Timing.gestureIndicatorHold)
+        await Task.nap(nanoseconds: DS.Timing.gestureIndicatorHold)
         guard !Task.isCancelled else { return }
         withAnimation(DS.Motion.base(reduceMotion)) { if notices.subtitleToast == text { notices.subtitleToast = nil } }
     }

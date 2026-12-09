@@ -38,7 +38,7 @@ enum DemoLatinoNube {
                 return json(["id": .string("orbital.demo.\(lane)"), "name": .string(name), "resources": ["stream"], "types": ["movie", "series"], "idPrefixes": ["tt"]])
             }
             if lane == "torrentio", url.path.contains("/stream/") {
-                try? await Task.sleep(for: .seconds(StreamFinder.perAddonWait + 2))   // ds-exception: demora de red simulada (solo modo demo)
+                await Task.nap(for: .seconds(StreamFinder.perAddonWait + 2))   // ds-exception: demora de red simulada (solo modo demo)
                 return json(["streams": []])
             }
             if url.absoluteString == multi {

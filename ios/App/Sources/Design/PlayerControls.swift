@@ -59,7 +59,7 @@ struct PlayerLockNotice: View {
                     }
                 }
                 .fixedSize()
-                .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: -DS.Space.s1)).animation(.easeOut(duration: DesignTokens.Motion.fast * 0.7)))
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: -DS.Space.s1)).animation(DS.Motion.noticeTextOut))
                 if showsUnlock && !unlocked {
                     Button(action: unlock) {
                         Text("Desbloquear").font(DS.TextRecipe.footnote.font.weight(DS.Weight.strong))
@@ -76,9 +76,9 @@ struct PlayerLockNotice: View {
         .frame(width: collapsed ? DS.PlayerPanel.lockNoticeIcon : nil, height: collapsed ? DS.PlayerPanel.lockNoticeIcon : nil)
         .glassEffect(.regular, in: Capsule())
         // La cápsula se cierra un instante después de que el texto se fue.
-        .animation(reduceMotion ? nil : .spring(duration: DesignTokens.Motion.base, bounce: 0.2).delay(collapsed ? DesignTokens.Motion.fast * 0.6 : 0), value: collapsed)
-        .animation(reduceMotion ? nil : .spring(duration: DesignTokens.Motion.base, bounce: 0.3), value: showsUnlock)
-        .animation(reduceMotion ? nil : .spring(duration: DesignTokens.Motion.base, bounce: 0.35), value: unlocked)
+        .animation(DS.Motion.noticeClose(reduceMotion, closing: collapsed), value: collapsed)
+        .animation(DS.Motion.noticeGrow(reduceMotion), value: showsUnlock)
+        .animation(DS.Motion.noticeUnlocked(reduceMotion), value: unlocked)
         .scaleEffect(unlocked && !reduceMotion ? DS.PlayerPanel.lockUnlockPop : 1)
         .offset(y: risen && !reduceMotion ? -DS.PlayerPanel.lockNoticeRise : 0)
         .opacity(risen ? 0 : 1)
@@ -418,9 +418,9 @@ struct Toast: View {
         .task {
             if reduceMotion { iconIn = true; grown = true; textIn = true; return }
             withAnimation(DS.Motion.toastPop) { iconIn = true }
-            try? await Task.sleep(for: DS.Toast.growAfter)
+            await Task.nap(for: DS.Toast.growAfter)
             withAnimation(DS.Motion.toastGrow) { grown = true }
-            try? await Task.sleep(for: DS.Toast.textAfter)
+            await Task.nap(for: DS.Toast.textAfter)
             withAnimation(DS.Motion.enter(reduceMotion)) { textIn = true }
         }
         // Deslizarlo hacia arriba o hacia abajo lo quita (el que te necesita no se va solo).
@@ -430,7 +430,7 @@ struct Toast: View {
         .task {
             if voiceOver { UIAccessibility.post(notification: .layoutChanged, argument: nil); return }
             guard let seconds else { return }
-            try? await Task.sleep(nanoseconds: seconds); dismiss()
+            await Task.nap(nanoseconds: seconds); dismiss()
         }
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: Text("Cerrar"), dismiss)
@@ -553,7 +553,7 @@ struct PlayerScrubBar: View {
             guard dragging || previewFrom != nil, let still else { stillImage = nil; return }
             // El motor a veces contesta «todavía no» la primera vez (está leyendo ese tramo): unos intentos más con el dedo puesto.
             for attempt in 0..<DS.Gesture.seekStillTries {
-                if attempt > 0 { try? await Task.sleep(for: DS.Gesture.seekStillRetry) }
+                if attempt > 0 { await Task.nap(for: DS.Gesture.seekStillRetry) }
                 guard !Task.isCancelled else { return }
                 let image = await still(value)
                 guard !Task.isCancelled else { return }

@@ -28,7 +28,7 @@ import OrbitalModels
             for (i, line) in script.split(separator: "|").enumerated() {
                 let w = line.split(separator: " ").map(String.init)
                 guard let command = w.first else { continue }
-                if command == "wait" { try? await Task.sleep(for: .seconds(Double(w.dropFirst().first ?? "3") ?? 3)); continue }
+                if command == "wait" { await Task.nap(for: .seconds(Double(w.dropFirst().first ?? "3") ?? 3)); continue }
                 if command == "go" { await waitForGo(); continue }
                 let name = "\(i)-\(command)-\(w.dropFirst().first ?? "")-\(w.count > 2 ? w[2] : "")"
                 log.notice("mark \(name, privacy: .public)")
@@ -70,7 +70,7 @@ import OrbitalModels
     private static func waitForGo() async {
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, _, _, _ in MacDrive.went = true },
                                         "mx.iracheta.orbital.go" as CFString, nil, .deliverImmediately)
-        for _ in 0..<600 where !went { try? await Task.sleep(for: .milliseconds(200)) }
+        for _ in 0..<600 where !went { await Task.nap(for: .milliseconds(200)) }
         log.notice("go \(went ? "Instruments graba" : "sin aviso", privacy: .public)")
     }
 

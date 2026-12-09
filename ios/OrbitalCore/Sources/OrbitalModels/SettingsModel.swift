@@ -157,7 +157,7 @@ public final class SettingsModel: ObservableModel {
             let task = Task { [weak self] in
                 var interval = max(code.interval, 1)
                 while !Task.isCancelled, (self?.services.now() ?? .distantFuture) < code.expiresAt {
-                    try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+                    await Task.nap(nanoseconds: UInt64(interval * 1_000_000_000))
                     guard let self, !Task.isCancelled else { return }
                     switch (try? await t.pollDevice(code)) ?? .pending {
                     case .linked: await self.finishLinking(); return

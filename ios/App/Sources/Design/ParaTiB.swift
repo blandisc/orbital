@@ -171,7 +171,7 @@ struct MosaicCover: View {
         // MT4-A: ya derecho, se mide dónde quedó cada póster y el mosaico arranca con esos mismos. Con un reloj y no con el
         // `completion` de la animación: a veces no llegaba y el muro se quedaba abierto sin entrar al mosaico.
         walking = Task { @MainActor in
-            guard (try? await Task.sleep(for: .seconds(DS.Motion.growDuration))) != nil else { return }
+            guard (await Task.nap(for: .seconds(DS.Motion.growDuration))) != nil else { return }
             MosaicHandoff.capture()
             onWalk()
         }
@@ -182,7 +182,7 @@ struct MosaicCover: View {
     private func returnOrHint() async {
         if MosaicCover.cameFromMosaic || opening > 0 {
             MosaicCover.cameFromMosaic = false
-            try? await Task.sleep(for: DS.Motion.tabSettle)
+            await Task.nap(for: DS.Motion.tabSettle)
             withAnimation(DS.Motion.fold(reduceMotion)) { opening = 0 }
             return
         }
@@ -192,11 +192,11 @@ struct MosaicCover: View {
         quiet = quiet || (Demo.noIdle && !forced)
         #endif
         guard isDoor, settled, !quiet, !hintSeen || forced else { return }
-        try? await Task.sleep(for: DS.ParaTiB.doorHintDelay)
+        await Task.nap(for: DS.ParaTiB.doorHintDelay)
         guard !Task.isCancelled, onScreen, opening == 0, let grow = DS.Motion.grow(reduceMotion) else { return }
         hintSeen = true
         withAnimation(grow) { opening = 1 }
-        try? await Task.sleep(for: DS.ParaTiB.doorHintHold)
+        await Task.nap(for: DS.ParaTiB.doorHintHold)
         withAnimation(DS.Motion.fold(reduceMotion)) { opening = 0 }
     }
 
@@ -251,7 +251,7 @@ struct MosaicCover: View {
         while built < columns, !Task.isCancelled {
             withAnimation(DS.Motion.fade) { built += 1 }
             MosaicCover.builtColumns = max(MosaicCover.builtColumns, built)
-            try? await Task.sleep(for: DS.ParaTiB.coverColumnStep)
+            await Task.nap(for: DS.ParaTiB.coverColumnStep)
         }
     }
 

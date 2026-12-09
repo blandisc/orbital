@@ -125,7 +125,7 @@ struct BleedArt<Content: View>: View {
                 #if DEBUG
                 if Demo.noIdle || MacSelfCheck.off.contains("breath") { return }   // las pruebas de interfaz esperan a que la app esté quieta
                 #endif
-                try? await Task.sleep(for: .seconds(DS.TitleHero.breatheDelay))   // primero que se asiente lo que acaba de abrir
+                await Task.nap(for: .seconds(DS.TitleHero.breatheDelay))   // primero que se asiente lo que acaba de abrir
                 guard !Task.isCancelled else { return }
                 breathFrom = .now
             }
@@ -150,7 +150,7 @@ struct Breathing<Content: View>: View {
                     let t = min(1, max(0, Date().timeIntervalSince(from) / DS.TitleHero.breatheDuration))
                     scale = 1 + (DS.TitleHero.breatheScale - 1) * CGFloat(t)
                     if t >= 1 { break }
-                    try? await Task.sleep(for: .seconds(DS.TitleHero.breatheFrame))
+                    await Task.nap(for: .seconds(DS.TitleHero.breatheFrame))
                 }
             }
     }

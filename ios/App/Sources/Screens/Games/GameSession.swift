@@ -87,7 +87,7 @@ import SwiftUI
                                                  : GameSaveNews.from(GameStates.shared.saves[partida], since: since)
                 if let note = GameNotice.news(now) { env.notify(note.text, detail: played, tone: note.tone) }
                 if now != .uploading || clock.now > deadline { break }
-                try? await Task.sleep(for: DS.Games.returnCheckEvery)
+                await Task.nap(for: DS.Games.returnCheckEvery)
             }
             if now == .uploading, let note = GameNotice.news(.waiting) { env.notify(note.text, detail: played, tone: note.tone) }
             catalog.setSave(id, now == .reachedTV ? .synced : .pending)

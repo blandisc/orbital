@@ -7,11 +7,14 @@ import OrbitalModels
 /// enseñó otra entrada de arriba) y, abajo, el botón común «Ver la lista completa ›» con cuántas tiene. Opciones, no conteo: sin
 /// lo que falta ni barra (el avance vive solo en Colecciones).
 struct ListEntry: View {
-    @Environment(AppEnvironment.self) private var env
     let entry: RepisaModel.ExploreEntry
+    /// El idioma de la app (lo pone la pantalla: la pieza no lee el estado de la app).
+    let language: String
+    /// Abriste la lista completa (la pantalla lo anota en la repisa).
+    let opened: (String) -> Void
 
     var body: some View {
-        let ui = env.services.appSettings.uiLanguage
+        let ui = language
         let words = entry.list.words(ui)
         let art = DS.Collections.art(entry.list.art, id: entry.list.id)
         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
@@ -40,7 +43,7 @@ struct ListEntry: View {
             .contentMargins(.horizontal, DS.Space.gutter, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .pagingArrows()
-            ListMoreLink(id: entry.list.id, total: entry.total, episodes: entry.picks.allSatisfy { $0.episode != nil })
+            ListMoreLink(id: entry.list.id, total: entry.total, episodes: entry.picks.allSatisfy { $0.episode != nil }, opened: opened)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("list-entry-\(entry.list.id)")
@@ -49,13 +52,13 @@ struct ListEntry: View {
 
 /// El botón común al pie de toda entrada de lista: «Ver la lista completa ›» y, en gris, cuántas tiene. Abre la lista entera.
 struct ListMoreLink: View {
-    @Environment(AppEnvironment.self) private var env
     let id: String
     let total: Int
     var episodes = false
     /// En la portada amarilla (NS-A), en tinta: el turquesa no se lee sobre amarillo.
     var color: Color = DS.accent, muted: Color = DS.textMuted
     var inset: CGFloat = DS.Space.gutter
+    let opened: (String) -> Void
 
     var body: some View {
         NavigationLink(value: WeeklyListRoute(id: id)) {
@@ -70,7 +73,7 @@ struct ListMoreLink: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .simultaneousGesture(TapGesture().onEnded { env.repisa.noteListOpened(id) })
+        .simultaneousGesture(TapGesture().onEnded { opened(id) })
         .accessibilityIdentifier("list-more-\(id)")
     }
 }
@@ -78,11 +81,12 @@ struct ListMoreLink: View {
 /// NS-A (Fernando, 8 dic 2026): la portada propia de Navidad en Springfield (y de la Casita del horror): amarilla, con su porqué
 /// («Cada diciembre»), su nombre y sus capítulos sin ver en cápsulas que abren el capítulo directo.
 struct SeasonCover: View {
-    @Environment(AppEnvironment.self) private var env
     let entry: RepisaModel.ExploreEntry
+    let language: String
+    let opened: (String) -> Void
 
     var body: some View {
-        let words = entry.list.words(env.services.appSettings.uiLanguage)
+        let words = entry.list.words(language)
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             if let eyebrow = words.eyebrow { Text(verbatim: eyebrow).recipe(.eyebrow, color: DS.Simpsons.coverInk) }
             Text(verbatim: words.title).recipe(.section, color: DS.Simpsons.coverInk).lineLimit(2)
@@ -99,7 +103,7 @@ struct SeasonCover: View {
             }
             .rowEdge(.inCard)
             .pagingArrows()
-            ListMoreLink(id: entry.list.id, total: entry.total, episodes: true, color: DS.Simpsons.coverInk, muted: DS.Simpsons.coverInk, inset: 0)
+            ListMoreLink(id: entry.list.id, total: entry.total, episodes: true, color: DS.Simpsons.coverInk, muted: DS.Simpsons.coverInk, inset: 0, opened: opened)
         }
         .padding(DS.Space.s4)
         .background(DS.Simpsons.amarillo, in: RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))

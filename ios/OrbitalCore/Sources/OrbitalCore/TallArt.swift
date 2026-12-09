@@ -84,7 +84,7 @@ public final class TallArt: @unchecked Sendable {
             return true
         }
         guard flush else { return }
-        Task { [weak self] in try? await Task.sleep(nanoseconds: 2_000_000_000); self?.flush() }   // ds-exception: se juntan las escrituras a disco
+        Task { [weak self] in await Task.nap(nanoseconds: 2_000_000_000); self?.flush() }   // ds-exception: se juntan las escrituras a disco
     }
 
     private func flush() {

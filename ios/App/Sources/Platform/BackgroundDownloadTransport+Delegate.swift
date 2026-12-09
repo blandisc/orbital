@@ -71,7 +71,7 @@ extension BackgroundDownloadTransport {
             return failParts(id, token: token, status: 429, message: DownloadMessages.forStatus(429))
         }
         Task {
-            try? await Task.sleep(nanoseconds: UInt64(min(30, 2 << min(attempt, 4))) * 1_000_000_000)
+            await Task.nap(nanoseconds: UInt64(min(30, 2 << min(attempt, 4))) * 1_000_000_000)
             guard let context = lock.withLock({ contexts[id] }), context.token == token else { return }
             let live = await session.allTasks.filter { Self.parse($0.taskDescription)?.id == id }
             startParts(id: id, context: context, live: live)

@@ -183,7 +183,7 @@ extension DemoHTTPClient {
         func imdbs(_ body: JSON?) -> [String] { ((body?["movies"]?.array ?? []) + (body?["shows"]?.array ?? [])).compactMap { $0["ids"]?["imdb"]?.string } }
         func json(_ value: JSON, status: Int = 200) -> HTTPResponse { HTTPResponse(status: status, data: value.serialized()) }
         if path == "/users/me/lists", !post {
-            try? await Task.sleep(for: .milliseconds(1500))   // ds-exception: demora de red simulada (solo modo demo), para ver «Guardar en…» cargando
+            await Task.nap(for: .milliseconds(1500))   // ds-exception: demora de red simulada (solo modo demo), para ver «Guardar en…» cargando
             return lock.withLock {
                 json(.array(traktLists.map { l in
                     ["name": .string(l.name), "ids": ["trakt": .int(l.id), "slug": .string(l.name.lowercased())], "privacy": .string(l.privacy),
@@ -291,6 +291,27 @@ extension DemoHTTPClient {
                 }))
             }
         }
+        return nil
+    }
+}
+
+extension DemoHTTPClient {
+    /// «Porque viste…» de mentira: tu historial, las relacionadas y las sugerencias de Trakt.
+    static func becauseDemo(_ path: String) -> JSON? {
+        func show(_ id: String, _ title: String) -> JSON { ["title": .string(title), "year": 2020, "ids": ["imdb": .string(id), "trakt": 1]] }
+        if path == "/sync/history" {
+            // Vistas hace 2, 5, 9, 16 y 30 días (para «la viste hace…»).
+            let days = [2, 5, 9, 16, 30]
+            return .array(becauseShows.enumerated().map { i, s in
+                let at = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-Double(days[i % days.count]) * 86_400))
+                return ["type": "episode", "show": show(s.0, s.1), "watched_at": .string(at)]
+            })
+        }
+        if path.hasPrefix("/shows/"), path.hasSuffix("/related"), let found = becauseShows.first(where: { path.contains($0.0) }) {
+            return .array(found.2.map { show($0.0, $0.1) })
+        }
+        if path == "/recommendations/shows" { return .array(becauseShows.flatMap { $0.2 }.prefix(8).map { show($0.0, $0.1) }) }   // «Sugerencias para ti»
+        if path == "/recommendations/movies" { return .array([("tt1375666", "Inception"), ("tt0816692", "Interstellar"), ("tt6751668", "Parasite")].map { show($0.0, $0.1) }) }
         return nil
     }
 }

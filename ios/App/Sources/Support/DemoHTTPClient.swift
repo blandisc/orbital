@@ -34,7 +34,7 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
             if let real = Self.toRealTV(request) {
                 response = try await self.real.send(real)   // `-demo-tv-address`: tu Orbital de la demo es un servidor de verdad
             } else if let fake = try await fake(request) {
-                if Self.netLatency { try? await Task.sleep(for: .milliseconds(Self.slowMs ?? Int.random(in: 80...150))) }
+                if Self.netLatency { await Task.nap(for: .milliseconds(Self.slowMs ?? Int.random(in: 80...150))) }
                 response = fake
             } else {
                 response = try await real.send(request)
@@ -69,7 +69,7 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
             // `-demo-search-slow`: tres complementos que contestan a destiempo (0.8, 1.6 y 2.4 s), para ver la órbita de
             // «Buscando la mejor versión» llenarse como con la red de verdad.
             if Demo.searchSlow, let lane = Demo.slowLanes.firstIndex(where: { url.path.hasPrefix("/\($0)/") }) {
-                if url.path.contains("/stream/") { try? await Task.sleep(for: .milliseconds(800 * (lane + 1))) }   // ds-exception: demora de red simulada (solo modo demo)
+                if url.path.contains("/stream/") { await Task.nap(for: .milliseconds(800 * (lane + 1))) }   // ds-exception: demora de red simulada (solo modo demo)
                 return addon(String(url.path.dropFirst(Demo.slowLanes[lane].count + 1)))
             }
             return addon(url.path)
@@ -80,13 +80,13 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
         if url.host == "api.trakt.tv", Demo.rate, let found = Self.ratingsDemo(url.path) { return HTTPResponse(status: 200, data: found.serialized()) }
         if url.host == "api.trakt.tv", Demo.because, let found = Self.becauseDemo(url.path) {
             // Los relacionados tardan lo que tarda Trakt de verdad (para medir qué tan fluido se siente cambiar de título).
-            if url.path.hasSuffix("/related") { try? await Task.sleep(nanoseconds: 1_200_000_000) }   // ds-exception: demora de red simulada (solo modo demo)
+            if url.path.hasSuffix("/related") { await Task.nap(nanoseconds: 1_200_000_000) }   // ds-exception: demora de red simulada (solo modo demo)
             return HTTPResponse(status: 200, data: found.serialized())
         }
         if url.host == "api.trakt.tv", Demo.trakt, let found = await traktDemo(request) { return found }
         if let found = await guideDemo(request) { return found }   // la guía de la primera vez (`-demo-first-run`)
         if let found = Self.publicDemo(url) { return found }
-        if Demo.rdSlow, url.host == "api.real-debrid.com", url.path.hasSuffix("/user") { try? await Task.sleep(nanoseconds: 3_000_000_000) }   // ds-exception: demora de red simulada (solo modo demo)
+        if Demo.rdSlow, url.host == "api.real-debrid.com", url.path.hasSuffix("/user") { await Task.nap(nanoseconds: 3_000_000_000) }   // ds-exception: demora de red simulada (solo modo demo)
         if let found = DemoCX.realDebrid(request) { return found }   // `-demo-cx`: la copia de tu clave en tus aparatos Apple
         if let found = Self.realDebridDemo(url) { return found }
         if url.host == "torrentio.strem.fun", url.path.contains("/stream/"), let heavy = Self.heavyStreams(keyless: !url.absoluteString.contains("realdebrid")) { return heavy }   // `-demo-heavy` (N5-A)
@@ -140,7 +140,7 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
         guard Demo.isOn, Demo.has("-demo-release-alert") else { return }
         Task {
             guard await ReleaseNotifier.requestPermission() else { return }
-            try? await Task.sleep(for: .seconds(4))
+            await Task.nap(for: .seconds(4))
             await ReleaseNotifier.post([releaseAlert], language: language)
         }
     }
@@ -158,24 +158,6 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
         ("tt11280740", "Severance", [("tt14688458", "Silo"), ("tt2085059", "Black Mirror"), ("tt5753856", "Dark"), ("tt0475784", "Westworld")]),
         ("tt0903747", "Breaking Bad", [("tt3032476", "Better Call Saul"), ("tt5071412", "Ozark"), ("tt2707408", "Narcos"), ("tt0306414", "The Wire")]),
     ]
-
-    static func becauseDemo(_ path: String) -> JSON? {
-        func show(_ id: String, _ title: String) -> JSON { ["title": .string(title), "year": 2020, "ids": ["imdb": .string(id), "trakt": 1]] }
-        if path == "/sync/history" {
-            // Vistas hace 2, 5, 9, 16 y 30 días (para «la viste hace…»).
-            let days = [2, 5, 9, 16, 30]
-            return .array(becauseShows.enumerated().map { i, s in
-                let at = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-Double(days[i % days.count]) * 86_400))
-                return ["type": "episode", "show": show(s.0, s.1), "watched_at": .string(at)]
-            })
-        }
-        if path.hasPrefix("/shows/"), path.hasSuffix("/related"), let found = becauseShows.first(where: { path.contains($0.0) }) {
-            return .array(found.2.map { show($0.0, $0.1) })
-        }
-        if path == "/recommendations/shows" { return .array(becauseShows.flatMap { $0.2 }.prefix(8).map { show($0.0, $0.1) }) }   // «Sugerencias para ti»
-        if path == "/recommendations/movies" { return .array([("tt1375666", "Inception"), ("tt0816692", "Interstellar"), ("tt6751668", "Parasite")].map { show($0.0, $0.1) }) }
-        return nil
-    }
 
     /// TMDB de mentira (`-demo-tmdb`): cualquier título es el 1; su ficha trae reparto (con caras de metahub), tráiler, saga,
     /// recomendaciones y dónde verlo; una persona trae su biografía y su trabajo.

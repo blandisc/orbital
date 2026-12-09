@@ -139,7 +139,7 @@ struct TitleView: View {
         // Lo de abajo, cuando la ficha ya llegó (ver `belowFold`). Solo la ficha de una columna lo usa: en la ancha (iPad, Mac)
         // prenderlo volvía a armar la ficha entera a los 0.3 s sin cambiar nada a la vista.
         .task(id: sizeClass == .regular && !duoStand) {   // el Duo de pie va en una columna (y antes se quedaba sin episodios)
-            guard sizeClass != .regular || duoStand, !belowFold, (try? await Task.sleep(for: .seconds(DesignTokens.Motion.slow))) != nil else { return }
+            guard sizeClass != .regular || duoStand, !belowFold, (await Task.nap(for: .seconds(DesignTokens.Motion.slow))) != nil else { return }
             belowFold = true
         }
         .task { await model.loadExtras(); if model.extras != nil { Perf.mark("title.extras") } }     // la ficha rica: elenco con foto, saga, tráiler, frase y detalles (TMDB)

@@ -215,7 +215,7 @@ public final class TitleModel: ObservableModel {
         let once = Once()
         return await withCheckedContinuation { (done: CheckedContinuation<T?, Never>) in
             Task { let value = await task.value; if once.claim() { done.resume(returning: value) } }
-            Task { try? await Task.sleep(for: .seconds(seconds)); if once.claim() { done.resume(returning: nil) } }
+            Task { await Task.nap(for: .seconds(seconds)); if once.claim() { done.resume(returning: nil) } }
         }
     }
 

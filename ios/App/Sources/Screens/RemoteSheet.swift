@@ -155,7 +155,7 @@ struct RemoteSheet: View {
             return
         }
         settling = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(DS.Remote.heightSettle * 1_000_000_000))
+            await Task.nap(nanoseconds: UInt64(DS.Remote.heightSettle * 1_000_000_000))
             guard !Task.isCancelled else { return }
             withAnimation(DS.Motion.smooth(reduceMotion)) {
                 if let measuredCompact { compactHeight = measuredCompact }
@@ -221,7 +221,7 @@ struct RemoteSheet: View {
     private func collapseLater() {
         collapsing?.cancel()
         collapsing = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(DS.Remote.replyStays * 1_000_000_000))
+            await Task.nap(nanoseconds: UInt64(DS.Remote.replyStays * 1_000_000_000))
             guard !Task.isCancelled else { return }
             collapse()
         }
@@ -235,7 +235,7 @@ struct RemoteSheet: View {
         lastAnswer = answered.flatMap { $0.isEmpty ? nil : $0.trimmingCharacters(in: CharacterSet(charactersIn: ".")) }
         guard lastAnswer != nil else { return }
         collapsing = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(DS.Remote.answerHintStays * 1_000_000_000))
+            await Task.nap(nanoseconds: UInt64(DS.Remote.answerHintStays * 1_000_000_000))
             guard !Task.isCancelled else { return }
             withAnimation(DS.Motion.base(reduceMotion)) { lastAnswer = nil }
         }
@@ -590,7 +590,7 @@ struct RemoteSheet: View {
         .task(id: text) {
             // Mientras escribes, la TV lo va enseñando: el campo de la TV se reemplaza entero con lo que hay aquí (antes se
             // mandaban letras sueltas y si la TV ya tenía algo, se pegaba: «dune» + «x» = «dunex»).
-            try? await Task.sleep(nanoseconds: DS.Remote.typeDebounce)
+            await Task.nap(nanoseconds: DS.Remote.typeDebounce)
             guard !Task.isCancelled, text != sentText else { return }
             sentText = text
             await model.type(text, submit: false, replace: true)

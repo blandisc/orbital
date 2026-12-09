@@ -18,7 +18,7 @@ extension PlayerScreen {
         #if DEBUG
         // Solo en pruebas: `-demo-framed` hace como si el video trajera franjas 4:3 pintadas, para tocar ↺ de verdad.
         if Demo.isOn, Demo.has("-demo-framed") {
-            guard (try? await Task.sleep(for: DS.Timing.pictureBarsGap)) != nil else { return }
+            guard (await Task.nap(for: DS.Timing.pictureBarsGap)) != nil else { return }
             withAnimation(DS.Motion.spring(reduceMotion)) { pictureAspect = 4.0 / 3.0; framing.framedToast = !landscape }
             if !landscape { hideFramedToastLater() }
             return
@@ -26,7 +26,7 @@ extension PlayerScreen {
         #endif
         var samples: [PictureBars.Sides] = []
         for _ in 0..<DS.Timing.pictureBarsTries {
-            guard (try? await Task.sleep(for: DS.Timing.pictureBarsGap)) != nil else { return }
+            guard (await Task.nap(for: DS.Timing.pictureBarsGap)) != nil else { return }
             let engine = holder.engine
             guard appActive, holder.model.phase == .playing, holder.model.snapshot.state == .playing, engine.showsVideo,
                   let frameAspect = engine.videoAspect,

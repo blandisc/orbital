@@ -137,13 +137,13 @@ struct Mosaic: View {
             #if DEBUG
             if Demo.noIdle { return }
             #endif
-            guard (try? await Task.sleep(nanoseconds: DS.Timing.mosaicIdle)) != nil else { return }
+            guard (await Task.nap(nanoseconds: DS.Timing.mosaicIdle)) != nil else { return }
             // Mientras sigue la inercia o el dedo está encima, no es «quieto».
             if !Task.isCancelled, !inertia.isRunning, !dragging { withAnimation(DS.Motion.enter(reduceMotion)) { runtime.goAmbient() } }
         }
         .task(id: aliveToken) {
             guard runtime.mode == .focus, !reduceMotion, let id = runtime.focus else { return }
-            guard (try? await Task.sleep(nanoseconds: DS.Timing.mosaicAlive)) != nil else { return }
+            guard (await Task.nap(nanoseconds: DS.Timing.mosaicAlive)) != nil else { return }
             if !Task.isCancelled, runtime.mode == .focus, runtime.focus == id { runtime.aliveTileID = runtime.current.map { "\($0.imdb)" } }
         }
         .task(id: runtime.mode) {
@@ -154,7 +154,7 @@ struct Mosaic: View {
             withAnimation(.linear(duration: DS.Mosaic.driftTick)) { runtime.driftTick(DS.Mosaic.driftTick, speeds: driftSpeeds) }
             var last = Date()
             while !Task.isCancelled {
-                guard (try? await Task.sleep(nanoseconds: DS.Timing.mosaicDrift)) != nil else { break }
+                guard (await Task.nap(nanoseconds: DS.Timing.mosaicDrift)) != nil else { break }
                 let now = Date(); let dt = now.timeIntervalSince(last); last = now
                 withAnimation(.linear(duration: DS.Mosaic.driftTick)) { runtime.driftTick(dt, speeds: driftSpeeds) }
             }

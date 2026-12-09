@@ -130,7 +130,7 @@ public final class ReleaseAlerts {
             let once = Once()
             let job = Task { let value = await work(); if once.claim() { done.resume(returning: value) } }
             Task {
-                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                await Task.nap(nanoseconds: UInt64(seconds * 1_000_000_000))
                 if once.claim() { job.cancel(); done.resume(returning: nil) }
             }
         }

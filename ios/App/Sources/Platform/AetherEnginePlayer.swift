@@ -102,7 +102,7 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
             // versión quedaba tachada aunque sirviera; 3 dic 2026).
             proxyTimedOut = false
             let limit = Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: UInt64(Self.proxyOpenLimit * 1_000_000_000))
+                await Task.nap(nanoseconds: UInt64(Self.proxyOpenLimit * 1_000_000_000))
                 guard !Task.isCancelled, let self, self.loads == mine else { return }
                 self.proxyTimedOut = true
                 self.engine.stop()
@@ -272,7 +272,7 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
             for _ in 0..<PlayerTiming.stillAttempts where buffer == nil {
                 let time = player.rate == 0 ? item.currentTime() : output.itemTime(forHostTime: CACurrentMediaTime())
                 if time.isNumeric { buffer = output.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil) }
-                if buffer == nil { try? await Task.sleep(nanoseconds: PlayerTiming.stillRetry) }
+                if buffer == nil { await Task.nap(nanoseconds: PlayerTiming.stillRetry) }
             }
         } else if let layer = Self.sampleBufferLayer() {
             // La vía propia del motor (MKV y lo que AVPlayer no abre): el cuadro que la capa tiene puesto.
@@ -320,7 +320,7 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
         nativeRendering?.cancel()
         guard active else { engine.setNativeSubtitleRendering(false); return }
         nativeRendering = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: PlayerTiming.pipSubtitleDelay)
+            await Task.nap(nanoseconds: PlayerTiming.pipSubtitleDelay)
             guard let self, !Task.isCancelled, self.engine.pictureInPictureActive else { return }
             self.engine.setNativeSubtitleRendering(true)
         }
@@ -465,7 +465,7 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
     private func advances(from: Double) async -> Bool {
         let until = Date().addingTimeInterval(Self.frozenAdvanceWait)
         while Date() < until {
-            try? await Task.sleep(for: Self.frozenAdvancePoll)
+            await Task.nap(for: Self.frozenAdvancePoll)
             if case .error = engine.state { return false }
             if engine.state == .playing, !engine.isBuffering, engine.currentTime > from + 0.4 { return true }
         }
@@ -492,7 +492,7 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
         } catch { return false }
         // Ya abrió: un momento para que el primer cuadro llegue a la pantalla. Si tocaste play mientras, suena ya, sin esa espera
         // (Fernando, 25 nov 2026: «al volver a la app, tocar play debe reproducir de inmediato»).
-        if rearmIntent != true { try? await Task.sleep(nanoseconds: PlayerTiming.firstFrameSettle) }
+        if rearmIntent != true { await Task.nap(nanoseconds: PlayerTiming.firstFrameSettle) }
         if case .error = engine.state { return false }
         // Lo que tocaste mientras se rearmaba manda (antes se pausaba siempre al terminar y el play se perdía: había que tocar
         // dos veces).

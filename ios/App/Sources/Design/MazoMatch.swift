@@ -179,7 +179,7 @@ struct MatchDeck: View {
         // Capturas a medio arrastre: la de arriba se queda inclinada hacia «Guardar» con su sello y el botón encendido.
         .task(id: width) {
             guard Demo.isOn, Demo.has("-demo-deck-pull"), width > 0, let s = cards.first else { return }
-            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }   // ds-exception: guion de capturas, solo en DEBUG (Demo)
+            guard (await Task.nap(for: .seconds(1))) != nil else { return }   // ds-exception: guion de capturas, solo en DEBUG (Demo)
             dragID = s.imdb; drag = CGSize(width: width * DS.Match.threshold * 0.85, height: 0)   // ds-exception: Demo, a medio camino del umbral
             let p = progress(drag); pull?.set(p.toward, p.amount)
         }
@@ -282,7 +282,7 @@ struct MatchDeck: View {
             if reduceMotion {
                 pull?.set(toward, 1)
                 withAnimation(DS.Motion.fade) { fading = true; leaving = s.imdb }
-                try? await Task.sleep(for: DS.Match.flyOut)
+                await Task.nap(for: DS.Match.flyOut)
                 guard !Task.isCancelled else { return }
             } else {
                 if from == .zero {   // desde un botón: primero se inclina y enseña el sello, como al arrastrar
@@ -292,14 +292,14 @@ struct MatchDeck: View {
                     case .up: CGSize(width: 0, height: -height * DS.Match.threshold)
                     }
                     withAnimation(DS.Motion.base(reduceMotion)) { drag = hint; pull?.set(toward, 1) }
-                    try? await Task.sleep(for: DS.Match.flyOut)
+                    await Task.nap(for: DS.Match.flyOut)
                     guard !Task.isCancelled else { return }
                 }
                 let start = from == .zero ? drag : from
                 let target = away(direction, from: start, velocity: velocity)
                 let time = throwTime(from: start, to: target, velocity: velocity)
                 withAnimation(DS.Motion.fling(reduceMotion, duration: time)) { drag = target; leaving = s.imdb }
-                try? await Task.sleep(for: .seconds(time))
+                await Task.nap(for: .seconds(time))
                 guard !Task.isCancelled else { return }
             }
             pull?.set(nil, 0)   // la carta se queda fuera (o fundida) hasta que el mazo la quita

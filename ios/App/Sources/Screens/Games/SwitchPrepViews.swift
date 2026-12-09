@@ -63,7 +63,7 @@ extension GamesCatalog {
                 var all = self.games.compactMap(\.prep).filter { $0.id != id }
                 all.append(SwitchPrep(id: id, title: title, state: state, progress: progress))
                 self.applyPreps(all)
-                try? await Task.sleep(for: DS.Games.demoDownloadStep)
+                await Task.nap(for: DS.Games.demoDownloadStep)
             }
         }
     }

@@ -477,7 +477,7 @@ public final class HomeModel: ObservableModel {
         // primera mande la segunda antes de tiempo (y su «Deshacer» ya no servía; revisión del 28 nov 2026).
         let token = UUID()
         undoable[item.metaID] = (index, item, token)
-        if undoWindow > .zero { try? await Task.sleep(for: undoWindow) }
+        if undoWindow > .zero { await Task.nap(for: undoWindow) }
         guard undoable[item.metaID]?.2 == token else { return }   // lo deshiciste (o la quitaste otra vez): esta no manda nada
         undoable[item.metaID] = nil
         await services.watch.dismissContinue(metaID: item.metaID, newEpisode: item.isNew == true ? item.videoID : nil)

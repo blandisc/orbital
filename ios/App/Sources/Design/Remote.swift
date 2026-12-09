@@ -85,7 +85,7 @@ struct TouchPad: View {
         onAction(action)
         flash = action
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(DesignTokens.Motion.fast))
+            await Task.nap(for: .seconds(DesignTokens.Motion.fast))
             if flash == action { withAnimation(DS.Motion.fade) { flash = nil } }
         }
     }
@@ -371,7 +371,7 @@ struct RemoteScrubber: View {
         .onChange(of: position) { _, now in if let landing, abs(now - landing) < DS.Remote.scrubLanded { self.landing = nil } }
         .task(id: landing) {   // si la TV no llega (no pudo brincar), a los pocos segundos vuelve a lo de verdad
             guard landing != nil else { return }
-            try? await Task.sleep(for: .seconds(DS.Remote.scrubLandingWait))
+            await Task.nap(for: .seconds(DS.Remote.scrubLandingWait))
             if !Task.isCancelled { landing = nil }
         }
         .dsFeedback(.selection, trigger: target.map { Int($0 / 60) })

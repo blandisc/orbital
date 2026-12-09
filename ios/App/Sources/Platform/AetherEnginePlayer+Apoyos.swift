@@ -65,7 +65,7 @@ enum EnginePrewarm {
         let key = url.absoluteString
         guard running[key] != nil else { return }
         let deadline = Date().addingTimeInterval(settleSeconds)
-        while running[key] != nil, Date() < deadline { try? await Task.sleep(nanoseconds: PlayerTiming.prewarmPoll) }
+        while running[key] != nil, Date() < deadline { await Task.nap(nanoseconds: PlayerTiming.prewarmPoll) }
         if let late = running.removeValue(forKey: key) { late.cancel() }
     }
 }

@@ -58,7 +58,7 @@ import UserNotifications
             Task { @MainActor in self.engineFinished(data, error) }
         })
         // El anuncio tarda un instante: desde aquí Fer ya puede ir a Ajustes.
-        Task { try? await Task.sleep(for: .seconds(1)); if self.step == .starting { self.step = .waitingForSettings; self.refreshTask() } }
+        Task { await Task.nap(for: .seconds(1)); if self.step == .starting { self.step = .waitingForSettings; self.refreshTask() } }
     }
 
     func cancel() {
@@ -126,7 +126,7 @@ import UserNotifications
         ticker?.cancel()
         ticker = Task { @MainActor in
             while !Task.isCancelled, let task = self.task, task.progress.completedUnitCount < Self.seconds - 1 {
-                try? await Task.sleep(for: .seconds(1))
+                await Task.nap(for: .seconds(1))
                 if Task.isCancelled { return }
                 self.task?.progress.completedUnitCount += 1
             }
@@ -166,7 +166,7 @@ import UserNotifications
     private func runDemo(_ mode: String) {
         Task { @MainActor in
             @MainActor func wait(_ seconds: Double) async -> Bool {
-                try? await Task.sleep(for: .seconds(seconds))
+                await Task.nap(for: .seconds(seconds))
                 return step.isRunning
             }
             guard await wait(1.2) else { return }

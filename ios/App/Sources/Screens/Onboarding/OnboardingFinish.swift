@@ -135,6 +135,6 @@ struct OnboardingDone: View {
     private func go() {
         guard !reduceMotion else { return finish() }
         withAnimation(DS.Motion.enter(reduceMotion)) { grow = true }
-        Task { try? await Task.sleep(for: .seconds(DesignTokens.Motion.enter)); finish() }
+        Task { await Task.nap(for: .seconds(DesignTokens.Motion.enter)); finish() }
     }
 }

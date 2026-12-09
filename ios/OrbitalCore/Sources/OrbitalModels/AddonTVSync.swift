@@ -106,7 +106,7 @@ public final class AddonTVSync: ObservableModel {
         var saved = state; saved.pending = true; state = saved
         debounce?.cancel()
         debounce = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(700))
+            await Task.nap(for: .milliseconds(700))
             guard !Task.isCancelled else { return }
             await self?.refresh()
         }

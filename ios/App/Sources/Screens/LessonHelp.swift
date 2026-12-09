@@ -20,7 +20,7 @@ struct LessonScreen: View {
                        },
                        act: { destination in
                            Task {
-                               try? await Task.sleep(for: DS.Motion.tabSettle)
+                               await Task.nap(for: DS.Motion.tabSettle)
                                if route.inSettings, Self.settingsDestinations.contains(destination) { env.ui.backToSettings = destination }
                                else { env.open(destination) }
                            }

@@ -122,15 +122,15 @@ struct ListsView: View {
         #if DEBUG
         guard Demo.isOn else { return }
         if let id = Demo.shelf {
-            try? await Task.sleep(for: .seconds(3))   // Demo: espera a que carguen las capturas
+            await Task.nap(for: .seconds(3))   // Demo: espera a que carguen las capturas
             proxy.scrollTo(id, anchor: .top)
         }
         if let name = Demo.section, let section = CollectionSection.allCases.first(where: { "\($0)" == name }) {
-            try? await Task.sleep(for: .seconds(3))   // Demo: espera a que carguen las capturas
+            await Task.nap(for: .seconds(3))   // Demo: espera a que carguen las capturas
             position.scrollTo(id: section, anchor: .top)
         }
         if let open = Demo.collection?.split(separator: ":"), open.count == 2 {
-            try? await Task.sleep(for: .seconds(2))   // Demo: espera a que carguen las capturas
+            await Task.nap(for: .seconds(2))   // Demo: espera a que carguen las capturas
             demoCollection = CollectionRoute(kind: open[0] == "genre" ? .genre : .season, id: String(open[1]))
         }
         #endif
@@ -263,7 +263,7 @@ struct ListsView: View {
         }
         .navigationDestination(for: CollectionRoute.self) { route in CollectionGridView(collections: collections, route: route) }
         .navigationDestination(item: $demoCollection) { route in CollectionGridView(collections: collections, route: route) }
-        .navigationDestination(item: $openSaga) { TitleView(route: $0) }
+        .openingTitles(item: $openSaga)
         .task { await collections.model.loadMyList() }
         .task { await env.repisa.loadWeekly() }   // «Esta semana» (la tabla, una vez al día)
         // El cambio de turno con Explorar abierto (12:00 y 19:00): Temporada, Para hoy y Descubre traen las del turno nuevo sin
@@ -552,25 +552,11 @@ struct ListsView: View {
     }
 
     // MARK: estantes
-    /// De dónde viene una fila general: lo de Trakt (recomendadas, tendencias, populares), un complemento (sus catálogos), o
-    /// tu Orbital. Lo popular de Cinemeta que todavía manda la consola va sin sello.
-    private func shelfSource(_ plan: ShelfPlan) -> ListSource? {
-        switch plan.id {
-        case "recs", "trend", "popular", "mine", "watchlist": return .trakt
-        case "cinemeta": return nil
-        default:
-            if plan.id.hasPrefix("list:") { return .trakt }
-            if plan.id.hasPrefix("addon:") || plan.list.source == ForYouList.addonSource { return .addon }
-            if plan.list.source == ListSource.criticsOrigin { return .critics }   // «Aprobadas por la crítica», de la consola
-            return model.source == .console ? .orbital : nil
-        }
-    }
-
     private func shelf(_ plan: ShelfPlan, index: Int = 0) -> some View {
         let items = model.items(for: plan)
         // El porqué arriba del título (como una revista).
         return Shelf(title: shelfTitle(plan),
-                     route: ShelfRoute(id: plan.id), loading: model.isLoading(shelf: plan) && items.isEmpty, source: shelfSource(plan), eyebrow: shelfMeta(plan)) {
+                     route: ShelfRoute(id: plan.id), loading: model.isLoading(shelf: plan) && items.isEmpty, source: Self.shelfSource(plan, console: model.source == .console), eyebrow: shelfMeta(plan)) {
             ForEach(items) { s in
                 PlanPoster(suggestion: s, plan: plan, model: model, style: plan.style, badge: model.badges[s.imdb], entrada: ForYouBand.entrada(plan, index: index))
                     .simultaneousGesture(TapGesture().onEnded { Task { await env.services.forYou.noteRelevance { $0.tap() } } })   // RS-A: tocaste una
@@ -601,11 +587,3 @@ struct ListsView: View {
     }
 }
 
-
-extension ListsView {
-    /// NM-A (3 dic 2026): el nombre una sola vez, sobre el arte. Abajo, lo que sirve: «T2 E6 · Episodio nuevo».
-    static func newCaption(_ s: Suggestion, reason: Text) -> Text {
-        guard let next = s.next else { return reason }
-        return Text("T\(next.season) E\(next.episode) · \(reason)")
-    }
-}

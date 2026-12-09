@@ -162,7 +162,7 @@ public final class PlayerModel: ObservableModel {
     let episodeLabel: @Sendable (Int, Int) -> String
     let localEpisode: (@Sendable (_ metaID: String, _ videoID: String) async -> LocalEpisode?)?
 
-    private var consuming: Task<Void, Never>?
+    var consuming: Task<Void, Never>?
     var transition: Task<Void, Never>?
     var failedSources = Set<Int>()
     /// El último aviso de Torrentio de este video (su «RD error» o su video de «descargando»): por qué falló, en palabras (R5).
@@ -220,7 +220,7 @@ public final class PlayerModel: ObservableModel {
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             let once = Once()
             Task { await task.value; if once.claim() { done.resume() } }
-            Task { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)); if once.claim() { done.resume() } }
+            Task { await Task.nap(nanoseconds: UInt64(seconds * 1_000_000_000)); if once.claim() { done.resume() } }
         }
     }
 
@@ -452,7 +452,7 @@ public final class PlayerModel: ObservableModel {
             // siempre justo después de un cambio de versión; la siguiente sí abría). Se intenta la misma otra vez, no se descarta.
             if loadError is CancellationError, mine == generation, !closing {
                 Self.note("la carga se canceló al cerrar la anterior: otra vez la misma")
-                try? await Task.sleep(for: .milliseconds(400))
+                await Task.nap(for: .milliseconds(400))
                 guard mine == generation, !closing else { return }
                 do { try await loadVideo(url, at: start); return } catch { loadError = error }
             }
@@ -534,7 +534,7 @@ public final class PlayerModel: ObservableModel {
     /// sin botón aunque la intro llegara minutos después (las de Game of Thrones empiezan pasados los 7 min).
     var segmentRetryDelays: [Double] = [2, 5, 15, 30, 60, 120]
     /// Cómo se espera entre reintentos (las pruebas lo controlan con un disparador: sin relojes ni esperas de tiempo).
-    var segmentRetryWait: @Sendable (Double) async -> Void = { try? await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000)) }
+    var segmentRetryWait: @Sendable (Double) async -> Void = { await Task.nap(nanoseconds: UInt64($0 * 1_000_000_000)) }
 
     /// La ficha traducida a tu idioma (la pide la pantalla con el traductor de la app): los nombres de los episodios en
     /// «Siguiente episodio» salen igual que en la ficha de la serie, no en inglés. Sin ella, la original.
@@ -542,26 +542,6 @@ public final class PlayerModel: ObservableModel {
 
     /// El siguiente episodio y su «T5 E3», calculados al abrir (para el botón «Siguiente» de los controles).
     public private(set) var nextUp: (videoID: String, label: String)? { didSet { if oldValue?.videoID != nextUp?.videoID || oldValue?.label != nextUp?.label { changed() } } }
-
-    // MARK: cierre
-    /// Cierra el reproductor y guarda dónde te quedaste. Se puede llamar varias veces: solo la primera hace algo.
-    public func close() async {
-        guard !closing, phase != .closed else { return }
-        closing = true
-        generation += 1                       // cualquier carga o cambio de episodio en curso queda sin efecto
-        transition?.cancel(); pendingRecovery = nil   // ni «otra versión» ni «volver a pedirlo» siguen por detrás
-        consuming?.cancel(); consuming = nil
-        let finished = (reachedEnd && endIsReal) || LibraryRules.finished(position: snapshot.position, duration: snapshot.duration, kind: request?.kind)
-        // Primero se calla (la pantalla ya se fue); guardar en la red puede tardar.
-        await engine.pause()
-        await engine.stop()                   // ya: guardar en la red puede tardar y una carga a medias no debe abrirse mientras tanto
-        if !finalReported { await report(.stopped(finished: finished)) }
-        phase = .closed
-        await engine.stop()
-    }
-
-    /// Al pasar a segundo plano: se guarda ya (iOS puede suspender la app).
-    public func appDidEnterBackground() async { if hasPlayed, phase != .closed, !closing { await report(.background) } }
 
     // MARK: volver de segundo plano
     /// Volviendo de segundo plano: «Reconectando…» en vez de una pantalla negra, hasta que el video vuelve a avanzar.

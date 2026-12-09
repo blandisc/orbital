@@ -216,7 +216,7 @@ struct HomeView: View {
             .buttonStyle(.plain).accessibilityIdentifier("home-all-continue")
             ForEach(continuing.prefix(limit)) { item in
                 Button { env.ui.playerSource = PlayerZoomID(metaID: item.metaID, slot: "continue"); Task { await env.play(item) } } label: {
-                    BoardRow(title: titleName(item.title, id: item.metaID, kind: item.kind), art: item.background ?? item.poster, data: continueData(item), progress: item.progress, fallback: item.background == nil ? nil : item.poster)
+                    BoardRow(title: titleName(item.title, id: item.metaID, kind: item.kind), art: item.background ?? item.poster, data: Self.continueData(env: env, item), progress: item.progress, fallback: item.background == nil ? nil : item.poster)
                         .playerZoomSource(PlayerZoomID(metaID: item.metaID, slot: "continue"))
                 }
                 .buttonStyle(.plain)
@@ -248,7 +248,7 @@ struct HomeView: View {
         .orbitalRefreshable {   // tirar para actualizar, con la luna de Orbital (también en Release: A2, 10 nov)
             await home.model.refresh()
             Task { @MainActor in
-                try? await Task.sleep(for: DS.Motion.tabSettle)   // lo que dura el regreso
+                await Task.nap(for: DS.Motion.tabSettle)   // lo que dura el regreso
                 await because.model.load()
                 await tint.load(currentHero?.wide)
             }
@@ -285,7 +285,7 @@ struct HomeView: View {
         .task {
             // De vuelta a la pestaña: primero termina el salto de la barra (recargar a la par lo trababa) y luego se refresca.
             if appeared {
-                try? await Task.sleep(for: DS.Motion.tabSettle)
+                await Task.nap(for: DS.Motion.tabSettle)
                 guard !Task.isCancelled else { return }
             }
             appeared = true
@@ -428,7 +428,7 @@ struct HomeView: View {
         // Al cambiar el tamaño de la ventana el carrusel se quedaba a medio camino entre dos portadas (se asomaba el «Ver» de
         // la siguiente junto al panel, Mac, 22 nov 2026): ya quieta la ventana, vuelve a acomodarse en la que estabas.
         .task(id: WindowMetrics.column.width) {
-            guard let slot = heroSlot, (try? await Task.sleep(for: DS.HomeHero.resizeSettle)) != nil else { return }
+            guard let slot = heroSlot, (await Task.nap(for: DS.HomeHero.resizeSettle)) != nil else { return }
             heroSlot = nil
             await Task.yield()
             heroSlot = slot
@@ -456,7 +456,7 @@ struct HomeView: View {
                             env.ui.playerSource = PlayerZoomID(metaID: item.metaID, slot: "continue")
                             Task { await env.play(item) }
                         } label: {
-                            StillCard(title: titleName(item.title, id: item.metaID, kind: item.kind), art: item.still, data: continueData(item), progress: item.progress,
+                            StillCard(title: titleName(item.title, id: item.metaID, kind: item.kind), art: item.still, data: Self.continueData(env: env, item), progress: item.progress,
                                       width: HomeBoard.duo ? HomeBoard.duoCardWidth : DS.Poster.stillWidth, fallback: item.background ?? item.poster)
                                 .playerZoomSource(PlayerZoomID(metaID: item.metaID, slot: "continue"))
                         }
@@ -561,21 +561,6 @@ struct HomeView: View {
         }
     }
 
-    /// «T2 E5 · quedan 20 min»; «Nuevo · T38 E5» si ibas al día y ya salió el episodio que sigue.
-    private func continueData(_ item: HomeItem) -> [String] {
-        let facts = progressFact(season: item.season, episode: item.episode, leftMinutes: item.leftMinutes, language: env.language).components(separatedBy: " · ")
-        // R3 y PT11 (4 nov 2026): lo que pediste a Real-Debrid y todavía baja: «Bajando en la nube · 42 % · T1 E2», como en
-        // todos lados (nunca «Bajando · 42 %» suelto).
-        let requests = env.services.debridRequests
-        requests.track()
-        if let request = requests.request(metaID: item.metaID, videoID: item.videoID), request.state.isActive {
-            // El estado primero: si no cabe todo, `DataLine` suelta el episodio, no el avance.
-            return [DebridRequestWords.title(request) { Strings.tr($0, language: env.services.appSettings.uiLanguage) }, facts.first].compactMap { $0 }
-        }
-        guard item.isNew == true else { return facts }
-        return [Strings.tr("Nuevo", language: env.services.appSettings.uiLanguage)] + facts
-    }
-
     /// «Seguir viendo» completo: todo (el carrusel solo trae los últimos), en piezas anchas con su avance.
     private func allContinue(_ model: HomeModel) -> some View {
         let kept = model.continueWatching.filter { continueKind.isEmpty || $0.kind == continueKind }
@@ -584,7 +569,7 @@ struct HomeView: View {
             LazyVGrid(columns: DS.Poster.pairColumns(spacing: DS.Space.s2, wideMin: DS.Poster.stillWideMin), spacing: DS.Space.s4) {
                 ForEach(shown) { item in
                     TitleNavigationLink(route: route(item)) {
-                        StillCard(title: titleName(item.title, id: item.metaID, kind: item.kind), art: item.background ?? item.poster, data: continueData(item),
+                        StillCard(title: titleName(item.title, id: item.metaID, kind: item.kind), art: item.background ?? item.poster, data: Self.continueData(env: env, item),
                                   progress: item.progress, width: nil, fallback: item.background == nil ? nil : item.poster)
                     }
                     .buttonStyle(.plain)

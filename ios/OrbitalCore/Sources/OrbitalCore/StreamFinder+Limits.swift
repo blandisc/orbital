@@ -27,7 +27,7 @@ enum Deadline {
     static func within<T: Sendable>(_ seconds: TimeInterval, or fallback: T, _ work: @escaping @Sendable () async -> T) async -> T {
         let once = Once<T>()
         let worker = Task { once.resume(await work()) }
-        let timer = Task { try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000)); once.resume(fallback) }
+        let timer = Task { await Task.nap(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000)); once.resume(fallback) }
         let value = await withTaskCancellationHandler {
             await withCheckedContinuation { once.attach($0) }
         } onCancel: { once.resume(fallback) }

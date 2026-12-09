@@ -174,7 +174,7 @@ public enum ResumeWait {
         return await withCheckedContinuation { (done: CheckedContinuation<T?, Never>) in
             gate.set(done)
             Task { gate.finish(await task.value) }
-            Task { if seconds > 0 { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }; gate.finish(nil) }
+            Task { if seconds > 0 { await Task.nap(nanoseconds: UInt64(seconds * 1_000_000_000)) }; gate.finish(nil) }
         }
     }
 

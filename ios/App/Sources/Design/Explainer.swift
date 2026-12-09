@@ -113,7 +113,7 @@ struct DebridFlowStrip: View {
         .task(id: reduceMotion) {
             guard !reduceMotion else { return }
             while !Task.isCancelled {
-                guard (try? await Task.sleep(for: DS.Explainer.step)) != nil else { break }
+                guard (await Task.nap(for: DS.Explainer.step)) != nil else { break }
                 withAnimation(DS.Motion.spring(reduceMotion)) { step = (step + 1) % steps.count }
             }
         }

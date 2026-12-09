@@ -68,7 +68,7 @@ public final class TorrentioSettingsModel: ObservableModel {
     public func scheduleProbe(now: Bool = false) {
         probing?.cancel()
         probing = Task { [weak self] in
-            if !now { try? await Task.sleep(for: Self.settle) }
+            if !now { await Task.nap(for: Self.settle) }
             guard !Task.isCancelled else { return }
             await self?.runProbe()
         }

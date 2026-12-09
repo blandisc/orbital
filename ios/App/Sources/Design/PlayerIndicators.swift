@@ -222,10 +222,10 @@ struct SpeedLockBadge: View {
         guard !reduce else { return .opacity }
         return .asymmetric(
             insertion: .scale(scale: DS.PlayerPanel.speedBadgeBirth, anchor: .leading).combined(with: .opacity)
-                .animation(.spring(duration: DesignTokens.Motion.base, bounce: DS.PlayerPanel.speedLockPop)),
+                .animation(DS.Motion.badgeIn),
             removal: .scale(scale: DS.PlayerPanel.speedBadgeBirth, anchor: .leading).combined(with: .opacity)
                 .combined(with: .offset(x: -DS.Space.s2))
-                .animation(.easeIn(duration: DesignTokens.Motion.fast)))
+                .animation(DS.Motion.badgeOut))
     }
 
     var body: some View {
@@ -250,10 +250,10 @@ struct SpeedLockBadge: View {
         .task {
             // Si vuelve a salir para quitarlo (el aviso se había ido), el candado ya estaba puesto: no repite su entrada.
             guard !reduceMotion, !unlocking else { drawn = true; landed = true; return }
-            try? await Task.sleep(for: .milliseconds(16))   // un cuadro: que la insignia exista antes de dibujar
-            withAnimation(.easeOut(duration: DesignTokens.Motion.base)) { drawn = true }
-            try? await Task.sleep(for: .seconds(DesignTokens.Motion.fast * 0.6))
-            withAnimation(.spring(duration: DesignTokens.Motion.base, bounce: 0.45)) { landed = true }
+            await Task.yield()   // que la insignia exista antes de dibujar
+            withAnimation(DS.Motion.ringDraw) { drawn = true }
+            await Task.nap(for: .seconds(DesignTokens.Motion.fast * 0.6))
+            withAnimation(DS.Motion.lockLand) { landed = true }
         }
     }
 }

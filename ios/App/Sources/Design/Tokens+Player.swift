@@ -183,7 +183,7 @@ extension DS {
         static let speedRingWidth: CGFloat = 1.5, speedRingGlow: CGFloat = 1, speedTrack: Double = 0.5,   // más sutil (Fernando, 4 dic 2026)
              speedLockPop: Double = 0.25,
              /// Cuánto crece la insignia mientras el candado se abre (vuelve a 1 al soltar o al quitarse el ×2).
-             speedLockOpenScale: CGFloat = 1.08, speedLockTilt: Double = -12, speedLockDrop: CGFloat = 1.35, speedBadgeBirth: CGFloat = 0.3, speedFollowScale: CGFloat = 0.96
+             speedLockOpenScale: CGFloat = 1.08, speedLockTilt: Double = -12, speedLockDrop: CGFloat = 1.35, speedBadgeBirth: CGFloat = 0.3, lockLandBounce: Double = 0.4, speedFollowScale: CGFloat = 0.96
         /// La insignia del candado: un círculo de vidrio aparte que sale de la cápsula al fijarse (se funde de vuelta al quitarlo);
         /// su tinte turquesa; cuánto crece la cápsula al aparecer (sale de arriba) y el aire que separa la insignia.
         static let speedBadge: CGFloat = 36, speedAppearScale: CGFloat = 0.82, speedAppearDrop: CGFloat = 10
@@ -338,4 +338,21 @@ extension DS {
         static let mosaicIdle = UInt64(DesignTokens.Mosaic.idleSeconds * 1e9), mosaicAlive = UInt64(DesignTokens.Mosaic.aliveSeconds * 1e9)
         static let mosaicDrift = UInt64(DesignTokens.Mosaic.driftTick * 1e9)
     }
+}
+
+extension DS.Motion {
+    /// La insignia del candado del ×2 (9 dic 2026): nace con rebote y se recoge rápido hacia el «2×»; el aro se dibuja
+    /// suave y el candado cae con un rebote más vivo.
+    static let badgeIn = Animation.spring(duration: DesignTokens.Motion.base, bounce: DS.PlayerPanel.speedLockPop)
+    static let badgeOut = Animation.easeIn(duration: DesignTokens.Motion.fast)
+    static let ringDraw = Animation.easeOut(duration: DesignTokens.Motion.base)
+    static let lockLand = Animation.spring(duration: DesignTokens.Motion.base, bounce: DS.PlayerPanel.lockLandBounce)
+    /// El aviso de pantalla bloqueada: el texto se va primero y la cápsula se cierra un instante después; al desbloquear,
+    /// un salto corto.
+    static let noticeTextOut = Animation.easeOut(duration: DesignTokens.Motion.fast * 0.7)
+    static func noticeClose(_ reduce: Bool, closing: Bool) -> Animation? {
+        reduce ? nil : .spring(duration: DesignTokens.Motion.base, bounce: 0.2).delay(closing ? DesignTokens.Motion.fast * 0.6 : 0)
+    }
+    static func noticeGrow(_ reduce: Bool) -> Animation? { reduce ? nil : .spring(duration: DesignTokens.Motion.base, bounce: 0.3) }
+    static func noticeUnlocked(_ reduce: Bool) -> Animation? { reduce ? nil : .spring(duration: DesignTokens.Motion.base, bounce: DS.PlayerPanel.lockLandBounce) }
 }

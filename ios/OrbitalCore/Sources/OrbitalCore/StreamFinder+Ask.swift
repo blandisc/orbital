@@ -93,7 +93,7 @@ extension StreamFinder {
                 return streams
             }
         }
-        let timer = Task { try? await Task.sleep(nanoseconds: UInt64(budget * 1_000_000_000)); board.budgetPassed() }
+        let timer = Task { await Task.nap(nanoseconds: UInt64(budget * 1_000_000_000)); board.budgetPassed() }
         let snapshot = await withTaskCancellationHandler {
             await board.wait()
         } onCancel: {

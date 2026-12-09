@@ -51,7 +51,7 @@ public actor Localizer {
         }
         guard !saveScheduled else { return }
         saveScheduled = true
-        Task { [weak self] in try? await Task.sleep(nanoseconds: 2_000_000_000); await self?.flush() }   // ds-exception: se juntan las escrituras a disco
+        Task { [weak self] in await Task.nap(nanoseconds: 2_000_000_000); await self?.flush() }   // ds-exception: se juntan las escrituras a disco
     }
 
     private func flush() {

@@ -26,7 +26,11 @@ struct ExploreWeekly: View {
                 }
                 VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
                     ForEach(entries) { entry in
-                        if entry.list.cover == true { SeasonCover(entry: entry) } else { ListEntry(entry: entry) }
+                        if entry.list.cover == true {
+                            SeasonCover(entry: entry, language: env.services.appSettings.uiLanguage, opened: { env.repisa.noteListOpened($0) })
+                        } else {
+                            ListEntry(entry: entry, language: env.services.appSettings.uiLanguage, opened: { env.repisa.noteListOpened($0) })
+                        }
                     }
                 }
             }

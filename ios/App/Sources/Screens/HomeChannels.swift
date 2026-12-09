@@ -188,7 +188,7 @@ struct ChannelsSheet: View {
                 searching = true
                 // Cada tecla cancela la espera anterior: solo se busca cuando dejas de escribir. Una búsqueda cancelada no apaga
                 // la ruedita de la nueva (antes salía «No encontré» con el texto nuevo antes de buscarlo).
-                guard (try? await Task.sleep(for: DS.HomeChannels.searchDelay)) != nil else { return }
+                guard (await Task.nap(for: DS.HomeChannels.searchDelay)) != nil else { return }
                 await model.search(query)
                 if !Task.isCancelled { searching = false }
             }

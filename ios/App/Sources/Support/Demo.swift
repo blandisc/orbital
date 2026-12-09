@@ -399,14 +399,14 @@ struct DemoScroll: ViewModifier {
     func body(content: Content) -> some View {
         if Demo.autoscroll {
             content.scrollPosition($position).task {
-                try? await Task.sleep(for: .seconds(2))   // ds-exception: espera a que la ficha cargue (solo modo demo)
+                await Task.nap(for: .seconds(2))   // ds-exception: espera a que la ficha cargue (solo modo demo)
                 await glide(from: 0, to: 600, seconds: 4)
-                try? await Task.sleep(for: .seconds(1))   // ds-exception: quieta abajo antes de regresar (solo modo demo)
+                await Task.nap(for: .seconds(1))   // ds-exception: quieta abajo antes de regresar (solo modo demo)
                 await glide(from: 600, to: 0, seconds: 3)
             }
         } else if let y = Demo.scroll {
             content.scrollPosition($position).task {
-                try? await Task.sleep(for: .seconds(2))   // ds-exception: espera a que la ficha cargue (solo modo demo)
+                await Task.nap(for: .seconds(2))   // ds-exception: espera a que la ficha cargue (solo modo demo)
                 if y < 0 { position.scrollTo(edge: .bottom) } else { position.scrollTo(y: y) }   // -1: hasta el final
             }
         } else {
@@ -424,8 +424,14 @@ struct DemoScroll: ViewModifier {
             position.scrollTo(y: from + (to - from) * t)            // Al ritmo del reloj, no del sueño: si un cuadro se atrasa, el recorrido no se alarga.
             let next = start.addingTimeInterval(seconds * Double(i) / Double(frames))
             let wait = next.timeIntervalSinceNow
-            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            if wait > 0 { await Task.nap(for: .seconds(wait)) }
         }
     }
 }
 
+/// Los tiempos de las secuencias de demostración del reproductor (`-demo-gesture fastforward-story|lock-story`): solo para
+/// revisarlas cuadro por cuadro en el simulador; no son movimiento de la app.
+enum DemoBeat {
+    static func seconds(_ value: Double) -> Duration { .milliseconds(Int(value * 1000)) }
+    static func milliseconds(_ value: Int) -> Duration { .milliseconds(value) }
+}

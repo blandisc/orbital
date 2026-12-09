@@ -201,7 +201,7 @@ struct DecideView: View {
     /// película»): abrirla mientras la hoja se iba se perdía y solo quedaba Explorar.
     private func go(_ route: TitleRoute) {
         dismiss()
-        Task { try? await Task.sleep(for: DS.Motion.tabSettle); open(route) }
+        Task { await Task.nap(for: DS.Motion.tabSettle); open(route) }
     }
 
     // MARK: «Desliza y guarda»
@@ -449,7 +449,7 @@ struct DecideView: View {
         shuffling = Task {
             if !reduceMotion {
                 leaving = true   // cada cartel lleva su propia animación, escalonada
-                try? await Task.sleep(for: DS.DecideLive.leave)
+                await Task.nap(for: DS.DecideLive.leave)
             }
             guard !Task.isCancelled else { return }
             await m.next()

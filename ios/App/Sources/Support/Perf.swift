@@ -109,7 +109,7 @@ enum BodyCount {
         guard !writing else { return }
         writing = true
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(500))
+            await Task.nap(for: .milliseconds(500))
             writing = false
             let text = counts.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: "\n") + "\n"
             try? Data(text.utf8).write(to: file, options: .atomic)
@@ -216,7 +216,7 @@ extension View {
         let request = tmp.appendingPathComponent("mac-check-request")
         guard let text = try? String(contentsOf: request, encoding: .utf8) else { return }
         FileManager.default.discard(request)
-        try? await Task.sleep(for: .seconds(10))   // que Inicio termine de cargar
+        await Task.nap(for: .seconds(10))   // que Inicio termine de cargar
         for line in text.split(separator: "\n") {
             let words = line.split(separator: " ").map(String.init)
             switch words.first {
@@ -261,7 +261,7 @@ extension View {
         try? Data("listo\n".utf8).write(to: tmp.appendingPathComponent("mac-check-done"))
     }
 
-    private static func wait(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
+    private static func wait(_ seconds: Double) async { await Task.nap(for: .seconds(seconds)) }
 
     /// La ventana fija a ese tamaño (en la Mac, mínimo = máximo); `free` la deja libre otra vez.
     static func resize(_ size: CGSize) {

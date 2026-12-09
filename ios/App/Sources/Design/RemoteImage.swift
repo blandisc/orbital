@@ -62,7 +62,7 @@ struct RemoteImage<Content: View>: View {
         var skip = ImagePipeline.shared.recentlyFailed(url, maxPixel: pixels)   // falló hace poco: primero espera, no la pide ya
         didFail = skip
         for wait in [0] + DS.Timing.imageRetries {
-            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            if wait > 0 { await Task.nap(for: .seconds(wait)) }
             if Task.isCancelled { return }
             if !skip { await attempt(pixels); if loaded != nil || Task.isCancelled { return } }
             skip = false

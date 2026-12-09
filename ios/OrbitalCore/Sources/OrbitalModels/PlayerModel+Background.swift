@@ -220,3 +220,25 @@ extension PlayerModel {
         } catch { return false }
     }
 }
+
+extension PlayerModel {
+    // MARK: cierre
+    /// Cierra el reproductor y guarda dónde te quedaste. Se puede llamar varias veces: solo la primera hace algo.
+    public func close() async {
+        guard !closing, phase != .closed else { return }
+        closing = true
+        generation += 1                       // cualquier carga o cambio de episodio en curso queda sin efecto
+        transition?.cancel(); pendingRecovery = nil   // ni «otra versión» ni «volver a pedirlo» siguen por detrás
+        consuming?.cancel(); consuming = nil
+        let finished = (reachedEnd && endIsReal) || LibraryRules.finished(position: snapshot.position, duration: snapshot.duration, kind: request?.kind)
+        // Primero se calla (la pantalla ya se fue); guardar en la red puede tardar.
+        await engine.pause()
+        await engine.stop()                   // ya: guardar en la red puede tardar y una carga a medias no debe abrirse mientras tanto
+        if !finalReported { await report(.stopped(finished: finished)) }
+        phase = .closed
+        await engine.stop()
+    }
+
+    /// Al pasar a segundo plano: se guarda ya (iOS puede suspender la app).
+    public func appDidEnterBackground() async { if hasPlayed, phase != .closed, !closing { await report(.background) } }
+}

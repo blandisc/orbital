@@ -85,7 +85,7 @@ struct LessonCanvas<Content: View>: View {
         .task(id: start) {
             settled = false
             // Si la escena vuelve a empezar, esta espera se cancela y no la congela (19 nov 2026: la primera pantalla salía vacía).
-            guard (try? await Task.sleep(for: .milliseconds(Int((end + DS.Lesson.settleAfter) * 1000)))) != nil else { return }
+            guard (await Task.nap(for: .milliseconds(Int((end + DS.Lesson.settleAfter) * 1000)))) != nil else { return }
             settled = true
         }
         .accessibilityElement(children: live ? .contain : .ignore)

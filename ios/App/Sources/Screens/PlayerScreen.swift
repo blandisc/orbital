@@ -377,7 +377,7 @@ struct PlayerScreen: View {
                 await model.begin(request); scheduleHide()
                 #if DEBUG
                 if Demo.isOn, let open = Demo.player {
-                    try? await Task.sleep(nanoseconds: DS.Timing.controlsHide)
+                    await Task.nap(nanoseconds: DS.Timing.controlsHide)
                     // `-demo-player dock|subtitles|audio|version|subtitle-versions`: la hoja «Audio y subtítulos» (con ese renglón abierto) o «Versión».
                     switch open {
                     case "dock", "subtitles": openDock()
@@ -396,24 +396,24 @@ struct PlayerScreen: View {
                 }
                 // `-demo-player-pick es`: como tocar ese idioma en «Subtítulos» (para capturarlo sin tocar la pantalla).
                 if Demo.isOn, let code = Demo.playerPick {
-                    try? await Task.sleep(nanoseconds: DS.Timing.controlsHide / 4)
+                    await Task.nap(nanoseconds: DS.Timing.controlsHide / 4)
                     await pickSubtitleLanguage(code, model)
                 }
                 if Demo.isOn, let state = Demo.playerState {
-                    try? await Task.sleep(nanoseconds: DS.Timing.controlsHide / 4)
+                    await Task.nap(nanoseconds: DS.Timing.controlsHide / 4)
                     // `retry-notice`: el aviso «Probando otra versión» mientras carga (para revisar que no se encime en vertical).
                     if state == "retry-notice" {
                         show(PlayerNotice(title: "Probando otra versión (2 de 3)…", detail: "Esa no abrió. Sigue en el mismo punto.", tone: .info))
                     } else if state == "locked" { lock() } else if !demoQuestion(state, model) { model.demoState(state) }
                 }
                 if Demo.isOn, let gesture = Demo.gesture {
-                    try? await Task.sleep(nanoseconds: DS.Timing.controlsHide / 4)
+                    await Task.nap(nanoseconds: DS.Timing.controlsHide / 4)
                     simulateGesture(gesture, model: model)
                 }
                 #endif
             }
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: DS.Timing.tick)
+                await Task.nap(nanoseconds: DS.Timing.tick)
                 await model.tick()
                 if let aspect = engine.videoAspect, aspect != knownAspect { knownAspect = aspect }   // para cuando el motor la olvide
                 logLongLoading(model)
@@ -442,7 +442,7 @@ struct PlayerScreen: View {
                     withAnimation(DS.Motion.base(reduceMotion)) { frozenFrame = nil }
                     break
                 }
-                try? await Task.sleep(nanoseconds: DS.Timing.frozenFramePoll)
+                await Task.nap(nanoseconds: DS.Timing.frozenFramePoll)
             }
         }
         // «Arrastra para mover» junto a la agarradera solo las primeras funciones.
@@ -450,11 +450,11 @@ struct PlayerScreen: View {
         // mueve sin decirlo con texto.
         .task {
             guard moveHintSeen < DS.PlayerPanel.moveHintTimes, !reduceMotion else { return }
-            try? await Task.sleep(nanoseconds: DS.Timing.controlsHide / 3)
+            await Task.nap(nanoseconds: DS.Timing.controlsHide / 3)
             guard !landscape, ipod == nil, controlsVisible else { return }
             moveHintSeen += 1
             withAnimation(DS.Motion.spring(reduceMotion)) { portraitDrag = openingCenter + DS.PlayerPanel.moveNudge }
-            try? await Task.sleep(nanoseconds: DS.Timing.controlsHide / 8)
+            await Task.nap(nanoseconds: DS.Timing.controlsHide / 8)
             withAnimation(DS.Motion.spring(reduceMotion)) { portraitDrag = nil }
         }
 
@@ -519,12 +519,12 @@ struct PlayerScreen: View {
             framing.rotatedAt = Date()
             fastForwardRotated()
             Task { @MainActor in
-                try? await Task.sleep(nanoseconds: DS.Timing.rotationSettle)
+                await Task.nap(nanoseconds: DS.Timing.rotationSettle)
                 holder.engine.setZoom(engineZoom)
                 PlayerModel.note("acomodo tras girar: \(geometryNote)")
             }
         }
-        .task(id: pendingSeek) { if pendingSeek != nil, (try? await Task.sleep(nanoseconds: DS.Timing.seekPatience)) != nil { pendingSeek = nil } }
+        .task(id: pendingSeek) { if pendingSeek != nil, (await Task.nap(nanoseconds: DS.Timing.seekPatience)) != nil { pendingSeek = nil } }
         .onChange(of: moreOpen) { _, open in if !open, controlsVisible, !padlock.locked { scheduleHide() } }   // cerrado el «⋯», vuelve a contar
         .onChange(of: voiceOver) { _, on in if on { controlsVisible = true } }   // con VoiceOver, los controles no se esconden
     }

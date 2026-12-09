@@ -153,7 +153,7 @@ public final class PosterSource: @unchecked Sendable {
         }
         guard schedule else { return }
         Task.detached(priority: .utility) { [self] in
-            try? await Task.sleep(for: Self.writeDelay)
+            await Task.nap(for: Self.writeDelay)
             flush()
         }
     }

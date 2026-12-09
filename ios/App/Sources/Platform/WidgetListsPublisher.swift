@@ -15,7 +15,7 @@ enum WidgetListsPublisher {
         // Fuera del hilo de la pantalla: revisa archivos, lee y guarda JSON (se notaba al abrir Explorar, 17 nov 2026).
         running = Task.detached(priority: .utility) {
             // Que Explorar termine de pintar primero (sus pósters van por la misma fila).
-            try? await Task.sleep(for: .seconds(DesignTokens.Widget.publishDelay * 2))
+            await Task.nap(for: .seconds(DesignTokens.Widget.publishDelay * 2))
             await write(lists)
         }
     }

@@ -83,7 +83,7 @@ public final class SimpsonsModel: ObservableModel {
         if let ready = next {
             next = nil
             servedFromPrefetch += 1
-            Task { try? await Task.sleep(nanoseconds: UInt64(Self.refillDelay * 1_000_000_000)); await prefetch() }
+            Task { await Task.nap(nanoseconds: UInt64(Self.refillDelay * 1_000_000_000)); await prefetch() }
             return ready
         }
         return await draw()

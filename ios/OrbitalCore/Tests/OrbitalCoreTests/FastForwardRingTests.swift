@@ -15,7 +15,9 @@ final class FastForwardRingTests: XCTestCase {
         XCTAssertEqual(FastForwardRing.step(locked: true, drains: true, moved: 80, distance: 80), .unlock)
     }
 
-    /// Estados del aviso (regla 16, 5 dic 2026): vidrio nativo que se parte y se junta (nunca un desenfoque a mano ni una vista
+    /// Estados del aviso (regla 16, 5 dic 2026): vidrio nativo. El candado es su propia insignia de vidrio que nace pegada al
+    /// «2×» y se recoge hacia él (9 dic 2026: partirse de la cápsula dejaba una mancha al nacer y un aro vacío al irse). Antes:
+    /// vidrio nativo que se parte y se junta (nunca un desenfoque a mano ni una vista
     /// cambiada por otra), con movimiento y vibración con nombre. Sin vibrar al soltar ni cuando el ×2 se quita solo.
     func testSpeedPillIsNativeGlassThatMorphsAndHapticsOnlyOnUserActions() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -25,7 +27,7 @@ final class FastForwardRingTests: XCTestCase {
         let start = try XCTUnwrap(indicators.range(of: "struct DSSpeedPill"))
         let end = try XCTUnwrap(indicators.range(of: "/// Un aviso breve", range: start.upperBound..<indicators.endIndex))
         let pill = String(indicators[start.lowerBound..<end.lowerBound])
-        for needed in ["GlassEffectContainer", ".glassEffect(", "glassEffectID(\"pill\"", "glassEffectID(\"lock\"", "DS.Motion.speedMorph"] {
+        for needed in ["GlassEffectContainer", ".glassEffect(", "glassEffectID(\"pill\"", "SpeedLockBadge(", "DS.Motion.badgeIn", "DS.Motion.speedMorph"] {
             XCTAssertTrue(pill.contains(needed), "el aviso del ×2 es vidrio nativo que se parte y se junta: falta \(needed)")
         }
         for forbidden in [".blur(", "Material", "UIVisualEffectView", ".ultraThin", ".thin"] {

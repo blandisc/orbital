@@ -16,7 +16,7 @@ enum WidgetPublisher {
         running = Task(priority: .utility) {
             // Espera a que la pantalla termine de pintar: al abrir la app el widget ya no compite con el destacado y los estantes,
             // y varias publicaciones seguidas (Inicio, luego Para ti) se juntan en una sola.
-            try? await Task.sleep(for: .seconds(DesignTokens.Widget.publishDelay))
+            await Task.nap(for: .seconds(DesignTokens.Widget.publishDelay))
             guard !Task.isCancelled, let directory = WidgetStore.directory else { return }
             // Si cambió el tamaño con que se guardan, las de antes se van y se vuelven a bajar (y hay que recargar aunque nada más cambie).
             let rebuilt = WidgetStore.discardOutdatedImages(in: directory)

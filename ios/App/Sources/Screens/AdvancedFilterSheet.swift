@@ -50,7 +50,7 @@ struct AdvancedFilterSheet: View {
                 .onChange(of: open) { _, page in
                     guard let page else { return }
                     Task {
-                        try? await Task.sleep(for: DS.Filter.revealAfter)
+                        await Task.nap(for: DS.Filter.revealAfter)
                         guard open == page else { return }
                         withAnimation(DS.Motion.smooth(reduceMotion)) { proxy.scrollTo(Self.panelID(page), anchor: nil) }
                     }
@@ -147,7 +147,7 @@ struct AdvancedFilterSheet: View {
         }
         withAnimation(DS.Motion.base(reduceMotion)) { open = nil }
         Task {
-            try? await Task.sleep(for: DS.Filter.switchPause)
+            await Task.nap(for: DS.Filter.switchPause)
             guard open == nil else { return }
             withAnimation(DS.Motion.smooth(reduceMotion)) { open = page }
         }

@@ -135,24 +135,24 @@ struct OnboardingWelcome: View {
         .task { await model.loadCandidates() }
         .task {
             if reduceMotion { appeared = true; showsTop = true; rows = WelcomeRow.count; showsButton = true; return }
-            try? await Task.sleep(for: .seconds(DS.Welcome.topAt))
+            await Task.nap(for: .seconds(DS.Welcome.topAt))
             withAnimation(DS.Motion.fade) { showsTop = true }
-            try? await Task.sleep(for: .seconds(DS.Welcome.phraseAt - DS.Welcome.topAt))
+            await Task.nap(for: .seconds(DS.Welcome.phraseAt - DS.Welcome.topAt))
             withAnimation(DS.Motion.enter(reduceMotion)) { appeared = true }
             // Los renglones, en una ola que se acorta (cada uno llega un poco más pegado al anterior).
             var at = DS.Welcome.phraseAt
             for (i, start) in DS.Welcome.rowsAt.enumerated() {
-                try? await Task.sleep(for: .seconds(start - at)); at = start
+                await Task.nap(for: .seconds(start - at)); at = start
                 guard rows <= i else { continue }
                 withAnimation(DS.Motion.enter(reduceMotion)) { rows = i + 1 }
             }
-            try? await Task.sleep(for: .seconds(max(0, DS.Welcome.buttonAt - at)))
+            await Task.nap(for: .seconds(max(0, DS.Welcome.buttonAt - at)))
             withAnimation(DS.Motion.base(reduceMotion)) { showsButton = true }
         }
         // B1: la vitrina, a los 12 s sin tocar (cada toque vuelve a contar).
         .task(id: touched) {
             guard !reduceMotion, !UIAccessibility.isVoiceOverRunning, touched == 0 else { return }
-            try? await Task.sleep(for: DS.Attract.idle)
+            await Task.nap(for: DS.Attract.idle)
             guard !Task.isCancelled else { return }
             withAnimation(DS.Motion.fade) { attract = true }
         }
@@ -208,7 +208,7 @@ struct AttractFilm: View {
         .accessibilityHidden(true)
         .task {
             for i in 1...(Self.scenes * DS.Attract.rounds) {
-                try? await Task.sleep(for: i % Self.scenes == 3 ? DS.Attract.scene * 2 : DS.Attract.scene)
+                await Task.nap(for: i % Self.scenes == 3 ? DS.Attract.scene * 2 : DS.Attract.scene)
                 guard !Task.isCancelled else { return }
                 if i == Self.scenes * DS.Attract.rounds { withAnimation(DS.Motion.fade) { finished() }; return }
                 withAnimation(DS.Motion.fade) { scene = i }

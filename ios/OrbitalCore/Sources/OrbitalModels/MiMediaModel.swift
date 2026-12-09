@@ -169,7 +169,7 @@ public final class MiMediaModel: ObservableModel {
     public func followDownloads() async {
         while !Task.isCancelled {
             await refreshPhone()
-            try? await Task.sleep(nanoseconds: UInt64(Self.downloadPoll * 1_000_000_000))
+            await Task.nap(nanoseconds: UInt64(Self.downloadPoll * 1_000_000_000))
         }
     }
 
