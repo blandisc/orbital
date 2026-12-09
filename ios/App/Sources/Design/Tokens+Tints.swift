@@ -106,10 +106,21 @@ extension DS {
         static var padHeightFitted: CGFloat { isShortScreen ? padHeightShort : max(padHeight, WindowMetrics.size.height * padShare) }
         /// Qué parte del alto de la pantalla toma el pad (en un iPhone grande crece).
         static let padShare: CGFloat = 0.2
-        /// Cuánto hay que deslizar para una flecha (y cada cuánto se repite al seguir deslizando).
-        static let swipeStep: CGFloat = 56
-        /// Lo que se puede mover el dedo y seguir contando como toque (A).
-        static let tapSlop: CGFloat = 10
+        /// El pad con fricción (Fernando, 8 dic 2026: «muy sensible»; `SwipeStepper` en OrbitalCore): lo que se mueve el
+        /// dedo antes de decidir; cuánto gana un eje para fijarse (todo el gesto); un paso = un tercio del pad en ese eje,
+        /// nunca menos de `swipeStepMin` (≈ 70 vertical, ≈ 120 horizontal en un 17 Pro); los siguientes cuestan 1,3×;
+        /// a lo más 4 por gesto. Toque (A): se movió menos de `tapSlop` y duró menos de `tapDuration`.
+        static let swipeDeadZone: Double = 20
+        static let swipeAxisDominance: Double = 1.5
+        static let swipeStepShare: Double = 1.0 / 3
+        static let swipeStepMin: Double = 70
+        static let swipeRepeatCost: Double = 1.3
+        static let swipeMaxSteps = 4
+        static let tapSlop: Double = 16
+        static let tapDuration: Double = 0.5
+        static let swipe = SwipeStepper.Config(deadZone: swipeDeadZone, axisDominance: swipeAxisDominance,
+                                               stepShare: swipeStepShare, minStep: swipeStepMin, repeatCost: swipeRepeatCost,
+                                               maxSteps: swipeMaxSteps, tapSlop: tapSlop, tapDuration: tapDuration)
         /// La luz bajo el dedo en el pad.
         static let touchGlow: CGFloat = 72
         /// Cuánto se espera a que dejes de escribir para mandar el texto a la TV.
