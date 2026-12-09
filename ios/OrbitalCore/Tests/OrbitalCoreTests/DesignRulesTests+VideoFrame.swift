@@ -29,6 +29,9 @@ extension DesignRulesTests {
         // El iPod: la rueda aparta un tope fijo, no la mitad de una pantalla ancha (el 4:3 quedaba con columnas en el Duo abierto).
         let ipod = try XCTUnwrap(try sources(["Design"]).first { $0.name == "IPod.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(ipod.contains("min(size.width * DS.IPod.wheelMinShare, DS.IPod.wheelMinMax)"), "la rueda del iPod se come el video")
+        // Un aviso en el iPod va sobre el video, bajo la barra «Reproduciendo» (9 dic 2026: tapaba la barra del aparato).
+        let notice = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "PlayerTopNotice.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(notice.contains(".padding(.top, IPodLayout.videoTop"), "un aviso tapa la barra del iPod")
         // «Audio y subtítulos» se abre solo y fijo únicamente en el iPad de pie: el Duo abierto de pie también tiene ancho regular.
         XCTAssertTrue(life.contains("var dockPinned: Bool { horizontalSize == .regular && !landscape && ipod == nil && !WindowMetrics.phoneLayout && !ThisDevice.isMac }"),
                       "en el iPhone Duo abierto, «Audio y subtítulos» se abre solo cada vez")

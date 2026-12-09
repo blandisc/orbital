@@ -57,8 +57,13 @@ enum IPodFace: String {
 struct IPodLayout {
     let screen: CGRect, video: CGRect, wheel: CGRect
 
+    /// Dónde empieza la pantalla del iPod (bajo la ✕ y el menú).
+    static let screenTop = DS.Space.s2 * 2 + DS.Size.touchTarget
+    /// Donde empieza el video, bajo la barra «Reproduciendo»: ahí van los avisos (9 dic 2026: un aviso a 64 pt tapaba la barra).
+    static let videoTop = screenTop + DS.IPod.bezel + DS.IPod.statusHeight
+
     init(in size: CGSize, aspect: Double = Double(DS.Poster.stillAspect)) {
-        let top = DS.Space.s2 * 2 + DS.Size.touchTarget
+        let top = Self.screenTop
         let width = max(0, size.width - DS.IPod.inset * 2)
         let inner = max(0, width - DS.IPod.bezel * 2)
         let chrome = DS.IPod.bezel * 2 + DS.IPod.statusHeight + DS.IPod.infoHeight

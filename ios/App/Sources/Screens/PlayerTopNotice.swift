@@ -39,13 +39,24 @@ extension PlayerScreen {
         return max(0, screen.width - Self.sideDock(in: screen).panel.minX)
     }
 
+    /// El ancho del video del iPod, con lo que mide el reproductor (`layoutSize`, sin `GeometryReader`; la ventana y la pantalla
+    /// decían el ancho de la pantalla de adentro con el Duo cerrado).
+    private var ipodVideoWidth: CGFloat? {
+        // La cápsula llega a la orilla de la pantalla del iPod (el aviso trae su propio margen, `noticeWidth`).
+        layoutSize == .zero ? nil : IPodLayout(in: layoutSize, aspect: portraitAspect).screen.width + DS.Space.gutter * 2
+    }
+
     /// Dónde va un aviso: en horizontal (y en el iPod), arriba; en vertical, en el espacio libre de abajo. En vertical,
     /// arriba caía sobre el video y se encimaba con la ruedita de carga y el botón grande (Fernando, 26 nov 2026: «Probando
     /// otra versión» tapaba la carga). Regla: un aviso nunca tapa un botón ni la carga.
     /// Acostado con el panel abierto, el aviso va sobre el video (lo que queda a la izquierda del panel): centrado en toda la
     /// pantalla quedaba debajo del panel y se leía «Subtítulos ajustados a tu c…» (SU-A con una película real, 7 dic 2026).
     @ViewBuilder func noticeSlot(_ content: some View, top: CGFloat) -> some View {
-        if landscape || ipod != nil {
+        if ipod != nil, !landscape, !failed(holder.model) {
+            // En el iPod, sobre el video y bajo la barra «Reproduciendo»: nunca encima de la barra del aparato.
+            // Del ancho del video del iPod: afuera, sobre el cuerpo blanco, no se leía (9 dic 2026).
+            VStack { content.frame(maxWidth: ipodVideoWidth); Spacer() }.padding(.top, IPodLayout.videoTop + DS.Space.s2)
+        } else if landscape || ipod != nil {
             VStack { content; Spacer() }.padding(.top, top).padding(.trailing, dockCover)
         } else {
             VStack { Spacer(); content }.padding(.bottom, DS.Space.s16)
