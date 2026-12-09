@@ -26,6 +26,8 @@ Aplica a cualquier pantalla o pieza que se toque en `ios/App`.
    **Y compila con el Xcode de GitHub**, que va una versión atrás: lo nuevo de iOS 27 va tras `#if compiler(>=6.4)`, con
    lo de antes en el `#else`. Prueba: `testIOS27APIsCompileWithTheCIXcode`.
    *Por qué:* el 1 dic la app dejó de compilar en GitHub por una sola línea de iOS 27 en la barra de Inicio.
+   Vale también para las pruebas: una línea con un cierre largo, `$0` y cuentas se parte en pasos con sus tipos a la vista
+   (el 8 dic la CI llevaba tres subidas colgada por una sola línea de `PlayerModelTests+AutoSync`).
 
 7. **Un barrido de tamaños y un revisor que no hizo el cambio.** Todo cambio de acomodo se fotografía en todos los
    tamaños, no solo en el que se estaba viendo. En la Mac, `fichas` y `tour` (seis tamaños, de alta a ultrawide). En el

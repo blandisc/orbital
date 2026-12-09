@@ -13,7 +13,14 @@ extension PlayerModelTests {
         for (s, e) in speech { for i in Int(s * 1000)..<min(audio.count, Int(e * 1000)) { audio[i] = i % 2 == 0 ? 0.2 : -0.2 } }
         func ts(_ x: Double) -> String { let ms = Int((x * 1000).rounded()); return String(format: "%02d:%02d:%02d,%03d", ms / 3_600_000, ms / 60000 % 60, ms / 1000 % 60, ms % 1000) }
         let srt = speech.enumerated().map { "\($0.offset + 1)\n\(ts($0.element.0 + late)) --> \(ts($0.element.1 + late))\nHola\n" }.joined(separator: "\n")
-        let chunks = stride(from: 0, to: 200_000, by: 500).map { VoiceChunk(samples: Array(audio[$0..<$0 + 500]), time: Double($0) / 1000, discontinuity: $0 == 0, sampleRate: 1000) }
+        // En pasos y con tipos a la vista: el compilador de Xcode 26.3 (el de GitHub) no alcanzaba a revisar esta línea
+        // en tiempo razonable y la CI se quedaba colgada (8 dic 2026).
+        func chunk(_ start: Int) -> VoiceChunk {
+            let end: Int = start + 500
+            let samples: [Float] = Array(audio[start..<end])
+            return VoiceChunk(samples: samples, time: Double(start) / 1000, discontinuity: start == 0, sampleRate: 1000)
+        }
+        let chunks: [VoiceChunk] = stride(from: 0, to: 200_000, by: 500).map { chunk($0) }
         return (srt, chunks)
     }
 
