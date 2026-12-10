@@ -52,4 +52,10 @@ final class MacScreensTests: XCTestCase {
         XCTAssertTrue(try source("Design/Buttons.swift").contains("ThisDevice.isMac && !active ? DS.text : DS.onPrimary"), "botón principal")
         XCTAssertTrue(try source("Design/Surfaces.swift").contains("ThisDevice.isMac && !active ? DS.text : DS.onPrimary"), "temporada elegida")
     }
+
+    /// La Mac abre la ventana ya activa: lo de «al volver a la app» (tus estrellas, la pastilla de calificar) corre también al
+    /// arrancar (10 dic 2026).
+    func testLaunchRunsTheBecameActiveWorkOnTheMac() throws {
+        XCTAssertTrue(try source("Screens/RootView.swift").contains(".onChange(of: scenePhase, initial: true)"))
+    }
 }

@@ -6,7 +6,7 @@ import OrbitalCore
 /// y nada calificado todavía, para ver la pastilla «¿Qué tal …?» y su fila.
 extension DemoHTTPClient {
     static func ratingsDemo(_ path: String) -> JSON? {
-        func at(_ days: Double) -> JSON { .string(ISO8601DateFormatter().string(from: Date().addingTimeInterval(-days * 86_400))) }
+        func at(_ days: Double) -> JSON { .string(LibraryRules.iso(Date().timeIntervalSince1970 - days * 86_400)) }   // con fracción, como Trakt
         func movie(_ id: String, _ title: String, _ days: Double) -> JSON {
             ["type": "movie", "watched_at": at(days), "movie": ["title": .string(title), "year": 2016, "runtime": 111, "genres": ["drama"], "ids": ["imdb": .string(id), "trakt": 1]]]
         }

@@ -184,7 +184,9 @@ struct RootView: View {
             if env.catalog.popular.first?.poster != before { await warm() }
         }
         .onChange(of: env.services.orbitalOn) { _, on in NotificationButtons.register(language: env.services.appSettings.uiLanguage, tv: on); env.services.publishWidget() }
-        .onChange(of: scenePhase) { _, phase in
+        // `initial`: en la Mac la ventana ya abre activa y nunca «pasaba» a activa: no pedía tus estrellas ni salía la pastilla de
+        // calificar (10 dic 2026). En el iPhone la segunda vez es `.skip` (ya vista).
+        .onChange(of: scenePhase, initial: true) { _, phase in
             // «Viendo en la TV» y lo que la TV dejó para el iPhone se sondean mientras la app está activa; al irse a segundo
             // plano se le pide a iOS despertarla luego (mejor esfuerzo).
             // Con algo sonando en la TV, al salir de la app se le sigue preguntando lo que iOS deja (unos 30 s): la isla y la
