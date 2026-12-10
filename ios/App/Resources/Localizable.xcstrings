@@ -17660,6 +17660,17 @@
         }
       }
     },
+    "Guardar en %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save to %@"
+          }
+        }
+      }
+    },
     "Guardar en Mi lista": {
       "extractionState": "manual",
       "localizations": {

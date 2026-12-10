@@ -153,7 +153,7 @@ struct GuideCloudScene: View {
                     .overlay(alignment: .leading) {
                         GeometryReader { g in Capsule().fill(DS.fresh).frame(width: g.size.width * 0.22 * M.easeOut((t - 2.5) / 0.7)) }
                     }
-                    .padding(.horizontal, 6).padding(.bottom, 5)
+                    .padding(.horizontal, DS.GuideScene.thumbInsetH).padding(.bottom, DS.GuideScene.thumbInsetBottom)
                 inner.fill(DS.fresh).opacity(glow)
             }
             .frame(width: 86, height: 46).clipShape(inner).offset(x: 5, y: 5)   // ds-exception: dibujo de la escena de la guía

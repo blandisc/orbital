@@ -24,7 +24,7 @@ enum DebridRequestNotifier {
     /// Los botones del aviso. `tv`: con «Usar con tu Orbital» prendido, «Ver en la TV»; apagado, no sale.
     static func makeCategory(language: String, tv: Bool) -> UNNotificationCategory {
         let actions = [
-            UNNotificationAction(identifier: Action.watch, title: Strings.tr("Ver ahora", language: language), options: [.foreground],
+            UNNotificationAction(identifier: Action.watch, title: Strings.tr("Ver", language: language), options: [.foreground],
                                  icon: UNNotificationActionIcon(systemImageName: "play.fill")),
             UNNotificationAction(identifier: Action.tv, title: Strings.tr("Ver en la TV", language: language), options: [],
                                  icon: UNNotificationActionIcon(systemImageName: "tv.and.mediabox")),

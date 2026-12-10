@@ -20,7 +20,7 @@ struct DSBookmarkToggle: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "bookmark.fill").font(DS.TextRecipe.badge.font).foregroundStyle(DS.paper)
+            Image(systemName: DS.Symbol.saved).font(DS.TextRecipe.badge.font).foregroundStyle(DS.paper)
                 .padding(DS.Space.s1 + DS.Space.s1 / 2)
                 .background(DS.badgeBackground, in: RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous))
                 .padding(DS.Space.s2)
@@ -77,7 +77,7 @@ private struct ListEditableModifier: ViewModifier {
                 .allowsHitTesting(!editing)
                 .overlay(alignment: .topTrailing) { if editing { DSRemoveMark(listName: listName, action: remove) } }
             if menu {
-                marked.contextMenu { Button(role: .destructive, action: remove) { Label("Quitar de esta lista", systemImage: "minus.circle") } }
+                marked.contextMenu { Button(role: .destructive, action: remove) { Label("Quitar de esta lista", systemImage: DS.Symbol.removeFromList) } }
             } else {
                 marked
             }
@@ -146,7 +146,7 @@ struct AddToListSheet: View {
             }
             .readableListWidth()
             .scrollContentBackground(.hidden).background(Backdrop())
-            .dsInlineTitle(Text("Agregar a \(listName)"))
+            .dsInlineTitle(Text("Guardar en \(listName)"))
             .toolbar { ToolbarItem(placement: .confirm) { Button("Listo") { dismiss() } } }
             .task(id: query) {
                 _ = await Task.nap(nanoseconds: DS.Timing.searchDebounce)
@@ -177,7 +177,7 @@ struct AddToListSheet: View {
         .id("\(r.id)-\(version)")
         .accessibilityLabel(Text(verbatim: titleName(r.title, id: r.metaID, kind: r.kind)))
         .accessibilityValue(inList ? Text("En la lista") : Text(""))
-        .accessibilityHint(inList ? Text("Quitar de \(listName)") : Text("Agregar a \(listName)"))
+        .accessibilityHint(inList ? Text("Quitar de \(listName)") : Text("Guardar en \(listName)"))
     }
 
     private func run() async {

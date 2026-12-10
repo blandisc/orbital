@@ -32,6 +32,11 @@ extension DS {
         /// Revisión 2 del 11 nov: un ícono por idea, con su tabla en `docs/ios-interfaz.md` § «Íconos» (DesignTests la cuida).
         /// Guardar en una lista: el marcador, relleno cuando ya está en alguna.
         static let save = "bookmark", saved = "bookmark.fill"
+        /// VR-A (Fernando, 9 dic 2026): el más es solo «Nueva lista…»; guardar el momento de un juego es su propio ícono (nunca el
+        /// marcador de las listas).
+        static let newList = "plus", saveState = "square.and.arrow.down"
+        /// Quitar de una lista (no borra nada): el menos en círculo. La basura es solo borrar de verdad.
+        static let removeFromList = "minus.circle"
         /// Más detalle técnico, escondido detrás de la ⓘ.
         static let info = "info.circle"
         /// Saltar segundos en lo que se reproduce (solo eso: nunca para moverse en una fila).

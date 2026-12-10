@@ -98,7 +98,7 @@ struct MatchDeckScreen: View {
 
     /// Cuántas llevas guardadas en esta vuelta (en «Tu match perfecto» de Trakt, o en Mi lista).
     private func savedBadge(_ savedCount: Int, _ savesToTrakt: Bool) -> some View {
-        Label { Text(verbatim: "\(savedCount)").monospacedDigit() } icon: { Image(systemName: "bookmark.fill") }
+        Label { Text(verbatim: "\(savedCount)").monospacedDigit() } icon: { Image(systemName: DS.Symbol.saved) }
             .recipe(.label, color: DS.text).tint(DS.brandMoon)
             .padding(.horizontal, DS.Space.s2).frame(minHeight: DS.Size.touchTarget)
             .background(DS.fill, in: Capsule())

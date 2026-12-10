@@ -71,7 +71,7 @@ struct SaveView: View {
     /// El título y, a la derecha (debajo con letra grande), «Nueva lista…»: siempre en el mismo lugar, aunque carguen las listas.
     private func header(_ m: TitleModel) -> some View {
         let title = Text("Guardar en…"), subtitle = Text(verbatim: titleName(m.title, id: m.metaID, kind: m.kind))
-        let newList = Button { naming = true } label: { Label("Nueva lista…", systemImage: "plus").frame(minHeight: DS.Size.touchTarget) }
+        let newList = Button { naming = true } label: { Label("Nueva lista…", systemImage: DS.Symbol.newList).frame(minHeight: DS.Size.touchTarget) }
             .dsGlassButton().accessibilityIdentifier("save-new-list")
         return Group {
             if typeSize.isAccessibilitySize {

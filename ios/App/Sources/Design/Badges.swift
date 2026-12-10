@@ -9,26 +9,6 @@ import OrbitalModels
 
 
 /// Etiquetas pequeñas: fichas, insignias, el logo de plataforma, la barra de avance y el encabezado de sección.
-/// Un dato corto: «2,1 GB», «HDR», «Al instante» (`good`) o «34 GB» (`warn`). Una línea, nunca se parte.
-struct DSChip: View {
-    enum Tone { case normal, good, warn }
-    let label: Text
-    var tone: Tone = .normal
-
-    init(text: LocalizedStringKey, tone: Tone = .normal) { label = Text(text); self.tone = tone }
-    /// Texto ya armado (nombres, tamaños): no se traduce.
-    init(verbatim: String, tone: Tone = .normal) { label = Text(verbatim: verbatim); self.tone = tone }
-
-    var body: some View {
-        label.font(DS.TextRecipe.caption.font).lineLimit(1).fixedSize()
-            .foregroundStyle(color)
-            .padding(.horizontal, DS.Space.s2).padding(.vertical, DS.Space.s1)
-            .background(DS.fill, in: RoundedRectangle(cornerRadius: DS.Radius.tag, style: .continuous))   // ds-exception: una placa chica (DS.Radius.tag), no una caja
-    }
-
-    private var color: Color { switch tone { case .normal: DS.textMuted; case .good: DS.good; case .warn: DS.warning } }
-}
-
 /// Etiqueta que llama la atención sobre el arte: «Recomendada», «En tu lista» (sin mayúsculas). `.fresh`: lo que ya se
 /// puede ver hoy (la marca «Hoy» de «Lo nuevo de lo tuyo»): el punto turquesa del logo y el texto en turquesa, sin cápsula
 /// (`DS.fresh`, 2 nov 2026: antes una cápsula verde). «Nuevo» sobre un póster es `DSCornerRibbon`; bajo él, `DSFreshMark`.

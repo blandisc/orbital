@@ -43,7 +43,7 @@ struct SavedSelectionBar: View {
                         .frame(maxWidth: .infinity, alignment: .top)
                         .disabled(none)
                 case .toWatchlist:
-                    Button { run { await toWatchlist() } } label: { DSSelectionBarLabel(title: "Mi lista", symbol: "bookmark") }.disabled(none)
+                    Button { run { await toWatchlist() } } label: { DSSelectionBarLabel(title: "Mi lista", symbol: DS.Symbol.save) }.disabled(none)
                 case .resume:
                     Button { run { await resume() } } label: { DSSelectionBarLabel(title: "Viendo", symbol: "play.circle") }.disabled(none)
                 case .remove:
@@ -68,13 +68,13 @@ struct SavedSelectionBar: View {
     @ViewBuilder private var listMenu: some View {
         Section {
             if let listID, listID != SavedModel.watchlist {
-                Button { run { await moveTo(SavedModel.watchlist) } } label: { Label("Mi lista", systemImage: "bookmark") }
+                Button { run { await moveTo(SavedModel.watchlist) } } label: { Label("Mi lista", systemImage: DS.Symbol.save) }
             }
             ForEach(model.lists.filter { $0.id != SavedModel.watchlist && $0.id != listID }) { list in
                 Button { run { await moveTo(list.id) } } label: { Label(list.name, systemImage: "list.bullet") }
             }
-            Button { naming = true } label: { Label("Lista nueva…", systemImage: "plus") }
-        } header: { Text(listID == nil ? "Agregar a…" : "Mover a…") }
+            Button { naming = true } label: { Label("Lista nueva…", systemImage: DS.Symbol.newList) }
+        } header: { Text(listID == nil ? "Guardar en…" : "Mover a…") }
     }
 
     /// Hace la acción con lo elegido y sale de elegir.

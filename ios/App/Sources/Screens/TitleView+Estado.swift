@@ -56,8 +56,8 @@ extension TitleView {
 
     static func statusSymbol(_ status: TitleStatus) -> String {
         switch status {
-        case .none: "bookmark"
-        case .inList: "bookmark.fill"
+        case .none: DS.Symbol.save
+        case .inList: DS.Symbol.saved
         case .watching: "play.circle.fill"
         case .watched: "checkmark.circle.fill"
         case .dropped: "eye.slash.fill"   // un estado: relleno, como los demás (GD2: antes el único de contorno)
@@ -70,7 +70,7 @@ extension TitleView {
         let canDrop = series ? follow.available : (model.inLibrary || model.resumeFraction != nil)
         Section {
             Button { Task { await toggleList(model, status, follow) } } label: {
-                Label { Text("En Mi lista") } icon: { Image(systemName: status == .inList ? "checkmark" : "bookmark") }
+                Label { Text("En Mi lista") } icon: { Image(systemName: status == .inList ? DS.Symbol.done : DS.Symbol.save) }
             }
             if series, status == .watching || status == .dropped && model.watchedAnyEpisode {
                 Button { Task { await showAgain(model, follow) } } label: {
@@ -104,7 +104,7 @@ extension TitleView {
         }
         if model.traktAvailable {
             // I7 · una sola puerta para guardar: Mi lista, Favoritos y tus listas (el corazón de arriba ya no va).
-            Section { Button("Guardar en…", systemImage: "list.bullet") { saving = true } }
+            Section { Button("Guardar en…", systemImage: DS.Symbol.save) { saving = true } }
         }
     }
 

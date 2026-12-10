@@ -138,10 +138,10 @@ struct GameInsideView: View {
             DSToastPill(text: "Volviste a ese momento", symbol: "arrow.uturn.backward",
                         action: .init(title: "Deshacer") { undoReturn() }, dark: true)
         case .saved:
-            DSToastPill(text: "Momento guardado", symbol: "bookmark.fill", dark: true)
+            DSToastPill(text: "Momento guardado", symbol: DS.Symbol.saveState, dark: true)
         case .full:
             DSToastPill(text: "Momento guardado", detail: Text("Se borró el más viejo (caben \(InsideStates.keep))"),
-                        symbol: "bookmark.fill", dark: true)
+                        symbol: DS.Symbol.saveState, dark: true)
         }
     }
 
@@ -178,7 +178,7 @@ struct GameInsideView: View {
             playing.open.velocidad = fast ? 1 : playing.session.maxSpeed
         })
         // Llena, se avisa antes: guardar borra el más viejo.
-        keys.append(GamePauseKey("save", name: Text("Guardar momento"), symbol: "bookmark",
+        keys.append(GamePauseKey("save", name: Text("Guardar momento"), symbol: DS.Symbol.saveState,
                                  hint: InsideStates.full(moments) ? Text("Reemplaza el más viejo") : nil) { saveMoment() })
         return keys
     }

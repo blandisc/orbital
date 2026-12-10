@@ -14,14 +14,11 @@ private struct CatalogSample: View {
                 DSSectionHead(title: "Seguir viendo", chevron: true, eyebrow: Text("Lo que dejaste pendiente"))
                 DSSectionHead(title: "Descargas", count: 3)
                 HStack(spacing: DS.Space.s2) {
-                    DSChip(verbatim: "2,1 GB")
-                    DSChip(text: "Al instante", tone: .good)
-                    DSChip(verbatim: "34 GB", tone: .warn)
                 }
                 HStack(spacing: DS.Space.s2) {
                     DSBadge(text: "Recomendada")
                     PosterView(url: nil, title: "Nuevo").frame(width: DS.HomeTimeline.width).overlay(alignment: .topLeading) { DSCornerRibbon(text: "Nuevo") }
-                    DSIconBadge(symbol: "bookmark.fill", label: "En tu lista")
+                    DSIconBadge(symbol: DS.Symbol.saved, label: "En tu lista")
                     DSRankBadge(rank: 1)
                 }
                 HStack(spacing: DS.Space.s2) {
@@ -32,14 +29,10 @@ private struct CatalogSample: View {
                 DSProgress(fraction: 0.4)
                 DSKindFilter(kind: $kind)
                 DSSelector(choices: [(0, "Películas"), (1, "Series")], selection: $segment)
-                HStack(spacing: DS.Space.s2) {
-                    FavoriteButton(isFavorite: false) {}
-                    FavoriteButton(isFavorite: true) {}
-                }
                 RatingStars(value: 3.5) { _ in }
                 RatingReminder(title: "Moonlight", poster: nil, more: 2, onRate: { _ in }, onDismiss: {}, onOpenQueue: {})
                 HStack(spacing: DS.Space.s2) {
-                    DSIconButton(symbol: "plus", label: "Agregar") {}
+                    DSIconButton(symbol: DS.Symbol.newList, label: "Lista nueva") {}
                     DSIconButton(symbol: "play.fill", label: "Ver", prominent: true) {}
                     DSMoreMenu { Button("Compartir") {} }
                 }
@@ -52,7 +45,7 @@ private struct CatalogSample: View {
                     DSToastPill(text: "×3", symbol: "forward.fill")
                 }
                 DSToastPill(text: "Volviste a ese momento", symbol: "arrow.uturn.backward", action: .init(title: "Deshacer") {})
-                GamePause(title: "Pokémon Esmeralda", keys: [GamePauseKey("save", name: Text("Guardar momento"), symbol: "bookmark") {}],
+                GamePause(title: "Pokémon Esmeralda", keys: [GamePauseKey("save", name: Text("Guardar momento"), symbol: DS.Symbol.saveState) {}],
                           resume: {}, back: {}) {
                     GameMomentStrip(moments: [], total: 0, open: { _ in }, delete: { _ in }, save: {}, all: {})
                 } extras: { EmptyView() }

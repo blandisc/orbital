@@ -216,7 +216,7 @@ private struct GameMomentPhoto: View {
             if let photo {
                 photo.resizable().scaledToFill()
             } else {
-                Image(systemName: "bookmark").font(DS.TextRecipe.cardTitle.font).foregroundStyle(DS.text)
+                Image(systemName: DS.Symbol.saveState).font(DS.TextRecipe.cardTitle.font).foregroundStyle(DS.text)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .overlay(shape.strokeBorder(DS.textFaint, style: StrokeStyle(lineWidth: DS.Stroke.selected, dash: [DS.Space.s1])))
             }

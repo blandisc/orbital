@@ -280,18 +280,13 @@ struct LessonRow<Leading: View, Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(spacing: DS.Space.s2) {
-            leading
+        DSRowShape(metrics: .lesson) { leading } content: {
             VStack(alignment: .leading, spacing: DS.Lesson.tight) {
                 title.font(DS.TextRecipe.secondary.font).foregroundStyle(DS.text)
                 if let detail { detail.font(DS.TextRecipe.caption.font).foregroundStyle(DS.textMuted) }
             }
             .lineLimit(1)
-            Spacer(minLength: DS.Space.s2)
-            trailing
-        }
-        .padding(.horizontal, DS.Space.s4)
-        .frame(height: DS.Lesson.row)
+        } trailing: { trailing }
         .overlay(alignment: .top) { Rectangle().fill(DS.hairline).frame(height: DS.Stroke.hairline) }
     }
 }

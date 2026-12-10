@@ -137,7 +137,7 @@ struct GuideDevice: View {
                     Capsule().fill(DS.text.opacity(0.09)).frame(width: (rect.width - 32) * (i % 2 == 1 ? 0.62 : 0.85), height: 4)   // ds-exception: dibujo de la escena de la guía
                 }
             }
-            .padding(.top, kind == .phone ? 30 : 18).padding(.leading, 16)
+            .padding(.top, kind == .phone ? DS.GuideScene.screenTopPhone : DS.GuideScene.screenTopTV).padding(.leading, DS.Space.s4)
             if kind == .phone {
                 Capsule().fill(.black).frame(width: 26, height: 7).frame(maxWidth: .infinity).padding(.top, 9)   // ds-exception: dibujo de la escena de la guía
             }
@@ -172,7 +172,7 @@ struct GuideShowCard: View {
                     Text("T1 E7 · quedan 18 min").font(DS.styled(.caption)).foregroundStyle(DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.statScale)
                     Capsule().fill(DS.text.opacity(0.14)).frame(height: 3)   // ds-exception: dibujo de la escena de la guía
                         .overlay(alignment: .leading) { GeometryReader { g in Capsule().fill(DS.brandMoon).frame(width: g.size.width * 0.62) } }
-                        .padding(.top, 4)
+                        .padding(.top, DS.Space.s1)
                 } else {
                     Text("\(Text(Image(systemName: "checkmark")).foregroundStyle(DS.brandMoon)) \(Text("T1 E7 · vista"))")
                         .font(DS.styled(.caption)).foregroundStyle(DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.statScale)

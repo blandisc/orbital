@@ -64,7 +64,7 @@ struct SavedListsContent: View {
     private var controls: some View {
         HStack(spacing: DS.Space.s2) {
             Spacer(minLength: 0)
-            Button { newListName = ""; naming = true } label: { ListBarIcon(symbol: "plus") }
+            Button { newListName = ""; naming = true } label: { ListBarIcon(symbol: DS.Symbol.newList) }
                 .buttonStyle(.plain)
                 .disabled(!env.isOnline)
                 .shownKeyboardShortcut("n", modifiers: .command)

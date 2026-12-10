@@ -29,7 +29,7 @@ struct AppCommands: Commands {
         CommandMenu("Título") {
             Group {
                 Button("Ver o continuar") { title?.play() }.keyboardShortcut(.return, modifiers: .command)
-                Button("Guardar en una lista…") { title?.save() }.keyboardShortcut("d")
+                Button("Guardar en…") { title?.save() }.keyboardShortcut("d")
                 Button("Elegir versión…") { title?.versions() }.keyboardShortcut("v", modifiers: [.command, .option])
             }
             .disabled(title == nil || player != nil)   // solo con una ficha a la vista (con el video abierto, manda el reproductor)

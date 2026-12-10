@@ -142,7 +142,7 @@ struct DebridRequestSheet: View {
             }
             VStack(spacing: DS.Space.s2) {
                 if let watchNow {
-                    Button(action: watchNow) { Label("Ver ahora", systemImage: "play.fill").frame(maxWidth: .infinity) }
+                    Button(action: watchNow) { Label("Ver", systemImage: "play.fill").frame(maxWidth: .infinity) }
                         .dsPrimaryButton(size: .large)
                         .accessibilityIdentifier("debrid-watch-now")
                 }

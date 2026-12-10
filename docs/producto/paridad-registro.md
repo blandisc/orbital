@@ -240,6 +240,8 @@ Cómo se mantiene:
 
 ## Textos pendientes (`design/vocabulario.json`)
 
+**VR-A (9 dic 2026), pendiente en la TV:** el iPhone dice «Guardar en…» (antes «Agregar a…» y «Guardar en una lista…»), «Ver» (antes «Ver ahora» en el siguiente episodio y en un pedido listo) y «Mi lista» en la lección; guardar el momento de un juego ya no usa el marcador de las listas. La TV debe revisar esas mismas acciones en `design/vocabulario.json`.
+
 **PT (4 nov), los iguala la TV:** «La nube las baja por ti: suele tardar de minutos a horas.» (PT7, con «de minutos a días» fuera) — hecho en la TV el 24 nov 2026 («¿Qué es esto?» dice «de minutos a horas; si poca gente lo comparte, hasta días»)
 (PT11: «Bajando en la nube · » ya lo dicen las dos, sin el «Bajando · 42 %» suelto). Del iPhone, sin pendiente en la
 TV: «Cambiar la clave», «Muy grande», «Se preguntan en este orden» (el grupo de la TV sigue en la tabla de arriba), y solo
