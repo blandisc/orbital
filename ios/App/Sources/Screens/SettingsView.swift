@@ -48,7 +48,13 @@ struct SettingsView: View {
     @State private var confirmOrbitalOff = false
     /// La página abierta a la derecha en la Mac (MA1); de entrada, «Idiomas», el primer renglón.
     /// `-demo-mac-page learn|appearance|…`: en la Mac abre esa página en el panel (para capturas; solo con `-demo`).
-    @State var macPage: SettingsPage = Demo.isOn ? Demo.value(after: "-demo-mac-page").flatMap(SettingsPage.init(rawValue:)) ?? .languages : .languages
+    @State var macPage: SettingsPage = Self.firstMacPage
+    static var firstMacPage: SettingsPage {
+        #if DEBUG
+        if Demo.isOn, let page = Demo.value(after: "-demo-mac-page").flatMap(SettingsPage.init(rawValue:)) { return page }
+        #endif
+        return .languages
+    }
     /// MA2: lo que se abrió desde la página de la derecha en la Mac (Trakt, Real-Debrid…), arriba de ella.
     @State var macStack: [SettingsSubPage] = []
 

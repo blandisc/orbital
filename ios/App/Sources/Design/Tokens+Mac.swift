@@ -105,6 +105,12 @@ extension DS {
         /// Entre grupos de una página de Ajustes en la Mac: con el espacio de iOS, la explicación de un grupo quedaba pegada al
         /// nombre del siguiente y no se sabía de cuál era (23 nov 2026). Con 300 de barra, «Conectado a Trakt, Real-De…» se cortaba.
         static let settingsSectionGap = Space.s8
+        /// DM-A: el ancho de la hoja de «Decide por mí» en la Mac, para que los tres carteles se vean grandes lado a lado.
+        static let decideWidth: CGFloat = 860 * native
+        /// Lo que la hoja de Decide mide de alto además de los carteles (título, pestañas, nombre y botones).
+        static let decideChrome: CGFloat = 380 * native
+        /// Lo que la ventana deja alrededor de una hoja; y la fila de carteles más chica (la de la hoja de iPhone).
+        static let decideMargin: CGFloat = 250 * native, decideMinTrio: CGFloat = 300 * native
         /// Ajustes y cada una de sus páginas, un paso de letra arriba del resto de la Mac (Fernando, 23 nov 2026: «asegúrate que
         /// ya hiciste esa pasada también en Settings y dentro de cada una subpantalla»): junto a Inicio, los renglones, la barra
         /// lateral y las explicaciones se veían de iPhone. El nombre de la página, de título (antes el de una sección).

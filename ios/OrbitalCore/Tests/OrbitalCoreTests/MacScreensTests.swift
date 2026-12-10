@@ -22,4 +22,12 @@ final class MacScreensTests: XCTestCase {
         XCTAssertTrue(door.contains("ThisDevice.isMac ? 6 : 3"), "seis por renglón en la Mac")
         XCTAssertTrue(door.contains(".pointerHover(.highlight)"), "el puntero ilumina el atajo")
     }
+
+    /// DM-A: en la Mac «Decide por mí» es una hoja ancha cuyos carteles caben en el alto de la ventana, y se usa con teclas.
+    func testDecideIsWideAndUsesKeysOnTheMac() throws {
+        let decide = try source("Screens/DecideView.swift")
+        XCTAssertTrue(decide.contains("DecideView.macDecideWidth"), "la hoja ancha en la Mac")
+        XCTAssertTrue(decide.contains("Self.macTrioWidth"), "los carteles no empujan los botones fuera de la ventana")
+        XCTAssertTrue(decide.contains("BareKeys(keys: [\"1\", \"2\", \"3\", \" \"])"), "1, 2, 3 y espacio")
+    }
 }

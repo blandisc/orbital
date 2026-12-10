@@ -41,8 +41,11 @@ final class StabilityRulesTests: XCTestCase {
             var stack: [Bool] = []
             for line in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n") {
                 let t = line.trimmingCharacters(in: .whitespaces)
-                if t.hasPrefix("#if") { stack.append(t.contains("DEBUG") && !t.contains("!")); continue }
-                if t.hasPrefix("#else") || t.hasPrefix("#elseif") { if !stack.isEmpty { stack[stack.count - 1] = false }; continue }
+                // `DEBUG` y `MAC_DRIVE` (compilaciones de medición) no llegan a la app de verdad.
+                let quiet = { (t: String) in (t.contains("DEBUG") || t.contains("MAC_DRIVE")) && !t.contains("!") }
+                if t.hasPrefix("#if") { stack.append(quiet(t)); continue }
+                if t.hasPrefix("#elseif") { if !stack.isEmpty { stack[stack.count - 1] = quiet(t) }; continue }
+                if t.hasPrefix("#else") { if !stack.isEmpty { stack[stack.count - 1] = false }; continue }
                 if t.hasPrefix("#endif") { _ = stack.popLast(); continue }
                 if t.hasPrefix("//") || stack.contains(true) { continue }
                 count += line.components(separatedBy: "Demo.has(").count - 1 + line.components(separatedBy: "Demo.isOn").count - 1

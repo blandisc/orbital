@@ -128,6 +128,9 @@ struct DecideView: View {
         NavigationStack(path: $path) {
             sheet(m)
                 .toolbar(.hidden, for: .navigationBar)
+                // Con teclado (Mac, iPad; DM-A, 10 dic 2026): 1, 2 y 3 eligen el cartel y espacio baraja. Con
+                // `keyboardShortcut` ni `onKeyPress` sin modificador la Mac no los entregaba; `BareKeys` sí.
+                .background { BareKeys(keys: ["1", "2", "3", " "]) { _ = keyPressed($0, m) }.frame(width: 0, height: 0) }   // ds-exception: escucha teclas, no se ve
                 .navigationDestination(for: Page.self) { page in
                     switch page {
                     case .more: DecideFilters(model: m, deck: mode == .deck, openLists: { path.append(.lists) }, done: { path.removeAll() })
@@ -138,7 +141,7 @@ struct DecideView: View {
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { if WindowMetrics.duoInner, $0 < sheetTop { sheetTop = $0 } }
         .presentationDetents(path.isEmpty && !overflows && mode == .trio && !duoTable && !WindowMetrics.duoBook ? [.height(quickHeight)] : [.large])
-        .fittedFormSizing(idealHeight: path.isEmpty && mode == .trio ? quickHeight : DS.Sheet.maxHeight)
+        .decideSizing(idealHeight: path.isEmpty && mode == .trio ? quickHeight : DS.Sheet.maxHeight)   // DM-A: ancha en la Mac
         .presentationDragIndicator(.visible)
         .animation(DS.Motion.base(reduceMotion), value: m.pick?.imdb)
         // «No me interesa · Deshacer» dentro de la hoja (la hoja tapa la raíz, que es donde van los avisos): en las dos
@@ -322,8 +325,6 @@ struct DecideView: View {
                                 .animation(chosen ? DS.Motion.grow(reduceMotion) : DS.Motion.fold(reduceMotion), value: chosen)
                         }
                         .buttonStyle(DSPressStyle())
-                        // Con teclado (Mac, iPad): 1, 2 y 3 eligen el cartel (10 dic 2026, común a DM-A/B/C).
-                        .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [])
                         .zIndex(chosen ? 1 : 0)
                         .scaleEffect(leaving ? DS.DecideLive.shuffleFrom : 1, anchor: .bottom)
                         .opacity(leaving ? 0 : 1)
@@ -336,7 +337,7 @@ struct DecideView: View {
                     }
                 }
                 .padding(.top, DS.Space.s2)   // lo que crece la elegida, sin encimarse en los controles
-                .frame(maxWidth: tableTrioWidth ?? bookTrioWidth ?? .infinity)
+                .frame(maxWidth: tableTrioWidth ?? bookTrioWidth ?? (ThisDevice.isMac ? Self.macTrioWidth : .infinity))
                 .frame(maxWidth: .infinity)
                 .background { glow }
                 .dsFeedback(.selection, trigger: s.imdb)
@@ -434,7 +435,6 @@ struct DecideView: View {
             // Lo que se espera se ve en el botón; con una o dos opciones no hay a qué barajar (F4).
             DSIconButton(symbol: DS.Symbol.shuffle, label: "Barajar", steady: true, busy: m.isLoading, kick: shuffles) { shuffle(m) }
                 .disabled(m.isLoading || !m.canShuffle)
-                .keyboardShortcut(.space, modifiers: [])   // espacio: otras tres
                 .accessibilityIdentifier("decide-shuffle")
             DSMoreMenu {
                 Button("No me interesa", systemImage: "hand.thumbsdown", role: .destructive) { remove(m, s, dismissed: true) }
@@ -447,6 +447,14 @@ struct DecideView: View {
 
     /// Barajar de verdad: los tres salen encogiéndose uno tras otro, se piden los nuevos y entran subiendo en cascada
     /// (`DecideTrioLayout.shuffle`). Se puede volver a tocar a medias. Con «Reducir movimiento», solo se funden.
+    /// 1, 2, 3: elige ese cartel; espacio: otras tres. Solo en «Elige entre tres» y sin páginas encima.
+    private func keyPressed(_ key: String, _ m: DecideModel) -> KeyPress.Result {
+        guard path.isEmpty, mode == .trio else { return .ignored }
+        if key == " " { if m.canShuffle, !m.isLoading { shuffle(m) }; return .handled }
+        guard let n = Int(key), m.picks.indices.contains(n - 1) else { return .ignored }
+        m.select(m.picks[n - 1]); return .handled
+    }
+
     private func shuffle(_ m: DecideModel) {
         shuffles += 1
         shuffling?.cancel()
@@ -534,3 +542,26 @@ struct DecideView: View {
     }
 }
 
+
+private extension View {
+    /// DM-A: en la Mac la hoja de Decide mide `DS.Mac.decideWidth` de ancho (no el de un iPhone); en lo demás, nada.
+    @ViewBuilder func decideSizing(idealHeight: CGFloat) -> some View {
+        if ThisDevice.isMac {
+            frame(idealWidth: DecideView.macDecideWidth, idealHeight: idealHeight).presentationSizing(.form.fitted(horizontal: true, vertical: true))
+        } else { fittedFormSizing(idealHeight: idealHeight) }
+    }
+}
+
+extension DecideView {
+    /// DM-A: tan ancha como deje la ventana, sin pasar de `DS.Mac.decideWidth`.
+    static var macDecideWidth: CGFloat {
+        min(DS.Mac.decideWidth, max(WindowMetrics.minimum.width, WindowMetrics.size.width - DS.Mac.decideMargin))
+    }
+    /// DM-A: los tres carteles miden de alto 1.5 × su ancho; en la Mac su fila no pasa de lo que deja el alto de la ventana
+    /// (la hoja mide la ventana menos su marco, y lo demás de la hoja `DS.Mac.decideChrome`): los botones nunca se cortan.
+    static var macTrioWidth: CGFloat {
+        let window = AppWindows.keyWindow?.bounds.height ?? WindowMetrics.size.height
+        let posterHeight = window - DS.Mac.decideMargin - DS.Mac.decideChrome
+        return max(DS.Mac.decideMinTrio, posterHeight * 2)
+    }
+}
