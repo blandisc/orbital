@@ -47,7 +47,8 @@ struct SettingsView: View {
     @State var orbitalSetup: OrbitalSetupStart?
     @State private var confirmOrbitalOff = false
     /// La página abierta a la derecha en la Mac (MA1); de entrada, «Idiomas», el primer renglón.
-    @State var macPage: SettingsPage = .languages
+    /// `-demo-mac-page learn|appearance|…`: en la Mac abre esa página en el panel (para capturas; solo con `-demo`).
+    @State var macPage: SettingsPage = Demo.isOn ? Demo.value(after: "-demo-mac-page").flatMap(SettingsPage.init(rawValue:)) ?? .languages : .languages
     /// MA2: lo que se abrió desde la página de la derecha en la Mac (Trakt, Real-Debrid…), arriba de ella.
     @State var macStack: [SettingsSubPage] = []
 

@@ -126,5 +126,6 @@ private struct SeriesLabel: View {
                 .frame(width: DS.Decide.listPoster)
             Text(verbatim: name).recipe(.cardTitle).lineLimit(2)
         }
+        .padding(.vertical, ThisDevice.isMac ? DS.Space.s1 : 0)   // en la Mac el renglón no le deja aire: el póster tocaba las rayas
     }
 }
