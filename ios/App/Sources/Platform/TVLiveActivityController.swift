@@ -144,5 +144,13 @@ final class TVLiveActivityController {
 final class TVLiveActivityController {
     var language: () -> String = { "es" }
     func follow(_ tv: TVNowModel) {}
+    /// La Mac no tiene actividades en vivo, pero los avisos de juegos (GameAlerts) sí: mismo servidor de Apple que el iPhone.
+    static var sandbox: Bool {
+        #if DEBUG
+        return true
+        #else
+        return Bundle.main.path(forResource: "embedded", ofType: "provisionprofile") != nil
+        #endif
+    }
 }
 #endif

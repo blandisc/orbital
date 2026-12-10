@@ -26,7 +26,7 @@ import UserNotifications
     nonisolated static let identifier = "mx.iracheta.orbital.pairing.pin"
     private static let seconds: Int64 = Int64(PinPairing.waitLimit)
 
-    private var task: BGContinuedProcessingTask?
+    private var task: ContinuedTask?
     private var registered = false
     private var ticker: Task<Void, Never>?
     private var cancelledByUser = false
@@ -107,15 +107,17 @@ import UserNotifications
                 MainActor.assumeIsolated { self.taskStarted(task) }
             }
         }
+        #if !targetEnvironment(macCatalyst)
         let text = taskStrings(PinPairing.taskText(for: .starting))
         let request = BGContinuedProcessingTaskRequest(identifier: Self.identifier, title: text.title, subtitle: text.subtitle)
         request.strategy = .fail
         // Sin tarea continua (iOS no la da) quedan unos 30 s con la app atrás: el emparejamiento sigue mientras Fer esté aquí.
         do { try BGTaskScheduler.shared.submit(request) } catch { NSLog("Orbital: sin tarea continua para emparejar (%@)", String(describing: error)) }
+        #endif
     }
 
     private func taskStarted(_ task: BGTask) {
-        guard let task = task as? BGContinuedProcessingTask, step.isRunning else { return task.setTaskCompleted(success: false) }
+        guard let task = task as? ContinuedTask, step.isRunning else { return task.setTaskCompleted(success: false) }
         self.task = task
         task.progress.totalUnitCount = Self.seconds
         task.progress.completedUnitCount = 0
@@ -186,3 +188,14 @@ import UserNotifications
         }
     }
 }
+
+#if targetEnvironment(macCatalyst)
+/// La Mac no tiene tareas continuas (`BGContinuedProcessingTask`): la app sigue viva atrás igual. Nunca se crea; solo deja que
+/// el mismo código compile en las dos.
+private final class ContinuedTask: BGTask, @unchecked Sendable {
+    let progress = Progress()
+    func updateTitle(_ title: String, subtitle: String) {}
+}
+#else
+private typealias ContinuedTask = BGContinuedProcessingTask
+#endif

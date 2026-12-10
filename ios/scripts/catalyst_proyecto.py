@@ -33,6 +33,8 @@ def edits() -> list[tuple[str, str]]:
      "  LibDovi:\n    path: ../Vendor/catalyst/LibDovi\n"
      "  LibTrueHD:\n    path: ../Vendor/catalyst/LibTrueHD\n"),
     ("      - target: OrbitalWidgets               # la actividad en vivo de las descargas\n", ""),
+        # La VPN del modo rápido es solo del iPhone (Ultra): la Mac no la lleva.
+        ("      - target: OrbitalVPN                   # VP-1: la VPN local del modo rápido (el paso de abajo la deja solo en Ultra y en el iPhone)\n", ""),
     ("        PRODUCT_BUNDLE_IDENTIFIER: mx.iracheta.orbital\n", f"        PRODUCT_BUNDLE_IDENTIFIER: {BUNDLE_ID}\n"),
     ('        TARGETED_DEVICE_FAMILY: "1,2"         # iPhone y iPad (y la Mac con chip de Apple, «Diseñada para iPad»)\n'
      "        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES\n",
