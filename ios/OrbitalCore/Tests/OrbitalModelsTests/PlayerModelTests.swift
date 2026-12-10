@@ -1008,6 +1008,27 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(rig.engine.loads.last?.url, rig.engine.loads[loads - 1].url, "la misma versión")
     }
 
+    /// Sonando con la pantalla apagada (el Duo cerrado), el video se atora y el motor se pausa esperando datos: como la app sigue
+    /// viva, se da por atorado y al abrir el teléfono se pide otra vez donde ibas (antes ya no cargaba) (10 dic 2026, un Simpson se quedó así).
+    func testStuckWhilePlayingWithTheScreenOffIsRequestedAgain() async throws {
+        let rig = try twoSources()
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(110))
+        rig.model.appDidEnterBackgroundFully()
+        await rig.model.tick()
+        let loads = rig.engine.loads.count
+        await rig.model.handle(rig.playing(113, state: .buffering))
+        rig.model.requestPlayback()
+        await rig.model.handle(rig.playing(113, state: .paused))
+        for _ in 0..<Int(PlayerModel.foregroundStallSeconds) + 2 { rig.clock.advance(1); await rig.model.tick() }
+        XCTAssertNotNil(rig.model.pendingRecovery, "se dio por atorado estando fuera")
+        rig.clock.advance(30)
+        await rig.model.appDidBecomeActive()
+        await rig.model.waitForTransition()
+        XCTAssertEqual(rig.engine.loads.count, loads + 1, "al abrir el teléfono se pide otra vez, sin quedarse cargando")
+        XCTAssertEqual(rig.engine.loads.last?.start ?? 0, 113, accuracy: 1, "donde ibas")
+    }
+
     /// El siguiente episodio (automático) se cuelga al abrir: el reloj vuelve igual y su plazo lo saca de la carga.
     func testAutoNextEpisodeThatHangsDoesNotFreezeTheClock() async throws {
         let rig = try nextEpisodeRig()

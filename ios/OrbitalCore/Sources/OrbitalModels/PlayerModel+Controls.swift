@@ -97,7 +97,10 @@ extension PlayerModel {
     }
 
     func checkPlayRequest(now: Date) {
-        guard let request = playRequest, !inBackground else { return }   // fuera de la app nada avanza: no dice nada del video
+        // Fuera de la app nada avanza: no dice nada del video. Pero si sonaba al salir y el reloj sigue corriendo fuera (suena con
+        // la pantalla apagada o el Duo cerrado), un video que no avanza sí está atorado: se pide otra vez igual (10 dic 2026, un
+        // Simpson se quedó en búfer y luego en pausa con el Duo cerrado, y al abrirlo ya no cargaba).
+        guard let request = playRequest, !inBackground || (resumeOnForeground && !frozenAway) else { return }
         if snapshot.state == .playing, snapshot.position > request.position + 0.3 { playRequest = nil; return }   // ya suena
         guard now.timeIntervalSince(request.at) >= Self.foregroundStallSeconds, !reconnecting, !retrying else { return }
         playRequest = nil
