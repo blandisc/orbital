@@ -82,7 +82,7 @@ struct OneDriveSettings: View {
                         }
                         .disabled(model.scanning)
                     } header: { Text("Lo que encontré") } footer: {
-                        Text("Tus películas y series salen en Descargas › Mi media: se ven al instante y se bajan al iPhone.")
+                        Text("Tus películas y series salen en Biblioteca › Mi media: se ven al instante y se bajan al iPhone.")
                     }
                     .listRowBackground(DS.surface)
                 }

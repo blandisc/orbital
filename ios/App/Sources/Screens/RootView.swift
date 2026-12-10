@@ -490,7 +490,7 @@ struct MainTabs: View {
         .onChange(of: ui.openTab, initial: true) { _, new in   // también si llegó antes de aparecer (notificación con la app cerrada)
             guard let new else { return }
             env.openTab = nil
-            afterCovers { titleHost.hide(); setTab(new); paths[new] = NavigationPath() }
+            afterCovers { titleHost.hide(); withAnimation(DS.Motion.base(reduceMotion)) { setTab(new) }; paths[new] = NavigationPath() }   // el cambio de pestaña, suave (revisión del 9 dic 2026)
         }
         .onChange(of: ui.goBack) { _, back in
             guard back else { return }

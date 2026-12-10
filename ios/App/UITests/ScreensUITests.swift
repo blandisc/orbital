@@ -94,6 +94,17 @@ final class ScreensUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars.staticTexts["Mi media"].firstMatch.waitForExistence(timeout: 10), "abre Mi media")
     }
 
+    /// Mi lista vacía: «Explorar» cambia de pestaña (con animación suave) y Explorar queda a la vista (revisión del 9 dic 2026).
+    func testMiListaVaciaLlevaAExplorar() {
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-trakt", "-demo-saved-empty", "-demo-tab", "3", "-demo-library", "saved", "-demo-no-idle"]
+        app.launch()
+        let explore = app.buttons["saved-empty-explore"]
+        XCTAssertTrue(explore.waitForExistence(timeout: 20), "el vacío de Mi lista con «Explorar»")
+        explore.tap()
+        XCTAssertTrue(app.tabBars.buttons["Explorar"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Explorar"].firstMatch.wait(for: \.isSelected, toEqual: true, timeout: 5), "quedó en Explorar")
+    }
+
     /// Biblioteca abre en Guardado la primera vez (BI2-A) y Guardado abre en la pestaña «Mi lista» con sus pósters (GD2, 13 nov
     /// 2026), con el mismo filtro de toda lista y su «Estado» (BI3-A): elegir «Vistas» deja la cápsula para quitarlo.
     func testBibliotecaAbreEnGuardadoConElFiltroDeLasListas() {
@@ -120,9 +131,14 @@ final class ScreensUITests: XCTestCase {
     func testMiMediaSelectorsAndRequestSheetWithoutClose() {
         app.launchArguments = ["-demo", "-demo-mute", "-demo-tab", "3", "-demo-library", "media", "-demo-onedrive", "linked", "-demo-no-idle"]
         app.launch()
+        // Desde el 2 dic 2026 el filtro vive en el menú de filtros de toda lista (`list-filters`), no en cuatro partes.
+        let filters = app.buttons["list-filters"].firstMatch
+        XCTAssertTrue(filters.waitForExistence(timeout: 20), "el filtro de Mi media")
+        filters.tap()
         let movies = app.buttons["Películas"].firstMatch
-        XCTAssertTrue(movies.waitForExistence(timeout: 20), "el filtro de Mi media")
+        XCTAssertTrue(movies.waitForExistence(timeout: 5), "«Películas» en el menú")
         movies.tap()
+        if app.buttons["Películas"].firstMatch.isHittable { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap() }   // cierra el menú si se quedó
         XCTAssertTrue(app.staticTexts["Películas"].firstMatch.waitForExistence(timeout: 5), "la sección de películas")
         XCTAssertFalse(app.staticTexts["Severance"].exists, "con Películas no sale la serie")
         app.buttons["Más"].firstMatch.tap()

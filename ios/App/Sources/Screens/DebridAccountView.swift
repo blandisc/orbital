@@ -194,7 +194,7 @@ struct DebridAccountView: View {
                 SettingsRow(title: "Tus pedidos", symbol: DS.Symbol.cloud, tint: DS.ListTint.calendar, value: requestsValue, linked: false)
             }
             .accessibilityIdentifier("settings-debrid-requests")
-        } footer: { Text("Están en Biblioteca › Descargas, arriba de lo que guardas en este aparato.") }   // PT15: la pestaña ya es Biblioteca
+        } footer: { Text("Están en Biblioteca, en la fila de este aparato, debajo de lo que bajaste.") }   // PT15: la pestaña ya es Biblioteca
         .listRowBackground(DS.surface)
     }
 
