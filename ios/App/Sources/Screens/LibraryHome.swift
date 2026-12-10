@@ -5,17 +5,21 @@ import OrbitalModels
 /// Una de las partes de Guardado en pantalla completa, desde su fila en Biblioteca de la Mac («Mi lista ›»).
 struct LibrarySavedRoute: Hashable { let tab: SavedTab }
 
-/// Biblioteca en la Mac y el iPad ancho (BI-A, 22 nov 2026: «replanteamiento completo de biblioteca porque se ve muy mal»): sin la columna de la
+/// Biblioteca en todos los aparatos (BI-A del 9 dic 2026 la llevó también al iPhone: una sola pantalla de filas, sin pestañas
+/// de texto arriba). Antes, en la Mac y el iPad ancho (BI-A, 22 nov 2026: «replanteamiento completo de biblioteca porque se ve muy mal»): sin la columna de la
 /// izquierda, que se comía un cuarto de la ventana, y con filas como Inicio y Explorar (mismo margen, mismo desvanecido). Arriba
 /// Descargas y Mi media; luego lo que estás viendo, Mi lista, Vistas y tus listas. El encabezado de cada fila abre su
 /// pantalla completa (la cuadrícula con su orden, su buscador y sus pestañas de siempre).
-/// En el iPhone (y el iPad angosto), Biblioteca sigue con sus pestañas arriba; la TV no tiene Biblioteca.
+/// Orden (Fernando, 9 dic 2026): Descargando (solo si algo baja), En este iPhone, Mi lista, Viendo, Vistas, Tus listas y Mi
+/// media. Sin Trakt, una fila que lleva a Mi lista, donde se explica y se conecta. La TV no tiene Biblioteca (paridad: pendiente).
 struct LibraryHome: View {
     @Environment(\.titleName) var titleName
     @Environment(AppEnvironment.self) private var env
     var saved: ModelObserver<SavedModel>
     /// Cuántas descargas van (en el aparato y en la nube).
     let downloading: Int
+    /// Cuántas están listas en este aparato.
+    var ready = 0
     let open: (DownloadsView.Part) -> Void
     private var model: SavedModel { saved.model }
 
@@ -25,15 +29,29 @@ struct LibraryHome: View {
         let board = model.board(hidden: follow.hidden,
                                 hiddenNames: Dictionary(follow.hiddenSeries.map { ($0.imdb, $0.title) }, uniquingKeysWith: { a, _ in a }))
         let ready = model.boardReady
+        let onDevice = self.ready
         ScrollView {
             LazyVStack(alignment: .leading, spacing: DS.Layout.betweenSections) {   // al volver, se acomoda solo lo que se ve (como Inicio)
-                places   // arriba: lo que bajaste y tu nube, a la mano (Fernando, 22 nov 2026)
+                VStack(alignment: .leading, spacing: DS.Space.s2) {
+                    if downloading > 0 {
+                        place(.phone, id: "downloading", symbol: "arrow.down.circle.fill", tint: DS.primary, title: Text("Descargando"),
+                              detail: Text("\(downloading) bajando"))
+                    }
+                    place(.phone, symbol: ThisDevice.symbol, tint: DS.primary, title: Self.deviceTitle,
+                          detail: onDevice > 0 ? titles(onDevice) : Text("Lo que bajas para ver sin internet y lo que pides a tu nube"))
+                    if !model.traktLinked {
+                        savedPlace
+                    }
+                }
+                .padding(.horizontal, DS.Space.gutter)
                 if model.traktLinked {
-                    row(Text("Viendo"), eyebrow: Text("Lo que tienes a medias"), tab: .watching, items: board.watching, ready: ready, progress: true)
                     row(Text("Mi lista"), eyebrow: Text("Lo que dejaste pendiente"), tab: .myList, items: board.inList, ready: ready)
+                    row(Text("Viendo"), eyebrow: Text("Lo que tienes a medias"), tab: .watching, items: board.watching, ready: ready, progress: true)
                     row(Text("Vistas"), eyebrow: Text("Lo más reciente primero"), tab: .watched, items: board.watched, ready: ready)
                     lists
                 }
+                place(.media, symbol: "folder", tint: DS.warning, title: Text("Mi media"), detail: Text("Tus películas y series de OneDrive"))
+                    .padding(.horizontal, DS.Space.gutter)
             }
             .padding(.top, DS.Layout.betweenSubsections)   // aire bajo la barra de la Mac, como el primer estante de Inicio
             .padding(.bottom, DS.Layout.screenBottom)
@@ -82,21 +100,25 @@ struct LibraryHome: View {
         .accessibilityIdentifier("library-row-lists")
     }
 
-    /// Lo que vive fuera de Trakt: lo que bajas y tu nube.
-    private var places: some View {
-        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-            DSSectionHead(title: Text("Para ver sin internet y en tu nube"), level: .section, symbol: "externaldrive")
-            HStack(alignment: .top, spacing: DS.Fold.splits ? DS.Fold.seam : DS.Space.s2) {   // en el Duo abierto, una por pantalla
-                place(.phone, symbol: "arrow.down.circle", tint: DS.primary, title: Text("Descargas"),
-                      detail: downloading > 0 ? Text("\(downloading) bajando") : Text("Lo que bajaste y lo que pediste a la nube"))
-                place(.media, symbol: "folder", tint: DS.warning, title: Text("Mi media"), detail: Text("Tus películas y series de OneDrive"))
-            }
+    /// «En este iPhone», «En este iPad» o «En esta Mac»: lo que bajaste aquí.
+    @MainActor static var deviceTitle: Text { ["mac": Text("En esta Mac"), "ipad": Text("En este iPad")][ThisDevice.platform] ?? Text("En este iPhone") }
+
+    /// Sin Trakt: Mi lista, donde se explica qué es y se conecta.
+    private var savedPlace: some View {
+        NavigationLink(value: LibrarySavedRoute(tab: .myList)) {
+            placeCard(symbol: "bookmark", tint: DS.ListTint.bookmark, title: Text("Mi lista"), detail: Text("Lo que guardas, lo que ves y tus listas, con Trakt"))
         }
-        .padding(.horizontal, DS.Space.gutter)
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("library-place-saved")
     }
 
-    private func place(_ part: DownloadsView.Part, symbol: String, tint: Color, title: Text, detail: Text) -> some View {
-        Button { open(part) } label: {
+    private func place(_ part: DownloadsView.Part, id: String? = nil, symbol: String, tint: Color, title: Text, detail: Text) -> some View {
+        Button { open(part) } label: { placeCard(symbol: symbol, tint: tint, title: title, detail: detail) }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("library-place-\(id ?? part.rawValue)")
+    }
+
+    private func placeCard(symbol: String, tint: Color, title: Text, detail: Text) -> some View {
             DSCard {
                 HStack(spacing: DS.Space.s4) {
                     DSIconTile(symbol: symbol, tint: tint)
@@ -110,9 +132,6 @@ struct LibraryHome: View {
             }
             .contentShape(Rectangle())
             .pointerHover(.lift)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("library-place-\(part.rawValue)")
     }
 
     private func titles(_ count: Int) -> Text { count == 1 ? Text("1 título") : Text("\(count) títulos") }

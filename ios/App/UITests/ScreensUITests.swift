@@ -63,7 +63,7 @@ final class ScreensUITests: XCTestCase {
         app.launch()
         let empty = app.staticTexts["Nada descargado"]
         XCTAssertTrue(empty.waitForExistence(timeout: 20), "el vacío de Descargas")
-        let title = app.navigationBars.staticTexts["Biblioteca"].firstMatch
+        let title = app.navigationBars.staticTexts["En este iPhone"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5), "el título")
         sleep(1)
         let before = title.frame
@@ -73,12 +73,33 @@ final class ScreensUITests: XCTestCase {
         XCTAssertEqual(title.frame, before, "el título se queda igual mientras deslizas")
     }
 
-    /// Biblioteca abre en Guardado la primera vez (BI2-A) y Guardado abre en la pestaña «Mi lista» con sus pósters (GD2, 13 nov
-    /// 2026), con el mismo filtro de toda lista y su «Estado» (BI3-A): elegir «Vistas» deja la cápsula para quitarlo.
-    func testBibliotecaAbreEnGuardadoConElFiltroDeLasListas() {
+    /// Biblioteca es una sola pantalla de filas (BI-A, 9 dic 2026): sin pestañas de texto arriba; «En este iPhone», Mi lista…
+    /// y Mi media, y cada fila abre su lista completa con «atrás».
+    func testBibliotecaEsUnaPantallaDeFilas() {
         app.launchArguments = ["-demo", "-demo-mute", "-demo-trakt", "-demo-tab", "3", "-demo-no-idle"]
         app.launch()
         XCTAssertTrue(app.navigationBars.staticTexts["Biblioteca"].firstMatch.waitForExistence(timeout: 20), "el título")
+        XCTAssertFalse(app.otherElements["library-parts"].exists, "sin pestañas de texto arriba")
+        XCTAssertFalse(app.buttons["Guardado"].exists, "«Guardado» ya no es una parte")
+        let device = app.buttons["library-place-downloads"]
+        XCTAssertTrue(device.waitForExistence(timeout: 20), "la fila de este iPhone")
+        XCTAssertTrue(app.staticTexts["Mi lista"].firstMatch.waitForExistence(timeout: 20), "la fila de Mi lista")
+        device.tap()
+        XCTAssertTrue(app.navigationBars.staticTexts["En este iPhone"].firstMatch.waitForExistence(timeout: 10), "abre lo de este iPhone")
+        app.navigationBars.buttons.firstMatch.tap()
+        let media = app.buttons["library-place-media"]
+        for _ in 0..<6 where !media.isHittable { app.swipeUp() }
+        XCTAssertTrue(media.waitForExistence(timeout: 10) && media.isHittable, "Mi media, al final")
+        media.tap()
+        XCTAssertTrue(app.navigationBars.staticTexts["Mi media"].firstMatch.waitForExistence(timeout: 10), "abre Mi media")
+    }
+
+    /// Biblioteca abre en Guardado la primera vez (BI2-A) y Guardado abre en la pestaña «Mi lista» con sus pósters (GD2, 13 nov
+    /// 2026), con el mismo filtro de toda lista y su «Estado» (BI3-A): elegir «Vistas» deja la cápsula para quitarlo.
+    func testBibliotecaAbreEnGuardadoConElFiltroDeLasListas() {
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-trakt", "-demo-tab", "3", "-demo-library", "saved", "-demo-no-idle"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars.staticTexts["Mi lista"].firstMatch.waitForExistence(timeout: 20), "el título")
         XCTAssertTrue(app.buttons["saved-tab-mylist"].waitForExistence(timeout: 20), "las pestañas de Guardado")
         XCTAssertTrue(app.buttons["title-link"].firstMatch.waitForExistence(timeout: 20), "los pósters de Mi lista")
         let filter = app.buttons["list-controls"].firstMatch

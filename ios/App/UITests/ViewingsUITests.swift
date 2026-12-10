@@ -127,7 +127,7 @@ final class ViewingsUITests: XCTestCase {
     }
 
     func testHistorialYRepetidas() {
-        let app = launch(["-demo-tab", "3"])
+        let app = launch(["-demo-tab", "3", "-demo-library", "saved"])
         let watched = app.buttons["saved-tab-watched"]
         XCTAssertTrue(watched.waitForExistence(timeout: 20), "la pestaña «Vistas» de Guardado")
         watched.tap()

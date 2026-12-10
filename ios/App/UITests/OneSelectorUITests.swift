@@ -28,7 +28,7 @@ final class OneSelectorUITests: XCTestCase {
 
     func testGuardadoConElSelectorDeOrbital() {
         let app = XCUIApplication()
-        app.launchArguments = ["-demo", "-demo-mute", "-demo-trakt", "-demo-no-idle", "-demo-appearance", "dark", "-demo-tab", "3"]
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-trakt", "-demo-no-idle", "-demo-appearance", "dark", "-demo-tab", "3", "-demo-library", "saved"]
         app.launch()
         let myList = app.buttons["saved-tab-mylist"]
         XCTAssertTrue(myList.waitForExistence(timeout: 20), "Mi lista en el selector")
