@@ -32,7 +32,7 @@ extension PlayerModel {
     /// La app pasó a segundo plano de verdad (no solo el Centro de control): se recuerda si iba sonando.
     public func appDidEnterBackgroundFully() {
         guard !closing else { return }
-        inBackground = true; backgroundAt = clock()
+        inBackground = true; backgroundAt = clock(); backgroundNudged = false
         guard hasPlayed, phase == .playing, !closing else { return }
         backgrounded = true
         resumeOnForeground = snapshot.state == .playing || snapshot.state == .buffering
@@ -47,7 +47,7 @@ extension PlayerModel {
         let wasAway = inBackground
         if wasAway { noteIfFrozenAway(now: clock()) }   // antes de soltar `inBackground`: el reloj puede no haber corrido aún
         let frozen = frozenAway
-        inBackground = false; backgroundAt = nil; frozenAway = false
+        inBackground = false; backgroundAt = nil; frozenAway = false; backgroundNudged = false
         if wasAway, !closing {
             // El tiempo fuera no cuenta contra la versión: el plazo de arranque corre desde que vuelves.
             if let deadline = startupDeadline { startupDeadline = deadline.addingTimeInterval(away) }
@@ -158,7 +158,20 @@ extension PlayerModel {
     /// (con la lista renovada si ya caducó). Si tampoco abre, se prueba otra fuente como en cualquier corte.
     /// Pide el video otra vez sin esperar a que cargue (para el reloj: él tiene que seguir revisando el plazo).
     func startReload(at position: Double, resume: Bool, returning: Bool = false) {
-        guard !inBackground else { pendingRecovery = .reload(at: position, resume: resume); return }   // al volver
+        if inBackground {
+            // Suena con la pantalla apagada (el Duo cerrado) y se atoró: la app sigue viva, así que se intenta ahí mismo,
+            // sin abrir el video otra vez (eso necesita la pantalla): pedir el mismo punto reabre la conexión y sigue con lo
+            // bajado. Una sola vez; si tampoco avanza, se pide de nuevo al volver (10 dic 2026, Fer: «dale a lo no hecho»).
+            if resume, resumeOnForeground, !frozenAway, !backgroundNudged {
+                backgroundNudged = true
+                Self.note("atorado con la pantalla apagada en \(Int(position)) s: se pide el mismo punto sin salir de segundo plano")
+                playRequest = (clock(), position)   // si tampoco avanza, su plazo lo deja para cuando vuelvas
+                let engine = engine
+                Task { await engine.seek(to: position); await engine.play() }
+                return
+            }
+            pendingRecovery = .reload(at: position, resume: resume); return   // al volver
+        }
         transition = Task { [weak self] in await self?.reloadCurrentSource(at: position, resume: resume, returning: returning) }
     }
 

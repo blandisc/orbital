@@ -1021,7 +1021,12 @@ final class PlayerModelTests: XCTestCase {
         rig.model.requestPlayback()
         await rig.model.handle(rig.playing(113, state: .paused))
         for _ in 0..<Int(PlayerModel.foregroundStallSeconds) + 2 { rig.clock.advance(1); await rig.model.tick() }
-        XCTAssertNotNil(rig.model.pendingRecovery, "se dio por atorado estando fuera")
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertTrue(rig.engine.calls.contains("seek 113"), "primero se destraba ahí mismo, con la pantalla apagada")
+        XCTAssertEqual(rig.engine.loads.count, loads, "sin abrir el video otra vez estando fuera")
+        XCTAssertNil(rig.model.pendingRecovery)
+        for _ in 0..<Int(PlayerModel.foregroundStallSeconds) + 2 { rig.clock.advance(1); await rig.model.tick() }
+        XCTAssertNotNil(rig.model.pendingRecovery, "tampoco avanzó: se deja para cuando vuelvas")
         rig.clock.advance(30)
         await rig.model.appDidBecomeActive()
         await rig.model.waitForTransition()
@@ -1039,11 +1044,33 @@ final class PlayerModelTests: XCTestCase {
         let loads = rig.engine.loads.count
         await rig.model.handle(rig.playing(113, state: .buffering))
         for _ in 0..<Int(PlayerModel.bufferingStallSeconds) + 2 { rig.clock.advance(1); await rig.model.tick() }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertTrue(rig.engine.calls.contains("seek 113"), "primero se destraba ahí mismo")
+        for _ in 0..<Int(PlayerModel.foregroundStallSeconds) + 2 { rig.clock.advance(1); await rig.model.tick() }
         XCTAssertNotNil(rig.model.pendingRecovery)
         await rig.model.appDidBecomeActive()
         await rig.model.waitForTransition()
         XCTAssertEqual(rig.engine.loads.count, loads + 1)
         XCTAssertEqual(rig.engine.loads.last?.start ?? 0, 113, accuracy: 1, "donde ibas")
+    }
+
+    /// Con la pantalla apagada, pedir el mismo punto lo destraba y sigue sonando: al abrir el teléfono no se pide nada otra vez.
+    func testAStallWithTheScreenOffRecoversWithoutOpeningThePhone() async throws {
+        let rig = try twoSources()
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(110))
+        rig.model.appDidEnterBackgroundFully()
+        await rig.model.tick()
+        let loads = rig.engine.loads.count
+        await rig.model.handle(rig.playing(113, state: .buffering))
+        for _ in 0..<Int(PlayerModel.bufferingStallSeconds) + 2 { rig.clock.advance(1); await rig.model.tick() }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertTrue(rig.engine.calls.contains("seek 113"))
+        rig.clock.advance(1); await rig.model.handle(rig.playing(115))
+        for _ in 0..<30 { rig.clock.advance(1); await rig.model.tick() }
+        XCTAssertNil(rig.model.pendingRecovery, "ya suena: nada pendiente")
+        XCTAssertFalse(rig.model.awaitingPlayback)
+        XCTAssertEqual(rig.engine.loads.count, loads, "nunca se abrió el video otra vez")
     }
 
     /// Lo pausaste tú desde la pantalla bloqueada: no es un atoro; al abrir no se pide nada otra vez.

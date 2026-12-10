@@ -569,6 +569,8 @@ public final class PlayerModel: ObservableModel {
     var links = StreamLinks.shared
     var lastLoggedState = ""
     var resumeOnForeground = false
+    /// Con la pantalla apagada ya se intentó destrabar el video una vez (pedir el mismo punto): la siguiente espera a que vuelvas.
+    var backgroundNudged = false
     /// Tras volver: si iba sonando y en este plazo no avanzó, el video se pide otra vez en el mismo punto.
     var foregroundCheck: (deadline: Date, position: Double)? { didSet { if foregroundCheck == nil { rearmExtended = false } } }
     var rearmExtended = false

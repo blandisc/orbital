@@ -3,6 +3,8 @@ archivo (Range) y, si se pide, una espera al principio de cada archivo, como cua
 
     python3 scripts/ios_video_server.py [puerto=8766] [segundos de espera=0] [carpeta=/tmp/orbital-43] [colgar=v=1]
 
+`ATORAR=0.1` (variable de entorno): una vez, la conexión que llega al 10 % del archivo se queda callada sin cerrarse.
+
 `colgar`: las peticiones con esa consulta (p. ej. `v=1`, la versión latina que abre primero `-demo-versions`) nunca reciben
 respuesta, como el motor del iPhone abriendo un archivo que no llega; las demás versiones sí suenan.
 """
@@ -15,6 +17,9 @@ import time
 
 ROOT = sys.argv[3] if len(sys.argv) > 3 else "/tmp/orbital-43"; DELAY = float(sys.argv[2]) if len(sys.argv) > 2 else 0
 HANG = sys.argv[4] if len(sys.argv) > 4 else ""
+# ATORAR=0.1: una sola vez, la conexión que llega a ese punto del archivo (10 %) deja de mandar datos sin cerrarse, como
+# Real-Debrid atorado a media película; las peticiones siguientes responden normal.
+STALL = float(os.environ.get("ATORAR", "0") or 0); stalled = []
 first = {}
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -43,6 +48,10 @@ class H(http.server.BaseHTTPRequestHandler):
             f.seek(start); left = end - start + 1
             try:
                 while left > 0:
+                    if STALL and not stalled and start < size * STALL <= f.tell():
+                        stalled.append(1)
+                        print(f"atorado en {f.tell()} de {size} ({self.headers.get('Range', '')})", flush=True)
+                        while True: time.sleep(60)
                     chunk = f.read(min(1 << 16, left))
                     if not chunk: break
                     self.wfile.write(chunk); left -= len(chunk)

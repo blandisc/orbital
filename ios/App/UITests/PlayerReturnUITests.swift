@@ -120,6 +120,26 @@ final class PlayerReturnUITests: XCTestCase {
         XCTAssertLessThan(wait, 2.5, "ya estaba reabierto: suena al instante")
     }
 
+    /// Sonando con la pantalla apagada, la conexión se atora a media película (servidor con `ATORAR`): el video se destraba solo,
+    /// sin abrir el teléfono, y al volver va mucho más adelante del atoro (Fer, 10 dic 2026: un Simpson se paró con el Duo
+    /// cerrado y ya no cargaba). Solo corre con `STALL_TEST=1` y el servidor arrancado con `ATORAR`.
+    func testAStallWithTheScreenOffRecoversOnItsOwn() throws {
+        try XCTSkipUnless(env["STALL_TEST"] == "1", "necesita el servidor con ATORAR")
+        let app = try launch(["-demo-title", "series:tt0386676", "-demo-open", "play", "-demo-player-portrait"])
+        sleep(6)
+        _ = bigButton(app, "Pausa")
+        let before = try XCTUnwrap(position(app), "ya suena")
+        XCUIDevice.shared.press(.home)
+        sleep(150)
+        app.activate()
+        sleep(2)
+        _ = bigButton(app, "Pausa")
+        let now = try XCTUnwrap(position(app))
+        shot("atoro-de-vuelta")
+        note(String(format: "atoro con la pantalla apagada: iba en %.0f s, al volver en %.0f s", before, now))
+        XCTAssertGreaterThan(now, before + 100, "siguió sonando fuera: se destrabó sin abrir el teléfono")
+    }
+
     /// «Un Simpson al azar»: salir y volver deja el mismo episodio, sonando donde iba.
     func testTheRandomSimpsonsEpisodeStaysWhenYouLeaveAndComeBack() throws {
         let app = try launch(["-demo-free-tabs", "-demo-open", "control-simpsons"])
