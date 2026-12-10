@@ -225,3 +225,7 @@ cambiar el identificador `macprueba` por el definitivo (App ID de Mac) antes de 
   no se dejó. Lo que falta medir es el acomodo de las filas (`LazyHStack`) y el vidrio de cada póster por dentro.
 - Filas con `HStack` en lugar de `LazyHStack` (Shelf, Rail, ListEntry, Collections): la app se atora al primer deslizamiento
   (no termina ni una pasada). Las filas perezosas se quedan; el costo está en cuántas celdas nuevas entran por cuadro.
+- 10 dic (tarde), Release con `-DMAC_DRIVE`, `scroll 4000 4` ×3 en Explorar, carga 5–14: **~70 la primera bajada y 14–18 las
+  siguientes** (≈4/s). Probado sin efecto: la lista de afuera armada de una vez (`VStack`, la de adentro perezosa) lo empeora
+  (72/23/30); pedir de antemano todos los pósters de las filas al cargar (`prefetchPosters`) no cambia nada (83/21/17 contra
+  72/18/15): no son las imágenes. Lo que queda caro es armar cada fila la primera vez que entra.
