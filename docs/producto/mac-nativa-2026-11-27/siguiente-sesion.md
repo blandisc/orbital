@@ -234,3 +234,5 @@ cambiar el identificador `macprueba` por el definitivo (App ID de Mac) antes de 
   `LazyHStack.sizeThatFits` 61 (medir la fila obliga a armar sus pósters), `GlassEffectContextResolvedData` 82 y las
   transiciones de entrada (`Transition.makeView`/opacidad) ~43. **Siguiente idea:** darle a cada fila un alto fijo conocido
   (póster + rótulo) para que la lista no tenga que medirla por dentro al entrar.
+- Probado: alto fijo en cada fila (`frame(height:)` sobre el desplazamiento de la fila): 64/16/15 y 64/14/17 contra 68/18/18,
+  dentro del ruido. No es medir la fila: es armarla (sus pósters, vidrio y entrada) la primera vez.
