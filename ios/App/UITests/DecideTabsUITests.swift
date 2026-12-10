@@ -52,9 +52,10 @@ final class DecideTabsUITests: XCTestCase {
         let pass = app.descendants(matching: .any)["match-discard"].firstMatch
         XCTAssertTrue(pass.waitForExistence(timeout: 8), "el mazo con su «Paso»")
         for _ in 0..<2 { pass.tap(); sleep(1) }
-        let info = app.descendants(matching: .any)["match-info"].firstMatch
-        XCTAssertTrue(info.waitForExistence(timeout: 4))
-        let seen = info.label
+        // Cada carta del montón tiene su «match-info»: la de arriba es la última que se dibuja (`firstMatch` era la de abajo).
+        let infos = app.descendants(matching: .any).matching(identifier: "match-info")
+        XCTAssertTrue(infos.firstMatch.waitForExistence(timeout: 4))
+        let seen = infos.allElementsBoundByIndex.filter(\.isHittable).last?.label ?? infos.allElementsBoundByIndex.last?.label ?? ""
         trioTab.tap()
         let chosen = app.descendants(matching: .any)["decide-chosen"].firstMatch
         XCTAssertTrue(chosen.waitForExistence(timeout: 8), "regresa a los tres")

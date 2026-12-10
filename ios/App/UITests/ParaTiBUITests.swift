@@ -55,6 +55,8 @@ final class ParaTiBUITests: XCTestCase {
     func testTuyoAbreMiLista() {
         relaunch(section: "trakt")
         let mine = app.buttons["list-watchlist"]
+        // En el SE lo de arriba (la puerta de «Decide por mí», QV-A) termina de cargar después del brinco: se desliza hasta verla.
+        for _ in 0..<8 where !(mine.waitForExistence(timeout: 3) && mine.isHittable) { app.swipeUp() }
         XCTAssertTrue(mine.waitForExistence(timeout: 20), "está Mi lista en «Tuyo»")
         shot("tuyo")
         mine.tap()

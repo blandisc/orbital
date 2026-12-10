@@ -93,10 +93,10 @@ final class IPadLayoutUITests: XCTestCase {
     /// «¿Qué vemos?» es una tarjeta de su alto (antes salía cortada a ~70 pt).
     func testSheetsAreFullSizeCards() {
         open(["-demo-tab", "1", "-demo-open", "decide"], .portrait)
-        // «Afinar» va al pie de la tarjeta y sale siempre (con sugerencia o con «Nada con…» si un filtro guardado no deja opciones).
-        let filters = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Afinar'")).firstMatch
-        XCTAssertTrue(filters.waitForExistence(timeout: 40), "Decide por mí no enseña «Afinar»")
-        XCTAssertTrue(filters.isHittable, "la tarjeta queda cortada: «Afinar» no se alcanza")
+        // «Filtros» va arriba de la tarjeta y sale siempre (con sugerencia o con «Nada con…» si un filtro guardado no deja opciones).
+        let filters = app.descendants(matching: .any).matching(identifier: "decide-filters").firstMatch   // «Filtros» (antes «Afinar»)
+        XCTAssertTrue(filters.waitForExistence(timeout: 40), "Decide por mí no enseña «Filtros»")
+        XCTAssertTrue(filters.isHittable, "la tarjeta queda cortada: «Filtros» no se alcanza")
         shot("decidir-v")
     }
 

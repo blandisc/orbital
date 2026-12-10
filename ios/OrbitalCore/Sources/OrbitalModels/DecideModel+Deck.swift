@@ -70,7 +70,10 @@ extension DecideModel {
     @discardableResult
     public func bringIn(_ s: Suggestion) -> Bool {
         if let same = picks.first(where: { $0.imdb == s.imdb }) { select(same); return true }
-        guard let v = verdict(s, filters), v.matches, v.fits else { return false }
+        // La carta que veías es la elegida al volver (Fernando, 13 nov 2026). Sin sus datos todavía (`nil`) también entra: el
+        // mazo ya sale de los mismos filtros (`deckPool`, 9 dic 2026). Solo lo que se sabe que no cumple tus filtros se queda
+        // fuera; «cabe esta noche» no la saca: la estabas viendo.
+        if let v = verdict(s, filters), !v.matches { return false }
         coalescing {
             var next = picks
             if let at = next.firstIndex(where: { $0.imdb == pick?.imdb }) { next[at] = s } else if next.count < 3 { next.append(s) } else { next[next.count / 2] = s }
