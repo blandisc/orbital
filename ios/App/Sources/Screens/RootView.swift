@@ -242,9 +242,6 @@ struct MainTabs: View {
     @State private var tab: Int; @State private var macTabs = MacTabs()   // la tira de la Mac: una caja por ventana
     /// Cuántas descargas siguen bajando o en pausa: el globito de la pestaña Descargas.
     @State private var pendingDownloads = 0
-    /// RX1-A · lo que baja en la nube también cuenta en la pestaña Descargas (ahí vive).
-    @State private var cloudPending = 0
-    @State private var cloudWatch: ObservableModel.Subscription?
     @State private var finishedDownloads = 0
     /// Uno por pestaña, Juegos (`GamesTab.tab`, la 4) incluida: Juegos lleva su propio camino, pero lo que pide «la pestaña
     /// actual» (Ajustes, un aviso, ⌘[) lo busca aquí. Con 4, abrir algo estando en Juegos tronaba la app (1 dic 2026).
@@ -312,7 +309,8 @@ struct MainTabs: View {
     private var titleOpener: TitlePanelOpener? {
         guard titleAsPanel else { return nil }
         ui.titlePanels[window] = { route, _ in
-            if remoteAsPanel { showRemote = false }
+            // La ficha flota a la izquierda y el control sigue a la derecha: abrir una ficha ya no cierra el control sin avisar
+            // (revisión del 9 dic 2026). Conviven; el control se cierra con su botón.
             titleHost.show(route)
         }
         return TitlePanelOpener(window: window)
@@ -353,7 +351,7 @@ struct MainTabs: View {
                 // Biblioteca: Descargas · Mi media · Guardado (Fernando, 3 nov 2026: BI2-A); antes «Descargas». Su ícono, una pila
                 // de tarjetas (tu colección), del mismo trazo que la casa y la lupa; los libros parecían de lectura (4 nov, la 1774).
                 Tab("Biblioteca", systemImage: "rectangle.stack", value: 3) { libraryStack }
-                    .badge(env.ui.seeingDownloads ? 0 : pendingDownloads + cloudPending)   // viéndola, sin marca
+                    .badge(env.ui.seeingDownloads ? 0 : pendingDownloads)   // viéndola, sin marca; solo lo que baja a este aparato (lo de la nube vive en su fila)
                 // Buscar es la pestaña de búsqueda del sistema: va aparte, al final, y se abre con el campo listo.
                 Tab("Buscar", systemImage: "magnifyingglass", value: 2, role: .search) { searchStack }
             }
@@ -387,11 +385,6 @@ struct MainTabs: View {
         // sección (DK-B, Fernando, 27 nov 2026; antes, desde el 2 nov, siempre completa). La del sistema: igual en todo iPhone.
         .tabBarMinimizeBehavior(.onScrollDown)
         .onChange(of: tab) { _, t in if t == 2 { Perf.begin("stab"); Perf.mark("stab.tap") } }
-        .task {
-            let requests = env.services.debridRequests
-            cloudPending = requests.active.count
-            cloudWatch = requests.onChange { let count = requests.active.count; if count != cloudPending { cloudPending = count } }
-        }
         .task {
             let downloads = env.services.downloads
             let all = await downloads.all
@@ -433,13 +426,16 @@ struct MainTabs: View {
         macTabs.select = MacTabDeck<EmptyView, EmptyView, EmptyView, EmptyView>.isOn ? { [macTabs] in macTabs.current = $0 } : { selection.wrappedValue = $0 }; macTabs.focusSearch = { [env] in env.ui.focusSearch = true }; macTabs.libraryMoved = { [env] in env.ui.libraryTabCenter = $0 }   // sin observar
         return shell(selection)
         .environment(\.macTabs, TopRow.tabsInLogoRow ? macTabs : nil)   // la misma caja siempre: el entorno no cambia al cambiar de pestaña
-        .onChange(of: [tab, env.ui.seeingDownloads ? 0 : pendingDownloads + cloudPending], initial: true) { _, now in macTabs.sync(tab: deck ? macTabs.current : now[0], badge: now[1]) }
+        .onChange(of: [tab, env.ui.seeingDownloads ? 0 : pendingDownloads], initial: true) { _, now in macTabs.sync(tab: deck ? macTabs.current : now[0], badge: now[1]) }
         .environment(\.posterQuick, ThisDevice.isMac ? .app(env) : nil)
         .environment(\.openRemote, openRemoteAction)
         .environment(\.tallArt, TallArtLookup(env.services.tallArt))   // el póster sin texto en los marcos altos (ficha, «En tendencia»)
         // Si la TV deja de reproducir con la hoja abierta, la hoja se cierra (no se queda vacía).
         // (Estirado, el control completo sirve aunque no haya video: se queda.)
-        .onChange(of: tvNow.model.now == nil) { _, stopped in if stopped, !remoteLarge { showRemote = false } }
+        // Se dice con un aviso breve: la hoja no desaparece sin explicación (revisión del 9 dic 2026).
+        .onChange(of: tvNow.model.now == nil) { _, stopped in
+            if stopped, !remoteLarge, showRemote { showRemote = false; env.notify("Terminó en la TV", tone: .info) }
+        }
         #if DEBUG
         .onChange(of: tvNow.model.now == nil) { _, stopped in   // `-demo-open remote` (corta) o `remote-full` (estirada)
             if !stopped, Demo.isOn, ["remote", "remote-full", "remote-pad", "voice-guide"].contains(Demo.open) { remoteLarge = Demo.open != "remote" || sizeClass == .regular; showRemote = true }
