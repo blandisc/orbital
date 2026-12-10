@@ -219,4 +219,5 @@ cambiar el identificador `macprueba` por el definitivo (App ID de Mac) antes de 
 - Descartado también: Explorar no se vuelve a pintar al deslizar (`BodyCount` en `ListsView`: 15 antes, 16 después; la
   banda 12 y 12) y `-macNoGlass` no cambia nada (143/54/46 contra 142/52/48).
 - Siguiente: el costo es acomodar la lista perezosa y sus filas (`LazySubviewPlacements`, `LazyHStack`, el `GeometryReader`
-  de cada póster) más el mapa de foco de la Mac. Probar filas de ancho fijo sin `GeometryReader` en el póster y medir. `Animation Hitches` guarda 6.7 GB y `xctrace export` no lo abre.
+  de cada póster) más el mapa de foco de la Mac. Ya probado: el póster sin `GeometryReader` (imagen llana) no cambia nada (133/52/46). Queda el mapa de foco de la Mac y
+  el acomodo de las filas (`LazyHStack` dentro de la lista): probar filas con `HStack` en la Mac o sin foco en la lista. `Animation Hitches` guarda 6.7 GB y `xctrace export` no lo abre.
