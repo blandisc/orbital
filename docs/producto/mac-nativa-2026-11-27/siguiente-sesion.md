@@ -221,3 +221,5 @@ cambiar el identificador `macprueba` por el definitivo (App ID de Mac) antes de 
 - Siguiente: el costo es acomodar la lista perezosa y sus filas (`LazySubviewPlacements`, `LazyHStack`, el `GeometryReader`
   de cada póster) más el mapa de foco de la Mac. Ya probado: el póster sin `GeometryReader` (imagen llana) no cambia nada (133/52/46). Queda el mapa de foco de la Mac y
   el acomodo de las filas (`LazyHStack` dentro de la lista): probar filas con `HStack` en la Mac o sin foco en la lista. `Animation Hitches` guarda 6.7 GB y `xctrace export` no lo abre.
+- Lista sin foco (`.focusable(false).focusEffectDisabled()` sobre el `scroller`): 127/43/40, apenas mejor y dentro del ruido;
+  no se dejó. Lo que falta medir es el acomodo de las filas (`LazyHStack`) y el vidrio de cada póster por dentro.
