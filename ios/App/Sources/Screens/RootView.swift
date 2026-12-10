@@ -140,6 +140,9 @@ struct RootView: View {
             if Demo.isOn { ui.showingGuide = Demo.firstRun } else if OnboardingModel.shouldShow(env.services) { ui.showingGuide = true }
             // `-demo-lesson <id>[:<pantalla>]`: una lección de Aprende abierta (capturas de sus escenas).
             if Demo.isOn, let lesson = Demo.value(after: "-demo-lesson") { ui.openLesson = Demo.lessonRoute(lesson) }
+            #elseif MAC_DRIVE
+            // Medir en Release (`-DMAC_DRIVE`) con la demostración: sin la guía encima (tapaba lo que se medía, 9 dic 2026).
+            if !Demo.isOn, OnboardingModel.shouldShow(env.services) { ui.showingGuide = true }
             #else
             if OnboardingModel.shouldShow(env.services) { ui.showingGuide = true }
             #endif
