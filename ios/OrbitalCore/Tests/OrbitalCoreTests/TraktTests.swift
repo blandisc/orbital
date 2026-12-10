@@ -57,6 +57,25 @@ final class TraktTests: XCTestCase {
         XCTAssertTrue(secrets.get(SecretKey.traktTokens)?.contains("AT") == true)
     }
 
+    /// El llavero se niega a guardar la sesión: Trakt sigue conectado en memoria, y en cuanto el llavero acepta, queda guardada.
+    func testSiElLlaveroSeNiegaLaSesionSigueEnMemoriaYSeReintenta() async throws {
+        let http = FakeHTTP(), secrets = InMemorySecrets()
+        secrets.refuses = [SecretKey.traktTokens]
+        http.json["\(api)/oauth/device/code"] = ["device_code": "DC", "user_code": "ABCD1234", "verification_url": "https://trakt.tv/activate", "interval": 5, "expires_in": 600]
+        http.json["\(api)/oauth/device/token"] = ["access_token": "AT", "refresh_token": "RT", "created_at": 1_760_000_000, "expires_in": 604800]
+        let trakt = makeTrakt(http, secrets: secrets, linked: false)
+        let code = try await trakt.deviceCode()
+        let done = try await trakt.pollDevice(code)
+        XCTAssertEqual(done, .linked)
+        XCTAssertTrue(trakt.linked, "la sesión no se pierde aunque el llavero se niegue")
+        XCTAssertTrue(trakt.tokensOnlyInMemory)
+        XCTAssertNil(secrets.get(SecretKey.traktTokens))
+        secrets.refuses = []
+        XCTAssertTrue(trakt.linked)
+        XCTAssertFalse(trakt.tokensOnlyInMemory, "al leerla otra vez se reintenta guardar")
+        XCTAssertTrue(secrets.get(SecretKey.traktTokens)?.contains("AT") == true)
+    }
+
     func testExpiredTokenIsRefreshedAndNewRefreshTokenSaved() async throws {
         let http = FakeHTTP(), secrets = InMemorySecrets(), clock = Clock()
         secrets.set(SecretKey.traktTokens, #"{"access_token":"OLD","refresh_token":"R1","expires_at":\#(clock.now.timeIntervalSince1970 - 10)}"#)
