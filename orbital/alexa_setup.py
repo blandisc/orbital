@@ -13,6 +13,7 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
+from .atomic import atomic_write_text
 from .dpapi import PREFIX, reveal, seal
 
 PLACEHOLDER_TOKENS = {"", "CAMBIA-ESTE-TOKEN"}
@@ -90,7 +91,7 @@ def _write_token(config_path: Path, text: str, server: dict, stored: str, token:
     if _server(text).get("token") != stored:
         raise ValueError(f"No pude guardar el token en {config_path}")
     config_path.parent.mkdir(parents=True, exist_ok=True)
-    config_path.write_text(text, encoding="utf-8")
+    atomic_write_text(config_path, text, backup=True)
 
 
 def read_token(config_path: Path) -> str | None:

@@ -174,7 +174,7 @@ private struct DiagnosisTV: View {
                 DSInlineProgress(text: Text("Revisando…"))
             } else if services.orbital.isConfigured, services.tvLinkNow == .silent {
                 DSProblem(title: Text("Tu TV no contesta"), detail: issue.map(ConnectionTrail.message), symbol: "tv.slash") {
-                    Button { Task { await check() } } label: { Text("Probar otra vez").frame(maxWidth: .infinity) }
+                    Button { Task { await check() } } label: { Text("Reintentar").frame(maxWidth: .infinity) }
                         .dsProblemFix(primary: true)
                         .accessibilityIdentifier("diagnostics-tv-retry")
                 }

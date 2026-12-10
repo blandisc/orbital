@@ -21,6 +21,7 @@ import threading
 import time
 
 from . import input_log, windows
+from .atomic import atomic_write
 from .gamepad import GUIDE, HOLD_ARM, HOLD_TOTAL, UI_ACTIONS, GamepadWatcher, KeyRemote, send_key
 from .library.detect import KNOWN
 
@@ -226,7 +227,7 @@ class ConsoleShell:
             return
         try:
             self.pause_file.parent.mkdir(parents=True, exist_ok=True)
-            self.pause_file.write_text(json.dumps(sorted(self.paused)), encoding="utf-8")
+            atomic_write(self.pause_file, json.dumps(sorted(self.paused)))
         except OSError as exc:
             log.warning("No pude guardar la pausa: %s", exc)
 

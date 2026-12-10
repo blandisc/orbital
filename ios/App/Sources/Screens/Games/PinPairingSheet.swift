@@ -33,7 +33,7 @@ struct PinPairingSheet: View {
         case .failed(.noEngine):
             Button { dismiss() } label: { Text("Cerrar").frame(maxWidth: .infinity) }.dsGlassButton().dsControlSize(.large)
         case .failed:
-            Button { runner.start() } label: { Text("Intentar otra vez").frame(maxWidth: .infinity) }.dsPrimaryButton().dsControlSize(.large)
+            Button { runner.start() } label: { Text("Reintentar").frame(maxWidth: .infinity) }.dsPrimaryButton().dsControlSize(.large)
             Button { dismiss() } label: { Text("Cerrar").frame(maxWidth: .infinity) }.dsGlassButton().dsControlSize(.large)
         case .idle, .starting, .waitingForSettings, .pin, .saving:
             if case .waitingForSettings = runner.step, let url = URL(string: UIApplication.openSettingsURLString) {

@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
+from .atomic import atomic_write_text
 from .config import TvConfig
 
 log = logging.getLogger(__name__)
@@ -205,4 +206,4 @@ def save(config_path: Path, found: Found) -> None:
             end += 1
         del lines[start:end + 1]
     config_path.parent.mkdir(parents=True, exist_ok=True)
-    config_path.write_text("\n".join(lines).rstrip("\n") + "\n" + tv_section(found), encoding="utf-8")
+    atomic_write_text(config_path, "\n".join(lines).rstrip("\n") + "\n" + tv_section(found), backup=True)

@@ -16,6 +16,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from . import island_push
+from .atomic import atomic_write
 
 log = logging.getLogger(__name__)
 
@@ -42,8 +43,7 @@ class GameAlerts:
         if not token or len(token) > 400 or any(c not in "0123456789abcdef" for c in token):
             raise ValueError("Buzón inválido")
         with self._lock:
-            self.file.write_text(json.dumps({"token": token, "language": language[:12] or "es", "sandbox": bool(sandbox)}),
-                                 "utf-8")
+            atomic_write(self.file, json.dumps({"token": token, "language": language[:12] or "es", "sandbox": bool(sandbox)}))
 
     def registration(self) -> dict | None:
         try:

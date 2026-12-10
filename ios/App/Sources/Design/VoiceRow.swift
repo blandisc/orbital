@@ -311,7 +311,7 @@ struct ConnectionTrail: View {
             .accessibilityLabel(message)
             message.recipe(.footnote, color: DS.text).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: DS.Space.s2) {
-                Button(action: retry) { Text("Probar otra vez").font(DS.TextRecipe.label.font).frame(maxWidth: .infinity) }
+                Button(action: retry) { Text("Reintentar").font(DS.TextRecipe.label.font).frame(maxWidth: .infinity) }
                     .dsPrimaryButton(size: .large).accessibilityIdentifier("voice-retry")
                 Button(action: check) { Text("Probar la conexión").font(DS.TextRecipe.label.font).frame(maxWidth: .infinity) }
                     .dsSecondaryButton().dsControlSize(.large).accessibilityIdentifier("voice-check-connection")

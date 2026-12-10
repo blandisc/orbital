@@ -26,6 +26,7 @@ import urllib.request
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from ..atomic import atomic_write
 from ..net import NET_FAILURES, read_body, request, urlopen
 from .media import IMAGE_EXTS, MediaStore, good, image_look, image_size
 
@@ -335,7 +336,7 @@ class Scraper:
         data = self.sources()
         data[slot] = url
         self._sources_file.parent.mkdir(parents=True, exist_ok=True)
-        self._sources_file.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        atomic_write(self._sources_file, json.dumps(data, ensure_ascii=False, indent=1))
 
     def fetch(self, target: Target) -> dict[str, Path]:
         """Busca en las fuentes y guarda la primera imagen válida de cada tipo que falte (y la ficha)."""

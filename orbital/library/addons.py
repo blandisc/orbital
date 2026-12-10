@@ -29,6 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..atomic import atomic_write
 from ..net import NET_FAILURES, read_json, request, urlopen
 
 log = logging.getLogger(__name__)
@@ -226,7 +227,7 @@ class AddonRegistry:
             return
         try:
             self.manifests.parent.mkdir(parents=True, exist_ok=True)
-            self.manifests.write_text(json.dumps({**self._saved(), **fresh}, ensure_ascii=False), encoding="utf-8")
+            atomic_write(self.manifests, json.dumps({**self._saved(), **fresh}, ensure_ascii=False))
         except OSError as exc:
             log.info("No pude guardar los manifiestos: %s", exc)
 

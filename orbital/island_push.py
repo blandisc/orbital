@@ -26,6 +26,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from .atomic import atomic_write
+
 log = logging.getLogger(__name__)
 
 TEAM_ID = "B7KRCF776Z"
@@ -271,7 +273,7 @@ class IslandPush:
         if not token or len(token) > 400 or any(c not in "0123456789abcdef" for c in token):
             raise ValueError("Buzón inválido")
         with self._lock:
-            self.file.write_text(json.dumps({"token": token, "language": language[:12] or "es", "sandbox": bool(sandbox)}), "utf-8")
+            atomic_write(self.file, json.dumps({"token": token, "language": language[:12] or "es", "sandbox": bool(sandbox)}))
             self._last = None  # el buzón nuevo no ha visto nada: se le manda lo de ahora
         self.start()
 

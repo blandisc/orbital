@@ -314,7 +314,8 @@ export const api = {
       // Sin conexión pudo cambiar cualquier cosa: al volver, ninguna ficha guardada es de fiar.
       source.onopen = () => { if (lost) { lost = false; forgetTitles(); onReconnect(); } };
       source.onmessage = (msg) => {
-        const event = JSON.parse(msg.data);
+        let event;
+        try { event = JSON.parse(msg.data); } catch { return; } // un aviso cortado no tumba los que siguen
         if (TITLE_STALE_EVENTS.has(event?.type)) forgetTitles();
         onEvent(event);
       };

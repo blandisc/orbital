@@ -432,6 +432,14 @@ final class DesignRulesTests: XCTestCase {
         check(problems, "Un problema siempre trae su arreglo")
     }
 
+    /// Volver a intentar algo que falló se dice igual en toda la app: «Reintentar» (9 dic 2026: había «Probar otra vez» e
+    /// «Intentar otra vez» en la voz, el emparejamiento con PIN y el diagnóstico). Repetir una medición que salió bien
+    /// (la prueba de velocidad) no es reintentar: lleva `ds-exception:` o queda fuera por su archivo.
+    func testRetryIsAlwaysReintentar() throws {
+        check(hits(#"Text\("(Volver a intentar|(Probar|Intentar) (otra vez|de nuevo))"\)"#, in: try sources()),
+              "Volver a intentar se dice «Reintentar»")
+    }
+
     /// Lo que dice la pantalla es verdad, también un botón: si se puede tocar, hace algo (3 dic 2026: «Botones» y «Ajustes» del
     /// juego de muestra no hacían nada). Una acción vacía (`) {}`) solo vale para salir de una pregunta (`role: .cancel`), el
     /// botón de cargando, un marcador apagado (`.disabled(true)` o `.allowsHitTesting(false)` justo debajo) y las muestras.
