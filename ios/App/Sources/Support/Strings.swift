@@ -169,15 +169,8 @@ enum Strings {
     /// `DesignTests` no deja usar `.formatted()` en las pantallas.
     static func count(_ n: Int, language: String) -> String {
         guard abs(n) >= 1000 else { return String(n) }
-        return thousands.string(from: NSNumber(value: n)) ?? String(n)
+        return n.formatted(.number.grouping(.automatic).locale(Locale(identifier: "en_US")))
     }
-    /// Uno solo para toda la app (rapidez, 9 dic 2026): armar un formateador en cada pasada de una vista cuesta.
-    nonisolated(unsafe) private static let thousands: NumberFormatter = {
-        let f = NumberFormatter()
-        f.numberStyle = .decimal
-        f.groupingSeparator = ","
-        return f
-    }()
 
     /// Un día con su año: «18 oct 2005» (para «El día que salió»).
     static func longDay(_ d: Date, language: String) -> String {

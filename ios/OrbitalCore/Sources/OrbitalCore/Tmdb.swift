@@ -530,16 +530,16 @@ public actor TmdbDetailsGate {
 }
 
 extension Tmdb {
-    /// «2026-12-09» en POSIX y la zona del teléfono: uno solo (rapidez, 9 dic 2026). `DateFormatter` es seguro entre hilos.
-    nonisolated(unsafe) static let isoDay: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
-        return f
-    }()
+    /// «2026-12-09» en la zona del teléfono: uno solo (rapidez, 9 dic 2026).
+    static let isoDay = IsoDay()
 }
 
-/// Los formateadores de día por zona horaria, con candado (se usan desde varias tareas).
-final class DayFormatters: @unchecked Sendable {
-    private let lock = NSLock()
-    private var cache: [String: DateFormatter] = [:]
-    func withLock<T>(_ body: (inout [String: DateFormatter]) -> T) -> T { lock.lock(); defer { lock.unlock() }; return body(&cache) }
+/// «2026-12-09» en una zona horaria, sin `DateFormatter` (que no es Sendable): un estilo de valor, seguro entre tareas.
+public struct IsoDay: Sendable {
+    private let style: Date.ISO8601FormatStyle
+    public init(timeZone: TimeZone = .current) {
+        style = Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day().dateSeparator(.dash)
+    }
+    public func string(from date: Date) -> String { style.format(date) }
+    public func date(from text: String) -> Date? { try? style.parse(text) }
 }

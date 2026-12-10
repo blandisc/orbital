@@ -1,4 +1,5 @@
 import XCTest
+import os
 @testable import OrbitalCore
 
 /// La lógica de las descargas por pedazos, sin `URLSession`: la junta que se corta a medias, el enlace renovado que conserva lo
@@ -99,13 +100,12 @@ final class PartedDownloadTests: XCTestCase {
 
     /// Lo guardado se lee igual que se escribió; `resolved` (con la dirección de Real-Debrid) nunca va al disco.
     func testContextosGuardadosSinElEnlaceResuelto() {
-        final class Box: @unchecked Sendable { var data: Data? }
-        let box = Box()
-        let store = KeyValueDownloadContextStore(read: { box.data }, write: { box.data = $0 })
+        let box = OSAllocatedUnfairLock<Data?>(initialState: nil)
+        let store = KeyValueDownloadContextStore(read: { box.withLock { $0 } }, write: { new in box.withLock { $0 = new } })
         var context = PartedDownload.Context(file: "v", url: "sha256:x", token: "T", parts: PartedDownload.split(40 << 20), total: 40 << 20)
         context.resolved = "https://rd/secreto"
         store.save(["a": context])
-        XCTAssertFalse(String(decoding: box.data ?? Data(), as: UTF8.self).contains("secreto"))
+        XCTAssertFalse(String(decoding: box.withLock { $0 } ?? Data(), as: UTF8.self).contains("secreto"))
         var expected = context; expected.resolved = nil
         XCTAssertEqual(store.load()["a"], expected)
     }
