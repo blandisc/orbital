@@ -44,6 +44,17 @@ final class CollectionsModelTests: XCTestCase {
         XCTAssertTrue(rig.http.calls.isEmpty, "sin Trakt no se pide nada: \(rig.http.calls)")
     }
 
+    func testLoVistoAquiCuentaSinTrakt() async throws {
+        let rig = try ServicesRig()
+        rig.services.library.update("tt9", make: { LibraryEntry(metaID: "tt9", kind: "movie", name: "Vista") }) { $0.seen = ["tt9"] }
+        let model = CollectionsModel(rig.services)
+        model.rememberWatched("tt7")
+        let watched = await model.knownWatchedIDs()
+        XCTAssertEqual(watched, ["tt9", "tt7"], "lo terminado en el teléfono y lo marcado en la Repisa, aunque no haya Trakt")
+        let again = await CollectionsModel(rig.services).watchedIDs()
+        XCTAssertTrue(again.contains("tt7"), "lo marcado se guarda")
+    }
+
     func testSiTraktFallaElAnoSeVuelveAPedir() async throws {
         let rig = try ServicesRig(traktClientID: "CID")
         let model = CollectionsModel(rig.services)

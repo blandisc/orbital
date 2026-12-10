@@ -408,7 +408,7 @@ public final class TitlePreferences: @unchecked Sendable {
         guard !sent.isEmpty || !want.isEmpty else { return }
         let reply: [String: ResumeChoice]? = await withTaskGroup(of: [String: ResumeChoice]??.self) { group in
             group.addTask { await exchange(sent, want) }
-            group.addTask { await Task.nap(for: .seconds(timeout)); return .some(nil) }
+            group.addTask { _ = await Task.nap(for: .seconds(timeout)); return .some(nil) }
             let first = await group.next() ?? nil
             group.cancelAll()
             return first ?? nil

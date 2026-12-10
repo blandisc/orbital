@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Cliente de Trakt. Hay que registrar una aplicación de la API de Trakt (client id). Las cuentas gratuitas
 /// tienen un tope de apps conectadas: si Trakt no deja conectar, se avisa (`TraktError.auth`/`.http`) y el
@@ -13,7 +14,7 @@ public actor Trakt {
     public static let redirect = "urn:ietf:wg:oauth:2.0:oob"
 
     private let http: HTTPClient
-    private let secrets: SecretsStore
+    let secrets: SecretsStore
     private let clientID: String
     private let clientSecret: String
     private let clock: @Sendable () -> Date
@@ -60,12 +61,15 @@ public actor Trakt {
     @discardableResult
     public nonisolated func forgetBorrowedSession() -> Bool {
         guard borrowed else { return false }
-        secrets.set(SecretKey.traktTokens, nil)
+        forgetTokens()
         return true
     }
 
+    let unsaved = UnsavedTokens()   // la sesión que el llavero no aceptó (Trakt+Tokens.swift)
+
     private nonisolated func tokens() -> Tokens? {
-        guard let raw = secrets.get(SecretKey.traktTokens), let data = raw.data(using: .utf8),
+        if let pending = unsaved.value { keep(pending) }   // reintento: si el llavero ya acepta, queda guardada
+        guard let raw = unsaved.value ?? secrets.get(SecretKey.traktTokens), let data = raw.data(using: .utf8),
               let t = try? JSONDecoder().decode(Tokens.self, from: data), !t.access_token.isEmpty else { return nil }
         return t
     }
@@ -74,7 +78,8 @@ public actor Trakt {
         guard let access = data["access_token"]?.nonEmptyString else { throw TraktError.invalid("Trakt no devolvió una sesión") }
         let created = number(data["created_at"]) ?? clock().timeIntervalSince1970
         let tokens = Tokens(access_token: access, refresh_token: data["refresh_token"]?.string, expires_at: created + (number(data["expires_in"]) ?? 0))
-        secrets.set(SecretKey.traktTokens, String(data: try JSONEncoder().encode(tokens), encoding: .utf8))
+        guard let raw = String(data: try JSONEncoder().encode(tokens), encoding: .utf8) else { throw TraktError.invalid("Trakt no devolvió una sesión") }
+        keep(raw)
     }
 
     private func number(_ j: JSON?) -> Double? {
@@ -83,7 +88,7 @@ public actor Trakt {
 
     public func unlink() async {
         guard let tokens = tokens() else { return }
-        secrets.set(SecretKey.traktTokens, nil)
+        forgetTokens()
         // Prestada por tu Orbital: solo se olvida aquí (revocarla desconectaría también la consola).
         if (tokens.refresh_token ?? "").isEmpty { return }
         // Que la sesión deje de servir también en Trakt (si no hay internet, da igual).
@@ -122,7 +127,7 @@ public actor Trakt {
             guard status == 200, let data else {
                 // Solo un rechazo del refresh token (400/401/403) desconecta; un error del servidor o un 429 son pasajeros.
                 if [400, 401, 403].contains(status) {
-                    secrets.set(SecretKey.traktTokens, nil); Trakt.announceSessionLost()
+                    forgetTokens(); Trakt.announceSessionLost()
                     throw TraktError.auth("Tu sesión de Trakt caducó: vuelve a conectarla en Ajustes.")
                 }
                 throw TraktError.http(status)
@@ -186,7 +191,7 @@ public actor Trakt {
             // Como en las escrituras: se renueva la sesión UNA vez antes de darla por perdida.
             try await renewAfterRejection()
             (status, data) = try await call("GET", path, auth: auth, params: params)
-            if status == 401 { secrets.set(SecretKey.traktTokens, nil); Trakt.announceSessionLost(); throw TraktError.auth("Trakt cerró tu sesión: vuelve a conectarla en Ajustes.") }
+            if status == 401 { forgetTokens(); Trakt.announceSessionLost(); throw TraktError.auth("Trakt cerró tu sesión: vuelve a conectarla en Ajustes.") }
         }
         guard status == 200 else { throw TraktError.http(status) }
         return data
@@ -208,7 +213,7 @@ public actor Trakt {
             // Un 401 no siempre es el final: se renueva la sesión UNA vez y se reintenta.
             try await renewAfterRejection()
             result = try await call(method, path, body: body)
-            if result.0 == 401 { secrets.set(SecretKey.traktTokens, nil); Trakt.announceSessionLost(); throw TraktError.auth("Trakt cerró tu sesión: vuelve a conectarla en Ajustes.") }
+            if result.0 == 401 { forgetTokens(); Trakt.announceSessionLost(); throw TraktError.auth("Trakt cerró tu sesión: vuelve a conectarla en Ajustes.") }
         }
         return result
     }
@@ -218,7 +223,7 @@ public actor Trakt {
     private func renewAfterRejection() async throws {
         guard let old = tokens() else { throw TraktError.auth("Conecta tu cuenta de Trakt en Ajustes.") }
         if !(old.refresh_token ?? "").isEmpty { _ = try await refresh(old); return }
-        secrets.set(SecretKey.traktTokens, nil); Trakt.announceSessionLost()
+        forgetTokens(); Trakt.announceSessionLost()
         throw TraktError.auth("Conecta Trakt en este iPhone (Ajustes › Cuentas › Trakt).")
     }
 

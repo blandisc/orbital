@@ -220,7 +220,7 @@ public final class PlayerModel: ObservableModel {
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             let once = Once()
             Task { await task.value; if once.claim() { done.resume() } }
-            Task { await Task.nap(nanoseconds: UInt64(seconds * 1_000_000_000)); if once.claim() { done.resume() } }
+            Task { _ = await Task.nap(nanoseconds: UInt64(seconds * 1_000_000_000)); if once.claim() { done.resume() } }
         }
     }
 
@@ -452,7 +452,7 @@ public final class PlayerModel: ObservableModel {
             // siempre justo después de un cambio de versión; la siguiente sí abría). Se intenta la misma otra vez, no se descarta.
             if loadError is CancellationError, mine == generation, !closing {
                 Self.note("la carga se canceló al cerrar la anterior: otra vez la misma")
-                await Task.nap(for: .milliseconds(400))
+                _ = await Task.nap(for: .milliseconds(400))
                 guard mine == generation, !closing else { return }
                 do { try await loadVideo(url, at: start); return } catch { loadError = error }
             }
@@ -534,7 +534,7 @@ public final class PlayerModel: ObservableModel {
     /// sin botón aunque la intro llegara minutos después (las de Game of Thrones empiezan pasados los 7 min).
     var segmentRetryDelays: [Double] = [2, 5, 15, 30, 60, 120]
     /// Cómo se espera entre reintentos (las pruebas lo controlan con un disparador: sin relojes ni esperas de tiempo).
-    var segmentRetryWait: @Sendable (Double) async -> Void = { await Task.nap(nanoseconds: UInt64($0 * 1_000_000_000)) }
+    var segmentRetryWait: @Sendable (Double) async -> Void = { _ = await Task.nap(nanoseconds: UInt64($0 * 1_000_000_000)) }
 
     /// La ficha traducida a tu idioma (la pide la pantalla con el traductor de la app): los nombres de los episodios en
     /// «Siguiente episodio» salen igual que en la ficha de la serie, no en inglés. Sin ella, la original.

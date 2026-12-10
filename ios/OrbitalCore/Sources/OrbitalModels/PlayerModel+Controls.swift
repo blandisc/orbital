@@ -138,7 +138,7 @@ extension PlayerModel {
             while let self, let target = self.scrubTarget {
                 self.scrubTarget = nil
                 await self.engine.seek(to: target)
-                if !local, !self.scrubFinishing { await Task.nap(nanoseconds: PlaybackRules.streamScrubInterval) }
+                if !local, !self.scrubFinishing { _ = await Task.nap(nanoseconds: PlaybackRules.streamScrubInterval) }
             }
             self?.scrubTask = nil; self?.scrubFinishing = false
         }
@@ -163,7 +163,7 @@ extension PlayerModel {
         briefSubtitles?.cancel()
         let videoID = request.videoID, wait = UInt64(Self.briefSubtitlesSeconds * 1_000_000_000)
         briefSubtitles = Task { [weak self] in
-            await Task.nap(nanoseconds: wait)
+            _ = await Task.nap(nanoseconds: wait)
             guard let self, !Task.isCancelled, self.request?.videoID == videoID else { return }
             self.briefSubtitles = nil
             await self.engine.selectSubtitle(nil)

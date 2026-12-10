@@ -186,12 +186,33 @@ public final class CollectionsModel: ObservableModel {
     public func watchedIDs() async -> Set<String> { await knownWatchedIDs() ?? [] }
     /// Igual, pero nil si Trakt no contestó: «no sé» no es «no has visto nada» (revisión del 28 nov 2026: con Trakt caído,
     /// «Pasarlas» mandaba todo tu diario de Letterboxd otra vez).
+    /// Lo visto aquí cuenta aunque Trakt no lo sepa (revisión de estabilidad, 9 dic 2026): lo que terminaste en el teléfono
+    /// y lo que marcaste en la Repisa sin Trakt se suman a lo de Trakt. Sin Trakt vinculado, basta lo de aquí; con Trakt
+    /// vinculado y caído sigue siendo nil («no sé»).
     public func knownWatchedIDs() async -> Set<String>? {
-        if let watchedCache { return watchedCache }
-        guard let trakt = services.trakt, trakt.linked, let found = try? await trakt.watchedIDs() else { return nil }
+        let local = localWatchedIDs()
+        if let watchedCache { return watchedCache.union(local) }
+        guard let trakt = services.trakt, trakt.linked else { return local }
+        let found: Set<String>
+        do { found = try await trakt.watchedIDs() } catch { Log.swallowed(error, where: "watchedIDs", Log.network); return nil }
         watchedCache = found
-        return found
+        return found.union(local)
     }
+
+    /// Lo visto en este teléfono: películas que terminaste (su id en `seen`) y lo marcado a mano en la Repisa.
+    public func localWatchedIDs() -> Set<String> {
+        var ids = Set(services.library.all.filter { $0.seen.contains($0.metaID) }.map(\.metaID))
+        ids.formUnion(services.kv.decoded(Set<String>.self, Self.markedKey) ?? [])
+        return ids
+    }
+
+    /// «Ya la vi» desde la Repisa: queda guardado aquí aunque Trakt no esté o no conteste.
+    public func rememberWatched(_ imdb: String) {
+        var marked = services.kv.decoded(Set<String>.self, Self.markedKey) ?? []
+        marked.insert(imdb)
+        services.kv.setEncoded(Self.markedKey, marked)
+    }
+    static let markedKey = "collections.markedWatched"
 
     /// Lo más popular de un año en Trakt (películas o series).
     public func items(year: Int, kind: String) async -> [Suggestion] {

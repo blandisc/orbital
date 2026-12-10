@@ -294,14 +294,14 @@ struct ShelfMoment: View {
         .task {
             if reduceMotion { step = 3 } else {
                 // El ritual: aparece en gris, se revela, baja a la repisa, se enciende la estatuilla.
-                await Task.nap(for: DS.Repisa.momentBeat)
+                _ = await Task.nap(for: DS.Repisa.momentBeat)
                 withAnimation(DS.Motion.reveal(reduceMotion)) { step = 1 }
-                await Task.nap(for: DS.Repisa.momentBeat * 2)
+                _ = await Task.nap(for: DS.Repisa.momentBeat * 2)
                 withAnimation(DS.Motion.spring(reduceMotion)) { step = 2 }
-                await Task.nap(for: DS.Repisa.momentBeat)
+                _ = await Task.nap(for: DS.Repisa.momentBeat)
                 withAnimation(DS.Motion.reveal(reduceMotion)) { step = 3 }
             }
-            await Task.nap(for: DS.Repisa.momentHold)
+            _ = await Task.nap(for: DS.Repisa.momentHold)
             onClose()
         }
         .accessibilityElement(children: .combine)

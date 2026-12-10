@@ -30,9 +30,9 @@ struct OrbitCatch: View {
         .task {
             start = Date()
             guard !reduceMotion else { moonLanded = true; settled = true; return }
-            await Task.nap(for: .seconds(DS.Welcome.moonAt))
+            _ = await Task.nap(for: .seconds(DS.Welcome.moonAt))
             moonLanded = true; onMoon()
-            await Task.nap(for: .seconds(DS.Welcome.buttonAt - DS.Welcome.moonAt))
+            _ = await Task.nap(for: .seconds(DS.Welcome.buttonAt - DS.Welcome.moonAt))
             settled = true
         }
     }

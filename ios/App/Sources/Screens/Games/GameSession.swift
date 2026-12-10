@@ -26,6 +26,8 @@ import SwiftUI
     private(set) var closes = 0
     /// Se fue a la app de consola: qué juego y desde cuándo (para «jugaste 40 min» y revisar la partida al volver).
     private var away: (id: String, since: Date)?
+    /// La revisión de «cómo va tu avance» en curso: una a la vez (volver otra vez a la app cancela la anterior).
+    @ObservationIgnored private var returnCheck: Task<Void, Never>?
 
     static let firstTimeKey = "games.firstTimeDone"
 
@@ -77,7 +79,8 @@ import SwiftUI
         }
         let catalog = GamesCatalog.shared
         guard let partida = catalog.game(id)?.phoneGame?.partida else { return }
-        Task {
+        returnCheck?.cancel()
+        returnCheck = Task {
             let clock = ContinuousClock(), started = clock.now, deadline = started + DS.Games.returnCheckFor
             let played = GameNotice.played(Date().timeIntervalSince(since), language: env.services.appSettings.uiLanguage)
             var now = GameSaveNews.uploading
@@ -87,7 +90,7 @@ import SwiftUI
                                                  : GameSaveNews.from(GameStates.shared.saves[partida], since: since)
                 if let note = GameNotice.news(now) { env.notify(note.text, detail: played, tone: note.tone) }
                 if now != .uploading || clock.now > deadline { break }
-                await Task.nap(for: DS.Games.returnCheckEvery)
+                guard await Task.nap(for: DS.Games.returnCheckEvery) else { return }
             }
             if now == .uploading, let note = GameNotice.news(.waiting) { env.notify(note.text, detail: played, tone: note.tone) }
             catalog.setSave(id, now == .reachedTV ? .synced : .pending)

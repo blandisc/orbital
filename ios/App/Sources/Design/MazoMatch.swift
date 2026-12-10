@@ -282,7 +282,7 @@ struct MatchDeck: View {
             if reduceMotion {
                 pull?.set(toward, 1)
                 withAnimation(DS.Motion.fade) { fading = true; leaving = s.imdb }
-                await Task.nap(for: DS.Match.flyOut)
+                _ = await Task.nap(for: DS.Match.flyOut)
                 guard !Task.isCancelled else { return }
             } else {
                 if from == .zero {   // desde un botón: primero se inclina y enseña el sello, como al arrastrar
@@ -292,14 +292,14 @@ struct MatchDeck: View {
                     case .up: CGSize(width: 0, height: -height * DS.Match.threshold)
                     }
                     withAnimation(DS.Motion.base(reduceMotion)) { drag = hint; pull?.set(toward, 1) }
-                    await Task.nap(for: DS.Match.flyOut)
+                    _ = await Task.nap(for: DS.Match.flyOut)
                     guard !Task.isCancelled else { return }
                 }
                 let start = from == .zero ? drag : from
                 let target = away(direction, from: start, velocity: velocity)
                 let time = throwTime(from: start, to: target, velocity: velocity)
                 withAnimation(DS.Motion.fling(reduceMotion, duration: time)) { drag = target; leaving = s.imdb }
-                await Task.nap(for: .seconds(time))
+                _ = await Task.nap(for: .seconds(time))
                 guard !Task.isCancelled else { return }
             }
             pull?.set(nil, 0)   // la carta se queda fuera (o fundida) hasta que el mazo la quita

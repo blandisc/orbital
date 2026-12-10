@@ -18,10 +18,11 @@ extension KeyValueStore {
         guard let data = data(key) else { return nil }
         do { return try JSONDecoder().decode(type, from: data) } catch { return nil }
     }
-    /// Lo guarda como JSON; nil lo borra.
+    /// Lo guarda como JSON; nil lo borra. Si no se pudo armar el JSON no escribe nada: lo guardado antes se queda (antes lo
+    /// borraba y un valor raro te dejaba sin lo que tenías).
     public func setEncoded<T: Encodable>(_ key: String, _ value: T?) {
         guard let value else { return set(key, data: nil) }
-        do { set(key, data: try JSONEncoder().encode(value)) } catch { set(key, data: nil) }
+        do { set(key, data: try JSONEncoder().encode(value)) } catch { Log.swallowed(error, where: "setEncoded \(key)") }
     }
 }
 

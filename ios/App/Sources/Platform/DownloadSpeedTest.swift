@@ -43,7 +43,7 @@ final class DownloadSpeedTest {
     static func within<T: Sendable>(_ seconds: Double, _ work: @escaping @Sendable () async -> T) async -> T? {
         await withTaskGroup(of: T?.self) { group in
             group.addTask { await work() }
-            group.addTask { await Task.nap(nanoseconds: UInt64(seconds * 1e9)); return nil }
+            group.addTask { _ = await Task.nap(nanoseconds: UInt64(seconds * 1e9)); return nil }
             let first = await group.next() ?? nil
             group.cancelAll()
             return first
@@ -184,9 +184,9 @@ final class DownloadSpeedTest {
 
         /// Lo que llegó entre el final del arranque y el final de la prueba, por segundo; nil si no llegó nada.
         func rate() async -> Double? {
-            await Task.nap(nanoseconds: UInt64(DownloadSpeedTest.warmUp * 1e9))
+            _ = await Task.nap(nanoseconds: UInt64(DownloadSpeedTest.warmUp * 1e9))
             let start = received, began = Date()
-            await Task.nap(nanoseconds: UInt64((DownloadSpeedTest.seconds - DownloadSpeedTest.warmUp) * 1e9))
+            _ = await Task.nap(nanoseconds: UInt64((DownloadSpeedTest.seconds - DownloadSpeedTest.warmUp) * 1e9))
             let got = received - start
             return got > 0 ? Double(got) / Date().timeIntervalSince(began) : nil
         }

@@ -27,7 +27,7 @@ struct RapidModeSection: View {
                             Label("Modo rápido", systemImage: "bolt")
                             DSInfoButton(label: "Qué es el modo rápido") { showsInfo = true }.accessibilityIdentifier("rapid-mode-info-button")
                                 .appSheet(isPresented: $showsInfo) { RapidModeInfoSheet() }
-                                .task { if Demo.isOn, Demo.has("-demo-rapid-info") { await Task.nap(for: DS.Games.demoLaunch); showsInfo = true } }   // capturas de la ⓘ
+                                .task { if Demo.isOn, Demo.has("-demo-rapid-info") { _ = await Task.nap(for: DS.Games.demoLaunch); showsInfo = true } }   // capturas de la ⓘ
                         }
                     }
                     if case .problem(let problem) = state {

@@ -173,7 +173,7 @@ struct BrowseView: View {
         .navigationDestination(for: SettingsRoute.self) { _ in SettingsView() }
         .task(id: query) {
             if query.count >= 2 { Perf.begin("search") }
-            await Task.nap(nanoseconds: DS.Timing.searchDebounce)    // espera a que termines de escribir
+            _ = await Task.nap(nanoseconds: DS.Timing.searchDebounce)    // espera a que termines de escribir
             guard !Task.isCancelled else { return }
             await search.model.search(query)
         }
@@ -192,7 +192,7 @@ struct BrowseView: View {
             }
             if Demo.isOn, Demo.open == "filter-results" { showResults = true }   // `-demo-open filter-results`: los resultados
             else if Demo.isOn, let open = Demo.open, open.hasPrefix("filter") {   // `-demo-open filter` (o filter-genre…): el cajón
-                Task { await Task.nap(for: .seconds(3)); filterStart = FilterPage(door: open == "filter" ? nil : String(open.dropFirst(7))); showFilter = true }   // Demo: espera a que cargue Buscar
+                Task { _ = await Task.nap(for: .seconds(3)); filterStart = FilterPage(door: open == "filter" ? nil : String(open.dropFirst(7))); showFilter = true }   // Demo: espera a que cargue Buscar
             }
             #endif
             async let warm: Void = env.services.cinemeta.warmUp()   // la conexión con Cinemeta lista antes de la primera letra

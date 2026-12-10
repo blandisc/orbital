@@ -12,6 +12,17 @@ public enum Log {
     public static let cache = Logger(subsystem: subsystem, category: "cache")
     /// Lo que se pide a la red y no se pudo armar (una dirección inválida).
     public static let network = Logger(subsystem: subsystem, category: "network")
+
+    /// Un error que se deja pasar a propósito (la red o el disco fallaron y se sigue con lo que hay), pero con rastro en la
+    /// bitácora en vez de un `try?` mudo (revisión de estabilidad, 9 dic 2026). `where`: quién lo tragó, para encontrarlo.
+    public static func swallowed(_ error: any Error, where place: String, _ logger: Logger = Log.storage) {
+        logger.error("\(place, privacy: .public): \(String(describing: error), privacy: .public)")
+    }
+
+    /// `try?` con rastro: el valor, o nil y una línea en la bitácora.
+    public static func attempt<T>(_ place: String, logger: Logger = Log.storage, _ work: () throws -> T) -> T? {
+        do { return try work() } catch { swallowed(error, where: place, logger); return nil }
+    }
 }
 
 public extension FileManager {

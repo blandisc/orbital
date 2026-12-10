@@ -172,7 +172,7 @@ struct OnboardingPlatforms: View {
         let trip = Flight(brand: platform.brand, logo: platform.logo, from: from, to: slotFrame, start: Date())
         flight = trip
         Task {
-            await Task.nap(for: .seconds(Self.land))
+            _ = await Task.nap(for: .seconds(Self.land))
             guard flight == trip else { return }
             flight = nil
             if model.chosenPlatforms.contains(trip.brand) { withAnimation(DS.Motion.spring(reduceMotion)) { last = trip.brand } }

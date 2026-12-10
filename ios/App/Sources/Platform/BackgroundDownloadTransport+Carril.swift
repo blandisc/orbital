@@ -149,30 +149,12 @@ extension BackgroundDownloadTransport {
     /// Junta los pedazos en el video, en orden. Se anota cada pedazo ya puesto: si la app se cierra a media unión, se sigue
     /// desde ahí (el archivo se recorta al inicio del pedazo que faltaba antes de agregarlo otra vez).
     func assemble(_ id: String) {
-        guard let context = lock.withLock({ contexts[id] }), let parts = context.parts else { return }
+        guard let context = lock.withLock({ contexts[id] }), context.parts != nil else { return }
         let destination = absolute(context.file)
         if context.layout == Self.inPlace { return finalize(id, context: context, destination: destination) }
         do {
-            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-            var next = (context.assembled ?? -1) + 1
-            if next == 0 {
-                // El primer pedazo ya se movió y la app se cerró antes de anotarlo: el video ya lo tiene (antes se borraba).
-                let moved = !FileManager.default.fileExists(atPath: partFile(id, 0).path) && FileManager.default.fileExists(atPath: destination.path)
-                if !moved {
-                    FileManager.default.discard(destination)
-                    try FileManager.default.moveItem(at: partFile(id, 0), to: destination)
-                }
-                lock.withLock { contexts[id]?.assembled = 0; saveContexts() }
-                next = 1
-            }
-            for i in next..<parts.count {
-                let handle = try FileHandle(forWritingTo: destination)
-                try handle.truncate(atOffset: UInt64(parts[i].start))
-                try handle.close()
-                try append(partFile(id, i), to: destination)
-                // Se anota antes de borrar el pedazo: cerrar la app entre las dos cosas dejaba la descarga «falló» al 100 %.
+            try PartedDownload.join(context, partFile: { partFile(id, $0) }, destination: destination) { i in
                 lock.withLock { contexts[id]?.assembled = i; saveContexts() }
-                FileManager.default.discard(partFile(id, i))
             }
             FileManager.default.discard(partFolder(id))
             excludeFromBackup(destination)
@@ -187,12 +169,7 @@ extension BackgroundDownloadTransport {
     func finalize(_ id: String, context: Context, destination: URL) {
         let source = partial(context)
         do {
-            if FileManager.default.fileExists(atPath: source.path) {
-                FileManager.default.discard(destination)
-                try FileManager.default.moveItem(at: source, to: destination)
-            } else if !FileManager.default.fileExists(atPath: destination.path) {
-                throw CocoaError(.fileNoSuchFile)
-            }
+            try PartedDownload.finalize(partial: source, destination: destination)
             excludeFromBackup(destination)
             removeResumeFiles(id, count: context.parts?.count ?? 0)
             FileManager.default.discard(partFolder(id))
@@ -205,23 +182,9 @@ extension BackgroundDownloadTransport {
     }
 
     /// Copia lo que bajó una tarea de segundo plano a su lugar del archivo (fuera de la cola del carril rápido).
-    func write(_ source: URL, into destination: URL, at offset: Int64) throws {
-        let handle = try FileHandle(forWritingTo: destination)
-        defer { try? handle.close() }
-        try handle.seek(toOffset: UInt64(offset))
-        let reader = try FileHandle(forReadingFrom: source)
-        defer { try? reader.close() }
-        while let chunk = try reader.read(upToCount: 8 << 20), !chunk.isEmpty { try handle.write(contentsOf: chunk) }
-    }
+    func write(_ source: URL, into destination: URL, at offset: Int64) throws { try PartedDownload.write(source, into: destination, at: offset) }
 
-    func append(_ source: URL, to destination: URL) throws {
-        let handle = try FileHandle(forWritingTo: destination)
-        defer { try? handle.close() }
-        try handle.seekToEnd()
-        let reader = try FileHandle(forReadingFrom: source)
-        defer { try? reader.close() }
-        while let chunk = try reader.read(upToCount: 8 << 20), !chunk.isEmpty { try handle.write(contentsOf: chunk) }
-    }
+    func append(_ source: URL, to destination: URL) throws { try PartedDownload.append(source, to: destination) }
 
     func excludeFromBackup(_ file: URL) {
         var excluded = URLResourceValues(); excluded.isExcludedFromBackup = true

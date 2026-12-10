@@ -154,7 +154,7 @@ public final class DownloadsModel: ObservableModel {
         items.removeAll { ids.contains($0.id) }
         Task {
             for id in running { await services.downloads.pause(id) }
-            if undoWindow > .zero { await Task.nap(for: undoWindow) }
+            if undoWindow > .zero { _ = await Task.nap(for: undoWindow) }
             let still = ids.intersection(undoable).filter { deleteTickets[$0] == ticket }
             for id in still { deleteTickets[id] = nil; pausedByDelete.remove(id) }
             undoable.subtract(still)
@@ -225,7 +225,7 @@ public final class DownloadsModel: ObservableModel {
         let cinemeta = services.cinemeta, kind = item.kind, id = item.metaID
         let meta = await withTaskGroup(of: JSON?.self) { group -> JSON? in
             group.addTask { try? await cinemeta.meta(kind: kind, id: id, persist: true) }   // la guardada al descargar: sin red, al instante
-            group.addTask { await Task.nap(nanoseconds: UInt64(Self.offlineMetaWait * 1_000_000_000)); return nil }
+            group.addTask { _ = await Task.nap(nanoseconds: UInt64(Self.offlineMetaWait * 1_000_000_000)); return nil }
             let first = await group.next() ?? nil
             group.cancelAll()
             return first

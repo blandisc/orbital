@@ -740,7 +740,7 @@ final class DownloadPlanTests: XCTestCase {
             .deletingLastPathComponent().appendingPathComponent("App/Sources/Platform/BackgroundDownloadTransport.swift")
         let source = try String(contentsOf: file, encoding: .utf8)
         for needle in ["DownloadPlan.chunks", "DownloadPlan.backgroundRuns", "streamSlots(", "seek(toOffset: UInt64(part.start + have))",
-                       "httpMaximumConnectionsPerHost = DownloadPlan.connectionBudget", "layout: Self.inPlace", "startFastSingle("] {
+                       "httpMaximumConnectionsPerHost = DownloadPlan.connectionBudget", "PartedDownload.renewed(", "startFastSingle("] {
             XCTAssert(source.contains(needle), "falta \(needle)")
         }
     }

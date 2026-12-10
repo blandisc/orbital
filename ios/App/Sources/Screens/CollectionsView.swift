@@ -96,7 +96,7 @@ struct CollectionGridView: View {
             if route.kind == .studio, let id = Int(route.id) { await collections.model.loadStudio(id) }
             else if route.kind == .season { await collections.model.loadSeason(route.id) }
             else if route.kind == .genre { await collections.model.loadGenre(route.id) }
-            else { await Task.nap(nanoseconds: DS.Timing.listGiveUp) }
+            else { _ = await Task.nap(nanoseconds: DS.Timing.listGiveUp) }
             settled = true
         }
         .task(id: kind) {

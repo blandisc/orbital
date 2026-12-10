@@ -58,7 +58,7 @@ extension PlayerScreen {
         }
         padlock.unlockHide?.cancel()
         padlock.unlockHide = Task { @MainActor in
-            await Task.nap(nanoseconds: withUnlock ? DS.Timing.unlockPrompt : DS.Timing.lockNotice)
+            _ = await Task.nap(nanoseconds: withUnlock ? DS.Timing.unlockPrompt : DS.Timing.lockNotice)
             guard !Task.isCancelled, generation == padlock.lockNoticeGeneration else { return }
             await dismissLockNotice(generation: generation)
         }
@@ -67,13 +67,13 @@ extension PlayerScreen {
     func dismissLockNotice(generation: Int) async {
         if reduceMotion {
             withAnimation(DS.Motion.lockRise(true)) { padlock.lockNoticeRisen = true }
-            await Task.nap(nanoseconds: UInt64(DesignTokens.Motion.base * 1_000_000_000))
+            _ = await Task.nap(nanoseconds: UInt64(DesignTokens.Motion.base * 1_000_000_000))
         } else {
             withAnimation(DS.Motion.fade) { padlock.lockNoticeCollapsed = true }
-            await Task.nap(nanoseconds: DS.Timing.lockNoticeShrink)
+            _ = await Task.nap(nanoseconds: DS.Timing.lockNoticeShrink)
             guard !Task.isCancelled, generation == padlock.lockNoticeGeneration else { return }
             withAnimation(DS.Motion.fade) { padlock.lockNoticeRisen = true }
-            await Task.nap(nanoseconds: DS.Timing.lockNoticeRise)
+            _ = await Task.nap(nanoseconds: DS.Timing.lockNoticeRise)
         }
         guard !Task.isCancelled, generation == padlock.lockNoticeGeneration else { return }
         padlock.lockNoticeVisible = false
@@ -103,12 +103,12 @@ extension PlayerScreen {
         withAnimation(DS.Motion.base(reduceMotion)) { padlock.locked = false }
         Orientation.allowAll()
         padlock.unlockHide = Task { @MainActor in
-            await Task.nap(nanoseconds: DS.Timing.unlockedNotice)
+            _ = await Task.nap(nanoseconds: DS.Timing.unlockedNotice)
             guard !Task.isCancelled, generation == padlock.lockNoticeGeneration else { return }
             withAnimation(DS.Motion.lockRise(reduceMotion)) { padlock.lockNoticeRisen = true }
             withAnimation(DS.Motion.base(reduceMotion)) { controlsVisible = true }
             scheduleHide()
-            await Task.nap(nanoseconds: DS.Timing.lockNoticeRise)
+            _ = await Task.nap(nanoseconds: DS.Timing.lockNoticeRise)
             guard generation == padlock.lockNoticeGeneration else { return }
             padlock.lockNoticeVisible = false
             padlock.lockNoticeCollapsed = false
@@ -158,7 +158,7 @@ extension PlayerScreen {
             framing.zoomToastTask?.cancel()
             withAnimation(DS.Motion.base(reduceMotion)) { notices.subtitleToast = nil; framing.zoomToast = nil }
             reveal(new)
-            await Task.nap(nanoseconds: Toast.duration(new.tone, hasAction: new.hasAction) ?? DS.Timing.toastAction)
+            _ = await Task.nap(nanoseconds: Toast.duration(new.tone, hasAction: new.hasAction) ?? DS.Timing.toastAction)
         case .subtitle(let text):
             framing.zoomToastTask?.cancel()
             withAnimation(DS.Motion.base(reduceMotion)) { notices.notice = nil; framing.zoomToast = nil }
@@ -171,7 +171,7 @@ extension PlayerScreen {
 
     func revealZoom(_ target: VideoZoom) async {
         withAnimation(DS.Motion.base(reduceMotion)) { framing.zoomToast = target }
-        await Task.nap(nanoseconds: DS.Timing.gestureIndicatorHold)
+        _ = await Task.nap(nanoseconds: DS.Timing.gestureIndicatorHold)
         guard !Task.isCancelled else { return }
         withAnimation(DS.Motion.base(reduceMotion)) { if framing.zoomToast == target { framing.zoomToast = nil } }
     }

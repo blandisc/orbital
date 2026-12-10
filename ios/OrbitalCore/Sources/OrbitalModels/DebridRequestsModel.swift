@@ -226,7 +226,7 @@ public final class DebridRequestsModel: ObservableModel {
         while !Task.isCancelled {
             if !active.isEmpty || first || waitsForSlot { await refresh() }
             first = false
-            await Task.nap(nanoseconds: UInt64(every * 1_000_000_000))
+            guard await Task.nap(nanoseconds: UInt64(every * 1_000_000_000)) else { return }
         }
     }
 

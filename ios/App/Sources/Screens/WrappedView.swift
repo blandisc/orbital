@@ -84,7 +84,7 @@ struct WrappedView: View {
         guard !paused, scenePhase == .active else { return }   // mantenido presionado, o la app en segundo plano: espera
         let steps = 65
         for i in 0..<steps {
-            await Task.nap(for: DS.Watching.story / steps)
+            guard await Task.nap(for: DS.Watching.story / steps) else { return }
             if Task.isCancelled { return }
             progress = Double(i + 1) / Double(steps)
         }

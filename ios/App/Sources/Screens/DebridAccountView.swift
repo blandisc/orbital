@@ -77,9 +77,9 @@ struct DebridAccountView: View {
         .onDisappear { if model.hasToken { model.target = nil }; if case .waiting = model.codeFlow { model.cancelCode() } }
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await model.checkShared() } } }   // TEC-6
         #if DEBUG
-        .task { if Demo.isOn, Demo.cx == "remove-choice" { await Task.nap(for: .seconds(1)); confirmRemove = true } }
-        .task { if Demo.isOn, Demo.cx == "explain" { await Task.nap(for: .seconds(1)); explaining = true } }
-        .task { if Demo.isOn, Demo.cx == "redeem" { await Task.nap(for: .seconds(1)); confirmRedeem = true } }
+        .task { if Demo.isOn, Demo.cx == "remove-choice" { _ = await Task.nap(for: .seconds(1)); confirmRemove = true } }
+        .task { if Demo.isOn, Demo.cx == "explain" { _ = await Task.nap(for: .seconds(1)); explaining = true } }
+        .task { if Demo.isOn, Demo.cx == "redeem" { _ = await Task.nap(for: .seconds(1)); confirmRedeem = true } }
         #endif
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("debrid-account")

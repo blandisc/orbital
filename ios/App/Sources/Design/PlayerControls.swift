@@ -418,9 +418,9 @@ struct Toast: View {
         .task {
             if reduceMotion { iconIn = true; grown = true; textIn = true; return }
             withAnimation(DS.Motion.toastPop) { iconIn = true }
-            await Task.nap(for: DS.Toast.growAfter)
+            _ = await Task.nap(for: DS.Toast.growAfter)
             withAnimation(DS.Motion.toastGrow) { grown = true }
-            await Task.nap(for: DS.Toast.textAfter)
+            _ = await Task.nap(for: DS.Toast.textAfter)
             withAnimation(DS.Motion.enter(reduceMotion)) { textIn = true }
         }
         // Deslizarlo hacia arriba o hacia abajo lo quita (el que te necesita no se va solo).
@@ -430,7 +430,7 @@ struct Toast: View {
         .task {
             if voiceOver { UIAccessibility.post(notification: .layoutChanged, argument: nil); return }
             guard let seconds else { return }
-            await Task.nap(nanoseconds: seconds); dismiss()
+            _ = await Task.nap(nanoseconds: seconds); dismiss()
         }
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: Text("Cerrar"), dismiss)
@@ -553,7 +553,7 @@ struct PlayerScrubBar: View {
             guard dragging || previewFrom != nil, let still else { stillImage = nil; return }
             // El motor a veces contesta «todavía no» la primera vez (está leyendo ese tramo): unos intentos más con el dedo puesto.
             for attempt in 0..<DS.Gesture.seekStillTries {
-                if attempt > 0 { await Task.nap(for: DS.Gesture.seekStillRetry) }
+                if attempt > 0 { _ = await Task.nap(for: DS.Gesture.seekStillRetry) }
                 guard !Task.isCancelled else { return }
                 let image = await still(value)
                 guard !Task.isCancelled else { return }

@@ -296,7 +296,7 @@ final class GamesCatalog {
         games[i].downloadIssue = nil; games[i].downloadNote = ""
         Task { @MainActor [weak self] in
             for step in 1...20 {
-                await Task.nap(for: DS.Games.demoDownloadStep)
+                guard await Task.nap(for: DS.Games.demoDownloadStep) else { return }
                 guard let self, let j = self.games.firstIndex(where: { $0.id == id }), case .downloading = self.games[j].place else { return }
                 self.games[j].place = step == 20 ? .phone : .downloading(Double(step) / 20)
                 self.trackSpeeds()

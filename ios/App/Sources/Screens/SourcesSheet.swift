@@ -244,7 +244,7 @@ struct SourcesSheet: View {
             await model.load(onCellular: env.connectivity.isCellular)
             withAnimation(DS.Motion.base(reduceMotion)) { loaded = true }   // el esqueleto se funde con la lista
             // Si la lista mide igual que el esqueleto no llega ningún cambio de medida: se fija con lo que hay.
-            await Task.nap(for: .seconds(DesignTokens.Motion.base))
+            _ = await Task.nap(for: .seconds(DesignTokens.Motion.base))
             if settled == nil { settle() }
             #if DEBUG
             demoSeriesAsk(model)

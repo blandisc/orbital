@@ -182,7 +182,7 @@ struct MosaicCover: View {
     private func returnOrHint() async {
         if MosaicCover.cameFromMosaic || opening > 0 {
             MosaicCover.cameFromMosaic = false
-            await Task.nap(for: DS.Motion.tabSettle)
+            _ = await Task.nap(for: DS.Motion.tabSettle)
             withAnimation(DS.Motion.fold(reduceMotion)) { opening = 0 }
             return
         }
@@ -192,11 +192,11 @@ struct MosaicCover: View {
         quiet = quiet || (Demo.noIdle && !forced)
         #endif
         guard isDoor, settled, !quiet, !hintSeen || forced else { return }
-        await Task.nap(for: DS.ParaTiB.doorHintDelay)
+        _ = await Task.nap(for: DS.ParaTiB.doorHintDelay)
         guard !Task.isCancelled, onScreen, opening == 0, let grow = DS.Motion.grow(reduceMotion) else { return }
         hintSeen = true
         withAnimation(grow) { opening = 1 }
-        await Task.nap(for: DS.ParaTiB.doorHintHold)
+        _ = await Task.nap(for: DS.ParaTiB.doorHintHold)
         withAnimation(DS.Motion.fold(reduceMotion)) { opening = 0 }
     }
 
@@ -251,7 +251,7 @@ struct MosaicCover: View {
         while built < columns, !Task.isCancelled {
             withAnimation(DS.Motion.fade) { built += 1 }
             MosaicCover.builtColumns = max(MosaicCover.builtColumns, built)
-            await Task.nap(for: DS.ParaTiB.coverColumnStep)
+            guard await Task.nap(for: DS.ParaTiB.coverColumnStep) else { return }
         }
     }
 

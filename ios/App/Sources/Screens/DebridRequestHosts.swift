@@ -81,7 +81,7 @@ struct DebridFlowIntroHost: ViewModifier {
         content
             .task(id: when) {
                 guard when, allowed, env.services.kv.data(Self.seenKey) == nil else { return }
-                await Task.nap(for: DS.Explainer.introDelay)
+                _ = await Task.nap(for: DS.Explainer.introDelay)
                 guard !Task.isCancelled, env.services.kv.data(Self.seenKey) == nil else { return }
                 env.services.kv.set(Self.seenKey, data: Data("1".utf8))
                 showing = true

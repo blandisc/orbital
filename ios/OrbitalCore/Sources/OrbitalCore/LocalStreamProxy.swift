@@ -71,7 +71,7 @@ public final class LocalStreamProxy: @unchecked Sendable {
         guard let wanted else { return false }
         // El puerto se libera un instante después de cerrar el de antes: se insiste un momento.
         for attempt in 0..<20 {
-            if attempt > 0 { await Task.nap(nanoseconds: 50_000_000) }
+            if attempt > 0 { _ = await Task.nap(nanoseconds: 50_000_000) }
             guard let fresh = Self.listen(on: wanted, queue: queue, owner: self) else { continue }
             let taken = lock.withLock { () -> Bool in
                 guard listener == nil, port == wanted else { return false }   // mientras, alguien arrancó otro o lo soltó todo

@@ -34,7 +34,7 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
             if let real = Self.toRealTV(request) {
                 response = try await self.real.send(real)   // `-demo-tv-address`: tu Orbital de la demo es un servidor de verdad
             } else if let fake = try await fake(request) {
-                if Self.netLatency { await Task.nap(for: .milliseconds(Self.slowMs ?? Int.random(in: 80...150))) }
+                if Self.netLatency { _ = await Task.nap(for: .milliseconds(Self.slowMs ?? Int.random(in: 80...150))) }
                 response = fake
             } else {
                 response = try await real.send(request)
@@ -69,7 +69,7 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
             // `-demo-search-slow`: tres complementos que contestan a destiempo (0.8, 1.6 y 2.4 s), para ver la órbita de
             // «Buscando la mejor versión» llenarse como con la red de verdad.
             if Demo.searchSlow, let lane = Demo.slowLanes.firstIndex(where: { url.path.hasPrefix("/\($0)/") }) {
-                if url.path.contains("/stream/") { await Task.nap(for: .milliseconds(800 * (lane + 1))) }   // ds-exception: demora de red simulada (solo modo demo)
+                if url.path.contains("/stream/") { _ = await Task.nap(for: .milliseconds(800 * (lane + 1))) }   // ds-exception: demora de red simulada (solo modo demo)
                 return addon(String(url.path.dropFirst(Demo.slowLanes[lane].count + 1)))
             }
             return addon(url.path)
@@ -80,13 +80,13 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
         if url.host == "api.trakt.tv", Demo.rate, let found = Self.ratingsDemo(url.path) { return HTTPResponse(status: 200, data: found.serialized()) }
         if url.host == "api.trakt.tv", Demo.because, let found = Self.becauseDemo(url.path) {
             // Los relacionados tardan lo que tarda Trakt de verdad (para medir qué tan fluido se siente cambiar de título).
-            if url.path.hasSuffix("/related") { await Task.nap(nanoseconds: 1_200_000_000) }   // ds-exception: demora de red simulada (solo modo demo)
+            if url.path.hasSuffix("/related") { _ = await Task.nap(nanoseconds: 1_200_000_000) }   // ds-exception: demora de red simulada (solo modo demo)
             return HTTPResponse(status: 200, data: found.serialized())
         }
         if url.host == "api.trakt.tv", Demo.trakt, let found = await traktDemo(request) { return found }
         if let found = await guideDemo(request) { return found }   // la guía de la primera vez (`-demo-first-run`)
         if let found = Self.publicDemo(url) { return found }
-        if Demo.rdSlow, url.host == "api.real-debrid.com", url.path.hasSuffix("/user") { await Task.nap(nanoseconds: 3_000_000_000) }   // ds-exception: demora de red simulada (solo modo demo)
+        if Demo.rdSlow, url.host == "api.real-debrid.com", url.path.hasSuffix("/user") { _ = await Task.nap(nanoseconds: 3_000_000_000) }   // ds-exception: demora de red simulada (solo modo demo)
         if let found = DemoCX.realDebrid(request) { return found }   // `-demo-cx`: la copia de tu clave en tus aparatos Apple
         if let found = Self.realDebridDemo(url) { return found }
         if url.host == "torrentio.strem.fun", url.path.contains("/stream/"), let heavy = Self.heavyStreams(keyless: !url.absoluteString.contains("realdebrid")) { return heavy }   // `-demo-heavy` (N5-A)
@@ -140,7 +140,7 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
         guard Demo.isOn, Demo.has("-demo-release-alert") else { return }
         Task {
             guard await ReleaseNotifier.requestPermission() else { return }
-            await Task.nap(for: .seconds(4))
+            _ = await Task.nap(for: .seconds(4))
             await ReleaseNotifier.post([releaseAlert], language: language)
         }
     }

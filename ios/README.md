@@ -179,6 +179,10 @@ python scripts/ios_golden.py             # regenera los valores de referencia si
 python scripts/ios_strings.py --check    # ningún texto sin traducir
 ```
 
+**Reglas de estabilidad** (9 dic 2026, `StabilityRulesTests`): lo que se guarda queda completo o no cambia (si la app
+se cierra a medias, sigue lo de antes); la demostración nunca se prende en la app de verdad; y lo que espera se detiene al
+cerrar su pantalla.
+
 Las pruebas de Swift leen `tests/fixtures/` (los mismos datos de ejemplo que usan las de Python) y los valores que genera
 `scripts/ios_golden.py` a partir de las funciones de Python: si Swift y Python dan distinto, la prueba falla.
 
@@ -316,6 +320,8 @@ Qué le manda cada reproductor a Trakt (solo con Trakt conectado; cada app, la c
 - **Enlace de Real-Debrid caducado** (403/404/410): se pide un enlace nuevo al mismo complemento y la descarga empieza de nuevo desde cero
   (los datos de reanudación están atados al enlace viejo).
 - **Relanzar la app**: una descarga que el sistema siguió en segundo plano se adopta, no se reinicia.
+- La lógica (pedazos, junta, enlace renovado, lo guardado) vive en `PartedDownload` (OrbitalCore, `PartedDownloadTests`);
+  `BackgroundDownloadTransport` solo mueve bytes.
 - iOS cancela las descargas si cierras la app deslizándola en el selector de apps.
 
 ## Mosaico de «Para ti» (pieza `Mosaic`, espejo de `foryou-mosaic` en la TV)

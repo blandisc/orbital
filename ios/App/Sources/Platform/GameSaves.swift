@@ -190,7 +190,7 @@ enum DemoSaves {
                 .withTintColor(UIColor(DS.paper), renderingMode: .alwaysOriginal)
             if let symbol { symbol.draw(at: CGPoint(x: (size.width - symbol.size.width) / 2, y: (size.height - symbol.size.height) / 2)) }
         }
-        guard let data = image.pngData(), (try? data.write(to: url)) != nil else { return nil }
+        guard let data = image.pngData(), Log.attempt("GameSaves ícono", { try data.write(to: url, options: .atomic) }) != nil else { return nil }
         return url
     }
 }

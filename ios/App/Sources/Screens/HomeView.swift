@@ -248,7 +248,7 @@ struct HomeView: View {
         .orbitalRefreshable {   // tirar para actualizar, con la luna de Orbital (también en Release: A2, 10 nov)
             await home.model.refresh()
             Task { @MainActor in
-                await Task.nap(for: DS.Motion.tabSettle)   // lo que dura el regreso
+                _ = await Task.nap(for: DS.Motion.tabSettle)   // lo que dura el regreso
                 await because.model.load()
                 await tint.load(currentHero?.wide)
             }
@@ -285,7 +285,7 @@ struct HomeView: View {
         .task {
             // De vuelta a la pestaña: primero termina el salto de la barra (recargar a la par lo trababa) y luego se refresca.
             if appeared {
-                await Task.nap(for: DS.Motion.tabSettle)
+                _ = await Task.nap(for: DS.Motion.tabSettle)
                 guard !Task.isCancelled else { return }
             }
             appeared = true

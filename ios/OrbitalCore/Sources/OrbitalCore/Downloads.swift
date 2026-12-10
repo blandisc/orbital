@@ -403,7 +403,7 @@ public actor Downloads {
             guard hashes.insert(sha).inserted else { continue }
             if let fileID = sub.info.fileID, !ids.insert(fileID).inserted { continue }
             let name = Self.freeName(language: sub.info.language, taken: Set(item.subtitleFiles), folder: folder)
-            guard (try? sub.data.write(to: folder.appendingPathComponent(name))) != nil else { saveFailed = true; continue }
+            guard Log.attempt("Downloads subtítulo", { try sub.data.write(to: folder.appendingPathComponent(name), options: .atomic) }) != nil else { saveFailed = true; continue }
             var info = sub.info
             info.file = "subs/\(name)"; info.sha = sha
             item.subtitleFiles.append(info.file)
@@ -432,7 +432,7 @@ public actor Downloads {
         guard DownloadFiles.isStrictlyInside(folder, root: root) else { return false }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = Self.freeName(language: DownloadFiles.component(language), taken: Set(item.subtitleFiles), folder: folder)
-        guard (try? data.write(to: folder.appendingPathComponent(file))) != nil else { return false }
+        guard Log.attempt("Downloads subtítulo", { try data.write(to: folder.appendingPathComponent(file), options: .atomic) }) != nil else { return false }
         if !item.subtitleFiles.contains("subs/\(file)") { item.subtitleFiles.append("subs/\(file)") }
         items[id] = item
         changed()

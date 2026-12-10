@@ -135,24 +135,24 @@ struct OnboardingWelcome: View {
         .task { await model.loadCandidates() }
         .task {
             if reduceMotion { appeared = true; showsTop = true; rows = WelcomeRow.count; showsButton = true; return }
-            await Task.nap(for: .seconds(DS.Welcome.topAt))
+            _ = await Task.nap(for: .seconds(DS.Welcome.topAt))
             withAnimation(DS.Motion.fade) { showsTop = true }
-            await Task.nap(for: .seconds(DS.Welcome.phraseAt - DS.Welcome.topAt))
+            _ = await Task.nap(for: .seconds(DS.Welcome.phraseAt - DS.Welcome.topAt))
             withAnimation(DS.Motion.enter(reduceMotion)) { appeared = true }
             // Los renglones, en una ola que se acorta (cada uno llega un poco más pegado al anterior).
             var at = DS.Welcome.phraseAt
             for (i, start) in DS.Welcome.rowsAt.enumerated() {
-                await Task.nap(for: .seconds(start - at)); at = start
+                guard await Task.nap(for: .seconds(start - at)) else { return }; at = start
                 guard rows <= i else { continue }
                 withAnimation(DS.Motion.enter(reduceMotion)) { rows = i + 1 }
             }
-            await Task.nap(for: .seconds(max(0, DS.Welcome.buttonAt - at)))
+            _ = await Task.nap(for: .seconds(max(0, DS.Welcome.buttonAt - at)))
             withAnimation(DS.Motion.base(reduceMotion)) { showsButton = true }
         }
         // B1: la vitrina, a los 12 s sin tocar (cada toque vuelve a contar).
         .task(id: touched) {
             guard !reduceMotion, !UIAccessibility.isVoiceOverRunning, touched == 0 else { return }
-            await Task.nap(for: DS.Attract.idle)
+            _ = await Task.nap(for: DS.Attract.idle)
             guard !Task.isCancelled else { return }
             withAnimation(DS.Motion.fade) { attract = true }
         }
@@ -208,7 +208,7 @@ struct AttractFilm: View {
         .accessibilityHidden(true)
         .task {
             for i in 1...(Self.scenes * DS.Attract.rounds) {
-                await Task.nap(for: i % Self.scenes == 3 ? DS.Attract.scene * 2 : DS.Attract.scene)
+                guard await Task.nap(for: i % Self.scenes == 3 ? DS.Attract.scene * 2 : DS.Attract.scene) else { return }
                 guard !Task.isCancelled else { return }
                 if i == Self.scenes * DS.Attract.rounds { withAnimation(DS.Motion.fade) { finished() }; return }
                 withAnimation(DS.Motion.fade) { scene = i }
@@ -227,7 +227,7 @@ struct WelcomeLanguageMenu: View {
         let model = settings.model
         let language = model.settings.uiLanguage
         Menu {
-            Picker(selection: Binding(get: { language }, set: { v in model.update { $0.uiLanguage = v }; NotificationButtons.register(language: v, tv: AppEnvironment.shared.services.orbitalOn) })) {
+            Picker(selection: Binding(get: { language }, set: { v in model.update { $0.uiLanguage = v }; Self.applyToApp(v); NotificationButtons.register(language: v, tv: AppEnvironment.shared.services.orbitalOn) })) {
                 Text(verbatim: "Español").tag("es")
                 Text(verbatim: "English").tag("en")
             } label: { Text("Idioma de la app") }
@@ -241,6 +241,14 @@ struct WelcomeLanguageMenu: View {
         }
         .accessibilityIdentifier("guide-language")
         .accessibilityLabel(Text("Idioma de la app"))
+    }
+
+    /// En la guía de práctica los ajustes son aparte (en memoria): el idioma que eliges ahí también es el de la app de verdad
+    /// (antes, al cerrar la guía, la app volvía al idioma de antes). Fuera de la práctica es el mismo almacén y no cambia nada.
+    static func applyToApp(_ language: String) {
+        let real = AppEnvironment.shared.services.settings
+        guard real.value.uiLanguage != language else { return }
+        real.update { $0.uiLanguage = language }
     }
 }
 
