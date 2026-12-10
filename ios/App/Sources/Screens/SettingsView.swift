@@ -24,6 +24,8 @@ struct SettingsView: View {
     /// Lo que no llegó a Trakt (Ajustes › Cuentas, solo si hay algo).
     @State var discards: ModelObserver<TraktDiscardsModel>
     @State var tmdbKey = ""
+    /// Quitar tu clave de TMDB no se deshace (no la guardamos para regresarla): se confirma.
+    @State var confirmRemoveTMDB = false
     @AppStorage("scare-marks") private var scareMarks = true
     /// AJ-A: el mismo valor que el renglón del «⋯» del reproductor.
     @AppStorage("strip-painted-bars") private var stripPaintedBars = true

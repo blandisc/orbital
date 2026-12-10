@@ -22,7 +22,7 @@ Cuatro pestañas abajo (cinco con Juegos), las secciones multimedia de la TV (al
 | Inicio | La portada, «Seguir viendo», «Decide por mí», lo que sale de tus series, sugerencias, Top 10 y Mi lista | Trakt, TMDB y tu Orbital |
 | Explorar | Lo que se ve hoy, plataformas, listas y colecciones | TMDB y Trakt |
 | Buscar | Buscar y la búsqueda avanzada; sin escribir, lo más popular | Cinemeta, TMDB |
-| Biblioteca | Descargas, Mi media y tus listas | Local y Trakt |
+| Biblioteca | Una sola pantalla de filas (BI-A, 9 dic 2026): Descargando (si algo baja), En este iPhone, Mi lista, Viendo, Vistas, Tus listas y Mi media; cada fila abre su lista completa | Local y Trakt |
 
 Ajustes en tu foto, en la esquina derecha de Inicio (siempre a la derecha, en toda postura); el control de la TV, junto a ella.
 
@@ -794,6 +794,27 @@ solo «Guardar» tenía «Deshacer».
 
 Lo cuidan `DecidePolishTests` (OrbitalModelsTests) y `DesignRulesTests+Decide.swift`. En la TV: «No me interesa» de su Decide
 tampoco tiene «Deshacer» (pendiente en el registro de paridad); lo demás de la TV no cambia.
+
+### Deshacer lo recuperable, confirmar solo lo que no vuelve (9 dic 2026)
+
+Lo que se puede regresar (quitar de una lista, borrar una descarga, «Hoy no») se hace al momento y avisa con «Deshacer»;
+nunca pregunta antes. Solo lo que no vuelve con un toque pide confirmación antes: quitar tu clave de TMDB (habría que pegarla
+otra vez), «Volver a lo recomendado» de Torrentio, desvincular una cuenta. Ninguna acción pregunta y además ofrece
+«Deshacer». Lo cuida `DesignRulesTests+Destructive.swift` (`testIrrecoverableRemovalsAskFirst`).
+
+### Lo que se consulta va por la pila; lo que se decide en un momento va en hoja (RU-B, 9 dic 2026)
+
+Una pantalla que se lee, se recorre o se vuelve a visitar (Lo que ves, Wrapped, Premios, una lista completa, Ajustes) entra
+empujada en la pila de su pestaña, con «atrás». Lo que se decide en un momento y se cierra (Decide por mí, la ruleta, elegir
+versión, una confirmación) va en hoja. Lo que ya existe se queda donde está (Fernando, 9 dic 2026); lo nuevo sigue la regla.
+
+### Biblioteca: una pantalla de filas (BI-A, 9 dic 2026)
+
+Sin pestañas de texto arriba ni pestañas dentro de pestañas: una sola pantalla con Descargando (primero, solo si algo baja),
+En este iPhone, Mi lista, Viendo, Vistas, Tus listas y Mi media, la misma `LibraryHome` del iPad y la Mac. Cada fila abre su
+lista completa encima. Los nombres son siempre esos: ni «Guardado» ni «Lo tuyo» como nombre de una parte. La marca de la
+pestaña cuenta solo lo que baja a este aparato (lo de la nube se ve en su fila). Lo cuida
+`ScreensUITests.testBibliotecaEsUnaPantallaDeFilas`.
 
 ### Una pregunta, una puerta (13 nov 2026)
 

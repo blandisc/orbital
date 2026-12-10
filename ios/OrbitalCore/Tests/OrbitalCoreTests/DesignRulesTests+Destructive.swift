@@ -25,4 +25,16 @@ extension DesignRulesTests {
         XCTAssertGreaterThanOrEqual(found, 8, "se leyeron los deslizables de ios/App/Sources")
         XCTAssertEqual(missing, [], "deslizable que quita o borra sin `role: .destructive` y `.tint(DS.danger)` (sale blanco)")
     }
+
+    /// «Deshacer lo recuperable, confirmar solo lo que no vuelve» (`docs/ios-interfaz.md`, 9 dic 2026): lo que no se regresa con
+    /// un toque (tu clave de TMDB, Torrentio a lo recomendado) pide confirmación antes; quitar tu clave ya no es inmediato.
+    func testIrrecoverableRemovalsAskFirst() throws {
+        let files = try sources(["Screens"])
+        func text(_ name: String) -> String { files.first { $0.path.hasSuffix(name) }?.lines.joined(separator: "\n") ?? "" }
+        let cuentas = text("SettingsView+Cuentas.swift")
+        XCTAssertTrue(cuentas.contains("confirmRemoveTMDB = true"), "«Quitar mi clave» abre su confirmación")
+        XCTAssertFalse(cuentas.contains("role: .destructive) { model.setTMDBKey(\"\") }\n            }"), "no la quita sin preguntar")
+        XCTAssertTrue(cuentas.contains("dsConfirm(Text(\"¿Quitar tu clave de TMDB?\")"), "la confirmación de la clave")
+        XCTAssertTrue(text("TorrentioSettings.swift").contains("dsConfirm(Text(\"¿Volver a lo recomendado?\")"), "Torrentio pregunta antes de volver a lo recomendado")
+    }
 }
