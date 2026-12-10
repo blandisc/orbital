@@ -10,8 +10,8 @@ struct LibrarySavedRoute: Hashable { let tab: SavedTab }
 /// izquierda, que se comía un cuarto de la ventana, y con filas como Inicio y Explorar (mismo margen, mismo desvanecido). Arriba
 /// Descargas y Mi media; luego lo que estás viendo, Mi lista, Vistas y tus listas. El encabezado de cada fila abre su
 /// pantalla completa (la cuadrícula con su orden, su buscador y sus pestañas de siempre).
-/// Orden (Fernando, 9 dic 2026): Descargando (solo si algo baja), En este iPhone, Mi lista, Viendo, Vistas, Tus listas y Mi
-/// media. Sin Trakt, una fila que lleva a Mi lista, donde se explica y se conecta. La TV no tiene Biblioteca (paridad: pendiente).
+/// Orden (Fernando, 9 y 10 dic 2026): Descargando (solo si algo baja), En este iPhone, Mi media, Mi lista, Viendo, Vistas y
+/// Tus listas. Sin Trakt, una fila que lleva a Mi lista, donde se explica y se conecta. La TV no tiene Biblioteca (paridad: pendiente).
 struct LibraryHome: View {
     @Environment(\.titleName) var titleName
     @Environment(AppEnvironment.self) private var env
@@ -39,6 +39,8 @@ struct LibraryHome: View {
                     }
                     place(.phone, symbol: ThisDevice.symbol, tint: DS.primary, title: Self.deviceTitle,
                           detail: onDevice > 0 ? titles(onDevice) : Text("Lo que bajas para ver sin internet y lo que pides a tu nube"))
+                    // Arriba, junto a lo de este aparato (Fernando, 10 dic 2026): Mi media iba hasta abajo, después de las listas.
+                    place(.media, symbol: "folder", tint: DS.warning, title: Text("Mi media"), detail: Text("Tus películas y series de OneDrive"))
                     if !model.traktLinked {
                         savedPlace
                     }
@@ -50,8 +52,6 @@ struct LibraryHome: View {
                     row(Text("Vistas"), eyebrow: Text("Lo más reciente primero"), tab: .watched, items: board.watched, ready: ready)
                     lists
                 }
-                place(.media, symbol: "folder", tint: DS.warning, title: Text("Mi media"), detail: Text("Tus películas y series de OneDrive"))
-                    .padding(.horizontal, DS.Space.gutter)
             }
             .padding(.top, DS.Layout.betweenSubsections)   // aire bajo la barra de la Mac, como el primer estante de Inicio
             .padding(.bottom, DS.Layout.screenBottom)

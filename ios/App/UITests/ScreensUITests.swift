@@ -73,8 +73,8 @@ final class ScreensUITests: XCTestCase {
         XCTAssertEqual(title.frame, before, "el título se queda igual mientras deslizas")
     }
 
-    /// Biblioteca es una sola pantalla de filas (BI-A, 9 dic 2026): sin pestañas de texto arriba; «En este iPhone», Mi lista…
-    /// y Mi media, y cada fila abre su lista completa con «atrás».
+    /// Biblioteca es una sola pantalla de filas (BI-A, 9 dic 2026): sin pestañas de texto arriba; «En este iPhone», Mi media,
+    /// Mi lista…, y cada fila abre su lista completa con «atrás».
     func testBibliotecaEsUnaPantallaDeFilas() {
         app.launchArguments = ["-demo", "-demo-mute", "-demo-trakt", "-demo-tab", "3", "-demo-no-idle"]
         app.launch()
@@ -88,8 +88,10 @@ final class ScreensUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars.staticTexts["En este iPhone"].firstMatch.waitForExistence(timeout: 10), "abre lo de este iPhone")
         app.navigationBars.buttons.firstMatch.tap()
         let media = app.buttons["library-place-media"]
-        for _ in 0..<6 where !media.isHittable { app.swipeUp() }
-        XCTAssertTrue(media.waitForExistence(timeout: 10) && media.isHittable, "Mi media, al final")
+        // Arriba, antes de las listas (Fernando, 10 dic 2026): se ve sin deslizar y va antes que Mi lista.
+        XCTAssertTrue(media.waitForExistence(timeout: 10) && media.isHittable, "Mi media, arriba sin deslizar")
+        let myList = app.staticTexts["Mi lista"].firstMatch
+        XCTAssertLessThan(media.frame.minY, myList.frame.minY, "Mi media antes que Mi lista")
         media.tap()
         XCTAssertTrue(app.navigationBars.staticTexts["Mi media"].firstMatch.waitForExistence(timeout: 10), "abre Mi media")
     }
