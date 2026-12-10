@@ -16587,13 +16587,13 @@
         }
       }
     },
-    "Están en Biblioteca › Descargas, arriba de lo que guardas en este aparato.": {
+    "Están en Biblioteca, en la fila de este aparato, debajo de lo que bajaste.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "They're in Library › Downloads, above what you save on this device."
+            "value": "They're in Library, in this device's row, below what you downloaded."
           }
         }
       }
@@ -43917,7 +43917,7 @@
         }
       }
     },
-    "Tus películas y series salen en Descargas › Mi media: se ven al instante y se bajan al iPhone.": {
+    "Tus películas y series salen en Biblioteca › Mi media: se ven al instante y se bajan al iPhone.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -43926,25 +43926,25 @@
               "ipad": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Your movies and shows appear in Downloads › My media: they play instantly and download to the iPad."
+                  "value": "Your movies and shows appear in Library › My media: they play instantly and download to the iPad."
                 }
               },
               "iphone": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Your movies and shows appear in Downloads › My media: they play instantly and download to the iPhone."
+                  "value": "Your movies and shows appear in Library › My media: they play instantly and download to the iPhone."
                 }
               },
               "mac": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Your movies and shows appear in Downloads › My media: they play instantly and download to the Mac."
+                  "value": "Your movies and shows appear in Library › My media: they play instantly and download to the Mac."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Your movies and shows appear in Downloads › My media: they play instantly and download to the iPhone."
+                  "value": "Your movies and shows appear in Library › My media: they play instantly and download to the iPhone."
                 }
               }
             }
@@ -43956,25 +43956,25 @@
               "ipad": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Tus películas y series salen en Descargas › Mi media: se ven al instante y se bajan al iPad."
+                  "value": "Tus películas y series salen en Biblioteca › Mi media: se ven al instante y se bajan al iPad."
                 }
               },
               "iphone": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Tus películas y series salen en Descargas › Mi media: se ven al instante y se bajan al iPhone."
+                  "value": "Tus películas y series salen en Biblioteca › Mi media: se ven al instante y se bajan al iPhone."
                 }
               },
               "mac": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Tus películas y series salen en Descargas › Mi media: se ven al instante y se bajan a la Mac."
+                  "value": "Tus películas y series salen en Biblioteca › Mi media: se ven al instante y se bajan a la Mac."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Tus películas y series salen en Descargas › Mi media: se ven al instante y se bajan al iPhone."
+                  "value": "Tus películas y series salen en Biblioteca › Mi media: se ven al instante y se bajan al iPhone."
                 }
               }
             }

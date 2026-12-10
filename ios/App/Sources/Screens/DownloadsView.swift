@@ -23,7 +23,6 @@ struct DownloadsView: View {
     @State private var media = ModelObserver(MiMediaModel(AppEnvironment.shared.services))
     /// Las tres partes de Biblioteca, en su orden.
     enum Part: String, Hashable { case phone = "downloads", media, saved }
-    @State private var part: Part = DownloadsView.lastPart
     /// Mi lista y tus listas de Trakt (Guardado).
     @State private var saved = ModelObserver(SavedModel(AppEnvironment.shared.services))
     @State private var cloud = CloudSheets()
@@ -33,51 +32,34 @@ struct DownloadsView: View {
     /// Con la Biblioteca en filas (`rows`: Mac, iPad, Duo abierto), abre Descargas o Mi media encima: se apila en el camino de
     /// la pestaña. Antes se abrían con un destino por `item` y adentro no se abría nada que fuera por valor (una serie
     /// descargada, una carpeta de Mi media; revisión del 1 dic 2026 en el Duo abierto).
-    let openPart: (Part) -> Void
+    let openPart: (any Hashable) -> Void
     /// La parte abierta encima en `rows`, la que está a la vista.
     @State private var shownPart: Part?
-    static let partKey = "library.part"
 
-    /// Donde la dejaste en este aparato; la primera vez, Guardado (BI2-A). En la demostración, siempre igual: Guardado, o lo
-    /// que pida `-demo-library` (`-demo-media` y `-demo-downloads` abren su parte).
-    private static var lastPart: Part {
+    /// En la demostración, `-demo-library downloads|media|saved` (y `-demo-media`, `-demo-downloads`) abre esa parte encima.
+    private static var demoPart: Part? {
         #if DEBUG
-        if Demo.isOn { return Demo.libraryPart.flatMap(Part.init(rawValue:)) ?? (Demo.media ? .media : Demo.has("-demo-downloads") ? .phone : .saved) }
+        if Demo.isOn { return Demo.libraryPart.flatMap(Part.init(rawValue:)) ?? (Demo.media ? .media : Demo.has("-demo-downloads") ? .phone : nil) }
         #endif
-        return UserDefaults.standard.string(forKey: partKey).flatMap(Part.init(rawValue:)) ?? .saved
+        return nil
     }
 
-    init(openPart: @escaping (Part) -> Void = { _ in }) {
+    init(openPart: @escaping (any Hashable) -> Void = { _ in }) {
         self.openPart = openPart
         _observer = State(wrappedValue: ModelObserver(DownloadsModel(AppEnvironment.shared.services, freeSpace: { DiskSpace.freeBytes() })))
     }
 
-    /// Las tres partes con su fondo, su selector fijo arriba y su título.
+    /// Biblioteca: una sola pantalla de filas en todos los aparatos (BI-A, Fernando, 9 dic 2026), con su fondo y su título.
     private var parts: some View {
-        let model = observer.model
-        return macSplit(Group {
-            switch part {
-            // iPad y Mac: la lista al centro, no estirada a todo lo ancho. Guardado no: sus pósters y sus listas aprovechan el
-            // ancho con más columnas (GD2), como toda cuadrícula de la app.
-            case .media: MiMediaView(observer: media) { EmptyView() }.readableListWidth()
-            case .phone: phoneList(model)
-            case .saved: LibrarySavedView(observer: saved)
-            }
-        })
-        // Un solo fondo para las tres partes, también mientras cargan y vacías: antes solo Descargas lo traía y Mi media y
-        // Guardado se quedaban en negro; al cambiar de parte cambiaba el fondo (Fernando, 4 nov 2026, la 1774). Toma el color
-        // de lo que se está bajando, sea cual sea la parte.
-        .scrollContentBackground(.hidden)
-        .background(Backdrop(tint: tint.colors))
-        // El selector, fijo arriba en una barra del sistema (con el desvanecido del contenido debajo): igual en las tres vistas,
-        // así al cambiar no brinca ni se mueve nada.
-        .safeAreaBar(edge: .top) {
-            if !Self.rows { switcher.padding(.horizontal, DS.Space.gutter).padding(.bottom, DS.Space.s2) }
-        }
-        .dsTabTitle(ThisDevice.isMac ? "" : "Biblioteca").toolbarTitleDisplayMode(ThisDevice.isMac ? .inline : .inlineLarge)   // el título grande en el renglón de los botones: no se pierde un renglón arriba
-        .macOwnTopRow { ProfileButton() }   // la Mac: el logo, las pestañas y tu perfil en su renglón (MAC-A)
-        .learnCoach(.downloads, title: "Biblioteca", detail: "Lo que guardes para ver sin internet vive aquí, en tu iPhone.")
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { ProfileButton() } }
+        LibraryHome(saved: saved, downloading: cloudActive + observer.model.active.count,
+                    ready: observer.model.items.count - observer.model.active.count) { open($0) }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .scrollContentBackground(.hidden)
+            .background(Backdrop(tint: tint.colors))
+            .dsTabTitle(ThisDevice.isMac ? "" : "Biblioteca").toolbarTitleDisplayMode(ThisDevice.isMac ? .inline : .inlineLarge)   // el título grande en el renglón de los botones: no se pierde un renglón arriba
+            .macOwnTopRow { ProfileButton() }   // la Mac: el logo, las pestañas y tu perfil en su renglón (MAC-A)
+            .learnCoach(.downloads, title: "Biblioteca", detail: "Lo que guardes para ver sin internet vive aquí, en tu iPhone.")
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { ProfileButton() } }
     }
 
     /// A dónde lleva cada cosa que se toca en la Biblioteca.
@@ -92,7 +74,7 @@ struct DownloadsView: View {
             .navigationDestination(for: SavedListRoute.self) { SavedListScreen(observer: saved, listID: $0.id) }
             .navigationDestination(for: LibrarySavedRoute.self) { route in
                 LibrarySavedView(observer: saved, tab: route.tab).scrollContentBackground(.hidden).background(Backdrop(tint: tint.colors))
-                    .dsInlineTitle("Guardado")
+                    .dsInlineTitle(route.tab.title)
             }
             .navigationDestination(for: Part.self) { part in
                 Group {
@@ -100,7 +82,7 @@ struct DownloadsView: View {
                     else { phoneList(observer.model) }
                 }
                 .scrollContentBackground(.hidden).background(Backdrop(tint: tint.colors))
-                .dsInlineTitle(part == .media ? "Mi media" : "Descargas")
+                .dsInlineTitle(part == .media ? Text("Mi media") : LibraryHome.deviceTitle)
                 .onAppear { shownPart = part; seeing(part == .phone) }
                 .onDisappear { if shownPart == part { shownPart = nil }; seeing(false) }
             }
@@ -114,28 +96,23 @@ struct DownloadsView: View {
         // En partes: el compilador de la CI (Xcode 26.3) no alcanzaba a revisar toda la Biblioteca de una vez.
         withDestinations(parts)
         .task { await model.run() }
-        .onChange(of: part) { _, new in
-            #if DEBUG
-            if Demo.isOn { return }
-            #endif
-            UserDefaults.standard.set(new.rawValue, forKey: Self.partKey)
+        .task {   // la demostración abre su parte una vez, como si la tocaras
+            if let part = Self.demoPart, shownPart == nil {
+                if part == .saved { openSaved(.myList) } else { open(part) }
+            }
         }
         // Un aviso de descargas, «Ver en Descargas» o «Tus pedidos»: a «Descargas», aunque la dejaras en otra parte.
-        .onChange(of: env.ui.showDownloads, initial: true) { _, wants in if wants { part = .phone; if Self.rows { open(.phone) }; env.ui.showDownloads = false } }
+        .onChange(of: env.ui.showDownloads, initial: true) { _, wants in if wants { open(.phone); env.ui.showDownloads = false } }
         // El aviso «Ya está…» de un pedido: aquí, con su hoja abierta.
         .onChange(of: env.ui.openCloudRequest, initial: true) { _, hash in
             guard let hash else { return }
-            part = .phone
-            if Self.rows { open(.phone) }
+            open(.phone)
             cloud.opened = .init(id: hash)
             env.ui.openCloudRequest = nil
         }
         // Viendo Descargas, lo que avisaba ya está a la vista: se quitan sus avisos y la marca de la pestaña (Fernando, 4 nov
         // 2026, la 1774: «si ya estás en Descargas, el aviso y la marca deben morir»).
-        .onAppear { seeing(!Self.rows && part == .phone) }
-        .onDisappear { seeing(false) }
-        .onChange(of: part) { _, new in seeing(!Self.rows && new == .phone) }
-        .onTabHidden { hidden in seeing(!hidden && (Self.rows ? shownPart == .phone : part == .phone)) }   // la baraja de la Mac: escondida ya no está «a la vista»
+        .onTabHidden { hidden in seeing(!hidden && shownPart == .phone) }   // la baraja de la Mac: escondida ya no está «a la vista»
         .task {
             let requests = env.services.debridRequests
             cloudActive = requests.active.count
@@ -163,26 +140,9 @@ struct DownloadsView: View {
 
     /// Abre una parte encima de la Biblioteca en filas (si ya está a la vista, nada).
     private func open(_ part: Part) { if shownPart != part { openPart(part) } }
-
-    @ViewBuilder private func macSplit(_ content: some View) -> some View {
-        if Self.rows {
-            // BI-A (22 nov 2026): filas como Inicio en vez de la columna de la izquierda (MB1), que se comía un cuarto de la ventana.
-            LibraryHome(saved: saved, downloading: cloudActive + observer.model.active.count) { open($0) }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            content
-        }
-    }
-
-    /// «Descargas · Mi media · Guardado».
-    private var switcher: some View {
-        // «Descargas» (Real-Debrid y este aparato, RX1-A; dice cuántas bajan), Mi media (tu OneDrive; luego Plex y Jellyfin), con
-        // carpeta: la nube es solo Real-Debrid (Fernando, 3 nov), y Guardado (Mi lista y tus listas de Trakt, BI1-A).
-        let bajando = cloudActive + observer.model.active.count
-        return DSTextTabs(options: [.init(id: Part.phone, title: Text("Descargas"), symbol: "arrow.down.circle", badge: bajando), .init(id: .media, title: Text("Mi media"), symbol: "folder"),
-                                    .init(id: .saved, title: Text("Guardado"), symbol: DS.Symbol.save)], selection: $part)
-            .accessibilityIdentifier("library-parts")
-    }
+    /// Abre una parte de lo tuyo de Trakt (Mi lista, Viendo…) encima, como su fila.
+    private func openSaved(_ tab: SavedTab) { openSaved(LibrarySavedRoute(tab: tab)) }
+    private func openSaved(_ route: LibrarySavedRoute) { openPart(route) }
 
     /// Con el Duo abierto y acostado, dos columnas, una por mitad: el pliegue cae entre ellas y no a media tarjeta (Fernando,
     /// 1 dic 2026: «dale una pulida a descargas en el Duo abierto horizontal»). Con la nube, a la izquierda lo de este aparato y

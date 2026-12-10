@@ -83,13 +83,20 @@ extension SettingsView {
             // Solo espacios no es una clave: «Guardar» con eso borraba la tuya sin avisar (revisión del 28 nov 2026).
             if !tmdbKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { Button("Guardar clave de TMDB") { model.setTMDBKey(tmdbKey); tmdbKey = "" } }
             // Una clave tuya equivocada dejaba sin fichas en español ni Explorar, sin regreso: se quita y vuelve la incluida.
-            else if model.hasTMDBKey { Button("Quitar mi clave", role: .destructive) { model.setTMDBKey("") } }
+            else if model.hasTMDBKey {
+                // Lo que no vuelve se confirma (regla de docs/ios-interfaz.md): la clave no se puede regresar con «Deshacer».
+                Button("Quitar mi clave", role: .destructive) { confirmRemoveTMDB = true }.accessibilityIdentifier("settings-tmdb-remove")
+            }
         } header: { Text("Claves de Explorar") } footer: {
             env.services.usesBuiltInTMDBKey
                 ? Text("Ya viene incluida: fichas y sinopsis en español, temporadas y lo popular en Netflix, Disney+ y HBO Max. Pon la tuya solo si quieres.")
                 : Text("TMDB pone las fichas en español y busca lo popular en Netflix, Disney+ y HBO Max.")
         }
         .listRowBackground(DS.surface)
+        .dsConfirm(Text("¿Quitar tu clave de TMDB?"), isPresented: $confirmRemoveTMDB) {
+            Button("Quitar mi clave", role: .destructive) { model.setTMDBKey("") }
+            Button("Dejarla", role: .cancel) {}
+        } message: { Text("Vuelve la clave incluida. Para usar la tuya otra vez tendrás que pegarla de nuevo.") }
     }
 
     private var openSubtitlesValue: Text {

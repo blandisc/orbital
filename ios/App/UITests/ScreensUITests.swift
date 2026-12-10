@@ -63,7 +63,7 @@ final class ScreensUITests: XCTestCase {
         app.launch()
         let empty = app.staticTexts["Nada descargado"]
         XCTAssertTrue(empty.waitForExistence(timeout: 20), "el vacío de Descargas")
-        let title = app.navigationBars.staticTexts["Biblioteca"].firstMatch
+        let title = app.navigationBars.staticTexts["En este iPhone"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5), "el título")
         sleep(1)
         let before = title.frame
@@ -73,12 +73,45 @@ final class ScreensUITests: XCTestCase {
         XCTAssertEqual(title.frame, before, "el título se queda igual mientras deslizas")
     }
 
-    /// Biblioteca abre en Guardado la primera vez (BI2-A) y Guardado abre en la pestaña «Mi lista» con sus pósters (GD2, 13 nov
-    /// 2026), con el mismo filtro de toda lista y su «Estado» (BI3-A): elegir «Vistas» deja la cápsula para quitarlo.
-    func testBibliotecaAbreEnGuardadoConElFiltroDeLasListas() {
+    /// Biblioteca es una sola pantalla de filas (BI-A, 9 dic 2026): sin pestañas de texto arriba; «En este iPhone», Mi lista…
+    /// y Mi media, y cada fila abre su lista completa con «atrás».
+    func testBibliotecaEsUnaPantallaDeFilas() {
         app.launchArguments = ["-demo", "-demo-mute", "-demo-trakt", "-demo-tab", "3", "-demo-no-idle"]
         app.launch()
         XCTAssertTrue(app.navigationBars.staticTexts["Biblioteca"].firstMatch.waitForExistence(timeout: 20), "el título")
+        XCTAssertFalse(app.otherElements["library-parts"].exists, "sin pestañas de texto arriba")
+        XCTAssertFalse(app.buttons["Guardado"].exists, "«Guardado» ya no es una parte")
+        let device = app.buttons["library-place-downloads"]
+        XCTAssertTrue(device.waitForExistence(timeout: 20), "la fila de este iPhone")
+        XCTAssertTrue(app.staticTexts["Mi lista"].firstMatch.waitForExistence(timeout: 20), "la fila de Mi lista")
+        device.tap()
+        XCTAssertTrue(app.navigationBars.staticTexts["En este iPhone"].firstMatch.waitForExistence(timeout: 10), "abre lo de este iPhone")
+        app.navigationBars.buttons.firstMatch.tap()
+        let media = app.buttons["library-place-media"]
+        for _ in 0..<6 where !media.isHittable { app.swipeUp() }
+        XCTAssertTrue(media.waitForExistence(timeout: 10) && media.isHittable, "Mi media, al final")
+        media.tap()
+        XCTAssertTrue(app.navigationBars.staticTexts["Mi media"].firstMatch.waitForExistence(timeout: 10), "abre Mi media")
+    }
+
+    /// Mi lista vacía: «Explorar» cambia de pestaña (con animación suave) y Explorar queda a la vista (revisión del 9 dic 2026).
+    func testMiListaVaciaLlevaAExplorar() {
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-trakt", "-demo-saved-empty", "-demo-free-tabs", "-demo-tab", "3", "-demo-library", "saved", "-demo-no-idle"]
+        app.launch()
+        let explore = app.buttons["saved-empty-explore"]
+        XCTAssertTrue(explore.waitForExistence(timeout: 20), "el vacío de Mi lista con «Explorar»")
+        explore.tap()
+        XCTAssertTrue(explore.waitForNonExistence(timeout: 5), "dejó Mi lista")
+        XCTAssertTrue(app.navigationBars.staticTexts["Explorar"].firstMatch.waitForExistence(timeout: 10), "quedó en Explorar")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "explorar"; shot.lifetime = .keepAlways; add(shot)
+    }
+
+    /// Biblioteca abre en Guardado la primera vez (BI2-A) y Guardado abre en la pestaña «Mi lista» con sus pósters (GD2, 13 nov
+    /// 2026), con el mismo filtro de toda lista y su «Estado» (BI3-A): elegir «Vistas» deja la cápsula para quitarlo.
+    func testBibliotecaAbreEnGuardadoConElFiltroDeLasListas() {
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-trakt", "-demo-tab", "3", "-demo-library", "saved", "-demo-no-idle"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars.staticTexts["Mi lista"].firstMatch.waitForExistence(timeout: 20), "el título")
         XCTAssertTrue(app.buttons["saved-tab-mylist"].waitForExistence(timeout: 20), "las pestañas de Guardado")
         XCTAssertTrue(app.buttons["title-link"].firstMatch.waitForExistence(timeout: 20), "los pósters de Mi lista")
         let filter = app.buttons["list-controls"].firstMatch
@@ -99,9 +132,14 @@ final class ScreensUITests: XCTestCase {
     func testMiMediaSelectorsAndRequestSheetWithoutClose() {
         app.launchArguments = ["-demo", "-demo-mute", "-demo-tab", "3", "-demo-library", "media", "-demo-onedrive", "linked", "-demo-no-idle"]
         app.launch()
+        // Desde el 2 dic 2026 el filtro vive en el menú de filtros de toda lista (`list-filters`), no en cuatro partes.
+        let filters = app.buttons["list-filters"].firstMatch
+        XCTAssertTrue(filters.waitForExistence(timeout: 20), "el filtro de Mi media")
+        filters.tap()
         let movies = app.buttons["Películas"].firstMatch
-        XCTAssertTrue(movies.waitForExistence(timeout: 20), "el filtro de Mi media")
+        XCTAssertTrue(movies.waitForExistence(timeout: 5), "«Películas» en el menú")
         movies.tap()
+        if app.buttons["Películas"].firstMatch.isHittable { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap() }   // cierra el menú si se quedó
         XCTAssertTrue(app.staticTexts["Películas"].firstMatch.waitForExistence(timeout: 5), "la sección de películas")
         XCTAssertFalse(app.staticTexts["Severance"].exists, "con Películas no sale la serie")
         app.buttons["Más"].firstMatch.tap()

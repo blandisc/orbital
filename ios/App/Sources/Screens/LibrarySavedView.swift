@@ -3,7 +3,11 @@ import OrbitalCore
 import OrbitalModels
 
 /// Las cuatro pestañas de Guardado, en el orden de la TV (GD2).
-enum SavedTab: String, CaseIterable, Hashable { case myList, watching, watched, lists }
+enum SavedTab: String, CaseIterable, Hashable {
+    case myList, watching, watched, lists
+    /// Su nombre, el mismo de su fila en Biblioteca (y título de su pantalla completa).
+    var title: String { switch self { case .myList: "Mi lista"; case .watching: "Viendo"; case .watched: "Vistas"; case .lists: "Tus listas" } }
+}
 /// Lo que se ve dentro de «Vistas»: lo que terminaste o lo que dejaste (VS2: se elige en ⊜; el Historial abre su pantalla con
 /// el reloj del renglón).
 enum SavedWatchedView: String, Hashable { case watched, dropped }
