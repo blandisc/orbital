@@ -203,7 +203,9 @@ struct HomeView: View {
         if continuing.isEmpty {
             DSSectionHead(title: Text("Lo que sigue"), eyebrow: Text("En la portada"))
             let items = spotlightItems(model)
-            ForEach(items.indices.filter { $0 != (heroSlot ?? 0) }.prefix(limit), id: \.self) { i in
+            // Por su título, no por su lugar: al cambiar la portada cada renglón conserva su identidad (rapidez, 9 dic 2026).
+            ForEach(Array(items.enumerated()).filter { $0.offset != (heroSlot ?? 0) }.prefix(limit), id: \.element.imdb) { pair in
+                let i = pair.offset
                 Button { withAnimation(DS.Motion.smooth(reduceMotion)) { heroSlot = i } } label: {
                     BoardRow(title: titleName(items[i].title, id: items[i].imdb, kind: items[i].kind), art: items[i].wide, data: HomeHeroSlide.data(items[i], language: env.services.appSettings.uiLanguage), fallback: items[i].poster)
                 }
@@ -437,6 +439,11 @@ struct HomeView: View {
         .dsFeedback(.selection, trigger: heroSlot) { old, _ in old != nil }
     }
 
+    /// Las tarjetas de «Seguir viendo» en grupos: de a dos en el Duo abierto (una por mitad), si no, de a una.
+    static func groups(_ items: [HomeItem], pairs: Bool) -> [[HomeItem]] {
+        pairs ? stride(from: 0, to: items.count, by: 2).map { Array(items[$0..<min($0 + 2, items.count)]) } : items.map { [$0] }
+    }
+
     /// «Seguir viendo»: lo que dejaste a medias (o el siguiente episodio), en piezas anchas con su avance. Tocar una sigue
     /// donde ibas; mantenerla: la ficha, la TV o quitarla.
     private func continueRail(_ model: HomeModel, items: [HomeItem]) -> some View {
@@ -449,7 +456,7 @@ struct HomeView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 // IA1-A: en el Duo abierto van en pares, uno por mitad, con el pliegue entre par y par (ninguna tarjeta lo cruza).
                 LazyHStack(alignment: .top, spacing: HomeBoard.duo ? DS.Fold.seam : DS.Space.s2) {
-                    ForEach(HomeBoard.duo ? stride(from: 0, to: items.count, by: 2).map { Array(items[$0..<min($0 + 2, items.count)]) } : items.map { [$0] }, id: \.[0].id) { group in
+                    ForEach(Self.groups(items, pairs: HomeBoard.duo), id: \.[0].id) { group in
                       HStack(alignment: .top, spacing: DS.Space.s2) {
                       ForEach(group) { item in
                         Button {
@@ -510,7 +517,8 @@ struct HomeView: View {
             DSSectionHead(title: Text("Lo que sigue"), eyebrow: Text("En la portada")).padding(.horizontal, DS.Space.gutter)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: DS.Space.s2) {
-                    ForEach(next, id: \.self) { i in
+                    ForEach(next.map { (slot: $0, imdb: items[$0].imdb) }, id: \.imdb) { entry in
+                        let i = entry.slot
                         Button {
                             withAnimation(DS.Motion.smooth(reduceMotion)) { heroSlot = i }
                         } label: {

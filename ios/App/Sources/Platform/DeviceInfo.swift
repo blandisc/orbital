@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import Observation
 import os
 import OrbitalCore
 import UIKit
@@ -103,7 +104,9 @@ enum ThisDevice {
     /// va a 165 Hz y a todo lo ancho: el compositor de la Mac (WindowServer) se iba a 60–95 % con Orbital en reposo y ni la
     /// ventana se dejaba mover (Fernando, 22 nov 2026: «está inusable»). En la Mac se mueve lo que tocas, nada más.
     /// `DesignRulesTests` cuida que todo adorno en movimiento pregunte por esto.
-    static let ambientMotion = !ProcessInfo.onMac
+    /// Con «Modo de bajo consumo» también se quedan quietos (rapidez y batería, 9 dic 2026): se sigue el aviso del sistema y
+    /// la vista que lo lee se vuelve a pintar al prenderlo o apagarlo.
+    @MainActor static var ambientMotion: Bool { !ProcessInfo.onMac && !LowPower.shared.isOn }
     /// `-demo-mac-look` (solo Debug): el acomodo de la Mac (pestañas en cápsula, ficha en filas, Buscar grande, ▶ ＋) en el
     /// simulador del iPad, para recorrer los flujos de la Mac con XCUITest cuando nadie está frente a la Mac (allí la app de
     /// iPad se queda dormida si no se ve). Solo cambia `isMac`; la letra y los tamaños siguen siendo los del iPad.
@@ -143,5 +146,20 @@ enum ThisDevice {
 enum DeviceWords {
     @MainActor static func text(_ key: LocalizedStringKey, mac: LocalizedStringKey) -> Text {
         ThisDevice.platform == "mac" ? Text(mac) : Text(key)
+    }
+}
+
+/// «Modo de bajo consumo», observable: los adornos que se mueven solos (cielo, muro, canales, órbita) se detienen con él.
+@MainActor
+@Observable
+final class LowPower {
+    static let shared = LowPower()
+    private(set) var isOn = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @ObservationIgnored private var observer: NSObjectProtocol?
+
+    private init() {
+        observer = NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { LowPower.shared.isOn = ProcessInfo.processInfo.isLowPowerModeEnabled }
+        }
     }
 }

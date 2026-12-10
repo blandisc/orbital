@@ -1,4 +1,5 @@
 import SwiftUI
+import os
 import OrbitalCore
 import OrbitalModels
 
@@ -542,11 +543,19 @@ struct SettingsView: View {
 
     /// «hace 3 min» / «3 min ago», en el idioma de la app.
     private static func ago(_ date: Date, language: String, now: Date) -> String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.locale = Locale(identifier: language)
-        formatter.unitsStyle = .short
-        return formatter.localizedString(for: date, relativeTo: now)
+        agoFormatters.withLock { cache in
+            let formatter = cache[language] ?? {
+                let f = RelativeDateTimeFormatter()
+                f.locale = Locale(identifier: language)
+                f.unitsStyle = .short
+                return f
+            }()
+            cache[language] = formatter
+            return formatter.localizedString(for: date, relativeTo: now)
+        }
     }
+    /// Uno por idioma, armado una vez (rapidez, 9 dic 2026).
+    private static let agoFormatters = OSAllocatedUnfairLock<[String: RelativeDateTimeFormatter]>(uncheckedState: [:])
 }
 
 /// Cómo se abre la hoja de «Usar con tu Orbital»: a conectar (al prender el interruptor) o solo el tutorial.

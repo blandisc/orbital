@@ -46,7 +46,20 @@ public final class HomeModel: ObservableModel {
     @Tracked public private(set) var spotlight: [Suggestion] = []
     /// Solo películas («movie»), solo series («series») o todo (nil).
     @Tracked public var spotlightKind: String? = nil
-    public var spotlightShown: [Suggestion] { spotlightKind.map { k in spotlight.filter { $0.kind == k } } ?? spotlight }
+    /// Se filtra una vez por cambio (de la portada o del tipo), no en cada pasada de la vista (rapidez, 9 dic 2026).
+    public var spotlightShown: [Suggestion] {
+        let all = spotlight, kind = spotlightKind
+        guard let kind else { return all }
+        if let cache = shownCache, cache.kind == kind, cache.source.count == all.count, Self.sameStorage(cache.source, all) { return cache.value }
+        let value = all.filter { $0.kind == kind }
+        shownCache = (kind, all, value)
+        return value
+    }
+    private var shownCache: (kind: String, source: [Suggestion], value: [Suggestion])?
+    /// El mismo arreglo (la misma memoria): sin comparar uno por uno.
+    private static func sameStorage(_ a: [Suggestion], _ b: [Suggestion]) -> Bool {
+        a.withUnsafeBufferPointer { pa in b.withUnsafeBufferPointer { pb in pa.baseAddress == pb.baseAddress } }
+    }
     /// Cuántos títulos pasan por la portada de Inicio.
     public static let heroCount = 10
     /// «Para ti»: tus recomendaciones de Trakt (películas y series entreveradas), lo personal que antes iba arriba.
