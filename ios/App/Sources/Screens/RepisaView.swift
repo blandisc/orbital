@@ -355,6 +355,7 @@ struct RepisaCollectionView: View {
     private func place(_ s: Suggestion, at date: Date, _ model: RepisaModel) {
         guard let c = model.collection(id), let item = c.items.first(where: { $0.imdb == s.imdb }) else { return }
         model.markSeen(item.imdb)
+        env.collections.rememberWatched(item.imdb)
         placed = item
         Task { try? await env.titles.markWatched(s, at: date); env.collections.forgetWatched() }
     }
