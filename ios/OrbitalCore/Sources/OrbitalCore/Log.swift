@@ -20,7 +20,7 @@ public enum Log {
     }
 
     /// `try?` con rastro: el valor, o nil y una línea en la bitácora.
-    public static func attempt<T>(_ place: String, _ logger: Logger = Log.storage, _ work: () throws -> T) -> T? {
+    public static func attempt<T>(_ place: String, logger: Logger = Log.storage, _ work: () throws -> T) -> T? {
         do { return try work() } catch { swallowed(error, where: place, logger); return nil }
     }
 }

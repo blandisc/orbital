@@ -88,7 +88,7 @@ public final class AdvancedFilterModel: ObservableModel {
         if let known = previews[asked] { preview = Preview(count: known, upTo: upTo); return }
         let tmdb = services.tmdb
         previewTask = Task { [weak self] in
-            await Task.nap(for: Self.previewDelay)
+            _ = await Task.nap(for: Self.previewDelay)
             guard !Task.isCancelled else { return }
             let found = try? await tmdb.discoverCounting(asked).count
             guard let self, !Task.isCancelled, asked == self.filter else { return }

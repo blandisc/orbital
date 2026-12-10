@@ -176,7 +176,7 @@ enum DebridRequestNotifier {
                   (response as? HTTPURLResponse)?.statusCode ?? 0 < 400, !data.isEmpty,
                   let jpeg = ImagePipeline.downsample(data, maxPixel: DS.Image.notification)?.jpegData(compressionQuality: DS.Image.notificationQuality) else { continue }
             let file = FileManager.default.temporaryDirectory.appendingPathComponent("debrid-\(request.hash)-\(UUID().uuidString).jpg")
-            guard (try? jpeg.write(to: file)) != nil else { continue }
+            guard Log.attempt("DebridRequestNotifier póster", { try jpeg.write(to: file, options: .atomic) }) != nil else { continue }
             return try? UNNotificationAttachment(identifier: request.hash, url: file, options: [UNNotificationAttachmentOptionsTypeHintKey: "public.jpeg"])
         }
         return nil

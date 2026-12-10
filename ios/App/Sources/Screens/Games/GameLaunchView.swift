@@ -140,7 +140,7 @@ struct GameLaunchView: View {
             do { try await Task.sleep(for: DS.Games.launchFlashPeak) } catch { return }
             withAnimation(DS.Motion.tint(reduceMotion)) { flash = 0 }
         }
-        await Task.nap(for: DS.Games.launchReveal)
+        _ = await Task.nap(for: DS.Games.launchReveal)
     }
 
     /// Qué pasa ahora, debajo del nombre: lo que falta con su arreglo, elegir partida o «Abriendo…» con tu partida.
@@ -286,7 +286,7 @@ struct GameLaunchView: View {
         }
         .task {
             guard !Demo.has("-demo-game-hold") else { return }
-            await Task.nap(for: DS.Games.demoLaunch)
+            _ = await Task.nap(for: DS.Games.demoLaunch)
             ready = true
         }
     }

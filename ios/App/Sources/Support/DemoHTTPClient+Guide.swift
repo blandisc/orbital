@@ -19,7 +19,7 @@ extension DemoHTTPClient {
         let url = request.url, path = url.path
         func json(_ value: JSON, status: Int = 200) -> HTTPResponse { HTTPResponse(status: status, data: value.serialized()) }
         if url.host == "api.real-debrid.com", path.hasSuffix("/user") {
-            await Task.nap(for: .milliseconds(1500))   // ds-exception: demora de red simulada (solo modo demo), para ver «comprobando»
+            _ = await Task.nap(for: .milliseconds(1500))   // ds-exception: demora de red simulada (solo modo demo), para ver «comprobando»
             let token = (request.headers["Authorization"] ?? "").replacingOccurrences(of: "Bearer ", with: "")
             if token.hasPrefix("BAD") { return json(["error": "bad_token", "error_code": 8], status: 401) }
             let free = token.hasPrefix("FREE")

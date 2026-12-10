@@ -146,7 +146,7 @@ public final class SearchModel: ObservableModel {
             for kind in ["movie", "series"] {
                 group.addTask {
                     for attempt in 0..<2 {
-                        if attempt > 0 { await Task.nap(nanoseconds: Self.retryDelay) }
+                        if attempt > 0 { _ = await Task.nap(nanoseconds: Self.retryDelay) }
                         if Task.isCancelled { break }
                         if let found = try? await cinemeta.search(kind, query: query) { return .kind(kind, found) }
                     }
@@ -161,7 +161,7 @@ public final class SearchModel: ObservableModel {
                 }
             }
             // Si un tipo de Cinemeta tarda, lo que ya llegó se enseña pasado este rato (con o sin Trakt).
-            group.addTask { await Task.nap(nanoseconds: Self.hedgeDelay); return .hedge }
+            group.addTask { _ = await Task.nap(nanoseconds: Self.hedgeDelay); return .hedge }
             for await piece in group {
                 switch piece {
                 case .trakt(let found): traktSettled = true; fromTrakt = found
@@ -202,7 +202,7 @@ public final class SearchModel: ObservableModel {
             for item in items {
                 group.addTask { (item.id, (try? await cinemeta.meta(kind: item.kind, id: item.id)).flatMap(CinemetaParsing.fame)) }
             }
-            group.addTask { await Task.nap(nanoseconds: fameLimit); return ("", nil) }
+            group.addTask { _ = await Task.nap(nanoseconds: fameLimit); return ("", nil) }
             var found: [String: Double] = [:], answered = 0
             for await (id, value) in group {
                 if id.isEmpty { group.cancelAll(); break }
@@ -228,7 +228,7 @@ public final class SearchModel: ObservableModel {
         let job = Task { @MainActor in
             do { gate.open(.success(try await work())) } catch { gate.open(.failure(error)) }
         }
-        let clock = Task { await Task.nap(nanoseconds: limit); gate.open(.success(nil)) }
+        let clock = Task { _ = await Task.nap(nanoseconds: limit); gate.open(.success(nil)) }
         return try await withTaskCancellationHandler {
             let value = try await gate.wait()
             clock.cancel()

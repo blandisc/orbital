@@ -83,7 +83,7 @@ struct RatingStars: View {
         Task { @MainActor in
             for _ in 0..<stars {
                 tick += 1
-                await Task.nap(for: step)
+                guard await Task.nap(for: step) else { return }
             }
         }
     }
@@ -185,7 +185,7 @@ struct RatingReminder: View {
                     RatingStars(value: rated, size: DS.Rating.starTouch, gap: DS.Rating.gapTouch, onDragging: onBusy) { v in
                         guard let v, rated == nil else { return }
                         rated = v
-                        Task { await Task.nap(for: DS.Rating.savedHold); onRate(v) }
+                        Task { _ = await Task.nap(for: DS.Rating.savedHold); onRate(v) }
                     }
                     if rated != nil {
                         Label("Guardada", systemImage: "checkmark").recipe(.caption, color: DS.textMuted).labelStyle(.titleAndIcon)

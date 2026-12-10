@@ -252,7 +252,7 @@ struct SpeedLockBadge: View {
             guard !reduceMotion, !unlocking else { drawn = true; landed = true; return }
             await Task.yield()   // que la insignia exista antes de dibujar
             withAnimation(DS.Motion.ringDraw) { drawn = true }
-            await Task.nap(for: .seconds(DesignTokens.Motion.fast * 0.6))
+            _ = await Task.nap(for: .seconds(DesignTokens.Motion.fast * 0.6))
             withAnimation(DS.Motion.lockLand) { landed = true }
         }
     }

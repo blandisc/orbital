@@ -143,13 +143,13 @@ struct ParaTiView: View {
             #if DEBUG
             if Demo.isOn, Demo.open == "lists" || Demo.mode == "lists" { m.mode = .lists }
             if Demo.isOn, Demo.mode == "mosaic" { m.mode = .mosaic }
-            if Demo.isOn, Demo.open == "decide" { Task { await Task.nap(for: .seconds(4)); deciding = true } }   // cuando ya cargó lo que se sugiere
-            if Demo.isOn, Demo.open == "match" { Task { await Task.nap(for: .seconds(4)); deciding = true } }   // con -demo-decide-tab deck, el mazo
+            if Demo.isOn, Demo.open == "decide" { Task { _ = await Task.nap(for: .seconds(4)); deciding = true } }   // cuando ya cargó lo que se sugiere
+            if Demo.isOn, Demo.open == "match" { Task { _ = await Task.nap(for: .seconds(4)); deciding = true } }   // con -demo-decide-tab deck, el mazo
             if let start = Demo.startMode { m.mode = start == "lists" ? .lists : .mosaic }
             #endif
             // De vuelta a la pestaña: primero termina el salto de la barra y luego, si hace falta, se refresca.
             if !m.lists.isEmpty || !m.mosaic.isEmpty {
-                await Task.nap(for: DS.Motion.tabSettle)
+                _ = await Task.nap(for: DS.Motion.tabSettle)
                 guard !Task.isCancelled else { return }
             }
             await m.loadIfStale()

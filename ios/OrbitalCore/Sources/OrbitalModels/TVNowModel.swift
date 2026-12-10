@@ -166,7 +166,7 @@ public final class TVNowModel: ObservableModel {
         pollTask = Task { [weak self] in
             while let self, !Task.isCancelled {
                 await self.tick()
-                await Task.nap(nanoseconds: Self.pollDelay(failures: self.failures, remoteOpen: self.remoteOpen, base: self.intervalNanoseconds))
+                guard await Task.nap(nanoseconds: Self.pollDelay(failures: self.failures, remoteOpen: self.remoteOpen, base: self.intervalNanoseconds)) else { return }
             }
         }
     }
@@ -349,7 +349,7 @@ public final class TVNowModel: ObservableModel {
     private func refreshSoon() {
         settleTask?.cancel()
         settleTask = Task { [weak self] in
-            await Task.nap(nanoseconds: Self.settleNanoseconds)
+            _ = await Task.nap(nanoseconds: Self.settleNanoseconds)
             guard !Task.isCancelled else { return }
             await self?.tick()
         }
@@ -492,7 +492,7 @@ public final class TVNowModel: ObservableModel {
 
     private func showExtraOnlyForVideos() {
         extraOnlyForVideos = true
-        Task { await Task.nap(for: .seconds(Self.extraHintStays)); extraOnlyForVideos = false }
+        Task { _ = await Task.nap(for: .seconds(Self.extraHintStays)); extraOnlyForVideos = false }
     }
 
     /// Lo que falta mandar del volumen, si ya va una orden, y hasta cuándo el sondeo no toca la barra.

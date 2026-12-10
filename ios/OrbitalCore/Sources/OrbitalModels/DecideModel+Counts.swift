@@ -112,7 +112,7 @@ extension DecideModel {
             let pending = watchedTask ?? Task { try? await trakt.watchedIDs() }
             let found = await withTaskGroup(of: Set<String>?.self) { group -> Set<String>? in
                 group.addTask { await pending.value }
-                group.addTask { await Task.nap(nanoseconds: UInt64(Self.watchedWait * 1_000_000_000)); return nil }
+                group.addTask { _ = await Task.nap(nanoseconds: UInt64(Self.watchedWait * 1_000_000_000)); return nil }
                 let first = await group.next() ?? nil
                 group.cancelAll()
                 return first
@@ -196,7 +196,7 @@ extension DecideModel {
         if !briefly { Task { await warm(posters) }; return found }
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await warm(posters) }
-            group.addTask { await Task.nap(nanoseconds: UInt64(Self.posterWait * 1_000_000_000)) }
+            group.addTask { _ = await Task.nap(nanoseconds: UInt64(Self.posterWait * 1_000_000_000)) }
             await group.next()
             group.cancelAll()
         }

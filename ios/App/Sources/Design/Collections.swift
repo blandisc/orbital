@@ -413,7 +413,7 @@ struct BecauseDeck: View {
         guard !reduceMotion else { step(direction < 0 ? 1 : -1); return }
         withAnimation(DS.Motion.base(reduceMotion)) { drag = direction * DS.Collections.deckFlyDistance }
         Task { @MainActor in
-            await Task.nap(for: .seconds(DS.Collections.deckFly))   // lo que dura `DS.Motion.base`
+            _ = await Task.nap(for: .seconds(DS.Collections.deckFly))   // lo que dura `DS.Motion.base`
             withAnimation(DS.Motion.snap(reduceMotion)) {
                 drag = 0
                 step(direction < 0 ? 1 : -1)

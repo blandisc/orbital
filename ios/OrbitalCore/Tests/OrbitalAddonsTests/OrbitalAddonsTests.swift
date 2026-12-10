@@ -8,6 +8,12 @@ import FoundationNetworking
 final class AddonListTests: XCTestCase {
     let token = String(repeating: "A1B2", count: 13)   // 52 letras y números, como una clave de Real-Debrid
 
+    /// Lo que se inserta en una plantilla de expresión regular va escapado: «$1» o «\» se escriben tal cual.
+    func testLoInsertadoEnLaPlantillaNoSeInterpreta() {
+        let out = AddonRedaction.redact("https://x/realdebrid=ABCDEFGH123/manifest.json", secrets: [], mask: #"$1\0"#)
+        XCTAssertEqual(out, #"https://x/realdebrid=$1\0/manifest.json"#)
+    }
+
     func testTheTemplateCarriesYourKeyAndTheKeyIsHiddenInLogs() throws {
         let url = try XCTUnwrap(AddonCatalog.torrentio.manifestURL(token: token))
         XCTAssertEqual(url, "https://torrentio.strem.fun/language=latino,spanish|qualityfilter=cam,scr|realdebrid=\(token)/manifest.json")

@@ -174,7 +174,7 @@ enum GameDownloads {
                 return
             } catch JuegoBajada.Falla.preparando {
                 changed()
-                await Task.nap(for: .seconds(5))
+                _ = await Task.nap(for: .seconds(5))
                 if Task.isCancelled { break }
             } catch { return }
         }

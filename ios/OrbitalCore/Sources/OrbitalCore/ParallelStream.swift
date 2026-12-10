@@ -198,7 +198,7 @@ public actor ParallelStream {
             for i in indices {
                 let start = (i - indices.lowerBound) * chunk
                 guard start < piece.data.count else { inflight[i] = nil; continue }
-                try piece.data.subdata(in: start..<min(piece.data.count, start + chunk)).write(to: file(i))
+                try piece.data.subdata(in: start..<min(piece.data.count, start + chunk)).write(to: file(i), options: .atomic)
                 done.insert(i); tries[i] = nil; inflight[i] = nil
                 for c in waiters.removeValue(forKey: i) ?? [] { c.resume() }
             }
@@ -216,7 +216,7 @@ public actor ParallelStream {
                 for c in waiters.removeValue(forKey: index) ?? [] { c.resume(throwing: error) }
                 if waiters[index] == nil { tries[index] = nil }
             } else {
-                await Task.nap(nanoseconds: UInt64(count) * 400_000_000)
+                _ = await Task.nap(nanoseconds: UInt64(count) * 400_000_000)
             }
         }
         schedule()
@@ -328,7 +328,7 @@ public enum ParallelPrewarm {
         if let old { Task { await old.stream.close() } }
         Task { await stream.prefetch(bytes: bytes) }
         Task {
-            await Task.nap(nanoseconds: UInt64(lifetime * 1_000_000_000))
+            _ = await Task.nap(nanoseconds: UInt64(lifetime * 1_000_000_000))
             let stale: Entry? = lock.withLock { current in guard current?.id == id else { return nil }; let e = current; current = nil; return e }
             if let stale { await stale.stream.close() }
         }

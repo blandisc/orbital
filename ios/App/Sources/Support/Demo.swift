@@ -11,7 +11,16 @@ import OrbitalAddons
 enum Demo {
     /// Los argumentos de arranque, leídos una sola vez (F10): las pantallas preguntan aquí (`has`, `value(after:)`), nunca a
     /// `ProcessInfo`. Solo existe en Debug; en Release la app no lee argumentos.
-    static let arguments = ProcessInfo.processInfo.arguments + (macTrial ? ["-demo", "-demo-trakt", "-demo-no-idle", "-demo-mute"] : [])
+    /// En Release (9 dic 2026) ningún argumento de arranque prende la demostración: solo la Mac de prueba y las banderas de
+    /// medir (`-perf…`, que no inventan datos; se mide en Release). Así una bandera olvidada no puede cambiar la app de verdad.
+    static let arguments: [String] = {
+        let trial = macTrial ? ["-demo", "-demo-trakt", "-demo-no-idle", "-demo-mute"] : []
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments + trial
+        #else
+        return ProcessInfo.processInfo.arguments.filter { $0.hasPrefix("-perf") } + trial
+        #endif
+    }()
     /// «Orbital Mac (prueba)» (TL1-B, la app de Mac de verdad con su propio identificador): abre con doble clic en modo
     /// demostración (con un Trakt de mentira, para que Biblioteca traiga sus filas), sin tocar tu cuenta, para verla junto a la instalada. La Orbital de siempre nunca lleva este identificador.
     private static var macTrial: Bool { Bundle.main.bundleIdentifier == "mx.iracheta.orbital.macprueba" }
@@ -399,14 +408,14 @@ struct DemoScroll: ViewModifier {
     func body(content: Content) -> some View {
         if Demo.autoscroll {
             content.scrollPosition($position).task {
-                await Task.nap(for: .seconds(2))   // ds-exception: espera a que la ficha cargue (solo modo demo)
+                _ = await Task.nap(for: .seconds(2))   // ds-exception: espera a que la ficha cargue (solo modo demo)
                 await glide(from: 0, to: 600, seconds: 4)
-                await Task.nap(for: .seconds(1))   // ds-exception: quieta abajo antes de regresar (solo modo demo)
+                _ = await Task.nap(for: .seconds(1))   // ds-exception: quieta abajo antes de regresar (solo modo demo)
                 await glide(from: 600, to: 0, seconds: 3)
             }
         } else if let y = Demo.scroll {
             content.scrollPosition($position).task {
-                await Task.nap(for: .seconds(2))   // ds-exception: espera a que la ficha cargue (solo modo demo)
+                _ = await Task.nap(for: .seconds(2))   // ds-exception: espera a que la ficha cargue (solo modo demo)
                 if y < 0 { position.scrollTo(edge: .bottom) } else { position.scrollTo(y: y) }   // -1: hasta el final
             }
         } else {
@@ -424,7 +433,7 @@ struct DemoScroll: ViewModifier {
             position.scrollTo(y: from + (to - from) * t)            // Al ritmo del reloj, no del sueño: si un cuadro se atrasa, el recorrido no se alarga.
             let next = start.addingTimeInterval(seconds * Double(i) / Double(frames))
             let wait = next.timeIntervalSinceNow
-            if wait > 0 { await Task.nap(for: .seconds(wait)) }
+            if wait > 0 { _ = await Task.nap(for: .seconds(wait)) }
         }
     }
 }

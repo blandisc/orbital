@@ -251,7 +251,7 @@ struct MainTabs: View {
     @State var paths: [NavigationPath] = Array(repeating: NavigationPath(), count: GamesTab.tab + 1)
     /// Primero se cierran las hojas encima (no la guía ni el reproductor) y luego se va (`openTab`, Ajustes).
     private func afterCovers(_ go: @escaping () -> Void) {
-        if LinkCovers.clear(keep: ui.showingGuide || env.playing != nil) { Task { await Task.nap(for: DS.Motion.tabSettle); go() } } else { go() }
+        if LinkCovers.clear(keep: ui.showingGuide || env.playing != nil) { Task { _ = await Task.nap(for: DS.Motion.tabSettle); go() } } else { go() }
     }
     /// Ventana ancha (iPad, Mac): las hojas son tarjetas sin alturas que estirar, así que el control abre completo.
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -525,16 +525,16 @@ struct MainTabs: View {
             #endif
             #if DEBUG
             // `-demo-open control-simpsons`: como si tocaras «Un Simpson al azar» en el Centro de control (con `-demo-free-tabs`).
-            if Demo.isOn, Demo.open == "control-simpsons" { await Task.nap(for: .seconds(2)); OpenSimpsonsIntent.open?() }
+            if Demo.isOn, Demo.open == "control-simpsons" { _ = await Task.nap(for: .seconds(2)); OpenSimpsonsIntent.open?() }
             // `-demo-tab-cycle N -perf -demo-free-tabs`: de Inicio a Explorar N veces, midiendo cada cambio (ver `Perf.cycle`).
             if Demo.isOn, let n = Demo.value(after: "-demo-tab-cycle").flatMap(Int.init) {
-                await Task.nap(for: .seconds(10))   // Demo: que termine de arrancar
+                _ = await Task.nap(for: .seconds(10))   // Demo: que termine de arrancar
                 for i in 1...max(1, n) {
                     setTab(0)
-                    await Task.nap(for: .seconds(3))   // Demo: que Inicio se asiente
+                    guard await Task.nap(for: .seconds(3)) else { return }   // Demo: que Inicio se asiente
                     Perf.begin("xtab"); Perf.cycle("xtab", i); HitchMeter.measure("xtab", seconds: 2)
                     setTab(Demo.value(after: "-demo-tab-cycle-to").flatMap(Int.init) ?? 1)   // a otra pestaña, para comparar
-                    await Task.nap(for: .seconds(4))   // Demo: lo que tarda en asentarse Explorar
+                    guard await Task.nap(for: .seconds(4)) else { return }   // Demo: lo que tarda en asentarse Explorar
                 }
                 Perf.cycle("done", n)
             }
@@ -560,7 +560,7 @@ struct MainTabs: View {
         guard let route = env.pendingTitle else { return }
         env.pendingTitle = nil
         let show = { setTab(0); if titleAsPanel { titleHost.show(route) } else { paths[0].append(route) } }   // iPad y Mac: flotando
-        if LinkCovers.clear(keep: ui.showingGuide || env.playing != nil) { Task { await Task.nap(for: DS.Motion.tabSettle); show() } } else { show() }
+        if LinkCovers.clear(keep: ui.showingGuide || env.playing != nil) { Task { _ = await Task.nap(for: DS.Motion.tabSettle); show() } } else { show() }
     }
 }
 

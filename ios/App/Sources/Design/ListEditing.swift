@@ -149,7 +149,7 @@ struct AddToListSheet: View {
             .dsInlineTitle(Text("Agregar a \(listName)"))
             .toolbar { ToolbarItem(placement: .confirm) { Button("Listo") { dismiss() } } }
             .task(id: query) {
-                await Task.nap(nanoseconds: DS.Timing.searchDebounce)
+                _ = await Task.nap(nanoseconds: DS.Timing.searchDebounce)
                 guard !Task.isCancelled else { return }
                 await run()
             }

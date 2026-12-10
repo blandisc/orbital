@@ -136,7 +136,7 @@ public final class TitleNames: ObservableModel {
         arrived = true
         let settle = settle
         Task { [weak self] in
-            await Task.nap(for: settle)   // ds-exception: se juntan los nombres que llegan en una sola pasada
+            _ = await Task.nap(for: settle)   // ds-exception: se juntan los nombres que llegan en una sola pasada
             guard let self else { return }
             self.arrived = false
             self.changed()

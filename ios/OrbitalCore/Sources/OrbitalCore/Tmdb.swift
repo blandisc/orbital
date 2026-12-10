@@ -460,7 +460,7 @@ public actor TmdbDetailsMemo {
         // Se escribe de a poco (no en cada título): un segundo después del último cambio.
         guard !saving else { return }
         saving = true
-        Task { await Task.nap(nanoseconds: 1_000_000_000); self.flush() }
+        Task { _ = await Task.nap(nanoseconds: 1_000_000_000); self.flush() }
     }
 
     private func flush() {

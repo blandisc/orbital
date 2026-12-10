@@ -173,7 +173,7 @@ enum ReleaseNotifier {
         // Siempre como JPEG y reducida: metahub manda algunas en WebP (que el aviso no enseña) y en 1920 px (de más).
         guard let jpeg = ImagePipeline.downsample(data, maxPixel: DS.Image.notification)?.jpegData(compressionQuality: DS.Image.notificationQuality) else { return nil }
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("release-\(id.replacingOccurrences(of: ":", with: "-"))-\(UUID().uuidString).jpg")
-        guard (try? jpeg.write(to: file)) != nil else { return nil }
+        guard Log.attempt("ReleaseNotifier póster", { try jpeg.write(to: file, options: .atomic) }) != nil else { return nil }
         return try? UNNotificationAttachment(identifier: id, url: file, options: [UNNotificationAttachmentOptionsTypeHintKey: "public.jpeg"])
     }
 

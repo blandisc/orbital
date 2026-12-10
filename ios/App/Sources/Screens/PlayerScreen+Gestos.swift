@@ -104,7 +104,7 @@ extension PlayerScreen {
                 // un arrastre normal termine primero con `onEnded` (que sí busca) y aquí ya no haya nada que limpiar.
                 guard !now else { return }
                 Task { @MainActor in
-                    await Task.nap(for: DS.Gesture.cancelSettle)
+                    _ = await Task.nap(for: DS.Gesture.cancelSettle)
                     guard !dragging, drag.dragAxis != .undecided || drag.seekPreview != nil || portraitDrag != nil else { return }
                     portraitDrag = nil; movingVideo = false
                     drag.dragAxis = .undecided; drag.verticalKind = nil; drag.seekPositionAtDragStart = nil; drag.seekPreview = nil
@@ -315,7 +315,7 @@ extension PlayerScreen {
     func scheduleIndicatorHide() {
         drag.indicatorHideTask?.cancel()
         drag.indicatorHideTask = Task {
-            await Task.nap(nanoseconds: DS.Timing.gestureIndicatorHold)
+            _ = await Task.nap(nanoseconds: DS.Timing.gestureIndicatorHold)
             guard !Task.isCancelled else { return }
             withAnimation(DS.Motion.base(reduceMotion)) { drag.indicatorVisible = false }
         }
@@ -347,34 +347,34 @@ extension PlayerScreen {
             hideTask?.cancel(); controlsVisible = false
             Task { @MainActor in
                 while !Task.isCancelled {
-                    await Task.nap(for: DemoBeat.seconds(1))
+                    guard await Task.nap(for: DemoBeat.seconds(1)) else { return }
                     holdFastForward(model)
-                    await Task.nap(for: DemoBeat.seconds(0.6))
+                    guard await Task.nap(for: DemoBeat.seconds(0.6)) else { return }
                     let distance = DS.Gesture.fastForwardLockDrag
                     for step in 1...30 {
                         fastForwardDrag(translationY: -distance * CGFloat(step) / 28)
-                        await Task.nap(for: DemoBeat.milliseconds(18))
+                        guard await Task.nap(for: DemoBeat.milliseconds(18)) else { return }
                     }
-                    await Task.nap(for: DemoBeat.seconds(0.7))
+                    guard await Task.nap(for: DemoBeat.seconds(0.7)) else { return }
                     releaseFastForward(model)
-                    await Task.nap(for: DemoBeat.seconds(1.4))
+                    guard await Task.nap(for: DemoBeat.seconds(1.4)) else { return }
                     holdFastForward(model)
-                    await Task.nap(for: DemoBeat.seconds(1.0))
+                    guard await Task.nap(for: DemoBeat.seconds(1.0)) else { return }
                     releaseFastForward(model)
-                    await Task.nap(for: DemoBeat.seconds(2.5))
+                    guard await Task.nap(for: DemoBeat.seconds(2.5)) else { return }
                 }
             }
         case "lock-story":
             // Bloquear, tocar para ver «Desbloquear», desbloquear; se repite (para revisarlo cuadro por cuadro).
             Task { @MainActor in
                 while !Task.isCancelled {
-                    await Task.nap(for: DemoBeat.seconds(1))
+                    guard await Task.nap(for: DemoBeat.seconds(1)) else { return }
                     lock()
-                    await Task.nap(for: DemoBeat.seconds(2.6))
+                    guard await Task.nap(for: DemoBeat.seconds(2.6)) else { return }
                     showUnlockPrompt()
-                    await Task.nap(for: DemoBeat.seconds(1.4))
+                    guard await Task.nap(for: DemoBeat.seconds(1.4)) else { return }
                     unlock()
-                    await Task.nap(for: DemoBeat.seconds(2.5))
+                    guard await Task.nap(for: DemoBeat.seconds(2.5)) else { return }
                 }
             }
         case "fastforward-linger":
@@ -470,7 +470,7 @@ extension PlayerScreen {
         guard !queueToast else { return }
         framing.zoomToastTask?.cancel()
         framing.zoomToastTask = Task { @MainActor in
-            await Task.nap(nanoseconds: DS.Timing.gestureIndicatorHold)
+            _ = await Task.nap(nanoseconds: DS.Timing.gestureIndicatorHold)
             guard !Task.isCancelled else { return }
             withAnimation(DS.Motion.base(reduceMotion)) { if framing.zoomToast == target { framing.zoomToast = nil } }
         }
@@ -490,7 +490,7 @@ extension PlayerScreen {
         Task { await model.skip(forward ? step : -step) }
         skipChainTask?.cancel()
         skipChainTask = Task { @MainActor in
-            await Task.nap(for: .seconds(DS.Gesture.skipChain))
+            _ = await Task.nap(for: .seconds(DS.Gesture.skipChain))
             guard !Task.isCancelled else { return }
             withAnimation(DS.Motion.base(reduceMotion)) { skipChain = nil }
         }
@@ -513,7 +513,7 @@ extension PlayerScreen {
         notices.flashTask?.cancel()
         withAnimation(DS.Motion.base(reduceMotion)) { notices.playPauseFlash = true }
         notices.flashTask = Task {
-            await Task.nap(nanoseconds: DS.Timing.gestureIndicatorHold)
+            _ = await Task.nap(nanoseconds: DS.Timing.gestureIndicatorHold)
             guard !Task.isCancelled else { return }
             withAnimation(DS.Motion.base(reduceMotion)) { notices.playPauseFlash = false }
         }
@@ -543,7 +543,7 @@ extension PlayerScreen {
     func scheduleHide() {
         hideTask?.cancel()
         hideTask = Task {
-            await Task.nap(nanoseconds: DS.Timing.controlsHide)
+            _ = await Task.nap(nanoseconds: DS.Timing.controlsHide)
             // Con la barra de avance bajo el dedo, los controles no se esconden (se iría el slider a media búsqueda).
             if !Task.isCancelled, !voiceOver, !moreOpen, scrubbing == nil, holder.model.snapshot.state == .playing {
                 controlsVisible = false; controlsHiddenAt = Date()

@@ -348,8 +348,8 @@ struct KindPill: View {
         .task {   // capturas en video: abre, elige Series, y regresa a Todo
             guard Demo.isOn, Demo.has("-demo-kind-cycle") else { return }
             for next in ["series", ""] {
-                await Task.nap(for: .seconds(2)); choose(kind)   // ds-exception: guion de capturas, solo en DEBUG
-                await Task.nap(for: .seconds(1.2)); choose(next)   // ds-exception: guion de capturas, solo en DEBUG
+                guard await Task.nap(for: .seconds(2)) else { return }; choose(kind)   // ds-exception: guion de capturas, solo en DEBUG
+                guard await Task.nap(for: .seconds(1.2)) else { return }; choose(next)   // ds-exception: guion de capturas, solo en DEBUG
             }
         }
         #endif
@@ -414,7 +414,7 @@ struct KindPill: View {
         guard option != kind else { withAnimation(fold) { open = false; naming = false }; return }
         withAnimation(pick) { kind = option; naming = true }
         folding = Task {
-            await Task.nap(for: DS.KindPill.settle)
+            _ = await Task.nap(for: DS.KindPill.settle)
             guard !Task.isCancelled else { return }
             withAnimation(fold) { open = false; naming = false }
         }

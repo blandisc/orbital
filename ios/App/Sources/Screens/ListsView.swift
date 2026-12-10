@@ -122,15 +122,15 @@ struct ListsView: View {
         #if DEBUG
         guard Demo.isOn else { return }
         if let id = Demo.shelf {
-            await Task.nap(for: .seconds(3))   // Demo: espera a que carguen las capturas
+            _ = await Task.nap(for: .seconds(3))   // Demo: espera a que carguen las capturas
             proxy.scrollTo(id, anchor: .top)
         }
         if let name = Demo.section, let section = CollectionSection.allCases.first(where: { "\($0)" == name }) {
-            await Task.nap(for: .seconds(3))   // Demo: espera a que carguen las capturas
+            _ = await Task.nap(for: .seconds(3))   // Demo: espera a que carguen las capturas
             position.scrollTo(id: section, anchor: .top)
         }
         if let open = Demo.collection?.split(separator: ":"), open.count == 2 {
-            await Task.nap(for: .seconds(2))   // Demo: espera a que carguen las capturas
+            _ = await Task.nap(for: .seconds(2))   // Demo: espera a que carguen las capturas
             demoCollection = CollectionRoute(kind: open[0] == "genre" ? .genre : .season, id: String(open[1]))
         }
         #endif

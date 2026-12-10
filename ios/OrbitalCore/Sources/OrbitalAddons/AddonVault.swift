@@ -67,11 +67,12 @@ public final class InMemoryAddonVault: AddonVault, @unchecked Sendable {
 /// Tapa una clave en un texto (bitácoras, errores): «…/realdebrid=ABC123/…» → «…/realdebrid=•••/…».
 public enum AddonRedaction {
     public static let mask = "•••"
-    public static func redact(_ text: String, secrets: [String]) -> String {
+    /// `mask` se inserta tal cual (escapado para la plantilla: un «$1» o «\\» en el texto no se interpreta).
+    public static func redact(_ text: String, secrets: [String], mask: String = mask) -> String {
         let secrets = secrets.filter { $0.count >= 6 }
         var plain = secrets.reduce(text) { $0.replacingOccurrences(of: $1, with: mask) }
         // La clave de un servicio de descarga dentro de una URL se tapa aunque no se sepa cuál es (una importada de Stremio).
-        plain = AddonSecrets.keyPattern.stringByReplacingMatches(in: plain, range: NSRange(plain.startIndex..., in: plain), withTemplate: "$1=\(mask)")
+        plain = AddonSecrets.keyPattern.stringByReplacingMatches(in: plain, range: NSRange(plain.startIndex..., in: plain), withTemplate: "$1=" + NSRegularExpression.escapedTemplate(for: mask))
         // Comet guarda la clave dentro de un tramo en base64 de la URL: ese tramo también se tapa.
         var out = plain
         for segment in plain.split(separator: "/") where segment.count >= 16 && segment.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "=" }) {
@@ -85,7 +86,8 @@ public enum AddonRedaction {
 
 /// Las claves que puede llevar la URL de un complemento (D2): para taparlas y para no escribirlas en disco.
 public enum AddonSecrets {
-    static let services = "realdebrid|alldebrid|premiumize|debridlink|offcloud|putio|torbox|easydebrid"
+    static let services = ["realdebrid", "alldebrid", "premiumize", "debridlink", "offcloud", "putio", "torbox", "easydebrid"]
+        .map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
     /// `realdebrid=CLAVE` (Torrentio y los que copian su forma), hasta el siguiente «|», «/», «&», «?» o comillas.
     static let keyPattern = try! NSRegularExpression(pattern: "(?i)\\b(\(services))=([^|/&?#\\s\"'<>,;]+)")
 
