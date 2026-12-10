@@ -80,20 +80,22 @@ extension DesignRulesTests {
         let files = try sources()
         check(hits(#"DecideView\("#, in: files, skip: { $0.name == "DecideView.swift" }).filter { !$0.hasPrefix("Screens/DecideSheet.swift") },
               "«Decide por mí» se arma solo en `DecideSheet`")
-        check(hits(#"DecideSheet\("#, in: files).filter { !$0.hasPrefix("Screens/ParaTiView.swift") && !$0.hasPrefix("Screens/DecideHomeRow.swift") },
-              "La hoja se abre desde las dos puertas: Explorar e Inicio")
+        check(hits(#"DecideSheet\("#, in: files).filter { !$0.hasPrefix("Screens/ParaTiView.swift") },
+              "La hoja se abre desde su única puerta, en Explorar (QV-A)")
         check(hits(#"MatchDeckScreen\("#, in: files, skip: { $0.name == "MatchDeckScreen.swift" }).filter { !$0.hasPrefix("Screens/DecideView.swift") },
               "El mazo vive dentro de «Decide por mí» («Desliza y guarda»), no en otra pantalla")
         check(hits(#"MatchTeaser|"¿Qué vemos hoy\?"|DS\.Symbol\.decide\) *\}.*ToolbarItem|ToolbarItem[^\n]*DS\.Symbol\.decide"#, in: files),
               "Sin otra puerta: ni «¿Qué vemos hoy?» ni el dado en la barra")
-        check(hits(#"openDecide"#, in: try sources(["App", "Design", "Screens"])), "Inicio abre la hoja ahí mismo: sin saltar a Explorar")
         let decide = try file("DecideView.swift", in: files)
         XCTAssertTrue(decide.contains(#"Text("Elige entre tres")"#) && decide.contains(#"Text("Desliza y guarda")"#), "las dos pestañas, con los nombres de la TV")
         XCTAssertTrue(decide.contains("m.deckPool()"), "el mazo usa los mismos filtros")
         let paraTi = try file("ParaTiView.swift", in: files)
         XCTAssertFalse(paraTi.contains("fullScreenCover"), "sin la pantalla aparte del mazo")
-        let explore = try file("ListsView.swift", in: files), home = try file("DecideHomeRow.swift", in: files)
-        XCTAssertTrue(explore.contains("model.decideFan(count: DS.ParaTiB.doorFan)") && home.contains(".decideFan(count: DS.ParaTiB.doorFan)"), "la misma puerta con el mismo abanico en Explorar y en Inicio")
+        let explore = try file("ListsView.swift", in: files)
+        XCTAssertTrue(explore.contains("model.decideFan(count: DS.ParaTiB.doorFan)"), "la puerta usa el abanico de la hoja")
+        // QV-A (Fernando, 9 dic 2026): una sola tarjeta, arriba de Explorar, como en la TV; Inicio es lo tuyo y no la repite.
+        check(hits(#"^(?!\s*//).*DecideDoor\("#, in: files).filter { !$0.hasPrefix("Screens/ListsView.swift") && !$0.hasPrefix("Design/DecideDoor.swift") },
+              "«Decide por mí» tiene una sola puerta, en Explorar")
     }
 
     /// Una hoja, un renglón de controles (Fernando, 13 nov 2026): las dos pestañas usan el mismo `DecideControls`, con el tipo

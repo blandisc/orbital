@@ -10,9 +10,9 @@ final class TitleStatusUITests: XCTestCase {
         app.launch()
         let status = app.buttons["title-status"]
         XCTAssertTrue(status.waitForExistence(timeout: 20), "la ficha tiene el botón de estado")
-        // F1 (12 nov): ya en alguna parte, el mosaico dice «Guardada» (un renglón); dónde está, al tocarlo.
+        // 5 dic 2026 («no me queda claro en qué está guardada»): el mosaico dice dónde está, con la palabra del menú.
         let said = status.label + " " + String(describing: status.value ?? "")
-        XCTAssertTrue(status.label.contains("Guardada"), "el mosaico dice «Guardada» (dice «\(status.label)»)")
+        XCTAssertTrue(status.label.contains("Viendo"), "el mosaico dice «Viendo» (dice «\(status.label)»)")
         XCTAssertTrue(said.contains("Viendo"), "VoiceOver dice «Viendo» (dice «\(said)»)")
         status.tap()
         XCTAssertTrue(app.buttons["En Mi lista"].waitForExistence(timeout: 5), "el menú ofrece «En Mi lista»")

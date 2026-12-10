@@ -828,10 +828,9 @@ pestaña cuenta solo lo que baja a este aparato (lo de la nube se ve en su fila)
 DE2 (Fernando: «Construye DE1 y DE2 para ver cómo se ven»): «¿Qué vemos?» tenía dos puertas en Explorar (el dado de la barra y
 la tarjeta «¿Qué vemos hoy?») que llevaban a dos pantallas con filtros distintos.
 
-- **Una pregunta tiene una sola puerta y un solo nombre**: «Decide por mí» (tarjeta `DecideDoor` en Explorar, la misma tarjeta
-  con el mismo abanico de carteles en Inicio, `DecideHomeRow`; el abanico sale de lo mismo que alimenta la hoja,
-  `ParaTiModel.decideFan`). **La puerta abre la hoja donde estás**: desde Inicio, sobre Inicio (`DecideSheet`, 13 nov 2026;
-  antes te mandaba a Explorar), con lo mismo que en Explorar (`decidePool`: «Porque viste», el mosaico y cada estante que se
+- **Una pregunta tiene una sola puerta y un solo nombre**: «Decide por mí» (tarjeta `DecideDoor`, arriba de todo en Explorar y solo
+  ahí: QV-A, Fernando, 9 dic 2026, como la TV; Inicio es lo tuyo; el abanico sale de lo mismo que alimenta la hoja,
+  `ParaTiModel.decideFan`). **La puerta abre la hoja donde estás** (`DecideSheet`), con lo mismo que en Explorar (`decidePool`: «Porque viste», el mosaico y cada estante que se
   ve); si aún no carga, la hoja dice que carga en vez de abrirse vacía. Adentro, las maneras de contestarla son pestañas (`DSTextTabs`): «Elige entre tres» y «Una por
   una», con los nombres de la TV.
 - **Las pestañas de una misma pregunta comparten sus filtros**: lo que pones en «Filtros» filtra las dos

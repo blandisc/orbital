@@ -42,7 +42,7 @@ enum HomeBoard {
 }
 
 /// El panel de la derecha del tablero, en el alto de la portada: «Seguir viendo» en renglones grandes, debajo «Lo nuevo de lo
-/// tuyo» y al pie «Decide por mí». Caben tantos renglones como alcance el alto («Ver todo» abre los demás); si no cabe «Lo nuevo
+/// tuyo». «Decide por mí» vive en Explorar (QV-A, 9 dic 2026). Caben tantos renglones como alcance el alto («Ver todo» abre los demás); si no cabe «Lo nuevo
 /// de lo tuyo», se va antes que «Seguir viendo». Fernando, 22 nov 2026: «Seguir viendo… más grandes y metería más» y «lo nuevo
 /// que viene me gustaba cuando estaba abajo de continuar viendo».
 ///
@@ -50,10 +50,9 @@ enum HomeBoard {
 /// libre, lo que ocupa el encabezado y «Lo nuevo» y dividir. Antes un `ViewThatFits` armaba doce paneles completos (seis
 /// cantidades, con y sin «Lo nuevo») cada vez que volvías a Inicio y la Mac se trababa al cambiar de pestaña (Fernando, 22 nov
 /// 2026: «le doy clic a inicio, explorar y se tarda muchísimo»).
-struct HomeBoardPanel<Rows: View, News: View, Decide: View>: View {
+struct HomeBoardPanel<Rows: View, News: View>: View {
     @ViewBuilder let rows: (_ limit: Int) -> Rows
     @ViewBuilder let news: News
-    @ViewBuilder let decide: Decide
 
     @State private var free: CGFloat = 0
     @State private var block: CGFloat = 0
@@ -71,12 +70,10 @@ struct HomeBoardPanel<Rows: View, News: View, Decide: View>: View {
                     news.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { newsHeight = $0 }
                 }
             }
-            // `minHeight: 0`: lo de arriba cede su alto a «Decide por mí»; sin él, los renglones empujaban la tarjeta fuera del
-            // panel (22 nov 2026) y `free` medía de más.
+            // `minHeight: 0`: el bloque puede encogerse al alto del panel; sin él, `free` medía de más (22 nov 2026).
             .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)   // ds-exception: 0 no es una medida, es «puede encogerse»
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { free = $0 }
             .clipped()
-            decide.layoutPriority(1)
         }
         .padding(DS.Space.s6)   // B2: la orilla, al menos el hueco entre sus bloques (24); con 16 se veía apretado
         .frame(width: HomeBoard.panelWidth, height: HomeBoard.height, alignment: .topLeading)
@@ -208,9 +205,6 @@ extension DS {
         static let arrowPage: CGFloat = 0.9
         /// C1: desde este ancho las pestañas del iPad van al centro de la barra (más angosta, junto al logo y solo con íconos).
         static let padCenteredTabsFrom: CGFloat = 1180
-        /// C6: «Decide por mí» como tarjeta, un poco más ancha que las de «Seguir viendo» (su abanico y su nombre caben).
-        static var decideWidth: CGFloat { max(DS.Poster.stillWidth * 1.3, DS.Mac.sized(decideMin)) }
-        static let decideMin: CGFloat = 380
     }
 }
 

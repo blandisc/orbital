@@ -192,10 +192,11 @@ import UserNotifications
 #if targetEnvironment(macCatalyst)
 /// La Mac no tiene tareas continuas (`BGContinuedProcessingTask`): la app sigue viva atrás igual. Nunca se crea; solo deja que
 /// el mismo código compile en las dos.
-private final class ContinuedTask: BGTask, @unchecked Sendable {
-    let progress = Progress()
-    func updateTitle(_ title: String, subtitle: String) {}
+private protocol ContinuedWork: BGTask {
+    var progress: Progress { get }
+    func updateTitle(_ title: String, subtitle: String)
 }
+private typealias ContinuedTask = any ContinuedWork
 #else
 private typealias ContinuedTask = BGContinuedProcessingTask
 #endif

@@ -142,19 +142,4 @@ final class DecideTabsUITests: XCTestCase {
         app.swipeUp(); sleep(1); shot(app, "filtros-medio")
         app.swipeUp(); sleep(1); shot(app, "filtros-abajo")
     }
-
-    func testInicioAbreLaHojaAhiMismo() {
-        let app = launch(["-demo-tab", "0", "-demo-open", "home-decide"])
-        let deckTab = app.buttons["Desliza y guarda"]
-        XCTAssertTrue(deckTab.waitForExistence(timeout: 30), "la hoja abre sobre Inicio")
-        let shuffle = app.descendants(matching: .any).matching(identifier: "decide-shuffle").firstMatch
-        XCTAssertTrue(shuffle.waitForExistence(timeout: 20), "con sus tres carteles, no vacía")
-        sleep(1)
-        shot(app, "inicio-hoja")
-        app.descendants(matching: .any).matching(identifier: "decide-close").firstMatch.tap()
-        sleep(2)
-        shot(app, "inicio-cerrada")
-        XCTAssertFalse(deckTab.exists, "la hoja se cerró")
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "home-decide").firstMatch.waitForExistence(timeout: 5), "sigues en Inicio")
-    }
 }

@@ -65,14 +65,3 @@ struct HomeSaga: View {
         TitleRoute(kind: "movie", metaID: p.imdb, title: p.title, poster: String(format: ForYou.metahubPoster, p.imdb))
     }
 }
-
-/// «Decide por mí» en Inicio (DE2, 13 nov 2026): a lo ancho en el iPhone y el Duo abierto (partida en el pliegue, `DecideDoor`);
-/// con espacio (C6), una tarjeta. Va un lugar después de la saga (`HomeView.lowerRows`), nunca pegada a ella.
-struct HomeDecideSlot: View {
-    let open: (TitleRoute) -> Void
-    var body: some View {
-        DecideHomeRow(compact: WindowMetrics.roomy && !HomeBoard.duo, open: open)
-            .frame(maxWidth: HomeBoard.duo ? nil : WindowMetrics.roomy ? DS.HomeBoard.decideWidth + 2 * DS.Space.gutter : nil, alignment: .leading)
-            .padding(.horizontal, WindowMetrics.roomy && !HomeBoard.duo ? DS.Space.gutter : 0)
-    }
-}

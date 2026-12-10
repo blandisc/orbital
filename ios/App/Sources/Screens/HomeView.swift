@@ -188,7 +188,7 @@ struct HomeView: View {
             spotlightPart(model).frame(width: HomeBoard.heroWidth)
             HomeBoardPanel(rows: { limit in boardRows(model, continuing: continuing, limit: limit) }, news: {
                 if kind != "movie", !model.timeline.isEmpty { ReleaseTimeline(airings: model.timeline, onOpen: { openTitle = $0 }, onCalendar: { showingCalendar = true }, inset: 0) }
-            }, decide: { EmptyView() })   // QV-A (9 dic 2026): «Decide por mí» vive solo en Explorar
+            })   // QV-A (9 dic 2026): «Decide por mí» vive solo en Explorar
         }
         .padding(.horizontal, DS.Space.gutter)
     }
