@@ -216,5 +216,7 @@ cambiar el identificador `macprueba` por el definitivo (App ID de Mac) antes de 
   acomodo de la lista perezosa: `UIFocusSystem updateFocusIfNeeded` (~5 %: la Mac rehace el mapa de foco en cada
   movimiento), `GlassEffectContextResolvedData` (~3 %), `GeometryReader` de cada póster y `ParaTiModel.items(for:)` y
   `MosaicCover.mosaicEdge` llamados mientras desliza (cuerpos que se vuelven a pintar).
-- Siguiente: averiguar qué cuerpo de Explorar cambia al deslizar (`-perf-bodies`), sacar `items(for:)` del cuerpo y
-  probar sin vidrio encima de la lista. `Animation Hitches` guarda 6.7 GB y `xctrace export` no lo abre.
+- Descartado también: Explorar no se vuelve a pintar al deslizar (`BodyCount` en `ListsView`: 15 antes, 16 después; la
+  banda 12 y 12) y `-macNoGlass` no cambia nada (143/54/46 contra 142/52/48).
+- Siguiente: el costo es acomodar la lista perezosa y sus filas (`LazySubviewPlacements`, `LazyHStack`, el `GeometryReader`
+  de cada póster) más el mapa de foco de la Mac. Probar filas de ancho fijo sin `GeometryReader` en el póster y medir. `Animation Hitches` guarda 6.7 GB y `xctrace export` no lo abre.
