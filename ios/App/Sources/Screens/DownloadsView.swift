@@ -98,7 +98,7 @@ struct DownloadsView: View {
         .task { await model.run() }
         .task {   // la demostración abre su parte una vez, como si la tocaras
             if let part = Self.demoPart, shownPart == nil {
-                if part == .saved { openSaved(.myList) } else { open(part) }
+                if part == .saved { openSaved(Demo.value(after: "-demo-saved-tab").flatMap(SavedTab.init(rawValue:)) ?? .myList) } else { open(part) }
             }
         }
         // Un aviso de descargas, «Ver en Descargas» o «Tus pedidos»: a «Descargas», aunque la dejaras en otra parte.
