@@ -404,7 +404,7 @@ final class DesignTests: XCTestCase {
             for m in pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
                 let name = String(text[Range(m.range(at: 1), in: text)!])
                 found.insert(name)
-                XCTAssertTrue(allowed.contains(name), "\(file.lastPathComponent): «\(name)» es una pieza nueva fuera del catálogo: usa DSRow, DSCard, DSSectionHead, DSSheetHeader, DSChip o FittedSheet")
+                XCTAssertTrue(allowed.contains(name), "\(file.lastPathComponent): «\(name)» es una pieza nueva fuera del catálogo: usa DSRow, DSCard, DSSectionHead, DSSheetHeader o FittedSheet")
             }
         }
         let gone = allowed.subtracting(found).sorted()

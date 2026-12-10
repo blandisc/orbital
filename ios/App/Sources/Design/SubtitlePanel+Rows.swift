@@ -68,8 +68,7 @@ struct DSListRow: View {
     }
 
     private var label: some View {
-        HStack(spacing: DS.Space.s2) {
-            leadView
+        DSRowShape(metrics: .panel) { leadView } content: {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 titleText.recipe(.labelLarge, color: dimmed ? DS.textFaint : DS.text)
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 2).fixedSize(horizontal: false, vertical: true)
@@ -78,11 +77,7 @@ struct DSListRow: View {
                         .lineLimit(typeSize.isAccessibilitySize ? 4 : 2).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer(minLength: 0)
-            if trailing == nil { markView }
-        }
-        .padding(.vertical, DS.Space.s2)
-        .frame(minHeight: DS.Size.touchTarget)
+        } trailing: { if trailing == nil { markView } }
         .contentShape(Rectangle())
     }
 

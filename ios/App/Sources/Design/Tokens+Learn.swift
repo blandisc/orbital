@@ -170,6 +170,9 @@ extension DS {
 /// Las escenas de la guía de bienvenida (revisión del director, 4 nov 2026).
 extension DS {
     enum GuideScene {
+        /// Los márgenes del dibujo de la guía (antes números sueltos): la barra de avance dentro de la miniatura de la nube y
+        /// la pantalla de Trakt en el teléfono y la tele.
+        static let thumbInsetH: CGFloat = 6, thumbInsetBottom: CGFloat = 5, screenTopPhone: CGFloat = 30, screenTopTV: CGFloat = 18
         /// Tu órbita (G2): el anillo, el planeta y las miniaturas que entran.
         static let orbitWidth: CGFloat = 240, orbitHeight: CGFloat = 74, planet: CGFloat = 46, mini: CGFloat = 42
         /// Tu Inicio en miniatura (G7): sus pósters, los logos y cuánto crece al volverse el de verdad.

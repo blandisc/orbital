@@ -312,7 +312,7 @@ extension PlayerScreen {
     }
 
     func transport(_ model: PlayerModel) -> some View {
-        // Cargando: la animación va dentro del botón grande, en el mismo punto que sin controles (LoadingSpinner).
+        // Cargando: la animación va dentro del botón grande, en el mismo punto que sin controles (`DSLoadingState(size: .player)`).
         PlayPauseButton(playing: presentation.showsPlaying, loading: presentation.showsLoading) {
             userTogglePlay(model); pulse()
         }

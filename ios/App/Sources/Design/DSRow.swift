@@ -40,6 +40,45 @@ struct DSRowLabel: View {
     }
 }
 
+/// Las medidas de cada clase de renglón (`DSRowShape`).
+struct DSRowMetrics {
+    var insets: EdgeInsets
+    var gap: CGFloat = DS.Space.s2
+    var minHeight: CGFloat? = DS.Size.touchTarget
+    var height: CGFloat?
+    /// El renglón de una tarjeta de lista (`DSRow`): aire parejo alrededor.
+    static let card = DSRowMetrics(insets: EdgeInsets(top: DS.Space.s2, leading: DS.Space.s2, bottom: DS.Space.s2, trailing: DS.Space.s2))
+    /// Un renglón de un panel («Audio y subtítulos», «Versión»): el aire a lo alto; a lo ancho lo pone el panel.
+    static let panel = DSRowMetrics(insets: EdgeInsets(top: DS.Space.s2, leading: 0, bottom: DS.Space.s2, trailing: 0), gap: 0)
+    /// Un renglón de un menú (el «⋯» del reproductor): el aire a lo ancho.
+    static let menu = DSRowMetrics(insets: EdgeInsets(top: 0, leading: DS.Space.s2, bottom: 0, trailing: DS.Space.s2))
+    /// Un renglón de la escena de una lección: alto fijo, como el dibujo.
+    static let lesson = DSRowMetrics(insets: EdgeInsets(top: 0, leading: DS.Space.s4, bottom: 0, trailing: DS.Space.s4), minHeight: nil, height: DS.Lesson.row)
+}
+
+/// El esqueleto de todos los renglones de la app (Fernando, 9 dic 2026, «todo el sistema de diseño»): lo de la izquierda, el
+/// texto, el aire y lo de la derecha, siempre en ese orden y con el mismo hueco. `DSRow`, `DSListRow`, `PlayerMenuRow` y
+/// `LessonRow` son envolturas finas que solo eligen sus medidas (`DSRowMetrics`); los de Ajustes (`SettingsRow`,
+/// `SettingsMenuRow`) son renglones de lista del sistema y comparten la columna del ícono con `DSRowLabel`.
+struct DSRowShape<Lead: View, Content: View, Trailing: View>: View {
+    var metrics: DSRowMetrics
+    @ViewBuilder var lead: Lead
+    @ViewBuilder var content: Content
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        HStack(spacing: DS.Space.s2) {
+            lead
+            content
+            Spacer(minLength: metrics.gap)
+            trailing
+        }
+        .padding(metrics.insets)
+        .frame(height: metrics.height)
+        .frame(minHeight: metrics.minHeight)
+    }
+}
+
 /// Una fila que se toca por sí sola (fuera de una lista del sistema): su ícono, el nombre y, a la derecha, lo que dice cómo
 /// está (palomita, flecha). Todo el renglón se toca y nunca mide menos que un objetivo táctil.
 struct DSRow: View {
@@ -58,17 +97,14 @@ struct DSRow: View {
 
     var body: some View {
         Button { if case .check = accessory { taps += 1 }; action() } label: {
-            HStack(spacing: DS.Space.s2) {
+            DSRowShape(metrics: .card) {
                 if let symbol { PanelIcon(symbol: symbol, color: tint) }
+            } content: {
                 VStack(alignment: .leading, spacing: 0) {
                     title.recipe(.labelLarge, color: DS.text).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)   // con letra grande no se corta
                     if let detail { detail.recipe(.footnote, color: DS.textMuted).lineLimit(2) }
                 }
-                Spacer(minLength: DS.Space.s2)
-                trailing
-            }
-            .padding(DS.Space.s2)
-            .frame(minHeight: DS.Size.touchTarget)
+            } trailing: { trailing }
             .dsCard(.row, translucent: true)
             .contentShape(Rectangle())
         }

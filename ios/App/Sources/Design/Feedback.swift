@@ -193,11 +193,23 @@ extension DSEmptyState where Actions == EmptyView {
 /// Un área que está cargando y no es una lista (una persona, una colección, el calendario): el indicador de iOS al centro, con
 /// el mismo aire en toda la app. Las listas y filas cargan con el esqueleto de su forma.
 struct DSLoadingState: View {
+    /// `area`: la ruedita de un área que carga. `player`: el botón grande del reproductor con la carga dentro (con o sin
+    /// controles se ve igual y en el mismo punto). Una sola pieza para cargar: ninguna pantalla arma su propia ruedita
+    /// (`DesignRulesTests.testLoadingUsesTheCatalog`).
+    enum Size { case area, player }
+    var size: Size = .area
+
     var body: some View {
-        ProgressView()
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, DS.Space.s12)
-            .accessibilityLabel(Text("Cargando"))
+        switch size {
+        case .area:
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, DS.Space.s12)
+                .accessibilityLabel(Text("Cargando"))
+        case .player:
+            PlayPauseButton(playing: false, loading: true) {}
+                .accessibilityIdentifier("player-loading")
+        }
     }
 }
 

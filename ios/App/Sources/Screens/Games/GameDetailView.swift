@@ -409,7 +409,7 @@ struct GameDetailView: View {
     /// Favorito · Partidas · Más · Bajar, en ese orden; cada una solo si aplica (la fila se reparte sin hueco).
     @ViewBuilder private func tileItems(_ game: GameItem) -> some View {
         Button { catalog.toggleFavorite(game.id) } label: {
-            ActionTileLabel(title: Text("Favorito"), symbol: game.favorite ? "heart.fill" : "heart", active: game.favorite, tint: DS.Favorites.filled)
+            ActionTileLabel(title: Text("Favorito"), symbol: game.favorite ? DS.Favorites.symbolFilled : DS.Favorites.symbol, active: game.favorite, tint: DS.Favorites.filled)
         }
         .buttonStyle(.plain).frame(maxWidth: .infinity)
         .accessibilityLabel(game.favorite ? Text("Quitar de favoritos") : Text("Agregar a favoritos"))

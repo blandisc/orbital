@@ -618,6 +618,8 @@ mexicana; en cualquier otro, la de EE. UU.; nunca se muestra el dato crudo de ot
 
 VR-A (9 dic 2026): una acción dice siempre el mismo verbo con el mismo ícono: «Guardar en…» con el marcador, «Ver» (nunca «Ver ahora»), «Quitar de…» con el menos y la basura solo para borrar de verdad; `DesignRulesTests.testOneVerbAndIconPerAction` lo vigila.
 
+Un renglón se ve igual en toda la app porque todos salen del mismo esqueleto (`DSRowShape`): `DSRow`, `DSListRow`, `PlayerMenuRow` y `LessonRow` solo eligen sus medidas, y lo que carga es siempre `DSLoadingState`; `DesignTests` y `DesignRulesTests+ExceptionBudget` impiden un renglón, una ruedita o un aire con número fuera del catálogo, y una pieza del catálogo que nadie usa.
+
 Cada idea tiene un solo símbolo del sistema y vive en `DS.Symbol` (`ios/App/Sources/Design/Icons.swift`). Nunca un carácter
 de texto como ícono («✓», «↻», «☰», «✕», «△», «▲»), en ningún archivo de la app: se usa el símbolo. Las estrellas «★» y «½» de Letterboxd no son íconos: son su forma de
 escribir la calificación. `DesignTests.testOneIconPerIdea` revisa que cada símbolo de `DS.Symbol` esté en esta tabla y que no
@@ -627,6 +629,7 @@ haya caracteres de texto usados como ícono.
 |---|---|---|
 | Guardar en una lista | `bookmark` (`DS.Symbol.save`) | Botón «Guardar» de la ficha, Mi lista |
 | Nueva lista (solo eso) | `plus` (`DS.Symbol.newList`) | «Lista nueva…» al guardar o mover |
+| Quitar de una lista (no borra) | `minus.circle` (`DS.Symbol.removeFromList`) | «Quitar de Mi lista», «Quitar de esta lista» |
 | Guardar el momento de un juego | `square.and.arrow.down` (`DS.Symbol.saveState`) | Pausa del juego: «Guardar momento», «Guardado rápido» |
 | Ya está guardado | `bookmark.fill` (`DS.Symbol.saved`) | El mismo botón, relleno |
 | Favoritos | `heart` / `heart.fill` (`DS.Favorites`) | «Guardar en…» |

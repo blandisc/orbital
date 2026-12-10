@@ -147,7 +147,7 @@ extension DS {
         static let buttonInset = DS.Space.s1
     }
 
-    /// El corazón de la ficha (`FavoriteButton`, tus favoritos de Trakt): lleno en frambuesa (el color de las listas con
+    /// El corazón de la ficha (tus favoritos de Trakt; el mosaico «Favorito» de un juego): lleno en frambuesa (el color de las listas con
     /// puesto, que se lee en claro y en oscuro) y vacío con el color de los demás botones de la barra.
     enum Favorites {
         static let filled = ListTint.chart

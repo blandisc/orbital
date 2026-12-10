@@ -580,15 +580,12 @@ struct PlayerMenuRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: DS.Space.s2) {
+            DSRowShape(metrics: .menu) {
                 Image(systemName: symbol).font(DS.TextRecipe.secondary.font.weight(DS.Weight.strong)).frame(width: DS.Size.touchTarget / 2)
+            } content: {
                 Text(title).recipe(.secondary, color: DS.text).lineLimit(1)
-                Spacer(minLength: DS.Space.s2)
-                if let detail { detail.recipe(.footnote).lineLimit(1) }
-            }
+            } trailing: { if let detail { detail.recipe(.footnote).lineLimit(1) } }
             .foregroundStyle(DS.text)
-            .padding(.horizontal, DS.Space.s2)
-            .frame(minHeight: DS.Size.touchTarget)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

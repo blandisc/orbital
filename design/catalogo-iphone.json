@@ -1,10 +1,9 @@
 {
- "_": "Catálogo cerrado del iPhone (SD2-A, Fernando 26 nov 2026). Toda fila, tarjeta, encabezado, chip, mosaico u hoja nueva sale de las piezas DS* (DSRow, DSCard, DSSectionHead, DSSheetHeader, DSChip, DSIconTile, FittedSheet). Si de verdad hace falta una nueva, se agrega aquí en el mismo commit con su porqué en docs/sistema-de-diseno.md. Las de «heredadas» ya existían: se van pasando a las piezas DS* y se quitan de la lista (nunca se agregan). Filas: DSRow (suelta, en tarjeta), DSListRow (en una lista o panel, con columnas fijas de ícono y palomita) y PlayerMenuRow (el menú del reproductor, sobre el video).",
+ "_": "Catálogo cerrado del iPhone (SD2-A, Fernando 26 nov 2026). Toda fila, tarjeta, encabezado, chip, mosaico u hoja nueva sale de las piezas DS* (DSRow, DSCard, DSSectionHead, DSSheetHeader, DSIconTile, FittedSheet). Si de verdad hace falta una nueva, se agrega aquí en el mismo commit con su porqué en docs/sistema-de-diseno.md. Las de «heredadas» ya existían: se van pasando a las piezas DS* y se quitan de la lista (nunca se agregan). Filas: DSRow (suelta, en tarjeta), DSListRow (en una lista o panel, con columnas fijas de ícono y palomita) y PlayerMenuRow (el menú del reproductor, sobre el video).",
  "piezas": [
   "DSAddTile",
   "DSCard",
   "DSChapterHead",
-  "DSChip",
   "DSExplainerCard",
   "DSIconTile",
   "DSListRow",

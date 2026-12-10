@@ -9,9 +9,9 @@ extension PlayerScreen {
     @ViewBuilder func statusOverlays(_ model: PlayerModel) -> some View {
         switch model.phase {
         // Volviendo a abrir el mismo video (al regresar a la app): solo la ruedita, sin letrero (antes «Reconectando…»).
-        case .preparing where model.reconnecting: LoadingSpinner()
+        case .preparing where model.reconnecting: DSLoadingState(size: .player)
         // Abriendo o buscando versión: la misma animación, sin textos (antes la órbita decía qué complemento contestaba).
-        case .preparing: LoadingSpinner()
+        case .preparing: DSLoadingState(size: .player)
         case .failed(let message):
             // Una pantalla por cada caso (sin fuentes, ninguna sirvió, sin red…), sobre los controles, que se esconden.
             PlayerFailureView(failure: model.failure ?? .sourceDied, isEpisode: model.request?.kind == "series",
@@ -32,7 +32,7 @@ extension PlayerScreen {
                 .accessibilityHint(Text(verbatim: env.message(message)))
         default:
             // Con o sin controles, la misma ruedita en el mismo lugar (antes, con controles, brincaba al botón grande).
-            if presentation.showsLoading { LoadingSpinner() }
+            if presentation.showsLoading { DSLoadingState(size: .player) }
         }
     }
 
@@ -61,14 +61,6 @@ extension PlayerScreen {
 
     /// La única animación de carga del reproductor (`DSLoader`), dentro del botón grande y al centro del video. Cuándo sale lo
     /// decide `PlayerPresentation`.
-    struct LoadingSpinner: View {
-        var body: some View {
-            // El mismo botón grande con la carga dentro: con o sin controles se ve igual y en el mismo punto.
-            PlayPauseButton(playing: false, loading: true) {}
-                .accessibilityIdentifier("player-loading")
-        }
-    }
-
     /// Tocar play o pausa (botón, doble toque, dos dedos, el iPod o VoiceOver): el botón cambia ya, sin esperar al motor.
     func userTogglePlay(_ model: PlayerModel) {
         presentation.userToggled(toPlaying: !model.wantsToPlay)

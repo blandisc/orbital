@@ -6,9 +6,9 @@ import XCTest
 /// Regla en `docs/sistema-de-diseno.md` § «Excepciones contadas». La TV tiene su tope en `tests/web/design-system.test.mjs`.
 extension DesignRulesTests {
     /// Todas las de la app.
-    static let exceptionBudget = 219
+    static let exceptionBudget = 218
     /// Las que no son dibujo (`BrandGuide*`, `StoryScenes*`) ni la definición de un token (`Tokens*`): las de las pantallas.
-    static let screenExceptionBudget = 137
+    static let screenExceptionBudget = 136
 
     func testExceptionsOnlyGoDown() throws {
         let root = repo.appendingPathComponent("ios/App/Sources")
@@ -25,5 +25,39 @@ extension DesignRulesTests {
         // Si bajaron, el tope también baja: así no queda hueco para que vuelvan a subir.
         XCTAssertEqual(all, Self.exceptionBudget, "Quitaste excepciones: baja exceptionBudget a \(all)")
         XCTAssertEqual(screens, Self.screenExceptionBudget, "Quitaste excepciones: baja screenExceptionBudget a \(screens)")
+    }
+
+    /// Un aire es un token (`DS.Space`) o la medida con nombre de su dibujo, nunca un número suelto en `.padding(…)` (9 dic
+    /// 2026: el dibujo de la guía tenía tres sin marcar). Si de verdad no cabe, lleva su `ds-exception` y cuenta en el tope.
+    func testPaddingIsNeverABareNumber() throws {
+        let files = try sources()
+        check(hits(#"\.padding\((\.[a-zA-Z]+, *)?(-?[0-9.]+|[^)(]*\? *[0-9.]+ *: *[0-9.]+)\)"#, in: files, unless: "ds-exception"),
+              "Aire con número suelto: usa DS.Space o la medida con nombre de su dibujo")
+    }
+
+    /// Cargar es una sola pieza: `DSLoadingState` (un área o el botón grande del reproductor). Nadie arma su ruedita aparte.
+    func testLoadingUsesTheCatalog() throws {
+        let files = try sources()
+        check(hits(#"struct [A-Za-z]*(Spinner|Loading)[A-Za-z]*: *View"#, in: files, skip: { ["Feedback.swift", "Surfaces.swift"].contains($0.name) }),
+              "Una ruedita propia: usa DSLoadingState (size: .area o .player)")
+    }
+
+    /// Cada pieza del catálogo (`design/catalogo-iphone.json`) la usa al menos una pantalla: lo que nadie usa se borra.
+    func testCatalogPiecesAreUsed() throws {
+        let data = try Data(contentsOf: repo.appendingPathComponent("design/catalogo-iphone.json"))
+        let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let pieces = json["piezas"] as? [String] ?? []
+        let files = try sources().filter { $0.name != "ComponentPreviews.swift" }
+        let unused = pieces.filter { name in
+            !files.contains { f in
+                // Se usa por su nombre (`DSCard {`) o por su atajo (`.fittedSheet()` de `FittedSheet`).
+                let short = name.prefix(1).lowercased() + name.dropFirst()
+                return f.lines.contains { line in
+                    !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") && !line.contains("struct \(name)") && !line.contains("modifier(\(name)")
+                        && (line.range(of: "\\b\(name)\\b", options: .regularExpression) != nil || line.contains(".\(short)("))
+                }
+            }
+        }
+        XCTAssertTrue(unused.isEmpty, "Piezas del catálogo que ninguna pantalla usa (bórralas): \(unused)")
     }
 }
