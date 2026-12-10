@@ -30,7 +30,7 @@ struct OnboardingView: View {
 
     private static func makeModel(practice: Bool) -> OnboardingModel {
         let env = AppEnvironment.shared
-        let model = OnboardingModel(practice ? AppComposition.practiceServices(env.transport) : env.services)
+        let model = OnboardingModel(practice ? AppComposition.practiceServices() : env.services)
         model.practice = practice
         return model
     }

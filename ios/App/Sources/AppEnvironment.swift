@@ -17,13 +17,13 @@ final class AppEnvironment {
     /// Mantiene la app viva en segundo plano mientras baja algo que pediste (iOS 26, `BGContinuedProcessingTask`).
     let downloadContinuation = DownloadContinuation()
     /// Una sola sesión para toda la app (la pantalla de Ajustes y la raíz ven el mismo estado al cerrar sesión).
-    @ObservationIgnored private(set) var session: SessionModel!
+    let session: SessionModel
     /// «Viendo en la TV» y lo que la TV le deja al iPhone («Enviar» / «Descargar en el iPhone»): un solo sondeo para toda la app,
     /// no uno por pantalla (así una descarga mandada desde la TV arranca aunque estés en otra pestaña).
-    @ObservationIgnored private(set) var tvNow: TVNowModel!
+    let tvNow: TVNowModel
     /// Lo popular de Buscar: uno para toda la app, pedido al abrirla (Buscar ya lo encuentra listo, con su color).
-    @ObservationIgnored private(set) var catalog: CatalogModel!
-    @ObservationIgnored private(set) var inbox: InboxModel!
+    let catalog: CatalogModel
+    let inbox: InboxModel
     /// Conectar OneDrive: uno para toda la app (si sales de Ajustes mientras escribes el código, al volver sigue esperando).
     @ObservationIgnored lazy var oneDriveSetup = OneDriveModel(services)
     /// Premios, tus listas de Trakt y «Por año»: uno para toda la app (cambiar entre mosaico y listas no lo vuelve a pedir todo).
@@ -249,6 +249,11 @@ final class AppEnvironment {
         self.transport = transport
         let services = AppComposition.makeServices(transport)
         self.core = services
+        // Los modelos de toda la app nacen aquí, antes que cualquier otra cosa: ya no hay `!` que truene si alguien los lee antes.
+        session = SessionModel(services)
+        inbox = InboxModel(services)
+        tvNow = TVNowModel(services)
+        catalog = CatalogModel(services)
         let store = services.settings   // el almacén es seguro entre hilos: los cierres no tocan nada aislado al hilo principal
         transport.allowsCellular = { !store.value.wifiOnlyDownloads }
         services.episodeLabel = { Strings.episode(season: $0, episode: $1, language: store.value.uiLanguage) }
@@ -281,14 +286,11 @@ final class AppEnvironment {
         ImagePipeline.shared.setPosterSource(posters)
         // Si ni TMDB ni metahub tienen el póster, el de IMDb (en la demostración, por su cliente de mentira).
         ImagePipeline.shared.setImdbPoster(ImdbPoster(http: services.http is URLSessionHTTPClient ? URLSessionHTTPClient.publicCache("imdb", megabytes: 4) : services.http))
-        session = SessionModel(services)
-        inbox = InboxModel(services)
-        tvNow = TVNowModel(services)
         tvNow.inbox = inbox
         tvNow.onCommandFailed = { [weak self] in self?.notifyOrbital($0) }
         tvActivity.language = { [services] in services.appSettings.uiLanguage }
         tvActivity.follow(tvNow)
-        catalog = CatalogModel(services)
+
         inbox.onEvent = { [weak self] event in self?.announce(event) }
         // Trakt cerró la sesión: se avisa una vez, con un botón a Ajustes (antes se desconectaba en silencio).
         traktObserver = NotificationCenter.default.addObserver(forName: Trakt.sessionLost, object: nil, queue: .main) { [weak self] _ in
@@ -398,7 +400,7 @@ final class AppEnvironment {
     func scheduleChoiceSync() {
         choiceSync?.cancel()
         choiceSync = Task { [weak self] in
-            await Task.nap(for: .seconds(3))   // varias elecciones seguidas (audio y subtítulos) van juntas
+            _ = await Task.nap(for: .seconds(3))   // varias elecciones seguidas (audio y subtítulos) van juntas
             guard !Task.isCancelled else { return }
             await self?.syncChoices()
         }
@@ -507,7 +509,7 @@ final class AppEnvironment {
         case .play(let kind, let id, let video):
             // Primero se cierra la hoja que hubiera encima (el control, versiones, una lección): con ella abierta el reproductor
             // no podía salir y «Ver» del aviso o «Aquí» del widget no hacía nada (revisión del 30 nov 2026).
-            if LinkCovers.clear(keep: ui.showingGuide || playing != nil) { await Task.nap(for: DS.Motion.tabSettle) }
+            if LinkCovers.clear(keep: ui.showingGuide || playing != nil) { _ = await Task.nap(for: DS.Motion.tabSettle) }
             // Si ese video ya está bajado, se ve lo bajado (sin red llegaba a una ficha que no cargaba).
             if let video, let item = await services.downloads.item(DownloadItem.makeID(metaID: id, videoID: video)), item.state == .done {
                 return await playDownloaded(metaID: id, videoID: video)

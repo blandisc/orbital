@@ -169,3 +169,17 @@ public struct DownloadSource: Sendable, Equatable {
         self.url = url; self.addon = addon; self.release = release; self.sourceIndex = sourceIndex; self.size = size
     }
 }
+
+/// Un transporte que no baja nada de la red: lo que «empieza» llega completo al momento, sin tocar disco ni `URLSession`.
+/// Para la guía de práctica (lo que bajes ahí no es de verdad y no debe mezclarse con tus descargas reales).
+public final class InMemoryDownloadTransport: DownloadTransport, Sendable {
+    public let events: AsyncStream<DownloadEvent>
+    private let continuation: AsyncStream<DownloadEvent>.Continuation
+    private let size: Int64
+    public init(size: Int64 = 1_000_000) { self.size = size; (events, continuation) = AsyncStream.makeStream() }
+    public func start(id: String, url: URL, resumeFrom: Int64, file: URL) async {
+        continuation.yield(.progress(id: id, written: size, total: size))
+        continuation.yield(.finished(id: id))
+    }
+    public func cancel(id: String) async {}
+}
