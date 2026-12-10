@@ -140,11 +140,20 @@ import OrbitalModels
     /// `snap <nombre>`: la ventana a un PNG en la carpeta temporal de la app (para comparar cómo se ve antes y después sin
     /// permiso de grabar la pantalla; el vidrio sale sin su refracción).
     static func snap(_ name: String) {
-        guard let window = AppWindows.keyWindow else { return }
-        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("macsnap-\(name).png")
-        _ = Log.attempt("MacDrive imagen") { try image.pngData()?.write(to: url, options: .atomic) }
-        log.notice("snap \(url.path, privacy: .public)")
+        // Cada ventana visible: en la Mac las hojas (Decide, la guía…) son ventanas aparte; la primera sale sin número.
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+            .filter { !$0.isHidden && $0.bounds.width > 100 }
+        var views: [UIView] = windows
+        for window in windows {   // y cada hoja abierta encima (en la Mac la dibuja otra ventana del sistema)
+            var top = window.rootViewController?.presentedViewController
+            while let vc = top { if let v = vc.view { views.append(v) }; top = vc.presentedViewController }
+        }
+        for (i, window) in views.enumerated() {
+            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("macsnap-\(name)\(i == 0 ? "" : "-\(i)").png")
+            _ = Log.attempt("MacDrive imagen") { try image.pngData()?.write(to: url, options: .atomic) }
+            log.notice("snap \(url.path, privacy: .public)")
+        }
     }
 
     static func body(_ name: StaticString) { log.notice("body \(name, privacy: .public)") }
