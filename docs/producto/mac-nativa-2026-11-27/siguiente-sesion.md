@@ -183,3 +183,15 @@ cambiar el identificador `macprueba` por el definitivo (App ID de Mac) antes de 
 
 - 9 dic: `catalyst_proyecto.py` reemplaza entero el bloque de permisos de Orbital (hasta `info:`); antes se rompía con cada
   permiso nuevo del iPhone (grupo de juegos, llaveros de consolas, VPN).
+
+### Deslizar en la app de Mac de verdad (9 dic 2026, Release con `-DMAC_DRIVE`, tirones por cada 3 s de `scroll 4000 3`)
+
+- Antes, en Release, la guía de la primera vez quedaba encima (sin `-demo` en Release): **las medidas de Release anteriores
+  no valían**. Con `-DMAC_DRIVE` y `-demo` ya no sale la guía.
+- Inicio 5 4 2 2, Buscar 0 0: bajo 5 por segundo. **Explorar ~160–190 la primera bajada y ~40–50 las siguientes (≈15/s)**.
+- Explorar: la posición del índice pasó a `JumpingScroll` (ya no arma toda la pantalla al deslizar). Probado sin efecto:
+  quitar el mosaico, la puerta, las filas, la banda, lo popular o lo de abajo (`-macHide …`, uno a la vez), la posición, los
+  rastreadores de sección, `-macNoEntrance`, `-macLitePoster`, `-macEager`, `-macNoGlass`. El perfil: el código de Orbital es
+  ~1 %; lo demás es acomodo de SwiftUI (pilas perezosas, preferencias de fondo de navegación) y el sistema de enfoque del
+  teclado de la Mac (~8 %, `_UIHostingView.focusItems`). Siguiente idea: aplanar «Lo que se ve hoy» (hoy una pila perezosa
+  dentro de un `VStack` dentro de otra perezosa) y comparar contra Inicio con las mismas filas.

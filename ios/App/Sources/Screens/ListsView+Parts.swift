@@ -40,3 +40,34 @@ struct SectionMenu: View {
         .accessibilityIdentifier("paraTi-sections")
     }
 }
+
+/// Saltar a un grupo de Explorar desde el índice (lo pide `ListsView`, lo hace `JumpingScroll`).
+@Observable @MainActor final class ScrollJump {
+    fileprivate(set) var target: CollectionSection?
+    fileprivate(set) var animation: Animation?
+    fileprivate(set) var count = 0
+    func go(_ section: CollectionSection, animation: Animation? = nil) {
+        target = section; self.animation = animation; count += 1
+    }
+}
+
+/// El `ScrollView` de Explorar con su posición adentro: al deslizar, la posición cambia con cada grupo que pasa y solo vuelve a
+/// armarse esta pieza, no toda la pantalla (Mac, 9 dic 2026). Con la lista perezosa, `ScrollViewReader.scrollTo` no encuentra un
+/// grupo que aún no se arma; la posición del `ScrollView` sí.
+struct JumpingScroll<Content: View>: View {
+    let jump: ScrollJump
+    @ViewBuilder let content: Content
+    @State private var position = ScrollPosition()
+
+    var body: some View {
+        ScrollView {
+            content   // la lista de adentro trae `.scrollTargetLayout()` (los grupos son destinos de `position`)
+        }
+        .scrollPosition($position)
+        .onChange(of: jump.count) {
+            guard let target = jump.target else { return }
+            withAnimation(jump.animation) { position.scrollTo(id: target, anchor: .top) }
+        }
+    }
+}
+

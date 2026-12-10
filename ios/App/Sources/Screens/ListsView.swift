@@ -25,7 +25,7 @@ struct ListsView: View {
     @State private var activeSection = SectionTracker()
     /// Para saltar a un grupo desde el índice: con la lista perezosa, `ScrollViewReader.scrollTo` no encontraba uno que aún
     /// no se armaba (el menú no bajaba a «Temporadas»); la posición del `ScrollView` sí lo encuentra.
-    @State private var position = ScrollPosition()
+    @State private var jump = ScrollJump()
     /// Arriba del todo: la barra no pone su desvanecido (el mosaico sigue detrás del título sin un corte).
     @State private var atTop = true
     /// Saltos elegidos en el índice (el toque háptico es de esos, no de cada sección que pasa al deslizar).
@@ -127,7 +127,7 @@ struct ListsView: View {
         }
         if let name = Demo.section, let section = CollectionSection.allCases.first(where: { "\($0)" == name }) {
             _ = await Task.nap(for: .seconds(3))   // Demo: espera a que carguen las capturas
-            position.scrollTo(id: section, anchor: .top)
+            jump.go(section)
         }
         if let open = Demo.collection?.split(separator: ":"), open.count == 2 {
             _ = await Task.nap(for: .seconds(2))   // Demo: espera a que carguen las capturas
@@ -148,7 +148,9 @@ struct ListsView: View {
     }
 
     private func scroller(_ proxy: ScrollViewProxy) -> some View {
-        ScrollView {
+        // La posición vive en `JumpingScroll` (Mac, 9 dic 2026): atada aquí, cambiaba con cada grupo que pasaba y volvía a armar
+        // toda Explorar mientras deslizabas (22–133 tirones por segundo).
+        JumpingScroll(jump: jump) {
             // Perezoso (Fernando, 1 nov 2026: «Explorar cambia lento»): al volver a la pestaña solo se acomoda lo que se ve;
             // antes un `VStack` volvía a acomodar todos los grupos (plataformas, colecciones, años, listas) en cada cambio.
             // El índice de arriba sigue saltando a cualquiera (cada grupo tiene su `id`).
@@ -160,13 +162,13 @@ struct ListsView: View {
                     // pasaba de los estantes a 3 del mosaico y luego a 48, y el muro se revolvía dos veces al abrir).
                     let walls = Self.distinct((model.mosaic.isEmpty ? generalShelves.flatMap { model.items(for: $0) } : model.mosaic).map(\.poster))   // MT4-A: con mosaico, solo sus pósters (el muro se vuelve el mosaico)
                     // MO1: la portada es la puerta del mosaico (su chapa dice cuántas piezas trae); sin piezas no promete nada.
-                    if !walls.isEmpty { MosaicCover(posters: walls, memory: model.coverWall, count: model.mosaic.count, settled: !model.isLoading) { model.mode = .mosaic }.perfTag("paraTi.hero").zIndex(1) }   // ds-exception: MT3, al abrirse el mosaico tapa lo de abajo
+                    if !walls.isEmpty, !Self.hide("mosaic") { MosaicCover(posters: walls, memory: model.coverWall, count: model.mosaic.count, settled: !model.isLoading) { model.mode = .mosaic }.perfTag("paraTi.hero").zIndex(1) }   // ds-exception: MT3, al abrirse el mosaico tapa lo de abajo
                     // Sin los círculos de íconos (Fernando, 31 oct 2026): el menú de arriba a la derecha lleva a cada sección.
                     // «Decide por mí», la única puerta (DE2: antes el dado de la barra y «¿Qué vemos hoy?»). Sin pósters (sin red)
                     // la tarjeta sigue y lo dice (F8); adentro, «Sin conexión · Reintentar».
                     // El mismo abanico que en Inicio (`decideFan`, de lo que alimenta la hoja): una sola puerta, igual en las dos.
                     let fan = model.decideFan(count: DS.ParaTiB.doorFan)
-                    if !fan.isEmpty || !model.showsFirstSkeleton {
+                    if !Self.hide("door"), !fan.isEmpty || !model.showsFirstSkeleton {
                         DecideDoor(posters: Array(fan.prefix(DS.ParaTiB.matchFan)), offline: !env.isOnline, more: Array(fan.dropFirst(DS.ParaTiB.matchFan)), onOpen: onDecide)
                     }
                     // «Lo que se ve hoy» (antes «Ahora», que no decía qué era): su flama, qué trae, y el tipo con palabras debajo
@@ -191,12 +193,12 @@ struct ListsView: View {
                     // al entrar la primera vez (665 ms trabado); ahora solo las que se ven.
                     ShelfStack(lazy: Self.lazyShelves, spacing: DS.Layout.betweenSubsections) {
                     ForEach(Array(rowShelves.enumerated()), id: \.element.id) { i, plan in
-                        shelf(plan, index: i).entrance("shelf:" + plan.id, order: i).id(plan.id).perfTag("paraTi.shelf")   // entran escalonados
-                        if i == 0 { ForYouBand(model: model, plans: generalShelves) }   // EN8: una banda con atmósfera, una por pantalla
+                        if !Self.hide("rows") { shelf(plan, index: i).entrance("shelf:" + plan.id, order: i).id(plan.id).perfTag("paraTi.shelf") }   // entran escalonados
+                        if i == 0, !Self.hide("band") { ForYouBand(model: model, plans: generalShelves) }   // EN8: una banda con atmósfera, una por pantalla
                         // «Lo más popular hoy», una franja más (BX, Fernando, 9 nov 2026): después de la segunda, no arriba.
                         // La saga va antes de «Lo más popular hoy» si les toca el mismo estante: así el Top 10 queda entre la saga
                         // y «Llega pronto» (crítica del 4 dic 2026: con pocas filas salían pegadas).
-                        if i == min(Self.popularAfter, rowShelves.count) - 1 { popularToday }
+                        if i == min(Self.popularAfter, rowShelves.count) - 1, !Self.hide("popular") { popularToday }
                         if i == min(Self.popularAfter + 1, rowShelves.count - 1), i != min(Self.popularAfter, rowShelves.count) - 1 { HomeRetoma() }   // RU-1: entre filas, nunca pegada a otra entrada
                         // Las entradas de Inicio también aquí (Fernando, 4 dic 2026: «todas en Explorar»), cada una entre filas
                         // normales: nunca dos entradas seguidas.
@@ -225,14 +227,13 @@ struct ListsView: View {
                 // Las colecciones (con su carácter: en carrusel y con peso), justo después de lo general.
                 // Plataformas, Estudios, Premios y Por año, juntas y con el mismo aire entre ellas.
                 // Cada colección es una sección: 40 entre rótulos (decisión 2, 31 oct 2026).
-                if restReady { rest }
+                if restReady, !Self.hide("rest") { rest }
             }
-            .scrollTargetLayout()   // los grupos son destinos de `position` (sin `scrollTargetBehavior`, no cambia cómo se desliza)
+            .scrollTargetLayout()   // los grupos son destinos de la posición (sin `scrollTargetBehavior`, no cambia cómo se desliza)
             .refreshOrbitHost()   // la luna de tirar para actualizar
             .padding(.top, DS.Layout.screenTop)   // el aire bajo el título (antes `ParaTiView` lo ponía afuera)
             .padding(.bottom, DS.Layout.screenBottom)   // aire bajo la última fila: la barra de pestañas no la tapa
         }
-        .scrollPosition($position)
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < DS.Size.barScrollHide } action: { _, top in
             atTop = top
             if !top { restReady = true }   // deslizaste: lo de abajo ya hace falta
@@ -280,6 +281,15 @@ struct ListsView: View {
         .navigationDestination(for: ShelfRoute.self) { route in
             ListGridView(observer: observer, collections: collections, shelfID: route.id)
         }
+    }
+
+    /// `-macHide mosaic,door,rows,band,popular,rest` (solo con `-DMAC_DRIVE`): quita partes para buscar qué atrasa al deslizar.
+    private static func hide(_ part: String) -> Bool {
+        #if MAC_DRIVE
+        return (UserDefaults.standard.string(forKey: "macHide") ?? "").split(separator: ",").contains { $0 == part }
+        #else
+        return false
+        #endif
     }
 
     /// Tras cuántos estantes de «Lo que se ve hoy» va «Lo más popular hoy».
@@ -380,11 +390,11 @@ struct ListsView: View {
         SectionMenu(tracker: activeSection, sections: CollectionSection.allCases.filter(isShown)) { section in
             activeSection.active = section
             jumps += 1
-            if restReady { withAnimation(DS.Motion.base(reduceMotion)) { position.scrollTo(id: section, anchor: .top) } }
+            if restReady { jump.go(section, animation: DS.Motion.base(reduceMotion)) }
             else {
                 // Lo de abajo aún no estaba armado: primero se arma y en el siguiente cuadro se salta.
                 restReady = true
-                Task { @MainActor in withAnimation(DS.Motion.base(reduceMotion)) { position.scrollTo(id: section, anchor: .top) } }
+                Task { @MainActor in jump.go(section, animation: DS.Motion.base(reduceMotion)) }
             }
         }
         .dsFeedback(.selection, trigger: jumps)   // solo al elegir una sección (no en cada una al deslizar)
