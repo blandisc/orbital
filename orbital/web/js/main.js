@@ -297,7 +297,7 @@ const ui = {
     onAdd: () => addToList(ui.listScreen.sorter.editable),
     onTool: (command) => runCommand(command), // SG1: el reloj del Historial, ＋ Nueva lista
     onChange: () => { if (ui.listScreen.sorter.id === "saved") rememberLibraryTab(ui.listScreen.sorter.tabId); renderHints(); },
-    onClose: (list) => { sound.play("back"); renderHints(); backFromPerson(list); },
+    onClose: (list) => { sound.play("back"); renderHints(); backFromPerson(list); savedTable().backFromLibrary(list); },
     ratings: (items) => api.forYouRatings(items).then((r) => r.ratings || {}),
     watched: () => api.forYouWatched().then((r) => r.ids || []),
   }),
@@ -1748,6 +1748,8 @@ function listSortMenu(s) {
   if (s.id === "saved") options.push(...savedMenuOptions(s.tabId, savedTable().lists,
     { online: navigator.onLine !== false, stale: (s.items || []).filter((i) => i.pile === "stale").length, piles: s.piles(), pile: s.pile }));
   if (s.id === "saved" && s.tabId === "lists") return { title: "Guardado", options };
+  if (s.id === "saved" && s.tabId === "home") return { title: "Biblioteca", options: [{ icon: "cloudDownload", label: "Tus pedidos", hint: "Ajustes › Cuentas › Tu nube", command: { type: "rd-requests" } },
+    { icon: "plus", label: "Nueva lista", command: { type: "list-new" } }, { icon: "clock", label: "Historial", hint: "Cada vez que viste algo", command: { type: "history", page: 1 } }] }; // BT-B: los renglones no se ordenan ni filtran
   if (s.id === "saved" && s.tabId === "downloads") return { title: "Descargas", options: [{ icon: "cloudDownload", label: "Tus pedidos", hint: "Ajustes › Cuentas › Tu nube", command: { type: "rd-requests" } }] }; // los mosaicos de listas no se ordenan ni filtran
   options.push(...listManageOptions(s.editable, { online: navigator.onLine !== false }));
   if (!s.ranked) {

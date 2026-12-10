@@ -46,12 +46,43 @@ export function boardStates(board, { watchedIds = [], started = [] } = {}) {
 export const DOWNLOADS_EMPTY = { title: `Aquí sale ${CLOUD_ROW.toLowerCase()} y lo que bajes`,
   text: "En una ficha, «Pedir a la nube» cuando todavía no está en la nube." };
 
+/** BT-B: la pantalla de renglones de la Biblioteca (su única «pestaña»). */
+export const LIBRARY_HOME = "home";
+/** Cuántos pósters lleva cada renglón antes de «Ver todas». */
+export const LIBRARY_ROW = 6;
+const ROW_ICONS = { in_list: "bookmark", watching: "watching", watched: "checkCircle", lists: "list" };
+
+/** BT-B (como el iPhone, BI-A): los renglones de la Biblioteca a partir de sus listas. Descargas conserva sus dos renglones
+ *  («Para ver sin internet» y lo que pediste); cada lista lleva sus primeros pósters y, si hay más, «Ver todas», que la abre
+ *  completa. Un renglón vacío no sale. `tabs`: [{ id, label, count?, sections?, load }]. */
+export async function libraryRows(tabs, { row = LIBRARY_ROW } = {}) {
+  const sections = [];
+  const items = [];
+  for (const t of tabs) {
+    const all = await t.load();
+    if (t.sections) {
+      for (const sec of t.sections) {
+        const mine = all.filter((i) => i.section === sec[0]);
+        if (mine.length) { sections.push(sec); items.push(...mine); }
+      }
+      continue;
+    }
+    const count = t.count ?? all.length;
+    if (!all.length) continue;
+    sections.push([t.id, `${t.label} · ${count}`, ROW_ICONS[t.id] || "list"]);
+    items.push(...all.slice(0, row).map((i) => ({ ...i, section: t.id })));
+    if (all.length > row) items.push({ meta_id: `all:${t.id}`, kind: "list", title: "Ver todas", subtitle: many(count, "1 título", "títulos"),
+      section: t.id, command: { type: "saved", tab: t.id } });
+  }
+  return { sections, items };
+}
+
 /** Los montones de Guardado, con su nombre. */
 export const PILES = [["in_list", "Mi lista"], ["watching", "Viendo"], ["watched", "Vistas"], ["dropped", "Las dejé"]];
 
 /** SG1 (Fernando, 13 nov 2026, como el iPhone): Guardado en cuatro partes, Mi lista · Viendo · Vistas · Listas. «Las dejé» va
  *  dentro de Vistas (se elige en ☰ › Mostrar, VS2), el Historial es el reloj del renglón de Vistas y Listas es un mosaico con
- *  Favoritos y tus listas, con ＋ para una nueva. La TV conserva sus pestañas (se cambian con el mando, LB/RB). */
+ *  Favoritos y tus listas, con ＋ para una nueva. En la TV, desde BT-B (10 dic 2026), son renglones de la Biblioteca. */
 export const SAVED_TABS = [["in_list", "Mi lista"], ["watching", "Viendo"], ["watched", "Vistas"], ["lists", "Listas"]];
 
 /** Los mosaicos de la pestaña Listas: Favoritos, tus listas y, si no tienes ninguna, «Nueva lista» (con listas, ＋ del renglón). */
@@ -183,9 +214,12 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
     return lists;
   }
 
-  /** Abre (o pone al día) Guardado, en la pestaña que tenías. */
+  let full = false; // BT-B: una lista de la Biblioteca abierta completa («Ver todas»); B regresa a los renglones
+
+  /** BT-B (Fernando, 10 dic 2026, como el iPhone, BI-A): la Biblioteca es una sola pantalla en renglones (Descargas, Mi lista,
+   *  Viendo, Vistas, Tus listas), cada uno con su cifra; «Ver todas» (o `tab`) abre esa lista completa, con su ☰. */
   async function openSaved({ tab = null } = {}) {
-    tab ??= lastLibraryTab();
+    if (tab === LIBRARY_HOME) tab = null;
     const requests = api.debridRequests ? api.debridRequests().then((r) => r.requests || []).catch(() => []) : Promise.resolve([]);
     const downloadsTab = { id: DOWNLOADS_TAB[0], label: DOWNLOADS_TAB[1], noEdit: true, empty: DOWNLOADS_EMPTY, menuLabel: "Tus pedidos", sections: DOWNLOADS_SECTIONS,
       load: () => requests.then((reqs) => libraryDownloads(reqs, downloads())) };
@@ -195,8 +229,7 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
     if (waiting) {
       sound.play("open");
       ui.listScreen.open({ id: "saved", title: LIBRARY, source: "trakt", media: {},
-        tab: tab === "downloads" ? 0 : Math.max(0, SAVED_TABS.findIndex(([id]) => id === tab)) + 1,
-        tabs: [downloadsTab, ...SAVED_TABS.map(([id, label]) => ({ id, label, load: () => new Promise(() => {}) }))] });
+        tabs: [{ id: tab || LIBRARY_HOME, label: LIBRARY, noEdit: true, load: () => new Promise(() => {}) }] });
       renderHints();
     }
     let found;
@@ -212,6 +245,7 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
       const mine = await downloadsTab.load();
       if (mine.length) {
         if (!ui.listScreen.isOpen) sound.play("open");
+        full = false;
         ui.listScreen.open({ id: "saved", title: LIBRARY, media: {}, tabs: [{ ...downloadsTab, load: () => Promise.resolve(mine) }] });
         renderHints();
         return ui.toast.show("Guardado vive en Trakt", { tone: "info", detail: "Conéctalo en Ajustes › Cuentas para ver aquí Mi lista, lo que ves y tus listas", // corto: con letra muy grande cabe (QA 7 dic 2026)
@@ -230,25 +264,42 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
     const tabs = [downloadsTab, ...SAVED_TABS.map(([id, label]) => {
       if (id === "lists") {
         const tiles = listTiles(lists, { online, favorites: found.favorites ?? null });
-        return { id, label: `${label} · ${lists.length + 1}`, noEdit: true, load: () => Promise.resolve(tiles),
+        return { id, label, count: lists.length + 1, noEdit: true, load: () => Promise.resolve(tiles),
           tools: lists.length ? [{ label: "Nueva lista", icon: "plus", command: { type: "list-new" } }] : [] };
       }
       const shown = items(id === "watching" ? ["watching", "stale"] : id === "watched" ? ["watched", "dropped"] : [id]);
       const count = shown.filter((i) => id !== "watched" || i.pile !== "dropped").length;
-      return { id, label: `${label} · ${count}`, load: () => Promise.resolve(shown),
+      return { id, label, count, load: () => Promise.resolve(shown),
         ...(id === "in_list" ? { states } : {}), // BI3: «Estado» en Mi lista, como el iPhone (los montones ya son un estado)
         ...(id === "watched" ? { piles: [["watched", "Vistas"], ["dropped", "Las dejé"]],
           tools: [{ label: "Historial", icon: "clock", command: { type: "history", page: 1 } }] } : {}) };
     })];
-    const pile = tab === "dropped" ? "dropped" : null; // «Las dejé» es Vistas con su montón
-    const at = Math.max(0, tabs.findIndex((t) => t.id === (pile ? "watched" : tab)));
     if (!ui.listScreen.isOpen) sound.play("open");
-    ui.listScreen.open({ id: "saved", title: LIBRARY, source: "trakt", media: {}, tab: at, pile,
-      editable: { where: "saved", name: "Guardado", add: false }, tabs });
+    const pile = tab === "dropped" ? "dropped" : null; // «Las dejé» es Vistas con su montón
+    const one = tab && tabs.find((t) => t.id === (pile ? "watched" : tab === "stale" ? "watching" : tab));
+    if (one) {
+      full = true;
+      ui.listScreen.open({ id: "saved", title: one.label, source: "trakt", media: {}, pile,
+        editable: { where: "saved", name: "Guardado", add: false }, tabs: [one] });
+    } else {
+      full = false;
+      const rows = await libraryRows(tabs);
+      if (!onBoard() && waiting) return;
+      ui.listScreen.open({ id: "saved", title: LIBRARY, source: "trakt", media: {},
+        tabs: [{ id: LIBRARY_HOME, label: LIBRARY, noEdit: true, menuLabel: "Opciones", sections: rows.sections, load: () => Promise.resolve(rows.items) }] });
+    }
     renderHints();
     const changes = found.changes || [];
     if (changes.length === 1) ui.toast.show(`${changes[0].title} pasó a ${changes[0].to === "watched" ? "Vistas" : "Viendo"}`, { tone: "info" });
     else if (changes.length > 1) ui.toast.show(`${changes[0].title} y ${changes.length - 1} más cambiaron de estado`, { tone: "info", detail: "Lo viste en otro aparato o salió algo nuevo" });
+  }
+
+  /** B en una lista completa de la Biblioteca: de vuelta a los renglones. */
+  function backFromLibrary(list) {
+    if (list?.id !== "saved" || !full) return false;
+    full = false;
+    setTimeout(() => { if (!ui.listScreen.isOpen) openSaved(); }, 0);
+    return true;
   }
 
   /** Después de un cambio: Guardado se vuelve a pedir; una lista abierta suelta lo que salió. */
@@ -323,9 +374,9 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
   }
 
   const commands = {
-    "saved": async () => {
+    "saved": async (command) => {
       ui.sheet.close();
-      return openSaved();
+      return openSaved({ tab: command.tab || null });
     },
     // G3-A: Y con elegidas (o «Con las elegidas…»).
     "batch-open": async () => {
@@ -463,6 +514,8 @@ export function savedCommands({ api, nested, openMenu, renderHints, sound, ui, u
     get board() { return board; },
     /** «Estado» de una lista tuya abierta (Favoritos o una de «Listas»). */
     states: () => stateLoader(),
+    /** BT-B: B en «Ver todas» regresa a los renglones de la Biblioteca. */
+    backFromLibrary,
   };
   return commands;
 }
