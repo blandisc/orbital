@@ -1029,6 +1029,39 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(rig.engine.loads.last?.start ?? 0, 113, accuracy: 1, "donde ibas")
     }
 
+    /// Igual, pero el motor se queda en búfer sin que nadie pida play: a los 20 s se da por atorado y al abrir se pide otra vez.
+    func testStuckBufferingWithTheScreenOffIsRequestedAgainOnReturn() async throws {
+        let rig = try twoSources()
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(110))
+        rig.model.appDidEnterBackgroundFully()
+        await rig.model.tick()
+        let loads = rig.engine.loads.count
+        await rig.model.handle(rig.playing(113, state: .buffering))
+        for _ in 0..<Int(PlayerModel.bufferingStallSeconds) + 2 { rig.clock.advance(1); await rig.model.tick() }
+        XCTAssertNotNil(rig.model.pendingRecovery)
+        await rig.model.appDidBecomeActive()
+        await rig.model.waitForTransition()
+        XCTAssertEqual(rig.engine.loads.count, loads + 1)
+        XCTAssertEqual(rig.engine.loads.last?.start ?? 0, 113, accuracy: 1, "donde ibas")
+    }
+
+    /// Lo pausaste tú desde la pantalla bloqueada: no es un atoro; al abrir no se pide nada otra vez.
+    func testPausedFromTheLockScreenIsNotTakenForAStall() async throws {
+        let rig = try twoSources()
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(110))
+        rig.model.appDidEnterBackgroundFully()
+        await rig.model.pause()
+        await rig.model.handle(rig.playing(112, state: .paused))
+        let loads = rig.engine.loads.count
+        for _ in 0..<40 { rig.clock.advance(1); await rig.model.tick() }
+        XCTAssertNil(rig.model.pendingRecovery)
+        await rig.model.appDidBecomeActive()
+        await rig.model.waitForTransition()
+        XCTAssertEqual(rig.engine.loads.count, loads, "no se pide otra vez")
+    }
+
     /// El siguiente episodio (automático) se cuelga al abrir: el reloj vuelve igual y su plazo lo saca de la carga.
     func testAutoNextEpisodeThatHangsDoesNotFreezeTheClock() async throws {
         let rig = try nextEpisodeRig()
