@@ -99,8 +99,9 @@ extension DS {
         static let topBarPadV = Space.s2 + Space.s1
         static let markScale: CGFloat = 1.45 * native
         /// La lista de Ajustes (MA1), como Ajustes del Sistema: desde AJ-A (22 nov 2026) una barra lateral angosta, un renglón
-        /// por página sin su valor; la página de la derecha llena lo demás hasta `settingsPageWidth`.
-        static let settingsListWidth: CGFloat = 340 * native, settingsPageWidth: CGFloat = 1200 * native
+        /// por página sin su valor; la página de la derecha llena lo demás hasta `settingsPageWidth`. 380 (9 dic 2026): con 340
+        /// «Un Simpson al azar» iba en dos renglones y tu perfil en cuatro.
+        static let settingsListWidth: CGFloat = 380 * native, settingsPageWidth: CGFloat = 1200 * native
         /// Entre grupos de una página de Ajustes en la Mac: con el espacio de iOS, la explicación de un grupo quedaba pegada al
         /// nombre del siguiente y no se sabía de cuál era (23 nov 2026). Con 300 de barra, «Conectado a Trakt, Real-De…» se cortaba.
         static let settingsSectionGap = Space.s8

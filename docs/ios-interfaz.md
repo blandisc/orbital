@@ -1246,6 +1246,12 @@ widgets se vuelven a publicar cuando cambia lo que muestran, no solo cuántos: e
 una TV a qué mandar (`DesignRulesTests+WidgetFresh.swift`). Lo que entra o sale de Mi lista en cualquier pantalla lo avisa
 `WatchService.myListChanged`, y Explorar y el mosaico lo reflejan al momento (`testMiListaCambiadaEnOtraPantallaSeVeAlMomento`).
 
+### Cada aparato se nombra a sí mismo (9 dic 2026)
+
+Un texto que dice «este iPhone» o «tu iPhone» lleva en el catálogo su versión de iPad y de Mac («esta Mac»); en la Mac el
+reproductor decía «No cabe en tu iPhone». Solo los de juegos y de la TV se quedan de iPhone (la Mac y el iPad no se conectan a
+la TV). La cuida `DeviceWordsOnMacTests.testEveryIPhoneSentenceHasItsMacVersion`.
+
 ### La pista de un campo se lee (30 nov 2026)
 
 Un campo sobre una tarjeta de Orbital lleva su pista («Tu usuario», «Pega tu clave») en el gris de los textos secundarios, no

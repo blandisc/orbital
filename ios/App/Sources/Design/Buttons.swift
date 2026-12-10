@@ -237,7 +237,8 @@ struct ConfirmIconButton: View {
 /// hereda el tinte de la app (casi blanco, con la bolita blanca no se notaba si estaba prendido) ni trae un verde suelto.
 /// `Toggle(configuration)` respeta el estilo de su lugar (en un menú sigue siendo palomita; `.button` sigue siendo botón).
 struct DSSwitchStyle: ToggleStyle {   // ds-exception: no dibuja nada propio, es el interruptor nativo con el tinte de la marca
-    func makeBody(configuration: Configuration) -> some View { Toggle(configuration).tint(DS.switchOn) }
+    // `.switch` dicho: en la app de Mac de verdad (idioma Mac) el de siempre es una casilla a la izquierda (9 dic 2026).
+    func makeBody(configuration: Configuration) -> some View { Toggle(configuration).toggleStyle(.switch).tint(DS.switchOn) }
 }
 
 extension ToggleStyle where Self == DSSwitchStyle {
