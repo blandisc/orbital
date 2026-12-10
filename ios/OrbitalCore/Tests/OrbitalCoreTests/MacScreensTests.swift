@@ -46,4 +46,10 @@ final class MacScreensTests: XCTestCase {
         XCTAssertTrue(w.contains("ThisDevice.isMac && window.width > window.height * DS.Welcome.macSplitAspect"), "mitades en la Mac")
         XCTAssertTrue(w.contains("geo.size.width / DS.Welcome.sceneWidth"), "la escena cabe a lo ancho")
     }
+
+    /// En la Mac, con la ventana atrás, el botón principal se sigue leyendo (10 dic 2026).
+    func testPrimaryButtonsReadInABackWindow() throws {
+        XCTAssertTrue(try source("Design/Buttons.swift").contains("ThisDevice.isMac && !active ? DS.text : DS.onPrimary"), "botón principal")
+        XCTAssertTrue(try source("Design/Surfaces.swift").contains("ThisDevice.isMac && !active ? DS.text : DS.onPrimary"), "temporada elegida")
+    }
 }

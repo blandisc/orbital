@@ -200,6 +200,8 @@ struct DSSeasonMenu: View {
 /// oscura). En la ficha, Mi media y la hoja de episodios va `DSSeasonMenu` (Fernando, 1 nov 2026). Botones nativos en
 /// cápsula, la elegida resaltada; si no caben, se deslizan y la elegida queda a la vista. `0` son los especiales.
 struct DSSeasonPicker: View {
+    /// La Mac apaga el relleno con la ventana atrás: la letra va del color del texto para no perderse (igual que `dsPrimaryButton`).
+    @Environment(\.appearsActive) private var active
     let seasons: [Int]
     @Binding var selection: Int
     /// El valor actual como dato de la vista: con un `Binding(get:set:)` SwiftUI no ve el cambio y no la vuelve a pintar.
@@ -217,7 +219,7 @@ struct DSSeasonPicker: View {
                     let label = season == 0 ? Text("Especiales") : Text("T\(season)")
                     Group {
                         if season == current {
-                            Button { selection = season } label: { label.recipe(.label, color: DS.onPrimary) }
+                            Button { selection = season } label: { label.recipe(.label, color: ThisDevice.isMac && !active ? DS.text : DS.onPrimary) }
                                 .buttonStyle(.borderedProminent).tint(DS.primary)
                         } else {
                             Button { selection = season } label: { label.recipe(.label, color: DS.text) }

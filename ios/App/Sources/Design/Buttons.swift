@@ -65,8 +65,12 @@ extension EnvironmentValues {
 private struct PrimaryButton: ViewModifier {
     let size: ControlSize?
     let shape: ButtonBorderShape
+    /// En la Mac, con la ventana atrás, el sistema apaga el relleno a gris oscuro y la letra oscura casi desaparecía («Ver»,
+    /// «Empezar»; 10 dic 2026): atrás, la letra va del color del texto, tenue como en la Mac pero legible.
+    @Environment(\.appearsActive) private var active
     func body(content: Content) -> some View {
-        let look = content.buttonStyle(.borderedProminent).buttonBorderShape(shape).tint(DS.primary).foregroundStyle(DS.onPrimary)
+        let letter = ThisDevice.isMac && !active ? DS.text : DS.onPrimary
+        let look = content.buttonStyle(.borderedProminent).buttonBorderShape(shape).tint(DS.primary).foregroundStyle(letter)
         if let size { look.dsControlSize(size) } else { look }
     }
 }
