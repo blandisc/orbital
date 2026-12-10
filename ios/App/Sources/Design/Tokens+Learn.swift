@@ -40,6 +40,10 @@ extension DS {
         /// En pantalla ancha (iPad, Mac) la escena con la marca crece hasta esto (Fernando, 17 nov 2026: «que el logo esté más
         /// grande»); en el iPhone se queda en 1 o se encoge si no cabe.
         static let wideScale: CGFloat = 1.5
+        /// En la Mac, la bienvenida se parte en dos (escena | texto) cuando la ventana es más ancha que esto por su alto.
+        static let macSplitAspect: CGFloat = 1.2
+        /// Lo ancho de la escena (la órbita), para que los pósters quepan en media ventana sin salirse del borde.
+        static let sceneWidth: CGFloat = orbitWidth
         /// La frase de debajo del título en las páginas de bienvenida: un escalón arriba del cuerpo («el texto más grande»).
         static var lead: Font { DS.styled(.title3) }
         /// El ancho de los botones de la bienvenida en pantalla ancha: al centro, sin estirarse a todo lo ancho de la columna.

@@ -39,4 +39,11 @@ final class MacScreensTests: XCTestCase {
         XCTAssertTrue(voice.contains("PaneLink(Text(\"Más frases, por tema\"), chevron: false)"), "una sola flecha")
         XCTAssertTrue(try source("Design/SettingsParts.swift").contains("if chevron {"), "PaneLink puede omitir su flecha")
     }
+
+    /// La bienvenida en una ventana de Mac apaisada va en dos mitades y la escena cabe a lo ancho (10 dic 2026).
+    func testWelcomeSplitsInAWideMacWindow() throws {
+        let w = try source("Screens/Onboarding/OnboardingWelcome.swift")
+        XCTAssertTrue(w.contains("ThisDevice.isMac && window.width > window.height * DS.Welcome.macSplitAspect"), "mitades en la Mac")
+        XCTAssertTrue(w.contains("geo.size.width / DS.Welcome.sceneWidth"), "la escena cabe a lo ancho")
+    }
 }

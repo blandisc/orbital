@@ -18,6 +18,8 @@ struct OnboardingWelcome: View {
     @State private var moon = 0
     @State private var attract = false
     @State private var touched = 0
+    /// El alto y ancho de la ventana (Mac): en una ventana apaisada la escena va a la izquierda y el texto a la derecha.
+    @State private var window: CGSize = .zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// En pantalla ancha (iPad, Mac) la marca crece hasta `DS.Welcome.wideScale`.
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -49,12 +51,18 @@ struct OnboardingWelcome: View {
             .overlay { if showsTop { OrbitalWordmark(size: DS.Welcome.wordmark, animated: true, showsMark: false).foregroundStyle(DS.text).fixedSize().transition(.opacity) } }
     }
 
-    private var split: Bool { DS.Fold.splits }
+    /// El Duo abierto y acostado, o una ventana de Mac apaisada (950 × 667 de entrada): apilados, el texto se comía el alto
+    /// y la marca quedaba en un tercio de su tamaño con aire vacío alrededor (10 dic 2026).
+    private var split: Bool {
+        DS.Fold.splits || (ThisDevice.isMac && window.width > window.height * DS.Welcome.macSplitAspect)
+    }
 
     private func scene(_ model: OnboardingModel) -> some View {
         // En un iPhone chico (SE) la escena se encoge para que el texto y «Empezar» quepan.
         GeometryReader { geo in
-            let scale = min(sizeClass == .regular ? DS.Welcome.wideScale : 1, geo.size.height / DS.Welcome.sceneHeight)
+            // Partida en dos, la escena tiene media ventana de ancho: también cabe a lo ancho (los pósters se salían del borde).
+            let wide = split ? geo.size.width / DS.Welcome.sceneWidth : .infinity
+            let scale = min(sizeClass == .regular ? DS.Welcome.wideScale : 1, geo.size.height / DS.Welcome.sceneHeight, wide)
             ZStack {
                 OrbitCatch(posters: model.candidates) { moon += 1 }
                     .opacity(attract ? 0 : 1)
@@ -125,6 +133,7 @@ struct OnboardingWelcome: View {
         .frame(maxWidth: split ? nil : DS.Guide.readable)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Backdrop())
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
         .contentShape(Rectangle())
         .simultaneousGesture(TapGesture().onEnded {
             touched += 1; attract = false
