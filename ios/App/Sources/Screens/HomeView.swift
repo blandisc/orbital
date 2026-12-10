@@ -440,9 +440,7 @@ struct HomeView: View {
     }
 
     /// Las tarjetas de «Seguir viendo» en grupos: de a dos en el Duo abierto (una por mitad), si no, de a una.
-    static func groups(_ items: [HomeItem], pairs: Bool) -> [[HomeItem]] {
-        pairs ? stride(from: 0, to: items.count, by: 2).map { Array(items[$0..<min($0 + 2, items.count)]) } : items.map { [$0] }
-    }
+    static func groups(_ items: [HomeItem], pairs: Bool) -> [[HomeItem]] { pairs ? stride(from: 0, to: items.count, by: 2).map { Array(items[$0..<min($0 + 2, items.count)]) } : items.map { [$0] } }
 
     /// «Seguir viendo»: lo que dejaste a medias (o el siguiente episodio), en piezas anchas con su avance. Tocar una sigue
     /// donde ibas; mantenerla: la ficha, la TV o quitarla.
