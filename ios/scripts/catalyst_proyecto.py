@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1] / "App"
-BUNDLE_ID = "mx.iracheta.orbital.macprueba"
+BUNDLE_ID = "mx.iracheta.orbital"
 
 def edits() -> list[tuple[str, str]]:
     return [

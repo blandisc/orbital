@@ -195,3 +195,13 @@ cambiar el identificador `macprueba` por el definitivo (App ID de Mac) antes de 
   ~1 %; lo demás es acomodo de SwiftUI (pilas perezosas, preferencias de fondo de navegación) y el sistema de enfoque del
   teclado de la Mac (~8 %, `_UIHostingView.focusItems`). Siguiente idea: aplanar «Lo que se ve hoy» (hoy una pila perezosa
   dentro de un `VStack` dentro de otra perezosa) y comparar contra Inicio con las mismas filas.
+
+### Instalada como la de siempre (10 dic 2026)
+
+- `catalyst_proyecto.py` usa ya el identificador de siempre (`mx.iracheta.orbital`): la app de Mac de verdad reemplazó a la
+  «Diseñada para iPad» en `/Applications/Orbital.app` (Release, firmada con el equipo) y abrió con la cuenta de Fer (Seguir viendo
+  con lo suyo). La de iPad quedó respaldada en `/tmp/orbital-respaldo/Orbital-iPad.app` (se borra sola al reiniciar).
+- Deslizar en Explorar con la Mac tranquila: la primera bajada ~30 tirones/s mientras arma las filas; después 2–5/s.
+- Revisado con clics (copia de demostración): Ajustes completos, Decide (las dos formas), reproductor, ficha. Sin ver: los menús
+  de Compartir y «Guardar en…» (la Mac solo los dibuja con la app al frente).
+- Con la ventana atrás, la Mac apaga los botones del sistema («Ver» casi desaparece): es de macOS; la app lo dibuja blanco.
