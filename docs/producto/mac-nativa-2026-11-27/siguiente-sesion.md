@@ -173,3 +173,13 @@ El plan acordado tiene dos pasos:
   (`centeredTabsFrom` = 1260 en la de verdad). iPhone compila; DesignRulesTests 210 en verde.
 - **Sin comprobar:** una descarga de verdad en segundo plano (desde la sesión no se lee el registro del sistema).
 - **Falta:** que Fernando la vea en persona; medir el deslizar; decidir si la de siempre pasa a ser esta.
+
+## Decisión: la de verdad reemplaza a la de iPad (Fernando, 9 dic 2026)
+
+«Vamos a poner la app de iPhone, app de iPad, app de Mac y app para Windows… sí la vamos a reemplazar.» La app de Mac Catalyst
+deja de ser una prueba: pasa a ser **la** app de Mac y la «Diseñada para iPad» se retira de la Mac. Ya no hace falta un Canvas
+para decidirlo. Lo que sigue: recompilar con `main`, revisar pantalla por pantalla, deslizar bajo 5, una descarga real, y
+cambiar el identificador `macprueba` por el definitivo (App ID de Mac) antes de instalarla como la de siempre.
+
+- 9 dic: `catalyst_proyecto.py` reemplaza entero el bloque de permisos de Orbital (hasta `info:`); antes se rompía con cada
+  permiso nuevo del iPhone (grupo de juegos, llaveros de consolas, VPN).

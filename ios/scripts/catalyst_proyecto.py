@@ -23,7 +23,8 @@ from pathlib import Path
 APP = Path(__file__).resolve().parents[1] / "App"
 BUNDLE_ID = "mx.iracheta.orbital.macprueba"
 
-EDITS: list[tuple[str, str]] = [
+def edits() -> list[tuple[str, str]]:
+    return [
     ("name: Orbital\n", "name: OrbitalCatalyst\n"),
     ("    revision: 60ac862285ec641d67a984964634b54b57151704   # 7.35.1\n",
      "    revision: 60ac862285ec641d67a984964634b54b57151704   # 7.35.1\n"
@@ -45,8 +46,8 @@ EDITS: list[tuple[str, str]] = [
     ("    entitlements:\n"
      "      path: Build/Orbital.entitlements\n"
      "      properties:\n"
-     "        com.apple.security.application-groups: [group.mx.iracheta.orbital]   # el snapshot del widget «Lo siguiente para ti»\n"
-     "        aps-environment: development   # LA-B: la TV mantiene al día la isla «Viendo en la TV» con avisos de Apple\n",
+     # Todo el bloque hasta `info:` (se reemplaza entero: cada permiso nuevo del iPhone no rompe el script).
+     + ENTITLEMENTS_BODY,
      # Solo el llavero de la app: pide un perfil de verdad, y con él llega `application-identifier` (lo que piden las
      # descargas en segundo plano). Sin grupo de apps: en macOS su carpeta saca un aviso de permiso oculto.
      "    entitlements:\n"
@@ -61,7 +62,14 @@ EDITS: list[tuple[str, str]] = [
 
 def main() -> None:
     text = (APP / "project.yml").read_text()
-    for old, new in EDITS:
+    start = text.find("    entitlements:\n      path: Build/Orbital.entitlements\n      properties:\n")
+    body_start = start + len("    entitlements:\n      path: Build/Orbital.entitlements\n      properties:\n")
+    end = text.find("    info:\n", body_start)
+    if start < 0 or end < 0:
+        sys.exit("project.yml cambió: no encuentro el bloque de permisos de Orbital")
+    global ENTITLEMENTS_BODY
+    ENTITLEMENTS_BODY = text[body_start:end]
+    for old, new in edits():
         if text.count(old) != 1:
             sys.exit(f"project.yml cambió: no encuentro (una sola vez)\n{old}")
         text = text.replace(old, new)
