@@ -229,3 +229,8 @@ cambiar el identificador `macprueba` por el definitivo (App ID de Mac) antes de 
   siguientes** (≈4/s). Probado sin efecto: la lista de afuera armada de una vez (`VStack`, la de adentro perezosa) lo empeora
   (72/23/30); pedir de antemano todos los pósters de las filas al cargar (`prefetchPosters`) no cambia nada (83/21/17 contra
   72/18/15): no son las imágenes. Lo que queda caro es armar cada fila la primera vez que entra.
+- Perfil de la primera bajada (Time Profiler, 2462 muestras del hilo principal): `layoutSublayersOfLayer` 638, de ahí
+  `LazySubviewPlacements` 172, `LazyHVStack.lengthAndSpacing` 121 (la lista de afuera mide cada fila que llega),
+  `LazyHStack.sizeThatFits` 61 (medir la fila obliga a armar sus pósters), `GlassEffectContextResolvedData` 82 y las
+  transiciones de entrada (`Transition.makeView`/opacidad) ~43. **Siguiente idea:** darle a cada fila un alto fijo conocido
+  (póster + rótulo) para que la lista no tenga que medirla por dentro al entrar.
