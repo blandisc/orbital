@@ -15,7 +15,7 @@ struct DebridTVSection: View {
 
     var body: some View {
         let model = debrid.model
-        let _ = env.services.track()
+        let _ = env.services.trackAll()
         if model.canShareWithTV {
             Section {
                 DebridTVCompare(debrid: model)

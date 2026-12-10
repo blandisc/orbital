@@ -22,7 +22,7 @@ extension SettingsView {
 
     @ViewBuilder func orbitalSection(_ model: SettingsModel) -> some View {
         let services = env.services
-        let _ = services.track()
+        let _ = services.trackAll()
         OrbitalRescanProblem { orbitalSetup = .connect }   // K1: «Vuelve a escanear…», solo cuando pasa
         if services.orbital.isConfigured {
             // Con un problema de «Escanear» arriba, nunca «Conectada ✓» debajo (la página se contradecía).
@@ -56,7 +56,7 @@ private struct OrbitalLinkSection: View {
     var body: some View {
         let _ = model.track()   // el modelo llega suelto: así se vuelve a pintar cuando cambia
         let services = env.services
-        let _ = services.track()
+        let _ = services.trackAll()
         Group {
             switch services.tvLinkNow {
             case .silent:

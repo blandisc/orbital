@@ -164,7 +164,7 @@ private struct DiagnosisTV: View {
 
     var body: some View {
         let services = env.services
-        let _ = services.track()
+        let _ = services.trackAll()
         Section {
             PaneLink(Text("Tu Orbital")) { page() } label: {
                 SettingsRow(title: "Tu TV", symbol: "tv.and.mediabox", tint: tint(services), value: value)

@@ -95,7 +95,7 @@ final class FineObservationTests: XCTestCase {
     func testTheTVLinkNoLongerRepaintsTheWholeApp() throws {
         let rig = try ServicesRig()
         let services = rig.services
-        let whole = watch { services.track() }   // quien lee `env.services` (casi toda la app)
+        let whole = watch { _ = services.appSettings; _ = services.tmdb }   // quien lee `env.services` (casi toda la app)
         let status = watch { _ = services.tvLinkNow }   // Ajustes › Tu Orbital
         var heard = 0
         let subscription = services.onChange { heard += 1 }
@@ -103,9 +103,24 @@ final class FineObservationTests: XCTestCase {
         XCTAssertEqual(whole.value, 0, "preguntarle a la TV ya no repinta toda la app")
         XCTAssertEqual(status.value, 1, "lo que dice si la TV contesta, sí")
         XCTAssertEqual(heard, 1, "el sondeo de «Viendo en la TV» y Ajustes se enteran desde código")
-        let again = watch { services.track() }
+        let again = watch { _ = services.appSettings }
         services.settingsDidChange()
         XCTAssertEqual(again.value, 1, "un ajuste (el idioma) sigue repintando a todos")
         subscription.cancel()
+    }
+
+    /// Rapidez (9 dic 2026): leer `env.services` ya no repinta toda la app. Quien lee una pieza rearmable (TMDB) se repinta
+    /// al rearmar; quien lee solo los ajustes, no; y un ajuste no repinta a quien solo lee TMDB.
+    func testServicesRepaintOnlyWhoReadsWhatChanged() throws {
+        let rig = try ServicesRig()
+        let services = rig.services
+        let readsTmdb = watch { _ = services.tmdb }
+        let readsSettings = watch { _ = services.appSettings }
+        services.reconfigure()
+        XCTAssertEqual(readsTmdb.value, 1, "una clave nueva rearma TMDB: quien lo lee se repinta")
+        XCTAssertEqual(readsSettings.value, 0, "quien solo lee los ajustes no")
+        let tmdbAgain = watch { _ = services.tmdb }
+        services.settingsDidChange()
+        XCTAssertEqual(tmdbAgain.value, 0, "un ajuste no repinta a quien solo lee TMDB")
     }
 }
