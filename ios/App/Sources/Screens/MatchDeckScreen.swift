@@ -65,7 +65,7 @@ struct MatchDeckScreen: View {
         // salía hasta cerrarlo); va abajo, encima de Paso · Para hoy · Guardar · Ver (`deckNotices`).
         .animation(DS.Motion.enter(reduceMotion), value: env.notices.current?.serial)
         .onChange(of: lead) { model?.lead = lead }
-        .onChange(of: poolKey) { reloaded = nil; Task { await model?.replacePool(pool) } }
+        .onChange(of: poolKey, initial: true) { reloaded = nil; Task { await model?.replacePool(pool) } }
         .onChange(of: model.map { $0.loaded ? $0.cards.count : -1 }, initial: true) { _, count in if let count, count >= 0 { onCount?(count) } }
         .task {
             if model == nil {

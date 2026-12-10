@@ -307,7 +307,7 @@ public final class DecideModel: ObservableModel {
     }
 
     /// La calificación de TMDB (una consulta por título, con su id de IMDb), solo si la elegiste y hay clave.
-    var ratingTMDB: Task<Void, Never>?
+    var ratingTMDB: Task<Void, Never>? { didSet { dataArrived(from: oldValue) } }
     private func rateWithTMDBInBackground(_ items: [Suggestion]) {
         let tmdb = services.tmdb
         guard tmdb.configured, ratingTMDB == nil else { return }
@@ -339,7 +339,7 @@ public final class DecideModel: ObservableModel {
 
     /// Los votos de TMDB de toda la lista («Qué tan conocida»), una consulta por título y guardados entre aperturas. La
     /// misma consulta deja también la calificación de TMDB.
-    var statsTMDB: Task<Void, Never>?
+    var statsTMDB: Task<Void, Never>? { didSet { dataArrived(from: oldValue) } }
     public func fetchFameInBackground() {
         let tmdb = services.tmdb
         guard tmdb.configured, statsTMDB == nil else { return }
@@ -386,10 +386,13 @@ public final class DecideModel: ObservableModel {
     /// Faltan datos que un filtro elegido necesita (siguen llegando por detrás): sin ninguna que cumpla aún, «Buscando…».
     /// Se quedó en «Buscando…» esperando esos datos (solo entonces se vuelve a buscar al llegar: nunca a media búsqueda).
     var starved = false
+    /// Sube cada vez que terminan de llegar los datos que un filtro esperaba (`deckKey` lo usa para volver a barajar).
+    public private(set) var dataArrivals = 0
+    func dataArrived(from old: Task<Void, Never>?) { if old != nil, !waitingOnData { dataArrivals += 1 } }
     var waitingOnData: Bool { ratingLetterboxd != nil || statsTMDB != nil || ratingTMDB != nil }
 
     /// El promedio de Letterboxd de las películas de la lista (de pocas en pocas; Letterboxd recuerda cada una).
-    var ratingLetterboxd: Task<Void, Never>?
+    var ratingLetterboxd: Task<Void, Never>? { didSet { dataArrived(from: oldValue) } }
     public func fetchLetterboxdInBackground() {
         guard ratingLetterboxd == nil else { return }
         let missing = candidatesPool.filter { $0.kind == "movie" && details[$0.imdb]?.letterboxdChecked != true }

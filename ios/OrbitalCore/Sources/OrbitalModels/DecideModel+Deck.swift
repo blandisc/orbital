@@ -56,7 +56,8 @@ extension DecideModel {
     public var deckKey: String {
         let parts: [String] = [kind ?? "", genres.sorted().joined(separator: ","), sourceIDs.sorted().joined(separator: ","),
                                decades.sorted().map(String.init).joined(separator: ","), "\(minRating)", "\(minLetterboxd)",
-                               fame.rawValue, awards.sorted().joined(separator: ","), "\(candidatesPool.count)"]
+                               fame.rawValue, awards.sorted().joined(separator: ","), "\(candidatesPool.count)",
+                               ratingSources.map(\.rawValue).sorted().joined(separator: ","), "\(dataArrivals)"]
         return parts.joined(separator: "|")
     }
 }

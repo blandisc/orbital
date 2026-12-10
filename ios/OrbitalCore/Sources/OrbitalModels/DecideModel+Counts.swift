@@ -350,6 +350,8 @@ extension DecideModel {
 
     /// Aparta la elegida (hoy no) y solo esa se cambia por otra; las otras dos se quedan. Recuerda cómo deshacerlo.
     func remove(_ current: Suggestion, dismissed: Bool) async {
+        isLoading = true
+        defer { isLoading = false }
         var skipped = notTodayRaw()
         skipped[current.imdb] = services.now().timeIntervalSince1970
         services.kv.set(Self.skipKey, data: try? JSONEncoder().encode(skipped))
@@ -359,7 +361,11 @@ extension DecideModel {
         var replacement: String?
         if let fresh = await search(slot: index), !others.contains(where: { $0.imdb == fresh.imdb }) {
             await describe([fresh])
-            await warmPosters?([fresh.poster].compactMap { $0 })
+            if let warm = warmPosters {
+                // El cartel nuevo tiene ~3 s; si la red tarda más, la carta entra igual y el cartel llega después.
+                let posters = [fresh.poster].compactMap { $0 }
+                await waitAtMost(nanoseconds: Self.removeWarmCap) { await warm(posters) }
+            }
             picks = picks.map { $0.imdb == current.imdb ? fresh : $0 }
             replacement = fresh.imdb
             select(fresh)
@@ -370,6 +376,8 @@ extension DecideModel {
         lastRemoval = Removal(suggestion: current, dismissed: dismissed, index: index, replacement: replacement)
         fillUpcoming()
     }
+
+    static let removeWarmCap: UInt64 = 3_000_000_000
 
     func notTodayRaw() -> [String: Double] {
         services.kv.data(Self.skipKey).flatMap { try? JSONDecoder().decode([String: Double].self, from: $0) } ?? [:]
