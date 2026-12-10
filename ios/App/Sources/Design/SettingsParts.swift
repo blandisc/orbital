@@ -171,10 +171,13 @@ struct PaneLink<Destination: View, Label: View>: View {
     let title: Text
     @ViewBuilder let destination: () -> Destination
     @ViewBuilder let label: Label
+    /// Sin la flecha propia cuando la tarjeta ya trae la suya (Mac, 10 dic 2026: «Más frases» salía con dos).
+    var chevron = true
     @Environment(\.settingsSubPane) private var pane
 
-    init(_ title: Text, @ViewBuilder destination: @escaping () -> Destination, @ViewBuilder label: @escaping () -> Label) {
-        self.title = title; self.destination = destination; self.label = label()
+    init(_ title: Text, chevron: Bool = true, @ViewBuilder destination: @escaping () -> Destination,
+         @ViewBuilder label: @escaping () -> Label) {
+        self.title = title; self.chevron = chevron; self.destination = destination; self.label = label()
     }
 
     var body: some View {
@@ -182,8 +185,10 @@ struct PaneLink<Destination: View, Label: View>: View {
             Button { pane.push(title) { AnyView(destination()) } } label: {
                 HStack(spacing: DS.Space.s2) {
                     label
-                    Spacer(minLength: DS.Space.s2)
-                    Image(systemName: "chevron.right").font(DS.TextRecipe.label.font).foregroundStyle(DS.textFaint)
+                    if chevron {
+                        Spacer(minLength: DS.Space.s2)
+                        Image(systemName: "chevron.right").font(DS.TextRecipe.label.font).foregroundStyle(DS.textFaint)
+                    }
                 }
                 .contentShape(Rectangle())
             }

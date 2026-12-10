@@ -30,4 +30,13 @@ final class MacScreensTests: XCTestCase {
         XCTAssertTrue(decide.contains("Self.macTrioWidth"), "los carteles no empujan los botones fuera de la ventana")
         XCTAssertTrue(decide.contains("BareKeys(keys: [\"1\", \"2\", \"3\", \" \"])"), "1, 2, 3 y espacio")
     }
+
+    /// En la Mac nada se corta con espacio de sobra ni sale repetido: las notas de Voz y Siri se leen completas y una tarjeta
+    /// que ya trae su flecha no recibe otra de `PaneLink`.
+    func testVoiceGuideReadsWholeOnTheMac() throws {
+        let voice = try source("Screens/VoiceGuideView.swift")
+        XCTAssertTrue(voice.contains("typeSize.isAccessibilitySize || ThisDevice.isMac ? nil : 1"), "notas completas en la Mac")
+        XCTAssertTrue(voice.contains("PaneLink(Text(\"Más frases, por tema\"), chevron: false)"), "una sola flecha")
+        XCTAssertTrue(try source("Design/SettingsParts.swift").contains("if chevron {"), "PaneLink puede omitir su flecha")
+    }
 }

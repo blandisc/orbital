@@ -39,6 +39,7 @@ import OrbitalModels
                                            poster: w.count > 3 ? w[3] : nil)
                     AppEnvironment.shared.ui.titlePanels.values.first?(route, nil)
                 case "close": closeTitle()
+                case "settings": AppEnvironment.shared.ui.openSettings = true
                 case "snap": snap(w.count > 1 ? w[1] : "\(i)")
                 case "scroll": await scroll(by: w.count > 1 ? Double(w[1]) ?? 3000 : 3000, seconds: w.count > 2 ? Double(w[2]) ?? 3 : 3)
                 default: break

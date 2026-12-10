@@ -32,7 +32,7 @@ struct VoiceGuideView: View {
                     if !nowPhrases.isEmpty { now }
                     essentials
                     whereToSpeak
-                    PaneLink(Text("Más frases, por tema")) { VoiceTopicsView(guide: guide, onSay: onSay) } label: { moreRow }
+                    PaneLink(Text("Más frases, por tema"), chevron: false) { VoiceTopicsView(guide: guide, onSay: onSay) } label: { moreRow }
                         .buttonStyle(.plain).pointerHover(.lift)
                 } else {
                     VoiceGuideResults(guide: guide, query: query, onSay: onSay)
@@ -344,8 +344,11 @@ private struct PhraseCard: View {
                 .foregroundStyle(style == .now ? DS.text : DS.accent)
                 .fixedSize(horizontal: false, vertical: true)
             if style == .essential, !phrase.note.isEmpty {
-                // Una línea; con letra muy grande, completa (la tarjeta crece).
-                Text(verbatim: VoiceGuideText.words(phrase.note)).recipe(.footnote).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                // Una línea en el iPhone; en la Mac (hay aire) y con letra muy grande, completa: la tarjeta crece (Mac, 10 dic 2026:
+                // «La prende, la pone en la entrada d…» se cortaba con espacio de sobra).
+                Text(verbatim: VoiceGuideText.words(phrase.note)).recipe(.footnote)
+                    .lineLimit(typeSize.isAccessibilitySize || ThisDevice.isMac ? nil : 1)
+                    .fixedSize(horizontal: false, vertical: ThisDevice.isMac)
             }
         }
         .padding(DS.Space.s2)
