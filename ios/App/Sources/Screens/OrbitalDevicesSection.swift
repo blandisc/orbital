@@ -14,7 +14,7 @@ struct OrbitalDevicesSection: View {
     @State private var confirmingThis = false
 
     var body: some View {
-        let _ = env.services.track()
+        let _ = env.services.trackAll()
         if devices.model.isAvailable { list(devices.model) }
     }
 
@@ -129,7 +129,7 @@ struct OrbitalRescanProblem: View {
     @State private var upgrading = false
 
     var body: some View {
-        let _ = env.services.track()
+        let _ = env.services.trackAll()
         Group { if let reason = env.services.rescanReason { problem(reason) } }
             // Fuera del problema: al quedar conectado el problema se va, y la hoja se queda para decir «Listo».
             .appSheet(isPresented: $upgrading) { OrbitalUpgradeSheet(scan: { upgrading = false; scan() }) }

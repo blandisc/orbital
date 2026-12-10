@@ -295,7 +295,7 @@ final class ImagePipeline: @unchecked Sendable {
             kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceThumbnailMaxPixelSize: maxPixel,
         ] as CFDictionary
-        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
+        guard let cg = Perf.measure("image.decode", { CGImageSourceCreateThumbnailAtIndex(source, 0, options) }) else { return nil }
         return UIImage(cgImage: cg, scale: 1, orientation: .up)
     }
 

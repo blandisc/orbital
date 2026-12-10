@@ -13,7 +13,7 @@ struct DebridSharedPrompt: View {
 
     var body: some View {
         let model = debrid.model
-        let _ = env.services.track()
+        let _ = env.services.trackAll()
         if case .differs(let from, let theirs, let mine) = model.shared {
             Section {
                 DSProblem(title: changedTitle(from), detail: detail(theirs, mine), symbol: "key.horizontal") {
@@ -89,7 +89,7 @@ struct DebridSharedOffer: View {
 
     var body: some View {
         let model = debrid.model
-        let _ = env.services.track()
+        let _ = env.services.trackAll()
         if case .offer(_, let account) = model.shared {
             Button { Task { await model.useShared() } } label: {
                 TorrentioRowLabel(title: Text("Usar la clave de tus aparatos Apple"), detail: Text("De tu llavero de iCloud · cuenta \(account.username)"), action: true)

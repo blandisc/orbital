@@ -127,14 +127,15 @@ final class ArtTint {
 @MainActor
 /// Los logos sin su margen transparente, recortados una vez (fuera del hilo principal) y recordados.
 enum LogoTrim {
-    @MainActor private static var cache: [URL: UIImage] = [:]
+    /// Con tope (rapidez, 9 dic 2026): antes un diccionario que crecía con cada logo visto y nunca soltaba memoria.
+    @MainActor private static let cache: NSCache<NSURL, UIImage> = { let c = NSCache<NSURL, UIImage>(); c.countLimit = 120; return c }()
 
-    @MainActor static func cached(_ url: URL) -> UIImage? { cache[url] }
+    @MainActor static func cached(_ url: URL) -> UIImage? { cache.object(forKey: url as NSURL) }
 
     @MainActor static func load(_ url: URL) async -> UIImage? {
         guard let image = await ImagePipeline.shared.image(url, maxPixel: DS.Image.logo * ImagePipeline.screenScale) else { return nil }
         let result = await Task.detached(priority: .userInitiated) { image.trimmingTransparentEdges() ?? image }.value
-        cache[url] = result
+        cache.setObject(result, forKey: url as NSURL)
         return result
     }
 }
@@ -142,7 +143,9 @@ enum LogoTrim {
 enum LogoTone {
     // En el hilo principal, como `LogoTrim`: varios logos a la vez (el carrusel de Inicio enseña tres) escribían el diccionario
     // desde hilos distintos y la app se cerraba.
-    @MainActor private static var cache: [URL: (luminance: Double, colorful: Double)] = [:]
+    // Con tope (NSCache, que además suelta memoria cuando iOS la pide); antes crecía sin fin.
+    private final class Tone { let luminance: Double, colorful: Double; init(_ l: Double, _ c: Double) { luminance = l; colorful = c } }
+    @MainActor private static let cache: NSCache<NSURL, Tone> = { let c = NSCache<NSURL, Tone>(); c.countLimit = 400; return c }()
 
     /// Oscuro y sin color (un logo negro): sobre el arte se pinta claro. Con color (el anillo de Dune) se respeta tal cual.
     @MainActor static func isDark(_ url: URL) async -> Bool {
@@ -157,10 +160,10 @@ enum LogoTone {
     }
 
     @MainActor private static func tone(_ url: URL) async -> (luminance: Double, colorful: Double)? {
-        if let hit = cache[url] { return hit }
+        if let hit = cache.object(forKey: url as NSURL) { return (hit.luminance, hit.colorful) }
         guard let thumb = await ImagePipeline.shared.image(url, maxPixel: DS.Image.tintPixels),
               let tone = await Task.detached(priority: .utility, operation: { thumb.opaqueTone }).value else { return nil }
-        cache[url] = tone
+        cache.setObject(Tone(tone.luminance, tone.colorful), forKey: url as NSURL)
         return tone
     }
 }

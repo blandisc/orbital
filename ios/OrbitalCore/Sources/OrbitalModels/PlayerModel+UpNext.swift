@@ -230,16 +230,32 @@ extension PlayerModel {
     }
 
     public func episodeText(_ videoID: String) -> (String, String) {
-        guard let meta = localizedMeta ?? request?.meta else { return ("", "") }
-        for season in CinemetaParsing.seasons(meta) {
-            if let ep = season.episodes.first(where: { $0.id == videoID }) { return (episodeLabel(season.season, ep.episode), ep.title) }
-        }
-        return ("", "")
+        guard let found = indexedEpisodes()[videoID] else { return ("", "") }
+        return (found.label, found.title)
     }
 
-    public func episodeThumbnail(_ videoID: String) -> String? {
-        guard let meta = request?.meta else { return nil }
-        return CinemetaParsing.seasons(meta).lazy.compactMap { $0.episodes.first { $0.id == videoID } }.first?.thumbnail
+    public func episodeThumbnail(_ videoID: String) -> String? { indexedEpisodes()[videoID]?.thumbnail }
+
+    /// Arma el índice de episodios la primera vez que se pide tras llegar la ficha (o su traducción).
+    private func indexedEpisodes() -> [String: (label: String, title: String, thumbnail: String?)] {
+        if let episodeIndex { return episodeIndex }
+        var index: [String: (label: String, title: String, thumbnail: String?)] = [:]
+        if let meta = localizedMeta ?? request?.meta {
+            for season in CinemetaParsing.seasons(meta) {
+                for ep in season.episodes where index[ep.id] == nil { index[ep.id] = (episodeLabel(season.season, ep.episode), ep.title, nil) }
+            }
+        }
+        // La imagen sale de la ficha original (la traducida no siempre la trae), como antes.
+        if let meta = request?.meta {
+            for season in CinemetaParsing.seasons(meta) {
+                for ep in season.episodes {
+                    if var found = index[ep.id] { if found.thumbnail == nil { found.thumbnail = ep.thumbnail; index[ep.id] = found } }
+                    else { index[ep.id] = ("", "", ep.thumbnail) }
+                }
+            }
+        }
+        episodeIndex = index
+        return index
     }
 
     #if DEBUG

@@ -336,9 +336,9 @@ struct PlayerScreen: View {
         .animation(DS.Motion.base(reduceMotion), value: controlsVisible)
         .animation(DS.Motion.base(reduceMotion), value: drag.dragAxis)
         .animation(DS.Motion.base(reduceMotion), value: ipodFace)
-        .onAppear { Perf.mark("player.shown"); env.lastLocalEngine = holder.engine; HardwareVolumeButtons.yieldsToPlayer = true; env.tvNow.setLocalPlayerOpen(true) }   // A11: sin sondear la TV
+        .onAppear { Perf.mark("player.shown"); Perf.intervalBegin("player.firstFrame"); env.lastLocalEngine = holder.engine; HardwareVolumeButtons.yieldsToPlayer = true; env.tvNow.setLocalPlayerOpen(true) }   // A11: sin sondear la TV
         .onDisappear { HardwareVolumeButtons.yieldsToPlayer = false; env.tvNow.setLocalPlayerOpen(false) }
-        .onChange(of: model.snapshot.state) { if model.snapshot.state == .playing { Perf.mark("player.firstFrame") } }
+        .onChange(of: model.snapshot.state) { if model.snapshot.state == .playing { Perf.mark("player.firstFrame"); Perf.intervalEnd("player.firstFrame") } }
         // A1: la primera vez que pausas, el aviso chico de los gestos (nunca encima de una escena que corre).
         .learnCoach(.playerGestures, title: "Doble toque a los lados: 10 s", detail: "Pellizca para llenar la pantalla; el candado está en «Más».",
                     active: model.snapshot.state == .paused)
@@ -412,14 +412,22 @@ struct PlayerScreen: View {
                 }
                 #endif
             }
+            // La pantalla bloqueada: el nombre y la imagen del episodio se buscan solo cuando cambia el episodio, no en cada
+            // vuelta (cuatro por segundo); en cada vuelta solo se mueve la posición (rapidez, 9 dic 2026).
+            var shown: (videoID: String, label: String, episode: String, art: String?)?
             while !Task.isCancelled {
                 guard await Task.nap(nanoseconds: DS.Timing.tick) else { return }
                 await model.tick()
                 if let aspect = engine.videoAspect, aspect != knownAspect { knownAspect = aspect }   // para cuando el motor la olvide
                 logLongLoading(model)
                 pip.update(engine.pictureInPicture)
-                nowPlaying.update(title: titleName(current.displayTitle, id: current.metaID, kind: current.kind), subtitle: current.episodeLabel,
-                                  episodeName: model.episodeText(current.videoID).1, art: model.episodeThumbnail(current.videoID), poster: current.poster, snapshot: model.snapshot)
+                let now = current
+                if shown?.videoID != now.videoID || shown?.label != now.episodeLabel || shown?.episode.isEmpty == true {
+                    shown = (now.videoID, now.episodeLabel, model.episodeText(now.videoID).1, model.episodeThumbnail(now.videoID))
+                }
+                if let shown {
+                    nowPlaying.update(title: titleName(now.displayTitle, id: now.metaID, kind: now.kind), subtitle: shown.label, episodeName: shown.episode, art: shown.art, poster: now.poster, snapshot: model.snapshot)
+                }
             }
         }
         .onChange(of: scenePhase) { _, phase in

@@ -15,7 +15,7 @@ public final class Services: ObservableModel {
     /// La memoria en disco de los detalles de TMDB y la fila de lo que sale a la red: una sola para todas las copias de `Tmdb`.
     private let detailsMemo: TmdbDetailsMemo?
     private let detailsGate = TmdbDetailsGate(limit: 6)
-    public let settings: SettingsStore
+    @SettingsSlot public private(set) var settings: SettingsStore
     public let titlePrefs: TitlePreferences
     /// «Revisar por dentro» el audio (12 nov): con el cliente de la app (demo y pruebas, sin internet); la app real pone `.shared`.
     public var audioProbe: AudioProbe
@@ -30,7 +30,7 @@ public final class Services: ObservableModel {
     /// anota mientras el otro vacía no se pierde. Lo que Trakt no aceptó queda en `traktQueue.discards`.
     public let traktQueue: TraktQueue
 
-    public private(set) var registry: AddonRegistry { didSet { notify() } }
+    @Rebuilt public private(set) var registry: AddonRegistry
     /// Tus complementos en el teléfono (en tu orden, con apagado) y tu Real-Debrid.
     public let addonList: AddonList
     public let debrid: DebridAccount
@@ -47,21 +47,21 @@ public final class Services: ObservableModel {
     /// El nombre de este aparato («iPhone», «iPad», «Mac»): quién hizo cada pedido.
     public let deviceName: String
     /// K1 · qué pasó con la llave de este aparato (la TV la pide o lo quitó): la frase de «Escanear».
-    public let orbitalAuth: OrbitalAuthState
+    @AuthSlot public private(set) var orbitalAuth: OrbitalAuthState
     /// K1 · `"pairing"` de `GET /api/companion`: 2 si tu TV reparte llaves por aparato. Se sabe al conectar (cada arranque).
-    public internal(set) var tvPairing = 1 { didSet { if oldValue != tvPairing { changed() } } }
+    @Tracked(alone: true) public internal(set) var tvPairing = 1
     /// IOS-2 · ¿contestó tu TV? «Conectada» solo si contestó hace menos de 2 min (como la TV con tus aparatos, `PHONE_LIVE`).
     /// V9: cambia con cada vez que se le pregunta a la TV; solo repinta a quien lo lee (no a toda la app, como antes).
     @Tracked(alone: true) public internal(set) var tvLink: TVLink = .unknown
     /// CX2-A · qué dice la copia de tu clave que comparten tus aparatos Apple (al abrir y al volver a la app).
     /// V9: como `tvLink`, solo repinta a quien lo lee.
     @Tracked(alone: true) public internal(set) var sharedDebrid: SharedDebrid = .none
-    public private(set) var finder: StreamFinder { didSet { notify() } }
+    @Rebuilt public private(set) var finder: StreamFinder
     /// Tu OneDrive (la cuenta) y tu carpeta ya reconocida: sus videos salen como fuentes.
     public let oneDrive: OneDrive
     public let oneDriveLibrary: OneDriveLibrary
-    public private(set) var cinemeta: Cinemeta { didSet { notify() } }
-    public private(set) var localizer: Localizer { didSet { notify() } }
+    @Rebuilt public private(set) var cinemeta: Cinemeta
+    @Rebuilt public private(set) var localizer: Localizer
     /// La puerta única del nombre de un título en tu idioma (revisión 2, 11 nov): la usan todas las vistas.
     public private(set) lazy var titleNames: TitleNames = TitleNames(
         language: { [settings] in Localizer.tmdbLanguage(settings.value.titleLanguage) },
@@ -91,15 +91,15 @@ public final class Services: ObservableModel {
         return (found?.isEmpty ?? true) ? nil : found
     }
     /// TMDB directo (la ficha rica: elenco, saga, «Más como esto»…); sin clave, `configured` es false.
-    public private(set) var tmdb: Tmdb { didSet { notify() } }
-    public private(set) var trakt: Trakt? { didSet { notify() } }
-    public private(set) var forYou: ForYou { didSet { notify() } }
+    @Rebuilt public private(set) var tmdb: Tmdb
+    @Rebuilt public private(set) var trakt: Trakt?
+    @Rebuilt public private(set) var forYou: ForYou
     /// «Para ti» de tu Orbital (la consola), cuando está conectada; `ParaTiModel` decide si la usa.
-    public private(set) var forYouRemote: RemoteForYou { didSet { notify() } }
-    public private(set) var watch: WatchService { didSet { notify() } }
+    @Rebuilt public private(set) var forYouRemote: RemoteForYou
+    @Rebuilt public private(set) var watch: WatchService
     /// Trae de Trakt lo que cambió en tus otros aparatos (`/sync/last_activities`) y lo junta con lo del teléfono.
     public private(set) var sync: LibrarySync
-    public private(set) var downloads: Downloads { didSet { notify() } }
+    @Rebuilt public private(set) var downloads: Downloads
     /// «Para ti» de tu Orbital en vez de calcularlo en el iPhone. Apagado: el iPhone lo calcula él mismo (Trakt, el Top 10 de
     /// Netflix, las tendencias de JustWatch, TMDB) y no depende de que la consola conteste; la consola solo se entera de lo
     /// que marcas «No me interesa». Encendido solo en la demostración (`-demo-console`) y en las pruebas de esa ruta.
@@ -149,22 +149,34 @@ public final class Services: ObservableModel {
                                     upcoming: named.isEmpty ? nil : named, tv: orbitalOn && orbital.isConfigured))
     }
     /// Cambia cuando se reconfiguran claves (para que las pantallas se actualicen).
-    public private(set) var generation = 0 { didSet { notify() } }
+    @Rebuilt public private(set) var generation = 0
 
     /// Un ajuste cambió (apariencia, idioma, cómo se ve Inicio…): quien escucha a los servicios (la app entera) se vuelve a
     /// pintar. Antes nadie se enteraba y el modo oscuro o el carrusel no cambiaban hasta reabrir la app.
-    public func settingsDidChange() { changed() }
+    public func settingsDidChange() { fire(\Services.settingsTick); changed() }
+
+    /// Rapidez (auditoría 9 dic 2026): los servicios se observan por propiedad. Quien lee una pieza rearmable (TMDB, Trakt…)
+    /// sigue `rebuildTick`; quien lee los ajustes, `settingsTick`; quien lee la llave de la TV, `authTick`. Antes cualquier aviso
+    /// volvía a pintar toda la app.
+    public override var observesByProperty: Bool { true }
+    public internal(set) var rebuildTick = 0
+    public internal(set) var settingsTick = 0
+    public internal(set) var authTick = 0
+    private var heldKeys = Set<KeyPath<Services, Int>>()
+    func fire(_ key: KeyPath<Services, Int>) { mutate(self, key) {} }
+    func slotChanged(_ key: KeyPath<Services, Int>) {
+        if holding { heldKeys.insert(key); held = true } else { fire(key); changed() }
+    }
 
     /// Mientras `reconfigure()` rearma cinco servicios, los avisos se juntan en uno solo al final: antes cada pieza avisaba y
     /// la app entera se volvía a pintar hasta seis veces seguidas (auditoría del 31 oct 2026, B7).
     private var holding = false
     private var held = false
-    private func notify() { if holding { held = true } else { changed() } }
     private func batched(_ work: () -> Void) {
         holding = true
         work()
         holding = false
-        if held { held = false; changed() }
+        if held { held = false; for key in heldKeys { fire(key) }; heldKeys = []; changed() }
     }
 
     /// Carpeta de lo que se guarda para enseñarlo al instante al abrir (stale-while-revalidate). nil = sin disco (pruebas).
@@ -345,7 +357,7 @@ public final class Services: ObservableModel {
                                    clock: clock, onChange: onDownloadsChange)
         super.init()
         migrateLanguages()
-        orbitalAuth.onChange = { [weak self] in Task { @MainActor in self?.changed() } }
+        orbitalAuth.onChange = { [weak self] in Task { @MainActor in self?.fire(\Services.authTick); self?.notifyListeners() } }
     }
 
     /// El Client ID, en orden: el de Ajustes (escrito a mano, o el que trajo tu Orbital si no había uno), el del Keychain
@@ -562,5 +574,43 @@ public struct SpotlightTitle: Sendable, Equatable {
     public var kind: String, id: String, name: String, original: String, poster: String?
     public init(kind: String, id: String, name: String, original: String, poster: String?) {
         self.kind = kind; self.id = id; self.name = name; self.original = original; self.poster = poster
+    }
+}
+
+/// Una pieza de `Services` que avisa por su llave (`rebuildTick`, `settingsTick`, `authTick`): la vista que la lee se vuelve a
+/// pintar solo cuando esa llave cambia, no con cualquier aviso de los servicios.
+@MainActor public protocol ServicesSlotKey { static var key: KeyPath<Services, Int> { get } }
+public enum RebuildKey: ServicesSlotKey { public static var key: KeyPath<Services, Int> { \Services.rebuildTick } }
+public enum SettingsKey: ServicesSlotKey { public static var key: KeyPath<Services, Int> { \Services.settingsTick } }
+public enum AuthKey: ServicesSlotKey { public static var key: KeyPath<Services, Int> { \Services.authTick } }
+public typealias Rebuilt<Value> = Slot<Value, RebuildKey>
+public typealias SettingsSlot<Value> = Slot<Value, SettingsKey>
+public typealias AuthSlot<Value> = Slot<Value, AuthKey>
+
+@MainActor
+@propertyWrapper
+public struct Slot<Value, Key: ServicesSlotKey> {
+    fileprivate var value: Value
+    public init(wrappedValue: Value) { value = wrappedValue }
+
+    @available(*, unavailable, message: "@Slot solo vale en Services")
+    public var wrappedValue: Value {
+        get { fatalError() }
+        set { fatalError() }
+    }
+
+    public static subscript(
+        _enclosingInstance services: Services,
+        wrapped wrappedKeyPath: ReferenceWritableKeyPath<Services, Value>,
+        storage storageKeyPath: ReferenceWritableKeyPath<Services, Slot<Value, Key>>
+    ) -> Value {
+        get {
+            services.access(services, Key.key)
+            return services[keyPath: storageKeyPath].value
+        }
+        set {
+            services[keyPath: storageKeyPath].value = newValue
+            services.slotChanged(Key.key)
+        }
     }
 }

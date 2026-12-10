@@ -454,11 +454,20 @@ public actor ForYou {
     }
 
     static func dayString(_ date: Date, calendar: Calendar) -> String {
-        let f = DateFormatter()
-        f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = calendar.timeZone
-        f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: date)
+        dayFormatters.withLock { cache in
+            let zone = calendar.timeZone
+            let f = cache[zone.identifier] ?? {
+                let f = DateFormatter()
+                f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = zone
+                f.dateFormat = "yyyy-MM-dd"
+                return f
+            }()
+            cache[zone.identifier] = f
+            return f.string(from: date)
+        }
     }
+    /// Uno por zona horaria, armado una vez (rapidez, 9 dic 2026).
+    private static let dayFormatters = DayFormatters()
 
     /// Agrupa por serie y día (en la hora de aquí), de hoy (más `skip`) a `days` días, en orden de hora y luego de nombre.
     public static func airings(_ rows: [TraktAiring], now: Date, calendar: Calendar, skip: Int = 0, days: Int = calendarDays) -> [Airing] {

@@ -152,12 +152,16 @@ final class NowPlaying {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
+    static let artworkPixels: CGFloat = 600
+
     /// El póster para la pantalla bloqueada (una sola descarga por título).
     private func loadArtwork(_ poster: String?) {
         guard let poster, poster != artworkURL, let url = URL(string: poster) else { return }
         artworkURL = poster
         Task {
-            guard let (data, _) = try? await URLSession.shared.data(from: url), let image = UIImage(data: data) else { return }
+            // Por la tubería de imágenes (caché y reducida): la carátula de la pantalla bloqueada no necesita más de ~600 px
+            // y bajarla entera decodificaba un fondo de 4K en el hilo principal (rapidez, 9 dic 2026).
+            guard let image = await ImagePipeline.shared.image(url, maxPixel: Self.artworkPixels) else { return }
             artwork = Self.artwork(image)
         }
     }

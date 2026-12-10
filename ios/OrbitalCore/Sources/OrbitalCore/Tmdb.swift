@@ -128,7 +128,7 @@ public struct Tmdb: Sendable {
     /// Lo nuevo en una plataforma: series con episodios de las dos últimas semanas; películas estrenadas en los últimos
     /// tres meses que ya están ahí. (TMDB no dice cuándo llegó algo a una plataforma: esto es lo más cercano.)
     public func fresh(kind: String, providerID: Int, region: String, now: Date) async throws -> [JSON] {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
+        let f = Self.isoDay
         let today = f.string(from: now)
         var params = [("with_watch_providers", String(providerID)), ("watch_region", region), ("with_watch_monetization_types", "flatrate"),
                       ("sort_by", "popularity.desc"), ("page", "1")]
@@ -298,9 +298,7 @@ public struct Tmdb: Sendable {
     /// más lejana (lo de todos, no lo tuyo). Solo las que aún no salen.
     public func upcomingMovies(region: String, today: Date = Date()) async throws -> [UpcomingRelease] {
         let data = try await get("/movie/upcoming", [("region", region), ("page", "1")])
-        let parse = DateFormatter()
-        parse.dateFormat = "yyyy-MM-dd"
-        parse.locale = Locale(identifier: "en_US_POSIX")
+        let parse = Self.isoDay
         let start = Calendar.current.startOfDay(for: today)
         return (data["results"]?.array ?? []).compactMap { j -> UpcomingRelease? in
             guard let id = j["id"]?.intValue, let name = (j["title"]?.nonEmptyString ?? j["name"]?.nonEmptyString),
@@ -437,6 +435,7 @@ public actor TmdbDetailsMemo {
     private var saving = false
 
     public init(file: URL, ttl: TimeInterval = 14 * 86400) { self.file = file; self.ttl = ttl }
+    static let flushDelay: UInt64 = 10_000_000_000
 
     private func load() -> [String: Entry] {
         if let entries { return entries }
@@ -457,11 +456,15 @@ public actor TmdbDetailsMemo {
         all[key] = Entry(at: Date(), value: value)
         entries = all
         dirty += 1
-        // Se escribe de a poco (no en cada título): un segundo después del último cambio.
+        // Se escribe de a poco (no en cada título): como mucho una vez cada 10 s. Cada escritura codifica el archivo entero
+        // (cientos de títulos); con un segundo se reescribía varias veces al abrir Para ti (rapidez, 9 dic 2026).
         guard !saving else { return }
         saving = true
-        Task { _ = await Task.nap(nanoseconds: 1_000_000_000); self.flush() }
+        Task { _ = await Task.nap(nanoseconds: Self.flushDelay); self.flush() }
     }
+
+    /// Escribe ya lo pendiente (al irse la app a segundo plano, o en las pruebas).
+    public func flushNow() { flush() }
 
     private func flush() {
         saving = false
@@ -524,4 +527,19 @@ public actor TmdbDetailsGate {
     private func release() {
         if waiting.isEmpty { running -= 1 } else { waiting.removeFirst().resume() }
     }
+}
+
+extension Tmdb {
+    /// «2026-12-09» en POSIX y la zona del teléfono: uno solo (rapidez, 9 dic 2026). `DateFormatter` es seguro entre hilos.
+    nonisolated(unsafe) static let isoDay: DateFormatter = {
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+}
+
+/// Los formateadores de día por zona horaria, con candado (se usan desde varias tareas).
+final class DayFormatters: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cache: [String: DateFormatter] = [:]
+    func withLock<T>(_ body: (inout [String: DateFormatter]) -> T) -> T { lock.lock(); defer { lock.unlock() }; return body(&cache) }
 }

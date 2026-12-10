@@ -65,7 +65,7 @@ public final class PlayerModel: ObservableModel {
     /// Un episodio descargado que viste hasta el final y del que el reproductor pasó solo al siguiente (para «Borrar al
     /// terminar de verlo»: el último lo atiende quien cierra el reproductor).
     public var onFinishedLocal: (@MainActor (PlayRequest) -> Void)?
-    public internal(set) var request: PlayRequest? { didSet { changed() } }
+    public internal(set) var request: PlayRequest? { didSet { episodeIndex = nil; changed() } }
     public internal(set) var source: Source? { didSet { if oldValue != source { changed() } } }
     public internal(set) var sourceChoices: [Source] = [] { didSet { if oldValue != sourceChoices { changed() } } }
     public internal(set) var upNext: UpNext? { didSet { if oldValue != upNext { changed() } } }
@@ -538,7 +538,10 @@ public final class PlayerModel: ObservableModel {
 
     /// La ficha traducida a tu idioma (la pide la pantalla con el traductor de la app): los nombres de los episodios en
     /// «Siguiente episodio» salen igual que en la ficha de la serie, no en inglés. Sin ella, la original.
-    public internal(set) var localizedMeta: JSON?
+    public internal(set) var localizedMeta: JSON? { didSet { episodeIndex = nil } }
+    /// Los episodios de la ficha, leídos una sola vez por ficha (id del video → «T2 · E5», nombre, imagen): el reproductor los
+    /// pedía en cada vuelta (cuatro por segundo) y cada vez volvía a recorrer todas las temporadas (rapidez, 9 dic 2026).
+    var episodeIndex: [String: (label: String, title: String, thumbnail: String?)]?
 
     /// El siguiente episodio y su «T5 E3», calculados al abrir (para el botón «Siguiente» de los controles).
     public private(set) var nextUp: (videoID: String, label: String)? { didSet { if oldValue?.videoID != nextUp?.videoID || oldValue?.label != nextUp?.label { changed() } } }

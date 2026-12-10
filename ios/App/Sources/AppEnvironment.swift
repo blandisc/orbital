@@ -10,8 +10,9 @@ import OrbitalModels
 @MainActor
 @Observable
 final class AppEnvironment {
-    /// Cambiar el idioma (o una clave) vuelve a pintar toda la app: quien lee `services` mientras se pinta sigue sus cambios.
-    var services: Services { core.track(); return core }
+    /// Los servicios se observan por propiedad (rapidez, 9 dic 2026): quien lee `services.appSettings` se vuelve a pintar con
+    /// un ajuste, quien lee `services.tmdb` con una clave nueva; leer `services` solo ya no repinta toda la app.
+    var services: Services { core }
     private let core: Services
     let transport: BackgroundDownloadTransport
     /// Mantiene la app viva en segundo plano mientras baja algo que pediste (iOS 26, `BGContinuedProcessingTask`).

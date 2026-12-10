@@ -10,7 +10,7 @@ final class TmdbDetailsMemoTests: XCTestCase {
                                   runtime: nil, seasons: nil, episodes: nil, poster: nil, backdrop: nil)
         let memo = TmdbDetailsMemo(file: file)
         await memo.set("es-MX:movie:1", details)
-        try await Task.sleep(nanoseconds: 1_300_000_000)   // se escribe un segundo después
+        await memo.flushNow()   // por sí sola se escribe como mucho cada 10 s
         let again = TmdbDetailsMemo(file: file)
         let hit = await again.get("es-MX:movie:1")
         XCTAssertEqual(hit, details, "sigue ahí en el siguiente arranque")

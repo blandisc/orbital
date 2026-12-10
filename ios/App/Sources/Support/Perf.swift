@@ -1,5 +1,6 @@
 import SwiftUI
 import Darwin
+import os
 import OrbitalCore
 
 /// Cuánto tarda en verse cada cosa (con `-perf`): cada marca se anota una sola vez, en milisegundos desde que arrancó el
@@ -27,13 +28,37 @@ enum Perf {
     /// Empieza a contar desde ahora las marcas que empiezan con `scope` («search»).
     static let log = FileManager.default.temporaryDirectory.appendingPathComponent("orbital-perf.log")
 
+    /// Intervalos y puntos para Instruments (Points of Interest), también en Release: cuestan casi nada si nadie graba.
+    static let signposter = OSSignposter(subsystem: "mx.iracheta.orbital", category: .pointsOfInterest)
+    @MainActor private static var intervals: [String: OSSignpostIntervalState] = [:]
+
+    /// Un tramo con nombre en Instruments («tab.home», «paraTi.shelf»); `end` lo cierra.
+    @MainActor static func intervalBegin(_ name: String) {
+        if let open = intervals.removeValue(forKey: name) { signposter.endInterval("orbital", open) }
+        intervals[name] = signposter.beginInterval("orbital", id: signposter.makeSignpostID(), "\(name, privacy: .public)")
+    }
+
+    @MainActor static func intervalEnd(_ name: String) {
+        guard let state = intervals.removeValue(forKey: name) else { return }
+        signposter.endInterval("orbital", state, "\(name, privacy: .public)")
+    }
+
+    /// Mide un trabajo síncrono (decodificar una imagen) desde cualquier hilo.
+    static func measure<T>(_ name: StaticString, _ body: () throws -> T) rethrows -> T {
+        let state = signposter.beginInterval(name, id: signposter.makeSignpostID())
+        defer { signposter.endInterval(name, state) }
+        return try body()
+    }
+
     @MainActor static func begin(_ scope: String) {
+        intervalBegin(scope)
         guard isOn else { return }
         origins[scope] = Date().timeIntervalSince1970
         done = done.filter { !$0.hasPrefix(scope + ".") }
     }
 
     @MainActor static func mark(_ name: String) {
+        signposter.emitEvent("mark", "\(name, privacy: .public)")
         guard isOn, done.insert(name).inserted else { return }
         let scope = String(name.split(separator: ".").first ?? "")
         let origin = origins[scope] ?? processStart

@@ -177,7 +177,7 @@ extension DS {
         /// Flotar: unos pocos puntos arriba y abajo, lento (sin esto, todo se ve pegado a la pantalla).
         static let launchFloat: CGFloat = 6
         static let launchFloatPeriod: Double = 4.5
-        static func launchFloatMotion(_ still: Bool) -> Animation? { still || !ThisDevice.ambientMotion ? nil : .easeInOut(duration: launchFloatPeriod).repeatForever(autoreverses: true) }
+        @MainActor static func launchFloatMotion(_ still: Bool) -> Animation? { still || !ThisDevice.ambientMotion ? nil : .easeInOut(duration: launchFloatPeriod).repeatForever(autoreverses: true) }
         /// El brillo del color del arte alrededor de la caja.
         static let launchGlow: CGFloat = 64, launchGlowOpacity = 0.45
         /// La barra de carga (no sabemos cuánto falta: un barrido de luz, no un porcentaje), su ancho, grueso y una pasada.
