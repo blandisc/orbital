@@ -33,7 +33,7 @@ struct FilterDoorQuiet: View {
                         .accessibilityIdentifier("browse-filters-clear")
                 }
             }
-            LazyVGrid(columns: (typeSize.isAccessibilitySize ? nil : DS.Fold.columns(perHalf: 3, spacing: DS.Space.s2, alignment: nil)) ?? Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2), count: typeSize.isAccessibilitySize ? 2 : 3), spacing: DS.Space.s4) {
+            LazyVGrid(columns: (typeSize.isAccessibilitySize ? nil : (ThisDevice.isMac ? nil : DS.Fold.columns(perHalf: 3, spacing: DS.Space.s2, alignment: nil))) ?? Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2), count: typeSize.isAccessibilitySize ? 2 : Self.perRow), spacing: DS.Space.s4) {
                 ForEach(FilterPage.main) { page in
                     shortcut(page) {
                         VStack(spacing: DS.Space.s1) {
@@ -48,6 +48,9 @@ struct FilterDoorQuiet: View {
         .dsCard(.card)
     }
 
+    /// En la Mac los seis caben en un renglón (Fernando, 10 dic 2026: pantallas hechas para la Mac); en el iPhone, dos de tres.
+    private static var perRow: Int { ThisDevice.isMac ? 6 : 3 }
+
     private func on(_ page: FilterPage) -> Bool { FilterText.value(page, context) != nil }
 
     private func label(_ page: FilterPage) -> some View {
@@ -55,8 +58,9 @@ struct FilterDoorQuiet: View {
     }
 
     private func shortcut<Label: View>(_ page: FilterPage, @ViewBuilder _ label: () -> Label) -> some View {
-        Button { open(page) } label: { label().frame(maxWidth: .infinity).contentShape(Rectangle()) }
+        Button { open(page) } label: { label().frame(maxWidth: .infinity).padding(.vertical, DS.Space.s1).contentShape(Rectangle()) }
             .buttonStyle(.plain)
+            .pointerHover(.highlight)   // en la Mac, el puntero dice cuál vas a abrir
             .accessibilityElement(children: .combine)
             .accessibilityValue(FilterText.value(page, context) ?? Text("Cualquiera"))
             .accessibilityIdentifier("browse-filter-\(page.rawValue)")
