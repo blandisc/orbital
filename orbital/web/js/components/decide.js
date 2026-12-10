@@ -441,6 +441,24 @@ export function createDecide({ load, skip, warm = null, dismiss = null, unskip =
     paint();
   }
 
+  /** QV-A (como el iPhone, `bringIn`): de «Desliza y guarda» a «Elige entre tres» con la carta que veías. Entra en el lugar de
+   * la enfocada y queda enfocada, aunque falten sus datos o no quepa esta noche; solo se queda fuera si no es del tipo elegido. */
+  function bringIn(card) {
+    if (!card?.meta_id) return false;
+    const same = picks.findIndex((p) => p.meta_id === card.meta_id);
+    if (same >= 0) { index = same; paint(); return true; }
+    if (choice.kind && (choice.kind === "series") !== (card.kind === "series")) return false;
+    const pick = { ...card, minutes: card.minutes || (Number(card.runtime) > 0 ? Number(card.runtime) : undefined) };
+    const at = picks.length < 3 ? picks.length : Math.min(index, picks.length - 1);
+    picks = [...picks.slice(0, at), pick, ...picks.slice(at + 1)];
+    token++; // lo que estuviera cargando ya no pisa la carta que traes
+    state = "ready";
+    index = at;
+    paintStrip();
+    paint();
+    return true;
+  }
+
   function select() {
     if (!picks.length) return state === "error" ? shuffle() : openPanel();
     if (onFilters()) return openPanel();
@@ -589,6 +607,6 @@ export function createDecide({ load, skip, warm = null, dismiss = null, unskip =
       current() && { glyph: g.options, label: "Opciones" }, { glyph: g.section, label: "Desliza y guarda" },
       { glyph: g.back, label: "Atrás" }, { glyph: g.menu, label: "Menú", end: true, collapsible: true }]).filter(Boolean);
 
-  return { el, open, close, handle, hints, notToday, notInterested,
+  return { el, open, close, handle, hints, notToday, notInterested, bringIn,
     get isOpen() { return !el.hidden && !el.classList.contains("screen--leaving"); } };
 }

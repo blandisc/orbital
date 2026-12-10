@@ -92,3 +92,13 @@ test("TD-A: en Decide X es la ficha, Y Opciones y ☰ el menú; «Otras tres» s
   assert.match(src, /Button\(\{ label: "Ficha", glyph: g\.alt/);
   assert.doesNotMatch(src, /glyph: g\.alt, label: "Otras tres"/);
 });
+
+test("QV-A: de «Desliza y guarda» a «Elige entre tres», la carta que veías queda elegida (como el iPhone)", () => {
+  const deck = read("orbital/web/js/components/match-deck.js");
+  assert.match(deck, /onDecide\(cards\[0\]/, "el mazo pasa la carta de arriba al volver");
+  const screens = read("orbital/web/js/app/decide-screens.js");
+  assert.match(screens, /onDecide: \(card\) => \{ if \(card\) decide\.bringIn\(card\)/, "Decide la recibe");
+  const decide = read("orbital/web/js/components/decide.js");
+  assert.match(decide, /function bringIn\(card\)/);
+  assert.match(decide, /notInterested, bringIn,/);
+});

@@ -61,7 +61,8 @@ export function createDecideScreens({ ui, glyphs, openTitle, watch, renderHints,
     onMove: moved,
     onClose: closed,
     onReady: () => renderHints(),
-    onDecide: () => match.close(), // «Elige entre tres»: Decide sigue abierta debajo, como la dejaste
+    // «Elige entre tres»: Decide sigue abierta debajo y la carta que veías queda elegida (QV-A, como el iPhone)
+    onDecide: (card) => { if (card) decide.bringIn(card); match.close(); },
     onShowKept: (where) => showKept(where), // TB-35: el mazo terminado ofrece lo que guardaste
   });
 

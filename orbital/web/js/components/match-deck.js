@@ -314,7 +314,7 @@ export function createMatchDeck({ load, save, onOpen, onPlay, onSaved, onMove, o
 
   /** A «Elige entre tres»: el mazo se cierra y Decide (abierta debajo) queda a la vista. */
   function toDecide() {
-    if (onDecide) onDecide();
+    if (onDecide) onDecide(cards[0] || null);
     else close();
   }
 
