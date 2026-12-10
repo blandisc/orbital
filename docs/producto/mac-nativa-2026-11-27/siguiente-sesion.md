@@ -205,3 +205,16 @@ cambiar el identificador `macprueba` por el definitivo (App ID de Mac) antes de 
 - Revisado con clics (copia de demostración): Ajustes completos, Decide (las dos formas), reproductor, ficha. Sin ver: los menús
   de Compartir y «Guardar en…» (la Mac solo los dibuja con la app al frente).
 - Con la ventana atrás, la Mac apaga los botones del sistema («Ver» casi desaparece): es de macOS; la app lo dibuja blanco.
+
+## Explorar al deslizar en la Mac: medida y pistas (10 dic 2026)
+
+- Release con `-DMAC_DRIVE`, `scroll 4000 4`, carga ~7: Inicio 2 de tirones; Explorar ~115 la primera vez y 40–50 después.
+- No es una parte sola (`-macHide` de cada una no cambia), ni `scrollPosition` de `JumpingScroll`, ni el difuminado de
+  `Posters.filled`, ni `-macLitePoster`/`-macNoEntrance`; `-macEager` lo empeora (~140).
+- Time Profiler (attach a la copia con `get-task-allow`, se lee con `xctrace export` y la tabla `time-profile`, cuadros
+  dentro de `tagged-backtrace`): el hilo principal ocupado casi todo el tiempo al deslizar. Lo que destaca, además del
+  acomodo de la lista perezosa: `UIFocusSystem updateFocusIfNeeded` (~5 %: la Mac rehace el mapa de foco en cada
+  movimiento), `GlassEffectContextResolvedData` (~3 %), `GeometryReader` de cada póster y `ParaTiModel.items(for:)` y
+  `MosaicCover.mosaicEdge` llamados mientras desliza (cuerpos que se vuelven a pintar).
+- Siguiente: averiguar qué cuerpo de Explorar cambia al deslizar (`-perf-bodies`), sacar `items(for:)` del cuerpo y
+  probar sin vidrio encima de la lista. `Animation Hitches` guarda 6.7 GB y `xctrace export` no lo abre.
