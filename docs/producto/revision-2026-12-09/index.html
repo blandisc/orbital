@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auditoría integral del iPhone (9 dic)</title>
+<meta name="claude:search" content="Auditoría de una app de iPhone de películas y series: estabilidad, rapidez, sistema de diseño y experiencia. Lista de hallazgos por prioridad, un plan en olas y decisiones con códigos, cada una con dos maquetas de pantalla lado a lado y una recomendación.">
+<style>
+/* VOICE: informe de trabajo claro, para un PM no técnico
+   IDEA: tablero de revisión: hallazgo → qué nota la persona → arreglo
+   PICTURE: maquetas de iPhone lado a lado por decisión
+   COLOUR and TYPE: noche de Orbital, turquesa como voz; Libre Franklin
+   LAYOUT: conclusión, cifras, decisiones, hallazgos, plan */
+@import url('https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap');
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0b0f17);--card:light-dark(#fff,#131a26);--ink:light-dark(#141821,#e8ecf2);--mute:light-dark(#5b6472,#9aa4b3);--line:light-dark(#dde2ea,#243044);--t:light-dark(#0b8a8f,#3fd0d4);--hi:light-dark(#b42318,#ff7a6e);--md:light-dark(#9a6200,#f3b44a);--lo:light-dark(#3b6fd1,#8fb0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;text-wrap:balance;font-weight:800}
+h2{font-size:26px;margin:0 0 6px}h3{font-size:18px;margin:0 0 4px}
+.lead{font-size:18px;max-width:70ch;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:22px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.k b{font-size:30px;display:block}.k span{color:var(--mute);font-size:14px}
+.scroll{display:flex;gap:16px;overflow-x:auto;padding:4px 0 10px;font-size:14px}.scroll a{color:var(--t);text-decoration:none;white-space:nowrap}
+.dec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin:18px 0}
+.code{font-weight:800;color:var(--t)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin:14px 0}
+.opt{border:1px solid var(--line);border-radius:14px;padding:14px}.opt.rec{border:2px solid var(--t)}
+.tag{font-size:13px;color:var(--t);font-weight:600}
+.phone{width:170px;height:300px;margin:10px auto;border-radius:26px;border:6px solid #000;background:#0e1420;color:#e8ecf2;font-size:10px;display:flex;flex-direction:column;overflow:hidden}
+.phone .top{padding:10px 10px 4px;font-weight:800;font-size:13px}.phone .body{flex:1;padding:0 10px;display:flex;flex-direction:column;gap:5px}
+.r{height:22px;border-radius:6px;background:#1e2a3c;display:flex;align-items:center;padding:0 6px}.r.t{background:#3fd0d4;color:#062;font-weight:700;color:#04363a}
+.seg{display:flex;gap:3px}.seg i{flex:1;font-style:normal;text-align:center;background:#1e2a3c;border-radius:5px;padding:3px 0}.seg i.on{background:#3fd0d4;color:#04363a}
+.tabs{display:flex;justify-content:space-around;padding:6px 0 10px;border-top:1px solid #243044;font-size:9px}.tabs b{color:#3fd0d4}
+.sheet{margin-top:auto;background:#1e2a3c;border-radius:14px 14px 0 0;padding:8px;height:55%}
+ul{padding-left:20px}li{margin:4px 0}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;font-size:15px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute)}
+.p{font-weight:700;white-space:nowrap}.p.A{color:var(--hi)}.p.M{color:var(--md)}.p.B{color:var(--lo)}
+.ok{background:var(--card);border-left:4px solid var(--t);padding:12px 16px;border-radius:8px}
+code{font-size:13px;overflow-wrap:anywhere;color:var(--mute)}
+.waves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:12px}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<div class="band">
+<h1>La app del iPhone está sana; ahora toca simplificar dónde vive cada cosa</h1>
+<p class="lead">Cuatro revisores leyeron todo el código (unas 120 mil líneas), sin cambiar nada: estabilidad, rapidez, sistema de diseño y experiencia. Los colores, la letra y los espacios ya respetan el sistema casi al 100 %. Lo que queda está en tres frentes: <b>cuatro lugares que responden «¿qué veo?»</b>, <b>un reproductor que gasta batería de más</b> y <b>descargas sin ninguna prueba automática</b>. Abajo, 5 decisiones para ti y el plan técnico, que no necesita decisión.</p>
+<div class="kpis">
+<div class="k"><b>5</b><span>decisiones para ti, con código</span></div>
+<div class="k"><b>12</b><span>arreglos de prioridad alta</span></div>
+<div class="k"><b>6 de 7</b><span>pendientes del 30 nov siguen abiertos</span></div>
+<div class="k"><b>0</b><span>colores o radios escritos a mano en pantallas</span></div>
+</div>
+<nav class="scroll" style="margin-top:20px"><a href="#decisiones">Decisiones</a><a href="#estabilidad">Estabilidad</a><a href="#rapidez">Rapidez</a><a href="#diseno">Diseño</a><a href="#ux">Experiencia</a><a href="#plan">Plan</a></nav>
+</div>
+
+<div class="band" id="decisiones">
+<h2>Lo que te toca decidir</h2>
+<p class="lead">Puedes dictar, por ejemplo: «QV-A, BI-A, AJ-A, VR-A, RU-B».</p>
+
+<div class="dec"><h3><span class="code">QV</span> · ¿Dónde vive «¿qué veo?»</h3>
+<p>Hoy hay cuatro puertas: el destacado de Inicio, Explorar, «Decide por mí» (que en Inicio cambia de lugar según lo que haya) y Colecciones. Además la pestaña dice «Explorar» y la pantalla dice «Para ti». En la TV ya está todo en Explorar (D5-A).</p>
+<div class="opts">
+<div class="opt rec"><span class="tag">QV-A · recomendado</span>
+<div class="phone"><div class="top">Explorar</div><div class="body"><div class="r t">Decide por mí</div><div class="r">Para ti</div><div class="r">Colecciones</div><div class="r">Tendencias</div></div><div class="tabs"><span>Inicio</span><b>Explorar</b><span>Biblioteca</span></div></div>
+<p><b>Inicio es lo tuyo; Explorar es lo nuevo.</b> Inicio: seguir viendo, lo nuevo de tus series y la TV. Explorar se llama así siempre y «Decide por mí» va fijo arriba, igual que en la TV.<br>Ganas: nunca dudas dónde buscar. Pierdes: un toque más para Decide desde Inicio.</p></div>
+<div class="opt"><span class="tag">QV-B · como hoy, ordenado</span>
+<div class="phone"><div class="top">Inicio</div><div class="body"><div class="r">Seguir viendo</div><div class="r t">Decide por mí</div><div class="r">Sugerencias para ti</div><div class="r">Mi lista</div></div><div class="tabs"><b>Inicio</b><span>Explorar</span><span>Biblioteca</span></div></div>
+<p>Se quedan las dos puertas, pero Decide va siempre en el mismo renglón de Inicio y se corrige el nombre «Para ti».<br>Ganas: menos cambio. Pierdes: siguen compitiendo y no es igual a la TV.</p></div>
+</div></div>
+
+<div class="dec"><h3><span class="code">BI</span> · Biblioteca de tres niveles</h3>
+<p>Hoy, para llegar a Mi lista: Biblioteca → Guardado → Mi lista (3 toques), y la pestaña abre distinto según el día.</p>
+<div class="opts">
+<div class="opt rec"><span class="tag">BI-A · recomendado</span>
+<div class="phone"><div class="top">Biblioteca</div><div class="body"><div class="r t">Descargando · 2</div><div class="r">En este iPhone</div><div class="r">Mi lista</div><div class="r">Viendo</div><div class="r">Vistas</div><div class="r">Tus listas</div></div><div class="tabs"><span>Inicio</span><span>Explorar</span><b>Biblioteca</b></div></div>
+<p><b>Una sola pantalla con filas</b>, como ya hace la Mac. Todo a un toque; «Descargando» sube primero cuando hay algo bajando.<br>Pierdes: la vista de «solo descargas» como pestaña propia.</p></div>
+<div class="opt"><span class="tag">BI-B · como hoy</span>
+<div class="phone"><div class="top">Biblioteca</div><div class="body"><div class="seg"><i>Descargas</i><i>Mi media</i><i class="on">Guardado</i></div><div class="seg"><i class="on">Mi lista</i><i>Viendo</i><i>Vistas</i><i>Listas</i></div><div class="r">…</div><div class="r">…</div></div><div class="tabs"><span>Inicio</span><span>Explorar</span><b>Biblioteca</b></div></div>
+<p>Dos filas de pestañas de texto. Ganas: nada se mueve. Pierdes: lo de siempre a 3 toques.</p></div>
+</div></div>
+
+<div class="dec"><h3><span class="code">AJ</span> · Cómo se abre Ajustes (y Aprende)</h3>
+<p>Hoy Ajustes se apila encima de la pestaña donde estés: «Atrás» te lleva a lugares distintos. Aprende desaparece de Inicio al terminar la guía y queda escondido en Ajustes.</p>
+<div class="opts">
+<div class="opt rec"><span class="tag">AJ-A · recomendado</span>
+<div class="phone"><div class="top">Inicio</div><div class="body" style="opacity:.4"><div class="r">…</div></div><div class="sheet"><b>Ajustes</b> <span style="float:right">✕</span><div class="r t" style="margin-top:6px">Aprende Orbital</div><div class="r" style="margin-top:4px">Cuentas</div><div class="r" style="margin-top:4px">Reproducción</div></div></div>
+<p><b>Hoja desde tu avatar, con una sola ✕.</b> Aprende va arriba de todo, siempre a la mano.<br>Pierdes: el gesto de la orilla para regresar (bajas la hoja en su lugar).</p></div>
+<div class="opt"><span class="tag">AJ-B · como hoy</span>
+<div class="phone"><div class="top">‹ Explorar &nbsp; Ajustes</div><div class="body"><div class="r">Cuentas</div><div class="r">Reproducción</div><div class="r">…</div><div class="r">Aprende</div></div><div class="tabs"><span>Inicio</span><b>Explorar</b><span>Biblioteca</span></div></div>
+<p>Dentro de la pestaña actual. Ganas: nada cambia. Pierdes: «Atrás» varía y Aprende sigue al fondo.</p></div>
+</div></div>
+
+<div class="dec"><h3><span class="code">VR</span> · Una palabra y un ícono por acción</h3>
+<p>«Guardar en Mi lista» se ve con tres íconos (marcador, +, renglones) y tres nombres («Agregar a…», «Guardar en…», «Guardar en una lista…»). El mismo marcador también guarda la partida de un juego. Y conviven «Ver» y «Ver ahora».</p>
+<div class="opts">
+<div class="opt rec"><span class="tag">VR-A · recomendado</span><p>🔖 <b>Guardar en…</b> siempre con el marcador · <b>+</b> solo para «Nueva lista» · <b>Ver</b> en todos lados · la partida con su propio ícono (flecha a la bandeja) · «Quitar de la lista» ≠ «Borrar» (bote solo para lo que no vuelve). Una prueba automática lo vigila.</p></div>
+<div class="opt"><span class="tag">VR-B</span><p>Lo mismo, pero con «Agregar a…» como verbo y «Ver ahora» en los botones grandes.</p></div>
+</div></div>
+
+<div class="dec"><h3><span class="code">RU</span> · Las funciones de una sola vez</h3>
+<p>Lo que ves, Wrapped, Premios, el calendario, la ruleta de Simpsons y Tus idiomas viven cada una a su manera (hoja, pantalla completa o empujada).</p>
+<div class="opts">
+<div class="opt"><span class="tag">RU-A</span><p>Juntar Lo que ves, Wrapped, Premios y el calendario en una sola pantalla «Tu año», y mover la ruleta a la ficha de la serie y al Centro de control (sale de Inicio). Ganas: Inicio más limpio. Pierdes: toparte con la ruleta por casualidad.</p></div>
+<div class="opt rec"><span class="tag">RU-B · recomendado</span><p>No mover nada todavía; solo una regla: <b>lo que se consulta va por la pila; lo que se decide en un momento, en hoja</b>. Es tu gusto personal (la ruleta) y QV-A ya limpia bastante.</p></div>
+</div></div>
+</div>
+
+<div class="band" id="estabilidad"><h2>Estabilidad</h2>
+<div class="ok">Ya está bien: los archivos importantes se guardan completos o no se guardan, el llavero es seguro, la cola de Trakt tiene pruebas de carreras y los modelos no dependen de la interfaz.</div>
+<table class="stack" style="margin-top:14px"><thead><tr><th>Prioridad</th><th>Qué notarías</th><th>Arreglo</th></tr></thead><tbody>
+<tr><td class="p A">Alta</td><td>Una descarga que se atora, se corrompe o vuelve a empezar tras cerrar la app. La pieza de descargas no tiene ninguna prueba.</td><td>Sacar la lógica a OrbitalCore y probarla con un transporte falso. <code>BackgroundDownloadTransport.swift</code></td></tr>
+<tr><td class="p A">Alta</td><td>Sin Trakt, lo que marcas como visto en la Repisa se pierde al reabrir (pendiente 5).</td><td>Unir lo visto local con Trakt. <code>CollectionsModel.swift:189</code></td></tr>
+<tr><td class="p A">Alta</td><td>«Una por una» no ve los filtros que cambiaste en «Tres que caben» (pendiente 1).</td><td><code>MatchDeckScreen.swift:68</code> con <code>initial: true</code></td></tr>
+<tr><td class="p M">Media</td><td>Si el llavero falla al renovar Trakt, la sesión se cae en la siguiente apertura sin aviso.</td><td>Revisar el resultado del guardado y reintentar. <code>Trakt.swift:77</code></td></tr>
+<tr><td class="p M">Media</td><td>La app puede cerrarse sola si un widget, Siri o un aviso entra antes de que todo esté listo (4 piezas con «!»).</td><td>Crearlas al arrancar. <code>AppEnvironment.swift:20-26</code></td></tr>
+<tr><td class="p M">Media</td><td>Trabajo y avisos que siguen después de salir de una pantalla (157 esperas que ignoran la cancelación).</td><td>Que la espera obligue a revisar si se canceló. <code>TaskNap.swift:13</code></td></tr>
+<tr><td class="p M">Media</td><td>Lo de demostración sigue vivo en la versión real (153 revisiones en pantallas).</td><td>Apagarlo en Release y una prueba que lo vigile. <code>Demo.swift</code></td></tr>
+<tr><td class="p M">Media</td><td>Decidir: cambiar IMDb/Trakt/TMDB no rearma el mazo; «Hoy no» + «Barajar» deja un título invisible (pendientes 3 y 4).</td><td><code>DecideModel+Deck.swift</code>, <code>+Counts.swift:352</code></td></tr>
+<tr><td class="p B">Baja</td><td>Idioma de la guía de práctica no cambia la app (7); capturas de juegos que pueden quedar a medias; un fallo al codificar borra las descargas a medias.</td><td>Escrituras completas (<code>.atomic</code>) y no escribir si falla.</td></tr>
+</tbody></table></div>
+
+<div class="band" id="rapidez"><h2>Rapidez y batería</h2>
+<div class="ok">Ya está bien: las imágenes se reducen al tamaño justo y se comparten; la red no repite pedidos; las animaciones del arte respetan el bajo consumo.</div>
+<table class="stack" style="margin-top:14px"><thead><tr><th>Prioridad</th><th>Qué notarías</th><th>Arreglo</th></tr></thead><tbody>
+<tr><td class="p A">Alta</td><td>Batería durante cualquier video de serie: cada segundo se relee la lista entera de episodios (750 en Los Simpson), dos veces.</td><td>Leerla una vez al llegar. <code>PlayerScreen.swift:415</code></td></tr>
+<tr><td class="p A">Alta</td><td>Tirones: un cambio pequeño (emparejar la TV, renovar una sesión) vuelve a pintar todas las pantallas.</td><td>Avisar solo a quien lee ese dato. <code>AppEnvironment.swift:15</code></td></tr>
+<tr><td class="p A">Alta</td><td>Abrir la app tarda más de lo necesario: lee disco y conecta avisos antes del primer cuadro.</td><td>Dejar solo lo que pinta Inicio; lo demás, después. <code>OrbitalApp.swift</code>, <code>AppDelegate.swift</code></td></tr>
+<tr><td class="p M">Media</td><td>Inicio se arma entero aunque no lo veas (Explorar ya se arregló así).</td><td>Pila perezosa como Explorar. <code>HomeView.swift:163</code></td></tr>
+<tr><td class="p M">Media</td><td>El cielo animado sigue con bajo consumo; la memoria crece con cada ficha (logos sin tope); la carátula del PiP se baja completa.</td><td><code>Sky.swift</code>, <code>Backdrop.swift:130</code>, <code>PictureInPicture.swift:156</code></td></tr>
+<tr><td class="p M">Media</td><td>No se puede medir la versión real en Instruments.</td><td>Marcas de tiempo del sistema en <code>Perf.swift</code>, antes de todo lo demás.</td></tr>
+</tbody></table></div>
+
+<div class="band" id="diseno"><h2>Sistema de diseño</h2>
+<div class="ok">Ya está bien: cero colores, radios o duraciones a mano en las pantallas; una sola letra a mano y es excepción marcada. Unas 100 pruebas lo vigilan.</div>
+<table class="stack" style="margin-top:14px"><thead><tr><th>Prioridad</th><th>Qué notarías</th><th>Arreglo</th></tr></thead><tbody>
+<tr><td class="p A">Alta</td><td>Íconos y nombres de «guardar» mezclados (decisión VR).</td><td>Prueba «un significado por ícono» y «un verbo por acción».</td></tr>
+<tr><td class="p M">Media</td><td>Seis renglones distintos (Ajustes, reproductor, subtítulos, lecciones) con sangrías un poco diferentes.</td><td>Un solo <code>DSRow</code> con opciones.</td></tr>
+<tr><td class="p M">Media</td><td>Favorito armado dos veces y con mayúsculas distintas; una rueda de carga privada en el reproductor.</td><td>Usar el componente del catálogo.</td></tr>
+<tr><td class="p M">Media</td><td>La lección dice «Tu lista»; la app dice «Mi lista».</td><td>«Mi lista» en todos lados.</td></tr>
+</tbody></table></div>
+
+<div class="band" id="ux"><h2>Experiencia</h2>
+<table class="stack"><thead><tr><th>Prioridad</th><th>Qué notarías</th><th>Arreglo</th></tr></thead><tbody>
+<tr><td class="p A">Alta</td><td>Nombre de la pestaña y de la pantalla no coinciden; cuatro puertas a «¿qué veo?»; Biblioteca a 3 niveles; Ajustes que cambia de casa; Aprende escondido.</td><td>Decisiones QV, BI y AJ.</td></tr>
+<tr><td class="p M">Media</td><td>En iPad, abrir una ficha cierra el control de la TV sin avisar.</td><td>Que convivan o que se pueda reabrir desde la ficha.</td></tr>
+<tr><td class="p M">Media</td><td>Quitar la clave de TMDB no pide confirmar ni da deshacer y deja la app sin imágenes.</td><td>Regla: deshacer lo recuperable; confirmar solo lo que no vuelve.</td></tr>
+<tr><td class="p M">Media</td><td>La insignia de Biblioteca suma descargas y pedidos a Real-Debrid: un «3» no dice qué pasa.</td><td>Contar solo lo que baja al iPhone.</td></tr>
+<tr><td class="p M">Por medir</td><td>Qué ves en Explorar, Decide y la Repisa sin red, sin Trakt o sin Real-Debrid.</td><td>Recorrido con toques en el simulador (ola 1).</td></tr>
+</tbody></table></div>
+
+<div class="band" id="plan"><h2>El plan, en olas</h2>
+<div class="waves">
+<div class="dec"><h3>Ola 1 · Arreglos sin decisión</h3><ul><li>Reproductor: episodios leídos una vez.</li><li>Pendientes 1, 3, 4, 5 y 7 de Decidir y Repisa.</li><li>Llavero de Trakt, piezas «!», escrituras completas.</li><li>Inicio perezoso, bajo consumo, tope a logos, PiP.</li><li>Marcas para medir y una medición antes/después.</li></ul></div>
+<div class="dec"><h3>Ola 2 · Estabilidad de fondo</h3><ul><li>Descargas a OrbitalCore con pruebas.</li><li>Demo apagado en Release.</li><li>Esperas que respetan cancelación.</li><li>Arranque más ligero y avisos por dato.</li></ul></div>
+<div class="dec"><h3>Ola 3 · Según lo que decidas</h3><ul><li>QV, BI, AJ, VR, RU.</li><li>Renglón único y pruebas de ícono/verbo.</li><li>Registro de paridad con la TV actualizado.</li></ul></div>
+</div>
+<p style="color:var(--mute);font-size:14px">Fuentes: cuatro revisiones de solo lectura del 9 dic 2026. Detalle por archivo en <code>docs/producto/revision-2026-12-09/</code>.</p>
+</div>
+</body></html>
