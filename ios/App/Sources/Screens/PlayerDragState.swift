@@ -12,6 +12,8 @@ final class PlayerDragState {
     var brightnessAtDragStart: Double = 1
     var volumeAtDragStart: Double = 0
     var originalBrightness: Double = 1
+    /// Lo que va por debajo del brillo mínimo del sistema: la capa negra sobre el video (0…`DS.Gesture.extraDimMax`).
+    var extraDim: Double = 0
     var indicator: (kind: VerticalGesture, symbol: String, value: Double)?
     /// Aparte de `indicator` (que se actualiza en cada punto del arrastre, sin animar) para que solo la entrada
     /// y la salida se animen; moverlo de golpe en cada cuadro se vería tembloroso.

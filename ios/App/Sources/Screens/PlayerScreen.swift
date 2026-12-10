@@ -197,6 +197,9 @@ struct PlayerScreen: View {
                     // chico (el 4:3 con «Completa», junto al panel) se estiraba bajo las orillas y salía cortado (Duo cerrado, 1 dic).
                     holder.engine.surface.ignoresSafeArea(edges: landscape && rect.size == geo.size ? .all : [])
                     if let frozenFrame { frozenCover(frozenFrame).transition(.opacity) }
+                    // Más oscuro que el brillo mínimo del sistema (Fernando, 10 dic 2026): arrastrar el brillo por debajo de 0
+                    // oscurece el video con una capa negra; el subtítulo va encima y se sigue leyendo.
+                    if drag.extraDim > 0 { Color.black.opacity(drag.extraDim).allowsHitTesting(false) }   // ds-exception: negro puro que atenúa el video (no es un color de la marca)
                     if drag.dragAxis != .horizontal {
                         // Mientras buscas arrastrando, el subtítulo se quita: la burbuja ya dice el tiempo y no hay con qué encimarlo.
                         // Sube con los controles solo en horizontal (en vertical los controles van fuera del video: si subía,

@@ -44,12 +44,19 @@ public struct PlayerLayout: Sendable {
         return height > portraitBand(in: size) + 0.5 ? max(0, free) : max(topClearance, free)
     }
 
+    /// Lo más abajo que lo puedes arrastrar: hasta la orilla de abajo de la pantalla. Los controles, al salir, van encima del
+    /// video con su sombra, como acostado (Fernando, 10 dic 2026, Duo cerrado: «no puedo bajar casi nada»; antes el video se
+    /// detenía arriba del lugar de los controles y en una pantalla bajita apenas bajaba).
+    func portraitDragLowest(in size: CGSize, height: CGFloat) -> CGFloat {
+        max(portraitLowest(in: size, height: height), size.height - height)
+    }
+
     /// El video en vertical a la altura `center` (parte del alto). Sin mover (`center` negativo) abre bajo ✕ y el nombre;
     /// arrastrado, sube hasta la orilla. Abajo siempre deja el lugar de los controles.
     public func portraitRect(in size: CGSize, center: Double, aspect: Double) -> CGRect {
         let height = portraitHeight(in: size, aspect: aspect)
         let lowest = portraitLowest(in: size, height: height)
-        let y = center < 0 ? min(topClearance, lowest) : min(max(0, size.height * center - height / 2), lowest)
+        let y = center < 0 ? min(topClearance, lowest) : min(max(0, size.height * center - height / 2), portraitDragLowest(in: size, height: height))
         return CGRect(x: 0, y: y, width: size.width, height: height)
     }
 
@@ -57,7 +64,7 @@ public struct PlayerLayout: Sendable {
     public func portraitLimits(in size: CGSize, aspect: Double) -> ClosedRange<Double> {
         guard size.height > 0 else { return defaultCenter...defaultCenter }
         let height = portraitHeight(in: size, aspect: aspect)
-        let lowest = portraitLowest(in: size, height: height)
+        let lowest = portraitDragLowest(in: size, height: height)
         return Double((height / 2) / size.height)...Double((lowest + height / 2) / size.height)
     }
 

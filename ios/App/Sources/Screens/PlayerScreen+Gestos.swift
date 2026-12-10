@@ -176,7 +176,7 @@ extension PlayerScreen {
                         guard ThisDevice.hasTouchScreenControls else { break }
                         let kind = PlayerGestures.verticalGesture(startX: Double(value.startLocation.x), screenWidth: Double(size.width))
                         drag.verticalKind = kind
-                        if kind == .brightness { drag.brightnessAtDragStart = ScreenBrightness.value }
+                        if kind == .brightness { drag.brightnessAtDragStart = drag.extraDim > 0 ? -drag.extraDim : ScreenBrightness.value }
                         else { drag.volumeAtDragStart = Double(AVAudioSession.sharedInstance().outputVolume); systemVolume.reset() }
                     // Buscar arrastrando sobre el video ya no existe (29 oct: se buscaba sin querer al tocar cualquier lado, en los dos
                     // sentidos): adelante y atrás solo desde la barra de avance (o ±10). Únicamente el iPod, que no tiene barra, lo conserva.
@@ -196,9 +196,16 @@ extension PlayerScreen {
                     // El recorrido completo es el alto del video (antes, toda la pantalla: en vertical subía «un pedacito»).
                     let travel = PlayerGestures.verticalTravel(videoHeight: Double(videoRect(in: size).height), screenHeight: Double(size.height),
                                                                share: DS.Gesture.verticalTravelShare, minimum: DS.Gesture.verticalTravelMin)
-                    let value2 = PlayerGestures.verticalValue(start: start, dragHeight: dy, travel: travel)
-                    if kind == .brightness { ScreenBrightness.value = value2 } else { systemVolume.set(Float(value2)) }
-                    drag.indicator = (kind, kind == .brightness ? "sun.max.fill" : "speaker.wave.2.fill", value2)
+                    // El brillo sigue bajando después del mínimo del sistema: de 0 a −`extraDimMax` es la capa negra.
+                    let floor = kind == .brightness ? -DS.Gesture.extraDimMax : 0
+                    let value2 = PlayerGestures.verticalValue(start: start, dragHeight: dy, travel: travel, lower: floor)
+                    if kind == .brightness {
+                        ScreenBrightness.value = max(0, value2)
+                        drag.extraDim = max(0, -value2)
+                    } else { systemVolume.set(Float(value2)) }
+                    // La barra cubre todo el recorrido (con lo de más oscuro abajo); bajo el mínimo del sistema, la luna.
+                    let shown = kind == .brightness ? (value2 - floor) / (1 - floor) : value2
+                    drag.indicator = (kind, kind == .brightness ? (value2 < 0 ? "moon.fill" : "sun.max.fill") : "speaker.wave.2.fill", shown)
                     if !drag.indicatorVisible { drag.indicatorHideTask?.cancel(); withAnimation(DS.Motion.base(reduceMotion)) { drag.indicatorVisible = true } }
                 case .horizontal:
                     guard let start = drag.seekPositionAtDragStart else { return }   // solo el iPod (ver arriba)

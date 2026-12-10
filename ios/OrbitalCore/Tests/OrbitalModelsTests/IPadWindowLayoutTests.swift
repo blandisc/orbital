@@ -23,7 +23,7 @@ final class IPadWindowLayoutTests: XCTestCase {
                 for center in [-1.0, 0, 0.3, 1] {
                     let rect = player.portraitRect(in: window.size, center: center, aspect: aspect)
                     XCTAssertGreaterThanOrEqual(rect.minY, 0, "\(window.name) \(aspect) \(center): sube de más")
-                    XCTAssertLessThanOrEqual(rect.maxY, window.size.height - player.controlsReserve + 0.5, "\(window.name) \(aspect): tapa los controles")
+                    XCTAssertLessThanOrEqual(rect.maxY, center < 0 ? window.size.height - player.controlsReserve + 0.5 : window.size.height + 0.5, "\(window.name) \(aspect): tapa los controles al abrir o sale de la pantalla")
                     XCTAssertEqual(rect.width, window.size.width, "\(window.name): el video va de orilla a orilla")
                 }
             }

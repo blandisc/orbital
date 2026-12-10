@@ -336,9 +336,6 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         /// «magic» de SF Symbols y la insignia da un salto corto con rebote (`speedLockPop`). Interrumpible: si sueltas a medias,
         /// el resorte regresa desde donde va. Con «Reducir movimiento», solo un fundido del símbolo y nada se mueve.
         static func lockOpen(_ reduce: Bool) -> Animation? { reduce ? nil : .spring(duration: DesignTokens.Motion.base, bounce: DS.PlayerPanel.speedLockPop) }
-        /// El «2×» vuelve justo después de que el candado se abrió (espera lo que tarda `lockOpen`); con «Reducir movimiento»,
-        /// un fundido corto sin espera.
-        static func lockFollow(_ reduce: Bool) -> Animation { reduce ? .easeOut(duration: DesignTokens.Motion.fast) : .easeOut(duration: DesignTokens.Motion.fast).delay(DesignTokens.Motion.fast) }
         static func lockSymbol(_ reduce: Bool) -> ContentTransition { reduce ? .opacity : .symbolEffect(.replace.magic(fallback: .replace.downUp.byLayer)) }
         static func tint(_ reduce: Bool) -> Animation? { reduce ? nil : .easeInOut(duration: DesignTokens.Motion.tint) }
         /// AV1: el ícono de un aviso salta y la cápsula crece desde él, con rebote (los avisos ya no se piden sin «Reducir

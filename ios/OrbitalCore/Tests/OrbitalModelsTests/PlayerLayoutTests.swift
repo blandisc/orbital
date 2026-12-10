@@ -16,7 +16,8 @@ final class PlayerLayoutTests: XCTestCase {
                 for center in [-1.0, 0, 0.3, 0.6, 1] {
                     let rect = layout.portraitRect(in: phone.portrait, center: center, aspect: aspect)
                     XCTAssertGreaterThanOrEqual(rect.minY, 0, "\(phone.name) \(aspect) \(center)")
-                    XCTAssertLessThanOrEqual(rect.maxY, phone.portrait.height - layout.controlsReserve + 0.5, "\(phone.name) \(aspect) \(center)")
+                    // Al abrir deja el lugar de los controles; arrastrado, baja hasta la orilla (10 dic 2026), nunca fuera.
+                    XCTAssertLessThanOrEqual(rect.maxY, center < 0 ? phone.portrait.height - layout.controlsReserve + 0.5 : phone.portrait.height + 0.5, "\(phone.name) \(aspect) \(center)")
                     XCTAssertEqual(rect.width, phone.portrait.width)
                 }
             }

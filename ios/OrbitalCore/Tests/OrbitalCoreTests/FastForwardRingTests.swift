@@ -27,16 +27,20 @@ final class FastForwardRingTests: XCTestCase {
         let start = try XCTUnwrap(indicators.range(of: "struct DSSpeedPill"))
         let end = try XCTUnwrap(indicators.range(of: "/// Un aviso breve", range: start.upperBound..<indicators.endIndex))
         let pill = String(indicators[start.lowerBound..<end.lowerBound])
-        for needed in ["GlassEffectContainer", ".glassEffect(", "glassEffectID(\"pill\"", "SpeedLockBadge(", "DS.Motion.badgeIn", "DS.Motion.speedMorph"] {
-            XCTAssertTrue(pill.contains(needed), "el aviso del ×2 es vidrio nativo que se parte y se junta: falta \(needed)")
+        // Un solo elemento (Fernando, 10 dic 2026): una cápsula de vidrio que se llena por dentro y se estira para el candado;
+        // nada de una insignia aparte que se parte del vidrio.
+        for needed in [".glassEffect(", "SpeedLock(", "keyframeAnimator", "DS.Motion.speedMorph"] {
+            XCTAssertTrue(pill.contains(needed), "el aviso del ×2 es una sola cápsula de vidrio con el candado adentro: falta \(needed)")
         }
+        XCTAssertEqual(pill.components(separatedBy: ".glassEffect(").count - 1, 1, "un solo vidrio: el candado va dentro de la cápsula")
+        XCTAssertFalse(pill.contains("GlassEffectContainer") || pill.contains("glassEffectID"), "no se parte en dos vidrios")
         for forbidden in [".blur(", "Material", "UIVisualEffectView", ".ultraThin", ".thin"] {
             XCTAssertFalse(pill.contains(forbidden), "nada de desenfoque a mano en el aviso del ×2: \(forbidden)")
         }
         // El candado y el anillo se ven sobre video claro y oscuro (Fer, 3201: candado blanco sobre vidrio blanco): turquesa
         // de la marca sobre vidrio oscuro, nunca el papel (`DS.accent` es blanco en oscuro), y con ≥ 3:1 de contraste.
         XCTAssertFalse(pill.contains("DS.accent"), "el anillo y el candado del ×2 son turquesa, no el color de acento (blanco)")
-        XCTAssertTrue(pill.contains("foregroundStyle(DS.live)") && pill.contains("CapsuleHalfPerimeter"), "candado turquesa y anillo desde arriba hacia los dos lados")
+        XCTAssertTrue(pill.contains("foregroundStyle(DS.live)") && pill.contains("DS.live.opacity(DS.PlayerPanel.speedLiquidTop)"), "candado turquesa y el líquido turquesa traslúcido que llena la cápsula")
         let glyph = try XCTUnwrap(DesignTokens.palette["teal-300"]), glass = try XCTUnwrap(DesignTokens.palette["ink-1000"])
         XCTAssertGreaterThanOrEqual(DesignTokens.contrast(glyph, glass), 3, "el candado se lee sobre el vidrio oscuro")
         let motion = try read("Design/Tokens.swift")
@@ -60,7 +64,7 @@ final class FastForwardRingTests: XCTestCase {
         let start = try XCTUnwrap(indicators.range(of: "struct DSSpeedPill"))
         let end = try XCTUnwrap(indicators.range(of: "/// Un aviso breve", range: start.upperBound..<indicators.endIndex))
         let badge = String(indicators[start.lowerBound..<end.lowerBound])
-        for needed in ["DS.Motion.lockSymbol(reduceMotion)", "DS.Motion.lockOpen(reduceMotion)", "unlocking && !reduceMotion", "lock.open.fill", "DS.Motion.lockFollow(reduceMotion)"] {
+        for needed in ["DS.Motion.lockSymbol(reduceMotion)", "DS.Motion.lockOpen(reduceMotion)", "if reduceMotion", "lock.open.fill", "SpeedLockKeys"] {
             XCTAssertTrue(badge.contains(needed), "el candado del ×2 se abre con tokens y respeta Reducir movimiento: falta \(needed)")
         }
         XCTAssertFalse(badge.contains("Haptic") || badge.contains("sensoryFeedback"), "el candado no vibra mientras ves")

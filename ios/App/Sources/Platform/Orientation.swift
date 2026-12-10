@@ -169,8 +169,19 @@ enum ScreenBrightness {
     static let isAdjustable = ThisDevice.hasTouchScreenControls
     /// La pantalla de la ventana de la app (`UIScreen.main` quedó en desuso en iOS 26).
     private static var screen: UIScreen? { AppWindows.scene?.screen }
-    static var value: Double {
-        get { Double(screen?.brightness ?? 1) }
-        set { if isAdjustable { screen?.brightness = CGFloat(newValue) } }
+    /// Lo que pusimos nosotros y cuándo. iOS anima el cambio de brillo y, mientras anima (o mientras el brillo automático
+    /// lo corrige), `UIScreen.brightness` devuelve un valor de en medio: al apoyar el dedo otra vez, el gesto arrancaba de
+    /// ese valor y el brillo brincaba o no bajaba (Fernando, 10 dic 2026: «cuando bajo el brillo de repente no lo baja bien»).
+    @MainActor private static var lastSet: (value: Double, at: Date)?
+    @MainActor static var value: Double {
+        get {
+            if let lastSet, Date().timeIntervalSince(lastSet.at) < DS.Gesture.brightnessTrustWindow { return lastSet.value }
+            return Double(screen?.brightness ?? 1)
+        }
+        set {
+            guard isAdjustable else { return }
+            lastSet = (newValue, Date())
+            screen?.brightness = CGFloat(newValue)
+        }
     }
 }

@@ -124,4 +124,11 @@ final class PlayerGesturesTests: XCTestCase {
         XCTAssertEqual(PlayerGestures.verticalTravel(videoHeight: 60, screenHeight: 850, share: 0.5, minimum: 120), 120, "nunca menos del mínimo")
         XCTAssertEqual(PlayerGestures.verticalValue(start: 0, dragHeight: -220, travel: 220), 1, accuracy: 1e-9, "recorrer el video entero: al máximo")
     }
+
+    /// El brillo baja más que el mínimo del sistema (10 dic 2026): con `lower` negativo sigue bajando hasta ahí, nunca más.
+    func testBrightnessGoesBelowTheSystemMinimum() {
+        XCTAssertEqual(PlayerGestures.verticalValue(start: 0, dragHeight: 400, travel: 800, lower: -0.7), -0.5, accuracy: 1e-9)
+        XCTAssertEqual(PlayerGestures.verticalValue(start: 0, dragHeight: 4000, travel: 800, lower: -0.7), -0.7, accuracy: 1e-9)
+        XCTAssertEqual(PlayerGestures.verticalValue(start: 0, dragHeight: 400, travel: 800), 0, accuracy: 1e-9, "el volumen no baja de 0")
+    }
 }

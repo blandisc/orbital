@@ -132,42 +132,47 @@ struct DSSeekBubble: View {
     }
 }
 
-/// El aviso del ×2, como el de X (3 dic 2026): solo «2×» y el candado, sin flechas de adelantar (Fer, 6 dic 2026); mientras
-/// mantienes, el anillo se llena al mover el dedo y, lleno, sale el candado: el ×2 quedó fijo. Fijo y manteniendo, el candado
-/// se abre y el anillo se vacía hasta quitarlo. Fijo, tocar el aviso lo quita.
+/// El aviso del ×2 (Fernando, 10 dic 2026: «que sea un solo elemento… un pill que se expande un poquito, no que sean dos
+/// separados»; «deja el acento de color, pero hazlo más liquid glass»). Una sola cápsula de vidrio:
+/// - mientras mantienes y mueves el dedo, se llena por dentro de izquierda a derecha, como un líquido turquesa traslúcido;
+/// - llena, la cápsula se estira un poco y el candado entra adentro, animado cuadro por cuadro (`SpeedLock`);
+/// - fijo y manteniendo, el candado se abre, el líquido se vacía y el candado se va; queda solo «2×» mientras sigue el dedo
+///   y al soltar se va todo. Fijo, tocar el aviso lo quita.
 struct DSSpeedPill: View {
-    /// Se quedó fijo en ×2 (el círculo se llenó).
+    /// Se quedó fijo en ×2 (se llenó).
     var locked = false
-    /// Mientras mantienes: cuánto lleva lleno el círculo (0…1), al fijar o al quitar.
+    /// Mientras mantienes: cuánto lleva lleno (0…1), al fijar o al quitar.
     var progress: Double = 0
     /// El dedo sigue puesto.
     var holding = false
-    /// Ya estaba fijo y pusiste el dedo para quitarlo: el candado se abre. (Al fijarlo el dedo sigue puesto, pero el candado
-    /// llega cerrado: por eso no basta con `holding`.)
+    /// Ya estaba fijo y pusiste el dedo para quitarlo: el candado se abre y el líquido se vacía.
     var unlocking = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var glass
 
-    /// Vidrio nativo de iOS 26+ (X2-A, 4 dic 2026; pulido 5 dic): una cápsula con ícono y «2×», el anillo turquesa por su orilla
-    /// (se llena al deslizar, se vacía al quitar) y, al fijarse, el candado sale de la cápsula como una insignia de vidrio
-    /// aparte (`glassEffectID`: se parte y se junta, no se cambia una vista por otra). La cápsula no se mueve nunca: la
-    /// insignia tiene su lugar reservado a cada lado.
+    /// Lo lleno: todo cuando quedó fijo; si no, lo que lleva el dedo (o lo que queda al vaciarse).
+    private var level: Double { locked && !unlocking ? 1 : min(1, max(0, progress)) }
+
     var body: some View {
-        GlassEffectContainer(spacing: DS.Space.s2) {
-            HStack(spacing: DS.Space.s2) {
-                Color.clear.frame(width: DS.PlayerPanel.speedBadge, height: DS.PlayerPanel.speedBadge)   // contrapeso: la cápsula queda al centro
-                capsule
-                ZStack {
-                    Color.clear
-                    if locked {
-                        SpeedLockBadge(unlocking: unlocking)
-                            .transition(SpeedLockBadge.transition(reduceMotion))
-                    }
-                }
-                .frame(width: DS.PlayerPanel.speedBadge, height: DS.PlayerPanel.speedBadge)
+        HStack(spacing: DS.Space.s2) {
+            Text(verbatim: "2×").font(DS.TextRecipe.cardTitle.font).monospacedDigit().foregroundStyle(DS.text)
+            if locked {
+                SpeedLock(unlocking: unlocking)
+                    .transition(reduceMotion ? .opacity : .scale(scale: DS.PlayerPanel.speedLockBirth, anchor: .leading).combined(with: .opacity))
             }
         }
+        .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s2)
+        .background(alignment: .leading) {
+            // El líquido: un degradado turquesa traslúcido (el vidrio se sigue viendo a través), con su orilla redonda.
+            GeometryReader { box in
+                LinearGradient(colors: [DS.live.opacity(DS.PlayerPanel.speedLiquidTop), DS.live.opacity(DS.PlayerPanel.speedLiquidBottom)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(width: box.size.width * level)
+                    .clipShape(Capsule())
+            }
+            .clipShape(Capsule())
+        }
+        .glassEffect(.regular.tint(DS.scrimStrong).interactive(locked && !holding), in: Capsule())
         .animation(DS.Motion.speedMorph(reduceMotion), value: locked)
         .environment(\.colorScheme, .dark)   // vidrio oscuro siempre: sobre una escena clara el blanco se perdía (crítica del 3 dic)
         .accessibilityElement(children: .ignore)
@@ -176,100 +181,77 @@ struct DSSpeedPill: View {
         .accessibilityHint(locked && !holding ? Text("Toca para volver a la velocidad normal") : Text(verbatim: ""))
         .accessibilityIdentifier(locked ? "speed-pill-locked" : "speed-pill")
     }
-
-    private var capsule: some View {
-        Text(verbatim: "2×").font(DS.TextRecipe.cardTitle.font).monospacedDigit()
-        .foregroundStyle(DS.text)
-        // Al poner el dedo con el ×2 fijo, el «2×» se aparta y vuelve justo después de que el candado se abrió: primero se
-        // ve el candado abrirse, luego qué velocidad quitarás. Solo cuando ya estaba fijo (al fijar no parpadea).
-        .id(unlocking)
-        .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: reduceMotion ? 1 : DS.PlayerPanel.speedFollowScale))
-            .animation(DS.Motion.lockFollow(reduceMotion)), removal: .opacity.animation(DS.Motion.fast(reduceMotion))))
-        .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s2)
-        .glassEffect(.regular.tint(DS.scrimStrong).interactive(locked && !holding), in: Capsule())
-        .glassEffectID("pill", in: glass)
-        .overlay {
-            // El anillo está desde el primer cuadro con la cápsula. Parte del centro de arriba y crece hacia los dos lados a la
-            // vez, así el dedo lo llena parejo sin importar si deslizas hacia arriba o hacia abajo. Sigue al dedo sin
-            // suavizado (la cápsula no anima `progress`); al soltar antes del candado se rebobina rápido.
-            if holding || (!locked && progress > 0) {
-                ZStack {
-                    Capsule().stroke(DS.textFaint.opacity(DS.PlayerPanel.speedTrack), lineWidth: DS.PlayerPanel.speedRingWidth)
-                    ForEach([false, true], id: \.self) { mirrored in
-                        CapsuleHalfPerimeter().trim(from: 0, to: min(1, max(0, progress)))
-                            .stroke(DS.live, style: StrokeStyle(lineWidth: DS.PlayerPanel.speedRingWidth, lineCap: .round))
-                            .scaleEffect(x: mirrored ? -1 : 1, anchor: .center)
-                    }
-                }
-                .shadow(color: DS.live, radius: DS.PlayerPanel.speedRingGlow)
-                .transition(.identity)
-            }
-        }
-    }
 }
 
-/// La insignia del candado del ×2 (pulida cuadro por cuadro, 9 dic 2026): ya no se parte del vidrio de la cápsula (dejaba una
-/// mancha al nacer y un aro vacío flotando al irse). Nace pegada al «2×» y crece hacia afuera con rebote; el aro se dibuja de
-/// arriba hacia los dos lados, como el anillo de la cápsula que acaba de llenarse; el candado cae un instante después con
-/// un golpe. Al quitarlo, el arco se abre con un giro breve y la insignia se recoge hacia el «2×», aro incluido.
-struct SpeedLockBadge: View {
+/// El candado dentro del aviso del ×2, animado cuadro por cuadro (10 dic 2026), como lo haría un animador:
+/// - al fijarse, entra abierto desde arriba y chico, se estira al caer (anticipación), aplasta al tocar fondo, el arco se
+///   cierra con un clic justo en el golpe y se asienta con un rebote corto;
+/// - al quitarlo, se inclina hacia atrás, el arco salta abierto y el cuerpo se levanta un poco, como al girar una llave.
+/// Con «Reducir movimiento», solo cambia el símbolo con un fundido.
+struct SpeedLock: View {
     var unlocking: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var drawn = false
-    @State private var landed = false
+    @State private var closed = false
+    @State private var landing = 0
 
-    static func transition(_ reduce: Bool) -> AnyTransition {
-        guard !reduce else { return .opacity }
-        return .asymmetric(
-            insertion: .scale(scale: DS.PlayerPanel.speedBadgeBirth, anchor: .leading).combined(with: .opacity)
-                .animation(DS.Motion.badgeIn),
-            removal: .scale(scale: DS.PlayerPanel.speedBadgeBirth, anchor: .leading).combined(with: .opacity)
-                .combined(with: .offset(x: -DS.Space.s2))
-                .animation(DS.Motion.badgeOut))
-    }
+    struct Pose { var scaleX: CGFloat = 1, scaleY: CGFloat = 1, y: CGFloat = 0, tilt: Double = 0, opacity: Double = 1 }
 
     var body: some View {
-        ZStack {
-            ForEach([false, true], id: \.self) { mirrored in
-                Circle().trim(from: 0, to: drawn ? 0.5 : 0)
-                    .stroke(DS.live, style: StrokeStyle(lineWidth: DS.PlayerPanel.speedRingWidth, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .scaleEffect(x: mirrored ? -1 : 1)
+        Image(systemName: unlocking || !closed ? "lock.open.fill" : "lock.fill")
+            .font(DS.TextRecipe.label.font).foregroundStyle(DS.live)
+            .contentTransition(DS.Motion.lockSymbol(reduceMotion))
+            .keyframeAnimator(initialValue: Pose(scaleX: SpeedLockKeys.birth, scaleY: SpeedLockKeys.birth, y: -SpeedLockKeys.drop, opacity: 0), trigger: landing) { content, pose in
+                content.scaleEffect(x: pose.scaleX, y: pose.scaleY, anchor: .bottom).offset(y: pose.y)
+                    .rotationEffect(.degrees(pose.tilt), anchor: .bottom).opacity(pose.opacity)
+            } keyframes: { _ in
+                if reduceMotion {
+                    KeyframeTrack(\.opacity) { LinearKeyframe(1, duration: SpeedLockKeys.settle) }
+                    KeyframeTrack(\.scaleX) { LinearKeyframe(1, duration: 0) }
+                    KeyframeTrack(\.scaleY) { LinearKeyframe(1, duration: 0) }
+                    KeyframeTrack(\.y) { LinearKeyframe(0, duration: 0) }
+                } else if unlocking {
+                    // Girar la llave: se inclina, se levanta y se agranda un poco; queda así hasta que se va.
+                    KeyframeTrack(\.tilt) { SpringKeyframe(SpeedLockKeys.unlockTilt, duration: SpeedLockKeys.fall); SpringKeyframe(SpeedLockKeys.unlockTilt * SpeedLockKeys.unlockRest, duration: SpeedLockKeys.settle) }
+                    KeyframeTrack(\.y) { SpringKeyframe(-SpeedLockKeys.unlockLift, duration: SpeedLockKeys.fall) }
+                    KeyframeTrack(\.scaleX) { SpringKeyframe(SpeedLockKeys.unlockScale, duration: SpeedLockKeys.fall) }
+                    KeyframeTrack(\.scaleY) { SpringKeyframe(SpeedLockKeys.unlockScale, duration: SpeedLockKeys.fall) }
+                    KeyframeTrack(\.opacity) { LinearKeyframe(1, duration: 0) }
+                } else {
+                    // Entrar: cae estirado, aplasta al tocar, rebota y se asienta.
+                    KeyframeTrack(\.opacity) { LinearKeyframe(1, duration: SpeedLockKeys.fall * SpeedLockKeys.fadeShare) }
+                    KeyframeTrack(\.y) {
+                        CubicKeyframe(0, duration: SpeedLockKeys.fall)
+                        CubicKeyframe(-SpeedLockKeys.bounce, duration: SpeedLockKeys.squash)
+                        SpringKeyframe(0, duration: SpeedLockKeys.settle)
+                    }
+                    KeyframeTrack(\.scaleY) {
+                        CubicKeyframe(SpeedLockKeys.stretch, duration: SpeedLockKeys.fall)
+                        CubicKeyframe(SpeedLockKeys.squashY, duration: SpeedLockKeys.squash)
+                        SpringKeyframe(1, duration: SpeedLockKeys.settle)
+                    }
+                    KeyframeTrack(\.scaleX) {
+                        CubicKeyframe(1 / SpeedLockKeys.stretch, duration: SpeedLockKeys.fall)
+                        CubicKeyframe(1 / SpeedLockKeys.squashY, duration: SpeedLockKeys.squash)
+                        SpringKeyframe(1, duration: SpeedLockKeys.settle)
+                    }
+                    KeyframeTrack(\.tilt) {
+                        CubicKeyframe(-SpeedLockKeys.wobble, duration: SpeedLockKeys.fall)
+                        CubicKeyframe(SpeedLockKeys.wobble * SpeedLockKeys.unlockRest, duration: SpeedLockKeys.squash)
+                        SpringKeyframe(0, duration: SpeedLockKeys.settle)
+                    }
+                }
             }
-            .shadow(color: DS.live.opacity(drawn ? 0 : 0.8), radius: DS.PlayerPanel.speedRingGlow * 4)
-            Image(systemName: unlocking ? "lock.open.fill" : "lock.fill").font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.live)
-                .contentTransition(DS.Motion.lockSymbol(reduceMotion))
-                .rotationEffect(.degrees(unlocking && !reduceMotion ? DS.PlayerPanel.speedLockTilt : 0), anchor: .bottom)
-                .scaleEffect(landed ? (unlocking && !reduceMotion ? DS.PlayerPanel.speedLockOpenScale : 1) : DS.PlayerPanel.speedLockDrop)
-                .opacity(landed ? 1 : 0)
-                .offset(y: landed ? 0 : -DS.Space.s1)
-                .animation(DS.Motion.lockOpen(reduceMotion), value: unlocking)
-        }
-        .frame(width: DS.PlayerPanel.speedBadge, height: DS.PlayerPanel.speedBadge)
-        .glassEffect(.regular.tint(DS.scrimStrong), in: Circle())
-        .task {
-            // Si vuelve a salir para quitarlo (el aviso se había ido), el candado ya estaba puesto: no repite su entrada.
-            guard !reduceMotion, !unlocking else { drawn = true; landed = true; return }
-            await Task.yield()   // que la insignia exista antes de dibujar
-            withAnimation(DS.Motion.ringDraw) { drawn = true }
-            _ = await Task.nap(for: .seconds(DesignTokens.Motion.fast * 0.6))
-            withAnimation(DS.Motion.lockLand) { landed = true }
-        }
+            .animation(DS.Motion.lockOpen(reduceMotion), value: unlocking)
+            .task {
+                landing += 1
+                // El arco se cierra justo cuando el candado toca fondo (el golpe); con «Reducir movimiento», enseguida.
+                if !reduceMotion, !unlocking { _ = await Task.nap(for: .seconds(SpeedLockKeys.fall)) }
+                closed = true
+            }
+            .onChange(of: unlocking) { landing += 1 }
     }
-}
 
-/// La mitad derecha del contorno de una cápsula, del centro de arriba al centro de abajo (por la derecha). Dos copias, una
-/// espejada, dan el contorno entero desde arriba; cada una con `trim(0, p)` llena `p` de su mitad, o sea que con p = 1 cierra.
-struct CapsuleHalfPerimeter: Shape {
-    func path(in rect: CGRect) -> Path {
-        let r = rect.height / 2
-        var path = Path()
-        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX - r, y: rect.minY))
-        path.addArc(center: CGPoint(x: rect.maxX - r, y: rect.midY), radius: r, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
-        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
-        return path
-    }
+    private typealias SpeedLockKeys = DS.PlayerPanel.SpeedLockKeys
 }
 
 /// Un aviso breve en una cápsula de vidrio (p. ej. el modo de zoom del reproductor al cambiarlo).

@@ -47,9 +47,10 @@ public enum PlayerGestures {
     /// siempre del valor que tenía al empezar el arrastre, no del centro de la pantalla. `travel` lo decide la pantalla
     /// (`verticalTravel`): antes era toda la altura del teléfono y en vertical, con el video de 220 puntos, recorrerlo entero
     /// subía «un pedacito».
-    public static func verticalValue(start: Double, dragHeight dy: Double, travel: Double) -> Double {
+    /// `lower`: lo más bajo (el brillo baja de 0, la capa negra sobre el video).
+    public static func verticalValue(start: Double, dragHeight dy: Double, travel: Double, lower: Double = 0) -> Double {
         guard travel > 0 else { return start }
-        return max(0, min(1, start - dy / travel))
+        return max(lower, min(1, start - dy / travel))
     }
 
     /// Cuánto hay que arrastrar para ir de 0 a 1: el alto del video, y nunca más que `share` de la pantalla (en horizontal el

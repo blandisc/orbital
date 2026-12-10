@@ -34,6 +34,10 @@ extension DS {
         static let axisThreshold = CGFloat(DesignTokens.Gesture.axisThreshold)
         /// Brillo y volumen: el recorrido de 0 a 1 es el alto del video, con tope de esta parte de la pantalla y este mínimo (`PlayerGestures.verticalTravel`).
         static let verticalTravelShare: Double = 0.5, verticalTravelMin: Double = 120
+        /// Cuánto tiempo el brillo que pusimos vale más que el que lee iOS (que anima el cambio): segundos.
+        static let brightnessTrustWindow: TimeInterval = 10
+        /// Lo más oscuro por debajo del brillo mínimo del sistema: la opacidad de la capa negra sobre el video.
+        static let extraDimMax: Double = 0.7
         /// La onda del doble toque: la media luna sale de la orilla y ocupa este tanto del alto del video.
         static let rippleHeight: CGFloat = 1.5
         static let indicatorBarHeight: CGFloat = 120
@@ -178,15 +182,18 @@ extension DS {
         static let menuWidth: CGFloat = 272
         /// «Siguiente episodio»: el ancho de la imagen del episodio y el anillo de la cuenta atrás en «Ver ahora».
         static let upNextThumb: CGFloat = 96, ring: CGFloat = 22, ringWidth: CGFloat = 2.5
-        /// El anillo del ×2 por la orilla de la cápsula (X2-A, 4 dic 2026): más grueso y con brillo para que se note bajo el dedo;
-        /// el candado entra con un pequeño rebote al fijarse.
-        static let speedRingWidth: CGFloat = 1.5, speedRingGlow: CGFloat = 1, speedTrack: Double = 0.5,   // más sutil (Fernando, 4 dic 2026)
-             speedLockPop: Double = 0.25,
-             /// Cuánto crece la insignia mientras el candado se abre (vuelve a 1 al soltar o al quitarse el ×2).
-             speedLockOpenScale: CGFloat = 1.08, speedLockTilt: Double = -12, speedLockDrop: CGFloat = 1.35, speedBadgeBirth: CGFloat = 0.3, lockLandBounce: Double = 0.4, speedFollowScale: CGFloat = 0.96
-        /// La insignia del candado: un círculo de vidrio aparte que sale de la cápsula al fijarse (se funde de vuelta al quitarlo);
-        /// su tinte turquesa; cuánto crece la cápsula al aparecer (sale de arriba) y el aire que separa la insignia.
-        static let speedBadge: CGFloat = 36, speedAppearScale: CGFloat = 0.82, speedAppearDrop: CGFloat = 10
+        /// El aviso del ×2 (10 dic 2026): el líquido turquesa que lo llena (arriba más claro, abajo más hondo: vidrio, no pintura),
+        /// lo chico que nace el candado adentro y cuánto rebota la cápsula al estirarse. El aviso cae un poco al aparecer.
+        static let speedLiquidTop: Double = 0.22, speedLiquidBottom: Double = 0.42, speedLockBirth: CGFloat = 0.2,
+             speedLockPop: Double = 0.25, lockLandBounce: Double = 0.4
+        static let speedAppearScale: CGFloat = 0.82, speedAppearDrop: CGFloat = 10
+        /// El candado del ×2, cuadro por cuadro: cuánto tarda en caer, en aplastarse y en asentarse (s); cuánto se estira al caer
+        /// y se aplasta al tocar; desde qué tan arriba y qué tan chico entra; el rebote, el bamboleo y el giro de la llave.
+        enum SpeedLockKeys {
+            static let fall: TimeInterval = 0.16, squash: TimeInterval = 0.08, settle: TimeInterval = 0.22, fadeShare = 0.6
+            static let stretch: CGFloat = 1.18, squashY: CGFloat = 0.84, birth: CGFloat = 0.35, drop: CGFloat = 7, bounce: CGFloat = 1.5
+            static let wobble: Double = 8, unlockTilt: Double = -16, unlockRest: Double = 0.6, unlockLift: CGFloat = 1.5, unlockScale: CGFloat = 1.1
+        }
         /// El degradado oscuro de arriba (detrás del nombre y el episodio), para leerlos sobre un video claro.
         static let topScrimHeight: CGFloat = 170
         /// El cuadro que se guarda al irse a segundo plano (para tenerlo a la vista al volver): lo más grande que se guarda.
@@ -341,12 +348,6 @@ extension DS {
 }
 
 extension DS.Motion {
-    /// La insignia del candado del ×2 (9 dic 2026): nace con rebote y se recoge rápido hacia el «2×»; el aro se dibuja
-    /// suave y el candado cae con un rebote más vivo.
-    static let badgeIn = Animation.spring(duration: DesignTokens.Motion.base, bounce: DS.PlayerPanel.speedLockPop)
-    static let badgeOut = Animation.easeIn(duration: DesignTokens.Motion.fast)
-    static let ringDraw = Animation.easeOut(duration: DesignTokens.Motion.base)
-    static let lockLand = Animation.spring(duration: DesignTokens.Motion.base, bounce: DS.PlayerPanel.lockLandBounce)
     /// El aviso de pantalla bloqueada: el texto se va primero y la cápsula se cierra un instante después; al desbloquear,
     /// un salto corto.
     static let noticeTextOut = Animation.easeOut(duration: DesignTokens.Motion.fast * 0.7)
