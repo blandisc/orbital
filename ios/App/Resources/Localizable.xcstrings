@@ -747,9 +747,63 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · %@ · doesn't fit on your iPhone"
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · %@ · doesn't fit on your iPad"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · %@ · doesn't fit on your iPhone"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · %@ · doesn't fit on your Mac"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · %@ · doesn't fit on your iPhone"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · %@ · no cabe en tu iPad"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · %@ · no cabe en tu iPhone"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · %@ · no cabe en tu Mac"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · %@ · no cabe en tu iPhone"
+                }
+              }
+            }
           }
         }
       }
@@ -908,9 +962,63 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · doesn't fit on your iPhone"
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · doesn't fit on your iPad"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · doesn't fit on your iPhone"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · doesn't fit on your Mac"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · doesn't fit on your iPhone"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · no cabe en tu iPad"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · no cabe en tu iPhone"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · no cabe en tu Mac"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ · no cabe en tu iPhone"
+                }
+              }
+            }
           }
         }
       }
@@ -25484,9 +25592,63 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It doesn't fit on your iPhone"
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It doesn't fit on your iPad"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It doesn't fit on your iPhone"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It doesn't fit on your Mac"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It doesn't fit on your iPhone"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No cabe en tu iPad"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No cabe en tu iPhone"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No cabe en tu Mac"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No cabe en tu iPhone"
+                }
+              }
+            }
           }
         }
       }
@@ -25605,9 +25767,63 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It didn't fit on your iPhone: 4 GB short"
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It didn't fit on your iPad: 4 GB short"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It didn't fit on your iPhone: 4 GB short"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It didn't fit on your Mac: 4 GB short"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It didn't fit on your iPhone: 4 GB short"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No cupo en tu iPad: faltan 4 GB"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No cupo en tu iPhone: faltan 4 GB"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No cupo en tu Mac: faltan 4 GB"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No cupo en tu iPhone: faltan 4 GB"
+                }
+              }
+            }
           }
         }
       }
@@ -30154,9 +30370,63 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Private. Without Trakt VIP it's saved only on this iPhone; if you get VIP one day, it moves to your Trakt on its own."
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Private. Without Trakt VIP it's saved only on this iPad; if you get VIP one day, it moves to your Trakt on its own."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Private. Without Trakt VIP it's saved only on this iPhone; if you get VIP one day, it moves to your Trakt on its own."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Private. Without Trakt VIP it's saved only on this Mac; if you get VIP one day, it moves to your Trakt on its own."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Private. Without Trakt VIP it's saved only on this iPhone; if you get VIP one day, it moves to your Trakt on its own."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Privada. Sin Trakt VIP se guarda solo en este iPad; si un día tienes VIP, pasa sola a tu Trakt."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Privada. Sin Trakt VIP se guarda solo en este iPhone; si un día tienes VIP, pasa sola a tu Trakt."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Privada. Sin Trakt VIP se guarda solo en esta Mac; si un día tienes VIP, pasa sola a tu Trakt."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Privada. Sin Trakt VIP se guarda solo en este iPhone; si un día tienes VIP, pasa sola a tu Trakt."
+                }
+              }
+            }
           }
         }
       }
@@ -32792,9 +33062,63 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It comes from %@. It's saved on this iPhone and, if you use iCloud Keychain, your other Apple devices see it too."
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It comes from %@. It's saved on this iPad and, if you use iCloud Keychain, your other Apple devices see it too."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It comes from %@. It's saved on this iPhone and, if you use iCloud Keychain, your other Apple devices see it too."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It comes from %@. It's saved on this Mac and, if you use iCloud Keychain, your other Apple devices see it too."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It comes from %@. It's saved on this iPhone and, if you use iCloud Keychain, your other Apple devices see it too."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sale de %@. Se guarda en este iPad y, si usas el llavero de iCloud, también lo ven tus otros aparatos Apple."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sale de %@. Se guarda en este iPhone y, si usas el llavero de iCloud, también lo ven tus otros aparatos Apple."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sale de %@. Se guarda en esta Mac y, si usas el llavero de iCloud, también lo ven tus otros aparatos Apple."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sale de %@. Se guarda en este iPhone y, si usas el llavero de iCloud, también lo ven tus otros aparatos Apple."
+                }
+              }
+            }
           }
         }
       }
@@ -35432,9 +35756,63 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Without Trakt, your stuff stays on this iPhone. Connect it anytime from Home or Settings."
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Without Trakt, your stuff stays on this iPad. Connect it anytime from Home or Settings."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Without Trakt, your stuff stays on this iPhone. Connect it anytime from Home or Settings."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Without Trakt, your stuff stays on this Mac. Connect it anytime from Home or Settings."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Without Trakt, your stuff stays on this iPhone. Connect it anytime from Home or Settings."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sin Trakt, lo tuyo queda en este iPad. Lo conectas cuando quieras desde Inicio o Ajustes."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sin Trakt, lo tuyo queda en este iPhone. Lo conectas cuando quieras desde Inicio o Ajustes."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sin Trakt, lo tuyo queda en esta Mac. Lo conectas cuando quieras desde Inicio o Ajustes."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sin Trakt, lo tuyo queda en este iPhone. Lo conectas cuando quieras desde Inicio o Ajustes."
+                }
+              }
+            }
           }
         }
       }
@@ -35849,9 +36227,63 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No internet: only what's waiting on this iPhone. The rest of your Trakt shows up when it's back."
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No internet: only what's waiting on this iPad. The rest of your Trakt shows up when it's back."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No internet: only what's waiting on this iPhone. The rest of your Trakt shows up when it's back."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No internet: only what's waiting on this Mac. The rest of your Trakt shows up when it's back."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No internet: only what's waiting on this iPhone. The rest of your Trakt shows up when it's back."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sin internet: solo lo que espera en este iPad. Lo demás de tu Trakt sale cuando vuelva."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sin internet: solo lo que espera en este iPhone. Lo demás de tu Trakt sale cuando vuelva."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sin internet: solo lo que espera en esta Mac. Lo demás de tu Trakt sale cuando vuelva."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sin internet: solo lo que espera en este iPhone. Lo demás de tu Trakt sale cuando vuelva."
+                }
+              }
+            }
           }
         }
       }
@@ -40645,9 +41077,63 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not on this iPhone yet"
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Not on this iPad yet"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Not on this iPhone yet"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Not on this Mac yet"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Not on this iPhone yet"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Todavía no está en este iPad"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Todavía no está en este iPhone"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Todavía no está en esta Mac"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Todavía no está en este iPhone"
+                }
+              }
+            }
           }
         }
       }

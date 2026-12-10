@@ -77,4 +77,34 @@ final class DeviceWordsOnMacTests: XCTestCase {
             }
         }
     }
+
+    /// Un texto que dice «este iPhone» o «tu iPhone» lleva su versión de iPad y de Mac en el catálogo (9 dic 2026: en la Mac el
+    /// reproductor decía «No cabe en tu iPhone»). Solo se quedan sin ella los de juegos y de la TV, que la Mac y el iPad no ven
+    /// (no se conectan a la TV).
+    static let onlyOnThePhone: Set<String> = [
+        "%@ en tu iPhone", "%@ ya está en tu iPhone", "%@, en tu iPhone", "%lld en tu iPhone", "%lld juegos ya están en tu iPhone",
+        "Actualiza Orbital en este iPhone para usar esto.", "Bajar al iPhone",
+        "En este aparato, Orbital no controla la TV. Usa tu iPhone.", "En este iPhone",
+        "En la TV, «Juegos en tu iPhone» dice cómo juntarlos.", "En la TV, «Juegos en tu iPhone» dice cómo.",
+        "En su ficha, «Bajar al iPhone»: tu Mac lo arma y te lo instala. Tu partida se queda en la TV.",
+        "Falta %@ en tu iPhone", "Falta StikDebug en tu iPhone", "Juegos en tu iPhone",
+        "La foto llega la próxima vez que salgas del juego en tu iPhone.",
+        "Se borra la copia de tu OneDrive. El juego se queda en la TV y en tu iPhone. Fuera de casa no se podrá bajar.",
+        "Solo tu iPhone o la TV pueden quitar otro aparato.", "Uno de tu iPhone", "Y tu iPhone ya es el control de tu TV.",
+        "en tu iPhone", "en tu iPhone, revisa tu partida", "síguela en mi iPhone",
+    ]
+
+    func testEveryIPhoneSentenceHasItsMacVersion() throws {
+        let data = try Data(contentsOf: ios.appendingPathComponent("App/Resources/Localizable.xcstrings"))
+        let strings = try XCTUnwrap((try JSONSerialization.jsonObject(with: data) as? [String: Any])?["strings"] as? [String: Any])
+        let mentions = try NSRegularExpression(pattern: "(este|tu|al|del|el|mi) iPhone")
+        var missing: [String] = []
+        for (key, entry) in strings where !Self.onlyOnThePhone.contains(key) && !key.hasPrefix("Instalando en este iPhone") {   // juegos (su clave trae un espacio fijo escrito)
+            guard mentions.firstMatch(in: key, range: NSRange(key.startIndex..., in: key)) != nil else { continue }
+            let es = ((entry as? [String: Any])?["localizations"] as? [String: Any])?["es"] as? [String: Any]
+            let device = (es?["variations"] as? [String: Any])?["device"] as? [String: Any]
+            if device?["mac"] == nil || device?["ipad"] == nil { missing.append(key) }
+        }
+        XCTAssertTrue(missing.isEmpty, "Sin su versión de Mac y de iPad (o, si es de juegos o de la TV, en onlyOnThePhone):\n" + missing.sorted().joined(separator: "\n"))
+    }
 }
