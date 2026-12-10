@@ -148,6 +148,8 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
     enum Opacity {
         static let disabled = DesignTokens.Opacity.disabled, dimmed = 0.6, faint = 0.35, pressed = DesignTokens.Opacity.pressed
         static let selectedFill = 0.12
+        /// El vidrio de la barra de arriba en la Mac: se lee lo que pasa detrás sin que tape las pestañas.
+        static let topGlass = 0.45
     }
 
     // MARK: Espacio y forma

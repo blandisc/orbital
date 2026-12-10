@@ -90,7 +90,7 @@ extension DS {
         static let pointerMoving: Double = 0.15
         /// El tinte del vidrio del renglón de arriba (`macTopGlass`): lo justo para que se lea sobre el fondo oscuro sin volverse
         /// una cápsula sólida.
-        static let topGlassTint = DS.surfaceRaised.opacity(0.45)
+        static let topGlassTint = DS.surfaceRaised.opacity(DS.Opacity.topGlass)
         /// DK (Fernando, 22 nov 2026: «hacer el dock de arriba un poquito más grande»): las pestañas, «Buscar» y tu foto, un
         /// paso más grandes en la Mac y en el iPad ancho (la letra de un nombre en tarjeta y más aire arriba y abajo).
         /// Otro paso el 23 nov 2026 («arriba donde dice Orbital y el dock, un poquito más grande»): la letra de una subsección
