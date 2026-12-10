@@ -204,41 +204,21 @@ struct SpeedLock: View {
                 content.scaleEffect(x: pose.scaleX, y: pose.scaleY, anchor: .bottom).offset(y: pose.y)
                     .rotationEffect(.degrees(pose.tilt), anchor: .bottom).opacity(pose.opacity)
             } keyframes: { _ in
-                if reduceMotion {
-                    KeyframeTrack(\.opacity) { LinearKeyframe(1, duration: SpeedLockKeys.settle) }
-                    KeyframeTrack(\.scaleX) { LinearKeyframe(1, duration: 0) }
-                    KeyframeTrack(\.scaleY) { LinearKeyframe(1, duration: 0) }
-                    KeyframeTrack(\.y) { LinearKeyframe(0, duration: 0) }
-                } else if unlocking {
-                    // Girar la llave: se inclina, se levanta y se agranda un poco; queda así hasta que se va.
-                    KeyframeTrack(\.tilt) { SpringKeyframe(SpeedLockKeys.unlockTilt, duration: SpeedLockKeys.fall); SpringKeyframe(SpeedLockKeys.unlockTilt * SpeedLockKeys.unlockRest, duration: SpeedLockKeys.settle) }
-                    KeyframeTrack(\.y) { SpringKeyframe(-SpeedLockKeys.unlockLift, duration: SpeedLockKeys.fall) }
-                    KeyframeTrack(\.scaleX) { SpringKeyframe(SpeedLockKeys.unlockScale, duration: SpeedLockKeys.fall) }
-                    KeyframeTrack(\.scaleY) { SpringKeyframe(SpeedLockKeys.unlockScale, duration: SpeedLockKeys.fall) }
-                    KeyframeTrack(\.opacity) { LinearKeyframe(1, duration: 0) }
-                } else {
-                    // Entrar: cae estirado, aplasta al tocar, rebota y se asienta.
-                    KeyframeTrack(\.opacity) { LinearKeyframe(1, duration: SpeedLockKeys.fall * SpeedLockKeys.fadeShare) }
-                    KeyframeTrack(\.y) {
-                        CubicKeyframe(0, duration: SpeedLockKeys.fall)
-                        CubicKeyframe(-SpeedLockKeys.bounce, duration: SpeedLockKeys.squash)
-                        SpringKeyframe(0, duration: SpeedLockKeys.settle)
-                    }
-                    KeyframeTrack(\.scaleY) {
-                        CubicKeyframe(SpeedLockKeys.stretch, duration: SpeedLockKeys.fall)
-                        CubicKeyframe(SpeedLockKeys.squashY, duration: SpeedLockKeys.squash)
-                        SpringKeyframe(1, duration: SpeedLockKeys.settle)
-                    }
-                    KeyframeTrack(\.scaleX) {
-                        CubicKeyframe(1 / SpeedLockKeys.stretch, duration: SpeedLockKeys.fall)
-                        CubicKeyframe(1 / SpeedLockKeys.squashY, duration: SpeedLockKeys.squash)
-                        SpringKeyframe(1, duration: SpeedLockKeys.settle)
-                    }
-                    KeyframeTrack(\.tilt) {
-                        CubicKeyframe(-SpeedLockKeys.wobble, duration: SpeedLockKeys.fall)
-                        CubicKeyframe(SpeedLockKeys.wobble * SpeedLockKeys.unlockRest, duration: SpeedLockKeys.squash)
-                        SpringKeyframe(0, duration: SpeedLockKeys.settle)
-                    }
+                // Tres tiempos en cada pista (caer, golpe, asentarse). Lo que cambia según el momento son los valores
+                // (`plan`), no las pistas: el constructor de cuadros no acepta un `if` entre pistas.
+                let p = plan
+                KeyframeTrack(\.opacity) { LinearKeyframe(1, duration: p.fall * SpeedLockKeys.fadeShare) }
+                KeyframeTrack(\.y) {
+                    CubicKeyframe(p.y.0, duration: p.fall); CubicKeyframe(p.y.1, duration: p.squash); SpringKeyframe(p.y.2, duration: p.settle)
+                }
+                KeyframeTrack(\.scaleY) {
+                    CubicKeyframe(p.sy.0, duration: p.fall); CubicKeyframe(p.sy.1, duration: p.squash); SpringKeyframe(p.sy.2, duration: p.settle)
+                }
+                KeyframeTrack(\.scaleX) {
+                    CubicKeyframe(p.sx.0, duration: p.fall); CubicKeyframe(p.sx.1, duration: p.squash); SpringKeyframe(p.sx.2, duration: p.settle)
+                }
+                KeyframeTrack(\.tilt) {
+                    CubicKeyframe(p.tilt.0, duration: p.fall); CubicKeyframe(p.tilt.1, duration: p.squash); SpringKeyframe(p.tilt.2, duration: p.settle)
                 }
             }
             .animation(DS.Motion.lockOpen(reduceMotion), value: unlocking)
@@ -249,6 +229,25 @@ struct SpeedLock: View {
                 closed = true
             }
             .onChange(of: unlocking) { landing += 1 }
+    }
+
+    /// Los valores de cada cuadro: entrar (cae estirado, aplasta al tocar, rebota y se asienta), girar la llave al quitarlo
+    /// (se inclina, se levanta y se agranda un poco) o, con «Reducir movimiento», quedarse quieto en su lugar.
+    private struct Plan {
+        var fall: TimeInterval, squash: TimeInterval, settle: TimeInterval
+        var y: (CGFloat, CGFloat, CGFloat), sy: (CGFloat, CGFloat, CGFloat), sx: (CGFloat, CGFloat, CGFloat), tilt: (Double, Double, Double)
+    }
+    private var plan: Plan {
+        let k = (fall: SpeedLockKeys.fall, squash: SpeedLockKeys.squash, settle: SpeedLockKeys.settle)
+        if reduceMotion { return Plan(fall: k.fall, squash: 0, settle: 0, y: (0, 0, 0), sy: (1, 1, 1), sx: (1, 1, 1), tilt: (0, 0, 0)) }
+        if unlocking {
+            let s = SpeedLockKeys.unlockScale, t = SpeedLockKeys.unlockTilt
+            return Plan(fall: k.fall, squash: k.squash, settle: k.settle, y: (-SpeedLockKeys.unlockLift, -SpeedLockKeys.unlockLift, -SpeedLockKeys.unlockLift),
+                        sy: (s, s, s), sx: (s, s, s), tilt: (t, t * SpeedLockKeys.unlockRest, t * SpeedLockKeys.unlockRest))
+        }
+        return Plan(fall: k.fall, squash: k.squash, settle: k.settle, y: (0, -SpeedLockKeys.bounce, 0),
+                    sy: (SpeedLockKeys.stretch, SpeedLockKeys.squashY, 1), sx: (1 / SpeedLockKeys.stretch, 1 / SpeedLockKeys.squashY, 1),
+                    tilt: (-SpeedLockKeys.wobble, SpeedLockKeys.wobble * SpeedLockKeys.unlockRest, 0))
     }
 
     private typealias SpeedLockKeys = DS.PlayerPanel.SpeedLockKeys
