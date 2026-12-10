@@ -31,59 +31,14 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
     /// Cuántas conexiones a la vez baja un archivo (la prueba de velocidad lo usa).
     static let parts = DownloadPlan.connectionBudget
     /// `Context.layout` del formato nuevo: cada pedazo escribe en su lugar del archivo `.descargando`.
-    static let inPlace = 2
+    static let inPlace = PartedDownload.inPlace
 
-    struct Part: Codable {
-        var start: Int64
-        var end: Int64            // incluido
-        var done = false
-        /// Formato nuevo: cuánto lleva escrito este pedazo en su lugar (el archivo ya mide el total, así que su tamaño no lo
-        /// dice). Se guarda cada poco y al soltar el pedazo; lo que se escribió después de guardarlo se vuelve a bajar.
-        var got: Int64?
-        /// Formato nuevo, en segundo plano: la tarea de este pedazo cubre hasta el pedazo `through` (un rango de varios).
-        var through: Int?
-        var size: Int64 { end - start + 1 }
-    }
+    /// Los pedazos y lo que va de cada descarga viven en `PartedDownload` (OrbitalCore, con pruebas): aquí solo se mueven bytes.
+    typealias Part = PartedDownload.Part
+    typealias Context = PartedDownload.Context
 
-    struct Context: Codable {
-        var file: String            // relativo a `root`: la ruta del contenedor cambia al actualizar la app
-        /// La huella del enlace (`Self.fingerprint`), no el enlace: el de Torrentio lleva tu clave de Real-Debrid adentro y
-        /// esto se guarda en los ajustes de la app (D2, Fase 2). El enlace vive en el llavero (`Downloads`) y en memoria (`links`).
-        var url: String
-        var usedResumeData = false
-        /// La marca de las tareas de ahora (`id#token` o `id#token#pedazo`). Antes las tareas se reconocían solo por `id`, y al
-        /// cambiar una descarga por otra versión la nueva «adoptaba» la vieja que se estaba cancelando y se atoraba.
-        var token: String?
-        /// Por partes: los pedazos, el tamaño total, el enlace ya resuelto (sin pasar por la redirección de Torrentio cada
-        /// vez) y hasta qué pedazo ya se juntó en el video.
-        var parts: [Part]?
-        var total: Int64?
-        /// Solo en memoria (no se guarda): el enlace de Real-Debrid ya resuelto, para no pasar por Torrentio en cada pedazo.
-        var resolved: String?
-        var assembled: Int?
-        /// `nil`: formato viejo (pedazos aparte que se juntan). `inPlace`: en su lugar del archivo `.descargando`.
-        var layout: Int?
-        /// De una pieza por el carril rápido (sin `Range`).
-        var fastSingle: Bool?
-
-        enum CodingKeys: String, CodingKey { case file, url, usedResumeData, token, parts, total, assembled, layout, fastSingle }
-    }
-
-    /// La huella de un enlace: para saber si es el mismo sin guardarlo (ni su clave) en disco.
-    static func fingerprint(_ url: URL) -> String {
-        "sha256:" + SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
-    }
-
-    /// `id#token#pedazo` → (id, token, pedazo). Las tareas de versiones anteriores no traen token.
-    static func parse(_ description: String?) -> (id: String, token: String?, part: Int?)? {
-        guard let description else { return nil }
-        let pieces = description.components(separatedBy: "#")
-        switch pieces.count {
-        case 1: return (description, nil, nil)
-        case 2: return (pieces[0], pieces[1], nil)
-        default: return (pieces[0], pieces[1], Int(pieces[2]))
-        }
-    }
+    static func fingerprint(_ url: URL) -> String { PartedDownload.fingerprint(url) }
+    static func parse(_ description: String?) -> (id: String, token: String?, part: Int?)? { PartedDownload.parse(description) }
 
     /// El contexto de una tarea, solo si es la vigente de esa descarga (no una vieja que se está cancelando).
     func current(_ task: URLSessionTask) -> (id: String, part: Int?, context: Context)? {
@@ -146,14 +101,9 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         }
         (events, continuation) = AsyncStream.makeStream(bufferingPolicy: .unbounded)
         super.init()
-        contexts = (defaults.data(forKey: "orbital.download-contexts").flatMap { try? JSONDecoder().decode([String: Context].self, from: $0) }) ?? [:]
+        contexts = contextStore.load()
         // Lo guardado antes de la Fase 2 traía el enlace tal cual (con tu clave de Real-Debrid): se reescribe con su huella.
-        if contexts.values.contains(where: { !$0.url.hasPrefix("sha256:") }) {
-            for (id, context) in contexts where !context.url.hasPrefix("sha256:") {
-                contexts[id]?.url = URL(string: context.url).map(Self.fingerprint) ?? ""
-            }
-            saveContexts()
-        }
+        if PartedDownload.migrateLinks(&contexts) { saveContexts() }
         let configuration = URLSessionConfiguration.background(withIdentifier: Self.identifier)
         configuration.isDiscretionary = false          // las pides tú: que empiecen ya
         configuration.sessionSendsLaunchEvents = true
@@ -188,7 +138,12 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
     func removeResumeFiles(_ id: String, count: Int) {
         for i in 0..<max(count, Self.legacyParts) { FileManager.default.discard(resumeFile(id, part: i)) }
     }
-    func saveContexts() { defaults.set(try? JSONEncoder().encode(contexts), forKey: "orbital.download-contexts") }
+    /// Si el JSON no se puede armar no se escribe nada (antes se borraba todo lo guardado).
+    func saveContexts() { contextStore.save(contexts) }
+    var contextStore: DownloadContextStore {
+        return KeyValueDownloadContextStore(read: { [self] in defaults.data(forKey: KeyValueDownloadContextStore.key) },
+                                            write: { [self] in defaults.set($0, forKey: KeyValueDownloadContextStore.key) })
+    }
 
     // MARK: DownloadTransport
     func start(id: String, url: URL, resumeFrom: Int64, file: URL) async {
@@ -197,7 +152,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         // Por partes, con el mismo enlace: se retoma (los pedazos vivos se adoptan, los que faltan se piden, y si ya estaban
         // todos, se juntan).
         lock.withLock { links[id] = url }   // en memoria: el de disco es solo su huella
-        if let existing, existing.parts != nil, existing.url == Self.fingerprint(url) {
+        if let existing, PartedDownload.resumesParts(existing, url: url) {
             return startParts(id: id, context: existing, live: tasks)
         }
         // De una pieza: si el sistema siguió bajando con la app cerrada, la tarea viva se adopta.
@@ -210,14 +165,10 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         // (Con pedazos de antes y enlace renovado, aunque ya haya una parte del video juntada en disco: sigue por pedazos.)
         let probed = resumeFrom == 0 || existing?.parts != nil ? await probe(url) : nil
         if let probe = probed, probe.total >= DownloadPlan.fastLaneMinimum {
-            var context = Context(file: relative(file), url: Self.fingerprint(url), token: UUID().uuidString, total: probe.total,
-                                  resolved: probe.resolved.absoluteString, layout: Self.inPlace)
             // Enlace renovado del mismo archivo: los pedazos terminados se quedan (y su formato, viejo o nuevo).
-            if let old = existing?.parts, existing?.total == probe.total {
-                context.parts = old; context.assembled = existing?.assembled; context.layout = existing?.layout
-                if context.layout == Self.inPlace { for i in old.indices { context.parts?[i].through = nil } }
-            } else {
-                context.parts = Self.split(probe.total)
+            let (context, fresh) = PartedDownload.renewed(existing: existing, file: relative(file), url: url, total: probe.total,
+                                                          resolved: probe.resolved, token: UUID().uuidString)
+            if fresh {
                 FileManager.default.discard(partFolder(id))
                 FileManager.default.discard(partial(context))
             }
@@ -248,9 +199,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
     }
 
     /// Los pedazos de un archivo de `total` bytes (formato nuevo): la fila de `DownloadPlan.chunks`.
-    static func split(_ total: Int64) -> [Part] {
-        DownloadPlan.chunks(total: total).map { Part(start: $0.start, end: $0.end, got: 0) }
-    }
+    static func split(_ total: Int64) -> [Part] { PartedDownload.split(total) }
 
     /// Formato nuevo: el archivo `.descargando` existe y mide el total. Si desapareció, lo anotado ya no vale: todo desde cero.
     func preparePartial(_ id: String) -> Context? {
