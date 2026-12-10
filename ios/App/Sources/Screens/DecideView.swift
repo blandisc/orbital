@@ -295,7 +295,7 @@ struct DecideView: View {
     }
 
     private var close: some View {
-        DSIconButton(symbol: "xmark", label: "Cerrar", size: .selector) { dismiss() }   // el mismo círculo que «Filtros» (SZ1: el nativo `large` mide distinto según el iPhone; en el Duo, 47)
+        DSIconButton(symbol: "xmark", label: "Cerrar", size: .selector) { dismiss() }.keyboardShortcut(.cancelAction)   // el mismo círculo que «Filtros» (SZ1: el nativo `large` mide distinto según el iPhone; en el Duo, 47)
             .accessibilityIdentifier("decide-close")
     }
 
@@ -322,6 +322,8 @@ struct DecideView: View {
                                 .animation(chosen ? DS.Motion.grow(reduceMotion) : DS.Motion.fold(reduceMotion), value: chosen)
                         }
                         .buttonStyle(DSPressStyle())
+                        // Con teclado (Mac, iPad): 1, 2 y 3 eligen el cartel (10 dic 2026, común a DM-A/B/C).
+                        .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [])
                         .zIndex(chosen ? 1 : 0)
                         .scaleEffect(leaving ? DS.DecideLive.shuffleFrom : 1, anchor: .bottom)
                         .opacity(leaving ? 0 : 1)
@@ -427,10 +429,12 @@ struct DecideView: View {
                 .contentTransition(.opacity)
             }
             .dsPrimaryButton().dsControlSize(.large)
+            .keyboardShortcut(.defaultAction)   // ↩ ve la elegida
             .accessibilityIdentifier("decide-watch")
             // Lo que se espera se ve en el botón; con una o dos opciones no hay a qué barajar (F4).
             DSIconButton(symbol: DS.Symbol.shuffle, label: "Barajar", steady: true, busy: m.isLoading, kick: shuffles) { shuffle(m) }
                 .disabled(m.isLoading || !m.canShuffle)
+                .keyboardShortcut(.space, modifiers: [])   // espacio: otras tres
                 .accessibilityIdentifier("decide-shuffle")
             DSMoreMenu {
                 Button("No me interesa", systemImage: "hand.thumbsdown", role: .destructive) { remove(m, s, dismissed: true) }
