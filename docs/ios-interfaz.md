@@ -1252,6 +1252,11 @@ Un texto que dice «este iPhone» o «tu iPhone» lleva en el catálogo su versi
 reproductor decía «No cabe en tu iPhone». Solo los de juegos y de la TV se quedan de iPhone (la Mac y el iPad no se conectan a
 la TV). La cuida `DeviceWordsOnMacTests.testEveryIPhoneSentenceHasItsMacVersion`.
 
+### En la Mac nada se ve apretado ni pegado (10 dic 2026)
+
+En la Mac, lo que en el iPhone va en dos renglones por falta de ancho cabe en uno, y toda lista deja aire entre sus grupos
+(el rótulo de uno nunca se pega a la explicación del anterior). La cuida `MacScreensTests`.
+
 ### La pista de un campo se lee (30 nov 2026)
 
 Un campo sobre una tarjeta de Orbital lleva su pista («Tu usuario», «Pega tu clave») en el gris de los textos secundarios, no

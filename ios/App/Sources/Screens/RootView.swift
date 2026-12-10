@@ -151,6 +151,9 @@ struct RootView: View {
             if env.services.orbital.isConfigured { _ = try? await env.services.connectOrbital() }
         }
         .task { env.tvNow.setActive(scenePhase == .active) }
+        // En la Mac, toda lista deja aire entre sus grupos (no solo las del panel de Ajustes): en Real-Debrid y Torrentio el
+        // rótulo del grupo siguiente se pegaba a la explicación del anterior (10 dic 2026).
+        .listSectionSpacing(ThisDevice.isMac ? .custom(DS.Mac.settingsSectionGap) : .default)
         // Tu nube de tus otros aparatos, también al arrancar: en la Mac la app nace ya activa y `onChange(of: scenePhase)` no
         // corre, así que tu TorBox del iPhone no llegaba hasta abrir la página de tu nube (23 nov 2026).
         .task(priority: .utility) { await env.services.refreshSharedDebrid() }
