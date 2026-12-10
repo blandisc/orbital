@@ -223,3 +223,5 @@ cambiar el identificador `macprueba` por el definitivo (App ID de Mac) antes de 
   el acomodo de las filas (`LazyHStack` dentro de la lista): probar filas con `HStack` en la Mac o sin foco en la lista. `Animation Hitches` guarda 6.7 GB y `xctrace export` no lo abre.
 - Lista sin foco (`.focusable(false).focusEffectDisabled()` sobre el `scroller`): 127/43/40, apenas mejor y dentro del ruido;
   no se dejó. Lo que falta medir es el acomodo de las filas (`LazyHStack`) y el vidrio de cada póster por dentro.
+- Filas con `HStack` en lugar de `LazyHStack` (Shelf, Rail, ListEntry, Collections): la app se atora al primer deslizamiento
+  (no termina ni una pasada). Las filas perezosas se quedan; el costo está en cuántas celdas nuevas entran por cuadro.
