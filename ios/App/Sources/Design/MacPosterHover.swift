@@ -145,7 +145,7 @@ private struct PosterQuickActions: View {
     var body: some View {
         VStack(spacing: DS.Space.s2) {
             DSIconButton(symbol: "play.fill", label: "Ver", prominent: true, size: .regular) { quick.play(route) }
-            DSIconButton(symbol: "plus", label: "Guardar en Mi lista", size: .regular) { quick.save(route) }
+            DSIconButton(symbol: DS.Symbol.save, label: "Guardar en Mi lista", size: .regular) { quick.save(route) }
         }
     }
 }

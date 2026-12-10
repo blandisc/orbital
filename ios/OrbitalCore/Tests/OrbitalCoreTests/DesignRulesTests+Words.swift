@@ -69,4 +69,15 @@ extension DesignRulesTests {
         let files = try sources()
         check(hits(#"Button\("(Cancelar|No)", role: \.cancel\) \{\s*\}"#, in: files), "Confirmación con «Cancelar» (di lo que protege: «Dejarlo como está», «Conservar la clave»…)")
     }
+
+    /// VR-A (Fernando, 9 dic 2026): una acción, un verbo y un ícono. Guardar en una lista es «Guardar en…» con el marcador
+    /// (`DS.Symbol.save`), nunca «Agregar a…», la lista de renglones ni el más (que es solo «Nueva lista…»); guardar el momento
+    /// de un juego lleva `DS.Symbol.saveState`, no el marcador; reproducir es «Ver», nunca «Ver ahora».
+    func testOneVerbAndIconPerAction() throws {
+        let files = try sources()
+        var problems = hits(#"(Text|Label|Button|tr)\("(Agregar a [^f]|Agregar a…|Ver ahora|Guardar en una lista)"#, in: files)
+        problems += hits(#""Guardar[^"]*"[^\n]*(systemImage|symbol): *"(plus|list\.bullet)"|(systemImage|symbol): *"plus"[^\n]*"Guardar"#, in: files)
+        problems += hits(#"GamePauseKey\("save"[^\n]*symbol: *"bookmark"#, in: files)
+        check(problems, "Una acción, un verbo y un ícono: «Guardar en…» con DS.Symbol.save, el momento de un juego con DS.Symbol.saveState, «Ver»")
+    }
 }

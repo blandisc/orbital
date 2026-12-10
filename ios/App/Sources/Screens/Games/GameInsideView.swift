@@ -178,7 +178,7 @@ struct GameInsideView: View {
             playing.open.velocidad = fast ? 1 : playing.session.maxSpeed
         })
         // Llena, se avisa antes: guardar borra el más viejo.
-        keys.append(GamePauseKey("save", name: Text("Guardar momento"), symbol: "bookmark",
+        keys.append(GamePauseKey("save", name: Text("Guardar momento"), symbol: DS.Symbol.saveState,
                                  hint: InsideStates.full(moments) ? Text("Reemplaza el más viejo") : nil) { saveMoment() })
         return keys
     }

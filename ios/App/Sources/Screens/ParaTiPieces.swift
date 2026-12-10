@@ -26,7 +26,7 @@ struct SuggestionActions: View {
 
     var body: some View {
         if includeWatch { Button("Ver", systemImage: "play.fill") { Task { await env.play(suggestion) } } }
-        if list == nil { Button("Guardar", systemImage: "plus") { Task { await env.save(suggestion) } } }   // a la lista por omisión (`SaveDestination`)
+        if list == nil { Button("Guardar en Mi lista", systemImage: DS.Symbol.save) { Task { await env.save(suggestion) } } }   // a la lista por omisión (`SaveDestination`)
         Button("Descargar", systemImage: "arrow.down.circle") { Task { await env.download(suggestion) } }
         if env.services.orbital.isConfigured {
             Button("Ver en la TV", systemImage: "tv.and.mediabox") { Task { await env.playOnTV(kind: suggestion.kind, metaID: suggestion.imdb, videoID: env.videoID(for: suggestion), title: suggestion.title) } }

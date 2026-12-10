@@ -146,7 +146,7 @@ struct AddToListSheet: View {
             }
             .readableListWidth()
             .scrollContentBackground(.hidden).background(Backdrop())
-            .dsInlineTitle(Text("Agregar a \(listName)"))
+            .dsInlineTitle(Text("Guardar en \(listName)"))
             .toolbar { ToolbarItem(placement: .confirm) { Button("Listo") { dismiss() } } }
             .task(id: query) {
                 await Task.nap(nanoseconds: DS.Timing.searchDebounce)
@@ -177,7 +177,7 @@ struct AddToListSheet: View {
         .id("\(r.id)-\(version)")
         .accessibilityLabel(Text(verbatim: titleName(r.title, id: r.metaID, kind: r.kind)))
         .accessibilityValue(inList ? Text("En la lista") : Text(""))
-        .accessibilityHint(inList ? Text("Quitar de \(listName)") : Text("Agregar a \(listName)"))
+        .accessibilityHint(inList ? Text("Quitar de \(listName)") : Text("Guardar en \(listName)"))
     }
 
     private func run() async {

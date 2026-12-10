@@ -170,7 +170,7 @@ struct UpNextCard: View {
         Button(action: watchNow) {
             HStack(spacing: DS.Space.s2) {
                 if card.secondsLeft > 0 { countdown }
-                Text("Ver ahora").lineLimit(1).fixedSize()   // sin cortar: si no cabe, van uno bajo el otro
+                Text("Ver").lineLimit(1).fixedSize()   // sin cortar: si no cabe, van uno bajo el otro
             }
             .font(DS.TextRecipe.secondary.font.weight(DS.Weight.strong))
             .frame(maxWidth: .infinity)

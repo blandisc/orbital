@@ -412,7 +412,7 @@ struct GameDetailView: View {
             ActionTileLabel(title: Text("Favorito"), symbol: game.favorite ? "heart.fill" : "heart", active: game.favorite, tint: DS.Favorites.filled)
         }
         .buttonStyle(.plain).frame(maxWidth: .infinity)
-        .accessibilityLabel(game.favorite ? Text("Quitar de Favoritos") : Text("Agregar a Favoritos"))
+        .accessibilityLabel(game.favorite ? Text("Quitar de favoritos") : Text("Agregar a favoritos"))
         .accessibilityIdentifier("game-favorite")
         if game.playable, GameSavesView.ready, game.phoneGame?.partida != nil {
             Button { showsSaves = true } label: { ActionTileLabel(title: Text("Partidas"), symbol: "clock.arrow.circlepath") }

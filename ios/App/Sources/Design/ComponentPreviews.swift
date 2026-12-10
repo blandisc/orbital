@@ -52,7 +52,7 @@ private struct CatalogSample: View {
                     DSToastPill(text: "×3", symbol: "forward.fill")
                 }
                 DSToastPill(text: "Volviste a ese momento", symbol: "arrow.uturn.backward", action: .init(title: "Deshacer") {})
-                GamePause(title: "Pokémon Esmeralda", keys: [GamePauseKey("save", name: Text("Guardar momento"), symbol: "bookmark") {}],
+                GamePause(title: "Pokémon Esmeralda", keys: [GamePauseKey("save", name: Text("Guardar momento"), symbol: DS.Symbol.saveState) {}],
                           resume: {}, back: {}) {
                     GameMomentStrip(moments: [], total: 0, open: { _ in }, delete: { _ in }, save: {}, all: {})
                 } extras: { EmptyView() }
