@@ -309,7 +309,7 @@ struct ScareTimeline: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(DS.fill).frame(height: DS.Remote.timelineBar)
                 Capsule().fill(DS.text).frame(width: x(position), height: DS.Remote.timelineBar)
-                ForEach(Array(scares.enumerated()), id: \.offset) { _, scare in
+                ForEach(scares, id: \.time) { scare in
                     Capsule()
                         .fill(scare.time <= position ? DS.textFaint : (scare.major ? DS.danger : DS.warning))
                         .frame(width: DS.Remote.scareMarkWidth, height: scare.major ? DS.Remote.scareMarkMajor : DS.Remote.scareMark)

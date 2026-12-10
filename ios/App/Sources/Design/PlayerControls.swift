@@ -501,19 +501,19 @@ struct PlayerScrubBar: View {
             let track = active ? DS.PlayerPanel.scrubTrackActive : DS.PlayerPanel.scrubTrack
             ZStack(alignment: .leading) {
                 Capsule().fill(DS.track).frame(height: track)
-                ForEach(Array((active ? marks : []).enumerated()), id: \.offset) { _, mark in
+                ForEach(active ? marks : [], id: \.self) { mark in
                     Rectangle().fill(DS.textFaint)
                         .frame(width: max(0, x(mark.upperBound) - x(mark.lowerBound)), height: track)
                         .offset(x: x(mark.lowerBound))
                 }
                 Capsule().fill(DS.brandMoon).frame(width: max(track, x(value)), height: track)
-                ForEach(Array(ticks.enumerated()), id: \.offset) { _, tick in
+                ForEach(ticks, id: \.self) { tick in
                     Rectangle().fill(DS.textMuted)
                         .frame(width: DS.PlayerPanel.scrubTickWidth, height: track + DS.PlayerPanel.scrubTickReach * 2)
                         .offset(x: x(tick) - DS.PlayerPanel.scrubTickWidth / 2)
                 }
                 // Los sustos, sobre la línea: crecen con ella al arrastrar; los leves, más chicos.
-                ForEach(Array(scares.enumerated()), id: \.offset) { _, scare in
+                ForEach(scares, id: \.time) { scare in
                     let dot = (active ? DS.PlayerPanel.scareDotActive : DS.PlayerPanel.scareDot) * (scare.major ? 1 : DS.PlayerPanel.scareDotMinor)
                     Circle().fill(scare.time <= value ? DS.textFaint : (scare.major ? DS.danger : DS.warning))
                         .frame(width: dot, height: dot).offset(x: x(scare.time) - dot / 2)
