@@ -124,7 +124,10 @@ public actor WatchService {
                 return
             }
             if done { e.finish(videoID: event.videoID, next: next, at: event.at); return }
-            if e.detour?.videoID != event.videoID { e.detour = nil }   // otro episodio, en tu orden: el del canal se olvida
+            if e.isChannelEpisode(event.videoID) {   // retomaste (desde la ficha) uno del canal a medias: sigue siendo del canal
+                e.channelProgress(videoID: event.videoID, position: position, duration: duration, watched: 0, at: event.at); return
+            }
+            e.detour = nil   // otro episodio, en tu orden: los del canal se olvidan
             e.videoID = event.videoID; e.position = position; e.duration = duration; e.fraction = nil
             e.nextUp = false; e.hiddenAt = nil; e.updatedAt = event.at
         }

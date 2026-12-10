@@ -3,7 +3,8 @@ import OrbitalCore
 
 /// Una fila de Inicio: un título con lo que hace falta para pintarlo y para seguir viéndolo.
 public struct HomeItem: Sendable, Codable, Equatable, Identifiable {
-    public var id: String { metaID }
+    /// `metaID#videoID`: una serie puede salir varias veces en «Seguir viendo» (los episodios del canal a medias, 10 dic 2026).
+    public var id: String { "\(metaID)#\(videoID ?? "")" }
     public var metaID: String
     public var kind: String
     public var title: String           // en tu idioma
@@ -331,11 +332,7 @@ public final class HomeModel: ObservableModel {
         libraryTurn += 1
         let mine = libraryTurn
         let all = await services.watch.withReturning(await services.watch.library())
-        let continueItems = all.filter { w in
-            guard w.inContinue else { return false }
-            let nextUp = w.type == "series" && w.timeOffset <= 1 && w.duration == 0 && w.episode.episode != nil
-            return nextUp || (w.progress ?? 1) >= PlaybackRules.continueMinProgress
-        }
+        let continueItems = await services.watch.continueWatching(from: all)
         // Mi lista en el orden en que la guardaste (lo último primero).
         let listed = Dictionary(services.library.all.filter(\.inList).map { ($0.metaID, $0.listedAt ?? 0) }, uniquingKeysWith: max)
         let saved = all.filter(\.inLibrary).sorted { (listed[$0.id] ?? 0) > (listed[$1.id] ?? 0) }
@@ -345,7 +342,7 @@ public final class HomeModel: ObservableModel {
         libraryWritten = mine
         // Las series que escondiste (SS1-A) tampoco, ni en los estrenos ya cargados; salvo un episodio que dejaste a medias.
         let hidden = ForYou.hidden(services.kv)
-        continueWatching = c.filter { !dismissed.contains($0.metaID) && $0.shownInContinue(hidden: hidden) }
+        continueWatching = c.filter { !dismissed.contains($0.id) && $0.shownInContinue(hidden: hidden) }
         // Y de los estrenos, también las que dejaste de seguir (seguían en «Lo nuevo de lo tuyo» hasta la siguiente carga).
         let off = hidden.union(ForYou.unfollowed(services.kv))
         if upcoming.contains(where: { off.contains($0.series.imdb) }) { upcoming.removeAll { off.contains($0.series.imdb) } }
@@ -482,27 +479,27 @@ public final class HomeModel: ObservableModel {
     /// biblioteca y Trakt se enteran hasta que pasa `undoWindow` sin deshacer (lo que sale del aparato espera; antes Trakt
     /// borraba tu avance en el momento y no había vuelta, 16 nov 2026).
     public func dismiss(_ item: HomeItem, undoWindow: Duration = .zero) async {
-        let index = continueWatching.firstIndex { $0.metaID == item.metaID } ?? 0
-        dismissed.insert(item.metaID)   // al instante (sin esperar la carga en curso); la carga lo filtra
-        continueWatching.removeAll { $0.metaID == item.metaID }
+        let index = continueWatching.firstIndex { $0.id == item.id } ?? 0
+        dismissed.insert(item.id)   // al instante (sin esperar la carga en curso); la carga lo filtra
+        continueWatching.removeAll { $0.id == item.id }
         publishWidget()
         // Cada quitada con su ficha: quitar, deshacer y volver a quitar antes de que pase la primera espera ya no hace que esa
         // primera mande la segunda antes de tiempo (y su «Deshacer» ya no servía; revisión del 28 nov 2026).
         let token = UUID()
-        undoable[item.metaID] = (index, item, token)
+        undoable[item.id] = (index, item, token)
         if undoWindow > .zero { _ = await Task.nap(for: undoWindow) }
-        guard undoable[item.metaID]?.2 == token else { return }   // lo deshiciste (o la quitaste otra vez): esta no manda nada
-        undoable[item.metaID] = nil
-        await services.watch.dismissContinue(metaID: item.metaID, newEpisode: item.isNew == true ? item.videoID : nil)
+        guard undoable[item.id]?.2 == token else { return }   // lo deshiciste (o la quitaste otra vez): esta no manda nada
+        undoable[item.id] = nil
+        await services.watch.dismissContinue(metaID: item.metaID, videoID: item.videoID, newEpisode: item.isNew == true ? item.videoID : nil)
         // Ya lo sabe la biblioteca: si lo vuelves a ver, regresa a la fila (antes se quedaba fuera hasta cerrar la app,
         // revisión del 27 nov 2026).
-        dismissed.remove(item.metaID)
+        dismissed.remove(item.id)
     }
 
     /// «Deshacer» de «Quitar de Seguir viendo»: regresa a su lugar de la fila, como estaba.
     public func undoDismiss(_ item: HomeItem) {
-        guard let (index, saved, _) = undoable.removeValue(forKey: item.metaID) else { return }
-        dismissed.remove(item.metaID)
+        guard let (index, saved, _) = undoable.removeValue(forKey: item.id) else { return }
+        dismissed.remove(item.id)
         continueWatching.insert(saved, at: min(index, continueWatching.count))
         publishWidget()
     }

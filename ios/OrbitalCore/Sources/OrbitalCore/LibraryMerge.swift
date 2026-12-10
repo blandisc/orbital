@@ -61,13 +61,12 @@ public enum LibraryMerge {
         var e = entry ?? make(metaID, kind: kind, name: p.title)
         if e.name.isEmpty { e.name = p.title }
         // La duración exacta del mismo archivo que tenías aquí; si no, la de Trakt (o una aproximada) y se guarda la fracción.
-        if e.videoID == videoID, e.duration > 0, e.fraction == nil, !e.nextUp {
-            e.position = fraction * e.duration; e.fraction = nil
-        } else {
-            e.duration = p.runtime.map { Double($0) * 60 } ?? fallbackRuntime[kind] ?? 3600
-            e.position = fraction * e.duration; e.fraction = fraction
-        }
-        if e.detour?.videoID != videoID { e.detour = nil }   // otro aparato siguió otro episodio: el del canal se olvida
+        let duration: Double, keep: Bool
+        if e.videoID == videoID, e.duration > 0, e.fraction == nil, !e.nextUp { duration = e.duration; keep = true }
+        else { duration = p.runtime.map { Double($0) * 60 } ?? fallbackRuntime[kind] ?? 3600; keep = false }
+        // Otro aparato siguió otro episodio: los del canal a medias no se borran (10 dic 2026).
+        if e.traktPlayback(videoID: videoID, position: fraction * duration, duration: duration, fraction: fraction, at: at) { return e }
+        e.duration = duration; e.position = fraction * duration; e.fraction = keep ? nil : fraction
         e.videoID = videoID; e.nextUp = false; e.hiddenAt = nil; e.updatedAt = at
         return e
     }

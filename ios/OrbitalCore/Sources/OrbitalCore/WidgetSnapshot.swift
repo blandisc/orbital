@@ -5,7 +5,7 @@ import Foundation
 /// el widget solo lo lee (nunca llama a la red). Las imágenes viven junto al archivo, ya reducidas (`imageFile`).
 public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public struct Item: Codable, Equatable, Sendable, Identifiable {
-        public var id: String { metaID }
+        public var id: String { "\(metaID)#\(videoID ?? "")" }
         public var kind: String
         public var metaID: String
         public var videoID: String?

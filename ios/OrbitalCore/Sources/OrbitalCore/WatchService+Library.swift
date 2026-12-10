@@ -43,8 +43,12 @@ extension WatchService {
     }
 
     /// «Seguir viendo»: lo que dejaste a medias (o el siguiente episodio), sin lo que abriste un momento.
-    public func continueWatching() async -> [Watchable] {
-        await withReturning(library()).filter { w in
+    public func continueWatching() async -> [Watchable] { continueWatching(from: await withReturning(library())) }
+
+    /// «Seguir viendo» a partir de tu biblioteca: cada episodio del canal a medias sale aparte, junto a lo demás (10 dic 2026).
+    public func continueWatching(from all: [Watchable]) -> [Watchable] {
+        let channel = store.all.flatMap(\.channelWatchables)
+        return (all + channel).sorted { ($0.lastWatched ?? 0) > ($1.lastWatched ?? 0) }.filter { w in
             guard w.inContinue else { return false }
             let nextUp = w.type == "series" && w.timeOffset <= 1 && w.duration == 0 && w.episode.episode != nil
             return nextUp || (w.progress ?? 1) >= PlaybackRules.continueMinProgress
@@ -176,11 +180,17 @@ extension WatchService {
 
     /// «Quitar de Seguir viendo»: aquí al instante; en Trakt se borra lo que estaba a medias (`DELETE /sync/playback/{id}`).
     /// Con `newEpisode` (la serie había vuelto con ese episodio), no vuelve otra vez.
-    public func dismissContinue(metaID: String, newEpisode: String? = nil) async {
+    /// Con `videoID` de un episodio del canal a medias, sale solo ese (10 dic 2026); al no quedar ninguno, vuelve tu orden.
+    public func dismissContinue(metaID: String, videoID: String? = nil, newEpisode: String? = nil) async {
         let now = clock().timeIntervalSince1970
         guard let current = store.entry(metaID) else { return }
+        if let videoID, current.isChannelEpisode(videoID) {
+            store.update(metaID, make: { current }) { $0.dismissDetour(videoID: videoID) }
+            announceChange()
+            return
+        }
         store.update(metaID, make: { current }) { e in
-            e.dismissDetour()   // un episodio del canal a medias: tu orden de antes, fuera de la fila
+            e.dismissDetour()   // sin decir cuál: el del canal de «dónde vas»
             e.hiddenAt = now
             if let newEpisode { e.videoID = newEpisode; e.nextUp = false; e.position = 0 }
         }

@@ -91,9 +91,12 @@ public struct LibraryEntry: Sendable, Equatable, Codable {
     /// Lo que pasa al terminar un video: queda visto y se pasa al siguiente episodio (o sale de «Seguir viendo»).
     /// Si era el episodio del canal que dejaste a medias (lo terminaste desde la ficha), vuelves a tu orden de antes.
     public mutating func finish(videoID: String, next: String?, at: Double) {
-        if let d = detour {
-            detour = nil
-            if d.videoID == videoID { return channelFinished(videoID: videoID, at: at, restoring: d) }
+        if isChannelEpisode(videoID) { return channelFinished(videoID: videoID, at: at) }
+        if var d = detour {
+            // Otro episodio, en tu orden, con episodios del canal a medias: tu orden avanza aparte y ellos siguen ahí.
+            var mine = self; mine.detour = nil; mine.restore(d.before); mine.finish(videoID: videoID, next: next, at: at)
+            d.before = mine.spot; seen = mine.seen; detour = d
+            return
         }
         seen.insert(videoID)
         position = 0; duration = 0; fraction = nil; hiddenAt = nil; updatedAt = at

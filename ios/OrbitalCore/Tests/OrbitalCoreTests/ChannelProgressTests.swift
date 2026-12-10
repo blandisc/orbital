@@ -103,20 +103,73 @@ final class ChannelProgressTests: XCTestCase {
         let (service, library, clock) = make()
         await inOrder(service, clock)
         await service.report(event(clock, "\(show):2:3", position: 600, channel: true), phase: .paused)
+        clock.advance(60)
         await service.report(event(clock, "\(show):2:9", position: 300, channel: true), phase: .paused)
         XCTAssertEqual(library.entry(show)?.videoID, "\(show):2:9")
         await service.report(event(clock, "\(show):2:9", position: 1320, watched: 1000, channel: true), phase: .stopped(finished: true))
-        XCTAssertEqual(library.entry(show)?.videoID, "\(show):1:2")
+        XCTAssertEqual(library.entry(show)?.videoID, "\(show):2:3", "el otro a medias sigue")
+        await service.report(event(clock, "\(show):2:3", position: 1320, watched: 1000, channel: true), phase: .stopped(finished: true))
+        XCTAssertEqual(library.entry(show)?.videoID, "\(show):1:2", "sin ninguno, vuelve tu orden de antes")
+        XCTAssertNil(library.entry(show)?.detour)
     }
 
-    func testDismissingTheChannelEpisodeGoesBackToYourOrderOutOfTheRow() async throws {
+    /// Ruleta de Los Simpson (10 dic 2026): dos episodios al azar a medias salen los dos; terminar uno deja el otro.
+    func testTwoRandomHalfWatchedEpisodesBothShowAndFinishingOneLeavesTheOther() async throws {
+        let (service, _, clock) = make()
+        await inOrder(service, clock)
+        await service.report(event(clock, "\(show):2:3", position: 600, channel: true), phase: .paused)
+        clock.advance(60)
+        await service.report(event(clock, "\(show):3:5", position: 300, channel: true), phase: .paused)
+        var rows = await service.continueWatching().filter { $0.id == show }
+        XCTAssertEqual(rows.map(\.videoID), ["\(show):3:5", "\(show):2:3"])
+        clock.advance(60)
+        await service.report(event(clock, "\(show):2:3", position: 1320, watched: 720, channel: true), phase: .stopped(finished: true))
+        rows = await service.continueWatching().filter { $0.id == show }
+        XCTAssertEqual(rows.map(\.videoID), ["\(show):3:5"])
+    }
+
+    func testAtMostThreeChannelEpisodesPerSeriesTheNewest() async throws {
+        let (service, library, clock) = make()
+        await inOrder(service, clock)
+        for e in 1...4 {
+            await service.report(event(clock, "\(show):2:\(e)", position: 600, channel: true), phase: .paused)
+            clock.advance(60)
+        }
+        let rows = await service.continueWatching().filter { $0.id == show }
+        XCTAssertEqual(rows.map(\.videoID), ["\(show):2:4", "\(show):2:3", "\(show):2:2"])
+        XCTAssertEqual(library.entry(show)?.detour?.before.videoID, "\(show):1:2")
+    }
+
+    func testDismissingAChannelEpisodeRemovesOnlyThatOne() async throws {
         let (service, library, clock) = make()
         await inOrder(service, clock)
         await service.report(event(clock, "\(show):2:3", position: 600, channel: true), phase: .paused)
-        await service.dismissContinue(metaID: show)
+        clock.advance(60)
+        await service.report(event(clock, "\(show):3:5", position: 300, channel: true), phase: .paused)
+        await service.dismissContinue(metaID: show, videoID: "\(show):2:3")
+        var rows = await service.continueWatching().filter { $0.id == show }
+        XCTAssertEqual(rows.map(\.videoID), ["\(show):3:5"])
+        await service.dismissContinue(metaID: show, videoID: "\(show):3:5")
         let mine = try XCTUnwrap(library.entry(show))
         XCTAssertEqual(mine.videoID, "\(show):1:2"); XCTAssertTrue(mine.nextUp); XCTAssertNil(mine.detour)
-        XCTAssertFalse(mine.inContinue, "quitarlo lo saca de la fila, sin dejar un «siguiente»")
+        rows = await service.continueWatching().filter { $0.id == show }
+        XCTAssertEqual(rows.map(\.videoID), ["\(show):1:2"], "sin ninguno, vuelve tu orden")
+    }
+
+    func testATraktPlaybackOfAnotherEpisodeKeepsTheChannelList() async throws {
+        let (service, library, clock) = make()
+        await inOrder(service, clock)
+        await service.report(event(clock, "\(show):2:3", position: 600, channel: true), phase: .paused)
+        let p = TraktPlayback(id: 1, progress: 40, pausedAt: clock.now.addingTimeInterval(3600), target: TraktTarget(imdb: show, season: 1, episode: 2), title: "The Office", runtime: 22)
+        let merged = try XCTUnwrap(LibraryMerge.playback(library.entry(show), p))
+        XCTAssertEqual(merged.videoID, "\(show):2:3"); XCTAssertEqual(merged.detour?.before.videoID, "\(show):1:2")
+        XCTAssertEqual(merged.detour?.before.position ?? 0, 0.4 * 1320, accuracy: 0.1)
+    }
+
+    func testTheOldSingleDetourIsReadAsAListOfOne() throws {
+        let json = #"{"videoID":"a:2:3","before":{"videoID":"a:1:2","position":0,"duration":0,"updatedAt":1,"nextUp":true}}"#
+        let d = try JSONDecoder().decode(ChannelDetour.self, from: Data(json.utf8))
+        XCTAssertEqual(d.videoID, "a:2:3"); XCTAssertEqual(d.others, [])
     }
 
     func testTheChannelPuttingYourNextEpisodeCountsAsInOrder() async throws {
