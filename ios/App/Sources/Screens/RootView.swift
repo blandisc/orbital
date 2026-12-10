@@ -386,7 +386,7 @@ struct MainTabs: View {
         // Al bajar, la barra se encoge a un botón con la sección en la que estás; al tocarlo se abre y al arrastrar dice cada
         // sección (DK-B, Fernando, 27 nov 2026; antes, desde el 2 nov, siempre completa). La del sistema: igual en todo iPhone.
         .tabBarMinimizeBehavior(.onScrollDown)
-        .onChange(of: tab) { _, t in if t == 2 { Perf.begin("stab"); Perf.mark("stab.tap") } }
+        .onChange(of: tab) { _, t in Perf.signposter.emitEvent("tab", "\(t, privacy: .public)"); if t == 2 { Perf.begin("stab"); Perf.mark("stab.tap") } }
         .task {
             let requests = env.services.debridRequests
             cloudPending = requests.active.count
