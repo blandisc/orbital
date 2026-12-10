@@ -316,6 +316,9 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
             island.register(token.lower(), language, sandbox)
         except ValueError as error:
             raise HTTPException(422, str(error)) from None
+        except OSError:
+            log.warning("No pude guardar el buzón de avisos", exc_info=True)
+            raise HTTPException(503, "La TV no pudo guardar el buzón de avisos. Revisa que tenga espacio en el disco.") from None
         return {"ready": island.key() is not None}
 
     @public.get("/api/tv/logo")
@@ -705,6 +708,9 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
             alerts.register(token.lower(), language, sandbox)
         except ValueError as error:
             raise HTTPException(422, str(error)) from None
+        except OSError:
+            log.warning("No pude guardar el buzón de avisos", exc_info=True)
+            raise HTTPException(503, "La TV no pudo guardar el buzón de avisos. Revisa que tenga espacio en el disco.") from None
         return {"ready": alerts.ready()}
 
     def is_mac(request: Request) -> bool:

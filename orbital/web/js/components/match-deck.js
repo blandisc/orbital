@@ -248,7 +248,8 @@ export function createMatchDeck({ load, save, onOpen, onPlay, onSaved, onMove, o
     };
     if (!node || reducedMotion()) return then();
     flying = true;
-    node.querySelector(".match__stamp").textContent = WAYS[way].stamp;
+    const stamp = node.querySelector(".match__stamp");
+    if (stamp) stamp.textContent = WAYS[way].stamp;
     node.classList.add(`match__card--${way}`);
     setTimeout(then, tokenMs("--duration-base", el)); // lo que tarda en salir (DS.Match.flyOut: 220 ms)
   }

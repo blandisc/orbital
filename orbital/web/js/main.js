@@ -2301,16 +2301,19 @@ async function undoHide(undo = state.undoHide) {
   }
 }
 
+// Cuánto después de la última repetición se suelta «mantenida»: un poco más que el intervalo de repetición del mando
+// para no parpadear entre pasos. No es una animación (esas usan los tokens de duración).
+const HOLD_RELEASE_MS = 260;
 let holdTimer = 0;
 function handleAction(action, { repeat = false } = {}) {
   // Con el planeta en pantalla no se ve nada: un Enter abría un juego (o el menú) a ciegas.
   if (boot.blocking) return;
   // Mantener una flecha: las filas se deslizan más rápido para seguirle el paso (antes el foco avanzaba cada 60 ms y la
-  // animación duraba 360: se veía arrastrado). base.css: body[data-holding].
+  // animación duraba más que eso: se veía arrastrado). base.css: body[data-holding].
   if (repeat) {
     document.body.dataset.holding = "";
     clearTimeout(holdTimer);
-    holdTimer = setTimeout(() => { delete document.body.dataset.holding; }, 260);
+    holdTimer = setTimeout(() => { delete document.body.dataset.holding; }, HOLD_RELEASE_MS);
   }
   stir();
   if (saver.wake()) return; // con el protector de pantalla, el primer botón solo lo quita

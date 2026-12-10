@@ -91,7 +91,7 @@ def cloud_by_steam(path: Path | None, now: float | None = None) -> dict[str, dic
         if games is not None and path is not None:
             try:
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(json.dumps(games), encoding="utf-8")
+                atomic_write(path, json.dumps(games))
             except OSError as exc:
                 log.info("No pude guardar la lista de GeForce NOW: %s", exc)
         elif path is not None and path.exists():

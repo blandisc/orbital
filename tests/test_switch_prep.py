@@ -220,3 +220,19 @@ def test_the_alert_goes_to_apple_with_one_per_game(tmp_path):
     assert (headers["apns-topic"], headers["apns-push-type"], headers["apns-collapse-id"]) == ("mx.iracheta.orbital", "alert", "emu:switch:1")
     assert payload["aps"]["alert"]["title"] == "Luigi's Mansion 3 ya está en tu iPhone" and payload["game"] == "emu:switch:1"
     assert not alerts.game_finished({**entry, "state": "instalando"})
+
+
+def test_a_full_disk_says_so_instead_of_a_500(tmp_path, monkeypatch):
+    """Si la TV no puede guardar el buzón (disco lleno), el iPhone recibe un 503 con un mensaje claro, no un 500."""
+    from orbital import game_alerts
+
+    def lleno(self, *args):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(game_alerts.GameAlerts, "register", lleno)
+    main, local, public = _apps(tmp_path, monkeypatch)
+    with local:
+        phone = {"Authorization": f"Bearer {main.state.devices.pair(main.state.devices.code(), 'iPhone', 'iphone')['key']}"}
+        r = public.post("/api/companion/alerts", json={"token": "ab" * 32, "language": "es", "sandbox": False}, headers=phone)
+        assert r.status_code == 503
+        assert "espacio" in r.json()["detail"]

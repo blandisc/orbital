@@ -19,6 +19,7 @@ from collections.abc import Callable
 from pathlib import Path
 from shutil import which
 
+from .atomic import atomic_write
 from .emulator_updates import USER_AGENT, InstallError, download, http_get_json
 from .net import NET_FAILURES, read_body, request, urlopen
 
@@ -149,8 +150,7 @@ class YtDlp:
                 raise YtDlpError("No pude guardar yt-dlp en el disco.") from exc
             finally:
                 part.unlink(missing_ok=True)
-            (self.dir / MANIFEST).write_text(json.dumps({"version": version, "installed_at": time.strftime("%Y-%m-%d %H:%M")}),
-                                             encoding="utf-8")
+            atomic_write(self.dir / MANIFEST, json.dumps({"version": version, "installed_at": time.strftime("%Y-%m-%d %H:%M")}))
             log.info("yt-dlp %s instalado", version)
             return version
 

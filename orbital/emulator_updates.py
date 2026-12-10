@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from .atomic import atomic_write
 from .net import NET_FAILURES, read_chunk, read_json, request, urlopen
 
 log = logging.getLogger(__name__)
@@ -347,8 +348,8 @@ def install_zip(zip_path: Path, exe: Path, version: str, previous: str | None = 
             raise InstallError(f"No pude escribir en {folder.name} ({type(exc).__name__}). Lo dejé como estaba.") from exc
     previous = previous if saved else None  # sin nada reemplazado (recién instalado) no hay a dónde regresar
     # «added»: lo que la versión nueva trajo de más (al regresar a la anterior se quita).
-    (folder / MANIFEST).write_text(json.dumps({"exe": exe.name, "version": version, "previous": previous, "added": added,
-                                               "installed_at": time.strftime("%Y-%m-%d %H:%M")}), encoding="utf-8")
+    atomic_write(folder / MANIFEST, json.dumps({"exe": exe.name, "version": version, "previous": previous, "added": added,
+                                                 "installed_at": time.strftime("%Y-%m-%d %H:%M")}))
 
 
 def _manifest(folder: Path) -> dict:
@@ -382,8 +383,8 @@ def rollback(exe: Path) -> str:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(copy, target)
     shutil.rmtree(backup, ignore_errors=True)
-    (folder / MANIFEST).write_text(json.dumps({"exe": exe.name, "version": previous, "previous": None, "added": [],
-                                               "installed_at": time.strftime("%Y-%m-%d %H:%M")}), encoding="utf-8")
+    atomic_write(folder / MANIFEST, json.dumps({"exe": exe.name, "version": previous, "previous": None, "added": [],
+                                                 "installed_at": time.strftime("%Y-%m-%d %H:%M")}))
     return previous
 
 
