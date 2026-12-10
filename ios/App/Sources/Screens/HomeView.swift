@@ -87,13 +87,11 @@ struct HomeView: View {
 
     /// Las filas de abajo, escalonadas: lo que sale de tus series, sugerencias, «Porque viste», canales, Top 10 y Mi lista.
     @ViewBuilder private func lowerRows(_ model: HomeModel, kind: String?, picks: [Suggestion], pending: [Suggestion], continuing: [HomeItem]) -> some View {
-        let after = board /* «Decide por mí» tras la primera fila que se pinta (`HomeDecideSlot`) */ || !(!WindowMetrics.roomy || continuing.isEmpty || HomeBoard.duo) ? -1 : kind != "movie" && !model.timeline.isEmpty ? 0 : !picks.isEmpty ? 1 : model.hasAnyTop ? 3 : 4
         // Lo que sale de tus series (solo series). En el tablero va en el panel, bajo «Seguir viendo» (Fernando, 22 nov 2026).
         if kind != "movie", !model.timeline.isEmpty, !board {
             ReleaseTimeline(airings: model.timeline, onOpen: { openTitle = $0 }, onCalendar: { showingCalendar = true })
                 .entrance("home:timeline", order: 0)   // las filas de abajo entran escalonadas
         }
-        if after == 0 { HomeDecideSlot { openTitle = $0 } }
         if !picks.isEmpty {
             Rail(title: "Sugerencias para ti", route: HomeListRoute(id: "foryou"), eyebrow: Text("Recomendadas por Trakt"), quiet: true) {
                 // Mantener el dedo abre el menú, como en Explorar (antes no había menú: al soltar se abría la ficha).
@@ -101,12 +99,9 @@ struct HomeView: View {
             }
             .entrance("home:picks", order: 1)
         }
-        if after == 1 { HomeDecideSlot { openTitle = $0 } }
         // El momento y la saga viven en Explorar (SG-E, 9 dic 2026).
         if model.hasAnyTop { HomeTopTen(model: model, topMovies: $topMovies).entrance("home:top", order: 3) }
-        if after == 3 { HomeDecideSlot { openTitle = $0 } }
         HomeBecause(model: because.model, kind: kind).entrance("home:because", order: 4)
-        if after == 4 { HomeDecideSlot { openTitle = $0 } }
         if kind != "movie" {   // solo series; la dona de «Un Simpson al azar» va en su encabezado (I9)
             HomeChannels(model: channels.model, simpsons: env.services.capabilities.personal ? { rollSimpsons() } : nil, simpsonsZoom: simpsonsZoom).entrance("home:channels", order: 4)
         }
@@ -184,7 +179,7 @@ struct HomeView: View {
             if GamesTab.isOn { HomeGamesSection() }   // UX2-A: tus juegos, debajo de «Seguir viendo» (solo si jugaste estas dos semanas)
     }
 
-    /// MI2 · II1 (`HomeBoard`): la portada en dos tercios y, a su derecha, lo tuyo: lo que tienes a medias, lo nuevo de tus series y «Decide por mí».
+    /// MI2 · II1 (`HomeBoard`): la portada en dos tercios y, a su derecha, lo tuyo: lo que tienes a medias, y lo nuevo de tus series.
     private func boardTop(_ model: HomeModel, continuing: [HomeItem], kind: String?) -> some View {
         HStack(alignment: .top, spacing: HomeBoard.gap) {
             // Solo el ancho: el alto lo pone la portada (el del panel, `HomeBoard.heroAspect`) y los puntos van debajo. Con el
@@ -193,7 +188,7 @@ struct HomeView: View {
             spotlightPart(model).frame(width: HomeBoard.heroWidth)
             HomeBoardPanel(rows: { limit in boardRows(model, continuing: continuing, limit: limit) }, news: {
                 if kind != "movie", !model.timeline.isEmpty { ReleaseTimeline(airings: model.timeline, onOpen: { openTitle = $0 }, onCalendar: { showingCalendar = true }, inset: 0) }
-            }, decide: { DecideHomeRow(compact: true) { openTitle = $0 } })
+            }, decide: { EmptyView() })   // QV-A (9 dic 2026): «Decide por mí» vive solo en Explorar
         }
         .padding(.horizontal, DS.Space.gutter)
     }
@@ -477,7 +472,6 @@ struct HomeView: View {
                       }
                       .frame(width: HomeBoard.duo ? HomeBoard.duoPairWidth : nil, alignment: .leading)   // un par guarda su mitad
                     }
-                    if WindowMetrics.roomy, !HomeBoard.duo { DecideHomeRow(compact: true) { openTitle = $0 }.frame(width: DS.HomeBoard.decideWidth) }   // C6 (en el Duo va en su renglón, debajo)
                 }
                 .scrollTargetLayout()
                 .animation(DS.Motion.snap(reduceMotion) ?? DS.Motion.fade, value: items.map(\.id))
