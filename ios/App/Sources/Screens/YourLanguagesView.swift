@@ -80,7 +80,7 @@ struct YourLanguagesView: View {
             Menu {
                 if canUp { Button("Subir", systemImage: "arrow.up") { move(-1) } }
                 if canDown { Button("Mover abajo", systemImage: "arrow.down") { move(1) } }
-                if canRemove { Button("Quitar", systemImage: "minus.circle", role: .destructive, action: remove) }
+                if canRemove { Button("Quitar", systemImage: DS.Symbol.removeFromList, role: .destructive, action: remove) }
             } label: {
                 Image(systemName: "ellipsis.circle").foregroundStyle(DS.textMuted).frame(minWidth: DS.Size.touchTarget, minHeight: DS.Size.touchTarget)
             }

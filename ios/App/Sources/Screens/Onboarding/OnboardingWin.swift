@@ -45,7 +45,7 @@ struct OnboardingWin: View {
                 HStack(spacing: 0) {
                     count("checkmark", brought.watched, Text("vistas"))
                     Divider().frame(height: DS.Guide.countDivider)
-                    count("bookmark", brought.listed, Text("en Mi lista"))
+                    count(DS.Symbol.save, brought.listed, Text("en Mi lista"))
                     Divider().frame(height: DS.Guide.countDivider)
                     count("tv", brought.shows, Text("series que sigues"))
                 }

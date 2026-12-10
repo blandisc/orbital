@@ -24,7 +24,7 @@ struct LessonYoursTrakt: View {
     }
 
     private func row(_ i: Int) -> some View {
-        let symbol = ["checkmark.circle.fill", "bookmark.fill", "play.circle.fill"][i]
+        let symbol = ["checkmark.circle.fill", DS.Symbol.saved, "play.circle.fill"][i]
         let tint = [DS.success, DS.ListTint.bookmark, DS.fresh][i]
         let title = [Text("Lo que viste"), Text("Mi lista"), Text("Dónde ibas")][i]
         let detail = [Text("412 películas · 61 series"), Text("38 por ver"), Text("\(art.show(0).title) · T2 E3 · minuto 34")][i]

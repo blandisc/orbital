@@ -10,7 +10,7 @@ struct SaveDestinationName: View {
 
     static func text(_ destination: SaveDestination) -> Text { Text("Mi lista") }
 
-    static func symbol(_ destination: SaveDestination) -> String { "bookmark" }
+    static func symbol(_ destination: SaveDestination) -> String { DS.Symbol.save }
 
     static func tint(_ destination: SaveDestination) -> Color { DS.ListTint.bookmark }
 }

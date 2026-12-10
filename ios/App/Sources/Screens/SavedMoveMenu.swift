@@ -23,7 +23,7 @@ struct SavedMoveMenu: View {
                 }
             }
             if from == .inList {
-                Button(role: .destructive) { Task { await removeFromList() } } label: { Label("Quitar de Mi lista", systemImage: "minus.circle") }
+                Button(role: .destructive) { Task { await removeFromList() } } label: { Label("Quitar de Mi lista", systemImage: DS.Symbol.removeFromList) }
             }
         } header: { Text("Mover a…") }
     }

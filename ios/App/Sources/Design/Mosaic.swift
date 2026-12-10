@@ -400,7 +400,7 @@ private struct MosaicTileCell: View {
             if focused {
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
                     // «En Mi lista» con su ícono, como en un póster (D10: íconos, no cápsulas de texto).
-                    if inWatchlist { DSIconBadge(symbol: "bookmark.fill", label: "En Mi lista") }
+                    if inWatchlist { DSIconBadge(symbol: DS.Symbol.saved, label: "En Mi lista") }
                     else if let platform = tile.item.platformName { PlatformBadge(name: platform) } else { DSBadge(text: badgeKey(tile.item.reason)) }
                     TitleLogo(url: titleName.logo(tile.item.logo, for: tile.item.title, id: tile.item.imdb, kind: tile.item.kind), title: titleName(tile.item.title, id: tile.item.imdb, kind: tile.item.kind))
                     let facts = factStrings(tile.item, language: language)

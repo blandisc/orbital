@@ -37,9 +37,9 @@ struct SuggestionActions: View {
             }
         }
         if list != nil {
-            Button("Quitar de Mi lista", systemImage: "minus.circle", role: .destructive) { onDismiss(suggestion) }
+            Button("Quitar de Mi lista", systemImage: DS.Symbol.removeFromList, role: .destructive) { onDismiss(suggestion) }
         } else if ownList {
-            Button("Quitar de esta lista", systemImage: "minus.circle", role: .destructive) { onDismiss(suggestion) }
+            Button("Quitar de esta lista", systemImage: DS.Symbol.removeFromList, role: .destructive) { onDismiss(suggestion) }
         } else if favorite {
             Button("Quitar de favoritos", systemImage: "heart.slash", role: .destructive) { onDismiss(suggestion) }
         } else {

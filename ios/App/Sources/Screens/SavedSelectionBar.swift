@@ -43,7 +43,7 @@ struct SavedSelectionBar: View {
                         .frame(maxWidth: .infinity, alignment: .top)
                         .disabled(none)
                 case .toWatchlist:
-                    Button { run { await toWatchlist() } } label: { DSSelectionBarLabel(title: "Mi lista", symbol: "bookmark") }.disabled(none)
+                    Button { run { await toWatchlist() } } label: { DSSelectionBarLabel(title: "Mi lista", symbol: DS.Symbol.save) }.disabled(none)
                 case .resume:
                     Button { run { await resume() } } label: { DSSelectionBarLabel(title: "Viendo", symbol: "play.circle") }.disabled(none)
                 case .remove:

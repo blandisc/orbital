@@ -20,7 +20,7 @@ struct DSBookmarkToggle: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "bookmark.fill").font(DS.TextRecipe.badge.font).foregroundStyle(DS.paper)
+            Image(systemName: DS.Symbol.saved).font(DS.TextRecipe.badge.font).foregroundStyle(DS.paper)
                 .padding(DS.Space.s1 + DS.Space.s1 / 2)
                 .background(DS.badgeBackground, in: RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous))
                 .padding(DS.Space.s2)
@@ -77,7 +77,7 @@ private struct ListEditableModifier: ViewModifier {
                 .allowsHitTesting(!editing)
                 .overlay(alignment: .topTrailing) { if editing { DSRemoveMark(listName: listName, action: remove) } }
             if menu {
-                marked.contextMenu { Button(role: .destructive, action: remove) { Label("Quitar de esta lista", systemImage: "minus.circle") } }
+                marked.contextMenu { Button(role: .destructive, action: remove) { Label("Quitar de esta lista", systemImage: DS.Symbol.removeFromList) } }
             } else {
                 marked
             }

@@ -180,7 +180,7 @@ struct DownloadsView: View {
         // carpeta: la nube es solo Real-Debrid (Fernando, 3 nov), y Guardado (Mi lista y tus listas de Trakt, BI1-A).
         let bajando = cloudActive + observer.model.active.count
         return DSTextTabs(options: [.init(id: Part.phone, title: Text("Descargas"), symbol: "arrow.down.circle", badge: bajando), .init(id: .media, title: Text("Mi media"), symbol: "folder"),
-                                    .init(id: .saved, title: Text("Guardado"), symbol: "bookmark")], selection: $part)
+                                    .init(id: .saved, title: Text("Guardado"), symbol: DS.Symbol.save)], selection: $part)
             .accessibilityIdentifier("library-parts")
     }
 

@@ -107,7 +107,7 @@ private struct OrbitalDeviceSheet: View {
     var body: some View {
         DSSheet(title: Text(verbatim: device.name), subtitle: detail, spacing: DS.Space.s4) {
             Text("Tiene su propia conexión con tu TV.").recipe(.secondary, color: DS.textMuted)
-            Button(role: .destructive) { confirming = true } label: { Label("Quitar", systemImage: "minus.circle").frame(maxWidth: .infinity) }
+            Button(role: .destructive) { confirming = true } label: { Label("Quitar", systemImage: DS.Symbol.removeFromList).frame(maxWidth: .infinity) }
                 .dsSecondaryButton().dsControlSize(.large)
                 .accessibilityIdentifier("orbital-device-remove")
         }

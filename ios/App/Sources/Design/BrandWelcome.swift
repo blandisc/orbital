@@ -124,7 +124,7 @@ struct WelcomeRow: Equatable {
             : caps.instantStreams ? WelcomeRow(symbol: "play.circle", text: "**Míralo** aquí mismo")
             : WelcomeRow(symbol: "mappin.and.ellipse", text: "**Te dice** dónde verla")
         return [WelcomeRow(symbol: "sparkles", text: "**Descubre** lo mejor para esta noche"),
-                WelcomeRow(symbol: "bookmark", text: "**Guarda** tus listas y lo que viste"),
+                WelcomeRow(symbol: DS.Symbol.save, text: "**Guarda** tus listas y lo que viste"),
                 WelcomeRow(symbol: "heart", text: "**Encuentra** parecidas a tus favoritas"),
                 last]
     }
