@@ -96,13 +96,14 @@ final class ScreensUITests: XCTestCase {
 
     /// Mi lista vacía: «Explorar» cambia de pestaña (con animación suave) y Explorar queda a la vista (revisión del 9 dic 2026).
     func testMiListaVaciaLlevaAExplorar() {
-        app.launchArguments = ["-demo", "-demo-mute", "-demo-trakt", "-demo-saved-empty", "-demo-tab", "3", "-demo-library", "saved", "-demo-no-idle"]
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-trakt", "-demo-saved-empty", "-demo-free-tabs", "-demo-tab", "3", "-demo-library", "saved", "-demo-no-idle"]
         app.launch()
         let explore = app.buttons["saved-empty-explore"]
         XCTAssertTrue(explore.waitForExistence(timeout: 20), "el vacío de Mi lista con «Explorar»")
         explore.tap()
-        XCTAssertTrue(app.tabBars.buttons["Explorar"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.tabBars.buttons["Explorar"].firstMatch.wait(for: \.isSelected, toEqual: true, timeout: 5), "quedó en Explorar")
+        XCTAssertTrue(explore.waitForNonExistence(timeout: 5), "dejó Mi lista")
+        XCTAssertTrue(app.navigationBars.staticTexts["Explorar"].firstMatch.waitForExistence(timeout: 10), "quedó en Explorar")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "explorar"; shot.lifetime = .keepAlways; add(shot)
     }
 
     /// Biblioteca abre en Guardado la primera vez (BI2-A) y Guardado abre en la pestaña «Mi lista» con sus pósters (GD2, 13 nov
