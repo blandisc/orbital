@@ -21,19 +21,32 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             do { try await AppEnvironment.shared.services.orbital.play(kind: kind, metaID: metaID, videoID: videoID, title: name); return true }
             catch { return false }
         }
-        // Los botones de los avisos (estrenos, descargas fallidas y «Ya está T1 E2» de tus pedidos a Real-Debrid, R10).
-        NotificationButtons.register(language: AppEnvironment.shared.services.appSettings.uiLanguage, tv: AppEnvironment.shared.services.orbitalOn)
-        DebridRequestNotifier.connect(AppEnvironment.shared)
-        ReleaseNotifier.connect()
-        AppearNotifier.connect(AppEnvironment.shared)   // R15: «Ya apareció…»
-        // Los avisos de la app (tu tiempo de juego, la batería de la consola) se ven también con la app abierta.
+        // Los avisos de la app (tu tiempo de juego, la batería de la consola) se ven también con la app abierta. El delegado va
+        // aquí (iOS entrega el toque de un aviso que abrió la app); los botones y los avisadores, después del primer cuadro.
         UNUserNotificationCenter.current().delegate = self
-        Task { await GameAlerts.refresh() }   // NT-A: si ya diste permiso, el buzón al día para la TV
+        // Abierta por detrás (sin ventana): no habrá primer cuadro, así que los avisadores se conectan ya.
+        if application.applicationState == .background { Self.connectNotifiers() }
         return true
     }
 
-    /// R6: lo que no hace falta para el primer cuadro va después de él (lo llama `RootView` en su primera tarea).
+    @MainActor private static var notifiersConnected = false
+    /// Los botones de los avisos y quien los manda; una sola vez por arranque.
+    @MainActor static func connectNotifiers() {
+        guard !notifiersConnected else { return }
+        notifiersConnected = true
+        let services = AppEnvironment.shared.services
+        // Los botones de los avisos (estrenos, descargas fallidas y «Ya está T1 E2» de tus pedidos a Real-Debrid, R10).
+        NotificationButtons.register(language: services.appSettings.uiLanguage, tv: services.orbitalOn)
+        DebridRequestNotifier.connect(AppEnvironment.shared)
+        ReleaseNotifier.connect()
+        AppearNotifier.connect(AppEnvironment.shared)   // R15: «Ya apareció…»
+        Task { await GameAlerts.refresh() }   // NT-A: si ya diste permiso, el buzón al día para la TV
+    }
+
+    /// R6: lo que no hace falta para el primer cuadro va después de él (lo llama `RootView` en su primera tarea). Rapidez
+    /// (9 dic 2026): los botones de los avisos, los avisadores y el buzón de juegos también, para que Inicio se pinte antes.
     @MainActor static func afterFirstFrame() {
+        connectNotifiers()
         SiriPhrases.refresh()   // Siri vuelve a leer los títulos que conoce (Los Simpson, siempre)
         // Que el Centro de control vuelva a pintar nuestros botones con el ícono de esta versión (su galería guardaba los viejos).
         ControlCenter.shared.reloadAllControls()
