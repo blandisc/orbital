@@ -129,7 +129,7 @@ struct GamesHome: View {
             // EJ-B (Fernando, 3 dic 2026): como Inicio, tu foto, que abre Ajustes (ahí viven los de juegos, AJ-A). Tus juegos en
             // el iPhone ya no van aquí arriba (Fernando, 4 dic 2026: «hay que ponerlo abajo en el cuerpo principal»): los abre el
             // encabezado de «En tu iPhone» o, si esa fila no sale, su renglón junto a «Favoritos» (DJ-A: siempre a un toque).
-            ToolbarItem(placement: .topBarTrailing) { ProfileButton().buttonStyle(.plain).foregroundStyle(DS.text).fixedSize() }
+            ToolbarItem(placement: .topBarTrailing) { HeaderTrailing() }
         }
     }
 

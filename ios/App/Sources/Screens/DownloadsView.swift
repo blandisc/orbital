@@ -59,7 +59,7 @@ struct DownloadsView: View {
             .dsTabTitle(ThisDevice.isMac ? "" : "Biblioteca").toolbarTitleDisplayMode(ThisDevice.isMac ? .inline : .inlineLarge)   // el título grande en el renglón de los botones: no se pierde un renglón arriba
             .macOwnTopRow { ProfileButton() }   // la Mac: el logo, las pestañas y tu perfil en su renglón (MAC-A)
             .learnCoach(.downloads, title: "Biblioteca", detail: "Lo que guardes para ver sin internet vive aquí, en tu iPhone.")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { ProfileButton() } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { HeaderTrailing() } }
     }
 
     /// A dónde lleva cada cosa que se toca en la Biblioteca.

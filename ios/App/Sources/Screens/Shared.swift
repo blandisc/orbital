@@ -13,6 +13,26 @@ struct ProfileButton: View {
     }
 }
 
+/// EN-B (Fer, 11 dic 2026): arriba a la derecha, el mismo par en todas las pestañas: el control de tu Orbital y tu foto.
+/// Así nada brinca al cambiar de pestaña y la TV siempre está a un toque. Sin control disponible, solo la foto.
+struct HeaderTrailing: View {
+    @Environment(\.openRemote) private var openRemote
+    var body: some View {
+        HStack(spacing: DS.Space.s2) {
+            if let openRemote {
+                Button { openRemote() } label: {
+                    Image(systemName: "av.remote").font(DS.TextRecipe.section.font)
+                        .padding(DS.Space.s4).contentShape(Rectangle()).padding(-DS.Space.s4)   // ds-exception: crece el toque, no el dibujo (como en Inicio)
+                }
+                .accessibilityLabel(Text("Control de tu Orbital"))
+            }
+            ProfileButton()
+        }
+        .buttonStyle(.plain).foregroundStyle(DS.text)
+        .fixedSize()
+    }
+}
+
 /// Una lista de Inicio abierta completa desde su encabezado («Mi lista 12 ›»).
 struct HomeListRoute: Hashable {
     var id: String

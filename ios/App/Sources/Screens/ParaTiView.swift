@@ -130,7 +130,7 @@ struct ParaTiView: View {
             // En Listas, `ListsView` pone el índice de secciones y luego el perfil: así el perfil es siempre el último botón.
             // F1: en el iPad y la Mac el perfil no va en el mosaico (está en Explorar, Inicio y Buscar): con él no cabía la flecha
             // de regresar y la barra la escondía en «⋯».
-            if m.mode == .mosaic, !TopRow.tabsInLogoRow { ToolbarItem(placement: .topBarTrailing) { ProfileButton() } }
+            if m.mode == .mosaic, !TopRow.tabsInLogoRow { ToolbarItem(placement: .topBarTrailing) { HeaderTrailing() } }
             else if m.mode == .mosaic { ToolbarItem(placement: .topBarTrailing) { mosaicBack(m) } }
         }
         .titleDestinations()

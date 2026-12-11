@@ -255,7 +255,7 @@ struct ListsView: View {
             // DE2 (13 nov 2026): sin dado; «Decide por mí» es la tarjeta de Explorar (`DecideDoor`).
             // MO1 (13 nov 2026): el mosaico ya no vive en la barra; su puerta es la portada (`MosaicCover`, con su chapa).
             ToolbarItem(placement: .topBarTrailing) { sectionMenu(proxy) }
-            ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
+            ToolbarItem(placement: .topBarTrailing) { HeaderTrailing() }
         }
         // La Mac: el logo y las pestañas en su renglón, con el índice de secciones y tu perfil (MAC-A).
         .macOwnTopRow { HStack(spacing: DS.Space.s1) { sectionMenu(proxy); ProfileButton() } }   // el menú ya trae su aire (44)

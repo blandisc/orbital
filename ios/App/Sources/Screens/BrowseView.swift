@@ -153,7 +153,7 @@ struct BrowseView: View {
         // `.searchPresentationToolbarBehavior(.avoidHidingContent)` para dejar el título, y en iOS 27 la lupa y el texto
         // brincaban de lugar al abrir el campo.
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
+            ToolbarItem(placement: .topBarTrailing) { HeaderTrailing() }
         }
         .advancedFilter(isPresented: $showFilter, start: filterStart) { showResults = true }
         .learnCoach(.advancedSearch, title: "Búsqueda avanzada", detail: "Junta filtros: comedias de los 90, en Netflix, con más de 7.",
