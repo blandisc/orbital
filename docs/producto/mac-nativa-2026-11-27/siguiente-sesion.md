@@ -236,3 +236,13 @@ cambiar el identificador `macprueba` por el definitivo (App ID de Mac) antes de 
   (póster + rótulo) para que la lista no tenga que medirla por dentro al entrar.
 - Probado: alto fijo en cada fila (`frame(height:)` sobre el desplazamiento de la fila): 64/16/15 y 64/14/17 contra 68/18/18,
   dentro del ruido. No es medir la fila: es armarla (sus pósters, vidrio y entrada) la primera vez.
+
+## Explorar: tirones al bajar la primera vez (10 dic 2026, perfil con Instruments)
+
+Perfil de tiempo (Time Profiler, 25 s bajando Explorar en la app de Mac de demostración): ~13 % del hilo principal se va en
+el sistema de foco de UIKit (`UIFocusSystem updateFocusIfNeeded` → `_reevaluateLockedEnvironments` /
+`_updateFocusUpdateThrottle` → `_UIFocusMapSnapshotter captureSnapshot`), que recorre todas las vistas enfocables cada vez
+que aparecen filas nuevas en la pila perezosa. El resto es el dibujo normal de SwiftUI; nada propio de Orbital pesa (lo
+más alto, `ParaTiModel.ownItems`, ~1 %). No hay `defaultFocus`/`focusSection` en la app que lo provoque: es el costo de
+Catalyst con muchos botones. Ideas para la siguiente sesión: medir con menos botones por póster (un solo botón por
+tarjeta), o `.focusable(false)` en lo decorativo, y comprobar que el teclado (Tab) siga llegando a todo.
