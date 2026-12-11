@@ -159,37 +159,45 @@ extension PlayerScreen {
                 }
             }
             DSSelector(options: [.init(id: false, title: Text("Por idioma")), .init(id: true, title: Text("Todas las fuentes"))], selection: $dockState.versionShowsAll)
-            ScrollView {
-                // Tu idioma no arranca al instante pero existe (13 nov, la ruleta de Los Simpson): arriba, con «Pedir a la nube»,
-                // como «Versión» de la ficha.
-                if !dockState.versionShowsAll, let yours = model.yoursToRequest {
-                    let name = VersionText.inline(VersionText.name(yours.code, ui), ui)
-                    VersionYoursAside(language: Text.withFlagImages(LanguageFlags.flagged(name, yours.code)), option: yours.option,
-                                      status: yoursStatus(model), request: { Task { await requestYoursFromPlayer(model) } })
-                        .padding(.bottom, DS.Space.s2)
-                } else if !dockState.versionShowsAll, let code = model.yoursRefused {
-                    // LN2: tu idioma existía, pero Real-Debrid rechazó la única que lo trae (18 nov).
-                    VersionYoursRefused(language: Text.withFlagImages(LanguageFlags.flagged(VersionText.inline(VersionText.name(code, ui), ui), code)),
-                                        service: env.services.debrid.service)
-                        .padding(.bottom, DS.Space.s2)
-                }
-                if dockState.versionShowsAll {
-                    AllSourcesList(sources: model.sourceChoices, current: model.source?.index, currentIsPlaying: true,
-                                   primary: ("Cambiar a esta", { pickSource($0.index, model) }), secondary: nil, uiLanguage: ui, prefs: prefs)
-                } else {
-                    // V1: la misma lista con íconos que «Versión» de la ficha; tocar cambia a esa, mantener da sus detalles.
-                    VersionLanguageList(rows: rows.main + rows.more, uiLanguage: ui) { row, option, showsLanguage in
-                        VersionListRow(option: option, code: row.code, uiLanguage: ui, showsLanguage: showsLanguage,
-                                       service: env.services.debrid.service, action: { pickSource(option.id, model) }) {
-                            Button("Cambiar a esta", systemImage: "play.fill") { pickSource(option.id, model) }
-                        }
-                    }
-                }
+            // Se ajusta a lo que trae (como «Audio y subtítulos»): con tres versiones, el panel ya no ocupaba todo el alto
+            // vacío (Mac, 10 dic 2026); si no cabe, se desliza.
+            ViewThatFits(in: .vertical) {
+                versionList(model, rows: rows, prefs: prefs, ui: ui)
+                ScrollView { versionList(model, rows: rows, prefs: prefs, ui: ui) }.scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
         .padding(DS.Space.s4)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
+    }
+
+    @ViewBuilder func versionList(_ model: PlayerModel, rows: (main: [LanguageRow], more: [LanguageRow], hidden: Int), prefs: Preferences, ui: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+                // Tu idioma no arranca al instante pero existe (13 nov, la ruleta de Los Simpson): arriba, con «Pedir a la nube»,
+            // como «Versión» de la ficha.
+            if !dockState.versionShowsAll, let yours = model.yoursToRequest {
+                let name = VersionText.inline(VersionText.name(yours.code, ui), ui)
+                VersionYoursAside(language: Text.withFlagImages(LanguageFlags.flagged(name, yours.code)), option: yours.option,
+                                  status: yoursStatus(model), request: { Task { await requestYoursFromPlayer(model) } })
+                    .padding(.bottom, DS.Space.s2)
+            } else if !dockState.versionShowsAll, let code = model.yoursRefused {
+                // LN2: tu idioma existía, pero Real-Debrid rechazó la única que lo trae (18 nov).
+                VersionYoursRefused(language: Text.withFlagImages(LanguageFlags.flagged(VersionText.inline(VersionText.name(code, ui), ui), code)),
+                                    service: env.services.debrid.service)
+                    .padding(.bottom, DS.Space.s2)
+            }
+            if dockState.versionShowsAll {
+                AllSourcesList(sources: model.sourceChoices, current: model.source?.index, currentIsPlaying: true,
+                               primary: ("Cambiar a esta", { pickSource($0.index, model) }), secondary: nil, uiLanguage: ui, prefs: prefs)
+            } else {
+                // V1: la misma lista con íconos que «Versión» de la ficha; tocar cambia a esa, mantener da sus detalles.
+                VersionLanguageList(rows: rows.main + rows.more, uiLanguage: ui) { row, option, showsLanguage in
+                    VersionListRow(option: option, code: row.code, uiLanguage: ui, showsLanguage: showsLanguage,
+                                   service: env.services.debrid.service, action: { pickSource(option.id, model) }) {
+                        Button("Cambiar a esta", systemImage: "play.fill") { pickSource(option.id, model) }
+                    }
+                }
+            }
+        }
     }
 
     /// Ya pediste la de tu idioma: su estado en lugar del botón (nunca pedirla otra vez).
