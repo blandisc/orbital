@@ -9,6 +9,9 @@ extension DS {
         /// ancha (iPad, Mac), donde un póster quedaría altísimo.
         /// Cuánto espera el carrusel a que la ventana deje de cambiar de tamaño antes de volver a acomodarse en su portada.
         static let resizeSettle: Duration = .milliseconds(120)
+        /// Con el arte recortado desde arriba (ventana más ancha que la imagen), cuánto baja bajo el velo de la barra: sin ese
+        /// aire las cabezas quedaban pegadas arriba (El Padrino; Fer, 11 dic 2026: «debería estar un poquito más abajo»).
+        static let artDrop: CGFloat = DS.Space.s6
         static let aspect: CGFloat = 1.1, aspectShort: CGFloat = 1.25, shortScreen: CGFloat = 700, aspectWide: CGFloat = 1.9
         /// Desde qué ancho la ventana es «ancha» (el iPad mini de pie mide 744: antes el umbral era 800 y le tocaba la portada
         /// del iPhone, de casi toda la pantalla). En ventana ancha y de pie (iPad vertical) la portada es menos apaisada que
