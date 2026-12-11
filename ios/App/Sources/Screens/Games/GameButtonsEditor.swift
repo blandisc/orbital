@@ -37,8 +37,10 @@ struct GameButtonsEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { save() }.disabled(postura == nil || postura == original || saving || live != nil)
-                        .accessibilityIdentifier("buttons-save")
+                    if saving { ProgressView().accessibilityLabel(Text("Guardando")) } else {   // se ve mientras redibuja la piel
+                        Button("Guardar") { save() }.disabled(postura == nil || postura == original || live != nil)
+                            .accessibilityIdentifier("buttons-save")
+                    }
                 }
             }
         }
@@ -173,8 +175,10 @@ struct GameButtonsEditor: View {
     private func save() {
         guard let postura else { return }
         saving = true
-        problem = model.saveArranged(postura)
-        saving = false
-        if problem == nil { dismiss() }
+        Task {
+            problem = await model.saveArranged(postura)
+            saving = false
+            if problem == nil { dismiss() }
+        }
     }
 }

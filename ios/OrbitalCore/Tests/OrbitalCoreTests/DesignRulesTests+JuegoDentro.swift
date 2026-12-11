@@ -72,5 +72,7 @@ extension DesignRulesTests {
         let editor = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "GameButtonsEditor.swift" }).lines.joined(separator: "\n")
         XCTAssertFalse(editor.contains("pantalla: \"edgeToEdge\""), "el editor elige la pantalla de este iPhone (`Self.pantalla`)")
         XCTAssertTrue(editor.contains("Size.touchTarget"), "cada botón del editor se agarra en al menos 44 pt")
+        let skins = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "GameSkinsSettings.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(skins.contains("Task.detached"), "guardar la piel acomodada no congela la pantalla")
     }
 }

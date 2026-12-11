@@ -97,14 +97,20 @@ import UniformTypeIdentifiers
     var hasArranged: Bool { chosen == Self.arrangedFile && skins.contains { $0.file.lastPathComponent == Self.arrangedFile } }
 
     /// Guarda la postura acomodada como tu piel y la pone. El texto de vuelta, si no se pudo.
-    func saveArranged(_ postura: PielAcomodada.Postura) -> LocalizedStringResource? {
+    func saveArranged(_ postura: PielAcomodada.Postura) async -> LocalizedStringResource? {
         guard let source = arrangeSource, let folder = Self.folder(console) else { return "No encontré la piel de esta consola" }
         let target = folder.appendingPathComponent(Self.arrangedFile)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             // Solo la piel de Orbital (o la tuya, que sale de ella) se dibuja desde la estándar; una importada, desde sí misma.
             let fromOrbital = chosen == nil || hasArranged
-            try PielAcomodada.guardar(origen: source, dibujo: fromOrbital ? InsideEngines.drawingSkin(console: console) : nil, postura: postura, en: target, nombre: "Tuya", identificador: "mx.iracheta.orbital.piel.tuya.\(console)")
+            let dibujo = fromOrbital ? InsideEngines.drawingSkin(console: console) : nil
+            let console = console
+            // Descomprimir, redibujar y volver a comprimir tarda: fuera de la pantalla, que mientras muestra «Guardando» (antes
+            // se congelaba sin decir nada; 11 dic 2026).
+            try await Task.detached(priority: .userInitiated) {
+                try PielAcomodada.guardar(origen: source, dibujo: dibujo, postura: postura, en: target, nombre: "Tuya", identificador: "mx.iracheta.orbital.piel.tuya.\(console)")
+            }.value
         } catch let falla as PielAcomodada.Falla {
             return Self.text(falla)
         } catch {
