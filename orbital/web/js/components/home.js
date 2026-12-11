@@ -1,4 +1,3 @@
-import * as impressions from "../core/impressions.js";
 import { h, mount } from "../core/dom.js";
 import { dragArea, dragScroll } from "../core/swipe.js";
 import { buildHome } from "../core/home.js";
@@ -6,9 +5,6 @@ import { settler } from "../core/motion.js";
 import { measureFocusables, nextFocus } from "../core/spatial.js";
 import { Card } from "./card.js";
 import { DecideDoor, DecideDoorHero } from "./decide.js";
-import { ArtFrame, setFrameArt } from "./art-frame.js";
-import { MomentHead, PosterWithName, SagaHead, SagaPart, momentArt, momentItems, sagaParts } from "./entradas.js";
-import { MOMENTS, momentKey } from "../core/moments.js";
 import { ScrollCue } from "./scroll-cue.js";
 import { ConsoleHero, ConsoleTile, FeatureHero } from "./tiles.js";
 import { EmptyState, SectionHead } from "./ui.js";
@@ -17,7 +13,8 @@ import { EmptyState, SectionHead } from "./ui.js";
  * Inicio, como el Apple TV (Fernando, 31 oct 2026, dirección B «A continuación»; D4-B, 10 nov 2026): arriba, lo enfocado a
  * pantalla completa —su arte lo pone el fondo— con su porqué, su logo, su dato y sus botones; abajo, las filas de lo tuyo:
  * «A continuación» (tarjetas anchas con su avance: juegos, películas y series juntos, una vez cada cosa; P4, 10 nov 2026: ya
- * no hay «Seguir viendo» aparte, repetía lo mismo), «Mi lista» (portadas) y Tus consolas. Lo de arriba
+ * no hay «Seguir viendo» aparte, repetía lo mismo), «Mi lista» (portadas) y Tus consolas. La saga y el momento ya no van aquí
+ * (Fernando, 11 dic 2026: «quita las entradas y mándalas» a Películas y series: viven en Colecciones, showcase.js). Lo de arriba
  * sigue al foco en todas las filas (un episodio, una película de Mi lista, una consola con sus juegos y el último que
  * jugaste) y se queda quieto bajo la barra: al bajar, las filas suben y la enfocada queda justo debajo de lo de arriba, con
  * la siguiente asomando. El foco se mueve por filas (↑↓ recuerdan dónde ibas en cada una; ← → dentro de la fila); LT/RT
@@ -42,40 +39,25 @@ export function emptyFeature(hasGames, hidden = 0, { glyph = null, onPress = nul
 /** Las filas del Inicio, de arriba abajo: la clave es el prefijo de su foco («card:3», «mine:0»…). */
 const ROWS = [
   { key: "card", track: "home__track--upnext" },
-  { key: "saga", track: "home__track--saga", row: "home__saga", icon: "movie" }, // EN6 · SG-B: la saga, si le faltan 1 o 2 (sin caja desde el 6 dic 2026)
-  // Entre dos entradas especiales siempre va otra fila (Fernando, 4 dic 2026: «que no haya 2 entradas tuyas una tras otra»;
-  // el iPhone pone el Top 10, que el Inicio de la TV no tiene: aquí va Mi lista).
   { key: "mine", track: "home__track--posters", icon: "list" },
-  { key: "moment", track: "home__track--moment", row: "home__moment", icon: "movie", frame: true, keepsake: true, frameClass: "home__moment-frame" }, // MO-A: un momento
   { key: "console", track: "home__track--consoles", row: "home__consoles", icon: "gamepad" },
 ];
-
-/** SG-B: lo que dice A en cualquier parte de la saga (pone la que sigue). */
-export const SAGA_PLAY = "Ver la que sigue";
 
 /** Lo que vive en la barra de arriba pero se alcanza desde el Inicio con ↑ (Buscar, Alexa, los controles). */
 const BAR = ["search", "alexa", "pads"];
 
 export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
   const hero = h("div", { class: "home__hero" });
-  const rows = ROWS.map(({ key, track: trackClass, row: rowClass, frame: framed, keepsake, frameClass }) => {
+  const rows = ROWS.map(({ key, track: trackClass, row: rowClass }) => {
     const head = h("div", { class: "home__row-head" });
     const track = h("div", { class: ["home__track", trackClass], role: "group" });
     const viewport = h("div", { class: ["home__viewport", `home__viewport--${key}`] }, track);
-    // El momento (MO-A) va dentro de su marco (art-frame; el momento, de recuerdo), con su título adentro.
-    const frame = framed ? ArtFrame([head, viewport], { keepsake, className: frameClass }) : null;
-    const row = h("div", { class: ["home__row", rowClass], hidden: true, "data-row": key }, ...(frame ? [frame] : [head, viewport]));
+    const row = h("div", { class: ["home__row", rowClass], hidden: true, "data-row": key }, head, viewport);
     // Con el dedo, como en el celular: las filas se deslizan de lado bajo el dedo.
     dragScroll(viewport, track, { axis: "x", onScroll: (s) => edges(viewport, track, s) });
-    return { key, head, track, viewport, row, frame };
+    return { key, head, track, viewport, row };
   });
   const rowOf = Object.fromEntries(rows.map((r) => [r.key, r]));
-  // F0 del motor fresco: la saga y el momento cuentan como mostrados cuando la mitad de su fila está en pantalla (sin sondear).
-  const showing = { saga: [], moment: [] };
-  const onScreen = typeof IntersectionObserver === "function" ? new IntersectionObserver((seen) => {
-    for (const e of seen) if (e.isIntersecting && showing[e.target.dataset.row]?.length) impressions.shown(e.target.dataset.row, showing[e.target.dataset.row]);
-  }, { threshold: .5 }) : null;
-  ["saga", "moment"].forEach((key) => onScreen?.observe(rowOf[key].row));
   const scroller = h("div", { class: "home__scroll" }, ...rows.map((r) => r.row));
   const box = h("div", { class: "home__rows" }, scroller);
   // IN1-A (Fernando, 26 nov 2026): en «A continuación» lo de abajo no asoma; abajo al centro, la señal de que hay más (el
@@ -116,7 +98,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
   const visibleRows = () => rows.filter((r) => !r.row.hidden);
 
   function render(libraryRows, { runningId = null, glyphs = {}, hidden = 0, airing = {}, offline = false, mylist = [], mylistEdit = null,
-    decide = null, saga = null, moment = MOMENTS[0] ?? null } = {}) {
+    decide = null } = {}) {
     options = { runningId, glyphs, airing: airing || {}, mylistEdit, decide };
     hiddenCount = hidden;
     staged = undefined; // se vuelve a pintar con los datos nuevos
@@ -157,37 +139,6 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     queue.forEach((item) => { const src = item.hero || item.image; if (src) new Image().src = src; });
     // Y los logos de «A continuación» y «Mi lista»: arriba se veía el nombre chiquito un buen rato hasta que llegaba (24 nov 2026).
     [...queue, ...model.mylist].forEach((item) => { if (item.extra?.logo) new Image().src = item.extra.logo; });
-    // La saga y el momento también (4 dic 2026: lo de arriba de «Tu infancia» salía vacío mientras bajaban su fondo y su logo).
-    const ahead = [...(saga ? sagaParts(saga) : []), ...(moment ? momentItems(moment) : [])];
-    ahead.forEach((item) => { for (const src of [item.hero, item.extra?.logo]) if (src) new Image().src = src; });
-
-    // EN6 · SG-B «Para terminar» (4 dic 2026, `SagaMosaic` del iPhone): todas las partes lado a lado, unidas por la línea de
-    // lo que llevas (6 dic 2026: sin caja). A pone la que sigue, enfoques la parte que enfoques (`play`); X abre la ficha de la enfocada.
-    const parts = saga ? sagaParts(saga) : [];
-    showing.saga = parts.map((p) => p.meta_id);
-    const following = parts.find((p) => p.saga.next);
-    fill(rowOf.saga, parts.length > 0 && SagaHead(saga), parts.map((item, i) => {
-      targets.set(`saga:${i}`, { kind: "item", item, play: following });
-      const card = SagaPart(item, { onPress: pick(`saga:${i}`) });
-      card.dataset.focusId = `saga:${i}`;
-      return card;
-    }));
-
-    // MO-A (3 dic 2026, `HomeMoment` del iPhone): un momento a la vez, dentro de su marco de recuerdo con los colores de su
-    // primera película. Sus películas en póster con su nombre y su año; A las pone, como cualquier película del Inicio.
-    // Sin Mi lista entre los dos y con la saga a la vista, el momento baja después de Tus consolas (nunca dos entradas
-    // especiales juntas).
-    placeMoment(!parts.length || model.mylist.length > 0 || !model.consoles.length);
-    const moments = moment ? momentItems(moment) : [];
-    showing.moment = [...moments.map((m) => m.meta_id), momentKey(moment)].filter(Boolean);
-    if (moment) setFrameArt(rowOf.moment.frame, momentArt(moment));
-    fill(rowOf.moment, moments.length > 0 && MomentHead(moment), moments.map((item, i) => {
-      targets.set(`moment:${i}`, { kind: "item", item });
-      const card = PosterWithName(item, { onPress: pick(`moment:${i}`) });
-      card.dataset.focusId = `moment:${i}`;
-      return card;
-    }));
-
     // Lo tuyo de películas y series (D4-B): las mismas portadas de Películas y series; el nombre lo dice lo de arriba.
     for (const [key, title, items, extra] of [["mine", "Mi lista", model.mylist, { list: mylistEdit }]]) {
       fill(rowOf[key], items.length > 0 && SectionHead(title), items.map((item, i) => {
@@ -220,19 +171,10 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
       introduced = true;
       el.classList.add("home--intro");
       setTimeout(() => el.classList.remove("home--intro"), 1400);
-      cue.hop();
+      cue.nudge();
     }
     paint();
     fit();
-  }
-
-  /** El momento va antes de Tus consolas (`early`) o al final; las filas (y su orden para ↑↓) lo siguen. */
-  function placeMoment(early) {
-    const row = rowOf.moment;
-    rows.splice(rows.indexOf(row), 1);
-    const at = early ? rows.indexOf(rowOf.console) : rows.length;
-    rows.splice(at, 0, row);
-    scroller.insertBefore(row.row, early ? rowOf.console.row : null);
   }
 
   /** La señal de abajo: lo que hay debajo de la primera fila, con su ícono. */
@@ -275,7 +217,6 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
       const imdb = target.item.extra?.meta_id ?? target.item.meta_id;
       const airing = imdb && options.airing[imdb];
       stage = FeatureHero(target.item, { runningId: options.runningId, glyphs: options.glyphs, onAction: act,
-        primary: target.play ? SAGA_PLAY : null,
         reason: airing ? (airing === "Desde la madrugada" ? "Nuevo hoy" : `Sale hoy · ${airing}`) : null });
     } else if (target?.kind === "console") {
       stage = ConsoleHero(target.console, { glyphs: options.glyphs, onAction: act });
@@ -469,7 +410,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     show: () => {
       el.hidden = false;
       requestAnimationFrame(fit);
-      cue.hop(); // la señal vuelve a brincar cada vez que entras al Inicio (no cada vez que el foco regresa a la fila)
+      cue.nudge(); // la señal vuelve a señalar cada vez que entras al Inicio (no cada vez que el foco regresa a la fila)
       for (const node of outside()) node.classList.toggle("is-focused", node.dataset.focusId === focusId);
     },
     hide: () => { // Buscar y Alexa viven en la barra de arriba: fuera del Inicio no quedan marcados

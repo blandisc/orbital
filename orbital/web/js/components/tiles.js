@@ -70,8 +70,7 @@ const tint = (item) => (platformColor(item) ? { "--platform": platformColor(item
  * «Jugar» o «Continuar» en blanco y los demás redondos de vidrio. `reason`: el porqué (si no, eyebrowOf).
  * `onAction("select" | "alt" | "options")`.
  */
-/** `primary`: lo que dice A cuando no es lo de siempre (SG-B: «Ver la que sigue» sobre cualquier parte de la saga). */
-export function FeatureHero(item, { runningId = null, glyphs = {}, onAction, reason = null, primary = null }) {
+export function FeatureHero(item, { runningId = null, glyphs = {}, onAction, reason = null }) {
   const open = item.id === runningId;
   // MN-A (Fernando, 27 nov 2026): un video ya no lleva su redondo de «Episodios» o «Ficha»: está primero en ··· (con su
   // tecla, X) y X sigue abriéndola. Un juego conserva «Con Ryujinx»: es otra cosa que hacer, no está en ···.
@@ -86,7 +85,7 @@ export function FeatureHero(item, { runningId = null, glyphs = {}, onAction, rea
     h("span", { class: "feature-hero__detail", style: tint(item) }, mark(item), [kicker(item), detail].filter(Boolean).join(" · ")),
     Progress(item.progress, { className: "feature-hero__progress" }),
     h("span", { class: "button-row feature-hero__actions" },
-      Button({ label: primary || primaryLabel(item, runningId), glyph: glyphs.select, variant: "primary", onPress: press("select") }),
+      Button({ label: primaryLabel(item, runningId), glyph: glyphs.select, variant: "primary", onPress: press("select") }),
       alt && !open && Button({ label: alt, glyph: glyphs.alt, yields: true, onPress: press("alt") }),
       Button({ label: "Opciones", glyph: glyphs.options, icon: "more", onPress: press("options") })));
 }

@@ -3,8 +3,9 @@ import { ICONS } from "../core/icons.js";
 
 /**
  * La señal de «hay más abajo» (IN1-A, Fernando, 26 nov 2026; en Películas y series desde el 27 nov): abajo al centro, el
- * nombre de lo que sigue —con su ícono en el azul de Orbital, si tiene— y la flecha. Quieta; `hop()` hace que los íconos
- * brinquen tres veces, uno tras otro, y se queden quietos (nada en bucle: Orbital es ligera). Sin tecla (MN-A, 27 nov):
+ * nombre de lo que sigue —con su ícono en el azul de Orbital, si tiene— y la flecha. Quieta; `nudge()` la hace entrar (sus
+ * piezas suben y se aclaran una tras otra) y la flecha baja despacio dos veces (Fernando, 11 dic 2026: antes los íconos
+ * brincaban tres veces y «se quedan brincando»). Nada en bucle: Orbital es ligera. Sin tecla (MN-A, 27 nov):
  * RT y AvPág los dice el menú «Cómo se usa». Un clic o un toque bajan (`onPress`). Quién la usa decide si se ve (`el.hidden`)
  * y dónde va (una clase suya que solo la coloca).
  */
@@ -22,12 +23,12 @@ export function ScrollCue({ onPress, className = null }) {
     return items.length > 0;
   }
 
-  /** Tres brincos y quieta (al entrar al Inicio, no cada vez que el foco regresa). */
-  function hop() {
-    el.classList.remove("scroll-cue--hop");
+  /** Entra y señala (al entrar al Inicio, no cada vez que el foco regresa). */
+  function nudge() {
+    el.classList.remove("scroll-cue--nudge");
     void el.offsetWidth;
-    el.classList.add("scroll-cue--hop");
+    el.classList.add("scroll-cue--nudge");
   }
 
-  return { el, set, hop };
+  return { el, set, nudge };
 }

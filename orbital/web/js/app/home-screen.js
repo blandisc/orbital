@@ -9,7 +9,6 @@ import { systemColor } from "../core/home.js";
 import { alternativeRunner, isSeries, isWatchable } from "../core/library.js";
 import { itemsOf } from "../core/media-plan.js";
 import { gameMenu, mainMenu } from "../core/menus.js";
-import { resolveMoment } from "../core/moments.js";
 import { sound } from "../core/sound.js";
 
 /** X en el Inicio: la ficha (videos) o el otro emulador (juegos). */
@@ -30,41 +29,16 @@ export function homeMyList(lists, items, trakt) {
 }
 
 export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems, traktLinked, renderHints, runCommand, goToSection,
-  stepSection, openSearch, openTitle, openMenu, launch, watch, loadLibrary, wantConsole }) {
+  stepSection, openSearch, openTitle, openMenu, launch, loadLibrary, wantConsole }) {
   let door = null; // NQ-1: { picks } de la puerta de «Decide por mí»
   let doorAt = 0;
   function renderHome() {
     const mine = homeMyList(getLists(), getItems(), traktLinked());
     loadDoor();
-    if (waiting && !onMomentRow()) { moment = waiting; waiting = null; }
-    loadMoment();
+    // Sin el momento (Fernando, 11 dic 2026: las entradas, a Películas y series): vive en Colecciones, como la saga (SG-E).
     ui.home.render(state.allRows, { runningId: state.running?.id, glyphs: glyphs(), hidden: state.hidden, airing: state.airing,
-      offline: state.online === false, mylist: mine.items, mylistEdit: mine.edit, decide: state.online === false ? null : door,
-      ...(moment ? { moment } : {}) });
+      offline: state.online === false, mylist: mine.items, mylistEdit: mine.edit, decide: state.online === false ? null : door });
   }
-
-  /** ME-A (7 dic 2026): el momento del turno lo elige el servidor con el motor; se vuelve a pedir al acabar el turno (a las
-   * 5, 12 y 19) o, como mucho, cada hora. Mientras llega (o sin red), Disney. */
-  let moment = null;
-  let momentUntil = 0;
-  function loadMoment() {
-    if (Date.now() < momentUntil) return;
-    momentUntil = Date.now() + 60 * 60_000;
-    api.moment().then((res) => {
-      const ends = Number(res?.moment?.turn?.ends) * 1000;
-      if (ends > Date.now()) momentUntil = Math.min(momentUntil, ends + 1000);
-      const next = resolveMoment(res?.moment);
-      if (!next || JSON.stringify(next) === JSON.stringify(moment)) return;
-      // Nunca bajo el dedo (MO-A dinámico, 7 dic 2026): si estás en su fila, el nuevo espera a la siguiente vez que se
-      // pinta el Inicio contigo en otro lado.
-      if (onMomentRow()) { waiting = next; return; }
-      moment = next;
-      waiting = null;
-      if (inHome()) renderHome();
-    }, () => { momentUntil = 0; });
-  }
-  let waiting = null; // el momento nuevo que espera a que salgas de su fila
-  const onMomentRow = () => inHome() && String(ui.home?.focusId || "").startsWith("moment:");
 
   /** NQ-1: los tres de hoy para la puerta de «Decide por mí» (cada media hora). Sin propuestas (sin Stremio, sin red), no hay
    * puerta: una tarjeta que abre una pantalla vacía no ayuda a decidir. */
@@ -127,12 +101,6 @@ export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems
       return goToSection("games", 1);
     }
     const item = target.item;
-    // SG-B: A pone la que sigue, enfoques la que enfoques. Es una película del catálogo: `launch` la mandaba a su ficha (lo mismo
-    // que X; QA 7 dic 2026). Ahora se reproduce; si no se puede, lo dice el aviso de siempre (no cae callado en la ficha).
-    if (action === "select" && target.play) {
-      const next = target.play;
-      return watch({ kind: "movie", id: next.meta_id, video_id: next.meta_id, title: next.title, item: next });
-    }
     if (action === "options") return openMenu(gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked(), list: target.list ?? null }));
     if (action === "alt") {
       if (isWatchable(item)) return openTitle(item);

@@ -22,7 +22,7 @@ import { createBackdrop } from "./components/backdrop.js";
 import { doorLine } from "./components/decide.js";
 import { createForYou } from "./components/foryou.js";
 import { createHero } from "./components/hero.js";
-import { createHome, SAGA_PLAY } from "./components/home.js";
+import { createHome } from "./components/home.js";
 import { consoleGames, gameConsoles } from "./core/games.js";
 import { createGamePage } from "./components/game-page.js";
 import { createGames } from "./components/games.js";
@@ -373,7 +373,7 @@ const ui = {
 // Inicio (app/home-screen.js): «A continuación», Mi lista y Tus consolas, el destacado que sigue al foco y sus botones.
 const { renderHome, loadAiring, homeFocused, homeActivate, handleHome } = createHomeScreen({ state, ui, glyphs, inHome,
   getLists: () => mediaLists, getItems: () => mediaItems, traktLinked: () => traktLinked(), renderHints, runCommand, goToSection,
-  stepSection, openSearch, openTitle, openMenu, launch: (...args) => launch(...args), watch: (...args) => watch(...args), loadLibrary, wantConsole: (id) => { wantedConsole = id; } });
+  stepSection, openSearch, openTitle, openMenu, launch: (...args) => launch(...args), loadLibrary, wantConsole: (id) => { wantedConsole = id; } });
 
 // Con el dedo no hay botón B ni ☰: «Atrás» sobre las vistas encima y «Menú» en las pantallas de siempre.
 const { back: touchBack, menu: touchMenu } = createTouchBack({ onBack: () => handleAction("back"), onMenu: () => handleAction("menu") });
@@ -565,9 +565,8 @@ function renderHints() {
     const item = target?.item;
     return ui.hints.render(homeHints(g, target, {
       running: state.running?.managed ? state.running : null,
-      primary: target?.play ? SAGA_PLAY : item && primaryLabel(item, state.running?.id),
+      primary: item && primaryLabel(item, state.running?.id),
       alt: item && altLabel(item),
-      play: !!target?.play, // SG-B: el pie dice «Ver la que sigue» y «Ficha» aunque lo de arriba ya los enseñe
       sections: visibleSections(state.allRows).length,
       // El destacado enseña sus botones (A, X, Y) también con un renglón enfocado: enseña ese renglón.
       // Lo de arriba sigue al foco en todas las filas (D4-B) y enseña sus botones: el pie no los repite.
