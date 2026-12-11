@@ -147,6 +147,19 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         acomodarPiel()
+        librarEsquinas()
+    }
+
+    /// Regla (11 dic 2026, Fer: con el Duo abierto y de pie «se corta un poquito las esquinas»): la imagen del juego nunca
+    /// toca las esquinas redondas de la pantalla. Si llega de orilla a orilla y pegada arriba, se achica lo justo, sin
+    /// cambiar su forma, para que las esquinas no se coman el juego.
+    static let margenDeEsquina: CGFloat = 16
+    private func librarEsquinas() {
+        guard let juego = gameView, juego.frame.width >= view.bounds.width - 1,
+              juego.frame.minY < 56 || juego.frame.maxY > view.bounds.height - 56 else { return }
+        let m = Self.margenDeEsquina, f = juego.frame
+        let w = f.width - 2 * m, h = f.height * w / f.width
+        juego.frame = CGRect(x: f.minX + m, y: f.minY + m * f.height / f.width, width: w, height: h)
     }
 
     /// Cuando el juego ya corre (DeltaCore lo arranca en `viewDidAppear`): los trucos se activan hasta entonces.
@@ -259,6 +272,9 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
         vista.alPausar = alPausar
         vista.alEmpezar = { [weak self] in
             guard let self else { return }
+            // Suena aunque el iPhone esté en silencio, como un video (Fer, 11 dic 2026). DeltaCore, por omisión, respeta el
+            // interruptor de silencio (categoría «ambient»).
+            vista.emulatorCore?.audioManager.respectsSilentMode = false
             if let url = continuar {   // pausa rápida: el instante en que lo dejaste
                 continuar = nil
                 // DeltaCore arranca el núcleo aparte (viewWillAppear, en su cola); cargar antes de que arranque tumbaba la
