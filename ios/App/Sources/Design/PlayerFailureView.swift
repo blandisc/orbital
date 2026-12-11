@@ -53,7 +53,9 @@ struct PlayerFailureView: View {
         GeometryReader { geo in
             // `ViewThatFits` daba por bueno el renglón vertical (el texto se puede comprimir) y los botones se cortaban abajo:
             // se decide por la forma de la pantalla.
-            let wide = geo.size.width > geo.size.height
+            // De lado solo si falta alto (el iPhone en horizontal); en la Mac, una ventana apenas más ancha que alta dejaba el
+            // texto a un lado y «Cerrar» suelto al otro (10 dic 2026).
+            let wide = geo.size.width > geo.size.height && geo.size.height < DS.Size.cardMax * 1.5
             Group {
                 if wide { HStack(spacing: DS.Space.s8) { info; options } }
                 else { VStack(spacing: DS.Space.s4) { info; options } }

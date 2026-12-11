@@ -53,6 +53,12 @@ final class MacScreensTests: XCTestCase {
         XCTAssertTrue(try source("Design/Surfaces.swift").contains("ThisDevice.isMac && !active ? DS.text : DS.onPrimary"), "temporada elegida")
     }
 
+    /// «No se pudo ver» va en columna salvo que falte alto: en una ventana de Mac apenas más ancha que alta, «Cerrar» quedaba
+    /// suelto a un lado (10 dic 2026).
+    func testPlayerFailureStacksUnlessShort() throws {
+        XCTAssertTrue(try source("Design/PlayerFailureView.swift").contains("geo.size.width > geo.size.height && geo.size.height <"))
+    }
+
     /// La Mac abre la ventana ya activa: lo de «al volver a la app» (tus estrellas, la pastilla de calificar) corre también al
     /// arrancar (10 dic 2026).
     func testLaunchRunsTheBecameActiveWorkOnTheMac() throws {
