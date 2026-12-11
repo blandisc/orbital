@@ -144,14 +144,23 @@ extension PlayerModel {
             guard want == "es", tracks.filter({ TrackChooser.audioCode($0)?.hasPrefix("es") == true }).count == 1 else { return nil }
             return tracks.first { TrackChooser.audioCode($0)?.hasPrefix("es") == true }
         }
+        // Lo que va a sonar: la pista elegida o, si no dice su idioma, el que pediste (el de la versión o tu regla).
+        var nowAudio: String?
         if let audio = choice.audio, let track = findAudio(s.audioTracks, audio) {
             if track.id != s.selectedAudio { await engine.selectAudio(track.id) }
+            nowAudio = track.language ?? audio.language
         } else if let request {
             let prefs = titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular()).prefs
-            if let track = TrackChooser.audio(s.audioTracks, language: prefs.audio, latin: prefs.spanish == "es-419", castilian: prefs.spanish == "es-ES"),
-               track.id != s.selectedAudio { await engine.selectAudio(track.id) }
+            let track = TrackChooser.audio(s.audioTracks, language: prefs.audio, latin: prefs.spanish == "es-419", castilian: prefs.spanish == "es-ES")
+            if let track, track.id != s.selectedAudio { await engine.selectAudio(track.id) }
+            nowAudio = SubtitleLanguage.code(track?.language) == nil ? (request.audioLanguage ?? prefs.audio) : track?.language
         }
         guard let sub = choice.subtitle else { return false }
+        // Guardados con otro audio y ahora suena su mismo idioma: no se ponen, decide la regla (solo los carteles).
+        if !sub.off, !TrackChooser.keepsResumeSubtitle(subtitle: sub.language, savedAudio: choice.audio?.language, nowAudio: nowAudio) {
+            Self.note("subtítulos: los guardados (\(sub.language ?? "?")) eran para otro audio; suena \(nowAudio ?? "?")")
+            return false
+        }
         knownSubtitleIDs = Set(s.subtitleTracks.map(\.id))
         if sub.off { await engine.selectSubtitle(nil); return true }
         if let track = find(s.subtitleTracks, sub) { await engine.selectSubtitle(track.id); return true }

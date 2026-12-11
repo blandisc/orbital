@@ -77,6 +77,15 @@ public enum TrackChooser {
         return lang == "es-es" || ["castellano", "castilian", "españa", "spain", "european"].contains { name.contains($0) }
     }
 
+    /// «Continuar» con los subtítulos guardados: se vuelven a poner solo si acompañaban a ese mismo audio. Los guardaste con
+    /// el audio en otro idioma (inglés con subtítulos en español) y ahora suena el idioma de esos subtítulos (otra versión,
+    /// latino): sobran, y decide la regla de siempre (11 dic 2026: Los Simpson en latino arrancaban con subtítulos en español).
+    /// Si los pusiste con ese mismo audio (español con subtítulos en español), se respetan.
+    public static func keepsResumeSubtitle(subtitle: String?, savedAudio: String?, nowAudio: String?) -> Bool {
+        guard let sub = SubtitleLanguage.code(subtitle), let now = SubtitleLanguage.code(nowAudio), sub == now else { return true }
+        return SubtitleLanguage.code(savedAudio) == sub
+    }
+
     /// Con el audio en tu idioma (`home`), los subtítulos completos sobran: solo los forzados (carteles y lo que se dice en
     /// otro idioma). En la TV (`player/tracks.py`, `_audio_needs_no_subtitles`) también en el de los subtítulos: pendiente.
     public static func modeFor(_ mode: SubtitleMode, audioLanguage: String, home: String) -> SubtitleMode {

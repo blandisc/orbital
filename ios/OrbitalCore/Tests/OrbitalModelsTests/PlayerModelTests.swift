@@ -552,6 +552,28 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertTrue(rig.engine.subs.isEmpty)
     }
 
+    /// 11 dic 2026: Los Simpson en latino arrancaban con subtítulos en español. «Continuar» traía los que dejaste con el audio
+    /// en inglés; ahora suena español: sobran. Si los pusiste con ese mismo audio, se respetan.
+    func testContinueDropsSubtitlesSavedForAnotherAudioWhenTheyMatchWhatYouHear() async throws {
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:1", audio: .init(language: "eng", title: nil),
+                                                                          subtitle: .init(language: "spa", title: nil)), share: false)
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(0, audio: [spa], subs: [subEn, subEs], selectedAudio: 2))
+        XCTAssertFalse(rig.engine.loads.isEmpty, "sí arrancó")
+        XCTAssertFalse(rig.engine.calls.contains("sub 11"), "suena español: sin los subtítulos en español de cuando sonaba inglés")
+        XCTAssertTrue(rig.engine.subs.isEmpty, "ni se buscan en internet")
+
+        let yours = try twoSources()
+        yours.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        yours.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:1", audio: .init(language: "spa", title: nil),
+                                                                            subtitle: .init(language: "spa", title: nil)), share: false)
+        await yours.model.begin(yours.request())
+        await yours.model.handle(yours.playing(0, audio: [spa], subs: [subEn, subEs], selectedAudio: 2))
+        XCTAssertTrue(yours.engine.calls.contains("sub 11"), "los pusiste con el audio en español: se respetan")
+    }
+
     /// Quieres latino y cambias A MANO a la que dice castellano: trae inglés y castellano (comprobado por sus pistas). La
     /// elegiste tú: no se insiste con «cambiar a latino». Y las pistas quedan «comprobadas» para la próxima vez.
     func testOffersTheVersionInYourSpanishWhenThisOneDoesNotHaveIt() async throws {
