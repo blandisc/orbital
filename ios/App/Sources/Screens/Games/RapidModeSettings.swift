@@ -11,7 +11,9 @@ struct RapidModeSection: View {
     @State private var importing = false
     @State private var pairing = false
     @State private var showsInfo = false
-    @State private var importFailed = false
+    /// Por qué no se pudo usar el archivo: no es de emparejamiento, o Orbital no lo pudo leer (dos arreglos distintos).
+    @State private var importFailed: ImportFailure?
+    enum ImportFailure { case notPairing, unreadable }
     /// Sube al importar: vuelve a mirar el aparato dentro de `.task` (se cancela solo), sin un `Task` suelto.
     @State private var probeAgain = 0
     @Environment(\.scenePhase) private var phase
@@ -38,8 +40,7 @@ struct RapidModeSection: View {
                         }
                     }
                 } header: { Text("Tus consolas") } footer: {   // edición: el modo rápido solo existe en Ultra (con `.notIncluded` la sección no sale)
-                    Text(importFailed ? "Ese archivo no es de emparejamiento. Búscalo en StikDebug, en la sección Emparejamiento."
-                                      : Self.footer(state))
+                    Text(Self.footer(state, importFailed))
                 }
             }
         }
@@ -57,15 +58,25 @@ struct RapidModeSection: View {
             guard case .success(let url) = result else { return }
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            do { importFailed = !RapidMode.savePairingFile(try Data(contentsOf: url)) } catch { importFailed = true }
+            guard let data = try? Data(contentsOf: url) else { importFailed = .unreadable; probeAgain += 1; return }
+            importFailed = RapidMode.savePairingFile(data) ? nil : .notPairing
             probeAgain += 1
+        }
+    }
+
+    /// El pie de «Tus consolas»: si el último archivo falló, por qué; si no, el estado del modo rápido.
+    static func footer(_ state: RapidMode.State, _ failure: ImportFailure?) -> LocalizedStringKey {
+        switch failure {
+        case .notPairing: "Ese archivo no es de emparejamiento. Búscalo en StikDebug, en la sección Emparejamiento."
+        case .unreadable: "No se pudo abrir el archivo. Cópialo a «En mi iPhone» en Archivos y elígelo de ahí."
+        case nil: footer(state)
         }
     }
 
     private func act(_ fix: RapidMode.Fix) {
         switch fix {
-        case .pairWithPIN: importFailed = false; PinPairingRunner.shared.start(); pairing = true
-        case .importPairing: importFailed = false; importing = true
+        case .pairWithPIN: importFailed = nil; PinPairingRunner.shared.start(); pairing = true
+        case .importPairing: importFailed = nil; importing = true
         case .openWiFi: if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         case .openStikDebug: GameMissing.openStikDebug()
         }
