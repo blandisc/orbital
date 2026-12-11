@@ -581,14 +581,13 @@ struct ListsView: View {
 /// La sombra de arriba de Explorar (UX1-B), que se apaga mientras la puerta del mosaico se abre.
 private struct DoorVeil: View {
     @Environment(RefreshPull.self) private var pull: RefreshPull?
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         let open: CGFloat = (pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)
         ArtVeil(kind: .top, at: 1, strength: .deep)
             .frame(height: DS.ParaTiB.topScrim).ignoresSafeArea(edges: .top).allowsHitTesting(false)
-            .opacity(1 - open)   // ds-exception: sigue a la puerta, de 1 a 0
+            .opacity(DS.ParaTiB.doorLeft(open))
             // En el iPhone (pantalla completa) las barras del sistema se apagan con la puerta, siguiendo al dedo.
-            .onChange(of: open) { _, now in if horizontalSizeClass != .regular, !TopRow.tabsInLogoRow { DoorBars.set(1 - now) } }
+            .onChange(of: open) { _, now in if !TopRow.tabsInLogoRow { DoorBars.set(1 - now) } }
     }
 }

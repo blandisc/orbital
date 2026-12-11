@@ -77,7 +77,6 @@ struct DoorFade: ViewModifier {
     @Environment(RefreshPull.self) private var pull: RefreshPull?
 
     func body(content: Content) -> some View {
-        let abierta: CGFloat = (pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)
-        return content.opacity(1 - abierta)   // ds-exception: sigue a la puerta, de 1 a 0
+        content.opacity(DS.ParaTiB.doorLeft((pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)))
     }
 }
