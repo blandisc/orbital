@@ -384,7 +384,12 @@ struct ComingSoonEntry: View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
             // EN-5A (7 dic 2026, como la TV): la fecha va arriba del póster («10 dic · en 4 días»; a más de una semana, solo la
             // fecha), en turquesa si ya lo pediste; abajo, solo el nombre.
-            Text(verbatim: Self.when(release.date, days: days, language: language)).recipe(.data, color: reminded ? DS.eyebrow : DS.textMuted).lineLimit(1)
+            // Si «16 dic · en 6 días» no cabe en el ancho del póster, solo el día: antes se cortaba en «31 d…» (crítica, 11 dic 2026).
+            ViewThatFits(in: .horizontal) {
+                Text(verbatim: Self.when(release.date, days: days, language: language)).recipe(.data, color: reminded ? DS.eyebrow : DS.textMuted)
+                Text(verbatim: Self.when(release.date, days: Int.max, language: language)).recipe(.data, color: reminded ? DS.eyebrow : DS.textMuted)
+            }
+            .lineLimit(1)
             Group {
                 // Picarlo abre su ficha (Fernando, 3 dic 2026: «que cuando le piques al contenido te mande a su página»).
                 if let route { TitleNavigationLink(route: route) { poster(name) }.buttonStyle(.plain) } else { poster(name) }

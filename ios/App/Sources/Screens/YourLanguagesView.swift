@@ -85,6 +85,7 @@ struct YourLanguagesView: View {
                 Image(systemName: "ellipsis.circle").foregroundStyle(DS.textMuted).frame(minWidth: DS.Size.touchTarget, minHeight: DS.Size.touchTarget)
             }
             .accessibilityLabel(Text("Opciones"))
+            .help(Text("Subir, bajar o quitar"))   // con puntero dice qué hace (crítica, 11 dic 2026)
         }
         .contentShape(Rectangle())
         .focusable()

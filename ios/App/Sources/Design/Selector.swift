@@ -98,6 +98,7 @@ struct DSSelector<ID: Hashable>: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityName(option))
+        .help(option.title)   // solo con ícono, el puntero dice cuál es («Películas», «Series»; crítica, 11 dic 2026)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier(option.identifier ?? "")
     }
