@@ -2238,6 +2238,30 @@ TRANSLATIONS.update({  # FR-5 A · Ajustes › Cuentas › Tus plataformas
     "Quitar todas": "Remove all",
 })
 
+
+TRANSLATIONS.update({  # JC2-A «Acomodar botones», Juegos y Ficha (11 dic 2026)
+    "Acomodar botones": "Arrange buttons", "A tu medida": "Customized", "No se puede acomodar": "Can't arrange",
+    "Guardando": "Saving", "Juego": "Game", "Como venía": "As it was", "Volver a los de Orbital": "Back to Orbital's",
+    "Tamaño de %@": "Size of %@", "No encontré la piel de esta consola": "I couldn't find this console's skin",
+    "Esta piel no trae acomodo para esta postura": "This skin has no layout for this orientation",
+    "Esta piel no se puede acomodar": "This skin can't be arranged",
+    "Ahí no cabe: el botón Orbital no tendría lugar": "It doesn't fit there: the Orbital button would have no room",
+    "Acomodar: no se guardó (%@)": "Arrange: not saved (%@)",
+    # El texto lleva «acostado» o «de pie» dentro; la comprobación lo lee sin el punto final y SwiftUI con él.
+    "Toca un botón y arrástralo. Vale para todos los juegos de esta consola, %@":
+        "Tap a button and drag it. It applies to every game on this console in %@",
+    "Toca un botón y arrástralo. Vale para todos los juegos de esta consola, %@.":
+        "Tap a button and drag it. It applies to every game on this console in %@.",
+    "acostado": "landscape", "de pie": "portrait",
+    # «Jugador \(player)» es un entero: la comprobación lo lee como %@ y SwiftUI como %lld.
+    "Jugador %@": "Player %@", "Jugador %lld": "Player %lld",
+    "Lo que viene": "What's coming",
+    "No se pudo abrir el archivo. Cópialo a «En mi iPhone» en Archivos y elígelo de ahí.":
+        "The file couldn't be opened. Copy it to “On My iPhone” in Files and pick it from there.",
+    "Prende Orbital en la TV y revisa que tenga internet. Funciona desde cualquier red, no solo la de tu casa.":
+        "Turn on Orbital on the TV and check that it's online. It works from any network, not just your home's.",
+})
+
 TRANSLATIONS.update(RUNTIME_KEYS)
 
 
