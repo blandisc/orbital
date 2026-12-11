@@ -394,7 +394,7 @@ def buffer_ass(percent: float | None, waited: float = 0.0, mbps: float | None = 
     room = canvas.W * .6
     detail = fit(detail, TYPE_SM, room, "regular") if detail else ""
     inner = max(text_width(title, TYPE_MD, "semi"), text_width(detail, TYPE_SM) if detail else 0, text_width("Cargando", TYPE_MD, "semi"))
-    w = 28 + 2 * r + 20 + inner + 34
+    w = 28 + 2 * r + 20 + inner + 28  # el mismo aire a los dos lados
     x, y = (canvas.W - w) / 2, (H - h) / 2
     cx, cy = x + 28 + r, y + h / 2
     lines = [glass(x, y, w, h, h / 2, "glass-strong"),
