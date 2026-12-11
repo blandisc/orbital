@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import threading
 import time
 from typing import Any
@@ -60,6 +61,12 @@ MAX_PUBLIC_BODY = 16 * 1024
 MAX_SAVE_BODY = 64 * 1024 * 1024  # una partida (el disco de Xbox pesa ~5 MB); solo con llave de aparato
 
 
+def from_phone_event(kind: str, meta_id: str, title: str) -> dict:
+    """PA-1: lo que la interfaz de la TV anima cuando el iPhone manda algo (components/phone-arrival.js). El póster, el de
+    metahub (el mismo de las filas) cuando el título trae su IMDb."""
+    imdb = meta_id if re.fullmatch(r"tt\d{5,10}", meta_id or "") else None
+    return {"type": "from-phone", "kind": kind, "id": meta_id, "title": (title or "")[:200],
+            "poster": f"https://images.metahub.space/poster/medium/{imdb}/img" if imdb else None}
 
 
 def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | None = None) -> FastAPI:
@@ -277,6 +284,9 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
     def play_on_tv(body: media.PlayRequest) -> dict:
         """«Ver en la TV» desde el iPhone: lo mismo que la tarjeta de la TV (la fuente recomendada, donde ibas).
         No da más de lo que ya da la voz («pon The Office»): solo poner un título de Stremio."""
+        # PA-1 (11 dic 2026): la TV lo enseña al instante, con su póster y «Desde tu iPhone», antes de buscar la versión
+        # (con una fuente lenta eso tardaba 32 s sin que la tele dijera nada).
+        main_app.state.catalog.events.publish(from_phone_event(body.kind, body.id, body.title))
         return main_app.state.play_stremio(body)
 
     @public.get("/api/stremio/sources")
