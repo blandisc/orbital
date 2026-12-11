@@ -521,7 +521,7 @@ struct TitleView: View {
             seasonControl(model)
             Spacer(minLength: DS.Space.s2)
             if progress.total > 0 {
-                Text("\(progress.watched) de \(progress.total) vistos").recipe(.footnote, color: DS.textMuted).lineLimit(1)
+                Text("\(progress.watched) de \(progress.total) vistos").recipe(.footnote, color: DS.textMuted).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                     .accessibilityIdentifier("season-progress")
             }
         }

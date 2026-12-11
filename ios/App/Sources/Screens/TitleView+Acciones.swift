@@ -138,7 +138,7 @@ extension TitleView {
                 Task { await ratings.rate(imdb: model.metaID, kind: model.kind, stars: stars) }
             }
             // FI-18: ya calificada, el nombre dice tu nota en palabras («Me gustó · 4 de 5»), como la TV.
-            let name = (ratings.stars(model.metaID).map(RatingStars.words) ?? Text("Tu calificación")).recipe(.secondary, color: DS.textMuted).lineLimit(1)
+            let name = (ratings.stars(model.metaID).map(RatingStars.words) ?? Text("Tu calificación")).recipe(.secondary, color: DS.textMuted).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             // En un renglón si cabe entero (iPad, Mac); si no, el nombre arriba y abajo las estrellas a la izquierda y la nota a
             // la derecha, centradas entre sí (el nombre nunca parte en dos).
             ViewThatFits(in: .horizontal) {
