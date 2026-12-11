@@ -48,7 +48,12 @@ final class GamePads {
     @discardableResult static func assignPlayers() -> [GCController] {
         let pads = pads
         let indexes: [GCControllerPlayerIndex] = [.index1, .index2, .index3, .index4]
-        for (i, pad) in pads.enumerated() { pad.playerIndex = i < indexes.count ? indexes[i] : .indexUnset }
+        // Quien ya tenía número lo conserva (antes, al conectar un segundo mando, el jugador 1 podía pasar a ser el 2 a media
+        // partida); los nuevos toman el primer número libre.
+        var libres = indexes.filter { i in !pads.contains { $0.playerIndex == i } }
+        for pad in pads where !indexes.contains(pad.playerIndex) {
+            pad.playerIndex = libres.isEmpty ? .indexUnset : libres.removeFirst()
+        }
         return pads
     }
 
@@ -58,7 +63,9 @@ final class GamePads {
 
     /// Un golpe corto en el mando (si vibra): al pausar, al seguir, al guardar un momento. Nunca mientras juegas: el juego
     /// manda su propia vibración. Sin mando, nada (el iPhone no vibra mientras juegas, como el reproductor).
-    static func rumble(_ pulse: Pulse) {
+    @MainActor private static var vivos: [ObjectIdentifier: CHHapticEngine] = [:]
+
+    @MainActor static func rumble(_ pulse: Pulse) {
         guard let pad = pads.first, let haptics = pad.haptics,
               let engine = haptics.createEngine(withLocality: .default) else { return }
         let (intensity, length): (Float, TimeInterval) = switch pulse {
@@ -73,7 +80,12 @@ final class GamePads {
                                       parameters: [CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity)],
                                       relativeTime: 0, duration: length)
             let player = try engine.makePlayer(with: CHHapticPattern(events: [event], parameters: []))
-            engine.notifyWhenPlayersFinished { _ in .stopEngine }
+            // El motor se guarda mientras vibra: si se soltaba al salir de la función, el golpe a veces no llegaba.
+            vivos[ObjectIdentifier(engine)] = engine
+            engine.notifyWhenPlayersFinished { _ in
+                Task { @MainActor in vivos[ObjectIdentifier(engine)] = nil }
+                return .stopEngine
+            }
             try player.start(atTime: CHHapticTimeImmediate)
         } catch { engine.stop() }
     }
