@@ -4,7 +4,9 @@ import Foundation
 public struct AppSettings: Codable, Equatable, Sendable {
     public var uiLanguage = "es", metadataLanguage: String?   // la app (menús) y títulos y sinopsis (nil = el de la app; Settings+Idiomas)
     public var audio = "es"                    // idioma de audio preferido de las fuentes
-    public var subtitles = "es"                // idioma de subtítulos («» = sin subtítulos)
+    /// Idioma de subtítulos («» = sin subtítulos). De fábrica, inglés (SA-1, Fer, 11 dic 2026, igual que la TV): el audio en
+    /// español va sin subtítulos (solo los carteles); en otro idioma, con estos.
+    public var subtitles = "en"
     public var onlyForcedSubtitles = false
     /// Audio en español latino (no de España) cuando un video trae los dos.
     public var latinSpanish = false

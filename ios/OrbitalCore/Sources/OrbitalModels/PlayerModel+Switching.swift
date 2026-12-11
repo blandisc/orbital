@@ -99,7 +99,22 @@ extension PlayerModel {
         await engine.selectAudio(id)
         if let id, let track = snapshot.audioTracks.first(where: { $0.id == id }), let request {
             titlePrefs.remember(metaID: request.metaID, audioTrack: track.language)
+            await subtitlesFollow(audio: track)
         }
+    }
+
+    /// SA-1 (Fer, 11 dic 2026, igual que la TV): los subtítulos siguen al audio. A tu idioma, solo los carteles (los forzados,
+    /// si el video los trae); a otro, los de tu idioma de subtítulos (los del video o, si no trae, los de internet).
+    func subtitlesFollow(audio track: MediaTrack) async {
+        let heard = PlaybackRules.languageCode(track.language) ?? ""
+        let home = settings.value.uiLanguage
+        let wanted = settings.value.subtitles
+        var mode: SubtitleMode = settings.value.onlyForcedSubtitles ? .forced : SubtitleMode(settings: wanted, onlyForced: false)
+        mode = TrackChooser.modeFor(mode, audioLanguage: heard, home: home)
+        let sub = TrackChooser.subtitle(snapshot.subtitleTracks, mode: mode, audioLanguage: heard)
+        Self.note("subtítulos siguen al audio \(heard): \(mode) · \(sub?.language ?? "ninguno")")
+        await engine.selectSubtitle(sub?.id)
+        if case .language(let language) = mode, sub == nil { await addExternalSubtitleForAudioChange(language: language) }
     }
 
     /// El motor ya puso la pista que tocaste (o no la puso a tiempo): la palomita vuelve a seguir al motor.
