@@ -241,6 +241,17 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
         }
         ctx.endPDFPage(); ctx.closePDF()
     }
+    // Delta enciende, al apretar, solo el rectángulo del botón («frame»). Start y Select se dibujan como cápsulas más anchas
+    // que ese rectángulo, y apretarlos dejaba un cuadrito claro en medio (Fer, 11 dic 2026). El rectángulo crece hasta
+    // abarcar la cápsula y los bordes se recortan lo mismo: se toca exactamente igual que antes.
+    for n in items.indices {
+        guard let inputs = items[n]["inputs"] as? [String], [["start"], ["select"]].contains(inputs),
+              let r = rect(items[n]["frame"]), let t = toque(items[n]) else { continue }
+        let u = r.union(pildoraDentro(r, nombres[inputs[0]]!, toque: t))
+        items[n]["frame"] = dict(u)
+        items[n]["extendedEdges"] = ["left": max(0, u.minX - t.minX), "right": max(0, t.maxX - u.maxX),
+                                     "top": max(0, u.minY - t.minY), "bottom": max(0, t.maxY - u.maxY)].mapValues { Double($0) }
+    }
     for n in items.indices {
         items[n]["asset"] = nil      // todo va en el fondo
         if let i = items[n]["inputs"] as? [String], [["a"], ["b"], ["x"], ["y"]].contains(i) { items[n]["mask"] = "circle" }

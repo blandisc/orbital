@@ -103,7 +103,7 @@ public enum PielAcomodada {
         if let dibujo, let base = representacion(try PielAcomodada.info(de: dibujo), postura.pantalla, postura.orientacion),
            (base["items"] as? [[String: Any]])?.count == (rep["items"] as? [[String: Any]])?.count { rep = base }
         var items = rep["items"] as? [[String: Any]] ?? []
-        for b in postura.botones where items.indices.contains(b.id) && rect(items[b.id]["frame"]) != b.marco.integral {
+        for b in postura.botones where items.indices.contains(b.id) && rect(items[b.id]["frame"])?.integral != b.marco.integral {   // los que no moviste, ni un pelo
             items[b.id]["frame"] = dict(b.marco.integral)
             items[b.id]["extendedEdges"] = nil   // solo el que se movió: su toque vuelve a crecer desde el lugar nuevo
         }

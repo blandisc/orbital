@@ -263,6 +263,17 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
         }
         ctx.endPDFPage(); ctx.closePDF()
     }
+    // Como en hacer-piel (11 dic 2026): Delta enciende al apretar solo el «frame»; crece hasta abarcar la cápsula de Start
+    // y Select (si no, un cuadrito claro en medio) y los bordes se recortan lo mismo, así el toque no cambia.
+    for n in items.indices {
+        guard let inputs = items[n]["inputs"] as? [String], [["start"], ["select"]].contains(inputs), let r = rect(items[n]["frame"]) else { continue }
+        let u = r.union(medidaPildora(r, nombresAqui[inputs[0]] ?? inputs[0])).integral
+        guard u != r.integral else { continue }
+        var e = items[n]["extendedEdges"] as? [String: Double] ?? [:]
+        e["left"] = max(0, (e["left"] ?? 0) - Double(r.minX - u.minX)); e["right"] = max(0, (e["right"] ?? 0) - Double(u.maxX - r.maxX))
+        e["top"] = max(0, (e["top"] ?? 0) - Double(r.minY - u.minY)); e["bottom"] = max(0, (e["bottom"] ?? 0) - Double(u.maxY - r.maxY))
+        items[n]["frame"] = dict(u); items[n]["extendedEdges"] = e
+    }
     for n in items.indices {
         items[n]["asset"] = nil      // todo va en el fondo
         if var palanca = items[n]["thumbstick"] as? [String: Any] {

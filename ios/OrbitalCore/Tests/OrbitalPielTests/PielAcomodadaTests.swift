@@ -67,4 +67,29 @@ final class PielAcomodadaTests: XCTestCase {
             XCTAssertEqual(otra.botones[n].marco, postura.botones[n].marco.integral, "\(piel) \(orientacion)")
         }
     }
+
+    /// Regla (11 dic 2026, Fer: «cuando picas Start sale un cuadrito blanco»): lo que Delta enciende al apretar (el «frame»)
+    /// cubre todo lo que se dibuja del botón, en todas las pieles de Orbital y todas sus posturas.
+    func testPressingLightsTheWholeButton() throws {
+        let base = gba.deletingLastPathComponent()
+        for piel in ["Orbital-gba", "Orbital-gbc", "Orbital-nds"] {
+            let info = try PielAcomodada.info(de: base.appendingPathComponent(piel + ".deltaskin"))
+            let iphone = (info["representations"] as? [String: Any])?["iphone"] as? [String: Any] ?? [:]
+            for (pantalla, posturas) in iphone {
+                for (orientacion, rep) in posturas as? [String: Any] ?? [:] {
+                    let rep = rep as? [String: Any] ?? [:], bordes = rep["extendedEdges"] as? [String: Double] ?? [:]
+                    for item in rep["items"] as? [[String: Any]] ?? [] {
+                        guard let inputs = item["inputs"] as? [String], [["start"], ["select"]].contains(inputs),
+                              let r = rect(item["frame"]) else { continue }
+                        let e = item["extendedEdges"] as? [String: Double] ?? [:]
+                        func b(_ k: String) -> CGFloat { CGFloat(e[k] ?? bordes[k] ?? 0) }
+                        let toque = CGRect(x: r.minX - b("left"), y: r.minY - b("top"), width: r.width + b("left") + b("right"), height: r.height + b("top") + b("bottom"))
+                        // La cápsula cabe en lo que se enciende (si no, Delta recorta la luz en un cuadro dentro de ella).
+                        let dibujo = pildoraDentro(r, nombres[inputs[0]]!, toque: toque)
+                        XCTAssertTrue(r.width >= dibujo.width - 0.5 && r.height >= dibujo.height - 0.5, "\(piel) \(pantalla) \(orientacion) \(inputs[0])")
+                    }
+                }
+            }
+        }
+    }
 }
