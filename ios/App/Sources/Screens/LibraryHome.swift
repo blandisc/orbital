@@ -23,6 +23,8 @@ struct LibraryHome: View {
     let open: (DownloadsView.Part) -> Void
     private var model: SavedModel { saved.model }
 
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
     var body: some View {
         let follow = env.follow
         let _ = follow.track()
@@ -32,7 +34,9 @@ struct LibraryHome: View {
         let onDevice = self.ready
         ScrollView {
             LazyVStack(alignment: .leading, spacing: DS.Layout.betweenSections) {   // al volver, se acomoda solo lo que se ve (como Inicio)
-                VStack(alignment: .leading, spacing: DS.Space.s2) {
+                // En ancho (Mac, iPad) las puertas van lado a lado: a todo lo ancho, el texto quedaba a la izquierda y su flecha a
+                // más de mil puntos (10 dic 2026).
+                (sizeClass == .regular ? AnyLayout(HStackLayout(alignment: .top, spacing: DS.Space.s2)) : AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s2))) {
                     if downloading > 0 {
                         place(.phone, id: "downloading", symbol: "arrow.down.circle.fill", tint: DS.primary, title: Text("Descargando"),
                               detail: Text("\(downloading) bajando"))
