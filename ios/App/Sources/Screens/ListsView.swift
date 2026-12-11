@@ -591,8 +591,8 @@ struct ListsView: View {
             let front = Array(items.prefix(DS.ParaTiB.shownForRelevance).map(\.imdb))
             if !front.isEmpty { await env.services.forYou.noteRelevance { $0.show(front) } }
         }
-        // Los Top 10 (y los rankings de plataformas), con sus pósters pedidos en cuanto llega la lista.
-        .task(id: items.first?.imdb) { if plan.style == .top10 || plan.style == .platform { ImagePipeline.shared.prefetchPosters(items.prefix(DS.Size.searchPrefetch).map(\.poster)) } }
+        // Los pósters ya se pidieron al llegar la lista (`ParaTiModel.prefetchPosters`); aquí, los que siguen a la derecha.
+        .task(id: items.first?.imdb) { ImagePipeline.shared.prefetchPosters(items.dropFirst(ParaTiModel.prefetchPerShelf).prefix(DS.Size.searchPrefetch).map(\.poster)) }
     }
 
     /// Sin ninguna fuente tuya: lo que está en tendencia en Trakt y una invitación (un botón, no una tarjeta gris).

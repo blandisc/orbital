@@ -59,6 +59,10 @@ struct RemoteImage<Content: View>: View {
         let pixels = maxPoints * ImagePipeline.screenScale
         if let hit = ImagePipeline.shared.cached(url, maxPixel: pixels) { if loaded !== hit { loaded = hit }; if let perfTag { Perf.mark(perfTag + ".image") }; return }   // al volver a aparecer, la misma: no se repinta
         loaded = nil   // otra URL en la misma vista: no se queda la imagen de antes mientras llega (o si falla) la nueva
+        #if DEBUG
+        let asked = Perf.now()   // con `-perf`: cuánto esperó este póster en pantalla hasta verse (`Perf.imageWait`)
+        defer { if loaded != nil { Perf.imageWait(url: url, ms: Perf.now() - asked) } }
+        #endif
         var skip = ImagePipeline.shared.recentlyFailed(url, maxPixel: pixels)   // falló hace poco: primero espera, no la pide ya
         didFail = skip
         for wait in [0] + DS.Timing.imageRetries {

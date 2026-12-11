@@ -31,7 +31,11 @@ final class AppEnvironment {
     @ObservationIgnored lazy var collections = CollectionsModel(services)
     /// Lo que se sugiere en Explorar (`ParaTiModel`): uno para toda la app. Explorar lo pinta y «Decide por mí» lo usa desde
     /// cualquier puerta (Explorar o Inicio) sin cargarlo dos veces ni abrirse vacío.
-    @ObservationIgnored lazy var paraTi = ModelObserver(ParaTiModel(self.services))
+    @ObservationIgnored lazy var paraTi: ModelObserver<ParaTiModel> = {
+        let model = ParaTiModel(self.services)
+        model.prefetchPosters = { ImagePipeline.shared.prefetchPosters($0) }   // cada estante, en cuanto llega su lista
+        return ModelObserver(model)
+    }()
     /// Tus plataformas (FR-5 A): una para toda la app (el renglón de Cuentas y su página).
     @ObservationIgnored lazy var platforms = ModelObserver(PlatformsModel(self.services))
     /// Lo que ves y el Wrapped: uno para toda la app (el historial se trae una vez y se cuenta por periodo).

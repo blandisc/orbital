@@ -393,6 +393,12 @@ public final class ParaTiModel: ObservableModel {
     func key(listID: String, splits: Bool) -> String { "\(listID):\(splits ? kind : "-")" }
 
     /// Pide el contenido de todos los estantes a la vez (cada uno aparece cuando llega; el orden no cambia).
+    /// Los pósters de cada estante se piden en cuanto llega su lista, no cuando su fila aparece en pantalla (Fer, 11 dic 2026:
+    /// «que los pósters carguen por lo menos el doble de rápido»). La app enchufa aquí `ImagePipeline.prefetchPosters`.
+    public var prefetchPosters: @MainActor ([String]) -> Void = { _ in }
+    /// Cuántos por estante: los que caben en la primera vista de una fila, y uno más.
+    public static let prefetchPerShelf = 8
+
     private func loadShelves() async {
         var wanted: [(key: String, listID: String)] = []
         for shelf in shelves {
@@ -424,7 +430,10 @@ public final class ParaTiModel: ObservableModel {
             for await (k, found) in group {
                 loadingKeys.remove(k)
                 // Si falló o se canceló (te fuiste a mitad de la carga), no se guarda vacío: la próxima carga lo vuelve a pedir.
-                if let found, !Task.isCancelled { put(&railItems, k, found); staleKeys.remove(k) }
+                if let found, !Task.isCancelled {
+                    put(&railItems, k, found); staleKeys.remove(k)
+                    prefetchPosters(found.prefix(Self.prefetchPerShelf).map(\.poster))   // antes de que la fila se pinte
+                }
             }
         }
     }
