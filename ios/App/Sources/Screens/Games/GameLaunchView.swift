@@ -184,6 +184,7 @@ struct GameLaunchView: View {
     }
 
     private func open(_ phone: PhoneGame) async {
+        let started = ContinuousClock.now   // el telón cuenta desde «Jugar»: lo que tarde la partida ya es parte de él
         // DL-A: con el motor en la app y el juego bajado se juega aquí mismo (sin revisar que esté la app Delta).
         let here = inside && InsideLaunch.ready(phone, console: game.console.id)
         if !here, let found = GameMissing.check(phone, slowOK: slowOK) { withAnimation(DS.Motion.base(reduceMotion)) { missing = found }; return }
@@ -198,9 +199,9 @@ struct GameLaunchView: View {
             if found.mustChoose, found.tv != nil { choosing = true; return }
         }
         guard !Demo.has("-demo-game-hold") else { return }
-        if here { await openInside(phone); return }
+        if here { await openInside(phone, since: started); return }
         // Cerraste el telón o tocaste «No abrir»: no se abre nada (antes `try?` seguía y abría el juego igual).
-        do { try await Task.sleep(for: DS.Games.curtain) } catch { return }
+        do { try await Self.curtainRest(since: started) } catch { return }
         let since = Date()
         // En el simulador no hay consolas: se finge el regreso (con `-demo-jit`, después de pasar por el modo rápido fingido).
         if Demo.has("-demo-engines"), Demo.value(after: "-demo-jit") == nil { await reveal(); close(.handedOff(since)); return }
@@ -255,12 +256,19 @@ struct GameLaunchView: View {
     }
 
     /// DL-A: trae la partida de la TV (hasta 5 s, como hacía Delta) y abre el juego dentro.
-    private func openInside(_ phone: PhoneGame) async {
+    /// Lo que le falta al telón para durar `DS.Games.curtain` desde «Jugar» (antes se sumaba después de traer la partida:
+    /// ~3 s aunque todo estuviera listo; 10 dic 2026).
+    static func curtainRest(since start: ContinuousClock.Instant) async throws {
+        let rest = DS.Games.curtain - (ContinuousClock.now - start)
+        if rest > .zero { try await Task.sleep(for: rest) } else { try Task.checkCancellation() }
+    }
+
+    private func openInside(_ phone: PhoneGame, since started: ContinuousClock.Instant) async {
         let session = InsideLaunch.session(phone, console: game.console.id)
         async let engine: Void = InsideEngines.preload()   // el motor se lee del disco mientras llega la partida
         await session?.partidas.antesDeJugar()
         await engine
-        do { try await Task.sleep(for: DS.Games.curtain) } catch { return }   // cerraste el telón
+        do { try await Self.curtainRest(since: started) } catch { return }   // cerraste el telón
         guard let session, let open = InsideLaunch.open(session, onPause: { insidePaused = true }) else {
             missing = .engine(phone.engine); return   // el motor no lo abrió: el arreglo es la app de la consola
         }

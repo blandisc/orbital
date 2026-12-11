@@ -1,14 +1,22 @@
+import CoreHaptics
 import GameController
 import SwiftUI
 
 /// ¿Hay un mando conectado (tu GameSir por Bluetooth)? Con mando no hay botones en la pantalla; si se desconecta, aparecen
 /// solos (E2-A). En Debug, `-demo-game-pad` finge uno para las capturas.
+///
+/// Un solo criterio de «mando» para la ficha, Ajustes y la piel (10 dic 2026: antes la ficha contaba cualquier
+/// `extendedGamepad` y la piel solo los MFi, y podían contradecirse): un `GCController` con `extendedGamepad` que no sea
+/// una foto (`isSnapshot`). Cada mando recibe su número de jugador en el orden en que se conectó, para que dos mandos no
+/// muevan los dos al jugador 1.
 @MainActor @Observable
 final class GamePads {
     private(set) var connected = false
     /// El nombre del mando («GameSir-T4»), para la ficha y Ajustes › Juegos.
     private(set) var name: String?
-    private var watchers: [NSObjectProtocol] = []
+    /// Cuántos mandos hay (el multijugador local lo necesita; la ficha dice «2 mandos»).
+    private(set) var count = 0
+    @ObservationIgnored private var watchers: [NSObjectProtocol] = []
 
     init() {
         refresh()
@@ -20,13 +28,55 @@ final class GamePads {
         }
     }
 
+    isolated deinit { watchers.forEach(NotificationCenter.default.removeObserver) }
+
+    /// Los mandos de verdad, en orden de jugador.
+    static var pads: [GCController] { GCController.controllers().filter { $0.extendedGamepad != nil && !$0.isSnapshot } }
+
     private func refresh() {
         #if DEBUG
         // En el modo demo manda la bandera: el simulador ve el mando conectado a la Mac.
-        if Demo.isOn { connected = Demo.has("-demo-game-pad"); name = connected ? "GameSir" : nil; return }
+        if Demo.isOn { connected = Demo.has("-demo-game-pad"); name = connected ? "GameSir" : nil; count = connected ? 1 : 0; return }
         #endif
-        let pad = GCController.controllers().first { $0.extendedGamepad != nil }
-        connected = pad != nil
-        name = pad?.vendorName
+        let pads = Self.pads
+        let indexes: [GCControllerPlayerIndex] = [.index1, .index2, .index3, .index4]
+        for (i, pad) in pads.enumerated() { pad.playerIndex = i < indexes.count ? indexes[i] : .indexUnset }
+        connected = !pads.isEmpty
+        count = pads.count
+        name = pads.first?.vendorName
+    }
+
+    // MARK: - Lo que el mando te devuelve
+
+    enum Pulse { case pause, resume, saved, connected }
+
+    /// Un golpe corto en el mando (si vibra): al pausar, al seguir, al guardar un momento. Nunca mientras juegas: el juego
+    /// manda su propia vibración. Sin mando, nada (el iPhone no vibra mientras juegas, como el reproductor).
+    static func rumble(_ pulse: Pulse) {
+        guard let pad = pads.first, let haptics = pad.haptics,
+              let engine = haptics.createEngine(withLocality: .default) else { return }
+        let (intensity, length): (Float, TimeInterval) = switch pulse {
+        case .pause: (0.6, 0.08)
+        case .resume: (0.4, 0.05)
+        case .saved: (0.8, 0.12)
+        case .connected: (1.0, 0.18)
+        }
+        do {
+            try engine.start()
+            let event = CHHapticEvent(eventType: .hapticContinuous,
+                                      parameters: [CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity)],
+                                      relativeTime: 0, duration: length)
+            let player = try engine.makePlayer(with: CHHapticPattern(events: [event], parameters: []))
+            engine.notifyWhenPlayersFinished { _ in .stopEngine }
+            try player.start(atTime: CHHapticTimeImmediate)
+        } catch { engine.stop() }
+    }
+
+    /// La luz del mando (DualSense, DualShock) con el color del arte del juego; al salir vuelve a la de Orbital.
+    static func light(_ color: UIColor?) {
+        guard let light = pads.first?.light else { return }
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        (color ?? UIColor(DS.accent)).getRed(&r, green: &g, blue: &b, alpha: &a)
+        light.color = GCColor(red: Float(r), green: Float(g), blue: Float(b))
     }
 }

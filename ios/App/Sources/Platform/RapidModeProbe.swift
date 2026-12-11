@@ -49,6 +49,26 @@ enum RapidModeProbe {
         return false
     }
 
+    /// Si hay OTRA VPN prendida (Tailscale, la del trabajo): una `utun` con IPv4 fuera de 10.7.0.x y fuera de las de iOS
+    /// (169.254.x, sin dirección). Para avisar al terminar que se apagó mientras tanto (VP-4; antes `vpnUp()` solo veía
+    /// la del modo rápido y el aviso nunca salía, 10 dic 2026).
+    static func otherVPNUp() -> Bool {
+        var first: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&first) == 0 else { return false }
+        defer { freeifaddrs(first) }
+        var current = first
+        while let interface = current {
+            defer { current = interface.pointee.ifa_next }
+            let name = String(cString: interface.pointee.ifa_name)
+            guard name.hasPrefix("utun") || name.hasPrefix("ipsec"), interface.pointee.ifa_flags & UInt32(IFF_UP) != 0,
+                  let address = interface.pointee.ifa_addr, address.pointee.sa_family == UInt8(AF_INET) else { continue }
+            let ipv4 = UInt32(bigEndian: address.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee.sin_addr.s_addr })
+            if RapidMode.isRapidTunnel(ipv4: ipv4) || ipv4 >> 16 == 0xA9FE || ipv4 == 0 { continue }   // la nuestra, enlace local
+            return true
+        }
+        return false
+    }
+
     static func wifi() async -> Bool {
         await withCheckedContinuation { done in
             let monitor = NWPathMonitor(requiredInterfaceType: .wifi)

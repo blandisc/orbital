@@ -2096,3 +2096,9 @@ no vibra por sí misma. (Reemplaza la espera de 0,8 s tras cargar, que fallaba s
   inglés; junto a un nombre que ya vino en tu idioma (TMDB, el Top 10 de tu país, la saga) solo va si su nombre en inglés
   es el mismo; si no, va su logo de TMDB en tu idioma (o uno sin texto), y si tampoco hay, el nombre en letra
   (`Artwork.logoURL(metaID:says:shown:local:)`, `Tmdb.localLogo`; `TranslatedTitleLogoTests`).
+
+## Lo que bajas o guardas nunca queda a medias (10 dic 2026)
+
+Un juego, un video o un archivo bajado se pone en su lugar de un solo golpe: si ya había uno, se reemplaza
+(`replaceItemAt`, `JuegoBajada.ponerEnSuLugar`), nunca «borrar el de antes y luego mover el nuevo». Si iOS cerraba la app
+entre los dos pasos, el juego se quedaba sin su archivo. Lo cuida `DesignRulesTests.testAFileIsReplacedWithoutAGap`.

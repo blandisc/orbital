@@ -1,3 +1,4 @@
+import GameController
 import AVFoundation
 import OrbitalCore
 import OrbitalPartidas
@@ -21,6 +22,7 @@ struct GameInsideView: View {
     /// Los guardados rápidos (DL-3), el más nuevo primero, con su foto ya leída.
     @State private var moments: [InsideStates.Slot] = []
     @State private var photos: [URL: Image] = [:]
+    @State private var thumbs: Task<Void, Never>?
     /// Los trucos (DL-4): solo si el motor sabe de ellos.
     @State private var cheats: InsideCheatsModel?
     @State private var showsCheats = false
@@ -87,16 +89,30 @@ struct GameInsideView: View {
         // la app); al volver, la pausa espera a que sigas.
         // Un solo camino (E3/E4): guarda el instante y la partida y luego la manda a la TV, con tiempo pedido a iOS.
         .onChange(of: scenePhase) { _, phase in
+            // Centro de control, una llamada, Siri: el juego se detiene ya (antes seguía corriendo sin que lo vieras).
+            if phase == .inactive, !leaving { paused = true; return }
             guard phase == .background, !leaving else { return }
             paused = true
             playing.open.pausar()
-            let task = UIApplication.shared.beginBackgroundTask(withName: "orbital.guardarJuego")
+            var task = UIBackgroundTaskIdentifier.invalid
+            task = UIApplication.shared.beginBackgroundTask(withName: "orbital.guardarJuego") {
+                UIApplication.shared.endBackgroundTask(task)   // iOS se queda sin tiempo: se cierra la tarea, no la app
+            }
             InsideLaunch.keepInstant(playing)
             Task {
                 await playing.session.partidas.alSalir()
                 UIApplication.shared.endBackgroundTask(task)
             }
         }
+        // Se corta el audio (una llamada, una alarma) o se apaga el mando a media partida: pausa, como en una consola.
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            if raw == AVAudioSession.InterruptionType.began.rawValue, !leaving { paused = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidDisconnect)) { _ in
+            if !leaving { paused = true }
+        }
+        .onChange(of: paused) { _, now in GamePads.rumble(now ? .pause : .resume) }
         .task {
             loadMoments()
             if InsideCheatsModel.supported(playing.open) { cheats = InsideCheatsModel(session: playing.session, open: playing.open) }
@@ -211,8 +227,10 @@ struct GameInsideView: View {
         moments = InsideStates.slots(in: files)
         let wanted = moments.map(\.photo).filter { photos[$0] == nil }
         photos = photos.filter { url, _ in moments.contains { $0.photo == url } }
-        Task {   // R3: miniaturas por detrás, no hasta 12 fotos enteras en el hilo principal
+        thumbs?.cancel()   // una sola carga a la vez: la de antes ya no sirve
+        thumbs = Task {   // R3: miniaturas por detrás, no hasta 12 fotos enteras en el hilo principal
             for url in wanted {
+                if Task.isCancelled { return }
                 if let image = await ImagePipeline.thumbnail(file: url, maxPixel: DS.Games.momentThumbPixels) { photos[url] = Image(uiImage: image) }
             }
         }
@@ -223,14 +241,25 @@ struct GameInsideView: View {
         let name = InsideStates.name(at: .now)
         let state = playing.session.states.appendingPathComponent(name).appendingPathExtension("state")
         guard playing.open.guardarEstado(en: state) else { return Self.log.error("Juego dentro: no se guardó el momento") }
-        if let jpg = playing.open.foto()?.jpegData(compressionQuality: DS.Games.momentQuality) {
-            do { try jpg.write(to: state.deletingPathExtension().appendingPathExtension("jpg"), options: .atomic) } catch {
-                Self.log.error("Juego dentro: sin foto del momento (\(error.localizedDescription, privacy: .public))")
+        // La foto se toma aquí (es del cuadro de ahora) y se comprime y escribe por detrás: el juego no se traba al guardar.
+        if let shot = playing.open.foto() {
+            let photo = state.deletingPathExtension().appendingPathExtension("jpg")
+            let quality = DS.Games.momentQuality, log = Self.log
+            Task {
+                let written = await Task.detached(priority: .utility) { () -> Bool in
+                    guard let jpg = shot.jpegData(compressionQuality: quality) else { return false }
+                    do { try jpg.write(to: photo, options: .atomic); return true } catch {
+                        log.error("Juego dentro: sin foto del momento (\(error.localizedDescription, privacy: .public))"); return false
+                    }
+                }.value
+                if written { loadMoments() }
             }
         }
+        let files = FileManager.default.enumerator(at: playing.session.states, includingPropertiesForKeys: nil,
+                                                   options: [.skipsSubdirectoryDescendants])?.allObjects as? [URL] ?? []
+        for old in InsideStates.extra(InsideStates.slots(in: files)) { remove(old.state); remove(old.photo) }
         loadMoments()
-        for old in InsideStates.extra(moments) { remove(old.state); remove(old.photo) }
-        loadMoments()
+        GamePads.rumble(.saved)
         notice = wasFull ? .full : .saved
     }
 

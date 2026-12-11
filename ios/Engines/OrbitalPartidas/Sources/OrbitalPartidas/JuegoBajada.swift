@@ -569,8 +569,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         let destino = raiz(pedido).appendingPathComponent(archivo.path)
         do {
             try FileManager.default.createDirectory(at: destino.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? FileManager.default.removeItem(at: destino)
-            try FileManager.default.moveItem(at: parte, to: destino)
+            try Self.ponerEnSuLugar(parte, en: destino)
             Self.sinRespaldo(destino)
         } catch {
             lock.withLock { pedidos[juego]?.pausado = true }
@@ -1240,6 +1239,16 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     static func leerPeticion(_ datos: Data) -> NSURLRequest? { desarchivar(datos, NSURLRequest.self)?.0 }
 
     /// 51 GB no van a iCloud.
+    /// Pone el archivo bajado en su lugar de un solo golpe: si ya había uno, se reemplaza sin borrarlo antes (borrar y luego
+    /// mover dejaba un hueco: si iOS cerraba la app entre los dos, el juego quedaba sin su archivo; 10 dic 2026).
+    static func ponerEnSuLugar(_ nuevo: URL, en destino: URL) throws {
+        if FileManager.default.fileExists(atPath: destino.path) {
+            _ = try FileManager.default.replaceItemAt(destino, withItemAt: nuevo)
+        } else {
+            try FileManager.default.moveItem(at: nuevo, to: destino)
+        }
+    }
+
     static func sinRespaldo(_ url: URL) {
         var excluir = URLResourceValues(); excluir.isExcludedFromBackup = true
         var copia = url; try? copia.setResourceValues(excluir)
@@ -1299,8 +1308,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
                 try? FileManager.default.removeItem(at: aparte); throw ProblemaPaquete.distinto
             }
             do {
-                try? FileManager.default.removeItem(at: destino)
-                try FileManager.default.moveItem(at: aparte, to: destino)
+                try Self.ponerEnSuLugar(aparte, en: destino)
             } catch { try? FileManager.default.removeItem(at: aparte); throw ProblemaPaquete.escribir }
             sinRespaldo(destino)
         }
@@ -1404,8 +1412,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         } else {
             do {
                 try FileManager.default.createDirectory(at: destino.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try? FileManager.default.removeItem(at: destino)
-                try FileManager.default.moveItem(at: location, to: destino)
+                try Self.ponerEnSuLugar(location, en: destino)
                 Self.sinRespaldo(destino)
             } catch {
                 lock.withLock { pedidos[juego]?.pausado = true; pedidos[juego]?.reanudar = nil }

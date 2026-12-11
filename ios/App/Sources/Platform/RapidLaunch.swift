@@ -63,8 +63,13 @@ import UIKit
         trace("inicio \(bundle) vpn-ajena=\(RapidModeProbe.vpnUp()) vpn-propia=\(ownTunnel)")
         if ownTunnel, !(await LocalTunnel.up()) { trace("la VPN de Orbital no prendió"); return .fallback("sin-vpn") }
         if ownTunnel { trace("VPN de Orbital prendida") }
+        // Se apaga al terminar, ya con el juego abierto; `up()` espera si la encuentra apagándose (antes chocaban).
         defer { if ownTunnel { Task { await LocalTunnel.down() } } }
+        // La configuración tiene que existir de antes: si no, iOS pregunta en pleno telón (ver `LocalTunnel.install`).
+        if ownTunnel, !(await LocalTunnel.installed()) { trace("VPN de Orbital sin instalar"); return .fallback("sin-vpn") }
         let answered = OSAllocatedUnfairLock(initialState: false)
+        let timer = OSAllocatedUnfairLock<Task<Void, Never>?>(initialState: nil)
+        defer { timer.withLock { $0?.cancel() } }   // el motor contestó: el reloj de los 90 s ya no hace falta
         let error: String? = await withCheckedContinuation { done in
             @Sendable func finish(_ error: String?) {
                 guard answered.withLock({ was in defer { was = true }; return !was }) else { return }
@@ -74,10 +79,10 @@ import UIKit
                             paso: { @Sendable paso in Task { @MainActor in trace("paso \(paso)") } },
                             terminado: { @Sendable error in Task { @MainActor in trace("terminó \(error ?? "bien")") }; finish(error) })
             // Si el motor nunca contesta, Orbital no se queda esperando: sigue como antes.
-            Task {
+            timer.withLock { $0 = Task { @MainActor in
                 do { try await Task.sleep(for: .seconds(longestWait)) } catch { return }
                 trace("se acabó el tiempo"); finish("tiempo")
-            }
+            } }
         }
         guard let error else { return .ready }
         return .fallback(error)

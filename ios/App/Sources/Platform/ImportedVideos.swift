@@ -18,9 +18,15 @@ enum ImportedVideos {
         prune()
         let target = folder.appendingPathComponent(url.lastPathComponent)
         if target.standardizedFileURL != url.standardizedFileURL {
-            try? FileManager.default.removeItem(at: target)
-            if url.path.contains("/Inbox/") { try FileManager.default.moveItem(at: url, to: target) }
-            else { try FileManager.default.copyItem(at: url, to: target) }
+            // Sin borrar antes el de destino: se reemplaza de un golpe (si iOS cerraba la app entre los dos pasos, se perdía).
+            let fm = FileManager.default
+            let source: URL
+            if url.path.contains("/Inbox/") { source = url } else {
+                source = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension(url.pathExtension)
+                try fm.copyItem(at: url, to: source)
+            }
+            if fm.fileExists(atPath: target.path) { _ = try fm.replaceItemAt(target, withItemAt: source) }
+            else { try fm.moveItem(at: source, to: target) }
         }
         var values = URLResourceValues(); values.isExcludedFromBackup = true
         var mutable = target; try? mutable.setResourceValues(values)

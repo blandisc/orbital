@@ -43,7 +43,13 @@ struct RapidModeSection: View {
                 }
             }
         }
-        .task(id: [phase == .active ? 1 : 0, probeAgain]) { if phase == .active { state = await RapidModeProbe.state() } }
+        .task(id: [phase == .active ? 1 : 0, probeAgain]) {
+            guard phase == .active else { return }
+            state = await RapidModeProbe.state()
+            // Con el modo rápido listo, la VPN de Orbital se deja instalada aquí, donde la pregunta de iOS tiene sentido, y no
+            // en el telón del primer juego (10 dic 2026).
+            if state == .ready, !Demo.isOn { await LocalTunnel.install() }
+        }
         .appSheet(isPresented: $pairing, onDismiss: { PinPairingRunner.shared.reset(); probeAgain += 1 }) {
             PinPairingSheet(runner: PinPairingRunner.shared)
         }

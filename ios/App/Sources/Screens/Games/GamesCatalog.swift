@@ -349,10 +349,13 @@ final class GamesCatalog {
 extension GamesCatalog {
     /// Pide tus juegos a la TV. Sin respuesta, se queda con lo que tenía y lo dice («La TV no responde»).
     func load(from orbital: OrbitalRemote) async {
-        await GameStates.shared.refresh()   // partidas, bajadas y ROM: fuera del hilo principal, una vez
-        guard orbital.isConfigured else { restoreWithoutTV(); return }
-        loading = true
+        loading = true   // desde el primer instante: la pestaña nunca se queda en negro mientras lee el llavero
         defer { loading = false }
+        await GameStates.shared.refresh()   // partidas, bajadas y ROM: fuera del hilo principal, una vez
+        // Lo último que se supo sale ya, y la TV lo pone al día al contestar (antes Juegos esperaba a la TV: hasta 8 s
+        // vacío, y sin TV solo decía «viven en la TV» aunque tuvieras juegos bajados; 10 dic 2026).
+        if games.isEmpty { restoreWithoutTV(); reachable = true }
+        guard orbital.isConfigured else { restoreWithoutTV(); return }
         // Una TV que contesta con la lista vacía (recién prendida, todavía escaneando) no borra lo que ya se sabía.
         guard let found = try? await orbital.games(), !(found.isEmpty && Self.memory.saved()?.isEmpty == false) else {
             restoreWithoutTV()

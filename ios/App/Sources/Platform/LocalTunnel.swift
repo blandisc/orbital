@@ -29,6 +29,25 @@ import os
     private(set) static var replacedAnother = false
     static func forgetReplaced() { replacedAnother = false }
 
+    /// Deja la configuración lista ANTES de jugar (al emparejar o al abrir «Modo rápido»): así la pregunta de iOS («Orbital
+    /// quiere agregar configuraciones de VPN») nunca sale en pleno telón, donde se comía los 8 s de espera (10 dic 2026).
+    static func install() async {
+        #if !targetEnvironment(macCatalyst)
+        guard available else { return }
+        do { _ = try await manager() } catch { log.error("No se pudo instalar la VPN de Orbital: \(error.localizedDescription, privacy: .public)") }
+        #endif
+    }
+
+    /// Si la configuración ya está (no pregunta nada).
+    static func installed() async -> Bool {
+        #if targetEnvironment(macCatalyst)
+        return false
+        #else
+        guard available else { return false }
+        return ((try? await existing()) ?? nil) != nil
+        #endif
+    }
+
     /// Prende la VPN de Orbital y espera a que conecte (máximo 8 s). true si quedó prendida.
     static func up() async -> Bool {
         #if targetEnvironment(macCatalyst)
@@ -37,14 +56,14 @@ import os
         guard available else { return false }
         do {
             let manager = try await manager()
-            if manager.connection.status == .connected { return true }
-            replacedAnother = RapidModeProbe.vpnUp()   // otra VPN prendida (no la nuestra, que está apagada)
-            try manager.connection.startVPNTunnel()
-            for _ in 0..<32 {
-                if manager.connection.status == .connected { return true }
-                try await Task.sleep(for: .milliseconds(250))
-            }
-            log.error("La VPN de Orbital no conectó a tiempo"); RapidLaunch.trace("VPN de Orbital: no conectó en 8 s (estado \(manager.connection.status.rawValue))")
+            let connection = manager.connection
+            // Si se estaba apagando (jugaste otra vez enseguida), primero se espera a que termine: si no, iOS rechaza el arranque.
+            if connection.status == .disconnecting { _ = await wait(connection, for: [.disconnected, .invalid], upTo: .seconds(3)) }
+            if connection.status == .connected { return true }
+            replacedAnother = RapidModeProbe.otherVPNUp()   // otra VPN prendida (Tailscale): iOS la apaga al prender la nuestra
+            try connection.startVPNTunnel()
+            if await wait(connection, for: [.connected], upTo: .seconds(8)) { return true }
+            log.error("La VPN de Orbital no conectó a tiempo"); RapidLaunch.trace("VPN de Orbital: no conectó en 8 s (estado \(connection.status.rawValue))")
             return false
         } catch {
             log.error("La VPN de Orbital no prendió: \(error.localizedDescription, privacy: .public)"); RapidLaunch.trace("VPN de Orbital: error \(error.localizedDescription)")
@@ -53,13 +72,31 @@ import os
         #endif
     }
 
-    /// Apaga la VPN de Orbital (si la prendimos).
+    /// Apaga la VPN de Orbital (si la prendimos) y espera a que quede apagada (máximo 3 s).
     static func down() async {
         #if !targetEnvironment(macCatalyst)
         guard available, let manager = try? await existing() else { return }
         manager.connection.stopVPNTunnel()
+        _ = await wait(manager.connection, for: [.disconnected, .invalid], upTo: .seconds(3))
         #endif
     }
+
+    #if !targetEnvironment(macCatalyst)
+    /// Espera a que la conexión llegue a uno de esos estados, por aviso de iOS (no preguntando cada 250 ms).
+    private static func wait(_ connection: NEVPNConnection, for states: Set<NEVPNStatus>, upTo limit: Duration) async -> Bool {
+        if states.contains(connection.status) { return true }
+        let watcher = Task { () -> Bool in
+            for await _ in NotificationCenter.default.notifications(named: .NEVPNStatusDidChange, object: connection) {
+                if states.contains(connection.status) { return true }
+            }
+            return false
+        }
+        let timer = Task { try? await Task.sleep(for: limit); watcher.cancel() }
+        let reached = await watcher.value
+        timer.cancel()
+        return reached || states.contains(connection.status)
+    }
+    #endif
 
     #if !targetEnvironment(macCatalyst)
     /// La configuración guardada; la primera vez se crea (iOS pide permiso: «Orbital quiere agregar configuraciones de VPN»).

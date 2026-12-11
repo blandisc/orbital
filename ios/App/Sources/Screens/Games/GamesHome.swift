@@ -291,7 +291,7 @@ private struct GamesHeroSlide: View {
         BleedArt(url: art, title: game.title, aspect: aspect, fallback: game.art.cover?.absoluteString, missingSymbol: DS.Symbol.missingGame) {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
-                    Eyebrow(text: firstTime ? (game.place == .tv ? Text("De tu TV") : Text("Para empezar")) : Text("Lo último que jugaste"), onArt: true)   // DS-B: «Seguir jugando» es la fila de abajo
+                    Eyebrow(text: firstTime ? (game.place == .tv ? Text("De tu TV") : Text("Para empezar")) : Text("Lo último que jugaste"), onArt: true, reason: true)   // DS-B; la voz turquesa, como el destacado de Inicio: «Seguir jugando» es la fila de abajo
                     TitleLogo(url: game.art.logo?.absoluteString, title: game.title, size: .hero)
                     DataLine(parts: game.heroData, color: DS.onArtSecondary)
                     if game.shelf == .saveNeedsLook {   // PJ-A: el juego ya no sale también abajo; su aviso va aquí
