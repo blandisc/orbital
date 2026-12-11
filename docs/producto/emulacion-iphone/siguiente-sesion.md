@@ -644,3 +644,14 @@ Falta:
 - Olympus: rearmarla (clonar, núcleo de RPCS3 para iOS, Expo) pide horas y mucho espacio; God of War III sigue jugándose
   con la Olympus instalada, sin las piezas de Orbital.
 - UJ-6 (la app se queda lista) solo si UJ-1 sale bien en el aparato.
+
+## JC2-A · Acomodar botones (aprobado por Fer, 10 dic 2026) — por hacer
+
+Los botones táctiles son la piel de Delta (`.deltaskin`: zip con `info.json`, donde cada `item` lleva su `frame`). Plan:
+1. Desde la pausa, fila «Acomodar botones» junto a «Piel» (`GameInsideView.swift` ~l. 220).
+2. El editor lee la piel activa (estándar o importada, `InsideSkinsModel`), dibuja sus `items` sobre la captura del juego,
+   y deja arrastrar (mover) y pellizcar (agrandar) cada uno; «Restablecer» y «Listo».
+3. Al guardar, escribe `Orbital (tuya).deltaskin` en `InsideSkinsModel.folder(console)` con los `frame` nuevos, por
+   orientación (`portrait`/`landscape`), y la elige con `choiceKey` (ya se aplica sola al abrir, `applySaved`).
+4. Prueba en `GameEnginesTests`: una piel editada conserva el resto del `info.json` y solo cambian los `frame`.
+Comprobar en el 17 Pro de pie y acostado con GBA y DS (dos pantallas).
