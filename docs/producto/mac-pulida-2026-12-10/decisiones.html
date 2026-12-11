@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbital en la Mac · rapidez y pulido (RP, AJ, FA, CA, DG)</title>
+<meta name="claude:search" content="Página de decisiones para la app de Mac de una aplicación de películas y series. Cada decisión muestra dos o tres opciones lado a lado con un dibujo sencillo, qué gana y qué pierde quien usa la app, y una recomendación con su código para dictar.">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: memo claro de producto, sin jerga
+   IDEA: hoja de decisiones de un equipo de diseño, una tarjeta por opción
+   PICTURE: maqueta mínima de la ventana de la Mac en cada opción
+   COLOUR and TYPE: tinta sobre rosa pálido, verde azulado para lo recomendado, Libre Franklin
+   LAYOUT: una banda por decisión, opciones en columnas iguales */
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff8f5,#2a201c);--ink:light-dark(#1a1817,#f3ebe7);--mut:light-dark(#5d5450,#b9aca6);--teal:#0d7680;--cl:#990f3d;--line:light-dark(#e8c9c0,#43342e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:auto}
+h1{font-weight:800;font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+h2{font-weight:800;font-size:26px;line-height:1.1;margin:0 0 6px}
+.lead{max-width:70ch;color:var(--mut);margin:0}
+.q{max-width:70ch;margin:0 0 18px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.opt.rec{border:2px solid var(--teal)}
+.code{font-weight:800;font-size:20px}.rec .code{color:var(--teal)}
+.tag{font-size:13px;font-weight:600;color:var(--teal)}
+.win{background:#15110f;border-radius:10px;height:150px;position:relative;overflow:hidden}
+.bar{position:absolute;left:8px;right:8px;top:8px;height:16px;display:flex;gap:5px}
+.bar i{flex:1;background:#3b3330;border-radius:5px}.bar i.on{background:#e9e2de}
+.blk{position:absolute;background:#3b3330;border-radius:6px}
+.hot{background:#0d7680!important}.wait{background:repeating-linear-gradient(45deg,#3b3330 0 6px,#2a2320 6px 12px)!important}
+.lbl{position:absolute;bottom:8px;left:8px;right:8px;color:#e9e2de;font-size:13px;text-align:center}
+ul{margin:0;padding-left:18px}li{margin:2px 0}
+.gain::marker{content:"＋ "}.lose::marker{content:"－ "}
+.why{margin-top:14px;padding:12px 14px;border-left:3px solid var(--teal);background:var(--card);border-radius:0 10px 10px 0;max-width:80ch}
+.sum{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.sum span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600}
+.small{font-size:13px;color:var(--mut)}
+</style></head><body>
+<div class="band">
+<h1>Para que la Mac deje de trabarse falta cambiar cómo se arma, y eso lo decides tú</h1>
+<p class="lead">Medí la app con un vigía que cuenta cada congelada de más de 0.1 s. Hoy se congela unos 2.3 s al abrir, 1.1 s al entrar a Ajustes y 0.3 a 0.7 s al abrir una ficha. Nuestro código casi no pesa: el tiempo se va en todo lo que la pantalla dibuja a la vez. Los arreglos chicos ya están; lo que queda cambia cómo se siente la app.</p>
+<div class="sum"><span>RP-C</span><span>AJ-B</span><span>FA-B</span><span>CA-B</span><span>DG-A</span><span class="small" style="border:0;background:none">mi recomendación, para dictar</span></div>
+<p class="small">Las maquetas son dibujos sencillos, no capturas.</p>
+</div>
+
+<div class="band"><h2>RP · Las pestañas armadas por detrás</h2>
+<p class="q">Hoy las cuatro pestañas se arman al abrir la app, para que cambiar entre ellas sea instantáneo. Eso es casi la mitad de la congelada del arranque.</p>
+<div class="opts">
+<div class="opt"><div class="code">RP-A · Como hoy</div><div class="win"><div class="bar"><i class="on"></i><i class="hot"></i><i class="hot"></i><i class="hot"></i></div><div class="blk wait" style="left:8px;right:8px;top:34px;bottom:30px"></div><div class="lbl">abre: se congela ~2.3 s</div></div>
+<ul><li class="gain">Cambiar de pestaña, siempre instantáneo.</li><li class="lose">El arranque se sigue trabando y usa más memoria.</li></ul></div>
+<div class="opt rec"><div class="code">RP-C · Solo Inicio y Explorar armadas</div><span class="tag">Recomendada</span><div class="win"><div class="bar"><i class="on"></i><i class="hot"></i><i></i><i></i></div><div class="blk" style="left:8px;right:8px;top:34px;bottom:30px"></div><div class="lbl">abre más ligera; Biblioteca y Buscar tardan un instante la primera vez</div></div>
+<ul><li class="gain">Arranque con menos traba; Explorar, lo que más visitas, sigue instantáneo.</li><li class="lose">La primera vez que abres Biblioteca o Buscar, una pausa corta.</li></ul></div>
+<div class="opt"><div class="code">RP-B · Ninguna armada</div><div class="win"><div class="bar"><i class="on"></i><i></i><i></i><i></i></div><div class="blk" style="left:8px;right:8px;top:34px;bottom:30px"></div><div class="lbl">arranque más ligero; cada pestaña tarda la primera vez</div></div>
+<ul><li class="gain">El arranque más ligero.</li><li class="lose">La primera visita a cada pestaña, incluida Explorar, se siente lenta.</li></ul></div>
+</div>
+<div class="why">Recomiendo <b>RP-C</b>: quita buena parte de la congelada del arranque sin tocar lo que más usas. Biblioteca y Buscar son ligeras.</div></div>
+
+<div class="band"><h2>AJ · Abrir Ajustes</h2>
+<p class="q">Ajustes tarda alrededor de 1 s en aparecer porque arma la lista y la sección completas en ese momento.</p>
+<div class="opts">
+<div class="opt"><div class="code">AJ-A · Como hoy</div><div class="win"><div class="blk wait" style="left:8px;top:8px;width:30%;bottom:30px"></div><div class="blk wait" style="left:36%;right:8px;top:8px;bottom:30px"></div><div class="lbl">~1 s congelada al entrar</div></div>
+<ul><li class="gain">Sin memoria extra.</li><li class="lose">Cada vez que entras, la traba.</li></ul></div>
+<div class="opt rec"><div class="code">AJ-B · Ajustes listo por detrás</div><span class="tag">Recomendada</span><div class="win"><div class="blk hot" style="left:8px;top:8px;width:30%;bottom:30px"></div><div class="blk hot" style="left:36%;right:8px;top:8px;bottom:30px"></div><div class="lbl">se arma unos segundos después de abrir; al entrar, al instante</div></div>
+<ul><li class="gain">Entrar a Ajustes se siente inmediato.</li><li class="lose">Algo más de memoria mientras la app está abierta.</li></ul></div>
+<div class="opt"><div class="code">AJ-C · Ventana propia (⌘,)</div><div class="win"><div class="blk" style="left:8px;right:8px;top:8px;bottom:30px"></div><div class="blk hot" style="left:25%;right:25%;top:22px;bottom:40px"></div><div class="lbl">como las apps de Mac: Ajustes en su ventana</div></div>
+<ul><li class="gain">Se siente muy de Mac.</li><li class="lose">Distinta al iPhone y a la TV; la traba al abrir sigue.</li></ul></div>
+</div>
+<div class="why">Recomiendo <b>AJ-B</b>: es lo único que quita la espera sin cambiar cómo se ve Ajustes.</div></div>
+
+<div class="band"><h2>FA · La fila de acciones de la ficha</h2>
+<p class="q">«Guardada» va en dorado, «Vista» en verde y las otras dos en gris: tres colores en una fila, y el botón «Ver» queda más apagado que ellas.</p>
+<div class="opts">
+<div class="opt"><div class="code">FA-A · Como hoy</div><div class="win"><div class="blk" style="left:8px;right:8px;top:14px;height:28px"></div><div class="blk" style="left:8px;width:22%;top:56px;height:36px;background:#6a5a2e"></div><div class="blk" style="left:28%;width:22%;top:56px;height:36px"></div><div class="blk" style="left:52%;width:22%;top:56px;height:36px;background:#2f5a3e"></div><div class="blk" style="left:76%;right:8px;top:56px;height:36px"></div><div class="lbl">tres colores compiten con «Ver»</div></div>
+<ul><li class="gain">Se nota de inmediato qué guardaste y qué viste.</li><li class="lose">«Ver», lo importante, no es lo que más resalta.</li></ul></div>
+<div class="opt rec"><div class="code">FA-B · Mismo vidrio, color solo en el ícono</div><span class="tag">Recomendada</span><div class="win"><div class="blk" style="left:8px;right:8px;top:14px;height:28px;background:#e9e2de"></div><div class="blk" style="left:8px;width:22%;top:56px;height:36px"></div><div class="blk" style="left:28%;width:22%;top:56px;height:36px"></div><div class="blk" style="left:52%;width:22%;top:56px;height:36px"></div><div class="blk" style="left:76%;right:8px;top:56px;height:36px"></div><div class="lbl">«Ver» claro arriba; el estado en el ícono</div></div>
+<ul><li class="gain">Queda claro qué hacer primero: «Ver».</li><li class="lose">El estado se nota menos de lejos. Cambia también en iPhone y TV, para que se vean igual.</li></ul></div>
+</div>
+<div class="why">Recomiendo <b>FA-B</b>: la ficha tiene una sola acción principal y hoy no se nota.</div></div>
+
+<div class="band"><h2>CA · Los puntos del carrusel de Inicio</h2>
+<p class="q">Los puntos y las flechas van fuera de la portada, sin alinearse con nada, y empujan lo de abajo unos 50 pt.</p>
+<div class="opts">
+<div class="opt"><div class="code">CA-A · Como hoy</div><div class="win"><div class="blk" style="left:8px;right:8px;top:8px;height:90px"></div><div class="blk" style="left:20%;width:40%;top:108px;height:8px"></div><div class="lbl">puntos sueltos debajo</div></div>
+<ul><li class="gain">Siempre a la vista.</li><li class="lose">Aire de más y desalineados.</li></ul></div>
+<div class="opt rec"><div class="code">CA-B · Dentro de la portada</div><span class="tag">Recomendada</span><div class="win"><div class="blk" style="left:8px;right:8px;top:8px;height:104px"></div><div class="blk hot" style="right:20px;width:26%;top:96px;height:8px"></div><div class="lbl">abajo a la derecha; flechas al pasar el puntero</div></div>
+<ul><li class="gain">Más limpio, y lo de abajo sube.</li><li class="lose">Las flechas solo se ven con el puntero encima.</li></ul></div>
+</div></div>
+
+<div class="band"><h2>DG · «Desliza y guarda» en la Mac</h2>
+<p class="q">En la Mac no se desliza con el dedo, pero así se llama la forma de elegir en las tres apps.</p>
+<div class="opts">
+<div class="opt rec"><div class="code">DG-A · Mismo nombre en todas</div><span class="tag">Recomendada</span><div class="win"><div class="lbl" style="bottom:60px;font-size:16px">Elige entre tres · Desliza y guarda</div></div>
+<ul><li class="gain">Una sola Orbital: se llama igual en TV, iPhone y Mac.</li><li class="lose">En la Mac la palabra «desliza» no es literal.</li></ul></div>
+<div class="opt"><div class="code">DG-B · «Elige y guarda» solo en la Mac</div><div class="win"><div class="lbl" style="bottom:60px;font-size:16px">Elige entre tres · Elige y guarda</div></div>
+<ul><li class="gain">Exacto para el puntero.</li><li class="lose">La misma función con dos nombres.</li></ul></div>
+</div>
+<div class="why">Recomiendo <b>DG-A</b>: la regla de «una sola Orbital» pesa más que la palabra exacta.</div></div>
+</body></html>
