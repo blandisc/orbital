@@ -17,6 +17,7 @@ export const SETTING_VALUES = {
   text_size: [["normal", "Normal"], ["large", "Grande"], ["xlarge", "Muy grande"]],
   safe_area: [[0, "Sin margen"], [2, "Pequeño"], [4, "Normal"], [6, "Grande"]],
   reduce_motion: [[false, "No"], [true, "Sí"]],
+  display_mode: [["auto", "Automático"], ["tv", "Tele"], ["handheld", "En la mano"]],
   sounds: [[true, "Sí"], [false, "No"]],
   voice_tips: [[true, "Sí"], [false, "No"]],
   game_idle_minutes: [[30, "30 min"], [60, "1 hora"], [120, "2 horas"], [0, "Nunca"]],
@@ -71,7 +72,7 @@ function edgeAware(key, value, step, page) {
 /** Un ícono por ajuste (antes, todos los de la página con el mismo). */
 const SETTING_ICONS = {
   audio: "sound", subtitles: "captions", quality: "hd", sub_scale: "text", text_size: "text", safe_area: "wide",
-  reduce_motion: "moon", voice_tips: "assistant", sounds: "sound", game_idle_minutes: "gamepad",
+  reduce_motion: "moon", display_mode: "tv", voice_tips: "assistant", sounds: "sound", game_idle_minutes: "gamepad",
   video_idle_minutes: "play", close_previous: "swap", screensaver_minutes: "grid", video_home: "wide", rd_auto_request: "cloudDownload", internet_subtitles: "captions", scare_marks: "warning", title_language: "text",
   game_mode: "memory", game_resolution: "hd", birth_year: "calendar",
 };
@@ -96,6 +97,7 @@ const SETTING_TEXT = {
   text_size: ["Tamaño del texto", "Solo la letra, no el diseño. Se ve al instante."],
   safe_area: ["Márgenes de la TV", "Si la tele corta los bordes, súbelo."],
   reduce_motion: ["Reducir movimiento", "Cambios directos, sin deslizar ni acercar."],
+  display_mode: ["Modo de pantalla", "Automático: con la tele conectada, pósters grandes y menos texto; en la mano, todo a la vista."],
   sounds: ["Sonidos", "Los sonidos al moverte y elegir."],
   screensaver_minutes: ["Protector de pantalla", "El mosaico de Explorar después de ese rato sin usarla."],
   birth_year: ["Año en que naciste", "Opcional: para traerte lo que veías a los 15. Se queda en tu consola."],
@@ -311,7 +313,7 @@ export function settingsCategory(id, settings, { voice = null, now = Date.now(),
     case "devices": return { title: "Aparatos y voz", lead: settings.tv?.configured ? "Tus aparatos, la tele que se prende sola y dónde hablarle."
       : "Tus aparatos y dónde hablarle; con una Roku TV, la tele también se prende sola.", options: deviceRows(settings, voice, now) };
     case "display": return { title: "Pantalla y sonido", lead: "Lo que se ve y se oye en la consola.", options: [
-      row("text_size"), row("safe_area"), row("reduce_motion"), row("sounds"), row("screensaver_minutes"),
+      row("display_mode"), row("text_size"), row("safe_area"), row("reduce_motion"), row("sounds"), row("screensaver_minutes"),
     ] };
     case "accounts": return { title: "Cuentas", lead: "Las cuentas de afuera que usa Orbital.", options: accountRows(settings) };
     case "sources": return { title: "Fuentes y claves", lead: "De dónde salen las versiones y los subtítulos, y las claves de Explorar.",

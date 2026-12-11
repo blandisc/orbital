@@ -110,6 +110,8 @@
   display: -webkit-box; align-content: end; -webkit-line-clamp: 2;
   font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); }
 .hero--steady .hero__row { margin-top: var(--space-2); }
+/* MT-B: en la tele, sin datos: el nombre (su logo) y los botones; lo demás, en la ficha. */
+[data-layout="tv"] .hero--steady .hero__facts { display: none; }
 .hero--steady .hero__facts:empty::before { content: "\200b"; } /* sin datos: el renglón queda, vacío */
 /* Los botones nunca a medias (hero.js · fitControls): si aun así no caben (letra muy grande), primero se va el renglón de
    datos y, si no, los botones enteros (el pie dice lo que hacían). */
