@@ -39,7 +39,7 @@ struct GamesHome: View {
                 DSLoadingState().padding(.top, DS.Space.s16)
             } else if catalog.games.isEmpty {
                 DSEmptyState(symbol: "tv", title: Text("Tus juegos viven en la TV"),
-                             message: Text("Prende Orbital en la TV y conéctate a la misma wifi para ver tu catálogo.")) {
+                             message: Text("Prende Orbital en la TV y revisa que tenga internet. Funciona desde cualquier red, no solo la de tu casa.")) {
                     Button("Buscar de nuevo") {
                         if Demo.has("-demo-games") { catalog.reachable = true; catalog.games = GamesCatalog.demo().games }
                         else { Task { await catalog.load(from: env.services.orbital) } }

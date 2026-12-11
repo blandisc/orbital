@@ -25,7 +25,7 @@ struct RemoteStatusCard: View {
                     // Sin internet en el iPhone no es la consola (antes la culpaba a ella).
                     if env.isOnline {
                         Label("Tu Orbital no contesta", systemImage: "tv.slash").recipe(.cardTitle)
-                        Text("Revisa que la consola esté prendida y en la misma red que tu iPhone.").recipe(.footnote)
+                        Text("Revisa que la consola esté prendida y con internet: no hace falta que esté en tu misma red.").recipe(.footnote)
                     } else {
                         Label("Tu iPhone no tiene internet", systemImage: "wifi.slash").recipe(.cardTitle)
                         Text("Conéctalo al Wi-Fi de tu casa para controlar la TV.").recipe(.footnote)

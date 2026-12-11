@@ -54,28 +54,30 @@ def test_a_pass_opens_one_file_of_one_version_for_a_day():
     assert not home_lan.Passes().check("emu:1", "a.bin", "v1", token), "al reiniciar la TV se vencen todos"
 
 
-def test_the_firewall_rule_is_private_local_and_for_orbital_only():
+def test_the_firewall_rule_works_on_any_wifi_but_only_from_your_subnet_and_for_orbital():
     cmd = home_lan.rule_command(8712, r"C:\orbital\.venv\Scripts\pythonw.exe")
     text = " ".join(cmd)
-    for part in ("dir=in", "action=allow", "protocol=TCP", "localport=8712", "profile=private", "remoteip=localsubnet",
+    for part in ("dir=in", "action=allow", "protocol=TCP", "localport=8712", "profile=private,public", "remoteip=localsubnet",
                  r"program=C:\orbital\.venv\Scripts\pythonw.exe"):
         assert part in cmd, part
-    assert "profile=any" not in text and "public" not in text
+    # Una wifi nueva Windows la marca Pública: la regla vale ahí también (10 dic 2026), pero nunca fuera de tu subred.
+    assert "profile=any" not in text and "remoteip=any" not in text and "domain" not in text
     shown = f"Nombre de regla: {home_lan.RULE_NAME}\nPuerto local: 8712\nPrograma: C:\\orbital\\.venv\\Scripts\\pythonw.exe\n"
     assert home_lan.rule_matches(shown, 8712, r"C:\orbital\.venv\Scripts\pythonw.exe")
     assert not home_lan.rule_matches(shown, 8712, r"C:\otro\python.exe"), "otro Python: el aviso de Windows saldría en la tele"
     assert not home_lan.rule_matches("No rules match the specified criteria.", 8712, "x")
 
 
-def test_without_its_port_or_a_home_address_it_does_not_serve(monkeypatch):
+def test_it_serves_even_before_the_wifi_has_an_address(monkeypatch):
+    """Si la Lenovo prende antes de tener wifi (o cambia de red), el servidor de casa igual arranca: la dirección se pide
+    en cada bajada. Antes no arrancaba hasta reiniciar Orbital (10 dic 2026)."""
     assert not home_lan.should_serve(0)
+    monkeypatch.setattr(home_lan, "network_category", lambda: None)
     monkeypatch.setattr(home_lan, "private_ipv4", lambda: None)
-    assert not home_lan.should_serve(8712)
-    monkeypatch.setattr(home_lan, "private_ipv4", lambda: "192.168.1.9")
-    monkeypatch.setattr(home_lan, "rule_ok", lambda port: False)
-    assert not home_lan.should_serve(8712), "sin la regla, Windows enseñaría su aviso en la tele"
     monkeypatch.setattr(home_lan, "rule_ok", lambda port: True)
     assert home_lan.should_serve(8712)
+    monkeypatch.setattr(home_lan, "rule_ok", lambda port: False)
+    assert not home_lan.should_serve(8712), "sin la regla, Windows enseñaría su aviso en la tele"
 
 
 def test_the_iphone_downloads_at_home_with_a_pass_and_never_its_key(tmp_path, monkeypatch):

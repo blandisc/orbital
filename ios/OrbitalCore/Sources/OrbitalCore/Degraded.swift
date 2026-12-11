@@ -76,7 +76,7 @@ public enum Degraded: Equatable, Sendable {
         case .down(.trakt): "Hay internet, pero Trakt no responde. Lo tuyo está guardado en el iPhone y se sincroniza solo cuando vuelva."
         case .down(.realDebrid): "Hay internet, pero Real-Debrid no responde. Suele ser momentáneo; lo descargado sí se puede ver."
         case .down(.addons): "Hay internet, pero ninguno respondió. Suele ser momentáneo; si sigue, revisa tus complementos en Ajustes › Complementos."
-        case .down(.orbital): "Revisa que la consola esté prendida y en la misma red que el iPhone."
+        case .down(.orbital): "Revisa que la consola esté prendida y con internet: no hace falta que esté en tu misma red."
         case .down(.tmdb): "Faltan algunas imágenes y colecciones; lo demás funciona."
         case .notConnected(.trakt): "Lo más popular, los géneros y tus recomendaciones vienen de Trakt. Conéctalo en Ajustes."
         case .notConnected(.realDebrid): "Con Real-Debrid se ven y se descargan las películas y series. Agrega tu cuenta en Ajustes."

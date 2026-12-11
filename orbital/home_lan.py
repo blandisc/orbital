@@ -97,9 +97,12 @@ def _run(cmd: list[str], timeout: float = 15) -> subprocess.CompletedProcess:
 
 
 def rule_command(port: int, program: str) -> list[str]:
-    """La regla: entrada TCP a su puerto, solo perfil Privado y solo desde la red local, para el programa de Orbital."""
+    """La regla: entrada TCP a su puerto, solo desde la red local (`localsubnet`), para el programa de Orbital.
+
+    Vale en red Privada y Pública (10 dic 2026): en una wifi nueva Windows la marca Pública y, con la regla solo en
+    Privada, las bajadas caían a Funnel sin aviso. Sigue limitada a la subred y cada archivo pide su pase."""
     return ["netsh", "advfirewall", "firewall", "add", "rule", f"name={RULE_NAME}", "dir=in", "action=allow",
-            "protocol=TCP", f"localport={port}", "profile=private", "remoteip=localsubnet", f"program={program}",
+            "protocol=TCP", f"localport={port}", "profile=private,public", "remoteip=localsubnet", f"program={program}",
             "enable=yes"]
 
 
@@ -170,18 +173,24 @@ def setup_firewall(port: int) -> Setup:
         lines.append("!! Hace falta permiso de administrador. Abre una terminal como administrador y corre:")
         lines.append(f"   {quoted}")
         return Setup(False, lines)
-    lines.append(f"Listo: el iPhone puede bajar juegos por la red de casa (puerto {port}, solo red Privada). "
+    lines.append(f"Listo: el iPhone puede bajar juegos por la red de casa (puerto {port}, cualquier wifi, solo tu subred). "
                  "Reinicia Orbital.")
     return Setup(True, lines)
 
 
 def should_serve(port: int) -> bool:
-    """El servidor de la red de casa arranca solo con su puerto puesto, una IPv4 de casa y la regla del firewall."""
+    """El servidor de la red de casa arranca con su puerto puesto y la regla del firewall.
+
+    Ya no pide una IPv4 de casa al arrancar (10 dic 2026): si la Lenovo prendía antes de tener wifi, o cambiaba de red,
+    el servidor no se levantaba hasta reiniciar Orbital. La dirección se calcula en cada pedido (`public.py`)."""
     if not port:
         return False
     if private_ipv4() is None:
-        log.info("Red de casa: la TV no tiene una IPv4 privada; los juegos bajan por Funnel")
-        return False
+        log.info("Red de casa: todavía sin IPv4 privada; el servidor espera y la dirección se pide en cada bajada")
+    category = network_category()
+    if category and category.lower() not in ("private", "domainauthenticated"):
+        log.warning("Red de casa: Windows tiene esta red como «%s». Si la regla es de antes del 10 dic, corre "
+                    "`orbital tv red` una vez (como administrador) para que valga también en redes Públicas.", category)
     if not rule_ok(port):
         log.info("Red de casa: falta la regla del firewall (orbital tv red); los juegos bajan por Funnel")
         return False
