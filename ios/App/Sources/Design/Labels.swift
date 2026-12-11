@@ -112,7 +112,7 @@ private struct HorizontalEdgeFade: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onScrollGeometryChange(for: EdgeMore.self) { g in
-                EdgeMore(leading: g.visibleRect.minX > 1, trailing: g.visibleRect.maxX < g.contentSize.width - 1)
+                let x = g.across; return EdgeMore(leading: x.offset > 1, trailing: x.offset < x.end - 1)   // lo que se ve de verdad, como toda fila
             } action: { _, now in
                 withAnimation(DS.Motion.base(reduceMotion)) { more = now }
             }

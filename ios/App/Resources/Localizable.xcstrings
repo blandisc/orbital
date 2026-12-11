@@ -6039,6 +6039,17 @@
         }
       }
     },
+    "Buscando la mejor versión…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finding the best version…"
+          }
+        }
+      }
+    },
     "Buscando opciones…": {
       "extractionState": "manual",
       "localizations": {

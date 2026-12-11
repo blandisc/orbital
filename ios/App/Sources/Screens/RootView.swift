@@ -195,6 +195,10 @@ struct RootView: View {
             else if phase != .inactive { TVKeepFresh.stop(); env.tvNow.setActive(phase == .active) }
             if phase == .background { foreground.wentToBackground() }
             if phase == .active { GamePlayingActivity.endLeftovers()   // JG-A: apaga la de una versión anterior que se quedó prendida
+                // De vuelta a la app con el Duo abierto: el giro se suelta otra vez y la ventana se vuelve a medir. Acostado, al salir y
+                // volver ya de pie, seguía en horizontal y unas piezas se acomodaban y otras no (Fer, 11 dic 2026).
+                Orientation.release()
+                if let bounds = AppWindows.keyWindow?.bounds.size { WindowMetrics.shared.update(bounds) }
                 let decision = foreground.becameActive(at: Date())
                 // V8 (10 nov 2026): antes salían 8 tareas a la vez al volver a la app, todas peleando con la pantalla que se
                 // pinta. Ahora va primero lo que se ve (tu biblioteca y tus estrellas) y lo demás después, una cosa tras otra

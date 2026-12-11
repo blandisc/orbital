@@ -68,9 +68,12 @@ extension DesignRulesTests {
             for (i, line) in lines.enumerated() {
                 if line.contains(".across") { users += 1 }
                 if line.contains("contentInsets.trailing") && line.contains("containerSize.width") { bad.append("\(file.lastPathComponent):\(i + 1)") }
+                // Tampoco con `visibleRect.maxX` contra `contentSize.width`: sin los márgenes, el final del reparto o de las temporadas
+                // seguía desvanecido (Fer, 11 dic 2026: «si ya no hay ningún elemento a la derecha, no debe haber fade out»).
+                if line.contains("visibleRect.maxX") && line.contains("contentSize.width") { bad.append("\(file.lastPathComponent):\(i + 1)") }
             }
         }
-        XCTAssertGreaterThanOrEqual(users, 3, "la orilla, el golpe y las flechas usan `across`")
+        XCTAssertGreaterThanOrEqual(users, 4, "la orilla, el golpe, las flechas y las tiras desvanecidas usan `across`")
         XCTAssertEqual(bad, [], "El final de una fila con `containerSize.width`: usa `ScrollGeometry.across`")
     }
 
