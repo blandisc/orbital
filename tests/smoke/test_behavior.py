@@ -346,7 +346,7 @@ HERO_FRAME = """() => { const q = (s) => document.querySelector(s); const name =
   return { bar: r(q('.hero__kinds')), name: r(name), buttons: !q('.hero').classList.contains('hero--no-buttons'),
     facts: !q('.hero').classList.contains('hero--no-facts'), eyebrow: q('.hero__eyebrow').innerText.trim(),
     row: q('.shelf__row--current .shelf__heading')?.textContent.trim(), factsHeight: Math.round(q('.hero__facts').getBoundingClientRect().height),
-    text: q('.hero__facts').innerText.replace(/\s+/g, ' ') }; }"""
+    text: q('.hero__facts').innerText.replace(/\\s+/g, ' ') }; }"""
 
 
 def test_media_hero_is_the_same_in_every_row(browser, server):  # noqa: F811
