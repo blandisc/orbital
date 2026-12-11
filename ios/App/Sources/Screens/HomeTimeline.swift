@@ -65,7 +65,10 @@ struct ReleaseTimeline: View {
                 .pagingArrows()   // C4: ‹ › con el puntero
                 .onAppear {
                     // Abre ya en HOY, sin deslizarse sola: al bajar por Inicio la tira se movía (Fernando, 4 dic 2026).
-                    proxy.scrollTo(Self.today, anchor: UnitPoint(x: DS.HomeTimeline.todayAnchor, y: UnitPoint.center.y))
+                    // Arranca en una tarjeta entera (la última que ya salió) a la orilla: anclar HOY a media tira dejaba la de la
+                    // izquierda cortada a la mitad («eparación», «Viernes» mocho; Mac, 10 dic 2026).
+                    if nowIndex > 0 { proxy.scrollTo(airings[nowIndex - 1].id, anchor: .leading) }
+                    else { proxy.scrollTo(Self.today, anchor: .leading) }
                     guard !Self.settled, !reduceMotion else { return }
                     Self.settled = true
                     pulse += 1   // la marca de hoy late una vez, la primera vez en la sesión
@@ -77,7 +80,7 @@ struct ReleaseTimeline: View {
     @ViewBuilder private func items(_ airings: [Airing], nowIndex: Int, now: Date) -> some View {
         ForEach(Array(airings.enumerated()), id: \.element.id) { i, a in
             if i == nowIndex { todayMark.id(Self.today) }
-            card(a, moment: a.moment(now: now))
+            card(a, moment: a.moment(now: now), aired: i < nowIndex)
         }
         if nowIndex == airings.count { todayMark.id(Self.today) }
     }
@@ -104,14 +107,14 @@ struct ReleaseTimeline: View {
         .accessibilityHidden(true)
     }
 
-    private func card(_ a: Airing, moment: ReleaseMoment) -> some View {
+    private func card(_ a: Airing, moment: ReleaseMoment, aired: Bool) -> some View {
         let soon = moment.isSoon
         let episode = a.episodeLabel(env.services.episodeLabel)
         return Button { onOpen(a.series.route) } label: {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 HStack(spacing: DS.Space.s1) {
                     Circle().fill(soon ? DS.ink500 : DS.fresh).frame(width: DS.HomeTimeline.dot, height: DS.HomeTimeline.dot)
-                    when(a).recipe(.badge, color: soon ? DS.textMuted : DS.text).lineLimit(1).minimumScaleFactor(DS.HomeTimeline.labelShrink)
+                    when(a, aired: aired).recipe(.badge, color: soon ? DS.textMuted : DS.text).lineLimit(1).minimumScaleFactor(DS.HomeTimeline.labelShrink)
                 }
                 .frame(minHeight: scaledLabelRow, alignment: .leading)
                 PosterView(url: a.series.poster, title: titleName(a.series.title, id: a.series.imdb, kind: "series"))
@@ -135,11 +138,12 @@ struct ReleaseTimeline: View {
     /// «Ayer», «Mañana» o el día de la semana. Lo de hoy dice su hora («21:00»): «Hoy» ya lo dice la marca de la línea, y
     /// repetido en cada tarjeta sobraba (I13, revisión del 10 nov). Sin hora conocida (medianoche o de madrugada), «Hoy»: antes
     /// quedaba en blanco y parecía que no tenía fecha (Fernando, 25 nov 2026, con El Señor de los Anillos).
-    private func when(_ a: Airing) -> Text {
+    private func when(_ a: Airing, aired: Bool) -> Text {
         let calendar = Calendar.current
         if calendar.isDateInToday(a.day) {
             let parts = calendar.dateComponents([.hour, .minute], from: a.aired)
-            guard !a.atDawn, calendar.isDateInToday(a.aired), parts.hour != 0 || parts.minute != 0 else { return Text("Hoy") }
+            // Sin hora y ya salido, junto a la marca «Hoy» decía «Hoy» otra vez (Mac, 10 dic 2026): «Ya salió».
+            guard !a.atDawn, calendar.isDateInToday(a.aired), parts.hour != 0 || parts.minute != 0 else { return aired ? Text("Ya salió") : Text("Hoy") }
             return Text(verbatim: Strings.date(a.aired, .time, language: env.services.appSettings.uiLanguage))
         }
         return calendar.isDateInYesterday(a.day) ? Text("Ayer") : dayName(a.day, locale: env.uiLocale)
