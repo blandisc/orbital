@@ -34,35 +34,29 @@ struct AtmosphereBand: View {
     @State private var index = 0
     @Environment(\.titleName) private var titleName
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         let shown = Array(items.prefix(DS.Entrada.bandCount))
         if let current = shown.indices.contains(index) ? shown[index] : shown.first {
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 DSSectionHead(title: title, eyebrow: eyebrow)
-                hero(current)
-                    // Deslizar el arte grande pasa entre las cinco (lo natural en el iPhone).
-                    .simultaneousGesture(DragGesture(minimumDistance: DS.Space.s6).onEnded { g in
-                        guard abs(g.translation.width) > abs(g.translation.height) else { return }
-                        index = g.translation.width < 0 ? min(shown.count - 1, index + 1) : max(0, index - 1)
-                    })
-                // Los cinco llenan el ancho (Fernando, 3 dic 2026: «solamente aparecen 1, 2, 3, 4, 5 abajo, no se llena todo»).
-                HStack(spacing: DS.Space.s2) {
-                    ForEach(Array(shown.enumerated()), id: \.element.id) { i, s in
-                        Button { index = i } label: {
-                            // EN-1A (7 dic 2026, como la TV): la elegida sube con sombra y las demás bajan; sin aro.
-                            PosterView(url: s.poster, title: titleName(s.title, id: s.imdb, kind: s.kind)).accessibilityHidden(true)
-                                .frame(maxWidth: .infinity)
-                                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
-                                .entradaEdge(radius: DS.Radius.card)
-                                .opacity(i == index ? 1 : DS.Entrada.bandDim)
-                                .shadow(DS.Elevation.medium.color(i == index ? DS.scrim : .clear))
-                                .offset(y: i == index ? -DS.Entrada.bandLift : 0)
+                if sizeClass == .regular {
+                    HStack(alignment: .top, spacing: DS.Space.s4) {
+                        swipeableHero(current, count: shown.count)
+                        // Un ancho fijo (no medido contra el contenedor: dentro de la lista perezosa eso se volvía a acomodar sin
+                        // parar y colgaba la app).
+                        Grid(horizontalSpacing: DS.Space.s2, verticalSpacing: DS.Space.s4) {
+                            ForEach(Array(stride(from: 0, to: shown.count, by: DS.Entrada.bandSideColumns)), id: \.self) { start in
+                                GridRow { thumbs(shown, from: start, count: DS.Entrada.bandSideColumns) }
+                            }
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text(verbatim: titleName(s.title, id: s.imdb, kind: s.kind)))
-                        .accessibilityAddTraits(i == index ? .isSelected : [])
+                        .frame(width: (WindowMetrics.column.width - 2 * DS.Space.gutter) * DS.Entrada.bandSideShare)
                     }
+                } else {
+                    swipeableHero(current, count: shown.count)
+                    // Los cinco llenan el ancho (Fernando, 3 dic 2026: «solamente aparecen 1, 2, 3, 4, 5 abajo, no se llena todo»).
+                    HStack(spacing: DS.Space.s2) { thumbs(shown, from: 0, count: shown.count) }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -85,6 +79,33 @@ struct AtmosphereBand: View {
             .dsFeedback(.selection, trigger: index)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("atmosphere-band")
+        }
+    }
+
+    /// Deslizar el arte grande pasa entre las cinco (lo natural en el iPhone).
+    private func swipeableHero(_ current: Suggestion, count: Int) -> some View {
+        hero(current)
+            .simultaneousGesture(DragGesture(minimumDistance: DS.Space.s6).onEnded { g in
+                guard abs(g.translation.width) > abs(g.translation.height) else { return }
+                index = g.translation.width < 0 ? min(count - 1, index + 1) : max(0, index - 1)
+            })
+    }
+
+    private func thumbs(_ shown: [Suggestion], from start: Int, count: Int) -> some View {
+        ForEach(Array(shown.enumerated()).dropFirst(start).prefix(count), id: \.element.id) { i, s in
+            Button { index = i } label: {
+                // EN-1A (7 dic 2026, como la TV): la elegida sube con sombra y las demás bajan; sin aro.
+                PosterView(url: s.poster, title: titleName(s.title, id: s.imdb, kind: s.kind)).accessibilityHidden(true)
+                    .frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+                    .entradaEdge(radius: DS.Radius.card)
+                    .opacity(i == index ? 1 : DS.Entrada.bandDim)
+                    .shadow(DS.Elevation.medium.color(i == index ? DS.scrim : .clear))
+                    .offset(y: i == index ? -DS.Entrada.bandLift : 0)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: titleName(s.title, id: s.imdb, kind: s.kind)))
+            .accessibilityAddTraits(i == index ? .isSelected : [])
         }
     }
 
