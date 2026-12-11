@@ -41,6 +41,53 @@ struct DSNotice: View {
     }
 }
 
+/// OF-B (Fernando, 11 dic 2026): sin internet, una cápsula discreta arriba, bajo la barra: «Sin conexión · ves lo que
+/// guardaste» con el wifi tachado. Se va sola al volver la red; no se cierra a mano. Flota bajo el renglón del logo (no tapa la barra de
+/// pestañas ni la isla) y entra y sale con `DS.Motion.base` (con «Reducir movimiento», sin animar). La red la dice `OnlineStatus`.
+struct DSOfflineBanner: View {
+    var body: some View {
+        HStack(spacing: DS.Offline.gap) {
+            Image(systemName: DS.Offline.symbol).accessibilityHidden(true)
+            Text("Sin conexión · ves lo que guardaste").font(DS.TextRecipe.footnote.font).lineLimit(2)
+        }
+        .foregroundStyle(DS.textMuted)
+        .padding(.horizontal, DS.Offline.padH)
+        .padding(.vertical, DS.Offline.padV)
+        .dsCard(translucent: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isStaticText)
+        .accessibilityIdentifier("offline-banner")
+    }
+}
+
+extension View {
+    /// Pone `DSOfflineBanner` arriba mientras no haya internet (OF-B).
+    func offlineBanner(_ status: OnlineStatus = .shared) -> some View { modifier(OfflineBannerHost(status: status)) }
+}
+
+private struct OfflineBannerHost: ViewModifier {
+    let status: OnlineStatus
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View {
+        Group {
+            // El renglón del logo va dentro de la página (iPhone, iPad, Mac): el aviso flota justo debajo, sin taparlo.
+            content.overlay(alignment: .top) { banner.padding(.top, ThisDevice.isMac ? DS.Offline.macTop : DS.Offline.top) }
+        }
+        .animation(DS.Motion.base(reduceMotion), value: status.isOnline)
+        .onChange(of: status.isOnline) { _, online in
+            if !online { AccessibilityNotification.Announcement("Sin conexión · ves lo que guardaste").post() }
+        }
+    }
+
+    @ViewBuilder private var banner: some View {
+        if !status.isOnline {
+            DSOfflineBanner()
+                .frame(maxWidth: .infinity)
+                .transition(reduceMotion ? .identity : .move(edge: .top).combined(with: .opacity))
+        }
+    }
+}
+
 /// Un problema siempre trae su arreglo (Fernando, 3 nov 2026: P3-B, P5-A, P6-A). Qué pasa (ámbar, con su ícono), por qué
 /// (gris) y, debajo, el arreglo de un toque: el primero es el principal (blanco), los demás de vidrio. Va arriba de la
 /// página, donde se ve al abrirla, y solo cuando pasa: si todo va bien, la página no cambia. Los arreglos no son opcionales

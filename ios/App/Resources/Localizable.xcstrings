@@ -35775,6 +35775,17 @@
         }
       }
     },
+    "Sin conexión · ves lo que guardaste": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline · you're seeing what you saved"
+          }
+        }
+      }
+    },
     "Sin conexión por ahora.": {
       "extractionState": "manual",
       "localizations": {

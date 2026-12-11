@@ -74,6 +74,23 @@ final class Connectivity: @unchecked Sendable {
     var isConstrained: Bool { lock.withLock { path?.isConstrained == true } }
 }
 
+/// ¿Hay internet? Para el aviso de «Sin conexión» (OF-B). Su propio `NWPathMonitor` en una cola aparte; publica en el hilo
+/// principal solo cuando cambia. En la demostración, `-demo-offline` lo deja sin red.
+@MainActor @Observable final class OnlineStatus {
+    static let shared = OnlineStatus()
+    private(set) var isOnline = true
+    @ObservationIgnored private let monitor = NWPathMonitor()
+
+    private init() {
+        if Demo.isOn { isOnline = !Demo.offline; return }   // la demostración no mira la red
+        monitor.pathUpdateHandler = { [weak self] path in
+            let online = path.status != .unsatisfied
+            Task { @MainActor in if self?.isOnline != online { self?.isOnline = online } }
+        }
+        monitor.start(queue: DispatchQueue(label: "orbital.online"))
+    }
+}
+
 /// Este aparato para tu Orbital: su nombre (desde iOS 16, sin el permiso del nombre, iOS da solo «iPhone» o «iPad»), si
 /// es iPhone o iPad y su id por instalación. La TV solo acepta `iphone` e `ipad` (`orbital/companion.py`): la Mac
 /// («Diseñada para iPad») se presenta como iPad hasta que la TV conozca `mac` (Etapa 2 de `docs/producto/ipad-y-mac-2026-10.md`).

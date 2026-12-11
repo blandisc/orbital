@@ -319,6 +319,17 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
     /// Lo elegido o bajo el puntero crece: `sm` lo elegido, `md` lo que se levanta al pasar el puntero o en una escena.
     enum Lift { static let sm: CGFloat = 1.04, md: CGFloat = 1.05 }
 
+    /// OF-B (Fernando, 11 dic 2026): el aviso de «Sin conexión» arriba (`DSOfflineBanner`): su ícono, el aire entre ícono y
+    /// texto, el relleno de la cápsula y lo que la separa de la barra de arriba. Igual en iPhone, iPad y Mac.
+    enum Offline {
+        static let symbol = "wifi.slash"
+        static let gap = DS.Space.s1, padH = DS.Space.s4, padV = DS.Space.s2
+        /// En el iPhone y el iPad, debajo del renglón del logo (bajo la isla).
+        static let top = DS.Space.s12 + DS.Space.s1
+        /// En la Mac, debajo del renglón del logo y las pestañas (que va dentro de la página).
+        static let macTop = DS.Mac.fit(72)
+    }
+
     // MARK: Movimiento (sin movimiento con «Reducir movimiento»)
     enum Motion {
         /// Lo que tarda el salto de la barra de pestañas: lo que se recarga al volver a una pestaña espera esto.

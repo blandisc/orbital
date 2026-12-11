@@ -370,6 +370,7 @@ struct MainTabs: View {
     /// el cuerpo de una sola pieza no lo alcanzaba a revisar el Swift de la CI (Xcode 26.3).
     private func shell(_ selection: Binding<Int>) -> some View {
         tabs(selection)
+        .offlineBanner()   // OF-B: sin internet, el aviso arriba; se va solo al volver la red
         .tracksColumnSize()   // lo que queda sin el panel de la derecha (`WindowMetrics.column`): la portada y las tiras
         // iPhone: la barra de abajo de siempre. iPad y Mac: la barra de arriba que se abre como barra lateral.
         // En la Mac, sin barra lateral ni barra de pestañas: las pestañas van en el renglón del logo (`MacTabStrip`, MAC-A).

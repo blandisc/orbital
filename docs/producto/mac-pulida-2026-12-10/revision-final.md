@@ -14,7 +14,7 @@ Ajustes › Idiomas. Esta pasada solo revisa la parte B (UX/UI); la parte A (ren
 | B4 Texto | **Cumple** (tras RF-1) | En la saga de Explorar «Beetlejuice, el Sup…» se cortaba: corregido. Sin mayúsculas gritadas. |
 | B5 Ventana | **Cumple** (tras RF-3) | Revisado a 1024×700 y 2560×1200 (orden `size` de MacDrive): Inicio, Explorar, Buscar, Biblioteca, ficha y Ajustes sin encimados ni cortes. En ventana ancha, Ajustes dejaba un hueco de ~600 pt entre la lista y la página: corregido. |
 | B6 Ratón y teclado | **Cumple** (por lo visto) | Pestañas con su atajo, realce al pasar el puntero, Esc cierra la ficha. No se repasó cada botón uno por uno. |
-| B7 Estados | **Cumple a medias** | Biblioteca de una cuenta nueva quedaba sin filas y sin decir nada: ahora trae el aviso de Guardado con «Explorar» (RF-4, sin comprobar en captura). Sin red (`-demo-offline`) las pantallas muestran lo guardado y no avisan; falta revisarlo con calma. |
+| B7 Estados | **Cumple a medias** | Biblioteca de una cuenta nueva quedaba sin filas y sin decir nada: ahora trae el aviso de Guardado con «Explorar» (RF-4, sin comprobar en captura). Sin red: **OF-B** (Fernando, 11 dic 2026): arriba, bajo el renglón del logo, «Sin conexión · ves lo que guardaste» con el wifi tachado; se va solo al volver la red (`DSOfflineBanner`, `-demo-offline`; comprobado en captura). |
 | B8 Imágenes | **Cumple** (por lo visto) | Pósters nítidos y con su lugar reservado. |
 | B9 Coherencia | **Cumple** | Encabezado de sección (porqué turquesa + título) igual en todas las pantallas. |
 | B10 Movimiento | **Cumple** (por lo visto) | Sin animaciones de adorno en las pantallas revisadas. |
@@ -45,7 +45,7 @@ botón y la forma de abrir Ajustes.
   la próxima crítica.
 - En Inicio, la columna «Hoy» de «Lo nuevo de lo tuyo» asoma cortada en el borde de la tarjeta; es el desplazamiento
   horizontal a propósito, pero conviene confirmar que se entiende.
-- B7: sin red, Inicio, Explorar, Buscar y la ficha muestran lo guardado sin ningún aviso; confirmar si debe salir el aviso
+- B7: resuelto con OF-B (11 dic 2026): el aviso de «Sin conexión» arriba
   «Sin conexión». `-demo-empty` no vacía parejo entre corridas (revisar si el demo guarda algo entre aperturas).
 - B5 · **corregido (11 dic 2026):** el hueco bajo «Lo más popular» antes de «Para esta noche» no era carga (seguía igual a los
   15 s y deslizando): la banda usaba el margen de la ventana también arriba y abajo, y ese margen crece con el ancho (72 a
