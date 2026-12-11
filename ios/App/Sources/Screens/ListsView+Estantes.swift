@@ -36,4 +36,19 @@ extension ListsView {
             }
         }
     }
+
+    /// Sin ninguna fuente tuya: lo que está en tendencia en Trakt y una invitación (un botón, no una tarjeta gris).
+    @ViewBuilder var sourcesFallback: some View {
+        if !observer.model.mosaic.isEmpty {
+            Shelf(title: Text("En tendencia"), meta: Text("Lo más visto ahora en Trakt")) {
+                ForEach(observer.model.mosaic) { s in
+                    ShelfPoster(suggestion: s, style: .plain, inList: false) { dismissed in Task { await observer.model.dismiss(dismissed) } }
+                }
+            }
+        }
+        DSEmptyState(symbol: "link", title: Text("Conecta Trakt o tu Orbital"),
+                     message: Text("Mi lista, tus recomendaciones y el Top 10 de tus plataformas aparecen aquí.")) {
+            NavigationLink(value: SettingsRoute()) { Label("Abrir Ajustes", systemImage: "gearshape") }
+        }
+    }
 }

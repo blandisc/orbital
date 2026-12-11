@@ -576,21 +576,6 @@ struct ListsView: View {
         // Los Top 10 (y los rankings de plataformas), con sus pósters pedidos en cuanto llega la lista.
         .task(id: items.first?.imdb) { if plan.style == .top10 || plan.style == .platform { ImagePipeline.shared.prefetchPosters(items.prefix(DS.Size.searchPrefetch).map(\.poster)) } }
     }
-
-    /// Sin ninguna fuente tuya: lo que está en tendencia en Trakt y una invitación (un botón, no una tarjeta gris).
-    @ViewBuilder private var sourcesFallback: some View {
-        if !model.mosaic.isEmpty {
-            Shelf(title: Text("En tendencia"), meta: Text("Lo más visto ahora en Trakt")) {
-                ForEach(model.mosaic) { s in
-                    ShelfPoster(suggestion: s, style: .plain, inList: false) { dismissed in Task { await model.dismiss(dismissed) } }
-                }
-            }
-        }
-        DSEmptyState(symbol: "link", title: Text("Conecta Trakt o tu Orbital"),
-                     message: Text("Mi lista, tus recomendaciones y el Top 10 de tus plataformas aparecen aquí.")) {
-            NavigationLink(value: SettingsRoute()) { Label("Abrir Ajustes", systemImage: "gearshape") }
-        }
-    }
 }
 
 /// La sombra de arriba de Explorar (UX1-B), que se apaga mientras la puerta del mosaico se abre.
@@ -599,21 +584,11 @@ private struct DoorVeil: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
-        let open = (pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)
+        let open: CGFloat = (pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)
         ArtVeil(kind: .top, at: 1, strength: .deep)
             .frame(height: DS.ParaTiB.topScrim).ignoresSafeArea(edges: .top).allowsHitTesting(false)
             .opacity(1 - open)   // ds-exception: sigue a la puerta, de 1 a 0
             // En el iPhone (pantalla completa) las barras del sistema se apagan con la puerta, siguiendo al dedo.
             .onChange(of: open) { _, now in if horizontalSizeClass != .regular, !TopRow.tabsInLogoRow { DoorBars.set(1 - now) } }
-    }
-}
-
-/// Lo que va debajo del muro de Explorar se apaga mientras la puerta del mosaico se abre: abajo el muro se desvanece como el
-/// mosaico, y detrás del mosaico solo hay fondo (antes se asomaba «Decide por mí» y desaparecía de golpe al cambiar).
-private struct DoorFade: ViewModifier {
-    @Environment(RefreshPull.self) private var pull: RefreshPull?
-
-    func body(content: Content) -> some View {
-        content.opacity(1 - ((pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)))   // ds-exception: sigue a la puerta, de 1 a 0
     }
 }
