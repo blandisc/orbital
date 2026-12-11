@@ -700,6 +700,7 @@ function applyLayout() {
   const layout = layoutFor(state.settings?.display_mode || "auto", screen.width, screen.height);
   if (document.documentElement.dataset.layout === layout) return;
   document.documentElement.dataset.layout = layout;
+  ui.shelf?.relayout(); // Películas y series: póster en la mano, panorámica en la tele
   dispatchEvent(new Event("resize")); // las filas y lo de arriba se vuelven a medir con los tamaños del modo
 }
 addEventListener("resize", () => { if ((state.settings?.display_mode || "auto") === "auto") applyLayout(); });

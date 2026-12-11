@@ -26,6 +26,9 @@ export function shortWhen(label) {
   return String(label).replace(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo)(?=\s)/, (w) => w.slice(0, 3)).replace(/:00(?=\s*[ap]\.)/, "");
 }
 
+/** MT-B: ¿Orbital está en la tele (core/layout.js)? */
+const tvLayout = () => globalThis.document?.documentElement.dataset.layout === "tv";
+
 export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
   const rowsEl = h("div", { class: "shelf__rows" });
   // MN-A (Fernando, 27 nov 2026), como IN1-A en el Inicio: la fila siguiente ya no asoma desvanecida encima del pie; en su
@@ -140,7 +143,9 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
       // estaba, con los pósters chicos; deshace el paisaje de EN2 en la TV).
       const options = {
         onPress: () => onPick(r, c), onMore: onMore && (() => onMore(r, c)), showAgo: row.id === "recent" || row.id === "jump", pop: item.id === popId,
-        wide: !!row.spotlight,
+        // MT-B (11 dic 2026): en la tele, las filas son panorámicas (el arte ancho con su logo), como la propuesta B; el Top 10
+        // (su cifra), «Llega pronto» y las filas con fecha siguen en póster. En la mano, póster como siempre.
+        wide: !!row.spotlight || (tvLayout() && !row.ranked && !row.coming && !row.timeline && !row.stage && !!item.hero),
         onRatio: () => r === focus.r && place(), // la portada real cambió el ancho
       };
       // Una tarjeta de colección (plataforma, premio, estudio, año, lista): la abre completa, como en el iPhone.
@@ -189,7 +194,9 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
 
   /** `error` ({ title, text, onRetry, glyph }): no llegaron las filas; el error del catálogo con «Reintentar» enfocado (QA 7 dic
    *  2026: antes quedaban los esqueletos para siempre, sin aviso ni foco). */
+  let lastSet = null; // lo último que se pidió pintar (relayout lo vuelve a armar con el modo de pantalla nuevo)
   function setRows(rows, { emptyTitle, emptyText, emptyAction = null, loading = false, error = null, popId } = {}) {
+    lastSet = [rows, { emptyTitle, emptyText, emptyAction, loading, error }];
     cancelPrepare();
     if (rows.length && !popId && same(shown, rows)) return setFocus(focus.r, focus.c);
     shown = rows.length ? rows : null;
@@ -383,5 +390,12 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
     if (rowEls.length) paintRow(focus.r, focus.r, focus.c, [focus.c]);
   }
 
-  return { el, setRows, prepare, updateRow, setFocus, bump, focused, slide, rest };
+  /** MT-B: cambió el modo de pantalla (tele o en la mano): las mismas filas, rearmadas (póster ↔ panorámica). */
+  function relayout() {
+    shown = null;
+    metrics = null;
+    if (lastSet) setRows(...lastSet);
+  }
+
+  return { el, setRows, prepare, updateRow, setFocus, bump, focused, slide, rest, relayout };
 }
