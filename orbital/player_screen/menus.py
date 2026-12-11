@@ -174,6 +174,8 @@ class _Menus(_Hud):
         prop, value = option["action"]
         meta = getattr(self.current, "meta", None) or {}
         self.mpv.command("set_property", prop, value)
+        if prop == "aid":
+            self._safe(self.follow_audio)  # SA-1: los subtítulos siguen al audio (español sin; inglés con inglés)
         kind = "Audio" if prop == "aid" else "Subtítulos"
         self.toast(f"{kind}: {option['label'].split(' · ')[0]}")
         if self.on_language and self.current is not None:  # que la serie lo recuerde

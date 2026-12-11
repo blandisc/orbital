@@ -247,7 +247,10 @@ def subtitle_options(subtitles: str, audio: str) -> list[str]:
                 "--subs-fallback=no", "--subs-fallback-forced=always"]
     if not subtitles:
         return ["--sid=no"]
-    return [f"--slang={','.join(build_lang_list(subtitles))}", "--subs-with-matching-audio=forced"]
+    # SA-1 (Fernando, 11 dic 2026: «inglés con subtítulos, pero en inglés»): los subtítulos de tu idioma de subtítulos salen
+    # aunque el audio sea de ese mismo idioma (antes «forced» los quitaba: inglés salía sin nada). El audio en español no
+    # lleva subtítulos completos: lo resuelve el reproductor al ver las pistas (player/tracks.py · _ensure_subtitles).
+    return [f"--slang={','.join(build_lang_list(subtitles))}", "--subs-with-matching-audio=yes"]
 
 
 def track_properties(audio: str, subtitles: str) -> list[tuple[str, str]]:
@@ -260,7 +263,7 @@ def track_properties(audio: str, subtitles: str) -> list[tuple[str, str]]:
                         ("subs-fallback", "no"), ("subs-fallback-forced", "always")]
     if not subtitles:
         return props + [("sid", "no")]
-    return props + [("sid", "auto"), ("slang", ",".join(build_lang_list(subtitles))), ("subs-with-matching-audio", "forced"),
+    return props + [("sid", "auto"), ("slang", ",".join(build_lang_list(subtitles))), ("subs-with-matching-audio", "yes"),
                     ("subs-fallback", "default"), ("subs-fallback-forced", "yes")]
 
 

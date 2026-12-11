@@ -41,8 +41,13 @@ test("el héroe de Películas y series dice solo el año: sin Trakt, géneros ni
   assert.deepEqual([item.extra.trakt, item.extra.genres, item.extra.minutes], [undefined, undefined, undefined]);
   const { readFileSync } = await import("node:fs");
   const hero = readFileSync(new URL("../../orbital/web/js/components/hero.js", import.meta.url), "utf8");
-  assert.match(hero, /item\.source === "cinemeta" \? \[extra\.episode, extra\.year\]/);
   assert.doesNotMatch(hero, /traktScore|firstSentence/);
+  // BC-A (11 dic 2026): siempre qué es y su año (o su episodio), en todas las filas; nunca un porqué en unas sí y en otras no.
+  const { titleFacts } = await import("../../orbital/web/js/components/hero.js");
+  assert.deepEqual(titleFacts(item), ["Película", "2024"]);
+  assert.deepEqual(titleFacts(curatedItem({ meta_id: "tt2", kind: "series", title: "S", year: 2016 })), ["Serie", "2016"]);
+  assert.deepEqual(titleFacts({ kind: "series", extra: { episode: "T2 E7", year: 2020 } }), ["Serie", "T2 E7"]);
+  assert.deepEqual(titleFacts({ extra: {} }), ["Película"]);
 });
 
 test("un capítulo de una lista («Navidad Simpson») dice su nombre y «T7 E11», y su ficha abre en ese capítulo", async () => {

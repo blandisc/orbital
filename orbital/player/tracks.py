@@ -160,10 +160,31 @@ class _Tracks(_UpNext):
     HOME_LANGUAGE = "es"
 
     def _audio_needs_no_subtitles(self, tracks: list, lang: str) -> bool:
-        """¿Lo que suena ya está en un idioma que entiendes (el tuyo o el de los subtítulos que pediste)?"""
+        """¿Lo que suena está en español? SA-1 (Fernando, 11 dic 2026): español sin subtítulos; cualquier otro audio, con
+        los subtítulos de tu idioma de subtítulos (inglés con inglés). Antes el inglés también contaba como «lo entiendes»
+        y salía sin subtítulos."""
         audio = next((t for t in tracks if isinstance(t, dict) and t.get("type") == "audio" and t.get("selected")), None)
-        spoken = base_language((audio or {}).get("lang"))
-        return bool(spoken) and spoken in {self.HOME_LANGUAGE, base_language(lang)}
+        return base_language((audio or {}).get("lang")) == self.HOME_LANGUAGE
+
+    def follow_audio(self) -> None:
+        """SA-1: cambiaste el audio a media película (el panel X o el iPhone): los subtítulos lo siguen. A español, se van
+        los completos (quedan los forzados); a otro idioma, los de tu idioma de subtítulos (los que trae el video o, si no
+        trae, los de internet)."""
+        tracks = self.mpv.get("track-list") or []
+        tracks = tracks if isinstance(tracks, list) else []
+        if self._audio_needs_no_subtitles(tracks, self._subs_lang):
+            self._drop_full_subtitles(tracks)
+            return
+        codes = {c.lower() for c in build_lang_list(self._subs_lang)} if self._subs_lang else set()
+        chosen = next((t for t in tracks if t.get("type") == "sub" and t.get("selected")), None)
+        if chosen is not None and str(chosen.get("lang") or "").lower() in codes:
+            return
+        same = next((t for t in tracks if t.get("type") == "sub" and "id" in t and str(t.get("lang") or "").lower() in codes
+                     and not (t.get("forced") or "forced" in str(t.get("title") or "").lower())), None)
+        if same is not None:
+            self.mpv.command("set_property", "sid", same["id"])
+            return
+        self._ensure_subtitles(self._subs_lang, self._fallback_subs)
 
     def _drop_full_subtitles(self, tracks: list) -> None:
         """Quita los subtítulos completos que mpv puso solo (por --slang); deja los forzados."""
