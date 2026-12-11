@@ -53,7 +53,7 @@ def _scenes(page, base: str):
     yield "Opciones de una tarjeta"
     page.keyboard.press("Escape")
     page.wait_for_timeout(500)
-    yield from _down(page, "Inicio", 6)  # las filas de abajo: la saga, el momento, lo que llega…
+    yield from _down(page, "Inicio", 6)  # las filas de abajo: Mi lista y Tus consolas
     for name in ("Juegos", "Películas y series", "TV en vivo"):
         page.keyboard.press("e")
         page.wait_for_timeout(1300)
@@ -792,8 +792,6 @@ def _whole_scenes(page, base: str):
     page.route("**/api/foryou/lists", lists)
     _open(page, base, 900)
     yield "Inicio"
-    _press(page, "ArrowDown", wait=800)
-    yield "Inicio · la saga"
     _press(page, "q", wait=2200)
     yield "Explorar"
     _open(page, f"{base}/?seccion=media", 2500)

@@ -242,7 +242,7 @@
   --duration-enter-long: 640ms; /* solo abrir un juego (launch-overlay): lento a propósito, como la carga; la primera entrada de Inicio y del mosaico usa --duration-enter (B12, 25 nov 2026) */
   --duration-land: 760ms; /* el arranque de Orbital */
   --duration-pulse: 1.1s; /* cursor de escribir, «te escuché» de Alexa */
-  --duration-hop: 1.2s; /* IN1-A: un brinco de la señal de «hay más abajo» del Inicio (da tres al entrar y se queda quieta) */
+  --duration-cue: 1.8s; /* IN1-A: la flecha de la señal de «hay más abajo» baja despacio y regresa (dos veces al entrar y se queda quieta) */
   --duration-breathe: 1.4s; /* algo que espera: dictando */
   --duration-drift: 1.5s; /* el fondo sigue al foco (parallax) */
   --duration-glide: 4s; /* un tramo de la deriva de Para ti (la anima el compositor; JS solo trae piezas al empezar cada uno) */
@@ -371,7 +371,6 @@
      cuánto se hunde el paspartú hacia abajo y el brillo del color del arte. */
   --art-frame-radius: 1.5rem; /* el radio de tarjeta y medio (rem: la prueba de esquinas anidadas hace la cuenta) */
   --art-frame-mat: var(--space-4);
-  --moment-frame-inset: var(--space-8); /* a los lados del momento: la primera película, crecida, con aire hasta el filo */
   --art-frame-rule: .1rem;
   --art-frame-faint: 35%;
   --art-frame-sink: 55%;
@@ -381,18 +380,7 @@
   /* MO-A: las líneas de tele vieja de un recuerdo (ArtFrame con `keepsake`). */
   --art-frame-scanline: 1px;
   --art-frame-scanline-share: 6%;
-  /* SG-B (6 dic 2026): la secuencia de la saga. Las vistas se apagan con su color (un filtro quieto, no transparencia) y bajo
-     los pósters va la línea de lo que llevas con un paso por parte: ✓ mediano, el ▶ de la que sigue más grande y el círculo
-     chico de la que falta. */
-  --art-dim-filter: saturate(.45) brightness(.62); /* el arte de lo que ya pasó (la parte vista de la saga) o aún no llega (lo que viene en «Lo nuevo») */
-  --saga-line: 3px;
-  --saga-step: 1.9rem;
-  --saga-step-seen: 1.35rem;
-  --saga-step-pending: 1rem;
-  --saga-play-nudge: .12rem; /* el ▶ se ve centrado un poco a la derecha de su centro geométrico */
-  --saga-step-room: calc(var(--gap-card-caption-loose) + var(--saga-step) + var(--space-1)); /* del póster a su nombre: la línea y su aire */
-  --saga-caption-room: calc(var(--saga-step-room) + 2 * var(--type-caption) * var(--leading-normal) * 1.1); /* la línea y el nombre en dos renglones */
-  --saga-poster: calc(var(--card-poster) * 1.15);
+  --art-dim-filter: saturate(.45) brightness(.62); /* el arte de lo que aún no llega (lo que viene en «Lo nuevo»): se apaga con su color, sin transparencia */
   --card-radius: var(--radius-sm);
   /* Título + espacio para la elevación y el anillo del foco. Crece con la letra (Ajustes › Tamaño del texto): fijo en 3,2rem, la
      letra muy grande de 1280 llenaba el renglón y lo que crecía abajo lo tocaba (G8, 7 dic 2026). */
@@ -421,9 +409,6 @@
      enfocada: lo deja libre cada renglón de una lista (list-screen.css). Desde el 7 dic 2026 el dato lleva hasta dos renglones
      (cuatro de footnote): «Bajando en la nube · 42 %» se cortaba. */
   --caption-room-titled: calc((.55rem + 4 * var(--type-footnote) * var(--leading-normal)) * 1.1);
-  /* El mismo pie bajo los pósters de una entrada (la saga, el momento): nombre en dos renglones y el año, en letra caption. */
-  --entry-logo-height: 4.2rem; /* el logo de arriba con la saga o el momento enfocados (home.css) */
-  --caption-room-entry: calc((var(--gap-card-caption-loose) + 3 * var(--type-caption) * var(--leading-normal)) * 1.1);
   --status-room: calc(var(--space-6) + var(--safe-y) + var(--control-height)); /* lo que ocupa la barra de arriba con su margen */
   --control-sm: 2.75rem; /* una pestaña de la barra de arriba, una tecla del riel */
   --bar-height: calc(var(--control-sm) + 2 * var(--space-1)); /* G2: la barra de secciones y la cápsula de Buscar, del mismo alto */

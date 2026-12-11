@@ -54,16 +54,7 @@ test("SG-B: la saga dice una frase tuya, limpia el «Colección» y enseña siem
   assert.deepEqual(shown.map((p) => p.saga.next).indexOf(true), 5);
   const entradas = web("js/components/entradas.js");
   assert.doesNotMatch(entradas, /Ver la que sigue|vistas`|saga-cover/);
-  const home = web("js/components/home.js");
-  assert.match(home, /targets\.set\(`saga:\$\{i\}`, \{ kind: "item", item, play: following \}\)/); // A pone la que sigue
-  // A reproduce la que sigue (QA 7 dic 2026: `launch` de una película del catálogo abría su ficha, lo mismo que X).
-  assert.match(web("js/app/home-screen.js"), /if \(action === "select" && target\.play\) \{[\s\S]{0,120}return watch\(\{ kind: "movie", id: next\.meta_id, video_id: next\.meta_id/);
-  assert.match(web("js/core/hints.js"), /target\?\.kind === "item" && play/); // el pie lo dice
-  // Nunca dos entradas especiales juntas: Mi lista entre la saga y el momento (o el momento al final).
-  assert.ok(home.indexOf('key: "saga"') < home.indexOf('key: "mine"') && home.indexOf('key: "mine"') < home.indexOf('key: "moment"'));
-  assert.doesNotMatch(web("js/components/home.js"), /SagaSeen/);
-  // 6 dic 2026: sin caja, y bajo cada póster solo el nombre propio de la parte (sin el de la saga, que va arriba).
-  assert.doesNotMatch(home, /key: "saga".*frame: true/);
+  // Bajo cada póster, solo el nombre propio de la parte (sin el de la saga, que va arriba).
   assert.equal(sagaPartName("Harry Potter y la piedra filosofal", "Harry Potter"), "La piedra filosofal");
   assert.equal(sagaPartName("El señor de los anillos: las dos torres", "El Señor de los Anillos"), "Las dos torres");
   assert.equal(sagaPartName("Beetlejuice, el Superfantasma", "Beetlejuice"), "El Superfantasma");
@@ -74,8 +65,14 @@ test("SG-B: la saga dice una frase tuya, limpia el «Colección» y enseña siem
   assert.deepEqual(shown.map((p) => p.saga.last), [...Array(11).fill(false), true]); // la línea termina en la última
 });
 
-test("MO-A: el momento va en el Inicio dentro de su marco de recuerdo, con las líneas de tele vieja quietas", () => {
-  assert.match(web("js/components/home.js"), /key: "moment", [^}]*keepsake: true/);
+test("las entradas ya no van en el Inicio (Fernando, 11 dic 2026): la saga y el momento viven en Colecciones", () => {
+  const home = web("js/components/home.js");
+  assert.doesNotMatch(home, /key: "(saga|moment)"/);
+  assert.doesNotMatch(web("js/app/home-screen.js"), /api\.(moment|saga)\(/);
+  assert.deepEqual(["saga", "moment"].map((s) => web("js/components/showcase.js").includes(`"${s}"`)), [true, true]);
+});
+
+test("MO-A: el marco de recuerdo lleva las líneas de tele vieja quietas", () => {
   const css = web("styles/components/art-frame.css");
   assert.match(css, /\.art-frame--keepsake \{[^}]*repeating-linear-gradient/);
   assert.doesNotMatch(css, /animation/); // Orbital tiene que ser ligero: el marco no se mueve

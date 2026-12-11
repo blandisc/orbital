@@ -26,53 +26,6 @@
 /* Ya pedido: la fecha también en turquesa, el de lo que ya está bien (--color-ok; --color-reason es solo del porqué). */
 .coming__when--on, .coming__when--on .coming__day { color: var(--color-ok); }
 
-/* EN6 · SG-B «Para terminar» (SagaPart, en el Inicio). Pasada del 6 dic 2026 («eso de Dune está horrible»): sin caja, una fila
-   como las demás con la frase de título, y los pósters unidos por la línea de lo que llevas (debajo de ellos, nunca encima del
-   arte). Cada parte lleva su paso: ✓ la que viste (relleno turquesa), ▶ la que sigue (anillo turquesa, más grande), un
-   círculo vacío la que falta. La línea sale del paso de cada póster y llega al del siguiente: turquesa desde una vista, tenue
-   desde las demás. */
-.saga__head .section-head__end { margin-left: var(--space-4); }
-/* El marco del momento mide lo que sus películas (Fernando, 7 dic 2026: «que sea del tamaño del número de películas que haya
-   adentro»), nunca más que la pantalla; a los lados, más aire para que la primera, al crecer, no toque el filo. */
-.art-frame.home__moment-frame { display: flex; flex-direction: column; gap: var(--layout-title-to-content);
-  width: fit-content; max-width: 100%; padding-inline: var(--moment-frame-inset); }
-.card--saga .card__caption { top: calc(100% + var(--saga-step-room)); align-items: center; text-align: center; } /* bajo su paso */
-.saga__step, .saga__line { position: absolute; top: calc(100% + var(--gap-card-caption-loose) + var(--saga-step) / 2); pointer-events: none; }
-.saga__line { left: 50%; width: calc(100% + var(--card-gap)); height: var(--saga-line); margin-top: calc(var(--saga-line) / -2);
-  border-radius: var(--radius-pill); background: var(--color-hairline-strong); }
-.card--saga-seen .saga__line { background: var(--color-ok); }
-.saga__step { left: 50%; z-index: var(--z-above); transform: translate(-50%, -50%); display: grid; place-items: center;
-  width: var(--saga-step-pending); height: var(--saga-step-pending); border-radius: var(--radius-pill);
-  background: var(--color-bg); box-shadow: inset 0 0 0 var(--saga-line) var(--color-hairline-strong); }
-.saga__step--seen { width: var(--saga-step-seen); height: var(--saga-step-seen); background: var(--color-ok); box-shadow: none; color: var(--color-on-primary); }
-.saga__step--next { width: var(--saga-step); height: var(--saga-step); color: var(--color-ok); box-shadow: inset 0 0 0 var(--saga-line) var(--color-ok); }
-/* La línea no crece con el foco (7 dic 2026, como `SagaStep` del iPhone: cada punto centrado bajo su póster y la línea de centro
-   a centro). El póster enfocado crece desde el centro de su orilla de abajo y llevaba consigo su paso y su tramo: el tramo se
-   pasaba 20 px del centro de la siguiente (13 en 1280) y el paso bajaba. Con la escala contraria, en ese mismo punto, el paso
-   y su tramo se quedan donde estaban; lo mide tests/smoke/test_ui_smoke.py (test_saga_steps_sit_under_their_posters). */
-.saga__step, .saga__line { transition: scale var(--duration-base) var(--ease-spring); }
-.is-focused.card--saga :is(.saga__step, .saga__line) { scale: calc(1 / var(--card-focus-scale)); transition: scale var(--duration-snap) var(--ease-pop); }
-.is-focused.card--saga .saga__line { transform-origin: 0 calc(var(--saga-line) / 2 - var(--gap-card-caption-loose) - var(--saga-step) / 2); }
-.is-focused.card--saga .saga__step { transform-origin: 0 calc(-1 * (var(--gap-card-caption-loose) + var(--saga-step) / 2)); }
-.saga__step svg { width: var(--icon-xs); height: var(--icon-xs); stroke: currentColor; fill: none; stroke-width: var(--stroke-heavy); }
-.saga__step--next svg { width: var(--icon-sm); height: var(--icon-sm); fill: currentColor; stroke: none; margin-left: var(--saga-play-nudge); }
-/* Las vistas, apagadas con su color (ni grises ni transparentes sobre el fondo): se ven «ya pasadas»; enfocada, entera. */
-.card--saga-seen:not(.is-focused) .card__image { filter: var(--art-dim-filter); }
-/* El nombre de la que sigue, en blanco; los de las demás, un paso abajo. */
-.card--saga:not(.card--saga-next) .card__caption strong { color: var(--color-on-art-secondary); }
-
-/* MO-A «momento» (en el Inicio): la fila va dentro de su marco de recuerdo, con su título adentro. */
-.moment__span { color: var(--color-on-art-secondary); font-size: var(--type-label); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking);
-  text-shadow: var(--shadow-text-strong); font-variant-numeric: tabular-nums; }
-.moment__head .section-head__end { margin-left: var(--space-4); }
-/* Los años al ras (6 dic 2026): el nombre ocupa siempre sus dos renglones, aunque quepa en uno; antes «La bella y la bestia»
-   bajaba su año y la orilla de abajo salía dentada. */
-.home__track--moment .card__caption strong { min-height: calc(2 * var(--type-caption) * var(--leading-normal) / var(--fit-scale, 1)); } /* el zoom de fitLines también encoge su alto */
-/* Dentro del marco la fila se recorta en su orilla de adentro (no en la de la pantalla): el último póster ya no se sale del
-   marco cortado a la mitad, se desvanece hacia la derecha como en cualquier fila que sigue. */
-.art-frame .home__viewport { margin-inline: calc(-1 * var(--art-frame-mat)); padding-inline: var(--art-frame-mat); }
-
-
 /* EN8 «Para esta noche» (TonightBand): de fondo, la enfocada, borrosa y oscura (sin color agregado), que se desvanece arriba
    y abajo (FR-A); a la izquierda su marco (ArtFrame) con el paisaje, su logo y «Ver ahora» a todo lo ancho; a la derecha el
    ánimo, el título y las cinco en póster enteros (2:3). Nada se mueve solo: la enfocada sube un poco, las demás se apagan. */
