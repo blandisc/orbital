@@ -145,6 +145,8 @@ extension Motor {
 
     /// «Unas 6 sin ver» en cada entrada de lista.
     public static let entryCount = 6
+    /// En la Mac la fila es tan ancha que caben unas 8: se piden 10 para llenarla también en pantalla completa.
+    public static let entryCountWide = 10
     /// La entrada de temporada del turno (una a la vez: ninguna es fija).
     public static let seasonPerTurn = 1
     /// «Para hoy»: dos recetas de ánimo por turno.

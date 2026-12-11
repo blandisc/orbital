@@ -254,9 +254,12 @@ public final class RepisaModel: ObservableModel {
 
     /// Las entradas de Explorar de arriba abajo con sus películas (`Motor.explorePicks`: lo visto no sale y ninguna película
     /// se repite en la pantalla; el cansancio y el revuelto del turno eligen cuáles).
+    /// Cuántas sin ver por entrada. La Mac pide más (`Motor.entryCountWide`): con 6, la fila de pósters dejaba media ventana
+    /// vacía (10 dic 2026). La regla no cambia: ninguna se repite en la pantalla.
+    public var entryCount = Motor.entryCount
     public var exploreEntries: [ExploreEntry] {
         var lists = weeklyLists.compactMap { l in weekly.first { $0.id == l.id }.map { (l, $0) } }.filter { !$0.1.items.isEmpty }
-        let key = lists.map { "\($0.0.id):\($0.1.items.count)" } + ["w\(watched.count)", "t\(turn?.number ?? 0)"]
+        let key = lists.map { "\($0.0.id):\($0.1.items.count)" } + ["w\(watched.count)", "t\(turn?.number ?? 0)", "c\(entryCount)"]
         if let exploreMemo, exploreMemo.key == key { return exploreMemo.entries }
         let start = turn?.start ?? 0
         // Regla de Explorar (Fer, 8 dic 2026: en diciembre no salía ninguna de Navidad): cada parte elige en el orden del motor
@@ -277,7 +280,7 @@ public final class RepisaModel: ObservableModel {
                                        records: records, count: rotate, filled: filled))
         lists = lists.filter { keep.contains($0.0.id) }.sorted { Self.order(Self.section(of: $0.0)) < Self.order(Self.section(of: $1.0)) }
         let picks = Motor.explorePicks(lists.map { (id: $0.0.id, items: $0.1.items.map(\.imdb)) }, watched: watched,
-                                       turn: turn?.number ?? 0, fatigue: services.forYou.impressions.fatigue(turnStart: start))
+                                       turn: turn?.number ?? 0, fatigue: services.forYou.impressions.fatigue(turnStart: start), count: entryCount)
         let entries = zip(lists, picks).map { pair, ids in
             let (list, collection) = pair
             let section = Self.section(of: list)

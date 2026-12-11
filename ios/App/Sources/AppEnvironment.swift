@@ -48,7 +48,11 @@ final class AppEnvironment {
     @ObservationIgnored lazy var letterboxd = LetterboxdModel(services)
     @ObservationIgnored lazy var openSubtitles = OpenSubtitlesModel(services)
     /// Colecciones (la repisa): una para toda la app, con lo visto de `collections` (el mismo caché).
-    @ObservationIgnored lazy var repisa = RepisaModel(services, watched: { [unowned self] in await self.collections.knownWatchedIDs() })
+    @ObservationIgnored lazy var repisa: RepisaModel = {
+        let model = RepisaModel(services, watched: { [unowned self] in await self.collections.knownWatchedIDs() })
+        if ThisDevice.isMac { model.entryCount = Motor.entryCountWide }   // la fila de la Mac es el doble de ancha
+        return model
+    }()
     /// ME-A: el momento de Explorar (se arma solo y rota por turno con el motor, `HomeMoments`).
     @ObservationIgnored lazy var moments = HomeMoments(self)
     /// El filtro avanzado: uno para toda la app (lo que elegiste se queda al volver a abrir el cajón).
