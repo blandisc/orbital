@@ -180,4 +180,42 @@ final class PlayerSpeedPillUITests: XCTestCase {
         if UIDevice.current.userInterfaceIdiom == .pad { XCTAssertLessThanOrEqual(playPause.count, 1, "nunca dos play/pausa") }
         else { XCTAssertEqual(playPause.count, 1, "un solo play/pausa a la vista") }
     }
+
+    /// Solo para grabar el antes y después (`simctl io recordVideo`): mantener, soltar, mantener y deslizar para fijar, y
+    /// mantener para quitarlo. No comprueba nada; corre solo con `ORBITAL_SPEED_DEMO=1`.
+    func testRecordSpeedPillDemo() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["ORBITAL_SPEED_DEMO"] != nil || FileManager.default.fileExists(atPath: "/tmp/orbital-speed-demo"))
+        let app = launch()
+        sleep(2)
+        let at = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        FileManager.default.createFile(atPath: "/tmp/orbital-speed-demo-go", contents: nil)
+        sleep(1)
+        at.press(forDuration: 2.5)
+        sleep(2)
+        at.press(forDuration: 0.6, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)), withVelocity: 300, thenHoldForDuration: 0.6)
+        sleep(3)
+        at.press(forDuration: 1.4)
+        sleep(2)
+    }
+
+    /// Solo para grabar el antes y después de brillo y volumen: subir y bajar el brillo (hasta debajo del mínimo del iPhone) a
+    /// la izquierda, y el volumen a la derecha. No comprueba nada; corre solo con `/tmp/orbital-speed-demo`.
+    func testRecordBrightnessVolumeDemo() throws {
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: "/tmp/orbital-speed-demo"))
+        let app = launch()
+        sleep(2)
+        func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+        FileManager.default.createFile(atPath: "/tmp/orbital-speed-demo-go", contents: nil)
+        sleep(1)
+        at(0.22, 0.5).press(forDuration: 0.05, thenDragTo: at(0.22, 0.2), withVelocity: 120, thenHoldForDuration: 0.5)
+        sleep(1)
+        at(0.22, 0.2).press(forDuration: 0.05, thenDragTo: at(0.22, 0.95), withVelocity: 90, thenHoldForDuration: 1.2)
+        sleep(1)
+        at(0.22, 0.8).press(forDuration: 0.05, thenDragTo: at(0.22, 0.55), withVelocity: 90, thenHoldForDuration: 0.6)
+        sleep(2)
+        at(0.78, 0.6).press(forDuration: 0.05, thenDragTo: at(0.78, 0.25), withVelocity: 120, thenHoldForDuration: 0.6)
+        sleep(1)
+        at(0.78, 0.25).press(forDuration: 0.05, thenDragTo: at(0.78, 0.9), withVelocity: 120, thenHoldForDuration: 0.8)
+        sleep(2)
+    }
 }

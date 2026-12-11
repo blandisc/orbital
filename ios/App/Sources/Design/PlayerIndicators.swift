@@ -8,26 +8,77 @@ import OrbitalModels
 // Equivalencias con la TV: Chip, Badge, Progress, SectionHead, Card (PosterCard), FeatureTile (HeroCard), Mosaic (`Design/Mosaic.swift` ↔ `foryou-mosaic`), Button, Sheet.
 
 
-/// Lo que se ve sobre el video: indicador de gesto, cargando, burbuja de búsqueda, píldora de velocidad y píldora de aviso.
-/// El indicador de brillo o volumen sobre el video, como en Infuse: un ícono y una barra fina que sube o baja
-/// con el valor, sobre vidrio nativo. Una sola pieza para los dos gestos (cambia el ícono y el valor).
+/// El indicador de brillo o de volumen al deslizar por la orilla del video (Fernando, 11 dic 2026: «una repensada»). Una
+/// columna de vidrio oscuro que se llena desde abajo, como los controles del iPhone; el ícono va adentro, abajo, y cambia de
+/// color donde lo cubre el relleno.
+/// - Volumen: la bocina con sus ondas según el nivel; en cero, tachada.
+/// - Brillo: el sol. La parte de abajo de la columna es lo que Orbital oscurece **por debajo del
+///   mínimo del iPhone** (`floor`): una marca con el iPhone señala hasta dónde llega el sistema y, al pasarla, el relleno se
+///   vuelve turquesa, el sol se vuelve luna y la marca brilla. Así se ve que ese oscuro extra es de Orbital.
 struct DSGestureIndicator: View {
-    let symbol: String
-    let value: Double   // 0…1
-    /// El largo de la barra: más corta cuando el video es bajito (en vertical va dentro de la imagen).
+    let kind: VerticalGesture
+    let value: Double   // 0…1, lo que se ve lleno
+    /// El largo de la columna: más corta cuando el video es bajito (en vertical va dentro de la imagen).
     var barHeight: CGFloat = DS.Gesture.indicatorBarHeight
+    /// Brillo: dónde queda (0…1, desde abajo) el mínimo del iPhone; debajo, lo que oscurece Orbital.
+    var floor: Double = DS.Gesture.extraDimFloorShare
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Mínimo: el ícono y una barra delgada, sin panel ni porcentaje. Una sombra suave lo separa de una imagen clara.
-    var body: some View {
-        VStack(spacing: DS.Space.s2) {
-            Image(systemName: symbol).font(DS.TextRecipe.footnote.font).foregroundStyle(DS.text)
-            ZStack(alignment: .bottom) {
-                Capsule().fill(DS.track)
-                Capsule().fill(DS.text).frame(height: barHeight * min(1, max(0, value)))
-            }
-            .frame(width: DS.Gesture.indicatorBarWidth, height: barHeight)
+    private var level: Double { min(1, max(0, value)) }
+    /// Brillo por debajo del mínimo del iPhone.
+    private var extraDark: Bool { kind == .brightness && level < floor }
+    private var fillTint: Color { extraDark ? DS.live : DS.text }
+
+    private var symbol: String {
+        switch kind {
+        case .volume: return level <= 0 ? "speaker.slash.fill" : "speaker.wave.3.fill"
+        case .brightness:
+            return extraDark ? "moon.fill" : "sun.max.fill"   // el sol chico («sun.min») se ve como un punto a este tamaño
         }
+    }
+
+    var body: some View {
+        let width = DS.Gesture.indicatorWidth
+        let filled = barHeight * level
+        let icon = Image(systemName: symbol, variableValue: kind == .volume ? level : nil)
+            .font(DS.TextRecipe.labelLarge.font)
+            .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+            .frame(width: width, height: width)
+        // Cada capa ocupa toda la columna y se apoya abajo: el relleno crece desde la base y el ícono queda al pie.
+        ZStack {
+            // La zona de Orbital (brillo): un turquesa muy tenue bajo la marca del mínimo del iPhone.
+            if kind == .brightness {
+                DS.live.opacity(DS.Gesture.extraDimZone).frame(height: barHeight * floor).frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            // El relleno, con el ícono en negro donde lo cubre (dos íconos, uno recortado por el relleno).
+            fillTint.frame(height: filled).frame(maxHeight: .infinity, alignment: .bottom)
+            icon.foregroundStyle(DS.text).padding(.bottom, DS.Space.s1).frame(maxHeight: .infinity, alignment: .bottom)
+            icon.foregroundStyle(DS.backdropDeep).padding(.bottom, DS.Space.s1).frame(maxHeight: .infinity, alignment: .bottom)
+                .mask { Rectangle().frame(height: filled).frame(maxHeight: .infinity, alignment: .bottom) }
+        }
+        .frame(width: width, height: barHeight)
+        .clipShape(RoundedRectangle(cornerRadius: DS.Gesture.indicatorRadius, style: .continuous))
+        .glassEffect(.regular.tint(DS.scrimStrong), in: RoundedRectangle(cornerRadius: DS.Gesture.indicatorRadius, style: .continuous))
+        .overlay(alignment: .bottom) {
+            // La marca del mínimo del iPhone, con su dibujito afuera, hacia el centro de la pantalla.
+            if kind == .brightness {
+                ZStack {
+                    Capsule().fill(extraDark ? DS.live : DS.text.opacity(DS.Gesture.floorMarkRest))
+                        .frame(width: width + DS.Gesture.floorMarkOverhang * 2, height: DS.Gesture.floorMarkThickness)
+                    Image(systemName: "iphone")
+                        .font(DS.TextRecipe.caption.font)
+                        .foregroundStyle(extraDark ? DS.live : DS.text.opacity(DS.Gesture.floorMarkRest))
+                        .offset(x: width / 2 + DS.Gesture.floorMarkOverhang + DS.Space.s4)
+                        .scaleEffect(extraDark && !reduceMotion ? DS.Gesture.floorMarkPop : 1)
+                }
+                .frame(height: DS.Gesture.floorMarkThickness)   // la marca mide su grosor: el iPhone sobresale sin moverla
+                .offset(y: -barHeight * floor + DS.Gesture.floorMarkThickness / 2)
+            }
+        }
+        .environment(\.colorScheme, .dark)
         .shadow(DS.Elevation.medium)
+        .animation(DS.Motion.fast(reduceMotion), value: extraDark)
+        .animation(DS.Motion.fast(reduceMotion), value: symbol)
         .accessibilityHidden(true)
     }
 }
@@ -132,12 +183,14 @@ struct DSSeekBubble: View {
     }
 }
 
-/// El aviso del ×2 (Fernando, 10 dic 2026: «que sea un solo elemento… un pill que se expande un poquito, no que sean dos
-/// separados»; «deja el acento de color, pero hazlo más liquid glass»). Una sola cápsula de vidrio:
-/// - mientras mantienes y mueves el dedo, se llena por dentro de izquierda a derecha, como un líquido turquesa traslúcido;
-/// - llena, la cápsula se estira un poco y el candado entra adentro, animado cuadro por cuadro (`SpeedLock`);
-/// - fijo y manteniendo, el candado se abre, el líquido se vacía y el candado se va; queda solo «2×» mientras sigue el dedo
-///   y al soltar se va todo. Fijo, tocar el aviso lo quita.
+/// El aviso del ×2, rehecho desde cero (Fernando, 11 dic 2026: «muy parecido a como está en X… que parezca hecho por un
+/// profesional»). Una sola cápsula de vidrio oscuro, como la de X: «2×» y una hilera de tres chevrones que avanzan en ola,
+/// siempre hacia adelante, mientras el video va rápido.
+/// - Al aparecer, el número sube de «1×» a «2×» (rueda de dígitos) y la ola arranca desde apagada.
+/// - Mientras mantienes y mueves el dedo, la cápsula se llena por dentro de izquierda a derecha: un líquido turquesa
+///   traslúcido con su orilla de luz; llena, se estira un poco y el candado cae adentro (`SpeedLock`), en lugar de la ola.
+/// - Fijo y manteniendo, el candado se abre, el líquido se vacía y vuelve la ola; al soltar se va todo. Fijo, tocarlo lo quita.
+/// Con «Reducir movimiento», la ola se queda quieta, el número no rueda y el candado solo cambia con un fundido.
 struct DSSpeedPill: View {
     /// Se quedó fijo en ×2 (se llenó).
     var locked = false
@@ -149,24 +202,43 @@ struct DSSpeedPill: View {
     var unlocking = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// El número rueda de «1×» a «2×» al aparecer.
+    @State private var shown = false
 
     /// Lo lleno: todo cuando quedó fijo; si no, lo que lleva el dedo (o lo que queda al vaciarse).
     private var level: Double { locked && !unlocking ? 1 : min(1, max(0, progress)) }
+    /// El candado en vez de la ola: fijo y sin el dedo encima para quitarlo.
+    private var showsLock: Bool { locked }
 
     var body: some View {
         HStack(spacing: DS.Space.s2) {
-            Text(verbatim: "2×").font(DS.TextRecipe.cardTitle.font).monospacedDigit().foregroundStyle(DS.text)
-            if locked {
-                SpeedLock(unlocking: unlocking)
-                    .transition(reduceMotion ? .opacity : .scale(scale: DS.PlayerPanel.speedLockBirth, anchor: .leading).combined(with: .opacity))
+            Text(verbatim: shown || reduceMotion ? "2×" : "1×")
+                .font(DS.TextRecipe.cardTitle.font).monospacedDigit().foregroundStyle(DS.text)
+                .contentTransition(.numericText(value: shown ? 2 : 1))
+            // La ola o el candado, nunca los dos: al fijarse la ola se encoge y se apaga mientras el candado cae en su lugar;
+            // al quitarlo, el candado se abre y se va, y la ola vuelve.
+            ZStack(alignment: .leading) {
+                SpeedChevrons(running: !showsLock)
+                    .opacity(showsLock ? 0 : 1)
+                    .scaleEffect(showsLock ? DS.PlayerPanel.speedLockBirth : 1, anchor: .leading)
+                if showsLock {
+                    SpeedLock(unlocking: unlocking)
+                        .transition(reduceMotion ? .opacity : .scale(scale: DS.PlayerPanel.speedLockBirth, anchor: .leading).combined(with: .opacity))
+                }
             }
         }
         .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s2)
         .background(alignment: .leading) {
-            // El líquido: un degradado turquesa traslúcido (el vidrio se sigue viendo a través), con su orilla redonda.
+            // El líquido: un degradado turquesa traslúcido (el vidrio se sigue viendo a través), con su orilla de luz.
             GeometryReader { box in
                 LinearGradient(colors: [DS.live.opacity(DS.PlayerPanel.speedLiquidTop), DS.live.opacity(DS.PlayerPanel.speedLiquidBottom)],
                                startPoint: .top, endPoint: .bottom)
+                    .overlay(alignment: .trailing) {
+                        // La orilla: una línea de luz turquesa que avanza con el dedo y se apaga al llenarse.
+                        Capsule().fill(DS.live.opacity(level > DS.PlayerPanel.speedLiquidEdgeFrom ? DS.PlayerPanel.speedLiquidEdge * (1 - level) : 0))
+                            .frame(width: DS.PlayerPanel.speedLiquidEdgeWidth)
+                            .padding(.vertical, DS.Space.s1)
+                    }
                     .frame(width: box.size.width * level)
                     .clipShape(Capsule())
             }
@@ -174,12 +246,59 @@ struct DSSpeedPill: View {
         }
         .glassEffect(.regular.tint(DS.scrimStrong).interactive(locked && !holding), in: Capsule())
         .animation(DS.Motion.speedMorph(reduceMotion), value: locked)
+        .animation(DS.Motion.speedMorph(reduceMotion), value: unlocking)
         .environment(\.colorScheme, .dark)   // vidrio oscuro siempre: sobre una escena clara el blanco se perdía (crítica del 3 dic)
+        .task {
+            // Ya iba fijo (pusiste el dedo para quitarlo): no hay de dónde rodar, ya estaba en 2×.
+            guard !reduceMotion, !shown, !locked else { shown = true; return }
+            _ = await Task.nap(for: .seconds(DS.PlayerPanel.SpeedChevronKeys.rollDelay))
+            withAnimation(DS.Motion.speedMorph(reduceMotion)) { shown = true }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Velocidad 2×"))
         .accessibilityValue(locked ? Text("Fija") : Text(verbatim: ""))
         .accessibilityHint(locked && !holding ? Text("Toca para volver a la velocidad normal") : Text(verbatim: ""))
         .accessibilityIdentifier(locked ? "speed-pill-locked" : "speed-pill")
+    }
+}
+
+/// Los tres chevrones del ×2, como el ▶▶ de X: una ola de luz que los recorre de izquierda a derecha, sin parar, y cada uno
+/// avanza un poco al prenderse (adelante, adelante, adelante). Dibujados a mano (no un símbolo): trazo redondo y fino, del
+/// mismo peso que el «2×». La ola nace apagada al aparecer y se detiene con «Reducir movimiento».
+struct SpeedChevrons: View {
+    var running = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var born = Date()
+    private typealias SpeedChevronKeys = DS.PlayerPanel.SpeedChevronKeys
+
+    var body: some View {
+        TimelineView(.animation(paused: reduceMotion || !running)) { clock in
+            let t = clock.date.timeIntervalSince(born)
+            HStack(spacing: SpeedChevronKeys.spacing) {
+                ForEach(0..<SpeedChevronKeys.count, id: \.self) { i in
+                    let glow = reduceMotion ? SpeedChevronKeys.restGlow : SpeedChevronKeys.glow(t: t, index: i)
+                    SpeedChevron()
+                        .stroke(DS.text, style: StrokeStyle(lineWidth: SpeedChevronKeys.stroke, lineCap: .round, lineJoin: .round))
+                        .frame(width: SpeedChevronKeys.width, height: SpeedChevronKeys.height)
+                        .opacity(SpeedChevronKeys.dim + (1 - SpeedChevronKeys.dim) * glow)
+                        .offset(x: SpeedChevronKeys.push * glow)
+                }
+            }
+            // Al nacer, la hilera se enciende en un instante (no de golpe).
+            .opacity(reduceMotion ? 1 : min(1, t / SpeedChevronKeys.fadeIn))
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Un chevrón «›» que apunta adelante.
+struct SpeedChevron: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        return path
     }
 }
 

@@ -72,4 +72,36 @@ final class FastForwardRingTests: XCTestCase {
         XCTAssertTrue(tokens.contains("lockSymbol(_ reduce: Bool) -> ContentTransition { reduce ? .opacity"), "con Reducir movimiento, solo fundido")
         XCTAssertTrue(tokens.contains("lockOpen(_ reduce: Bool) -> Animation? { reduce ? nil"), "con Reducir movimiento, sin resorte")
     }
+
+    /// El ×2 rehecho (Fernando, 11 dic 2026, «como en X»): «2×» con tres chevrones en ola que se queda quieta con «Reducir
+    /// movimiento»; la ola o el candado, nunca los dos; el número rueda de «1×» a «2×» solo al aparecer sin estar fijo.
+    func testSpeedPillHasTheWaveLikeX() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("App/Sources")
+        let indicators = try String(contentsOf: root.appendingPathComponent("Design/PlayerIndicators.swift"), encoding: .utf8)
+        let start = try XCTUnwrap(indicators.range(of: "struct DSSpeedPill"))
+        let end = try XCTUnwrap(indicators.range(of: "/// Un aviso breve", range: start.upperBound..<indicators.endIndex))
+        let pill = String(indicators[start.lowerBound..<end.lowerBound])
+        for needed in ["SpeedChevrons(running: !showsLock)", ".opacity(showsLock ? 0 : 1)", "TimelineView(.animation(paused: reduceMotion || !running))",
+                       ".contentTransition(.numericText(", "!locked else { shown = true; return }"] {
+            XCTAssertTrue(pill.contains(needed), "el ×2 como el de X: falta \(needed)")
+        }
+    }
+
+    /// Brillo por debajo del mínimo del iPhone (Fernando, 11 dic 2026: «demostrarlo de manera gráfica»): la columna marca el
+    /// mínimo del iPhone y, al pasarlo, el relleno se vuelve turquesa y sale la luna.
+    func testBrightnessShowsWhereTheIPhoneMinimumIs() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("App/Sources")
+        let indicators = try String(contentsOf: root.appendingPathComponent("Design/PlayerIndicators.swift"), encoding: .utf8)
+        let start = try XCTUnwrap(indicators.range(of: "struct DSGestureIndicator"))
+        let end = try XCTUnwrap(indicators.range(of: "struct DSLoader", range: start.upperBound..<indicators.endIndex))
+        let gauge = String(indicators[start.lowerBound..<end.lowerBound])
+        for needed in ["kind == .brightness && level < floor", "extraDark ? DS.live : DS.text", "\"moon.fill\"", "Image(systemName: \"iphone\")",
+                       "DS.Gesture.extraDimFloorShare", "variableValue: kind == .volume ? level : nil", "\"speaker.slash.fill\""] {
+            XCTAssertTrue(gauge.contains(needed), "el indicador de brillo enseña el mínimo del iPhone: falta \(needed)")
+        }
+        let gestos = try String(contentsOf: root.appendingPathComponent("Screens/PlayerScreen+Gestos.swift"), encoding: .utf8)
+        XCTAssertTrue(gestos.contains("let floor = kind == .brightness ? -DS.Gesture.extraDimMax : 0"), "el brillo sigue bajando después del mínimo del sistema")
+    }
 }

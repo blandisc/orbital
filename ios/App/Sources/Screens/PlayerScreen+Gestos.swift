@@ -235,8 +235,8 @@ extension PlayerScreen {
             GeometryReader { geo in
                 let place = indicatorPlacement(in: geo.size)
                 HStack {
-                    if indicator.kind == .brightness { DSGestureIndicator(symbol: indicator.symbol, value: indicator.value, barHeight: place.bar); Spacer() }
-                    else { Spacer(); DSGestureIndicator(symbol: indicator.symbol, value: indicator.value, barHeight: place.bar) }
+                    if indicator.kind == .brightness { DSGestureIndicator(kind: indicator.kind, value: indicator.value, barHeight: place.bar); Spacer() }
+                    else { Spacer(); DSGestureIndicator(kind: indicator.kind, value: indicator.value, barHeight: place.bar) }
                 }
                 .padding(.horizontal, landscape ? DS.Gesture.indicatorInsetLandscape : DS.Gesture.indicatorInsetPortrait)
                 .frame(width: geo.size.width)

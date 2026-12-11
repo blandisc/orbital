@@ -41,7 +41,16 @@ extension DS {
         /// La onda del doble toque: la media luna sale de la orilla y ocupa este tanto del alto del video.
         static let rippleHeight: CGFloat = 1.5
         static let indicatorBarHeight: CGFloat = 120
-        static let indicatorBarWidth: CGFloat = 4
+        /// El indicador de brillo y volumen (11 dic 2026): una columna de vidrio de este ancho y esta curva.
+        static let indicatorWidth: CGFloat = 40, indicatorRadius: CGFloat = DS.Radius.sheet
+        /// El control de volumen del sistema, escondido (solo para que iOS no enseñe su propio aviso): este tamaño.
+        static let hiddenVolumeSize: CGFloat = 4
+        /// Dónde queda el mínimo del brillo del iPhone en la columna (lo de abajo es el oscuro extra de Orbital) y qué tan
+        /// tenue se pinta esa zona.
+        static let extraDimFloorShare: Double = extraDimMax / (1 + extraDimMax), extraDimZone: Double = 0.16
+        /// La marca del mínimo del iPhone: su grosor, cuánto sale de la columna, qué tan tenue en reposo y cuánto crece el
+        /// iPhone al pasarla.
+        static let floorMarkThickness: CGFloat = 2, floorMarkOverhang: CGFloat = 4, floorMarkRest: Double = 0.55, floorMarkPop: CGFloat = 1.15
         /// Lo que mide el indicador además de la barra (el ícono y su espacio), y lo más corta que puede quedar.
         static let indicatorChrome: CGFloat = 32
         static let indicatorBarMin: CGFloat = 48
@@ -187,6 +196,23 @@ extension DS {
         static let speedLiquidTop: Double = 0.22, speedLiquidBottom: Double = 0.42, speedLockBirth: CGFloat = 0.2,
              speedLockPop: Double = 0.25, lockLandBounce: Double = 0.4
         static let speedAppearScale: CGFloat = 0.82, speedAppearDrop: CGFloat = 10
+        /// La orilla de luz del líquido del ×2: qué tan prendida, qué tan ancha y desde cuánto lleno se ve (vacío no hay orilla).
+        static let speedLiquidEdge: Double = 0.9, speedLiquidEdgeWidth: CGFloat = 2, speedLiquidEdgeFrom = 0.04
+        /// Los chevrones del ×2 (11 dic 2026, como el ▶▶ de X): tres trazos redondos que una ola de luz recorre de izquierda a
+        /// derecha cada `cycle` s; prendido, cada uno avanza `push` pt. `dim` es lo apagado; `restGlow`, lo quieto con
+        /// «Reducir movimiento». El número rueda de «1×» a «2×» tras `rollDelay` s.
+        enum SpeedChevronKeys {
+            static let count = 3, spacing: CGFloat = 1.5, width: CGFloat = 5.5, height: CGFloat = 10, stroke: CGFloat = 2   // ds-exception: los chevrones van casi pegados (1,5 pt), como el ▶▶ de X; la escala empieza en 4
+            static let cycle: TimeInterval = 0.9, lag = 0.2, spread = 0.38, push: CGFloat = 1.5, dim = 0.32, restGlow = 0.8
+            static let fadeIn: TimeInterval = 0.18, rollDelay: TimeInterval = 0.06
+            /// Cuánto brilla el chevrón `index` en el instante `t`: una campana suave que pasa por cada uno, con su retraso.
+            static func glow(t: TimeInterval, index: Int) -> Double {
+                let phase = (t / cycle - Double(index) * lag).truncatingRemainder(dividingBy: 1)
+                let p = phase < 0 ? phase + 1 : phase
+                guard p < spread else { return 0 }
+                return sin(.pi * p / spread)   // sube y baja una vez: de apagado a lleno y de vuelta
+            }
+        }
         /// El candado del ×2, cuadro por cuadro: cuánto tarda en caer, en aplastarse y en asentarse (s); cuánto se estira al caer
         /// y se aplasta al tocar; desde qué tan arriba y qué tan chico entra; el rebote, el bamboleo y el giro de la llave.
         enum SpeedLockKeys {

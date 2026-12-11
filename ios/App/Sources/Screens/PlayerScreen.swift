@@ -227,7 +227,7 @@ struct PlayerScreen: View {
                 lockNoticeLayer.allowsHitTesting(false)   // «Desbloqueada», un momento antes de irse
             }
             SystemVolumeControl(volume: systemVolume) { showHardwareVolume($0) }
-                .frame(width: DS.Gesture.indicatorBarWidth, height: DS.Gesture.indicatorBarWidth)
+                .frame(width: DS.Gesture.hiddenVolumeSize, height: DS.Gesture.hiddenVolumeSize)
                 .allowsHitTesting(false).accessibilityHidden(true)
             // Cargando o reconectando: al centro del video, no de la pantalla (en vertical los controles van bajo el video
             // y el aviso se les encimaba). El error sí va al centro de la pantalla (trae botones y necesita espacio).
