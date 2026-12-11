@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 
 /// Cómo cabe una imagen en su marco. Llenar y recortar al centro sirve si la imagen y el marco tienen casi la misma forma; un
 /// póster vertical dentro de un marco ancho (la ficha sin fondo, «Seguir viendo», una tarjeta de la TV) solo dejaba ver una tira
@@ -53,14 +54,16 @@ public enum ArtFit: Equatable, Sendable {
         return (drawn.width - box.width) / drawn.width > focusFrom || (drawn.height - box.height) / drawn.height > focusFrom
     }
 
-    /// Cuánto mover la imagen ya llena para que el sujeto (`focus`, 0…1 desde arriba a la izquierda) quede lo más al centro
-    /// posible sin dejar huecos en el marco.
-    public static func offset(image: CGSize, box: CGSize, focus: CGPoint) -> CGSize {
+    /// Cuánto mover la imagen ya llena para que el sujeto (`focus`, 0…1 desde arriba a la izquierda) quede lo más cerca posible
+    /// de `target` en el marco (el centro, si no se dice) sin dejar huecos. La portada de Inicio lo pide un poco arriba del
+    /// centro: abajo van el texto y el desvanecido (Fer, 11 dic 2026: con todo recortado desde arriba, un sujeto bajo perdía
+    /// los pies; con todo al centro, otro perdía la cabeza).
+    public static func offset(image: CGSize, box: CGSize, focus: CGPoint, target: CGPoint = CGPoint(x: 0.5, y: 0.5)) -> CGSize {
         let drawn = filled(image: image, box: box)
-        func shift(_ size: Double, _ room: Double, _ at: Double) -> Double {
+        func shift(_ size: Double, _ room: Double, _ at: Double, _ want: Double) -> Double {
             let spare = max(0, size - room) / 2
-            return min(spare, max(-spare, (0.5 - at) * size))
+            return min(spare, max(-spare, (want - 0.5) * room - (at - 0.5) * size))
         }
-        return CGSize(width: shift(drawn.width, box.width, focus.x), height: shift(drawn.height, box.height, focus.y))
+        return CGSize(width: shift(drawn.width, box.width, focus.x, target.x), height: shift(drawn.height, box.height, focus.y, target.y))
     }
 }
