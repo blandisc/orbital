@@ -5,6 +5,7 @@
 import { artEmblem, artHalo } from "./components/collection-card.js";
 import { api } from "./core/api.js";
 import { markFocus } from "./core/focus-mark.js";
+import { layoutFor } from "./core/layout.js";
 import { createInput, ERASE_WORD, GLYPHS, usablePad } from "./core/input.js";
 import { alternativeRunner, clampFocus, isGame, isWatchable, itemAt, primaryLabel, remindAction, restoreFocus, rowJump, searchLibrary, SECTIONS, sectionRows, visibleSections } from "./core/library.js";
 import { capHints, footerHints, gamesHints, homeHints, legendOf, tvHints } from "./core/hints.js";
@@ -692,6 +693,18 @@ function setModality(modality) {
   renderHints();
 }
 
+/** MT-B (Fernando, 11 dic 2026: «cuando tenga un HDMI conectado, que tenga el modo pantalla completa, y cuando no, el modo
+ * handheld; y una cosita en Ajustes»): `data-layout` en la raíz (core/layout.js). Al conectar o quitar el HDMI la ventana cambia
+ * de tamaño y, en Automático, se vuelve a decidir. */
+function applyLayout() {
+  const layout = layoutFor(state.settings?.display_mode || "auto", screen.width, screen.height);
+  if (document.documentElement.dataset.layout === layout) return;
+  document.documentElement.dataset.layout = layout;
+  dispatchEvent(new Event("resize")); // las filas y lo de arriba se vuelven a medir con los tamaños del modo
+}
+addEventListener("resize", () => { if ((state.settings?.display_mode || "auto") === "auto") applyLayout(); });
+applyLayout(); // al arrancar, antes de que lleguen los ajustes (Automático)
+
 /** Ajustes que cambian la interfaz: tamaño del texto, márgenes de la TV, movimiento, sonido. */
 function applySettings(settings) {
   // Una respuesta ilegible o vacía no regresa todo a los valores de fábrica: se queda lo que había.
@@ -703,6 +716,7 @@ function applySettings(settings) {
   root.dataset.textSize = settings.text_size || "normal";
   root.style.setProperty("--safe-area", `${settings.safe_area ?? 4}`);
   root.dataset.motion = settings.reduce_motion ? "reduce" : "full";
+  applyLayout();
   sound.enabled = settings.sounds !== false;
   if (state.libraryLoaded) ui.hero.update(current(), glyphs(), { immediate: true, runningId: state.running?.id });
   if (inGames()) renderGames(); // los ajustes pueden cambiar glifos y textos

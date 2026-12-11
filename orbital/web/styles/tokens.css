@@ -509,6 +509,18 @@
   --inverse-scale: 1.06; /* teclas, chips y opciones enfocadas crecen un poco */
 }
 
+/* MT-B (Fernando, 11 dic 2026): con la tele conectada (core/layout.js · data-layout="tv"), la propuesta B «Protagonista»: el
+   arte manda, las tarjetas crecen ~15 % y se dice menos (cada pantalla quita lo suyo: hero.css, tiles.css). En la mano, todo
+   como siempre. */
+:root[data-layout="tv"] {
+    --card-poster: 11rem;
+    --card-landscape: 13.3rem;
+    --card-featured: 14.4rem;
+    --card-game: 11.5rem;
+    --list-entry-poster: 7.4rem;
+    --tile-channel-width: 16.5rem;
+}
+
 /* El color del juego enfocado: registrado para que cambie con transición suave. */
 @property --art-tint {
   syntax: "<color>";
