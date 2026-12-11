@@ -5,6 +5,10 @@ import OrbitalCore
 /// consola, la ficha y los botones en pantalla. Todo lo demás sale de los tokens de siempre.
 extension DS {
     enum Games {
+        /// JC2-A, «Acomodar botones»: cuánto se puede achicar o agrandar un botón (veces su tamaño de fábrica) y cuánto se
+        /// encoge su nombre si no cabe.
+        static let editorScale: ClosedRange<CGFloat> = 0.7...1.6
+        static let editorTextShrink: CGFloat = 0.3
         /// La caja de un juego sin consola conocida (3:4) y la tarjeta ancha de «Recientes».
         static let boxAspect: CGFloat = 3.0 / 4.0
         /// La forma de la caja de cada consola (ancho entre alto, la del estuche): la portada va completa adentro.

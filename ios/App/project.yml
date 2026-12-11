@@ -48,6 +48,8 @@ targets:
         product: OrbitalModels
       - package: OrbitalCore
         product: OrbitalAddons
+      - package: OrbitalCore
+        product: OrbitalPiel
       - package: OrbitalPartidas
         product: OrbitalPartidas
       - package: AetherEngine

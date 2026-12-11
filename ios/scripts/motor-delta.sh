@@ -44,7 +44,7 @@ try d.write(to: URL(fileURLWithPath: a[2]))' "$TRABAJO/trucos-ds.sqlite" "$REC/t
 # los botones (vidrio.swift) es el mismo de las apps de consola, por eso va pegado delante.
 PIEL=$IOS/Engines/OrbitalDeltaMotor/Piel
 for nucleo consola in GBA gba GBC gbc MelonDS nds; do
-  cat "$PIEL/vidrio.swift" "$PIEL/hacer-piel.swift" | xcrun swift - \
+  cat "$PIEL/vidrio.swift" "$PIEL/piel-dibujo.swift" "$PIEL/hacer-piel.swift" | xcrun swift - \
     "$CORES/${nucleo}DeltaCore/${nucleo}DeltaCore/Controller Skin/Standard.deltaskin" "$REC/Orbital-$consola.deltaskin" $consola
 done
 

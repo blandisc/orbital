@@ -29,6 +29,7 @@ struct GameInsideView: View {
     /// Las pieles (DL-5): solo si el motor sabe de ellas.
     @State private var skins: InsideSkinsModel?
     @State private var showsSkins = false
+    @State private var arranging = false
     /// PM1: el sonido del juego (Fer, 2 dic 2026). Vale para todos los juegos dentro; el del iPhone no se toca.
     /// PM1 y UJ-3: el sonido es el de Orbital › Ajustes › Juegos › Ajustes para jugar; la tecla de la pausa lo cambia ahí mismo.
     @State private var sound = AjustesDeJuego.leer().sonido
@@ -154,6 +155,9 @@ struct GameInsideView: View {
         }
         .appSheet(isPresented: $showsCheats) { if let cheats { GameCheatsSettings(model: cheats) } }
         .appSheet(isPresented: $showsSkins) { if let skins { GameSkinsSettings(model: skins) } }
+        .fullScreenCover(isPresented: $arranging) {
+            if let skins { GameButtonsEditor(model: skins, landscape: WindowMetrics.column.width > WindowMetrics.column.height) }
+        }
         .appSheet(isPresented: $showsMoments) {
             GameMomentsGallery(title: game.title, moments: gameMoments, open: { m in showsMoments = false; loadMoment(m) },
                                delete: deleteMoment, save: { saveMoment() })
@@ -220,6 +224,10 @@ struct GameInsideView: View {
         if let skins {
             DSRow(title: Text("Piel"), detail: skins.chosenName.map { Text(verbatim: $0) } ?? Text(verbatim: "Orbital"),
                   symbol: "rectangle.on.rectangle") { showsSkins = true }
+            // JC2-A: mover y agrandar los botones de la pantalla, en la postura en la que estás.
+            DSRow(title: Text("Acomodar botones"), detail: skins.hasArranged ? Text("A tu medida") : nil,
+                  symbol: "hand.draw") { arranging = true }
+                .accessibilityIdentifier("pause-arrange")
         }
     }
 

@@ -6,7 +6,13 @@
 // un cuerpo casi transparente que se aclara hacia arriba, un brillo suave arriba, el filo de luz (claro arriba a la
 // izquierda, tenue abajo, con un reflejo abajo a la derecha), una sombra suave cuando flota sobre el juego, y la letra en
 // papel con su sombrita. Apretado (el «_pressed» de la piel, que Delta muestra solo bajo el dedo), el vidrio se enciende.
+#if canImport(UIKit)
+import UIKit
+typealias FuenteDePiel = UIFont
+#else
 import AppKit
+typealias FuenteDePiel = NSFont
+#endif
 import CoreGraphics
 import CoreText
 import Foundation
@@ -46,7 +52,7 @@ struct Vidrio {
     var colorArriba: CGFloat { presionado ? 0.97 : (sobreJuego ? 0.88 : 0.84) }
     var colorAbajo: CGFloat { presionado ? 0.84 : (sobreJuego ? 0.72 : 0.68) }
     /// La letra de un botón de color va más gruesa: delgada, sobre el gris o el amarillo, se veía rota (revisión del 8 dic).
-    var peso: NSFont.Weight { tinte == nil ? .semibold : .bold }
+    var peso: FuenteDePiel.Weight { tinte == nil ? .semibold : .bold }
     var letraTenue: CGColor { rgb(papel, presionado ? 0.9 : 0.62) }
 }
 
@@ -140,20 +146,20 @@ func vidrio(_ ctx: CGContext, _ figura: CGPath, _ v: Vidrio) {
 
 // MARK: Letra
 
-func fuente(_ alto: CGFloat, _ peso: NSFont.Weight) -> NSFont {
-    let base = NSFont.systemFont(ofSize: alto, weight: peso)
-    return base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: alto) } ?? base
+func fuente(_ alto: CGFloat, _ peso: FuenteDePiel.Weight) -> FuenteDePiel {
+    let base = FuenteDePiel.systemFont(ofSize: alto, weight: peso)
+    return base.fontDescriptor.withDesign(.rounded).flatMap { FuenteDePiel(descriptor: $0, size: alto) } ?? base
 }
 
-func anchoDeTexto(_ s: String, alto: CGFloat, peso: NSFont.Weight = .semibold) -> CGFloat {
+func anchoDeTexto(_ s: String, alto: CGFloat, peso: FuenteDePiel.Weight = .semibold) -> CGFloat {
     CTLineGetTypographicBounds(CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: [.font: fuente(alto, peso)])), nil, nil, nil)
 }
 
 /// Texto centrado en `centro` (o desde `izquierda`). La piel se dibuja con y hacia abajo; el texto necesita y hacia arriba.
-func texto(_ ctx: CGContext, _ s: String, centro: CGPoint, alto: CGFloat, color: CGColor, peso: NSFont.Weight = .semibold,
+func texto(_ ctx: CGContext, _ s: String, centro: CGPoint, alto: CGFloat, color: CGColor, peso: FuenteDePiel.Weight = .semibold,
            izquierda: CGFloat? = nil, sombra: Bool = false) {
     let font = fuente(alto, peso)
-    let line = CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: [.font: font, .foregroundColor: NSColor(cgColor: color)!]))
+    let line = CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: [.font: font, NSAttributedString.Key(kCTForegroundColorAttributeName as String): color]))
     let ancho = CTLineGetTypographicBounds(line, nil, nil, nil)
     ctx.saveGState()
     if sombra { ctx.setShadow(offset: CGSize(width: 0, height: alto * 0.06), blur: alto * 0.25, color: rgb(0x000000, 0.45)) }

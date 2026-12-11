@@ -655,3 +655,13 @@ Los botones táctiles son la piel de Delta (`.deltaskin`: zip con `info.json`, d
    orientación (`portrait`/`landscape`), y la elige con `choiceKey` (ya se aplica sola al abrir, `applySaved`).
 4. Prueba en `GameEnginesTests`: una piel editada conserva el resto del `info.json` y solo cambian los `frame`.
 Comprobar en el 17 Pro de pie y acostado con GBA y DS (dos pantallas).
+
+## JC2-A hecho (11 dic 2026)
+
+- **Comprobado con toques** (simulador iPhone 17 Pro, iOS 27, ROM `rom-pausa`): pausa › «Acomodar botones» abre el editor
+  con la piel de pie; arrastrar A la mueve, «Tamaño» la agranda; si queda encima de otro botón o del botón Orbital (que se
+  ve punteado y no se mueve) lo dice en rojo y «Guardar» no se deja; al guardar, la piel se redibuja con el vidrio y queda
+  como «Tuya» («A tu medida» en la fila). «Volver a los de Orbital» la quita.
+- El dibujo vive en `Piel/piel-dibujo.swift` + `vidrio.swift`, compartidos por el script de la Mac y el módulo `OrbitalPiel`
+  (enlaces). La piel que arma la Mac salió idéntica a la de antes. Prueba: `OrbitalPielTests`.
+- **Sin comprobar**: acostado y DS (mismo camino, otra postura), y que el toque de A llegue al juego en su lugar nuevo.
