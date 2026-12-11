@@ -165,6 +165,8 @@ extension DS {
         // a ese mismo tamaño.
         /// Al entrar al mosaico, cuánto espera la barra de arriba (que se fue con la puerta) para volver con su ‹, y en cuánto se
         /// prende (y en cuánto regresan las barras al volver a Explorar).
+        /// Lo que queda de algo que se apaga con la puerta del mosaico (abierta `p`, de 0 a 1).
+        static func doorLeft(_ p: CGFloat) -> Double { Double(1 - p) }
         static let barsBack: TimeInterval = 0.35, barsFade: TimeInterval = 0.3
         static let doorPull: CGFloat = 112, doorGrow: CGFloat = 0, doorUnveil: Double = 1
         /// MT3: cuánto baja el muro al abrirse la puerta (lo alto de un iPhone grande, sin la portada).

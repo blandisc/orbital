@@ -265,9 +265,11 @@ struct MosaicCover: View {
         }
         return DS.ParaTiB.coverColumns(forWidth: WindowMetrics.column.width)
     }
-    /// MT4-A: en el iPhone parado, cada columna del muro mide lo que una del mosaico (así al enderezarse ya es el mosaico).
+    /// MT4-A: cada columna del muro mide lo que una del mosaico (así al enderezarse ya es el mosaico), en cualquier ventana.
     private var matchedWidth: CGFloat? {
-        guard isDoor, horizontalSizeClass != .regular else { return nil }   // por el ancho, no el aparato: también el iPad angosto (Split View)
+        // También en ventana ancha (el Duo abierto, el iPad, la Mac): antes ahí el muro tenía sus propias columnas y el mosaico
+        // abría con otros pósters de otro tamaño (Fer, 11 dic 2026: «que sean los mismos»).
+        guard isDoor else { return nil }
         let width = WindowMetrics.column.width
         let count = CGFloat(Mosaic.columnCount(width: width, horizontalSizeClass: horizontalSizeClass))
         return (width - 2 * DS.Space.s2 - DS.Space.s2 * (count - 1)) / count

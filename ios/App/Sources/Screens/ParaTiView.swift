@@ -20,12 +20,11 @@ struct ParaTiView: View {
     /// caben» y «Desliza y guarda»).
     @State private var deciding = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     /// El mosaico a pantalla completa en el iPhone (Fer, 11 dic 2026: «una pantalla completa de todos los pósters, donde el
     /// único botón es para darle para atrás»): sin barra de pestañas, sin «Actualizar» ni perfil; los pósters de orilla a orilla.
     /// Es lo que el muro de Explorar alcanza al enderezarse: así el cambio no se nota. En el iPad ancho y la Mac sigue con su barra.
-    private func immersive(_ m: ParaTiModel) -> Bool { m.mode == .mosaic && horizontalSizeClass != .regular && !TopRow.tabsInLogoRow }
+    private func immersive(_ m: ParaTiModel) -> Bool { m.mode == .mosaic && !TopRow.tabsInLogoRow }   // también el Duo abierto y el iPad (Fer, 11 dic 2026); la Mac y el iPad ancho llevan las pestañas arriba
 
     /// El mismo `ParaTiModel` de toda la app (`env.paraTi`): «Decide por mí» lo usa también desde Inicio.
     init() { _model = State(wrappedValue: AppEnvironment.shared.paraTi) }

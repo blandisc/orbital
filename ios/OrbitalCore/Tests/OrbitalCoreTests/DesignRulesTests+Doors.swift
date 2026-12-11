@@ -97,6 +97,10 @@ extension DesignRulesTests {
         let mosaic = try file("Mosaic.swift", in: files)
         XCTAssertTrue(mosaic.contains("let pitch = MosaicFace.height(width: CGFloat(f.width)) + DS.Space.s2"),
                       "El mosaico acomoda lo que tomó del muro con el paso exacto de sus filas, no con el medido en pantalla")
+        XCTAssertTrue(cover.contains("guard isDoor else { return nil }"),
+                      "En toda ventana (también el Duo abierto y el iPad) el muro tiene las columnas del mosaico: si no, abre con otros pósters")
+        XCTAssertTrue(view.contains("m.mode == .mosaic && !TopRow.tabsInLogoRow }"),
+                      "El mosaico es pantalla completa con solo ‹ en todo lo que lleva las pestañas abajo, no solo en el iPhone angosto")
         XCTAssertTrue(lists.contains(".modifier(DoorFade())"), "«Decide por mí» y lo de abajo se apagan con la puerta")
         XCTAssertTrue(lists.contains("DoorBars.set(1 - now)") && view.contains("DoorBars.restore"),
                       "Las barras se desvanecen con la puerta y vuelven al regresar")
