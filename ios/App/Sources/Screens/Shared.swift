@@ -29,6 +29,16 @@ struct DegradedNotice: View {
     var dismiss: (() -> Void)?
 
     var body: some View {
+        // OF-B (Fernando, 11 dic 2026): sin red, un solo mensaje, el aviso de arriba (`DSOfflineBanner`). Aquí solo se deja
+        // su lugar para que no tape la página. Las demás causas (un servicio caído, algo sin conectar) siguen con su tarjeta.
+        if state == .offline {
+            Color.clear.frame(height: DS.Offline.room).accessibilityHidden(true)
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         DSDegradedNotice(state: state, text: { env.message($0) }, act: { env.perform(state.action, retry: retry) }, retry: retry, dismiss: dismiss,
                          service: env.services.debrid.service)
     }

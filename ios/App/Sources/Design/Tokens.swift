@@ -328,6 +328,8 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         static let top = DS.Space.s12 + DS.Space.s1
         /// En la Mac, debajo del renglón del logo y las pestañas (que va dentro de la página).
         static let macTop = DS.Mac.fit(72)
+        /// El lugar que deja la página donde iba la tarjeta de «Sin internet», para que el aviso no tape nada.
+        static let room = DS.Space.s8 + DS.Space.s1
     }
 
     // MARK: Movimiento (sin movimiento con «Reducir movimiento»)
