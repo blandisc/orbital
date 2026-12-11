@@ -92,4 +92,55 @@ final class PielAcomodadaTests: XCTestCase {
             }
         }
     }
+
+    /// La misma regla, mirada en el dibujo (11 dic 2026, Fer: «verifícalo para todas las consolas»): en cada piel y cada
+    /// postura, todo lo que cambia entre la piel en reposo y la apretada cae dentro del «frame» de algún botón. Si algo se
+    /// enciende fuera (o un botón se recorta en un cuadro), falla.
+    func testPressedDrawingStaysInsideButtons() throws {
+        let base = gba.deletingLastPathComponent()
+        for piel in ["Orbital-gba", "Orbital-gbc", "Orbital-nds"] {
+            let archivos = try Zip.leer(Data(contentsOf: base.appendingPathComponent(piel + ".deltaskin")))
+            let info = try PielAcomodada.info(de: base.appendingPathComponent(piel + ".deltaskin"))
+            for (pantalla, posturas) in (info["representations"] as? [String: Any])?["iphone"] as? [String: Any] ?? [:] {
+                for (orientacion, rep) in posturas as? [String: Any] ?? [:] {
+                    let rep = rep as? [String: Any] ?? [:]
+                    guard let pdf = (rep["assets"] as? [String: String])?["resizable"], let m = rep["mappingSize"] as? [String: Double],
+                          let normal = archivos[pdf], let apretada = archivos[pdf.replacingOccurrences(of: ".pdf", with: "_pressed.pdf")] else { continue }
+                    let tam = CGSize(width: m["width"]!, height: m["height"]!), k: CGFloat = 2
+                    let frames = (rep["items"] as? [[String: Any]] ?? []).compactMap { rect($0["frame"]) }
+                    let a = pintar(normal, tam, k), b = pintar(apretada, tam, k)
+                    let w = Int(tam.width * k)
+                    var fuera = 0
+                    for idx in stride(from: 0, to: a.count, by: 4) where abs(Int(a[idx]) - Int(b[idx])) + abs(Int(a[idx + 1]) - Int(b[idx + 1])) + abs(Int(a[idx + 2]) - Int(b[idx + 2])) > 24 {
+                        let px = idx / 4, punto = CGPoint(x: (CGFloat(px % w) + 0.5) / k, y: (CGFloat(px / w) + 0.5) / k)
+                        if !frames.contains(where: { $0.insetBy(dx: -1, dy: -1).contains(punto) }) { fuera += 1 }
+                    }
+                    XCTAssertEqual(fuera, 0, "\(piel) \(pantalla) \(orientacion): se enciende fuera de los botones")
+                }
+            }
+        }
+    }
+
+    /// Regla (11 dic 2026): de pie y a pantalla completa, ninguna pantalla del juego entra bajo la isla.
+    func testNoScreenUnderTheIsland() throws {
+        let base = gba.deletingLastPathComponent()
+        for piel in ["Orbital-gba", "Orbital-gbc", "Orbital-nds"] {
+            let info = try PielAcomodada.info(de: base.appendingPathComponent(piel + ".deltaskin"))
+            let rep = (((info["representations"] as? [String: Any])?["iphone"] as? [String: Any])?["edgeToEdge"] as? [String: Any])?["portrait"] as? [String: Any] ?? [:]
+            let ancho = CGFloat((rep["mappingSize"] as? [String: Double])?["width"] ?? 0)
+            for pantalla in (rep["screens"] as? [[String: Any]] ?? []).compactMap({ rect($0["outputFrame"]) }) {
+                XCTAssertGreaterThanOrEqual(pantalla.minY, altoDeLaIsla * ancho / 402 - 0.5, "\(piel): una pantalla bajo la isla")
+            }
+        }
+    }
+
+    private func pintar(_ datos: Data, _ tam: CGSize, _ k: CGFloat) -> [UInt8] {
+        let doc = CGPDFDocument(CGDataProvider(data: datos as CFData)!)!, pagina = doc.page(at: 1)!
+        let w = Int(tam.width * k), h = Int(tam.height * k)
+        let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let caja = pagina.getBoxRect(.mediaBox)
+        ctx.scaleBy(x: CGFloat(w) / caja.width, y: CGFloat(h) / caja.height); ctx.drawPDFPage(pagina)
+        return Array(UnsafeBufferPointer(start: ctx.data!.assumingMemoryBound(to: UInt8.self), count: w * h * 4))
+    }
 }

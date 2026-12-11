@@ -101,7 +101,9 @@ public enum PielAcomodada {
               var pantalla = iphone[postura.pantalla] as? [String: Any], var rep = pantalla[postura.orientacion] as? [String: Any]
         else { throw Falla.sinPostura }
         if let dibujo, let base = representacion(try PielAcomodada.info(de: dibujo), postura.pantalla, postura.orientacion),
-           (base["items"] as? [[String: Any]])?.count == (rep["items"] as? [[String: Any]])?.count { rep = base }
+           (base["items"] as? [[String: Any]])?.count == (rep["items"] as? [[String: Any]])?.count {
+            rep = sinIsla(base, tipo: postura.pantalla, acostado: postura.orientacion == "landscape")
+        }
         var items = rep["items"] as? [[String: Any]] ?? []
         for b in postura.botones where items.indices.contains(b.id) && rect(items[b.id]["frame"])?.integral != b.marco.integral {   // los que no moviste, ni un pelo
             items[b.id]["frame"] = dict(b.marco.integral)

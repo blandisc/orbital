@@ -95,6 +95,29 @@ func agrandarToque(_ item: inout [String: Any], _ r: CGRect, dibujo: CGRect, bas
     if !bordes.isEmpty { item["extendedEdges"] = bordes }
 }
 
+/// Lo que ocupa arriba la isla (y la barra de estado) en un iPhone de pantalla completa, en puntos de pantalla.
+let altoDeLaIsla: CGFloat = 62
+
+/// Regla (11 dic 2026, Fer: «siento que se corta un poquito»): de pie, ninguna pantalla del juego entra bajo la isla. La
+/// estándar del DS se hizo para la muesca vieja (arriba en 43) y en un 17 Pro la pantalla de arriba quedaba debajo de la isla.
+/// Las pantallas bajan y se achican lo justo, sin cambiar su forma ni pasar de donde terminaban.
+func sinIsla(_ rep: [String: Any], tipo: String, acostado: Bool) -> [String: Any] {
+    guard tipo == "edgeToEdge", !acostado, var pantallas = rep["screens"] as? [[String: Any]],
+          let tamD = rep["mappingSize"] as? [String: Double], let ancho = tamD["width"] else { return rep }
+    let marcos = pantallas.map { rect($0["outputFrame"]) }
+    let llenas = marcos.compactMap { $0 }
+    let isla = altoDeLaIsla * CGFloat(ancho) / 402   // el 17 Pro mide 402 de ancho
+    guard let arriba = llenas.map(\.minY).min(), let abajo = llenas.map(\.maxY).max(), arriba < isla else { return rep }
+    let f = (abajo - isla) / (abajo - arriba)
+    for (n, m) in marcos.enumerated() {
+        guard let m else { continue }
+        let w = m.width * f, h = m.height * f
+        pantallas[n]["outputFrame"] = dict(CGRect(x: m.midX - w / 2, y: isla + (m.minY - arriba) * f, width: w, height: h))
+    }
+    var nuevo = rep; nuevo["screens"] = pantallas
+    return nuevo
+}
+
 /// Dibuja una postura dos veces (en reposo y apretada, «_pressed») y devuelve sus botones (el menú agrandado).
 func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acostado: Bool, tipo: String) -> [[String: Any]]? {
     let tamD = rep["mappingSize"] as! [String: Double]
@@ -231,7 +254,7 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
                 }
             }
         }
-        let v = Vidrio(presionado: presionado)
+        let v = Vidrio()   // la tapa no se aprieta: igual en las dos (si no, la marca cambiaba de tono)
         if items.isEmpty {   // la tapa del Duo cerrado: solo la marca, sobre negro
             ctx.setFillColor(fondoParado); ctx.fill(caja)
             let lado = min(tam.width, tam.height) * 0.22

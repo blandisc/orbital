@@ -53,7 +53,7 @@ var iphone = reps["iphone"] as! [String: Any]
 for (pantalla, valor) in iphone {
     var posturas = valor as! [String: Any]
     for (postura, valor) in posturas {
-        var rep = valor as! [String: Any]
+        var rep = sinIsla(valor as! [String: Any], tipo: pantalla, acostado: postura == "landscape")
         let archivo = "\(pantalla)_\(postura).pdf"
         guard let items = dibujar(rep, en: destino.appendingPathComponent(archivo),
                                   apretado: destino.appendingPathComponent(archivo.replacingOccurrences(of: ".pdf", with: "_pressed.pdf")),
