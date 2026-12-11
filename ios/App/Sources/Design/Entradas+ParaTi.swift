@@ -60,8 +60,8 @@ struct AtmosphereBand: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(DS.Space.gutter)
-            .padding(.vertical, DS.Entrada.bandFadeRoom)   // FR-A: el aire donde se desvanece, sin tapar el contenido
+            .padding(.horizontal, DS.Space.gutter)
+            .padding(.vertical, min(DS.Space.gutter, DS.Entrada.bandEdgeMax) + DS.Entrada.bandFadeRoom)   // B5: arriba y abajo, con tope   // FR-A: el aire donde se desvanece, sin tapar el contenido
             .onArt()   // la banda siempre es oscura: letras claras también con la app en claro
             .background {
                 // La atmósfera: la misma película, borrosa y oscura. El velo es suave y lo pone la pieza del velo.

@@ -19,6 +19,9 @@ extension DS {
         /// FR-A: qué parte de la franja oscura se desvanece arriba y abajo, y el aire que gana para hacerlo.
         static let bandFade = 0.18
         static let bandFadeRoom: CGFloat = 24
+        /// B5 (11 dic 2026): el aire de arriba y abajo de la banda sigue al margen de la ventana solo hasta el de 1440 (72): a
+        /// 2560 el margen crece a 128 y dejaba un hueco grande entre «Lo más popular» y «Para esta noche».
+        static let bandEdgeMax: CGFloat = 72
         /// La unidad junto a un número («min», «días») va más tenue.
         static let unitOpacity = 0.6
     }

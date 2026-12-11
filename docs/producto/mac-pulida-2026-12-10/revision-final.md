@@ -47,8 +47,10 @@ botón y la forma de abrir Ajustes.
   horizontal a propósito, pero conviene confirmar que se entiende.
 - B7: sin red, Inicio, Explorar, Buscar y la ficha muestran lo guardado sin ningún aviso; confirmar si debe salir el aviso
   «Sin conexión». `-demo-empty` no vacía parejo entre corridas (revisar si el demo guarda algo entre aperturas).
-- B5: en Explorar ancho queda un hueco grande bajo «Lo más popular» antes de «Para esta noche» (puede ser la fila perezosa
-  aún sin cargar); a 3440 no se midió (la pantalla de prueba llega a 2560 de ventana útil).
+- B5 · **corregido (11 dic 2026):** el hueco bajo «Lo más popular» antes de «Para esta noche» no era carga (seguía igual a los
+  15 s y deslizando): la banda usaba el margen de la ventana también arriba y abajo, y ese margen crece con el ancho (72 a
+  1440, 128 a 2560). Ahora arriba y abajo topa en 72: a 2560 el hueco mide lo mismo que a 1440 (~120 pt), comprobado en
+  captura. A 1440 y en el iPhone no cambia. A 3440 no se midió (la pantalla de prueba llega a 2560 de ventana útil).
 
 ## Pasada con la letra y la portada nuevas (LT-B, PO-B, AR-B · 11 dic 2026)
 
