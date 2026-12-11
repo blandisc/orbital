@@ -487,8 +487,7 @@ struct TitleView: View {
         .environment(\.roundActionTiles, roundTiles)
     }
 
-    /// A1: en la Mac, las acciones son círculos con su nombre.
-    private var roundTiles: Bool { ThisDevice.isMac && !typeSize.isAccessibilitySize }
+    private var roundTiles: Bool { false }   // Fernando, 10 dic 2026: la Mac vuelve a las tarjetas del iPhone (F1); A1 se veía crudo
 
     private func actionGrid(_ model: TitleModel) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2, alignment: .top), count: 2), spacing: DS.Space.s2) { actionTiles(model) }

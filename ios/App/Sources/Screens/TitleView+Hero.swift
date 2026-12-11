@@ -11,11 +11,12 @@ extension TitleView {
     func hero(_ model: TitleModel) -> some View {
         // El arte sube detrás del reloj y de la barra (como el Mosaico): mide lo de siempre más ese alto de arriba y se corre
         // hacia arriba lo mismo, así lo de abajo («Ver», los datos) no se mueve.
-        let extra = scheme == .dark ? topInset : 0
+        // En el panel de la Mac el arte empieza bajo la barra de cerrar y compartir: subido detrás de ella, se cortaba arriba.
+        let extra = scheme == .dark && !inPanel ? topInset : 0
         let aspect = contentWidth > 0 && extra > 0 ? contentWidth / (contentWidth / heroAspect + extra) : heroAspect
         return BleedArt(url: model.background ?? model.poster, title: titleName(model.title, id: model.metaID, kind: model.kind),
                  aspect: aspect, collapses: true, zoom: PlayerZoomID(metaID: model.metaID, slot: "title"),   // «Ver» hace crecer el video desde el arte
-                 fallback: model.background == nil ? nil : model.poster, tall: TallArtKey(imdb: model.metaID, kind: model.kind), fadesTop: inPanel, raised: extra, keepsWide: inPanel) {
+                 fallback: model.background == nil ? nil : model.poster, tall: TallArtKey(imdb: model.metaID, kind: model.kind), fadesTop: false, raised: extra, keepsWide: inPanel) {
             VStack(alignment: inPanel ? .leading : .center, spacing: DS.Space.s2) {   // FC-3: en el panel, todo a la izquierda
                 TitleLogo(url: model.logo(shown: titleName(model.title, id: model.metaID, kind: model.kind)), title: titleName(model.title, id: model.metaID, kind: model.kind), size: .hero, centered: !inPanel)
                     // Parte del ancho de la ficha (`contentWidth`), no del contenedor: en el panel de la Mac el contenedor era la
