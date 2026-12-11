@@ -664,4 +664,5 @@ Comprobar en el 17 Pro de pie y acostado con GBA y DS (dos pantallas).
   como «Tuya» («A tu medida» en la fila). «Volver a los de Orbital» la quita.
 - El dibujo vive en `Piel/piel-dibujo.swift` + `vidrio.swift`, compartidos por el script de la Mac y el módulo `OrbitalPiel`
   (enlaces). La piel que arma la Mac salió idéntica a la de antes. Prueba: `OrbitalPielTests`.
-- **Sin comprobar**: acostado y DS (mismo camino, otra postura), y que el toque de A llegue al juego en su lugar nuevo.
+- Acostado (GBA) y DS (de pie y acostado) guardan bien: prueba `testLandscapeAndDSSave`. Arreglado al probarlo: el DS se dibujaba como GBA, y redibujar la piel ya armada chocaba Start con Orbital; ahora se dibuja desde la estándar del motor, como la Mac.
+- **Sin comprobar**: que el toque de A llegue al juego en su lugar nuevo, y acostado con toques (la pantalla no gira en el simulador).

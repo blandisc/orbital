@@ -94,7 +94,7 @@ import UniformTypeIdentifiers
         return InsideEngines.standardSkin(console: console)
     }
 
-    var hasArranged: Bool { chosen == Self.arrangedFile }
+    var hasArranged: Bool { chosen == Self.arrangedFile && skins.contains { $0.file.lastPathComponent == Self.arrangedFile } }
 
     /// Guarda la postura acomodada como tu piel y la pone. El texto de vuelta, si no se pudo.
     func saveArranged(_ postura: PielAcomodada.Postura) -> LocalizedStringResource? {
@@ -102,7 +102,9 @@ import UniformTypeIdentifiers
         let target = folder.appendingPathComponent(Self.arrangedFile)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try PielAcomodada.guardar(origen: source, postura: postura, en: target, nombre: "Tuya", identificador: "mx.iracheta.orbital.piel.tuya.\(console)")
+            // Solo la piel de Orbital (o la tuya, que sale de ella) se dibuja desde la estándar; una importada, desde sí misma.
+            let fromOrbital = chosen == nil || hasArranged
+            try PielAcomodada.guardar(origen: source, dibujo: fromOrbital ? InsideEngines.drawingSkin(console: console) : nil, postura: postura, en: target, nombre: "Tuya", identificador: "mx.iracheta.orbital.piel.tuya.\(console)")
         } catch let falla as PielAcomodada.Falla {
             return Self.text(falla)
         } catch {

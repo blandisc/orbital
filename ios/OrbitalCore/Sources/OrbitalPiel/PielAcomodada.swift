@@ -34,9 +34,18 @@ public enum PielAcomodada {
             if !piel.contains(b.marco.integral.insetBy(dx: 0.5, dy: 0.5)) { return .fuera(b.nombre) }
             if postura.juego.contains(where: { $0.intersects(b.marco) }), postura.orientacion == "portrait" { return .sobreJuego(b.nombre) }
             if let fijo = postura.fijo, fijo.insetBy(dx: -8, dy: -8).intersects(b.marco) { return .encima("\(b.nombre) y Orbital") }
-            if let otro = postura.botones[(n + 1)...].first(where: { $0.marco.intersects(b.marco) }) { return .encima("\(b.nombre) y \(otro.nombre)") }
+            if let otro = postura.botones[(n + 1)...].first(where: { seEnciman($0, b) }) { return .encima("\(b.nombre) y \(otro.nombre)") }
         }
         return nil
+    }
+
+    /// Los botones redondos (A, B, X, Y, Start, Select) se comparan como círculos: en la piel del DS, A y B vienen en rombo y
+    /// sus cuadros se tocan aunque los círculos no (11 dic 2026: el editor no dejaba guardar nada en DS).
+    static func seEnciman(_ a: Boton, _ b: Boton) -> Bool {
+        func redondo(_ x: Boton) -> Bool { !["Cruz", "L", "R"].contains(x.nombre) && abs(x.marco.width - x.marco.height) < 2 }
+        guard redondo(a), redondo(b) else { return a.marco.intersects(b.marco) }
+        let d = hypot(a.marco.midX - b.marco.midX, a.marco.midY - b.marco.midY)
+        return d < (a.marco.width + b.marco.width) / 2
     }
 
     // MARK: Leer
@@ -73,7 +82,7 @@ public enum PielAcomodada {
 
     static func consolaDe(_ info: [String: Any]) -> String {
         let tipo = (info["gameTypeIdentifier"] as? String ?? "").lowercased()
-        if tipo.contains("nds") { return "nds" }
+        if tipo.hasSuffix(".ds") || tipo.contains("nds") { return "nds" }   // Delta dice «game.ds»
         if tipo.contains("gbc") || tipo.hasSuffix(".gb") { return "gbc" }
         return "gba"
     }
@@ -82,17 +91,21 @@ public enum PielAcomodada {
 
     /// Arma la piel nueva: la de `origen` con los botones de `postura` donde quedaron, esa postura redibujada y lo demás
     /// igual. Lanza `noCabe` si un botón taparía al botón «Orbital» o quedaría más grande que su toque.
-    public static func guardar(origen: URL, postura: Postura, en salida: URL, nombre: String, identificador: String) throws {
+    /// `dibujo`: la piel estándar del motor de la que salió la de Orbital. Se dibuja desde ella, como el script de la Mac:
+    /// redibujar una piel ya armada la arma dos veces (el botón Orbital ya crecido choca con Start en el DS).
+    public static func guardar(origen: URL, dibujo: URL? = nil, postura: Postura, en salida: URL, nombre: String, identificador: String) throws {
         if let falla = problema(postura) { throw falla }
         var archivos = try Zip.leer(Data(contentsOf: origen))
         guard let datos = archivos["info.json"], var info = try JSONSerialization.jsonObject(with: datos) as? [String: Any],
               var reps = info["representations"] as? [String: Any], var iphone = reps["iphone"] as? [String: Any],
               var pantalla = iphone[postura.pantalla] as? [String: Any], var rep = pantalla[postura.orientacion] as? [String: Any]
         else { throw Falla.sinPostura }
+        if let dibujo, let base = representacion(try PielAcomodada.info(de: dibujo), postura.pantalla, postura.orientacion),
+           (base["items"] as? [[String: Any]])?.count == (rep["items"] as? [[String: Any]])?.count { rep = base }
         var items = rep["items"] as? [[String: Any]] ?? []
-        for b in postura.botones where items.indices.contains(b.id) {
+        for b in postura.botones where items.indices.contains(b.id) && rect(items[b.id]["frame"]) != b.marco.integral {
             items[b.id]["frame"] = dict(b.marco.integral)
-            items[b.id]["extendedEdges"] = nil   // el toque vuelve a crecer desde su lugar nuevo
+            items[b.id]["extendedEdges"] = nil   // solo el que se movió: su toque vuelve a crecer desde el lugar nuevo
         }
         rep["items"] = items
         consola = consolaDe(info)

@@ -47,4 +47,24 @@ final class PielAcomodadaTests: XCTestCase {
         postura.botones[a].marco.origin.x = postura.tamano.width + 10
         XCTAssertEqual(PielAcomodada.problema(postura), .fuera("A"))
     }
+
+    /// Acostado y DS van por el mismo camino: cada postura se lee, se mueve un botón y se guarda sin romper la piel.
+    func testLandscapeAndDSSave() throws {
+        XCTAssertEqual(PielAcomodada.consolaDe(["gameTypeIdentifier": "com.rileytestut.delta.game.ds"]), "nds")
+        let base = gba.deletingLastPathComponent()
+        let estandar = ["Orbital-gba": "GBADeltaCore", "Orbital-nds": "MelonDSDeltaCore"]
+        for (piel, orientacion) in [("Orbital-gba", "landscape"), ("Orbital-nds", "portrait"), ("Orbital-nds", "landscape")] {
+            let dibujo = base.deletingLastPathComponent().appendingPathComponent("\(estandar[piel]!).framework/Standard.deltaskin")
+            let origen = base.appendingPathComponent(piel + ".deltaskin")
+            var postura = try PielAcomodada.postura(try PielAcomodada.info(de: origen), pantalla: "edgeToEdge", orientacion: orientacion)
+            XCTAssertNil(PielAcomodada.problema(postura), "\(piel) \(orientacion) tal cual")
+            let n = postura.botones.firstIndex { $0.nombre == "A" }!
+            postura.botones[n].marco = postura.botones[n].marco.insetBy(dx: 2, dy: 2)
+            let salida = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).deltaskin")
+            defer { try? FileManager.default.removeItem(at: salida) }
+            try PielAcomodada.guardar(origen: origen, dibujo: dibujo, postura: postura, en: salida, nombre: "Tuya", identificador: "x")
+            let otra = try PielAcomodada.postura(try PielAcomodada.info(de: salida), pantalla: "edgeToEdge", orientacion: orientacion)
+            XCTAssertEqual(otra.botones[n].marco, postura.botones[n].marco.integral, "\(piel) \(orientacion)")
+        }
+    }
 }
