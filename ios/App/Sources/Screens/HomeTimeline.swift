@@ -124,7 +124,7 @@ struct ReleaseTimeline: View {
                     // portada (Fernando, 22 nov 2026: «el texto en 3 días se ve muy grande»).
                     .opacity(soon ? DS.Opacity.dimmed : 1)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: titleName(a.series.title, id: a.series.imdb, kind: "series")).recipe(.label).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                    Text(verbatim: titleName(a.series.title, id: a.series.imdb, kind: "series")).recipe(.label).lineLimit(2).fixedSize(horizontal: false, vertical: true)   // en dos renglones: «Only Murders i…» se cortaba a media palabra
                     Text(verbatim: episode).recipe(.caption, color: DS.textMuted).lineLimit(1)
                 }
             }
