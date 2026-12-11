@@ -45,6 +45,16 @@ import OrbitalModels
                     AppEnvironment.shared.ui.titlePanels.values.first?(route, nil)
                 case "close": closeTitle()
                 case "settings": AppEnvironment.shared.ui.openSettings = true
+                case "size" where w.count >= 3:
+                    // `size <ancho> <alto>`: la ventana a ese tamaño, para revisar B5 (ventana angosta y muy ancha).
+                    if let width = Double(w[1]), let height = Double(w[2]),
+                       let scene = AppWindows.keyWindow?.windowScene {
+                        scene.sizeRestrictions?.minimumSize = CGSize(width: min(width, 800), height: min(height, 600))
+                        scene.sizeRestrictions?.maximumSize = CGSize(width: max(width, 4000), height: max(height, 3000))
+                        scene.requestGeometryUpdate(.Mac(systemFrame: CGRect(x: 0, y: 0, width: width, height: height))) { error in
+                            log.notice("size \(error.localizedDescription, privacy: .public)")
+                        }
+                    }
                 case "noguide": AppEnvironment.shared.ui.showingGuide = false
                 case "snap": snap(w.count > 1 ? w[1] : "\(i)")
                 case "scroll": await scroll(by: w.count > 1 ? Double(w[1]) ?? 3000 : 3000, seconds: w.count > 2 ? Double(w[2]) ?? 3 : 3)

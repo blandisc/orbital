@@ -12,9 +12,9 @@ Ajustes › Idiomas. Esta pasada solo revisa la parte B (UX/UI); la parte A (ren
 | B2 Alineación | **Cumple** | Títulos, filas y pósters sobre la misma orilla en las siete pantallas; los botones de fila (calendario, Canales, saga) a la altura del bloque de título. |
 | B3 Jerarquía | **Cumple** | Un botón protagonista por ficha («Ver …»); en Inicio, la portada. |
 | B4 Texto | **Cumple** (tras RF-1) | En la saga de Explorar «Beetlejuice, el Sup…» se cortaba: corregido. Sin mayúsculas gritadas. |
-| B5 Ventana | **Pendiente de medir** | Esta pasada fue solo a 1440; falta revisar 1024 y 3440. |
+| B5 Ventana | **Cumple** (tras RF-3) | Revisado a 1024×700 y 2560×1200 (orden `size` de MacDrive): Inicio, Explorar, Buscar, Biblioteca, ficha y Ajustes sin encimados ni cortes. En ventana ancha, Ajustes dejaba un hueco de ~600 pt entre la lista y la página: corregido. |
 | B6 Ratón y teclado | **Cumple** (por lo visto) | Pestañas con su atajo, realce al pasar el puntero, Esc cierra la ficha. No se repasó cada botón uno por uno. |
-| B7 Estados | **Pendiente** | Demo siempre tiene datos; no se vieron vacío ni error en esta pasada. |
+| B7 Estados | **Cumple a medias** | Biblioteca de una cuenta nueva quedaba sin filas y sin decir nada: ahora trae el aviso de Guardado con «Explorar» (RF-4, sin comprobar en captura). Sin red (`-demo-offline`) las pantallas muestran lo guardado y no avisan; falta revisarlo con calma. |
 | B8 Imágenes | **Cumple** (por lo visto) | Pósters nítidos y con su lugar reservado. |
 | B9 Coherencia | **Cumple** | Encabezado de sección (porqué turquesa + título) igual en todas las pantallas. |
 | B10 Movimiento | **Cumple** (por lo visto) | Sin animaciones de adorno en las pantallas revisadas. |
@@ -30,6 +30,14 @@ botón y la forma de abrir Ajustes.
 - **RF-2 · Ajustes › Idiomas**: la barra «Así se ve» no tenía aire abajo y el grupo siguiente quedaba pegado. Ahora deja
   `DS.Space.s4`. Comprobado en captura.
 
+- **RF-3 · Ajustes en ventana ancha**: la página iba al centro del panel y, a 2560 de ancho, quedaba un hueco grande entre
+  la lista de la izquierda y la página. Ahora la página y su título van junto a la lista y lo que sobra queda a la derecha.
+  Comprobado en captura a 2560 y a 1024. Solo la Mac (iPhone y iPad no usan ese ancho de página).
+- **RF-4 · Biblioteca vacía**: con Trakt conectado y sin Mi lista, Viendo ni Vistas, ahora dice «Aquí vive lo que guardas» con
+  «Explorar». Hecho sin comprobar: la bandera `-demo-empty` no vació la biblioteca de forma pareja entre corridas.
+- **Medición**: MacDrive gana `size <ancho> <alto>` y la compilación de medición abre en demo (antes, en Release, ignoraba las
+  banderas `-demo` y abría con la cuenta de verdad).
+
 ## Defectos abiertos
 
 - En la lista de episodios de la ficha, la miniatura va arriba y el bloque de texto (con estrellas) es más alto, así que
@@ -37,4 +45,7 @@ botón y la forma de abrir Ajustes.
   la próxima crítica.
 - En Inicio, la columna «Hoy» de «Lo nuevo de lo tuyo» asoma cortada en el borde de la tarjeta; es el desplazamiento
   horizontal a propósito, pero conviene confirmar que se entiende.
-- B5 (anchos 1024 y 3440) y B7 (vacío y error) sin revisar.
+- B7: sin red, Inicio, Explorar, Buscar y la ficha muestran lo guardado sin ningún aviso; confirmar si debe salir el aviso
+  «Sin conexión». `-demo-empty` no vacía parejo entre corridas (revisar si el demo guarda algo entre aperturas).
+- B5: en Explorar ancho queda un hueco grande bajo «Lo más popular» antes de «Para esta noche» (puede ser la fila perezosa
+  aún sin cargar); a 3440 no se midió (la pantalla de prueba llega a 2560 de ventana útil).

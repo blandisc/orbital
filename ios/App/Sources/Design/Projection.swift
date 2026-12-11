@@ -526,7 +526,12 @@ private struct ReadableListWidth: ViewModifier {
         Group {
             // El margen de la izquierda no se suma al de la barra lateral (queda el mayor): se le agrega a mano para que
             // la lista quede al centro de lo visible y no cargada a un lado.
-            if margin > 0 {
+            if margin > 0, width != DS.TitleAction.readableWidth {
+                // B5 (11 dic 2026): la página de Ajustes de la Mac junto a su lista, no al centro del panel; en una ventana
+                // muy ancha quedaba un hueco grande entre la lista y la página. Lo que sobra va a la derecha.
+                content.contentMargins(.leading, DS.Space.gutter, for: .scrollContent)
+                    .contentMargins(.trailing, visible - width - DS.Space.gutter, for: .scrollContent)
+            } else if margin > 0 {
                 content.contentMargins(.leading, sidebar + margin, for: .scrollContent)
                     .contentMargins(.trailing, margin, for: .scrollContent)
             } else if width != DS.TitleAction.readableWidth {

@@ -51,6 +51,17 @@ struct LibraryHome: View {
                 }
                 .padding(.horizontal, DS.Space.gutter)
                 if model.traktLinked {
+                    // B7 (11 dic 2026): una cuenta nueva dejaba Biblioteca sin sus tres filas y sin decir nada; ahora dice qué
+                    // va aquí y cómo llenarlo, con el mismo aviso que Guardado.
+                    if ready, board.inList.isEmpty, board.watching.isEmpty, board.watched.isEmpty {
+                        DSEmptyState(symbol: DS.Symbol.save, title: Text("Aquí vive lo que guardas"),
+                                     message: Text("En una ficha, toca Guardar. Lo que guardes, lo que estés viendo y lo que termines aparece aquí, como en la TV."),
+                                     fills: false) {
+                            Button("Explorar") { env.openTab = AppEnvironment.exploreTab }.accessibilityIdentifier("library-empty-explore")
+                        }
+                        .padding(.horizontal, DS.Space.gutter)
+                        .accessibilityElement(children: .contain).accessibilityIdentifier("library-new-account")
+                    }
                     row(Text("Mi lista"), eyebrow: Text("Lo que dejaste pendiente"), tab: .myList, items: board.inList, ready: ready)
                     row(Text("Viendo"), eyebrow: Text("Lo que tienes a medias"), tab: .watching, items: board.watching, ready: ready, progress: true)
                     row(Text("Vistas"), eyebrow: Text("Lo que ya terminaste"), tab: .watched, items: board.watched, ready: ready)

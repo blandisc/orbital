@@ -15,7 +15,7 @@ enum Demo {
     /// medir (`-perf…`, que no inventan datos; se mide en Release). Así una bandera olvidada no puede cambiar la app de verdad.
     static let arguments: [String] = {
         let trial = macTrial ? ["-demo", "-demo-trakt", "-demo-no-idle", "-demo-mute"] : []
-        #if DEBUG
+        #if DEBUG || MAC_DRIVE   // la compilación de medición de la Mac también abre en demo (sin tocar tu cuenta)
         return ProcessInfo.processInfo.arguments + trial
         #else
         return ProcessInfo.processInfo.arguments.filter { $0.hasPrefix("-perf") } + trial
