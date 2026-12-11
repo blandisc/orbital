@@ -334,6 +334,7 @@ extension PlayerScreen {
     func simulateGesture(_ kind: String, model: PlayerModel) {
         switch kind {
         case "brightness": drag.verticalKind = .brightness; drag.indicator = (.brightness, "sun.max.fill", 0.65); drag.indicatorVisible = true
+        case "brightness-max": drag.verticalKind = .brightness; drag.indicator = (.brightness, "sun.max.fill", 1); drag.indicatorVisible = true
         case "volume": drag.verticalKind = .volume; drag.indicator = (.volume, "speaker.wave.2.fill", 0.4); drag.indicatorVisible = true
         case "seek": drag.dragAxis = .horizontal; drag.seekPositionAtDragStart = model.snapshot.position; drag.seekPreview = model.snapshot.position + 80
         case "fastforward": holdFastForward(model)

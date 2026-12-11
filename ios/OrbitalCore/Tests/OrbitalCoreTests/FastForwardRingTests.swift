@@ -133,4 +133,14 @@ final class FastForwardRingTests: XCTestCase {
         let gestos = try String(contentsOf: root.appendingPathComponent("Screens/PlayerScreen+Gestos.swift"), encoding: .utf8)
         XCTAssertTrue(gestos.contains("let floor = kind == .brightness ? -DS.Gesture.extraDimMax : 0"), "el brillo sigue bajando después del mínimo del sistema")
     }
+
+    /// Con el brillo hasta arriba sobre una escena blanca, la columna llena de blanco, su marca y el iPhone se perdían en el
+    /// fondo (Fer, 11 dic 2026): llevan una orilla oscura.
+    func testGestureIndicatorReadsOnAWhiteScene() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("App/Sources")
+        let indicators = try String(contentsOf: root.appendingPathComponent("Design/PlayerIndicators.swift"), encoding: .utf8)
+        XCTAssertTrue(indicators.contains(".strokeBorder(DS.backdropDeep.opacity(DS.Gesture.indicatorRim)"), "la columna lleva orilla oscura")
+        XCTAssertTrue(indicators.contains(".shadow(color: DS.backdropDeep.opacity(DS.Gesture.floorMarkHalo)"), "la marca del mínimo lleva orilla oscura")
+    }
 }

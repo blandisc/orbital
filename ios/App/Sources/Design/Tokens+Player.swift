@@ -43,6 +43,11 @@ extension DS {
         static let indicatorBarHeight: CGFloat = 120
         /// El indicador de brillo y volumen (11 dic 2026): una columna de vidrio de este ancho y esta curva.
         static let indicatorWidth: CGFloat = 40, indicatorRadius: CGFloat = DS.Radius.sheet
+        /// Su orilla oscura: lo que la despega de una escena blanca con el brillo hasta arriba (la columna llena de blanco
+        /// se perdía en el fondo; 11 dic 2026).
+        static let indicatorRim: Double = 0.45
+        /// La marca del mínimo y su iPhone son finos: su orilla oscura va más marcada para leerse sobre blanco.
+        static let floorMarkHalo: Double = 0.85
         /// El control de volumen del sistema, escondido (solo para que iOS no enseñe su propio aviso): este tamaño.
         static let hiddenVolumeSize: CGFloat = 4
         /// Dónde queda el mínimo del brillo del iPhone en la columna (lo de abajo es el oscuro extra de Orbital) y qué tan

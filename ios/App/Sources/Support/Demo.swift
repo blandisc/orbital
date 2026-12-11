@@ -278,7 +278,7 @@ enum Demo {
     }()
     /// `-demo-repisa oscar`: abre Colecciones en esa colección (oscar, palm, criterion, top250…).
     static var repisa: String? { value(after: "-demo-repisa") }
-    /// `-demo-gesture brightness|volume|seek|fastforward|fastforward-locked`: simula el gesto a medio camino
+    /// `-demo-gesture brightness|brightness-max|volume|seek|fastforward|fastforward-locked`: simula el gesto a medio camino
     /// (sin tocar la pantalla), para capturar su indicador en el simulador. `fastforward-locked` deja el ×2 fijo.
     static var gesture: String? { value(after: "-demo-gesture") }
     /// `-demo-console`: simula que tu Orbital de mentira sí contesta «Para ti» (con una lista de ejemplo con puesto),

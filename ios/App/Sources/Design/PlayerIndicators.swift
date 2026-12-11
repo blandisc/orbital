@@ -59,6 +59,11 @@ struct DSGestureIndicator: View {
         .frame(width: width, height: barHeight)
         .clipShape(RoundedRectangle(cornerRadius: DS.Gesture.indicatorRadius, style: .continuous))
         .glassEffect(.regular.tint(DS.scrimStrong), in: RoundedRectangle(cornerRadius: DS.Gesture.indicatorRadius, style: .continuous))
+        // Una orilla oscura: con el brillo hasta arriba sobre una escena blanca, la columna llena no se perdía en el fondo.
+        .overlay {
+            RoundedRectangle(cornerRadius: DS.Gesture.indicatorRadius, style: .continuous)
+                .strokeBorder(DS.backdropDeep.opacity(DS.Gesture.indicatorRim), lineWidth: DS.Stroke.regular)
+        }
         .overlay(alignment: .bottom) {
             // La marca del mínimo del iPhone, con su dibujito afuera, hacia el centro de la pantalla.
             if kind == .brightness {
@@ -72,6 +77,8 @@ struct DSGestureIndicator: View {
                         .scaleEffect(extraDark && !reduceMotion ? DS.Gesture.floorMarkPop : 1)
                 }
                 .frame(height: DS.Gesture.floorMarkThickness)   // la marca mide su grosor: el iPhone sobresale sin moverla
+                // La misma orilla oscura: sobre una escena blanca, la marca y el iPhone se borraban.
+                .shadow(color: DS.backdropDeep.opacity(DS.Gesture.floorMarkHalo), radius: DS.Stroke.selected)
                 .offset(y: -barHeight * floor + DS.Gesture.floorMarkThickness / 2)
             }
         }
