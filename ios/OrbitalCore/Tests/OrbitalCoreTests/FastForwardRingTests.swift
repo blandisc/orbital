@@ -100,6 +100,18 @@ final class FastForwardRingTests: XCTestCase {
         XCTAssertTrue(indicators.contains("box.size.height + (box.size.width - box.size.height) * level"), "el líquido nace como círculo")
         XCTAssertTrue(indicators.contains(".opacity(min(1, level / DS.PlayerPanel.speedLiquidFadeIn))"), "el líquido aparece con fundido")
         XCTAssertFalse(tokens.contains(".replace.downUp"), "el candado no se encoge al cerrarse")
+        // Fija, la cápsula se ciñe al candado (sin aire de sobra a la derecha).
+        XCTAssertTrue(indicators.contains(".frame(width: showsLock ? 0 : nil, alignment: .leading)"), "la ola no ocupa lugar si está fija")
+        // Apareció ya fija: el candado no vuelve a caer como si se fijara.
+        XCTAssertTrue(indicators.contains("arrives: !(bornLocked ?? locked)"), "el candado no cae si ya estaba fijo")
+        // Al soltar, el aviso se va con su salida (la animación vive junto al `if`, no en quien cambia el estado).
+        let screen = try String(contentsOf: root.appendingPathComponent("Screens/PlayerScreen.swift"), encoding: .utf8)
+        XCTAssertTrue(screen.contains("value: speedPillVisible)"), "el aviso se desvanece al irse")
+        // Al quitar el candado no se vuelve a llenar un instante: primero el candado, luego deja de vaciarse.
+        let rapido = try String(contentsOf: root.appendingPathComponent("Screens/PlayerScreen+Rapido.swift"), encoding: .utf8)
+        XCTAssertFalse(rapido.contains("drag.fastForwardDrains = false\n            withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = false }"),
+                       "no se deja de vaciar antes de quitar el candado")
+        XCTAssertEqual(rapido.components(separatedBy: "{ drag.fastForwardLocked = false }\n            drag.fastForwardDrains = false").count - 1, 2)
     }
 
     /// Brillo por debajo del mínimo del iPhone (Fernando, 11 dic 2026: «demostrarlo de manera gráfica»): la columna marca el

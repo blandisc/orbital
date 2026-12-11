@@ -265,7 +265,10 @@ struct PlayerScreen: View {
             // ±10 en las orillas del video, con o sin controles (sin ellos, solo mientras dura el salto del doble toque).
             if model.phase != .preparing, !padlock.locked, !failed(model), !dockState.subtitleDock || dockPinned, ipod == nil { skipLayer(model, shown: controlsShown && !seekingByHand).opacity(seekingByHand && skipChain == nil ? 0 : 1) }
             // El aviso del ×2, arriba sobre la imagen (PO-A): encima de los controles.
-            if speedPillVisible { speedPill.transition(speedPillTransition) }
+            // Con su animación aquí mismo: el cambio llega del reconocedor del dedo y, sin ella, al soltar el aviso se quitaba de
+            // un cuadro a otro sin su salida (crítica del 11 dic).
+            ZStack { if speedPillVisible { speedPill.transition(speedPillTransition) } }
+                .animation(speedPillVisible ? DS.Motion.speedAppear(reduceMotion) : DS.Motion.fast(reduceMotion), value: speedPillVisible)
             // El iPod no se esconde (es el aparato): con la pantalla bloqueada se ve pero no se toca.
             if let face = ipod, !failed(model) { ipodChrome(model, face: face).transition(.opacity) }
             if (controlsShown || (ipod != nil && !padlock.locked)) && moreOpen { moreLayer(model) }

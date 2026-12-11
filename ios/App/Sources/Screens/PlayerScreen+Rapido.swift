@@ -27,7 +27,7 @@ extension PlayerScreen {
             let frame = speedPillFrame(in: geo)
             // Tocar el aviso lo quita siempre: si tu dedo está en el aviso, ya no está manteniendo el video (antes, cuando iOS
             // cancelaba el toque en vez de soltarlo, el ×2 creía que seguías manteniendo y el aviso no respondía).
-            Button { drag.fastForwardHolding = false; endFastForward(holder.model, force: true) } label: {
+            Button { withAnimation(DS.Motion.fast(reduceMotion)) { drag.fastForwardHolding = false }; endFastForward(holder.model, force: true) } label: {
                 DSSpeedPill(locked: drag.fastForwardLocked, progress: fastForwardProgress, holding: drag.fastForwardHolding,
                             unlocking: drag.fastForwardHolding && drag.fastForwardDrains)
             }
@@ -144,8 +144,9 @@ extension PlayerScreen {
         drag.fastForwardLockTask = Task {
             do { try await Task.sleep(for: .seconds(DS.Timing.fastForwardUnlockAfter)) } catch { return }   // soltaste antes
             guard drag.fastForwardHolding, drag.fastForwardLocked else { return }
-            drag.fastForwardDrains = false
+            // Primero se quita el candado y luego deja de vaciarse: al revés, un instante el aviso volvía a estar lleno (11 dic).
             withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = false }
+            drag.fastForwardDrains = false
             drag.fastForwardMoveStart = drag.fastForwardLastMove   // para volver a fijarlo hay que mover desde aquí
             AccessibilityNotification.Announcement("Velocidad 2×, sin fijar").post()
         }
@@ -168,8 +169,8 @@ extension PlayerScreen {
             withAnimation(nil) { fastForwardProgress = share }
         case .unlock:
             fastForwardProgress = 0
-            drag.fastForwardDrains = false
             withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = false }
+            drag.fastForwardDrains = false   // después del candado (si no, un instante se ve lleno)
             drag.fastForwardMoveStart = translationY   // para volver a fijarlo hay que mover desde aquí
             AccessibilityNotification.Announcement("Velocidad 2×, sin fijar").post()
         case nil: break
@@ -180,7 +181,9 @@ extension PlayerScreen {
     func releaseFastForward(_ model: PlayerModel) {
         let wasHolding = drag.fastForwardHolding
         speedLog("release holding=\(wasHolding) locked=\(drag.fastForwardLocked)")
-        drag.fastForwardHolding = false
+        // Con animación: soltar es lo que quita el aviso (sin controles ni «se queda»), y sin ella se iba de un cuadro a otro
+        // sin desvanecerse (crítica del 11 dic).
+        withAnimation(DS.Motion.fast(reduceMotion)) { drag.fastForwardHolding = false }
         drag.fastForwardDrains = false
         drag.fastForwardOwnsTouch = false
         drag.fastForwardLockTask?.cancel()

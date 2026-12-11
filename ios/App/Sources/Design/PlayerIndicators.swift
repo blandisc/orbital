@@ -204,6 +204,8 @@ struct DSSpeedPill: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// El número rueda de «1×» a «2×» al aparecer.
     @State private var shown = false
+    /// Apareció ya fijo (pusiste el dedo para quitarlo): el candado ya estaba ahí, no cae otra vez como si se fijara.
+    @State private var bornLocked: Bool?
 
     /// Lo lleno: todo cuando quedó fijo; si no, lo que lleva el dedo (o lo que queda al vaciarse).
     private var level: Double { locked && !unlocking ? 1 : min(1, max(0, progress)) }
@@ -219,12 +221,15 @@ struct DSSpeedPill: View {
             // al quitarlo, el candado se abre y se va, y la ola vuelve.
             ZStack(alignment: .leading) {
                 // La ola se va rápido y el candado entra hasta que ya se fue: antes los dos se enciman un instante (crítica del 11 dic).
+                // Fija, la ola deja de ocupar lugar y la cápsula se ciñe al candado: si no, sobraba aire a la derecha (11 dic).
                 SpeedChevrons(running: !showsLock)
                     .opacity(showsLock ? 0 : 1)
                     .scaleEffect(showsLock ? DS.PlayerPanel.speedLockBirth : 1, anchor: .leading)
-                    .animation(DS.Motion.fast(reduceMotion), value: showsLock)
+                    .frame(width: showsLock ? 0 : nil, alignment: .leading)
+                    // Al quitar el candado, la ola vuelve cuando él ya se fue (tampoco se enciman de regreso).
+                    .animation(showsLock ? DS.Motion.fast(reduceMotion) : DS.Motion.fast(reduceMotion)?.delay(DesignTokens.Motion.fast), value: showsLock)
                 if showsLock {
-                    SpeedLock(unlocking: unlocking)
+                    SpeedLock(unlocking: unlocking, arrives: !(bornLocked ?? locked))
                         .transition(.asymmetric(insertion: (reduceMotion ? AnyTransition.opacity : .scale(scale: DS.PlayerPanel.speedLockBirth, anchor: .leading).combined(with: .opacity))
                                                     .animation(DS.Motion.speedMorph(reduceMotion)?.delay(DesignTokens.Motion.fast)),
                                                 removal: AnyTransition.opacity.animation(DS.Motion.fast(reduceMotion))))
@@ -252,9 +257,13 @@ struct DSSpeedPill: View {
             .clipShape(Capsule())
         }
         .glassEffect(.regular.tint(DS.scrimStrong).interactive(locked && !holding), in: Capsule())
+        // El vidrio se desvanece al irse: con la transición de siempre se quitaba de un cuadro a otro (crítica del 11 dic).
+        .glassEffectTransition(.materialize)
         .animation(DS.Motion.speedMorph(reduceMotion), value: locked)
         .animation(DS.Motion.speedMorph(reduceMotion), value: unlocking)
         .environment(\.colorScheme, .dark)   // vidrio oscuro siempre: sobre una escena clara el blanco se perdía (crítica del 3 dic)
+        .onAppear { if bornLocked == nil { bornLocked = locked } }
+        .onChange(of: locked) { if !locked { bornLocked = false } }   // ya se quitó: si se vuelve a fijar, el candado cae
         .task {
             // Ya iba fijo (pusiste el dedo para quitarlo): no hay de dónde rodar, ya estaba en 2×.
             guard !reduceMotion, !shown, !locked else { shown = true; return }
@@ -316,6 +325,8 @@ struct SpeedChevron: Shape {
 /// Con «Reducir movimiento», solo cambia el símbolo con un fundido.
 struct SpeedLock: View {
     var unlocking: Bool
+    /// Cae y se cierra (se acaba de fijar). En `false` ya estaba fijo al aparecer el aviso: se queda cerrado en su lugar.
+    var arrives = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var closed = false
     @State private var landing = 0
@@ -323,10 +334,10 @@ struct SpeedLock: View {
     struct Pose { var scaleX: CGFloat = 1, scaleY: CGFloat = 1, y: CGFloat = 0, tilt: Double = 0, opacity: Double = 1 }
 
     var body: some View {
-        Image(systemName: unlocking || !closed ? "lock.open.fill" : "lock.fill")
+        Image(systemName: unlocking || (arrives && !closed) ? "lock.open.fill" : "lock.fill")
             .font(DS.TextRecipe.label.font).foregroundStyle(DS.live)
             .contentTransition(DS.Motion.lockSymbol(reduceMotion))   // sin encogerse: el golpe lo da el aplastado
-            .keyframeAnimator(initialValue: Pose(scaleX: SpeedLockKeys.birth, scaleY: SpeedLockKeys.birth, y: -SpeedLockKeys.drop, opacity: 0), trigger: landing) { content, pose in
+            .keyframeAnimator(initialValue: arrives ? Pose(scaleX: SpeedLockKeys.birth, scaleY: SpeedLockKeys.birth, y: -SpeedLockKeys.drop, opacity: 0) : Pose(), trigger: landing) { content, pose in
                 content.scaleEffect(x: pose.scaleX, y: pose.scaleY, anchor: .bottom).offset(y: pose.y)
                     .rotationEffect(.degrees(pose.tilt), anchor: .bottom).opacity(pose.opacity)
             } keyframes: { _ in
@@ -349,6 +360,7 @@ struct SpeedLock: View {
             }
             .animation(DS.Motion.lockOpen(reduceMotion), value: unlocking)
             .task {
+                guard arrives else { closed = true; if unlocking { landing += 1 }; return }   // ya estaba fijo: no cae; si ya lo estás quitando, gira la llave
                 landing += 1
                 // El arco se cierra justo cuando el candado toca fondo (el golpe); con «Reducir movimiento», enseguida.
                 if !reduceMotion, !unlocking { _ = await Task.nap(for: .seconds(SpeedLockKeys.fall)) }
