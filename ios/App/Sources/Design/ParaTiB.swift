@@ -277,11 +277,13 @@ struct MosaicCover: View {
     /// MT4-A: con columnas del ancho del mosaico, una vuelta cubre todo el alto del muro; si no, al abrirse se veía la misma
     /// tira repetida abajo (un segundo mosaico igual al de arriba; Fernando, 25 nov 2026).
     private var rows: Int {
-        if matchedWidth != nil { return Int((DS.ParaTiB.coverWallHeight / (columnWidth / DS.Poster.aspect + DS.Space.s2)).rounded(.up)) + 1 }
+        if matchedWidth != nil { return Int((DS.ParaTiB.coverWallHeight / (rowHeight + DS.Space.s2)).rounded(.up)) + 1 }
         return Int((Double(DS.ParaTiB.coverRows) / Double(widen)).rounded(.up))
     }
     private var columnWidth: CGFloat { Self.columnWidth * widen }
-    private var loop: CGFloat { (columnWidth / DS.Poster.aspect + DS.Space.s2) * CGFloat(rows) }
+    /// MT4-A: con columnas del mosaico, el alto de cada póster es el del mosaico (entero, `MosaicFace.height`).
+    private var rowHeight: CGFloat { matchedWidth != nil ? MosaicFace.height(width: columnWidth) : columnWidth / DS.Poster.aspect }
+    private var loop: CGFloat { (rowHeight + DS.Space.s2) * CGFloat(rows) }
 
     private var still: Bool {
         #if DEBUG
@@ -303,10 +305,18 @@ struct MosaicCover: View {
     private func strip(_ posters: [String]) -> some View {
         VStack(spacing: DS.Space.s2) {
             ForEach(0..<(posters.count * 2), id: \.self) { i in
-                PosterView(url: posters[i % posters.count], title: "", maxPoints: matchedWidth != nil ? DS.Image.mosaic : DS.Image.mosaic * widen, decorative: true)   // MT4-A: la misma imagen que el mosaico (sin volver a cargarla).frame(width: columnWidth)
+                if matchedWidth != nil {
+                    // MT4-A: en la puerta, la misma pieza del mosaico (esquinas, orilla, recorte y hueco sin arte): al cambiar
+                    // no cambia nada.
+                    MosaicFace(url: posters[i % posters.count], title: "").frame(width: columnWidth, height: rowHeight)
+                } else {
+                    PosterView(url: posters[i % posters.count], title: "", maxPoints: DS.Image.mosaic * widen, decorative: true)
+                }
             }
         }
-        .frame(width: columnWidth, alignment: .top)
+        // Del alto exacto de la vuelta doble y pegada arriba: más corta, el controlador que la aloja la centraba y quedaba
+        // unos puntos más abajo de donde el mosaico la esperaba (al cambiar, brincaba; Fer, 11 dic 2026).
+        .frame(width: columnWidth, height: loop * 2, alignment: .top)
     }
 
     /// Las orillas: arriba sube mucho más que la pantalla (al jalar para actualizar siguen los pósters, Fernando, 31 oct
@@ -314,9 +324,11 @@ struct MosaicCover: View {
     /// hasta perderse bajo los círculos.
     private var fade: some View {
         let up = DS.ParaTiB.coverBleedUp, total = up + DS.ParaTiB.coverHeight + DS.ParaTiB.coverBleedDown
+        // Abierta, arriba tampoco se oscurece: el mosaico va a pantalla completa, sin barra encima (Fer, 11 dic 2026).
+        let underBar = DS.ParaTiB.coverUnderBar + (1 - DS.ParaTiB.coverUnderBar) * Double(reach)
         return LinearGradient(stops: [
-            .init(color: .black.opacity(DS.ParaTiB.coverUnderBar), location: 0),
-            .init(color: .black.opacity(DS.ParaTiB.coverUnderBar), location: (up - DS.ParaTiB.coverTitleZone) / total),
+            .init(color: .black.opacity(underBar), location: 0),
+            .init(color: .black.opacity(underBar), location: (up - DS.ParaTiB.coverTitleZone) / total),
             .init(color: .black, location: up / total),
             .init(color: .black, location: (up + DS.ParaTiB.coverHeight * DS.ParaTiB.coverBaseAt) / total),
             // MT4-A: abierta, abajo ya no se apaga: los pósters de abajo son los del mosaico (antes se veían oscuros, un
@@ -331,7 +343,10 @@ struct MosaicCover: View {
         GeometryReader { g in
             let box = g.frame(in: .global)
             let top = max(0, MosaicHandoff.mosaicTop - box.minY)
-            let fade = (WindowMetrics.column.height - MosaicHandoff.mosaicTop) * DesignTokens.Opacity.hairline * 0.7
+            let tall = WindowMetrics.column.height - MosaicHandoff.mosaicTop
+            let fade = tall * DesignTokens.Opacity.hairline * 0.7
+            // Abajo, el mismo desvanecido que el mosaico al pie de la pantalla (antes el muro seguía claro y el mosaico no).
+            let foot = tall * DesignTokens.Opacity.hairline, bottom = WindowMetrics.column.height - box.minY
             let hidden = Color.black.opacity(Double(1 - reach))
             // MT4-A: las columnas del muro que caen fuera del mosaico (en las orillas) se apagan al abrirse; si no, quedaban
             // detrás como un segundo mosaico (Fernando, 25 nov 2026).
@@ -340,7 +355,9 @@ struct MosaicCover: View {
             VStack(spacing: 0) {
                 hidden.frame(height: top)
                 LinearGradient(colors: [hidden, .black], startPoint: .top, endPoint: .bottom).frame(height: fade)
-                Color.black
+                Color.black.frame(height: max(0, bottom - top - fade - foot))
+                LinearGradient(colors: [.black, hidden], startPoint: .top, endPoint: .bottom).frame(height: foot)
+                hidden
             }
             .mask {
                 HStack(spacing: 0) {
@@ -561,7 +578,7 @@ struct MosaicHandoff {
     let pitch: CGFloat
     @MainActor static var live: [WeakDrift] = []
     /// Dónde empieza el mosaico en la pantalla (lo dice el mosaico al aparecer; antes, lo de un iPhone con isla).
-    @MainActor static var mosaicTop: CGFloat = 124
+    @MainActor static var mosaicTop: CGFloat = 0   // en el iPhone el mosaico va a pantalla completa
     @MainActor private static var pending: MosaicHandoff?
 
     /// Mide cada columna en pantalla (con lo que lleva bajado su deriva) justo antes de cambiar al mosaico.
@@ -571,8 +588,11 @@ struct MosaicHandoff {
         for weak in live {
             guard let view = weak.view, view.window != nil, !view.key.isEmpty else { continue }
             let rect = view.convert(view.bounds, to: nil)
+            // Dónde quedó de verdad la tira (su marco ya con lo que bajó): no solo su traslado. Quieta (-demo-no-idle, «Reducir
+            // movimiento»), el traslado guardado no es lo que se ve y el mosaico arrancaba cuatro filas más abajo, con otros
+            // pósters (Fer, 11 dic 2026: «que no se note»).
             let layer = view.host.view.layer
-            let drift = (layer.presentation() ?? layer).transform.m42
+            let drift = (layer.presentation() ?? layer).frame.minY
             out.append(Column(minX: rect.minX, width: rect.width, firstTop: rect.minY + drift, posters: view.key, fall: view.fall))
             pitch = rect.width / DS.Poster.aspect + DS.Space.s2
         }

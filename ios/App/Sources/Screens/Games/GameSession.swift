@@ -40,6 +40,7 @@ import SwiftUI
     func play(_ game: GameItem, inside: Bool = true) {
         let open = Open(game: game, inside: inside)
         PlayedHere.mark(game.id)   // «Seguir jugando» lo cuenta aunque la app de consola no deje fecha (Pikmin en iCube, 8 dic 2026)
+        HomeGamesStore.shared.repick()   // y sube al frente de «Seguir jugando» en Inicio desde ya
         if UserDefaults.standard.bool(forKey: Self.firstTimeKey) { self.open = open } else { firstTime = open }
     }
 
@@ -54,6 +55,7 @@ import SwiftUI
     func finished(_ how: GameExit?, game: GameItem, env: AppEnvironment) {
         open = nil
         closes += 1
+        Task { await GameStates.shared.refresh(); HomeGamesStore.shared.repick() }   // la fecha de la partida que acabas de guardar
         guard let how else { return }
         switch how {
         case .crashed: crashed = game

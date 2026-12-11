@@ -23,6 +23,8 @@ final class AppUI {
     /// Lo que flota sobre la barra de pestañas en la pantalla de ahora (el pie del mosaico): los avisos suben eso para
     /// no taparlo.
     var noticeLift: CGFloat = 0
+    /// Explorar con el mosaico a pantalla completa en el iPhone: sin barra de pestañas (solo «atrás»).
+    var mosaicFullScreen = false
     /// Hasta dónde llega lo de abajo de la pestaña de ahora (la barra de pestañas y el accesorio «Viendo en la TV» o «Jugando
     /// en la consola»), medido desde la orilla de abajo de la ventana. 0 antes de medir.
     var barsTop: CGFloat = 0

@@ -218,16 +218,19 @@ struct Mosaic: View {
                 plan.append(([], 0)); continue
             }
             shifts.append(wall.minX - x)
+            // El paso entre filas con el ancho exacto de la columna y el alto entero de sus piezas (el muro usa el mismo): el que
+            // se mide en pantalla viene redondeado a píxeles (106,33 en vez de 106,5) y cada fila se corría; arriba brincaba 1 pt.
+            let pitch = MosaicFace.height(width: CGFloat(f.width)) + DS.Space.s2
             // La primera fila que todavía se ve (su orilla de abajo debajo del borde de arriba del mosaico).
-            let k0 = max(0, Int(((top - wall.firstTop) / handoff.pitch).rounded(.down)))
-            let rows = Int((height / handoff.pitch).rounded(.up)) + 1
+            let k0 = max(0, Int(((top - wall.firstTop) / pitch).rounded(.down)))
+            let rows = Int((height / pitch).rounded(.up)) + 1
             var seeds: [Suggestion] = []
             for k in k0..<(k0 + rows) {
                 guard let s = byPoster[wall.posters[k % wall.posters.count]], !seeds.contains(where: { $0.imdb == s.imdb }) else { break }
                 seeds.append(s)
             }
             guard !seeds.isEmpty else { plan.append(([], 0)); continue }
-            plan.append((seeds, Double(top - (wall.firstTop + CGFloat(k0) * handoff.pitch))))
+            plan.append((seeds, Double(top - (wall.firstTop + CGFloat(k0) * pitch))))
         }
         guard plan.contains(where: { !$0.items.isEmpty }) else { return }
         runtime.seed(plan)
@@ -380,12 +383,7 @@ private struct MosaicTileCell: View {
     /// iPhone: todas las piezas son su póster, del mismo tamaño; la enfocada solo lleva su anillo (su información va bajo
     /// el mosaico, en `MosaicCaption`).
     private var poster: some View {
-        PosterView(url: tile.item.poster, title: titleName(tile.item.title, id: tile.item.imdb, kind: tile.item.kind), aspect: nil, bleed: true, maxPoints: DS.Image.mosaic)
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                    .strokeBorder(focused ? DS.text : DS.hairline, lineWidth: focused ? DS.Size.focusRing : DS.Size.hairline)
-            }
+        MosaicFace(url: tile.item.poster, title: titleName(tile.item.title, id: tile.item.imdb, kind: tile.item.kind), focused: focused)
     }
 
     /// La TV (y el iPad si se vuelve a pedir): la enfocada crece y lleva su etiqueta, logo y dato encima.
@@ -425,5 +423,26 @@ private struct MosaicTileCell: View {
             // Sin enfoque, solo el glifo con una sombra suave (con 20 piezas a la vista una caja en cada una domina).
             .background { if focused { Circle().fill(DS.primary) } }
             .shadow(DS.Elevation.low.color(focused ? .clear : DS.scrim))
+    }
+}
+
+/// La cara de una pieza del mosaico: el póster con sus esquinas y su orilla. El muro de Explorar, al abrirse la puerta, pinta sus
+/// pósters con esta misma pieza: así, al cambiar al mosaico, nada cambia (esquinas, orilla, recorte, el hueco sin arte; Fer,
+/// 11 dic 2026: «quiero que el cambio no se note nada»).
+struct MosaicFace: View {
+    let url: String?
+    let title: String
+    var focused = false
+
+    /// El alto de una pieza de este ancho: entero, como lo acomoda el mosaico (`MosaicGeometry.tileHeight`).
+    static func height(width: CGFloat) -> CGFloat { (width / DS.Poster.aspect).rounded() }
+
+    var body: some View {
+        PosterView(url: url, title: title, aspect: nil, bleed: true, maxPoints: DS.Image.mosaic)
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
+                    .strokeBorder(focused ? DS.text : DS.hairline, lineWidth: focused ? DS.Size.focusRing : DS.Size.hairline)
+            }
     }
 }

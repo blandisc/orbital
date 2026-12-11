@@ -523,16 +523,25 @@ struct HomeGamesSection: View {
 
     private init() {
         if Demo.has("-demo-games") { games = Self.demoGames(); return }
-        if let data = UserDefaults.standard.data(forKey: Self.libraryKey),
-           let library = try? JSONDecoder().decode([OrbitalRemote.LibraryGame].self, from: data) {
-            games = Self.pick(library)
-        }
+        repick()
+    }
+
+    /// Vuelve a escoger con la biblioteca guardada y lo que este iPhone ya sabe (cuándo abriste cada juego, la fecha de tu
+    /// partida). Lo llaman al abrir o cerrar un juego y cuando la TV no contesta: antes la fila solo cambiaba si la TV
+    /// respondía y si la app pasaba al fondo, y lo jugado dentro de Orbital o lejos de la TV no salía (Fer, 11 dic 2026).
+    func repick() {
+        guard !Demo.has("-demo-games"), let data = UserDefaults.standard.data(forKey: Self.libraryKey),
+              let library = try? JSONDecoder().decode([OrbitalRemote.LibraryGame].self, from: data) else { return }
+        let fresh = Self.pick(library)
+        if fresh != games { games = fresh }
     }
 
     func load(_ orbital: OrbitalRemote) async {
         if Demo.has("-demo-games") { games = Self.demoGames(); return }
         guard orbital.isConfigured, let library = try? await orbital.games() else {
-            return   // sin la TV: se queda lo de antes
+            await GameStates.shared.refresh()
+            repick()   // sin la TV: la biblioteca de la última vez, con las fechas de este iPhone al día
+            return
         }
         if let data = try? JSONEncoder().encode(library) { UserDefaults.standard.set(data, forKey: Self.libraryKey) }
         await GameStates.shared.refresh()
