@@ -28,3 +28,11 @@ extension DesignRulesTests {
         XCTAssertTrue(title.contains(".frame(height: DS.TitleFade.tabBar)"), "el desvanecido de la ficha sobre la barra")
     }
 }
+
+extension DesignRulesTests {
+    /// El nombre de la temporada de ahora se achica antes de cortarse («Navid…», 11 dic 2026).
+    func testSeasonNameShrinksBeforeItCuts() throws {
+        let c = try XCTUnwrap(try sources(["Design"]).first { $0.name == "Collections.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(c.contains(".minimumScaleFactor(DS.ParaTiB.seasonNameShrink)"))
+    }
+}

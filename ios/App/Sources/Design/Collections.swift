@@ -507,7 +507,7 @@ struct SeasonFeature: View {
                 // Toda la tarjeta abre la colección, sin cápsula «Ver la colección» (H3) y sin flecha: la temporada de ahora es la
                 // portada de la sección, no una fila (Fernando, 2 nov 2026).
                 // Un nombre de una palabra va en un renglón y se achica (antes «Navi-dad», partido con guion); de varias, hasta dos.
-                Text(verbatim: name).recipe(.display).lineLimit(name.contains(" ") ? 2 : 1).minimumScaleFactor(DS.Size.titleShrink)
+                Text(verbatim: name).recipe(.display).lineLimit(name.contains(" ") ? 2 : 1).minimumScaleFactor(DS.ParaTiB.seasonNameShrink)
                 Text(verbatim: blurb).recipe(.secondary, color: DS.textMuted).lineLimit(2)
             }
             .fixedSize(horizontal: false, vertical: true)

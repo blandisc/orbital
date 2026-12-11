@@ -89,6 +89,9 @@ extension DS {
     enum TitleFade { static let tabBar: CGFloat = 140 }
 
     enum ParaTiB {
+        /// La temporada de ahora: un nombre de una palabra en `display` se achica hasta aquí antes de cortarse («Navid…» en el
+        /// iPhone 17 Pro, 11 dic 2026).
+        static let seasonNameShrink: CGFloat = 0.6
         /// UX1-B (Fer, 11 dic 2026): alto de la sombra arriba del muro de Explorar, para que el título y los botones se lean
         /// sobre pósters claros.
         static let topScrim: CGFloat = 230
