@@ -194,6 +194,11 @@ extension DS {
         static let launchReveal: Duration = .seconds(DesignTokens.Motion.tint)
         static let launchRevealScale: CGFloat = 1.06, launchRevealOrbitScale: CGFloat = 1.18
         static let launchFlashOpacity = 0.22
+        /// La entrada al juego (11 dic 2026, Fer: «superpule las animaciones de entrada y salida»): el juego aparece en el
+        /// negro del telón y se asienta desde un poco más grande; al volver a Orbital, se aleja un poco y se funde a negro.
+        static let enterFromScale: CGFloat = 1.04, leaveToScale: CGFloat = 0.94
+        /// El color de la pausa: un resplandor del color del juego arriba de la tarjeta, sin tapar la lectura.
+        static let pauseGlow = 0.4
         /// El destello llega a lo más en este rato y luego se apaga.
         static let launchFlashPeak: Duration = .milliseconds(240)
         /// Al volver de jugar: cada cuánto se revisa si tu avance ya llegó a la TV y hasta cuándo.

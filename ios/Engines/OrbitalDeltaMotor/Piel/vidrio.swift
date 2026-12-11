@@ -34,6 +34,9 @@ struct Vidrio {
     /// El color del botón en la consola de verdad (Fer, 8 dic 2026: «pon los colores que tenía la consola en los botones»):
     /// A verde y B roja en GameCube, A B X Y de colores en Xbox, A y B magenta en Game Boy… nil = vidrio sin color.
     var tinte: UInt32? = nil
+    /// El color ahumado de las piezas sin color propio (la cruz, L y R, Start y Select): vidrio teñido con el tono de la
+    /// consola en vez de gris (Fer, 11 dic 2026: «los sigo viendo crudos… ponles color»). nil = vidrio blanco.
+    var veladura: UInt32? = nil
 
     // Medidas del vidrio (alfas sobre papel). Apretado sube todo; sobre el juego, un poco más de cuerpo para leerse.
     /// Para piezas que piden su propio cuerpo (el pozo de la palanca, casi vacío).
@@ -51,6 +54,8 @@ struct Vidrio {
     /// Cuánto color lleva el cuerpo de un botón con tinte: se lee como el botón de la consola sin dejar de ser vidrio.
     var colorArriba: CGFloat { presionado ? 0.97 : (sobreJuego ? 0.88 : 0.84) }
     var colorAbajo: CGFloat { presionado ? 0.84 : (sobreJuego ? 0.72 : 0.68) }
+    var veladuraArriba: CGFloat { presionado ? 0.78 : (sobreJuego ? 0.5 : 0.52) }
+    var veladuraAbajo: CGFloat { presionado ? 0.55 : (sobreJuego ? 0.28 : 0.26) }
     /// La letra de un botón de color va más gruesa: delgada, sobre el gris o el amarillo, se veía rota (revisión del 8 dic).
     var peso: FuenteDePiel.Weight { tinte == nil ? .semibold : .bold }
     var letraTenue: CGColor { rgb(papel, presionado ? 0.9 : 0.62) }
@@ -78,6 +83,15 @@ func esClaro(_ hex: UInt32) -> Bool {
     return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62
 }
 
+/// Un color mezclado con blanco (t > 0) o con negro (t < 0).
+func mezclar(_ hex: UInt32, _ t: CGFloat) -> UInt32 {
+    func c(_ v: UInt32) -> UInt32 {
+        let x = CGFloat(v)
+        return UInt32(max(0, min(255, (t >= 0 ? x + (255 - x) * t : x * (1 + t)).rounded())))
+    }
+    return c(hex >> 16 & 0xff) << 16 | c(hex >> 8 & 0xff) << 8 | c(hex & 0xff)
+}
+
 func gris(_ valores: [(CGFloat, CGFloat)], _ lugares: [CGFloat]) -> CGGradient {
     CGGradient(colorSpace: CGColorSpaceCreateDeviceGray(), colorComponents: valores.flatMap { [$0.0, $0.1] }, locations: lugares, count: lugares.count)!
 }
@@ -98,11 +112,26 @@ func vidrio(_ ctx: CGContext, _ figura: CGPath, _ v: Vidrio) {
     }
     let filo = figura.copy(strokingWithWidth: grosor, lineCap: .round, lineJoin: .round, miterLimit: 10)
     // 1b. El color de la consola: el cuerpo teñido, debajo del brillo y del filo de papel.
+    // Con volumen (11 dic 2026): el color de base y, encima, el mismo más claro arriba y más hondo abajo, como un botón de
+    // plástico traslúcido con luz de arriba. Antes era un color plano y se veía como una calcomanía.
+    let arriba = CGPoint(x: caja.midX, y: caja.minY), abajo = CGPoint(x: caja.midX, y: caja.maxY)
     if let tinte = v.tinte {
         pintarPapel(ctx, caja, color: tinte) { g in
             g.addPath(figura); g.clip()
-            g.drawLinearGradient(gris([(v.colorArriba, 1), (v.colorAbajo, 1)], [0, 1]),
-                                 start: CGPoint(x: caja.midX, y: caja.minY), end: CGPoint(x: caja.midX, y: caja.maxY), options: [])
+            g.drawLinearGradient(gris([(v.colorArriba, 1), (v.colorAbajo, 1)], [0, 1]), start: arriba, end: abajo, options: [])
+        }
+        pintarPapel(ctx, caja, color: mezclar(tinte, 0.42)) { g in
+            g.addPath(figura); g.clip()
+            g.drawLinearGradient(gris([(v.presionado ? 0.7 : 0.55, 1), (0, 1)], [0, 0.55]), start: arriba, end: abajo, options: [])
+        }
+        pintarPapel(ctx, caja, color: mezclar(tinte, -0.45)) { g in
+            g.addPath(figura); g.clip()
+            g.drawLinearGradient(gris([(0, 1), (v.presionado ? 0.3 : 0.55, 1)], [0.45, 1]), start: arriba, end: abajo, options: [])
+        }
+    } else if let veladura = v.veladura {
+        pintarPapel(ctx, caja, color: veladura) { g in
+            g.addPath(figura); g.clip()
+            g.drawLinearGradient(gris([(v.veladuraArriba, 1), (v.veladuraAbajo, 1)], [0, 1]), start: arriba, end: abajo, options: [])
         }
     }
     pintarPapel(ctx, caja.insetBy(dx: -grosor, dy: -grosor)) { g in

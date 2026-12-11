@@ -37,7 +37,8 @@ struct GameLaunchView: View {
 
     var body: some View {
         if let playing {
-            GameInsideView(game: game, playing: playing, exit: { close($0) }, paused: $insidePaused)
+            GameInsideView(game: game, playing: playing, accent: tint.colors?.accent ?? DS.brandMoon, exit: { close($0) }, paused: $insidePaused)
+                .transition(.opacity)
         } else if let phone = game.phoneGame, !Demo.has("-demo-game-play") {
             curtain(phone)
         } else if ready {
@@ -278,7 +279,8 @@ struct GameLaunchView: View {
             missing = .engine(phone.engine); return   // el motor no lo abrió: el arreglo es la app de la consola
         }
         await reveal()
-        playing = InsideOpen(open: open, session: session)
+        // El telón ya está en negro: el juego entra ahí sin corte (su asentarse lo hace GameInsideView).
+        withAnimation(DS.Motion.base(reduceMotion)) { playing = InsideOpen(open: open, session: session) }
     }
 
     /// Las pantallas de muestra (P12): la ruedita mientras «trae tu partida».

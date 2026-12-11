@@ -72,7 +72,7 @@ struct GamePause<Moments: View, Extras: View>: View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: DS.Space.s2)) : AnyLayout(HStackLayout(spacing: DS.Space.s2))
         return layout {
             ForEach(keys) { key in
-                Button(action: key.action) { ActionTileLabel(style: .key, title: key.name, symbol: key.symbol, active: key.active) }   // no-es-título: el nombre de una tecla
+                Button(action: key.action) { ActionTileLabel(style: .key, title: key.name, symbol: key.symbol, active: key.active, tint: DS.switchOn) }   // no-es-título: el nombre de una tecla
                     .buttonStyle(.plain)
                     .accessibilityHint(key.hint ?? Text(verbatim: ""))
                     .accessibilityAddTraits(key.active ? .isSelected : [])
@@ -233,11 +233,23 @@ private struct GameMomentPhoto: View {
 struct GamePauseStage<Panel: View>: View {
     /// El cuadro donde se quedó el juego; sin él (el de muestra), acostado se ve el juego de atrás, oscurecido.
     var frozen: Image?
+    /// El color del juego (su arte): tiñe la tarjeta desde arriba (11 dic 2026, Fer: «ponle un poquito más de color»).
+    var accent: Color = DS.brandMoon
     let resume: () -> Void
     let panel: Panel
 
-    init(frozen: Image? = nil, resume: @escaping () -> Void, @ViewBuilder panel: () -> Panel) {
-        self.frozen = frozen; self.resume = resume; self.panel = panel()
+    init(frozen: Image? = nil, accent: Color = DS.brandMoon, resume: @escaping () -> Void, @ViewBuilder panel: () -> Panel) {
+        self.frozen = frozen; self.accent = accent; self.resume = resume; self.panel = panel()
+    }
+
+    /// El resplandor del color del juego, de arriba hacia abajo (de lado, desde la orilla de adentro).
+    private func glow(_ start: UnitPoint, _ end: UnitPoint) -> some View {
+        ZStack {
+            // El turquesa de la marca siempre (un arte gris no deja la pausa sin color) y encima el color del juego.
+            RadialGradient(colors: [DS.brandMoon.opacity(DS.Games.pauseGlow), DS.brandMoon.opacity(0)], center: start, startRadius: 0, endRadius: DS.Games.pauseWidth * 0.8)
+            LinearGradient(colors: [accent.opacity(DS.Games.pauseGlow), accent.opacity(0)], startPoint: start, endPoint: end)
+        }
+            .allowsHitTesting(false).accessibilityHidden(true)
     }
 
     var body: some View {
@@ -256,6 +268,7 @@ struct GamePauseStage<Panel: View>: View {
                 ScrollView { panel.padding(DS.Space.s4) }.scrollBounceBehavior(.basedOnSize)
             }
             .frame(maxWidth: DS.Games.pauseWidth)
+            .background(glow(.top, .center))   // debajo de lo que se lee, dentro del vidrio
             .glassEffect(.regular.tint(DS.scrimStrong),
                          in: UnevenRoundedRectangle(topLeadingRadius: DS.Radius.xl, topTrailingRadius: DS.Radius.xl, style: .continuous))
             .ignoresSafeArea(edges: .bottom)
@@ -278,6 +291,7 @@ struct GamePauseStage<Panel: View>: View {
             ScrollView { panel.padding(DS.Space.s4) }
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(width: min(DS.Games.pauseSide, size.width * DS.Games.pauseSideShare))
+                .background(glow(.topLeading, .center))
                 .glassEffect(.regular.tint(DS.scrimStrong),
                              in: UnevenRoundedRectangle(topLeadingRadius: DS.Radius.xl, bottomLeadingRadius: DS.Radius.xl, style: .continuous))
                 .ignoresSafeArea(edges: [.top, .bottom, .trailing])

@@ -13,12 +13,17 @@ import UIKit
 struct GameInsideView: View {
     let game: GameItem
     let playing: InsideOpen
+    /// El color del arte del juego (el del telón): tiñe la pausa.
+    var accent: Color = DS.brandMoon
     let exit: (GameExit) -> Void
     @Binding var paused: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var leaving = false
+    /// La entrada y la salida (11 dic 2026): el juego se asienta al aparecer y se aleja al volver a Orbital.
+    @State private var shown = false
+    @State private var closing = false
     /// Los guardados rápidos (DL-3), el más nuevo primero, con su foto ya leída.
     @State private var moments: [InsideStates.Slot] = []
     @State private var photos: [URL: Image] = [:]
@@ -50,9 +55,14 @@ struct GameInsideView: View {
     var body: some View {
         ZStack {
             DS.video.ignoresSafeArea()
-            EngineScreen(controller: playing.open.pantalla).ignoresSafeArea()
-            if paused { pause.gamePauseTransition() }
+            ZStack {
+                EngineScreen(controller: playing.open.pantalla).ignoresSafeArea()
+                if paused { pause.gamePauseTransition() }
+            }
+            .opacity(shown && !closing ? 1 : 0)
+            .scaleEffect(reduceMotion ? 1 : closing ? DS.Games.leaveToScale : shown ? 1 : DS.Games.enterFromScale)
         }
+        .onAppear { withAnimation(DS.Motion.enter(reduceMotion)) { shown = true } }
         // Con la pausa abierta, arriba a la izquierda: sobre el juego, nunca sobre el panel (de lado va a la derecha).
         .overlay(alignment: paused ? .topLeading : .top) {
             if let notice {
@@ -182,7 +192,7 @@ struct GameInsideView: View {
     /// La pausa de Orbital (la misma que la del juego de muestra, `GamePause`): seguir, tres teclas, tus momentos, lo de vez
     /// en cuando y salir guardando.
     private var pause: some View {
-        GamePauseStage(frozen: frozen, resume: { if !leaving { paused = false } }) {
+        GamePauseStage(frozen: frozen, accent: accent, resume: { if !leaving { paused = false } }) {
             GamePause(title: game.title, keys: keys, leaving: leaving,
                       resume: { paused = false }, back: goBack) {
                 GameMomentStrip(moments: gameMoments, total: moments.count, open: loadMoment, delete: deleteMoment,
@@ -338,6 +348,9 @@ struct GameInsideView: View {
         s.partidas.detener()
         // VE-A: «Guardado» solo con el archivo de la partida en el iPhone; si no existe, se dice cómo guardar.
         let outcome = InsideGame.saveOutcome(note: note, saveOnDisk: FileManager.default.fileExists(atPath: s.save.path))
+        // Se aleja y se funde a negro antes de volver: la ficha entra sobre negro, no sobre el juego cortado de golpe.
+        withAnimation(DS.Motion.base(reduceMotion)) { closing = true }
+        if !reduceMotion { _ = await Task.nap(for: .seconds(DesignTokens.Motion.base)) }
         exit(.saved(GameItem.Save(rawValue: outcome) ?? .notYet))
     }
 }

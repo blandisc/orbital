@@ -61,9 +61,13 @@ let nombres: [String: String] = ["a": "A", "b": "B", "x": "X", "y": "Y", "l": "L
 /// Los colores de los botones en la consola de verdad (Fer, 8 dic 2026): el Game Boy con A y B magenta, el GBA con A y B
 /// morado grisáceo. El DS los traía sin color (gris y negro): va en vidrio.
 let colores: [String: [String: UInt32]] = [
-    "gbc": ["a": 0xb0245f, "b": 0xb0245f],
-    "gba": ["a": 0x6a5ea6, "b": 0x6a5ea6],
+    "gbc": ["a": 0xc8286c, "b": 0xc8286c],
+    "gba": ["a": 0x7a68d8, "b": 0x7a68d8],
 ]
+
+/// El tono de cada consola para el vidrio sin color (la cruz, L y R, Start y Select) y el resplandor del fondo (11 dic 2026:
+/// «los sigo viendo crudos»). Oscuro: se lee como vidrio ahumado de color, no como pintura.
+let tonos: [String: UInt32] = ["gba": 0x3a3488, "gbc": 0x6a2058, "nds": 0x2c5290]
 
 /// El área de toque mínima de un botón chico (Start, Select, el menú), en puntos de la piel. Apple pide 44 en pantalla; la
 /// piel se estira al ancho del iPhone (×1.2 a ×1.4), así que 36 aquí ya son más de 44 allá.
@@ -198,12 +202,23 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
         if !acostado {
             ctx.addRect(caja); for p in pantallas { ctx.addRect(p) }
             ctx.setFillColor(fondoParado); ctx.fillPath(using: .evenOdd)
+            // Un resplandor del color de la consola detrás de los botones: el fondo deja de ser negro liso.
+            if let tono = tonos[consola] {
+                let abajoDelJuego = juego.map(\.maxY).filter { $0 < tam.height - 40 }.max() ?? 0
+                let zona = CGRect(x: 0, y: abajoDelJuego, width: tam.width, height: tam.height - abajoDelJuego)
+                pintarPapel(ctx, zona, color: tono) { g in
+                    let c = CGPoint(x: zona.midX, y: zona.minY + zona.height * 0.42)
+                    g.drawRadialGradient(gris([(0.26, 1), (0.08, 1), (0, 1)], [0, 0.6, 1]), startCenter: c, startRadius: 0,
+                                         endCenter: c, endRadius: max(zona.width, zona.height) * 0.72, options: [])
+                }
+            }
         }
         for item in items {
             guard let r = rect(item["frame"]) else { continue }
             // Sombra solo si el botón pisa el juego: sobre negro (el DS acostado, las orillas) ensuciaba la pantalla de al lado.
             var v = Vidrio(presionado: presionado, sobreJuego: acostado && juego.contains { $0.intersects(r) })
             if let i = item["inputs"] as? [String], i.count == 1 { v.tinte = colores[consola]?[i[0]] }
+            if v.tinte == nil, (item["inputs"] as? [String]) != ["menu"] { v.veladura = tonos[consola] }
             if let d = item["inputs"] as? [String: String] {
                 if d["up"] != nil { cruz(ctx, r, v) }           // la cruz; la pantalla táctil del DS no se dibuja
             } else if let inputs = item["inputs"] as? [String] {
