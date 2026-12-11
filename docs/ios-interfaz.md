@@ -1156,7 +1156,8 @@ discoverability de que hay un mosaico». Decidió MO1 («Vamos con MO1»): **la 
   vuelve derecha y se inclina (`DS.Motion.fold`). Con «Reducir movimiento», solo fundidos.
 - **El cambio al mosaico no se nota** (Fer, 11 dic 2026): en el iPhone el mosaico es pantalla completa, sin barra de pestañas
   y con solo ‹ para regresar, y el muro abierto termina igual que él: los mismos pósters en el mismo lugar, con las mismas
-  orillas y sin la sombra de arriba de Explorar. Lo cuida `testTheOpenWallIsTheFullScreenMosaic`.
+  orillas y sin la sombra de arriba de Explorar. Mientras se jala, las barras, «Decide por mí» y lo de abajo se apagan con la
+  puerta; al soltar no cambia ni un punto (cada póster del muro es ya la pieza del mosaico). Lo cuida `testTheOpenWallIsTheFullScreenMosaic`.
 - **La primera vez** (una sola, `mosaic-door-hint-seen` en los ajustes locales; nunca con «Reducir movimiento» ni fuera de
   pantalla) la portada se endereza sola un momento (`DS.ParaTiB.doorHintHold`) y regresa: enseña que se abre. No mueve el
   contenido: solo gira y crece el arte dentro de su marco.

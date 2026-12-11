@@ -90,6 +90,16 @@ extension DesignRulesTests {
                       "En pantalla completa no hay «Actualizar» ni perfil: solo ‹")
         let root = try file("RootView.swift", in: files)
         XCTAssertTrue(root.contains("macHidesTabBar(hidden: env.ui.mosaicFullScreen"), "En pantalla completa no hay barra de pestañas")
+        // «Que no se note nada» (Fer, 11 dic 2026): el muro abierto pinta cada póster con la pieza del mosaico y con su alto entero,
+        // lo de abajo y las barras se apagan con la puerta (no de golpe al cambiar).
+        XCTAssertTrue(cover.contains("MosaicFace(url:") && cover.contains("MosaicFace.height(width: columnWidth)"),
+                      "En la puerta, cada póster del muro es la pieza del mosaico, con su mismo alto (si no, las filas se corren al cambiar)")
+        let mosaic = try file("Mosaic.swift", in: files)
+        XCTAssertTrue(mosaic.contains("let pitch = MosaicFace.height(width: CGFloat(f.width)) + DS.Space.s2"),
+                      "El mosaico acomoda lo que tomó del muro con el paso exacto de sus filas, no con el medido en pantalla")
+        XCTAssertTrue(lists.contains(".modifier(DoorFade())"), "«Decide por mí» y lo de abajo se apagan con la puerta")
+        XCTAssertTrue(lists.contains("DoorBars.set(1 - now)") && view.contains("DoorBars.restore"),
+                      "Las barras se desvanecen con la puerta y vuelven al regresar")
     }
 
     /// F1: del mosaico siempre se sale con un botón a la vista, en iPhone, iPad y Mac (no solo deslizando de lado).

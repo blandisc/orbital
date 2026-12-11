@@ -107,8 +107,12 @@ struct ParaTiView: View {
         // La barra de pestañas la esconde la pila de Explorar (su `toolbarVisibility` manda sobre la de aquí).
         .onChange(of: immersive(m), initial: true) { _, full in
             if env.ui.mosaicFullScreen != full { withAnimation(MosaicCover.doorAnimation(reduceMotion)) { env.ui.mosaicFullScreen = full } }
+            // Las barras ya venían apagadas desde la puerta (`DoorBars`): en el mosaico solo vuelve la de arriba, con su ‹, cuando
+            // ya se fueron los botones de Explorar; al volver a Explorar regresan las dos.
+            if full { DoorBars.restoreTop(after: DS.ParaTiB.barsBack, duration: DS.ParaTiB.barsFade) }
+            else { DoorBars.restore(duration: DS.ParaTiB.barsFade) }
         }
-        .onDisappear { if env.ui.mosaicFullScreen { env.ui.mosaicFullScreen = false } }
+        .onDisappear { if env.ui.mosaicFullScreen { env.ui.mosaicFullScreen = false }; DoorBars.set(1) }
         .background(Backdrop(tint: m.mode == .mosaic ? tint.colors : nil))
         .task(id: m.mode == .mosaic ? focusedArt : nil) { await tint.load(m.mode == .mosaic ? focusedArt : nil) }
         // El mismo encabezado que Inicio (Fernando, 31 oct 2026): «Para ti» a la izquierda, donde va el logo, y los pósters debajo.

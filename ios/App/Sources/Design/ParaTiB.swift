@@ -277,11 +277,13 @@ struct MosaicCover: View {
     /// MT4-A: con columnas del ancho del mosaico, una vuelta cubre todo el alto del muro; si no, al abrirse se veía la misma
     /// tira repetida abajo (un segundo mosaico igual al de arriba; Fernando, 25 nov 2026).
     private var rows: Int {
-        if matchedWidth != nil { return Int((DS.ParaTiB.coverWallHeight / (columnWidth / DS.Poster.aspect + DS.Space.s2)).rounded(.up)) + 1 }
+        if matchedWidth != nil { return Int((DS.ParaTiB.coverWallHeight / (rowHeight + DS.Space.s2)).rounded(.up)) + 1 }
         return Int((Double(DS.ParaTiB.coverRows) / Double(widen)).rounded(.up))
     }
     private var columnWidth: CGFloat { Self.columnWidth * widen }
-    private var loop: CGFloat { (columnWidth / DS.Poster.aspect + DS.Space.s2) * CGFloat(rows) }
+    /// MT4-A: con columnas del mosaico, el alto de cada póster es el del mosaico (entero, `MosaicFace.height`).
+    private var rowHeight: CGFloat { matchedWidth != nil ? MosaicFace.height(width: columnWidth) : columnWidth / DS.Poster.aspect }
+    private var loop: CGFloat { (rowHeight + DS.Space.s2) * CGFloat(rows) }
 
     private var still: Bool {
         #if DEBUG
@@ -303,7 +305,13 @@ struct MosaicCover: View {
     private func strip(_ posters: [String]) -> some View {
         VStack(spacing: DS.Space.s2) {
             ForEach(0..<(posters.count * 2), id: \.self) { i in
-                PosterView(url: posters[i % posters.count], title: "", maxPoints: matchedWidth != nil ? DS.Image.mosaic : DS.Image.mosaic * widen, decorative: true)   // MT4-A: la misma imagen que el mosaico (sin volver a cargarla).frame(width: columnWidth)
+                if matchedWidth != nil {
+                    // MT4-A: en la puerta, la misma pieza del mosaico (esquinas, orilla, recorte y hueco sin arte): al cambiar
+                    // no cambia nada.
+                    MosaicFace(url: posters[i % posters.count], title: "").frame(width: columnWidth, height: rowHeight)
+                } else {
+                    PosterView(url: posters[i % posters.count], title: "", maxPoints: DS.Image.mosaic * widen, decorative: true)
+                }
             }
         }
         // Del alto exacto de la vuelta doble y pegada arriba: más corta, el controlador que la aloja la centraba y quedaba
