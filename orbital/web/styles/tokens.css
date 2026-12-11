@@ -519,6 +519,7 @@
     --card-game: 11.5rem;
     --list-entry-poster: 7.4rem;
     --tile-channel-width: 16.5rem;
+    --hero-name-box: 4.6rem; /* las filas, más altas, dejan menos arriba; sin el renglón de datos, el nombre cabe igual en todas */
 }
 
 /* El color del juego enfocado: registrado para que cambie con transición suave. */
