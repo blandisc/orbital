@@ -229,7 +229,7 @@ struct TitleView: View {
                     // Tipos borrados a propósito (11 nov 2026): el cierre EXC_BAD_ACCESS de esta columna salía al copiar el tipo
                     // anidado de datos + acciones + secciones; cada pedazo con su propio tipo lo acota (`TitleFactsLine`).
                     AnyView(VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
-                        facts(model)
+                        facts(model, leading: inPanel)
                         TitleLayoutHost { AnyView(actions(model)) }   // aparte: las versiones llegan tarde y solo rearman esto
                     })
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { new in measured { $0.belowHero = new } }

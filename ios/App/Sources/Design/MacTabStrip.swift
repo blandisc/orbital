@@ -274,7 +274,7 @@ struct MacSearchField: View {
                 .focused(focused).submitLabel(.search).autocorrectionDisabled()
             if !text.isEmpty {
                 // El de los campos de la Mac: gris y callado (el círculo blanco pesaba más que lo que escribes; 10 dic 2026).
-                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").font(DS.Mac.searchFieldText.font).foregroundStyle(DS.textMuted) }
+                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").font(DS.Mac.searchFieldText.font).foregroundStyle(DS.textMuted).frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget).contentShape(Rectangle()) }
                     .buttonStyle(.plain).help(Text("Borrar la búsqueda")).accessibilityLabel(Text("Borrar la búsqueda"))
             }
         }

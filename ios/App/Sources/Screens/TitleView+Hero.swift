@@ -16,17 +16,18 @@ extension TitleView {
         return BleedArt(url: model.background ?? model.poster, title: titleName(model.title, id: model.metaID, kind: model.kind),
                  aspect: aspect, collapses: true, zoom: PlayerZoomID(metaID: model.metaID, slot: "title"),   // «Ver» hace crecer el video desde el arte
                  fallback: model.background == nil ? nil : model.poster, tall: TallArtKey(imdb: model.metaID, kind: model.kind), fadesTop: false, raised: extra, keepsWide: inPanel) {
-            VStack(spacing: DS.Space.s2) {
-                TitleLogo(url: model.logo(shown: titleName(model.title, id: model.metaID, kind: model.kind)), title: titleName(model.title, id: model.metaID, kind: model.kind), size: .hero, centered: true)
+            VStack(alignment: inPanel ? .leading : .center, spacing: DS.Space.s2) {   // FC-3: en el panel, todo a la izquierda
+                TitleLogo(url: model.logo(shown: titleName(model.title, id: model.metaID, kind: model.kind)), title: titleName(model.title, id: model.metaID, kind: model.kind), size: .hero, centered: !inPanel)
                     // Parte del ancho de la ficha (`contentWidth`), no del contenedor: en el panel de la Mac el contenedor era la
                     // ventana, el logo crecía y tapaba la línea de datos (22 nov 2026).
-                    .frame(width: contentWidth > 0 ? contentWidth * DS.TitleAction.logoWidth : nil)
+                    .frame(width: contentWidth > 0 ? contentWidth * DS.TitleAction.logoWidth : nil, alignment: inPanel ? .leading : .center)
                 if let tagline = model.extras?.tagline {
                     Text(verbatim: tagline).font(DS.TextRecipe.secondary.font.italic()).foregroundStyle(DS.onArtSecondary)
                         .multilineTextAlignment(.center).lineLimit(2)
                 }
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: inPanel ? .leading : .center)
+            .padding(.leading, inPanel ? DS.TitleAction.panelArtInset : 0)   // el logo arranca en la orilla de los datos
         }
         // Al centro, sin correrse hacia las caras: «Man with the Bag» (y cualquier fondo con el sujeto a un lado) salía descentrado.
         .environment(\.artCentered, true)
