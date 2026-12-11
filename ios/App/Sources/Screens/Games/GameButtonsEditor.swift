@@ -1,4 +1,5 @@
 import OrbitalCore
+import UIKit
 import OrbitalPiel
 import SwiftUI
 
@@ -47,11 +48,18 @@ struct GameButtonsEditor: View {
     /// Lo que está mal ahora mismo (se ve mientras acomodas, antes de guardar).
     private var live: PielAcomodada.Falla? { postura.flatMap(PielAcomodada.problema) }
 
+    /// La pantalla que usa el juego en este iPhone: de orilla a orilla con barra de inicio, «standard» con botón (el SE). Antes
+    /// siempre se editaba la de orilla a orilla y en el SE lo guardado no cambiaba nada en el juego (11 dic 2026).
+    static var pantalla: String {
+        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        return (window?.safeAreaInsets.bottom ?? 0) > 0 ? "edgeToEdge" : "standard"
+    }
+
     private func load() {
         guard let source = model.arrangeSource else { problem = "No encontré la piel de esta consola"; return }
         do {
             let info = try PielAcomodada.info(de: source)
-            let p = try PielAcomodada.postura(info, pantalla: "edgeToEdge", orientacion: landscape ? "landscape" : "portrait")
+            let p = try PielAcomodada.postura(info, pantalla: Self.pantalla, orientacion: landscape ? "landscape" : "portrait")
             original = p; postura = p
         } catch { problem = "Esta piel no trae acomodo para esta postura" }
     }
@@ -95,6 +103,8 @@ struct GameButtonsEditor: View {
             .overlay(shape.strokeBorder(wrong ? DS.danger : on ? DS.accent : DS.hairline, lineWidth: on || wrong ? DS.Size.focusRing : DS.Size.hairline))
             .overlay(Text(verbatim: b.nombre).recipe(.label, color: DS.text).minimumScaleFactor(DS.Games.editorTextShrink).lineLimit(1).padding(DS.Space.s1))
             .frame(width: b.marco.width * scale, height: b.marco.height * scale)
+            // Start, Select, L y R miden menos de un dedo en el lienzo: el área para agarrarlos llega a 44 pt sin cambiar el dibujo.
+            .contentShape(Rectangle().inset(by: -max(0, (DesignTokens.Size.touchTarget - min(b.marco.width, b.marco.height) * scale) / 2)))
             .offset(x: b.marco.minX * scale, y: b.marco.minY * scale)
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { g in

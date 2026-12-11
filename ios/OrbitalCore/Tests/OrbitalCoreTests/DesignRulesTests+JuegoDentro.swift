@@ -65,4 +65,12 @@ extension DesignRulesTests {
         let inside = try XCTUnwrap(all.first { $0.name == "GameInsideView.swift" }).lines.joined(separator: "\n")
         XCTAssertFalse(inside.contains("UIApplication.shared.beginBackgroundTask(withName: \"orbital.guardarJuego\")"), "guardar al irse usa `TareaDeFondo`")
     }
+
+    /// El editor de botones acomoda la pantalla que usa el juego en este iPhone (no siempre la de orilla a orilla: en el SE no
+    /// cambiaba nada) y cada botón se agarra con un dedo aunque se dibuje chico (11 dic 2026).
+    func testButtonsEditorEditsThisScreenWithFingerSizedButtons() throws {
+        let editor = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "GameButtonsEditor.swift" }).lines.joined(separator: "\n")
+        XCTAssertFalse(editor.contains("pantalla: \"edgeToEdge\""), "el editor elige la pantalla de este iPhone (`Self.pantalla`)")
+        XCTAssertTrue(editor.contains("Size.touchTarget"), "cada botón del editor se agarra en al menos 44 pt")
+    }
 }
