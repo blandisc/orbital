@@ -89,7 +89,10 @@ struct SagaRow: View {
                 // El paso vive en la columna de su póster: cae centrado bajo él en cualquier ancho y con cualquier número de partes.
                 SagaStep(parts: saga.parts, index: saga.parts.firstIndex(where: { $0.id == p.id }) ?? 0, next: saga.next)
                 Text(verbatim: Saga.partName(name(p), saga: saga.name))
-                    .recipe(.caption, color: p.watched ? DS.textMuted : DS.text).lineLimit(1)
+                    .recipe(.caption, color: p.watched ? DS.textMuted : DS.text)
+                    // RF-1 (11 dic 2026): con un renglón «Beetlejuice, el Sup…» se cortaba; dos renglones reservados para que
+                    // los nombres de una saga queden a la misma altura.
+                    .lineLimit(2, reservesSpace: true)
             }
         }
         .buttonStyle(DSPressStyle())

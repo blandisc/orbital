@@ -27,6 +27,8 @@ struct LanguagePreview: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.top, DS.Space.s2)
+        // RF-2 (11 dic 2026): sin aire abajo, el grupo siguiente («Títulos y sinopsis») quedaba pegado a la barra de muestra.
+        .padding(.bottom, DS.Space.s4)
         .accessibilityHidden(true)   // es adorno: lo elegido ya lo dicen los mosaicos
         .onChange(of: language) {
             withAnimation(DS.Motion.spring(reduce)) { spin += reduce ? 0 : 360 }
