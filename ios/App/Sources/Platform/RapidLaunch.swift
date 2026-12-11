@@ -57,17 +57,19 @@ import UIKit
             return .fallback("fallo: sin motor o sin emparejamiento")
         }
         await DeveloperImage.ensure()   // tras un reinicio el motor la monta; si falta, la baja aquí (una vez, ~20 MB)
-        keep = UIApplication.shared.beginBackgroundTask(withName: "orbital.modoRapido") { endKeep() }
-        defer { endKeep() }
+        // Cada preparación tiene su propia tarea (antes una sola compartida: la segunda pisaba la primera y nunca se cerraba).
+        let tarea = TareaDeFondo(nombre: "orbital.modoRapido")
         // VP-2: sin VPN prendida, Orbital prende la suya solo mientras prepara el juego (ya no hace falta LocalDevVPN).
         let ownTunnel = !RapidModeProbe.vpnUp() && LocalTunnel.available
         trace("inicio \(bundle) vpn-ajena=\(RapidModeProbe.vpnUp()) vpn-propia=\(ownTunnel)")
         // La configuración tiene que existir de antes: si no, iOS pregunta en pleno telón (ver `LocalTunnel.install`).
-        if ownTunnel, !(await LocalTunnel.installed()) { trace("VPN de Orbital sin instalar"); return .fallback("sin-vpn") }
-        if ownTunnel, !(await LocalTunnel.up()) { trace("la VPN de Orbital no prendió"); return .fallback("sin-vpn") }
+        if ownTunnel, !(await LocalTunnel.installed()) { trace("VPN de Orbital sin instalar"); tarea.terminar(); return .fallback("sin-vpn") }
+        if ownTunnel, !(await LocalTunnel.up()) { trace("la VPN de Orbital no prendió"); tarea.terminar(); return .fallback("sin-vpn") }
         if ownTunnel { trace("VPN de Orbital prendida") }
         // Se apaga al terminar, ya con el juego abierto; `up()` espera si la encuentra apagándose (antes chocaban).
-        defer { if ownTunnel { Task { await LocalTunnel.down() } } }
+        // La tarea de fondo dura hasta que la VPN quedó apagada: si iOS suspendía antes, la VPN de Orbital se quedaba prendida
+        // y la siguiente vez parecía ajena (y ya no se apagaba).
+        defer { Task { if ownTunnel { await LocalTunnel.down() }; tarea.terminar() } }
         let answered = OSAllocatedUnfairLock(initialState: false)
         let timer = OSAllocatedUnfairLock<Task<Void, Never>?>(initialState: nil)
         defer { timer.withLock { $0?.cancel() } }   // el motor contestó: el reloj de los 90 s ya no hace falta
@@ -107,12 +109,4 @@ import UIKit
         }
     }
 
-    /// La tarea de segundo plano que sostiene a Orbital mientras la app de consola se prepara al frente.
-    private static var keep = UIBackgroundTaskIdentifier.invalid
-
-    private static func endKeep() {
-        guard keep != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(keep)
-        keep = .invalid
-    }
 }

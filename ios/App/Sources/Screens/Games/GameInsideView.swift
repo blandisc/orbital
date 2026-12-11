@@ -107,14 +107,12 @@ struct GameInsideView: View {
             if phase == .inactive, !leaving { playing.open.pausar(); return }
             guard phase == .background, !leaving else { return }
             playing.open.pausar()
-            var task = UIBackgroundTaskIdentifier.invalid
-            task = UIApplication.shared.beginBackgroundTask(withName: "orbital.guardarJuego") {
-                UIApplication.shared.endBackgroundTask(task)   // iOS se queda sin tiempo: se cierra la tarea, no la app
-            }
+            // La tarea se cierra una sola vez (antes, si iOS se quedaba sin tiempo, se cerraba dos).
+            let tarea = TareaDeFondo(nombre: "orbital.guardarJuego")
             InsideLaunch.keepInstant(playing)
             Task {
                 await playing.session.partidas.alSalir()
-                UIApplication.shared.endBackgroundTask(task)
+                tarea.terminar()
             }
         }
         // Se corta el audio (una llamada, una alarma) o se apaga el mando a media partida: pausa, como en una consola.
@@ -364,4 +362,22 @@ private struct EngineScreen: UIViewControllerRepresentable {
     let controller: UIViewController
     func makeUIViewController(context: Context) -> UIViewController { controller }
     func updateUIViewController(_ controller: UIViewController, context: Context) {}
+}
+
+/// Tiempo pedido a iOS al irse a segundo plano, que se devuelve exactamente una vez: lo cierra quien termina primero
+/// (el trabajo o iOS al quedarse sin tiempo). Cerrarla dos veces es un error de iOS.
+@MainActor final class TareaDeFondo {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init(nombre: String) {
+        id = UIApplication.shared.beginBackgroundTask(withName: nombre) { [weak self] in
+            MainActor.assumeIsolated { self?.terminar() }
+        }
+    }
+
+    func terminar() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
+    }
 }

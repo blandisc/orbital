@@ -49,4 +49,20 @@ extension DesignRulesTests {
         let inside = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "GameInsideView.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(inside.contains("partidas.alSalir()"), "al salir del juego, la partida se manda a la TV")
     }
+
+    /// El tiempo que se le pide a iOS se devuelve una sola vez y cada quien tiene el suyo (11 dic 2026: se cerraba dos veces
+    /// al guardar, y una segunda preparación del modo rápido pisaba la primera). La vibración y la luz van al jugador 1.
+    func testBackgroundTimeEndsOnceAndPadsFollowPlayerOne() throws {
+        let all = try sources(["Screens", "Platform"])
+        for s in all where s.name != "GameInsideView.swift" {
+            let code = s.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+            if s.name == "RapidLaunch.swift" || s.name == "GameInsideView.swift" {
+                XCTAssertFalse(code.contains("endBackgroundTask("), "\(s.name): usa `TareaDeFondo`, que la cierra una sola vez")
+            }
+        }
+        let pads = try XCTUnwrap(all.first { $0.name == "GamePads.swift" }).lines.joined(separator: "\n")
+        XCTAssertFalse(pads.contains("pads.first?.light") || pads.contains("guard let pad = pads.first"), "vibración y luz al mando del jugador 1 (`playerOne`)")
+        let inside = try XCTUnwrap(all.first { $0.name == "GameInsideView.swift" }).lines.joined(separator: "\n")
+        XCTAssertFalse(inside.contains("UIApplication.shared.beginBackgroundTask(withName: \"orbital.guardarJuego\")"), "guardar al irse usa `TareaDeFondo`")
+    }
 }

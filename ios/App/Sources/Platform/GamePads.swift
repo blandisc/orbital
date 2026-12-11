@@ -54,8 +54,17 @@ final class GamePads {
         for pad in pads where !indexes.contains(pad.playerIndex) {
             pad.playerIndex = libres.isEmpty ? .indexUnset : libres.removeFirst()
         }
+        // Si se fue el jugador 1, el mando que queda con el número más bajo pasa a ser el 1 (antes nadie lo era hasta
+        // reiniciar, y en un juego de uno no respondía nada).
+        if !pads.isEmpty, !pads.contains(where: { $0.playerIndex == .index1 }),
+           let next = pads.filter({ $0.playerIndex != .indexUnset }).min(by: { $0.playerIndex.rawValue < $1.playerIndex.rawValue }) ?? pads.first {
+            next.playerIndex = .index1
+        }
         return pads
     }
+
+    /// El mando del jugador 1 (la vibración y la luz van a él, no al primero que conoce iOS).
+    static var playerOne: GCController? { pads.first { $0.playerIndex == .index1 } ?? pads.first }
 
     // MARK: - Lo que el mando te devuelve
 
@@ -66,7 +75,7 @@ final class GamePads {
     @MainActor private static var vivos: [ObjectIdentifier: CHHapticEngine] = [:]
 
     @MainActor static func rumble(_ pulse: Pulse) {
-        guard let pad = pads.first, let haptics = pad.haptics,
+        guard let pad = playerOne, let haptics = pad.haptics,
               let engine = haptics.createEngine(withLocality: .default) else { return }
         let (intensity, length): (Float, TimeInterval) = switch pulse {
         case .pause: (0.6, 0.08)
@@ -92,7 +101,7 @@ final class GamePads {
 
     /// La luz del mando (DualSense, DualShock) con el color del arte del juego; al salir vuelve a la de Orbital.
     static func light(_ color: UIColor?) {
-        guard let light = pads.first?.light else { return }
+        guard let light = playerOne?.light else { return }
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         (color ?? UIColor(DS.accent)).getRed(&r, green: &g, blue: &b, alpha: &a)
         light.color = GCColor(red: Float(r), green: Float(g), blue: Float(b))
