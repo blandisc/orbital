@@ -35,6 +35,10 @@ extension DS {
     /// 2026): se va con el contenido, se difumina y se desvanece hacia el fondo que de verdad tiene detrás (sin velo de color
     /// encima ni parallax que lo saque de su marco); el logo y la frase se van antes (no se quedan detrás de los datos).
     enum TitleHero {
+        /// PO-B (Fernando, 11 dic 2026, portada minimalista): el logo de la portada de Inicio, más chico que el de la ficha
+        /// (tres cuartos), y el aire extra de «Ver» a los lados para que el botón claro se vea más grande.
+        static let homeLogo: CGFloat = 0.75
+        static let playPad = Space.s4, playPadV = Space.s1
         /// El arte que respira (ficha y portada de Inicio): espera esto y se acerca a esta escala (3 %, como la TV).
         static let breatheDelay: Double = 1.5, breatheScale: CGFloat = 1.03
         /// Cuánto tarda en acercarse (16 s, parejo, como la TV) y cada cuánto da un paso (`Breathing`): 4 por segundo. El arte

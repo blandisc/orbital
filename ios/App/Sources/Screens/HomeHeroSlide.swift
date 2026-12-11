@@ -2,7 +2,8 @@ import SwiftUI
 import OrbitalCore
 import OrbitalModels
 
-/// Una tarjeta de la portada de Inicio: el arte, su porqué en turquesa, su logo, sus datos y «Ver». Aparte de `HomeView` para
+/// Una tarjeta de la portada de Inicio (PO-B, 11 dic 2026: minimalista): el arte, su logo más chico, el año y «Ver» claro y
+/// grande. Sin rótulo ni tipo ni calificación (siguen en la ficha). La misma pieza en iPhone, iPad y Mac. Aparte de `HomeView` para
 /// que Inicio no pase su tope de líneas (18 nov 2026, con el tablero). En el tablero (MI2) es una tarjeta con esquinas
 /// (`tile`); si no, de orilla a orilla en oscuro.
 struct HomeHeroSlide: View {
@@ -22,9 +23,8 @@ struct HomeHeroSlide: View {
         BleedArt(url: s.wide, title: titleName(s.title, id: s.imdb, kind: s.kind), aspect: aspect, fallback: s.poster, tall: TallArtKey(imdb: s.imdb, kind: s.kind), tile: tile, footVeil: true) {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
-                    if let reason = Self.reasonText(s.reason) { Eyebrow(text: reason, onArt: true, reason: true) }
-                    TitleLogo(url: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: titleName(s.title, id: s.imdb, kind: s.kind), size: .hero)
-                    DataLine(parts: Self.data(s, language: env.services.appSettings.uiLanguage), color: DS.onArtSecondary, trakt: TraktRatings.shown(s.imdb, fallback: s.traktRating))
+                    TitleLogo(url: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: titleName(s.title, id: s.imdb, kind: s.kind), size: .hero, grow: DS.TitleHero.homeLogo)
+                    if let year = s.year { DataLine(parts: [String(year)], color: DS.onArtSecondary) }   // destacado solo con el año
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityAction(named: Text("Ver ficha")) { open(s.route) }
@@ -50,24 +50,16 @@ struct HomeHeroSlide: View {
                 if s.kind == "series" { open(s.route) } else { Task { await env.play(s) } }
             } label: {
                 Label { s.kind == "series" ? Text("Ver la serie") : Text("Ver") } icon: { Image(systemName: "play.fill") }.lineLimit(1)
+                    .font(DS.TextRecipe.section.font)
+                    .padding(.horizontal, DS.TitleHero.playPad).padding(.vertical, DS.TitleHero.playPadV)
             }
-            .dsPrimaryButton()
+            .dsPrimaryButton(size: .extraLarge)
         }
         if env.services.orbital.isConfigured {
             // Un toque lo explica («¿Ver en la TV?»), el segundo lo manda: solo el ícono no decía qué hacía.
             ConfirmIconButton(symbol: "tv.and.mediabox", prompt: "¿Ver en la TV?", label: "Ver en la TV") {
                 Task { await env.playOnTV(kind: s.kind, metaID: s.imdb, videoID: s.kind == "movie" ? s.imdb : nil, title: s.title) }
             }
-        }
-    }
-
-    /// Por qué está en la portada, en turquesa arriba del título («En tendencia esta semana», «Para ti»…).
-    static func reasonText(_ reason: SuggestionReason) -> Text? {
-        switch reason {
-        case .trending: Text("En tendencia esta semana")
-        case .popular: Text("Lo más popular")
-        case .recommended: Text("Para ti")
-        default: Text(badgeKey(reason))   // el motivo de verdad («Sigues viéndola», «En Mi lista», «En Netflix»), no «Destacado» (V2, 30 nov 2026)
         }
     }
 

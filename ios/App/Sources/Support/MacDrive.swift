@@ -25,10 +25,10 @@ import OrbitalModels
             }
         }
         Watchdog.start()
-        for name in [DS.Brand.textFace, DS.Brand.titleFace, "Inter-Regular", "Sora"] {
+        for name in [DS.Brand.titleFace, "Sora"] {
             log.notice("letra \(name, privacy: .public) → \(UIFont(name: name, size: 13)?.fontName ?? "nada", privacy: .public)")
         }
-        log.notice("familias \(UIFont.familyNames.filter { $0.hasPrefix("Inter") || $0.hasPrefix("Sora") }.joined(separator: ","), privacy: .public)")
+        log.notice("familias \(UIFont.familyNames.filter { $0.hasPrefix("Sora") }.joined(separator: ","), privacy: .public)")
         Task { @MainActor in
             for (i, line) in script.split(separator: "|").enumerated() {
                 let w = line.split(separator: " ").map(String.init)

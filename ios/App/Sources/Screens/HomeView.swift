@@ -388,11 +388,6 @@ struct HomeView: View {
         // dedo y los puntos solo cuentan, encima.
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
             heroScroller(items, index: index)
-            if WindowMetrics.roomy {
-                PageDots(count: items.count, index: index) { i in withAnimation(DS.Motion.smooth(reduceMotion)) { heroSlot = i } }
-                    .padding(.leading, HomeBoard.duo ? 0 : DS.Space.gutter * (scheme == .dark || board ? 1 : 2) - DS.Space.s2)   // la orilla del texto (la flecha trae su aire)
-                    .frame(maxWidth: HomeBoard.duo ? .infinity : nil)   // el Duo abierto: al centro, bajo toda la portada (Fernando, 30 nov 2026)
-            }
         }
     }
 
@@ -409,12 +404,18 @@ struct HomeView: View {
         .scrollPosition(id: $heroSlot)
         .clipShape(RoundedRectangle(cornerRadius: board ? DS.Radius.xxl : 0, style: .continuous))   // el tablero: la tarjeta al pasar de una a otra
         .overlay(alignment: .topTrailing) { heroKind }
-        .overlay(alignment: .bottom) {
-            if !WindowMetrics.roomy {
-                PageDots(count: items.count, index: index)
-                    .padding(.bottom, heroOverlap + DS.Space.s2)
-                    .allowsHitTesting(false)   // tocar los puntos no abre la ficha
+        // PO-B (11 dic 2026): los puntos, dentro de la imagen, abajo a la derecha. Con puntero llevan ‹ › y cada uno lleva a
+        // la suya (son botones: el clic no llega a la portada); en el iPhone solo cuentan.
+        .overlay(alignment: .bottomTrailing) {
+            Group {
+                if WindowMetrics.roomy {
+                    PageDots(count: items.count, index: index) { i in withAnimation(DS.Motion.smooth(reduceMotion)) { heroSlot = i } }
+                } else {
+                    PageDots(count: items.count, index: index).allowsHitTesting(false)   // tocar los puntos no abre la ficha
+                }
             }
+            .padding(.trailing, DS.Space.gutter)
+            .padding(.bottom, heroOverlap + (board ? DS.Space.s2 : WindowMetrics.roomy ? DS.Space.s4 : DS.Space.s6))
         }
         // En oscuro el arte se funde con el fondo y sube detrás de la barra; en claro es una tarjeta (no pasa detrás).
         .ignoresSafeArea(edges: scheme == .dark && !board ? .top : [])

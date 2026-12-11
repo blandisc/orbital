@@ -404,8 +404,8 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
     /// La píldora de una plataforma (`PlatformBadge`): el logo de la app a la izquierda, con sus esquinas.
     enum PlatformBadge { static let logo: CGFloat = 16, logoRadius = Radius.logo(16) }
     enum Brand {
-        /// LT-B: los títulos en Sora (la del logo) y el texto en Inter (la de la TV).
-        static let titleFace = "Sora-SemiBold", textFace = "InterVariable"   // el nombre interno del archivo: «Inter» no existe y la letra caía a Helvetica (11 dic 2026)
+        /// LT-B (11 dic 2026): los títulos en Sora (la del logo); el texto, en la letra del sistema (`DS.styled`), sin archivo.
+        static let titleFace = "Sora-SemiBold"   // el nombre interno del archivo: un nombre que no existe cae a Helvetica
         static let box: CGFloat = 32
         static let planetRadius: CGFloat = 7.2, planetStroke: CGFloat = 2.8
         /// El anillo (la marca pulida del 1 nov 2026, la del ícono: scripts/make_icon.py): una pincelada centrada en el planeta e

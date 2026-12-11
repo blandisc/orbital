@@ -14,11 +14,12 @@ extension ProcessInfo {
 extension DS {
     /// SF Pro en su estilo: en iPhone y iPad, con Dynamic Type; en la Mac (que no tiene Dynamic Type), al tamaño del estilo
     /// por `DS.Mac.typeScale`, porque macOS dibuja la app al 77 % y la letra salía de 13 (MAC-A, 16 nov 2026).
-    /// LT-B (Fernando, 10 dic 2026): el texto en Inter y los títulos (`brand`) en Sora, las dos letras de la TV y del logo;
-    /// antes, la del sistema, «la misma letra que usamos en el iPhone». Crecen con el tamaño de letra del sistema.
+    /// LT-B (Fernando, 11 dic 2026, Canvas letra-portada): el texto en la letra del sistema (SF Pro) y los títulos (`brand`)
+    /// en Sora, la del logo. Crecen con el tamaño de letra del sistema (en el iPhone y el iPad, Dynamic Type del estilo).
     static func styled(_ style: Font.TextStyle, brand: Bool = false) -> Font {
         let size = ProcessInfo.onMac ? (Mac.styleSizes[style] ?? Mac.bodySize) * Mac.typeScale : UIFont.preferredFont(forTextStyle: style.uiKit).pointSize
-        return .custom(brand ? Brand.titleFace : Brand.textFace, size: size, relativeTo: style)
+        if brand { return .custom(Brand.titleFace, size: size, relativeTo: style) }
+        return ProcessInfo.onMac ? .system(size: size) : .system(style)
     }
 
     /// La Mac («Diseñada para iPad»): macOS dibuja la app al 77 % en ventana, así que la letra arranca más grande y los pósters

@@ -89,6 +89,10 @@ Ajustes en tu foto, en la esquina derecha de Inicio (siempre a la derecha, en to
   evaluó el `body` de cada pantalla. Se corre antes y después de tocar cómo avisan los modelos: menos es mejor, y nada
   debe dejar de actualizarse. Los modelos que avisan por propiedad usan `@Tracked` (`OrbitalModels/ObservableModel.swift`).
 
+### El texto en la letra del sistema, los títulos en Sora (LT-B, 11 dic 2026)
+
+Todo texto sale de `DS.styled`: la letra del sistema de Apple, y Sora solo para títulos y logo (`brand`); nadie pide una letra por nombre que no esté en `Resources/Fonts`. Lo cuida `FontNamesTests`.
+
 ### Aire parejo (11 nov 2026)
 
 Fernando: «"Guardar / Viendo" como que tiene muy poco espacio abajo… establecer una regla para que ya no vuelva a pasar».

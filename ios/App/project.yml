@@ -113,7 +113,7 @@ targets:
         OrbitalTMDBKey: $(ORBITAL_TMDB_KEY)   # lo lee Services.bundledTMDBKey (de Secrets.xcconfig)
         OrbitalOpenSubtitlesKey: $(ORBITAL_OPENSUBTITLES_KEY)   # lo lee Services.bundledOpenSubtitlesKey (de Secrets.xcconfig)
         UILaunchScreen: {}
-        UIAppFonts: [Sora-SemiBold.ttf, Inter-Variable.ttf]   # Sora: «orbital» y los títulos; Inter: el texto (LT-B, 10 dic 2026), las dos de la TV
+        UIAppFonts: [Sora-SemiBold.ttf]   # Sora: «orbital» y los títulos; el texto va en la del sistema (LT-B, 11 dic 2026)
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         # El iPad gira libre y comparte pantalla (Split View, Stage Manager): las cuatro, y la app se acomoda a su ventana.
         "UISupportedInterfaceOrientations~ipad": [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
