@@ -69,8 +69,13 @@ struct MosaicCover: View {
     /// Se abrió para entrar al mosaico: al volver, la portada sale derecha y se inclina (el camino inverso).
     @MainActor static var cameFromMosaic = false
 
-    init(posters: [String], memory: CoverWallMemory, count: Int = 0, settled: Bool = true, onWalk: @escaping () -> Void) {
+    /// EXP-4 (Mac, 11 dic 2026): sin la chapa cuando va en el renglón de «Lo que se ve hoy», junto al filtro de tipo
+    /// (flotaba ~46 pt más arriba que el filtro: dos controles apilados a distinta altura).
+    var badge = true
+
+    init(posters: [String], memory: CoverWallMemory, count: Int = 0, settled: Bool = true, badge: Bool = true, onWalk: @escaping () -> Void) {
         self.posters = posters
+        self.badge = badge
         self.memory = memory
         self.count = count
         self.settled = settled
@@ -151,7 +156,7 @@ struct MosaicCover: View {
             }
             .overlay(alignment: .bottomTrailing) {
                 // MT4-A: la chapa se apaga mientras se abre (no es del mosaico) y va más abajo, a la derecha y al margen derecho (Fernando, 25 nov 2026).
-                if isDoor { MosaicDoorBadge(count: count).padding(.horizontal, DS.Space.gutter).offset(y: DS.ParaTiB.badgeDrop).opacity(Double(1 - reach)) }
+                if isDoor, badge { MosaicDoorBadge(count: count).padding(.horizontal, DS.Space.gutter).offset(y: DS.ParaTiB.badgeDrop).opacity(Double(1 - reach)) }
             }
             .contentShape(Rectangle())
             // Solo lo de lado, y medido una vez por ancho: al deslizar la página la portada no se mueve a lo ancho, y leer la

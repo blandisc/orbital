@@ -214,14 +214,19 @@ struct CollectionsShowcase<Route: Hashable, AllRoute: Hashable>: View {
         .accessibilityValue(Text("\(e.seen) de \(e.total)"))
     }
 
+    /// Con las mismas medidas que cada colección (el círculo a la altura de los objetos, «Ver todas» en el renglón de sus
+    /// nombres y el hueco de la barra y la cuenta): antes flotaba suelto, más alto que los nombres (11 dic 2026).
     private var seeAll: some View {
         VStack(spacing: DS.Space.s1) {
             Image(systemName: "chevron.forward").font(DS.TextRecipe.cardTitle.font).foregroundStyle(DS.text)
                 .frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget)
                 .background(DS.surfaceRaised, in: Circle())
+                .frame(height: DS.Repisa.showcaseEmblem)
             Text("Ver todas").font(DS.TextRecipe.badge.font).foregroundStyle(DS.textMuted)
+            Color.clear.frame(height: DS.Repisa.showcaseBar)
+            Text(verbatim: " ").font(DS.TextRecipe.caption.font).hidden()
         }
-        .frame(width: DS.Repisa.showcaseWidth, height: DS.Repisa.showcaseEmblem + DS.Space.s16)
+        .frame(width: DS.Repisa.showcaseWidth)
         .contentShape(Rectangle())
     }
 }

@@ -82,18 +82,20 @@ struct WatchlistCard: View {
 
     var body: some View { bodyContent.pointerHover(.lift) }
     @ViewBuilder private var bodyContent: some View {
-        HStack(alignment: .top, spacing: DS.Space.s2) {
+        // INI-7 (11 dic 2026): el texto va centrado a lo alto junto al póster (arriba dejaba ~120 pt vacíos abajo) y el
+        // título usa sus 2 renglones completos, sin «…» a media palabra.
+        HStack(alignment: .center, spacing: DS.Space.s2) {
             PosterView(url: poster, title: title).accessibilityHidden(true).frame(width: DS.Editorial.watchlistPoster)
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 if !facts.isEmpty { Text(verbatim: facts).recipe(.badge, color: DS.warning).lineLimit(1) }
-                Text(verbatim: title).recipe(.cardTitle).lineLimit(2)
+                Text(verbatim: title).recipe(.cardTitle).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 if !overview.isEmpty { Text(verbatim: overview).recipe(.caption, color: DS.textMuted).lineLimit(3) }
             }
             Spacer(minLength: 0)
         }
         .padding(DS.Space.s2)
-        .frame(width: DS.Editorial.watchlistWidth, alignment: .topLeading)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .frame(width: DS.Editorial.watchlistWidth, alignment: .leading)
+        .frame(maxHeight: .infinity, alignment: .center)
         .dsCard(translucent: true)
         .accessibilityElement(children: .combine)
     }

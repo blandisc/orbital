@@ -137,6 +137,24 @@ struct ListsView: View {
     }
 
     /// Las filas de «Lo que se ve hoy», perezosas (en las pruebas de la Mac, `off lazy` las arma todas para comparar).
+    /// EXP-4: la chapa del mosaico como botón, en el renglón de «Lo que se ve hoy» (Mac).
+    private var mosaicDoor: some View {
+        Button { model.mode = .mosaic } label: { MosaicDoorBadge(count: model.mosaic.count) }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Pasea por tus \(model.mosaic.count)"))
+            .accessibilityHint(Text("Abre el mosaico"))
+            .accessibilityIdentifier("paraTi-walk-mosaic")
+    }
+
+    /// EXP-4: en la Mac la chapa del mosaico va junto al filtro de tipo; en el iPhone sigue en la portada.
+    private static var badgeInHead: Bool {
+        #if targetEnvironment(macCatalyst)
+        true
+        #else
+        false
+        #endif
+    }
+
     private static var lazyShelves: Bool {
         #if DEBUG
         if MacSelfCheck.off.contains("lazy") { return false }
@@ -171,7 +189,9 @@ struct ListsView: View {
                             .zIndex(DS.ParaTiB.doorLayer)   // QV-A: la puerta va arriba del muro, que sube detrás de todo (si no, el mosaico la tapaba; 10 dic 2026)
                     }
                     // MO1: la portada es la puerta del mosaico (su chapa dice cuántas piezas trae); sin piezas no promete nada.
-                    if !walls.isEmpty, !Self.hide("mosaic") { MosaicCover(posters: walls, memory: model.coverWall, count: model.mosaic.count, settled: !model.isLoading) { model.mode = .mosaic }.perfTag("paraTi.hero").zIndex(1) }   // ds-exception: MT3, al abrirse el mosaico tapa lo de abajo
+                    // EXP-4 (Mac): la chapa va en el renglón de «Lo que se ve hoy», a la izquierda del filtro y a su altura.
+                    let badgeInHead = Self.badgeInHead && model.hasKindSplit && !model.mosaic.isEmpty && !generalShelves.isEmpty
+                    if !walls.isEmpty, !Self.hide("mosaic") { MosaicCover(posters: walls, memory: model.coverWall, count: model.mosaic.count, settled: !model.isLoading, badge: !badgeInHead) { model.mode = .mosaic }.perfTag("paraTi.hero").zIndex(1) }   // ds-exception: MT3, al abrirse el mosaico tapa lo de abajo
                     // «Lo que se ve hoy» (antes «Ahora», que no decía qué era): su flama, qué trae, y el tipo con palabras debajo
                     // (los tres íconos solos no se entendían). Fernando, 30 oct 2026. Sus estantes son subsecciones: a 24 entre sí.
                     VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
@@ -180,8 +200,10 @@ struct ListsView: View {
                         Group {
                             if model.hasKindSplit {
                                 DSChapterHead(label: CollectionSection.forYou.title, symbol: CollectionSection.forYou.symbol) {
+                                    HStack(spacing: DS.Space.s2) { if badgeInHead { mosaicDoor }
                                     DSKindFilter(kind: Binding(get: { model.kind == KindFilter.all.rawValue ? "" : model.kind },
                                                                set: { new in Task { await model.setKind(new.isEmpty ? KindFilter.all.rawValue : new) } }), chapter: true)
+                                    }
                                 }
                             } else {
                                 DSChapterHead(label: CollectionSection.forYou.title, symbol: CollectionSection.forYou.symbol)

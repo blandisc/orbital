@@ -13,11 +13,17 @@ struct LanguagePreview: View {
     @State private var spin: Double = 0
 
     var body: some View {
-        Group {
-            switch kind {
-            case .app: tabs
-            case .poster: poster
+        // AJU-3 (11 dic 2026): la barra de juguete parecía la navegación de verdad e invitaba a tocarla: un rótulo
+        // «Así se ve» encima y no recibe clics.
+        VStack(spacing: DS.Space.s1) {
+            Text("Así se ve").recipe(.caption, color: DS.textMuted)
+            Group {
+                switch kind {
+                case .app: tabs
+                case .poster: poster
+                }
             }
+            .allowsHitTesting(false)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, DS.Space.s2)
