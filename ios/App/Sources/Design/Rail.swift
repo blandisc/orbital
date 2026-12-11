@@ -69,6 +69,8 @@ struct TitleLink: View {
     var detail: Text?
     /// Cuántos renglones puede ocupar `detail` (2 con letra de accesibilidad en Buscar).
     var detailLines = 1
+    /// Cuántos renglones puede ocupar el nombre (BUS-2: 2 en la rejilla de Buscar, «Solo asesinatos en el…» se cortaba).
+    var nameLines = 1
     /// Otro póster si el primero no carga (Buscar: el de TMDB).
     var fallbackPoster: String? = nil
     @Environment(\.posterCaptions) private var captions
@@ -90,7 +92,7 @@ struct TitleLink: View {
                 // En una tira (Editorial) el póster habla solo; en una cuadrícula (resultados, géneros) el nombre ayuda a distinguir.
                 if captions {
                     Group {
-                        Text(verbatim: titleName(route.title, id: route.metaID, kind: route.kind)).recipe(.footnote).lineLimit(1)
+                        Text(verbatim: titleName(route.title, id: route.metaID, kind: route.kind)).recipe(.footnote).lineLimit(nameLines, reservesSpace: nameLines > 1)   // la fila de la rejilla no se desalinea
                         if let detail { detail.recipe(.footnote).lineLimit(detailLines) }
                     }
                     .clearsFold()   // FD1-B: el nombre no queda en el pliegue del Duo

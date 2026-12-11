@@ -255,7 +255,7 @@ struct BrowseView: View {
             // Con letra de accesibilidad, el año y el tipo en dos renglones (en uno se cortaban).
             // El póster chico de metahub: la celda no necesita el mediano y llega en menos de la mitad del tiempo.
             TitleLink(route: TitleRoute(kind: r.kind, metaID: r.metaID, title: r.title, poster: Artwork.thumbnail(r.poster)), width: width,
-                      detail: yearAndKind(year: r.year, kind: r.kind), detailLines: typeSize.isAccessibilitySize ? 2 : 1,
+                      detail: yearAndKind(year: r.year, kind: r.kind), detailLines: typeSize.isAccessibilitySize ? 2 : 1, nameLines: 2,
                       fallbackPoster: r.fallbackPoster)
                 .perfTag("search.grid")
                 .simultaneousGesture(TapGesture().onEnded { model.rememberAnswered(stillTyped: query) })
@@ -313,7 +313,7 @@ struct BrowseView: View {
             DSSectionHead(title: Text("Lo más popular hoy"), eyebrow: Text("Para empezar")).padding(.horizontal, DS.Space.gutter)
             LazyVGrid(columns: fold ?? Array(repeating: GridItem(.fixed(width), spacing: gap), count: columns), alignment: .leading, spacing: DS.Space.s4) {
                 ForEach(model.popular.prefix(Self.fullRows(model.popular.count, columns: columns, rows: Self.wallRows(posterWidth: width))).map(PopularGridView.suggestion)) { s in
-                    TitleLink(route: s.route, width: width, detail: yearAndKind(year: s.year.map(String.init) ?? "", kind: s.kind))
+                    TitleLink(route: s.route, width: width, detail: yearAndKind(year: s.year.map(String.init) ?? "", kind: s.kind), nameLines: 2)
                 }
             }
             .padding(.horizontal, DS.Space.gutter)
@@ -365,7 +365,7 @@ struct PopularGridView: View {
     var body: some View {
         ScrollView {
             SortableGrid(listID: "popular", items: model.popular.map(Self.suggestion), collections: env.collections, loading: model.isLoading) { s, width in
-                TitleLink(route: s.route, width: width, detail: yearAndKind(year: s.year.map(String.init) ?? "", kind: s.kind))
+                TitleLink(route: s.route, width: width, detail: yearAndKind(year: s.year.map(String.init) ?? "", kind: s.kind), nameLines: 2)
             }
             .padding(.top, DS.Space.s2)
             .padding(.bottom, DS.Layout.screenBottom)

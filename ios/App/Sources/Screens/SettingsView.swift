@@ -332,6 +332,8 @@ struct SettingsView: View {
         Form { content() }
             .tint(DS.accent)
             .scrollContentBackground(.hidden).background(Backdrop())
+            // AJU-5: lo último de la página (el pie, «Agregar idioma») no queda pegado a la orilla de abajo de la ventana.
+            .contentMargins(.bottom, DS.Space.s12, for: .scrollContent)
             .dsInlineTitle(title)
             .readableListWidth()
     }

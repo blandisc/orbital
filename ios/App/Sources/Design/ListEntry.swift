@@ -18,9 +18,11 @@ struct ListEntry: View {
         let words = entry.list.words(ui)
         let art = DS.Collections.art(entry.list.art, id: entry.list.id)
         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+            // EXP-9: el título en el margen de la app, como las demás secciones; el emblema de la lista va a la derecha.
             HStack(spacing: DS.Space.s2) {
-                CollectionIconEmblem(slug: art, name: words.title, size: DS.Collections.stripEmblem, glow: DS.Collections.artTint(art))
                 ExploreWeekly.header(words, list: entry.list, fallback: entry.list.title)
+                Spacer(minLength: 0)
+                CollectionIconEmblem(slug: art, name: words.title, size: DS.Collections.stripEmblem, glow: DS.Collections.artTint(art))
             }
             .padding(.horizontal, DS.Space.gutter)
             ScrollView(.horizontal, showsIndicators: false) {

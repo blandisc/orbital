@@ -216,7 +216,9 @@ struct SettingsPaneHeader: View {
                     .accessibilityLabel(Text("Volver"))
                     .shownKeyboardShortcut("[", modifiers: .command)
             }
-            title.recipe(DS.Mac.settingsPaneTitle, color: DS.text).lineLimit(1)
+            // AJU-1: el nombre de la página empieza en la misma orilla que los encabezados de grupo y lo de adentro de las
+            // tarjetas (el formulario los mete del filo de la tarjeta; antes el título iba en el filo).
+            title.recipe(DS.Mac.settingsPaneTitle, color: DS.text).lineLimit(1).padding(.leading, back == nil ? DS.Space.s4 + DS.Space.s2 : 0)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: width, alignment: .leading)

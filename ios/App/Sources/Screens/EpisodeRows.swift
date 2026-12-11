@@ -48,9 +48,7 @@ struct EpisodeRowView: View {
                         PosterView(url: row.thumbnail, title: "\(row.number)", aspect: DS.Poster.stillAspect).accessibilityHidden(true)
                         if let progress = row.progress { DSProgress(fraction: progress, height: inProgress ? DS.Space.s2 : DS.Space.s1) }
                         if row.watched {
-                            DS.scrim
-                            Image(systemName: "eye.fill").font(DS.TextRecipe.secondary.font).foregroundStyle(DS.text)
-                                .frame(maxHeight: .infinity).accessibilityHidden(true)
+                            DS.scrim   // FIC-6: una sola marca de visto, la ✓ de la derecha
                         }
                     }
                     .frame(width: DS.EpisodeRow.cardWidth, height: DS.EpisodeRow.cardWidth / DS.Poster.stillAspect)
@@ -59,7 +57,7 @@ struct EpisodeRowView: View {
                         .font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text).lineLimit(1)
                     if let code = row.foreignLanguage { DSLanguageMark(code: code, uiLanguage: uiLanguage) }   // R4: el idioma colado
                     if hasStatus { status.font(inProgress ? DS.TextRecipe.badge.font : DS.TextRecipe.caption.font).foregroundStyle(inProgress ? ink : DS.textMuted) }
-                    if !row.overview.isEmpty { Text(row.overview).font(DS.TextRecipe.caption.font).foregroundStyle(DS.textFaint).lineLimit(2) }
+                    if !row.overview.isEmpty { Text(row.overview).font(DS.TextRecipe.caption.font).foregroundStyle(DS.textFaint).lineLimit(3) }
                 }
                 .contentShape(Rectangle())
             }
@@ -96,12 +94,9 @@ struct EpisodeRowView: View {
                                 .frame(width: DS.EpisodeRow.play, height: DS.EpisodeRow.play).glassEffect(.regular, in: Circle())
                                 .frame(maxHeight: .infinity).accessibilityHidden(true)
                         }
-                        // Visto: la imagen se apaga y lleva un ojito (sin escribir «Visto»; la palomita va a la derecha).
+                        // Visto: la imagen se apaga; la palomita de la derecha es la única marca.
                         if row.watched {
-                            DS.scrim
-                            Image(systemName: "eye.fill").font(DS.TextRecipe.secondary.font).foregroundStyle(DS.text)
-                                .frame(maxHeight: .infinity).accessibilityHidden(true)
-                                .transition(.opacity)
+                            DS.scrim.transition(.opacity)   // FIC-6: una sola marca de visto, la ✓ de la derecha
                         }
                     }
                     .frame(width: DS.Poster.episodeThumbWidth, height: DS.Poster.episodeThumbWidth / DS.Poster.stillAspect).clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous))
@@ -109,7 +104,7 @@ struct EpisodeRowView: View {
                         (row.hasTitle ? Text("\(row.number) · \(row.title)") : Text("Episodio \(row.number)")).font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text).lineLimit(2)
                         if let code = row.foreignLanguage { DSLanguageMark(code: code, uiLanguage: uiLanguage) }   // R4: el idioma colado
                         if hasStatus { status.font(inProgress ? DS.TextRecipe.badge.font : DS.TextRecipe.caption.font).foregroundStyle(inProgress ? ink : DS.textMuted) }
-                        if !row.overview.isEmpty { Text(row.overview).font(DS.TextRecipe.caption.font).foregroundStyle(DS.textFaint).lineLimit(2) }
+                        if !row.overview.isEmpty { Text(row.overview).font(DS.TextRecipe.caption.font).foregroundStyle(DS.textFaint).lineLimit(3) }
                     }
                     Spacer(minLength: 0)
                 }
