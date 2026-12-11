@@ -261,6 +261,16 @@ extension View {
     func rowEdge(_ edge: RowEdge) -> some View { modifier(RowEdgeClip(edge: edge)) }
 }
 
+extension ScrollGeometry {
+    /// Cuánto llevas recorrido a lo ancho (0 = el principio) y hasta dónde se puede, medido con lo que se ve de verdad
+    /// (`visibleRect`). `containerSize` ya viene sin los márgenes de la fila: con él el final quedaba dos márgenes más allá y la
+    /// orilla derecha seguía desvanecida (y la flecha › prendida) al llegar al último (Fer, 11 dic 2026). Toda fila lo usa.
+    var across: (offset: CGFloat, end: CGFloat) {
+        (visibleRect.minX + contentInsets.leading,
+         max(0, contentSize.width + contentInsets.leading + contentInsets.trailing - visibleRect.width))
+    }
+}
+
 private struct RowEdgeClip: ViewModifier {
     let edge: RowEdge
     @State private var geo = RowGeo()
@@ -281,9 +291,8 @@ private struct RowEdgeClip: ViewModifier {
         } else {
             content.scrollClipDisabled()
                 .onScrollGeometryChange(for: RowGeo.self) { g in
-                    let offset = g.contentOffset.x + g.contentInsets.leading
-                    let end = g.contentSize.width + g.contentInsets.leading + g.contentInsets.trailing - g.containerSize.width
-                    return RowGeo(before: offset > 1, after: offset < end - 1, lead: g.contentInsets.leading, trail: g.contentInsets.trailing)
+                    let x = g.across
+                    return RowGeo(before: x.offset > 1, after: x.offset < x.end - 1, lead: g.contentInsets.leading, trail: g.contentInsets.trailing)
                 } action: { _, now in
                     withAnimation(DS.Motion.base(reduceMotion)) { geo = now }
                 }

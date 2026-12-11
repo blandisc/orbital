@@ -77,6 +77,8 @@ struct DoorFade: ViewModifier {
     @Environment(RefreshPull.self) private var pull: RefreshPull?
 
     func body(content: Content) -> some View {
-        content.opacity(DS.ParaTiB.doorLeft((pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)))
+        if !MosaicCover.doorEnabled { content } else {
+            content.opacity(DS.ParaTiB.doorLeft((pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)))
+        }
     }
 }

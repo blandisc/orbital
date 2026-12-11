@@ -257,6 +257,7 @@ private struct FocusedFill: View {
     @State private var focus: CGPoint?
     @State private var gaveUp = false
     @Environment(\.artCentered) private var centered
+    @Environment(\.artFromTop) private var fromTop
 
     var body: some View {
         let size = source?.size ?? .zero
@@ -272,7 +273,18 @@ private struct FocusedFill: View {
                 image.resizable().scaledToFill()
             }
         }
-        .frame(width: box.width, height: box.height)
+        // Al centro y más ancho que la imagen (la portada de Inicio con el Duo abierto): se recorta abajo, donde el arte ya se
+        // funde con el fondo y va el texto. Al centro cortaba las cabezas (Fer, 11 dic: «no está bien centrado el póster»).
+        .offset(y: fromTop ? DS.HomeHero.artDrop : 0)   // y un poco abajo, bajo el velo de la barra (lo que se pierde abajo ya se fundía)
+        .frame(width: box.width, height: box.height, alignment: fromTop ? .top : .center)
+        // El aire de arriba no deja una franja: el arte entra desvanecido desde el fondo.
+        .mask {
+            VStack(spacing: 0) {
+                Color.clear.frame(height: fromTop ? DS.HomeHero.artDrop : 0)   // donde aún no hay arte
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: fromTop ? DS.HomeHero.artDrop * 3 : 0)
+                Color.black
+            }
+        }
         // Con `needed` en el id: el primer cuadro mide el marco en cero y la búsqueda no arrancaba nunca.
         .task(id: needed ? key : nil) {
             guard needed, point == nil, let source else { return }
@@ -291,6 +303,9 @@ extension EnvironmentValues {
     /// Corrida hacia las caras se veía descentrada junto a las demás tarjetas del carrusel (Fernando, 27 nov 2026: «fíjate que
     /// las imágenes del carrusel estén centradas»).
     @Entry var artCentered = false
+    /// Solo la portada de Inicio en un marco ancho: el recorte desde arriba y un poco abajo (`DS.HomeHero.artDrop`). La ficha
+    /// sigue al centro (Fer, 11 dic 2026).
+    @Entry var artFromTop = false
 }
 
 extension DS.Image {

@@ -18,29 +18,29 @@ struct CoachContent: Equatable {
     static func == (a: CoachContent, b: CoachContent) -> Bool { a.id == b.id && a.spotlight == b.spotlight }
 }
 
-/// Dónde está lo que señala un aviso con foco (solo mientras el aviso está a la vista: fuera de eso no hay preferencia).
-struct CoachAnchorKey: PreferenceKey {
-    /// Solo publica lo que señala el aviso a la vista (uno a la vez): un valor opcional, no un diccionario. Con el diccionario,
-    /// cada vista de la pantalla mezclaba uno vacío al juntar las preferencias: 0.2 s de la primera visita a Explorar en la Mac
-    /// (22 nov 2026).
-    static let defaultValue: Anchor<CGRect>? = nil
-    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
-        if value == nil { value = nextValue() }
-    }
+/// Dónde está lo que señala el aviso a la vista, en coordenadas de la ventana. Lo escribe solo lo señalado y solo mientras su
+/// aviso está a la vista. Antes era una preferencia (`anchorPreference`) que la raíz juntaba de toda la pantalla: al deslizar
+/// Explorar, SwiftUI la recorría en cada fila nueva aunque no hubiera ningún aviso (lo más pesado al deslizar; Fer, 11 dic
+/// 2026: «le das scroll para abajo y se atora»).
+@MainActor @Observable final class CoachTarget {
+    static let shared = CoachTarget()
+    var frame: CGRect?
 }
 
 extension EnvironmentValues {
-    /// El aviso con foco que está a la vista (su id): solo lo que él señala publica dónde está.
+    /// El aviso con foco que está a la vista (su id): solo lo que él señala dice dónde está.
     @Entry var coachShowing: String?
 }
 
-/// Publica dónde está lo que señala el aviso `id`, solo mientras ese aviso está a la vista.
+/// Dice dónde está lo que señala el aviso `id`, solo mientras ese aviso está a la vista.
 private struct CoachAnchor: ViewModifier {
     let id: String
     @Environment(\.coachShowing) private var showing
 
     func body(content: Content) -> some View {
-        if showing == id { content.anchorPreference(key: CoachAnchorKey.self, value: .bounds) { $0 } } else { content }
+        content.onGeometryChange(for: CGRect?.self) { [on = showing == id] g in on ? g.frame(in: .global) : nil } action: { frame in
+            if let frame { CoachTarget.shared.frame = frame }
+        }
     }
 }
 
@@ -50,14 +50,17 @@ extension View {
 
     /// Pone encima de la pantalla el aviso `coach` (nil: ninguno).
     func coachHost(_ coach: CoachContent?, story: (() -> Void)?, done: @escaping () -> Void, skipAll: @escaping () -> Void) -> some View {
-        environment(\.coachShowing, coach?.id).overlayPreferenceValue(CoachAnchorKey.self) { anchors in
-            if let coach {
-                GeometryReader { geo in
-                    CoachOverlay(coach: coach, target: anchors.map { geo[$0] }, size: geo.size, insets: geo.safeAreaInsets,
-                                 story: story, done: done, skipAll: skipAll)
+        environment(\.coachShowing, coach?.id)
+            .overlay {
+                if let coach {
+                    GeometryReader { geo in
+                        let origin = geo.frame(in: .global).origin
+                        CoachOverlay(coach: coach, target: CoachTarget.shared.frame.map { $0.offsetBy(dx: -origin.x, dy: -origin.y) },
+                                     size: geo.size, insets: geo.safeAreaInsets, story: story, done: done, skipAll: skipAll)
+                    }
                 }
             }
-        }
+            .onChange(of: coach?.id) { CoachTarget.shared.frame = nil }   // otro aviso: lo señalado lo vuelve a decir
     }
 }
 

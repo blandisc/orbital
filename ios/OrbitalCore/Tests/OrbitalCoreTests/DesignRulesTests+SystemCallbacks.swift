@@ -57,6 +57,23 @@ extension DesignRulesTests {
         XCTAssertEqual(clipped, [], "Listón que no dice hasta dónde llega: `.rowEdge(.bleeds)` (suelto), `.rowEdge(.inCard)` (en una tarjeta) o `// recorta: <motivo>`")
     }
 
+    /// Al llegar al último de una fila, la orilla derecha deja de desvanecerse y la flecha › se apaga (Fer, 11 dic 2026): el
+    /// final se mide con `ScrollGeometry.across` (lo que se ve), nunca con `containerSize.width`, que ya viene sin los márgenes.
+    func testRowsKnowWhereTheyEnd() throws {
+        let root = repo.appendingPathComponent("ios/App/Sources")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).allObjects
+        var bad: [String] = [], users = 0
+        for case let file as URL in files where file.pathExtension == "swift" {
+            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            for (i, line) in lines.enumerated() {
+                if line.contains(".across") { users += 1 }
+                if line.contains("contentInsets.trailing") && line.contains("containerSize.width") { bad.append("\(file.lastPathComponent):\(i + 1)") }
+            }
+        }
+        XCTAssertGreaterThanOrEqual(users, 3, "la orilla, el golpe y las flechas usan `across`")
+        XCTAssertEqual(bad, [], "El final de una fila con `containerSize.width`: usa `ScrollGeometry.across`")
+    }
+
     /// Un buscador que flota tapa lo que pasa por debajo (13 nov 2026): todo archivo con `.searchable(` lleva
     /// `.scrollEdgeEffectStyle(.hard, for: .top)` en la misma pantalla.
     func testSearchFieldsHideWhatPassesUnder() throws {

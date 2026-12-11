@@ -147,7 +147,7 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   que pone iOS (LD1-B, 27 nov 2026, `Platform/DuoBars.swift`). `-demo-duo-bars-side` (solo Debug) deja la franja para comparar.
 - En el Duo, Inicio va en el renglón de la hora: el logo completo a la izquierda; el control y tu foto (los ajustes), a la
   derecha, junto a la hora, en toda postura y en todo aparato, como en cualquier app (Fernando, 1 dic 2026; antes LD2-B los
-  ponía a la izquierda porque iOS los escondía en «…»; ahora van con prioridad alta, `keepsVisible`). El filtro de Inicio va recogido en la esquina de arriba de la portada, a la distancia del texto de la portada (HB1-B); desde el 27 nov así en todo iPhone, no solo en el Duo («que sea lo más posible la misma aplicación»). En el iPad y la Mac sigue en el renglón de arriba. La portada es más baja (`aspectShortPhone`) y va al centro (`artCentered`). Solo cuando
+  ponía a la izquierda porque iOS los escondía en «…»; ahora van con prioridad alta, `keepsVisible`). El filtro de Inicio va recogido en la esquina de arriba de la portada, a la distancia del texto de la portada (HB1-B); desde el 27 nov así en todo iPhone, no solo en el Duo («que sea lo más posible la misma aplicación»). En el iPad y la Mac sigue en el renglón de arriba. La portada es más baja (`aspectShortPhone`) y va al centro (`artCentered`). Con el Duo abierto la portada se recorta por abajo, nunca las cabezas, y baja un poco bajo la barra (`DS.HomeHero.artDrop`, entra desvanecida); los puntos y ‹ › van dentro de la portada, a la derecha y a la altura de «Ver», sin renglón propio ni huecos (en la Mac siguen abajo, donde el clic no se lo queda la portada). La ficha sigue al centro (11 dic 2026; lo cuida `testWideHomeCarouselIsCentered`). Solo cuando
   `WindowMetrics.shortPhone`: en el 17 Pro no cambia nada. En la ficha, el arte cede hasta `heroAspectMaxShortPhone` para que los
   mosaicos (Guardar, Descargar, Vista, Tráiler) queden sobre las pestañas y sobre «¿Qué tal…?», que también se resta del lugar libre.
   Una hoja no tapa la hora: con una hoja abierta, la hora baja junto a la cámara, así que toda hoja a la medida topa en
@@ -210,8 +210,10 @@ que llega después de abrir) y cortaba una semana a la mitad en la orilla.
   hoy (o lo elegido); «completo» es sin una columna o tarjeta a medias en la orilla de la columna; «dice que hay más» es un
   desvanecido en la orilla de lo que queda atrás (o la tarjeta que se asoma en un carrusel de orilla a orilla).
   **El desvanecido solo avisa que hay más** (7 dic 2026, el marco de los momentos desvanecía la última película aunque todas
-  cabían): aparece en una orilla solo si de ese lado queda algo por deslizar; nunca va fijo. Lo vigila
-  `testHorizontalFadesOnlyWhenThereIsMore`; en la TV, `home__viewport--more`.
+  cabían): aparece en una orilla solo si de ese lado queda algo por deslizar; nunca va fijo. Al llegar al último, la orilla
+  derecha queda limpia y la flecha › se apaga: el final se mide con lo que se ve (`ScrollGeometry.across`), no con
+  `containerSize`, que ya viene sin los márgenes (11 dic 2026, el Top 10 con el Duo abierto). Lo vigilan
+  `testHorizontalFadesOnlyWhenThereIsMore` y `testRowsKnowWhereTheyEnd`; en la TV, `home__viewport--more`.
 - **Regla: ninguna tarjeta de Explorar va en gris** (23 nov 2026, «Esta semana»: «se ven todos grises en comparación a los demás»). Toda tarjeta de colección lleva el color y el ícono de su tema, como Temporadas y Géneros; una lista de «Esta semana» lo dice en la tabla («art») y, si falta, toma uno fijo según su id. Lo vigila `testCadaListaTieneSuIconoYExiste`; en la TV, `tests/web/curation.test.mjs` («ninguna lista de «Esta semana» va en gris»).
 - **Regla: en la Mac, un botón se lee aunque la ventana esté atrás** (10 dic 2026: «Ver» y «Empezar» casi desaparecían). El botón principal (`dsPrimaryButton`) y la temporada elegida ponen su letra del color del texto cuando la ventana no está al frente. Lo vigila `testPrimaryButtonsReadInABackWindow`.
 - **Regla: lo que va dentro de una tarjeta no se sale de ella** (22 nov 2026, en la Mac: «Lo nuevo de lo tuyo» se salía del
@@ -1149,6 +1151,10 @@ discoverability de que hay un mosaico». Decidió MO1 («Vamos con MO1»): **la 
 - **Regla: nada importante vive solo como un ícono en una barra.** Una función grande (un modo, una pantalla entera) tiene una
   puerta grande en el contenido, con su ícono y su nombre, que se toca entera y se hunde al tocarla (`DS.Motion.press`). La
   barra de arriba es para herramientas de la pantalla (ir a una sección, el perfil), no para puertas.
+- **Apagada desde el 11 dic 2026** (Fer: «deja de explorar, mejor apaga esa feature»): `MosaicCover.doorEnabled = false`. El
+  muro es una portada quieta, sin chapa ni toque, y jalar solo actualiza. Lo de abajo describe la puerta para cuando vuelva
+  (`testTheMosaicDoorIsOff`). Ese mismo día, Explorar dejó de atorarse al bajar: «arriba de todo» vive en su caja
+  (`ScrollTop`) y lo que señala un aviso, en `CoachTarget`, en lugar de recalcular la pantalla entera en cada fila nueva.
 - **El mosaico:** su puerta es la portada inclinada de Explorar (`MosaicCover`). Lleva su chapa de vidrio anclada abajo a la
   izquierda, dentro de la portada (`MosaicDoorBadge`: la cuadrícula del mosaico y «Pasea por tus 96», con el número real de
   piezas; con letra grande parte en dos renglones). Al tocarla el muro se endereza y crece (`DS.Motion.grow`) y el mosaico

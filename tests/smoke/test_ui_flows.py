@@ -177,8 +177,8 @@ def test_touched_piece_is_never_cut(browser, server):  # noqa: F811
         still()
         if found := page.evaluate(FOCUS_CLIP):
             cuts[name] = found
-    # El Inicio sube con el dedo: las consolas, enteras y sin su asomo desvanecido. Con la saga (SG-B) y el momento (MO-A) hay
-    # dos filas más en medio: se arrastra hasta llegar a ellas (a lo más cinco veces), como haría el dedo.
+    # El Inicio sube con el dedo: las consolas, enteras y sin su asomo desvanecido. Se arrastra hasta llegar a ellas (a lo más
+    # cinco veces), como haría el dedo.
     for _ in range(5):
         drag(600, 300, x=640)
         if page.evaluate("() => !document.querySelector('.home').classList.contains('home--peek')"):

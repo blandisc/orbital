@@ -27,7 +27,11 @@ struct ListsView: View {
     /// no se armaba (el menú no bajaba a «Temporadas»); la posición del `ScrollView` sí lo encuentra.
     @State private var jump = ScrollJump()
     /// Arriba del todo: la barra no pone su desvanecido (el mosaico sigue detrás del título sin un corte).
-    @State private var atTop = true
+    /// Si la página está arriba de todo. En su propia caja (`ScrollTop`) y no en un `@State` de Explorar: al cambiar (en
+    /// cuanto empiezas a deslizar) se volvía a calcular toda la pantalla, con la banda de «Para ti» y sus filas, y el
+    /// deslizamiento se atoraba ~0.3 s (Fer, 11 dic 2026: «le das scroll para abajo y se atora»). Ahora solo la sombra de arriba
+    /// y la orilla del sistema lo leen.
+    @State private var top = ScrollTop()
     /// Saltos elegidos en el índice (el toque háptico es de esos, no de cada sección que pasa al deslizar).
     @State private var jumps = 0
     /// Modo demostración (`-demo-collection`): la lista que se abre sola para las capturas.
@@ -162,7 +166,7 @@ struct ListsView: View {
                     // pasaba de los estantes a 3 del mosaico y luego a 48, y el muro se revolvía dos veces al abrir).
                     let walls = Self.distinct((model.mosaic.isEmpty ? generalShelves.flatMap { model.items(for: $0) } : model.mosaic).map(\.poster))   // MT4-A: con mosaico, solo sus pósters (el muro se vuelve el mosaico)
                     // MO1: la portada es la puerta del mosaico (su chapa dice cuántas piezas trae); sin piezas no promete nada.
-                    if !walls.isEmpty, !Self.hide("mosaic") { MosaicCover(posters: walls, memory: model.coverWall, count: model.mosaic.count, settled: !model.isLoading) { model.mode = .mosaic }.perfTag("paraTi.hero").zIndex(1) }   // ds-exception: MT3, al abrirse el mosaico tapa lo de abajo
+                    if !walls.isEmpty, !Self.hide("mosaic") { MosaicCover(posters: walls, memory: model.coverWall, count: MosaicCover.doorEnabled ? model.mosaic.count : 0, settled: !model.isLoading) { model.mode = .mosaic }.perfTag("paraTi.hero").zIndex(1) }   // ds-exception: MT3, al abrirse el mosaico tapa lo de abajo
                     // QV-A (Fernando, 9 dic 2026): «Decide por mí» solo aquí; Inicio es lo tuyo, Explorar lo nuevo (como la TV, D5-A).
                     // DP-C (Fernando, 11 dic 2026: «no arriba perdido»): la primera fila debajo del mosaico, como estaba antes.
                     // «Decide por mí», la única puerta (DE2: antes el dado de la barra y «¿Qué vemos hoy?»). Sin pósters (sin red)
@@ -238,8 +242,8 @@ struct ListsView: View {
             .padding(.bottom, DS.Layout.screenBottom)   // aire bajo la última fila: la barra de pestañas no la tapa
         }
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < DS.Size.barScrollHide } action: { _, top in
-            atTop = top
-            if !top { restReady = true }   // deslizaste: lo de abajo ya hace falta
+            if self.top.value != top { self.top.value = top }
+            if !top, !restReady { restReady = true }   // deslizaste: lo de abajo ya hace falta
         }
         // Tirar para actualizar, con la luna de Orbital. MO1: jalar más (desde la portada, arriba del todo) y soltar abre el mosaico.
         // UX1-B (Fer, 11 dic 2026): arriba de todo el borde del sistema no se ve y el título y los botones quedaban sobre pósters
@@ -247,9 +251,9 @@ struct ListsView: View {
         // jala: al abrir la puerta se apaga, porque el mosaico a pantalla completa no la tiene (si no, la fila de arriba se
         // prendía de golpe al cambiar).
         .overlay(alignment: .top) {
-            if atTop, !ThisDevice.isMac { DoorVeil() }
+            if !ThisDevice.isMac { TopVeil(top: top) }
         }
-        .orbitalRefreshable(beyond: model.mosaic.isEmpty ? nil : DS.ParaTiB.doorPull, onBeyond: { [model] in
+        .orbitalRefreshable(beyond: !MosaicCover.doorEnabled || model.mosaic.isEmpty ? nil : DS.ParaTiB.doorPull, onBeyond: { [model] in
             MosaicCover.cameFromMosaic = true
             MosaicHandoff.capture()   // MT4-A
             model.mode = .mosaic
@@ -258,7 +262,7 @@ struct ListsView: View {
         .onChange(of: !generalShelves.isEmpty || (!model.isLoading && !model.lists.isEmpty), initial: true) { _, ready in
             if ready { restReady = true }
         }
-        .scrollEdgeEffectHidden(atTop, for: .top)
+        .modifier(TopEdge(top: top))
         // Brincar a una sección: un menú en la barra (marca en cuál estás).
         .toolbar {
             // DE2 (13 nov 2026): sin dado; «Decide por mí» es la tarjeta de Explorar (`DecideDoor`).
@@ -310,18 +314,6 @@ struct ListsView: View {
     @ViewBuilder private var popularToday: some View {
         if !catalog.model.popular.isEmpty { PopularTodayShelf(items: catalog.model.popular).id("popular-today") }   // `-demo-shelf popular-today`
         ComingSoonShelf().id("coming-soon")   // EN5: lo que llega pronto, con «Avísame»
-    }
-
-    /// Las tres portadas de cada tarjeta de una fila, sin repetir las de las tarjetas de antes (`CoverSpread`).
-    private static func spread<Key: Hashable>(_ keys: [Key], from items: [Key: [Suggestion]]) -> [Key: [String?]] {
-        let picked = CoverSpread.pick(keys.map { items[$0] ?? [] }, count: DS.Collections.coversPerCard, id: \.imdb)
-        return Dictionary(zip(keys, picked.map { $0.map { Optional($0.poster) } }), uniquingKeysWith: { a, _ in a })
-    }
-
-    /// Sin repetir, en el mismo orden.
-    private static func distinct(_ items: [String]) -> [String] {
-        var seen = Set<String>()
-        return items.filter { seen.insert($0).inserted }
     }
 
     /// Plataformas, colecciones, premios, años, «Lo que ves» y tus listas: lo de abajo de la portada y lo general. Sin caja
@@ -578,12 +570,27 @@ struct ListsView: View {
     }
 }
 
+/// Si Explorar está arriba de todo (ver `ListsView.top`).
+@MainActor @Observable final class ScrollTop { var value = true }
+
+/// La sombra de arriba, solo arriba de todo: lee `ScrollTop` aquí y no en `ListsView`.
+private struct TopVeil: View {
+    let top: ScrollTop
+    var body: some View { if top.value { DoorVeil() } }
+}
+
+/// La orilla del sistema se esconde arriba de todo (ahí la sombra de UX1-B hace su trabajo).
+private struct TopEdge: ViewModifier {
+    let top: ScrollTop
+    func body(content: Content) -> some View { content.scrollEdgeEffectHidden(top.value, for: .top) }
+}
+
 /// La sombra de arriba de Explorar (UX1-B), que se apaga mientras la puerta del mosaico se abre.
 private struct DoorVeil: View {
     @Environment(RefreshPull.self) private var pull: RefreshPull?
 
     var body: some View {
-        let open: CGFloat = (pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)
+        let open: CGFloat = MosaicCover.doorEnabled ? ((pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)) : 0
         ArtVeil(kind: .top, at: 1, strength: .deep)
             .frame(height: DS.ParaTiB.topScrim).ignoresSafeArea(edges: .top).allowsHitTesting(false)
             .opacity(DS.ParaTiB.doorLeft(open))

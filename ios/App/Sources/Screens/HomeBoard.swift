@@ -151,9 +151,7 @@ struct PagingArrows: ViewModifier {
         content
             .scrollPosition($position)
             .onScrollGeometryChange(for: ScrollEdges.self) { g in
-                ScrollEdges(offset: g.contentOffset.x + g.contentInsets.leading,
-                            end: max(0, g.contentSize.width + g.contentInsets.leading + g.contentInsets.trailing - g.containerSize.width),
-                            page: g.containerSize.width, inset: g.contentInsets.leading)
+                ScrollEdges(offset: g.across.offset, end: g.across.end, page: g.containerSize.width, inset: g.contentInsets.leading)
             } action: { _, new in edges = new }
             .overlay(alignment: .leading) { arrow("chevron.left", label: "Anteriores", shown: edges.canGoBack, step: -1) }
             .overlay(alignment: .trailing) { arrow("chevron.right", label: "Siguientes", shown: edges.canGoOn, step: 1) }

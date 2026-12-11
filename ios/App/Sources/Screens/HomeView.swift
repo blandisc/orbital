@@ -16,7 +16,7 @@ struct HomeView: View {
     @State var tint = ArtTint()
     @State private var openTitle: TitleRoute?
     /// Las sugerencias que marcaste «No me interesa» (se van ya; Trakt y tu Orbital lo saben al momento).
-    @State private var dismissedPicks: Set<String> = []
+    @State var dismissedPicks: Set<String> = []   // sin private: lo usa HomeView+Seguir
     /// La tarjeta al frente de la portada (su lugar en la fila).
     @State private var heroSlot: Int?
     /// El Top 10 de Netflix: series (por omisión) o películas.
@@ -333,7 +333,11 @@ struct HomeView: View {
     }
 
     /// Cuánto se encima «Seguir viendo» sobre la portada: solo en oscuro (en claro la portada es una tarjeta y no se leería).
-    private var heroOverlap: CGFloat { scheme == .dark && !board && !duoStandHome && !HomeBoard.duo ? DS.HomeHero.overlap : 0 }
+    private var heroOverlap: CGFloat { heroBleeds && !duoStandHome && !HomeBoard.duo ? DS.HomeHero.overlap : 0 }
+    /// El arte pasa detrás de la barra de arriba y «Seguir viendo» se encima: solo en oscuro y con los puntos encima (iPhone).
+    /// Con los puntos en su renglón (el Duo abierto, `roomy`) la barra es sólida: el póster salía cortado arriba y corrido, y
+    /// bajo «Ver» quedaba el hueco de lo que ya no se encima (Fer, 11 dic: «no está bien centrado el póster… sobra espacio debajo»).
+    private var heroBleeds: Bool { scheme == .dark && !board && !WindowMetrics.roomy }
     /// Dónde empieza la fila de abajo respecto a la portada. En oscuro se encima `heroOverlap`; con puntero (Mac, iPad ancho)
     /// los puntos van en su renglón bajo la portada: encimarla los tapaba (27 nov 2026); ahí queda a `s2` de ellos.
     private var railTop: CGFloat {
@@ -350,18 +354,6 @@ struct HomeView: View {
             Task { await env.remove(s, from: list) { shown in model.setShown(s.imdb, in: list, shown: shown) } }
         }
     }
-
-    /// «No me interesa» en una sugerencia: se quita ya y deja de sugerirse en el iPhone y en tu Orbital.
-    private func dismissPick(_ s: Suggestion) {
-        dismissedPicks.insert(s.imdb)
-        let services = env.services
-        Task {
-            await services.forYou.dismiss(s.imdb)
-            if services.orbital.isConfigured { await services.forYouRemote.dismiss(s.imdb) }
-        }
-    }
-
-    private func route(_ item: HomeItem) -> TitleRoute { TitleRoute(kind: item.kind, metaID: item.metaID, title: item.title, poster: item.poster) }
 
     /// Cuántos de «Destacado» van en la portada.
     private func spotlightItems(_ model: HomeModel) -> [Suggestion] { Array(model.spotlightShown.prefix(HomeModel.heroCount)) }
@@ -388,13 +380,17 @@ struct HomeView: View {
         // dedo y los puntos solo cuentan, encima.
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
             heroScroller(items, index: index)
-            if WindowMetrics.roomy {
+            if WindowMetrics.roomy && !dotsInHero {
                 PageDots(count: items.count, index: index) { i in withAnimation(DS.Motion.smooth(reduceMotion)) { heroSlot = i } }
                     .padding(.leading, HomeBoard.duo ? 0 : DS.Space.gutter * (scheme == .dark || board ? 1 : 2) - DS.Space.s2)   // la orilla del texto (la flecha trae su aire)
                     .frame(maxWidth: HomeBoard.duo ? .infinity : nil)   // el Duo abierto: al centro, bajo toda la portada (Fernando, 30 nov 2026)
             }
         }
     }
+
+    /// Los puntos de la portada van dentro de ella (no en su renglón) en pantalla ancha y táctil, sin tablero ni el Duo a medio
+    /// abrir. Con puntero (Mac) el clic sobre la portada se lo quedaba ella y abría la ficha (22 nov 2026): ahí siguen abajo.
+    private var dotsInHero: Bool { !ThisDevice.isMac && !board && !HomeBoard.duo }
 
     private func heroScroller(_ items: [Suggestion], index: Int) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {   // recorta: carrusel de página completa (lo de al lado no debe asomar) · sin flechas: página completa
@@ -416,8 +412,17 @@ struct HomeView: View {
                     .allowsHitTesting(false)   // tocar los puntos no abre la ficha
             }
         }
+        // El Duo abierto (táctil y ancho): los puntos y ‹ › van dentro de la portada, a la derecha y a la altura de «Ver»; en
+        // su renglón dejaban un hueco arriba y otro abajo (Fer, 11 dic 2026: «hay mucho espacio… y sin esos espacios muertos»).
+        .overlay(alignment: .bottomTrailing) {
+            if WindowMetrics.roomy && dotsInHero {
+                PageDots(count: items.count, index: index) { i in withAnimation(DS.Motion.smooth(reduceMotion)) { heroSlot = i } }
+                    .padding(.trailing, DS.Space.gutter - DS.Space.s2)   // la orilla del texto (la flecha trae su aire)
+                    .padding(.bottom, heroOverlap + DS.Space.s4 + DS.Space.s2)   // centrados con «Ver» (el mismo aire abajo que el texto)
+            }
+        }
         // En oscuro el arte se funde con el fondo y sube detrás de la barra; en claro es una tarjeta (no pasa detrás).
-        .ignoresSafeArea(edges: scheme == .dark && !board ? .top : [])
+        .ignoresSafeArea(edges: heroBleeds ? .top : [])
         // Cambió la lista (al volver de ver algo, al cambiar el tipo): te quedas en el que estabas si sigue; si no, el primero.
         .onChange(of: items.map(\.id)) { old, new in
             let current = heroSlot.flatMap { old.indices.contains($0) ? old[$0] : nil }

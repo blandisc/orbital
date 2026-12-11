@@ -9,9 +9,8 @@ private struct EdgeBump: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onScrollGeometryChange(for: Bool.self) { geo in
-                let end = max(0, geo.contentSize.width + geo.contentInsets.leading + geo.contentInsets.trailing - geo.containerSize.width)
-                let x = geo.contentOffset.x + geo.contentInsets.leading
-                return x < -DS.Motion.edgeOverscroll || x > end + DS.Motion.edgeOverscroll
+                let x = geo.across
+                return x.offset < -DS.Motion.edgeOverscroll || x.offset > x.end + DS.Motion.edgeOverscroll
             } action: { _, beyond in
                 if beyond, !past { bumps += 1 }
                 past = beyond

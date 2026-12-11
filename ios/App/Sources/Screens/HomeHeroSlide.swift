@@ -40,6 +40,7 @@ struct HomeHeroSlide: View {
             .padding(.bottom, overlap + (tile ? DS.Space.s2 : WindowMetrics.roomy ? DS.Space.s4 : DS.Space.s6))
         }
         .environment(\.artCentered, Double(aspect) >= ArtFit.tallBelow)   // marco ancho (el Duo): el carrusel, al centro
+        .environment(\.artFromTop, Double(aspect) >= ArtFit.tallBelow)   // y desde arriba: abajo va el texto
         .contentShape(Rectangle())
         .onTapGesture { open(s.route) }
     }

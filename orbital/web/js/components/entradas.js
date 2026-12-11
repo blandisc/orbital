@@ -1,22 +1,20 @@
 import { curatedItem } from "../core/curation.js";
 import { h, svg } from "../core/dom.js";
-import { momentSpan } from "../core/moments.js";
-import { logoUrl, trimmedLogo } from "../core/foryou.js";
+import { trimmedLogo } from "../core/foryou.js";
 import { sized } from "../core/images.js";
 import { ICONS } from "../core/icons.js";
 import { ArtFrame } from "./art-frame.js";
 import { Card } from "./card.js";
 import { Button } from "./button.js";
-import { Eyebrow, fitLine, fitLines, SectionHead } from "./ui.js";
+import { Eyebrow, fitLine, fitLines } from "./ui.js";
 
 /**
  * Las entradas de recomendación que la TV no tenía (plan del motor, 2–3 dic 2026), como `Entradas*.swift` del iPhone. Cada
  * una se arma sobre las piezas de siempre (`Card`, `Eyebrow`, `Button`) y solo agrega lo suyo:
  *
  * - `ComingCard` (EN5 «Llega pronto»): el póster de un estreno con su campana en la esquina y «12 dic · en 9 días».
- * - `SagaCover` (EN6 · SG-B «Para terminar», en el Inicio): la saga como portada, dentro del marco artístico.
- * - `MomentHead`, `momentItems` (MO-A, en el Inicio): un «momento» («Tu infancia · Los clásicos de Disney») con marco de recuerdo.
- * - `sagaItems`: las películas de una saga como títulos (para A, el clic y lo de arriba).
+ * - `sagaEntry`, `sagaParts` (EN6 · SG-E «Para terminar»): la saga como entrada de Explorar y sus partes, en orden. El momento
+ *   también vive en Explorar (11 dic 2026: ninguna entrada en el Inicio).
  * - `TonightBand` (EN8 «Para esta noche», la banda de Para ti, debajo del mosaico, en su `ArtFrame`).
  */
 
@@ -49,8 +47,6 @@ export function ComingCard(item, options = {}) {
   requestAnimationFrame(() => { left.hidden = !!when.clientWidth && when.scrollWidth > when.clientWidth + 1; }); // después de fitLine
   return card;
 }
-
-const metahub = (kind, imdb) => `https://images.metahub.space/${kind}/medium/${imdb}/img`;
 
 /**
  * Las películas de una saga como títulos (para A, el clic y lo de arriba), de `/api/foryou/saga`: primero la que sigue y
@@ -93,13 +89,6 @@ export function sagaPhrase(saga) {
   return `Te faltan ${left}`;
 }
 
-/** El título de la saga, en un renglón como el de cualquier fila (6 dic 2026): su nombre y, al lado en turquesa, la frase tuya
- * («Harry Potter  Te faltan 2»): el porqué de la fila. Antes la frase iba en grande con el nombre encima y el renglón de más
- * empujaba los nombres de las partes fuera de la pantalla. Sin «1 de 2 vistas»: lo que llevas lo dice la línea. */
-export function SagaHead(saga) {
-  return SectionHead(sagaName(saga.name), { className: "saga__head", end: Eyebrow(sagaPhrase(saga)) });
-}
-
 /** Las partes de la saga, todas en orden, como títulos (`saga.parts`): cada una sabe si ya la viste, si es la que sigue y si
  * es la última (la línea de la secuencia termina en ella). */
 export function sagaParts(saga) {
@@ -121,54 +110,6 @@ export function sagaPartName(title, name) {
   if (rest.length < 3 || fold(rest) === fold(name)) return title;
   return rest[0].toUpperCase() + rest.slice(1);
 }
-
-/**
- * EN6 · SG-B «Para terminar» (Fernando, 4 dic 2026, `SagaMosaic` del iPhone desde f10d1fd1): toda la saga en pósters, lado
- * a lado y en orden. Pasada del 6 dic 2026 («eso de Dune está horrible… dale una super pulida»): sin caja (el marco a todo lo
- * ancho dejaba media pantalla vacía) y los pósters limpios, sin nada encima del arte; debajo, una línea los une como una
- * secuencia: en cada póster su paso (✓ la que viste, ▶ turquesa la que sigue, un círculo vacío la que falta) y la línea
- * turquesa hasta donde llevas. Las vistas se apagan con su color (no con transparencia, que las dejaba grises sobre el fondo);
- * la que sigue ya no lleva filo turquesa, que peleaba con el foco. Sirve con 2 o con 12.
- */
-export function SagaPart(item, options = {}) {
-  // Bajo el póster, solo su nombre propio (sin el de la saga ni el año: lo de arriba dice el año de la enfocada).
-  const card = PosterWithName({ ...item, title: item.saga.short, subtitle: "" }, options);
-  const { seen, next, last } = item.saga;
-  card.classList.add("card--saga", ...[seen && "card--saga-seen", next && "card--saga-next"].filter(Boolean));
-  card.setAttribute("aria-label", seen ? `${item.title}, vista` : next ? `${item.title}, la que sigue` : item.title);
-  card.append(...[
-    !last && h("span", { class: "saga__line", "aria-hidden": "true" }),
-    h("span", { class: ["saga__step", seen && "saga__step--seen", next && "saga__step--next"], "aria-hidden": "true" },
-      (seen || next) && svg(seen ? ICONS.check : ICONS.play)),
-  ].filter(Boolean));
-  return card;
-}
-
-/** El póster de una entrada (la saga, el momento) con su nombre y su año debajo: el nombre en dos renglones que se achica
- * antes de cortarse y, si aun así no cabe, se corta en palabra entera (regla 16, `fitLines`; `SagaMosaic` del iPhone:
- * `.lineLimit(2)`). */
-export function PosterWithName(item, options = {}) {
-  const card = Card(item, { ...options, caption: true });
-  fitLines(card.querySelector(".card__caption strong"));
-  return card;
-}
-
-/** MO-A: el título del momento, dentro de su marco: el nombre y los años al lado («Los clásicos de Disney  1989–1999»). «Tu
- * infancia» ya lo dice lo de arriba en turquesa con un póster enfocado (6 dic 2026: salía dos veces, arriba y en el marco). */
-export function MomentHead(moment) {
-  return SectionHead(moment.heading, { className: "moment__head",
-    end: h("span", { class: "moment__span" }, moment.progress || momentSpan(moment)) }); // ME-A: «12 de 100» si trae avance
-}
-
-/** MO-A: las películas de un momento como títulos (el póster y el fondo de metahub, como el iPhone). */
-export function momentItems(moment) {
-  // Debajo de cada póster, su nombre y su año (no «Película · 1989»: aquí todas son películas).
-  return moment.titles.map(([imdb, title, year]) => ({ ...curatedItem({ meta_id: imdb, kind: "movie", title, year,
-    image: metahub("poster", imdb), hero: metahub("background", imdb), logo: logoUrl(imdb), why: moment.eyebrow }), subtitle: String(year) }));
-}
-
-/** MO-A: el arte del marco de un momento: el fondo de su primera película (sus colores pintan el marco). */
-export const momentArt = (moment) => (moment.titles[0] ? metahub("background", moment.titles[0][0]) : null);
 
 /** Lo que dice arriba de «Para esta noche»: el ánimo del día o, sin uno, lo de siempre (las palabras del iPhone). */
 export const tonightEyebrow = (tonight) => tonight?.mood?.label || "Lo que todos están viendo";
