@@ -15,8 +15,11 @@ struct PlayerTopButtons: Equatable {
 extension PlayerScreen {
     /// El aviso «2×» se ve mientras mantienes el dedo; fijo, `DS.Timing.fastForwardNoticeFor` al soltar y luego solo con los
     /// controles (PO-A, 3 dic 2026). Bloqueada la pantalla, no.
+    /// Mientras el video vuelve a cargar (otra versión, se cortó la red), no: el «2× 🔒» quedaba solo sobre lo negro y la
+    /// ruedita (crítica del 11 dic). El ×2 sigue puesto y el aviso vuelve con los controles cuando ya se ve.
     var speedPillVisible: Bool {
         drag.isFastForwarding && (drag.fastForwardHolding || drag.fastForwardLinger || controlsVisible) && !padlock.locked
+            && PlayerPresentation.loadKind(holder.model) != .now
     }
 
     /// PO-B (6 dic 2026): la misma regla en todas las pantallas y posturas (`SpeedPillPlacement`): centrado sobre la parte

@@ -104,6 +104,8 @@ final class FastForwardRingTests: XCTestCase {
         XCTAssertTrue(indicators.contains(".frame(width: showsLock ? 0 : nil, alignment: .leading)"), "la ola no ocupa lugar si está fija")
         // Apareció ya fija: el candado no vuelve a caer como si se fijara.
         XCTAssertTrue(indicators.contains("arrives: !(bornLocked ?? locked)"), "el candado no cae si ya estaba fijo")
+        // Con «Reducir movimiento» el candado aparece en su tamaño (antes crecía de chiquito aunque nada debía moverse).
+        XCTAssertTrue(indicators.contains("initialValue: arrives && !reduceMotion ? Pose("), "con Reducir movimiento, el candado no crece")
         // Al soltar, el aviso se va con su salida (la animación vive junto al `if`, no en quien cambia el estado).
         let screen = try String(contentsOf: root.appendingPathComponent("Screens/PlayerScreen.swift"), encoding: .utf8)
         XCTAssertTrue(screen.contains("value: speedPillVisible)"), "el aviso se desvanece al irse")
@@ -111,6 +113,7 @@ final class FastForwardRingTests: XCTestCase {
         let rapido = try String(contentsOf: root.appendingPathComponent("Screens/PlayerScreen+Rapido.swift"), encoding: .utf8)
         XCTAssertFalse(rapido.contains("drag.fastForwardDrains = false\n            withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = false }"),
                        "no se deja de vaciar antes de quitar el candado")
+        XCTAssertTrue(rapido.contains("&& PlayerPresentation.loadKind(holder.model) != .now"), "sin aviso del ×2 sobre la pantalla de carga")
         XCTAssertEqual(rapido.components(separatedBy: "{ drag.fastForwardLocked = false }\n            drag.fastForwardDrains = false").count - 1, 2)
     }
 

@@ -337,7 +337,7 @@ struct SpeedLock: View {
         Image(systemName: unlocking || (arrives && !closed) ? "lock.open.fill" : "lock.fill")
             .font(DS.TextRecipe.label.font).foregroundStyle(DS.live)
             .contentTransition(DS.Motion.lockSymbol(reduceMotion))   // sin encogerse: el golpe lo da el aplastado
-            .keyframeAnimator(initialValue: arrives ? Pose(scaleX: SpeedLockKeys.birth, scaleY: SpeedLockKeys.birth, y: -SpeedLockKeys.drop, opacity: 0) : Pose(), trigger: landing) { content, pose in
+            .keyframeAnimator(initialValue: arrives && !reduceMotion ? Pose(scaleX: SpeedLockKeys.birth, scaleY: SpeedLockKeys.birth, y: -SpeedLockKeys.drop, opacity: 0) : Pose(), trigger: landing) { content, pose in
                 content.scaleEffect(x: pose.scaleX, y: pose.scaleY, anchor: .bottom).offset(y: pose.y)
                     .rotationEffect(.degrees(pose.tilt), anchor: .bottom).opacity(pose.opacity)
             } keyframes: { _ in
