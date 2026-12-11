@@ -248,8 +248,8 @@ struct GamePauseStage<Panel: View>: View {
     private func glow(_ start: UnitPoint, _ end: UnitPoint) -> some View {
         ZStack {
             // El turquesa de la marca siempre (un arte gris no deja la pausa sin color) y encima el color del juego.
-            RadialGradient(colors: [DS.brandMoon.opacity(DS.Games.pauseGlow), DS.brandMoon.opacity(0)], center: start, startRadius: 0, endRadius: DS.Games.pauseWidth * 0.8)   // ds-exception: se desvanece al mismo color transparente
-            LinearGradient(colors: [accent.opacity(DS.Games.pauseGlow), accent.opacity(0)], startPoint: start, endPoint: end)   // ds-exception: se desvanece al mismo color transparente
+            RadialGradient(colors: [DS.brandMoon.opacity(DS.Games.pauseGlow), DS.brandMoon.opacity(DS.Games.pauseGlowEnd)], center: start, startRadius: 0, endRadius: DS.Games.pauseWidth * 0.8)
+            LinearGradient(colors: [accent.opacity(DS.Games.pauseGlow), accent.opacity(DS.Games.pauseGlowEnd)], startPoint: start, endPoint: end)
         }
             .allowsHitTesting(false).accessibilityHidden(true)
     }

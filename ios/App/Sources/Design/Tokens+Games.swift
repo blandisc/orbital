@@ -1,3 +1,4 @@
+import GameController
 import SwiftUI
 import OrbitalCore
 
@@ -199,6 +200,8 @@ extension DS {
         static let enterFromScale: CGFloat = 1.04, leaveToScale: CGFloat = 0.94
         /// El color de la pausa: un resplandor del color del juego arriba de la tarjeta, sin tapar la lectura.
         static let pauseGlow = 0.4
+        /// Donde se apaga el resplandor: el mismo color, transparente (con `.clear` el degradado se agrisa).
+        static let pauseGlowEnd = 0.0
         /// Cuánto hay que bajar la tarjeta de pausa para cerrarla, y cuánto cede si la subes.
         static let pauseDismissDrag: CGFloat = 90, pauseRubber: CGFloat = 0.15
         /// El destello llega a lo más en este rato y luego se apaga.
@@ -224,5 +227,14 @@ extension DS {
         /// Cada cuánto se revisa si Orbital ya volvió al frente para poder abrir otra app.
         static let backInFrontPoll: Duration = .milliseconds(300)
         static let demoLaunch: Duration = .milliseconds(1500), demoDownloadStep: Duration = .milliseconds(500)
+    }
+}
+
+extension GCColor {
+    /// La luz del mando (DualSense, DualShock) con un color de la app: el del arte del juego o el acento.
+    convenience init(luz color: UIColor) {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: &a)
+        self.init(red: Float(r), green: Float(g), blue: Float(b))
     }
 }
