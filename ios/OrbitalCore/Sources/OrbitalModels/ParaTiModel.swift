@@ -132,6 +132,8 @@ public final class ParaTiModel: ObservableModel {
     /// listas): Para ti los leía varias veces en cada pasada y los volvía a calcular todos (auditoría del 31 oct 2026, C6).
     private var visibleMemo: [ShelfPlan]?
     private var hubsMemo: [PlatformHub]?
+    /// Lo que enseña cada estante a la vista, guardado por `revision` (`items(for:)`).
+    var freshMemo: (revision: Int, items: [String: [Suggestion]]) = (-1, [:])
     /// Ninguna fuente dio estantes: el feed cae a lo que está en tendencia y a la invitación a conectar fuentes.
     /// Vacío de verdad: ya terminó una carga y no hay nada. Antes de la primera carga no está vacío, está por llegar (revisión 2 del
     /// 11 nov: Explorar se veía en blanco o invitaba a sumar fuentes un instante antes de que llegara lo primero).

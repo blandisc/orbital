@@ -10,14 +10,20 @@ extension ParaTiModel {
     nonisolated public static let freshLead = 3
 
     /// Lo que enseña un estante: lo suyo, con lo que ya abrió un estante de arriba al final.
+    /// Todos los estantes a la vista se calculan juntos una vez y se guardan hasta que el modelo vuelva a cambiar (`revision`):
+    /// cada estante recorría los de arriba, y Explorar lo pedía varias veces por estante en cada pasada (~130 ms de trabas al
+    /// armarse escondida al abrir la app en la Mac, 11 dic 2026).
     public func items(for shelf: ShelfPlan) -> [Suggestion] {
-        var shown = Set<String>()
-        for other in visibleShelves {
-            let list = Self.fresh(ownItems(for: other), shown: shown, ranked: other.style == .top10)
-            if other.id == shelf.id { return list }
-            shown.formUnion(list.prefix(Self.freshLead).map(\.imdb))
+        if freshMemo.revision != revision {
+            var shown = Set<String>(), all: [String: [Suggestion]] = [:]
+            for other in visibleShelves {
+                let list = Self.fresh(ownItems(for: other), shown: shown, ranked: other.style == .top10)
+                if all[other.id] == nil { all[other.id] = list }
+                shown.formUnion(list.prefix(Self.freshLead).map(\.imdb))
+            }
+            freshMemo = (revision, all)
         }
-        return ownItems(for: shelf)   // un estante que no está a la vista (Mac, «Ver todo»): tal cual
+        return freshMemo.items[shelf.id] ?? ownItems(for: shelf)   // un estante que no está a la vista (Mac, «Ver todo»): tal cual
     }
 
     /// Sube lo que no se ha visto y baja lo que ya abrió otro estante, sin cambiar el orden dentro de cada grupo.
