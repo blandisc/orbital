@@ -88,6 +88,8 @@ extension DS {
         /// Cuánto después de abrir la app se arman, escondidas, Biblioteca y Explorar (`MacTabDeck`), y cuánto entre una y otra:
         /// primero que Inicio se asiente; luego una a la vez, para no trabar lo que estés haciendo.
         static let tabPrepareDelay: Double = 4, tabPrepareGap: Double = 2.5
+        /// Cuáles se arman escondidas (Biblioteca 3, Buscar 2). Explorar (1) no: se arma al pedirla (AR-B, 11 dic 2026).
+        static let tabsPrepared = [3, 2]
         /// Una columna entera (`ShelfStack`) arma primero estas filas (lo que se ve al abrir) y luego una cada `stagedRowGap`.
         static let stagedRowsFirst = 3
         /// Las pestañas escondidas se arman con el puntero quieto este tiempo, esperando como mucho `tabPrepareWaits` medias vueltas.

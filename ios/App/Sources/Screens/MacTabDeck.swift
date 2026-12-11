@@ -34,13 +34,14 @@ struct MacTabDeck<Home: View, Explore: View, Library: View, Search: View>: View 
         .task { await prepareAhead() }
     }
 
-    /// Biblioteca, Explorar y Buscar se arman solas poco después de abrir la app, escondidas y una a la vez: el primer clic ya
-    /// no paga armarlas (24 nov 2026: la primera vez a Explorar congelaba ~0.8 s de 2.4 s de trabajo; a Biblioteca, ~1 s; a
-    /// Buscar, ~0.7 s). Armadas escondidas no actúan: el cursor de Buscar solo lo pide «Buscar» y los avisos de «Aprende»
-    /// esperan a que la pestaña se vea (`@TabHidden`).
+    /// Biblioteca y Buscar se arman solas poco después de abrir la app, escondidas y una a la vez: el primer clic ya no paga
+    /// armarlas. Explorar no (AR-B, Fernando, 11 dic 2026): armarla escondida congelaba la app ~0.9 s unos segundos después de
+    /// abrirla, sin haber tocado nada; ahora se arma la primera vez que la abres (una espera que tú pediste, no una traba que
+    /// llega sola). Armadas escondidas no actúan: el cursor de Buscar solo lo pide «Buscar» y los avisos de «Aprende» esperan a
+    /// que la pestaña se vea (`@TabHidden`).
     private func prepareAhead() async {
         guard (try? await Task.sleep(for: .seconds(DS.Mac.tabPrepareDelay))) != nil else { return }
-        for id in [3, 1, 2] where !mounted.contains(id) {
+        for id in DS.Mac.tabsPrepared where !mounted.contains(id) {
             // Con el puntero quieto (11 dic 2026): armar una pestaña detiene la pantalla un momento; que no caiga mientras
             // mueves el ratón. Si no se queda quieto, a los pocos segundos se arma igual.
             for _ in 0..<DS.Mac.tabPrepareWaits where !MacPointer.still(for: DS.Mac.tabPrepareStill) {
