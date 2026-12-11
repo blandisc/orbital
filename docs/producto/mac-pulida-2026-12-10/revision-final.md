@@ -49,3 +49,12 @@ botón y la forma de abrir Ajustes.
   «Sin conexión». `-demo-empty` no vacía parejo entre corridas (revisar si el demo guarda algo entre aperturas).
 - B5: en Explorar ancho queda un hueco grande bajo «Lo más popular» antes de «Para esta noche» (puede ser la fila perezosa
   aún sin cargar); a 3440 no se midió (la pantalla de prueba llega a 2560 de ventana útil).
+
+## Pasada con la letra y la portada nuevas (LT-B, PO-B, AR-B · 11 dic 2026)
+
+Capturas de la compilación de medición (demo, 1440×900): Inicio, Explorar, Buscar, Biblioteca, ficha de Breaking Bad y de Dune, Ajustes.
+
+- **Corregido · Buscar y toda rejilla con nombre:** cuando el nombre cabía en un renglón, quedaba un renglón vacío entre el nombre y «2026 · Película». Ahora el año va pegado al nombre y la fila sigue alineada (pieza compartida `TitleLink`, así que se arregla en todas las rejillas y en el iPhone).
+- **Sin defectos objetivos nuevos** en Inicio (portada PO-B: logo, año, «Ver»; puntos abajo a la derecha dentro de la imagen), Explorar, Biblioteca, fichas y Ajustes con la letra del sistema: nada cortado ni encimado.
+- **AR-B medido** (`summary`, demo, dos rondas): tramo «arranque» 124 y 278 ms de trabas (peor 124 / 142 ms; antes ~0.9 s congelada); abrir Explorar la primera vez: una traba de 503 y 617 ms. Explorar se ve completo.
+- **iPhone 17 Pro, iOS 27 (simulador):** Inicio (portada PO-B), ficha de La Oficina y Ajustes revisados con toques: letra correcta, nada cortado ni bajo la isla o la barra.

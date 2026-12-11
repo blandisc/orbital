@@ -84,6 +84,13 @@ struct TitleLink: View {
         }
     }
 
+    private func caption(reserve: Bool) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.s1) {
+            Text(verbatim: titleName(route.title, id: route.metaID, kind: route.kind)).recipe(.footnote).lineLimit(nameLines, reservesSpace: reserve && nameLines > 1)
+            if let detail { detail.recipe(.footnote).lineLimit(detailLines) }
+        }
+    }
+
     private var link: some View {
         TitleNavigationLink(route: route) {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
@@ -91,9 +98,11 @@ struct TitleLink: View {
                     .titleZoomSource(route)
                 // En una tira (Editorial) el póster habla solo; en una cuadrícula (resultados, géneros) el nombre ayuda a distinguir.
                 if captions {
-                    Group {
-                        Text(verbatim: titleName(route.title, id: route.metaID, kind: route.kind)).recipe(.footnote).lineLimit(nameLines, reservesSpace: nameLines > 1)   // la fila de la rejilla no se desalinea
-                        if let detail { detail.recipe(.footnote).lineLimit(detailLines) }
+                    // El año va pegado al nombre aunque el nombre ocupe un renglón; la copia invisible guarda el alto de dos
+                    // renglones para que la fila de la rejilla no se desalinee (antes quedaba un renglón vacío en medio).
+                    ZStack(alignment: .topLeading) {
+                        caption(reserve: true).hidden().accessibilityHidden(true)
+                        caption(reserve: false)
                     }
                     .clearsFold()   // FD1-B: el nombre no queda en el pliegue del Duo
                     .frame(width: width, alignment: .leading)
