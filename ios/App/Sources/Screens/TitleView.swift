@@ -542,7 +542,7 @@ struct TitleView: View {
         if !model.seasons.isEmpty || model.continueVideoID != nil {
             seasonHeading(model, progress)
             if progress.total > 0 {
-                ProgressView(value: Double(progress.watched), total: Double(progress.total)).tint(DS.accent)
+                DSProgress(fraction: Double(progress.watched) / Double(progress.total))   // la barra de la app: la nativa salía azul y gruesa en la Mac (11 dic 2026)
             }
         }
         let _ = env.ratings.track()   // tus estrellas de cada capítulo: calificar uno vuelve a pintar la lista

@@ -28,12 +28,13 @@ struct PosterBoundsKey: PreferenceKey {
 }
 
 extension View {
-    /// El póster avisa dónde está (solo en la Mac), para que su enlace le dibuje el marco y ▶ ＋ encima.
+    /// El póster avisa dónde está (solo en la Mac y solo el que tiene el puntero encima), para que su enlace le dibuje el
+    /// marco y ▶ ＋ encima. Antes lo avisaban todos en cada acomodo (~5 % del hilo de la pantalla al bajar Explorar, 10 dic 2026).
     @ViewBuilder func macPosterBounds() -> some View {
         #if MAC_DRIVE
-        if MacDrive.litePoster { self } else { anchorPreference(key: PosterBoundsKey.self, value: .bounds) { ThisDevice.isMac ? $0 : nil } }
+        if MacDrive.litePoster { self } else { modifier(PosterBounds()) }
         #else
-        anchorPreference(key: PosterBoundsKey.self, value: .bounds) { ThisDevice.isMac ? $0 : nil }
+        modifier(PosterBounds())
         #endif
     }
 
@@ -44,6 +45,19 @@ extension View {
         #else
         modifier(MacPosterHover(route: route))
         #endif
+    }
+}
+
+extension EnvironmentValues {
+    /// El enlace de este póster tiene el puntero encima (`MacPosterHover`): solo entonces el póster dice dónde está.
+    @Entry var macPosterHovered = false
+}
+
+private struct PosterBounds: ViewModifier {
+    @Environment(\.macPosterHovered) private var hovered
+    func body(content: Content) -> some View {
+        // En el fondo y no con un `if` sobre el póster: así el póster no cambia de identidad (ni recarga su imagen) al pasar el puntero.
+        content.background { if hovered { Color.clear.anchorPreference(key: PosterBoundsKey.self, value: .bounds) { $0 } } }
     }
 }
 
@@ -58,6 +72,7 @@ private struct MacPosterHover: ViewModifier {
     func body(content: Content) -> some View {
         if ThisDevice.isMac {
             content
+                .environment(\.macPosterHovered, hovering)
                 .overlayPreferenceValue(PosterBoundsKey.self) { anchor in
                     if hovering, let anchor {
                         GeometryReader { proxy in
@@ -111,6 +126,8 @@ private struct MacPosterHover: ViewModifier {
         movedAt = CACurrentMediaTime()
     }
     static var isMoving: Bool { CACurrentMediaTime() - movedAt < DS.Mac.pointerMoving }
+    /// El puntero lleva quieto al menos `seconds` (o nunca se movió).
+    static func still(for seconds: Double) -> Bool { CACurrentMediaTime() - movedAt >= seconds }
 }
 
 extension View {

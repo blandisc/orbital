@@ -124,6 +124,8 @@ enum Strings {
     /// «T2 E5» en español, «S2 E5» en inglés (como la TV: el « · » separa datos, no la temporada del episodio).
     static func episode(season: Int?, episode: Int, language: String) -> String {
         guard let season else { return String(format: tr("E%lld", language: language), episode) }
+        // La temporada 0 son los especiales: «T0 E4» se leía como un error (crítica de la Mac, 11 dic 2026).
+        if season == 0 { return String(format: tr("Especial E%lld", language: language), episode) }
         return String(format: tr("T%lld E%lld", language: language), season, episode)
     }
 

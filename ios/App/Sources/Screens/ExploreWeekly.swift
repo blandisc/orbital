@@ -44,7 +44,7 @@ struct ExploreWeekly: View {
     /// LN-A (7 dic 2026): el porqué en turquesa, qué es como título y la fuente como dato gris. Sin porqué (las de temporada),
     /// el nombre y de qué se trata, como antes.
     static func header(_ words: ExploreList.Words?, list: ExploreList?, fallback: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: DS.Space.s1) {   // el mismo aire que `DSSectionHead` (iban pegados, 11 dic 2026)
             if let eyebrow = words?.eyebrow, !eyebrow.isEmpty { Text(verbatim: eyebrow).recipe(.eyebrow, color: DS.eyebrow).lineLimit(1).minimumScaleFactor(DS.Size.titleShrink) }
             Text(verbatim: words?.title ?? fallback).recipe(.cardTitle, color: DS.text).lineLimit(2)
             if let source = list?.source, !source.isEmpty { Text(verbatim: source).recipe(.data, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.titleShrink) }

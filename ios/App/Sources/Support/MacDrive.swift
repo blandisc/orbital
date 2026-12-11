@@ -24,6 +24,11 @@ import OrbitalModels
                 if let name = TitleModel.trackedName(path) { log.notice("read \(name, privacy: .public)") }
             }
         }
+        Watchdog.start()
+        for name in [DS.Brand.textFace, DS.Brand.titleFace, "Inter-Regular", "Sora"] {
+            log.notice("letra \(name, privacy: .public) → \(UIFont(name: name, size: 13)?.fontName ?? "nada", privacy: .public)")
+        }
+        log.notice("familias \(UIFont.familyNames.filter { $0.hasPrefix("Inter") || $0.hasPrefix("Sora") }.joined(separator: ","), privacy: .public)")
         Task { @MainActor in
             for (i, line) in script.split(separator: "|").enumerated() {
                 let w = line.split(separator: " ").map(String.init)
@@ -42,9 +47,11 @@ import OrbitalModels
                 case "settings": AppEnvironment.shared.ui.openSettings = true
                 case "snap": snap(w.count > 1 ? w[1] : "\(i)")
                 case "scroll": await scroll(by: w.count > 1 ? Double(w[1]) ?? 3000 : 3000, seconds: w.count > 2 ? Double(w[2]) ?? 3 : 3)
+                case "summary": Watchdog.report(w.count > 1 ? w[1] : "\(i)")
                 default: break
                 }
             }
+            Watchdog.report("final")
             log.notice("mark listo")
         }
     }
@@ -154,6 +161,44 @@ import OrbitalModels
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("macsnap-\(name)\(i == 0 ? "" : "-\(i)").png")
             _ = Log.attempt("MacDrive imagen") { try image.pngData()?.write(to: url, options: .atomic) }
             log.notice("snap \(url.path, privacy: .public)")
+        }
+    }
+
+    /// El vigía de trabas (10 dic 2026, estándar A1): un hilo aparte le pide al hilo de la pantalla que conteste cada 20 ms; si
+    /// tarda más de 100 ms, eso es una traba que la persona nota. `summary <nombre>` escribe cuántas, cuánto suman, la peor y la
+    /// memoria; el contador se reinicia en cada `summary`.
+    enum Watchdog {
+        private struct Tally { var count = 0, total = 0.0, worst = 0.0, big = 0 }
+        private static let tally = OSAllocatedUnfairLock(initialState: Tally())
+        static func start() {
+            let thread = Thread {
+                while true {
+                    let sent = CACurrentMediaTime()
+                    let answered = DispatchSemaphore(value: 0)
+                    DispatchQueue.main.async { answered.signal() }
+                    answered.wait()
+                    let ms = (CACurrentMediaTime() - sent) * 1000
+                    if ms > 100 {
+                        tally.withLock { $0.count += 1; $0.total += ms; $0.worst = max($0.worst, ms); if ms > 250 { $0.big += 1 } }
+                        Logger(subsystem: "mx.iracheta.orbital", category: "drive").notice("traba \(Int(ms), privacy: .public)")
+                    }
+                    Thread.sleep(forTimeInterval: 0.02)
+                }
+            }
+            thread.qualityOfService = .userInteractive
+            thread.start()
+        }
+        static func report(_ name: String) {
+            let now = tally.withLock { t in defer { t = Tally() }; return t }
+            let (c, t, w, b) = (now.count, now.total, now.worst, now.big)
+            Logger(subsystem: "mx.iracheta.orbital", category: "drive")
+                .notice("resumen \(name, privacy: .public) trabas \(c, privacy: .public) suma \(Int(t), privacy: .public) peor \(Int(w), privacy: .public) grandes \(b, privacy: .public) memoria \(footprintMB(), privacy: .public)")
+        }
+        private static func footprintMB() -> Int {
+            var info = task_vm_info_data_t()
+            var size = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+            let r = withUnsafeMutablePointer(to: &info) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(size)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &size) } }
+            return r == KERN_SUCCESS ? Int(info.phys_footprint / 1_048_576) : -1
         }
     }
 

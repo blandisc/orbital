@@ -47,7 +47,7 @@ extension DesignRulesTests {
     func testSettingsSidebarKeepsTheGutterAndShowsWhereYouAre() throws {
         let files = try sources(["Design", "Screens"])
         let mac = try XCTUnwrap(files.first { $0.name == "SettingsView+Mac.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(mac.contains(".padding(.leading, DS.Space.gutter)"), "la lista de Ajustes deja el margen de la app")
+        XCTAssertTrue(mac.contains(".padding(.leading, DS.Space.gutter)") || mac.contains(".offset(x: DS.Space.gutter)"), "la lista de Ajustes deja el margen de la app")
         let parts = try XCTUnwrap(files.first { $0.name == "SettingsParts.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(parts.contains("if on { DS.text.opacity(DS.Opacity.selectedFill)"), "la sección abierta lleva el relleno de lo elegido")
         for file in files {

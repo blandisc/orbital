@@ -269,7 +269,8 @@ struct MacSearchField: View {
     var body: some View {
         HStack(spacing: DS.Space.s2) {
             Image(systemName: "magnifyingglass").font(DS.Mac.searchFieldText.font).foregroundStyle(DS.textMuted)
-            TextField("Películas y series", text: $text)
+            // El texto guía en el gris de la app: el del sistema casi no se leía sobre el vidrio oscuro (crítica, 11 dic 2026).
+            TextField(text: $text, prompt: Text("Películas y series").foregroundStyle(DS.textMuted)) { Text("Películas y series") }
                 .textFieldStyle(.plain).font(DS.Mac.searchFieldText.font).foregroundStyle(DS.text)
                 .focused(focused).submitLabel(.search).autocorrectionDisabled()
             if !text.isEmpty {

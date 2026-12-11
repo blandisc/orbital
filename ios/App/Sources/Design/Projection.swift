@@ -493,11 +493,15 @@ extension View {
     /// Receta: la respuesta al puntero de las piezas del catálogo (`PosterCard`, `RemoteKey`…), con su esquina redondeada.
     /// `radius`: la esquina de la pieza (un póster recorta a `md`); por omisión, la de siempre de cada tipo.
     @ViewBuilder func pointerHover(_ kind: PointerHover, radius: CGFloat? = nil) -> some View {
+        // En la Mac, nada: ahí el realce es el de la Mac (`MacPosterHover`, el marco crema) y el efecto del iPad duplicaba el
+        // aviso y le sumaba a cada póster una capa del sistema que se armaba al bajar (11 dic 2026, estándar A2).
+        if ThisDevice.isMac { self } else {
         switch kind {
         // Sin `focusable` aquí: hacía tronar la app en iOS 26.3 al dibujar los pósters (29 oct) y en el simulador no movía
         // el foco del teclado de todos modos.
         case .lift: contentShape(.hoverEffect, .rect(cornerRadius: radius ?? DS.Radius.lg, style: .continuous)).hoverEffect(.lift)
         case .highlight: contentShape(.hoverEffect, .rect(cornerRadius: radius ?? DS.Radius.md, style: .continuous)).hoverEffect(.highlight)
+        }
         }
     }
 }

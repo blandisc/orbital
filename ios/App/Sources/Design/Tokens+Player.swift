@@ -290,6 +290,8 @@ extension DS {
         static let minute: TimeInterval = 60
         /// Una imagen que falló se vuelve a pedir tras estos segundos mientras siga en pantalla (`RemoteImage`).
         static let imageRetries: [Double] = [3, 10, 30, 60]
+        /// Las imágenes que llegan casi juntas se entregan en un solo paquete (`ImageArrivals`): una vez por cuadro de 60 Hz.
+        static let imageBatch: TimeInterval = 1.0 / 60
         /// Rayas pintadas a los lados (`PictureBars`): cada cuánto se mira un cuadro del video que suena, y cuántas veces como mucho
         /// (los cuadros todo negros, como un fundido, no cuentan).
         static let pictureBarsGap: Duration = .seconds(4)

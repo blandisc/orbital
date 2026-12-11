@@ -405,7 +405,7 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
     enum PlatformBadge { static let logo: CGFloat = 16, logoRadius = Radius.logo(16) }
     enum Brand {
         /// LT-B: los títulos en Sora (la del logo) y el texto en Inter (la de la TV).
-        static let titleFace = "Sora-SemiBold", textFace = "Inter"
+        static let titleFace = "Sora-SemiBold", textFace = "InterVariable"   // el nombre interno del archivo: «Inter» no existe y la letra caía a Helvetica (11 dic 2026)
         static let box: CGFloat = 32
         static let planetRadius: CGFloat = 7.2, planetStroke: CGFloat = 2.8
         /// El anillo (la marca pulida del 1 nov 2026, la del ícono: scripts/make_icon.py): una pincelada centrada en el planeta e

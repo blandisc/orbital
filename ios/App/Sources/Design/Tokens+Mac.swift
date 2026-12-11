@@ -87,6 +87,11 @@ extension DS {
         /// Cuánto después de abrir la app se arman, escondidas, Biblioteca y Explorar (`MacTabDeck`), y cuánto entre una y otra:
         /// primero que Inicio se asiente; luego una a la vez, para no trabar lo que estés haciendo.
         static let tabPrepareDelay: Double = 4, tabPrepareGap: Double = 2.5
+        /// Una columna entera (`ShelfStack`) arma primero estas filas (lo que se ve al abrir) y luego una cada `stagedRowGap`.
+        static let stagedRowsFirst = 3
+        /// Las pestañas escondidas se arman con el puntero quieto este tiempo, esperando como mucho `tabPrepareWaits` medias vueltas.
+        static let tabPrepareStill: Double = 1, tabPrepareWaits = 16
+        static let stagedRowGap: Double = 0.03
         /// Un póster solo se marca si el puntero se movió hace menos de esto: al deslizar con la rueda el puntero está quieto y
         /// los pósters pasan por debajo sin marcarse (`MacPointer`).
         static let pointerMoving: Double = 0.15

@@ -1,0 +1,60 @@
+wait 12
+summary arranque
+tab 0
+wait 3
+scroll 4000 4
+wait 1
+scroll -4000 4
+wait 2
+summary inicio
+tab 1
+wait 4
+summary abrir-explorar
+scroll 4000 4
+wait 1
+scroll 4000 4
+wait 1
+scroll -8000 4
+wait 2
+summary explorar
+tab 2
+wait 4
+summary abrir-biblioteca
+scroll 3000 3
+wait 1
+scroll -3000 3
+wait 2
+summary biblioteca
+tab 3
+wait 3
+summary buscar
+tab 0
+wait 2
+summary volver-inicio
+title series tt0903747 https://images.metahub.space/poster/small/tt0903747/img Breaking_Bad
+wait 4
+summary abrir-ficha
+scroll 2500 3
+wait 1
+scroll -2500 3
+wait 1
+close
+wait 2
+summary ficha
+title movie tt1160419 https://images.metahub.space/poster/small/tt1160419/img Dune
+wait 4
+close
+wait 2
+summary ficha2
+tab 1
+wait 2
+tab 2
+wait 2
+tab 0
+wait 2
+summary pestanas
+settings
+wait 3
+summary ajustes
+wait 10
+summary reposo

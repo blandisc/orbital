@@ -107,6 +107,7 @@ struct DSMoreMenu<Content: View>: View {
             Menu { content } label: { Image(systemName: "ellipsis").frame(width: DS.IconButton.steadyGlyph, height: DS.IconButton.steadyGlyph) }
                 .dsIconButtonLook().buttonBorderShape(.circle).dsControlSize(.large)
                 .accessibilityLabel(Text("Más"))
+                .help(Text("Más"))
         }
     }
 }
@@ -187,6 +188,7 @@ struct DSIconButton: View {
         .buttonRepeatBehavior(repeats ? .enabled : .automatic)
         .buttonBorderShape(.circle).dsControlSize(size.control)
         .accessibilityLabel(Text(label))
+        .help(Text(label))   // con el puntero (Mac, iPad) dice qué hace: un círculo con un ícono no se explica solo (11 dic 2026)
         // OI-1 (auditoría del 20 nov 2026): todo tamaño se atina con el dedo. El círculo se dibuja igual (chico o mediano), pero
         // la pieza ocupa y responde en 44 × 44: el aire alrededor también es el botón, y como es su lugar en el acomodo, nunca
         // se encima con el control de al lado. `DesignRulesTests+TouchTarget` lo cuida.

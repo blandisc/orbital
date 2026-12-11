@@ -2102,3 +2102,12 @@ no vibra por sí misma. (Reemplaza la espera de 0,8 s tras cargar, que fallaba s
 Un juego, un video o un archivo bajado se pone en su lugar de un solo golpe: si ya había uno, se reemplaza
 (`replaceItemAt`, `JuegoBajada.ponerEnSuLugar`), nunca «borrar el de antes y luego mover el nuevo». Si iOS cerraba la app
 entre los dos pasos, el juego se quedaba sin su archivo. Lo cuida `DesignRulesTests.testAFileIsReplacedWithoutAGap`.
+
+## La letra que se pide existe, y lo que se ve se explica (11 dic 2026)
+
+- **La letra es la nuestra en todas partes.** La app pedía «Inter» y el archivo se llama por dentro «InterVariable»: todo el
+  texto caía a Helvetica sin avisar (Fernando: «no me gusta la letra»). `FontNamesTests` falla si un nombre de letra no
+  existe en `ios/App/Resources/Fonts`.
+- **El avance se dibuja con la barra de la app** (`DSProgress`), nunca con la barra azul del sistema
+  (`DesignRulesTests+Consistencia`).
+- **Un botón de solo ícono dice qué hace al pasar el puntero** (`DSIconButton` y `DSMoreMenu` llevan `.help`).

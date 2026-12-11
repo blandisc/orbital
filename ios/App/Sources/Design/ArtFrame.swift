@@ -36,6 +36,9 @@ struct ArtFrame: ViewModifier {
                     // El filo que da la vuelta con los dos tonos.
                     shape.strokeBorder(AngularGradient(colors: [colors.accent, colors.tint, colors.accent.opacity(DS.ArtFrame.faint), colors.accent], center: .center), lineWidth: DS.ArtFrame.rule)
                 }
+                // En la GPU (10 dic 2026): el filo con degradado circular lo pintaba el procesador en el hilo de la pantalla
+                // (`CGContextDrawConicGradient`, ~0.12 s al bajar Explorar en la Mac).
+                .drawingGroup()
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
@@ -53,7 +56,7 @@ extension View {
 /// Las líneas de una tele vieja.
 private struct Scanlines: View {
     var body: some View {
-        Canvas { ctx, size in
+        Canvas(rendersAsynchronously: true) { ctx, size in   // fuera del hilo de la pantalla
             var y: CGFloat = 0
             while y < size.height {
                 ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: DS.ArtFrame.scanline)), with: .color(DS.text))

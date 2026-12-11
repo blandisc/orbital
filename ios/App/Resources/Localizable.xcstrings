@@ -15756,6 +15756,17 @@
         }
       }
     },
+    "Especial E%lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Special E%lld"
+          }
+        }
+      }
+    },
     "Especiales": {
       "extractionState": "manual",
       "localizations": {

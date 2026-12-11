@@ -7,9 +7,27 @@ struct ShelfStack<Content: View>: View {
     let lazy: Bool
     let spacing: CGFloat
     @ViewBuilder let content: Content
+    /// Entera (la Mac): cuántas filas ya se armaron. Primero las de arriba y luego una por vuelta, no todas en el primer cuadro:
+    /// el arranque de la Mac se congelaba ~1 s armando las ~12 filas de Inicio juntas (11 dic 2026, estándar A1). Lo que llega
+    /// después también entra de a una.
+    @State private var shown = DS.Mac.stagedRowsFirst
     var body: some View {
         if lazy { LazyVStack(alignment: .leading, spacing: spacing) { content } }
-        else { VStack(alignment: .leading, spacing: spacing) { content } }
+        else {
+            Group(subviews: content) { rows in
+                VStack(alignment: .leading, spacing: spacing) {
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in if i < shown { row } }
+                }
+                .task(id: rows.count) { await stage(rows.count) }
+            }
+        }
+    }
+
+    private func stage(_ count: Int) async {
+        while shown < count {
+            guard (try? await Task.sleep(for: .seconds(DS.Mac.stagedRowGap))) != nil else { return }
+            shown += 1
+        }
     }
 }
 

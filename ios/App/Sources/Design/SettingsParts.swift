@@ -222,6 +222,7 @@ struct SettingsPaneHeader: View {
         .frame(maxWidth: width, alignment: .leading)
         .padding(.horizontal, DS.Space.gutter)
         .padding(.top, DS.Space.s4)
+        .padding(.bottom, DS.Space.s4)   // el título de la página no se pega al primer grupo (11 dic 2026)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isHeader)

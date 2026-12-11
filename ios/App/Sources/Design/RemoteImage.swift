@@ -94,6 +94,26 @@ struct RemoteImage<Content: View>: View {
     /// enfoca en vez de saltar). Lo que ya estaba en caché se pinta al instante, sin fundido: si no, la app se sentiría lenta.
     /// Solo opacidad: se vale también con «Reducir movimiento».
     private func arrive(_ image: UIImage) {
-        withAnimation(DS.Motion.fade) { loaded = image }
+        let state = $loaded
+        ImageArrivals.add { state.wrappedValue = image }
+    }
+}
+
+/// Las imágenes que llegan se entregan juntas, una vez por cuadro y en un solo fundido (11 dic 2026, estándar A2). Antes cada
+/// póster entregaba la suya por separado (dos veces: la ligera y la buena), y cada entrega era una actualización animada de
+/// la pantalla: al bajar Explorar en la Mac entraban ~100 pósters y ~38 % del hilo de la pantalla se iba en esas entregas.
+@MainActor enum ImageArrivals {
+    private static var pending: [() -> Void] = []
+    private static var scheduled = false
+    static func add(_ apply: @escaping () -> Void) {
+        pending.append(apply)
+        guard !scheduled else { return }
+        scheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + DS.Timing.imageBatch) { flush() }
+    }
+    private static func flush() {
+        let batch = pending
+        pending = []; scheduled = false
+        withAnimation(DS.Motion.fade) { for apply in batch { apply() } }
     }
 }

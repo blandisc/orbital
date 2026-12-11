@@ -17,15 +17,19 @@ extension SettingsView {
                 .padding(.horizontal, DS.Space.gutter)
                 .settingsSplitChrome(macPage: macPage, depth: macStack.count)
         } else if TopRow.tabsInLogoRow {
+            // Medidas exactas desde la ventana (10 dic 2026, estándar A4): dentro de una pila, SwiftUI le preguntaba a cada
+            // lista cuánto medía completa y para contestar armaba todos sus renglones (~0.7–1 s al abrir Ajustes en la Mac).
             GeometryReader { geo in
-            HStack(spacing: 0) {
+                let listWidth = min(DS.Mac.settingsListWidth, geo.size.width * DS.Mac.settingsListShare)
+                let paneWidth = max(0, geo.size.width - listWidth - DS.Space.gutter)
                 listColumn(list)
-                    .frame(width: min(DS.Mac.settingsListWidth, geo.size.width * DS.Mac.settingsListShare))
+                    .frame(width: listWidth, height: geo.size.height)
                     // PU3-A (26 nov 2026): la lista deja el margen de la app como las demás pantallas (iba pegada a la orilla).
-                    .padding(.leading, DS.Space.gutter)
                     .overlay(alignment: .trailing) { Rectangle().fill(DS.hairline).frame(width: DS.Stroke.hairline) }
+                    .offset(x: DS.Space.gutter)
                 pane(model)
-            }
+                    .frame(width: paneWidth, height: geo.size.height)
+                    .offset(x: DS.Space.gutter + listWidth)
             }
             .settingsSplitChrome(macPage: macPage, depth: macStack.count)
         } else {
@@ -39,18 +43,20 @@ extension SettingsView {
 
     /// MA2: su nombre arriba y, si vino de otra página, «‹» para volver; lo que abre se queda aquí (`PaneLink`).
     private func pane(_ model: SettingsModel) -> some View {
-        VStack(spacing: 0) {
+        // El encabezado va como franja de arriba (no en una pila con la página): así la lista de la página recibe su alto
+        // exacto y no se mide completa.
+        Group {
+            if let top = macStack.last {
+                top.make().id(top.id)
+            } else {
+                destination(macPage, model).id(macPage)   // cada página empieza arriba y con su propio estado
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .listSectionSpacing(DS.Mac.settingsSectionGap)   // cada grupo con su aire: su explicación no se pega al siguiente
+        .safeAreaInset(edge: .top, spacing: 0) {
             SettingsPaneHeader(title: macStack.last?.title ?? macPage.title,
                                back: macStack.isEmpty ? nil : { macStack.removeLast() })
-            Group {
-                if let top = macStack.last {
-                    top.make().id(top.id)
-                } else {
-                    destination(macPage, model).id(macPage)   // cada página empieza arriba y con su propio estado
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .listSectionSpacing(DS.Mac.settingsSectionGap)   // cada grupo con su aire: su explicación no se pega al siguiente
         }
         .environment(\.settingsSubPane, SettingsSubPane { title, make in macStack.append(SettingsSubPage(title: title, make: make)) })
         .environment(\.readableWidth, DS.Mac.settingsPageWidth)   // AJ-A: la página llena el ancho, no una columna de 720

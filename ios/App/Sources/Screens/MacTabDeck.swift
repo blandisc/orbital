@@ -41,6 +41,12 @@ struct MacTabDeck<Home: View, Explore: View, Library: View, Search: View>: View 
     private func prepareAhead() async {
         guard (try? await Task.sleep(for: .seconds(DS.Mac.tabPrepareDelay))) != nil else { return }
         for id in [3, 1, 2] where !mounted.contains(id) {
+            // Con el puntero quieto (11 dic 2026): armar una pestaña detiene la pantalla un momento; que no caiga mientras
+            // mueves el ratón. Si no se queda quieto, a los pocos segundos se arma igual.
+            for _ in 0..<DS.Mac.tabPrepareWaits where !MacPointer.still(for: DS.Mac.tabPrepareStill) {
+                guard (try? await Task.sleep(for: .seconds(DS.Mac.tabPrepareStill / 2))) != nil else { return }
+            }
+            if mounted.contains(id) { continue }
             mounted.insert(id)
             guard (try? await Task.sleep(for: .seconds(DS.Mac.tabPrepareGap))) != nil else { return }
         }
