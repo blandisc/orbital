@@ -283,7 +283,8 @@ struct BrowseView: View {
         // En la Mac la pantalla vacía de Buscar era una franja arriba y nada más (Fernando, 16 nov 2026: «hay que hacerlo más
         // atractivo para una pantalla más grande»): debajo, lo más popular hoy, en dos renglones de pósters.
         // También el iPad ancho (17 nov 2026) y el Duo de pie, que dejaba vacía la mitad de abajo (30 nov 2026).
-        if WindowMetrics.roomy || WindowMetrics.duoInner, !model.popular.isEmpty { popularWall(model) }
+        // PU6-A (Fernando, 10 dic 2026): también en el iPhone; antes dejaba 60 % de la pantalla con solo estrellas.
+        if !model.popular.isEmpty { popularWall(model) }
         if let degraded = model.degraded {
             DegradedNotice(state: degraded) { Task { await model.load() } }.padding(.horizontal, DS.Space.gutter)
         }
