@@ -39,6 +39,8 @@
   display: flex; align-items: center; flex-wrap: nowrap; gap: var(--space-2); max-width: 100%; overflow: hidden; white-space: nowrap;
   color: var(--color-on-art-secondary); font-size: var(--type-body); font-weight: var(--type-body-weight); text-shadow: var(--shadow-text-strong);
 }
+/* MT-B: en la tele, sin el renglón de datos (de dónde es, el año, los géneros): el logo y los botones, como las demás. */
+[data-layout="tv"] .games__facts { display: none; }
 .games__fact { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .games__fact + .games__fact::before { content: "·"; color: var(--color-text-faint); }
 .games__fact--platform b { color: var(--color-text); font-weight: var(--weight-semibold); }
