@@ -333,7 +333,7 @@ struct MainTabs: View {
                 .navigationDestination(for: RepisaRoute.self) { _ in RepisaView { paths[1].append($0) } }
                 .navigationDestination(for: RepisaCollectionRoute.self) { r in RepisaCollectionView(id: r.id) { paths[1].append($0) } }
                 .navigationDestination(for: WatchingRoute.self) { _ in WatchingView { paths[1].append($0) } }   // Lo que ves
-        }.tint(DS.primary).macHidesTabBar().ratingReminderRoom().tracksBarsTop()
+        }.tint(DS.primary).macHidesTabBar(hidden: env.ui.mosaicFullScreen && paths[1].isEmpty).ratingReminderRoom().tracksBarsTop()
     }
     private var libraryStack: some View { NavigationStack(path: $paths[3]) { DownloadsView { paths[3].append($0) } }.tint(DS.primary).macHidesTabBar().ratingReminderRoom().tracksBarsTop() }
     private var searchStack: some View { NavigationStack(path: $paths[2]) { BrowseView() }.tint(DS.primary).macHidesTabBar().ratingReminderRoom().tracksBarsTop() }

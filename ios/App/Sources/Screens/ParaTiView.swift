@@ -20,6 +20,12 @@ struct ParaTiView: View {
     /// caben» y «Desliza y guarda»).
     @State private var deciding = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    /// El mosaico a pantalla completa en el iPhone (Fer, 11 dic 2026: «una pantalla completa de todos los pósters, donde el
+    /// único botón es para darle para atrás»): sin barra de pestañas, sin «Actualizar» ni perfil; los pósters de orilla a orilla.
+    /// Es lo que el muro de Explorar alcanza al enderezarse: así el cambio no se nota. En el iPad ancho y la Mac sigue con su barra.
+    private func immersive(_ m: ParaTiModel) -> Bool { m.mode == .mosaic && horizontalSizeClass != .regular && !TopRow.tabsInLogoRow }
 
     /// El mismo `ParaTiModel` de toda la app (`env.paraTi`): «Decide por mí» lo usa también desde Inicio.
     init() { _model = State(wrappedValue: AppEnvironment.shared.paraTi) }
@@ -75,6 +81,7 @@ struct ParaTiView: View {
             case .mosaic:
                 // MO1: el mosaico crece desde la portada (arriba) y al salir regresa a ella, mientras la portada se inclina otra vez.
                 mosaicPart(m)
+                    .ignoresSafeArea(edges: immersive(m) ? .all : [])
                     // MT4-A (Fernando, 25 nov 2026, captura): entre las columnas se veía el muro de Explorar todavía detrás (una
                     // copia corrida del mosaico) al soltar; el mosaico lleva su propio fondo y va encima de todo.
                     .background(Backdrop(tint: tint.colors).ignoresSafeArea())
@@ -93,10 +100,15 @@ struct ParaTiView: View {
         }
         // El mismo aire bajo el título que Inicio. En listas va adentro de la lista: afuera la despegaba de la orilla y iOS
         // ya no la pasaba detrás de la barra (el mosaico se cortaba en seco bajo el título).
-        .padding(.top, m.mode == .lists ? 0 : DS.Space.s2)
+        .padding(.top, m.mode == .lists || immersive(m) ? 0 : DS.Space.s2)
         // El cambio entre Explorar y el mosaico, animado: sin esto su transición (crecer desde la portada) nunca corría y el
         // mosaico aparecía de golpe (Fernando, 22 nov 2026: «hacer más suave la transición a mosaico desde Explorar»).
         .animation(MosaicCover.doorAnimation(reduceMotion), value: m.mode)
+        // La barra de pestañas la esconde la pila de Explorar (su `toolbarVisibility` manda sobre la de aquí).
+        .onChange(of: immersive(m), initial: true) { _, full in
+            if env.ui.mosaicFullScreen != full { withAnimation(MosaicCover.doorAnimation(reduceMotion)) { env.ui.mosaicFullScreen = full } }
+        }
+        .onDisappear { if env.ui.mosaicFullScreen { env.ui.mosaicFullScreen = false } }
         .background(Backdrop(tint: m.mode == .mosaic ? tint.colors : nil))
         .task(id: m.mode == .mosaic ? focusedArt : nil) { await tint.load(m.mode == .mosaic ? focusedArt : nil) }
         // El mismo encabezado que Inicio (Fernando, 31 oct 2026): «Para ti» a la izquierda, donde va el logo, y los pósters debajo.
@@ -119,7 +131,7 @@ struct ParaTiView: View {
             // Sin botón de mosaico ↔ listas (Fernando, 31 oct 2026): al mosaico se entra con «Pasear por el mosaico» de la
             // portada y se sale con la flecha de la izquierda o deslizando de lado.
             // «Actualizar»: en Listas, deslizando hacia abajo; el mosaico no se desliza, así que ahí es un botón.
-            if m.mode == .mosaic {
+            if m.mode == .mosaic, !immersive(m) {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { Task { await m.refresh() } } label: { Image(systemName: "arrow.clockwise") }   // ds-exception: en la barra de arriba el sistema le da los 44 pt
                         .disabled(m.isLoading).accessibilityLabel(Text("Actualizar"))
@@ -130,8 +142,8 @@ struct ParaTiView: View {
             // En Listas, `ListsView` pone el índice de secciones y luego el perfil: así el perfil es siempre el último botón.
             // F1: en el iPad y la Mac el perfil no va en el mosaico (está en Explorar, Inicio y Buscar): con él no cabía la flecha
             // de regresar y la barra la escondía en «⋯».
-            if m.mode == .mosaic, !TopRow.tabsInLogoRow { ToolbarItem(placement: .topBarTrailing) { HeaderTrailing() } }
-            else if m.mode == .mosaic { ToolbarItem(placement: .topBarTrailing) { mosaicBack(m) } }
+            if m.mode == .mosaic, !TopRow.tabsInLogoRow, !immersive(m) { ToolbarItem(placement: .topBarTrailing) { HeaderTrailing() } }
+            else if m.mode == .mosaic, TopRow.tabsInLogoRow { ToolbarItem(placement: .topBarTrailing) { mosaicBack(m) } }
         }
         .titleDestinations()
         .navigationDestination(for: SettingsRoute.self) { _ in SettingsView() }

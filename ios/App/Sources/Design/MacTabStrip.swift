@@ -244,8 +244,9 @@ extension View {
 
     /// En la Mac la barra de pestañas del sistema no se ve (las pestañas van en el renglón del logo, `MacTabStrip`).
     /// C1: también en el iPad con espacio (`TopRow`), con sus pestañas en el renglón del logo.
-    func macHidesTabBar() -> some View {
-        toolbarVisibility(TopRow.tabsInLogoRow ? .hidden : .automatic, for: .tabBar)
+    /// `hidden`: además, la pantalla la pide fuera (el mosaico de Explorar a pantalla completa).
+    func macHidesTabBar(hidden: Bool = false) -> some View {
+        toolbarVisibility(TopRow.tabsInLogoRow || hidden ? .hidden : .automatic, for: .tabBar)
     }
 
     /// La escala de la Mac, una sola vez para toda la app (en `RootView`): lo que no trae su propia letra arranca con el cuerpo

@@ -65,7 +65,31 @@ extension DesignRulesTests {
         XCTAssertTrue(refresh.contains("guard let beyond, beyond > DS.Refresh.threshold"), "La puerta va más allá de «actualizar»")
         let tokens = try file("Tokens+Home.swift", in: try sources(["Design"]))
         let pull = try XCTUnwrap(tokens.range(of: #"doorPull: CGFloat = ([0-9.]+)"#, options: .regularExpression).map { Double(tokens[$0].split(separator: "=").last!.trimmingCharacters(in: .whitespaces)) ?? 0 })
-        XCTAssertGreaterThanOrEqual(pull, 80 * 1.5, "Para entrar hay que jalar bastante más que para actualizar (DS.Refresh.threshold = 80)")
+        // 1.4 y no 1.5 (11 dic 2026): con 150 en el iPhone Duo cerrado la lista no se estiraba tanto (148 jalando rápido, 118
+        // despacio) y la puerta nunca abría.
+        XCTAssertGreaterThanOrEqual(pull, 80 * 1.4, "Para entrar hay que jalar bastante más que para actualizar (DS.Refresh.threshold = 80)")
+    }
+
+    /// Fer, 11 dic 2026: «cuando le bajas, te transfiere seamlessly a una pantalla completa de todos los pósters, donde el único
+    /// botón es para darle para atrás». El muro abierto termina igual que el mosaico (mismos pósters, mismo lugar, mismas
+    /// orillas) y el mosaico del iPhone es pantalla completa con solo ‹.
+    func testTheOpenWallIsTheFullScreenMosaic() throws {
+        let files = try sources()
+        let cover = try file("ParaTiB.swift", in: files)
+        XCTAssertTrue(cover.contains("(layer.presentation() ?? layer).frame.minY"),
+                      "Se mide dónde quedó de verdad cada tira (no solo su traslado): si no, el mosaico arranca con otros pósters")
+        XCTAssertTrue(cover.contains(".frame(width: columnWidth, height: loop * 2, alignment: .top)"),
+                      "La tira del muro, pegada arriba: más corta, la centraban y brincaba unos puntos al cambiar")
+        XCTAssertTrue(cover.contains("DS.ParaTiB.coverUnderBar + (1 - DS.ParaTiB.coverUnderBar) * Double(reach)"),
+                      "Abierto, el muro ya no se oscurece bajo la barra (el mosaico no tiene barra encima)")
+        let lists = try file("ListsView.swift", in: files)
+        XCTAssertTrue(lists.contains("pull?.doorProgress"), "La sombra de arriba de Explorar se apaga al abrir la puerta")
+        let view = try file("ParaTiView.swift", in: files)
+        XCTAssertTrue(view.contains(".ignoresSafeArea(edges: immersive(m) ? .all : [])"), "En el iPhone el mosaico va de orilla a orilla")
+        XCTAssertTrue(view.contains("if m.mode == .mosaic, !immersive(m) {") && view.contains("!TopRow.tabsInLogoRow, !immersive(m) { ToolbarItem"),
+                      "En pantalla completa no hay «Actualizar» ni perfil: solo ‹")
+        let root = try file("RootView.swift", in: files)
+        XCTAssertTrue(root.contains("macHidesTabBar(hidden: env.ui.mosaicFullScreen"), "En pantalla completa no hay barra de pestañas")
     }
 
     /// F1: del mosaico siempre se sale con un botón a la vista, en iPhone, iPad y Mac (no solo deslizando de lado).

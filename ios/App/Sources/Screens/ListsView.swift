@@ -240,6 +240,13 @@ struct ListsView: View {
             if !top { restReady = true }   // deslizaste: lo de abajo ya hace falta
         }
         // Tirar para actualizar, con la luna de Orbital. MO1: jalar más (desde la portada, arriba del todo) y soltar abre el mosaico.
+        // UX1-B (Fer, 11 dic 2026): arriba de todo el borde del sistema no se ve y el título y los botones quedaban sobre pósters
+        // claros; una sombra suave los hace legibles sin tapar el muro. Va antes de `orbitalRefreshable` para saber cuánto se
+        // jala: al abrir la puerta se apaga, porque el mosaico a pantalla completa no la tiene (si no, la fila de arriba se
+        // prendía de golpe al cambiar).
+        .overlay(alignment: .top) {
+            if atTop, !ThisDevice.isMac { DoorVeil() }
+        }
         .orbitalRefreshable(beyond: model.mosaic.isEmpty ? nil : DS.ParaTiB.doorPull, onBeyond: { [model] in
             MosaicCover.cameFromMosaic = true
             MosaicHandoff.capture()   // MT4-A
@@ -250,14 +257,6 @@ struct ListsView: View {
             if ready { restReady = true }
         }
         .scrollEdgeEffectHidden(atTop, for: .top)
-        // UX1-B (Fer, 11 dic 2026): arriba de todo el borde del sistema no se ve y el título y los botones quedaban sobre pósters
-        // claros; una sombra suave los hace legibles sin tapar el muro.
-        .overlay(alignment: .top) {
-            if atTop, !ThisDevice.isMac {
-                ArtVeil(kind: .top, at: 1, strength: .deep)
-                    .frame(height: DS.ParaTiB.topScrim).ignoresSafeArea(edges: .top).allowsHitTesting(false)
-            }
-        }
         // Brincar a una sección: un menú en la barra (marca en cuál estás).
         .toolbar {
             // DE2 (13 nov 2026): sin dado; «Decide por mí» es la tarjeta de Explorar (`DecideDoor`).
@@ -606,3 +605,13 @@ struct ListsView: View {
     }
 }
 
+/// La sombra de arriba de Explorar (UX1-B), que se apaga mientras la puerta del mosaico se abre.
+private struct DoorVeil: View {
+    @Environment(RefreshPull.self) private var pull: RefreshPull?
+
+    var body: some View {
+        ArtVeil(kind: .top, at: 1, strength: .deep)
+            .frame(height: DS.ParaTiB.topScrim).ignoresSafeArea(edges: .top).allowsHitTesting(false)
+            .opacity(1 - ((pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)))
+    }
+}
