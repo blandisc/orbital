@@ -296,6 +296,12 @@ struct BrowseView: View {
         return max(DS.Mac.searchRowsMin, Int((WindowMetrics.column.height - DS.Mac.searchTop) / row))
     }
 
+    /// Solo renglones completos: un último renglón a medias parecía que no había cargado (crítica de la Mac, 10 dic 2026).
+    static func fullRows(_ count: Int, columns: Int, rows: Int) -> Int {
+        let shown = min(count, columns * rows)
+        return shown >= columns ? shown - shown % columns : shown
+    }
+
     private func popularWall(_ model: CatalogModel) -> some View {
         let gap = DS.Space.s2, room = WindowMetrics.column.width - 2 * DS.Space.gutter
         // En el Duo abierto, la mitad en cada pantalla y el pliegue en medio (`DS.Fold`).
@@ -306,7 +312,7 @@ struct BrowseView: View {
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
             DSSectionHead(title: Text("Lo más popular hoy"), eyebrow: Text("Para empezar")).padding(.horizontal, DS.Space.gutter)
             LazyVGrid(columns: fold ?? Array(repeating: GridItem(.fixed(width), spacing: gap), count: columns), alignment: .leading, spacing: DS.Space.s4) {
-                ForEach(model.popular.prefix(columns * Self.wallRows(posterWidth: width)).map(PopularGridView.suggestion)) { s in
+                ForEach(model.popular.prefix(Self.fullRows(model.popular.count, columns: columns, rows: Self.wallRows(posterWidth: width))).map(PopularGridView.suggestion)) { s in
                     TitleLink(route: s.route, width: width, detail: yearAndKind(year: s.year.map(String.init) ?? "", kind: s.kind))
                 }
             }
