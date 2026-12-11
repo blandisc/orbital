@@ -280,6 +280,7 @@ private struct FocusedFill: View {
         // El aire de arriba no deja una franja: el arte entra desvanecido desde el fondo.
         .mask {
             VStack(spacing: 0) {
+                Color.clear.frame(height: fromTop ? DS.HomeHero.artDrop : 0)   // donde aún no hay arte
                 LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: fromTop ? DS.HomeHero.artDrop * 3 : 0)
                 Color.black
             }
