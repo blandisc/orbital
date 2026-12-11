@@ -38,12 +38,18 @@ final class GamePads {
         // En el modo demo manda la bandera: el simulador ve el mando conectado a la Mac.
         if Demo.isOn { connected = Demo.has("-demo-game-pad"); name = connected ? "GameSir" : nil; count = connected ? 1 : 0; return }
         #endif
-        let pads = Self.pads
-        let indexes: [GCControllerPlayerIndex] = [.index1, .index2, .index3, .index4]
-        for (i, pad) in pads.enumerated() { pad.playerIndex = i < indexes.count ? indexes[i] : .indexUnset }
+        let pads = Self.assignPlayers()
         connected = !pads.isEmpty
         count = pads.count
         name = pads.first?.vendorName
+    }
+
+    /// Reparte los números de jugador en orden de conexión (lo usa también el juego, aunque no haya un `GamePads` vivo).
+    @discardableResult static func assignPlayers() -> [GCController] {
+        let pads = pads
+        let indexes: [GCControllerPlayerIndex] = [.index1, .index2, .index3, .index4]
+        for (i, pad) in pads.enumerated() { pad.playerIndex = i < indexes.count ? indexes[i] : .indexUnset }
+        return pads
     }
 
     // MARK: - Lo que el mando te devuelve

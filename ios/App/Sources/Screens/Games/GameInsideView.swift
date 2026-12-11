@@ -44,7 +44,7 @@ struct GameInsideView: View {
     @State private var notice: MomentNotice?
 
     /// Lo que se avisa al guardar (y si se borró el más viejo) y al volver a un momento. Se ve también con la pausa abierta.
-    private enum MomentNotice: Hashable { case saved, returned, full }
+    private enum MomentNotice: Hashable { case saved, returned, full, pad(String, Int) }
 
     var body: some View {
         ZStack {
@@ -109,6 +109,18 @@ struct GameInsideView: View {
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             if raw == AVAudioSession.InterruptionType.began.rawValue, !leaving { paused = true }
         }
+        // JC1-A: al conectar el mando, aviso con su nombre y su número, una vibración y su luz encendida: sabes que quedó listo.
+        .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidConnect)) { note in
+            guard let pad = note.object as? GCController, pad.extendedGamepad != nil, !pad.isSnapshot else { return }
+            Task { @MainActor in
+                GamePads.assignPlayers()
+                let player = max(1, pad.playerIndex.rawValue + 1)
+                notice = .pad(pad.vendorName ?? "Mando", player)
+                GamePads.rumble(.connected)
+                GamePads.light(nil)
+                AccessibilityNotification.Announcement("\(pad.vendorName ?? "Mando") conectado, jugador \(player)").post()
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidDisconnect)) { _ in
             if !leaving { paused = true }
         }
@@ -158,6 +170,8 @@ struct GameInsideView: View {
         case .full:
             DSToastPill(text: "Momento guardado", detail: Text("Se borró el más viejo (caben \(InsideStates.keep))"),
                         symbol: DS.Symbol.saveState, dark: true)
+        case .pad(let name, let player):
+            DSToastPill(text: "\(name) conectado", detail: Text("Jugador \(player)"), symbol: "gamecontroller.fill", dark: true)
         }
     }
 
