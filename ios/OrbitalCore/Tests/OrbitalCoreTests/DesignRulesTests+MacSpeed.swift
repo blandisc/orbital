@@ -97,7 +97,8 @@ extension DesignRulesTests {
         let once: Set<String> = ["HomeMark.swift", "MacTabStrip.swift", "SimpsonsRoulette.swift", "OnboardingPlatforms.swift", "Brand.swift",
                                  "DecideView.swift",   // la hoja de Decide: no se desliza; solo en el Duo y solo guarda lo más alto que llegó
                                  "PlayerScreen+Controles.swift",   // la hilera de ✕ del reproductor: una por pantalla, no se desliza (el «2×» ni el subtítulo se le enciman)
-                                 "PlayerScreen.swift"]   // la tarjeta de «Siguiente episodio»: una por pantalla; el subtítulo queda sobre ella
+                                 "PlayerScreen.swift",   // la tarjeta de «Siguiente episodio»: una por pantalla; el subtítulo queda sobre ella
+                                 "CoachMark.swift"]   // lo que señala un aviso: solo mide mientras su aviso está en pantalla (uno a la vez)
         var tracked = 0
         for file in try sources(["Design", "Screens", "App"]) where !once.contains(file.name) {
             let text = file.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")

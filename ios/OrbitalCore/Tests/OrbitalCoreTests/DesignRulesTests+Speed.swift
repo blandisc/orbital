@@ -75,11 +75,18 @@ extension DesignRulesTests {
         let root = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "RootView.swift" })
         XCTAssertFalse(root.lines.contains { $0.contains("MacTabs(current:") }, "La raíz no arma una MacTabs nueva en cada pasada")
 
-        // 6 · Lo que señala un aviso de la guía viaja solo (uno a la vez): un diccionario que arma cada vista de la pantalla
-        // costaba 0.2 s de la primera visita a Explorar en la Mac.
+        // 6 · Lo que señala un aviso de la guía lo dice solo lo señalado, en una caja (`CoachTarget`): ni un diccionario que
+        // armaba cada vista (0.2 s de la primera visita a Explorar en la Mac) ni una preferencia que la raíz juntaba de toda la
+        // pantalla en cada fila nueva al deslizar (Explorar se atoraba; Fer, 11 dic 2026).
         let coach = try XCTUnwrap(try sources(["Design"]).first { $0.name == "CoachMark.swift" })
-        XCTAssertTrue(coach.lines.contains { $0.contains("static let defaultValue: Anchor<CGRect>? = nil") },
-                      "CoachAnchorKey lleva un solo ancla, no un diccionario de todas")
+        XCTAssertTrue(coach.lines.contains { $0.contains("final class CoachTarget") }, "lo señalado escribe en CoachTarget")
+        XCTAssertFalse(coach.lines.contains { $0.contains("PreferenceKey") || $0.contains("overlayPreferenceValue") },
+                       "sin preferencias que recorran toda la pantalla")
+        // 9 · Deslizar Explorar no vuelve a calcular la pantalla entera: «arriba de todo» vive en su caja (`ScrollTop`) y lo
+        // leen solo la sombra y la orilla (Fer, 11 dic 2026: «le das scroll para abajo y se atora»).
+        let lists = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "ListsView.swift" })
+        XCTAssertTrue(lists.lines.contains { $0.contains("@State private var top = ScrollTop()") }, "arriba de todo, en su caja")
+        XCTAssertFalse(lists.lines.contains { $0.contains("@State private var atTop") }, "no como estado de toda la pantalla")
     
         // 8 · Juegos (R1–R3, 6 dic 2026): nada que se pinta lee el llavero, recorre carpetas, carga un motor ni decodifica una
         // foto entera. Lo lee `GameStates` por detrás (llavero y ROM) y las fotos llegan como miniaturas

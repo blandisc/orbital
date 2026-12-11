@@ -12,6 +12,9 @@ import OrbitalCore
 /// (`count` 0) no se toca. Sube detrás de la barra, se apaga en las orillas, cambia de orden con pósters nuevos y se
 /// desliza despacio en diagonal (quieto con «Reducir movimiento» o fuera de pantalla).
 struct MosaicCover: View {
+    /// La puerta del mosaico (jalar o tocar el muro para abrirlo) está apagada (Fer, 11 dic 2026: «deja de explorar, mejor
+    /// apaga esa feature»): el muro queda como portada quieta y el mosaico no se abre. Se prende de nuevo con `true`.
+    static let doorEnabled = false
     let posters: [String]
     /// El muro de la última vez (de qué pósters salió y su orden), en `ParaTiModel`: sobrevive a que la pantalla se vuelva
     /// a armar. El orden lo decide `CoverWall` (OrbitalModels, con pruebas).
