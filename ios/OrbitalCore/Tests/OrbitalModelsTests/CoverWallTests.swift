@@ -10,7 +10,16 @@ final class CoverWallTests: XCTestCase {
         XCTAssertEqual(first.order.count, 20)
         XCTAssertEqual(Set(first.order).count, 20, "con suficientes, ninguno repetido")
         XCTAssertEqual(first.next(for: posters(50), size: 20), first, "al volver del mosaico, el mismo muro")
-        XCTAssertEqual(first.next(for: Array(posters(50).prefix(10)), size: 20), first, "menos de los mismos: igual")
+        let fewer = first.next(for: Array(posters(50).prefix(10)), size: 20)
+        XCTAssertTrue(Set(fewer.order).isSubset(of: Set(posters(10))), "el muro solo enseña los que siguen (el mosaico los siembra)")
+        for (old, now) in zip(first.order, fewer.order) where posters(10).contains(old) { XCTAssertEqual(old, now, "los que siguen, en su lugar") }
+    }
+
+    /// Fer, 11 dic 2026: al pasar al mosaico, «exactamente los mismos pósters». Un muro armado con otra carga no se queda.
+    func testAWallWithPostersThatLeftIsRebuilt() {
+        let old = CoverWall().next(for: posters(30), size: 12)
+        let now = old.next(for: posters(12, from: 100), size: 12)
+        XCTAssertEqual(Set(now.order), Set(posters(12, from: 100)))
     }
 
     func testNewDistinctPostersMakeAnotherWallWithAll() {

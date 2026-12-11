@@ -38,6 +38,9 @@ struct OrbitalApp: App {
                 .environment(\.titleName, TitleDoor(names: env.services.titleNames))   // un solo nombre por título
                 .onAppear { env.applyAppearance() }   // Ajustes › Apariencia (por omisión, la del iPhone), en la ventana
                 .tint(DS.primary)
+                // Sin la barrita de desplazamiento en toda la app (Fer, 11 dic 2026: «en esta aplicación no es útil»): se hereda
+                // a cada lista y hoja. En la Mac sí se queda: con mouse sirve para arrastrar.
+                .scrollIndicators(ProcessInfo.onMac ? .automatic : .hidden)
                 .toggleStyle(.orbital)   // todo interruptor, prendido en turquesa (`DSSwitchStyle`)
                 .tracksWindowSize()   // el tamaño de la ventana para las pantallas (`WindowMetrics`)
                 .tracksDuoHalfOpen(Binding(get: { WindowMetrics.shared.halfOpen }, set: { WindowMetrics.shared.updateHalfOpen($0) }))   // DU5-A

@@ -57,6 +57,26 @@ final class ChartsTests: XCTestCase {
         XCTAssertEqual(again.first?.imdb, "tt9000001")
     }
 
+    /// Vencida pero de esta semana: sale ya la guardada (sin esperar a Netflix) y la nueva se pide detrás (11 dic 2026).
+    func testAnExpiredChartFromThisWeekShowsAtOnceAndRefreshesBehind() async throws {
+        let http = FakeHTTP(), kv = InMemoryKeyValueStore(), clock = Clock()
+        http.raw["https://www.netflix.com/tudum/top10/mexico/tv"] = try html("netflix_mexico_tv.html")
+        http.json["https://v3-cinemeta.strem.io/catalog/series/top/search=Below.json"] = ["metas": [["id": "tt9000001", "name": "Below", "type": "series", "poster": "https://p"]]]
+        _ = try await charts(http, kv: kv, clock: clock).netflix(kind: "series")
+        clock.now = clock.now.addingTimeInterval(Charts.netflixTTL + 3600)   // al día siguiente
+        http.json["https://v3-cinemeta.strem.io/catalog/series/top/search=Below.json"] = ["metas": [["id": "tt9000002", "name": "Below", "type": "series", "poster": "https://p"]]]
+        let next = charts(http, kv: kv, clock: clock)
+        let shown = try await next.netflix(kind: "series")
+        XCTAssertEqual(shown.first?.imdb, "tt9000001", "la de ayer, al instante")
+        await next.settleRefreshes()
+        let after = try await charts(http, kv: kv, clock: clock).netflix(kind: "series")
+        XCTAssertEqual(after.first?.imdb, "tt9000002", "la nueva ya quedó guardada para la próxima")
+        clock.now = clock.now.addingTimeInterval(Charts.staleTTL + 3600)   // más de una semana: esa sí se espera
+        http.json["https://v3-cinemeta.strem.io/catalog/series/top/search=Below.json"] = ["metas": [["id": "tt9000003", "name": "Below", "type": "series", "poster": "https://p"]]]
+        let old = try await charts(http, kv: kv, clock: clock).netflix(kind: "series")
+        XCTAssertEqual(old.first?.imdb, "tt9000003")
+    }
+
     func testJustWatchKeepsTheOfficialPlaceAndMarksTitlesWithoutIMDbAsGaps() throws {
         let entries = Charts.parseJustWatch(try Fixtures.json("charts/justwatch_disney_series.json"))
         XCTAssertFalse(entries.isEmpty)

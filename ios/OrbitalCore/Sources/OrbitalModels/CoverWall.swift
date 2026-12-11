@@ -12,7 +12,12 @@ public struct CoverWall: Equatable, Sendable {
 
     public func next(for posters: [String], size: Int, shuffle: ([String]) -> [String] = { $0.shuffled() }) -> CoverWall {
         let now = Set(posters)
-        if !order.isEmpty, now.isSubset(of: Set(source)) || Set(order).count >= min(now.count, size) { return self }
+        // El muro solo enseña pósters que siguen ahí: al jalar hacia el mosaico, éste arranca con los pósters del muro en su
+        // lugar, y uno que ya no está en el mosaico (de una carga anterior) no se podía sembrar (Fer, 11 dic 2026: «que sean
+        // exactamente los mismos pósters»).
+        if !order.isEmpty, Set(order).isSubset(of: now), now.isSubset(of: Set(source)) || Set(order).count >= min(now.count, size) { return self }
+        // Menos de los mismos (quitaste uno con «No me interesa»): el mismo muro, y solo el hueco de los que se fueron se llena.
+        if !order.isEmpty, now.isSubset(of: Set(source)), !now.isEmpty { return CoverWall(source: posters, order: patched(keeping: posters)) }
         var seen = Set<String>()
         let distinct = Array(posters.filter { seen.insert($0).inserted }.prefix(size))
         var wall: [String] = []
@@ -22,6 +27,23 @@ public struct CoverWall: Equatable, Sendable {
             wall += batch
         }
         return CoverWall(source: posters, order: Array(wall.prefix(size)))
+    }
+
+    /// El orden de siempre, con los que ya no están cambiados por los que siguen (primero los que el muro no tenía), sin
+    /// dos iguales juntos cuando se puede.
+    private func patched(keeping posters: [String]) -> [String] {
+        let now = Set(posters)
+        var spare = posters.filter { !Set(order).contains($0) }
+        var cycle = 0
+        var out: [String] = []
+        for p in order {
+            if now.contains(p) { out.append(p); continue }
+            var pick: String
+            if !spare.isEmpty { pick = spare.removeFirst() } else { pick = posters[cycle % posters.count]; cycle += 1 }
+            if pick == out.last, posters.count > 1 { pick = posters[(cycle) % posters.count]; cycle += 1 }
+            out.append(pick)
+        }
+        return out
     }
 }
 

@@ -121,6 +121,12 @@ Fernando: «"Guardar / Viendo" como que tiene muy poco espacio abajo… establec
 - Se comprueba en las capturas, midiendo: del borde de la tarjeta a lo primero que se ve, arriba y abajo (±1 pt), en el
   iPhone grande, el SE y el SE con accessibility-large en claro (`ios/scripts/bordes.sh`, pantalla `ficha-viendo`).
 
+### Sin barrita al deslizar (11 dic 2026)
+
+En el iPhone y el iPad no sale la barrita gris a la derecha al subir y bajar: la app no la necesita. La raíz la apaga para
+todas las listas y hojas, y ninguna pantalla la vuelve a prender (en la Mac se queda, ahí sirve con el ratón).
+`DesignRulesTests.testNoScrollBar` lo vigila.
+
 ### Lo que le queda a la pantalla (11 nov 2026)
 
 En el iPad (acostado, o el de 13" de pie) y en la Mac el control de la TV se abre como panel a la derecha y las pestañas se

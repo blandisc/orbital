@@ -403,6 +403,9 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
     /// (el planeta y el anillo) o en em de la palabra (la luna, el interletrado, el tamaño de la marca junto a la palabra).
     /// La píldora de una plataforma (`PlatformBadge`): el logo de la app a la izquierda, con sus esquinas.
     enum PlatformBadge { static let logo: CGFloat = 16, logoRadius = Radius.logo(16) }
+    /// El aviso de algo que no contesta (`DSDegradedNotice`, NC-A): el círculo de su ícono, lo que se tiñe de su color y cuánto
+    /// dura «Buscando…» al reintentar (si contesta antes, el aviso se va).
+    enum Notice { static let badge: CGFloat = 36, badgeTint = 0.16; static let retryFeedback: Duration = .milliseconds(1400) }
     enum Brand {
         /// LT-B: los títulos en Sora (la del logo) y el texto en Inter (la de la TV).
         static let titleFace = "Sora-SemiBold", textFace = "Inter"

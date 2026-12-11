@@ -87,32 +87,63 @@ struct DSDegradedNotice: View {
     /// La nube que se nombra («TorBox no contesta»).
     var service: DebridService = .realDebrid
 
+    /// «Reintentar» recién tocado: la ruedita en su lugar un momento, para que se note que fue a buscar (antes no pasaba nada
+    /// visible; si contesta, el aviso se va solo).
+    @State private var retrying = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            Label { Text(verbatim: state.title(text, service: service)).font(DS.TextRecipe.label.font) } icon: { Image(systemName: state.symbol) }
-                .foregroundStyle(color)
-            Text(verbatim: state.detail(text, service: service)).font(DS.TextRecipe.footnote.font).foregroundStyle(DS.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: DS.Space.s2) {
-                Button(text(state.actionTitle), systemImage: actionSymbol, action: act).accessibilityIdentifier("degraded-action")
-                // Sin internet la salida es Descargas; reintentar va al lado (la red pudo volver).
-                if state.action != .retry, let retry {
-                    Button(text("Reintentar"), systemImage: "arrow.clockwise", action: retry).accessibilityIdentifier("degraded-retry")
+            // NC-A (Fer, 11 dic 2026: «pule el aviso de que tu Orbital no contesta»): el ícono en su círculo de color, el título
+            // como título (antes una etiqueta chica de color) y «Descartar» como ✕ en la esquina, no una cápsula más.
+            HStack(alignment: .top, spacing: DS.Space.s2) {
+                Image(systemName: state.symbol).font(DS.TextRecipe.label.font).foregroundStyle(color)
+                    .frame(width: DS.Notice.badge, height: DS.Notice.badge)
+                    .background(Circle().fill(color.opacity(DS.Notice.badgeTint)))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: DS.Space.s1) {
+                    Text(verbatim: state.title(text, service: service)).recipe(.cardTitle)
+                    Text(verbatim: state.detail(text, service: service)).recipe(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if let dismiss {
-                    Button(text("Descartar"), systemImage: "xmark", action: dismiss).accessibilityIdentifier("degraded-dismiss")
+                    DSIconButton(symbol: "xmark", label: "Descartar", size: .small, action: dismiss).accessibilityIdentifier("degraded-dismiss")
                 }
             }
-            .dsGlassButton().dsControlSize(.small).padding(.top, DS.Space.s1)
+            HStack(spacing: DS.Space.s2) {
+                Button { tapped(act, isRetry: state.action == .retry) } label: {
+                    if retrying, state.action == .retry { Label { Text(verbatim: text("Buscando…")) } icon: { DSSpinner(small: true) } }
+                    else { Label(text(state.actionTitle), systemImage: actionSymbol) }
+                }
+                .accessibilityIdentifier("degraded-action")
+                // Sin internet la salida es Descargas; reintentar va al lado (la red pudo volver).
+                if state.action != .retry, let retry {
+                    Button { tapped(retry, isRetry: true) } label: {
+                        if retrying { Label { Text(verbatim: text("Buscando…")) } icon: { DSSpinner(small: true) } }
+                        else { Label(text("Reintentar"), systemImage: "arrow.clockwise") }
+                    }
+                    .accessibilityIdentifier("degraded-retry")
+                }
+            }
+            .disabled(retrying)
+            .dsGlassButton().dsControlSize(.small)
+            .padding(.leading, DS.Notice.badge + DS.Space.s2)   // bajo el texto, no bajo el ícono
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(DS.Space.s2)
+        .padding(DS.Space.s4)
         .dsCard(translucent: true)
         // El Duo abierto y acostado: la tarjeta en la mitad izquierda; su texto ya no cruza el pliegue (30 nov 2026).
         .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : .infinity, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("degraded-notice")
+    }
+
+    private func tapped(_ action: () -> Void, isRetry: Bool) {
+        action()
+        guard isRetry else { return }
+        retrying = true
+        Task { try? await Task.sleep(for: DS.Notice.retryFeedback); retrying = false }
     }
 
     private var actionSymbol: String {

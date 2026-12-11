@@ -19,23 +19,12 @@ struct RemoteStatusCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else if model.unreachable && !model.answered || model.unreachable && model.now == nil {
-            // Apagada u otra red: lo dice y deja reintentar (antes «Conectando…» se quedaba girando para siempre).
-            VStack(alignment: .leading, spacing: DS.Space.s2) {
-                VStack(alignment: .leading, spacing: DS.Space.s1) {
-                    // Sin internet en el iPhone no es la consola (antes la culpaba a ella).
-                    if env.isOnline {
-                        Label("Tu Orbital no contesta", systemImage: "tv.slash").recipe(.cardTitle)
-                        Text("Revisa que la consola esté prendida y con internet: no hace falta que esté en tu misma red.").recipe(.footnote)
-                    } else {
-                        Label("Tu iPhone no tiene internet", systemImage: "wifi.slash").recipe(.cardTitle)
-                        Text("Conéctalo al Wi-Fi de tu casa para controlar la TV.").recipe(.footnote)
-                    }
-                }
-                Button { Task { await model.retryNow() } } label: { Text("Reintentar").font(DS.TextRecipe.label.font) }
-                    .dsSecondaryButton().dsControlSize(.large)
-                .accessibilityIdentifier("remote-retry")
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // Apagada u otra red: lo dice y deja reintentar (antes «Conectando…» se quedaba girando para siempre). NC-A (11 dic
+            // 2026): el mismo aviso que Inicio y Juegos (`DSDegradedNotice`), no una tarjeta propia que decía lo mismo distinto.
+            // Sin internet en el iPhone no es la consola (antes la culpaba a ella).
+            DSDegradedNotice(state: env.isOnline ? .down(.orbital) : .offline, text: { env.message($0) },
+                             act: { if env.isOnline { Task { await model.retryNow() } } else { env.perform(.downloads, retry: nil) } },
+                             retry: { Task { await model.retryNow() } })
         } else if !model.answered {
             // La TV todavía no contesta (recién abierta la app): no se dice «nada sonando» antes de saberlo.
             HStack(spacing: DS.Space.s2) {

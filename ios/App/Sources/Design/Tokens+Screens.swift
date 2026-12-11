@@ -124,11 +124,17 @@ extension DS {
     /// La entrada de la app (`LaunchSplash`): los mismos tiempos que la TV y la computadora (~1.4 s).
     enum Splash {
         static let wordSize: CGFloat = 52
-        static let start = 0.1, ring = 0.5, moonAt = 0.5, leaveAt = 0.4, leaveSeconds = 0.5
-        static let letterStagger = 0.04, letterRise: CGFloat = 0.14
-        static let letter = Animation.easeOut(duration: 0.4).delay(0.08)
+        /// Pulida el 11 dic 2026 (Fer: «pule muchísimo más la animación de entrada»): planeta, anillo y letras en una sola entrada,
+        /// la luna con su rebote, un respiro y el vuelo sin rebote; el fondo se abre cuando el logotipo ya va llegando.
+        static let start = 0.05, ring = 0.45, moonAt = 0.34, leaveAt = 0.46, leaveSeconds = 0.62
+        static let letterStagger = 0.035, letterRise: CGFloat = 0.22
+        static let letter = Animation.spring(duration: 0.45, bounce: 0.12).delay(0.04)
+        static let markFrom: CGFloat = 0.82
+        static let markIn = Animation.spring(duration: 0.5, bounce: 0.18)
         static let moon = Animation.spring(duration: 0.55, bounce: 0.45)
-        static let leave = Animation.spring(duration: 0.5, bounce: 0.08)
+        static let leave = Animation.spring(duration: 0.6, bounce: 0)
+        /// El fondo se abre (y el logotipo que vuela cede su lugar al de Inicio) un poco después de arrancar el vuelo.
+        static let reveal = Animation.easeInOut(duration: 0.4).delay(0.2)
         /// Con «Reducir movimiento»: quieto un momento y un fundido.
         static let still = 0.5, fade = 0.3
     }

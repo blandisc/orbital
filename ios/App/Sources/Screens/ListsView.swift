@@ -168,6 +168,7 @@ struct ListsView: View {
                     let fan = model.decideFan(count: DS.ParaTiB.doorFan)
                     if !Self.hide("door"), !fan.isEmpty || !model.showsFirstSkeleton {
                         DecideDoor(posters: Array(fan.prefix(DS.ParaTiB.matchFan)), offline: !env.isOnline, more: Array(fan.dropFirst(DS.ParaTiB.matchFan)), onOpen: onDecide)
+                            .modifier(YieldsToMosaic())   // al jalar hacia el mosaico se desvanece: el muro ya es el mosaico (11 dic 2026)
                             .zIndex(DS.ParaTiB.doorLayer)   // QV-A: la puerta va arriba del muro, que sube detrás de todo (si no, el mosaico la tapaba; 10 dic 2026)
                     }
                     // MO1: la portada es la puerta del mosaico (su chapa dice cuántas piezas trae); sin piezas no promete nada.
@@ -324,7 +325,7 @@ struct ListsView: View {
                     // listas» y Colecciones (con su avance). Ninguna película se repite entre ellas (`RepisaModel.exploreEntries`).
                     ExploreWeekly(section: .season)
                     // SG-E (Fer, 9 dic 2026): la saga salió de Inicio y vive aquí, entre dos listas y lejos del momento.
-                    HomeSaga(lead: 0, onOpen: { openSaga = $0 })
+                    HomeSaga(lead: 0, onOpen: { openSaga = $0 }).id("saga")   // `-demo-shelf saga` baja hasta aquí
                     ExploreWeekly(section: .today)
                     ExploreWeekly(section: .discover).modifier(SectionSpy(section: .weekly, tracker: activeSection))
                     HomeMoment(onShown: { model.noteShown("moment", ids: $0) })   // el momento, después de «Descubre»: lejos de la saga (entre ellas, filas normales)

@@ -105,7 +105,7 @@ struct SaveView: View {
         }
         .frame(height: height)
         .scrollBounceBehavior(.basedOnSize)
-        .scrollIndicators(rows.count > reserved ? .visible : .hidden)
+        .scrollIndicators(.hidden)   // sin barrita, como toda la app (11 dic 2026)
         // Mientras cargan, VoiceOver lo dice una vez en lugar de leer renglones vacíos.
         .accessibilityElement(children: m.lists == nil ? .ignore : .contain)
         .accessibilityLabel(m.lists == nil ? Text("Cargando tus listas de Trakt") : Text("Tus listas de Trakt"))

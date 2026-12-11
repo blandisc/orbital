@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    # NC-A: el aviso de que tu Orbital no contesta, pulido (11 dic 2026).
+    "Puede estar apagada o sin internet (no hace falta que esté en tu misma red). Lo demás sigue funcionando aquí.": "It may be off or offline (it doesn't need to be on your network). Everything else keeps working here.",
     # Biblioteca, avisos y la clave de TMDB (10 dic 2026).
     "En esta Mac": "On this Mac", "En este iPad": "On this iPad",
     "Lo que bajas para ver sin internet y lo que pides a tu nube": "What you download to watch offline and what you request from your cloud",

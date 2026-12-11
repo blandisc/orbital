@@ -76,11 +76,14 @@ struct RemoteImage<Content: View>: View {
         // Un fondo o un póster: primero su versión ligera (llega en una fracción) y encima la buena cuando esté.
         // (También si la buena ya está en el disco: decodificar 1920 px tarda; la ligera sale casi al instante.)
         if let preview = Artwork.preview(url.absoluteString), pixels > CGFloat(preview.pixels), let quickURL = URL(string: preview.url) {
-            async let full = ImagePipeline.shared.image(url, maxPixel: pixels)
+            // La buena se pide hasta que llegó la ligera (11 dic 2026, «que carguen por lo menos el doble de rápido»): antes
+            // salían juntas y las ~100 de un mosaico frío peleaban la red con sus 100 versiones buenas (21 MB contra 7 MB);
+            // ahora la pantalla entera se ve primero y luego se enfoca.
             if let quick = await ImagePipeline.shared.image(quickURL, maxPixel: CGFloat(preview.pixels), urgent: true), !Task.isCancelled {
                 if loaded == nil { arrive(quick); if let perfTag { Perf.mark(perfTag + ".image") } }
             }
-            let image = await full
+            if Task.isCancelled { return }
+            let image = await ImagePipeline.shared.image(url, maxPixel: pixels)
             if Task.isCancelled { return }
             if let image { arrive(image); if let perfTag { Perf.mark(perfTag + ".sharp") } } else if loaded == nil { didFail = true }
             return

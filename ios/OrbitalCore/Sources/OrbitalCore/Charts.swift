@@ -83,13 +83,24 @@ public actor Charts {
     // MARK: caché en disco
     private struct Stored: Codable { var savedAt: Date; var entries: [ChartEntry] }
 
-    private func cached(_ key: String, ttl: TimeInterval, _ load: () async throws -> [ChartEntry]) async throws -> [ChartEntry] {
+    /// Vencida pero de esta semana, la lista guardada se enseña ya y la nueva se pide detrás (11 dic 2026, «que carguen los
+    /// pósters por lo menos el doble de rápido»): el Top 10 de Netflix tardaba 1.5–2 s en contestar y la primera pantalla de
+    /// Explorar esperaba sus pósters en cada apertura después de 12 h. Netflix cambia una vez por semana.
+    public static let staleTTL: TimeInterval = 7 * 86400
+    private var refreshing: Set<String> = []
+
+    private func cached(_ key: String, ttl: TimeInterval, _ load: @escaping @Sendable () async throws -> [ChartEntry]) async throws -> [ChartEntry] {
         let storeKey = "charts:" + key
         let stored = kv.data(storeKey).flatMap { try? JSONDecoder().decode(Stored.self, from: $0) }
-        if let stored, (0..<ttl).contains(clock().timeIntervalSince(stored.savedAt)) { return stored.entries }
+        let age = stored.map { clock().timeIntervalSince($0.savedAt) } ?? -1
+        if let stored, (0..<ttl).contains(age) { return stored.entries }
+        if let stored, !stored.entries.isEmpty, (0..<Self.staleTTL).contains(age) {
+            if refreshing.insert(storeKey).inserted { Task { await refresh(storeKey, load) } }
+            return stored.entries
+        }
         do {
             let fresh = try await load()
-            if !fresh.isEmpty { kv.set(storeKey, data: try? JSONEncoder().encode(Stored(savedAt: clock(), entries: fresh))) }
+            save(storeKey, fresh)
             return fresh.isEmpty ? (stored?.entries ?? []) : fresh
         } catch {
             if let stored { return stored.entries }   // sin red: lo último que se supo es mejor que nada
@@ -97,12 +108,24 @@ public actor Charts {
         }
     }
 
+    private func refresh(_ storeKey: String, _ load: @Sendable () async throws -> [ChartEntry]) async {
+        defer { refreshing.remove(storeKey) }
+        if let fresh = try? await load() { save(storeKey, fresh) }
+    }
+
+    private func save(_ storeKey: String, _ fresh: [ChartEntry]) {
+        if !fresh.isEmpty { kv.set(storeKey, data: try? JSONEncoder().encode(Stored(savedAt: clock(), entries: fresh))) }
+    }
+
+    /// Termina las listas que se están pidiendo detrás (pruebas).
+    func settleRefreshes() async { while !refreshing.isEmpty { await Task.yield() } }
+
     // MARK: Netflix
     /// El Top 10 de Netflix de ese tipo en tu país (o el global, si Netflix no publica el de tu país), con IMDb.
     public func netflix(kind: String) async throws -> [ChartEntry] {
         let kind = kind == "movie" ? "movie" : "series"
         let country = region().uppercased()
-        return try await cached("netflix3:\(country):\(kind)", ttl: Self.netflixTTL) {
+        return try await cached("netflix3:\(country):\(kind)", ttl: Self.netflixTTL) { [self] in
             let base = Self.netflixPage(country: country, kind: kind)
             let latest = try await page(base)
             guard !latest.rows.isEmpty else { return [] }
@@ -241,7 +264,7 @@ public actor Charts {
         let kind = kind == "movie" ? "movie" : "series"
         guard let platform = Self.justWatchPlatforms.first(where: { $0.brand == brand }) else { return [] }
         let country = region().uppercased()
-        return try await cached("jw2:\(country):\(brand):\(kind)", ttl: Self.justWatchTTL) {
+        return try await cached("jw2:\(country):\(brand):\(kind)", ttl: Self.justWatchTTL) { [self] in
             var entries = try await justWatchChart(package: platform.shortName, kind: kind, country: country)
             if entries.isEmpty, let other = Self.justWatchAlternates[platform.shortName] {
                 entries = try await justWatchChart(package: other, kind: kind, country: country)

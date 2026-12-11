@@ -122,7 +122,9 @@ private struct OrbitalRefreshable: ViewModifier {
             .onScrollGeometryChange(for: CGFloat.self) { geo in max(0, -(geo.contentOffset.y + geo.contentInsets.top)) } action: { _, distance in
                 state.distance = distance
                 state.pull = min(1, distance / DS.Refresh.threshold)
-                if distance >= DS.Refresh.threshold, !state.refreshing { armed = true }
+                // Solo con el dedo puesto, y nunca al entrar por la puerta: el rebote de la lista al soltar volvía a armarla, se
+                // actualizaba y el mosaico recién sembrado se rearmaba con otros pósters un segundo después (11 dic 2026).
+                if distance >= DS.Refresh.threshold, !state.refreshing, interacting, !state.entering { armed = true }
                 // La puerta solo con el dedo puesto: lo que la inercia estira al regresar no abre nada.
                 if interacting, let beyond { state.door = distance >= beyond }
             }
@@ -176,5 +178,16 @@ extension View {
     /// lista baja su hueco. Una sola carga en toda la app (Fernando, 23 nov 2026: en Descargas salía la ruedita del sistema).
     func orbitalRefreshableList(_ action: @escaping @Sendable () async -> Void) -> some View {
         modifier(RefreshOrbitListHost()).orbitalRefreshable(action)
+    }
+}
+
+/// Lo que va encima del muro en Explorar («Decide por mí») cede al jalar hacia el mosaico: se desvanece con lo que se jala y
+/// se queda oculto al soltar pasada la puerta. Antes se quedaba encima del muro y desaparecía de golpe al cambiar (11 dic 2026,
+/// Fer: «que sea indistinguible cuando pases de uno a otro»).
+struct YieldsToMosaic: ViewModifier {
+    @Environment(RefreshPull.self) private var pull: RefreshPull?
+    func body(content: Content) -> some View {
+        let gone = (pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)
+        content.opacity(Double(1 - gone))
     }
 }

@@ -137,7 +137,11 @@ struct LaunchSplash: View {
     @State private var drawn = false
     @State private var lettersUp = false
     @State private var moonIn = false
+    /// El planeta entra entero (con su anillo dibujándose): antes el anillo solo, a medio trazo, parecía una ruedita de carga.
+    @State private var markIn = false
     @State private var leaving = false
+    /// El fondo se abre un poco después de que el logotipo arranca: Inicio aparece cuando el logotipo ya va llegando, sin encimarse.
+    @State private var revealed = false
     @State private var natural = CGRect.zero
     private let size = DS.Splash.wordSize
 
@@ -146,7 +150,7 @@ struct LaunchSplash: View {
             let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
             let flies = target != nil && natural.width > 0 && !reduceMotion
             ZStack {
-                DS.bg.opacity(leaving ? 0 : 1)
+                DS.bg.opacity(revealed ? 0 : 1)
                 wordmark
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { if !leaving { natural = $0 } }
                     .scaleEffect(leaving && flies ? (target?.width ?? natural.width) / natural.width : 1)
@@ -155,7 +159,7 @@ struct LaunchSplash: View {
             }
         }
         .ignoresSafeArea()
-        .allowsHitTesting(!leaving)
+        .allowsHitTesting(!revealed)
         .accessibilityHidden(true)
         .task { await run() }
     }
@@ -168,6 +172,8 @@ struct LaunchSplash: View {
                 MarkRing().mask { MarkRingSpine().trim(from: 0, to: drawn ? 1 : 0).stroke(style: MarkRingSpine.reveal(unit)) }
             }
             .frame(width: mark, height: mark)
+            .scaleEffect(markIn ? 1 : DS.Splash.markFrom)
+            .opacity(markIn ? 1 : 0)
             HStack(alignment: .firstTextBaseline, spacing: size * DS.Brand.moonGap) {
                 HStack(spacing: size * DS.Brand.tracking) {
                     ForEach(Array("orbital".enumerated()), id: \.offset) { i, letter in
@@ -191,19 +197,23 @@ struct LaunchSplash: View {
 
     private func run() async {
         if reduceMotion {
-            drawn = true; lettersUp = true; moonIn = true
+            drawn = true; lettersUp = true; moonIn = true; markIn = true
             try? await Task.sleep(for: .seconds(DS.Splash.still))
-            withAnimation(.easeOut(duration: DS.Splash.fade)) { leaving = true }
+            withAnimation(.easeOut(duration: DS.Splash.fade)) { leaving = true; revealed = true }
             try? await Task.sleep(for: .seconds(DS.Splash.fade))
             return finished()
         }
+        // Todo en el mismo primer cuadro: el planeta crece mientras su anillo se traza y las letras suben detrás (se enciman a
+        // propósito: una sola entrada, no tres pasos). La luna cae cuando la palabra ya está, y un respiro antes de volar.
         try? await Task.sleep(for: .seconds(DS.Splash.start))
+        withAnimation(DS.Splash.markIn) { markIn = true }
         withAnimation(.easeOut(duration: DS.Splash.ring)) { drawn = true }
         lettersUp = true
         try? await Task.sleep(for: .seconds(DS.Splash.moonAt))
         withAnimation(DS.Splash.moon) { moonIn = true }
         try? await Task.sleep(for: .seconds(DS.Splash.leaveAt))
         withAnimation(DS.Splash.leave) { leaving = true }
+        withAnimation(DS.Splash.reveal) { revealed = true }
         try? await Task.sleep(for: .seconds(DS.Splash.leaveSeconds))
         finished()
     }
