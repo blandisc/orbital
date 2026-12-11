@@ -168,7 +168,7 @@ struct ListsView: View {
                     let fan = model.decideFan(count: DS.ParaTiB.doorFan)
                     if !Self.hide("door"), !fan.isEmpty || !model.showsFirstSkeleton {
                         DecideDoor(posters: Array(fan.prefix(DS.ParaTiB.matchFan)), offline: !env.isOnline, more: Array(fan.dropFirst(DS.ParaTiB.matchFan)), onOpen: onDecide)
-                            .zIndex(2)   // QV-A: la puerta va arriba del muro, que sube detrás de todo (si no, el mosaico la tapaba; 10 dic 2026)
+                            .zIndex(DS.ParaTiB.doorLayer)   // QV-A: la puerta va arriba del muro, que sube detrás de todo (si no, el mosaico la tapaba; 10 dic 2026)
                     }
                     // MO1: la portada es la puerta del mosaico (su chapa dice cuántas piezas trae); sin piezas no promete nada.
                     if !walls.isEmpty, !Self.hide("mosaic") { MosaicCover(posters: walls, memory: model.coverWall, count: model.mosaic.count, settled: !model.isLoading) { model.mode = .mosaic }.perfTag("paraTi.hero").zIndex(1) }   // ds-exception: MT3, al abrirse el mosaico tapa lo de abajo
@@ -267,8 +267,7 @@ struct ListsView: View {
         .navigationDestination(item: $demoCollection) { route in CollectionGridView(collections: collections, route: route) }
         .openingTitles(item: $openSaga)
         .task { await collections.model.loadMyList() }
-        .holdsMacFocus()   // sin él, cada fila nueva hacía que la Mac buscara a quién dar el foco (los tirones al bajar)
-        .task { await env.repisa.loadWeekly() }   // «Esta semana» (la tabla, una vez al día)
+        .holdsMacFocus().task { await env.repisa.loadWeekly() }   // Mac: sin tirones al bajar (`holdsMacFocus`) · «Esta semana» (la tabla, una vez al día)
         // El cambio de turno con Explorar abierto (12:00 y 19:00): Temporada, Para hoy y Descubre traen las del turno nuevo sin
         // salir. Fuera de la lista perezosa, para que corra aunque no se vea ninguna de ellas.
         .task(id: env.repisa.turn?.number) {

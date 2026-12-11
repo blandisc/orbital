@@ -2059,7 +2059,14 @@ def mac_touch(text: str, rules: list) -> str:
     return text
 
 
+# Hablan del aparato donde corre aunque digan «en tu iPhone» (a346bff6, 9 dic 2026: «No cabe en tu Mac»). Sin esto, regenerar
+# el catálogo les borraba la versión de Mac y de iPad.
+DEVICE_ALWAYS = {"No cabe en tu iPhone", "%@ · no cabe en tu iPhone", "No cupo en tu iPhone: faltan 4 GB"}
+
+
 def varies_by_device(key: str) -> bool:
+    if key in DEVICE_ALWAYS:
+        return True
     iphone = "iPhone" in key and not any(literal in key for literal in DEVICE_LITERAL)
     return iphone or mac_touch(key, MAC_TOUCH_ES) != key
 

@@ -399,9 +399,7 @@ struct TitleView: View {
     /// Ancho / alto del arte: el de siempre si cabe; si no, más ancho (más bajito) hasta que las acciones queden sobre la
     /// barra de pestañas. Antes de medir, la proporción fija de los teléfonos bajitos.
     var heroAspect: CGFloat {
-        // En el panel de la Mac el arte es ancho y se queda ancho (`keepsWide`): con el alto de llenar la pantalla quedaba un
-        // hueco vacío de ~280 entre el arte y el título (10 dic 2026). Ahí mide lo que mide el arte.
-        if inPanel { return DS.Poster.stillAspect }
+        if inPanel { return DS.Poster.stillAspect }   // panel de la Mac: el arte ancho mide lo suyo (sin hueco bajo él, 10 dic 2026)
         let fallback = WindowMetrics.size.height < DS.TitleAction.shortScreen ? DS.TitleAction.heroAspectShort : DS.TitleAction.heroAspect
         guard contentWidth > 0, belowHero > 0 else { return fallback }
         let padding = scheme == .dark ? 0 : DS.Space.s4
@@ -593,8 +591,7 @@ struct TitleView: View {
 
 }
 
-/// Cierra la pantalla cuando `closing` se vuelve verdadero. Aparte para que solo esta pieza lea `dismiss`, que cambia con cada
-/// movimiento de la navegación (V9).
+/// Cierra la pantalla cuando `closing` se vuelve verdadero; aparte, solo esta pieza lee `dismiss` (cambia al navegar, V9).
 private struct DismissWhen: ViewModifier {
     let closing: Bool
     @Environment(\.dismiss) private var dismiss
