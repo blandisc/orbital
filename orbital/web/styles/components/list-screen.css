@@ -53,3 +53,29 @@
 [data-input="touch"] .list-screen__head { padding-right: var(--touch-back-room); } /* «Atrás» (arriba a la derecha) no lo tapa */
 /* BI4: el rótulo de un renglón (Descargas) ocupa la fila entera y queda pegado a sus pósters (sin el aire del pie de arriba). */
 .list-screen__grid > .list-screen__section { flex-basis: 100%; margin-bottom: calc(var(--space-2) + var(--card-height) * (var(--card-focus-scale) - 1) + var(--focus-rise)); }
+
+/* LI-A «Lista por dentro» (Fernando, 11 dic 2026), una receta para todas las listas (temporadas, premios, estudios, plataformas,
+   años, listas de Trakt, tus listas):
+   1. Fondo: el arte de la lista (list-screen.js · paintArt) borroso y oscuro, teñido con su color (--list-tint), que se funde
+      hacia abajo con el fondo: la lista tiene atmósfera, como su tarjeta.
+   2. Portada: el emblema grande, el nombre en letra de título y el dato legible desde el sillón.
+   3. Cuadrícula: columnas parejas y el pie bajo cada póster en letra de dato (--type-label), no de nota.
+   En la tele (data-layout="tv"), todo un paso más grande. */
+.list-screen > :not(.list-screen__art) { position: relative; z-index: var(--z-raised); }
+.list-screen__art { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } /* primero en el flujo: queda detrás del resto (z-index raised) */
+.list-screen__art img { position: absolute; inset: calc(-1 * var(--space-16)); width: calc(100% + 2 * var(--space-16)); height: calc(100% + 2 * var(--space-16));
+  object-fit: cover; filter: var(--list-art-filter); animation: fade-in var(--duration-tint) var(--ease-out); }
+.list-screen__art::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--list-tint) 18%, transparent) 0%, transparent 40%, var(--color-bg) 92%),
+    linear-gradient(90deg, color-mix(in oklab, var(--color-bg) 70%, transparent) 0%, transparent 60%); }
+.list-screen__head { min-height: var(--list-head-height); }
+.list-screen__media { height: var(--list-emblem); }
+.list-screen__emblem, .list-screen__statue { height: var(--list-emblem); }
+.list-screen__logo { max-height: calc(var(--list-emblem) * .7); }
+.list-screen__title { font-size: var(--type-hero); font-weight: var(--type-hero-weight); letter-spacing: var(--type-hero-tracking); text-shadow: var(--shadow-text); }
+.list-screen__title.list-screen__title--long { font-size: var(--type-display); font-weight: var(--type-display-weight); letter-spacing: var(--type-display-tracking); } /* un nombre largo, un paso abajo */
+.list-screen__meta { font-size: var(--type-label-large); font-weight: var(--type-label-large-weight); color: var(--color-text); opacity: var(--opacity-text); }
+.list-screen { --caption-size: var(--type-label); --caption-room-titled: calc((.55rem + 4 * var(--type-label) * var(--leading-normal)) * 1.1); }
+.list-screen__grid .card__caption strong { font-family: var(--font-sans); }
+.list-screen__grid .card__caption span { color: var(--color-text); opacity: var(--opacity-soft); }
+[data-layout="tv"] .list-screen { --list-emblem: var(--list-emblem-tv); }

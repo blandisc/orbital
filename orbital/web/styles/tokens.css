@@ -421,6 +421,10 @@
   --arrive-poster: 16rem; /* PA-1: el póster de lo que llega del iPhone */
   --arrive-rise: 2rem; /* PA-1: de dónde sube */
   --arrive-from: .92; /* PA-1: de qué tamaño parte (escala) */
+  --list-emblem: 7.5rem; /* LI-A: el emblema (estatuilla, ícono de temporada, logo) de una lista abierta */
+  --list-emblem-tv: 9rem;
+  --list-head-height: 8rem;
+  --list-art-filter: blur(2.5rem) saturate(1.2) brightness(.45); /* LI-A: el arte de fondo de una lista: atmósfera, no imagen */
   --hero-name-box: 5.2rem; /* BC-A: el logo o el nombre del destacado de Películas y series, igual en todas las filas (dos renglones de --type-title) */
   --glyph-size: 1.75rem;
   --glyph-size-sm: 1.45rem; /* la tecla chica (glyph--sm) y la lupa de Buscar, del mismo alto (A1) */
