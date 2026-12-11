@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbital en la Mac · letra y portada (LT, PO)</title>
+<meta name="claude:search" content="Página de decisiones para una app de películas en la Mac: compara tres letras para el texto y tres acomodos de la portada de Inicio sobre un póster oscuro, lado a lado, con qué gana y qué pierde cada uno y una recomendación con código para dictar.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: memo de producto, corto y visual
+   IDEA: pliego de pruebas de imprenta: la misma portada impresa con cada letra y cada acomodo
+   PICTURE: la portada de Inicio dibujada en cada opción, sobre el mismo póster oscuro
+   COLOUR and TYPE: rosa pálido de fondo, tinta, verde azulado para lo recomendado; Libre Franklin para la página
+   LAYOUT: una banda por decisión, opciones en columnas iguales */
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff8f5,#2a201c);--ink:light-dark(#1a1817,#f3ebe7);--mut:light-dark(#5d5450,#b9aca6);--teal:#0d7680;--line:light-dark(#e8c9c0,#43342e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:auto}
+h1{font-weight:800;font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+h2{font-weight:800;font-size:26px;line-height:1.1;margin:0 0 6px}
+.lead,.q{max-width:72ch;color:var(--mut);margin:0 0 16px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.opt.rec{border:2px solid var(--teal)}
+.code{font-weight:800;font-size:20px}.rec .code{color:var(--teal)}.tag{font-size:13px;font-weight:600;color:var(--teal)}
+ul{margin:0;padding-left:18px}.gain::marker{content:"＋ "}.lose::marker{content:"－ "}
+.why{margin-top:14px;padding:12px 14px;border-left:3px solid var(--teal);background:var(--card);border-radius:0 10px 10px 0;max-width:80ch}
+.sum{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.sum span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600}
+/* la portada */
+.hero{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;color:#f4efe9;
+ background:radial-gradient(120% 90% at 78% 30%,#6b4a3a 0,#3a2620 38%,#120d0b 75%)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,8,7,.92) 0,rgba(10,8,7,.55) 45%,rgba(10,8,7,0) 75%)}
+.hero .in{position:absolute;z-index:1;left:7%;bottom:12%;right:40%}
+.eyebrow{font-size:11px;opacity:.75;margin-bottom:6px}
+.logo{font-family:Sora,sans-serif;font-weight:700;letter-spacing:.02em;line-height:1}
+.meta{font-size:12px;opacity:.8;margin-top:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;margin-top:12px;border-radius:999px;font-size:12px;font-weight:600}
+.dots{position:absolute;z-index:1;display:flex;gap:4px}.dots i{width:5px;height:5px;border-radius:50%;background:#f4efe9;opacity:.35}.dots i:first-child{width:14px;border-radius:3px;opacity:.9}
+.f-inter{font-family:Inter,sans-serif}.f-sf{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif}.f-hel{font-family:Helvetica,Arial,sans-serif}
+.sample{font-size:14px;line-height:1.45}
+.small{font-size:13px;color:var(--mut)}
+</style></head><body>
+<div class="band">
+<h1>La letra se ve cruda porque Inter, en tamaños chicos sobre la Mac, se dibuja tosca; la de Apple no</h1>
+<p class="lead">Hasta ayer la app ni siquiera usaba Inter: la pedía con un nombre que no existe y caía en Helvetica, también en tu iPhone (lo que ves ahí hoy es Helvetica con los títulos en Sora). Ya la arreglé, pero Inter en la Mac, a 12–15 pt, se ve gruesa y apretada. La letra del sistema de Apple (SF Pro) está hecha para esos tamaños en la pantalla de la Mac.</p>
+<div class="sum"><span>LT-B</span><span>PO-B</span><span class="small" style="border:0;background:none">mi recomendación, para dictar</span></div>
+<p class="small">Si ves esta página en la Mac o el iPhone, la opción LT-B usa SF Pro de verdad; en otro aparato se ve parecida. La portada es un dibujo, no una captura.</p>
+</div>
+
+<div class="band"><h2>LT · La letra del texto (los títulos siguen en Sora)</h2>
+<p class="q">Cambia todo lo que lees: menús, sinopsis, datos, botones. En las tres apps, para que se vean igual.</p>
+<div class="opts">
+<div class="opt"><div class="code">LT-A · Inter (lo de hoy, ya arreglada)</div>
+<div class="sample f-inter"><b>Dune</b><br>2021 · Película · Ciencia ficción · 2 h 35 min<br>Paul Atreides, un joven brillante y talentoso nacido en un gran destino…</div>
+<ul><li class="gain">Personalidad propia, distinta a otras apps.</li><li class="lose">En la Mac, a tamaño chico, se ve gruesa: lo que te parece «crudo».</li></ul></div>
+<div class="opt rec"><div class="code">LT-B · SF Pro, la de Apple</div><span class="tag">Recomendada</span>
+<div class="sample f-sf"><b>Dune</b><br>2021 · Película · Ciencia ficción · 2 h 35 min<br>Paul Atreides, un joven brillante y talentoso nacido en un gran destino…</div>
+<ul><li class="gain">Fina y nítida en la Mac y el iPhone; se ve como app de Apple bien hecha.</li><li class="gain">Ajusta sola su espaciado en cada tamaño.</li><li class="lose">Menos personalidad: la da Sora en los títulos y el logo.</li></ul></div>
+<div class="opt"><div class="code">LT-C · Helvetica (lo que ve hoy tu iPhone)</div>
+<div class="sample f-hel"><b>Dune</b><br>2021 · Película · Ciencia ficción · 2 h 35 min<br>Paul Atreides, un joven brillante y talentoso nacido en un gran destino…</div>
+<ul><li class="gain">Ya la conoces en el iPhone.</li><li class="lose">Fue un error, no una elección: se ve vieja junto a SF y es más ancha.</li></ul></div>
+</div>
+<div class="why">Recomiendo <b>LT-B</b>: lo que buscas es que se vea pulida, y en pantallas de Apple la letra del sistema es la que mejor se dibuja. Sora sigue en títulos y logo.</div></div>
+
+<div class="band"><h2>PO · La portada de Inicio, arriba del póster</h2>
+<p class="q">Hoy lleva rótulo, logo grande, datos, botón «Ver» chico y los puntos fuera de la imagen.</p>
+<div class="opts">
+<div class="opt"><div class="code">PO-A · Como hoy</div>
+<div class="hero f-inter"><div class="in"><div class="eyebrow" style="color:#5cc8c0">En tendencia esta semana</div><div class="logo" style="font-size:34px;color:#c43a2a">CLAYFACE</div><div class="meta">Película · 2026 · 78 %</div><span class="btn" style="padding:5px 12px;background:rgba(255,255,255,.14)">▶ Ver</span></div><div class="dots" style="left:12%;bottom:3%"><i></i><i></i><i></i><i></i><i></i></div></div>
+<ul><li class="gain">Mucha información a la vista.</li><li class="lose">Cuatro tamaños y tres colores apilados; el botón principal se pierde; puntos sueltos abajo.</li></ul></div>
+<div class="opt rec"><div class="code">PO-B · Minimalista</div><span class="tag">Recomendada</span>
+<div class="hero f-sf"><div class="in"><div class="logo" style="font-size:26px">CLAYFACE</div><div class="meta">2026</div><span class="btn" style="padding:7px 16px;background:#f4efe9;color:#120d0b">▶ Ver</span></div><div class="dots" style="right:4%;bottom:6%"><i></i><i></i><i></i><i></i><i></i></div></div>
+<ul><li class="gain">Tres cosas: nombre, año, «Ver». El póster respira.</li><li class="gain">«Ver» claro y más grande; los puntos dentro, abajo a la derecha.</li><li class="lose">Sin rótulo («En tendencia») ni calificación en la portada; siguen en la ficha.</li></ul></div>
+<div class="opt"><div class="code">PO-C · Minimalista con rótulo</div>
+<div class="hero f-sf"><div class="in"><div class="eyebrow">En tendencia esta semana</div><div class="logo" style="font-size:26px">CLAYFACE</div><div class="meta">2026</div><span class="btn" style="padding:7px 16px;background:#f4efe9;color:#120d0b">▶ Ver</span></div><div class="dots" style="right:4%;bottom:6%"><i></i><i></i><i></i><i></i><i></i></div></div>
+<ul><li class="gain">Dice por qué sale ese título, en gris discreto.</li><li class="lose">Un renglón más arriba del nombre.</li></ul></div>
+</div>
+<div class="why">Recomiendo <b>PO-B</b>: es lo más limpio y respeta tu decisión de «destacado solo con el año». Si quieres saber por qué sale cada título, <b>PO-C</b>.</div></div>
+</body></html>
