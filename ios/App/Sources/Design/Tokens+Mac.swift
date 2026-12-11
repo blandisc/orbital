@@ -102,6 +102,9 @@ extension DS {
         /// por página sin su valor; la página de la derecha llena lo demás hasta `settingsPageWidth`. 380 (9 dic 2026): con 340
         /// «Un Simpson al azar» iba en dos renglones y tu perfil en cuatro.
         static let settingsListWidth: CGFloat = 380 * native, settingsPageWidth: CGFloat = 1200 * native
+        /// En una ventana angosta la lista toma a lo más este tanto del ancho (a 668 se llevaba la mitad y las páginas partían
+        /// sus renglones en dos; 10 dic 2026).
+        static let settingsListShare: CGFloat = 0.42
         /// Entre grupos de una página de Ajustes en la Mac: con el espacio de iOS, la explicación de un grupo quedaba pegada al
         /// nombre del siguiente y no se sabía de cuál era (23 nov 2026). Con 300 de barra, «Conectado a Trakt, Real-De…» se cortaba.
         static let settingsSectionGap = Space.s8

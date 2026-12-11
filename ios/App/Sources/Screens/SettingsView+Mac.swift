@@ -17,13 +17,15 @@ extension SettingsView {
                 .padding(.horizontal, DS.Space.gutter)
                 .settingsSplitChrome(macPage: macPage, depth: macStack.count)
         } else if TopRow.tabsInLogoRow {
+            GeometryReader { geo in
             HStack(spacing: 0) {
                 listColumn(list)
-                    .frame(width: DS.Mac.settingsListWidth)
+                    .frame(width: min(DS.Mac.settingsListWidth, geo.size.width * DS.Mac.settingsListShare))
                     // PU3-A (26 nov 2026): la lista deja el margen de la app como las demás pantallas (iba pegada a la orilla).
                     .padding(.leading, DS.Space.gutter)
                     .overlay(alignment: .trailing) { Rectangle().fill(DS.hairline).frame(width: DS.Stroke.hairline) }
                 pane(model)
+            }
             }
             .settingsSplitChrome(macPage: macPage, depth: macStack.count)
         } else {
