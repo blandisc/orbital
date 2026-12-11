@@ -104,7 +104,7 @@ extension DS {
             return max(needed, coverColumns)
         }
         static let coverTiltSlack: CGFloat = 140
-        static let coverClearAt: Double = 0.25, coverBaseVeil: Double = 0.8, coverBaseAt: Double = 0.6
+        static let coverClearAt: Double = 0.25, coverBaseVeil: Double = 0.8, coverMacDim: Double = 0.6, coverBaseAt: Double = 0.6
         /// Cuánto sube el muro (hasta la orilla de la pantalla, detrás del título y la barra: sin corte) y cuánto baja bajo los
         /// círculos; qué tanto se ve hasta arriba y el velo que deja leer el título encima.
         static let coverBleedUp: CGFloat = 900, coverTitleZone: CGFloat = 260, coverBleedDown: CGFloat = 72, coverUnderBar: Double = 0.85, coverTitleVeil: Double = 0.72
