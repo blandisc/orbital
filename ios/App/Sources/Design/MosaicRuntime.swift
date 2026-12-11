@@ -115,9 +115,16 @@ final class MosaicRuntime {
         guard count != columnCount, count > 0 else { return }
         columnCount = count
         geometry = MosaicGeometry(columnCount: count, gap: geometry.gap, ring: geometry.ring, growRatio: geometry.growRatio, focusedRowRatio: geometry.focusedRowRatio, uniform: geometry.uniform)
-        let existing = columns.flatMap(\.tiles)
+        // Lo que se ve (y lo de abajo), renglón por renglón desde arriba: se reparte en el orden en que se leía. Cada pieza
+        // vuelve a empezar arriba: antes conservaba la altura de su columna vieja (ya bajada) y al abrir el Duo con el mosaico
+        // en pantalla salían columnas escalonadas y con huecos (Fer, 11 dic 2026).
+        let shown = columns.map { col in col.tiles.filter { $0.top + $0.height > col.offset } }
+        var ordered: [MosaicTile] = []
+        for r in 0..<(shown.map(\.count).max() ?? 0) {
+            for c in shown.indices where r < shown[c].count { ordered.append(shown[c][r]) }
+        }
         columns = (0..<count).map { _ in MosaicColumn() }
-        for (i, tile) in existing.enumerated() { columns[i % count].tiles.append(tile) }
+        for (i, tile) in ordered.enumerated() { var t = tile; t.top = 0; columns[i % count].tiles.append(t) }
         focus = nil
         relayoutAndFill()
     }

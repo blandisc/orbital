@@ -106,6 +106,14 @@ extension DesignRulesTests {
                       "Las barras se desvanecen con la puerta y vuelven al regresar")
     }
 
+    /// Abrir o cerrar el Duo con el mosaico en pantalla lo reacomoda completo (Fer, 11 dic 2026): cada pieza vuelve a empezar
+    /// arriba en su columna nueva; antes guardaba la altura de la vieja y salían columnas escalonadas y con huecos.
+    func testTheMosaicRefillsWhenTheWindowChanges() throws {
+        let runtime = try file("MosaicRuntime.swift", in: try sources())
+        XCTAssertTrue(runtime.contains("var t = tile; t.top = 0; columns[i % count].tiles.append(t)"),
+                      "Al cambiar el número de columnas, cada pieza vuelve a empezar arriba (sin huecos)")
+    }
+
     /// F1: del mosaico siempre se sale con un botón a la vista, en iPhone, iPad y Mac (no solo deslizando de lado).
     func testTheMosaicAlwaysHasAVisibleWayOut() throws {
         let view = try file("ParaTiView.swift", in: try sources())
