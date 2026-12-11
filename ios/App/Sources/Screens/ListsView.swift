@@ -250,6 +250,14 @@ struct ListsView: View {
             if ready { restReady = true }
         }
         .scrollEdgeEffectHidden(atTop, for: .top)
+        // UX1-B (Fer, 11 dic 2026): arriba de todo el borde del sistema no se ve y el título y los botones quedaban sobre pósters
+        // claros; una sombra suave los hace legibles sin tapar el muro.
+        .overlay(alignment: .top) {
+            if atTop, !ThisDevice.isMac {
+                ArtVeil(kind: .top, at: 1, strength: .deep)
+                    .frame(height: DS.ParaTiB.topScrim).ignoresSafeArea(edges: .top).allowsHitTesting(false)
+            }
+        }
         // Brincar a una sección: un menú en la barra (marca en cuál estás).
         .toolbar {
             // DE2 (13 nov 2026): sin dado; «Decide por mí» es la tarjeta de Explorar (`DecideDoor`).

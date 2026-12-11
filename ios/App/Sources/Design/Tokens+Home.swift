@@ -85,7 +85,13 @@ extension DS {
     }
 
     /// Para ti B: los círculos del índice, la portada del mosaico (su muro inclinado y el velo) y la tarjeta de «¿Qué vemos hoy?».
+    /// UX3-B (Fer, 11 dic 2026): alto del desvanecido de la ficha sobre la barra de pestañas.
+    enum TitleFade { static let tabBar: CGFloat = 140 }
+
     enum ParaTiB {
+        /// UX1-B (Fer, 11 dic 2026): alto de la sombra arriba del muro de Explorar, para que el título y los botones se lean
+        /// sobre pósters claros.
+        static let topScrim: CGFloat = 230
         /// RS-A: cuántos de una fila cuentan como «mostrados» al abrirla (los que caben en la pantalla del iPhone).
         static let shownForRelevance = 3
         /// El muro: ocho columnas (con siete, girado, quedaba una orilla sin pósters) de trece pósters cada vuelta.

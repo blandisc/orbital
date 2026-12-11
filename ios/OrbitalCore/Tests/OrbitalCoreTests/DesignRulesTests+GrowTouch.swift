@@ -16,3 +16,15 @@ extension DesignRulesTests {
         XCTAssertTrue(icons.lines.contains { $0.contains("static let restart = \"backward.end\"") })
     }
 }
+
+extension DesignRulesTests {
+    /// UX1-B y UX3-B (Fer, 11 dic 2026): el título de Explorar se lee sobre pósters claros y la ficha no se asoma cortada tras
+    /// la barra de pestañas.
+    func testExploreTopAndTitleFootStayReadable() throws {
+        let screens = try sources(["Screens"])
+        let lists = try XCTUnwrap(screens.first { $0.name == "ListsView.swift" }).lines.joined(separator: "\n")
+        let title = try XCTUnwrap(screens.first { $0.name == "TitleView.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(lists.contains(".frame(height: DS.ParaTiB.topScrim)"), "la sombra arriba del muro de Explorar")
+        XCTAssertTrue(title.contains(".frame(height: DS.TitleFade.tabBar)"), "el desvanecido de la ficha sobre la barra")
+    }
+}

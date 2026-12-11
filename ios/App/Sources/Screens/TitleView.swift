@@ -114,6 +114,13 @@ struct TitleView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)     // el arte llega hasta arriba y la barra flota encima
         .scrollEdgeEffectStyle(inPanel ? .hard : .soft, for: .top)   // panel de la Mac: al bajar, los datos ya no se transparentan tras la barra
+        // UX3-B (Fer, 11 dic 2026): lo que baja se desvanece antes de la barra de pestañas, no se asoma cortado detrás de ella.
+        .overlay(alignment: .bottom) {
+            if sizeClass != .regular {
+                ArtVeil(kind: .bottom, at: 0, until: 0.55, strength: .deep)   // pleno ya a la altura de la barra
+                    .frame(height: DS.TitleFade.tabBar).ignoresSafeArea(edges: .bottom).allowsHitTesting(false)
+            }
+        }
         .toolbar { topBar(model) }
         // Teclado y barra de menús (iPad, Mac): ⌘↩ ver, ⌘D guardar, ⌥⌘V versión (`AppCommands`).
         .focusedSceneValue(\.titleCommands, TitleCommands(kind: model.kind, metaID: model.metaID,
