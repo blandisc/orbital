@@ -530,7 +530,10 @@ struct HomeGamesSection: View {
     /// partida). Lo llaman al abrir o cerrar un juego y cuando la TV no contesta: antes la fila solo cambiaba si la TV
     /// respondía y si la app pasaba al fondo, y lo jugado dentro de Orbital o lejos de la TV no salía (Fer, 11 dic 2026).
     func repick() {
-        guard !Demo.has("-demo-games"), let data = UserDefaults.standard.data(forKey: Self.libraryKey),
+        #if DEBUG
+        if Demo.has("-demo-games") { return }   // la demostración tiene su propia fila
+        #endif
+        guard let data = UserDefaults.standard.data(forKey: Self.libraryKey),
               let library = try? JSONDecoder().decode([OrbitalRemote.LibraryGame].self, from: data) else { return }
         let fresh = Self.pick(library)
         if fresh != games { games = fresh }

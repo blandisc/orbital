@@ -2,6 +2,8 @@ import SwiftUI
 
 // La deriva del muro de Explorar (la portada del mosaico, `ParaTiB.swift`): la vista que aloja cada columna y la baja con
 // Core Animation. Vive aparte para que `ParaTiB.swift` quepa en su tope de líneas.
+// Solo baja si `CoreDrift` la prende (`enabled`): la portada la deja quieta con «Reducir movimiento» y en la Mac
+// (`ThisDevice.ambientMotion`, en `ParaTiB.swift`).
 
 /// La vista de `CoreDrift`: aloja la tira de SwiftUI y anima su capa hacia abajo, sin fin.
 final class DriftView: UIView {
