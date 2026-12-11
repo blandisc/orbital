@@ -394,21 +394,17 @@ private struct CoverOpening: ViewModifier {
     }
 }
 
-/// MO1: la chapa de la puerta del mosaico, en la orilla de abajo de la portada: la cuadrícula del mosaico (`DS.Symbol.mosaic`)
-/// y cuántas piezas trae, en vidrio. Con letra grande parte en dos renglones; nunca se corta.
+/// MO1 · PU4-A (Fernando, 10 dic 2026): la puerta del mosaico es un círculo de vidrio con la cuadrícula
+/// (`DS.Symbol.mosaic`), el mismo que abre el mosaico en Inicio; ya no una cápsula con texto. VoiceOver dice
+/// «Pasea por tus 96» desde la portada entera.
 struct MosaicDoorBadge: View {
     let count: Int
 
     var body: some View {
-        HStack(spacing: DS.Space.s2) {
-            Image(systemName: DS.Symbol.mosaic).accessibilityHidden(true)
-            Text("Pasea por tus \(count)").lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                .contentTransition(.numericText(value: Double(count)))   // mientras llegan, el número sube sin brincar
-        }
-        .font(DS.TextRecipe.cardTitle.font).foregroundStyle(DS.text)
-        .padding(.horizontal, DS.Space.s4)
-        .padding(.vertical, DS.Space.s2)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+        Image(systemName: DS.Symbol.mosaic)
+            .font(DS.TextRecipe.cardTitle.font).foregroundStyle(DS.text)
+            .frame(width: DS.Size.touchTarget + DS.Space.s4, height: DS.Size.touchTarget + DS.Space.s4)
+            .glassEffect(.regular, in: Circle())
         .accessibilityHidden(true)   // la portada entera dice «Pasea por tus 96»
     }
 }

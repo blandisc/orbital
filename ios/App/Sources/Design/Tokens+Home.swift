@@ -93,7 +93,7 @@ extension DS {
         static let coverRows = 13, coverWallHeight: CGFloat = 1900
         /// Cuánto baja el muro detrás de lo de abajo. EX-2B (Fernando, 10 dic 2026): en la Mac no baja, así «Lo que se ve hoy»
         /// empieza limpio bajo el muro y no flota sobre los pósters.
-        static var coverBleedDown: CGFloat { ProcessInfo.processInfo.isMacCatalystApp || ProcessInfo.processInfo.isiOSAppOnMac ? 0 : 72 }   // sin ThisDevice: este archivo también va en los widgets
+        static var coverBleedDown: CGFloat { ProcessInfo.onMac ? 0 : 72 }   // sin ThisDevice: este archivo también va en los widgets
         /// Tope de columnas del muro: en ventana más ancha, columnas más anchas en vez de más (rendimiento en la Mac, 17 nov 2026).
         static let coverMaxColumns = 9
         /// Cada cuánto entra otra columna del muro la primera vez (`MosaicCover`): una por paso, sin trabar el cambio de pestaña.

@@ -36,8 +36,10 @@ extension DesignRulesTests {
         }
         let cover = try file("ParaTiB.swift", in: files)
         XCTAssertTrue(cover.contains("MosaicDoorBadge(count: count)"), "La portada lleva su chapa con cuántas piezas trae")
-        XCTAssertTrue(cover.contains("Image(systemName: DS.Symbol.mosaic)") && cover.contains("Text(\"Pasea por tus \\(count)\")"),
-                      "La chapa lleva ícono y nombre (no un ícono solo ni una cápsula de solo texto)")
+        // PU4-A (Fernando, 10 dic 2026): la chapa es un círculo con la cuadrícula, como en Inicio; el nombre lo dice VoiceOver.
+        XCTAssertTrue(cover.contains("Image(systemName: DS.Symbol.mosaic)") && cover.contains("in: Circle()")
+                      && cover.contains(".accessibilityLabel(Text(\"Pasea por tus \\(count)\"))"),
+                      "La puerta del mosaico es un círculo con su ícono (no una cápsula de texto) y VoiceOver dice su nombre")
         XCTAssertTrue(cover.contains("Button(action: walk)") && cover.contains("DS.ParaTiB.doorPressed") && cover.contains("DS.Motion.press"),
                       "Toda la portada se toca y se hunde al tocarla (DS.Motion.press)")
         XCTAssertTrue(cover.contains("private var isDoor: Bool { count > 0 }"), "Sin piezas, la portada no promete un muro vacío (F8)")
