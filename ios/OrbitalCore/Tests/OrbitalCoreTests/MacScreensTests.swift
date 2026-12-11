@@ -59,10 +59,14 @@ final class MacScreensTests: XCTestCase {
         XCTAssertTrue(try source("Design/PlayerFailureView.swift").contains("geo.size.width > geo.size.height && geo.size.height <"))
     }
 
-    /// Explorar: «Decide por mí» va arriba del muro de pósters, que sube detrás de todo (si no, quedaba tapada; 10 dic 2026).
-    func testDecideDoorDrawsAboveTheMosaic() throws {
+    /// Explorar: «Decide por mí» es la primera fila debajo del mosaico, no encima del muro (DP-C, Fernando, 11 dic 2026: «no
+    /// arriba perdido… como estaba antes»).
+    func testDecideDoorIsTheFirstRowBelowTheMosaic() throws {
         let list = try source("Screens/ListsView.swift")
-        XCTAssertTrue(list.contains("onOpen: onDecide)\n                            .zIndex(DS.ParaTiB.doorLayer)"))
+        let mosaic = try XCTUnwrap(list.range(of: "MosaicCover(posters:")), door = try XCTUnwrap(list.range(of: "DecideDoor(posters:"))
+        let today = try XCTUnwrap(list.range(of: "CollectionSection.forYou.title"))
+        XCTAssertTrue(mosaic.lowerBound < door.lowerBound && door.lowerBound < today.lowerBound, "mosaico, luego «Decide por mí», luego «Lo que se ve hoy»")
+        XCTAssertFalse(list.contains("doorLayer"), "ya no va encima del muro")
     }
 
     /// La Mac abre la ventana ya activa: lo de «al volver a la app» (tus estrellas, la pastilla de calificar) corre también al

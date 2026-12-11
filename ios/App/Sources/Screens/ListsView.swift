@@ -161,18 +161,17 @@ struct ListsView: View {
                     // Los del mosaico primero y luego los de los estantes, sin repetir: la lista solo crece mientras carga (antes
                     // pasaba de los estantes a 3 del mosaico y luego a 48, y el muro se revolvía dos veces al abrir).
                     let walls = Self.distinct((model.mosaic.isEmpty ? generalShelves.flatMap { model.items(for: $0) } : model.mosaic).map(\.poster))   // MT4-A: con mosaico, solo sus pósters (el muro se vuelve el mosaico)
-                    // QV-A (Fernando, 9 dic 2026): «Decide por mí» arriba de todo y solo aquí; Inicio es lo tuyo, Explorar lo nuevo (como la TV, D5-A).
+                    // MO1: la portada es la puerta del mosaico (su chapa dice cuántas piezas trae); sin piezas no promete nada.
+                    if !walls.isEmpty, !Self.hide("mosaic") { MosaicCover(posters: walls, memory: model.coverWall, count: model.mosaic.count, settled: !model.isLoading) { model.mode = .mosaic }.perfTag("paraTi.hero").zIndex(1) }   // ds-exception: MT3, al abrirse el mosaico tapa lo de abajo
+                    // QV-A (Fernando, 9 dic 2026): «Decide por mí» solo aquí; Inicio es lo tuyo, Explorar lo nuevo (como la TV, D5-A).
+                    // DP-C (Fernando, 11 dic 2026: «no arriba perdido»): la primera fila debajo del mosaico, como estaba antes.
                     // «Decide por mí», la única puerta (DE2: antes el dado de la barra y «¿Qué vemos hoy?»). Sin pósters (sin red)
                     // la tarjeta sigue y lo dice (F8); adentro, «Sin conexión · Reintentar».
                     // El mismo abanico que en Inicio (`decideFan`, de lo que alimenta la hoja): una sola puerta, igual en las dos.
                     let fan = model.decideFan(count: DS.ParaTiB.doorFan)
                     if !Self.hide("door"), !fan.isEmpty || !model.showsFirstSkeleton {
                         DecideDoor(posters: Array(fan.prefix(DS.ParaTiB.matchFan)), offline: !env.isOnline, more: Array(fan.dropFirst(DS.ParaTiB.matchFan)), onOpen: onDecide)
-                            .modifier(YieldsToMosaic())   // al jalar hacia el mosaico se desvanece: el muro ya es el mosaico (11 dic 2026)
-                            .zIndex(DS.ParaTiB.doorLayer)   // QV-A: la puerta va arriba del muro, que sube detrás de todo (si no, el mosaico la tapaba; 10 dic 2026)
                     }
-                    // MO1: la portada es la puerta del mosaico (su chapa dice cuántas piezas trae); sin piezas no promete nada.
-                    if !walls.isEmpty, !Self.hide("mosaic") { MosaicCover(posters: walls, memory: model.coverWall, count: model.mosaic.count, settled: !model.isLoading) { model.mode = .mosaic }.perfTag("paraTi.hero").zIndex(1) }   // ds-exception: MT3, al abrirse el mosaico tapa lo de abajo
                     // «Lo que se ve hoy» (antes «Ahora», que no decía qué era): su flama, qué trae, y el tipo con palabras debajo
                     // (los tres íconos solos no se entendían). Fernando, 30 oct 2026. Sus estantes son subsecciones: a 24 entre sí.
                     VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {

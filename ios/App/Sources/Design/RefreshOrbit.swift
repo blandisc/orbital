@@ -181,13 +181,3 @@ extension View {
     }
 }
 
-/// Lo que va encima del muro en Explorar («Decide por mí») cede al jalar hacia el mosaico: se desvanece con lo que se jala y
-/// se queda oculto al soltar pasada la puerta. Antes se quedaba encima del muro y desaparecía de golpe al cambiar (11 dic 2026,
-/// Fer: «que sea indistinguible cuando pases de uno a otro»).
-struct YieldsToMosaic: ViewModifier {
-    @Environment(RefreshPull.self) private var pull: RefreshPull?
-    func body(content: Content) -> some View {
-        let gone = (pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)
-        content.opacity(Double(1 - gone))
-    }
-}
