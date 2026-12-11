@@ -69,6 +69,12 @@ final class MacScreensTests: XCTestCase {
         XCTAssertFalse(list.contains("doorLayer"), "ya no va encima del muro")
     }
 
+    /// La entrada de la Saga no lleva ▶ junto a su nombre (PL, Fernando, 11 dic 2026): la que sigue se abre desde su póster.
+    func testSagaHasNoPlayNextToItsName() throws {
+        let saga = try source("Design/Saga.swift")
+        XCTAssertFalse(saga.contains("playButton"), "sin el ▶ redondo junto al nombre de la saga")
+    }
+
     /// La Mac abre la ventana ya activa: lo de «al volver a la app» (tus estrellas, la pastilla de calificar) corre también al
     /// arrancar (10 dic 2026).
     func testLaunchRunsTheBecameActiveWorkOnTheMac() throws {

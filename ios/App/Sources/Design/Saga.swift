@@ -3,11 +3,11 @@ import OrbitalCore
 import OrbitalModels
 
 /// SG-A «Para terminar» (Fernando, 7 dic 2026, la «Saga A» de la TV): la saga es una fila como cualquiera, sin caja ni marco.
-/// Arriba, la frase en turquesa como porqué («Solo te falta una») y el nombre de la saga, con un ▶ redondo que pone la que
-/// sigue. Los pósters van limpios (nada encima); las vistas se apagan con su propio color (`DS.Entrada.artDim`, no gris) y la
+/// Arriba, la frase en turquesa como porqué («Solo te falta una») y el nombre de la saga, sin botón al lado (PL, Fernando,
+/// 11 dic 2026: «el play de la entrada de Saga, ese quítalo»; la que sigue se abre tocando su póster). Los pósters van limpios (nada encima); las vistas se apagan con su propio color (`DS.Entrada.artDim`, no gris) y la
 /// que sigue no lleva filo. Debajo de cada uno, solo su nombre propio sin año (`Saga.partName`), y entre póster y nombre su paso
 /// de la línea (`SagaStep`). Con 2 o 3 partes llenan el ancho; con 4 o más se desliza y abre con la que sigue a la vista. En el Duo
-/// abierto caben todas, y arriba va el arte de la que sigue con «Ver la que sigue» (ahí el ▶ del título sobra).
+/// abierto caben todas, y arriba va el arte de la que sigue con «Ver la que sigue».
 struct SagaRow: View {
     let saga: Saga
     var open: (SagaPart) -> Void
@@ -20,29 +20,14 @@ struct SagaRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-            HStack(alignment: .bottom, spacing: DS.Space.s4) {
-                DSSectionHead(title: Text(verbatim: Saga.cleanName(saga.name)), eyebrow: Self.phrase(saga))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if !wide { playButton }
-            }
-            .padding(.horizontal, DS.Space.gutter)
+            DSSectionHead(title: Text(verbatim: Saga.cleanName(saga.name)), eyebrow: Self.phrase(saga))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, DS.Space.gutter)
             if wide { SagaNextHero(part: saga.next, name: name(saga.next), play: { play(saga.next) }).padding(.horizontal, DS.Space.gutter) }
             posters
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-saga")
-    }
-
-    private var playButton: some View {
-        Button { play(saga.next) } label: {
-            Image(systemName: "play.fill").font(DS.TextRecipe.labelLarge.font)
-                .foregroundStyle(DS.onSolidPrimary)
-                .frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget)
-                .background(Circle().fill(DS.solidPrimary))
-        }
-        .buttonStyle(DSPressStyle())
-        .accessibilityLabel(Text("Ver la que sigue: \(name(saga.next))"))
-        .accessibilityIdentifier("saga-play")
     }
 
     @ViewBuilder private var posters: some View {
