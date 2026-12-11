@@ -8,8 +8,18 @@ struct ProfileButton: View {
     @Environment(AppEnvironment.self) private var env: AppEnvironment?
     var avatar: String?
     var body: some View {
-        NavigationLink(value: SettingsRoute()) { AvatarImage(id: avatar ?? env?.services.appSettings.avatar ?? AppSettings().avatar) }
+        OpenSettingsLink { AvatarImage(id: avatar ?? env?.services.appSettings.avatar ?? AppSettings().avatar) }
             .accessibilityLabel(Text("Ajustes"))
+    }
+}
+
+/// Lo que abre Ajustes desde una pantalla (tu foto, «Conectar Trakt», «Abrir Ajustes»). AJ-C (11 dic 2026): en la Mac, Ajustes
+/// es su propia ventana (`SettingsWindow`); en iPhone e iPad se empuja en la pestaña como siempre.
+struct OpenSettingsLink<Label: View>: View {
+    @ViewBuilder var label: Label
+    var body: some View {
+        if ThisDevice.isMac { Button { AppEnvironment.shared.ui.openSettings = true } label: { label } }   // mismo estilo que tendría el NavigationLink
+        else { NavigationLink(value: SettingsRoute()) { label } }
     }
 }
 

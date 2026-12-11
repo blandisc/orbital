@@ -260,6 +260,8 @@ struct MainTabs: View {
     }
     /// Ventana ancha (iPad, Mac): las hojas son tarjetas sin alturas que estirar, así que el control abre completo.
     @Environment(\.horizontalSizeClass) private var sizeClass
+    /// AJ-C: la ventana de Ajustes en la Mac (`SettingsWindow`).
+    @Environment(\.openWindow) private var openWindow
     /// La ficha de la Mac a la derecha, en su propia capa (`MacTitleHost`): tocar una serie o película la abre ahí, sobre lo
     /// que veías, sin volver a acomodar lo de atrás.
     @State var titleHost = MacTitleHost()
@@ -506,11 +508,19 @@ struct MainTabs: View {
             if titleHost.isOpen { titleHost.hide() } else if !paths[currentTab].isEmpty { paths[currentTab].removeLast() }   // ⌘[ quita lo de encima
         }
         // Desde una hoja (la «?» de «Versión») primero se cierra: antes Ajustes quedaba detrás de ella (revisión del 30 nov 2026).
-        .onChange(of: ui.openSettings) { _, open in if open { ui.openSettings = false; afterCovers { titleHost.hide(); paths[currentTab].append(SettingsRoute()) } } }
+        // AJ-C: en la Mac, Ajustes en su propia ventana (o al frente, si ya está abierta); la ventana principal no se mueve.
+        .onChange(of: ui.openSettings) { _, open in
+            guard open else { return }
+            ui.openSettings = false
+            if ThisDevice.isMac { SettingsWindow.open(openWindow) } else { afterCovers { titleHost.hide(); paths[currentTab].append(SettingsRoute()) } }
+        }
         // Una ficha pedida por una pantalla (`openingTitles`): siempre por la pila, así «Atrás» y las sugerencias no se cruzan.
         .onChange(of: ui.pushTitle) { _, route in if let route { ui.pushTitle = nil; paths[currentTab].append(route) } }
         // Ajustes › Tus idiomas (N4-A): Ajustes encima y ella abre su página (y apaga la bandera).
-        .onChange(of: ui.openLanguages) { _, open in if open { afterCovers { paths[currentTab].append(SettingsRoute()) } } }
+        .onChange(of: ui.openLanguages) { _, open in
+            guard open else { return }
+            if ThisDevice.isMac { SettingsWindow.open(openWindow) } else { afterCovers { paths[currentTab].append(SettingsRoute()) } }   // AJ-C
+        }
         // «Un Simpson al azar» del Centro de control: a Inicio, que abre la ruleta (y apaga la bandera).
         .onChange(of: ui.openSimpsons, initial: true) { _, wants in if wants { afterCovers { setTab(0) } } }
         .onChange(of: ui.openRemote, initial: true) { _, wants in

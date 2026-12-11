@@ -12,7 +12,7 @@ extension DesignRulesTests {
             let text = try XCTUnwrap(files.first { $0.name == name }, "falta \(name)").lines.joined(separator: "\n")
             XCTAssertTrue(text.contains("ProfileButton("), "\(name): la pestaña lleva tu foto arriba a la derecha (`ProfileButton`)")
             // Un engrane solo lleva a Ajustes mismos (un aviso vacío con «Abrir Ajustes»), nunca a ajustes propios de la pestaña.
-            let gears = text.components(separatedBy: "\n").filter { $0.contains("systemImage: \"gearshape\")") && !$0.contains("SettingsRoute()") }
+            let gears = text.components(separatedBy: "\n").filter { $0.contains("systemImage: \"gearshape\")") && !$0.contains("SettingsRoute()") && !$0.contains("OpenSettingsLink") }   // AJ-C: `OpenSettingsLink` abre Ajustes
             XCTAssertEqual(gears, [], "\(name): sin engrane propio; sus ajustes van en Ajustes")
         }
         var offenders: [String] = []

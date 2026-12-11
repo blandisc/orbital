@@ -615,7 +615,7 @@ struct ListsView: View {
         }
         DSEmptyState(symbol: "link", title: Text("Conecta Trakt o tu Orbital"),
                      message: Text("Mi lista, tus recomendaciones y el Top 10 de tus plataformas aparecen aquí.")) {
-            NavigationLink(value: SettingsRoute()) { Label("Abrir Ajustes", systemImage: "gearshape") }
+            OpenSettingsLink { Label("Abrir Ajustes", systemImage: "gearshape") }
         }
     }
 }

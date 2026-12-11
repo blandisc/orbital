@@ -58,7 +58,10 @@ def edits() -> list[tuple[str, str]]:
      "        keychain-access-groups: [$(AppIdentifierPrefix)" + BUNDLE_ID + "]\n"),
     ("        LSSupportsOpeningDocumentsInPlace: false\n", ""),   # en macOS no se permite en NO
     # Su propia ficha: si las dos escribieran Build/Info.plist, generar un proyecto rompería el otro.
-    ("      path: Build/Info.plist\n", "      path: Build/Catalyst-Info.plist\n"),
+    ("      path: Build/Info.plist\n      properties:\n",
+     "      path: Build/Catalyst-Info.plist\n      properties:\n"
+     # AJ-C (11 dic 2026): Ajustes en su propia ventana pide varias escenas. Solo la Mac: el iPad sigue con una ventana.
+     "        UIApplicationSceneManifest: {UIApplicationSupportsMultipleScenes: true}\n"),
 ]
 
 
