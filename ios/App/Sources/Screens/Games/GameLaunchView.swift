@@ -276,7 +276,9 @@ struct GameLaunchView: View {
     private func openInside(_ phone: PhoneGame, since started: ContinuousClock.Instant) async {
         let session = InsideLaunch.session(phone, console: game.console.id)
         async let engine: Void = InsideEngines.preload()   // el motor se lee del disco mientras llega la partida
-        await session?.partidas.antesDeJugar()
+        // JR (11 dic 2026): la partida de la TV tiene lo que dura el telón, no 5 s; si llega tarde, se juega con la de
+        // aquí y lo que cambie se junta al salir (preguntando si cambiaron las dos).
+        await session?.partidas.antesDeJugar(espera: max(.milliseconds(300), DS.Games.curtain - (ContinuousClock.now - started)))
         await engine
         // Sin juego abierto, la sincronización de esta partida no se queda corriendo sola (revisión del 11 dic 2026).
         do { try await Self.curtainRest(since: started) } catch { session?.partidas.detener(); return }   // cerraste el telón

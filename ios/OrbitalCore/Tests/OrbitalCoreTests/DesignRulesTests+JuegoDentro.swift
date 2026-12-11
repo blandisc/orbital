@@ -42,9 +42,10 @@ extension DesignRulesTests {
     /// partida). `openInside` espera `antesDeJugar` antes de abrir el motor, y `leave` llama `alSalir`.
     func testInsideGamesBringTheirSaveFirst() throws {
         let launch = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "GameLaunchView.swift" }).lines.joined(separator: "\n")
-        let fetch = try XCTUnwrap(launch.range(of: "partidas.antesDeJugar()"), "GameLaunchView ya no trae la partida antes de jugar")
+        let fetch = try XCTUnwrap(launch.range(of: "partidas.antesDeJugar(espera:"), "GameLaunchView ya no trae la partida antes de jugar")
         let open = try XCTUnwrap(launch.range(of: "InsideLaunch.open("), "¿cambió cómo se abre un juego dentro?")
         XCTAssertLessThan(fetch.lowerBound, open.lowerBound, "la partida de la TV se trae antes de abrir el motor")
+        XCTAssertTrue(launch.contains("DS.Games.curtain - (ContinuousClock.now - started)"), "JR: la TV tiene lo que dura el telón, no más (abrir un juego no espera 5 s)")
         let inside = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "GameInsideView.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(inside.contains("partidas.alSalir()"), "al salir del juego, la partida se manda a la TV")
     }

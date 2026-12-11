@@ -10,7 +10,7 @@ extension DesignRulesTests {
         let roots = ["HomeHeader.swift", "HomeView+BarHeader.swift", "BrowseView.swift", "ListsView.swift", "GamesHome.swift"]
         for name in roots {
             let text = try XCTUnwrap(files.first { $0.name == name }, "falta \(name)").lines.joined(separator: "\n")
-            XCTAssertTrue(text.contains("ProfileButton("), "\(name): la pestaña lleva tu foto arriba a la derecha (`ProfileButton`)")
+            XCTAssertTrue(text.contains("ProfileButton(") || text.contains("HeaderTrailing("), "\(name): la pestaña lleva tu foto arriba a la derecha (`HeaderTrailing`, EN-B)")
             // Un engrane solo lleva a Ajustes mismos (un aviso vacío con «Abrir Ajustes»), nunca a ajustes propios de la pestaña.
             let gears = text.components(separatedBy: "\n").filter { $0.contains("systemImage: \"gearshape\")") && !$0.contains("SettingsRoute()") }
             XCTAssertEqual(gears, [], "\(name): sin engrane propio; sus ajustes van en Ajustes")
