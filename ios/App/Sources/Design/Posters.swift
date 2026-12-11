@@ -37,6 +37,8 @@ struct PosterView: View {
     var keepsWide = false
     /// El ícono cuando no hay arte (`DS.Symbol.missingGame` en los juegos).
     var missingSymbol = DS.Symbol.missingTitle
+    /// PU1-A: sin arte, esta foto (la de la consola) difuminada en vez del ícono.
+    var standInPhoto: String? = nil
     @State private var primaryFailed = false
 
     private var shownURL: String? { primaryFailed ? fallback : url }
@@ -66,11 +68,11 @@ struct PosterView: View {
                         switch phase {
                         case .success(let image): filled(image, source: source, key: url)
                         case .failure where !primaryFailed && fallback != nil: Color.clear.onAppear { primaryFailed = true }
-                        case .failure: PosterStandIn(title: title, missingSymbol: missingSymbol, named: !bleed)
+                        case .failure: PosterStandIn(title: title, missingSymbol: missingSymbol, named: !bleed, photo: standInPhoto)
                         default: Color.clear   // mientras llega, el marco quieto (sin nombre que luego brinca a la imagen)
                         }
                     }
-                } else if !waiting { PosterStandIn(title: title, missingSymbol: missingSymbol, named: !bleed) }
+                } else if !waiting { PosterStandIn(title: title, missingSymbol: missingSymbol, named: !bleed, photo: standInPhoto) }
             }
     }
 
@@ -162,8 +164,17 @@ struct PosterStandIn: View {
     var missingSymbol = DS.Symbol.missingTitle
     /// De fondo (un destacado, el encabezado de una ficha), sin nombre: lo de encima ya lo dice y saldría dos veces.
     var named = true
+    var photo: String? = nil
 
     var body: some View {
+        if let photo {
+            // PU1-A (Fernando, 10 dic 2026): un juego sin arte enseña su consola, difuminada; nunca un mando gris gigante.
+            Image(photo).resizable().scaledToFill().blur(radius: DS.Poster.standInBlur).opacity(DS.Poster.standInPhoto)
+                .frame(maxWidth: .infinity, maxHeight: .infinity).clipped().background(DS.surface).accessibilityHidden(true)
+        } else { generic }
+    }
+
+    private var generic: some View {
         GeometryReader { box in
             ZStack(alignment: .bottomLeading) {
                 EllipticalGradient(colors: [hue.opacity(DS.Poster.missingGlow), hue.opacity(DS.Poster.missingBase)],

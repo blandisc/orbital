@@ -288,7 +288,7 @@ private struct GamesHeroSlide: View {
 
     var body: some View {
         let art = (game.art.hero ?? game.art.cover)?.absoluteString
-        BleedArt(url: art, title: game.title, aspect: aspect, fallback: game.art.cover?.absoluteString, missingSymbol: DS.Symbol.missingGame) {
+        BleedArt(url: art, title: game.title, aspect: aspect, fallback: game.art.cover?.absoluteString, missingSymbol: DS.Symbol.missingGame, standInPhoto: game.console.photo) {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
                     Eyebrow(text: firstTime ? (game.place == .tv ? Text("De tu TV") : Text("Para empezar")) : Text("Lo último que jugaste"), onArt: true, reason: true)   // DS-B; la voz turquesa, como el destacado de Inicio: «Seguir jugando» es la fila de abajo

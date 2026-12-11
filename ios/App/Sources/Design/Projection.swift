@@ -128,6 +128,13 @@ struct PageDots: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Los puntos que se ven: todos si son pocos; si no, `DS.Size.pageDotsMax` alrededor del activo.
+    private var window: [Int] {
+        let shown = min(count, DS.Size.pageDotsMax)
+        let start = min(max(0, index - shown / 2), count - shown)
+        return Array(start..<(start + shown))
+    }
+
     var body: some View {
         if count > 1 {
             HStack(spacing: DS.Space.s1) {
@@ -138,7 +145,9 @@ struct PageDots: View {
                 // El activo es una gota alargada (como el de la TV) que brinca de punto a punto con un resorte: se estira al
                 // salir y se asienta al llegar.
                 HStack(spacing: select == nil ? DS.Space.s2 : 0) {
-                    ForEach(0..<count, id: \.self) { i in
+                    // PU5-A (Fernando, 10 dic 2026): como mucho cinco puntos a la vista, una ventana que se recorre con el
+                    // activo (como Fotos); nueve puntos eran ruido bajo el destacado.
+                    ForEach(window, id: \.self) { i in
                         let dot = Capsule().fill(i == index ? DS.text : DS.fillStrong)
                             .frame(width: i == index ? DS.Size.pageDot * DS.Size.pageDotStretch : DS.Size.pageDot, height: DS.Size.pageDot)
                         if let select {

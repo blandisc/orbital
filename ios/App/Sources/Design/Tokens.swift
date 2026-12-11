@@ -439,6 +439,8 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         static let bottomBarFade: CGFloat = 32
         /// La gota de los puntos de un carrusel: cuánto se alarga la activa y su resorte (respuesta y amortiguación).
         static let pageDotStretch: CGFloat = 2.6
+        /// PU5-A: cuántos puntos se ven a la vez bajo un destacado (los demás se recorren).
+        static let pageDotsMax = 5
         /// El logotipo arriba de Inicio (el tamaño de la letra de «orbital»).
         /// La marca de Inicio. Con 32 (a la par del título grande de Para ti, Descargas y Buscar) la barra no cabía en un iPhone de
         /// 375 pt y el perfil se iba al «···»: en un teléfono angosto va sin el planeta y a `headerWordmarkCompact`.

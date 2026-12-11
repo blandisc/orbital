@@ -29,6 +29,8 @@ struct BleedArt<Content: View>: View {
     var fallback: String? = nil
     /// El ícono cuando no hay arte (ver `PosterView.missingSymbol`).
     var missingSymbol = DS.Symbol.missingTitle
+    /// Sin arte, esta foto difuminada (PU1-A: la consola del juego).
+    var standInPhoto: String? = nil
     /// El título: si el marco es alto y tiene póster sin texto, va ese en vez de `url` (`TallArtPicker`).
     var tall: TallArtKey? = nil
     /// El arte se desvanece arriba (el destacado de Inicio). La ficha no: llega sólida hasta arriba, detrás del reloj y de los
@@ -115,7 +117,7 @@ struct BleedArt<Content: View>: View {
             // 17 nov 2026: «muchos problemas de performance en la Mac»).
             Breathing(from: breathFrom) {
                 PosterView(url: art.map { Artwork.sharper($0, pixels: Int(DS.Image.bleed * DS.Image.bleedScale)) }, title: title, aspect: aspect, bleed: true, maxPoints: DS.Image.bleed, fallback: wide ?? fallback,
-                           waiting: art == nil && url != nil, keepsWide: keepsWide, missingSymbol: missingSymbol)   // decidiendo póster alto o fondo: el marco quieto
+                           waiting: art == nil && url != nil, keepsWide: keepsWide, missingSymbol: missingSymbol, standInPhoto: standInPhoto)   // decidiendo póster alto o fondo: el marco quieto
             }
         }
             .task(id: url) {

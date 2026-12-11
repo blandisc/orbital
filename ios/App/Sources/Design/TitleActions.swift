@@ -43,6 +43,9 @@ struct ActionTileLabel: View {
     var tint: Color = DS.accent
     /// DB1: cuántos tienes (los episodios de una serie en el iPhone), en la esquina.
     var badge: Int? = nil
+    /// PU3-A (Fernando, 10 dic 2026): encendida, solo el ícono toma el color; el marco queda igual que el de sus vecinas.
+    /// Así una fila con «Favorito» y «En el iPhone» se lee como una sola fila y no como tres estilos.
+    var quietFrame = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Cuánto crece la letra del ícono (Dynamic Type).
@@ -101,8 +104,8 @@ struct ActionTileLabel: View {
         .padding(.vertical, metrics.pad)
         // Una tecla llena el alto de su fila (la fila lleva `fixedSize`): todas miden lo mismo aunque una parta su nombre en dos.
         .frame(maxWidth: .infinity, minHeight: metrics.minHeight, maxHeight: style == .key ? .infinity : nil)
-        .dsCard(translucent: true, fill: active ? tint.opacity(DesignTokens.Opacity.track) : nil)
-        .overlay(shape.strokeBorder(style == .key ? .clear : active ? tint.opacity(DesignTokens.Opacity.faint) : DS.hairline, lineWidth: DS.Size.hairline))
+        .dsCard(translucent: true, fill: active && !quietFrame ? tint.opacity(DesignTokens.Opacity.track) : nil)
+        .overlay(shape.strokeBorder(style == .key ? .clear : active && !quietFrame ? tint.opacity(DesignTokens.Opacity.faint) : DS.hairline, lineWidth: DS.Size.hairline))
         .overlay(alignment: .topTrailing) {
             if let badge, badge > 0 {
                 Text(verbatim: "\(badge)").recipe(.badge, color: DS.onPrimary).monospacedDigit()

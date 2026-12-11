@@ -288,7 +288,7 @@ struct GameDetailView: View {
         let base = WindowMetrics.shortPhone ? DS.TitleAction.heroAspectMax : DS.TitleAction.heroAspect
         let aspect = extra > 0 && width > 0 ? width / (width / base + extra) : base
         return BleedArt(url: (game.art.hero ?? game.art.cover)?.absoluteString, title: game.title, aspect: aspect, collapses: true,
-                        fallback: game.art.hero == nil ? nil : game.art.cover?.absoluteString, missingSymbol: "gamecontroller",
+                        fallback: game.art.hero == nil ? nil : game.art.cover?.absoluteString, missingSymbol: "gamecontroller", standInPhoto: game.console.photo,
                         fadesTop: false, raised: extra) {
             HStack(alignment: .bottom, spacing: DS.Space.s4) {
                 heroBox(game)
@@ -409,7 +409,7 @@ struct GameDetailView: View {
     /// Favorito · Partidas · Más · Bajar, en ese orden; cada una solo si aplica (la fila se reparte sin hueco).
     @ViewBuilder private func tileItems(_ game: GameItem) -> some View {
         Button { catalog.toggleFavorite(game.id) } label: {
-            ActionTileLabel(title: Text("Favorito"), symbol: game.favorite ? DS.Favorites.symbolFilled : DS.Favorites.symbol, active: game.favorite, tint: DS.Favorites.filled)
+            ActionTileLabel(title: Text("Favorito"), symbol: game.favorite ? DS.Favorites.symbolFilled : DS.Favorites.symbol, active: game.favorite, tint: DS.Favorites.filled, quietFrame: true)
         }
         .buttonStyle(.plain).frame(maxWidth: .infinity)
         .accessibilityLabel(game.favorite ? Text("Quitar de favoritos") : Text("Agregar a favoritos"))
@@ -439,7 +439,7 @@ struct GameDetailView: View {
                 .accessibilityLabel(Text("Bajar de la TV"))
                 .accessibilityIdentifier("game-download")
         } else if catalog.removable(game) {
-            Button { confirmRemove = true } label: { ActionTileLabel(title: Text("En el iPhone"), symbol: "checkmark.circle.fill", active: true) }
+            Button { confirmRemove = true } label: { ActionTileLabel(title: Text("En el iPhone"), symbol: "checkmark.circle.fill", active: true, quietFrame: true) }
                 .buttonStyle(.plain).frame(maxWidth: .infinity)
                 .accessibilityLabel(Text("Quitar del iPhone"))
                 .accessibilityIdentifier("game-on-phone")

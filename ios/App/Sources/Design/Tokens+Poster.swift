@@ -8,6 +8,8 @@ extension DS.Poster {
                                        DS.ListTint.bookmark, DS.ListTint.library]
     /// Cuánto color lleva el resplandor arriba a la izquierda y cuánto le queda abajo (los de la TV: 45 % y 14 %).
     static let missingGlow = 0.45, missingBase = 0.14
+    /// PU1-A: la foto de la consola detrás de un juego sin arte: difuminada y a media luz, para que se lea como fondo.
+    static let standInBlur: CGFloat = 24, standInPhoto = 0.55
     /// El dibujo de película, tenue, en la parte de arriba (ancho del póster).
     static let missingIconShare: CGFloat = 0.36
     /// En una caja ancha (un episodio, «Seguir viendo», un tráiler) el dibujo solo, centrado, de este alto de la caja: su nombre
