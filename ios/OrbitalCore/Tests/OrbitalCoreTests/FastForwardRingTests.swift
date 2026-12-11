@@ -88,6 +88,20 @@ final class FastForwardRingTests: XCTestCase {
         }
     }
 
+    /// Lo que se va y lo que entra no se enciman, y nada brinca de la nada (crítica del 11 dic 2026): la ola se va antes de
+    /// que entre el candado, el candado no se encoge al cerrarse y el líquido nace como un círculo con un fundido, no como
+    /// una rayita pegada a la orilla.
+    func testSpeedPillPiecesDoNotOverlapOrPop() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("App/Sources")
+        let indicators = try String(contentsOf: root.appendingPathComponent("Design/PlayerIndicators.swift"), encoding: .utf8)
+        let tokens = try String(contentsOf: root.appendingPathComponent("Design/Tokens.swift"), encoding: .utf8)
+        XCTAssertTrue(indicators.contains(".animation(DS.Motion.speedMorph(reduceMotion)?.delay(DesignTokens.Motion.fast))"), "el candado entra cuando la ola ya se fue")
+        XCTAssertTrue(indicators.contains("box.size.height + (box.size.width - box.size.height) * level"), "el líquido nace como círculo")
+        XCTAssertTrue(indicators.contains(".opacity(min(1, level / DS.PlayerPanel.speedLiquidFadeIn))"), "el líquido aparece con fundido")
+        XCTAssertFalse(tokens.contains(".replace.downUp"), "el candado no se encoge al cerrarse")
+    }
+
     /// Brillo por debajo del mínimo del iPhone (Fernando, 11 dic 2026: «demostrarlo de manera gráfica»): la columna marca el
     /// mínimo del iPhone y, al pasarlo, el relleno se vuelve turquesa y sale la luna.
     func testBrightnessShowsWhereTheIPhoneMinimumIs() throws {

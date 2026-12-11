@@ -198,6 +198,8 @@ extension DS {
         static let speedAppearScale: CGFloat = 0.82, speedAppearDrop: CGFloat = 10
         /// La orilla de luz del líquido del ×2: qué tan prendida, qué tan ancha y desde cuánto lleno se ve (vacío no hay orilla).
         static let speedLiquidEdge: Double = 0.9, speedLiquidEdgeWidth: CGFloat = 2, speedLiquidEdgeFrom = 0.04
+        /// Hasta qué tanto lleno el líquido termina de aparecer (antes de eso, un fundido: así no brinca de la nada).
+        static let speedLiquidFadeIn = 0.08
         /// Los chevrones del ×2 (11 dic 2026, como el ▶▶ de X): tres trazos redondos que una ola de luz recorre de izquierda a
         /// derecha cada `cycle` s; prendido, cada uno avanza `push` pt. `dim` es lo apagado; `restGlow`, lo quieto con
         /// «Reducir movimiento». El número rueda de «1×» a «2×» tras `rollDelay` s.

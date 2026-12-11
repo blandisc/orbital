@@ -218,12 +218,16 @@ struct DSSpeedPill: View {
             // La ola o el candado, nunca los dos: al fijarse la ola se encoge y se apaga mientras el candado cae en su lugar;
             // al quitarlo, el candado se abre y se va, y la ola vuelve.
             ZStack(alignment: .leading) {
+                // La ola se va rápido y el candado entra hasta que ya se fue: antes los dos se enciman un instante (crítica del 11 dic).
                 SpeedChevrons(running: !showsLock)
                     .opacity(showsLock ? 0 : 1)
                     .scaleEffect(showsLock ? DS.PlayerPanel.speedLockBirth : 1, anchor: .leading)
+                    .animation(DS.Motion.fast(reduceMotion), value: showsLock)
                 if showsLock {
                     SpeedLock(unlocking: unlocking)
-                        .transition(reduceMotion ? .opacity : .scale(scale: DS.PlayerPanel.speedLockBirth, anchor: .leading).combined(with: .opacity))
+                        .transition(.asymmetric(insertion: (reduceMotion ? AnyTransition.opacity : .scale(scale: DS.PlayerPanel.speedLockBirth, anchor: .leading).combined(with: .opacity))
+                                                    .animation(DS.Motion.speedMorph(reduceMotion)?.delay(DesignTokens.Motion.fast)),
+                                                removal: AnyTransition.opacity.animation(DS.Motion.fast(reduceMotion))))
                 }
             }
         }
@@ -239,8 +243,11 @@ struct DSSpeedPill: View {
                             .frame(width: DS.PlayerPanel.speedLiquidEdgeWidth)
                             .padding(.vertical, DS.Space.s1)
                     }
-                    .frame(width: box.size.width * level)
+                    // Nace como un círculo en la orilla y se estira: con el ancho proporcional, al empezar salía una rayita
+                    // suelta pegada a la orilla (crítica del 11 dic). Aparece con un fundido corto.
+                    .frame(width: level > 0 ? box.size.height + (box.size.width - box.size.height) * level : 0)
                     .clipShape(Capsule())
+                    .opacity(min(1, level / DS.PlayerPanel.speedLiquidFadeIn))
             }
             .clipShape(Capsule())
         }
@@ -318,7 +325,7 @@ struct SpeedLock: View {
     var body: some View {
         Image(systemName: unlocking || !closed ? "lock.open.fill" : "lock.fill")
             .font(DS.TextRecipe.label.font).foregroundStyle(DS.live)
-            .contentTransition(DS.Motion.lockSymbol(reduceMotion))
+            .contentTransition(DS.Motion.lockSymbol(reduceMotion))   // sin encogerse: el golpe lo da el aplastado
             .keyframeAnimator(initialValue: Pose(scaleX: SpeedLockKeys.birth, scaleY: SpeedLockKeys.birth, y: -SpeedLockKeys.drop, opacity: 0), trigger: landing) { content, pose in
                 content.scaleEffect(x: pose.scaleX, y: pose.scaleY, anchor: .bottom).offset(y: pose.y)
                     .rotationEffect(.degrees(pose.tilt), anchor: .bottom).opacity(pose.opacity)
