@@ -421,6 +421,7 @@
   --arrive-poster: 16rem; /* PA-1: el póster de lo que llega del iPhone */
   --arrive-rise: 2rem; /* PA-1: de dónde sube */
   --arrive-from: .92; /* PA-1: de qué tamaño parte (escala) */
+  --console-tile-tv: 4.5rem; /* MT-B: el mosaico de una consola en Juegos, en la tele */
   --list-emblem: 7.5rem; /* LI-A: el emblema (estatuilla, ícono de temporada, logo) de una lista abierta */
   --list-emblem-tv: 9rem;
   --list-head-height: 8rem;
