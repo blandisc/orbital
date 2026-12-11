@@ -8,3 +8,11 @@ extension DesignRulesTests {
         XCTAssertEqual(offenders, [], "crece el toque con `dsGrowTouch()`")
     }
 }
+
+extension DesignRulesTests {
+    /// «Desde el principio» se lee como volver a empezar, no como «atrás» (11 dic 2026, auditoría de la ficha).
+    func testRestartLooksLikeStartingOver() throws {
+        let icons = try XCTUnwrap(try sources(["Design"]).first { $0.name == "Icons.swift" })
+        XCTAssertTrue(icons.lines.contains { $0.contains("static let restart = \"backward.end\"") })
+    }
+}

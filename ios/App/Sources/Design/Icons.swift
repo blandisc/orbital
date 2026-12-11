@@ -76,7 +76,7 @@ extension DS {
         static let watched = "checkmark.circle", watchedFill = "checkmark.circle.fill"
         /// R1: volver a empezar lo que ibas viendo («Desde el principio», el botón redondo junto al avance). Su propio ícono, la
         /// flecha a la orilla (20 nov 2026, como la TV): la flecha en círculo es solo «otra vez» y deshacer es la flecha en U.
-        static let restart = "arrow.left.to.line"
+        static let restart = "backward.end"   // «Desde el principio», como en los reproductores: la flecha a la orilla se leía como «atrás» (11 dic 2026)
         /// «Tu nota»: escribir una (con el más) o la que ya escribiste (botón redondo al final de «Tu calificación»).
         static let addNote = "note.text.badge.plus", note = "note.text"
         /// Calificar (con estrellas): «Calificar la temporada» en el menú de «Vista».
