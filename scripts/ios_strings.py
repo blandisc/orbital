@@ -23,6 +23,7 @@ TRANSLATIONS = {
     "En esta Mac": "On this Mac", "En este iPad": "On this iPad",
     "Lo que bajas para ver sin internet y lo que pides a tu nube": "What you download to watch offline and what you request from your cloud",
     "Lo que guardas, lo que ves y tus listas, con Trakt": "What you save, what you watch and your lists, with Trakt",
+    "Lo que ya terminaste": "What you've finished",
     "Terminó en la TV": "It finished on the TV",
     "Vuelve la clave incluida. Para usar la tuya otra vez tendrás que pegarla de nuevo.": "The included key comes back. To use yours again you'll have to paste it again.",
     "¿Quitar tu clave de TMDB?": "Remove your TMDB key?",
