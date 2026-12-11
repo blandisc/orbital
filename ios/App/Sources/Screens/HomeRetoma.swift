@@ -33,11 +33,13 @@ struct HomeRetoma: View {
         .task { await model.model.load() }
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private func card(_ s: DroppedSeries) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
             TitleLink(route: TitleRoute(kind: "series", metaID: s.id, title: s.name, poster: s.poster), progress: s.progress)
-            Text(verbatim: titleName(s.name, id: s.id, kind: "series")).recipe(.footnote).lineLimit(1)
-            Text(spot(s)).recipe(.caption, color: DS.textMuted).lineLimit(1)
+            Text(verbatim: titleName(s.name, id: s.id, kind: "series")).recipe(.footnote).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            Text(spot(s)).recipe(.caption, color: DS.textMuted).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
         }
         .frame(width: DS.Poster.railWidth, alignment: .leading)
         .contextMenu {
