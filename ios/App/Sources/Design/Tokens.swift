@@ -256,9 +256,9 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         case sectionQuiet
         var font: Font {
             switch self {
-            case .display: DS.styled(.largeTitle).weight(.bold)
-            case .title: DS.styled(.title).weight(.semibold)
-            case .section: DS.styled(.title2).weight(.semibold)
+            case .display: DS.styled(.largeTitle, brand: true).weight(.bold)
+            case .title: DS.styled(.title, brand: true).weight(.semibold)
+            case .section: DS.styled(.title2, brand: true).weight(.semibold)
             case .cardTitle: DS.styled(.headline)
             case .body: DS.styled(.body)
             case .secondary: DS.styled(.subheadline)
@@ -270,7 +270,7 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
             case .labelLarge: DS.styled(.subheadline).weight(.semibold)
             case .badge: DS.styled(.caption).weight(.bold)
             case .groupLabel: DS.styled(.footnote).weight(.semibold)   // en letra normal desde el 2 nov 2026 (E3)
-            case .sectionQuiet: DS.styled(.title3).weight(.semibold)
+            case .sectionQuiet: DS.styled(.title3, brand: true).weight(.semibold)
             case .stat: DS.styled(.largeTitle).weight(.heavy).monospacedDigit()
             }
         }
@@ -404,6 +404,8 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
     /// La píldora de una plataforma (`PlatformBadge`): el logo de la app a la izquierda, con sus esquinas.
     enum PlatformBadge { static let logo: CGFloat = 16, logoRadius = Radius.logo(16) }
     enum Brand {
+        /// LT-B: los títulos en Sora (la del logo) y el texto en Inter (la de la TV).
+        static let titleFace = "Sora-SemiBold", textFace = "Inter"
         static let box: CGFloat = 32
         static let planetRadius: CGFloat = 7.2, planetStroke: CGFloat = 2.8
         /// El anillo (la marca pulida del 1 nov 2026, la del ícono: scripts/make_icon.py): una pincelada centrada en el planeta e

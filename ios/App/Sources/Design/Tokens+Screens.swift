@@ -513,3 +513,8 @@ extension DS {
         static func artTint(_ slug: String) -> Color { season(slug) == studio ? genre(slug) : season(slug) }
     }
 }
+
+extension DS.TitleAction {
+    /// FC-3: el logo sobre el arte arranca en la orilla de los datos (el arte mete su propio margen de ventana).
+    @MainActor static var panelArtInset: CGFloat { sidePanelSide - DS.Space.gutter }
+}

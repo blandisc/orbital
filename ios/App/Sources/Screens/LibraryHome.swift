@@ -53,7 +53,7 @@ struct LibraryHome: View {
                 if model.traktLinked {
                     row(Text("Mi lista"), eyebrow: Text("Lo que dejaste pendiente"), tab: .myList, items: board.inList, ready: ready)
                     row(Text("Viendo"), eyebrow: Text("Lo que tienes a medias"), tab: .watching, items: board.watching, ready: ready, progress: true)
-                    row(Text("Vistas"), eyebrow: Text("Lo más reciente primero"), tab: .watched, items: board.watched, ready: ready)
+                    row(Text("Vistas"), eyebrow: Text("Lo que ya terminaste"), tab: .watched, items: board.watched, ready: ready)
                     lists
                 }
             }

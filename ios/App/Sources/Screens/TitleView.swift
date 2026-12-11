@@ -108,7 +108,7 @@ struct TitleView: View {
                                     buttons: (env.services.orbital.isConfigured ? 1 : 0) + (model.metaID.hasPrefix("tt") ? 1 : 0)))
         // El color del arte solo como brillo arriba (el arte manda). iPad y Mac: el fondo de la sala, sin la franja del tono
         // que cortaba el arte (AR1, 13 nov 2026).
-        .background { if sizeClass == .regular { DS.backdropDeep.ignoresSafeArea() } else { Backdrop(tint: tint.colors) } }
+        .background { Backdrop(tint: tint.colors, immersive: sizeClass == .regular || inPanel).ignoresSafeArea() }   // FC-1 (10 dic 2026): en iPad y Mac, el fondo del color del arte
         // iPad y Mac (FE1): siempre oscura, como la sala de la TV; el arte no se corta contra un fondo claro.
         .environment(\.colorScheme, sizeClass == .regular ? .dark : scheme)
         .navigationBarTitleDisplayMode(.inline)
@@ -229,7 +229,7 @@ struct TitleView: View {
                     // Tipos borrados a propósito (11 nov 2026): el cierre EXC_BAD_ACCESS de esta columna salía al copiar el tipo
                     // anidado de datos + acciones + secciones; cada pedazo con su propio tipo lo acota (`TitleFactsLine`).
                     AnyView(VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
-                        facts(model)
+                        facts(model, leading: inPanel)
                         TitleLayoutHost { AnyView(actions(model)) }   // aparte: las versiones llegan tarde y solo rearman esto
                     })
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { new in measured { $0.belowHero = new } }
@@ -487,8 +487,7 @@ struct TitleView: View {
         .environment(\.roundActionTiles, roundTiles)
     }
 
-    /// A1: en la Mac, las acciones son círculos con su nombre.
-    private var roundTiles: Bool { ThisDevice.isMac && !typeSize.isAccessibilitySize }
+    private var roundTiles: Bool { false }   // Fernando, 10 dic 2026: la Mac vuelve a las tarjetas del iPhone (F1); A1 se veía crudo
 
     private func actionGrid(_ model: TitleModel) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2, alignment: .top), count: 2), spacing: DS.Space.s2) { actionTiles(model) }

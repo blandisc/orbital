@@ -95,7 +95,7 @@ struct DSChapterHead<Accessory: View>: View {
     /// escribe como cualquier fila (receta `section`), sin mayúsculas chicas ni línea hasta la orilla: cada sección se lee igual.
     /// `line: false` y `ViewThatFits` se quedan: el control va a la derecha del título y, si no cabe, baja entero.
     private var heading: some View {
-        label.recipe(.section).lineLimit(2).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        label.recipe(.title).lineLimit(2).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
     }
 
     var body: some View {

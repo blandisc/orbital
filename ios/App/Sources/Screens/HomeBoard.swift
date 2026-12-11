@@ -38,6 +38,9 @@ enum HomeBoard {
     static var height: CGFloat { min((WindowMetrics.column.height * DS.HomeBoard.heightShare).rounded(), (heroWidth / DS.HomeBoard.heroAspectMin).rounded()) }
     /// La proporción de la portada en el tablero (su ancho entre su alto), sin pasar de lo que el arte 16:9 llena.
     static var heroAspect: CGFloat { min(DS.HomeHero.aspectWideMax, max(DS.HomeBoard.heroAspectMin, heroWidth / height)) }
+    /// Lo que de verdad mide la portada (su proporción puede topar en 16:9 y quedar más alta que `height`): el panel mide esto,
+    /// así las dos columnas terminan en la misma línea (crítica de la Mac, 10 dic 2026: la portada bajaba ~10 pt más).
+    static var heroHeight: CGFloat { (heroWidth / heroAspect).rounded() }
     private static var room: CGFloat { WindowMetrics.column.width - 2 * DS.Space.gutter }
 }
 
@@ -76,7 +79,7 @@ struct HomeBoardPanel<Rows: View, News: View>: View {
             .clipped()
         }
         .padding(DS.Space.s6)   // B2: la orilla, al menos el hueco entre sus bloques (24); con 16 se veía apretado
-        .frame(width: HomeBoard.panelWidth, height: HomeBoard.height, alignment: .topLeading)
+        .frame(width: HomeBoard.panelWidth, height: HomeBoard.heroHeight, alignment: .topLeading)
         .dsCard(translucent: true)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-board-panel")

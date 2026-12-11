@@ -21874,17 +21874,6 @@
         }
       }
     },
-    "Lo más reciente primero": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Most recent first"
-          }
-        }
-      }
-    },
     "Lo más visto": {
       "extractionState": "manual",
       "localizations": {
@@ -22713,6 +22702,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "What's out from your shows and what's coming."
+          }
+        }
+      }
+    },
+    "Lo que ya terminaste": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you've finished"
           }
         }
       }

@@ -180,7 +180,7 @@ extension DesignRulesTests {
         // con el arte más bajo; en la Mac las acciones son círculos con su nombre siempre visible.
         let title = try code("TitleView.swift")
         XCTAssertTrue(title.contains("if wideBand {") && title.contains("DS.TitleAction.bandHeroShare"), "M2: la banda a dos columnas con el arte más bajo")
-        XCTAssertTrue(title.contains(".environment(\\.roundActionTiles, roundTiles)") && title.contains("roundTiles: Bool { ThisDevice.isMac"), "A1: círculos con nombre solo en la Mac")
+        XCTAssertTrue(title.contains(".environment(\\.roundActionTiles, roundTiles)") && title.contains("roundTiles: Bool { false }"), "Fernando, 10 dic 2026: la Mac usa las tarjetas del iPhone (F1), no los círculos de A1")
         XCTAssertTrue(try code("TitleActions.swift").contains("private var roundBody"), "A1: la pieza del círculo vive en el catálogo")
         // «más» solo si el texto de verdad se corta: nada de contar letras.
         XCTAssertTrue(try code("TitleView+Detalles.swift").contains("FoldingText("), "la sinopsis usa `FoldingText`")

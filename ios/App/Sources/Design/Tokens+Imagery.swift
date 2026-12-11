@@ -22,6 +22,8 @@ extension DS {
         static let lowGlowRadius: CGFloat = 420
         /// La ficha inmersiva (como un álbum en Música): toda la pantalla del tono del arte, que se hunde hacia el pie.
         static let immersiveDeep: Double = 0.55, immersiveGlow: Double = 0.35
+        /// FC-1: arriba, el color claro del arte muy oscurecido (con el tono oscuro solo, la ficha se veía negra).
+        static let immersiveTop: Double = 0.72
         static let immersiveGlowRadius: CGFloat = 520
     }
 
