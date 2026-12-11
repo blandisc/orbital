@@ -106,14 +106,14 @@ struct TitleView: View {
         .modifier(TitleScrollChrome(topInset: topInset, heroHeight: heroHeight, logo: sizeClass == .regular ? nil : model.logo(shown: titleName(model.title, id: model.metaID, kind: model.kind)),
                                     title: sizeClass == .regular ? "" : model.title,
                                     buttons: (env.services.orbital.isConfigured ? 1 : 0) + (model.metaID.hasPrefix("tt") ? 1 : 0)))
-        // El color del arte solo como un brillo arriba (antes toda la ficha se lavaba de ese tono): el arte manda. En el iPad y
-        // la Mac, el fondo de la sala, el mismo que hay bajo el arte: lo que sube bajo la barra se desvanece hacia él, sin la
-        // franja del tono que cortaba el arte (AR1, 13 nov 2026).
+        // El color del arte solo como brillo arriba (el arte manda). iPad y Mac: el fondo de la sala, sin la franja del tono
+        // que cortaba el arte (AR1, 13 nov 2026).
         .background { if sizeClass == .regular { DS.backdropDeep.ignoresSafeArea() } else { Backdrop(tint: tint.colors) } }
         // iPad y Mac (FE1): siempre oscura, como la sala de la TV; el arte no se corta contra un fondo claro.
         .environment(\.colorScheme, sizeClass == .regular ? .dark : scheme)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)     // el arte llega hasta arriba y la barra flota encima
+        .scrollEdgeEffectStyle(inPanel ? .hard : .soft, for: .top)   // panel de la Mac: al bajar, los datos ya no se transparentan tras la barra
         .toolbar { topBar(model) }
         // Teclado y barra de menús (iPad, Mac): ⌘↩ ver, ⌘D guardar, ⌥⌘V versión (`AppCommands`).
         .focusedSceneValue(\.titleCommands, TitleCommands(kind: model.kind, metaID: model.metaID,
