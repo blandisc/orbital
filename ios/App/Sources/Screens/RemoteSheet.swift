@@ -77,7 +77,7 @@ struct RemoteSheet: View {
                         header(model)
                             // El alto de la hoja corta: el de la tarjeta completa (estirada se vuelve compacta y no cuenta).
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                                if !large { measuredCompact = min(height + DS.Space.sheetTop + DS.Space.s12, DS.Remote.maxHeightFitted); settle() }
+                                if !large { measuredCompact = min(height + DS.Space.sheetTop + DS.Remote.compactFoot, DS.Remote.maxHeightFitted); settle() }
                             }
                         // Lo completo se funde en su lugar (la voz, que ya estaba, se desliza a su sitio: `remoteMorph`). Antes subía
                         // desde abajo mientras lo de arriba cambiaba de forma, y parecía que todo desaparecía y volvía.
@@ -178,7 +178,9 @@ struct RemoteSheet: View {
     }
 
     /// Lo que contestó (a lo que dijiste o a la opción que tocaste): se enseña, se dice y, si es «sigue aquí», se hace.
-    private func answer(_ model: TVNowModel, _ ask: @escaping @MainActor (VoiceAssistant) async -> VoiceAssistant.Outcome) {
+    /// `aloud`: solo lo que dijiste con la voz se contesta en voz alta; una frase de ejemplo que tocaste se contesta en el renglón,
+    /// callada (Fer, 11 dic 2026: «no quiero que cuando le picas un comando de prueba lo reproduzca con voz»).
+    private func answer(_ model: TVNowModel, aloud: Bool = true, _ ask: @escaping @MainActor (VoiceAssistant) async -> VoiceAssistant.Outcome) {
         guard !asking else { return }
         let language = env.services.appSettings.uiLanguage
         collapsing?.cancel(); issue = nil; lastAnswer = nil
@@ -192,7 +194,7 @@ struct RemoteSheet: View {
             // Una tecla («pausa» la atiende el iPhone) no tiene nada que enseñar: el renglón no se abre.
             if shown.speech.isEmpty && shown.choices.isEmpty && shown.ok { reply = nil; return }
             reply = shown; replyOpen = true
-            speech.speak(shown.speech, language: language)
+            if aloud { speech.speak(shown.speech, language: language) }
             if outcome.continueHere, let now = model.now { onContinueHere(now) }
             if outcome.guide { showsGuide = true }
             // No llegó: qué tramo falló (iPhone → túnel → tu Orbital).
@@ -214,7 +216,7 @@ struct RemoteSheet: View {
     /// Mandar una frase tal cual (la pista, la guía, «otro»), como si la hubieras dicho.
     func say(_ model: TVNowModel, _ phrase: String) {
         lastSaid = phrase
-        answer(model) { await $0.handle(phrase) }
+        answer(model, aloud: false) { await $0.handle(phrase) }
     }
 
     /// El renglón se pliega a los pocos segundos y deja la respuesta como pista otro rato.
@@ -538,7 +540,7 @@ struct RemoteSheet: View {
     }
 
     /// Navegar la interfaz de la TV: las secciones, el pad (tocar elige) y las teclas con lo que hace cada una.
-    /// `contextKeys: false` (el panel del iPad con el reproductor arriba): sin Atrás/Atajo/Opciones, que ahí repetían «Salir»,
+    /// `contextKeys: false` (el panel del iPad con el reproductor arriba): sin Atrás/Opciones, que ahí repetían «Salir»,
     /// «Audio y subtítulos» y «Versión» de la tarjeta de arriba (Fernando, 11 nov: «vamos a pulir sus detalles»).
     @ViewBuilder func navigation(_ model: TVNowModel, growing: Bool = false, contextKeys: Bool = true) -> some View {
         HStack(spacing: DS.Space.s2) {
@@ -561,7 +563,7 @@ struct RemoteSheet: View {
         if contextKeys {
             HStack(spacing: DS.Space.s2) {
                 key(model, "chevron.backward", "back", Text("Atrás"), .back, hold: .home)   // mantener: al inicio
-                key(model, "bolt", "alt", Text("Atajo"), .alt)   // lo que haga en esa pantalla lo dice la leyenda
+                // Sin «Atajo» (Fer, 11 dic 2026: «no sirve de nada»): lo que hacía en cada pantalla ya está en el menú de la TV.
                 key(model, "ellipsis", "options", Text("Opciones"), .options)
             }
             .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto

@@ -14,8 +14,11 @@ public struct SwipeStepper: Sendable {
         public var axisDominance: Double
         /// El umbral de un paso: esta parte de la dimensión del pad en ese eje…
         public var stepShare: Double
-        /// …y nunca menos de esto (pt).
+        /// …y nunca menos de esto (pt)…
         public var minStep: Double
+        /// …ni más que esto (pt): en un pad muy ancho (el Duo abierto, de pie) un tercio pedía cruzar media pantalla para una
+        /// flecha (Fer, 11 dic 2026: «tienes que mover el dedo demasiado a la derecha»). El paso es del dedo, no del pad.
+        public var maxStep: Double
         /// Cuánto más cuesta cada paso después del primero.
         public var repeatCost: Double
         /// Cuántos pasos manda un gesto como máximo.
@@ -26,9 +29,9 @@ public struct SwipeStepper: Sendable {
         public var tapDuration: Double
 
         public init(deadZone: Double, axisDominance: Double, stepShare: Double, minStep: Double, repeatCost: Double,
-                    maxSteps: Int, tapSlop: Double, tapDuration: Double) {
+                    maxSteps: Int, tapSlop: Double, tapDuration: Double, maxStep: Double = .infinity) {
             self.deadZone = deadZone; self.axisDominance = axisDominance; self.stepShare = stepShare
-            self.minStep = minStep; self.repeatCost = repeatCost; self.maxSteps = maxSteps
+            self.minStep = minStep; self.maxStep = max(minStep, maxStep); self.repeatCost = repeatCost; self.maxSteps = maxSteps
             self.tapSlop = tapSlop; self.tapDuration = tapDuration
         }
     }
@@ -59,7 +62,7 @@ public struct SwipeStepper: Sendable {
 
     /// El umbral del primer paso en un eje (los siguientes cuestan `repeatCost` veces esto).
     public func stepThreshold(_ axis: Axis) -> Double {
-        max(config.minStep, (axis == .horizontal ? padWidth : padHeight) * config.stepShare)
+        min(config.maxStep, max(config.minStep, (axis == .horizontal ? padWidth : padHeight) * config.stepShare))
     }
 
     /// El dedo está en (x, y): las flechas que tocan ahora.

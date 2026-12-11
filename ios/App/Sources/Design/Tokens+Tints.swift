@@ -91,8 +91,12 @@ extension DS {
         static var groupGap: CGFloat { isShortScreen ? DS.Space.s2 : DS.Space.s4 }
         static var blockGap: CGFloat { isShortScreen ? DS.Space.s2 : DS.Space.s6 }
         /// Lo que la hoja flotante de iOS 26 se come abajo (su margen y esquinas): sin esto, la hoja completa medía justo lo
-        /// del contenido y «Escribir en la TV» quedaba cortado contra la orilla.
-        static let sheetAllowance: CGFloat = DS.Space.s6
+        /// del contenido y «Escribir en la TV» quedaba cortado contra la orilla. En una pantalla grande (el Duo abierto) la hoja
+        /// no flota, va pegada a la orilla: ahí no se come nada y el aire quedaba como hueco muerto abajo (Fer, 11 dic 2026).
+        static var sheetAllowance: CGFloat { WindowMetrics.large ? 0 : DS.Space.s6 }
+        /// Lo que la hoja corta suma bajo lo de arriba: el renglón «Estira hacia arriba…», su aire y el pie de la hoja. En la
+        /// pantalla grande la hoja no se come nada y sobraba un hueco abajo (Fer, 11 dic 2026).
+        static var compactFoot: CGFloat { WindowMetrics.large ? DS.Space.s6 : DS.Space.s12 }
         /// El alto de una tecla y del pad según el teléfono.
         static var keyHeightFitted: CGFloat { isShortScreen ? keyHeightShort : keyHeight }
         /// Lo que mide el pad con su fila de teclas: el lugar mínimo que guardan los botones del reproductor (y los de en
@@ -103,7 +107,14 @@ extension DS {
         /// En un SE la hoja estirada puede llegar arriba del todo (opaca) para que quepa el control completo; en el Duo cerrado
         /// (también bajo de 700) no: ahí la cápsula de la hora baja junto a la cámara y la hoja topa como todas (29 nov 2026).
         static var maxHeightFitted: CGFloat { isShortScreen && !WindowMetrics.shortPhone ? WindowMetrics.size.height : DS.Sheet.maxHeight }
-        static var padHeightFitted: CGFloat { isShortScreen ? padHeightShort : max(padHeight, WindowMetrics.size.height * padShare) }
+        /// Una ventana bajita pero ancha (el Duo cerrado) lleva el pad completo aunque el control se deslice un poco más: ahí es
+        /// lo que más se usa (Fer, 11 dic 2026: «más espacio para mover el dedo»). La angosta (el SE) lo sigue encogiendo.
+        static let padFullWidth: CGFloat = 420
+        static var padHeightFitted: CGFloat {
+            let width = WindowMetrics.column.width   // acostado tampoco: ahí no cabe
+            if isShortScreen && (width < padFullWidth || width > WindowMetrics.size.height) { return padHeightShort }
+            return max(padHeight, WindowMetrics.size.height * padShare)
+        }
         /// Qué parte del alto de la pantalla toma el pad (en un iPhone grande crece).
         static let padShare: CGFloat = 0.2
         /// El pad con fricción (Fernando, 8 dic 2026: «muy sensible»; `SwipeStepper` en OrbitalCore): lo que se mueve el
@@ -114,13 +125,16 @@ extension DS {
         static let swipeAxisDominance: Double = 1.5
         static let swipeStepShare: Double = 1.0 / 3
         static let swipeStepMin: Double = 70
+        /// Y nunca más que lo que pide un 17 Pro a lo ancho: el Duo abierto o un iPad no piden cruzar media pantalla.
+        static let swipeStepMax: Double = 120
         static let swipeRepeatCost: Double = 1.3
         static let swipeMaxSteps = 4
         static let tapSlop: Double = 16
         static let tapDuration: Double = 0.5
         static let swipe = SwipeStepper.Config(deadZone: swipeDeadZone, axisDominance: swipeAxisDominance,
                                                stepShare: swipeStepShare, minStep: swipeStepMin, repeatCost: swipeRepeatCost,
-                                               maxSteps: swipeMaxSteps, tapSlop: tapSlop, tapDuration: tapDuration)
+                                               maxSteps: swipeMaxSteps, tapSlop: tapSlop, tapDuration: tapDuration,
+                                               maxStep: swipeStepMax)
         /// La luz bajo el dedo en el pad.
         static let touchGlow: CGFloat = 72
         /// Cuánto se espera a que dejes de escribir para mandar el texto a la TV.
