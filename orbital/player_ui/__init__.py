@@ -109,6 +109,7 @@ from .labels import language as language
 from .labels import sub_kind as sub_kind
 from .labels import track_label as track_label
 from .labels import track_labels as track_labels
+from .overlays import BUFFER_SLOW_AFTER as BUFFER_SLOW_AFTER
 from .overlays import BUFFER_Y as BUFFER_Y
 from .overlays import CARD_RISE as CARD_RISE
 from .overlays import EXTRA as EXTRA
@@ -127,6 +128,8 @@ from .overlays import SubTrial as SubTrial
 from .overlays import _downloads as _downloads
 from .overlays import _entering as _entering
 from .overlays import _line_path as _line_path
+from .overlays import buffer_ass as buffer_ass
+from .overlays import buffer_words as buffer_words
 from .overlays import channels_panel as channels_panel
 from .overlays import curtain_ass as curtain_ass
 from .overlays import ease_out as ease_out

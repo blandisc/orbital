@@ -381,3 +381,18 @@ def test_a_version_that_keeps_stalling_is_swapped_once():
     for _ in range(5):
         p._maybe_too_slow(seg, 0.4)
     assert asked == [(3, 1560.0)] and seg.slow_switched
+
+
+def test_the_loading_notice_sits_in_the_middle_and_says_why_when_it_lasts():
+    """CA-1 (Fernando, 11 dic 2026: «pule la notificación de cargando, su posición y su contenido»): al centro, con su anillo
+    (sin «40 %» suelto); a los 5 s dice por qué y qué hacer; si Orbital ya busca otra versión, lo dice."""
+    import re
+    assert player_ui.buffer_words(1, 0.4) == ("Cargando", "")
+    title, detail = player_ui.buffer_words(6, 0.4)
+    assert title == "Va lento" and "0,4 Mbps" in detail and "Y › Versión" in detail
+    assert player_ui.buffer_words(9, 0.4, switching=True)[1] == "Busco otra versión más rápida"
+    ass = player_ui.buffer_ass(40, 1, 0.4)
+    placed = [(float(x), float(y)) for x, y in re.findall(r"\\pos\(([\d.]+),([\d.]+)\)", ass) if float(x) or float(y)]  # el texto
+    xs, ys = [x for x, _ in placed], [y for _, y in placed]
+    assert "%" not in ass.split("\\pos")[-1]  # el avance lo dice el anillo, no una cifra
+    assert all(abs(y - 540) < 40 for y in ys) and all(800 < x < 1120 for x in xs)  # al centro de la pantalla
