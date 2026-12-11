@@ -399,6 +399,9 @@ struct TitleView: View {
     /// Ancho / alto del arte: el de siempre si cabe; si no, más ancho (más bajito) hasta que las acciones queden sobre la
     /// barra de pestañas. Antes de medir, la proporción fija de los teléfonos bajitos.
     var heroAspect: CGFloat {
+        // En el panel de la Mac el arte es ancho y se queda ancho (`keepsWide`): con el alto de llenar la pantalla quedaba un
+        // hueco vacío de ~280 entre el arte y el título (10 dic 2026). Ahí mide lo que mide el arte.
+        if inPanel { return DS.Poster.stillAspect }
         let fallback = WindowMetrics.size.height < DS.TitleAction.shortScreen ? DS.TitleAction.heroAspectShort : DS.TitleAction.heroAspect
         guard contentWidth > 0, belowHero > 0 else { return fallback }
         let padding = scheme == .dark ? 0 : DS.Space.s4
