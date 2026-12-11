@@ -31,6 +31,8 @@ struct GameLaunchView: View {
     /// TR-A: el color del arte (la fase, el brillo de la caja y el satélite), el fundido a negro, el destello y «tardando».
     @State private var tint = ArtTint()
     @State private var revealing = false
+    /// Cada «Reintentar», «Jugar así» o partida elegida es un intento nuevo (`.task(id:)`).
+    @State private var attempt = 0
     @State private var flash = 0.0
     @State private var slow = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -99,7 +101,9 @@ struct GameLaunchView: View {
             }
         }
         .task { await tint.load((game.art.cover ?? game.art.hero)?.absoluteString) }
-        .task { await open(phone) }
+        // Un solo intento a la vez y ligado al telón: al cerrarlo («No abrir», ✕) se cancela. Antes «Reintentar» o «Jugar así»
+        // lanzaban tareas sueltas y el juego se abría aunque ya hubieras cerrado (revisión del 11 dic 2026).
+        .task(id: attempt) { await open(phone) }
         // El modo rápido se revisa aquí mismo, sin salir del juego ni ir a otra app.
         .appSheet(isPresented: $rapidSheet) {
             NavigationStack { Form { RapidModeSection() }.dsInlineTitle("Modo rápido") }
@@ -116,7 +120,7 @@ struct GameLaunchView: View {
                     choosing = false
                     guard let cual else { return }
                     saves.choose(cual); chose = true
-                    Task { await open(phone) }
+                    attempt += 1
                 }
             }
         }
@@ -153,13 +157,13 @@ struct GameLaunchView: View {
                 VStack(spacing: DS.Space.s2) {
                     Button { rapidSheet = true } label: { Label("Revisar el modo rápido", systemImage: "bolt").frame(maxWidth: .infinity) }
                         .dsPrimaryButton().dsControlSize(.large)
-                    Button { self.missing = nil; slowOK = true; Task { await open(phone) } } label: { Text("Jugar así").frame(maxWidth: .infinity) }
+                    Button { self.missing = nil; slowOK = true; attempt += 1 } label: { Text("Jugar así").frame(maxWidth: .infinity) }
                         .dsSecondaryButton().dsControlSize(.large)
                 }
             } else if let missing {
                 GameMissingNote(missing: missing)
                 // Fase 3: el camino de regreso. Instalaste la app o prendiste StikDebug: se vuelve a revisar aquí mismo.
-                Button { self.missing = nil; Task { await open(phone) } } label: {
+                Button { self.missing = nil; attempt += 1 } label: {
                     Label("Reintentar", systemImage: "arrow.clockwise").frame(maxWidth: .infinity)
                 }
                 .dsPrimaryButton().dsControlSize(.large)   // el único arreglo es el principal
@@ -274,8 +278,10 @@ struct GameLaunchView: View {
         async let engine: Void = InsideEngines.preload()   // el motor se lee del disco mientras llega la partida
         await session?.partidas.antesDeJugar()
         await engine
-        do { try await Self.curtainRest(since: started) } catch { return }   // cerraste el telón
+        // Sin juego abierto, la sincronización de esta partida no se queda corriendo sola (revisión del 11 dic 2026).
+        do { try await Self.curtainRest(since: started) } catch { session?.partidas.detener(); return }   // cerraste el telón
         guard let session, let open = InsideLaunch.open(session, onPause: { insidePaused = true }) else {
+            session?.partidas.detener()
             missing = .engine(phone.engine); return   // el motor no lo abrió: el arreglo es la app de la consola
         }
         await reveal()

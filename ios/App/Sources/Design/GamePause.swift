@@ -51,10 +51,10 @@ struct GamePause<Moments: View, Extras: View>: View {
                 Text("\(title) · en pausa").recipe(.cardTitle).lineLimit(2)
             }
             Spacer(minLength: 0)
-            // La salida de siempre hacia atrás: cierra la pausa y sigue el juego (también tocar el juego).
-            DSIconButton(symbol: "xmark", label: "Cerrar y seguir jugando", size: .regular, action: resume)
-                .shownKeyboardShortcut(.cancelAction)
         }
+        // Sin ✕ (Fer, 11 dic 2026: «que tenga comportamiento de tarjeta»): se cierra bajando la tarjeta, tocando el juego o
+        // con Esc; VoiceOver, con la barrita.
+        .background { Button("Cerrar y seguir jugando", action: resume).keyboardShortcut(.cancelAction).hidden() }
     }
 
     /// Lo que haces 9 de cada 10 veces, grande y arriba.
@@ -237,6 +237,8 @@ struct GamePauseStage<Panel: View>: View {
     var accent: Color = DS.brandMoon
     let resume: () -> Void
     let panel: Panel
+    @State private var drag: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(frozen: Image? = nil, accent: Color = DS.brandMoon, resume: @escaping () -> Void, @ViewBuilder panel: () -> Panel) {
         self.frozen = frozen; self.accent = accent; self.resume = resume; self.panel = panel()
@@ -260,18 +262,50 @@ struct GamePauseStage<Panel: View>: View {
         .environment(\.colorScheme, .dark)
     }
 
+    private var card: RoundedRectangle { RoundedRectangle(cornerRadius: DS.Radius.xxl, style: .continuous) }
+
+    /// La barrita de arriba: dice que la tarjeta se baja (y se toca para cerrarla).
+    private var grabber: some View {
+        Capsule().fill(DS.textFaint)
+            .frame(width: DS.Size.grabber, height: DS.Size.grabberHeight)
+            .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: resume)
+            .accessibilityElement()
+            .accessibilityLabel(Text("Cerrar y seguir jugando"))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { resume() }
+            .accessibilityIdentifier("pause-grabber")
+    }
+
+    /// Bajarla la cierra; subirla cede un poco y regresa (11 dic 2026).
+    private var cardDrag: some Gesture {
+        DragGesture()
+            .onChanged { drag = $0.translation.height }
+            .onEnded { g in
+                if g.translation.height > DS.Games.pauseDismissDrag || g.predictedEndTranslation.height > DS.Games.pauseDismissDrag * 2 {
+                    resume()
+                }
+                withAnimation(DS.Motion.spring(reduceMotion)) { drag = 0 }
+            }
+    }
+
     private var bottom: some View {
         ZStack(alignment: .bottom) {
             DS.scrim.ignoresSafeArea().onTapGesture(perform: resume)
-            ViewThatFits(in: .vertical) {
-                panel.padding(DS.Space.s4)
-                ScrollView { panel.padding(DS.Space.s4) }.scrollBounceBehavior(.basedOnSize)
+            VStack(spacing: 0) {
+                grabber
+                ViewThatFits(in: .vertical) {
+                    panel.padding([.horizontal, .bottom], DS.Space.s4)
+                    ScrollView { panel.padding([.horizontal, .bottom], DS.Space.s4) }.scrollBounceBehavior(.basedOnSize)
+                }
             }
             .frame(maxWidth: DS.Games.pauseWidth)
-            .background(glow(.top, .center))   // debajo de lo que se lee, dentro del vidrio
-            .glassEffect(.regular.tint(DS.scrimStrong),
-                         in: UnevenRoundedRectangle(topLeadingRadius: DS.Radius.xl, topTrailingRadius: DS.Radius.xl, style: .continuous))
-            .ignoresSafeArea(edges: .bottom)
+            .background(glow(.top, .center).clipShape(card))
+            .glassEffect(.regular.tint(DS.scrimStrong), in: card)
+            .padding([.horizontal, .bottom], DS.Space.s2)
+            .offset(y: drag > 0 ? drag : drag * DS.Games.pauseRubber)
+            .gesture(cardDrag)
         }
     }
 
@@ -291,10 +325,9 @@ struct GamePauseStage<Panel: View>: View {
             ScrollView { panel.padding(DS.Space.s4) }
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(width: min(DS.Games.pauseSide, size.width * DS.Games.pauseSideShare))
-                .background(glow(.topLeading, .center))
-                .glassEffect(.regular.tint(DS.scrimStrong),
-                             in: UnevenRoundedRectangle(topLeadingRadius: DS.Radius.xl, bottomLeadingRadius: DS.Radius.xl, style: .continuous))
-                .ignoresSafeArea(edges: [.top, .bottom, .trailing])
+                .background(glow(.topLeading, .center).clipShape(card))
+                .glassEffect(.regular.tint(DS.scrimStrong), in: card)
+                .padding(DS.Space.s2)
         }
     }
 }

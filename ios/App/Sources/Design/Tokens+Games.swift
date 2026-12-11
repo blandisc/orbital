@@ -199,6 +199,8 @@ extension DS {
         static let enterFromScale: CGFloat = 1.04, leaveToScale: CGFloat = 0.94
         /// El color de la pausa: un resplandor del color del juego arriba de la tarjeta, sin tapar la lectura.
         static let pauseGlow = 0.4
+        /// Cuánto hay que bajar la tarjeta de pausa para cerrarla, y cuánto cede si la subes.
+        static let pauseDismissDrag: CGFloat = 90, pauseRubber: CGFloat = 0.15
         /// El destello llega a lo más en este rato y luego se apaga.
         static let launchFlashPeak: Duration = .milliseconds(240)
         /// Al volver de jugar: cada cuánto se revisa si tu avance ya llegó a la TV y hasta cuándo.

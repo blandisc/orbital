@@ -73,9 +73,11 @@ struct InsideSession {
     /// Guarda el instante (y, con `saving`, también la partida, como al ir a segundo plano). true si quedó.
     @discardableResult static func keepInstant(_ playing: InsideOpen, saving: Bool = true) -> Bool {
         let url = instant(playing.session)
+        // La partida (.sav) primero y siempre: si el instante falla, lo jugado no se pierde con él (revisión del 11 dic 2026).
+        if saving { playing.open.guardar() }
         guard playing.open.responds(to: #selector(OrbitalJuegoAbierto.continuarDesde(_:))),
               playing.open.guardarEstado(en: url) else { return false }
-        if saving { playing.open.guardar(); stampInstant(playing.session) }
+        if saving { stampInstant(playing.session) }
         return true
     }
 
