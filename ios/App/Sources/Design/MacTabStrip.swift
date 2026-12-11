@@ -53,9 +53,9 @@ struct MacTabStrip: View {
             // En el orden del menú «Ir» (⌘1 Inicio, ⌘2 Explorar, ⌘3 Biblioteca).
             let current = cardID ?? tabs.current
             HStack(spacing: DS.Space.s1) {
-                MacTabButton(title: Text("Inicio"), symbol: "house", on: current == 0, compact: compact) { MacTabSwitch.go(tabs, 0) }
-                MacTabButton(title: Text("Explorar"), symbol: "sparkles", on: current == 1, compact: compact) { MacTabSwitch.go(tabs, 1) }
-                MacTabButton(title: Text("Biblioteca"), symbol: "rectangle.stack", on: current == 3, badge: tabs.libraryBadge, compact: compact) { MacTabSwitch.go(tabs, 3) }
+                MacTabButton(title: Text("Inicio"), shortcut: "⌘1", symbol: "house", on: current == 0, compact: compact) { MacTabSwitch.go(tabs, 0) }
+                MacTabButton(title: Text("Explorar"), shortcut: "⌘2", symbol: "sparkles", on: current == 1, compact: compact) { MacTabSwitch.go(tabs, 1) }
+                MacTabButton(title: Text("Biblioteca"), shortcut: "⌘3", symbol: "rectangle.stack", on: current == 3, badge: tabs.libraryBadge, compact: compact) { MacTabSwitch.go(tabs, 3) }
                     // La descarga vuela aquí (antes, en la Mac, a donde iría la barra de abajo del iPhone; 24 nov 2026).
                     .onGeometryChange(for: CGPoint.self) { let f = $0.frame(in: .global); return CGPoint(x: f.midX.rounded(), y: f.midY.rounded()) } action: { tabs.libraryMoved($0) }
             }
@@ -94,7 +94,7 @@ struct MacSearchChip: View {
                     .macTopGlass(Capsule())
             }
             .buttonStyle(.plain)
-            .help(Text("Buscar"))
+            .help(Text(verbatim: "Buscar  ⌘F"))
             .fixedSize()
             .accessibilityIdentifier("mac-search-chip")
         }
@@ -112,6 +112,8 @@ extension View {
 /// Una pestaña de la cápsula de la Mac: la elegida, llena con la letra al revés (como el foco de la tele).
 private struct MacTabButton: View {
     let title: Text
+    /// El atajo del menú «Ir» (⌘1…⌘3), dicho en la ayuda del puntero (NAV-2).
+    let shortcut: String
     let symbol: String
     let on: Bool
     var badge = 0
@@ -133,7 +135,7 @@ private struct MacTabButton: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .help(title)
+        .help(Text("\(title)  \(shortcut)"))
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityValue(badge > 0 ? Text("\(badge) bajando") : Text(verbatim: ""))
     }

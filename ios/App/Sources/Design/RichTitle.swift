@@ -50,15 +50,16 @@ struct RatingsRow: View {
     }
 
     @ViewBuilder private var marks: some View {
-        if let imdb, (Double(imdb) ?? 0) > 0 { rating(.imdb, Text(verbatim: imdb)) }
-        if let tmdb, tmdb > 0 { rating(.tmdb, Text(verbatim: "\(Int((tmdb * 10).rounded()))\u{00A0}%")) }
-        if let trakt, trakt > 0 { rating(.trakt, Text(verbatim: "\(TraktRatings.percent(trakt))\u{00A0}%")) }
+        if let imdb, (Double(imdb) ?? 0) > 0 { rating(.imdb, Text(verbatim: imdb)).help(Text("IMDb \(imdb) de 10")) }
+        if let tmdb, tmdb > 0 { rating(.tmdb, Text(verbatim: "\(Int((tmdb * 10).rounded()))\u{00A0}%")).help(Text("TMDB \(Int((tmdb * 10).rounded())) de 100")) }
+        if let trakt, trakt > 0 { rating(.trakt, Text(verbatim: "\(TraktRatings.percent(trakt))\u{00A0}%")).help(Text("Trakt \(TraktRatings.percent(trakt)) de 100")) }
         if let letterboxd, letterboxd > 0 {
             HStack(spacing: DS.Space.s2) {
                 LetterboxdMark().accessibilityHidden(false).accessibilityLabel(Text(verbatim: "Letterboxd"))
                 Text(verbatim: String(format: "%.1f", letterboxd)).font(DS.TextRecipe.label.font).monospacedDigit().foregroundStyle(DS.textMuted)
                     .lineLimit(1).fixedSize()
             }
+            .help(Text("Letterboxd \(String(format: "%.1f", letterboxd)) de 5"))   // FIC-9: con el puntero, qué es cada número
         }
     }
 

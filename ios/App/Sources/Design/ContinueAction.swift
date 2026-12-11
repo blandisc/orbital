@@ -57,6 +57,7 @@ struct ContinueAction: View {
                     VStack(alignment: .leading, spacing: DS.Space.s2) { status(note); asideButton }
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .padding(.top, DS.Space.s1)   // FIC-3: el aviso a ~12 pt del botón (8 del VStack + 4), no pegado a «Ver»
             }
             if let why {
                 why.recipe(.footnote, color: DS.textMuted).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)

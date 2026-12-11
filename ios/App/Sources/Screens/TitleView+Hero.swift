@@ -90,7 +90,7 @@ struct TitleFactsLine: View {
 
     @ViewBuilder private var badge: some View {
         if let certification {
-            QualityBadges(items: [certification]).fixedSize().accessibilityLabel(Text("Clasificación \(certification)"))
+            QualityBadges(items: [certification]).fixedSize().accessibilityLabel(Text("Clasificación \(certification)")).help(Text("Clasificación \(certification)"))
         }
     }
 }

@@ -209,8 +209,14 @@ extension TitleView {
         let left = label.isResume ? Vocabulary.runtimeText(minutes: model.minutesToFinish).map { Text("quedan \($0)") } : nil
         return ContinueAction(title: primaryLabel(label, model), progress: model.resumeFraction, left: left, note: note,
                               version: playVersion(model, languageName: languageName, pending: pending),
-                              play: go, restart: label.isResume ? { [.none, .offline].contains(model.sourceCheck) ? play(model) : start(model, videoID: nil, fromStart: true) } : nil, aside: wantedAside(model),
+                              play: go, restart: label.isResume ? { [.none, .offline].contains(model.sourceCheck) ? play(model) : start(model, videoID: nil, fromStart: true) } : nil, aside: wantedAside(model) ?? premiumAside(model, note: note),
                               why: model.poorFit.map(poorFitReason), tint: artAccent)
+    }
+
+    /// FIC-3 · «Tu cuenta no tiene Premium» dice qué hacer: «Revisar» abre Ajustes (donde está tu cuenta).
+    func premiumAside(_ model: TitleModel, note: Text?) -> (title: Text, symbol: String, action: () -> Void)? {
+        guard note != nil, model.sourceCheck == .none, model.unavailableCause == .noPremium else { return nil }
+        return (Text("Revisar"), "person.crop.circle.badge.exclamationmark", { env.ui.openSettings = true })
     }
 
     /// N5-A · «La de inglés pesa 64 GB y aquí no se ve bien» (o «…viene en AV1…»).

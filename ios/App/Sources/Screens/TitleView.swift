@@ -102,8 +102,9 @@ struct TitleView: View {
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { new in measured { $0.topInset = new } }
         // Lo de arriba que sigue al desplazamiento va aparte (`TitleScrollChrome`): antes cada cuadro del desplazamiento
         // volvía a pintar toda la ficha (capítulos, detalles), y regresar con el gesto se trababa.
+        // FIC-1: en el panel de la Mac la barra es baja y el logo quedaba en ~40×18 pt, ilegible: ahí va el nombre en texto.
         // En el iPad y la Mac la barra de pestañas ocupa ese renglón: el nombre no sube a la barra (se encimaba).
-        .modifier(TitleScrollChrome(topInset: topInset, heroHeight: heroHeight, logo: sizeClass == .regular ? nil : model.logo(shown: titleName(model.title, id: model.metaID, kind: model.kind)),
+        .modifier(TitleScrollChrome(topInset: topInset, heroHeight: heroHeight, logo: sizeClass == .regular || inPanel ? nil : model.logo(shown: titleName(model.title, id: model.metaID, kind: model.kind)),
                                     title: sizeClass == .regular ? "" : model.title,
                                     buttons: (env.services.orbital.isConfigured ? 1 : 0) + (model.metaID.hasPrefix("tt") ? 1 : 0)))
         // El color del arte solo como brillo arriba (el arte manda). iPad y Mac: el fondo de la sala, sin la franja del tono
