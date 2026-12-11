@@ -117,7 +117,7 @@ struct LetterboxdPublicReviews: View {
             DSSectionHead(title: Text("Reseñas"), eyebrow: Text("Lo que dicen en Letterboxd"))
             // `Grid`, no `LazyVGrid`: así las tarjetas de un mismo renglón miden lo mismo (con columnas en la Mac).
             let shown = Array(reviews.prefix(DS.Letterboxd.publicShown)), per = max(columns, 1)
-            Grid(alignment: .topLeading, horizontalSpacing: DS.Space.s2, verticalSpacing: DS.Space.s2) {
+            Grid(alignment: .topLeading, horizontalSpacing: DS.Space.s4, verticalSpacing: DS.Space.s4) {
                 ForEach(Array(stride(from: 0, to: shown.count, by: per)), id: \.self) { first in
                     GridRow {
                         ForEach(shown[first..<min(first + per, shown.count)]) { review($0) }
@@ -133,7 +133,7 @@ struct LetterboxdPublicReviews: View {
     }
 
     private func review(_ r: LetterboxdPublicReview) -> some View {
-        VStack(alignment: .leading, spacing: DS.Space.s1) {
+        VStack(alignment: .leading, spacing: DS.Space.s2) {
             HStack(spacing: DS.Space.s2) {
                 Text(verbatim: r.author).recipe(.label)
                 LetterboxdStars(rating: r.rating)
@@ -146,10 +146,10 @@ struct LetterboxdPublicReviews: View {
                 Button { revealed.insert(r.id) } label: { Label("Tiene spoilers · Leer", systemImage: "eye.slash").recipe(.footnote, color: DS.textMuted) }
                     .buttonStyle(.plain)
             } else {
-                Text(verbatim: r.text).recipe(.footnote, color: DS.textMuted).lineLimit(4)
+                Text(verbatim: r.text).recipe(.footnote, color: DS.text).lineLimit(4)
             }
         }
-        .padding(DS.Space.s2)
+        .padding(DS.Space.s4)   // con aire: con s2 la reseña se veía apretada contra su caja (crítica de la ficha, 10 dic 2026)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .dsCard(.row)
     }

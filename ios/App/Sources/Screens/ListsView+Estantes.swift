@@ -22,16 +22,4 @@ extension ListsView {
         guard let next = s.next else { return reason }
         return Text("T\(next.season) E\(next.episode) · \(reason)")
     }
-
-    /// Las tres portadas de cada tarjeta de una fila, sin repetir las de las tarjetas de antes (`CoverSpread`).
-    static func spread<Key: Hashable>(_ keys: [Key], from items: [Key: [Suggestion]]) -> [Key: [String?]] {
-        let picked = CoverSpread.pick(keys.map { items[$0] ?? [] }, count: DS.Collections.coversPerCard, id: \.imdb)
-        return Dictionary(zip(keys, picked.map { $0.map { Optional($0.poster) } }), uniquingKeysWith: { a, _ in a })
-    }
-
-    /// Sin repetir, en el mismo orden.
-    static func distinct(_ items: [String]) -> [String] {
-        var seen = Set<String>()
-        return items.filter { seen.insert($0).inserted }
-    }
 }

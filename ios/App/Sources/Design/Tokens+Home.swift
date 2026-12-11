@@ -104,7 +104,7 @@ extension DS {
             return max(needed, coverColumns)
         }
         static let coverTiltSlack: CGFloat = 140
-        static let coverClearAt: Double = 0.25, coverBaseVeil: Double = 0.8, coverBaseAt: Double = 0.6
+        static let coverClearAt: Double = 0.25, coverBaseVeil: Double = 0.8, coverMacDim: Double = 0.6, coverBaseAt: Double = 0.6
         /// Cuánto sube el muro (hasta la orilla de la pantalla, detrás del título y la barra: sin corte) y cuánto baja bajo los
         /// círculos; qué tanto se ve hasta arriba y el velo que deja leer el título encima.
         static let coverBleedUp: CGFloat = 900, coverTitleZone: CGFloat = 260, coverBleedDown: CGFloat = 72, coverUnderBar: Double = 0.85, coverTitleVeil: Double = 0.72
@@ -126,7 +126,7 @@ extension DS {
         static let doorTitleNarrowScale: CGFloat = 0.72
         /// Cuántos pósters lleva el abanico de «¿Qué vemos hoy?» (y cuántos de la portada se saltan para no repetirlos).
         static let matchFan = 3
-        /// QV-A (10 dic 2026): la puerta va arriba del muro de la portada, que sube detrás de todo (si no, el mosaico la tapaba).
+        /// «Decide por mí» va arriba del muro de pósters, que sube detrás de todo (si no, el muro la tapaba; 10 dic 2026).
         static let doorLayer: Double = 2
         /// En la Mac, la puerta de «Decide por mí» lleva a la derecha una tira de más carteles que se desvanece hacia el texto
         /// (a lo ancho, la tarjeta quedaba vacía: Fernando, 16 nov 2026, «hay que pulir el decide por mí»).

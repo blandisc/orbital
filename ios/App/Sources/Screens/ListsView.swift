@@ -267,8 +267,7 @@ struct ListsView: View {
         .navigationDestination(item: $demoCollection) { route in CollectionGridView(collections: collections, route: route) }
         .openingTitles(item: $openSaga)
         .task { await collections.model.loadMyList() }
-        .holdsMacFocus()   // sin él, cada fila nueva hacía que la Mac buscara a quién dar el foco (los tirones al bajar)
-        .task { await env.repisa.loadWeekly() }   // «Esta semana» (la tabla, una vez al día)
+        .holdsMacFocus().task { await env.repisa.loadWeekly() }   // Mac: sin tirones al bajar (`holdsMacFocus`) · «Esta semana» (la tabla, una vez al día)
         // El cambio de turno con Explorar abierto (12:00 y 19:00): Temporada, Para hoy y Descubre traen las del turno nuevo sin
         // salir. Fuera de la lista perezosa, para que corra aunque no se vea ninguna de ellas.
         .task(id: env.repisa.turn?.number) {
@@ -302,6 +301,18 @@ struct ListsView: View {
     @ViewBuilder private var popularToday: some View {
         if !catalog.model.popular.isEmpty { PopularTodayShelf(items: catalog.model.popular).id("popular-today") }   // `-demo-shelf popular-today`
         ComingSoonShelf().id("coming-soon")   // EN5: lo que llega pronto, con «Avísame»
+    }
+
+    /// Las tres portadas de cada tarjeta de una fila, sin repetir las de las tarjetas de antes (`CoverSpread`).
+    private static func spread<Key: Hashable>(_ keys: [Key], from items: [Key: [Suggestion]]) -> [Key: [String?]] {
+        let picked = CoverSpread.pick(keys.map { items[$0] ?? [] }, count: DS.Collections.coversPerCard, id: \.imdb)
+        return Dictionary(zip(keys, picked.map { $0.map { Optional($0.poster) } }), uniquingKeysWith: { a, _ in a })
+    }
+
+    /// Sin repetir, en el mismo orden.
+    private static func distinct(_ items: [String]) -> [String] {
+        var seen = Set<String>()
+        return items.filter { seen.insert($0).inserted }
     }
 
     /// Plataformas, colecciones, premios, años, «Lo que ves» y tus listas: lo de abajo de la portada y lo general. Sin caja

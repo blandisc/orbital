@@ -106,14 +106,14 @@ struct TitleView: View {
         .modifier(TitleScrollChrome(topInset: topInset, heroHeight: heroHeight, logo: sizeClass == .regular ? nil : model.logo(shown: titleName(model.title, id: model.metaID, kind: model.kind)),
                                     title: sizeClass == .regular ? "" : model.title,
                                     buttons: (env.services.orbital.isConfigured ? 1 : 0) + (model.metaID.hasPrefix("tt") ? 1 : 0)))
-        // El color del arte solo como un brillo arriba (antes toda la ficha se lavaba de ese tono): el arte manda. En el iPad y
-        // la Mac, el fondo de la sala, el mismo que hay bajo el arte: lo que sube bajo la barra se desvanece hacia él, sin la
-        // franja del tono que cortaba el arte (AR1, 13 nov 2026).
+        // El color del arte solo como brillo arriba (el arte manda). iPad y Mac: el fondo de la sala, sin la franja del tono
+        // que cortaba el arte (AR1, 13 nov 2026).
         .background { if sizeClass == .regular { DS.backdropDeep.ignoresSafeArea() } else { Backdrop(tint: tint.colors) } }
         // iPad y Mac (FE1): siempre oscura, como la sala de la TV; el arte no se corta contra un fondo claro.
         .environment(\.colorScheme, sizeClass == .regular ? .dark : scheme)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)     // el arte llega hasta arriba y la barra flota encima
+        .scrollEdgeEffectStyle(inPanel ? .hard : .soft, for: .top)   // panel de la Mac: al bajar, los datos ya no se transparentan tras la barra
         .toolbar { topBar(model) }
         // Teclado y barra de menús (iPad, Mac): ⌘↩ ver, ⌘D guardar, ⌥⌘V versión (`AppCommands`).
         .focusedSceneValue(\.titleCommands, TitleCommands(kind: model.kind, metaID: model.metaID,
@@ -399,9 +399,7 @@ struct TitleView: View {
     /// Ancho / alto del arte: el de siempre si cabe; si no, más ancho (más bajito) hasta que las acciones queden sobre la
     /// barra de pestañas. Antes de medir, la proporción fija de los teléfonos bajitos.
     var heroAspect: CGFloat {
-        // En el panel de la Mac el arte es ancho y se queda ancho (`keepsWide`): con el alto de llenar la pantalla quedaba un
-        // hueco vacío de ~280 entre el arte y el título (10 dic 2026). Ahí mide lo que mide el arte.
-        if inPanel { return DS.Poster.stillAspect }
+        if inPanel { return DS.Poster.stillAspect }   // panel de la Mac: el arte ancho mide lo suyo (sin hueco bajo él, 10 dic 2026)
         let fallback = WindowMetrics.size.height < DS.TitleAction.shortScreen ? DS.TitleAction.heroAspectShort : DS.TitleAction.heroAspect
         guard contentWidth > 0, belowHero > 0 else { return fallback }
         let padding = scheme == .dark ? 0 : DS.Space.s4
@@ -593,6 +591,15 @@ struct TitleView: View {
 
 }
 
+/// Cierra la pantalla cuando `closing` se vuelve verdadero; aparte, solo esta pieza lee `dismiss` (cambia al navegar, V9).
+private struct DismissWhen: ViewModifier {
+    let closing: Bool
+    @Environment(\.dismiss) private var dismiss
+    func body(content: Content) -> some View {
+        content.onChange(of: closing) { _, close in if close { dismiss() } }
+    }
+}
+
 /// Lo de Real-Debrid que la ficha sigue: «Así funciona» la primera vez que aparece «Pedir a la nube», y volver a buscar la
 /// versión cuando un pedido cambia de estado. Aparte para que solo esta pieza lea el pedido (que depende de las versiones).
 private struct TitleDebridFollow: ViewModifier {
@@ -602,5 +609,17 @@ private struct TitleDebridFollow: ViewModifier {
         content
             .debridFlowIntro(when: model.debridOffer != nil && model.debridRequest == nil)
             .onChange(of: model.debridRequest?.state) { _, _ in reload() }
+    }
+}
+
+/// Lo de adentro de la ficha en su propia vista: SwiftUI lo arma en su turno y no dentro del cuerpo de `TitleView`, que es
+/// grande y se copia en cada cierre (ver `framed`).
+private struct TitleLayoutHost: View {
+    let make: () -> AnyView
+    var body: some View {
+        #if MAC_DRIVE
+        let _ = MacDrive.body("host")
+        #endif
+        make()
     }
 }

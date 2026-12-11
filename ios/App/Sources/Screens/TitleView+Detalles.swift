@@ -26,7 +26,7 @@ extension TitleView {
         if DS.Fold.splits {
             FoldHalves(splits: true, alignment: .top) { yours(model) } trailing: { reviews(model) }
         } else {
-            VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) { yours(model); reviews(model) }
+            VStack(alignment: .leading, spacing: DS.Layout.betweenSections) { yours(model); reviews(model) }   // FC-2: las reseñas, su propia sección
                 .frame(maxWidth: DS.TitleAction.wideReading, alignment: .leading)
         }
     }

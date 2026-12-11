@@ -273,7 +273,12 @@ struct MacSearchField: View {
                 .textFieldStyle(.plain).font(DS.Mac.searchFieldText.font).foregroundStyle(DS.text)
                 .focused(focused).submitLabel(.search).autocorrectionDisabled()
             if !text.isEmpty {
-                DSIconButton(symbol: DS.Symbol.remove, label: "Borrar la búsqueda", size: .regular) { text = "" }
+                // El de los campos de la Mac: gris y callado (el círculo blanco pesaba más que lo que escribes; 10 dic 2026).
+                Button { text = "" } label: {
+                    Image(systemName: "xmark.circle.fill").font(DS.Mac.searchFieldText.font).foregroundStyle(DS.textMuted)
+                        .frame(minWidth: DS.Size.touchTarget, minHeight: DS.Size.touchTarget).contentShape(Rectangle())   // OI-1: se atina con el dedo
+                }
+                    .buttonStyle(.plain).help(Text("Borrar la búsqueda")).accessibilityLabel(Text("Borrar la búsqueda"))
             }
         }
         .padding(.horizontal, DS.Space.s6)

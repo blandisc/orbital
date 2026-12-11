@@ -355,11 +355,13 @@ struct MosaicCover: View {
     /// Un velo bajo el título y la chapa, para que se lean sobre cualquier póster; sigue de largo bajo los círculos.
     private var veil: some View {
         let up = DS.ParaTiB.coverBleedUp, total = up + DS.ParaTiB.coverHeight + DS.ParaTiB.coverBleedDown
+        // En la Mac el muro es enorme: a toda luz gritaba tanto como lo que se toca (crítica de Explorar, 10 dic 2026).
+        let middle = ThisDevice.isMac ? DS.bg.opacity(DS.ParaTiB.coverMacDim) : .clear
         return LinearGradient(stops: [
             .init(color: DS.bg.opacity(DS.ParaTiB.coverTitleVeil), location: 0),   // el título grande se lee encima
             .init(color: DS.bg.opacity(DS.ParaTiB.coverTitleVeil), location: (up - DS.ParaTiB.coverTitleZone) / total),
-            .init(color: .clear, location: up / total),
-            .init(color: .clear, location: (up + DS.ParaTiB.coverHeight * DS.ParaTiB.coverClearAt) / total),
+            .init(color: middle, location: up / total),
+            .init(color: middle, location: (up + DS.ParaTiB.coverHeight * DS.ParaTiB.coverClearAt) / total),
             .init(color: DS.bg.opacity(DS.ParaTiB.coverBaseVeil), location: (up + DS.ParaTiB.coverHeight) / total),
             .init(color: DS.bg.opacity(DS.ParaTiB.coverBaseVeil), location: 1),
         ], startPoint: .top, endPoint: .bottom)
