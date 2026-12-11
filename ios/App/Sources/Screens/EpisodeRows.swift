@@ -106,9 +106,17 @@ struct EpisodeRowView: View {
                     }
                     .frame(width: DS.Poster.episodeThumbWidth, height: DS.Poster.episodeThumbWidth / DS.Poster.stillAspect).clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous))
                     VStack(alignment: .leading, spacing: DS.Space.s1) {
-                        (row.hasTitle ? Text("\(row.number) · \(row.title)") : Text("Episodio \(row.number)")).font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text).lineLimit(2)
-                        if let code = row.foreignLanguage { DSLanguageMark(code: code, uiLanguage: uiLanguage) }   // R4: el idioma colado
-                        if hasStatus { status.font(inProgress ? DS.TextRecipe.badge.font : DS.TextRecipe.caption.font).foregroundStyle(inProgress ? ink : DS.textMuted) }
+                        // D2-B (Fer, 11 dic 2026): el título en un renglón y el idioma y lo que falta en una sola línea, así todas
+                        // las filas tienen el mismo alto.
+                        (row.hasTitle ? Text("\(row.number) · \(row.title)") : Text("Episodio \(row.number)")).font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text)
+                            .lineLimit(1).minimumScaleFactor(DS.Size.titleShrink)
+                        if row.foreignLanguage != nil || hasStatus {
+                            HStack(spacing: DS.Space.s1) {
+                                if let code = row.foreignLanguage { DSLanguageMark(code: code, uiLanguage: uiLanguage) }   // R4: el idioma colado
+                                if row.foreignLanguage != nil, hasStatus { Text(verbatim: "·").recipe(.caption, color: DS.textMuted).accessibilityHidden(true) }
+                                if hasStatus { status.font(inProgress ? DS.TextRecipe.badge.font : DS.TextRecipe.caption.font).foregroundStyle(inProgress ? ink : DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.titleShrink) }
+                            }
+                        }
                         if !row.overview.isEmpty { Text(row.overview).font(DS.TextRecipe.caption.font).foregroundStyle(DS.textFaint).lineLimit(2) }
                     }
                     Spacer(minLength: 0)

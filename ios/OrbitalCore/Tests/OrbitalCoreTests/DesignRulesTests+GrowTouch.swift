@@ -36,3 +36,15 @@ extension DesignRulesTests {
         XCTAssertTrue(c.contains(".minimumScaleFactor(DS.ParaTiB.seasonNameShrink)"))
     }
 }
+
+extension DesignRulesTests {
+    /// D2-B y D5-B (Fer, 11 dic 2026): las filas de episodio del mismo alto (título en un renglón; idioma y lo que falta en una
+    /// línea) y «Próximas temporadas» como subsección con su porqué.
+    func testEpisodeRowsKeepOneHeightAndUpcomingSeasonsIsASubsection() throws {
+        let screens = try sources(["Screens"])
+        let rows = try XCTUnwrap(screens.first { $0.name == "EpisodeRows.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(rows.contains("if row.foreignLanguage != nil, hasStatus { Text(verbatim: \"·\")"), "idioma · lo que falta, en una línea")
+        let lists = try XCTUnwrap(screens.first { $0.name == "ListsView.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(lists.contains("DSSectionHead(title: Text(\"Próximas temporadas\"), eyebrow: Text(\"Lo que viene\"))"))
+    }
+}

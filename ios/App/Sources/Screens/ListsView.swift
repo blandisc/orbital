@@ -476,7 +476,7 @@ struct ListsView: View {
                 .accessibilityIdentifier("season-now")
                 .task { await collections.model.loadSeason(now.season.slug) }
             }
-            DSSectionHead(title: Text("Próximas temporadas")).padding(.horizontal, DS.Space.gutter)
+            DSSectionHead(title: Text("Próximas temporadas"), eyebrow: Text("Lo que viene")).padding(.horizontal, DS.Space.gutter)   // D5-B (Fer, 11 dic 2026): subsección de «Temporadas», con su porqué
                 .padding(.top, DS.Space.s2)
             // Una línea de tiempo (Fernando, 31 oct 2026, decisión 7A): un punto por temporada con cuánto falta, la línea las une.
             let lastSlug = countdown.last?.season.slug
