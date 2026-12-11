@@ -296,6 +296,26 @@ def ensure_streams(name: str = "orbital.log") -> Path | None:
     return path
 
 
+_crash_file = None  # abierto mientras vive Orbital: faulthandler escribe ahí al caer
+
+
+def _crash_trace(log_path) -> None:
+    """Una caída de Windows (memoria dañada, 0xC0000374: el 1 y el 11 dic 2026) no deja nada en orbital.log. Con faulthandler,
+    al caer queda en caidas.log, junto al registro, en qué iba cada hilo; así se sabe qué pieza fue la próxima vez."""
+    global _crash_file
+    import faulthandler
+    from pathlib import Path
+    try:
+        folder = Path(log_path).parent if log_path else None
+        if folder is None:
+            return
+        folder.mkdir(parents=True, exist_ok=True)
+        _crash_file = open(folder / "caidas.log", "a", encoding="utf-8")  # noqa: SIM115 - vive lo que vive Orbital
+        faulthandler.enable(_crash_file, all_threads=True)
+    except OSError:
+        log.info("No pude preparar caidas.log", exc_info=True)
+
+
 def main(argv: list[str] | None = None) -> None:
     from . import supervisor
 
@@ -336,6 +356,7 @@ def main(argv: list[str] | None = None) -> None:
     # Un hilo que truena queda en el registro con su hora y su nombre (sin esto, un traceback suelto en orbital.log).
     threading.excepthook = lambda a: log.error("El hilo «%s» tronó", a.thread.name if a.thread else "?",
                                                exc_info=(a.exc_type, a.exc_value, a.exc_traceback))
+    _crash_trace(log_path)
     config = load_config(args.config)
     log.info("Configuración: %s", config.source)
     from .runtime import log_paths, single_instance
