@@ -48,6 +48,7 @@ export function createServerEvents({ state, ui, openSearch, openTitle, goToSecti
       });
     },
     "launch-ready": (event) => ui.launch.reveal(),
+    "from-phone": (event) => ui.arrival.show({ title: String(event.title || ""), poster: event.poster || null }), // PA-1
     // Xenia cambia de programa (Black Ops II: campaña ↔ Zombies): su pantalla de carga mientras se relanza
     switching: (event) => {
       ui.launch.show(findItem(event.id) || { title: event.title }, event.detail || "");
