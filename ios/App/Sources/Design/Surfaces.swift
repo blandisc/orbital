@@ -319,3 +319,11 @@ private struct RowEdgeClip: ViewModifier {
         return max(geo.trail, DS.Space.gutter - (WindowMetrics.column.width - span.range.upperBound), 0)
     }
 }
+
+extension View {
+    /// Crece la zona que se atina (un margen de `DS.Space.s4` alrededor) sin mover el dibujo: para íconos chicos de los
+    /// encabezados que se tocan con el dedo (11 dic 2026: tres pantallas lo armaban a mano).
+    func dsGrowTouch() -> some View {
+        padding(DS.Space.s4).contentShape(Rectangle()).padding(-DS.Space.s4)
+    }
+}

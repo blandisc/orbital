@@ -54,7 +54,7 @@ struct GamePause<Moments: View, Extras: View>: View {
         }
         // Sin ✕ (Fer, 11 dic 2026: «que tenga comportamiento de tarjeta»): se cierra bajando la tarjeta, tocando el juego o
         // con Esc; VoiceOver, con la barrita.
-        .background { Button("Cerrar y seguir jugando", action: resume).keyboardShortcut(.cancelAction).hidden() }
+        .background { Button("Cerrar y seguir jugando", action: resume).shownKeyboardShortcut(.cancelAction).hidden() }
     }
 
     /// Lo que haces 9 de cada 10 veces, grande y arriba.

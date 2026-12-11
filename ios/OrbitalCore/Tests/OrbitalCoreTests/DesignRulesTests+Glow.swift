@@ -7,7 +7,7 @@ extension DesignRulesTests {
     func testFloatingGlowsFadeBeforeTheirEdge() throws {
         let allowed: Set<String> = [
             "Backdrop.swift", "SimpsonsRoulette.swift",   // toda la pantalla
-            "PlatformFan.swift", "LessonScenes+TV.swift", "BrandGuideWin.swift",   // dentro de su tarjeta, de un círculo o de una máscara
+            "PlatformFan.swift", "LessonScenes+TV.swift", "BrandGuideWin.swift", "GamePause.swift",   // dentro de su tarjeta, de un círculo o de una máscara
         ]
         var offenders: [String] = []
         for source in try sources(["Design", "Screens"]) where !allowed.contains(source.name) {

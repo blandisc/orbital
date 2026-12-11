@@ -18,6 +18,7 @@ struct GameInsideView: View {
     let exit: (GameExit) -> Void
     @Binding var paused: Bool
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(AppEnvironment.self) private var env
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var leaving = false
@@ -164,7 +165,8 @@ struct GameInsideView: View {
         .appSheet(isPresented: $showsCheats) { if let cheats { GameCheatsSettings(model: cheats) } }
         .appSheet(isPresented: $showsSkins) { if let skins { GameSkinsSettings(model: skins) } }
         .fullScreenCover(isPresented: $arranging) {
-            if let skins { GameButtonsEditor(model: skins, landscape: WindowMetrics.column.width > WindowMetrics.column.height) }
+            Group { if let skins { GameButtonsEditor(model: skins, landscape: WindowMetrics.column.width > WindowMetrics.column.height) } }
+                .environment(env).duoBars()   // en la Mac la cubierta no hereda el entorno a tiempo (DesignRulesTests+Covers)
         }
         .appSheet(isPresented: $showsMoments) {
             GameMomentsGallery(title: game.title, moments: gameMoments, open: { m in showsMoments = false; loadMoment(m) },

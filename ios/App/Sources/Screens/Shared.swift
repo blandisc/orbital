@@ -22,7 +22,7 @@ struct HeaderTrailing: View {
             if let openRemote {
                 Button { openRemote() } label: {
                     Image(systemName: "av.remote").font(DS.TextRecipe.section.font)
-                        .padding(DS.Space.s4).contentShape(Rectangle()).padding(-DS.Space.s4)   // ds-exception: crece el toque, no el dibujo (como en Inicio)
+                        .dsGrowTouch()
                 }
                 .accessibilityLabel(Text("Control de tu Orbital"))
             }

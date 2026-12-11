@@ -95,7 +95,7 @@ struct HomeHeader: View {
                 // OI-1: el aire de la cápsula alrededor del ícono también es el botón (sin mover el dibujo), para atinarle con el dedo.
                 Button(action: remote) {
                     Image(systemName: "av.remote").font(DS.TextRecipe.section.font)   // como el menú de Explorar en su cápsula: cabe con aire (23 nov 2026)
-                        .padding(DS.Space.s4).contentShape(Rectangle()).padding(-DS.Space.s4)   // ds-exception: crece el toque, no el dibujo
+                        .dsGrowTouch()
                 }
                     .accessibilityLabel(Text("Control de tu Orbital")).accessibilityIdentifier("home-remote")
                     .opacity(kindOpen ? 0 : 1)

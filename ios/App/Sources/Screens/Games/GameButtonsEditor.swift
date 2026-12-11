@@ -28,16 +28,16 @@ struct GameButtonsEditor: View {
                 } else if let problem {
                     DSEmptyState(symbol: "gamecontroller", title: Text("No se puede acomodar"), message: Text(problem))
                 } else {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                    DSLoadingState().frame(maxHeight: .infinity)
                 }
             }
             .padding(DS.Space.gutter)
             .background(DS.video.ignoresSafeArea())
-            .dsInlineTitle("Acomodar botones")
+            .dsNavigationTitle("Acomodar botones").navigationBarTitleDisplayMode(.inline)   // hoja con «Cancelar»: al centro
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    if saving { ProgressView().accessibilityLabel(Text("Guardando")) } else {   // se ve mientras redibuja la piel
+                    if saving { DSSpinner().accessibilityLabel(Text("Guardando")) } else {   // se ve mientras redibuja la piel
                         Button("Guardar") { save() }.disabled(postura == nil || postura == original || live != nil)
                             .accessibilityIdentifier("buttons-save")
                     }
@@ -73,8 +73,8 @@ struct GameButtonsEditor: View {
             let scale = min(box.size.width / p.tamano.width, box.size.height / p.tamano.height)
             let size = CGSize(width: p.tamano.width * scale, height: p.tamano.height * scale)
             ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous).fill(DS.surface)
-                ForEach(Array(p.juego.enumerated()), id: \.offset) { _, r in
+                Color.clear.dsCard(.card, fill: DS.surface)
+                ForEach(p.juego, id: \.debugDescription) { r in
                     RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous).fill(DS.fill)
                         .overlay(Text("Juego").recipe(.caption, color: DS.textMuted))
                         .frame(width: r.width * scale, height: r.height * scale)

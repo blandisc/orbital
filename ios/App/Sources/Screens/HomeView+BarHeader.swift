@@ -26,7 +26,7 @@ extension HomeView {
                 if showsRemote {
                     Button { openRemote?() } label: {
                         Image(systemName: "av.remote").font(DS.TextRecipe.section.font)
-                            .padding(DS.Space.s4).contentShape(Rectangle()).padding(-DS.Space.s4)   // ds-exception: crece el toque, no el dibujo (como en HomeHeader)
+                            .dsGrowTouch()
                     }
                         .accessibilityLabel(Text("Control de tu Orbital")).accessibilityIdentifier("home-remote")
                 }
