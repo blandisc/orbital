@@ -227,6 +227,7 @@ class _State(PlayerScreen):
     on_detached: Any
     on_episode: Any
     on_failed: Any
+    on_slow: Any
     on_finished: Any
     on_idle: Any
     on_language: Any

@@ -58,6 +58,7 @@ class _Playback(_Progress):
         p.on_scrobble = self.scrobbler.event
         p.on_channel = self._channel_seen
         p.on_failed = self._source_failed
+        p.on_slow = self._source_slow  # SL-1: una versión que se traba seguido
         p.next_provider = self._next_up
         p.still_provider = self._episode_still
         p.sources_provider = self._player_sources
@@ -355,6 +356,27 @@ class _Playback(_Progress):
         prefs, subtitles = self.asked_language(meta)  # el audio y los subtítulos que esta serie recuerda (o los de esta vez)
         return self.player.load(url, title, meta, start=start, message=message, subtitles=subtitles, audio=prefs.audio,
                                 fallback_subs=self._fallback_subs(kind, video_id, subtitles))
+
+    def _source_slow(self, meta: dict, position: float) -> bool:
+        """SL-1 (11 dic 2026): esta versión se traba seguido. Otra en tu mismo idioma (por lenta nunca se cambia de idioma),
+        en el mismo segundo; si no hay, se queda la que va y el reproductor lo dice. True si se cambió."""
+        if meta.get("source") is None or meta.get("clip"):
+            return False
+        tried = set(meta.get("tried") or [meta["source"]])
+        prefs = self.asked_language(meta)[0]
+        try:
+            found = [s for s in self.stream_sources(meta["kind"], meta["video_id"], prefs)
+                     if s.index not in tried and prefs.audio in s.languages]
+        except videos.SourcesError:
+            return False
+        source = fallback_source(found, prefs.audio, self.native_player)
+        if source is None:
+            log.info("%s va lenta y no hay otra versión en %s", meta.get("title") or "esto", prefs.audio)
+            return False
+        log.info("%s va lenta: cambio a %s", meta.get("title") or "esto", source_label(source))
+        return bool(self._load_in_player(meta["kind"], meta["meta_id"], meta["video_id"], meta.get("title") or "", source,
+                                         start=position, message=f"Iba lenta · cambié a {source_label(source)}",
+                                         tried=sorted(tried | {source.index}), asked=meta.get("asked")))
 
     def _source_failed(self, meta: dict, position: float, alive: bool) -> bool:
         """Una fuente no arrancó o se cortó: la siguiente mejor, en el mismo punto. True si se intenta."""

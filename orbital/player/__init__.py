@@ -155,6 +155,7 @@ class OrbitalPlayer(_Tracks):
         self.on_scrobble = None  # (acción, meta, posición, duración): «start» | «pause» | «stop» para Trakt; nunca de TV en vivo
         self.on_channel = None  # (meta, posición, duración, segundos vistos, terminado): un episodio de un canal de Orbital (V2)
         self.on_failed = None  # (meta, posición, sigue_abierto) -> True si se intenta con otra fuente
+        self.on_slow = None  # SL-1: (meta, posición) -> True si se cambió a otra versión más rápida
         self.next_provider = None  # (meta) -> {"label", "title", "play"} | None
         self.sources_provider = None  # (meta) -> [{"id", "label", "current"}]
         self.logo_provider = None  # (meta) -> PNG del logo del título (en pausa, el título estilizado) | None

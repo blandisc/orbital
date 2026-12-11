@@ -40,6 +40,7 @@ from ..playback import (  # noqa: F401 - el resto de Orbital y las pruebas las p
     SAVE_EVERY,
     SCROBBLE_SEEK,
     SKIP_VISIBLE,
+    SLOW_WINDOW,
     STARTUP_TIMEOUT,
     STILL_WATCHING_AFTER,
     TOUCH_BINDINGS,
@@ -61,6 +62,7 @@ from ..playback import (  # noqa: F401 - el resto de Orbital y las pruebas las p
     seek_step,
     stream_url,
     subtitle_options,
+    too_slow,
     track_properties,
     wrong_audio,
 )
@@ -345,6 +347,23 @@ class _Lifecycle(_Pip):
             segment.waits += 1
             segment.waited += lasted
         speed = self.mpv.get("cache-speed")
+        mbps = speed * 8 / 1e6 if isinstance(speed, (int, float)) and math.isfinite(speed) else None
         log.info("Esperó al búfer %.1f s en %s (min %s): por delante %s s, bajando a %s Mbps", lasted,
                  segment.title if segment else "?", int(segment.position // 60) if segment else "?",
-                 _num(self.mpv.get("demuxer-cache-duration")), _num(speed * 8 / 1e6) if isinstance(speed, (int, float)) else "?")
+                 _num(self.mpv.get("demuxer-cache-duration")), _num(mbps) if mbps is not None else "?")
+        if segment is not None:
+            self._maybe_too_slow(segment, mbps)
+
+    def _maybe_too_slow(self, segment: Segment, mbps: float | None) -> None:
+        """SL-1: una versión que se traba seguido se cambia sola por otra (en su hilo: buscar versiones es internet)."""
+        now = time.monotonic()
+        segment.slow_waits.append(now)
+        handler = self.on_slow
+        if segment.slow_switched or segment.live or segment.meta.get("clip") or segment.meta.get("synthetic") or handler is None \
+                or not too_slow(segment.slow_waits, now, mbps):
+            return
+        segment.slow_switched = True
+        log.info("%s va lenta (%d esperas en %d s, %s Mbps): pruebo otra versión", segment.title, len(segment.slow_waits),
+                 int(SLOW_WINDOW), _num(mbps))
+        self.toast("Esta versión va lenta · busco otra más rápida…", 5)
+        self._in_background(handler, segment.meta, segment.position, failed="No encontré otra versión más rápida · Y › Versión")

@@ -363,3 +363,21 @@ def test_spanish_audio_goes_without_subtitles_and_english_with_english_ones():
     p.follow_audio()
     assert sids(mpv)[-1] == "no"  # a español: sin subtítulos
     assert "--subs-with-matching-audio=yes" in player.build_command("mpv.exe", "u", "t", audio="en", subtitles="en")
+
+
+def test_a_version_that_keeps_stalling_is_swapped_once():
+    """SL-1 (Fernando, 11 dic 2026: «se está trabando el video»; «Ted» esperó al búfer 10 veces a 0,2–0,8 Mbps): tres esperas
+    en dos minutos bajando a menos de 2 Mbps cambian a otra versión, una sola vez por video; con buena velocidad, no."""
+    from orbital.playback import too_slow
+    assert too_slow([0, 30, 60], 61, 0.5)
+    assert not too_slow([0, 30, 60], 61, 8.0)  # internet bueno: solo se llenaba el búfer
+    assert not too_slow([0, 200], 201, 0.5)  # dos esperas lejos una de otra
+    p, mpv, _ = trial_player()
+    seg = player.Segment({"meta_id": "tt1", "video_id": "tt1", "source": 3, "kind": "series"}, "Ted", "u")
+    asked = []
+    p.on_slow = lambda meta, pos: asked.append((meta["source"], pos)) or True
+    p._in_background = lambda fn, *args, failed: fn(*args)
+    seg.position = 1560.0
+    for _ in range(5):
+        p._maybe_too_slow(seg, 0.4)
+    assert asked == [(3, 1560.0)] and seg.slow_switched
