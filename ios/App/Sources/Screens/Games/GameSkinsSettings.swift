@@ -108,9 +108,7 @@ import UniformTypeIdentifiers
             let console = console
             // Descomprimir, redibujar y volver a comprimir tarda: fuera de la pantalla, que mientras muestra «Guardando» (antes
             // se congelaba sin decir nada; 11 dic 2026).
-            try await Task.detached(priority: .userInitiated) {
-                try PielAcomodada.guardar(origen: source, dibujo: dibujo, postura: postura, en: target, nombre: "Tuya", identificador: "mx.iracheta.orbital.piel.tuya.\(console)")
-            }.value
+            try await Self.guardarFuera(origen: source, dibujo: dibujo, postura: postura, en: target, consola: console)
         } catch let falla as PielAcomodada.Falla {
             return Self.text(falla)
         } catch {
@@ -120,6 +118,13 @@ import UniformTypeIdentifiers
         reload()
         choose(skins.first { $0.file == target })
         return problem
+    }
+
+    /// Fuera del hilo principal (`@concurrent`: sin tarea suelta que nadie cancela).
+    @concurrent nonisolated private static func guardarFuera(origen: URL, dibujo: URL?, postura: PielAcomodada.Postura, en salida: URL,
+                                                             consola: String) async throws {
+        try PielAcomodada.guardar(origen: origen, dibujo: dibujo, postura: postura, en: salida, nombre: "Tuya",
+                                  identificador: "mx.iracheta.orbital.piel.tuya.\(consola)")
     }
 
     /// Regresa los botones a como venían: quita tu piel acomodada y pone la de Orbital.

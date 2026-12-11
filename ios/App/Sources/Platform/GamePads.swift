@@ -104,6 +104,6 @@ final class GamePads {
         guard let light = playerOne?.light else { return }
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         (color ?? UIColor(DS.accent)).getRed(&r, green: &g, blue: &b, alpha: &a)
-        light.color = GCColor(red: Float(r), green: Float(g), blue: Float(b))
+        light.color = GCColor(red: Float(r), green: Float(g), blue: Float(b))   // ds-exception: la luz del mando toma el color del arte (o el acento)
     }
 }

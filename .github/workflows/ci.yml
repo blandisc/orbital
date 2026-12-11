@@ -120,6 +120,25 @@ jobs:
           sudo xcode-select -s "$app"
           xcodebuild -version
 
+      - name: Pieles de Orbital para las pruebas del editor de botones
+        # `ios/Vendor` no va a git (lo arma motor-delta.sh en la Mac). Las pruebas de «Acomodar botones» (PielAcomodadaTests)
+        # leen la piel de Orbital y la estándar de cada núcleo, así que aquí se arman igual que allá, solo esas (11 dic 2026).
+        run: |
+          set -euo pipefail
+          T="$RUNNER_TEMP/delta"; V=ios/Vendor/motores/delta/iphoneos; PIEL=ios/Engines/OrbitalDeltaMotor/Piel
+          git clone -q --depth 1 https://github.com/rileytestut/GBADeltaCore "$T/GBADeltaCore"
+          git clone -q --depth 1 https://github.com/rileytestut/MelonDSDeltaCore "$T/MelonDSDeltaCore"
+          git -C "$T/MelonDSDeltaCore" lfs pull --include "MelonDSDeltaCore/Controller Skin/Standard.deltaskin"
+          mkdir -p "$V/OrbitalDeltaMotor.framework" "$V/GBADeltaCore.framework" "$V/MelonDSDeltaCore.framework"
+          cp "$T/GBADeltaCore/GBADeltaCore/Controller Skin/Standard.deltaskin" "$V/GBADeltaCore.framework/"
+          for par in GBA:gba MelonDS:nds; do
+            nucleo=${par%%:*}; consola=${par##*:}
+            cat "$PIEL/vidrio.swift" "$PIEL/piel-dibujo.swift" "$PIEL/hacer-piel.swift" | xcrun swift - \
+              "$T/${nucleo}DeltaCore/${nucleo}DeltaCore/Controller Skin/Standard.deltaskin" "$V/OrbitalDeltaMotor.framework/Orbital-$consola.deltaskin" "$consola"
+          done
+          # Como en motor-delta.sh: en el motor, la estándar del DS es la de Orbital.
+          cp "$V/OrbitalDeltaMotor.framework/Orbital-nds.deltaskin" "$V/MelonDSDeltaCore.framework/Standard.deltaskin"
+
       - name: Pruebas del paquete y del sistema de diseño del iPhone
         working-directory: ios/OrbitalCore
         # Si algo se cuelga, se ve cuál: la salida va línea por línea (antes salía en bloques y el registro se cortaba

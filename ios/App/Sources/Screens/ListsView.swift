@@ -14,7 +14,7 @@ struct ListsView: View {
     @Environment(AppEnvironment.self) private var env
     /// Premios, tus listas de Trakt, los años y Lo que ves.
     /// Uno para toda la app: cambiar entre mosaico y listas ya no lo vuelve a pedir todo (Mi lista, años, estudios).
-    @State private var collections = ModelObserver(AppEnvironment.shared.collections)
+    @State var collections = ModelObserver(AppEnvironment.shared.collections)   // sin private: lo lee ListsView+Estantes
     /// «Lo más popular hoy» (el Top 10 de Trakt): el mismo catálogo de toda la app, que se pide al abrirla (RootView); aquí
     /// solo se lee, sin otra petición.
     @State private var catalog = ModelObserver(AppEnvironment.shared.catalog)
@@ -552,20 +552,6 @@ struct ListsView: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("genre-\(genre.slug)")
                 .task { await collections.model.loadGenre(genre.slug) }
-            }
-        }
-    }
-
-    /// Por año: cada año con cuatro de sus películas (las premiadas, y si faltan, lo más popular).
-    private var yearsSection: some View {
-        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-            DSChapterHead(label: Text("Años"), symbol: CollectionSection.years.symbol)
-            CenteredCarousel(items: collections.model.years, id: \.self, cardWidth: DS.Collections.yearWidth) { year in
-                NavigationLink(value: CollectionRoute(kind: .year, id: String(year))) {
-                    YearCard(year: year, posters: collections.model.yearPosters[year] ?? [])
-                }
-                .buttonStyle(.plain)
-                .task { await collections.model.loadYearPosters(year) }
             }
         }
     }

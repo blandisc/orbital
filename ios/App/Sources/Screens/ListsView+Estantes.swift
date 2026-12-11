@@ -22,4 +22,18 @@ extension ListsView {
         guard let next = s.next else { return reason }
         return Text("T\(next.season) E\(next.episode) · \(reason)")
     }
+
+    /// Por año: cada año con cuatro de sus películas (las premiadas, y si faltan, lo más popular).
+    var yearsSection: some View {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+            DSChapterHead(label: Text("Años"), symbol: CollectionSection.years.symbol)
+            CenteredCarousel(items: collections.model.years, id: \.self, cardWidth: DS.Collections.yearWidth) { year in
+                NavigationLink(value: CollectionRoute(kind: .year, id: String(year))) {
+                    YearCard(year: year, posters: collections.model.yearPosters[year] ?? [])
+                }
+                .buttonStyle(.plain)
+                .task { await collections.model.loadYearPosters(year) }
+            }
+        }
+    }
 }

@@ -268,6 +268,14 @@ struct GameInsideView: View {
         }
     }
 
+    /// Comprime y escribe la foto del momento fuera del hilo principal (`@concurrent`: sin tarea suelta que nadie cancela).
+    @concurrent nonisolated private static func escribirFoto(_ shot: UIImage, calidad: CGFloat, en photo: URL, log: Logger) async -> Bool {
+        guard let jpg = shot.jpegData(compressionQuality: calidad) else { return false }
+        do { try jpg.write(to: photo, options: .atomic); return true } catch {
+            log.error("Juego dentro: sin foto del momento (\(error.localizedDescription, privacy: .public))"); return false
+        }
+    }
+
     private func saveMoment() {
         let wasFull = InsideStates.full(moments)
         let name = InsideStates.name(at: .now)
@@ -278,13 +286,7 @@ struct GameInsideView: View {
             let photo = state.deletingPathExtension().appendingPathExtension("jpg")
             let quality = DS.Games.momentQuality, log = Self.log
             Task {
-                let written = await Task.detached(priority: .utility) { () -> Bool in
-                    guard let jpg = shot.jpegData(compressionQuality: quality) else { return false }
-                    do { try jpg.write(to: photo, options: .atomic); return true } catch {
-                        log.error("Juego dentro: sin foto del momento (\(error.localizedDescription, privacy: .public))"); return false
-                    }
-                }.value
-                if written { loadMoments() }
+                if await Self.escribirFoto(shot, calidad: quality, en: photo, log: log) { loadMoments() }
             }
         }
         let files = FileManager.default.enumerator(at: playing.session.states, includingPropertiesForKeys: nil,
