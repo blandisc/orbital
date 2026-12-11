@@ -345,3 +345,21 @@ def test_a_in_a_series_remembers_the_good_copy_for_the_next_episodes():
     q.good_release = lambda meta: "Dune.2021.1080p.BluRay.x264-SPARKS"
     q.try_subtitles()
     assert q._try["candidates"][1]["url"] == "https://os/es-a.srt"
+
+
+def test_spanish_audio_goes_without_subtitles_and_english_with_english_ones():
+    """SA-1 (Fernando, 11 dic 2026: «español sin subtítulos… inglés con subtítulos, pero en inglés»). Con los subtítulos en
+    inglés (lo de siempre): el audio en inglés ya no los quita (antes contaba como «lo entiendes»), y al cambiar el audio a
+    media película los subtítulos lo siguen: a español se van; de vuelta a inglés, regresan los ingleses."""
+    tracks = [{"id": 1, "type": "audio", "lang": "spa", "title": "Latino"}, {"id": 2, "type": "audio", "lang": "eng", "selected": True},
+              {"id": 1, "type": "sub", "lang": "spa"}, {"id": 2, "type": "sub", "lang": "eng"}]
+    p, mpv, _ = trial_player(tracks=tracks)
+    p._subs_lang = "en"
+    assert not p._audio_needs_no_subtitles(mpv.props["track-list"], "en")  # inglés: sí lleva subtítulos
+    p.follow_audio()
+    assert sids(mpv) == [2]  # los ingleses
+    mpv.props["track-list"] = [dict(t, selected=(t["type"] == "audio" and t["id"] == 1) or (t["type"] == "sub" and t["id"] == 2))
+                               for t in tracks]
+    p.follow_audio()
+    assert sids(mpv)[-1] == "no"  # a español: sin subtítulos
+    assert "--subs-with-matching-audio=yes" in player.build_command("mpv.exe", "u", "t", audio="en", subtitles="en")

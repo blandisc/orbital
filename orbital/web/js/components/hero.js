@@ -1,7 +1,7 @@
 import { h, mount, svg } from "../core/dom.js";
 import { bytes, duration, genres, lastPlayed, percent, wordmark } from "../core/format.js";
 import { ICONS, isTitleItem, platformMark, systemIconName } from "../core/icons.js";
-import { alternativeRunner, isGame, isWatchable, primaryLabel, remindAction, runnerName } from "../core/library.js";
+import { alternativeRunner, isGame, isSeries, isWatchable, primaryLabel, remindAction, runnerName } from "../core/library.js";
 import { trimmedLogo } from "../core/foryou.js";
 import { comingCountdown } from "../core/media-plan.js";
 import { Button } from "./button.js";
@@ -36,6 +36,17 @@ function whereOf(item) {
     : collection ? svg(ICONS[item.collection?.type === "award" ? "trophy" : "list"])
       : isTitleItem(item) ? null : PlatformMark(platformMark(item), svg(ICONS[systemIconName(item)]));
   return h("span", { class: "hero__fact--where" }, mark, text);
+}
+
+/**
+ * Los datos de una película o serie de Películas y series, siempre los mismos y en el mismo orden (Fernando, 11 dic 2026: «en
+ * algunos pones un atributo… y en otros el año»): qué es y su año («Serie · 2016»); en «Lo nuevo de lo tuyo» y en lo que vas
+ * viendo, qué es y el episodio («Serie · T2 E7»). El porqué («Popular», «Nuevo en Netflix») ya no va arriba: lo dice la fila.
+ */
+export function titleFacts(item) {
+  const extra = item.extra || {};
+  const kind = isSeries(item) || extra.kind === "series" ? "Serie" : "Película";
+  return [kind, extra.episode || episodeOf(item)[0] || extra.year].filter(Boolean).map(String);
 }
 
 /** El episodio de algo que vas viendo («T1 E3» y su nombre, si no es solo «Episodio 3»), al principio de la línea de datos. */
@@ -88,7 +99,10 @@ export function createHero({ onAction, onKind = null, onTool = null, onLayout = 
     el.classList.remove("hero--no-facts", "hero--no-buttons");
     if (!el.isConnected || !el.clientHeight || !row.offsetParent) return report(true);
     const floor = () => el.getBoundingClientRect().bottom - parseFloat(getComputedStyle(el).paddingBottom) + 1;
-    const cut = () => row.getBoundingClientRect().bottom > floor();
+    // Sin lo que el título nuevo todavía baja al entrar (hero__content--leaving, .35rem): medido a media entrada, los botones
+    // parecían no caber y se escondían en unas filas sí y en otras no (BC-A, 11 dic 2026).
+    const entering = () => { const t = getComputedStyle(content).transform; return t && t !== "none" ? new DOMMatrixReadOnly(t).m42 : 0; };
+    const cut = () => row.getBoundingClientRect().bottom - entering() > floor();
     if (cut()) el.classList.add("hero--no-facts");
     if (cut()) el.classList.add("hero--no-buttons");
     report(!el.classList.contains("hero--no-buttons"));
@@ -117,19 +131,17 @@ export function createHero({ onAction, onKind = null, onTool = null, onLayout = 
     if (!overflows()) return;
     title.classList.add("hero__title--short");
   }
-  /** Si las herramientas no caben a lo ancho (letra grande o muy grande en 1280: «Búsqueda avanzada» se salía de la pantalla),
-   *  sus nombres se pliegan al ícono y salen al enfocarlas o señalarlas, como Buscar (IN3-A); cabiendo, van completas (PS-2). */
-  function fitKinds() {
-    if (kinds.hidden) return;
-    kinds.classList.remove("hero__kinds--tight");
-    if (kinds.getBoundingClientRect().right > el.getBoundingClientRect().right + 1) kinds.classList.add("hero__kinds--tight");
+  /** BC-A (Fernando, 11 dic 2026): la barra va plegada en sus íconos y el nombre de la enfocada (o la señalada) se abre. El
+   *  nombre se abre a su ancho de verdad (`--name-w`, medido aquí): así la animación llega justo a donde termina la palabra. */
+  function measureNames() {
+    for (const name of kinds.querySelectorAll(".pill__name")) name.style.setProperty("--name-w", `${name.scrollWidth}px`);
   }
   if (globalThis.ResizeObserver) {
-    new ResizeObserver(() => { fit(); fitKinds(); }).observe(el);
-    // La fila también cambia sola (Ajustes › Tamaño del texto): se vuelve a medir. Estable: fitKinds deja la misma clase para
-    // el mismo ancho, así que no rebota.
-    new ResizeObserver(() => fitKinds()).observe(kinds);
+    new ResizeObserver(() => fit()).observe(el);
   }
+  // La letra cambia (Ajustes › Tamaño del texto, o la fuente que termina de cargar): los nombres se vuelven a medir.
+  globalThis.document?.fonts?.addEventListener?.("loadingdone", () => measureNames());
+  new MutationObserver(() => measureNames()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-size"] });
   // Medir en el siguiente cuadro, una sola vez (V2, 10 nov 2026): fit() lee el layout y, llamado en medio de pintar el
   // título nuevo (y otra vez cuando llega su logo), obligaba al navegador a calcularlo de más. En requestAnimationFrame lee
   // cuando ya se escribió todo lo de esa tecla, antes de pintar: lo que se ve es lo mismo, en el mismo cuadro.
@@ -155,11 +167,13 @@ export function createHero({ onAction, onKind = null, onTool = null, onLayout = 
     }
     const runner = item.runners?.length > 1 ? runnerName(item) : null;
     const extra = item.extra || {};
+    const steady = el.classList.contains("hero--steady");
     // R2 (11 nov 2026): arriba, solo el porqué en turquesa (Eyebrow), como en toda la interfaz: «Seguir viendo», «N.º 1 en
     // Netflix», «Lo que pediste», «Seguir jugando». Lo que dice qué es («Serie · T1 E3», «Steam», «Premio») ya no va arriba:
     // de dónde es (con su ícono) y el episodio abren la línea de datos, sin repetirse.
     const where = whereOf(item);
-    mount(eyebrow, Eyebrow(reasonOf(item)));
+    // Películas y series (hero--steady): sin porqué arriba; lo dice el nombre de la fila (titleFacts).
+    mount(eyebrow, !steady && Eyebrow(reasonOf(item)));
     title.textContent = item.title;
     title.dataset.long = item.title.length > 28 ? "1" : "";
     title.classList.toggle("hero__title--long", item.title.length > 28);
@@ -180,7 +194,7 @@ export function createHero({ onAction, onKind = null, onTool = null, onLayout = 
     logo.classList.toggle("hero__logo--mono", !!extra.logoMono); // el logo de un estudio, en blanco
     // Películas y series: sin sinopsis, solo el año (Fernando, 11 nov 2026: «dejemos solamente el año como estaba antes»;
     // deshace T10, que ponía una oración de la sinopsis). La sinopsis vive en la ficha.
-    const about = item.source === "cinemeta" ? "" : extra.description || "";
+    const about = item.source === "cinemeta" || steady ? "" : extra.description || ""; // en Películas y series, nunca: mide lo mismo
     description.textContent = about;
     description.hidden = !about;
 
@@ -190,7 +204,7 @@ export function createHero({ onAction, onKind = null, onTool = null, onLayout = 
     const list = item.category === "cloud" ? [h("span", {}, item.subtitle || "")] // PT22: «Bajando en la nube · 42 % · Lo acabas de pedir aquí»
       // Películas y series: de datos, solo el año (Fernando, 11 nov 2026, deshace T10: sin calificación, géneros ni duración);
       // en «Lo nuevo de lo tuyo», antes el episodio («T2 E7», R2: una vez, aquí y no en la etiqueta turquesa).
-      : item.source === "cinemeta" ? [extra.episode, extra.year].filter(Boolean).map((text) => h("span", {}, String(text)))
+      : item.source === "cinemeta" || (steady && item.source === "stremio") ? titleFacts(item).map((text) => h("span", {}, text))
       : item.source === "stremio" ? [
       ...episodeOf(item), left && left.replace(/^q/, "Q"), extra.rating && `★ ${extra.rating}`, genres(extra.genres).slice(0, 2).join(", "),
       lastPlayed(item.last_played, Date.now(), "Visto"),
@@ -255,15 +269,15 @@ export function createHero({ onAction, onKind = null, onTool = null, onLayout = 
     kinds.hidden = !choices;
     el.classList.toggle("hero--steady", !!choices); // Películas y series: el héroe no cambia de alto entre títulos
     if (!choices) return mount(kinds);
-    const tabs = choices.map(([value, label, icon]) => Pill(label, { on: value === current, tone: "tab", role: "tab", tabindex: "-1",
-      icon: icon && ICONS[icon] ? svg(ICONS[icon]) : null, className: icon && "pill--named",
+    // BC-A: plegadas en su ícono; el nombre (`pill__name`) se abre al enfocarla o señalarla. La pestaña elegida lleva su raya.
+    const tabs = choices.map(([value, label, icon]) => Pill(h("span", { class: "pill__name" }, label), { on: value === current, tone: "tab", role: "tab", tabindex: "-1",
+      icon: icon && ICONS[icon] ? svg(ICONS[icon]) : null, className: icon && "pill--named", "aria-label": label, title: label,
       onClick: (event) => { event.stopPropagation(); onKind?.(value); } }));
-    // PS-2 (16 nov): el ícono con su nombre siempre a la vista, igual que las pestañas.
     const icons = tools.map((tool) => Pill(h("span", { class: "pill__name" }, tool.label), {
       icon: svg(ICONS[tool.icon]), tone: "tab", className: "pill--named", tabindex: "-1", "aria-label": tool.label, title: tool.label,
       onClick: (event) => { event.stopPropagation(); onTool?.(tool.id); } }));
     mount(kinds, ...tabs, icons.length ? h("span", { class: "hero__kinds-gap", "aria-hidden": "true" }) : null, ...icons);
-    requestAnimationFrame(fitKinds);
+    requestAnimationFrame(measureNames);
   }
 
   /** T5: el foco del mando en una pestaña o un ícono (su índice, contando las pestañas primero), o en ninguno (null). */
