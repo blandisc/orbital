@@ -19,15 +19,15 @@ wait 2
 summary explorar
 tab 2
 wait 4
-summary abrir-biblioteca
+summary abrir-buscar
 scroll 3000 3
 wait 1
 scroll -3000 3
 wait 2
-summary biblioteca
+summary buscar
 tab 3
 wait 3
-summary buscar
+summary biblioteca
 tab 0
 wait 2
 summary volver-inicio
