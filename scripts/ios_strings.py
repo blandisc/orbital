@@ -2241,7 +2241,7 @@ TRANSLATIONS.update({  # FR-5 A · Ajustes › Cuentas › Tus plataformas
 
 TRANSLATIONS.update({  # JC2-A «Acomodar botones», Juegos y Ficha (11 dic 2026)
     "Acomodar botones": "Arrange buttons", "A tu medida": "Customized", "No se puede acomodar": "Can't arrange",
-    "Guardando": "Saving", "Juego": "Game", "Como venía": "As it was", "Volver a los de Orbital": "Back to Orbital's",
+    "Guardando": "Saving", "Dejarlos como están": "Leave them as they are", "Juego": "Game", "Como venía": "As it was", "Volver a los de Orbital": "Back to Orbital's",
     "Tamaño de %@": "Size of %@", "No encontré la piel de esta consola": "I couldn't find this console's skin",
     "Esta piel no trae acomodo para esta postura": "This skin has no layout for this orientation",
     "Esta piel no se puede acomodar": "This skin can't be arranged",

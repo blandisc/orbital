@@ -33,9 +33,9 @@ struct GameButtonsEditor: View {
             }
             .padding(DS.Space.gutter)
             .background(DS.video.ignoresSafeArea())
-            .dsNavigationTitle("Acomodar botones").navigationBarTitleDisplayMode(.inline)   // hoja con «Cancelar»: al centro
+            .dsNavigationTitle("Acomodar botones").navigationBarTitleDisplayMode(.inline)   // hoja con botón de salir: al centro
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Dejarlos como están") { dismiss() } }   // SB-1: dice lo que protege
                 ToolbarItem(placement: .confirmationAction) {
                     if saving { DSSpinner().accessibilityLabel(Text("Guardando")) } else {   // se ve mientras redibuja la piel
                         Button("Guardar") { save() }.disabled(postura == nil || postura == original || live != nil)

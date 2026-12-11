@@ -10399,6 +10399,17 @@
         }
       }
     },
+    "Dejarlos como están": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave them as they are"
+          }
+        }
+      }
+    },
     "Dejarás de ver lo que aporta. «Volver a traer» no lo regresa solo.": {
       "extractionState": "manual",
       "localizations": {
