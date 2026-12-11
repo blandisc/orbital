@@ -229,6 +229,7 @@ struct HomeView: View {
         let model = home.model
         ScrollView { page(model, kind: model.spotlightKind) }.onChange(of: model.spotlightKind) { continueKind = $1 ?? "" }   // el tipo filtra toda la página y su «Ver todo»
         // Un Bool (Equatable): el encabezado solo se vuelve a pintar al cruzar la línea, no en cada cuadro del desplazamiento.
+        .holdsMacFocus()   // Mac: sin él, cada fila nueva hacía buscar a quién dar el foco (tirones al bajar)
         .scrollEdgeEffectStyle(.hard, for: .top)   // el encabezado propio (HE1-B) tapa lo que pasa por debajo, como la barra de antes
         // Con margen (se encoge pasando `collapseAt` y crece hasta volver bajo `expandAt`): al encogerse, el encabezado cambia de
         // alto y eso mueve un poco el desplazamiento; sin margen, encoger y crecer se alternaban sin fin y el iPhone cerraba la app

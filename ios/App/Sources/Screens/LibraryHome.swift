@@ -63,6 +63,7 @@ struct LibraryHome: View {
         .scrollBounceBehavior(.basedOnSize)
         .orbitalRefreshable { [model] in await model.load(list: SavedModel.watchlist) }
         .perfTag("library")
+        .holdsMacFocus()   // Mac: sin él, cada fila nueva hacía buscar a quién dar el foco (tirones al bajar)
         .task {   // de vuelta a la pestaña no lo vuelve a pedir todo (`loadIfStale`); jalar hacia abajo sí
             await model.loadIfStale(list: SavedModel.watchlist)
             if follow.available, follow.seriesStale() { await follow.loadSeries() }

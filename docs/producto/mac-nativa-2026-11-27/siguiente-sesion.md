@@ -244,5 +244,9 @@ el sistema de foco de UIKit (`UIFocusSystem updateFocusIfNeeded` → `_reevaluat
 `_updateFocusUpdateThrottle` → `_UIFocusMapSnapshotter captureSnapshot`), que recorre todas las vistas enfocables cada vez
 que aparecen filas nuevas en la pila perezosa. El resto es el dibujo normal de SwiftUI; nada propio de Orbital pesa (lo
 más alto, `ParaTiModel.ownItems`, ~1 %). No hay `defaultFocus`/`focusSection` en la app que lo provoque: es el costo de
-Catalyst con muchos botones. Ideas para la siguiente sesión: medir con menos botones por póster (un solo botón por
-tarjeta), o `.focusable(false)` en lo decorativo, y comprobar que el teclado (Tab) siga llegando a todo.
+Catalyst con muchos botones. **Hecho (10 dic 2026):** Inicio, Explorar y Biblioteca toman el foco del teclado al abrir (`holdsMacFocus`, en
+`Design/MacTabStrip.swift`), así UIKit ya no busca a quién dárselo con cada fila nueva. Medido con `scroll` de la revisión
+interna (cuadros perdidos por segundo al bajar): Explorar de 19–23 a 0–7; Inicio de 52–56 a 36–40. Regla: una pantalla larga
+de la Mac no se traba al bajar; `MacScreensTests.testLongMacScreensHoldKeyboardFocus` lo vigila. Pendiente: comprobar con
+«Navegación con teclado» encendida en la Mac que Tab siga recorriendo los botones (con teclas mandadas por fuera no se ve el
+anillo en ninguna pantalla, con o sin el cambio).

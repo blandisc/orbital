@@ -286,3 +286,22 @@ struct MacSearchField: View {
         .accessibilityIdentifier("mac-search-field")
     }
 }
+
+/// Mac: la pantalla toma el foco del teclado al abrir. Sin nadie con foco, cada fila nueva de una lista perezosa hacía que
+/// UIKit recorriera todas las vistas buscando a quién dárselo (`_UIFocusMapSnapshotter`, ~13 % del hilo principal al bajar
+/// Explorar). Con él: de 19–23 a 0–6 ms perdidos por segundo al desplazar (10 dic 2026). No dibuja anillo; Tab sigue igual.
+private struct MacFocusHold: ViewModifier {
+    @FocusState private var held: Bool
+    func body(content: Content) -> some View {
+        if ThisDevice.isMac {
+            content.focusable().focused($held).focusEffectDisabled().onAppear { held = true }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    /// Ver `MacFocusHold`: para las pantallas largas con filas perezosas en la Mac.
+    func holdsMacFocus() -> some View { modifier(MacFocusHold()) }
+}

@@ -267,6 +267,7 @@ struct ListsView: View {
         .navigationDestination(item: $demoCollection) { route in CollectionGridView(collections: collections, route: route) }
         .openingTitles(item: $openSaga)
         .task { await collections.model.loadMyList() }
+        .holdsMacFocus()   // sin él, cada fila nueva hacía que la Mac buscara a quién dar el foco (los tirones al bajar)
         .task { await env.repisa.loadWeekly() }   // «Esta semana» (la tabla, una vez al día)
         // El cambio de turno con Explorar abierto (12:00 y 19:00): Temporada, Para hoy y Descubre traen las del turno nuevo sin
         // salir. Fuera de la lista perezosa, para que corra aunque no se vea ninguna de ellas.
