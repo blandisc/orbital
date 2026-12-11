@@ -30,6 +30,7 @@ extension TitleView {
         return DSIconButton(symbol: written ? DS.Symbol.note : DS.Symbol.addNote, label: written ? "Tu nota" : "Escribir una nota", prominent: written) { noting = true }
             .accessibilityValue(written ? Text(verbatim: env.notes.note(model.metaID)) : Text(verbatim: ""))
             .accessibilityIdentifier("title-your-note")
+            .help(written ? Text("Tu nota") : Text("Escribir una nota"))   // con puntero dice qué hace (crítica final, 10 dic 2026)
     }
 
     /// «Tus vistas» de un capítulo visto (mantener el dedo › «Tus vistas…»): cambiar su fecha o borrar una vista.
