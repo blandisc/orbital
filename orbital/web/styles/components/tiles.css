@@ -17,6 +17,8 @@
 }
 .feature-hero__detail svg, .feature-hero__detail img { flex: none; width: var(--icon-md); height: var(--icon-md); }
 .feature-hero__detail svg { fill: none; stroke: var(--platform-ink, currentColor); stroke-width: var(--stroke-bold); stroke-linejoin: round; }
+/* MT-B: en la tele, el destacado del Inicio dice menos: su logo, su avance y sus botones (sin porqué ni dato). */
+[data-layout="tv"] :is(.feature-hero__eyebrow, .feature-hero__detail) { display: none; }
 .feature-hero__progress { --progress-width: 14rem; }
 .feature-hero__actions { margin-top: var(--space-2); }
 
