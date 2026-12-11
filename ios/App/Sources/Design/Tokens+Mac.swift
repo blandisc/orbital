@@ -154,9 +154,6 @@ extension DS {
         static let centeredTabsFrom: CGFloat = ProcessInfo.macNative ? 1260 : 980
         /// El tamaño de la ventana la primera vez que se abre la app de Mac de verdad (después la Mac recuerda el que dejaste).
         static let firstWindow = CGSize(width: 1440, height: 900)
-        /// AJ-C (11 dic 2026): la ventana de Ajustes la primera vez que se abre (la lista y una página cómoda); su mínimo, el de
-        /// cualquier ventana de la app (`WindowMetrics.minimum`).
-        static let settingsWindow = CGSize(width: 1120, height: 780)
         /// Más angosta que esto, la barra de arriba lleva solo el planeta, sin «orbital» (`AppMark`).
         static let markOnlyBelow: CGFloat = 760 * native
         /// RB2: qué parte del alto de la ventana ocupa un aviso vacío (`DSEmptyState`) en la Mac: queda al centro de lo visible.

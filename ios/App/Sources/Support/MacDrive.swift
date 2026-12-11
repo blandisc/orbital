@@ -45,7 +45,6 @@ import OrbitalModels
                     AppEnvironment.shared.ui.titlePanels.values.first?(route, nil)
                 case "close": closeTitle()
                 case "settings": AppEnvironment.shared.ui.openSettings = true
-                case "closesettings": SettingsWindow.close()   // AJ-C: cierra la ventana de Ajustes (la principal sigue)
                 case "size" where w.count >= 3:
                     // `size <ancho> <alto>`: la ventana a ese tamaño, para revisar B5 (ventana angosta y muy ancha).
                     if let width = Double(w[1]), let height = Double(w[2]),

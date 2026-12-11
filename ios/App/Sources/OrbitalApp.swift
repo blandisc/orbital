@@ -46,18 +46,5 @@ struct OrbitalApp: App {
                 .onContinueUserActivity(CSSearchableItemActionType) { a in if let url = SpotlightIndex.link(a) { Task { await env.handle(url: url) } } }   // Spotlight
         }
         .commands { AppCommands() }   // la barra de menús del iPad con teclado y de la Mac
-        #if targetEnvironment(macCatalyst)
-        // AJ-C (11 dic 2026): Ajustes en su propia ventana, como en Mail o Safari (⌘, la abre o la trae al frente).
-        WindowGroup(id: SettingsWindow.id) {
-            SettingsWindowRoot()
-                .environment(env)
-                .environment(\.locale, env.uiLocale)
-                .environment(\.debridTVNotices, env.services.debridRequests.notifiesTVRequests)
-                .environment(\.titleName, TitleDoor(names: env.services.titleNames))
-                .tint(DS.primary)
-                .toggleStyle(.orbital)
-                .macDefaults()
-        }
-        #endif
     }
 }

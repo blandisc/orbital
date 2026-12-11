@@ -21,10 +21,6 @@ struct AppCommands: Commands {
                 Button("Control de la TV") { AppEnvironment.shared.ui.openRemote = true }.keyboardShortcut("r")
             }
         }
-        // Con la ventana de Ajustes aparte (AJ-C) la Mac admite varias ventanas: sin «Nueva ventana» (⌘N), una sola Orbital.
-        #if targetEnvironment(macCatalyst)
-        CommandGroup(replacing: .newItem) { EmptyView() }
-        #endif
         // «Ajustes…» con ⌘, en el menú de la app, donde todo usuario de Mac lo busca.
         CommandGroup(replacing: .appSettings) {
             Button("Ajustes…") { AppEnvironment.shared.ui.openSettings = true }.keyboardShortcut(",")

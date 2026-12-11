@@ -21,7 +21,7 @@ struct LessonScreen: View {
                        act: { destination in
                            Task {
                                _ = await Task.nap(for: DS.Motion.tabSettle)
-                               if route.inSettings, Self.settingsDestinations.contains(destination) { env.ui.backToSettings = destination; if ThisDevice.isMac { SettingsWindow.showSettings() } }
+                               if route.inSettings, Self.settingsDestinations.contains(destination) { env.ui.backToSettings = destination }
                                else { env.open(destination) }
                            }
                        })

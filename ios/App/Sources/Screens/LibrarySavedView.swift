@@ -168,7 +168,7 @@ struct LibrarySavedView: View {
     private var noTrakt: some View {
         DSEmptyState(symbol: DS.Symbol.save, title: Text("Lo que guardas vive en Trakt"),
                      message: Text("Conéctalo y aquí ves Mi lista, lo que estás viendo, lo que viste y tus listas.")) {
-            OpenSettingsLink { Text("Conectar Trakt") }.accessibilityIdentifier("saved-connect-trakt")
+            NavigationLink(value: SettingsRoute()) { Text("Conectar Trakt") }.accessibilityIdentifier("saved-connect-trakt")
         }
     }
 

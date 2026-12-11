@@ -47,7 +47,7 @@ extension DesignRulesTests {
         for file in try savedScreens() {
             for (i, line) in file.lines.enumerated() where line.contains("DSEmptyState(") {
                 let call = file.lines[i..<min(file.lines.count, i + 8)].joined(separator: "\n")
-                let action = call.contains("Button(") || call.contains("NavigationLink(") || call.contains("searchButton") || call.contains("OpenSettingsLink")
+                let action = call.contains("Button(") || call.contains("NavigationLink(") || call.contains("searchButton")
                 if !action || !call.contains("symbol:") { problems.append("\(file.path):\(i + 1)") }
             }
         }
