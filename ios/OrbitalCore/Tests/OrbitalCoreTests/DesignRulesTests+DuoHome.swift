@@ -32,6 +32,13 @@ extension DesignRulesTests {
         XCTAssertTrue(slide.contains(".environment(\\.artCentered, Double(aspect) >= ArtFit.tallBelow)"), "el carrusel ancho va al centro")
         let posters = try text("Posters.swift", in: try sources(["Design"]))
         XCTAssertTrue(posters.contains("!centered && ArtFit.needsFocus"), "y el recorte respeta artCentered")
+        // Fer, 11 dic 2026, con el Duo abierto: «no está bien centrado el póster y además sobra espacio debajo».
+        XCTAssertTrue(posters.contains("alignment: centered ? .top : .center"),
+                      "más ancho que la imagen, se recorta abajo (donde se funde y va el texto), no las cabezas")
+        let home = try text("HomeView.swift", in: try sources(["Screens"]))
+        XCTAssertTrue(home.contains("private var heroBleeds: Bool { scheme == .dark && !board && !WindowMetrics.roomy }")
+                      && home.contains("heroBleeds && !duoStandHome && !HomeBoard.duo ? DS.HomeHero.overlap : 0"),
+                      "con los puntos en su renglón nada se encima: sin el hueco que dejaba bajo «Ver»")
     }
 
     /// La ficha en el Duo cerrado: el arte cede (más bajito) hasta que «Guardar · Descargar · Vista · Tráiler» queden a la

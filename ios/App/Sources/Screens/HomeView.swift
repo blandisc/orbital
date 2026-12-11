@@ -333,7 +333,11 @@ struct HomeView: View {
     }
 
     /// Cuánto se encima «Seguir viendo» sobre la portada: solo en oscuro (en claro la portada es una tarjeta y no se leería).
-    private var heroOverlap: CGFloat { scheme == .dark && !board && !duoStandHome && !HomeBoard.duo ? DS.HomeHero.overlap : 0 }
+    private var heroOverlap: CGFloat { heroBleeds && !duoStandHome && !HomeBoard.duo ? DS.HomeHero.overlap : 0 }
+    /// El arte pasa detrás de la barra de arriba y «Seguir viendo» se encima: solo en oscuro y con los puntos encima (iPhone).
+    /// Con los puntos en su renglón (el Duo abierto, `roomy`) la barra es sólida: el póster salía cortado arriba y corrido, y
+    /// bajo «Ver» quedaba el hueco de lo que ya no se encima (Fer, 11 dic: «no está bien centrado el póster… sobra espacio debajo»).
+    private var heroBleeds: Bool { scheme == .dark && !board && !WindowMetrics.roomy }
     /// Dónde empieza la fila de abajo respecto a la portada. En oscuro se encima `heroOverlap`; con puntero (Mac, iPad ancho)
     /// los puntos van en su renglón bajo la portada: encimarla los tapaba (27 nov 2026); ahí queda a `s2` de ellos.
     private var railTop: CGFloat {
@@ -417,7 +421,7 @@ struct HomeView: View {
             }
         }
         // En oscuro el arte se funde con el fondo y sube detrás de la barra; en claro es una tarjeta (no pasa detrás).
-        .ignoresSafeArea(edges: scheme == .dark && !board ? .top : [])
+        .ignoresSafeArea(edges: heroBleeds ? .top : [])
         // Cambió la lista (al volver de ver algo, al cambiar el tipo): te quedas en el que estabas si sigue; si no, el primero.
         .onChange(of: items.map(\.id)) { old, new in
             let current = heroSlot.flatMap { old.indices.contains($0) ? old[$0] : nil }

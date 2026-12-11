@@ -272,7 +272,9 @@ private struct FocusedFill: View {
                 image.resizable().scaledToFill()
             }
         }
-        .frame(width: box.width, height: box.height)
+        // Al centro y más ancho que la imagen (la portada de Inicio con el Duo abierto): se recorta abajo, donde el arte ya se
+        // funde con el fondo y va el texto. Al centro cortaba las cabezas (Fer, 11 dic: «no está bien centrado el póster»).
+        .frame(width: box.width, height: box.height, alignment: centered ? .top : .center)
         // Con `needed` en el id: el primer cuadro mide el marco en cero y la búsqueda no arrancaba nunca.
         .task(id: needed ? key : nil) {
             guard needed, point == nil, let source else { return }
