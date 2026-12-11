@@ -323,22 +323,49 @@ KINDS_RIGHT = "() => Math.round(document.querySelector('.hero__kinds').getBoundi
 
 
 def test_media_tools_never_leave_the_screen(browser, server):  # noqa: F811
-    """1280 con letra muy grande: «Búsqueda avanzada» se salía por la derecha. Si no caben, las herramientas quedan en su
-    ícono y la señalada (o enfocada) dice su nombre, sin salirse; con la letra normal van completas."""
-    page = open_at(browser, server, width=1280, height=800)  # la Legion Go en la mano: a 720 las herramientas sí caben
+    """1280 con letra muy grande: «Búsqueda avanzada» se salía por la derecha. BC-A (11 dic 2026): la barra va siempre plegada
+    en sus íconos y solo la enfocada (o la señalada) abre su nombre, sin salirse de la pantalla."""
+    page = open_at(browser, server, width=1280, height=800)  # la Legion Go en la mano
     page.evaluate("document.documentElement.dataset.textSize = 'xlarge'")
     to_media(page)
     assert page.evaluate(KINDS_RIGHT) <= 1280
-    assert page.evaluate("document.querySelector('.hero__kinds').classList.contains('hero__kinds--tight')")
+    assert page.evaluate(NAMES_OPEN) == []  # plegada: ningún nombre a la vista
     # Señalada (el puntero; con el mando, enfocada): su nombre se abre y la fila sigue dentro de la pantalla.
     page.locator('.hero__kinds .pill--named[aria-label="Búsqueda avanzada"]').hover()
     page.wait_for_timeout(500)
-    assert page.evaluate("document.querySelector('.hero__kinds .pill--named[aria-label=\"Búsqueda avanzada\"] .pill__name').getBoundingClientRect().width") > 40
+    assert page.evaluate(NAMES_OPEN) == ["Búsqueda avanzada"]
     assert page.evaluate(KINDS_RIGHT) <= 1280
     page.evaluate("document.documentElement.dataset.textSize = 'normal'")
-    page.wait_for_timeout(600)
-    assert not page.evaluate("document.querySelector('.hero__kinds').classList.contains('hero__kinds--tight')")
     assert not page.errors, page.errors
+
+
+NAMES_OPEN = """() => [...document.querySelectorAll('.hero__kinds .pill')].filter((p) => p.querySelector('.pill__name')
+  .getBoundingClientRect().width > 20).map((p) => p.getAttribute('aria-label'))"""
+HERO_FRAME = """() => { const q = (s) => document.querySelector(s); const name = q('.hero__logo:not([hidden])') || q('.hero__title');
+  const r = (e) => { const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; };
+  return { bar: r(q('.hero__kinds')), name: r(name), buttons: !q('.hero').classList.contains('hero--no-buttons'),
+    facts: !q('.hero').classList.contains('hero--no-facts'), eyebrow: q('.hero__eyebrow').innerText.trim(),
+    row: q('.shelf__row--current .shelf__heading')?.textContent.trim(), factsHeight: Math.round(q('.hero__facts').getBoundingClientRect().height),
+    text: q('.hero__facts').innerText.replace(/\s+/g, ' ') }; }"""
+
+
+def test_media_hero_is_the_same_in_every_row(browser, server):  # noqa: F811
+    """BC-A (Fernando, 11 dic 2026: «que esa barra… sea fija y que no estés cambiando el ancho del título… dependiendo del
+    renglón»; «debería aparecer en todos el call to action»): en cada fila la barra queda donde estaba, el nombre mide lo mismo,
+    y se ven sus datos y sus botones; sin porqué arriba (lo dice la fila)."""
+    for width, height in ((1920, 1080), (1280, 800), (1280, 720)):
+        page = open_at(browser, server, width=width, height=height)
+        to_media(page)
+        frames = []
+        for _ in range(14):
+            page.wait_for_timeout(700)
+            frames.append(page.evaluate(HERO_FRAME))
+            press(page, "ArrowDown", wait=200)
+        assert len({str(f["bar"]) for f in frames}) == 1, (width, frames)
+        assert len({str(f["name"]) for f in frames}) == 1, (width, frames)
+        assert all(f["buttons"] and f["facts"] and not f["eyebrow"] for f in frames), (width, frames)
+        assert not page.errors, page.errors
+        page.close()
 
 
 # --- «Decide por mí» › Filtros como el iPhone: varios premios y «según» quién (Fernando, 3 dic 2026) ----------------------

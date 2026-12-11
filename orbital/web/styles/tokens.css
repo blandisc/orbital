@@ -396,6 +396,7 @@
   --row-height-timeline: calc(var(--row-height) + var(--row-day-room) + max(0rem, var(--row-episode-room) - var(--space-4)));
   --row-height-coming: calc(var(--row-height) + var(--row-day-room) * var(--card-focus-scale));
   --row-peek: 2.6rem; /* cuánto asoma la fila siguiente */
+  --row-height-tallest: max(var(--row-height-timeline), var(--row-height-coming)); /* BC-A: Películas y series guarda siempre este alto */
   --hints-room: calc(3.4rem + var(--space-4) + var(--safe-y)); /* lo que deja libre el pie de controles abajo */
   --control-height: 3rem; /* un botón, un aviso, la barra de arriba */
   /* Lo que ocupa debajo de una portada enfocada su nombre y su dato (dos renglones de footnote, card.css · .card__caption), y
@@ -415,6 +416,7 @@
   --menu-row-height: 3.6rem; /* una fila de un menú y el pie de controles */
   --touch-target: 2.9rem; /* con el dedo: al menos ~44 px */
   --pill-height: 2.5rem; /* una píldora que se elige: filtro, pestaña, búsqueda reciente */
+  --hero-name-box: 5.2rem; /* BC-A: el logo o el nombre del destacado de Películas y series, igual en todas las filas (dos renglones de --type-title) */
   --glyph-size: 1.75rem;
   --glyph-size-sm: 1.45rem; /* la tecla chica (glyph--sm) y la lupa de Buscar, del mismo alto (A1) */
   /* Íconos de línea dentro de un texto o un botón (los contenedores —círculos, marcas, casillas— llevan su propia medida). */
