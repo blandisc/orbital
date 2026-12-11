@@ -130,7 +130,7 @@ struct DecideView: View {
                 .toolbar(.hidden, for: .navigationBar)
                 // Con teclado (Mac, iPad; DM-A, 10 dic 2026): 1, 2 y 3 eligen el cartel y espacio baraja. Con
                 // `keyboardShortcut` ni `onKeyPress` sin modificador la Mac no los entregaba; `BareKeys` sí.
-                .background { BareKeys(keys: ["1", "2", "3", " "]) { _ = keyPressed($0, m) }.frame(width: 0, height: 0) }   // ds-exception: escucha teclas, no se ve
+                .background { BareKeys(keys: ["1", "2", "3", " "]) { _ = keyPressed($0, m) }.frame(width: 0, height: 0) }   // escucha teclas, no se ve
                 .navigationDestination(for: Page.self) { page in
                     switch page {
                     case .more: DecideFilters(model: m, deck: mode == .deck, openLists: { path.append(.lists) }, done: { path.removeAll() })
@@ -298,7 +298,7 @@ struct DecideView: View {
     }
 
     private var close: some View {
-        DSIconButton(symbol: "xmark", label: "Cerrar", size: .selector) { dismiss() }.keyboardShortcut(.cancelAction)   // el mismo círculo que «Filtros» (SZ1: el nativo `large` mide distinto según el iPhone; en el Duo, 47)
+        DSIconButton(symbol: "xmark", label: "Cerrar", size: .selector) { dismiss() }.shownKeyboardShortcut(.cancelAction)   // el mismo círculo que «Filtros» (SZ1: el nativo `large` mide distinto según el iPhone; en el Duo, 47)
             .accessibilityIdentifier("decide-close")
     }
 
@@ -430,7 +430,7 @@ struct DecideView: View {
                 .contentTransition(.opacity)
             }
             .dsPrimaryButton().dsControlSize(.large)
-            .keyboardShortcut(.defaultAction)   // ↩ ve la elegida
+            .shownKeyboardShortcut(.defaultAction)   // ↩ ve la elegida
             .accessibilityIdentifier("decide-watch")
             // Lo que se espera se ve en el botón; con una o dos opciones no hay a qué barajar (F4).
             DSIconButton(symbol: DS.Symbol.shuffle, label: "Barajar", steady: true, busy: m.isLoading, kick: shuffles) { shuffle(m) }
@@ -555,7 +555,7 @@ private extension View {
 extension DecideView {
     /// DM-A: tan ancha como deje la ventana, sin pasar de `DS.Mac.decideWidth`.
     static var macDecideWidth: CGFloat {
-        min(DS.Mac.decideWidth, max(WindowMetrics.minimum.width, WindowMetrics.size.width - DS.Mac.decideMargin))
+        min(DS.Mac.decideWidth, max(WindowMetrics.minimum.width, WindowMetrics.column.width - DS.Mac.decideMargin))
     }
     /// DM-A: los tres carteles miden de alto 1.5 × su ancho; en la Mac su fila no pasa de lo que deja el alto de la ventana
     /// (la hoja mide la ventana menos su marco, y lo demás de la hoja `DS.Mac.decideChrome`): los botones nunca se cortan.
