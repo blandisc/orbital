@@ -34,9 +34,9 @@ struct MacTabDeck<Home: View, Explore: View, Library: View, Search: View>: View 
         .task { await prepareAhead() }
     }
 
-    /// Biblioteca y Buscar se arman solas poco después de abrir la app, escondidas y una a la vez: el primer clic ya no paga
-    /// armarlas. Explorar no (AR-B, Fernando, 11 dic 2026): armarla escondida congelaba la app ~0.9 s unos segundos después de
-    /// abrirla, sin haber tocado nada; ahora se arma la primera vez que la abres (una espera que tú pediste, no una traba que
+    /// Biblioteca se arma sola poco después de abrir la app, escondidas y una a la vez: el primer clic ya no paga
+    /// armarlas. Explorar y Buscar no (AR-B y BU-B, Fernando, 11 dic 2026): armarlas escondidas congelaba la app ~0.9 s y ~0.6 s unos segundos después de
+    /// abrirla, sin haber tocado nada; ahora se arman la primera vez que las abres (una espera que tú pediste, no una traba que
     /// llega sola). Armadas escondidas no actúan: el cursor de Buscar solo lo pide «Buscar» y los avisos de «Aprende» esperan a
     /// que la pestaña se vea (`@TabHidden`).
     private func prepareAhead() async {
