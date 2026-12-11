@@ -91,6 +91,9 @@ extension DS {
         /// El muro: ocho columnas (con siete, girado, quedaba una orilla sin pósters) de trece pósters cada vuelta.
         static let coverHeight: CGFloat = 300, coverWall: CGFloat = 828, coverColumns = 8, coverPosters = 96, coverTilt: Double = -10
         static let coverRows = 13, coverWallHeight: CGFloat = 1900
+        /// Cuánto baja el muro detrás de lo de abajo. EX-2B (Fernando, 10 dic 2026): en la Mac no baja, así «Lo que se ve hoy»
+        /// empieza limpio bajo el muro y no flota sobre los pósters.
+        @MainActor static var coverBleedDown: CGFloat { ThisDevice.isMac ? 0 : 72 }
         /// Tope de columnas del muro: en ventana más ancha, columnas más anchas en vez de más (rendimiento en la Mac, 17 nov 2026).
         static let coverMaxColumns = 9
         /// Cada cuánto entra otra columna del muro la primera vez (`MosaicCover`): una por paso, sin trabar el cambio de pestaña.
@@ -107,7 +110,7 @@ extension DS {
         static let coverClearAt: Double = 0.25, coverBaseVeil: Double = 0.8, coverMacDim: Double = 0.75, coverBaseAt: Double = 0.6
         /// Cuánto sube el muro (hasta la orilla de la pantalla, detrás del título y la barra: sin corte) y cuánto baja bajo los
         /// círculos; qué tanto se ve hasta arriba y el velo que deja leer el título encima.
-        static let coverBleedUp: CGFloat = 900, coverTitleZone: CGFloat = 260, coverBleedDown: CGFloat = 72, coverUnderBar: Double = 0.85, coverTitleVeil: Double = 0.72
+        static let coverBleedUp: CGFloat = 900, coverTitleZone: CGFloat = 260, coverUnderBar: Double = 0.85, coverTitleVeil: Double = 0.72
         /// Cada columna del muro baja sola, a su ritmo (puntos por segundo, una por columna: ninguna va pareja con su vecina), y
         /// arranca en otra parte de su vuelta (`coverPhaseStep`). Corre solo con la portada a la vista (`coverVisibleFrom`). Lo
         /// mueve Core Animation (`CoreDrift`), no SwiftUI: por eso van en números y no como `Animation`.

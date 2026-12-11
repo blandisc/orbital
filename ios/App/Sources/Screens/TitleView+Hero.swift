@@ -33,7 +33,7 @@ extension TitleView {
         // Al centro, sin correrse hacia las caras: «Man with the Bag» (y cualquier fondo con el sujeto a un lado) salía descentrado.
         .environment(\.artCentered, true)
         .tiltable()   // mantener y mover: el arte se inclina con un brillo
-        .padding(.top, -extra)
+        .padding(.top, inPanel ? DS.Space.s4 : -extra)   // AR-B: en el panel, aire bajo cerrar y compartir (las caras ya no tocan la barra)
     }
 
     /// Bajo el arte, al centro, un bloque chico de datos en gris: un renglón con año · Serie/Película · géneros · duración y la
