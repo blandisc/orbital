@@ -962,63 +962,9 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%@ · doesn't fit on your iPad"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%@ · doesn't fit on your iPhone"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%@ · doesn't fit on your Mac"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%@ · doesn't fit on your iPhone"
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%@ · no cabe en tu iPad"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%@ · no cabe en tu iPhone"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%@ · no cabe en tu Mac"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%@ · no cabe en tu iPhone"
-                }
-              }
-            }
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · doesn't fit on your iPhone"
           }
         }
       }
@@ -3547,17 +3493,6 @@
         }
       }
     },
-    "Agregar a Favoritos": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add to Favorites"
-          }
-        }
-      }
-    },
     "Agregar a favoritos": {
       "extractionState": "manual",
       "localizations": {
@@ -3565,17 +3500,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add to favorites"
-          }
-        }
-      }
-    },
-    "Agregar a…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add to…"
           }
         }
       }
@@ -10421,6 +10345,17 @@
         }
       }
     },
+    "Desbloqueada": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocked"
+          }
+        }
+      }
+    },
     "Desbloquear": {
       "extractionState": "manual",
       "localizations": {
@@ -13901,6 +13836,17 @@
         }
       }
     },
+    "En esta Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this Mac"
+          }
+        }
+      }
+    },
     "En este aparato": {
       "extractionState": "manual",
       "localizations": {
@@ -13919,6 +13865,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "On this device, Orbital doesn't control the TV. Use your iPhone."
+          }
+        }
+      }
+    },
+    "En este iPad": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this iPad"
           }
         }
       }
@@ -17801,17 +17758,6 @@
         }
       }
     },
-    "Guardar en una lista…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save to a list…"
-          }
-        }
-      }
-    },
     "Guardar en…": {
       "extractionState": "manual",
       "localizations": {
@@ -18913,17 +18859,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Try anyway"
-          }
-        }
-      }
-    },
-    "Intentar otra vez": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Try again"
           }
         }
       }
@@ -22072,13 +22007,13 @@
         }
       }
     },
-    "Lo que bajaste y lo que pediste a la nube": {
+    "Lo que bajas para ver sin internet y lo que pides a tu nube": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What you downloaded and what you requested from the cloud"
+            "value": "What you download to watch offline and what you request from your cloud"
           }
         }
       }
@@ -22276,6 +22211,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "What you save lives on Trakt"
+          }
+        }
+      }
+    },
+    "Lo que guardas, lo que ves y tus listas, con Trakt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you save, what you watch and your lists, with Trakt"
           }
         }
       }
@@ -25603,63 +25549,9 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It doesn't fit on your iPad"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It doesn't fit on your iPhone"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It doesn't fit on your Mac"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It doesn't fit on your iPhone"
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "No cabe en tu iPad"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "No cabe en tu iPhone"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "No cabe en tu Mac"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "No cabe en tu iPhone"
-                }
-              }
-            }
+          "stringUnit": {
+            "state": "translated",
+            "value": "It doesn't fit on your iPhone"
           }
         }
       }
@@ -25778,63 +25670,9 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It didn't fit on your iPad: 4 GB short"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It didn't fit on your iPhone: 4 GB short"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It didn't fit on your Mac: 4 GB short"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "It didn't fit on your iPhone: 4 GB short"
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "No cupo en tu iPad: faltan 4 GB"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "No cupo en tu iPhone: faltan 4 GB"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "No cupo en tu Mac: faltan 4 GB"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "No cupo en tu iPhone: faltan 4 GB"
-                }
-              }
-            }
+          "stringUnit": {
+            "state": "translated",
+            "value": "It didn't fit on your iPhone: 4 GB short"
           }
         }
       }
@@ -28774,17 +28612,6 @@
         }
       }
     },
-    "Para ver sin internet y en tu nube": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To watch offline and in your cloud"
-          }
-        }
-      }
-    },
     "Para verla antes de verla": {
       "extractionState": "manual",
       "localizations": {
@@ -31214,17 +31041,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove from %@"
-          }
-        }
-      }
-    },
-    "Quitar de Favoritos": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove from Favorites"
           }
         }
       }
@@ -38621,6 +38437,17 @@
         }
       }
     },
+    "Terminó en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It finished on the TV"
+          }
+        }
+      }
+    },
     "Terror": {
       "extractionState": "manual",
       "localizations": {
@@ -45639,17 +45466,6 @@
         }
       }
     },
-    "Ver ahora": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watch now"
-          }
-        }
-      }
-    },
     "Ver al instante": {
       "extractionState": "manual",
       "localizations": {
@@ -46968,6 +46784,17 @@
         }
       }
     },
+    "Vuelve la clave incluida. Para usar la tuya otra vez tendrás que pegarla de nuevo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The included key comes back. To use yours again you'll have to paste it again."
+          }
+        }
+      }
+    },
     "Watchlist": {
       "extractionState": "manual",
       "localizations": {
@@ -47379,6 +47206,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Many more subtitles now show"
+          }
+        }
+      }
+    },
+    "Ya salió": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Out now"
           }
         }
       }
@@ -49461,6 +49299,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove the repeated viewings?"
+          }
+        }
+      }
+    },
+    "¿Quitar tu clave de TMDB?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove your TMDB key?"
           }
         }
       }

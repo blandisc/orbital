@@ -19,6 +19,13 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    # Biblioteca, avisos y la clave de TMDB (10 dic 2026).
+    "En esta Mac": "On this Mac", "En este iPad": "On this iPad",
+    "Lo que bajas para ver sin internet y lo que pides a tu nube": "What you download to watch offline and what you request from your cloud",
+    "Lo que guardas, lo que ves y tus listas, con Trakt": "What you save, what you watch and your lists, with Trakt",
+    "Terminó en la TV": "It finished on the TV",
+    "Vuelve la clave incluida. Para usar la tuya otra vez tendrás que pegarla de nuevo.": "The included key comes back. To use yours again you'll have to paste it again.",
+    "¿Quitar tu clave de TMDB?": "Remove your TMDB key?",
     # OE-A y NS-A: Explorar con una entrada por lista (8 dic 2026).
     "Ver la lista completa": "See the full list", "%@ capítulos": "%@ episodes",
     "Las que nunca fallan": "The ones that never miss", "T%@ · %@": "S%@ · %@",
@@ -1925,7 +1932,7 @@ TRANSLATIONS = {
     "Tu partida, al día con la TV desde %@": "Your save, in sync with the TV since %@",
 }
 # Textos que no se traducen: nombres propios, ids y formatos.
-IGNORE = {")) Aquí, al instante", ")) Listas al instante", ")) se queda en este iPhone", ")) solo filtra películas", "play The Office · pause · next episode", "—See it? Here it comes.", "The Simpsons", "Content-Type", "L · R", "L1 · R1", "L2 · R2", "LB · RB", "LT · RT", "ZL · ZR", "Start · Select", "Stick C", "IMDb %.1f", "Trakt %.1f", "T\\($0) · E\\($1)", "AVPlayer", "AirPlay", "Client Secret", "AetherEngine", "BluRay", "WEB-DL", "Orbital", "Trakt", "English", "Español", "1080p", "720p", "4K", "TMDB", "Infuse", "Stremio", "Real-Debrid",
+IGNORE = {"Downloads subtítulo", "MacDrive imagen", ")) Aquí, al instante", ")) Listas al instante", ")) se queda en este iPhone", ")) solo filtra películas", "play The Office · pause · next episode", "—See it? Here it comes.", "The Simpsons", "Content-Type", "L · R", "L1 · R1", "L2 · R2", "LB · RB", "LT · RT", "ZL · ZR", "Start · Select", "Stick C", "IMDb %.1f", "Trakt %.1f", "T\\($0) · E\\($1)", "AVPlayer", "AirPlay", "Client Secret", "AetherEngine", "BluRay", "WEB-DL", "Orbital", "Trakt", "English", "Español", "1080p", "720p", "4K", "TMDB", "Infuse", "Stremio", "Real-Debrid",
           "REMUX", "Atmos", "Dolby Vision", "Netflix", "Disney+", "HBO Max",
           "Icons/", "Glyphs/donut", "Avatars/", "Awards/", "Collections/", "AppIconPreview/day", "AppIconPreview/night", "AppIconNight",
           # Nombres propios, formatos técnicos y muestras escritas en su idioma (Ajustes › Idiomas): no se traducen.
