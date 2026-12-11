@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from types import SimpleNamespace
 
 from orbital.foryou import entries
@@ -102,7 +102,7 @@ def test_coming_item_is_a_card_that_does_not_open_a_title():
 SAGA = {"id": 10, "name": "Dune: colección"}
 
 
-def saga_tmdb(released=("2021-09-15", "2024-02-28", "2026-12-18")):
+def saga_tmdb(released=("2021-09-15", "2024-02-28", "2026-11-18")):
     films = {1: movie(1, "tt1", "Dune", 2021, 155), 2: movie(2, "tt2", "Dune: Parte dos", 2024, 166), 3: movie(3, "tt3", "Dune: Mesías", 2026, 150)}
     parts = [{"kind": "movie", "id": i + 1, "release": r} for i, r in enumerate(released)]
     return Tmdb(sagas={"tt1": SAGA}, parts={10: parts}, films=films)
@@ -300,3 +300,24 @@ def test_saga_tires_after_days_on_screen_and_comes_back_after_a_rest():
     clock["now"] = 100 * day
     f.impressions.note(opened=["tt2"], at=99.6 * day)
     assert entries.saga(f, TODAY)["next"]["imdb"] == "tt2"  # la abriste: se queda
+
+
+def test_saga_waits_for_the_release_day_not_the_year():
+    """11 dic 2026: la que falta y sale en unos días (este mismo año) aún no es «la que sigue»; va en «Llega pronto»."""
+    soon = saga_tmdb(released=("2021-09-15", "2024-02-28", str(TODAY + timedelta(days=7))))
+    out = entries.saga(fake(soon, recent=[{"kind": "movie", "imdb": "tt1", "title": "Dune"}], watched=["tt2"]), TODAY)
+    assert out is None  # vistas 1 y 2; la 3 no ha salido: no falta ninguna estrenada
+
+
+def test_saga_back_from_rest_lasts_its_days_again():
+    """11 dic 2026: la saga que regresa tras descansar vuelve a durar sus días (la racha empieza otra vez)."""
+    day = 86400.0
+    clock = {"now": 100 * day}
+    f = fake(saga_tmdb(), recent=[{"kind": "movie", "imdb": "tt1", "title": "Dune"}])
+    f.impressions = Impressions(clock=lambda: clock["now"])
+    f.impressions.note({"saga": ["tt2"]}, at=96 * day)
+    f.impressions.note({"saga": ["tt2"]}, at=99.5 * day)
+    clock["now"] = 107 * day
+    f.impressions.note({"saga": ["tt2"]})  # regresó y salió
+    clock["now"] = 107.4 * day
+    assert entries.saga(f, TODAY)["next"]["imdb"] == "tt2"  # el turno siguiente sigue ahí

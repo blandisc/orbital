@@ -12,6 +12,8 @@ public struct TmdbTitle: Sendable, Equatable, Identifiable, Hashable {
     public var poster: String?
     public var year: Int?
     public var role: String?         // en la filmografía de una persona: su personaje o su trabajo
+    /// El día de estreno («2026-12-18»), si TMDB lo trae: la saga solo cuenta lo ya estrenado (11 dic 2026).
+    public var release: String?
     public var id: String { "\(kind):\(tmdbID)" }
     public init(tmdbID: Int, kind: String, title: String, poster: String? = nil, year: Int? = nil, role: String? = nil) {
         self.tmdbID = tmdbID; self.kind = kind; self.title = title; self.poster = poster; self.year = year; self.role = role
@@ -127,7 +129,9 @@ extension Tmdb {
         let name = (j["title"]?.nonEmptyString ?? j["name"]?.nonEmptyString ?? "").trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty else { return nil }
         let date = j["release_date"]?.string ?? j["first_air_date"]?.string ?? ""
-        return TmdbTitle(tmdbID: id, kind: kind, title: name, poster: image(j["poster_path"], size: "w342"), year: date.count >= 4 ? Int(date.prefix(4)) : nil)
+        var title = TmdbTitle(tmdbID: id, kind: kind, title: name, poster: image(j["poster_path"], size: "w342"), year: date.count >= 4 ? Int(date.prefix(4)) : nil)
+        title.release = date.count >= 10 ? String(date.prefix(10)) : nil
+        return title
     }
 
     /// La clasificación en la escala del idioma de las fichas (`Certification`, design/clasificaciones.json): solo se leen la

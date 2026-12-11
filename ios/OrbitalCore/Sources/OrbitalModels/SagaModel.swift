@@ -13,6 +13,8 @@ public struct SagaPart: Sendable, Equatable, Identifiable, Codable {
     public var englishTitle: String?
     /// Su logo de TMDB en tu idioma (o sin texto): va si el de metahub no dice `title`.
     public var localLogo: String?
+    /// El día de estreno («2026-12-18»); nil si TMDB no lo trae (entonces cuenta el año).
+    public var release: String?
     public var id: String { imdb }
     public init(imdb: String, title: String, year: Int?, watched: Bool, runtime: Int? = nil, englishTitle: String? = nil, localLogo: String? = nil) {
         self.imdb = imdb; self.title = title; self.year = year; self.watched = watched; self.runtime = runtime; self.englishTitle = englishTitle; self.localLogo = localLogo
@@ -30,9 +32,13 @@ public struct Saga: Sendable, Equatable, Codable {
     public var total: Int { parts.count }
     public init(name: String, parts: [SagaPart], next: SagaPart) { self.name = name; self.parts = parts; self.next = next }
 
-    /// La regla de LU-1: sale solo si ya viste al menos una y faltan 1 o 2 de las estrenadas. Sin eso, nil.
-    public static func pick(name: String, parts: [SagaPart], thisYear: Int) -> Saga? {
-        let released = parts.filter { ($0.year ?? .max) <= thisYear }
+    /// La regla de LU-1: sale solo si ya viste al menos una y faltan 1 o 2 de las estrenadas. Sin eso, nil. Estrenada es por
+    /// su día (`today`, «2026-12-11»), no por el año: la que sale en unos días va en «Llega pronto» (PT-A, 11 dic 2026).
+    public static func pick(name: String, parts: [SagaPart], thisYear: Int, today: String? = nil) -> Saga? {
+        let released = parts.filter { part in
+            if let today, let day = part.release { return day <= today }
+            return (part.year ?? .max) <= thisYear
+        }
         let missing = released.filter { !$0.watched }
         guard released.contains(where: \.watched), (1...2).contains(missing.count), let next = missing.first else { return nil }
         return Saga(name: name, parts: released, next: next)
@@ -131,6 +137,7 @@ public final class SagaModel: ObservableModel {
             do { watched.formUnion(try await trakt.watchedIDs()) } catch { /* sin Trakt a la mano: basta lo reciente */ }
         }
         let thisYear = Calendar.current.component(.year, from: Date())
+        let today = IsoDay().string(from: services.now())
         var tried = Set<Int>()
         for seed in recent.prefix(Self.lookups) {
             guard !Task.isCancelled else { return nil }
@@ -150,7 +157,9 @@ public final class SagaModel: ObservableModel {
                         let details: TmdbDetails
                         do { details = try await tmdb.details(kind: "movie", tmdbID: p.tmdbID) } catch { return (i, nil) }   // una parte que no llega no tumba la saga
                         guard let imdb = details.imdb else { return (i, nil) }
-                        return (i, SagaPart(imdb: imdb, title: p.title, year: p.year, watched: seen.contains(imdb), runtime: details.runtime, englishTitle: details.englishTitle, localLogo: details.localLogo))
+                        var part = SagaPart(imdb: imdb, title: p.title, year: p.year, watched: seen.contains(imdb), runtime: details.runtime, englishTitle: details.englishTitle, localLogo: details.localLogo)
+                        part.release = p.release
+                        return (i, part)
                     }
                 }
                 var all: [(Int, SagaPart?)] = []
@@ -158,7 +167,7 @@ public final class SagaModel: ObservableModel {
                 return all.sorted { $0.0 < $1.0 }.compactMap(\.1)
             }
             if (services.kv.decoded([String].self, Self.dismissedKey) ?? []).contains(collection.name.isEmpty ? found.name : collection.name) { continue }
-            if let pick = Saga.pick(name: collection.name.isEmpty ? found.name : collection.name, parts: parts, thisYear: thisYear),
+            if let pick = Saga.pick(name: collection.name.isEmpty ? found.name : collection.name, parts: parts, thisYear: thisYear, today: today),
                !Motor.sagaTired(services.forYou.impressions.record(pick.next.imdb), now: services.now().timeIntervalSince1970) { return pick }
         }
         return nil

@@ -143,7 +143,9 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
     Progress(c.total && c.seen != null ? c.seen / c.total : null, { className: "showcase__progress", label: "Cuánto llevas", zero: true }),
     // C8: la cifra con su veredicto («3 de 12 · te faltan 9»; toda vista, «12 de 12 · completa»).
     c.family === "more" ? null : h("span", { class: "showcase__count" }, c.seen == null ? `${c.total} títulos` : collectionVerdict(c.seen, c.total)))]).filter(Boolean));
-    noteShown("lists", items.map(listKey).filter(Boolean));
+    // Lo que abre «Ver todas las listas» no cuenta como mostrado en Descubre: si contara, en el turno siguiente todas
+    // pasaban por «del turno anterior» y la rueda repetía una (11 dic 2026). Solo lo que está a la vista sin abrirla.
+    noteShown("lists", items.filter((c) => !c.more).map(listKey).filter(Boolean));
     noteShown("saga", items.filter((c) => c.family === "saga").flatMap((c) => c.picks.map((p) => p.meta_id)));
     paint();
   }

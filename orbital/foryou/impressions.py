@@ -55,6 +55,10 @@ def _offset(t: float) -> float:
     return delta.total_seconds() if delta else 0.0
 
 
+# Una ausencia así de larga empieza otra racha (`primera`): lo mismo que descansa una saga (`entries.SAGA_REST`).
+STREAK_GAP = 7 * 86400
+
+
 class Impressions:
     def __init__(self, path: Path | None = None, clock: Callable[[], float] = time.time,
                  utc_offset: Callable[[float], float] = _offset) -> None:
@@ -174,7 +178,9 @@ class Impressions:
             return record
         if len(record) < 5:
             record += [0] * (5 - len(record))
-        record[0] = min(record[0], at)
+        # `primera` es el principio de la racha: si vuelve a salir tras `STREAK_GAP` sin salir, empieza otra (11 dic 2026:
+        # la saga que regresaba tras descansar se cansaba en un turno porque contaba desde la primera vez del mes).
+        record[0] = at if at - record[1] >= STREAK_GAP else min(record[0], at)
         if at >= turn_start:  # en este turno
             if record[1] < turn_start:  # la primera vez en este turno: la de antes queda como `previa`
                 record[4] = record[1]

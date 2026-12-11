@@ -29,6 +29,8 @@ public final class MotorImpressions: Sendable {
         var openedToday: [String: Int] = [:]   // entrada → día en que ya mandó con lo que abrió
     }
     private let state: OSAllocatedUnfairLock<State>
+    /// Una ausencia así de larga empieza otra racha (`primera`), como `STREAK_GAP` de la TV (11 dic 2026).
+    public static let streakGap: Double = 7 * 86_400
 
     public init(kv: KeyValueStore) {
         self.kv = kv
@@ -45,6 +47,7 @@ public final class MotorImpressions: Sendable {
                 var r = st.saved.ids[k] ?? [now, 0, 0, 0, 0]
                 if r.count < 5 { r += Array(repeating: 0, count: 5 - r.count) }
                 if r[1] < turnStart { r[4] = r[1] }
+                if now - r[1] >= Self.streakGap { r[0] = now }   // vuelve tras una semana sin salir: otra racha (como la TV)
                 r[1] = now; r[2] += 1
                 st.saved.ids[k] = r
             }

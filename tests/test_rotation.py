@@ -184,3 +184,14 @@ def test_pick_moment_skips_one_left_empty():
     other = rotation.pick_moment(ids, 62382, 0, 0, filled=[i for i in ids if i != first])
     assert other and other != first
     assert rotation.pick_moment(ids, 62382, 0, 0, filled=[]) is None
+
+
+def test_explore_moment_never_falls_on_disney_when_another_has_titles():
+    """11 dic 2026: Explorar solo pinta momentos con títulos; Disney (sin títulos) nunca le gana el turno a uno que sí trae."""
+    from orbital.foryou import entries
+
+    sight = [{"imdb": f"tt{n}", "title": f"S{n}", "year": 1950 + n} for n in range(12)]
+    for number in range(62378, 62378 + 12):
+        turn = {"number": number, "start": 1796518800.0 + (number - 62378) * 28800, "previous_start": 1796493600.0,
+                "ends": 1796554800.0, "day": 20792, "slot": "noche"}
+        assert entries.moment(_Stub({"sight-sound": sight}), turn, taken=set())["id"] == "sight-sound"

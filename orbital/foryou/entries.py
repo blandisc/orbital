@@ -129,7 +129,7 @@ def saga(foryou, today: date | None = None, missing: tuple[int, ...] | None = SA
     (`missing=None`: le falte una o varias), de preferencia otra que la del Inicio (`skip`)."""
     if not foryou.tmdb.configured:  # lo último que viste ya viene de Trakt: sin Trakt, no hay semillas
         return None
-    year = (today or date.today()).year
+    day = (today or date.today()).isoformat()
     recent = [s for s in foryou._recent_seeds() if s.get("kind") == "movie" and s.get("imdb")]
     watched = set(foryou.watched_ids()) | {s["imdb"] for s in recent}
     seen_sagas: set[int] = set()
@@ -140,7 +140,8 @@ def saga(foryou, today: date | None = None, missing: tuple[int, ...] | None = SA
                 continue
             seen_sagas.add(found["id"])
             parts = foryou.cache.get(f"saga:parts:{found['id']}", SLOW_TTL, lambda f=found: foryou.tmdb.collection_parts(f["id"]))
-            released = [p for p in parts if p.get("release") and int(p["release"][:4]) <= year]
+            # Estrenada de verdad (la fecha, no el año): la que sale en unos días va en «Llega pronto», no aquí (PT-A, 11 dic 2026).
+            released = [p for p in parts if p.get("release") and p["release"][:10] <= day]
             details = [foryou.cache.get(f"saga:part:{p['id']}", SLOW_TTL, lambda p=p: foryou.tmdb.details("movie", p["id"]))
                        for p in released]
         except SERVICE_ERRORS as exc:
@@ -295,6 +296,8 @@ def moment(foryou, turn: dict | None = None, taken: set[str] | None = None) -> d
                                            extra=[i for i in built if i != "director"])
     ids = foryou.impressions.snapshot().get("ids") or {}
     records = {k.removeprefix(MOMENT_KEY): v for k, v in ids.items() if k.startswith(MOMENT_KEY)}
-    filled = [k for k, m in found.items() if m.get("titles") is None or m["titles"]]
+    # Disney va sin títulos (los pone la interfaz de Inicio); Explorar (`taken`) solo pinta momentos con títulos: ahí Disney
+    # no cuenta como lleno, o el turno de Disney dejaba Explorar sin momento y, sin salir, nunca descansaba (11 dic 2026).
+    filled = [k for k, m in found.items() if m.get("titles") or (m.get("titles") is None and taken is None)]
     pick = rotation.pick_moment(candidates, turn["number"], turn["start"], turn["previous_start"], records, filled)
     return {**found.get(pick or "", found["disney-childhood"]), "turn": {"number": turn["number"], "ends": turn["ends"]}}

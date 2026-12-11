@@ -74,3 +74,8 @@ test("regla 16: una parte de Explorar nunca queda vacía mientras alguna candida
   assert.ok(!/prefix\(Self\.shown\)\)\)\n/.test(read("ios/App/Sources/Screens/HomeMoment.swift").split("func choose")[0]),
     "el momento recorta antes de quitar lo que ya enseña Explorar");
 });
+
+test("Descubre: lo que abre «Ver todas las listas» no cuenta como mostrado (si no, el turno siguiente repetía una)", () => {
+  const src = read("orbital/web/js/components/showcase.js");
+  assert.match(src, /noteShown\("lists", items\.filter\(\(c\) => !c\.more\)/);
+});
