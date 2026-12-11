@@ -100,10 +100,12 @@ struct GameInsideView: View {
         // la app); al volver, la pausa espera a que sigas.
         // Un solo camino (E3/E4): guarda el instante y la partida y luego la manda a la TV, con tiempo pedido a iOS.
         .onChange(of: scenePhase) { _, phase in
-            // Centro de control, una llamada, Siri: el juego se detiene ya (antes seguía corriendo sin que lo vieras).
-            if phase == .inactive, !leaving { paused = true; return }
+            // Regla (11 dic 2026, Fer: «no me gusta que aparezca cuando no lo pedí»): la tarjeta de pausa sale solo cuando
+            // tú la pides. Centro de control, una llamada, abrir o cerrar el Duo: el juego se congela en silencio y sigue
+            // solo al volver, justo donde estaba.
+            if phase == .active, !paused, !leaving { playing.open.seguir(); return }
+            if phase == .inactive, !leaving { playing.open.pausar(); return }
             guard phase == .background, !leaving else { return }
-            paused = true
             playing.open.pausar()
             var task = UIBackgroundTaskIdentifier.invalid
             task = UIApplication.shared.beginBackgroundTask(withName: "orbital.guardarJuego") {
@@ -118,7 +120,8 @@ struct GameInsideView: View {
         // Se corta el audio (una llamada, una alarma) o se apaga el mando a media partida: pausa, como en una consola.
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-            if raw == AVAudioSession.InterruptionType.began.rawValue, !leaving { paused = true }
+            if raw == AVAudioSession.InterruptionType.began.rawValue, !leaving { playing.open.pausar() }
+            if raw == AVAudioSession.InterruptionType.ended.rawValue, !paused, !leaving { playing.open.seguir() }
         }
         // JC1-A: al conectar el mando, aviso con su nombre y su número, una vibración y su luz encendida: sabes que quedó listo.
         .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidConnect)) { note in
@@ -131,9 +134,6 @@ struct GameInsideView: View {
                 GamePads.light(nil)
                 AccessibilityNotification.Announcement("\(pad.vendorName ?? "Mando") conectado, jugador \(player)").post()
             }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidDisconnect)) { _ in
-            if !leaving { paused = true }
         }
         .onChange(of: paused) { _, now in GamePads.rumble(now ? .pause : .resume) }
         .task {
