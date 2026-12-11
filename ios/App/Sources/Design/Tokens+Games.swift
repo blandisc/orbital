@@ -68,11 +68,6 @@ extension DS {
         /// La portada de Juegos de pie en el iPhone: más alta que la de Inicio (0.78), un póster casi completo; «Jugar» queda arriba
         /// del pliegue (4 dic 2026, Fer: «el póster más grande»). Ancho entre alto.
         static let heroAspect: CGFloat = 0.64
-        /// JH-B (Fer, 5 dic 2026): al bajar, la portada se vuelve una barra fija arriba. Empieza a salir cuando la portada ya subió
-        /// esta fracción de su alto y está completa a esta otra; el ancho de la miniatura de su arte (de pie, 3:4).
-        static let heroBarStart: CGFloat = 0.5, heroBarEnd: CGFloat = 0.8, heroBarArtWidth: CGFloat = 36
-        /// Cuánto se encoge y sube la barra al salir (sin «reducir movimiento»; con él, solo se desvanece).
-        static let heroBarScale: CGFloat = 0.94
         /// La página de una consola: lo que se baja antes de que su nombre pase a la barra (la vitrina ya salió, PC-A) y hasta
         /// cuántos juegos son «pocos» (sin orden ni filtros, en 2 columnas, PB-A).
         static let consoleTitleAfter: CGFloat = 200
