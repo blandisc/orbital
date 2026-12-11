@@ -1,0 +1,33 @@
+/* PhoneArrival (js/components/phone-arrival.js, PA-1, 11 dic 2026): lo que mandas del iPhone llega a la TV. El póster entra
+   desde abajo al centro, de --arrive-from a su tamaño mientras se aclara (--duration-arrive, la curva sin rebote), con
+   «Desde tu iPhone» en turquesa; a --duration-arrive-hold se va sola. Nada gira ni rebota. Con movimiento reducido, solo se
+   funde (abajo). */
+.phone-arrival {
+  position: fixed; inset: 0; z-index: var(--z-launch); display: grid; place-items: center; pointer-events: none;
+  background: var(--color-scrim);
+}
+.phone-arrival[hidden] { display: none; }
+.phone-arrival--on {
+  animation: fade-in var(--duration-arrive) var(--ease-smooth),
+    phone-arrival-leave var(--duration-exit) var(--ease-in) var(--duration-arrive-hold) forwards;
+}
+.phone-arrival__card { display: flex; flex-direction: column; align-items: center; gap: var(--space-6); }
+.phone-arrival__poster {
+  display: grid; place-items: center; width: var(--arrive-poster); aspect-ratio: 2 / 3; object-fit: cover; border-radius: var(--radius-lg);
+  background: var(--color-surface-raised); box-shadow: var(--shadow-overlay);
+  font-family: var(--font-sans); font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); text-align: center; padding: var(--space-4);
+}
+.phone-arrival--on .phone-arrival__poster { animation: phone-arrival-rise var(--duration-arrive) var(--ease-smooth) both; }
+.phone-arrival__from {
+  margin: 0; color: var(--color-orbital); font-size: var(--type-label-large); font-weight: var(--type-label-large-weight);
+}
+.phone-arrival--on .phone-arrival__from { animation: fade-in var(--duration-arrive) var(--ease-smooth) var(--stagger) both; }
+@keyframes phone-arrival-rise { from { opacity: 0; translate: 0 var(--arrive-rise); scale: var(--arrive-from); } }
+@keyframes phone-arrival-leave { to { opacity: 0; } }
+/* Movimiento reducido: el póster no sube ni crece, solo se funde, corto (como las pantallas, base.css). */
+@media (prefers-reduced-motion: reduce) {
+  .phone-arrival--on .phone-arrival__poster { animation-name: fade-in; animation-duration: var(--duration-fast) !important; }
+  .phone-arrival--on { animation-duration: var(--duration-fast), var(--duration-exit) !important; }
+}
+[data-motion="reduce"] .phone-arrival--on .phone-arrival__poster { animation-name: fade-in; animation-duration: var(--duration-fast) !important; }
+[data-motion="reduce"] .phone-arrival--on { animation-duration: var(--duration-fast), var(--duration-exit) !important; }

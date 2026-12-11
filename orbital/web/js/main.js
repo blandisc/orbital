@@ -28,6 +28,7 @@ import { createGamePage } from "./components/game-page.js";
 import { createGames } from "./components/games.js";
 import { createHints } from "./components/hints.js";
 import { createLaunchOverlay } from "./components/launch-overlay.js";
+import { createPhoneArrival } from "./components/phone-arrival.js";
 import { createSearch } from "./components/search.js";
 import { createSheet } from "./components/sheet.js";
 import { createSources } from "./components/sources.js";
@@ -368,6 +369,7 @@ const ui = {
   // Un error siempre suena (también los del servidor); su arreglo (OT-3) también se hace con Y, como «Deshacer».
   toast: createToast({ onTone: (tone) => tone === "error" && sound.play("error"),
     bindAction: ({ label, run, duration }) => offerToastAction({ label, button: "options", duration, run }) }),
+  arrival: createPhoneArrival(), // PA-1: lo que mandas del iPhone llega con su póster
 };
 
 // Inicio (app/home-screen.js): «A continuación», Mi lista y Tus consolas, el destacado que sigue al foco y sus botones.
@@ -382,7 +384,7 @@ ui.launch.el.addEventListener("click", () => handleAction("back")); // tocar la 
 // Misma capa (--z-overlay): lo que va después queda encima. La ficha (y «Versión») van
 // después de la lista abierta, ¿Qué vemos?, Tu año y el calendario: A en un póster las deja a la vista.
 document.getElementById("app").replaceWith(
-  touchBack, touchMenu, ui.backdrop.el, ui.status.el, ui.hero.el, ui.foryou.el, ui.tv.el, ui.home.el, ui.games.el, ui.shelf.el, ui.hints.el, ui.settings.el, ui.search.el, ui.decide.el, ui.match.el, ui.showcase.el, ui.filter.el, ui.gamePage.el, ui.listScreen.el, ui.calendar.el, ui.title.el, ui.sources.el, ui.login.el, ui.traktLink.el, ui.phoneLink.el, ui.artPicker.el, ui.sheet.el, ui.launch.el, ui.viewer.el, ui.toast.el,
+  touchBack, touchMenu, ui.backdrop.el, ui.status.el, ui.hero.el, ui.foryou.el, ui.tv.el, ui.home.el, ui.games.el, ui.shelf.el, ui.hints.el, ui.settings.el, ui.search.el, ui.decide.el, ui.match.el, ui.showcase.el, ui.filter.el, ui.gamePage.el, ui.listScreen.el, ui.calendar.el, ui.title.el, ui.sources.el, ui.login.el, ui.traktLink.el, ui.phoneLink.el, ui.artPicker.el, ui.sheet.el, ui.launch.el, ui.arrival.el, ui.viewer.el, ui.toast.el,
 );
 markFocus(document.body); // «lo enfocado lleva aria-current», en todas las piezas
 
