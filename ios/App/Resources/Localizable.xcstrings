@@ -47242,17 +47242,6 @@
         }
       }
     },
-    "Ya salió": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Out now"
-          }
-        }
-      }
-    },
     "Ya se conocen": {
       "extractionState": "manual",
       "localizations": {
