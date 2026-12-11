@@ -213,8 +213,8 @@ struct TitleLogo: View {
 
     private var name: some View {
         // En una pieza, una sola línea (con puntos suspensivos si no cabe): en una columna angosta dos líneas se encimaban con el dato.
-        Text(title).font((size == .hero ? DS.TextRecipe.title : DS.TextRecipe.cardTitle).font)   // sin logo, el nombre manda como un logo (crítica de la ficha, 10 dic 2026)
-           .foregroundStyle(DS.text)
+        // Sin logo, el nombre manda como un logo (tamaño de título; crítica de la ficha, 10 dic 2026).
+        Text(title).font((size == .hero ? DS.TextRecipe.title : DS.TextRecipe.cardTitle).font).foregroundStyle(DS.text)   // no-es-título: la receta de letra
             .lineLimit(size == .hero ? 2 : 1).multilineTextAlignment(centered ? .center : .leading)
             .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
     }

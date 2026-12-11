@@ -108,7 +108,7 @@ struct TitleView: View {
                                     buttons: (env.services.orbital.isConfigured ? 1 : 0) + (model.metaID.hasPrefix("tt") ? 1 : 0)))
         // El color del arte solo como brillo arriba (el arte manda). iPad y Mac: el fondo de la sala, sin la franja del tono
         // que cortaba el arte (AR1, 13 nov 2026).
-        .background { if sizeClass == .regular { DS.backdropDeep.ignoresSafeArea() } else { Backdrop(tint: tint.colors) } }
+        .background { Backdrop(tint: tint.colors, immersive: sizeClass == .regular || inPanel).ignoresSafeArea() }   // FC-1 (10 dic 2026): en iPad y Mac, el fondo del color del arte
         // iPad y Mac (FE1): siempre oscura, como la sala de la TV; el arte no se corta contra un fondo claro.
         .environment(\.colorScheme, sizeClass == .regular ? .dark : scheme)
         .navigationBarTitleDisplayMode(.inline)

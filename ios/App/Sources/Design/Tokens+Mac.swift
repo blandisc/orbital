@@ -14,9 +14,11 @@ extension ProcessInfo {
 extension DS {
     /// SF Pro en su estilo: en iPhone y iPad, con Dynamic Type; en la Mac (que no tiene Dynamic Type), al tamaño del estilo
     /// por `DS.Mac.typeScale`, porque macOS dibuja la app al 77 % y la letra salía de 13 (MAC-A, 16 nov 2026).
-    static func styled(_ style: Font.TextStyle) -> Font {
-        guard ProcessInfo.onMac else { return .system(style, design: .default) }
-        return .system(size: (Mac.styleSizes[style] ?? Mac.bodySize) * Mac.typeScale, design: .default)
+    /// LT-B (Fernando, 10 dic 2026): el texto en Inter y los títulos (`brand`) en Sora, las dos letras de la TV y del logo;
+    /// antes, la del sistema, «la misma letra que usamos en el iPhone». Crecen con el tamaño de letra del sistema.
+    static func styled(_ style: Font.TextStyle, brand: Bool = false) -> Font {
+        let size = ProcessInfo.onMac ? (Mac.styleSizes[style] ?? Mac.bodySize) * Mac.typeScale : UIFont.preferredFont(forTextStyle: style.uiKit).pointSize
+        return .custom(brand ? Brand.titleFace : Brand.textFace, size: size, relativeTo: style)
     }
 
     /// La Mac («Diseñada para iPad»): macOS dibuja la app al 77 % en ventana, así que la letra arranca más grande y los pósters
@@ -189,5 +191,24 @@ extension DS.Poster {
         let fit = Int(((room + DS.Space.s2) / (target + DS.Space.s2)).rounded())
         let count = min(columns.upperBound, max(columns.lowerBound, fit))
         return ((room - CGFloat(count) * DS.Space.s2) / CGFloat(count)).rounded(.down)
+    }
+}
+
+
+private extension Font.TextStyle {
+    var uiKit: UIFont.TextStyle {
+        switch self {
+        case .extraLargeTitle, .extraLargeTitle2, .largeTitle: .largeTitle
+        case .title: .title1
+        case .title2: .title2
+        case .title3: .title3
+        case .headline: .headline
+        case .subheadline: .subheadline
+        case .callout: .callout
+        case .footnote: .footnote
+        case .caption: .caption1
+        case .caption2: .caption2
+        default: .body
+        }
     }
 }

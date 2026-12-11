@@ -67,8 +67,8 @@ extension DesignRulesTests {
         } ?? nil)
         XCTAssertGreaterThanOrEqual(value, 90, "DS.TitleAction.topFade ≥ 90: lo que sube bajo la barra se desvanece despacio")
         let view = try file("TitleView.swift", in: files)
-        XCTAssertTrue(view.contains("if sizeClass == .regular { DS.backdropDeep.ignoresSafeArea() } else { Backdrop(tint: tint.colors) }"),
-                      "en el iPad la ficha va sobre el fondo de la sala (sin el tono arriba que la máscara de la barra dejaba ver)")
+        XCTAssertTrue(view.contains("Backdrop(tint: tint.colors, immersive: sizeClass == .regular || inPanel)"),
+                      "FC-1 (10 dic 2026): en el iPad, la Mac y su panel la ficha va entera del color del arte (sin franja del tono arriba)")
         let chrome = try file("TitleScrollChrome.swift", in: files)
         XCTAssertTrue(chrome.contains("scheme == .light"), "en claro el logo de la barra va en el color del texto (uno blanco no se leía)")
     }
