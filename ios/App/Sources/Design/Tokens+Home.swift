@@ -126,6 +126,8 @@ extension DS {
         static let doorTitleNarrowScale: CGFloat = 0.72
         /// Cuántos pósters lleva el abanico de «¿Qué vemos hoy?» (y cuántos de la portada se saltan para no repetirlos).
         static let matchFan = 3
+        /// QV-A (10 dic 2026): la puerta va arriba del muro de la portada, que sube detrás de todo (si no, el mosaico la tapaba).
+        static let doorLayer: Double = 2
         /// En la Mac, la puerta de «Decide por mí» lleva a la derecha una tira de más carteles que se desvanece hacia el texto
         /// (a lo ancho, la tarjeta quedaba vacía: Fernando, 16 nov 2026, «hay que pulir el decide por mí»).
         /// La tira crece con la ventana: llena lo que sobra hasta la orilla, como los renglones de al lado (en el ultrawide, con

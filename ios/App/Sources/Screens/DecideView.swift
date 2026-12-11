@@ -130,7 +130,7 @@ struct DecideView: View {
                 .toolbar(.hidden, for: .navigationBar)
                 // Con teclado (Mac, iPad; DM-A, 10 dic 2026): 1, 2 y 3 eligen el cartel y espacio baraja. Con
                 // `keyboardShortcut` ni `onKeyPress` sin modificador la Mac no los entregaba; `BareKeys` sí.
-                .background { BareKeys(keys: ["1", "2", "3", " "]) { _ = keyPressed($0, m) }.frame(width: 0, height: 0) }   // escucha teclas, no se ve
+                .background { BareKeys(keys: ["1", "2", "3", " "]) { _ = keyPressed($0, m) } }   // escucha teclas, no se ve ni ocupa lugar
                 .navigationDestination(for: Page.self) { page in
                     switch page {
                     case .more: DecideFilters(model: m, deck: mode == .deck, openLists: { path.append(.lists) }, done: { path.removeAll() })

@@ -142,7 +142,7 @@ import OrbitalModels
     /// permiso de grabar la pantalla; el vidrio sale sin su refracción).
     static func snap(_ name: String) {
         // Cada ventana visible: en la Mac las hojas (Decide, la guía…) son ventanas aparte; la primera sale sin número.
-        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        let windows = AppWindows.all
             .filter { !$0.isHidden && $0.bounds.width > 100 }
         var views: [UIView] = windows
         for window in windows {   // y cada hoja abierta encima (en la Mac la dibuja otra ventana del sistema)

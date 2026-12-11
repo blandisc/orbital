@@ -10,6 +10,8 @@ struct BareKeys: UIViewRepresentable {
 
     func makeUIView(context: Context) -> KeyView { KeyView() }
     func updateUIView(_ view: KeyView, context: Context) { view.keys = keys; view.action = action }
+    /// No se ve ni ocupa lugar (antes cada pantalla le ponía `.frame(width: 0, height: 0)` a mano).
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: KeyView, context: Context) -> CGSize? { .zero }
 
     final class KeyView: UIView {
         var keys: [String] = []

@@ -142,8 +142,8 @@ struct ReleaseTimeline: View {
         let calendar = Calendar.current
         if calendar.isDateInToday(a.day) {
             let parts = calendar.dateComponents([.hour, .minute], from: a.aired)
-            // Sin hora y ya salido, junto a la marca «Hoy» decía «Hoy» otra vez (Mac, 10 dic 2026): «Ya salió».
-            guard !a.atDawn, calendar.isDateInToday(a.aired), parts.hour != 0 || parts.minute != 0 else { return aired ? Text("Ya salió") : Text("Hoy") }
+            // Sin hora y ya salido, junto a la marca «Hoy» decía «Hoy» otra vez (Mac, 10 dic 2026): «Disponible» (nunca el coloquial de antes, regla del 26 nov).
+            guard !a.atDawn, calendar.isDateInToday(a.aired), parts.hour != 0 || parts.minute != 0 else { return aired ? Text("Disponible") : Text("Hoy") }
             return Text(verbatim: Strings.date(a.aired, .time, language: env.services.appSettings.uiLanguage))
         }
         return calendar.isDateInYesterday(a.day) ? Text("Ayer") : dayName(a.day, locale: env.uiLocale)

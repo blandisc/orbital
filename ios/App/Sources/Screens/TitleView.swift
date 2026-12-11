@@ -593,16 +593,6 @@ struct TitleView: View {
 
 }
 
-/// Cierra la pantalla cuando `closing` se vuelve verdadero. Aparte para que solo esta pieza lea `dismiss`, que cambia con cada
-/// movimiento de la navegación (V9).
-private struct DismissWhen: ViewModifier {
-    let closing: Bool
-    @Environment(\.dismiss) private var dismiss
-    func body(content: Content) -> some View {
-        content.onChange(of: closing) { _, close in if close { dismiss() } }
-    }
-}
-
 /// Lo de Real-Debrid que la ficha sigue: «Así funciona» la primera vez que aparece «Pedir a la nube», y volver a buscar la
 /// versión cuando un pedido cambia de estado. Aparte para que solo esta pieza lea el pedido (que depende de las versiones).
 private struct TitleDebridFollow: ViewModifier {
@@ -612,17 +602,5 @@ private struct TitleDebridFollow: ViewModifier {
         content
             .debridFlowIntro(when: model.debridOffer != nil && model.debridRequest == nil)
             .onChange(of: model.debridRequest?.state) { _, _ in reload() }
-    }
-}
-
-/// Lo de adentro de la ficha en su propia vista: SwiftUI lo arma en su turno y no dentro del cuerpo de `TitleView`, que es
-/// grande y se copia en cada cierre (ver `framed`).
-private struct TitleLayoutHost: View {
-    let make: () -> AnyView
-    var body: some View {
-        #if MAC_DRIVE
-        let _ = MacDrive.body("host")
-        #endif
-        make()
     }
 }

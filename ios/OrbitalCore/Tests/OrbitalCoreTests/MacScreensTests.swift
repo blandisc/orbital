@@ -62,7 +62,7 @@ final class MacScreensTests: XCTestCase {
     /// Explorar: «Decide por mí» va arriba del muro de pósters, que sube detrás de todo (si no, quedaba tapada; 10 dic 2026).
     func testDecideDoorDrawsAboveTheMosaic() throws {
         let list = try source("Screens/ListsView.swift")
-        XCTAssertTrue(list.contains("onOpen: onDecide)\n                            .zIndex(2)"))
+        XCTAssertTrue(list.contains("onOpen: onDecide)\n                            .zIndex(DS.ParaTiB.doorLayer)"))
     }
 
     /// La Mac abre la ventana ya activa: lo de «al volver a la app» (tus estrellas, la pastilla de calificar) corre también al
