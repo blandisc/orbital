@@ -155,7 +155,8 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     /// cambiar su forma, para que las esquinas no se coman el juego.
     static let margenDeEsquina: CGFloat = 16
     private func librarEsquinas() {
-        guard let juego = gameView, juego.frame.width >= view.bounds.width - 1,
+        // La DS no: su pantalla de abajo se toca, y el área de toque de la piel no se mueve con la imagen.
+        guard game?.type != .ds, let juego = gameView, juego.frame.width >= view.bounds.width - 1,
               juego.frame.minY < 56 || juego.frame.maxY > view.bounds.height - 56 else { return }
         let m = Self.margenDeEsquina, f = juego.frame
         let w = f.width - 2 * m, h = f.height * w / f.width
@@ -280,7 +281,7 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
                 // DeltaCore arranca el núcleo aparte (viewWillAppear, en su cola); cargar antes de que arranque tumbaba la
                 // app (SIGSEGV). Pausar espera en esa misma cola a que arranque; luego se carga y sigue.
                 vista.pauseEmulation()
-                _ = cargarEstado(de: url)
+                _ = cargarEstado(de: url, borrarSiFalla: true)
                 vista.resumeEmulation()
             }
             for (codigo, formato) in trucos { _ = activar(codigo, formato: formato) }
@@ -321,12 +322,13 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
         }
     }
 
-    /// Si el instante no se deja cargar (roto o de otra versión del núcleo) se borra: la próxima vez se abre la partida, sin
-    /// tropezar otra vez con él.
-    func cargarEstado(de url: URL) -> Bool {
+    /// Si el instante para seguir (`borrarSiFalla`) no se deja cargar (roto o de otra versión del núcleo) se borra: la próxima
+    /// vez se abre la partida, sin tropezar otra vez con él. Un momento que guardaste tú nunca se borra solo (11 dic 2026: un
+    /// error pasajero lo desaparecía sin avisar).
+    func cargarEstado(de url: URL, borrarSiFalla: Bool = false) -> Bool {
         guard let core = vista.emulatorCore, FileManager.default.fileExists(atPath: url.path) else { return false }
         do { try core.load(SaveState(fileURL: url, gameType: juego.type)); return true } catch {
-            try? FileManager.default.removeItem(at: url)
+            if borrarSiFalla { try? FileManager.default.removeItem(at: url) }
             return false
         }
     }
@@ -392,7 +394,8 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     /// DL-4: el formato por su nombre, como lo dice el núcleo de esta consola (`supportedCheatFormats`).
     func activarTruco(_ codigo: String, formato: String) -> Bool {
         trucos[codigo] = formato
-        guard vista.emulatorCore?.state != .stopped else { return true }
+        // Sin núcleo todavía, se guarda para cuando arranque (antes contaba como corriendo, fallaba y el truco se perdía).
+        guard let core = vista.emulatorCore, core.state != .stopped else { return true }
         let bien = activar(codigo, formato: formato)
         if !bien { trucos[codigo] = nil }
         return bien

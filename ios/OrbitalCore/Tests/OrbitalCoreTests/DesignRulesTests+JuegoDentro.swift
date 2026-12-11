@@ -54,10 +54,10 @@ extension DesignRulesTests {
     /// al guardar, y una segunda preparación del modo rápido pisaba la primera). La vibración y la luz van al jugador 1.
     func testBackgroundTimeEndsOnceAndPadsFollowPlayerOne() throws {
         let all = try sources(["Screens", "Platform"])
-        for s in all where s.name != "GameInsideView.swift" {
+        for s in all {
             let code = s.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
             if s.name == "RapidLaunch.swift" || s.name == "GameInsideView.swift" {
-                XCTAssertFalse(code.contains("endBackgroundTask("), "\(s.name): usa `TareaDeFondo`, que la cierra una sola vez")
+                XCTAssertEqual(code.components(separatedBy: "endBackgroundTask(").count - 1, s.name == "GameInsideView.swift" ? 1 : 0, "\(s.name): usa `TareaDeFondo`, que la cierra una sola vez (solo ella llama a iOS)")
             }
         }
         let pads = try XCTUnwrap(all.first { $0.name == "GamePads.swift" }).lines.joined(separator: "\n")

@@ -332,9 +332,8 @@ struct GameInsideView: View {
     private func leave() async {
         let s = playing.session
         // Si mandas la app atrás justo al volver, iOS da tiempo a terminar de guardar y subir (revisión del 11 dic 2026).
-        var task = UIBackgroundTaskIdentifier.invalid
-        task = UIApplication.shared.beginBackgroundTask(withName: "orbital.salirDelJuego") { UIApplication.shared.endBackgroundTask(task) }
-        defer { UIApplication.shared.endBackgroundTask(task) }
+        let tarea = TareaDeFondo(nombre: "orbital.salirDelJuego")
+        defer { tarea.terminar() }
         if let foto = playing.open.foto()?.cgImage {
             _ = FotoDePartida.guardar(foto, partida: s.partida.id, motor: s.engine, juego: s.game)
         }
