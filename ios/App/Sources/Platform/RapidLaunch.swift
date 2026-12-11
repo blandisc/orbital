@@ -56,17 +56,18 @@ import UIKit
         guard let bundle = phone.engine.rapidBundleID, let engine, let pairing = RapidMode.pairingFile() else {
             return .fallback("fallo: sin motor o sin emparejamiento")
         }
+        await DeveloperImage.ensure()   // tras un reinicio el motor la monta; si falta, la baja aquí (una vez, ~20 MB)
         keep = UIApplication.shared.beginBackgroundTask(withName: "orbital.modoRapido") { endKeep() }
         defer { endKeep() }
         // VP-2: sin VPN prendida, Orbital prende la suya solo mientras prepara el juego (ya no hace falta LocalDevVPN).
         let ownTunnel = !RapidModeProbe.vpnUp() && LocalTunnel.available
         trace("inicio \(bundle) vpn-ajena=\(RapidModeProbe.vpnUp()) vpn-propia=\(ownTunnel)")
+        // La configuración tiene que existir de antes: si no, iOS pregunta en pleno telón (ver `LocalTunnel.install`).
+        if ownTunnel, !(await LocalTunnel.installed()) { trace("VPN de Orbital sin instalar"); return .fallback("sin-vpn") }
         if ownTunnel, !(await LocalTunnel.up()) { trace("la VPN de Orbital no prendió"); return .fallback("sin-vpn") }
         if ownTunnel { trace("VPN de Orbital prendida") }
         // Se apaga al terminar, ya con el juego abierto; `up()` espera si la encuentra apagándose (antes chocaban).
         defer { if ownTunnel { Task { await LocalTunnel.down() } } }
-        // La configuración tiene que existir de antes: si no, iOS pregunta en pleno telón (ver `LocalTunnel.install`).
-        if ownTunnel, !(await LocalTunnel.installed()) { trace("VPN de Orbital sin instalar"); return .fallback("sin-vpn") }
         let answered = OSAllocatedUnfairLock(initialState: false)
         let timer = OSAllocatedUnfairLock<Task<Void, Never>?>(initialState: nil)
         defer { timer.withLock { $0?.cancel() } }   // el motor contestó: el reloj de los 90 s ya no hace falta

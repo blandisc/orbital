@@ -18,7 +18,8 @@ import Foundation
     /// - `emparejamiento`: el archivo de StikDebug (RPPairing). Es una credencial: el motor no lo escribe a ningún lado.
     /// - `paso`: avisos para el telón («tunel», «abierta», «preparando», «suelta»), en cualquier hilo.
     /// - `terminado`: nil si la app quedó lista; si no, el problema en una palabra («sin-vpn», «emparejamiento»,
-    ///   «no-abre», «tiempo», «vigilante», «fallo: …»). Se llama una vez, en cualquier hilo.
+    ///   «no-abre», «sin-imagen» (falta la imagen de desarrollador y no se pudo montar), «tiempo», «vigilante», «fallo: …»).
+    ///   Se llama una vez, en cualquier hilo.
     func preparar(bundleID: String, entorno: [String: String], emparejamiento: Data, tope: TimeInterval,
                   paso: @escaping (String) -> Void, terminado: @escaping (String?) -> Void)
     /// SD-A (4 dic 2026): emparejar este iPhone con un PIN, sin StikDebug ni Mac. El motor anuncia la app en la red local como

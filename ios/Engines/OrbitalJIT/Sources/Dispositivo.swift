@@ -82,6 +82,36 @@ final class Dispositivo {
         return tunel
     }
 
+    // MARK: - Imagen de desarrollador
+
+    /// Dónde deja Orbital la imagen de desarrollador (la baja al preparar el modo rápido; `DeveloperImage` en la app).
+    static var carpetaDeImagen: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("DDI", isDirectory: true)
+    }
+
+    /// Tras reiniciar el iPhone, iOS desmonta la imagen de desarrollador y el depurador ya no conecta: antes había que
+    /// abrir StikDebug para montarla (10 dic 2026). Ahora se monta aquí, con la manera de iOS 26.4 en adelante (cryptex),
+    /// si hace falta y si Orbital ya bajó los archivos. En iOS más viejos no se toca: StikDebug sigue de respaldo.
+    func asegurarImagen(_ adapter: OpaquePointer, _ handshake: OpaquePointer, paso: (String) -> Void) throws {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        guard v.majorVersion > 26 || (v.majorVersion == 26 && v.minorVersion >= 4) else { return }
+        var instalada: UnsafeMutablePointer<InstalledCryptexC>?
+        if cryptexd_installed_ddi(adapter, handshake, &instalada) == nil {
+            defer { cryptexd_free_installed_cryptex(instalada) }
+            if instalada != nil { return }   // ya está montada: lo normal
+        }
+        let carpeta = Self.carpetaDeImagen
+        let faltan = ["BuildManifest.plist", "Image.dmg", "Image.dmg.trustcache", "Image.dmg.cryptex_info", "Image.dmg.root_hash"]
+            .filter { !FileManager.default.fileExists(atPath: carpeta.appendingPathComponent($0).path) }
+        guard faltan.isEmpty else { throw Fallo(clave: "sin-imagen", detalle: "faltan \(faltan.joined(separator: ", "))") }
+        paso("imagen")
+        var paquete: OpaquePointer?
+        if let ffi = cryptex1_assets_load(carpeta.path, &paquete) { throw Self.error(ffi, "No se leyó la imagen", clave: "sin-imagen") }
+        guard let paquete else { throw Fallo(clave: "sin-imagen", detalle: "imagen vacía") }
+        defer { cryptex1_assets_free(paquete) }
+        if let ffi = cryptexd_install_ddi(adapter, handshake, paquete, nil) { throw Self.error(ffi, "No se montó la imagen", clave: "sin-imagen") }
+    }
+
     // MARK: - Lanzar y depurar
 
     /// Abre `bundleID` en marcha (cerrando la que hubiera; queda al frente) y le pasa el depurador a `guion` mientras el latido
@@ -102,6 +132,8 @@ final class Dispositivo {
         }
         guard let remoto else { throw Fallo(clave: "fallo", detalle: "servidor remoto vacío") }
         defer { remote_server_free(remoto) }
+
+        try asegurarImagen(adapter, handshake, paso: paso)
 
         var depurador: OpaquePointer?
         if let ffi = debug_proxy_connect_rsd(adapter, handshake, &depurador) {

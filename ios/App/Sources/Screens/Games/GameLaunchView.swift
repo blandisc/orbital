@@ -218,7 +218,12 @@ struct GameLaunchView: View {
         // antes, con el pedido otra vez en el buzón (la app pudo haberlo tomado).
         if url == phone.openURL, await RapidLaunch.applies(phone) {
             withAnimation(DS.Motion.base(reduceMotion)) { rapid = true }
-            let outcome = await RapidLaunch.prepare(phone)
+            var outcome = await RapidLaunch.prepare(phone)
+            // Un tropiezo de la VPN o del tiempo se reintenta una vez sola antes de abrir por el camino lento (10 dic 2026).
+            if case .fallback(let why) = outcome, ["sin-vpn", "tiempo", "sin-imagen"].contains(why), !Task.isCancelled {
+                RapidLaunch.trace("reintento tras \(why)")
+                outcome = await RapidLaunch.prepare(phone)
+            }
             if outcome == .ready { rapid = false; close(.handedOff(since)); return }
             await whileAway()   // si la app se cerró, Orbital sigue atrás: se espera a que vuelvas para abrir
             withAnimation(DS.Motion.base(reduceMotion)) { rapidFailed = true; rapid = false }

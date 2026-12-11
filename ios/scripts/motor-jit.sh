@@ -25,7 +25,7 @@ rsync -a "$STIK/StikDebug/idevice/" "$IDEVICE/"
 rsync -a --delete --exclude .build --exclude Package.swift --exclude Tests "$IOS/Engines/OrbitalJIT/" "$TRABAJO/OrbitalJIT/"
 # El proyecto busca la librería dos carpetas arriba de sí mismo (ios/Vendor/idevice); en la copia de trabajo se le dice dónde.
 ( cd "$TRABAJO/OrbitalJIT" && xcodegen -q )
-VERSION="OrbitalJIT 3 · vigilante 5 s · emparejar con PIN · idevice $(git -C "$STIK" rev-parse --short HEAD)"
+VERSION="OrbitalJIT 4 · vigilante 5 s · emparejar con PIN · monta la imagen · idevice $(git -C "$STIK" rev-parse --short HEAD)"
 
 # Regla de la casa: máximo 2 compilaciones a la vez en la Mac.
 while [ "$(pgrep -x xcodebuild | wc -l)" -ge 2 ]; do echo "Esperando turno de compilación…"; sleep 20; done

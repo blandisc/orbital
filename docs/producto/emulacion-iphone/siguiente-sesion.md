@@ -27,6 +27,22 @@ Solo en **Orbital Ultra** (la suya). Nunca en la versión de la App Store; iPad 
   God of War III (Olympus, 51 GB), Black Ops II (XeniOS), Battlefront II (DukeX). Copiados a mano desde la Mac; el iPhone se
   llenó. Esperan espacio: Dante's Inferno (`/var/tmp/orbital-motores/juegos/dante.iso`).
 
+
+## Pasada técnica de Juegos (10 dic 2026)
+
+- **Arranque**: el telón dura 1.4 s desde «Jugar» con la carga incluida (`GameLaunchView.curtainRest`); antes ~3 s.
+- **Pausa sola**: Centro de control, llamada, corte de audio o mando que se apaga (`GameInsideView`).
+- **Mandos** (`GamePads`): un solo criterio de «mando», número de jugador por orden, vibración al pausar/seguir/guardar,
+  `light(_:)` para la luz del DualSense (sin usar todavía).
+- **VPN propia**: se instala en «Modo rápido» (nunca en el telón), espera por `NEVPNStatusDidChange`, no choca al volver a
+  jugar, detecta Tailscale (`RapidModeProbe.otherVPNUp`). Un reintento automático si falla por VPN, tiempo o imagen.
+- **Imagen de desarrollador sin StikDebug**: el motor `OrbitalJIT 4` la monta tras un reinicio (cryptex, iOS ≥ 26.4,
+  `Dispositivo.asegurarImagen`); Orbital baja los 5 archivos a `Application Support/DDI` (`DeveloperImage`). Motor armado con
+  `ios/scripts/motor-jit.sh` (StikDebug otra vez en `/var/tmp/orbital-motores/stikdebug`, 63713ea). **Sin probar en el
+  iPhone**: reiniciarlo, jugar DukeX y leer `modo-rapido.log` (debe decir «imagen» y luego «suelta»).
+- `/var/tmp/orbital-motores` y `dd-icube` se borraron (con OK de Fer, disco lleno): iCube, Olympus, DukeX y MeloNX hay que
+  volver a clonarlos con sus `parches/` para recompilarlos.
+
 ## Una sola experiencia: UP-A, VE-A, VPN propia y pulido (7 dic 2026)
 
 - **UP-A**: todo juego se abre con `GameSession.shared.play(_:inside:)` (`Screens/Games/GameSession.swift`), montado una vez en
