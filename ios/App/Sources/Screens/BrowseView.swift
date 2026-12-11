@@ -314,7 +314,7 @@ struct BrowseView: View {
             DSSectionHead(title: Text("Lo más popular hoy"), eyebrow: Text("Para empezar")).padding(.horizontal, DS.Space.gutter)
             LazyVGrid(columns: fold ?? Array(repeating: GridItem(.fixed(width), spacing: gap), count: columns), alignment: .leading, spacing: DS.Space.s4) {
                 ForEach(model.popular.prefix(Self.fullRows(model.popular.count, columns: columns, rows: Self.wallRows(posterWidth: width))).map(PopularGridView.suggestion)) { s in
-                    TitleLink(route: s.route, width: width, detail: yearAndKind(year: s.year.map(String.init) ?? "", kind: s.kind))
+                    TitleLink(route: s.route, width: width, detail: yearAndKind(year: s.year.map(String.init) ?? "", kind: s.kind), detailLines: typeSize.isAccessibilitySize ? 2 : 1)
                 }
             }
             .padding(.horizontal, DS.Space.gutter)
@@ -349,7 +349,9 @@ struct BrowseView: View {
                         PanelChip(title: Text(verbatim: text), selected: false, symbol: "clock.arrow.circlepath") { query = text }
                     }
                     Button("Borrar") { search.model.clearRecent() }
-                        .font(DS.TextRecipe.footnote.font).foregroundStyle(DS.textMuted).buttonStyle(.borderless)
+                        .font(DS.TextRecipe.footnote.font).foregroundStyle(DS.textMuted)
+                        .frame(minWidth: DS.Size.touchTarget, minHeight: DS.Size.touchTarget).contentShape(Rectangle())
+                        .buttonStyle(.borderless)
                 }
             }
             .rowEdge(.bleeds)   // lo que crece al picarlo (o al dejarlo apretado) no se corta en la orilla del listón
@@ -362,11 +364,12 @@ struct BrowseView: View {
 struct PopularGridView: View {
     let model: CatalogModel
     @Environment(AppEnvironment.self) private var env
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollView {
             SortableGrid(listID: "popular", items: model.popular.map(Self.suggestion), collections: env.collections, loading: model.isLoading) { s, width in
-                TitleLink(route: s.route, width: width, detail: yearAndKind(year: s.year.map(String.init) ?? "", kind: s.kind))
+                TitleLink(route: s.route, width: width, detail: yearAndKind(year: s.year.map(String.init) ?? "", kind: s.kind), detailLines: typeSize.isAccessibilitySize ? 2 : 1)
             }
             .padding(.top, DS.Space.s2)
             .padding(.bottom, DS.Layout.screenBottom)
