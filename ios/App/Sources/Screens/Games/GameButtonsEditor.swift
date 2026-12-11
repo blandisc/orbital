@@ -53,7 +53,7 @@ struct GameButtonsEditor: View {
     /// La pantalla que usa el juego en este iPhone: de orilla a orilla con barra de inicio, «standard» con botón (el SE). Antes
     /// siempre se editaba la de orilla a orilla y en el SE lo guardado no cambiaba nada en el juego (11 dic 2026).
     static var pantalla: String {
-        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        let window = AppWindows.keyWindow
         return (window?.safeAreaInsets.bottom ?? 0) > 0 ? "edgeToEdge" : "standard"
     }
 
