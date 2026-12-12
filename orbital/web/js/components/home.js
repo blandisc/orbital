@@ -81,6 +81,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
   let model = null;
   let targets = new Map(); // focus id -> target
   let focusId = "card:0";
+  let chosen = false; // ya te moviste: desde ahí el foco sigue a lo que elegiste; antes, se queda en el primero
   const memory = {}; // fila -> el último que enfocaste en ella (↑↓ vuelven ahí)
   let introduced = false;
   let options = { runningId: null, glyphs: {}, airing: {}, mylistEdit: null, decide: null };
@@ -103,8 +104,10 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     hiddenCount = hidden;
     staged = undefined; // se vuelve a pintar con los datos nuevos
     // Al recargar (volver de un juego, deshacer), lo enfocado puede cambiar de lugar: el foco lo sigue
-    // a él, no a la posición (antes quedaba sobre otro juego y Y abría el menú equivocado).
-    const keep = identity(targets.get(focusId));
+    // a él, no a la posición (antes quedaba sobre otro juego y Y abría el menú equivocado). Solo si tú lo elegiste: al
+    // arrancar, lo que llega después (Trakt) reordena y el foco se quedaba en el segundo o el tercero; lo último que viste
+    // va a la izquierda y ahí empieza el foco (Fernando, 11 dic 2026).
+    const keep = chosen ? identity(targets.get(focusId)) : null;
     const keepRow = rowKey(focusId);
     model = buildHome(libraryRows, { runningId, offline, mylist });
     targets = new Map();
@@ -345,6 +348,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
   function focus(id) {
     if (!targets.has(id) || id === focusId) return false;
     focusId = id;
+    chosen = true;
     paint();
     return true;
   }
