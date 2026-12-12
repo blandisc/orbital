@@ -83,6 +83,14 @@ class LibraryItem:
         }
 
 
+def watching_order(item: LibraryItem, when: float | None = None) -> tuple[bool, float]:
+    """El orden de Seguir viendo: lo que dejaste a la mitad antes que el capítulo que sigue sin empezar, aunque este sea más
+    reciente (Fernando, 11 dic 2026: acabó Ted E1 después de dejar Los Simpson a la mitad, y «Los Simpson debe ser la
+    primera»). Dentro de cada grupo, lo último primero; lo que no es de Seguir viendo (un juego) cuenta como empezado."""
+    started = item.category != "continue" or bool(item.progress)
+    return not started, -(when if when is not None else item.last_watched or 0)
+
+
 def added_at(path) -> float | None:
     """Cuándo llegó un juego a esta PC: la fecha de creación de su archivo o carpeta (en Windows
     st_ctime es la creación, no cambia al abrirlo ni al actualizarlo)."""

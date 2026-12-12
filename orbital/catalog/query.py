@@ -9,7 +9,7 @@ from ..library import (
     emulators,
 )
 from ..library.identity import runner_keys
-from ..library.models import LibraryItem
+from ..library.models import LibraryItem, watching_order
 from ..text import normalize
 from .base import CATEGORIES, CONTINUE_LIMIT, JUMP_LIMIT, NEW_FOR, _Base, log, tone_path
 from .match import title_match
@@ -88,7 +88,7 @@ class _Query(_Base):
             if cat["id"] == "jump":
                 games = [(self.last_played(i) or 0, i) for i in items if i.source not in ("stremio", "cinemeta")]
                 videos = [(i.last_watched or 0, i) for i in items if i.category == "continue"]
-                recent = sorted((p for p in games + videos if p[0]), key=lambda p: p[0], reverse=True)
+                recent = sorted((p for p in games + videos if p[0]), key=lambda p: watching_order(p[1], p[0]))
                 members = [i for _, i in recent][:JUMP_LIMIT]
                 if running_id and running_id in by_id:  # lo abierto va primero (Home o A para volver)
                     members = [by_id[running_id], *[i for i in members if i.id != running_id]][:JUMP_LIMIT]
@@ -105,7 +105,7 @@ class _Query(_Base):
             elif cat["id"] == "continue":
                 # Stremio guarda todo lo que alguna vez empezaste (años): lo reciente, no 134 títulos.
                 members = sorted((i for i in items if i.category == "continue"),
-                                 key=lambda i: i.last_watched or 0, reverse=True)[:CONTINUE_LIMIT]
+                                 key=watching_order)[:CONTINUE_LIMIT]
             elif cat["id"] == "mylist":  # tu watchlist de Trakt (o, sin Trakt, tu biblioteca de Stremio), lo último primero
                 members = sorted((i for i in items if i.source == "stremio" and i.extra.get("in_library")),
                                  key=lambda i: i.extra.get("listed_at") or i.last_watched or 0, reverse=True)

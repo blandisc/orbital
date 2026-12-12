@@ -170,3 +170,22 @@ def test_a_broken_device_list_is_dropped_on_load(tmp_path):
     for bad in ({"x": {"name": "iPhone", "kind": "iphone", "seen": "ayer"}}, {"x": "iPhone"}, ["iPhone"]):
         path.write_text(json.dumps({"settings": {"companion_devices": bad}}), encoding="utf-8")
         assert "companion_devices" not in State(path).settings()
+
+
+def test_half_watched_goes_before_a_next_episode_not_started(library, monkeypatch):
+    """Fernando, 11 dic 2026: acabó Ted E1 («Sigue: T1 E2») después de dejar Los Simpson a la mitad, y Los Simpson va
+    primero en Seguir viendo y en Continuar; dentro de cada grupo, lo último primero."""
+    from orbital.library.models import LibraryItem
+
+    def video(n, title, when, progress):
+        return LibraryItem(id=f"stremio:tt{n}", title=title, category="continue", source="stremio", last_watched=when,
+                           progress=progress)
+
+    base = library.items
+    shows = [video(1, "Ted: La serie", 300, None), video(2, "Los Simpson", 200, .37), video(3, "La oficina", 100, .5),
+             video(4, "La liga", 250, None)]
+    monkeypatch.setattr(library, "items", lambda include_hidden=False: [*base(include_hidden), *shows])
+    rows = {r["id"]: r for r in library.grouped()}
+    assert [i["title"] for i in rows["continue"]["items"]] == ["Los Simpson", "La oficina", "Ted: La serie", "La liga"]
+    jump = [i["title"] for i in rows["jump"]["items"]]
+    assert jump.index("Los Simpson") < jump.index("Ted: La serie")
