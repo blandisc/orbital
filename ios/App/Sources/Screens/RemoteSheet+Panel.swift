@@ -98,6 +98,30 @@ extension RemoteSheet {
             Image(systemName: "chevron.down").font(DS.TextRecipe.footnote.font).foregroundStyle(DS.textFaint)
         }
     }
+
+    /// En vivo: canal anterior y siguiente, grandes, y silencio.
+    func liveDeck(_ model: TVNowModel) -> some View {
+        HStack(spacing: DS.Space.s2) {
+            RemoteKey(symbol: "chevron.up", title: Text("Canal siguiente")) { Task { await model.control("channel_up") } }
+            RemoteKey(symbol: "chevron.down", title: Text("Canal anterior")) { Task { await model.control("channel_down") } }
+            RemoteKey(symbol: "list.bullet.rectangle", title: Text("Guía")) {
+                Task { await model.control("guide") }
+                withAnimation(DS.Motion.smooth(reduceMotion)) { showsPad = true }   // la guía se recorre con el pad
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
+    }
+
+    /// El volumen de la TV y sus avisos (en la hoja y en el panel).
+    @ViewBuilder func volume(_ model: TVNowModel) -> some View {
+        // El volumen de la TV: − · barra · +, y silencio; con un video, + y − en el orden del mando (V5-B).
+        VolumeControl(volume: model.volume,
+                      down: { Task { await model.changeVolume(by: -5) } }, up: { Task { await model.changeVolume(by: 5) } },
+                      mute: { Task { await model.toggleMute() } })
+            .dsFeedback(.impact(weight: .medium), trigger: model.volumeBrakes)   // el + se frena en 100 (V5-B)
+        if model.extraOnlyForVideos { DSNotice(text: "El Extra es solo para videos.") }   // V6-A
+        if model.volumeOutdated { DSNotice(text: "Actualiza tu Orbital para cambiar el volumen desde aquí.", tone: .warn) }
+    }
 }
 
 /// La tele en reposo, en el panel: tus «Seguir viendo» (los mismos de Inicio) para mandarlos con un toque («Ver en la TV»).

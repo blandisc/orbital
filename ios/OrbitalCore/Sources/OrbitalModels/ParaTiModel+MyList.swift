@@ -14,4 +14,13 @@ extension ParaTiModel {
             MainActor.assumeIsolated { self?.setShown(s, inList: "watchlist", shown: add) }
         }
     }
+
+    /// «Crear una lista» al final de Tus listas: una lista nueva (privada) en tu Trakt, que sale ya en Tus listas (se
+    /// vuelven a pedir). Devuelve el motivo si no se pudo.
+    public func createTraktList(named name: String) async -> String? {
+        guard let trakt = services.trakt, trakt.linked else { return "Conecta Trakt para crear listas" }
+        do { _ = try await trakt.createList(name: name) } catch { return "No pude crear la lista: \(error)" }
+        await refresh()
+        return nil
+    }
 }

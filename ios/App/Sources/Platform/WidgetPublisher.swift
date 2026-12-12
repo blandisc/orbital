@@ -63,7 +63,7 @@ enum WidgetPublisher {
         guard let remote, let url = URL(string: Artwork.variant(Artwork.sharper(remote, pixels: Int(pixels)), pixels: Int(pixels))),
               let directory = WidgetStore.directory, let data = await ImagePipeline.shared.bytes(url) else { return (nil, nil) }
         let name = WidgetSnapshot.imageFileName(for: id, kind: kind)
-        let processed = await Task.detached(priority: .utility) { Self.reduce(data, pixels: pixels, png: kind == .logo) }.value
+        let processed = await Self.reduce(data, pixels: pixels, png: kind == .logo)
         guard let (bytes, tint) = processed, (try? bytes.write(to: directory.appendingPathComponent(name), options: .atomic)) != nil else { return (nil, nil) }
         return (name, tint)
     }
@@ -78,7 +78,8 @@ enum WidgetPublisher {
     }
 
     /// La imagen reducida (JPEG, o PNG para el logo) y el tono medio de su arte.
-    nonisolated private static func reduce(_ data: Data, pixels: Double, png: Bool) -> (Data, String)? {
+    /// Fuera del hilo principal (`@concurrent`: sin tarea suelta).
+    @concurrent nonisolated private static func reduce(_ data: Data, pixels: Double, png: Bool) async -> (Data, String)? {
         guard let (bytes, image) = WidgetImage.reduce(data, maxPixels: pixels, png: png, quality: DesignTokens.Widget.jpegQuality) else { return nil }
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         image.averageColor?.getRed(&red, green: &green, blue: &blue, alpha: &alpha)

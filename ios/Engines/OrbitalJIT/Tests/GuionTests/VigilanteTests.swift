@@ -152,7 +152,9 @@ final class VigilanteTests: XCTestCase {
 
         let telon = try Self.fuente("../../App/Sources/Screens/Games/GameLaunchView.swift")
         XCTAssertTrue(telon.contains("No se pudo activar el modo rápido; abriendo como antes"))
-        XCTAssertFalse(telon.contains("case .failed"), "un fallo del modo rápido nunca termina sin abrir el juego como antes")
+        // `case .failed?` es otra cosa: el paso en que tu Mac no pudo armar un juego de Switch (`game.prep?.step`), no el telón.
+        XCTAssertNil(telon.range(of: #"case \.failed(?!\?)"#, options: .regularExpression),
+                     "un fallo del modo rápido nunca termina sin abrir el juego como antes")
         XCTAssertTrue(telon.contains("try Buzon.dejar(PedidoDeJuego(juego: phone.id, abrir: phone.launchHint, nombre: game.title, partida: phone.partida),\n                                motor: phone.engine.id)"), "al abrir como antes, el pedido vuelve al buzón")
     }
 }

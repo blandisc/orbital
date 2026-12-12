@@ -17,4 +17,16 @@ extension HomeView {
         guard item.isNew == true else { return facts }
         return [Strings.tr("Nuevo", language: env.services.appSettings.uiLanguage)] + facts
     }
+
+    /// «No me interesa» en una sugerencia: se quita ya y deja de sugerirse en el iPhone y en tu Orbital.
+    func dismissPick(_ s: Suggestion) {
+        dismissedPicks.insert(s.imdb)
+        let services = env.services
+        Task {
+            await services.forYou.dismiss(s.imdb)
+            if services.orbital.isConfigured { await services.forYouRemote.dismiss(s.imdb) }
+        }
+    }
+
+    func route(_ item: HomeItem) -> TitleRoute { TitleRoute(kind: item.kind, metaID: item.metaID, title: item.title, poster: item.poster) }
 }

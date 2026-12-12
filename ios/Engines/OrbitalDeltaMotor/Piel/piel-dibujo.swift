@@ -80,11 +80,16 @@ func agrandarToque(_ item: inout [String: Any], _ r: CGRect, dibujo: CGRect, bas
     var bordes = item["extendedEdges"] as? [String: Double] ?? [:]
     func borde(_ k: String) -> Double { bordes[k] ?? base[k] ?? 0 }
     let quiere = dibujo.insetBy(dx: -4, dy: -4)
+    // En CGFloat y con su tipo escrito: mezclado con los Double de los bordes, el «/ 2» era ambiguo para el Swift de la CI
+    // (Xcode 26.3, 11 dic 2026: «ambiguous use of operator '/'»).
+    let mitadAncho: CGFloat = max(0, toqueMinimo - r.width) / 2, mitadAlto: CGFloat = max(0, toqueMinimo - r.height) / 2
+    let izquierda: CGFloat = max(mitadAncho, r.minX - quiere.minX), derecha: CGFloat = max(mitadAncho, quiere.maxX - r.maxX)
+    let arriba: CGFloat = max(mitadAlto, r.minY - quiere.minY), abajo: CGFloat = max(mitadAlto, quiere.maxY - r.maxY)
     let falta: [String: Double] = [
-        "left": max(max(0, toqueMinimo - r.width) / 2, r.minX - quiere.minX) - borde("left"),
-        "right": max(max(0, toqueMinimo - r.width) / 2, quiere.maxX - r.maxX) - borde("right"),
-        "top": max(max(0, toqueMinimo - r.height) / 2, r.minY - quiere.minY) - borde("top"),
-        "bottom": max(max(0, toqueMinimo - r.height) / 2, quiere.maxY - r.maxY) - borde("bottom"),
+        "left": Double(izquierda) - borde("left"),
+        "right": Double(derecha) - borde("right"),
+        "top": Double(arriba) - borde("top"),
+        "bottom": Double(abajo) - borde("bottom"),
     ]
     for lado in ["left", "right", "top", "bottom"] where falta[lado]! > 0 {
         var prueba = bordes; prueba[lado] = borde(lado) + falta[lado]!

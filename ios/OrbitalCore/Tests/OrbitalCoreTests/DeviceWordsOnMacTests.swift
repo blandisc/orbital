@@ -89,6 +89,7 @@ final class DeviceWordsOnMacTests: XCTestCase {
         "En su ficha, «Bajar al iPhone»: tu Mac lo arma y te lo instala. Tu partida se queda en la TV.",
         "Falta %@ en tu iPhone", "Falta StikDebug en tu iPhone", "Juegos en tu iPhone",
         "La foto llega la próxima vez que salgas del juego en tu iPhone.",
+        "No se pudo abrir el archivo. Cópialo a «En mi iPhone» en Archivos y elígelo de ahí.",   // modo rápido de Juegos
         "Se borra la copia de tu OneDrive. El juego se queda en la TV y en tu iPhone. Fuera de casa no se podrá bajar.",
         "Solo tu iPhone o la TV pueden quitar otro aparato.", "Uno de tu iPhone", "Y tu iPhone ya es el control de tu TV.",
         "en tu iPhone", "en tu iPhone, revisa tu partida", "síguela en mi iPhone",

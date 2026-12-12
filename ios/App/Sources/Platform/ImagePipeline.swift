@@ -118,7 +118,9 @@ final class ImagePipeline: @unchecked Sendable {
                         group.addTask { _ = await self.image(quick, maxPixel: CGFloat(preview.pixels), urgent: true) }
                     }
                 }
-                for url in wanted { Task.detached(priority: .utility) { _ = await self.image(url, maxPixel: pixels) } }
+                await withTaskGroup(of: Void.self) { group in
+                    for url in wanted { group.addTask(priority: .utility) { _ = await self.image(url, maxPixel: pixels) } }
+                }
             }
         }
     }

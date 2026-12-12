@@ -112,8 +112,6 @@ final class GamePads {
     /// La luz del mando (DualSense, DualShock) con el color del arte del juego; al salir vuelve a la de Orbital.
     static func light(_ color: UIColor?) {
         guard let light = playerOne?.light else { return }
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        (color ?? UIColor(DS.accent)).getRed(&r, green: &g, blue: &b, alpha: &a)
-        light.color = GCColor(red: Float(r), green: Float(g), blue: Float(b))
+        light.color = GCColor(luz: color ?? UIColor(DS.accent))
     }
 }

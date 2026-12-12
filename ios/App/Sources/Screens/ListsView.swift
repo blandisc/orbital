@@ -14,7 +14,7 @@ struct ListsView: View {
     @Environment(AppEnvironment.self) private var env
     /// Premios, tus listas de Trakt, los años y Lo que ves.
     /// Uno para toda la app: cambiar entre mosaico y listas ya no lo vuelve a pedir todo (Mi lista, años, estudios).
-    @State private var collections = ModelObserver(AppEnvironment.shared.collections)
+    @State var collections = ModelObserver(AppEnvironment.shared.collections)   // sin private: lo lee ListsView+Estantes
     /// «Lo más popular hoy» (el Top 10 de Trakt): el mismo catálogo de toda la app, que se pide al abrirla (RootView); aquí
     /// solo se lee, sin otra petición.
     @State private var catalog = ModelObserver(AppEnvironment.shared.catalog)
@@ -316,18 +316,6 @@ struct ListsView: View {
         ComingSoonShelf().id("coming-soon")   // EN5: lo que llega pronto, con «Avísame»
     }
 
-    /// Las tres portadas de cada tarjeta de una fila, sin repetir las de las tarjetas de antes (`CoverSpread`).
-    private static func spread<Key: Hashable>(_ keys: [Key], from items: [Key: [Suggestion]]) -> [Key: [String?]] {
-        let picked = CoverSpread.pick(keys.map { items[$0] ?? [] }, count: DS.Collections.coversPerCard, id: \.imdb)
-        return Dictionary(zip(keys, picked.map { $0.map { Optional($0.poster) } }), uniquingKeysWith: { a, _ in a })
-    }
-
-    /// Sin repetir, en el mismo orden.
-    private static func distinct(_ items: [String]) -> [String] {
-        var seen = Set<String>()
-        return items.filter { seen.insert($0).inserted }
-    }
-
     /// Plataformas, colecciones, premios, años, «Lo que ves» y tus listas: lo de abajo de la portada y lo general. Sin caja
     /// propia: cada grupo es hijo directo de la lista perezosa (el mismo aire entre ellos), para que el índice de arriba salte a
     /// uno que aún no se ha armado (dentro de una caja, `scrollTo` no lo encontraba y «Temporadas» no bajaba).
@@ -561,20 +549,6 @@ struct ListsView: View {
         }
     }
 
-    /// Por año: cada año con cuatro de sus películas (las premiadas, y si faltan, lo más popular).
-    private var yearsSection: some View {
-        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-            DSChapterHead(label: Text("Años"), symbol: CollectionSection.years.symbol)
-            CenteredCarousel(items: collections.model.years, id: \.self, cardWidth: DS.Collections.yearWidth) { year in
-                NavigationLink(value: CollectionRoute(kind: .year, id: String(year))) {
-                    YearCard(year: year, posters: collections.model.yearPosters[year] ?? [])
-                }
-                .buttonStyle(.plain)
-                .task { await collections.model.loadYearPosters(year) }
-            }
-        }
-    }
-
     // MARK: estantes
     private func shelf(_ plan: ShelfPlan, index: Int = 0) -> some View {
         let items = model.items(for: plan)
@@ -593,21 +567,6 @@ struct ListsView: View {
         }
         // Los pósters ya se pidieron al llegar la lista (`ParaTiModel.prefetchPosters`); aquí, los que siguen a la derecha.
         .task(id: items.first?.imdb) { ImagePipeline.shared.prefetchPosters(items.dropFirst(ParaTiModel.prefetchPerShelf).prefix(DS.Size.searchPrefetch).map(\.poster)) }
-    }
-
-    /// Sin ninguna fuente tuya: lo que está en tendencia en Trakt y una invitación (un botón, no una tarjeta gris).
-    @ViewBuilder private var sourcesFallback: some View {
-        if !model.mosaic.isEmpty {
-            Shelf(title: Text("En tendencia"), meta: Text("Lo más visto ahora en Trakt")) {
-                ForEach(model.mosaic) { s in
-                    ShelfPoster(suggestion: s, style: .plain, inList: false) { dismissed in Task { await model.dismiss(dismissed) } }
-                }
-            }
-        }
-        DSEmptyState(symbol: "link", title: Text("Conecta Trakt o tu Orbital"),
-                     message: Text("Mi lista, tus recomendaciones y el Top 10 de tus plataformas aparecen aquí.")) {
-            NavigationLink(value: SettingsRoute()) { Label("Abrir Ajustes", systemImage: "gearshape") }
-        }
     }
 }
 
@@ -631,23 +590,11 @@ private struct DoorVeil: View {
     @Environment(RefreshPull.self) private var pull: RefreshPull?
 
     var body: some View {
-        let open = MosaicCover.doorEnabled ? ((pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)) : 0
+        let open: CGFloat = MosaicCover.doorEnabled ? ((pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)) : 0
         ArtVeil(kind: .top, at: 1, strength: .deep)
             .frame(height: DS.ParaTiB.topScrim).ignoresSafeArea(edges: .top).allowsHitTesting(false)
             .opacity(DS.ParaTiB.doorLeft(open))
             // En el iPhone (pantalla completa) las barras del sistema se apagan con la puerta, siguiendo al dedo.
             .onChange(of: open) { _, now in if !TopRow.tabsInLogoRow { DoorBars.set(1 - now) } }
-    }
-}
-
-/// Lo que va debajo del muro de Explorar se apaga mientras la puerta del mosaico se abre: abajo el muro se desvanece como el
-/// mosaico, y detrás del mosaico solo hay fondo (antes se asomaba «Decide por mí» y desaparecía de golpe al cambiar).
-private struct DoorFade: ViewModifier {
-    @Environment(RefreshPull.self) private var pull: RefreshPull?
-
-    func body(content: Content) -> some View {
-        if !MosaicCover.doorEnabled { content } else {
-            content.opacity(DS.ParaTiB.doorLeft((pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)))
-        }
     }
 }

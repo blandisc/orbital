@@ -47,6 +47,9 @@ def test_el_control_de_orbital_cabe_y_la_palanca_en_su_aro() -> None:
 
 VIDRIO = PIEL.parent / "vidrio.swift"
 HACER = PIEL.parent / "hacer-piel.swift"
+# El dibujo de la piel de los juegos de dentro vive aquí desde el 11 dic 2026 (JC2-A): lo comparten el script de la Mac
+# (hacer-piel.swift) y el editor de botones del iPhone (OrbitalPiel), para que den la misma piel.
+DIBUJO = PIEL.parent / "piel-dibujo.swift"
 
 
 def test_cada_boton_con_su_color_y_su_dedo() -> None:
@@ -57,7 +60,7 @@ def test_cada_boton_con_su_color_y_su_dedo() -> None:
     assert "var tinte: UInt32?" in vidrio and "func esClaro" in vidrio, "el vidrio se tiñe y la letra se lee en claros"
     assert "func agrandarToques" in vidrio and "return 44 / (escalas.min() ?? 1)" in vidrio, "44 puntos de dedo"
     assert "let aireDelMenu: CGFloat = 14" in vidrio
-    for archivo, consolas in ((PIEL, ('"gamecube": ["a": 0x', '"xbox": ["a": 0x')), (HACER, ('"gbc": ["a": 0x', '"gba": ["a": 0x'))):
+    for archivo, consolas in ((PIEL, ('"gamecube": ["a": 0x', '"xbox": ["a": 0x')), (DIBUJO, ('"gbc": ["a": 0x', '"gba": ["a": 0x'))):
         texto = archivo.read_text(encoding="utf-8")
         assert "agrandarToques(&items" in texto, f"{archivo.name}: cada botón crece hasta el dedo"
         assert "v.tinte = colores[consola]" in texto, f"{archivo.name}: cada botón con su color"
@@ -73,14 +76,16 @@ def test_los_juegos_de_dentro_llenan_el_duo_abierto() -> None:
     """GBA y GB/GBC no traen acomodo para el Duo abierto y Delta caía al del iPhone (botones al doble y el juego angosto
     con negro a los lados; acostado, la piel de parado encima del juego). La piel de Orbital lo arma; el DS crece arriba."""
     piel = PIEL_DELTA.read_text(encoding="utf-8")
+    dibujo = DIBUJO.read_text(encoding="utf-8")
     assert 'iphone["inner"] = ["portrait": duoParadoDesde' in piel, "GBA y GB/GBC necesitan su acomodo del Duo abierto"
     assert '"landscape": duoAcostadoDesde' in piel, "acostado en el Duo: el juego grande y los botones en las orillas"
     assert "inner[\"portrait\"] = dsParadoMasGrande" in piel, "DS parado en el Duo: la pantalla de arriba a lo ancho"
     # El control parado llena el ancho y el juego también: la escala sale del alto que deja el juego a todo el ancho.
-    assert "duoParado.height - duoParado.width / proporcion" in piel, "parado, el juego va a todo el ancho"
+    assert "MARK: El iPhone Duo abierto" in dibujo
+    assert "duoParado.height - duoParado.width / proporcion" in dibujo, "parado, el juego va a todo el ancho"
     assert 'reps.filter { $0.key == "iphone" }' in piel, "el acomodo del Duo se arma antes de quitar iPad"
-    # Antes de quitar iPad: el bloque del Duo va antes de «Armar la piel nueva».
-    assert piel.index("MARK: El iPhone Duo abierto") < piel.index("MARK: Armar la piel nueva")
+    # Antes de quitar iPad: el acomodo del Duo va antes de «Armar la piel nueva».
+    assert piel.index('iphone["inner"] = ["portrait": duoParadoDesde') < piel.index("MARK: Armar la piel nueva")
 
 
 def test_al_girar_la_piel_se_vuelve_a_poner() -> None:

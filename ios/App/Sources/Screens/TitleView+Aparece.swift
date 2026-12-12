@@ -81,3 +81,12 @@ extension TitleView {
         }
     }
 }
+
+/// Cierra la pantalla cuando `closing` se vuelve verdadero; aparte, solo esta pieza lee `dismiss` (cambia al navegar, V9).
+struct DismissWhen: ViewModifier {
+    let closing: Bool
+    @Environment(\.dismiss) private var dismiss
+    func body(content: Content) -> some View {
+        content.onChange(of: closing) { _, close in if close { dismiss() } }
+    }
+}

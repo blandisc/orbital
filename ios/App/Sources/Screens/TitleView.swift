@@ -597,15 +597,6 @@ struct TitleView: View {
 
 }
 
-/// Cierra la pantalla cuando `closing` se vuelve verdadero; aparte, solo esta pieza lee `dismiss` (cambia al navegar, V9).
-private struct DismissWhen: ViewModifier {
-    let closing: Bool
-    @Environment(\.dismiss) private var dismiss
-    func body(content: Content) -> some View {
-        content.onChange(of: closing) { _, close in if close { dismiss() } }
-    }
-}
-
 /// Lo de Real-Debrid que la ficha sigue: «Así funciona» la primera vez que aparece «Pedir a la nube», y volver a buscar la
 /// versión cuando un pedido cambia de estado. Aparte para que solo esta pieza lea el pedido (que depende de las versiones).
 private struct TitleDebridFollow: ViewModifier {

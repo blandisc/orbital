@@ -2238,6 +2238,56 @@ TRANSLATIONS.update({  # FR-5 A · Ajustes › Cuentas › Tus plataformas
     "Quitar todas": "Remove all",
 })
 
+
+TRANSLATIONS.update({  # JC2-A «Acomodar botones», Juegos y Ficha (11 dic 2026)
+    "Acomodar botones": "Arrange buttons", "A tu medida": "Customized", "No se puede acomodar": "Can't arrange",
+    "Guardando": "Saving", "Dejarlos como están": "Leave them as they are", "Juego": "Game", "Como venía": "As it was", "Volver a los de Orbital": "Back to Orbital's",
+    "Tamaño de %@": "Size of %@", "No encontré la piel de esta consola": "I couldn't find this console's skin",
+    "Esta piel no trae acomodo para esta postura": "This skin has no layout for this orientation",
+    "Esta piel no se puede acomodar": "This skin can't be arranged",
+    "Ahí no cabe: el botón Orbital no tendría lugar": "It doesn't fit there: the Orbital button would have no room",
+    "Acomodar: no se guardó (%@)": "Arrange: not saved (%@)",
+    # El texto lleva «acostado» o «de pie» dentro; la comprobación lo lee sin el punto final y SwiftUI con él.
+    "Toca un botón y arrástralo. Vale para todos los juegos de esta consola, %@":
+        "Tap a button and drag it. It applies to every game on this console in %@",
+    "Toca un botón y arrástralo. Vale para todos los juegos de esta consola, %@.":
+        "Tap a button and drag it. It applies to every game on this console in %@.",
+    "acostado": "landscape", "de pie": "portrait",
+    # «Jugador \(player)» es un entero: la comprobación lo lee como %@ y SwiftUI como %lld.
+    "Jugador %@": "Player %@", "Jugador %lld": "Player %lld",
+    "Bajar el teclado": "Hide the keyboard",
+    "Jugador %@ · Para volver a Orbital, pica %@": "Player %@ · To go back to Orbital, press %@",
+    "Lo que viene": "What's coming",
+    "No se pudo abrir el archivo. Cópialo a «En mi iPhone» en Archivos y elígelo de ahí.":
+        "The file couldn't be opened. Copy it to “On My iPhone” in Files and pick it from there.",
+    "Prende Orbital en la TV y revisa que tenga internet. Funciona desde cualquier red, no solo la de tu casa.":
+        "Turn on Orbital on the TV and check that it's online. It works from any network, not just your home's.",
+})
+
+TRANSLATIONS.update({  # Switch que tu Mac arma e instala, desde la ficha del iPhone (GameLaunchView, 12 dic 2026)
+    "Esperando a tu Mac": "Waiting for your Mac", "Tu Mac lo está armando": "Your Mac is building it",
+    "Instalándose en este iPhone": "Installing on this iPhone", "Está instalado, pero no abrió": "It's installed, but it didn't open",
+    "Tu Mac no pudo armarlo": "Your Mac couldn't build it",
+    "Listo, avísame": "Got it, let me know", "Abrir otra vez": "Open again",
+    "Pedírselo a tu Mac": "Ask your Mac", "Volver a pedírselo a tu Mac": "Ask your Mac again",
+    "Tu Mac lo arma y te lo instala. Tu partida se queda en la TV.":
+        "Your Mac builds it and installs it for you. Your save stays on the TV.",
+    "Falta su app en este iPhone: se instala desde tu Mac, con el iPhone cerca. Tu partida se queda en la TV.":
+        "Its app isn't on this iPhone: it's installed from your Mac, with the iPhone nearby. Your save stays on the TV.",
+    "Lo arma en cuanto la prendas, aunque cierres esto. Te avisamos cuando esté.":
+        "It builds it as soon as you turn it on, even if you close this. We'll let you know when it's ready.",
+    "Tarda unos minutos. Puedes cerrar esto: te avisamos cuando esté.":
+        "It takes a few minutes. You can close this: we'll let you know when it's ready.",
+    "Búscalo en tu pantalla de inicio como «%@» y ábrelo una vez. Si no está, pídeselo otra vez a tu Mac.":
+        "Look for it on your Home Screen as “%@” and open it once. If it's not there, ask your Mac again.",
+    "%@. Tu partida sigue en la TV.": "%@. Your save is still on the TV.",
+    "Algo falló al armarlo. Tu partida sigue en la TV.": "Something went wrong while building it. Your save is still on the TV.",
+    "Los juegos de Switch se juegan como su propia app: tu Mac la arma con el juego de la TV y te la instala, con el iPhone cerca. Tu partida se queda en la TV.":
+        "Switch games are played as their own app: your Mac builds it from the TV's game and installs it for you, with the iPhone nearby. Your save stays on the TV.",
+    "Tu Mac lo arma con el juego de la TV, y la TV no está al alcance. Pídeselo cuando estés en casa.":
+        "Your Mac builds it from the TV's game, and the TV isn't in reach. Ask for it when you're home.",
+})
+
 TRANSLATIONS.update(RUNTIME_KEYS)
 
 
