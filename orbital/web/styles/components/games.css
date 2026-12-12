@@ -96,4 +96,5 @@
 [data-layout="tv"] .games__consoles .glass-switch__item img { filter: drop-shadow(var(--glow-emblem) color-mix(in oklab, var(--color-text) 35%, transparent)); }
 [data-layout="tv"] .games__consoles .is-focused.glass-switch__item,
 [data-layout="tv"] .games__consoles .is-focused.glass-switch__item.pill--on { background: var(--inverse-bg); color: var(--inverse-fg); box-shadow: none; transform: scale(var(--inverse-scale)); }
-
+/* Con el foco en las consolas, Enter abre sus juegos: los botones del juego se apagan para no decir «Jugar» (ronda 2). */
+.games:has(.games__consoles .is-focused) .games__hero .button-row { opacity: var(--opacity-away); transition: opacity var(--duration-base) var(--ease-out); }

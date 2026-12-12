@@ -59,8 +59,8 @@
    1. Fondo: el arte de la lista (list-screen.js · paintArt) borroso y oscuro, teñido con su color (--list-tint), que se funde
       hacia abajo con el fondo: la lista tiene atmósfera, como su tarjeta.
    2. Portada: el emblema grande, el nombre en letra de título y el dato legible desde el sillón.
-   3. Cuadrícula: columnas parejas y el pie bajo cada póster en letra de dato (--type-label), no de nota.
-   En la tele (data-layout="tv"), todo un paso más grande. */
+   3. Cuadrícula: el pie bajo cada póster legible (blanco atenuado, sin partirse), el año alineado en la fila.
+   En la tele (data-layout="tv"), el emblema más grande y más aire entre columnas. */
 .list-screen { isolation: isolate; } /* el fondo (abajo) queda detrás de todo sin tocar a los demás hijos (ronda 1) */
 .list-screen__art { position: absolute; inset: 0; z-index: var(--z-behind); overflow: hidden; pointer-events: none; contain: strict; }
 .list-screen__art img { position: absolute; inset: calc(-1 * var(--space-16)); width: calc(100% + 2 * var(--space-16)); height: calc(100% + 2 * var(--space-16));
@@ -78,6 +78,8 @@
 .list-screen__meta { color: var(--color-text); opacity: var(--opacity-text); text-shadow: var(--shadow-text-strong); }
 /* El dato bajo cada póster nunca se parte («Película · / 2024», ronda 1) y va en blanco atenuado, no gris. */
 .list-screen__grid .card__caption span { color: var(--color-text-muted); white-space: nowrap; }
-/* En la tele: un paso más grande y el dato pegado al nombre (sin el renglón vacío de un nombre corto). */
-[data-layout="tv"] .list-screen { --caption-size: var(--type-label-large); }
-[data-layout="tv"] .list-screen__grid.card-grid .card .card__caption { grid-template-rows: auto auto; } /* le gana a card.css (2lh auto) */
+/* El nombre va pegado abajo de sus dos renglones: el año queda junto a él y a la misma altura en toda la fila (ronda 2: con
+   un nombre de un renglón quedaba un hueco; quitar el renglón desalineaba los años). */
+.list-screen__grid.card-grid .card .card__caption strong { align-self: end; }
+/* En la tele, más aire entre columnas: el póster enfocado crece y ya no choca con su vecino. */
+[data-layout="tv"] .list-screen__grid { column-gap: var(--space-12); }

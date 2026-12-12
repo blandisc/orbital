@@ -276,12 +276,13 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
    blanco con su raya y las demás tenues, sobre el arte (con sombra de texto). LB/RB siguen a los lados. En la mano, como siempre. */
 [data-layout="tv"] .status-bar__tabs { gap: var(--space-6); background: none; box-shadow: none; backdrop-filter: none; }
 [data-layout="tv"] .status-bar__pill { display: none; }
-[data-layout="tv"] .status-bar__tab { padding-inline: var(--space-2); color: var(--color-text); opacity: var(--opacity-text); text-shadow: var(--shadow-text-strong); }
-[data-layout="tv"] .status-bar__tab--active { opacity: 1; }
-/* Ronda 1: sin cápsula, la barra necesita su velo sobre arte claro (las llamas de Hades, el pelo de Alegría). */
-[data-layout="tv"] .status-bar { position: relative; }
-[data-layout="tv"] .status-bar::before { content: ""; position: absolute; inset: 0 0 calc(-1 * var(--space-12)); z-index: var(--z-behind); pointer-events: none;
-  background: linear-gradient(180deg, color-mix(in oklab, var(--color-bg) 60%, transparent) 0%, transparent 100%); }
+[data-layout="tv"] .status-bar__tab { padding-inline: var(--space-2); color: var(--color-text-muted); text-shadow: var(--shadow-text-strong); }
+[data-layout="tv"] .status-bar__tab--active { color: var(--color-text); }
+/* Sin cápsula, la barra lleva su velo sobre arte claro (las llamas de Hades, el pelo de Alegría): a sangre, de la orilla de
+   arriba de la pantalla hacia abajo, sin costuras a los lados (ronda 2: dentro de la barra dejaba un escalón en x≈1844). */
+[data-layout="tv"] .status-bar::before { content: ""; position: absolute; top: calc(-1 * var(--space-12)); bottom: calc(-1 * var(--space-16));
+  left: calc(-1 * var(--page-gutter)); right: calc(-1 * var(--page-gutter)); z-index: var(--z-behind); pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--color-bg) 75%, transparent) 0%, transparent 100%); }
 [data-layout="tv"] .status-bar__tab .icon { display: none; }
 [data-layout="tv"] .status-bar__tab .status-bar__tab-label { grid-template-columns: 1fr; opacity: 1; margin-left: 0; }
 [data-layout="tv"] .status-bar__tab--active::after {

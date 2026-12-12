@@ -698,13 +698,14 @@ function setModality(modality) {
  * de tamaño y, en Automático, se vuelve a decidir. */
 function applyLayout() {
   const mode = state.settings?.display_mode || storage.get("orbital.display_mode", "auto"); // al arrancar, el último elegido
-  const layout = layoutFor(mode, innerWidth, innerHeight);
+  const layout = layoutFor(mode, screen.width, screen.height); // la pantalla: una ventana sin pantalla completa cambiaba el modo
   if (document.documentElement.dataset.layout === layout) return;
   document.documentElement.dataset.layout = layout;
-  if (!ui.shelf) return; // todavía arrancando: lo demás se arma ya con este modo
   ui.shelf.relayout(); // Películas y series: póster en la mano, panorámica en la tele
   if (state.section === "media" && state.rows?.length) ui.shelf.setRows(state.rows, emptyFor("media"));
-  if (state.libraryLoaded) ui.hero.update(current(), glyphs(), { immediate: true, runningId: state.running?.id });
+  // Los textos que se ajustan a su caja (fitLine), el teclado, las hojas: se vuelven a medir con los tamaños del modo nuevo.
+  // No hace bucle: el siguiente applyLayout ve el mismo modo y sale.
+  requestAnimationFrame(() => dispatchEvent(new Event("resize")));
 }
 applyLayout(); // al arrancar, antes de que lleguen los ajustes
 

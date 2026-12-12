@@ -517,8 +517,11 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
     states = null;
     // P6: al reabrir, el orden y los filtros que dejaste en esta lista.
     settings = { sort: storage.get(sortKey(list.id), "default"), ...NO_FILTERS, ...keptFilters(list.id), pile: next.pile || null };
-    delete art.dataset.src; // LI-A: una lista nueva, su fondo nuevo (solo aquí: setHeading y setPerson no lo borran)
-    mount(art);
+    if (art.dataset.list !== String(next.id)) { // LI-A: una lista nueva, su fondo nuevo; la misma (al ponerse al día), el mismo
+      art.dataset.list = String(next.id);
+      delete art.dataset.src;
+      mount(art);
+    }
     paintHead();
     el.hidden = false;
     load(tab);
